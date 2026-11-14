@@ -17,6 +17,8 @@ export interface PropertyField {
   value: unknown;
   /** The value as shown (option labels resolved). */
   display: string | null;
+  /** [UI-98] D149: a date property's zone line, where its fixed time was set at another wall clock ("17:00 in Kolkata"). */
+  elsewhere?: string | undefined;
   /** [DATA-12] The value names an option removed on another device: shown muted. */
   unknown?: boolean | undefined;
   /** [CMD-07] The property `P` sets (core's `propertyForP`): its control runs `P`'s command and shows the key. */
@@ -73,7 +75,11 @@ const text = computed(() => paneText(props.field));
   >
     <span v-if="mixed">{{ text.mixed }}</span>
     <template v-else-if="field.display">
-      <span :class="{ placeholder: field.unknown }">{{ field.display }}</span>
+      <span v-if="field.elsewhere" class="when">
+        <span class="day">{{ field.display }}</span>
+        <span class="elsewhere">{{ field.elsewhere }}</span>
+      </span>
+      <span v-else :class="{ placeholder: field.unknown }">{{ field.display }}</span>
       <span v-if="field.unknown" class="removed">{{ REMOVED_OPTION_TEXT }}</span><!-- [UI-86] the chip's tooltip, as text -->
     </template>
     <span v-else class="placeholder">{{ text.empty }}</span>
@@ -116,6 +122,21 @@ const text = computed(() => paneText(props.field));
 }
 
 .placeholder {
+  color: var(--mute);
+}
+
+/* [UI-98] D149: a date property's value on one line, the zone line under it, as a built-in date's (DateFieldRow) */
+.when {
+  display: flex;
+  flex-direction: column;
+}
+
+.day {
+  white-space: nowrap;
+}
+
+.elsewhere {
+  font-size: var(--text-note);
   color: var(--mute);
 }
 

@@ -250,7 +250,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** built-in dates go through `packages/ui/src/logic/format.ts` `paneDate()` with `elsewhere` ("16:00 in London", D108), drawn by `DateFieldRow.vue:39`; a date property goes through `propertyDateText` (`format.ts:38-41`), which drops the `elsewhere` `core/shown-date.ts:47-50` returns (`apps/app/src/state/panes.ts:89`). [PROP-27]: "fixed like a deadline's"; [UI-98] gives the zone line to "the panes' date rows".
 - **Canonical:** the pane's row of a date property takes a `PaneDate` and draws the zone line (D149); the chip keeps one line. With B-127/B-128.
 - **Guard:** a `paneDate` test over a property's date group. **Lesson:** 1 (D108 applied to built-in dates only).
-- **Status:** open
+- **Status:** done (103rd session): ui's `propertyPaneValue` gives both panes a date property's text and its zone line (one `elsewhereText` with `paneDate`); `PropertyEditor.vue` draws it under the value as `DateFieldRow` does; [PROP-27] says so; tested in `format.test.ts`. B-127 and B-128 stay their own unit (the date group code).
 
 #### R-467 The repeat builder focuses its phrase line, so on the phone the keyboard likely covers its controls
 - **Severity:** minor ★ (suspicion; the owner's iPhone). Reviewer U-7.

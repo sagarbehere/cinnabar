@@ -1,7 +1,7 @@
 import { addDays, asPropKey, parseFilter } from '@cinnabar/filter';
 import { recurrenceText, type TimeFormat } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, chipTone, previewChipLine, quarterHourChoices, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
+import { chipTitle, chipTone, previewChipLine, quarterHourChoices, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, propertyPaneValue, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
@@ -65,6 +65,15 @@ describe('chips', () => {
     expect(text(kolkata)).toEqual(['2026-09-30 20:30']); // 02:00 on the 1st in Kolkata is 20:30 on the 30th in UTC
     expect(text(kolkata, '12h')).toEqual(['2026-09-30 8:30 pm']);
     expect(text({ status: 'open', review: '2026-10-01' })).toEqual(['2026-10-01']);
+  });
+
+  it('[PROP-27] [UI-98] D149: in the panes a date property’s fixed time set at another wall clock has the zone line a deadline’s has (R-465)', () => {
+    const review = { key: asPropKey('review'), name: 'Review', type: 'date' as const };
+    const kolkata = { status: 'open', review: '2026-10-01', review__time: '02:00', review__zone: 'Asia/Kolkata', review__at: '2026-09-30T20:30:00.000Z' };
+    expect(propertyPaneValue(kolkata, review, { ...VIEWER, timeFormat: '24h' })).toEqual({ display: '2026-09-30 20:30', elsewhere: 'Thu 02:00 in Kolkata' });
+    expect(propertyPaneValue(kolkata, review, { timeZone: 'Asia/Kolkata', timeFormat: '24h' })).toEqual({ display: '2026-10-01 02:00' }); // set here
+    expect(propertyPaneValue({ status: 'open', review: '2026-10-01' }, review, { ...VIEWER, timeFormat: '24h' })).toEqual({ display: '2026-10-01' }); // no time
+    expect(propertyPaneValue({ status: 'open', size: 3 }, { key: asPropKey('size'), name: 'Size', type: 'number' }, { ...VIEWER, timeFormat: '24h' })).toEqual({ display: '3' });
   });
 
   it('[UI-99] [UI-100] a due time today is red from the minute after it, by the minute; another day’s, and a deadline’s, aren’t moved by it', () => {

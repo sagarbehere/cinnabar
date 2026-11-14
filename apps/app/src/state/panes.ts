@@ -2,7 +2,7 @@
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
 import { bulkRepeatRow, followParentText, inheritedFrom, isLiveTask, repeatRow, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, shownDate, taskFooterText, type Clock, type CommandId, type Schema, type DecodedTask, type ShownDate } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, formatShortDate, type DateField, type FlagField } from '@cinnabar/filter';
-import { formatAgo, paneDate, propertyValueText, type PaneDate } from '@cinnabar/ui/logic';
+import { formatAgo, paneDate, propertyPaneValue, type PaneDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
 import { dayDateFor } from '../toast-words';
@@ -46,7 +46,7 @@ function bulkPane(d: PaneDeps) {
       tags: { mixed: sum.tags.mixed, text: tags?.length ? tags.map((t) => `#${t}`).join(' ') : null },
       properties: s.properties.map((p) => {
         const { mixed, value } = sum.properties[p.key] ?? { mixed: false, value: null };
-        return { id: p.id, name: p.name, type: p.type, value, display: propertyValueText({ [p.key]: value }, p, { timeZone: d.clock.timeZone, timeFormat: s.timeFormat }), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s), mixed };
+        return { id: p.id, name: p.name, type: p.type, value, ...propertyPaneValue({ [p.key]: value }, p, { timeZone: d.clock.timeZone, timeFormat: s.timeFormat }), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s), mixed };
       }),
     };
   });
@@ -87,7 +87,7 @@ function detailPane(d: PaneDeps) {
         repeat: repeatRow(t, { clock: d.clock, formatDate: dayDateFor(state.today), seriesTitle: (id) => (live(id) ? s.filter.tasks?.titleOf(id) ?? '' : undefined), picks: d.offers('task.setRepeat') }),
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
-      properties: s.properties.map((p) => ({ id: p.id, name: p.name, type: p.type, value: t[p.key], display: propertyValueText(t, p, { timeZone: d.clock.timeZone, timeFormat: s.timeFormat }), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),
+      properties: s.properties.map((p) => ({ id: p.id, name: p.name, type: p.type, value: t[p.key], ...propertyPaneValue(t, p, { timeZone: d.clock.timeZone, timeFormat: s.timeFormat }), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),
     };
   });
 }

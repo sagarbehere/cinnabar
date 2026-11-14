@@ -38,8 +38,18 @@ export const dateValueText = (date: string, time: string | null | undefined, for
  * [UI-75] [PROP-27] A property's value on a task as its chip and the panes show it: a date property's by `propertyDateText`, any
  * other by the codec's chip form. Null when it holds none (a yes/no's no too).
  */
-export function propertyValueText(task: Readonly<Record<string, unknown>>, p: Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] }, at: { timeZone: string; timeFormat: TimeFormat }): string | null {
+function propertyValueText(task: Readonly<Record<string, unknown>>, p: Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] }, at: { timeZone: string; timeFormat: TimeFormat }): string | null {
   return p.type === 'date' ? propertyDateText(task, p.key, at.timeZone, at.timeFormat) : formatValue(p, task[p.key], 'chip');
+}
+
+/**
+ * [PROP-27] [UI-98] D149: a property's value as the panes show it: `propertyValueText`, and for a date property's fixed time set
+ * at another wall clock the zone line under it, as a deadline's (`paneDate`); the chip keeps one line.
+ */
+export function propertyPaneValue(task: Readonly<Record<string, unknown>>, p: Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] }, at: { timeZone: string; timeFormat: TimeFormat }): { display: string | null; elsewhere?: string } {
+  const display = propertyValueText(task, p, at);
+  const shown = p.type === 'date' ? shownDate(task, { property: p.key }, at.timeZone) : null;
+  return shown?.elsewhere ? { display, elsewhere: elsewhereText(shown.day, shown.elsewhere, at.timeFormat) } : { display };
 }
 
 /** [UI-98] R-390: a date with its time, when it has one, as typed dates are shown: "Fri 2 Oct 17:00". */
@@ -63,10 +73,13 @@ export interface PaneDate {
 /** [UI-98] D108: a date in a pane: "Today 09:30"; set elsewhere, its zone line "16:00 in London" ("Thu 23:30 in Los Angeles" on another day there). */
 export function paneDate(shown: ShownDate, today: string, format: TimeFormat): PaneDate {
   const text = withTime(formatPaneDate(shown.day, today), shown.time, format);
-  const e = shown.elsewhere;
-  if (!e) return { day: shown.day, text };
-  const there = e.day === shown.day ? formatTime(e.time, format) : `${shortWeekday(e.day)} ${formatTime(e.time, format)}`;
-  return { day: shown.day, text, elsewhere: `${there} ${inZone(e.zone)}` };
+  return shown.elsewhere ? { day: shown.day, text, elsewhere: elsewhereText(shown.day, shown.elsewhere, format) } : { day: shown.day, text };
+}
+
+/** [UI-98] D108: a pane's zone line: the time at the wall clock it was set at ("17:00 in Kolkata"), its weekday too when that is another day than `day`. */
+function elsewhereText(day: string, e: NonNullable<ShownDate['elsewhere']>, format: TimeFormat): string {
+  const there = e.day === day ? formatTime(e.time, format) : `${shortWeekday(e.day)} ${formatTime(e.time, format)}`;
+  return `${there} ${inZone(e.zone)}`;
 }
 
 /** [UI-04] The list header's date: "Sunday, 27 September". */

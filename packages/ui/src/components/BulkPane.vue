@@ -73,7 +73,7 @@ const { run } = useCommand();
     <div class="fields">
       <FieldRow v-for="p in properties" :key="p.id" :label="p.name">
         <PropertyEditor
-          :field="p.mixed ? { ...p, value: null, display: null } : p"
+          :field="p.mixed ? { ...p, value: null, display: null, elsewhere: undefined } : p"
           :mixed="p.mixed"
           :subject="ids"
           :live="live"
