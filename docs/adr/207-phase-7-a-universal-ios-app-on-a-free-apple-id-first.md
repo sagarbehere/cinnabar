@@ -1,6 +1,6 @@
 # 207. Phase 7: one universal iOS app from the same code, on a free Apple ID first; its units, its spike and its exit
 
-- Status: proposed (2026-11-14). Its answers to Q125–Q132 are the owner's (2026-11-13 and 2026-11-14, in conversation); the rest (the units, their order, where each setting lives) waits for the owner.
+- Status: **accepted (by owner, 2026-11-15, in conversation: "I'm accepting ADR 207 as proposed")**; its answers to Q125–Q132 the owner's (2026-11-13 and 2026-11-14, in conversation)
 - Date: 2026-11-14
 - Amends: ADR 016 (the iPhone gets a native app; the PWA stays first-class until this phase's exit, then keeps a floor), ADR 140 (the phrase in the iOS Keychain), ADR 171 (the scanner in the iOS app), ADR 199 decision 1 (Phase 7's first question, answered)
 
@@ -48,7 +48,7 @@ ADR 199 made Phase 7 a native iOS and iPadOS build wrapping the existing code, s
 
 ## Where this lives
 
-`apps/app/src/host.ts` (new), `apps/app/src-tauri/` (`Cargo.toml`, `src/lib.rs`, `capabilities/`, `gen/apple/`), `scripts/lib/tauri-config.ts`, `scripts/lib/paths.ts` (`isCode`), `apps/app/src/account-key.ts`, `apps/app/src/tauri-notifier.ts`, `packages/core/src/reminders.ts` (the words); `docs/spec/sync.md` [SYNC-21], `docs/spec/ui.md` [UI-23], [UI-106]–[UI-108]; `docs/runbooks.md` (the iOS checklist, the upload); `docs/phases.md`'s Phase 7.
+the host description (a new `host.ts` in `apps/app/src/`, unit 0), `apps/app/src-tauri/` (`Cargo.toml`, `src/lib.rs`, `capabilities/`, `gen/apple/`), `scripts/lib/tauri-config.ts`, `scripts/lib/paths.ts` (`isCode`), `apps/app/src/account-key.ts`, `apps/app/src/tauri-notifier.ts`, `packages/core/src/reminders.ts` (the words); `docs/spec/sync-security.md` [SYNC-21], `docs/spec/ui.md` [UI-23], [UI-106]–[UI-108]; `docs/runbooks.md` (the iOS checklist, the upload); `docs/phases.md`'s Phase 7.
 
 ## Sync impact
 
