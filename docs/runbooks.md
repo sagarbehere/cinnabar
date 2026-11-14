@@ -24,11 +24,26 @@ How the owner's web app is served (ADR 147); the generic how-to is `infra/web/RE
 At the end of each unit, once its reviews are recorded and a full run passed on its last commit (units 6 and 7a also after a day on a throwaway account and the chaos test):
 1. **Export first:** on any device, Settings → Data → *Export*; keep the file.
 2. **The web app:** `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` from the Mac (the owner); it refuses a commit with no passing full run (ADR 205), so the Mac app below, built from the same commit, is covered too.
-3. **The Mac app:** quit Cinnabar; the session builds Cinnabar.app (in the Tauri build's `target/debug/bundle/macos` folder under `apps/app/src-tauri`, which exists only after a build) at the deployed commit (`docs/progress.md`'s *Resuming* line, signed `Cinnabar Local Signing`); open that build (or copy it over the one in Applications).
+3. **The Mac app:** quit Cinnabar; the session builds Cinnabar.app (in the Tauri build's `target/debug/bundle/macos` folder under `apps/app/src-tauri`, which exists only after a build) at the deployed commit (*Machines* below, signed `Cinnabar Local Signing`); open that build (or copy it over the one in Applications).
 4. **The iPhone and every browser tab:** open Cinnabar; reload when it says a new version is ready (Settings shows the build).
 5. **Then** use what the unit brings. Until every device runs it, an older one completes a recurring task as a plain one and writes dates alone (read as no time; zones at ±10 hours and beyond can't be caught: `infra/web/README.md`), and (from unit 2, ADR 201) reads a view whose chips a newer device saved with dates in them as needing repair and refuses to save it; (from unit 4, [PROP-27]) its repair of old types' values sets a date property's value with a time aside in `orphaned`, so give a date property no time until every device runs unit 4.
-6. **The log:** `docs/progress.md`'s deploy log gets the date and commit.
+6. **The log:** the deploy log below gets the date and commit; `docs/progress.md`'s *Deployed* line, the last one only.
 
 ## The chaos tests (ADR 156)
 
 `npm run test:chaos`, by hand, on the Mac: the core chaos tests long (twelve fixed seeds and one new one each: random edits of every kind, and recurring tasks completed, skipped and edited offline, `tests/chaos/recurring.test.ts`, each series ending as one live task with one copy per occurrence completed) and the browser chaos test (the built web app in WebKit and Chromium, cut off and reconnected at random while keys edit both; 3 minutes, `CHAOS_MINUTES` to change it). Run it at a phase exit, before and after an Evolu upgrade, and after a change to the sync code (`packages/storage/src/evolu/`, `apps/app/src/storage.ts`, `apps/app/src/state/sync.ts`, `tests/sync/relay*.ts`). A failing seed is a bug. The full run has the core test short (`npm run test:evolu`).
+
+## Deploy log (ADR 202; moved from `docs/progress.md`, ADR 134 decision 10)
+
+- 2026-11-08 to 2026-11-13: units 1–9 and the smoke test's fixes (`git log` of this file).
+- 2026-11-14: everything after d492091 (ADR 206's panel, the date headings, P2 in Settings, Select and a row's long-press menu, the iPad's text selection, the entry row, Evolu 8.27.2 / web 3.7.1), by the owner from 2daa98d, web and Mac app (`--without-full-run`: 2a6d4a8's run failed on two things only, 2daa98d's own tests proved their fixes; its full run then passed); the relay redeployed on Evolu 8.27.2 just before.
+
+## Machines and standing decisions (moved from `docs/progress.md`, ADR 134 decision 10)
+
+- **Start:** `git pull`, then `CLAUDE.md`'s reading set; `npm run test:report`.
+- **The Mac** (`~/experiments/cinnabar`): builds the app (`cd apps/app && APPLE_SIGNING_IDENTITY='Cinnabar Local Signing' PATH="$HOME/.cargo/bin:$PATH" npx tauri build --debug --bundles app`, ADR 154), runs the visual snapshots and `npm run test:chaos`.
+- **The VPS** (`~/cinnabar`, user `dev`; admin as `sagar` over the tailnet, `ssh sagar@100.80.38.113`, whose `sudo` needs the owner's password): Node from nvm; `E2E_WORKERS=2`, `E2E_SLOW_MACHINE=1`; `CINNABAR_DEV_HOSTS=.ts.net` in `dev`'s profile, so `npm run dev` answers the iPad over the tailnet (R-189). Setup: the owner's Mycelium wiki.
+- **Remote:** `origin` = `git@github.com:sagarbehere/cinnabar.git`, both machines on `main`.
+- **The owner's relay** admits the owner's account (owner id `m8uGUnw70HublRzygQ7dhw`). Others: add their owner ids to `CINNABAR_RELAY_OWNERS` (`docs/runbooks.md`).
+- **The web app:** deployed by the owner from the Mac (`docs/runbooks.md`; `infra/web/README.md`).
+- **Standing decisions:** npm, TypeScript 7; Xcode 27.2 installed and active (the owner, 2026-11-13, ahead of Phase 7; its ADR records it), no Docker Desktop; the iPhone as a PWA; CI manual (ADR 155); AGPL for the app with an App Store exception (ADR 197), MIT for `packages/filter`; leave `~/experiments/finzytrack` alone; say task / subtask / parent / branch, never "project".

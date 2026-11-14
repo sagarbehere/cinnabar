@@ -1,6 +1,6 @@
 # 202. Phase 6 delivered to the owner's devices unit by unit; Phase 5's exit a rolling week
 
-- Status: accepted (by owner, 2026-11-08, in conversation: "Agreed, write the ADR change and prepare the deploy"); amended by ADR 205 (decision 1 guarded by the deploy)
+- Status: accepted (by owner, 2026-11-08, in conversation: "Agreed, write the ADR change and prepare the deploy"); amended by ADR 205 (decision 1 guarded by the deploy); its deploy log moved to `docs/runbooks.md` (ADR 134 decision 10)
 - Date: 2026-11-08
 - Amends: ADR 199 (decision 3: Phase 6 kept off the owner's devices until Phase 5's week ends), ADR 196 decision 6 as ADR 199 applied it to Phase 6; `docs/phases.md`'s Phase 5 exit
 
