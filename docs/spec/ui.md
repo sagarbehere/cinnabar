@@ -178,7 +178,7 @@ There is no push server. On desktop, reminders fire only for tasks the device ha
 
 ## Performance
 
-- **[UI-36]** With 10,000 tasks at depth 8, opening a view takes under 150ms on an M-series Mac (ADR 051; it was 100ms until 2026-10-02). (phase 1)
+- **[UI-36]** With 10,000 tasks at depth 8, opening a view takes under 300ms on an M-series Mac (ADR 051; 100ms until 2026-10-02, 150ms until 2026-11-14, when the owner set the bar at what a person would feel: about twice what is measured, so a gross slowdown fails and a busy machine doesn't). (phase 1)
 - **[UI-37]** With the same dataset, typing into the filter box re-queries in under 50ms. (phase 1)
 
 ## Deviations

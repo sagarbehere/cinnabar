@@ -18,12 +18,13 @@ import { mod } from '../e2e/support/keys';
 
 const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
 /**
- * ADR 178: the budgets on an M-series Mac. [UI-36]'s 150 ms is Today's first open, the view the Node budget opens
- * (`measure.ts`); the rest are about twice what the fixes measured (B-48, ADR 179, ADR 181, ADR 183), so a regression of their kind fails. The completion's
- * was 120 ms on a click that only opened [TREE-11]'s question; a real completion measured 311–329 ms (D53, B-59). A task
- * added in All tasks measured 422–456 ms, 5–8 s before (the iPhone check's P1).
+ * ADR 178: the budgets on an M-series Mac, each about twice what is measured, so what a person would feel fails (a scan
+ * of the list per row, as the fixes found: seconds) and a few percent of a busy machine doesn't (the owner, 2026-11-14:
+ * "we should care about something that is grossly inefficient"). Measured 2026-11-14: Today's first open 145–160 ms
+ * ([UI-36]), any view's up to 190, a completion to the list laid out 336–361 and to the queue's idle 603–635, a task
+ * added in All tasks 462–482 (5–8 s before the iPhone check's P1), the start 460.
  */
-const BUDGET = { today: 150, anyView: 350, completeList: 350, complete: 650, add: 900, start: 1_000, settled: 2_000, import: 30_000, scrollFrame: 60, scrollFilled: 250 };
+const BUDGET = { today: 300, anyView: 400, completeList: 700, complete: 1_300, add: 1_000, start: 1_000, settled: 2_000, import: 30_000, scrollFrame: 60, scrollFilled: 250 };
 const VIEWS = [['3', 'Upcoming'], ['4', 'Anytime'], ['5', 'Someday'], ['1', 'Inbox'], ['2', 'Today']] as const;
 
 test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({ page }, info) => {

@@ -27,8 +27,8 @@ describe('performance budget (10,000 tasks, depth 8)', () => {
     expect(result.deepest).toBe(7); // depths 0–7: eight levels
   });
 
-  it.runIf(onAppleSilicon)('[UI-36] opening a view takes under 150 ms', () => {
-    expect(result.openView).toBeLessThan(150);
+  it.runIf(onAppleSilicon)('[UI-36] opening a view takes under 300 ms', () => {
+    expect(result.openView).toBeLessThan(300);
   });
 
   it.runIf(onAppleSilicon)('[UI-37] typing into the filter re-queries in under 50 ms', () => {
