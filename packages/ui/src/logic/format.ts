@@ -2,12 +2,16 @@
 import { addDays, dateParts, formatDayDate, formatFilter, formatShortDate, MONTH_NAMES, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, repeatShown, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat } from '@cinnabar/core';
 import type { IconName } from './icons';
+import { NEAR_DAY_WORDS, nearDayWord } from './near-day';
 
 /** The locale the date picker's calendar names months and weekdays in, as these formats do. */
 export const DATE_LOCALE = 'en-GB';
 
 /** [UI-05] [UI-51] A date in a pane: "Today", else "Sat 3 Oct". */
-export const formatPaneDate = (date: string, today: string): string => (date === today ? 'Today' : formatDayDate(date, today));
+export function formatPaneDate(date: string, today: string): string {
+  const near = nearDayWord(date, today);
+  return near === NEAR_DAY_WORDS.today ? near : formatDayDate(date, today);
+}
 
 /** [UI-98] R-390: a time of day as shown, in the time format: ui's one caller of core's `formatTime` (the lint rule's). */
 export const formatTimeOfDay = (time: string, format: TimeFormat): string => formatTime(time, format);
@@ -107,13 +111,6 @@ const withinNextSixDays = (date: string, today: string) => date >= today && date
 export const formatDeadline = (date: string, today: string, phone = false): string =>
   !phone ? formatDayDate(date, today) : withinNextSixDays(date, today) ? shortWeekday(date) : formatShortDate(date, today);
 
-/** [UI-12] [VIEW-18] Yesterday, today or tomorrow by its word, as the date chips and the date groups' headings say it; else null. */
-function nearDayWord(date: string, today: string): 'Yesterday' | 'Today' | 'Tomorrow' | null {
-  if (date === today) return 'Today';
-  if (date === addDays(today, 1)) return 'Tomorrow';
-  return date === addDays(today, -1) ? 'Yesterday' : null;
-}
-
 /** [VIEW-18] A date group's heading: "Sat 14 Nov", and "· Today", "· Tomorrow" or "· Yesterday" after it for those days (the owner, 2026-11-14). */
 export function formatGroupDate(date: string, today: string): string {
   const word = nearDayWord(date, today);
@@ -123,7 +120,7 @@ export function formatGroupDate(date: string, today: string): string {
 /** [UI-12] [UI-08] A date's chip after its word ("Due", "Do"): relative within six days, otherwise a short date (D114). */
 function formatRelative(word: string, date: string, today: string): string {
   const near = nearDayWord(date, today);
-  if (near === 'Today' || near === 'Tomorrow') return `${word} ${near}`; // yesterday's is past: its date, as any other
+  if (near !== null && near !== NEAR_DAY_WORDS.yesterday) return `${word} ${near}`; // yesterday's is past: its date, as any other
   if (withinNextSixDays(date, today)) return `${word} ${shortWeekday(date)}`;
   return `${word} ${formatShortDate(date, today)}`;
 }
@@ -301,5 +298,6 @@ export function formatStatusTime(ms: number, today: string, timeZone: string, fo
 export function formatDeletedAt(iso: string | null, today: string, timeZone: string, format: TimeFormat): string {
   if (iso === null) return ''; // core's `listTrash` gives null for one that isn't an instant ([DATA-43], R-479)
   const date = localIsoDate(iso, timeZone);
-  return date === today ? `Today ${formatInstantTime(iso, timeZone, format)}` : formatDayDate(date, today); // B-125: [UI-98]
+  const near = nearDayWord(date, today);
+  return near === NEAR_DAY_WORDS.today ? `${near} ${formatInstantTime(iso, timeZone, format)}` : formatDayDate(date, today); // B-125: [UI-98]
 }

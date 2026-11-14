@@ -49,7 +49,7 @@ Read first:
 - **Steps:** `formatPaneDate` and `formatDeletedAt` ask `nearDayWord(date, today) === 'Today'` and take the word from it; no text changes.
 - **Spec or ADR:** none.
 - **Guard:** a signature for a near-day literal (`'Today'`, `'Tomorrow'`, `'Yesterday'` and `` `Today `` in `packages/ui/src/logic`) outside `nearDayWord`; the pickers' choice labels are outside its scope.
-- **Status:** open
+- **Status:** done (this unit): `nearDayWord` and the words themselves (`NEAR_DAY_WORDS`) moved to `packages/ui/src/logic/near-day.ts`; `formatPaneDate`, `formatDeletedAt` and the chips' `formatRelative` take their word from it, no text changed; signature `near-day-literal` (a quoted or templated near-day word in ui logic, not on a comment's line; the pickers' choices are the app's, out of its scope).
 
 #### R-479 R-459's class outside `tasks_v`: the Trash and a series' subtask copy read a deletion or completion time raw, and ui tests for an instant its own looser way
 - **Severity:** minor

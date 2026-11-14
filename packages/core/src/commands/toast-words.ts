@@ -1,7 +1,7 @@
-// What a toast is, and how the caller shows what its words name (ADR 061): read by every module that words one.
+// What a toast is, and what its words need from the caller (ADR 061): read by every module that words one.
 import type { Clock } from '../clock';
 
-/** How the caller shows what the words name. */
+/** What the words need from the caller: whose today their dates count from, and how titles and values are shown. */
 export interface ToastWords {
   /** Whose today a date's words are relative to (filter's `formatDayDate`, R-477). */
   clock: Pick<Clock, 'today'>;

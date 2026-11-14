@@ -20,6 +20,9 @@ export const DATE_SIGNATURES: Signature[] = [
   // R-477: core shows a day itself (filter's `formatDayDate`, as of its clock's today); a day formatter passed into core, as
   // ADR 061 once did while the day text lived in ui, makes "today" the caller's. Its form then: a `formatDate` parameter or field.
   { id: 'injected-day-formatter', pattern: /\bformat\w*Date\w*\??\s*:\s*\(/, scope: ['packages/core/src/**/*.ts'], allowed: [], owner: 'formatDayDate in packages/filter/src/dates.ts, as of the clock core holds (R-477)' },
+  // R-478: yesterday's, today's and tomorrow's words in ui logic, written once (`near-day.ts`); a string, template or quote of
+  // one elsewhere, never on a comment's line. The pickers' date choices (what a pick inserts) are the app's, out of scope.
+  { id: 'near-day-literal', pattern: /^(?!\s*(?:\/\/|\/?\*)).*['"`](?:Yesterday|Today|Tomorrow)\b/, scope: ['packages/ui/src/logic/**/*.ts'], allowed: ['packages/ui/src/logic/near-day.ts'], owner: 'NEAR_DAY_WORDS, nearDayWord in packages/ui/src/logic/near-day.ts' },
   { id: 'raw-timestamp-read', pattern: /\btextOrNull\([^)]*\b(?:completed_at|deleted_at|purged_at)\b/, scope: PRODUCT, allowed: [], owner: 'instantOrNull in packages/core/src/clock.ts ([DATA-43])' },
   {
     // [DATA-46] ADR 200 decision 2: a fixed time's zone and instant are written only by the group writer, with the rest of its group.
