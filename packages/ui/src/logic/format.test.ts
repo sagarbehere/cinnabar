@@ -1,7 +1,7 @@
 import { addDays, asPropKey, parseFilter } from '@cinnabar/filter';
 import { recurrenceText, type TimeFormat } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, chipTone, previewChipLine, quarterHourChoices, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, propertyPaneValue, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
+import { chipTitle, chipTone, previewChipLine, quarterHourChoices, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, propertyDatePaneValue, propertyPaneValue, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
@@ -73,6 +73,8 @@ describe('chips', () => {
     expect(propertyPaneValue(kolkata, review, { ...VIEWER, timeFormat: '24h' })).toEqual({ display: '2026-09-30 20:30', elsewhere: 'Thu 02:00 in Kolkata' });
     expect(propertyPaneValue(kolkata, review, { timeZone: 'Asia/Kolkata', timeFormat: '24h' })).toEqual({ display: '2026-10-01 02:00' }); // set here
     expect(propertyPaneValue({ status: 'open', review: '2026-10-01' }, review, { ...VIEWER, timeFormat: '24h' })).toEqual({ display: '2026-10-01' }); // no time
+    expect(propertyDatePaneValue({ day: '2026-09-30', time: '20:30', elsewhere: { zone: 'Asia/Kolkata', day: '2026-10-01', time: '02:00' } }, '24h')).toEqual({ display: '2026-09-30 20:30', elsewhere: 'Thu 02:00 in Kolkata' }); // a selection's shared one
+    expect(propertyDatePaneValue(null, '24h')).toEqual({ display: null });
     expect(propertyPaneValue({ status: 'open', size: 3 }, { key: asPropKey('size'), name: 'Size', type: 'number' }, { ...VIEWER, timeFormat: '24h' })).toEqual({ display: '3' });
   });
 

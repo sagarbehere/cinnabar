@@ -8,6 +8,7 @@ import { maintenance } from './maintenance';
 import { changePropertyType, createProperty, updateProperty } from './operations/properties';
 import { setPropertyValue } from './operations/tasks';
 import { queryOutlineMarked } from './query';
+import { selectionSummary } from './selection-summary';
 import { compareSortValues } from './sort-values';
 import { valueProblem } from './tasks';
 import { fixedClock, liveTasks, runOp, storedRows, testCore, writtenElsewhere, type TestCore } from './testing';
@@ -40,6 +41,14 @@ const set = (ids: string[], value: unknown) => runOp(t, setPropertyValue, { ids,
 const at = (date: string, time: string, zone = HERE) => zonedInstant(date, time, zone);
 
 describe('a date property’s time (ADR 200 decision 16)', () => {
+  it('[UI-51] [PROP-27] D149: the several-tasks pane sums a date property as its dates: shared day, time and zone; another time is Mixed (R-465)', async () => {
+    const [a, b, c] = [await holding('a', dateValue('2026-11-09', '23:30', LA)), await holding('b', dateValue('2026-11-09', '23:30', LA)), await holding('c', dateValue('2026-11-09', '22:00', LA))];
+    const sum = async (ids: string[]) => (await selectionSummary(t.ctx, await t.schema(), ids)).propertyDates.review;
+    expect(await sum([a, b])).toEqual({ mixed: false, value: { day: '2026-11-10', time: '08:30', elsewhere: { zone: LA, day: '2026-11-09', time: '23:30' } } });
+    expect((await sum([a, c]))?.mixed).toBe(true); // the same date, another time
+    expect((await selectionSummary(t.ctx, await t.schema(), [a])).properties.review).toBeUndefined(); // a date property only as a date
+  });
+
   it('[PROP-27] a time picked takes the clock’s zone, on today without a date; stored as { date, time, zone, at } and read with its group', async () => {
     const a = await t.task({ title: 'Plan trip' });
     await set([a], dateEditValue({ time: '17:00' }));

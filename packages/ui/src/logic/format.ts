@@ -47,9 +47,14 @@ function propertyValueText(task: Readonly<Record<string, unknown>>, p: Pick<Prop
  * at another wall clock the zone line under it, as a deadline's (`paneDate`); the chip keeps one line.
  */
 export function propertyPaneValue(task: Readonly<Record<string, unknown>>, p: Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] }, at: { timeZone: string; timeFormat: TimeFormat }): { display: string | null; elsewhere?: string } {
-  const display = propertyValueText(task, p, at);
-  const shown = p.type === 'date' ? shownDate(task, { property: p.key }, at.timeZone) : null;
-  return shown?.elsewhere ? { display, elsewhere: elsewhereText(shown.day, shown.elsewhere, at.timeFormat) } : { display };
+  return p.type === 'date' ? propertyDatePaneValue(shownDate(task, { property: p.key }, at.timeZone), at.timeFormat) : { display: formatValue(p, task[p.key], 'chip') };
+}
+
+/** [PROP-27] [UI-98] D149: a date property's shown date (one task's, or a selection's shared one, [UI-51]) as the panes show it, with its zone line. */
+export function propertyDatePaneValue(shown: ShownDate | null, format: TimeFormat): { display: string | null; elsewhere?: string } {
+  if (!shown) return { display: null };
+  const display = dateValueText(shown.day, shown.time, format);
+  return shown.elsewhere ? { display, elsewhere: elsewhereText(shown.day, shown.elsewhere, format) } : { display };
 }
 
 /** [UI-98] R-390: a date with its time, when it has one, as typed dates are shown: "Fri 2 Oct 17:00". */

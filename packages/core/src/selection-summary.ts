@@ -28,8 +28,10 @@ export interface SelectionSummary {
   tags: Shared<readonly string[]>;
   /** [UI-51] [UI-103] The repeat as each task's pane shows it ("Every Mon"), none, or one that can't be read: shared or Mixed. */
   repeat: Shared<string>;
-  /** [UI-51] Each property's value, by its key. */
+  /** [UI-51] Each property's value but a date property's, by its key. */
   properties: Record<string, Shared<unknown>>;
+  /** [UI-51] [PROP-27] Each date property as the viewer sees it, as `dates` (its time and zone too: another time is Mixed), by its key (R-465). */
+  propertyDates: Record<string, Shared<ShownDate>>;
   /** [CMD-25] [CMD-34] The tags every one has, and each select's or multi-select's options every one has (by key). */
   every: { tags: ReadonlySet<string>; options: Record<string, ReadonlySet<string>> };
 }
@@ -63,7 +65,8 @@ export async function selectionSummary(ctx: CoreContext, schema: Schema, ids: re
     flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, shared<boolean>(tasks, (t) => ownValues(t, schema)[f])])) as Record<FlagField, Shared<boolean>>,
     tags: shared<readonly string[]>(tasks, (t) => t.tags),
     repeat: shared<string>(tasks, repeatText),
-    properties: Object.fromEntries(schema.properties.map((p) => [p.key, shared<unknown>(tasks, (t) => t[p.key])])),
+    properties: Object.fromEntries(schema.properties.filter((p) => p.type !== 'date').map((p) => [p.key, shared<unknown>(tasks, (t) => t[p.key])])),
+    propertyDates: Object.fromEntries(schema.properties.filter((p) => p.type === 'date').map((p) => [p.key, shared<ShownDate>(tasks, (t) => shownDate(t, { property: p.key }, ctx.clock.timeZone))])),
     every: {
       tags: inEvery(tasks, (t) => t.tags),
       options: Object.fromEntries(choices.map((p) => [p.key, inEvery(tasks, (t) => optionsOf(t[p.key]))])),

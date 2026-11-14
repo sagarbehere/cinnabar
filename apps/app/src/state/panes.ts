@@ -2,7 +2,7 @@
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
 import { bulkRepeatRow, followParentText, inheritedFrom, isLiveTask, repeatRow, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, shownDate, taskFooterText, type Clock, type CommandId, type Schema, type DecodedTask, type ShownDate } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, formatShortDate, type DateField, type FlagField } from '@cinnabar/filter';
-import { formatAgo, paneDate, propertyPaneValue, type PaneDate } from '@cinnabar/ui/logic';
+import { formatAgo, paneDate, propertyDatePaneValue, propertyPaneValue, type PaneDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
 import { dayDateFor } from '../toast-words';
@@ -45,8 +45,13 @@ function bulkPane(d: PaneDeps) {
       repeat: bulkRepeatRow(sum.repeat, d.offers('task.setRepeat')), // [UI-103] R-425: as the palette offers it
       tags: { mixed: sum.tags.mixed, text: tags?.length ? tags.map((t) => `#${t}`).join(' ') : null },
       properties: s.properties.map((p) => {
+        const at = { timeZone: d.clock.timeZone, timeFormat: s.timeFormat };
+        if (p.type === 'date') { // [PROP-27] D149: its shared day, time and zone line, as the detail pane's (R-465)
+          const { mixed, value } = sum.propertyDates[p.key] ?? { mixed: false, value: null };
+          return { id: p.id, name: p.name, type: p.type, value: value?.day ?? null, ...propertyDatePaneValue(value, s.timeFormat), unknown: false, setWithP: p === propertyForP(s), mixed };
+        }
         const { mixed, value } = sum.properties[p.key] ?? { mixed: false, value: null };
-        return { id: p.id, name: p.name, type: p.type, value, ...propertyPaneValue({ [p.key]: value }, p, { timeZone: d.clock.timeZone, timeFormat: s.timeFormat }), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s), mixed };
+        return { id: p.id, name: p.name, type: p.type, value, ...propertyPaneValue({ [p.key]: value }, p, at), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s), mixed };
       }),
     };
   });
