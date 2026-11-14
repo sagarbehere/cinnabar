@@ -101,6 +101,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- A change to every task at once (setting Someday or Inbox on 10,000 tasks, emptying a full Trash) finishes sooner: in our measurements 13–53 % sooner, from Evolu's faster writes (`@evolu/common` 8.27.2, `@evolu/web` 3.7.1).
 - A view grouped by a date (Upcoming, or any view grouped by do date, due date or deadline) names yesterday, today and tomorrow in their headings: "Sat 14 Nov · Today", "Sun 15 Nov · Tomorrow", "Fri 13 Nov · Yesterday", as the date chips already say today and tomorrow.
 - Settings → Properties: a built-in field (Due date, Notes, Inbox…) opens in the panel beside the list, as your own properties do. Its name and type are shown as text with why they can't change; whether subtasks inherit it and whether it shows as a chip are two boxes with full sentences, as a property's; and the panel says how filters and quick entry write it (`due`, `/due`). The two small boxes on its row, and the note explaining them, are gone; ↑ and ↓ go through the built-in fields too.
 - The license: the app stays AGPL-3.0, with an added permission to distribute it through an app store such as Apple's (`LICENSE-APP-STORE-EXCEPTION.md`). `packages/filter` stays MIT.
