@@ -37,14 +37,17 @@ export function createReminders(d: RemindersDeps) {
   const { state, notifier } = d;
 
   /**
-   * Inside a job, before this run first lists, schedules or withdraws: what earlier runs left withdrawn, once (R-439, R-482).
-   * Once even if the OS fails it, which its job reports: an off switch's refreshes then ask the OS nothing (review F1 of c18cad5).
+   * Inside a job, before this run first lists, schedules or withdraws: what earlier runs left withdrawn ([UI-108], R-439, R-482).
+   * Tried again until it succeeds where it matters (the switch on, or turning it off: review F1 of 6262bb3), but once with
+   * the switch off, so an off switch's refreshes ask a failing OS nothing (review F1 of c18cad5).
    */
+  let tried = false;
   let started = false;
-  async function startRun(n: Notifier): Promise<void> {
-    if (started) return;
-    started = true;
+  async function startRun(n: Notifier, o: { retry: boolean }): Promise<void> {
+    if (started || (tried && !o.retry)) return;
+    tried = true;
     await n.startRun();
+    started = true;
   }
 
   /**
@@ -56,8 +59,8 @@ export function createReminders(d: RemindersDeps) {
   async function plan(): Promise<void> {
     const s = d.schema.value;
     if (!notifier || !s) return;
-    await startRun(notifier);
     state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
+    await startRun(notifier, { retry: state.notify.on });
     if (!state.notify.on) return void (state.notify.full = false);
     state.notify.permission = await notifier.permission();
     if (notifyState(state.notify.on, state.notify.permission) !== 'on') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full; R-456
@@ -84,7 +87,7 @@ export function createReminders(d: RemindersDeps) {
     if (!notifier) return;
     await writeLocal(d.localState, NOTIFY, false);
     state.notify.on = false;
-    await startRun(notifier);
+    await startRun(notifier, { retry: true });
     await withdraw(notifier, state);
   }
 

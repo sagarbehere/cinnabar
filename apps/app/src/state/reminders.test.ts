@@ -199,6 +199,23 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect(t.store.morningTime.value).toBe('07:30');
   });
 
+  it('[UI-108] with notifications on, withdrawing what the last run left is tried again at the next plan while it fails, so its leftovers never stay (review F1 of 6262bb3)', async () => {
+    const { os, notifier } = testNotifier();
+    const localState = createMemoryLocalState();
+    await writeLocal(localState, NOTIFY, true);
+    os.permission = 'granted';
+    const left: Reminder = { at: `${TOMORROW}T08:00:00.000Z`, title: 'Left behind', body: 'Due at 09:00', opens: { kind: 'today', taskId: null } };
+    os.held.set(40, { id: 40, key: 'k40', reminder: left }); // the last run's, for a task since done
+    let refusals = 1;
+    const flaky: Notifier = { ...notifier, startRun: async () => (refusals-- > 0 ? Promise.reject(new Error('plugin busy')) : notifier.startRun()) };
+    const t = await createTestStore({ notifier: flaky, localState });
+    await t.store.idle();
+    expect([t.store.state.toast?.message, os.held.has(40)]).toEqual(['Couldn’t finish “Plan reminders”.', true]);
+    await t.core.task({ title: 'A change', do_date: FIXTURE_TODAY }); // the next refresh plans again
+    await t.store.idle();
+    expect([os.starts, os.held.has(40)]).toEqual([1, false]);
+  });
+
   it('[UI-108] a notifier that fails stops neither the start nor a refresh: the plan is a job of its own, and says so; off, a refresh asks the OS nothing (R-440, review F1 of c18cad5)', async () => {
     const { notifier } = testNotifier();
     let calls = 0;
