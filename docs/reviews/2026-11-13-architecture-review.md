@@ -257,7 +257,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** `packages/ui/src/components/RepeatBuilder.vue:65` doesn't choose its `open-auto-focus`, so the phrase input (`:68`) takes it inside a tap's gesture; sheets where nothing need be typed choose their own (`TextSizePanel.vue:54`, `AddDeviceDialog.vue:61`, `SyncDialog.vue:139`, `QuickAddSheet.vue:29`). Playwright's WebKit has no on-screen keyboard (`tests/e2e/repeat.spec.ts:79`).
 - **Canonical:** under a finger, focus the form; with keys, the phrase line (D150).
 - **Guard:** the phone test asserts `activeElement` isn't a text field.
-- **Status:** open
+- **Status:** done (103rd session): under a finger (`state.finger`) the builder's dialog takes the focus (`startFocus`), with keys the phrase line; [UI-102] says so; the phone test asserts the dialog is focused, the keyboard test the line.
 
 ### Tests as a mirror of the architecture
 

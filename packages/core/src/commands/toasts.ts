@@ -1,6 +1,6 @@
 // The toast a command's events call for, worded here (ADR 061): one decision, by kind, whatever
-// order the events arrived in. Dates are shown by the caller (ui's `formatDayDate`), as are task
-// titles and option labels: core words, ui shows dates.
+// order the events arrived in. Dates are shown by the caller's formatter (filter's `formatDayDate`,
+// which the app passes as `dayDateFor`), as are task titles and option labels: core words, the caller shows dates.
 import { builtinName, isIsoDate, type Change } from '@cinnabar/filter';
 import type { RulePlan } from '../drop-rules';
 import { importToastText } from '../export';

@@ -59,7 +59,7 @@ export function createRepeatBuilder(d: RepeatBuilderDeps) {
     return {
       title: builderTitle(b.subjects), controls: b.controls, text: b.text, anchors: anchorChoices(b.subjects, b.controls.anchor), weekStart: d.weekStart.value, today: state.today,
       problem: 'problem' in made ? made.problem : null, preview, warnings: repeatWarnings(b.controls, plan()),
-      ready: !('problem' in made) && preview?.reads === true,
+      ready: !('problem' in made) && preview?.reads === true, finger: state.finger,
     };
   }
 

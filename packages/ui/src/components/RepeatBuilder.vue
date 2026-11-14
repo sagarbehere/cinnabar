@@ -26,6 +26,8 @@ const props = defineProps<{
   warnings: readonly RepeatWarning[];
   /** Whether *Repeat* can run. */
   ready: boolean;
+  /** [UI-102] D150: the main pointer is a finger, so the form, not the phrase line, takes the focus. */
+  finger: boolean;
 }>();
 const emit = defineEmits<{ controls: [controls: RepeatControls]; text: [text: string]; submit: []; back: [] }>();
 
@@ -53,6 +55,12 @@ useKeymap({
     back: () => () => emit('back'),
   }),
 });
+/** [UI-102] D150: under a finger the dialog itself takes the focus, so no text field raises the phone's keyboard over the controls until the line is tapped; with keys, reka's first field, the phrase line. */
+function startFocus(e: Event) {
+  if (!props.finger) return;
+  e.preventDefault();
+  content.value?.$el.focus();
+}
 const keyText = useKeyText();
 const enter = computed(() => keyText(REPEAT_BUILDER_KEYS.repeat));
 const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
@@ -62,7 +70,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
   <DialogRoot :open="true">
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
-      <DialogContent ref="content" class="rb-dialog modal-dialog" @escape-key-down.prevent @interact-outside.prevent>
+      <DialogContent ref="content" class="rb-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus="startFocus">
         <DialogTitle class="modal-title">{{ title }}</DialogTitle>
         <DialogDescription class="visually-hidden">Type a repeat, or set each part of it.</DialogDescription>
 

@@ -18,13 +18,13 @@ const setTheme = (theme: string) => document.documentElement.setAttribute('data-
 <template>
   <Story title="RepeatBuilder" group="pickers">
     <Variant title="weekly · light" :setup-app="() => setTheme('light')">
-      <RepeatBuilder title="Custom repeat for “Water plants”" :controls="base" text="every 2 weeks on Mon and Thu" :anchors="anchors" :week-start="1" :today="FIXTURE_TODAY" :problem="null" :preview="weekly" :warnings="[]" ready />
+      <RepeatBuilder title="Custom repeat for “Water plants”" :controls="base" text="every 2 weeks on Mon and Thu" :anchors="anchors" :week-start="1" :today="FIXTURE_TODAY" :problem="null" :preview="weekly" :warnings="[]" ready :finger="false" />
     </Variant>
     <Variant title="weekly · dark" :setup-app="() => setTheme('dark')">
-      <RepeatBuilder title="Custom repeat for “Water plants”" :controls="base" text="every 2 weeks on Mon and Thu" :anchors="anchors" :week-start="1" :today="FIXTURE_TODAY" :problem="null" :preview="weekly" :warnings="[]" ready />
+      <RepeatBuilder title="Custom repeat for “Water plants”" :controls="base" text="every 2 weeks on Mon and Thu" :anchors="anchors" :week-start="1" :today="FIXTURE_TODAY" :problem="null" :preview="weekly" :warnings="[]" ready :finger="false" />
     </Variant>
     <Variant title="monthly, the 31st · light" :setup-app="() => setTheme('light')">
-      <RepeatBuilder title="Custom repeat for “Pay rent”" :controls="{ ...base, interval: 1, freq: 'monthly', end: 'count', count: 12 }" text="every month on the 31st 12 times" :anchors="[anchors[0]]" :week-start="1" :today="FIXTURE_TODAY" :problem="null" :preview="monthly" :warnings="warning" ready />
+      <RepeatBuilder title="Custom repeat for “Pay rent”" :controls="{ ...base, interval: 1, freq: 'monthly', end: 'count', count: 12 }" text="every month on the 31st 12 times" :anchors="[anchors[0]]" :week-start="1" :today="FIXTURE_TODAY" :problem="null" :preview="monthly" :warnings="warning" ready :finger="false" />
     </Variant>
   </Story>
 </template>

@@ -76,11 +76,12 @@ test('[UI-102] [CMD-28] the builder by keyboard: Custom… on what was typed, a 
   await expect(builder).toBeHidden();
 });
 
-test('@phone [UI-102] [UI-89] the builder by touch: Custom…, a day tapped, Repeat', async ({ app: page }) => {
+test('@phone [UI-102] [UI-89] the builder by touch: it opens with no field focused; Custom…, a day tapped, Repeat', async ({ app: page }) => {
   await row(page, 'Send invoice').tap();
   await palette(page, 'Repeat…');
   await page.getByRole('option', { name: 'Custom…' }).tap();
   const builder = page.getByRole('dialog', { name: /^Custom repeat for/ });
+  await expect(builder).toBeFocused(); // the form, not the phrase line: no keyboard over the controls (R-467, D150)
   await builder.getByRole('button', { name: 'Wednesday' }).tap();
   await expect(builder.getByRole('textbox', { name: 'Repeat' })).toHaveValue(/and Wed|Wed and/);
   await builder.getByRole('button', { name: /^Repeat/ }).tap();
