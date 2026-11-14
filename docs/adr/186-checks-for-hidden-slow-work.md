@@ -16,6 +16,8 @@ The iPhone check found work that took seconds at 10,000 tasks while every test p
 
    *Amended (by owner, 2026-11-14, in conversation: R-416's question, yes): each command the sweep runs, and its undo and redo, is sampled by Chromium's profiler at 10 ms (not the palette's search or a context's set-up), and a step over its limit keeps its profile (`.cpuprofile`, beside the run's report, listed at its end), so a stray long task names its own stack.*
 
+   *Amended (by owner, 2026-11-14, in conversation: "we should care about something that is grossly inefficient or taking too much time"): a step's longest task may be 500 ms at 4 times slower (about 125 ms in use), not 200; the three commands with limits of their own (Export, *Repeat…*, *Edit in the row*) are under it. A limit sits at about twice what is measured, so a busy machine passes it and work that grows with the list fails it.*
+
 ## Consequences
 
 - Items 1–3 cost nothing a person waits for: a reviewer's reading, two counters in dev builds, one more seed in `test:perf`.

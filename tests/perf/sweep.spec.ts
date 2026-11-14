@@ -1,6 +1,6 @@
 // ADR 186 decision 4 (`npm run perf:sweep`): every command the palette offers, on a task and with none selected, run on
 // the built app at 10,000 tasks in Chromium slowed 4 times (about an iPhone, with margin: D92), in the desktop's and the
-// phone's arrangements; a main-thread task over 200 ms fails, named by the command. Alone, one worker (ADR 051): measured
+// phone's arrangements; a main-thread task over 500 ms fails (about 125 ms in use), named by the command. Alone, one worker (ADR 051): measured
 // beside other tests, it measures the load. Each command runs as the palette's Enter on it runs it (`onPick`), so the
 // palette's own search is timed once, apart.
 import { writeFileSync } from 'node:fs';
@@ -18,8 +18,12 @@ import { screenTitle } from '../e2e/support/landmarks';
 import { CEILING_LOG } from '../../apps/app/src/fault-log';
 import { createDefaultRegistry } from '../../packages/core/src/commands/defaults';
 
-/** D92: the longest main-thread task a command may cause, at 4 times slower. */
-const LONGEST_TASK_MS = 200;
+/**
+ * D92: a step's longest main-thread task at 4 times slower: 500 ms, about 125 ms in use (the owner, 2026-11-14: care about what is
+ * grossly inefficient; it was 200, and three commands needed limits of their own for a few percent over). Work that grows
+ * with the list still fails it by far: B-48's scans took seconds.
+ */
+const LONGEST_TASK_MS = 500;
 const SLOWDOWN = 4;
 const TASKS = 10_000;
 /** B-94 (the owner, 2026-11-02): the longest a step may keep the queue busy, from the pick to its idle, at 10,000 tasks. */
@@ -37,19 +41,10 @@ const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>([
 ]);
 
 /**
- * A command whose longest main-thread task may pass LONGEST_TASK_MS, by name, with its own limit and why (the owner, 2026-11-08:
- * "not treat the 200ms as an absolutely strict rule"; again 2026-11-12: a step a little over gets a limit, not engineering).
- * Each limit still fails a regression of B-48's kind (tenfold), though not a mere doubling.
+ * A command whose longest main-thread task may pass LONGEST_TASK_MS, by name, with its own limit and why. None since the
+ * limit rose to 500 ms (2026-11-14): Export (187–233 ms), *Repeat…* (402–411) and *Edit in the row* (202–204) had limits here.
  */
-const OWN_LONGEST_TASK_MS: Partial<Record<BareCommandId, number>> = {
-  // Export reads and writes every row once, when asked: 187–233 ms at 4 times slower and 10,000 tasks (R-381), each under some load
-  'data.export': 400,
-  // R-437: *Repeat…* opened from the palette, 411 ms (phone) and 402 ms (desktop) on ea7c373, each run's other arrangement under
-  // 200; its picker reads only the tasks it acts on (`repeatSubjectsOf`, `tasks_v` built for those ids), so most likely R-416's stray task
-  'task.setRepeat': 500,
-  // R-438: *Edit in the row* on the desktop, 202 ms and 204 ms on ea7c373 (the phone under 200): about 50 ms in use
-  'task.rename': 250,
-};
+const OWN_LONGEST_TASK_MS: Partial<Record<BareCommandId, number>> = {};
 
 /** From the page's start, every main-thread task over 50 ms (Chromium's `longtask`), for `longTasks` to read. */
 async function watchLongTasks(page: Page): Promise<void> {
@@ -235,7 +230,7 @@ const NOT_REACHED: Partial<Record<BareCommandId, readonly ('desktop' | 'phone')[
   'view.restoreTask': ['desktop', 'phone'],
 };
 
-test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: no main-thread task over 200 ms, none busy over 2 s (B-94)', async ({ page }) => {
+test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: no main-thread task over 500 ms, none busy over 2 s (B-94)', async ({ page }) => {
   test.setTimeout(1_800_000);
   // B-101: this test judges the ceilings itself, the steps that write every task excused by name: not the fixture again
   test.info().annotations.push({ type: CEILINGS_JUDGED_HERE, description: 'perf:sweep (overCeilings, B-101)' });
