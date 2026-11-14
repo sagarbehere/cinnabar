@@ -131,8 +131,8 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
         const pin = <A>(ids: string[], args: A) => ({ args, target: d.on(ids), entry: e });
         const at = entryAt(e); // B-138: the place the preview plans for
         if (at.kind === 'below') return d.runNow('task.newBelow', pin([at.after], { title: t, ...typed }));
-        if (at.kind === 'subtask') return d.runNow('task.newSubtask', pin([at.parent], { title: t, ...(at.position ? { position: at.position } : {}), ...typed }));
-        return d.runNow('task.new', pin([], { title: t, ...(at.position ? { position: at.position } : {}), ...typed }));
+        if (at.kind === 'subtask') return d.runNow('task.newSubtask', pin([at.parent], { title: t, position: at.position, ...typed }));
+        return d.runNow('task.new', pin([], { title: t, position: at.position, ...typed }));
       }, 'task.new');
     },
     /**
@@ -184,8 +184,11 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
   return entry;
 }
 
+/** [CMD-27] [CMD-29] Where the entry row makes its task (core's `NewTaskAt`), first or last among its siblings where not below a task. */
+type EntryAt = Extract<NewTaskAt, { kind: 'below' }> | (Exclude<NewTaskAt, { kind: 'below' }> & { position: 'first' | 'last' });
+
 /** [CMD-27] B-138: where Enter in the entry row makes its task, which `submit` runs and the summary line plans for: below a task, as a subtask, or at the top level. */
-function entryAt(e: { parent: string | null; place: EntryPlace }): NewTaskAt {
+function entryAt(e: { parent: string | null; place: EntryPlace }): EntryAt {
   if (typeof e.place === 'object') return { kind: 'below', after: e.place.after };
   return e.parent !== null ? { kind: 'subtask', parent: e.parent, position: e.place } : { kind: 'top', position: e.place };
 }
@@ -193,8 +196,10 @@ function entryAt(e: { parent: string | null; place: EntryPlace }): NewTaskAt {
 /**
  * [UI-68] [UI-70] [CMD-60] What a typed repeat will do, as core plans the write: a row edit's (`id`), or the entry row's new
  * task, with the input its command sends where the row is (`newTaskInputAt`, B-138: below a task, its parent as stored now).
+ * `_shown`, the list the last refresh drew, isn't read: a new one makes a new previewer, so the line is asked again from what
+ * is stored now (another device's move of the task above, its parent's dates edited; review F2 of fb8a2e2).
  */
-function entryRepeatPreview(d: EntryDeps, at: NewTaskAt): RepeatPreviewer {
+function entryRepeatPreview(d: EntryDeps, at: NewTaskAt, _shown: unknown): RepeatPreviewer {
   return async ({ title, values, clear, id }) => {
     const schema = d.schema.value;
     if (!schema) return null;
@@ -286,8 +291,8 @@ export function createEntry(d: EntryDeps) {
     state.entry = { parent: p, place: placeFor(p, { after: created }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: created };
   }
 
-  /** [CMD-60] The previewer for where the entry row is: a new one when Tab or ⇧Tab moves it, so the line is worked out again. */
-  const repeatPreview = computed(() => entryRepeatPreview(d, state.entry ? entryAt(state.entry) : { kind: 'top' }));
+  /** [CMD-60] The previewer for where the entry row is: a new one when Tab or ⇧Tab moves it, or a refresh lands, so the line is worked out again. */
+  const repeatPreview = computed(() => entryRepeatPreview(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, state.outline));
 
   /** [CMD-36] What the entry row's quick entry needs. */
   const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, timeFormat: d.timeFormat.value, repeatPreview: repeatPreview.value }));

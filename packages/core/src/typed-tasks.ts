@@ -64,8 +64,8 @@ export function repeatPlanInputs(values: QuickValues, clear: RowEdit['clear']): 
   return { values: read, clear };
 }
 
-/** [CMD-29] [CMD-22] [CMD-19] Where a new task typed in the entry row goes: at the top level, below a task (under that task's parent as stored), or as a subtask; first or last where the place says (B-138). */
-export type NewTaskAt = { kind: 'top'; position?: 'first' | 'last' } | { kind: 'below'; after: string } | { kind: 'subtask'; parent: string; position?: 'first' | 'last' };
+/** [CMD-29] [CMD-22] [CMD-19] Where a new task goes: at the top level, below a task (under that task's parent as stored), or as a subtask (B-138). */
+export type NewTaskAt = { kind: 'top' } | { kind: 'below'; after: string } | { kind: 'subtask'; parent: string };
 
 /**
  * [CMD-29] [CMD-22] [CMD-19] [CMD-60] B-138: what `task.new`, `task.newBelow` and `task.newSubtask` send for a task made `at` a

@@ -46,7 +46,7 @@ async function belowPack() {
 }
 
 describe('the entry row (ADR 112)', () => {
-  it('[CMD-60] [CMD-22] B-138: the summary line plans a typed repeat for the place Enter makes the task, below a task under its parent as stored, moved elsewhere too', async () => {
+  it('[CMD-60] [CMD-22] [CMD-19] [CMD-29] B-138: the summary line plans a typed repeat for the place Enter makes the task: below a task under its parent as stored, moved elsewhere too; a subtask; the top level', async () => {
     const { store, core } = await inboxStore();
     const [soon, later] = [addDays(store.state.today, 2), addDays(store.state.today, 5)];
     const trip = await core.task({ title: 'Plan trip', inbox: true, due_date: soon });
@@ -55,16 +55,19 @@ describe('the entry row (ADR 112)', () => {
     await store.idle();
     await store.rowsInView([trip, house, pack]);
     const values = { tags: [], props: {}, repeat: { phrase: 'every day', time: null } };
-    const planned = async () => {
+    const planned = async (field: 'due_date' | 'do_date' = 'due_date') => {
       const answer = await store.quickEntry.value.repeatPreview?.({ title: 'Book train', values, clear: undefined });
-      return answer?.ok ? answer.value.dates.due_date?.date : answer;
+      return answer?.ok ? answer.value.dates[field]?.date : answer;
     };
     store.select(pack, 'replace');
     await store.idle();
     await store.run('task.newBelow'); // below Pack: under Plan trip, whose due date it inherits and repeats from
     expect(await planned()).toBe(soon);
+    const asked = store.quickEntry.value.repeatPreview;
     await writtenElsewhere(core, 'task', pack, { parent_id: house }); // another device moves Pack before the refresh comes
     expect(await planned()).toBe(later); // as the write will read it
+    await store.idle(); // the refresh: a new previewer, so the line drawn is asked again (review F2 of fb8a2e2)
+    expect(store.quickEntry.value.repeatPreview).not.toBe(asked);
     await store.entry.end('Book train', values);
     expect(await childTitles(core, house)).toContain('Book train');
     store.select(trip, 'replace');
@@ -72,6 +75,12 @@ describe('the entry row (ADR 112)', () => {
     await store.run('task.newSubtask'); // a subtask of Plan trip
     expect(await planned()).toBe(soon);
     await store.entry.end(); // nothing typed: nothing made
+    store.select(trip, 'toggle');
+    await store.idle();
+    await store.run('task.new'); // nothing selected: a top-level task in the Inbox, with no date to inherit: its do date, today
+    expect(store.state.entry?.parent).toBeNull();
+    expect(await planned('do_date')).toBe(store.state.today);
+    await store.entry.end();
   });
 
   it('[CMD-19] [UI-52] ⇧N on a collapsed parent: it expands, kept on this device, and the row opens right below it as its first subtask', async () => {
