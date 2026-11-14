@@ -20,6 +20,7 @@ export function groupColumns(field: DateField): string {
 /** [DATA-48] A row's group: the day its date shows on (`shownDate`, as its sort and chip read it, R-395), else none. */
 export function groupValueOf(r: Row, field: DateField, timeZone: string): string | null {
   const { at }: { time: string; at?: string } = DATE_GROUPS[field];
+  // arch-exception(date-group-write): a row rebuilt from the query's columns for `shownDate` to read, never written (R-473)
   return shownDate({ [field]: r.group_value, ...(at === undefined ? {} : { [at]: r.group_at }) }, field, timeZone)?.day ?? null;
 }
 

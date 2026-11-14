@@ -77,6 +77,7 @@ export async function inheritedUnderOf(
       const holder = chain.find((id) => own.get(f)?.has(id));
       passed[f] = holder === undefined ? (flags.has(f) ? false : null) : own.get(f)?.get(holder);
       const at = atOf.get(f);
+      // arch-exception(date-group-write): the values a branch passes down, read by its children's evaluation, never written (R-473)
       if (at !== undefined) passed[at] = holder === undefined ? null : (instants.get(f)?.get(holder) ?? null);
     }
     memo.set(parentId, passed);

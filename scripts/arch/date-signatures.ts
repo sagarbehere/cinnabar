@@ -8,9 +8,10 @@ import { PRODUCT, type Signature } from './scopes';
 const FIXED_TIME_COLUMNS = Object.values(DATE_GROUPS).flatMap((g): string[] => ('at' in g ? [g.zone, g.at] : []));
 /**
  * [DATA-46] ADR 200 decision 2, R-473: one written by hand, by name (an object's key, quoted or not, not a type's) or computed
- * from a group (`out[g.zone] = …`, `{ …, [g.at]: … }`, not a read or a comparison), or an instant made by hand.
+ * from a group or a local holding its column (`out[g.zone] = …`, `out[at] = …`, `{ …, [g.at]: … }`, a literal's line `[g.at]: …`;
+ * not a read, a comparison or a ternary), or an instant made by hand.
  */
-const DATE_GROUP_WRITE = new RegExp(String.raw`(?<![\w.])['"]?(?:${FIXED_TIME_COLUMNS.join('|')})['"]?\s*:(?!\s*(?:string|IsoDate)\b)|\[\s*[\w.]+\.(?:zone|at)\s*\]\s*=(?!=)|[{,]\s*\[\s*[\w.]+\.(?:zone|at)\s*\]\s*:|\bzonedInstant\(`);
+const DATE_GROUP_WRITE = new RegExp(String.raw`(?<![\w.])['"]?(?:${FIXED_TIME_COLUMNS.join('|')})['"]?\s*:(?!\s*(?:string|IsoDate)\b)|\[\s*(?:[\w.]+\.)?(?:zone|at)\s*\]\s*=(?!=)|(?:^|[{,])\s*\[\s*(?:[\w.]+\.)?(?:zone|at)\s*\]\s*:|\[\s*['"](?:${FIXED_TIME_COLUMNS.join('|')})['"]\s*\]\s*=(?!=)|\bzonedInstant\(`);
 
 export const DATE_SIGNATURES: Signature[] = [
   {

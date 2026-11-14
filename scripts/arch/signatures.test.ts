@@ -166,8 +166,8 @@ describe('every ownership signature catches one form and lets its nearest legiti
     expect(scanFile('packages/core/src/tasks.ts', 'const v = dateValue(date, time, zone);', signature('date-group-write')).hits).toEqual([]);
   });
   it('date-group-write: R-473: the columns from the catalogue, by name or computed from a group; reads, comparisons and types pass', () => {
-    const caught = ["await tx.update('task', id, { deadline_zone: z });", "const row = { 'due_at': at };", 'out[g.zone] = zone;', 'out[ g.at ] = null;', 'const row = { id, [g.at]: at };', 'const row = { [group.zone]: z };'];
-    const passed = ['const zone = row[g.zone];', 'if (row[g.at] === null) return;', 'const v = ok ? row[g.at] : null;', 'type R = { due_at: string | null };', 'const at = t.due_at;', 'const x = ok ? t.due_at : null;', "sql: 'SELECT due_at FROM task'"];
+    const caught = ["await tx.update('task', id, { deadline_zone: z });", "const row = { 'due_at': at };", 'out[g.zone] = zone;', 'out[ g.at ] = null;', 'const row = { id, [g.at]: at };', 'const row = { [group.zone]: z };', '    [g.at]: at,', 'out[at] = x;', 'out[zone] = z;', "row['due_at'] = x;"];
+    const passed = ['const zone = row[g.zone];', 'if (row[g.at] === null) return;', 'const v = ok ? row[g.at] : null;', 'const v = ok ? row[at] : null;', 'const [zone, at] = [row[g.zone], row[g.at]];', "if (row['due_at'] === null) return;", 'type R = { due_at: string | null };', 'const at = t.due_at;', 'const x = ok ? t.due_at : null;', "sql: 'SELECT due_at FROM task'"];
     for (const line of caught) expect(scanFile('packages/core/src/tasks.ts', line, signature('date-group-write')).hits, line).not.toEqual([]);
     for (const line of passed) expect(scanFile('packages/core/src/tasks.ts', line, signature('date-group-write')).hits, line).toEqual([]);
   });

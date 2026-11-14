@@ -301,7 +301,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Severity:** minor. Reviewer T-8.
 - **Evidence:** `scripts/arch/signatures.ts:280` hard-codes `(due|deadline)_(zone|at):`; `packages/core/src/date-group.ts:23-24` writes `out[g.zone]`, `out[g.at]`; `sort-values.ts:47` builds `[g.at]`; the tests are all literal forms (`signatures.test.ts:29,154-158`).
 - **Canonical:** names from `DATE_GROUPS`; computed `.zone`/`.at` keys outside `date-group.ts` caught too. R-376's runtime refusal stays the main guard. **Lesson:** 8.
-- **Status:** done (103rd session): `date-group-write` (now in `date-signatures.ts`) takes its column names from `DATE_GROUPS` and catches a computed key written (`out[g.zone] = …`, `{ [g.at]: … }`); its tests name what it catches and lets through (reads, comparisons, ternaries, types); `sort-values.ts`'s row rebuilt for `shownDate` is a reasoned exception.
+- **Status:** done (103rd session): `date-group-write` (now in `date-signatures.ts`) takes its column names from `DATE_GROUPS` and catches a computed key written, from a group or a local holding its column, on a literal's own line too (`out[g.zone] = …`, `out[at] = …`, `{ [g.at]: … }`, review F1, F2 of aedfc8f); its tests name what it catches and lets through (reads, comparisons, ternaries, types); `sort-values.ts`'s two rows rebuilt for `shownDate` and `inherited-under.ts`'s values passed down are reasoned exceptions.
 
 #### R-474 The three-zone run is a hand-written list of four files, none of Phase 6's
 - **Severity:** minor. Reviewer T-9.

@@ -25,7 +25,6 @@ export { COMMAND_AREAS } from './command-signatures';
  */
 const COMMON_WORD_FIELDS = new Set(['title', 'notes', 'status', 'tags', 'depth']);
 
-
 /**
  * R-01, R-119, ADR 134: the built-in fields, read from the catalogue at check time (`BUILTIN_FIELDS`), so a field
  * added later is guarded from its first line; less the ones above.
