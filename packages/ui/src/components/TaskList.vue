@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/* eslint-disable max-lines -- 502 of 500 since the held rows ([CMD-61]): a small overrun gets a reasoned exception, not a split (the owner, 2026-10-31); the next feature here splits the entry row's part out */
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { defaultRangeExtractor, observeElementOffset, useVirtualizer, type Range, type VirtualizerOptions } from '@tanstack/vue-virtual';
@@ -368,7 +367,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
     <div
       ref="tree"
       role="tree"
-      class="tree"
+      class="tree no-select"
       :class="{ phone }"
       tabindex="0"
       :aria-label="label"
@@ -492,11 +491,6 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
   container: list / inline-size;
 }
 
-/* [UI-54] Clicks, shift-clicks and drags select tasks, never text. */
-.tree {
-  -webkit-user-select: none;
-  user-select: none;
-}
 
 .slot {
   position: absolute;

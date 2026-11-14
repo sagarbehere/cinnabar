@@ -86,7 +86,7 @@ const DismissedOnPressOutside = defineComponent(() => {
     <DismissedOnPressOutside />
     <ContextMenuTrigger
       as-child
-      class="cm-trigger"
+      class="no-select"
       @pointerdown.capture="press.down" @pointermove.capture="press.move" @pointerup.capture="press.up" @pointercancel.capture="press.up"
       @contextmenu.capture="(e: MouseEvent) => e.isTrusted && press.native(e)"
     >
@@ -107,15 +107,6 @@ const DismissedOnPressOutside = defineComponent(() => {
 
 <style>
 /* Not scoped: the menu is teleported to <body>. Classes are prefixed cm-. */
-
-/* [UI-50] [UI-57] [UI-63] What a long-press opens a menu on selects no text: iPadOS's own text menu (Copy, Look Up) came up
-   over the sidebar's view menu (OQ-27, the owner's iPad, 2026-11-14). Reka's trigger already sets no touch callout. */
-.cm-trigger {
-  /* stylelint-disable-next-line property-no-vendor-prefix -- WebKit (Safari, iOS, the Mac app's webview) still ignores the unprefixed one */
-  -webkit-user-select: none;
-  user-select: none;
-}
-
 .cm-menu {
   min-width: var(--menu-min-w);
   max-height: min(var(--reka-context-menu-content-available-height), var(--shown-h)); /* [UI-88] B-81: within what is shown, scrolling */

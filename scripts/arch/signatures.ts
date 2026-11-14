@@ -342,6 +342,12 @@ export const SIGNATURES: Signature[] = [
     scope: PRODUCT, allowed: [], owner: 'ownPointer in packages/ui/src/logic/press-kind.ts (R-357)',
   },
   {
+    // R-486: one way to keep text from being selected, the `.no-select` class (WebKit needs the prefixed property beside the
+    // other, so a rule written by hand drops one: `body.dragging`'s did).
+    id: 'user-select-by-hand', pattern: /\buser-select:\s*none\b/, scope: PRODUCT, allowed: ['packages/ui/src/styles/app.css'],
+    owner: 'the .no-select class in packages/ui/src/styles/app.css',
+  },
+  {
     // R-65, ADR 132: one way to keep text for screen readers only; Reka's VisuallyHidden sets aria-hidden, which silences it.
     id: 'visually-hidden-by-hand', pattern: /clip-path:\s*inset\(50%\)|\bclip:\s*rect\(|\bVisuallyHidden\b/, scope: PRODUCT, allowed: [],
     owner: 'the .visually-hidden class in packages/ui/src/styles/app.css',

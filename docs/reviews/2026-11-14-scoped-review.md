@@ -124,4 +124,4 @@ Read first:
 - **Spec or ADR:** none.
 - **Guard:** stylelint configured with `property-no-vendor-prefix`'s `ignoreProperties: ['user-select']` and a `declaration-property-value-disallowed-list`-style check (or a signature) that an unprefixed `user-select` appears only in the shared rule.
 - **Lesson:** 1: the sweep's search found the instance; its class was drawn as "menu triggers", not "selection off in WebKit".
-- **Status:** open
+- **Status:** done (this unit): the `.no-select` class in `app.css` holds the prefixed pair once, with one reasoned exception, and `body.dragging` joins it (its lone unprefixed rule fixed); the menu trigger, the tree and the phrase's numbers use the class; signature `user-select-by-hand` refuses `user-select: none` anywhere else. TaskList's `max-lines` exception goes (the file is under its limit again); the baseline falls to 19.
