@@ -3,8 +3,8 @@
 // buttons run. The refresh reloads what it shows while it's open (ADR 057, R-11). The selection is the
 // property's id (§4 rule 5), so a rename, here or on another device, keeps it.
 import { allProperties, findProperty, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
-import { SETTINGS_FIELDS, type PropertyType, type PropId } from '@cinnabar/filter';
-import type { PropertyUsageInfo, TypePreview } from '@cinnabar/ui/logic';
+import { isSettingsField, type PropertyType, type PropId, type SettingsField } from '@cinnabar/filter';
+import { builtinPropertyRows, type PropertyUsageInfo, type TypePreview } from '@cinnabar/ui/logic';
 import type { SectionDeps } from '../runner';
 
 interface PropertySettingsState {
@@ -50,19 +50,20 @@ export function propertySettings(d: PropertySettingsDeps) {
   }
 
   /** ADR 206: selects a built-in field, which opens its panel; no usage, no type question. */
-  const selectBuiltin = (field: string) => Object.assign(s, { selectedProperty: null, selectedBuiltin: field, usage: null, preview: null, keyError: null, keyConfirm: null });
+  const selectBuiltin = (field: SettingsField) => Object.assign(s, { selectedProperty: null, selectedBuiltin: field, usage: null, preview: null, keyError: null, keyConfirm: null });
 
   /** [PROP-19] [UI-74] The selected row: your properties by id, then the built-in fields by name (ADR 206). */
   const cursor = d.listCursor({
     items: () => {
       const schema = d.schema();
-      return schema ? [...allProperties(schema).map((p) => p.id), ...SETTINGS_FIELDS.map((f) => `${BUILTIN_PREFIX}${f}`)] : [];
+      return schema ? [...allProperties(schema).map((p) => p.id), ...builtinPropertyRows().map((r) => `${BUILTIN_PREFIX}${r.id}`)] : [];
     },
     selected: () => s.selectedProperty ?? (s.selectedBuiltin === null ? null : `${BUILTIN_PREFIX}${s.selectedBuiltin}`),
     choose: async (id) => {
       // The cursor's ids are plain text: a built-in field's name, or resolved back to the property, not cast.
       const schema = d.schema();
-      if (id?.startsWith(BUILTIN_PREFIX)) selectBuiltin(id.slice(BUILTIN_PREFIX.length));
+      const builtin = id?.startsWith(BUILTIN_PREFIX) ? id.slice(BUILTIN_PREFIX.length) : undefined;
+      if (builtin !== undefined && isSettingsField(builtin)) selectBuiltin(builtin);
       else {
         const p = schema && id !== null ? findProperty(schema, id, { flagged: true, hidden: false }) : undefined;
         if (p) await select(p.id);
@@ -90,7 +91,7 @@ export function propertySettings(d: PropertySettingsDeps) {
   const actions = {
     // A click: queued (ADR 055), so a pending command's follow-up can't override it ([CMD-47]).
     select: (id: PropId) => d.post(() => select(id), 'Select a property'),
-    selectBuiltin: (field: string) => d.post(async () => void selectBuiltin(field), 'Select a built-in field'),
+    selectBuiltin: (field: SettingsField) => d.post(async () => void selectBuiltin(field), 'Select a built-in field'),
     rename: (id: PropId, newKey: string, confirmed = false) => {
       s.keyConfirm = null;
       return d.runThen('property.rename', { id, newKey, confirmed }, { field: (problem) => (s.keyError = problem) });

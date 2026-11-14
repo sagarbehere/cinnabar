@@ -266,7 +266,8 @@ describe('formatDeletedAt', () => {
 describe('dates in the panes and the header (ADR 073)', () => {
   it('[UI-05] [UI-51] a pane says Today for today, else the day and date', () => {
     expect(formatPaneDate(TODAY, TODAY)).toBe('Today');
-    expect(formatPaneDate('2026-09-28', TODAY)).toBe('Mon 28 Sep');
+    expect(formatPaneDate('2026-09-28', TODAY)).toBe('Mon 28 Sep'); // tomorrow by its date, not its word (R-478)
+    expect(formatPaneDate('2026-09-26', TODAY)).toBe('Sat 26 Sep'); // yesterday likewise
   });
   it('[UI-04] the header’s date is written out', () => {
     expect(formatHeaderDate(TODAY)).toBe('Sunday, 27 September');

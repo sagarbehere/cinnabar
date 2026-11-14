@@ -10,7 +10,7 @@ import { isLiteral, readValue, scan, tokenAt, type Piece, type QuickEntryContext
 import type { NewRepeat } from './repeat-plan';
 import type { NewTaskInput } from './typed-repeat';
 
-export { quickFields, REPEAT_FIELD, type QuickEntryContext, type QuickField } from './quick-scan';
+export { quickFields, quickMarker, REPEAT_FIELD, type QuickEntryContext, type QuickField } from './quick-scan';
 
 /** What the text sets; [DATA-45] each date's time of day (`HH:MM`) only with its date. */
 export interface QuickValues extends Partial<Record<TimeField, string>> {

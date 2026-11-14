@@ -1,7 +1,7 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
 import type { BusyState, DecodedTask, NotifyPermission, HeldRows, UndoEntry, RepeatControls, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, NewTaskPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
-import type { DateField, Filter, PropId, Status } from '@cinnabar/filter';
+import type { DateField, Filter, PropId, SettingsField, Status } from '@cinnabar/filter';
 import type {
   HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsPhoneScreen, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
 } from '@cinnabar/ui/logic';
@@ -231,7 +231,7 @@ export function createAppState(o: AppStateStart) {
       leaving?: LeaveTo | null;
     },
     settings: {
-      section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as PropId | null, selectedBuiltin: null as string | null, usage: null as PropertyUsageInfo | null,
+      section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as PropId | null, selectedBuiltin: null as SettingsField | null, usage: null as PropertyUsageInfo | null,
       preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { id: PropId; newKey: string; text: string } | null,
       /** [UI-65] Settings → Tags (its list is `state.tags`): the selected tag, the views that mention it, a rename error. */
       selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,

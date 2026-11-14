@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Settings → Properties (mock: paper-properties). Built-in fields are listed and open in the panel, locked ([PROP-04], ADR 206).
 import { computed, ref } from 'vue';
-import { FLAGGED_KEY_TEXT, plural, type CommandArgs } from '@cinnabar/core';
-import { optionColor, PROPERTY_TYPES, typeLabel, type PropId, type PropertyType } from '@cinnabar/filter';
-import { builtinPropertyRows, CHIP_TEXT, INHERITED_TEXT } from '../logic/fields';
+import { CHIP_TEXT, FLAGGED_KEY_TEXT, INHERITED_TEXT, plural, type CommandArgs } from '@cinnabar/core';
+import { optionColor, PROPERTY_TYPES, typeLabel, type PropId, type PropertyType, type SettingsField } from '@cinnabar/filter';
+import { builtinPropertyRows } from '../logic/fields';
 import { useDraft } from '../logic/draft';
 import { useCommand } from '../logic/key-hints';
 import { useEnterKey } from '../logic/keymap';
@@ -31,7 +31,7 @@ const props = defineProps<{
   /** The selected property's id (ADR 125: the panel names properties by id). */
   selectedId: PropId | null;
   /** ADR 206: the selected built-in field, by its catalogue name (never with a property selected). */
-  selectedBuiltin?: string | null | undefined;
+  selectedBuiltin?: SettingsField | null | undefined;
   /** [PROP-13] Each built-in field's chip sentence, by its chip field. */
   builtinChipNotes?: Readonly<Record<string, string>> | undefined;
   usage: PropertyUsageInfo | null;
@@ -47,7 +47,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [id: PropId];
-  'select-builtin': [field: string];
+  'select-builtin': [field: SettingsField];
   rename: [id: PropId, newKey: string];
   'preview-type': [id: PropId, type: PropertyType];
   'rename-confirm': [id: PropId, newKey: string];

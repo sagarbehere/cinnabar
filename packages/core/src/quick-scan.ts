@@ -30,6 +30,12 @@ const BUILTINS: readonly QuickField[] = QUICK_FIELDS.map((f) => ({ key: f.name, 
  */
 export const namesItsDate = (w: string): boolean => w !== 'do' && isDateWord(w);
 
+/** [CMD-37] A built-in's marker as quick entry reads it after `/` (`slashField`): its first alias, else its name; none for a field it doesn't set. */
+export function quickMarker(key: string): string | undefined {
+  const f = BUILTINS.find((b) => b.key === key);
+  return f && `/${f.aliases[0] ?? f.name.toLowerCase()}`;
+}
+
 export const builtin = (key: string) => BUILTINS.find((f) => f.key === key) as QuickField;
 /** [CMD-60] The field a repeat is typed for: the catalogue's entry whose quick kind is `repeat` (`repeats`). */
 export const REPEAT_FIELD = (BUILTINS.find((f) => f.kind === 'repeat') as QuickField).key;

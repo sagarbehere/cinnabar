@@ -105,6 +105,8 @@ export {
   type SelectOption,
   SORT_FIELDS,
   SETTINGS_FIELDS,
+  isSettingsField,
+  type SettingsField,
   STAMPED_FIELDS,
   type StampedField,
   type Status,

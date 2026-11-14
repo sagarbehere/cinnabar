@@ -6,7 +6,7 @@ export { CALLOUT_OFFSET, draggedSubtree, GHOST_OFFSET, listDropAt, type ListDrop
 export { useDragPointer } from './drag-pointer';
 export type { Box } from './edge-scroll';
 export { changeRow, type RuleRow } from './editor';
-export { typedValueItems } from './fields';
+export { builtinPropertyRows, typedValueItems } from './fields';
 export { formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatDayDateTime, formatStatusTime, formatTimeOfDay, paneDate, previewChipLine, propertyDatePaneValue, propertyPaneValue, rowChips, viewSummary, type PaneDate } from './format';
 export type { IconName, ViewTone } from './icons';
 export { DANGER_OF, glyphsAfter, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, keyOfFor, RUN_COMMAND, TITLE_OF, type ControlRun } from './key-hints';

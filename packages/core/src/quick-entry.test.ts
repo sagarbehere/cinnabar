@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assemble, markers, NO_TITLE_TEXT, parseQuickEntry, quickFields, quickTaskFields, type QuickEntryContext } from './quick-entry';
+import { assemble, markers, NO_TITLE_TEXT, parseQuickEntry, quickFields, quickMarker, quickTaskFields, type QuickEntryContext } from './quick-entry';
 import { repeatPlanInputs } from './typed-tasks';
 import { endPieces } from './quick-end-pieces';
 import { scan } from './quick-scan';
@@ -52,6 +52,18 @@ describe('quick entry: markers anywhere', () => {
     expect(parse('Plan /do fri the trip').values.do_date).toBe('2026-10-02');
     expect(parse('Plan /deadline next fri the trip').values.deadline).toBe('2026-10-09');
     expect(parse('Plan /tag travel trip').values.tags).toEqual(['travel']);
+  });
+
+  it('[CMD-37] each built-in’s marker, as Settings → Properties shows it (`quickMarker`), is one quick entry reads: typed with a value, it sets that field (R-484)', () => {
+    const typed: Record<string, string> = { date: 'fri', tags: 'travel', yes: '', repeat: 'every day' };
+    const builtins = quickFields([]);
+    expect(builtins.length).toBeGreaterThan(0);
+    for (const f of builtins) {
+      const said = parse(`Plan ${quickMarker(f.key) ?? '(none)'} ${typed[f.kind] ?? ''}`.trim());
+      const held = f.kind === 'repeat' ? said.values.repeat : (said.values as unknown as Record<string, unknown>)[f.key]; // a repeat is held as typed ([CMD-60])
+      expect([f.key, held !== undefined]).toEqual([f.key, true]);
+    }
+    expect(quickMarker('title')).toBeUndefined(); // quick entry doesn't set it
   });
   it('[CMD-37] Inbox and Someday take no value; a yes/no property alone means yes', () => {
     expect(parse('Learn piano /someday later').values).toMatchObject({ someday: true });

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 // [UI-61] Q77 (R-271): a CommandButton's `label` is for a name that isn't its command's title; one that is the
 // title is written again, and drifts when the title changes. This reads every component's CommandButton tags
 // and fails on a written-out `label` equal to the title the registry gives its command. A bound `:label` is
@@ -89,5 +90,18 @@ describe('a CommandButton’s label', () => {
     }));
     expect(other).toEqual([]);
     expect(Object.keys(SHORT_FORMS).filter((k) => !used.has(k))).toEqual([]); // a short form whose button has gone leaves the list
+  });
+});
+
+describe('a command’s title written again in ui logic', () => {
+  /** Every ui logic module but tests, loaded as the app loads it: a copy of a title shown by any form (a box's text, an aria-label) is caught here, not by reading tags (R-483, lesson 8). */
+  const modules = import.meta.glob<Record<string, unknown>>(['./*.ts', '!./*.test.ts'], { eager: true });
+
+  it('[UI-61] no exported text equals a command’s title: the words come from core, beside the command (§3, R-483)', () => {
+    expect(Object.keys(modules).length).toBeGreaterThan(20);
+    const titles = new Map(createDefaultRegistry().all().map((c) => [commandTitle(c, NOTHING_LOADED), c.id]));
+    const copies = Object.entries(modules).flatMap(([file, m]) => Object.entries(m).flatMap(([name, v]) =>
+      typeof v === 'string' && titles.has(v) ? [`${file} ${name} “${v}” (${titles.get(v)})`] : []));
+    expect(copies).toEqual([]);
   });
 });

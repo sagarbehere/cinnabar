@@ -8,21 +8,26 @@ import { textSizeAfter, textSizeIn } from './text-size';
 import { addUpdateCommands } from './update';
 import { undoable } from './undoable';
 
+/** [PROP-17] What an inheritance box says, a built-in field's and a property's: its command's title and undo label (R-483). */
+export const INHERITED_TEXT = 'Inherited by subtasks';
+/** [PROP-13] What a chip box says, a built-in field's and a property's (ADR 190, ADR 206): likewise. */
+export const CHIP_TEXT = 'Show as a chip by default';
+
 export function addSettingsCommands(add: Add): void {
   add(goes(uiCommand('settings.open', 'Settings…', [{ keys: 'Mod+,' }], (ctx) => ui(ctx).openSettings())));
   add({
     id: 'settings.setInherited',
-    title: 'Inherited by subtasks',
+    title: INHERITED_TEXT,
     palette: false,
     // [PROP-17] Built-in fields; properties use property.update.
-    run: (ctx, { field, inherited }) => undoable(ctx, 'Inherited by subtasks', (tx) => setInherited(tx, ctx.core, { field, inherited })),
+    run: (ctx, { field, inherited }) => undoable(ctx, INHERITED_TEXT, (tx) => setInherited(tx, ctx.core, { field, inherited })),
   });
   add({
     id: 'settings.setBuiltinChip',
-    title: 'Show as a chip by default',
+    title: CHIP_TEXT,
     palette: false,
     // [PROP-13] ADR 190: a built-in field (Notes); properties use property.update.
-    run: (ctx, { field, chip }) => undoable(ctx, 'Show as a chip by default', (tx) => setBuiltinChip(tx, ctx.core, { field, chip })),
+    run: (ctx, { field, chip }) => undoable(ctx, CHIP_TEXT, (tx) => setBuiltinChip(tx, ctx.core, { field, chip })),
   });
   add({
     id: 'property.setP',

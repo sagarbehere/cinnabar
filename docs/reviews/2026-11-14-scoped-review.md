@@ -96,7 +96,7 @@ Read first:
 - **Spec or ADR:** none.
 - **Guard:** in `command-labels.test.ts`, a case built from the registry: no exported string constant in `packages/ui/src/logic` equals a command's title (`commandTitle`), so a copy fails whatever form shows it.
 - **Lesson:** 8: the guard was built for the `CommandButton` form.
-- **Status:** open
+- **Status:** done (this unit): `INHERITED_TEXT` and `CHIP_TEXT` live in core beside their commands (`commands/settings.ts`), each the command's title and undo label, and both panels import them from core; ui's copies are gone. Guard: `command-labels.test.ts` loads every ui logic module (`import.meta.glob`) and fails on an exported text equal to a command's title, whatever form shows it (checked by adding a copy).
 
 #### R-484 ADR 206's panel works out a built-in field's quick-entry marker in ui by a rule quick entry doesn't read, and its list and its cursor are derived apart
 - **Severity:** minor
@@ -105,7 +105,7 @@ Read first:
 - **Steps:** add `quickMarker` in `quick-scan.ts`; `fields.ts` uses it; the cursor maps the rows; type `selectedBuiltin` and `BuiltinPropertyRow.id` as the catalogue's field name.
 - **Spec or ADR:** none.
 - **Guard:** a test built from `QUICK_FIELDS`: for each, `parseQuickEntry(`${quickMarker(f)} <a value of its type>`)` sets that field.
-- **Status:** open
+- **Status:** done (this unit): `quickMarker` (`quick-scan.ts`: the first alias, else the name as `slashField` reads it) gives the panel's marker; the Properties cursor's items are `builtinPropertyRows()`'s ids; `SettingsField` (filter's catalogue) types the row's id, `selectedBuiltin` and the select action, `isSettingsField` checking the cursor's text. Guard: a test in `quick-entry.test.ts` that each built-in's marker, typed with a value, sets its field.
 
 #### R-485 `newTaskPlace` composes a new task's dates a third way, beside the write and the summary line's preview
 - **Severity:** minor

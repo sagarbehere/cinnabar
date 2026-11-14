@@ -165,7 +165,9 @@ const TEXT_TYPES = ['text', 'long_text', 'date', 'time', 'timestamp', 'parent'] 
 export type TextStoredField = Extract<Builtin, { type: (typeof TEXT_TYPES)[number] }>['name'];
 export const TEXT_STORED_FIELDS: readonly TextStoredField[] = named((f) => (TEXT_TYPES as readonly FieldType[]).includes(f.type));
 /** [PROP-04] The built-ins Settings → Properties lists, in the catalogue's order. */
-export const SETTINGS_FIELDS: readonly string[] = named((f) => 'inSettings' in f);
+export type SettingsField = Extract<Builtin, { inSettings: true }>['name'];
+export const SETTINGS_FIELDS: readonly SettingsField[] = named((f) => 'inSettings' in f);
+export const isSettingsField = (name: string): name is SettingsField => (SETTINGS_FIELDS as readonly string[]).includes(name);
 /** [DATA-31] The built-in fields that can be inherited down a branch. */
 export const INHERITABLE_FIELDS: readonly InheritableField[] = named((f) => 'inherit' in f);
 /** [PROP-13] ADR 190: the built-in fields a row can show as a chip, with their catalogue entries. */
