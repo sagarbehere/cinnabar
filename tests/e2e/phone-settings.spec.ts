@@ -17,7 +17,7 @@ test('@phone [UI-87] Settings’ sections, a section and an item’s panel, one 
   await viewsBack(page).tap();
   await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
   await expect(title(page)).toHaveText('Settings');
-  await expect(sections(page).getByRole('button')).toHaveText([/^General/, /^Views/, /^Properties/, /^Tags/, /^Data/, /^Sync/]);
+  await expect(sections(page).getByRole('button')).toHaveText([/^General/, /^Notifications/, /^Views/, /^Properties/, /^Tags/, /^Data/, /^Sync/]);
   await section(page, 'Views').tap();
   await expect(title(page)).toHaveText('Views');
   const list = settings(page).getByRole('navigation', { name: 'Views', exact: true });

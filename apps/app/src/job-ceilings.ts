@@ -10,6 +10,14 @@ import type { AroundJob } from './runner';
  */
 export const JOB_CEILINGS = { queries: 75, rows: 90 } as const;
 
+/**
+ * ADR 186 (its consequences: an import gets a reasoned exception where it is queued): the jobs whose queries grow with what
+ * they are given, by name, each with its reason. Their queries go unjudged; the rows drawn after them still are.
+ */
+export const QUERIES_GROW_WITH_INPUT: Readonly<Record<string, string>> = {
+  'data.import': 'reads what is stored of the file’s tasks, tags and values in chunks of 500 ids (B-85): about 57 queries for 10,000 tasks, before its refresh',
+};
+
 export interface JobCost {
   queries: number;
   rows: number;
@@ -36,7 +44,7 @@ export function jobCosts(o: { ceilings: JobCost; frame: (then: () => void) => vo
       const made = queries - from.queries;
       o.frame(() => o.frame(() => {
         const cost = { queries: made, rows: rows - from.rows };
-        if (cost.queries > o.ceilings.queries || cost.rows > o.ceilings.rows) o.over(name, cost);
+        if ((cost.queries > o.ceilings.queries && !(name in QUERIES_GROW_WITH_INPUT)) || cost.rows > o.ceilings.rows) o.over(name, cost);
       }));
     }
   };

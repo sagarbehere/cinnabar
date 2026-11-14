@@ -178,7 +178,7 @@ test.describe('help', () => {
     // Settings has no Help any more; the footer's Help icon opens it.
     const views = sidebar(page);
     await views.getByRole('button', { name: 'Settings' }).click();
-    await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button')).toHaveText(['General', 'Views', 'Properties', 'Tags', 'Data', 'Sync']);
+    await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button')).toHaveText(['General', 'Notifications', 'Views', 'Properties', 'Tags', 'Data', 'Sync']);
     await views.getByRole('button', { name: 'Help' }).click();
     await expect(screen).toBeVisible();
     await expect(views.getByRole('button', { name: 'Help' })).toHaveAttribute('title', 'Help'); // help.open has no key ([UI-62], ADR 101)

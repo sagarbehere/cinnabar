@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jobCosts, type JobCost } from './job-ceilings';
+import { jobCosts, QUERIES_GROW_WITH_INPUT, type JobCost } from './job-ceilings';
 
 /** Frames run when `next()` says, as a page draws them. */
 function frames() {
@@ -30,6 +30,20 @@ describe('the per-job ceilings (ADR 186 decision 2)', () => {
     costs.drew(4); // in its second frame's turn: still its
     f.next();
     expect(over).toEqual([['Queries', { queries: 3, rows: 0 }], ['Rows', { queries: 0, rows: 4 }]]);
+  });
+
+  it('an import’s queries, which grow with its file, go unjudged; its rows are still judged (ADR 186, a reasoned exception)', async () => {
+    const { f, over, costs } = setup();
+    expect(Object.keys(QUERIES_GROW_WITH_INPUT)).toEqual(['data.import']);
+    await costs.around('data.import', async () => { for (let i = 0; i < 9; i++) costs.query(); });
+    f.next();
+    f.next();
+    expect(over).toEqual([]);
+    await costs.around('data.import', async () => undefined);
+    costs.drew(4);
+    f.next();
+    f.next();
+    expect(over).toEqual([['data.import', { queries: 0, rows: 4 }]]);
   });
 
   it('charges the queries until the job ends, and a failed job too', async () => {
