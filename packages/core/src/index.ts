@@ -159,4 +159,4 @@ export { canonicalJson, sameJson } from './json';
 export { newTaskInputAt, previewNewTaskRepeat, previewRowEditRepeat, repeatPlanInputs, type NewTaskAt } from './typed-tasks';
 export { repeatsText } from './repeat-phrase';
 export type { TypedRepeatPreview } from './typed-repeat';
-export { CHIP_TEXT, INHERITED_TEXT } from './commands/settings';
+export { CHIP_TEXT, INHERITED_TEXT, SET_WITH_P_TEXT } from './commands/settings';

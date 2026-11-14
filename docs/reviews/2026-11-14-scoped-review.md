@@ -96,7 +96,7 @@ Read first:
 - **Spec or ADR:** none.
 - **Guard:** in `command-labels.test.ts`, a case built from the registry: no exported string constant in `packages/ui/src/logic` equals a command's title (`commandTitle`), so a copy fails whatever form shows it.
 - **Lesson:** 8: the guard was built for the `CommandButton` form.
-- **Status:** done (this unit): `INHERITED_TEXT` and `CHIP_TEXT` live in core beside their commands (`commands/settings.ts`), each the command's title and undo label, and both panels import them from core; ui's copies are gone. Guard: `command-labels.test.ts` loads every ui logic module (`import.meta.glob`) and fails on an exported text equal to a command's title, whatever form shows it (checked by adding a copy).
+- **Status:** done (this unit): `INHERITED_TEXT` and `CHIP_TEXT` live in core beside their commands (`commands/settings.ts`), each the command's title and undo label, and both panels import them from core; ui's copies are gone. Guard: `command-labels.test.ts` loads every ui logic module (`import.meta.glob`) and fails on an exported text equal to a command's title, whatever form shows it (checked by adding a copy). Review F1 of 6ab6529: the P switch's "Set with P" was a third copy, in a component's template: `SET_WITH_P_TEXT` beside `property.setP`, and a second check reads each component's written-out text against the titles of the commands it runs.
 
 #### R-484 ADR 206's panel works out a built-in field's quick-entry marker in ui by a rule quick entry doesn't read, and its list and its cursor are derived apart
 - **Severity:** minor

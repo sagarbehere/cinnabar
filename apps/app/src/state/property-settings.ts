@@ -11,7 +11,7 @@ interface PropertySettingsState {
   /** The selected property's id. */
   selectedProperty: PropId | null;
   /** ADR 206: the selected built-in field, by its catalogue name; never beside a selected property. */
-  selectedBuiltin: string | null;
+  selectedBuiltin: SettingsField | null;
   usage: PropertyUsageInfo | null;
   preview: TypePreview | null;
   keyError: string | null;

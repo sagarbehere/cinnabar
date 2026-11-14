@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Settings → Properties (mock: paper-properties). Built-in fields are listed and open in the panel, locked ([PROP-04], ADR 206).
 import { computed, ref } from 'vue';
-import { CHIP_TEXT, FLAGGED_KEY_TEXT, INHERITED_TEXT, plural, type CommandArgs } from '@cinnabar/core';
+import { CHIP_TEXT, FLAGGED_KEY_TEXT, INHERITED_TEXT, plural, SET_WITH_P_TEXT, type CommandArgs } from '@cinnabar/core';
 import { optionColor, PROPERTY_TYPES, typeLabel, type PropId, type PropertyType, type SettingsField } from '@cinnabar/filter';
 import { builtinPropertyRows } from '../logic/fields';
 import { useDraft } from '../logic/draft';
@@ -195,7 +195,7 @@ function onType(e: Event) {
       </label>
       <label v-if="!selected.problem" class="toggle">
         <Switch :checked="selected.setWithP" :label="`Set ${selected.name} with P`" @change="run('property.setP', { args: { id: selected.id, on: $event } })" />
-        <span>Set with P</span>
+        <span>{{ SET_WITH_P_TEXT }}</span>
       </label>
 
       <SettingsBox class="foot" title="Delete property">

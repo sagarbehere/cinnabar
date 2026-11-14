@@ -12,6 +12,8 @@ import { undoable } from './undoable';
 export const INHERITED_TEXT = 'Inherited by subtasks';
 /** [PROP-13] What a chip box says, a built-in field's and a property's (ADR 190, ADR 206): likewise. */
 export const CHIP_TEXT = 'Show as a chip by default';
+/** [PROP-23] What a property's P switch says: `property.setP`'s title (review F1 of 6ab6529). */
+export const SET_WITH_P_TEXT = 'Set with P';
 
 export function addSettingsCommands(add: Add): void {
   add(goes(uiCommand('settings.open', 'Settings…', [{ keys: 'Mod+,' }], (ctx) => ui(ctx).openSettings())));
@@ -31,7 +33,7 @@ export function addSettingsCommands(add: Add): void {
   });
   add({
     id: 'property.setP',
-    title: 'Set with P',
+    title: SET_WITH_P_TEXT,
     palette: false,
     // [PROP-23] The panel's switch: `P` moves to this property, or is unbound (ADR 108); by id (ADR 125).
     run: async (ctx, { id, on }) => {

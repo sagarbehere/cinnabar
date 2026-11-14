@@ -105,3 +105,32 @@ describe('a command’s title written again in ui logic', () => {
     expect(copies).toEqual([]);
   });
 });
+
+describe('a command’s title written again in a component’s text', () => {
+  /** The commands a component runs by id (`run('…'`), and its template's written-out texts outside a CommandButton (which shows a title by right, above). */
+  function textsBesideRuns(text: string): { runs: string[]; texts: string[] } {
+    const runs = [...text.matchAll(/\brun\(\s*'([\w.]+)'/g)].map((m) => m[1]!);
+    const template = /<template>([\s\S]*)<\/template>/.exec(text)?.[1] ?? '';
+    const outside = template.replace(/<CommandButton\b[\s\S]*?<\/CommandButton>/g, '');
+    const texts = [...outside.matchAll(/>([^<>{}]+)</g)].map((m) => m[1]!.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return { runs, texts };
+  }
+
+  it('reads the commands run and the texts, leaving a CommandButton’s and a bound one', () => {
+    expect(textsBesideRuns(`<template><label><Switch @change="run('a.b', {})" /><span>Set it</span><CommandButton command="c.d">Do</CommandButton>{{ x }}</label></template>`))
+      .toEqual({ runs: ['a.b'], texts: ['Set it'] });
+  });
+
+  it('[UI-61] never shows, as written-out text, the title of a command the same component runs: the words come from core (§3, review F1 of 6ab6529)', () => {
+    const registry = createDefaultRegistry();
+    const copies = DIRS.flatMap(vueFiles).flatMap((file) => {
+      const { runs, texts } = textsBesideRuns(readFileSync(join(ROOT, file), 'utf8'));
+      return runs.flatMap((id) => {
+        const c = registry.get(id as CommandId);
+        const title = c && commandTitle(c, NOTHING_LOADED);
+        return title && texts.includes(title) ? [`${file}: ${id} “${title}”`] : [];
+      });
+    });
+    expect(copies).toEqual([]);
+  });
+});
