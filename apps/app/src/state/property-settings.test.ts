@@ -36,6 +36,14 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
+  it('[PROP-19] ADR 206: with no property of your own, the tab opens on the first built-in field, so its panel is never empty', async () => {
+    const { store, faults } = await createTestStore();
+    await store.openSettings('properties');
+    await store.idle();
+    expect([store.state.settings.selectedProperty, store.state.settings.selectedBuiltin]).toEqual([null, 'title']);
+    expect(faults).toEqual([]);
+  });
+
   it('[PROP-19] [UI-74] ADR 206: ↓ goes from your last property to the built-in fields, which open their own panel; your last one deleted gives way to the first', async () => {
     const { store, core, faults } = await onZone();
     await store.run('selection.down');

@@ -201,7 +201,7 @@ test.describe('settings', () => {
     await expect(field).toContainText('can’t be renamed');
     await expect(field.getByRole('textbox')).toHaveCount(0);
     await expect(field.getByRole('checkbox')).toHaveCount(0); // Status is neither inherited nor a chip
-    // [PROP-17] …but whether a built-in field is inherited is the user's choice; ↓ goes on to the next built-in field ([PROP-19])
+    // [PROP-17] …but whether a built-in field is inherited is the user's choice; ↑ goes back to the built-in field before ([PROP-19])
     await list.getByRole('button', { name: /^Deadline/ }).click();
     await expect(field.getByRole('checkbox', { name: 'Deadline inherited by subtasks' })).toBeChecked();
     await expect(field.getByText('/deadline')).toBeVisible(); // [CMD-37] its quick-entry marker
