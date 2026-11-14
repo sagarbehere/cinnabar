@@ -129,6 +129,49 @@ describe('the phone’s stack (ADR 172)', () => {
     expect(store.state.selecting).toBe(true);
   });
 
+  it('[UI-50] [UI-83] P2 (B-149): a lifted row let go is selected and painted before its menu opens; a row already selected waits for nothing', async () => {
+    let paint = () => {};
+    let held = false;
+    let paints = 0;
+    const { store, ids } = await inboxWith(['Plan trip', 'Book train'], {
+      arrangement: { phone: () => true, follow: () => undefined },
+      painted: () => (paints++, held ? new Promise<void>((r) => (paint = r)) : Promise.resolve()),
+    });
+    store.select(ids[0]!, 'replace');
+    await store.idle();
+    held = true;
+    let ready = false;
+    const menu = store.rowMenuReady(ids[1]!).then(() => (ready = true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect([store.state.selection, ready]).toEqual([[ids[1]], false]); // marked, still painting: no menu yet
+    paint();
+    await menu;
+    expect(ready).toBe(true);
+    paints = 0;
+    await store.rowMenuReady(ids[1]!); // held still: it resolves only if nothing waits
+    expect([store.state.selection, paints]).toEqual([[ids[1]], 0]);
+  });
+
+  it('[UI-50] [UI-63] [UI-83] P2 (B-149): a long-press on a Trash row selects it, painted so before its menu opens', async () => {
+    let paint = () => {};
+    let held = false;
+    const { store, ids } = await inboxWith(['Plan trip', 'Book train'], {
+      arrangement: { phone: () => true, follow: () => undefined },
+      painted: () => (held ? new Promise<void>((r) => (paint = r)) : Promise.resolve()),
+    });
+    for (const id of ids) await store.run('task.delete', undefined, store.on([id]));
+    await store.run('trash.open');
+    await store.trashActions.menuReady(ids[0]!);
+    held = true;
+    let ready = false;
+    const menu = store.trashActions.menuReady(ids[1]!).then(() => (ready = true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect([store.state.trash.selected, ready]).toEqual([ids[1], false]); // marked, still painting: no menu yet
+    paint();
+    await menu;
+    expect(ready).toBe(true);
+  });
+
   it('[UI-83] P2: a view picked in the palette from the views screen: back over the palette’s entry, the paint, then a fresh entry for its list (review F1 of 73107e2)', async () => {
     const memory = memoryHistory();
     const calls: string[] = [];

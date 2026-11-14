@@ -74,8 +74,10 @@ const props = withDefaults(defineProps<{
   drag?: { rows: ReadonlySet<string>; line: { index: number; depth: number } | null; newParentId: string | null } | null | undefined;
   /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
   menuOpen?: boolean | undefined;
+  /** [UI-50] [UI-83] B-149: a finger's lifted row let go: resolves once it is selected and, on the phone, painted so; its menu opens then. Left out, at once. */
+  beforeMenu?: ((key: string) => Promise<void>) | undefined;
 }>(), {
-  editOwn: undefined, editText: undefined, lingerMs: undefined, held: undefined, made: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, finger: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined,
+  editOwn: undefined, editText: undefined, lingerMs: undefined, held: undefined, made: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, finger: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined, beforeMenu: undefined,
 });
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
@@ -134,6 +136,7 @@ const { intent, press } = useRowGestures({
   phone: () => !!props.phone, finger: () => !!props.finger, selecting: () => !!props.selecting, select: selectRow,
   rename: (key) => run('task.rename', { tasks: [key] }), openPane: () => run('detail.open', {}), open: (key) => emit('open', key),
   dragStart: (id, e) => emit('drag-start', id, e), swiped: (key, way) => run(SWIPE_COMMANDS[way], { row: key }),
+  beforeMenu: (key) => (pointer.mark(key), props.beforeMenu?.(key) ?? Promise.resolve()), // the row is under the finger: selecting it scrolls nothing (B-89)
 });
 useFieldKeys('field', () => tree.value, everyKey(() => (intent.cancelEdit(), false))); // any key cancels the row editor's wait, and goes on (ADR 102)
 watch(() => props.selection.join('|'), intent.cancelEdit);

@@ -27,6 +27,7 @@ export interface SelectionDeps {
   /** The row keys the list draws, in order ([FILT-14]: a parent can have one in several date groups). */
   navigable: ComputedRef<string[]>;
   post: Runner['post'];
+  enqueue: Runner['enqueue'];
   localState: LocalState;
   loadOutline: () => Promise<void>;
   /** Loads these tasks' rows, in the view or not (`loading.ts`). */
@@ -84,6 +85,37 @@ export function selectNothing(s: { selecting: boolean; selection: readonly strin
   s.anchor = null;
 }
 
+/** [UI-50] What a right-click on a row does, and a finger's lifted row let go before its menu opens (B-149). */
+function rowContext(d: Pick<SelectionDeps, 'state' | 'post' | 'enqueue' | 'painted'>, selectNow: (key: string, mode: 'replace' | 'toggle') => void) {
+  const { state } = d;
+  /**
+   * [UI-50] A right-click selects the row, unless it's already part of the selection.
+   * [UI-85] In the selection mode a right-click (a trackpad's) adds the row to the selection, so its menu acts on what was chosen (R-287, D81); a finger's held row let go is a tap there, with no menu (ADR 191).
+   * Inside a job; whether the selection changed.
+   */
+  function contextSelectNow(key: string): boolean {
+    if (state.selection.includes(taskOfKey(key))) {
+      state.activeId = key;
+      return false;
+    }
+    selectNow(key, state.selecting ? 'toggle' : 'replace');
+    return true;
+  }
+  /** [UI-50] A right-click on a row, queued like a click (ADR 055). */
+  const onRowContext = (key: string) => d.post(() => contextSelectNow(key), 'Select');
+  /**
+   * [UI-50] [UI-83] B-149: a finger's lifted row let go selects as its right-click will, before its menu opens: on the
+   * phone the list is painted with that row marked first, so iOS's back-swipe picture under the menu marks it, not the
+   * row marked before. A row already in the selection changes no mark: nothing to wait for.
+   */
+  const rowMenuReady = async (key: string) => {
+    await d.enqueue(async () => {
+      if (contextSelectNow(key) && state.phone) await d.painted();
+    }, 'Select');
+  };
+  return { onRowContext, rowMenuReady };
+}
+
 export function createSelection(d: SelectionDeps) {
   const { state, navigable } = d;
   const keyFor = (idOrKey: string): string => keyIn(state, navigable.value, idOrKey);
@@ -113,14 +145,7 @@ export function createSelection(d: SelectionDeps) {
   }
   /** A row's double-click, queued like a click (ADR 055). */
   const openRow = (idOrKey: string) => d.post(() => openTaskNow(idOrKey), 'Open the task');
-  /**
-   * [UI-50] A right-click selects the row, unless it's already part of the selection; queued like a click (ADR 055).
-   * [UI-85] In the selection mode a right-click (a trackpad's) adds the row to the selection, so its menu acts on what was chosen (R-287, D81); a finger's held row let go is a tap there, with no menu (ADR 191).
-   */
-  const onRowContext = (key: string) => d.post(() => {
-    if (!state.selection.includes(taskOfKey(key))) selectNow(key, state.selecting ? 'toggle' : 'replace');
-    else state.activeId = key;
-  }, 'Select');
+  const { onRowContext, rowMenuReady } = rowContext(d, selectNow);
 
   /** [UI-74] ↑ ↓ (⇧ to extend) in the task list. */
   function moveSelection(delta: number, extend: boolean) {
@@ -186,5 +211,5 @@ export function createSelection(d: SelectionDeps) {
   /** [CMD-26] Whether Complete / reopen would reopen what is selected (none open): the pane's and the bar's label. */
   const allSelectedDone = computed(() => state.selection.length > 0 && (state.summary?.allDone ?? false));
 
-  return { keyFor, selectNow, openTaskNow, openTask, select, openRow, onRowContext, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone };
+  return { keyFor, selectNow, openTaskNow, openTask, select, openRow, onRowContext, rowMenuReady, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone };
 }

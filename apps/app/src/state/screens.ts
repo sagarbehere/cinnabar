@@ -14,8 +14,31 @@ export interface ScreenDeps {
   state: AppState;
   core: CoreContext;
   post: Runner['post'];
+  enqueue: Runner['enqueue'];
+  /** [UI-50] [UI-83] B-149: once what the page shows now has been painted (`windowPainted`), before a row's menu opens over it. */
+  painted: () => Promise<void>;
   /** [UI-98] B-125: the time format the Trash's "Today 14:05" is shown in. */
   timeFormat: () => TimeFormat;
+}
+
+/** A click on a Trash row selects it; its buttons and menu, and Empty trash, are CommandButtons (ADR 132). */
+function trashActionsOf(d: Pick<ScreenDeps, 'state' | 'post' | 'enqueue' | 'painted'>) {
+  const { state } = d;
+  return {
+    // A click that selects joins the queue (ADR 055); a button acts on its own row.
+    select: (id: string) => d.post(() => (state.trash.selected = id), 'Select'),
+    /**
+     * [UI-50] [UI-83] B-149: a long-press's row, selected before its menu opens; on the phone painted so first, so iOS's
+     * back-swipe picture under the menu marks it, not the row selected before.
+     */
+    menuReady: async (id: string) => {
+      await d.enqueue(async () => {
+        if (state.trash.selected === id) return;
+        state.trash.selected = id;
+        if (state.phone) await d.painted();
+      }, 'Select');
+    },
+  };
 }
 
 export function createScreens(d: ScreenDeps) {
@@ -94,11 +117,7 @@ export function createScreens(d: ScreenDeps) {
     return state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, zone, d.timeFormat()) }));
   });
 
-  /** A click on a Trash row selects it; its buttons and menu, and Empty trash, are CommandButtons (ADR 132). */
-  const trashActions = {
-    // A click that selects joins the queue (ADR 055); a button acts on its own row.
-    select: (id: string) => d.post(() => (state.trash.selected = id), 'Select'),
-  };
+  const trashActions = trashActionsOf(d);
 
   d.onRefresh(loadTrash); // [UI-63]
   return { showScreen, toList, afterClose, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions };

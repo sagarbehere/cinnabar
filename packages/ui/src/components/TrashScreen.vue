@@ -27,7 +27,9 @@ const props = withDefaults(defineProps<{
   commands: readonly MenuItem[];
   /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
   menuOpen?: boolean | undefined;
-}>(), { menuOpen: undefined });
+  /** [UI-50] [UI-83] B-149: a long-press on a row: resolves once it is selected and, on the phone, painted so; its menu opens then. Left out, at once. */
+  beforeMenu?: ((id: string) => Promise<void>) | undefined;
+}>(), { menuOpen: undefined, beforeMenu: undefined });
 const emit = defineEmits<{ select: [id: string]; menu: [open: boolean] }>();
 // [UI-61] A row's buttons and its menu run the command their key belongs to, on that row (ADR 101).
 const { run } = useCommand();
@@ -53,6 +55,13 @@ const selectByPointer = (id: string) => {
   pointer.mark(id);
   emit('select', id);
 };
+/** B-149: a long-press's row, selected (by the pointer: under the finger) before its menu opens; off the rows, nothing to wait for. */
+function rowReady(target: EventTarget): Promise<void> | undefined {
+  const id = (target as Element).closest('[data-id]')?.getAttribute('data-id');
+  if (!id || !props.beforeMenu) return undefined;
+  pointer.mark(id);
+  return props.beforeMenu(id);
+}
 watch(() => props.selected, async (id) => {
   if (pointer.takes(id) || !id) return; // every change read, a null one too, so the mark goes with it
   await nextTick();
@@ -68,7 +77,7 @@ watch(() => props.selected, async (id) => {
       <template #actions><CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{ label }}</CommandButton></template>
     </ScreenHeader>
 
-    <ContextMenu label="Deleted task actions" :items="selected ? commands : []" :open="menuOpen" @select="(id) => selected && run(id, { row: selected })" @closed="focus()" @toggled="(o) => emit('menu', o)">
+    <ContextMenu label="Deleted task actions" :items="selected ? commands : []" :open="menuOpen" :before-menu="rowReady" @select="(id) => selected && run(id, { row: selected })" @closed="focus()" @toggled="(o) => emit('menu', o)">
         <div ref="list" class="rows" role="listbox" aria-label="Deleted tasks" tabindex="0" :aria-activedescendant="selected ? rowId(selected) : undefined">
           <div
             v-for="r in rows"

@@ -6,7 +6,7 @@ import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot
 import { defineComponent, onBeforeUnmount, watchEffect } from 'vue';
 import { useShownPadding } from '../logic/keyboard-inset';
 import { useMenuKeys } from '../logic/keymap';
-import { longPressAsRightClick, sendRightClick, type Press } from '../logic/long-press';
+import { longPressAsRightClick, sendRightClickWhenReady, type Press } from '../logic/long-press';
 import { useDismissOnPressOutside } from '../logic/layer-dismiss';
 import { NEVER_MS, windowTimers } from '../logic/timing';
 import type { BareCommandId } from '@cinnabar/core';
@@ -22,7 +22,9 @@ const props = withDefaults(defineProps<{
   open?: boolean | undefined;
   /** [UI-50] ADR 191: a press whose hold the trigger's content handles itself (a task row under a finger lifts): no long-press here. */
   holdsOwn?: ((e: Press) => boolean) | undefined;
-}>(), { open: undefined, holdsOwn: undefined });
+  /** [UI-50] [UI-83] B-149: a long-press's element: resolves once what it is on is selected and, on the phone, painted so; the menu opens then. Left out, or undefined for that element, at once. */
+  beforeMenu?: ((target: EventTarget) => Promise<void> | undefined) | undefined;
+}>(), { open: undefined, holdsOwn: undefined, beforeMenu: undefined });
 const emit = defineEmits<{
   /** A command was chosen, by id. */
   select: [id: BareCommandId];
@@ -50,7 +52,7 @@ onBeforeUnmount(() => {
 });
 
 /** [UI-50] R-206: a long-press is a right-click, sent before any menu opens, so the caller selects the row pressed first. */
-const press = longPressAsRightClick(windowTimers, sendRightClick, (e) => props.holdsOwn?.(e) ?? false);
+const press = longPressAsRightClick(windowTimers, (target, x, y) => sendRightClickWhenReady(props.beforeMenu?.(target), target, x, y), (e) => props.holdsOwn?.(e) ?? false);
 onBeforeUnmount(press.dispose);
 
 /**

@@ -21,8 +21,8 @@ export interface RowPressDeps {
   menuOpen: () => boolean;
   /** A swipe let go far enough, on a row's key. */
   swiped: (key: string, way: SwipeWay) => void;
-  /** [UI-50] A lifted row let go without moving: its menu, at the press's point on the element pressed. */
-  menu: (target: EventTarget, at: Point) => void;
+  /** [UI-50] A lifted row let go without moving: its menu, for the row's key, at the press's point on the element pressed. */
+  menu: (key: string, target: EventTarget, at: Point) => void;
   /** [UI-85] The same in the selection mode: the row added or taken out, as a tap does. */
   toggle: (key: string) => void;
 }
@@ -54,7 +54,7 @@ function liftOutcome(d: RowPressDeps, swallow: { start: () => void }, raised: Ho
   if (raised) {
     swallow.start();
     if (d.selecting()) d.toggle(raised.key);
-    else d.menu(raised.target, raised.at);
+    else d.menu(raised.key, raised.target, raised.at);
     return;
   }
   if (!done) return;

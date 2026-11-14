@@ -79,6 +79,16 @@ export function sendRightClick(target: EventTarget, x: number, y: number): void 
 }
 
 /**
+ * [UI-50] [UI-83] B-149: a long-press's right-click, sent once `ready` has resolved (its caller's row selected and, on the
+ * phone, painted so), so iOS's back-swipe picture under the menu marks the row it opened on; with no `ready`, at once.
+ * `ready` never rejects (the store's queue reports a failed job and resolves).
+ */
+export function sendRightClickWhenReady(ready: Promise<void> | undefined, target: EventTarget, x: number, y: number): void {
+  if (ready) void ready.then(() => sendRightClick(target, x, y));
+  else sendRightClick(target, x, y);
+}
+
+/**
  * [UI-26] [UI-18] ADR 191: a finger's press on a task row, on the phone and wherever the main pointer is a finger. Held
  * still LONG_PRESS_MS it lifts (`lifted`, drawn raised); a move past DRAG_START_PX before then gives way (a swipe or a
  * scroll: the same `movedPast` as the swipe's, so one press is never both). What a lifted press becomes (a drag on a

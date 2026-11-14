@@ -314,6 +314,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       :menu-open="store.state.menu === 'trash'"
       @menu="(open) => store!.menuShown('trash', open)"
       @select="(id) => store!.trashActions.select(id)"
+      :before-menu="(id) => store!.trashActions.menuReady(id)"
     />
     <template v-else>
     <ViewHeader
@@ -380,6 +381,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       @entry-outdent="store.entry.outdent()"
       @entry-end="(title, values) => store!.entry.end(title, values)"
       @context="(key) => store!.onRowContext(key)"
+      :before-menu="(key) => store!.rowMenuReady(key)"
       @command="(id) => store!.run(id)"
       :menu-open="store.state.menu === 'row'"
       @menu="(open) => store!.menuShown('row', open)"

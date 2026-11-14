@@ -19,7 +19,7 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
     win, timers, widthOf: () => WIDTH,
     phone: () => o.phone ?? true, finger: () => o.finger ?? false, selecting: () => o.selecting ?? false, menuOpen: () => o.menuOpen ?? false,
     swiped: (key, way) => void swiped.push([key, way]),
-    menu: (target, at) => void menus.push([target, at]),
+    menu: (_key, target, at) => void menus.push([target, at]),
     toggle: (key) => void toggled.push(key),
     intent: { press: (id, at) => (pressedAt.push({ id, x: at.x }), (pressed = id), id !== null), move: () => (pressed !== null && drags.push(pressed), pressed !== null), release: () => void (pressed = null) },
   });

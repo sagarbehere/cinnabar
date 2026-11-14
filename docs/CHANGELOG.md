@@ -195,6 +195,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- On the iPhone, a task row's or a Trash row's long-press menu: swiping back from the menu showed the row marked before it for a moment; the row pressed is now marked before its menu opens.
 - A repeat whose second date would be more than ten years after its first, with no end ("every 11 years", "every 600 weeks on fri"), is refused when you set it ("has no date in the ten years after its first"), instead of being accepted and ending at its first completion.
 - In a picker or the command palette, ↓ pressed right after typing could be lost, so Enter took the first item instead of the one below it.
 - A multi-select option whose name holds a comma ("Low, really") can be typed in the panes and the property picker, and survives *Convert values*: there, as in the view editor, such a name is written in quotes (`High, "Low, really"`). Chips show names as they are.
