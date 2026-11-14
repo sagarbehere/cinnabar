@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-14, the hundred-and-second session._
+_Last updated: 2026-11-14, the hundred-and-third session._
 
 ## Where we are
 
@@ -18,9 +18,10 @@ _Last updated: 2026-11-14, the hundred-and-second session._
 ## Next
 
 **The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`; each finding's Status line says what is done). The 101st session did 15 findings and [VIEW-21] (bf1daf2).
-**Done in the 102nd session** (531a936..HEAD, each unit reviewed, follow-ups until clean): R-449, R-450 (Q121), R-445 and R-446 (ADR 205, D157–D159: `verify:fast` runs no end-to-end, phone or snapshot test, the chooser and coverage map retired; ADR 103's strict snapshots in the full run; `npm run deploy:web` refuses a commit with no passing full run unless `--without-full-run "<reason>"`), R-451, R-452, R-458, R-459, R-460, R-461, R-472, R-466 (D160), R-475. New: B-146 (next B-147).
-1. **The full run** at a low load: none since unit 9 (it covers [VIEW-21] and everything above; finzytrack's java checker held load 10–30 all of 2026-11-13/14), then `perf:sweep` alone (its result to D92). The deploy now refuses without it (ADR 205).
-2. **The rest of the review:** R-465, R-467, R-468 (with B-138), R-469, R-471 (ui and app); R-473, R-474, R-464 (guards and tooling). **R-443** with Phase 7's first ADR.
+**Done in the 102nd session:** R-449–R-452, R-445/R-446 (ADR 205, D157–D159), R-458–R-461, R-472, R-466 (D160), R-475.
+**Done in the 103rd session** (e128435..HEAD, each unit reviewed until clean): R-469, R-467, R-465, R-473, R-474 (D162), R-471 (D161), R-464, R-468 with B-138. New: B-147 (next B-148). The review's ui, app and tooling findings are all done.
+1. **The full run**: none since unit 9 (it covers [VIEW-21] and everything since 005f6c1); then `perf:sweep` alone (its result to D92). The deploy refuses without it (ADR 205). Finzytrack's java checker held load 10–130 until about 12:00 on 2026-11-14.
+2. **R-443** and the readiness list with Phase 7's first ADR.
 3. **Unit 10's rest:** the owner's checks (a fixed time set in another zone on the Mac; the week of repeats from 2026-11-13); `npm run phase:exit`.
 - **The owner answered Q121–Q132 as recommended** (2026-11-13; Q125 reworded: native first, the iOS PWA kept at a floor). Waiting on the owner: R-416; OQ-27.
 - **During the owner's week:** fix what the owner finds; watch **Evolu #777** (B-102) and the plugin's #406.
