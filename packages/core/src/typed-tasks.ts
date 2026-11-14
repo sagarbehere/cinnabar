@@ -1,7 +1,7 @@
 // [CMD-36] [CMD-44] [CMD-60] What quick entry types becomes a write: a new task (`createTask`'s plan) and an edit in the
 // row (`editTaskInRow`'s parts), each with its repeat; and the previews of that repeat the summary line shows ([UI-68], [UI-70]),
 // worked out by the plan the write follows (docs/architecture.md §2: a preview of a write calls the function the write uses).
-import { DATE_FIELDS, type Change } from '@cinnabar/filter';
+import type { Change } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { editedGroups, TIME_FIELDS } from './date-group';
@@ -10,7 +10,7 @@ import { changedOwnValues, inheritedLists, ownValues } from './own-values';
 import { getTask, type DecodedTask, type Schema } from './query';
 import { quickTaskFields, type QuickValues } from './quick-entry';
 import { previewRowEdit, type RowEdit } from './row-edit';
-import { liveTaskOrNull, validatePatch, type TaskPatch } from './tasks';
+import { liveTaskOrNull, newTaskGroups, validatePatch, type TaskPatch } from './tasks';
 import { typedRepeatColumns, previewDates, rowRepeat, type NewTaskInput, type TypedRepeatPreview } from './typed-repeat';
 import { weekStart } from './settings';
 import { getView } from './views';
@@ -79,9 +79,6 @@ export async function newTaskInputAt(ctx: CoreContext, schema: Schema, at: NewTa
   return entryTaskInput({ ...o, parentId: sibling?.parent_id ?? null, below: true });
 }
 
-/** The date columns of a task input (its dates and their times), alone: what `validatePatch` reads of them. */
-const datesOf = (input: TaskPatch): TaskPatch => Object.fromEntries([...DATE_FIELDS, ...TIME_FIELDS].flatMap((f) => (input[f] === undefined ? [] : [[f, input[f]]])));
-
 /**
  * [UI-68] [CMD-60] What a new task's typed repeat will do, as `createTask` would plan it: its phrase as shown and the dates
  * typed or moved (the anchor's too), or the refusal; null with no repeat typed.
@@ -91,7 +88,7 @@ export async function previewNewTaskRepeat(ctx: CoreContext, schema: Schema, inp
   const planned = await plannedTask(ctx, schema, input);
   const { repeat } = await planNewTask(ctx, schema, planned);
   if (!repeat?.ok) return repeat ?? null;
-  const typed = editedGroups(validatePatch(datesOf(planned.input)).edits, null, ctx.clock);
+  const typed = newTaskGroups(planned.input, ctx.clock);
   return { ok: true, value: { phrase: repeat.value.phrase, dates: previewDates({ ...typed, ...typedRepeatColumns(typed, repeat.value, ctx.clock) }) } };
 }
 

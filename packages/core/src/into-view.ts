@@ -10,6 +10,7 @@ import { decodedTasksOf, findPropertyByKey, getTask, propertyByKey, tasksViewFor
 import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-options';
 import { afterRules, parentAfter } from './rule-changes';
 import {
+  newTaskGroups,
   addTagTx, checkedTag, completeTaskTx, createTaskTx, validatePatch, liveRowsAheadTx, moveTaskTx, moveTasksTx, completionQuestion, ownValueTx, propertyWrite, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
   type CompletionChoice, type MoreColumns, type NewTask, type SubtaskChoice, type TaskPatch,
 } from './tasks';
@@ -56,8 +57,10 @@ export async function newTaskPlace(ctx: CoreContext, schema: Schema, view: View)
   const field = groupFieldOf(view);
   if (field === undefined) return { parent };
   const { values } = await planNewTask(ctx, schema, { input: { title: '' }, changes });
-  const row = { ...(await passedDown(ctx, schema, values.parentId ?? null)), ...editedGroups(values, null, ctx.clock) }; // its own dates over what it inherits
-  return { parent, group: shownDate(row, field, ctx.clock.timeZone)?.day ?? '' };
+  // [DATA-31] as tasks_v reads it: its own date if set, else what its parent passes down
+  const own = shownDate(newTaskGroups(values, ctx.clock), field, ctx.clock.timeZone);
+  const day = own ?? shownDate(await passedDown(ctx, schema, values.parentId ?? null), field, ctx.clock.timeZone);
+  return { parent, group: day?.day ?? '' };
 }
 
 /** Which of these tasks match a filter, in SQL: what is stored, not a row as loaded. */

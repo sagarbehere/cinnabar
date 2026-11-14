@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
 import { blankTaskRow, planViewRules } from './drop-rules';
 import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
-import { loadSchema, queryTasks } from './query';
+import { loadSchema, queryOutlineMarked, queryTasks } from './query';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
 import { addMockProperties, createdInView, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
@@ -17,6 +17,7 @@ import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, r
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { asChanged } from './changed';
 import { createTask } from './operations/tasks';
+import { setInherited } from './operations/settings';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -317,6 +318,26 @@ describe('views', () => {
     expect(await newTaskPlace(t.ctx, s, upcoming)).toEqual({ parent: null, group: (await made(upcoming)).do_date });
     expect(await newTaskPlace(t.ctx, s, views.find((v) => v.name === 'Inbox')!)).toEqual({ parent: null }); // no parent rule, not grouped
     expect(await newTaskPlace(t.ctx, s, customView('created_by = hermes'))).toEqual({ parent: null }); // takes no tasks
+  });
+
+  it('[CMD-29] [DATA-31] R-485: a rule clearing a date the parent gives: the new task’s group is the parent’s day, as tasks_v reads the task Enter makes', async () => {
+    const project = await t.task({ title: 'Todo app', do_date: '2026-10-05' });
+    await inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'do_date', inherited: true })); // the do date passed down
+    const s = await t.schema();
+    let viewId = '';
+    await inTx(t.ctx, async (tx) => {
+      viewId = await pinTaskAsView(tx, t.ctx, s, { taskId: project, groupId: null });
+    });
+    await inTx(t.ctx, async (tx) => updateView(tx, t.ctx, s, { id: viewId, view: asChanged({ group_by: { by: 'field', field: 'do_date' }, drop_rules: [{ field: 'do_date', action: 'clear' }] }) }));
+    const view = await getView(t.ctx, viewId);
+    let made = '';
+    await inTx(t.ctx, async (tx) => {
+      made = (await createTask(tx, t.ctx, s, { title: 'Write tests', viewId })).id;
+    });
+    const rows = await queryOutlineMarked(t.ctx, s, view.filter, { groupField: 'do_date' });
+    const shown = rows.find((r) => r.id === made)?.group_value; // the group the list draws it in (tasks_v: its own, else its parent's)
+    expect(shown).toBe('2026-10-05');
+    expect(await newTaskPlace(t.ctx, s, view)).toEqual({ parent: project, group: shown });
   });
 
   it('[VIEW-07] only the list layout can be chosen in v1', async () => {

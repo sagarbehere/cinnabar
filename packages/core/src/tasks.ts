@@ -203,16 +203,26 @@ export type MoreColumns = (row: Row | null, groups: Row) => Row;
 /** A new task as `createTaskTx` writes it, with the columns a typed repeat adds (`moreColumns`). */
 type TaskInsert = NewTask & { moreColumns?: MoreColumns | undefined };
 
+/**
+ * [DATA-46] A new task's own date groups, as the write stores them: the patch's dates checked (`validatePatch`), then each
+ * group whole, a time set taking the clock's zone. One composition for the write, the summary line's preview and where
+ * the entry row opens (`newTaskPlace`; R-485).
+ */
+export function newTaskGroups(input: TaskPatch, clock: Pick<Clock, 'today' | 'timeZone'>): Row {
+  const dates = Object.fromEntries([...DATE_FIELDS, ...TIME_FIELDS].flatMap((f) => (input[f] === undefined ? [] : [[f, input[f]]]))); // its dates alone: a plan's title may be a placeholder
+  return editedGroups(validatePatch(dates).edits, null, clock);
+}
+
 export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: TaskInsert): Promise<string> {
   const parentId = input.parentId ?? null;
   if (parentId !== null) await liveTask(ctx, parentId);
   const tooDeep = parentId === null ? null : await depthProblem(ctx, parentId, null);
   if (tooDeep) throw new CoreError(tooDeep);
-  const { fields, edits } = validatePatch({ status: 'open', ...input });
+  const { fields } = validatePatch({ status: 'open', ...input });
   // arch-exception(completion-write): a task created done isn't a completion ([DATA-58]): it records none, and a repeat set on it is refused ([DATA-53], `repeatPlan`)
   if (fields.status !== 'open') fields.completed_at = tx.time(); // the step's one time (review N1 of 3534c54)
   const id = ctx.ids();
-  const groups = editedGroups(edits, null, ctx.clock); // [DATA-46] a time set on a new task takes the clock's zone
+  const groups = newTaskGroups(input, ctx.clock); // [DATA-46] a time set on a new task takes the clock's zone
   tx.insert('task', {
     parent_id: parentId,
     order_key: await taskPositionKey(tx, ctx, { parent: parentId, position: input.position ?? 'last', id }),

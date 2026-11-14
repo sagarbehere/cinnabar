@@ -114,7 +114,7 @@ Read first:
 - **Steps:** extract it from `createTaskTx`; the two readers call it; `newTaskPlace` merges inherited dates only where the own group is absent, not null-valued by a clear (or confirms the suspicion wrong with the test below); owners' row 48 names `newTaskPlace`.
 - **Spec or ADR:** none: [CMD-29] says the row opens where Enter puts the task.
 - **Guard:** a test in `views.test.ts` (or `entry.test.ts`) that, for each built-in view grouped by a date and a pinned view with a clearing rule, `newTaskPlace`'s group equals the group the task `createTask` makes there is listed under.
-- **Status:** open
+- **Status:** done (this unit): `newTaskGroups` (`tasks.ts`, the dates alone checked, then `editedGroups`) is the one composition, for `createTaskTx`, the summary line's preview and `newTaskPlace`; `newTaskPlace` reads the group as `tasks_v` does, its own date else what is passed down. The suspicion is disproved by its test (an inherited do date, a clearing rule: the group was already the parent's day), which now guards it; owners' row 48 names both.
 
 #### R-486 "WebKit ignores an unprefixed `user-select`" is written at three places, and one place still has the unprefixed rule alone
 - **Severity:** minor
