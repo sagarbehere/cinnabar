@@ -93,9 +93,12 @@ test.describe('right-click menu', () => {
     await expect(menu(page)).toHaveCount(0);
   });
 
-  test('[UI-57] a long-press on a view in the sidebar opens that view and its menu, as a right-click does (R-206)', async ({ app: page }) => {
+  test('[UI-57] a long-press on a view in the sidebar opens that view and its menu, as a right-click does (R-206), selecting no text', async ({ app: page }) => {
     const views = page.getByRole('menu', { name: 'View actions' });
-    await longPress(sidebar(page).getByRole('button', { name: /^Upcoming/ }), views);
+    const upcoming = sidebar(page).getByRole('button', { name: /^Upcoming/ });
+    // OQ-27: the press selects no text, so iPadOS's own text menu never comes over this one
+    expect(await upcoming.evaluate((e) => getComputedStyle(e).getPropertyValue('-webkit-user-select'))).toBe('none');
+    await longPress(upcoming, views);
     await expect(screenTitleUnderMenu(page)).toHaveText('Upcoming');
     await page.keyboard.press('Escape');
     await expect(views).toHaveCount(0);

@@ -126,8 +126,7 @@ watch(() => props.selected, async (id) => {
   min-height: var(--row-h);
   padding: 0 12px;
   border-radius: var(--radius-row);
-  cursor: default;
-  user-select: none;
+  cursor: default; /* no text selection: the rows are a menu's trigger (ContextMenu's `.cm-trigger`) */
 }
 
 .row[aria-selected='true'] {
