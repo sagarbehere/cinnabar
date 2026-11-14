@@ -25,6 +25,8 @@ export interface SettingsDeps extends SectionDeps {
   readKeeping: () => Promise<void>;
   /** [UI-106] Reads the switch and what macOS says now, for Settings → Notifications, and plans as they allow. */
   readNotify: () => Promise<void>;
+  /** [UI-87] P2: resolves once what the page shows now has been painted (`windowPainted`), before a panel's screen comes over its list. */
+  painted: () => Promise<void>;
   /** The one tag list (R-11): Settings → Tags loads it and moves through it. */
   tags: { load: () => Promise<void>; move: (delta: number) => Promise<void> };
   /** [UI-67] Leaves the view editor first (asking about its changes), then runs `then`. */
@@ -55,6 +57,17 @@ function viewsPanel(d: SettingsDeps) {
   } });
   // ADR 164: its New view, Edit view… and the pin switch run their commands (`view.new`, `view.edit`, `view.pin`/`view.unpin`).
   return { settingsViews, cursor };
+}
+
+/**
+ * [UI-87] P2 (the owner's iPhone, 2026-11-14: a swipe back to Settings → Properties showed the item opened before
+ * marked, then the new one): on the phone the list is painted with the new item marked before its panel's screen and
+ * history entry come, so iOS's back-swipe picture of the list marks it, as `openView` and `openTaskNow` do.
+ */
+async function showPanel(d: Pick<SettingsDeps, 'state' | 'painted'>) {
+  if (!d.state.phone) return;
+  await d.painted();
+  d.state.settings.phoneScreen = 'panel';
 }
 
 /** [PROP-03] [PROP-04] [PROP-17] Settings → Properties: the list's rows and the panel. */
@@ -120,9 +133,7 @@ export function createSettings(d: SettingsDeps) {
    */
   const opensPanel = <A extends unknown[]>(select: (...a: A) => void) => (...a: A) => {
     select(...a);
-    d.post(() => {
-      if (state.phone) state.settings.phoneScreen = 'panel';
-    }, 'Show the panel');
+    d.post(() => showPanel(d), 'Show the panel');
   };
 
   const actions = {
@@ -145,7 +156,7 @@ export function createSettings(d: SettingsDeps) {
     propertyCreated: async (id: PropId) => {
       if (state.screen !== 'settings' || state.settings.section !== 'properties') return;
       await properties.panel.select(id);
-      if (state.phone) state.settings.phoneScreen = 'panel'; // [UI-87] its panel, to name it
+      await showPanel(d); // [UI-87] its panel, to name it
     },
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
     selectView: opensPanel((id: string) => d.post(() => void (state.settings.selectedViewId = id), 'Select a view')),

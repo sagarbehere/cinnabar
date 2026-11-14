@@ -63,6 +63,35 @@ describe('the phone’s stack (ADR 172)', () => {
     expect(store.phoneTop.value).toBe('detail');
   });
 
+  it('[UI-87] P2 in Settings (the owner, 2026-11-14): a list’s item, a built-in field or a property, is marked and painted before its panel’s screen comes', async () => {
+    let paint = () => {};
+    let held = false;
+    const { store } = await createTestStore({
+      arrangement: { phone: () => true, follow: () => undefined },
+      painted: () => (held ? new Promise<void>((r) => (paint = r)) : Promise.resolve()),
+    });
+    await store.run('property.create', { key: 'area', name: 'Area', type: 'text' });
+    await store.openSettings('properties');
+    await store.idle();
+    held = true;
+    store.settings.actions.selectBuiltin('due_date');
+    await new Promise((r) => setTimeout(r, 0));
+    expect([store.state.settings.selectedBuiltin, store.state.settings.phoneScreen]).toEqual(['due_date', 'section']); // marked, still painting
+    paint();
+    await store.idle();
+    expect(store.state.settings.phoneScreen).toBe('panel');
+    held = false;
+    await store.run('app.back');
+    await store.idle();
+    held = true;
+    store.settings.actions.select(store.state.settings.selectedProperty ?? store.settings.editableProperties.value[0]!.id); // a property of yours, the same way
+    await new Promise((r) => setTimeout(r, 0));
+    expect(store.state.settings.phoneScreen).toBe('section');
+    paint();
+    await store.idle();
+    expect(store.state.settings.phoneScreen).toBe('panel');
+  });
+
   it('[UI-83] P2: a view picked in the palette from the views screen: back over the palette’s entry, the paint, then a fresh entry for its list (review F1 of 73107e2)', async () => {
     const memory = memoryHistory();
     const calls: string[] = [];
