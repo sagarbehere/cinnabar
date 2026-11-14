@@ -12,7 +12,7 @@ import {
 } from '../operations/tasks';
 import { descendantsOfAll, getTask, openTaskTitles } from '../query';
 import type { QuickValues } from '../quick-entry';
-import { entryTaskInput } from '../typed-tasks';
+import { newTaskInputAt } from '../typed-tasks';
 import type { RowSave } from './args';
 import { updateSelection } from './selection-update';
 import type { CommandContext, RunContext } from './registry';
@@ -69,8 +69,8 @@ export function addNewTaskCommands(add: Add): void {
     ctx.notify({ type: 'created', kind: 'task', id, ...(note === undefined ? {} : { note }) });
   }
   /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
-  const newTopLevel = (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>
-    newTask(ctx, 'New task', { ...entryTaskInput({ title, values }), ...(position ? { position } : {}) });
+  const newTopLevel = async (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>
+    newTask(ctx, 'New task', { ...(await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'top' }, { title, values })), ...(position ? { position } : {}) });
   add({
     id: 'task.new',
     lingers: false,
@@ -88,9 +88,8 @@ export function addNewTaskCommands(add: Add): void {
       const one = ctx.selection.length === 1 ? (ctx.selection[0] as string) : null;
       if (!args?.title) return ui(ctx).promptNewTask(one ? 'below' : 'task');
       if (!one) return newTopLevel(ctx, args.title, undefined, args.values);
-      const sibling = await getTask(ctx.core, await ctx.schema(), one);
-      const parentId = sibling?.parent_id ?? null;
-      return newTask(ctx, 'New task', { ...entryTaskInput({ title: args.title, values: args.values, parentId, below: true }), position: { after: one } });
+      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'below', after: one }, { title: args.title, values: args.values });
+      return newTask(ctx, 'New task', { ...input, position: { after: one } });
     },
   });
   add({
@@ -102,7 +101,8 @@ export function addNewTaskCommands(add: Add): void {
     run: async (ctx, args) => {
       if (!args?.title) return ui(ctx).promptNewTask('subtask');
       // [CMD-19] The parent's first subtask unless told otherwise ([CMD-29]).
-      return newTask(ctx, 'New subtask', { ...entryTaskInput({ title: args.title, values: args.values, parentId: ctx.selection[0] as string }), position: args.position ?? 'first' });
+      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'subtask', parent: ctx.selection[0] as string }, { title: args.title, values: args.values });
+      return newTask(ctx, 'New subtask', { ...input, position: args.position ?? 'first' });
     },
   });
 }

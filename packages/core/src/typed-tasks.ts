@@ -41,7 +41,7 @@ export async function plannedTask(ctx: CoreContext, schema: Schema, input: Creat
  * send it and the summary line previews it: the title, the fields typed, under `parentId`; `below` (a task at this level, below
  * one) keeps that parent over the view's rules. The view and the position are the caller's.
  */
-export function entryTaskInput(o: { title: string; values?: QuickValues | undefined; parentId?: string | null; below?: boolean }): CreateTask {
+function entryTaskInput(o: { title: string; values?: QuickValues | undefined; parentId?: string | null; below?: boolean }): CreateTask {
   return { title: o.title, ...quickTaskFields(o.values), ...(o.parentId !== undefined ? { parentId: o.parentId } : {}), ...(o.below ? { keepParent: true } : {}) };
 }
 
@@ -62,6 +62,21 @@ export function repeatPlanInputs(values: QuickValues, clear: RowEdit['clear']): 
   if (!values.repeat) return null;
   const read = Object.fromEntries(Object.entries(values).filter(([k]) => PLAN_READS[k as keyof typeof PLAN_READS]));
   return { values: read, clear };
+}
+
+/** [CMD-29] [CMD-22] [CMD-19] Where a new task typed in the entry row goes: at the top level, below a task (under that task's parent as stored), or as a subtask; first or last where the place says (B-138). */
+export type NewTaskAt = { kind: 'top'; position?: 'first' | 'last' } | { kind: 'below'; after: string } | { kind: 'subtask'; parent: string; position?: 'first' | 'last' };
+
+/**
+ * [CMD-29] [CMD-22] [CMD-19] [CMD-60] B-138: what `task.new`, `task.newBelow` and `task.newSubtask` send for a task made `at` a
+ * place, and so what the summary line previews: below a task, under its parent as stored when this runs, read here once
+ * for both, so a move by another device before the refresh can't make them plan for different parents.
+ */
+export async function newTaskInputAt(ctx: CoreContext, schema: Schema, at: NewTaskAt, o: { title: string; values?: QuickValues | undefined }): Promise<CreateTask> {
+  if (at.kind === 'top') return entryTaskInput(o);
+  if (at.kind === 'subtask') return entryTaskInput({ ...o, parentId: at.parent });
+  const sibling = await getTask(ctx, schema, at.after);
+  return entryTaskInput({ ...o, parentId: sibling?.parent_id ?? null, below: true });
 }
 
 /** The date columns of a task input (its dates and their times), alone: what `validatePatch` reads of them. */

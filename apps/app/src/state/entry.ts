@@ -1,6 +1,6 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
-import { entryPlacement, entryTaskInput, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
+import { entryPlacement, newTaskInputAt, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
 import { MADE_MARK_MS, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
@@ -129,9 +129,10 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
         if (!e) return;
         // ADR 055: like a key, the entry row acts on where the keys before it left the row
         const pin = <A>(ids: string[], args: A) => ({ args, target: d.on(ids), entry: e });
-        if (typeof e.place === 'object') return d.runNow('task.newBelow', pin([e.place.after], { title: t, ...typed }));
-        if (e.parent !== null) return d.runNow('task.newSubtask', pin([e.parent], { title: t, position: e.place, ...typed }));
-        return d.runNow('task.new', pin([], { title: t, position: e.place, ...typed }));
+        const at = entryAt(e); // B-138: the place the preview plans for
+        if (at.kind === 'below') return d.runNow('task.newBelow', pin([at.after], { title: t, ...typed }));
+        if (at.kind === 'subtask') return d.runNow('task.newSubtask', pin([at.parent], { title: t, ...(at.position ? { position: at.position } : {}), ...typed }));
+        return d.runNow('task.new', pin([], { title: t, ...(at.position ? { position: at.position } : {}), ...typed }));
       }, 'task.new');
     },
     /**
@@ -183,16 +184,22 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
   return entry;
 }
 
+/** [CMD-27] B-138: where Enter in the entry row makes its task, which `submit` runs and the summary line plans for: below a task, as a subtask, or at the top level. */
+function entryAt(e: { parent: string | null; place: EntryPlace }): NewTaskAt {
+  if (typeof e.place === 'object') return { kind: 'below', after: e.place.after };
+  return e.parent !== null ? { kind: 'subtask', parent: e.parent, position: e.place } : { kind: 'top', position: e.place };
+}
+
 /**
  * [UI-68] [UI-70] [CMD-60] What a typed repeat will do, as core plans the write: a row edit's (`id`), or the entry row's new
- * task, with the input its commands send (`entryTaskInput`) where the row is (`at`: its parent, kept below a task).
+ * task, with the input its command sends where the row is (`newTaskInputAt`, B-138: below a task, its parent as stored now).
  */
-function entryRepeatPreview(d: EntryDeps, at: { parent: string | null; below: boolean }): RepeatPreviewer {
+function entryRepeatPreview(d: EntryDeps, at: NewTaskAt): RepeatPreviewer {
   return async ({ title, values, clear, id }) => {
     const schema = d.schema.value;
     if (!schema) return null;
     if (id !== undefined) return previewRowEditRepeat(d.core, schema, { id, edit: { values, clear } });
-    const input = entryTaskInput({ title, values, ...(at.parent ? { parentId: at.parent } : {}), below: at.below }); // as its commands send it
+    const input = await newTaskInputAt(d.core, schema, at, { title, values }); // as its command sends it
     return previewNewTaskRepeat(d.core, schema, { ...input, viewId: d.view.value?.id });
   };
 }
@@ -280,7 +287,7 @@ export function createEntry(d: EntryDeps) {
   }
 
   /** [CMD-60] The previewer for where the entry row is: a new one when Tab or ⇧Tab moves it, so the line is worked out again. */
-  const repeatPreview = computed(() => entryRepeatPreview(d, { parent: state.entry?.parent ?? null, below: typeof state.entry?.place === 'object' }));
+  const repeatPreview = computed(() => entryRepeatPreview(d, state.entry ? entryAt(state.entry) : { kind: 'top' }));
 
   /** [CMD-36] What the entry row's quick entry needs. */
   const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, timeFormat: d.timeFormat.value, repeatPreview: repeatPreview.value }));

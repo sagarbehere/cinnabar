@@ -198,7 +198,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** `packages/ui/src/components/EntryField.vue:157-172` `repeatAsk` keys the re-ask on every parsed value but `tags` and `props`, with a latest-answer counter; about 15 untested lines of async ordering; which inputs the plan reads is core's (`typed-tasks.ts`, `typed-repeat.ts`).
 - **Canonical:** core exports `repeatPlanInputs(values, clear)`; a ui `logic/` helper holds the counter, unit-tested. With B-138 (same lines).
 - **Guard:** a core test, from `QuickValues`' keys, that the inputs cover every field the plan reads. **Lesson:** 3.
-- **Status:** done (103rd session): core's `repeatPlanInputs` (`typed-tasks.ts`, beside the previews it feeds) says what the plan reads, from `PLAN_READS`, a record over every key of `QuickValues` (a new key won't compile until placed); ui's `latestAnswer` (`logic/latest-answer.ts`) holds the counter; both unit-tested, `EntryField.vue` wires them. B-138 (the entry row's place mapped twice, in the app's `entry.ts`) is its own unit.
+- **Status:** done (103rd session): core's `repeatPlanInputs` (`typed-tasks.ts`, beside the previews it feeds) says what the plan reads, from `PLAN_READS`, a record over every key of `QuickValues` (a new key won't compile until placed); ui's `latestAnswer` (`logic/latest-answer.ts`) holds the counter; both unit-tested, `EntryField.vue` wires them. B-138, in its own commit: one `entryAt` the entry row's Enter runs and its summary line plans for, through core's `newTaskInputAt`, which the three commands use too (below a task, its parent as stored now), with a store test per place.
 
 #### R-475 A comment says the phone's toast stays 3 s; it is 2
 - **Severity:** minor. Reviewer U-6.
