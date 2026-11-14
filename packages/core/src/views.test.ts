@@ -10,7 +10,7 @@ import { completeTaskTx } from './tasks';
 import { addMockProperties, createdInView, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
-import { applyViewToTasksTx, isDropTarget, newTaskParent, type ViewApplyResult } from './into-view';
+import { applyViewToTasksTx, isDropTarget, newTaskPlace, type ViewApplyResult } from './into-view';
 import { BUILTIN_VIEWS, countsByDefault, seedNewAccount, showsCount, getView, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, type ViewPatch, NEW_VIEW, offersNewTask, viewInputOf } from './views';
 import { builtinViewId } from './ids';
 import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';
@@ -295,23 +295,28 @@ describe('views', () => {
     expect((await queryTasks(t.ctx, s, { filter: { under: project } })).map((r) => r.title).sort()).toEqual(['Evolu spike', 'Pick a name']);
   });
 
-  it('[CMD-29] [INV-11] [VIEW-05] a new top-level task’s parent in a view is the one its rules give, as creating it there gives it', async () => {
+  it('[CMD-29] [INV-11] [VIEW-05] [VIEW-18] where a new top-level task lands in a view: the parent and the date group its rules give, as creating it there gives them', async () => {
     const project = await t.task({ title: 'Todo app' });
     const s = await t.schema();
     let viewId = '';
     await inTx(t.ctx, async (tx) => {
       viewId = await pinTaskAsView(tx, t.ctx, s, { taskId: project, groupId: null });
     });
-    const pinned = await getView(t.ctx, viewId);
-    expect(await newTaskParent(t.ctx, s, pinned)).toBe(project);
-    let made = '';
-    await inTx(t.ctx, async (tx) => {
-      made = (await createTask(tx, t.ctx, s, { title: 'Write tests', viewId })).id; // as ⌘N's Enter makes it
-    });
-    expect((await readTask(t, made)).parent_id).toBe(project);
     const views = await loadViews(t.ctx);
-    expect(await newTaskParent(t.ctx, s, views.find((v) => v.name === 'Inbox')!)).toBeNull(); // no parent rule: the top level
-    expect(await newTaskParent(t.ctx, s, customView('created_by = hermes'))).toBeNull(); // takes no tasks
+    const made = async (view: View) => {
+      let id = '';
+      await inTx(t.ctx, async (tx) => {
+        id = (await createTask(tx, t.ctx, s, { title: 'Write tests', viewId: view.id })).id; // as ⌘N's Enter makes it
+      });
+      return readTask(t, id);
+    };
+    const pinned = await getView(t.ctx, viewId);
+    expect(await newTaskPlace(t.ctx, s, pinned)).toEqual({ parent: project });
+    expect((await made(pinned)).parent_id).toBe(project);
+    const upcoming = views.find((v) => v.name === 'Upcoming')!; // grouped by the do date; its rule: tomorrow
+    expect(await newTaskPlace(t.ctx, s, upcoming)).toEqual({ parent: null, group: (await made(upcoming)).do_date });
+    expect(await newTaskPlace(t.ctx, s, views.find((v) => v.name === 'Inbox')!)).toEqual({ parent: null }); // no parent rule, not grouped
+    expect(await newTaskPlace(t.ctx, s, customView('created_by = hermes'))).toEqual({ parent: null }); // takes no tasks
   });
 
   it('[VIEW-07] only the list layout can be chosen in v1', async () => {

@@ -5,7 +5,7 @@ import { isIsoDate, type Status } from '@cinnabar/filter';
 import { formatGroupDate, type Chip } from './format';
 
 export type ListRow =
-  | { kind: 'heading'; key: string; title: string; taskId?: string }
+  | { kind: 'heading'; key: string; title: string; taskId?: string; /** [VIEW-18] A date group's day ('': no date), as core groups it. */ group?: string }
   | {
     kind: 'task'; key: string; id: string; depth: number; item: OutlineItem; hasChildren: boolean; expanded: boolean;
     /** [FILT-15] Flat mode: the parent's title, for the "↳" hint. */
@@ -108,7 +108,7 @@ function groupByDate(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   const rows: ListRow[] = [];
   for (const [value, members] of groupBy(items, (item) => item.groupValue ?? '')) {
     const title = isIsoDate(value) ? formatGroupDate(value, o.today) : value || 'No value';
-    rows.push({ kind: 'heading', key: `h:${value}`, title });
+    rows.push({ kind: 'heading', key: `h:${value}`, title, group: value });
     rows.push(...treeRows(members, o, false, value));
   }
   return rows;

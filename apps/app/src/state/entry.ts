@@ -1,8 +1,8 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
-import { entryPlacement, newTaskInputAt, newTaskParent, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
+import { entryPlacement, groupOrder, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type NewTaskPlace, type QuickValues, type Schema, type View } from '@cinnabar/core';
 import { MADE_MARK_MS, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
-import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
+import { computed, shallowRef, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
@@ -37,8 +37,27 @@ export interface EntryDeps {
   timers: Timers;
 }
 
+/**
+ * [CMD-29] [VIEW-18] The row a new top-level task's entry row follows in a view grouped by a date, the task landing in
+ * `day`'s group: the group's heading (`first`) or its last row; a group not drawn yet, where it will be drawn (after the
+ * groups before it in core's `groupOrder`), its heading coming with the task.
+ */
+function inDateGroup(rows: readonly ListRow[], day: string, place: EntryPlace): string | null {
+  let before: string | null = null; // the last row of the groups that come before it
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i] as ListRow;
+    if (row.kind === 'heading' && row.group !== undefined) {
+      const order = groupOrder(row.group, day);
+      if (order > 0) return before;
+      if (order === 0 && place === 'first') return row.key;
+    }
+    before = row.key;
+  }
+  return before;
+}
+
 /** [CMD-29] Where the entry row goes on a level and where it is drawn. */
-function entryPlace(d: EntryDeps) {
+function entryPlace(d: EntryDeps, group: () => string | undefined) {
   const { state, listRows } = d;
   /** P1 of the iPhone check: the row's key is found once, never inside the scan (which made every list change 10,000 × 10,000). */
   const rowOf = (id: string | null) => {
@@ -101,8 +120,10 @@ function entryPlace(d: EntryDeps) {
   });
   function placedRow(e: EntryRow, rows: readonly ListRow[]) {
     if (typeof e.place === 'object') return afterTask(e, rows, e.place.after);
-    if (e.parent === null) return e.place === 'first' ? at(null, 0) : at(rows.at(-1)?.key ?? null, 0);
-    return underParent(e, rows, e.parent);
+    if (e.parent !== null) return underParent(e, rows, e.parent);
+    const day = group();
+    if (day !== undefined) return at(inDateGroup(rows, day, e.place), 0); // [VIEW-18] Upcoming's tomorrow, say
+    return e.place === 'first' ? at(null, 0) : at(rows.at(-1)?.key ?? null, 0);
   }
 
   return { placeFor, parentOf, entryRow };
@@ -225,27 +246,29 @@ function whereEntryOpens(kind: 'task' | 'below' | 'subtask', one: string | null,
  * further out.
  */
 function newTaskLevel(d: Pick<EntryDeps, 'core' | 'schema' | 'view'>) {
-  let top: string | null = null;
+  const place = shallowRef<NewTaskPlace>({ parent: null }); // a ref: where the row is drawn follows it
   return {
     async read() {
       const s = d.schema.value;
       const v = d.view.value;
-      top = s && v ? await newTaskParent(d.core, s, v) : null;
-      return top;
+      place.value = s && v ? await newTaskPlace(d.core, s, v) : { parent: null };
+      return place.value.parent;
     },
-    top: () => top,
+    top: () => place.value.parent,
+    /** [VIEW-18] The day of the date group a new top-level task lands in; absent in a view not grouped by a date. */
+    group: () => place.value.group,
   };
 }
 
 export function createEntry(d: EntryDeps) {
   const { state } = d;
-  const place = entryPlace(d);
+  const level = newTaskLevel(d);
+  const place = entryPlace(d, level.group);
   const { placeFor, parentOf, entryRow } = place;
   /** [UI-25] ADR 187 point 4: the last task this entry made, and the view it was opened in. */
   let made: string | null = null;
   let openedIn: string | null = null;
   const opening = () => { made = null; openedIn = state.viewId; };
-  const level = newTaskLevel(d);
 
   /**
    * [UI-25] ADR 187 point 4: as the phone's sheet closes, however it closes, the last task made in it is selected (the

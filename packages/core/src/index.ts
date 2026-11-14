@@ -88,7 +88,7 @@ export { ownTimeOf, ownTimeZoneElsewhere, shownDate, type ShownDate, type ShownF
 export { isTimeAlone, parseDateInput, parseDateTimeInput, TIME_BOX_PROBLEM, timeBoxEdit, timeBoxPick, timeBoxZone, waitsForBox, withTimeBox, type DatePick, type TimeBoxEdit } from './dates';
 export { exportData, exportFileName, type ExportFile } from './export';
 export { importingText } from './commands/import'; // [EXP-10] the import dialog's words, for its story
-export { displayOutline, drawnBranches, type HeldRows, type Outline, type OutlineItem, withHeld } from './display';
+export { displayOutline, drawnBranches, groupOrder, type HeldRows, type Outline, type OutlineItem, withHeld } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural } from './plural';
 export { quotedTitle } from './title-text';
@@ -133,7 +133,7 @@ export {
   offersNewTask,
   seedNewAccount,
 } from './views';
-export { isDropTarget, matchingIds, newTaskParent } from './into-view';
+export { isDropTarget, matchingIds, newTaskPlace, type NewTaskPlace } from './into-view';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';
 export { countsByDefault, savesRules, showsCount, viewAsStored } from './views';

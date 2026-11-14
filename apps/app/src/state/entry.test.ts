@@ -217,6 +217,24 @@ describe('the entry row (ADR 112)', () => {
     expect(await shownTitles(store)).toEqual(['Plan trip', '  Pack', '  Book train']); // where the row was drawn
   });
 
+  it('[CMD-29] [VIEW-18] in Upcoming, ⌘N opens the row in the group its rule gives the task (tomorrow), where Enter puts it; a group not drawn yet, where it will be', async () => {
+    const { store, core } = await inboxStore();
+    const tomorrow = addDays(store.state.today, 1);
+    const later = await core.task({ title: 'Renew passport', do_date: addDays(store.state.today, 5) });
+    await store.run('view.jump.3'); // Upcoming: by do date, grouped by it; a new task's do date is tomorrow
+    const keyOf = (id: string) => store.listRows.value.find((r) => r.kind === 'task' && r.id === id)?.key;
+    await shownTitles(store);
+    await store.run('task.new');
+    expect(store.entryRow.value).toEqual({ anchorKey: null, depth: 0, placeholder: 'New task' }); // before the later group: Tomorrow's place
+    await store.entry.end('Call mum');
+    const mum = (await taskByTitle(core, 'Call mum')).id;
+    expect(store.state.outline.map((i) => [i.id, i.groupValue])).toEqual([[mum, tomorrow], [later, addDays(store.state.today, 5)]]);
+    await store.run('task.new');
+    expect(store.entryRow.value?.anchorKey).toBe(keyOf(mum)); // the end of Tomorrow's group, not the list's
+    await store.entry.end('Book train');
+    expect(await shownTitles(store)).toEqual(['Call mum', 'Book train', 'Renew passport']);
+  });
+
   it('the entry row gives quick entry the account’s properties and its tags, loaded when the row opens', async () => {
     const { store, core } = await inboxStore();
     await core.task({ title: 'Plan trip', inbox: true, tags: ['travel'] });

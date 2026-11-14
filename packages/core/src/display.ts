@@ -71,8 +71,8 @@ function shownBelow(matches: readonly OutlineRow[]): Record<string, number> {
 }
 
 
-/** [VIEW-18] Groups in date order, the group with no value first; both modes ask it (R-60). */
-const groupOrder = (a: string | null | undefined, b: string | null | undefined) => ordinal(a ?? '', b ?? '');
+/** [VIEW-18] Groups in date order, the group with no value first; both modes ask it (R-60), and the entry row ([CMD-29]). */
+export const groupOrder = (a: string | null | undefined, b: string | null | undefined) => ordinal(a ?? '', b ?? '');
 
 /**
  * `context`: matches appear under their ancestors; ancestors that don't match are dimmed and not

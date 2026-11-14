@@ -21,6 +21,8 @@ import type { CopyEdits, Tx } from './tx';
 import type { Row } from '@cinnabar/storage/adapter';
 import { repeatingCompletionsTx } from './completions';
 import { editedGroups } from './date-group';
+import { groupFieldOf } from './grouping';
+import { shownDate } from './shown-date';
 import { readAheadTx } from './chunks';
 import { groupBy } from './group-by';
 import { taskPropId, taskTagId } from './ids';
@@ -35,13 +37,27 @@ export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): bool
   return newTaskPlan(schema, view, blankTaskRow(ctx)).ok;
 }
 
+/** [CMD-29] Where a new top-level task lands in a view: its parent (null: the top level) and, in a view grouped by a date, its group's day ('': no date). */
+export interface NewTaskPlace {
+  parent: string | null;
+  /** Absent in a view not grouped by a date field. */
+  group?: string;
+}
+
 /**
- * [CMD-29] [INV-11] The parent a new top-level task gets in this view from its rules, as `createTask` gives it (null: the
- * top level, or a view that takes no tasks): the level the entry row opens on, so nothing moves on Enter.
+ * [CMD-29] [INV-11] [VIEW-18] Where a new top-level task lands in this view, as `createTask` makes it there: the parent the
+ * view's rules give it (a task's pinned view: that task), and in a view grouped by a date the day its rules give it
+ * (Upcoming: tomorrow), so the entry row opens where Enter puts its task. A view that takes no tasks: the top level.
  */
-export async function newTaskParent(ctx: CoreContext, schema: Schema, view: View): Promise<string | null> {
-  if (!isDropTarget(ctx, schema, view)) return null;
-  return parentAfter(await newTaskChanges(ctx, schema, { view, task: { title: '' } }), null);
+export async function newTaskPlace(ctx: CoreContext, schema: Schema, view: View): Promise<NewTaskPlace> {
+  if (!isDropTarget(ctx, schema, view)) return { parent: null };
+  const changes = await newTaskChanges(ctx, schema, { view, task: { title: '' } });
+  const parent = parentAfter(changes, null);
+  const field = groupFieldOf(view);
+  if (field === undefined) return { parent };
+  const { values } = await planNewTask(ctx, schema, { input: { title: '' }, changes });
+  const row = { ...(await passedDown(ctx, schema, values.parentId ?? null)), ...editedGroups(values, null, ctx.clock) }; // its own dates over what it inherits
+  return { parent, group: shownDate(row, field, ctx.clock.timeZone)?.day ?? '' };
 }
 
 /** Which of these tasks match a filter, in SQL: what is stored, not a row as loaded. */
