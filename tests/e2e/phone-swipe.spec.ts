@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { startSelecting } from './support/phone';
+import { selectionBar, startSelecting } from './support/phone';
 import { pastCompleteLinger } from './support/timing';
 import { toast } from './support/landmarks';
 import { row, taskPane as details } from './support/rows';
@@ -44,7 +44,7 @@ test('@phone [UI-26] [UI-85] in the selection mode a swipe does nothing: no comm
   await row(page, 'Send invoice').tap();
   await swipe(page, row(page, 'Call electrician'), 0.45);
   await swipe(page, row(page, 'Send invoice'), -0.45);
-  await expect(page.getByRole('group', { name: 'Selected tasks' }).getByText(/selected$/)).toHaveText('1 task selected');
+  await expect(selectionBar(page).getByText(/selected$/)).toHaveText('1 task selected');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(toast(page)).toBeEmpty();
 });

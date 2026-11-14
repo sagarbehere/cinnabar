@@ -8,8 +8,8 @@ export interface Notifier {
   /** Asks the person (macOS's own dialog, the first time); what they answered. */
   ask: () => Promise<NotifyPermission>;
   /**
-   * Once a run (again after it fails), before any call that lists, schedules or withdraws: what earlier runs left withdrawn, so that `held` is the
-   * whole truth from here on, whether or not the OS lets this run list them (R-439, R-482).
+   * Once a run (again after it fails), before any call that lists, schedules or withdraws: what earlier runs left
+   * withdrawn, so that `held` is the whole truth from here on, whether or not the OS lets this run list them (R-439, R-482).
    */
   startRun: () => Promise<void>;
   /** This app's notifications the OS holds, still to come, with their keys (`reminderKey`), since `startRun`. */

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { startSelecting } from './support/phone';
+import { selectionBar, startSelecting } from './support/phone';
 import { dropHint, toast } from './support/landmarks';
 import { row } from './support/rows';
 import { liftRow } from './support/touch';
@@ -47,6 +47,6 @@ test('@phone [UI-85] in the selection mode a row lifted and let go is selected a
   await startSelecting(page);
   const press = await liftRow(row(page, 'Send invoice'));
   await press.letGo();
-  await expect(page.getByRole('group', { name: 'Selected tasks' }).getByText(/selected$/)).toHaveText('1 task selected');
+  await expect(selectionBar(page).getByText(/selected$/)).toHaveText('1 task selected');
   await expect(menu(page)).toHaveCount(0);
 });
