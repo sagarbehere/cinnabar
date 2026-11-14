@@ -23,7 +23,7 @@ _Last updated: 2026-11-14, the hundred-and-third session._
 0. **Next, from the owner's week of use:** B-149 (P2 for a row's long-press menu; the owner chose to fix it: its plan in the backlog), then the owner's next findings; then a full run at a low load (held by the owner 2026-11-14 while findings come) and a deploy: everything after d492091 waits on it.
 1. **The owner's side of the exit:** deployed from d492091 or later, web and Mac app (2026-11-14); **the Mac's check of a fixed time set in another zone passed 2026-11-14** (by computer use, every step as expected); left: the week of repeats from 2026-11-13 (2026-11-20 at the earliest). Then the owner records the exit.
 2. **R-443** and the readiness list with Phase 7's first ADR; R-463's second half (B-143) at a build of the Mac app.
-- **During the owner's week:** fix what the owner finds; watch **Evolu #777** (B-102) and the plugin's #406.
+- **During the owner's week:** fix what the owner finds; watch the plugin's #406, and Evolu #757 (B-102: #777 answered, Evolu upgraded to 8.27.2 / web 3.7.1 on 2026-11-14; the relay's pin moved with it, its VPS deploy not yet, compatible meanwhile).
 - **Phase 7** starts with its ADR (Q125–Q132 as answered; R-443, the readiness list), a storage spike (Q127). **Phase 8**, the agent, after it (ADR 196; B-141, B-142).
 - `caffeinate -dims` at a start; `uptime` before timings.
 

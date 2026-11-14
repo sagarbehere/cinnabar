@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@evolu/common": "8.27.1",
+    "@evolu/common": "8.27.2",
     "@histoire/plugin-vue": "1.0.0-beta.1",
     "@playwright/test": "1.63.0",
     "@tauri-apps/cli": "2.12.0",

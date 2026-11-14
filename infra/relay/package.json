@@ -7,7 +7,7 @@
     "node": ">=24.21.0"
   },
   "dependencies": {
-    "@evolu/common": "8.27.1",
+    "@evolu/common": "8.27.2",
     "@evolu/nodejs": "4.6.0"
   }
 }
