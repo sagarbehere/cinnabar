@@ -23,7 +23,7 @@ import { createDefaultRegistry } from '../../packages/core/src/commands/defaults
  * grossly inefficient; it was 200, and three commands needed limits of their own for a few percent over). Work that grows
  * with the list still fails it by far: B-48's scans took seconds.
  */
-const LONGEST_TASK_MS = 500; // one limit for every command since 2026-11-14 (R-480): Export, *Repeat…* and *Edit in the row* had their own before
+const LONGEST_TASK_MS = 500; // every command under it since 2026-11-14 (R-480): Export, *Repeat…* and *Edit in the row* had limits of their own before; one over again gets its own, with the owner's yes (ADR 186)
 const SLOWDOWN = 4;
 const TASKS = 10_000;
 /** B-94 (the owner, 2026-11-02): the longest a step may keep the queue busy, from the pick to its idle, at 10,000 tasks. */
@@ -39,7 +39,6 @@ const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>([
   // B-96 (the owner, 2026-11-02: left as they are, "Working…" turning its ring): about 9 s on a fresh page, as Complete
   'task.markProcessed', 'task.inboxYes', 'task.inboxNo', 'task.inboxFollow', 'task.somedayYes', 'task.somedayNo', 'task.somedayFollow',
 ]);
-
 
 /** From the page's start, every main-thread task over 50 ms (Chromium's `longtask`), for `longTasks` to read. */
 async function watchLongTasks(page: Page): Promise<void> {

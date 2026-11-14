@@ -356,7 +356,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
       <component
         :is="wraps ? 'textarea' : 'input'"
         ref="input"
-        class="qe-input entry-input"
+        class="qe-input entry-input selectable"
         :rows="wraps ? 1 : undefined"
         :value="modelValue"
         :placeholder="placeholder"
@@ -476,8 +476,6 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
   background: none;
   color: transparent;
   caret-color: var(--ink);
-  -webkit-user-select: text;
-  user-select: text;
 }
 
 /* [UI-68] B-111: a new task's text wraps, the field and its mirror alike: the same width, line height and breaks, the

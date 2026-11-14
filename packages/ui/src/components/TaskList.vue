@@ -218,7 +218,6 @@ const editingKey = computed(() => {
   return props.rows.find((r) => r.kind === 'task' && r.id === id)?.key ?? null;
 });
 
-
 /** [UI-54] Whether the drawn row above / below is also selected (rows then join into one block). */
 const selectedAt = (i: number) => {
   const r = shownRows.value[i];
@@ -490,7 +489,6 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
   /* [UI-56] Rows lay out by the list's width (TaskRow's `@container list`). */
   container: list / inline-size;
 }
-
 
 .slot {
   position: absolute;

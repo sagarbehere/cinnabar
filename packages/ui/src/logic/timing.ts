@@ -62,7 +62,7 @@ export const DOUBLE_CLICK_MS = 300;
  */
 export const timerNow = (): number => Date.now();
 
-/** [UI-92] ADR 177: a queued job running longer than this says the app is working (well past [UI-36]'s budget for a step, so ordinary work never flickers it). */
+/** [UI-92] ADR 177: a queued job running longer than this says the app is working (well past [UI-36]'s budget for opening a view, so ordinary work never flickers it). */
 export const BUSY_AFTER_MS = 1_000;
 /** [UI-92] ADR 177: …and after this long, how to get out of a hang (twice the slowest job measured on an iPhone, B-47). */
 export const BUSY_LONG_MS = 30_000;

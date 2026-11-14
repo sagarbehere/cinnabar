@@ -39,7 +39,6 @@
     "packages/ui/src/components/TaskRow.vue": 1
   },
   "stylelint/property-no-vendor-prefix": {
-    "packages/ui/src/components/EntryField.vue": 1,
     "packages/ui/src/components/HelpPage.vue": 1
   },
   "tests/e2e-only-spec-id": {

@@ -39,7 +39,7 @@ const CASES = {
   'tree-walk': { file: 'packages/core/src/query.ts', caught: 'UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id', passed: "sql: `WITH RECURSIVE ${walkDown('sub', 'SELECT id AS root, id FROM task WHERE id = ?', live)}" },
   'iso-date-regex': { file: 'packages/core/src/tasks.ts', caught: String.raw`return v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? 'not a date' : null;`, passed: "return v !== null && !isIsoDate(v) ? 'not a date' : null;" },
   'hand-written-ordinal': { file: 'packages/core/src/tags.ts', caught: 'rows.sort((a, b) => (a.id < b.id ? -1 : 1));', passed: 'rows.sort((a, b) => ordinal(a.id, b.id));' },
-  'user-select-by-hand': { file: 'packages/ui/src/components/TaskList.vue', caught: '  -webkit-user-select: none;', passed: '      class="tree no-select"' },
+  'user-select-by-hand': { file: 'packages/ui/src/styles/app.css', caught: '  user-select: none;', passed: '  -webkit-user-select: none;' },
   'visually-hidden-by-hand': { file: 'packages/ui/src/components/Dialog.vue', caught: "import { DialogTitle, VisuallyHidden } from 'reka-ui';", passed: '<span class="visually-hidden">{{ label }}</span>' },
   'type-word-list': { file: 'packages/ui/src/logic/quick-entry.ts', caught: "const TYPES = { boolean: 'Checkbox', long_text: 'Long text' };", passed: "const label = typeLabel(p.type, 'hint');" },
   'value-words': { file: 'apps/app/src/state/editor.ts', caught: "placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name,", passed: 'placeholder: DURATION_EXAMPLE, note: notAValueNote(field.type),' },
@@ -143,6 +143,12 @@ describe('every ownership signature catches one form and lets its nearest legiti
     expect(scanFile(file, caught, signature(id)).hits, caught).not.toEqual([]);
     expect(scanFile(file, passed, signature(id)).hits, passed).toEqual([]);
   });
+  it('user-select-by-hand: a stylesheet’s rule and a component’s, `none` and `text`, alone or beside its prefix; not the prefixed line, nor a class (review F1 of 13c2b37, lesson 8)', () => {
+    const hits = (file: string, line: string) => scanFile(file, line, signature('user-select-by-hand')).hits.length;
+    for (const [file, line] of [['packages/ui/src/styles/app.css', '  user-select: none;'], ['packages/ui/src/components/Foo.vue', '  user-select: text;'], ['packages/ui/src/components/Foo.vue', 'user-select:none']] as const) expect(hits(file, line), line).toBe(1);
+    for (const line of ['  -webkit-user-select: none;', '  -webkit-user-select: text;', '<span class="n no-select">', '  user-select: all;']) expect(hits('packages/ui/src/styles/app.css', line), line).toBe(0);
+  });
+
   it('literal-display-name: also a template\'s text on a line of its own, and a tag\'s text; never a comment\'s line (review F1 of 6257803, lesson 8)', () => {
     const check = (file: string, line: string) => scanFile(file, line, signature('literal-display-name')).hits;
     for (const caught of ['  Welcome to Cinnabar', '  Cinnabar keeps your data', '  Cinnabar.', '  {{ count }} tasks in Cinnabar', '  Sync (Cinnabar) keeps', '<span>About Cinnabar</span>', '      keeps outside Cinnabar’s encryption.`,', "{{ 'Cinnabar' }}"]) expect(check('packages/ui/src/components/About.vue', caught), caught).not.toEqual([]);
