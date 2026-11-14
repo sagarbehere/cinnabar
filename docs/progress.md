@@ -18,7 +18,7 @@ _Last updated: 2026-11-14, the hundred-and-fourth session._
 ## Next
 
 **The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`): 36 of 38 done (each Status line says so).
-**Deployed:** 2daa98d, 2026-11-14 (web, Mac app; the relay on Evolu 8.27.2). Next numbers: D163, B-152.
+**Deployed:** 2daa98d, 2026-11-14 (web, Mac app; the relay on Evolu 8.27.2). Next numbers: D163, B-153.
 **Phase 6's exit, the agent's side:** met (`phase:exit`, `test:chaos`, `perf:sweep`, the full run of the deployed commit).
 0. **The owner's week of repeats** from 2026-11-13 (2026-11-20 at the earliest); fix what the owner finds. Then `phase:exit` on the last commit, and the owner records the exit.
 1. **The scoped review of 2026-11-14** (`docs/reviews/2026-11-14-scoped-review.md`, `perf:sweep` passed): all ten findings done (R-477–R-486), and its notes ([UI-85]'s tap before Select's paint, `selectionBar`); `no-floating-promises`' three exceptions kept (review-8 F2 of 2daa98d: at a fourth, a never-rejecting type for `enqueue`'s promise). Then the full run; a new scoped review is due (ADR 170: 6 product commits since 4f9318d8).

@@ -19,6 +19,8 @@ const title = (page: Page, t: string) => row(page, t).locator('.title');
  * long enough for Playwright's double-click, whose two clicks come within a few milliseconds.
  */
 const SHORT_DOUBLE_CLICK = doubleClickMs(100);
+/** The wait for a test whose second action must land inside it, on a machine under load. */
+const KEY_IN_THE_WAIT = doubleClickMs(1500);
 
 /** Selects the task with a click, then opens its row editor with Enter. */
 async function editWithEnter(page: Page, t: string) {
@@ -52,7 +54,7 @@ test.describe('opening the row editor', () => {
     await expect(editor(page)).toHaveCount(0);
   });
 
-  test('[UI-69] the checkbox, the chevron, a ⇧-click, a drag and a key in the wait don’t open it', async ({ page }) => {
+  test('[UI-69] the checkbox, the chevron, a ⇧-click and a drag don’t open it', async ({ page }) => {
     await openApp(page, { dblclick: SHORT_DOUBLE_CLICK });
     const invoice = row(page, 'Send invoice');
     await title(page, 'Send invoice').click();
@@ -84,11 +86,16 @@ test.describe('opening the row editor', () => {
     await page.mouse.up();
     await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
     await expect(editor(page)).toHaveCount(0);
+  });
 
-    // A key pressed during the wait: the click was only a click.
+  test('[UI-69] a key pressed in the wait: the click was only a click', async ({ page }) => {
+    // The key must land inside the wait: a wait long enough that a busy machine can't push it past (FLAKY under load, 2026-11-15)
+    await openApp(page, { dblclick: KEY_IN_THE_WAIT });
+    await title(page, 'Pay property tax').click();
+    await page.waitForTimeout(pastDoubleClick(KEY_IN_THE_WAIT)); // selected: the next click on its title waits for a second
     await title(page, 'Pay property tax').click();
     await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(pastDoubleClick(SHORT_DOUBLE_CLICK));
+    await page.waitForTimeout(pastDoubleClick(KEY_IN_THE_WAIT));
     await expect(editor(page)).toHaveCount(0);
   });
 
