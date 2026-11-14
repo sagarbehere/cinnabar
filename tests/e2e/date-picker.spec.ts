@@ -94,8 +94,10 @@ test.describe('date picker calendar', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await expect(box).toHaveValue('17:00');
+    await expect(box).toBeFocused(); // the FLAKY of 2026-11-14: keys sent before the focus reached the box went elsewhere
     await page.keyboard.press(`${mod}+a`);
     await page.keyboard.type('9'); // a bare hour, nothing in the line: the time alone, the date kept
+    await expect(box).toHaveValue('9');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect.poll(async () => (await storedTask(page, title))?.times.due).toBe('09:00');
