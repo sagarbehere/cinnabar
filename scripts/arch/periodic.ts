@@ -41,9 +41,18 @@ export function newestReview(fileNames: string[]): string | null {
 /** The commit a report's `Reviewed up to:` line names (ADR 170), or null. */
 export const reviewedUpTo = (report: string): string | null => /^Reviewed up to: `?([0-9a-f]{7,40})`?/m.exec(report)?.[1] ?? null;
 
-/** How many of these commits count toward the next scoped review: they change product code, and don't fix a review's findings. */
-export const productCommits = (commits: readonly { subject: string; paths: readonly string[] }[]): number =>
-  commits.filter((c) => !REVIEW_FIX.test(c.subject) && c.paths.some(isCode)).length;
+/** The findings a report names (`#### R-477 …`): a commit whose subject names one fixes that report (ADR 170, amended 2026-11-15). */
+export const reportFindings = (report: string): Set<string> => new Set([...report.matchAll(/^#### (R-\d+)\b/gm)].map((m) => m[1] as string));
+
+/** Whether a commit's subject names one of these findings ("refactor: R-483, R-484: …"), as a word: R-48 isn't R-483. */
+const fixesFinding = (subject: string, findings: ReadonlySet<string>): boolean => [...subject.matchAll(/\bR-\d+\b/g)].some((m) => findings.has(m[0]));
+
+/**
+ * How many of these commits count toward the next scoped review: they change product code, and fix neither a commit
+ * review's findings nor the last report's own (`findings`: its fix-up was reviewed commit by commit, the owner, 2026-11-15).
+ */
+export const productCommits = (commits: readonly { subject: string; paths: readonly string[] }[], findings: ReadonlySet<string> = new Set()): number =>
+  commits.filter((c) => !REVIEW_FIX.test(c.subject) && !fixesFinding(c.subject, findings) && c.paths.some(isCode)).length;
 
 /** The scoped review as both reports see it (ADR 170): `reminder` when one is due, and `line` for `npm run test:report`; ADR 186's sweep is due with it. */
 export function scopedReviewState(last: { file: string; upTo: string | null } | null, since: number | null): { reminder: string | null; line: string } {
@@ -60,7 +69,9 @@ export function scopedReviewState(last: { file: string; upTo: string | null } | 
 export function scopedReview(repo: string): { reminder: string | null; line: string } {
   const file = newestReview(readdirSync(join(repo, 'docs/reviews')));
   if (file === null) return scopedReviewState(null, null);
-  const upTo = reviewedUpTo(readFileSync(join(repo, 'docs/reviews', file), 'utf8'));
-  const since = upTo !== null && commitExists(upTo, repo) ? productCommits(commitsSince(upTo, repo).map((c) => ({ subject: c.subject, paths: commitPaths(c.sha, repo).map((p) => p.path) }))) : null;
+  const report = readFileSync(join(repo, 'docs/reviews', file), 'utf8');
+  const upTo = reviewedUpTo(report);
+  const commits = upTo !== null && commitExists(upTo, repo) ? commitsSince(upTo, repo).map((c) => ({ subject: c.subject, paths: commitPaths(c.sha, repo).map((p) => p.path) })) : null;
+  const since = commits === null ? null : productCommits(commits, reportFindings(report));
   return scopedReviewState({ file, upTo }, since);
 }

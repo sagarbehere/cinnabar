@@ -171,7 +171,7 @@
 | [167](167-every-window-follows-this-devices-state.md) | Every window of the app on a device follows what the device keeps (R-212, Q99) | accepted |
 | [168](168-a-safari-tab-says-how-to-keep-its-data.md) | A Safari tab on iPhone or iPad says how its data is kept (Q97, OQ-19) | accepted |
 | [169](169-a-loop-in-the-trash-is-repaired.md) | A loop in the Trash is repaired as a live one is (the chaos test) | accepted |
-| [170](170-reviews-during-the-phase.md) | Reviews during the phase: a scoped review every 6 units, findings by severity, a fix reviewed against its finding | accepted |
+| [170](170-reviews-during-the-phase.md) | Reviews during the phase: a scoped review every 6 units, findings by severity, a fix reviewed against its finding | accepted; amended 2026-11-15 (a report's own fix-up not counted) |
 | [171](171-scanning-the-add-a-device-code.md) | Scanning *Add a device*'s code: a scanner in the web app, behind a camera allowed for the app itself | accepted; 207 proposed |
 | [172](172-the-phone-layout.md) | The phone layout: the same components, stacked as full screens by the shell | accepted; amended by 193 |
 | [173](173-the-phones-input.md) | The phone's input: a tap opens, a long-press is the menu, swipes, a selection mode, a touch path for every command | accepted; amended by 191 |

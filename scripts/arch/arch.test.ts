@@ -1293,7 +1293,7 @@ describe('ownership signatures (ADR 046)', () => {
 });
 
 describe('reviews of the code as a whole (ADR 046, ADR 170)', async () => {
-  const { lastReviewDate, newestReview, phaseExitProblem, productCommits, PRODUCT_COMMITS_PER_REVIEW, reviewedUpTo, scopedReview, scopedReviewState } = await import('./periodic');
+  const { lastReviewDate, newestReview, phaseExitProblem, productCommits, PRODUCT_COMMITS_PER_REVIEW, reportFindings, reviewedUpTo, scopedReview, scopedReviewState } = await import('./periodic');
 
   it('lets a phase end only after an exit review dated on or after the day it began; a scoped review is no exit review', () => {
     expect(phaseExitProblem('2026-10-01', '2026-10-01')).toBeNull();
@@ -1326,6 +1326,19 @@ describe('reviews of the code as a whole (ADR 046, ADR 170)', async () => {
       { subject: 'fix(steering): review notes N1–N3 of eb2191d: …', paths: ['packages/core/src/context.ts'] },
       { subject: "fix: review 2's F1 of 3f75a9d (…)", paths: ['apps/app/src/store.ts'] },
     ])).toBe(2);
+  });
+
+  it('leaves out a commit that fixes the last report’s own findings, by their ids as words (ADR 170, amended 2026-11-15)', () => {
+    const findings = reportFindings('# Scoped review\n\n#### R-477 Core still takes a day formatter\n- **Status:** open\n\n#### R-483 The panel’s boxes\nSee R-12.\n');
+    expect([...findings]).toEqual(['R-477', 'R-483']); // a finding named in a body isn't the report's
+    const code = ['packages/core/src/reminders.ts'];
+    expect(productCommits([
+      { subject: 'refactor: R-477: core shows a day itself', paths: code },
+      { subject: 'refactor: R-481, R-483, R-484: the panel', paths: code }, // one of its ids is enough
+      { subject: 'fix: R-48 the old one', paths: code }, // not R-483
+      { subject: 'feat: R-500: something new', paths: code },
+      { subject: 'docs: R-477 noted', paths: ['docs/progress.md'] },
+    ], findings)).toBe(2);
   });
 
   it('is due at 6 product commits, and says what it is missing when the last report names no commit', () => {
