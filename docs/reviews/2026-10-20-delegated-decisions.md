@@ -1054,3 +1054,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** `underFinger` (and `rowUnderFinger` for its maker), leaving `lifted` as it is and "held" to [CMD-61].
 - **Why:** the finding's aim is one meaning per word in one component; reusing `lifted` would move the clash, not remove it.
 
+## D162 — which tests run under three host zones (R-474; ADR 073 decision 8, 2026-11-14)
+
+- **Question:** the three-zone run was four hand-listed files; about 20 of Phase 6's zone tests were outside it. Derive it, and how wide, at what cost.
+- **Options:** every core and filter test (141 files: about 88 CPU-seconds, 9 s on the Mac, per zone, so about 4 minutes of CPU over three zones in every tier); those that read dates or times: import a module of dates, times, the clock, reminders or repeats, make a clock or an instant, or name a time zone (37 files: about 24 CPU-seconds, 5 s, per zone).
+- **Picked:** the second, `READS_TIME` in `vitest.config.ts` over filter's, core's and ui logic's tests, in every tier as before; `tests/integration/three-zones.test.ts` holds the four old files and three of Phase 6's in it and tests the pattern both ways.
+- **Why:** a reader of the host's zone sits where dates and times are handled, and those files say so in their imports; the whole of core would quadruple the cost for tests that never touch a date. All 37 pass in Kolkata, UTC and Los Angeles today.

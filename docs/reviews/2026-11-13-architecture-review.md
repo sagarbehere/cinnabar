@@ -308,7 +308,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** `vitest.config.ts:13` lists `compile.test`, `clock.test`, `dates.test`, `format.test`; about 20 Phase 6 zone test files are outside it (they pass in three zones today, T's probe).
 - **Canonical:** the list derived (every core and filter test file, or those importing the clock, date groups, reminders, repeats, filter's dates or `now`), its cost measured first.
 - **Lesson:** 8; rule 4.
-- **Status:** open
+- **Status:** done (103rd session, D162): derived by `READS_TIME` (37 files: about 24 CPU-seconds per zone, measured beside the whole of core and filter's 88), guarded by `tests/integration/three-zones.test.ts`; all pass in the three zones.
 
 ### Tooling
 

@@ -1,4 +1,4 @@
-import { existsSync, globSync, readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { CHAOS_TEST_GLOBS, PERF_TEST_GLOBS, REPLICA_TEST_MS, SYNC_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
 import { slowMachine } from './tests/e2e/support/server';
@@ -11,13 +11,16 @@ export const ON_BOTH_ADAPTERS = UNIT_TEST_GLOBS.flatMap((g) => globSync(g, { exc
   .filter((f) => CALLS_TEST_CORE.test(readFileSync(f, 'utf8'))).sort();
 
 // ADR 073, decision 8 (ADR 035, decision 9): the date-sensitive tests run again under three host time
-// zones, so a reader of the host's zone shows up. About 0.3 s per zone, in every tier (`npm test`).
-export const ON_THREE_ZONES = ['packages/filter/src/compile.test.ts', 'packages/core/src/clock.test.ts', 'packages/core/src/dates.test.ts', 'packages/ui/src/logic/format.test.ts'];
+// zones, so a reader of the host's zone shows up. Derived (R-474, D162): every test of filter, core and ui's logic that
+// imports a module of dates, times, the clock, reminders or repeats, makes a clock or an instant, or names a time zone.
+// 37 files at 2026-11-14, about 24 CPU-seconds (5 s on the Mac) per zone, in every tier (`npm test`).
+/** A test file that reads dates or times: what decides it runs under each zone. */
+export const READS_TIME = /from '[./@a-z/-]*(?:clock|dates|date-group|shown-date|now|reminder[a-z-]*|repeat[a-z-]*|recurr[a-z-]*|occurrence[a-z-]*)'|\b(?:fixedClock|zonedInstant|localIsoDate|localDayTime)\(|\btimeZone\b/;
+const ZONE_TEST_GLOBS = ['packages/filter/src/**/*.test.ts', 'packages/core/src/**/*.test.ts', 'packages/ui/src/logic/**/*.test.ts'];
+export const ON_THREE_ZONES = ZONE_TEST_GLOBS.flatMap((g) => globSync(g, { exclude: ['**/node_modules/**', ...PERF_TEST_GLOBS] }))
+  .filter((f) => READS_TIME.test(readFileSync(f, 'utf8'))).sort();
 const ZONES = { kolkata: 'Asia/Kolkata', utc: 'UTC', 'los-angeles': 'America/Los_Angeles' };
 
-// A listed file that doesn't exist matches nothing and quietly runs nothing: refuse it.
-const missing = ON_THREE_ZONES.filter((f) => !existsSync(f));
-if (missing.length) throw new Error(`vitest.config.ts lists test files that don't exist: ${missing.join(', ')}`);
 
 export default defineConfig({
   test: {
