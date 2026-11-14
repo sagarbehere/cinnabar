@@ -156,6 +156,6 @@ export { type EntryPlace, entryPlacement } from './placement';
 export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';
 export { type GroupBy, groupFieldOf, groupingOf, groupLabel } from './grouping';
 export { canonicalJson, sameJson } from './json';
-export { entryTaskInput, previewNewTaskRepeat, previewRowEditRepeat } from './typed-tasks';
+export { entryTaskInput, previewNewTaskRepeat, previewRowEditRepeat, repeatPlanInputs } from './typed-tasks';
 export { repeatsText } from './repeat-phrase';
 export type { TypedRepeatPreview } from './typed-repeat';

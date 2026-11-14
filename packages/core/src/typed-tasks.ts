@@ -45,6 +45,25 @@ export function entryTaskInput(o: { title: string; values?: QuickValues | undefi
   return { title: o.title, ...quickTaskFields(o.values), ...(o.parentId !== undefined ? { parentId: o.parentId } : {}), ...(o.below ? { keepParent: true } : {}) };
 }
 
+/**
+ * [UI-68] [CMD-60] Which typed values a typed repeat's plan reads (its anchor's dates and times, Inbox and Someday, which choose
+ * the view's rules, and the repeat itself), and which it doesn't: every key of `QuickValues`, so a new one must be placed (R-468).
+ */
+const PLAN_READS = {
+  do_date: true, due_date: true, deadline: true, do_time: true, due_time: true, deadline_time: true, inbox: true, someday: true, repeat: true,
+  tags: false, props: false,
+} as const satisfies Record<keyof Required<QuickValues>, boolean>;
+
+/**
+ * [UI-68] [CMD-60] What a typed repeat's preview is worked out from: the values its plan reads (`PLAN_READS`) and the tints
+ * removed. The entry row asks again only when this changes, not at every keystroke (R-468). Null with no repeat typed.
+ */
+export function repeatPlanInputs(values: QuickValues, clear: RowEdit['clear']): { values: Partial<QuickValues>; clear: RowEdit['clear'] } | null {
+  if (!values.repeat) return null;
+  const read = Object.fromEntries(Object.entries(values).filter(([k]) => PLAN_READS[k as keyof typeof PLAN_READS]));
+  return { values: read, clear };
+}
+
 /** The date columns of a task input (its dates and their times), alone: what `validatePatch` reads of them. */
 const datesOf = (input: TaskPatch): TaskPatch => Object.fromEntries([...DATE_FIELDS, ...TIME_FIELDS].flatMap((f) => (input[f] === undefined ? [] : [[f, input[f]]])));
 

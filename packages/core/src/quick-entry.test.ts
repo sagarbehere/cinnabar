@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assemble, markers, NO_TITLE_TEXT, parseQuickEntry, quickFields, quickTaskFields, type QuickEntryContext } from './quick-entry';
+import { repeatPlanInputs } from './typed-tasks';
 import { endPieces } from './quick-end-pieces';
 import { scan } from './quick-scan';
 import { fixtureDefs, NOT_TIMES, propertyDef, WRITTEN_TIMES } from './testing';
@@ -189,5 +190,17 @@ describe('the three stages (R-155)', () => {
     expect(counted.size).toBe(3);
     expect(assemble(s, { marked, end, counted })).toEqual(parse('call mum #family /urgent tomorrow'));
     expect(assemble(s, { marked, end, counted }).title).toBe('call mum');
+  });
+});
+
+describe('what a typed repeat’s preview is worked out from (R-468)', () => {
+  it('[UI-68] [CMD-60] the dates, times, flags and repeat typed and the tints removed; not the tags or properties; nothing without a repeat', () => {
+    const base = { tags: [], props: {}, repeat: { phrase: 'every mon', time: null }, do_date: '2026-11-16', do_time: '09:00', someday: true };
+    const inputs = repeatPlanInputs(base, undefined);
+    expect(inputs).toEqual({ values: { repeat: base.repeat, do_date: '2026-11-16', do_time: '09:00', someday: true }, clear: undefined });
+    expect(repeatPlanInputs({ ...base, tags: ['work'], props: { size: 3 } }, undefined)).toEqual(inputs); // the plan doesn't read them
+    expect(repeatPlanInputs({ ...base, due_date: '2026-11-20' }, undefined)).not.toEqual(inputs);
+    expect(repeatPlanInputs(base, { fields: ['do_date'] })).not.toEqual(inputs);
+    expect(repeatPlanInputs({ tags: [], props: {}, do_date: '2026-11-16' }, undefined)).toBeNull();
   });
 });

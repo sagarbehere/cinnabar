@@ -6,12 +6,13 @@
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 // [UI-68] B-111: a new task's text wraps (a textarea, its mirror wrapping alike), growing to four lines, then scrolling;
 // the row editor's stays one line, its tints after it.
-import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, type PropertyDef, type QuickEntry, type TimeFormat, type TypedRepeatPreview } from '@cinnabar/core';
+import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, repeatPlanInputs, type PropertyDef, type QuickEntry, type TimeFormat, type TypedRepeatPreview } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { clearOf, completionAt, keptZones, followKept, quickSummary, repeatRefused, rowEditOf, rowEditTitle, type KeptPart, type OwnTint, type RepeatPreviewer, type RowOwn } from '../logic/quick-entry';
 import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { oneLine } from '../logic/one-line';
+import { latestAnswer } from '../logic/latest-answer';
 import { widthWatcher } from '../logic/row-height';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import CompletionList from './CompletionList.vue';
@@ -155,21 +156,21 @@ onBeforeUnmount(() => {
 });
 watch(() => props.modelValue, () => (measure(), grow()), { flush: 'post' }); // after the text is drawn
 
-// [UI-68] [CMD-60] What a typed repeat will do, asked of core when what its plan reads changes (the repeat, the typed dates, the
-// removed tints; where the row is, which the app's previewer holds), not at every keystroke; the last answer stays shown meanwhile, and an answer to older text is dropped (a counter).
+// [UI-68] [CMD-60] What a typed repeat will do, asked of core when what its plan reads changes (core's `repeatPlanInputs`; where
+// the row is, which the app's previewer holds), not at every keystroke; the last answer stays shown meanwhile, and an answer to
+// older text is dropped (`latestAnswer`, R-468).
 const repeatAnswer = ref<TypedRepeatPreview | null | undefined>(undefined);
 const repeatAsk = computed(() => {
   const { values, title } = parsed.value;
-  if (!values.repeat) return null;
-  const dates = Object.fromEntries(Object.entries(values).filter(([k]) => k !== 'tags' && k !== 'props'));
-  return { key: JSON.stringify([dates, clearOf(props.own?.tints ?? [], ownLeft.value)]), title, values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) };
+  const clear = clearOf(props.own?.tints ?? [], ownLeft.value);
+  const inputs = repeatPlanInputs(values, clear);
+  return inputs && { key: JSON.stringify(inputs), title, values, clear };
 });
-let asked = 0;
-watch([() => repeatAsk.value?.key ?? null, () => props.repeatPreview], async () => { // a new previewer: the entry row moved (Tab)
-  const ask = ++asked;
+const askRepeat = latestAnswer<TypedRepeatPreview | null>();
+watch([() => repeatAsk.value?.key ?? null, () => props.repeatPreview], () => { // a new previewer: the entry row moved (Tab)
   const typed = repeatAsk.value;
-  const answer = typed && props.repeatPreview ? await props.repeatPreview({ title: typed.title, values: typed.values, clear: typed.clear, id: props.own?.id }) : null;
-  if (ask === asked) repeatAnswer.value = answer;
+  const previewer = props.repeatPreview;
+  return askRepeat(async () => (typed && previewer ? previewer({ title: typed.title, values: typed.values, clear: typed.clear, id: props.own?.id }) : null), (answer) => (repeatAnswer.value = answer));
 }, { immediate: true });
 /** [CMD-60] Enter saves nothing while the summary shows a repeat the write would refuse. */
 const refused = computed(() => repeatRefused(parsed.value, repeatAnswer.value));
