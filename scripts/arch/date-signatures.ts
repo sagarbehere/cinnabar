@@ -14,6 +14,10 @@ const FIXED_TIME_COLUMNS = Object.values(DATE_GROUPS).flatMap((g): string[] => (
 const DATE_GROUP_WRITE = new RegExp(String.raw`(?<![\w.])['"]?(?:${FIXED_TIME_COLUMNS.join('|')})['"]?\s*:(?!\s*(?:string|IsoDate)\b)|\[\s*(?:[\w.]+\.)?(?:zone|at)\s*\]\s*=(?!=)|(?:^|[{,])\s*\[\s*(?:[\w.]+\.)?(?:zone|at)\s*\]\s*:|\[\s*['"](?:${FIXED_TIME_COLUMNS.join('|')})['"]\s*\]\s*=(?!=)|\bzonedInstant\(`);
 
 export const DATE_SIGNATURES: Signature[] = [
+  // R-479 (review F1 of d0adebd): a completion, deletion or purge time read from `task` is an instant or null ([DATA-43]),
+  // through `instantOrNull`; `textOrNull` takes any text, which a reader would show or copy. Writers copy the value back
+  // as it is, never through `textOrNull`.
+  { id: 'raw-timestamp-read', pattern: /\btextOrNull\([^)]*\b(?:completed_at|deleted_at|purged_at)\b/, scope: PRODUCT, allowed: [], owner: 'instantOrNull in packages/core/src/clock.ts ([DATA-43])' },
   {
     // [DATA-46] ADR 200 decision 2: a fixed time's zone and instant are written only by the group writer, with the rest of its group.
     // A due or deadline zone or instant written by hand, or an instant made by hand (a date property's timed value too, [PROP-27]).

@@ -39,6 +39,7 @@ const CASES = {
   'tree-walk': { file: 'packages/core/src/query.ts', caught: 'UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id', passed: "sql: `WITH RECURSIVE ${walkDown('sub', 'SELECT id AS root, id FROM task WHERE id = ?', live)}" },
   'iso-date-regex': { file: 'packages/core/src/tasks.ts', caught: String.raw`return v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? 'not a date' : null;`, passed: "return v !== null && !isIsoDate(v) ? 'not a date' : null;" },
   'hand-written-ordinal': { file: 'packages/core/src/tags.ts', caught: 'rows.sort((a, b) => (a.id < b.id ? -1 : 1));', passed: 'rows.sort((a, b) => ordinal(a.id, b.id));' },
+  'raw-timestamp-read': { file: 'packages/core/src/tasks.ts', caught: '  return rows.map((r) => ({ id: r.id, deletedAt: textOrNull(r.deleted_at) }));', passed: '  return rows.map((r) => ({ id: r.id, deletedAt: instantOrNull(r.deleted_at) }));' },
   'user-select-by-hand': { file: 'packages/ui/src/styles/app.css', caught: '  user-select: none;', passed: '  -webkit-user-select: none;' },
   'visually-hidden-by-hand': { file: 'packages/ui/src/components/Dialog.vue', caught: "import { DialogTitle, VisuallyHidden } from 'reka-ui';", passed: '<span class="visually-hidden">{{ label }}</span>' },
   'type-word-list': { file: 'packages/ui/src/logic/quick-entry.ts', caught: "const TYPES = { boolean: 'Checkbox', long_text: 'Long text' };", passed: "const label = typeLabel(p.type, 'hint');" },
