@@ -44,6 +44,7 @@ export function sortReader(schema: FieldContext, sortFields: readonly string[]):
   const valuesOf = (r: Row, timeZone: string): SortValue[] => fields.map(({ name }, i) => {
     const [d, g]: [typeof dates[number], { time: string; at?: string } | undefined] = [dates[i], groups[i]];
     if (!d || !g) return r[`s${i}`] ?? null;
+    // arch-exception(date-group-write): a row rebuilt from the query's aliases for `shownDate` to read, never written (R-473)
     const row = { [name]: r[`s${i}`], [g.time]: r[`s${i}_time`], ...(g.at ? { [g.at]: r[`s${i}_at`] } : {}) };
     const shown = shownDate(row, d, timeZone);
     return shown && { day: shown.day, time: shown.time };

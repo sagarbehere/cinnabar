@@ -1,9 +1,24 @@
 // The ownership signatures over dates, weekdays, months and a task's stored repeat (ADR 200, ADR 204; R-426, R-427): each
 // written out by hand where its owner in filter's `dates.ts` or core's `recurrence.ts` says it. `signatures.ts` lists these with its own.
+import { DATE_GROUPS } from '../../packages/filter/src/fields';
 import { TESTS_TS } from '../lib/paths';
 import { PRODUCT, type Signature } from './scopes';
 
+/** [DATA-46] R-473: a fixed time's zone and instant columns, from the catalogue (`due_zone`, `due_at`, `deadline_zone`, `deadline_at`). */
+const FIXED_TIME_COLUMNS = Object.values(DATE_GROUPS).flatMap((g): string[] => ('at' in g ? [g.zone, g.at] : []));
+/**
+ * [DATA-46] ADR 200 decision 2, R-473: one written by hand, by name (an object's key, quoted or not, not a type's) or computed
+ * from a group (`out[g.zone] = …`, `{ …, [g.at]: … }`, not a read or a comparison), or an instant made by hand.
+ */
+const DATE_GROUP_WRITE = new RegExp(String.raw`(?<![\w.])['"]?(?:${FIXED_TIME_COLUMNS.join('|')})['"]?\s*:(?!\s*(?:string|IsoDate)\b)|\[\s*[\w.]+\.(?:zone|at)\s*\]\s*=(?!=)|[{,]\s*\[\s*[\w.]+\.(?:zone|at)\s*\]\s*:|\bzonedInstant\(`);
+
 export const DATE_SIGNATURES: Signature[] = [
+  {
+    // [DATA-46] ADR 200 decision 2: a fixed time's zone and instant are written only by the group writer, with the rest of its group.
+    // A due or deadline zone or instant written by hand, or an instant made by hand (a date property's timed value too, [PROP-27]).
+    id: 'date-group-write', pattern: DATE_GROUP_WRITE, scope: ['packages/core/src/**/*.ts', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/core/src/date-group.ts', 'packages/core/src/clock.ts'], owner: 'dateGroup / editedGroups / dateValue in packages/core/src/date-group.ts (ADR 200)',
+  },
   { id: 'iso-date-regex', pattern: /\\d\{4\}-\\d\{2\}-\\d\{2\}/, scope: PRODUCT, allowed: ['packages/filter/src/dates.ts'], owner: 'isIsoDate in packages/filter/src/dates.ts' },
   {
     id: 'hand-written-ordinal', pattern: /[<>]\s*[\w.$'"\])]+\s*\?\s*(?:-1(?!\d)|1\s*:\s*-1(?!\d))|^\s*\?\s*-1(?!\d)/, scope: PRODUCT, allowed: ['packages/filter/src/text-order.ts'],

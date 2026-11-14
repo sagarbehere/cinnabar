@@ -25,6 +25,7 @@ export { COMMAND_AREAS } from './command-signatures';
  */
 const COMMON_WORD_FIELDS = new Set(['title', 'notes', 'status', 'tags', 'depth']);
 
+
 /**
  * R-01, R-119, ADR 134: the built-in fields, read from the catalogue at check time (`BUILTIN_FIELDS`), so a field
  * added later is guarded from its first line; less the ones above.
@@ -298,12 +299,6 @@ export const SIGNATURES: Signature[] = [
     // Blind spots (none in the code, review F3 of 1178230): a quoted key, a shorthand `{ completed_at }`; a comparison `=== x` reads as one.
     id: 'completion-write', pattern: /\bcompleted_at\s*[:=]\s*(?!\s|null\b|string\b)/, scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
     allowed: ['packages/core/src/completions.ts', 'packages/core/src/done-copy.ts'], owner: 'tx.complete, written by writeCompletionsTx in packages/core/src/completions.ts ([DATA-58])',
-  },
-  {
-    // [DATA-46] ADR 200 decision 2: a fixed time's zone and instant are written only by the group writer, with the rest of its group.
-    // A due or deadline zone or instant written by hand, or an instant made by hand (a date property's timed value too, [PROP-27]).
-    id: 'date-group-write', pattern: /\b(?:due|deadline)_(?:zone|at)\s*:(?!\s*(?:string|IsoDate)\b)|\bzonedInstant\(/, scope: ['packages/core/src/**/*.ts', 'packages/ui/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
-    allowed: ['packages/core/src/date-group.ts', 'packages/core/src/clock.ts'], owner: 'dateGroup / editedGroups / dateValue in packages/core/src/date-group.ts (ADR 200)',
   },
   {
     id: 'status-read', pattern: /\bstatus\s*(?:=\s*'|<>|IS\b|(?:NOT\s+)?IN\s*\()/, scope: ['packages/core/src/**/*.ts', 'packages/storage/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
