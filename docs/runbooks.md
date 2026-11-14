@@ -37,6 +37,7 @@ At the end of each unit, once its reviews are recorded and a full run passed on 
 
 - 2026-11-08 to 2026-11-13: units 1–9 and the smoke test's fixes (`git log` of this file).
 - 2026-11-14: everything after d492091 (ADR 206's panel, the date headings, P2 in Settings, Select and a row's long-press menu, the iPad's text selection, the entry row, Evolu 8.27.2 / web 3.7.1), by the owner from 2daa98d, web and Mac app (`--without-full-run`: 2a6d4a8's run failed on two things only, 2daa98d's own tests proved their fixes; its full run then passed); the relay redeployed on Evolu 8.27.2 just before.
+- 2026-11-15: everything after 2daa98d (the scoped review of 2026-11-14's fixes: core's day text, the near-day words, the field panel's words and marker, the queue's `oneWaiting`, the notifier's `startRun` and its retry; [UI-85] and [UI-108] reworded), by the owner from e3a4820, web and Mac app; the full run of 112d390 passed (the commits after it change docs only). The relay unchanged. B-143 still waits for a Mac build.
 
 ## Machines and standing decisions (moved from `docs/progress.md`, ADR 134 decision 10)
 
