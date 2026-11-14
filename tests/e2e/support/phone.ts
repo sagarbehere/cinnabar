@@ -3,8 +3,10 @@ import { expect, type Page } from '@playwright/test';
 
 export const PHONE_TITLE = /@phone\b/;
 
+/** [UI-85] The selection mode's bar's name, for a CSS selector that must name it (`smallTargets`' `within`). */
+export const SELECTION_BAR_LABEL = 'Selected tasks';
 /** [UI-85] The selection mode's bar: its count and Done. */
-export const selectionBar = (page: Page) => page.getByRole('group', { name: 'Selected tasks' });
+export const selectionBar = (page: Page) => page.getByRole('group', { name: SELECTION_BAR_LABEL });
 
 /**
  * [UI-85] D80: *Select* from the view's ⋯, by touch, and its bar shown: the mode comes once the list is painted with nothing

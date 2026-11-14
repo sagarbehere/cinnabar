@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
 import { screenTitle, toast } from './support/landmarks';
-import { selectionBar, smallTargets, startSelecting } from './support/phone';
+import { SELECTION_BAR_LABEL, selectionBar, smallTargets, startSelecting } from './support/phone';
 import { row, taskPane as details } from './support/rows';
 
 // [UI-85] ADR 173 decision 4, D80: the phone's selection mode. Its rules are the store's and the tap's (`selection-mode.test.ts`,
@@ -79,6 +79,6 @@ for (const size of [13, 24]) test(`@phone [UI-85] [UI-32] [UI-94] the selection 
   await page.keyboard.press('Enter');
   await startSelecting(page);
   await row(page, 'Send invoice').tap();
-  await expect(page.locator('[aria-label="Selected tasks"]')).toBeVisible(); // the bar judged, not only the header (a selector that matches part judges part)
-  expect(await smallTargets(page, { within: '[aria-label="Selected tasks"], .view-header' })).toEqual({ small: [], unjudged: [] });
+  await expect(selectionBar(page)).toBeVisible(); // the bar judged, not only the header (a selector that matches part judges part)
+  expect(await smallTargets(page, { within: `[aria-label="${SELECTION_BAR_LABEL}"], .view-header` })).toEqual({ small: [], unjudged: [] });
 });
