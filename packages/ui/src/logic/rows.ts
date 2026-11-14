@@ -1,8 +1,8 @@
 // Turns a view's outline into the rows the list renders: date-group headings and tasks,
 // honouring collapsed subtrees.
 import { groupBy, type GroupBy, type OutlineItem } from '@cinnabar/core';
-import { formatDayDate, isIsoDate, type Status } from '@cinnabar/filter';
-import type { Chip } from './format';
+import { isIsoDate, type Status } from '@cinnabar/filter';
+import { formatGroupDate, type Chip } from './format';
 
 export type ListRow =
   | { kind: 'heading'; key: string; title: string; taskId?: string }
@@ -107,7 +107,7 @@ function groupByDate(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   // Items come in group order, each group in tree order (core's displayOutline, [VIEW-18]); in context mode a group's parents come with it ([FILT-14]).
   const rows: ListRow[] = [];
   for (const [value, members] of groupBy(items, (item) => item.groupValue ?? '')) {
-    const title = isIsoDate(value) ? formatDayDate(value, o.today) : value || 'No value';
+    const title = isIsoDate(value) ? formatGroupDate(value, o.today) : value || 'No value';
     rows.push({ kind: 'heading', key: `h:${value}`, title });
     rows.push(...treeRows(members, o, false, value));
   }

@@ -1,6 +1,7 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { buildRows, domIdOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView } from './rows';
+import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
@@ -54,12 +55,22 @@ describe('list rows', () => {
       at(task('app', 0, false), '2026-09-30'), at(task('call', 1), '2026-09-30'),
     ];
     const rows = buildRows(grouped, { ...base, groupBy: { by: 'field', field: 'do_date' } });
-    expect(show(rows)).toEqual(['# No value', 'loose', '# Mon 28 Sep', 'app ▾', '  spike ▾', '    sql', '# Wed 30 Sep', 'app ▾', '  call']);
+    expect(show(rows)).toEqual(['# No value', 'loose', '# Mon 28 Sep · Tomorrow', 'app ▾', '  spike ▾', '    sql', '# Wed 30 Sep', 'app ▾', '  call']);
     const keys = rows.filter((r) => r.kind === 'task').map((r) => r.key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys.filter((k) => taskOfKey(k) === 'app')).toEqual(['app@2026-09-28', 'app@2026-09-30']);
     expect(domIdOfKey('app@2026-09-30')).toBe('task-app-in-2026-09-30');
     expect(domIdOfKey('app')).toBe('task-app');
+  });
+
+  it('[VIEW-18] a date group’s heading names yesterday, today and tomorrow after the day, as the chips do; no other day (the owner, 2026-11-14)', () => {
+    const at = (id: string, groupValue: string): OutlineItem => ({ ...task(id, 0), groupValue });
+    const days = [-1, 0, 1, 2].map((n) => addDays(FIXTURE_TODAY, n)); // Sat 26 to Tue 29 Sep
+    const rows = buildRows(days.map((d, i) => at(`t${i}`, d)), { ...base, groupBy: { by: 'field', field: 'due_date' } });
+    expect(rows.filter((r) => r.kind === 'heading').map((r) => r.title)).toEqual(['Sat 26 Sep · Yesterday', 'Sun 27 Sep · Today', 'Mon 28 Sep · Tomorrow', 'Tue 29 Sep']);
+    const tomorrow = addDays(FIXTURE_TODAY, 1);
+    const nextDay = buildRows([at('t', tomorrow)], { ...base, today: tomorrow, groupBy: { by: 'field', field: 'do_date' } }); // the day turned
+    expect(nextDay.find((r) => r.kind === 'heading')?.title).toBe('Mon 28 Sep · Today');
   });
 
   it('[VIEW-18] draws the groups in the order core gives them, never re-sorting (R-60)', () => {

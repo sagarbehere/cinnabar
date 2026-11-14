@@ -107,10 +107,23 @@ const withinNextSixDays = (date: string, today: string) => date >= today && date
 export const formatDeadline = (date: string, today: string, phone = false): string =>
   !phone ? formatDayDate(date, today) : withinNextSixDays(date, today) ? shortWeekday(date) : formatShortDate(date, today);
 
+/** [UI-12] [VIEW-18] Yesterday, today or tomorrow by its word, as the date chips and the date groups' headings say it; else null. */
+function nearDayWord(date: string, today: string): 'Yesterday' | 'Today' | 'Tomorrow' | null {
+  if (date === today) return 'Today';
+  if (date === addDays(today, 1)) return 'Tomorrow';
+  return date === addDays(today, -1) ? 'Yesterday' : null;
+}
+
+/** [VIEW-18] A date group's heading: "Sat 14 Nov", and "· Today", "· Tomorrow" or "· Yesterday" after it for those days (the owner, 2026-11-14). */
+export function formatGroupDate(date: string, today: string): string {
+  const word = nearDayWord(date, today);
+  return word ? `${formatDayDate(date, today)} · ${word}` : formatDayDate(date, today);
+}
+
 /** [UI-12] [UI-08] A date's chip after its word ("Due", "Do"): relative within six days, otherwise a short date (D114). */
 function formatRelative(word: string, date: string, today: string): string {
-  if (date === today) return `${word} Today`;
-  if (date === addDays(today, 1)) return `${word} Tomorrow`;
+  const near = nearDayWord(date, today);
+  if (near === 'Today' || near === 'Tomorrow') return `${word} ${near}`; // yesterday's is past: its date, as any other
   if (withinNextSixDays(date, today)) return `${word} ${shortWeekday(date)}`;
   return `${word} ${formatShortDate(date, today)}`;
 }
