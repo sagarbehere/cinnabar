@@ -1,19 +1,10 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, dateParts, formatFilter, MONTH_NAMES, shortDateText, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import { addDays, dateParts, formatDayDate, formatFilter, formatShortDate, MONTH_NAMES, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, repeatShown, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat } from '@cinnabar/core';
 import type { IconName } from './icons';
 
 /** The locale the date picker's calendar names months and weekdays in, as these formats do. */
 export const DATE_LOCALE = 'en-GB';
-
-/** Whether `date` is in another year than `today`, so its text names the year. */
-const otherYear = (date: string, today: string): boolean => dateParts(date).y !== dateParts(today).y;
-
-/** "Sat 3 Oct", with the year when it isn't the current one. */
-export const formatDayDate = (date: string, today: string): string => `${shortWeekday(date)} ${shortDateText(date, otherYear(date, today))}`;
-
-/** "3 Oct", with the year when it isn't the current one (filter's `shortDateText`, which a repeat's end shares, R-408). */
-export const formatShortDate = (date: string, today: string): string => shortDateText(date, otherYear(date, today));
 
 /** [UI-05] [UI-51] A date in a pane: "Today", else "Sat 3 Oct". */
 export const formatPaneDate = (date: string, today: string): string => (date === today ? 'Today' : formatDayDate(date, today));

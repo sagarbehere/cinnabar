@@ -1,10 +1,11 @@
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
 import { bulkRepeatRow, followParentText, inheritedFrom, isLiveTask, repeatRow, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, shownDate, taskFooterText, type Clock, type CommandId, type Schema, type DecodedTask, type ShownDate } from '@cinnabar/core';
-import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
-import { formatAgo, formatDayDate, formatShortDate, paneDate, propertyValueText, type PaneDate } from '@cinnabar/ui/logic';
+import { DATE_FIELDS, FLAG_FIELDS, formatShortDate, type DateField, type FlagField } from '@cinnabar/filter';
+import { formatAgo, paneDate, propertyValueText, type PaneDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
+import { dayDateFor } from '../toast-words';
 
 export interface PaneDeps {
   state: AppState;
@@ -83,7 +84,7 @@ function detailPane(d: PaneDeps) {
         // [UI-44] ADR 151: `follow` names what following the parent gives, also while the task holds its own value.
         flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f), follow: followParentText(parents[f]) }])) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string; follow: string }>,
         // [UI-103] its dates as the pane's; a series' title while it is live
-        repeat: repeatRow(t, { clock: d.clock, formatDate: (day) => formatDayDate(day, state.today), seriesTitle: (id) => (live(id) ? s.filter.tasks?.titleOf(id) ?? '' : undefined), picks: d.offers('task.setRepeat') }),
+        repeat: repeatRow(t, { clock: d.clock, formatDate: dayDateFor(state.today), seriesTitle: (id) => (live(id) ? s.filter.tasks?.titleOf(id) ?? '' : undefined), picks: d.offers('task.setRepeat') }),
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
       properties: s.properties.map((p) => ({ id: p.id, name: p.name, type: p.type, value: t[p.key], display: propertyValueText(t, p, { timeZone: d.clock.timeZone, timeFormat: s.timeFormat }), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),

@@ -2,7 +2,6 @@
 // OS's permission, and the plan handed to the OS after the start and after each refresh (a new day, a change of zone
 // and a change from sync all refresh). In a browser there is no notifier ([UI-107]), and nothing here runs.
 import { builtinViewId, clickOutcome, NOTIFY, notifyState, readClick, readLocal, reminderChanges, upcomingReminders, writeLocal, type Schema } from '@cinnabar/core';
-import { formatDayDate } from '@cinnabar/ui/logic';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import type { Ref } from 'vue';
 import type { Notifier } from '../notifier';
@@ -10,6 +9,7 @@ import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import type { RunBy } from '../screen-keys';
 import type { OnRefresh } from './loading';
+import { dayDateFor } from '../toast-words';
 
 export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   state: AppState;
@@ -120,7 +120,7 @@ function clickListener(d: RemindersDeps): () => void {
     const opens = readClick(data);
     const s = d.schema.value;
     if (!opens || !s) return;
-    const outcome = await clickOutcome(d.core, s, opens, (day) => formatDayDate(day, state.today));
+    const outcome = await clickOutcome(d.core, s, opens, dayDateFor(state.today));
     if (outcome.say) d.toast(outcome.say);
     if (!outcome.today && !outcome.select) return;
     const { today, select } = outcome;

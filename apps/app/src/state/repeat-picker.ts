@@ -1,11 +1,12 @@
 // [UI-102] The repeat picker (ADR 204 decisions 12 and 13): what it lists and says for the tasks it was opened for, read
 // as `tasks_v` reads them when it opens and by the refresh while it is open (R-11), and what a pick runs ([CMD-58]).
-import { currentRepeat, offeredOf, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, repeatSubjectsOf, skipHint, type CommandContext, type CommandRegistry, type CoreContext, type PlanContext, type Schema } from '@cinnabar/core';
-import { formatDayDate, type PickerItem, type PickValue } from '@cinnabar/ui/logic';
+import { CUSTOM_REPEAT, currentRepeat, offeredOf, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, repeatSubjectsOf, skipHint, UNREADABLE_REPEAT, type CommandContext, type CommandRegistry, type CoreContext, type PlanContext, type Schema } from '@cinnabar/core';
+import { type PickerItem, type PickValue } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef } from 'vue';
 import type { QueueRun } from '../runner';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
+import { dayDateFor } from '../toast-words';
 
 /** What the repeat picker reads and runs: the part of the pickers' deps (`PickerDeps`) it needs. */
 interface PickerDeps {
@@ -35,11 +36,11 @@ export function repeatPicker(d: PickerDeps, target: Target) {
   // While its tasks load (D87) it says nothing about them: no title of 0 tasks, no rows, no line (review F4 of 0ae67ff)
   if (d.state.pickerLoading) return { title: d.titleOf('task.setRepeat'), placeholder: PLACEHOLDER, items: [], search: () => [], preview: () => null };
   const plan: PlanContext = { clock: d.core.clock, weekStart: d.weekStart.value };
-  const formatDate = (date: string) => formatDayDate(date, d.state.today);
+  const formatDate = dayDateFor(d.state.today);
   const empty = (): PickerItem<RepeatPick>[] => {
     const current = currentRepeat(subjects);
     const currentRow: PickerItem<RepeatPick>[] = current === null ? []
-      : current === 'unreadable' ? [{ note: true, label: 'Repeat can’t be read' }]
+      : current === 'unreadable' ? [{ note: true, label: UNREADABLE_REPEAT }]
         : [{ pick: { kind: 'keep-repeat' }, label: repeatLabel(current), checked: true, hint: 'current' }];
     const suggested = repeatSuggestions(subjects, plan).filter((p) => p !== current).map((phrase): PickerItem<RepeatPick> => ({ pick: { kind: 'repeat', phrase }, label: repeatLabel(phrase) }));
     // then *Skip this one* (with its next date) and *Remove repeat*, each while its command is offered (B-36)
@@ -53,7 +54,7 @@ export function repeatPicker(d: PickerDeps, target: Target) {
   };
   const preview = (q: string) => repeatPreview(subjects, q, plan, formatDate);
   /** *Custom…*: the builder, on what was typed ([UI-102]). */
-  const custom = (phrase: string): PickerItem<RepeatPick> => ({ pick: { kind: 'custom-repeat', phrase }, label: 'Custom…', ...(phrase.trim() ? {} : { hint: 'any rule' }) });
+  const custom = (phrase: string): PickerItem<RepeatPick> => ({ pick: { kind: 'custom-repeat', phrase }, label: CUSTOM_REPEAT, ...(phrase.trim() ? {} : { hint: 'any rule' }) });
   return {
     title: repeatTitle(subjects),
     placeholder: PLACEHOLDER,

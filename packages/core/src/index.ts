@@ -6,12 +6,12 @@ export { asChanged, type Changed } from './changed'; // arch-exception(changed-b
 export { createDefaultRegistry } from './commands/defaults';
 export { selectionInInbox } from './commands/flags';
 export { repeatSelected } from './commands/repeat-selected';
-export { bulkRepeatRow, repeatRow, repeatShown, type RepeatRow } from './repeat-shown';
+export { bulkRepeatRow, repeatRow, repeatShown, UNREADABLE_REPEAT, type RepeatRow } from './repeat-shown';
 export { repeatSubjectsOf, type RepeatSubject } from './series-state';
 export { isoDayOf, REPEAT_MAX, weekFrom } from './repeat-rule';
 export { recurrenceText } from './recurrence';
 export { anchorChoices, NTH_CHOICES, builderStart, builderTitle, controlsFor, phraseOfControls, repeatOfControls, repeatWarnings, type AnchorChoice, type RepeatControls, type RepeatWarning } from './repeat-builder';
-export type { PlanContext } from './repeat-plan';
+export { CUSTOM_REPEAT, type PlanContext } from './repeat-plan';
 export { currentRepeat, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint } from './repeat-choices';
 export { drawnTimedAll, type DrawnRow } from './drawn';
 export { JUMP_NUMBERS } from './commands/navigation';

@@ -1,7 +1,7 @@
 import { addDays, asPropKey, parseFilter } from '@cinnabar/filter';
 import { recurrenceText, type TimeFormat } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, chipTone, previewChipLine, quarterHourChoices, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, formatShortDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
+import { chipTitle, chipTone, previewChipLine, quarterHourChoices, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
@@ -266,10 +266,6 @@ describe('dates in the panes and the header (ADR 073)', () => {
     expect(formatAgo('2026-09-27T11:55:00.000Z', now)).toBe('5m ago');
     expect(formatAgo('2026-09-27T10:00:00.000Z', now)).toBe('2h ago');
     expect(formatAgo('2026-09-24T12:00:00.000Z', now)).toBe('3d ago');
-  });
-  it('[UI-05] the created date is short, with the year only when it isn’t this one', () => {
-    expect(formatShortDate(TODAY, '2026-10-11')).toBe('27 Sep');
-    expect(formatShortDate('2025-12-31', '2026-10-11')).toBe('31 Dec 2025');
   });
 });
 

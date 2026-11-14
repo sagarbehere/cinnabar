@@ -27,10 +27,13 @@ interface RepeatShown {
   label: string;
 }
 
+/** [UI-103] [UI-102] What a repeat that can't be read is called: the ↻'s tooltip and the picker's note (R-469). */
+export const UNREADABLE_REPEAT = 'Repeat can’t be read';
+
 /** [UI-103] The row's ↻, from its `tasks_v` columns (raw or decoded); null for a task that neither repeats nor is a done occurrence. */
 export function repeatShown(row: ViewRow): RepeatShown | null {
   const repeat = readRecurrence(row.recurrence);
-  if (repeat === 'unreadable') return { kind: 'unreadable', label: 'Repeat can’t be read' };
+  if (repeat === 'unreadable') return { kind: 'unreadable', label: UNREADABLE_REPEAT };
   if (repeat) return { kind: 'repeats', label: repeatsText(formatRepeat(repeat)) };
   return isDoneOccurrence(row) ? { kind: 'occurrence', label: 'Done occurrence of a repeating task' } : null;
 }

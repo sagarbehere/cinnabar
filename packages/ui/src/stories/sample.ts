@@ -1,9 +1,9 @@
 // Sample data for stories: rows' chips made as the app makes them, by `rowChips` from task records on the
 // fixture's day (R-108), so a change to a chip's wording shows in the snapshots.
 import { bulkRepeatRow, recurrenceText, repeatRow, syncShown, type RepeatRow } from '@cinnabar/core';
-import { asPropKey, CHIP_FIELDS } from '@cinnabar/filter';
+import { asPropKey, CHIP_FIELDS, formatDayDate } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
-import { formatDayDate, rowChips, type Chip, type ChipProperty } from '../logic/format';
+import { rowChips, type Chip, type ChipProperty } from '../logic/format';
 
 /** The fixture's default chips ([PROP-14]): the icons on by default, Notes and Repeats (ADR 190, ADR 204); the properties shown as a chip by default, Priority and Estimate; then the dates on by default, Due and Deadline (ADR 201). */
 const chipProps: ChipProperty[] = [

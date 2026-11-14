@@ -1,3 +1,4 @@
+import { repeatShown } from '@cinnabar/core';
 import { readTask, repeatStored } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -52,6 +53,18 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     expect(store.state.picker).toBeNull();
     await store.idle();
     expect(store.testing.undoVersion()).toBe(version);
+  });
+
+  it('[UI-102] [UI-103] a repeat that can’t be read is a note with the ↻’s own words, core’s (R-469)', async () => {
+    const { store, core, ids } = await inboxWith(['Old import']);
+    const [id] = ids as [string];
+    await repeatStored(core, id, 'FREQ=FORTNIGHTLY');
+    await store.idle();
+    await selectTasks(store, [id]);
+    await store.runKey('R');
+    const [note] = rows(store);
+    expect(note).toEqual([`(${repeatShown(await readTask(core, id))?.label})`, '']);
+    expect(note?.[0]).toBe('(Repeat can’t be read)');
   });
 
   it('[UI-102] [CMD-58] typed: the phrase it reads as, and the line saying what it would do; picked, it is set, with its toast', async () => {

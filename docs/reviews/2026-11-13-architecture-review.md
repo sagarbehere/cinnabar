@@ -104,7 +104,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** `apps/app/src/state/repeat-picker.ts:42` "Repeat can't be read" (owned by `core/repeat-shown.ts:33`), `:56` "Custom…" (named in `core/repeat-plan.ts:51`'s sentence), `:67`. `(d) => formatDayDate(d, state.today)` at `state/panes.ts:86`, `state/reminders.ts:88`, `state/repeat-builder.ts:58`, `state/repeat-picker.ts:38`, `state/linger.ts:102`; the owner made for it is `toast-words.ts`'s `toastWordsFor(…).formatDate`.
 - **Canonical:** core exports both words beside their owners; one formatter, `formatDayDate` moved to filter beside `shortWeekday` and `shortDateText` it is built from (R-408), so the agent shares it.
 - **Guard:** a test that the picker's note is core's label. **Lesson:** 3.
-- **Status:** open
+- **Status:** done (103rd session): `formatDayDate` and `formatShortDate` in filter's `dates.ts`, tested there; the app's five closures one `dayDateFor` (`toast-words.ts`, which `toastWordsFor` uses); `UNREADABLE_REPEAT` and `CUSTOM_REPEAT` exported by core beside their owners, the picker's note tested to be the ↻'s label.
 
 ### Layering and boundaries
 

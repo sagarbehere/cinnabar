@@ -47,8 +47,10 @@ export type RepeatPlan =
       occurrences: IsoDate[];
     };
 
+/** [UI-102] The picker's row that opens the builder, which the sentence below names (R-469). */
+export const CUSTOM_REPEAT = 'Custom…';
 /** [DATA-53] The phrase that isn't a repeat, as the picker says it ([UI-102]). */
-const NOT_A_REPEAT = 'Not a repeat: try “every mon” or Custom…';
+const NOT_A_REPEAT = `Not a repeat: try “every mon” or ${CUSTOM_REPEAT}`;
 
 const NONE: AnchorGroup = { date: null, time: null, zone: null, inherited: false };
 

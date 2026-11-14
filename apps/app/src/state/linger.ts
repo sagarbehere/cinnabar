@@ -3,13 +3,14 @@
 
 import { addedToText, destinationsOf as taskDestinations, destinationText, drawnBranches, matchingIds, decodedTasksOf, viewNeedsRepair, type CommandEvent, type CommandRegistry, type CoreContext, type Destination, type HeldRows, type Schema, type UndoEntry, type View } from '@cinnabar/core';
 import type { Filter, Status } from '@cinnabar/filter';
-import { COMPLETE_LINGER_MS, formatDayDate, LINGER_MS, timerNow } from '@cinnabar/ui/logic';
+import { COMPLETE_LINGER_MS, LINGER_MS, timerNow } from '@cinnabar/ui/logic';
 import { watch as vueWatch, type ComputedRef, type ShallowRef } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState, Linger } from './app-state';
 import { heldIdsOf } from './held';
 import { seriesHolding } from './series-hold';
 import type { OnRefresh } from './loading';
+import { dayDateFor } from '../toast-words';
 
 /**
  * [CMD-33] The lingering tasks completed or reopened since they started to leave (by another device, or undone): their
@@ -99,7 +100,7 @@ function whereTasksWent(d: LingeringDeps) {
   async function destinationsOf(ids: readonly string[]): Promise<(id: string) => string> {
     const s = d.schema.value;
     const found = s ? await placesOf(s, ids) : new Map<string, Destination>();
-    return (id) => destinationText(found.get(id) ?? { kind: 'none' }, (date) => formatDayDate(date, d.state.today));
+    return (id) => destinationText(found.get(id) ?? { kind: 'none' }, dayDateFor(d.state.today));
   }
   return { matchingOf, statusesOf, destinationsOf };
 }

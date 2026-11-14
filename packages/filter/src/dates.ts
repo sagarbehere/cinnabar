@@ -72,7 +72,7 @@ export const isoDate = (y: number, m: number, day: number): IsoDate => `${String
 
 /** "3 Mar": a day and month as the app shows them ([UI-05]; a yearly repeat's day, [CMD-59]). */
 export const dayMonthText = (m: number, day: number): string => `${day} ${SHORT_MONTH_NAMES[m - 1] as string}`;
-/** "3 Oct", or "3 Oct 2027" with its year: the app's short date (ui's `formatShortDate`; a repeat's end, [CMD-59], R-408). */
+/** "3 Oct", or "3 Oct 2027" with its year: the app's short date (`formatShortDate`; a repeat's end, [CMD-59], R-408). */
 export function shortDateText(d: IsoDate, withYear: boolean): string {
   const { y, m, day } = dateParts(d);
   return withYear ? `${dayMonthText(m, day)} ${y}` : dayMonthText(m, day);
@@ -116,6 +116,13 @@ export const weekday = (d: IsoDate): number => ((toUtc(d).getUTCDay() + 6) % 7) 
 
 /** "Sat": a date's weekday, short (shown, and typed: quick entry reads it). */
 export const shortWeekday = (d: IsoDate): string => SHORT_WEEKDAY_NAMES[weekday(d) - 1] as string;
+
+/** Whether `date` is in another year than `today`, so its text names the year. */
+const otherYear = (date: IsoDate, today: IsoDate): boolean => dateParts(date).y !== dateParts(today).y;
+/** "3 Oct", with the year when it isn't today's. */
+export const formatShortDate = (date: IsoDate, today: IsoDate): string => shortDateText(date, otherYear(date, today));
+/** "Sat 3 Oct", with the year when it isn't today's: the day a date is shown as, here so the app, ui and the agent share it (R-469). */
+export const formatDayDate = (date: IsoDate, today: IsoDate): string => `${shortWeekday(date)} ${formatShortDate(date, today)}`;
 
 export const startOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(d, -((weekday(d) - weekStart + 7) % 7));
 export const endOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(startOfWeek(d, weekStart), 6);

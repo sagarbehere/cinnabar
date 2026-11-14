@@ -46,6 +46,8 @@ export {
   dayMonthText,
   isoDate,
   shortDateText,
+  formatDayDate,
+  formatShortDate,
   monthLength,
   monthNamed,
   SHORT_WEEKDAY_NAMES,
