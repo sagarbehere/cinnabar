@@ -21,8 +21,8 @@ _Last updated: 2026-11-14, the hundred-and-fourth session._
 **Deployed:** 2daa98d, 2026-11-14 (web, Mac app; the relay on Evolu 8.27.2). Next numbers: D163, B-152.
 **Phase 6's exit, the agent's side:** met (`phase:exit`, `test:chaos`, `perf:sweep`, the full run of the deployed commit).
 0. **The owner's week of repeats** from 2026-11-13 (2026-11-20 at the earliest); fix what the owner finds. Then `phase:exit` on the last commit, and the owner records the exit.
-1. **A scoped review is due** (26 product commits since 2026-11-13's review; ADR 170), with `perf:sweep`: next session. Its notes from today: [UI-85] says nothing of a tap in Select's paint wait (review-8 F1 of 2daa98d); two tests write the selection bar's locator by hand; `no-floating-promises` has three exceptions (§7: consider a never-rejecting `enqueue` type).
-2. **R-443** and the readiness list with Phase 7's first ADR (the owner leans to a free Apple ID first, the $99 program once it works; B-143 at a build of the Mac app).
+1. **The scoped review of 2026-11-14** (`docs/reviews/2026-11-14-scoped-review.md`, `perf:sweep` passed): R-479, R-480, R-485, R-486 done and pushed; **left:** R-477 (debt: core's `formatDate` parameter at six entry points, ADR 061's condition met), R-478, R-481–R-484 (minor: group them by file or theme). Also its notes: [UI-85] says nothing of a tap in Select's paint wait (review-8 F1 of 2daa98d); two tests write the selection bar's locator by hand (use `selectionBar`); `no-floating-promises` has three exceptions (§7: consider a never-rejecting `enqueue` type).
+2. **Phase 7's first ADR** (R-443, the readiness list, Q125–Q132), beside the owner's week: the native app on a throwaway account until the exit; shared-code changes reviewed but not deployed until then. The owner: a free Apple ID (Xcode signed in) on the iOS Simulator and the 13" iPad Pro only, **never Developer Mode on the iPhone** (banking apps); the $99 program and TestFlight for the iPhone once it works. One universal build for iPhone and iPad. B-143 at a build of the Mac app.
 - Watch the plugin's #406 and Evolu #757 (B-102). **Phase 8**, the agent, after Phase 7 (ADR 196; B-141, B-142).
 - `caffeinate -dims` at a start; `uptime` before timings.
 
@@ -31,6 +31,7 @@ _Last updated: 2026-11-14, the hundred-and-fourth session._
 ## Waiting on the owner
 
 - **A week of daily use with repeats** (Phase 6's exit; Phase 5's week merged into it, 2026-11-13): the Mac, the browser and the iPhone, without data loss (2026-11-20 at the earliest); then the owner records the exit.
+- **OQ-28:** do [UI-100]'s and [UI-108]'s own 200 ms stay, or move to about twice what is measured?
 
 ## Also due
 
