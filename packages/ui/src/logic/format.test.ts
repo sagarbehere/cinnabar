@@ -185,6 +185,7 @@ describe('chips', () => {
     const doChip = (task: Record<string, unknown>, format: TimeFormat = '24h') => rowChips({ status: 'open', ...task }, { ...VIEWER, timeFormat: format, today: TODAY, chipProps: [DO] }).find((c) => c.kind === 'do');
     expect(doChip({ do_date: TODAY })).toEqual({ kind: 'do', text: 'Do Today', tone: 'plain' });
     expect(doChip({ do_date: addDays(TODAY, 1) })?.text).toBe('Do Tomorrow');
+    expect(doChip({ do_date: addDays(TODAY, -1) })?.text).toBe('Do 26 Sep'); // yesterday by its date: a heading says Yesterday, a chip doesn't ([VIEW-18])
     expect(doChip({ do_date: addDays(TODAY, 5) })?.text).toBe('Do Fri');
     expect(doChip({ do_date: addDays(TODAY, 15) })?.text).toBe('Do 12 Oct');
     expect(doChip({ do_date: TODAY, do_time: '09:30' })?.text).toBe('Do 09:30');
