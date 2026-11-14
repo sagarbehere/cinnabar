@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". Rewrite it at the end of a session that changed the state; keep it under its budget (6 KB, `docs:check`). History is in `git log` and `docs/archive/progress-2026-10.md`.
 
-_Last updated: 2026-11-14, the hundred-and-third session._
+_Last updated: 2026-11-14, the hundred-and-fourth session._
 
 ## Where we are
 
@@ -18,22 +18,20 @@ _Last updated: 2026-11-14, the hundred-and-third session._
 ## Next
 
 **The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`): 36 of 38 done (each Status line says so).
-**Done in the 103rd session** (e128435..HEAD, each unit reviewed): R-464, R-465, R-467–R-469, R-471 (D161), R-473, R-474 (D162), B-138; R-416; the speed budgets at about twice what is measured (the owner: only gross slowness counts; ADR 186 amended); ADR 206 (a built-in field opens in Settings → Properties' panel); date groups' headings say Today, Tomorrow, Yesterday ([VIEW-18]); P2 on the phone for Settings' panels and Select. New: B-147, B-149, B-150 (next B-151).
-**Phase 6's exit, the agent's side, done (2026-11-14):** full run (d492091), `perf:sweep` (D92), `test:chaos`, `phase:exit` passed.
-0. **Next, from the owner's week of use:** B-149 (P2 for a row's long-press menu; the owner chose to fix it: its plan in the backlog), then the owner's next findings; then a full run at a low load (held by the owner 2026-11-14 while findings come) and a deploy: everything after d492091 waits on it.
-1. **The owner's side of the exit:** deployed from d492091 or later, web and Mac app (2026-11-14); **the Mac's check of a fixed time set in another zone passed 2026-11-14** (by computer use, every step as expected); left: the week of repeats from 2026-11-13 (2026-11-20 at the earliest). Then the owner records the exit.
-2. **R-443** and the readiness list with Phase 7's first ADR; R-463's second half (B-143) at a build of the Mac app.
-- **During the owner's week:** fix what the owner finds; watch the plugin's #406, and Evolu #757 (B-102: #777 answered, Evolu upgraded to 8.27.2 / web 3.7.1 on 2026-11-14; the relay's pin moved with it, its VPS deploy not yet, compatible meanwhile).
-- **Phase 7** starts with its ADR (Q125–Q132 as answered; R-443, the readiness list), a storage spike (Q127). **Phase 8**, the agent, after it (ADR 196; B-141, B-142).
+**Done in the 104th session** (1b55082..HEAD, each unit reviewed): B-149 (a row's long-press menu painted first); OQ-27 closed (the iPad by finger; a long-press selects no text on any menu's trigger); the entry row opens where its task lands ([CMD-29]: a pinned view's parent, a date group); Evolu 8.27.2 / web 3.7.1 (B-102: bulk writes 13–53 % shorter; what's left waits on Evolu #757); a test race after Select fixed. Deployed (log below). New: B-150, B-151 (next B-152); next D163.
+**Phase 6's exit, the agent's side, done:** `phase:exit`, `test:chaos`, `perf:sweep` (2026-11-14); the full run of the deployed 2daa98d passed (its unit tests timed out at a load of 28 during the owner's build, and passed rerun alone at 6).
+0. **The owner's week of repeats** from 2026-11-13 (2026-11-20 at the earliest); fix what the owner finds. Then `phase:exit` on the last commit, and the owner records the exit.
+1. **A scoped review is due** (26 product commits since 2026-11-13's review; ADR 170), with `perf:sweep`: next session. Its notes from today: [UI-85] says nothing of a tap in Select's paint wait (review-8 F1 of 2daa98d); two tests write the selection bar's locator by hand; `no-floating-promises` has three exceptions (§7: consider a never-rejecting `enqueue` type).
+2. **R-443** and the readiness list with Phase 7's first ADR (the owner leans to a free Apple ID first, the $99 program once it works; B-143 at a build of the Mac app).
+- Watch the plugin's #406 and Evolu #757 (B-102). **Phase 8**, the agent, after Phase 7 (ADR 196; B-141, B-142).
 - `caffeinate -dims` at a start; `uptime` before timings.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
 ## Deploy log (ADR 202)
 
-- 2026-11-08 to 2026-11-13: units 1–8 (`git log` of this file), units 5–8 from 779e328 after their full run.
-- 2026-11-13: Phase 6's unit 9 (notifications: the planner, Settings → Notifications, the Mac scheduler, the click; the Mac app now macOS 13+), deployed by the owner from 7b518e1 (product code of 43d227f), web app and Mac app, **before its full run** (the load held it); the full run follows, and any fix deploys as usual.
-- 2026-11-13: the smoke test's fixes (a refusal shown live; a click opens Today), by the owner from 2fd92b4.
+- 2026-11-08 to 2026-11-13: units 1–9 and the smoke test's fixes (`git log` of this file).
+- 2026-11-14: everything after d492091 (ADR 206's panel, the date headings, P2 in Settings, Select and a row's long-press menu, the iPad's text selection, the entry row, Evolu 8.27.2 / web 3.7.1), by the owner from 2daa98d, web and Mac app (`--without-full-run`: 2a6d4a8's run failed on two things only, 2daa98d's own tests proved their fixes; its full run then passed); the relay redeployed on Evolu 8.27.2 just before.
 
 ## Waiting on the owner
 
