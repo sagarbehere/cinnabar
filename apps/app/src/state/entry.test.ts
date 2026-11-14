@@ -197,6 +197,26 @@ describe('the entry row (ADR 112)', () => {
     expect(await childTitles(core, trip)).toEqual(['Pack', 'Tickets', 'Buy tickets']); // where the row was drawn
   });
 
+  it('[CMD-29] [INV-11] [VIEW-05] in a task’s pinned view, ⌘N opens the row among its subtasks, where Enter puts the task: nothing moves; ⇧Tab goes no further out', async () => {
+    const { store, core } = await inboxStore();
+    const trip = await core.task({ title: 'Plan trip', inbox: true });
+    const pack = await core.task({ title: 'Pack', parentId: trip });
+    await store.idle();
+    store.select(trip, 'replace');
+    await store.idle();
+    await store.run('task.pinAsView', { groupId: null }); // the owner's "Cinnabar" view: open & under:"Plan trip"
+    store.select(pack, 'replace'); // the selection doesn't choose the level of ⌘N
+    await store.idle();
+    await shownTitles(store);
+    await store.run('task.new');
+    const keyOf = (id: string) => store.listRows.value.find((r) => r.kind === 'task' && r.id === id)?.key;
+    expect(store.entryRow.value).toEqual({ anchorKey: keyOf(pack), depth: 1, placeholder: 'New subtask' }); // not above Plan trip
+    await store.entry.outdent();
+    expect(store.state.entry?.parent).toBe(trip); // no further out: a task there would move back under Plan trip
+    await store.entry.end('Book train');
+    expect(await shownTitles(store)).toEqual(['Plan trip', '  Pack', '  Book train']); // where the row was drawn
+  });
+
   it('the entry row gives quick entry the account’s properties and its tags, loaded when the row opens', async () => {
     const { store, core } = await inboxStore();
     await core.task({ title: 'Plan trip', inbox: true, tags: ['travel'] });

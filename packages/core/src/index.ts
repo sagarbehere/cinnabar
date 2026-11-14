@@ -133,7 +133,7 @@ export {
   offersNewTask,
   seedNewAccount,
 } from './views';
-export { isDropTarget, matchingIds } from './into-view';
+export { isDropTarget, matchingIds, newTaskParent } from './into-view';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';
 export { countsByDefault, savesRules, showsCount, viewAsStored } from './views';

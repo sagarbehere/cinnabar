@@ -35,6 +35,15 @@ export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): bool
   return newTaskPlan(schema, view, blankTaskRow(ctx)).ok;
 }
 
+/**
+ * [CMD-29] [INV-11] The parent a new top-level task gets in this view from its rules, as `createTask` gives it (null: the
+ * top level, or a view that takes no tasks): the level the entry row opens on, so nothing moves on Enter.
+ */
+export async function newTaskParent(ctx: CoreContext, schema: Schema, view: View): Promise<string | null> {
+  if (!isDropTarget(ctx, schema, view)) return null;
+  return parentAfter(await newTaskChanges(ctx, schema, { view, task: { title: '' } }), null);
+}
+
 /** Which of these tasks match a filter, in SQL: what is stored, not a row as loaded. */
 export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filter, ids: readonly string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();

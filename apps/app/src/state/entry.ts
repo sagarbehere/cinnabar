@@ -1,6 +1,6 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
-import { entryPlacement, newTaskInputAt, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
+import { entryPlacement, newTaskInputAt, newTaskParent, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
 import { MADE_MARK_MS, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
@@ -109,7 +109,7 @@ function entryPlace(d: EntryDeps) {
 }
 
 /** The entry row's keys, each queued so it acts where the keys before it left the row (ADR 053, ADR 055). */
-function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
+function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>, top: () => string | null) {
   const { state, listRows } = d;
   const { placeFor, parentOf, entryRow } = place;
   /** Inside a job: the entry row is over. */
@@ -168,7 +168,7 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
       return d.enqueue(() => {
         const e = state.entry;
         const parent = e?.parent ?? null; // the row's level, also when the task it follows has gone
-        if (!e || parent === null) return;
+        if (!e || parent === null || parent === top()) return; // [CMD-29] no further out than the view's new tasks go
         const grand = parentOf(parent);
         state.entry = { parent: grand, place: placeFor(grand, { after: parent }), fallback: null, previous: parent };
       }, 'Outdent the new task');
@@ -209,6 +209,34 @@ function entryRepeatPreview(d: EntryDeps, at: NewTaskAt, _shown: unknown): Repea
   };
 }
 
+/**
+ * [CMD-22] [CMD-19] [CMD-29] Where the entry row opens: as the first subtask of the one task selected (⇧N), below it (N),
+ * or where a new top-level task goes in the view (⌘N: `top`, the parent its rules give); `open`, the parent to expand.
+ */
+function whereEntryOpens(kind: 'task' | 'below' | 'subtask', one: string | null, top: string | null, parentOf: (id: string) => string | null) {
+  if (kind === 'subtask' && one) return { parent: one, place: 'first' as EntryPlace, open: one }; // [CMD-19] directly below the parent
+  if (kind === 'below' && one) return { parent: parentOf(one), place: { after: one } as EntryPlace, open: null };
+  return { parent: top, place: 'last' as EntryPlace, open: top };
+}
+
+/**
+ * [CMD-29] [INV-11] Where a new top-level task goes in the open view: the parent its rules give it (a task's pinned view:
+ * that task; null: the top level), read as the row opens, so the row opens where Enter puts its task and ⇧Tab goes no
+ * further out.
+ */
+function newTaskLevel(d: Pick<EntryDeps, 'core' | 'schema' | 'view'>) {
+  let top: string | null = null;
+  return {
+    async read() {
+      const s = d.schema.value;
+      const v = d.view.value;
+      top = s && v ? await newTaskParent(d.core, s, v) : null;
+      return top;
+    },
+    top: () => top,
+  };
+}
+
 export function createEntry(d: EntryDeps) {
   const { state } = d;
   const place = entryPlace(d);
@@ -217,6 +245,7 @@ export function createEntry(d: EntryDeps) {
   let made: string | null = null;
   let openedIn: string | null = null;
   const opening = () => { made = null; openedIn = state.viewId; };
+  const level = newTaskLevel(d);
 
   /**
    * [UI-25] ADR 187 point 4: as the phone's sheet closes, however it closes, the last task made in it is selected (the
@@ -255,14 +284,9 @@ export function createEntry(d: EntryDeps) {
   async function startEntry(kind: 'task' | 'below' | 'subtask', selection: readonly string[]) {
     opening();
     const one = selection.length === 1 ? (selection[0] as string) : null;
-    let opened: Promise<void> | undefined;
-    if (kind === 'subtask' && one) {
-      opened = d.setExpanded(one, true);
-      state.entry = { parent: one, place: placeFor(one, 'first'), fallback: null }; // [CMD-19] directly below the parent
-    } else if (kind === 'below' && one) {
-      const parent = parentOf(one);
-      state.entry = { parent, place: placeFor(parent, { after: one }), fallback: null };
-    } else state.entry = { parent: null, place: placeFor(null, 'last'), fallback: null };
+    const at = whereEntryOpens(kind, one, await level.read(), parentOf);
+    const opened = at.open === null ? undefined : d.setExpanded(at.open, true);
+    state.entry = { parent: at.parent, place: placeFor(at.parent, at.place), fallback: null };
     await Promise.all([opened, d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
   }
 
@@ -273,7 +297,8 @@ export function createEntry(d: EntryDeps) {
    */
   async function reopenEntry(kept: string | null, place: EntryPlace, text: string) {
     opening();
-    const parent = typeof place === 'object' && taskShown(d.listRows.value, place.after) ? parentOf(place.after) : kept; // drawn, not just loaded (R-307)
+    const top = await level.read();
+    const parent = typeof place === 'object' && taskShown(d.listRows.value, place.after) ? parentOf(place.after) : kept ?? top; // drawn, not just loaded (R-307)
     const opened = parent ? d.setExpanded(parent, true) : undefined;
     state.entry = { parent, place: placeFor(parent, place), fallback: null, text };
     await Promise.all([opened, d.loadTags()]);
@@ -297,5 +322,5 @@ export function createEntry(d: EntryDeps) {
   /** [CMD-36] What the entry row's quick entry needs. */
   const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, timeFormat: d.timeFormat.value, repeatPreview: repeatPreview.value }));
 
-  return { entryRow, quickEntry, entry: entryKeys(d, place), startEntry, reopenEntry, followCreated };
+  return { entryRow, quickEntry, entry: entryKeys(d, place, level.top), startEntry, reopenEntry, followCreated };
 }
