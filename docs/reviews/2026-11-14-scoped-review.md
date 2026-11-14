@@ -40,7 +40,7 @@ Read first:
 - **Steps:** drop `formatDate` from `ToastWords`, `repeatRow`'s options, `skipHint`, `repeatPreview`, `destinationText` and `clickOutcome`, each taking the clock (or a `today`) it already has or is given; delete `dayDateFor`; amend ADR 061's consequence line to say it happened; the tests that pass a formatter pass nothing.
 - **Spec or ADR:** an as-built note on ADR 061; no spec change (the same words).
 - **Guard:** the type: removing the parameter stops an old caller compiling; a signature `injected-day-formatter` (a `formatDate` parameter in `packages/core/src`) to keep it gone.
-- **Status:** open
+- **Status:** done (this unit): core shows a day with filter's `formatDayDate` as of the clock it already has (`ToastWords.clock`, `repeatRow`'s `clock`, `PlanContext.clock`, `ctx.clock`, `destinationText`'s new `clock`); the six `formatDate` parameters and the app's `dayDateFor` are gone, the app passing `d.core.clock` where it passed `state.today`; the tests check the real day text. ADR 061's as-built note; owners' row; signature `injected-day-formatter` (a `format…Date…` parameter or field in core).
 
 #### R-478 The near-day words have an owner, `nearDayWord`, and two formatters beside it in the same file still write "Today" themselves
 - **Severity:** minor

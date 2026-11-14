@@ -1,4 +1,4 @@
-import { addDays, parseFilter } from '@cinnabar/filter';
+import { addDays, formatDayDate, parseFilter } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { completeTasks, deleteTasks } from './operations/tasks';
@@ -79,13 +79,13 @@ describe('a repeat as shown', () => {
       for (const r of all) live.set(r.id, r.title);
       const r = all.find((x) => x.title === title);
       if (!r) throw new Error(title);
-      return repeatRow(r, { clock: t.ctx.clock, formatDate: (d) => `<${d}>`, seriesTitle: (id) => live.get(id), picks: r.status !== 'done' }); // as the registry offers Repeat… ([CMD-58])
+      return repeatRow(r, { clock: t.ctx.clock, seriesTitle: (id) => live.get(id), picks: r.status !== 'done' }); // as the registry offers Repeat… ([CMD-58])
     };
     const blank = { empty: false, note: null, picks: true, unreadable: false, series: null };
     const water = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
     expect(await rowOf('Water plants')).toEqual({ ...blank, text: 'Add repeat', empty: true });
     await runOp(t, setRepeat, { ids: [water], phrase: 'every sun' });
-    expect(await rowOf('Water plants')).toEqual({ ...blank, text: 'Every Sun', note: `Next after this: <${addDays(FIXTURE_TODAY, 7)}>` });
+    expect(await rowOf('Water plants')).toEqual({ ...blank, text: 'Every Sun', note: `Next after this: ${formatDayDate(addDays(FIXTURE_TODAY, 7), FIXTURE_TODAY)}` });
     const course = await t.task({ title: 'Course', do_date: FIXTURE_TODAY });
     await runOp(t, setRepeat, { ids: [course], phrase: 'every sun 1 times' });
     expect(await rowOf('Course')).toMatchObject({ text: 'Every Sun 1 time', note: 'This is the last one' });

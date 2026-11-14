@@ -6,7 +6,6 @@ import { markRaw, type ComputedRef } from 'vue';
 import type { QueueRun } from '../runner';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
-import { dayDateFor } from '../toast-words';
 
 /** What the repeat picker reads and runs: the part of the pickers' deps (`PickerDeps`) it needs. */
 interface PickerDeps {
@@ -36,7 +35,6 @@ export function repeatPicker(d: PickerDeps, target: Target) {
   // While its tasks load (D87) it says nothing about them: no title of 0 tasks, no rows, no line (review F4 of 0ae67ff)
   if (d.state.pickerLoading) return { title: d.titleOf('task.setRepeat'), placeholder: PLACEHOLDER, items: [], search: () => [], preview: () => null };
   const plan: PlanContext = { clock: d.core.clock, weekStart: d.weekStart.value };
-  const formatDate = dayDateFor(d.state.today);
   const empty = (): PickerItem<RepeatPick>[] => {
     const current = currentRepeat(subjects);
     const currentRow: PickerItem<RepeatPick>[] = current === null ? []
@@ -47,12 +45,12 @@ export function repeatPicker(d: PickerDeps, target: Target) {
     const ids = d.registry.available(d.context(target)).map((c) => c.id);
     const row = (id: RepeatPickCommand, hint?: string): PickerItem<RepeatPick> => ({ pick: { kind: 'command', id }, label: d.titleOf(id), ...(hint ? { hint } : {}) });
     const actions = [
-      ...offeredOf(ids, ['task.skipOccurrence']).map((id) => row(id, skipHint(subjects, plan, formatDate))),
+      ...offeredOf(ids, ['task.skipOccurrence']).map((id) => row(id, skipHint(subjects, plan))),
       ...offeredOf(ids, ['task.removeRepeat']).map((id) => row(id)),
     ];
     return [...currentRow, ...suggested, custom(''), ...actions];
   };
-  const preview = (q: string) => repeatPreview(subjects, q, plan, formatDate);
+  const preview = (q: string) => repeatPreview(subjects, q, plan);
   /** *Custom…*: the builder, on what was typed ([UI-102]). */
   const custom = (phrase: string): PickerItem<RepeatPick> => ({ pick: { kind: 'custom-repeat', phrase }, label: CUSTOM_REPEAT, ...(phrase.trim() ? {} : { hint: 'any rule' }) });
   return {

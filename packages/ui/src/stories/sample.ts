@@ -1,7 +1,7 @@
 // Sample data for stories: rows' chips made as the app makes them, by `rowChips` from task records on the
 // fixture's day (R-108), so a change to a chip's wording shows in the snapshots.
 import { bulkRepeatRow, recurrenceText, repeatRow, syncShown, type RepeatRow } from '@cinnabar/core';
-import { asPropKey, CHIP_FIELDS, formatDayDate } from '@cinnabar/filter';
+import { asPropKey, CHIP_FIELDS } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import { rowChips, type Chip, type ChipProperty } from '../logic/format';
 
@@ -34,7 +34,7 @@ export const chips = sampleChips(false);
 export const phoneChips = sampleChips(true);
 
 const paneRow = (task: Record<string, unknown>): RepeatRow =>
-  repeatRow({ status: 'open', ...task }, { clock: { now: () => `${FIXTURE_TODAY}T09:00:00.000Z`, today: () => FIXTURE_TODAY }, formatDate: (d) => formatDayDate(d, FIXTURE_TODAY), seriesTitle: () => 'Water plants', picks: true });
+  repeatRow({ status: 'open', ...task }, { clock: { now: () => `${FIXTURE_TODAY}T09:00:00.000Z`, today: () => FIXTURE_TODAY }, seriesTitle: () => 'Water plants', picks: true });
 /** [UI-103] [UI-51] The panes' Repeat rows, worded as the app words them: each kind a row can be. */
 export const repeatRows = {
   none: paneRow({}),

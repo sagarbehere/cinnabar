@@ -11,7 +11,6 @@ import type { Target } from '../target';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
 import { builderBack } from './overlays';
-import { dayDateFor } from '../toast-words';
 
 export interface RepeatBuilderDeps {
   onRefresh: OnRefresh;
@@ -55,7 +54,7 @@ export function createRepeatBuilder(d: RepeatBuilderDeps) {
     const b = state.repeatBuilder;
     if (!b) return null;
     const made = repeatOfControls(b.controls, d.weekStart.value);
-    const preview = repeatPreview(b.subjects, b.text, plan(), dayDateFor(state.today));
+    const preview = repeatPreview(b.subjects, b.text, plan());
     return {
       title: builderTitle(b.subjects), controls: b.controls, text: b.text, anchors: anchorChoices(b.subjects, b.controls.anchor), weekStart: d.weekStart.value, today: state.today,
       problem: 'problem' in made ? made.problem : null, preview, warnings: repeatWarnings(b.controls, plan()),

@@ -48,7 +48,7 @@ function dropTargets(d: DragDeps, ids: string[]): Record<string, { ok: boolean; 
     const plan = dropPreview(s, v, row);
     out[v.id] = !plan.ok
       ? { ok: false, text: '' }
-      : { ok: true, text: dropPreviewText(plan, v.name, ids.length, toastWordsFor(d.state.today, s)) };
+      : { ok: true, text: dropPreviewText(plan, v.name, ids.length, toastWordsFor(d.core.clock, s)) };
   }
   return out;
 }

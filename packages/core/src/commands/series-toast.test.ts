@@ -1,6 +1,6 @@
 // [UI-104] [DROP-09] ADR 204 decision 20: completing a recurring task says how its series moved, from the step's outcome,
 // whatever completed it (a drop onto the Logbook too: B-133); the words, and the undo stack's handle on a step (decision 22).
-import { addDays } from '@cinnabar/filter';
+import { addDays, formatDayDate } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { builtinViewId } from '../ids';
@@ -25,13 +25,13 @@ beforeEach(async () => {
 });
 const run = <K extends CommandId>(id: K, ...[args, over = {}]: ArgsThen<K, Partial<CommandContext>>) => registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>));
 const titles = new Map<string, string>();
-const words: ToastWords = { formatDate: (d) => `<${d}>`, titleOf: (id) => titles.get(id), valueText: () => undefined };
+const words: ToastWords = { clock: { today: () => FIXTURE_TODAY }, titleOf: (id) => titles.get(id), valueText: () => undefined };
 async function task(title: string, values: Omit<Parameters<TestCore['task']>[0], 'title'> = {}): Promise<string> {
   const id = await t.task({ ...values, title });
   titles.set(id, title);
   return id;
 }
-const day = (n: number) => `<${addDays(FIXTURE_TODAY, n)}>`; // as `words` shows a date
+const day = (n: number) => formatDayDate(addDays(FIXTURE_TODAY, n), FIXTURE_TODAY); // as `words` shows a date
 const toast = (events: readonly CommandEvent[]) => toastFor(events, words)?.message;
 
 describe('the toast of a completed series (ADR 204 decision 20)', () => {

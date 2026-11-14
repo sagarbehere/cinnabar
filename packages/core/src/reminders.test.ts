@@ -229,7 +229,6 @@ describe('[UI-108] the scheduler’s changes', () => {
 
 describe('[UI-110] a click', () => {
   const clock = fixedClock(DAY, ZONE);
-  const date = (d: string) => `on ${d}`;
   const open = (taskId: string, occurrence: string | null = null): ReminderOpens => ({ kind: 'task', taskId, kinds: ['do'], occurrence });
 
   it('[UI-110] what a click’s data opens, as the plan wrote it; data that doesn’t read as that opens nothing', () => {
@@ -247,9 +246,9 @@ describe('[UI-110] a click', () => {
     const [kept, gone, done] = [await t.task({ title: 'Kept' }), await t.task({ title: 'Gone' }), await t.task({ title: 'Done' })];
     await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [gone] })));
     await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [done] })));
-    expect(await clickOutcome(t.ctx, s, open(kept), date)).toEqual({ today: false, select: kept, say: null });
-    expect(await clickOutcome(t.ctx, s, open(gone), date)).toEqual({ today: false, select: null, say: 'That task is deleted' });
-    expect(await clickOutcome(t.ctx, s, open(done), date)).toEqual({ today: false, select: null, say: 'That task is done' });
+    expect(await clickOutcome(t.ctx, s, open(kept))).toEqual({ today: false, select: kept, say: null });
+    expect(await clickOutcome(t.ctx, s, open(gone))).toEqual({ today: false, select: null, say: 'That task is deleted' });
+    expect(await clickOutcome(t.ctx, s, open(done))).toEqual({ today: false, select: null, say: 'That task is done' });
   });
 
   it('[UI-110] an occurrence completed since (here or elsewhere): the task selected, and its next date said', async () => {
@@ -258,30 +257,30 @@ describe('[UI-110] a click', () => {
     await repeatStored(t, id, 'FREQ=DAILY');
     const [planned] = (await upcomingReminders(t.ctx, await t.schema())).reminders.filter((r) => r.opens.kind === 'task');
     expect(planned!.opens).toEqual(open(id, DAY));
-    expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens, date)).toEqual({ today: false, select: id, say: null }); // not yet completed
+    expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens)).toEqual({ today: false, select: id, say: null }); // not yet completed
     await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids: [id] })));
-    expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens, date)).toEqual({ today: false, select: id, say: 'Already completed · next on 2026-11-17' });
+    expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens)).toEqual({ today: false, select: id, say: 'Already completed · next Tue 17 Nov' });
   });
 
   it('[UI-110] a reminder’s task opens in Today when Today lists it; else over the open view; with no Today (not yet synced here), over the open view too', async () => {
     const t = createTestCore({ clock });
     const listed = await t.task({ title: 'Do today', do_date: DAY, do_time: '17:00' });
-    expect((await clickOutcome(t.ctx, await t.schema(), open(listed), date)).today).toBe(false); // no views in this account yet
+    expect((await clickOutcome(t.ctx, await t.schema(), open(listed))).today).toBe(false); // no views in this account yet
     await seedNewAccount(t.ctx);
     const s = await t.schema();
     const later = await t.task({ title: 'Next week', do_date: '2026-11-23', do_time: '09:00' });
-    expect(await clickOutcome(t.ctx, s, open(listed), date)).toEqual({ today: true, select: listed, say: null });
-    expect(await clickOutcome(t.ctx, s, open(later), date)).toEqual({ today: false, select: later, say: null });
+    expect(await clickOutcome(t.ctx, s, open(listed))).toEqual({ today: true, select: listed, say: null });
+    expect(await clickOutcome(t.ctx, s, open(later))).toEqual({ today: false, select: later, say: null });
   });
 
   it('[UI-110] the morning summary opens Today with its first named task selected; with that task gone, nothing selected and nothing said', async () => {
     const t = createTestCore({ clock });
     const s = await t.schema();
     const id = await t.task({ title: 'Rent', due_date: DAY });
-    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id }, date)).toEqual({ today: true, select: id, say: null });
+    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id })).toEqual({ today: true, select: id, say: null });
     await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [id] })));
-    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id }, date)).toEqual({ today: true, select: null, say: null });
-    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: null }, date)).toEqual({ today: true, select: null, say: null });
+    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id })).toEqual({ today: true, select: null, say: null });
+    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: null })).toEqual({ today: true, select: null, say: null });
   });
 
   it('[UI-106] notifications on only when kept on and allowed; refused whatever the switch; kept on with no answer from the OS reads off (R-456, D148)', () => {

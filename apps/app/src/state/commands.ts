@@ -156,7 +156,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
 
   /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
   function showEvents(events: readonly CommandEvent[]) {
-    const t = toastFor(events, toastWordsFor(state.today, d.schema.value));
+    const t = toastFor(events, toastWordsFor(d.core.clock, d.schema.value));
     if (t) d.toasts.show(t.message, t.undo ? 'Undo' : undefined);
     const exported = events.find((e) => e.type === 'export');
     if (exported?.type === 'export') d.download?.(exportFileName(state.today), JSON.stringify(exported.file, null, 2)); // [EXP-01] indented, for people to read (the owner, 2026-11-08)

@@ -45,3 +45,5 @@ None: no writes change.
 ## Revisit if
 
 R-04 gives date display an owner below ui: then `formatDate` needn't be passed in.
+
+**As built (2026-11-14, R-477):** it happened. R-469 moved the day text to filter (`formatDayDate`), and R-477 dropped the parameter: core shows a day itself as of its clock's today (`ToastWords.clock`, `PlanContext.clock`, `ctx.clock`), at all six entry points that took one (`ToastWords`, `repeatRow`, `skipHint`, `repeatPreview`, `destinationText`, `clickOutcome`); the app's `dayDateFor` is gone. Signature `injected-day-formatter` keeps it gone.

@@ -17,6 +17,9 @@ export const DATE_SIGNATURES: Signature[] = [
   // R-479 (review F1 of d0adebd): a completion, deletion or purge time read from `task` is an instant or null ([DATA-43]),
   // through `instantOrNull`; `textOrNull` takes any text, which a reader would show or copy. Writers copy the value back
   // as it is, never through `textOrNull`.
+  // R-477: core shows a day itself (filter's `formatDayDate`, as of its clock's today); a day formatter passed into core, as
+  // ADR 061 once did while the day text lived in ui, makes "today" the caller's. Its form then: a `formatDate` parameter or field.
+  { id: 'injected-day-formatter', pattern: /\bformat\w*Date\w*\??\s*:\s*\(/, scope: ['packages/core/src/**/*.ts'], allowed: [], owner: 'formatDayDate in packages/filter/src/dates.ts, as of the clock core holds (R-477)' },
   { id: 'raw-timestamp-read', pattern: /\btextOrNull\([^)]*\b(?:completed_at|deleted_at|purged_at)\b/, scope: PRODUCT, allowed: [], owner: 'instantOrNull in packages/core/src/clock.ts ([DATA-43])' },
   {
     // [DATA-46] ADR 200 decision 2: a fixed time's zone and instant are written only by the group writer, with the rest of its group.

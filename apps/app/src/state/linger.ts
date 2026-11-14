@@ -10,7 +10,6 @@ import type { AppState, Linger } from './app-state';
 import { heldIdsOf } from './held';
 import { seriesHolding } from './series-hold';
 import type { OnRefresh } from './loading';
-import { dayDateFor } from '../toast-words';
 
 /**
  * [CMD-33] The lingering tasks completed or reopened since they started to leave (by another device, or undone): their
@@ -100,7 +99,7 @@ function whereTasksWent(d: LingeringDeps) {
   async function destinationsOf(ids: readonly string[]): Promise<(id: string) => string> {
     const s = d.schema.value;
     const found = s ? await placesOf(s, ids) : new Map<string, Destination>();
-    return (id) => destinationText(found.get(id) ?? { kind: 'none' }, dayDateFor(d.state.today));
+    return (id) => destinationText(found.get(id) ?? { kind: 'none' }, d.core.clock);
   }
   return { matchingOf, statusesOf, destinationsOf };
 }

@@ -9,7 +9,6 @@ import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import type { RunBy } from '../screen-keys';
 import type { OnRefresh } from './loading';
-import { dayDateFor } from '../toast-words';
 
 export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   state: AppState;
@@ -114,13 +113,13 @@ export function createReminders(d: RemindersDeps) {
 
 /** [UI-110] A reminder's click: what it opens, in a job, once the start listens (`listen`). */
 function clickListener(d: RemindersDeps): () => void {
-  const { state, notifier } = d;
+  const { notifier } = d;
   /** [UI-110] A click, in a job: what it opens as the tasks are now (core's `clickOutcome`); data that doesn't read opens nothing more than the app. */
   const clicked = (data: Readonly<Record<string, unknown>>) => d.post(async () => {
     const opens = readClick(data);
     const s = d.schema.value;
     if (!opens || !s) return;
-    const outcome = await clickOutcome(d.core, s, opens, dayDateFor(state.today));
+    const outcome = await clickOutcome(d.core, s, opens);
     if (outcome.say) d.toast(outcome.say);
     if (!outcome.today && !outcome.select) return;
     const { today, select } = outcome;

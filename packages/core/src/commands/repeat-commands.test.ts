@@ -1,6 +1,6 @@
 // [CMD-58] [UI-104] The repeat's commands (ADR 204 decisions 10 and 20): when each is offered, its undo label, and the
 // toast its step says, from the outcome its operation returns.
-import { addDays } from '@cinnabar/filter';
+import { addDays, formatDayDate } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { decodedTasksOf, isLiveTask, queryTasks } from '../query';
@@ -22,8 +22,8 @@ beforeEach(async () => {
   ({ ctx, calls } = commandContext(t));
 });
 const run = <K extends CommandId>(id: K, ...[args, over = {}]: ArgsThen<K, Partial<CommandContext>>) => registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>));
-const words: ToastWords = { formatDate: (d) => `<${d}>`, titleOf: () => undefined, valueText: () => undefined };
-const day = (n: number) => `<${addDays(FIXTURE_TODAY, n)}>`;
+const words: ToastWords = { clock: { today: () => FIXTURE_TODAY }, titleOf: () => undefined, valueText: () => undefined };
+const day = (n: number) => formatDayDate(addDays(FIXTURE_TODAY, n), FIXTURE_TODAY);
 const toast = (events: readonly CommandEvent[]) => toastFor(events, words);
 const label = (events: readonly CommandEvent[]) => events.find((e) => e.type === 'undoable');
 

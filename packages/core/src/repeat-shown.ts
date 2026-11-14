@@ -2,7 +2,7 @@
 // can't be read) and on a done occurrence, with the words its tooltip and a screen reader say; and the detail pane's Repeat
 // row. Read from the row, not the `repeats` field: a done occurrence keeps no repeat ([DATA-57]), so its `repeats` is no
 // while it still shows ↻.
-import { builtinName, type IsoDate } from '@cinnabar/filter';
+import { builtinName, formatDayDate } from '@cinnabar/filter';
 import type { Clock } from './clock';
 import { ANCHOR_FIELD, hasRepeat, readRecurrence } from './recurrence';
 import { repeatLabel } from './repeat-choices';
@@ -70,10 +70,10 @@ export function repeatText(task: ViewRow): string | null {
 const UNREADABLE = 'This repeat can’t be read';
 
 /**
- * [UI-103] The Repeat row of a task's `tasks_v` row, its dates as `formatDate` shows them, a series' title from `seriesTitle`
+ * [UI-103] The Repeat row of a task's `tasks_v` row, its dates as of the clock's today, a series' title from `seriesTitle`
  * (undefined: not live); it opens the picker while *Repeat…* is offered for the task (`picks`, the registry's answer, R-425).
  */
-export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'>; formatDate: (date: IsoDate) => string; seriesTitle: (id: string) => string | undefined; picks: boolean }): RepeatRow {
+export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'>; seriesTitle: (id: string) => string | undefined; picks: boolean }): RepeatRow {
   const done = statusOf(task.status) === 'done';
   const series = occurrenceSeries(task);
   if (series !== undefined) {
@@ -88,5 +88,5 @@ export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'
   if (done) return row(text, { picks, note: state.kind === 'last' ? 'Ended' : 'Done · repeats again if reopened' });
   if (state.kind === 'last') return row(text, { note: 'This is the last one', picks });
   if (state.kind === 'inert') return row(text, { note: `Set a ${builtinName(ANCHOR_FIELD[state.repeat.anchor]).toLowerCase()} of its own to repeat`, picks });
-  return row(text, { note: `Next after this: ${o.formatDate(state.next)}`, picks });
+  return row(text, { note: `Next after this: ${formatDayDate(state.next, o.clock.today())}`, picks });
 }

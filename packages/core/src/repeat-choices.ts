@@ -1,7 +1,7 @@
 // [UI-102] What the repeat picker offers and says (ADR 204 decisions 12 and 13): the current repeat, the suggestions
 // from the date a repeat would follow, and the line that says what setting a phrase would do, worked out by the plan
 // the write follows (`repeatPlan`; docs/architecture.md §2: a preview of a write calls the function the write uses).
-import { builtinName, type IsoDate } from '@cinnabar/filter';
+import { builtinName, formatDayDate, type IsoDate } from '@cinnabar/filter';
 import { plural } from './plural';
 import { ANCHOR_FIELD, readRecurrence } from './recurrence';
 import { anchorDateOf, datesMove, phraseForAll, repeatPlan, type PlanContext, type RepeatPlan } from './repeat-plan';
@@ -9,6 +9,9 @@ import { formatRepeat } from './repeat-phrase';
 import { dayParts, weekdayCode, type RepeatRule, type Weekday } from './repeat-rule';
 import { seriesState, type RepeatSubject } from './series-state';
 import { quotedTitle } from './title-text';
+
+/** A date as the picker's lines show it: filter's day text, as of the plan's today. */
+const dayText = (ctx: PlanContext, date: IsoDate): string => formatDayDate(date, ctx.clock.today());
 
 /** [UI-102] A phrase as a row shows it: capitalised ("Every Mon"). */
 export const repeatLabel = (phrase: string): string => phrase.charAt(0).toUpperCase() + phrase.slice(1);
@@ -57,10 +60,10 @@ export function repeatSuggestions(subjects: readonly RepeatSubject[], ctx: PlanC
 }
 
 /** [UI-102] *Skip this one*'s hint for one task: the date it would move to ("next Wed 18 Nov"); none for several, or none to move to. */
-export function skipHint(subjects: readonly RepeatSubject[], ctx: PlanContext, formatDate: (d: IsoDate) => string): string | undefined {
+export function skipHint(subjects: readonly RepeatSubject[], ctx: PlanContext): string | undefined {
   const [only] = subjects;
   const state = only && subjects.length === 1 ? seriesState(only, ctx.clock) : undefined;
-  return state?.kind === 'moves' ? `next ${formatDate(state.next)}` : undefined;
+  return state?.kind === 'moves' ? `next ${dayText(ctx, state.next)}` : undefined;
 }
 
 /**
@@ -78,19 +81,19 @@ export function repeatTitle(subjects: readonly RepeatSubject[]): string {
 type SetPlan = Extract<RepeatPlan, { ok: true; same: false }>;
 
 /** "Every 2 weeks on Tue · Tue 17 Nov, Tue 1 Dec, Tue 15 Dec"; after done, the first and how the rest are counted. */
-function datesLine(plan: SetPlan, formatDate: (d: IsoDate) => string): string {
+function datesLine(plan: SetPlan, day: (d: IsoDate) => string): string {
   const { repeat } = plan;
   const dates = repeat.from === 'schedule'
-    ? plan.occurrences.map(formatDate).join(', ')
-    : `${formatDate(plan.first)}, then ${phraseOf({ ...repeat.rule, end: null })} after each completion`;
+    ? plan.occurrences.map(day).join(', ')
+    : `${day(plan.first)}, then ${phraseOf({ ...repeat.rule, end: null })} after each completion`;
   return `${repeatLabel(formatRepeat(repeat))} · ${dates}`;
 }
 
 /** "Do date moves to Tue 17 Nov", "Due date set to Tue 1 Dec" (it had none); nothing when the anchor's date stays. */
-function moveLine(plan: SetPlan, formatDate: (d: IsoDate) => string): string | undefined {
+function moveLine(plan: SetPlan, day: (d: IsoDate) => string): string | undefined {
   const field = builtinName(ANCHOR_FIELD[plan.repeat.anchor]);
-  if (plan.from.date === null) return `${field} set to ${formatDate(plan.first)}`;
-  return plan.from.date === plan.first ? undefined : `${field} moves to ${formatDate(plan.first)}`;
+  if (plan.from.date === null) return `${field} set to ${day(plan.first)}`;
+  return plan.from.date === plan.first ? undefined : `${field} moves to ${day(plan.first)}`;
 }
 
 /**
@@ -98,8 +101,9 @@ function moveLine(plan: SetPlan, formatDate: (d: IsoDate) => string): string | u
  * the date it moves; several, the phrase (or what was typed, "each on its own day", when it gives them different rules) and
  * how many dates move; the first task refused, its words, muted. Null with nothing typed.
  */
-export function repeatPreview(subjects: readonly RepeatSubject[], phrase: string, ctx: PlanContext, formatDate: (d: IsoDate) => string): RepeatPreview | null {
+export function repeatPreview(subjects: readonly RepeatSubject[], phrase: string, ctx: PlanContext): RepeatPreview | null {
   if (!phrase.trim()) return null;
+  const day = (d: IsoDate) => dayText(ctx, d);
   const plans = subjects.map((s) => repeatPlan(s, phrase, ctx));
   const refused = plans.find((p) => !p.ok);
   if (refused && !refused.ok) return { reads: false, lines: [refused.problem] };
@@ -108,8 +112,8 @@ export function repeatPreview(subjects: readonly RepeatSubject[], phrase: string
   if (only && ok.length === 1) {
     const label = repeatLabel(formatRepeat(only.repeat));
     if (only.same) return { reads: true, label, lines: [`Already repeats ${formatRepeat(only.repeat)}`] };
-    const move = moveLine(only, formatDate);
-    return { reads: true, label, lines: [datesLine(only, formatDate), ...(move ? [move] : [])] };
+    const move = moveLine(only, day);
+    return { reads: true, label, lines: [datesLine(only, day), ...(move ? [move] : [])] };
   }
   const all = phraseForAll(ok.map((p) => formatRepeat(p.repeat)), phrase);
   const label = repeatLabel(all.phrase);

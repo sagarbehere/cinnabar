@@ -4,7 +4,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 // The toast a command's events call for (ADR 061).
 
-const words: ToastWords = { formatDate: (d) => `<${d}>`, titleOf: () => 'Todo app', valueText: (field, v) => (field === 'priority' && v === 'o1' ? 'P1' : undefined) };
+const words: ToastWords = { clock: { today: () => FIXTURE_TODAY }, titleOf: () => 'Todo app', valueText: (field, v) => (field === 'priority' && v === 'o1' ? 'P1' : undefined) };
 const drop = (outcomes: ('changed' | 'already' | 'failed')[], message?: string) => ({
   type: 'drop' as const, viewName: 'Today',
   results: outcomes.map((outcome, i) => ({ taskId: `t${i}`, outcome, changes: outcome === 'changed' ? [{ field: 'do_date', action: 'set' as const, value: FIXTURE_TODAY }] : [], ...(message ? { message } : {}) })),
@@ -19,13 +19,13 @@ describe('the toast for a command (ADR 061)', () => {
       { field: 'parent_id', action: 'set', value: 'p' },
       { field: 'priority', action: 'set', value: 'o1' },
       { field: 'status', action: 'set', value: 'open' },
-    ], words)).toBe('do → <2026-09-28> · deadline → <2026-10-04> · −#someday · moved under “Todo app” · priority → P1 · status → open');
+    ], words)).toBe('do → Mon 28 Sep · deadline → Sun 4 Oct · −#someday · moved under “Todo app” · priority → P1 · status → open');
     expect(dropChangesText([{ field: 'parent_id', action: 'set', value: 'gone' }], { ...words, titleOf: () => undefined })).toBe('moved under a task'); // no title: words, unquoted (review F1 of bab4cd5)
   });
 
   it('[DROP-09] one task changed: what changed, with Undo; several: how many moved; none: why not, without Undo', () => {
     const label = { type: 'undoable' as const, label: 'Move to Today' };
-    expect(toastFor([label, drop(['changed'])], words)).toEqual({ message: `do → <${FIXTURE_TODAY}>`, undo: true });
+    expect(toastFor([label, drop(['changed'])], words)).toEqual({ message: `do → Sun 27 Sep`, undo: true });
     expect(toastFor([label, drop(['changed', 'changed', 'already'])], words)).toEqual({ message: '2 tasks moved to Today', undo: true });
     expect(toastFor([drop(['already'])], words)).toEqual({ message: 'Already in Today', undo: false });
     expect(toastFor([drop(['failed'], 'Today can’t hold it')], words)).toEqual({ message: 'Today can’t hold it', undo: false });
@@ -67,7 +67,7 @@ describe('what a drag shows over a view', () => {
     expect(dropPreviewText({ ok: true, alreadyMatches: true, changes: [] }, 'Today', 1, words)).toBe('Already in Today: nothing changes.');
   });
   it('[DROP-09] what would change, for each task when several are dragged', () => {
-    expect(dropPreviewText({ ok: true, alreadyMatches: false, changes }, 'Today', 1, words)).toBe(`do → <${FIXTURE_TODAY}>`);
-    expect(dropPreviewText({ ok: true, alreadyMatches: false, changes }, 'Today', 3, words)).toBe(`do → <${FIXTURE_TODAY}> (for each of 3 tasks)`);
+    expect(dropPreviewText({ ok: true, alreadyMatches: false, changes }, 'Today', 1, words)).toBe(`do → Sun 27 Sep`);
+    expect(dropPreviewText({ ok: true, alreadyMatches: false, changes }, 'Today', 3, words)).toBe(`do → Sun 27 Sep (for each of 3 tasks)`);
   });
 });
