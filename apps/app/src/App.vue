@@ -283,6 +283,8 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
         <PropertySettings
           :properties="store.settings.editableProperties.value"
           :selected-id="store.state.settings.selectedProperty"
+          :selected-builtin="store.state.settings.selectedBuiltin"
+          :builtin-chip-notes="store.settings.builtinChipNotes.value"
           :usage="store.state.settings.usage"
           :preview="store.state.settings.preview"
           :key-error="store.state.settings.keyError"
@@ -290,6 +292,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
           :builtin-inherited="store.settings.builtinInherited.value"
           :builtin-chips="store.settings.builtinChips.value"
           @select="(id) => store!.settings.actions.select(id)"
+          @select-builtin="(f) => store!.settings.actions.selectBuiltin(f)"
           @rename="(id, n) => store!.settings.actions.rename(id, n)"
           @rename-confirm="(id, n) => store!.settings.actions.rename(id, n, true)"
           @rename-cancel="store!.settings.actions.cancelKeyTakeover()"

@@ -182,25 +182,33 @@ test.describe('settings', () => {
     await expect(page.getByRole('tree')).toBeFocused(); // [CMD-32] the list has the keys again (R-266)
   });
 
-  test('[PROP-03] [PROP-04] [PROP-19] [UI-86] your properties come first; built-in fields are locked, which a note says as text; user properties can be created, edited and deleted', async ({ app: page }) => {
+  test('[PROP-03] [PROP-04] [PROP-19] [UI-86] your properties come first; a built-in field opens its panel, locked as text (ADR 206); user properties can be created, edited and deleted', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Properties' }).click();
     const list = screen.getByRole('navigation', { name: 'Properties' });
     // [PROP-19] Yours first, then the built-in fields, as in Settings → Views.
     await expect(list.locator('.section')).toHaveText(['Yours', 'Built-in']);
-    await expect(list.getByText('Built-in fields can’t be renamed, retyped or deleted. A ticked ↳: inherited by subtasks. A ticked chip: shown as a chip in every view that uses the default chips.')).toBeVisible(); // [UI-86] the rows' tooltips, as text
     expect(await list.evaluate((nav) => {
       const children = [...nav.children];
       const index = (text: string) => children.findIndex((c) => c.textContent?.includes(text));
       return index('New property') < index('Built-in') && index('Priority') < index('New property');
     })).toBe(true);
-    await expect(list.locator('.locked', { hasText: 'Status' })).toHaveAttribute('title', /can’t be renamed, retyped or deleted/);
-    await expect(list.getByRole('button', { name: /Title/ })).toHaveCount(0);
-    // [PROP-17] …but whether a built-in field is inherited is the user's choice.
-    await expect(list.getByRole('checkbox', { name: 'Deadline inherited by subtasks' })).toBeChecked();
-    await expect(list.getByRole('checkbox', { name: 'Do date inherited by subtasks' })).not.toBeChecked();
-    await expect(list.getByRole('checkbox', { name: 'Status inherited by subtasks' })).toHaveCount(0);
+    // ADR 206: a built-in field opens its panel: its name and type as text, with why they can't change ([UI-86]: as text a touch reaches)
+    const field = screen.getByRole('region', { name: 'Built-in field' });
+    await list.getByRole('button', { name: /^Status/ }).click();
+    await expect(field.getByRole('heading', { level: 2 })).toHaveText('Status');
+    await expect(field).toContainText('can’t be renamed');
+    await expect(field.getByRole('textbox')).toHaveCount(0);
+    await expect(field.getByRole('checkbox')).toHaveCount(0); // Status is neither inherited nor a chip
+    // [PROP-17] …but whether a built-in field is inherited is the user's choice; ↓ goes on to the next built-in field ([PROP-19])
+    await list.getByRole('button', { name: /^Deadline/ }).click();
+    await expect(field.getByRole('checkbox', { name: 'Deadline inherited by subtasks' })).toBeChecked();
+    await expect(field.getByText('/deadline')).toBeVisible(); // [CMD-37] its quick-entry marker
+    await page.keyboard.press('ArrowUp');
+    await expect(field.getByRole('heading', { level: 2 })).toHaveText('Due date');
+    await list.getByRole('button', { name: /^Do date/ }).click();
+    await expect(field.getByRole('checkbox', { name: 'Do date inherited by subtasks' })).not.toBeChecked();
 
     await list.getByRole('button', { name: 'New property' }).click();
     const edit = screen.getByRole('region', { name: 'Edit property' });

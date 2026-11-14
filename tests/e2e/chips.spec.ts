@@ -20,6 +20,7 @@ test.describe('row chips', () => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Properties' }).click();
+    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /^Notes/ }).click(); // ADR 206: its panel
     await screen.getByRole('checkbox', { name: 'Notes: show as a chip by default' }).uncheck();
     await page.keyboard.press('Escape');
     await expect(row(page, 'Send invoice')).toBeVisible();
@@ -39,6 +40,7 @@ test.describe('row chips', () => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Properties' }).click();
+    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /^Repeats/ }).click(); // ADR 206: its panel
     await screen.getByRole('checkbox', { name: 'Repeats: show as a chip by default' }).uncheck();
     await page.keyboard.press('Escape');
     await expect(row(page, task)).toBeVisible();
@@ -52,8 +54,13 @@ test.describe('row chips', () => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Properties' }).click();
+    const list = screen.getByRole('navigation', { name: 'Properties' });
+    await list.getByRole('button', { name: /^Do date/ }).focus(); // ADR 206: by keyboard, the row, then its panel's box
+    await page.keyboard.press('Enter');
     await screen.getByRole('checkbox', { name: 'Do date: show as a chip by default' }).focus();
     await page.keyboard.press('Space');
+    await list.getByRole('button', { name: /^Due date/ }).focus();
+    await page.keyboard.press('Enter');
     await screen.getByRole('checkbox', { name: 'Due date: show as a chip by default' }).focus();
     await page.keyboard.press('Space');
     await page.keyboard.press('Escape');

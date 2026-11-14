@@ -128,3 +128,25 @@ test('@phone [UI-91] Export hands its file to the share sheet where the browser 
   await settings(page).getByRole('button', { name: 'Export all data as JSON' }).tap();
   await expect.poll(() => page.evaluate(() => (window as unknown as { sharedFiles: string[] }).sharedFiles)).toEqual([expect.stringMatching(/-export-.*\.json application\/json$/)]);
 });
+
+test('@phone [UI-87] [PROP-04] ADR 206: a built-in field tapped opens its panel as its own screen; its box a finger’s press, and Back returns to the list', async ({ app: page }) => {
+  await viewsBack(page).tap();
+  await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
+  await section(page, 'Properties').tap();
+  const list = settings(page).getByRole('navigation', { name: 'Properties' });
+  const panel = settings(page).getByRole('region', { name: 'Built-in field' });
+  await list.getByRole('button', { name: /^Due date/ }).tap();
+  await expect(panel).toBeVisible();
+  await expect(list).toBeHidden(); // the panel alone, over it
+  await expect(panel.getByRole('heading', { name: 'Due date' })).toBeVisible();
+  const inherit = panel.getByRole('checkbox', { name: 'Due date inherited by subtasks' });
+  await expect(inherit).toBeChecked();
+  const words = panel.locator('label', { hasText: 'Inherited by subtasks' });
+  await words.tap(); // [UI-32] the box pressed through its words
+  await expect(inherit).not.toBeChecked();
+  await words.tap();
+  await expect(inherit).toBeChecked();
+  expect(await smallTargets(page, { within: '[aria-label="Built-in field"]', scroll: true })).toEqual({ small: [], unjudged: [] });
+  await settings(page).getByRole('button', { name: 'Properties', exact: true }).tap();
+  await expect(list).toBeVisible();
+});

@@ -229,7 +229,7 @@ export function createAppState(o: AppStateStart) {
       leaving?: LeaveTo | null;
     },
     settings: {
-      section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as PropId | null, usage: null as PropertyUsageInfo | null,
+      section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as PropId | null, selectedBuiltin: null as string | null, usage: null as PropertyUsageInfo | null,
       preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { id: PropId; newKey: string; text: string } | null,
       /** [UI-65] Settings → Tags (its list is `state.tags`): the selected tag, the views that mention it, a rename error. */
       selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,

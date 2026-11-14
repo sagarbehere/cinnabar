@@ -185,5 +185,18 @@ const tags: SettingsTag[] = [
         <SettingsScreen section="notifications" :week-start="1" time-format="24h" morning-time="09:00" :notify="null" theme="system" :text-size="17" device-name="Mac" />
       </ThemePair>
     </Variant>
+    <Variant title="properties: a built-in field selected (ADR 206)">
+      <ThemePair width="1200px" height="820px">
+        <SettingsScreen section="properties" :week-start="1" time-format="24h" morning-time="09:00" :notify="null" theme="system" :text-size="17" device-name="Mac">
+          <template #properties>
+            <PropertySettings
+              :properties="properties" :selected-id="null" selected-builtin="due_date" :usage="null" :preview="null" :builtin-chips="CHIP_DEFAULTS"
+              :builtin-inherited="{ inbox: true, someday: true, do_date: false, due_date: true, deadline: true }"
+              :builtin-chip-notes="{ due_date: 'Due date appears as a chip on tasks in every view. (A view can choose its own chips in its editor.)' }"
+            />
+          </template>
+        </SettingsScreen>
+      </ThemePair>
+    </Variant>
   </Story>
 </template>

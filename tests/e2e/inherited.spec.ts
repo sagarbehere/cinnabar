@@ -52,6 +52,7 @@ test.describe('inherited fields and rows', () => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Properties' }).click();
+    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /^Deadline/ }).click(); // ADR 206: its panel
     await screen.getByRole('checkbox', { name: 'Deadline inherited by subtasks' }).uncheck();
     await page.keyboard.press('Escape');
     await expect(row(page, 'Raw SQL WHERE through Kysely').locator('.deadline')).toHaveCount(0);

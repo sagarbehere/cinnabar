@@ -26,11 +26,33 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
 
   it('[UI-74] [PROP-03] a property deleted on another device gives way to the one that took its place', async () => {
     const { store, core, faults } = await onZone();
-    const zone = store.state.settings.selectedProperty!;
-    await writtenElsewhere(core, 'property_def', zone, { isDeleted: 1 });
+    const area = await propertyIdOf(core, 'area');
+    await store.settings.actions.select(area);
     await store.idle();
-    expect(selectedKeyOf(store)).toBe('area');
+    await writtenElsewhere(core, 'property_def', area, { isDeleted: 1 });
+    await store.idle();
+    expect(selectedKeyOf(store)).toBe('zone');
     expect(store.state.settings.usage).toMatchObject({ tasks: 0 });
+    expect(faults).toEqual([]);
+  });
+
+  it('[PROP-19] [UI-74] ADR 206: ↓ goes from your last property to the built-in fields, which open their own panel; your last one deleted gives way to the first', async () => {
+    const { store, core, faults } = await onZone();
+    await store.run('selection.down');
+    expect([store.state.settings.selectedProperty, store.state.settings.selectedBuiltin, store.state.settings.usage]).toEqual([null, 'title', null]);
+    await store.run('selection.down');
+    expect(store.state.settings.selectedBuiltin).toBe('notes');
+    await store.settings.actions.selectBuiltin('deadline');
+    await store.idle();
+    expect(store.state.settings.selectedBuiltin).toBe('deadline');
+    await store.run('selection.up');
+    expect(store.state.settings.selectedBuiltin).toBe('due_date');
+    await store.settings.actions.select(await propertyIdOf(core, 'zone'));
+    await store.idle();
+    expect([selectedKeyOf(store), store.state.settings.selectedBuiltin]).toEqual(['zone', null]); // one or the other
+    await writtenElsewhere(core, 'property_def', await propertyIdOf(core, 'zone'), { isDeleted: 1 });
+    await store.idle();
+    expect(store.state.settings.selectedBuiltin).toBe('title'); // [UI-74] the next row
     expect(faults).toEqual([]);
   });
 

@@ -1,6 +1,6 @@
 # 201. Do date, Due date and Deadline as chips you choose
 
-- Status: **accepted (by owner, 2026-11-08, in conversation)**: "all three choosable" (B-123, the week of use: "Doesn't the do date appear as a chip on any task? … which of the default properties shows up as chips is baked in and cannot be changed?"); Q1 "Rewrite once", Q2 and Q3 as recommended. Decision 2 amended (by owner, 2026-11-09, in conversation): "Yes amend ADR 201 as you recommend": the dates are read in, not written (review F1 of e39cbb6).
+- Status: **accepted (by owner, 2026-11-08, in conversation)**: "all three choosable" (B-123, the week of use: "Doesn't the do date appear as a chip on any task? … which of the default properties shows up as chips is baked in and cannot be changed?"); Q1 "Rewrite once", Q2 and Q3 as recommended. Decision 2 amended (by owner, 2026-11-09, in conversation): "Yes amend ADR 201 as you recommend": the dates are read in, not written (review F1 of e39cbb6).; amended by ADR 206 (their chip boxes on the panel)
 - Date: 2026-11-08
 - Builds on: ADR 190 (Notes as a chip), ADR 100 (a view's chips), ADR 200 decision 8 (chips with times)
 - Amends (once accepted): [UI-08], [PROP-04], [PROP-13], [PROP-14], [UI-21]

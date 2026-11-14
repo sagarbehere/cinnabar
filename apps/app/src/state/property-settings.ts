@@ -3,13 +3,15 @@
 // buttons run. The refresh reloads what it shows while it's open (ADR 057, R-11). The selection is the
 // property's id (§4 rule 5), so a rename, here or on another device, keeps it.
 import { allProperties, findProperty, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
-import type { PropertyType, PropId } from '@cinnabar/filter';
+import { SETTINGS_FIELDS, type PropertyType, type PropId } from '@cinnabar/filter';
 import type { PropertyUsageInfo, TypePreview } from '@cinnabar/ui/logic';
 import type { SectionDeps } from '../runner';
 
 interface PropertySettingsState {
   /** The selected property's id. */
   selectedProperty: PropId | null;
+  /** ADR 206: the selected built-in field, by its catalogue name; never beside a selected property. */
+  selectedBuiltin: string | null;
   usage: PropertyUsageInfo | null;
   preview: TypePreview | null;
   keyError: string | null;
@@ -28,6 +30,9 @@ interface PropertySettingsDeps extends SectionDeps {
 /** The selected property's key, if it is still there. */
 export const selectedKey = (schema: Schema | null, id: PropId | null) => (schema && id ? findProperty(schema, id, { flagged: true, hidden: false })?.key ?? null : null);
 
+/** ADR 206: a built-in field's place in the cursor's list, apart from any property's id. */
+const BUILTIN_PREFIX = 'builtin:';
+
 export function propertySettings(d: PropertySettingsDeps) {
   const s = d.settings;
   const usageOf = async (schema: Schema, id: PropId): Promise<PropertyUsageInfo> => {
@@ -40,23 +45,29 @@ export function propertySettings(d: PropertySettingsDeps) {
     const schema = d.schema();
     const p = schema && findProperty(schema, id, { flagged: true, hidden: false }); // Settings lists flagged ones too ([PROP-22])
     if (!schema || !p) return;
-    Object.assign(s, { selectedProperty: p.id, preview: null, keyError: null, keyConfirm: null });
+    Object.assign(s, { selectedProperty: p.id, selectedBuiltin: null, preview: null, keyError: null, keyConfirm: null });
     s.usage = await usageOf(schema, id);
   }
 
-  /** [PROP-19] [UI-74] The selected property, by id: your properties only (built-in fields aren't selectable). */
+  /** ADR 206: selects a built-in field, which opens its panel; no usage, no type question. */
+  const selectBuiltin = (field: string) => Object.assign(s, { selectedProperty: null, selectedBuiltin: field, usage: null, preview: null, keyError: null, keyConfirm: null });
+
+  /** [PROP-19] [UI-74] The selected row: your properties by id, then the built-in fields by name (ADR 206). */
   const cursor = d.listCursor({
     items: () => {
       const schema = d.schema();
-      return schema ? allProperties(schema).map((p) => p.id) : [];
+      return schema ? [...allProperties(schema).map((p) => p.id), ...SETTINGS_FIELDS.map((f) => `${BUILTIN_PREFIX}${f}`)] : [];
     },
-    selected: () => s.selectedProperty,
+    selected: () => s.selectedProperty ?? (s.selectedBuiltin === null ? null : `${BUILTIN_PREFIX}${s.selectedBuiltin}`),
     choose: async (id) => {
-      // The cursor's ids are plain text: resolved back to the property, not cast.
+      // The cursor's ids are plain text: a built-in field's name, or resolved back to the property, not cast.
       const schema = d.schema();
-      const p = schema && id !== null ? findProperty(schema, id, { flagged: true, hidden: false }) : undefined;
-      if (p) await select(p.id);
-      else Object.assign(s, { selectedProperty: null, usage: null, preview: null });
+      if (id?.startsWith(BUILTIN_PREFIX)) selectBuiltin(id.slice(BUILTIN_PREFIX.length));
+      else {
+        const p = schema && id !== null ? findProperty(schema, id, { flagged: true, hidden: false }) : undefined;
+        if (p) await select(p.id);
+        else Object.assign(s, { selectedProperty: null, selectedBuiltin: null, usage: null, preview: null });
+      }
       d.shownItemGone();
     },
   });
@@ -79,6 +90,7 @@ export function propertySettings(d: PropertySettingsDeps) {
   const actions = {
     // A click: queued (ADR 055), so a pending command's follow-up can't override it ([CMD-47]).
     select: (id: PropId) => d.post(() => select(id), 'Select a property'),
+    selectBuiltin: (field: string) => d.post(async () => void selectBuiltin(field), 'Select a built-in field'),
     rename: (id: PropId, newKey: string, confirmed = false) => {
       s.keyConfirm = null;
       return d.runThen('property.rename', { id, newKey, confirmed }, { field: (problem) => (s.keyError = problem) });

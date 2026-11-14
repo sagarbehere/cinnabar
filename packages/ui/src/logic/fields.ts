@@ -22,10 +22,32 @@ export function paneText(field: string | { name: string }): PaneText {
   return { row, title: label, empty: `Add ${label.toLowerCase()}`, mixed: 'Mixed' };
 }
 
-/** [PROP-04], [PROP-17] Settings → Properties' built-in rows: name, type, and the field when it can be inherited. */
-export const builtinPropertyRows = (): { name: string; typeText: string; field?: InheritableField; chip?: ChipField }[] =>
+/** [PROP-17] What a property's inheritance box says, a built-in field's too (ADR 206). */
+export const INHERITED_TEXT = 'Inherited by subtasks';
+/** [PROP-13] What a property's chip box says, a built-in field's too (ADR 190, ADR 206). */
+export const CHIP_TEXT = 'Show as a chip by default';
+/** [PROP-04] Why a built-in field's name and type can't change: the app depends on them (ADR 206). */
+export const LOCKED_TEXT = 'Built-in fields can’t be renamed, retyped or deleted';
+
+/** [PROP-04] A built-in field as Settings → Properties shows it: its row, and its panel (ADR 206). */
+export interface BuiltinPropertyRow {
+  /** Its name in the catalogue: what selects it. */
+  id: string;
+  name: string;
+  typeText: string;
+  /** How a filter names it: its key. */
+  key: string;
+  /** [CMD-37] Its quick-entry marker, where it has one. */
+  marker?: string;
+  field?: InheritableField;
+  chip?: ChipField;
+}
+
+/** [PROP-04] [PROP-17] Settings → Properties' built-in rows: name, type, key and marker, the field when it can be inherited, the chip field when it can be one. */
+export const builtinPropertyRows = (): BuiltinPropertyRow[] =>
   SETTINGS_FIELDS.flatMap((n) => builtinField(n) ?? []).map((f) => ({
-    name: f.label, typeText: typeLabel(f.type, 'hint'),
+    id: f.name, name: f.label, typeText: typeLabel(f.type, 'hint'), key: f.alias,
+    ...('quick' in f && f.quick ? { marker: `/${f.quick.aliases[0] ?? f.word}` } : {}), // [CMD-37] by its first alias, else its word
     ...(isInheritableField(f.name) ? { field: f.name } : {}),
     ...(isChipField(f.name) ? { chip: f.name } : {}), // [PROP-13] ADR 190
   }));

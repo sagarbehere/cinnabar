@@ -15,13 +15,17 @@ describe('pane and Settings names (ADR 068)', () => {
     expect(paneText({ name: 'Priority' })).toEqual({ row: 'Priority', title: 'Priority', empty: 'Add priority', mixed: 'Mixed' });
   });
 
-  it('[PROP-04] [PROP-17] [PROP-13] Settings → Properties lists the built-ins with their type, the inheritable ones by field, and the chip-able (ADR 190, ADR 201)', () => {
+  it('[PROP-04] [PROP-17] [PROP-13] [CMD-37] Settings → Properties lists the built-ins with their type, filter key and quick-entry marker, the inheritable ones by field, and the chip-able (ADR 190, ADR 201, ADR 206)', () => {
     expect(builtinPropertyRows()).toEqual([
-      { name: 'Title', typeText: 'text' }, { name: 'Notes', typeText: 'long text', chip: 'notes' }, { name: 'Status', typeText: 'open / done' },
-      { name: 'Do date', typeText: 'date', field: 'do_date', chip: 'do_date' }, { name: 'Due date', typeText: 'date', field: 'due_date', chip: 'due_date' },
-      { name: 'Deadline', typeText: 'date', field: 'deadline', chip: 'deadline' }, { name: 'Tags', typeText: 'tags' },
-      { name: 'Inbox', typeText: 'yes / no', field: 'inbox' }, { name: 'Someday', typeText: 'yes / no', field: 'someday' },
-      { name: 'Repeats', typeText: 'yes / no', chip: 'repeats' }, // [FILT-24] read-only, not inheritable
+      { id: 'title', name: 'Title', typeText: 'text', key: 'title' }, { id: 'notes', name: 'Notes', typeText: 'long text', key: 'notes', chip: 'notes' },
+      { id: 'status', name: 'Status', typeText: 'open / done', key: 'status' },
+      { id: 'do_date', name: 'Do date', typeText: 'date', key: 'do', marker: '/do', field: 'do_date', chip: 'do_date' },
+      { id: 'due_date', name: 'Due date', typeText: 'date', key: 'due', marker: '/due', field: 'due_date', chip: 'due_date' },
+      { id: 'deadline', name: 'Deadline', typeText: 'date', key: 'deadline', marker: '/deadline', field: 'deadline', chip: 'deadline' },
+      { id: 'tags', name: 'Tags', typeText: 'tags', key: 'tags', marker: '/tag' },
+      { id: 'inbox', name: 'Inbox', typeText: 'yes / no', key: 'inbox', marker: '/inbox', field: 'inbox' },
+      { id: 'someday', name: 'Someday', typeText: 'yes / no', key: 'someday', marker: '/someday', field: 'someday' },
+      { id: 'repeats', name: 'Repeats', typeText: 'yes / no', key: 'repeats', marker: '/repeat', chip: 'repeats' }, // [FILT-24] read-only, not inheritable
     ]);
   });
 

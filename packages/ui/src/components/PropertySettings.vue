@@ -1,14 +1,15 @@
 <script setup lang="ts">
-// Settings → Properties (mock: paper-properties). Built-in fields are listed but locked ([PROP-04]).
+// Settings → Properties (mock: paper-properties). Built-in fields are listed and open in the panel, locked ([PROP-04], ADR 206).
 import { computed, ref } from 'vue';
 import { FLAGGED_KEY_TEXT, plural, type CommandArgs } from '@cinnabar/core';
 import { optionColor, PROPERTY_TYPES, typeLabel, type PropId, type PropertyType } from '@cinnabar/filter';
-import { builtinPropertyRows } from '../logic/fields';
+import { builtinPropertyRows, CHIP_TEXT, INHERITED_TEXT } from '../logic/fields';
 import { useDraft } from '../logic/draft';
 import { useCommand } from '../logic/key-hints';
 import { useEnterKey } from '../logic/keymap';
 import { movedOption, recoloredOption, relabelledOption, withNewOption, withoutOption, type OptionDraft } from '../logic/property-options';
 import CommandButton from './CommandButton.vue';
+import BuiltinFieldPanel from './BuiltinFieldPanel.vue';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
 import OptionLabelField from './OptionLabelField.vue';
@@ -20,15 +21,8 @@ import Switch from './Switch.vue';
 import type { EditableProperty, PropertyUsageInfo, TypePreview } from '../logic/screens';
 
 
-// [PROP-04] Key, type and deletion are locked; [PROP-17] inheritance is the user's choice where it means something.
+// [PROP-04] Key, type and deletion are locked; [PROP-17] [PROP-13] its two settings are on its panel (ADR 206).
 const BUILTIN = builtinPropertyRows();
-/** [PROP-04] Why a built-in row is locked: its tooltip, and with what its ↳ means, the text under "Built-in" ([UI-86]). */
-const LOCKED_TEXT = 'Built-in fields can’t be renamed, retyped or deleted';
-/** [PROP-17] What a ticked ↳ means: the built-in row's tooltip, the note under "Built-in" and a property's label (R-302). */
-const INHERITED_TEXT = 'Inherited by subtasks';
-/** [PROP-13] ADR 190: what a ticked chip box on a built-in row means. */
-const CHIP_TEXT = 'Show as a chip by default';
-const BUILTIN_NOTE = `${LOCKED_TEXT}. A ticked ↳: ${INHERITED_TEXT.toLowerCase()}. A ticked chip: shown as a chip in every view that uses the default chips.`;
 /** [PROP-25] The type menu: every property type by its one name (Q52). */
 const TYPES = PROPERTY_TYPES.map((t) => [t, typeLabel(t)] as const);
 
@@ -36,6 +30,10 @@ const props = defineProps<{
   properties: EditableProperty[];
   /** The selected property's id (ADR 125: the panel names properties by id). */
   selectedId: PropId | null;
+  /** ADR 206: the selected built-in field, by its catalogue name (never with a property selected). */
+  selectedBuiltin?: string | null | undefined;
+  /** [PROP-13] Each built-in field's chip sentence, by its chip field. */
+  builtinChipNotes?: Readonly<Record<string, string>> | undefined;
   usage: PropertyUsageInfo | null;
   preview: TypePreview | null;
   /** A message to show next to the key field (e.g. a rename that was refused). */
@@ -49,6 +47,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [id: PropId];
+  'select-builtin': [field: string];
   rename: [id: PropId, newKey: string];
   'preview-type': [id: PropId, type: PropertyType];
   'rename-confirm': [id: PropId, newKey: string];
@@ -61,6 +60,7 @@ const update = (id: PropId, edit: CommandArgs['property.update']['edit']) => run
 
 // arch-exception(property-lookup): Settings' display rows (`EditableProperty`, with usage and problems), not the schema's definitions (R-136)
 const selected = computed(() => props.properties.find((p) => p.id === props.selectedId) ?? null);
+const builtin = computed(() => BUILTIN.find((b) => b.id === props.selectedBuiltin) ?? null);
 // arch-exception(property-lookup): the same display rows, by the id a row emits
 const byId = (id: PropId | undefined) => props.properties.find((p) => p.id === id);
 /**
@@ -120,22 +120,9 @@ function onType(e: Event) {
       </SettingsItem>
       <CommandButton command="property.create" class="new text-button action-link" :args="{ type: 'text' }"><Icon name="plus" :size="16" />New property</CommandButton>
       <div class="section section-label">Built-in</div>
-      <p class="section-note">{{ BUILTIN_NOTE }}</p><!-- [UI-86] the rows' tooltips, as text a touch reaches -->
-      <SettingsItem v-for="b in BUILTIN" :key="b.name" locked :title="LOCKED_TEXT">
-        <span>{{ b.name }}</span>
-        <span class="type">{{ b.typeText }}</span>
-        <label v-if="b.field" class="inherit" :title="INHERITED_TEXT">
-          <input
-            type="checkbox" :checked="builtinInherited?.[b.field] ?? false" :aria-label="`${b.name} ${INHERITED_TEXT.toLowerCase()}`"
-            @change="run('settings.setInherited', { args: { field: b.field, inherited: ($event.target as HTMLInputElement).checked } })"
-          />↳
-        </label>
-        <label v-if="b.chip" class="inherit" :title="CHIP_TEXT">
-          <input
-            type="checkbox" :checked="builtinChips?.[b.chip] ?? false" :aria-label="`${b.name}: ${CHIP_TEXT.toLowerCase()}`"
-            @change="run('settings.setBuiltinChip', { args: { field: b.chip, chip: ($event.target as HTMLInputElement).checked } })"
-          />chip
-        </label>
+      <!-- ADR 206: a built-in row opens its panel; its name and type there say why they can't change -->
+      <SettingsItem v-for="b in BUILTIN" :key="b.id" :active="b.id === selectedBuiltin" @click="emit('select-builtin', b.id)">
+        <span>{{ b.name }}</span><span class="type">{{ b.typeText }}</span>
       </SettingsItem>
     </SettingsList>
 
@@ -216,24 +203,23 @@ function onType(e: Event) {
         <template #action><ConfirmButton command="property.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :args="{ id: selected.id }" /></template>
       </SettingsBox>
     </SettingsPanel>
+    <BuiltinFieldPanel
+      v-else-if="builtin" :field="builtin"
+      :inherited="!!builtin.field && (builtinInherited?.[builtin.field] ?? false)" :chip="!!builtin.chip && (builtinChips?.[builtin.chip] ?? false)"
+      :chip-note="(builtin.chip && builtinChipNotes?.[builtin.chip]) ?? ''"
+    />
     <SettingsPanel v-else class="empty">Choose a property, or create one.</SettingsPanel>
   </div>
 </template>
 
 <style scoped>
-.section-note {
-  margin: 0 12px 6px;
-  font-size: var(--text-note);
-  color: var(--mute);
-}
-
 .settings-props .empty {
   color: var(--mute);
   padding-top: 40px;
 }
 
 .settings-props .item {
-  gap: 0; /* the type and the inherit box sit together at the right, as before the shared list */
+  gap: 0; /* the name and its type, the type at the right */
 }
 
 .settings-props {
@@ -241,32 +227,6 @@ function onType(e: Event) {
   display: flex;
   height: 100%;
   min-height: 0;
-}
-
-.item.locked {
-  color: var(--mute);
-  cursor: default;
-}
-
-.item.locked > span:first-child {
-  flex: 1;
-}
-
-.inherit {
-  display: flex;
-  align-self: stretch; /* [UI-32] its press: the row's height, and under a finger a finger's width */
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: var(--press-min);
-  margin-left: 10px;
-  font-size: var(--text-note);
-  color: var(--mute);
-  cursor: pointer;
-}
-
-.inherit input {
-  accent-color: var(--acc);
 }
 
 .type {
@@ -468,21 +428,6 @@ function onType(e: Event) {
   color: var(--mute);
 }
 
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--press-min); /* [UI-32] its line is its press under a finger */
-  font-size: var(--text-ui);
-}
-
-/* [PROP-13] Under its checkbox, lined up with the label (the box and the gap); pulled up against the panel's 18px row gap. */
-.toggle + .note {
-  margin: -14px 0 0 26px;
-  font-size: var(--text-note);
-  line-height: 1.45;
-  color: var(--mute);
-}
 
 .foot {
   margin-top: auto; /* at the panel's foot, as Views' and Tags' boxes */

@@ -1,6 +1,6 @@
 # 190. Notes as a chip: a built-in field a row can show
 
-- Status: **accepted (by owner, 2026-11-03, in conversation)**: the approach agreed when the owner asked for it (B-112), and points A and B answered: (a) among the chips, and on by default.
+- Status: **accepted (by owner, 2026-11-03, in conversation)**: the approach agreed when the owner asked for it (B-112), and points A and B answered: (a) among the chips, and on by default.; amended by ADR 206 (its chip box on the panel)
 - Date: 2026-11-03
 
 ## Context

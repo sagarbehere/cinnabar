@@ -131,6 +131,23 @@
   font-size: var(--text-panel-title);
 }
 
+/* [PROP-13] [PROP-17] A setting's box with its words, in a Settings panel (a property's, a built-in field's: ADR 206) */
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--press-min); /* [UI-32] its line is its press under a finger */
+  font-size: var(--text-ui);
+}
+
+/* [PROP-13] Under its checkbox, lined up with the label (the box and the gap); pulled up against the panel's 18px row gap. */
+.toggle + .note {
+  margin: -14px 0 0 26px;
+  font-size: var(--text-note);
+  line-height: 1.45;
+  color: var(--mute);
+}
+
 /* A control with no frame of its own, muted: a pane's or a screen's ×, the view's header buttons, the
    sidebar's footer and "New view", a disclosure chevron, the date picker's arrows, a row's × or ↑ ↓
    (ADR 132). Each sets its own padding (a pane's × has none, Q55), size and states. */

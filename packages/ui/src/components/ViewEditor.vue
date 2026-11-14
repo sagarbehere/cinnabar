@@ -84,7 +84,7 @@ const hint = useKeyHint(); // [UI-61]
             <div class="eyebrow section-label">{{ mode === 'new' ? 'New view' : 'Edit view' }}</div>
             <input :value="s.draft.name" class="name panel-title" @input="e.setName(typed($event))" aria-label="View name" placeholder="View name" />
           </div>
-          <label class="pin">
+          <label class="pin toggle">
             <span>Pin to sidebar</span>
             <Switch :checked="s.draft.pinned" label="Pin to sidebar" @change="e.setPinned" />
           </label>
@@ -259,12 +259,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .pin {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--press-min); /* [UI-32] the switch pressed through its words, a finger's height under one */
-  color: var(--mute);
-  font-size: var(--text-ui);
+  color: var(--mute); /* the shared .toggle's line, muted */
 }
 
 .tabbar {

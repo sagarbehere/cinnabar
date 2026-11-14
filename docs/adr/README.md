@@ -191,7 +191,7 @@
 | [187](187-a-new-task-always-within-reach.md) | A new task always within reach, and seen once made: the floating + on touch, *New task* in the view's header with a mouse | accepted |
 | [188](188-collapse-all-and-a-view-menu-on-the-desktop.md) | Collapse all and expand all, kept per view; the desktop's view menu; the drop rules beside the filter | accepted |
 | [189](189-evolu-notices-a-dead-connection.md) | Evolu notices a dead connection; the app checks only when shown (supersedes 185's decisions 1 and 4) | accepted; decision 2 superseded by 194 |
-| [190](190-notes-as-a-chip.md) | Notes as a chip: a built-in field a row can show | accepted |
+| [190](190-notes-as-a-chip.md) | Notes as a chip: a built-in field a row can show | accepted; amended by ADR 206 (its chip box on the panel) |
 | [191](191-a-finger-drags-a-row.md) | A finger drags a row: hold to lift, move to drag, lift without moving for the menu (amends Q93, ADR 173) | accepted |
 | [192](192-a-completed-task-lingers-briefly.md) | A completed task stays ticked for 2 seconds before it leaves; the phone's toast is 2 seconds | accepted |
 | [193](193-the-phone-view-header-is-one-bar.md) | The phone's view header is one bar and a date line, without the filter pill | accepted |
@@ -202,11 +202,12 @@
 | [198](198-value-boxes-suggest-tags-and-options.md) | The view editor's value boxes suggest tags and options as you type | accepted |
 | [199](199-recurrence-before-the-agent.md) | Times of day, recurrence and notifications (Phase 6) and a native iOS and iPadOS build (7) before the agent (8) | accepted; amended by 202 |
 | [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted; amended by 204 |
-| [201](201-date-chips-you-choose.md) | Do date, Due date and Deadline as chips you choose | accepted |
+| [201](201-date-chips-you-choose.md) | Do date, Due date and Deadline as chips you choose | accepted; amended by ADR 206 (their chip boxes on the panel) |
 | [202](202-phase-6-delivered-unit-by-unit.md) | Phase 6 delivered to the owner's devices unit by unit; Phase 5's exit a rolling week | accepted; amended by 205 |
 | [203](203-times-first-in-a-view-sorted-by-hand.md) | Times first in a view sorted by hand | accepted |
 | [204](204-the-repeat-ui.md) | The repeat UI (Phase 6, unit 8) | accepted |
 | [205](205-end-to-end-tests-in-the-full-run-and-the-deploy-needs-one.md) | End-to-end tests run in the full run only; a deploy needs a passing full run | accepted |
+| [206](206-built-in-fields-open-in-the-panel.md) | A built-in field opens in Settings → Properties' panel, its locked parts as text | accepted |
 
 ## Rules
 

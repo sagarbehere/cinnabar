@@ -1,7 +1,7 @@
 // Settings ([UI-22], [UI-58], [PROP-03], [PROP-04], [UI-65]; ADR 112): opening it, each list's selection
 // and keys ([UI-74]), and what its panels' fields and buttons run. Settings → Properties is
 // `property-settings.ts`; the tag list, which more than Settings shows, is `tag-list.ts`, passed in.
-import { type PropId, INHERITABLE_FIELDS } from '@cinnabar/filter';
+import { builtinName, type PropId, INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { allProperties, builtinSeedOf, chipDefaultNote, groupingOf, propertyForP, viewPlaceText, viewProblems, viewSections, type Schema, type View } from '@cinnabar/core';
 import { viewSummary, type EditableProperty, type SettingsSection, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
@@ -71,8 +71,10 @@ function propertiesPanel(d: SettingsDeps) {
   /** Which built-in fields are inherited. */
   const builtinInherited = computed(() => Object.fromEntries(INHERITABLE_FIELDS.map((f) => [f, d.schema()?.inherited.includes(f) ?? false])));
   const builtinChips = computed(() => Object.fromEntries((d.schema()?.builtinChips ?? []).map((c) => [c.key, c.show_as_chip]))); // [PROP-13] ADR 190
+  /** [PROP-13] ADR 206: the sentence under a built-in field's chip box, as a property's. */
+  const builtinChipNotes = computed(() => Object.fromEntries((d.schema()?.builtinChips ?? []).map((c) => [c.key, chipDefaultNote({ name: builtinName(c.key), show_as_chip: c.show_as_chip }, chosenChipViews.value)])));
   const panel = propertySettings({ ...d, settings: d.state.settings, shownItemGone: () => shownItemGone(d.state) });
-  return { editableProperties, builtinInherited, builtinChips, panel };
+  return { editableProperties, builtinInherited, builtinChips, builtinChipNotes, panel };
 }
 
 export function createSettings(d: SettingsDeps) {
@@ -126,6 +128,7 @@ export function createSettings(d: SettingsDeps) {
   const actions = {
     ...properties.panel.actions,
     select: opensPanel(properties.panel.actions.select),
+    selectBuiltin: opensPanel(properties.panel.actions.selectBuiltin), // ADR 206: as a property's, on the phone its panel's screen
     deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
     deviceNameReset: () => void (state.settings.deviceError = null),
     closeTextSize: () => d.post(() => void (state.textSizePanel = false), 'Close the text size panel'), // [UI-94]
@@ -137,7 +140,7 @@ export function createSettings(d: SettingsDeps) {
       openSettings: (section?: SettingsSection, focus?: 'device-name') => d.leaveEditor(() => open(section, focus)),
       openTextSize: () => void (state.textSizePanel = true), // [UI-94] over the screen it was opened on
     },
-    editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited, builtinChips: properties.builtinChips,
+    editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited, builtinChips: properties.builtinChips, builtinChipNotes: properties.builtinChipNotes,
     /** Inside a job: [PROP-03] a property just made is selected while Settings → Properties shows (`property-created`, ADR 127). */
     propertyCreated: async (id: PropId) => {
       if (state.screen !== 'settings' || state.settings.section !== 'properties') return;

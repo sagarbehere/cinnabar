@@ -278,7 +278,7 @@ export async function createAppStore(o: AppOptions) {
     // Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86).
     settings: {
       actions: settings.actions, views: settings.settingsViews, selectView: settings.selectView, tagActions: { ...tagActions, select: settings.opensPanel(tagActions.select) }, keep: keeping.shown,
-      editableProperties: settings.editableProperties, builtinInherited: settings.builtinInherited, builtinChips: settings.builtinChips,
+      editableProperties: settings.editableProperties, builtinInherited: settings.builtinInherited, builtinChips: settings.builtinChips, builtinChipNotes: settings.builtinChipNotes,
     },
     erase: { actions: erase.actions, question: erase.question }, pageHidden: typing.pageHidden, recheckNotify: reminders.recheck, pageShown: typing.pageShown, // [UI-93]; [UI-90] ADR 175, from `page-life`
     phoneTop, // [UI-83] ADR 172
