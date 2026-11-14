@@ -6,7 +6,9 @@ authors = ["Sagar Behere"]
 license = "AGPL-3.0-only"
 repository = ""
 edition = "2024"
-rust-version = "1.90"
+# R-464: the highest a dependency declares (tauri-plugin-notifications 0.5.0-rc.16: 1.93; tauri 2.12: 1.90). A bump of a
+# dependency re-reads its `rust-version` (Cargo.lock's crates in ~/.cargo/registry/src) and raises this to match.
+rust-version = "1.93"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 

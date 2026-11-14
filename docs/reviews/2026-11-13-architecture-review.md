@@ -185,7 +185,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Severity:** minor. Reviewer M-5.
 - **Evidence:** `apps/app/src-tauri/Cargo.toml:27` and `apps/app/package.json:17` match today (`0.5.0-rc.16`), unchecked, for an rc whose IPC shapes have changed. `Cargo.toml:9` `rust-version = "1.90"`; the plugin declares 1.93. No `rust-toolchain.toml` (Node is pinned).
 - **Canonical:** a catalogue test pairing each `tauri-plugin-*` with its JS package (and `tauri` with `@tauri-apps/api` major.minor); `rust-version` at the highest a dependency declares.
-- **Status:** open
+- **Status:** done (103rd session): `tests/integration/tauri-versions.test.ts` pairs each `tauri-plugin-*` crate with its JS package at the same version (`PLUGIN_JS`, a new plugin must join it) and `tauri` with `@tauri-apps/api` by major.minor; `rust-version` 1.93, the highest a dependency declares, its comment saying how a bump re-reads it (judgement: the registry's sources aren't on every machine, so no test reads them).
 
 #### R-466 Two meanings of "held" in one list component
 - **Severity:** minor. Reviewer U-5.
@@ -308,7 +308,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** `vitest.config.ts:13` lists `compile.test`, `clock.test`, `dates.test`, `format.test`; about 20 Phase 6 zone test files are outside it (they pass in three zones today, T's probe).
 - **Canonical:** the list derived (every core and filter test file, or those importing the clock, date groups, reminders, repeats, filter's dates or `now`), its cost measured first.
 - **Lesson:** 8; rule 4.
-- **Status:** done (103rd session, D162): derived by `READS_TIME` (37 files: about 24 CPU-seconds per zone, measured beside the whole of core and filter's 88), guarded by `tests/integration/three-zones.test.ts`; all pass in the three zones.
+- **Status:** done (103rd session, D162): derived by `READS_TIME` (38 files: about 24 CPU-seconds per zone, measured beside the whole of core and filter's 88), guarded by `tests/integration/three-zones.test.ts`; all pass in the three zones.
 
 ### Tooling
 

@@ -9,7 +9,7 @@ describe('the files that run under three time zones', () => {
   });
 
   it('[DATA-03] see a module of times imported, a clock or an instant made, or a zone named; not a test of something else', () => {
-    for (const text of ["import { zonedInstant } from './clock';", "import { addDays } from '@cinnabar/filter/dates';", "import { planReminders } from './reminders';", 'const clock = fixedClock(TODAY, HERE);', "const at = { timeZone: 'UTC', timeFormat: '24h' };"]) expect(READS_TIME.test(text), text).toBe(true);
+    for (const text of ["import { zonedInstant } from './clock';", "import { addDays } from '@cinnabar/filter/dates';", "import { planReminders } from './reminders';", 'const clock = fixedClock(TODAY, HERE);', "const at = { timeZone: 'UTC', timeFormat: '24h' };", 'const d = new Date(iso);', "const s = d.toLocaleDateString('en-GB');", 'const z = Intl.DateTimeFormat().resolvedOptions();', 'const h = d.getHours();']) expect(READS_TIME.test(text), text).toBe(true);
     for (const text of ["import { ordinal } from './text-order';", "const z = 'zone';", 'const times = 3;']) expect(READS_TIME.test(text), text).toBe(false);
   });
 });

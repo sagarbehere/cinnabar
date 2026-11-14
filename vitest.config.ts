@@ -12,15 +12,14 @@ export const ON_BOTH_ADAPTERS = UNIT_TEST_GLOBS.flatMap((g) => globSync(g, { exc
 
 // ADR 073, decision 8 (ADR 035, decision 9): the date-sensitive tests run again under three host time
 // zones, so a reader of the host's zone shows up. Derived (R-474, D162): every test of filter, core and ui's logic that
-// imports a module of dates, times, the clock, reminders or repeats, makes a clock or an instant, or names a time zone.
-// 37 files at 2026-11-14, about 24 CPU-seconds (5 s on the Mac) per zone, in every tier (`npm test`).
+// imports a module of dates, times, the clock, reminders or repeats, makes a clock, an instant or a JS Date, asks Intl or
+// toLocale…, or names a time zone. 38 files at 2026-11-14, about 24 CPU-seconds (5 s on the Mac) per zone, in every tier.
 /** A test file that reads dates or times: what decides it runs under each zone. */
-export const READS_TIME = /from '[./@a-z/-]*(?:clock|dates|date-group|shown-date|now|reminder[a-z-]*|repeat[a-z-]*|recurr[a-z-]*|occurrence[a-z-]*)'|\b(?:fixedClock|zonedInstant|localIsoDate|localDayTime)\(|\btimeZone\b/;
+export const READS_TIME = /from '[./@a-z/-]*(?:clock|dates|date-group|shown-date|now|reminder[a-z-]*|repeat[a-z-]*|recurr[a-z-]*|occurrence[a-z-]*)'|\b(?:fixedClock|zonedInstant|localIsoDate|localDayTime)\(|\btimeZone\b|\bnew Date\(|\bIntl\.|\.toLocale|\.get(?:Hours|Date|Day|FullYear|Month|TimezoneOffset)\(/;
 const ZONE_TEST_GLOBS = ['packages/filter/src/**/*.test.ts', 'packages/core/src/**/*.test.ts', 'packages/ui/src/logic/**/*.test.ts'];
 export const ON_THREE_ZONES = ZONE_TEST_GLOBS.flatMap((g) => globSync(g, { exclude: ['**/node_modules/**', ...PERF_TEST_GLOBS] }))
   .filter((f) => READS_TIME.test(readFileSync(f, 'utf8'))).sort();
 const ZONES = { kolkata: 'Asia/Kolkata', utc: 'UTC', 'los-angeles': 'America/Los_Angeles' };
-
 
 export default defineConfig({
   test: {
