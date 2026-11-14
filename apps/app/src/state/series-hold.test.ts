@@ -62,6 +62,17 @@ describe('[CMD-61] a repeating task completed is held', () => {
     expect(shown(store)).toEqual([]); // drawn as they are now: tomorrow, out of Today
   });
 
+  it('[CMD-61] D161: this device’s own later change to a held row ends the hold too, drawing the row as it is now (R-471)', async () => {
+    const { store, ids } = await todayWith(['Water plants', 'Feed the cat'], 2);
+    await store.run('task.toggleComplete', undefined, store.on(ids));
+    await store.idle();
+    expect(kinds(store)).toEqual(ids.map((id) => [id, 'series']));
+    await store.run('task.setDoDate', { date: store.state.today }, store.on([ids[1]!])); // back to today, by a command (the palette on a pinned target)
+    await store.idle();
+    expect(store.state.lingering.size).toBe(0);
+    expect(shown(store)).toEqual([ids[1]]); // as it is now: today again
+  });
+
   it('[CMD-61] a task whose countdown runs, completed, is held instead; Undo completion takes the step back and ends the hold', async () => {
     const { store, core, ids } = await todayWith(['Water plants', 'Call mum'], 1);
     const [water] = ids as [string, string];

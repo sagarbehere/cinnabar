@@ -1054,6 +1054,12 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** `underFinger` (and `rowUnderFinger` for its maker), leaving `lifted` as it is and "held" to [CMD-61].
 - **Why:** the finding's aim is one meaning per word in one component; reusing `lifted` would move the clash, not remove it.
 
+## D161 — how the series hold tells a held row changed (R-471; ADR 204 decision 22, [CMD-61], 2026-11-14)
+
+- **Question:** the hold ends when a held row's `updated_at` moves; §3 tells a change by a counter or an identity, and this device's own later edit of a held row also ends it, which decision 22 didn't say.
+- **Options:** a per-row counter in the change tracker (none exists: it counts changes for the whole account); comparing the rows' values; keep `updated_at` as a reasoned exception and state the own-edit case.
+- **Picked:** keep `updated_at`, the exception reasoned in `series-hold.ts`; decision 22 (as built) and [CMD-61] say that a later command here ends the hold too, drawing the row as it is now; a store test of it.
+- **Why:** the stamp moves with every write that wins, from any device; its one miss (an older edit arriving late to another column) shows when the hold's 2 seconds end anyway, so a per-row counter in the tracker would buy nothing a person sees. An edit made here to a held row is one the person wants to see, so ending the hold is right, now stated.
 ## D162 — which tests run under three host zones (R-474; ADR 073 decision 8, 2026-11-14)
 
 - **Question:** the three-zone run was four hand-listed files; about 20 of Phase 6's zone tests were outside it. Derive it, and how wide, at what cost.

@@ -1,5 +1,5 @@
 // [CMD-61] ADR 204 decisions 21–23: a repeating task completed and moved forward is held, drawn as it was, where it was,
-// until its 2 seconds end (`linger.ts`'s timers), its step leaves this device's history, or another device changes a held row.
+// until its 2 seconds end (`linger.ts`'s timers), its step leaves this device's history, or a held row changes after it (D161).
 import { decodedTasksOf, type CommandEvent, type CoreContext, type HeldRows, type Schema, type UndoEntry, type View } from '@cinnabar/core';
 import type { Filter } from '@cinnabar/filter';
 import { markRaw, toRaw } from 'vue';
@@ -53,12 +53,17 @@ export function seriesHolding(d: SeriesHoldDeps) {
     return new Set([...moved.map((c) => c.id), ...seriesHolds(state.lingering).flatMap(([, h]) => h.held.items.map((i) => i.id))]);
   }
 
-  /** [CMD-61] Each task's `updated_at` now (none: gone). */
+  /**
+   * [CMD-61] Each task's `updated_at` now (none: gone). A reasoned exception to §3's "a counter or an identity" (R-471, D161):
+   * the change tracker counts changes for the whole account, not per row, and Evolu's change stamp moves with every write
+   * to the row, from this device or another. It misses only a write whose stamp doesn't win (another device's older edit,
+   * arriving late, of a column this step didn't write), whose value then shows when the hold's 2 seconds end anyway.
+   */
   const stampsOf = async (s: Schema, ids: readonly string[]) => new Map((await decodedTasksOf(d.core, s, ids)).map((r) => [r.id, r.updated_at]));
 
   /**
    * [CMD-61] ADR 204 decision 22: the holds whose step left this device's history (undone, taken back), or one of whose
-   * rows changed since the step (another device), end, with every hold of that step. Whether any did.
+   * rows changed since the step (another device, or a later command here, D161), end, with every hold of that step. Whether any did.
    */
   async function endHolds(s: Schema): Promise<boolean> {
     const holds = seriesHolds(state.lingering);

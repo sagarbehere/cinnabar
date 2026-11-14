@@ -163,7 +163,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Evidence:** `apps/app/src/state/series-hold.ts:44,52,57-71`; `updated_at` is Evolu's change stamp (`core/src/tasks-view.ts:314`). §3: tell a change by a counter or an identity. This device's own later edit of a held row also ends the hold, which ADR 204 decision 22 doesn't say.
 - **Canonical:** the change tracker's per-row signal, or a reasoned exception (a same-millisecond remote write is the only miss); decision 22 states the own-edit case.
 - **Lesson:** 5, lightly.
-- **Status:** open
+- **Status:** done (103rd session, D161): `updated_at` kept, a reasoned exception in `series-hold.ts` (no per-row signal exists; its one miss shows at the hold's 2 s end); decision 22 (as built) and [CMD-61] state the own-edit case, with a store test.
 
 ### Accretion
 
