@@ -268,6 +268,21 @@ describe('the entry row (ADR 112)', () => {
     expect([pinned.store.state.entry, await shownTitles(pinned.store)]).toEqual([null, []]);
   });
 
+  it('[CMD-29] another view opened under the open row (a key, a reminder’s click) draws nothing of the pinned view’s parent: the row leaves it as the list empties for the new view (review F1 of 040068f)', async () => {
+    const { store, core } = await inboxStore();
+    const errand = await core.task({ title: 'Errands', inbox: true });
+    await store.idle();
+    store.select(errand, 'replace');
+    await store.idle();
+    await store.run('task.pinAsView', { groupId: null });
+    await store.run('task.new');
+    expect(await shownTitles(store)).toEqual(['Errands']);
+    await store.run('view.jump.2'); // Today, the row's text kept (B-144)
+    await store.idle();
+    expect(store.state.entry?.parent).toBeNull(); // the list emptied while Today is read: the row's parent left, the row went out first
+    expect(await shownTitles(store)).toEqual([]); // so Today draws nothing of the pinned view's parent
+  });
+
   it('[CMD-29] [VIEW-18] in Upcoming, ⌘N opens the row in the group its rule gives the task (tomorrow), where Enter puts it; a group not drawn yet, where it will be', async () => {
     const { store, core } = await inboxStore();
     const tomorrow = addDays(store.state.today, 1);
