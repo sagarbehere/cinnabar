@@ -31,7 +31,6 @@ _Last updated: 2026-11-15, the hundred-and-fifth session._
 ## Waiting on the owner
 
 - **A week of daily use with repeats** (Phase 6's exit; Phase 5's week merged into it, 2026-11-13): the Mac, the browser and the iPhone, without data loss (2026-11-20 at the earliest); then the owner records the exit.
-- **OQ-28:** do [UI-100]'s and [UI-108]'s own 200 ms stay, or move to about twice what is measured?
 
 ## Also due
 

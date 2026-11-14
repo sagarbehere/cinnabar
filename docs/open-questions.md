@@ -226,6 +226,6 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-28 [UI-100]'s and [UI-108]'s own 200 ms
 
-- Status: open, asked 2026-11-14 (the 104th session; review F2 of d0adebd).
+- Status: resolved (2026-11-15, the owner, in conversation: "I agree with your recommendation")
 - Raised: 2026-11-14. The owner set the speed budgets at about twice what is measured that day ([UI-36] 300 ms, `perf:browser`'s, f5875ca) and the sweep's limit at 500 ms (ADR 186's amendment). Two spec rules keep budgets of their own, 200 ms: [UI-100] (a minute's re-query of a list naming `now`, to the rows drawn; and a minute's tick in Today at 10,000 tasks, to the chips redrawn) and [UI-108] (a re-plan of the reminders at 10,000 tasks); [UI-108] cited ADR 186 for it, which no longer sets that figure. The question: do they stay at 200 ms, or move to about twice what is measured, as the others did?
-- Resolution: none yet; the spec keeps 200 ms as its own figure meanwhile.
+- Resolution: both stay at 200 ms, their own figure, not twice what is measured. Measured at 10,000 tasks (2026-11-15): a minute's tick in Today 36–38 ms, a list naming `now` re-read 132–134 ms, a reminders' plan 29 ms (under load). Twice those would tighten two of them (75 ms, 60 ms), making them fail on a busy machine, which the rule exists to prevent, and loosen the one a person feels (270 ms); 200 ms is about where waiting starts to show, and all three sit well inside it.
