@@ -211,7 +211,7 @@ test.describe('setting sync up', () => {
     await expect(page.getByRole('option', { name: /Set up sync/ })).toHaveCount(0); // its relay is set in it
   });
 
-  test('[UI-23] [SYNC-17] Join in the Mac app’s one-tab worker (no SharedWorker): the window reloads onto the joined account (B-74)', async ({ page }) => {
+  test('[UI-23] [SYNC-17] Join in a native app’s one-tab worker (no SharedWorker): the window reloads onto the joined account (B-74)', async ({ page }) => {
     await asInTheMacApp(page);
     await openApp(page, { empty: true });
     await joinAccount(page, OTHER_ACCOUNT, RELAY);

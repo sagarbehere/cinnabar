@@ -123,7 +123,7 @@ test.describe('erasing this device’s data', () => {
     });
   });
 
-  test('[CMD-53] [SYNC-17] in the Mac app’s one-tab worker (no SharedWorker) the erase ends too, on the new account (B-74)', async ({ browserName }, testInfo) => {
+  test('[CMD-53] [SYNC-17] in a native app’s one-tab worker (no SharedWorker) the erase ends too, on the new account (B-74)', async ({ browserName }, testInfo) => {
     await ownBrowser(testInfo, browserName, async (_, newPage) => {
       const page = await newPage();
       await asInTheMacApp(page);

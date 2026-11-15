@@ -1,6 +1,6 @@
 # Serving Cinnabar's web app
 
-The web app is the same build as the desktop app's, served as static files over HTTPS on a hostname of its own ([SYNC-14], ADR 136, ADR 147). Every device's data and keys live under that origin, so it must never change: pick the hostname once. Any static host works if it sends the build's headers; this is how to serve it from Cloudflare Pages, which reads them from the build's `_headers` file.
+The web app is the same build as the native apps', served as static files over HTTPS on a hostname of its own ([SYNC-14], ADR 136, ADR 147). Every device's data and keys live under that origin, so it must never change: pick the hostname once. Any static host works if it sends the build's headers; this is how to serve it from Cloudflare Pages, which reads them from the build's `_headers` file.
 
 ## What the build holds
 

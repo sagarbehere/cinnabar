@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
 // R-464: a Tauri plugin is two halves, a Rust crate and a JS package, whose IPC shapes change between versions (an rc's
-// did); nothing kept them in step. Each plugin crate the Mac app depends on is paired here with its JS package.
+// did); nothing kept them in step. Each plugin crate the native apps depend on is paired here with its JS package.
 const read = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
 const CARGO = read('apps/app/src-tauri/Cargo.toml');
 const JS = (JSON.parse(read('apps/app/package.json')) as { dependencies: Record<string, string> }).dependencies;
@@ -19,7 +19,7 @@ function tauriCrates(cargo: string): Map<string, string> {
   return new Map([...found].map((m) => [m[1] as string, (m[2] ?? m[3]) as string]));
 }
 
-describe('the Mac app’s Tauri halves in step (R-464)', () => {
+describe('the native apps’ Tauri halves in step (R-464)', () => {
   it('each plugin crate has its JS package at the same version; tauri and @tauri-apps/api share major.minor', () => {
     const crates = tauriCrates(CARGO);
     const plugins = [...crates].filter(([name]) => name.startsWith('tauri-plugin-'));

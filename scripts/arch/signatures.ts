@@ -461,7 +461,7 @@ export const SIGNATURES: Signature[] = [
   { id: 'is-tauri-outside-platform', pattern: /\bisTauri\b|__TAURI_INTERNALS__/, scope: ['apps/*/src/**/*.{ts,vue}'], allowed: ['apps/app/src/platform.ts', 'apps/app/src/host.ts'], owner: 'resolveHost and Host in apps/app/src/host.ts (from the shell\'s shell_offers)' },
   // R-487: since ADR 207 the native shell runs on macOS and iOS, so "the desktop app" no longer names it: "a native app"
   // where every Tauri build is meant, "the Mac app" where the rule is the Mac's alone (which the reviewer reads).
-  { id: 'desktop-app-wording', pattern: /\bdesktop app\b/i, scope: ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'], allowed: [], owner: '"a native app" (host.ts\'s Host) or "the Mac app"' },
+  { id: 'desktop-app-wording', pattern: /\bdesktop app\b/i, scope: ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}', 'docs/spec/*.md', 'infra/**/*.md'], allowed: [], owner: '"a native app" (host.ts\'s Host) or "the Mac app"' },
   // R-138: the browser's platform is read once, by platformName (userAgent, touch points); navigator.platform is deprecated, and
   // a second reading once classed the keys and the device differently.
   { id: 'navigator-platform', pattern: /\bnavigator\.platform\b/, scope: PRODUCT, allowed: [], owner: 'platformName and keyPlatform in packages/core/src/device.ts' },

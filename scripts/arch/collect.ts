@@ -111,7 +111,8 @@ function knip(repo: string, counts: Counts): void {
   }
 }
 
-const SOURCES = ['packages/*/src/**/*.{ts,vue,css}', 'apps/*/src/**/*.{ts,vue}', 'scripts/**/*.{ts,mjs}', TESTS_TS];
+// The spec and infra's Markdown for the signatures that name them (desktop-app-wording, R-487): only a scope naming `.md` reads them.
+const SOURCES = ['packages/*/src/**/*.{ts,vue,css}', 'apps/*/src/**/*.{ts,vue}', 'scripts/**/*.{ts,mjs}', TESTS_TS, 'docs/spec/*.md', 'infra/**/*.md'];
 
 /** Ownership signatures (counted) and every reasoned exception, by rule. */
 function signatures(repo: string, counts: Counts): Hit[] {

@@ -27,11 +27,11 @@ The relay must speak the same Evolu protocol as the app: `package.json` here pin
 
 ## Upgrading Evolu
 
-The relay, the web app and the desktop app are deployed separately, so for a while they may run different Evolu versions (ADR 153). Each Evolu message starts with its protocol version and nothing negotiates it: a client whose protocol differs from the relay's stops syncing through it ("Update needed") and keeps its edits until both match; nothing is lost.
+The relay, the web app and the native apps (the Mac's, iOS's) are deployed separately, so for a while they may run different Evolu versions (ADR 153). Each Evolu message starts with its protocol version and nothing negotiates it: a client whose protocol differs from the relay's stops syncing through it ("Update needed") and keeps its edits until both match; nothing is lost.
 1. Read Evolu's changelog from the version in `package.json` here. Look for a change of the protocol (`protocolVersion`).
 2. Upgrade the app's `@evolu/common` and the relay's packages in one commit (above).
 3. **No protocol change:** update the relay and the apps in any order.
-4. **A protocol change:** update the relay first, then the web app and every desktop app at once; devices sync again as each one updates.
+4. **A protocol change:** update the relay first, then the web app and every native app (the Mac's, and iOS's through its own release) at once; devices sync again as each one updates.
 5. `curl -s https://sync.<your domain>/version` answers the protocol and the `@evolu/common` the relay runs (its log's first line says it too); `npm run deploy:web -- --project <name> --relay wss://sync.<your domain>` compares them with the build's before deploying and warns when the protocols differ.
 6. Once every copy runs the new version: leave two devices open and idle for 10 minutes or more, then edit on each; the change appears on the other within seconds ([SYNC-12]: the connection survives the relay's tunnel dropping idle connections).
 

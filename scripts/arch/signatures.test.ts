@@ -136,6 +136,13 @@ const CASES = {
 const rows = Object.entries(CASES).map(([id, row]) => ({ id, ...row }));
 const signature = (id: string) => SIGNATURES.filter((s) => s.id === id);
 
+describe('desktop-app-wording reads the spec and infra too (review F3 of 3d854a9)', () => {
+  it.each(['docs/spec/ui.md', 'infra/relay/README.md'])('%s', (file) => {
+    expect(scanFile(file, 'Never in the desktop app.', signature('desktop-app-wording')).hits).not.toEqual([]);
+    expect(scanFile(file, 'Never in a native app; on a desktop browser, the arrangement.', signature('desktop-app-wording')).hits).toEqual([]);
+  });
+});
+
 describe('is-tauri-outside-platform: every form of asking for the shell (R-443, review F2 of be4d865)', () => {
   it.each(["const tauri = '__TAURI_INTERNALS__' in window;", "import { isTauri } from '@tauri-apps/api/core';", 'if (isTauri()) keep();'])('catches %s', (line) => {
     expect(scanFile('apps/app/src/storage.ts', line, signature('is-tauri-outside-platform')).hits).not.toEqual([]);

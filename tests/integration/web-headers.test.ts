@@ -5,19 +5,19 @@ import { cspFor, headersFile, IMMUTABLE_PATHS, REVALIDATED_PATHS, webHeaders } f
 const directives = (csp: string) => new Map(csp.split('; ').map((d) => [d.split(' ')[0], d.split(' ').slice(1)]));
 
 describe('the web build’s headers (ADR 147 decision 3)', () => {
-  it('[SYNC-22] the web build’s policy is the Mac app’s less Tauri’s IPC', () => {
-    const mac = directives(cspFor('native'));
+  it('[SYNC-22] the web build’s policy is the native apps’ less Tauri’s IPC', () => {
+    const native = directives(cspFor('native'));
     const web = directives(cspFor('web'));
     expect(web.get('connect-src')).toEqual(["'self'", 'wss:', 'ws://localhost:*', 'ws://127.0.0.1:*']);
-    for (const [name, sources] of mac) if (name !== 'connect-src') expect(web.get(name), name).toEqual(sources);
-    expect([...web.keys()]).toEqual([...mac.keys()]);
+    for (const [name, sources] of native) if (name !== 'connect-src') expect(web.get(name), name).toEqual(sources);
+    expect([...web.keys()]).toEqual([...native.keys()]);
   });
 
   it('[SYNC-22] the development server’s policy adds only the inline styles it injects, and the IPC `tauri dev` uses', () => {
     const dev = directives(cspFor('dev'));
-    const mac = directives(cspFor('native'));
+    const native = directives(cspFor('native'));
     expect(dev.get('style-src')).toEqual(["'self'", "'unsafe-inline'"]);
-    for (const [name, sources] of mac) if (name !== 'style-src') expect(dev.get(name), name).toEqual(sources);
+    for (const [name, sources] of native) if (name !== 'style-src') expect(dev.get(name), name).toEqual(sources);
     expect(cspFor('web')).not.toContain('unsafe-inline');
   });
 
