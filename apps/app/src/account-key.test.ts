@@ -70,6 +70,17 @@ describe('the recovery phrase in the Keychain (ADR 140)', () => {
     expect(await marked.store.read()).toBe('kept');
   });
 
+  it('[SYNC-21] ADR 209 decision 3: a copy in localStorage is this install’s, so its phrase is never forgotten, with no mark or database files (review F3 of 5e1afb3)', async () => {
+    const t = setUp({ keychain: 'kept', local: 'kept', marked: false, databases: false });
+    expect([await t.store.read(), t.keychain(), t.marked(), t.calls]).toEqual(['kept', 'kept', true, ['read_phrase']]);
+  });
+
+  it('[SYNC-21] ADR 209: the mark is kept before the phrase, so a keep that fails partway leaves no unmarked phrase (review F1 of 5e1afb3)', async () => {
+    const t = setUp({ marked: false, denied: true });
+    await expect(t.store.keep('a phrase')).rejects.toThrow('User canceled');
+    expect(t.marked()).toBe(true);
+  });
+
   it('[SYNC-21] a browser keeps it in localStorage', async () => {
     const local = new Map<string, string>();
     const store = browserPhrases({ getItem: (k) => local.get(k) ?? null, setItem: (k, v) => void local.set(k, v) });

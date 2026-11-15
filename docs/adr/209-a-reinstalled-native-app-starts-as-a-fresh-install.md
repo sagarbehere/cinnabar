@@ -25,6 +25,7 @@ iOS keeps an app's Keychain items when the app is deleted. Since ADR 207 unit 4 
 - No half-state: a reinstalled app is a fresh install, as the PWA is when its site data is cleared.
 - Someone whose only device was the deleted app, and who kept no copy of the phrase, can't reach their synced data again: the owner's accepted cost.
 - The Keychain item is deleted by the app itself, so no other app or device is involved.
+- **What it can't tell apart** (review F6 of 5e1afb3): the trigger is "this install's storage is gone", not "the person deleted the app". Storage gone any other way (the OS clearing the webview's data under storage pressure, a Tauri upgrade moving where the webview keeps it) forgets the phrase too, where before it stayed readable (though, without the relay, the account didn't sync back either). B-155's spike checks whether iOS ever clears it; the Mac doesn't clear an app's data by itself.
 
 ## Where this lives
 

@@ -45,9 +45,12 @@ class KeychainError extends Error {
  */
 export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>, origin: string, hasOwnStorage: () => Promise<boolean>): PhraseStore {
   const readKept = async () => (await call<string | null>('read_phrase', { origin })) ?? undefined;
+  // The mark first (review F1 of 5e1afb3): a mark with no phrase is harmless, while a phrase kept with no mark could
+  // read as a removed install's if this install's storage were also gone.
+  const mark = () => earlier.setItem(KEYCHAIN_MARK, '1');
   const keep = async (phrase: string) => {
+    mark();
     await call<void>('keep_phrase', { origin, phrase });
-    earlier.setItem(KEYCHAIN_MARK, '1');
   };
   return {
     read: async () => {
@@ -60,8 +63,8 @@ export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem
             await call<void>('forget_phrase', { origin });
             return undefined;
           }
-          earlier.setItem(KEYCHAIN_MARK, '1'); // an install from before the mark
         }
+        mark(); // an install from before the mark, or one moved from localStorage (review F2 of 5e1afb3)
         if (old) earlier.removeItem(OWNER_KEY);
         return kept;
       }
