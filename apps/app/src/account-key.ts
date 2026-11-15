@@ -1,8 +1,8 @@
-// [SYNC-21] ADR 140: where this device keeps its account's recovery phrase. The Mac app: the macOS Keychain,
-// through the shell's two commands (`src-tauri/src/lib.rs`); a browser, and any other build: localStorage,
+// [SYNC-21] ADR 140: where this device keeps its account's recovery phrase. A shell that offers it (`host.ts`): the
+// OS's Keychain, through the shell's two commands (`src-tauri/src/lib.rs`); a browser, and any other build: localStorage,
 // beside the database in the origin's storage. Only `storage.ts` reads or keeps it.
-import type { PlatformName } from '@cinnabar/core';
 import { invoke } from '@tauri-apps/api/core';
+import type { Host } from './host';
 
 /** Where versions before ADR 140 kept the phrase, and where a browser still does. */
 const OWNER_KEY = 'cinnabar:owner';
@@ -59,9 +59,6 @@ export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem
   };
 }
 
-/**
- * This build's place for the phrase: the Keychain in the Mac app (the shell has its commands only on macOS, and
- * `platformName` tells a Mac from an iPad, which also says "Macintosh"), else `localStorage`.
- */
-export const devicePhrases = (o: { tauri: boolean; platform: PlatformName; origin: string }): PhraseStore =>
-  o.tauri && o.platform === 'Mac' ? keychainPhrases(invoke, localStorage, o.origin) : browserPhrases(localStorage, window);
+/** This build's place for the phrase: the Keychain where the shell has its commands (R-443, `host.ts`), else `localStorage`. */
+export const devicePhrases = (host: Pick<Host, 'keychain'>, origin: string): PhraseStore =>
+  host.keychain ? keychainPhrases(invoke, localStorage, origin) : browserPhrases(localStorage, window);

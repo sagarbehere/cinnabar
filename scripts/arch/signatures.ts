@@ -456,6 +456,9 @@ export const SIGNATURES: Signature[] = [
   },
   // ADR 175 decision 1 (R-298): the page's lifecycle has one owner; everything else hears its `onShown` and `onHidden`.
   { id: 'page-life-listener', pattern: /['"](?:visibilitychange|pagehide|pageshow|freeze|resume)['"]|\bon(?:visibilitychange|pagehide|pageshow|freeze|resume)\b|\bvisibilityState\b/, scope: PRODUCT, allowed: ['apps/app/src/page-life.ts'], owner: 'createPageLife in apps/app/src/page-life.ts (ADR 175): onShown, onHidden, shown' },
+  // R-443 ADR 207 decision 2: a native shell is not one OS; what it offers comes from its own answer, through the host
+  // description. `isTauri` (or Tauri's own `isTauri()`) is Evolu's SharedWorker workaround's (ADR 014), and the host's question.
+  { id: 'is-tauri-outside-platform', pattern: /\bisTauri\b|__TAURI_INTERNALS__/, scope: ['apps/*/src/**/*.{ts,vue}'], allowed: ['apps/app/src/platform.ts', 'apps/app/src/host.ts'], owner: 'resolveHost and Host in apps/app/src/host.ts (from the shell\'s shell_offers)' },
   // R-138: the browser's platform is read once, by platformName (userAgent, touch points); navigator.platform is deprecated, and
   // a second reading once classed the keys and the device differently.
   { id: 'navigator-platform', pattern: /\bnavigator\.platform\b/, scope: PRODUCT, allowed: [], owner: 'platformName and keyPlatform in packages/core/src/device.ts' },

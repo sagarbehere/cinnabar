@@ -10,12 +10,12 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRe
 import { devClock, devSeed, devTimings, exposeFaultHook, jobCeilings, exposeQueueHold, exposeStore, exposeTestReads } from './dev';
 import { afterFault, logRaw, NO_PROBLEMS, reasonOf, withFatal, type Problems } from './errors';
 import { devicePhrases } from './account-key';
-import { isTauri } from './platform';
 import { tauriNotifier } from './tauri-notifier';
 import { browserHost, browserKeeping } from './keep-data';
 import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import type { AppUpdates } from './service-worker';
+import type { Host } from './host';
 import { browserEraseSignal, openStorage, syncAccount } from './storage';
 import { typingOverlayOpen, OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
@@ -29,7 +29,7 @@ import { windowHistory } from './history';
 import { followKeyboard, shownRoom } from './keyboard';
 
 /** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
-const props = defineProps<{ updates: AppUpdates | null; life: PageLife }>();
+const props = defineProps<{ host: Host; updates: AppUpdates | null; life: PageLife }>();
 const store = shallowRef<AppStore | null>(null);
 /** [UI-102] The repeat builder as drawn, worked out once a render (its line reads every task it acts on). */
 const repeatBuilder = computed(() => store.value?.repeatBuilder.props() ?? null);
@@ -48,14 +48,13 @@ const trash = ref<InstanceType<typeof TrashScreen>>();
 // R-138, R-214: the browser read once; the device's name, its keys and the Safari tab ([UI-40]) all come from it.
 const userAgent = navigator.userAgent;
 const thisPlatform = platformName(userAgent, navigator.maxTouchPoints);
-// [UI-23] ADR 171: Join's scanner, in a browser that offers a camera; the desktop app shows codes, it doesn't scan them.
-const camera = !isTauri && typeof navigator.mediaDevices?.getUserMedia === 'function' ? browserCamera(window) : null;
+const camera = props.host.scanner ? browserCamera(window) : null; // [UI-23] ADR 171: Join's scanner, where the host offers one
 const platform = keyPlatform(thisPlatform);
 // [UI-86] Whether key glyphs show, from the last input: none after a touch, until a key.
 const keyGlyphs = windowKeyGlyphs(window);
 const pointer = windowPointer(window, document.documentElement); // [UI-32] [UI-66] a finger's sizes; a row's tags as text (B-78)
-const host = browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent }); // [UI-40] [UI-88]
-markHazedTop(document.documentElement, hazedTop(thisPlatform, host)); // [UI-88] the iPhone check's L1
+const browser = browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent }); // [UI-40] [UI-88]
+markHazedTop(document.documentElement, hazedTop(thisPlatform, browser)); // [UI-88] the iPhone check's L1
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, (id) => store.value?.keyOf(id)); // the store's one formatter, gated (R-281)
 const { area: shownArea, measure: measureShown } = shownRoom(document.documentElement); // [UI-88] K1, B-81: a placed popover's room
@@ -131,7 +130,7 @@ function onKey(e: KeyboardEvent) {
 onMounted(async () => {
   try {
     exposeFaultHook(onFault);
-    const phrases = devicePhrases({ tauri: isTauri, platform: thisPlatform, origin: location.origin }); // [SYNC-21]
+    const phrases = devicePhrases(props.host, location.origin); // [SYNC-21]
     const opened = await openStorage(onFault, phrases);
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
@@ -142,8 +141,8 @@ onMounted(async () => {
     store.value = await createAppStore({
       account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload, signal: browserEraseSignal(), show: (fatal) => (problems.value = withFatal(problems.value, fatal)), eraseWaitMs: devTimings().eraseWaitMs }), // [UI-23] [CMD-53]
       updates: props.updates, // [UI-81]
-      keeping: isTauri || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, host), // [UI-40] ADR 148, ADR 168
-      notifier: isTauri ? tauriNotifier(opened.localState) : null, // [UI-106] [UI-108] macOS's notification centre; none in a browser ([UI-107])
+      keeping: !props.host.keeping || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
+      notifier: props.host.notifier ? tauriNotifier(opened.localState) : null, // [UI-106] [UI-108] the OS's notification centre, where the shell has it ([UI-107])
       ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), download }), onFault,
       textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchMinute: (moved) => void watch(minute.minute, moved), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
     });

@@ -36,12 +36,30 @@ fn open_notification_settings() -> Result<(), String> {
   if status.success() { Ok(()) } else { Err(format!("open exited with {status}")) }
 }
 
+/// R-443 ADR 207 decision 2: what this build of the shell offers, from the same `cfg`s that compile it in (the
+/// `phrase` module, the plugin below, Cargo.toml's target table), so the web code never believes in a command or a
+/// plugin this build lacks. The web code's one reader is `apps/app/src/host.ts`.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShellOffers {
+  os: &'static str,
+  phrase_store: bool,
+  notifier: bool,
+}
+
+#[tauri::command]
+fn shell_offers() -> ShellOffers {
+  ShellOffers { os: std::env::consts::OS, phrase_store: cfg!(target_os = "macos"), notifier: cfg!(target_os = "macos") }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let builder = tauri::Builder::default();
   #[cfg(target_os = "macos")]
   let builder = builder
     .plugin(tauri_plugin_notifications::init())
-    .invoke_handler(tauri::generate_handler![phrase::read_phrase, phrase::keep_phrase, open_notification_settings]);
+    .invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, open_notification_settings]);
+  #[cfg(not(target_os = "macos"))]
+  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);
   builder.run(tauri::generate_context!()).expect("error while running the app");
 }

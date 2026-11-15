@@ -58,7 +58,7 @@ The reviewers looked hard at Phase 6's riskiest rules and found them sound:
 - **Spec/ADR:** Phase 7's ADR (amends [SYNC-21], [UI-23]/ADR 171, [UI-106], [UI-107], ADR 016, ADR 140).
 - **Guard:** a type (`AppOptions` takes the host description; `Notifier` and `PhraseStore` built only from it); signature `is-tauri-outside-platform`.
 - **Lessons:** 1 and 14 (one concept, several owners; "the shell" taken as "macOS"); no guard covered platform checks.
-- **Status:** open
+- **Status:** JS side done (ADR 207 unit 0): `shell_offers` in `lib.rs` (on every target), `host.ts` (`resolveHost` once in `main.ts`; the shell's `os` also `'other'`, for a fork's Linux or Windows build), every gate reads it (the phrase store, the notifier, the scanner, the keeping ask, the service worker), no user-agent sniff; signature `is-tauri-outside-platform`; `isCode` over all of `src-tauri/` but `target/` and `gen/schemas/`. `AppOptions` takes the host when a store reader needs it (unit 3's words per OS); the Rust `cfg`s, the capability's platforms and the configs are unit 1's.
 
 #### R-444 ★ Core's notification words name macOS and write the display name by hand; the button's text isn't its command's title; nothing guards the display-name rule
 - **Severity:** debt (★: breaks a fixed point today; wrong on every phone). Reviewers C-1, U-1, A-4, S-1, S-7.

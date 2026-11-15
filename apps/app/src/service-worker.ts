@@ -7,6 +7,7 @@
 import { UPDATE_CHECK_MS, whileShown, windowTimers, type ShownLife } from '@cinnabar/ui/logic';
 import { registerSW } from 'virtual:pwa-register';
 import { logRaw } from './errors';
+import type { Host } from './host';
 
 export interface AppUpdates {
   /** Calls `listener` once a new version has installed and waits. */
@@ -20,8 +21,8 @@ export interface PageHost extends ShownLife {
   reload: () => void;
 }
 
-export function startServiceWorker(isTauri: boolean, page: PageHost): AppUpdates | null {
-  if (isTauri) return null;
+export function startServiceWorker(host: Pick<Host, 'updates'>, page: PageHost): AppUpdates | null {
+  if (!host.updates) return null;
   const listeners: (() => void)[] = [];
   let waiting = false;
   let registration: ServiceWorkerRegistration | undefined;

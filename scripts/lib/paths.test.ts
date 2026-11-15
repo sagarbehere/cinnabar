@@ -11,7 +11,7 @@ import { docsOnly, E2E_CODE_GLOBS, E2E_SPEC_GLOBS, REPO_ROOT, isSpecTest, PACKAG
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
-    for (const p of ['packages/core/src/tasks.ts', 'packages/ui/src/components/Toast.vue', 'packages/ui/tokens.css', 'apps/app/src/store.ts', 'apps/app/index.html', 'apps/app/src-tauri/tauri.conf.json', 'apps/app/src-tauri/src/main.rs',
+    for (const p of ['packages/core/src/tasks.ts', 'packages/ui/src/components/Toast.vue', 'packages/ui/tokens.css', 'apps/app/src/store.ts', 'apps/app/index.html', 'apps/app/src-tauri/tauri.conf.json', 'apps/app/src-tauri/src/main.rs', 'apps/app/src-tauri/Cargo.toml', 'apps/app/src-tauri/build.rs', 'apps/app/src-tauri/gen/apple/cinnabar_iOS/Info.plist', 'apps/app/src-tauri/gen/apple/cinnabar_iOS/cinnabar_iOS.entitlements', 'apps/app/src-tauri/tauri.ios.conf.json',
       // Every file of a package's or app's source, whatever its kind: the filter grammar and its generated parser too (found 2026-10-16).
       'packages/filter/src/grammar.peggy', 'packages/filter/src/generated/parser.js', 'packages/storage/src/schema.snapshot.json',
       // The seed runs in the app's dev build (ADR 123, Q58 (c)).
@@ -21,7 +21,7 @@ describe('path kinds (ADR 046)', () => {
   });
 
   it('not product code: tests, stories, scripts, docs, generated build output', () => {
-    for (const p of ['packages/core/src/tasks.test.ts', 'packages/ui/src/stories/Toast.story.vue', 'scripts/verify-fast.ts', 'tests/e2e/inbox.spec.ts', 'docs/spec/ui.md', 'apps/app/src-tauri/target/debug/x']) {
+    for (const p of ['packages/core/src/tasks.test.ts', 'packages/ui/src/stories/Toast.story.vue', 'scripts/verify-fast.ts', 'tests/e2e/inbox.spec.ts', 'docs/spec/ui.md', 'apps/app/src-tauri/target/debug/x', 'apps/app/src-tauri/gen/schemas/desktop-schema.json']) {
       expect(isCode(p), p).toBe(false);
     }
     expect(isTestFile('tests/fixtures/dataset.ts')).toBe(true);

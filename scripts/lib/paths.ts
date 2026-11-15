@@ -84,7 +84,7 @@ export const isTestCode = (path: string): boolean => isTestFile(path) || picomat
 /**
  * Product code: what the spec-before-code rule and the review gate watch (ADR 046, Q21). Every file of
  * a package's or app's source, whatever its kind (the filter grammar and its generated parser are
- * product code), an app's page, and the Tauri shell's code and config (they carry security behaviour).
+ * product code), an app's page, and the Tauri shell (it carries security behaviour).
  * Scripts are tooling with their own tests, not product code.
  */
 export function isCode(path: string): boolean {
@@ -92,7 +92,8 @@ export function isCode(path: string): boolean {
   if (/^(packages|apps)\/[^/]+\/src\/./.test(path)) return true;
   if (/^packages\/ui\/tokens\.css$/.test(path)) return true;
   if (/^apps\/[^/]+\/index\.html$/.test(path)) return true;
-  return /^apps\/[^/]+\/src-tauri\/(src\/.+|tauri\.conf\.json|capabilities\/.+)$/.test(path);
+  // R-443 ADR 207 decision 8: all of the shell (Cargo.toml, build.rs, the Xcode project, Info.plist, entitlements) but its build output and generated schemas
+  return /^apps\/[^/]+\/src-tauri\/(?!target\/|gen\/schemas\/)./.test(path);
 }
 
 /** Where tests live. Which of them count for spec IDs is `isSpecTest`/`specTestPaths`, the one way spec-check and arch:check read them. */
