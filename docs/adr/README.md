@@ -208,7 +208,8 @@
 | [204](204-the-repeat-ui.md) | The repeat UI (Phase 6, unit 8) | accepted |
 | [205](205-end-to-end-tests-in-the-full-run-and-the-deploy-needs-one.md) | End-to-end tests run in the full run only; a deploy needs a passing full run | accepted |
 | [206](206-built-in-fields-open-in-the-panel.md) | A built-in field opens in Settings → Properties' panel, its locked parts as text | accepted |
-| [207](207-phase-7-a-universal-ios-app-on-a-free-apple-id-first.md) | Phase 7: one universal iOS app from the same code, on a free Apple ID first; its units, spike and exit | accepted |
+| [207](207-phase-7-a-universal-ios-app-on-a-free-apple-id-first.md) | Phase 7: one universal iOS app from the same code, on a free Apple ID first; its units, spike and exit | accepted; decisions 4 and 9 to be amended by 208 (proposed) |
+| [208](208-the-ios-app-plans-again-when-ios-wakes-it.md) | The iOS app plans again when iOS wakes it in the background (best effort), after a spike | proposed |
 
 ## Rules
 
