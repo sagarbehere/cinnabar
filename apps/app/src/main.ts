@@ -7,10 +7,10 @@ import { resolveHost } from './host';
 import { createPageLife } from './page-life';
 import { startServiceWorker } from './service-worker';
 
-// R-443: what this app runs in and offers, once, before anything decides by it.
-const host = await resolveHost(navigator);
 // [UI-90] ADR 175: the page's lifecycle, its one owner, made first so everything that follows it hears it.
 const life = createPageLife({ doc: document, win: window, locks: navigator.locks, newId: () => crypto.randomUUID() });
+// R-443: what this app runs in and offers, once, before anything decides by it.
+const host = await resolveHost(navigator);
 // [UI-39] [UI-81] The service worker, and the new versions it reports to the app; looked for again when the window is shown.
 const updates = startServiceWorker(host, { shown: life.shown, onShown: life.onShown, onHidden: life.onHidden, reload: () => location.reload() });
 createApp(App, { host, updates, life }).mount('#app');

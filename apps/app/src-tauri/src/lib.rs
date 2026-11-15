@@ -36,9 +36,10 @@ fn open_notification_settings() -> Result<(), String> {
   if status.success() { Ok(()) } else { Err(format!("open exited with {status}")) }
 }
 
-/// R-443 ADR 207 decision 2: what this build of the shell offers, from the same `cfg`s that compile it in (the
-/// `phrase` module, the plugin below, Cargo.toml's target table), so the web code never believes in a command or a
-/// plugin this build lacks. The web code's one reader is `apps/app/src/host.ts`.
+/// R-443 ADR 207 decision 2: what this build of the shell offers, so the web code never believes in a command or a
+/// plugin this build lacks. Each `cfg!` repeats the predicate of the `#[cfg]` that compiles the thing in (the `phrase`
+/// module, the plugin in `run`, Cargo.toml's target table): a change to one changes its twin (ADR 207 unit 1 widens
+/// them to iOS). The web code's one reader is `apps/app/src/host.ts`.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ShellOffers {

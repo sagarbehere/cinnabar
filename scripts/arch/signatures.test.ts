@@ -135,6 +135,16 @@ const CASES = {
 const rows = Object.entries(CASES).map(([id, row]) => ({ id, ...row }));
 const signature = (id: string) => SIGNATURES.filter((s) => s.id === id);
 
+describe('is-tauri-outside-platform: every form of asking for the shell (R-443, review F2 of be4d865)', () => {
+  it.each(["const tauri = '__TAURI_INTERNALS__' in window;", "import { isTauri } from '@tauri-apps/api/core';", 'if (isTauri()) keep();'])('catches %s', (line) => {
+    expect(scanFile('apps/app/src/storage.ts', line, signature('is-tauri-outside-platform')).hits).not.toEqual([]);
+  });
+  it('lets the host through, and a reading in platform.ts and host.ts', () => {
+    expect(scanFile('apps/app/src/storage.ts', 'const phrases = devicePhrases(host, origin);', signature('is-tauri-outside-platform')).hits).toEqual([]);
+    for (const file of ['apps/app/src/platform.ts', 'apps/app/src/host.ts']) expect(scanFile(file, 'const offers = isTauri ? ask() : null;', signature('is-tauri-outside-platform')).hits, file).toEqual([]);
+  });
+});
+
 describe('every ownership signature catches one form and lets its nearest legitimate form through (R-164, lesson 8)', () => {
   it('has a row for every signature, and every row names one', () => {
     expect(Object.keys(CASES).sort()).toEqual(SIGNATURES.map((s) => s.id).sort());

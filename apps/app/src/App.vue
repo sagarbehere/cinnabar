@@ -10,7 +10,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRe
 import { devClock, devSeed, devTimings, exposeFaultHook, jobCeilings, exposeQueueHold, exposeStore, exposeTestReads } from './dev';
 import { afterFault, logRaw, NO_PROBLEMS, reasonOf, withFatal, type Problems } from './errors';
 import { devicePhrases } from './account-key';
-import { tauriNotifier } from './tauri-notifier';
+import { deviceNotifier } from './tauri-notifier';
 import { browserHost, browserKeeping } from './keep-data';
 import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
@@ -142,7 +142,7 @@ onMounted(async () => {
       account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload, signal: browserEraseSignal(), show: (fatal) => (problems.value = withFatal(problems.value, fatal)), eraseWaitMs: devTimings().eraseWaitMs }), // [UI-23] [CMD-53]
       updates: props.updates, // [UI-81]
       keeping: !props.host.keeping || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
-      notifier: props.host.notifier ? tauriNotifier(opened.localState) : null, // [UI-106] [UI-108] the OS's notification centre, where the shell has it ([UI-107])
+      notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
       ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), download }), onFault,
       textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchMinute: (moved) => void watch(minute.minute, moved), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
     });

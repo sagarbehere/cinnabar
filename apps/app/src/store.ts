@@ -63,11 +63,11 @@ export interface AppOptions {
   newAccount: boolean;
   /** [UI-23] This device's account: its phrase, its relay as opened, and how it syncs and joins (`storage.ts`). */
   account: SyncAccount & { relay: string | null; paused: boolean };
-  /** [UI-40] The browser's half of keeping the data (`keep-data.ts`); null in the desktop app, or where nothing lasts. */
+  /** [UI-40] The browser's half of keeping the data (`keep-data.ts`); null in a native app (the host's `keeping`), or where nothing lasts. */
   keeping: DataKeeping | null;
-  /** [UI-106] [UI-108] The OS's half of reminders (`notifier.ts`): the Mac app's; null in a browser ([UI-107]). */
+  /** [UI-106] [UI-108] The OS's half of reminders (`notifier.ts`): the shell's, where the host offers one; null in a browser ([UI-107]). */
   notifier: Notifier | null;
-  /** [UI-81] The service worker's new versions (`service-worker.ts`); null in the desktop app. */
+  /** [UI-81] The service worker's new versions (`service-worker.ts`); null in a native app (the host's `updates`). */
   updates: AppUpdates | null;
   /** [UI-73] A write storage reported failed (`StorageWriteError`, Q72): the banner. Required, so none is dropped (R-340). */
   onFault: (fault: StorageFault) => void;

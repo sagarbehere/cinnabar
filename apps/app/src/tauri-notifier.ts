@@ -1,4 +1,4 @@
-// [UI-106] [UI-108] The Mac app's notifier (ADR 200 decision 49): reminders scheduled with macOS's notification centre
+// [UI-106] [UI-108] The shell's notifier (ADR 200 decision 49): reminders scheduled with the OS's notification centre
 // through tauri-plugin-notifications, which fires them with the app closed. The OS's pending list carries no data of
 // ours, so which reminder each number is (its key) is kept on this device beside it (`REMINDER_KEYS`, D147): the OS's
 // list says which numbers are still to come, the kept keys what each is; a number with no key reads as unwanted.
@@ -9,9 +9,13 @@ import { clickData, readLocal, REMINDER_KEYS, updateLocal, type NotifyPermission
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { cancel, cancelAll, isPermissionGranted, onNotificationClicked, pending, requestPermission, Schedule, sendNotification } from '@choochmeque/tauri-plugin-notifications-api';
 import { invoke } from '@tauri-apps/api/core';
+import type { Host } from './host';
 import type { Notifier } from './notifier';
 
-export function tauriNotifier(localState: LocalState): Notifier {
+/** This device's notifier: the shell's, where the host offers one (R-443); none in a browser ([UI-107]). */
+export const deviceNotifier = (host: Pick<Host, 'notifier'>, localState: LocalState): Notifier | null => (host.notifier ? tauriNotifier(localState) : null);
+
+function tauriNotifier(localState: LocalState): Notifier {
   /** The kept keys, changed under the windows' lock (`updateLocal`). */
   const keep = (change: (keys: Record<string, string>) => Record<string, string>) =>
     updateLocal(localState, REMINDER_KEYS, (kept) => ({ keep: change({ ...kept }), answer: undefined }));

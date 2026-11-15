@@ -244,9 +244,9 @@ export function createAppState(o: AppStateStart) {
     ask: null as null | (SubtasksQuestion & { again?: CompleteAgain; target: Target }),
     /** [UI-81] A new version of the web app waits: the banner shows, or × hid it until the next launch; null otherwise. */
     update: null as UpdateState | null,
-    /** [UI-106] [UI-108] Notifications on this device (the Mac app's): the switch, what the OS says, and whether the plan is full. */
+    /** [UI-106] [UI-108] Notifications on this device (where the host offers a notifier): the switch, what the OS says, and whether the plan is full. */
     notify: { on: false, permission: null as NotifyPermission | null, full: false },
-    /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in the desktop app. */
+    /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in a native app. */
     keep: null as KeepState | null,
     ...phoneState(o.phone, o.finger),
     /** [UI-93] The question before erasing this device's data, while it's open. */

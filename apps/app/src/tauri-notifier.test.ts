@@ -21,11 +21,21 @@ vi.mock('@choochmeque/tauri-plugin-notifications-api', () => ({
   onNotificationClicked: async (cb: (n: { id: number; data?: Record<string, string> }) => void) => void (os.clicked = cb),
 }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: async (command: string) => void os.opened.push(command) }));
-const { tauriNotifier } = await import('./tauri-notifier');
+const { deviceNotifier } = await import('./tauri-notifier');
+/** The notifier of a host that offers one (R-443: built only from the host). */
+function tauriNotifier(localState: ReturnType<typeof createMemoryLocalState>) {
+  const n = deviceNotifier({ notifier: true }, localState);
+  if (!n) throw new Error('a host that offers a notifier builds one');
+  return n;
+}
 
 const reminder = (title: string): Reminder => ({ at: '2026-11-17T08:00:00.000Z', title, body: 'Due at 09:00', opens: { kind: 'task', taskId: title, kinds: ['due'], occurrence: null } });
 
-describe('[UI-108] the Mac app’s notifier (D147)', () => {
+describe('[UI-108] the shell’s notifier (D147)', () => {
+  it('[UI-107] none where the host offers none (a browser, or a shell built without the plugin)', () => {
+    expect(deviceNotifier({ notifier: false }, createMemoryLocalState())).toBeNull();
+  });
+
   beforeEach(() => {
     os.held.clear();
     os.ours.clear();

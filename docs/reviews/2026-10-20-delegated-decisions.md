@@ -1068,3 +1068,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** every core and filter test (141 files: about 88 CPU-seconds, 9 s on the Mac, per zone, so about 4 minutes of CPU over three zones in every tier); those that read dates or times: import a module of dates, times, the clock, reminders or repeats, make a clock, an instant or a JS `Date`, ask `Intl` or `toLocale…`, or name a time zone (38 files after review F2 of 410972f: about 24 CPU-seconds, 5 s, per zone).
 - **Picked:** the second, `READS_TIME` in `vitest.config.ts` over filter's, core's and ui logic's tests, in every tier as before; `tests/integration/three-zones.test.ts` holds the four old files and three of Phase 6's in it and tests the pattern both ways.
 - **Why:** a reader of the host's zone sits where dates and times are handled, and those files say so in their imports; the whole of core would quadruple the cost for tests that never touch a date. All 38 pass in Kolkata, UTC and Los Angeles today.
+
+## D163 — when `AppOptions` takes the host description (R-443, ADR 207 decision 2's guard, 2026-11-15)
+
+- **Question:** the guard says `AppOptions` takes the host and the notifier and phrase store are built only from it; in unit 0 nothing in the store reads the host.
+- **Options:** pass `host` into `AppOptions` now, unread; move the notifier's construction into the store; build both only from the host in the app's wiring and add `host` to `AppOptions` with its first reader.
+- **Picked:** the third: `devicePhrases(host, …)` and `deviceNotifier(host, …)` are the only ways to build them (`tauriNotifier` no longer exported); `AppOptions` takes the host in unit 3, with the words per OS (B-153).
+- **Why:** an option no code reads is dead code (rule 6); the store tests inject fake notifiers, which stay as they are; the type half that matters (nothing builds the shell's notifier or Keychain store but from the host) holds now.
