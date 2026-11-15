@@ -77,9 +77,7 @@ pub fn run() {
   let builder = tauri::Builder::default();
   #[cfg(apple)]
   let builder = builder.plugin(tauri_plugin_notifications::init());
-  #[cfg(target_os = "macos")]
-  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, open_notification_settings]);
-  #[cfg(target_os = "ios")]
+  #[cfg(apple)]
   let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, open_notification_settings]);
   #[cfg(not(apple))]
   let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);

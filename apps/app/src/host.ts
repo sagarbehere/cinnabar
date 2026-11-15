@@ -5,8 +5,6 @@ import type { NotifyOs } from '@cinnabar/core';
 import { invoke } from '@tauri-apps/api/core';
 import { isTauri } from './platform';
 
-type Shell = { kind: 'browser' } | { kind: 'tauri'; os: 'macos' | 'ios' | 'other' };
-
 /** The shell's answer to `shell_offers`: its OS (Rust's `std::env::consts::OS`) and what that build compiled in. */
 export interface ShellOffers {
   os: string;
@@ -14,8 +12,8 @@ export interface ShellOffers {
   notifier: boolean;
 }
 
+/** What this app runs in offers; a field joins it with its first reader (R-490). */
 export interface Host {
-  shell: Shell;
   /** [SYNC-21] ADR 140: the phrase in the OS's keychain, through the shell's commands; else in `localStorage`. */
   keychain: boolean;
   /** [UI-106] [UI-108] reminders the OS fires with the app closed, through the shell's notifications plugin: that OS, as its words name it; none in a browser ([UI-107]). */
@@ -34,9 +32,9 @@ const NOTIFY_OS = { macos: 'macOS', ios: 'iOS', other: null } as const satisfies
 
 /** The host from the shell's answer (none in a browser) and what the browser offers. */
 export function hostOf(offers: ShellOffers | null, browser: { camera: boolean }): Host {
-  if (!offers) return { shell: { kind: 'browser' }, keychain: false, notifier: null, scanner: browser.camera, updates: true, keeping: true };
+  if (!offers) return { keychain: false, notifier: null, scanner: browser.camera, updates: true, keeping: true };
   const os = shellOs(offers.os);
-  return { shell: { kind: 'tauri', os }, keychain: offers.phraseStore, notifier: offers.notifier ? NOTIFY_OS[os] : null, scanner: os === 'ios' && browser.camera, updates: false, keeping: false };
+  return { keychain: offers.phraseStore, notifier: offers.notifier ? NOTIFY_OS[os] : null, scanner: os === 'ios' && browser.camera, updates: false, keeping: false };
 }
 
 /** This launch's host: asks the shell, if there is one. */

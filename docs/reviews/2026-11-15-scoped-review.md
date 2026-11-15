@@ -66,7 +66,7 @@ Read first:
   2. Add a test in `tests/integration/tauri-config.test.ts` that reads Cargo.toml's target table, build.rs's `matches!` and the capability's `platforms`, and checks that they name the same OSes.
 - **Spec/ADR:** none.
 - **Guard:** that test.
-- **Status:** open
+- **Status:** done (this unit): one `#[cfg(apple)]` handler line in lib.rs; `tauri-config.test.ts` holds Cargo.toml's target table, build.rs's `cfg(apple)` and the capability's `platforms` to the same OSes (fails when the capability drops `iOS`).
 
 #### R-489 The iOS app's Info.plist keys live in three committed files, and none of them is named as the place an author writes a key
 - **Severity:** minor
@@ -83,7 +83,7 @@ Read first:
   2. Say in ADR 207's *As built* which file an author edits.
 - **Spec/ADR:** a line in ADR 207's *As built*.
 - **Guard:** that test.
-- **Status:** open
+- **Status:** done (this unit): `Info.ios.plist` is where an author writes a key (ADR 207's *As built*); a test holds the committed Info.plist to it and to project.yml's `info.properties` (fails when a value drifts).
 
 #### R-490 `Host.shell` has no reader, and "host" now names six different things in `apps/app/src`
 - **Severity:** minor
@@ -104,7 +104,7 @@ Read first:
   3. Leave `PageHost` and the sync and history `host` parameters as they are. They are local parameter names, not types beside `Host`.
 - **Spec/ADR:** none.
 - **Guard:** the type. Knip's or ESLint's unused-member checks don't see an unread field of an object literal, so a reviewer item: a new `Host` field names its reader.
-- **Status:** open
+- **Status:** done (this unit): `Host.shell` dropped (a field joins `Host` with its first reader, its doc says); keep-data's `BrowserHost`/`browserHost` are `BrowserFacts`/`browserFacts`.
 
 #### R-491 Whether the scanner is offered is decided by the OS in TypeScript, while what makes it work is the shell's: nothing ties the iOS scanner to its camera string
 - **Severity:** minor
@@ -116,7 +116,7 @@ Read first:
 - **Steps:** the smaller step is the test, in `tauri-config.test.ts`: `hostOf({ os: 'ios', … }).scanner` is true only while `Info.ios.plist` has `NSCameraUsageDescription`. The fuller step is `shell_offers`' `scanner`, which `hostOf` reads.
 - **Spec/ADR:** none ([UI-23] already says the iOS app scans).
 - **Guard:** that test.
-- **Status:** open
+- **Status:** done (this unit), the smaller step: the same test checks `Info.ios.plist` carries `NSCameraUsageDescription`, which `hostOf`'s iOS scanner needs.
 
 #### R-492 R-479's comment in `date-signatures.ts` sits above R-477's signature, and `raw-timestamp-read` has none
 - **Severity:** minor
@@ -129,4 +129,4 @@ Read first:
 - **Steps:** move `:17-19` to just above `:25`.
 - **Spec/ADR:** none.
 - **Guard:** none worth a check; minor.
-- **Status:** open
+- **Status:** done (this unit): R-479's comment above `raw-timestamp-read`.

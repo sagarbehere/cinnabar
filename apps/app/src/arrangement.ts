@@ -3,7 +3,7 @@
 // the window its size; the store is told, and no component asks again. And the main pointer (`windowPointer`).
 import type { PlatformName } from '@cinnabar/core';
 import { ref } from 'vue';
-import type { BrowserHost } from './keep-data';
+import type { BrowserFacts } from './keep-data';
 
 export interface Arrangement {
   /** Whether it is the phone's arrangement now. */
@@ -69,9 +69,9 @@ export function windowPointer(win: Pick<Window, 'matchMedia'>, root: Element): P
 /**
  * [UI-88] The iPhone check's L1: an iPhone's installed app, where iOS 27 hazes the page's top below the status bar whatever
  * the page says; the root is marked (`data-hazed-top`), and the tokens leave the room there, held upright (`--top-haze`).
- * From the one reading of the platform (core's `platformName`) and of being installed (`browserHost`), any browser's.
+ * From the one reading of the platform (core's `platformName`) and of being installed (`browserFacts`), any browser's.
  */
-export const hazedTop = (platform: PlatformName, host: Pick<BrowserHost, 'installed'>): boolean => platform === 'iPhone' && host.installed;
+export const hazedTop = (platform: PlatformName, host: Pick<BrowserFacts, 'installed'>): boolean => platform === 'iPhone' && host.installed;
 
 /** Marks the root when `hazedTop`. */
 export const markHazedTop = (root: Pick<Element, 'toggleAttribute'>, hazed: boolean): void => void root.toggleAttribute('data-hazed-top', hazed);

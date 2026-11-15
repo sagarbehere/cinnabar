@@ -11,7 +11,7 @@ import { devClock, devSeed, devTimings, exposeFaultHook, jobCeilings, exposeQueu
 import { afterFault, logRaw, NO_PROBLEMS, reasonOf, withFatal, type Problems } from './errors';
 import { devicePhrases } from './account-key';
 import { deviceNotifier } from './tauri-notifier';
-import { browserHost, browserKeeping } from './keep-data';
+import { browserFacts, browserKeeping } from './keep-data';
 import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import type { AppUpdates } from './service-worker';
@@ -53,7 +53,7 @@ const platform = keyPlatform(thisPlatform);
 // [UI-86] Whether key glyphs show, from the last input: none after a touch, until a key.
 const keyGlyphs = windowKeyGlyphs(window);
 const pointer = windowPointer(window, document.documentElement); // [UI-32] [UI-66] a finger's sizes; a row's tags as text (B-78)
-const browser = browserHost({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent }); // [UI-40] [UI-88]
+const browser = browserFacts({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent }); // [UI-40] [UI-88]
 markHazedTop(document.documentElement, hazedTop(thisPlatform, browser)); // [UI-88] the iPhone check's L1
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, (id) => store.value?.keyOf(id)); // the store's one formatter, gated (R-281)

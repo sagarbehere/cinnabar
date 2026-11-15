@@ -5,7 +5,7 @@ import { fixedClock, openTestCore, type TestCore } from '@cinnabar/core/testing'
 import type { StorageAdapter, StorageFault, SyncStatus } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { startTextSize, startTheme } from '@cinnabar/ui/logic';
-import { browserKeeping, type BrowserHost } from '../keep-data';
+import { browserKeeping, type BrowserFacts } from '../keep-data';
 import { createAppStore, type AppOptions, type AppStore } from '../store';
 import type { HistoryHost } from './phone-history';
 import { selectedKey } from './property-settings';
@@ -104,13 +104,13 @@ export function testAccount(o: { relay?: string | null; paused?: boolean; join?:
 }
 
 /** A browser on a Mac, no Safari tab on iOS ([UI-40], ADR 168). */
-export const DESKTOP_BROWSER: BrowserHost = { iosSafari: false, ios: false, installed: false };
+export const DESKTOP_BROWSER: BrowserFacts = { iosSafari: false, ios: false, installed: false };
 
 /**
  * [UI-40] A browser for `keeping`: it keeps the data once `grant` is on (or `persisted`), and `asks` counts the asks.
  * `answer` holds an ask until the test settles it, as Firefox waits for the person.
  */
-export function testKeeping(o: { persisted?: boolean; grant?: boolean; denied?: boolean; held?: boolean; host?: BrowserHost } = {}) {
+export function testKeeping(o: { persisted?: boolean; grant?: boolean; denied?: boolean; held?: boolean; host?: BrowserFacts } = {}) {
   let persisted = o.persisted ?? false;
   const pending: ((granted: boolean) => void)[] = [];
   const browser = {

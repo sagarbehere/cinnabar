@@ -47,4 +47,27 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     expect(new Set([...values(yml, 'iOS'), ...values(pbx, 'IPHONEOS_DEPLOYMENT_TARGET')])).toEqual(new Set([tauriIosConfig().bundle.iOS.minimumSystemVersion]));
     expect(`${yml}${pbx}${apple('cinnabar_iOS/Info.plist')}`).not.toMatch(/DEVELOPMENT_TEAM|developmentTeam/); // decision 6
   });
+
+  it('R-488: Cargo.toml’s target table, build.rs’s `cfg(apple)` and the notifications capability name the same native OSes', () => {
+    const tauri = (path: string) => readFileSync(join(REPO_ROOT, 'apps/app/src-tauri', path), 'utf8');
+    const cargo = [...(/\[target\.'cfg\(any\(([^)]*)\)\)'\.dependencies\]/.exec(tauri('Cargo.toml'))?.[1] ?? '').matchAll(/target_os = "(\w+)"/g)].map((m) => m[1]);
+    const build = [...(/matches!\(os\.as_deref\(\), Ok\(([^)]*)\)\)/.exec(tauri('build.rs'))?.[1] ?? '').matchAll(/"(\w+)"/g)].map((m) => m[1]);
+    const capability = (JSON.parse(tauri('capabilities/notifications.json')) as { platforms: string[] }).platforms.map((p) => p.toLowerCase());
+    expect(cargo.sort()).toEqual(['ios', 'macos']);
+    expect(build.sort()).toEqual(cargo);
+    expect(capability.sort()).toEqual(cargo);
+  });
+
+  it('R-489, R-491: Info.ios.plist holds every Info.plist key of ours, and the committed Info.plist holds them; the scanner’s camera string is among them', () => {
+    const plistKeys = (text: string) => new Map([...text.matchAll(/<key>([^<]+)<\/key>\s*(<string>[^<]*<\/string>|<(?:true|false)\/>|<array>[\s\S]*?<\/array>)/g)].map((m) => [m[1] ?? '', (m[2] ?? '').replace(/\s+/g, '')] as const));
+    const ours = plistKeys(readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/Info.ios.plist'), 'utf8'));
+    const built = plistKeys(readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/gen/apple/cinnabar_iOS/Info.plist'), 'utf8'));
+    for (const [key, value] of ours) expect(built.get(key), key).toBe(value);
+    // Every other key is Xcode's own (`CFBundle…`) or `tauri ios init`'s, from project.yml's `info.properties`.
+    const yml = readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/gen/apple/project.yml'), 'utf8');
+    const generated = new Set([...(/properties:\n((?: {8}.*\n)+)/.exec(yml)?.[1] ?? '').matchAll(/^ {8}([\w~]+):/gm)].map((m) => m[1]));
+    for (const key of built.keys()) if (!ours.has(key)) expect(key.startsWith('CFBundle') || generated.has(key), key).toBe(true);
+    // R-491: the iOS app offers Join's scanner (`hostOf`) only with the string iOS asks before opening the camera.
+    expect(ours.has('NSCameraUsageDescription')).toBe(true);
+  });
 });
