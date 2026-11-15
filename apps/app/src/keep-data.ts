@@ -1,5 +1,5 @@
 // [UI-40] The browser's half of keeping the data (ADR 148): what it says now, and asking it. Only where the data
-// lasts at all: the desktop app keeps it like any app, and a window that can't store has [UI-73]'s banner instead.
+// lasts at all: a native app keeps it like any app, and a window that can't store has [UI-73]'s banner instead.
 import { isIos, isIosSafari, type KeepState, type PlatformName } from '@cinnabar/core';
 
 export interface DataKeeping {

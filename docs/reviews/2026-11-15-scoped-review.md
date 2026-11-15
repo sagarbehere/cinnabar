@@ -51,7 +51,7 @@ Read first:
 - **Spec/ADR:** spec edits. [UI-107]'s words need the owner's answer: until Phase 7's exit the iOS app reaches only the throwaway account, so should the browser keep saying "the Mac app" until then, or name both apps now?
 - **Guard:** a signature, `desktop-app-wording`: `\bdesktop app\b` in `packages/*/src`, `apps/*/src` and `docs/spec`, allowed nowhere. The phrase can't tell the Mac app from a native app any more, and "the desktop's arrangement" is a different phrase that passes. "The Mac app" can't be told apart by a check; the reviewer reads each new one.
 - **Lessons:** 1 (the class fixed only where it was named: the sweep searched one word of the idea) and 14. R-443's guard (`is-tauri-outside-platform`) sees code, not words.
-- **Status:** open
+- **Status:** done but [UI-107]'s words (this unit): [SYNC-17], [SYNC-18], [SYNC-22], [UI-39], [UI-40], [UI-81], [UI-82], [UI-109], [CMD-53] say "a native app" (or "the OS"); the comments, the owners' row and Cargo.toml's description; the CSP target `'native'`; signature `desktop-app-wording`. [UI-107] and `NOTIFY_WORDS.browser` wait on the owner (OQ-29).
 
 #### R-488 The native platforms are stated in four places, and only two of them are tied together: the capability's list can drift, and lib.rs writes the same command list twice
 - **Severity:** minor

@@ -214,9 +214,9 @@ export interface CommandContext {
   syncing?: boolean;
   /** [UI-78] Sync is paused on this device. */
   syncPaused?: boolean;
-  /** [UI-40] In a browser that can store data: whether it keeps it for good. Absent in the desktop app. */
+  /** [UI-40] In a browser that can store data: whether it keeps it for good. Absent in a native app. */
   keepData?: KeepState;
-  /** [UI-81] A new version of the web app waits: the banner shows, or × hid it. Absent otherwise, and in the desktop app. */
+  /** [UI-81] A new version of the web app waits: the banner shows, or × hid it. Absent otherwise, and in a native app. */
   update?: UpdateState;
   ui?: UiActions;
   device?: DeviceActions;

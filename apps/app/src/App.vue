@@ -28,7 +28,7 @@ import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
 import { followKeyboard, shownRoom } from './keyboard';
 
-/** [UI-81] The service worker's new versions (`main.ts`); null in the desktop app. */
+/** [UI-81] The service worker's new versions (`main.ts`); null in a native app. */
 const props = defineProps<{ host: Host; updates: AppUpdates | null; life: PageLife }>();
 const store = shallowRef<AppStore | null>(null);
 /** [UI-102] The repeat builder as drawn, worked out once a render (its line reads every task it acts on). */

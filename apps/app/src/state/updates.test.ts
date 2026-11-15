@@ -55,7 +55,7 @@ describe('a new version that waits', () => {
     expect(u.calls).toEqual(['apply']);
   });
 
-  it('[UI-81] the desktop app has none: neither command runs', async () => {
+  it('[UI-81] a native app has none: neither command runs', async () => {
     const { store } = await createTestStore({ updates: null });
     await store.run('app.update');
     expect(store.state.toast?.message).toBe('Couldn’t finish “Reload to update”.');

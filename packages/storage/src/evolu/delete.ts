@@ -1,5 +1,5 @@
-// ADR 176 decision 4 (D57): deletes a closed database's files from the browser's origin-private file system, which the
-// Mac app's webview uses too, until the app moves to Evolu's own `deleteDatabase` (in 8.26.0; `todo()` before: B-21). This reaches
+// ADR 176 decision 4 (D57): deletes a closed database's files from the browser's origin-private file system, which a
+// native app's webview uses too, until the app moves to Evolu's own `deleteDatabase` (in 8.26.0; `todo()` before: B-21). This reaches
 // under Evolu in two places, both read from its code: an account's database is a pool of sync access handles in the
 // directory `.<name>` (`@evolu/web`'s `createWasmSqliteDriver`), and every Evolu worker takes the lock
 // `evolu-leaderlock-<name>` before it opens that pool (`@evolu/common`'s `acquireLeaderLock`).

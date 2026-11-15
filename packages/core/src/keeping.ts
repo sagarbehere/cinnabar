@@ -1,6 +1,6 @@
 // [UI-40] Whether the browser keeps this device's data for good (ADR 148): the states, their words in
 // Settings → Data, and the note a join leaves for the joined account to ask once it has opened. Reading
-// the state and asking are the web platform's (`apps/app/src/keep-data.ts`); the desktop app has neither.
+// the state and asking are the web platform's (`apps/app/src/keep-data.ts`); a native app has neither.
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { APP_DISPLAY_NAME } from './app-info';
 import { localValue, updateLocal, writeLocal } from './local-value';

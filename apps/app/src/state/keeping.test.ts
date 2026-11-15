@@ -7,7 +7,7 @@ import { createTestStore, DESKTOP_BROWSER, testAccount, testKeeping } from './te
 // [UI-40] Keeping the data in a browser (ADR 148): the state Settings → Data shows, and when the app asks.
 
 describe('keeping the data in a browser (ADR 148)', () => {
-  it('[UI-40] the desktop app has none of it: no state, no command, and Start syncing asks nothing; a join’s note is taken', async () => {
+  it('[UI-40] a native app has none of it: no state, no command, and Start syncing asks nothing; a join’s note is taken', async () => {
     const localState = createMemoryLocalState();
     await askToKeepOnOpen(localState);
     const { store } = await createTestStore({ localState, keeping: null });

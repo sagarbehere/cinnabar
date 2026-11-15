@@ -7,7 +7,7 @@ import { cspFor } from './csp';
 
 /** ADR 093: the built app's Content-Security-Policy (`csp.ts`). Only the built app: `tauri dev` serves Vite's
  * development server (`devCsp: null`), which sends the development policy itself. */
-export const APP_CSP = cspFor('mac');
+export const APP_CSP = cspFor('native');
 
 export const tauriConfig = () => ({
   $schema: '../../../node_modules/@tauri-apps/cli/config.schema.json',

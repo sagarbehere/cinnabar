@@ -40,7 +40,7 @@ export interface SyncDeps extends Pick<SectionDeps, 'core' | 'post' | 'run' | 'r
   /** Settings → Sync, behind the dialog (inside a job). */
   openSettings: (section: 'sync') => Promise<void>;
   toast: (text: string) => void;
-  /** [UI-40] Asks the browser to keep the data (ADR 148), outside the queue; nothing in the desktop app. */
+  /** [UI-40] Asks the browser to keep the data (ADR 148), outside the queue; nothing in a native app. */
   askToKeep: () => void;
   /** [UI-76] How long a lost connection reads as syncing, when a test shortens it (`devTimings`). */
   lostGraceMs?: number;

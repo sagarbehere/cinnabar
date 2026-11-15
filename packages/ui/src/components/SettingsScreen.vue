@@ -68,7 +68,7 @@ const props = defineProps<{
   paused?: boolean | undefined;
   /** [UI-82] Which build this window runs, as core words it (ADR 150). */
   version?: string | undefined;
-  /** [UI-40] In a browser: whether it keeps the data, as core words it (ADR 148); absent in the desktop app. */
+  /** [UI-40] In a browser: whether it keeps the data, as core words it (ADR 148); absent in a native app. */
   keep?: KeepWords | null | undefined;
 }>();
 const emit = defineEmits<{

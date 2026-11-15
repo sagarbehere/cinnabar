@@ -1,5 +1,5 @@
 /// <reference types="vite-plugin-pwa/client" />
-// [UI-39] The service worker (ADR 147 decision 2), registered only in a browser: the desktop app loads its files
+// [UI-39] The service worker (ADR 147 decision 2), registered only in a browser: a native app loads its files
 // from itself, and Vite's development server has none (vite-plugin-pwa's register is a no-op there). [UI-81] A new
 // version waits for the person (decisions 5, 6): `onWaiting` says one has installed, `apply` hands over and reloads;
 // an open window looks for one every 15 minutes while visible, and each time it is shown again (ADR 147 decision 5, as

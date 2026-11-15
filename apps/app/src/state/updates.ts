@@ -1,5 +1,5 @@
 // [UI-81] A new version of the web app that waits (ADR 147 decision 6): the banner shows until *Reload* or ×, and ×
-// hides it until the app next launches. The worker's side is `service-worker.ts`; none in the desktop app.
+// hides it until the app next launches. The worker's side is `service-worker.ts`; none in a native app.
 import type { AppUpdates } from '../service-worker';
 import type { SectionDeps } from '../runner';
 import type { LeaveTo } from '../screen-keys';

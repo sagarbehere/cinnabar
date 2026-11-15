@@ -18,7 +18,7 @@ let windowDeps: ReturnType<typeof createEvoluDeps> | null = null;
 /**
  * [SYNC-17] Opens a database through this window's one set of Evolu deps, made at the first open and never disposed, as
  * Evolu asks (`createEvoluDeps`: once per platform, disposed only at shutdown): every database the window opens (its
- * account, one being joined, the new one an erase makes) is a tenant of the same SharedWorker. In the Mac app that
+ * account, one being joined, the new one an erase makes) is a tenant of the same SharedWorker. In a native app that
  * worker is Evolu's one-tab fallback, whose lock only one set of deps holds; a second set never started (B-74).
  */
 export const openEvoluWeb = (o: OpenEvoluOptions): Promise<OpenedEvolu> =>

@@ -4,12 +4,12 @@
 import { THIS_MACHINE_HOSTS } from '../../packages/core/src/relay-hosts';
 
 /** Where the app runs: the Mac app, the web build, or Vite's development server (the end-to-end tests). */
-export type CspTarget = 'mac' | 'web' | 'dev';
+export type CspTarget = 'native' | 'web' | 'dev';
 
 /**
  * The fonts are bundled, SQLite runs as WebAssembly in a same-origin worker, and nothing is loaded from
  * anywhere else. It connects to the person's relay, which may be any host ([SYNC-19], ADR 137 decision 9):
- * `wss:`, or `ws:` to this machine. The Mac app also reaches Tauri's commands over `ipc:`, as does `tauri dev`,
+ * `wss:`, or `ws:` to this machine. A native app (the Mac's, iOS's) also reaches Tauri's commands over `ipc:`, as does `tauri dev`,
  * which loads the development server; that server injects each component's styles inline, which only it allows.
  */
 export function cspFor(target: CspTarget): string {
