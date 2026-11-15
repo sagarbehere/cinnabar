@@ -49,7 +49,8 @@ fn open_notification_settings(app: tauri::AppHandle) -> Result<(), String> {
       let main = objc2::MainThreadMarker::new().expect("run_on_main_thread runs on the main thread");
       // SAFETY: a constant UIKit defines from iOS 8; the URL is UIKit's own, so it parses.
       let url = NSURL::URLWithString(unsafe { UIApplicationOpenSettingsURLString }).expect("UIKit's settings URL parses");
-      // SAFETY: called on the main thread, with no options and no completion handler.
+      // SAFETY: called on the main thread, with no options and no completion handler. Whether iOS opened it isn't
+      // observed: UIKit's own settings URL always opens, and the person sees the result (review F2 of 8f5dc39).
       unsafe { UIApplication::sharedApplication(main).openURL_options_completionHandler(&url, &NSDictionary::new(), None) };
     })
     .map_err(|e| e.to_string())

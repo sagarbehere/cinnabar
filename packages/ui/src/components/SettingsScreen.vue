@@ -42,7 +42,7 @@ const props = defineProps<{
   timeFormat: TimeFormat;
   /** [UI-106] The morning summary's time, `HH:MM`, on every device. */
   morningTime: string;
-  /** [UI-106] This device's notifications: the switch, what macOS says, whether the plan is full; null in a browser ([UI-107]). */
+  /** [UI-106] This device's notifications: the switch, what the OS says, its words naming that OS, whether the plan is full; null in a browser ([UI-107]). */
   notify: { state: NotifyState; full: boolean; words: ReturnType<typeof notifyWords> } | null;
   theme: ThemePreference;
   /** [UI-94] This device's text size, in pixels. */

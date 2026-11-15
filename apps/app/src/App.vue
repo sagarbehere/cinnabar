@@ -154,7 +154,7 @@ onMounted(async () => {
     props.life.onShown(onWindowFocus); // [UI-106] R-457: an app brought back (iOS returns from Settings as a page shown, not a focus)
     window.addEventListener('keydown', onFieldKey, { capture: true });
     window.addEventListener('keydown', onKey);
-    window.addEventListener('focus', onWindowFocus); // [UI-106] back from System Settings: what macOS says now
+    window.addEventListener('focus', onWindowFocus); // [UI-106] back from the OS's settings: what it says now
     document.addEventListener('focusin', onFocusMoved); // [UI-17] a text field taking or losing the focus pauses or restarts a countdown
     document.addEventListener('focusout', onFocusMoved);
     await focusList();
@@ -171,7 +171,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('focusin', onFocusMoved);
   document.removeEventListener('focusout', onFocusMoved);
 });
-/** [UI-106] The window has the focus again, or the page is shown again (R-457): what macOS says now, read once if both come together (`recheck`). */
+/** [UI-106] The window has the focus again, or the page is shown again (R-457): what the OS says now, read once if both come together (`recheck`). */
 const onWindowFocus = () => store.value?.recheckNotify();
 /** After the focus has settled: on `focusout` the next element doesn't have it yet. */
 const onFocusMoved = () => setTimeout(() => store.value?.focusMoved());

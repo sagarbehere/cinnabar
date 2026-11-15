@@ -26,7 +26,7 @@ function tauriNotifier(localState: LocalState, os: NotifyOs): Notifier {
       await cancelAll();
       await keep(() => ({}));
     },
-    // The plugin answers null while macOS hasn't asked yet.
+    // The plugin answers null while the OS hasn't asked yet.
     permission: async (): Promise<NotifyPermission> => {
       const granted: boolean | null = await isPermissionGranted();
       return granted === null ? 'prompt' : granted ? 'granted' : 'denied';
@@ -52,7 +52,7 @@ function tauriNotifier(localState: LocalState, os: NotifyOs): Notifier {
       await cancel([...ids]);
       await keep((keys) => Object.fromEntries(Object.entries(keys).filter(([id]) => !ids.includes(Number(id)))));
     },
-    openSettings: () => invoke('open_notification_settings'), // lib.rs: System Settings' Notifications pane
+    openSettings: () => invoke('open_notification_settings'), // lib.rs: System Settings' Notifications pane on the Mac; the app's page in Settings on iOS
     // The plugin holds a click that launched the app until a listener is active (the spike, decision 49); `extra` comes back as `data`.
     onClick: async (clicked) => void (await onNotificationClicked((n) => clicked(n.data ?? {}))),
   };
