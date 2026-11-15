@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { asInTheMacApp, expect, openApp, test } from './support/fixtures';
+import { asInANativeApp, expect, openApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
@@ -212,7 +212,7 @@ test.describe('setting sync up', () => {
   });
 
   test('[UI-23] [SYNC-17] Join in a native app’s one-tab worker (no SharedWorker): the window reloads onto the joined account (B-74)', async ({ page }) => {
-    await asInTheMacApp(page);
+    await asInANativeApp(page);
     await openApp(page, { empty: true });
     await joinAccount(page, OTHER_ACCOUNT, RELAY);
   });

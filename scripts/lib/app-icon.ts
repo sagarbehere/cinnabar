@@ -1,6 +1,6 @@
 // The app's icon (the owner's choice, 2026-10-19: a tick in a circle, as the list draws an open and a done task),
 // drawn from the theme's tokens so no colour is written twice. `npm run gen` writes the two SVGs; `npm run icons`
-// turns them into the Mac app's icons (`tauri icon`) and the web app's (ADR 147 decision 7).
+// turns them into the Mac app's and the iOS app's icons (`tauri icon`) and the web app's (ADR 147 decision 7).
 import { readThemes, token } from '../../packages/ui/src/logic/tokens';
 
 /** The circle and the tick, in a 1024 square: the same drawing for both shapes. */

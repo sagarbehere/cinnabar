@@ -16,7 +16,7 @@ import { fileAt } from '../lib/git';
 import { waitForFullRun } from '../test-impact/tier-lock';
 import { freshRaises, maxCounts, raiseProblems, unjustifiedRaises, type Raise } from './allowance';
 import { BASELINE_FILE as BASELINE, belowBaseline, describe, increases, keepRules, parseBaseline, ratchet, RAISES_FILE as RAISES, sorted, type Counts } from './baseline';
-import { collect, collectSpecOnly, FULL_RUN_ONLY, leftSinceHead, rulesLeftOut, type Collected } from './collect';
+import { collect, collectSpecOnly, FULL_RUN_ONLY, leftSinceHead, rulesLeftOut, specOnlyCounts, type Collected } from './collect';
 import { describeLeft } from './e2e-only';
 import { exceptionsByRule } from './scan';
 import { SIGNATURES } from './signatures';
@@ -77,7 +77,8 @@ function check(baseline: Counts, all: Collected): number {
   const fast = process.env.ARCH_FAST === '1';
   if (fast) console.log(`arch:check: verify:fast's pass: ${FULL_RUN_ONLY.join(', ')} left to the full run (ADR 122).`);
   const left = rulesLeftOut(baseline, { fast, specOnly });
-  const collected = left.length ? { ...all, counts: keepRules(all.counts, baseline, left) } : all;
+  const kept = left.length ? keepRules(all.counts, baseline, left) : all.counts;
+  const collected = { ...all, counts: specOnly ? specOnlyCounts(kept, all.counts) : kept };
   const up = increases(baseline, collected.counts);
   for (const i of up) console.error(`arch:check: ${i.rule} in ${i.file}: ${i.current} (baseline ${i.baseline}); ${explain(i.rule)}`);
   if (up.length) {

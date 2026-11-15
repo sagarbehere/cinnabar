@@ -5,7 +5,7 @@ import { FATAL_TEXT } from '../../packages/core/src/problems';
 import { ERASE_WAIT_MS } from '../../packages/ui/src/logic/timing';
 import { tempDir } from '../../scripts/lib/temp-dir';
 import { enterTasks, palette } from './support/entry';
-import { asInTheMacApp, expect, openApp, test, watchForFaults } from './support/fixtures';
+import { asInANativeApp, expect, openApp, test, watchForFaults } from './support/fixtures';
 import { mod } from './support/keys';
 import { screenTitle, settings } from './support/landmarks';
 import { row } from './support/rows';
@@ -126,7 +126,7 @@ test.describe('erasing this device’s data', () => {
   test('[CMD-53] [SYNC-17] in a native app’s one-tab worker (no SharedWorker) the erase ends too, on the new account (B-74)', async ({ browserName }, testInfo) => {
     await ownBrowser(testInfo, browserName, async (_, newPage) => {
       const page = await newPage();
-      await asInTheMacApp(page);
+      await asInANativeApp(page);
       const old = await oneTask(page);
       await eraseNow(page);
       await startedOver(page, old);

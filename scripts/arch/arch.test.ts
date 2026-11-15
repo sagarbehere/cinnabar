@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { E2E_ONLY_RULE, eslintThreads, FULL_RUN_ONLY, JSCPD_IGNORE, leftOutDirective, rulesLeftOut } from './collect';
+import { E2E_ONLY_RULE, eslintThreads, FULL_RUN_ONLY, JSCPD_IGNORE, leftOutDirective, rulesLeftOut, SPEC_SIGNATURE_RULES, specOnlyCounts } from './collect';
 import { belowBaseline, increases, keepRules, overBy, parseBaseline, ratchet, summary, total, type Counts } from './baseline';
 import { exceptionsByRule, scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, REKA_STYLE_PARTS, SIGNATURES, type Signature } from './signatures';
@@ -59,6 +59,16 @@ describe('the ratchet (ADR 046)', () => {
     expect(increases(base, keepRules({ [E2E_ONLY_RULE]: { 'docs/spec/ui.md': 4 } }, base, left))).toEqual([{ rule: E2E_ONLY_RULE, file: 'docs/spec/ui.md', baseline: 3, current: 4 }]);
     expect(rulesLeftOut(base, { fast: true, specOnly: false })).toEqual(FULL_RUN_ONLY);
     expect(rulesLeftOut(base, { fast: false, specOnly: false })).toEqual([]);
+  });
+
+  it('a change to docs/spec alone counts the signatures that read the spec in its files, the rest of their files kept (review F1 of d1a41a7)', () => {
+    expect(SPEC_SIGNATURE_RULES).toEqual(['owner/desktop-app-wording']);
+    const rule = 'owner/desktop-app-wording';
+    const base: Counts = { [rule]: { 'infra/relay/README.md': 1, 'docs/spec/sync-security.md': 2 } };
+    const kept = keepRules({}, base, Object.keys(base));
+    expect(specOnlyCounts(kept, { [rule]: { 'docs/spec/ui.md': 1 } })[rule]).toEqual({ 'infra/relay/README.md': 1, 'docs/spec/ui.md': 1 });
+    expect(increases(base, specOnlyCounts(kept, { [rule]: { 'docs/spec/ui.md': 1 } }))).toEqual([{ rule, file: 'docs/spec/ui.md', baseline: 0, current: 1 }]);
+    expect(specOnlyCounts(keepRules({}, {}, []), {})[rule]).toBeUndefined();
   });
 
   it('reasoned exceptions are tallied by rule, and three to one rule say it may be wrong (R-90, ADR 046 decision 8)', () => {

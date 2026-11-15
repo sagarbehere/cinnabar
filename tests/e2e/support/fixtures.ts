@@ -79,7 +79,7 @@ export async function openApp(page: Page, o: AppHooks & { empty?: boolean } = {}
  * [SYNC-17] Loads the page as a native app runs it: without SharedWorker (`prepareEvoluPlatform`), so Evolu uses its
  * one-tab fallback, which no browser here needs. Before the page's first script, so before `openApp`.
  */
-export async function asInTheMacApp(page: Page): Promise<void> {
+export async function asInANativeApp(page: Page): Promise<void> {
   await page.addInitScript(() => void delete (window as { SharedWorker?: unknown }).SharedWorker);
 }
 

@@ -1,5 +1,5 @@
 /**
- * npm run icons   the Mac app's and the web app's icons, from apps/app/icon/*.svg (`npm run gen` writes those from the
+ * npm run icons   the Mac app's, the iOS app's and the web app's icons, from apps/app/icon/*.svg (`npm run gen` writes those from the
  *                 theme's tokens, scripts/lib/app-icon.ts). Run after changing the icon or its colours; commit the PNGs.
  * - apps/app/src-tauri/icons/   `tauri icon` from app-icon-mac.svg (the desktop sizes the Tauri config names)
  * - apps/app/src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/   the iOS app's (ADR 207), `tauri icon` from

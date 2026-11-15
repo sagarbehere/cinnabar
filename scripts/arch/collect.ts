@@ -148,11 +148,30 @@ export function rulesLeftOut(baseline: Counts, run: { fast: boolean; specOnly: b
   return run.fast ? FULL_RUN_ONLY : [];
 }
 
-/** [R-101] Only the spec-file count, for a change to docs/spec alone (`npm run arch:spec`). */
+/** [R-101] Only the spec's own counts, for a change to docs/spec alone (`npm run arch:spec`): the e2e-only rule, and the signatures that read the spec (review F1 of d1a41a7). */
 export function collectSpecOnly(repo: string): Collected {
   const counts: Counts = {};
   e2eOnly(repo, counts);
+  for (const { path: file, content: text } of readSources(repo, SPEC_GLOBS)) for (const h of scanFile(file, text, SIGNATURES).hits) add(counts, h.rule, h.file);
   return { counts, exceptions: [] };
+}
+
+/** The signatures' rules whose scope covers the spec (`desktop-app-wording`, R-487): counted on a spec-only run, in the spec's files. */
+export const SPEC_SIGNATURE_RULES = SIGNATURES.filter((s) => picomatch.isMatch('docs/spec/ui.md', s.scope)).map((s) => `owner/${s.id}`);
+
+/**
+ * A spec-only run's counts: the baseline's for every rule it left out (`keepRules`), but the spec's files of a rule that
+ * reads the spec, counted now; that rule's other files keep the baseline's.
+ */
+export function specOnlyCounts(kept: Counts, scanned: Counts): Counts {
+  const out: Counts = { ...kept };
+  for (const rule of SPEC_SIGNATURE_RULES) {
+    const others = Object.fromEntries(Object.entries(kept[rule] ?? {}).filter(([file]) => !picomatch.isMatch(file, SPEC_GLOBS)));
+    const merged = { ...others, ...scanned[rule] };
+    if (Object.keys(merged).length) out[rule] = merged;
+    else delete out[rule];
+  }
+  return out;
 }
 
 /** ADR 115: the spec IDs e2e-only in HEAD and not in the working tree, with the tests that now cite each. */
