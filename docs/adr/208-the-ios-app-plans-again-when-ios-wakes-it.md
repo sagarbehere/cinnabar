@@ -26,7 +26,7 @@ What is unknown: whether the app can do the work when woken. Sync and the planne
 ## Questions for the owner
 
 - **Q133:** the line in Settings → Notifications on iOS, something like "Reminders added on other devices reach this iPhone when iOS lets Cinnabar refresh in the background, or when you open it."
-- **Q135:** whether the phrase may be readable by the app while the iPhone is locked after its first unlock since a restart (`AfterFirstUnlock`, as most apps' data is), so that a wake while locked can open the account; else a wake while locked does nothing until the next unlock.
+- **Q135:** whether the phrase may be readable by the app while the iPhone is locked after its first unlock since a restart (`AfterFirstUnlock`, as most apps' data is), so that a wake while locked can open the account; else a wake while locked does nothing until the next unlock. With it, whether the item should stay on this device only (`…ThisDeviceOnly`: an encrypted backup then doesn't carry it to a device restored from it, which would then start a new account unless it joins), or travel in backups as today's default does (review F3 of 4b284b1).
 - **Q134:** whether this unit is part of Phase 7's exit (reminders added elsewhere arriving on the iPhone during the week), or best effort outside it.
 
 ## Consequences

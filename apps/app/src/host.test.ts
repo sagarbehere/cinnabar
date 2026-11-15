@@ -11,7 +11,7 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
     expect(hostOf(null, { camera: false }).scanner).toBe(false);
   });
 
-  it('[SYNC-21] [UI-108] a shell offers what its build compiled in; never the update banner or the keeping ask; the Mac app no scanner', () => {
+  it('[SYNC-21] [UI-108] [UI-23] a shell offers what its build compiled in; never the update banner or the keeping ask; the Mac app no scanner', () => {
     expect(hostOf({ os: 'macos', phraseStore: true, notifier: true }, { camera: true })).toEqual({ shell: { kind: 'tauri', os: 'macos' }, keychain: true, notifier: 'macOS', scanner: false, updates: false, keeping: false });
     // [UI-106] [SYNC-21] [UI-23] iOS: reminders, its words naming iOS, the Keychain, and Join's scanner where the web view has a camera.
     expect(hostOf({ os: 'ios', phraseStore: true, notifier: true }, { camera: true })).toEqual({ shell: { kind: 'tauri', os: 'ios' }, keychain: true, notifier: 'iOS', scanner: true, updates: false, keeping: false });

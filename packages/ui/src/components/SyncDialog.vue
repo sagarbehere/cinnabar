@@ -22,7 +22,7 @@ const props = defineProps<{
   tasks: number;
   /** Why the page's action didn't run, under its form. */
   error: string | null;
-  /** [UI-23] ADR 171: the camera Join's scanner reads, in a browser that has one; none in the desktop app. */
+  /** [UI-23] ADR 171: the camera Join's scanner reads, in a browser that has one and in the iOS app (ADR 207); none in the Mac app, which shows codes. */
   camera?: CameraHost | null | undefined;
 }>();
 const emit = defineEmits<{
