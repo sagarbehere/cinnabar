@@ -33,6 +33,16 @@ At the end of each unit, once its reviews are recorded and a full run passed on 
 
 `npm run test:chaos`, by hand, on the Mac: the core chaos tests long (twelve fixed seeds and one new one each: random edits of every kind, and recurring tasks completed, skipped and edited offline, `tests/chaos/recurring.test.ts`, each series ending as one live task with one copy per occurrence completed) and the browser chaos test (the built web app in WebKit and Chromium, cut off and reconnected at random while keys edit both; 3 minutes, `CHAOS_MINUTES` to change it). Run it at a phase exit, before and after an Evolu upgrade, and after a change to the sync code (`packages/storage/src/evolu/`, `apps/app/src/storage.ts`, `apps/app/src/state/sync.ts`, `tests/sync/relay*.ts`). A failing seed is a bug. The full run has the core test short (`npm run test:evolu`).
 
+## The iOS app's hand checks (ADR 207 unit 5; before each TestFlight build)
+
+No tool drives the Tauri shell on iOS, so these are done by hand on the iPad (and the iPhone once TestFlight reaches it), on the throwaway account; write each result into ADR 207's *As built*. A fresh install first (the runbook's *The iOS app*).
+- **Reminders** ([UI-106]–[UI-110]): Settings → Notifications → the switch asks iOS once; refused, "iOS has notifications off for Cinnabar" and *Open notification settings* opens the app's page in Settings; allowed again there, back in the app it plans at once. A task due in 2 minutes reminds with the app in the background, after it is swiped away, and after a restart; a click opens the task (a killed app included).
+- **The phrase** ([SYNC-21]): delete the app and install it again: the same account opens (Settings → Sync's owner id), on an empty database (B-22: no header until views sync; an account that never synced stays so).
+- **Join's scanner** ([UI-23]): *Scan the code* asks for the camera (once, or twice: iOS's and the web view's; say which) and reads another device's *Add a device* code.
+- **The screen**: portrait and landscape, iPhone and iPad (and Split View, Stage Manager): nothing under the status bar, the Dynamic Island or the home indicator; the app's theme set against the system's (dark app, light system): the status bar's text stays readable.
+- **The keyboard**: the entry row, a sheet and the row editor stay above the on-screen keyboard; on the iPad a hardware keyboard's shortcuts work (⌘K, N), and Esc.
+- **Gestures**: an edge swipe does nothing harmful (the web view has no back gesture; the app's own back, [UI-83]); pull to refresh doesn't reload; a long press opens the row's menu, not iOS's text callout.
+
 ## Deploy log (ADR 202; moved from `docs/progress.md`, ADR 134 decision 10)
 
 - 2026-11-08 to 2026-11-13: units 1–9 and the smoke test's fixes (`git log` of this file).
