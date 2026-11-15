@@ -5,5 +5,8 @@
 	<!-- ADR 207 decision 7 (Q131): only standard algorithms, the mass-market exemption; Tauri merges this file into gen/apple's Info.plist at each iOS build -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- [UI-23] ADR 207 decision 3: Join's scanner reads the code another device shows; iOS stops an app that opens the camera without saying why -->
+	<key>NSCameraUsageDescription</key>
+	<string>To scan the code another device shows when you add this device to your account.</string>
 </dict>
 </plist>

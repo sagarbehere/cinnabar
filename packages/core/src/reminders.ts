@@ -19,7 +19,7 @@ import { statusIs } from './status';
 export const NOTIFY = localValue<boolean>('notify', 'device', (v) => (typeof v === 'boolean' ? v : undefined));
 
 /**
- * [UI-108] D147: which reminder each number macOS holds is (its `reminderKey`), kept on this device beside the OS's own list,
+ * [UI-108] D147: which reminder each number the OS holds is (its `reminderKey`), kept on this device beside the OS's own list,
  * whose entries carry no data of ours; a device's own, as the OS's list is (a join carries it). Read as none when not a map
  * of numbers to text.
  */

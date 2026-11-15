@@ -20,7 +20,7 @@ export interface Host {
   keychain: boolean;
   /** [UI-106] [UI-108] reminders the OS fires with the app closed, through the shell's notifications plugin: that OS, as its words name it; none in a browser ([UI-107]). */
   notifier: NotifyOs | null;
-  /** [UI-23] ADR 171: Join's scanner, in a browser that offers a camera; the Mac app shows codes, it doesn't scan them (iOS's: ADR 207 unit 4). */
+  /** [UI-23] ADR 171: Join's scanner, where the web view offers a camera: a browser's, iOS's (ADR 207 decision 3, its usage string in `Info.ios.plist`); the Mac app shows codes, it doesn't scan them. */
   scanner: boolean;
   /** [UI-39] [UI-81] the service worker and the new versions it reports: a browser's; a native app is updated by its installer. */
   updates: boolean;
@@ -36,7 +36,7 @@ const NOTIFY_OS = { macos: 'macOS', ios: 'iOS', other: null } as const satisfies
 export function hostOf(offers: ShellOffers | null, browser: { camera: boolean }): Host {
   if (!offers) return { shell: { kind: 'browser' }, keychain: false, notifier: null, scanner: browser.camera, updates: true, keeping: true };
   const os = shellOs(offers.os);
-  return { shell: { kind: 'tauri', os }, keychain: offers.phraseStore, notifier: offers.notifier ? NOTIFY_OS[os] : null, scanner: false, updates: false, keeping: false };
+  return { shell: { kind: 'tauri', os }, keychain: offers.phraseStore, notifier: offers.notifier ? NOTIFY_OS[os] : null, scanner: os === 'ios' && browser.camera, updates: false, keeping: false };
 }
 
 /** This launch's host: asks the shell, if there is one. */

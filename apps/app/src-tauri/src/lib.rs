@@ -57,8 +57,7 @@ fn open_notification_settings(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 /// R-443 ADR 207 decision 2: what this build of the shell offers, so the web code never believes in a command or a
-/// plugin this build lacks: never more than `cfg(apple)` compiles in. On iOS the Keychain is compiled in but not yet
-/// offered (ADR 207 unit 4).
+/// plugin this build lacks: what `cfg(apple)` compiles in (the Keychain's commands, the notifications plugin).
 /// The web code's one reader is `apps/app/src/host.ts`.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -70,7 +69,7 @@ struct ShellOffers {
 
 #[tauri::command]
 fn shell_offers() -> ShellOffers {
-  ShellOffers { os: std::env::consts::OS, phrase_store: cfg!(target_os = "macos"), notifier: cfg!(apple) }
+  ShellOffers { os: std::env::consts::OS, phrase_store: cfg!(apple), notifier: cfg!(apple) }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

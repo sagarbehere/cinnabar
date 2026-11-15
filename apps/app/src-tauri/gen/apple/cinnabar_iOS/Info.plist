@@ -42,5 +42,7 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>To scan the code another device shows when you add this device to your account.</string>
 </dict>
 </plist>
