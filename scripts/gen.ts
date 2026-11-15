@@ -3,7 +3,7 @@
  * npm run gen:check   fail if any of them is stale
  *
  * - packages/filter/src/generated/parser.js from grammar.peggy
- * - apps/app/src-tauri/tauri.conf.json from scripts/lib/tauri-config.ts (the display name and bundle
+ * - apps/app/src-tauri/tauri.conf.json, tauri.macos.conf.json, tauri.ios.conf.json from scripts/lib/tauri-config.ts (the display name and bundle
  *   id from packages/core/src/app-info.ts; the CSP, ADR 093)
  * - apps/app/icon/*.svg and the favicon from scripts/lib/app-icon.ts and the theme's tokens (`npm run icons` makes the PNGs from them)
  */
@@ -12,7 +12,7 @@ import peggy from 'peggy';
 import { regenerate, type Artifact } from './lib/generated';
 import { favicon, macIcon, squareIcon } from './lib/app-icon';
 import { FAVICON } from './lib/web-manifest';
-import { tauriConfig } from './lib/tauri-config';
+import { tauriConfig, tauriIosConfig, tauriMacosConfig } from './lib/tauri-config';
 import { join } from 'node:path';
 import { REPO_ROOT } from './lib/paths';
 
@@ -26,6 +26,8 @@ const ARTIFACTS: Artifact[] = [
       )}`,
   },
   { path: 'apps/app/src-tauri/tauri.conf.json', render: () => `${JSON.stringify(tauriConfig(), null, 2)}\n` },
+  { path: 'apps/app/src-tauri/tauri.macos.conf.json', render: () => `${JSON.stringify(tauriMacosConfig(), null, 2)}\n` },
+  { path: 'apps/app/src-tauri/tauri.ios.conf.json', render: () => `${JSON.stringify(tauriIosConfig(), null, 2)}\n` },
   { path: 'apps/app/icon/app-icon-square.svg', render: () => squareIcon(readFileSync(join(REPO_ROOT, 'packages/ui/tokens.css'), 'utf8')) },
   { path: 'apps/app/icon/app-icon-mac.svg', render: () => macIcon(readFileSync(join(REPO_ROOT, 'packages/ui/tokens.css'), 'utf8')) },
   { path: `apps/app/public/${FAVICON.svg}`, render: () => favicon(readFileSync(join(REPO_ROOT, 'packages/ui/tokens.css'), 'utf8')) },

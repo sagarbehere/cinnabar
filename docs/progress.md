@@ -18,7 +18,7 @@ _Last updated: 2026-11-15, the hundred-and-fifth session._
 ## Next
 
 **The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`): 36 of 38 done (each Status line says so).
-**Deployed:** e3a4820, 2026-11-15 (web, Mac app, by the owner; the relay on Evolu 8.27.2). Next numbers: D164, B-154.
+**Deployed:** e3a4820, 2026-11-15 (web, Mac app, by the owner; the relay on Evolu 8.27.2). Next numbers: D164, B-155.
 **Phase 6's exit, the agent's side:** met (`phase:exit`, `test:chaos`, `perf:sweep`, the full run of the deployed commit).
 0. **The owner's week of repeats** from 2026-11-13 (2026-11-20 at the earliest); fix what the owner finds. Then `phase:exit` on the last commit, and the owner records the exit.
 1. **The scoped review of 2026-11-14:** all ten findings (R-477–R-486) and its notes done, reviewed and pushed; the full run of 112d390 passed (2026-11-15). ADR 170 amended (the owner): a report's own fix-up doesn't count toward the next scoped review (1 product commit since 4f9318d8). B-152: the Trash test's one FLAKY, keep its trace next time.

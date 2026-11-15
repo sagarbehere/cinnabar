@@ -1,7 +1,8 @@
-// The desktop shell: one window hosting the web UI. All app logic lives in the TypeScript packages; the shell
-// adds only what a webview can't do: on macOS, keeping the account's recovery phrase in the Keychain ([SYNC-21], ADR 140),
-// and reminders scheduled with the notification centre ([UI-108], ADR 200 decision 49).
-#[cfg(target_os = "macos")]
+// The native shell, on the Mac and on iOS (ADR 207): one window hosting the web UI. All app logic lives in the TypeScript
+// packages; the shell adds only what a webview can't do: keeping the account's recovery phrase in the Keychain
+// ([SYNC-21], ADR 140), and reminders scheduled with the notification centre ([UI-108], ADR 200 decision 49).
+// `cfg(apple)` (build.rs) is where their crates are compiled in: macOS and iOS.
+#[cfg(apple)]
 mod phrase {
   /// The Keychain item: the app's bundle identifier as its service, and one name per origin of the webview,
   /// since each origin has its own database (the built app's `tauri://localhost`, `tauri dev`'s server).
@@ -37,9 +38,9 @@ fn open_notification_settings() -> Result<(), String> {
 }
 
 /// R-443 ADR 207 decision 2: what this build of the shell offers, so the web code never believes in a command or a
-/// plugin this build lacks. Each `cfg!` repeats the predicate of the `#[cfg]` that compiles the thing in (the `phrase`
-/// module, the plugin in `run`, Cargo.toml's target table): a change to one changes its twin (ADR 207 unit 1 widens
-/// them to iOS). The web code's one reader is `apps/app/src/host.ts`.
+/// plugin this build lacks: never more than `cfg(apple)` compiles in. On iOS they are compiled in but not yet offered:
+/// the Keychain's in ADR 207 unit 4, reminders in unit 3 (the permission's states, the settings link, the words).
+/// The web code's one reader is `apps/app/src/host.ts`.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ShellOffers {
@@ -56,11 +57,13 @@ fn shell_offers() -> ShellOffers {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let builder = tauri::Builder::default();
+  #[cfg(apple)]
+  let builder = builder.plugin(tauri_plugin_notifications::init());
   #[cfg(target_os = "macos")]
-  let builder = builder
-    .plugin(tauri_plugin_notifications::init())
-    .invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, open_notification_settings]);
-  #[cfg(not(target_os = "macos"))]
+  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, open_notification_settings]);
+  #[cfg(target_os = "ios")]
+  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase]);
+  #[cfg(not(apple))]
   let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);
   builder.run(tauri::generate_context!()).expect("error while running the app");
 }

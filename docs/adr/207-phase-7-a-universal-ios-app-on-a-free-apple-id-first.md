@@ -64,3 +64,8 @@ None of its own: the iOS app is one more device of the account, syncing through 
 ## Revisit if
 
 The spike fails on iOS's storage; Apple's free signing stops allowing the iPad; or the owner wants the App Store (a listing changes the build number, the review and the PWA's floor).
+
+## As built
+
+- **Unit 0** (2026-11-15, be4d865, ba2d540): `host.ts` and `shell_offers` as decision 2 says; the shell's `os` may also read `'other'` (a fork's Linux or Windows build). The notifier and the phrase store are built only from the host (`deviceNotifier`, `devicePhrases`); `AppOptions` takes it with its first store reader, unit 3's words per OS (B-153, D163).
+- **Unit 1** (2026-11-15): `cfg(apple)` (build.rs: macOS or iOS) compiles keyring, the notifications plugin and the phrase commands in, the same predicate as Cargo.toml's target table; the settings link stays macOS's until unit 3. On iOS `shell_offers` offers neither the Keychain nor reminders yet (units 4 and 3 turn them on). The capability lists `"iOS"`. The three configs (decision 7), the oldest iOS 15.0. `gen/apple` committed (no team id; its iOS icons from the square icon, `npm run icons`). **The team id:** Tauri reads `APPLE_DEVELOPMENT_TEAM` over `bundle.iOS.developmentTeam` (its config schema says so), confirmed. The Simulator build runs and opens an account. The build number and the bundle-id override come at build time with unit 6 (B-154): a generated config holding a commit count would always be stale to `gen:check`.

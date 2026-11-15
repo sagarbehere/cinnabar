@@ -19,7 +19,15 @@ fn swift_link_paths() {
 }
 
 fn main() {
-  if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+  let os = std::env::var("CARGO_CFG_TARGET_OS");
+  // ADR 207 decision 2: `cfg(apple)` is Cargo.toml's target table for keyring and the notifications plugin, said once,
+  // so lib.rs compiles the commands and the plugin in exactly where their crates are.
+  println!("cargo::rustc-check-cfg=cfg(apple)");
+  if matches!(os.as_deref(), Ok("macos" | "ios")) {
+    println!("cargo::rustc-cfg=apple");
+  }
+  // On iOS, Xcode links the Swift runtime itself.
+  if os.as_deref() == Ok("macos") {
     swift_link_paths();
   }
   tauri_build::build()

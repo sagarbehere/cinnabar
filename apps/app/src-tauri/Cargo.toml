@@ -24,10 +24,11 @@ serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 tauri = { version = "2.12.0", features = [] }
 
-# [SYNC-21] ADR 140: the recovery phrase in the macOS Keychain.
-[target.'cfg(target_os = "macos")'.dependencies]
+# [SYNC-21] ADR 140: the recovery phrase in the Keychain, on the Mac and (ADR 207 decision 3) on iOS. `src/lib.rs`'s
+# `#[cfg(apple)]` is this table's predicate (build.rs), so a change here changes it there.
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }
-# [UI-108] ADR 200 decision 49: reminders scheduled with macOS's notification centre, which fires them with the app
+# [UI-108] ADR 200 decision 49: reminders scheduled with the OS's notification centre (macOS's; iOS's, ADR 207 decision 3), which fires them with the app
 # closed. Pinned exactly at the version the spike proved (the owner, 2026-11-13); without notify-rust, so macOS's own.
 # Before a bump (R-439, review F2 of 5123375): its Swift `getPending` lists a request only if `toPendingNotification`
 # finds it in a map this process filled, so `tauri-notifier.ts` withdraws all once a run (`startRun`, R-482);
