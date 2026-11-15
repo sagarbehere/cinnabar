@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deleteDatabaseFiles, evoluLockName, type DeleteDatabaseDeps } from './delete';
+import { deleteDatabaseFiles, evoluLockName, hasDatabaseFiles, type DeleteDatabaseDeps } from './delete';
 
 /**
  * A fake origin-private root holding one database's directory, whose removal is refused while `held` says so (as
@@ -85,5 +85,15 @@ describe('deleting a closed database’s files (ADR 176 decision 4, D57)', () =>
 
   it('[CMD-53] a database already gone counts as deleted', async () => {
     expect(await deleteDatabaseFiles('db', fakes({ gone: true }).deps)).toBeNull();
+  });
+});
+
+describe('an install’s own storage (ADR 209)', () => {
+  const root = (entries: [string, 'file' | 'directory'][]) => async () =>
+    ({ entries: async function* () { for (const [name, kind] of entries) yield [name, { kind }]; } }) as unknown as FileSystemDirectoryHandle;
+  it('[SYNC-21] a database’s `.<name>` directory is this install’s storage; none, or other files, is not', async () => {
+    expect(await hasDatabaseFiles(root([['.cinnabar-abc', 'directory']]))).toBe(true);
+    expect(await hasDatabaseFiles(root([]))).toBe(false);
+    expect(await hasDatabaseFiles(root([['.stray', 'file'], ['cache', 'directory']]))).toBe(false);
   });
 });

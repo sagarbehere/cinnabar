@@ -5,17 +5,22 @@ import { browserPhrases, keychainPhrases, type ShellCall } from './account-key';
 
 const OLD = 'cinnabar:owner';
 
-function setUp(o: { keychain?: string; local?: string; keeps?: boolean; denied?: boolean } = {}) {
+const MARK = 'cinnabar:keychain';
+
+function setUp(o: { keychain?: string; local?: string; keeps?: boolean; denied?: boolean; marked?: boolean; databases?: boolean } = {}) {
   let keychain = o.keychain ?? null;
-  const local = new Map<string, string>(o.local ? [[OLD, o.local]] : []);
+  const local = new Map<string, string>([...(o.local ? [[OLD, o.local] as const] : []), ...(o.marked ?? o.keychain !== undefined ? [[MARK, '1'] as const] : [])]);
+  const calls: string[] = [];
   const call: ShellCall = async <T>(command: string, args?: Record<string, unknown>) => {
     if (o.denied) throw new Error('User canceled the operation.');
     expect(args?.['origin']).toBe('tauri://localhost'); // one item per origin, each with its own database
+    calls.push(command);
     if (command === 'keep_phrase' && o.keeps !== false) keychain = String(args?.['phrase']);
+    if (command === 'forget_phrase') keychain = null;
     return (command === 'read_phrase' ? keychain : undefined) as T;
   };
-  const earlier = { getItem: (k: string) => local.get(k) ?? null, removeItem: (k: string) => void local.delete(k) };
-  return { store: keychainPhrases(call, earlier, 'tauri://localhost'), keychain: () => keychain, local: () => local.get(OLD) };
+  const earlier = { getItem: (k: string) => local.get(k) ?? null, removeItem: (k: string) => void local.delete(k), setItem: (k: string, v: string) => void local.set(k, v) };
+  return { store: keychainPhrases(call, earlier, 'tauri://localhost', async () => o.databases ?? false), keychain: () => keychain, local: () => local.get(OLD), marked: () => local.get(MARK) === '1', calls };
 }
 
 describe('the recovery phrase in the Keychain (ADR 140)', () => {
@@ -48,6 +53,21 @@ describe('the recovery phrase in the Keychain (ADR 140)', () => {
     const t = setUp({ local: 'old phrase', denied: true });
     await expect(t.store.read()).rejects.toThrow('User canceled');
     expect(t.local()).toBe('old phrase');
+  });
+
+  it('[SYNC-21] ADR 209: a phrase a removed install left in the Keychain, with no storage of this install beside it, is forgotten: a first launch', async () => {
+    const reinstalled = setUp({ keychain: 'old account', marked: false, databases: false });
+    expect(await reinstalled.store.read()).toBeUndefined();
+    expect([reinstalled.keychain(), reinstalled.calls]).toEqual([null, ['read_phrase', 'forget_phrase']]);
+    await reinstalled.store.keep('new account'); // the new account's, kept with this install's mark
+    expect([await reinstalled.store.read(), reinstalled.marked()]).toEqual(['new account', true]);
+  });
+
+  it('[SYNC-21] ADR 209: an install from before the mark, its database’s files beside it, keeps its phrase and gets the mark; a marked one is never asked', async () => {
+    const before = setUp({ keychain: 'kept', marked: false, databases: true });
+    expect([await before.store.read(), before.marked(), before.calls]).toEqual(['kept', true, ['read_phrase']]);
+    const marked = setUp({ keychain: 'kept', marked: true, databases: false }); // a joined device before its first sync: its mark says it's this install's
+    expect(await marked.store.read()).toBe('kept');
   });
 
   it('[SYNC-21] a browser keeps it in localStorage', async () => {

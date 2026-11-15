@@ -63,3 +63,9 @@ async function removeDirectory(root: FileSystemDirectoryHandle, dir: string): Pr
     return e.name === 'NotFoundError' ? null : e;
   }
 }
+
+/** ADR 209: whether the origin's storage holds any database (a `.<name>` directory, as `deleteDatabaseFiles` reads it): an install's own storage. */
+export async function hasDatabaseFiles(root: () => Promise<FileSystemDirectoryHandle>): Promise<boolean> {
+  for await (const [name, handle] of (await root()).entries()) if (handle.kind === 'directory' && name.startsWith('.')) return true;
+  return false;
+}

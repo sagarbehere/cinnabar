@@ -3,6 +3,7 @@
 // beside the database in the origin's storage. Only `storage.ts` reads or keeps it.
 import { invoke } from '@tauri-apps/api/core';
 import type { Host } from './host';
+import { hasDatabaseFiles } from '@cinnabar/storage/evolu/web';
 
 /** Where versions before ADR 140 kept the phrase, and where a browser still does. */
 const OWNER_KEY = 'cinnabar:owner';
@@ -25,7 +26,10 @@ export function browserPhrases(storage: Pick<Storage, 'getItem' | 'setItem'>, wi
 }
 
 /** The shell's commands, as `@tauri-apps/api`'s `invoke` calls them. */
-export type ShellCall = <T>(command: 'read_phrase' | 'keep_phrase', args?: Record<string, unknown>) => Promise<T>;
+export type ShellCall = <T>(command: 'read_phrase' | 'keep_phrase' | 'forget_phrase', args?: Record<string, unknown>) => Promise<T>;
+
+/** ADR 209: this install's mark, beside its database, that it keeps its phrase in the keychain. */
+const KEYCHAIN_MARK = 'cinnabar:keychain';
 
 class KeychainError extends Error {
   override name = 'KeychainError';
@@ -36,16 +40,28 @@ class KeychainError extends Error {
  * move out of `localStorage` (`earlier`): a phrase found there is kept in the Keychain, and removed from
  * `localStorage` only once the Keychain returns it. One left there beside the same in the Keychain (a launch stopped
  * between the two) is removed too; a different one is an error, since either may be the account the database holds.
+ * ADR 209: a phrase in the Keychain with no storage of this install beside it (no mark, and, for an install from before
+ * the mark, no database files: `hasOwnStorage`) is a removed install's, forgotten, so this one starts as a first launch.
  */
-export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem' | 'removeItem'>, origin: string): PhraseStore {
+export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>, origin: string, hasOwnStorage: () => Promise<boolean>): PhraseStore {
   const readKept = async () => (await call<string | null>('read_phrase', { origin })) ?? undefined;
-  const keep = (phrase: string) => call<void>('keep_phrase', { origin, phrase });
+  const keep = async (phrase: string) => {
+    await call<void>('keep_phrase', { origin, phrase });
+    earlier.setItem(KEYCHAIN_MARK, '1');
+  };
   return {
     read: async () => {
       const kept = await readKept();
       const old = earlier.getItem(OWNER_KEY);
       if (kept) {
         if (old && old !== kept) throw new KeychainError('The Keychain and this app’s storage hold different recovery phrases.');
+        if (!old && earlier.getItem(KEYCHAIN_MARK) === null) {
+          if (!(await hasOwnStorage())) {
+            await call<void>('forget_phrase', { origin });
+            return undefined;
+          }
+          earlier.setItem(KEYCHAIN_MARK, '1'); // an install from before the mark
+        }
         if (old) earlier.removeItem(OWNER_KEY);
         return kept;
       }
@@ -61,4 +77,4 @@ export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem
 
 /** This build's place for the phrase: the Keychain where the shell has its commands (R-443, `host.ts`), else `localStorage`. */
 export const devicePhrases = (host: Pick<Host, 'keychain'>, origin: string): PhraseStore =>
-  host.keychain ? keychainPhrases(invoke, localStorage, origin) : browserPhrases(localStorage, window);
+  host.keychain ? keychainPhrases(invoke, localStorage, origin, () => hasDatabaseFiles(() => navigator.storage.getDirectory())) : browserPhrases(localStorage, window);

@@ -1,6 +1,6 @@
 # 209. A reinstalled native app starts as a fresh install: a phrase left in the keychain is forgotten
 
-- Status: **proposed** (2026-11-15). Decision 1 is the owner's, in conversation: "I choose option 1 if a user deletes the app. That's on them." Q136 (the Mac) is open.
+- Status: **accepted (by owner, 2026-11-15, in conversation)**: decision 1, "I choose option 1 if a user deletes the app. That's on them."; Q136, "Yes, the Mac should follow the same rule."
 - Date: 2026-11-15
 - Amends: ADR 140 decision 4 (the webview's data cleared, the Keychain item kept), ADR 207 decision 3 (the phrase "survives deleting the app"); narrows B-22 to a joined device before its first sync
 
@@ -11,14 +11,14 @@ iOS keeps an app's Keychain items when the app is deleted. Since ADR 207 unit 4 
 ## Decision
 
 1. **A native app that finds a phrase in the keychain but no storage of its own** (no local state of this install: the app deleted and installed again, or its data cleared) **forgets that phrase and starts as a fresh install**: it deletes the keychain item, creates a new account, seeds its built-in views, and opens on Today, as a first launch does ([UI-23]: a new account, no sync). The old account is reached again only by joining it.
-2. **How "no storage of its own" is told**: a marker the app writes to its own storage when it first keeps a phrase in the keychain, read before the phrase; an install that already keeps one gets the marker at its next launch, before anything could clear it (the build that brings this decision writes it first). Never inferred from an empty database, which a joined device also has before its first sync.
+2. **How "no storage of its own" is told**: a marker the app writes to its own storage (`localStorage`, which it reads before the phrase; the local state lives in the account's database, opened with it) whenever it keeps a phrase in the keychain. An install from before this decision has no marker yet: its database's files in the origin's storage show it is the same install, and it gets the marker then. A phrase with neither is a removed install's. Never inferred from an empty account, which a joined device also has before its first sync.
 3. **The phrase moved out of `localStorage`** (ADR 140's move, `keychainPhrases`) is unchanged: it happens within one install's storage, which holds both.
 4. **B-22 narrows** to a joined device before its first sync, which has a relay and fills as it syncs.
 5. **The spec**: [SYNC-21] says a reinstall starts a new account, and that the old one is joined again like any device.
 
-## Questions for the owner
+## The owner's answer
 
-- **Q136:** the same on the Mac? Deleting the Mac app, or clearing its webview's data, leaves the macOS Keychain item too (ADR 140 decision 4 today opens the old account on an empty database, the same half-state). Recommendation: yes, one rule for every native app.
+- **Q136:** the same on the Mac (deleting the Mac app, or clearing its webview's data, leaves the macOS Keychain item too): yes, one rule for every native app.
 
 ## Consequences
 

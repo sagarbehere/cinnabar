@@ -5,6 +5,7 @@ import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
 
 export { isRecoveryPhrase } from './open';
 export type { DeleteRefusal } from './delete';
+export { hasDatabaseFiles } from './delete';
 export type { OpenedEvolu } from './open';
 
 /**

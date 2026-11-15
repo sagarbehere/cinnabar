@@ -24,6 +24,15 @@ mod phrase {
   pub fn keep_phrase(app: tauri::AppHandle, origin: String, phrase: String) -> Result<(), String> {
     entry(&app, &origin)?.set_password(&phrase).map_err(|e| e.to_string())
   }
+
+  /// [SYNC-21] ADR 209: a removed install's phrase forgotten, so this install starts as a first launch; none is fine.
+  #[tauri::command]
+  pub fn forget_phrase(app: tauri::AppHandle, origin: String) -> Result<(), String> {
+    match entry(&app, &origin)?.delete_credential() {
+      Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+      Err(e) => Err(e.to_string()),
+    }
+  }
 }
 
 /// [UI-106] System Settings' Notifications pane, where a refusal is changed: its fixed address, opened by macOS's `open`.
@@ -78,7 +87,7 @@ pub fn run() {
   #[cfg(apple)]
   let builder = builder.plugin(tauri_plugin_notifications::init());
   #[cfg(apple)]
-  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, open_notification_settings]);
+  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, open_notification_settings]);
   #[cfg(not(apple))]
   let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);
   builder.run(tauri::generate_context!()).expect("error while running the app");
