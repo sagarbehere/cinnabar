@@ -72,7 +72,7 @@ export function createReminders(d: RemindersDeps) {
   }
 
   /**
-   * Inside a job: what macOS says now, for Settings ([UI-106]), then the plan: when Settings → Notifications opens and when
+   * Inside a job: what the OS says now, for Settings ([UI-106]), then the plan: when Settings → Notifications opens and when
    * the window comes back (from System Settings, say), so a refusal
    * made there while the app runs shows, and an allowance plans at once (the owner's smoke test, 2026-11-13; review F1 of 7651317).
    */
@@ -92,7 +92,7 @@ export function createReminders(d: RemindersDeps) {
   }
 
   /**
-   * [UI-106] The switch. Turning it on asks macOS outside the queue, as its dialog waits for the person (ADR 177, as
+   * [UI-106] The switch. Turning it on asks the OS outside the queue, as its dialog waits for the person (ADR 177, as
    * keeping's ask); the answer is kept, and the plan made, in a job of its own. Refused, it stays off and says so.
    */
   const setNotify = (on: boolean): void => {
@@ -105,7 +105,7 @@ export function createReminders(d: RemindersDeps) {
         await writeLocal(d.localState, NOTIFY, true);
         await plan();
       }, 'Turn notifications on'),
-      (error: unknown) => d.showProblem(error, 'Ask macOS to allow notifications'),
+      (error: unknown) => d.showProblem(error, 'Ask to allow notifications'),
     );
   };
 
@@ -150,13 +150,13 @@ function clickListener(d: RemindersDeps): () => void {
 }
 
 /**
- * The window back (from System Settings, say), or the page shown again (R-457): what macOS says now, when on or
+ * The window back (from the OS's settings, say), or the page shown again (R-457): what the OS says now, when on or
  * Settings → Notifications shows it; else nothing to read (note F1 of 81ac982). The page shown and the window's focus
  * come together on the Mac: one read (note F5 of 759dd94).
  */
 function rechecker(d: RemindersDeps, shown: () => Promise<void>): () => void {
   const { state, notifier } = d;
   const sectionShown = () => state.screen === 'settings' && state.settings.section === 'notifications';
-  const postShown = oneWaiting(d.post, shown, 'Plan reminders as macOS allows them now');
+  const postShown = oneWaiting(d.post, shown, 'Plan reminders as notifications are allowed now');
   return () => void (notifier && (state.notify.on || sectionShown()) && postShown());
 }

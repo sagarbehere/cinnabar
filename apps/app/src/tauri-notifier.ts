@@ -5,7 +5,7 @@
 // The plugin at 0.5.0-rc.16 lists only what this process scheduled (its `getPending` keeps a request only if its
 // in-memory map, filled by `show`, holds it), so a process starts by withdrawing everything this app has pending
 // (R-439, D155; `startRun`, R-482): from then on its list is the whole truth. Drop that at a plugin bump that lists what the OS holds.
-import { clickData, readLocal, REMINDER_KEYS, updateLocal, type NotifyPermission, type Scheduled } from '@cinnabar/core';
+import { clickData, readLocal, REMINDER_KEYS, updateLocal, type NotifyOs, type NotifyPermission, type Scheduled } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { cancel, cancelAll, isPermissionGranted, onNotificationClicked, pending, requestPermission, Schedule, sendNotification } from '@choochmeque/tauri-plugin-notifications-api';
 import { invoke } from '@tauri-apps/api/core';
@@ -13,13 +13,14 @@ import type { Host } from './host';
 import type { Notifier } from './notifier';
 
 /** This device's notifier: the shell's, where the host offers one (R-443); none in a browser ([UI-107]). */
-export const deviceNotifier = (host: Pick<Host, 'notifier'>, localState: LocalState): Notifier | null => (host.notifier ? tauriNotifier(localState) : null);
+export const deviceNotifier = (host: Pick<Host, 'notifier'>, localState: LocalState): Notifier | null => (host.notifier ? tauriNotifier(localState, host.notifier) : null);
 
-function tauriNotifier(localState: LocalState): Notifier {
+function tauriNotifier(localState: LocalState, os: NotifyOs): Notifier {
   /** The kept keys, changed under the windows' lock (`updateLocal`). */
   const keep = (change: (keys: Record<string, string>) => Record<string, string>) =>
     updateLocal(localState, REMINDER_KEYS, (kept) => ({ keep: change({ ...kept }), answer: undefined }));
   return {
+    os,
     /** What earlier processes left, which the plugin can't list, withdrawn with their keys (R-439). */
     startRun: async () => {
       await cancelAll();

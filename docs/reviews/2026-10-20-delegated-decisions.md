@@ -1075,3 +1075,11 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** pass `host` into `AppOptions` now, unread; move the notifier's construction into the store; build both only from the host in the app's wiring and add `host` to `AppOptions` with its first reader.
 - **Picked:** the third: `devicePhrases(host, …)` and `deviceNotifier(host, …)` are the only ways to build them (`tauriNotifier` no longer exported); `AppOptions` takes the host in unit 3, with the words per OS (B-153).
 - **Why:** an option no code reads is dead code (rule 6); the store tests inject fake notifiers, which stay as they are; the type half that matters (nothing builds the shell's notifier or Keychain store but from the host) holds now.
+
+## D164 — iOS's notification words and settings link (ADR 207 decision 3 and unit 3, [UI-106], 2026-11-15)
+
+- **Question:** what the iOS app's Settings → Notifications names, and where its button goes; how the words learn the OS.
+- **Options:** the words: *iOS* on both, or *iPadOS* on the iPad (the shell's `os` is `ios` on both; telling them apart means reading the user agent or UIKit's idiom); the link: the notifications page itself (`UIApplicationOpenNotificationSettingsURLString`, iOS 16 on), or the app's page in Settings (`UIApplicationOpenSettingsURLString`, any iOS), whose first row is Notifications; the OS's name carried by `AppOptions` (B-153), or by the notifier.
+- **Picked:** *iOS* on both; the app's page in Settings, the button titled *Open notification settings* on every OS (the command's one title); the `Notifier` carries its `os`, so the store reads the words from the notifier it already has, and `AppOptions` takes no host (B-153 closed: its first reader is served without it).
+- **Why:** the spec's examples and ADR 207 name iOS, and one name per shell keeps the host from reading the user agent (R-443); the app runs on iOS 15 (decision 1), where the notifications page's constant doesn't exist, and a missing data symbol stops an app at launch; the words exist only where a notifier does, so the notifier is their natural owner.
+

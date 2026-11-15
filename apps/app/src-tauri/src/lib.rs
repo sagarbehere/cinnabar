@@ -37,9 +37,27 @@ fn open_notification_settings() -> Result<(), String> {
   if status.success() { Ok(()) } else { Err(format!("open exited with {status}")) }
 }
 
+/// [UI-106] iOS: the app's page in Settings, whose first row is its notifications (D164: the notifications page itself,
+/// `UIApplicationOpenNotificationSettingsURLString`, exists only from iOS 16, and the app runs on 15). UIKit on its main thread.
+#[cfg(target_os = "ios")]
+#[tauri::command]
+fn open_notification_settings(app: tauri::AppHandle) -> Result<(), String> {
+  use objc2_foundation::{NSDictionary, NSURL};
+  use objc2_ui_kit::{UIApplication, UIApplicationOpenSettingsURLString};
+  app
+    .run_on_main_thread(|| {
+      let main = objc2::MainThreadMarker::new().expect("run_on_main_thread runs on the main thread");
+      // SAFETY: a constant UIKit defines from iOS 8; the URL is UIKit's own, so it parses.
+      let url = NSURL::URLWithString(unsafe { UIApplicationOpenSettingsURLString }).expect("UIKit's settings URL parses");
+      // SAFETY: called on the main thread, with no options and no completion handler.
+      unsafe { UIApplication::sharedApplication(main).openURL_options_completionHandler(&url, &NSDictionary::new(), None) };
+    })
+    .map_err(|e| e.to_string())
+}
+
 /// R-443 ADR 207 decision 2: what this build of the shell offers, so the web code never believes in a command or a
-/// plugin this build lacks: never more than `cfg(apple)` compiles in. On iOS they are compiled in but not yet offered:
-/// the Keychain's in ADR 207 unit 4, reminders in unit 3 (the permission's states, the settings link, the words).
+/// plugin this build lacks: never more than `cfg(apple)` compiles in. On iOS the Keychain is compiled in but not yet
+/// offered (ADR 207 unit 4).
 /// The web code's one reader is `apps/app/src/host.ts`.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -51,7 +69,7 @@ struct ShellOffers {
 
 #[tauri::command]
 fn shell_offers() -> ShellOffers {
-  ShellOffers { os: std::env::consts::OS, phrase_store: cfg!(target_os = "macos"), notifier: cfg!(target_os = "macos") }
+  ShellOffers { os: std::env::consts::OS, phrase_store: cfg!(target_os = "macos"), notifier: cfg!(apple) }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -62,7 +80,7 @@ pub fn run() {
   #[cfg(target_os = "macos")]
   let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, open_notification_settings]);
   #[cfg(target_os = "ios")]
-  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase]);
+  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, open_notification_settings]);
   #[cfg(not(apple))]
   let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);
   builder.run(tauri::generate_context!()).expect("error while running the app");

@@ -1,4 +1,5 @@
-import { builtinViewId, clickData, NOTIFY, zonedClock, readLocal, writeLocal, type NotifyPermission, type Reminder, type Scheduled } from '@cinnabar/core';
+import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
+import { notifyWords, builtinViewId, clickData, NOTIFY, zonedClock, readLocal, writeLocal, type NotifyOs, type NotifyPermission, type Reminder, type Scheduled } from '@cinnabar/core';
 import { writtenElsewhere } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -11,9 +12,10 @@ import { createTestStore } from './testing';
 // [UI-106] [UI-108] Reminders on this device: the switch, macOS's answer, and the plan handed to it.
 
 /** A notifier as macOS would be: what it answers when asked, and what it holds. */
-function testNotifier(answer: NotifyPermission = 'granted') {
+function testNotifier(answer: NotifyPermission = 'granted', name: NotifyOs = 'macOS') {
   const os = { permission: 'prompt' as NotifyPermission, asks: 0, starts: 0, held: new Map<number, Scheduled & { reminder: Reminder }>(), calls: [] as string[], click: (_data: Record<string, unknown>) => undefined as void };
   const notifier: Notifier = {
+    os: name,
     startRun: async () => {
       os.starts++;
       os.held.clear(); // what earlier runs left
@@ -47,7 +49,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const t = await createTestStore({ notifier, localState });
     await t.core.task({ title: 'Pay rent', due_date: TOMORROW });
     await t.store.idle();
-    expect([os.asks, os.held.size, t.store.notifyShown.value, t.store.state.notify.permission]).toEqual([0, 0, { state: 'off', full: false }, null]); // off: macOS isn't asked at a refresh (review F1 of c18cad5)
+    expect([os.asks, os.held.size, t.store.notifyShown.value, t.store.state.notify.permission]).toEqual([0, 0, { state: 'off', full: false, words: notifyWords('macOS') }, null]); // off: macOS isn't asked at a refresh (review F1 of c18cad5)
 
     await t.store.run('settings.notifyOn');
     await t.store.idle();
@@ -80,6 +82,16 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([t.store.state.notify, await readLocal(localState, NOTIFY), os.held.size]).toEqual([{ on: false, permission: 'denied', full: false }, undefined, 0]);
     await t.store.run('settings.notifySettings');
     expect(os.calls).toEqual(['settings']);
+  });
+
+  it('[UI-106] on iOS, Settings’ words name iOS; on the Mac, macOS (ADR 207 decision 3)', async () => {
+    const ios = await createTestStore({ notifier: testNotifier('denied', 'iOS').notifier });
+    await ios.store.run('settings.notifyOn');
+    await ios.store.idle();
+    expect(ios.store.notifyShown.value).toEqual({ state: 'refused', full: false, words: notifyWords('iOS') });
+    expect(notifyWords('iOS').refused).toBe(`iOS has notifications off for ${APP_DISPLAY_NAME}`);
+    const mac = await createTestStore({ notifier: testNotifier().notifier });
+    expect(mac.store.notifyShown.value?.words.line).toContain('which macOS keeps outside');
   });
 
   it('[UI-106] notifications turned off in System Settings while on: the next plan hands nothing over, and the plan is no longer full (review F1 of 7071c01)', async () => {
@@ -288,7 +300,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const t = await createTestStore({ notifier, localState });
     await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
     await t.store.idle();
-    expect([t.store.notifyShown.value, os.held.size, os.asks]).toEqual([{ state: 'off', full: false }, 0, 0]); // os.permission: 'prompt'
+    expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['off', 0, 0]); // os.permission: 'prompt'
     await t.store.run('settings.notifyOn');
     await t.store.idle();
     expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['on', 2, 1]); // tomorrow's summary and the 15:00 reminder

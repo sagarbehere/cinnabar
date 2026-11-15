@@ -34,3 +34,10 @@ keyring = { version = "3", features = ["apple-native"] }
 # finds it in a map this process filled, so `tauri-notifier.ts` withdraws all once a run (`startRun`, R-482);
 # re-read both, make `startRun` a no-op if it now lists what the OS holds, and bump the JS package to the same version.
 tauri-plugin-notifications = { version = "=0.5.0-rc.16", default-features = false }
+
+# [UI-106] ADR 207 decision 3: the link to the app's page in iOS's Settings (`open_notification_settings` in src/lib.rs),
+# through UIKit; the versions Tauri's own iOS runtime already builds.
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSDictionary"] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "UIApplication", "UIResponder"] }

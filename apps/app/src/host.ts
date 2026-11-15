@@ -1,6 +1,7 @@
 // R-443 ADR 207 decision 2: what this app runs in and what it offers, resolved once at launch. A native shell says
 // what it has (`shell_offers`, src-tauri/src/lib.rs, answered from the cfgs that compile it in); a browser offers what
 // a web page has. Every gate reads this, never `isTauri` (Evolu's alone, `platform.ts`) or the user agent.
+import type { NotifyOs } from '@cinnabar/core';
 import { invoke } from '@tauri-apps/api/core';
 import { isTauri } from './platform';
 
@@ -17,8 +18,8 @@ export interface Host {
   shell: Shell;
   /** [SYNC-21] ADR 140: the phrase in the OS's keychain, through the shell's commands; else in `localStorage`. */
   keychain: boolean;
-  /** [UI-106] [UI-108] reminders the OS fires with the app closed, through the shell's notifications plugin; none in a browser ([UI-107]). */
-  notifier: boolean;
+  /** [UI-106] [UI-108] reminders the OS fires with the app closed, through the shell's notifications plugin: that OS, as its words name it; none in a browser ([UI-107]). */
+  notifier: NotifyOs | null;
   /** [UI-23] ADR 171: Join's scanner, in a browser that offers a camera; the Mac app shows codes, it doesn't scan them (iOS's: ADR 207 unit 4). */
   scanner: boolean;
   /** [UI-39] [UI-81] the service worker and the new versions it reports: a browser's; a native app is updated by its installer. */
@@ -28,11 +29,14 @@ export interface Host {
 }
 
 const shellOs = (os: string): 'macos' | 'ios' | 'other' => (os === 'macos' || os === 'ios' ? os : 'other');
+/** The OS's name in Settings' words, for a shell whose notifier its build offers (`shell_offers` offers one only on macOS and iOS). */
+const NOTIFY_OS = { macos: 'macOS', ios: 'iOS', other: null } as const satisfies Record<ReturnType<typeof shellOs>, NotifyOs | null>;
 
 /** The host from the shell's answer (none in a browser) and what the browser offers. */
 export function hostOf(offers: ShellOffers | null, browser: { camera: boolean }): Host {
-  if (!offers) return { shell: { kind: 'browser' }, keychain: false, notifier: false, scanner: browser.camera, updates: true, keeping: true };
-  return { shell: { kind: 'tauri', os: shellOs(offers.os) }, keychain: offers.phraseStore, notifier: offers.notifier, scanner: false, updates: false, keeping: false };
+  if (!offers) return { shell: { kind: 'browser' }, keychain: false, notifier: null, scanner: browser.camera, updates: true, keeping: true };
+  const os = shellOs(offers.os);
+  return { shell: { kind: 'tauri', os }, keychain: offers.phraseStore, notifier: offers.notifier ? NOTIFY_OS[os] : null, scanner: false, updates: false, keeping: false };
 }
 
 /** This launch's host: asks the shell, if there is one. */

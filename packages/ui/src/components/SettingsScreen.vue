@@ -2,7 +2,7 @@
 // Settings: General ([UI-22]), Notifications ([UI-106], [UI-107]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import, erasing: [UI-93]) and Sync ([UI-23], [UI-77]). Only
 // preferences: Help and the Trash have their own screens (ADR 033). On the phone ([UI-87], D74) its screens stack: the
 // list of sections, a section, and a list's item over its list, each with "‹" (`app.back`) at the top left.
-import { DEVICE_NAME_KEYS, ERASE_BOX, KEEP_TITLE, NOTIFY_WORDS, OWNER_ID_NOTE, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type NotifyState, type SyncShown, type TimeFormat } from '@cinnabar/core';
+import { DEVICE_NAME_KEYS, ERASE_BOX, KEEP_TITLE, NOTIFY_WORDS, OWNER_ID_NOTE, type notifyWords, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type NotifyState, type SyncShown, type TimeFormat } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
@@ -43,7 +43,7 @@ const props = defineProps<{
   /** [UI-106] The morning summary's time, `HH:MM`, on every device. */
   morningTime: string;
   /** [UI-106] This device's notifications: the switch, what macOS says, whether the plan is full; null in a browser ([UI-107]). */
-  notify: { state: NotifyState; full: boolean } | null;
+  notify: { state: NotifyState; full: boolean; words: ReturnType<typeof notifyWords> } | null;
   theme: ThemePreference;
   /** [UI-94] This device's text size, in pixels. */
   textSize: number;
@@ -242,7 +242,7 @@ function onTheme(e: Event) {
         </div>
       </div>
 
-      <!-- [UI-106] [UI-107] the switch in the Mac app, the browser's words instead; the morning time everywhere -->
+      <!-- [UI-106] [UI-107] the switch in a native app, its words naming its OS; the browser's words instead; the morning time everywhere -->
       <div v-else-if="section === 'notifications'" class="panel">
         <template v-if="notify">
           <div class="row">
@@ -250,9 +250,9 @@ function onTheme(e: Event) {
             <CommandSwitch :checked="notify.state === 'on'" label="Notify on this device" on="settings.notifyOn" off="settings.notifyOff" />
           </div>
           <p v-if="notify.state === 'refused'" class="note error" role="status">
-            {{ NOTIFY_WORDS.refused }} <CommandButton v-slot="{ label }" command="settings.notifySettings" class="button">{{ label }}</CommandButton>
+            {{ notify.words.refused }} <CommandButton v-slot="{ label }" command="settings.notifySettings" class="button">{{ label }}</CommandButton>
           </p>
-          <p class="note">{{ NOTIFY_WORDS.line }}</p>
+          <p class="note">{{ notify.words.line }}</p>
         </template>
         <p v-else class="note">{{ NOTIFY_WORDS.browser }}</p>
         <label class="row">

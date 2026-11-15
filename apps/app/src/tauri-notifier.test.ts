@@ -24,7 +24,7 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: async (command: string) => void
 const { deviceNotifier } = await import('./tauri-notifier');
 /** The notifier of a host that offers one (R-443: built only from the host). */
 function tauriNotifier(localState: ReturnType<typeof createMemoryLocalState>) {
-  const n = deviceNotifier({ notifier: true }, localState);
+  const n = deviceNotifier({ notifier: 'macOS' }, localState);
   if (!n) throw new Error('a host that offers a notifier builds one');
   return n;
 }
@@ -33,7 +33,8 @@ const reminder = (title: string): Reminder => ({ at: '2026-11-17T08:00:00.000Z',
 
 describe('[UI-108] the shell’s notifier (D147)', () => {
   it('[UI-107] none where the host offers none (a browser, or a shell built without the plugin)', () => {
-    expect(deviceNotifier({ notifier: false }, createMemoryLocalState())).toBeNull();
+    expect(deviceNotifier({ notifier: null }, createMemoryLocalState())).toBeNull();
+    expect(deviceNotifier({ notifier: 'iOS' }, createMemoryLocalState())?.os).toBe('iOS'); // [UI-106] its words name its OS
   });
 
   beforeEach(() => {
