@@ -1,6 +1,6 @@
 # 207. Phase 7: one universal iOS app from the same code, on a free Apple ID first; its units, its spike and its exit
 
-- Status: **accepted (by owner, 2026-11-15, in conversation: "I'm accepting ADR 207 as proposed")**; its answers to Q125–Q132 the owner's (2026-11-13 and 2026-11-14, in conversation); decisions 4 and 9 to be amended by ADR 208 (proposed: background refresh on iOS)
+- Status: **accepted (by owner, 2026-11-15, in conversation: "I'm accepting ADR 207 as proposed")**; its answers to Q125–Q132 the owner's (2026-11-13 and 2026-11-14, in conversation); decisions 4 and 9 to be amended by ADR 208 (proposed: background refresh on iOS), decision 3 by ADR 209 (proposed: a reinstall starts as a fresh install)
 - Date: 2026-11-14
 - Amends: ADR 016 (the iPhone gets a native app; the PWA stays first-class until this phase's exit, then keeps a floor), ADR 140 (the phrase in the iOS Keychain), ADR 171 (the scanner in the iOS app), ADR 199 decision 1 (Phase 7's first question, answered)
 
