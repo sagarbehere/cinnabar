@@ -1,9 +1,25 @@
 import { APP_DISPLAY_NAME, BUNDLE_ID } from '../../packages/core/src/app-info';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 import { APP_CSP, tauriConfig, tauriIosConfig, tauriMacosConfig } from '../../scripts/lib/tauri-config';
+
+vi.mock('../../apps/app/src/platform', () => ({ isTauri: false })); // host.ts's import; this file asks no shell
+const { hostOf } = await import('../../apps/app/src/host');
+
+const tauri = (path: string) => readFileSync(join(REPO_ROOT, 'apps/app/src-tauri', path), 'utf8');
+/** The native OSes: Cargo.toml's target table for keyring and the notifications plugin (`cfg(apple)`). */
+const nativeOses = () => [...(/\[target\.'cfg\(any\(([^)]*)\)\)'\.dependencies\]/.exec(tauri('Cargo.toml'))?.[1] ?? '').matchAll(/target_os = "(\w+)"/g)].map((m) => m[1] ?? '');
+
+/** A plist's top-level keys and their values, compared as text; a key whose value it can't read (a dict, a number) is an error, not skipped. */
+function plistKeys(text: string): Map<string, string> {
+  const body = /<plist[^>]*>\s*<dict>([\s\S]*)<\/dict>\s*<\/plist>/.exec(text)?.[1] ?? '';
+  const read = new Map([...body.matchAll(/<key>([^<]+)<\/key>\s*(<string>[^<]*<\/string>|<(?:true|false)\/>|<array>[\s\S]*?<\/array>)/g)].map((m) => [m[1] ?? '', (m[2] ?? '').replace(/\s+/g, '')] as const));
+  const keys = [...body.matchAll(/<key>/g)].length;
+  if (keys !== read.size) throw new Error(`a plist with ${keys} keys, ${read.size} of them read: a value of a kind this test doesn't read`);
+  return read;
+}
 
 /** How Tauri lays a platform's file over the shared one: a JSON merge patch (RFC 7396), an array replaced whole. */
 function mergePatch(base: unknown, patch: unknown): unknown {
@@ -48,18 +64,25 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     expect(`${yml}${pbx}${apple('cinnabar_iOS/Info.plist')}`).not.toMatch(/DEVELOPMENT_TEAM|developmentTeam/); // decision 6
   });
 
-  it('R-488: Cargo.toml’s target table, build.rs’s `cfg(apple)` and the notifications capability name the same native OSes', () => {
-    const tauri = (path: string) => readFileSync(join(REPO_ROOT, 'apps/app/src-tauri', path), 'utf8');
-    const cargo = [...(/\[target\.'cfg\(any\(([^)]*)\)\)'\.dependencies\]/.exec(tauri('Cargo.toml'))?.[1] ?? '').matchAll(/target_os = "(\w+)"/g)].map((m) => m[1]);
+  it('R-488: Cargo.toml’s target table, build.rs’s `cfg(apple)`, the notifications capability and host.ts’s OS names name the same native OSes', () => {
+    const cargo = nativeOses();
     const build = [...(/matches!\(os\.as_deref\(\), Ok\(([^)]*)\)\)/.exec(tauri('build.rs'))?.[1] ?? '').matchAll(/"(\w+)"/g)].map((m) => m[1]);
     const capability = (JSON.parse(tauri('capabilities/notifications.json')) as { platforms: string[] }).platforms.map((p) => p.toLowerCase());
     expect(cargo.sort()).toEqual(['ios', 'macos']);
     expect(build.sort()).toEqual(cargo);
     expect(capability.sort()).toEqual(cargo);
+    // review F4 of fbd8c09: each such OS's build offers reminders, so host.ts names its OS for the words.
+    for (const os of cargo) expect(hostOf({ os, phraseStore: true, notifier: true }, { camera: false }).notifier, os).not.toBeNull();
+  });
+
+  it('plistKeys reads a plist’s keys and refuses one whose value it can’t read (review F2 of fbd8c09)', () => {
+    const plist = (inner: string) => `<?xml version="1.0"?><plist version="1.0"><dict>${inner}</dict></plist>`;
+    expect(plistKeys(plist('<key>A</key><string>x</string><key>B</key><false/><key>C</key><array><string>y</string></array>'))).toEqual(new Map([['A', '<string>x</string>'], ['B', '<false/>'], ['C', '<array><string>y</string></array>']]));
+    expect(() => plistKeys(plist('<key>A</key><integer>1</integer>'))).toThrow();
+    expect(() => plistKeys(plist('<key>A</key><dict><key>B</key><string>x</string></dict>'))).toThrow();
   });
 
   it('R-489, R-491: Info.ios.plist holds every Info.plist key of ours, and the committed Info.plist holds them; the scanner’s camera string is among them', () => {
-    const plistKeys = (text: string) => new Map([...text.matchAll(/<key>([^<]+)<\/key>\s*(<string>[^<]*<\/string>|<(?:true|false)\/>|<array>[\s\S]*?<\/array>)/g)].map((m) => [m[1] ?? '', (m[2] ?? '').replace(/\s+/g, '')] as const));
     const ours = plistKeys(readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/Info.ios.plist'), 'utf8'));
     const built = plistKeys(readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/gen/apple/cinnabar_iOS/Info.plist'), 'utf8'));
     for (const [key, value] of ours) expect(built.get(key), key).toBe(value);
@@ -67,7 +90,10 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     const yml = readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/gen/apple/project.yml'), 'utf8');
     const generated = new Set([...(/properties:\n((?: {8}.*\n)+)/.exec(yml)?.[1] ?? '').matchAll(/^ {8}([\w~]+):/gm)].map((m) => m[1]));
     for (const key of built.keys()) if (!ours.has(key)) expect(key.startsWith('CFBundle') || generated.has(key), key).toBe(true);
-    // R-491: the iOS app offers Join's scanner (`hostOf`) only with the string iOS asks before opening the camera.
-    expect(ours.has('NSCameraUsageDescription')).toBe(true);
+    // R-491 (review F1 of fbd8c09): a native build offers Join's scanner (`hostOf`) only where its plist has the string
+    // iOS asks before opening the camera: iOS's, from Info.ios.plist; the Mac's has none.
+    const camera = ours.has('NSCameraUsageDescription');
+    for (const os of [...nativeOses(), 'linux']) expect(hostOf({ os, phraseStore: true, notifier: true }, { camera: true }).scanner, os).toBe(os === 'ios' && camera);
+    expect(camera).toBe(true);
   });
 });
