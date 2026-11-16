@@ -2,36 +2,67 @@
 // packages; the shell adds only what a webview can't do: keeping the account's recovery phrase in the Keychain
 // ([SYNC-21], ADR 140), and reminders scheduled with the notification centre ([UI-108], ADR 200 decision 49).
 // `cfg(apple)` (build.rs) is where their crates are compiled in: macOS and iOS.
-#[cfg(apple)]
-mod phrase {
-  /// The Keychain item: the app's bundle identifier as its service, and one name per origin of the webview,
-  /// since each origin has its own database (the built app's `tauri://localhost`, `tauri dev`'s server).
-  fn entry(app: &tauri::AppHandle, origin: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(&app.config().identifier, &format!("recovery-phrase {origin}")).map_err(|e| e.to_string())
+/// [SYNC-21] ADR 140: the Mac's Keychain item through `keyring`, macOS's default accessibility.
+#[cfg(target_os = "macos")]
+mod keychain_macos {
+  fn entry(service: &str, account: &str) -> Result<keyring::Entry, String> {
+    keyring::Entry::new(service, account).map_err(|e| e.to_string())
   }
 
-  /// The kept phrase, or none when the Keychain holds none; any other failure (access denied) is an error, never none.
-  #[tauri::command]
-  pub fn read_phrase(app: tauri::AppHandle, origin: String) -> Result<Option<String>, String> {
-    match entry(&app, &origin)?.get_password() {
+  pub fn read(service: &str, account: &str) -> Result<Option<String>, String> {
+    match entry(service, account)?.get_password() {
       Ok(phrase) => Ok(Some(phrase)),
       Err(keyring::Error::NoEntry) => Ok(None),
       Err(e) => Err(e.to_string()),
     }
   }
 
+  pub fn keep(service: &str, account: &str, phrase: &str) -> Result<(), String> {
+    entry(service, account)?.set_password(phrase).map_err(|e| e.to_string())
+  }
+
+  pub fn forget(service: &str, account: &str) -> Result<(), String> {
+    match entry(service, account)?.delete_credential() {
+      Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+      Err(e) => Err(e.to_string()),
+    }
+  }
+}
+
+#[cfg(target_os = "ios")]
+mod keychain_ios;
+
+#[cfg(apple)]
+mod phrase {
+  #[cfg(target_os = "ios")]
+  use crate::keychain_ios as keychain;
+  #[cfg(target_os = "macos")]
+  use crate::keychain_macos as keychain;
+
+  /// The Keychain item: the app's bundle identifier as its service, and one name per origin of the webview,
+  /// since each origin has its own database (the built app's `tauri://localhost`, `tauri dev`'s server).
+  fn item(app: &tauri::AppHandle, origin: &str) -> (String, String) {
+    (app.config().identifier.clone(), format!("recovery-phrase {origin}"))
+  }
+
+  /// The kept phrase, or none when the Keychain holds none; any other failure (access denied) is an error, never none.
+  #[tauri::command]
+  pub fn read_phrase(app: tauri::AppHandle, origin: String) -> Result<Option<String>, String> {
+    let (service, account) = item(&app, &origin);
+    keychain::read(&service, &account)
+  }
+
   #[tauri::command]
   pub fn keep_phrase(app: tauri::AppHandle, origin: String, phrase: String) -> Result<(), String> {
-    entry(&app, &origin)?.set_password(&phrase).map_err(|e| e.to_string())
+    let (service, account) = item(&app, &origin);
+    keychain::keep(&service, &account, &phrase)
   }
 
   /// [SYNC-21] ADR 209: a removed install's phrase forgotten, so this install starts as a first launch; none is fine.
   #[tauri::command]
   pub fn forget_phrase(app: tauri::AppHandle, origin: String) -> Result<(), String> {
-    match entry(&app, &origin)?.delete_credential() {
-      Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-      Err(e) => Err(e.to_string()),
-    }
+    let (service, account) = item(&app, &origin);
+    keychain::forget(&service, &account)
   }
 }
 

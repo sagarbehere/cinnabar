@@ -24,10 +24,8 @@ serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 tauri = { version = "2.12.0", features = [] }
 
-# [SYNC-21] ADR 140: the recovery phrase in the Keychain, on the Mac and (ADR 207 decision 3) on iOS. `src/lib.rs`'s
-# `#[cfg(apple)]` is this table's predicate (build.rs), so a change here changes it there.
+# `src/lib.rs`'s `#[cfg(apple)]` is this table's predicate (build.rs), so a change here changes it there.
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
-keyring = { version = "3", features = ["apple-native"] }
 # [UI-108] ADR 200 decision 49: reminders scheduled with the OS's notification centre (macOS's; iOS's, ADR 207 decision 3), which fires them with the app
 # closed. Pinned exactly at the version the spike proved (the owner, 2026-11-13); without notify-rust, so macOS's own.
 # Before a bump (R-439, review F2 of 5123375): its Swift `getPending` lists a request only if `toPendingNotification`
@@ -35,9 +33,18 @@ keyring = { version = "3", features = ["apple-native"] }
 # re-read both, make `startRun` a no-op if it now lists what the OS holds, and bump the JS package to the same version.
 tauri-plugin-notifications = { version = "=0.5.0-rc.16", default-features = false }
 
+# [SYNC-21] ADR 140: the recovery phrase in the Mac's Keychain, macOS's default accessibility.
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+# [SYNC-21] ADR 207 decision 3, ADR 208 (Q135): the phrase in the iOS Keychain, readable after the first unlock, which
+# keyring can't set (`src/keychain_ios.rs`); the versions keyring and Tauri already build.
+core-foundation = "0.10"
+security-framework = "3"
+security-framework-sys = "2.17"
 # [UI-106] ADR 207 decision 3: the link to the app's page in iOS's Settings (`open_notification_settings` in src/lib.rs),
 # through UIKit; the versions Tauri's own iOS runtime already builds.
-[target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSDictionary"] }
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "UIApplication", "UIResponder"] }

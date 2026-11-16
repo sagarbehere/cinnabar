@@ -9,7 +9,7 @@ vi.mock('../../apps/app/src/platform', () => ({ isTauri: false })); // host.ts's
 const { hostOf } = await import('../../apps/app/src/host');
 
 const tauri = (path: string) => readFileSync(join(REPO_ROOT, 'apps/app/src-tauri', path), 'utf8');
-/** The native OSes: Cargo.toml's target table for keyring and the notifications plugin (`cfg(apple)`). */
+/** The native OSes: Cargo.toml's target table for the notifications plugin (`cfg(apple)`). */
 const nativeOses = () => [...(/\[target\.'cfg\(any\(([^)]*)\)\)'\.dependencies\]/.exec(tauri('Cargo.toml'))?.[1] ?? '').matchAll(/target_os = "(\w+)"/g)].map((m) => m[1] ?? '');
 
 /** A plist's top-level keys and their values, compared as text; a key whose value it can't read (a dict, a number) is an error, not skipped. */

@@ -20,8 +20,9 @@ fn swift_link_paths() {
 
 fn main() {
   let os = std::env::var("CARGO_CFG_TARGET_OS");
-  // ADR 207 decision 2: `cfg(apple)` is Cargo.toml's target table for keyring and the notifications plugin, said once,
-  // so lib.rs compiles the commands and the plugin in exactly where their crates are.
+  // ADR 207 decision 2: `cfg(apple)` is Cargo.toml's target table for the notifications plugin, said once, so lib.rs
+  // compiles the commands and the plugin in exactly where their crates are (the Keychain's: keyring on macOS, the
+  // Security framework's own on iOS, each OS's table).
   println!("cargo::rustc-check-cfg=cfg(apple)");
   if matches!(os.as_deref(), Ok("macos" | "ios")) {
     println!("cargo::rustc-cfg=apple");

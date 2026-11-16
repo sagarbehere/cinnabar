@@ -2,7 +2,7 @@
 
 - Status: **accepted (by owner, 2026-11-16, in conversation: "I accept ADR 208 and the recommendations for Q133 to Q135")**
 - Date: 2026-11-15
-- Amends: ADR 207 decision 4 (a phone opened rarely reminds less) and decision 9 (a unit added after unit 3)
+- Amends: ADR 207 decision 3 (the phrase's Keychain item readable after the first unlock, Q135), decision 4 (a phone opened rarely reminds less) and decision 9 (a unit added after unit 3)
 
 ## Context
 
@@ -36,7 +36,7 @@ What is unknown: whether the app can do the work when woken. Sync and the planne
 
 ## Where this lives
 
-`apps/app/src-tauri/` (the task's registration, `Info.ios.plist`'s background mode and identifier), the page's side beside `apps/app/src/state/reminders.ts` (woken: sync, then `plan`), `docs/spec/ui.md` [UI-106], [UI-108]; ADR 207's *As built*.
+`apps/app/src-tauri/` (the task's registration, `Info.ios.plist`'s background mode and identifier), the page's side beside `apps/app/src/state/reminders.ts` (woken: sync, then `plan`), `docs/spec/ui.md` [UI-106], [UI-108]; Q135's Keychain item in `apps/app/src-tauri/src/keychain_ios.rs`, [SYNC-21]; ADR 207's *As built*.
 
 ## Sync impact
 
