@@ -1,7 +1,9 @@
 // The native shell, on the Mac and on iOS (ADR 207): one window hosting the web UI. All app logic lives in the TypeScript
 // packages; the shell adds only what a webview can't do: keeping the account's recovery phrase in the Keychain
 // ([SYNC-21], ADR 140), and reminders scheduled with the notification centre ([UI-108], ADR 200 decision 49).
-// `cfg(apple)` (build.rs) is where their crates are compiled in: macOS and iOS.
+// `cfg(apple)` (build.rs) is where the commands and the notifications plugin are compiled in: macOS and iOS; the
+// Keychain's crates are one set per OS (`keyring` on macOS, the Security framework's own on iOS: `keychain_ios.rs`).
+
 /// [SYNC-21] ADR 140: the Mac's Keychain item through `keyring`, macOS's default accessibility.
 #[cfg(target_os = "macos")]
 mod keychain_macos {

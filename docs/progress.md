@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, deploys in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in.
 
-_Last updated: 2026-11-16, the hundred-and-sixth session's end._
+_Last updated: 2026-11-16, the hundred-and-seventh session._
 
 ## Where we are
 
@@ -22,7 +22,7 @@ _Last updated: 2026-11-16, the hundred-and-sixth session's end._
 **Phase 6's exit, the agent's side:** met (`phase:exit`, `test:chaos`, `perf:sweep`, the full run of the deployed commit).
 0. **The owner's week of repeats** from 2026-11-13 (2026-11-20 at the earliest); fix what the owner finds. Then `phase:exit` on the last commit, and the owner records the exit.
 1. B-152: the Trash test's one FLAKY, keep its trace next time.
-2. **Phase 7** (ADR 207, its *As built* has every unit's state): units 0, 1, 3, 4 and ADR 209 (a reinstall starts fresh) built, reviewed, pushed, Simulator-tested; not deployed before Phase 6's exit. **First next session: `npm run verify:commit` of 93ef134 at a low load** (two runs failed only on unit tests timing out at 5 s under load 19–24; all pass alone). Unit 2's last step deferred (B-155); unit 5's hand checks in `docs/runbooks.md`. ADR 208 accepted (2026-11-16). **Next unit: Q135's Keychain item** (readable after first unlock, not limited to this device): `keyring` 3.6.3 sets no accessibility; `security-framework` 3.7.0 (in the registry) has `set_generic_password_options` with `PasswordOptions`; an existing item (stored readable only while unlocked) is rewritten at its next read; Simulator-tested; macOS keeps its own default. ADR 208's spike waits for the iPad. OQ-29 resolved, its words built (24d1bb0). **Waiting on the owner:** the iPad tries when home (the free install stops opening 2026-11-22), the paid programme's enrolment (pending since 2026-11-15; until it's confirmed, carry on as not enrolled). Then B-154 and unit 6 (TestFlight). The native app on a throwaway account; **never Developer Mode on the iPhone**. B-143 at a Mac build (a debug build shares the installed app's data: not launched by the agent).
+2. **Phase 7** (ADR 207, its *As built* has every unit's state): units 0, 1, 3, 4 and ADR 209 (a reinstall starts fresh) built, reviewed, pushed, Simulator-tested; not deployed before Phase 6's exit. Unit 2's last step deferred (B-155); unit 5's hand checks in `docs/runbooks.md`. ADR 208 accepted (2026-11-16); Q135's Keychain item built and Simulator-tested (177b085, ADR 207's *As built*); the iPad tries it, and ADR 208's spike waits for it. **No Phase 7 unit is left before the iPad:** next, the owner's week's reports, then B-152. OQ-29 resolved, its words built (24d1bb0). **Waiting on the owner:** the iPad tries when home (the free install stops opening 2026-11-22), the paid programme's enrolment (pending since 2026-11-15; until it's confirmed, carry on as not enrolled). Then B-154 and unit 6 (TestFlight). The native app on a throwaway account; **never Developer Mode on the iPhone**. B-143 at a Mac build (a debug build shares the installed app's data: not launched by the agent).
 - Watch the plugin's #406 and Evolu #757 (B-102). **Phase 8**, the agent, after Phase 7 (ADR 196; B-141, B-142).
 - `caffeinate -dims` at a start; `uptime` before timings and full runs (finzytrack's work loads the same Mac: a timing-only failure is rerun alone first).
 

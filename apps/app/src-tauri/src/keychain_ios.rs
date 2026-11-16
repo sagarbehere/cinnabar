@@ -4,6 +4,10 @@
 //! limited to this device, so an encrypted backup carries it to a device restored from it; never synchronizable, so
 //! iCloud's Keychain never holds it. A generic password named by service and account, as `keyring` stored it, so an
 //! item an earlier version kept is found, and rewritten to this accessibility when it is next read.
+//! Not security-framework's `set_generic_password_options`: on an existing item it puts the accessibility into the
+//! search rather than the update, so it can't rewrite an earlier item, and it can't read the accessibility back.
+//! A rewrite that fails is an error like any other: the launch stops with it rather than open on an item a wake while
+//! locked couldn't read (rule 6); a read that succeeded means the device is unlocked, where an update succeeds.
 use core_foundation::base::{CFType, TCFType};
 use core_foundation::boolean::CFBoolean;
 use core_foundation::data::CFData;
