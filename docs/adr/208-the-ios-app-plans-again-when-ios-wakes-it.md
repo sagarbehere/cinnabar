@@ -1,6 +1,6 @@
 # 208. The iOS app plans again when iOS wakes it in the background (best effort), after a spike
 
-- Status: **proposed** (2026-11-15; the owner asked for it in conversation, its points not yet settled)
+- Status: **accepted (by owner, 2026-11-16, in conversation: "I accept ADR 208 and the recommendations for Q133 to Q135")**
 - Date: 2026-11-15
 - Amends: ADR 207 decision 4 (a phone opened rarely reminds less) and decision 9 (a unit added after unit 3)
 
@@ -23,11 +23,11 @@ What is unknown: whether the app can do the work when woken. Sync and the planne
 5. **No push notifications** for this phase: revisit with the App Store listing (ADR 207 decision 10), if refresh proves too rare.
 6. **The Mac is unchanged**: its app plans while it runs, and is usually running; a Mac app quit stays as [UI-108] says.
 
-## Questions for the owner
+## The owner's answers (2026-11-16)
 
-- **Q133:** the line in Settings → Notifications on iOS, something like "Reminders added on other devices reach this iPhone when iOS lets Cinnabar refresh in the background, or when you open it."
-- **Q135:** whether the phrase may be readable by the app while the iPhone is locked after its first unlock since a restart (`AfterFirstUnlock`, as most apps' data is), so that a wake while locked can open the account; else a wake while locked does nothing until the next unlock. With it, whether the item should stay on this device only (`…ThisDeviceOnly`: an encrypted backup then doesn't carry it to a device restored from it, which would then start a new account unless it joins), or travel in backups as today's default does (review F3 of 4b284b1).
-- **Q134:** whether this unit is part of Phase 7's exit (reminders added elsewhere arriving on the iPhone during the week), or best effort outside it.
+- **Q133:** Settings → Notifications on iOS says: "Reminders added on other devices reach this iPhone when iOS lets Cinnabar refresh in the background, or when you open it."
+- **Q134:** best effort, outside Phase 7's exit; the week measures it and reports it.
+- **Q135:** the phrase's Keychain item is readable after the device's first unlock since a restart (`kSecAttrAccessibleAfterFirstUnlock`), so a wake while locked can open the account; it is not limited to this device, so an encrypted backup carries it to a restored phone with the database it belongs to.
 
 ## Consequences
 
