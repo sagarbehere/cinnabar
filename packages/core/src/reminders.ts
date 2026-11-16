@@ -43,7 +43,8 @@ export const notifyWords = (os: NotifyOs) => ({
 /** [UI-106] [UI-107] Settings → Notifications' sentences on every device, each reporting a state of this device or its plan. */
 export const NOTIFY_WORDS = {
   full: `Up to ${PLANNED_AT_MOST} reminders are planned at a time; the rest follow as these pass.`,
-  browser: `Reminders come from the Mac app. A browser can’t remind you while ${APP_DISPLAY_NAME} is closed.`,
+  // [UI-107] OQ-29 (the owner): no platform named, so a new native app changes nothing; an installed web app is still the web version.
+  browser: `This is ${APP_DISPLAY_NAME}’s web version. It doesn’t show reminders, even when installed or added to your Home Screen. ${APP_DISPLAY_NAME}’s downloadable apps do.`,
 } as const;
 
 /** What the OS says of this app's notifications: allowed, refused (in its settings), or not asked yet. */

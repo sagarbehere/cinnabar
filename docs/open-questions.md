@@ -232,7 +232,10 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-29 What the web app says about reminders, now that there is an iOS app
 
-- Status: open (raised 2026-11-15, R-487 of `docs/reviews/2026-11-15-scoped-review.md`)
+- Status: resolved (2026-11-16, the owner, in conversation: "Yes, that wording works.")
+- Raised: 2026-11-15, R-487 of `docs/reviews/2026-11-15-scoped-review.md`
 - The web app's Settings → Notifications ([UI-107], `NOTIFY_WORDS.browser`) says "Reminders come from the Mac app. A browser can’t remind you while Cinnabar is closed." The iOS app reminds too (ADR 207 unit 3), but until Phase 7's exit it runs only on the owner's throwaway account, from a debug build or TestFlight.
 - Options: (a) keep "the Mac app" until Phase 7's exit, then "the Mac and iPhone apps"; (b) name both now.
 - Recommendation: (a): a person reading it today can't get the iOS app; the words change with the exit, in the commit that records it.
+- Resolution: neither option. The owner: no platform named, as Windows, Linux and Android apps will come and the text shouldn't change with each; "come from" was unclear; "while Cinnabar is closed" implied the browser reminds while open, which it never does; and a web app installed or added to the Home Screen looks like "the app" to a person who isn't technical. The words: "This is Cinnabar's web version. It doesn't show reminders, even when installed or added to your Home Screen. Cinnabar's downloadable apps do." ([UI-107]; a core test checks they name no platform).
+

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { completeTasks, deleteTasks } from './operations/tasks';
-import { clickOutcome, notifyState, planReminders, PLANNED_AT_MOST, SCHEDULE_LEAD_MS, readClick, reminderChanges, reminderKey, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderOpens, type ReminderTask } from './reminders';
+import { NOTIFY_WORDS, clickOutcome, notifyState, planReminders, PLANNED_AT_MOST, SCHEDULE_LEAD_MS, readClick, reminderChanges, reminderKey, reminderTasks, upcomingReminders, type PlanMoment, type Reminder, type ReminderOpens, type ReminderTask } from './reminders';
 import { DEFAULT_MORNING_TIME, MORNING_TIME_SETTING, morningTime, setSettingTx, settingProblem } from './settings';
 import { settingId } from './ids';
 import { createTestCore, fixedClock, repeatStored, writtenElsewhere } from './testing';
@@ -286,5 +286,13 @@ describe('[UI-110] a click', () => {
   it('[UI-106] notifications on only when kept on and allowed; refused whatever the switch; kept on with no answer from the OS reads off (R-456, D148)', () => {
     expect([notifyState(true, 'granted'), notifyState(false, 'granted'), notifyState(true, 'denied'), notifyState(false, 'denied'), notifyState(true, 'prompt'), notifyState(true, null)])
       .toEqual(['on', 'off', 'refused', 'refused', 'off', 'off']);
+  });
+});
+
+describe('[UI-107] the web version’s words (OQ-29)', () => {
+  it('[UI-107] say an installed web app is still the web version, and name no platform, so a new native app changes nothing', () => {
+    expect(NOTIFY_WORDS.browser).toMatch(/web version/);
+    expect(NOTIFY_WORDS.browser).toMatch(/installed or added to your Home Screen/);
+    expect(NOTIFY_WORDS.browser).not.toMatch(/\b(?:Mac|macOS|iPhone|iPad|iOS|Windows|Linux|Android)\b/);
   });
 });

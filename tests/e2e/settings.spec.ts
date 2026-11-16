@@ -9,6 +9,7 @@ import { palette, pickerOpen } from './support/entry';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { row } from './support/rows';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+import { NOTIFY_WORDS } from '../../packages/core/src/reminders';
 import { settings, toast, viewEditor, WORKING_DIALOG, workingDialog } from './support/landmarks';
 
 /** Settings → Properties, after deleting Estimate (whose key then stays in any view that used it). */
@@ -98,12 +99,12 @@ test.describe('settings', () => {
     await expect(settings(page).getByRole('combobox', { name: 'Time format' })).toHaveValue('12h');
   });
 
-  test('[UI-107] [UI-106] in a browser, Notifications says reminders come from the Mac app, and the morning summary’s time is kept in the time format', async ({ app: page }) => {
+  test('[UI-107] [UI-106] in a browser, Notifications says the web version shows no reminders, and the morning summary’s time is kept in the time format', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
     await screen.getByRole('combobox', { name: 'Time format' }).selectOption('12h');
     await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Notifications' }).click();
-    await expect(screen.getByText('Reminders come from the Mac app. A browser can’t remind you while Cinnabar is closed.')).toBeVisible();
+    await expect(screen.getByText(NOTIFY_WORDS.browser)).toBeVisible();
     await expect(screen.getByRole('switch', { name: 'Notify on this device' })).toHaveCount(0);
     const morning = screen.getByRole('combobox', { name: 'Morning summary at' });
     await expect(morning).toHaveValue('09:00');
