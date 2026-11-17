@@ -5,8 +5,8 @@ import { CoreError, type CoreContext } from '../context';
 import { propertyForP } from '../property-for-p';
 import { findProperty, type Schema } from '../query';
 import type { TimeFormat } from '../clock';
-import { WEEKDAYS, type Weekday } from '../repeat-rule';
-import { chipKey, inheritedKey, MORNING_TIME_SETTING, P_PROPERTY_SETTING, setSettingTx, settingProblem, TIME_FORMAT_SETTING, UNBOUND, WEEK_START_SETTING, workdayKey, workdays } from '../settings';
+import { WEEKDAYS } from '../repeat-rule';
+import { chipKey, inheritedKey, MORNING_TIME_SETTING, P_PROPERTY_SETTING, setSettingTx, settingProblem, TIME_FORMAT_SETTING, UNBOUND, WEEK_START_SETTING, storedWorkdays, workdayKey } from '../settings';
 import type { Tx } from '../tx';
 
 /** [DATA-27] The first day of the week: 1 = Monday … 7 = Sunday. */
@@ -25,9 +25,12 @@ export async function setWorkday(tx: Tx, ctx: CoreContext, input: { day: string;
   if (!day) throw new CoreError(`${input.day} isn’t a weekday (MO to SU).`);
   const problem = settingProblem(workdayKey(day), input.workday);
   if (problem) throw new CoreError(problem);
-  const now = await workdays(ctx);
-  if (!input.workday && now.length === 1 && now[0] === day) throw new CoreError('At least one day is a workday.');
-  await setSettingTx(tx, ctx, workdayKey(day as Weekday), input.workday);
+  const now = await storedWorkdays(ctx);
+  if (!input.workday && now.days.length === 1 && now.days[0] === day) throw new CoreError('At least one day is a workday.');
+  // review F4 of 23b7af7: every day stored off (two devices each turned off a different last one) reads as the defaults,
+  // which Settings shows; a change starts from what it shows, so the defaults are written in the same step
+  if (now.noneOn) for (const d of now.days) if (d !== day) await setSettingTx(tx, ctx, workdayKey(d), true);
+  await setSettingTx(tx, ctx, workdayKey(day), input.workday);
 }
 
 /** [UI-98] Times shown 24- or 12-hour, on every device. */

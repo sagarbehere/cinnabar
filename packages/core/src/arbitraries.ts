@@ -22,7 +22,8 @@ const weekdaysArb: fc.Arbitrary<Weekdays> = fc.subarray([...WEEKDAYS], { minLeng
 const monthlyOn: fc.Arbitrary<MonthlyOn> = fc.oneof(
   fc.subarray(MONTH_DAYS, { minLength: 1, maxLength: 5 }).map((days) => ({ kind: 'days', days: nonEmpty(inMonthOrder(days)) }) as const),
   fc.record({ nth: nthArb, weekday: weekdayArb }).map((w) => ({ kind: 'weekday', ...w }) as const),
-  fc.record({ nth: nthArb, days: weekdaysArb }).map((w) => ({ kind: 'workday', ...w }) as const),
+  // over one day it is that weekday's rule (review F6 of 23b7af7)
+  fc.record({ nth: nthArb, days: weekdaysArb.filter((d) => d.length > 1) }).map((w) => ({ kind: 'workday', ...w }) as const),
 );
 const monthDay = fc
   .record({ month: fc.integer({ min: 1, max: 12 }), day: fc.integer({ min: 1, max: 31 }) })

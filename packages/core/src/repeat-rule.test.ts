@@ -34,7 +34,6 @@ describe('the closed rule set', () => {
     // ADR 210: a numbered workday, its days Monday first; a numbered weekday of a month in the year
     ['FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', { freq: 'monthly', interval: 1, on: { kind: 'workday', nth: -1, days: ['MO', 'TU', 'WE', 'TH', 'FR'] }, end: never }],
     ['FREQ=MONTHLY;INTERVAL=2;BYDAY=MO,TU,WE,TH,SU;BYSETPOS=1', { freq: 'monthly', interval: 2, on: { kind: 'workday', nth: 1, days: ['MO', 'TU', 'WE', 'TH', 'SU'] }, end: never }],
-    ['FREQ=MONTHLY;BYDAY=WE;BYSETPOS=5', { freq: 'monthly', interval: 1, on: { kind: 'workday', nth: 5, days: ['WE'] }, end: never }],
     ['FREQ=YEARLY;BYMONTH=11;BYDAY=4TH', { freq: 'yearly', interval: 1, month: 11, on: { kind: 'weekday', nth: 4, weekday: 'TH' }, end: never }],
     ['FREQ=YEARLY;INTERVAL=2;BYMONTH=5;BYDAY=-1MO', { freq: 'yearly', interval: 2, month: 5, on: { kind: 'weekday', nth: -1, weekday: 'MO' }, end: never }],
     ['FREQ=DAILY;COUNT=5', { freq: 'daily', interval: 1, end: { kind: 'count', count: 5 } }],
@@ -80,6 +79,7 @@ describe('the closed rule set', () => {
     ['FREQ=YEARLY;BYMONTH=13;BYMONTHDAY=1', 'month 13'],
     ['FREQ=YEARLY;BYMONTH=3', 'a yearly rule without its day'],
     ['FREQ=MONTHLY;BYDAY=SU,MO,TU;BYSETPOS=1', 'a numbered workday’s days not Monday first'],
+    ['FREQ=MONTHLY;BYDAY=WE;BYSETPOS=5', 'a position among one weekday: that is `BYDAY=5WE` (review F6 of 23b7af7)'],
     ['FREQ=MONTHLY;BYDAY=MO,MO;BYSETPOS=1', 'a numbered workday’s day twice'],
     ['FREQ=MONTHLY;BYDAY=MO,TU;BYSETPOS=6', 'a sixth workday'],
     ['FREQ=MONTHLY;BYDAY=MO,TU;BYSETPOS=-2', 'a workday counted from the end but the last'],

@@ -119,6 +119,10 @@ describe('repeat phrases', () => {
     expect(named).toBe('every month on the last of Mon, Tue, Wed, Thu and Sun');
     expect(parseRepeat(named as string, ctx)).toEqual(last); // reads back as the same rule, whatever the Workdays
     expect(parseRepeat('every month on the 6th workday', ctx)).toBeUndefined();
+    const one = parseRepeat('every month on the 1st of mon', ctx); // review F6 of 23b7af7: one spelling per rule
+    expect(one && writeRule(one.rule)).toBe('FREQ=MONTHLY;BYDAY=1MO');
+    const mondays = parseRepeat('every month on the last workday', { ...ctx, workdays: ['MO'] });
+    expect(mondays && writeRule(mondays.rule)).toBe('FREQ=MONTHLY;BYDAY=-1MO');
     expect(parseRepeat('every year on the 5th fri of smarch', ctx)).toBeUndefined();
   });
 

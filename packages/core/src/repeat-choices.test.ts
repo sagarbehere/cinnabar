@@ -3,7 +3,7 @@ import { addDays, formatDayDate } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_WORKDAYS } from './repeat-rule';
-import { currentRepeat, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint } from './repeat-choices';
+import { currentRepeat, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint, suggestionsOn } from './repeat-choices';
 import { formatRepeat } from './repeat-phrase';
 import { repeatPlan, type PlanContext } from './repeat-plan';
 import type { RepeatSubject } from './series-state';
@@ -26,6 +26,12 @@ describe('the suggestions (ADR 204 decision 13)', () => {
     const dateless = await t.task({ title: 'Someday' });
     expect(repeatSuggestions(await subjects(dateless), plan)).toEqual(repeatSuggestions(await subjects(sunday), plan)); // today's
     expect(repeatSuggestions(await subjects(sunday, due), plan)).toEqual(['every day', 'every workday', 'every week', 'every month', 'every year']);
+  });
+
+  it('[UI-102] review F2 of 23b7af7: no suggestion twice, even with one Workday the task’s date falls on', () => {
+    const each = suggestionsOn(FIXTURE_TODAY, { weekStart: 1, workdays: ['SU'] }); // Sun 27 Sep
+    expect(each).toEqual([...new Set(each)]);
+    expect(each).toContain('every workday');
   });
 
   it('[UI-102] each is a phrase the write reads back as itself, so picking it sets what the row says', async () => {

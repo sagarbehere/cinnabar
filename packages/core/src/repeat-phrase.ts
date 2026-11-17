@@ -4,7 +4,7 @@ import { dateParts, dayMonthText, monthNamed, shortDateText, SHORT_MONTH_NAMES, 
 import { parseDateTimeInput } from './dates';
 import type { RepeatAnchor, RepeatFrom } from './recurrence';
 import { listText, plural } from './plural';
-import { dayInMonth, inMonthOrder, inWeekOrder, isoDayOf, REPEAT_MAX, sameDays, weekdayCode, type MonthlyOn, type Nth, type RepeatEnd, type RepeatRule, type Weekday, type Weekdays, type YearlyOn } from './repeat-rule';
+import { dayInMonth, inMonthOrder, inWeekOrder, isoDayOf, nthAmong, REPEAT_MAX, sameDays, weekdayCode, type MonthlyOn, type Nth, type RepeatEnd, type RepeatRule, type Weekday, type Weekdays, type YearlyOn } from './repeat-rule';
 
 
 /** A repeat to write as a phrase; `anchor` null when the task's dates choose it ([CMD-59], D126). */
@@ -168,14 +168,14 @@ function monthlyOn(text: string, workdays: Weekdays): MonthlyOn | undefined {
   if (of) {
     const nth = nthOf(of[1] as string);
     const days = weekdaysOf(of[2] as string);
-    return nth !== undefined && days ? { kind: 'workday', nth, days: nonEmpty(inWeekOrder(days, 'MO')) } : undefined;
+    return nth !== undefined && days ? nthAmong(nth, days) : undefined;
   }
   const m = /^(\S+) (\S+)$/.exec(t);
   const weekday = m && weekdayOf(m[2] as string);
   if (m && (weekday || WORKDAY_WORDS.has(m[2] as string))) {
     const nth = nthOf(m[1] as string);
     if (nth === undefined) return undefined;
-    return weekday ? { kind: 'weekday', nth, weekday } : { kind: 'workday', nth, days: nonEmpty(inWeekOrder(workdays, 'MO')) };
+    return weekday ? { kind: 'weekday', nth, weekday } : nthAmong(nth, workdays);
   }
   const days = itemsOf(text).map((t) => {
     const item = withoutThe(t);

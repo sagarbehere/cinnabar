@@ -7,7 +7,7 @@ import { ANCHOR_FIELD, readRecurrence } from './recurrence';
 import { anchorDateOf, datesMove, phraseForAll, repeatPlan, type PlanContext, type RepeatPlan } from './repeat-plan';
 import { formatRepeat } from './repeat-phrase';
 import { weekdaysIn } from './repeat-engine';
-import { dayParts, weekdayCode, type Nth, type RepeatRule, type Weekday, type Weekdays } from './repeat-rule';
+import { dayParts, nthAmong, weekdayCode, type Nth, type RepeatRule, type Weekday, type Weekdays } from './repeat-rule';
 import { seriesState, type RepeatSubject } from './series-state';
 import { quotedTitle } from './title-text';
 
@@ -54,7 +54,7 @@ export function suggestionsOn(day: IsoDate, week: { weekStart: number; workdays:
   const end = null;
   const phrase = (rule: RepeatRule) => phraseOf(rule, week.workdays);
   const place = workdayPlace(day, week.workdays);
-  return [
+  const all = [
     'every day',
     'every workday',
     phrase({ freq: 'weekly', interval: 1, weekStart: weekdayCode(week.weekStart) as Weekday, days: [p.weekday], end }),
@@ -62,8 +62,9 @@ export function suggestionsOn(day: IsoDate, week: { weekStart: number; workdays:
     phrase({ freq: 'monthly', interval: 1, on: { kind: 'weekday', nth: p.nth, weekday: p.weekday }, end }),
     phrase({ freq: 'yearly', interval: 1, month: p.month, on: { kind: 'day', day: p.day }, end }),
     phrase({ freq: 'yearly', interval: 1, month: p.month, on: { kind: 'weekday', nth: p.nth, weekday: p.weekday }, end }),
-    ...(place === undefined ? [] : [phrase({ freq: 'monthly', interval: 1, on: { kind: 'workday', nth: place, days: week.workdays }, end })]),
+    ...(place === undefined ? [] : [phrase({ freq: 'monthly', interval: 1, on: nthAmong(place, week.workdays), end })]),
   ];
+  return [...new Set(all)]; // review F2 of 23b7af7: one Workday makes `every workday` its weekday's phrase too
 }
 
 /** [UI-102] The suggested phrases: from the one task's anchor date (or today's), or for several those that name no day. */

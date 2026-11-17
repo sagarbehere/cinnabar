@@ -101,6 +101,16 @@ describe('[DATA-62] the Workdays (ADR 210)', () => {
     expect(settingProblem(workdayKey('MO'), 'yes')).toBe('Whether a day is a workday is yes or no.');
   });
 
+  it('[DATA-62] review F4 of 23b7af7: with every day stored off, shown as the defaults, a change starts from them', async () => {
+    for (const [change, after] of [[{ day: 'SA', workday: true }, ['MO', 'TU', 'WE', 'TH', 'FR', 'SA']], [{ day: 'MO', workday: false }, ['TU', 'WE', 'TH', 'FR']]] as const) {
+      const t = createTestCore();
+      for (const d of WEEKDAYS) await writtenElsewhere(t, 'setting', settingId(t.ctx, workdayKey(d)), { key: workdayKey(d), value: 'false', isDeleted: 0 });
+      expect(await workdays(t.ctx)).toEqual(['MO', 'TU', 'WE', 'TH', 'FR']);
+      await inTx(t.ctx, (tx) => setWorkday(tx, t.ctx, change));
+      expect(await workdays(t.ctx), change.day).toEqual(after);
+    }
+  });
+
   it('[DATA-62] a day’s value, else its default; none a workday reads as every day’s default (§4 rule 3)', () => {
     expect(workdaysOf(() => undefined)).toEqual(['MO', 'TU', 'WE', 'TH', 'FR']);
     expect(workdaysOf((d) => (d === 'SU' ? true : d === 'FR' ? false : undefined))).toEqual(['MO', 'TU', 'WE', 'TH', 'SU']);

@@ -25,6 +25,16 @@ export type MonthlyOn =
   | { kind: 'weekday'; nth: Nth; weekday: Weekday }
   | { kind: 'workday'; nth: Nth; days: Weekdays };
 
+/**
+ * [DATA-52] ADR 210, review F6 of 23b7af7: a month's nth day among `days`, in the one spelling the closed set has: over
+ * a single day, that numbered weekday (`BYDAY=1MO`), never `BYDAY=MO;BYSETPOS=1`; over several, Monday first.
+ */
+export function nthAmong(nth: Nth, days: readonly Weekday[]): MonthlyOn {
+  const [first, ...rest] = inWeekOrder(days, 'MO');
+  if (first === undefined) throw new Error('a numbered workday counts at least one weekday');
+  return rest.length ? { kind: 'workday', nth, days: [first, ...rest] } : { kind: 'weekday', nth, weekday: first };
+}
+
 /** A yearly rule's day in its month: a date, or one weekday with its ordinal (ADR 210 decision 1). */
 export type YearlyOn = { kind: 'day'; day: number } | { kind: 'weekday'; nth: Nth; weekday: Weekday };
 
@@ -158,6 +168,12 @@ function weeklyOf(parts: Map<string, string>, interval: number, end: RepeatEnd):
   return first === undefined ? undefined : { freq: 'weekly', interval, weekStart, days: [first, ...rest], end };
 }
 
+/** A numbered workday's `BYDAY`: two or more weekdays without a number (one is `BYDAY=1MO`'s, review F6 of 23b7af7). */
+function severalWeekdays(byDay: string | undefined): Weekdays | undefined {
+  const [first, ...rest] = byDay?.split(',') ?? [];
+  return isWeekday(first) && rest.length && rest.every(isWeekday) ? [first, ...rest] : undefined;
+}
+
 /** `BYDAY`'s one weekday with its ordinal (`2TU`, `-1FR`). */
 function nthWeekdayOf(byDay: string | undefined): { nth: Nth; weekday: Weekday } | undefined {
   const m = byDay === undefined ? null : /^(-1|[1-5])([A-Z]{2})$/.exec(byDay);
@@ -171,10 +187,8 @@ function monthlyOf(parts: Map<string, string>, interval: number, end: RepeatEnd)
   const setPos = parts.get('BYSETPOS');
   if (setPos !== undefined) {
     const nth = (setPos === '-1' ? -1 : count(setPos, 5)) as Nth | undefined;
-    const days = byDay?.split(',') ?? [];
-    const [first, ...rest] = days;
-    if (nth === undefined || first === undefined || !isWeekday(first) || !rest.every(isWeekday)) return undefined;
-    return { freq: 'monthly', interval, on: { kind: 'workday', nth, days: [first, ...rest] }, end };
+    const days = severalWeekdays(byDay);
+    return nth === undefined || !days ? undefined : { freq: 'monthly', interval, on: { kind: 'workday', nth, days }, end };
   }
   if (byDay !== undefined) {
     const on = nthWeekdayOf(byDay);

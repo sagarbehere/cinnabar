@@ -186,11 +186,20 @@ export function workdaysOf(own: (day: Weekday) => boolean | undefined): Weekdays
   return first === undefined ? DEFAULT_WORKDAYS : [first, ...rest];
 }
 
+/**
+ * [DATA-62] The Workdays as stored on this account, and whether every day read as off, so the defaults stand in
+ * (`workdaysOf`): the state `setWorkday` repairs before changing a day (review F4 of 23b7af7).
+ */
+export async function storedWorkdays(ctx: CoreContext): Promise<{ days: Weekdays; noneOn: boolean }> {
+  const stored = await readSettings(ctx, WEEKDAYS.map(workdayKey));
+  const own = (d: Weekday): boolean | undefined => {
+    const value = stored.get(workdayKey(d)); // a yes/no, its codec's
+    return typeof value === 'boolean' ? value : undefined;
+  };
+  return { days: workdaysOf(own), noneOn: WEEKDAYS.every((d) => !(own(d) ?? DEFAULT_WORKDAYS.includes(d))) };
+}
+
 /** [DATA-62] The Workdays as stored on this account. */
 export async function workdays(ctx: CoreContext): Promise<Weekdays> {
-  const stored = await readSettings(ctx, WEEKDAYS.map(workdayKey));
-  return workdaysOf((d) => {
-    const own = stored.get(workdayKey(d)); // a yes/no, its codec's
-    return typeof own === 'boolean' ? own : undefined;
-  });
+  return (await storedWorkdays(ctx)).days;
 }

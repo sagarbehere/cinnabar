@@ -8,7 +8,7 @@ import { anchorDateOf, defaultAnchorOf, parseRepeatFor, type PlanContext } from 
 import { currentRepeat } from './repeat-choices';
 import { dayName, formatRepeat, nthText, type TypedRepeat } from './repeat-phrase';
 import { nextOccurrence } from './repeat-engine';
-import { dayInMonth, dayParts, inMonthOrder, REPEAT_MAX, weekdayCode, type Nth, type RepeatEnd, type RepeatRule, type Weekday } from './repeat-rule';
+import { dayInMonth, dayParts, inMonthOrder, nthAmong, REPEAT_MAX, weekdayCode, type Nth, type RepeatEnd, type RepeatRule, type Weekday } from './repeat-rule';
 
 /** What the controls are read against: the week start, and the Workdays a workday counts ([DATA-62]). */
 type Week = Pick<PlanContext, 'weekStart' | 'workdays'>;
@@ -26,6 +26,8 @@ export interface RepeatControls {
   monthBy: 'days' | 'weekday' | 'workday';
   /** A month's days, 1 to 31 and -1 (the last day). */
   monthDays: readonly number[];
+  /** A numbered workday's own days, as a rule set them (review F1 of 23b7af7); null: the Workdays ([DATA-62]). */
+  workDays: readonly Weekday[] | null;
   /** The ordinal of a month's weekday or workday, and of a year's weekday. */
   nth: Nth;
   weekday: Weekday;
@@ -53,7 +55,7 @@ export function controlsOn(day: IsoDate): RepeatControls {
   const { y, m, day: date } = dateParts(day);
   const p = dayParts(day); // R-423, D141: as the picker's suggestions read the day (the last day, the last weekday)
   return {
-    interval: 1, freq: 'weekly', weekDays: [p.weekday], monthBy: 'days', monthDays: [p.monthDay], nth: p.nth, weekday: p.weekday, yearBy: 'date', month: p.month, day: p.day,
+    interval: 1, freq: 'weekly', weekDays: [p.weekday], monthBy: 'days', monthDays: [p.monthDay], workDays: null, nth: p.nth, weekday: p.weekday, yearBy: 'date', month: p.month, day: p.day,
     from: 'schedule', anchor: null, end: 'never', count: 10, until: isoDate(y + 1, m, Math.min(date, monthLength(y + 1, m))), // a year on (29 Feb: the 28th)
   };
 }
@@ -66,7 +68,7 @@ function controlsOf(repeat: TypedRepeat, day: IsoDate): RepeatControls {
   return { ...base, ...onControls(rule), ...ends };
 }
 
-/** The controls a rule's days set. A numbered workday's own days aren't a control: the builder writes the Workdays ([DATA-62]). */
+/** The controls a rule's days set. A numbered workday's own days are kept, not shown: the phrase line names them (D168). */
 function onControls(rule: RepeatRule): Partial<RepeatControls> {
   switch (rule.freq) {
     case 'daily':
@@ -76,7 +78,7 @@ function onControls(rule: RepeatRule): Partial<RepeatControls> {
     case 'monthly':
       if (rule.on.kind === 'days') return { monthBy: 'days', monthDays: rule.on.days };
       if (rule.on.kind === 'weekday') return { monthBy: 'weekday', nth: rule.on.nth, weekday: rule.on.weekday };
-      return { monthBy: 'workday', nth: rule.on.nth };
+      return { monthBy: 'workday', nth: rule.on.nth, workDays: rule.on.days };
     case 'yearly':
       return rule.on.kind === 'day' ? { yearBy: 'date', month: rule.month, day: rule.on.day } : { yearBy: 'weekday', month: rule.month, nth: rule.on.nth, weekday: rule.on.weekday };
   }
@@ -121,7 +123,7 @@ export function repeatOfControls(c: RepeatControls, week: Week): TypedRepeat | {
       }
       case 'monthly': {
         if (c.monthBy === 'weekday') return { freq: 'monthly', interval, on: { kind: 'weekday', nth: c.nth, weekday: c.weekday }, end };
-        if (c.monthBy === 'workday') return { freq: 'monthly', interval, on: { kind: 'workday', nth: c.nth, days: week.workdays }, end };
+        if (c.monthBy === 'workday') return { freq: 'monthly', interval, on: nthAmong(c.nth, c.workDays ?? week.workdays), end };
         const [first, ...rest] = inMonthOrder(c.monthDays);
         return first !== undefined ? { freq: 'monthly', interval, on: { kind: 'days', days: [first, ...rest] }, end } : 'Pick at least one day of the month.';
       }

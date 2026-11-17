@@ -74,6 +74,10 @@ describe('the controls and the phrase (ADR 204 decision 14)', () => {
 
   it('[UI-102] ADR 210: a phrase of either form opens the builder on its controls', async () => {
     const id = await t.task({ title: 'Pay day', do_date: FIXTURE_TODAY });
+    // review F1 of 23b7af7: a numbered workday's own days, not the Workdays, are what Repeat sets again
+    for (const phrase of ['every month on the last of Mon and Fri', 'every month on the 2nd workday']) {
+      expect(phraseOfControls(controlsFor(await subjects(id), phrase, plan) as RepeatControls, WEEK), phrase).toBe(phrase);
+    }
     expect(controlsFor(await subjects(id), 'every month on the last workday', plan)).toMatchObject({ freq: 'monthly', monthBy: 'workday', nth: -1 });
     expect(controlsFor(await subjects(id), 'every year on the 4th thu of nov', plan)).toMatchObject({ freq: 'yearly', yearBy: 'weekday', month: 11, nth: 4, weekday: 'TH' });
   });
