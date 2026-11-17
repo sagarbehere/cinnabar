@@ -5,8 +5,12 @@
 import { join } from 'node:path';
 import { REPO_ROOT } from './paths';
 
-/** The Xcode project's files a build rewrites (the team id, the bundle id, the build number): put back after each. */
-export const BUILD_REWRITES = ['apps/app/src-tauri/gen/apple/cinnabar.xcodeproj/project.pbxproj', 'apps/app/src-tauri/gen/apple/cinnabar_iOS/Info.plist'];
+/**
+ * The committed Xcode project, which a build rewrites (the team id, the bundle id, the build number, the export method
+ * in ExportOptions.plist): put back whole after each, so no file of it keeps the team (decision 6). The tree was clean
+ * before the build (`deployProblem`), so nothing else is lost.
+ */
+export const BUILD_REWRITES = 'apps/app/src-tauri/gen/apple';
 
 /** Where `tauri ios build` leaves the device's IPA. */
 export const IPA_DIR = join(REPO_ROOT, 'apps/app/src-tauri/gen/apple/build/arm64');

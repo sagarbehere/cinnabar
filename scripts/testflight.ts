@@ -3,11 +3,12 @@
  *   TestFlight offers it (ADR 207 unit 6). Needs APPLE_DEVELOPMENT_TEAM and an App Store Connect API key
  *   (APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, its .p8 where altool looks): `docs/runbooks.md`, the iOS app.
  *   Refuses what deploy:web refuses: another branch than main, uncommitted changes, an unpushed HEAD, a commit with no
- *   passing full run unless overridden (ADR 205). The build number is the commit count (B-154); the Xcode project's
- *   files the build rewrites are put back after it.
+ *   passing full run unless overridden (ADR 205). The build number is the commit count (B-154): App Store Connect takes
+ *   each once, so a second upload of a commit needs a new commit. The committed Xcode project, which the build
+ *   rewrites, is put back after it.
  */
 import { execFileSync } from 'node:child_process';
-import { readdirSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { deployProblem, deployState, headDeployGate } from './lib/deploy-web';
 import { git } from './lib/git';
@@ -30,9 +31,9 @@ rmSync(IPA_DIR, { recursive: true, force: true });
 try {
   execFileSync('npx', iosBuildArgs(config), { cwd: join(REPO_ROOT, 'apps/app'), stdio: 'inherit', env: { ...process.env, PATH: `${process.env.HOME}/.cargo/bin:${process.env.PATH}` } });
 } finally {
-  git(['checkout', '--', ...BUILD_REWRITES]);
+  git(['checkout', '--', BUILD_REWRITES]);
 }
-const built = theIpa(readdirSync(IPA_DIR));
+const built = theIpa(existsSync(IPA_DIR) ? readdirSync(IPA_DIR) : []);
 if ('problem' in built) throw new Error(built.problem);
 execFileSync('xcrun', altoolArgs(built.ipa, keys), { stdio: 'inherit' });
 console.log(`testflight: build ${commitCount} uploaded; App Store Connect processes it, then TestFlight offers it.`);

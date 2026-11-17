@@ -61,7 +61,7 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     expect(new Set([...values(yml, 'PRODUCT_BUNDLE_IDENTIFIER'), ...values(yml, 'bundleIdPrefix'), ...values(pbx, 'PRODUCT_BUNDLE_IDENTIFIER')])).toEqual(new Set([BUNDLE_ID]));
     expect(new Set([...values(yml, 'CFBundleShortVersionString'), ...values(yml, 'CFBundleVersion')])).toEqual(new Set([tauriConfig().version]));
     expect(new Set([...values(yml, 'iOS'), ...values(pbx, 'IPHONEOS_DEPLOYMENT_TARGET')])).toEqual(new Set([tauriIosConfig().bundle.iOS.minimumSystemVersion]));
-    expect(`${yml}${pbx}${apple('cinnabar_iOS/Info.plist')}`).not.toMatch(/DEVELOPMENT_TEAM|developmentTeam/); // decision 6
+    expect(`${yml}${pbx}${apple('cinnabar_iOS/Info.plist')}${apple('ExportOptions.plist')}`).not.toMatch(/DEVELOPMENT_TEAM|developmentTeam|teamID/); // decision 6
   });
 
   it('R-488: Cargo.toml’s target table, build.rs’s `cfg(apple)`, the notifications capability and host.ts’s OS names name the same native OSes', () => {
