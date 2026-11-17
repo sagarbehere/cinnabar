@@ -89,6 +89,8 @@ export function opaquePng(png: Buffer): Buffer {
   });
   const rgbHeader = Buffer.from(header);
   rgbHeader[9] = RGB;
+  const colourBound = chunks.find((c) => ['PLTE', 'tRNS', 'sBIT'].includes(c.type));
+  if (colourBound) throw new Error(`a ${colourBound.type} chunk, whose meaning depends on the colour type: not carried to RGB`);
   const kept = chunks.filter((c) => c.type !== 'IHDR' && c.type !== 'IDAT' && c.type !== 'IEND');
   return Buffer.concat([
     SIGNATURE,

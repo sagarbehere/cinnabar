@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -110,10 +110,19 @@ describe('B-154: the iOS icons written without an alpha channel', () => {
     expect(() => opaquePng(Buffer.from('not a png'))).toThrow('not a PNG');
   });
 
-  it('reads the icons `tauri icon` writes for iOS', () => {
-    const icon = readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/AppIcon-20x20@1x.png'));
+  it('reads what `tauri icon` writes for iOS (an 80 px icon of before B-154, kept as it wrote it), and every committed iOS icon is RGB', () => {
+    const icon = readFileSync(join(import.meta.dirname, 'png-opaque.tauri-rgba.png'));
+    expect(chunks(icon).find((c) => c.type === 'IHDR')!.data[9]).toBe(6);
     const out = opaquePng(icon);
     expect(chunks(out).find((c) => c.type === 'IHDR')!.data[9]).toBe(2);
-    expect(rgbPixels(out)).toHaveLength(20 * 20);
+    expect(rgbPixels(out)).toHaveLength(80 * 80);
+    const appIcon = join(REPO_ROOT, 'apps/app/src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset');
+    const pngs = readdirSync(appIcon).filter((f) => f.endsWith('.png'));
+    expect(pngs.length).toBeGreaterThan(0);
+    for (const png of pngs) expect([png, chunks(readFileSync(join(appIcon, png))).find((c) => c.type === 'IHDR')!.data[9]]).toEqual([png, 2]);
+  });
+
+  it('refuses a chunk whose meaning depends on the colour type (PLTE, tRNS, sBIT), rather than carry it to RGB', () => {
+    expect(() => opaquePng(rgbaPng(1, [[0, 0, 0, 255]], [chunk('sBIT', Buffer.from([8, 8, 8, 8]))]))).toThrow('sBIT');
   });
 });
