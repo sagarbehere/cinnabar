@@ -46,8 +46,8 @@ export function deployState(): DeployState {
   return { branch: git(['rev-parse', '--abbrev-ref', 'HEAD']), status: git(['status', '--porcelain']), headPushed: upstream === null ? null : isAncestor('HEAD', '@{u}') };
 }
 
-/** Why `what` (the web app, a relay: B-105) can't be deployed from here, or null. */
-export function deployProblem(s: DeployState, what: 'the web app' | 'the relay'): string | null {
+/** Why `what` (the web app, a relay: B-105, the iOS app to TestFlight) can't be deployed from here, or null. */
+export function deployProblem(s: DeployState, what: 'the web app' | 'the relay' | 'the iOS app'): string | null {
   if (s.branch !== 'main') return `This is ${s.branch}: ${what} is deployed from main only, as its production deployment.`;
   if (s.status.trim()) return 'There are uncommitted changes: commit and push them first, so what is live is a reviewed commit.';
   if (s.headPushed === null) return 'This branch has no upstream: push it first.';

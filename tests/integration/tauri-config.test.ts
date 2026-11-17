@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { REPO_ROOT } from '../../scripts/lib/paths';
-import { APP_CSP, tauriConfig, tauriIosConfig, tauriMacosConfig } from '../../scripts/lib/tauri-config';
+import { APP_CSP, iosReleaseConfig, tauriConfig, tauriIosConfig, tauriMacosConfig } from '../../scripts/lib/tauri-config';
 
 vi.mock('../../apps/app/src/platform', () => ({ isTauri: false })); // host.ts's import; this file asks no shell
 const { hostOf } = await import('../../apps/app/src/host');
@@ -95,5 +95,17 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     const camera = ours.has('NSCameraUsageDescription');
     for (const os of [...nativeOses(), 'linux']) expect(hostOf({ os, phraseStore: true, notifier: true }, { camera: true }).scanner, os).toBe(os === 'ios' && camera);
     expect(camera).toBe(true);
+  });
+
+  it('B-154 ADR 207 decisions 6 and 7: a TestFlight build merges its build number, and a fork its bundle id, at build time', () => {
+    expect(iosReleaseConfig({ commitCount: 1234, env: {} })).toEqual({ bundle: { iOS: { bundleVersion: '1234' } } });
+    expect(iosReleaseConfig({ commitCount: 7, env: { CINNABAR_BUNDLE_ID: ' org.example.todo ' } })).toEqual({ identifier: 'org.example.todo', bundle: { iOS: { bundleVersion: '7' } } });
+    expect(iosReleaseConfig({ commitCount: 7, env: { CINNABAR_BUNDLE_ID: '' } })).not.toHaveProperty('identifier');
+    for (const bad of ['todo', 'org.example.my todo', 'org..example', 'org.example_todo']) {
+      expect(() => iosReleaseConfig({ commitCount: 7, env: { CINNABAR_BUNDLE_ID: bad } }), bad).toThrow('not a bundle id');
+    }
+    for (const bad of [0, -1, 1.5, Number.NaN]) expect(() => iosReleaseConfig({ commitCount: bad, env: {} }), String(bad)).toThrow('a build number is a commit count');
+    // What the generated configs hold stays the committed default: the release config is never written into them.
+    expect(tauriConfig().identifier).toBe(BUNDLE_ID);
   });
 });

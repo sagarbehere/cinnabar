@@ -123,6 +123,8 @@ describe('B-154: the iOS icons written without an alpha channel', () => {
   });
 
   it('refuses a chunk whose meaning depends on the colour type (PLTE, tRNS, sBIT), rather than carry it to RGB', () => {
-    expect(() => opaquePng(rgbaPng(1, [[0, 0, 0, 255]], [chunk('sBIT', Buffer.from([8, 8, 8, 8]))]))).toThrow('sBIT');
+    for (const [type, data] of [['PLTE', [0, 0, 0]], ['tRNS', [0, 0]], ['sBIT', [8, 8, 8, 8]]] as const) {
+      expect(() => opaquePng(rgbaPng(1, [[0, 0, 0, 255]], [chunk(type, Buffer.from(data))])), type).toThrow(`a ${type} chunk`);
+    }
   });
 });

@@ -43,6 +43,17 @@ No tool drives the Tauri shell on iOS, so these are done by hand on the iPad (an
 - **The keyboard**: the entry row, a sheet and the row editor stay above the on-screen keyboard; on the iPad a hardware keyboard's shortcuts work (⌘K, N), and Esc.
 - **Gestures**: an edge swipe does nothing harmful (the web view has no back gesture; the app's own back, [UI-83]); pull to refresh doesn't reload; a long press opens the row's menu, not iOS's text callout.
 
+## TestFlight (ADR 207 unit 6)
+
+After the hand checks above pass on the iPad. Once per account (the paid programme):
+1. developer.apple.com → Account → Membership details: the **Team ID**, which signs every build from now on (it may differ from a free Personal Team's).
+2. Xcode → Settings → Apple Accounts: the account shows that team; *Manage Certificates* → + → **Apple Distribution**.
+3. App Store Connect → Apps → + → New App: iOS, a name (unique across the App Store; the name under the icon stays `app-info.ts`'s), the bundle id (`com.codemastery.cinnabar`, or a fork's `CINNABAR_BUNDLE_ID`; register it under developer.apple.com → Identifiers if it isn't offered), any SKU.
+4. App Store Connect → Users and Access → Integrations → App Store Connect API → a key with the *App Manager* role: its **Key ID**, the page's **Issuer ID**, and `AuthKey_<Key ID>.p8`, downloadable once, into `~/.appstoreconnect/private_keys/` (where altool looks).
+5. TestFlight → an internal group with yourself in it; the TestFlight app on the iPhone.
+
+Each build: `APPLE_DEVELOPMENT_TEAM=<team> APP_STORE_CONNECT_KEY_ID=<key> APP_STORE_CONNECT_ISSUER_ID=<issuer> npm run testflight`. It refuses what `deploy:web` refuses (main, committed, pushed, a passed full run or `--without-full-run "<reason>"`), builds with the commit count as the build number, puts back the Xcode project's files the build rewrites, and uploads with `xcrun altool --upload-package … --wait`. The export compliance question in App Store Connect: the build says it uses no non-exempt encryption (`ITSAppUsesNonExemptEncryption`, Q131); read Apple's question once before the first build goes out.
+
 ## Deploy log (ADR 202; moved from `docs/progress.md`, ADR 134 decision 10)
 
 - 2026-11-08 to 2026-11-13: units 1–9 and the smoke test's fixes (`git log` of this file).

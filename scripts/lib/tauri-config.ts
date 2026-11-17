@@ -50,3 +50,19 @@ export const tauriIosConfig = () => ({
   // ADR 207 decision 1: never under iOS 15, tauri-plugin-notifications' floor (its Package.swift, `.iOS(.v15)`); the storage spike (unit 2) may raise it.
   bundle: { iOS: { minimumSystemVersion: '15.0' } },
 });
+
+/** A bundle id as Apple takes it: reverse-DNS, letters, digits, hyphens and dots, at least two parts. */
+const BUNDLE_ID_FORM = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+
+/**
+ * B-154, ADR 207 decisions 6 and 7: what a TestFlight build of the iOS app merges over the generated configs, at build
+ * time (`tauri ios build --config`), never written into them (`gen:check` holds those to the committed files). The build
+ * number TestFlight needs to rise is the commit count of the build's commit (`CFBundleVersion`); `version` stays the
+ * marketing version. `CINNABAR_BUNDLE_ID` names a fork's own bundle id, read here and nowhere else.
+ */
+export function iosReleaseConfig(o: { commitCount: number; env?: NodeJS.ProcessEnv }) {
+  if (!Number.isSafeInteger(o.commitCount) || o.commitCount < 1) throw new Error(`a build number is a commit count, 1 or more, not ${o.commitCount}`);
+  const id = (o.env ?? process.env).CINNABAR_BUNDLE_ID?.trim();
+  if (id && !BUNDLE_ID_FORM.test(id)) throw new Error(`CINNABAR_BUNDLE_ID is "${id}", not a bundle id (reverse-DNS: letters, digits, hyphens, dots)`);
+  return { ...(id ? { identifier: id } : {}), bundle: { iOS: { bundleVersion: String(o.commitCount) } } };
+}

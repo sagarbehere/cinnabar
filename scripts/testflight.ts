@@ -1,0 +1,38 @@
+/**
+ * npm run testflight [-- --without-full-run "<reason>"]   builds the iOS app for App Store Connect and uploads it, so
+ *   TestFlight offers it (ADR 207 unit 6). Needs APPLE_DEVELOPMENT_TEAM and an App Store Connect API key
+ *   (APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, its .p8 where altool looks): `docs/runbooks.md`, the iOS app.
+ *   Refuses what deploy:web refuses: another branch than main, uncommitted changes, an unpushed HEAD, a commit with no
+ *   passing full run unless overridden (ADR 205). The build number is the commit count (B-154); the Xcode project's
+ *   files the build rewrites are put back after it.
+ */
+import { execFileSync } from 'node:child_process';
+import { readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { deployProblem, deployState, headDeployGate } from './lib/deploy-web';
+import { git } from './lib/git';
+import { REPO_ROOT } from './lib/paths';
+import { iosReleaseConfig } from './lib/tauri-config';
+import { BUILD_REWRITES, IPA_DIR, altoolArgs, iosBuildArgs, theIpa, uploadKeys } from './lib/testflight';
+
+const problem = deployProblem(deployState(), 'the iOS app');
+if (problem) throw new Error(problem);
+const gate = headDeployGate(process.argv.slice(2));
+if ('problem' in gate) throw new Error(gate.problem);
+const keys = uploadKeys(process.env);
+if ('problem' in keys) throw new Error(keys.problem);
+
+const commitCount = Number(git(['rev-list', '--count', 'HEAD']));
+const config = iosReleaseConfig({ commitCount });
+console.log(`testflight: build ${commitCount} of ${git(['rev-parse', '--short', 'HEAD'])}, ${gate.kind === 'full-run' ? `the full run of ${gate.commit.slice(0, 7)} passed` : `WITHOUT a full run (${gate.reason})`}`);
+
+rmSync(IPA_DIR, { recursive: true, force: true });
+try {
+  execFileSync('npx', iosBuildArgs(config), { cwd: join(REPO_ROOT, 'apps/app'), stdio: 'inherit', env: { ...process.env, PATH: `${process.env.HOME}/.cargo/bin:${process.env.PATH}` } });
+} finally {
+  git(['checkout', '--', ...BUILD_REWRITES]);
+}
+const built = theIpa(readdirSync(IPA_DIR));
+if ('problem' in built) throw new Error(built.problem);
+execFileSync('xcrun', altoolArgs(built.ipa, keys), { stdio: 'inherit' });
+console.log(`testflight: build ${commitCount} uploaded; App Store Connect processes it, then TestFlight offers it.`);
