@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { setBuiltinChip, setInherited, setPProperty } from '../../packages/core/src/operations/settings';
+import { setBuiltinChip, setInherited, setPProperty, setWorkday } from '../../packages/core/src/operations/settings';
 import { propertyForP } from '../../packages/core/src/property-for-p';
-import { inheritedFields } from '../../packages/core/src/settings';
+import { inheritedFields, workdays } from '../../packages/core/src/settings';
 import { inTx } from '../../packages/core/src/tx';
 import { addMockProperties, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
@@ -54,5 +54,32 @@ describe('the property P sets under sync', () => {
     const keys = await Promise.all([mac, phone].map(async (t) => propertyForP(await t.schema())?.key));
     expect(keys[0]).toBe(keys[1]);
     expect(['energy', 'estimate']).toContain(keys[0]);
+  });
+});
+
+describe('the Workdays under sync (ADR 210)', () => {
+  it('[DATA-62] two devices change different days at once: both changes survive on both', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => setWorkday(tx, mac.ctx, { day: 'SU', workday: true }));
+      await inTx(phone.ctx, (tx) => setWorkday(tx, phone.ctx, { day: 'FR', workday: false }));
+    });
+    for (const t of [mac, phone]) expect(await workdays(t.ctx)).toEqual(['MO', 'TU', 'WE', 'TH', 'SU']);
+  });
+
+  it('[DATA-62] two devices each turn off a different last workday: no day is one, so every day reads its default on both', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await inTx(mac.ctx, async (tx) => {
+      for (const day of ['WE', 'TH', 'FR'] as const) await setWorkday(tx, mac.ctx, { day, workday: false });
+    });
+    await sync.settled();
+    for (const t of [mac, phone]) expect(await workdays(t.ctx)).toEqual(['MO', 'TU']);
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => setWorkday(tx, mac.ctx, { day: 'MO', workday: false })); // each sees another day still on
+      await inTx(phone.ctx, (tx) => setWorkday(tx, phone.ctx, { day: 'TU', workday: false }));
+    });
+    for (const t of [mac, phone]) expect(await workdays(t.ctx)).toEqual(['MO', 'TU', 'WE', 'TH', 'FR']);
   });
 });

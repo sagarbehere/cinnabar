@@ -3,7 +3,7 @@
 // phrases ([CMD-58]); *Back* returns to the picker. Its tasks are read again by the refresh while it is open (R-11).
 import {
   anchorChoices, builderStart, builderTitle, controlsFor, phraseOfControls, repeatOfControls, repeatPreview, repeatSubjectsOf, repeatWarnings,
-  type CoreContext, type PlanContext, type RepeatControls, type Schema,
+  type CoreContext, type PlanContext, type RepeatControls, type Schema, type Weekdays,
 } from '@cinnabar/core';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { QueueRun } from '../runner';
@@ -18,12 +18,13 @@ export interface RepeatBuilderDeps {
   core: CoreContext;
   schema: ShallowRef<Schema | null>;
   weekStart: ComputedRef<number>;
+  workdays: ComputedRef<Weekdays>;
   run: QueueRun;
 }
 
 export function createRepeatBuilder(d: RepeatBuilderDeps) {
   const { state } = d;
-  const plan = (): PlanContext => ({ clock: d.core.clock, weekStart: d.weekStart.value });
+  const plan = (): PlanContext => ({ clock: d.core.clock, weekStart: d.weekStart.value, workdays: d.workdays.value });
 
   /** *Custom…*: the builder in the picker's place, on what was typed there (else the current repeat, else the anchor's day). */
   function open(target: Target, typed: string) {
@@ -37,7 +38,7 @@ export function createRepeatBuilder(d: RepeatBuilderDeps) {
     const b = state.repeatBuilder;
     if (!b) return;
     b.controls = controls;
-    b.text = phraseOfControls(controls, d.weekStart.value) ?? b.text;
+    b.text = phraseOfControls(controls, plan()) ?? b.text;
   }
 
   /** The phrase line typed: the controls follow once it reads. */
@@ -53,7 +54,7 @@ export function createRepeatBuilder(d: RepeatBuilderDeps) {
   function props() {
     const b = state.repeatBuilder;
     if (!b) return null;
-    const made = repeatOfControls(b.controls, d.weekStart.value);
+    const made = repeatOfControls(b.controls, plan());
     const preview = repeatPreview(b.subjects, b.text, plan());
     return {
       title: builderTitle(b.subjects), controls: b.controls, text: b.text, anchors: anchorChoices(b.subjects, b.controls.anchor), weekStart: d.weekStart.value, today: state.today,

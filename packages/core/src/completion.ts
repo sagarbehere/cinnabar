@@ -3,6 +3,7 @@
 // the first 12, and words the hints.
 import { addDays, findField, formatConditionValue, readBoxItems, shortWeekday, type Literal, startOfNextWeek, type FieldInfo, type SchemaContext, type SelectOption } from '@cinnabar/filter';
 import type { PropertyDef } from './query';
+import type { Weekdays } from './repeat-rule';
 import type { QuickField } from './quick-entry';
 import { fieldsFor } from './quick-scan';
 import { repeatLabel, suggestionsOn } from './repeat-choices';
@@ -35,7 +36,7 @@ export interface CompletionContext {
   properties: readonly PropertyDef[];
   tags: readonly string[];
   /** Dates are offered after a date field only when given: today (YYYY-MM-DD) and the week start ([DATA-27], 1 = Monday … 7 = Sunday). */
-  dates?: { today: string; weekStart: number } | undefined;
+  dates?: { today: string; weekStart: number; workdays: Weekdays } | undefined;
   /** [CMD-60] A done task's row edit: Repeats isn't offered (`QuickEntryContext.noRepeat`). */
   noRepeat?: boolean | undefined;
 }
@@ -86,7 +87,7 @@ function dateItems(query: string, today: string, weekStart: number): CompletionI
 
 /** [CMD-43] [CMD-60] A repeat's suggestions from today, as the repeat picker offers them for a task with no date ([UI-102]); narrowed by what's typed. */
 function repeatItems(query: string, dates: NonNullable<CompletionContext['dates']>): CompletionItem[] {
-  return suggestionsOn(dates.today, dates.weekStart)
+  return suggestionsOn(dates.today, dates)
     .filter((phrase) => !query || phrase.toLowerCase().includes(query))
     .map((phrase) => ({ kind: 'repeat', id: `repeat:${phrase}`, label: repeatLabel(phrase), insert: `${phrase} ` }));
 }

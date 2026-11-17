@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, rowEditTakesRepeat, REPEAT_FIELD, repeatsText, type TypedRepeatPreview, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat } from '@cinnabar/core';
+import { asChanged, completionItems, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, rowEditTakesRepeat, REPEAT_FIELD, repeatsText, type TypedRepeatPreview, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat, type Weekdays } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, formatDayDate, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { dateValueText, formatDayDateTime, inZone } from './format';
@@ -124,13 +124,15 @@ export interface QuickContext {
   today: string;
   /** [DATA-27] 1 = Monday … 7 = Sunday. */
   weekStart: number;
+  /** [DATA-62] What `workday` names in the repeats `/repeat` suggests. */
+  workdays: Weekdays;
   /** [UI-98] How a time typed with a date is shown in the summary. */
   timeFormat: TimeFormat;
   /** [CMD-60] What a typed repeat will do, for the summary line; none: the summary leaves it out. */
   repeatPreview?: RepeatPreviewer | undefined;
 }
 /** What `/` completes against: today and the week start ([CMD-43]), and whether a repeat is read ([CMD-60]: not in a done task's row edit). */
-type Dates = Pick<QuickContext, 'today' | 'weekStart'> & { noRepeat?: boolean | undefined };
+type Dates = Pick<QuickContext, 'today' | 'weekStart' | 'workdays'> & { noRepeat?: boolean | undefined };
 
 /**
  * [CMD-43] The completion list for the word the caret is at the end of, as core offers it
@@ -229,7 +231,7 @@ const ownZones = (task: TaskRow, timeZone: string): Partial<Record<DateField, st
   Object.fromEntries(DATE_FIELDS.flatMap((f) => { const z = ownTimeZoneElsewhere(task, f, timeZone); return z ? [[f, z]] : []; }));
 
 /** [UI-70] The task opened in the row editor: its own values (core's `ownValues`) and their tints. */
-export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat'>, o: { today: string; timeZone: string }): RowOwn {
+export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat' | 'workdays'>, o: { today: string; timeZone: string }): RowOwn {
   const values = ownValues(task, schema);
   const zones = ownZones(task, o.timeZone);
   return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones, noRepeat: !rowEditTakesRepeat(task), id: task.id };

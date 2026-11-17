@@ -1,12 +1,12 @@
 import { addDays, asPropKey, parseFilter } from '@cinnabar/filter';
-import { recurrenceText, type TimeFormat } from '@cinnabar/core';
+import { recurrenceText, type TimeFormat, DEFAULT_WORKDAYS, type Weekdays } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { chipTitle, chipTone, previewChipLine, quarterHourChoices, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, propertyDatePaneValue, propertyPaneValue, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
 /** [UI-98] A viewer in UTC, 24-hour, unless a test says otherwise. */
-const VIEWER: { timeZone: string; timeFormat: TimeFormat } = { timeZone: 'UTC', timeFormat: '24h' };
+const VIEWER: { timeZone: string; timeFormat: TimeFormat; workdays: Weekdays } = { timeZone: 'UTC', timeFormat: '24h', workdays: DEFAULT_WORKDAYS };
 /** ADR 201: the dates as the default chips hold them, Due and Deadline (Do is off by default). */
 const DUE: ChipProperty = { key: 'due_date', name: 'Due date', builtin: 'date' };
 const DEADLINE: ChipProperty = { key: 'deadline', name: 'Deadline', builtin: 'date' };

@@ -68,7 +68,7 @@ function editorPreview(d: EditorDeps) {
       count: outline.count,
       rows: shown.map((i) => {
         const r = rows.get(i.id);
-        const meta = r ? previewChipLine(rowChips(r, { today: state.today, timeZone: core.clock.timeZone, timeFormat: s.timeFormat, chipProps })) : '';
+        const meta = r ? previewChipLine(rowChips(r, { today: state.today, timeZone: core.clock.timeZone, timeFormat: s.timeFormat, workdays: s.workdays, chipProps })) : '';
         return { id: i.id, title: r?.title ?? '…', depth: i.depth, context: i.dimmed, meta: i.dimmed ? '' : meta };
       }),
     };

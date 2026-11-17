@@ -5,7 +5,8 @@ import { CoreError, type CoreContext } from '../context';
 import { propertyForP } from '../property-for-p';
 import { findProperty, type Schema } from '../query';
 import type { TimeFormat } from '../clock';
-import { chipKey, inheritedKey, MORNING_TIME_SETTING, P_PROPERTY_SETTING, setSettingTx, settingProblem, TIME_FORMAT_SETTING, UNBOUND, WEEK_START_SETTING } from '../settings';
+import { WEEKDAYS, type Weekday } from '../repeat-rule';
+import { chipKey, inheritedKey, MORNING_TIME_SETTING, P_PROPERTY_SETTING, setSettingTx, settingProblem, TIME_FORMAT_SETTING, UNBOUND, WEEK_START_SETTING, workdayKey, workdays } from '../settings';
 import type { Tx } from '../tx';
 
 /** [DATA-27] The first day of the week: 1 = Monday … 7 = Sunday. */
@@ -13,6 +14,20 @@ export async function setWeekStart(tx: Tx, ctx: CoreContext, input: { day: numbe
   const problem = settingProblem(WEEK_START_SETTING, input.day);
   if (problem) throw new CoreError(problem);
   await setSettingTx(tx, ctx, WEEK_START_SETTING, input.day);
+}
+
+/**
+ * [DATA-62] ADR 210 decision 3: whether one weekday is a workday, its own row only; the last workday can't be turned off.
+ * A stored repeat names its days, so none changes (decision 6).
+ */
+export async function setWorkday(tx: Tx, ctx: CoreContext, input: { day: string; workday: boolean }): Promise<void> {
+  const day = WEEKDAYS.find((d) => d === input.day); // the agent and an import send any text
+  if (!day) throw new CoreError(`${input.day} isn’t a weekday (MO to SU).`);
+  const problem = settingProblem(workdayKey(day), input.workday);
+  if (problem) throw new CoreError(problem);
+  const now = await workdays(ctx);
+  if (!input.workday && now.length === 1 && now[0] === day) throw new CoreError('At least one day is a workday.');
+  await setSettingTx(tx, ctx, workdayKey(day as Weekday), input.workday);
 }
 
 /** [UI-98] Times shown 24- or 12-hour, on every device. */

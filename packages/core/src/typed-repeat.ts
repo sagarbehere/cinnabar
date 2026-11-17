@@ -12,7 +12,7 @@ import { ANCHOR_FIELD, rowEditTakesRepeat } from './recurrence';
 import { repeatColumns, repeatPlan, type NewRepeat, type PlanContext, type RepeatPlan } from './repeat-plan';
 import { formatRepeat } from './repeat-phrase';
 import { subjectOfPlanned } from './series-state';
-import { weekStart } from './settings';
+import { weekStart, workdays } from './settings';
 import type { NewTask } from './tasks';
 
 /** A new task as asked for: its fields, and [CMD-60] a repeat typed with them. */
@@ -42,11 +42,12 @@ export async function newTaskRepeat(
   ctx: CoreContext, w: { typed: NewTask; values: NewTask; repeat: NewRepeat; passed: Readonly<Record<string, unknown>> },
 ): Promise<Planned<PlannedRepeat>> {
   const subject = subjectOfPlanned({ title: w.values.title, done: w.values.status === 'done', typed: { ...w.typed }, planned: { ...w.values }, inherited: w.passed });
-  const plan = repeatPlan(subject, w.repeat.phrase, { clock: ctx.clock, weekStart: await weekStart(ctx) });
+  const days = await workdays(ctx);
+  const plan = repeatPlan(subject, w.repeat.phrase, { clock: ctx.clock, weekStart: await weekStart(ctx), workdays: days });
   if (!plan.ok) return plan;
   // a new task has no repeat stored, so its plan is never the same one
   const set = plan as PlannedRepeat['plan'];
-  return { ok: true, value: { plan: set, time: w.repeat.time, phrase: formatRepeat(set.repeat) } };
+  return { ok: true, value: { plan: set, time: w.repeat.time, phrase: formatRepeat(set.repeat, days) } };
 }
 
 /**
@@ -77,7 +78,7 @@ export function rowRepeat(
   const subject = subjectOfPlanned({ title: w.title, done: !rowEditTakesRepeat(w.row ?? {}), typed: after, planned: after, inherited: w.inherited, stored: after });
   const plan = repeatPlan(subject, w.repeat.phrase, ctx);
   if (!plan.ok) return plan;
-  const phrase = formatRepeat(plan.repeat);
+  const phrase = formatRepeat(plan.repeat, ctx.workdays);
   const columns = plan.same ? typedTime(after, plan, w.repeat.time, ctx.clock) : typedRepeatColumns(after, { plan, time: w.repeat.time, phrase }, ctx.clock);
   return { ok: true, value: { columns, phrase } };
 }

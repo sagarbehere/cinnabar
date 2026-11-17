@@ -103,7 +103,7 @@ export interface AppOptions {
 
 /**
  * Synced settings as the schema read them in the last refresh, for the views to follow: no copy to go stale (R-11). The week's
- * first day ([UI-47]); times 24- or 12-hour ([UI-98]); the morning summary's time ([UI-106]).
+ * first day ([UI-47]); times 24- or 12-hour ([UI-98]); the morning summary's time ([UI-106]); the Workdays ([DATA-62]).
  */
 function settingsOf(schema: ShallowRef<Schema | null>) {
   const read = <T>(what: string, of: (s: Schema) => T) => computed(() => {
@@ -112,7 +112,7 @@ function settingsOf(schema: ShallowRef<Schema | null>) {
   });
   /** [UI-98] B-125: the time format where a time can show before the first refresh (the sync status): the default until then. */
   const timeFormatOrDefault = (): TimeFormat => schema.value?.timeFormat ?? DEFAULT_TIME_FORMAT;
-  return { weekStartNow: read('week start', (s) => s.compile.weekStart), timeFormat: read('time format', (s) => s.timeFormat), morningTime: read('morning time', (s) => s.morningTime), timeFormatOrDefault };
+  return { weekStartNow: read('week start', (s) => s.compile.weekStart), timeFormat: read('time format', (s) => s.timeFormat), morningTime: read('morning time', (s) => s.morningTime), workdays: read('workdays', (s) => s.workdays), timeFormatOrDefault };
 }
 
 export async function createAppStore(o: AppOptions) {
@@ -122,7 +122,7 @@ export async function createAppStore(o: AppOptions) {
   const undo = new TrackedUndoStack(); // [CMD-15] its availability followed by the views (`undo-history.ts`)
 
   const schema = shallowRef<Schema | null>(null);
-  const { weekStartNow, timeFormat, morningTime, timeFormatOrDefault } = settingsOf(schema);
+  const { weekStartNow, timeFormat, morningTime, workdays, timeFormatOrDefault } = settingsOf(schema);
   /** A command's title as shown: worked out from what is loaded when it names a property ([PROP-23]). */
   const titleOf = (id: string): string => registry.titleOf(id, schema.value ?? NOTHING_LOADED);
   /** [UI-61] A key as shown (tooltips, menus, the palette, a `keys:…` written out), from the registry; nothing while the glyphs are hidden ([UI-86]): the one formatter (R-281). */
@@ -182,7 +182,7 @@ export async function createAppStore(o: AppOptions) {
   const rowEditor = createRowEditor({ state, schema, loadTags, timeZone: () => core.clock.timeZone });
   // [CMD-27] [UI-52] (`state/entry.ts`)
   const { entryRow, quickEntry, entry, startEntry, reopenEntry, followCreated } = createEntry({
-    state, core, listRows, view, schema, tagNames, weekStart: weekStartNow, timeFormat, keyFor, setExpanded, enqueue, runNow, on, loadTags, post, selectNow, timers: windowTimers, loadOutline,
+    state, core, listRows, view, schema, tagNames, weekStart: weekStartNow, workdays, timeFormat, keyFor, setExpanded, enqueue, runNow, on, loadTags, post, selectNow, timers: windowTimers, loadOutline,
   });
   const { sidebar, viewNotice, countText, header } = createChrome({ state, core, schema, view, sidebarViews, jumpKey, viewCommands }); // [UI-04] [VIEW-17]
   /** [UI-50] [UI-57] [UI-63] The right-click menus (`state/menus.ts`); the sidebar's acts on the open view, nothing selected, or on the phone the view pressed (D77). */
@@ -200,7 +200,7 @@ export async function createAppStore(o: AppOptions) {
   });
   // (`state/pickers.ts`)
   const { openPicker, openFor, pickerProps, onPick, repeatBuilder } = createPickers({
-    state, core, schema, weekStart: weekStartNow, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.value,
+    state, core, schema, weekStart: weekStartNow, workdays, tagNames, registry, context, titleOf, keyOf, jumpKey, themePreference: () => o.theme.value,
     loadTags, oneTask, enqueue, run, runNow, runNowCreated, leaveEditor, openFromOutside, openView, openTask, onRefresh,
   });
 
@@ -268,7 +268,7 @@ export async function createAppStore(o: AppOptions) {
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, heldIds, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
-    pickerProps, repeatBuilder, contextMenu, onRowContext, rowMenuReady, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, timeFormat, morningTime, notifyShown: computed(() => (o.notifier ? { state: notifyState(state.notify.on, state.notify.permission), full: state.notify.full, words: notifyWords(o.notifier.os) } : null)), quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    pickerProps, repeatBuilder, contextMenu, onRowContext, rowMenuReady, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, workdays, timeFormat, morningTime, notifyShown: computed(() => (o.notifier ? { state: notifyState(state.notify.on, state.notify.permission), full: state.notify.full, words: notifyWords(o.notifier.os) } : null)), quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job,

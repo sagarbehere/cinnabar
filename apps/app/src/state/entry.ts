@@ -20,6 +20,7 @@ export interface EntryDeps {
   /** The tag list's names ([CMD-43]). */
   tagNames: ComputedRef<string[]>;
   weekStart: ComputedRef<Schema['compile']['weekStart']>;
+  workdays: ComputedRef<Schema['workdays']>;
   /** [UI-98] */
   timeFormat: ComputedRef<Schema['timeFormat']>;
   keyFor: (idOrKey: string) => string;
@@ -375,7 +376,7 @@ export function createEntry(d: EntryDeps) {
   const repeatPreview = computed(() => entryRepeatPreview(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, state.outline));
 
   /** [CMD-36] What the entry row's quick entry needs. */
-  const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, timeFormat: d.timeFormat.value, repeatPreview: repeatPreview.value }));
+  const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, workdays: d.workdays.value, timeFormat: d.timeFormat.value, repeatPreview: repeatPreview.value }));
 
   return { entryRow, quickEntry, entry: entryKeys(d, place, level.top), startEntry, reopenEntry, followCreated };
 }

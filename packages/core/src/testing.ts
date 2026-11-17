@@ -28,7 +28,7 @@ import { seedNewAccount, type View } from './views';
 import { makeNewTaskTx, newTaskChanges } from './into-view';
 import type { NewTaskInput } from './typed-repeat';
 import { readRecurrence, recurrenceText } from './recurrence';
-import { writeRule } from './repeat-rule';
+import { DEFAULT_WORKDAYS, writeRule } from './repeat-rule';
 
 /**
  * A clock frozen at 9:00 on `today` in `timeZone` (UTC unless given), so its now is on its today there (R-472): the one frozen
@@ -247,7 +247,7 @@ export async function writtenElsewhere(t: Pick<TestCore, 'storage'>, rows: Table
  */
 export async function repeatTestCore(): Promise<{ t: TestCore; plan: PlanContext; subjects: (...ids: string[]) => Promise<RepeatSubject[]> }> {
   const t = await testCore();
-  return { t, plan: { clock: t.ctx.clock, weekStart: 1 }, subjects: async (...ids) => repeatSubjectsOf(t.ctx, await t.schema(), ids) };
+  return { t, plan: { clock: t.ctx.clock, weekStart: 1, workdays: DEFAULT_WORKDAYS }, subjects: async (...ids) => repeatSubjectsOf(t.ctx, await t.schema(), ids) };
 }
 
 /** [DATA-51] Gives task `id` a repeat as another device stored it: its rule's text, read or not (setting one: `setRepeat`). */

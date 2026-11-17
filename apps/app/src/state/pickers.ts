@@ -1,6 +1,6 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
-import { dateEditValue, DATE_FIELD_COMMANDS, isTimeAlone, ownTimeOf, type ShownField, DURATION_EXAMPLE, findProperty, moveToTargets, ownTimeZoneElsewhere, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat } from '@cinnabar/core';
+import { dateEditValue, DATE_FIELD_COMMANDS, isTimeAlone, ownTimeOf, type ShownField, DURATION_EXAMPLE, findProperty, moveToTargets, ownTimeZoneElsewhere, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat, type Weekdays } from '@cinnabar/core';
 import { builtinName, formatDayDate, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
 import { formatDayDateTime, formatTimeOfDay, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
@@ -37,6 +37,8 @@ export interface PickerDeps {
   core: CoreContext;
   schema: ShallowRef<Schema | null>;
   weekStart: ComputedRef<number>;
+  /** [DATA-62] What a repeat's `workday` names. */
+  workdays: ComputedRef<Weekdays>;
   tagNames: ComputedRef<string[]>;
   registry: CommandRegistry;
   context: (target: Target) => CommandContext;

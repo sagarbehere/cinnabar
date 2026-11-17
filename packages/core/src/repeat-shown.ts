@@ -7,6 +7,7 @@ import type { Clock } from './clock';
 import { ANCHOR_FIELD, hasRepeat, readRecurrence } from './recurrence';
 import { repeatLabel } from './repeat-choices';
 import { formatRepeat, repeatsText } from './repeat-phrase';
+import type { Weekdays } from './repeat-rule';
 import { seriesState, subjectOfView } from './series-state';
 import { statusOf } from './status';
 import { quotedTitle } from './title-text';
@@ -31,10 +32,10 @@ interface RepeatShown {
 export const UNREADABLE_REPEAT = 'Repeat can’t be read';
 
 /** [UI-103] The row's ↻, from its `tasks_v` columns (raw or decoded); null for a task that neither repeats nor is a done occurrence. */
-export function repeatShown(row: ViewRow): RepeatShown | null {
+export function repeatShown(row: ViewRow, workdays: Weekdays): RepeatShown | null {
   const repeat = readRecurrence(row.recurrence);
   if (repeat === 'unreadable') return { kind: 'unreadable', label: UNREADABLE_REPEAT };
-  if (repeat) return { kind: 'repeats', label: repeatsText(formatRepeat(repeat)) };
+  if (repeat) return { kind: 'repeats', label: repeatsText(formatRepeat(repeat, workdays)) };
   return isDoneOccurrence(row) ? { kind: 'occurrence', label: 'Done occurrence of a repeating task' } : null;
 }
 
@@ -62,9 +63,9 @@ export const bulkRepeatRow = (shared: { mixed: boolean; value: string | null }, 
   shared.mixed ? row('Mixed', { picks }) : row(shared.value ?? 'None', { empty: shared.value === null, picks });
 
 /** [UI-51] [UI-103] A task's repeat as a pane names it: "Every Mon", "This repeat can’t be read", or null for none. */
-export function repeatText(task: ViewRow): string | null {
+export function repeatText(task: ViewRow, workdays: Weekdays): string | null {
   const repeat = readRecurrence(task.recurrence);
-  return repeat === null ? null : repeat === 'unreadable' ? UNREADABLE : repeatLabel(formatRepeat(repeat));
+  return repeat === null ? null : repeat === 'unreadable' ? UNREADABLE : repeatLabel(formatRepeat(repeat, workdays));
 }
 
 const UNREADABLE = 'This repeat can’t be read';
@@ -73,7 +74,7 @@ const UNREADABLE = 'This repeat can’t be read';
  * [UI-103] The Repeat row of a task's `tasks_v` row, its dates as of the clock's today, a series' title from `seriesTitle`
  * (undefined: not live); it opens the picker while *Repeat…* is offered for the task (`picks`, the registry's answer, R-425).
  */
-export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'>; seriesTitle: (id: string) => string | undefined; picks: boolean }): RepeatRow {
+export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'>; seriesTitle: (id: string) => string | undefined; picks: boolean; workdays: Weekdays }): RepeatRow {
   const done = statusOf(task.status) === 'done';
   const series = occurrenceSeries(task);
   if (series !== undefined) {
@@ -84,7 +85,7 @@ export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'
   const { picks } = o;
   if (state.kind === 'none') return row(done ? 'None' : 'Add repeat', { empty: true, picks });
   if (state.kind === 'unreadable') return row(UNREADABLE, { unreadable: true, picks });
-  const text = repeatLabel(formatRepeat(state.repeat));
+  const text = repeatLabel(formatRepeat(state.repeat, o.workdays));
   if (done) return row(text, { picks, note: state.kind === 'last' ? 'Ended' : 'Done · repeats again if reopened' });
   if (state.kind === 'last') return row(text, { note: 'This is the last one', picks });
   if (state.kind === 'inert') return row(text, { note: `Set a ${builtinName(ANCHOR_FIELD[state.repeat.anchor]).toLowerCase()} of its own to repeat`, picks });

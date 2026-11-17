@@ -2,7 +2,7 @@
 // Settings: General ([UI-22]), Notifications ([UI-106], [UI-107]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import, erasing: [UI-93]) and Sync ([UI-23], [UI-77]). Only
 // preferences: Help and the Trash have their own screens (ADR 033). On the phone ([UI-87], D74) its screens stack: the
 // list of sections, a section, and a list's item over its list, each with "‹" (`app.back`) at the top left.
-import { DEVICE_NAME_KEYS, ERASE_BOX, KEEP_TITLE, NOTIFY_WORDS, OWNER_ID_NOTE, type notifyWords, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type NotifyState, type SyncShown, type TimeFormat } from '@cinnabar/core';
+import { DEVICE_NAME_KEYS, ERASE_BOX, isoDayOf, weekFrom, type Weekdays, KEEP_TITLE, NOTIFY_WORDS, OWNER_ID_NOTE, type notifyWords, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type NotifyState, type SyncShown, type TimeFormat } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
@@ -38,6 +38,8 @@ const props = defineProps<{
   /** [UI-87] On the phone, which of its screens is on top; null on the desktop, which shows the tabs and a section. */
   phoneScreen?: SettingsPhoneScreen | null | undefined;
   weekStart: number;
+  /** [DATA-62] The Workdays, on every device. */
+  workdays: Weekdays;
   /** [UI-98] Times shown 24- or 12-hour, on every device. */
   timeFormat: TimeFormat;
   /** [UI-106] The morning summary's time, `HH:MM`, on every device. */
@@ -84,6 +86,8 @@ const emit = defineEmits<{
 
 /** [UI-87] The open section's name, the phone's title for it and for "‹" over its items. */
 const sectionName = computed(() => SECTIONS.find(([k]) => k === props.section)?.[1]);
+/** [UI-22] [DATA-62] The Workdays row: the week's days from its start, each with whether it is one. */
+const week = computed(() => weekFrom(props.weekStart).map((code) => ({ code, name: WEEKDAY_NAMES[isoDayOf(code) - 1] as string, on: props.workdays.includes(code) })));
 /** [UI-87] R-279: what each phone screen draws of a list and its panel (the desktop draws both), and its title (an item's is its panel's own). */
 const PHONE_PART: Record<SettingsPhoneScreen, SettingsPart> = { sections: 'both', section: 'list', panel: 'panel' };
 const phoneTitles = computed<Record<SettingsPhoneScreen, string | undefined>>(() => ({ sections: 'Settings', section: sectionName.value, panel: undefined }));
@@ -172,7 +176,7 @@ function onTheme(e: Event) {
         <!-- ADR 165: the command Esc runs, closing the innermost thing open: here, Settings. -->
         <CommandButton command="detail.close" label="Close settings" icon class="close bare-button press-box"><Icon name="close" :size="18" /></CommandButton>
       </div>
-      <nav class="tabs" aria-label="Settings sections">
+      <nav class="tabs wrap-row" aria-label="Settings sections">
         <button
           v-for="[k, label] in SECTIONS"
           :key="k"
@@ -204,6 +208,18 @@ function onTheme(e: Event) {
           </select>
         </label>
         <p class="note">Used by “this week”, “next week” and friends, on every device.</p>
+        <!-- [UI-22] [DATA-62] ADR 210: each day its own row, so a click changes that day alone -->
+        <div class="row">
+          <span id="workdays-label">Workdays</span>
+          <span class="wrap-row" role="group" aria-labelledby="workdays-label">
+            <button
+              v-for="d in week" :key="d.code" type="button" class="day-toggle" :aria-label="d.name"
+              :aria-pressed="d.on ? 'true' : 'false'" :data-state="d.on ? 'on' : 'off'"
+              @click="run('settings.setWorkday', { args: { day: d.code, workday: !d.on } })"
+            >{{ d.name.slice(0, 3) }}</button>
+          </span>
+        </div>
+        <p class="note">Used by repeats on a workday, on every device.</p>
         <label class="row">
           <span>Time format</span>
           <select class="form-control" :value="timeFormat" aria-label="Time format" @change="run('settings.setTimeFormat', { args: { format: ($event.target as HTMLSelectElement).value as TimeFormat } })">
@@ -383,9 +399,7 @@ function onTheme(e: Event) {
 }
 
 .tabs {
-  display: flex;
-  flex-wrap: wrap; /* W3: a narrow Settings (an iPad upright) puts the last tabs on a second line, never past the edge */
-  gap: 4px;
+  /* `.wrap-row`: W3, a narrow Settings (an iPad upright) puts the last tabs on a second line, never past the edge */
   margin-left: -14px; /* the first tab's label lines up with the title */
 }
 

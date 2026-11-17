@@ -1,5 +1,5 @@
 // Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49], [CMD-54], [UI-23]): opening it, the synced settings, this device's name, theme and text size, and Settings → Sync's.
-import { setBuiltinChip, setInherited, setPProperty, setTimeFormat, setWeekStart } from '../operations/settings';
+import { setBuiltinChip, setInherited, setPProperty, setTimeFormat, setWeekStart, setWorkday } from '../operations/settings';
 import { propertyById } from '../query';
 import { device, goes, stays, ui, uiCommand, type Add } from './kit';
 import { addNotifyCommands } from './notify';
@@ -42,18 +42,7 @@ export function addSettingsCommands(add: Add): void {
       await undoable(ctx, on ? `${SET_WITH_P_TEXT}: ${p.name}` : 'P unbound', (tx) => setPProperty(tx, ctx.core, schema, { id: p.id, on }));
     },
   });
-  add({
-    id: 'settings.setWeekStart',
-    title: 'Set week start',
-    palette: false,
-    run: (ctx, { day }) => undoable(ctx, 'Week start', (tx) => setWeekStart(tx, ctx.core, { day })),
-  });
-  add({
-    id: 'settings.setTimeFormat',
-    title: 'Set time format',
-    palette: false,
-    run: (ctx, { format }) => undoable(ctx, 'Time format', (tx) => setTimeFormat(tx, ctx.core, { format })),
-  });
+  addGeneralCommands(add);
   addNotifyCommands(add); // [UI-106] Settings → Notifications
   add({
     id: 'settings.setTheme',
@@ -90,4 +79,27 @@ async function stepTextSize(ctx: Parameters<typeof device>[0], by: 1 | -1) {
   const actions = device(ctx);
   const next = textSizeAfter(actions.textSize(), by);
   if (next !== null) await actions.setTextSize(next);
+}
+
+/** [UI-22] Settings → General's synced settings: the week start, the Workdays ([DATA-62], ADR 210), the time format ([UI-98]). */
+function addGeneralCommands(add: Add): void {
+  add({
+    id: 'settings.setWeekStart',
+    title: 'Set week start',
+    palette: false,
+    run: (ctx, { day }) => undoable(ctx, 'Week start', (tx) => setWeekStart(tx, ctx.core, { day })),
+  });
+  add({
+    // [DATA-62] [UI-22] ADR 210: Settings → General's day buttons; one day's row, so the undo step names it
+    id: 'settings.setWorkday',
+    title: 'Set workday',
+    palette: false,
+    run: (ctx, { day, workday }) => undoable(ctx, workday ? 'Workday added' : 'Workday removed', (tx) => setWorkday(tx, ctx.core, { day, workday })),
+  });
+  add({
+    id: 'settings.setTimeFormat',
+    title: 'Set time format',
+    palette: false,
+    run: (ctx, { format }) => undoable(ctx, 'Time format', (tx) => setTimeFormat(tx, ctx.core, { format })),
+  });
 }

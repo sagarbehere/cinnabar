@@ -4,6 +4,7 @@
 import { isTimeAlone, parseDateTimeInput } from './dates';
 import type { NewRepeat } from './repeat-plan';
 import { parseRepeat } from './repeat-phrase';
+import { DEFAULT_WORKDAYS } from './repeat-rule';
 import { REPEAT_FIELD, tokenAt, tryLengths, type Piece, type Read, type ReadAt, type Scan } from './quick-scan';
 
 /** The most words a repeat piece takes, its time included ("every 2 weeks on mon, wed and fri after done until 31 dec 2026 from due at 5 p.m."). */
@@ -11,8 +12,12 @@ export const REPEAT_WORDS = 30;
 /** The most words a time at a repeat's end takes: `5pm`, `at 9:30`, `5 p.m.`, `at 5 p.m.`. */
 const TIME_WORDS = 3;
 
-/** Whether `phrase` reads as a repeat: recognised against today, as the day it would take is only known when the task is made. */
-const reads = (s: Scan, phrase: string) => parseRepeat(phrase, { today: s.ctx.today, weekStart: s.ctx.weekStart, day: s.ctx.today }) !== undefined;
+/**
+ * Whether `phrase` reads as a repeat: recognised against today, as the day it would take is only known when the task is made.
+ * Whether it reads doesn't depend on which days are workdays, so the default stands in; the rule is made with the account's
+ * ([DATA-62]) when the task is (`repeatPlan`).
+ */
+const reads = (s: Scan, phrase: string) => parseRepeat(phrase, { today: s.ctx.today, weekStart: s.ctx.weekStart, workdays: DEFAULT_WORKDAYS, day: s.ctx.today }) !== undefined;
 
 /** The text of tokens [i, j), commas inside it kept ("mon, wed and fri"), without the last one's full stop or comma. */
 const textOf = (s: Scan, i: number, j: number) => s.text.slice(tokenAt(s, i).start, tokenAt(s, j - 1).wordEnd).replace(/\s+/g, ' ');

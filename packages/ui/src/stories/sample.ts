@@ -1,6 +1,6 @@
 // Sample data for stories: rows' chips made as the app makes them, by `rowChips` from task records on the
 // fixture's day (R-108), so a change to a chip's wording shows in the snapshots.
-import { bulkRepeatRow, recurrenceText, repeatRow, syncShown, type RepeatRow } from '@cinnabar/core';
+import { bulkRepeatRow, recurrenceText, repeatRow, syncShown, type RepeatRow, DEFAULT_WORKDAYS } from '@cinnabar/core';
 import { asPropKey, CHIP_FIELDS } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import { rowChips, type Chip, type ChipProperty } from '../logic/format';
@@ -18,7 +18,7 @@ const chipProps: ChipProperty[] = [
 const MON_WED = recurrenceText('FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE', 'schedule', 'do');
 
 /** The chips of an open task with these values, in the desktop's arrangement or ([UI-27]) the phone's. */
-const chipsOf = (task: Record<string, unknown>, phone: boolean): Chip[] => rowChips({ status: 'open', ...task }, { today: FIXTURE_TODAY, timeZone: 'UTC', timeFormat: '24h', chipProps, phone });
+const chipsOf = (task: Record<string, unknown>, phone: boolean): Chip[] => rowChips({ status: 'open', ...task }, { today: FIXTURE_TODAY, timeZone: 'UTC', timeFormat: '24h', workdays: DEFAULT_WORKDAYS, chipProps, phone });
 
 /** The sample rows' chips, as each arrangement draws them. */
 const sampleChips = (phone: boolean) => ({
@@ -34,7 +34,7 @@ export const chips = sampleChips(false);
 export const phoneChips = sampleChips(true);
 
 const paneRow = (task: Record<string, unknown>): RepeatRow =>
-  repeatRow({ status: 'open', ...task }, { clock: { now: () => `${FIXTURE_TODAY}T09:00:00.000Z`, today: () => FIXTURE_TODAY }, seriesTitle: () => 'Water plants', picks: true });
+  repeatRow({ status: 'open', ...task }, { clock: { now: () => `${FIXTURE_TODAY}T09:00:00.000Z`, today: () => FIXTURE_TODAY }, seriesTitle: () => 'Water plants', picks: true, workdays: DEFAULT_WORKDAYS });
 /** [UI-103] [UI-51] The panes' Repeat rows, worded as the app words them: each kind a row can be. */
 export const repeatRows = {
   none: paneRow({}),

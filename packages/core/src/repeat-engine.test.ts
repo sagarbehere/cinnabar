@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { addDays, daysBetween, monthLength, startOfWeek, weekday } from '@cinnabar/filter';
+import { addDays, dateParts, daysBetween, isoDate, monthLength, startOfWeek, weekday } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { ruleArb } from './arbitraries';
 import { firstOccurrence, nextOccurrence, tenYearsAfter } from './repeat-engine';
@@ -28,12 +28,21 @@ function isOccurrence(r: RepeatRule, start: string, d: string): boolean {
       if (months % r.interval !== 0) return false;
       const len = monthLength(y, m);
       if (r.on.kind === 'days') return r.on.days.some((x) => (x === -1 ? len : x) === day);
-      if (WEEKDAYS[weekday(d) - 1] !== r.on.weekday) return false;
-      return r.on.nth === -1 ? day + 7 > len : Math.ceil(day / 7) === r.on.nth;
+      return nthAmong(d, r.on.kind === 'weekday' ? [r.on.weekday] : r.on.days, r.on.nth);
     }
     case 'yearly':
-      return (y - y0) % r.interval === 0 && m === r.month && day === r.day;
+      if ((y - y0) % r.interval !== 0 || m !== r.month) return false;
+      return r.on.kind === 'day' ? day === r.on.day : nthAmong(d, [r.on.weekday], r.on.nth);
   }
+}
+
+/** Whether `d` is the nth (or, -1, the last) day of its month on one of `days`: counted day by day from the 1st. */
+function nthAmong(d: string, days: readonly string[], nth: number): boolean {
+  const on = (x: string) => days.includes(WEEKDAYS[weekday(x) - 1] as string);
+  if (!on(d)) return false;
+  const { y, m } = dateParts(d);
+  const all = Array.from({ length: monthLength(y, m) }, (_, i) => isoDate(y, m, i + 1)).filter(on);
+  return nth === -1 ? all.at(-1) === d : all[nth - 1] === d;
 }
 
 describe('the recurrence engine', () => {
@@ -51,6 +60,12 @@ describe('the recurrence engine', () => {
     ['FREQ=MONTHLY;BYDAY=-1FR', '2026-11-27', '2026-12-25'],
     ['FREQ=MONTHLY;INTERVAL=3;BYDAY=2TU', '2026-11-10', '2027-02-09'],
     ['FREQ=WEEKLY;WKST=SU;BYDAY=SU,WE', '2026-11-11', '2026-11-15'],
+    // ADR 210: a year's numbered weekday of its month; a month's numbered workday, Monday to Friday or Sunday to Thursday
+    ['FREQ=YEARLY;BYMONTH=11;BYDAY=4TH', '2026-11-26', '2027-11-25'],
+    ['FREQ=YEARLY;BYMONTH=11;BYDAY=5TH', '2026-01-01', '2028-11-30'],
+    ['FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', '2026-09-30', '2026-10-30'],
+    ['FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,SU;BYSETPOS=-1', '2026-10-29', '2026-11-30'],
+    ['FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1', '2026-11-02', '2026-12-01'],
   ])('[DATA-55] %s after %s is %s', (text, start, next) => {
     expect(after(text, start)).toEqual({ date: next, skipped: 0 });
   });

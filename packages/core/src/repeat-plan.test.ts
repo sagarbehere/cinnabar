@@ -5,7 +5,7 @@ import { ruleArb } from './arbitraries';
 import { formatRepeat } from './repeat-phrase';
 import { recurrenceText } from './recurrence';
 import { repeatPlan } from './repeat-plan';
-import { writeRule } from './repeat-rule';
+import { DEFAULT_WORKDAYS, writeRule } from './repeat-rule';
 import { seriesState, subjectOfView } from './series-state';
 import { fixedClock } from './testing';
 
@@ -15,7 +15,7 @@ const task = (o: { do: string; recurrence?: string; done?: number }) => subjectO
   title: 'Water plants', status: 'open', do_date: o.do, do_date__own: o.do, recurrence: o.recurrence ?? null, repeat_done: o.done ?? 0,
 });
 const preview = (s: ReturnType<typeof task>, phrase: string) => {
-  const p = repeatPlan(s, phrase, { clock, weekStart: 1 });
+  const p = repeatPlan(s, phrase, { clock, weekStart: 1, workdays: DEFAULT_WORKDAYS });
   return p.ok && !p.same ? p.occurrences : p;
 };
 
@@ -46,8 +46,8 @@ describe('a repeat that would end at its first completion (R-458, D152)', () => 
   it('[DATA-53] over the closed rule set, on schedule or counted from completion: every repeat with no end that is accepted has a second occurrence, completed on its first date', () => {
     fc.assert(
       fc.property(ruleArb.filter((r) => r.end === null), fc.constantFrom('schedule', 'completion'), (rule, from) => {
-        const phrase = formatRepeat({ rule, from, anchor: null });
-        const p = repeatPlan(task({ do: '2026-10-05' }), phrase, { clock, weekStart: rule.freq === 'weekly' ? ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].indexOf(rule.weekStart) + 1 : 1 });
+        const phrase = formatRepeat({ rule, from, anchor: null }, DEFAULT_WORKDAYS);
+        const p = repeatPlan(task({ do: '2026-10-05' }), phrase, { clock, weekStart: rule.freq === 'weekly' ? ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].indexOf(rule.weekStart) + 1 : 1, workdays: DEFAULT_WORKDAYS });
         if (!p.ok || p.same) return;
         // completed on its first date, as completing it then would (seriesState, review F1 of 4b26d7c): it moves on, not its last
         const stored = task({ do: p.first, recurrence: recurrenceText(writeRule(p.repeat.rule), p.repeat.from, p.repeat.anchor) });

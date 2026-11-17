@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, dateParts, formatDayDate, formatFilter, formatShortDate, MONTH_NAMES, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, repeatShown, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat } from '@cinnabar/core';
+import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, repeatShown, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat, type Weekdays } from '@cinnabar/core';
 import type { IconName } from './icons';
 import { NEAR_DAY_WORDS, nearDayWord } from './near-day';
 
@@ -170,8 +170,8 @@ function iconChip(icon: IconName, p: Pick<BuiltinChip, 'name'>, value: unknown):
 }
 
 /** [UI-103] The ↻ chip, from the row (a done occurrence's `repeats` is no, yet it shows one): muted when the repeat can't be read. */
-function repeatChip(task: ChipSource): Chip | null {
-  const shown = repeatShown(task);
+function repeatChip(task: ChipSource, workdays: Weekdays): Chip | null {
+  const shown = repeatShown(task, workdays);
   return shown && { kind: 'builtin', text: '', tone: shown.kind === 'unreadable' ? 'muted' : 'plain', icon: 'repeat', label: shown.label };
 }
 
@@ -180,6 +180,8 @@ export interface RowChipOptions {
   /** [UI-98] [DATA-48] The viewer's zone (a fixed time's day and time) and the time format. */
   timeZone: string;
   timeFormat: TimeFormat;
+  /** [DATA-62] What a repeat's `workday` names, in the ↻'s words. */
+  workdays: Weekdays;
   chipProps: readonly ChipProperty[];
   /** [UI-44] The task's own values (core's `ownValues`): a value it doesn't hold is shown muted. Absent: none is. */
   own?: OwnValues | undefined;
@@ -213,7 +215,7 @@ function deadlineChip(task: ChipSource, o: RowChipOptions): Chip | null {
 /** [PROP-13] ADR 190, ADR 201: how each built-in field's chip is drawn (its type holds every chip-able field to one). */
 const BUILTIN_CHIPS: Record<ChipField, (task: ChipSource, p: Pick<BuiltinChip, 'name'>, o: RowChipOptions) => Chip | null> = {
   notes: (task, p) => iconChip('notes', p, task.notes),
-  repeats: (task) => repeatChip(task),
+  repeats: (task, _, o) => repeatChip(task, o.workdays),
   do_date: (task, _, o) => doChip(task, o),
   due_date: (task, _, o) => dueChip(task, o),
   deadline: (task, _, o) => deadlineChip(task, o),

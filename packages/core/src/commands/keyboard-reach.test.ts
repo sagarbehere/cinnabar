@@ -17,6 +17,7 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'property.setP': 'Settings → Properties, "Set with P"',
   'settings.setWeekStart': 'Settings → General',
   'settings.setTimeFormat': 'Settings → General',
+  'settings.setWorkday': 'Settings → General (a button per day, Tab and Space)',
   'settings.setMorningTime': 'Settings → Notifications',
   'settings.notifyOn': 'Settings → Notifications',
   'settings.notifyOff': 'Settings → Notifications',

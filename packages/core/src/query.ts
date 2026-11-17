@@ -14,7 +14,8 @@ import { inheritedUnderOf } from './inherited-under';
 import { parsedJson, unreadableText } from './json';
 import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
-import { inheritedFields, morningTime, readPBinding, timeFormat, weekStart, type PBinding } from './settings';
+import { inheritedFields, morningTime, readPBinding, timeFormat, weekStart, workdays, type PBinding } from './settings';
+import type { Weekdays } from './repeat-rule';
 import { tasksViewCtes } from './tasks-view';
 import { ancestorsOf, inTreeOrder, walkDown } from './tree';
 import { statusIs, statusOf } from './status';
@@ -116,6 +117,8 @@ export interface Schema {
   timeFormat: TimeFormat;
   /** [UI-106] The morning summary's time (`morning_time`, `HH:MM`). */
   morningTime: string;
+  /** [DATA-62] The Workdays, Monday first: what a repeat's `workday` means. */
+  workdays: Weekdays;
   filter: SchemaContext;
   compile: CompileContext;
   invert: InvertContext;
@@ -185,7 +188,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const inherited = await inheritedFields(ctx);
   const passed = await inheritedUnderOf(ctx, { live, ancestors, inherited, properties }); // ADR 158
   return {
-    properties, flagged, hidden, inherited, builtinChips: await builtinChips(ctx), pBinding: await readPBinding(ctx), timeFormat: await timeFormat(ctx), morningTime: await morningTime(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed, instantIn: writtenInstant },
+    properties, flagged, hidden, inherited, builtinChips: await builtinChips(ctx), pBinding: await readPBinding(ctx), timeFormat: await timeFormat(ctx), morningTime: await morningTime(ctx), workdays: await workdays(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed, instantIn: writtenInstant },
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }

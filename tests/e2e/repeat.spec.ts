@@ -6,7 +6,7 @@ import { entryOpen, palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
-import { pickerSays, screenTitle, toast } from './support/landmarks';
+import { pickerSays, screenTitle, settings, toast } from './support/landmarks';
 
 const TASK = 'Call electrician about the inverter'; // do Sun 27 Sep, today
 const QUOTED = '“Call electrician about the…”'; // as a title is quoted (`quotedTitle`)
@@ -195,4 +195,31 @@ test('[CMD-60] [UI-68] [CMD-27] the line is worked out again where the row moves
   await expect(summary).toHaveText('Creates “Collect receipts” · Do Sun 27 Sep · Repeats every Sun'); // top level: from today
   await page.keyboard.press('Tab'); // under Taxes, due Fri 2 Oct
   await expect(summary).toHaveText('Creates “Collect receipts” · Due Fri 2 Oct · Repeats every Fri from due');
+});
+
+test('[UI-22] [DATA-62] [CMD-59] Workdays by keyboard: Sunday on, Friday off; a repeat typed on a weekday then follows them (ADR 210)', async ({ app: page }) => {
+  await page.keyboard.press(`${mod}+,`);
+  const screen = settings(page);
+  const days = screen.getByRole('group', { name: 'Workdays' });
+  await expect(days.getByRole('button', { pressed: true })).toHaveText(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']); // until set
+  await screen.getByRole('combobox', { name: 'Week starts on' }).focus();
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Tab'); // the days, Monday to Sunday
+  await expect(days.getByRole('button', { name: 'Sunday' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(days.getByRole('button', { name: 'Friday' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(days.getByRole('button', { pressed: true })).toHaveText(['Mon', 'Tue', 'Wed', 'Thu', 'Sun']);
+  await page.keyboard.press('Escape');
+  await expect(screen).toBeHidden();
+
+  await page.keyboard.press(`${mod}+7`);
+  await row(page, TASK).click();
+  await page.keyboard.press('r');
+  await pickerOpen(page, `Repeat ${QUOTED}`);
+  await page.keyboard.type('every weekday');
+  await expect(pickerSays(page)).toContainText('Every workday · Sun 27 Sep, Mon 28 Sep, Tue 29 Sep'); // Sunday is one now: the task stays
+  await page.keyboard.press('Enter');
+  await expect(toast(page)).toContainText('Repeats every workday');
 });

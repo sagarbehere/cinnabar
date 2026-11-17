@@ -1,6 +1,7 @@
 // [CMD-60] A repeat in quick entry (ADR 204 decision 19): at the end, tried before a date at each place, the longest that
 // reads; a time at its end; `/repeat` anywhere; once per entry; kept as text like any part.
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_WORKDAYS } from './repeat-rule';
 import { completionItems } from './completion';
 import { parseQuickEntry, quickTaskFields, type QuickEntryContext } from './quick-entry';
 
@@ -28,7 +29,7 @@ describe('a repeat at the end', () => {
 
   it('[CMD-60] a time at the end of the repeat is the time of the date it repeats; a bare hour is no time, so all of it is title', () => {
     expect(read('Call mum every mon 5pm')).toEqual({ title: 'Call mum', repeat: { phrase: 'every mon', time: '17:00' }, do: undefined });
-    expect(read('Standup every weekday at 9:30').repeat).toEqual({ phrase: 'every weekday', time: '09:30' });
+    expect(read('Standup every weekday at 9:30').repeat).toEqual({ phrase: 'every weekday', time: '09:30' }); // as typed: the rule is made when the task is
     expect(read('Pay rent every mon until fri 5pm').repeat).toEqual({ phrase: 'every mon until fri', time: '17:00' }); // until Friday, at 17:00
     expect(read('Call mum every mon 5 p.m.').repeat).toEqual({ phrase: 'every mon', time: '17:00' });
     expect(read('Call mum every mon at 4')).toEqual({ title: 'Call mum every mon at 4', repeat: undefined, do: undefined });
@@ -82,17 +83,17 @@ describe('completion', () => {
   it('[CMD-43] [CMD-60] `/` offers Repeats; after `/repeat ` the picker’s suggestions from today, narrowed by what’s typed', () => {
     const fields = completionItems('Call mum /rep', 13, { properties: [], tags: [] });
     expect(fields?.items.map((i) => i.label)).toEqual(['Repeats']);
-    const dates = { today, weekStart: 1 };
+    const dates = { today, weekStart: 1, workdays: DEFAULT_WORKDAYS };
     const all = completionItems('Call mum /repeat ', 17, { properties: [], tags: [], dates });
-    expect(all?.items.map((i) => i.label)).toEqual(['Every day', 'Every weekday', 'Every Wed', 'Every month on the last day', 'Every month on the last Wed', 'Every year on 30 Sep']);
+    expect(all?.items.map((i) => i.label)).toEqual(['Every day', 'Every workday', 'Every Wed', 'Every month on the last day', 'Every month on the last Wed', 'Every year on 30 Sep', 'Every year on the last Wed of Sep', 'Every month on the last workday']);
     expect(all?.items[2]?.insert).toBe('every Wed ');
     for (const day of ['2026-10-31', '2027-02-28', '2026-10-29']) { // a month's last day, its 5th weekday, a 5th Thursday
-      for (const item of completionItems('Call mum /repeat ', 17, { properties: [], tags: [], dates: { today: day, weekStart: 1 } })?.items ?? []) {
+      for (const item of completionItems('Call mum /repeat ', 17, { properties: [], tags: [], dates: { today: day, weekStart: 1, workdays: DEFAULT_WORKDAYS } })?.items ?? []) {
         const back = parseQuickEntry(`Call mum /repeat ${item.insert}`, { ...ctx, today: day }).values.repeat;
         expect(back?.phrase, item.label).toBe(item.insert.trim()); // [CMD-43] a list only inserts text: it reads back as typed
       }
     }
-    const narrowed = completionItems('Call mum /repeat wee', 20, { properties: [], tags: [], dates });
-    expect(narrowed?.items.map((i) => i.label)).toEqual(['Every weekday']);
+    const narrowed = completionItems('Call mum /repeat work', 21, { properties: [], tags: [], dates });
+    expect(narrowed?.items.map((i) => i.label)).toEqual(['Every workday', 'Every month on the last workday']);
   });
 });

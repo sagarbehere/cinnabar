@@ -6,7 +6,7 @@
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 // [UI-68] B-111: a new task's text wraps (a textarea, its mirror wrapping alike), growing to four lines, then scrolling;
 // the row editor's stays one line, its tints after it.
-import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, repeatPlanInputs, type PropertyDef, type QuickEntry, type TimeFormat, type TypedRepeatPreview } from '@cinnabar/core';
+import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, repeatPlanInputs, type PropertyDef, type QuickEntry, type TimeFormat, type TypedRepeatPreview, type Weekdays } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { clearOf, completionAt, keptZones, followKept, quickSummary, repeatRefused, rowEditOf, rowEditTitle, type KeptPart, type OwnTint, type RepeatPreviewer, type RowOwn } from '../logic/quick-entry';
 import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
@@ -29,6 +29,8 @@ const props = defineProps<{
   today: string;
   /** [DATA-27] 1 = Monday … 7 = Sunday: where "next week" starts. */
   weekStart: number;
+  /** [DATA-62] What `workday` names in the repeats `/repeat` suggests. */
+  workdays: Weekdays;
   /** [UI-98] How a time typed with a date is shown. */
   timeFormat: TimeFormat;
   /** [CMD-60] What a typed repeat will do, as core plans the write: for the summary line, and Enter's refusal. */
@@ -210,7 +212,7 @@ const keepable = computed(() => (props.touch ? parsed.value.spans.filter((s) => 
 const dismissed = ref(false);
 const completion = computed<Completions | null>(() => {
   if (dismissed.value || ownAt.value >= 0) return null;
-  return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart, noRepeat: props.own?.noRepeat });
+  return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart, workdays: props.workdays, noRepeat: props.own?.noRepeat });
 });
 const { active, list, position: listPos, move: moveActive, highlighted, take: choose } = useCompletionList({
   listId: `${uid}-list`,

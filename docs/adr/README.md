@@ -201,7 +201,7 @@
 | [197](197-agpl-with-an-app-store-exception.md) | AGPL-3.0 with an App Store exception | accepted |
 | [198](198-value-boxes-suggest-tags-and-options.md) | The view editor's value boxes suggest tags and options as you type | accepted |
 | [199](199-recurrence-before-the-agent.md) | Times of day, recurrence and notifications (Phase 6) and a native iOS and iPadOS build (7) before the agent (8) | accepted; amended by 202 and 207 |
-| [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted; amended by 204 |
+| [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted; amended by 204; decisions 20 and 39 by 210 |
 | [201](201-date-chips-you-choose.md) | Do date, Due date and Deadline as chips you choose | accepted; amended by ADR 206 (their chip boxes on the panel) |
 | [202](202-phase-6-delivered-unit-by-unit.md) | Phase 6 delivered to the owner's devices unit by unit; Phase 5's exit a rolling week | accepted; amended by 205 |
 | [203](203-times-first-in-a-view-sorted-by-hand.md) | Times first in a view sorted by hand | accepted |
@@ -211,6 +211,7 @@
 | [207](207-phase-7-a-universal-ios-app-on-a-free-apple-id-first.md) | Phase 7: one universal iOS app from the same code, on a free Apple ID first; its units, spike and exit | accepted; decisions 4 and 9 amended by 208, decision 3 by 209 |
 | [208](208-the-ios-app-plans-again-when-ios-wakes-it.md) | The iOS app plans again when iOS wakes it in the background (best effort), after a spike | accepted |
 | [209](209-a-reinstalled-native-app-starts-as-a-fresh-install.md) | A reinstalled native app starts as a fresh install: a phrase left in the keychain is forgotten | accepted |
+| [210](210-yearly-weekdays-workdays-and-the-workdays-setting.md) | A year's numbered weekday, a month's numbered workday, and the Workdays setting | accepted |
 
 ## Rules
 

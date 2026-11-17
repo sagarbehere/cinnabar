@@ -2,8 +2,9 @@ import { asPropId, CHIP_FIELDS, INHERITABLE_FIELDS, parseFilter } from '@cinnaba
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';
-import { chipKey, OWN_SETTING_KEYS, DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, setSettingTx, settingProblem, TIME_FORMAT_SETTING, timeFormat, UNBOUND, weekStart, WEEK_START_SETTING, type SettingKey } from './settings';
-import { setBuiltinChip, setInherited, setMorningTime, setPProperty, setTimeFormat, setWeekStart } from './operations/settings';
+import { chipKey, OWN_SETTING_KEYS, DEFAULT_INHERITED, inheritedFields, inheritedKey, P_PROPERTY_SETTING, readSetting, setSettingTx, settingProblem, TIME_FORMAT_SETTING, timeFormat, UNBOUND, weekStart, WEEK_START_SETTING, type SettingKey, workdayKey, workdays, workdaysOf } from './settings';
+import { setBuiltinChip, setInherited, setMorningTime, setPProperty, setTimeFormat, setWeekStart, setWorkday } from './operations/settings';
+import { WEEKDAYS } from './repeat-rule';
 import { renamePropertyKey, deleteProperty } from './operations/properties';
 import { propertyForP } from './property-for-p';
 import { inTx } from './tx';
@@ -76,6 +77,35 @@ describe('settings', () => {
     await t.task({ title: 'saturday', do_date: '2026-09-26' });
     expect((await queryTasks(t.ctx, await t.schema(), { filter: thisWeek })).map((r) => r.title)).toEqual(['sunday']);
     await expect(inTx(t.ctx, (tx) => setWeekStart(tx, t.ctx, { day: 9 }))).rejects.toThrow(/1 \(Monday\) to 7 \(Sunday\)/);
+  });
+});
+
+describe('[DATA-62] the Workdays (ADR 210)', () => {
+  it('[DATA-62] Monday to Friday until set; each day its own row, whose id comes from its key; the schema reads them', async () => {
+    const t = createTestCore();
+    expect(await workdays(t.ctx)).toEqual(['MO', 'TU', 'WE', 'TH', 'FR']);
+    await inTx(t.ctx, (tx) => setWorkday(tx, t.ctx, { day: 'SU', workday: true }));
+    await inTx(t.ctx, (tx) => setWorkday(tx, t.ctx, { day: 'FR', workday: false }));
+    expect((await t.schema()).workdays).toEqual(['MO', 'TU', 'WE', 'TH', 'SU']);
+    const rows = await storedRows(t, 'setting');
+    expect(rows.map((r) => [r.id, r.key, r.value]).sort()).toEqual([[settingId(t.ctx, workdayKey('FR')), 'workday:FR', 'false'], [settingId(t.ctx, workdayKey('SU')), 'workday:SU', 'true']].sort());
+  });
+
+  it('[DATA-62] the last workday can’t be turned off; a day that isn’t one is refused; a yes/no only', async () => {
+    const t = createTestCore();
+    for (const day of ['TU', 'WE', 'TH', 'FR'] as const) await inTx(t.ctx, (tx) => setWorkday(tx, t.ctx, { day, workday: false }));
+    await expect(inTx(t.ctx, (tx) => setWorkday(tx, t.ctx, { day: 'MO', workday: false }))).rejects.toThrow('At least one day is a workday.');
+    await inTx(t.ctx, (tx) => setWorkday(tx, t.ctx, { day: 'SA', workday: false })); // a day already off: no last one turned off
+    expect(await workdays(t.ctx)).toEqual(['MO']);
+    await expect(inTx(t.ctx, (tx) => setWorkday(tx, t.ctx, { day: 'XX', workday: true }))).rejects.toThrow('XX isn’t a weekday (MO to SU).');
+    expect(settingProblem(workdayKey('MO'), 'yes')).toBe('Whether a day is a workday is yes or no.');
+  });
+
+  it('[DATA-62] a day’s value, else its default; none a workday reads as every day’s default (§4 rule 3)', () => {
+    expect(workdaysOf(() => undefined)).toEqual(['MO', 'TU', 'WE', 'TH', 'FR']);
+    expect(workdaysOf((d) => (d === 'SU' ? true : d === 'FR' ? false : undefined))).toEqual(['MO', 'TU', 'WE', 'TH', 'SU']);
+    expect(workdaysOf(() => false)).toEqual(['MO', 'TU', 'WE', 'TH', 'FR']);
+    expect(workdaysOf((d) => d === 'SA')).toEqual(['SA']);
   });
 });
 
@@ -189,8 +219,8 @@ describe('a synced setting this version can’t use (ADR 124, Q42, R-111)', () =
     expect(await readSetting(t.ctx, P_PROPERTY_SETTING)).toBeUndefined();
   });
 
-  it('[DATA-27] [DATA-31] [PROP-23] [UI-98] [UI-106] whatever a setting row holds, its reader never throws, and reads only what the write check lets through (B-04)', async () => {
-    const keys: SettingKey[] = [...OWN_SETTING_KEYS, ...INHERITABLE_FIELDS.map(inheritedKey), ...CHIP_FIELDS.map((f) => chipKey(f.name))]; // review F1 of 78eec7d: from the catalogue
+  it('[DATA-27] [DATA-31] [DATA-62] [PROP-23] [UI-98] [UI-106] whatever a setting row holds, its reader never throws, and reads only what the write check lets through (B-04)', async () => {
+    const keys: SettingKey[] = [...OWN_SETTING_KEYS, ...INHERITABLE_FIELDS.map(inheritedKey), ...CHIP_FIELDS.map((f) => chipKey(f.name)), ...WEEKDAYS.map(workdayKey)]; // review F1 of 78eec7d: from the catalogue
     const text = fc.oneof(fc.string(), fc.jsonValue().map((v) => JSON.stringify(v)), fc.constantFrom('1', '7', 'true', '"p1"', '""', '"12h"', '"07:15"', '"24:00"'));
     await fc.assert(fc.asyncProperty(fc.constantFrom(...keys), text, async (key, value) => {
       const t = createTestCore();

@@ -6,6 +6,7 @@ import type { TimeFormat } from '../clock';
 import type { NewProperty, PropertyEdit } from '../operations/properties';
 import type { PropertyDef } from '../query';
 import type { QuickValues } from '../quick-entry';
+import type { Weekday } from '../repeat-rule';
 import type { RowEdit } from '../row-edit';
 import type { DropPlacement, SubtaskChoice } from '../tasks';
 import type { ViewInput, ViewPatch } from '../views';
@@ -108,6 +109,7 @@ export interface CommandArgs {
   'settings.setBuiltinChip': { field: ChipField; chip: boolean };
   'property.setP': { id: PropId; on: boolean };
   'settings.setWeekStart': { day: number };
+  'settings.setWorkday': { day: Weekday; workday: boolean };
   'settings.setTimeFormat': { format: TimeFormat };
   'settings.setMorningTime': { time: string };
   'settings.notifyOn': undefined;

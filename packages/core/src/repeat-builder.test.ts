@@ -6,7 +6,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { anchorChoices, builderStart, controlsFor, controlsOn, phraseOfControls, repeatOfControls, repeatWarnings, type RepeatControls } from './repeat-builder';
 import { repeatSuggestions } from './repeat-choices';
 import { defaultAnchorOf, type PlanContext } from './repeat-plan';
-import { weekFrom } from './repeat-rule';
+import { DEFAULT_WORKDAYS, weekFrom } from './repeat-rule';
 import type { RepeatSubject } from './series-state';
 import { fixedClock, repeatStored, repeatTestCore, type TestCore } from './testing';
 
@@ -14,8 +14,10 @@ let subjects: (...ids: string[]) => Promise<RepeatSubject[]>;
 let plan: PlanContext;
 let t: TestCore;
 beforeEach(async () => void ({ t, plan, subjects } = await repeatTestCore())); // today is Sun 27 Sep 2026
+/** The week the controls are read against: from Monday, Monday to Friday the Workdays. */
+const WEEK = { weekStart: 1, workdays: DEFAULT_WORKDAYS };
 const sunday = () => controlsOn(FIXTURE_TODAY);
-const phrase = (c: Partial<RepeatControls>) => phraseOfControls({ ...sunday(), ...c }, 1);
+const phrase = (c: Partial<RepeatControls>) => phraseOfControls({ ...sunday(), ...c }, WEEK);
 
 describe('the controls and the phrase (ADR 204 decision 14)', () => {
   it('[UI-102] R-423, D141: Custom… on a day opens on the picker’s monthly and yearly suggestions for it: the last day, the last weekday', async () => {
@@ -24,8 +26,8 @@ describe('the controls and the phrase (ADR 204 decision 14)', () => {
       const day = addDays(FIXTURE_TODAY, n);
       const suggested = repeatSuggestions(await subjects(await t.task({ title: `On ${day}`, do_date: day })), plan);
       const start = controlsOn(day);
-      for (const c of [{ freq: 'monthly', monthBy: 'days' }, { freq: 'monthly', monthBy: 'weekday' }, { freq: 'yearly' }] as const) {
-        expect(suggested, `${day} ${c.freq} ${'monthBy' in c ? c.monthBy : ''}`).toContain(phraseOfControls({ ...start, ...c }, 1));
+      for (const c of [{ freq: 'monthly', monthBy: 'days' }, { freq: 'monthly', monthBy: 'weekday' }, { freq: 'yearly' }, { freq: 'yearly', yearBy: 'weekday' }] as const) {
+        expect(suggested, `${day} ${c.freq} ${'monthBy' in c ? c.monthBy : ''}${'yearBy' in c ? c.yearBy : ''}`).toContain(phraseOfControls({ ...start, ...c }, WEEK));
       }
     }
   });
@@ -46,7 +48,7 @@ describe('the controls and the phrase (ADR 204 decision 14)', () => {
     for (const typed of ['every 2 weeks on tue and fri', 'every month on the 1st and last day until 31 dec 2026', 'every month on the last fri 3 times', 'every year on 29 feb', 'every 4 days after done from due']) {
       const controls = controlsFor(await subjects(id), typed, plan) as RepeatControls;
       expect(controls, typed).toBeDefined();
-      expect(controlsFor(await subjects(id), phraseOfControls(controls, 1) as string, plan), typed).toEqual(controls);
+      expect(controlsFor(await subjects(id), phraseOfControls(controls, WEEK) as string, plan), typed).toEqual(controls);
     }
     const weekly = controlsFor(await subjects(id), 'every 2 weeks on tue', plan) as RepeatControls;
     expect({ ...weekly, freq: 'monthly' as const }).toMatchObject({ monthDays: [27], nth: 4, weekday: 'SU' }); // kept from the day
@@ -60,6 +62,22 @@ describe('the controls and the phrase (ADR 204 decision 14)', () => {
     expect(controlsOn('2027-02-28').until).toBe('2028-02-28');
   });
 
+  it('[UI-102] ADR 210, D169: a month’s numbered workday and a year’s numbered weekday, set and read back by the controls', () => {
+    expect(phrase({ freq: 'monthly', monthBy: 'workday', nth: -1 })).toBe('every month on the last workday');
+    expect(phraseOfControls({ ...sunday(), freq: 'monthly', monthBy: 'workday', nth: 1 }, { weekStart: 1, workdays: ['MO', 'TU', 'WE', 'TH', 'SU'] })).toBe('every month on the 1st workday');
+    expect(phrase({ freq: 'yearly', yearBy: 'weekday', month: 11, nth: 4, weekday: 'TH' })).toBe('every year on the 4th Thu of Nov');
+    expect(phrase({ freq: 'yearly', yearBy: 'date', month: 11, day: 26 })).toBe('every year on 26 Nov');
+    const [fifth] = repeatWarnings({ ...sunday(), freq: 'yearly', yearBy: 'weekday', month: 11, nth: 5, weekday: 'TH' }, plan);
+    expect(fifth?.text).toBe('Years without a 5th Thu in Nov are skipped.');
+    expect(phraseOfControls(fifth?.fix?.controls as RepeatControls, WEEK)).toBe('every year on the last Thu of Nov');
+  });
+
+  it('[UI-102] ADR 210: a phrase of either form opens the builder on its controls', async () => {
+    const id = await t.task({ title: 'Pay day', do_date: FIXTURE_TODAY });
+    expect(controlsFor(await subjects(id), 'every month on the last workday', plan)).toMatchObject({ freq: 'monthly', monthBy: 'workday', nth: -1 });
+    expect(controlsFor(await subjects(id), 'every year on the 4th thu of nov', plan)).toMatchObject({ freq: 'yearly', yearBy: 'weekday', month: 11, nth: 4, weekday: 'TH' });
+  });
+
   it('[UI-102] [DATA-27] the week’s days in order from its start', () => {
     expect(weekFrom(1)).toEqual(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']);
     expect(weekFrom(7)).toEqual(['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']);
@@ -67,12 +85,12 @@ describe('the controls and the phrase (ADR 204 decision 14)', () => {
   });
 
   it('[UI-102] controls that make no rule say why: no day, a number out of range', () => {
-    expect(repeatOfControls({ ...sunday(), weekDays: [] }, 1)).toEqual({ problem: 'Pick at least one day.' });
-    expect(repeatOfControls({ ...sunday(), freq: 'monthly', monthDays: [] }, 1)).toEqual({ problem: 'Pick at least one day of the month.' });
-    expect(repeatOfControls({ ...sunday(), interval: 0 }, 1)).toEqual({ problem: 'Every takes a number from 1 to 999.' });
-    expect(repeatOfControls({ ...sunday(), end: 'count', count: 1000 }, 1)).toEqual({ problem: 'After takes a number from 1 to 999.' });
-    expect(repeatOfControls({ ...sunday(), freq: 'yearly', month: 4, day: 31 }, 1)).toEqual({ problem: 'That month has no such day.' });
-    expect(phraseOfControls({ ...sunday(), weekDays: [] }, 1)).toBeUndefined();
+    expect(repeatOfControls({ ...sunday(), weekDays: [] }, WEEK)).toEqual({ problem: 'Pick at least one day.' });
+    expect(repeatOfControls({ ...sunday(), freq: 'monthly', monthDays: [] }, WEEK)).toEqual({ problem: 'Pick at least one day of the month.' });
+    expect(repeatOfControls({ ...sunday(), interval: 0 }, WEEK)).toEqual({ problem: 'Every takes a number from 1 to 999.' });
+    expect(repeatOfControls({ ...sunday(), end: 'count', count: 1000 }, WEEK)).toEqual({ problem: 'After takes a number from 1 to 999.' });
+    expect(repeatOfControls({ ...sunday(), freq: 'yearly', month: 4, day: 31 }, WEEK)).toEqual({ problem: 'That month has no such day.' });
+    expect(phraseOfControls({ ...sunday(), weekDays: [] }, WEEK)).toBeUndefined();
   });
 
   it('[UI-102] it opens on the phrase typed, else the current repeat, else the date the repeat would follow', async () => {
@@ -89,17 +107,17 @@ describe('the warnings', () => {
     const [short] = repeatWarnings({ ...sunday(), freq: 'monthly', monthDays: [15, 31] }, plan);
     expect(short?.text).toBe('Months without a 31st are skipped.');
     expect(short?.fix?.label).toBe('Use the last day instead');
-    expect(phraseOfControls(short?.fix?.controls as RepeatControls, 1)).toBe('every month on the 15th and last day');
+    expect(phraseOfControls(short?.fix?.controls as RepeatControls, WEEK)).toBe('every month on the 15th and last day');
     expect(repeatWarnings({ ...sunday(), freq: 'monthly', monthDays: [30] }, plan).map((w) => w.text)).toEqual(['Months without a 30th are skipped.']);
     const [fifth] = repeatWarnings({ ...sunday(), freq: 'monthly', monthBy: 'weekday', nth: 5, weekday: 'TU' }, plan);
     expect(fifth?.text).toBe('Months without a 5th Tue are skipped.');
-    expect(phraseOfControls(fifth?.fix?.controls as RepeatControls, 1)).toBe('every month on the last Tue');
+    expect(phraseOfControls(fifth?.fix?.controls as RepeatControls, WEEK)).toBe('every month on the last Tue');
     expect(repeatWarnings({ ...sunday(), freq: 'yearly', month: 2, day: 29 }, plan)).toEqual([{ text: 'Years without 29 Feb are skipped.' }]);
     expect(repeatWarnings({ ...sunday(), freq: 'monthly', monthDays: [28, -1] }, plan)).toEqual([]);
   });
 
   it('[UI-102] ADR 204 Q8: several weeks after done, the next date in this week: said; one week, or on schedule, not', async () => {
-    const wednesday = { clock: fixedClock('2026-11-11'), weekStart: 1 };
+    const wednesday = { clock: fixedClock('2026-11-11'), ...WEEK };
     const rule = { ...sunday(), interval: 5, weekDays: ['TH'] as const, from: 'completion' as const };
     expect(repeatWarnings(rule, wednesday).map((w) => w.text)).toEqual(['Done on a Wednesday, the next one is that week’s Thursday.']);
     expect(repeatWarnings({ ...rule, interval: 1 }, wednesday)).toEqual([]);
@@ -131,7 +149,7 @@ describe('the dates it can follow', () => {
         const followed = new Set((await subjects(...ids)).map(defaultAnchorOf)); // the date each follows with none named
         const sameAsOwn = anchor !== null && followed.size === 1 && followed.has(anchor);
         expect(on[0]!.anchor, `${ids.join()} ${anchor}`).toBe(sameAsOwn ? null : anchor); // review F1 of 5acfa74: the one on is the controls' anchor
-        const written = phraseOfControls({ ...sunday(), anchor: on[0]!.anchor }, 1) as string;
+        const written = phraseOfControls({ ...sunday(), anchor: on[0]!.anchor }, WEEK) as string;
         expect(controlsFor(await subjects(...ids), written, plan)?.anchor ?? null, `${ids.join()} ${anchor}`).toBe(on[0]!.anchor); // and it is what is written
       }
     }

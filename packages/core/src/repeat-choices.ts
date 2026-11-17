@@ -1,12 +1,13 @@
 // [UI-102] What the repeat picker offers and says (ADR 204 decisions 12 and 13): the current repeat, the suggestions
 // from the date a repeat would follow, and the line that says what setting a phrase would do, worked out by the plan
 // the write follows (`repeatPlan`; docs/architecture.md §2: a preview of a write calls the function the write uses).
-import { builtinName, formatDayDate, type IsoDate } from '@cinnabar/filter';
+import { builtinName, dateParts, formatDayDate, type IsoDate } from '@cinnabar/filter';
 import { plural } from './plural';
 import { ANCHOR_FIELD, readRecurrence } from './recurrence';
 import { anchorDateOf, datesMove, phraseForAll, repeatPlan, type PlanContext, type RepeatPlan } from './repeat-plan';
 import { formatRepeat } from './repeat-phrase';
-import { dayParts, weekdayCode, type RepeatRule, type Weekday } from './repeat-rule';
+import { weekdaysIn } from './repeat-engine';
+import { dayParts, weekdayCode, type Nth, type RepeatRule, type Weekday, type Weekdays } from './repeat-rule';
 import { seriesState, type RepeatSubject } from './series-state';
 import { quotedTitle } from './title-text';
 
@@ -20,43 +21,55 @@ export const repeatLabel = (phrase: string): string => phrase.charAt(0).toUpperC
  * [UI-102] The repeat every one of the tasks has, as it is shown ([CMD-59]); 'unreadable' when every one's can't be read;
  * null when one has none, or they differ.
  */
-export function currentRepeat(subjects: readonly RepeatSubject[]): string | 'unreadable' | null {
+export function currentRepeat(subjects: readonly RepeatSubject[], workdays: Weekdays): string | 'unreadable' | null {
   const each = subjects.map((s) => {
     const stored = readRecurrence(s.recurrence);
-    return stored === null || stored === 'unreadable' ? stored : formatRepeat(stored);
+    return stored === null || stored === 'unreadable' ? stored : formatRepeat(stored, workdays);
   });
   const [first] = each;
   return first !== undefined && each.every((p) => p === first) ? first : null;
 }
 
 const SCHEDULE = { from: 'schedule', anchor: null } as const;
-const phraseOf = (rule: RepeatRule): string => formatRepeat({ rule, ...SCHEDULE });
+const phraseOf = (rule: RepeatRule, workdays: Weekdays): string => formatRepeat({ rule, ...SCHEDULE }, workdays);
 
 /** [UI-102] The suggestions that name no day: what several tasks are offered, each on its own day ([DATA-53]). */
-const DAY_FREE = ['every day', 'every weekday', 'every week', 'every month', 'every year'] as const;
+const DAY_FREE = ['every day', 'every workday', 'every week', 'every month', 'every year'] as const;
+
+/** [UI-102] D169: the first (1) or last (-1) of its month's Workdays that `day` is, if either. */
+function workdayPlace(day: IsoDate, workdays: Weekdays): Nth | undefined {
+  const { y, m, day: date } = dateParts(day);
+  const days = weekdaysIn(y, m, workdays);
+  return days[0] === date ? 1 : days.at(-1) === date ? -1 : undefined;
+}
 
 /**
- * [UI-102] The phrases suggested for a task whose repeat would follow `day` (ADR 204 decision 13): every day, every weekday,
- * its weekday, its day of the month (the last day on a month's last), its weekday of the month (the last on a 5th), its day of the year.
+ * [UI-102] The phrases suggested for a task whose repeat would follow `day` (ADR 204 decision 13): every day, every workday,
+ * its weekday, its day of the month (the last day on a month's last), its weekday of the month (the last on a 5th), its day
+ * of the year, its weekday of its month in the year, and on its month's first or last workday that workday (D169).
  * [CMD-43] Quick entry's `/repeat` offers them from today.
  */
-export function suggestionsOn(day: IsoDate, weekStart: number): string[] {
+export function suggestionsOn(day: IsoDate, week: { weekStart: number; workdays: Weekdays }): string[] {
   const p = dayParts(day);
   const end = null;
+  const phrase = (rule: RepeatRule) => phraseOf(rule, week.workdays);
+  const place = workdayPlace(day, week.workdays);
   return [
     'every day',
-    'every weekday',
-    phraseOf({ freq: 'weekly', interval: 1, weekStart: weekdayCode(weekStart) as Weekday, days: [p.weekday], end }),
-    phraseOf({ freq: 'monthly', interval: 1, on: { kind: 'days', days: [p.monthDay] }, end }),
-    phraseOf({ freq: 'monthly', interval: 1, on: { kind: 'weekday', nth: p.nth, weekday: p.weekday }, end }),
-    phraseOf({ freq: 'yearly', interval: 1, month: p.month, day: p.day, end }),
+    'every workday',
+    phrase({ freq: 'weekly', interval: 1, weekStart: weekdayCode(week.weekStart) as Weekday, days: [p.weekday], end }),
+    phrase({ freq: 'monthly', interval: 1, on: { kind: 'days', days: [p.monthDay] }, end }),
+    phrase({ freq: 'monthly', interval: 1, on: { kind: 'weekday', nth: p.nth, weekday: p.weekday }, end }),
+    phrase({ freq: 'yearly', interval: 1, month: p.month, on: { kind: 'day', day: p.day }, end }),
+    phrase({ freq: 'yearly', interval: 1, month: p.month, on: { kind: 'weekday', nth: p.nth, weekday: p.weekday }, end }),
+    ...(place === undefined ? [] : [phrase({ freq: 'monthly', interval: 1, on: { kind: 'workday', nth: place, days: week.workdays }, end })]),
   ];
 }
 
 /** [UI-102] The suggested phrases: from the one task's anchor date (or today's), or for several those that name no day. */
 export function repeatSuggestions(subjects: readonly RepeatSubject[], ctx: PlanContext): string[] {
   const [only] = subjects;
-  return only && subjects.length === 1 ? suggestionsOn(anchorDateOf(only, ctx), ctx.weekStart) : [...DAY_FREE];
+  return only && subjects.length === 1 ? suggestionsOn(anchorDateOf(only, ctx), ctx) : [...DAY_FREE];
 }
 
 /** [UI-102] *Skip this one*'s hint for one task: the date it would move to ("next Wed 18 Nov"); none for several, or none to move to. */
@@ -81,12 +94,12 @@ export function repeatTitle(subjects: readonly RepeatSubject[]): string {
 type SetPlan = Extract<RepeatPlan, { ok: true; same: false }>;
 
 /** "Every 2 weeks on Tue · Tue 17 Nov, Tue 1 Dec, Tue 15 Dec"; after done, the first and how the rest are counted. */
-function datesLine(plan: SetPlan, day: (d: IsoDate) => string): string {
+function datesLine(plan: SetPlan, day: (d: IsoDate) => string, workdays: Weekdays): string {
   const { repeat } = plan;
   const dates = repeat.from === 'schedule'
     ? plan.occurrences.map(day).join(', ')
-    : `${day(plan.first)}, then ${phraseOf({ ...repeat.rule, end: null })} after each completion`;
-  return `${repeatLabel(formatRepeat(repeat))} · ${dates}`;
+    : `${day(plan.first)}, then ${phraseOf({ ...repeat.rule, end: null }, workdays)} after each completion`;
+  return `${repeatLabel(formatRepeat(repeat, workdays))} · ${dates}`;
 }
 
 /** "Do date moves to Tue 17 Nov", "Due date set to Tue 1 Dec" (it had none); nothing when the anchor's date stays. */
@@ -110,12 +123,12 @@ export function repeatPreview(subjects: readonly RepeatSubject[], phrase: string
   const ok = plans.filter((p): p is Extract<RepeatPlan, { ok: true }> => p.ok);
   const [only] = ok;
   if (only && ok.length === 1) {
-    const label = repeatLabel(formatRepeat(only.repeat));
-    if (only.same) return { reads: true, label, lines: [`Already repeats ${formatRepeat(only.repeat)}`] };
+    const label = repeatLabel(formatRepeat(only.repeat, ctx.workdays));
+    if (only.same) return { reads: true, label, lines: [`Already repeats ${formatRepeat(only.repeat, ctx.workdays)}`] };
     const move = moveLine(only, day);
-    return { reads: true, label, lines: [datesLine(only, day), ...(move ? [move] : [])] };
+    return { reads: true, label, lines: [datesLine(only, day, ctx.workdays), ...(move ? [move] : [])] };
   }
-  const all = phraseForAll(ok.map((p) => formatRepeat(p.repeat)), phrase);
+  const all = phraseForAll(ok.map((p) => formatRepeat(p.repeat, ctx.workdays)), phrase);
   const label = repeatLabel(all.phrase);
   const head = all.eachOwnDay ? `${label} · each on its own day` : label;
   const moved = ok.filter((p): p is SetPlan => !p.same && datesMove(p)).length;

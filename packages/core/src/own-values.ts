@@ -20,7 +20,7 @@ export type OwnValues = QuickValues;
 const isSet = (v: unknown) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0);
 
 /** The task's own values (a `tasks_v` row, decoded by core). */
-export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: Pick<Schema, 'properties'>): OwnValues {
+export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: Pick<Schema, 'properties' | 'workdays'>): OwnValues {
   const own: OwnValues = { tags: [...(task.tags ?? [])], props: {} };
   for (const f of DATE_FIELDS) {
     const d = task[ownColumn(f)];
@@ -33,7 +33,7 @@ export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: 
     if (typeof v === 'boolean') own[f] = v;
   }
   const repeat = stillRepeats(task); // [UI-70] [CMD-60] an open task's that reads (R-432)
-  if (repeat) own.repeat = { phrase: formatRepeat(repeat), time: null };
+  if (repeat) own.repeat = { phrase: formatRepeat(repeat, schema.workdays), time: null };
   for (const p of schema.properties) {
     const v = task[ownColumn(p.key)]; // decoded by decodeTaskRow (R-10)
     if (isSet(v)) own.props[p.key] = v;

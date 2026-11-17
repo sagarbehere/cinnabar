@@ -9,7 +9,7 @@ import { hasRepeat, NO_REPEAT, type RepeatAnchor, type SeriesMove } from '../rec
 import { datesMove, repeatColumns, repeatPlan } from '../repeat-plan';
 import { formatRepeat } from '../repeat-phrase';
 import { repeatSubjectsOf, skippable, subjectOfStored, type RepeatSubject } from '../series-state';
-import { weekStart } from '../settings';
+import { weekStart, workdays } from '../settings';
 import { liveRowsAheadTx, NO_SUCH_TASK } from '../tasks';
 import { quotedTitle } from '../title-text';
 import type { Tx } from '../tx';
@@ -27,16 +27,16 @@ export type RepeatSet = { id: string; phrase: string } & ({ outcome: 'set'; anch
  */
 export async function setRepeat(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; phrase: string }): Promise<RepeatSet[]> {
   const rows = await liveRowsAheadTx(tx, ctx, input.ids); // refuses a task gone or in the Trash
-  const [subjects, start] = await Promise.all([repeatSubjectsOf(ctx, schema, rows.map((r) => String(r.id))), weekStart(ctx)]);
+  const [subjects, start, days] = await Promise.all([repeatSubjectsOf(ctx, schema, rows.map((r) => String(r.id))), weekStart(ctx), workdays(ctx)]);
   if (subjects.length !== rows.length) throw new CoreError(NO_SUCH_TASK); // review F2 of 5acfa74: each plan is its own row's, never the next one's
   // in the order asked (the first refused is named, review F3 of ac2b45f), as the picker reads them (R-424); each read in this step with its row
-  const plans = rows.map((row, i) => ({ row, id: String(row.id), plan: repeatPlan(subjects[i] as RepeatSubject, input.phrase, { clock: ctx.clock, weekStart: start }) }));
+  const plans = rows.map((row, i) => ({ row, id: String(row.id), plan: repeatPlan(subjects[i] as RepeatSubject, input.phrase, { clock: ctx.clock, weekStart: start, workdays: days }) }));
   const refused = plans.find((p) => !p.plan.ok);
   if (refused && !refused.plan.ok) throw new CoreError(refused.plan.problem);
   const out: RepeatSet[] = [];
   for (const { row, id, plan } of plans) {
     if (!plan.ok) continue; // refused above: the step never gets here
-    const phrase = formatRepeat(plan.repeat);
+    const phrase = formatRepeat(plan.repeat, days);
     if (plan.same) {
       out.push({ id, phrase, outcome: 'same' });
       continue;

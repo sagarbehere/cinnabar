@@ -69,6 +69,8 @@ const RULES: Record<string, string> = {
   'change those first.': 'PROP-26',
   'needs “convert values”.': 'PROP-09',
   'can’t be inherited.': 'DATA-31',
+  'At least one day is a workday.': 'DATA-62',
+  'isn’t a weekday (MO to SU).': 'no rule: a day the agent or an import names that is no weekday; Settings offers only the seven',
   'can’t be a chip.': 'PROP-13',
   'Only a property with a valid key can be set with P.': 'PROP-23',
   'isn’t a field': 'AGENT-12',

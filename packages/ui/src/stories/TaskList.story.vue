@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import type { OutlineItem } from '@cinnabar/core';
+import { DEFAULT_WORKDAYS, type OutlineItem } from '@cinnabar/core';
 import TaskList from '../components/TaskList.vue';
 import type { ListRow, RowData } from '../logic/rows';
 import ThemePair from './ThemePair.vue';
 import { chips, phoneChips } from './sample';
 
-const quick = { properties: [], tags: [], today: FIXTURE_TODAY, weekStart: 1, timeFormat: '24h' as const };
+const quick = { properties: [], tags: [], today: FIXTURE_TODAY, weekStart: 1, workdays: DEFAULT_WORKDAYS, timeFormat: '24h' as const };
 /** [UI-94] ADR 184 decision 7: the phone's arrangement at the largest text size. */
 const phoneAt24 = () => {
   document.documentElement.setAttribute('data-arrangement', 'phone');

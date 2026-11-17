@@ -5,6 +5,7 @@ import { DEFAULT_TIME_FORMAT, TIME_FORMATS, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { settingId } from './ids';
 import { notDeleted, revived } from './lifecycle';
+import { DEFAULT_WORKDAYS, WEEKDAYS, type Weekday, type Weekdays } from './repeat-rule';
 import type { Tx } from './tx';
 
 /** [DATA-27] The week start's setting key. */
@@ -41,7 +42,7 @@ type OwnKey = keyof typeof SETTINGS;
 /** The settings with a key of their own, from the catalogue (a test of every reader reads them, B-04). */
 export const OWN_SETTING_KEYS = Object.keys(SETTINGS) as OwnKey[]; // the catalogue's own keys
 /** A synced setting's key: one of `SETTINGS`, a built-in field's inherited row or chip row, or a view's mark that its chips had the dates added. */
-export type SettingKey = OwnKey | ReturnType<typeof inheritedKey> | ReturnType<typeof chipKey> | ReturnType<typeof chipDatesKey>;
+export type SettingKey = OwnKey | ReturnType<typeof inheritedKey> | ReturnType<typeof chipKey> | ReturnType<typeof chipDatesKey> | ReturnType<typeof workdayKey>;
 /** What a setting holds. */
 export type SettingValueOf<K extends SettingKey> = K extends OwnKey ? NonNullable<ReturnType<(typeof SETTINGS)[K]['read']>> : boolean;
 
@@ -52,6 +53,7 @@ function codecOf(key: string): SettingCodec<string | number | boolean> | undefin
   if (field) return yesNo(`Whether ${field} is inherited is yes or no.`);
   const chip = CHIP_FIELDS.find((f) => chipKey(f.name) === key);
   if (chip) return yesNo(`Whether ${chip.name} is a default chip is yes or no.`);
+  if (WEEKDAYS.some((d) => workdayKey(d) === key)) return yesNo('Whether a day is a workday is yes or no.');
   return key.startsWith(CHIP_DATES_PREFIX) ? yesNo('Whether a view’s chips had the dates added is yes or no.') : undefined;
 }
 
@@ -167,5 +169,28 @@ export async function builtinChipDefaults(ctx: CoreContext): Promise<{ field: Ch
   return CHIP_FIELDS.map((f) => {
     const own = stored.get(chipKey(f.name)); // a yes/no, its codec's
     return { field: f.name, byDefault: typeof own === 'boolean' ? own : f.chip.byDefault };
+  });
+}
+
+/** [DATA-62] ADR 210 decision 3, D167: a weekday's Workdays row, one per day, as `chipKey`'s (ADR 084). */
+export const workdayKey = (day: Weekday) => `workday:${day}` as const;
+
+/**
+ * [DATA-62] The Workdays, Monday first, from each day's own value (undefined when never set or not usable): its value,
+ * else its default (Monday to Friday); when none is a workday, every day's default (§4 rule 3: two devices each turning
+ * off a different last day).
+ */
+export function workdaysOf(own: (day: Weekday) => boolean | undefined): Weekdays {
+  const days = WEEKDAYS.filter((d) => own(d) ?? DEFAULT_WORKDAYS.includes(d));
+  const [first, ...rest] = days;
+  return first === undefined ? DEFAULT_WORKDAYS : [first, ...rest];
+}
+
+/** [DATA-62] The Workdays as stored on this account. */
+export async function workdays(ctx: CoreContext): Promise<Weekdays> {
+  const stored = await readSettings(ctx, WEEKDAYS.map(workdayKey));
+  return workdaysOf((d) => {
+    const own = stored.get(workdayKey(d)); // a yes/no, its codec's
+    return typeof own === 'boolean' ? own : undefined;
   });
 }

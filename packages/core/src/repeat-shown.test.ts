@@ -1,6 +1,7 @@
 import { addDays, formatDayDate, parseFilter } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_WORKDAYS } from './repeat-rule';
 import { completeTasks, deleteTasks } from './operations/tasks';
 import { setRepeat } from './operations/repeats';
 import { queryTasks } from './query';
@@ -24,7 +25,7 @@ const rows = async (text?: string) => {
 const titles = async (text: string) => (await rows(text)).map((r) => r.title).sort();
 const shownOf = async (title: string) => {
   const row = (await rows()).find((r) => r.title === title);
-  return row && repeatShown(row);
+  return row && repeatShown(row, DEFAULT_WORKDAYS);
 };
 
 describe('a repeat as shown', () => {
@@ -55,7 +56,7 @@ describe('a repeat as shown', () => {
     expect(await shownOf('Buy milk')).toBeNull();
     await runOp(t, completeTasks, { ids: [water], subtasks: 'only-this' });
     const done = (await rows('done')).find((r) => r.title === 'Water plants');
-    expect(done && repeatShown(done)).toEqual({ kind: 'occurrence', label: 'Done occurrence of a repeating task' });
+    expect(done && repeatShown(done, DEFAULT_WORKDAYS)).toEqual({ kind: 'occurrence', label: 'Done occurrence of a repeating task' });
   });
 
   it('[UI-103] a subtask’s done copy and a reopened occurrence show no ↻', async () => {
@@ -65,7 +66,7 @@ describe('a repeat as shown', () => {
     const week = addDays(FIXTURE_TODAY, -7);
     const copy = await doneCopyStored(t, series, week);
     const stepCopy = await doneCopyStored(t, series, week, { sub: step, parent: copy }); // a subtask's copy, titled as the subtask
-    const shownOfId = async (id: string) => repeatShown((await rows()).find((r) => r.id === id)!);
+    const shownOfId = async (id: string) => repeatShown((await rows()).find((r) => r.id === id)!, DEFAULT_WORKDAYS);
     expect(await shownOfId(stepCopy)).toBeNull();
     await writtenElsewhere(t, 'task', copy, { status: 'open', completed_at: null }); // the occurrence open again ([DATA-60])
     expect(await shownOfId(copy)).toBeNull();
@@ -79,7 +80,7 @@ describe('a repeat as shown', () => {
       for (const r of all) live.set(r.id, r.title);
       const r = all.find((x) => x.title === title);
       if (!r) throw new Error(title);
-      return repeatRow(r, { clock: t.ctx.clock, seriesTitle: (id) => live.get(id), picks: r.status !== 'done' }); // as the registry offers Repeat… ([CMD-58])
+      return repeatRow(r, { clock: t.ctx.clock, seriesTitle: (id) => live.get(id), picks: r.status !== 'done', workdays: DEFAULT_WORKDAYS }); // as the registry offers Repeat… ([CMD-58])
     };
     const blank = { empty: false, note: null, picks: true, unreadable: false, series: null };
     const water = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });

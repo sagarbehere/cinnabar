@@ -8,7 +8,7 @@ import { anchorToday, dateGroup, editedGroups, ownGroupOf, shiftedDates, type Ow
 import { ANCHOR_FIELD, readRecurrence, repeatDoneOf, storedRecurrence, type RepeatAnchor, type StoredRepeat } from './recurrence';
 import { firstOccurrence, nextOccurrence } from './repeat-engine';
 import { formatRepeat, parseRepeat, type TypedRepeat } from './repeat-phrase';
-import { writeRule, type RepeatRule } from './repeat-rule';
+import { writeRule, type RepeatRule, type Weekdays } from './repeat-rule';
 import type { RepeatSubject } from './series-state';
 import { quotedTitle } from './title-text';
 
@@ -22,6 +22,8 @@ export interface NewRepeat {
 export interface PlanContext {
   clock: Pick<Clock, 'now' | 'today'>;
   weekStart: number;
+  /** [DATA-62] What `workday` means, in a phrase read or shown. */
+  workdays: Weekdays;
 }
 
 /** The anchor's group a plan starts from: the task's own, or the one it inherits (then written as its own), or none. */
@@ -90,7 +92,7 @@ export const anchorDateOf = (s: RepeatSubject, ctx: PlanContext): IsoDate => anc
 
 /** [CMD-59] [DATA-53] A phrase as `s` reads it (decision 2): `every week` takes the day of the date it names, or would follow. */
 export const parseRepeatFor = (s: RepeatSubject, phrase: string, ctx: PlanContext): TypedRepeat | undefined =>
-  parseRepeat(phrase, { today: ctx.clock.today(), weekStart: ctx.weekStart, day: (named) => anchorGroup(s, anchorOf(s, named)).date ?? ctx.clock.today() });
+  parseRepeat(phrase, { today: ctx.clock.today(), weekStart: ctx.weekStart, workdays: ctx.workdays, day: (named) => anchorGroup(s, anchorOf(s, named)).date ?? ctx.clock.today() });
 
 /** [DATA-53] The date a repeat with no `from` follows on `s`, by its field: do, due or deadline (decision 3). */
 export const defaultAnchorOf = (s: RepeatSubject): RepeatAnchor => anchorOf(s, null);
@@ -149,9 +151,9 @@ export function repeatPlan(s: RepeatSubject, phrase: string, ctx: PlanContext): 
   if (had !== null && sameRepeat(had, repeat)) return { ok: true, same: true, repeat };
   const first = firstOccurrence(repeat.rule, searchFrom(group, repeat, had === null, ctx));
   // with its interval taken as 1 a rule finds a day within four years (29 Feb), so only an end date leaves none
-  if (first === null) return { ok: false, problem: `“${formatRepeat(repeat)}” ends before its first date.` };
+  if (first === null) return { ok: false, problem: `“${formatRepeat(repeat, ctx.workdays)}” ends before its first date.` };
   // D152 (R-458): a repeat with no end whose second date is past the horizon would end at its first completion
-  if (repeat.rule.end === null && secondOccurrence(repeat, first) === null) return { ok: false, problem: `“${formatRepeat(repeat)}” has no date in the ten years after its first.` };
+  if (repeat.rule.end === null && secondOccurrence(repeat, first) === null) return { ok: false, problem: `“${formatRepeat(repeat, ctx.workdays)}” has no date in the ten years after its first.` };
   const keepCount = had !== null && countOf(had.rule) === countOf(repeat.rule);
   const left = (countOf(repeat.rule) ?? Infinity) - (keepCount ? s.repeatDone : 0);
   return { ok: true, same: false, repeat, from: group, first, keepCount, occurrences: occurrencesFrom(repeat, first, left) };

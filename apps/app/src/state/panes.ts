@@ -88,7 +88,7 @@ function detailPane(d: PaneDeps) {
         // [UI-44] ADR 151: `follow` names what following the parent gives, also while the task holds its own value.
         flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f), follow: followParentText(parents[f]) }])) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string; follow: string }>,
         // [UI-103] its dates as the pane's; a series' title while it is live
-        repeat: repeatRow(t, { clock: d.clock, seriesTitle: (id) => (live(id) ? s.filter.tasks?.titleOf(id) ?? '' : undefined), picks: d.offers('task.setRepeat') }),
+        repeat: repeatRow(t, { clock: d.clock, seriesTitle: (id) => (live(id) ? s.filter.tasks?.titleOf(id) ?? '' : undefined), picks: d.offers('task.setRepeat'), workdays: s.workdays }),
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
       properties: s.properties.map((p) => ({ id: p.id, name: p.name, type: p.type, value: t[p.key], ...propertyPaneValue(t, p, { timeZone: d.clock.timeZone, timeFormat: s.timeFormat }), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),

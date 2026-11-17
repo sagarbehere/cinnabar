@@ -23,6 +23,7 @@ const ON_A_PHONE_CONTROL: Record<string, string> = {
   'settings.setBuiltinChip': 'Settings, its section ([UI-87])',
   'settings.setWeekStart': 'Settings → General ([UI-87])',
   'settings.setTimeFormat': 'Settings → General ([UI-87])',
+  'settings.setWorkday': 'Settings → General ([UI-87])',
   'settings.setMorningTime': 'Settings → Notifications ([UI-87])',
   'settings.notifyOn': 'Settings → Notifications ([UI-87])',
   'settings.notifyOff': 'Settings → Notifications ([UI-87])',

@@ -12,7 +12,7 @@ import { quickTaskFields, type QuickValues } from './quick-entry';
 import { previewRowEdit, type RowEdit } from './row-edit';
 import { liveTaskOrNull, newTaskGroups, validatePatch, type TaskPatch } from './tasks';
 import { typedRepeatColumns, previewDates, rowRepeat, type NewTaskInput, type TypedRepeatPreview } from './typed-repeat';
-import { weekStart } from './settings';
+import { weekStart, workdays } from './settings';
 import { getView } from './views';
 
 export interface CreateTask extends NewTaskInput {
@@ -115,7 +115,7 @@ export async function previewRowEditRepeat(ctx: CoreContext, schema: Schema, inp
   if (!repeat) return null;
   const groups = editedGroups(validatePatch(patch).edits, row as Row, ctx.clock);
   const inherited = await passedDown(ctx, schema, task.parent_id ?? null); // R-430: what tasks_v will read for a date the edit removes
-  const planned = rowRepeat({ clock: ctx.clock, weekStart: await weekStart(ctx) }, { title: task.title, row: row as Row, groups, inherited, repeat });
+  const planned = rowRepeat({ clock: ctx.clock, weekStart: await weekStart(ctx), workdays: await workdays(ctx) }, { title: task.title, row: row as Row, groups, inherited, repeat });
   if (!planned.ok) return planned;
   const after: Row = { ...(row as Row), ...groups, ...planned.value.columns };
   return { ok: true, value: { phrase: planned.value.phrase, dates: previewDates(after) } };

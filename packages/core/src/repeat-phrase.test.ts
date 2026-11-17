@@ -2,15 +2,15 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { lenientPhraseArb, repeatArb } from './arbitraries';
 import { formatRepeat, parseRepeat, type PhraseContext, type TypedRepeat } from './repeat-phrase';
-import { writeRule } from './repeat-rule';
+import { DEFAULT_WORKDAYS, writeRule } from './repeat-rule';
 
 /** Tuesday 10 Nov 2026, weeks from Monday. */
-const ctx: PhraseContext = { today: '2026-11-10', weekStart: 1, day: '2026-11-10' };
+const ctx: PhraseContext = { today: '2026-11-10', weekStart: 1, workdays: DEFAULT_WORKDAYS, day: '2026-11-10' };
 
 /** The rule's text, `from` and anchor a phrase reads as, and its canonical form; undefined when it isn't a repeat. */
 function read(text: string, c: PhraseContext = ctx) {
   const r = parseRepeat(text, c);
-  return r && { rule: writeRule(r.rule), from: r.from, anchor: r.anchor, canonical: formatRepeat(r) };
+  return r && { rule: writeRule(r.rule), from: r.from, anchor: r.anchor, canonical: formatRepeat(r, ctx.workdays) };
 }
 const plain = (rule: string, canonical: string) => ({ rule, from: 'schedule', anchor: null, canonical });
 
@@ -19,15 +19,22 @@ describe('repeat phrases', () => {
     // @ts-expect-error what a phrase reads has no do anchor (D126)
     const typed: TypedRepeat = { rule: { freq: 'daily', interval: 1, end: null }, from: 'schedule', anchor: 'do' };
     expect(typed).toBeDefined();
-    expect(formatRepeat({ rule: { freq: 'daily', interval: 1, end: null }, from: 'schedule', anchor: 'do' })).toBe('every day');
+    expect(formatRepeat({ rule: { freq: 'daily', interval: 1, end: null }, from: 'schedule', anchor: 'do' }, DEFAULT_WORKDAYS)).toBe('every day');
   });
 
   it.each<[string, string, string]>([
     ['every day', 'FREQ=DAILY', 'every day'],
     ['every 3 days', 'FREQ=DAILY;INTERVAL=3', 'every 3 days'],
     ['every 1 day', 'FREQ=DAILY', 'every day'],
-    ['every weekday', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,TU,WE,TH,FR', 'every weekday'],
-    ['every mon, tue, wed, thu and fri', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,TU,WE,TH,FR', 'every weekday'],
+    ['every weekday', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,TU,WE,TH,FR', 'every workday'],
+    ['every workday', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,TU,WE,TH,FR', 'every workday'],
+    ['every mon, tue, wed, thu and fri', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,TU,WE,TH,FR', 'every workday'],
+    ['every month on the last workday', 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', 'every month on the last workday'],
+    ['every month on the first weekday', 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1', 'every month on the 1st workday'],
+    ['every 3 months on the 2nd workday', 'FREQ=MONTHLY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=2', 'every 3 months on the 2nd workday'],
+    ['every month on the last of sun, mon, tue, wed and thu', 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,SU;BYSETPOS=-1', 'every month on the last of Mon, Tue, Wed, Thu and Sun'],
+    ['every year on the 4th thursday in november', 'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH', 'every year on the 4th Thu of Nov'],
+    ['every 2 years on the last mon of may', 'FREQ=YEARLY;INTERVAL=2;BYMONTH=5;BYDAY=-1MO', 'every 2 years on the last Mon of May'],
     ['every mon', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO', 'every Mon'],
     ['every mon, wed and fri', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE,FR', 'every Mon, Wed and Fri'],
     ['every mon, wed, and fri', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE,FR', 'every Mon, Wed and Fri'],
@@ -100,10 +107,25 @@ describe('repeat phrases', () => {
     expect(parseRepeat(text, ctx)).toBeUndefined();
   });
 
+  it('[CMD-59] [DATA-62] ADR 210: `workday` is the Workdays when typed; a rule keeps its days, shown as `workday` only while they are the Workdays', () => {
+    const sundayToThursday = { ...ctx, workdays: ['MO', 'TU', 'WE', 'TH', 'SU'] } as const;
+    const weekly = parseRepeat('every workday', sundayToThursday);
+    expect(weekly && writeRule(weekly.rule)).toBe('FREQ=WEEKLY;WKST=MO;BYDAY=MO,TU,WE,TH,SU');
+    expect(weekly && formatRepeat(weekly, sundayToThursday.workdays)).toBe('every workday');
+    expect(weekly && formatRepeat(weekly, DEFAULT_WORKDAYS)).toBe('every Mon, Tue, Wed, Thu and Sun'); // D168: the Workdays changed, the rule didn't
+    const last = parseRepeat('every month on the last weekday', sundayToThursday);
+    expect(last && writeRule(last.rule)).toBe('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,SU;BYSETPOS=-1');
+    const named = last && formatRepeat(last, DEFAULT_WORKDAYS);
+    expect(named).toBe('every month on the last of Mon, Tue, Wed, Thu and Sun');
+    expect(parseRepeat(named as string, ctx)).toEqual(last); // reads back as the same rule, whatever the Workdays
+    expect(parseRepeat('every month on the 6th workday', ctx)).toBeUndefined();
+    expect(parseRepeat('every year on the 5th fri of smarch', ctx)).toBeUndefined();
+  });
+
   it('[CMD-59] the canonical form of every repeat of the closed set reads back as it', () => {
     fc.assert(
       fc.property(repeatArb, ({ repeat, context }) => {
-        expect(parseRepeat(formatRepeat(repeat), context)).toEqual(repeat);
+        expect(parseRepeat(formatRepeat(repeat, context.workdays), context)).toEqual(repeat);
       }),
       { numRuns: 500 },
     );
@@ -114,8 +136,8 @@ describe('repeat phrases', () => {
       fc.property(lenientPhraseArb, ({ repeat, context, text }) => {
         const read = parseRepeat(text, context);
         expect(read).toEqual(repeat);
-        const once = formatRepeat(read as TypedRepeat);
-        expect(formatRepeat(parseRepeat(once, context) as TypedRepeat)).toBe(once);
+        const once = formatRepeat(read as TypedRepeat, context.workdays);
+        expect(formatRepeat(parseRepeat(once, context) as TypedRepeat, context.workdays)).toBe(once);
       }),
       { numRuns: 500 },
     );

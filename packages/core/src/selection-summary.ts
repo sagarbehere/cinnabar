@@ -64,7 +64,7 @@ export async function selectionSummary(ctx: CoreContext, schema: Schema, ids: re
     dates: Object.fromEntries(DATE_FIELDS.map((f) => [f, shared<ShownDate>(tasks, (t) => shownDate(t, f, ctx.clock.timeZone))])) as Record<DateField, Shared<ShownDate>>,
     flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, shared<boolean>(tasks, (t) => ownValues(t, schema)[f])])) as Record<FlagField, Shared<boolean>>,
     tags: shared<readonly string[]>(tasks, (t) => t.tags),
-    repeat: shared<string>(tasks, repeatText),
+    repeat: shared<string>(tasks, (t) => repeatText(t, schema.workdays)),
     properties: Object.fromEntries(schema.properties.filter((p) => p.type !== 'date').map((p) => [p.key, shared<unknown>(tasks, (t) => t[p.key])])),
     propertyDates: Object.fromEntries(schema.properties.filter((p) => p.type === 'date').map((p) => [p.key, shared<ShownDate>(tasks, (t) => shownDate(t, { property: p.key }, ctx.clock.timeZone))])),
     every: {

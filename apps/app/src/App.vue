@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* eslint-disable max-lines -- the shell every screen is wired in, one prop a line: ADR 210's Workdays prop made it 501 of 500 counted lines; a small overrun gets a reasoned exception, not a split (the owner, 2026-10-31) */
 import {
   AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, RepeatBuilder, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, createMinute, MINUTE, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, createKeyScopes, holdScope, holdWhileShown, isTextField, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS, MADE_MARK_MS,
@@ -250,6 +251,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       :section="store.state.settings.section"
       :phone-screen="store.state.phone ? store.state.settings.phoneScreen : null"
       :week-start="store.weekStart.value"
+      :workdays="store.workdays.value"
       :time-format="store.timeFormat.value"
       :morning-time="store.morningTime.value"
       :notify="store.notifyShown.value"

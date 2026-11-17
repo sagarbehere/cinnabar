@@ -1,4 +1,4 @@
-import { repeatShown } from '@cinnabar/core';
+import { repeatShown, DEFAULT_WORKDAYS } from '@cinnabar/core';
 import { readTask, repeatStored } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -46,7 +46,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     await store.runKey('R');
     expect(shown(store).title).toBe('Repeat “Water plants”');
     expect(rows(store)).toEqual([
-      ['Every Sun', 'current'], ['Every day', ''], ['Every weekday', ''], ['Every month on the 27th', ''], ['Every month on the 4th Sun', ''], ['Every year on 27 Sep', ''], ['Custom…', 'any rule'],
+      ['Every Sun', 'current'], ['Every day', ''], ['Every workday', ''], ['Every month on the 27th', ''], ['Every month on the 4th Sun', ''], ['Every year on 27 Sep', ''], ['Every year on the 4th Sun of Sep', ''], ['Custom…', 'any rule'],
       ['Skip this one', 'next Sun 4 Oct'], ['Remove repeat', ''],
     ]);
     await store.onPick({ kind: 'keep-repeat' }); // the current one: closes, writing nothing
@@ -63,7 +63,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     await selectTasks(store, [id]);
     await store.runKey('R');
     const [note] = rows(store);
-    expect(note).toEqual([`(${repeatShown(await readTask(core, id))?.label})`, '']);
+    expect(note).toEqual([`(${repeatShown(await readTask(core, id), DEFAULT_WORKDAYS)?.label})`, '']);
     expect(note?.[0]).toBe('(Repeat can’t be read)');
   });
 
@@ -90,7 +90,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     await selectTasks(store, ids);
     await store.run('task.setRepeat');
     expect(shown(store).title).toBe('Repeat 2 tasks');
-    expect(rows(store).map(([label]) => label)).toEqual(['Every day', 'Every weekday', 'Every week', 'Every month', 'Every year', 'Custom…', 'Remove repeat']);
+    expect(rows(store).map(([label]) => label)).toEqual(['Every day', 'Every workday', 'Every week', 'Every month', 'Every year', 'Custom…', 'Remove repeat']);
   });
 });
 

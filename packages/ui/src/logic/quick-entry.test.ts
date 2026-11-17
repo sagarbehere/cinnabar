@@ -1,4 +1,4 @@
-import { parseQuickEntry, previewRowEdit } from '@cinnabar/core';
+import { parseQuickEntry, previewRowEdit, DEFAULT_WORKDAYS } from '@cinnabar/core';
 import { propertyDef as prop } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
@@ -57,7 +57,7 @@ describe('the row editor’s tints', () => {
 
 describe('completion', () => {
   it('[CMD-43] the list shows core’s items, at most 12, with a field’s kind and a date as hints', () => {
-    const at = (text: string, tags: string[] = []) => completionAt(text, text.length, properties, tags, { today, weekStart: 1 })?.items;
+    const at = (text: string, tags: string[] = []) => completionAt(text, text.length, properties, tags, { today, weekStart: 1, workdays: DEFAULT_WORKDAYS })?.items;
     expect(at('Plan /pri')?.map((i) => `${i.label}|${i.hint}|${i.group}`)).toEqual(['Priority|select|Your properties']);
     expect(at('Plan /Do date ')?.slice(0, 3).map((i) => `${i.label}|${i.hint}`)).toEqual(['Today|Wed 30 Sep', 'Tomorrow|Thu 1 Oct', 'Fri|Fri 2 Oct']);
     expect(at('Plan #', Array.from({ length: 20 }, (_, i) => `t${String(i).padStart(2, '0')}`))).toHaveLength(12);

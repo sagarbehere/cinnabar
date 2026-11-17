@@ -13,15 +13,27 @@ const NTHS: readonly Nth[] = [1, 2, 3, 4, 5, -1];
 /** How a series ends: never (null), after a number of occurrences, or on a date (the last day one may fall on). */
 export type RepeatEnd = null | { kind: 'count'; count: number } | { kind: 'until'; date: IsoDate };
 
-/** A monthly rule's days: days of the month (1 to 31, -1 the last), or one weekday with its ordinal. */
-export type MonthlyOn = { kind: 'days'; days: readonly [number, ...number[]] } | { kind: 'weekday'; nth: Nth; weekday: Weekday };
+/** Weekdays, at least one. */
+export type Weekdays = readonly [Weekday, ...Weekday[]];
+
+/**
+ * A monthly rule's days: days of the month (1 to 31, -1 the last), one weekday with its ordinal, or the month's nth day
+ * among `days` (ADR 210 decision 2: a numbered workday, its days stored, Monday first).
+ */
+export type MonthlyOn =
+  | { kind: 'days'; days: readonly [number, ...number[]] }
+  | { kind: 'weekday'; nth: Nth; weekday: Weekday }
+  | { kind: 'workday'; nth: Nth; days: Weekdays };
+
+/** A yearly rule's day in its month: a date, or one weekday with its ordinal (ADR 210 decision 1). */
+export type YearlyOn = { kind: 'day'; day: number } | { kind: 'weekday'; nth: Nth; weekday: Weekday };
 
 /** [DATA-52] A rule of the closed set; `interval` 1 to 999 (`INTERVAL` is written only from 2). */
 export type RepeatRule =
   | { freq: 'daily'; interval: number; end: RepeatEnd }
   | { freq: 'weekly'; interval: number; weekStart: Weekday; days: readonly [Weekday, ...Weekday[]]; end: RepeatEnd }
   | { freq: 'monthly'; interval: number; on: MonthlyOn; end: RepeatEnd }
-  | { freq: 'yearly'; interval: number; month: number; day: number; end: RepeatEnd };
+  | { freq: 'yearly'; interval: number; month: number; on: YearlyOn; end: RepeatEnd };
 
 /** The largest interval and count (D129). */
 export const REPEAT_MAX = 999;
@@ -71,9 +83,11 @@ function byParts(rule: RepeatRule): string[] {
     case 'weekly':
       return [`WKST=${rule.weekStart}`, `BYDAY=${inWeekOrder(rule.days, rule.weekStart).join(',')}`];
     case 'monthly':
-      return [rule.on.kind === 'days' ? `BYMONTHDAY=${inMonthOrder(rule.on.days).join(',')}` : `BYDAY=${rule.on.nth}${rule.on.weekday}`];
+      if (rule.on.kind === 'days') return [`BYMONTHDAY=${inMonthOrder(rule.on.days).join(',')}`];
+      if (rule.on.kind === 'weekday') return [`BYDAY=${rule.on.nth}${rule.on.weekday}`];
+      return [`BYDAY=${inWeekOrder(rule.on.days, 'MO').join(',')}`, `BYSETPOS=${rule.on.nth}`];
     case 'yearly':
-      return [`BYMONTH=${rule.month}`, `BYMONTHDAY=${rule.day}`];
+      return [`BYMONTH=${rule.month}`, rule.on.kind === 'day' ? `BYMONTHDAY=${rule.on.day}` : `BYDAY=${rule.on.nth}${rule.on.weekday}`];
   }
 }
 
@@ -144,13 +158,27 @@ function weeklyOf(parts: Map<string, string>, interval: number, end: RepeatEnd):
   return first === undefined ? undefined : { freq: 'weekly', interval, weekStart, days: [first, ...rest], end };
 }
 
+/** `BYDAY`'s one weekday with its ordinal (`2TU`, `-1FR`). */
+function nthWeekdayOf(byDay: string | undefined): { nth: Nth; weekday: Weekday } | undefined {
+  const m = byDay === undefined ? null : /^(-1|[1-5])([A-Z]{2})$/.exec(byDay);
+  const nth = Number(m?.[1]) as Nth;
+  const weekday = m?.[2];
+  return NTHS.includes(nth) && isWeekday(weekday) ? { nth, weekday } : undefined;
+}
+
 function monthlyOf(parts: Map<string, string>, interval: number, end: RepeatEnd): RepeatRule | undefined {
   const byDay = parts.get('BYDAY');
+  const setPos = parts.get('BYSETPOS');
+  if (setPos !== undefined) {
+    const nth = (setPos === '-1' ? -1 : count(setPos, 5)) as Nth | undefined;
+    const days = byDay?.split(',') ?? [];
+    const [first, ...rest] = days;
+    if (nth === undefined || first === undefined || !isWeekday(first) || !rest.every(isWeekday)) return undefined;
+    return { freq: 'monthly', interval, on: { kind: 'workday', nth, days: [first, ...rest] }, end };
+  }
   if (byDay !== undefined) {
-    const m = /^(-1|[1-5])([A-Z]{2})$/.exec(byDay);
-    const nth = Number(m?.[1]) as Nth;
-    const weekday = m?.[2];
-    return NTHS.includes(nth) && isWeekday(weekday) ? { freq: 'monthly', interval, on: { kind: 'weekday', nth, weekday }, end } : undefined;
+    const on = nthWeekdayOf(byDay);
+    return on && { freq: 'monthly', interval, on: { kind: 'weekday', ...on }, end };
   }
   const days = parts.get('BYMONTHDAY')?.split(',').map((d) => (d === '-1' ? -1 : count(d, 31))) ?? [];
   const [first, ...rest] = days;
@@ -160,9 +188,20 @@ function monthlyOf(parts: Map<string, string>, interval: number, end: RepeatEnd)
 
 function yearlyOf(parts: Map<string, string>, interval: number, end: RepeatEnd): RepeatRule | undefined {
   const month = count(parts.get('BYMONTH'), 12);
+  if (month === undefined) return undefined;
+  if (parts.has('BYDAY')) {
+    const on = nthWeekdayOf(parts.get('BYDAY'));
+    return on && { freq: 'yearly', interval, month, on: { kind: 'weekday', ...on }, end };
+  }
   const day = count(parts.get('BYMONTHDAY'), 31);
-  return month !== undefined && day !== undefined && dayInMonth(month, day) ? { freq: 'yearly', interval, month, day, end } : undefined;
+  return day !== undefined && dayInMonth(month, day) ? { freq: 'yearly', interval, month, on: { kind: 'day', day }, end } : undefined;
 }
+
+/** [DATA-62] The Workdays when none is set: Monday to Friday. */
+export const DEFAULT_WORKDAYS: Weekdays = ['MO', 'TU', 'WE', 'TH', 'FR'];
+
+/** [DATA-62] Whether two sets of weekdays are the same days, whatever their order. */
+export const sameDays = (a: readonly Weekday[], b: readonly Weekday[]): boolean => inWeekOrder(a, 'MO').join(',') === inWeekOrder(b, 'MO').join(',');
 
 /**
  * [UI-102] R-423, D141: what a day gives a repeat, read once for the picker's suggestions and the builder's start: its

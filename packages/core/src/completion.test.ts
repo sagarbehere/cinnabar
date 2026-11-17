@@ -1,5 +1,6 @@
 import { addDays, asPropId, asPropKey } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_WORKDAYS } from './repeat-rule';
 import { completionItems, type CompletionContext, valueBoxCompletion } from './completion';
 import { parseQuickEntry } from './quick-entry';
 import { rankTags } from './tags';
@@ -8,7 +9,7 @@ import { fixtureDefs } from './testing';
 const properties = fixtureDefs();
 const tags = ['calls', 'home', 'homework', 'work'];
 const today = '2026-09-30'; // a Wednesday
-const ctx: CompletionContext = { properties, tags, dates: { today, weekStart: 1 } };
+const ctx: CompletionContext = { properties, tags, dates: { today, weekStart: 1, workdays: DEFAULT_WORKDAYS } };
 const at = (text: string, c = ctx) => completionItems(text, text.length, c)?.items.map((i) => `${i.label}|${i.insert}`);
 
 describe('completionItems', () => {
@@ -53,7 +54,7 @@ describe('completionItems', () => {
     for (let d = 0; d < 7; d++) {
       const day = addDays('2026-09-28', d); // Mon 28 Sep … Sun 4 Oct
       for (let weekStart = 1; weekStart <= 7; weekStart++) {
-        for (const item of completionItems('Plan /Do date ', 14, { properties, tags, dates: { today: day, weekStart } })?.items ?? []) {
+        for (const item of completionItems('Plan /Do date ', 14, { properties, tags, dates: { today: day, weekStart, workdays: DEFAULT_WORKDAYS } })?.items ?? []) {
           if (item.kind !== 'date') throw new Error(`not a date: ${item.id}`);
           const read = parseQuickEntry(`Plan /Do date ${item.insert}`, { properties, today: day, weekStart }).values.do_date;
           expect(read, `${day}, week start ${weekStart}, ${item.label}`).toBe(item.date);

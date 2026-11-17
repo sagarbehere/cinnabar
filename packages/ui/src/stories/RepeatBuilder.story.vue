@@ -5,7 +5,7 @@ import RepeatBuilder from '../components/RepeatBuilder.vue';
 
 // [UI-102] The repeat builder (ADR 204 Q2's labelled form): weekly, and monthly on the 31st with its warning.
 const base: RepeatControls = {
-  interval: 2, freq: 'weekly', weekDays: ['MO', 'TH'], monthBy: 'days', monthDays: [31], nth: 2, weekday: 'TU', month: 9, day: 27,
+  interval: 2, freq: 'weekly', weekDays: ['MO', 'TH'], monthBy: 'days', monthDays: [31], nth: 2, weekday: 'TU', yearBy: 'date', month: 9, day: 27,
   from: 'schedule', anchor: null, end: 'never', count: 10, until: '2027-09-27',
 };
 const anchors = [{ anchor: null, label: 'do date', on: true }, { anchor: 'due', label: 'due date', on: false }] as const;

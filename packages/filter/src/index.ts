@@ -50,6 +50,7 @@ export {
   formatShortDate,
   monthLength,
   monthNamed,
+  SHORT_MONTH_NAMES,
   SHORT_WEEKDAY_NAMES,
   weekdayNamed,
 } from './dates';

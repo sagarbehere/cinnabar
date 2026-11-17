@@ -87,8 +87,8 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
 
           <template v-if="controls.freq === 'weekly'">
             <span class="rb-label">On</span>
-            <ToggleGroupRoot type="multiple" class="rb-days" aria-label="On" :model-value="[...controls.weekDays]" @update:model-value="set({ weekDays: week.map((d) => d.code).filter((c) => ($event as string[]).includes(c)) })">
-              <ToggleGroupItem v-for="d in week" :key="d.code" :value="d.code" class="rb-day" :aria-label="d.name">{{ d.name.charAt(0) }}</ToggleGroupItem>
+            <ToggleGroupRoot type="multiple" class="wrap-row" aria-label="On" :model-value="[...controls.weekDays]" @update:model-value="set({ weekDays: week.map((d) => d.code).filter((c) => ($event as string[]).includes(c)) })">
+              <ToggleGroupItem v-for="d in week" :key="d.code" :value="d.code" class="day-toggle" :aria-label="d.name">{{ d.name.charAt(0) }}</ToggleGroupItem>
             </ToggleGroupRoot>
           </template>
           <template v-else-if="controls.freq === 'monthly'">
@@ -97,29 +97,47 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
               <ToggleGroupRoot type="single" class="segmented" aria-label="On" :model-value="controls.monthBy" @update:model-value="choose('monthBy')($event)">
                 <ToggleGroupItem value="days" :class="{ on: controls.monthBy === 'days' }">day of the month</ToggleGroupItem>
                 <ToggleGroupItem value="weekday" :class="{ on: controls.monthBy === 'weekday' }">weekday</ToggleGroupItem>
+                <ToggleGroupItem value="workday" :class="{ on: controls.monthBy === 'workday' }">workday</ToggleGroupItem>
               </ToggleGroupRoot>
-              <ToggleGroupRoot v-if="controls.monthBy === 'days'" type="multiple" class="rb-days rb-month" aria-label="Days of the month" :model-value="controls.monthDays.map(String)" @update:model-value="set({ monthDays: ($event as string[]).map(Number) })">
-                <ToggleGroupItem v-for="d in MONTH_DAYS" :key="d" :value="d" class="rb-day" :class="{ 'rb-last': d === '-1' }">{{ d === '-1' ? 'Last day' : d }}</ToggleGroupItem>
+              <ToggleGroupRoot v-if="controls.monthBy === 'days'" type="multiple" class="wrap-row rb-month" aria-label="Days of the month" :model-value="controls.monthDays.map(String)" @update:model-value="set({ monthDays: ($event as string[]).map(Number) })">
+                <ToggleGroupItem v-for="d in MONTH_DAYS" :key="d" :value="d" class="day-toggle" :class="{ 'rb-last': d === '-1' }">{{ d === '-1' ? 'Last day' : d }}</ToggleGroupItem>
               </ToggleGroupRoot>
               <div v-else class="rb-row">
                 <select class="form-control" aria-label="Which" :value="controls.nth" @change="set({ nth: number($event) as RepeatControls['nth'] })">
                   <option v-for="{ n, label } in NTH_CHOICES" :key="n" :value="n">{{ label }}</option>
                 </select>
-                <select class="form-control" aria-label="Weekday" :value="controls.weekday" @change="set({ weekday: ($event.target as HTMLSelectElement).value as RepeatControls['weekday'] })">
+                <!-- ADR 210: a numbered workday counts the Workdays ([DATA-62]) -->
+                <select v-if="controls.monthBy === 'weekday'" class="form-control" aria-label="Weekday" :value="controls.weekday" @change="set({ weekday: ($event.target as HTMLSelectElement).value as RepeatControls['weekday'] })">
                   <option v-for="d in week" :key="d.code" :value="d.code">{{ d.name }}</option>
                 </select>
+                <span v-else>workday</span>
               </div>
             </div>
           </template>
           <template v-else-if="controls.freq === 'yearly'">
             <span class="rb-label">On</span>
-            <div class="rb-row">
-              <select class="form-control" aria-label="Day" :value="controls.day" @change="set({ day: number($event) })">
-                <option v-for="n in 31" :key="n" :value="n">{{ n }}</option>
-              </select>
-              <select class="form-control" aria-label="Month" :value="controls.month" @change="set({ month: number($event) })">
-                <option v-for="(name, i) in MONTH_NAMES" :key="name" :value="i + 1">{{ name }}</option>
-              </select>
+            <div class="rb-col">
+              <ToggleGroupRoot type="single" class="segmented" aria-label="On" :model-value="controls.yearBy" @update:model-value="choose('yearBy')($event)">
+                <ToggleGroupItem value="date" :class="{ on: controls.yearBy === 'date' }">date</ToggleGroupItem>
+                <ToggleGroupItem value="weekday" :class="{ on: controls.yearBy === 'weekday' }">weekday</ToggleGroupItem>
+              </ToggleGroupRoot>
+              <div class="rb-row">
+                <select v-if="controls.yearBy === 'date'" class="form-control" aria-label="Day" :value="controls.day" @change="set({ day: number($event) })">
+                  <option v-for="n in 31" :key="n" :value="n">{{ n }}</option>
+                </select>
+                <template v-else>
+                  <select class="form-control" aria-label="Which" :value="controls.nth" @change="set({ nth: number($event) as RepeatControls['nth'] })">
+                    <option v-for="{ n, label } in NTH_CHOICES" :key="n" :value="n">{{ label }}</option>
+                  </select>
+                  <select class="form-control" aria-label="Weekday" :value="controls.weekday" @change="set({ weekday: ($event.target as HTMLSelectElement).value as RepeatControls['weekday'] })">
+                    <option v-for="d in week" :key="d.code" :value="d.code">{{ d.name }}</option>
+                  </select>
+                  <span>of</span>
+                </template>
+                <select class="form-control" aria-label="Month" :value="controls.month" @change="set({ month: number($event) })">
+                  <option v-for="(name, i) in MONTH_NAMES" :key="name" :value="i + 1">{{ name }}</option>
+                </select>
+              </div>
             </div>
           </template>
 
@@ -220,34 +238,9 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
   width: var(--number-box-w);
 }
 
-.rb-days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
 .rb-month {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.rb-day {
-  min-width: max(var(--segment-h), var(--press-min));
-  min-height: max(var(--segment-h), var(--press-min)); /* [UI-32] a finger's press on the phone, a segment's size with a mouse */
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-note);
-  cursor: pointer;
-}
-
-.rb-day[data-state='on'] {
-  border-color: var(--acc);
-  background: var(--acc-soft);
-  color: var(--acc);
-  font-weight: 600;
 }
 
 .rb-last {

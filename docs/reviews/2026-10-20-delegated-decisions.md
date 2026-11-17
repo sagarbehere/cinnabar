@@ -1083,3 +1083,33 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** *iOS* on both; the app's page in Settings, the button titled *Open notification settings* on every OS (the command's one title); the `Notifier` carries its `os`, so the store reads the words from the notifier it already has, and `AppOptions` takes no host (B-153 closed: its first reader is served without it).
 - **Why:** the spec's examples and ADR 207 name iOS, and one name per shell keeps the host from reading the user agent (R-443); the app runs on iOS 15 (decision 1), where the notifications page's constant doesn't exist, and a missing data symbol stops an app at launch; the words exist only where a notifier does, so the notifier is their natural owner.
 
+
+## D165 — the word a repeat over the Workdays is shown with (ADR 210 decision 5, 2026-11-17)
+
+- **Options:** keep `every weekday` as the shown form and use it for the monthly one too ("the last weekday"); or show `workday` in both, reading `weekday` as well.
+- **Picked:** `workday` shown (`every workday`, `every month on the last workday`); `weekday` and `workday` both read, in any phrase.
+- **Why:** the setting is *Workdays*, and the word now means its days, not Monday to Friday; "the last weekday" reads to some as "the last Mon–Fri" and to others as "the last of the seven"; Todoist reads both words. A repeat already set shows `every workday` from now on; typing `every weekday` still works.
+
+## D166 — which workdays a monthly rule can name (ADR 210 decision 2, 2026-11-17)
+
+- **Options:** the first and the last only (Todoist's); the 1st to the 5th and the last (a monthly weekday's set); any position (`BYSETPOS` 1 to 23).
+- **Picked:** the 1st to the 5th and the last.
+- **Why:** the same ordinals as a monthly weekday, so one reader, one picker control and one phrase pattern serve both; the 2nd or 3rd workday is a common payroll date; past the 5th is rare enough to wait for a request (the ADR's *Revisit if*).
+
+## D167 — how the Workdays are stored (ADR 210 decision 3, 2026-11-17)
+
+- **Options:** one setting holding the set (a list or a mask), a whole value under §4 rule 2, needing the owner's approval; or one yes/no row per weekday, as each built-in field's chip row.
+- **Picked:** one row per weekday, `workday:MO` … `workday:SU`; a day never set reads as the default (Monday to Friday a workday, the weekend not).
+- **Why:** each day is changed on its own (a toggle), so two devices changing different days both keep theirs; it needs no new kind of setting, and its reader is the chip rows' yes/no.
+
+## D168 — a numbered-workday rule whose days aren't the current Workdays (ADR 210 decision 5, 2026-11-17)
+
+- **Options:** show it as `workday` anyway (wrong when the setting has changed); or name its days.
+- **Picked:** name them: `every month on the last of Mon, Tue, Wed, Thu and Sun`, which reads back as the same rule; a weekly rule names its days as it always has.
+- **Why:** decision 4 makes a rule mean its stored days; a phrase that says otherwise would mislead and wouldn't read back to the same rule.
+
+## D169 — where the two new forms are offered (ADR 210 decision 7, 2026-11-17)
+
+- **Options:** quick entry and typing only; or also the picker's suggestions and the builder.
+- **Picked:** both. The picker suggests, from the date the repeat follows, `every year on the 4th Thu of Nov` after its day of the year, and `every month on the 1st workday` or `… on the last workday` when that date is its month's first or last workday. The builder's monthly *On* adds *a workday* beside *days* and *a weekday*; its yearly row adds *a weekday* beside the date.
+- **Why:** [UI-102]'s suggestions are made from the date the repeat follows, each form it can hold; a form only typed would be hidden.

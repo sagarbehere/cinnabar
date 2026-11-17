@@ -1,6 +1,6 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT } from '@cinnabar/core';
+import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT, DEFAULT_WORKDAYS } from '@cinnabar/core';
 import { namesNow, type Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, CLOCK_JUMP_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -136,7 +136,7 @@ function rowCache(d: LoadingDeps) {
     const held = heldDataOf(state.lingering); // [CMD-61] a held row is drawn as it was, not as it is now
     for (const [id, live] of [...state.rows, ...[...held].filter(([id]) => !state.rows.has(id))]) {
       const r = held.get(id) ?? live;
-      out.set(id, { title: r.title, status: r.status, chips: rowChips(r, { today: state.today, timeZone: d.clock.timeZone, timeFormat: s?.timeFormat ?? DEFAULT_TIME_FORMAT, chipProps: chipProps.value, own: s ? ownValues(r, s) : undefined, shownBelow: state.shownBelow[id] ?? 0, phone: state.phone }) });
+      out.set(id, { title: r.title, status: r.status, chips: rowChips(r, { today: state.today, timeZone: d.clock.timeZone, timeFormat: s?.timeFormat ?? DEFAULT_TIME_FORMAT, workdays: s?.workdays ?? DEFAULT_WORKDAYS, chipProps: chipProps.value, own: s ? ownValues(r, s) : undefined, shownBelow: state.shownBelow[id] ?? 0, phone: state.phone }) });
     }
     return out;
   });

@@ -1,20 +1,44 @@
 // [DATA-54] [DATA-55] The recurrence engine (ADR 200 decision 35's spike: our own, over the closed rule set of
 // [DATA-52]): occurrences over floating dates, period by period from a start date.
 import { addDays, dateParts, isoDate as iso, monthLength, startOfWeek, weekday, type IsoDate } from '@cinnabar/filter';
-import { inMonthOrder, inWeekOrder, isoDayOf, placeInWeek, type RepeatRule } from './repeat-rule';
+import { inMonthOrder, inWeekOrder, isoDayOf, placeInWeek, type MonthlyOn, type Nth, type RepeatRule, type Weekday, type YearlyOn } from './repeat-rule';
 /** [DATA-54] The horizon past which a series has no occurrence (ADR 200 decision 20): the same day ten years on, 28 Feb for 29 Feb. */
 export function tenYearsAfter(d: IsoDate): IsoDate {
   const { y, m, day } = dateParts(d);
   return iso(y + 10, m, Math.min(day, monthLength(y + 10, m)));
 }
 
-/** The days of month (y, m) a monthly rule falls on, ascending: a day the month lacks is skipped (ADR 200 decision 23). */
-function monthDays(rule: Extract<RepeatRule, { freq: 'monthly' }>, y: number, m: number): number[] {
+/** The days of month (y, m) on any of the weekdays `codes`, ascending. */
+export function weekdaysIn(y: number, m: number, codes: readonly Weekday[]): number[] {
   const len = monthLength(y, m);
-  if (rule.on.kind === 'days') return [...new Set(inMonthOrder(rule.on.days).map((d) => (d === -1 ? len : d)).filter((d) => d <= len))].sort((a, b) => a - b);
-  const firstDay = 1 + ((isoDayOf(rule.on.weekday) - weekday(iso(y, m, 1)) + 7) % 7);
-  const day = rule.on.nth === -1 ? firstDay + 7 * Math.floor((len - firstDay) / 7) : firstDay + 7 * (rule.on.nth - 1);
-  return day <= len ? [day] : [];
+  const first = weekday(iso(y, m, 1));
+  const isoDays = new Set(codes.map(isoDayOf));
+  return Array.from({ length: len }, (_, i) => i + 1).filter((d) => isoDays.has(((first - 1 + d - 1) % 7) + 1));
+}
+
+/** The nth (1 to 5, or -1 the last) of `days`; none when there aren't that many. */
+const nthOf = (days: readonly number[], nth: Nth): number[] => {
+  const day = nth === -1 ? days.at(-1) : days[nth - 1];
+  return day === undefined ? [] : [day];
+};
+
+/** The days of month (y, m) a monthly rule falls on, ascending: a day the month lacks is skipped (ADR 200 decision 23). */
+function monthDays(on: MonthlyOn, y: number, m: number): number[] {
+  const len = monthLength(y, m);
+  switch (on.kind) {
+    case 'days':
+      return [...new Set(inMonthOrder(on.days).map((d) => (d === -1 ? len : d)).filter((d) => d <= len))].sort((a, b) => a - b);
+    case 'weekday':
+      return nthOf(weekdaysIn(y, m, [on.weekday]), on.nth);
+    case 'workday': // [DATA-52] ADR 210 decision 2: the nth of the month's days on those weekdays
+      return nthOf(weekdaysIn(y, m, on.days), on.nth);
+  }
+}
+
+/** The day of month (y, m) a yearly rule falls on in its month: its date when the month has it, or its numbered weekday (ADR 210 decision 1). */
+function yearDays(on: YearlyOn, y: number, m: number): number[] {
+  if (on.kind === 'weekday') return monthDays(on, y, m);
+  return on.day <= monthLength(y, m) ? [on.day] : [];
 }
 
 /** Each period's first day and its dates, ascending, period after period from `start`'s day, week, month or year. */
@@ -35,12 +59,12 @@ function* periods(rule: RepeatRule, start: IsoDate): Generator<{ from: IsoDate; 
       case 'monthly': {
         const k = m - 1 + rule.interval * p;
         const [yy, mm] = [y + Math.floor(k / 12), (k % 12) + 1];
-        yield { from: iso(yy, mm, 1), dates: monthDays(rule, yy, mm).map((d) => iso(yy, mm, d)) };
+        yield { from: iso(yy, mm, 1), dates: monthDays(rule.on, yy, mm).map((d) => iso(yy, mm, d)) };
         break;
       }
       case 'yearly': {
         const yy = y + rule.interval * p;
-        yield { from: iso(yy, 1, 1), dates: rule.day <= monthLength(yy, rule.month) ? [iso(yy, rule.month, rule.day)] : [] };
+        yield { from: iso(yy, 1, 1), dates: yearDays(rule.on, yy, rule.month).map((d) => iso(yy, rule.month, d)) };
         break;
       }
     }

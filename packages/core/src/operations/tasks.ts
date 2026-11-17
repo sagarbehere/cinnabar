@@ -23,7 +23,7 @@ import { readAheadTx } from '../chunks';
 import { applyViewToTasksTx, isDropTarget, makeNewTaskTx, passedDown, type ViewApplyResult } from '../into-view';
 import { plannedTask, rowEditParts, type CreateTask } from '../typed-tasks';
 import { orRefuse, rowRepeat } from '../typed-repeat';
-import { weekStart } from '../settings';
+import { weekStart, workdays } from '../settings';
 import { getView } from '../views';
 import { reopenedSeries, type Reopened } from '../reopened-series';
 import { NO_REPEAT, stillRepeats } from '../recurrence';
@@ -368,8 +368,8 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   let moreColumns: MoreColumns | undefined;
   if (repeat === null) moreColumns = () => NO_REPEAT;
   else if (repeat) {
-    const [start, inherited] = await Promise.all([weekStart(ctx), passedDown(ctx, schema, task.parent_id ?? null)]); // R-430
-    const plan = { clock: ctx.clock, weekStart: start };
+    const [start, days, inherited] = await Promise.all([weekStart(ctx), workdays(ctx), passedDown(ctx, schema, task.parent_id ?? null)]); // R-430
+    const plan = { clock: ctx.clock, weekStart: start, workdays: days };
     moreColumns = (row, groups) => orRefuse(rowRepeat(plan, { title: task.title, row, groups, inherited, repeat })).columns;
   }
   await updateTasksTx(tx, ctx, [id], { ...patch, moreColumns }, changes.flags);

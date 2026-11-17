@@ -1,6 +1,6 @@
 // [UI-102] The repeat picker (ADR 204 decisions 12 and 13): what it lists and says for the tasks it was opened for, read
 // as `tasks_v` reads them when it opens and by the refresh while it is open (R-11), and what a pick runs ([CMD-58]).
-import { CUSTOM_REPEAT, currentRepeat, offeredOf, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, repeatSubjectsOf, skipHint, UNREADABLE_REPEAT, type CommandContext, type CommandRegistry, type CoreContext, type PlanContext, type Schema } from '@cinnabar/core';
+import { CUSTOM_REPEAT, currentRepeat, offeredOf, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, repeatSubjectsOf, skipHint, UNREADABLE_REPEAT, type CommandContext, type CommandRegistry, type CoreContext, type PlanContext, type Schema, type Weekdays } from '@cinnabar/core';
 import { type PickerItem, type PickValue } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef } from 'vue';
 import type { QueueRun } from '../runner';
@@ -12,6 +12,7 @@ interface PickerDeps {
   state: AppState;
   core: CoreContext;
   weekStart: ComputedRef<number>;
+  workdays: ComputedRef<Weekdays>;
   registry: CommandRegistry;
   context: (target: Target) => CommandContext;
   titleOf: (id: string) => string;
@@ -34,9 +35,9 @@ export function repeatPicker(d: PickerDeps, target: Target) {
   const subjects = d.state.pickerRepeat;
   // While its tasks load (D87) it says nothing about them: no title of 0 tasks, no rows, no line (review F4 of 0ae67ff)
   if (d.state.pickerLoading) return { title: d.titleOf('task.setRepeat'), placeholder: PLACEHOLDER, items: [], search: () => [], preview: () => null };
-  const plan: PlanContext = { clock: d.core.clock, weekStart: d.weekStart.value };
+  const plan: PlanContext = { clock: d.core.clock, weekStart: d.weekStart.value, workdays: d.workdays.value };
   const empty = (): PickerItem<RepeatPick>[] => {
-    const current = currentRepeat(subjects);
+    const current = currentRepeat(subjects, plan.workdays);
     const currentRow: PickerItem<RepeatPick>[] = current === null ? []
       : current === 'unreadable' ? [{ note: true, label: UNREADABLE_REPEAT }]
         : [{ pick: { kind: 'keep-repeat' }, label: repeatLabel(current), checked: true, hint: 'current' }];
