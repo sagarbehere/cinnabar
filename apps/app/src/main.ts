@@ -3,12 +3,15 @@ import './platform';
 import { createApp } from 'vue';
 import '@cinnabar/ui/styles.css';
 import App from './App.vue';
+import { hearDoubleTaps } from './double-tap';
 import { resolveHost } from './host';
 import { createPageLife } from './page-life';
 import { startServiceWorker } from './service-worker';
 
 // [UI-90] ADR 175: the page's lifecycle, its one owner, made first so everything that follows it hears it.
 const life = createPageLife({ doc: document, win: window, locks: navigator.locks, newId: () => crypto.randomUUID() });
+// [UI-69] A double tap on a touch screen is a double-click: iOS's web view needs the page to listen for one.
+hearDoubleTaps(document);
 // R-443: what this app runs in and offers, once, before anything decides by it.
 const host = await resolveHost(navigator);
 // [UI-39] [UI-81] The service worker, and the new versions it reports to the app; looked for again when the window is shown.
