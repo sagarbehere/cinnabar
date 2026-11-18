@@ -21,8 +21,8 @@ export type SyncPage = 'choose' | 'relay' | 'phrase' | 'join';
 /** [UI-80] Add a device's pages: the warning, then the code or the words (ADR 146). */
 export type AddDevicePage = 'warning' | 'code' | 'words';
 
-/** [UI-60] Help's pages. */
-export type HelpPageKey = 'creating' | 'syntax' | 'keys';
+/** [UI-60] Help's pages; `removing` only in the Mac app ([UI-112]). */
+export type HelpPageKey = 'creating' | 'syntax' | 'keys' | 'removing';
 
 /** [UI-58] One view in Settings → Views' list. */
 export interface SettingsView {

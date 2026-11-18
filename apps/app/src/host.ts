@@ -24,6 +24,8 @@ export interface Host {
   updates: boolean;
   /** [UI-40] ADR 148: asking the browser to keep the data; a native app's container is its own. */
   keeping: boolean;
+  /** [UI-112] The Mac app: Help's page on removing it, its data included. */
+  macApp: boolean;
 }
 
 const shellOs = (os: string): 'macos' | 'ios' | 'other' => (os === 'macos' || os === 'ios' ? os : 'other');
@@ -32,9 +34,9 @@ const NOTIFY_OS = { macos: 'macOS', ios: 'iOS', other: null } as const satisfies
 
 /** The host from the shell's answer (none in a browser) and what the browser offers. */
 export function hostOf(offers: ShellOffers | null, browser: { camera: boolean }): Host {
-  if (!offers) return { keychain: null, notifier: null, scanner: browser.camera, updates: true, keeping: true };
+  if (!offers) return { keychain: null, notifier: null, scanner: browser.camera, updates: true, keeping: true, macApp: false };
   const os = shellOs(offers.os);
-  return { keychain: offers.phraseStore ? NOTIFY_OS[os] : null, notifier: offers.notifier ? NOTIFY_OS[os] : null, scanner: os === 'ios' && browser.camera, updates: false, keeping: false };
+  return { keychain: offers.phraseStore ? NOTIFY_OS[os] : null, notifier: offers.notifier ? NOTIFY_OS[os] : null, scanner: os === 'ios' && browser.camera, updates: false, keeping: false, macApp: os === 'macos' };
 }
 
 /** This launch's host: asks the shell, if there is one. */

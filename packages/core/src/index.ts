@@ -112,6 +112,7 @@ export {
 export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-filter';
 export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProblem } from './problems';
 export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from './cleared-storage';
+export { MAC_REMOVAL_AGAIN, MAC_REMOVAL_INTRO, MAC_REMOVAL_STEPS } from './removing-help';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';
 export { groupBy } from './group-by';
 export { previewTypeChange, propertyUsage } from './properties';

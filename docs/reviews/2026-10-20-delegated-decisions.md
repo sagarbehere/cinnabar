@@ -1119,3 +1119,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** the ADR's words as written ("by iOS or by you"; "this account never synced"); or the OS the app runs on, and words that stay true when sync was removed before the clearing.
 - **Picked:** "by <OS> or by you", <OS> being iOS or macOS (the screen shows on the Mac too, when only the web data was cleared); with no relay in the mark, "This device wasn’t syncing, so its tasks can’t come back.", as the mark holds the relay this device used last, none once sync was removed.
 - **Why:** "by iOS" on a Mac is false; "never synced" is false for an account whose sync was removed on this device and may live on elsewhere, while "this device wasn't syncing" is true in both cases.
+
+## D171 — Help's page on removing Cinnabar from a Mac (ADR 211, 2026-11-18)
+
+- **Options:** a page in every build; or only in the Mac app. Its steps: the owner's list (Erase first, the WebKit and Caches folders, the Keychain item); or that list with the tasks kept first and the shell's mark's folder.
+- **Picked:** only in the Mac app, the last of Help's pages; the owner's steps, after "keep your tasks first" and with `~/Library/Application Support/<bundle id>` (ADR 211's mark), ending with what a reinstall without them does.
+- **Why:** the folders and the Keychain item are the Mac app's alone (a browser's data is the browser's to clear, an iPhone's goes with the app); erasing deletes the tasks, so the way to keep them comes first; the mark's folder is data the app leaves too, and its own ADR added it.

@@ -4,10 +4,13 @@ import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 import type { HelpPageKey } from '../logic/screens';
 
-// [UI-71] Creating tasks first: it's what a new user needs first (ADR 041).
-const PAGES: [HelpPageKey, string][] = [['creating', 'Creating tasks'], ['syntax', 'Filter syntax'], ['keys', 'Keyboard shortcuts']];
+import { computed } from 'vue';
 
-defineProps<{ page: HelpPageKey }>();
+// [UI-71] Creating tasks first: it's what a new user needs first (ADR 041). [UI-112] Removing from this Mac last, in the Mac app only.
+const ALL_PAGES: [HelpPageKey, string][] = [['creating', 'Creating tasks'], ['syntax', 'Filter syntax'], ['keys', 'Keyboard shortcuts'], ['removing', 'Removing from this Mac']];
+
+const props = defineProps<{ page: HelpPageKey; macApp: boolean }>();
+const PAGES = computed(() => ALL_PAGES.filter(([k]) => k !== 'removing' || props.macApp));
 const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 </script>
 
