@@ -1,6 +1,6 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, DEVICE_LABEL, readFolds, readLocal, type Clock, type CommandId, type Schema, type DeviceActions, type UiActions, type KeyPlatform, DEFAULT_TIME_FORMAT, notifyState, notifyWords, type TimeFormat } from '@cinnabar/core';
+import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, DEVICE_LABEL, readFolds, readLocal, type Clock, type CommandId, type Schema, type DeviceActions, type UiActions, type KeyPlatform, DEFAULT_TIME_FORMAT, notifyState, notifySwitchOn, notifyWords, type TimeFormat } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
@@ -268,7 +268,7 @@ export async function createAppStore(o: AppOptions) {
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, heldIds, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
-    pickerProps, repeatBuilder, contextMenu, onRowContext, rowMenuReady, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, workdays, timeFormat, morningTime, notifyShown: computed(() => (o.notifier ? { state: notifyState(state.notify.on, state.notify.permission), full: state.notify.full, words: notifyWords(o.notifier.os) } : null)), quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    pickerProps, repeatBuilder, contextMenu, onRowContext, rowMenuReady, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, workdays, timeFormat, morningTime, notifyShown: computed(() => (o.notifier ? { state: notifyState(state.notify.on, state.notify.permission), switchOn: notifySwitchOn(state.notify.on, state.notify.permission), full: state.notify.full, words: notifyWords(o.notifier.os) } : null)), quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job,

@@ -172,12 +172,12 @@ const tags: SettingsTag[] = [
     </Variant>
     <Variant title="notifications: the Mac app, on">
       <ThemePair width="900px" height="420px">
-        <SettingsScreen section="notifications" :week-start="1" :workdays="DEFAULT_WORKDAYS" time-format="24h" morning-time="09:00" :notify="{ state: 'on', full: false, words: notifyWords('macOS') }" theme="system" :text-size="17" device-name="Mac" />
+        <SettingsScreen section="notifications" :week-start="1" :workdays="DEFAULT_WORKDAYS" time-format="24h" morning-time="09:00" :notify="{ state: 'on', switchOn: true, full: false, words: notifyWords('macOS') }" theme="system" :text-size="17" device-name="Mac" />
       </ThemePair>
     </Variant>
     <Variant title="notifications: refused by macOS, 12-hour">
       <ThemePair width="900px" height="460px">
-        <SettingsScreen section="notifications" :week-start="1" :workdays="DEFAULT_WORKDAYS" time-format="12h" morning-time="07:30" :notify="{ state: 'refused', full: false, words: notifyWords('macOS') }" theme="system" :text-size="17" device-name="Mac" />
+        <SettingsScreen section="notifications" :week-start="1" :workdays="DEFAULT_WORKDAYS" time-format="12h" morning-time="07:30" :notify="{ state: 'refused', switchOn: true, full: false, words: notifyWords('macOS') }" theme="system" :text-size="17" device-name="Mac" />
       </ThemePair>
     </Variant>
     <Variant title="notifications: in a browser">

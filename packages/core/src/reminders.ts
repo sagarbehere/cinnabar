@@ -61,6 +61,12 @@ export function notifyState(on: boolean, permission: NotifyPermission | null): N
   if (permission === 'denied') return 'refused';
   return on && permission === 'granted' ? 'on' : 'off';
 }
+
+/**
+ * [UI-106] Whether Settings draws *Notify on this device* on: the choice kept on this device, while the OS refuses too
+ * (the owner, 2026-11-18); with no answer from the OS (it forgot one) it reads off, so a tap asks again (D148).
+ */
+export const notifySwitchOn = (on: boolean, permission: NotifyPermission | null): boolean => on && permission !== 'prompt';
 /**
  * [UI-108] How soon after the plan's now a new reminder may fall and still be handed over (R-462): the OS refuses one
  * already past, and the scheduler's calls (the list, withdrawals, one per reminder) take time after the plan is made.

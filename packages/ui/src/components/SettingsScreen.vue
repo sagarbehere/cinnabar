@@ -45,7 +45,7 @@ const props = defineProps<{
   /** [UI-106] The morning summary's time, `HH:MM`, on every device. */
   morningTime: string;
   /** [UI-106] This device's notifications: the switch, what the OS says, its words naming that OS, whether the plan is full; null in a browser ([UI-107]). */
-  notify: { state: NotifyState; full: boolean; words: ReturnType<typeof notifyWords> } | null;
+  notify: { state: NotifyState; switchOn: boolean; full: boolean; words: ReturnType<typeof notifyWords> } | null;
   theme: ThemePreference;
   /** [UI-94] This device's text size, in pixels. */
   textSize: number;
@@ -263,7 +263,7 @@ function onTheme(e: Event) {
         <template v-if="notify">
           <div class="row">
             <span>Notify on this device</span>
-            <CommandSwitch :checked="notify.state === 'on'" label="Notify on this device" on="settings.notifyOn" off="settings.notifyOff" />
+            <CommandSwitch :checked="notify.switchOn" label="Notify on this device" on="settings.notifyOn" off="settings.notifyOff" />
           </div>
           <p v-if="notify.state === 'refused'" class="note error" role="status">
             {{ notify.words.refused }} <CommandButton v-slot="{ label }" command="settings.notifySettings" class="button">{{ label }}</CommandButton>

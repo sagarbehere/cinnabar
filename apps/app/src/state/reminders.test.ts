@@ -49,7 +49,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const t = await createTestStore({ notifier, localState });
     await t.core.task({ title: 'Pay rent', due_date: TOMORROW });
     await t.store.idle();
-    expect([os.asks, os.held.size, t.store.notifyShown.value, t.store.state.notify.permission]).toEqual([0, 0, { state: 'off', full: false, words: notifyWords('macOS') }, null]); // off: macOS isn't asked at a refresh (review F1 of c18cad5)
+    expect([os.asks, os.held.size, t.store.notifyShown.value, t.store.state.notify.permission]).toEqual([0, 0, { state: 'off', switchOn: false, full: false, words: notifyWords('macOS') }, null]); // off: macOS isn't asked at a refresh (review F1 of c18cad5)
 
     await t.store.run('settings.notifyOn');
     await t.store.idle();
@@ -73,22 +73,38 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([os.starts, os.calls]).toEqual([1, []]);
   });
 
-  it('[UI-106] refused by macOS, it stays off and says so; the link opens System Settings', async () => {
+  it('[UI-106] refused by macOS, the switch keeps the choice, nothing is planned and it says so; the link opens System Settings; allowed there, it plans at once, with no second tap (the owner, 2026-11-18)', async () => {
     const { os, notifier } = testNotifier('denied');
     const localState = createMemoryLocalState();
     const t = await createTestStore({ notifier, localState });
+    await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
     await t.store.run('settings.notifyOn');
     await t.store.idle();
-    expect([t.store.state.notify, await readLocal(localState, NOTIFY), os.held.size]).toEqual([{ on: false, permission: 'denied', full: false }, undefined, 0]);
+    expect([t.store.state.notify, await readLocal(localState, NOTIFY), os.held.size]).toEqual([{ on: true, permission: 'denied', full: false }, true, 0]);
+    expect(t.store.notifyShown.value).toMatchObject({ state: 'refused', switchOn: true });
     await t.store.run('settings.notifySettings');
     expect(os.calls).toEqual(['settings']);
+    os.permission = 'granted'; // allowed in System Settings
+    t.store.recheckNotify(); // back in the app
+    await t.store.idle();
+    expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['on', 2, 1]); // tomorrow's summary and the 15:00 reminder; asked once
+  });
+
+  it('[UI-106] the OS allowing notifications never turns the switch on: off, nothing is planned (the owner, 2026-11-18)', async () => {
+    const { os, notifier } = testNotifier();
+    os.permission = 'granted';
+    const t = await createTestStore({ notifier });
+    await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
+    t.store.recheckNotify();
+    await t.store.idle();
+    expect([t.store.notifyShown.value?.switchOn, os.held.size, os.asks]).toEqual([false, 0, 0]);
   });
 
   it('[UI-106] on iOS, Settings’ words name iOS; on the Mac, macOS (ADR 207 decision 3)', async () => {
     const ios = await createTestStore({ notifier: testNotifier('denied', 'iOS').notifier });
     await ios.store.run('settings.notifyOn');
     await ios.store.idle();
-    expect(ios.store.notifyShown.value).toEqual({ state: 'refused', full: false, words: notifyWords('iOS') });
+    expect(ios.store.notifyShown.value).toEqual({ state: 'refused', switchOn: true, full: false, words: notifyWords('iOS') });
     expect(notifyWords('iOS').refused).toBe(`iOS has notifications off for ${APP_DISPLAY_NAME}`);
     const mac = await createTestStore({ notifier: testNotifier().notifier });
     expect(mac.store.notifyShown.value?.words.line).toContain('which macOS keeps outside');
@@ -300,7 +316,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const t = await createTestStore({ notifier, localState });
     await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
     await t.store.idle();
-    expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['off', 0, 0]); // os.permission: 'prompt'
+    expect([t.store.notifyShown.value?.state, t.store.notifyShown.value?.switchOn, os.held.size, os.asks]).toEqual(['off', false, 0, 0]); // os.permission: 'prompt'
     await t.store.run('settings.notifyOn');
     await t.store.idle();
     expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['on', 2, 1]); // tomorrow's summary and the 15:00 reminder
