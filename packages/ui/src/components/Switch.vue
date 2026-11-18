@@ -1,12 +1,15 @@
 <script setup lang="ts">
 // An on/off switch (R-26): a checkbox with the switch role, drawn as a track and a knob. Pinning a
 // view to the sidebar uses it, in the view editor and in Settings → Views ([UI-58]).
-defineProps<{ checked: boolean; label: string }>();
+import { takeSwitchTap } from '../logic/switch-state';
+
+const props = defineProps<{ checked: boolean; label: string }>();
 const emit = defineEmits<{ change: [checked: boolean] }>();
 </script>
 
 <template>
-  <input type="checkbox" role="switch" class="switch" :checked="checked" :aria-label="label" @change="emit('change', ($event.target as HTMLInputElement).checked)" />
+  <!-- It moves only when `checked` does: an action refused leaves it as it was (`takeSwitchTap`). -->
+  <input type="checkbox" role="switch" class="switch" :checked="checked" :aria-label="label" @change="emit('change', takeSwitchTap($event.target as HTMLInputElement, props.checked))" />
 </template>
 
 <style scoped>
