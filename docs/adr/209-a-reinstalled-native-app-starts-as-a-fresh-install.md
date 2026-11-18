@@ -1,6 +1,6 @@
 # 209. A reinstalled native app starts as a fresh install: a phrase left in the keychain is forgotten
 
-- Status: **accepted (by owner, 2026-11-15, in conversation)**: decision 1, "I choose option 1 if a user deletes the app. That's on them."; Q136, "Yes, the Mac should follow the same rule."
+- Status: **accepted (by owner, 2026-11-15, in conversation)**: decision 1, "I choose option 1 if a user deletes the app. That's on them."; Q136, "Yes, the Mac should follow the same rule."; ADR 211 proposes to amend it (a storage cleared by iOS told apart from a reinstall)
 - Date: 2026-11-15
 - Amends: ADR 140 decision 4 (the webview's data cleared, the Keychain item kept), ADR 207 decision 3 (the phrase "survives deleting the app"); narrows B-22 to a joined device before its first sync
 

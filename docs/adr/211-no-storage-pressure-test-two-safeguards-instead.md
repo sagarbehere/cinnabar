@@ -1,0 +1,37 @@
+# 211. No storage-pressure test on iOS; two safeguards instead
+
+- Status: **proposed** (2026-11-18). Decisions 1 and 2 and the aim of decision 3 were settled by the owner in conversation ("skip it with these two safeguards in place"); decision 3's mechanism and words are new here and wait for the owner.
+- Date: 2026-11-18
+- Amends: ADR 207 decision 9 and unit 2 (the storage spike under pressure, B-155, a gate of the phase), ADR 209 (a reinstall starts fresh: a storage cleared by iOS is told apart from it)
+
+## Context
+
+ADR 207 made a storage test a gate of Phase 7: the iPad nearly full, left overnight, then the account opened as it was. Its question: does iOS clear an app's web-view storage (Evolu over OPFS, under `tauri://localhost`) under storage pressure, as Safari may clear a website's? It is undocumented for an app's own WKWebView. The unpressured part passed on the iPad (2026-11-15: a force-quit, a reboot, an update over it). The owner (2026-11-18) finds filling an iPhone or an iPad to near full too cumbersome to do, and the Simulator can't stand in (it shares the Mac's disk and doesn't run iOS's purge).
+
+What a clearing would do today: the database gone, the phrase still in the Keychain, and ADR 209's mark gone with the database (it is kept in the web view's `localStorage`), so the app takes it for a reinstall and starts a new, empty account without a word. With sync on, nothing is lost but what that device hadn't synced yet; the old account is joined again by its phrase.
+
+## Decision
+
+1. **The pressure test is dropped** (the owner, 2026-11-18): B-155 closes; Phase 7's exit no longer waits on it. The risk is taken knowingly, with decisions 2 and 3 against it.
+2. **The native app asks the OS to keep its storage**: `navigator.storage.persist()` at each start, as the web asks ([UI-40], ADR 148), but with nothing shown (ADR 207 decision 3: no keeping ask in the native app). Whether iOS honours it for an app's web view can't be proven without the test; it costs nothing.
+3. **A cleared storage says so, and offers the account back**, instead of a silent new account:
+   - The shell keeps a mark of its own, a small file in the app's data folder (Tauri's `app_data_dir`, outside the web view's storage, inside the app's container), written whenever a phrase is kept and removed when one is forgotten. iOS deletes the folder with the app; it leaves it when it clears web data.
+   - At start, a phrase in the Keychain with no storage of this install (ADR 209's test): with the shell's mark there, the storage was cleared, not the app reinstalled. The app then shows, before opening anything: **"This device’s data was cleared, by iOS or by you. Your account is still on the relay and your other devices."** with *Open my account again* (the same phrase, an empty database, which syncs back; Enter) and *Start a new account* (ADR 209's fresh start). Without the shell's mark, ADR 209 stands: a reinstall starts fresh.
+   - On the Mac, deleting the app keeps both its web data and its data folder, so the screen shows only when the web data alone was cleared.
+
+## Consequences
+
+- An account that never synced (no relay) can't be filled back: *Open my account again* opens it empty; the screen's words say where the account still is only when it syncs (the words change to "This device’s data was cleared, and this account never synced, so its tasks can’t come back." with *Start a new account* alone).
+- One more file the shell owns; ADR 209's `localStorage` mark stays for the browser and as the web view's own record.
+
+## Where this lives
+
+The shell's mark: `apps/app/src-tauri/src/lib.rs` beside `keep_phrase`/`forget_phrase`; the start's decision: `apps/app/src/account-key.ts` (`keychainPhrases`); the screen: a new start-up screen in `apps/app`, its words in core; the persist call: `apps/app/src/main.ts` through `host.ts`. Spec: [SYNC-21], [UI-40], a new [UI-nn] for the screen.
+
+## Sync impact
+
+None: the account and the relay are untouched; *Open my account again* is ADR 209's old reopening of a kept phrase on an empty database, which syncs back as a joined device does.
+
+## Revisit if
+
+A device shows the screen in real use (then iOS does clear app web views, and the storage needs moving out of the web view), or Apple documents the policy.
