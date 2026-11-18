@@ -21,7 +21,8 @@ test.describe('row chips', () => {
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Properties' }).click();
     await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /^Notes/ }).click(); // ADR 206: its panel
-    await screen.getByRole('checkbox', { name: 'Notes: show as a chip by default' }).uncheck();
+    await screen.getByRole('checkbox', { name: 'Notes: show as a chip by default' }).click(); // moves once written (`takeCheckboxTap`)
+    await expect(screen.getByRole('checkbox', { name: 'Notes: show as a chip by default' })).not.toBeChecked();
     await page.keyboard.press('Escape');
     await expect(row(page, 'Send invoice')).toBeVisible();
     await expect(hasNotes).toHaveCount(0);
@@ -41,7 +42,8 @@ test.describe('row chips', () => {
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Properties' }).click();
     await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /^Repeats/ }).click(); // ADR 206: its panel
-    await screen.getByRole('checkbox', { name: 'Repeats: show as a chip by default' }).uncheck();
+    await screen.getByRole('checkbox', { name: 'Repeats: show as a chip by default' }).click(); // moves once written (`takeCheckboxTap`)
+    await expect(screen.getByRole('checkbox', { name: 'Repeats: show as a chip by default' })).not.toBeChecked();
     await page.keyboard.press('Escape');
     await expect(row(page, task)).toBeVisible();
     await expect(shown).toHaveCount(0);

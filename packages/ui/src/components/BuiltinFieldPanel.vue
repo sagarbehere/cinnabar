@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [PROP-04] ADR 206: a built-in field in Settings → Properties' panel: its name and type as text, with why they can't
 // change; its two settings as the boxes a property has ([PROP-17], [PROP-13]); and how filters and quick entry write it.
+import { takeCheckboxTap } from '../logic/checkbox-tap';
 import { CHIP_TEXT, INHERITED_TEXT } from '@cinnabar/core';
 import { LOCKED_TEXT, type BuiltinPropertyRow } from '../logic/fields';
 import { useCommand } from '../logic/key-hints';
@@ -36,7 +37,7 @@ const { run } = useCommand();
       <label class="toggle">
         <input
           type="checkbox" :checked="chip" :aria-label="`${field.name}: ${CHIP_TEXT.toLowerCase()}`"
-          @change="run('settings.setBuiltinChip', { args: { field: field.chip, chip: ($event.target as HTMLInputElement).checked } })"
+          @change="run('settings.setBuiltinChip', { args: { field: field.chip, chip: takeCheckboxTap($event.target as HTMLInputElement, chip) } })"
         />
         {{ CHIP_TEXT }}
       </label>
@@ -45,7 +46,7 @@ const { run } = useCommand();
     <label v-if="field.field" class="toggle">
       <input
         type="checkbox" :checked="inherited" :aria-label="`${field.name} ${INHERITED_TEXT.toLowerCase()}`"
-        @change="run('settings.setInherited', { args: { field: field.field, inherited: ($event.target as HTMLInputElement).checked } })"
+        @change="run('settings.setInherited', { args: { field: field.field, inherited: takeCheckboxTap($event.target as HTMLInputElement, inherited) } })"
       />
       {{ INHERITED_TEXT }} (a subtask without its own value takes its parent’s)
     </label>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-21] The view editor's Layout section (R-158, split from ViewEditor.vue): how the list is shown, grouped,
 // sorted and nested. It edits the editor's session, as ChipChooser does.
+import { takeCheckboxTap } from '../logic/checkbox-tap';
 import type { SchemaContext } from '@cinnabar/filter';
 import { computed } from 'vue';
 import { groupOption, groupOptions, sortableFields } from '../logic/editor';
@@ -42,7 +43,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
         <!-- [VIEW-20] ADR 203: by hand, the tasks at a time today first -->
         <span v-if="!sortFields.length" class="times">
           <label class="subtasks">
-            <input type="checkbox" :checked="timesFirst !== undefined" @change="e.setTimesFirst(($event.target as HTMLInputElement).checked ? 'asc' : undefined)" />
+            <input type="checkbox" :checked="timesFirst !== undefined" @change="e.setTimesFirst(takeCheckboxTap($event.target as HTMLInputElement, timesFirst !== undefined) ? 'asc' : undefined)" />
             Times first
           </label>
           <select v-if="timesFirst" :value="timesFirst" class="form-control" aria-label="Times first order" @change="e.setTimesFirst(selected($event) as 'asc' | 'desc')">
@@ -59,7 +60,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
         </span>
         <button type="button" class="text-button add-button press-box" @click="e.addSort(SORT_FIELDS)">+ Sort</button>
         <label v-if="sortFields.length" class="subtasks">
-          <input type="checkbox" :checked="sortsSubtasks" @change="e.setSortsSubtasks(($event.target as HTMLInputElement).checked)" />
+          <input type="checkbox" :checked="sortsSubtasks" @change="e.setSortsSubtasks(takeCheckboxTap($event.target as HTMLInputElement, sortsSubtasks))" />
           Sort subtasks too
         </label>
       </div>
@@ -75,7 +76,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
     <div class="field">
       <span aria-hidden="true" />
       <label class="subtasks">
-        <input type="checkbox" :checked="showsCount" @change="e.setShowsCount(($event.target as HTMLInputElement).checked)" />
+        <input type="checkbox" :checked="showsCount" @change="e.setShowsCount(takeCheckboxTap($event.target as HTMLInputElement, showsCount))" />
         Show count in sidebar
       </label>
     </div>

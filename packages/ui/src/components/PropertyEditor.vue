@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Edits one custom property value, by type. Selects open the picker; others edit in place.
+import { takeCheckboxTap } from '../logic/checkbox-tap';
 import { formatValue, notAValueNote, parseValue } from '@cinnabar/core';
 import type { PropId, PropertyType } from '@cinnabar/filter';
 import { computed, ref, useId, watch } from 'vue';
@@ -85,7 +86,7 @@ const text = computed(() => paneText(props.field));
     <span v-else class="placeholder">{{ text.empty }}</span>
   </CommandButton>
   <label v-else-if="field.type === 'boolean'" class="bool">
-    <input type="checkbox" :aria-label="field.name" :checked="field.value === true" :indeterminate="mixed" @change="emit('set', ($event.target as HTMLInputElement).checked, subject)" />
+    <input type="checkbox" :aria-label="field.name" :checked="field.value === true" :indeterminate="mixed" @change="emit('set', takeCheckboxTap($event.target as HTMLInputElement, field.value === true, mixed), subject)" />
   </label>
   <input
     v-else

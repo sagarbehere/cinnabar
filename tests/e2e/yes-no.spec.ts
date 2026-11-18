@@ -12,7 +12,7 @@ test('[PROP-21] the detail pane ticks a yes, and unticking saves no', async ({ a
   await row(page, 'Renew car insurance').dblclick();
   const box = taskPane(page).getByRole('checkbox', { name: 'Urgent' });
   await expect(box).toBeChecked(); // bug 1: a yes showed unticked
-  await box.uncheck();
+  await box.click(); // the box moves once the write is read back (`takeCheckboxTap`), so not Playwright's `uncheck()`, which wants it at once
   await expect.poll(() => urgent(page)).toBe(false);
   await expect(box).not.toBeChecked();
 });

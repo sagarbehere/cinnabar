@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Settings → Properties (mock: paper-properties). Built-in fields are listed and open in the panel, locked ([PROP-04], ADR 206).
+import { takeCheckboxTap } from '../logic/checkbox-tap';
 import { computed, ref } from 'vue';
 import { CHIP_TEXT, FLAGGED_KEY_TEXT, INHERITED_TEXT, plural, SET_WITH_P_TEXT, type CommandArgs } from '@cinnabar/core';
 import { optionColor, PROPERTY_TYPES, typeLabel, type PropId, type PropertyType, type SettingsField } from '@cinnabar/filter';
@@ -185,12 +186,12 @@ function onType(e: Event) {
       </template>
 
       <label class="toggle">
-        <input type="checkbox" :checked="selected.show_as_chip" @change="update(selected.id, { showAsChip: ($event.target as HTMLInputElement).checked })" />
+        <input type="checkbox" :checked="selected.show_as_chip" @change="update(selected.id, { showAsChip: takeCheckboxTap($event.target as HTMLInputElement, selected.show_as_chip) })" />
         {{ CHIP_TEXT }}
       </label>
       <p class="note">{{ selected.chipNote }}</p>
       <label class="toggle">
-        <input type="checkbox" :checked="selected.inherited" @change="update(selected.id, { inherited: ($event.target as HTMLInputElement).checked })" />
+        <input type="checkbox" :checked="selected.inherited" @change="update(selected.id, { inherited: takeCheckboxTap($event.target as HTMLInputElement, selected.inherited) })" />
         {{ INHERITED_TEXT }} (a subtask without its own value takes its parent’s)
       </label>
       <label v-if="!selected.problem" class="toggle">
