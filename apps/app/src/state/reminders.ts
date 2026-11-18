@@ -94,7 +94,7 @@ export function createReminders(d: RemindersDeps) {
   /**
    * [UI-106] The switch. Turning it on asks the OS outside the queue, as its dialog waits for the person (ADR 177, as
    * keeping's ask); the answer is kept, and the plan made, in a job of its own. The switch is kept on whatever the OS
-   * answers (the owner, 2026-11-18): refused, nothing is planned and Settings says why, and allowed later in the OS's
+   * answers but none (the owner, 2026-11-18): refused, nothing is planned and Settings says why, and allowed later in the OS's
    * settings, it plans then (`shown`).
    */
   const setNotify = (on: boolean): void => {
@@ -103,6 +103,9 @@ export function createReminders(d: RemindersDeps) {
     notifier.ask().then(
       (permission) => d.post(async () => {
         state.notify.permission = permission;
+        // review F3 of d035723: no answer (the ask dismissed) keeps nothing: kept on, the switch would read off (D148) and
+        // turn itself on when the OS later allowed, which the owner ruled out
+        if (permission === 'prompt') return;
         await writeLocal(d.localState, NOTIFY, true);
         await plan();
       }, 'Turn notifications on'),

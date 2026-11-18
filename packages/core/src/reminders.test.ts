@@ -286,7 +286,7 @@ describe('[UI-110] a click', () => {
   it('[UI-106] notifications on only when kept on and allowed; refused whatever the switch; kept on with no answer from the OS reads off (R-456, D148)', () => {
     expect([notifyState(true, 'granted'), notifyState(false, 'granted'), notifyState(true, 'denied'), notifyState(false, 'denied'), notifyState(true, 'prompt'), notifyState(true, null)])
       .toEqual(['on', 'off', 'refused', 'refused', 'off', 'off']);
-    // the owner, 2026-11-18: the switch shows the choice kept, while the OS refuses too; with no answer from the OS, off (D148)
+    // the owner, 2026-11-18: the switch shows the choice kept, while the OS refuses too and before its answer is read; when the OS says it has none, off (D148)
     expect([notifySwitchOn(true, 'granted'), notifySwitchOn(true, 'denied'), notifySwitchOn(true, null), notifySwitchOn(true, 'prompt'), notifySwitchOn(false, 'granted'), notifySwitchOn(false, 'denied')]).toEqual([true, true, true, false, false, false]);
   });
 });

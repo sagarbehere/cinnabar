@@ -64,7 +64,8 @@ export function notifyState(on: boolean, permission: NotifyPermission | null): N
 
 /**
  * [UI-106] Whether Settings draws *Notify on this device* on: the choice kept on this device, while the OS refuses too
- * (the owner, 2026-11-18); with no answer from the OS (it forgot one) it reads off, so a tap asks again (D148).
+ * and before its answer is read (`null`) (the owner, 2026-11-18); when the OS says it has no answer (it forgot one:
+ * `prompt`) it reads off, so a tap asks again (D148).
  */
 export const notifySwitchOn = (on: boolean, permission: NotifyPermission | null): boolean => on && permission !== 'prompt';
 /**

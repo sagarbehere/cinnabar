@@ -90,6 +90,31 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['on', 2, 1]); // tomorrow's summary and the 15:00 reminder; asked once
   });
 
+  it('[UI-106] turned off while refused: kept off, every reminder withdrawn, the refusal still said (review F1 of d035723)', async () => {
+    const { os, notifier } = testNotifier('denied');
+    const localState = createMemoryLocalState();
+    const t = await createTestStore({ notifier, localState });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    await t.store.run('settings.notifyOff');
+    await t.store.idle();
+    expect([await readLocal(localState, NOTIFY), t.store.notifyShown.value?.switchOn, t.store.notifyShown.value?.state, os.held.size]).toEqual([false, false, 'refused', 0]);
+  });
+
+  it('[UI-106] an ask the OS gives no answer to keeps nothing: the OS allowing later doesn’t turn the switch on (review F3 of d035723)', async () => {
+    const { os, notifier } = testNotifier('prompt');
+    const localState = createMemoryLocalState();
+    const t = await createTestStore({ notifier, localState });
+    await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    expect([await readLocal(localState, NOTIFY), t.store.notifyShown.value?.switchOn]).toEqual([undefined, false]);
+    os.permission = 'granted';
+    t.store.recheckNotify();
+    await t.store.idle();
+    expect([t.store.notifyShown.value?.switchOn, os.held.size]).toEqual([false, 0]);
+  });
+
   it('[UI-106] the OS allowing notifications never turns the switch on: off, nothing is planned (the owner, 2026-11-18)', async () => {
     const { os, notifier } = testNotifier();
     os.permission = 'granted';
