@@ -111,6 +111,7 @@ export {
 } from './creating-help';
 export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-filter';
 export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProblem } from './problems';
+export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from './cleared-storage';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';
 export { groupBy } from './group-by';
 export { previewTypeChange, propertyUsage } from './properties';

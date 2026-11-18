@@ -4,7 +4,8 @@ import { createApp } from 'vue';
 import '@cinnabar/ui/styles.css';
 import App from './App.vue';
 import { hearDoubleTaps } from './double-tap';
-import { resolveHost } from './host';
+import { keepNativeStorage, resolveHost } from './host';
+import { logRaw } from './errors';
 import { createPageLife } from './page-life';
 import { startServiceWorker } from './service-worker';
 
@@ -14,6 +15,7 @@ const life = createPageLife({ doc: document, win: window, locks: navigator.locks
 hearDoubleTaps(document);
 // R-443: what this app runs in and offers, once, before anything decides by it.
 const host = await resolveHost(navigator);
+keepNativeStorage(host, navigator.storage, logRaw); // [UI-40] ADR 211: a native app asks, silently
 // [UI-39] [UI-81] The service worker, and the new versions it reports to the app; looked for again when the window is shown.
 const updates = startServiceWorker(host, { shown: life.shown, onShown: life.onShown, onHidden: life.onHidden, reload: () => location.reload() });
 createApp(App, { host, updates, life }).mount('#app');

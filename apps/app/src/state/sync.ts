@@ -17,6 +17,8 @@ export interface SyncAccount {
   phrase: string;
   /** [SYNC-15] [UI-78] [UI-79] Connects through the relay, or closes the connection (null): `connectionFor`'s answer (ADR 167). */
   follow: (relay: string | null) => void;
+  /** [UI-111] ADR 211: the relay this device syncs through, or none, for the shell's mark, which a cleared storage leaves. */
+  remember: (relay: string | null) => Promise<void>;
   /** [UI-77] Its id, which the relay sees as its owner id. */
   accountId: string;
   /** [UI-76] Calls `listener` with its sync status now and on every change. Returns how to stop. */
@@ -87,11 +89,15 @@ export function createSync(d: SyncDeps) {
 
   const { ui, device } = commandActions(d, follow);
 
-  /** ADR 167: how this device syncs, as another window (or this one) kept it: the connection and Settings → Sync follow, inside a job. */
+  /**
+   * ADR 167: how this device syncs, as another window (or this one) kept it: the connection, Settings → Sync and the
+   * shell's mark ([UI-111]) follow, inside a job; once after the start too, for a mark from before the relay was in it.
+   */
   async function follow() {
     const sync = await readSync(d.localState);
     d.account.follow(connectionFor(sync));
     Object.assign(state.sync, { relay: sync?.relay ?? null, paused: sync?.paused ?? false });
+    await d.account.remember(sync?.relay ?? null);
   }
 
   /** ADR 057: a step of the one refresh: whether the account holds a task, for the empty list's hint (none while it syncs). */
@@ -102,7 +108,7 @@ export function createSync(d: SyncDeps) {
   const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus, timeZone: () => d.core.clock.timeZone, timeFormat: d.timeFormat, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
   d.onRefresh(reload); // [UI-23] the empty list's hint
   d.localState.onChange(() => d.post(follow, 'Follow this device’s sync')); // ADR 167
-  return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode };
+  return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode, follow };
 }
 
 /** Starts the copy while the key or click is being handled (a browser allows it only then, ADR 144), then says so in turn. */

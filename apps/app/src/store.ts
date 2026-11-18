@@ -264,7 +264,7 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
-  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, showList, countViews, refresh, minuteTurn, updates, listenForClicks: reminders.listen, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
+  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, followSync: sync.follow, showList, countViews, refresh, minuteTurn, updates, listenForClicks: reminders.listen, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, heldIds, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
@@ -293,10 +293,13 @@ export type AppStore = Awaited<ReturnType<typeof createAppStore>>;
 /** ADR 159 decision 4: the queue's first job; ADR 181: it shows the list, and the counts, then the repairs, are the jobs after it. */
 function startJob(o: Pick<AppOptions, 'newAccount' | 'storage'>, d: Pick<SectionDeps, 'core' | 'post'> & {
   changes: ChangeTracker; keeping: { start: () => Promise<void> }; showList: () => Promise<void>; countViews: () => Promise<void>;
+  /** ADR 167's one reader of how this device syncs ([UI-111]: the shell's mark brought in line once a start). */
+  followSync: () => Promise<void>;
 }) {
   return async () => {
     if (o.newAccount) await seedNewAccount(d.core); // ADR 083: seeds only a new account
     d.post(d.countViews, 'Count the views'); // ADR 181 decision 4: the page draws when this job ends, so the counts come next
+    d.post(d.followSync, 'Follow this device’s sync'); // [UI-111] after the counts: the page first
     d.changes.start((l) => o.storage.onChange(l)); // after start's own writes; ADR 181: the repairs after the counts, the list shown first
     await d.keeping.start(); // [UI-40] a joined account's note, and what the browser says
     await d.showList();

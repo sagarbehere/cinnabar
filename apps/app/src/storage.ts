@@ -6,7 +6,7 @@ import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import { deleteDatabaseWeb, isRecoveryPhrase, openEvoluWeb, type DeleteRefusal, type OpenedEvolu } from '@cinnabar/storage/evolu/web';
 import { ERASE_RETRY_MS, ERASE_WAIT_MS, timerNow, windowTimers } from '@cinnabar/ui/logic';
-import type { PhraseStore } from './account-key';
+import type { AccountStart, ClearedPhrase, PhraseStore } from './account-key';
 import { logRaw, reasonOf } from './errors';
 import { ERROR_LOG } from './fault-log';
 import type { SyncAccount } from './state/sync';
@@ -16,17 +16,22 @@ import type { SyncAccount } from './state/sync';
  * built-in views are written only into a new account ([VIEW-02], ADR 083). A new account's phrase is
  * kept ([SYNC-21], `phrases`) only by `keep()`, called once the account is set up: a first launch that
  * stops before then starts again as a new account, rather than leaving one that was never seeded.
+ * [UI-111] ADR 211: a phrase whose storage was cleared opens as `askCleared` answers, before anything else: reopened, its
+ * relay set as a join sets it (unpaused, ADR 160) and kept again by `keep()`; or a first launch.
  */
-export async function openStorage(onFault: (fault: StorageFault | null) => void, phrases: PhraseStore) {
-  const mnemonic = await phrases.read();
+export async function openStorage(onFault: (fault: StorageFault | null) => void, phrases: PhraseStore, askCleared: (cleared: ClearedPhrase) => Promise<AccountStart>) {
+  const found = await phrases.read();
+  const start: AccountStart = found.kind === 'cleared' ? await askCleared(found) : found;
+  const mnemonic = start.kind === 'none' ? undefined : start.phrase;
   const opened = await openEvoluWeb({ appName: STORAGE_NAME, faults: { onFault, onError: (e) => logRaw(ERROR_LOG, e) }, ...(mnemonic ? { mnemonic } : {}) });
+  if (start.kind === 'reopened') await setRelay(opened.localState, start.relay);
   const sync = await readSync(opened.localState);
   const connection = syncConnection(opened);
   connection.follow(connectionFor(sync)); // none: local-only, no connection ([SYNC-04]); [UI-78] a pause lasts until resumed
   const keep = async () => {
-    if (!mnemonic) await phrases.keep(opened.mnemonic);
+    if (start.kind !== 'kept') await phrases.keep(opened.mnemonic, start.kind === 'reopened' ? start.relay : null);
   };
-  return { ...opened, relay: sync?.relay ?? null, paused: sync?.paused ?? false, connection, created: !mnemonic, keep };
+  return { ...opened, relay: sync?.relay ?? null, paused: sync?.paused ?? false, connection, created: start.kind === 'none', keep };
 }
 
 /**
@@ -54,14 +59,15 @@ function syncConnection(opened: { syncThrough: (relay: string) => () => void }) 
 export async function joinAccount(typed: { phrase: string; relay: string }, o: { current: string; phrases: PhraseStore; local: Pick<LocalState, 'get'> }): Promise<void> {
   const plan = joinPlan({ ...typed, current: o.current }, isRecoveryPhrase);
   const joined = await openEvoluWeb({ appName: STORAGE_NAME, mnemonic: plan.phrase });
+  let relay: string;
   try {
     await carryDeviceState(o.local, joined.localState);
-    await setRelay(joined.localState, plan.relay);
+    relay = await setRelay(joined.localState, plan.relay);
     await askToKeepOnOpen(joined.localState); // [UI-40] the reload would end the browser's question: the joined account asks
   } finally {
     await joined.dispose();
   }
-  await o.phrases.keep(plan.phrase);
+  await o.phrases.keep(plan.phrase, relay); // [UI-111] the shell's mark with the relay it syncs through
 }
 
 /**
@@ -76,7 +82,7 @@ export function syncAccount(
   followErase(host.signal, opened, host);
   return {
     phrase: opened.mnemonic, relay: opened.relay, paused: opened.paused, copy: host.copy, accountId: opened.accountId, watchSyncStatus: opened.watchSyncStatus,
-    follow: opened.connection.follow,
+    follow: opened.connection.follow, remember: phrases.remember,
     join: async (phrase, relay) => {
       await joinAccount({ phrase, relay }, { current: opened.mnemonic, phrases, local: opened.localState });
       host.reload();
@@ -148,7 +154,7 @@ export async function eraseAccount(o: {
     throw failed.error;
   }
   o.signal.send('erasing');
-  const end: EraseEnd | null = (await letGoAndDelete(o)) ?? (await o.phrases.keep(fresh.mnemonic).then(() => null, (error: unknown) => ({ reason: 'unfinished', error }) as const));
+  const end: EraseEnd | null = (await letGoAndDelete(o)) ?? (await o.phrases.keep(fresh.mnemonic, null).then(() => null, (error: unknown) => ({ reason: 'unfinished', error }) as const));
   if (end) {
     o.signal.send('not-erased'); // no new phrase kept: they reload onto this device's phrase as it is
     await forget(fresh.databaseName);

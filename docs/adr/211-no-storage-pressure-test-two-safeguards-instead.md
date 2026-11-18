@@ -1,6 +1,6 @@
 # 211. No storage-pressure test on iOS; two safeguards instead
 
-- Status: **accepted (by owner, 2026-11-18, in conversation)**: decisions 1 and 2 ("skip it with these two safeguards in place"), and decision 3 as written ("Yes, I accept the ADR as written"), with a Help page on removing Cinnabar from a Mac, its data included.
+- Status: **accepted (by owner, 2026-11-18, in conversation)**: decisions 1 and 2 ("skip it with these two safeguards in place"), and decision 3 as written ("Yes, I accept the ADR as written"), with a Help page on removing Cinnabar from a Mac, its data included. Amended the same day (by owner, 2026-11-18, in conversation): the shell's mark keeps the account's relay (decision 3's last bullet), since the relay is kept in the web view's storage and goes with it.
 - Date: 2026-11-18
 - Amends: ADR 207 decision 9 and unit 2 (the storage spike under pressure, B-155, a gate of the phase), ADR 209 (a reinstall starts fresh: a storage cleared by iOS is told apart from it)
 
@@ -18,6 +18,7 @@ What a clearing would do today: the database gone, the phrase still in the Keych
    - The shell keeps a mark of its own, a small file in the app's data folder (Tauri's `app_data_dir`, outside the web view's storage, inside the app's container), written whenever a phrase is kept and removed when one is forgotten. iOS deletes the folder with the app; it leaves it when it clears web data.
    - At start, a phrase in the Keychain with no storage of this install (ADR 209's test): with the shell's mark there, the storage was cleared, not the app reinstalled. The app then shows, before opening anything: **"This device’s data was cleared, by iOS or by you. Your account is still on the relay and your other devices."** with *Open my account again* (the same phrase, an empty database, which syncs back; Enter) and *Start a new account* (ADR 209's fresh start). Without the shell's mark, ADR 209 stands: a reinstall starts fresh.
    - On the Mac, deleting the app keeps both its web data and its data folder, so the screen shows only when the web data alone was cleared.
+   - **The mark keeps this account's relay, or none** (the owner's choice, 2026-11-18, of the two put: this, or *Open my account again* opening Join with the phrase filled in for the person to type the relay). The relay is kept in the web view's storage (`LocalState`, ADR 160), so a clearing takes it too: without it, *Open my account again* would open the account empty and never sync, and the screen couldn't tell which words to show. The address isn't secret (the phrase is, and stays in the Keychain). The mark is written with the relay whenever a phrase is kept (a join's relay; none for a first launch or an erase) and whenever this device's relay changes (set, changed, removed; a pause keeps it), and once at a start where it differs, so an install from before the mark gets one. *Open my account again* opens the phrase and syncs through the mark's relay, unpaused, as a join does (ADR 160). No relay in the mark: the words of the Consequences, with *Start a new account* alone.
 
 ## Consequences
 
@@ -26,11 +27,11 @@ What a clearing would do today: the database gone, the phrase still in the Keych
 
 ## Where this lives
 
-The shell's mark: `apps/app/src-tauri/src/lib.rs` beside `keep_phrase`/`forget_phrase`; the start's decision: `apps/app/src/account-key.ts` (`keychainPhrases`); the screen: a new start-up screen in `apps/app`, its words in core; the persist call: `apps/app/src/main.ts` through `host.ts`. Spec: [SYNC-21], [UI-40], a new [UI-nn] for the screen.
+The shell's mark: `apps/app/src-tauri/src/lib.rs` beside `keep_phrase`/`forget_phrase` (a file per origin under `app_data_dir`, its text core's: `shellMarkText`, `readShellMark`); written by `keychainPhrases`' `keep` and `remember`, the latter called by sync's one reader (`follow`, ADR 167); the start's decision: `apps/app/src/account-key.ts` (`keychainPhrases`); the screen: a new start-up screen in `apps/app`, its words in core; the persist call: `apps/app/src/main.ts` through `host.ts`. Spec: [SYNC-21], [UI-40], a new [UI-nn] for the screen.
 
 ## Sync impact
 
-None: the account and the relay are untouched; *Open my account again* is ADR 209's old reopening of a kept phrase on an empty database, which syncs back as a joined device does.
+None: the account and the relay are untouched; *Open my account again* is ADR 209's old reopening of a kept phrase on an empty database, with the relay the mark kept set as a join sets it, so it syncs back as a joined device does; nothing is seeded, as the account isn't new ([VIEW-02]).
 
 ## Revisit if
 

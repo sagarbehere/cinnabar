@@ -1,6 +1,7 @@
 // The native shell, on the Mac and on iOS (ADR 207): one window hosting the web UI. All app logic lives in the TypeScript
 // packages; the shell adds only what a webview can't do: keeping the account's recovery phrase in the Keychain
-// ([SYNC-21], ADR 140), and reminders scheduled with the notification centre ([UI-108], ADR 200 decision 49).
+// ([SYNC-21], ADR 140) and its mark outside the webview's storage ([UI-111], ADR 211), and reminders scheduled with
+// the notification centre ([UI-108], ADR 200 decision 49).
 // `cfg(apple)` (build.rs) is where the commands and the notifications plugin are compiled in: macOS and iOS; the
 // Keychain's crates are one set per OS (`keyring` on macOS, the Security framework's own on iOS: `keychain_ios.rs`).
 
@@ -66,6 +67,45 @@ mod phrase {
     let (service, account) = item(&app, &origin);
     keychain::forget(&service, &account)
   }
+
+  /// [UI-111] ADR 211: the shell's mark, one file per origin in the app's data folder, outside the web view's storage:
+  /// iOS removes it with the app, never when it clears web data. Its text is core's (`shellMarkText`); the shell only keeps it.
+  fn mark_file(app: &tauri::AppHandle, origin: &str) -> Result<std::path::PathBuf, String> {
+    use tauri::Manager;
+    let name: String = origin.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("account-marks").join(name))
+  }
+
+  /// The mark's text, or none when there is no mark; any other failure is an error, never none.
+  #[tauri::command]
+  pub fn read_mark(app: tauri::AppHandle, origin: String) -> Result<Option<String>, String> {
+    match std::fs::read_to_string(mark_file(&app, &origin)?) {
+      Ok(text) => Ok(Some(text)),
+      Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+      Err(e) => Err(e.to_string()),
+    }
+  }
+
+  /// Written whole or not at all: a file beside it, then renamed over it.
+  #[tauri::command]
+  pub fn keep_mark(app: tauri::AppHandle, origin: String, text: String) -> Result<(), String> {
+    let file = mark_file(&app, &origin)?;
+    let dir = file.parent().ok_or("the mark's file has a folder")?;
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let next = file.with_extension("next");
+    std::fs::write(&next, text).map_err(|e| e.to_string())?;
+    std::fs::rename(&next, &file).map_err(|e| e.to_string())
+  }
+
+  /// Removed with the phrase it marks; none is fine.
+  #[tauri::command]
+  pub fn forget_mark(app: tauri::AppHandle, origin: String) -> Result<(), String> {
+    match std::fs::remove_file(mark_file(&app, &origin)?) {
+      Ok(()) => Ok(()),
+      Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+      Err(e) => Err(e.to_string()),
+    }
+  }
 }
 
 /// [UI-106] System Settings' Notifications pane, where a refusal is changed: its fixed address, opened by macOS's `open`.
@@ -120,7 +160,7 @@ pub fn run() {
   #[cfg(apple)]
   let builder = builder.plugin(tauri_plugin_notifications::init());
   #[cfg(apple)]
-  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, open_notification_settings]);
+  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, phrase::read_mark, phrase::keep_mark, phrase::forget_mark, open_notification_settings]);
   #[cfg(not(apple))]
   let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);
   builder.run(tauri::generate_context!()).expect("error while running the app");

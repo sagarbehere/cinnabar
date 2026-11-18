@@ -159,6 +159,26 @@ describe('pausing and removing sync (ADR 145)', () => {
   });
 });
 
+describe('the shell’s mark (ADR 211)', () => {
+  it('[UI-111] is told this device’s relay once after the start, then whenever it is set, paused (kept) or removed (told again as each window follows: the phrase store writes only a difference)', async () => {
+    const { store, account } = await dialogStore();
+    await store.idle();
+    expect(account.marks).toEqual([null]); // local-only: an install from before the relay was in the mark gets one
+    await store.run('sync.setUp');
+    store.sync.actions.choose('sync');
+    store.sync.actions.checkRelay('wss://sync.example.com');
+    await store.sync.actions.start('wss://sync.example.com');
+    await store.runControl('sync.pause', {});
+    await store.idle();
+    expect(account.marks.at(-1)).toBe('wss://sync.example.com'); // a pause keeps the relay
+    await store.run('sync.remove');
+    await store.sync.actions.removeSync();
+    await store.idle();
+    const changes = account.marks.filter((relay, i) => i === 0 || relay !== account.marks[i - 1]);
+    expect([changes, account.marks.at(-1)]).toEqual([[null, 'wss://sync.example.com', null], null]);
+  });
+});
+
 describe('two windows on one device (ADR 167)', () => {
   const RELAY = 'wss://sync.example.com';
   /** Two stores on one device's local state, each with its own connection, as two browser windows are. */

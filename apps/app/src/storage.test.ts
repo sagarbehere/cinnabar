@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeleteRefusal } from '@cinnabar/storage/evolu/web';
 import { ERASE_HELD } from '@cinnabar/core';
-import { browserPhrases } from './account-key';
+import { browserPhrases, type PhraseStore } from './account-key';
 import type { EraseNews } from './storage';
 
 // [VIEW-02] ADR 083: a new account's recovery phrase is kept only once the account is set up.
@@ -33,6 +33,10 @@ const refusals = new Map<string, DeleteRefusal>();
 /** …or the error it throws (a browser without the origin-private file system). */
 const throws = new Map<string, Error>();
 
+/** A browser's storage is never found cleared ([UI-111] is a native app's): its phrase goes with it. */
+const notCleared = async (): Promise<never> => {
+  throw new Error('Only a native app finds its storage cleared.');
+};
 const stored = new Map<string, string>();
 const phrases = browserPhrases({ getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) });
 beforeEach(() => {
@@ -47,47 +51,87 @@ beforeEach(() => {
 describe('opening the account (ADR 083)', () => {
   it('[VIEW-02] a new account is created, but its phrase is kept only by keep(): a first launch that stops before then starts again as new', async () => {
     const { openStorage } = await import('./storage');
-    const first = await openStorage(() => {}, phrases);
+    const first = await openStorage(() => {}, phrases, notCleared);
     expect(first.created).toBe(true);
     expect(stored.size).toBe(0); // interrupted here: nothing kept
-    expect((await openStorage(() => {}, phrases)).created).toBe(true);
+    expect((await openStorage(() => {}, phrases, notCleared)).created).toBe(true);
     await first.keep();
-    const again = await openStorage(() => {}, phrases);
+    const again = await openStorage(() => {}, phrases, notCleared);
     expect([again.created, again.mnemonic]).toEqual([false, 'new phrase']);
     await again.keep(); // keeping an account that was opened changes nothing
     expect([...stored.values()]).toEqual(['new phrase']);
   });
 });
 
+describe('a cleared storage (ADR 211)', () => {
+  /** A native app's phrase store that finds its storage cleared, its keeps recorded. */
+  function clearedStore(relay: string | null) {
+    const keeps: [string, string | null][] = [];
+    const store: PhraseStore = {
+      read: async () => ({ kind: 'cleared', phrase: 'kept words', mark: { relay }, os: 'iOS', forget: async () => undefined }),
+      keep: async (phrase, kept) => void keeps.push([phrase, kept]),
+      remember: async () => undefined,
+    };
+    return { store, keeps };
+  }
+
+  it('[UI-111] [VIEW-02] asked before anything opens; *Open my account again* opens the phrase, unseeded, syncing through the mark’s relay unpaused, and keeps it again', async () => {
+    const { openStorage } = await import('./storage');
+    const t = clearedStore('wss://sync.example.com');
+    const asked: string[] = [];
+    const opened = await openStorage(() => {}, t.store, async (cleared) => {
+      asked.push(`${cleared.phrase}, opened: ${opens.length}`);
+      return { kind: 'reopened', phrase: cleared.phrase, relay: 'wss://sync.example.com' };
+    });
+    expect(asked).toEqual(['kept words, opened: 0']);
+    expect([opened.mnemonic, opened.created, opened.relay, opened.paused, synced]).toEqual(['kept words', false, 'wss://sync.example.com', false, ['wss://sync.example.com']]);
+    expect(t.keeps).toEqual([]);
+    await opened.keep(); // ADR 209's local mark again, and the shell's
+    expect(t.keeps).toEqual([['kept words', 'wss://sync.example.com']]);
+  });
+
+  it('[UI-111] *Start a new account* is a first launch: a new account, seeded, kept local-only', async () => {
+    const { openStorage } = await import('./storage');
+    const t = clearedStore(null);
+    const opened = await openStorage(() => {}, t.store, async () => ({ kind: 'none' }));
+    expect([opened.mnemonic, opened.created, opened.relay, synced]).toEqual(['new phrase', true, null, []]);
+    await opened.keep();
+    expect(t.keeps).toEqual([['new phrase', null]]);
+  });
+});
+
 describe('syncing (ADR 137 decision 2)', () => {
   it('[SYNC-15] [SYNC-19] [SYNC-04] the account syncs through this device’s relay; with none set, or one that isn’t a relay, it stays local-only', async () => {
     const { openStorage } = await import('./storage');
-    await openStorage(() => {}, phrases);
+    await openStorage(() => {}, phrases, notCleared);
     keptBy('new phrase').set('sync', { relay: 'ws://sync.example.com', paused: false }); // stored by another version: not one
-    await openStorage(() => {}, phrases);
+    await openStorage(() => {}, phrases, notCleared);
     expect(synced).toEqual([]);
     keptBy('new phrase').set('sync', { relay: 'wss://sync.example.com', paused: false });
-    await openStorage(() => {}, phrases);
+    await openStorage(() => {}, phrases, notCleared);
     expect(synced).toEqual(['wss://sync.example.com']);
   });
 
   it('[UI-78] [SYNC-04] a device paused stays so when it opens, with no connection; one set up before the relay and the pause were one value reads its old keys (ADR 160)', async () => {
     const { openStorage } = await import('./storage');
     keptBy('new phrase').set('sync', { relay: 'wss://sync.example.com', paused: true });
-    expect(await openStorage(() => {}, phrases)).toMatchObject({ relay: 'wss://sync.example.com', paused: true });
+    expect(await openStorage(() => {}, phrases, notCleared)).toMatchObject({ relay: 'wss://sync.example.com', paused: true });
     expect(synced).toEqual([]); // paused: local-only
     kept.set('new phrase', new Map<string, unknown>([['relay', 'wss://old.example.com'], ['syncPaused', false]]));
-    await openStorage(() => {}, phrases);
+    await openStorage(() => {}, phrases, notCleared);
     expect(synced).toEqual(['wss://old.example.com']);
   });
 });
 
 describe('joining (ADR 140)', () => {
-  it('[UI-23] [SYNC-19] [SYNC-21] [DATA-09] [UI-40] opens the joined account, carries this device’s name and theme, sets the relay and the note to ask the browser in it, closes it, then keeps its phrase', async () => {
+  it('[UI-23] [SYNC-19] [SYNC-21] [DATA-09] [UI-40] [UI-111] opens the joined account, carries this device’s name and theme, sets the relay and the note to ask the browser in it, closes it, then keeps its phrase with that relay', async () => {
     const { joinAccount } = await import('./storage');
     stored.set('cinnabar:owner', 'this device');
     const here = new Map<string, unknown>([['device_label', 'Studio'], ['theme', 'dark'], ['collapsed', ['a']]]);
-    await joinAccount({ phrase: ' Joined Words ', relay: 'wss://sync.example.com' }, { current: 'this device', phrases, local: { get: async (k: string) => here.get(k) } });
+    const keeps: (string | null)[] = [];
+    const watched = { ...phrases, keep: async (phrase: string, relay: string | null) => void (keeps.push(relay), await phrases.keep(phrase, relay)) };
+    await joinAccount({ phrase: ' Joined Words ', relay: ' wss://sync.example.com ' }, { current: 'this device', phrases: watched, local: { get: async (k: string) => here.get(k) } });
+    expect(keeps).toEqual(['wss://sync.example.com']); // [UI-111] the shell's mark keeps the relay as kept
     expect(opens).toEqual([ // this device's name and theme come along; what is collapsed is the account's
       'open joined words', 'joined words: device_label = "Studio"', 'joined words: theme = "dark"', 'joined words: sync = {"relay":"wss://sync.example.com","paused":false}', 'joined words: askToKeepData = true', 'close joined words',
     ]);
@@ -102,7 +146,7 @@ describe('joining (ADR 140)', () => {
     await joinAccount({ phrase: 'joined words', relay: 'wss://sync.example.com' }, { current: 'this device', phrases, local: { get: async (k: string) => here.get(k) } });
     expect(keptBy('joined words').get('theme')).toBe('light');
     expect(keptBy('joined words').has('device_label')).toBe(false);
-    expect(await openStorage(() => {}, phrases)).toMatchObject({ mnemonic: 'joined words', relay: 'wss://sync.example.com', paused: false });
+    expect(await openStorage(() => {}, phrases, notCleared)).toMatchObject({ mnemonic: 'joined words', relay: 'wss://sync.example.com', paused: false });
     expect(synced).toEqual(['wss://sync.example.com']);
   });
 
@@ -111,7 +155,7 @@ describe('joining (ADR 140)', () => {
     const win = new EventTarget();
     const listening = browserPhrases({ getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) }, win);
     let reloads = 0;
-    syncAccount(await openStorage(() => undefined, listening), listening, { copy: async () => undefined, reload: () => void (reloads += 1), signal: testSignal().signal, show: () => undefined });
+    syncAccount(await openStorage(() => undefined, listening, notCleared), listening, { copy: async () => undefined, reload: () => void (reloads += 1), signal: testSignal().signal, show: () => undefined });
     const kept = (key: string) => win.dispatchEvent(Object.assign(new Event('storage'), { key }));
     kept('theme');
     expect(reloads).toBe(0);
@@ -147,7 +191,7 @@ describe('erasing this device’s data (ADR 176, D58)', () => {
     stored.set('cinnabar:owner', 'this device');
     const t = testSignal();
     const keptWhen: string[] = [];
-    const watched = { keep: async (phrase: string) => void (keptWhen.push(opens.at(-1) ?? ''), await phrases.keep(phrase)) };
+    const watched = { keep: async (phrase: string, relay: string | null) => void (keptWhen.push(opens.at(-1) ?? ''), await phrases.keep(phrase, relay)) };
     expect(await eraseAccount({ current: current(), phrases: watched, signal: t.signal, seed, waitMs: 10 })).toBeNull();
     expect(opens).toEqual(['open new phrase', 'seed', 'new phrase: device_label = "Studio"', 'new phrase: theme = "dark"', 'close new phrase', 'close this device', 'delete db of this device']);
     expect(t.sent).toEqual(['erasing']);
@@ -200,7 +244,7 @@ describe('erasing this device’s data (ADR 176, D58)', () => {
     const { openStorage, syncAccount } = await import('./storage');
     const shown: unknown[] = [];
     let reloads = 0;
-    const account = syncAccount(await openStorage(() => undefined, phrases), phrases, { copy: async () => undefined, reload: () => void (reloads += 1), signal: testSignal().signal, show: (p) => void shown.push(p) });
+    const account = syncAccount(await openStorage(() => undefined, phrases, notCleared), phrases, { copy: async () => undefined, reload: () => void (reloads += 1), signal: testSignal().signal, show: (p) => void shown.push(p) });
     await account.erase(seed);
     expect([reloads, shown]).toEqual([1, []]);
     refusals.set('db of new phrase', { reason: 'held' });
@@ -210,7 +254,7 @@ describe('erasing this device’s data (ADR 176, D58)', () => {
     expect(shown).toEqual([{ kind: 'erase-failed', reason: ERASE_HELD }, { kind: 'erase-failed', reason: 'The object can not be modified.' }]);
     expect(reloads).toBe(1);
     refusals.clear();
-    const failing = syncAccount(await openStorage(() => undefined, phrases), { ...phrases, keep: async () => { throw new Error('The Keychain didn’t keep the recovery phrase.'); } }, { copy: async () => undefined, reload: () => void (reloads += 1), signal: testSignal().signal, show: (p) => void shown.push(p) });
+    const failing = syncAccount(await openStorage(() => undefined, phrases, notCleared), { ...phrases, keep: async () => { throw new Error('The Keychain didn’t keep the recovery phrase.'); } }, { copy: async () => undefined, reload: () => void (reloads += 1), signal: testSignal().signal, show: (p) => void shown.push(p) });
     await failing.erase(seed);
     expect(shown.at(-1)).toEqual({ kind: 'erase-unfinished', reason: 'The Keychain didn’t keep the recovery phrase.' });
   });
@@ -220,7 +264,7 @@ describe('erasing this device’s data (ADR 176, D58)', () => {
     const t = testSignal();
     const shown: unknown[] = [];
     let reloads = 0;
-    syncAccount(await openStorage(() => undefined, phrases), phrases, { copy: async () => undefined, reload: () => void (reloads += 1), signal: t.signal, show: (p) => void shown.push(p) });
+    syncAccount(await openStorage(() => undefined, phrases, notCleared), phrases, { copy: async () => undefined, reload: () => void (reloads += 1), signal: t.signal, show: (p) => void shown.push(p) });
     opens.length = 0;
     t.hear('erasing');
     await vi.waitFor(() => expect(opens).toEqual(['close new phrase']));

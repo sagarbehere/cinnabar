@@ -1113,3 +1113,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** quick entry and typing only; or also the picker's suggestions and the builder.
 - **Picked:** both. The picker suggests, from the date the repeat follows, `every year on the 4th Thu of Nov` after its day of the year, and `every month on the 1st workday` or `… on the last workday` when that date is its month's first or last workday. The builder's monthly *On* adds *a workday* beside *days* and *a weekday*; its yearly row adds *a weekday* beside the date.
 - **Why:** [UI-102]'s suggestions are made from the date the repeat follows, each form it can hold; a form only typed would be hidden.
+
+## D170 — the cleared-storage screen's words beyond the iPad (ADR 211 decision 3, 2026-11-18)
+
+- **Options:** the ADR's words as written ("by iOS or by you"; "this account never synced"); or the OS the app runs on, and words that stay true when sync was removed before the clearing.
+- **Picked:** "by <OS> or by you", <OS> being iOS or macOS (the screen shows on the Mac too, when only the web data was cleared); with no relay in the mark, "This device wasn’t syncing, so its tasks can’t come back.", as the mark holds the relay this device used last, none once sync was removed.
+- **Why:** "by iOS" on a Mac is false; "never synced" is false for an account whose sync was removed on this device and may live on elsewhere, while "this device wasn't syncing" is true in both cases.

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 /* eslint-disable max-lines -- the shell every screen is wired in, one prop a line: ADR 210's Workdays prop made it 501 of 500 counted lines; a small overrun gets a reasoned exception, not a split (the owner, 2026-10-31) */
 import {
-  AddDeviceDialog, AppShell, BulkPane, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, RepeatBuilder, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
+  AddDeviceDialog, AppShell, BulkPane, ClearedStorage, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, RepeatBuilder, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, createMinute, MINUTE, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, createKeyScopes, holdScope, holdWhileShown, isTextField, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS, MADE_MARK_MS,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, instantMs, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, UPDATE_READY } from '@cinnabar/core';
+import { BANNER_TEXT, busyShown, clearedStorageText, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, instantMs, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devSeed, devTimings, exposeFaultHook, jobCeilings, exposeQueueHold, exposeStore, exposeTestReads } from './dev';
 import { afterFault, logRaw, NO_PROBLEMS, reasonOf, withFatal, type Problems } from './errors';
-import { devicePhrases } from './account-key';
+import { devicePhrases, type AccountStart, type ClearedPhrase } from './account-key';
 import { deviceNotifier } from './tauri-notifier';
 import { browserFacts, browserKeeping } from './keep-data';
 import { BUILD } from './build-info';
@@ -41,6 +41,26 @@ const problems = ref<Problems>(NO_PROBLEMS);
 function onFault(fault: StorageFault | null) {
   if (fault) logRaw(FAULT_LOG, fault.kind, fault.detail); // the raw error, for the console only
   problems.value = afterFault(problems.value, fault);
+}
+/** [UI-111] ADR 211: the cleared storage's question, while the start waits for its answer. */
+const cleared = shallowRef<{ text: string; reopen: (() => void) | null; startOver: () => void } | null>(null);
+/** [UI-111] Asks, then answers the start: the phrase reopened through the mark's relay, or a first launch once both are forgotten. */
+function askCleared(found: ClearedPhrase): Promise<AccountStart> {
+  return new Promise((resolve, reject) => {
+    const { relay } = found.mark;
+    const answer = (start: AccountStart) => {
+      cleared.value = null;
+      resolve(start);
+    };
+    cleared.value = {
+      text: clearedStorageText(found.os, found.mark),
+      reopen: relay === null ? null : () => answer({ kind: 'reopened', phrase: found.phrase, relay }),
+      startOver: () => {
+        cleared.value = null; // one answer: a second click finds nothing to run
+        found.forget().then(() => answer({ kind: 'none' }), reject); // a failure stops the start, as any failure to read the phrase does
+      },
+    };
+  });
 }
 /** The browser gave no persistent storage (e.g. a private window): data lives only in memory. */
 const volatile = ref(false);
@@ -132,7 +152,7 @@ onMounted(async () => {
   try {
     exposeFaultHook(onFault);
     const phrases = devicePhrases(props.host, location.origin); // [SYNC-21]
-    const opened = await openStorage(onFault, phrases);
+    const opened = await openStorage(onFault, phrases, askCleared); // [UI-111] a cleared storage asks first
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
     const theme = await startTheme(browserThemeHost(document, window), opened.localState);
@@ -206,6 +226,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
   </div>
   <FatalMessage v-if="problems.fatal" :text="FATAL_TEXT[problems.fatal.kind]" :reason="problems.fatal.reason" :reload="FATAL_RELOADS[problems.fatal.kind]" @reload="reload" />
   <!-- [UI-81] The update banner above everything, pushing it down; the shell takes the rest (it hides its overflow, so it shrinks). -->
+  <ClearedStorage v-else-if="cleared" :text="cleared.text" :reopens="!!cleared.reopen" @reopen="cleared.reopen?.()" @start-over="cleared.startOver()" />
   <div v-else-if="store" class="frame">
   <UpdateBanner v-if="store.state.update === 'waiting'" :text="UPDATE_READY" />
   <div ref="shownArea" class="shown-area" aria-hidden="true" />

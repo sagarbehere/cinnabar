@@ -79,10 +79,13 @@ function testWindow() {
 /** [UI-23] This device's account for a store under test: local-only, its sync, joins and copies recorded in `calls`. */
 export function testAccount(o: { relay?: string | null; paused?: boolean; join?: (phrase: string, relay: string) => Promise<void> } = {}) {
   const calls: string[] = [];
+  /** [UI-111] What the shell's mark was told, in order. */
+  const marks: (string | null)[] = [];
   const listeners: ((status: SyncStatus) => void)[] = [];
   let connected = connectionFor(o.relay ? { relay: o.relay, paused: o.paused ?? false } : null); // as `openStorage` left it
   return {
-    phrase: 'test words', relay: o.relay ?? null, paused: o.paused ?? false, calls,
+    phrase: 'test words', relay: o.relay ?? null, paused: o.paused ?? false, calls, marks,
+    remember: async (relay: string | null) => void marks.push(relay),
     /** As the app's connection: only a change of relay connects or closes (ADR 167). */
     follow: (relay: string | null) => {
       if (relay === connected) return;
