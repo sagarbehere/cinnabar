@@ -1,6 +1,6 @@
 # 211. No storage-pressure test on iOS; two safeguards instead
 
-- Status: **proposed** (2026-11-18). Decisions 1 and 2 and the aim of decision 3 were settled by the owner in conversation ("skip it with these two safeguards in place"); decision 3's mechanism and words are new here and wait for the owner.
+- Status: **accepted (by owner, 2026-11-18, in conversation)**: decisions 1 and 2 ("skip it with these two safeguards in place"), and decision 3 as written ("Yes, I accept the ADR as written"), with a Help page on removing Cinnabar from a Mac, its data included.
 - Date: 2026-11-18
 - Amends: ADR 207 decision 9 and unit 2 (the storage spike under pressure, B-155, a gate of the phase), ADR 209 (a reinstall starts fresh: a storage cleared by iOS is told apart from it)
 
