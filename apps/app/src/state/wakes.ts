@@ -84,7 +84,9 @@ export function createWakes(d: WakesDeps) {
       shell.onWake(run).then(run, (e: unknown) => logRaw('listening for background wakes', e));
     },
     /** The page goes to the background: a wake asked for (the shell logs iOS's answer). */
-    hidden: () => void shell?.ask().catch((e: unknown) => logRaw('asking iOS for a wake', e)),
+    hidden: (): void => {
+      shell?.ask().catch((e: unknown) => logRaw('asking iOS for a wake', e));
+    },
     /** Inside a job, when Settings → Notifications opens: the log as kept. */
     read: async () => {
       if (shell) d.state.wakeLog = readWakeLog(await shell.read());
