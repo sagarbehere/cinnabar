@@ -1126,3 +1126,11 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** a page in every build; or only in the Mac app. Its steps: the owner's list (Erase first, the WebKit and Caches folders, the Keychain item); or that list with the tasks kept first and the shell's mark's folder.
 - **Picked:** only in the Mac app, the last of Help's pages; the owner's steps, after "keep your tasks first" and with `~/Library/Application Support/<bundle id>` (ADR 211's mark), ending with what a reinstall without them does.
 - **Why:** the folders and the Keychain item are the Mac app's alone (a browser's data is the browser's to clear, an iPhone's goes with the app); erasing deletes the tasks, so the way to keep them comes first; the mark's folder is data the app leaves too, and its own ADR added it.
+
+## D172 — the native app's back swipe (2026-11-19)
+
+- **Question:** the owner, on TestFlight build 1867: a swipe from the left edge, which in the installed web app goes back from a view to the views screen, does nothing in the native app.
+- **Options:** leave it (ADR 207's check only asked that the swipe do nothing harmful), or turn on WKWebView's back-forward gesture, off by default, from the shell.
+- **Picked:** turn it on, on iOS (`allowsBackForwardNavigationGestures`, set on the main web view when the shell starts); the Mac app has no edge swipe to gain.
+- **Why:** [UI-83] already relies on iOS's back gesture (its picture of the views screen, P2): the web view's own gesture runs the same history the installed web app's does, so the native app behaves as the owner uses the web app, with no app code of its own.
+

@@ -138,6 +138,21 @@ fn open_notification_settings(app: tauri::AppHandle) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
+/// [UI-83] D172: iOS's back swipe from the left edge, which WKWebView leaves off: on, it runs the page's history as the
+/// installed web app's does, going back from a view to the views screen.
+#[cfg(target_os = "ios")]
+fn back_swipe(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+  use tauri::Manager;
+  let window = app.get_webview_window("main").ok_or("the app's one window, `main`, exists at setup")?;
+  window.with_webview(|webview| {
+    // SAFETY: on iOS, `inner` is the window's WKWebView (objc2-web-kit binds it only on macOS, so the message is sent by
+    // name), alive while the closure runs, which Tauri calls on the main thread; the setter takes a BOOL and returns nothing.
+    let view = unsafe { &*webview.inner().cast::<objc2::runtime::AnyObject>() };
+    let _: () = unsafe { objc2::msg_send![view, setAllowsBackForwardNavigationGestures: true] };
+  })?;
+  Ok(())
+}
+
 /// R-443 ADR 207 decision 2: what this build of the shell offers, so the web code never believes in a command or a
 /// plugin this build lacks: what `cfg(apple)` compiles in (the Keychain's commands, the notifications plugin).
 /// The web code's one reader is `apps/app/src/host.ts`.
@@ -157,6 +172,8 @@ fn shell_offers() -> ShellOffers {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let builder = tauri::Builder::default();
+  #[cfg(target_os = "ios")]
+  let builder = builder.setup(|app| back_swipe(app));
   #[cfg(apple)]
   let builder = builder.plugin(tauri_plugin_notifications::init());
   #[cfg(apple)]

@@ -43,7 +43,7 @@ No tool drives the Tauri shell on iOS, so these are done by hand on the iPad (an
 - **The screen**: portrait and landscape, iPhone and iPad (and Split View, Stage Manager): nothing under the status bar, the Dynamic Island or the home indicator; the app's theme set against the system's (dark app, light system): the status bar's text stays readable.
 - **The keyboard**: the entry row, a sheet and the row editor stay above the on-screen keyboard; on the iPad a hardware keyboard's shortcuts work (⌘K, N), and Esc.
 - **A double tap** ([UI-69]): on a task's title it opens the task's pane, not the row editor; on one of several selected, the pane for all.
-- **Gestures**: an edge swipe does nothing harmful (the web view has no back gesture; the app's own back, [UI-83]); pull to refresh doesn't reload; a long press opens the row's menu, not iOS's text callout.
+- **Gestures**, as in the installed web app: from the left edge, Back ([UI-87]: from a view to the views screen, or the innermost thing open), from the right edge, Forward on the views screen (the web view's own gestures, turned on by the shell, D172); on the phone's arrangement a row's swipe right completes it and left opens *Move to…* ([UI-26]); pull to refresh doesn't reload; a long press lifts the row (drag, or let go for its menu), never iOS's text callout.
 
 ## TestFlight (ADR 207 unit 6)
 
