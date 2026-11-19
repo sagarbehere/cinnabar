@@ -110,6 +110,24 @@ mod phrase {
   }
 }
 
+/// [UI-91] The export, in the Mac app: macOS's Save dialog, the file's name filled in and Downloads at first; the file
+/// written where the person chose. Whether it was (false: the dialog closed unsaved); a write that fails is an error,
+/// its reason the page's to show. Async, so the dialog's wait is off the main thread, as the plugin requires.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+async fn save_export(app: tauri::AppHandle, name: String, text: String) -> Result<bool, String> {
+  use tauri::Manager;
+  use tauri_plugin_dialog::DialogExt;
+  let mut dialog = app.dialog().file().set_file_name(&name).add_filter("JSON", &["json"]);
+  if let Ok(downloads) = app.path().download_dir() {
+    dialog = dialog.set_directory(downloads); // where a browser would have put it; none known, macOS's own choice
+  }
+  let Some(chosen) = dialog.blocking_save_file() else { return Ok(false) };
+  let path = chosen.into_path().map_err(|e| e.to_string())?;
+  std::fs::write(&path, text).map_err(|e| e.to_string())?;
+  Ok(true)
+}
+
 /// [UI-106] System Settings' Notifications pane, where a refusal is changed: its fixed address, opened by macOS's `open`.
 #[cfg(target_os = "macos")]
 #[tauri::command]
@@ -184,7 +202,9 @@ pub fn run() {
   #[cfg(apple)]
   let builder = builder.plugin(tauri_plugin_notifications::init());
   #[cfg(target_os = "macos")]
-  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, phrase::read_mark, phrase::keep_mark, phrase::forget_mark, open_notification_settings]);
+  let builder = builder.plugin(tauri_plugin_dialog::init());
+  #[cfg(target_os = "macos")]
+  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, phrase::read_mark, phrase::keep_mark, phrase::forget_mark, open_notification_settings, save_export]);
   #[cfg(target_os = "ios")]
   let builder = builder.invoke_handler(tauri::generate_handler![
     shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, phrase::read_mark, phrase::keep_mark, phrase::forget_mark, open_notification_settings,

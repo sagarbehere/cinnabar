@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- In the Mac app, *Export* opens the standard Save dialog, so you choose the file's name and folder (Downloads at first), instead of the file appearing in Downloads unasked. "Exported all data" now shows only once the file is saved, everywhere: after the Save dialog in the Mac app, after the share sheet on an iPhone or iPad; closing either without saving says nothing, and a file that couldn't be written says so.
 - The iPhone and iPad app asks iOS to wake it in the background now and then, to catch up with your other devices and plan its reminders, so a reminder added on the Mac reaches the phone even when you haven't opened Cinnabar. iOS decides when (more often for apps you use daily; never after you swipe the app away, or with Background App Refresh off). Settings → Notifications says so, and lists what the last background wakes did under *Background wakes*, with *Copy*.
 - In the iPhone and iPad app, a swipe from the left edge goes back (from a view to the views screen, or out of what's open), and from the right edge forward, as in the web app installed on the Home Screen.
 - The Mac app's Help has a page, *Removing from this Mac*: deleting the app leaves your tasks and the recovery phrase on the Mac, and the page lists, in order, how to keep your tasks, erase them, and remove the folders and the Keychain item that stay behind.

@@ -39,8 +39,8 @@ describe('the toast for a command (ADR 061)', () => {
     expect(toastFor([label, { type: 'created', kind: 'task', id: 'a' }], words)).toEqual({ message: 'New task “Buy milk”', undo: true });
   });
 
-  it('[EXP-01] [EXP-06] export and import say what happened, without Undo; a command with no events has no toast', () => {
-    expect(toastFor([{ type: 'export', file: {} as never }], words)).toEqual({ message: 'Exported all data', undo: false });
+  it('[EXP-01] [EXP-06] [UI-91] import says what happened, without Undo; an export says nothing until its file is saved (the app’s); a command with no events has no toast', () => {
+    expect(toastFor([{ type: 'export', file: {} as never }], words)).toBeNull();
     expect(toastFor([{ type: 'imported', mode: 'empty', inserted: 3, updated: 0, skipped: 0, counts: { tasks: 3, views: 0, properties: 0 } }], words))
       .toEqual({ message: 'Imported 3 tasks', undo: false });
     expect(toastFor([], words)).toBeNull();

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { saveFile, type FileHost } from './download';
 
 /** A window: its pointer, a share sheet that can share files (or not) and answers `outcome`, and a download recorded. */
-function host(o: { finger: boolean; canShare?: boolean; outcome?: 'shared' | 'AbortError' | 'NotAllowedError' | null }) {
+function host(o: { finger: boolean; canShare?: boolean; outcome?: 'shared' | 'AbortError' | 'NotAllowedError' | null; dialog?: (name: string, text: string) => Promise<boolean> }) {
   const downloaded: string[] = [];
   const shared: File[] = [];
   const share = o.outcome === null ? undefined : {
@@ -12,43 +12,46 @@ function host(o: { finger: boolean; canShare?: boolean; outcome?: 'shared' | 'Ab
       if (o.outcome && o.outcome !== 'shared') throw new DOMException('no', o.outcome);
     }),
   };
-  const h: FileHost = { finger: () => o.finger, share: () => share, download: (name) => void downloaded.push(name) };
+  const h: FileHost = { finger: () => o.finger, share: () => share, saveDialog: o.dialog, download: (name) => void downloaded.push(name) };
   return { save: saveFile(h), downloaded, shared, share };
 }
-const settled = () => new Promise((done) => setTimeout(done, 0));
 
 describe('[UI-91] the export, shared or downloaded', () => {
   it('[UI-91] under a finger, where files can be shared, hands the file to the share sheet', async () => {
     const h = host({ finger: true, outcome: 'shared' });
-    h.save('cinnabar-2026-11-01.json', '{}');
-    await settled();
+    expect(await h.save('cinnabar-2026-11-01.json', '{}')).toBe('saved');
     expect(h.shared.map((f) => [f.name, f.type])).toEqual([['cinnabar-2026-11-01.json', 'application/json']]);
     expect(h.downloaded).toEqual([]);
   });
 
   it('[UI-91] with a mouse, a desktop browser that could share included, downloads it', async () => {
     const h = host({ finger: false, outcome: 'shared' });
-    h.save('x.json', '{}');
-    await settled();
+    expect(await h.save('x.json', '{}')).toBe('saved'); // handed to the download, which says no more
     expect([h.share?.share.mock.calls.length, h.downloaded]).toEqual([0, ['x.json']]);
   });
 
   it('[UI-91] a browser that can\'t share files, or has no share sheet, downloads it', async () => {
     for (const h of [host({ finger: true, canShare: false }), host({ finger: true, outcome: null })]) {
-      h.save('x.json', '{}');
-      await settled();
+      expect(await h.save('x.json', '{}')).toBe('saved');
       expect(h.downloaded).toEqual(['x.json']);
     }
   });
 
   it('[UI-91] the sheet closed by the person is their choice; a share refused downloads instead, so the file is never lost', async () => {
     const closed = host({ finger: true, outcome: 'AbortError' });
-    closed.save('x.json', '{}');
-    await settled();
-    expect(closed.downloaded).toEqual([]);
+    expect([await closed.save('x.json', '{}'), closed.downloaded]).toEqual(['closed', []]);
     const refused = host({ finger: true, outcome: 'NotAllowedError' });
-    refused.save('x.json', '{}');
-    await settled();
-    expect(refused.downloaded).toEqual(['x.json']);
+    expect([await refused.save('x.json', '{}'), refused.downloaded]).toEqual(['saved', ['x.json']]);
+  });
+
+  it('[UI-91] the Mac app: its Save dialog alone, saved or closed; a write the shell couldn’t make rejects with its reason', async () => {
+    const asked: string[] = [];
+    const saved = host({ finger: false, outcome: 'shared', dialog: async (name, text) => (asked.push(`${name} ${text}`), true) });
+    expect([await saved.save('x.json', '{}'), asked, saved.downloaded, saved.share?.share.mock.calls.length]).toEqual(['saved', ['x.json {}'], [], 0]);
+    const closed = host({ finger: false, dialog: async () => false });
+    expect([await closed.save('x.json', '{}'), closed.downloaded]).toEqual(['closed', []]);
+    const failed = host({ finger: false, dialog: async () => { throw new Error('You don’t have permission to save the file.'); } });
+    await expect(failed.save('x.json', '{}')).rejects.toThrow('permission');
+    expect(failed.downloaded).toEqual([]);
   });
 });

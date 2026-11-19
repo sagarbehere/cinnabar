@@ -3,7 +3,7 @@
 // [CMD-51]), a form's (ADR 053).
 import type { PropId } from '@cinnabar/filter';
 import {
-  exportFileName, isLiveTask, loadSchema, NOTHING_LOADED, repeatSelected, selectionInInbox, toastFor, viewBranch,
+  EXPORT_DONE, exportFileName, isLiveTask, loadSchema, NOTHING_LOADED, repeatSelected, selectionInInbox, toastFor, viewBranch,
   type ArgsFor, type ArgsOf, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type DrawnRow, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
@@ -15,6 +15,7 @@ import { heldStepOf } from './held';
 import { shownScreen } from './phone-stack';
 import { commandJob, type CommandJob, type Created, type JobRun, type RunHow, type RunRest, type Runner } from '../runner';
 import { listFirst, screenTakes } from '../screen-keys';
+import type { Saved } from '../download';
 import { onRows, pinTarget, type Target } from '../target';
 import { toastWordsFor } from '../toast-words';
 import type { AppState } from './app-state';
@@ -44,8 +45,8 @@ export interface CommandDeps {
   toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
   /** [UI-73] What a failed command says. */
   problemOf: (error: unknown, command: string) => string;
-  /** Saves a file for the user (the JSON export, [EXP-01]), when the app can. */
-  download: ((name: string, text: string) => void) | undefined;
+  /** [EXP-01] [UI-91] Saves the export's file (`saveFile`): whether it was saved, or the dialog or sheet closed. */
+  download: ((name: string, text: string) => Promise<Saved>) | undefined;
   /** [CMD-28] Whether a text field has the focus. */
   textFocused: () => boolean;
   /** [CMD-28] B-58: types a character, or acts by a key (B-95), in the field a key before it opened, once it has the focus (`type-ahead.ts`). */
@@ -150,6 +151,17 @@ function targets(d: CommandDeps, above: Above) {
   return { now, on, context };
 }
 
+/**
+ * [UI-91] The export's file saved, not awaited (a Save dialog stays open as long as the person likes, and the queue goes
+ * on): said only once saved; closed unsaved, nothing; a write that failed, as the command's error ([UI-73]).
+ */
+function saveExport(d: Pick<CommandDeps, 'download' | 'toasts' | 'problemOf'>, name: string, text: string) {
+  d.download?.(name, text).then(
+    (saved) => void (saved === 'saved' && d.toasts.show(EXPORT_DONE)),
+    (error: unknown) => d.toasts.show(d.problemOf(error, 'data.export')),
+  );
+}
+
 /** Running one command inside a job: its toast or file, its lingering tasks, the task or view it created. */
 function running(d: CommandDeps, context: (t: Target) => CommandContext, above: Above) {
   const { state } = d;
@@ -159,7 +171,7 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
     const t = toastFor(events, toastWordsFor(d.core.clock, d.schema.value));
     if (t) d.toasts.show(t.message, t.undo ? 'Undo' : undefined);
     const exported = events.find((e) => e.type === 'export');
-    if (exported?.type === 'export') d.download?.(exportFileName(state.today), JSON.stringify(exported.file, null, 2)); // [EXP-01] indented, for people to read (the owner, 2026-11-08)
+    if (exported?.type === 'export') saveExport(d, exportFileName(state.today), JSON.stringify(exported.file, null, 2)); // [EXP-01] indented, for people to read (the owner, 2026-11-08)
   }
 
   /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */

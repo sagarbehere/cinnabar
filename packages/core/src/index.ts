@@ -64,7 +64,7 @@ export { completeSubtasksQuestion, completeTasksTitle, completeVerb, deleteTasks
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';
-export { dropPreviewText, toastFor, type ToastWords } from './commands/toasts';
+export { dropPreviewText, EXPORT_DONE, toastFor, type ToastWords } from './commands/toasts';
 export { type UndoEntry, UndoStack } from './commands/undo';
 export { type Clock, clockOnDay, dayOf, deviceClock, filterTime, instantMs, minuteStart, nextMinuteStart, DEFAULT_TIME_FORMAT, formatInstantTime, formatTime, localIsoDate, systemClock, zonedClock, TIME_FORMATS, type TimeFormat } from './clock';
 export { type CoreContext, CoreError } from './context';

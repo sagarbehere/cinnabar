@@ -28,7 +28,7 @@ export interface Host {
   keeping: boolean;
   /** [UI-108] [UI-113] ADR 208: iOS's background wakes and their log, where the shell's build offers them (the iOS app). */
   wakes: boolean;
-  /** [UI-112] The Mac app: Help's page on removing it, its data included. */
+  /** [UI-112] The Mac app: Help's page on removing it, its data included; [UI-91] the export's Save dialog. */
   macApp: boolean;
 }
 

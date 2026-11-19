@@ -9,8 +9,8 @@ const read = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
 const CARGO = read('apps/app/src-tauri/Cargo.toml');
 const JS = (JSON.parse(read('apps/app/package.json')) as { dependencies: Record<string, string> }).dependencies;
 
-/** Each `tauri-plugin-*` crate's JS half: a new plugin joins this list, or the test below fails. */
-const PLUGIN_JS: Record<string, string> = { 'tauri-plugin-notifications': '@choochmeque/tauri-plugin-notifications-api' };
+/** Each `tauri-plugin-*` crate's JS half: a new plugin joins this list, or the test below fails; null: used from the shell's Rust alone, no JS half installed ([UI-91]'s Save dialog). */
+const PLUGIN_JS: Record<string, string | null> = { 'tauri-plugin-notifications': '@choochmeque/tauri-plugin-notifications-api', 'tauri-plugin-dialog': null };
 
 /** The app's dependencies on Tauri's crates (not its build dependencies), each with its version, any `=` pin dropped. */
 function tauriCrates(cargo: string): Map<string, string> {
@@ -27,7 +27,8 @@ describe('the native apps’ Tauri halves in step (R-464)', () => {
     for (const [crate, version] of plugins) {
       const js = PLUGIN_JS[crate];
       expect(js, `${crate} has no JS package in PLUGIN_JS`).toBeDefined();
-      expect(JS[js as string], `${js} for ${crate}`).toBe(version);
+      if (js === null) expect(Object.keys(JS).filter((p) => p.endsWith(crate.replace('tauri-', ''))), `${crate} is Rust's alone`).toEqual([]);
+      else expect(JS[js as string], `${js} for ${crate}`).toBe(version);
     }
     const majorMinor = (v: string | undefined) => v?.replace(/^[\^~=]/, '').split('.').slice(0, 2).join('.');
     expect(majorMinor(JS['@tauri-apps/api'])).toBe(majorMinor(crates.get('tauri')));

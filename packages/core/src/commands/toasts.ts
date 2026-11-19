@@ -67,10 +67,13 @@ function keptText(e: Extract<CommandEvent, { type: 'kept' }>): string {
   return `${e.label}: ${done}, except ${what}.`;
 }
 
+/** [EXP-01] [UI-91] An export's file saved: written, shared, or handed to the browser's download. */
+export const EXPORT_DONE = 'Exported all data';
+
 /**
  * The toast for a command's events, or null: an undo or redo that kept rows ([CMD-46]), a new task's note ([CMD-20], [CMD-60]),
- * a step that moved a series ([UI-104]), a drop's outcome, else the undo label ([CMD-30]), else the export or import message
- * ([EXP-01], [EXP-06]).
+ * a step that moved a series ([UI-104]), a drop's outcome, else the undo label ([CMD-30]), else the import message ([EXP-06]).
+ * An export says `EXPORT_DONE` only once its file is saved, which the app knows and this doesn't ([UI-91]).
  */
 export function toastFor(events: readonly CommandEvent[], words: ToastWords): CommandToast | null {
   const of = <T extends CommandEvent['type']>(type: T) => events.find((e): e is Extract<CommandEvent, { type: T }> => e.type === type);
@@ -84,7 +87,6 @@ export function toastFor(events: readonly CommandEvent[], words: ToastWords): Co
   if (drop) return dropToast(drop, words);
   const undoable = of('undoable');
   if (undoable) return { message: undoable.label, undo: true };
-  if (of('export')) return { message: 'Exported all data', undo: false };
   const imported = of('imported');
   return imported ? { message: importToastText(imported), undo: false } : null;
 }

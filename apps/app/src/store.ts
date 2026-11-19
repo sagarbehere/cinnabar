@@ -37,6 +37,7 @@ import { createChrome, sidebarJumps } from './state/chrome';
 import { createRowEditor } from './state/row-editor';
 import type { DataKeeping } from './keep-data';
 import type { AppUpdates } from './service-worker';
+import type { Saved } from './download';
 import { createUpdates } from './state/updates';
 import { createKeeping } from './state/keeping';
 import { createReminders } from './state/reminders';
@@ -60,7 +61,7 @@ export interface AppOptions {
   /** [UI-94] The device's text size, applied on the root (`startTextSize`). */
   textSize: DeviceValue<number>;
   /** Saves a file for the user (the JSON export). */
-  download?: (name: string, text: string) => void;
+  download?: (name: string, text: string) => Promise<Saved>;
   /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
   newAccount: boolean;
   /** [UI-23] This device's account: its phrase, its relay as opened, and how it syncs and joins (`storage.ts`). */

@@ -1,4 +1,4 @@
-import { foldOf, isFolded, asChanged, type Schema } from '@cinnabar/core';
+import { EXPORT_DONE, foldOf, isFolded, asChanged, type Schema } from '@cinnabar/core';
 import { readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -144,11 +144,25 @@ describe('the command runner (ADR 112)', () => {
 
   it('[EXP-01] Export saves the file, named for the app and the day', async () => {
     const files: { name: string; text: string }[] = [];
-    const { store } = await inboxSelected(['Plan trip'], { download: (name, text) => void files.push({ name, text }) });
+    const { store } = await inboxSelected(['Plan trip'], { download: async (name, text) => (files.push({ name, text }), 'saved' as const) });
     await store.run('data.export');
     expect(files.map((f) => f.name)).toEqual([expect.stringMatching(new RegExp(`^[a-z-]+-export-${FIXTURE_TODAY}\\.json$`))]);
     expect(JSON.parse(files[0]!.text)).toMatchObject({ tables: expect.any(Object) });
     expect(files[0]!.text).toContain('\n  "'); // indented, for people to read (the owner, 2026-11-08)
+  });
+
+  it('[UI-91] [EXP-01] “Exported all data” only once the file is saved: none when the dialog closed unsaved; a failed write says it couldn’t finish ([UI-73])', async () => {
+    const outcomes: (() => Promise<'saved' | 'closed'>)[] = [async () => 'closed', async () => 'saved', async () => { throw new Error('The disk is full.'); }];
+    let next = 0;
+    const { store } = await inboxSelected(['Plan trip'], { download: () => outcomes[next++]!() });
+    const toastAfter = async () => {
+      await store.run('data.export');
+      await new Promise((settled) => setTimeout(settled));
+      return store.state.toast?.message ?? null;
+    };
+    expect(await toastAfter()).toBeNull();
+    expect(await toastAfter()).toBe(EXPORT_DONE);
+    expect(await toastAfter()).toBe('Couldn’t finish “Export all data (JSON)”.');
   });
 
   it('[EXP-08] the import takes a file’s text: one that isn’t JSON is refused in core’s words (R-74)', async () => {
@@ -156,7 +170,7 @@ describe('the command runner (ADR 112)', () => {
     await store.run('data.import', { text: 'not an export', mode: 'merge' });
     expect(store.state.toast?.message).toBe('This isn’t an export from this app (or it’s from a newer version).');
     const files: string[] = [];
-    const { store: source } = await inboxSelected(['Book train'], { download: (_, text) => void files.push(text) });
+    const { store: source } = await inboxSelected(['Book train'], { download: async (_, text) => (files.push(text), 'saved' as const) });
     await source.run('data.export');
     await store.run('data.import', { text: files[0]!, mode: 'merge' });
     expect(store.state.toast?.message).toMatch(/^Merged: 1 added/);
@@ -164,7 +178,7 @@ describe('the command runner (ADR 112)', () => {
 
   it('[EXP-10] an import says what it does from its turn until it ends; another command says nothing (ADR 182)', async () => {
     const files: string[] = [];
-    const { store: source } = await inboxSelected(['Book train', 'Pack'], { download: (_, text) => void files.push(text) });
+    const { store: source } = await inboxSelected(['Book train', 'Pack'], { download: async (_, text) => (files.push(text), 'saved' as const) });
     await source.run('data.export');
     const seen: (string | null)[] = [];
     let working = (): string | null => null; // the store's words, once it is built
