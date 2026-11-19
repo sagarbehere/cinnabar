@@ -18,7 +18,7 @@ _Last updated: 2026-11-18, the hundred-and-eighth session._
 ## Next
 
 **The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`): 37 of 38 done (each Status line says so).
-**Deployed:** e3a4820, 2026-11-15 (web, Mac app, by the owner; the relay on Evolu 8.27.2). Next numbers: D172, B-160, R-493.
+**Deployed:** web 8371f36, 2026-11-19 (L1's 28px); TestFlight build 1867 of e4fbe4f, 2026-11-19 (the first; the owner installs from TestFlight); the Mac app e3a4820, 2026-11-15; the relay on Evolu 8.27.2. Next numbers: D172, B-160, R-493.
 **Phase 6's exit, the agent's side:** met (`phase:exit`, `test:chaos`, `perf:sweep`, the full run of the deployed commit).
 0. **The owner's week of repeats** from 2026-11-13 (2026-11-20 at the earliest); fix what the owner finds. Then `phase:exit` on the last commit, and the owner records the exit.
 1. B-152: the Trash test's one FLAKY, keep its trace next time.
