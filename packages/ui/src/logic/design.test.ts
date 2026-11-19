@@ -147,8 +147,8 @@ describe('design tokens', () => {
     expect(tokens.light['top-haze']).toBe('0px'); // a Safari tab, a desktop, the Mac app
     expect(tokens.light['safe-top']).toContain('var(--top-haze)'); // the app, its banners and its sheets keep below `--safe-top`
     const set = [...css.matchAll(/--top-haze:\s*([^;]+);/g)].map((m) => m[1]);
-    expect(set).toEqual(['0px', '20px']);
-    expect(css).toMatch(/@media \(orientation: portrait\) \{\s*\[data-hazed-top\] \{\s*--top-haze: 20px;[^}]*\}\s*\}/); // `markHazedTop`'s mark
+    expect(set).toEqual(['0px', '28px']);
+    expect(css).toMatch(/@media \(orientation: portrait\) \{\s*\[data-hazed-top\] \{\s*--top-haze: 28px;[^}]*\}\s*\}/); // `markHazedTop`'s mark
   });
 
   it('[UI-21] [UI-87] each named container narrows at one width wherever it is queried; the editor’s is 720px (D88, R-309, R-352)', () => {

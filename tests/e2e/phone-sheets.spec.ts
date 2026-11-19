@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { viewsBack } from './support/landmarks';
+import { screenTitle, viewsBack } from './support/landmarks';
 import { palette } from './support/entry';
 import { row } from './support/rows';
 import { openSyncSetup } from './support/sync';
@@ -114,17 +114,21 @@ test('@phone [UI-94] the views screen’s icons grow with the text size, as draw
   expect(await width()).toBeCloseTo((drawn * 24) / 17, 0);
 });
 
+/** [UI-88] `--top-haze` on the marked root (`tokens.css`), which design.test.ts reads there. */
+const HAZE_PX = 28;
+
 // [UI-88] The iPhone check's L1: an iPhone's installed app leaves room under the top inset, upright (`--top-haze`, on the
 // root `markHazedTop` marks: arrangement.test.ts, design.test.ts), and every screen's bar keeps below it.
-test('@phone [UI-88] the room under the top inset of an iPhone’s installed app keeps a view’s bar and a task’s out of it', async ({ app: page }) => {
+test('@phone [UI-88] the room under the top inset of an iPhone’s installed app keeps a view’s bar, its name’s tall letters included, and a task’s out of it', async ({ app: page }) => {
   await page.evaluate(() => document.documentElement.toggleAttribute('data-hazed-top', true)); // as `markHazedTop` marks an installed app
-  await expect(page.locator('#app')).toHaveCSS('padding-top', '20px');
+  await expect(page.locator('#app')).toHaveCSS('padding-top', `${HAZE_PX}px`);
   const top = async (l: Locator) => (await l.boundingBox())!.y;
-  expect(await top(viewsBack(page))).toBeGreaterThanOrEqual(20);
+  expect(await top(viewsBack(page))).toBeGreaterThanOrEqual(HAZE_PX);
+  expect(await top(screenTitle(page))).toBeGreaterThanOrEqual(HAZE_PX); // the name in the bar (ADR 193): its box holds its ascenders
   await row(page, 'Send invoice').locator('.title').tap();
   const back = page.getByRole('complementary', { name: 'Task details' }).getByRole('button', { name: 'Back' });
   await expect(back).toBeVisible();
-  expect(await top(back)).toBeGreaterThanOrEqual(20);
+  expect(await top(back)).toBeGreaterThanOrEqual(HAZE_PX);
 });
 
 // [UI-88] The sheet stands on the on-screen keyboard while it is up (`--keyboard-inset`, which `keyboard.ts` keeps from

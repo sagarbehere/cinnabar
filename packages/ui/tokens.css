@@ -252,7 +252,7 @@
    shows no status bar. */
 @media (orientation: portrait) {
   [data-hazed-top] {
-    --top-haze: 20px; /* the owner's iPhone (2026-10-31): 40px cleared the haze with room to spare; about half */
+    --top-haze: 28px; /* the owner's iPhone: 40px cleared the haze with room to spare, 20px the bar's controls but not the name's tall letters, in the bar since ADR 193 (2026-11-19) */
   }
 }
 
