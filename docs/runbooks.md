@@ -61,6 +61,7 @@ Each build: `APPLE_DEVELOPMENT_TEAM=<team> APP_STORE_CONNECT_KEY_ID=<key> APP_ST
 - 2026-11-08 to 2026-11-13: units 1–9 and the smoke test's fixes (`git log` of this file).
 - 2026-11-14: everything after d492091 (ADR 206's panel, the date headings, P2 in Settings, Select and a row's long-press menu, the iPad's text selection, the entry row, Evolu 8.27.2 / web 3.7.1), by the owner from 2daa98d, web and Mac app (`--without-full-run`: 2a6d4a8's run failed on two things only, 2daa98d's own tests proved their fixes; its full run then passed); the relay redeployed on Evolu 8.27.2 just before.
 - 2026-11-15: everything after 2daa98d (the scoped review of 2026-11-14's fixes: core's day text, the near-day words, the field panel's words and marker, the queue's `oneWaiting`, the notifier's `startRun` and its retry; [UI-85] and [UI-108] reworded), by the owner from e3a4820, web and Mac app; the full run of 112d390 passed (the commits after it change docs only). The relay unchanged. B-143 still waits for a Mac build.
+- 2026-11-19: the first TestFlight upload, build 1867 of 6043ed6 (ADR 211 and B-159's release-link fix), to the internal group, by the agent; without a full run: since 10b4d50, whose steps all passed across two runs (perf:browser alone at low load), only B-159's build fix, proven by a release iOS build. A release build first failed to link (B-159). The listing is *Cinnabar Organizer* (the name *Cinnabar* was taken).
 
 ## Machines and standing decisions (moved from `docs/progress.md`, ADR 134 decision 10)
 
