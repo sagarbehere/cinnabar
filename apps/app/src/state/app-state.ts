@@ -136,7 +136,7 @@ function phoneState(phone: boolean, finger: boolean) {
   };
 }
 
-// eslint-disable-next-line max-lines-per-function -- the app's state as one literal, a field a line (65 lines, as eslint.arch.config.js counts; the plain lint pass, without the rule, calls this unused): split, its fields would be built in two places
+// eslint-disable-next-line max-lines-per-function -- the app's state as one literal, a field a line (70 lines, as eslint.arch.config.js counts, 2026-11-19; the plain lint pass, without the rule, calls this unused): split, its fields would be built in two places
 export function createAppState(o: AppStateStart) {
   return reactive({
     views: [] as View[],

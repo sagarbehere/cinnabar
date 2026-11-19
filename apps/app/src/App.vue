@@ -1,16 +1,17 @@
 <script setup lang="ts">
-/* eslint-disable max-lines -- the shell every screen is wired in, one prop a line: ADR 210's Workdays prop made it 501 of 500 counted lines; a small overrun gets a reasoned exception, not a split (the owner, 2026-10-31) */
+/* eslint max-lines: ["error", { "max": 512, "skipBlankLines": true, "skipComments": true }] -- the shell every screen is wired in, one prop a line: 512 counted lines against the app's 500 once the cleared storage's question moved out (R-495); a limit at the count, not a disable, so a line more fails and is judged again (a small overrun gets a reasoned exception, not a split: the owner, 2026-10-31) */
 import {
   AddDeviceDialog, AppShell, BulkPane, ClearedStorage, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, RemovingHelp, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, RepeatBuilder, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
   bindKeys, browserCamera, createMinute, MINUTE, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, createKeyScopes, holdScope, holdWhileShown, isTextField, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS, MADE_MARK_MS,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, busyShown, clearedStorageText, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, instantMs, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, UPDATE_READY } from '@cinnabar/core';
+import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, instantMs, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devSeed, devTimings, exposeFaultHook, jobCeilings, exposeQueueHold, exposeStore, exposeTestReads } from './dev';
 import { afterFault, logRaw, NO_PROBLEMS, reasonOf, withFatal, type Problems } from './errors';
-import { devicePhrases, type AccountStart, type ClearedPhrase } from './account-key';
+import { devicePhrases } from './account-key';
+import { createClearedQuestion } from './cleared-question';
 import { deviceNotifier } from './tauri-notifier';
 import { deviceWakes } from './tauri-wakes';
 import { browserFacts, browserKeeping } from './keep-data';
@@ -43,26 +44,7 @@ function onFault(fault: StorageFault | null) {
   if (fault) logRaw(FAULT_LOG, fault.kind, fault.detail); // the raw error, for the console only
   problems.value = afterFault(problems.value, fault);
 }
-/** [UI-111] ADR 211: the cleared storage's question, while the start waits for its answer. */
-const cleared = shallowRef<{ text: string; reopen: (() => void) | null; startOver: () => void } | null>(null);
-/** [UI-111] Asks, then answers the start: the phrase reopened through the mark's relay, or a first launch once both are forgotten. */
-function askCleared(found: ClearedPhrase): Promise<AccountStart> {
-  return new Promise((resolve, reject) => {
-    const { relay } = found.mark;
-    const answer = (start: AccountStart) => {
-      cleared.value = null;
-      resolve(start);
-    };
-    cleared.value = {
-      text: clearedStorageText(found.os, found.mark),
-      reopen: relay === null ? null : () => answer({ kind: 'reopened', phrase: found.phrase, relay }),
-      startOver: () => {
-        cleared.value = null; // one answer: a second click finds nothing to run
-        found.forget().then(() => answer({ kind: 'none' }), reject); // a failure stops the start, as any failure to read the phrase does
-      },
-    };
-  });
-}
+const { shown: cleared, ask: askCleared } = createClearedQuestion(); // [UI-111] ADR 211: asked while the start waits for its answer
 /** The browser gave no persistent storage (e.g. a private window): data lives only in memory. */
 const volatile = ref(false);
 const list = ref<InstanceType<typeof TaskList>>();

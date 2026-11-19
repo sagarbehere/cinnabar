@@ -92,7 +92,7 @@ Read first:
 - **Spec/ADR:** none.
 - **Guard:** the local limit, if one is needed at all (it fails at N + 1). For the class (a size disable whose stated count goes stale), a reviewer item: a size exception names its count, and a commit that grows the file past it re-judges it.
 - **Lessons:** 15's spirit applies to exceptions too: a guard that stops counting once excepted.
-- **Status:** open
+- **Status:** done (this unit): the cleared storage's question in `apps/app/src/cleared-question.ts` with its unit test (both answers, no relay, a second click, a failed forgetting); App.vue at 512, its disable replaced by a file-local `max-lines` of 512 (513 fails, checked); the class: the one other size exception, `app-state.ts`'s, had gone stale too (65 stated, 70 measured), now says 70; the reviewer's item 11 asks a size exception's count to be re-judged when it grows
 
 #### R-496 Two whole-window start-up messages, `FatalMessage` and `ClearedStorage`, each written by hand; App.vue's [UI-81] comment now sits above the wrong element
 - **Severity:** minor

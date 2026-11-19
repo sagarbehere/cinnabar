@@ -32,7 +32,7 @@ You review one unit of work for **structure and correctness**. Formatting, lint,
 8. **Spec and claims.** Does the code match the spec IDs and ADRs it touches, or quietly change an accepted decision or threshold? Does an ADR, comment or status line claim something (safe under sync, done, every caller) that the code or a test doesn't show?
 9. **Leftovers.** Dead code, stale comments, names that disagree across layers.
 10. **Guards.** A new or changed check, hook or test helper: is it tested for what it must let through as well as what it must catch, on every form the corpus uses (lesson 8)?
-11. **Exceptions.** Each `arch-exception` or `eslint-disable`: does the reason hold?
+11. **Exceptions.** Each `arch-exception` or `eslint-disable`: does the reason hold? A size exception names its count; a change that grows the file or function past it re-judges it, and says the new count (R-495: two went stale unnoticed).
 12. **Guidance.** A gap in `docs/architecture.md` or `docs/lessons.md` this change revealed.
 13. **Work per row** (ADR 186). A scan of a list (`find`, `some`, `filter`, `includes`, `indexOf` over the rows, the selection or the tasks) inside a loop over a list, or in a function called once per row (a row's computed, a `map` over the rows), unless it reads a `Set` or `Map`: say what it costs at 10,000 (the iPhone check's P1: 5–8 s).
 
