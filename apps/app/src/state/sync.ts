@@ -9,11 +9,11 @@ import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import { createSyncStatus } from './sync-status';
 import { copyNow } from './copy-now';
+import type { OnRefresh } from './loading';
+
 
 /** What `copyNow` needs of sync's deps. */
 const copier = (d: SyncDeps) => ({ post: d.post, copy: d.account.copy, toast: d.toast });
-import type { OnRefresh } from './loading';
-
 
 /** This device's account as the app opened it (`storage.ts`): what the dialog shows and does with it. */
 export interface SyncAccount {

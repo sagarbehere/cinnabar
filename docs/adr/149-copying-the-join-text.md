@@ -16,7 +16,7 @@ ADR 146: *Add a device* shows a QR code holding `cinnabar-join:1?relay=…&phras
 ## Where this lives
 
 - The toast's words: core's `account.ts` (`JOIN_TEXT_COPIED`), beside `joinText`; the key: `ADD_DEVICE_KEYS.copy` (`packages/core/src/commands/keymaps.ts`).
-- The button and key: `packages/ui/src/components/AddDeviceDialog.vue`; the copy: `apps/app/src/state/sync.ts` (`copyNow`, as the phrase and the owner id are copied); the numbers: `packages/ui/src/components/PhraseWords.vue`.
+- The button and key: `packages/ui/src/components/AddDeviceDialog.vue`; the copy: `copyNow` (`apps/app/src/state/copy-now.ts`, as the phrase and the owner id are copied); the numbers: `packages/ui/src/components/PhraseWords.vue`.
 - Spec: [UI-80].
 
 ## Sync impact

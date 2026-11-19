@@ -116,8 +116,10 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     }
     let expired = handle.clone();
     // Kept before its expiry is set, so an expiry finds it (review F5); a task still kept from before is ended first.
-    if let Some(old) = lock(&PENDING).replace(Pending { task: task.clone(), taken: false }) {
+    let replaced = lock(&PENDING).replace(Pending { task: task.clone(), taken: false });
+    if let Some(old) = replaced {
       end(&old.task, false);
+      note(&handle, "failed", Some("a new wake came before the last one ended")); // review F4 of 0d8e080
     }
     let expiry = block2::RcBlock::new(move || {
       if complete(false) {
