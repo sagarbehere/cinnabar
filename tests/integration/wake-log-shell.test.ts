@@ -11,14 +11,52 @@ import { REPO_ROOT } from '../../scripts/lib/paths';
 
 const SHELL = readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/src/background.rs'), 'utf8');
 
-/** Each call of the shell's log writers (`note`, `append`), not their definitions: its second argument, as written. */
-export function stepArguments(rust: string): string[] {
-  return [...rust.matchAll(/(?<!fn\s)\b(?:note|append)\(\s*(?:[^,()]|\([^()]*\))+,\s*([^,)]+)/g)].map((m) => (m[1] ?? '').trim());
+/** Past a string literal that opens at `i` (`text[i]` is `"`): the index of its closing quote. */
+function pastString(text: string, i: number): number {
+  for (let j = i + 1; j < text.length; j += 1) {
+    if (text[j] === '\\') j += 1;
+    else if (text[j] === '"') return j;
+  }
+  throw new Error(`unclosed string at ${i}`);
 }
 
-/** The keys of each `json!({ … })` object in `rust`. */
+/** The text inside the brackets that open at `start` (`text[start]` is `(` or `{`), nested ones included; brackets inside a string don't count. */
+function bracketed(text: string, start: number): string {
+  const [open, close] = text[start] === '(' ? ['(', ')'] : ['{', '}'];
+  let depth = 0;
+  for (let i = start; i < text.length; i += 1) {
+    if (text[i] === '"') i = pastString(text, i);
+    else if (text[i] === open) depth += 1;
+    else if (text[i] === close && (depth -= 1) === 0) return text.slice(start + 1, i);
+  }
+  throw new Error(`unclosed ${open} at ${start}`);
+}
+
+/** The arguments of a call's bracketed text, split at its top-level commas. */
+function topLevelArgs(inner: string): string[] {
+  const args: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < inner.length; i += 1) {
+    if (inner[i] === '"') i = pastString(inner, i);
+    else if ('([{'.includes(inner[i]!)) depth += 1;
+    else if (')]}'.includes(inner[i]!)) depth -= 1;
+    else if (inner[i] === ',' && depth === 0) {
+      args.push(inner.slice(from, i).trim());
+      from = i + 1;
+    }
+  }
+  return [...args, inner.slice(from).trim()].filter((a) => a !== '');
+}
+
+/** Each call of the shell's log writers (`note`, `append`), not their definitions: its second argument, as written. Every call is read (R-493 review F1). */
+export function stepArguments(rust: string): string[] {
+  return [...rust.matchAll(/(?<!fn\s)\b(?:note|append)\(/g)].map((m) => topLevelArgs(bracketed(rust, m.index + m[0].length - 1))[1] ?? '');
+}
+
+/** The keys of each `json!({ … })` object in `rust`, every one read whatever it nests. */
 export function jsonKeys(rust: string): string[][] {
-  return [...rust.matchAll(/json!\(\{([^}]*)\}\)/g)].map((m) => [...(m[1] ?? '').matchAll(/"(\w+)"\s*:/g)].map((k) => k[1] ?? ''));
+  return [...rust.matchAll(/json!\(\{/g)].map((m) => topLevelArgs(bracketed(rust, m.index + m[0].length - 1)).map((kv) => kv.match(/^"(\w+)"\s*:/)?.[1] ?? kv));
 }
 
 describe('the shell writes the wake log core reads (R-493)', () => {
@@ -26,13 +64,15 @@ describe('the shell writes the wake log core reads (R-493)', () => {
     const rust = [
       'fn note(app: &tauri::AppHandle, step: &str, detail: Option<&str>) {',
       'note(&handle, "woken", None);',
-      'note(app.handle(), "failed", Some("x"));',
+      'note(app.handle(), "failed", Some("x (y, z"));',
+      'note(&h.get(x(1)), "deep", None);',
       'note(\n  &expired,\n  "expired",\n  None,\n);',
       'append(&app, &step, detail.as_deref())',
       'if let Err(e) = append(app, step, detail) {',
     ].join('\n');
-    expect(stepArguments(rust)).toEqual(['"woken"', '"failed"', '"expired"', '&step', 'step']);
-    expect(jsonKeys('json!({ "at": 1, "step": s, "detail": d }) json!({ "at": 1, "step": s })')).toEqual([['at', 'step', 'detail'], ['at', 'step']]);
+    expect(stepArguments(rust)).toEqual(['"woken"', '"failed"', '"deep"', '"expired"', '&step', 'step']);
+    expect(jsonKeys('json!({ "at": 1, "step": s, "detail": d }) json!({ "at": f({ x: 1 }), "step": s })')).toEqual([['at', 'step', 'detail'], ['at', 'step']]);
+    expect(jsonKeys('json!({ "at": 1, other })')).toEqual([['at', 'other']]); // a key not written as a string is read as itself, and fails
   });
 
   it('[UI-113] every step the shell writes is one of core’s; the page’s pass through by name', () => {
