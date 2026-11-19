@@ -1,7 +1,7 @@
 // [UI-88] D76: where the toasts are drawn. A modal hides everything outside it from a screen reader and blocks presses
 // there, and on the phone it stands on the bottom a toast stands on; so a modal that stays open while its commands run
-// (the quick-add sheet, a picker that keeps open after a pick) hosts the toasts while it is up, in its flow above its
-// contents. One toast stack, moved there and back (`Toast.vue`), so its live region and its holds are never a second copy.
+// hosts the toasts while it is up, in its flow above its contents: each one that calls `useToastHost` (the quick-add
+// sheet, a picker that keeps open after a pick, and on the phone the Add a device and sync sheets, whose Copy says so). One toast stack, moved there and back (`Toast.vue`), so its live region and its holds are never a second copy.
 import { computed, inject, onBeforeUnmount, provide, shallowRef, watchEffect, type ComputedRef, type InjectionKey } from 'vue';
 
 /** The modals that host the toasts, the innermost last: it has them, and when it goes the one under it has them again. */

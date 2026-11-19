@@ -39,7 +39,6 @@ keyring = { version = "3", features = ["apple-native"] }
 # [UI-91] the export's Save dialog (`save_export` in src/lib.rs), from Rust only: no permission is granted to the page.
 tauri-plugin-dialog = "2.8"
 
-
 [target.'cfg(target_os = "ios")'.dependencies]
 # [SYNC-21] ADR 207 decision 3, ADR 208 (Q135): the phrase in the iOS Keychain, readable after the first unlock, which
 # keyring can't set (`src/keychain_ios.rs`); the versions keyring and Tauri already build.
