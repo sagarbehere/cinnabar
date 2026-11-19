@@ -31,9 +31,11 @@ describe('the cleared storage’s question (ADR 211)', () => {
     const q = createClearedQuestion();
     const { found, forgot } = cleared('wss://relay.example');
     const answered = q.ask(found);
-    const startOver = q.shown.value!.startOver;
+    const { startOver, reopen } = q.shown.value as { startOver: () => void; reopen: () => void };
     startOver();
     expect(q.shown.value).toBeNull(); // gone at the click, before the forgetting ends
+    startOver(); // the same button clicked again, from the screen as it was drawn
+    reopen(); // or the other one
     await expect(answered).resolves.toEqual({ kind: 'none' });
     expect(forgot).toEqual([1]);
   });

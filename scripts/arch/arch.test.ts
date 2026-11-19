@@ -1272,9 +1272,11 @@ describe('ownership signatures (ADR 046)', () => {
       '// jscpd:ignore-start -- two parsers that only look alike',
       '// eslint-disable-next-line max-params',
       '// eslint-disable-next-line -- a blanket one, still counted',
+      '/* eslint max-lines: ["error", { "max": 512 }] -- a file\'s own limit at its count (R-495 review F1) */',
+      '/* eslint-env node */',
     ].join('\n');
     expect(suppressions('a.ts', text).map((h) => `${h.line} ${h.rule}`)).toEqual([
-      '1 eslint/max-params', '1 eslint/complexity', '2 stylelint/no-descending-specificity', '3 dup/jscpd', '5 eslint/(every rule)',
+      '1 eslint/max-params', '1 eslint/complexity', '2 stylelint/no-descending-specificity', '3 dup/jscpd', '5 eslint/(every rule)', '6 eslint/max-lines',
     ]);
   });
 
@@ -1284,9 +1286,11 @@ describe('ownership signatures (ADR 046)', () => {
       '// eslint-disable-next-line max-params -- an adapter for a callback signature',
       '// arch-exception(plural):',
       '// arch-exception(plural): fine here',
+      '/* eslint max-lines: ["error", { "max": 512 }] */',
+      '/* eslint max-lines: ["error", { "max": 512 }] -- a file\'s own limit at its count */',
     ].join('\n');
     const rules = scanFile('scripts/x.ts', text, SIGNATURES).hits.map((h) => `${h.line} ${h.rule}`);
-    expect(rules).toEqual(['1 owner/suppression-without-reason', '3 owner/exception-without-reason']);
+    expect(rules).toEqual(['1 owner/suppression-without-reason', '3 owner/exception-without-reason', '5 owner/suppression-without-reason']);
   });
 
   it('name an owner for every signature, and the owner path appears in docs/owners.md or is a test helper', async () => {

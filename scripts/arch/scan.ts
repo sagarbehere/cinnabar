@@ -52,8 +52,8 @@ export function scanFile(file: string, text: string, signatures: Signature[]): S
 
 /**
  * Reasoned exceptions written with each tool's own comment (docs/architecture.md §7), by the rule they
- * set aside: `eslint-disable… <rules> -- why`, `stylelint-disable… <rules> -- why`,
- * `jscpd:ignore-start -- why`. (Exceptions to ownership signatures are found by scanFile.)
+ * set aside: `eslint-disable… <rules> -- why`, `stylelint-disable… <rules> -- why`, a file's own setting of a rule
+ * (`/* eslint <rule>: <options> -- why *\/`, R-495 review F1), `jscpd:ignore-start -- why`. (Exceptions to ownership signatures are found by scanFile.)
  */
 export function suppressions(file: string, text: string): Hit[] {
   const out: Hit[] = [];
@@ -62,6 +62,8 @@ export function suppressions(file: string, text: string): Hit[] {
     const lint = /\b(eslint|stylelint)-disable(?:-next-line|-line)?(?:\s+([^*]*?))?\s+--\s+\S/.exec(line);
     const rules = lint ? (lint[2] ?? '').split(/[\s,]+/).filter(Boolean) : [];
     if (lint) for (const rule of rules.length ? rules : ['(every rule)']) out.push({ rule: `${lint[1]}/${rule}`, file, line: i + 1 });
+    const setting = /\/\*\s*eslint\s+([\w@/-]+)\s*:[^\n]*?\s--\s+\S/.exec(line);
+    if (setting) out.push({ rule: `eslint/${setting[1]}`, file, line: i + 1 });
     if (/jscpd:ignore-start\s+--\s+\S/.test(line)) out.push({ rule: 'dup/jscpd', file, line: i + 1 });
   });
   return out;

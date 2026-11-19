@@ -23,18 +23,19 @@ export function createClearedQuestion(): ClearedQuestion {
   const ask = (found: ClearedPhrase) =>
     new Promise<AccountStart>((resolve, reject) => {
       const { relay } = found.mark;
-      const answer = (start: AccountStart) => {
+      // One answer: the first click takes the question down, and a click after it (a double tap's second, from the
+      // screen as drawn before it went) finds it gone and runs nothing.
+      const once = (run: () => void) => () => {
+        if (shown.value !== question) return;
         shown.value = null;
-        resolve(start);
+        run();
       };
-      shown.value = {
+      const question: ClearedShown = {
         text: clearedStorageText(found.os, found.mark),
-        reopen: relay === null ? null : () => answer({ kind: 'reopened', phrase: found.phrase, relay }),
-        startOver: () => {
-          shown.value = null; // one answer: a second click finds nothing to run
-          found.forget().then(() => answer({ kind: 'none' }), reject); // a failure stops the start, as any failure to read the phrase does
-        },
+        reopen: relay === null ? null : once(() => resolve({ kind: 'reopened', phrase: found.phrase, relay })),
+        startOver: once(() => void found.forget().then(() => resolve({ kind: 'none' }), reject)), // a failure stops the start, as any failure to read the phrase does
       };
+      shown.value = question;
     });
   return { shown, ask };
 }

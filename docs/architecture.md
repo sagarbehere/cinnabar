@@ -72,7 +72,7 @@ A rule may give a worse result in one case. Write the exception where it applies
 | Rule from | Exception |
 |---|---|
 | An ownership signature | `// arch-exception(<signature id>): <why>` on the line or the line above |
-| ESLint | `// eslint-disable-next-line <rule> -- <why>` |
+| ESLint | `// eslint-disable-next-line <rule> -- <why>`; a size rule's own limit for one file, at its count: `/* eslint <rule>: <options> -- <why> */` |
 | stylelint | `/* stylelint-disable-next-line <rule> -- <why> */` |
 | jscpd | `// jscpd:ignore-start -- <why>` … `// jscpd:ignore-end` |
 | dependency-cruiser, knip | none: change the code or the rule |

@@ -598,7 +598,7 @@ export const SIGNATURES: Signature[] = [
     id: 'detached-doc-comment', pattern: /^\s*[^\s/*]/, context: afterDetachedDocComment, scope: EVERYTHING, allowed: [], includeTests: true,
     owner: 'a doc comment directly above the declaration it describes: delete one left by a removed declaration, or close the gap',
   },
-  { id: 'suppression-without-reason', pattern: /(eslint|stylelint)-disable(-next-line|-line)?(?![^\n]*\s--\s+\S)|jscpd:ignore-start(?![^\n]*\s--\s+\S)/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after " -- " (docs/architecture.md §7)', includeTests: true },
+  { id: 'suppression-without-reason', pattern: /(eslint|stylelint)-disable(-next-line|-line)?(?![^\n]*\s--\s+\S)|\/\*\s*eslint\s+[\w@/-]+\s*:(?![^\n]*\s--\s+\S)|jscpd:ignore-start(?![^\n]*\s--\s+\S)/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after " -- " (docs/architecture.md §7)', includeTests: true },
   { id: 'exception-without-reason', pattern: /arch-exception\([^)]*\)\s*:?\s*(\*\/)?\s*$/, scope: EVERYTHING, allowed: CHECKER, owner: 'a reason after the colon (docs/architecture.md §7)', includeTests: true },
   ...TEST_SIGNATURES,
 ];
