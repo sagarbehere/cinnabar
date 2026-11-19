@@ -10,6 +10,9 @@ const emit = defineEmits<{ reload: [] }>();
 
 <template>
   <WindowMessage :text="text" :reason="reason" danger>
-    <button v-if="reload" type="button" class="button" @click="emit('reload')">Reload</button>
+    <!-- the slot only with an answer: an empty one would still draw the answers' row (review F1 of 549b791) -->
+    <template v-if="reload" #default>
+      <button type="button" class="button" @click="emit('reload')">Reload</button>
+    </template>
   </WindowMessage>
 </template>
