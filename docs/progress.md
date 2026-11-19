@@ -13,12 +13,12 @@ _Last updated: 2026-11-18, the hundred-and-eighth session._
 | 7 — a native iOS and iPadOS build | Not started; its first ADR, 207, accepted by the owner 2026-11-15. |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D172); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D174); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 ## Next
 
 **The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`): 37 of 38 done (each Status line says so).
-**Deployed:** web 8371f36, 2026-11-19 (L1's 28px); TestFlight build 1867 of e4fbe4f, 2026-11-19 (the first; the owner installs from TestFlight); the Mac app e3a4820, 2026-11-15; the relay on Evolu 8.27.2. Next numbers: D172, B-160, R-493.
+**Deployed:** web and TestFlight build 1879 at d410e9b, 2026-11-19 (swipes, background wakes, the export's toast); the Mac app e3a4820, 2026-11-15; the relay on Evolu 8.27.2. Next numbers: D174, B-160, R-493.
 **Phase 6's exit, the agent's side:** met (`phase:exit`, `test:chaos`, `perf:sweep`, the full run of the deployed commit).
 0. **The owner's week of repeats** from 2026-11-13 (2026-11-20 at the earliest); fix what the owner finds. Then `phase:exit` on the last commit, and the owner records the exit.
 1. B-152: the Trash test's one FLAKY, keep its trace next time.
