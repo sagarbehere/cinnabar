@@ -1,6 +1,6 @@
 # 212. Views group by a choice property, such as priority
 
-- Status: proposed (2026-11-19); the owner asked for it to be built during Phase 7's week of use, with the improvements found there. OQ-30's four points answered by the owner (2026-11-19, in conversation: each recommendation, decisions 1, 2, 4, 5); the rest awaits the owner's acceptance
+- Status: **accepted (by owner, 2026-11-19, in conversation)**: OQ-30's four points by their recommendations (decisions 1, 2, 4, 5), then the rest as written ("Yes", with the headings, empty groups hidden, the sort inside each group, the keyboard path, what is left out, and the Mac app rebuilt in the same batch first); to be built during Phase 7's week of use
 - Date: 2026-11-19
 - Amends: ADR 074 (decision 1, a view's groupings; decision 5, "grouping by a property is not designed yet"), ADR 008 (the view model's grouping)
 

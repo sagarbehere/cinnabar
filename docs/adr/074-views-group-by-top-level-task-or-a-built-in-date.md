@@ -1,6 +1,6 @@
 # 074. Views group by top-level task or a built-in date
 
-- Status: accepted (by owner, 2026-10-01, in conversation, as Q11 of `docs/reviews/2026-10-01-decisions.md`); amended by ADR 212 (proposed: grouping by a choice property); its tolerant-reader pattern extended by ADR 124 (settings, sorts, order keys, option colours)
+- Status: accepted (by owner, 2026-10-01, in conversation, as Q11 of `docs/reviews/2026-10-01-decisions.md`); amended by ADR 212 (grouping by a choice property); its tolerant-reader pattern extended by ADR 124 (settings, sorts, order keys, option colours)
 - Date: 2026-10-11
 - Amends: ADR 008 (the view model's grouping); adds [VIEW-18]
 

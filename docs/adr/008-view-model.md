@@ -1,6 +1,6 @@
 # 008. View = filter + layout + display + drop rules
 
-- Status: accepted (by owner, 2026-09-27); amended by 074 (groupings allowed today); amended by ADR 100; amended by ADR 212 (proposed: grouping by a choice property)
+- Status: accepted (by owner, 2026-09-27); amended by 074 (groupings allowed today); amended by ADR 100; amended by ADR 212 (grouping by a choice property)
 - Date: 2026-09-27
 
 Seeded from IMPLEMENTATION_BRIEF §2; accepted by the owner on 2026-09-27.
