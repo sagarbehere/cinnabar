@@ -148,7 +148,7 @@ onMounted(async () => {
       keeping: !props.host.keeping || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
       notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
       wakes: deviceWakes(props.host), // [UI-108] [UI-113] ADR 208
-      ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), saveDialog: props.host.macApp ? shellSaveDialog : undefined, download }), onFault,
+      ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), saveDialog: props.host.saveDialog ? shellSaveDialog : undefined, download }), onFault,
       textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchMinute: (moved) => void watch(minute.minute, moved), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
@@ -210,8 +210,8 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
     <div v-if="volatile" class="banner" role="alert">{{ BANNER_TEXT.volatile }}</div>
   </div>
   <FatalMessage v-if="problems.fatal" :text="FATAL_TEXT[problems.fatal.kind]" :reason="problems.fatal.reason" :reload="FATAL_RELOADS[problems.fatal.kind]" @reload="reload" />
-  <!-- [UI-81] The update banner above everything, pushing it down; the shell takes the rest (it hides its overflow, so it shrinks). -->
   <ClearedStorage v-else-if="cleared" :text="cleared.text" :reopens="!!cleared.reopen" @reopen="cleared.reopen?.()" @start-over="cleared.startOver()" />
+  <!-- [UI-81] The update banner above everything, pushing it down; the shell takes the rest (it hides its overflow, so it shrinks). -->
   <div v-else-if="store" class="frame">
   <UpdateBanner v-if="store.state.update === 'waiting'" :text="UPDATE_READY" />
   <div ref="shownArea" class="shown-area" aria-hidden="true" />
@@ -309,7 +309,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
         />
       </template>
     </SettingsScreen>
-    <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" :mac-app="host.macApp" @page="(k) => store!.openHelp(k)">
+    <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" :removing-help="host.removingHelp" @page="(k) => store!.openHelp(k)">
       <CreatingTasksHelp v-if="store.state.helpPage === 'creating'" :today="store.state.today" :week-start="store.weekStart.value" :time-format="store.timeFormat.value" />
       <FilterSyntaxHelp v-else-if="store.state.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
       <RemovingHelp v-else-if="store.state.helpPage === 'removing'" /><!-- [UI-112] its tab only in the Mac app -->

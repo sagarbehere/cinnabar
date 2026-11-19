@@ -2,7 +2,7 @@
 // OS's Keychain, through the shell's commands (`src-tauri/src/lib.rs`); a browser, and any other build: localStorage,
 // beside the database in the origin's storage. Only `storage.ts` reads or keeps it.
 import { invoke } from '@tauri-apps/api/core';
-import { readShellMark, shellMarkText, type NotifyOs, type ShellMark } from '@cinnabar/core';
+import { readShellMark, shellMarkText, type NativeOs, type ShellMark } from '@cinnabar/core';
 import type { Host } from './host';
 import { hasDatabaseFiles } from '@cinnabar/storage/evolu/web';
 
@@ -16,7 +16,7 @@ export interface ClearedPhrase {
   /** The relay this device synced the account through, as the mark kept it. */
   mark: ShellMark;
   /** The OS, as the screen's words name it. */
-  os: NotifyOs;
+  os: NativeOs;
   /** *Start a new account*: the phrase and the mark forgotten, so the start that follows is a first launch's. */
   forget: () => Promise<void>;
 }
@@ -70,7 +70,7 @@ class KeychainError extends Error {
  * ADR 211: unless the shell's mark, outside that storage, is there: then the storage was cleared ([UI-111]). `os` names
  * the OS in that screen's words.
  */
-export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>, item: { origin: string; os: NotifyOs }, hasOwnStorage: () => Promise<boolean>): PhraseStore {
+export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>, item: { origin: string; os: NativeOs }, hasOwnStorage: () => Promise<boolean>): PhraseStore {
   const { origin, os } = item;
   const readKept = async () => (await call<string | null>('read_phrase', { origin })) ?? undefined;
   const readMark = async () => {

@@ -14,6 +14,7 @@ import { builtinViewId, doneCopyId } from './ids';
 import { matchingIds } from './into-view';
 import { findView, viewNeedsRepair } from './views';
 import { statusIs } from './status';
+import type { NativeOs } from './native-os';
 
 /** [UI-106] *Notify on this device*: kept on this device only, off until turned on there; a device's own, which a join carries (ADR 140). */
 export const NOTIFY = localValue<boolean>('notify', 'device', (v) => (typeof v === 'boolean' ? v : undefined));
@@ -31,11 +32,8 @@ export const REMINDER_KEYS = localValue<Record<string, string>>('reminderKeys', 
 /** [UI-108] The most reminders planned at once: under the 64 pending Apple allows an app (decision 46; the spike kept 70). */
 export const PLANNED_AT_MOST = 60;
 
-/** [UI-106] The OS whose settings hold a native app's notifications, as its words name it (ADR 207 decision 3, Q128): iOS on the iPad too (D164). */
-export type NotifyOs = 'macOS' | 'iOS';
-
 /** [UI-106] Settings → Notifications' sentences in a native app, naming the OS that keeps the titles and holds the setting. */
-export const notifyWords = (os: NotifyOs) => ({
+export const notifyWords = (os: NativeOs) => ({
   line: `Each device with notifications on reminds you. Reminders show the task’s title, which ${os} keeps outside ${APP_DISPLAY_NAME}’s encryption.`,
   refused: `${os} has notifications off for ${APP_DISPLAY_NAME}`,
 });

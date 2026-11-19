@@ -1,10 +1,10 @@
 // [UI-106] [UI-108] The OS's half of reminders (ADR 200 decision 49): asking for permission, and the notifications it
 // holds for this app. A shell that offers one has it (`tauri-notifier.ts`, gated by `host.ts`); in a browser it is null ([UI-107]).
-import type { NotifyOs, NotifyPermission, Reminder, Scheduled } from '@cinnabar/core';
+import type { NativeOs, NotifyPermission, Reminder, Scheduled } from '@cinnabar/core';
 
 export interface Notifier {
   /** [UI-106] The OS whose notification centre this is, as Settings' words name it (`notifyWords`). */
-  readonly os: NotifyOs;
+  readonly os: NativeOs;
   /** The OS's answer now, asking nothing. */
   permission: () => Promise<NotifyPermission>;
   /** Asks the person (the OS's own dialog, the first time); what they answered. */

@@ -1,5 +1,5 @@
 import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
-import { notifyWords, builtinViewId, clickData, NOTIFY, zonedClock, readLocal, writeLocal, type NotifyOs, type NotifyPermission, type Reminder, type Scheduled } from '@cinnabar/core';
+import { notifyWords, builtinViewId, clickData, NOTIFY, zonedClock, readLocal, writeLocal, type NativeOs, type NotifyPermission, type Reminder, type Scheduled } from '@cinnabar/core';
 import { writtenElsewhere } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -12,7 +12,7 @@ import { createTestStore } from './testing';
 // [UI-106] [UI-108] Reminders on this device: the switch, macOS's answer, and the plan handed to it.
 
 /** A notifier as macOS would be: what it answers when asked, and what it holds. */
-function testNotifier(answer: NotifyPermission = 'granted', name: NotifyOs = 'macOS') {
+function testNotifier(answer: NotifyPermission = 'granted', name: NativeOs = 'macOS') {
   const os = { permission: 'prompt' as NotifyPermission, asks: 0, starts: 0, held: new Map<number, Scheduled & { reminder: Reminder }>(), calls: [] as string[], click: (_data: Record<string, unknown>) => undefined as void };
   const notifier: Notifier = {
     os: name,

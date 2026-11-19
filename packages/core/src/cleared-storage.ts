@@ -3,7 +3,7 @@
 import { isRecord } from '@cinnabar/filter';
 import { parsedJson } from './json';
 import { relayProblem } from './relay';
-import type { NotifyOs } from './reminders';
+import type { NativeOs } from './native-os';
 
 /** What the shell's mark holds: this account's relay, or none (this device doesn't sync it). */
 export interface ShellMark {
@@ -24,7 +24,7 @@ export function readShellMark(text: string): ShellMark {
  * [UI-111] The screen's words (D170), by the OS the app runs on and the relay the mark holds. *Open my account again*
  * shows only beside a relay to sync it back from: the choice that opens it takes the relay, so none can't offer it.
  */
-export function clearedStorageText(os: NotifyOs, mark: ShellMark): string {
+export function clearedStorageText(os: NativeOs, mark: ShellMark): string {
   const cleared = `This device’s data was cleared, by ${os} or by you.`;
   return mark.relay === null ? `${cleared} This device wasn’t syncing, so its tasks can’t come back.` : `${cleared} Your account is still on the relay and your other devices.`;
 }

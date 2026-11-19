@@ -17,23 +17,23 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
   <Story title="HelpScreen" group="settings">
     <Variant title="filter syntax">
       <ThemePair width="1100px" height="900px">
-        <HelpScreen page="syntax" :mac-app="false"><FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" /></HelpScreen>
+        <HelpScreen page="syntax" :removing-help="false"><FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" /></HelpScreen>
       </ThemePair>
     </Variant>
     <Variant title="keyboard shortcuts">
       <ThemePair width="1100px" height="900px">
-        <HelpScreen page="keys" :mac-app="false"><ShortcutsHelp :groups="shortcuts" /></HelpScreen>
+        <HelpScreen page="keys" :removing-help="false"><ShortcutsHelp :groups="shortcuts" /></HelpScreen>
       </ThemePair>
     </Variant>
     <Variant title="creating tasks">
       <ThemePair width="1100px" height="1700px">
-        <HelpScreen page="creating" :mac-app="false"><CreatingTasksHelp today="2026-10-01" :week-start="1" time-format="24h" /></HelpScreen>
+        <HelpScreen page="creating" :removing-help="false"><CreatingTasksHelp today="2026-10-01" :week-start="1" time-format="24h" /></HelpScreen>
       </ThemePair>
     </Variant>
     <!-- [UI-112] The Mac app's fourth page (D171). -->
     <Variant title="removing from this Mac">
       <ThemePair width="1100px" height="900px">
-        <HelpScreen page="removing" mac-app><RemovingHelp /></HelpScreen>
+        <HelpScreen page="removing" removing-help><RemovingHelp /></HelpScreen>
       </ThemePair>
     </Variant>
   </Story>

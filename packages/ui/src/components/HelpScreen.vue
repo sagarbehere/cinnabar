@@ -9,8 +9,8 @@ import { computed } from 'vue';
 // [UI-71] Creating tasks first: it's what a new user needs first (ADR 041). [UI-112] Removing from this Mac last, in the Mac app only.
 const ALL_PAGES: [HelpPageKey, string][] = [['creating', 'Creating tasks'], ['syntax', 'Filter syntax'], ['keys', 'Keyboard shortcuts'], ['removing', 'Removing from this Mac']];
 
-const props = defineProps<{ page: HelpPageKey; macApp: boolean }>();
-const PAGES = computed(() => ALL_PAGES.filter(([k]) => k !== 'removing' || props.macApp));
+const props = defineProps<{ page: HelpPageKey; removingHelp: boolean }>();
+const PAGES = computed(() => ALL_PAGES.filter(([k]) => k !== 'removing' || props.removingHelp));
 const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 </script>
 

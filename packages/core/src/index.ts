@@ -78,7 +78,7 @@ export { carryDeviceState, LAST_VIEW } from './local-state';
 export { changedFold, foldOf, isFolded, keepFold, readFolds, VIEW_FOLDS, type FoldChange, type FoldMode, type Folds, type ViewFold } from './folds';
 export { keepTyping, takeKeptTyping, type KeptTyping } from './typing';
 export { readLocal, updateLocal, writeLocal, type LocalValue } from './local-value';
-export { clickData, clickOutcome, NOTIFY, NOTIFY_WORDS, notifyState, notifySwitchOn, notifyWords, readClick, REMINDER_KEYS, reminderChanges, upcomingReminders, type NotifyOs, type NotifyPermission, type NotifyState, type Reminder, type Scheduled } from './reminders';
+export { clickData, clickOutcome, NOTIFY, NOTIFY_WORDS, notifyState, notifySwitchOn, notifyWords, readClick, REMINDER_KEYS, reminderChanges, upcomingReminders, type NotifyPermission, type NotifyState, type Reminder, type Scheduled } from './reminders';
 export { UPDATE_READY, type UpdateState } from './updates';
 export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
 export { ERASE_BOX, ERASE_HELD, eraseOffersExport, eraseQuestion } from './erasing';
@@ -112,6 +112,7 @@ export {
 export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-filter';
 export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProblem } from './problems';
 export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from './cleared-storage';
+export type { NativeOs } from './native-os';
 export { readWakeLog, syncSeconds, WAKE_SYNC_BUDGET_MS, WAKE_WORDS, wakeLine, type WakeEntry, type WakeStep } from './wake-log';
 export { MAC_REMOVAL_AGAIN, MAC_REMOVAL_INTRO, MAC_REMOVAL_STEPS } from './removing-help';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';

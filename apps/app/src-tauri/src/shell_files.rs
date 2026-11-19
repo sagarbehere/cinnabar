@@ -17,10 +17,13 @@ pub fn read_or_none(path: &std::path::Path) -> Result<Option<String>, String> {
   }
 }
 
-/// Written whole or not at all: its folder made, a file beside it written, then renamed over it.
+/// Written whole or not at all: its folder made, a file beside it written (its name with `.next` added, so two files
+/// whose names differ only in their extension never share one), then renamed over it.
 pub fn write_whole(path: &std::path::Path, text: &str) -> Result<(), String> {
   std::fs::create_dir_all(path.parent().ok_or("a shell file has a folder")?).map_err(|e| e.to_string())?;
-  let next = path.with_extension("next");
+  let mut next = path.as_os_str().to_owned();
+  next.push(".next");
+  let next = std::path::PathBuf::from(next);
   std::fs::write(&next, text).map_err(|e| e.to_string())?;
   std::fs::rename(&next, path).map_err(|e| e.to_string())
 }

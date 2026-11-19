@@ -111,7 +111,7 @@ Read first:
   2. Move the [UI-81] comment back above the frame's `div`.
 - **Spec/ADR:** none.
 - **Guard:** none worth a check; the reviewer reads a new whole-window message against the existing one.
-- **Status:** open
+- **Status:** done (next unit): `WindowMessage.vue`, the one frame (the alert, the text, the reason, the answers with the first focused); `FatalMessage` and `ClearedStorage` bring only their words and buttons; App.vue's [UI-81] comment back above the frame's `div`; an owners row
 
 #### R-497 The shell's files in its data folder are read and written by hand three times: "not found is none" and "write whole, then rename" each copied
 - **Severity:** minor
@@ -158,7 +158,7 @@ Read first:
   3. Decide `macApp`'s form.
 - **Spec/ADR:** none.
 - **Guard:** the type's name and home; minor.
-- **Status:** open
+- **Status:** done (next unit): `NativeOs` in `packages/core/src/native-os.ts` (renamed by the type checker's names: every `NotifyOs`, `NOTIFY_OS` → `NATIVE_OS`), imported by the reminders, the keychain and the cleared screen; `Host.macApp` split into the offers it gated, `saveDialog` ([UI-91]) and `removingHelp` ([UI-112]); HelpScreen's prop `removingHelp`
 
 #### R-499 B-159's `[patch.crates-io]` can stop applying with only a warning, and nothing fails when it does
 - **Severity:** minor
