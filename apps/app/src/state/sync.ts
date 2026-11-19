@@ -8,6 +8,10 @@ import { computed } from 'vue';
 import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import { createSyncStatus } from './sync-status';
+import { copyNow } from './copy-now';
+
+/** What `copyNow` needs of sync's deps. */
+const copier = (d: SyncDeps) => ({ post: d.post, copy: d.account.copy, toast: d.toast });
 import type { OnRefresh } from './loading';
 
 
@@ -77,12 +81,12 @@ export function createSync(d: SyncDeps) {
     }, 'Check the relay'),
     start: (relay: string) => d.runThen('sync.start', { relay }, { field: setError }),
     join: (phrase: string, relay: string) => d.runThen('sync.join', { phrase, relay }, { field: setError }),
-    copyPhrase: () => copyNow(d, d.account.phrase, PHRASE_COPIED, 'Copy the recovery phrase'),
+    copyPhrase: () => copyNow(copier(d), d.account.phrase, PHRASE_COPIED, 'Copy the recovery phrase'),
     /** [UI-80] ADR 149: Add a device's *Copy*: the code's own text, which Join takes pasted. */
     copyJoinText: () => {
       const text = deviceCode.value;
       if (text === null) throw new Error('Add a device shows only while this device syncs.'); // its dialog needs the code
-      copyNow(d, text, JOIN_TEXT_COPIED, 'Copy the code’s text');
+      copyNow(copier(d), text, JOIN_TEXT_COPIED, 'Copy the code’s text');
     },
     ...settingsActions(d),
   };
@@ -111,16 +115,6 @@ export function createSync(d: SyncDeps) {
   return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode, follow };
 }
 
-/** Starts the copy while the key or click is being handled (a browser allows it only then, ADR 144), then says so in turn. */
-function copyNow(d: SyncDeps, text: string, done: string, name: string) {
-  const copied = d.account.copy(text).then(() => null, (error: unknown) => ({ error }));
-  d.post(async () => {
-    const failed = await copied;
-    if (failed) throw failed.error; // reported by the queue, as any job's error
-    d.toast(done);
-  }, name);
-}
-
 /** Settings → Sync's own controls, at their key or click. */
 function settingsActions(d: SyncDeps) {
   return {
@@ -139,7 +133,7 @@ function settingsActions(d: SyncDeps) {
     }, 'Show the words or the code'),
     closeAddDevice: () => d.post(() => void (d.state.sync.addDevice = null), 'Close Add a device'),
     /** [UI-77] *Copy* beside the owner id, and its key. */
-    copyOwnerId: () => copyNow(d, d.account.accountId, OWNER_ID_COPIED, 'Copy the owner id'),
+    copyOwnerId: () => copyNow(copier(d), d.account.accountId, OWNER_ID_COPIED, 'Copy the owner id'),
   };
 }
 

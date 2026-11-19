@@ -8,6 +8,7 @@ import { logRaw, reasonOf } from '../errors';
 import type { Runner, SectionDeps } from '../runner';
 import type { WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
+import { copyNow } from './copy-now';
 
 export interface WakesDeps {
   shell: WakeShell | null;
@@ -94,13 +95,6 @@ export function createWakes(d: WakesDeps) {
      * [UI-113] *Copy*, at its click: the log as shown (read when the section opened), oldest first, started while the
      * click is handled (iOS allows the clipboard only then, ADR 144), then said in turn, as sync's copies are.
      */
-    copy: () => {
-      const copied = d.copy((d.state.wakeLog ?? []).map((e) => wakeLine(e, d.timeOf)).join('\n')).then(() => null, (error: unknown) => ({ error }));
-      d.post(async () => {
-        const failed = await copied;
-        if (failed) throw failed.error; // reported by the queue, as any job's error
-        d.toast(WAKE_WORDS.copied);
-      }, 'Copy the background wakes');
-    },
+    copy: () => copyNow(d, (d.state.wakeLog ?? []).map((e) => wakeLine(e, d.timeOf)).join('\n'), WAKE_WORDS.copied, 'Copy the background wakes'),
   };
 }
