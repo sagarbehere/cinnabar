@@ -1,10 +1,10 @@
 // App state: wires core, storage and the UI. Components render it; every change goes through
 // a command ([CMD-02]).
-import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, DEVICE_LABEL, readFolds, readLocal, type Clock, type CommandId, type Schema, type DeviceActions, type UiActions, type KeyPlatform, DEFAULT_TIME_FORMAT, notifyState, notifySwitchOn, notifyWords, type TimeFormat } from '@cinnabar/core';
+import { createContext, createDefaultRegistry, seedNewAccount, repairToast, type MaintenanceReport, maintenance, shortcutSheet, renameDevice, NOTHING_LOADED, DEVICE_LABEL, readFolds, readLocal, type Clock, type CommandId, type Schema, type DeviceActions, type UiActions, type KeyPlatform, DEFAULT_TIME_FORMAT, notifyState, notifySwitchOn, notifyWords, instantMs, type TimeFormat } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import { StorageWriteError, type LocalState, type StorageFault } from '@cinnabar/storage/adapter';
 import {
-  SAME_SPOT_PX, taskShown, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers, keyOfFor,
+  SAME_SPOT_PX, taskShown, listCursor, BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers, keyOfFor, formatStatusTime,
   type DeviceValue, type ThemePreference,
 } from '@cinnabar/ui/logic';
 import { computed, readonly, shallowRef, type ShallowRef } from 'vue';
@@ -40,6 +40,8 @@ import type { AppUpdates } from './service-worker';
 import { createUpdates } from './state/updates';
 import { createKeeping } from './state/keeping';
 import { createReminders } from './state/reminders';
+import { createWakes, type WakesDeps } from './state/wakes';
+import type { WakeShell } from './tauri-wakes';
 import type { Notifier } from './notifier';
 import { createSync, type SyncAccount } from './state/sync';
 import { createErase } from './state/erase';
@@ -67,6 +69,8 @@ export interface AppOptions {
   keeping: DataKeeping | null;
   /** [UI-106] [UI-108] The OS's half of reminders (`notifier.ts`): the shell's, where the host offers one; null in a browser ([UI-107]). */
   notifier: Notifier | null;
+  /** [UI-108] [UI-113] ADR 208: iOS's background wakes, through the shell; null elsewhere. */
+  wakes: WakeShell | null;
   /** [UI-81] The service worker's new versions (`service-worker.ts`); null in a native app (the host's `updates`). */
   updates: AppUpdates | null;
   /** [UI-73] A write storage reported failed (`StorageWriteError`, Q72): the banner. Required, so none is dropped (R-340). */
@@ -215,10 +219,10 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- this device's ([UI-40], [UI-81]), Settings ([UI-22], [UI-58], [PROP-03]), sync ([UI-23])
 
-  const { keeping, reminders, updates } = deviceParts(o, { state, core, post, schema, onRefresh, leaveEditor, openFromOutside, openView, openTask, showProblem, toast: (m) => toasts.show(m) });
+  const { keeping, reminders, updates, wakes, readNotify } = deviceParts(o, { state, core, post, schema, onRefresh, leaveEditor, openFromOutside, openView, openTask, showProblem, toast: (m) => toasts.show(m), enqueueOrThrow, timeFormat: timeFormatOrDefault });
   const settings = createSettings({
     state, core, schema: () => schema.value, showScreen, post, run, runThen, enqueue, listCursor, jumpKey,
-    tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, readNotify: reminders.shown, onRefresh, leaveEditor, painted: o.painted,
+    tags: { load: loadTags, move: moveTag }, readKeeping: keeping.read, readNotify, onRefresh, leaveEditor, painted: o.painted,
   });
   const sync = createSync({ state, core, timeFormat: timeFormatOrDefault, post, run, runThen, localState: o.localState, account: o.account, toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: keeping.ask, onRefresh, ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}) });
   const erase = createErase({ state, core, post, run, account: o.account, shown: sync.shown }); // [UI-93] [CMD-53]
@@ -264,11 +268,11 @@ export async function createAppStore(o: AppOptions) {
 
   // ---------------------------------------------------------------- start-up: the queue's first job (ADR 159 decision 4)
 
-  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, followSync: sync.follow, showList, countViews, refresh, minuteTurn, updates, listenForClicks: reminders.listen, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
+  const typing = await startUp(o, { core, state, post, enqueueOrThrow, changes, keeping, followSync: sync.follow, showList, countViews, refresh, minuteTurn, updates, listenForClicks: reminders.listen, startWakes: wakes.start, typing: { openView, reopenEntry, selectNow, startRename: rowEditor.startRename, loadRows, shown: (id) => taskShown(listRows.value, id) } });
 
   return {
     state: readonly(state), core, schema: computed(() => schema.value), listRows, listPending, rowData, heldIds, sidebar, header, run, on, runKey, typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())), shown: computed(() => shownScreen(state, paneShown)), idle, rowsInView, select, openRow,
-    pickerProps, repeatBuilder, contextMenu, onRowContext, rowMenuReady, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, weekStart: weekStartNow, workdays, timeFormat, morningTime, notifyShown: computed(() => (o.notifier ? { state: notifyState(state.notify.on, state.notify.permission), switchOn: notifySwitchOn(state.notify.on, state.notify.permission), full: state.notify.full, words: notifyWords(o.notifier.os) } : null)), quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
+    pickerProps, repeatBuilder, contextMenu, onRowContext, rowMenuReady, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, menuShown, onViewContext, wakeLines: computed(() => wakes.lines()), copyWakeLog: wakes.copy, pageHiddenForWakes: wakes.hidden, weekStart: weekStartNow, workdays, timeFormat, morningTime, notifyShown: computed(() => (o.notifier ? { state: notifyState(state.notify.on, state.notify.permission), switchOn: notifySwitchOn(state.notify.on, state.notify.permission), full: state.notify.full, words: notifyWords(o.notifier.os) } : null)), quick, countText, pane, entry, entryRow, quickEntry, onPick, runControl, focusMoved: syncLingerTimers, toastHold: toasts.hold,
     // R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it.
     showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename, closePicker: () => void (state.picker = null), editorSession, editOwn: rowEditor.editOwn, answerAsk, viewNotice, openFromSidebar, editorLeave, saveView, trashRows, trashCommands, trashActions,
     // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job,
@@ -342,6 +346,8 @@ async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localStat
   enqueueOrThrow: Runner['enqueueOrThrow']; refresh: () => Promise<void>; minuteTurn: () => Promise<void>; updates: { listen: () => void };
   /** [UI-110] Listens for reminders' clicks; a click that launched the app is handed over then (R-442). */
   listenForClicks: () => void;
+  /** [UI-108] ADR 208: hears iOS's background wakes, and takes one that launched the app, once the account is open. */
+  startWakes: () => void;
   /** [UI-90] ADR 175: what the kept text needs to come back where it was. */
   typing: Omit<TypingDeps, 'state' | 'core' | 'localState' | 'post' | 'windows'>;
 }) {
@@ -354,6 +360,7 @@ async function startUp(o: Pick<AppOptions, 'newAccount' | 'storage' | 'localStat
   const typing = createTyping({ ...d.typing, state: d.state, core: d.core, localState: o.localState, post: d.post, windows: o.windows });
   typing.restore(); // [UI-90] what was typed when the app was last hidden, once the start has opened its view
   d.listenForClicks(); // [UI-110] after the restore is queued, so a click that launched the app opens its task last (R-442, D151)
+  d.startWakes(); // [UI-108] after the start, so a wake that launched the app plans with the account open
   return typing;
 }
 
@@ -373,13 +380,30 @@ function deviceShown(o: Pick<AppOptions, 'theme' | 'textSize'>) {
 }
 
 /** This device's own parts: keeping the data in a browser ([UI-40]), reminders ([UI-106], [UI-108]) and updates ([UI-81]). */
-function deviceParts(o: Pick<AppOptions, 'keeping' | 'notifier' | 'updates' | 'localState'>, d: Omit<Parameters<typeof createReminders>[0], 'notifier' | 'localState'> & { leaveEditor: Parameters<typeof createUpdates>[0]['leaveEditor'] }) {
-  const { leaveEditor, ...shared } = d;
+function deviceParts(o: Pick<AppOptions, 'keeping' | 'notifier' | 'updates' | 'localState' | 'wakes' | 'account' | 'clock'>, d: Omit<Parameters<typeof createReminders>[0], 'notifier' | 'localState'> & { leaveEditor: Parameters<typeof createUpdates>[0]['leaveEditor']; enqueueOrThrow: Runner['enqueueOrThrow']; timeFormat: () => TimeFormat }) {
+  const { leaveEditor, enqueueOrThrow, timeFormat, ...shared } = d;
+  const reminders = createReminders({ ...shared, notifier: o.notifier, localState: o.localState });
+  const wakes = wakesFor(o, { state: d.state, enqueueOrThrow, post: d.post, plan: reminders.plan, toast: d.toast, timeZone: () => d.core.clock.timeZone, timeFormat });
   return {
     keeping: createKeeping({ state: d.state, post: d.post, showProblem: d.showProblem, keeping: o.keeping, localState: o.localState }),
-    reminders: createReminders({ ...shared, notifier: o.notifier, localState: o.localState }),
+    reminders, wakes,
     updates: createUpdates({ state: d.state, post: d.post, updates: o.updates, leaveEditor }),
+    /** [UI-106] Settings → Notifications opened: what the OS says now; [UI-113] the wake log as kept. */
+    readNotify: async () => {
+      await reminders.shown();
+      await wakes.read();
+    },
   };
+}
+
+/** [UI-108] [UI-113] ADR 208: iOS's background wakes, on this device's sync and clock; their times worded as the sync status's ([UI-98]). */
+function wakesFor(o: Pick<AppOptions, 'wakes' | 'account' | 'clock'>, d: Pick<WakesDeps, 'state' | 'enqueueOrThrow' | 'post' | 'plan' | 'toast'> & { timeZone: () => string; timeFormat: () => TimeFormat }) {
+  const { state } = d;
+  return createWakes({
+    ...d, shell: o.wakes, sync: () => (state.sync.relay === null ? null : { relay: state.sync.relay, paused: state.sync.paused }),
+    watchSyncStatus: o.account.watchSyncStatus, now: () => instantMs(o.clock.now()), timers: windowTimers, copy: o.account.copy,
+    timeOf: (at) => formatStatusTime(at, state.today, d.timeZone(), d.timeFormat()),
+  });
 }
 
 /** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]) and text size ([CMD-54]), sync ([UI-23]), erasing ([CMD-53]), keeping the data ([UI-40]), notifications ([UI-106]) and updates ([UI-81]). */

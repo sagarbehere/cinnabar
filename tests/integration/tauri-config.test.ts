@@ -72,7 +72,7 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     expect(build.sort()).toEqual(cargo);
     expect(capability.sort()).toEqual(cargo);
     // review F4 of fbd8c09: each such OS's build offers reminders, so host.ts names its OS for the words.
-    for (const os of cargo) expect(hostOf({ os, phraseStore: true, notifier: true }, { camera: false }).notifier, os).not.toBeNull();
+    for (const os of cargo) expect(hostOf({ os, phraseStore: true, notifier: true, wakes: os === 'ios' }, { camera: false }).notifier, os).not.toBeNull();
   });
 
   it('plistKeys reads a plist’s keys and refuses one whose value it can’t read (review F2 of fbd8c09)', () => {
@@ -93,8 +93,10 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     // R-491 (review F1 of fbd8c09): a native build offers Join's scanner (`hostOf`) only where its plist has the string
     // iOS asks before opening the camera: iOS's, from Info.ios.plist; the Mac's has none.
     const camera = ours.has('NSCameraUsageDescription');
-    for (const os of [...nativeOses(), 'linux']) expect(hostOf({ os, phraseStore: true, notifier: true }, { camera: true }).scanner, os).toBe(os === 'ios' && camera);
+    for (const os of [...nativeOses(), 'linux']) expect(hostOf({ os, phraseStore: true, notifier: true, wakes: os === 'ios' }, { camera: true }).scanner, os).toBe(os === 'ios' && camera);
     expect(camera).toBe(true);
+    // [UI-108] ADR 208: the wake iOS gives only to an app that declares the mode and the task's identifier (`background.rs`'s, the bundle id's)
+    expect([ours.get('UIBackgroundModes'), ours.get('BGTaskSchedulerPermittedIdentifiers')]).toEqual(['<array><string>fetch</string></array>', '<array><string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string></array>']);
   });
 
   it('B-154 ADR 207 decisions 6 and 7: a TestFlight build merges its build number, and a fork its bundle id, at build time', () => {

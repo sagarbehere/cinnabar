@@ -1,0 +1,65 @@
+// [UI-113] The wake log (ADR 208's amendment): what this device's background wakes did, one entry per step, each layer
+// writing its own, kept on this device by the shell as JSON lines. Its words, its tolerant reader, and Q133's line.
+import { isRecord } from '@cinnabar/filter';
+import { APP_DISPLAY_NAME } from './app-info';
+import { parsedJson } from './json';
+
+/** One step of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`) or the page's (the rest). */
+export type WakeStep = 'asked' | 'refused' | 'woken' | 'heard' | 'synced' | 'unsynced' | 'local' | 'planned' | 'done' | 'expired' | 'failed';
+
+export interface WakeEntry {
+  /** Milliseconds since the epoch. */
+  at: number;
+  step: WakeStep;
+  /** `synced`: the seconds it took; `refused`, `failed`: the reason. */
+  detail?: string;
+}
+
+/** At most this many entries are kept and shown (the shell trims the file to it). */
+export const WAKE_LOG_LIMIT = 50;
+
+/** [UI-108] How long a wake waits for sync before it plans with what it has, within iOS's 30 seconds. */
+export const WAKE_SYNC_BUDGET_MS = 20_000;
+
+const STEPS: Record<WakeStep, (detail: string) => string> = {
+  asked: () => 'Asked iOS for a background wake',
+  refused: (d) => `iOS refused a background wake: ${d}`,
+  woken: () => `iOS woke ${APP_DISPLAY_NAME} in the background`,
+  heard: () => 'The app took the wake',
+  synced: (d) => `Up to date with the relay after ${d}\u00a0s`, // a number and its unit never apart
+  unsynced: () => `Not up to date after ${WAKE_SYNC_BUDGET_MS / 1000}\u00a0s`,
+  local: () => 'Not syncing, so nothing to wait for',
+  planned: () => 'Reminders planned',
+  done: () => 'Told iOS the wake is done',
+  expired: () => 'iOS ended the wake before it was done',
+  failed: (d) => `The wake failed: ${d}`,
+};
+
+const isStep = (v: unknown): v is WakeStep => typeof v === 'string' && Object.hasOwn(STEPS, v);
+
+/** One entry as the shell keeps it: a JSON line. */
+export const wakeEntryText = (entry: WakeEntry): string => JSON.stringify(entry);
+
+/** The kept log, oldest first: a line that isn't an entry is passed over (lesson 6), and only the last `WAKE_LOG_LIMIT` count. */
+export function readWakeLog(text: string): WakeEntry[] {
+  const entries = text.split('\n').flatMap((line): WakeEntry[] => {
+    const v = parsedJson(line)?.value;
+    if (!isRecord(v) || typeof v.at !== 'number' || !Number.isFinite(v.at) || !isStep(v.step)) return [];
+    return [{ at: v.at, step: v.step, ...(typeof v.detail === 'string' ? { detail: v.detail } : {}) }];
+  });
+  return entries.slice(-WAKE_LOG_LIMIT);
+}
+
+/** [UI-113] An entry as Settings shows it, its time in the app's words (`timeOf`, the sync status's). */
+export const wakeLine = (entry: WakeEntry, timeOf: (at: number) => string): string => `${timeOf(entry.at)} · ${STEPS[entry.step](entry.detail ?? '')}`;
+
+/** [UI-108] The seconds a sync took, as `synced` keeps them: one decimal. */
+export const syncSeconds = (ms: number): string => (Math.round(ms / 100) / 10).toFixed(1);
+
+export const WAKE_WORDS = {
+  /** [UI-106] Q133, D173. */
+  line: `Reminders added on other devices reach this device when iOS lets ${APP_DISPLAY_NAME} refresh in the background, or when you open it.`,
+  heading: 'Background wakes',
+  none: 'No wakes yet.',
+  copied: 'Background wakes copied.',
+} as const;

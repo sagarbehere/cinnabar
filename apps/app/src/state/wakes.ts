@@ -1,0 +1,106 @@
+// [UI-108] [UI-113] ADR 208: what the page does when iOS wakes the app in the background: it waits for sync to bring the
+// account up to date (at most `WAKE_SYNC_BUDGET_MS`), plans the reminders in a job, and tells iOS it is done, writing each
+// step to the wake log; and the log as Settings → Notifications shows and copies it.
+import { connectionFor, readWakeLog, WAKE_SYNC_BUDGET_MS, WAKE_WORDS, syncSeconds, wakeLine, type SyncSetup } from '@cinnabar/core';
+import type { SyncStatus } from '@cinnabar/storage/adapter';
+import type { Timers } from '@cinnabar/ui/logic';
+import { logRaw, reasonOf } from '../errors';
+import type { Runner, SectionDeps } from '../runner';
+import type { WakeShell } from '../tauri-wakes';
+import type { AppState } from './app-state';
+
+export interface WakesDeps {
+  shell: WakeShell | null;
+  state: AppState;
+  enqueueOrThrow: Runner['enqueueOrThrow'];
+  post: SectionDeps['post'];
+  /** [UI-108] Inside a job: the reminders' plan, as after a refresh. */
+  plan: () => Promise<void>;
+  /** How this device syncs now: the connection a wake waits on (`connectionFor`). */
+  sync: () => SyncSetup | null;
+  watchSyncStatus: (listener: (status: SyncStatus) => void) => () => void;
+  now: () => number;
+  timers: Timers;
+  copy: (text: string) => Promise<void>;
+  toast: (message: string) => void;
+  /** [UI-113] A time as the sync status words it ([UI-98]). */
+  timeOf: (at: number) => string;
+}
+
+type SyncWait = { step: 'synced'; ms: number } | { step: 'unsynced' | 'local' };
+
+/**
+ * Resolves once sync is up to date after `since` (a round completed since the wake began), or the budget ran out;
+ * at once when this device doesn't sync or is paused.
+ */
+function waitForSync(d: Pick<WakesDeps, 'sync' | 'watchSyncStatus' | 'now' | 'timers'>, since: number): Promise<SyncWait> {
+  if (connectionFor(d.sync()) === null) return Promise.resolve({ step: 'local' });
+  return new Promise((resolve) => {
+    let stop: (() => void) | null = null;
+    let ended = false;
+    const end = (wait: SyncWait) => {
+      if (ended) return;
+      ended = true;
+      d.timers.clear(timer);
+      stop?.();
+      resolve(wait);
+    };
+    const timer = d.timers.set(() => end({ step: 'unsynced' }), WAKE_SYNC_BUDGET_MS);
+    stop = d.watchSyncStatus((status) => {
+      if (status.state === 'synced' && status.upToDateSince >= since) end({ step: 'synced', ms: d.now() - since });
+    });
+    if (ended) stop(); // the status was already up to date when watched
+  });
+}
+
+export function createWakes(d: WakesDeps) {
+  const { shell } = d;
+
+  /** A wake, if one waits for the page: each step logged; any failure logged and iOS told, never thrown (no one is there to see it). */
+  async function handle(): Promise<void> {
+    if (!shell || !(await shell.take())) return;
+    const since = d.now();
+    try {
+      await shell.log('heard');
+      const wait = await waitForSync(d, since);
+      await (wait.step === 'synced' ? shell.log('synced', syncSeconds(wait.ms)) : shell.log(wait.step));
+      await d.enqueueOrThrow(d.plan, 'Plan reminders as iOS woke the app');
+      await shell.log('planned');
+      await shell.done(true);
+    } catch (error) {
+      logRaw('a background wake', error); // the console, and the wake log below, which the owner reads ([UI-113])
+      await shell.log('failed', reasonOf(error)).catch((e: unknown) => logRaw('the wake log', e));
+      await shell.done(false);
+    }
+  }
+
+  const run = () => void handle().catch((e: unknown) => logRaw('a background wake', e));
+
+  return {
+    /** After the start: wakes from now on, and one that launched the app before the page listened; a failure to listen is logged, never stops the app (B-145). */
+    start: (): void => {
+      if (!shell) return;
+      shell.onWake(run).then(run, (e: unknown) => logRaw('listening for background wakes', e));
+    },
+    /** The page goes to the background: a wake asked for (the shell logs iOS's answer). */
+    hidden: () => void shell?.ask().catch((e: unknown) => logRaw('asking iOS for a wake', e)),
+    /** Inside a job, when Settings → Notifications opens: the log as kept. */
+    read: async () => {
+      if (shell) d.state.wakeLog = readWakeLog(await shell.read());
+    },
+    /** [UI-113] The lines Settings shows, newest first; null without wakes. */
+    lines: (): string[] | null => (shell ? (d.state.wakeLog ?? []).map((e) => wakeLine(e, d.timeOf)).reverse() : null),
+    /**
+     * [UI-113] *Copy*, at its click: the log as shown (read when the section opened), oldest first, started while the
+     * click is handled (iOS allows the clipboard only then, ADR 144), then said in turn, as sync's copies are.
+     */
+    copy: () => {
+      const copied = d.copy((d.state.wakeLog ?? []).map((e) => wakeLine(e, d.timeOf)).join('\n')).then(() => null, (error: unknown) => ({ error }));
+      d.post(async () => {
+        const failed = await copied;
+        if (failed) throw failed.error; // reported by the queue, as any job's error
+        d.toast(WAKE_WORDS.copied);
+      }, 'Copy the background wakes');
+    },
+  };
+}

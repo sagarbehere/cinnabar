@@ -46,7 +46,9 @@ security-framework-sys = "2.17"
 # [UI-106] ADR 207 decision 3: the link to the app's page in iOS's Settings (`open_notification_settings` in src/lib.rs),
 # through UIKit; the versions Tauri's own iOS runtime already builds.
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSDictionary"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSDictionary", "NSDate", "NSError"] }
+# [UI-108] ADR 208: the background task's handlers (`src/background.rs`); the version objc2 already builds.
+block2 = "0.6"
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "UIApplication", "UIResponder"] }
 
 # B-159: the notifications plugin's release with its iOS entry point exported, until upstream has it (`vendor/README.md`).

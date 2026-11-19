@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { WAKE_WORDS, type WakeStep } from '@cinnabar/core';
+import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
+import type { SyncStatus } from '@cinnabar/storage/adapter';
+import type { WakeShell } from '../tauri-wakes';
+import type { AppState } from './app-state';
+import { createWakes } from './wakes';
+
+// [UI-108] [UI-113] ADR 208: a background wake as the page runs it, against a fake shell, sync and timers.
+
+function setUp(o: { taken?: boolean; relay?: string | null; paused?: boolean; plan?: () => Promise<void> } = {}) {
+  let clock = 1000;
+  const logged: string[] = [];
+  const done: boolean[] = [];
+  let pending = o.taken ?? true;
+  let wake: (() => void) | null = null;
+  let kept = '';
+  const shell: WakeShell = {
+    ask: async () => void logged.push('ask'),
+    take: async () => {
+      const was = pending;
+      pending = false;
+      return was;
+    },
+    done: async (success) => void done.push(success),
+    log: async (step: WakeStep, detail?: string) => void logged.push(detail === undefined ? step : `${step} ${detail}`),
+    read: async () => kept,
+    onWake: async (listener) => void (wake = listener),
+  };
+  const listeners: ((s: SyncStatus) => void)[] = [];
+  let timer: (() => void) | null = null;
+  const plans: string[] = [];
+  const toasts: string[] = [];
+  const copied: string[] = [];
+  const state = { wakeLog: null } as unknown as AppState;
+  const wakes = createWakes({
+    shell, state, plan: o.plan ?? (async () => void plans.push('planned')),
+    enqueueOrThrow: async (job) => job(), post: (job) => void job(),
+    sync: () => (o.relay === null ? null : { relay: o.relay ?? 'wss://sync.example.com', paused: o.paused ?? false }),
+    watchSyncStatus: (listener) => {
+      listeners.push(listener);
+      listener({ state: 'syncing' });
+      return () => void listeners.splice(listeners.indexOf(listener), 1);
+    },
+    now: () => clock, timers: { set: (fn) => (timer = fn), clear: () => (timer = null) },
+    copy: async (text) => void copied.push(text), toast: (m) => void toasts.push(m), timeOf: (at) => `t${at}`,
+  });
+  const settle = () => new Promise((r) => setTimeout(r));
+  return {
+    wakes, logged, done, plans, toasts, copied, state, settle, listeners,
+    advance: (ms: number) => void (clock += ms),
+    status: (s: SyncStatus) => listeners.forEach((l) => l(s)),
+    expireBudget: () => timer?.(),
+    wakeAgain: () => { pending = true; wake?.(); },
+    keep: (text: string) => void (kept = text),
+  };
+}
+
+describe('a background wake (ADR 208)', () => {
+  it('[UI-108] [UI-113] waits for a sync completed after the wake began, then plans in a job, tells iOS, and logs each step', async () => {
+    const t = setUp();
+    t.wakes.start();
+    await t.settle();
+    t.status({ state: 'synced', upToDateSince: 500 }); // up to date before the wake: not this wake's sync
+    t.advance(3140);
+    t.status({ state: 'synced', upToDateSince: 4000 });
+    await t.settle();
+    expect([t.logged, t.plans, t.done, t.listeners.length]).toEqual([['heard', 'synced 3.1', 'planned'], ['planned'], [true], 0]);
+  });
+
+  it('[UI-108] with sync not up to date within the budget, it plans with what it has', async () => {
+    const t = setUp();
+    t.wakes.start();
+    await t.settle();
+    t.expireBudget();
+    await t.settle();
+    expect([t.logged, t.plans, t.done, t.listeners.length]).toEqual([['heard', 'unsynced', 'planned'], ['planned'], [true], 0]);
+  });
+
+  it('[UI-108] a device that doesn’t sync, or is paused, waits for nothing', async () => {
+    for (const o of [{ relay: null }, { paused: true }]) {
+      const t = setUp(o);
+      t.wakes.start();
+      await t.settle();
+      expect([t.logged, t.done]).toEqual([['heard', 'local', 'planned'], [true]]);
+    }
+  });
+
+  it('[UI-108] no wake waiting: nothing runs; one that comes later while the page runs is heard', async () => {
+    const t = setUp({ taken: false, relay: null });
+    t.wakes.start();
+    await t.settle();
+    expect(t.logged).toEqual([]);
+    t.wakeAgain();
+    await t.settle();
+    expect([t.logged, t.done]).toEqual([['heard', 'local', 'planned'], [true]]);
+  });
+
+  it('[UI-113] a plan that fails is logged with its reason and iOS told, never thrown', async () => {
+    const t = setUp({ relay: null, plan: async () => { throw new Error('the OS refused'); } });
+    t.wakes.start();
+    await t.settle();
+    expect([t.logged, t.done]).toEqual([['heard', 'local', 'failed the OS refused'], [false]]);
+  });
+
+  it('[UI-108] going to the background asks iOS for a wake', () => {
+    const t = setUp();
+    t.wakes.hidden();
+    expect(t.logged).toEqual(['ask']);
+  });
+
+  it('[UI-113] Settings shows the log newest first; Copy copies it oldest first and says so', async () => {
+    const t = setUp();
+    t.keep(['{"at":1,"step":"asked"}', '{"at":2,"step":"woken"}'].join('\n'));
+    expect(t.wakes.lines()).toEqual([]);
+    await t.wakes.read();
+    expect(t.wakes.lines()).toEqual([`t2 · iOS woke ${APP_DISPLAY_NAME} in the background`, 't1 · Asked iOS for a background wake']);
+    t.wakes.copy();
+    await t.settle();
+    expect([t.copied[0]?.split('\n')[0], t.toasts]).toEqual(['t1 · Asked iOS for a background wake', [WAKE_WORDS.copied]]);
+  });
+});

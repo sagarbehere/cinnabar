@@ -12,6 +12,7 @@ import { devClock, devSeed, devTimings, exposeFaultHook, jobCeilings, exposeQueu
 import { afterFault, logRaw, NO_PROBLEMS, reasonOf, withFatal, type Problems } from './errors';
 import { devicePhrases, type AccountStart, type ClearedPhrase } from './account-key';
 import { deviceNotifier } from './tauri-notifier';
+import { deviceWakes } from './tauri-wakes';
 import { browserFacts, browserKeeping } from './keep-data';
 import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
@@ -164,6 +165,7 @@ onMounted(async () => {
       updates: props.updates, // [UI-81]
       keeping: !props.host.keeping || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
       notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
+      wakes: deviceWakes(props.host), // [UI-108] [UI-113] ADR 208
       ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), download }), onFault,
       textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchMinute: (moved) => void watch(minute.minute, moved), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
     });
@@ -171,6 +173,7 @@ onMounted(async () => {
     exposeStore(store.value);
     exposeTestReads(store.value.core);
     props.life.onHidden(store.value.pageHidden); // [UI-90] ADR 175: drafts saved, text not yet saved kept
+    props.life.onHidden(store.value.pageHiddenForWakes); // [UI-108] ADR 208: a wake asked for as the app goes to the background
     props.life.onShown(store.value.pageShown);
     props.life.onShown(onWindowFocus); // [UI-106] R-457: an app brought back (iOS returns from Settings as a page shown, not a focus)
     window.addEventListener('keydown', onFieldKey, { capture: true });
@@ -276,6 +279,8 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       :time-format="store.timeFormat.value"
       :morning-time="store.morningTime.value"
       :notify="store.notifyShown.value"
+      :wakes="store.wakeLines.value"
+      @copy-wakes="store.copyWakeLog()"
       :theme="store.themePreference.value"
       :text-size="store.textSize.value"
       :device-name="store.state.settings.device"

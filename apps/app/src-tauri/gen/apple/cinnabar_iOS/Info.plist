@@ -44,5 +44,13 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>To scan the code another device shows when you add this device to your account.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string>
+	</array>
 </dict>
 </plist>

@@ -1,6 +1,6 @@
 # 208. The iOS app plans again when iOS wakes it in the background (best effort), after a spike
 
-- Status: **accepted (by owner, 2026-11-16, in conversation: "I accept ADR 208 and the recommendations for Q133 to Q135")**
+- Status: **accepted (by owner, 2026-11-16, in conversation: "I accept ADR 208 and the recommendations for Q133 to Q135")**; decision 2 amended (by owner, 2026-11-19, in conversation: "write the amendment, which I'm accepting already based on your description"): the spike on the owner's iPhone through TestFlight, with a wake log, instead of the iPad from Xcode
 - Date: 2026-11-15
 - Amends: ADR 207 decision 3 (the phrase's Keychain item readable after the first unlock, Q135), decision 4 (a phone opened rarely reminds less) and decision 9 (a unit added after unit 3)
 
@@ -22,6 +22,15 @@ What is unknown: whether the app can do the work when woken. Sync and the planne
 4. **The order**: a unit after ADR 207 unit 3 (reminders on iOS), since it wakes a planner that must first run on iOS; before unit 5. It takes over ADR 207 unit 2's deferred measure of background refresh (B-155 keeps storage pressure).
 5. **No push notifications** for this phase: revisit with the App Store listing (ADR 207 decision 10), if refresh proves too rare.
 6. **The Mac is unchanged**: its app plans while it runs, and is usually running; a Mac app quit stays as [UI-108] says.
+
+## Amendment (2026-11-19): the spike through TestFlight, with a wake log
+
+The owner, on the road with the iPhone and TestFlight build 1867, asked why the spike needs the iPad and Xcode. It doesn't: a TestFlight build is a release build, signed as the App Store's, so iOS budgets its wakes as it would a real user's, a truer test than a debug build. What only Xcode gives is a wake on demand, which tells "iOS hasn't woken it" from "the wake path is broken"; a log written at each layer tells them apart too. Decision 2 becomes:
+
+2. **The spike is the real thing, with a log, on the owner's iPhone through TestFlight.** Decision 1 built as it would ship, plus a **wake log** this device keeps (never synced), written at each layer, each line with its time:
+   - the shell, when it asks iOS for a wake as the app goes to the background (accepted, or iOS's refusal: shown at once, so the owner can check within a minute that the request is made), and when iOS hands it the task (before any page code runs, so a wake whose page never ran still shows);
+   - the page, when it hears the wake, when sync has brought the account up to date (or the budget ran out first), when the plan is made, and when it tells iOS it is done; and iOS's expiry, if it comes first.
+   Settings → Notifications on iOS shows the last entries under *Background wakes*, newest first, with *Copy* to paste them elsewhere. A wake log with the shell's line and none of the page's says the web view didn't run while woken; no wake at all after a day of use says iOS didn't grant one (it learns from use, so a new install may wait). After the week, a later decision keeps, hides or drops the log.
 
 ## The owner's answers (2026-11-16)
 
@@ -45,3 +54,11 @@ None: a wake reads what sync brings and writes nothing synced.
 ## Revisit if
 
 The spike fails; iOS changes how it budgets refresh; or the App Store listing brings the paid programme and push into reach.
+
+## As built (2026-11-19)
+
+- **The shell** (`apps/app/src-tauri/src/background.rs`, iOS only): registers `<bundle id>.refresh` in Tauri's `setup`, which runs inside `didFinishLaunching` (tao's `did_finish_launching` emits Tauri's `Ready` there; no plugin needed, as this ADR feared); `Info.ios.plist` declares `UIBackgroundModes` `fetch` and the identifier as `$(PRODUCT_BUNDLE_IDENTIFIER).refresh`. BackgroundTasks has no objc2 crate, so its messages are sent by name. The task iOS hands over is kept until the page says it is done or iOS's expiry ends it; the page hears `background-wake`, or claims a wake that launched the app with `take_wake` once it starts. `wake_done` completes the task and asks for the next wake; `ask_wake` asks as the page goes to the background (`page-life`'s hidden). `shell_offers` offers `wakes` on iOS.
+- **The page** (`apps/app/src/state/wakes.ts`, through `tauri-wakes.ts`): woken, it waits for a sync round completed after the wake began (`upToDateSince`), at most 20 s (core's `WAKE_SYNC_BUDGET_MS`), none when the device doesn't sync or is paused, then plans in a job (the reminders' `plan`) and tells iOS; a failure is logged with its reason and iOS told, never thrown.
+- **The wake log** ([UI-113]): JSON lines in the app's data folder, the last 50 (`wake-log.jsonl`); core reads it tolerantly (`readWakeLog`) and words it (`wakeLine`, D173); Settings → Notifications on iOS shows it newest first under Q133's line, with *Copy* started at the click (iOS's clipboard).
+- Checked: `cargo check` and a release library build for iOS (BackgroundTasks links), clippy clean; the page's steps unit-tested. The wakes themselves: on the owner's iPhone through TestFlight, the amendment's measure.
+

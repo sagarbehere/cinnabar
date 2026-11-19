@@ -1,6 +1,6 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
-import type { BusyState, DecodedTask, NotifyPermission, HeldRows, UndoEntry, RepeatControls, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, NewTaskPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type { BusyState, DecodedTask, NotifyPermission, WakeEntry, HeldRows, UndoEntry, RepeatControls, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, NewTaskPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
 import type { DateField, Filter, PropId, SettingsField, Status } from '@cinnabar/filter';
 import type {
   HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsPhoneScreen, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
@@ -246,6 +246,8 @@ export function createAppState(o: AppStateStart) {
     update: null as UpdateState | null,
     /** [UI-106] [UI-108] Notifications on this device (where the host offers a notifier): the switch, what the OS says, and whether the plan is full. */
     notify: { on: false, permission: null as NotifyPermission | null, full: false },
+    /** [UI-113] The wake log as last read (Settings → Notifications, on iOS); null until then. */
+    wakeLog: null as WakeEntry[] | null,
     /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in a native app. */
     keep: null as KeepState | null,
     ...phoneState(o.phone, o.finger),

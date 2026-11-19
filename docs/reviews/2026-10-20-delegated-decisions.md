@@ -1134,3 +1134,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** turn it on, on iOS (`allowsBackForwardNavigationGestures`, set on the main web view when the shell starts); the Mac app has no edge swipe to gain.
 - **Why:** [UI-83] already relies on iOS's back gesture (its picture of the views screen, P2): the web view's own gesture runs the same history the installed web app's does, so the native app behaves as the owner uses the web app, with no app code of its own.
 
+## D173 — the background wake's words and log (ADR 208 and its amendment, 2026-11-19)
+
+- **Options:** Q133's line as the owner wrote it ("…reach this iPhone…"), or with *this device*; the log's lines as raw event names, or words.
+- **Picked:** *this device* (the iPad shows the line too, as [UI-106]'s iOS words do, D164); the log in plain words, one line per step, each layer's own, at most 50 lines; *Copy* oldest first, to read as a sequence.
+- **Why:** the owner reads the log on the road, so it says what happened; one line per layer is what tells a web view that didn't run from a wake iOS never gave (the amendment's point).
+

@@ -8,5 +8,14 @@
 	<!-- [UI-23] ADR 207 decision 3: Join's scanner reads the code another device shows; iOS stops an app that opens the camera without saying why -->
 	<key>NSCameraUsageDescription</key>
 	<string>To scan the code another device shows when you add this device to your account.</string>
+	<!-- [UI-108] ADR 208: iOS wakes the app in the background to plan reminders again; the task's identifier is the bundle id's (`background.rs`) -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string>
+	</array>
 </dict>
 </plist>

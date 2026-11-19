@@ -73,7 +73,7 @@ export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast } from './maintenance';
 export { taskFooterText, updatedByText } from './updated-by';
 export { DEVICE_LABEL, deviceLabel, isIos, isIosSafari, keyPlatform, platformName, type KeyPlatform, type PlatformName, renameDevice } from './device';
-export { connectionFor, readSync, relayProblem, setRelay, setSyncPaused } from './relay';
+export { connectionFor, readSync, relayProblem, setRelay, setSyncPaused, type SyncSetup } from './relay';
 export { carryDeviceState, LAST_VIEW } from './local-state';
 export { changedFold, foldOf, isFolded, keepFold, readFolds, VIEW_FOLDS, type FoldChange, type FoldMode, type Folds, type ViewFold } from './folds';
 export { keepTyping, takeKeptTyping, type KeptTyping } from './typing';
@@ -112,6 +112,7 @@ export {
 export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-filter';
 export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProblem } from './problems';
 export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from './cleared-storage';
+export { readWakeLog, syncSeconds, WAKE_SYNC_BUDGET_MS, WAKE_WORDS, wakeLine, type WakeEntry, type WakeStep } from './wake-log';
 export { MAC_REMOVAL_AGAIN, MAC_REMOVAL_INTRO, MAC_REMOVAL_STEPS } from './removing-help';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';
 export { groupBy } from './group-by';

@@ -34,6 +34,8 @@ mod keychain_macos {
 
 #[cfg(target_os = "ios")]
 mod keychain_ios;
+#[cfg(target_os = "ios")]
+mod background;
 
 #[cfg(apple)]
 mod phrase {
@@ -162,22 +164,32 @@ struct ShellOffers {
   os: &'static str,
   phrase_store: bool,
   notifier: bool,
+  /// [UI-108] ADR 208: iOS's background wakes (`background.rs`).
+  wakes: bool,
 }
 
 #[tauri::command]
 fn shell_offers() -> ShellOffers {
-  ShellOffers { os: std::env::consts::OS, phrase_store: cfg!(apple), notifier: cfg!(apple) }
+  ShellOffers { os: std::env::consts::OS, phrase_store: cfg!(apple), notifier: cfg!(apple), wakes: cfg!(target_os = "ios") }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let builder = tauri::Builder::default();
   #[cfg(target_os = "ios")]
-  let builder = builder.setup(|app| back_swipe(app));
+  let builder = builder.setup(|app| {
+    back_swipe(app)?;
+    background::register(app) // [UI-108] ADR 208: inside `didFinishLaunching`, as iOS requires
+  });
   #[cfg(apple)]
   let builder = builder.plugin(tauri_plugin_notifications::init());
-  #[cfg(apple)]
+  #[cfg(target_os = "macos")]
   let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, phrase::read_mark, phrase::keep_mark, phrase::forget_mark, open_notification_settings]);
+  #[cfg(target_os = "ios")]
+  let builder = builder.invoke_handler(tauri::generate_handler![
+    shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, phrase::read_mark, phrase::keep_mark, phrase::forget_mark, open_notification_settings,
+    background::ask_wake, background::take_wake, background::wake_done, background::log_wake, background::read_wake_log,
+  ]);
   #[cfg(not(apple))]
   let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);
   builder.run(tauri::generate_context!()).expect("error while running the app");

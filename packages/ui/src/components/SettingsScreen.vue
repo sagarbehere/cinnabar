@@ -2,7 +2,7 @@
 // Settings: General ([UI-22]), Notifications ([UI-106], [UI-107]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import, erasing: [UI-93]) and Sync ([UI-23], [UI-77]). Only
 // preferences: Help and the Trash have their own screens (ADR 033). On the phone ([UI-87], D74) its screens stack: the
 // list of sections, a section, and a list's item over its list, each with "‹" (`app.back`) at the top left.
-import { DEVICE_NAME_KEYS, ERASE_BOX, isoDayOf, weekFrom, type Weekdays, KEEP_TITLE, NOTIFY_WORDS, OWNER_ID_NOTE, type notifyWords, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type NotifyState, type SyncShown, type TimeFormat } from '@cinnabar/core';
+import { WAKE_WORDS, DEVICE_NAME_KEYS, ERASE_BOX, isoDayOf, weekFrom, type Weekdays, KEEP_TITLE, NOTIFY_WORDS, OWNER_ID_NOTE, type notifyWords, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type NotifyState, type SyncShown, type TimeFormat } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
@@ -17,6 +17,7 @@ import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 import SettingsBox from './SettingsBox.vue';
 import CommandSwitch from './CommandSwitch.vue';
+import WakeLog from './WakeLog.vue';
 import SyncDot from './SyncDot.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
@@ -46,6 +47,8 @@ const props = defineProps<{
   morningTime: string;
   /** [UI-106] This device's notifications: the switch, what the OS says, its words naming that OS, whether the plan is full; null in a browser ([UI-107]). */
   notify: { state: NotifyState; switchOn: boolean; full: boolean; words: ReturnType<typeof notifyWords> } | null;
+  /** [UI-113] The wake log's lines, newest first, on iOS; null elsewhere. */
+  wakes?: readonly string[] | null;
   theme: ThemePreference;
   /** [UI-94] This device's text size, in pixels. */
   textSize: number;
@@ -75,6 +78,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
+  /** [UI-113] *Copy* under *Background wakes*. */
+  'copy-wakes': [];
   'device-name': [name: string];
   'device-name-reset': [];
   'view-select': [id: string];
@@ -279,6 +284,10 @@ function onTheme(e: Event) {
         </label>
         <p class="note">On every device.</p>
         <p v-if="notify?.state === 'on' && notify.full" class="note">{{ NOTIFY_WORDS.full }}</p>
+        <template v-if="wakes">
+          <p class="note">{{ WAKE_WORDS.line }}</p>
+          <WakeLog :lines="wakes" @copy="emit('copy-wakes')" />
+        </template>
       </div>
 
       <ViewSettings

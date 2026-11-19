@@ -10,6 +10,8 @@ export interface ShellOffers {
   os: string;
   phraseStore: boolean;
   notifier: boolean;
+  /** [UI-108] ADR 208: iOS's background wakes. */
+  wakes: boolean;
 }
 
 /** What this app runs in offers; a field joins it with its first reader (R-490). */
@@ -24,6 +26,8 @@ export interface Host {
   updates: boolean;
   /** [UI-40] ADR 148: asking the browser to keep the data; a native app's container is its own. */
   keeping: boolean;
+  /** [UI-108] [UI-113] ADR 208: iOS's background wakes and their log, where the shell's build offers them (the iOS app). */
+  wakes: boolean;
   /** [UI-112] The Mac app: Help's page on removing it, its data included. */
   macApp: boolean;
 }
@@ -34,9 +38,9 @@ const NOTIFY_OS = { macos: 'macOS', ios: 'iOS', other: null } as const satisfies
 
 /** The host from the shell's answer (none in a browser) and what the browser offers. */
 export function hostOf(offers: ShellOffers | null, browser: { camera: boolean }): Host {
-  if (!offers) return { keychain: null, notifier: null, scanner: browser.camera, updates: true, keeping: true, macApp: false };
+  if (!offers) return { keychain: null, notifier: null, scanner: browser.camera, updates: true, keeping: true, wakes: false, macApp: false };
   const os = shellOs(offers.os);
-  return { keychain: offers.phraseStore ? NOTIFY_OS[os] : null, notifier: offers.notifier ? NOTIFY_OS[os] : null, scanner: os === 'ios' && browser.camera, updates: false, keeping: false, macApp: os === 'macos' };
+  return { keychain: offers.phraseStore ? NOTIFY_OS[os] : null, notifier: offers.notifier ? NOTIFY_OS[os] : null, scanner: os === 'ios' && browser.camera, updates: false, keeping: false, wakes: offers.wakes, macApp: os === 'macos' };
 }
 
 /** This launch's host: asks the shell, if there is one. */
