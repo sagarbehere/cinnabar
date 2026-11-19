@@ -242,9 +242,10 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-30 Grouping a view by a choice property (ADR 212)
 
-- Status: open
+- Status: resolved (2026-11-19, the owner, in conversation: each point's recommendation)
 - Raised: 2026-11-19, the owner, from a Todoist user's wish: a view grouped by priority, each group in its own order, by a rule or by hand.
 - (a) **Which properties may group a view.** Options: one-choice properties only; also yes/no; also multi-choice and tags (a task in several groups). Recommendation: one-choice only: a task in several groups raises what dragging, counting and selecting it mean, and yes/no is two groups a filter already gives.
 - (b) **Where "No value" goes.** Options: last; first, as date groups have it. Recommendation: last, as a sort puts empty values last: for priority, "no priority" reads as the lowest.
 - (c) **A drag into another group.** Options: it sets the task's value to that group's (Todoist's board does); it is refused (the drop line stays in the task's own group). Recommendation: it sets the value, one step with its toast and Undo; refused, a task dragged to P2 springs back, which reads as broken.
 - (d) **A new task made inside a group.** Options: it takes the group's value; it takes only what the view's rules give. Recommendation: it takes the group's value, so it stays where the entry row was, as [CMD-29] promises.
+- Resolution: (a) one-choice properties only; (b) "No value" last; (c) a drop into another group sets the task's own value; (d) a new task made in a group takes its value. ADR 212's decisions 1, 2, 4 and 5 as written.
