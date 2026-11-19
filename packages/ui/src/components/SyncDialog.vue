@@ -2,6 +2,7 @@
 // [UI-23] Setting sync up (ADR 139, layout A): the two ways on the first page, then each page by page. Enter runs a
 // page's main action and Esc goes back a page (closing from the first), through its declared keys; the store decides
 // the pages and runs the commands, and holds the error a page shows. The drafts are this dialog's own.
+import { useToastHost } from '../logic/toast-host';
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { joinFields, JOIN_PASTE_NOTE, JOIN_PHRASE_PLACEHOLDER, joinReplacesText, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT, SCAN_UNAVAILABLE, SYNC_DIALOG_KEYS } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
@@ -15,6 +16,8 @@ import Icon from './Icon.vue';
 import PhraseWords from './PhraseWords.vue';
 
 const props = defineProps<{
+  /** [UI-88] D76: the phone's arrangement, where this sheet, standing where the toasts stand, hosts them: its *Copy* says it copied. */
+  phone?: boolean;
   page: SyncPage;
   /** This account's recovery phrase, shown on the phrase page. */
   phrase: string;
@@ -33,6 +36,9 @@ const emit = defineEmits<{
   join: [phrase: string, relay: string];
   copy: [];
 }>();
+/** [UI-88] D76: on the phone the sheet hosts the toasts its *Copy* makes, which would stand behind it. */
+const toasts = ref<HTMLElement>();
+useToastHost(() => toasts.value, () => props.phone === true);
 const { run } = useCommand();
 
 const WAYS = [
@@ -137,6 +143,7 @@ watch(() => props.page, async (page) => {
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
       <DialogContent ref="content" class="sd-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus.prevent>
+        <div ref="toasts" class="sd-toasts" />
         <div class="sd-head">
           <DialogTitle class="modal-title">{{ TITLES[page] }}</DialogTitle>
           <span v-if="STEPS[page]" class="sd-step">{{ STEPS[page] }}</span>
@@ -308,4 +315,8 @@ watch(() => props.page, async (page) => {
   color: var(--red);
 }
 
+
+.sd-toasts:has(.toast) {
+  margin-bottom: 12px;
+}
 </style>

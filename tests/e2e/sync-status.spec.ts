@@ -119,6 +119,18 @@ test.describe('the sync status', () => {
     await other.close();
   });
 
+  test('@phone [UI-88] [UI-80] on the phone, Add a device’s Copy says so inside the sheet, which stands where the toasts stand (D76)', async ({ app: page, browserName }) => {
+    if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await syncThroughRelay(page);
+    await palette(page, 'Add a device');
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('button', { name: /^Show the code/ }).tap();
+    await sheet.getByRole('button', { name: /^Copy/ }).tap();
+    const shown = sheet.locator('.toast'); // the toast, inside the sheet: seen and pressed there
+    await expect(shown).toBeVisible();
+    if (browserName === 'chromium') await expect(shown).toHaveText(/Copied: paste it into Join on the other device\./); // WebKit refuses the test's clipboard
+  });
+
   test('[UI-80] Add a device: the warning first; the code, then the words and back with W; Esc and Done close it', async ({ keyboardOnlyEmpty: page, browserName }) => {
     if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']); // Copy (ADR 149)
     await syncThroughRelay(page);

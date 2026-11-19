@@ -203,6 +203,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- On a phone, *Copy* in *Add a device* and in Set up sync's recovery phrase now says it copied: the message showed behind the sheet.
 - New task in a task's pinned view opens its row among that task's subtasks, where the new task will be, instead of at the top, above the task, moving on Enter; in an empty pinned view the task is shown above the row. In Upcoming the row opens under Tomorrow, where the new task goes, not at the end of the list.
 - On an iPad or iPhone, a long-press on a view in the sidebar (or on the views screen) or on a Trash row no longer selects its text, so the system's Copy / Look Up bar no longer covers the menu.
 - On the iPhone, a task row's or a Trash row's long-press menu: swiping back from the menu showed the row marked before it for a moment; the row pressed is now marked before its menu opens.

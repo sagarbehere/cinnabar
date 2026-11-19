@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-80] Add a device (ADR 146): the warning first; then the code, until Done or Esc, or the numbered words in its
 // place (W); *Copy* copies the code's text (ADR 149). Its keys are a modal scope; the store holds the page, and the text the code holds is core's.
+import { useToastHost } from '../logic/toast-host';
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { ADD_DEVICE_KEYS, ADD_DEVICE_WARNING, addDeviceTypeText } from '@cinnabar/core';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -12,6 +13,8 @@ import DialogNote from './DialogNote.vue';
 import PhraseWords from './PhraseWords.vue';
 
 const props = defineProps<{
+  /** [UI-88] D76: the phone's arrangement, where this sheet, standing where the toasts stand, hosts them: its *Copy* says it copied. */
+  phone?: boolean;
   page: AddDevicePage;
   /** The text the code holds (`joinText`). */
   text: string;
@@ -21,6 +24,9 @@ const props = defineProps<{
   relay: string;
 }>();
 const emit = defineEmits<{ 'show-code': []; 'toggle-words': []; close: []; copy: [] }>();
+/** [UI-88] D76: on the phone the sheet hosts the toasts its *Copy* makes, which would stand behind it. */
+const toasts = ref<HTMLElement>();
+useToastHost(() => toasts.value, () => props.phone === true);
 
 const TITLES: Record<AddDevicePage, string> = { warning: 'Add a device', code: 'Scan with your other device', words: 'Your recovery phrase' };
 const qr = computed(() => qrModules(props.text));
@@ -59,6 +65,7 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
       <DialogContent ref="content" class="add-device-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus.prevent>
+        <div ref="toasts" class="add-device-toasts" />
         <DialogTitle class="modal-title">{{ TITLES[page] }}</DialogTitle>
         <DialogDescription class="visually-hidden">A code holding this account’s recovery phrase and relay, for another device to join it.</DialogDescription>
 
@@ -117,4 +124,8 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
   overflow-wrap: anywhere;
 }
 
+
+.add-device-toasts:has(.toast) {
+  margin-bottom: 12px;
+}
 </style>

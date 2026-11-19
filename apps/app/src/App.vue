@@ -506,12 +506,14 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
   <TextSizePanel v-if="store?.state.textSizePanel" :size="store.textSize.value" :chosen="store.textSizeChosen.value" @close="store!.settings.actions.closeTextSize()" />
   <AddDeviceDialog
     v-if="store?.state.sync.addDevice && store.sync.deviceCode.value"
+    :phone="store.state.phone"
     :page="store.state.sync.addDevice" :text="store.sync.deviceCode.value" :phrase="store.sync.phrase" :relay="store.state.sync.relay ?? ''"
     @show-code="store!.sync.actions.showCode()" @toggle-words="store!.sync.actions.toggleWords()" @close="store!.sync.actions.closeAddDevice()"
     @copy="store!.sync.actions.copyJoinText()"
   />
   <SyncDialog
     v-if="store?.state.sync.dialog"
+    :phone="store.state.phone"
     :page="store.state.sync.dialog.page" :phrase="store.sync.phrase" :tasks="store.state.sync.dialog.tasks" :error="store.state.sync.dialog.error" :camera="camera"
     @choose="(way) => store!.sync.actions.choose(way)" @back="store!.sync.actions.back()" @continue="(relay) => store!.sync.actions.checkRelay(relay)"
     @start="(relay) => store!.sync.actions.start(relay)" @join="(phrase, relay) => store!.sync.actions.join(phrase, relay)"
