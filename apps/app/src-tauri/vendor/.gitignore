@@ -1,0 +1,4 @@
+# What building the plugin writes into it (Tauri's API package, SwiftPM's products).
+.tauri/
+.build/
+.swiftpm/

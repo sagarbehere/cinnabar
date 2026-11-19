@@ -48,3 +48,7 @@ security-framework-sys = "2.17"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSDictionary"] }
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "UIApplication", "UIResponder"] }
+
+# B-159: the notifications plugin's release with its iOS entry point exported, until upstream has it (`vendor/README.md`).
+[patch.crates-io]
+tauri-plugin-notifications = { path = "vendor/tauri-plugin-notifications" }
