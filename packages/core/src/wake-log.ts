@@ -4,8 +4,12 @@ import { isRecord } from '@cinnabar/filter';
 import { APP_DISPLAY_NAME } from './app-info';
 import { parsedJson } from './json';
 
-/** One step of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`) or the page's (the rest). */
-export type WakeStep = 'asked' | 'refused' | 'woken' | 'heard' | 'synced' | 'unsynced' | 'local' | 'planned' | 'done' | 'expired' | 'failed';
+/**
+ * The steps of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`, `failed`) or the page's (the rest).
+ * The shell writes its own as literals; `tests/integration/wake-log-shell.test.ts` holds them to this list (R-493).
+ */
+export const WAKE_STEPS = ['asked', 'refused', 'woken', 'heard', 'synced', 'unsynced', 'local', 'planned', 'done', 'expired', 'failed'] as const;
+export type WakeStep = (typeof WAKE_STEPS)[number];
 
 export interface WakeEntry {
   /** Milliseconds since the epoch. */
@@ -15,7 +19,7 @@ export interface WakeEntry {
   detail?: string;
 }
 
-/** At most this many entries are kept and shown (the shell trims the file to it). */
+/** At most this many entries are kept and shown (the shell trims the file to it: its `LOG_LIMIT`, held to this by the same test). */
 export const WAKE_LOG_LIMIT = 50;
 
 /** [UI-108] How long a wake waits for sync before it plans with what it has, within iOS's 30 seconds. */
@@ -37,10 +41,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
 
 const isStep = (v: unknown): v is WakeStep => typeof v === 'string' && Object.hasOwn(STEPS, v);
 
-/** One entry as the shell keeps it: a JSON line. */
-export const wakeEntryText = (entry: WakeEntry): string => JSON.stringify(entry);
-
-/** The kept log, oldest first: a line that isn't an entry is passed over (lesson 6), and only the last `WAKE_LOG_LIMIT` count. */
+/** The kept log (the shell's JSON lines, `{ at, step, detail? }`), oldest first: a line that isn't an entry is passed over (lesson 6), and only the last `WAKE_LOG_LIMIT` count. */
 export function readWakeLog(text: string): WakeEntry[] {
   const entries = text.split('\n').flatMap((line): WakeEntry[] => {
     const v = parsedJson(line)?.value;

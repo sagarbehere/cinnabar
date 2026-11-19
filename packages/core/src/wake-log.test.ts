@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
-import { readWakeLog, syncSeconds, WAKE_LOG_LIMIT, wakeEntryText, wakeLine, type WakeEntry } from './wake-log';
+import { readWakeLog, syncSeconds, WAKE_LOG_LIMIT, wakeLine, type WakeEntry } from './wake-log';
+
+/** An entry as the shell writes it (`background.rs`'s `append`): one JSON line. */
+const shellLine = (entry: WakeEntry): string => JSON.stringify(entry);
 
 const timeOf = (at: number) => `t${at}`;
 
 describe('the wake log (ADR 208’s amendment)', () => {
   it('[UI-113] reads back what was written, oldest first, a line that isn’t an entry passed over', () => {
     const written: WakeEntry[] = [{ at: 1, step: 'asked' }, { at: 2, step: 'synced', detail: '3.1' }];
-    const text = ['not json', wakeEntryText(written[0]!), '{"at":"2","step":"woken"}', '{"at":3,"step":"nonsense"}', wakeEntryText(written[1]!), ''].join('\n');
+    const text = ['not json', shellLine(written[0]!), '{"at":"2","step":"woken"}', '{"at":3,"step":"nonsense"}', shellLine(written[1]!), ''].join('\n');
     expect(readWakeLog(text)).toEqual(written);
   });
 
   it('[UI-113] keeps only the last entries', () => {
-    const text = Array.from({ length: WAKE_LOG_LIMIT + 5 }, (_, i) => wakeEntryText({ at: i, step: 'asked' })).join('\n');
+    const text = Array.from({ length: WAKE_LOG_LIMIT + 5 }, (_, i) => shellLine({ at: i, step: 'asked' })).join('\n');
     expect(readWakeLog(text).map((e) => e.at)).toEqual(Array.from({ length: WAKE_LOG_LIMIT }, (_, i) => i + 5));
   });
 

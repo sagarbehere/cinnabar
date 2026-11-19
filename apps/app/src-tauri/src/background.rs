@@ -21,7 +21,7 @@ unsafe extern "C" {}
 
 /// Asked no earlier than this ahead (iOS decides the real time).
 const EARLIEST_SECONDS: f64 = 3600.0;
-/// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT`.
+/// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT` (`tests/integration/wake-log-shell.test.ts`, R-493).
 const LOG_LIMIT: usize = 50;
 
 /// The task iOS handed over, until the page or iOS's expiry ends it; and whether the page has taken it.
@@ -53,7 +53,8 @@ fn now_ms() -> u128 {
   std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis())
 }
 
-/// Appends one entry in core's shape (`wakeEntryText`), keeping the last `LOG_LIMIT`.
+/// Appends one entry in the shape core's `readWakeLog` reads, a step of core's `WAKE_STEPS`, keeping the last `LOG_LIMIT`
+/// (each held to core's by `tests/integration/wake-log-shell.test.ts`, R-493).
 fn append(app: &tauri::AppHandle, step: &str, detail: Option<&str>) -> Result<(), String> {
   let _one_writer = lock(&LOG);
   let file = log_file(app)?;

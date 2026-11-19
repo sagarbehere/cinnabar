@@ -53,7 +53,7 @@ Read first:
 - **Spec/ADR:** none.
 - **Guard:** that test. It fails on a renamed step, a changed limit or a changed key.
 - **Lessons:** 3 (an owner the shell can't reach, so it copied it) and 6 (the tolerant reader hides the drift).
-- **Status:** open
+- **Status:** done (this unit): core's `WAKE_STEPS` (its `WakeStep` derived) and `WAKE_LOG_LIMIT`; `tests/integration/wake-log-shell.test.ts` holds the shell's step literals, `json!` keys and `LOG_LIMIT` to them (it failed on a misspelled step, a renamed key and another limit); `wakeEntryText` gone; the owners' row names the test
 
 #### R-494 R-488 half undone: lib.rs writes the shared command list twice again, once per OS
 - **Severity:** minor
