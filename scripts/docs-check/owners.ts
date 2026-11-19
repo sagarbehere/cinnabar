@@ -72,6 +72,7 @@ export function declares(text: string, name: string): boolean {
     new RegExp(`^\\s*(readonly\\s+|static\\s+|private\\s+|protected\\s+|public\\s+|override\\s+)*${n}\\s*\\??\\s*:.*;\\s*(//.*)?$`, 'm'),
     new RegExp(`^\\s*(static\\s+|async\\s+|get\\s+|private\\s+|protected\\s+|public\\s+)*${n}\\s*(<[^>]*>)?\\((?!.*(=>|\\bfunction\\b)).*\\)[^;]*\\{\\s*$`, 'm'), // a callback's `=> {` or `function () {` is a call's
     new RegExp(`\\bexport\\s*\\{[^}]*\\b${n}\\b[^}]*\\}`),
+    new RegExp(`^\\s*(pub(\\([a-z]+\\))?\\s+)?(async\\s+)?(fn|const|static|struct|enum|mod|trait|type)\\s+${n}\\b`, 'm'), // the shell's Rust (R-497)
   ].some((re) => re.test(text));
 }
 

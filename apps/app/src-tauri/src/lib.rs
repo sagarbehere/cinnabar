@@ -38,6 +38,8 @@ mod keychain_ios;
 mod background;
 
 #[cfg(apple)]
+mod shell_files;
+#[cfg(apple)]
 mod phrase {
   #[cfg(target_os = "ios")]
   use crate::keychain_ios as keychain;
@@ -73,40 +75,26 @@ mod phrase {
   /// [UI-111] ADR 211: the shell's mark, one file per origin in the app's data folder, outside the web view's storage:
   /// iOS removes it with the app, never when it clears web data. Its text is core's (`shellMarkText`); the shell only keeps it.
   fn mark_file(app: &tauri::AppHandle, origin: &str) -> Result<std::path::PathBuf, String> {
-    use tauri::Manager;
     let name: String = origin.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
-    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("account-marks").join(name))
+    crate::shell_files::file(app, &format!("account-marks/{name}"))
   }
 
   /// The mark's text, or none when there is no mark; any other failure is an error, never none.
   #[tauri::command]
   pub fn read_mark(app: tauri::AppHandle, origin: String) -> Result<Option<String>, String> {
-    match std::fs::read_to_string(mark_file(&app, &origin)?) {
-      Ok(text) => Ok(Some(text)),
-      Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-      Err(e) => Err(e.to_string()),
-    }
+    crate::shell_files::read_or_none(&mark_file(&app, &origin)?)
   }
 
-  /// Written whole or not at all: a file beside it, then renamed over it.
+  /// Written whole or not at all.
   #[tauri::command]
   pub fn keep_mark(app: tauri::AppHandle, origin: String, text: String) -> Result<(), String> {
-    let file = mark_file(&app, &origin)?;
-    let dir = file.parent().ok_or("the mark's file has a folder")?;
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let next = file.with_extension("next");
-    std::fs::write(&next, text).map_err(|e| e.to_string())?;
-    std::fs::rename(&next, &file).map_err(|e| e.to_string())
+    crate::shell_files::write_whole(&mark_file(&app, &origin)?, &text)
   }
 
   /// Removed with the phrase it marks; none is fine.
   #[tauri::command]
   pub fn forget_mark(app: tauri::AppHandle, origin: String) -> Result<(), String> {
-    match std::fs::remove_file(mark_file(&app, &origin)?) {
-      Ok(()) => Ok(()),
-      Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-      Err(e) => Err(e.to_string()),
-    }
+    crate::shell_files::remove_or_none(&mark_file(&app, &origin)?)
   }
 }
 
@@ -203,12 +191,16 @@ pub fn run() {
   let builder = builder.plugin(tauri_plugin_notifications::init());
   #[cfg(target_os = "macos")]
   let builder = builder.plugin(tauri_plugin_dialog::init());
-  #[cfg(target_os = "macos")]
-  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, phrase::read_mark, phrase::keep_mark, phrase::forget_mark, open_notification_settings, save_export]);
-  #[cfg(target_os = "ios")]
+  // R-494: one list, the commands both OSes take named once, each OS's own marked inside it.
+  #[cfg(apple)]
   let builder = builder.invoke_handler(tauri::generate_handler![
     shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, phrase::read_mark, phrase::keep_mark, phrase::forget_mark, open_notification_settings,
-    background::ask_wake, background::take_wake, background::wake_done, background::log_wake, background::read_wake_log,
+    #[cfg(target_os = "macos")] save_export,
+    #[cfg(target_os = "ios")] background::ask_wake,
+    #[cfg(target_os = "ios")] background::take_wake,
+    #[cfg(target_os = "ios")] background::wake_done,
+    #[cfg(target_os = "ios")] background::log_wake,
+    #[cfg(target_os = "ios")] background::read_wake_log,
   ]);
   #[cfg(not(apple))]
   let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);

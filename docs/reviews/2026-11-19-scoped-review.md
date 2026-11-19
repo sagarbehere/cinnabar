@@ -71,7 +71,7 @@ Read first:
   2. `cargo check` on the host and on `aarch64-apple-ios-sim`.
 - **Spec/ADR:** none.
 - **Guard:** the single list. A test reading lib.rs for a second `#[cfg(target_os = …)]` `invoke_handler` would be a one-form regex (lesson 8), so this is a reviewer item: a native command joins the one list.
-- **Status:** open
+- **Status:** done (next unit): one `#[cfg(apple)]` `generate_handler!` list in lib.rs, the shared commands named once, `save_export` and the five wake commands each under their OS's `cfg` inside it; `cargo check` and clippy clean on the host and `aarch64-apple-ios-sim`
 
 #### R-495 App.vue's file-wide `max-lines` exception says "501 of 500, a small overrun", and three units have since grown the file under it to about 528
 - **Severity:** debt
@@ -137,7 +137,7 @@ Read first:
   2. Run `cargo check` and clippy for the host and for `aarch64-apple-ios-sim`.
 - **Spec/ADR:** none.
 - **Guard:** jscpd skips Rust's short blocks, so a reviewer item: a shell file goes through `shell_files`.
-- **Status:** open
+- **Status:** done (next unit): `apps/app/src-tauri/src/shell_files.rs` owns the data folder's paths, `read_or_none`, `write_whole` and `remove_or_none`; the mark commands and the wake log go through it; an owners row
 
 #### R-498 The native OS's name is `NotifyOs`, owned by the reminders, and now names the keychain's OS and the cleared screen's; `Host.macApp` is an OS among offers
 - **Severity:** minor

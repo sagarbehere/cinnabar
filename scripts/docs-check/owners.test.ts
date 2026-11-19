@@ -29,9 +29,12 @@ describe('docs:check: the owner map’s entry points (Q84)', () => {
       ['f', 'export async function f() {}'], ['g', 'function* g() {}'], ['C', 'export const C = 1;'], ['l', 'let l = 2;'], ['K', 'export class K {}'],
       ['I', 'export interface I {}'], ['T', 'type T = string;'], ['E', 'enum E {}'], ['titleOf', '  titleOf(id: string) {'], ['clock', '  readonly clock: Clock;'],
       ['logger', '  logger?: Logger; // the default'], ['fields', '  fields: Partial<Record<A, B>>;'], ['inTx', 'export { inTx, other } from "./tx";'], ['$x', 'const $x = 1;'], ['A', 'export abstract class A {}'],
+      // the shell's Rust, each form its sources use (R-497)
+      ['file', 'pub fn file(app: &tauri::AppHandle) {'], ['log', 'fn log() {'], ['save', 'async fn save() {'], ['k', '  pub(crate) fn k() {'], ['LIMIT', 'const LIMIT: usize = 50;'],
+      ['LOG', 'static LOG: Mutex<()> = Mutex::new(());'], ['Offers', 'struct Offers {'], ['phrase', 'mod phrase {'], ['Os', 'type Os = &str;'],
     ];
     for (const [name, text] of forms) expect(declares(text, name), `${name}: ${text}`).toBe(true);
-    for (const [name, text] of [['f', 'f();'], ['f', '  f(a, () => {'], ['f', '  f(function () {'], ['C', 'return C + 1;'], ['f', 'const ff = 1;'], ['X', "import { type X } from './x';"], ['clock', '  clock: deviceClock(),']] as const) expect(declares(text, name), `${name}: ${text}`).toBe(false);
+    for (const [name, text] of [['f', 'f();'], ['f', '  f(a, () => {'], ['f', '  f(function () {'], ['C', 'return C + 1;'], ['f', 'const ff = 1;'], ['X', "import { type X } from './x';"], ['clock', '  clock: deviceClock(),'], ['file', '  crate::shell_files::file(app, "x")']] as const) expect(declares(text, name), `${name}: ${text}`).toBe(false);
   });
 
   it('finds a row’s files by full path, by a folder anywhere in a path, and by a bare file name', () => {

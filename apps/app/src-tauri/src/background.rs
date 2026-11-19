@@ -7,14 +7,13 @@
 //! [UI-113] Each step is written to the wake log, a JSON-lines file in the app's data folder, which only core reads.
 //! BackgroundTasks has no objc2 crate, so its messages are sent by name.
 
-use std::io::Write as _;
 use std::sync::Mutex;
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Bool};
 use objc2::msg_send;
 use objc2_foundation::{NSDate, NSError, NSString};
-use tauri::{Emitter, Manager};
+use tauri::Emitter;
 
 #[link(name = "BackgroundTasks", kind = "framework")]
 unsafe extern "C" {}
@@ -46,7 +45,7 @@ fn identifier(app: &tauri::AppHandle) -> String {
 }
 
 fn log_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
-  Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("wake-log.jsonl"))
+  crate::shell_files::file(app, "wake-log.jsonl")
 }
 
 fn now_ms() -> u128 {
@@ -58,25 +57,16 @@ fn now_ms() -> u128 {
 fn append(app: &tauri::AppHandle, step: &str, detail: Option<&str>) -> Result<(), String> {
   let _one_writer = lock(&LOG);
   let file = log_file(app)?;
-  std::fs::create_dir_all(file.parent().ok_or("the log's file has a folder")?).map_err(|e| e.to_string())?;
   let entry = match detail {
     Some(d) => serde_json::json!({ "at": now_ms() as u64, "step": step, "detail": d }),
     None => serde_json::json!({ "at": now_ms() as u64, "step": step }),
   };
-  let kept = match std::fs::read_to_string(&file) {
-    Ok(text) => text,
-    Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-    Err(e) => return Err(e.to_string()),
-  };
+  let kept = crate::shell_files::read_or_none(&file)?.unwrap_or_default();
   let mut lines: Vec<String> = kept.lines().map(str::to_owned).collect();
   lines.push(entry.to_string());
   let start = lines.len().saturating_sub(LOG_LIMIT);
-  let next = file.with_extension("next");
-  let mut out = std::fs::File::create(&next).map_err(|e| e.to_string())?;
-  for line in &lines[start..] {
-    writeln!(out, "{line}").map_err(|e| e.to_string())?;
-  }
-  std::fs::rename(&next, &file).map_err(|e| e.to_string())
+  let text: String = lines[start..].iter().map(|line| format!("{line}\n")).collect();
+  crate::shell_files::write_whole(&file, &text)
 }
 
 /// A step the shell can't report to anyone but the log: written, or printed if even the log fails (no window to show it:
@@ -214,9 +204,5 @@ pub fn log_wake(app: tauri::AppHandle, step: String, detail: Option<String>) -> 
 /// [UI-113] The log's text, empty when nothing was written yet.
 #[tauri::command]
 pub fn read_wake_log(app: tauri::AppHandle) -> Result<String, String> {
-  match std::fs::read_to_string(log_file(&app)?) {
-    Ok(text) => Ok(text),
-    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
-    Err(e) => Err(e.to_string()),
-  }
+  Ok(crate::shell_files::read_or_none(&log_file(&app)?)?.unwrap_or_default())
 }
