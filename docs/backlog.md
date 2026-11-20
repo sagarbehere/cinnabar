@@ -32,6 +32,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Carried notes
 
+- **B-174** (review notes F1 and F2 of 3e6f760, ADR 212's amendment (a)) The empty groups' headings appear the moment a drag starts, so the rows below shift down by up to one heading per option; on a scrolled phone list the lifted row may seem to jump. To look at on the iPhone with the next TestFlight build; if it does, draw them without moving what is under the finger (keep the lifted row's offset). No test lifts a row by a long press in a grouped view (the code path is the mouse's).
 - **B-172** (second user test, cosmetic) Toasts differ for one change: N on a subtask's row says "New task …" sorted by hand and "New subtask …" sorted; P says "Set Priority", a drop "Priority → P1"; a drop that changes nothing shows no toast, so it looks as if it didn't take. ↓ onto a dimmed parent lights all its copies in every group.
 - **B-173** (second user test) WebKit on the phone logs `ResizeObserver loop completed with undelivered notifications` while dragging; with `?seed=large`, P logs "a job over its ceilings task.setProperty {queries:27}".
 - **B-161** (ADR 212's tester) A drop's hint ([UI-19]) never says the value it sets ("Priority → P2"), and its toast never says the move: a person can't tell beforehand that dragging into a priority's rows also reparents (a flat list hides it). Add the value to the hint when the group differs.
