@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { buildRows, domIdOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView } from './rows';
+import { buildRows, domIdOfKey, groupOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView } from './rows';
 import { addDays, asPropKey } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -86,6 +86,8 @@ describe('list rows', () => {
     expect(show(rows)).toEqual(['# P1', 'call', '# P2', 'home', '# No value', 'loose']);
     expect(rows.flatMap((r) => (r.kind === 'heading' ? [r.group] : []))).toEqual(['o-p1', 'o-p2', '']);
     expect(rows.filter((r) => r.kind === 'task').map((r) => r.key)).toEqual(['call@o-p1', 'home@o-p2', 'loose@']);
+    expect(['call@o-p1', 'loose@', 'call', 'call@times'].map(groupOfKey)).toEqual(['o-p1', '', undefined, undefined]); // the "At a time" section is no group (review F1 of fe2f84b)
+    expect([domIdOfKey('call@times'), domIdOfKey('call@o-p1')]).toEqual(['task-call-in-times', 'task-call-in-o-p1']); // the section's row is its own element
   });
 
   it('[FILT-15] a flat row with a parent carries the parent\'s title for the hint', () => {

@@ -42,13 +42,26 @@ export async function intoGroup(ctx: CoreContext, into: GroupDrop, ids: readonly
   const parentOf = (r: DecodedTask) => (moved.has(r.id) ? move.parent : (r.parent_id ?? null));
   const parents = inherited ? [...new Set(rows.map(parentOf).filter((p): p is string => p !== null))] : [];
   const passed = new Map((parents.length ? await queryTasks(ctx, into.schema, { ids: parents }) : []).map((p) => [p.id, valueOf(p, key)]));
-  return rows.filter((r) => {
-    const parent = parentOf(r);
-    const inheritedThen = inherited && parent !== null ? (passed.get(parent) ?? null) : null;
+  // ancestors first, so a task dropped with its parent reads the parent's value after the drop (review F3 of fe2f84b)
+  const after = new Map<string, unknown>();
+  const written: string[] = [];
+  const passedTo = (parent: string | null) => (!inherited || parent === null ? null : after.has(parent) ? after.get(parent) : (passed.get(parent) ?? null));
+  for (const r of [...rows].sort((a, b) => (a.ancestor_ids?.length ?? 0) - (b.ancestor_ids?.length ?? 0))) {
     const own = inherited ? ((r as Record<string, unknown>)[ownColumn(key)] ?? null) : valueOf(r, key);
-    if (into.value === null) return own !== null && inheritedThen === null;
-    return (own ?? inheritedThen) !== into.value;
-  }).map((r) => r.id);
+    const { write, value } = decide(into.value, own, passedTo(parentOf(r)));
+    if (write) written.push(r.id);
+    after.set(r.id, value);
+  }
+  return ids.filter((id) => written.includes(id)); // in the order given
+}
+
+/**
+ * One task's decision: given its own value and what its parent will pass down, whether the drop writes the group's
+ * value (`target`, null "No value"), and the value it ends with.
+ */
+function decide(target: string | null, own: unknown, passed: unknown): { write: boolean; value: unknown } {
+  const write = target === null ? own !== null && passed === null : (own ?? passed) !== target;
+  return { write, value: write ? target : (own ?? passed) };
 }
 
 /** A choice property's value on a task as read (its option id), or none. */

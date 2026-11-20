@@ -39,7 +39,7 @@ export interface RowOptions {
  * A row's key: the task id, or in a date group `<task id>@<group value>`, since a parent can
  * appear in several groups ([FILT-14]).
  */
-const rowKey = (id: string, group?: string) => (group === undefined ? id : `${id}@${group}`);
+export const rowKey = (id: string, group?: string) => (group === undefined ? id : `${id}@${group}`);
 /** [CMD-27] The entry row the list draws among the tasks while creating one. */
 export type EntryRow = { kind: 'entry'; key: string; depth: number };
 /**
@@ -51,12 +51,17 @@ export const tasksInView = (rows: readonly (ListRow | EntryRow | undefined)[]): 
 export const taskShown = (rows: readonly (ListRow | EntryRow | undefined)[], id: string): boolean => rows.some((r) => r?.kind === 'task' && r.id === id);
 /** The task a row key stands for. */
 export const taskOfKey = (key: string): string => key.split('@')[0] as string;
-/** [VIEW-18] The group a row key's row is drawn in (`<task id>@<group>`); none in an ungrouped list. */
-export const groupOfKey = (key: string): string | undefined => (key.includes('@') ? key.slice(key.indexOf('@') + 1) : undefined);
+/** [VIEW-18] The group a row key's row is drawn in (`<task id>@<group>`); none in an ungrouped list, or for a row of the "At a time" section, which is no group. */
+export const groupOfKey = (key: string): string | undefined => {
+  const part = keyPart(key);
+  return part === TIME_SECTION_KEY ? undefined : part;
+};
+/** What follows a row key's `@`: a group, or the "At a time" section's `times`. */
+const keyPart = (key: string): string | undefined => (key.includes('@') ? key.slice(key.indexOf('@') + 1) : undefined);
 /** The DOM id of a row, for aria-activedescendant. */
 export const domIdOfKey = (key: string) => {
-  const [id, group] = key.split('@');
-  return group === undefined ? `task-${id}` : `task-${id}-in-${group || 'none'}`;
+  const part = keyPart(key); // the section's `times` too: its row is another element than the tree's (not `groupOfKey`)
+  return part === undefined ? `task-${taskOfKey(key)}` : `task-${taskOfKey(key)}-in-${part || 'none'}`;
 };
 
 /**

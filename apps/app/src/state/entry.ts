@@ -1,7 +1,7 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
 import { entryPlacement, groupOrderOf, listGroupingOf, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
-import { groupAbove, groupOfKey, MADE_MARK_MS, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
+import { groupAbove, groupOfKey, MADE_MARK_MS, rowKey, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
@@ -60,9 +60,23 @@ function inGroup(rows: readonly ListRow[], group: string, place: EntryPlace, gro
 }
 
 /** [VIEW-18] ADR 212: the group an entry row opens in: a new top-level task's landing group; one below or under the selected task, that row's. */
-function entryGroupAt(kind: 'task' | 'below' | 'subtask', one: string | null, landing: string | undefined, keyFor: (id: string) => string): { group?: string } {
-  const group = one === null || kind === 'task' ? landing : groupOfKey(keyFor(one));
+function entryGroupAt(kind: 'task' | 'below' | 'subtask', one: string | null, landing: string | undefined, groupOf: (id: string) => string | undefined): { group?: string } {
+  const group = one === null || kind === 'task' ? landing : groupOf(one);
   return group === undefined ? {} : { group };
+}
+
+/** [VIEW-18] ADR 212 (review F2 of fe2f84b): a reopened entry row's group: the task it follows', else its parent's, else the landing group. */
+function reopenedGroup(place: EntryPlace, parent: string | null, landing: string | undefined, groupOf: (id: string) => string | undefined): { group?: string } {
+  const near = typeof place === 'object' ? place.after : parent;
+  return entryGroupAt(near === null ? 'task' : 'below', near, landing, groupOf);
+}
+
+/**
+ * [VIEW-18] ADR 212: the group task `id` is drawn in: its selected copy's (`keyFor`), or, drawn in the "At a time" section
+ * (no group, review F1 of fe2f84b), its copy in the tree's.
+ */
+function taskGroupIn(rows: readonly ListRow[], keyFor: (id: string) => string, id: string): string | undefined {
+  return groupOfKey(keyFor(id)) ?? groupOfKey(rows.find((r) => r.kind === 'task' && r.id === id && !r.timed)?.key ?? id);
 }
 
 /** [VIEW-18] ADR 212: an entry row's group, kept as it moves level (Tab, ⇧Tab). */
@@ -80,7 +94,7 @@ function entryPlace(d: EntryDeps, group: () => string | undefined) {
   /** P1 of the iPhone check: the row's key is found once, never inside the scan (which made every list change 10,000 × 10,000). */
   const rowOf = (id: string | null, group?: string) => {
     if (!id) return -1;
-    const own = group === undefined ? -1 : listRows.value.findIndex((r) => r.kind === 'task' && r.key === `${id}@${group}`); // [VIEW-18] ADR 212: its copy in the entry's group
+    const own = group === undefined ? -1 : listRows.value.findIndex((r) => r.kind === 'task' && r.key === rowKey(id, group)); // [VIEW-18] ADR 212: its copy in the entry's group
     if (own !== -1) return own;
     const key = d.keyFor(id);
     return listRows.value.findIndex((r) => r.kind === 'task' && r.key === key);
@@ -350,8 +364,8 @@ export function createEntry(d: EntryDeps) {
     const left = (id: string | null | undefined) => !!id && taskShown(was, id) && !taskShown(now, id);
     let parent = e.parent;
     while (parent !== null && left(parent)) parent = parentOf(parent);
-    if (parent !== e.parent || (typeof e.place === 'object' && left(e.place.after))) state.entry = { parent, place: placeFor(parent, 'last'), fallback: null };
-    else if (left(e.previous)) state.entry = { parent: e.parent, place: e.place, fallback: e.fallback }; // Tab's: the task above it then
+    if (parent !== e.parent || (typeof e.place === 'object' && left(e.place.after))) state.entry = { parent, place: placeFor(parent, 'last'), fallback: null, ...inGroupOf(e) };
+    else if (left(e.previous)) state.entry = { parent: e.parent, place: e.place, fallback: e.fallback, ...inGroupOf(e) }; // Tab's: the task above it then
   }, { flush: 'sync' });
 
   /** [CMD-22] [CMD-19] Opens the entry row: a new top-level task, one below the task, or its first subtask. */
@@ -360,7 +374,7 @@ export function createEntry(d: EntryDeps) {
     const one = selection.length === 1 ? (selection[0] as string) : null;
     const at = whereEntryOpens(kind, one, await level.read(), parentOf);
     const opened = at.open === null ? undefined : d.setExpanded(at.open, true);
-    state.entry = { parent: at.parent, place: placeFor(at.parent, at.place), fallback: null, ...entryGroupAt(kind, one, state.landing.group, d.keyFor) }; // [VIEW-18] ADR 212
+    state.entry = { parent: at.parent, place: placeFor(at.parent, at.place), fallback: null, ...entryGroupAt(kind, one, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)) }; // [VIEW-18] ADR 212
     await Promise.all([opened, d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
     await drawParent(d);
   }
@@ -375,7 +389,7 @@ export function createEntry(d: EntryDeps) {
     const top = await level.read();
     const parent = typeof place === 'object' && taskShown(d.listRows.value, place.after) ? parentOf(place.after) : kept ?? top; // drawn, not just loaded (R-307)
     const opened = parent ? d.setExpanded(parent, true) : undefined;
-    state.entry = { parent, place: placeFor(parent, place), fallback: null, text };
+    state.entry = { parent, place: placeFor(parent, place), fallback: null, text, ...reopenedGroup(place, parent, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)) };
     await Promise.all([opened, d.loadTags()]);
     await drawParent(d);
   }

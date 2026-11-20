@@ -100,6 +100,22 @@ describe('a drop into a choice property’s group', () => {
     expect(await priorityOf(kid)).toBe(p('P1'));
   });
 
+  it('[TREE-06] [DROP-11] review F3 of fe2f84b: a task dropped with its parent reads the parent’s value after the drop', async () => {
+    const priority = s.properties.find((x) => x.key === 'priority')!;
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
+    const { ctx } = commandContext(t, { view: byPriority });
+    // a P1 parent and its child, which only inherits, onto P2: the parent takes P2, the child keeps following it
+    const parent = await t.task({ title: 'Parent', props: { priority: p('P1') } });
+    const child = await t.task({ title: 'Child', parentId: parent });
+    await registry.run('task.dropOnGroup', ctx, { taskIds: [parent, child], group: p('P2') });
+    expect([await priorityOf(child), await ownPriority(child)]).toEqual([p('P2'), null]);
+    // both with their own P1, onto “No value”: both cleared, so neither stays in P1
+    const a = await t.task({ title: 'A', props: { priority: p('P1') } });
+    const b = await t.task({ title: 'B', parentId: a, props: { priority: p('P1') } });
+    await registry.run('task.dropOnGroup', ctx, { taskIds: [a, b], group: '' });
+    expect([await priorityOf(a), await priorityOf(b)]).toEqual([null, null]);
+  });
+
   it('[TREE-06] the owner, 2026-11-20: dropped on a group heading (sorted by fields), only the value changes; the parent stays', async () => {
     const parent = await t.task({ title: 'Parent' });
     const child = await t.task({ title: 'Child', parentId: parent, props: { priority: p('P1') } });
