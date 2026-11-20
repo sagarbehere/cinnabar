@@ -10,8 +10,27 @@ import { filterTextProblem, groupingOfOption, ruleFromRow, ruleRow, type RuleRow
 
 /** [UI-21] How many of the matching tasks the live preview lists (it counts them all). */
 const PREVIEW_ROWS = 12;
-/** [UI-21] The matching tasks the live preview lists: the first `PREVIEW_ROWS`. */
-export const previewItems = <T>(items: readonly T[]): T[] => items.slice(0, PREVIEW_ROWS);
+
+/**
+ * [UI-21] ADR 212's amendment, point 8: what the live preview draws of the list's rows (`buildRows`, as the list lays them
+ * out): the first `PREVIEW_ROWS` tasks, each group's heading above its first one shown, so the headings and their order are
+ * the list's.
+ */
+export function previewRows<R extends { kind: string }>(rows: readonly R[]): R[] {
+  const out: R[] = [];
+  let tasks = 0;
+  let heading: R | undefined;
+  for (const r of rows) {
+    if (tasks === PREVIEW_ROWS) break;
+    if (r.kind === 'heading') heading = r;
+    if (r.kind !== 'task') continue;
+    if (heading) out.push(heading);
+    heading = undefined;
+    out.push(r);
+    tasks++;
+  }
+  return out;
+}
 
 export interface ViewDraft {
   name: string;
@@ -67,18 +86,18 @@ function draftChanges(opened: ViewDraft, draft: ViewDraft): Partial<ViewDraft> {
 /** [DROP-08] [UI-21] The draft as the view Save would store, for the rule checks: core's `viewAsStored` (R-334); unnamed yet, "this view". */
 export const draftAsView = (draft: ViewDraft, base: View | undefined): View => ({ ...viewAsStored(toViewInput(draft), base), name: draft.name || 'this view' });
 
-/** [UI-21] A row of the live preview. */
-export interface PreviewRow {
-  id: string;
-  title: string;
-  depth: number;
-  /** A context ancestor, shown dimmed, not a match ([UI-43]). */
-  context: boolean;
-  meta: string;
-}
+/** [UI-21] A line of the live preview: a group's heading (ADR 212's amendment, point 8), or a task. */
+export type PreviewRow =
+  | { kind: 'heading'; key: string; title: string }
+  | {
+    kind: 'task'; key: string; id: string; title: string; depth: number;
+    /** A context ancestor, shown dimmed, not a match ([UI-43]). */
+    context: boolean;
+    meta: string;
+  };
 /** [UI-21] How many matching tasks the preview counts but doesn't list (a dimmed context row isn't a match, [UI-43]). */
 export const previewMore = (preview: { count: number; rows: readonly PreviewRow[] }): number =>
-  Math.max(0, preview.count - preview.rows.filter((r) => !r.context).length);
+  Math.max(0, preview.count - preview.rows.filter((r) => r.kind === 'task' && !r.context).length);
 
 /** [DROP-08] The drop rules' check (core's `viewRuleCheck`), its inferred changes as the editor shows them. */
 export type RuleCheck = Omit<ViewRuleCheck, 'inferred'> & { inferred: readonly RuleRow[] | null };

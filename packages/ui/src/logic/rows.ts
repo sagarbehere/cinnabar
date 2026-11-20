@@ -1,6 +1,6 @@
 // Turns a view's outline into the rows the list renders: date-group headings and tasks,
 // honouring collapsed subtrees.
-import { groupBy, type GroupBy, type OutlineItem } from '@cinnabar/core';
+import { groupBy, groupingOf, groupPropertyOf, type GroupBy, type GroupSchema, type OutlineItem } from '@cinnabar/core';
 import { isIsoDate, type Status } from '@cinnabar/filter';
 import { formatGroupDate, type Chip } from './format';
 
@@ -43,6 +43,13 @@ export interface RowOptions {
   collapsed: Pick<ReadonlySet<string>, 'has'>;
   titleOf: (id: string) => string;
   today: string;
+}
+
+/** [VIEW-18] ADR 212: how a view's rows are grouped, and a choice property's options, whose labels head its groups. */
+export function groupRowsOf(view: { group_by: unknown } | undefined, schema: GroupSchema | undefined): Pick<RowOptions, 'groupBy' | 'groupOptions'> {
+  if (!view || !schema) return { groupBy: null };
+  const p = groupPropertyOf(view, schema);
+  return { groupBy: groupingOf(view, schema), ...(p ? { groupOptions: p.options ?? [] } : {}) };
 }
 
 /**

@@ -17,11 +17,12 @@ const draft: ViewDraft = {
   drop_rules: [{ field: 'deadline', action: 'set_if_empty', value: { rel: 'end_of_week' } }, { field: 'tags', action: 'add', value: 'work' }],
   pinned: true, layout_opts: {},
 };
+const task = (id: string, title: string, depth: number, context: boolean, meta: string): PreviewRow => ({ kind: 'task', key: id, id, title, depth, context, meta });
 const rows: PreviewRow[] = [
-  { id: 'a', title: 'Todo app', depth: 0, context: true, meta: '' },
-  { id: 'b', title: 'Raw SQL WHERE through Kysely', depth: 1, context: false, meta: 'P1 · 1h' },
-  { id: 'c', title: 'Relay on sync host', depth: 1, context: false, meta: '1h' },
-  { id: 'd', title: 'Service the water purifier', depth: 0, context: false, meta: 'P2' },
+  task('a', 'Todo app', 0, true, ''),
+  task('b', 'Raw SQL WHERE through Kysely', 1, false, 'P1 · 1h'),
+  task('c', 'Relay on sync host', 1, false, '1h'),
+  task('d', 'Service the water purifier', 0, false, 'P2'),
 ];
 const ok: RuleCheck = { inferred: [{ field: 'do_date', action: 'set', value: 'Today' }], alreadyMatches: false, problems: [], blocking: false, status: { tone: 'ok', text: 'A task changed by these rules will match this view.' } };
 const bad: RuleCheck = { inferred: [], alreadyMatches: false, problems: ['A new task: These rules don’t make the task match “This week”.'], blocking: true, status: { tone: 'blocking', text: 'A new task: These rules don’t make the task match “This week”.' } };

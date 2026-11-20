@@ -56,6 +56,19 @@ test.describe('a view grouped by a choice property', () => {
     await expect(page.locator('.heading .group-title')).toHaveText(['P1', 'P2', 'No value']);
   });
 
+  test('[UI-21] [VIEW-18] ADR 212’s amendment, point 8: choosing Group: Priority draws the live preview under the list’s headings at once', async ({ app: page }) => {
+    await page.keyboard.press(`${mod}+2`);
+    await expect(screenTitle(page)).toHaveText('Today');
+    await editViewByMenu(page);
+    const editor = viewEditor(page);
+    const headings = editor.getByRole('region', { name: 'Live preview' }).locator('.pheading');
+    await expect(headings).toHaveCount(0);
+    await editor.getByRole('combobox', { name: 'Group by' }).selectOption({ label: 'Priority' });
+    await expect.poll(async () => (await headings.allTextContents()).at(0)).toBe('P1');
+    await editor.getByRole('button', { name: 'Save view' }).click();
+    await expect(page.locator('.heading .group-title').first()).toHaveText('P1'); // the list's first heading, as the preview's
+  });
+
   test('[CMD-29] [VIEW-18] [UI-68] N on a P2 task makes a task in P2: its entry row is drawn there, its line says P2 first, and the task takes P2', async ({ app: page }) => {
     await todayByPriority(page);
     await row(page, 'Headless Node client on VPS').click();

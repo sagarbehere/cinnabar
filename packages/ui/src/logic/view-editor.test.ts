@@ -2,7 +2,7 @@ import { NEW_VIEW, viewAsStored, type View } from '@cinnabar/core';
 import { formatFilter, type CompileContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import type { BuilderCondition } from './builder';
-import { canSave, changedFields, createViewEditor, draftAsView, draftOf, previewItems, previewMore, toViewInput, type RuleCheck, type ViewDraft } from './view-editor';
+import { canSave, changedFields, createViewEditor, draftAsView, draftOf, previewRows, previewMore, toViewInput, type RuleCheck, type ViewDraft } from './view-editor';
 import { EDITOR_CONTEXT } from '../testing';
 
 const ctx = EDITOR_CONTEXT; // R-338
@@ -159,10 +159,19 @@ describe('the view editor’s session (ADR 099)', () => {
 });
 
 describe('[UI-21] the live preview', () => {
+  const t = (n: number) => ({ kind: 'task', key: `t${n}` });
+  const h = (title: string) => ({ kind: 'heading', key: `h:${title}` });
+
   it('[UI-21] lists the first 12 matching tasks', () => {
-    const items = Array.from({ length: 15 }, (_, i) => i);
-    expect(previewItems(items)).toEqual(items.slice(0, 12));
-    expect(previewItems([1, 2])).toEqual([1, 2]);
+    const rows = Array.from({ length: 15 }, (_, i) => t(i));
+    expect(previewRows(rows)).toEqual(rows.slice(0, 12));
+    expect(previewRows([t(1), t(2)])).toEqual([t(1), t(2)]);
+  });
+
+  it('[UI-21] [VIEW-18] ADR 212’s amendment, point 8: the list’s headings above their tasks; none left after the 12th task', () => {
+    const rows = [h('P1'), ...Array.from({ length: 10 }, (_, i) => t(i)), h('P2'), t(10), t(11), h('No value'), t(12)];
+    expect(previewRows(rows).map((r) => r.key)).toEqual(['h:P1', ...Array.from({ length: 10 }, (_, i) => `t${i}`), 'h:P2', 't10', 't11']);
+    expect(previewRows([h('P1'), h('P2'), t(1)]).map((r) => r.key)).toEqual(['h:P2', 't1']); // a heading with no task shown
   });
 });
 
@@ -245,8 +254,9 @@ describe('[DROP-08] what Save may store', () => {
 
 describe('[UI-21] the preview’s count', () => {
   it('[UI-21] [UI-43] “more” counts the matches not listed; a dimmed context row isn’t one', () => {
-    const row = (id: string, context: boolean) => ({ id, title: id, depth: 0, context, meta: '' });
+    const row = (id: string, context: boolean) => ({ kind: 'task' as const, key: id, id, title: id, depth: 0, context, meta: '' });
     expect(previewMore({ count: 14, rows: [row('a', true), row('b', false), row('c', false)] })).toBe(12);
+    expect(previewMore({ count: 3, rows: [{ kind: 'heading', key: 'h:P1', title: 'P1' }, row('b', false)] })).toBe(2); // a heading is no task
     expect(previewMore({ count: 2, rows: [row('b', false), row('c', false)] })).toBe(0);
   });
 });

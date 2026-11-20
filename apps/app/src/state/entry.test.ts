@@ -488,6 +488,19 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
     }
   });
 
+  it('[CMD-29] ADR 212’s amendment, point 7: the summary line’s option is the one Enter writes; below a P1 task, P1', async () => {
+    const t = await byPriority([{ title: 'Plan', priority: 'P2' }, { title: 'Ship', priority: 'P1' }]);
+    const shown = async () => (await t.store.quickEntry.value.groupValue?.())?.option;
+    for (const [below, option] of [['Plan', 'P2'], ['Ship', 'P1']] as const) {
+      t.store.select(t.id(below), 'replace');
+      await t.store.idle();
+      await t.store.run('task.newBelow');
+      expect(await shown()).toBe(t.p(option));
+      await t.store.entry.end(`After ${below}`);
+      expect(await t.priorityOf(`After ${below}`)).toBe(t.p(option));
+    }
+  });
+
   it('[CMD-29] [VIEW-18] B-169: ⌘N where no task is under "No value" draws its heading with the row, where the group will be', async () => {
     const t = await byPriority([{ title: 'Plan', priority: 'P2' }, { title: 'Ship', priority: 'P3' }]);
     expect(t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [r.title] : []))).toEqual(['P2', 'P3']);

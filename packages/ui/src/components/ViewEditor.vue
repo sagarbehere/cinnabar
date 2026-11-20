@@ -165,11 +165,15 @@ const hint = useKeyHint(); // [UI-61]
         <section class="preview" aria-label="Live preview">
           <div class="preview-head"><span class="label section-label">Live preview</span><span class="mute">{{ preview ? taskCountText(preview.count) : '…' }}</span></div>
           <template v-if="preview">
-            <div v-for="r in preview.rows" :key="r.id" class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `calc(${r.depth} * var(--indent))` }">
-              <span class="circle" />
-              <span class="ptitle">{{ r.title }}</span>
-              <span class="meta">{{ r.meta }}</span>
-            </div>
+            <template v-for="r in preview.rows" :key="r.key">
+              <!-- [UI-21] ADR 212's amendment, point 8: the list's group headings, in its order -->
+              <div v-if="r.kind === 'heading'" class="pheading">{{ r.title }}</div>
+              <div v-else class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `calc(${r.depth} * var(--indent))` }">
+                <span class="circle" />
+                <span class="ptitle">{{ r.title }}</span>
+                <span class="meta">{{ r.meta }}</span>
+              </div>
+            </template>
             <div v-if="moreCount" class="mute more">+ {{ moreCount }} more</div>
           </template>
         </section>
@@ -360,6 +364,16 @@ const hint = useKeyHint(); // [UI-61]
   min-height: var(--preview-row-min-h);
   border-bottom: 1px solid var(--line);
   font-size: var(--text-ui);
+}
+
+/* a group's heading, as the list draws one: its type and colour, at the preview's size */
+.pheading {
+  padding: 10px 0 4px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  color: var(--acc);
 }
 
 .prow.context {

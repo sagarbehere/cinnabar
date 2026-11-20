@@ -1,12 +1,12 @@
 // The view editor's screen (ADR 112): opening it on a session (ADR 099), the preview and the rule
 // check that follow its draft ([UI-21], [DROP-08]), saving, and leaving it ([UI-67]).
 import {
-  canonicalJson, chipChoices, countsByDefault, displayOutline, dropRuleSamples, queryTasks, viewChips, viewNeedsRepair, viewRuleCheck,
+  canonicalJson, chipChoices, countsByDefault, displayOutline, dropRuleSamples, listGroupingOf, queryTasks, viewChips, viewNeedsRepair, viewRuleCheck,
   type CoreContext, type Schema, type UiActions, type View,
   type DecodedTask,
 } from '@cinnabar/core';
 import { isIsoDate } from '@cinnabar/filter';
-import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewChipLine, previewItems, rowChips, type EditorTab, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
+import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewChipLine, previewRows, buildRows, groupRowsOf, rowChips, type EditorTab, type PreviewRow, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { JobRunThen, Runner } from '../runner';
 import { listFirst, type LeaveTo, type RunBy } from '../screen-keys';
@@ -59,17 +59,21 @@ function editorPreview(d: EditorDeps) {
   let previewRun = 0;
   /** [UI-21] The preview's rows: the first matches, each with its chips as one line. */
   async function showPreview(ed: OpenEditor, s: Schema, draft: ViewDraft, run: number) {
-    const outline = await displayOutline(core, s, draft.filter, draft.hierarchy_mode, { sort: draft.sort });
-    const shown = previewItems(outline.items);
-    const rows = new Map((await queryTasks(core, s, { ids: shown.map((i) => i.id) })).map((r) => [r.id, r]));
+    const grouped = { group_by: draft.group_by }; // ADR 212's amendment, point 8: grouped as the list will be
+    const grouping = listGroupingOf(grouped, s.filter);
+    const outline = await displayOutline(core, s, draft.filter, draft.hierarchy_mode, { sort: draft.sort, ...(grouping ? { grouping } : {}) });
+    const shown = previewRows(buildRows(outline.items, { ...groupRowsOf(grouped, s.filter), collapsed: new Set(), titleOf: () => '', today: state.today }));
+    const rows = new Map((await queryTasks(core, s, { ids: shown.flatMap((r) => (r.kind === 'task' ? [r.id] : [])) })).map((r) => [r.id, r]));
     const chipProps = viewChips(draft, s.properties, s.builtinChips);
     if (run !== previewRun || state.editor !== ed) return;
     ed.preview = {
       count: outline.count,
-      rows: shown.map((i) => {
-        const r = rows.get(i.id);
+      rows: shown.map((line): PreviewRow => {
+        if (line.kind === 'heading') return { kind: 'heading', key: line.key, title: line.title };
+        const { item } = line;
+        const r = rows.get(item.id);
         const meta = r ? previewChipLine(rowChips(r, { today: state.today, timeZone: core.clock.timeZone, timeFormat: s.timeFormat, workdays: s.workdays, chipProps })) : '';
-        return { id: i.id, title: r?.title ?? '…', depth: i.depth, context: i.dimmed, meta: i.dimmed ? '' : meta };
+        return { kind: 'task', key: line.key, id: item.id, title: r?.title ?? '…', depth: line.depth, context: item.dimmed, meta: item.dimmed ? '' : meta };
       }),
     };
   }
