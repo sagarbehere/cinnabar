@@ -263,6 +263,21 @@ describe('the pickers (ADR 112)', () => {
     expect(t.store.pickerProps()?.items.filter((i) => 'checked' in i && i.checked).map(pickOf)).toEqual([{ kind: 'theme', theme: 'dark' }]);
   });
 
+  it('[UI-04] ADR 212’s amendment, point 11: Group this view by ticks the view’s grouping, which keeps its order; another starts at its defaults (review F3 of 81e7c90)', async () => {
+    const t = await createTestStore();
+    await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
+    await t.store.run('view.save', { view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: (await t.core.schema()).properties[0]!.key, dir: 'desc', empty: 'first' } } });
+    await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
+    await t.store.run('view.groupBy');
+    const props = t.store.pickerProps()!;
+    expect(props.title).toBe('Group this view by');
+    expect(props.items.filter((i) => 'checked' in i && i.checked).map((i) => [i.label, pickOf(i)])).toEqual([['Priority', { kind: 'grouping', group_by: { by: 'field', field: 'priority', dir: 'desc', empty: 'first' } }]]);
+    expect(pickOf(props.items.find((i) => i.label === 'Due date'))).toEqual({ kind: 'grouping', group_by: { by: 'field', field: 'due_date' } });
+    await t.store.onPick(pickOf(props.items.find((i) => i.label === 'Priority'))!); // the ticked one: nothing changes, no step
+    expect(t.store.state.picker).toBeNull();
+    expect(t.store.state.toast?.message).toBe('New view'); // still the view's making: no regrouping step
+  });
+
   it('[PROP-06] a property’s values open while another device renames its key: the pick lands on that property (R-127, ADR 125 decision 5)', async () => {
     const { store, core, ids } = await travelInbox(['Plan trip']);
     await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });

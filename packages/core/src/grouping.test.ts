@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { asPropKey } from '@cinnabar/filter';
-import { groupingOf, groupingProblems, groupLabel, groupOrderOf, groupPropertyOf, listGroupingOf, storedGroupField } from './grouping';
+import { groupByWords, groupingOf, regroupedText, groupingProblems, groupLabel, groupOrderOf, groupPropertyOf, listGroupingOf, storedGroupField } from './grouping';
 import { propertyDef } from './testing';
 
 // [VIEW-18] A stored grouping is whatever sync or an import wrote (R-186): read, never trusted. ADR 212: a choice
@@ -86,5 +86,15 @@ describe('what a list is grouped by, and the groups’ order', () => {
     const odd = { group_by: { by: 'field', field: 'priority', dir: 'sideways', empty: 3 } };
     expect(groupingOf(odd, schema)).toEqual({ by: 'field', field: 'priority' });
     expect(groupingProblems(odd, schema)).toEqual([]);
+  });
+});
+
+describe('a grouping in words (ADR 212’s amendment, point 11)', () => {
+  it('[UI-04] the pill’s “by …” and the step’s name, for a date, a property, top-level task and none', () => {
+    expect(groupByWords({ by: 'field', field: asPropKey('priority') }, schema)).toBe('by priority');
+    expect(groupByWords({ by: 'root' }, schema)).toBe('by top-level task');
+    expect(groupByWords(null, schema)).toBeNull();
+    expect(regroupedText('Today', { by: 'field', field: 'do_date' }, schema)).toBe('Today: grouped by do date');
+    expect(regroupedText('Today', null, schema)).toBe('Today: not grouped');
   });
 });

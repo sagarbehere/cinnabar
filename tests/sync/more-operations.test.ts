@@ -176,7 +176,7 @@ describe('views and groups', () => {
     expect(await same((t) => getView(t.ctx, id))).toMatchObject({ name: 'Phone calls', pinned: false });
   });
 
-  it('[SYNC-06] [VIEW-18] ADR 212’s amendment, point 11: a view regrouped from its pill while the other device renames it keeps both; two regroupings, the later wins whole', async () => {
+  it('[SYNC-06] [VIEW-18] ADR 212’s amendment, point 11: a view regrouped from its pill while the other device renames it keeps both; two regroupings meet as one of them whole, never a mix', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
     const id = await runOp(mac, createView, { name: 'Calls', filter: { all: [] }, pinned: true });

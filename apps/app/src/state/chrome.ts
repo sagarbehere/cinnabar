@@ -4,7 +4,7 @@ import {
   branchNoticeText, countsByDefault, offeredOf, showsCount, offersNewTask, touchFirst, branchStatusText, builtinViewId, groupByWords, groupingOf, jumpNumber, needsRepairText, sidebarOrder, taskCountText, viewBranch, viewProblems,
   type CommandId, type CoreContext, type Schema, type View, type ViewLayout,
 } from '@cinnabar/core';
-import { filterText, formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
+import { filterText, formatHeaderDate, type IconName } from '@cinnabar/ui/logic';
 import type { SchemaContext } from '@cinnabar/filter';
 import { computed, type ComputedRef, type ShallowRef } from 'vue';
 import { BUILTIN_STYLE, viewIcon } from '../view-style';
@@ -101,7 +101,7 @@ export function createChrome(d: ChromeDeps) {
 
   /** [UI-04] The pill: the filter, or why the view needs repair; and the grouping, its own button (ADR 212's amendment, point 11). */
   const pillParts = (problem: string | undefined, v: View, schema: SchemaContext) =>
-    (problem === undefined ? { summary: filterText(v.filter, schema), grouping: groupByWords(groupingOf(v, schema), schema) ?? undefined } : { summary: viewSummary(problem, v.filter, schema, null), grouping: undefined });
+    (problem === undefined ? { summary: filterText(v.filter, schema), grouping: groupByWords(groupingOf(v, schema), schema) ?? undefined } : { summary: needsRepairText(problem), grouping: undefined });
   const header = computed(() => {
     const v = d.view.value;
     const s = d.schema.value;

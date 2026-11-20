@@ -792,6 +792,11 @@ describe('view commands', () => {
     await run('view.groupBy', { group_by: { by: 'field', field: 'due_date', dir: 'desc' } }, await on());
     expect((await getView(t.ctx, id)).group_by).toEqual({ by: 'field', field: 'due_date', dir: 'desc' });
     expect(ctx.undo.nextUndo).toBe('Calls: grouped by due date');
+    await run('view.groupBy', { group_by: { by: 'field', field: 'due_date', dir: 'desc' } }, await on()); // the one ticked: no step
+    expect(ctx.undo.nextUndo).toBe('Calls: grouped by due date');
+    await run('edit.undo');
+    expect((await getView(t.ctx, id)).group_by).toBeNull(); // so Undo undid the one regrouping
+    await run('edit.redo');
     await run('view.groupBy', { group_by: null }, await on());
     expect(ctx.undo.nextUndo).toBe('Calls: not grouped');
     await run('edit.undo');
