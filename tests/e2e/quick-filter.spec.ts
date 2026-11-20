@@ -5,6 +5,7 @@ import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
 import { help, screenTitle, sidebar, viewEditor, viewSubtitle, editViewByMenu } from './support/landmarks';
+import { holdQueue, queueIdle, releaseQueue } from './support/queue';
 import { SHEET_GROUPS } from '../../packages/core/src/commands/shortcut-sheet';
 
 const bar = (page: Page) => page.getByRole('search', { name: 'Quick filter' });
@@ -69,6 +70,24 @@ test.describe('quick filter', () => {
     await expect(bar(page)).toHaveCount(0);
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
+
+  for (const typed of ['invoice', 'electrician']) { // two filters, each from a fresh start (pattern J)
+    test(`[UI-59] [CMD-28] B-160 review F2 of 043eabb: F and “${typed}” typed behind a slow write, ↓ pressed in the bar while its letters wait: ↓ selects in the narrowed list`, async ({ app: page }) => {
+      await holdQueue(page);
+      await page.keyboard.press('f');
+      const afterF = holdQueue(page); // a second hold, behind F's job: in effect once the bar has opened
+      await page.keyboard.type(typed); // typed ahead for the bar F opens (B-58)
+      await releaseQueue(page); // the first hold: the bar opens and takes the focus
+      await afterF;
+      await expect(field(page)).toBeFocused();
+      await page.keyboard.press('ArrowDown'); // in the bar while its letters still wait: acts at its turn (B-95), after the narrowing they queue
+      await releaseQueue(page);
+      await queueIdle(page);
+      await expect(row(page, typed === 'invoice' ? electrician : 'Send invoice')).toHaveCount(0); // narrowed
+      const first = await page.locator('[role=treeitem] .title').first().textContent(); // its first row (a dimmed parent, maybe)
+      await expect(page.locator('[role=treeitem][aria-selected=true] .title')).toHaveText(first ?? ''); // ↓ chose in the narrowed list
+    });
+  }
 
   test('[UI-59] Save as view makes a new view of the view’s filter and the typed one', async ({ app: page }) => {
     await filterBy(page, '#calls');

@@ -1,6 +1,6 @@
 # 053. Input and commands run through one serial queue
 
-- Status: accepted (by owner, 2026-10-02, in conversation); decisions 2 and 3 corrected while building and accepted by the owner the same day (the original wording is in the notes under them); decision 5 amended by [055](055-pinned-targets.md); what follows a command inside its job amended by [057](057-one-change-signal-one-refresh.md); decision 5 amended by ADR 127 (screen switches and the reads behind them are list state, queued); decision 5 amended by [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) (start-up is the queue's first job); decisions 3 and 4 amended by [177](177-a-slow-job-holds-the-queue.md) (no watchdog: a slow job holds the next, and time is never a storage fault)
+- Status: accepted (by owner, 2026-10-02, in conversation); decisions 2 and 3 corrected while building and accepted by the owner the same day (the original wording is in the notes under them); decision 5 amended by [055](055-pinned-targets.md); what follows a command inside its job amended by [057](057-one-change-signal-one-refresh.md); decision 5 amended by ADR 127 (screen switches and the reads behind them are list state, queued); decision 5 amended by [159](159-the-store-is-built-in-layers-and-starts-as-a-job.md) (start-up is the queue's first job); decisions 3 and 4 amended by [177](177-a-slow-job-holds-the-queue.md) (no watchdog: a slow job holds the next, and time is never a storage fault); decision 3 amended 2026-11-20 (B-160, `within`; accepted by owner's delegation, 2026-10-20, D174)
 - Date: 2026-10-02
 
 ## Context
@@ -43,6 +43,10 @@ None directly. It orders this device's own writes; it doesn't change what is wri
 ## Amended (2026-10-20, ADR 159)
 
 Decision 5 covers start-up too: the store's start (the account's seeding and repairs, the browser's answer, the first refresh) is the queue's first job, queued once every module is built; its error goes to App.vue (`enqueueOrThrow`).
+
+## Amended (2026-11-20, B-160): what a key typed ahead queues in its field runs in its turn
+
+Accepted (by owner's delegation, 2026-10-20; D174). Decision 3's rule (code inside a job calls the internal functions, never `enqueue`) has one case it can't hold: a key typed ahead for a field that opened before its turn acts in that field at its turn ([CMD-28], B-95), by a DOM event, and the field's handlers are the UI's, which enqueue as they do for a key pressed there. Queued at the tail, that work went behind the keys pressed after it: an Enter's new task behind an Esc that had already closed the entry row, so the task was lost (B-160). The runner's **`within(dispatch)`**, called only by `type-ahead.ts` around the key it replays (a character's insertion, a press, ⌫'s editing), holds what is queued while the dispatch runs and runs it next, in order, in the current job's turn; a failure is reported as in its own turn (or the caller's, for `enqueueOrThrow`), a `post` held there is no part of the chain, and what was queued before a dispatch threw still runs. Decision 3's rule stands everywhere else. The dev build's per-job ceilings count held work under the key's job (`Key …`).
 
 ## Revisit if
 

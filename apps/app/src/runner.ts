@@ -84,7 +84,8 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
   }
   const runner: Runner = {
     post(job, name) {
-      tail = runner.enqueue(job, name); // the chain holds it: nothing floats, and it never rejects
+      const queued = runner.enqueue(job, name);
+      if (!caught.holding()) tail = queued; // the chain holds it: nothing floats, and it never rejects; one `within` holds is no part of the chain (review F1 of 043eabb)
     },
     enqueue: (job, name = 'a change') => inTurn(job, name, (error) => {
       o.report(error, name);
@@ -112,6 +113,8 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
 function jobsWithin() {
   let held: (() => Promise<void>)[] | null = null;
   return {
+    /** Whether a dispatch is running: what is queued now is held, not chained. */
+    holding: () => held !== null,
     /** `job` kept for the dispatch's end, its failure `failed`'s as in its own turn; undefined outside a dispatch. */
     hold<T, F>(job: () => T | Promise<T>, failed: (error: unknown) => F): Promise<T | F> | undefined {
       const into = held;
@@ -134,12 +137,16 @@ function jobsWithin() {
       const outer = held;
       const mine: (() => Promise<void>)[] = [];
       held = mine;
+      let thrown: { error: unknown } | null = null;
       try {
         dispatch();
+      } catch (error) {
+        thrown = { error }; // review F4 of 043eabb: what it queued before throwing still runs, so no promise is left unsettled
       } finally {
         held = outer;
       }
       for (const job of mine) await job();
+      if (thrown) throw thrown.error;
     },
   };
 }

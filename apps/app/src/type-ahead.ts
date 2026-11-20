@@ -39,8 +39,9 @@ let replaying = false;
 export const typeAhead = (doc: Document, waitMs: number) => async (what: { text: string } | { press: FieldKeyAhead }, within: (dispatch: () => void) => Promise<void>): Promise<void> => {
   const field = await fieldWithFocus(doc, waitMs);
   if (!field) return;
-  // `execCommand` is deprecated but the one way to type into any focused field as the browser does (its input event, its undo), in Chromium and WebKit alike
-  if ('text' in what) return void doc.execCommand('insertText', false, what.text);
+  // `execCommand` is deprecated but the one way to type into any focused field as the browser does (its input event, its undo), in Chromium and WebKit alike;
+  // B-160 (review F2 of 043eabb): inside `within`, so what its input event queues (the quick filter's narrowing) runs in this key's turn too
+  if ('text' in what) return within(() => void doc.execCommand('insertText', false, what.text));
   const shift = what.press.startsWith('Shift+');
   const key = shift ? what.press.slice('Shift+'.length) : what.press;
   const press = new KeyboardEvent('keydown', { key, shiftKey: shift, bubbles: true, cancelable: true });
@@ -54,8 +55,8 @@ export const typeAhead = (doc: Document, waitMs: number) => async (what: { text:
     }
   });
   if (press.defaultPrevented) return;
-  if (key === 'Backspace') doc.execCommand('delete'); // a dispatched key does no editing of its own
-  else if (key === 'Delete') doc.execCommand('forwardDelete');
+  if (key === 'Backspace') await within(() => void doc.execCommand('delete')); // a dispatched key does no editing of its own
+  else if (key === 'Delete') await within(() => void doc.execCommand('forwardDelete'));
 };
 
 /**

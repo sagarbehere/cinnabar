@@ -1140,3 +1140,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** *this device* (the iPad shows the line too, as [UI-106]'s iOS words do, D164); the log in plain words, one line per step, each layer's own, at most 50 lines; *Copy* oldest first, to read as a sequence.
 - **Why:** the owner reads the log on the road, so it says what happened; one line per layer is what tells a web view that didn't run from a wake iOS never gave (the amendment's point).
 
+## D174 — what a key typed ahead queues in its field runs in its turn (ADR 053's amendment, B-160, 2026-11-20)
+
+- **Question:** review F3 of 043eabb: the fix for B-160 (an Enter typed ahead made its task behind a later Esc, the task lost) runs work queued from inside a job, which ADR 053 decision 3 forbids.
+- **Options:** the runner's `within`, around the one place a typed-ahead key is replayed (`type-ahead.ts`); or pinning the entry row at the Enter's dispatch so its submit runs at the tail even when a later Esc has closed the row (fixes the entry row only, not the row editor's save or a picker's choice behind later keys, nor the quick filter's narrowing behind a ↓).
+- **Picked:** `within`: one place, every field a replayed key reaches; decision 3 stands elsewhere.
+- **Why:** the class is "work a typed-ahead key starts in its field runs behind keys pressed after it"; one fix at its one source covers every field, where the other would fix one field and leave the rest.
+

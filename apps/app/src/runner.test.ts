@@ -53,6 +53,34 @@ describe('the serial queue (ADR 053)', () => {
     expect(log.at(-1)).toBe('after');
   });
 
+  it('[CMD-28] [CMD-47] B-160 review F1 and F4 of 043eabb: a post inside a dispatch runs in the turn and leaves the chain whole; a dispatch that throws still runs what it queued', async () => {
+    const log: string[] = [];
+    const runner = createRunner({ report: vi.fn(), busy: noBusy });
+    let release = () => {};
+    const key = runner.enqueue(async () => {
+      await runner.within(() => runner.post(() => void log.push('posted')));
+      await new Promise<void>((resolve) => { release = resolve; }); // the key's job still running
+      log.push('key done');
+    });
+    await vi.advanceTimersByTimeAsync(0); // the key's job past its dispatch, still running
+    const esc = runner.enqueue(() => void log.push('esc')); // pressed now: behind the key's job
+    const next = runner.enqueue(() => void log.push('next'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(log).toEqual(['posted']); // neither later job ran beside the key's
+    release();
+    await Promise.all([key, esc, next]);
+    expect(log).toEqual(['posted', 'key done', 'esc', 'next']);
+    let queued: Promise<unknown> = Promise.resolve();
+    const thrown = runner.within(() => {
+      queued = runner.enqueue(() => void log.push('before the throw'));
+      throw new Error('handler');
+    });
+    await expect(thrown).rejects.toThrow('handler');
+    await queued;
+    expect(log.at(-1)).toBe('before the throw');
+    await runner.settled();
+  });
+
   it('[CMD-47] `settled` resolves once the queue is empty: after jobs posted by running jobs too, past a failed one; at once when nothing is queued (R-440, review F4 of c18cad5)', async () => {
     const log: string[] = [];
     const report = vi.fn();
