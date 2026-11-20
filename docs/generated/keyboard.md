@@ -28,6 +28,10 @@ Every command is in the ⌘K palette except those that need input it can't give 
 | Collapse | `←` | `←` | `tree.collapse` |
 | Collapse all | `⇧←` | `Shift+←` | `view.collapseAll` |
 | Expand all | `⇧→` | `Shift+→` | `view.expandAll` |
+| Fold group | `⇧⌥←` | `Shift+Alt+←` | `view.foldGroup` |
+| Unfold group | `⇧⌥→` | `Shift+Alt+→` | `view.unfoldGroup` |
+| Next group | `⇧⌥↓` | `Shift+Alt+↓` | `selection.nextGroup` |
+| Previous group | `⇧⌥↑` | `Shift+Alt+↑` | `selection.previousGroup` |
 | Complete / reopen | `X` · `⌘.` | `X` · `Ctrl+.` | `task.toggleComplete` |
 | Move to… | `M` | `M` | `task.moveTo` |
 | Set do date | `D` | `D` | `task.setDoDate` |

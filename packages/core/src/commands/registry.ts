@@ -53,6 +53,10 @@ export interface UiActions {
   setExpanded: (expanded: boolean) => void | Promise<void>;
   /** [CMD-55] Collapse or expand every task in the open view (ADR 188). */
   foldAll: (mode: 'collapsed' | 'expanded') => void | Promise<void>;
+  /** [CMD-55] ADR 212's amendment (b): fold or unfold a group of the open view: `group`, else the selected task's. */
+  foldGroup: (folded: boolean, group?: string) => void | Promise<void>;
+  /** [CMD-55] ADR 212's amendment (b): select the first task of the next (1) or previous (-1) group drawn, passing folded ones. */
+  toGroup: (direction: 1 | -1) => void | Promise<void>;
   startRename: () => void | Promise<void>;
   openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme' | 'repeat', propertyId?: PropId) => void | Promise<void>;
   /** [CMD-31] [UI-103] Select a task alone and open its details, as the palette's pick does, also when the open view doesn't show it ([UI-48]). */

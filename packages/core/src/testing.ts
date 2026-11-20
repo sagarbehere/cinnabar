@@ -327,6 +327,8 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     closePane: () => void calls.push('pane'),
     setExpanded: (x) => void calls.push(`expand ${x}`),
     foldAll: (mode) => void calls.push(`fold all ${mode}`),
+    foldGroup: (folded, group) => void calls.push(`${folded ? 'fold' : 'unfold'} group ${group ?? 'selected'}`),
+    toGroup: (direction) => void calls.push(`to group ${direction}`),
     startRename: () => void calls.push('rename'),
     openPicker: (k, key) => void calls.push(key ? `picker ${k} ${key}` : `picker ${k}`),
     jumpToPinnedView: (n) => void calls.push(`jump ${n}`),

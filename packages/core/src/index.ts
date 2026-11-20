@@ -75,7 +75,7 @@ export { taskFooterText, updatedByText } from './updated-by';
 export { DEVICE_LABEL, deviceLabel, isIos, isIosSafari, keyPlatform, platformName, type KeyPlatform, type PlatformName, renameDevice } from './device';
 export { connectionFor, readSync, relayProblem, setRelay, setSyncPaused, type SyncSetup } from './relay';
 export { carryDeviceState, LAST_VIEW } from './local-state';
-export { changedFold, foldOf, isFolded, keepFold, readFolds, VIEW_FOLDS, type FoldChange, type FoldMode, type Folds, type ViewFold } from './folds';
+export { changedFold, foldOf, isFolded, isGroupFolded, keepFold, readFolds, VIEW_FOLDS, type FoldChange, type FoldMode, type Folds, type ViewFold } from './folds';
 export { keepTyping, takeKeptTyping, type KeptTyping } from './typing';
 export { readLocal, updateLocal, writeLocal, type LocalValue } from './local-value';
 export { clickData, clickOutcome, NOTIFY, NOTIFY_WORDS, notifyState, notifySwitchOn, notifyWords, readClick, REMINDER_KEYS, reminderChanges, upcomingReminders, type NotifyPermission, type NotifyState, type Reminder, type Scheduled } from './reminders';

@@ -1,6 +1,6 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, groupingOf, groupOrderOf, groupPropertyOf, listGroupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT, DEFAULT_WORKDAYS } from '@cinnabar/core';
+import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, isGroupFolded, groupingOf, groupOrderOf, groupPropertyOf, listGroupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT, DEFAULT_WORKDAYS } from '@cinnabar/core';
 import { namesNow, type Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, CLOCK_JUMP_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -63,6 +63,7 @@ function outlineLoader(d: LoadingDeps) {
       ...groupHeadsOf(d.view.value, d.schema.value), // [VIEW-18] ADR 212: a choice property's groups' headings
       ...emptyHeadingsOf(state, d.view.value, d.schema.value), // [CMD-29] B-169, [VIEW-18] ADR 212 (a): empty groups' headings
       collapsed: { has: (id: string) => isFolded(openFold.value, id) }, // [CMD-55] the open view's fold: one lookup a row
+      groupFolded: (value) => isGroupFolded(openFold.value, value), // [CMD-55] ADR 212's amendment (b): its groups' too
       titleOf: (id) => state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…',
       today: state.today,
     }),

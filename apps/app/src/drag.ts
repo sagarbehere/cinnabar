@@ -32,6 +32,8 @@ export interface DragDeps {
   on: (ids: readonly string[]) => Target;
   /** Inside a job: these tasks' rows loaded, if they aren't (the first dragged, which may be out of view: review F1 of 1508bd9). */
   loadRows: (ids: readonly string[]) => Promise<void>;
+  /** [CMD-55] ADR 212's amendment (b): a group a drop lands in, unfolded (`folding.ts`). */
+  unfoldGroup: (group: string) => Promise<void>;
 }
 
 /** What dropping the first dragged task on each sidebar view would do (the same rules as a drop). */
@@ -124,6 +126,7 @@ function endDrag(d: DragDeps): Promise<void> {
     if (drag.cancelled || !over) return;
     if (over.kind === 'list') {
       const { targetId, placement, group, heading } = over.drop;
+      if (group !== undefined) await d.unfoldGroup(group); // [CMD-55] the dropped tasks are shown where they land
       if (heading && group !== undefined) return d.runNow('task.dropOnGroup', { args: { taskIds: drag.ids, group }, target: d.on(drag.ids) }); // [TREE-06] ADR 212: the value only
       return d.runNow('task.dropOnTask', { args: { taskIds: drag.ids, targetId, placement, ...(group === undefined ? {} : { group }) }, target: d.on(drag.ids) }); // [VIEW-18] ADR 212
     }

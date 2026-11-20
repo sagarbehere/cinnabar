@@ -9,6 +9,9 @@ export type ListRow =
     kind: 'heading'; key: string; title: string; taskId?: string;
     /** [VIEW-18] A group's value as core groups it: a date's day, or a choice property's option id ('': no value). */
     group?: string;
+    /** [UI-43] ADR 212's amendment (b): a group's heading: how many of its tasks match (no dimmed parent, no task leaving), and whether it is folded. */
+    count?: number;
+    folded?: boolean;
   }
   | {
     kind: 'task'; key: string; id: string; depth: number; item: OutlineItem; hasChildren: boolean; expanded: boolean;
@@ -34,6 +37,8 @@ export interface RowOptions {
    * others by `order` (core's `groupOrderOf`).
    */
   emptyGroups?: { values: readonly string[]; order: (a: string, b: string) => number };
+  /** [CMD-55] ADR 212's amendment (b): whether a group is folded in the open view (core's `isGroupFolded`): its rows aren't drawn. */
+  groupFolded?: (value: string) => boolean;
   /** Tasks whose subtree is collapsed (local-only UI state). */
   collapsed: Pick<ReadonlySet<string>, 'has'>;
   titleOf: (id: string) => string;
@@ -132,7 +137,9 @@ function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   // Items come in group order, each group in tree order (core's displayOutline, [VIEW-18]); in context mode a group's parents come with it ([FILT-14]).
   const rows: ListRow[] = [];
   const groups = groupBy(items, (item) => item.groupValue ?? '');
-  const heading = (value: string): ListRow => ({ kind: 'heading', key: `h:${value}`, title: groupHeading(value, o), group: value });
+  const heading = (value: string, members: readonly OutlineItem[] = []): ListRow => ({
+    kind: 'heading', key: `h:${value}`, title: groupHeading(value, o), group: value, count: members.filter((m) => m.matched).length, folded: o.groupFolded?.(value) ?? false,
+  });
   const { values = [], order = () => 0 } = o.emptyGroups ?? {};
   const empty = values.filter((v) => !groups.has(v)).sort(order);
   /** The empty groups that come before `value` (all that are left, at the end: null). */
@@ -141,7 +148,8 @@ function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   };
   for (const [value, members] of groups) {
     emptyBefore(value);
-    rows.push(heading(value), ...treeRows(members, o, false, value));
+    const head = heading(value, members);
+    rows.push(head, ...(head.kind === 'heading' && head.folded ? [] : treeRows(members, o, false, value)));
   }
   emptyBefore(null);
   return rows;

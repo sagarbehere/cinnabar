@@ -1,7 +1,8 @@
 // The commands that move around the app without changing data ([CMD-07]): the selection, the panes, the
 // tree's keys, the list's own commands and the pinned views' numbers (R-155).
 import { goes, hasList, hasSelection, keyOnly, notEditing, onlyWhen, viewCommand, stays, ui, uiCommand, type Add } from './kit';
-import { touchFirst } from './registry';
+import { touchFirst, type CommandContext } from './registry';
+import { storedGroupField } from '../grouping';
 
 /** [CMD-02] ⌘1–⌘9: the pinned views' numbers, each a command `view.jump.<n>`. */
 export const JUMP_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -33,7 +34,17 @@ export function addTreeKeys(add: Add): void {
   // [CMD-55] ADR 188, D93: every task of the open view, kept per view on this device; ⇧← ⇧→ beside ← → (⌥⌘← ⌥⌘→ switch a browser's tabs)
   add(onlyWhen(hasList, uiCommand('view.collapseAll', 'Collapse all', [{ keys: 'Shift+ArrowLeft', when: notEditing }], (ctx) => ui(ctx).foldAll('collapsed'))));
   add(onlyWhen(hasList, uiCommand('view.expandAll', 'Expand all', [{ keys: 'Shift+ArrowRight', when: notEditing }], (ctx) => ui(ctx).foldAll('expanded'))));
+  // [CMD-55] ADR 212's amendment (b), A4: a view's groups, ⌥⇧ beside ⇧← ⇧→; a heading's click names its own group
+  const foldGroup = (id: 'view.foldGroup' | 'view.unfoldGroup', title: string, keys: string, folded: boolean) =>
+    add(onlyWhen(hasGroups, { id, title, keys: [{ keys, when: notEditing }], run: async (ctx: CommandContext, args?: { group: string }) => { await ui(ctx).foldGroup(folded, args?.group); } }));
+  foldGroup('view.foldGroup', 'Fold group', 'Shift+Alt+ArrowLeft', true);
+  foldGroup('view.unfoldGroup', 'Unfold group', 'Shift+Alt+ArrowRight', false);
+  add(stays(onlyWhen(hasGroups, uiCommand('selection.nextGroup', 'Next group', [{ keys: 'Shift+Alt+ArrowDown', when: notEditing }], (ctx) => ui(ctx).toGroup(1)))));
+  add(stays(onlyWhen(hasGroups, uiCommand('selection.previousGroup', 'Previous group', [{ keys: 'Shift+Alt+ArrowUp', when: notEditing }], (ctx) => ui(ctx).toGroup(-1)))));
 }
+
+/** [CMD-55] ADR 212's amendment (b): a list whose view is grouped by a date or a choice property (as stored), so it has group headings. */
+const hasGroups = (ctx: CommandContext): boolean => hasList(ctx) && ctx.view !== undefined && storedGroupField(ctx.view.group_by) !== undefined;
 
 /** [CMD-24] [UI-59] Select all, the view's filter, the quick filter. */
 export function addListCommands(add: Add): void {

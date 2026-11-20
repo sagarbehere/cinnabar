@@ -50,6 +50,11 @@ export interface CommandArgs {
   'tree.collapse': undefined;
   'view.collapseAll': undefined;
   'view.expandAll': undefined;
+  /** [CMD-55] ADR 212's amendment (b): a heading's own group (its click), else the selected task's. */
+  'view.foldGroup': { group: string } | undefined;
+  'view.unfoldGroup': { group: string } | undefined;
+  'selection.nextGroup': undefined;
+  'selection.previousGroup': undefined;
   'task.toggleComplete': { subtasks?: SubtaskChoice } | undefined;
   'task.moveTo': { task: string | null } | { view: string; subtasks?: SubtaskChoice } | undefined;
   'task.setDoDate': DateArgs;

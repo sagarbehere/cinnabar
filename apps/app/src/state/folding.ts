@@ -3,11 +3,11 @@
 // (`keepFold`, core); the list reads the fold (`loading.ts`).
 import { changedFold, foldOf, keepFold, type FoldChange, type FoldMode } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { shownAncestors, taskOfKey, type ListRow } from '@cinnabar/ui/logic';
-import type { ComputedRef } from 'vue';
+import { besideGroup, firstOfGroup, groupOfKey, shownAncestors, taskOfKey, type ListRow } from '@cinnabar/ui/logic';
+import { watch, type ComputedRef } from 'vue';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
-import { reselect } from './selection';
+import { reselect, selectNothing as selectNothingIn } from './selection';
 
 export interface FoldingDeps {
   state: AppState;
@@ -57,11 +57,49 @@ export function createFolding(d: FoldingDeps) {
     return kept;
   }
 
+  /**
+   * [CMD-55] ADR 212's amendment (b): folds or unfolds `group` (a heading's click), else the selected row's. A selected row
+   * the fold hides gives its place to the first task drawn below the group, else the last above it, so a key after it acts
+   * on what is shown.
+   */
+  function foldGroup(folded: boolean, group: string | undefined, t: Pick<Target, 'active'>, view: string): Promise<void> {
+    const g = group ?? (t.active ? groupOfKey(t.active) : undefined);
+    if (g === undefined) return Promise.resolve();
+    const rows = d.listRows.value; // as drawn before the fold
+    const kept = changeFold(view, { group: g, folded });
+    if (folded && view === state.viewId && t.active && groupOfKey(t.active) === g) { // the pinned row (ADR 055)
+      const next = besideGroup(rows, g);
+      if (next) selectRow(next);
+      else selectNothingIn(state);
+    }
+    return kept;
+  }
+
+  /** [CMD-55] ADR 212's amendment (b): the first task of the next or previous group drawn, from the active row (none: from an end). */
+  function toGroup(direction: 1 | -1, t: Pick<Target, 'active'>): void {
+    const target = firstOfGroup(d.listRows.value, t.active, direction);
+    if (target) selectRow(target);
+  }
+
+  /** One row selected, by its key (a parent drawn in several groups: this copy). */
+  function selectRow(row: Extract<ListRow, { kind: 'task' }>) {
+    state.selection = [row.id];
+    state.activeId = row.key;
+    state.anchor = row.key;
+  }
+
   /** The UI actions a command calls, for its pinned target (ADR 055): ← and →, and the view's two ([CMD-55]), on its view (R-327). */
   const foldActions = (t: Target) => ({
     setExpanded: (expanded: boolean) => (t.active && t.view ? setExpanded(taskOfKey(t.active), expanded, t.view.id) : undefined),
     foldAll: (mode: FoldMode) => (t.view ? foldAll(mode, t, t.view.id) : undefined),
+    foldGroup: (folded: boolean, group?: string) => (t.view ? foldGroup(folded, group, t, t.view.id) : undefined),
+    toGroup: (direction: 1 | -1) => toGroup(direction, t),
   });
 
-  return { setExpanded, foldActions };
+  /** [CMD-55] ADR 212's amendment (b): a task made or dropped into a folded group unfolds it, as a new subtask opens its parent. */
+  const unfoldGroup = (group: string, view = state.viewId): Promise<void> => changeFold(view, { group, folded: false });
+  // the entry row opened in a folded group (⌘N landing there, N beside a task of it): the group opens with it
+  watch(() => state.entry?.group, (group) => void (group === undefined ? undefined : unfoldGroup(group)), { flush: 'sync' });
+
+  return { setExpanded, foldActions, unfoldGroup };
 }

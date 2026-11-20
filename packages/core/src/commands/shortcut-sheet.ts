@@ -31,7 +31,7 @@ const SETTINGS_LISTS = 'settings.lists';
 export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly Place[]])[] = [
   ['Anywhere', ['palette.open', 'settings.open', 'edit.undo', 'edit.redo', 'help.shortcuts', JUMPS]],
   ['Views', ['view.quickFilter', 'view.editFilter', QUICK_FILTER_KEYS]],
-  ['Moving around', ['selection.down', 'selection.up', 'selection.extendDown', 'selection.extendUp', 'selection.all', 'tree.expand', 'tree.collapse', 'view.expandAll', 'view.collapseAll', 'detail.open', 'detail.close', SETTINGS_LISTS]],
+  ['Moving around', ['selection.down', 'selection.up', 'selection.extendDown', 'selection.extendUp', 'selection.all', 'tree.expand', 'tree.collapse', 'view.expandAll', 'view.collapseAll', 'view.unfoldGroup', 'view.foldGroup', 'selection.nextGroup', 'selection.previousGroup', 'detail.open', 'detail.close', SETTINGS_LISTS]],
   ['Creating', ['task.new', 'task.newBelow', 'task.newSubtask', ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS]],
   ['Changing tasks', [REST_OF_TASKS, DRAG_KEYS]],
   ['Editing a task in its row', [ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS]],

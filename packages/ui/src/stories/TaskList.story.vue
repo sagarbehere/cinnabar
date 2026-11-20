@@ -30,6 +30,15 @@ const dataWith = (c: typeof chips) => new Map<string, RowData>([
   ['invoice', { title: 'Send invoice', status: 'open', chips: c.invoice }],
 ]);
 const data = dataWith(chips);
+/** [UI-43] [CMD-55] ADR 212's amendment (b): grouped by priority, P1 open with its count, P2 folded, "No value" open. */
+const grouped: ListRow[] = [
+  { kind: 'heading', key: 'h:p1', title: 'P1', group: 'p1', count: 2, folded: false },
+  { kind: 'task', key: 'spike@p1', id: 'spike', depth: 0, item: item('spike', 0), hasChildren: false, expanded: true },
+  { kind: 'task', key: 'sql@p1', id: 'sql', depth: 0, item: item('sql', 0), hasChildren: false, expanded: true },
+  { kind: 'heading', key: 'h:p2', title: 'P2', group: 'p2', count: 3, folded: true },
+  { kind: 'heading', key: 'h:', title: 'No value', group: '', count: 1, folded: false },
+  { kind: 'task', key: 'invoice@', id: 'invoice', depth: 0, item: item('invoice', 0), hasChildren: false, expanded: true },
+];
 const phoneData = dataWith(phoneChips);
 </script>
 
@@ -79,6 +88,13 @@ const phoneData = dataWith(phoneChips);
     <!-- [UI-95] R-313: the view's rows not read yet: no *Nothing here.* -->
     <Variant title="empty while its rows load">
       <ThemePair width="720px" height="140px"><TaskList :quick="quick" label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :lingering="new Map()" pending /></ThemePair>
+    </Variant>
+    <Variant title="grouped by priority, P2 folded">
+      <ThemePair width="720px" height="320px">
+        <div style="display: flex; flex-direction: column; height: 100%">
+          <TaskList :quick="quick" label="Today" :rows="grouped" :data="data" :selection="['sql']" active-id="sql@p1" :editing-id="null" :lingering="new Map()" />
+        </div>
+      </ThemePair>
     </Variant>
   </Story>
 </template>

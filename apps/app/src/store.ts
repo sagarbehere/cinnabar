@@ -166,7 +166,7 @@ export async function createAppStore(o: AppOptions) {
   const { keyFor, selectNow, openTask, select, openRow, onRowContext, rowMenuReady, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone } = createSelection({
     state, core, schema, onRefresh, afterEveryJob, navigable, post, enqueue, localState: o.localState, loadOutline, loadRows, stopCountdowns, painted: o.painted,
   });
-  const { setExpanded, foldActions } = createFolding({ state, localState: o.localState, listRows, navigable }); // [CMD-55] (`state/folding.ts`)
+  const { setExpanded, foldActions, unfoldGroup } = createFolding({ state, localState: o.localState, listRows, navigable }); // [CMD-55] (`state/folding.ts`)
   // [UI-51] [CMD-50] (`state/panes.ts`)
   const { pane, paneShown, actions: paneActions } = createPanes({ state, schema, clock: o.clock, detailTask, allSelectedDone, offers: offersNow }); // R-425: `offersNow`, below the commands
 
@@ -213,7 +213,7 @@ export async function createAppStore(o: AppOptions) {
 
   const drag: DragDeps = {
     state, core, keyOf, keyGlyphs: o.keyGlyphs, schema: () => schema.value, view: () => view.value, listRows: () => listRows.value,
-    navigable: () => navigable.value, held: () => heldIds.value, rowData: () => rowData.value, post, enqueue, selectNow, runNow, on, loadRows,
+    navigable: () => navigable.value, held: () => heldIds.value, rowData: () => rowData.value, post, enqueue, selectNow, runNow, on, loadRows, unfoldGroup,
   };
   const dragView = computed(() => drawDrag(drag));
   const runControl = controlsFor(state, { run, justShifted, select, on, trashSelect: trashActions.select, now });

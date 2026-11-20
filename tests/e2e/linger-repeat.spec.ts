@@ -50,7 +50,7 @@ test('[UI-17] a task whose date is cleared in Upcoming stays under its day headi
       const slots = [...document.querySelectorAll('[role=tree] .slot')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
       let heading = '';
       for (const s of slots) {
-        const h = s.querySelector('.heading')?.textContent?.trim();
+        const h = (s.querySelector('.heading .group-title') ?? s.querySelector('.heading'))?.textContent?.trim(); // a group's label, not its count
         if (h) heading = h;
         if (s.querySelector('.title')?.textContent?.trim() === t) return heading;
       }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* eslint max-lines: ["error", { "max": 501, "skipBlankLines": true, "skipComments": true }] -- the list's one component (rows, entry, drag, menus, keys), at 501 counted lines against 500 once ADR 212's amendment (b) put a group heading's fold in (its markup and style already moved to GroupHeading.vue); a limit at the count, so a line more is judged again (a small overrun gets a reasoned exception: the owner, 2026-10-31) */
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { defaultRangeExtractor, observeElementOffset, useVirtualizer, type Range, type VirtualizerOptions } from '@tanstack/vue-virtual';
@@ -21,6 +22,7 @@ import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entr
 import { ENTRY_ROW_KEYS, touchFirst, type BareCommandId, type Changed, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
 import ContextMenu from './ContextMenu.vue';
 import EntryField from './EntryField.vue';
+import GroupHeading from './GroupHeading.vue';
 import QuickAddSheet from './QuickAddSheet.vue';
 import TaskRow from './TaskRow.vue';
 
@@ -394,7 +396,8 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
         @contextmenu="r.row.kind === 'task' && !held?.has(r.row.id) && contextOn(r.row.key)"
       >
         <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
-          {{ r.row.title }}<span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
+          <GroupHeading v-if="r.row.group !== undefined && r.row.taskId === undefined" :group="r.row.group" :title="r.row.title" :count="r.row.count ?? 0" :folded="r.row.folded ?? false" />
+          <template v-else>{{ r.row.title }}</template><span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
         </div>
         <div v-else-if="r.row.kind === 'entry'" class="entry" :style="{ paddingLeft: `calc(var(--row-pad) + ${r.row.depth} * var(--indent))` }">
           <span class="entry-gutter" />
