@@ -145,7 +145,7 @@ describe('walking the task tree', () => {
       const t = createTestCore();
       const levels = await chain(t, MAX_DEPTH + 1, { someday: true });
       expect(await moveToTop(t, levels[MAX_DEPTH + 1] as string)).toEqual({ before: false, after: false });
-    });
+    }, MANY_WRITES_MS); // B-73: a chain written row by row
 
     it('[DATA-15] a value above it that isn’t JSON reads as not set, so the one tasks_v shows from further up becomes its own (ADR 124 decision 5)', async () => {
       const t = createTestCore();
@@ -200,7 +200,7 @@ describe('[TREE-01] tasks nest up to MAX_DEPTH levels; a move, a new subtask or 
     await expect(create(t, levels[MAX_DEPTH] as string)).rejects.toThrow(TOO_DEEP);
     await create(t, levels[MAX_DEPTH - 1] as string);
     expect(Math.max(...(await queryTasks(t.ctx, await t.schema())).map((r) => Number(r.depth)))).toBe(MAX_DEPTH);
-  });
+  }, MANY_WRITES_MS); // B-73: a chain written row by row
 
   it('[TREE-01] a move, or an indent, is refused when its branch would reach deeper; nothing is written', async () => {
     const t = createTestCore();
@@ -216,7 +216,7 @@ describe('[TREE-01] tasks nest up to MAX_DEPTH levels; a move, a new subtask or 
     await expect(inTx(t.ctx, async (tx) => void (await indentTasks(tx, t.ctx, { ids: [a] })))).rejects.toThrow(TOO_DEEP);
     expect((await readTask(t, a))?.parent_id).toBe(levels[MAX_DEPTH - 2]);
     expect((await readTask(t, sibling))?.depth).toBe(MAX_DEPTH - 1);
-  });
+  }, MANY_WRITES_MS); // B-73: a chain written row by row
 
   it('[TREE-01] in a tree sync made too deep, a reorder and an outdent are allowed: they make nothing deeper (review F1)', async () => {
     const t = createTestCore();
@@ -228,7 +228,7 @@ describe('[TREE-01] tasks nest up to MAX_DEPTH levels; a move, a new subtask or 
     await inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, sibling, { parent: levels[MAX_DEPTH] as string, position: { before: deep } })));
     await inTx(t.ctx, async (tx) => void (await outdentTasks(tx, t.ctx, { ids: [deep] })));
     expect((await readTask(t, deep))?.parent_id).toBe(levels[MAX_DEPTH - 1]);
-  });
+  }, MANY_WRITES_MS); // B-73: a chain written row by row
 
   it('[TREE-01] [TREE-09] a parent in a loop sync made is the repair’s: a move under it is allowed, as before', async () => {
     const t = createTestCore();

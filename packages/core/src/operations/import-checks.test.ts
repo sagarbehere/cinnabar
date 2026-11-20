@@ -3,7 +3,7 @@ import type { Row, TableName } from '@cinnabar/storage/adapter';
 import { exportData, type ExportFile } from '../export';
 import { formulaIdOf, ROW_FORMULAS, settingId } from '../ids';
 import { inTx } from '../tx';
-import { createTestCore, liveTasks, readTask, storedRows, writtenElsewhere, runOp } from '../testing';
+import { createTestCore, liveTasks, MANY_WRITES_MS, readTask, storedRows, writtenElsewhere, runOp } from '../testing';
 import { importData } from './import';
 import { changePropertyType, createProperty } from './properties';
 import { setInherited, setWeekStart } from './settings';
@@ -159,7 +159,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     const f = await file();
     await inTx(t.ctx, async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify({ ...f, tables: { task: [first(f, 'task')] } }), mode: 'merge' })));
     expect((await liveTasks(t)).some((r) => r.id === first(f, 'task').id)).toBe(true);
-  });
+  }, MANY_WRITES_MS); // B-73: a chain written row by row
 
   it('[TREE-01] a task row reads into the depth check as core\'s decode reads it: a parent that isn\'t text is none (R-235)', () => {
     expect(treeTask({ id: 'a', parent_id: 5, title: null })).toEqual({ id: 'a', parent_id: null, title: '' });
