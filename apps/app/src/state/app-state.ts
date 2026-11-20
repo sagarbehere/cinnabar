@@ -210,7 +210,7 @@ export function createAppState(o: AppStateStart) {
      */
     entry: null as null | {
       parent: string | null; place: EntryPlace; fallback: { key: string | null; depth: number } | null;
-      /** The task entered just before, on this level: what Tab nests under ([CMD-27]). */
+      /** The task entered just before on this level, else the one `N` opened the row below: what Tab nests under ([CMD-27], B-170). */
       previous?: string;
       /** [UI-90] The text it opens with, kept while the app was hidden (ADR 175). */
       text?: string;

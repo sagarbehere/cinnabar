@@ -106,9 +106,9 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
       return shareTyped('entry', () => 'Buy milk');
     };
 
-    it('[UI-90] a new task’s title comes back at the place it was, below the task it followed', async () => {
+    it('[UI-90] [CMD-27] a new task’s title comes back at the place it was, below the task it followed, which Tab nests under', async () => {
       const { again, first } = await hiddenThenAgain(typedBelow(0), undefined, ['Plan trip', 'Book train']);
-      expect(again.store.state.entry).toMatchObject({ parent: null, place: { after: first.ids[0] }, text: 'Buy milk' });
+      expect(again.store.state.entry).toMatchObject({ parent: null, place: { after: first.ids[0] }, text: 'Buy milk', previous: first.ids[0] }); // [CMD-27] B-170: Tab nests under it
     });
 
     it('[UI-90] the task it followed gone from the view: at the end of its parent’s tasks', async () => {

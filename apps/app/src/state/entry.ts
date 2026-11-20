@@ -292,10 +292,24 @@ function aboveTheLevel(id: string, top: string | null, parentOf: (id: string) =>
  * N on the view's parent, or a task above it, drawn as context, opens as ⌘N: below it is outside the view (review F2 of 182e34d).
  */
 function whereEntryOpens(kind: 'task' | 'below' | 'subtask', one: string | null, top: string | null, parentOf: (id: string) => string | null) {
-  if (kind === 'subtask' && one) return { parent: one, place: 'first' as EntryPlace, open: one }; // [CMD-19] directly below the parent
-  if (kind === 'below' && one && !aboveTheLevel(one, top, parentOf)) return { parent: parentOf(one), place: { after: one } as EntryPlace, open: null };
-  return { parent: top, place: 'last' as EntryPlace, open: top };
+  if (kind === 'subtask' && one) return { parent: one, place: 'first' as EntryPlace, open: one, tab: {} }; // [CMD-19] directly below the parent
+  if (kind === 'below' && one && !aboveTheLevel(one, top, parentOf)) return { parent: parentOf(one), place: { after: one } as EntryPlace, open: null, tab: tabUnder(one) };
+  return { parent: top, place: 'last' as EntryPlace, open: top, tab: {} };
 }
+
+/**
+ * [UI-90] D85: the parent a kept entry reopens under: the task it was after, if drawn (not just loaded, R-307), under
+ * that task's parent as it is now (another device may have moved it), as Enter below a task reads it ([CMD-22]); else
+ * where it was kept, or the view's level ([CMD-29]).
+ */
+function whereEntryReopens(place: EntryPlace, kept: string | null, view: { top: string | null; drawn: (id: string) => boolean; parentOf: (id: string) => string | null }) {
+  const { top, drawn, parentOf } = view;
+  const after = typeof place === 'object' && drawn(place.after) ? place.after : null;
+  return after ? { parent: parentOf(after), tab: tabUnder(after) } : { parent: kept ?? top, tab: {} };
+}
+
+/** [CMD-27] B-170: the task the row was opened below is what Tab nests it under, wherever the view's sort draws the row. */
+const tabUnder = (after: string): { previous?: string } => ({ previous: after });
 
 /**
  * [CMD-29] [INV-11] Where a new top-level task goes in the open view: the parent its rules give it (a task's pinned view:
@@ -374,22 +388,21 @@ export function createEntry(d: EntryDeps) {
     const one = selection.length === 1 ? (selection[0] as string) : null;
     const at = whereEntryOpens(kind, one, await level.read(), parentOf);
     const opened = at.open === null ? undefined : d.setExpanded(at.open, true);
-    state.entry = { parent: at.parent, place: placeFor(at.parent, at.place), fallback: null, ...entryGroupAt(kind, one, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)) }; // [VIEW-18] ADR 212
+    state.entry = { parent: at.parent, place: placeFor(at.parent, at.place), fallback: null, ...at.tab, ...entryGroupAt(kind, one, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)) }; // [VIEW-18] ADR 212
     await Promise.all([opened, d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
     await drawParent(d);
   }
 
   /**
-   * [UI-90] D85: reopens the entry where it was kept, under `parent` at `place` as the view places it, with the title
-   * typed (`text`), its parent open; kept under no task, at the view's level ([CMD-29]). Kept after a task that is drawn, under that task's parent as it is now (another
-   * device may have moved it), as Enter below a task reads it ([CMD-22]).
+   * [UI-90] D85: reopens the entry where it was kept (`whereEntryReopens`), at `place` as the view places it, with the
+   * title typed (`text`), its parent open.
    */
   async function reopenEntry(kept: string | null, place: EntryPlace, text: string) {
     opening();
     const top = await level.read();
-    const parent = typeof place === 'object' && taskShown(d.listRows.value, place.after) ? parentOf(place.after) : kept ?? top; // drawn, not just loaded (R-307)
+    const { parent, tab } = whereEntryReopens(place, kept, { top, drawn: (id) => taskShown(d.listRows.value, id), parentOf });
     const opened = parent ? d.setExpanded(parent, true) : undefined;
-    state.entry = { parent, place: placeFor(parent, place), fallback: null, text, ...reopenedGroup(place, parent, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)) };
+    state.entry = { parent, place: placeFor(parent, place), fallback: null, text, ...tab, ...reopenedGroup(place, parent, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)) };
     await Promise.all([opened, d.loadTags()]);
     await drawParent(d);
   }

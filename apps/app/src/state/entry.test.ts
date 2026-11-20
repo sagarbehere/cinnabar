@@ -179,6 +179,26 @@ describe('the entry row (ADR 112)', () => {
     expect((await childTitles(core, trip)).sort()).toEqual(['Book train', 'Pack']);
   });
 
+  it('[CMD-27] [CMD-29] B-170: in a view sorted by fields, Tab after N on a task nests the new task under that task, not under the row drawn above it at the end', async () => {
+    const { store, core } = await inboxStore();
+    const apples = await core.task({ title: 'Apples', inbox: true });
+    const pears = await core.task({ title: 'Pears', inbox: true });
+    await store.run('view.save', { view: { name: 'Fruit', filter: { field: 'title', op: 'contains', value: 's' }, sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } } });
+    await store.openFromSidebar(store.state.views.find((v) => v.name === 'Fruit')!.id);
+    await store.idle();
+    await store.rowsInView([apples, pears]);
+    for (const [on, other] of [[apples, pears], [pears, apples]] as const) { // twice, the task above the row the other one once (pattern J)
+      store.select(on, 'replace');
+      await store.idle();
+      await store.run('task.newBelow'); // N: the row at the end, where the sort puts a new task
+      await store.entry.indent(); // Tab
+      expect(store.state.entry?.parent).toBe(on);
+      expect(store.state.entry?.parent).not.toBe(other);
+      await store.entry.end('Wash');
+      expect(await childTitles(core, on)).toEqual(['Wash']);
+    }
+  });
+
   it('[CMD-29] [CMD-27] the task the row follows undone while it is open: the row goes where a new task on its level goes, drawn there and created there; ⇧Tab and Tab act from there, no error (R-274)', async () => {
     const { store, core, trip } = await belowPack();
     await core.task({ title: 'Tickets', parentId: trip }); // a sibling after the task that will go (review F1 of bc3b71d)
