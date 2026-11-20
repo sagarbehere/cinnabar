@@ -21,10 +21,12 @@ describe('the cleared storage’s question (ADR 211)', () => {
     expect([q.shown.value, forgot]).toEqual([null, []]);
   });
 
-  it('[UI-111] with no relay in the mark it offers only a new account', () => {
+  it('[UI-111] with no relay in the mark it offers only a new account, which answers a first launch', async () => {
     const q = createClearedQuestion();
-    void q.ask(cleared(null).found);
+    const answered = q.ask(cleared(null).found);
     expect(q.shown.value?.reopen).toBeNull();
+    q.shown.value?.startOver();
+    await expect(answered).resolves.toEqual({ kind: 'none' });
   });
 
   it('[UI-111] *Start a new account* forgets the phrase and the mark, then answers a first launch; a second click runs nothing', async () => {
