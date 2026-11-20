@@ -260,3 +260,12 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - (d) The view editor's preview drawn grouped; a dimmed parent's count per group, not its total; the groups' direction or "No value" first; a second level of grouping; the pill opening the grouping choice.
 - Recommendation: (b) and (c) first (they remove the doubt the test showed, and folding is what sections do in Todoist); (a) with them if empty groups are shown while dragging only; (d) later, each when wanted.
 - Resolution: all of (a)–(d) but a second level of grouping, which gets its own ADR when wanted (about 4–6 units with its design, against about 6–8 for the rest together). Written as an amendment to ADR 212 at the start of the next session, proposed with the details it has to settle, then built unit by unit, each reviewed, and ending with a third independent user test.
+
+## OQ-32 What ADR 212's third user test asks of grouped views
+
+- Status: open
+- Raised: 2026-11-20, the third independent user test (`docs/backlog.md` B-175–B-180; two of its bugs fixed: two options alike, 47fc8b8; and the rc.17 unit's reminders aside).
+- (a) **Unfolding one group by keyboard** (B-175). Options: ⌥⇧→ with the selected task's group open unfolds the nearest folded group above the selection, so fold then unfold is undone; or a fold keeps a cursor on its heading (headings selectable, a bigger change to the list's cursor); or ⌥⇧↓ ⌥⇧↑ stop at folded headings. Recommendation: the first: small, and the keys stay as they are.
+- (b) **A drop on another group's rows in a view sorted by a field** (B-176). Options: as now, it nests under the row (decision 4); it sets the value alone, as a drop on the heading does, the task keeping its parent; or the hint and toast only say "Moved under …". Recommendation: the value alone: a sort places the task anyway, and nesting by accident moved it out of its project.
+- (c) **The preview** (B-178): every heading with up to 3 rows each, rather than the first 12 tasks. Recommendation: yes, since the preview is there to show the grouping and its order.
+
