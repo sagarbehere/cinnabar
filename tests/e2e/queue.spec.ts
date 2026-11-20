@@ -122,6 +122,21 @@ test.describe('an Esc queued behind the key that opens something', () => {
     }
   });
 
+  test('[CMD-27] [CMD-47] B-160: Enter then Esc, both waiting behind a slow write, keeps the typed task', async ({ app: page }) => {
+    for (const title of ['Order the gate hinges', 'Ring the locksmith']) { // twice (pattern J)
+      await page.keyboard.press('n');
+      await expect(entryRow(page)).toBeFocused();
+      await page.keyboard.type(title);
+      await holdQueue(page);
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Escape');
+      await releaseQueue(page);
+      await queueIdle(page);
+      await expect(entryRow(page)).toHaveCount(0);
+      await expect(row(page, title)).toBeVisible();
+    }
+  });
+
   test('[CMD-28] [CMD-47] closes the Help or Settings screen a queued key opens', async ({ app: page }) => {
     const view = await screenTitle(page).textContent();
     for (const key of ['?', `${mod}+,`]) { // Help, then Settings
