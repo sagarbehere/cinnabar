@@ -128,7 +128,7 @@ export {
   parentFromColumn,
   typeLabel,
 } from './fields';
-export { findOption, formatNumber, formatYesNo, isTimeOfDay, literalProblem, normalizeTag, parseNumber, parseYesNo, tagProblem } from './literals';
+export { findOption, formatNumber, looseLabel, formatYesNo, isTimeOfDay, literalProblem, normalizeTag, parseNumber, parseYesNo, tagProblem } from './literals';
 export { formatBoxList, formatConditionValue, formatFilter } from './format';
 export { applyChanges, type Change, type InvertContext, invertFilter } from './invert';
 export { parseFilter, readBoxItems, readBoxList, readConditionValue } from './parse';

@@ -45,10 +45,12 @@ export const formatYesNo = (v: boolean): string => (v ? 'yes' : 'no');
 export function findOption<T extends { label: string }>(options: readonly T[], label: string): T | undefined {
   const exact = options.find((o) => o.label === label);
   if (exact) return exact;
-  const loose = (s: string) => s.trim().toLowerCase().split(/\s+/).join(' ');
-  const matches = options.filter((o) => loose(o.label) === loose(label));
+  const matches = options.filter((o) => looseLabel(o.label) === looseLabel(label));
   return matches.length === 1 ? matches[0] : undefined;
 }
+
+/** [PROP-20] A label as `findOption` compares it loosely: case and spacing ignored. Two options alike so can't both be found by it ([PROP-02]). */
+export const looseLabel = (s: string): string => s.trim().toLowerCase().split(/\s+/).join(' ');
 
 /** A time of day, `HH:MM` ([DATA-02]). */
 export const isTimeOfDay = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);

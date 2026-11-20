@@ -96,6 +96,7 @@ const RULES: Record<string, string> = {
   'This file can’t be imported: it has': 'EXP-09',
   'A property needs a name.': 'DATA-11',
   'Every option needs a label.': 'DATA-11',
+  'Two options can’t both be called “': 'PROP-02',
   "An option's colour must be one of": 'DATA-12',
   'A view needs a name.': 'VIEW-19',
   'Only the list layout is available for now; board and calendar come later.': 'VIEW-07',

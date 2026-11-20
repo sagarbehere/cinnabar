@@ -4,7 +4,7 @@ import { inTx } from '../tx';
 import { addMockProperties, createTestCore, optionId, type TestCore, runOp, writtenElsewhere } from '../testing';
 import { propertyByKey } from '../query';
 import { getView, viewNeedsRepair } from '../views';
-import { deleteProperty, propertyDefProblem, renamePropertyKey, updateProperty, type RenamedKey } from './properties';
+import { createProperty, deleteProperty, propertyDefProblem, renamePropertyKey, updateProperty, type RenamedKey } from './properties';
 import { createView } from './views';
 import { setPProperty } from './settings';
 
@@ -53,6 +53,15 @@ describe('creating a view (N3, ADR 077 unit e)', () => {
 
 describe('updateProperty checks what it stores (R-94)', () => {
   const idOf = async (key: string) => propertyByKey(await t.schema(), key, { flagged: true }).id;
+
+  it('[PROP-02] two options alike ignoring case and spacing are refused, as an option is found by its label (ADR 212’s third user test)', async () => {
+    const id = await idOf('energy');
+    await expect(runOp(t, updateProperty, { id, edit: { options: [{ label: 'P2' }, { label: 'P3' }, { label: 'P2' }] } })).rejects.toThrow('Two options can’t both be called “P2”.');
+    await expect(runOp(t, updateProperty, { id, edit: { options: [{ label: 'High' }, { label: '  high ' }] } })).rejects.toThrow('Two options can’t both be called “high”.');
+    await expect(runOp(t, createProperty, { key: 'mood', name: 'Mood', type: 'select', options: [{ label: 'Good' }, { label: 'GOOD' }] })).rejects.toThrow('Two options can’t both be called “GOOD”.');
+    expect(propertyDefProblem({ key: 'mood', name: 'Mood', type: 'select', options: [{ label: 'Good' }, { label: 'GOOD' }] })).toBeNull(); // an import's check: a backup made before the rule restores
+    await runOp(t, updateProperty, { id, edit: { options: [{ label: 'High' }, { label: 'Higher' }] } }); // alike only in part: fine
+  });
 
   it('[DATA-11] an edit to an empty name or an option without a label is refused, in the words creating one uses', async () => {
     const id = await idOf('energy');

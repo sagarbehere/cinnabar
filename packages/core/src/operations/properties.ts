@@ -1,7 +1,7 @@
 // Domain operations on properties, addressed by id (ADR 077). Each runs inside the caller's
 // transaction, so a command stays one undo step. The seed and the test core create properties
 // through `createProperty` too.
-import { asPropId, type PropId, builtinField, keyProblem, OPTION_COLORS, propertyTypeProblem, renameSqlKey, typeLabel } from '@cinnabar/filter';
+import { asPropId, type PropId, builtinField, keyProblem, looseLabel, OPTION_COLORS, propertyTypeProblem, renameSqlKey, typeLabel } from '@cinnabar/filter';
 import { sameJson } from '../json';
 import { storedGroupField } from '../grouping';
 import { sortingOf } from '../sorting';
@@ -51,6 +51,20 @@ function propertyPartsProblem(parts: { name?: string; type?: unknown; options?: 
   return odd ? `An option's colour must be one of ${OPTION_COLORS.join(', ')}; “${odd.label}” has “${String(odd.color)}”.` : null;
 }
 
+/**
+ * [PROP-02] Options a person saves (a property made, its options edited) can't have two labels alike as `findOption` finds
+ * one, case and spacing ignored. Not an import's check: a backup made before this rule restores as it was, and every
+ * reader takes the first of two alike.
+ */
+function optionLabelsProblem(options: readonly { label: string }[] | undefined): string | null {
+  const seen = new Set<string>();
+  for (const o of options ?? []) {
+    if (seen.has(looseLabel(o.label))) return `Two options can’t both be called “${o.label.trim()}”.`;
+    seen.add(looseLabel(o.label));
+  }
+  return null;
+}
+
 /** An option as a write or an import gives it: its colour unchecked until `propertyPartsProblem` asks. */
 type OptionPart = { label: string; color?: unknown };
 
@@ -71,7 +85,7 @@ function checkNewKey(schema: Schema, key: string): void {
 
 /** [DATA-11] [DATA-12] Creates a property after every other; returns its id. */
 export async function createProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: NewProperty): Promise<PropId> {
-  const problem = propertyDefProblem({ ...input, options: input.options ?? [] });
+  const problem = propertyDefProblem({ ...input, options: input.options ?? [] }) ?? optionLabelsProblem(input.options);
   if (problem) throw new CoreError(problem);
   checkNewKey(schema, input.key);
   const options = (input.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label, ...(o.color ? { color: o.color } : {}) }));
@@ -149,7 +163,7 @@ export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
   // [DATA-12] An option's colour kept as stored (another client's included) isn't this edit's to refuse: it checks the ones it changes (R-94).
   const storedColor = new Map(p.options.map((o) => [o.id, o.color]));
   const changed = options?.map((o) => (o.color === storedColor.get(o.id) ? { label: o.label } : o));
-  const problem = propertyPartsProblem({ ...(edit.name !== undefined ? { name: edit.name } : {}), ...(changed ? { options: changed } : {}) });
+  const problem = propertyPartsProblem({ ...(edit.name !== undefined ? { name: edit.name } : {}), ...(changed ? { options: changed } : {}) }) ?? optionLabelsProblem(options);
   if (problem) throw new CoreError(problem);
   if (edit.name !== undefined) values.name = edit.name.trim();
   if (options) {
