@@ -214,6 +214,8 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     expect(await shown(p('P2'), { kind: 'top' })).toEqual({ key: priority.key, option: p('P2') });
     expect(await shown(p('P2'), { kind: 'subtask', parent })).toBeUndefined(); // it inherits P2 anyway
     expect(await shown(p('P1'), { kind: 'subtask', parent })).toEqual({ key: priority.key, option: p('P1') });
+    const child = await t.task({ title: 'Child', parentId: parent });
+    expect(await shown(p('P2'), { kind: 'below', after: child })).toBeUndefined(); // review F2 of 4db2ef0: below a subtask, its parent's P2 passes down
     expect(await shown('', { kind: 'top' })).toBeUndefined(); // "No value"
     expect(await shown(undefined, { kind: 'top' })).toBeUndefined();
     expect(await entryGroupValue(t.ctx, s2, { view: undefined, group: p('P2'), at: { kind: 'top' } })).toBeUndefined();

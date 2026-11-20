@@ -96,6 +96,13 @@ function drawnGroup(row: { anchorKey: string | null } | null, rows: readonly Lis
   return groupAbove(rows, row.anchorKey === null ? 0 : rows.findIndex((r) => r.key === row.anchorKey) + 1);
 }
 
+/**
+ * [VIEW-18] [CMD-29] ADR 212 decision 5: the group whose option the entry row's task takes: the one it was opened in, else the
+ * one it is drawn in. Enter's write and the summary line's asker both read it (review F1 of 4db2ef0).
+ */
+const entryGroupOf = (e: { group?: string } | null, row: { anchorKey: string | null } | null, rows: readonly ListRow[]): string | undefined =>
+  e?.group ?? (e ? drawnGroup(row, rows) : undefined);
+
 /** [CMD-55] ADR 212's amendment (b): the entry row's group unfolded, if it has one: the promise of that change kept on this device. */
 const unfoldedFor = (d: Pick<EntryDeps, 'unfoldGroup'>, e: { group?: string } | null) => (e?.group === undefined ? undefined : d.unfoldGroup(e.group));
 
@@ -197,7 +204,7 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>, top: () =
         // ADR 055: like a key, the entry row acts on where the keys before it left the row
         const pin = <A>(ids: string[], args: A) => ({ args, target: d.on(ids), entry: e });
         const at = entryAt(e); // B-138: the place the preview plans for
-        const group = e.group ?? drawnGroup(entryRow.value, listRows.value); // [VIEW-18] ADR 212 decision 5: the group it was opened in, else drawn in, gives its value
+        const group = entryGroupOf(e, entryRow.value, listRows.value);
         const extra = { ...typed, ...(group === undefined ? {} : { group }) };
         if (at.kind === 'below') return d.runNow('task.newBelow', pin([at.after], { title: t, ...extra }));
         if (at.kind === 'subtask') return d.runNow('task.newSubtask', pin([at.parent], { title: t, position: at.position, ...extra }));
@@ -446,17 +453,17 @@ export function createEntry(d: EntryDeps) {
     state.entry = { parent: p, place: placeFor(p, { after: created }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: created, ...inGroupOf(state.entry) }; // B-166: its group, not the heading above it until the task is drawn
   }
 
-  const quickEntry = quickEntryOf(d);
+  const quickEntry = quickEntryOf(d, entryRow);
   return { entryRow, quickEntry, entry: entryKeys(d, place, level.top), startEntry, reopenEntry, followCreated };
 }
 
 /** [CMD-36] What the entry row's quick entry needs, with core's askers for where the row is now (a repeat's plan, the group's option). */
-function quickEntryOf(d: EntryDeps) {
+function quickEntryOf(d: EntryDeps, entryRow: ComputedRef<{ anchorKey: string | null } | null>) {
   const { state } = d;
   /** [CMD-60] The previewer for where the entry row is: a new one when Tab or ⇧Tab moves it, or a refresh lands, so the line is worked out again. */
   const repeatPreview = computed(() => entryRepeatPreview(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, state.outline));
 
   /** [CMD-29] The asker of the entry row's group's option: a new one when the row moves, its group changes or a refresh lands. */
-  const groupValue = computed(() => entryGroupValuer(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, state.entry?.group, state.outline));
+  const groupValue = computed(() => entryGroupValuer(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, entryGroupOf(state.entry, entryRow.value, d.listRows.value), state.outline));
   return computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, workdays: d.workdays.value, timeFormat: d.timeFormat.value, repeatPreview: repeatPreview.value, groupValue: groupValue.value }));
 }
