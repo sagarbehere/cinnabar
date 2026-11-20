@@ -1,7 +1,7 @@
 // The views' commands ([VIEW-05], [VIEW-16], [VIEW-02], [UI-57], [UI-58]): editing, saving, deleting, resetting and pinning a view.
 import { builtinSeedOf, NEW_VIEW } from '../views';
 import { createView, deleteView, resetView, restoreBuiltinViews, setViewGrouping, setViewPinned, updateView } from '../operations/views';
-import { groupingOf, regroupedText } from '../grouping';
+import { regroupedText } from '../grouping';
 import { sameJson } from '../json';
 import { viewCommand, ui, uiCommand, type Add } from './kit';
 import { undoable } from './undoable';
@@ -77,7 +77,7 @@ function addGroupByCommand(add: Add): void {
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).openPicker('group-by');
       const schema = await ctx.schema();
-      if (sameJson(groupingOf(ctx.view, schema.filter), args.group_by)) return; // the one ticked: nothing to write, no step (review F1 of 81e7c90)
+      if (sameJson(ctx.view.group_by, args.group_by)) return; // the one ticked, as stored: nothing to write, no step (review F1 of 81e7c90); one this version can't read is rewritten, so repaired
       await undoable(ctx, regroupedText(ctx.view.name, args.group_by, schema.filter), (tx) => setViewGrouping(tx, ctx.core, schema, { id: ctx.view.id, group_by: args.group_by }));
     },
   }));

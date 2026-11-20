@@ -801,6 +801,10 @@ describe('view commands', () => {
     expect(ctx.undo.nextUndo).toBe('Calls: not grouped');
     await run('edit.undo');
     expect((await getView(t.ctx, id)).group_by).toEqual({ by: 'field', field: 'due_date', dir: 'desc' });
+    await writtenElsewhere(t, 'view', id, { group_by: JSON.stringify({ by: 'field', field: 'title' }) }); // a grouping this version can't read: read as none
+    expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(true);
+    await run('view.groupBy', { group_by: null }, await on()); // None, ticked as it reads, repairs it
+    expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(false);
     await expect(run('view.groupBy', { group_by: { by: 'field', field: asPropKey('title') } }, await on())).rejects.toThrow('Views can be grouped by top-level task, do date, due date, deadline or a choice property.');
   });
 
