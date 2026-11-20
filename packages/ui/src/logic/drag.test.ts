@@ -85,6 +85,15 @@ describe('a drop in a grouped list (ADR 212)', () => {
     expect(listDropAt(grouped, { gap: 3, hovered: 3, depth: 0, byHand: true, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']), headingDrops: true })).not.toHaveProperty('heading'); // by hand: the gap places it
   });
 
+  it('[TREE-06] B-171: sorted by hand, a drop aimed at a choice property’s heading, either half, lands at the top of its own group, not at the end of the group above', () => {
+    const aimed = (gap: number, hovered: number, headingDrops = true) => listDropAt(grouped, { gap, hovered, depth: 0, byHand: true, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']), headingDrops });
+    expect(aimed(3, 3)).toMatchObject({ targetId: 'c', placement: 'before', group: 'o-p2' }); // its top half: the gap above it
+    expect(aimed(4, 3)).toMatchObject({ targetId: 'c', placement: 'before', group: 'o-p2' }); // its bottom half
+    expect(aimed(5, 5)).toMatchObject({ targetId: 'd', placement: 'before', group: '' }); // "No value"'s
+    expect(aimed(3, 2)).toMatchObject({ targetId: 'b', placement: 'after', group: 'o-p1' }); // aimed at the row above: the end of P1, as before
+    expect(aimed(3, 3, false)).toMatchObject({ group: 'o-p1' }); // a date heading: unchanged (ADR 212: date groups take no value)
+  });
+
   it('[TREE-06] a list whose headings are tasks’ (top-level task) or the “At a time” section carries no group', () => {
     expect(at(6, 2)).not.toHaveProperty('group');
     expect(groupAbove([{ kind: 'heading', key: 'h:times', title: 'At a time' }, task('x', 0)], 2)).toBeUndefined();

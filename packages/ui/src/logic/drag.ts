@@ -105,14 +105,21 @@ export function listDropAt(
   rows: readonly ListRow[],
   o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string>; ids: ReadonlySet<string>; /** a view grouped by a choice property */ headingDrops?: boolean },
 ): ListDrop | null {
-  const hovered = rows[o.hovered];
+  const heading = o.headingDrops ? groupHeadingAt(rows, o.hovered) : undefined;
   // [TREE-06] ADR 212: sorted by fields, a group's heading takes a drop that only sets the value (the sort places the task)
-  if (o.headingDrops && !o.byHand && hovered?.kind === 'heading' && hovered.taskId === undefined && hovered.group !== undefined) {
-    return { targetId: '', placement: 'inside', parentId: null, line: { index: o.hovered + 1, depth: 0 }, siblings: 'sorted', group: hovered.group, heading: { title: hovered.title } };
+  if (heading && !o.byHand) {
+    return { targetId: '', placement: 'inside', parentId: null, line: { index: o.hovered + 1, depth: 0 }, siblings: 'sorted', group: heading.group, heading: { title: heading.title } };
   }
-  const drop = dropAt(rows, o);
+  // B-171: sorted by hand, aimed at a choice property's heading (either half), the drop lands at the top of that heading's group
+  const drop = dropAt(rows, heading ? { ...o, gap: o.hovered + 1 } : o);
   const group = drop ? groupAbove(rows, drop.line.index) : undefined;
   return drop && group !== undefined ? { ...drop, group } : drop;
+}
+
+/** [VIEW-18] The group heading drawn at `index` (a date's or a choice property's, not a task's nor the "At a time" section's), if one is. */
+function groupHeadingAt(rows: readonly ListRow[], index: number): { group: string; title: string } | undefined {
+  const r = rows[index];
+  return r?.kind === 'heading' && r.taskId === undefined && r.group !== undefined ? { group: r.group, title: r.title } : undefined;
 }
 
 function dropAt(

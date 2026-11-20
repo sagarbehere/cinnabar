@@ -32,7 +32,6 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Carried notes
 
-- **B-171** (second user test) In a view sorted by hand, a drag aimed at a group heading's top half (its label) files the task at the end of the group above ("Priority → P1" while aiming at "P2"): the gap above the heading decides. A heading should take the drop for its own group, as it does in a sorted view.
 - **B-172** (second user test, cosmetic) Toasts differ for one change: N on a subtask's row says "New task …" sorted by hand and "New subtask …" sorted; P says "Set Priority", a drop "Priority → P1"; a drop that changes nothing shows no toast, so it looks as if it didn't take. ↓ onto a dimmed parent lights all its copies in every group.
 - **B-173** (second user test) WebKit on the phone logs `ResizeObserver loop completed with undelivered notifications` while dragging; with `?seed=large`, P logs "a job over its ceilings task.setProperty {queries:27}".
 - **B-161** (ADR 212's tester) A drop's hint ([UI-19]) never says the value it sets ("Priority → P2"), and its toast never says the move: a person can't tell beforehand that dragging into a priority's rows also reparents (a flat list hides it). Add the value to the hint when the group differs.
