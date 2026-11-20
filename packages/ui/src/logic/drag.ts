@@ -110,10 +110,25 @@ export function listDropAt(
   if (heading && !o.byHand) {
     return { targetId: '', placement: 'inside', parentId: null, line: { index: o.hovered + 1, depth: 0 }, siblings: 'sorted', group: heading.group, heading: { title: heading.title } };
   }
+  if (heading && isEmptyGroup(rows, o.hovered)) return emptyGroupDrop(rows, o, heading);
   // B-171: sorted by hand, aimed at a choice property's heading (either half), the drop lands at the top of that heading's group
   const drop = dropAt(rows, heading ? { ...o, gap: o.hovered + 1 } : o);
   const group = drop ? groupAbove(rows, drop.line.index) : undefined;
   return drop && group !== undefined ? { ...drop, group } : drop;
+}
+
+/** [VIEW-18] ADR 212 (a): a group heading drawn with no rows under it (while dragging): the next row is another heading, or none. */
+const isEmptyGroup = (rows: readonly ListRow[], index: number): boolean => rows[index + 1] === undefined || rows[index + 1]?.kind === 'heading';
+
+/**
+ * [TREE-06] ADR 212 (a): a drop on an empty group's heading, sorted by hand: a top-level task placed after the top-level task
+ * drawn above the heading, taking the heading's value; with none above, the value alone, as sorted by fields.
+ */
+function emptyGroupDrop(rows: readonly ListRow[], o: Parameters<typeof dropAt>[1], heading: { group: string; title: string }): ListDrop {
+  const beside = dropAt(rows, { ...o, gap: o.hovered, depth: 0 });
+  const line = { index: o.hovered + 1, depth: 0 };
+  if (beside && beside.parentId === null) return { ...beside, line, group: heading.group };
+  return { targetId: '', placement: 'inside', parentId: null, line, siblings: 'sorted', group: heading.group, heading: { title: heading.title } };
 }
 
 /** [VIEW-18] The group heading drawn at `index` (a date's or a choice property's, not a task's nor the "At a time" section's), if one is. */

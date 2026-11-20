@@ -138,6 +138,9 @@ function cancelDrag(d: DragDeps): void {
   d.state.drag = null;
 }
 
+/** [TREE-06] ADR 212: what a drop on a group's heading changes: sorted by fields, the sort places it; by hand (an empty group with no task above it, (a)), it stays where it is. */
+const headingDropWords = (d: DragDeps): string => (ordersByHand(d.view()) ? 'only its value changes' : 'only its value changes; the sort places it');
+
 function dragHint(d: DragDeps, over: DragState['over']) {
   const key = (id: string) => d.keyOf(id) ?? '';
   // [CMD-07] the declared key, through the one formatter (ADR 165, R-281); [UI-86] none after a touch
@@ -147,7 +150,7 @@ function dragHint(d: DragDeps, over: DragState['over']) {
     if (d.state.phone) return [{ text: 'Drop on the list to move the task' }, ...cancels];
     return [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, ...cancels];
   }
-  if (over.drop.heading) return [{ text: 'Move into' }, { text: over.drop.heading.title, strong: true, joined: true }, { text: 'only its value changes; the sort places it' }, ...cancels]; // [TREE-06] ADR 212
+  if (over.drop.heading) return [{ text: 'Move into' }, { text: over.drop.heading.title, strong: true, joined: true }, { text: headingDropWords(d) }, ...cancels]; // [TREE-06] ADR 212
   const parentTitle = over.drop.parentId ? (d.schema()?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
   return [
     { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },

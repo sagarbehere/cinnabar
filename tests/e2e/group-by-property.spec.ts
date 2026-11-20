@@ -95,6 +95,22 @@ test.describe('a view grouped by a choice property', () => {
     await expect.poll(() => headingOf(page, 'Another node task')).toBe('P2');
   });
 
+  test('[VIEW-18] [TREE-06] ADR 212 (a): while dragging every option’s heading is drawn; dropped on the empty P3, the task takes P3', async ({ app: page }) => {
+    await todayByPriority(page); // P1, P2 and "No value": none at P3 or P4
+    await expect(page.locator('.heading')).toHaveText(['P1', 'P2', 'No value']);
+    const box = (await row(page, 'Renew car insurance').locator('.title').boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 30, box.y + box.height / 2 + 12, { steps: 3 });
+    await expect(page.locator('.heading')).toHaveText(['P1', 'P2', 'P3', 'P4', 'No value']);
+    const heading = (await page.locator('.heading', { hasText: /^P3$/ }).boundingBox())!;
+    await page.mouse.move(heading.x + 60, heading.y + heading.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByText('Priority → P3')).toBeVisible();
+    await expect.poll(() => headingOf(page, 'Renew car insurance')).toBe('P3');
+    await expect(page.locator('.heading')).toHaveText(['P1', 'P2', 'P3', 'No value']); // P4 gone with the drag
+  });
+
   test('[TREE-06] sorted by title, a task dropped on the P2 heading takes P2 and keeps its parent', async ({ app: page }) => {
     await byPriority(page, { byTitle: true });
     const level = await row(page, 'Renew car insurance').getAttribute('aria-level');

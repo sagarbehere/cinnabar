@@ -85,6 +85,23 @@ describe('a drop in a grouped list (ADR 212)', () => {
     expect(listDropAt(grouped, { gap: 3, hovered: 3, depth: 0, byHand: true, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']), headingDrops: true })).not.toHaveProperty('heading'); // by hand: the gap places it
   });
 
+  it('[TREE-06] [VIEW-18] ADR 212 (a): an empty group’s heading takes a drop: by hand, to the top level after the top-level task above it; with none above, or sorted, the value alone', () => {
+    // while dragging: P1 empty at the top, P2 with C (and its subtask E), P3 empty, then "No value" with D
+    const dragging: ListRow[] = [
+      { kind: 'heading', key: 'h:o-p1', title: 'P1', group: 'o-p1' },
+      { kind: 'heading', key: 'h:o-p2', title: 'P2', group: 'o-p2' }, task('c', 0), task('e', 1),
+      { kind: 'heading', key: 'h:o-p3', title: 'P3', group: 'o-p3' },
+      { kind: 'heading', key: 'h:', title: 'No value', group: '' }, task('d', 0),
+    ];
+    const on = (hovered: number, byHand = true, depth = 0) => listDropAt(dragging, { gap: hovered, hovered, depth, byHand, dragged: draggedSubtree(dragging, ['d']), ids: new Set(['d']), headingDrops: true });
+    expect(on(4)).toMatchObject({ targetId: 'c', placement: 'after', parentId: null, group: 'o-p3' }); // after C (E is deeper), at the top level
+    expect(on(4)).not.toHaveProperty('heading');
+    expect(on(4, true, 2)).toMatchObject({ targetId: 'c', placement: 'after', parentId: null, group: 'o-p3' }); // however far right: the top level
+    expect(on(0)).toMatchObject({ group: 'o-p1', heading: { title: 'P1' } }); // nothing above: the value alone
+    expect(on(4, false)).toMatchObject({ group: 'o-p3', heading: { title: 'P3' } }); // sorted by fields: the value alone, as any heading
+    expect(on(1)).toMatchObject({ targetId: 'c', placement: 'before', group: 'o-p2' }); // a heading with rows: B-171's, the top of its group
+  });
+
   it('[TREE-06] B-171: sorted by hand, a drop aimed at a choice property’s heading, either half, lands at the top of its own group, not at the end of the group above', () => {
     const aimed = (gap: number, hovered: number, headingDrops = true) => listDropAt(grouped, { gap, hovered, depth: 0, byHand: true, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']), headingDrops });
     expect(aimed(3, 3)).toMatchObject({ targetId: 'c', placement: 'before', group: 'o-p2' }); // its top half: the gap above it

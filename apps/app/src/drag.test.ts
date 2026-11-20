@@ -19,6 +19,34 @@ async function inboxWithPinned() {
 }
 const targetsByName = (store: Store) => Object.fromEntries(store.state.views.map((v) => [v.name, store.state.drag!.targets[v.id]]));
 
+describe('dragging in a view grouped by a choice property (ADR 212 (a))', () => {
+  it('[VIEW-18] [TREE-06] every option’s heading is drawn while a task is dragged, and goes after; a drop on an empty one gives its value', async () => {
+    const t = await inboxWith(['Plan trip', 'Call mum']);
+    await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }, { label: 'P3' }] });
+    const priority = (await t.core.schema()).properties.find((p) => p.key === 'priority')!;
+    const [, p2, p3] = priority.options!.map((o) => o.id);
+    await t.store.run('view.save', { view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key } } });
+    await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
+    const [trip, mum] = t.ids as [string, string];
+    await t.store.run('task.setProperty', { id: priority.id, value: p2! }, t.store.on([trip]));
+    await t.store.idle();
+    await t.store.rowsInView([trip, mum]);
+    const headings = () => t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [r.title] : []));
+    expect(headings()).toEqual(['P2', 'No value']);
+    t.store.select(mum, 'replace');
+    await t.store.idle();
+    t.store.startDrag(mum, 0, 0);
+    await t.store.idle();
+    expect(headings()).toEqual(['P1', 'P2', 'P3', 'No value']);
+    const p3At = t.store.listRows.value.findIndex((r) => r.kind === 'heading' && r.group === p3);
+    t.store.dragOver(0, 0, { gap: p3At, hovered: p3At, indent: 20 });
+    await t.store.endDrag();
+    await t.store.idle();
+    expect((await readTask(t.core, mum)).priority).toBe(p3);
+    expect(headings()).toEqual(['P2', 'P3']); // the empty ones gone with the drag
+  });
+});
+
 describe('dragging onto the sidebar (ADR 112)', () => {
   it('[UI-19] review F1 of 1508bd9: with the selection’s first task scrolled away, the views still judge it, loaded for the drag', async () => {
     const { store, core, ids } = await inboxWithPinned();
