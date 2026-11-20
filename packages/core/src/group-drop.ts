@@ -44,15 +44,15 @@ export async function intoGroup(ctx: CoreContext, into: GroupDrop, ids: readonly
   const passed = new Map((parents.length ? await queryTasks(ctx, into.schema, { ids: parents }) : []).map((p) => [p.id, valueOf(p, key)]));
   // ancestors first, so a task dropped with its parent reads the parent's value after the drop (review F3 of fe2f84b)
   const after = new Map<string, unknown>();
-  const written: string[] = [];
+  const written = new Set<string>();
   const passedTo = (parent: string | null) => (!inherited || parent === null ? null : after.has(parent) ? after.get(parent) : (passed.get(parent) ?? null));
   for (const r of [...rows].sort((a, b) => (a.ancestor_ids?.length ?? 0) - (b.ancestor_ids?.length ?? 0))) {
     const own = inherited ? ((r as Record<string, unknown>)[ownColumn(key)] ?? null) : valueOf(r, key);
     const { write, value } = decide(into.value, own, passedTo(parentOf(r)));
-    if (write) written.push(r.id);
+    if (write) written.add(r.id);
     after.set(r.id, value);
   }
-  return ids.filter((id) => written.includes(id)); // in the order given
+  return ids.filter((id) => written.has(id)); // in the order given; a Set (ADR 186: review F4 of 81a97fa)
 }
 
 /**
