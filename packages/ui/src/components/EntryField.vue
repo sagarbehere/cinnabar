@@ -6,9 +6,9 @@
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 // [UI-68] B-111: a new task's text wraps (a textarea, its mirror wrapping alike), growing to four lines, then scrolling;
 // the row editor's stays one line, its tints after it.
-import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, repeatPlanInputs, type PropertyDef, type QuickEntry, type TimeFormat, type TypedRepeatPreview, type Weekdays } from '@cinnabar/core';
+import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, repeatPlanInputs, type EntryGroupValue, type PropertyDef, type QuickEntry, type TimeFormat, type TypedRepeatPreview, type Weekdays } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, keptZones, followKept, quickSummary, repeatRefused, rowEditOf, rowEditTitle, type KeptPart, type OwnTint, type RepeatPreviewer, type RowOwn } from '../logic/quick-entry';
+import { clearOf, completionAt, keptZones, followKept, quickSummary, repeatRefused, rowEditOf, rowEditTitle, type GroupValuer, type KeptPart, type OwnTint, type RepeatPreviewer, type RowOwn } from '../logic/quick-entry';
 import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { oneLine } from '../logic/one-line';
@@ -35,6 +35,8 @@ const props = defineProps<{
   timeFormat: TimeFormat;
   /** [CMD-60] What a typed repeat will do, as core plans the write: for the summary line, and Enter's refusal. */
   repeatPreview?: RepeatPreviewer | undefined;
+  /** [CMD-29] The option the entry row's group gives its new task, for the summary line (not asked in a row edit). */
+  groupValue?: GroupValuer | undefined;
   /** More ids for the input's aria-describedby (e.g. a key hint). */
   describedBy?: string | undefined;
   /** [CMD-44] Editing a task: its saved title, which is never read for fields while its words are unchanged. */
@@ -177,8 +179,14 @@ watch([() => repeatAsk.value?.key ?? null, () => props.repeatPreview], () => { /
 /** [CMD-60] Enter saves nothing while the summary shows a repeat the write would refuse. */
 const refused = computed(() => repeatRefused(parsed.value, repeatAnswer.value));
 
+// [CMD-29] ADR 212's amendment, point 7: the option the entry row's group gives the new task, asked when the row moves (a new
+// valuer) or a refresh lands; the summary shows it until a value of its property is typed. A row edit asks nothing.
+const groupAnswer = ref<EntryGroupValue | undefined>(undefined);
+const askGroup = latestAnswer<EntryGroupValue | undefined>();
+watch(() => props.groupValue, (valuer) => askGroup(async () => (valuer && props.saved === undefined ? valuer() : undefined), (answer) => (groupAnswer.value = answer)), { immediate: true });
+
 const summary = computed(() => {
-  if (props.saved === undefined) return quickSummary(parsed.value, props.properties, { today: props.today, timeFormat: props.timeFormat, repeat: repeatAnswer.value }, kept.value);
+  if (props.saved === undefined) return quickSummary(parsed.value, props.properties, { today: props.today, timeFormat: props.timeFormat, repeat: repeatAnswer.value, group: groupAnswer.value }, kept.value);
   const q = parsed.value;
   const title = rowEditTitle({ saved: props.saved, draft: props.modelValue, parsed: q });
   const when = { today: props.today, timeFormat: props.timeFormat, zones: keptZones(props.own, preview.value.ownTimes), repeat: repeatAnswer.value }; // R-391

@@ -4,7 +4,7 @@ import { builtinName, DATE_FIELDS, DATE_GROUPS, type DateField } from '@cinnabar
 import { plural } from '../plural';
 import { ordersByHand } from '../sorting';
 import { drawnTimedAll } from '../drawn';
-import { newTaskPlace, isDropTarget } from '../into-view';
+import { isDropTarget } from '../into-view';
 import { getView, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
 import {
@@ -12,7 +12,7 @@ import {
 } from '../operations/tasks';
 import { descendantsOfAll, getTask, openTaskTitles } from '../query';
 import type { QuickValues } from '../quick-entry';
-import { newTaskInputAt } from '../typed-tasks';
+import { newTaskInputAt, type NewTaskAt } from '../typed-tasks';
 import type { RowSave } from './args';
 import { updateSelection } from './selection-update';
 import type { CommandContext, RunContext } from './registry';
@@ -23,7 +23,7 @@ import type { ChangeSet } from '../tx';
 import { undoable, undoableSeries } from './undoable';
 import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
-import { groupDropOf, groupDropText, intoGroup, withGroupValue, writeGroupValue } from '../group-drop';
+import { groupDropOf, groupDropText, intoGroup, entryGroupValue, withEntryGroupValue, writeGroupValue } from '../group-drop';
 
 
 /**
@@ -69,13 +69,9 @@ export function addNewTaskCommands(add: Add): void {
     const note = repeat === undefined ? inbox : `${inbox ?? step} · ${repeatsText(repeat)}`; // [CMD-60] the note ends in its repeat
     ctx.notify({ type: 'created', kind: 'task', id, ...(note === undefined ? {} : { note }) });
   }
-  /** [VIEW-18] ADR 212 decision 5: what was typed, with the value of the group the entry row is drawn in (`withGroupValue`). */
-  const typedIn = async (ctx: RunContext, args: { values?: QuickValues; group?: string }, parentId: string | null | 'top') => {
-    const schema = await ctx.schema();
-    // a top-level task's parent is the one its view's rules give it (a task's pinned view: that task; review F5 of 9f0b8a6)
-    const parent = parentId !== 'top' ? parentId : ctx.view ? (await newTaskPlace(ctx.core, schema, ctx.view)).parent : null;
-    return withGroupValue(ctx.core, schema, { view: ctx.view, group: args.group, values: args.values, parentId: parent });
-  };
+  /** [VIEW-18] ADR 212 decision 5: what was typed, with the option of the group the entry row is drawn in (`entryGroupValue`). */
+  const typedIn = async (ctx: RunContext, args: { values?: QuickValues; group?: string }, at: NewTaskAt) =>
+    withEntryGroupValue(args.values, await entryGroupValue(ctx.core, await ctx.schema(), { view: ctx.view, group: args.group, at }));
   /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
   const newTopLevel = async (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>
     newTask(ctx, 'New task', { ...(await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'top' }, { title, values })), ...(position ? { position } : {}) });
@@ -84,7 +80,7 @@ export function addNewTaskCommands(add: Add): void {
     lingers: false,
     title: 'New task',
     keys: [{ keys: 'Mod+N' }],
-    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title, args.position, await typedIn(ctx, args, 'top')) : ui(ctx).promptNewTask('task')),
+    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title, args.position, await typedIn(ctx, args, { kind: 'top' })) : ui(ctx).promptNewTask('task')),
   });
   add({
     id: 'task.newBelow',
@@ -95,10 +91,9 @@ export function addNewTaskCommands(add: Add): void {
     run: async (ctx, args) => {
       const one = ctx.selection.length === 1 ? (ctx.selection[0] as string) : null;
       if (!args?.title) return ui(ctx).promptNewTask(one ? 'below' : 'task');
-      if (!one) return newTopLevel(ctx, args.title, undefined, await typedIn(ctx, args, 'top'));
-      const sibling = await getTask(ctx.core, await ctx.schema(), one);
-      const values = await typedIn(ctx, args, sibling?.parent_id ?? null);
-      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'below', after: one }, { title: args.title, values });
+      if (!one) return newTopLevel(ctx, args.title, undefined, await typedIn(ctx, args, { kind: 'top' }));
+      const at = { kind: 'below', after: one } as const;
+      const input = await newTaskInputAt(ctx.core, await ctx.schema(), at, { title: args.title, values: await typedIn(ctx, args, at) });
       return newTask(ctx, 'New task', { ...input, position: { after: one } });
     },
   });
@@ -112,7 +107,7 @@ export function addNewTaskCommands(add: Add): void {
       if (!args?.title) return ui(ctx).promptNewTask('subtask');
       // [CMD-19] The parent's first subtask unless told otherwise ([CMD-29]).
       const parent = ctx.selection[0] as string;
-      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'subtask', parent }, { title: args.title, values: await typedIn(ctx, args, parent) });
+      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'subtask', parent }, { title: args.title, values: await typedIn(ctx, args, { kind: 'subtask', parent }) });
       return newTask(ctx, 'New subtask', { ...input, position: args.position ?? 'first' });
     },
   });

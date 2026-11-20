@@ -15,8 +15,9 @@ const lead = computed(() => summaryLead(props.editing === true));
 <template>
   <div class="qe-summary">
     <template v-if="summary.title">{{ `${lead.verb} ` }}<span class="qe-k">“{{ summary.title }}”</span></template>
-    <span v-else class="qe-k">{{ lead.noTitle }}</span>
-    <template v-for="(p, i) in summary.parts" :key="i">{{ ' · ' }}<span v-if="p.label">{{ `${p.label} ` }}</span><span :class="p.kind === 'tag' ? 'qe-tag' : p.kind === 'kept' || p.kind === 'problem' ? '' : 'qe-k'">{{ p.value }}</span></template>
+    <span v-else-if="summary.title !== null" class="qe-k">{{ lead.noTitle }}</span>
+    <!-- [CMD-29] nothing typed yet (title null): the group's value alone, with no lead -->
+    <template v-for="(p, i) in summary.parts" :key="i">{{ summary.title === null && i === 0 ? '' : ' · ' }}<span v-if="p.label">{{ `${p.label} ` }}</span><span :class="p.kind === 'tag' ? 'qe-tag' : p.kind === 'kept' || p.kind === 'problem' ? '' : 'qe-k'">{{ p.value }}</span></template>
   </div>
 </template>
 

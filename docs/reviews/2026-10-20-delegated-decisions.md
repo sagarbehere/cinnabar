@@ -1147,3 +1147,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** `within`: one place, every field a replayed key reaches; decision 3 stands elsewhere.
 - **Why:** the class is "work a typed-ahead key starts in its field runs behind keys pressed after it"; one fix at its one source covers every field, where the other would fix one field and leave the rest.
 
+
+## D175 — the entry row’s line before anything is typed (ADR 212’s amendment, point 7, 2026-11-20)
+
+- **Question:** point 7 says the line shows the group's value "before anything is typed"; the line's form with a title missing is "Needs a title · …", which reads as a complaint before the person has typed a letter.
+- **Options:** "Needs a title · Priority P2"; the value alone, "Priority P2"; a lead such as "New task · Priority P2".
+- **Picked:** the value alone; once anything is typed the line is the usual one ("Creates “…” · Priority P2", or "Needs a title · #home · Priority P2" when only parts are typed).
+- **Why:** nothing has been typed, so nothing is missing yet; the value is the one piece of news, and the usual lead returns as soon as there is a title or a part to speak of.

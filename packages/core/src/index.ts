@@ -138,6 +138,7 @@ export {
   seedNewAccount,
 } from './views';
 export { isDropTarget, matchingIds, newTaskPlace, type NewTaskPlace } from './into-view';
+export { entryGroupValue, withEntryGroupValue, type EntryGroupValue } from './group-drop';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';
 export { countsByDefault, savesRules, showsCount, viewAsStored } from './views';

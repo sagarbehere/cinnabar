@@ -1,6 +1,7 @@
 import { parseQuickEntry, previewRowEdit, DEFAULT_WORKDAYS } from '@cinnabar/core';
 import { propertyDef as prop } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { asPropKey } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { clearOf, completionAt, entryTaskOf, followKept, keptZones, ownTints, quickSummary, repeatRefused, type RowOwn, rowEditOf, summaryLead, tintPieces, rowEditTitle } from './quick-entry';
 
@@ -183,5 +184,23 @@ describe('the row editor’s line for a time set elsewhere (R-391)', () => {
     expect(line('Renamed')).toEqual(['Fri 2 Oct 02:00 in Kolkata']); // untouched: kept as set
     expect(line('Renamed deadline mon')).toEqual(['Mon 28 Sep 02:00 in Kolkata']); // a date alone keeps the time and its zone (Q-N)
     expect(line('Renamed deadline mon 9:00')).toEqual(['Mon 28 Sep 09:00']); // typed: this device's
+  });
+});
+
+describe('the entry row’s group in the summary (ADR 212’s amendment, point 7)', () => {
+  const group = { key: asPropKey('priority'), option: 'o-p2' };
+  const summary = (text: string, g: typeof group | null = group) =>
+    quickSummary(parseQuickEntry(text, { properties, today, weekStart: 1 }), properties, { today, timeFormat: '24h', group: g ?? undefined }, []);
+
+  it('[CMD-29] [UI-68] before anything is typed the line says the group’s value alone; with a title, after it; none with no group', () => {
+    expect(summary('')).toEqual({ title: null, parts: [{ label: 'Priority', value: 'P2', kind: 'field' }] });
+    expect(summary('Buy milk')).toEqual({ title: 'Buy milk', parts: [{ label: 'Priority', value: 'P2', kind: 'field' }] });
+    expect(summary('Buy milk #home')?.parts.map((p) => p.value)).toEqual(['#home', 'P2']);
+    expect(summary('Buy milk', null)).toBeNull();
+  });
+
+  it('[CMD-29] a value of the property typed shows instead of the group’s; a part with no title left still needs one', () => {
+    expect(summary('Buy milk priority P1')?.parts.map((p) => p.value)).toEqual(['P1']);
+    expect(summary('#home')).toEqual({ title: '', parts: [{ value: '#home', kind: 'tag' }, { label: 'Priority', value: 'P2', kind: 'field' }] });
   });
 });

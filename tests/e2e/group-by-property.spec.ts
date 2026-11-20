@@ -56,12 +56,15 @@ test.describe('a view grouped by a choice property', () => {
     await expect(page.locator('.heading .group-title')).toHaveText(['P1', 'P2', 'No value']);
   });
 
-  test('[CMD-29] [VIEW-18] N on a P2 task makes a task in P2: its entry row is drawn there and the task takes P2', async ({ app: page }) => {
+  test('[CMD-29] [VIEW-18] [UI-68] N on a P2 task makes a task in P2: its entry row is drawn there, its line says P2 first, and the task takes P2', async ({ app: page }) => {
     await todayByPriority(page);
     await row(page, 'Headless Node client on VPS').click();
     await page.keyboard.press('n');
     await expect(entryRow(page)).toBeVisible();
+    const line = page.locator('.entry .qe-summary');
+    await expect(line).toHaveText('Priority P2'); // ADR 212's amendment, point 7: before anything is typed
     await page.keyboard.type('Write the relay notes');
+    await expect(line).toHaveText('Creates “Write the relay notes” · Priority P2');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Escape');
     await expect.poll(() => headingOf(page, 'Write the relay notes')).toBe('P2');

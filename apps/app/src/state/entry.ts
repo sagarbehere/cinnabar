@@ -1,7 +1,7 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
-import { entryPlacement, groupOrderOf, listGroupingOf, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
-import { groupAbove, groupOfKey, MADE_MARK_MS, rowKey, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
+import { entryGroupValue, entryPlacement, groupOrderOf, listGroupingOf, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
+import { groupAbove, groupOfKey, MADE_MARK_MS, rowKey, taskShown, type GroupValuer, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
@@ -278,6 +278,18 @@ function entryRepeatPreview(d: EntryDeps, at: NewTaskAt, _shown: unknown): Repea
   };
 }
 
+/**
+ * [CMD-29] ADR 212's amendment, point 7: the option the entry row's group gives its new task, as its command works it out
+ * (`entryGroupValue`), for the summary line. `_shown` isn't read: a refresh makes a new valuer, so it is asked again (a
+ * parent's value changed meanwhile), as `entryRepeatPreview`'s.
+ */
+function entryGroupValuer(d: EntryDeps, at: NewTaskAt, group: string | undefined, _shown: unknown): GroupValuer {
+  return async () => {
+    const schema = d.schema.value;
+    return schema ? entryGroupValue(d.core, schema, { view: d.view.value, group, at }) : undefined;
+  };
+}
+
 /** [CMD-29] The entry row's parent drawn, as context if nothing below it matches (an empty pinned view; review F1 of 182e34d). */
 async function drawParent(d: Pick<EntryDeps, 'state' | 'listRows' | 'loadOutline'>) {
   const parent = d.state.entry?.parent ?? null;
@@ -434,11 +446,17 @@ export function createEntry(d: EntryDeps) {
     state.entry = { parent: p, place: placeFor(p, { after: created }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: created, ...inGroupOf(state.entry) }; // B-166: its group, not the heading above it until the task is drawn
   }
 
+  const quickEntry = quickEntryOf(d);
+  return { entryRow, quickEntry, entry: entryKeys(d, place, level.top), startEntry, reopenEntry, followCreated };
+}
+
+/** [CMD-36] What the entry row's quick entry needs, with core's askers for where the row is now (a repeat's plan, the group's option). */
+function quickEntryOf(d: EntryDeps) {
+  const { state } = d;
   /** [CMD-60] The previewer for where the entry row is: a new one when Tab or ⇧Tab moves it, or a refresh lands, so the line is worked out again. */
   const repeatPreview = computed(() => entryRepeatPreview(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, state.outline));
 
-  /** [CMD-36] What the entry row's quick entry needs. */
-  const quickEntry = computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, workdays: d.workdays.value, timeFormat: d.timeFormat.value, repeatPreview: repeatPreview.value }));
-
-  return { entryRow, quickEntry, entry: entryKeys(d, place, level.top), startEntry, reopenEntry, followCreated };
+  /** [CMD-29] The asker of the entry row's group's option: a new one when the row moves, its group changes or a refresh lands. */
+  const groupValue = computed(() => entryGroupValuer(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, state.entry?.group, state.outline));
+  return computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, workdays: d.workdays.value, timeFormat: d.timeFormat.value, repeatPreview: repeatPreview.value, groupValue: groupValue.value }));
 }

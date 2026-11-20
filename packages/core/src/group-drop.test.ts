@@ -10,7 +10,8 @@ import { updateProperty } from './operations/properties';
 import { getView, type View } from './views';
 import { getTask, type Schema } from './query';
 import { inTx } from './tx';
-import { groupDropOf, groupDropText } from './group-drop';
+import { entryGroupValue, groupDropOf, groupDropText, withEntryGroupValue } from './group-drop';
+import type { NewTaskAt } from './typed-tasks';
 
 // [VIEW-18] [TREE-06] ADR 212 decision 4: in a view grouped by a choice property, a drop into another group's rows sets the
 // dropped tasks' own value to that group's ("No value": cleared), in the move's one step.
@@ -200,6 +201,24 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     await registry.run('task.new', ctx, { title: 'Step', group: p('P2') });
     const step = (await liveTasks(t)).find((r) => r.title === 'Step')!.id;
     expect([await priorityOf(step), await ownPriority(step)]).toEqual([p('P2'), null]);
+  });
+
+  it('[CMD-29] ADR 212’s amendment, point 7: the value the summary line shows is the one the command writes, worked out where the row is', async () => {
+    const priority = s.properties.find((x) => x.key === 'priority')!;
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
+    const s2 = await t.schema();
+    const parent = await t.task({ title: 'Parent', props: { priority: p('P2') } });
+    const loose = await t.task({ title: 'Loose' });
+    const shown = (group: string | undefined, at: NewTaskAt) => entryGroupValue(t.ctx, s2, { view: byPriority, group, at });
+    expect(await shown(p('P2'), { kind: 'below', after: loose })).toEqual({ key: priority.key, option: p('P2') });
+    expect(await shown(p('P2'), { kind: 'top' })).toEqual({ key: priority.key, option: p('P2') });
+    expect(await shown(p('P2'), { kind: 'subtask', parent })).toBeUndefined(); // it inherits P2 anyway
+    expect(await shown(p('P1'), { kind: 'subtask', parent })).toEqual({ key: priority.key, option: p('P1') });
+    expect(await shown('', { kind: 'top' })).toBeUndefined(); // "No value"
+    expect(await shown(undefined, { kind: 'top' })).toBeUndefined();
+    expect(await entryGroupValue(t.ctx, s2, { view: undefined, group: p('P2'), at: { kind: 'top' } })).toBeUndefined();
+    const typed = { tags: [], props: { priority: p('P1') } };
+    expect(withEntryGroupValue(typed, { key: priority.key, option: p('P2') })).toBe(typed); // a value typed wins
   });
 
   it('[CMD-29] [VIEW-18] a new top-level task’s entry row is drawn in the group the view’s rules give it, “No value” without one', async () => {
