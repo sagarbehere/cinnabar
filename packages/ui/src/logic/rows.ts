@@ -126,6 +126,18 @@ function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   return rows;
 }
 
+/**
+ * [VIEW-18] ADR 212: the group of something drawn above `rows[index]` (a drop line, the entry row): the nearest heading
+ * above it says; none outside a group, or under the "At a time" section's heading.
+ */
+export function groupAbove(rows: readonly ListRow[], index: number): string | undefined {
+  for (let i = index - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (r?.kind === 'heading') return r.taskId === undefined ? r.group : undefined;
+  }
+  return undefined;
+}
+
 /** Whether `el` is in the task list (`TaskList.vue`'s tree): a press there types ahead ([CMD-28]), a drag over it drops on a row (R-256). */
 export const inTaskList = (el: Pick<Element, 'closest'> | null | undefined): boolean => el?.closest('[role=tree]') != null;
 

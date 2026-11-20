@@ -115,8 +115,8 @@ function endDrag(d: DragDeps): Promise<void> {
     const over = drag.over; // as the decision before this job left it
     if (drag.cancelled || !over) return;
     if (over.kind === 'list') {
-      const { targetId, placement } = over.drop;
-      return d.runNow('task.dropOnTask', { args: { taskIds: drag.ids, targetId, placement }, target: d.on(drag.ids) });
+      const { targetId, placement, group } = over.drop;
+      return d.runNow('task.dropOnTask', { args: { taskIds: drag.ids, targetId, placement, ...(group === undefined ? {} : { group }) }, target: d.on(drag.ids) }); // [VIEW-18] ADR 212
     }
     d.state.selection = drag.ids;
     return d.runNow('task.moveTo', { args: { view: over.viewId }, target: d.on(drag.ids) });

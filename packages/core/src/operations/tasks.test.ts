@@ -630,7 +630,7 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     ['[TREE-15] [DROP-11] a drop on the top level of subtasks of many tasks, their flags kept as their own', async (t, ids) => {
       await inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { someday: true } })); // inherited by each subtask
       const subs = (await storedRows(t, 'task')).flatMap((r) => (r.parent_id && ids.includes(String(r.parent_id)) ? [String(r.id)] : []));
-      return inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: subs, target: ids[0]!, placement: 'after', view: undefined }));
+      return inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: subs, target: ids[0]!, placement: 'after', view: undefined })));
     }],
     ['[AGENT-16] tags cleared', async (t, ids) => {
       await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids, add: ['work', 'home'] }));

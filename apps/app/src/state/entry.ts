@@ -1,7 +1,7 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
-import { dateGroupOrder, entryPlacement, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
-import { MADE_MARK_MS, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
+import { entryPlacement, groupOrderOf, listGroupingOf, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
+import { groupAbove, MADE_MARK_MS, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
@@ -41,22 +41,28 @@ export interface EntryDeps {
 }
 
 /**
- * [CMD-29] [VIEW-18] The row a new top-level task's entry row follows in a view grouped by a date, the task landing in
- * `day`'s group: the group's heading (`first`) or its last row; a group not drawn yet, where it will be drawn (after the
- * groups before it in core's `dateGroupOrder`), its heading coming with the task.
+ * [CMD-29] [VIEW-18] The row a new top-level task's entry row follows in a grouped view, the task landing in `group`
+ * (a date's day, or a choice property's option, ADR 212): the group's heading (`first`) or its last row; a group not
+ * drawn yet, where it will be drawn (after the groups before it in core's `groupOrderOf`), its heading coming with the task.
  */
-function inDateGroup(rows: readonly ListRow[], day: string, place: EntryPlace): string | null {
+function inGroup(rows: readonly ListRow[], group: string, place: EntryPlace, groupOrder: (a: string, b: string) => number): string | null {
   let before: string | null = null; // the last row of the groups that come before it
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i] as ListRow;
     if (row.kind === 'heading' && row.group !== undefined) {
-      const order = dateGroupOrder(row.group, day);
+      const order = groupOrder(row.group, group);
       if (order > 0) return before;
       if (order === 0 && place === 'first') return row.key;
     }
     before = row.key;
   }
   return before;
+}
+
+/** [VIEW-18] ADR 212: the group the entry row is drawn in (after the row `anchorKey`), as a drop line reads its own (`groupAbove`). */
+function drawnGroup(row: { anchorKey: string | null } | null, rows: readonly ListRow[]): string | undefined {
+  if (!row) return undefined;
+  return groupAbove(rows, row.anchorKey === null ? 0 : rows.findIndex((r) => r.key === row.anchorKey) + 1);
 }
 
 /** [CMD-29] Where the entry row goes on a level and where it is drawn. */
@@ -80,6 +86,7 @@ function entryPlace(d: EntryDeps, group: () => string | undefined) {
     }
   }
 
+  const listGrouping = () => (d.view.value && d.schema.value ? listGroupingOf(d.view.value, d.schema.value.filter) : undefined);
   /** [CMD-29] Where the entry row goes on a level, as the open view sorts it. */
   const placeFor = (parent: string | null, manual: EntryPlace): EntryPlace => (d.view.value ? entryPlacement(d.view.value, parent, manual) : manual);
   const parentOf = (id: string) => state.rows.get(id)?.parent_id ?? null;
@@ -124,8 +131,8 @@ function entryPlace(d: EntryDeps, group: () => string | undefined) {
   function placedRow(e: EntryRow, rows: readonly ListRow[]) {
     if (typeof e.place === 'object') return afterTask(e, rows, e.place.after);
     if (e.parent !== null) return underParent(e, rows, e.parent);
-    const day = group();
-    if (day !== undefined) return at(inDateGroup(rows, day, e.place), 0); // [VIEW-18] Upcoming's tomorrow, say
+    const landing = group();
+    if (landing !== undefined) return at(inGroup(rows, landing, e.place, groupOrderOf(listGrouping())), 0); // [VIEW-18] Upcoming's tomorrow, say; ADR 212 a priority's
     return e.place === 'first' ? at(null, 0) : at(rows.at(-1)?.key ?? null, 0);
   }
 
@@ -154,9 +161,11 @@ function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>, top: () =
         // ADR 055: like a key, the entry row acts on where the keys before it left the row
         const pin = <A>(ids: string[], args: A) => ({ args, target: d.on(ids), entry: e });
         const at = entryAt(e); // B-138: the place the preview plans for
-        if (at.kind === 'below') return d.runNow('task.newBelow', pin([at.after], { title: t, ...typed }));
-        if (at.kind === 'subtask') return d.runNow('task.newSubtask', pin([at.parent], { title: t, position: at.position, ...typed }));
-        return d.runNow('task.new', pin([], { title: t, position: at.position, ...typed }));
+        const group = drawnGroup(entryRow.value, listRows.value); // [VIEW-18] ADR 212 decision 5: the group the row is drawn in gives the task its value
+        const extra = { ...typed, ...(group === undefined ? {} : { group }) };
+        if (at.kind === 'below') return d.runNow('task.newBelow', pin([at.after], { title: t, ...extra }));
+        if (at.kind === 'subtask') return d.runNow('task.newSubtask', pin([at.parent], { title: t, position: at.position, ...extra }));
+        return d.runNow('task.new', pin([], { title: t, position: at.position, ...extra }));
       }, 'task.new');
     },
     /**
@@ -278,7 +287,7 @@ function newTaskLevel(d: Pick<EntryDeps, 'core' | 'schema' | 'view' | 'state'>) 
       return state.landing.parent;
     },
     top: () => state.landing.parent,
-    /** [VIEW-18] The day of the date group a new top-level task lands in; absent in a view not grouped by a date. */
+    /** [VIEW-18] The group a new top-level task lands in: a date's day, or a choice property's option (ADR 212); absent in a view grouped by neither. */
     group: () => state.landing.group,
   };
 }

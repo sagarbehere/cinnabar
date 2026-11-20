@@ -23,6 +23,7 @@ import type { ChangeSet } from '../tx';
 import { undoable, undoableSeries } from './undoable';
 import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
+import { groupDropOf, groupDropText, withGroupValue } from '../group-drop';
 
 
 /**
@@ -68,6 +69,9 @@ export function addNewTaskCommands(add: Add): void {
     const note = repeat === undefined ? inbox : `${inbox ?? step} · ${repeatsText(repeat)}`; // [CMD-60] the note ends in its repeat
     ctx.notify({ type: 'created', kind: 'task', id, ...(note === undefined ? {} : { note }) });
   }
+  /** [VIEW-18] ADR 212 decision 5: what was typed, with the value of the group the entry row is drawn in (`withGroupValue`). */
+  const typedIn = async (ctx: RunContext, args: { values?: QuickValues; group?: string }, parentId: string | null) =>
+    withGroupValue(ctx.core, await ctx.schema(), { view: ctx.view, group: args.group, values: args.values, parentId });
   /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
   const newTopLevel = async (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>
     newTask(ctx, 'New task', { ...(await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'top' }, { title, values })), ...(position ? { position } : {}) });
@@ -76,7 +80,7 @@ export function addNewTaskCommands(add: Add): void {
     lingers: false,
     title: 'New task',
     keys: [{ keys: 'Mod+N' }],
-    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title, args.position, args.values) : ui(ctx).promptNewTask('task')),
+    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title, args.position, await typedIn(ctx, args, null)) : ui(ctx).promptNewTask('task')),
   });
   add({
     id: 'task.newBelow',
@@ -87,8 +91,10 @@ export function addNewTaskCommands(add: Add): void {
     run: async (ctx, args) => {
       const one = ctx.selection.length === 1 ? (ctx.selection[0] as string) : null;
       if (!args?.title) return ui(ctx).promptNewTask(one ? 'below' : 'task');
-      if (!one) return newTopLevel(ctx, args.title, undefined, args.values);
-      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'below', after: one }, { title: args.title, values: args.values });
+      if (!one) return newTopLevel(ctx, args.title, undefined, await typedIn(ctx, args, null));
+      const sibling = await getTask(ctx.core, await ctx.schema(), one);
+      const values = await typedIn(ctx, args, sibling?.parent_id ?? null);
+      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'below', after: one }, { title: args.title, values });
       return newTask(ctx, 'New task', { ...input, position: { after: one } });
     },
   });
@@ -101,7 +107,8 @@ export function addNewTaskCommands(add: Add): void {
     run: async (ctx, args) => {
       if (!args?.title) return ui(ctx).promptNewTask('subtask');
       // [CMD-19] The parent's first subtask unless told otherwise ([CMD-29]).
-      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'subtask', parent: ctx.selection[0] as string }, { title: args.title, values: args.values });
+      const parent = ctx.selection[0] as string;
+      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'subtask', parent }, { title: args.title, values: await typedIn(ctx, args, parent) });
       return newTask(ctx, 'New subtask', { ...input, position: args.position ?? 'first' });
     },
   });
@@ -311,7 +318,13 @@ export function addPinAndDragCommands(add: Add): void {
     lingers: true,
     title: 'Move by dragging',
     palette: false,
-    run: (ctx, { taskIds, targetId, placement }) =>
-      undoable(ctx, 'Move', (tx) => dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, view: ctx.view, drawn: ctx.drawn })), // [TREE-06]
+    run: async (ctx, { taskIds, targetId, placement, group }) => {
+      // [VIEW-18] ADR 212 decision 4: dropped into a choice property's group, the tasks take its value; the toast says so
+      const into = group === undefined ? undefined : groupDropOf(await ctx.schema(), ctx.view, group);
+      let set: string[] = [];
+      await undoable(ctx, () => (into && set.length ? groupDropText(into) : 'Move'), async (tx) => {
+        set = await dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, view: ctx.view, drawn: ctx.drawn, into }); // [TREE-06]
+      });
+    },
   });
 }

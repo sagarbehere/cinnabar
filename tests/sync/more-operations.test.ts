@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { asChanged } from '../../packages/core/src/changed';
 import { exportData } from '../../packages/core/src/export';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { seedThenRepair, addMockProperties, createTestCore, liveTasks, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
+import { seedThenRepair, addMockProperties, createTestCore, liveTasks, optionId, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
+import { groupDropOf } from '../../packages/core/src/group-drop';
 import { importData } from '../../packages/core/src/operations/import';
 import { setMorningTime, setPProperty, setTimeFormat, setWeekStart } from '../../packages/core/src/operations/settings';
 import { createTask, dropTasks, editTaskInRow, moveAmongSiblings, reopenTasks, updateTask, updateTasks } from '../../packages/core/src/operations/tasks';
@@ -81,10 +82,32 @@ describe('tasks', () => {
     const [a, b] = [await mac.task({ title: 'A' }), await mac.task({ title: 'B' })];
     await sync.settled();
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, (tx) => dropTasks(tx, mac.ctx, { ids: [a], target: b, placement: 'inside', view: undefined }));
+      await inTx(mac.ctx, async (tx) => void (await dropTasks(tx, mac.ctx, { ids: [a], target: b, placement: 'inside', view: undefined })));
       await runOp(phone, updateTask, { id: a, patch: { title: 'A, renamed' } });
     });
     expect(await same((t) => readTask(t, a))).toMatchObject({ title: 'A, renamed', parent_id: b });
+  });
+
+  it('[SYNC-06] [TREE-06] [VIEW-18] ADR 212: one task dropped into P1’s group on one device and P3’s on the other at once: one group on both, its move kept', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await addMockProperties(mac);
+    await sync.settled();
+    const s = await mac.schema();
+    const p = (label: string) => optionId(s, 'priority', label);
+    const a = await mac.task({ title: 'A', props: { priority: p('P2') } });
+    const b = await mac.task({ title: 'B', props: { priority: p('P1') } });
+    const c = await mac.task({ title: 'C', props: { priority: p('P3') } });
+    await sync.settled();
+    const byPriority = { group_by: { by: 'field', field: 'priority' } };
+    const into = async (t: TestCore, label: string) => groupDropOf(await t.schema(), byPriority, p(label));
+    const [toP1, toP3] = [await into(mac, 'P1'), await into(phone, 'P3')];
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, async (tx) => void (await dropTasks(tx, mac.ctx, { ids: [a], target: b, placement: 'after', view: undefined, into: toP1 })));
+      await inTx(phone.ctx, async (tx) => void (await dropTasks(tx, phone.ctx, { ids: [a], target: c, placement: 'after', view: undefined, into: toP3 })));
+    });
+    const onBoth = await same(async (t) => (await readTask(t, a)).priority);
+    expect([p('P1'), p('P3')]).toContain(onBoth); // the later write's value, the same on both
   });
 
   it('[SYNC-06] [CMD-09] a task moved up while the other device moves its neighbour down: one order on both, each moved', async () => {

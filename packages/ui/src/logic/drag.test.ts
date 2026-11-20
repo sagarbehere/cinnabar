@@ -1,7 +1,7 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { draggedSubtree, listDropAt } from './drag';
-import type { ListRow } from './rows';
+import { groupAbove, type ListRow } from './rows';
 
 const item = (id: string, depth: number): OutlineItem => ({ id, depth, dimmed: false }) as OutlineItem;
 const task = (id: string, depth: number): ListRow => ({ kind: 'task', key: id, id, depth, item: item(id, depth), hasChildren: false, expanded: true });
@@ -60,3 +60,26 @@ describe('a drop and the "At a time" section ([VIEW-20], ADR 203)', () => {
     expect(listDropAt(withSection, { gap: 3, hovered: 3, depth: 0, byHand: false, dragged: new Set(['call']), ids: new Set(['call']) })).toMatchObject({ siblings: 'sorted' });
   });
 });
+
+describe('a drop in a grouped list (ADR 212)', () => {
+  // Grouped by priority: P1's rows, P2's, then "No value"; the headings carry the group's option ('' none), no task.
+  const grouped: ListRow[] = [
+    { kind: 'heading', key: 'h:o-p1', title: 'P1', group: 'o-p1' }, task('a', 0), task('b', 0),
+    { kind: 'heading', key: 'h:o-p2', title: 'P2', group: 'o-p2' }, task('c', 0),
+    { kind: 'heading', key: 'h:', title: 'No value', group: '' }, task('d', 0),
+  ];
+  const drop = (gap: number, byHand = true) => listDropAt(grouped, { gap, hovered: gap, depth: 0, byHand, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']) });
+
+  it('[TREE-06] [VIEW-18] carries the group its line is drawn in: among a group’s rows, at its end, under “No value”', () => {
+    expect(drop(4)).toMatchObject({ targetId: 'c', placement: 'before', group: 'o-p2' }); // above C, under P2's heading
+    expect(drop(7)).toMatchObject({ targetId: 'd', group: '' }); // the list's end: No value
+    expect(drop(4, false)).toMatchObject({ placement: 'inside', targetId: 'c', group: 'o-p2' }); // sorted: only inside, its group
+    expect(groupAbove(grouped, 0)).toBeUndefined(); // above every heading
+  });
+
+  it('[TREE-06] a list whose headings are tasks’ (top-level task) or the “At a time” section carries no group', () => {
+    expect(at(6, 2)).not.toHaveProperty('group');
+    expect(groupAbove([{ kind: 'heading', key: 'h:times', title: 'At a time' }, task('x', 0)], 2)).toBeUndefined();
+  });
+});
+

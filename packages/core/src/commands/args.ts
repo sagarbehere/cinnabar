@@ -31,9 +31,9 @@ type PropertyArgs = { id: PropId; value: unknown } | { id: PropId; toggle: strin
 
 export interface CommandArgs {
   'palette.open': undefined;
-  'task.new': { title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined;
-  'task.newBelow': { title: string; values?: QuickValues } | undefined;
-  'task.newSubtask': { title: string; position?: 'first' | 'last'; values?: QuickValues } | undefined;
+  'task.new': { title: string; position?: 'first' | 'last'; values?: QuickValues; /** [VIEW-18] ADR 212: the group the entry row is drawn in. */ group?: string } | undefined;
+  'task.newBelow': { title: string; values?: QuickValues; /** [VIEW-18] ADR 212: the group the entry row is drawn in. */ group?: string } | undefined;
+  'task.newSubtask': { title: string; position?: 'first' | 'last'; values?: QuickValues; /** [VIEW-18] ADR 212: the group the entry row is drawn in. */ group?: string } | undefined;
   'selection.down': undefined;
   'selection.up': undefined;
   'selection.extendDown': undefined;
@@ -100,7 +100,7 @@ export interface CommandArgs {
   'view.pin': undefined;
   'task.pinAsView': { groupId: string | null } | undefined;
   'group.create': { name: string };
-  'task.dropOnTask': { taskIds: string[]; targetId: string; placement: DropPlacement };
+  'task.dropOnTask': { taskIds: string[]; targetId: string; placement: DropPlacement; /** [VIEW-18] ADR 212: the group the drop line is in, a choice property's option ('' none). */ group?: string };
   'tag.show': { tag: string } | undefined;
   'tag.rename': { from: string; to: string; merge?: boolean };
   'tag.delete': { tag: string };

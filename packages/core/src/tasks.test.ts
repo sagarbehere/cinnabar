@@ -492,11 +492,11 @@ describe('several tasks at once (OQ-20, ADR 081)', () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'B', 'C', 'S', 'T']);
     const abc = [id.C as string, id.A as string, id.B as string];
-    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.T as string, placement: 'after', view: undefined }));
+    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: abc, target: id.T as string, placement: 'after', view: undefined })));
     expect(await childTitles(t, null)).toEqual(['S', 'T', 'A', 'B', 'C']);
-    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.S as string, placement: 'before', view: undefined }));
+    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: abc, target: id.S as string, placement: 'before', view: undefined })));
     expect(await childTitles(t, null)).toEqual(['A', 'B', 'C', 'S', 'T']);
-    await expect(inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: abc, target: id.A as string, placement: 'before', view: undefined }))).rejects.toThrow('A task can’t be dropped onto itself.');
+    await expect(inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: abc, target: id.A as string, placement: 'before', view: undefined })))).rejects.toThrow('A task can’t be dropped onto itself.');
   });
 
   it('[CMD-11] several tasks moved to a task become its last subtasks in order, each with a key of its own', async () => {
@@ -530,10 +530,10 @@ describe('moving among siblings ([CMD-09], ADR 081)', () => {
     const id = await tops(t, ['A', 'B', 'C']);
     await inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.C as string, direction: -1, view: undefined }));
     expect(await childTitles(t, null)).toEqual(['A', 'C', 'B']);
-    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id.A as string], target: id.B as string, placement: 'after', view: undefined }));
+    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: [id.A as string], target: id.B as string, placement: 'after', view: undefined })));
     expect(await childTitles(t, null)).toEqual(['C', 'B', 'A']);
     const byTitle = { sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } };
-    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id.A as string], target: id.C as string, placement: 'before', view: byTitle }));
+    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: [id.A as string], target: id.C as string, placement: 'before', view: byTitle })));
     expect([await childTitles(t, null), await childTitles(t, id.C as string)]).toEqual([['C', 'B'], ['A']]); // [TREE-06] only the parent changes
   });
 

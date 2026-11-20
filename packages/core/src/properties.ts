@@ -100,7 +100,8 @@ export async function previewTypeChange(ctx: CoreContext, schema: Schema, id: Pr
   const rawSqlViews = storedAlike(p.type, to) ? [] : (await loadViews(ctx)).filter((v) => sqlUsesKey(v, key)).map((v) => v.name);
   const rawSql = rawSqlViews.length ? `${pluralForm(rawSqlViews.length, 'This view uses', 'These views use')} \`${key}\` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.` : null;
   // [VIEW-18] ADR 212: a property that stops being a choice can't group a view: those grouped by it will need repair
-  const groupedViews = groupsByProperty({ type: to }) ? [] : (await loadViews(ctx)).filter((v) => storedGroupField(v.group_by) === key).map((v) => v.name);
+  const groupedViews = !groupsByProperty(p) || groupsByProperty({ type: to }) ? [] : // review N2 of 7828c1a: only one that can group now and won't
+    (await loadViews(ctx)).filter((v) => storedGroupField(v.group_by) === key).map((v) => v.name);
   const grouped = groupedViews.length ? `${pluralForm(groupedViews.length, 'This view is', 'These views are')} grouped by \`${key}\` and will need repair: ${groupedViews.join(', ')}.` : null;
   return { type: to, values: rows.length, failures, safe: isSafeTypeChange(p.type, to), rawSql, grouped };
 }

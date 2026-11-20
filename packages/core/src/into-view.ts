@@ -22,7 +22,7 @@ import type { CopyEdits, Tx } from './tx';
 import type { Row } from '@cinnabar/storage/adapter';
 import { repeatingCompletionsTx } from './completions';
 import { editedGroups } from './date-group';
-import { groupFieldOf } from './grouping';
+import { groupFieldOf, groupPropertyOf } from './grouping';
 import { shownDate } from './shown-date';
 import { readAheadTx } from './chunks';
 import { groupBy } from './group-by';
@@ -38,10 +38,13 @@ export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): bool
   return newTaskPlan(schema, view, blankTaskRow(ctx)).ok;
 }
 
-/** [CMD-29] Where a new top-level task lands in a view: its parent (null: the top level) and, in a view grouped by a date, its group's day ('': no date). */
+/**
+ * [CMD-29] Where a new top-level task lands in a view: its parent (null: the top level) and, in a grouped view, its group:
+ * a date's day ('': no date), or a choice property's option ('': none; ADR 212).
+ */
 export interface NewTaskPlace {
   parent: string | null;
-  /** Absent in a view not grouped by a date field. */
+  /** Absent in a view grouped by neither. */
   group?: string;
 }
 
@@ -54,6 +57,11 @@ export async function newTaskPlace(ctx: CoreContext, schema: Schema, view: View)
   if (!isDropTarget(ctx, schema, view)) return { parent: null };
   const changes = await newTaskChanges(ctx, schema, { view, task: { title: '' } });
   const parent = parentAfter(changes, null);
+  const property = groupPropertyOf(view, schema.filter);
+  if (property) { // [VIEW-18] ADR 212: the option its rules set (a view's own add rule, say), as `createTask` writes it
+    const set = (await planNewTask(ctx, schema, { input: { title: '' }, changes })).values.props?.[property.key];
+    return { parent, group: typeof set === 'string' && (property.options ?? []).some((o) => o.id === set) ? set : '' };
+  }
   const field = groupFieldOf(view);
   if (field === undefined) return { parent };
   const { values } = await planNewTask(ctx, schema, { input: { title: '' }, changes });

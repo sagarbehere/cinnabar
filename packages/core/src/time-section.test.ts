@@ -143,11 +143,11 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
     const drawn: DrawnRow[] = [{ kind: 'heading' }, { kind: 'task', id: id('timed'), depth: 0, timed: true }, { kind: 'task', id: id('timed'), depth: 0 }, { kind: 'task', id: id('plain'), depth: 0 }, { kind: 'task', id: id('other'), depth: 0 }];
     const view = { sort: { kind: 'manual', times: 'asc' } };
     const placed = async () => (await liveTasks(t)).map((r) => [r.title, r.parent_id === null ? null : r.parent_id === id('plain') ? 'plain' : 'timed', r.order_key]);
-    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id('other')], target: id('timed'), placement: 'before', view, drawn }));
+    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: [id('other')], target: id('timed'), placement: 'before', view, drawn })));
     const before = new Map((await placed()).map(([title, parent, key]) => [title, { parent, key }]));
     expect(before.get('other')?.parent).toBeNull(); // a sibling, before "timed" in the tree
     expect(String(before.get('other')?.key) < String(before.get('timed')?.key)).toBe(true);
-    await inTx(t.ctx, (tx) => dropTasks(tx, t.ctx, { ids: [id('timed')], target: id('plain'), placement: 'before', view, drawn }));
+    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: [id('timed')], target: id('plain'), placement: 'before', view, drawn })));
     expect(new Map((await placed()).map(([title, parent]) => [title, parent])).get('timed')).toBe('plain'); // dragged from the section: inside
   });
 

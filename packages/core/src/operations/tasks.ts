@@ -28,6 +28,7 @@ import { getView } from '../views';
 import { reopenedSeries, type Reopened } from '../reopened-series';
 import { NO_REPEAT, stillRepeats } from '../recurrence';
 import { statusOf } from '../status';
+import { intoGroup, writeGroupValue, type GroupDrop } from '../group-drop';
 
 export type { CreateTask } from '../typed-tasks';
 
@@ -111,10 +112,13 @@ export async function moveTasks(
 /**
  * [TREE-06] [CMD-08] Drops the tasks before, after or inside the target, as one block in tree order;
  * where the view's sort isn't manual, or a task of the "At a time" section is dropped, only inside (ADR 081, [VIEW-20]).
+ * [VIEW-18] ADR 212 decision 4: `into`, a group of a view grouped by a choice property: the dropped tasks whose value isn't
+ * the group's take it, in the same step (`intoGroup`). Returns the tasks whose value it set.
  */
 export async function dropTasks(
-  tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; target: string; placement: DropPlacement; view: Sorted | undefined; drawn?: readonly DrawnRow[] | undefined },
-): Promise<void> {
+  tx: Tx, ctx: CoreContext,
+  input: { ids: readonly string[]; target: string; placement: DropPlacement; view: Sorted | undefined; drawn?: readonly DrawnRow[] | undefined; into?: GroupDrop | undefined },
+): Promise<string[]> {
   if (input.ids.includes(input.target)) throw new CoreError('A task can’t be dropped onto itself.');
   // [TREE-06] [VIEW-20] A task drawn in the "At a time" section is placed by its time: dropped, only its parent changes. Where it lands
   // beside one is the drop line's (ui's `listDropAt`), which places nothing between section rows; the target may be a section
@@ -122,7 +126,10 @@ export async function dropTasks(
   const timedIds = input.drawn ? drawnTimedAll(input.drawn) : new Set<string>(); // one pass (review N2 of e5399a9)
   const byTime = input.ids.some((id) => timedIds.has(id));
   const plan = await planListDrop(ctx, input.target, byTime ? 'inside' : input.placement, input.view);
+  const grouped = input.into && await intoGroup(ctx, input.into, input.ids, { block: await movingBlock(ctx, input.ids, input.drawn), parent: plan.parentId }); // read before the move
   await moveTasks(tx, ctx, { ids: input.ids, parent: plan.parentId, position: plan.position, drawn: input.drawn });
+  if (input.into && grouped?.length) await writeGroupValue(tx, ctx, input.into, grouped);
+  return grouped ?? [];
 }
 
 /**

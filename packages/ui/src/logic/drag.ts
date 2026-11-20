@@ -1,7 +1,7 @@
 // Where a dragged task lands in the list ([UI-18], [TREE-06]). Pure: the list gives the gap under
 // the pointer and the depth the pointer asks for; this picks the target and placement.
 import { drawnTimedAll, type DropPlacement } from '@cinnabar/core';
-import type { ListRow } from './rows';
+import { groupAbove, type ListRow } from './rows';
 
 /** [UI-18] Where the ghost sits from the pointer: right of it and above, so the pointer stays on the row under it. */
 export const GHOST_OFFSET = { x: 12, y: -20 };
@@ -17,6 +17,8 @@ export interface ListDrop {
   parentId: string | null;
   /** [TREE-06] [VIEW-20] Whether a drop here may land between siblings (else only the parent changes), and if not, why: the drag's hint says it. */
   siblings: true | 'sorted' | 'by time';
+  /** [VIEW-18] ADR 212: the group the line is drawn in, its heading's value (a choice property's option, '' none); absent outside one. */
+  group?: string;
 }
 
 interface Slot {
@@ -95,6 +97,14 @@ function siblingsHere(rows: readonly ListRow[], o: { gap: number; hovered: numbe
  * pointer" (`hovered`) is possible.
  */
 export function listDropAt(
+  rows: readonly ListRow[], o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string>; ids: ReadonlySet<string> },
+): ListDrop | null {
+  const drop = dropAt(rows, o);
+  const group = drop ? groupAbove(rows, drop.line.index) : undefined;
+  return drop && group !== undefined ? { ...drop, group } : drop;
+}
+
+function dropAt(
   rows: readonly ListRow[], o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string>; ids: ReadonlySet<string> },
 ): ListDrop | null {
   const list = slots(rows, o.dragged);
