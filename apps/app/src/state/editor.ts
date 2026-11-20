@@ -57,7 +57,7 @@ function editorPreview(d: EditorDeps) {
 
   let previewTimer: ReturnType<typeof setTimeout> | undefined;
   let previewRun = 0;
-  /** [UI-21] The preview's rows: the first matches, each with its chips as one line. */
+  /** [UI-21] The preview's rows: the first matches, each with its chips as one line, under the list's group headings (ADR 212's amendment, point 8). */
   async function showPreview(ed: OpenEditor, s: Schema, draft: ViewDraft, run: number) {
     const grouped = { group_by: draft.group_by }; // ADR 212's amendment, point 8: grouped as the list will be
     const grouping = listGroupingOf(grouped, s.filter);

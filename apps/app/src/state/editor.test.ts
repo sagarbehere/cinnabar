@@ -22,6 +22,24 @@ describe('the view editor (ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
+  it('[UI-21] [VIEW-18] ADR 212’s amendment, point 8: the draft’s grouping draws the preview under the list’s headings, in its order; none once ungrouped (review F1 of 415a7dd)', async () => {
+    const { store, core } = await inboxWith([]);
+    await store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
+    const options = (await core.schema()).properties.find((p) => p.key === 'priority')!.options!;
+    for (const [title, label] of [['Plan trip', 'P2'], ['Book train', undefined], ['Pack', 'P1']] as const) {
+      const option = options.find((o) => o.label === label)?.id;
+      await core.task({ title, inbox: true, ...(option ? { props: { priority: option } } : {}) });
+    }
+    await store.idle();
+    await store.run('view.edit');
+    const lines = () => store.state.editor?.preview?.rows.map((r) => (r.kind === 'heading' ? `# ${r.title}` : r.title));
+    await expect.poll(() => store.state.editor?.preview?.count).toBe(3);
+    store.editorSession.value!.setGroup('property:priority');
+    await expect.poll(lines).toEqual(['# P1', 'Pack', '# P2', 'Plan trip', '# No value', 'Book train']);
+    store.editorSession.value!.setGroup('');
+    await expect.poll(() => lines()?.filter((l) => l.startsWith('# '))).toEqual([]);
+  });
+
   it('[UI-21] [SYNC-03] a task added elsewhere while the editor is open reaches its preview', async () => {
     const { store, core } = await inboxWith(['Plan trip']);
     await store.run('view.edit');
