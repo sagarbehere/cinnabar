@@ -17,7 +17,7 @@ defineProps<{
     <span>{{ summary }}</span>
     <template v-if="grouping">
       <span aria-hidden="true">·</span>
-      <CommandButton command="view.groupBy" class="pill-group bare-button">{{ grouping }}</CommandButton>
+      <CommandButton command="view.groupBy" class="pill-group bare-button press-box">{{ grouping }}</CommandButton>
     </template>
   </div>
 </template>
@@ -48,6 +48,7 @@ defineProps<{
 
 /* the grouping: the pill's text, a button by its pointer and its underline on hover */
 .pill-group {
+  display: inline-flex; /* [UI-32] `.press-box`'s box, a finger's press under one */
   flex-shrink: 0;
   font: inherit;
   color: inherit;

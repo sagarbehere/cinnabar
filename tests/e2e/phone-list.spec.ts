@@ -27,7 +27,7 @@ test('@phone [UI-24] [UI-87] "⋯" has the view’s menu in place of the header�
   await expect(more(page)).toHaveCount(1); // one view menu, at the top right
   await expect(page.getByRole('button', { name: /^Quick filter/ })).toHaveCount(0);
   await more(page).tap();
-  await expect(menu(page).getByRole('menuitem')).toHaveText([/Edit view…/, /Quick filter/, /^Select$/, /^Collapse all/, /^Expand all/, /Reset view to default/, /Unpin from sidebar/, /Delete view/]); // nothing to undo yet
+  await expect(menu(page).getByRole('menuitem')).toHaveText([/Edit view…/, /Group by…/, /Quick filter/, /^Select$/, /^Collapse all/, /^Expand all/, /Reset view to default/, /Unpin from sidebar/, /Delete view/]); // nothing to undo yet
   await page.goBack(); // Back closes the menu first
   await expect(menu(page)).toBeHidden();
   await expect(title(page)).toHaveText('Today');

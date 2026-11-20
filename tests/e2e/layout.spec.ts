@@ -43,26 +43,29 @@ test.describe('layout', () => {
     expect(await css(title, 'font-size')).toBe(`${atDefaultSize(38)}px`); // [UI-94]
     expect(await css(title, 'font-family')).toMatch(/Newsreader/);
     await expect(page.getByText('Sunday, 27 September')).toBeVisible();
-    // The pill only shows the filter (ADR 030): not a button.
-    await expect(page.getByTitle('Filter: open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task')).toBeVisible();
+    // The pill shows the filter (ADR 030): not a button, but for its grouping (ADR 212's amendment, point 11).
+    await expect(page.getByTitle('Filter: open · (do ≤ today | due ≤ today | deadline ≤ today)')).toBeVisible();
     await expect(page.getByRole('button', { name: /^open ·/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'by top-level task' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'View actions' })).toBeVisible(); // [UI-04] ADR 188: the view's menu
   });
 
   test('[VIEW-04] every view shows its filter', async ({ app: page }) => {
-    const expected: Record<string, string> = {
-      Inbox: 'open · inbox · no do · no tags · !someday',
-      Today: 'open · (do ≤ today | due ≤ today | deadline ≤ today) · by top-level task',
-      Upcoming: 'open · do > today · by do date',
-      Anytime: 'open · no do · !someday · by top-level task',
-      Someday: 'open · someday · by top-level task',
-      Logbook: 'done',
-      'All tasks': 'all tasks · by top-level task', // [VIEW-15]
+    const expected: Record<string, [string, string | null]> = { // the filter, and the grouping's button (ADR 212's amendment, point 11)
+      Inbox: ['open · inbox · no do · no tags · !someday', null],
+      Today: ['open · (do ≤ today | due ≤ today | deadline ≤ today)', 'by top-level task'],
+      Upcoming: ['open · do > today', 'by do date'],
+      Anytime: ['open · no do · !someday', 'by top-level task'],
+      Someday: ['open · someday', 'by top-level task'],
+      Logbook: ['done', null],
+      'All tasks': ['all tasks', 'by top-level task'], // [VIEW-15]
     };
-    for (const [n, [name, summary]] of Object.entries(expected).entries()) {
+    for (const [n, [name, [summary, grouping]]] of Object.entries(expected).entries()) {
       await page.keyboard.press(`${mod}+${n + 1}`);
       await expect(screenTitle(page)).toHaveText(name);
-      await expect(page.getByTitle(`Filter: ${summary}`, { exact: true })).toBeVisible();
+      const pill = page.getByTitle(`Filter: ${summary}`, { exact: true });
+      await expect(pill).toBeVisible();
+      await expect(pill.getByRole('button')).toHaveText(grouping === null ? [] : [grouping]);
     }
   });
 
