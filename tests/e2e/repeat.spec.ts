@@ -39,6 +39,8 @@ test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it woul
   await page.keyboard.press('Escape');
   await page.keyboard.press(`${mod}+z`); // the removal undone: it repeats again
   await queueIdle(page); // the undo and its refresh done: at load 40 they outlasted the expect's wait (FLAKY in the full run of bb409a7)
+  // the change signal can arrive after the queue is idle (FLAKY again in the full run of 1fd13fc, load 40): its row says it repeats once reloaded
+  await expect(row(page, TASK).getByRole('img', { name: /^Repeats every Mon/ })).toBeVisible();
   await page.keyboard.press(`${mod}+k`);
   await page.keyboard.type('Skip this one');
   await expect(page.getByRole('option', { name: 'Skip this one' })).toBeVisible(); // the palette's list follows the row the refresh loaded

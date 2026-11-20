@@ -48,8 +48,9 @@ describe('the serial queue (ADR 053)', () => {
     expect(log).toEqual(['key', 'submit', 'end', 'key done', 'esc']);
     expect(report).toHaveBeenCalledWith(expect.objectContaining({ message: 'refused' }), 'Bad');
     await expect(inner[2]).rejects.toThrow('mine'); // enqueueOrThrow's error is its caller's
-    runner.enqueue(() => void log.push('after')); // outside a dispatch: the queue's tail again
+    const after = runner.enqueue(() => void log.push('after')); // outside a dispatch: the queue's tail again
     await runner.settled();
+    await after;
     expect(log.at(-1)).toBe('after');
   });
 
