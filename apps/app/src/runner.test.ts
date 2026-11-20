@@ -25,6 +25,34 @@ describe('the serial queue (ADR 053)', () => {
     expect(log).toEqual(['a', 'b']);
   });
 
+  it('[CMD-28] [CMD-47] B-160: what a dispatch inside a job queues runs in that job’s turn, in order, before jobs queued earlier behind it; a failure is reported, or the caller’s', async () => {
+    const log: string[] = [];
+    const report = vi.fn();
+    const runner = createRunner({ report, busy: noBusy });
+    let inner: Promise<unknown>[] = [];
+    const key = runner.enqueue(async () => {
+      log.push('key');
+      await runner.within(() => { // as the entry row's Enter, dispatched at the key's turn, queues its task and its end
+        inner = [
+          runner.enqueue(() => void log.push('submit')),
+          runner.enqueue(() => { throw new Error('refused'); }, 'Bad'),
+          runner.enqueueOrThrow(() => { throw new Error('mine'); }, 'Thrown'),
+          runner.enqueue(() => void log.push('end')),
+        ];
+      });
+      log.push('key done');
+    });
+    const esc = runner.enqueue(() => void log.push('esc')); // pressed after the key, queued while it waited
+    await key;
+    await esc;
+    expect(log).toEqual(['key', 'submit', 'end', 'key done', 'esc']);
+    expect(report).toHaveBeenCalledWith(expect.objectContaining({ message: 'refused' }), 'Bad');
+    await expect(inner[2]).rejects.toThrow('mine'); // enqueueOrThrow's error is its caller's
+    runner.enqueue(() => void log.push('after')); // outside a dispatch: the queue's tail again
+    await runner.settled();
+    expect(log.at(-1)).toBe('after');
+  });
+
   it('[CMD-47] `settled` resolves once the queue is empty: after jobs posted by running jobs too, past a failed one; at once when nothing is queued (R-440, review F4 of c18cad5)', async () => {
     const log: string[] = [];
     const report = vi.fn();

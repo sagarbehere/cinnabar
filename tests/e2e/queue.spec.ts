@@ -122,12 +122,14 @@ test.describe('an Esc queued behind the key that opens something', () => {
     }
   });
 
-  test('[CMD-27] [CMD-47] B-160: Enter then Esc, both waiting behind a slow write, keeps the typed task', async ({ app: page }) => {
-    for (const title of ['Order the gate hinges', 'Ring the locksmith']) { // twice (pattern J)
+  test('[CMD-27] [CMD-28] [CMD-47] B-160: Enter then Esc keep the typed task, typed in the open row or typed ahead before it opens, behind a slow write', async ({ app: page }) => {
+    // typed ahead: N, the title, Enter and Esc all wait; the Enter acts in the row at its turn (B-95), its task made before the Esc
+    for (const [title, ahead] of [['Oil the hinges', true], ['Call the glazier', true], ['Order the gate hinges', false], ['Ring the locksmith', false]] as const) { // each twice (pattern J)
+      if (ahead) await holdQueue(page);
       await page.keyboard.press('n');
-      await expect(entryRow(page)).toBeFocused();
-      await page.keyboard.type(title);
-      await holdQueue(page);
+      if (!ahead) await expect(entryRow(page)).toBeFocused();
+      await page.keyboard.type(title); // ahead: for the row N opens (B-58)
+      if (!ahead) await holdQueue(page);
       await page.keyboard.press('Enter');
       await page.keyboard.press('Escape');
       await releaseQueue(page);

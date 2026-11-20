@@ -30,6 +30,12 @@ export interface Runner {
   enqueueOrThrow: <T>(job: () => T | Promise<T>, name: string) => Promise<T>;
   /** Resolves once the queue is empty: every job queued so far, and every job those posted as they ran (R-440). */
   settled: () => Promise<void>;
+  /**
+   * [CMD-28] B-160: inside a job, runs `dispatch` (a key typed ahead acting in its field, B-95), then, still in this
+   * job's turn and in order, the jobs the field's handlers queued as it ran: so they come before the keys pressed after
+   * it (an Enter's new task before a later Esc closes the row), not behind them.
+   */
+  within: (dispatch: () => void) => Promise<void>;
 }
 
 /** ADR 186 decision 2 (dev builds only, `jobCeilings` in `dev.ts`): runs each job in its turn, `name` its report's. */
@@ -43,6 +49,7 @@ export type AroundJob = <T>(name: string, job: () => Promise<T>) => Promise<T>;
  */
 export function createRunner(o: { report: (error: unknown, job: string) => void; busy: BusyClock; around?: AroundJob; after?: () => Promise<void> | void }): Runner {
   let tail: Promise<unknown> = Promise.resolve();
+  const caught = jobsWithin();
   /** `job` in the queue's order, timed from its turn; a failure is `failed`'s, inside the job's turn. */
   function inTurn<T, F>(job: () => T | Promise<T>, name: string, failed: (error: unknown) => F): Promise<T | F> {
     const run = async (): Promise<T | F> => {
@@ -68,6 +75,8 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
         if (shown) o.busy.show('idle');
       }
     };
+    const held = caught.hold(job, failed);
+    if (held) return held;
     const result = tail.then(run);
     // arch-exception(catch-to-fallback): the order of jobs only; the error is `failed`'s (reported, or the caller's through the result)
     tail = result.catch(() => undefined); // a failed job never stops the queue
@@ -84,6 +93,7 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
     enqueueOrThrow: (job, name) => inTurn(job, name, (error): never => {
       throw error;
     }),
+    within: caught.within,
     async settled() {
       for (;;) {
         const seen = tail;
@@ -93,6 +103,45 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
     },
   };
   return runner;
+}
+
+/**
+ * [CMD-28] B-160: the runner's `within`: while its dispatch runs, `hold` keeps each job queued, to run once the dispatch
+ * returns, in order, in the current job's turn; outside a dispatch it keeps nothing (the queue's tail takes the job).
+ */
+function jobsWithin() {
+  let held: (() => Promise<void>)[] | null = null;
+  return {
+    /** `job` kept for the dispatch's end, its failure `failed`'s as in its own turn; undefined outside a dispatch. */
+    hold<T, F>(job: () => T | Promise<T>, failed: (error: unknown) => F): Promise<T | F> | undefined {
+      const into = held;
+      if (!into) return undefined;
+      return new Promise<T | F>((resolve, reject) => {
+        into.push(async () => {
+          try {
+            resolve(await job());
+          } catch (error) {
+            try {
+              resolve(failed(error));
+            } catch (rethrown) { // enqueueOrThrow's: the caller's
+              reject(rethrown);
+            }
+          }
+        });
+      });
+    },
+    async within(dispatch: () => void): Promise<void> {
+      const outer = held;
+      const mine: (() => Promise<void>)[] = [];
+      held = mine;
+      try {
+        dispatch();
+      } finally {
+        held = outer;
+      }
+      for (const job of mine) await job();
+    },
+  };
 }
 
 /**

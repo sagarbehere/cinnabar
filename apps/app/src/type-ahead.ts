@@ -36,7 +36,7 @@ let replaying = false;
  * (Enter saves, ↑ ↓ move a picker's choice), and ⌫ or Delete no handler took deletes. With no field by then, the key is
  * dropped ([CMD-28]).
  */
-export const typeAhead = (doc: Document, waitMs: number) => async (what: { text: string } | { press: FieldKeyAhead }): Promise<void> => {
+export const typeAhead = (doc: Document, waitMs: number) => async (what: { text: string } | { press: FieldKeyAhead }, within: (dispatch: () => void) => Promise<void>): Promise<void> => {
   const field = await fieldWithFocus(doc, waitMs);
   if (!field) return;
   // `execCommand` is deprecated but the one way to type into any focused field as the browser does (its input event, its undo), in Chromium and WebKit alike
@@ -44,12 +44,15 @@ export const typeAhead = (doc: Document, waitMs: number) => async (what: { text:
   const shift = what.press.startsWith('Shift+');
   const key = shift ? what.press.slice('Shift+'.length) : what.press;
   const press = new KeyboardEvent('keydown', { key, shiftKey: shift, bubbles: true, cancelable: true });
-  replaying = true;
-  try {
-    field.dispatchEvent(press); // the field's own handlers first (review F5 of c045c61: ⌫ keeping what was recognised as text)
-  } finally {
-    replaying = false;
-  }
+  // B-160: what the field's handlers queue (the entry row's Enter: its new task) runs in this key's turn, before later keys
+  await within(() => {
+    replaying = true;
+    try {
+      field.dispatchEvent(press); // the field's own handlers first (review F5 of c045c61: ⌫ keeping what was recognised as text)
+    } finally {
+      replaying = false;
+    }
+  });
   if (press.defaultPrevented) return;
   if (key === 'Backspace') doc.execCommand('delete'); // a dispatched key does no editing of its own
   else if (key === 'Delete') doc.execCommand('forwardDelete');

@@ -41,6 +41,7 @@ export interface CommandDeps {
   listRows: ComputedRef<readonly DrawnRow[]>;
   enqueue: Runner['enqueue'];
   settled: Runner['settled'];
+  within: Runner['within'];
   changes: Pick<ChangeTracker, 'catchUp' | 'upToDate'>;
   toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
   /** [UI-73] What a failed command says. */
@@ -49,8 +50,11 @@ export interface CommandDeps {
   download: ((name: string, text: string) => Promise<Saved>) | undefined;
   /** [CMD-28] Whether a text field has the focus. */
   textFocused: () => boolean;
-  /** [CMD-28] B-58: types a character, or acts by a key (B-95), in the field a key before it opened, once it has the focus (`type-ahead.ts`). */
-  typeAhead: (what: { text: string } | { press: FieldKeyAhead }) => Promise<void>;
+  /**
+   * [CMD-28] B-58: types a character, or acts by a key (B-95), in the field a key before it opened, once it has the focus
+   * (`type-ahead.ts`); a key's dispatch goes through `within`, the runner's, so what it queues runs in its turn (B-160).
+   */
+  typeAhead: (what: { text: string } | { press: FieldKeyAhead }, within: (dispatch: () => void) => Promise<void>) => Promise<void>;
   /** [CMD-50] Whether the side pane shows something. */
   paneShown: () => boolean;
   /** [CMD-51] Closes the screen in the list's place. */
@@ -280,7 +284,7 @@ export function createCommands(d: CommandDeps) {
         if (afterTyped) burstDropped = true;
         return undefined;
       }
-      if (turn !== 'run') return d.typeAhead('type' in turn ? { text: turn.type } : turn); // [CMD-28] typed for a field that opened first
+      if (turn !== 'run') return d.typeAhead('type' in turn ? { text: turn.type } : turn, d.within); // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = d.registry.commandForKeys(keys, context(target), screenTakes(shownScreen(state, d.paneShown), keys)); // [CMD-51] [UI-83]
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;

@@ -144,7 +144,7 @@ export async function createAppStore(o: AppOptions) {
   const showRepairs = (r: MaintenanceReport) => { const text = repairToast(r); if (text) toasts.show(text); }; // [TREE-09] ADR 086: the repairing device says so
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
   const { problemOf, showProblem } = problemReporter({ titleOf, log: logRaw, show: (text) => toasts.show(text) });
-  const { enqueue, post, enqueueOrThrow, settled, afterEveryJob } = storeQueue(o, state, (error, job) => toasts.show(problemOf(error, job)));
+  const { enqueue, post, enqueueOrThrow, settled, within, afterEveryJob } = storeQueue(o, state, (error, job) => toasts.show(problemOf(error, job)));
 
   // ---------------------------------------------------------------- the list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`)
 
@@ -173,7 +173,7 @@ export async function createAppStore(o: AppOptions) {
   // ---------------------------------------------------------------- commands; what they reach above them is connected below (ADR 159 decision 2)
 
   const { now, on, context, run, runKey, typingAhead, runNow, runNowCreated, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn } = createCommands({
-    state, core, registry, undo, schema, view, listRows, enqueue, settled, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
+    state, core, registry, undo, schema, view, listRows, enqueue, settled, within, changes, toasts, problemOf, download: o.download, textFocused: o.textFocused, typeAhead: o.typeAhead, paneShown, closeScreen,
     lingering: { watch: watchLeaving, lingerIfLeft, lingerIfElsewhere }, openView, selectNow, stopSelecting, loadRows, setExpanded,
   });
   /** [UI-103] R-425: whether the registry offers a command on what is selected now, as the palette and the menus ask it: the panes' Repeat row. */
