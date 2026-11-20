@@ -7,7 +7,7 @@ import { besideGroup, firstOfGroup, groupOfKey, shownAncestors, taskOfKey, type 
 import { watch, type ComputedRef } from 'vue';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
-import { reselect, selectNothing as selectNothingIn } from './selection';
+import { reselect, selectIn } from './selection';
 
 export interface FoldingDeps {
   state: AppState;
@@ -58,34 +58,26 @@ export function createFolding(d: FoldingDeps) {
   }
 
   /**
-   * [CMD-55] ADR 212's amendment (b): folds or unfolds `group` (a heading's click), else the selected row's. A selected row
-   * the fold hides gives its place to the first task drawn below the group, else the last above it, so a key after it acts
-   * on what is shown.
+   * [CMD-55] ADR 212's amendment (b): folds or unfolds `group` (a heading's click), else the pinned row's. What the fold
+   * hides leaves the selection (review F2 of aa39520), the rest stays; the cursor on a hidden row moves to the first task
+   * drawn below the group, else the last above it, selected too when nothing else is, and the phone's selection mode
+   * stays on (R-287), as *Collapse all* does.
    */
-  function foldGroup(folded: boolean, group: string | undefined, t: Pick<Target, 'active'>, view: string): Promise<void> {
+  function foldGroup(folded: boolean, group: string | undefined, t: Pick<Target, 'active' | 'selection'>, view: string): Promise<void> {
     const g = group ?? (t.active ? groupOfKey(t.active) : undefined);
     if (g === undefined) return Promise.resolve();
-    const rows = d.listRows.value; // as drawn before the fold
+    const before = d.listRows.value; // as drawn before the fold
     const kept = changeFold(view, { group: g, folded });
-    if (folded && view === state.viewId && t.active && groupOfKey(t.active) === g) { // the pinned row (ADR 055)
-      const next = besideGroup(rows, g);
-      if (next) selectRow(next);
-      else selectNothingIn(state);
-    }
+    if (!folded || view !== state.viewId) return kept;
+    const after = selectionAfterFold(t, g, { before, now: d.listRows.value, selecting: state.selecting });
+    if (after) reselect(state, d.navigable.value, after.ids, after.active);
     return kept;
   }
 
-  /** [CMD-55] ADR 212's amendment (b): the first task of the next or previous group drawn, from the active row (none: from an end). */
+  /** [CMD-55] ADR 212's amendment (b): the cursor to the next or previous group's first task, as ↓ moves it (review F1 of aa39520: the selection mode keeps its picks). */
   function toGroup(direction: 1 | -1, t: Pick<Target, 'active'>): void {
     const target = firstOfGroup(d.listRows.value, t.active, direction);
-    if (target) selectRow(target);
-  }
-
-  /** One row selected, by its key (a parent drawn in several groups: this copy). */
-  function selectRow(row: Extract<ListRow, { kind: 'task' }>) {
-    state.selection = [row.id];
-    state.activeId = row.key;
-    state.anchor = row.key;
+    if (target) selectIn(state, d.navigable.value, target.key, 'replace');
   }
 
   /** The UI actions a command calls, for its pinned target (ADR 055): ← and →, and the view's two ([CMD-55]), on its view (R-327). */
@@ -102,4 +94,19 @@ export function createFolding(d: FoldingDeps) {
   watch(() => state.entry?.group, (group) => void (group === undefined ? undefined : unfoldGroup(group)), { flush: 'sync' });
 
   return { setExpanded, foldActions, unfoldGroup };
+}
+
+/**
+ * [CMD-55] What a group's fold leaves selected (none when it changes nothing): the tasks still drawn (`now`; one drawn in
+ * another group too stays), and the cursor, on a row the fold hid, on the task beside the group as drawn `before`, also
+ * selected when nothing else is and the phone's selection mode is off (review F2 of aa39520).
+ */
+function selectionAfterFold(t: Pick<Target, 'active' | 'selection'>, g: string, rows: { before: readonly ListRow[]; now: readonly ListRow[]; selecting: boolean }) {
+  const shown = new Set(rows.now.flatMap((r) => (r.kind === 'task' ? [r.id] : []))); // once (ADR 186)
+  const selection = t.selection.filter((id) => shown.has(id));
+  const activeHidden = t.active !== null && groupOfKey(t.active) === g;
+  if (!activeHidden && selection.length === t.selection.length) return null;
+  const next = activeHidden ? besideGroup(rows.before, g) : undefined;
+  const ids = selection.length > 0 || rows.selecting || !next ? selection : [next.id];
+  return { ids, active: activeHidden ? (next?.key ?? null) : t.active };
 }

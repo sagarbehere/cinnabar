@@ -6,9 +6,9 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { inboxWith } from './testing';
 
 /** The Inbox: "Plan trip" > "Pack" > "Buy adapter", and "Call mum"; the rows as the list shows them. */
-async function inbox() {
+async function inbox(o: { phone?: boolean } = {}) {
   const localState = createMemoryLocalState();
-  const t = await inboxWith(['Call mum'], { localState });
+  const t = await inboxWith(['Call mum'], { localState, ...(o.phone ? { arrangement: { phone: () => true, follow: () => undefined } } : {}) });
   const trip = await t.core.task({ title: 'Plan trip', inbox: true });
   const pack = await t.core.task({ title: 'Pack', parentId: trip });
   const adapter = await t.core.task({ title: 'Buy adapter', parentId: pack });
@@ -98,8 +98,8 @@ describe('Collapse all and Expand all (ADR 188)', () => {
 
   describe('a view’s groups (ADR 212’s amendment (b))', () => {
     /** Upcoming, grouped by do date: "Call mum" tomorrow, "Plan trip" in 2 days, "Pack" in 5; every row drawn. */
-    async function upcoming() {
-      const t = await inbox();
+    async function upcoming(o: { phone?: boolean } = {}) {
+      const t = await inbox(o);
       const days = [1, 2, 5].map((n) => addDays(t.store.state.today, n));
       for (const [id, day] of [[t.ids[0]!, days[0]!], [t.trip, days[1]!], [t.pack, days[2]!]] as const) await t.store.run('task.setDoDate', { date: day }, t.store.on([id]));
       await t.store.run('view.jump.3');
@@ -133,6 +133,30 @@ describe('Collapse all and Expand all (ADR 188)', () => {
       expect(store.state.activeId?.endsWith(`@${days[2]}`)).toBe(true);
       await store.runKey('Shift+Alt+ArrowUp');
       expect(store.state.activeId?.endsWith(`@${days[0]}`)).toBe(true);
+    });
+
+    it('[CMD-55] review F2 of aa39520: a fold drops only what it hides from a selection across groups, the rest kept', async () => {
+      const { store, pack, ids, days } = await upcoming();
+      const mum = ids[0]!; // tomorrow's alone; Pack in 5 days, alone in its group
+      store.select(pack, 'replace');
+      store.select(mum, 'toggle'); // the cursor on Call mum
+      await store.idle();
+      await store.run('view.foldGroup'); // the cursor's group: tomorrow
+      expect(store.state.selection).toEqual([pack]); // Pack, in another group, stays
+      expect(store.state.activeId?.endsWith(`@${days[1]}`)).toBe(true); // the cursor on the first task below the folded day
+    });
+
+    it('[CMD-55] [UI-85] review F1 and F2 of aa39520: on the phone the selection mode keeps its picks through a group move and a fold, what the fold hides dropped (R-287)', async () => {
+      const { store, pack, ids, days } = await upcoming({ phone: true });
+      const mum = ids[0]!;
+      await store.run('selection.start');
+      store.select(pack, 'toggle');
+      store.select(mum, 'toggle');
+      await store.idle();
+      await store.runKey('Shift+Alt+ArrowDown');
+      expect([store.state.selecting, store.state.selection.slice().sort()]).toEqual([true, [mum, pack].sort()]); // the cursor moved, the picks kept
+      await store.run('view.foldGroup', { group: days[0]! });
+      expect([store.state.selecting, store.state.selection]).toEqual([true, [pack]]); // Call mum hidden: dropped; the mode on
     });
 
     it('[CMD-55] the entry row opened in a folded group unfolds it', async () => {
