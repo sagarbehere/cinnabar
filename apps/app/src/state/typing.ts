@@ -7,14 +7,20 @@ import type { LocalState } from '@cinnabar/storage/adapter';
 import { saveOpenDrafts, typedIn } from '@cinnabar/ui/logic';
 import type { AppState } from './app-state';
 
+/** [UI-90] What comes back of a kept entry row: its text, and the task Tab nests it under ([CMD-27], B-170). */
+export interface KeptEntry {
+  text: string;
+  previous?: string;
+}
+
 export interface TypingDeps {
   state: AppState;
   core: CoreContext;
   localState: LocalState;
   post: (job: () => unknown, name?: string) => void;
   openView: (id: string) => Promise<void>;
-  /** Reopens the entry under `parent` at `place`, with `text` (`reopenEntry`). */
-  reopenEntry: (parent: string | null, place: EntryPlace, text: string) => Promise<void>;
+  /** Reopens the entry under `parent` at `place`, with what was kept of it: its text, the task Tab nests under (`reopenEntry`). */
+  reopenEntry: (parent: string | null, place: EntryPlace, kept: KeptEntry) => Promise<void>;
   /** This window, the app's windows open now, and one job at a time among them (`PageLife`): each keeps its own text. */
   windows: { id: string; open: () => Promise<ReadonlySet<string>> };
   selectNow: (id: string, how: 'replace') => void;
@@ -35,7 +41,7 @@ export function createTyping(d: TypingDeps) {
     if (state.editingId && rename) return { kind: 'rename', ...where, task: state.editingId, text: rename };
     const entry = typedIn('entry');
     const e = state.entry;
-    return e && entry.trim() ? { kind: 'entry', ...where, parent: e.parent, place: e.place, text: entry } : null;
+    return e && entry.trim() ? { kind: 'entry', ...where, parent: e.parent, place: e.place, text: entry, ...(e.previous ? { previous: e.previous } : {}) } : null;
   }
 
   /** [UI-90] Brings back what was kept when the app was last hidden, where it was, once: the view, then the entry or the row editor. */
@@ -46,8 +52,9 @@ export function createTyping(d: TypingDeps) {
     await d.openView(kept.view);
     if (kept.kind === 'entry') {
       // D85: where it was; the task it followed gone from the view, at the end of its parent's; its parent gone, at the view's level ([CMD-29]: the end of the list, or of the parent the view's rules give)
-      if (kept.parent !== null && !d.shown(kept.parent)) await d.reopenEntry(null, 'last', kept.text);
-      else await d.reopenEntry(kept.parent, typeof kept.place === 'object' && !d.shown(kept.place.after) ? 'last' : kept.place, kept.text);
+      const back = { text: kept.text, ...(kept.previous ? { previous: kept.previous } : {}) };
+      if (kept.parent !== null && !d.shown(kept.parent)) await d.reopenEntry(null, 'last', back);
+      else await d.reopenEntry(kept.parent, typeof kept.place === 'object' && !d.shown(kept.place.after) ? 'last' : kept.place, back);
     } else if (d.shown(kept.task)) { // in its view's list: a task the view no longer shows has no row to edit ([UI-90])
       await d.loadRows([kept.task]); // its own fields, which the editor tints ([UI-70])
       d.selectNow(kept.task, 'replace');

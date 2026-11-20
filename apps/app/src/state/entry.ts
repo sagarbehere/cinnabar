@@ -5,6 +5,7 @@ import { groupAbove, groupOfKey, MADE_MARK_MS, rowKey, taskShown, type ListRow, 
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
+import type { KeptEntry } from './typing';
 import type { AppState } from './app-state';
 
 /** The entry row as state holds it. */
@@ -302,10 +303,14 @@ function whereEntryOpens(kind: 'task' | 'below' | 'subtask', one: string | null,
  * that task's parent as it is now (another device may have moved it), as Enter below a task reads it ([CMD-22]); else
  * where it was kept, or the view's level ([CMD-29]).
  */
-function whereEntryReopens(place: EntryPlace, kept: string | null, view: { top: string | null; drawn: (id: string) => boolean; parentOf: (id: string) => string | null }) {
+function whereEntryReopens(place: EntryPlace, kept: { parent: string | null; previous?: string }, view: { top: string | null; drawn: (id: string) => boolean; parentOf: (id: string) => string | null }) {
   const { top, drawn, parentOf } = view;
   const after = typeof place === 'object' && drawn(place.after) ? place.after : null;
-  return after ? { parent: parentOf(after), tab: tabUnder(after) } : { parent: kept ?? top, tab: {} };
+  if (after) return { parent: parentOf(after), tab: tabUnder(after) };
+  const parent = kept.parent ?? top;
+  // B-170 review F1 of 107dcf7: a sorted level keeps no `after`; the task Tab nested under, if still drawn on this level
+  const previous = kept.previous !== undefined && drawn(kept.previous) && parentOf(kept.previous) === parent ? kept.previous : null;
+  return { parent, tab: previous ? tabUnder(previous) : {} };
 }
 
 /** [CMD-27] B-170: the task the row was opened below is what Tab nests it under, wherever the view's sort draws the row. */
@@ -397,10 +402,10 @@ export function createEntry(d: EntryDeps) {
    * [UI-90] D85: reopens the entry where it was kept (`whereEntryReopens`), at `place` as the view places it, with the
    * title typed (`text`), its parent open.
    */
-  async function reopenEntry(kept: string | null, place: EntryPlace, text: string) {
+  async function reopenEntry(keptParent: string | null, place: EntryPlace, { text, previous }: KeptEntry) {
     opening();
     const top = await level.read();
-    const { parent, tab } = whereEntryReopens(place, kept, { top, drawn: (id) => taskShown(d.listRows.value, id), parentOf });
+    const { parent, tab } = whereEntryReopens(place, { parent: keptParent, ...(previous ? { previous } : {}) }, { top, drawn: (id) => taskShown(d.listRows.value, id), parentOf });
     const opened = parent ? d.setExpanded(parent, true) : undefined;
     state.entry = { parent, place: placeFor(parent, place), fallback: null, text, ...tab, ...reopenedGroup(place, parent, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)) };
     await Promise.all([opened, d.loadTags()]);

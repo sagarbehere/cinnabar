@@ -111,6 +111,22 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
       expect(again.store.state.entry).toMatchObject({ parent: null, place: { after: first.ids[0] }, text: 'Buy milk', previous: first.ids[0] }); // [CMD-27] B-170: Tab nests under it
     });
 
+    it('[UI-90] [CMD-27] B-170 review F1 of 107dcf7: in a view sorted by fields, the task N opened the row below is still what Tab nests it under after the app comes back', async () => {
+      const { again, first } = await hiddenThenAgain(async (t) => {
+        await t.store.run('view.save', { view: { name: 'Fruit', filter: { field: 'title', op: 'contains', value: 's' }, sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } } });
+        await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'Fruit')!.id);
+        await t.store.idle();
+        t.store.select(t.ids[0]!, 'replace'); // Apples, drawn above Pears: the row goes at the end, below Pears
+        await t.store.idle();
+        await t.store.run('task.newBelow');
+        expect(t.store.state.entry?.place).toBe('last'); // a sorted level keeps no task to follow
+        return shareTyped('entry', () => 'Wash');
+      }, undefined, ['Apples', 'Pears']);
+      expect(again.store.state.entry).toMatchObject({ parent: null, text: 'Wash', previous: first.ids[0] });
+      await again.store.entry.indent(); // Tab
+      expect(again.store.state.entry?.parent).toBe(first.ids[0]);
+    });
+
     it('[UI-90] the task it followed gone from the view: at the end of its parent’s tasks', async () => {
       const { again } = await hiddenThenAgain(typedBelow(0), outOfAnytime(0), ['Plan trip', 'Book train']);
       expect(again.store.state.entry).toMatchObject({ parent: null, place: 'last', text: 'Buy milk' });

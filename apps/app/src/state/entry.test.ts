@@ -187,13 +187,12 @@ describe('the entry row (ADR 112)', () => {
     await store.openFromSidebar(store.state.views.find((v) => v.name === 'Fruit')!.id);
     await store.idle();
     await store.rowsInView([apples, pears]);
-    for (const [on, other] of [[apples, pears], [pears, apples]] as const) { // twice, the task above the row the other one once (pattern J)
+    for (const on of [apples, pears]) { // twice (pattern J); the first fails without the fix (Pears is drawn above the row)
       store.select(on, 'replace');
       await store.idle();
       await store.run('task.newBelow'); // N: the row at the end, where the sort puts a new task
       await store.entry.indent(); // Tab
       expect(store.state.entry?.parent).toBe(on);
-      expect(store.state.entry?.parent).not.toBe(other);
       await store.entry.end('Wash');
       expect(await childTitles(core, on)).toEqual(['Wash']);
     }

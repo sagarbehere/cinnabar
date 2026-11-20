@@ -11,11 +11,13 @@ const entry: KeptTyping = { kind: 'entry', window: 'w1', view: 'v1', parent: nul
 const rename: KeptTyping = { kind: 'rename', window: 'w1', view: 'v1', task: 't1', text: 'Plan the trip', at: at(DAY) };
 const all = { now, viewExists: () => true, taskExists: () => true };
 describe('text kept while the app is hidden (ADR 175)', () => {
-  it('[UI-90] reads what it wrote; anything else (another version’s, a cut-off write, empty text) reads as nothing kept, entry by entry', () => {
+  it('[UI-90] [CMD-27] reads what it wrote; anything else (another version’s, a cut-off write, empty text) reads as nothing kept, entry by entry', () => {
     expect(readKeptTyping(entry)).toEqual(entry);
     expect(readKeptTyping(rename)).toEqual(rename);
     expect(readKeptTyping({ ...entry, parent: 'p1', place: { after: 't2' } })).toEqual({ ...entry, parent: 'p1', place: { after: 't2' } });
     expect(readKeptTyping({ ...entry, place: 'first' })).toEqual({ ...entry, place: 'first' });
+    expect(readKeptTyping({ ...entry, previous: 't3' })).toEqual({ ...entry, previous: 't3' }); // [CMD-27] B-170: the task Tab nests under
+    for (const previous of ['', 7, null]) expect(readKeptTyping({ ...entry, previous })).toEqual(entry); // one that doesn't read: none, the text kept
     for (const bad of [null, 'Buy milk', { ...entry, text: '' }, { ...entry, kind: 'sheet' }, { ...rename, task: null }, { ...entry, at: 'yesterday' }, { ...entry, at: 5 }, { ...entry, view: '' }, { ...entry, parent: 3 }, { ...entry, window: '' }, { ...entry, place: undefined }, { ...entry, place: 'middle' }, { ...entry, place: { after: '' } }]) {
       expect(readKeptTyping(bad)).toBeUndefined();
     }
