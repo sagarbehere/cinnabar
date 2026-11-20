@@ -38,6 +38,12 @@ export function groupLabel(g: NonNullable<GroupBy>, schema: GroupSchema): string
   return p?.name ?? g.field;
 }
 
+/** [VIEW-04] [UI-04] A grouping in the pill's words, "by priority", "by do date"; none ungrouped (the pill and the toast's words). */
+export const groupByWords = (g: GroupBy, schema: GroupSchema): string | null => (g === null ? null : `by ${groupLabel(g, schema).toLowerCase()}`);
+
+/** [UI-04] ADR 212's amendment, point 11: the step a regrouping is, named with its view, since a view's grouping syncs: "Today: grouped by priority". */
+export const regroupedText = (view: string, g: GroupBy, schema: GroupSchema): string => `${view}: ${g === null ? 'not grouped' : `grouped ${groupByWords(g, schema)}`}`;
+
 const named = ['Top-level task', ...DATE_FIELDS.map((f) => builtinName(f))].map((n) => n.toLowerCase());
 const GROUPING_PROBLEM = `Views can be grouped by ${listText([...named, 'a choice property'], 'or')}.`;
 

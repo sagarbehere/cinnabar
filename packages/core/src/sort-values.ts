@@ -13,7 +13,7 @@ type FieldContext = Parameters<typeof findField>[0];
 /**
  * [VIEW-18] ADR 212's amendment, point 10: the groups' order. `dir`: the options top to bottom, or dates earliest first
  * (`asc`, the default), or the other way; `empty`: where "No value" goes (a date's first, a property's last, by default:
- * `groupOrderIn`'s full order). Absent means the default; a stored value this version can't read is read as absent.
+ * `fullGroupOrder`). Absent means the default; a stored value this version can't read is read as absent.
  */
 export interface GroupOrder {
   dir?: 'asc' | 'desc';

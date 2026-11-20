@@ -1,5 +1,5 @@
 // What a picker lists (PickerDialog): one item shape for every list built in ui logic and the store (R-07).
-import type { BareCommandId, DatePick } from '@cinnabar/core';
+import type { BareCommandId, DatePick, GroupBy } from '@cinnabar/core';
 import type { PropId } from '@cinnabar/filter';
 import type { ThemePreference } from './theme';
 
@@ -20,6 +20,7 @@ export type PickValue =
   | { kind: 'tag'; tag: string } // [CMD-25] toggles one tag
   | { kind: 'add-tags'; tags: readonly string[] } // [CMD-34] several typed at once
   | { kind: 'theme'; theme: ThemePreference } // [CMD-49]
+  | { kind: 'grouping'; group_by: GroupBy } // [UI-04] ADR 212's amendment, point 11: *Group this view by*
   | { kind: 'property'; id: PropId }
   | { kind: 'repeat'; phrase: string } // [UI-102] a repeat phrase, read for each task when it is set ([CMD-58])
   | { kind: 'keep-repeat' } // [UI-102] the current repeat: closes the picker, writing nothing

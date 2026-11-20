@@ -1,14 +1,24 @@
 <script setup lang="ts">
-// [VIEW-04] Every view shows its filter. The pill only shows it; the view options button edits it (ADR 030).
+// [VIEW-04] Every view shows its filter. The pill shows it; the view options button edits it (ADR 030). [UI-04] ADR 212's
+// amendment, point 11: its grouping ("by priority") is a button that opens *Group this view by* (the command *Group by…*).
+import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
-defineProps<{ summary: string }>();
+defineProps<{
+  summary: string;
+  /** The grouping in the pill's words (core's `groupByWords`); none ungrouped, or for a view that needs repair. */
+  grouping?: string | undefined;
+}>();
 </script>
 
 <template>
   <div class="pill" :title="`Filter: ${summary}`">
     <Icon name="filter" :size="13" :stroke="2" />
     <span>{{ summary }}</span>
+    <template v-if="grouping">
+      <span aria-hidden="true">·</span>
+      <CommandButton command="view.groupBy" class="pill-group bare-button">{{ grouping }}</CommandButton>
+    </template>
   </div>
 </template>
 
@@ -34,5 +44,18 @@ defineProps<{ summary: string }>();
 .pill span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* the grouping: the pill's text, a button by its pointer and its underline on hover */
+.pill-group {
+  flex-shrink: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pill-group:hover {
+  color: var(--ink);
+  text-decoration: underline;
 }
 </style>

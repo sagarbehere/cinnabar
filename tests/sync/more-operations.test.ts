@@ -7,7 +7,7 @@ import { groupDropOf } from '../../packages/core/src/group-drop';
 import { importData } from '../../packages/core/src/operations/import';
 import { setMorningTime, setPProperty, setTimeFormat, setWeekStart } from '../../packages/core/src/operations/settings';
 import { createTask, dropTasks, editTaskInRow, moveAmongSiblings, reopenTasks, updateTask, updateTasks } from '../../packages/core/src/operations/tasks';
-import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../../packages/core/src/operations/views';
+import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewGrouping, setViewPinned, updateView } from '../../packages/core/src/operations/views';
 import { propertyForP } from '../../packages/core/src/property-for-p';
 import { morningTime, timeFormat, weekStart } from '../../packages/core/src/settings';
 import { inTx } from '../../packages/core/src/tx';
@@ -174,6 +174,24 @@ describe('views and groups', () => {
       await runOp(phone, updateView, { id, view: asChanged({ name: 'Phone calls' }) });
     });
     expect(await same((t) => getView(t.ctx, id))).toMatchObject({ name: 'Phone calls', pinned: false });
+  });
+
+  it('[SYNC-06] [VIEW-18] ADR 212’s amendment, point 11: a view regrouped from its pill while the other device renames it keeps both; two regroupings, the later wins whole', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    const id = await runOp(mac, createView, { name: 'Calls', filter: { all: [] }, pinned: true });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await runOp(mac, setViewGrouping, { id, group_by: { by: 'field', field: 'do_date', dir: 'desc' } });
+      await runOp(phone, updateView, { id, view: asChanged({ name: 'Phone calls' }) });
+    });
+    expect(await same((t) => getView(t.ctx, id))).toMatchObject({ name: 'Phone calls', group_by: { by: 'field', field: 'do_date', dir: 'desc' } });
+    await sync.concurrently(async () => {
+      await runOp(mac, setViewGrouping, { id, group_by: { by: 'field', field: 'due_date' } });
+      await runOp(phone, setViewGrouping, { id, group_by: null });
+    });
+    const merged = (await same((t) => getView(t.ctx, id))).group_by;
+    expect([null, JSON.stringify({ by: 'field', field: 'due_date' })]).toContain(merged === null ? null : JSON.stringify(merged)); // one whole value, never a mix
   });
 
   it('[SYNC-06] [VIEW-03] a built-in view reset while the other device renames it: its filter is the default again, and the name stays', async () => {

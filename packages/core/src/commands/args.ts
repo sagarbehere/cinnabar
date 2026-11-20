@@ -11,6 +11,7 @@ import type { RowEdit } from '../row-edit';
 import type { DropPlacement, SubtaskChoice } from '../tasks';
 import type { ViewInput, ViewPatch } from '../views';
 import type { ThemePreference } from './theme';
+import type { GroupBy } from '../grouping';
 
 /**
  * [CMD-44] The row editor's save, a diff (`rowEditOf`, ADR 138 decision 2); or the title alone (the detail pane's, decision 6),
@@ -100,6 +101,8 @@ export interface CommandArgs {
   'view.save': { id: string; view: Changed<ViewPatch> } | { id?: undefined; view: ViewInput };
   'view.delete': undefined;
   'view.reset': undefined;
+  /** [UI-04] ADR 212's amendment, point 11: none opens *Group this view by*; a grouping sets the open view's at once. */
+  'view.groupBy': { group_by: GroupBy } | undefined;
   'view.restoreBuiltins': undefined;
   'view.unpin': undefined;
   'view.pin': undefined;

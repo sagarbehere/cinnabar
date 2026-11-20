@@ -58,15 +58,15 @@ const viewOpen = <T extends CommandContext>(ctx: T): ctx is OnView<T> => ctx.vie
  * `ctx.view` unchecked. The registry runs a command only when its `when` holds, so `run` always has the view.
  */
 export function viewCommand<K extends CommandId>(
-  c: Omit<Command, 'id' | 'when' | 'run'> & { id: K; when?: (ctx: OnView<CommandContext>) => boolean; run: (ctx: OnView<RunContext>) => void | Promise<void> },
-): Command & { id: K } {
+  c: Omit<Command<CommandArgs[K]>, 'id' | 'when' | 'run'> & { id: K; when?: (ctx: OnView<CommandContext>) => boolean; run: (ctx: OnView<RunContext>, args: CommandArgs[K]) => void | Promise<void> },
+): Command<CommandArgs[K]> & { id: K } {
   const { when, run, ...rest } = c;
   return {
     ...rest,
     when: (ctx) => viewOpen(ctx) && (when?.(ctx) ?? true),
-    run: async (ctx) => {
+    run: async (ctx, args) => {
       if (!viewOpen(ctx)) throw new CoreError('Open a view first.'); // the type's narrowing: the registry never runs it so
-      await run(ctx);
+      await run(ctx, args);
     },
   };
 }

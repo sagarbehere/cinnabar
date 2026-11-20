@@ -18,6 +18,8 @@ import ViewSubtitle from './ViewSubtitle.vue';
 // `menuOpen` defaults to undefined, not false (Vue's reading of an omitted boolean): left out, the menu keeps its own state (B-69)
 withDefaults(defineProps<{
   title: string; icon: IconName; tone?: ViewTone | undefined; filled?: boolean | undefined; filterSummary: string;
+  /** [UI-04] ADR 212's amendment, point 11: the grouping's words, a button in the pill (none: ungrouped, or the summary says it all). */
+  grouping?: string | undefined;
   /** [UI-04] The date line: the date, and how many tasks the view matches (a story may leave the count out). */
   date: string; count?: string | undefined;
   /** [UI-24] ADR 193: why the view needs repair, when it does: the phone's date line says it, having no pill. */
@@ -38,7 +40,7 @@ withDefaults(defineProps<{
   newTask?: boolean | undefined;
   /** [UI-76] B-110: the sync status, drawn in the phone's bar (with `back`). */
   sync?: SyncShown | undefined;
-}>(), { count: undefined, problem: undefined, tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined, selecting: false, newTask: false, sync: undefined });
+}>(), { count: undefined, grouping: undefined, problem: undefined, tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined, selecting: false, newTask: false, sync: undefined });
 const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }>();
 // [UI-61] Each button runs the command its tooltip names (ADR 101); "⋯" is the view's menu (ADR 188).
 </script>
@@ -70,7 +72,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
     </template>
     <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
     <template #actions>
-      <FilterPill :summary="filterSummary" />
+      <FilterPill :summary="filterSummary" :grouping="grouping" />
       <CommandButton command="view.quickFilter" icon class="header-button bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
         <Icon name="list-filter" :size="17" />
       </CommandButton>

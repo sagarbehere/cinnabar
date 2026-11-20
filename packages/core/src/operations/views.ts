@@ -8,6 +8,7 @@ import { deleted, notDeleted } from '../lifecycle';
 import { liveTask } from '../tasks';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
+import { groupingProblems, type GroupBy } from '../grouping';
 import type { Tx } from '../tx';
 import { BUILTIN_VIEWS, builtinSeedOf, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, filled, savesRules, type View, type ViewPatch, nextSidebarGroupOrder, viewAsStored, nextViewOrder, seedSettings, viewProblems, viewRepairPatch, type ViewInput } from '../views';
 import { builtinViewId } from '../ids';
@@ -119,6 +120,17 @@ export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input
 export async function deleteView(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
   await getView(ctx, input.id); // throws if it doesn't exist
   await tx.update('view', input.id, deleted('view'));
+}
+
+/**
+ * [VIEW-18] [UI-04] ADR 212's amendment, point 11: a view's grouping set alone (the pill's menu, *Group by…*), as the
+ * editor's Save writes it: the grouping is one whole value (§4 rule 2), checked as a save checks it; nothing else written.
+ */
+export async function setViewGrouping(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; group_by: GroupBy }): Promise<void> {
+  await getView(ctx, input.id); // throws if it doesn't exist
+  const problems = groupingProblems({ group_by: input.group_by }, schema.filter);
+  if (problems.length) throw new CoreError(problems[0] as string);
+  await tx.update('view', input.id, { group_by: JSON.stringify(input.group_by) });
 }
 
 /** [VIEW-16] Puts a view in the sidebar, or takes it out; built-in views too. */

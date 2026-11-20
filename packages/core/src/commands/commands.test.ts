@@ -4,7 +4,7 @@ import { CoreError } from '../context';
 import { getTask, propertyByKey } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
 import { addMockProperties, childTitles, commandContext, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf, storedRows, readTask, seedThenRepair } from '../testing';
-import { parseFilter, type Filter } from '@cinnabar/filter';
+import { asPropKey, parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { seedNewAccount, getView, loadSidebarGroups, loadViews, viewNeedsRepair, type View } from '../views';
 import { viewBranch } from '../view-branch';
@@ -782,6 +782,21 @@ describe('view commands', () => {
     await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: later }))).rejects.toThrow('This view was made by a newer version, which can reset it.');
     const yours = await runOp(t, createView, { name: 'Yours', filter: { all: [] }, pinned: true });
     await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: yours }))).rejects.toThrow('Only built-in views can be reset to their defaults.');
+  });
+
+  it('[UI-04] [VIEW-18] ADR 212’s amendment, point 11: Group by… opens its menu; a choice regroups the view at once, a step named with the view; Undo; a grouping not allowed is refused', async () => {
+    const id = await runOp(t, createView, { name: 'Calls', filter: { all: [] }, pinned: true });
+    const on = async () => ({ view: await getView(t.ctx, id) });
+    await run('view.groupBy', undefined, await on());
+    expect(uiCalls).toEqual(['picker group-by']);
+    await run('view.groupBy', { group_by: { by: 'field', field: 'due_date', dir: 'desc' } }, await on());
+    expect((await getView(t.ctx, id)).group_by).toEqual({ by: 'field', field: 'due_date', dir: 'desc' });
+    expect(ctx.undo.nextUndo).toBe('Calls: grouped by due date');
+    await run('view.groupBy', { group_by: null }, await on());
+    expect(ctx.undo.nextUndo).toBe('Calls: not grouped');
+    await run('edit.undo');
+    expect((await getView(t.ctx, id)).group_by).toEqual({ by: 'field', field: 'due_date', dir: 'desc' });
+    await expect(run('view.groupBy', { group_by: { by: 'field', field: asPropKey('title') } }, await on())).rejects.toThrow('Views can be grouped by top-level task, do date, due date, deadline or a choice property.');
   });
 
   it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view, undoably', async () => {

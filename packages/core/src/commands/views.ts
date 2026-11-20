@@ -1,6 +1,7 @@
 // The views' commands ([VIEW-05], [VIEW-16], [VIEW-02], [UI-57], [UI-58]): editing, saving, deleting, resetting and pinning a view.
 import { builtinSeedOf, NEW_VIEW } from '../views';
-import { createView, deleteView, resetView, restoreBuiltinViews, setViewPinned, updateView } from '../operations/views';
+import { createView, deleteView, resetView, restoreBuiltinViews, setViewGrouping, setViewPinned, updateView } from '../operations/views';
+import { regroupedText } from '../grouping';
 import { viewCommand, ui, uiCommand, type Add } from './kit';
 import { undoable } from './undoable';
 import { savedQuickView } from '../quick-filter';
@@ -30,6 +31,7 @@ export function addViewCommands(add: Add): void {
       if (created) ctx.notify({ type: 'created', kind: 'view', id: created });
     },
   });
+  addGroupByCommand(add);
   add(viewCommand({
     id: 'view.delete',
     danger: true,
@@ -60,5 +62,21 @@ export function addViewCommands(add: Add): void {
     title: 'Pin to sidebar',
     when: (ctx) => !ctx.view.pinned,
     run: (ctx) => undoable(ctx, 'Pin view', (tx) => setViewPinned(tx, ctx.core, { id: ctx.view.id, pinned: true })),
+  }));
+}
+
+/**
+ * [UI-04] [VIEW-18] ADR 212's amendment, point 11: *Group by…*. The pill's "by …", the palette and "⋯" open its menu; a choice
+ * saves the grouping at once, one step named with the view, since a view's grouping syncs to every device.
+ */
+function addGroupByCommand(add: Add): void {
+  add(viewCommand({
+    id: 'view.groupBy',
+    title: 'Group by…',
+    run: async (ctx, args) => {
+      if (args === undefined) return ui(ctx).openPicker('group-by');
+      const schema = await ctx.schema();
+      await undoable(ctx, regroupedText(ctx.view.name, args.group_by, schema.filter), (tx) => setViewGrouping(tx, ctx.core, schema, { id: ctx.view.id, group_by: args.group_by }));
+    },
   }));
 }

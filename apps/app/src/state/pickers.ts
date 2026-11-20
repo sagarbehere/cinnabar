@@ -1,8 +1,8 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
-import { dateEditValue, DATE_FIELD_COMMANDS, isTimeAlone, ownTimeOf, type ShownField, DURATION_EXAMPLE, findProperty, moveToTargets, ownTimeZoneElsewhere, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat, type Weekdays } from '@cinnabar/core';
+import { dateEditValue, DATE_FIELD_COMMANDS, isTimeAlone, ownTimeOf, type ShownField, DURATION_EXAMPLE, findProperty, groupingOf, moveToTargets, ownTimeZoneElsewhere, paletteTasks, parseDateInput, parseDateTimeInput, selectionSummary, parseValue, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type PropertyDef, type Schema, type DecodedTask, type SelectionSummary, type TimeFormat, type Weekdays } from '@cinnabar/core';
 import { builtinName, formatDayDate, isDateField, startOfNextWeek, typeLabel, type DateField, type PropId } from '@cinnabar/filter';
-import { formatDayDateTime, formatTimeOfDay, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
+import { formatDayDateTime, formatTimeOfDay, groupOption, groupingOfOption, groupOptions, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { QueueRun, JobRun, JobRunCreated, Runner } from '../runner';
 import type { LeaveTo, RunBy } from '../screen-keys';
@@ -25,6 +25,7 @@ interface PickOf {
   tags: Kinds<'tag' | 'add-tags'>;
   'show-tag': Kinds<'tag'>;
   theme: Kinds<'theme'>;
+  'group-by': Kinds<'grouping'>;
   property: Kinds<'property'>;
   'property-value': Kinds<'option' | 'set' | 'clear' | 'date' | 'time'>;
   repeat: RepeatPick;
@@ -187,6 +188,7 @@ function pickerProps(d: PickerDeps) {
   const ids = p.target.selection; // ADR 055: the tasks the picker was opened for
   const kind = p.kind;
   if (isDatePicker(p)) return builtinDatePicker(d, p, s);
+  if (isListPicker(kind)) return listPicker(d, kind, p, s);
   switch (kind) {
     case 'pin-group': return pinGroupPicker(d);
     case 'palette': return palettePicker(d, p);
@@ -194,19 +196,42 @@ function pickerProps(d: PickerDeps) {
       const current = everyOf(d).tags;
       return { title: 'Tags', placeholder: 'Add or remove tags: work, home…', multi: true, items: [], search: (q: string) => tagPickerItems(q, d.tagNames.value, current) };
     }
-    case 'show-tag': // [CMD-35]
-      return { title: 'Show tag…', placeholder: 'Tag', items: d.tagNames.value.map((t): PickerItem<PickOf['show-tag']> => ({ pick: { kind: 'tag', tag: t }, label: `#${t}` })) };
-    case 'theme': // [CMD-49]
-      return { title: 'Theme', placeholder: 'Theme', items: THEME_CHOICES.map((c): PickerItem<PickOf['theme']> => ({ pick: { kind: 'theme', theme: c.value }, label: c.label, checked: c.value === d.themePreference() })) };
     case 'move': return movePicker(d);
     case 'repeat': return repeatPicker(d, p.target); // [UI-102]
-    case 'property':
-      return { title: 'Set a property', placeholder: 'Property', items: s.properties.map((x): PickerItem<PickOf['property']> => ({ pick: { kind: 'property', id: x.id }, label: x.name, hint: typeLabel(x.type, 'hint') })) }; // R-135: the type's word, not its stored name
     case 'property-value': {
       const prop = p.property && findProperty(s, p.property, { flagged: false, hidden: false });
       return prop ? propertyValuePicker(d, prop, { ids, schema: s, box: p.timeBox }) : null;
     }
   }
+}
+
+const LIST_PICKERS = ['show-tag', 'theme', 'property', 'group-by'] as const;
+const isListPicker = (kind: PickerKind): kind is (typeof LIST_PICKERS)[number] => (LIST_PICKERS as readonly PickerKind[]).includes(kind);
+
+/** The pickers of a fixed list: a tag's tasks ([CMD-35]), the theme ([CMD-49]), a property, the view's grouping (ADR 212's amendment, point 11). */
+function listPicker(d: PickerDeps, kind: (typeof LIST_PICKERS)[number], p: OpenPicker, s: Schema) {
+  switch (kind) {
+    case 'property':
+      return { title: 'Set a property', placeholder: 'Property', items: s.properties.map((x): PickerItem<PickOf['property']> => ({ pick: { kind: 'property', id: x.id }, label: x.name, hint: typeLabel(x.type, 'hint') })) }; // R-135: the type's word, not its stored name
+    case 'show-tag':
+      return { title: 'Show tag…', placeholder: 'Tag', items: d.tagNames.value.map((t): PickerItem<PickOf['show-tag']> => ({ pick: { kind: 'tag', tag: t }, label: `#${t}` })) };
+    case 'theme':
+      return { title: 'Theme', placeholder: 'Theme', items: THEME_CHOICES.map((c): PickerItem<PickOf['theme']> => ({ pick: { kind: 'theme', theme: c.value }, label: c.label, checked: c.value === d.themePreference() })) };
+    case 'group-by': return groupByPicker(p, s);
+  }
+}
+
+/**
+ * [UI-04] [UI-21] ADR 212's amendment, point 11: *Group this view by*: the view editor's groupings, the view's own marked;
+ * the marked one picks the grouping as it is (its order kept), another starts at its order's defaults, as in the editor.
+ */
+function groupByPicker(p: OpenPicker, s: Schema) {
+  const current = p.target.view ? groupingOf(p.target.view, s.filter) : null;
+  const items = groupOptions(s.filter).map((o): PickerItem<PickOf['group-by']> => {
+    const on = o.value === groupOption(current);
+    return { pick: { kind: 'grouping', group_by: on ? current : groupingOfOption(o.value, s.filter) }, label: o.label, checked: on };
+  });
+  return { title: 'Group this view by', placeholder: 'Group by', items };
 }
 
 /** What a pick in each picker runs. */
@@ -259,6 +284,7 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
     move: (p, to) => closing(() => d.run('task.moveTo', to.kind === 'view' ? { view: to.id } : to.kind === 'top' ? { task: null } : { task: to.id }, p.target)),
     'show-tag': (p, pick) => closing(() => d.run('tag.show', { tag: pick.tag }, p.target)), // [CMD-35]
     theme: (p, pick) => closing(() => d.run('settings.setTheme', { theme: pick.theme }, p.target)), // [CMD-49]
+    'group-by': (p, pick) => closing(() => d.run('view.groupBy', { group_by: pick.group_by }, p.target)), // [UI-04] point 11
     repeat: (p, pick) => pickRepeat(d, p.target, pick, custom), // [CMD-58]
   };
   /** [VIEW-05] B-39: a new group typed in Pin as view's picker: *New sidebar group* makes it, then the task's view is pinned there, in one job (two undo steps). */

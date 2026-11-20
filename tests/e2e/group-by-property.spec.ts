@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { row } from './support/rows';
-import { entryRow } from './support/entry';
-import { screenTitle, viewEditor, editViewByMenu } from './support/landmarks';
+import { entryRow, palette, pickerOpen } from './support/entry';
+import { screenTitle, toast, viewEditor, editViewByMenu } from './support/landmarks';
 
 /** A view (⌘ and its number) grouped by Priority, through the view editor; sorted by title too when `byTitle`. */
 async function byPriority(page: Page, o: { key?: string; title?: string; byTitle?: boolean } = {}) {
@@ -80,6 +80,24 @@ test.describe('a view grouped by a choice property', () => {
     await editor.getByRole('combobox', { name: 'No value' }).selectOption({ label: 'No value first' });
     await editor.getByRole('button', { name: 'Save view' }).click();
     await expect.poll(headings).toEqual(['No value', ...before.slice(0, -1).reverse()]);
+  });
+
+  test('[UI-04] [VIEW-18] ADR 212’s amendment, point 11: the pill’s “by priority” opens Group this view by; Due date regroups at once, its toast names the view, and Undo puts it back; the palette reaches it too', async ({ app: page }) => {
+    await todayByPriority(page);
+    await page.getByRole('button', { name: 'by priority' }).click();
+    await pickerOpen(page, 'Group this view by');
+    const options = page.getByRole('option');
+    await expect(options.filter({ has: page.locator('.pk-check.on') })).toHaveText(['Priority']); // the current one, ticked
+    await options.filter({ hasText: 'Due date' }).click();
+    await expect(toast(page)).toContainText('Today: grouped by due date');
+    await expect(page.getByRole('button', { name: 'by due date' })).toBeVisible();
+    await toast(page).getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByRole('button', { name: 'by priority' })).toBeVisible();
+    await palette(page, 'Group by');
+    await pickerOpen(page, 'Group this view by');
+    await options.filter({ hasText: 'None' }).click();
+    await expect(toast(page)).toContainText('Today: not grouped');
+    await expect(page.locator('.heading .group-title')).toHaveCount(0);
   });
 
   test('[CMD-29] [VIEW-18] [UI-68] N on a P2 task makes a task in P2: its entry row is drawn there, its line says P2 first, and the task takes P2', async ({ app: page }) => {

@@ -5,9 +5,9 @@
 export { CALLOUT_OFFSET, draggedSubtree, GHOST_OFFSET, listDropAt, type ListDrop } from './drag';
 export { useDragPointer } from './drag-pointer';
 export type { Box } from './edge-scroll';
-export { changeRow, type RuleRow } from './editor';
+export { changeRow, groupOption, groupingOfOption, groupOptions, type RuleRow } from './editor';
 export { builtinPropertyRows, typedValueItems } from './fields';
-export { formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatDayDateTime, formatStatusTime, formatTimeOfDay, paneDate, previewChipLine, propertyDatePaneValue, propertyPaneValue, rowChips, viewSummary, type PaneDate } from './format';
+export { filterText, formatAgo, formatDeletedAt, formatHeaderDate, formatPaneDate, formatDayDateTime, formatStatusTime, formatTimeOfDay, paneDate, previewChipLine, propertyDatePaneValue, propertyPaneValue, rowChips, viewSummary, type PaneDate } from './format';
 export type { IconName, ViewTone } from './icons';
 export { DANGER_OF, glyphsAfter, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, keyOfFor, RUN_COMMAND, TITLE_OF, type ControlRun } from './key-hints';
 export { bindKeys, createKeyScopes, holdScope, holdWhileShown, isTextField, keepsKeys, KEY_SCOPES, keyString, registryKeys, typedCharacter, type KeyLayer } from './keymap';

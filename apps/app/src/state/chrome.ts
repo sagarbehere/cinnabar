@@ -1,10 +1,11 @@
 // The sidebar, the list's header and the notice above it (ADR 112): what each shows of the views,
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
 import {
-  branchNoticeText, countsByDefault, offeredOf, showsCount, offersNewTask, touchFirst, branchStatusText, builtinViewId, groupingOf, jumpNumber, needsRepairText, sidebarOrder, taskCountText, viewBranch, viewProblems,
+  branchNoticeText, countsByDefault, offeredOf, showsCount, offersNewTask, touchFirst, branchStatusText, builtinViewId, groupByWords, groupingOf, jumpNumber, needsRepairText, sidebarOrder, taskCountText, viewBranch, viewProblems,
   type CommandId, type CoreContext, type Schema, type View, type ViewLayout,
 } from '@cinnabar/core';
-import { formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
+import { filterText, formatHeaderDate, viewSummary, type IconName } from '@cinnabar/ui/logic';
+import type { SchemaContext } from '@cinnabar/filter';
 import { computed, type ComputedRef, type ShallowRef } from 'vue';
 import { BUILTIN_STYLE, viewIcon } from '../view-style';
 import type { AppState } from './app-state';
@@ -98,6 +99,9 @@ export function createChrome(d: ChromeDeps) {
   const newTaskControl = (viewId: string): 'header' | 'floating' | null =>
     !offersNewTask(d.core, viewId) ? null : !touchFirst(state) ? 'header' : state.selecting ? null : 'floating';
 
+  /** [UI-04] The pill: the filter, or why the view needs repair; and the grouping, its own button (ADR 212's amendment, point 11). */
+  const pillParts = (problem: string | undefined, v: View, schema: SchemaContext) =>
+    (problem === undefined ? { summary: filterText(v.filter, schema), grouping: groupByWords(groupingOf(v, schema), schema) ?? undefined } : { summary: viewSummary(problem, v.filter, schema, null), grouping: undefined });
   const header = computed(() => {
     const v = d.view.value;
     const s = d.schema.value;
@@ -107,7 +111,7 @@ export function createChrome(d: ChromeDeps) {
     const [date, count] = [formatHeaderDate(state.today), countText.value];
     const problem = viewProblems(s, v)[0];
     // [UI-24] ADR 193: the phone, which shows no pill, says a view needs repair in the date line's place (`problem`)
-    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, date, count, summary: viewSummary(problem, v.filter, s.filter, groupingOf(v, s.filter)), problem: problem === undefined ? undefined : needsRepairText(problem), newTask: newTaskControl(v.id) };
+    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, date, count, ...pillParts(problem, v, s.filter), problem: problem === undefined ? undefined : needsRepairText(problem), newTask: newTaskControl(v.id) };
   });
 
   return { sidebar: sidebarOf(d, builtinKey), viewNotice, countText, header };

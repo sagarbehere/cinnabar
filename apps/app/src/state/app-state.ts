@@ -49,7 +49,7 @@ type OpenPickerState =
 
 export type PickerKind =
   | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
-  | 'pin-group' | 'show-tag' | 'theme' | 'repeat';
+  | 'pin-group' | 'show-tag' | 'theme' | 'repeat' | 'group-by';
 
 /**
  * [UI-17] A task that stopped matching the view, kept in place until its countdown ends: `countdown`, created or edited

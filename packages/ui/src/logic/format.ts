@@ -1,6 +1,6 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
 import { addDays, dateParts, formatDayDate, formatFilter, formatShortDate, MONTH_NAMES, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatTime, formatValue, groupLabel, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, repeatShown, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat, type Weekdays } from '@cinnabar/core';
+import { dueState, formatTime, formatValue, groupByWords, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, repeatShown, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat, type Weekdays } from '@cinnabar/core';
 import type { IconName } from './icons';
 import { NEAR_DAY_WORDS, nearDayWord } from './near-day';
 
@@ -292,11 +292,13 @@ export function viewSummary(problem: string | undefined, filter: Filter, schema:
   return problem === undefined ? filterSummary(filter, schema, groupBy) : needsRepairText(problem);
 }
 
-/** [VIEW-04] The filter summary pill: the filter's text with " · " separators and the grouping. */
+/** [VIEW-04] The pill's filter part: the filter's text with " · " separators (ADR 119: token by token), or "all tasks". */
+export const filterText = (filter: Filter, schema: SchemaContext): string => formatFilter(filter, schema, { symbols: true }) || 'all tasks';
+
+/** [VIEW-04] The filter summary: the filter's text, then the grouping ("· by priority", core's `groupByWords`). */
 export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: GroupBy): string {
-  const pretty = formatFilter(filter, schema, { symbols: true }) || 'all tasks'; // ADR 119: token by token
-  const group = groupBy === null ? '' : ` · by ${groupLabel(groupBy, schema).toLowerCase()}`;
-  return pretty + group;
+  const group = groupByWords(groupBy, schema);
+  return filterText(filter, schema) + (group === null ? '' : ` · ${group}`);
 }
 
 /**

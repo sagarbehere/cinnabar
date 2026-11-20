@@ -58,7 +58,7 @@ export interface UiActions {
   /** [CMD-55] ADR 212's amendment (b): select the first task of the next (1) or previous (-1) group drawn, passing folded ones. */
   toGroup: (direction: 1 | -1) => void | Promise<void>;
   startRename: () => void | Promise<void>;
-  openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme' | 'repeat', propertyId?: PropId) => void | Promise<void>;
+  openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme' | 'repeat' | 'group-by', propertyId?: PropId) => void | Promise<void>;
   /** [CMD-31] [UI-103] Select a task alone and open its details, as the palette's pick does, also when the open view doesn't show it ([UI-48]). */
   openTask: (id: string) => void | Promise<void>;
   /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */
