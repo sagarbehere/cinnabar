@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildRows, chipsInGroup, domIdOfKey, groupOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView } from './rows';
 import { addDays, asPropKey } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import type { Chip } from './format';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
 const TITLES: Record<string, string> = { app: 'Todo app', spike: 'Evolu spike', sql: 'Raw SQL', home: 'Home', call: 'Call', loose: 'Loose' };
@@ -136,9 +137,12 @@ describe('shownAncestors', () => {
 });
 
 describe('[UI-10] the open-subtasks chip in a group (ADR 212’s amendment, point 9)', () => {
-  const chips = [{ kind: 'open' as const, text: '7', tone: 'plain' as const, label: '7 open subtasks, at all levels' }, { kind: 'tag' as const, text: '#home', tone: 'accent' as const }];
+  const open: Chip = { kind: 'open', text: '7', tone: 'plain', counts: { open: 7, shown: 7 }, label: '7 open subtasks, at all levels' };
+  const chips: Chip[] = [open, { kind: 'tag', text: '#home', tone: 'accent' }];
   it('[UI-10] keeps its number; its label adds how many this group draws below it; nothing changes outside a group', () => {
-    expect(chipsInGroup(chips, 1)).toEqual([{ ...chips[0], label: '7 open subtasks, at all levels · 1 in this group' }, chips[1]]);
+    expect(chipsInGroup(chips, 1)).toEqual([{ ...open, label: '7 open subtasks, at all levels · 1 in this group' }, chips[1]]);
     expect(chipsInGroup(chips, undefined)).toBe(chips);
+    const fewerInView: Chip[] = [{ ...open, counts: { open: 12, shown: 10 } }];
+    expect(chipsInGroup(fewerInView, 0)[0]?.label).toBe('12 open subtasks, at all levels · 10 in this view · 0 in this group');
   });
 });

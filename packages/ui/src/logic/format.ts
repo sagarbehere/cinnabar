@@ -141,6 +141,8 @@ export interface Chip {
   inherited?: boolean;
   /** The full meaning, for the tooltip and screen readers (e.g. "19 open subtasks, at all levels"). */
   label?: string;
+  /** [UI-10] The open-subtasks chip's numbers, from which its label is made (`openChipLabel`), per row in a group. */
+  counts?: OpenCounts;
   /** [UI-66] A tag chip's tag, without the `#`: clicking the chip shows its tasks. */
   tag?: string;
   /** [PROP-13] ADR 190: a built-in field's chip is this icon alone, `label` its words ("Has notes"). */
@@ -242,6 +244,23 @@ function dueChip(task: ChipSource, o: RowChipOptions): Chip | null {
   return { kind: 'due', text, tone: late.state === 'overdue' ? 'red' : 'plain', ...redFrom };
 }
 
+/** [UI-10] An open-subtasks chip's numbers: all open below it, how many the view draws, and its group (ADR 212's amendment, point 9). */
+export interface OpenCounts {
+  open: number;
+  shown?: number | undefined;
+  inGroup?: number | undefined;
+}
+
+/**
+ * [UI-10] The open-subtasks chip's tooltip and screen-reader label: "12 open subtasks, at all levels", then how many the view
+ * draws when fewer ("· 10 in this view"), then how many the row's group draws when fewer than the view ("· 1 in this group").
+ */
+export function openChipLabel(c: OpenCounts): string {
+  const shown = c.shown !== undefined && c.shown < c.open ? ` · ${c.shown} in this view` : '';
+  const inGroup = c.inGroup === undefined ? '' : ` · ${c.inGroup} in this group`; // core keeps it only when fewer than the view's
+  return `${plural(c.open, 'open subtask', 'open subtasks')}, at all levels${shown}${inGroup}`;
+}
+
 /** The chips of one row, in spec order ([UI-08]–[UI-12], [VIEW-10]): the dates are the view's chips' (ADR 201). */
 export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
   const chips: Chip[] = [];
@@ -249,9 +268,7 @@ export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
 
   // [UI-10] Open tasks below this one, at every level; nothing when none are open.
   const open = task.open_descendant_count ?? 0;
-  // When the view shows fewer of them (the rest don't match its filter), the label says how many it shows.
-  const shown = o.shownBelow !== undefined && o.shownBelow < open ? ` · ${o.shownBelow} in this view` : '';
-  if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', label: `${plural(open, 'open subtask', 'open subtasks')}, at all levels${shown}` });
+  if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', counts: { open, shown: o.shownBelow }, label: openChipLabel({ open, shown: o.shownBelow }) });
 
   for (const tag of task.tags ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag, label: tagLinkTitle(tag) }); // [UI-09] [UI-66]
 

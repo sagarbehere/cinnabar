@@ -2,7 +2,7 @@
 // honouring collapsed subtrees.
 import { groupBy, groupingOf, groupPropertyOf, type GroupBy, type GroupSchema, type OutlineItem } from '@cinnabar/core';
 import { isIsoDate, type Status } from '@cinnabar/filter';
-import { formatGroupDate, type Chip } from './format';
+import { formatGroupDate, openChipLabel, type Chip } from './format';
 
 export type ListRow =
   | {
@@ -58,7 +58,7 @@ export function groupRowsOf(view: { group_by: unknown } | undefined, schema: Gro
  */
 export function chipsInGroup(chips: readonly Chip[], shownInGroup: number | undefined): readonly Chip[] {
   if (shownInGroup === undefined) return chips;
-  return chips.map((c) => (c.kind === 'open' ? { ...c, label: `${c.label ?? c.text} · ${shownInGroup} in this group` } : c));
+  return chips.map((c) => (c.counts ? { ...c, label: openChipLabel({ ...c.counts, inGroup: shownInGroup }) } : c));
 }
 
 /**

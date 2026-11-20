@@ -4,7 +4,8 @@ import { displayFilter, displayOutline, drawnBranches, withHeld, type OutlineIte
 import { queryOutlineMarked, queryTasks } from './query';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
-import { childTitles, createTestCore, fixedClock, writtenElsewhere } from './testing';
+import { addMockProperties, childTitles, createTestCore, fixedClock, optionId, writtenElsewhere } from './testing';
+import { listGroupingOf } from './grouping';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 async function setup() {
@@ -141,6 +142,27 @@ describe('hierarchy display', () => {
     ]);
     const ungrouped = await displayFilter(t.ctx, schema, dated.filter, 'context');
     expect(ungrouped.items.some((i) => i.shownInGroup !== undefined)).toBe(false);
+  });
+
+  it('[UI-10] point 9 grouped by a choice property, with the "At a time" section first: P1 and P2 count apart, a matching parent with none in its group says 0 (review F2 of 68f696f)', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const p = (label: string) => optionId(s, 'priority', label);
+    const project = await t.task({ title: 'Project', props: { priority: p('P3') } });
+    await t.task({ title: 'Urgent bit', parentId: project, props: { priority: p('P1') } });
+    await t.task({ title: 'Soon bit', parentId: project, props: { priority: p('P2') } });
+    await t.task({ title: 'Other soon bit', parentId: project, props: { priority: p('P2') } });
+    await t.task({ title: 'Call at ten', do_date: FIXTURE_TODAY, do_time: '10:00' }); // the "At a time" section
+    const grouping = listGroupingOf({ group_by: { by: 'field', field: 'priority' } }, s.filter)!;
+    const open = parseFilter('open', s.filter);
+    if (!open.ok) throw new Error(open.error.message);
+    const d = await displayFilter(t.ctx, s, open.filter, 'context', { grouping, sort: { kind: 'manual', times: 'asc' } });
+    const label = (id: string) => s.properties.find((x) => x.key === 'priority')!.options!.find((o) => o.id === id)?.label ?? 'none';
+    expect(d.items.filter((i) => i.task.title === 'Project').map((i) => `${label(i.groupValue ?? '')} ${i.dimmed ? 'dimmed' : 'match'} ${i.shownInGroup ?? '-'}`)).toEqual([
+      'P1 dimmed 1', 'P2 dimmed 2', 'P3 match 0',
+    ]);
+    expect(d.items.filter((i) => i.timed).map((i) => [i.task.title, i.shownInGroup])).toEqual([['Call at ten', undefined]]); // the section's path counted the rest
   });
 
   it('[VIEW-18] [FILT-15] a flat view grouped by a date comes in group order, no value first, tree order within a group (R-60)', async () => {

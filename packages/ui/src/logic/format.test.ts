@@ -125,7 +125,7 @@ describe('chips', () => {
   });
 
   it('[UI-10] the chip is the number of open tasks below, at all levels, and absent when none are open', () => {
-    expect(rowChips({ open_descendant_count: 19 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual([{ kind: 'open', text: '19', tone: 'plain', label: '19 open subtasks, at all levels' }]);
+    expect(rowChips({ open_descendant_count: 19 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual([{ kind: 'open', text: '19', tone: 'plain', counts: { open: 19 }, label: '19 open subtasks, at all levels' }]);
     expect(rowChips({ open_descendant_count: 1 }, { ...VIEWER, today: TODAY, chipProps: DATES })[0]?.label).toBe('1 open subtask, at all levels');
     expect(rowChips({ open_descendant_count: 0, child_count: 3 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual([]); // all done: no chip
     expect(rowChips({ child_count: 0, open_child_count: 0 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual([]);
