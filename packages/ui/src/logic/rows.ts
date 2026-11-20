@@ -5,7 +5,11 @@ import { isIsoDate, type Status } from '@cinnabar/filter';
 import { formatGroupDate, type Chip } from './format';
 
 export type ListRow =
-  | { kind: 'heading'; key: string; title: string; taskId?: string; /** [VIEW-18] A date group's day ('': no date), as core groups it. */ group?: string }
+  | {
+    kind: 'heading'; key: string; title: string; taskId?: string;
+    /** [VIEW-18] A group's value as core groups it: a date's day, or a choice property's option id ('': no value). */
+    group?: string;
+  }
   | {
     kind: 'task'; key: string; id: string; depth: number; item: OutlineItem; hasChildren: boolean; expanded: boolean;
     /** [FILT-15] Flat mode: the parent's title, for the "↳" hint. */
@@ -23,6 +27,8 @@ export interface RowData {
 
 export interface RowOptions {
   groupBy: GroupBy;
+  /** [VIEW-18] ADR 212: grouped by a choice property, its options (each group's heading is its option's label). */
+  groupOptions?: readonly { id: string; label: string }[];
   /** Tasks whose subtree is collapsed (local-only UI state). */
   collapsed: Pick<ReadonlySet<string>, 'has'>;
   titleOf: (id: string) => string;
@@ -54,12 +60,12 @@ export const domIdOfKey = (key: string) => {
 /**
  * Group by top-level task (context mode): matching top-level tasks come first, then each branch
  * whose top-level task doesn't match, led by that task as a normal, dimmed row ([UI-43]).
- * Group by a date: a heading per the outline's group value (the only headings), each over its own rows.
+ * Group by a date or a choice property: a heading per the outline's group value (the only headings), each over its own rows.
  */
 export function buildRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   const section = items.filter((i) => i.timed);
   const rest = section.length ? items.filter((i) => !i.timed) : items;
-  const below = o.groupBy?.by === 'field' ? groupByDate(rest, o) : treeRows(rest, o, o.groupBy?.by === 'root');
+  const below = o.groupBy?.by === 'field' ? groupedRows(rest, o) : treeRows(rest, o, o.groupBy?.by === 'root');
   return section.length ? [...timeSectionRows(section, o), ...below] : below;
 }
 
@@ -103,12 +109,18 @@ function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean,
   return [...rows, ...headed];
 }
 
-function groupByDate(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
+/** [VIEW-18] A group's heading: a choice property's option's label (ADR 212: drawn as a date's, the owner, 2026-11-20), a date's day, or "No value". */
+function groupHeading(value: string, o: RowOptions): string {
+  const option = o.groupOptions?.find((x) => x.id === value);
+  if (option) return option.label;
+  return isIsoDate(value) ? formatGroupDate(value, o.today) : 'No value'; // core reads an option that's gone as none
+}
+
+function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   // Items come in group order, each group in tree order (core's displayOutline, [VIEW-18]); in context mode a group's parents come with it ([FILT-14]).
   const rows: ListRow[] = [];
   for (const [value, members] of groupBy(items, (item) => item.groupValue ?? '')) {
-    const title = isIsoDate(value) ? formatGroupDate(value, o.today) : value || 'No value';
-    rows.push({ kind: 'heading', key: `h:${value}`, title, group: value });
+    rows.push({ kind: 'heading', key: `h:${value}`, title: groupHeading(value, o), group: value });
     rows.push(...treeRows(members, o, false, value));
   }
   return rows;

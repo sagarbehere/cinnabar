@@ -103,7 +103,7 @@ describe('export and import', () => {
     const inbox = builtinViewId(source.ctx, 'inbox');
     const s = await source.schema();
     const view = (await getView(source.ctx, inbox))!;
-    await inTx(source.ctx, (tx) => updateView(tx, source.ctx, s, { id: inbox, view: asChanged({ ...viewInputOf(view), name: 'Capture' }) }));
+    await inTx(source.ctx, (tx) => updateView(tx, source.ctx, s, { id: inbox, view: asChanged({ ...viewInputOf(view, s.filter), name: 'Capture' }) }));
     await source.task({ title: 'Old task' });
     const file = await exportData(source.ctx);
 

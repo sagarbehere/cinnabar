@@ -43,7 +43,7 @@ function viewsPanel(d: SettingsDeps) {
     const { builtin, sections } = viewSections(state.views, state.groups);
     // Where a view sits: its sidebar group and ⌘ number, or a built-in one's ⌘ number (ADR 068).
     const row = (v: View, place: Parameters<typeof viewPlaceText>[0]): SettingsView => ({
-      id: v.id, name: v.name, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v)), builtin: v.is_builtin, known: builtinSeedOf(d.core, v.id) !== undefined, pinned: v.pinned, where: viewPlaceText(place, d.jumpKey(v.id)),
+      id: v.id, name: v.name, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v, s.filter)), builtin: v.is_builtin, known: builtinSeedOf(d.core, v.id) !== undefined, pinned: v.pinned, where: viewPlaceText(place, d.jumpKey(v.id)),
     });
     return [
       ...sections.map((x) => ({ name: x.name, views: x.views.map((v) => row(v, x)) })),

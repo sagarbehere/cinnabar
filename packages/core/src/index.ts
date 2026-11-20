@@ -88,7 +88,7 @@ export { ownTimeOf, ownTimeZoneElsewhere, shownDate, type ShownDate, type ShownF
 export { isTimeAlone, parseDateInput, parseDateTimeInput, TIME_BOX_PROBLEM, timeBoxEdit, timeBoxPick, timeBoxZone, waitsForBox, withTimeBox, type DatePick, type TimeBoxEdit } from './dates';
 export { exportData, exportFileName, type ExportFile } from './export';
 export { importingText } from './commands/import'; // [EXP-10] the import dialog's words, for its story
-export { displayOutline, drawnBranches, groupOrder, type HeldRows, type Outline, type OutlineItem, withHeld } from './display';
+export { displayOutline, drawnBranches, type HeldRows, type Outline, type OutlineItem, withHeld } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural } from './plural';
 export { quotedTitle } from './title-text';
@@ -158,7 +158,7 @@ export { taskCountText, viewCounts } from './view-counts';
 export { jumpNumber, SAVED_VIEWS, sidebarOrder, type ViewLayout, viewPlaceText, viewSections } from './sidebar-order';
 export { type EntryPlace, entryPlacement } from './placement';
 export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';
-export { type GroupBy, groupFieldOf, groupingOf, groupLabel } from './grouping';
+export { dateGroupOrder, type GroupBy, groupingOf, groupLabel, groupPropertyOf, listGroupingOf } from './grouping';
 export { canonicalJson, sameJson } from './json';
 export { newTaskInputAt, previewNewTaskRepeat, previewRowEditRepeat, repeatPlanInputs, type NewTaskAt } from './typed-tasks';
 export { repeatsText } from './repeat-phrase';

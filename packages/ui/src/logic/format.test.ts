@@ -3,6 +3,7 @@ import { recurrenceText, type TimeFormat, DEFAULT_WORKDAYS, type Weekdays } from
 import { describe, expect, it } from 'vitest';
 import { chipTitle, chipTone, previewChipLine, quarterHourChoices, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, propertyDatePaneValue, propertyPaneValue, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
+import { EDITOR_CONTEXT } from '../testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
 /** [UI-98] A viewer in UTC, 24-hour, unless a test says otherwise. */
@@ -306,6 +307,7 @@ describe('one look and one name (R-159)', () => {
     const r = parseFilter('open', { properties: [] });
     if (!r.ok) throw new Error('the filter reads');
     expect(filterSummary(r.filter, { properties: [] }, { by: 'field', field: 'due_date' })).toBe('open · by due date');
+    expect(filterSummary(r.filter, EDITOR_CONTEXT, { by: 'field', field: asPropKey('priority') })).toBe('open · by priority'); // ADR 212, [UI-45]
   });
 });
 

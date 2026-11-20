@@ -23,7 +23,7 @@ describe('built-in views under sync', () => {
     const upcoming = builtinViewId(mac.ctx, 'upcoming');
     const schema = await mac.schema();
     const view = await getView(mac.ctx, today);
-    await inTx(mac.ctx, (tx) => updateView(tx, mac.ctx, schema, { id: today, view: asChanged({ ...viewInputOf(view), name: 'My day' }) }));
+    await inTx(mac.ctx, (tx) => updateView(tx, mac.ctx, schema, { id: today, view: asChanged({ ...viewInputOf(view, schema.filter), name: 'My day' }) }));
     await inTx(mac.ctx, (tx) => deleteView(tx, mac.ctx, { id: upcoming }));
     await seedThenRepair(phone.ctx, { created: false }); // a start's seeding and repairs on the phone: an account it didn't create
     sync.relay.release();

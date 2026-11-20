@@ -1,6 +1,6 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
-import { entryPlacement, groupOrder, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
+import { dateGroupOrder, entryPlacement, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
 import { MADE_MARK_MS, taskShown, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
@@ -43,14 +43,14 @@ export interface EntryDeps {
 /**
  * [CMD-29] [VIEW-18] The row a new top-level task's entry row follows in a view grouped by a date, the task landing in
  * `day`'s group: the group's heading (`first`) or its last row; a group not drawn yet, where it will be drawn (after the
- * groups before it in core's `groupOrder`), its heading coming with the task.
+ * groups before it in core's `dateGroupOrder`), its heading coming with the task.
  */
 function inDateGroup(rows: readonly ListRow[], day: string, place: EntryPlace): string | null {
   let before: string | null = null; // the last row of the groups that come before it
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i] as ListRow;
     if (row.kind === 'heading' && row.group !== undefined) {
-      const order = groupOrder(row.group, day);
+      const order = dateGroupOrder(row.group, day);
       if (order > 0) return before;
       if (order === 0 && place === 'first') return row.key;
     }

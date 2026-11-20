@@ -174,24 +174,24 @@ describe('the draft and what Save stores (R-68)', () => {
   } as View;
 
   it('[UI-21] a view round-trips: every column the editor shows comes back as it was stored', () => {
-    const input = toViewInput(draftOf(stored));
+    const input = toViewInput(draftOf(stored, EDITOR_CONTEXT));
     expect(input).toEqual({
       name: stored.name, filter: stored.filter, sort: stored.sort, group_by: stored.group_by, hierarchy_mode: stored.hierarchy_mode, chips: stored.chips,
       chip_props: stored.chip_props, drop_rules: stored.drop_rules, pinned: stored.pinned, layout_opts: stored.layout_opts, // [VIEW-21] its count's choice among them
     });
-    expect(draftAsView(draftOf(stored), stored)).toEqual(stored);
+    expect(draftAsView(draftOf(stored, EDITOR_CONTEXT), stored)).toEqual(stored);
   });
 
   it('[VIEW-21] shows the view\'s default until chosen; choosing writes `layout_opts.count` alone, and only when it changed', () => {
-    const e = createViewEditor(draftOf(stored), () => EDITOR_CONTEXT, 'builder', { countByDefault: false });
+    const e = createViewEditor(draftOf(stored, EDITOR_CONTEXT), () => EDITOR_CONTEXT, 'builder', { countByDefault: false });
     expect(e.showsCount.value).toBe(false);
     e.setShowsCount(true);
     expect([e.showsCount.value, changedFields(e.opened, e.validDraft.value!)]).toEqual([true, { layout_opts: { ...stored.layout_opts, count: true } }]);
-    expect(createViewEditor(draftOf(undefined), () => EDITOR_CONTEXT, 'builder', ON).showsCount.value).toBe(true); // the default given, core's (`countsByDefault`)
+    expect(createViewEditor(draftOf(undefined, { properties: [] }), () => EDITOR_CONTEXT, 'builder', ON).showsCount.value).toBe(true); // the default given, core's (`countsByDefault`)
   });
 
   it('[UI-21] [PROP-14] a new view’s draft starts from core’s defaults, the ones a write fills in', () => {
-    const { name, ...rest } = viewAsStored(toViewInput(draftOf(undefined)));
+    const { name, ...rest } = viewAsStored(toViewInput(draftOf(undefined, { properties: [] })));
     expect(name).toBe('');
     const { filter, sort, group_by, hierarchy_mode, chips, chip_props, drop_rules, layout, layout_opts, pinned } = rest;
     expect({ filter, sort, group_by, hierarchy_mode, chips, chip_props, drop_rules, layout, layout_opts, pinned }).toEqual({ ...NEW_VIEW });
@@ -199,7 +199,7 @@ describe('the draft and what Save stores (R-68)', () => {
 });
 
 describe('what Save of an existing view sends (ADR 126)', () => {
-  const opened: ViewDraft = { ...draftOf(undefined), name: 'Deep work', filter: { field: 'title', op: 'contains', value: 'x' } };
+  const opened: ViewDraft = { ...draftOf(undefined, { properties: [] }), name: 'Deep work', filter: { field: 'title', op: 'contains', value: 'x' } };
   it('[UI-21] only the settings changed since the editor opened, compared by value', () => {
     expect(changedFields(opened, { ...opened })).toEqual({});
     expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'y' } })).toEqual({ filter: { field: 'title', op: 'contains', value: 'y' } });

@@ -1,6 +1,6 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILDER_FIELDS, compileFilter, findOption, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, formatNumber, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
+  BUILDER_FIELDS, compileFilter, findOption, isDateField, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, formatNumber, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
 import { fieldValueText, groupLabel, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
@@ -40,16 +40,22 @@ export const filterFields = (ctx: SchemaContext) =>
 export const sortableFields = (ctx: SchemaContext) =>
   named([...SORT_FIELDS, ...ctx.properties.map(propertyField)]);
 
-/** [UI-21] What a view groups by: nothing, top-level tasks, or a built-in date (Q11). */
-export const groupOptions = (): { value: string; label: string }[] => [
-  { value: '', label: 'None' }, { value: 'root', label: groupLabel({ by: 'root' }) }, ...DATE_FIELDS.map((field) => ({ value: field, label: groupLabel({ by: 'field', field }) })),
+/** A choice property's value in the grouping picker: its key, marked so no key can read as a date's or `root` ([VIEW-18], ADR 212). */
+const PROPERTY_OPTION = 'property:';
+
+/** [UI-21] What a view groups by: nothing, top-level tasks, a built-in date (Q11), or a choice property (ADR 212), by its name. */
+export const groupOptions = (ctx: SchemaContext): { value: string; label: string }[] => [
+  { value: '', label: 'None' }, { value: 'root', label: groupLabel({ by: 'root' }, ctx) }, ...DATE_FIELDS.map((field) => ({ value: field, label: groupLabel({ by: 'field', field }, ctx) })),
+  ...ctx.properties.filter((p) => p.type === 'select').map((p) => ({ value: `${PROPERTY_OPTION}${p.key}`, label: groupLabel({ by: 'field', field: p.key }, ctx) })),
 ];
 /** The grouping picker's value for a grouping, and back ([VIEW-18]). */
-export const groupOption = (g: GroupBy): string => (g === null ? '' : g.by === 'root' ? 'root' : g.field);
-export function groupingOfOption(value: string): GroupBy {
+export const groupOption = (g: GroupBy): string => (g === null ? '' : g.by === 'root' ? 'root' : isDateField(g.field) ? g.field : `${PROPERTY_OPTION}${g.field}`);
+export function groupingOfOption(value: string, ctx: SchemaContext): GroupBy {
   if (value === 'root') return { by: 'root' };
   const field = DATE_FIELDS.find((f) => f === value);
-  return field ? { by: 'field', field } : null;
+  if (field) return { by: 'field', field };
+  const p = value.startsWith(PROPERTY_OPTION) ? ctx.properties.find((q) => q.type === 'select' && q.key === value.slice(PROPERTY_OPTION.length)) : undefined;
+  return p ? { by: 'field', field: p.key } : null;
 }
 
 /** A stored rule value as the editor shows it. */

@@ -100,8 +100,8 @@ const namedColumns = (merged: ViewInput, patch: ViewPatch) => {
 export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; view: Changed<ViewPatch> }): Promise<void> {
   const { id } = input;
   const stored = await getView(ctx, id);
-  const patch: ViewPatch = { ...viewRepairPatch(stored), ...input.view };
-  const merged: ViewInput = { ...viewInputOf(stored), ...patch }; // checked as it will be stored
+  const patch: ViewPatch = { ...viewRepairPatch(stored, schema.filter), ...input.view };
+  const merged: ViewInput = { ...viewInputOf(stored, schema.filter), ...patch }; // checked as it will be stored
   checkView(schema, merged);
   if (savesRules(patch)) await checkRules(ctx, schema, viewAsStored(merged, stored)); // D99: not a rename's
   const savesChips = patch.chips !== undefined || patch.chip_props !== undefined;

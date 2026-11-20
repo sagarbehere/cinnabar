@@ -73,7 +73,7 @@ describe('the day of a fixed time (ADR 200 decision 4)', () => {
 
   it('[DATA-48] a view grouped or sorted by the date uses the local day', async () => {
     await seed();
-    const rows = await queryOutlineMarked(t.ctx, schema, filterOf('has due'), { groupField: 'due_date', sortFields: ['due_date'] });
+    const rows = await queryOutlineMarked(t.ctx, schema, filterOf('has due'), { grouping: { date: 'due_date' }, sortFields: ['due_date'] });
     const byTitle = Object.fromEntries((await liveTasks(t)).map((r) => [r.id, r.title]));
     expect(Object.fromEntries(rows.map((r) => [byTitle[r.id], [r.group_value, r.sort_values[0]]]))).toEqual({
       kolkata: ['2026-11-09', { day: '2026-11-09', time: '18:30' }], plain: ['2026-11-09', { day: '2026-11-09', time: null }], unfit: ['2026-11-10', { day: '2026-11-10', time: null }],

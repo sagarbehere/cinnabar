@@ -14,7 +14,7 @@ const s = e.state;
 const { sortFields, sortsSubtasks, timesFirst, showsCount } = e;
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
-const GROUPS = groupOptions();
+const GROUPS = computed(() => groupOptions(props.ctx));
 const groupValue = computed(() => groupOption(s.draft.group_by));
 const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 </script>

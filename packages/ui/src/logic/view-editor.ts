@@ -30,13 +30,13 @@ export interface ViewDraft {
 export type EditorTab = 'builder' | 'text';
 
 /** [UI-21] The editor's draft for a view, or a new view's (core's `NEW_VIEW`, R-68). */
-export function draftOf(v: View | undefined): ViewDraft {
+export function draftOf(v: View | undefined, ctx: SchemaContext): ViewDraft {
   if (!v) {
     const n = NEW_VIEW;
     return { name: '', filter: structuredClone(n.filter), sort: structuredClone(n.sort), group_by: n.group_by, hierarchy_mode: n.hierarchy_mode, drop_rules: [...n.drop_rules], pinned: n.pinned, chips: n.chips, chip_props: [...n.chip_props], layout_opts: { ...n.layout_opts } };
   }
   return {
-    name: v.name, filter: v.filter, sort: sortingOf(v), group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
+    name: v.name, filter: v.filter, sort: sortingOf(v), group_by: groupingOf(v, ctx), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
     drop_rules: v.drop_rules as DropRule[], pinned: v.pinned, layout_opts: { ...v.layout_opts },
   };
 }
@@ -144,7 +144,7 @@ function filterEdits(s: EditorState, ctx: Ctx) {
 }
 
 /** [UI-21] Name, layout, sort and chips; `countByDefault`: whether this view shows its sidebar count with no choice of its own ([VIEW-21]). */
-function displayEdits(s: EditorState, countByDefault: boolean) {
+function displayEdits(s: EditorState, ctx: Ctx, countByDefault: boolean) {
   const sortFields = (): SortField[] => (s.draft.sort.kind === 'fields' ? s.draft.sort.fields : []);
   /** [VIEW-11] "Sort subtasks too" (on unless turned off), kept across edits to the sort fields. */
   const sortsSubtasks = () => sortSortsSubtasks(s.draft.sort);
@@ -160,7 +160,7 @@ function displayEdits(s: EditorState, countByDefault: boolean) {
     /** [VIEW-21] *Show count in sidebar*: the view's choice, else its default (core's `showsCount`). */
     showsCount: computed(() => showsCount(s.draft.layout_opts, countByDefault)),
     setShowsCount: (on: boolean) => void (s.draft.layout_opts = { ...s.draft.layout_opts, count: on }),
-    setGroup: (option: string) => void (s.draft.group_by = groupingOfOption(option)),
+    setGroup: (option: string) => void (s.draft.group_by = groupingOfOption(option, ctx())),
     addSort(fields: readonly { name: string }[]) {
       const used = new Set(sortFields().map((f) => f.field));
       const next = fields.find((f) => !used.has(f.name));
@@ -254,7 +254,7 @@ export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 
     /** The draft as Save would store it; null while the filter or a rule doesn't read. */
     validDraft: computed(() => (filterError.value || ruleError.value ? null : copy(current.value))),
     ...filterEdits(s, ctx),
-    ...displayEdits(s, countByDefault),
+    ...displayEdits(s, ctx, countByDefault),
     ...ruleEdits(s, ctx),
   };
 }

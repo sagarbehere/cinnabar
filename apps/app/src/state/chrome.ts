@@ -107,7 +107,7 @@ export function createChrome(d: ChromeDeps) {
     const [date, count] = [formatHeaderDate(state.today), countText.value];
     const problem = viewProblems(s, v)[0];
     // [UI-24] ADR 193: the phone, which shows no pill, says a view needs repair in the date line's place (`problem`)
-    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, date, count, summary: viewSummary(problem, v.filter, s.filter, groupingOf(v)), problem: problem === undefined ? undefined : needsRepairText(problem), newTask: newTaskControl(v.id) };
+    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, date, count, summary: viewSummary(problem, v.filter, s.filter, groupingOf(v, s.filter)), problem: problem === undefined ? undefined : needsRepairText(problem), newTask: newTaskControl(v.id) };
   });
 
   return { sidebar: sidebarOf(d, builtinKey), viewNotice, countText, header };

@@ -1,7 +1,7 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { buildRows, domIdOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView } from './rows';
-import { addDays } from '@cinnabar/filter';
+import { addDays, asPropKey } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
@@ -77,6 +77,15 @@ describe('list rows', () => {
     const at = (item: OutlineItem, groupValue: string | null): OutlineItem => ({ ...item, groupValue });
     const rows = buildRows([at(task('call', 0), '2026-09-30'), at(task('loose', 0), null)], { ...base, groupBy: { by: 'field', field: 'do_date' } });
     expect(show(rows)).toEqual(['# Wed 30 Sep', 'call', '# No value', 'loose']);
+  });
+
+  it('[VIEW-18] ADR 212: a choice property’s groups are headed by their option’s label; no value by “No value”', () => {
+    const at = (id: string, groupValue: string | null): OutlineItem => ({ ...task(id, 0), groupValue });
+    const groupOptions = [{ id: 'o-p1', label: 'P1' }, { id: 'o-p2', label: 'P2' }];
+    const rows = buildRows([at('call', 'o-p1'), at('home', 'o-p2'), at('loose', null)], { ...base, groupBy: { by: 'field', field: asPropKey('priority') }, groupOptions });
+    expect(show(rows)).toEqual(['# P1', 'call', '# P2', 'home', '# No value', 'loose']);
+    expect(rows.flatMap((r) => (r.kind === 'heading' ? [r.group] : []))).toEqual(['o-p1', 'o-p2', '']);
+    expect(rows.filter((r) => r.kind === 'task').map((r) => r.key)).toEqual(['call@o-p1', 'home@o-p2', 'loose@']);
   });
 
   it('[FILT-15] a flat row with a parent carries the parent\'s title for the hint', () => {

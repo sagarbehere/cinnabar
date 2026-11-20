@@ -71,14 +71,14 @@ describe('races on several replicas', () => {
     await seedThenRepair(mac.ctx, { created: true });
     const id = builtinViewId(mac.ctx, 'anytime');
     const view = await getView(mac.ctx, id);
-    await runOp(mac, updateView, { id, view: asChanged({ ...viewInputOf(view), filter: filterOf(await mac.schema(), 'open & estimate > 10') }) });
+    await runOp(mac, updateView, { id, view: asChanged({ ...viewInputOf(view, (await mac.schema()).filter), filter: filterOf(await mac.schema(), 'open & estimate > 10') }) });
     await sync.settled();
     const estimate = propertyByKey(await mac.schema(), 'estimate', { flagged: true }).id;
     await sync.concurrently(async () => {
       await runOp(mac, renamePropertyKey, { id: estimate, key: 'effort', confirmed: true });
       const schema = await phone.schema(); // the phone still knows it as estimate
       const onPhone = await getView(phone.ctx, id);
-      await inTx(phone.ctx, (tx) => updateView(tx, phone.ctx, schema, { id, view: asChanged({ ...viewInputOf(onPhone), filter: filterOf(schema, 'open & estimate > 20') }) }));
+      await inTx(phone.ctx, (tx) => updateView(tx, phone.ctx, schema, { id, view: asChanged({ ...viewInputOf(onPhone, schema.filter), filter: filterOf(schema, 'open & estimate > 20') }) }));
     });
     expect(await storedRows(phone, 'view', { id })).toEqual(await storedRows(mac, 'view', { id }));
     for (const device of [mac, phone]) {

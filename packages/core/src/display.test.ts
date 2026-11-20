@@ -58,7 +58,7 @@ describe('hierarchy display', () => {
     if (!r.ok) throw new Error(r.error.message);
     const later = id('Later');
     const o = await displayOutline(t.ctx, schema, r.filter, 'context', {
-      groupField: 'do_date', sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] },
+      grouping: { date: 'do_date' }, sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] },
       lingering: new Set([id('Vue wrapper')]), lingeringGroups: new Map([[id('Vue wrapper'), FIXTURE_TODAY]]),
     });
     const vue = o.items.find((i) => i.id === id('Vue wrapper'));
@@ -106,7 +106,7 @@ describe('hierarchy display', () => {
     const { t, schema } = await setup();
     const dated = parseFilter('open & do >= 2026-09-01', schema.filter);
     if (!dated.ok) throw new Error(dated.error.message);
-    const d = await displayFilter(t.ctx, schema, dated.filter, 'context', { groupField: 'do_date' });
+    const d = await displayFilter(t.ctx, schema, dated.filter, 'context', { grouping: { date: 'do_date' } });
     expect(d.items.map((i) => `${i.groupValue} ${'  '.repeat(i.depth)}${i.task.title}${i.dimmed ? ' (dimmed)' : ''}`)).toEqual([
       '2026-09-26 Call electrician',
       `${FIXTURE_TODAY} Todo app (dimmed)`,
@@ -120,7 +120,7 @@ describe('hierarchy display', () => {
     // A parent that matches in its own group is a normal row there, and dimmed elsewhere.
     const trip = await t.task({ title: 'Plan trip', do_date: '2026-10-10' });
     await t.task({ title: 'Book flights', parentId: trip, do_date: FIXTURE_TODAY });
-    const again = await displayFilter(t.ctx, schema, dated.filter, 'context', { groupField: 'do_date' });
+    const again = await displayFilter(t.ctx, schema, dated.filter, 'context', { grouping: { date: 'do_date' } });
     expect(again.items.filter((i) => i.task.title === 'Plan trip').map((i) => [i.groupValue, i.dimmed])).toEqual([[FIXTURE_TODAY, true], ['2026-10-10', false]]);
   });
 
@@ -128,7 +128,7 @@ describe('hierarchy display', () => {
     const { t, schema } = await setup();
     const open = parseFilter('open', schema.filter);
     if (!open.ok) throw new Error(open.error.message);
-    const d = await displayFilter(t.ctx, schema, open.filter, 'flat', { groupField: 'do_date' });
+    const d = await displayFilter(t.ctx, schema, open.filter, 'flat', { grouping: { date: 'do_date' } });
     expect(d.items.map((i) => `${i.groupValue} ${i.task.title}`)).toEqual([
       'null Todo app', 'null Evolu spike', '2026-09-26 Call electrician', `${FIXTURE_TODAY} Raw SQL WHERE`, `${FIXTURE_TODAY} Relay`, '2026-10-10 Later',
     ]);

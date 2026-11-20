@@ -19,7 +19,7 @@ describe('editors open while another device edits', () => {
     const { mac, phone } = sync;
     const id = await runOp(mac, createView, { name: 'Deep work', filter: { all: [] }, pinned: true });
     await sync.settled();
-    const opened = draftOf(await getView(mac.ctx, id)); // the Mac's editor opens
+    const opened = draftOf(await getView(mac.ctx, id), (await mac.schema()).filter); // the Mac's editor opens
     await runOp(phone, updateView, { id, view: asChanged({ name: 'Focus' }) }); // the phone renames it, and it syncs
     await sync.settled();
     const draft = { ...opened, filter: { field: 'title', op: 'contains', value: 'call' } as const }; // the Mac's edit

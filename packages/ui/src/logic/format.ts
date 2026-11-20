@@ -278,7 +278,7 @@ export function viewSummary(problem: string | undefined, filter: Filter, schema:
 /** [VIEW-04] The filter summary pill: the filter's text with " · " separators and the grouping. */
 export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: GroupBy): string {
   const pretty = formatFilter(filter, schema, { symbols: true }) || 'all tasks'; // ADR 119: token by token
-  const group = groupBy === null ? '' : ` · by ${groupLabel(groupBy).toLowerCase()}`;
+  const group = groupBy === null ? '' : ` · by ${groupLabel(groupBy, schema).toLowerCase()}`;
   return pretty + group;
 }
 

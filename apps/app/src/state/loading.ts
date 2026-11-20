@@ -1,6 +1,6 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, groupFieldOf, groupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT, DEFAULT_WORKDAYS } from '@cinnabar/core';
+import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, groupingOf, groupPropertyOf, listGroupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT, DEFAULT_WORKDAYS } from '@cinnabar/core';
 import { namesNow, type Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, CLOCK_JUMP_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -51,10 +51,16 @@ function outlineLoader(d: LoadingDeps) {
   const listPending = computed(() => state.outlineView !== state.viewId);
   /** [DATA-13] [CMD-55] The open view's fold (ADR 188). */
   const openFold = computed(() => foldOf(state.folds, state.viewId));
+  /** [VIEW-18] ADR 212: a view grouped by a choice property heads its groups with that property's options. */
+  const groupHeadsOf = (v: View | undefined, s: Schema | null) => {
+    const p = v && s ? groupPropertyOf(v, s.filter) : undefined;
+    return p ? { groupOptions: p.options ?? [] } : {};
+  };
   /** The rows laid out from the outline as read, whichever view it was read for. */
   const outlineRows = computed<ListRow[]>(() =>
     buildRows(state.outline, {
-      groupBy: d.view.value ? groupingOf(d.view.value) : null,
+      groupBy: d.view.value && d.schema.value ? groupingOf(d.view.value, d.schema.value.filter) : null,
+      ...groupHeadsOf(d.view.value, d.schema.value), // [VIEW-18] ADR 212: a choice property's groups' headings
       collapsed: { has: (id: string) => isFolded(openFold.value, id) }, // [CMD-55] the open view's fold: one lookup a row
       titleOf: (id) => state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…',
       today: state.today,
@@ -74,13 +80,13 @@ function outlineLoader(d: LoadingDeps) {
     // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh; no view left (every one
     // deleted) shows nothing too, and isn't still being read ([UI-95]).
     if (!v || viewNeedsRepair(s, v)) return showOutline({ items: [], count: 0 }, state.viewId);
-    const groupField = groupFieldOf(v);
+    const grouping = listGroupingOf(v, s.filter);
     const outline: Outline = await displayOutline(d.core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
       lingering: new Set(state.lingering.keys()),
       lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
       lingeringTimes: new Map([...state.lingering].flatMap(([id, l]) => (l.time !== undefined ? [[id, l.time] as const] : []))), // [VIEW-20]
       sort: sortingOf(v), // [VIEW-11] R-72
-      ...(groupField ? { groupField } : {}),
+      ...(grouping ? { grouping } : {}),
       ...(state.entry && state.entry.parent !== null && state.entry.parent === state.landing.parent ? { context: new Set([state.entry.parent]) } : {}), // [CMD-29] the view's parent, while the entry row is under it, drawn though nothing below it matches (only it: review F1 of 3ca6efd)
     });
     const held = heldRowsOf(state.lingering); // [CMD-61] drawn where they were, their live rows left out

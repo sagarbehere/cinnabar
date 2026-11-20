@@ -32,7 +32,7 @@ describe('the minute (ADR 200 decision 13)', () => {
   it('[UI-100] [FILT-22] a list whose filter names now is read again at the minute, and its count: a task due at 09:30 joins at 09:31', async () => {
     const { store, core, faults, minute } = await storeAt(`${FIXTURE_TODAY}T09:29:00.000Z`);
     const id = await core.task({ title: 'Call the bank', due_date: FIXTURE_TODAY, due_time: '09:30' });
-    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined), name: 'Late', filter: LATE } });
+    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined, { properties: [] }), name: 'Late', filter: LATE } });
     await store.saveView();
     const late = store.testing.view.value!;
     expect([late.name, store.listRows.value.some((r) => r.kind === 'task' && r.id === id), store.state.counts[late.id]]).toEqual(['Late', false, 0]);

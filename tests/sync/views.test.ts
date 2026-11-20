@@ -43,12 +43,12 @@ describe('view saves under sync', () => {
     const id = builtinViewId(mac.ctx, 'anytime');
     await sync.concurrently(async () => {
       const onMac = await getView(mac.ctx, id);
-      await runOp(mac, updateView, { id, view: asChanged({ ...viewInputOf(onMac), name: 'Whenever' }) });
+      await runOp(mac, updateView, { id, view: asChanged({ ...viewInputOf(onMac, (await mac.schema()).filter), name: 'Whenever' }) });
       const onPhone = await getView(phone.ctx, id);
       const schema = await phone.schema();
       const parsed = parseFilter('open & no do & !someday & #home', schema.filter);
       if (!parsed.ok) throw new Error(parsed.error.message);
-      await inTx(phone.ctx, (tx) => updateView(tx, phone.ctx, schema, { id, view: asChanged({ ...viewInputOf(onPhone), filter: parsed.filter }) }));
+      await inTx(phone.ctx, (tx) => updateView(tx, phone.ctx, schema, { id, view: asChanged({ ...viewInputOf(onPhone, schema.filter), filter: parsed.filter }) }));
     });
     for (const t of [mac, phone]) {
       const v = await getView(t.ctx, id);
@@ -66,7 +66,7 @@ describe('view saves under sync', () => {
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) => deleteView(tx, mac.ctx, { id }));
       const onPhone = await getView(phone.ctx, id);
-      await runOp(phone, updateView, { id, view: asChanged({ ...viewInputOf(onPhone), name: 'Whenever' }) });
+      await runOp(phone, updateView, { id, view: asChanged({ ...viewInputOf(onPhone, (await phone.schema()).filter), name: 'Whenever' }) });
     });
     const [row] = await storedRows(mac, 'view', { id });
     expect(await storedRows(phone, 'view', { id })).toEqual([row]);

@@ -3,7 +3,7 @@ import { formatFilter, parseFilter, MATCH_ALL, BUILTIN_FIELDS, isChipField } fro
 import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
 import { blankTaskRow, planViewRules } from './drop-rules';
-import { groupFieldOf, groupingOf, type GroupBy } from './grouping';
+import { groupFieldOf, groupingOf, listGroupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryOutlineMarked, queryTasks } from './query';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
@@ -17,6 +17,7 @@ import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, r
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { asChanged } from './changed';
 import { createTask } from './operations/tasks';
+import { deleteProperty, updateProperty } from './operations/properties';
 import { setInherited } from './operations/settings';
 
 let t: TestCore;
@@ -334,7 +335,7 @@ describe('views', () => {
     await inTx(t.ctx, async (tx) => {
       made = (await createTask(tx, t.ctx, s, { title: 'Write tests', viewId })).id;
     });
-    const rows = await queryOutlineMarked(t.ctx, s, view.filter, { groupField: 'do_date' });
+    const rows = await queryOutlineMarked(t.ctx, s, view.filter, { grouping: { date: 'do_date' } });
     const shown = rows.find((r) => r.id === made)?.group_value; // the group the list draws it in (tasks_v: its own, else its parent's)
     expect(shown).toBe('2026-10-05');
     expect(await newTaskPlace(t.ctx, s, view)).toEqual({ parent: project, group: shown });
@@ -346,7 +347,7 @@ describe('views', () => {
     await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Board', filter: { all: [] }, layout: 'board', layout_opts: { column_prop: 'status' } })))).rejects.toThrow(/Only the list layout/);
     await seedNewAccount(t.ctx);
     const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
-    await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: asChanged({ ...viewInputOf(today), layout: 'calendar' as const, layout_opts: { date_field: 'do_date' } }) }))).rejects.toThrow(/Only the list layout/);
+    await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: asChanged({ ...viewInputOf(today, s.filter), layout: 'calendar' as const, layout_opts: { date_field: 'do_date' } }) }))).rejects.toThrow(/Only the list layout/);
   });
 
   it('[VIEW-11] a view’s sort orders siblings (context) or all matches (flat); empty values last', async () => {
@@ -372,17 +373,41 @@ describe('views', () => {
     const desc = await displayFilter(t.ctx, schema, { all: [] }, 'flat', { sort: { kind: 'fields', fields: [{ field: 'priority', dir: 'desc' }] } });
     expect(titles(desc).slice(0, 3)).toEqual(['b-P3', 'loose-P2', 'c-P1']);
   });
+
+  it('[VIEW-18] [FILT-14] ADR 212: grouped by a choice property, the groups come in option order, no value last; the sort orders each group; a task’s group is its value as it inherits it', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const p = (l: string) => optionId(s, 'priority', l);
+    const priority = s.properties.find((x) => x.key === 'priority')!;
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
+    const parent = await t.task({ title: 'Parent', props: { priority: p('P2') } });
+    await t.task({ title: 'b-inherits', parentId: parent }); // P2, from its parent
+    await t.task({ title: 'a-own-P1', parentId: parent, props: { priority: p('P1') } });
+    await t.task({ title: 'z-P1', props: { priority: p('P1') } });
+    await t.task({ title: 'none' });
+    const schema = await t.schema();
+    const grouping = listGroupingOf({ group_by: { by: 'field', field: 'priority' } }, schema.filter);
+    if (!grouping) throw new Error('priority groups');
+    const line = (i: { groupValue?: string | null; depth: number; task: { title: string }; dimmed: boolean }) => `${i.groupValue === null ? '—' : schema.properties.find((x) => x.key === 'priority')!.options.find((o) => o.id === i.groupValue)?.label} ${'  '.repeat(i.depth)}${i.task.title}${i.dimmed ? ' (dimmed)' : ''}`;
+    const byTitle = { kind: 'fields' as const, fields: [{ field: 'title', dir: 'asc' as const }] };
+    const flat = await displayFilter(t.ctx, schema, { all: [] }, 'flat', { grouping, sort: byTitle });
+    expect(flat.items.map(line)).toEqual(['P1 a-own-P1', 'P1 z-P1', 'P2 Parent', 'P2 b-inherits', '— none']); // by title: code point order (`ordinal`)
+    const context = await displayFilter(t.ctx, schema, { all: [] }, 'context', { grouping });
+    // each group laid out on its own: Parent shown, dimmed, over its P1 subtask, and itself in P2 with the one inheriting
+    expect(context.items.map(line)).toEqual(['P1 Parent (dimmed)', 'P1   a-own-P1', 'P1 z-P1', 'P2 Parent', 'P2   b-inherits', '— none']);
+  });
 });
 
 describe('[VIEW-18] what a view may be grouped by', () => {
-  const NOT_ALLOWED = 'Views can be grouped by top-level task, do date, due date or deadline.';
-  // What an agent's tool or an import could pass: the type allows only the dates.
+  const NOT_ALLOWED = 'Views can be grouped by top-level task, do date, due date, deadline or a choice property.';
+  // What an agent's tool or an import could pass: the type allows only the dates and a property's key.
   const grouped = (field: string) => ({ by: 'field', field }) as unknown as GroupBy;
-  beforeEach(() => addMockProperties(t)); // `priority` exists, so only the grouping is wrong
+  beforeEach(() => addMockProperties(t)); // `context` (multi-choice) and `urgent` (yes/no) exist, so only the grouping is wrong
 
   it('[VIEW-18] creating or updating a view grouped by anything else fails', async () => {
     const s = await t.schema();
-    for (const field of ['priority', 'title']) {
+    for (const field of ['context', 'urgent', 'title']) { // a key no property has is an unknown field first (`grouping.test.ts` reads it too)
       const input: ViewInput = { name: 'Odd', filter: { all: [] }, group_by: grouped(field) };
       await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { ...input, pinned: true })))).rejects.toThrow(NOT_ALLOWED);
       const today = await builtin('today');
@@ -402,13 +427,28 @@ describe('[VIEW-18] what a view may be grouped by', () => {
 
   it('[VIEW-18] a stored view grouped by anything else needs repair and reads as ungrouped', async () => {
     const upcoming = await builtin('upcoming');
-    await writtenElsewhere(t, 'view', upcoming.id, { group_by: JSON.stringify(grouped('priority')) });
+    await writtenElsewhere(t, 'view', upcoming.id, { group_by: JSON.stringify(grouped('context')) });
     const stored = await builtin('upcoming');
     const s = await t.schema();
     expect(viewProblems(s, stored)).toEqual([NOT_ALLOWED]);
     expect(viewNeedsRepair(s, stored)).toBe(true);
-    expect(groupingOf(stored)).toBeNull();
+    expect(groupingOf(stored, s.filter)).toBeNull();
     expect(groupFieldOf(stored)).toBeUndefined();
+  });
+
+  it('[VIEW-18] ADR 212: a view grouped by a choice property is made and saved; with the property deleted it needs repair, and a save writes it ungrouped', async () => {
+    const s = await t.schema();
+    let id = '';
+    await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s, { pinned: true, name: 'By priority', filter: { all: [] }, group_by: grouped('priority') })));
+    const made = await getView(t.ctx, id);
+    expect([groupingOf(made, s.filter), viewProblems(s, made)]).toEqual([{ by: 'field', field: 'priority' }, []]);
+    const priority = s.properties.find((p) => p.key === 'priority')!;
+    await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: priority.id }));
+    const after = await t.schema();
+    const orphan = await getView(t.ctx, id);
+    expect(viewProblems(after, orphan)).toContain(NOT_ALLOWED);
+    expect(groupingOf(orphan, after.filter)).toBeNull();
+    expect(viewRepairPatch(orphan, after.filter)).toEqual({ group_by: null });
   });
 
   it('[VIEW-11] [PROP-12] a stored sort this version can’t read needs repair with its reason, and reads as manual; fields that aren’t a list don’t stop the check', async () => {
@@ -426,18 +466,18 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     await writtenElsewhere(t, 'view', upcoming.id, { filter: '{', sort: 'by hand', chip_props: '[', drop_rules: '?' });
     const stored = await builtin('upcoming'); // loadViews reads it, where it used to throw
     expect(viewProblems(await t.schema(), stored)).toEqual(['Its filter isn’t readable.', 'Its sort isn’t readable.', 'Its chips isn’t readable.', 'Its drop rules isn’t readable.']);
-    expect(viewRepairPatch(stored)).toEqual({ filter: MATCH_ALL, sort: { kind: 'manual' }, chip_props: [], drop_rules: [] });
-    expect(viewRepairPatch(await builtin('today'))).toEqual({}); // a sound view: nothing to repair
+    expect(viewRepairPatch(stored, { properties: [] })).toEqual({ filter: MATCH_ALL, sort: { kind: 'manual' }, chip_props: [], drop_rules: [] });
+    expect(viewRepairPatch(await builtin('today'), { properties: [] })).toEqual({}); // a sound view: nothing to repair
     const anytime = await builtin('anytime');
     await writtenElsewhere(t, 'view', anytime.id, { group_by: '{by', layout_opts: 'x' });
     const other = await builtin('anytime');
     expect(viewProblems(await t.schema(), other)).toEqual(['Its layout options isn’t readable.', 'Its grouping isn’t readable.']);
-    expect(viewRepairPatch(other)).toEqual({ layout_opts: NEW_VIEW.layout_opts, group_by: null });
+    expect(viewRepairPatch(other, { properties: [] })).toEqual({ layout_opts: NEW_VIEW.layout_opts, group_by: null });
   });
 
   it('[VIEW-18] top-level task and the built-in dates are allowed', async () => {
     const s = await t.schema();
-    expect(groupingOf(await builtin('today'))).toEqual({ by: 'root' });
+    expect(groupingOf(await builtin('today'), s.filter)).toEqual({ by: 'root' });
     expect(groupFieldOf(await builtin('upcoming'))).toBe('do_date');
     for (const field of ['do_date', 'due_date', 'deadline'] as const) {
       let id = '';

@@ -115,7 +115,7 @@ describe('the view editor (ADR 112)', () => {
   it('[UI-73] a new view whose save fails keeps the editor open with the reason under its field', async () => {
     const failing = { on: false };
     const { store } = await createTestStore({ failing });
-    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined), name: 'Trips', filter: { field: 'title', op: 'contains', value: 'trip' } } });
+    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined, { properties: [] }), name: 'Trips', filter: { field: 'title', op: 'contains', value: 'trip' } } });
     failing.on = true;
     await store.saveView();
     failing.on = false;
@@ -127,7 +127,7 @@ describe('the view editor (ADR 112)', () => {
     const { store } = await inboxWith([]);
     const views = store.state.views.length;
     const either = { any: ['a', 'b'].map((tag) => ({ field: 'tags', op: 'has_any' as const, value: [tag] })) };
-    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined), name: 'A or B', filter: either, drop_rules: [{ field: 'tags', action: 'add', value: 'c' }] } });
+    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined, { properties: [] }), name: 'A or B', filter: either, drop_rules: [{ field: 'tags', action: 'add', value: 'c' }] } });
     expect(store.state.editor?.check?.blocking).toBe(true);
     await store.saveView();
     expect([store.state.screen, store.state.views.length]).toEqual(['editor', views]);

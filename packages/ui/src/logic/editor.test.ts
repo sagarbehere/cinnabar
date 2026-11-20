@@ -23,17 +23,20 @@ describe('the view editor’s field lists (ADR 068)', () => {
     expect(fieldLabel(named, 'nonexistent')).toBe('nonexistent');
   });
 
-  it('[UI-21] a view groups by nothing, top-level tasks or a built-in date', () => {
-    expect(groupOptions()).toEqual([
+  it('[UI-21] a view groups by nothing, top-level tasks, a built-in date, or each choice property by its name (ADR 212)', () => {
+    const named = { properties: EDITOR_CONTEXT.properties.map((p) => ({ ...p, name: `${p.key[0]?.toUpperCase()}${p.key.slice(1)}` })) };
+    expect(groupOptions(named)).toEqual([
       { value: '', label: 'None' }, { value: 'root', label: 'Top-level task' },
       { value: 'do_date', label: 'Do date' }, { value: 'due_date', label: 'Due date' }, { value: 'deadline', label: 'Deadline' },
-    ]);
+      { value: 'property:priority', label: 'Priority' }, { value: 'property:energy', label: 'Energy' },
+    ]); // not Context (multi-choice), Urgent (yes/no) or the others
   });
 
   it('[VIEW-18] each option is a grouping and back; anything else is no grouping', () => {
-    for (const { value } of groupOptions()) expect(groupOption(groupingOfOption(value))).toBe(value);
-    expect(groupingOfOption('due_date')).toEqual({ by: 'field', field: 'due_date' });
-    expect(groupingOfOption('priority')).toBeNull();
+    for (const { value } of groupOptions(EDITOR_CONTEXT)) expect(groupOption(groupingOfOption(value, EDITOR_CONTEXT))).toBe(value);
+    expect(groupingOfOption('due_date', EDITOR_CONTEXT)).toEqual({ by: 'field', field: 'due_date' });
+    expect(groupingOfOption('property:priority', EDITOR_CONTEXT)).toEqual({ by: 'field', field: 'priority' });
+    for (const other of ['priority', 'property:context', 'property:gone', 'property:']) expect(groupingOfOption(other, EDITOR_CONTEXT), other).toBeNull();
   });
 });
 

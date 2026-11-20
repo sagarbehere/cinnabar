@@ -7,7 +7,7 @@ import {
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { inChunks } from './chunks';
 import { filterTime, type Clock, type TimeFormat } from './clock';
-import { groupColumns, groupValueOf, sortReader, type SortValue } from './sort-values';
+import { groupColumns, groupValueOf, sortReader, type ListGrouping, type SortValue } from './sort-values';
 import { FIXED_FIELDS, writtenInstant } from './date-group';
 import { CoreError, type CoreContext } from './context';
 import { inheritedUnderOf } from './inherited-under';
@@ -437,14 +437,14 @@ const decodeOutlineRow = (r: Row): OutlineRow => ({
  * over a large account carries only what it shows from the worker to the page.
  */
 export async function queryOutlineMarked(
-  ctx: CoreContext, schema: Schema, filter: Filter, o: { groupField?: DateField | undefined; sortFields?: readonly string[]; kept?: readonly string[]; owned?: readonly DateField[] } = {},
+  ctx: CoreContext, schema: Schema, filter: Filter, o: { grouping?: ListGrouping | undefined; sortFields?: readonly string[]; kept?: readonly string[]; owned?: readonly DateField[] } = {},
 ): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SortValue[]; owned: boolean[] })[]> {
-  const { groupField, sortFields = [], kept = [], owned = [] } = o;
+  const { grouping, sortFields = [], kept = [], owned = [] } = o;
   // [VIEW-20] D116: whether each of `owned` is the task's own (not inherited), for the "At a time" section.
   const ownedColumns = owned.map((f, i) => `, (${quoteIdent(fromColumn(f))} = id) AS o${i}`).join('');
   const compiled = compileFilter(filter, schema.compile);
   // [DATA-48] [UI-101] A date with a fixed time is grouped and sorted by its local day, a built-in date by its time too.
-  const group = groupField ? groupColumns(groupField) : '';
+  const group = grouping ? groupColumns(grouping) : '';
   const sort = sortReader(schema.filter, sortFields);
   // `marked` is read three times, so SQLite builds it once; only the shown rows leave the database.
   const rows = await ctx.storage.query({
@@ -460,7 +460,7 @@ SELECT * FROM marked
   return rows.map((r) => ({
     ...decodeOutlineRow(r),
     matched: r.matched === 1,
-    ...(groupField ? { group_value: groupValueOf(r, groupField, timeZone) } : {}),
+    ...(grouping ? { group_value: groupValueOf(r, grouping, timeZone) } : {}),
     sort_values: sort.valuesOf(r, timeZone),
     owned: owned.map((_, i) => r[`o${i}`] === 1),
   }));

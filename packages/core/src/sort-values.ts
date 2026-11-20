@@ -1,6 +1,6 @@
 // [VIEW-11] [UI-101] [DATA-48] What a view's field sort and date grouping read from each `tasks_v` row, and how sort values compare.
 // A built-in date sorts by the day and time it shows on (`shownDate`), so a sort, a group and a chip agree on a fixed time's day.
-import { DATE_GROUPS, findField, ordinal, propertyDateGroup, quoteIdent, rankColumn, type DateField } from '@cinnabar/filter';
+import { DATE_GROUPS, findField, ordinal, propertyDateGroup, quoteIdent, rankColumn, type DateField, type PropKey } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError } from './context';
 import { shownDate, shownFieldOf, type DayTime } from './shown-date';
@@ -10,15 +10,30 @@ export type SortValue = SqlValue | DayTime;
 
 type FieldContext = Parameters<typeof findField>[0];
 
-/** The columns a grouping by a built-in date reads: its value and, for a fixed time, its instant. */
-export function groupColumns(field: DateField): string {
-  const g: { time: string; at?: string } = DATE_GROUPS[field];
+/**
+ * [VIEW-18] What a list's layout groups by (`listGroupingOf`): a date (its rows' groups are days), or a choice property
+ * (its rows' groups are option ids), with the property's option ids, highest first.
+ */
+export type ListGrouping = { date: DateField } | { property: PropKey; options: readonly string[] };
+
+/**
+ * The columns a grouping reads: a built-in date's value and, for a fixed time, its instant; a choice property's option
+ * id as the task holds or inherits it (`tasks_v`'s column, [PROP-17]).
+ */
+export function groupColumns(grouping: ListGrouping): string {
+  if ('property' in grouping) return `, ${quoteIdent(grouping.property)} AS group_value`;
+  const g: { time: string; at?: string } = DATE_GROUPS[grouping.date];
   const at = g.at;
-  return `, ${quoteIdent(field)} AS group_value${at === undefined ? '' : `, ${quoteIdent(at)} AS group_at`}`;
+  return `, ${quoteIdent(grouping.date)} AS group_value${at === undefined ? '' : `, ${quoteIdent(at)} AS group_at`}`;
 }
 
-/** [DATA-48] A row's group: the day its date shows on (`shownDate`, as its sort and chip read it, R-395), else none. */
-export function groupValueOf(r: Row, field: DateField, timeZone: string): string | null {
+/**
+ * [DATA-48] [VIEW-18] A row's group: the day its date shows on (`shownDate`, as its sort and chip read it, R-395); a
+ * choice property's option id, none when it names no option the property still has (deleted elsewhere, ADR 212); else none.
+ */
+export function groupValueOf(r: Row, grouping: ListGrouping, timeZone: string): string | null {
+  if ('property' in grouping) return typeof r.group_value === 'string' && grouping.options.includes(r.group_value) ? r.group_value : null;
+  const field = grouping.date;
   const { at }: { time: string; at?: string } = DATE_GROUPS[field];
   // arch-exception(date-group-write): a row rebuilt from the query's columns for `shownDate` to read, never written (R-473)
   return shownDate({ [field]: r.group_value, ...(at === undefined ? {} : { [at]: r.group_at }) }, field, timeZone)?.day ?? null;

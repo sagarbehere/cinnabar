@@ -8,7 +8,7 @@ import { viewsWithChipDates } from './settings';
 import { ruleProblems, type DropRule } from './drop-rules';
 import { findPropertyByKey, type Schema } from './query';
 import { parsedJson, unreadableText } from './json';
-import { groupingOf, groupingProblems, type GroupBy, type StoredGroupBy } from './grouping';
+import { groupingOf, groupingProblems, type GroupBy, type GroupSchema, type StoredGroupBy } from './grouping';
 import { appendKey, lastReadableKey, seedKeys } from './ordering';
 import { sortingOf, sortProblems, type StoredSort, type ViewSort } from './sorting';
 import { chipsModeOf, type ChipsMode } from './view-chips';
@@ -151,8 +151,8 @@ export const NEW_VIEW = {
 export type ViewPatch = Partial<ViewInput>;
 
 /** A stored view as the input that would store it again: what an edit's patch is laid over (ADR 126). */
-export const viewInputOf = (v: View): ViewInput => ({
-  name: v.name, filter: v.filter, icon: v.icon, sort: sortingOf(v), group_by: groupingOf(v), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
+export const viewInputOf = (v: View, schema: GroupSchema): ViewInput => ({
+  name: v.name, filter: v.filter, icon: v.icon, sort: sortingOf(v), group_by: groupingOf(v, schema), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
   drop_rules: v.drop_rules as DropRule[], layout: v.layout, layout_opts: v.layout_opts, sidebar_group_id: v.sidebar_group_id, pinned: v.pinned,
 });
 
@@ -300,7 +300,7 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
   // [PROP-22] A key the app now reserves: say which, so the fix (a rename) is clear. A built-in field's name means the built-in (Q65).
   const reserved = (key: string) => findPropertyByKey({ properties: schema.flagged }, key, { flagged: false }) !== undefined; // the flagged list is the one searched
   for (const f of new Set(viewFields(view))) if (!builtinField(f) && reserved(f)) problems.push(`Uses “${f}”, a key the app now reserves: rename it in Settings → Properties.`);
-  problems.push(...sortProblems(view), ...groupingProblems(view), ...ruleProblems(schema.filter, view.drop_rules)); // [VIEW-11] [VIEW-18] [DROP-06]
+  problems.push(...sortProblems(view), ...groupingProblems(view, schema.filter), ...ruleProblems(schema.filter, view.drop_rules)); // [VIEW-11] [VIEW-18] [DROP-06]
   const branch = viewBranch(schema, view);
   if (branch?.state === 'gone') problems.push(branchNoticeText({ state: branch.state, title: branch.title })); // [VIEW-17]
   return [...new Set(problems)];
@@ -311,13 +311,13 @@ export function viewProblems(schema: Schema, view: Pick<View, 'filter' | 'sort' 
  * version reads otherwise is written as read: a sort or grouping it can't use, a JSON column it can't parse (ADR 124).
  * `updateView` lays the changes over it, from the view as stored when it writes, so any save repairs it (Q74).
  */
-export function viewRepairPatch(v: View): ViewPatch {
+export function viewRepairPatch(v: View, schema: GroupSchema): ViewPatch {
   const unreadable = new Set(v.unreadable ?? []);
   return {
     ...(unreadable.has('filter') ? { filter: v.filter } : {}),
     ...(unreadable.has('layout_opts') ? { layout_opts: v.layout_opts } : {}),
     ...(unreadable.has('sort') || sortProblems(v).length ? { sort: sortingOf(v) } : {}),
-    ...(unreadable.has('group_by') || groupingProblems(v).length ? { group_by: groupingOf(v) } : {}),
+    ...(unreadable.has('group_by') || groupingProblems(v, schema).length ? { group_by: groupingOf(v, schema) } : {}),
     ...(unreadable.has('chip_props') ? { chip_props: [...v.chip_props] } : {}),
     ...(unreadable.has('drop_rules') ? { drop_rules: [...v.drop_rules] } : {}),
   };

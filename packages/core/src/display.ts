@@ -1,13 +1,14 @@
 // How a view's matches are laid out ([FILT-14], [FILT-15]).
 import { sortsSubtasks, timesFirst, type SortField, type ViewSort } from './sorting';
 import { compareSectionTimes, sectionTime } from './time-section';
-import { ordinal, type DateField, type Filter, type IsoDate } from '@cinnabar/filter';
+import { type DateField, type Filter, type IsoDate } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
 import { inTreeOrder } from './tree';
-import { compareSortValues, isDay, type SortValue } from './sort-values';
+import { compareSortValues, isDay, type ListGrouping, type SortValue } from './sort-values';
 import { queryOutlineMarked, queryTasks, type DecodedTask, type OutlineRow, type Schema } from './query';
 import { groupBy } from './group-by';
+import { groupOrderOf } from './grouping';
 
 /** A task in a view: a view shows only its matches and their context (ADR 023). */
 export interface OutlineItem {
@@ -20,7 +21,7 @@ export interface OutlineItem {
   dimmed: boolean;
   /** Flat mode: ancestor ids, root first ([FILT-15]: the row hints at its parent). */
   breadcrumbIds?: string[];
-  /** With LayoutOptions.groupField: the group the row is shown in (in context mode, an ancestor's group is its subtask's). */
+  /** With LayoutOptions.grouping: the group the row is shown in (in context mode, an ancestor's group is its subtask's). */
   groupValue?: string | null;
   /** [VIEW-20] Shown in the "At a time" section (ADR 203), flat, with `breadcrumbIds`: its time decides its place. */
   timed?: true;
@@ -35,8 +36,8 @@ export interface LayoutOptions {
   lingeringGroups?: ReadonlyMap<string, string | null>;
   /** [VIEW-20] [UI-17] [CMD-33] The time each leaving task was drawn at in the "At a time" section, so it stays there, in place. */
   lingeringTimes?: ReadonlyMap<string, string>;
-  /** Include each task's value of this field (for grouping by it). */
-  groupField?: DateField;
+  /** [VIEW-18] What the list is grouped by (`listGroupingOf`): each task's group read with it, the groups in its order. */
+  grouping?: ListGrouping;
   /** [VIEW-11] The view's sort, as read (`sortingOf`); `manual` (default) keeps sibling order. */
   sort?: ViewSort;
   /**
@@ -77,9 +78,6 @@ function shownBelow(matches: readonly OutlineRow[]): Record<string, number> {
 }
 
 
-/** [VIEW-18] Groups in date order, the group with no value first; both modes ask it (R-60), and the entry row ([CMD-29]). */
-export const groupOrder = (a: string | null | undefined, b: string | null | undefined) => ordinal(a ?? '', b ?? '');
-
 /**
  * `context`: matches appear under their ancestors; ancestors that don't match are dimmed and not
  * counted. `flat`: only matches, in the same tree order, each with a breadcrumb.
@@ -93,7 +91,7 @@ function layoutOutline(
   const matched = new Set(matches.map((m) => m.id));
   const lingering = options.lingering ?? new Set<string>();
   const shown = new Map<string, OutlineRow>();
-  const context = mode === 'context' && !options.groupField ? [...(options.context ?? [])].flatMap((id) => rowsById.get(id) ?? []) : [];
+  const context = mode === 'context' && !options.grouping ? [...(options.context ?? [])].flatMap((id) => rowsById.get(id) ?? []) : [];
   for (const m of [...matches, ...context]) {
     shown.set(m.id, m);
     for (const a of m.ancestor_ids ?? []) {
@@ -132,7 +130,7 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
   const times = options.sort ? timesFirst(options.sort) : undefined;
   const sortFields = options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : times ? [...TIME_SECTION_FIELDS] : [];
   const lingering = options.lingering ?? new Set<string>();
-  const all = await queryOutlineMarked(ctx, schema, filter, { groupField: options.groupField, sortFields, kept: [...lingering, ...(options.context ?? [])], owned: times ? TIME_SECTION_FIELDS : [] });
+  const all = await queryOutlineMarked(ctx, schema, filter, { grouping: options.grouping, sortFields, kept: [...lingering, ...(options.context ?? [])], owned: times ? TIME_SECTION_FIELDS : [] });
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   const below = shownBelow(all.filter((r) => r.matched));
@@ -190,19 +188,20 @@ function timeSection(
 
 /** Lays out the matches outside the "At a time" section (all of them, without one), as a view without it does. */
 function layoutRest(matches: readonly (OutlineRow & { matched: boolean; group_value?: string | null })[], rowsById: ReadonlyMap<string, OutlineRow & { group_value?: string | null }>, mode: 'context' | 'flat', options: LayoutOptions): Outline {
-  if (mode === 'context' && options.groupField) return groupedContext(matches, rowsById, options);
+  if (mode === 'context' && options.grouping) return groupedContext(matches, rowsById, options);
   const outline = layoutOutline(matches, rowsById, mode, options);
-  if (options.groupField) {
+  if (options.grouping) {
+    const order = groupOrderOf(options.grouping);
     for (const item of outline.items) {
       item.groupValue = options.lingeringGroups?.has(item.id) ? (options.lingeringGroups.get(item.id) ?? null) : (rowsById.get(item.id)?.group_value ?? null);
     }
-    outline.items.sort((a, b) => groupOrder(a.groupValue, b.groupValue)); // stable: the layout's order within a group
+    outline.items.sort((a, b) => order(a.groupValue, b.groupValue)); // stable: the layout's order within a group
   }
   return outline;
 }
 
 /**
- * [FILT-14] Context mode in a view grouped by a date field: each group is laid out on its own, so
+ * [FILT-14] Context mode in a grouped view (a date, a choice property): each group is laid out on its own, so
  * a parent appears (dimmed) in every group holding matching subtasks of it. Items come in group
  * order, each with the group it's shown in.
  */
@@ -210,7 +209,8 @@ function groupedContext(matches: readonly (OutlineRow & { group_value?: string |
   const lingering = options.lingering ?? new Set<string>();
   const groups = groupBy<OutlineRow & { group_value?: string | null }, string, OutlineRow>(matches, (m) => (options.lingeringGroups?.has(m.id) ? options.lingeringGroups.get(m.id) : m.group_value) ?? '');
   const items: OutlineItem[] = [];
-  for (const [g, members] of [...groups].sort(([a], [b]) => groupOrder(a, b))) {
+  const order = groupOrderOf(options.grouping);
+  for (const [g, members] of [...groups].sort(([a], [b]) => order(a, b))) {
     const layout = layoutOutline(members, rowsById, 'context', options);
     for (const item of layout.items) items.push({ ...item, groupValue: g || null });
   }
