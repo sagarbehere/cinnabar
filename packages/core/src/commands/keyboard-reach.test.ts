@@ -10,6 +10,7 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'view.save': 'the view editor (⌘Enter)',
   'group.create': 'Pin as view’s picker (in the palette): a name no group has offers "New group", which runs it, then pins (B-39)',
   'task.dropOnTask': 'dragging; by keyboard, Move to… (M), indent and outdent, ⌥↑ ⌥↓',
+  'task.dropOnGroup': 'dragging onto a group heading; by keyboard, P (or the property’s picker) sets the value (ADR 212)',
   'tag.rename': 'Settings → Tags',
   'tag.delete': 'Settings → Tags',
   'settings.setInherited': 'Settings → Properties, "Inherited by subtasks"',

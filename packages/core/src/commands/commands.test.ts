@@ -156,7 +156,7 @@ describe('registry', () => {
     const empty = listed({});
     expect(empty).toEqual(expect.arrayContaining(['task.new', 'settings.open', 'view.new', 'data.export', 'help.shortcuts']));
     for (const id of ['palette.open', 'view.jump.1', 'view.jump.9', 'selection.down', 'selection.extendUp', 'detail.close',
-      'settings.setInherited', 'settings.setWeekStart', 'view.save', 'task.dropOnTask', 'group.create',
+      'settings.setInherited', 'settings.setWeekStart', 'view.save', 'task.dropOnTask', 'task.dropOnGroup', 'group.create',
       'property.create', 'property.delete', 'data.import']) expect(empty, id).not.toContain(id);
     expect(listed({ selection: ['a'] })).not.toContain('tree.expand');
     // What it lists in any context comes from `paletteCommands`, which holds no command it never lists (ADR 186's sweep reads it).

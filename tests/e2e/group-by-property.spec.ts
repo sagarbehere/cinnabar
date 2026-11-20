@@ -5,16 +5,21 @@ import { row } from './support/rows';
 import { entryRow } from './support/entry';
 import { screenTitle, viewEditor, editViewByMenu } from './support/landmarks';
 
-/** Today grouped by Priority, through the view editor. */
-async function todayByPriority(page: Page) {
-  await page.keyboard.press(`${mod}+2`);
-  await expect(screenTitle(page)).toHaveText('Today');
+/** A view (⌘ and its number) grouped by Priority, through the view editor; sorted by title too when `byTitle`. */
+async function byPriority(page: Page, o: { key?: string; title?: string; byTitle?: boolean } = {}) {
+  await page.keyboard.press(`${mod}+${o.key ?? '2'}`);
+  await expect(screenTitle(page)).toHaveText(o.title ?? 'Today');
   await editViewByMenu(page);
   const editor = viewEditor(page);
   await editor.getByRole('combobox', { name: 'Group by' }).selectOption({ label: 'Priority' });
+  if (o.byTitle) {
+    await editor.getByRole('button', { name: '+ Sort' }).click();
+    await editor.getByRole('combobox', { name: 'Sort 1' }).selectOption({ label: 'Title' });
+  }
   await editor.getByRole('button', { name: 'Save view' }).click();
   await expect(editor).toBeHidden();
 }
+const todayByPriority = (page: Page) => byPriority(page);
 
 /** The heading a task's row is drawn under: the nearest heading above it in the list. */
 const headingOf = (page: Page, title: string) => page.locator('.heading, [role=treeitem] .title').evaluateAll((els, t) => {
@@ -68,6 +73,42 @@ test.describe('a view grouped by a choice property', () => {
     await expect.poll(() => headingOf(page, 'Renew car insurance')).toBe('P2');
     await page.keyboard.press(`${mod}+z`);
     await expect.poll(() => headingOf(page, 'Renew car insurance')).toBe('P1');
+  });
+
+  test('[CMD-29] review F1 of 9f0b8a6: ⌘N in a view with no “No value” group makes a task with no priority, not the last group’s', async ({ app: page }) => {
+    await byPriority(page, { key: '3', title: 'Upcoming' });
+    await expect(page.locator('.heading')).not.toContainText(['No value']);
+    await page.keyboard.press(`${mod}+n`);
+    await page.keyboard.type('Upcoming new');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => headingOf(page, 'Upcoming new')).toBe('No value');
+  });
+
+  test('[CMD-29] review F2 of 9f0b8a6: sorted by title, N on a P2 task makes a P2 task', async ({ app: page }) => {
+    await byPriority(page, { byTitle: true });
+    await row(page, 'Headless Node client on VPS').click();
+    await page.keyboard.press('n');
+    await page.keyboard.type('Another node task');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Another node task')).toBeVisible();
+    await expect.poll(() => headingOf(page, 'Another node task')).toBe('P2');
+  });
+
+  test('[TREE-06] sorted by title, a task dropped on the P2 heading takes P2 and keeps its parent', async ({ app: page }) => {
+    await byPriority(page, { byTitle: true });
+    const level = await row(page, 'Renew car insurance').getAttribute('aria-level');
+    const box = (await row(page, 'Renew car insurance').locator('.title').boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 30, box.y + box.height / 2 + 12, { steps: 3 });
+    const heading = (await page.locator('.heading', { hasText: /^P2$/ }).boundingBox())!;
+    await page.mouse.move(heading.x + 60, heading.y + heading.height / 2, { steps: 8 });
+    await expect(page.getByText('only its value changes')).toBeVisible();
+    await page.mouse.up();
+    await expect(page.getByText('Priority → P2')).toBeVisible();
+    await expect.poll(() => headingOf(page, 'Renew car insurance')).toBe('P2');
+    await expect(row(page, 'Renew car insurance')).toHaveAttribute('aria-level', level!);
   });
 });
 

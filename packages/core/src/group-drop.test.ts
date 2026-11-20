@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { parseFilter } from '@cinnabar/filter';
 import { addMockProperties, commandContext, createTestCore, liveTasks, optionId, type TestCore } from './testing';
 import type { QuickValues } from './quick-entry';
 import { newTaskPlace } from './into-view';
@@ -79,6 +80,38 @@ describe('a drop into a choice property’s group', () => {
     expect([await ownPriority(child), await priorityOf(child)]).toEqual([p('P2'), p('P2')]);
   });
 
+  it('[TREE-06] review F3 of 9f0b8a6: decided from the value after the move; a drop that changes no value is a Move', async () => {
+    const priority = s.properties.find((x) => x.key === 'priority')!;
+    // an own P2 moved under another P2 parent, within P2: nothing written
+    const p2a = await t.task({ title: 'P2 a', props: { priority: p('P2') } });
+    const p2b = await t.task({ title: 'P2 b', props: { priority: p('P2') } });
+    const own = await t.task({ title: 'Own P2', props: { priority: p('P2') } });
+    expect((await drop([own], p2a, 'inside', p('P2'))).undo.nextUndo).toBe('Move');
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
+    // inheriting P2, moved under another P2 parent: no own value, so it keeps following its parent
+    const follows = await t.task({ title: 'Follows', parentId: p2a });
+    expect((await drop([follows], p2b, 'inside', p('P2'))).undo.nextUndo).toBe('Move');
+    expect([await priorityOf(follows), await ownPriority(follows)]).toEqual([p('P2'), null]);
+    // inheriting P1, dropped into “No value” under the same parent: nothing can hold it there; nothing written
+    const p1 = await t.task({ title: 'P1 parent', props: { priority: p('P1') } });
+    const kid = await t.task({ title: 'Kid', parentId: p1 });
+    const sib = await t.task({ title: 'Sib', parentId: p1 });
+    expect((await drop([kid], sib, 'after', '')).undo.nextUndo).toBe('Move');
+    expect(await priorityOf(kid)).toBe(p('P1'));
+  });
+
+  it('[TREE-06] the owner, 2026-11-20: dropped on a group heading (sorted by fields), only the value changes; the parent stays', async () => {
+    const parent = await t.task({ title: 'Parent' });
+    const child = await t.task({ title: 'Child', parentId: parent, props: { priority: p('P1') } });
+    const { ctx } = commandContext(t, { view: byPriority });
+    await registry.run('task.dropOnGroup', ctx, { taskIds: [child], group: p('P3') });
+    expect([await priorityOf(child), (await getTask(t.ctx, await t.schema(), child))?.parent_id]).toEqual([p('P3'), parent]);
+    expect(ctx.undo.nextUndo).toBe('Priority → P3');
+    const before = ctx.undo.version;
+    await registry.run('task.dropOnGroup', ctx, { taskIds: [child], group: p('P3') }); // already there: no step at all
+    expect(ctx.undo.version).toBe(before);
+  });
+
   it('[VIEW-18] reads the group against the view: none in a date-grouped or ungrouped view, or for an option the property no longer has', async () => {
     const upcoming = { group_by: { by: 'field', field: 'do_date' } };
     expect(groupDropOf(s, upcoming, '2026-09-28')).toBeUndefined();
@@ -112,6 +145,21 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     const parent = await t.task({ title: 'Parent', props: { priority: p('P2') } });
     const sub = await make('task.newSubtask', { title: 'Sub', group: p('P2') }, [parent]);
     expect([await priorityOf(sub), await ownPriority(sub)]).toEqual([p('P2'), null]);
+  });
+
+  it('[CMD-29] review F5 of 9f0b8a6: a new task in a view whose rules put it under a task inherits from that task, so it needs no value of its own', async () => {
+    const priority = s.properties.find((x) => x.key === 'priority')!;
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
+    const project = await t.task({ title: 'Project', props: { priority: p('P2') } });
+    const s2 = await t.schema();
+    let id = '';
+    const under = parseFilter(`open & under:id:"${project}"`, s2.filter); // as a task's pinned view filters ([VIEW-05])
+    if (!under.ok) throw new Error(under.error.message);
+    await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s2, { pinned: true, name: 'Project by priority', filter: under.filter, group_by: { by: 'field', field: priority.key } })));
+    const { ctx } = commandContext(t, { view: await getView(t.ctx, id) });
+    await registry.run('task.new', ctx, { title: 'Step', group: p('P2') });
+    const step = (await liveTasks(t)).find((r) => r.title === 'Step')!.id;
+    expect([await priorityOf(step), await ownPriority(step)]).toEqual([p('P2'), null]);
   });
 
   it('[CMD-29] [VIEW-18] a new top-level task’s entry row is drawn in the group the view’s rules give it, “No value” without one', async () => {

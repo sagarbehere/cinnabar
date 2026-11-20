@@ -1,6 +1,6 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are decided in the drag's first job, from the selection then (ADR 055).
-import { DRAG_KEYS, dropPreview, quotedTitle, dropPreviewText, isDropTarget, ordersByHand, type CoreContext, type Schema, type View, type DecodedTask } from '@cinnabar/core';
+import { groupPropertyOf, DRAG_KEYS, dropPreview, quotedTitle, dropPreviewText, isDropTarget, ordersByHand, type CoreContext, type Schema, type View, type DecodedTask } from '@cinnabar/core';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import type { DragPoint, DragState } from './state/app-state';
 import type { JobRun, Runner } from './runner';
@@ -83,6 +83,13 @@ function startDrag(d: DragDeps, id: string, x: number, y: number): void {
 export type { DragPoint } from './state/app-state';
 
 
+/** [VIEW-18] ADR 212: whether the open view is grouped by a choice property, whose headings take a drop that sets the value. */
+const headingDrops = (d: DragDeps): boolean => {
+  const v = d.view();
+  const s = d.schema();
+  return !!v && !!s && groupPropertyOf(v, s.filter) !== undefined;
+};
+
 /** Where a drag at `x` over `target` would drop, for the tasks it drags as far as they are decided. */
 function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): DragState['over'] {
   if (!target) return null;
@@ -90,6 +97,7 @@ function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): Dra
   const drop = listDropAt(d.listRows(), {
     gap: target.gap, hovered: target.hovered, depth: drag.originDepth + Math.round((x - drag.startX) / target.indent),
     byHand: ordersByHand(d.view()), dragged: drag.rows, ids: new Set(drag.ids), // [TREE-06] R-234: the one answer; [VIEW-20] the tasks picked up
+    headingDrops: headingDrops(d), // [TREE-06] ADR 212: a choice property's heading takes a drop
   });
   if (!drop) return null;
   const held = d.held(); // [CMD-61] a held row is inert: no drop beside it, nor into it
@@ -115,7 +123,8 @@ function endDrag(d: DragDeps): Promise<void> {
     const over = drag.over; // as the decision before this job left it
     if (drag.cancelled || !over) return;
     if (over.kind === 'list') {
-      const { targetId, placement, group } = over.drop;
+      const { targetId, placement, group, heading } = over.drop;
+      if (heading && group !== undefined) return d.runNow('task.dropOnGroup', { args: { taskIds: drag.ids, group }, target: d.on(drag.ids) }); // [TREE-06] ADR 212: the value only
       return d.runNow('task.dropOnTask', { args: { taskIds: drag.ids, targetId, placement, ...(group === undefined ? {} : { group }) }, target: d.on(drag.ids) }); // [VIEW-18] ADR 212
     }
     d.state.selection = drag.ids;
@@ -138,6 +147,7 @@ function dragHint(d: DragDeps, over: DragState['over']) {
     if (d.state.phone) return [{ text: 'Drop on the list to move the task' }, ...cancels];
     return [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, ...cancels];
   }
+  if (over.drop.heading) return [{ text: 'Move into' }, { text: over.drop.heading.title, strong: true, joined: true }, { text: 'only its value changes; the sort places it' }, ...cancels]; // [TREE-06] ADR 212
   const parentTitle = over.drop.parentId ? (d.schema()?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
   return [
     { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },

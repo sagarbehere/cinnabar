@@ -51,6 +51,8 @@ export const tasksInView = (rows: readonly (ListRow | EntryRow | undefined)[]): 
 export const taskShown = (rows: readonly (ListRow | EntryRow | undefined)[], id: string): boolean => rows.some((r) => r?.kind === 'task' && r.id === id);
 /** The task a row key stands for. */
 export const taskOfKey = (key: string): string => key.split('@')[0] as string;
+/** [VIEW-18] The group a row key's row is drawn in (`<task id>@<group>`); none in an ungrouped list. */
+export const groupOfKey = (key: string): string | undefined => (key.includes('@') ? key.slice(key.indexOf('@') + 1) : undefined);
 /** The DOM id of a row, for aria-activedescendant. */
 export const domIdOfKey = (key: string) => {
   const [id, group] = key.split('@');

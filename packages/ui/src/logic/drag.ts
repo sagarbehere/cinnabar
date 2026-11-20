@@ -19,6 +19,11 @@ export interface ListDrop {
   siblings: true | 'sorted' | 'by time';
   /** [VIEW-18] ADR 212: the group the line is drawn in, its heading's value (a choice property's option, '' none); absent outside one. */
   group?: string;
+  /**
+   * [TREE-06] ADR 212 (the owner, 2026-11-20): dropped on a choice property's group heading in a view sorted by fields: only
+   * the value changes (`group`, the heading's title `title`); `targetId` and the parent mean nothing then.
+   */
+  heading?: { title: string };
 }
 
 interface Slot {
@@ -97,8 +102,14 @@ function siblingsHere(rows: readonly ListRow[], o: { gap: number; hovered: numbe
  * pointer" (`hovered`) is possible.
  */
 export function listDropAt(
-  rows: readonly ListRow[], o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string>; ids: ReadonlySet<string> },
+  rows: readonly ListRow[],
+  o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string>; ids: ReadonlySet<string>; /** a view grouped by a choice property */ headingDrops?: boolean },
 ): ListDrop | null {
+  const hovered = rows[o.hovered];
+  // [TREE-06] ADR 212: sorted by fields, a group's heading takes a drop that only sets the value (the sort places the task)
+  if (o.headingDrops && !o.byHand && hovered?.kind === 'heading' && hovered.taskId === undefined && hovered.group !== undefined) {
+    return { targetId: '', placement: 'inside', parentId: null, line: { index: o.hovered + 1, depth: 0 }, siblings: 'sorted', group: hovered.group, heading: { title: hovered.title } };
+  }
   const drop = dropAt(rows, o);
   const group = drop ? groupAbove(rows, drop.line.index) : undefined;
   return drop && group !== undefined ? { ...drop, group } : drop;

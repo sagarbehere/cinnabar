@@ -77,6 +77,14 @@ describe('a drop in a grouped list (ADR 212)', () => {
     expect(groupAbove(grouped, 0)).toBeUndefined(); // above every heading
   });
 
+  it('[TREE-06] the owner, 2026-11-20: sorted by fields, a choice property’s heading takes a drop that only sets the value', () => {
+    const onHeading = (hovered: number, headingDrops: boolean) => listDropAt(grouped, { gap: hovered, hovered, depth: 0, byHand: false, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']), headingDrops });
+    expect(onHeading(3, true)).toMatchObject({ group: 'o-p2', heading: { title: 'P2' } });
+    expect(onHeading(5, true)).toMatchObject({ group: '', heading: { title: 'No value' } });
+    expect(onHeading(3, false)).toBeNull(); // a date heading (no property): nothing to drop on, as before
+    expect(listDropAt(grouped, { gap: 3, hovered: 3, depth: 0, byHand: true, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']), headingDrops: true })).not.toHaveProperty('heading'); // by hand: the gap places it
+  });
+
   it('[TREE-06] a list whose headings are tasks’ (top-level task) or the “At a time” section carries no group', () => {
     expect(at(6, 2)).not.toHaveProperty('group');
     expect(groupAbove([{ kind: 'heading', key: 'h:times', title: 'At a time' }, task('x', 0)], 2)).toBeUndefined();

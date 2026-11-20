@@ -1,7 +1,8 @@
 // [VIEW-18] ADR 212 decision 4: in a view grouped by a choice property, a drop into a group sets the dropped tasks' own
 // value of that property to the group's ("No value": cleared), one step with the move, so a task lands where it was put.
 import { groupPropertyOf } from './grouping';
-import { getTask, propertyById, queryTasks, type PropertyDef, type Schema } from './query';
+import { getTask, propertyById, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
+import { ownColumn } from '@cinnabar/filter';
 import type { QuickValues } from './quick-entry';
 import { setPropertyValuesTx } from './tasks';
 import type { Tx } from './tx';
@@ -28,20 +29,30 @@ export function groupDropOf(schema: Schema, view: { group_by: unknown } | undefi
 }
 
 /**
- * Which of `ids` take the group's value, read before the move: each whose value (as it holds or inherits it) isn't the
- * group's; and, when the group is an option, each the move puts under another parent (of `move.block`, the tasks moved,
- * DROP-11), since what it inherits there may differ, and its own value keeps it in the group it was dropped in.
+ * Which of `ids` the drop writes, decided from the value each will have after the move (its own value, else what the
+ * parent it will have passes down, [PROP-17]), read before it: into an option, each whose value then wouldn't be the
+ * group's gets its own; into "No value", each with an own value whose clearing leaves it none (one that would still
+ * inherit a value isn't touched: no own "none" holds it there). A task already in the group is left alone ([TREE-06]).
+ * `move.block`: the tasks the move puts under `move.parent` ([DROP-11]: one dropped with its ancestor stays under it).
  */
 export async function intoGroup(ctx: CoreContext, into: GroupDrop, ids: readonly string[], move: { block: readonly string[]; parent: string | null }): Promise<string[]> {
+  const { key, inherited } = into.property;
   const rows = await queryTasks(ctx, into.schema, { ids });
-  const key = into.property.key;
   const moved = new Set(move.block);
+  const parentOf = (r: DecodedTask) => (moved.has(r.id) ? move.parent : (r.parent_id ?? null));
+  const parents = inherited ? [...new Set(rows.map(parentOf).filter((p): p is string => p !== null))] : [];
+  const passed = new Map((parents.length ? await queryTasks(ctx, into.schema, { ids: parents }) : []).map((p) => [p.id, valueOf(p, key)]));
   return rows.filter((r) => {
-    const now = (r as Record<string, unknown>)[key] ?? null;
-    const reparented = moved.has(r.id) && (r.parent_id ?? null) !== move.parent;
-    return now !== into.value || (into.value !== null && reparented);
+    const parent = parentOf(r);
+    const inheritedThen = inherited && parent !== null ? (passed.get(parent) ?? null) : null;
+    const own = inherited ? ((r as Record<string, unknown>)[ownColumn(key)] ?? null) : valueOf(r, key);
+    if (into.value === null) return own !== null && inheritedThen === null;
+    return (own ?? inheritedThen) !== into.value;
   }).map((r) => r.id);
 }
+
+/** A choice property's value on a task as read (its option id), or none. */
+const valueOf = (r: DecodedTask, key: string): unknown => (r as Record<string, unknown>)[key] ?? null;
 
 /** Writes the group's value on `ids`: their own value set, or cleared for "No value". */
 export const writeGroupValue = (tx: Tx, ctx: CoreContext, into: GroupDrop, ids: readonly string[]): Promise<void> =>

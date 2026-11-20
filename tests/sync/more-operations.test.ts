@@ -88,7 +88,7 @@ describe('tasks', () => {
     expect(await same((t) => readTask(t, a))).toMatchObject({ title: 'A, renamed', parent_id: b });
   });
 
-  it('[SYNC-06] [TREE-06] [VIEW-18] ADR 212: one task dropped into P1’s group on one device and P3’s on the other at once: one group on both, its move kept', async () => {
+  it('[SYNC-06] [TREE-06] [VIEW-18] ADR 212: one task dropped into P1’s group on one device and P3’s on the other at once: one group on both', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
     await addMockProperties(mac);

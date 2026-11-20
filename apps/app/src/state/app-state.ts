@@ -214,6 +214,8 @@ export function createAppState(o: AppStateStart) {
       previous?: string;
       /** [UI-90] The text it opens with, kept while the app was hidden (ADR 175). */
       text?: string;
+      /** [VIEW-18] ADR 212: the group it was opened in (a new top-level task's landing group, or the selected row's), whose value its task takes. */
+      group?: string;
     },
     /** [CMD-29] Where a new top-level task lands in the open view (core's `newTaskPlace`), read as the entry row opens: its level's parent and date group. */
     landing: { parent: null } as NewTaskPlace,

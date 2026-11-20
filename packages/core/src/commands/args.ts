@@ -100,6 +100,8 @@ export interface CommandArgs {
   'view.pin': undefined;
   'task.pinAsView': { groupId: string | null } | undefined;
   'group.create': { name: string };
+  /** [TREE-06] ADR 212: dropped on a choice property's group heading: the value only. */
+  'task.dropOnGroup': { taskIds: string[]; group: string };
   'task.dropOnTask': { taskIds: string[]; targetId: string; placement: DropPlacement; /** [VIEW-18] ADR 212: the group the drop line is in, a choice property's option ('' none). */ group?: string };
   'tag.show': { tag: string } | undefined;
   'tag.rename': { from: string; to: string; merge?: boolean };

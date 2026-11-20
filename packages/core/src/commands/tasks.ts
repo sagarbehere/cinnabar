@@ -4,7 +4,7 @@ import { builtinName, DATE_FIELDS, DATE_GROUPS, type DateField } from '@cinnabar
 import { plural } from '../plural';
 import { ordersByHand } from '../sorting';
 import { drawnTimedAll } from '../drawn';
-import { isDropTarget } from '../into-view';
+import { newTaskPlace, isDropTarget } from '../into-view';
 import { getView, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
 import {
@@ -23,7 +23,7 @@ import type { ChangeSet } from '../tx';
 import { undoable, undoableSeries } from './undoable';
 import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
-import { groupDropOf, groupDropText, withGroupValue } from '../group-drop';
+import { groupDropOf, groupDropText, intoGroup, withGroupValue, writeGroupValue } from '../group-drop';
 
 
 /**
@@ -70,8 +70,12 @@ export function addNewTaskCommands(add: Add): void {
     ctx.notify({ type: 'created', kind: 'task', id, ...(note === undefined ? {} : { note }) });
   }
   /** [VIEW-18] ADR 212 decision 5: what was typed, with the value of the group the entry row is drawn in (`withGroupValue`). */
-  const typedIn = async (ctx: RunContext, args: { values?: QuickValues; group?: string }, parentId: string | null) =>
-    withGroupValue(ctx.core, await ctx.schema(), { view: ctx.view, group: args.group, values: args.values, parentId });
+  const typedIn = async (ctx: RunContext, args: { values?: QuickValues; group?: string }, parentId: string | null | 'top') => {
+    const schema = await ctx.schema();
+    // a top-level task's parent is the one its view's rules give it (a task's pinned view: that task; review F5 of 9f0b8a6)
+    const parent = parentId !== 'top' ? parentId : ctx.view ? (await newTaskPlace(ctx.core, schema, ctx.view)).parent : null;
+    return withGroupValue(ctx.core, schema, { view: ctx.view, group: args.group, values: args.values, parentId: parent });
+  };
   /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
   const newTopLevel = async (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>
     newTask(ctx, 'New task', { ...(await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'top' }, { title, values })), ...(position ? { position } : {}) });
@@ -80,7 +84,7 @@ export function addNewTaskCommands(add: Add): void {
     lingers: false,
     title: 'New task',
     keys: [{ keys: 'Mod+N' }],
-    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title, args.position, await typedIn(ctx, args, null)) : ui(ctx).promptNewTask('task')),
+    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title, args.position, await typedIn(ctx, args, 'top')) : ui(ctx).promptNewTask('task')),
   });
   add({
     id: 'task.newBelow',
@@ -91,7 +95,7 @@ export function addNewTaskCommands(add: Add): void {
     run: async (ctx, args) => {
       const one = ctx.selection.length === 1 ? (ctx.selection[0] as string) : null;
       if (!args?.title) return ui(ctx).promptNewTask(one ? 'below' : 'task');
-      if (!one) return newTopLevel(ctx, args.title, undefined, await typedIn(ctx, args, null));
+      if (!one) return newTopLevel(ctx, args.title, undefined, await typedIn(ctx, args, 'top'));
       const sibling = await getTask(ctx.core, await ctx.schema(), one);
       const values = await typedIn(ctx, args, sibling?.parent_id ?? null);
       const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'below', after: one }, { title: args.title, values });
@@ -311,6 +315,22 @@ export function addPinAndDragCommands(add: Add): void {
       let id = '';
       await undoable(ctx, 'New group', async (tx) => void (id = await createSidebarGroup(tx, ctx.core, { name })));
       ctx.notify({ type: 'created', kind: 'group', id });
+    },
+  });
+  add({
+    id: 'task.dropOnGroup',
+    lingers: true,
+    title: 'Move into a group',
+    palette: false,
+    // [TREE-06] ADR 212 (the owner, 2026-11-20): on a group's heading in a view sorted by fields, the value changes, not the place
+    run: async (ctx, { taskIds, group }) => {
+      const into = groupDropOf(await ctx.schema(), ctx.view, group);
+      if (!into) return;
+      let set: string[] = [];
+      await undoable(ctx, () => (set.length ? groupDropText(into) : 'Move'), async (tx) => {
+        set = await intoGroup(ctx.core, into, taskIds, { block: [], parent: null });
+        if (set.length) await writeGroupValue(tx, ctx.core, into, set);
+      });
     },
   });
   add({
