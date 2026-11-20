@@ -16,4 +16,9 @@ describe('editing a select’s options', () => {
     expect(withNewOption(opts).at(-1)).toEqual({ label: 'Option 4' });
     expect(withoutOption(opts, 0).map((o) => o.id)).toEqual(['b', 'c']);
   });
+
+  it('[PROP-02] a new option’s “Option N” is one no option has, so Add option never makes two alike (review F1 of 47fc8b8)', () => {
+    const left = [{ id: 'b', label: 'Option 2' }, { id: 'c', label: 'option  3' }]; // Option 1 removed
+    expect(withNewOption(left).at(-1)).toEqual({ label: 'Option 4' });
+  });
 });
