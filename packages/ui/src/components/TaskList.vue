@@ -7,7 +7,7 @@ import { isDrawn, rowEstimates, rowHeight } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
-import { domIdOfKey, headingRole, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
+import { chipsInGroup, domIdOfKey, headingRole, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { withKept } from '../logic/row-press';
 import { useRowGestures } from '../logic/row-gestures';
 import { hitAt, scrollSurface } from '../logic/list-surface';
@@ -423,7 +423,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
           :title="data.get(r.row.id)?.title"
           :status="data.get(r.row.id)?.status ?? 'open'"
           :depth="r.row.depth"
-          :chips="data.get(r.row.id)?.chips ?? []"
+          :chips="chipsInGroup(data.get(r.row.id)?.chips ?? [], r.row.item.shownInGroup)"
           :has-children="r.row.hasChildren"
           :expanded="r.row.expanded"
           :selected="selected.has(r.row.id)"

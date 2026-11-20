@@ -124,6 +124,25 @@ describe('hierarchy display', () => {
     expect(again.items.filter((i) => i.task.title === 'Plan trip').map((i) => [i.groupValue, i.dimmed])).toEqual([[FIXTURE_TODAY, true], ['2026-10-10', false]]);
   });
 
+  it('[UI-10] ADR 212’s amendment, point 9: a parent drawn in a group counts the open tasks below it there when fewer than the view draws', async () => {
+    const { t, schema } = await setup();
+    const dated = parseFilter('open & do >= 2026-09-01', schema.filter);
+    if (!dated.ok) throw new Error(dated.error.message);
+    const d = await displayFilter(t.ctx, schema, dated.filter, 'context', { grouping: { date: 'do_date' } });
+    // Todo app draws 3 open matches below it in the view: 2 today (Evolu spike's Raw SQL WHERE counts at both levels), 1 later
+    expect(d.items.map((i) => `${i.groupValue} ${i.task.title} ${i.shownInGroup ?? '-'}`)).toEqual([
+      '2026-09-26 Call electrician -',
+      `${FIXTURE_TODAY} Todo app 2`,
+      `${FIXTURE_TODAY} Evolu spike -`, // all of its one, in this group
+      `${FIXTURE_TODAY} Raw SQL WHERE -`,
+      `${FIXTURE_TODAY} Relay -`,
+      '2026-10-10 Todo app 1',
+      '2026-10-10 Later -',
+    ]);
+    const ungrouped = await displayFilter(t.ctx, schema, dated.filter, 'context');
+    expect(ungrouped.items.some((i) => i.shownInGroup !== undefined)).toBe(false);
+  });
+
   it('[VIEW-18] [FILT-15] a flat view grouped by a date comes in group order, no value first, tree order within a group (R-60)', async () => {
     const { t, schema } = await setup();
     const open = parseFilter('open', schema.filter);

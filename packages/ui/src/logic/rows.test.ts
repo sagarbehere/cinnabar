@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { buildRows, domIdOfKey, groupOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView } from './rows';
+import { buildRows, chipsInGroup, domIdOfKey, groupOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView } from './rows';
 import { addDays, asPropKey } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -132,5 +132,13 @@ describe('shownAncestors', () => {
     expect(of('ae', 'cde')).toEqual({ c: 'a', d: 'a', e: 'e' });
     expect(of('abe', 'd')).toEqual({ d: 'a' }); // b is d's sibling, not its parent
     expect(of('e', 'cz')).toEqual({}); // none shown above c; z not in the outline
+  });
+});
+
+describe('[UI-10] the open-subtasks chip in a group (ADR 212’s amendment, point 9)', () => {
+  const chips = [{ kind: 'open' as const, text: '7', tone: 'plain' as const, label: '7 open subtasks, at all levels' }, { kind: 'tag' as const, text: '#home', tone: 'accent' as const }];
+  it('[UI-10] keeps its number; its label adds how many this group draws below it; nothing changes outside a group', () => {
+    expect(chipsInGroup(chips, 1)).toEqual([{ ...chips[0], label: '7 open subtasks, at all levels · 1 in this group' }, chips[1]]);
+    expect(chipsInGroup(chips, undefined)).toBe(chips);
   });
 });

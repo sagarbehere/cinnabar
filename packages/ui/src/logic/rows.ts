@@ -53,6 +53,15 @@ export function groupRowsOf(view: { group_by: unknown } | undefined, schema: Gro
 }
 
 /**
+ * [UI-10] ADR 212's amendment, point 9 (A5): a row drawn in a group with fewer open tasks below it there than the view
+ * draws (core's `shownInGroup`): its open-subtasks chip keeps its number, its label adding "· 1 in this group".
+ */
+export function chipsInGroup(chips: readonly Chip[], shownInGroup: number | undefined): readonly Chip[] {
+  if (shownInGroup === undefined) return chips;
+  return chips.map((c) => (c.kind === 'open' ? { ...c, label: `${c.label ?? c.text} · ${shownInGroup} in this group` } : c));
+}
+
+/**
  * A row's key: the task id, or in a date group `<task id>@<group value>`, since a parent can
  * appear in several groups ([FILT-14]).
  */
