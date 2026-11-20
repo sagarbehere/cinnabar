@@ -167,6 +167,15 @@ const CONTEXTS: { on: string; only?: 'phone'; again?: readonly string[]; atScale
   },
   { on: 'nothing selected', setUp: (page) => toAllTasks(page, false) },
   {
+    on: 'a task in Upcoming, grouped by its do date', // ADR 212's amendment (b): the group keys are offered only in a view grouped by a date or a choice property
+    setUp: async (page) => {
+      await toAllTasks(page, false);
+      await page.keyboard.press(`${mod}+3`);
+      await expect(screenTitle(page)).toHaveText('Upcoming');
+      await selectFirstOrNone(page, true);
+    },
+  },
+  {
     on: 'a quick filter', // [UI-59] *Save quick filter* is offered only while one is applied
     setUp: async (page) => {
       await toAllTasks(page, false);
