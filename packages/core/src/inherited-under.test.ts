@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { createProperty, updateProperty } from './operations/properties';
 import { propertyByKey, queryTasks } from './query';
-import { addMockProperties, createTestCore, optionId, runOp, writtenElsewhere } from './testing';
+import { addMockProperties, createTestCore, MANY_WRITES_MS, optionId, runOp, writtenElsewhere } from './testing';
 import { MAX_DEPTH } from './tree';
 
 // [DATA-31] The schema's `inheritedUnder` is `tasks_v`'s inheritance worked out in code (ADR 158), as
@@ -55,5 +55,5 @@ describe('what a child of a task inherits (ADR 158)', () => {
     expect(schema.invert.inheritedUnder(c)).toMatchObject({ inbox: false, due_date: null, deadline: null });
     expect(schema.invert.inheritedUnder(levels[MAX_DEPTH - 1] as string)).toMatchObject({ inbox: true });
     expect(schema.invert.inheritedUnder(levels[MAX_DEPTH] as string)).toMatchObject({ inbox: false });
-  }, 30_000); // a chain past MAX_DEPTH written and read on storage: 5.5–6.8 s at a full run's load timed out at 5 s (2026-11-14, twice)
+  }, MANY_WRITES_MS); // B-73: a chain past MAX_DEPTH written and read on storage: 5.5–6.8 s at a full run's load timed out at 5 s (2026-11-14, twice)
 });

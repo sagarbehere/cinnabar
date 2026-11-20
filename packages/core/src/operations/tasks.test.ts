@@ -4,7 +4,7 @@ import { parseFilter } from '@cinnabar/filter';
 import { propertyByKey, getTask } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx, type ChangeSet } from '../tx';
-import { addMockProperties, childTitles, countQueries, createTestCore, liveTasks, optionId, OTHER_DEVICE, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
+import { addMockProperties, childTitles, countQueries, createTestCore, liveTasks, MANY_WRITES_MS, optionId, OTHER_DEVICE, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
 import { addTagTx, removeTagTx } from '../tasks';
 import { MAX_DEPTH, TOO_DEEP } from '../tree';
 import { setInherited } from './settings';
@@ -677,7 +677,7 @@ describe('B-85: completing, reopening and tagging a selection read it together, 
     for (let i = 0; i < MAX_DEPTH - 1; i++) deep = await t.task({ title: `level ${i}`, parentId: deep });
     await expect(inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [fine, top], parent: inner }))).rejects.toThrow(TOO_DEEP);
     expect([(await readTask(t, fine)).parent_id, (await readTask(t, top)).parent_id]).toEqual([null, null]);
-  });
+  }, MANY_WRITES_MS); // B-73: a chain written row by row
 
   it('[DROP-01] [TREE-15] review F1 of 2d10899: tasks a view moves under one parent keep the step\'s order, whatever values their rules decide', async () => {
     const t = createTestCore();
