@@ -1,3 +1,4 @@
+import { foldOf, isGroupFolded } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { shareTyped, useDraft } from '@cinnabar/ui/logic';
@@ -145,8 +146,12 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
         await t.store.run('task.newSubtask');
         expect(t.store.state.entry?.group).toBe(p2);
         return shareTyped('entry', () => 'Tickets');
-      }, undefined, ['Trip']);
+      }, async (first) => { // [CMD-55] review F1 of bbcbcad: its group folded while the app was away (another window, say)
+        await first.store.run('view.foldGroup', { group: p2 });
+        await first.store.idle();
+      }, ['Trip']);
       expect(again.store.state.entry).toMatchObject({ text: 'Tickets', group: p2 });
+      expect(isGroupFolded(foldOf(again.store.state.folds, again.store.state.viewId), p2)).toBe(false); // reopened in it: unfolded
     });
 
     it('[UI-90] the task it followed gone from the view: at the end of its parent’s tasks', async () => {

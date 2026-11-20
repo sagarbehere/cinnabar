@@ -128,6 +128,7 @@ test.describe('a view grouped by a choice property', () => {
     const p1Rows = await page.locator('[role=treeitem]').count();
     await p1.getByRole('button').click();
     await expect(p1.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('heading', { level: 2, name: /^P1, \d+ tasks?, folded$/ })).toBeVisible(); // point 6: the rotor's list says it
     await expect(page.locator('[role=treeitem]')).not.toHaveCount(p1Rows);
     expect(await headingOf(page, 'Renew car insurance')).toBe('not drawn'); // a P1 task, folded away
     await expect(p1.locator('.group-count')).toHaveText(/^· \d+$/); // its heading and count stay

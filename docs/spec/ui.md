@@ -161,7 +161,7 @@ The components are the `.vue` files in `packages/ui/src/components/`; `docs/owne
 
 ## Accessibility
 
-- **[UI-30]** The task list uses the ARIA tree pattern: `role=tree`, `treeitem`, `aria-level`, `aria-expanded`. A group's heading ([UI-43]) is a heading one level under the view's title, so a screen reader's list of headings (VoiceOver's rotor) jumps between groups; its fold control is a button saying the group and its count ("P1, 4 tasks") with `aria-expanded` saying whether it is folded (ADR 212's amendment (b)). The tree pattern owns only rows, so this heading inside the tree is the one place it departs from it, for the rotor's sake.
+- **[UI-30]** The task list uses the ARIA tree pattern: `role=tree`, `treeitem`, `aria-level`, `aria-expanded`. A group's heading ([UI-43]) is a heading one level under the view's title, so a screen reader's list of headings (VoiceOver's rotor) jumps between groups; its fold control is a button saying the group, its count and, folded, so ("P1, 4 tasks, folded"), with `aria-expanded` too (ADR 212's amendment (b)). The tree pattern owns only rows, so this heading inside the tree is the one place it departs from it, for the rotor's sake.
 - **[UI-31]** Keyboard focus is always visible. In the task list, the keyboard cursor (the outlined row that ↑ and ↓ move from) shows whenever the keyboard is being used on the list; a mouse click in the list hides it until the next key.
 - **[UI-33]** Text contrast is at least 4.5:1 in both themes.
 

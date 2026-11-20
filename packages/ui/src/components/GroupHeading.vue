@@ -7,8 +7,8 @@ import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
 const props = defineProps<{ group: string; title: string; count: number; folded: boolean }>();
-/** [UI-30] ADR 212's amendment (b) point 6: what a screen reader says of it, "P1, 4 tasks"; folded or not is its `aria-expanded`. */
-const spoken = computed(() => `${props.title}, ${plural(props.count, 'task', 'tasks')}`);
+/** [UI-30] ADR 212's amendment (b) point 6: what a screen reader says of it, "P1, 4 tasks, folded" (the rotor's list of headings says the name alone, review F2 of bbcbcad). */
+const spoken = computed(() => `${props.title}, ${plural(props.count, 'task', 'tasks')}${props.folded ? ', folded' : ''}`);
 </script>
 
 <template>
