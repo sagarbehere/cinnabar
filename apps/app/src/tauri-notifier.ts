@@ -2,12 +2,12 @@
 // through tauri-plugin-notifications, which fires them with the app closed. The OS's pending list carries no data of
 // ours, so which reminder each number is (its key) is kept on this device beside it (`REMINDER_KEYS`, D147): the OS's
 // list says which numbers are still to come, the kept keys what each is; a number with no key reads as unwanted.
-// The plugin at 0.5.0-rc.16 lists only what this process scheduled (its `getPending` keeps a request only if its
-// in-memory map, filled by `show`, holds it), so a process starts by withdrawing everything this app has pending
-// (R-439, D155; `startRun`, R-482): from then on its list is the whole truth. Drop that at a plugin bump that lists what the OS holds.
+// From 0.5.0-rc.17 the plugin lists what the OS holds, earlier runs' requests too (upstream PR 407, B-157: rc.16 listed only
+// what this process scheduled, so each run began by withdrawing all, R-439, R-482). A fired reminder's key stays kept until
+// its number is handed out again (`reminderChanges` takes the lowest free), so the kept keys stay as many as the plan's.
 import { clickData, readLocal, REMINDER_KEYS, updateLocal, type NativeOs, type NotifyPermission, type Scheduled } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { cancel, cancelAll, isPermissionGranted, onNotificationClicked, pending, requestPermission, Schedule, sendNotification } from '@choochmeque/tauri-plugin-notifications-api';
+import { cancel, isPermissionGranted, onNotificationClicked, pending, requestPermission, Schedule, sendNotification } from '@choochmeque/tauri-plugin-notifications-api';
 import { invoke } from '@tauri-apps/api/core';
 import type { Host } from './host';
 import type { Notifier } from './notifier';
@@ -21,11 +21,6 @@ function tauriNotifier(localState: LocalState, os: NativeOs): Notifier {
     updateLocal(localState, REMINDER_KEYS, (kept) => ({ keep: change({ ...kept }), answer: undefined }));
   return {
     os,
-    /** What earlier processes left, which the plugin can't list, withdrawn with their keys (R-439). */
-    startRun: async () => {
-      await cancelAll();
-      await keep(() => ({}));
-    },
     // The plugin answers null while the OS hasn't asked yet.
     permission: async (): Promise<NotifyPermission> => {
       const granted: boolean | null = await isPermissionGranted();

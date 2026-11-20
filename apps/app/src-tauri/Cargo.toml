@@ -6,7 +6,7 @@ authors = ["Sagar Behere"]
 license = "AGPL-3.0-only"
 repository = ""
 edition = "2024"
-# R-464: the highest a dependency declares (tauri-plugin-notifications 0.5.0-rc.16: 1.93; tauri 2.12: 1.90). A bump of a
+# R-464: the highest a dependency declares (tauri-plugin-notifications 0.5.0-rc.17: 1.93; tauri 2.12: 1.90). A bump of a
 # dependency re-reads its `rust-version` (Cargo.lock's crates in ~/.cargo/registry/src) and raises this to match.
 rust-version = "1.93"
 
@@ -27,11 +27,10 @@ tauri = { version = "2.12.0", features = [] }
 # `src/lib.rs`'s `#[cfg(apple)]` is this table's predicate (build.rs), so a change here changes it there.
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 # [UI-108] ADR 200 decision 49: reminders scheduled with the OS's notification centre (macOS's; iOS's, ADR 207 decision 3), which fires them with the app
-# closed. Pinned exactly at the version the spike proved (the owner, 2026-11-13); without notify-rust, so macOS's own.
-# Before a bump (R-439, review F2 of 5123375): its Swift `getPending` lists a request only if `toPendingNotification`
-# finds it in a map this process filled, so `tauri-notifier.ts` withdraws all once a run (`startRun`, R-482);
-# re-read both, make `startRun` a no-op if it now lists what the OS holds, and bump the JS package to the same version.
-tauri-plugin-notifications = { version = "=0.5.0-rc.16", default-features = false }
+# closed. Pinned exactly (the owner, 2026-11-13); without notify-rust, so macOS's own. At rc.17 its `getPending` lists what the
+# OS holds (upstream PR 407: B-157) and its iOS entry point is public, so a release build links (PR 420, our issue 421: B-159).
+# Before a bump: re-read `getPending` and the click's handling (`tauri-notifier.ts`), and bump the JS package to the same version.
+tauri-plugin-notifications = { version = "=0.5.0-rc.17", default-features = false }
 
 # [SYNC-21] ADR 140: the recovery phrase in the Mac's Keychain, macOS's default accessibility.
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -52,7 +51,3 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 # [UI-108] ADR 208: the background task's handlers (`src/background.rs`); the version objc2 already builds.
 block2 = "0.6"
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "UIApplication", "UIResponder"] }
-
-# B-159: the notifications plugin's release with its iOS entry point exported, until upstream has it (`vendor/README.md`).
-[patch.crates-io]
-tauri-plugin-notifications = { path = "vendor/tauri-plugin-notifications" }

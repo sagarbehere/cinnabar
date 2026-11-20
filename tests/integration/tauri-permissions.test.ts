@@ -35,6 +35,7 @@ describe('[UI-108] the notification plugin’s permissions (D147, R-463)', () =>
     const needed = new Set(importedFunctions().flatMap((name) => permissionsOf(name, pluginJs)));
     const capability = JSON.parse(read('apps/app/src-tauri/capabilities/notifications.json')) as { permissions: string[] };
     expect([...new Set(capability.permissions)].sort()).toEqual([...needed].sort());
-    expect(needed).toContain('notifications:allow-cancel-all'); // R-439: a run's first look withdraws what earlier runs left
+    expect(needed).toContain('notifications:allow-get-pending'); // the list of what the OS holds, earlier runs' too (rc.17, B-157)
+    expect(needed).not.toContain('notifications:allow-cancel-all'); // nothing withdraws all at a start since rc.17 (R-439, R-482)
   });
 });

@@ -12,7 +12,6 @@
     "notifications:allow-notify",
     "notifications:allow-get-pending",
     "notifications:allow-cancel",
-    "notifications:allow-cancel-all",
     "notifications:allow-register-listener",
     "notifications:allow-set-click-listener-active"
   ]

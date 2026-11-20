@@ -37,30 +37,15 @@ export function createReminders(d: RemindersDeps) {
   const { state, notifier } = d;
 
   /**
-   * Inside a job, before this run first lists, schedules or withdraws: what earlier runs left withdrawn ([UI-108], R-439, R-482).
-   * Tried again until it succeeds where it matters (the switch on, or turning it off: review F1 of 6262bb3), but once with
-   * the switch off, so an off switch's refreshes ask a failing OS nothing (review F1 of c18cad5).
-   */
-  let tried = false;
-  let started = false;
-  async function startRun(n: Notifier, o: { retry: boolean }): Promise<void> {
-    if (started || (tried && !o.retry)) return;
-    tried = true;
-    await n.startRun();
-    started = true;
-  }
-
-  /**
    * Inside a job: the switch as kept (another window may have changed it); on, what the OS says now and, allowed, the plan
-   * handed to the OS, changing only what differs from what it holds ([UI-108]). Off, the OS is asked nothing at a refresh
-   * (review F1 of c18cad5) but, once a run, to withdraw what earlier runs left (`startRun`); Settings and the window coming
-   * back read the permission themselves (`shown`).
+   * handed to the OS, changing only what differs from what it holds, earlier runs' requests among them ([UI-108]). Off, the
+   * OS is asked nothing at a refresh (review F1 of c18cad5); Settings and the window coming back read the permission
+   * themselves (`shown`).
    */
   async function plan(): Promise<void> {
     const s = d.schema.value;
     if (!notifier || !s) return;
     state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
-    await startRun(notifier, { retry: state.notify.on });
     if (!state.notify.on) return void (state.notify.full = false);
     state.notify.permission = await notifier.permission();
     if (notifyState(state.notify.on, state.notify.permission) !== 'on') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full; R-456
@@ -87,7 +72,6 @@ export function createReminders(d: RemindersDeps) {
     if (!notifier) return;
     await writeLocal(d.localState, NOTIFY, false);
     state.notify.on = false;
-    await startRun(notifier, { retry: true });
     await withdraw(notifier, state);
   }
 

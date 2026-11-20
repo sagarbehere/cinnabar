@@ -2,20 +2,17 @@ import { readLocal, REMINDER_KEYS, updateLocal, type Reminder } from '@cinnabar/
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// macOS's notification centre as the plugin shows it: what it holds, by number, and its answer about permission. The
-// plugin lists only what this process scheduled (its `getPending` keeps a request only if its in-memory map holds it,
-// R-439): `ours` is that map, emptied by `relaunch`.
-const os = vi.hoisted(() => ({ held: new Map<number, { title: string; extra: unknown; at: Date }>(), ours: new Set<number>(), refuses: new Set<number>(), granted: null as boolean | null, answer: 'granted', opened: [] as string[], clicked: null as null | ((n: { id: number; data?: Record<string, string> }) => void) }));
+// macOS's notification centre as the plugin shows it from 0.5.0-rc.17: what it holds, by number, earlier runs' requests
+// too (B-157), and its answer about permission.
+const os = vi.hoisted(() => ({ held: new Map<number, { title: string; extra: unknown; at: Date }>(), refuses: new Set<number>(), granted: null as boolean | null, answer: 'granted', opened: [] as string[], clicked: null as null | ((n: { id: number; data?: Record<string, string> }) => void) }));
 vi.mock('@choochmeque/tauri-plugin-notifications-api', () => ({
   isPermissionGranted: async () => os.granted,
   requestPermission: async () => os.answer,
-  pending: async () => [...os.held.keys()].filter((id) => os.ours.has(id)).map((id) => ({ id, title: '', body: '', schedule: {} })),
+  pending: async () => [...os.held.keys()].map((id) => ({ id, title: '', body: '', schedule: {} })),
   cancel: async (ids: number[]) => ids.forEach((id) => os.held.delete(id)),
-  cancelAll: async () => os.held.clear(),
   sendNotification: async (o: { id: number; title: string; extra: unknown; schedule: { at: { date: Date } } }) => {
     if (os.refuses.has(o.id)) throw new Error('pastScheduledTime');
     os.held.set(o.id, { title: o.title, extra: o.extra, at: o.schedule.at.date });
-    os.ours.add(o.id);
   },
   Schedule: { at: (date: Date) => ({ at: { date } }) },
   onNotificationClicked: async (cb: (n: { id: number; data?: Record<string, string> }) => void) => void (os.clicked = cb),
@@ -39,7 +36,6 @@ describe('[UI-108] the shell’s notifier (D147)', () => {
 
   beforeEach(() => {
     os.held.clear();
-    os.ours.clear();
     os.refuses.clear();
     os.granted = null;
     os.opened.length = 0;
@@ -82,16 +78,13 @@ describe('[UI-108] the shell’s notifier (D147)', () => {
     expect(await n.held()).toEqual([{ id: 2, key: '' }]);
   });
 
-  it('[UI-106] [UI-108] a new run of the app sees what earlier runs scheduled, which the plugin can’t list: `startRun` withdraws them all with their keys, so turning off or a smaller plan leaves none behind (R-439, D155, R-482)', async () => {
+  it('[UI-106] [UI-108] a new run of the app sees what earlier runs scheduled, with their keys, so turning off or a smaller plan leaves none behind (B-157: rc.17 lists them; R-439, R-482)', async () => {
     const local = createMemoryLocalState();
     await tauriNotifier(local).schedule([1, 2, 3].map((id) => ({ id, key: `k${id}`, reminder: reminder(`T${id}`) })));
-    os.ours.clear(); // the app quits and starts again
-    const next = tauriNotifier(local);
-    expect([await next.held(), os.held.size]).toEqual([[], 3]); // what the plugin can list: none of them
-    await next.startRun();
-    expect([await next.held(), os.held.size, await readLocal(local, REMINDER_KEYS)]).toEqual([[], 0, {}]);
-    await next.schedule([{ id: 1, key: 'k1', reminder: reminder('T1') }]);
-    expect([await next.held(), [...os.held.keys()]]).toEqual([[{ id: 1, key: 'k1' }], [1]]); // listed now, and not withdrawn again
+    const next = tauriNotifier(local); // the app quits and starts again
+    expect(await next.held()).toEqual([1, 2, 3].map((id) => ({ id, key: `k${id}` })));
+    await next.cancel([2, 3]);
+    expect([await next.held(), [...os.held.keys()], await readLocal(local, REMINDER_KEYS)]).toEqual([[{ id: 1, key: 'k1' }], [1], { 1: 'k1' }]);
   });
 
   it('[UI-108] a reminder macOS refuses partway leaves those already handed over with their keys (R-462)', async () => {

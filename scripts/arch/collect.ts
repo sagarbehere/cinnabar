@@ -82,8 +82,8 @@ function depcruise(repo: string, counts: Counts): void {
   for (const v of report.summary.violations) add(counts, `deps/${v.rule.name}`, v.from);
 }
 
-/** What jscpd skips: build output and data, and third-party crates vendored for a fix (B-159), never tests (ADR 046; ADR 123 decision 2, R-100: unit tests included). */
-export const JSCPD_IGNORE = ['**/node_modules/**', '**/dist/**', '**/generated/**', '**/__snapshots__/**', '**/*.json', '**/*.md', '**/src-tauri/target/**', '**/src-tauri/vendor/**'];
+/** What jscpd skips: build output and data, never tests (ADR 046; ADR 123 decision 2, R-100: unit tests included). */
+export const JSCPD_IGNORE = ['**/node_modules/**', '**/dist/**', '**/generated/**', '**/__snapshots__/**', '**/*.json', '**/*.md', '**/src-tauri/target/**'];
 
 function jscpd(repo: string, counts: Counts): void {
   using dir = tempDir('arch-jscpd');

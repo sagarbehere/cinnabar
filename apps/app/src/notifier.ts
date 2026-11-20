@@ -9,12 +9,7 @@ export interface Notifier {
   permission: () => Promise<NotifyPermission>;
   /** Asks the person (the OS's own dialog, the first time); what they answered. */
   ask: () => Promise<NotifyPermission>;
-  /**
-   * Once a run (again after it fails), before any call that lists, schedules or withdraws: what earlier runs left
-   * withdrawn, so that `held` is the whole truth from here on, whether or not the OS lets this run list them (R-439, R-482).
-   */
-  startRun: () => Promise<void>;
-  /** This app's notifications the OS holds, still to come, with their keys (`reminderKey`), since `startRun`. */
+  /** This app's notifications the OS holds, still to come (earlier runs' too), with their keys (`reminderKey`). */
   held: () => Promise<Scheduled[]>;
   /** Hands the OS these reminders, each under its number and key. */
   schedule: (items: readonly (Scheduled & { reminder: Reminder })[]) => Promise<void>;

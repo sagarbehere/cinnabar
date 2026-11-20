@@ -172,4 +172,4 @@ Read first:
 - **Steps:** add the test to `tauri-versions.test.ts` (for each `[patch.crates-io]` entry: the `vendor/<crate>/Cargo.toml` version equals the pin; Cargo.lock's package has no `source`), and shorten B-157's warning to name it.
 - **Spec/ADR:** none.
 - **Guard:** that test.
-- **Status:** open
+- **Status:** done (the rc.17 unit: the plugin's 0.5.0-rc.17 has the fix, so `[patch.crates-io]` and `vendor/` are gone, and with them what the check would guard; none is left to apply or not)

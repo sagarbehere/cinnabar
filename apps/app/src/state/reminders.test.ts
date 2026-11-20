@@ -13,13 +13,9 @@ import { createTestStore } from './testing';
 
 /** A notifier as macOS would be: what it answers when asked, and what it holds. */
 function testNotifier(answer: NotifyPermission = 'granted', name: NativeOs = 'macOS') {
-  const os = { permission: 'prompt' as NotifyPermission, asks: 0, starts: 0, held: new Map<number, Scheduled & { reminder: Reminder }>(), calls: [] as string[], click: (_data: Record<string, unknown>) => undefined as void };
+  const os = { permission: 'prompt' as NotifyPermission, asks: 0, held: new Map<number, Scheduled & { reminder: Reminder }>(), calls: [] as string[], click: (_data: Record<string, unknown>) => undefined as void };
   const notifier: Notifier = {
     os: name,
-    startRun: async () => {
-      os.starts++;
-      os.held.clear(); // what earlier runs left
-    },
     permission: async () => os.permission,
     ask: async () => {
       os.asks++;
@@ -61,16 +57,23 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([os.held.size, await readLocal(localState, NOTIFY), t.store.state.notify.on]).toEqual([0, false, false]);
   });
 
-  it('[UI-106] with notifications off, a start leaves macOS holding nothing of this app’s, even what an earlier run left (R-439)', async () => {
-    const { os, notifier } = testNotifier();
+  it('[UI-108] a start plans against what an earlier run left: what is no longer planned is withdrawn, the rest kept under its number (B-157: rc.17 lists them; R-439)', async () => {
+    const { os, notifier } = testNotifier('granted');
+    os.permission = 'granted'; // allowed by an earlier run
+    const localState = createMemoryLocalState();
+    await writeLocal(localState, NOTIFY, true); // kept on by an earlier run
     const left: Reminder = { at: `${TOMORROW}T08:00:00.000Z`, title: 'Left behind', body: 'Due at 09:00', opens: { kind: 'today', taskId: null } };
-    os.held.set(4, { id: 4, key: 'k4', reminder: left }); // turned off in a run whose plugin couldn't list it
-    const t = await createTestStore({ notifier });
+    os.held.set(40, { id: 40, key: 'k40', reminder: left }); // the last run's, for a task since done
+    const t = await createTestStore({ notifier, localState });
+    await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
     await t.store.idle();
-    expect([os.held.size, os.asks, t.store.state.notify.on, os.starts]).toEqual([0, 0, false, 1]);
-    await t.store.run('view.jump.2'); // more refreshes: the leftovers' withdrawal is once a run (R-482)
+    expect(os.held.has(40)).toBe(false);
+    const planned = [...os.held.values()].map((h) => [h.id, h.key]);
+    expect(planned.length).toBeGreaterThan(0);
+    await t.store.run('view.jump.2'); // another refresh: what is held and still planned stays as it is
     await t.store.idle();
-    expect([os.starts, os.calls]).toEqual([1, []]);
+    expect([...os.held.values()].map((h) => [h.id, h.key])).toEqual(planned);
+    expect(os.asks).toBe(0);
   });
 
   it('[UI-106] refused by macOS, the switch keeps the choice, nothing is planned and it says so; the link opens System Settings; allowed there, it plans at once, with no second tap (the owner, 2026-11-18)', async () => {
@@ -183,7 +186,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     os.calls.length = 0;
     const again = await createTestStore({ notifier, localState, storage: t.core.storage });
     await again.store.idle();
-    expect([os.asks, os.calls, again.store.state.notify.on]).toEqual([1, ['schedule 1,2'], true]); // what the last run left withdrawn, then the same plan handed over anew (R-439, R-482)
+    expect([os.asks, os.calls, again.store.state.notify.on]).toEqual([1, [], true]); // what the last run handed over is listed (B-157: rc.17) and still the plan: nothing withdrawn or handed over again
   });
 
   it('[UI-106] [UI-108] a new morning time plans the summaries again at it (review F4 of d3864f8)', async () => {
@@ -252,23 +255,6 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect(t.store.morningTime.value).toBe('07:30');
   });
 
-  it('[UI-108] with notifications on, withdrawing what the last run left is tried again at the next plan while it fails, so its leftovers never stay (review F1 of 6262bb3)', async () => {
-    const { os, notifier } = testNotifier();
-    const localState = createMemoryLocalState();
-    await writeLocal(localState, NOTIFY, true);
-    os.permission = 'granted';
-    const left: Reminder = { at: `${TOMORROW}T08:00:00.000Z`, title: 'Left behind', body: 'Due at 09:00', opens: { kind: 'today', taskId: null } };
-    os.held.set(40, { id: 40, key: 'k40', reminder: left }); // the last run's, for a task since done
-    let refusals = 1;
-    const flaky: Notifier = { ...notifier, startRun: async () => (refusals-- > 0 ? Promise.reject(new Error('plugin busy')) : notifier.startRun()) };
-    const t = await createTestStore({ notifier: flaky, localState });
-    await t.store.idle();
-    expect([t.store.state.toast?.message, os.held.has(40)]).toEqual(['Couldn’t finish “Plan reminders”.', true]);
-    await t.core.task({ title: 'A change', do_date: FIXTURE_TODAY }); // the next refresh plans again
-    await t.store.idle();
-    expect([os.starts, os.held.has(40)]).toEqual([1, false]);
-  });
-
   it('[UI-108] a notifier that fails stops neither the start nor a refresh: the plan is a job of its own, and says so; off, a refresh asks the OS nothing (R-440, review F1 of c18cad5)', async () => {
     const { notifier } = testNotifier();
     let calls = 0;
@@ -276,13 +262,21 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
       calls++;
       throw new Error('plugin not available');
     };
-    const failing: Notifier = { ...notifier, startRun: fail, permission: fail, held: fail };
-    const t = await createTestStore({ notifier: failing });
+    const failing: Notifier = { ...notifier, permission: fail, held: fail };
+    const localState = createMemoryLocalState();
+    await writeLocal(localState, NOTIFY, true);
+    const t = await createTestStore({ notifier: failing, localState });
     await t.store.idle();
-    expect([t.store.state.toast?.message, calls]).toEqual(['Couldn’t finish “Plan reminders”.', 1]); // what an earlier run left, once
+    expect([t.store.state.toast?.message, calls]).toEqual(['Couldn’t finish “Plan reminders”.', 1]);
     await t.core.task({ title: 'Still listed', do_date: FIXTURE_TODAY });
     await t.store.idle();
-    expect([t.store.state.counts[builtinViewId(t.core.ctx, 'today')], calls]).toEqual([1, 1]);
+    expect(t.store.state.counts[builtinViewId(t.core.ctx, 'today')]).toBe(1); // the refresh went on
+    await t.store.run('settings.notifyOff'); // off: its withdrawal fails (the plugin is gone), and refreshes then ask nothing
+    await t.store.idle();
+    const asked = calls;
+    await t.core.task({ title: 'Another', do_date: FIXTURE_TODAY });
+    await t.store.idle();
+    expect(calls).toBe(asked);
   });
 
   it('[UI-110] [UI-90] a reminder that launched the app opens its task in Today though text was kept in another view; the text comes back as the entry’s draft (R-442, D151)', async () => {
