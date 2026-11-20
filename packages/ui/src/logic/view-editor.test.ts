@@ -158,6 +158,20 @@ describe('the view editor’s session (ADR 099)', () => {
   });
 });
 
+describe('[VIEW-18] the groups’ order in the editor (ADR 212’s amendment, point 10)', () => {
+  it('[UI-21] sets the direction and “No value”’s place on a field grouping; a new grouping starts at the defaults; none on top-level task', () => {
+    const e = open({ ...draft, group_by: { by: 'field', field: 'do_date' } });
+    e.setGroupOrder({ dir: 'desc' });
+    e.setGroupOrder({ empty: 'last' });
+    expect(e.state.draft.group_by).toEqual({ by: 'field', field: 'do_date', dir: 'desc', empty: 'last' });
+    e.setGroup('due_date');
+    expect(e.state.draft.group_by).toEqual({ by: 'field', field: 'due_date' });
+    e.setGroup('root');
+    e.setGroupOrder({ dir: 'desc' });
+    expect(e.state.draft.group_by).toEqual({ by: 'root' });
+  });
+});
+
 describe('[UI-21] the live preview', () => {
   const t = (n: number) => ({ kind: 'task', key: `t${n}` });
   const h = (title: string) => ({ kind: 'heading', key: `h:${title}` });

@@ -2,7 +2,7 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { asChanged, groupingOf, NEW_VIEW, sameJson, showsCount, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, timesFirst, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, savesRules, viewAsStored, viewShapeProblem } from '@cinnabar/core';
+import { asChanged, groupingOf, NEW_VIEW, sameJson, showsCount, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, timesFirst, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type GroupOrder, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, savesRules, viewAsStored, viewShapeProblem } from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
 import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
@@ -179,7 +179,12 @@ function displayEdits(s: EditorState, ctx: Ctx, countByDefault: boolean) {
     /** [VIEW-21] *Show count in sidebar*: the view's choice, else its default (core's `showsCount`). */
     showsCount: computed(() => showsCount(s.draft.layout_opts, countByDefault)),
     setShowsCount: (on: boolean) => void (s.draft.layout_opts = { ...s.draft.layout_opts, count: on }),
-    setGroup: (option: string) => void (s.draft.group_by = groupingOfOption(option, ctx())),
+    setGroup: (option: string) => void (s.draft.group_by = groupingOfOption(option, ctx())), // a new field: its order's defaults
+    /** [VIEW-18] ADR 212's amendment, point 10: the groups' direction, or where "No value" goes (`GroupOrder`). */
+    setGroupOrder(order: GroupOrder) {
+      const g = s.draft.group_by;
+      if (g?.by === 'field') s.draft.group_by = { ...g, ...order };
+    },
     addSort(fields: readonly { name: string }[]) {
       const used = new Set(sortFields().map((f) => f.field));
       const next = fields.find((f) => !used.has(f.name));

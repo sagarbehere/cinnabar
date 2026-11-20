@@ -2,7 +2,7 @@
 import {
   BUILDER_FIELDS, compileFilter, findOption, isDateField, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, formatNumber, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { fieldValueText, groupLabel, groupsByProperty, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
+import { fieldValueText, findPropertyByKey, groupLabel, groupsByProperty, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -50,6 +50,24 @@ export const groupOptions = (ctx: SchemaContext): { value: string; label: string
 ];
 /** The grouping picker's value for a grouping, and back ([VIEW-18]). */
 export const groupOption = (g: GroupBy): string => (g === null ? '' : g.by === 'root' ? 'root' : isDateField(g.field) ? g.field : `${PROPERTY_OPTION}${g.field}`);
+/**
+ * [UI-21] [VIEW-18] ADR 212's amendment, point 10: the grouping's two order choices and what each is set to: the direction,
+ * in the grouping's own words ("Earliest first", or a property's "P1 first"), and where "No value" goes (each default as
+ * core reads it, `groupOrderOf`). None for no grouping or top-level task.
+ */
+export function groupOrderChoices(g: GroupBy, ctx: SchemaContext) {
+  if (g === null || g.by !== 'field') return null;
+  const date = isDateField(g.field);
+  const options = date ? [] : findPropertyByKey(ctx, g.field, { flagged: false })?.options ?? [];
+  const [first, last] = [options[0]?.label ?? 'First', options.at(-1)?.label ?? 'Last'];
+  return {
+    dir: g.dir ?? 'asc',
+    dirs: [{ value: 'asc', label: date ? 'Earliest first' : `${first} first` }, { value: 'desc', label: date ? 'Latest first' : `${last} first` }] as const,
+    empty: g.empty ?? (date ? 'first' : 'last'),
+    empties: [{ value: 'first', label: 'No value first' }, { value: 'last', label: 'No value last' }] as const,
+  };
+}
+
 export function groupingOfOption(value: string, ctx: SchemaContext): GroupBy {
   if (value === 'root') return { by: 'root' };
   const field = DATE_FIELDS.find((f) => f === value);

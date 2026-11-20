@@ -4,7 +4,7 @@
 import { takeCheckboxTap } from '../logic/checkbox-tap';
 import type { SchemaContext } from '@cinnabar/filter';
 import { computed } from 'vue';
-import { groupOption, groupOptions, sortableFields } from '../logic/editor';
+import { groupOption, groupOptions, groupOrderChoices, sortableFields } from '../logic/editor';
 import type { ViewEditorSession } from '../logic/view-editor';
 import Icon from './Icon.vue';
 
@@ -16,6 +16,7 @@ const { sortFields, sortsSubtasks, timesFirst, showsCount } = e;
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 const GROUPS = computed(() => groupOptions(props.ctx));
 const groupValue = computed(() => groupOption(s.draft.group_by));
+const order = computed(() => groupOrderChoices(s.draft.group_by, props.ctx));
 const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 </script>
 
@@ -36,6 +37,18 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
         <option v-for="g in GROUPS" :key="g.value" :value="g.value">{{ g.label }}</option>
       </select>
     </label>
+    <!-- [VIEW-18] ADR 212's amendment, point 10: the groups' direction and where "No value" goes -->
+    <div v-if="order" class="field">
+      <span />
+      <span class="group-order">
+        <select :value="order.dir" class="form-control" aria-label="Group order" @change="e.setGroupOrder({ dir: selected($event) as 'asc' | 'desc' })">
+          <option v-for="o in order.dirs" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </select>
+        <select :value="order.empty" class="form-control" aria-label="No value" @change="e.setGroupOrder({ empty: selected($event) as 'first' | 'last' })">
+          <option v-for="o in order.empties" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </select>
+      </span>
+    </div>
     <div class="field top">
       <span>Sort</span>
       <div class="sorts">
@@ -109,6 +122,14 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 
 /* W3's sweep: a select narrows to its column, never widened past it by its longest option (a long property's name) */
 .field select {
+  min-width: 0;
+}
+
+/* [VIEW-18] point 10: the groups' order, two selects side by side under Group by, each narrowing as Group by does */
+.group-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   min-width: 0;
 }
 

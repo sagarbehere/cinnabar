@@ -5,8 +5,18 @@ import { listText } from './plural';
 import { findPropertyByKey } from './query';
 import type { ListGrouping } from './sort-values';
 
-/** A grouping a view may have: a field is a built-in date or a choice property's key. */
-export type GroupBy = { by: 'root' } | { by: 'field'; field: DateField | PropKey } | null;
+/**
+ * [VIEW-18] ADR 212's amendment, point 10: the groups' order. `dir`: the options top to bottom, or dates earliest first
+ * (`asc`, the default), or the other way; `empty`: where "No value" goes (a date's first, a property's last, by default).
+ * Absent means the default; a stored value this version can't read is read as absent, never as needing repair.
+ */
+export interface GroupOrder {
+  dir?: 'asc' | 'desc';
+  empty?: 'first' | 'last';
+}
+
+/** A grouping a view may have: a field is a built-in date or a choice property's key, with its groups' order. */
+export type GroupBy = { by: 'root' } | ({ by: 'field'; field: DateField | PropKey } & GroupOrder) | null;
 /** What a stored view holds: whatever sync or an import wrote (R-186). Read it through `groupingOf`, or `storedGroupField`. */
 export type StoredGroupBy = unknown;
 
@@ -45,9 +55,16 @@ export function groupingOf(view: Grouped, schema: GroupSchema): GroupBy {
   if (isRecord(g) && g.by === 'root') return { by: 'root' };
   const field = storedGroupField(g);
   if (field === undefined) return null;
-  if (isDateField(field)) return { by: 'field', field };
+  if (isDateField(field)) return { by: 'field', field, ...groupOrderIn(g) };
   const p = choiceProperty(schema, field);
-  return p ? { by: 'field', field: p.key } : null;
+  return p ? { by: 'field', field: p.key, ...groupOrderIn(g) } : null;
+}
+
+/** [VIEW-18] The order parts a stored grouping holds that this version reads; any other value reads as the default. */
+function groupOrderIn(stored: StoredGroupBy): GroupOrder {
+  if (!isRecord(stored)) return {};
+  const { dir, empty } = stored;
+  return { ...(dir === 'asc' || dir === 'desc' ? { dir } : {}), ...(empty === 'first' || empty === 'last' ? { empty } : {}) };
 }
 
 /** The field a stored grouping names, any text, whether or not a view may be grouped by it: what renaming a key and a view's fields read. */
@@ -74,18 +91,31 @@ export const groupingProblems = (view: Grouped, schema: GroupSchema): string[] =
 export function listGroupingOf(view: Grouped, schema: GroupSchema): ListGrouping | undefined {
   const g = groupingOf(view, schema);
   if (g?.by !== 'field') return undefined;
-  if (isDateField(g.field)) return { date: g.field };
+  const order = groupOrderIn(g);
+  if (isDateField(g.field)) return { date: g.field, ...order };
   const p = groupPropertyOf(view, schema);
-  return p && { property: p.key, options: (p.options ?? []).map((o) => o.id) };
+  return p && { property: p.key, options: (p.options ?? []).map((o) => o.id), ...order };
 }
 
-/** [VIEW-18] Date groups in date order, the group with no value ('') first; both modes ask it (R-60), and the entry row ([CMD-29]). */
-export const dateGroupOrder = (a: string | null | undefined, b: string | null | undefined): number => ordinal(a ?? '', b ?? '');
-
-/** [VIEW-18] ADR 212: the groups' order for `grouping`: a date's, or a choice property's option order with no value ('') last. */
+/**
+ * [VIEW-18] ADR 212: the groups' order for `grouping`: a date's in date order, a choice property's in option order, or
+ * reversed (`dir`, its amendment's point 10); no value ('', or null) first for a date and last for a property unless
+ * `empty` says otherwise, whichever the direction.
+ */
 export function groupOrderOf(grouping: ListGrouping | undefined): (a: string | null | undefined, b: string | null | undefined) => number {
-  if (grouping === undefined || 'date' in grouping) return dateGroupOrder;
+  const byValue = valueOrder(grouping);
+  const sign = grouping?.dir === 'desc' ? -1 : 1;
+  const noneFirst = (grouping?.empty ?? (grouping === undefined || 'date' in grouping ? 'first' : 'last')) === 'first';
+  return (a, b) => {
+    if (!a || !b) return !a && !b ? 0 : !a === noneFirst ? -1 : 1;
+    return sign * byValue(a, b);
+  };
+}
+
+/** Two groups' values compared, ascending: days by date, options by their rank (one the property no longer has, last). */
+function valueOrder(grouping: ListGrouping | undefined): (a: string, b: string) => number {
+  if (grouping === undefined || 'date' in grouping) return ordinal;
   const rank = new Map(grouping.options.map((id, i) => [id, i]));
-  const at = (v: string | null | undefined) => rank.get(v ?? '') ?? grouping.options.length;
+  const at = (v: string) => rank.get(v) ?? grouping.options.length;
   return (a, b) => at(a) - at(b);
 }

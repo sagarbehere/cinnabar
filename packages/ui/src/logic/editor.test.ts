@@ -2,7 +2,7 @@ import { asPropId, asPropKey, compileFilter, parseFilter, readConditionValue, va
 import { CREATING_HELP_VIEW, notAnOption, notAValueNote, parseQuickEntry, parseValue, ruleActionLabel, ruleFields } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ENTER_A_VALUE, fieldLabel, filterFields, filterSql, filterTextProblem, groupOption, groupingOfOption, groupOptions, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
+import { ENTER_A_VALUE, fieldLabel, filterFields, filterSql, filterTextProblem, groupOption, groupingOfOption, groupOptions, groupOrderChoices, ruleFromRow, ruleRow, sortableFields, sqlText } from './editor';
 import { typedValueItems } from './fields';
 import { EDITOR_CONTEXT } from '../testing';
 
@@ -37,6 +37,18 @@ describe('the view editor’s field lists (ADR 068)', () => {
     expect(groupingOfOption('due_date', EDITOR_CONTEXT)).toEqual({ by: 'field', field: 'due_date' });
     expect(groupingOfOption('property:priority', EDITOR_CONTEXT)).toEqual({ by: 'field', field: 'priority' });
     for (const other of ['priority', 'property:context', 'property:gone', 'property:']) expect(groupingOfOption(other, EDITOR_CONTEXT), other).toBeNull();
+  });
+
+  it('[UI-21] [VIEW-18] ADR 212’s amendment, point 10: the order choices in the grouping’s words, each at its default until set', () => {
+    const labels = (g: Parameters<typeof groupOrderChoices>[0]) => {
+      const c = groupOrderChoices(g, EDITOR_CONTEXT);
+      return c && [c.dir, c.dirs.map((d) => d.label), c.empty, c.empties.map((e) => e.label)];
+    };
+    const options = EDITOR_CONTEXT.properties.find((p) => p.key === 'priority')!.options!;
+    expect(labels({ by: 'field', field: 'do_date' })).toEqual(['asc', ['Earliest first', 'Latest first'], 'first', ['No value first', 'No value last']]);
+    expect(labels({ by: 'field', field: asPropKey('priority'), dir: 'desc' })).toEqual(['desc', [`${options[0]!.label} first`, `${options.at(-1)!.label} first`], 'last', ['No value first', 'No value last']]);
+    expect(labels({ by: 'root' })).toBeNull();
+    expect(labels(null)).toBeNull();
   });
 });
 

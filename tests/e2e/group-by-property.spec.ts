@@ -69,6 +69,19 @@ test.describe('a view grouped by a choice property', () => {
     await expect(page.locator('.heading .group-title').first()).toHaveText('P1'); // the list's first heading, as the preview's
   });
 
+  test('[VIEW-18] [UI-21] ADR 212’s amendment, point 10: the groups reversed with “No value” first, by the editor’s two choices', async ({ app: page }) => {
+    await todayByPriority(page);
+    const headings = () => page.locator('.heading .group-title').allTextContents();
+    await expect.poll(async () => (await headings()).at(-1)).toBe('No value');
+    const before = await headings();
+    await editViewByMenu(page);
+    const editor = viewEditor(page);
+    await editor.getByRole('combobox', { name: 'Group order' }).selectOption({ index: 1 });
+    await editor.getByRole('combobox', { name: 'No value' }).selectOption({ label: 'No value first' });
+    await editor.getByRole('button', { name: 'Save view' }).click();
+    await expect.poll(headings).toEqual(['No value', ...before.slice(0, -1).reverse()]);
+  });
+
   test('[CMD-29] [VIEW-18] [UI-68] N on a P2 task makes a task in P2: its entry row is drawn there, its line says P2 first, and the task takes P2', async ({ app: page }) => {
     await todayByPriority(page);
     await row(page, 'Headless Node client on VPS').click();

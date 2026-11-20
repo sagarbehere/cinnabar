@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { asPropKey } from '@cinnabar/filter';
-import { dateGroupOrder, groupingOf, groupingProblems, groupLabel, groupOrderOf, groupPropertyOf, listGroupingOf, storedGroupField } from './grouping';
+import { groupingOf, groupingProblems, groupLabel, groupOrderOf, groupPropertyOf, listGroupingOf, storedGroupField } from './grouping';
 import { propertyDef } from './testing';
 
 // [VIEW-18] A stored grouping is whatever sync or an import wrote (R-186): read, never trusted. ADR 212: a choice
@@ -64,10 +64,27 @@ describe('what a list is grouped by, and the groups’ order', () => {
 
   it('[VIEW-18] date groups in date order, no value first; a choice property’s in option order, no value last (ADR 212)', () => {
     const days = ['2026-11-20', '', '2026-11-19'];
-    expect([...days].sort(dateGroupOrder)).toEqual(['', '2026-11-19', '2026-11-20']);
     expect([...days].sort(groupOrderOf({ date: 'do_date' }))).toEqual(['', '2026-11-19', '2026-11-20']);
     const order = groupOrderOf({ property: asPropKey('priority'), options: ['o-p1', 'o-p2', 'o-p3'] });
     expect(['', 'o-p3', 'o-p1', 'o-p2'].sort(order)).toEqual(['o-p1', 'o-p2', 'o-p3', '']);
     expect(order(null, 'o-p3')).toBeGreaterThan(0); // no value, read as null, last too
+  });
+
+  it('[VIEW-18] ADR 212’s amendment, point 10: either direction, “No value” first or last, for dates and properties alike', () => {
+    const days = ['2026-11-20', '', '2026-11-19'];
+    expect([...days].sort(groupOrderOf({ date: 'do_date', dir: 'desc' }))).toEqual(['', '2026-11-20', '2026-11-19']);
+    expect([...days].sort(groupOrderOf({ date: 'do_date', empty: 'last' }))).toEqual(['2026-11-19', '2026-11-20', '']);
+    const options = ['o-p1', 'o-p2', 'o-p3'];
+    const values = ['', 'o-p3', 'o-p1', 'o-p2'];
+    expect([...values].sort(groupOrderOf({ property: asPropKey('priority'), options, dir: 'desc' }))).toEqual(['o-p3', 'o-p2', 'o-p1', '']);
+    expect([...values].sort(groupOrderOf({ property: asPropKey('priority'), options, dir: 'desc', empty: 'first' }))).toEqual(['', 'o-p3', 'o-p2', 'o-p1']);
+  });
+
+  it('[VIEW-18] point 10: the stored order is read tolerantly: a value this version can’t read is the default, never a repair', () => {
+    expect(groupingOf({ group_by: { by: 'field', field: 'priority', dir: 'desc', empty: 'first' } }, schema)).toEqual({ by: 'field', field: 'priority', dir: 'desc', empty: 'first' });
+    expect(listGroupingOf({ group_by: { by: 'field', field: 'do_date', dir: 'desc' } }, schema)).toEqual({ date: 'do_date', dir: 'desc' });
+    const odd = { group_by: { by: 'field', field: 'priority', dir: 'sideways', empty: 3 } };
+    expect(groupingOf(odd, schema)).toEqual({ by: 'field', field: 'priority' });
+    expect(groupingProblems(odd, schema)).toEqual([]);
   });
 });

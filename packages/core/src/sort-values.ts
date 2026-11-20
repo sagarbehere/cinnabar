@@ -12,9 +12,10 @@ type FieldContext = Parameters<typeof findField>[0];
 
 /**
  * [VIEW-18] What a list's layout groups by (`listGroupingOf`): a date (its rows' groups are days), or a choice property
- * (its rows' groups are option ids), with the property's option ids, highest first.
+ * (its rows' groups are option ids), with the property's option ids, highest first; and the groups' order (`GroupOrder`,
+ * ADR 212's amendment, point 10).
  */
-export type ListGrouping = { date: DateField } | { property: PropKey; options: readonly string[] };
+export type ListGrouping = ({ date: DateField } | { property: PropKey; options: readonly string[] }) & { dir?: 'asc' | 'desc'; empty?: 'first' | 'last' };
 
 /**
  * The columns a grouping reads: a built-in date's value and, for a fixed time, its instant; a choice property's option
