@@ -249,3 +249,14 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - (c) **A drag into another group.** Options: it sets the task's value to that group's (Todoist's board does); it is refused (the drop line stays in the task's own group). Recommendation: it sets the value, one step with its toast and Undo; refused, a task dragged to P2 springs back, which reads as broken.
 - (d) **A new task made inside a group.** Options: it takes the group's value; it takes only what the view's rules give. Recommendation: it takes the group's value, so it stays where the entry row was, as [CMD-29] promises.
 - Resolution: (a) one-choice properties only; (b) "No value" last; (c) a drop into another group sets the task's own value; (d) a new task made in a group takes its value. ADR 212's decisions 1, 2, 4 and 5 as written.
+
+## OQ-31 What grouped views should add, from ADR 212's second user test
+
+- Status: open
+- Raised: 2026-11-20, the second independent user test of grouping by a choice property (what a person coming from Todoist would expect and can't do).
+- (a) A drop target for an option with no tasks (empty groups are hidden, so nothing can be dragged into P4 or an empty P1).
+- (b) A group that folds, with its count on the heading; headings a screen reader can jump between, and keys to the next or previous group.
+- (c) The entry row saying the value the new task will get ("· Priority P2") before anything is typed.
+- (d) The view editor's preview drawn grouped; a dimmed parent's count per group, not its total; the groups' direction or "No value" first; a second level of grouping; the pill opening the grouping choice.
+- Recommendation: (b) and (c) first (they remove the doubt the test showed, and folding is what sections do in Todoist); (a) with them if empty groups are shown while dragging only; (d) later, each when wanted.
+
