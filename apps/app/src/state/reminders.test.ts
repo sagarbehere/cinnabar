@@ -57,6 +57,18 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([os.held.size, await readLocal(localState, NOTIFY), t.store.state.notify.on]).toEqual([0, false, false]);
   });
 
+  it('[UI-106] with notifications off, a start withdraws what the OS still holds once, finishing a turning off that failed; later refreshes ask nothing (R-482, review F3 of 51bc871)', async () => {
+    const { os, notifier } = testNotifier();
+    const left: Reminder = { at: `${TOMORROW}T08:00:00.000Z`, title: 'Left behind', body: 'Due at 09:00', opens: { kind: 'today', taskId: null } };
+    os.held.set(4, { id: 4, key: 'k4', reminder: left }); // turned off in a run whose withdrawal failed
+    const t = await createTestStore({ notifier });
+    await t.store.idle();
+    expect([os.held.size, os.asks, t.store.state.notify.on, os.calls]).toEqual([0, 0, false, ['cancel 4']]);
+    await t.store.run('view.jump.2'); // more refreshes: once a run
+    await t.store.idle();
+    expect(os.calls).toEqual(['cancel 4']);
+  });
+
   it('[UI-108] a start plans against what an earlier run left: what is no longer planned is withdrawn, the rest kept under its number (B-157: rc.17 lists them; R-439)', async () => {
     const { os, notifier } = testNotifier('granted');
     os.permission = 'granted'; // allowed by an earlier run
@@ -271,12 +283,14 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await t.core.task({ title: 'Still listed', do_date: FIXTURE_TODAY });
     await t.store.idle();
     expect(t.store.state.counts[builtinViewId(t.core.ctx, 'today')]).toBe(1); // the refresh went on
-    await t.store.run('settings.notifyOff'); // off: its withdrawal fails (the plugin is gone), and refreshes then ask nothing
+    await t.store.run('settings.notifyOff'); // off: its withdrawal fails (the plugin is gone)
+    await t.store.idle();
+    await t.core.task({ title: 'Another', do_date: FIXTURE_TODAY }); // the run's one try while off (`withdrawOnce`)
     await t.store.idle();
     const asked = calls;
-    await t.core.task({ title: 'Another', do_date: FIXTURE_TODAY });
+    await t.core.task({ title: 'And another', do_date: FIXTURE_TODAY });
     await t.store.idle();
-    expect(calls).toBe(asked);
+    expect(calls).toBe(asked); // then refreshes ask the OS nothing
   });
 
   it('[UI-110] [UI-90] a reminder that launched the app opens its task in Today though text was kept in another view; the text comes back as the entry’s draft (R-442, D151)', async () => {

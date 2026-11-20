@@ -205,6 +205,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- In the Mac app and the iPhone and iPad app, a reminder due within a few seconds of opening Cinnabar is no longer lost: the app now sees the reminders it handed to the system before it was closed, instead of withdrawing them all and handing them over again at each start.
 - On a phone, *Copy* in *Add a device* and in Set up sync's recovery phrase now says it copied: the message showed behind the sheet.
 - New task in a task's pinned view opens its row among that task's subtasks, where the new task will be, instead of at the top, above the task, moving on Enter; in an empty pinned view the task is shown above the row. In Upcoming the row opens under Tomorrow, where the new task goes, not at the end of the list.
 - On an iPad or iPhone, a long-press on a view in the sidebar (or on the views screen) or on a Trash row no longer selects its text, so the system's Copy / Look Up bar no longer covers the menu.

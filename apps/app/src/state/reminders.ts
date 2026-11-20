@@ -37,16 +37,29 @@ export function createReminders(d: RemindersDeps) {
   const { state, notifier } = d;
 
   /**
+   * Inside a job, notifications off: once a run, everything the OS holds for this app withdrawn, so a turning off whose
+   * withdrawal failed is finished at the next start (R-482, review F3 of 51bc871); its other refreshes ask the OS nothing
+   * (review F1 of c18cad5), a failure here included.
+   */
+  let offTried = false;
+  async function withdrawOnce(n: Notifier): Promise<void> {
+    state.notify.full = false;
+    if (offTried) return;
+    offTried = true;
+    await withdraw(n, state);
+  }
+
+  /**
    * Inside a job: the switch as kept (another window may have changed it); on, what the OS says now and, allowed, the plan
    * handed to the OS, changing only what differs from what it holds, earlier runs' requests among them ([UI-108]). Off, the
    * OS is asked nothing at a refresh (review F1 of c18cad5); Settings and the window coming back read the permission
-   * themselves (`shown`).
+   * themselves (`shown`), and a run's first plan withdraws what the OS holds (`withdrawOnce`).
    */
   async function plan(): Promise<void> {
     const s = d.schema.value;
     if (!notifier || !s) return;
     state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
-    if (!state.notify.on) return void (state.notify.full = false);
+    if (!state.notify.on) return withdrawOnce(notifier);
     state.notify.permission = await notifier.permission();
     if (notifyState(state.notify.on, state.notify.permission) !== 'on') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full; R-456
     const planned = await upcomingReminders(d.core, s);
