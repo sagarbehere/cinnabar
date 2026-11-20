@@ -252,11 +252,11 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-31 What grouped views should add, from ADR 212's second user test
 
-- Status: open
+- Status: resolved (2026-11-20, the owner, in conversation: "Yes, write it on that basis")
 - Raised: 2026-11-20, the second independent user test of grouping by a choice property (what a person coming from Todoist would expect and can't do).
 - (a) A drop target for an option with no tasks (empty groups are hidden, so nothing can be dragged into P4 or an empty P1).
 - (b) A group that folds, with its count on the heading; headings a screen reader can jump between, and keys to the next or previous group.
 - (c) The entry row saying the value the new task will get ("· Priority P2") before anything is typed.
 - (d) The view editor's preview drawn grouped; a dimmed parent's count per group, not its total; the groups' direction or "No value" first; a second level of grouping; the pill opening the grouping choice.
 - Recommendation: (b) and (c) first (they remove the doubt the test showed, and folding is what sections do in Todoist); (a) with them if empty groups are shown while dragging only; (d) later, each when wanted.
-
+- Resolution: all of (a)–(d) but a second level of grouping, which gets its own ADR when wanted (about 4–6 units with its design, against about 6–8 for the rest together). Written as an amendment to ADR 212 at the start of the next session, proposed with the details it has to settle, then built unit by unit, each reviewed, and ending with a third independent user test.
