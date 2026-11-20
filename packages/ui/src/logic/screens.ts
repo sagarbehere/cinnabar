@@ -76,4 +76,6 @@ export interface TypePreview {
   safe: boolean;
   /** [PROP-08] Views whose raw SQL reads the key, when the stored form changes. */
   rawSql: string | null;
+  /** [VIEW-18] ADR 212: the views grouped by the property, which a type that isn't a choice makes need repair. */
+  grouped: string | null;
 }

@@ -289,8 +289,8 @@ describe('type changes', () => {
     const { t } = await setup();
     const s = await t.schema();
     await expect(inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id, type: 'number' })))).rejects.toThrow('needs “convert values”.');
-    expect(await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'number')).toEqual({ type: 'number', values: 3, failures: 3, safe: false, rawSql: null });
-    expect(await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'text')).toEqual({ type: 'text', values: 3, failures: 0, safe: false, rawSql: null });
+    expect(await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'number')).toEqual({ type: 'number', values: 3, failures: 3, safe: false, rawSql: null, grouped: null });
+    expect(await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'text')).toEqual({ type: 'text', values: 3, failures: 0, safe: false, rawSql: null, grouped: null });
     expect(await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'select')).toBeNull(); // the same type: nothing to preview
     expect(await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'multi_select')).toMatchObject({ safe: true, failures: 0 });
   });

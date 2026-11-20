@@ -1,4 +1,4 @@
-// [VIEW-11] [UI-101] [DATA-48] What a view's field sort and date grouping read from each `tasks_v` row, and how sort values compare.
+// [VIEW-11] [UI-101] [DATA-48] [VIEW-18] What a view's field sort and grouping (a date's, or a choice property's, ADR 212) read from each `tasks_v` row, and how sort values compare.
 // A built-in date sorts by the day and time it shows on (`shownDate`), so a sort, a group and a chip agree on a fixed time's day.
 import { DATE_GROUPS, findField, ordinal, propertyDateGroup, quoteIdent, rankColumn, type DateField, type PropKey } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
@@ -28,15 +28,21 @@ export function groupColumns(grouping: ListGrouping): string {
 }
 
 /**
- * [DATA-48] [VIEW-18] A row's group: the day its date shows on (`shownDate`, as its sort and chip read it, R-395); a
- * choice property's option id, none when it names no option the property still has (deleted elsewhere, ADR 212); else none.
+ * [DATA-48] [VIEW-18] How to read a row's group: the day its date shows on (`shownDate`, as its sort and chip read it,
+ * R-395); a choice property's option id, none when it names no option the property still has (deleted elsewhere,
+ * ADR 212; a Set, read once a row, ADR 186); else none.
  */
-export function groupValueOf(r: Row, grouping: ListGrouping, timeZone: string): string | null {
-  if ('property' in grouping) return typeof r.group_value === 'string' && grouping.options.includes(r.group_value) ? r.group_value : null;
-  const field = grouping.date;
-  const { at }: { time: string; at?: string } = DATE_GROUPS[field];
-  // arch-exception(date-group-write): a row rebuilt from the query's columns for `shownDate` to read, never written (R-473)
-  return shownDate({ [field]: r.group_value, ...(at === undefined ? {} : { [at]: r.group_at }) }, field, timeZone)?.day ?? null;
+export function groupReader(grouping: ListGrouping): (r: Row, timeZone: string) => string | null {
+  if ('property' in grouping) {
+    const known = new Set(grouping.options);
+    return (r) => (typeof r.group_value === 'string' && known.has(r.group_value) ? r.group_value : null);
+  }
+  return (r, timeZone) => {
+    const field = grouping.date;
+    const { at }: { time: string; at?: string } = DATE_GROUPS[field];
+    // arch-exception(date-group-write): a row rebuilt from the query's columns for `shownDate` to read, never written (R-473)
+    return shownDate({ [field]: r.group_value, ...(at === undefined ? {} : { [at]: r.group_at }) }, field, timeZone)?.day ?? null;
+  };
 }
 
 /**

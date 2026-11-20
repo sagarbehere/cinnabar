@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { asPropKey } from '@cinnabar/filter';
 import { zonedInstant } from './clock';
-import { compareSortValues, groupColumns, groupValueOf, sortReader, type SortValue } from './sort-values';
+import { compareSortValues, groupColumns, groupReader, sortReader, type SortValue } from './sort-values';
 
 describe('comparing sort values ([VIEW-11], [UI-101])', () => {
   const sorted = (values: SortValue[], dir: 'asc' | 'desc') => [...values].sort((a, b) => compareSortValues(a, b, dir));
@@ -27,10 +27,10 @@ describe('a group and a sort read a date alike (R-395)', () => {
   it('[DATA-48] a stored date that isn’t one, with an instant that reads, has no group and no sort value; a fixed time groups on its local day', () => {
     const at = zonedInstant('2026-11-10', '08:00', 'Asia/Kolkata'); // 18:30 on the 9th in Los Angeles
     const zone = 'America/Los_Angeles';
-    expect(groupValueOf({ group_value: 'soon', group_at: at }, { date: 'due_date' }, zone)).toBeNull();
-    expect(groupValueOf({ group_value: '2026-11-10', group_at: at }, { date: 'due_date' }, zone)).toBe('2026-11-09');
-    expect(groupValueOf({ group_value: '2026-11-10', group_at: null }, { date: 'due_date' }, zone)).toBe('2026-11-10');
-    expect(groupValueOf({ group_value: '2026-11-10' }, { date: 'do_date' }, zone)).toBe('2026-11-10');
+    expect(groupReader({ date: 'due_date' })({ group_value: 'soon', group_at: at }, zone)).toBeNull();
+    expect(groupReader({ date: 'due_date' })({ group_value: '2026-11-10', group_at: at }, zone)).toBe('2026-11-09');
+    expect(groupReader({ date: 'due_date' })({ group_value: '2026-11-10', group_at: null }, zone)).toBe('2026-11-10');
+    expect(groupReader({ date: 'do_date' })({ group_value: '2026-11-10' }, zone)).toBe('2026-11-10');
     const sort = sortReader({ properties: [] }, ['due_date']);
     expect(sort.valuesOf({ s0: 'soon', s0_time: '08:00', s0_at: at }, zone)).toEqual([null]);
   });
@@ -38,7 +38,7 @@ describe('a group and a sort read a date alike (R-395)', () => {
   it('[VIEW-18] ADR 212: a choice property’s group is the option id the task holds or inherits; one the property no longer has, or none, is no group', () => {
     const priority = { property: asPropKey('priority'), options: ['o-p1', 'o-p2'] };
     expect(groupColumns(priority)).toBe(', "priority" AS group_value');
-    expect(groupValueOf({ group_value: 'o-p2' }, priority, 'UTC')).toBe('o-p2');
-    for (const gone of ['o-p9', null, 7, undefined]) expect(groupValueOf({ group_value: gone ?? null }, priority, 'UTC'), String(gone)).toBeNull();
+    expect(groupReader(priority)({ group_value: 'o-p2' }, 'UTC')).toBe('o-p2');
+    for (const gone of ['o-p9', null, 7, undefined]) expect(groupReader(priority)({ group_value: gone ?? null }, 'UTC'), String(gone)).toBeNull();
   });
 });

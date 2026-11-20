@@ -2,7 +2,7 @@
 import {
   BUILDER_FIELDS, compileFilter, findOption, isDateField, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, formatNumber, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { fieldValueText, groupLabel, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
+import { fieldValueText, groupLabel, groupsByProperty, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -46,7 +46,7 @@ const PROPERTY_OPTION = 'property:';
 /** [UI-21] What a view groups by: nothing, top-level tasks, a built-in date (Q11), or a choice property (ADR 212), by its name. */
 export const groupOptions = (ctx: SchemaContext): { value: string; label: string }[] => [
   { value: '', label: 'None' }, { value: 'root', label: groupLabel({ by: 'root' }, ctx) }, ...DATE_FIELDS.map((field) => ({ value: field, label: groupLabel({ by: 'field', field }, ctx) })),
-  ...ctx.properties.filter((p) => p.type === 'select').map((p) => ({ value: `${PROPERTY_OPTION}${p.key}`, label: groupLabel({ by: 'field', field: p.key }, ctx) })),
+  ...ctx.properties.filter(groupsByProperty).map((p) => ({ value: `${PROPERTY_OPTION}${p.key}`, label: groupLabel({ by: 'field', field: p.key }, ctx) })),
 ];
 /** The grouping picker's value for a grouping, and back ([VIEW-18]). */
 export const groupOption = (g: GroupBy): string => (g === null ? '' : g.by === 'root' ? 'root' : isDateField(g.field) ? g.field : `${PROPERTY_OPTION}${g.field}`);
@@ -54,7 +54,7 @@ export function groupingOfOption(value: string, ctx: SchemaContext): GroupBy {
   if (value === 'root') return { by: 'root' };
   const field = DATE_FIELDS.find((f) => f === value);
   if (field) return { by: 'field', field };
-  const p = value.startsWith(PROPERTY_OPTION) ? ctx.properties.find((q) => q.type === 'select' && q.key === value.slice(PROPERTY_OPTION.length)) : undefined;
+  const p = value.startsWith(PROPERTY_OPTION) ? ctx.properties.find((q) => groupsByProperty(q) && q.key === value.slice(PROPERTY_OPTION.length)) : undefined;
   return p ? { by: 'field', field: p.key } : null;
 }
 

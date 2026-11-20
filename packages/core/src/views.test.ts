@@ -17,7 +17,8 @@ import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, r
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { asChanged } from './changed';
 import { createTask } from './operations/tasks';
-import { deleteProperty, updateProperty } from './operations/properties';
+import { changePropertyType, deleteProperty, updateProperty } from './operations/properties';
+import { previewTypeChange } from './properties';
 import { setInherited } from './operations/settings';
 
 let t: TestCore;
@@ -449,6 +450,19 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     expect(viewProblems(after, orphan)).toContain(NOT_ALLOWED);
     expect(groupingOf(orphan, after.filter)).toBeNull();
     expect(viewRepairPatch(orphan, after.filter)).toEqual({ group_by: null });
+  });
+
+  it('[VIEW-18] [PROP-08] ADR 212: the property made multi-choice, the view grouped by it needs repair; the type change says so first', async () => {
+    const s = await t.schema();
+    await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'By priority', filter: { all: [] }, group_by: grouped('priority') })));
+    const priority = s.properties.find((p) => p.key === 'priority')!;
+    expect((await previewTypeChange(t.ctx, s, priority.id, 'multi_select'))?.grouped).toBe('This view is grouped by `priority` and will need repair: By priority.');
+    expect((await previewTypeChange(t.ctx, s, (s.properties.find((p) => p.key === 'energy'))!.id, 'multi_select'))?.grouped).toBeNull(); // nothing grouped by it
+    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: priority.id, type: 'multi_select' })));
+    const after = await t.schema();
+    const view = (await loadViews(t.ctx)).find((v) => v.name === 'By priority')!;
+    expect(viewProblems(after, view)).toContain(NOT_ALLOWED);
+    expect(groupingOf(view, after.filter)).toBeNull();
   });
 
   it('[VIEW-11] [PROP-12] a stored sort this version can’t read needs repair with its reason, and reads as manual; fields that aren’t a list don’t stop the check', async () => {

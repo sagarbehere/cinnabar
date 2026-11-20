@@ -158,7 +158,7 @@ export { taskCountText, viewCounts } from './view-counts';
 export { jumpNumber, SAVED_VIEWS, sidebarOrder, type ViewLayout, viewPlaceText, viewSections } from './sidebar-order';
 export { type EntryPlace, entryPlacement } from './placement';
 export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';
-export { dateGroupOrder, type GroupBy, groupingOf, groupLabel, groupPropertyOf, listGroupingOf } from './grouping';
+export { dateGroupOrder, type GroupBy, groupingOf, groupsByProperty, groupLabel, groupPropertyOf, listGroupingOf } from './grouping';
 export { canonicalJson, sameJson } from './json';
 export { newTaskInputAt, previewNewTaskRepeat, previewRowEditRepeat, repeatPlanInputs, type NewTaskAt } from './typed-tasks';
 export { repeatsText } from './repeat-phrase';

@@ -8,6 +8,7 @@ import { formatValue, namesUnknownOption, parseValue } from './values';
 import { sqlUsesKey, viewUsesKey } from './view-fields';
 import { allProperties, propertyById, type PropertyDef, type Schema } from './query';
 import { loadViews, type View } from './views';
+import { groupsByProperty, storedGroupField } from './grouping';
 
 
 // ---------------------------------------------------------------------------
@@ -98,5 +99,8 @@ export async function previewTypeChange(ctx: CoreContext, schema: Schema, id: Pr
   // [PROP-08] [PROP-09] When the stored form changes, views whose raw SQL reads the key may change meaning (N7).
   const rawSqlViews = storedAlike(p.type, to) ? [] : (await loadViews(ctx)).filter((v) => sqlUsesKey(v, key)).map((v) => v.name);
   const rawSql = rawSqlViews.length ? `${pluralForm(rawSqlViews.length, 'This view uses', 'These views use')} \`${key}\` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.` : null;
-  return { type: to, values: rows.length, failures, safe: isSafeTypeChange(p.type, to), rawSql };
+  // [VIEW-18] ADR 212: a property that stops being a choice can't group a view: those grouped by it will need repair
+  const groupedViews = groupsByProperty({ type: to }) ? [] : (await loadViews(ctx)).filter((v) => storedGroupField(v.group_by) === key).map((v) => v.name);
+  const grouped = groupedViews.length ? `${pluralForm(groupedViews.length, 'This view is', 'These views are')} grouped by \`${key}\` and will need repair: ${groupedViews.join(', ')}.` : null;
+  return { type: to, values: rows.length, failures, safe: isSafeTypeChange(p.type, to), rawSql, grouped };
 }

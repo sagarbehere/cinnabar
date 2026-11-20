@@ -74,7 +74,7 @@ const tags: SettingsTag[] = [
           <template #properties>
             <PropertySettings
               :properties="properties" :selected-id="asPropId('w')" :usage="{ tasks: 3, views: [], optionCounts: {} }"
-              :preview="{ type: 'number', values: 3, failures: 2, safe: false, rawSql: null }" :builtin-chips="CHIP_DEFAULTS"
+              :preview="{ type: 'number', values: 3, failures: 2, safe: false, rawSql: null, grouped: null }" :builtin-chips="CHIP_DEFAULTS"
             />
           </template>
         </SettingsScreen>

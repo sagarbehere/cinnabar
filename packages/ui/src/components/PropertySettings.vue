@@ -161,6 +161,7 @@ function onType(e: Event) {
           <strong>{{ preview.failures }}</strong> can’t be converted and will be kept aside, not lost.
         </template>
         <p v-if="preview.rawSql">{{ preview.rawSql }}</p>
+        <p v-if="preview.grouped">{{ preview.grouped }}</p>
         <div class="convert-actions">
           <button type="button" class="button button-small button-primary" @click="run('property.changeType', { args: { id: selected.id, type: preview.type, convert: !preview.safe } })">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
           <button type="button" class="button button-small" @click="emit('preview-type', selected.id, selected.type)">Cancel</button>
