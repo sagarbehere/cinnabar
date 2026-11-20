@@ -40,19 +40,39 @@ export async function intoGroup(ctx: CoreContext, into: GroupDrop, ids: readonly
   const rows = await queryTasks(ctx, into.schema, { ids });
   const moved = new Set(move.block);
   const parentOf = (r: DecodedTask) => (moved.has(r.id) ? move.parent : (r.parent_id ?? null));
-  const parents = inherited ? [...new Set(rows.map(parentOf).filter((p): p is string => p !== null))] : [];
-  const passed = new Map((parents.length ? await queryTasks(ctx, into.schema, { ids: parents }) : []).map((p) => [p.id, valueOf(p, key)]));
+  const ownOf = (r: DecodedTask): unknown => (r as Record<string, unknown>)[ownColumn(key)] ?? null;
+  const above = inherited ? await undroppedAbove(ctx, into.schema, rows.map(parentOf)) : new Map<string, DecodedTask>();
   // ancestors first, so a task dropped with its parent reads the parent's value after the drop (review F3 of fe2f84b)
   const after = new Map<string, unknown>();
   const written = new Set<string>();
-  const passedTo = (parent: string | null) => (!inherited || parent === null ? null : after.has(parent) ? after.get(parent) : (passed.get(parent) ?? null));
+  /** B-165: what `id` passes down after the drop: a dropped task's value then; else its own, else what its parent passes, up its stored ancestors. */
+  const passedBy = (id: string | null): unknown => {
+    if (id === null) return null;
+    if (after.has(id)) return after.get(id);
+    const r = above.get(id);
+    return r === undefined ? null : (ownOf(r) ?? passedBy(r.parent_id ?? null));
+  };
+  const passedTo = (parent: string | null) => (inherited ? passedBy(parent) : null);
   for (const r of [...rows].sort((a, b) => (a.ancestor_ids?.length ?? 0) - (b.ancestor_ids?.length ?? 0))) {
-    const own = inherited ? ((r as Record<string, unknown>)[ownColumn(key)] ?? null) : valueOf(r, key);
+    const own = inherited ? ownOf(r) : valueOf(r, key);
     const { write, value } = decide(into.value, own, passedTo(parentOf(r)));
     if (write) written.add(r.id);
     after.set(r.id, value);
   }
   return ids.filter((id) => written.has(id)); // in the order given; a Set (ADR 186: review F4 of 81a97fa)
+}
+
+/**
+ * B-165: the tasks a drop's tasks will sit under, and all their ancestors, as stored (an undropped one keeps its parent;
+ * a dropped one is read from the drop's own decisions instead): two reads, the parents', then their ancestors'.
+ */
+async function undroppedAbove(ctx: CoreContext, schema: Schema, parents: readonly (string | null)[]): Promise<Map<string, DecodedTask>> {
+  const ids = [...new Set(parents.filter((p): p is string => p !== null))];
+  const first = ids.length ? await queryTasks(ctx, schema, { ids }) : [];
+  const known = new Set(ids);
+  const rest = [...new Set(first.flatMap((r) => r.ancestor_ids ?? []))].filter((id) => !known.has(id));
+  const more = rest.length ? await queryTasks(ctx, schema, { ids: rest }) : [];
+  return new Map([...first, ...more].map((r) => [r.id, r]));
 }
 
 /**

@@ -116,6 +116,30 @@ describe('a drop into a choice property’s group', () => {
     expect([await priorityOf(a), await priorityOf(b)]).toEqual([null, null]);
   });
 
+  it('[TREE-06] [DROP-11] B-165: a task dropped with a grandparent, the task between them not, reads what it will inherit through that task after the drop', async () => {
+    const priority = s.properties.find((x) => x.key === 'priority')!;
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
+    for (const how of ['onGroup', 'onTask'] as const) { // a heading's drop and a drop among the group's rows (pattern J)
+      const beside = await t.task({ title: `Beside ${how}` }); // the row a drop among the group's rows lands after
+      const run = async (ids: string[], group: string) => {
+        if (how === 'onGroup') await registry.run('task.dropOnGroup', commandContext(t, { view: byPriority }).ctx, { taskIds: ids, group });
+        else await drop(ids, beside, 'after', group);
+      };
+      // G with its own P1, M only inheriting it (not dropped), C only inheriting through M: onto P2, C keeps following M
+      const g = await t.task({ title: `G ${how}`, props: { priority: p('P1') } });
+      const m = await t.task({ title: `M ${how}`, parentId: g });
+      const c = await t.task({ title: `C ${how}`, parentId: m });
+      await run([g, c], p('P2'));
+      expect([await priorityOf(c), await ownPriority(c)]).toEqual([p('P2'), null]);
+      // G and C each with their own P1, M between, onto "No value": both cleared, so C leaves P1 too
+      const g2 = await t.task({ title: `G2 ${how}`, props: { priority: p('P1') } });
+      const m2 = await t.task({ title: `M2 ${how}`, parentId: g2 });
+      const c2 = await t.task({ title: `C2 ${how}`, parentId: m2, props: { priority: p('P1') } });
+      await run([g2, c2], '');
+      expect([await priorityOf(g2), await priorityOf(c2)]).toEqual([null, null]);
+    }
+  });
+
   it('[TREE-06] the owner, 2026-11-20: dropped on a group heading (sorted by fields), only the value changes; the parent stays', async () => {
     const parent = await t.task({ title: 'Parent' });
     const child = await t.task({ title: 'Child', parentId: parent, props: { priority: p('P1') } });
