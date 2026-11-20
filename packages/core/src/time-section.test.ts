@@ -70,6 +70,21 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
     expect(outline.items[0]?.breadcrumbIds).toEqual([id('parent')]);
   });
 
+  it('[VIEW-20] [VIEW-18] B-168: in a grouped view a section row says the group its task is in by its value, though the section draws it in none; ungrouped, none', async () => {
+    await writtenElsewhere(t, [
+      task('due 09:30', 'a0', due(TODAY, '09:30')),
+      task('do 10:00 tomorrow due', 'a1', { do_date: TODAY, do_time: '10:00', ...due('2026-11-10', '12:00') }),
+      task('do 11:00 no due', 'a2', { do_date: TODAY, do_time: '11:00' }),
+    ]);
+    const filter = filterOf('open');
+    const grouped = await displayOutline(t.ctx, await t.schema(), filter, 'context', { sort: { kind: 'manual', times: 'asc' }, grouping: { date: 'due_date' } });
+    const section = grouped.items.filter((i) => i.timed);
+    expect(section.map((i) => [i.id, i.taskGroup])).toEqual([[id('due 09:30'), TODAY], [id('do 10:00 tomorrow due'), '2026-11-10'], [id('do 11:00 no due'), null]]);
+    expect(grouped.items.filter((i) => !i.timed)).toEqual([]); // D117: none drawn below, so the section's row is the only one to read
+    const plain = await displayOutline(t.ctx, await t.schema(), filter, 'context', { sort: { kind: 'manual', times: 'asc' } });
+    expect(plain.items.map((i) => i.taskGroup)).toEqual([undefined, undefined, undefined]);
+  });
+
   it('[VIEW-20] [UI-17] [CMD-33] review F2 of dad6576: a task leaving that was drawn in the section stays there at its time, done or moved to another day, and isn’t counted', async () => {
     await writtenElsewhere(t, [
       task('done 09:00', 'a0', { do_date: TODAY, do_time: '09:00', status: 'done', completed_at: '2026-11-09T17:00:00.000Z' }),

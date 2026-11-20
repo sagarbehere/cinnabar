@@ -7,11 +7,15 @@ import type { LocalState } from '@cinnabar/storage/adapter';
 import { saveOpenDrafts, typedIn } from '@cinnabar/ui/logic';
 import type { AppState } from './app-state';
 
-/** [UI-90] What comes back of a kept entry row: its text, and the task Tab nests it under ([CMD-27], B-170). */
+/** [UI-90] What comes back of a kept entry row: its text, the task Tab nests it under ([CMD-27], B-170), its group ([VIEW-18], B-166). */
 export interface KeptEntry {
   text: string;
   previous?: string;
+  group?: string;
 }
+
+/** [UI-90] What an entry row keeps besides its text and place: the task Tab nests under, its group; each only when it has one. */
+const keptOf = (e: { previous?: string; group?: string }) => ({ ...(e.previous ? { previous: e.previous } : {}), ...(e.group !== undefined ? { group: e.group } : {}) });
 
 export interface TypingDeps {
   state: AppState;
@@ -41,7 +45,7 @@ export function createTyping(d: TypingDeps) {
     if (state.editingId && rename) return { kind: 'rename', ...where, task: state.editingId, text: rename };
     const entry = typedIn('entry');
     const e = state.entry;
-    return e && entry.trim() ? { kind: 'entry', ...where, parent: e.parent, place: e.place, text: entry, ...(e.previous ? { previous: e.previous } : {}) } : null;
+    return e && entry.trim() ? { kind: 'entry', ...where, parent: e.parent, place: e.place, text: entry, ...keptOf(e) } : null;
   }
 
   /** [UI-90] Brings back what was kept when the app was last hidden, where it was, once: the view, then the entry or the row editor. */
@@ -52,7 +56,7 @@ export function createTyping(d: TypingDeps) {
     await d.openView(kept.view);
     if (kept.kind === 'entry') {
       // D85: where it was; the task it followed gone from the view, at the end of its parent's; its parent gone, at the view's level ([CMD-29]: the end of the list, or of the parent the view's rules give)
-      const back = { text: kept.text, ...(kept.previous ? { previous: kept.previous } : {}) };
+      const back = { text: kept.text, ...keptOf(kept) };
       if (kept.parent !== null && !d.shown(kept.parent)) await d.reopenEntry(null, 'last', back);
       else await d.reopenEntry(kept.parent, typeof kept.place === 'object' && !d.shown(kept.place.after) ? 'last' : kept.place, back);
     } else if (d.shown(kept.task)) { // in its view's list: a task the view no longer shows has no row to edit ([UI-90])

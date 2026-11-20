@@ -74,10 +74,15 @@ function reopenedGroup(place: EntryPlace, parent: string | null, landing: string
 
 /**
  * [VIEW-18] ADR 212: the group task `id` is drawn in: its selected copy's (`keyFor`), or, drawn in the "At a time" section
- * (no group, review F1 of fe2f84b), its copy in the tree's.
+ * (no group, review F1 of fe2f84b), its copy in the tree's; with none drawn there (D117), the group its value puts it in
+ * (core's `taskGroup`, B-168; '' for none, as a key's).
  */
 function taskGroupIn(rows: readonly ListRow[], keyFor: (id: string) => string, id: string): string | undefined {
-  return groupOfKey(keyFor(id)) ?? groupOfKey(rows.find((r) => r.kind === 'task' && r.id === id && !r.timed)?.key ?? id);
+  const drawn = groupOfKey(keyFor(id)) ?? groupOfKey(rows.find((r) => r.kind === 'task' && r.id === id && !r.timed)?.key ?? id);
+  if (drawn !== undefined) return drawn;
+  const own = rows.find((r) => r.kind === 'task' && r.id === id && r.timed);
+  const value = own?.kind === 'task' ? own.item.taskGroup : undefined;
+  return value === undefined ? undefined : value ?? '';
 }
 
 /** [VIEW-18] ADR 212: an entry row's group, kept as it moves level (Tab, ⇧Tab). */
@@ -402,12 +407,12 @@ export function createEntry(d: EntryDeps) {
    * [UI-90] D85: reopens the entry where it was kept (`whereEntryReopens`), at `place` as the view places it, with the
    * title typed (`text`), its parent open.
    */
-  async function reopenEntry(keptParent: string | null, place: EntryPlace, { text, previous }: KeptEntry) {
+  async function reopenEntry(keptParent: string | null, place: EntryPlace, { text, previous, group }: KeptEntry) {
     opening();
     const top = await level.read();
     const { parent, tab } = whereEntryReopens(place, { parent: keptParent, ...(previous ? { previous } : {}) }, { top, drawn: (id) => taskShown(d.listRows.value, id), parentOf });
     const opened = parent ? d.setExpanded(parent, true) : undefined;
-    state.entry = { parent, place: placeFor(parent, place), fallback: null, text, ...tab, ...reopenedGroup(place, parent, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)) };
+    state.entry = { parent, place: placeFor(parent, place), fallback: null, text, ...tab, ...(group !== undefined ? { group } : reopenedGroup(place, parent, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id))) }; // B-166: kept, else worked out (text kept by an older version)
     await Promise.all([opened, d.loadTags()]);
     await drawParent(d);
   }
@@ -421,7 +426,7 @@ export function createEntry(d: EntryDeps) {
     if (state.entry !== submitted) return;
     const p = state.entry.parent;
     const was = entryRow.value;
-    state.entry = { parent: p, place: placeFor(p, { after: created }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: created };
+    state.entry = { parent: p, place: placeFor(p, { after: created }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: created, ...inGroupOf(state.entry) }; // B-166: its group, not the heading above it until the task is drawn
   }
 
   /** [CMD-60] The previewer for where the entry row is: a new one when Tab or ⇧Tab moves it, or a refresh lands, so the line is worked out again. */

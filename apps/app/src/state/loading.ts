@@ -1,6 +1,6 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, groupingOf, groupPropertyOf, listGroupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT, DEFAULT_WORKDAYS } from '@cinnabar/core';
+import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, groupingOf, groupOrderOf, groupPropertyOf, listGroupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT, DEFAULT_WORKDAYS } from '@cinnabar/core';
 import { namesNow, type Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, CLICK_GUARD_MS, CLOCK_JUMP_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -56,11 +56,17 @@ function outlineLoader(d: LoadingDeps) {
     const p = v && s ? groupPropertyOf(v, s.filter) : undefined;
     return p ? { groupOptions: p.options ?? [] } : {};
   };
+  /** [CMD-29] [VIEW-18] B-169: the entry row's group, its heading drawn with the row before the group holds a task. */
+  const entryHeadingOf = (v: View | undefined, s: Schema | null) => {
+    const group = state.entry?.group;
+    return v && s && group !== undefined ? { emptyGroups: { values: [group], order: groupOrderOf(listGroupingOf(v, s.filter)) } } : {};
+  };
   /** The rows laid out from the outline as read, whichever view it was read for. */
   const outlineRows = computed<ListRow[]>(() =>
     buildRows(state.outline, {
       groupBy: d.view.value && d.schema.value ? groupingOf(d.view.value, d.schema.value.filter) : null,
       ...groupHeadsOf(d.view.value, d.schema.value), // [VIEW-18] ADR 212: a choice property's groups' headings
+      ...entryHeadingOf(d.view.value, d.schema.value), // [CMD-29] B-169: the entry row's group drawn with it
       collapsed: { has: (id: string) => isFolded(openFold.value, id) }, // [CMD-55] the open view's fold: one lookup a row
       titleOf: (id) => state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…',
       today: state.today,

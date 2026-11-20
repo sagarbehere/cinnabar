@@ -24,6 +24,8 @@ export type KeptTyping =
     kind: 'entry'; window: string; view: string; parent: string | null; place: EntryPlace; text: string; at: string;
     /** [CMD-27] The task Tab nests the row under (the one entered just before, or the one N opened it below; B-170). */
     previous?: string;
+    /** [VIEW-18] ADR 212 decision 5 (B-166): the group it was opened in, whose value its task takes ('' for "No value"). */
+    group?: string;
   }
   | { kind: 'rename'; window: string; view: string; task: string; text: string; at: string };
 
@@ -36,7 +38,7 @@ export function readKeptTyping(v: unknown): KeptTyping | undefined {
   if (!isRecord(v) || typeof v.text !== 'string' || v.text === '' || !isId(v.window) || !isId(v.view) || typeof v.at !== 'string' || Number.isNaN(msBetween(v.at, v.at))) return undefined;
   const common = { window: v.window, view: v.view, text: v.text, at: v.at };
   const place = readPlace(v.place);
-  if (v.kind === 'entry' && isIdOrNull(v.parent) && place) return { kind: 'entry', ...common, parent: v.parent, place, ...(isId(v.previous) ? { previous: v.previous } : {}) }; // a `previous` that doesn't read: none, the text kept
+  if (v.kind === 'entry' && isIdOrNull(v.parent) && place) return { kind: 'entry', ...common, parent: v.parent, place, ...(isId(v.previous) ? { previous: v.previous } : {}), ...(typeof v.group === 'string' ? { group: v.group } : {}) }; // a `previous` or `group` that doesn't read: none, the text kept
   if (v.kind === 'rename' && isId(v.task)) return { kind: 'rename', ...common, task: v.task };
   return undefined;
 }

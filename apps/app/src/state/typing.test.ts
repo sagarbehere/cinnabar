@@ -127,6 +127,28 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
       expect(again.store.state.entry?.parent).toBe(first.ids[0]);
     });
 
+    it('[UI-90] [CMD-29] [VIEW-18] B-166: the group it was opened in comes back with it, not the first copy’s of its parent', async () => {
+      let p2 = '';
+      const { again } = await hiddenThenAgain(async (t) => {
+        await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
+        const priority = (await t.core.schema()).properties.find((p) => p.key === 'priority')!;
+        const [p1, second] = priority.options!.map((o) => o.id);
+        p2 = second!;
+        await t.store.run('view.save', { view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key } } });
+        await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
+        const trip = t.ids[0]!; // no priority: drawn dimmed in P1 and in P2
+        const [pack, book] = [await t.core.task({ title: 'Pack', parentId: trip, props: { priority: p1! } }), await t.core.task({ title: 'Book', parentId: trip, props: { priority: p2 } })];
+        await t.store.idle();
+        await t.store.rowsInView([trip, pack, book]);
+        t.store.select(`${trip}@${p2}`, 'replace');
+        await t.store.idle();
+        await t.store.run('task.newSubtask');
+        expect(t.store.state.entry?.group).toBe(p2);
+        return shareTyped('entry', () => 'Tickets');
+      }, undefined, ['Trip']);
+      expect(again.store.state.entry).toMatchObject({ text: 'Tickets', group: p2 });
+    });
+
     it('[UI-90] the task it followed gone from the view: at the end of its parent’s tasks', async () => {
       const { again } = await hiddenThenAgain(typedBelow(0), outOfAnytime(0), ['Plan trip', 'Book train']);
       expect(again.store.state.entry).toMatchObject({ parent: null, place: 'last', text: 'Buy milk' });

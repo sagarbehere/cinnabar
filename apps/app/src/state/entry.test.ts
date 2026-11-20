@@ -1,5 +1,5 @@
 import { foldOf, isFolded } from '@cinnabar/core';
-import { childTitles, taskByTitle, writtenElsewhere } from '@cinnabar/core/testing';
+import { childTitles, readTask, taskByTitle, writtenElsewhere } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
@@ -302,7 +302,7 @@ describe('the entry row (ADR 112)', () => {
     expect(await shownTitles(store)).toEqual([]); // so Today draws nothing of the pinned view's parent
   });
 
-  it('[CMD-29] [VIEW-18] in Upcoming, ⌘N opens the row in the group its rule gives the task (tomorrow), where Enter puts it; a group not drawn yet, where it will be', async () => {
+  it('[CMD-29] [VIEW-18] in Upcoming, ⌘N opens the row in the group its rule gives the task (tomorrow), where Enter puts it; a group not drawn yet, where it will be, its heading drawn with the row (B-169)', async () => {
     const { store, core } = await inboxStore();
     const tomorrow = addDays(store.state.today, 1);
     const later = await core.task({ title: 'Renew passport', do_date: addDays(store.state.today, 5) });
@@ -310,7 +310,8 @@ describe('the entry row (ADR 112)', () => {
     const keyOf = (id: string) => store.listRows.value.find((r) => r.kind === 'task' && r.id === id)?.key;
     await shownTitles(store);
     await store.run('task.new');
-    expect(store.entryRow.value).toEqual({ anchorKey: null, depth: 0, placeholder: 'New task' }); // before the later group: Tomorrow's place
+    expect(store.entryRow.value).toEqual({ anchorKey: `h:${tomorrow}`, depth: 0, placeholder: 'New task' }); // B-169: Tomorrow's heading drawn with it, before the later group
+    expect(store.listRows.value.map((r) => r.key)).toEqual([`h:${tomorrow}`, `h:${addDays(store.state.today, 5)}`, keyOf(later)]);
     await store.entry.end('Call mum');
     const mum = (await taskByTitle(core, 'Call mum')).id;
     expect(store.state.outline.map((i) => [i.id, i.groupValue])).toEqual([[mum, tomorrow], [later, addDays(store.state.today, 5)]]);
@@ -449,5 +450,78 @@ describe('the entry row and the "At a time" section ([VIEW-20], ADR 203; review 
     await t.store.run('task.new');
     await t.store.entry.indent();
     expect(t.store.state.entry?.parent).toBeNull();
+  });
+});
+
+describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () => {
+  /** A view grouped by Priority, times first, with these tasks (at a time today when given one); every row drawn. */
+  async function byPriority(tasks: readonly { title: string; priority?: 'P1' | 'P2' | 'P3'; parent?: string; time?: string }[]) {
+    const t = await createTestStore();
+    await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }, { label: 'P3' }] });
+    const priority = (await t.core.schema()).properties.find((p) => p.key === 'priority')!;
+    const options = priority.options!;
+    const p = (label: string) => options.find((o) => o.label === label)!.id;
+    await t.store.run('view.save', { view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key }, sort: { kind: 'manual', times: 'asc' } } });
+    await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
+    const ids = new Map<string, string>();
+    for (const k of tasks) {
+      const at = k.time ? { do_date: t.core.ctx.clock.today(), do_time: k.time } : {};
+      ids.set(k.title, await t.core.task({ title: k.title, ...at, ...(k.parent ? { parentId: ids.get(k.parent) as string } : {}), ...(k.priority ? { props: { priority: p(k.priority) } } : {}) }));
+    }
+    await t.store.idle();
+    await t.store.rowsInView([...ids.values()]);
+    const id = (title: string) => ids.get(title) as string;
+    const priorityOf = async (title: string) => (await readTask(t.core, (await taskByTitle(t.core, title)).id)).priority ?? null;
+    return { ...t, p, id, priorityOf };
+  }
+
+  it('[CMD-29] [VIEW-18] [VIEW-20] B-168: N on a task drawn only in the "At a time" section makes a task in that task’s group', async () => {
+    const t = await byPriority([{ title: 'Standup', priority: 'P2', time: '09:30' }, { title: 'Plan', priority: 'P1' }]);
+    expect(t.store.listRows.value.filter((r) => r.kind === 'task' && r.id === t.id('Standup')).map((r) => r.key)).toEqual([`${t.id('Standup')}@times`]); // D117: no copy below
+    for (const run of ['task.newBelow', 'task.newSubtask'] as const) { // N, then ⇧N
+      t.store.select(t.id('Standup'), 'replace');
+      await t.store.idle();
+      await t.store.run(run);
+      expect(t.store.state.entry?.group).toBe(t.p('P2'));
+      await t.store.entry.end(`Notes ${run}`);
+      expect(await t.priorityOf(`Notes ${run}`)).toBe(t.p('P2'));
+    }
+  });
+
+  it('[CMD-29] [VIEW-18] B-169: ⌘N where no task is under "No value" draws its heading with the row, where the group will be', async () => {
+    const t = await byPriority([{ title: 'Plan', priority: 'P2' }, { title: 'Ship', priority: 'P3' }]);
+    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [r.title] : []))).toEqual(['P2', 'P3']);
+    await t.store.run('task.new');
+    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [r.title] : []))).toEqual(['P2', 'P3', 'No value']);
+    expect(t.store.entryRow.value?.anchorKey).toBe('h:');
+    await t.store.entry.end();
+    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [r.title] : []))).toEqual(['P2', 'P3']); // gone with the row
+  });
+
+  /** Trip, with no priority, drawn dimmed in P1 and in P2 for its subtasks; ⇧N on its copy in P2 (its second). */
+  async function underTripInP2() {
+    const t = await byPriority([{ title: 'Trip' }, { title: 'Pack', priority: 'P1', parent: 'Trip' }, { title: 'Book', priority: 'P2', parent: 'Trip' }]);
+    t.store.select(`${t.id('Trip')}@${t.p('P2')}`, 'replace');
+    await t.store.idle();
+    await t.store.run('task.newSubtask');
+    expect(t.store.state.entry?.group).toBe(t.p('P2'));
+    return t;
+  }
+
+  it('[CMD-29] [CMD-27] B-166: after ⇧Enter the row keeps its group, not the first copy’s of its parent nor the heading above it', async () => {
+    const t = await underTripInP2();
+    await t.store.entry.submit('Tickets'); // ⇧Enter
+    expect(t.store.state.entry?.group).toBe(t.p('P2'));
+    await t.store.entry.end('Visa');
+    expect([await t.priorityOf('Tickets'), await t.priorityOf('Visa')]).toEqual([t.p('P2'), t.p('P2')]);
+  });
+
+  it('[CMD-29] B-167: its parent leaving moves the row out a level and keeps its group', async () => {
+    const t = await underTripInP2();
+    await t.store.run('task.delete', undefined, t.store.on([t.id('Trip')])); // as from another window: the row's parent goes
+    await t.store.idle();
+    expect(t.store.state.entry).toMatchObject({ parent: null, group: t.p('P2') });
+    await t.store.entry.end('Tickets');
+    expect(await t.priorityOf('Tickets')).toBe(t.p('P2'));
   });
 });

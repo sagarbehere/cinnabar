@@ -29,6 +29,11 @@ export interface RowOptions {
   groupBy: GroupBy;
   /** [VIEW-18] ADR 212: grouped by a choice property, its options (each group's heading is its option's label). */
   groupOptions?: readonly { id: string; label: string }[];
+  /**
+   * [CMD-29] [VIEW-18] Groups whose heading is drawn though they hold no row (the entry row's, B-169), placed among the
+   * others by `order` (core's `groupOrderOf`).
+   */
+  emptyGroups?: { values: readonly string[]; order: (a: string, b: string) => number };
   /** Tasks whose subtree is collapsed (local-only UI state). */
   collapsed: Pick<ReadonlySet<string>, 'has'>;
   titleOf: (id: string) => string;
@@ -126,10 +131,18 @@ function groupHeading(value: string, o: RowOptions): string {
 function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   // Items come in group order, each group in tree order (core's displayOutline, [VIEW-18]); in context mode a group's parents come with it ([FILT-14]).
   const rows: ListRow[] = [];
-  for (const [value, members] of groupBy(items, (item) => item.groupValue ?? '')) {
-    rows.push({ kind: 'heading', key: `h:${value}`, title: groupHeading(value, o), group: value });
-    rows.push(...treeRows(members, o, false, value));
+  const groups = groupBy(items, (item) => item.groupValue ?? '');
+  const empty = (o.emptyGroups?.values ?? []).filter((v) => !groups.has(v));
+  const heading = (value: string): ListRow => ({ kind: 'heading', key: `h:${value}`, title: groupHeading(value, o), group: value });
+  const emptyBefore = (value: string | null) => {
+    while (empty.length && (value === null || (o.emptyGroups?.order(empty[0] as string, value) ?? 0) < 0)) rows.push(heading(empty.shift() as string));
+  };
+  empty.sort((a, b) => o.emptyGroups?.order(a, b) ?? 0);
+  for (const [value, members] of groups) {
+    emptyBefore(value);
+    rows.push(heading(value), ...treeRows(members, o, false, value));
   }
+  emptyBefore(null);
   return rows;
 }
 

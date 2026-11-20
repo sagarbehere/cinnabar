@@ -27,6 +27,11 @@ export interface OutlineItem {
   timed?: true;
   /** [VIEW-20] The time it is shown at there (`HH:MM`), which a task leaving keeps ([UI-17], [CMD-33]: `LayoutOptions.lingeringTimes`). */
   time?: string;
+  /**
+   * [VIEW-18] B-168: shown in the "At a time" section of a grouped view, the group its task is in by its value, though the
+   * section draws it in none (and the tree may not draw it, D117): the group a task made beside it lands in ([CMD-29]).
+   */
+  taskGroup?: string | null;
 }
 
 export interface LayoutOptions {
@@ -135,7 +140,7 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   const below = shownBelow(all.filter((r) => r.matched));
   if (times) {
-    const section = timeSection(matches, rowsById, { today: ctx.clock.today() as IsoDate, dir: times, leaving: options.lingeringTimes ?? new Map() });
+    const section = timeSection(matches, rowsById, { today: ctx.clock.today() as IsoDate, dir: times, leaving: options.lingeringTimes ?? new Map(), grouped: !!options.grouping });
     if (section.length) {
       const inSection = new Set(section.map((i) => i.id));
       const rest = layoutRest(matches.filter((m) => !inSection.has(m.id)), rowsById, mode, options);
@@ -155,8 +160,8 @@ const TIME_SECTION_FIELDS = ['do_date', 'due_date'] as const satisfies readonly 
  * leaving that was drawn there (`leaving`, [UI-17], [CMD-33]) stays at the time it was drawn at, whatever it holds now.
  */
 function timeSection(
-  matches: readonly (Sortable & { matched: boolean; owned: boolean[] })[], rowsById: ReadonlyMap<string, OutlineRow>,
-  o: { today: IsoDate; dir: SortField['dir']; leaving: ReadonlyMap<string, string> },
+  matches: readonly (Sortable & { matched: boolean; owned: boolean[]; group_value?: string | null })[], rowsById: ReadonlyMap<string, OutlineRow>,
+  o: { today: IsoDate; dir: SortField['dir']; leaving: ReadonlyMap<string, string>; grouped: boolean },
 ): OutlineItem[] {
   const { today, dir } = o;
   const timed = matches.flatMap((m) => {
@@ -183,7 +188,7 @@ function timeSection(
   }
   const treePosition = new Map(inTreeOrder(tree.values(), () => compareOrder).map(({ row }, i) => [row.id, i]));
   timed.sort((a, b) => compareSectionTimes(a.time, b.time, dir) || (treePosition.get(a.row.id) ?? 0) - (treePosition.get(b.row.id) ?? 0));
-  return timed.map(({ row, time }) => ({ id: row.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...(row.ancestor_ids ?? [])].reverse(), timed: true, time }));
+  return timed.map(({ row, time }) => ({ id: row.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...(row.ancestor_ids ?? [])].reverse(), timed: true, time, ...(o.grouped ? { taskGroup: row.group_value ?? null } : {}) }));
 }
 
 /** Lays out the matches outside the "At a time" section (all of them, without one), as a view without it does. */
