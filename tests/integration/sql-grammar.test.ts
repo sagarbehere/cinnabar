@@ -5,7 +5,7 @@ import { checkReadOnlySql, compileFilter, quoteIdent, quoteLiteral, tasksViewCol
 import { SQL_FUNCTIONS } from '../../packages/filter/src/sql-functions';
 import { loadSchema, withTasksView, type Schema } from '../../packages/core/src/query';
 import { seedFixture } from '../../packages/core/src/seed/fixture';
-import { createTestCore, type TestCore } from '../../packages/core/src/testing';
+import { createTestCore, PROPERTY_ON_STORAGE_MS, type TestCore } from '../../packages/core/src/testing';
 
 // ADR 094: a query SQLite refuses, while preparing it or while running it, fails its view (and before
 // Evolu 8.22.1 stopped every later write, evoluhq/evolu#734), so the fragment check must accept only what
@@ -71,7 +71,7 @@ describe('the fragment check and SQLite agree (ADR 094)', () => {
       { numRuns: 4000 },
     );
     expect(accepted).toBeGreaterThan(400); // the property isn't vacuous
-  });
+  }, PROPERTY_ON_STORAGE_MS); // B-73: 4,000 cases through SQLite, 0.4 s alone, past 5 s in two full runs on a loaded Mac
 
   it('[FILT-18] each function runs with every number of arguments the table allows', () => {
     const db = new Database(':memory:');

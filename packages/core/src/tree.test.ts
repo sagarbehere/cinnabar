@@ -6,7 +6,7 @@ import { descendantIds, descendantsOfAll, queryTasks } from './query';
 import { inTx } from './tx';
 import { deleteTaskTx, listTrash, moveTaskTx, trashedBranch, createTaskTx } from './tasks';
 import { trashed } from './lifecycle';
-import { createTestCore, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
+import { createTestCore, MANY_WRITES_MS, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { inTreeOrder, MAX_DEPTH, TOO_DEEP, tooDeep } from './tree';
 import { indentTasks, moveTasks, outdentTasks } from './operations/tasks';
 
@@ -48,7 +48,7 @@ describe('walking the task tree', () => {
     // Each case is really there: tasks_v gives these no ancestors, and the orphan none above it.
     expect(rows.filter((r) => r.ancestor_ids == null).map((r) => r.title).sort()).toEqual(['A', 'B', 'C', `Level ${MAX_DEPTH + 1}`]);
     expect(rows.find((r) => r.title === 'Orphan')?.ancestor_ids).toEqual([]);
-  });
+  }, MANY_WRITES_MS); // B-73
 
   it('[TREE-08] down and up through a synced cycle, the walks end and name each task once', async () => {
     const t = createTestCore();

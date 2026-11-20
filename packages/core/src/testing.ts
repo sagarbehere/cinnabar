@@ -208,6 +208,12 @@ export function windowsLocalState(initial: Record<string, unknown> = {}, o: { un
  */
 export const PROPERTY_ON_STORAGE_MS = 90_000;
 
+/**
+ * B-73: a test that writes many rows one at a time through the storage before it reads (a chain past `MAX_DEPTH`): about
+ * 0.5 s alone, past the project's 5 s beside the full run's other steps on a loaded Mac (two full runs, 2026-11-20).
+ */
+export const MANY_WRITES_MS = 30_000;
+
 // Writing rows as they arrive from elsewhere (ADR 120): the one way tests write rows; `storedRows` reads them.
 
 /** The device a row from elsewhere is signed with, unless a test names another (ADR 120). */
