@@ -132,12 +132,13 @@ function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   // Items come in group order, each group in tree order (core's displayOutline, [VIEW-18]); in context mode a group's parents come with it ([FILT-14]).
   const rows: ListRow[] = [];
   const groups = groupBy(items, (item) => item.groupValue ?? '');
-  const empty = (o.emptyGroups?.values ?? []).filter((v) => !groups.has(v));
   const heading = (value: string): ListRow => ({ kind: 'heading', key: `h:${value}`, title: groupHeading(value, o), group: value });
+  const { values = [], order = () => 0 } = o.emptyGroups ?? {};
+  const empty = values.filter((v) => !groups.has(v)).sort(order);
+  /** The empty groups that come before `value` (all that are left, at the end: null). */
   const emptyBefore = (value: string | null) => {
-    while (empty.length && (value === null || (o.emptyGroups?.order(empty[0] as string, value) ?? 0) < 0)) rows.push(heading(empty.shift() as string));
+    for (let next = empty[0]; next !== undefined && (value === null || order(next, value) < 0); next = empty[0]) rows.push(heading(empty.shift() as string));
   };
-  empty.sort((a, b) => o.emptyGroups?.order(a, b) ?? 0);
   for (const [value, members] of groups) {
     emptyBefore(value);
     rows.push(heading(value), ...treeRows(members, o, false, value));

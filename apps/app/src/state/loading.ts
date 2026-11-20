@@ -56,17 +56,12 @@ function outlineLoader(d: LoadingDeps) {
     const p = v && s ? groupPropertyOf(v, s.filter) : undefined;
     return p ? { groupOptions: p.options ?? [] } : {};
   };
-  /** [CMD-29] [VIEW-18] B-169: the entry row's group, its heading drawn with the row before the group holds a task. */
-  const entryHeadingOf = (v: View | undefined, s: Schema | null) => {
-    const group = state.entry?.group;
-    return v && s && group !== undefined ? { emptyGroups: { values: [group], order: groupOrderOf(listGroupingOf(v, s.filter)) } } : {};
-  };
   /** The rows laid out from the outline as read, whichever view it was read for. */
   const outlineRows = computed<ListRow[]>(() =>
     buildRows(state.outline, {
       groupBy: d.view.value && d.schema.value ? groupingOf(d.view.value, d.schema.value.filter) : null,
       ...groupHeadsOf(d.view.value, d.schema.value), // [VIEW-18] ADR 212: a choice property's groups' headings
-      ...entryHeadingOf(d.view.value, d.schema.value), // [CMD-29] B-169: the entry row's group drawn with it
+      ...entryHeadingOf(state.entry, d.view.value, d.schema.value), // [CMD-29] B-169: the entry row's group drawn with it
       collapsed: { has: (id: string) => isFolded(openFold.value, id) }, // [CMD-55] the open view's fold: one lookup a row
       titleOf: (id) => state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…',
       today: state.today,
@@ -158,6 +153,19 @@ function rowCache(d: LoadingDeps) {
     return loadRows(ids);
   }
   return { loadRows, rowsInView, inView: () => inView, rowData };
+}
+
+/**
+ * [CMD-29] [VIEW-18] B-169: a top-level entry row's group, its heading drawn with the row before the group holds a task;
+ * not for a row drawn after a task or under a parent, which is drawn there (review F3 of cdae5a0), nor for an option the
+ * property no longer has (its task takes none).
+ */
+function entryHeadingOf(e: AppState['entry'], v: View | undefined, s: Schema | null) {
+  const group = e && e.parent === null && typeof e.place !== 'object' ? e.group : undefined;
+  if (!v || !s || group === undefined) return {};
+  const options = groupPropertyOf(v, s.filter)?.options;
+  if (options && group !== '' && !options.some((o) => o.id === group)) return {};
+  return { emptyGroups: { values: [group], order: groupOrderOf(listGroupingOf(v, s.filter)) } };
 }
 
 export function createLoading(d: LoadingDeps) {

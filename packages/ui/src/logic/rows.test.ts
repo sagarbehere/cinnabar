@@ -79,6 +79,19 @@ describe('list rows', () => {
     expect(show(rows)).toEqual(['# Wed 30 Sep', 'call', '# No value', 'loose']);
   });
 
+  it('[CMD-29] [VIEW-18] B-169: an empty group asked for is drawn as its heading alone, among the others in their order: first, between, last; one that holds tasks once', () => {
+    const at = (id: string, groupValue: string | null): OutlineItem => ({ ...task(id, 0), groupValue });
+    const groupOptions = [{ id: 'o-p1', label: 'P1' }, { id: 'o-p2', label: 'P2' }, { id: 'o-p3', label: 'P3' }];
+    const rank = ['o-p1', 'o-p2', 'o-p3', '']; // core's groupOrderOf for a property: its options, then none
+    const order = (a: string, b: string) => rank.indexOf(a) - rank.indexOf(b);
+    const drawn = (values: string[]) => show(buildRows([at('call', 'o-p2')], { ...base, groupBy: { by: 'field', field: asPropKey('priority') }, groupOptions, emptyGroups: { values, order } }));
+    expect(drawn(['o-p1'])).toEqual(['# P1', '# P2', 'call']);
+    expect(drawn(['o-p3', ''])).toEqual(['# P2', 'call', '# P3', '# No value']);
+    expect(drawn(['', 'o-p1', 'o-p3'])).toEqual(['# P1', '# P2', 'call', '# P3', '# No value']); // asked in any order
+    expect(drawn(['o-p2'])).toEqual(['# P2', 'call']);
+    expect(drawn([])).toEqual(['# P2', 'call']);
+  });
+
   it('[VIEW-18] ADR 212: a choice property’s groups are headed by their option’s label; no value by “No value”', () => {
     const at = (id: string, groupValue: string | null): OutlineItem => ({ ...task(id, 0), groupValue });
     const groupOptions = [{ id: 'o-p1', label: 'P1' }, { id: 'o-p2', label: 'P2' }];

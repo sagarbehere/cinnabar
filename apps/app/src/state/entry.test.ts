@@ -498,6 +498,28 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
     expect(t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [r.title] : []))).toEqual(['P2', 'P3']); // gone with the row
   });
 
+  it('[CMD-29] [VIEW-18] review F1 of cdae5a0: the task the row followed leaving moves the row to its level in its own group, drawn there, and its task takes it', async () => {
+    const t = await byPriority([{ title: 'Plan', priority: 'P2' }, { title: 'Ship', priority: 'P3' }]);
+    t.store.select(t.id('Plan'), 'replace');
+    await t.store.idle();
+    await t.store.run('task.newBelow');
+    await t.store.run('task.delete', undefined, t.store.on([t.id('Plan')])); // as from another window
+    await t.store.idle();
+    expect(t.store.state.entry).toMatchObject({ parent: null, place: 'last', group: t.p('P2') });
+    expect(t.store.entryRow.value?.anchorKey).toBe(`h:${t.p('P2')}`); // under P2's heading, drawn with it, not at the end under P3
+    await t.store.entry.end('Notes');
+    expect(await t.priorityOf('Notes')).toBe(t.p('P2'));
+  });
+
+  it('[CMD-29] [VIEW-20] review F2 of cdae5a0: N on a section row whose task is drawn below too, in another group (as context): the group it is drawn below in', async () => {
+    const t = await byPriority([{ title: 'Plan', priority: 'P1', time: '09:00' }, { title: 'Book', priority: 'P2', parent: 'Plan' }]);
+    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'task' && r.id === t.id('Plan') ? [r.key] : []))).toEqual([`${t.id('Plan')}@times`, `${t.id('Plan')}@${t.p('P2')}`]);
+    t.store.select(t.id('Plan'), 'replace');
+    await t.store.idle();
+    await t.store.run('task.newBelow'); // drawn after Plan's subtree in P2, where its task goes
+    expect(t.store.state.entry?.group).toBe(t.p('P2'));
+  });
+
   /** Trip, with no priority, drawn dimmed in P1 and in P2 for its subtasks; ⇧N on its copy in P2 (its second). */
   async function underTripInP2() {
     const t = await byPriority([{ title: 'Trip' }, { title: 'Pack', priority: 'P1', parent: 'Trip' }, { title: 'Book', priority: 'P2', parent: 'Trip' }]);

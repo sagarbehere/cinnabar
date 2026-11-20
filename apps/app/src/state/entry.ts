@@ -162,7 +162,7 @@ function entryPlace(d: EntryDeps, group: () => string | undefined) {
   function placedRow(e: EntryRow, rows: readonly ListRow[]) {
     if (typeof e.place === 'object') return afterTask(e, rows, e.place.after);
     if (e.parent !== null) return underParent(e, rows, e.parent);
-    const landing = group();
+    const landing = e.group ?? group(); // review F1 of cdae5a0: the row's own group, kept when the task it followed or its parent left
     if (landing !== undefined) return at(inGroup(rows, landing, e.place, groupOrderOf(listGrouping())), 0); // [VIEW-18] Upcoming's tomorrow, say; ADR 212 a priority's
     return e.place === 'first' ? at(null, 0) : at(rows.at(-1)?.key ?? null, 0);
   }
