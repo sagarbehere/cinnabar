@@ -1,4 +1,4 @@
-import { parseFilter } from '@cinnabar/filter';
+import { asPropKey, parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { newPropertyNames, previewTypeChange, propertyUsage } from './properties';
 import { FLAGGED_KEY_TEXT, propertyByKey, getTask, queryTasks } from './query';
@@ -257,6 +257,18 @@ describe('rename migration', () => {
     expect(JSON.stringify(v.filter)).toContain('"field":"effort"');
     expect((await getTask(t.ctx, await t.schema(), a))!.effort).toBe(30);
     expect(viewNeedsRepair(await t.schema(), v)).toBe(false);
+  });
+
+  it('[PROP-06] [VIEW-18] a rename keeps a grouping’s order: the renamed property’s, and a date’s in another view (review F1 of 90d51e0)', async () => {
+    const { t } = await setup();
+    const s = await t.schema();
+    const ids: string[] = [];
+    await inTx(t.ctx, async (tx) => {
+      for (const field of [asPropKey('priority'), 'do_date' as const]) ids.push(await createView(tx, t.ctx, s, { pinned: true, name: `By ${field}`, filter: { all: [] }, group_by: { by: 'field', field, dir: 'desc', empty: 'first' } }));
+    });
+    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id, key: 'urgency', confirmed: true })));
+    expect((await getView(t.ctx, ids[0]!)).group_by).toEqual({ by: 'field', field: 'urgency', dir: 'desc', empty: 'first' });
+    expect((await getView(t.ctx, ids[1]!)).group_by).toEqual({ by: 'field', field: 'do_date', dir: 'desc', empty: 'first' });
   });
 
   it('[PROP-07] is atomic: if any write fails, nothing changes', async () => {

@@ -2,7 +2,7 @@
 import {
   BUILDER_FIELDS, compileFilter, findOption, isDateField, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, formatNumber, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { fieldValueText, findPropertyByKey, groupLabel, groupsByProperty, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
+import { fieldValueText, findPropertyByKey, fullGroupOrder, groupLabel, groupsByProperty, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -59,11 +59,12 @@ export function groupOrderChoices(g: GroupBy, ctx: SchemaContext) {
   if (g === null || g.by !== 'field') return null;
   const date = isDateField(g.field);
   const options = date ? [] : findPropertyByKey(ctx, g.field, { flagged: false })?.options ?? [];
-  const [first, last] = [options[0]?.label ?? 'First', options.at(-1)?.label ?? 'Last'];
+  const [first, last] = [options[0]?.label, options.at(-1)?.label];
+  // a property with no options yet (grouped, it draws only "No value"): its order in plain words
+  const dirs = date ? ['Earliest first', 'Latest first'] : first !== undefined && last !== undefined ? [`${first} first`, `${last} first`] : ['In option order', 'Reversed'];
   return {
-    dir: g.dir ?? 'asc',
-    dirs: [{ value: 'asc', label: date ? 'Earliest first' : `${first} first` }, { value: 'desc', label: date ? 'Latest first' : `${last} first` }] as const,
-    empty: g.empty ?? (date ? 'first' : 'last'),
+    ...fullGroupOrder(date ? 'date' : 'property', g), // core's defaults
+    dirs: [{ value: 'asc', label: dirs[0] }, { value: 'desc', label: dirs[1] }] as const,
     empties: [{ value: 'first', label: 'No value first' }, { value: 'last', label: 'No value last' }] as const,
   };
 }

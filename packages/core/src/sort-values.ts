@@ -11,11 +11,20 @@ export type SortValue = SqlValue | DayTime;
 type FieldContext = Parameters<typeof findField>[0];
 
 /**
- * [VIEW-18] What a list's layout groups by (`listGroupingOf`): a date (its rows' groups are days), or a choice property
- * (its rows' groups are option ids), with the property's option ids, highest first; and the groups' order (`GroupOrder`,
- * ADR 212's amendment, point 10).
+ * [VIEW-18] ADR 212's amendment, point 10: the groups' order. `dir`: the options top to bottom, or dates earliest first
+ * (`asc`, the default), or the other way; `empty`: where "No value" goes (a date's first, a property's last, by default:
+ * `groupOrderIn`'s full order). Absent means the default; a stored value this version can't read is read as absent.
  */
-export type ListGrouping = ({ date: DateField } | { property: PropKey; options: readonly string[] }) & { dir?: 'asc' | 'desc'; empty?: 'first' | 'last' };
+export interface GroupOrder {
+  dir?: 'asc' | 'desc';
+  empty?: 'first' | 'last';
+}
+
+/**
+ * [VIEW-18] What a list's layout groups by (`listGroupingOf`): a date (its rows' groups are days), or a choice property
+ * (its rows' groups are option ids), with the property's option ids, highest first; and the groups' order.
+ */
+export type ListGrouping = ({ date: DateField } | { property: PropKey; options: readonly string[] }) & GroupOrder;
 
 /**
  * The columns a grouping reads: a built-in date's value and, for a fixed time, its instant; a choice property's option

@@ -3,17 +3,9 @@
 import { builtinName, DATE_FIELDS, isDateField, isRecord, ordinal, type DateField, type FilterProperty, type PropKey } from '@cinnabar/filter';
 import { listText } from './plural';
 import { findPropertyByKey } from './query';
-import type { ListGrouping } from './sort-values';
+import type { GroupOrder, ListGrouping } from './sort-values';
 
-/**
- * [VIEW-18] ADR 212's amendment, point 10: the groups' order. `dir`: the options top to bottom, or dates earliest first
- * (`asc`, the default), or the other way; `empty`: where "No value" goes (a date's first, a property's last, by default).
- * Absent means the default; a stored value this version can't read is read as absent, never as needing repair.
- */
-export interface GroupOrder {
-  dir?: 'asc' | 'desc';
-  empty?: 'first' | 'last';
-}
+export type { GroupOrder } from './sort-values';
 
 /** A grouping a view may have: a field is a built-in date or a choice property's key, with its groups' order. */
 export type GroupBy = { by: 'root' } | ({ by: 'field'; field: DateField | PropKey } & GroupOrder) | null;
@@ -104,13 +96,18 @@ export function listGroupingOf(view: Grouped, schema: GroupSchema): ListGrouping
  */
 export function groupOrderOf(grouping: ListGrouping | undefined): (a: string | null | undefined, b: string | null | undefined) => number {
   const byValue = valueOrder(grouping);
-  const sign = grouping?.dir === 'desc' ? -1 : 1;
-  const noneFirst = (grouping?.empty ?? (grouping === undefined || 'date' in grouping ? 'first' : 'last')) === 'first';
+  const order = fullGroupOrder(grouping === undefined || 'date' in grouping ? 'date' : 'property', grouping ?? {});
+  const sign = order.dir === 'desc' ? -1 : 1;
+  const noneFirst = order.empty === 'first';
   return (a, b) => {
     if (!a || !b) return !a && !b ? 0 : !a === noneFirst ? -1 : 1;
     return sign * byValue(a, b);
   };
 }
+
+/** [VIEW-18] point 10: a grouping's order with its defaults filled in: ascending, "No value" first for a date and last for a property. */
+export const fullGroupOrder = (kind: 'date' | 'property', o: GroupOrder): Required<GroupOrder> =>
+  ({ dir: o.dir ?? 'asc', empty: o.empty ?? (kind === 'date' ? 'first' : 'last') });
 
 /** Two groups' values compared, ascending: days by date, options by their rank (one the property no longer has, last). */
 function valueOrder(grouping: ListGrouping | undefined): (a: string, b: string) => number {

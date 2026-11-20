@@ -121,7 +121,7 @@ async function renameKeyInViews(tx: Tx, ctx: CoreContext, oldKey: string, newKey
     const next: Record<string, unknown> = {
       filter: mapFilterFields(v.filter, rename, (s) => renameSqlKey(s, oldKey, newKey)),
       sort: sort.kind === 'fields' ? { ...sort, fields: sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort,
-      group_by: grouped === undefined ? v.group_by : { by: 'field', field: rename(grouped) },
+      group_by: grouped === undefined ? v.group_by : { ...(v.group_by as Record<string, unknown>), field: rename(grouped) }, // its order kept (ADR 212's amendment, point 10)
       chip_props: v.chip_props.map(rename),
       drop_rules: v.drop_rules.map((r) => ({ ...r, field: rename(r.field) })),
     };

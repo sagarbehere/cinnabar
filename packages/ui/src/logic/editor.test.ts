@@ -49,6 +49,8 @@ describe('the view editor’s field lists (ADR 068)', () => {
     expect(labels({ by: 'field', field: asPropKey('priority'), dir: 'desc' })).toEqual(['desc', [`${options[0]!.label} first`, `${options.at(-1)!.label} first`], 'last', ['No value first', 'No value last']]);
     expect(labels({ by: 'root' })).toBeNull();
     expect(labels(null)).toBeNull();
+    const bare = { properties: [{ ...EDITOR_CONTEXT.properties.find((p) => p.key === 'priority')!, options: [] }] };
+    expect(groupOrderChoices({ by: 'field', field: asPropKey('priority') }, bare)?.dirs.map((d) => d.label)).toEqual(['In option order', 'Reversed']); // review F4 of 90d51e0
   });
 });
 
