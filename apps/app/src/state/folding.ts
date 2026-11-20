@@ -4,7 +4,7 @@
 import { changedFold, foldOf, keepFold, type FoldChange, type FoldMode } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { besideGroup, firstOfGroup, groupOfKey, shownAncestors, taskOfKey, type ListRow } from '@cinnabar/ui/logic';
-import { watch, type ComputedRef } from 'vue';
+import type { ComputedRef } from 'vue';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
 import { reselect, selectIn } from './selection';
@@ -90,8 +90,6 @@ export function createFolding(d: FoldingDeps) {
 
   /** [CMD-55] ADR 212's amendment (b): a task made or dropped into a folded group unfolds it, as a new subtask opens its parent. */
   const unfoldGroup = (group: string, view = state.viewId): Promise<void> => changeFold(view, { group, folded: false });
-  // the entry row opened in a folded group (⌘N landing there, N beside a task of it): the group opens with it
-  watch(() => state.entry?.group, (group) => void (group === undefined ? undefined : unfoldGroup(group)), { flush: 'sync' });
 
   return { setExpanded, foldActions, unfoldGroup };
 }

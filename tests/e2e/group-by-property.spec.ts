@@ -120,10 +120,11 @@ test.describe('a view grouped by a choice property', () => {
     await expect(page.locator('.heading .group-title')).toHaveText(['P1', 'P2', 'P3', 'No value']); // P4 gone with the drag
   });
 
-  test('[UI-43] [CMD-55] ADR 212 (b): a heading shows its count and folds by a click; ⌥⇧↓ goes to the next group, ⌥⇧← folds it, a click opens it', async ({ app: page }) => {
+  test('[UI-43] [UI-30] [CMD-55] ADR 212 (b): a heading shows its count and folds by a click; ⌥⇧↓ goes to the next group, ⌥⇧← folds it, a click opens it', async ({ app: page }) => {
     await todayByPriority(page);
     const p1 = page.locator('.heading', { has: page.locator('.group-title', { hasText: /^P1$/ }) });
     await expect(p1.locator('.group-count')).toHaveText(/^· \d+$/);
+    await expect(page.getByRole('heading', { level: 2, name: /^P1, \d+ tasks?$/ })).toBeVisible(); // [UI-30] point 6: a screen reader's heading, its group and count
     const p1Rows = await page.locator('[role=treeitem]').count();
     await p1.getByRole('button').click();
     await expect(p1.getByRole('button')).toHaveAttribute('aria-expanded', 'false');

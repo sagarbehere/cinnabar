@@ -27,6 +27,8 @@ export interface EntryDeps {
   keyFor: (idOrKey: string) => string;
   /** [CMD-19] Opens a collapsed parent at once; the promise is its write on this device. */
   setExpanded: (id: string, expanded: boolean) => Promise<void>;
+  /** [CMD-55] ADR 212's amendment (b): the entry row opened in a folded group opens it (`folding.ts`). */
+  unfoldGroup: (group: string) => Promise<void>;
   enqueue: Runner['enqueue'];
   /** Runs a command inside a job, with the entry row as it was when the title was submitted. */
   runNow: JobRun;
@@ -93,6 +95,9 @@ function drawnGroup(row: { anchorKey: string | null } | null, rows: readonly Lis
   if (!row) return undefined;
   return groupAbove(rows, row.anchorKey === null ? 0 : rows.findIndex((r) => r.key === row.anchorKey) + 1);
 }
+
+/** [CMD-55] ADR 212's amendment (b): the entry row's group unfolded, if it has one: the promise of that change kept on this device. */
+const unfoldedFor = (d: Pick<EntryDeps, 'unfoldGroup'>, e: { group?: string } | null) => (e?.group === undefined ? undefined : d.unfoldGroup(e.group));
 
 /** [CMD-29] Where the entry row goes on a level and where it is drawn. */
 function entryPlace(d: EntryDeps, group: () => string | undefined) {
@@ -399,7 +404,7 @@ export function createEntry(d: EntryDeps) {
     const at = whereEntryOpens(kind, one, await level.read(), parentOf);
     const opened = at.open === null ? undefined : d.setExpanded(at.open, true);
     state.entry = { parent: at.parent, place: placeFor(at.parent, at.place), fallback: null, ...at.tab, ...entryGroupAt(kind, one, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)) }; // [VIEW-18] ADR 212
-    await Promise.all([opened, d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
+    await Promise.all([opened, unfoldedFor(d, state.entry), d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
     await drawParent(d);
   }
 
@@ -413,7 +418,7 @@ export function createEntry(d: EntryDeps) {
     const { parent, tab } = whereEntryReopens(place, { parent: keptParent, ...(previous ? { previous } : {}) }, { top, drawn: (id) => taskShown(d.listRows.value, id), parentOf });
     const opened = parent ? d.setExpanded(parent, true) : undefined;
     state.entry = { parent, place: placeFor(parent, place), fallback: null, text, ...tab, ...(group !== undefined ? { group } : reopenedGroup(place, parent, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id))) }; // B-166: kept, else worked out (text kept by an older version)
-    await Promise.all([opened, d.loadTags()]);
+    await Promise.all([opened, unfoldedFor(d, state.entry), d.loadTags()]);
     await drawParent(d);
   }
 

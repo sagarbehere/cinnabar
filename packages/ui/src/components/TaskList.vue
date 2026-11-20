@@ -7,7 +7,7 @@ import { isDrawn, rowEstimates, rowHeight } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
-import { domIdOfKey, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
+import { domIdOfKey, headingRole, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { withKept } from '../logic/row-press';
 import { useRowGestures } from '../logic/row-gestures';
 import { hitAt, scrollSurface } from '../logic/list-surface';
@@ -395,7 +395,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
         @pointerdown="r.row.kind === 'task' && !held?.has(r.row.id) && press.down($event, r.row.key, r.row.id)"
         @contextmenu="r.row.kind === 'task' && !held?.has(r.row.id) && contextOn(r.row.key)"
       >
-        <div v-if="r.row.kind === 'heading'" role="presentation" class="heading">
+        <div v-if="r.row.kind === 'heading'" v-bind="headingRole(r.row)" class="heading">
           <GroupHeading v-if="r.row.group !== undefined && r.row.taskId === undefined" :group="r.row.group" :title="r.row.title" :count="r.row.count ?? 0" :folded="r.row.folded ?? false" />
           <template v-else>{{ r.row.title }}</template><span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
         </div>

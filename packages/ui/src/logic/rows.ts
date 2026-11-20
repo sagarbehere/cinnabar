@@ -126,6 +126,14 @@ function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean,
   return [...rows, ...headed];
 }
 
+/**
+ * [UI-30] ADR 212's amendment (b) point 6: a group's heading (a date's or a choice property's) is a heading one level
+ * under the view's title (its `h1`), so a screen reader's list of headings jumps between groups; a task's heading and the
+ * "At a time" section's are presentation, as before.
+ */
+export const headingRole = (r: Extract<ListRow, { kind: 'heading' }>): { role: 'heading'; 'aria-level': 2 } | { role: 'presentation' } =>
+  (r.group !== undefined && r.taskId === undefined ? { role: 'heading', 'aria-level': 2 } : { role: 'presentation' });
+
 /** [VIEW-18] A group's heading: a choice property's option's label (ADR 212: drawn as a date's, the owner, 2026-11-20), a date's day, or "No value". */
 function groupHeading(value: string, o: RowOptions): string {
   const option = o.groupOptions?.find((x) => x.id === value);

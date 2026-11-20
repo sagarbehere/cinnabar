@@ -3,7 +3,7 @@ import { asPropKey } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
 import { besideGroup, firstOfGroup } from './group-cursor';
-import { buildRows, type ListRow } from './rows';
+import { buildRows, headingRole, type ListRow } from './rows';
 
 const at = (id: string, groupValue: string | null, matched = true): OutlineItem => ({ id, depth: 0, matched, dimmed: !matched, groupValue });
 const groupOptions = [{ id: 'p1', label: 'P1' }, { id: 'p2', label: 'P2' }, { id: 'p3', label: 'P3' }];
@@ -17,6 +17,13 @@ describe('moving by groups (ADR 212’s amendment (b))', () => {
   it('[UI-43] [CMD-55] a group’s heading counts its matches, not a dimmed parent; folded, its rows aren’t drawn and its heading and count stay', () => {
     const drawn = buildRows([at('parent', 'p1', false), at('a', 'p1'), at('b', 'p1'), at('c', 'p2')], { ...base, groupFolded: (g) => g === 'p1' });
     expect(drawn.map((r) => (r.kind === 'heading' ? `# ${r.title} · ${r.count}${r.folded ? ' (folded)' : ''}` : r.id))).toEqual(['# P1 · 2 (folded)', '# P2 · 1', 'c']);
+  });
+
+  it('[UI-30] point 6: a group’s heading is a heading at level 2; a task’s heading and the “At a time” section’s are presentation', () => {
+    const head = rows().find((r) => r.kind === 'heading');
+    expect(head?.kind === 'heading' && headingRole(head)).toEqual({ role: 'heading', 'aria-level': 2 });
+    expect(headingRole({ kind: 'heading', key: 'h:app', title: 'Todo app', taskId: 'app' })).toEqual({ role: 'presentation' });
+    expect(headingRole({ kind: 'heading', key: 'h:times', title: 'At a time' })).toEqual({ role: 'presentation' });
   });
 
   it('[CMD-55] the task beside a folded group: the first drawn below it, else the last above', () => {

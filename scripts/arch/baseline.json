@@ -42,6 +42,6 @@
     "packages/ui/src/components/HelpPage.vue": 1
   },
   "tests/e2e-only-spec-id": {
-    "docs/spec/ui.md": 8
+    "docs/spec/ui.md": 7
   }
 }

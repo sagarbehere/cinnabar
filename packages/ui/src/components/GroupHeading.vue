@@ -1,16 +1,20 @@
 <script setup lang="ts">
 // [UI-43] [CMD-55] ADR 212's amendment (b): a group's heading (a date's or a choice property's) folds its group, a click or
 // a tap: its chevron, its label and, muted, how many of its tasks match.
+import { plural } from '@cinnabar/core';
+import { computed } from 'vue';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
-defineProps<{ group: string; title: string; count: number; folded: boolean }>();
+const props = defineProps<{ group: string; title: string; count: number; folded: boolean }>();
+/** [UI-30] ADR 212's amendment (b) point 6: what a screen reader says of it, "P1, 4 tasks"; folded or not is its `aria-expanded`. */
+const spoken = computed(() => `${props.title}, ${plural(props.count, 'task', 'tasks')}`);
 </script>
 
 <template>
   <CommandButton
     :command="folded ? 'view.unfoldGroup' : 'view.foldGroup'" :args="{ group }" hide-key
-    class="group-fold bare-button" :aria-expanded="!folded"
+    class="group-fold bare-button" :aria-expanded="!folded" :aria-label="spoken"
   >
     <Icon :name="folded ? 'chevron-right' : 'chevron-down'" :size="12" :stroke="2.25" />
     <span class="group-title">{{ title }}</span><span class="group-count">{{ `· ${count}` }}</span>
