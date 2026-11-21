@@ -5,7 +5,7 @@ import { SCHEMA } from '@cinnabar/storage';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
 import { completeTasks, deleteTasks } from './operations/tasks';
-import { listTrash } from './tasks';
+import { listTrash } from './trash';
 import { queryTasks } from './query';
 import { TASK_TIMESTAMPS } from './tasks-view';
 import { runOp, testCore, writtenElsewhere, type TestCore } from './testing';

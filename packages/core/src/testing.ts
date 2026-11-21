@@ -25,7 +25,7 @@ import { UndoStack } from './commands/undo';
 import { NOTHING_LOADED } from './property-for-p';
 import { maintenance, type MaintenanceReport } from './maintenance';
 import { seedNewAccount, type View } from './views';
-import { makeNewTaskTx, newTaskChanges } from './into-view';
+import { makeNewTaskTx, newTaskChanges } from './new-task-in-view';
 import type { NewTaskInput } from './typed-repeat';
 import { readRecurrence, recurrenceText } from './recurrence';
 import { DEFAULT_WORKDAYS, writeRule } from './repeat-rule';

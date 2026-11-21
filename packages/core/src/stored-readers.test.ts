@@ -11,14 +11,15 @@ import { createSidebarGroup, createView, pinTaskAsView } from './operations/view
 import { createProperty } from './operations/properties';
 import { loadProperties, loadSchema, paletteTasks, queryTasks, readOptions } from './query';
 import { maintenance } from './maintenance';
-import { listTrash } from './tasks';
+import { listTrash } from './trash';
 import { tagUsage } from './tags';
 import { LOCAL_STATE } from './local-state';
 import { readLocal, writeLocal } from './local-value';
 import { readRecurrence, recurrenceText, repeatDoneOf } from './recurrence';
 import { inTx } from './tx';
 import { addMockProperties, createTestCore, runOp, storedAs, writtenElsewhere, type TestCore } from './testing';
-import { loadSidebarGroups, loadViews, readViewJson, viewNeedsRepair, type ViewJsonColumn } from './views';
+import { loadSidebarGroups, loadViews, viewNeedsRepair } from './views';
+import { readViewJson, type ViewJsonColumn } from './view-json';
 import { isTestCode } from '../../../scripts/lib/paths'; // D11: the path classes' one owner
 
 // B-04 (lesson 6, §4 rule 3): sync, an import or a newer version store what a write check refuses. Every stored

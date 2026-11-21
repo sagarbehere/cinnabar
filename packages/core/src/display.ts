@@ -6,7 +6,8 @@ import type { CoreContext } from './context';
 import { compareOrder } from './ordering';
 import { inTreeOrder } from './tree';
 import { compareSortValues, isDay, type ListGrouping, type SortValue } from './sort-values';
-import { queryOutlineMarked, queryTasks, type DecodedTask, type OutlineRow, type Schema } from './query';
+import { queryOutlineMarked, type OutlineRow } from './outline';
+import { queryTasks, type DecodedTask, type Schema } from './query';
 import { groupBy } from './group-by';
 import { groupOrderOf } from './grouping';
 

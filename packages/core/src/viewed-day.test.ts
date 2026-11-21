@@ -3,7 +3,8 @@ import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { displayOutline } from './display';
-import { queryOutlineMarked, type Schema } from './query';
+import { queryOutlineMarked } from './outline';
+import { type Schema } from './query';
 import { BUILTIN_VIEWS } from './views';
 import { fixedClock, liveTasks, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore } from './testing';
 

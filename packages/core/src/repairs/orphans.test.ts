@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { maintenance, repairToast } from '../maintenance';
 import { restoreTask } from '../operations/trash';
 import { inTx } from '../tx';
-import { listTrash, trashedBranch } from '../tasks';
+import { listTrash, trashedBranch } from '../trash';
 import { createTestCore, readTask, storedRows, type TestCore, writtenElsewhere } from '../testing';
 import { orphanRepairText } from './orphans';
 

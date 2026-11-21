@@ -10,8 +10,9 @@ import { addPropertyCommands } from './properties';
 import { addSettingsCommands } from './settings';
 import { addTagCommands } from './tags';
 import {
-  addCompleteAndMoveCommands, addDateAndTagCommands, addNewTaskCommands, addNotesAndDeleteCommands, addPinAndDragCommands, addRenameCommand, addStructureCommands,
+  addCompleteAndMoveCommands, addDateAndTagCommands, addNotesAndDeleteCommands, addPinAndDragCommands, addStructureCommands,
 } from './tasks';
+import { addNewTaskCommands, addRenameCommand } from './task-entry';
 import { addPropertyValueCommands } from './property-values';
 import { addRepeatCommands } from './repeats';
 import { addTrashAndHelp } from './trash';

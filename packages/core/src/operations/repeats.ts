@@ -10,7 +10,7 @@ import { datesMove, repeatColumns, repeatPlan } from '../repeat-plan';
 import { formatRepeat } from '../repeat-phrase';
 import { repeatSubjectsOf, skippable, subjectOfStored, type RepeatSubject } from '../series-state';
 import { weekStart, workdays } from '../settings';
-import { liveRowsAheadTx, NO_SUCH_TASK } from '../tasks';
+import { liveRowsAheadTx, NO_SUCH_TASK } from '../live-tasks';
 import { quotedTitle } from '../title-text';
 import type { Tx } from '../tx';
 

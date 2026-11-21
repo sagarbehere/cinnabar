@@ -1,6 +1,6 @@
 // Tags as a set: what a tag may contain, ranking, usage and the views that mention one (ADR 038).
 // Renaming, merging and deleting a tag on every task are operations (`operations/tags.ts`, ADR 077);
-// adding and removing a tag on one task is in tasks.ts.
+// adding and removing a tag on one task is in task-tags.ts.
 import { filterLeaves, isCondition, type Filter, normalizeTag, ordinal, tagProblem } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { notDeleted, taskIs } from './lifecycle';

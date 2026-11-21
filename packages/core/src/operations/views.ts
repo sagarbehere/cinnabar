@@ -5,7 +5,7 @@
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
 import { deleted, notDeleted } from '../lifecycle';
-import { liveTask } from '../tasks';
+import { liveTask } from '../live-tasks';
 import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import { groupingProblems, type GroupBy } from '../grouping';

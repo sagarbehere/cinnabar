@@ -11,7 +11,7 @@ import { viewBranch } from '../view-branch';
 import { builtinViewId } from '../ids';
 import { exportData } from '../export';
 import { inTx } from '../tx';
-import { listTrash } from '../tasks';
+import { listTrash } from '../trash';
 import { createDefaultRegistry } from './defaults';
 import { DATE_FIELD_COMMANDS, moveToTargets } from './tasks';
 import { CommandRegistry, commandTitle, formatKeys, offeredOf, type CommandContext } from './registry';

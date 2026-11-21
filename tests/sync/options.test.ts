@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { taskPropId } from '../../packages/core/src/ids';
-import { changeOption, updateTask } from '../../packages/core/src/operations/tasks';
+import { changeOption } from '../../packages/core/src/operations/task-lists';
+import { updateTask } from '../../packages/core/src/operations/tasks';
 import { optionId, propertyIdOf, readTask, storedRows, type TestCore, writtenElsewhere, runOp } from '../../packages/core/src/testing';
 import { twoWithTrip, type TwoReplicas } from './harness';
 

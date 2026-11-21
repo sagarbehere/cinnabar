@@ -10,7 +10,8 @@ import { seedRowId } from '../ids';
 import { findPropertyByKey, loadSchema, type Schema } from '../query';
 import { createProperty } from '../operations/properties';
 import { inTx } from '../tx';
-import { completeTaskTx, createTaskTx, deleteTaskTx, type NewTask } from '../tasks';
+import { completeTaskTx, createTaskTx, type NewTask } from '../tasks';
+import { deleteTaskTx } from '../trash';
 
 /** A task of a seed dataset: readable names, and property values by option label. */
 export interface SeedTask {
@@ -75,6 +76,18 @@ export async function createFixtureProperties(ctx: CoreContext): Promise<void> {
   }
 }
 
+/** A dataset's value of property `key` as stored: a choice's option by its id, found by its label. */
+function seedValue(dataset: string, s: Schema, key: string, v: unknown): unknown {
+  const p = findPropertyByKey(s, key, { flagged: false });
+  if (!p) throw new Error(`seed ${dataset}: no property “${key}”`);
+  const option = (label: unknown) => {
+    const found = p.options.find((o) => o.label === label);
+    if (!found) throw new Error(`seed ${dataset}: no option “${String(label)}” for ${key}`);
+    return found.id;
+  };
+  return p.type === 'select' ? option(v) : p.type === 'multi_select' ? (v as unknown[]).map(option) : v;
+}
+
 export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
   let n = 0;
   let at = SEED_START;
@@ -90,16 +103,6 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
     if (id === undefined) throw new Error(`seed ${dataset}: no task “${name}” yet`);
     return id;
   };
-  const value = (s: Schema, key: string, v: unknown): unknown => {
-    const p = findPropertyByKey(s, key, { flagged: false });
-    if (!p) throw new Error(`seed ${dataset}: no property “${key}”`);
-    const option = (label: unknown) => {
-      const found = p.options.find((o) => o.label === label);
-      if (!found) throw new Error(`seed ${dataset}: no option “${String(label)}” for ${key}`);
-      return found.id;
-    };
-    return p.type === 'select' ? option(v) : p.type === 'multi_select' ? (v as unknown[]).map(option) : v;
-  };
 
   return {
     idOf,
@@ -114,7 +117,7 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
       const s = schema ?? (schema = await loadSchema(base));
       const input: NewTask = {
         title: t.title, parentId: t.parent ? idOf(t.parent) : null, do_date: t.do ?? null, due_date: t.due ?? null, ...(t.dueTime ? { due_time: t.dueTime } : {}), deadline: t.deadline ?? null,
-        tags: t.tags ?? [], props: Object.fromEntries(Object.entries(t.props ?? {}).map(([k, v]) => [k, value(s, k, v)])),
+        tags: t.tags ?? [], props: Object.fromEntries(Object.entries(t.props ?? {}).map(([k, v]) => [k, seedValue(dataset, s, k, v)])),
         ...(t.inbox ? { inbox: true } : {}), ...(t.someday ? { someday: true } : {}),
       };
       let id = '';

@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { tagUsage } from '../tags';
 import { inTx } from '../tx';
-import { deleteTaskTx, tagsOf } from '../tasks';
+import { deleteTaskTx } from '../trash';
+import { tagsOf } from '../task-tags';
 import { createTestCore, type TestCore } from '../testing';
 import { renameTag, type RenamedTag } from './tags';
 

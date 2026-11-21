@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createProperty, renamePropertyKey } from '../../packages/core/src/operations/properties';
-import { setPropertyValue } from '../../packages/core/src/operations/tasks';
+import { setPropertyValue } from '../../packages/core/src/operations/task-lists';
 import { loadSchema, queryTasks } from '../../packages/core/src/query';
 import { inTx } from '../../packages/core/src/tx';
 import { setPropertyTx } from '../../packages/core/src/tasks';

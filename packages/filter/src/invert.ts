@@ -117,27 +117,7 @@ function leaf(c: NegatedCondition, row: TaskRow, ctx: InvertContext): Change[] {
   if (!field.settable) return fail(`${field.alias} can’t be changed by a drop.`); // [INV-16], [INV-22]
   const name = field.name;
 
-  if (isMultiValue(field.type)) {
-    const items = Array.isArray(row[name]) ? (row[name] as string[]) : [];
-    const values = (Array.isArray(c.value) ? c.value : [c.value]) as string[];
-    switch (c.op) {
-      case 'contains':
-        return [{ field: name, action: 'add', value: c.value as string }]; // [INV-07]
-      case 'has_any':
-        return values.length === 1 ? [{ field: name, action: 'add', value: values[0] as string }] : fail('Several tags would match; add an explicit rule.'); // [INV-05], [INV-06]
-      case 'has_all':
-        return values.filter((v) => !items.includes(v)).map((value) => ({ field: name, action: 'add' as const, value }));
-      case 'not_contains':
-      case 'has_none':
-        return values.filter((v) => items.includes(v)).map((value) => ({ field: name, action: 'remove' as const, value })); // [INV-08]
-      case 'not_has_all':
-        return values.length === 1 ? [{ field: name, action: 'remove', value: values[0] as string }] : fail('Several values could be removed; add an explicit rule.');
-      case 'is_empty':
-        return [{ field: name, action: 'clear' }];
-      default:
-        return fail(`"${c.op}" on ${field.alias} can’t infer a change.`);
-    }
-  }
+  if (isMultiValue(field.type)) return listChanges(c, row, field);
 
   if (field.type === 'boolean' && (c.op === 'eq' || c.op === 'neq') && typeof c.value === 'boolean') {
     return [{ field: name, action: 'set', value: c.op === 'eq' ? c.value : !c.value }]; // [INV-25]
@@ -168,6 +148,31 @@ function leaf(c: NegatedCondition, row: TaskRow, ctx: InvertContext): Change[] {
     default:
       return fail(`"${c.op}" on ${field.alias} has no single value to set; add an explicit rule.`); // [INV-20]
   }
+}
+
+/** A drop's change to a list (tags, a multi-select) from a negated condition on it: what to add, remove or clear. */
+function listChanges(c: NegatedCondition, row: TaskRow, field: FieldInfo): Change[] {
+  const name = field.name;
+  const items = Array.isArray(row[name]) ? (row[name] as string[]) : [];
+  const values = (Array.isArray(c.value) ? c.value : [c.value]) as string[];
+  switch (c.op) {
+    case 'contains':
+      return [{ field: name, action: 'add', value: c.value as string }]; // [INV-07]
+    case 'has_any':
+      return values.length === 1 ? [{ field: name, action: 'add', value: values[0] as string }] : fail('Several tags would match; add an explicit rule.'); // [INV-05], [INV-06]
+    case 'has_all':
+      return values.filter((v) => !items.includes(v)).map((value) => ({ field: name, action: 'add' as const, value }));
+    case 'not_contains':
+    case 'has_none':
+      return values.filter((v) => items.includes(v)).map((value) => ({ field: name, action: 'remove' as const, value })); // [INV-08]
+    case 'not_has_all':
+      return values.length === 1 ? [{ field: name, action: 'remove', value: values[0] as string }] : fail('Several values could be removed; add an explicit rule.');
+    case 'is_empty':
+      return [{ field: name, action: 'clear' }];
+    default:
+      return fail(`"${c.op}" on ${field.alias} can’t infer a change.`);
+  }
+
 }
 
 function concrete(c: Condition, field: FieldInfo, ctx: InvertContext): Literal {

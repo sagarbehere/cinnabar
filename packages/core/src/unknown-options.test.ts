@@ -1,7 +1,8 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { taskOptionId, taskPropId } from './ids';
-import { changeOption, editTaskInRow, moveToView } from './operations/tasks';
+import { changeOption } from './operations/task-lists';
+import { editTaskInRow, moveToView } from './operations/tasks';
 import { createView } from './operations/views';
 import { changePropertyType } from './operations/properties';
 import { queryTasks, type Schema, propertyByKey } from './query';

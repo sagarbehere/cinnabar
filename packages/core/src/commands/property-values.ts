@@ -1,6 +1,6 @@
 // Setting a property's value on the selected tasks ([CMD-07], [CMD-25], [UI-61]): `P` and `.`, and a pane's field,
 // all by the property's id (ADR 108, ADR 125 decision 5, ADR 138).
-import { changeOption, setPropertyValue, valueProperty } from '../operations/tasks';
+import { changeOption, setPropertyValue, valueProperty } from '../operations/task-lists';
 import { propertyForP, type LoadedProperties } from '../property-for-p';
 import { hasSelection, notEditing, ui, type Add } from './kit';
 import { undoable } from './undoable';

@@ -5,7 +5,8 @@ import type { CoreContext } from '../context';
 import { purged, revived, taskIs } from '../lifecycle';
 import { taskPositionKey } from '../ordering';
 import { readAheadTx } from '../chunks';
-import { liveTaskOrNull, trashedBranch } from '../tasks';
+import { liveTaskOrNull } from '../live-tasks';
+import { trashedBranch } from '../trash';
 import type { Tx } from '../tx';
 
 /**

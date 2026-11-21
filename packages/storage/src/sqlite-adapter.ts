@@ -26,14 +26,10 @@ export interface SqliteAdapter extends StorageAdapter {
   close: () => void;
 }
 
-export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteAdapter {
-  const db = options.db ?? new Database(':memory:');
-  const now = options.now ?? (() => new Date().toISOString());
-  db.pragma('journal_mode = WAL');
-  db.exec(createTablesSql());
-
+/** `db.prepare`, each statement prepared once and kept for the next run of the same SQL. */
+function preparedStatements(db: Database.Database): (sql: string) => Database.Statement {
   const statements = new Map<string, Database.Statement>();
-  const prepare = (sql: string) => {
+  return (sql) => {
     let s = statements.get(sql);
     if (!s) {
       s = db.prepare(sql);
@@ -41,6 +37,15 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     }
     return s;
   };
+}
+
+export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteAdapter {
+  const db = options.db ?? new Database(':memory:');
+  const now = options.now ?? (() => new Date().toISOString());
+  db.pragma('journal_mode = WAL');
+  db.exec(createTablesSql());
+
+  const prepare = preparedStatements(db);
   const run = (q: SqlQuery): Row[] => prepare(q.sql).all(...(q.params as unknown[])) as Row[];
 
   // [SYNC-03] Every write that changes something tells the listeners, before `mutate` resolves (ADR 057).

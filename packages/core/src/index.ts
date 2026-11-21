@@ -122,23 +122,12 @@ export { previewTypeChange, propertyUsage } from './properties';
 export { NOTHING_LOADED, propertyForP } from './property-for-p';
 export { DURATION_EXAMPLE, fieldValueText, formatValue, namesUnknownOption, notAnOption, notAValue, notAValueNote, parseValue } from './values';
 export { tagChoices, tagUsage, type TagUsage, viewsMentioningTag } from './tags';
-export { type DropPlacement, listTrash, type TrashItem } from './tasks';
+export { type DropPlacement } from './tasks';
+export { listTrash, type TrashItem } from './trash';
 export { dateEditValue, isDateEditValue } from './date-group';
-export {
-  BUILTIN_VIEWS,
-  loadSidebarGroups,
-  loadViews,
-  NEW_VIEW,
-  type View,
-  type ViewInput,
-  type ViewPatch,
-  viewNeedsRepair,
-  viewProblems,
-  builtinSeedOf,
-  offersNewTask,
-  seedNewAccount,
-} from './views';
-export { isDropTarget, matchingIds, newTaskPlace, type NewTaskPlace } from './into-view';
+export { BUILTIN_VIEWS, loadSidebarGroups, loadViews, NEW_VIEW, type View, type ViewInput, type ViewPatch, viewNeedsRepair, viewProblems, builtinSeedOf, offersNewTask, seedNewAccount } from './views';
+export { isDropTarget, matchingIds } from './into-view';
+export { newTaskPlace, type NewTaskPlace } from './new-task-in-view';
 export type { EntryGroupValue } from './group-drop';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';

@@ -8,7 +8,7 @@ import { exportData, exportFileName, importToastText, type ImportResult } from '
 import { getTask, loadSchema, queryTasks } from './query';
 import { setWeekStart } from './operations/settings';
 import { inTx } from './tx';
-import { addTagTx } from './tasks';
+import { addTagTx } from './task-tags';
 import { revert } from './undo-rows';
 import { commandContext, addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock, writtenElsewhere } from './testing';
 import { seedNewAccount, getView, viewInputOf } from './views';

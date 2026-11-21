@@ -1,11 +1,13 @@
 // Measures the two budgeted paths on the large dataset ([UI-36], [UI-37]).
 import { parseFilter } from '../../packages/filter/src/index';
 import { displayOutline, loadDisplayRows } from '../../packages/core/src/display';
-import { descendantsOfAll, loadSchema, propertyByKey, queryOutline, queryTasks } from '../../packages/core/src/query';
+import { descendantsOfAll, loadSchema, propertyByKey, queryTasks } from '../../packages/core/src/query';
+import { queryOutline } from '../../packages/core/src/outline';
 import { exportData } from '../../packages/core/src/export';
 import { importData } from '../../packages/core/src/operations/import';
-import { deleteTasks, setPropertyValue } from '../../packages/core/src/operations/tasks';
-import { listTrash } from '../../packages/core/src/tasks';
+import { deleteTasks } from '../../packages/core/src/operations/tasks';
+import { setPropertyValue } from '../../packages/core/src/operations/task-lists';
+import { listTrash } from '../../packages/core/src/trash';
 import { inTx } from '../../packages/core/src/tx';
 import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';

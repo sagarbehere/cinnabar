@@ -33,6 +33,11 @@ export function addTreeKeys(add: Add): void {
   // [CMD-55] ADR 188, D93: every task of the open view, kept per view on this device; ⇧← ⇧→ beside ← → (⌥⌘← ⌥⌘→ switch a browser's tabs)
   add(onlyWhen(hasList, uiCommand('view.collapseAll', 'Collapse all', [{ keys: 'Shift+ArrowLeft', when: notEditing }], (ctx) => ui(ctx).foldAll('collapsed'))));
   add(onlyWhen(hasList, uiCommand('view.expandAll', 'Expand all', [{ keys: 'Shift+ArrowRight', when: notEditing }], (ctx) => ui(ctx).foldAll('expanded'))));
+  addGroupKeys(add);
+}
+
+/** [CMD-55] A view's groups: folding one, and moving the selection to the next or previous. */
+function addGroupKeys(add: Add): void {
   // [CMD-55] ADR 212's amendment (b), A4: a view's groups, ⌥⇧ beside ⇧← ⇧→; a heading's click names its own group
   const foldGroup = (id: 'view.foldGroup' | 'view.unfoldGroup', title: string, keys: string, folded: boolean) =>
     add(onlyWhen(hasGroups, { id, title, keys: [{ keys, when: notEditing }], run: async (ctx: CommandContext, args?: { group: string }) => { await ui(ctx).foldGroup(folded, args?.group); } }));

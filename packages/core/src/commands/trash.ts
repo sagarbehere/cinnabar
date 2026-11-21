@@ -5,10 +5,13 @@ import { named, notEditing, stays, ui, uiCommand, viewCommand, type Add } from '
 import type { CommandContext } from './registry';
 import { undoable } from './undoable';
 
+/** The Trash row selected, if any. */
+const trashed = (ctx: CommandContext) => ctx.trash?.selected ?? null;
+
+/** A Trash row's title, from the schema's task lookup (R-61), which knows tasks in the Trash too. */
+const titleOf = async (ctx: CommandContext, id: string) => (await ctx.schema()).taskState?.(id).title ?? '';
+
 export function addTrashAndHelp(add: Add): void {
-  const trashed = (ctx: CommandContext) => ctx.trash?.selected ?? null;
-  /** A Trash row's title, from the schema's task lookup (R-61), which knows tasks in the Trash too. */
-  const titleOf = async (ctx: CommandContext, id: string) => (await ctx.schema()).taskState?.(id).title ?? '';
   add(stays(uiCommand('trash.open', 'Trash', undefined, (ctx) => ui(ctx).openTrash())));
   add({
     id: 'trash.restore',
@@ -51,7 +54,11 @@ export function addTrashAndHelp(add: Add): void {
     when: (ctx) => ctx.trash !== undefined,
     run: (ctx) => undoable(ctx, 'Emptied the Trash', (tx) => emptyTrash(tx, ctx.core)), // [TREE-17]
   });
+  addHelpCommands(add);
+}
 
+/** [UI-60] Help, the keyboard shortcuts and the filter syntax. */
+function addHelpCommands(add: Add): void {
   add(stays(uiCommand('help.open', 'Help', undefined, (ctx) => ui(ctx).openHelp()))); // [UI-60]
   add(stays(uiCommand('help.shortcuts', 'Keyboard shortcuts', [{ keys: '?', when: notEditing }], (ctx) => ui(ctx).showShortcuts())));
   add(stays(viewCommand({ id: 'help.filterSyntax', title: 'Filter syntax', run: (ctx) => ui(ctx).showFilterSyntax() }))); // [UI-60]

@@ -7,7 +7,7 @@ import { exportData } from '../../packages/core/src/export';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask } from '../../packages/core/src/operations/trash';
 import { inTx } from '../../packages/core/src/tx';
-import { deleteTaskTx, listTrash } from '../../packages/core/src/tasks';
+import { deleteTaskTx, listTrash } from '../../packages/core/src/trash';
 import { commandContext, liveTasks, readTask, storedRows, type TestCore, updateTaskTx } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 

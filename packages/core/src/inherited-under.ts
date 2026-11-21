@@ -43,6 +43,36 @@ export async function inheritedUnderOf(
   ctx: CoreContext,
   input: { live: readonly Row[]; ancestors: ReadonlyMap<string, readonly string[]>; inherited: readonly InheritableField[]; properties: readonly InheritedProperty[] },
 ): Promise<InheritedUnder> {
+  const { own, instants, atOf } = await ownValuesOf(ctx, input);
+  const flags = new Set(inheritedFieldNames(input, { flags: true }));
+  const fields = inheritedFieldNames(input);
+  const memo = new Map<string, Readonly<Record<string, unknown>>>();
+  const under = (parentId: string) => {
+    const known = memo.get(parentId);
+    if (known) return known;
+    const chain = inheritChain(parentId, input.ancestors.get(parentId));
+    const passed: Record<string, unknown> = {};
+    for (const f of fields) {
+      const holder = chain.find((id) => own.get(f)?.has(id));
+      passed[f] = holder === undefined ? (flags.has(f) ? false : null) : own.get(f)?.get(holder);
+      const at = atOf.get(f);
+      // arch-exception(date-group-write): the values a branch passes down, read by its children's evaluation, never written (R-473)
+      if (at !== undefined) passed[at] = holder === undefined ? null : (instants.get(f)?.get(holder) ?? null);
+    }
+    memo.set(parentId, passed);
+    return passed;
+  };
+  return { inheritedFields: fields, inheritedUnder: under };
+}
+
+/**
+ * Each inherited field's own values, by task (`own`), and for a date with a fixed time, the column of its instant
+ * (`atOf`) and each task's instant (`instants`): what the walk up a chain takes from the nearest task that holds one.
+ */
+async function ownValuesOf(
+  ctx: CoreContext,
+  input: { live: readonly Row[]; inherited: readonly InheritableField[]; properties: readonly InheritedProperty[] },
+): Promise<{ own: Map<string, ReadonlyMap<string, unknown>>; instants: Map<string, ReadonlyMap<string, string>>; atOf: Map<string, string> }> {
   const { builtin, properties: props } = inheritedFieldsOf(input);
   const own = new Map<string, ReadonlyMap<string, unknown>>(); // field → task → own value
   for (const f of builtin) {
@@ -71,23 +101,5 @@ export async function inheritedUnderOf(
     atOf.set(p.key, propertyDateGroup(p.key).at);
     instants.set(p.key, new Map(values.flatMap((v) => (dateValueGroup(v.value).time === null ? [] : [[v.task, (v.value as { at: string }).at]]))));
   }
-  const flags = new Set(inheritedFieldNames(input, { flags: true }));
-  const fields = inheritedFieldNames(input);
-  const memo = new Map<string, Readonly<Record<string, unknown>>>();
-  const under = (parentId: string) => {
-    const known = memo.get(parentId);
-    if (known) return known;
-    const chain = inheritChain(parentId, input.ancestors.get(parentId));
-    const passed: Record<string, unknown> = {};
-    for (const f of fields) {
-      const holder = chain.find((id) => own.get(f)?.has(id));
-      passed[f] = holder === undefined ? (flags.has(f) ? false : null) : own.get(f)?.get(holder);
-      const at = atOf.get(f);
-      // arch-exception(date-group-write): the values a branch passes down, read by its children's evaluation, never written (R-473)
-      if (at !== undefined) passed[at] = holder === undefined ? null : (instants.get(f)?.get(holder) ?? null);
-    }
-    memo.set(parentId, passed);
-    return passed;
-  };
-  return { inheritedFields: fields, inheritedUnder: under };
+  return { own, instants, atOf };
 }

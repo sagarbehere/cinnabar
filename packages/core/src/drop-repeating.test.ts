@@ -7,7 +7,7 @@ import { UndoStack } from './commands/undo';
 import { doneCopyId } from './ids';
 import { deleteTasks, moveToView, updateTask } from './operations/tasks';
 import { createView } from './operations/views';
-import { liveRowsAheadTx } from './tasks';
+import { liveRowsAheadTx } from './live-tasks';
 import { addMockProperties, createTestCore, optionId, propertyIdOf, repeatStored, runOp, storedRows, type TestCore } from './testing';
 import { inTx, type CompletionHint } from './tx';
 import { fixedFilter, seedNewAccount } from './views';

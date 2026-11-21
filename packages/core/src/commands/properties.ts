@@ -8,6 +8,12 @@ import { ui, type Add } from './kit';
 import { undoable } from './undoable';
 
 export function addPropertyCommands(add: Add): void {
+  addCreateAndEditCommands(add);
+  addKeyTypeAndDeleteCommands(add);
+}
+
+/** A new property, and an edit of one's definition. */
+function addCreateAndEditCommands(add: Add): void {
   // ADR 127: without a key, the command picks the next free one ([PROP-24]) in its transaction, so two quick
   // "New property" clicks make two properties with two keys; the new one's id comes back as an event.
   add({
@@ -34,6 +40,10 @@ export function addPropertyCommands(add: Add): void {
       await undoable(ctx, 'Edit property', (tx) => updateProperty(tx, ctx.core, schema, { id, edit }));
     },
   });
+}
+
+/** [PROP-24] A property's key renamed, its type changed, or the property deleted. */
+function addKeyTypeAndDeleteCommands(add: Add): void {
   add({
     id: 'property.rename',
     title: 'Rename property key',

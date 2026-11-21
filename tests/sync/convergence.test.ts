@@ -5,7 +5,7 @@ import { findCycles, repairCycles } from '../../packages/core/src/cycles';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { queryTasks } from '../../packages/core/src/query';
 import { deleteTasks, moveTasks, updateTask } from '../../packages/core/src/operations/tasks';
-import { listTrash } from '../../packages/core/src/tasks';
+import { listTrash } from '../../packages/core/src/trash';
 import { inTx } from '../../packages/core/src/tx';
 import { readTask, runOp, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';

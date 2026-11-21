@@ -10,6 +10,12 @@ import { undoableSeries } from './undoable';
 const setCount = (set: readonly RepeatSet[]) => set.filter((s) => s.outcome === 'set').length;
 
 export function addRepeatCommands(add: Add): void {
+  addSetRepeatCommand(add);
+  addSeriesCommands(add);
+}
+
+/** [CMD-58] R: *Repeat…*, its picker, and the phrase picked or typed there. */
+function addSetRepeatCommand(add: Add): void {
   add({
     id: 'task.setRepeat',
     lingers: true,
@@ -25,6 +31,10 @@ export function addRepeatCommands(add: Add): void {
       if (setCount(step.set) === 0) ctx.notify({ type: 'series', ...step });
     },
   });
+}
+
+/** [CMD-58] A series moved on or ended: *Skip this one*, *Remove repeat*, and opening a done occurrence's series. */
+function addSeriesCommands(add: Add): void {
   add({
     id: 'task.skipOccurrence',
     lingers: true,

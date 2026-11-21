@@ -8,6 +8,14 @@ import { undoable } from './undoable';
 import { savedQuickView } from '../quick-filter';
 
 export function addViewCommands(add: Add): void {
+  addViewEditCommands(add);
+  addGroupByCommand(add);
+  addViewResetCommands(add);
+  addViewPinCommands(add);
+}
+
+/** Editing a view, a new one, the quick filter saved as one, and the editor's save. */
+function addViewEditCommands(add: Add): void {
   add(viewCommand({ id: 'view.edit', title: 'Edit view…', run: (ctx) => ui(ctx).openViewEditor(ctx.view.id) }));
   add(uiCommand('view.new', 'New view…', undefined, (ctx) => ui(ctx).openViewEditor(null)));
   // [UI-59] Q75: a command, no key; offered while the bar holds a filter.
@@ -32,7 +40,10 @@ export function addViewCommands(add: Add): void {
       if (created) ctx.notify({ type: 'created', kind: 'view', id: created });
     },
   });
-  addGroupByCommand(add);
+}
+
+/** [VIEW-02] Deleting a view, resetting a built-in one, and bringing back the built-in views. */
+function addViewResetCommands(add: Add): void {
   add(viewCommand({
     id: 'view.delete',
     danger: true,
@@ -51,7 +62,10 @@ export function addViewCommands(add: Add): void {
     // [VIEW-02] Brings back deleted built-in views as the app first made them.
     run: (ctx) => undoable(ctx, 'Restore built-in views', async (tx) => void (await restoreBuiltinViews(tx, ctx.core))),
   });
-  // [VIEW-16] Take a view out of the sidebar, or put it back.
+}
+
+/** [VIEW-16] Take a view out of the sidebar, or put it back. */
+function addViewPinCommands(add: Add): void {
   add(viewCommand({
     id: 'view.unpin',
     title: 'Unpin from sidebar',

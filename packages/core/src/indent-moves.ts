@@ -5,7 +5,7 @@ import type { CoreContext } from './context';
 import { drawnAboveAll, drawnTimedAll, type DrawnRow } from './drawn';
 import { siblingsOfEach, type Position } from './ordering';
 import { descendantsOfAll, textOrNull } from './query';
-import { liveRowsAheadTx } from './tasks';
+import { liveRowsAheadTx } from './live-tasks';
 import type { Tx } from './tx';
 
 /** Tasks moved together under one parent, at one place: one `moveTasksTx`. */

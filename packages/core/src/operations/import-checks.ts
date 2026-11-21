@@ -12,12 +12,14 @@ import { orderKeyProblem } from '../ordering';
 import { plural } from '../plural';
 import { parsedJson, unreadableText } from '../json';
 import { readOptions, storedTitle, textOrNull, type PropertyDef } from '../query';
-import { CHECKED_TASK_FIELDS, storedTagProblem, taskFieldProblem, valueProblem } from '../tasks';
+import { CHECKED_TASK_FIELDS, taskFieldProblem } from '../tasks';
+import { storedTagProblem } from '../task-tags';
+import { valueProblem } from '../task-values';
 import { TOO_DEEP, tooDeep } from '../tree';
 import { propertyDefProblem } from './properties';
 import { settingProblem } from '../settings';
 import { groupNameProblem, viewShapeProblem } from './views';
-import { readViewJson, VIEW_JSON_COLUMNS } from '../views';
+import { readViewJson, VIEW_JSON_COLUMNS } from '../view-json';
 import { quotedTitle } from '../title-text';
 
 /** How many problems the message names; the rest are counted. */

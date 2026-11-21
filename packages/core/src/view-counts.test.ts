@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { paletteTasks } from './query';
 import { createTestCore, type TestCore } from './testing';
 import { inTx } from './tx';
-import { deleteTaskTx } from './tasks';
+import { deleteTaskTx } from './trash';
 import { exportData } from './export';
 import { importData } from './operations/import';
 import { taskCountText, viewCounts } from './view-counts';

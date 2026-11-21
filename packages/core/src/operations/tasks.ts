@@ -3,24 +3,26 @@
 // inside the caller's transaction, so a command stays one undo step.
 import { ordersByHand, type Sorted } from '../sorting';
 import { drawnNeighbour, drawnTimedAll, type DrawnRow } from '../drawn';
-import { FLAG_FIELDS, isFlagField, type Change, type FlagField, type PropId } from '@cinnabar/filter';
+import { FLAG_FIELDS, isFlagField, type Change, type FlagField } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
-import { findPropertyByKey, getTask, propertyById, propertyByKey, decodedTasksOf, type PropertyDef, type Schema } from '../query';
-import { optionLists, readPropertyRowsTx } from '../task-options';
-import { taskTagId } from '../ids';
+import { findPropertyByKey, getTask, propertyByKey, type Schema } from '../query';
 import type { RowEdit } from '../row-edit';
-import { knownOptions } from '../values';
-import {
-  CHECKED_TASK_FIELDS, deleteBranchTx, liveRowsAheadTx, liveTask, liveTaskStates, liveTasks, moveTaskTx, normalizeTagOrThrow, completionQuestion, planListDrop, setStatusesTx,
-  moveTasksTx, setPropertyValueTx, setPropertyValuesTx, setTagsTx, tagsOfAll, updateTasksTx, writeTagsTx, type CompletionChoice, type DropPlacement, type MoreColumns, type SubtaskChoice, type TaskPatch,
-} from '../tasks';
+import { CHECKED_TASK_FIELDS, moveTaskTx, completionQuestion, planListDrop, setStatusesTx, moveTasksTx, updateTasksTx, type CompletionChoice, type DropPlacement, type MoreColumns, type SubtaskChoice, type TaskPatch } from '../tasks';
+import { deleteBranchTx } from '../trash';
+import { liveRowsAheadTx, liveTask, liveTaskStates, liveTasks } from '../live-tasks';
+import { setTagsTx, tagsOfAll, writeTagsTx } from '../task-tags';
+import { taskTagId } from '../ids';
+import { readAheadTx } from '../chunks';
+import { changeOption, changeTags, listDelta, type ListDelta } from './task-lists';
+import { setPropertyValueTx, setPropertyValuesTx } from '../task-values';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
 import { indentMoves, outdentMoves } from '../indent-moves';
 import type { Tx } from '../tx';
-import { readAheadTx } from '../chunks';
-import { applyViewToTasksTx, isDropTarget, makeNewTaskTx, passedDown, type ViewApplyResult } from '../into-view';
+import { applyViewToTasksTx, isDropTarget, type ViewApplyResult } from '../into-view';
+import { makeNewTaskTx } from '../new-task-in-view';
+import { passedDown } from '../passed-down';
 import { plannedTask, rowEditParts, type CreateTask } from '../typed-tasks';
 import { orRefuse, rowRepeat } from '../typed-repeat';
 import { weekStart, workdays } from '../settings';
@@ -182,111 +184,6 @@ export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
   return { deleted, subtasks: gone.size - deleted.length, repeating: deleted.filter((id) => repeats.has(id)).length }; // [UI-104] series that no longer repeat
 }
 
-/** [AGENT-16] A change to a list as a delta: what to add and what to remove, applied together (§4 rule 2). */
-interface ListDelta {
-  add?: readonly string[] | undefined;
-  remove?: readonly string[] | undefined;
-}
-
-/**
- * A change to a list of tags or of a multi-select's options ([CMD-25], [CMD-34], [AGENT-16]): a delta, or one
- * item to toggle; never both, and never a whole list, which would undo another device's change (R-174).
- */
-export type ListChange = (ListDelta & { toggle?: never }) | { toggle: string; add?: never; remove?: never };
-
-/**
- * [CMD-25] [CMD-34] One task's list after a change: `add` merges and `remove` takes out, in one step, so
- * the list is written once (an item in both is removed, R-126); `toggle` adds the item, or takes it out
- * when every task being changed has it (`allHave`).
- */
-function listAfter(list: readonly string[], change: ListChange, allHave: boolean): string[] {
-  if (change.toggle !== undefined) return allHave ? list.filter((x) => x !== change.toggle) : [...new Set([...list, change.toggle])];
-  const removed = new Set(change.remove ?? []);
-  return [...new Set([...list, ...(change.add ?? [])])].filter((x) => !removed.has(x));
-}
-
-const sameItems = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
-
-/** Writes each task's new list, skipping the tasks it leaves as they were (`docs/architecture.md` §4 rule 1). */
-async function changeLists(lists: readonly (readonly [string, string[]])[], change: ListChange, write: (id: string, list: string[]) => Promise<void>): Promise<void> {
-  const { toggle } = change;
-  const allHave = toggle !== undefined && lists.length > 0 && lists.every(([, list]) => list.includes(toggle));
-  for (const [id, list] of lists) {
-    const next = listAfter(list, change, allHave);
-    if (!sameItems(list, next)) await write(id, next);
-  }
-}
-
-const normalizedTags = (change: ListChange): ListChange =>
-  change.toggle !== undefined ? { toggle: normalizeTagOrThrow(change.toggle) } : { add: change.add?.map(normalizeTagOrThrow), remove: change.remove?.map(normalizeTagOrThrow) };
-
-/**
- * [AGENT-16] Every tag of the tasks removed (`tags: null`, ADR 129): the rows each holds here, as stored (review F2 of
- * effcfc5), read per `IN_CHUNK` with the rows it deletes (B-98), not per task. The tasks' own rows are read ahead already.
- */
-async function clearTags(tx: Tx, ctx: CoreContext, ids: readonly string[]): Promise<void> {
-  const held = await tagsOfAll(ctx, ids);
-  await readAheadTx(tx, ctx, 'task_tag', ids.flatMap((id) => (held.get(id) ?? []).map((tag) => taskTagId(ctx, id, tag))));
-  for (const id of ids) await writeTagsTx(tx, ctx, { taskId: id, from: held.get(id) ?? [], to: [] });
-}
-
-/** Changes the tags of the tasks ([CMD-25], [CMD-34], R6 of ADR 077). Tags are rows, one per tag ([DATA-24]). */
-export async function changeTags(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] } & ListChange): Promise<void> {
-  const { ids, ...raw } = input;
-  await liveTasks(ctx, ids); // R-321: a task in the Trash or gone is refused before anything is written
-  const change = normalizedTags(raw as ListChange);
-  // B-85: every task's tags, its row and the tag rows the change can write, each read in a query per `IN_CHUNK`, not per task
-  const held = await tagsOfAll(ctx, ids);
-  const named = [...(change.add ?? []), ...(change.remove ?? []), ...(change.toggle !== undefined ? [change.toggle] : [])];
-  await readAheadTx(tx, ctx, 'task', ids);
-  await readAheadTx(tx, ctx, 'task_tag', ids.flatMap((id) => named.map((tag) => taskTagId(ctx, id, tag))));
-  const lists = ids.map((id) => [id, held.get(id) ?? []] as const);
-  await changeLists(lists, change, (id, tags) => writeTagsTx(tx, ctx, { taskId: id, from: held.get(id) ?? [], to: tags }));
-}
-
-/**
- * The property a value is set on, by its id: a valid key ([PROP-22]), or a [DATA-39] twin hidden since the pick,
- * whose value waits under its id for the repair (Q69): never another property that holds the key now.
- */
-export const valueProperty = (schema: Schema, id: PropId) => propertyById(schema, id, { flagged: false, hidden: true });
-
-/** A multi-select's lists as the tasks show them: from `tasks_v`, or a hidden twin's own rows, which `tasks_v` doesn't show. */
-async function shownLists(ctx: CoreContext, schema: Schema, p: PropertyDef, ids: readonly string[]): Promise<(readonly [string, string[]])[]> {
-  const rows = await decodedTasksOf(ctx, schema, ids); // the live tasks among them, either way (no order or open count needed)
-  if (schema.hidden.includes(p)) {
-    const own = await optionLists(ctx, p); // a twin's rows: few, and gone at the repair
-    return rows.map((r) => [r.id, knownOptions(p, own.get(r.id) ?? [])] as const);
-  }
-  return rows.map((r) => [r.id, knownOptions(p, Array.isArray(r[p.key]) ? (r[p.key] as string[]) : [])] as const);
-}
-
-/** Changes a multi-select property's options on the tasks, by the property's id ([CMD-25], R6 of ADR 077, ADR 125 decision 5). */
-export async function changeOption(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; id: PropId } & ListChange): Promise<void> {
-  const { ids, id, ...change } = input;
-  const p = valueProperty(schema, id);
-  if (p.type !== 'multi_select') throw new CoreError(`${p.name} isn’t a multi-select property.`);
-  await liveTasks(ctx, ids); // R-321: refused, not skipped, before anything is written
-  // [DATA-12] A pick keeps only the options the property still has: an unknown one is replaced (ADR 087).
-  const lists = await shownLists(ctx, schema, p, ids);
-  // B-98: the tasks' rows and the property's, read per `IN_CHUNK` and handed to each task's write, not read per task.
-  // The rows the change can make: the list it starts from, which holds what the task inherits (review F2 of 63e44a5:
-  // an inherited option becomes its own row), and its added or toggled option.
-  const made = [...(change.add ?? []), ...(change.toggle !== undefined ? [change.toggle] : [])];
-  await readAheadTx(tx, ctx, 'task', ids);
-  const read = await readPropertyRowsTx(tx, ctx, p.id, lists.map(([taskId, list]) => ({ taskId, options: [...new Set([...list, ...made])] })));
-  await changeLists(lists, change as ListChange, (taskId, value) => setPropertyValueTx(tx, ctx, { property: p, taskId, value, read }));
-}
-
-/**
- * [PROP-20] Sets one property's value on the tasks, by the property's id (ADR 125 decision 5): a value of its type,
- * or null to clear it (a multi-select's own options too, [AGENT-16]); a multi-select's change otherwise is a delta.
- */
-export async function setPropertyValue(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; id: PropId; value: unknown }): Promise<void> {
-  const p = valueProperty(schema, input.id);
-  if (p.type === 'multi_select' && input.value !== null) return changeOption(tx, ctx, schema, { ids: input.ids, id: p.id, ...listDelta(input.value, p.name) });
-  await setPropertyValuesTx(tx, ctx, { property: p, ids: input.ids, value: input.value }); // R-321: every task live first; B-96
-}
-
 /**
  * What `updateTask` may change: the title, notes, dates and do time, the own Inbox and Someday
  * values (null inherits again, [DATA-31]) and custom properties by key. Never `status` ([AGENT-12]).
@@ -298,17 +195,17 @@ export type TaskUpdate = Omit<TaskPatch, 'status'> & Partial<Record<FlagField, b
   tags?: ListDelta | null;
 };
 
-/** A delta as written, or the refusal of a whole list ([AGENT-16]). */
-function listDelta(value: unknown, what: string): ListDelta {
-  const d = value as ListDelta | null;
-  const isList = (x: unknown) => x === undefined || (Array.isArray(x) && x.every((s) => typeof s === 'string'));
-  if (typeof d !== 'object' || d === null || Array.isArray(d) || !isList(d.add) || !isList(d.remove)) {
-    throw new CoreError(`Change ${what} with { add, remove }: a whole list would undo a change another device made meanwhile.`);
-  }
-  return d;
-}
-
 const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> => f !== 'status' && (CHECKED_TASK_FIELDS as readonly string[]).includes(f);
+
+/**
+ * [AGENT-16] Every tag of the tasks removed (`tags: null`, ADR 129): the rows each holds here, as stored (review F2 of
+ * effcfc5), read per `IN_CHUNK` with the rows it deletes (B-98), not per task. The tasks' own rows are read ahead already.
+ */
+async function clearTags(tx: Tx, ctx: CoreContext, ids: readonly string[]): Promise<void> {
+  const held = await tagsOfAll(ctx, ids);
+  await readAheadTx(tx, ctx, 'task_tag', ids.flatMap((id) => (held.get(id) ?? []).map((tag) => taskTagId(ctx, id, tag))));
+  for (const id of ids) await writeTagsTx(tx, ctx, { taskId: id, from: held.get(id) ?? [], to: [] });
+}
 
 /**
  * Changes one task's fields ([AGENT-12]). Completing goes through `completeTasks` and reopening

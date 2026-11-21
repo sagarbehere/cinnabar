@@ -8,7 +8,7 @@ import { msBetween } from './clock';
 import type { CoreContext } from './context';
 import { localValue, updateLocal } from './local-value';
 import type { EntryPlace } from './placement';
-import { liveTaskOrNull } from './tasks';
+import { liveTaskOrNull } from './live-tasks';
 
 /** [UI-90] Kept text older than this is dropped, not restored. */
 export const KEPT_TYPING_DAYS = 7;

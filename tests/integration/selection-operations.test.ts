@@ -14,9 +14,8 @@ import { addMockProperties, createTestCore, repeatStored, runOp, type TestCore }
 import { removeRepeat, setRepeat, skipOccurrence } from '../../packages/core/src/operations/repeats';
 import { seedNewAccount } from '../../packages/core/src/views';
 import { pinTaskAsView } from '../../packages/core/src/operations/views';
-import {
-  changeOption, changeTags, completeTasks, deleteTasks, dropTasks, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, setPropertyValue, updateTasks,
-} from '../../packages/core/src/operations/tasks';
+import { changeOption, changeTags, setPropertyValue } from '../../packages/core/src/operations/task-lists';
+import { completeTasks, deleteTasks, dropTasks, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, updateTasks } from '../../packages/core/src/operations/tasks';
 
 /** A selection of a parent and one subtask; the parent has another open subtask, the subtask one of its own. */
 interface Branch { t: TestCore; parent: string; chosen: string; ids: string[] }

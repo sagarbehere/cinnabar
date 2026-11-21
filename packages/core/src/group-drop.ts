@@ -8,7 +8,7 @@ import { inheritChain } from './inherited-under';
 import { ownValueOf } from './own-values';
 import { chainUp } from './tree';
 import type { QuickValues } from './quick-entry';
-import { setPropertyValuesTx } from './tasks';
+import { setPropertyValuesTx } from './task-values';
 import { isKnownOption } from './values';
 import type { Tx } from './tx';
 import type { CoreContext } from './context';

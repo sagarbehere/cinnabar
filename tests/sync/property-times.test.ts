@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { dateEditValue, dateValueGroup } from '../../packages/core/src/date-group';
 import { createProperty } from '../../packages/core/src/operations/properties';
-import { setPropertyValue } from '../../packages/core/src/operations/tasks';
+import { setPropertyValue } from '../../packages/core/src/operations/task-lists';
 import { readTask, runOp, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 

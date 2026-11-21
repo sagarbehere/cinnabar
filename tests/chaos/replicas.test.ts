@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkConverged, devicesOf, generator, LONG, openReplicas, randomTime, rounds, seedTotals, SEEDS, step, tallied, trashed, undoLast, type Device, type Random, type Replicas, type Tally } from './kit';
-import { completeTasks, createTask, deleteTasks, changeTags, moveTasks, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { completeTasks, createTask, deleteTasks, moveTasks, reopenTasks, updateTask } from '../../packages/core/src/operations/tasks';
+import { changeTags } from '../../packages/core/src/operations/task-lists';
 import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
 import { addMockProperties, liveTasks } from '../../packages/core/src/testing';
 

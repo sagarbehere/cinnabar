@@ -1,14 +1,17 @@
 // R-321 [AGENT-04]: every task operation given a task that isn't live (in the Trash, or deleted forever) refuses it before
-// writing anything, its tags, values and lists included. The operations are the module's own exports, so a new one is
-// on the list or exempt with a reason.
+// writing anything, its tags, values and lists included. The operations are the exports of the task modules, so a new
+// one is on the list or exempt with a reason.
 import { describe, expect, it } from 'vitest';
 import { asChanged } from '../changed';
 import { builtinViewId } from '../ids';
 import { addMockProperties, createTestCore, optionId, propertyIdOf, type TestCore } from '../testing';
 import { inTx } from '../tx';
 import { seedNewAccount } from '../views';
-import * as ops from './tasks';
+import * as listOps from './task-lists';
+import * as taskOps from './tasks';
 import { purgeTask } from './trash';
+
+const ops = { ...taskOps, ...listOps };
 
 /** Operations that take no existing task, with the reason. */
 const EXEMPT: Record<string, string> = {

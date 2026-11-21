@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { UndoStack } from '../../packages/core/src/commands/undo';
 import { undoable } from '../../packages/core/src/commands/undoable';
 import { findCycles } from '../../packages/core/src/cycles';
-import { listTrash } from '../../packages/core/src/tasks';
+import { listTrash } from '../../packages/core/src/trash';
 import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { CoreError } from '../../packages/core/src/context';

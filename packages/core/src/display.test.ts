@@ -1,7 +1,8 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { displayFilter, displayOutline, drawnBranches, withHeld, type OutlineItem } from './display';
-import { queryOutlineMarked, queryTasks } from './query';
+import { queryOutlineMarked } from './outline';
+import { queryTasks } from './query';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
 import { addMockProperties, childTitles, createTestCore, fixedClock, optionId, writtenElsewhere } from './testing';

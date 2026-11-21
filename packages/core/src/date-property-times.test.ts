@@ -6,11 +6,11 @@ import { dateEditValue, dateValue, dateValueGroup, editedDateValue, timedValuePr
 import { taskPropId } from './ids';
 import { maintenance } from './maintenance';
 import { changePropertyType, createProperty, updateProperty } from './operations/properties';
-import { setPropertyValue } from './operations/tasks';
-import { queryOutlineMarked } from './query';
+import { setPropertyValue } from './operations/task-lists';
+import { queryOutlineMarked } from './outline';
 import { selectionSummary } from './selection-summary';
 import { compareSortValues } from './sort-values';
-import { valueProblem } from './tasks';
+import { valueProblem } from './task-values';
 import { fixedClock, liveTasks, runOp, storedRows, testCore, writtenElsewhere, type TestCore } from './testing';
 
 // [PROP-27] ADR 200 decision 16: a date property's value with a time, fixed like a deadline's. The clock is in Stockholm,

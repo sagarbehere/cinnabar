@@ -5,17 +5,15 @@ import { propertyByKey, getTask } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx, type ChangeSet } from '../tx';
 import { addMockProperties, childTitles, countQueries, createTestCore, liveTasks, MANY_WRITES_MS, optionId, OTHER_DEVICE, readTask, storedRows, type TestCore, runOp, writtenElsewhere } from '../testing';
-import { addTagTx, removeTagTx } from '../tasks';
+import { addTagTx, removeTagTx } from '../task-tags';
 import { MAX_DEPTH, TOO_DEEP } from '../tree';
 import { setInherited } from './settings';
 import { renameTag } from './tags';
 import { asChanged } from '../changed';
 import { taskTagId, builtinViewId } from '../ids';
 import { seedNewAccount } from '../views';
-import {
-  changeOption, changeTags, completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, setPropertyValue, updateTask, updateTasks,
-  type Completed, type CreateTask, type CreatedTask, type ListChange, type SubtaskChoice, type TaskUpdate,
-} from './tasks';
+import { changeOption, changeTags, setPropertyValue, type ListChange } from './task-lists';
+import { completeTasks, createTask, deleteTasks, dropTasks, editTaskInRow, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, updateTask, updateTasks, type Completed, type CreateTask, type CreatedTask, type SubtaskChoice, type TaskUpdate } from './tasks';
 import { createProperty, renamePropertyKey, updateProperty } from './properties';
 import { maintenance } from '../maintenance';
 import { createView, pinTaskAsView } from './views';

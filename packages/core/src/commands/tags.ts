@@ -4,7 +4,7 @@ import { CoreError } from '../context';
 import { deleteTag, renameTag, type RenamedTag } from '../operations/tags';
 import { plural } from '../plural';
 import { tagUsage } from '../tags';
-import { normalizeTagOrThrow } from '../tasks';
+import { normalizeTagOrThrow } from '../task-tags';
 import { ui, type Add } from './kit';
 import type { CommandContext } from './registry';
 import { undoable } from './undoable';

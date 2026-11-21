@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { taskOptionId, taskPropId } from './ids';
 import { maintenance } from './maintenance';
 import { changePropertyType, deleteProperty, updateProperty } from './operations/properties';
-import { changeOption } from './operations/tasks';
+import { changeOption } from './operations/task-lists';
 import { ownValues } from './own-values';
 import { optionUsers, propertyUsage } from './properties';
 import { propertyByKey, type Schema } from './query';
 import { inTx } from './tx';
-import { deleteTaskTx } from './tasks';
+import { deleteTaskTx } from './trash';
 import { addMockProperties, optionId, readTask, storedRows, testCore, type TestCore, writtenElsewhere, runOp } from './testing';
 import { revert } from './undo-rows';
 

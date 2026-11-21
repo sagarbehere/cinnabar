@@ -91,21 +91,7 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
     return c.op === 'is_empty' ? empty : `(NOT ${empty})`;
   }
 
-  if (multi) {
-    const each = `json_each(${col})`;
-    switch (c.op) {
-      case 'contains':
-        return `EXISTS (SELECT 1 FROM ${each} WHERE value = ${bind(c.value)})`;
-      case 'has_any':
-        return values().length ? `EXISTS (SELECT 1 FROM ${each} WHERE value IN (${list()}))` : '0';
-      case 'has_all':
-        return values().length ? `(${values().map((v) => `EXISTS (SELECT 1 FROM ${each} WHERE value = ${bind(v)})`).join(' AND ')})` : '1';
-      case 'has_none':
-        return values().length ? `(NOT EXISTS (SELECT 1 FROM ${each} WHERE value IN (${list()})))` : '1';
-      default:
-        throw new Error(`"${c.op}" is not valid for ${field.alias}`);
-    }
-  }
+  if (multi) return multiSql(c, field, bind);
 
   if (field.type === 'date' || field.type === 'timestamp') {
     return dateSql(c, field, ctx, bind);
@@ -138,6 +124,25 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
       return values().length ? `(${col} IS NULL OR ${col} NOT IN (${list()}))` : '1';
     case 'contains':
       return `(instr(lower(${col}), lower(${bind(c.value)})) > 0)`;
+    default:
+      throw new Error(`"${c.op}" is not valid for ${field.alias}`);
+  }
+}
+
+/** A condition on a list (tags, a multi-select): whether it holds a value, any, all or none of a list. */
+function multiSql(c: Condition, field: FieldInfo, bind: Bind): string {
+  const each = `json_each(${quoteIdent(field.name)})`;
+  const values = c.value as Literal[];
+  const list = () => values.map(bind).join(', ');
+  switch (c.op) {
+    case 'contains':
+      return `EXISTS (SELECT 1 FROM ${each} WHERE value = ${bind(c.value)})`;
+    case 'has_any':
+      return values.length ? `EXISTS (SELECT 1 FROM ${each} WHERE value IN (${list()}))` : '0';
+    case 'has_all':
+      return values.length ? `(${values.map((v) => `EXISTS (SELECT 1 FROM ${each} WHERE value = ${bind(v)})`).join(' AND ')})` : '1';
+    case 'has_none':
+      return values.length ? `(NOT EXISTS (SELECT 1 FROM ${each} WHERE value IN (${list()})))` : '1';
     default:
       throw new Error(`"${c.op}" is not valid for ${field.alias}`);
   }

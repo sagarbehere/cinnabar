@@ -1,33 +1,28 @@
-// A task into a view ([DROP-01]–[DROP-07], [DROP-10], [DROP-11], [CMD-10]): whether a view can take one, and
-// the writers that make it match: a drop or "Move to…", and a task created there. Both write what `afterRules`
-// makes of the rules, after the move a rule makes (ADR 158).
-import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, compileFilter, isDateField, normalizeTag, type Change, type Filter, type PropId, type TaskRow } from '@cinnabar/filter';
-import { CoreError, type CoreContext } from './context';
-import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
-import { inheritedFieldNames } from './inherited-fields';
-import { changedOwnValues, ownValues, type OwnValues } from './own-values';
-import { decodedTasksOf, findPropertyByKey, getTask, propertyByKey, tasksViewFor, type DecodedTask, type Schema } from './query';
-import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-options';
-import { afterRules, parentAfter } from './rule-changes';
-import {
-  newTaskGroups,
-  addTagTx, checkedTag, completeTaskTx, createTaskTx, validatePatch, liveRowsAheadTx, moveTaskTx, moveTasksTx, completionQuestion, ownValueTx, propertyWrite, removeTagTx, reopenTaskTx, NO_SUCH_TASK, setPropertyTx, setStatusesTx, updateTasksTx,
-  type CompletionChoice, type MoreColumns, type NewTask, type SubtaskChoice, type TaskPatch,
-} from './tasks';
-import { flagColumn, type SettledFlags } from './move-flags';
-import { movingBlock } from './ordering';
-import { inheritChain } from './inherited-under';
-import { newTaskRepeat, typedRepeatColumns, orRefuse, type NewTaskInput, type Planned, type PlannedRepeat } from './typed-repeat';
-import type { CopyEdits, Tx } from './tx';
+// A task into a view ([DROP-01]): whether a view can take one, and the writer that makes it match, a drop or
+// "Move to…". It writes what `afterRules` makes of the rules, after the move a rule makes. A task created in a view
+// is `new-task-in-view.ts`.
+import { compileFilter, normalizeTag, type Change, type Filter, type PropId, type TaskRow } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
+import { CoreError, type CoreContext } from './context';
+import { readAheadTx } from './chunks';
 import { repeatingCompletionsTx } from './completions';
 import { editedGroups } from './date-group';
-import { listGroupingOf } from './grouping';
-import { shownDate } from './shown-date';
-import { readAheadTx } from './chunks';
+import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { groupBy } from './group-by';
-import { withGroupOption, type EntryGroupValue } from './group-drop';
 import { taskPropId, taskTagId } from './ids';
+import { liveRowsAheadTx, NO_SUCH_TASK } from './live-tasks';
+import { flagColumn, type SettledFlags } from './move-flags';
+import { movingBlock } from './ordering';
+import { changedOwnValues, ownValues, type OwnValues } from './own-values';
+import { passedDown, passedDownAll } from './passed-down';
+import { decodedTasksOf, findPropertyByKey, getTask, propertyByKey, tasksViewFor, type DecodedTask, type Schema } from './query';
+import { afterRules, parentAfter } from './rule-changes';
+import { ruledFlags } from './ruled-flags';
+import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-options';
+import { addTagTx, checkedTag, removeTagTx } from './task-tags';
+import { ownValueTx, propertyWrite } from './task-values';
+import { completeTaskTx, completionQuestion, moveTaskTx, moveTasksTx, reopenTaskTx, setPropertyTx, setStatusesTx, updateTasksTx, validatePatch, type CompletionChoice, type SubtaskChoice, type TaskPatch } from './tasks';
+import type { CopyEdits, Tx } from './tx';
 import { viewBranch } from './view-branch';
 import { viewNeedsRepair, type View } from './views';
 
@@ -37,39 +32,6 @@ export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): bool
   // checked, not caught (ADR 052), so a real error isn't mistaken for one.
   if (viewBranch(schema, view)?.state === 'gone' || viewNeedsRepair(schema, view)) return false;
   return newTaskPlan(schema, view, blankTaskRow(ctx)).ok;
-}
-
-/**
- * [CMD-29] Where a new top-level task lands in a view: its parent (null: the top level) and, in a grouped view, its group:
- * a date's day ('': no date), or a choice property's option ('': none; ADR 212).
- */
-export interface NewTaskPlace {
-  parent: string | null;
-  /** Absent in a view grouped by neither. */
-  group?: string;
-}
-
-/**
- * [CMD-29] [INV-11] [VIEW-18] Where a new top-level task lands in this view, as `createTask` makes it there: the parent the
- * view's rules give it (a task's pinned view: that task), and in a view grouped by a date the day its rules give it
- * (Upcoming: tomorrow), so the entry row opens where Enter puts its task. A view that takes no tasks: the top level.
- */
-export async function newTaskPlace(ctx: CoreContext, schema: Schema, view: View): Promise<NewTaskPlace> {
-  if (!isDropTarget(ctx, schema, view)) return { parent: null };
-  const changes = await newTaskChanges(ctx, schema, { view, task: { title: '' } });
-  const parent = parentAfter(changes, null);
-  const grouping = listGroupingOf(view, schema.filter); // R-505: one reading of the grouping, the list's
-  if (!grouping) return { parent };
-  const { values } = await planNewTask(ctx, schema, { input: { title: '' }, changes });
-  if ('property' in grouping) { // [VIEW-18] ADR 212: the option its rules set (a view's own add rule, say), as `createTask` writes it
-    const set = values.props?.[grouping.property];
-    return { parent, group: typeof set === 'string' && grouping.options.includes(set) ? set : '' }; // `knownOptionIds`, [DATA-12]
-  }
-  const field = grouping.date;
-  // [DATA-31] as tasks_v reads it: its own date if set, else what its parent passes down
-  const own = shownDate(newTaskGroups(values, ctx.clock), field, ctx.clock.timeZone);
-  const day = own ?? shownDate(await passedDown(ctx, schema, values.parentId ?? null), field, ctx.clock.timeZone);
-  return { parent, group: day?.day ?? '' };
 }
 
 /** Which of these tasks match a filter, in SQL: what is stored, not a row as loaded. */
@@ -166,41 +128,6 @@ async function writeOwn(
   }
 }
 
-/**
- * The yes/no fields of a drop: the ones its rules name (`decided`: their values, for the move to write), what the
- * task holds once the move has written its own (`after`), and the rules' values with every field they don't
- * name left as the move left it (`keep`): each written once, by the move or after it.
- */
-function ruledFlags(schema: Schema, changes: readonly Change[]) {
-  const named = new Set(changes.map((c) => c.field));
-  const builtin = FLAG_FIELDS.filter((f) => named.has(f));
-  const props = schema.properties.filter((p) => p.type === 'boolean');
-  const yes = (v: unknown) => (typeof v === 'boolean' ? v : null);
-  return {
-    decided: (own: OwnValues): SettledFlags => ({
-      task: Object.fromEntries(builtin.map((f) => [f, yes(own[f])])),
-      props: new Map(props.filter((p) => named.has(p.key)).map((p): [PropId, boolean | null] => [p.id, yes(own.props[p.key])])),
-    }),
-    after: (own: OwnValues, written: SettledFlags | null): OwnValues => {
-      const out = { ...own, tags: [...own.tags], props: { ...own.props } } as OwnValues & Record<string, unknown>;
-      for (const [f, v] of Object.entries(written?.task ?? {})) if (v === null || v === undefined) delete out[f]; else out[f] = v;
-      for (const p of props) {
-        if (!written?.props.has(p.id)) continue;
-        const v = written.props.get(p.id);
-        if (v === null || v === undefined) delete out.props[p.key]; else out.props[p.key] = v;
-      }
-      return out;
-    },
-    keep: (now: OwnValues, was: OwnValues): OwnValues => {
-      const out = { ...now, tags: [...now.tags], props: { ...now.props } } as OwnValues & Record<string, unknown>;
-      const w = was as OwnValues & Record<string, unknown>;
-      for (const f of FLAG_FIELDS) if (!named.has(f)) { if (w[f] === undefined) delete out[f]; else out[f] = w[f]; }
-      for (const p of props) if (!named.has(p.key)) { if (was.props[p.key] === undefined) delete out.props[p.key]; else out.props[p.key] = was.props[p.key]; }
-      return out;
-    },
-  };
-}
-
 /** [TREE-11] [CMD-26] A rule that completes or reopens goes through the completion writers (ADR 131); [DROP-13] a completion planned plain (D135). */
 async function writeStatus(tx: Tx, ctx: CoreContext, row: TaskRow, status: string | null | undefined): Promise<void> {
   if (status === 'done' && row.status !== 'done') await completeTaskTx(tx, ctx, row.id, { plain: true });
@@ -251,15 +178,18 @@ export async function applyViewToTasksTx(
   const moved = await moveInBlocksTx(tx, ctx, own); // B-103
   for (const p of own) await finishChangesTx(tx, ctx, schema, { planned: p, written: moved.get(p.row.id) ?? null, reads });
   for (const p of planned) if (repeating.has(p.row.id)) await completeTaskTx(tx, ctx, p.row.id, { copy: await copyEditsTx(tx, ctx, schema, p) });
-  const results: ViewApplyResult[] = plans.map(({ taskId, plan }) => {
-    if (!plan.ok) return { taskId, outcome: 'failed', changes: [], message: plan.reason };
-    if (plan.alreadyMatches) return { taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` };
-    return { taskId, outcome: 'changed', changes: changesOf(taskId, plan.changes) };
-  });
+  const results = plans.map(({ taskId, plan }) => applyResult(view, taskId, plan, changesOf));
   // [TREE-11] With "all", the open subtasks the question named, each once: a task's own walk would reach a dropped
   // subtask of a dropped task a second time (R-317; ADR 157 refuses that write).
   if (input.subtasks === 'all') await setStatusesTx(tx, ctx, choice?.openSubtasks ?? [], 'done'); // B-85: read together
   return results;
+}
+
+/** What a drop did to one task, for its toast: the changes its rules made, or why it already matched or failed. */
+function applyResult(view: View, taskId: string, plan: ReturnType<typeof planViewRules>, changesOf: (taskId: string, changes: Change[]) => Change[]): ViewApplyResult {
+  if (!plan.ok) return { taskId, outcome: 'failed', changes: [], message: plan.reason };
+  if (plan.alreadyMatches) return { taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` };
+  return { taskId, outcome: 'changed', changes: changesOf(taskId, plan.changes) };
 }
 
 /** Whether a task's rules complete it now: they set it done, and it is open. */
@@ -329,101 +259,4 @@ async function completionChoice(
   const completes = (p: (typeof plans)[number]): boolean => p.row.status === 'open' && p.plan.ok && !p.plan.alreadyMatches
     && p.plan.changes.some((c) => c.field === 'status' && c.action === 'set' && c.value === 'done');
   return completionQuestion(ctx, plans.filter(completes).map((c) => ({ id: c.taskId, title: c.row.title })), taskIds);
-}
-
-/**
- * What a new task gets in a view: the view's add rules' changes ([DROP-01], [CMD-10]), less those for fields the input
- * sets ([CMD-42]); a new subtask keeps the parent it was created under ([CMD-19]).
- */
-export async function newTaskChanges(ctx: CoreContext, schema: Schema, into: { view: View; task: NewTask; keepParent?: boolean }): Promise<Change[]> {
-  const { view, task: input } = into;
-  const parentId = input.parentId ?? null;
-  const blank: TaskRow = {
-    ...blankTaskRow(ctx, parentId), title: input.title,
-    ancestor_ids: parentId ? [parentId, ...(schema.invert.ancestorIdsOf(parentId) ?? [])] : [],
-    ...(await passedDown(ctx, schema, parentId)),
-  };
-  const plan = newTaskPlan(schema, view, blank); // [DROP-12] explicit rules even when it already matches
-  // A subtask, or a task created below another ([CMD-22]), keeps the parent it was created under.
-  // [CMD-42] Fields the input sets (typed in quick entry) win over the view's rules; its tags stay.
-  const typed = new Set<string>([...Object.keys(input).filter((k) => (input as unknown as Record<string, unknown>)[k] !== undefined), ...Object.keys(input.props ?? {})]);
-  const typedTags = new Set(input.tags ?? []);
-  return (plan.ok ? plan.changes : [])
-    .filter((c) => (parentId === null && !into.keepParent) || c.field !== 'parent_id')
-    .filter((c) => c.field === 'tags' || c.field === 'parent_id' || !typed.has(c.field))
-    .filter((c) => c.field !== 'tags' || c.action !== 'remove' || !typedTags.has(c.value as string));
-}
-
-
-/**
- * Makes a new task with the values the view's `changes` give it ([DROP-01]), and [CMD-60] its repeat planned over them
- * (ADR 204 decision 9), in its one insert; `repeat`, the repeat it got as shown.
- */
-export async function makeNewTaskTx(
-  tx: Tx, ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[]; group?: EntryGroupValue | undefined },
-): Promise<{ id: string; repeat?: string }> {
-  const { values, repeat } = await planNewTask(ctx, schema, w);
-  if (!repeat) return { id: await createTaskTx(tx, ctx, schema, values) };
-  const planned = orRefuse(repeat);
-  const moreColumns: MoreColumns = (_stored, groups) => typedRepeatColumns(groups, planned, ctx.clock);
-  return { id: await createTaskTx(tx, ctx, schema, { ...values, moreColumns }), repeat: planned.phrase };
-}
-
-/** A new task's values after the view's `changes` ([DROP-01]), and [CMD-60] its typed repeat planned over them, or the refusal. */
-export async function planNewTask(
-  ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[]; group?: EntryGroupValue | undefined },
-): Promise<{ values: NewTask; repeat?: Planned<PlannedRepeat> }> {
-  const { repeat, ...typed } = w.input;
-  const values = await newTaskValues(ctx, schema, typed, w);
-  if (!repeat) return { values };
-  return { values, repeat: await newTaskRepeat(ctx, { typed, values, repeat, passed: await passedDown(ctx, schema, values.parentId ?? null) }) };
-}
-
-/**
- * [DATA-31] What a child of `parentId` inherits, as stored now: its parent's values of the inherited fields
- * (`tasks_v`); nothing at the top level. The writers read it when they write; the planner has the schema's
- * `inheritedUnder`, the same rule (ADR 158).
- */
-export async function passedDown(ctx: CoreContext, schema: Schema, parentId: string | null): Promise<Record<string, unknown>> {
-  return (await passedDownAll(ctx, schema, [parentId])).get(parentId) ?? {};
-}
-
-/** `passedDown` of each of `parentIds`, read in one scoped `tasks_v` query per `IN_CHUNK` (B-99), by parent; none for the top level. */
-async function passedDownAll(ctx: CoreContext, schema: Schema, parentIds: readonly (string | null)[]): Promise<Map<string | null, Record<string, unknown>>> {
-  const ids = [...new Set(parentIds.filter((p): p is string => p !== null))];
-  const out = new Map<string | null, Record<string, unknown>>();
-  for (const parent of await decodedTasksOf(ctx, schema, ids)) {
-    // A child of a task in or below a loop, or past MAX_DEPTH, inherits nothing ([TREE-08]): `inheritChain`'s cut (review F1 of e548a94).
-    const inherits = inheritChain(parent.id, parent.ancestor_ids).length > 0;
-    // R-431: an inherited date comes whole, its time, zone and instant with it, as `tasks_v` carries it down
-    const columns = (f: string) => (isDateField(f) ? [f, ...Object.values(DATE_GROUPS[f])] : [f]);
-    out.set(parent.id, inherits ? Object.fromEntries(inheritedFieldNames(schema).flatMap(columns).map((c) => [c, parent[c] ?? null])) : {});
-  }
-  return out;
-}
-
-/**
- * [CMD-42] [DATA-31] A new task's values: what was typed, then its view's rules (none outside a view), then [CMD-29] its
- * entry row's group's option (`group`, `withGroupOption`). A typed
- * multi-select option adds to what the task would show where it ends up, as an added option does on every
- * path (ADR 084, ADR 158); a cleared list keeps the tags typed.
- */
-async function newTaskValues(
-  ctx: CoreContext, schema: Schema, input: NewTask, { changes, group }: { changes: readonly Change[]; group?: EntryGroupValue | undefined },
-): Promise<NewTask> {
-  const parentId = parentAfter(changes, input.parentId ?? null);
-  const isList = (key: string) => findPropertyByKey(schema, key, { flagged: false })?.type === 'multi_select';
-  const typed = Object.entries(input.props ?? {});
-  const adds = typed.filter(([k]) => isList(k)).flatMap(([field, v]) => (v as string[] | null ?? []).map((value): Change => ({ field, action: 'add', value })));
-  const own: OwnValues = { tags: [...(input.tags ?? [])], props: Object.fromEntries(typed.filter(([k]) => !isList(k))) };
-  const passed = await passedDown(ctx, schema, parentId);
-  const next = afterRules({ own, parentId, shown: { id: '(new task)', status: 'open' } }, [...changes, ...adds], schema, passed);
-  const flags = Object.fromEntries(FLAG_FIELDS.flatMap((f) => (next.own[f] === undefined ? [] : [[f, next.own[f]]])));
-  const dates = Object.fromEntries(DATE_FIELDS.flatMap((f) => (next.own[f] === undefined ? [] : [[f, next.own[f]]])));
-  return {
-    ...input, ...dates, ...flags, ...next.fields,
-    ...(next.parent !== undefined ? { parentId: next.parent } : {}),
-    tags: [...new Set([...(input.tags ?? []), ...next.own.tags])],
-    props: withGroupOption(next.own.props, group, passed), // [CMD-29] the entry row's group, after the rules
-  };
 }
