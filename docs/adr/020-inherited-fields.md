@@ -1,6 +1,6 @@
 # 020. Inherited fields; the Inbox, Anytime and Someday as plain filters; an "All tasks" view
 
-- Status: accepted (by owner, 2026-09-27); its migration removed by ADR 037; amended by ADR 031 (no This week view, so All tasks is ⌘7; linked 2026-10-15, R-33)
+- Status: accepted (by owner, 2026-09-27); its migration removed by ADR 037; amended by ADR 031 (no This week view, so All tasks is ⌘7; linked 2026-10-15, R-33); amended by ADR 216 (a decision takes a task out of the Inbox for good)
 - Date: 2026-09-27
 - Supersedes: parts of ADR 019 (the "processing" rules, and the Inbox flag as a per-task value)
 

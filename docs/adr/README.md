@@ -21,7 +21,7 @@
 | [017](017-phase-1-storage-and-dependencies.md) | Phase 1 storage: plain-SQL tasks_v, runtime dependencies | accepted; amended by 059 |
 | [018](018-phase-2-ui-dependencies.md) | Phase 2 UI stack and dependencies (Vite 7 for Histoire) | accepted; amended by 109 |
 | [019](019-inbox-flag-and-view-membership.md) | The Inbox is an explicit flag; Today includes due and deadline; leaving tasks linger with a countdown | accepted; partly superseded by 020, amended by 021, 025, 036 and 037 |
-| [020](020-inherited-fields.md) | Inherited fields; Inbox, Anytime and Someday as plain filters; All tasks view | accepted; amended by 037; amended by 031 |
+| [020](020-inherited-fields.md) | Inherited fields; Inbox, Anytime and Someday as plain filters; All tasks view | accepted; amended by 037; amended by 031; amended by 216 |
 | [021](021-edits-linger.md) | Edited tasks linger too; the countdown pauses only while editing | accepted; amended by 025 and 036 |
 | [022](022-date-library-for-the-calendar.md) | `@internationalized/date` for the date picker's calendar | accepted; amended by 072 |
 | [023](023-views-show-only-their-matches.md) | Views show only what their filter matches; parents show their open subtasks | accepted |
@@ -217,6 +217,7 @@
 | [213](213-the-relay-wakes-the-ios-app-with-a-content-free-push.md) | The relay wakes the iOS app with a content-free push when the account changes | proposed |
 | [214](214-sealed-reminders-the-relay-sends-web-reminders-it-cannot-read.md) | Sealed reminders: the relay sends the web app's reminders at their time, unable to read them | proposed |
 | [215](215-a-formatter-and-comments-that-explain-the-code.md) | A formatter, and comments that explain the code rather than its history | accepted |
+| [216](216-a-decision-takes-a-task-out-of-the-inbox-and-someday.md) | A decision about a task takes it out of the Inbox for good; a do date and Someday exclude each other | accepted |
 
 ## Rules
 

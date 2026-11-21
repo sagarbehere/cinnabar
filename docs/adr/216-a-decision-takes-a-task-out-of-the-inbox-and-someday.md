@@ -1,0 +1,42 @@
+# 216. A decision about a task takes it out of the Inbox for good; a do date and Someday exclude each other
+
+- Status: **accepted (by owner, 2026-11-21, in conversation: "let's do all three")**, after the owner found that a task moved out of the Inbox keeps its flag
+- Date: 2026-11-21
+- Amends: ADR 020 (a task leaving the Inbox through its fields only, the flag kept, so that removing the date brings it back; a drag to Anytime leaving an Inbox task as it is)
+
+## Context
+
+The Inbox is a flag, `inbox` (ADR 019, [DATA-28]), inherited by subtasks (ADR 020). Since ADR 020 a task leaves the Inbox *view* through its fields: a do date, a tag or Someday takes it out of the view's filter (`open & inbox & no do & no tags & !someday`), while its flag stays on. Removing the date again brings it back to the Inbox, "because nothing was decided about it after all". Dragging an Inbox task to Anytime changes nothing ([DROP-05]: it already matches Anytime). The flag goes only with *Mark processed* ([CMD-18]) or a move under a parent that isn't in the Inbox ([TREE-15]).
+
+In use (the owner, 2026-11-21): a task dragged or moved out of the Inbox keeps the flag, which reads wrong. The person decided about it, yet it still counts as unprocessed, *Mark processed* is offered on it in Today (ADR 195), and it comes back to the Inbox if its date is ever cleared. Someday has the same gap: a Someday task dropped on Today gets today's date and keeps `someday`, so it shows in both Today and Someday (Today's only rule sets the do date).
+
+ADR 020 replaced ADR 019's per-task processing rules because flags set and cleared task by task broke subtrees: a parent dropped on the Inbox left its subtasks unflagged, and clearing on the way out had to walk the subtree. Inheritance fixed that, and stays: each rule below writes only the moved or edited task's own value, and its subtasks follow by inheritance.
+
+## Decision
+
+1. **A move processes a task.** A drop or *Move to…* onto a view sets the task's own `inbox` to no when its effective `inbox` is yes, unless the view's effective rules ([DROP-03]: explicit and inferred) set `inbox` to yes (the Inbox; a view of the person's own that requires `inbox`). This holds when the task already matches the view: an Inbox task dropped on Anytime is processed and leaves the Inbox, where [DROP-05] made that drop a no-op. Moves among the Inbox's own tasks change nothing.
+2. **A decision about a task processes it.** A change that gives a task a do date, adds a tag or sets Someday also sets its own `inbox` to no when its effective `inbox` is yes, whichever way it is made: the side pane, the pickers and chips, the palette, quick entry and the entry row (a task created with a do date or a tag is created processed), a drop's rules, inversion, the agent. The flag then means one thing: not looked at since it was captured. Clearing the date or the last tag later leaves the task processed, in Anytime. Undo reverts the flag with the change that set it, so a decision undone at once puts the task back in the Inbox.
+3. **A do date and Someday exclude each other.** A change that gives a task a do date sets its own `someday` to no when its effective `someday` is yes; a change that sets Someday clears its own do date (the date with its time, as a date group moves whole, ADR 200 decision 2), as dropping on Someday already does. A task is never in both Today or Upcoming and Someday.
+4. **What isn't a decision:** an import, which restores the file as it is ([VIEW-13]); a done copy, which keeps the occurrence as it was ([DATA-57]); a series moving forward, which re-dates a task already decided ([DATA-17]); a repair (`maintenance()`). These write fields without the rules above.
+5. **In the same step, as one change.** The extra writes are the same operation's: written with the change, signed as it is, listed in a drop's toast ([DROP-09]: `inbox → no`, `someday → no`), undone by the same Undo ([DROP-10]). Only the changed columns are written (§4 rule 1), and the task's own value only, so its subtasks follow by inheritance.
+6. **One owner, in core.** One function decides the extra writes from what a step changes, called wherever core writes a do date, a tag or `someday` and in the drop path, so no entry point can skip it; its unit tests walk each entry point and each exception.
+7. **Existing data is left as it is.** A task that carries the flag beside a do date or a tag today is processed by its next decision or *Mark processed*, which ADR 195 still offers on it; nothing is written at start-up (§4 rule 4).
+
+## Where this lives
+
+Core: the rule's one function, beside the task writes (`packages/core/src/tasks.ts`, `task-tags.ts`, `task-values.ts`) and the drop (`into-view.ts`); its row in `docs/owners.md`. Spec: [VIEW-12] rewritten (how a task leaves the Inbox), [DROP-05] (the exception for a drop that processes), [DATA-28] (what the flag means), new [DATA-] IDs for decisions 1–4, [CMD-18] and [TREE-15] checked against the new wording, [AGENT-10] (the agent's creation follows decision 2). Tests: the tests naming [VIEW-12], [DROP-05] and [TREE-15] (`git grep -n '\[VIEW-12\]'`), changed with the spec; new unit tests per entry point; a two-replica test for the new writes (§4 rule 10).
+
+## Sync impact
+
+The new writes are `inbox` and `someday` on the task changed (and `do_date` with its time for decision 3), from the device making the change, in the same step. Each is a whole column merged by the later write, as today. Two devices deciding about the same task offline both write no, which agree. A device setting `inbox` to yes while another gives the task a date: the later write wins for each column, as for any two edits of one field; nothing reads one column and writes another back.
+
+## Consequences
+
+- The Inbox empties as tasks are dealt with, by any route, and stays empty of them; Undo is the way back.
+- Removing a date no longer returns a task to the Inbox: the safety net ADR 020 chose is gone, by the owner's choice.
+- A Someday task given a date leaves Someday; a dated task put in Someday loses its date.
+- *Mark processed* remains for a task that belongs in Anytime as it is.
+
+## Revisit if
+
+Tasks given a decision by mistake are lost from sight because they no longer return to the Inbox.
