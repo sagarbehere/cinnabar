@@ -1,9 +1,9 @@
 // A task created in a view ([CMD-10]): where it lands, the changes the view's add rules make, and its values and
 // typed repeat planned over them, written in its one insert.
-import { DATE_FIELDS, FLAG_FIELDS, type Change, type TaskRow } from '@cinnabar/filter';
+import { applyChanges, DATE_FIELDS, FLAG_FIELDS, type Change, type TaskRow } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { blankTaskRow, newTaskPlan } from './drop-rules';
-import { decisionChanges, requiredOf, type DecidedField, type Held } from './decisions';
+import { decisionChanges, repeatDecision, typedAsks, viewDecisions, type Held } from './decisions';
 import { withGroupOption, type EntryGroupValue } from './group-drop';
 import { listGroupingOf } from './grouping';
 import { isDropTarget } from './into-view';
@@ -57,12 +57,7 @@ export async function newTaskPlace(ctx: CoreContext, schema: Schema, view: View)
 export async function newTaskChanges(ctx: CoreContext, schema: Schema, into: { view: View; task: NewTask; keepParent?: boolean }): Promise<Change[]> {
   const { view, task: input } = into;
   const parentId = input.parentId ?? null;
-  const blank: TaskRow = {
-    ...blankTaskRow(ctx, parentId), title: input.title,
-    ancestor_ids: parentId ? [parentId, ...(schema.invert.ancestorIdsOf(parentId) ?? [])] : [],
-    ...(await passedDown(ctx, schema, parentId)),
-  };
-  const plan = newTaskPlan(schema, view, blank); // [DROP-12] explicit rules even when it already matches
+  const plan = newTaskPlan(schema, view, await newTaskBlank(ctx, schema, input)); // [DROP-12] explicit rules even when it already matches
   // A subtask, or a task created below another ([CMD-22]), keeps the parent it was created under.
   // [CMD-42] Fields the input sets (typed in quick entry) win over the view's rules; its tags stay.
   const typed = new Set<string>([...Object.keys(input).filter((k) => (input as unknown as Record<string, unknown>)[k] !== undefined), ...Object.keys(input.props ?? {})]);
@@ -71,6 +66,16 @@ export async function newTaskChanges(ctx: CoreContext, schema: Schema, into: { v
     .filter((c) => (parentId === null && !into.keepParent) || c.field !== 'parent_id')
     .filter((c) => c.field === 'tags' || c.field === 'parent_id' || !typed.has(c.field))
     .filter((c) => c.field !== 'tags' || c.action !== 'remove' || !typedTags.has(c.value as string));
+}
+
+/** A new task as a view's add rules see it: blank but for its title, under the parent it is created under, with what that passes down. */
+async function newTaskBlank(ctx: CoreContext, schema: Schema, input: NewTask): Promise<TaskRow> {
+  const parentId = input.parentId ?? null;
+  return {
+    ...blankTaskRow(ctx, parentId), title: input.title,
+    ancestor_ids: parentId ? [parentId, ...(schema.invert.ancestorIdsOf(parentId) ?? [])] : [],
+    ...(await passedDown(ctx, schema, parentId)),
+  };
 }
 
 /**
@@ -98,12 +103,18 @@ export interface NewTaskWith {
   group?: EntryGroupValue | undefined;
 }
 
-/** A new task's values after the view's `changes` ([DROP-01]), and [CMD-60] its typed repeat planned over them, or the refusal. */
+/**
+ * A new task's values after the view's `changes` ([DROP-01]) and what deciding about it writes ([DATA-63]), and [CMD-60] its
+ * typed repeat planned over them, or the refusal.
+ */
 export async function planNewTask(ctx: CoreContext, schema: Schema, w: NewTaskWith): Promise<{ values: NewTask; repeat?: Planned<PlannedRepeat> }> {
   const { repeat, ...typed } = w.input;
-  const values = await newTaskValues(ctx, schema, typed, w);
-  if (!repeat) return { values };
-  return { values, repeat: await newTaskRepeat(ctx, { typed, values, repeat, passed: await passedDown(ctx, schema, values.parentId ?? null) }) };
+  const { values, passed } = await newTaskValues(ctx, schema, typed, w);
+  if (!repeat) return { values: await decidedNewTask(ctx, schema, { typed, values, passed, w }) };
+  const planned = await newTaskRepeat(ctx, { typed, values, repeat, passed });
+  // [DATA-63] a repeat that dates the anchor of a task with no do date gives it one (ADR 216's amendment, point 5)
+  const dated = planned.ok ? repeatDecision({ do_date: values.do_date ?? null }, typedRepeatColumns(newTaskGroups(values, ctx.clock), planned.value, ctx.clock)) : [];
+  return { values: await decidedNewTask(ctx, schema, { typed, values, passed, w, dated }), repeat: planned };
 }
 
 /**
@@ -112,7 +123,7 @@ export async function planNewTask(ctx: CoreContext, schema: Schema, w: NewTaskWi
  * multi-select option adds to what the task would show where it ends up, as an added option does on every
  * path (ADR 084, ADR 158); a cleared list keeps the tags typed.
  */
-async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, w: Omit<NewTaskWith, 'input'>): Promise<NewTask> {
+async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, w: Omit<NewTaskWith, 'input'>): Promise<{ values: NewTask; passed: Readonly<Record<string, unknown>> }> {
   const { group } = w;
   const changes = [...(w.defaults ?? []), ...w.changes];
   const parentId = parentAfter(changes, input.parentId ?? null);
@@ -130,8 +141,35 @@ async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, w
     tags: [...new Set([...(input.tags ?? []), ...next.own.tags])],
     props: withGroupOption(next.own.props, group, passed), // [CMD-29] the entry row's group, after the rules
   };
-  const asked = [...typedAsks(input), ...(w.view ? requiredOf(schema, w.view.filter, blankTaskRow(ctx, parentId)) : [])];
-  return decidedNewTask(values, decisionChanges(heldNew(values, passed), [...changes, ...typedChanges(input)], { asked }));
+  return { values, passed };
+}
+
+/**
+ * [DATA-63] [DATA-64] A new task's values with what deciding about it writes over them: its own Inbox or Someday no, its
+ * do date cleared, from the view's changes, what was typed and a repeat's first do date (`dated`), but what the typed
+ * values ask for and what the view does: judged on a blank task as the view's rules leave it, so a value typed doesn't
+ * count ("buy milk #errand" typed in the Inbox stays there).
+ */
+async function decidedNewTask(
+  ctx: CoreContext, schema: Schema, d: { typed: NewTask; values: NewTask; passed: Readonly<Record<string, unknown>>; w: Omit<NewTaskWith, 'input'>; dated?: readonly Change[] },
+): Promise<NewTask> {
+  const { typed, values, w } = d;
+  const changes = [...(w.defaults ?? []), ...w.changes];
+  const extra = decisionChanges(heldNew(values, d.passed), [...changes, ...typedChanges(typed), ...(d.dated ?? [])], { asked: typedAsks(typed) });
+  if (!w.view) return decidedValues(values, extra);
+  const planned = applyChanges(await newTaskBlank(ctx, schema, typed), w.changes, schema.invert);
+  return decidedValues(values, viewDecisions(schema, w.view.filter, { planned, extra, rules: w.changes }));
+}
+
+/** A new task's values with the decision's changes (`kept`) written over them. */
+function decidedValues(values: NewTask, kept: readonly Change[]): NewTask {
+  const out: NewTask = { ...values };
+  for (const c of kept) {
+    if (c.field === 'inbox') out.inbox = false;
+    else if (c.field === 'someday') out.someday = false;
+    else Object.assign(out, { do_date: null, do_time: null });
+  }
+  return out;
 }
 
 /** [DATA-63] What a new task's typed or given values decide about it: a do date, its tags, Someday. */
@@ -141,21 +179,7 @@ const typedChanges = (input: NewTask): Change[] => [
   ...(input.someday === true ? [{ field: 'someday', action: 'set', value: true } as const] : []),
 ];
 
-/** [DATA-63] What a new task's typed or given values ask for themselves: `/inbox`, the agent's `inbox: true` (ADR 216's amendment). */
-const typedAsks = (input: NewTask): DecidedField[] => (input.inbox === true ? ['inbox'] : []);
-
 /** What a new task will hold, as `tasks_v` will read it: its own Inbox and Someday, else its parent's. */
 const heldNew = (values: NewTask, passed: Readonly<Record<string, unknown>>): Held => ({
   inbox: (values.inbox ?? passed.inbox) === true, someday: (values.someday ?? passed.someday) === true, dated: typeof values.do_date === 'string',
 });
-
-/** A new task's values with what its decision writes over them: its own Inbox or Someday no, its do date cleared. */
-function decidedNewTask(values: NewTask, extra: readonly Change[]): NewTask {
-  const out: NewTask = { ...values };
-  for (const c of extra) {
-    if (c.field === 'inbox') out.inbox = false;
-    else if (c.field === 'someday') out.someday = false;
-    else Object.assign(out, { do_date: null, do_time: null });
-  }
-  return out;
-}

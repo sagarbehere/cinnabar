@@ -1,10 +1,11 @@
-// A decision about a task (ADR 216): giving it a do date, adding a tag, setting Someday, or moving it onto a view. One
-// function decides what else such a change writes (`decisionChanges`): the task out of the Inbox, and a do date and
-// Someday never set one by itself over the other. Each operation that decides applies it where it is written: a drop's and
+// A decision about a task (ADR 216): giving it a do date (a repeat's first one too), adding a tag, setting Someday, or
+// moving it onto a view. One function decides what else such a change writes (`decisionChanges`): the task out of the
+// Inbox, and a do date and Someday never set one by itself over the other. Each operation that decides applies it where it is written: a drop's and
 // a new task's plans ask it directly, so a drop's toast lists what it writes; an edit's and a tag's writers record what they
 // changed (`Tx.decide`), and the step's end writes what it decides for every task recorded, once. Imports, done copies, a
-// series moving forward, repairs and a tag renamed or merged decide nothing ([DATA-65]).
-import { applyChanges, FLAG_FIELDS, invertFilter, isIsoDate, ownColumn, type Change, type Filter, type FlagField, type TaskRow } from '@cinnabar/filter';
+// series moving forward, repairs and a tag renamed or merged decide nothing ([DATA-65]). A view keeps what it asks for:
+// a decision never takes a task out of the view it was put into (`viewDecisions`).
+import { applyChanges, evaluateFilter, FLAG_FIELDS, hasRawSql, isIsoDate, ownColumn, type Change, type Filter, type FlagField, type TaskRow } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { editedGroups } from './date-group';
@@ -52,36 +53,58 @@ export function decisionChanges(held: Held, changes: readonly Change[], o: { mov
   return wants.flatMap(([due, field, change]) => (due && !asked.has(field) ? [change] : []));
 }
 
+/** A change that turns a field on: Inbox or Someday yes, a do date. */
+const setsOn = (c: Change): boolean => c.action === 'set' && c.value !== false && c.value !== null;
+
 /**
- * [DATA-63] [DROP-05] What the decision makes of a view's rules (`changes`) on `row` (from `tasks_v`), as their writes leave
- * it: its Inbox and Someday after them (a view's own `inbox → yes` is a default, which yields), and its own do date. A drop
- * and *Move to…* pass `moved` and what the view's filter `asked` for (`requiredOf`).
+ * [DATA-63] Of the decision's changes (`extra`), those a view leaves to it: each in turn that keeps `planned` (the task as
+ * the view's effective rules leave it, [DROP-03]) in the view's `filter`. One that would take it out is what the view
+ * asks for, and isn't written. A raw SQL filter can't be read on a task: there the view asks for each field its rules
+ * (`rules`) turn on.
  */
-export function ruleDecisions(schema: Schema, row: TaskRow, changes: readonly Change[], o: { moved?: boolean; asked?: Iterable<string> } = {}): Change[] {
+export function viewDecisions(schema: Schema, filter: Filter, d: { planned: TaskRow; extra: readonly Change[]; rules: readonly Change[] }): Change[] {
+  const { planned, extra, rules } = d;
+  if (hasRawSql(filter)) return extra.filter((c) => !rules.some((r) => r.field === c.field && setsOn(r)));
+  const fits = (more: readonly Change[]) => evaluateFilter(filter, applyChanges(planned, more, schema.invert), schema.invert);
+  if (!fits([])) return [...extra];
+  const kept: Change[] = [];
+  for (const c of extra) if (fits([...kept, c])) kept.push(c);
+  return kept;
+}
+
+/**
+ * [DATA-63] [DROP-05] A drop's or *Move to…*'s effective rules (`changes`) on `row` (from `tasks_v`) with what the decision a
+ * move is makes of them: a task in the Inbox leaves it, a do date or Someday set alone takes the other away, but where the
+ * view asks for the value (`viewDecisions`). A rule's own `inbox → yes` the view doesn't ask for is a default, which yields:
+ * on a task that was in the Inbox before it, Inbox no is written instead; on one that wasn't, nothing is.
+ */
+export function decidedDrop(schema: Schema, filter: Filter, row: TaskRow, changes: readonly Change[]): readonly Change[] {
   const after = applyChanges(row, changes, schema.invert);
+  const before = applyChanges(row, changes.filter((c) => !(c.field === 'inbox' && setsOn(c))), schema.invert);
   const date = changes.find((c) => c.field === DO_DATE);
   const dated = date ? date.action === 'set' : typeof row[ownColumn(DO_DATE)] === 'string';
-  const held = { inbox: after.inbox === true, someday: after.someday === true, dated };
-  return decisionChanges(held, changes, o);
-}
-
-/** `changes` with the rule's own over any of theirs for the same field: a view's default (All tasks' `inbox → yes`) yields. */
-export function withDecisions(changes: readonly Change[], extra: readonly Change[]): Change[] {
-  const decided = new Set(extra.map((c) => c.field));
-  return [...changes.filter((c) => !decided.has(c.field)), ...extra];
+  const extra = decisionChanges({ inbox: after.inbox === true, someday: after.someday === true, dated }, changes, { moved: true });
+  const kept = viewDecisions(schema, filter, { planned: after, extra, rules: changes });
+  if (!kept.length) return changes;
+  const decided = new Set(kept.map((c) => c.field));
+  return [...changes.filter((c) => !decided.has(c.field)), ...kept.filter((c) => c.field !== 'inbox' || before.inbox === true)];
 }
 
 /**
- * [DATA-63] The fields a view's filter requires of a task, which a drop, *Move to…* or a new task there asks for itself (ADR
- * 216's amendment): what the inverter sets on `row` with them taken away (the Inbox and `inbox & #work` set `inbox`; a view
- * requiring Someday and a date, both). None for a filter it can't invert: a raw SQL one, or an `any` ([INV-14]).
+ * [DATA-63] A repeat set on a task with no do date of its own (`stored`, its own columns) whose columns (`columns`, what
+ * setting it writes) date its anchor: a do date given (ADR 216's amendment, point 5). A series moving forward isn't one.
  */
-export function requiredOf(schema: Schema, filter: Filter, row: TaskRow): DecidedField[] {
-  const inverted = invertFilter(filter, { ...row, inbox: false, someday: false, do_date: null }, schema.invert);
-  if (!inverted.ok) return [];
-  const set = (f: DecidedField) => inverted.changes.some((c) => c.field === f && c.action === 'set' && c.value !== false && c.value !== null);
-  return DECIDED_FIELDS.filter(set);
-}
+export const repeatDecision = (stored: Row, columns: Row): Change[] =>
+  stored.do_date === null && typeof columns.do_date === 'string' ? [{ field: DO_DATE, action: 'set', value: columns.do_date }] : [];
+
+/**
+ * [DATA-63] What typed or given values ask for themselves (ADR 216's amendment): `/inbox` or the agent's `inbox: true`, and
+ * `/someday`, kept beside a do date given with it ([DATA-64]).
+ */
+export const typedAsks = (typed: { inbox?: boolean | undefined; someday?: boolean | undefined } | undefined): DecidedField[] => [
+  ...(typed?.inbox === true ? (['inbox'] as const) : []),
+  ...(typed?.someday === true ? (['someday'] as const) : []),
+];
 
 /** A yes/no column's change as a write gives it (1, 0, or null to inherit again). */
 const flagChange = (field: string, v: SqlValue): Change => (v === null ? { field, action: 'clear' } : { field, action: 'set', value: v === 1 });

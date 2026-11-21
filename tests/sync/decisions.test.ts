@@ -57,4 +57,25 @@ describe('a decision on one device while the other edits the task (ADR 216)', ()
     });
     expect(await same(id)).toMatchObject({ inbox: false, due_date: '2026-10-09' });
   });
+
+  // The conflict the ADR's Sync impact names: Inbox: yes on one device, a do date on the other, whose decision writes Inbox
+  // no. The flag is one column, the date another: each is the later write's, and neither is read to write the other.
+  for (const later of ['date', 'inbox'] as const) {
+    it(`[SYNC-06] [DATA-63] Inbox: yes on one device while the other gives the task a date, the ${later === 'date' ? 'date' : 'Inbox'} later: each column the later write's`, async () => {
+      sync = await twoReplicas();
+      const { mac, phone } = sync;
+      const parent = await inbox(mac);
+      const id = await mac.task({ title: 'Ask about the loan', parentId: parent }); // in the Inbox by its parent, nothing of its own
+      await sync.settled();
+      const setInbox = () => runOp(mac, updateTask, { id, patch: { inbox: true } });
+      const giveDate = () => runOp(phone, updateTask, { id, patch: { do_date: '2026-10-05' } });
+      const [first, second] = later === 'date' ? [setInbox, giveDate] : [giveDate, setInbox];
+      await sync.concurrently(async () => {
+        await first();
+        await second();
+      });
+      const flagged = later === 'inbox';
+      expect(await same(id)).toMatchObject({ inbox: flagged, inbox__own: flagged, do_date: '2026-10-05' });
+    });
+  }
 });

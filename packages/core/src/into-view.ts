@@ -8,7 +8,7 @@ import { readAheadTx } from './chunks';
 import { repeatingCompletionsTx } from './completions';
 import { editedGroups } from './date-group';
 import { blankTaskRow, newTaskPlan, planDrop } from './drop-rules';
-import { DECIDED_FIELDS, ruleDecisions, withDecisions } from './decisions';
+import { DECIDED_FIELDS } from './decisions';
 import { groupBy } from './group-by';
 import { taskPropId, taskTagId } from './ids';
 import { liveRowsAheadTx, NO_SUCH_TASK } from './live-tasks';
@@ -53,13 +53,13 @@ export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filt
  * writes the yes/no values the rules leave, once ([TREE-15], ADR 157, ADR 158); the rest is the difference
  * from what the move left.
  */
-// The one-task form, reading the task and its parent itself: the rules' tests drive one task's changes through it (review F2 of 54ba1b6).
+// The one-task form, reading the task and its parent itself, which the rules' tests drive. It writes the changes as given:
+// a decision is its planner's ([DATA-63], `planDrop`), so the step's end decides nothing more for them.
 export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; changes: readonly Change[] }): Promise<void> {
   const row = await getTask(ctx, schema, input.taskId);
   if (!row) throw new CoreError(NO_SUCH_TASK);
-  const changes = withDecisions(input.changes, ruleDecisions(schema, row, input.changes)); // [DATA-63] as a drop's plan decides
   tx.decide(row.id, [], DECIDED_FIELDS);
-  await applyChangesToRowTx(tx, ctx, schema, { row, changes, passed: await passedDown(ctx, schema, parentAfter(changes, row.parent_id)) });
+  await applyChangesToRowTx(tx, ctx, schema, { row, changes: input.changes, passed: await passedDown(ctx, schema, parentAfter(input.changes, row.parent_id)) });
 }
 
 /**

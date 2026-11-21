@@ -10,6 +10,7 @@ import { inTx } from '../../packages/core/src/tx';
 import { createTestCore, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
 import { seedNewAccount } from '../../packages/core/src/views';
 import { changeTags } from '../../packages/core/src/operations/task-lists';
+import { setRepeat } from '../../packages/core/src/operations/repeats';
 import { createTask, editTaskInRow, moveToView, updateTask, updateTasks } from '../../packages/core/src/operations/tasks';
 import { coreOperations } from './core-operations';
 
@@ -21,6 +22,7 @@ const CASES: Readonly<Record<string, (t: TestCore, id: string) => Promise<string
   editTaskInRow: async (t, id) => (await runOp(t, editTaskInRow, { id, edit: asChanged<RowEdit>({ values: { tags: [], props: {}, someday: true } }) }), id),
   changeTags: async (t, id) => (await inTx(t.ctx, (tx) => changeTags(tx, t.ctx, { ids: [id], add: ['home'] })), id),
   moveToView: async (t, id) => (await runOp(t, moveToView, { ids: [id], viewId: builtinViewId(t.ctx, 'anytime') }), id),
+  setRepeat: async (t, id) => (await runOp(t, setRepeat, { ids: [id], phrase: 'every mon' }), id),
 };
 
 /** The operations that decide nothing about a task, each with its reason (ADR 216 decision 4, and what isn't a decision at all). */
@@ -48,7 +50,6 @@ const DECIDES_NOTHING: Readonly<Record<string, string>> = {
   setWeekStart: 'a setting', setWorkday: 'a setting', setTimeFormat: 'a setting', setMorningTime: 'a setting', setInherited: 'a setting', setBuiltinChip: 'a setting', setPProperty: 'a setting',
   createView: 'a view', updateView: 'a view', deleteView: 'a view', setViewGrouping: 'a view', setViewPinned: 'a view', resetView: 'a view', restoreBuiltinViews: 'views',
   createSidebarGroup: 'the sidebar', pinTaskAsView: 'a view of a task',
-  setRepeat: 'a repeat set: a date it gives the anchor ([DATA-53]) isn’t listed as a decision (an open question)',
 };
 
 let t: TestCore;

@@ -3,6 +3,7 @@
 import type { IsoDate } from '@cinnabar/filter';
 import { completionPlan } from '../completions';
 import type { CoreContext } from '../context';
+import { repeatDecision } from '../decisions';
 import { CoreError } from '../errors';
 import { storedTitle, type Schema } from '../query';
 import { hasRepeat, NO_REPEAT, type RepeatAnchor, type SeriesMove } from '../recurrence';
@@ -41,7 +42,9 @@ export async function setRepeat(tx: Tx, ctx: CoreContext, schema: Schema, input:
       out.push({ id, phrase, outcome: 'same' });
       continue;
     }
-    await tx.update('task', id, repeatColumns(row, plan, ctx.clock));
+    const columns = repeatColumns(row, plan, ctx.clock);
+    await tx.update('task', id, columns);
+    tx.decide(id, repeatDecision(row, columns)); // [DATA-63] its first do date, on a task with none of its own, is a decision
     out.push({ id, phrase, outcome: 'set', anchor: plan.repeat.anchor, date: plan.first, moved: datesMove(plan) });
   }
   return out;

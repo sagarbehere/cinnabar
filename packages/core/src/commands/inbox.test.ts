@@ -7,7 +7,7 @@ import { loadSchema, queryTasks } from '../query';
 import { inTx } from '../tx';
 import { setPropertyTx } from '../tasks';
 import { addMockProperties, commandContext, createTestCore, readTask, repeatStored, type TestCore, runOp, propertyIdOf } from '../testing';
-import { blankTaskRow, planViewRules } from '../drop-rules';
+import { blankTaskRow, planViewRules, type DropRule } from '../drop-rules';
 import { applyChangesTx } from '../into-view';
 import { seedNewAccount, getView } from '../views';
 import { builtinViewId } from '../ids';
@@ -17,7 +17,7 @@ import { createView } from '../operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { parseQuickEntry, type QuickValues } from '../quick-entry';
 import { renameTag } from '../operations/tags';
-import { skipOccurrence } from '../operations/repeats';
+import { setRepeat, skipOccurrence } from '../operations/repeats';
 import { createTask } from '../operations/tasks';
 import { dropChangesText } from './toasts';
 import { asChanged } from '../changed';
@@ -200,19 +200,19 @@ describe('leaving the Inbox through fields', () => {
     expect(lastCreated().note).toBe('Added to Inbox: Mentions the bank can’t hold new tasks · Repeats every Mon');
   });
 
-  it('[FILT-24] [CMD-20] [CMD-60] a view filtered by `repeats` can’t hold a new task: it goes to the Inbox, with no repeat', async () => {
+  it('[FILT-24] [CMD-20] [CMD-60] [DATA-63] a view filtered by `repeats` can’t hold a new task: it goes to the Inbox, with no repeat', async () => {
     const id = await runOp(t, createView, { pinned: true, name: 'Routines', filter: parseText('open & repeats') });
     await run('task.new', { title: 'Water plants' }, { view: await getView(t.ctx, id) });
     expect(await inInbox(lastCreated().id)).toBe(true);
     expect(lastCreated().note).toBe('Added to Inbox: Routines can’t hold new tasks');
     expect(await get(lastCreated().id)).toMatchObject({ recurrence: null });
-    // [CMD-60] made with a repeat, it goes to the Inbox too, the toast saying so, and then shows in Routines as well
+    // made with a repeat, it shows in Routines as well, and the repeat's first do date processes it ([DATA-63])
     const values = parseQuickEntry('every mon', { properties: [], today: FIXTURE_TODAY, weekStart: 1 }).values;
     await run('task.new', { title: 'Water plants', values }, { view: await getView(t.ctx, id) });
     expect(lastCreated().note).toBe('Added to Inbox: Routines can’t hold new tasks · Repeats every Mon');
     const routines = await queryTasks(t.ctx, await loadSchema(t.ctx), { filter: (await getView(t.ctx, id)).filter });
     expect(routines.map((r) => r.id)).toContain(lastCreated().id);
-    expect(await get(lastCreated().id)).toMatchObject({ inbox: true, do_date: '2026-09-28' });
+    expect(await get(lastCreated().id)).toMatchObject({ inbox: false, inbox__own: false, do_date: '2026-09-28' });
   });
 
   it('[CMD-20] [CMD-22] so does N on a top-level task there (it used to skip the Inbox)', async () => {
@@ -246,7 +246,7 @@ const newTyped = async (key: string | null, text: string) => {
   await run('task.new', { title: 'Typed', values: typed(text) }, key ? { view: await view(key) } : {});
   return lastCreated().id;
 };
-const ownView = async (filter: string) => getView(t.ctx, await runOp(t, createView, { pinned: true, name: filter, filter: parseText(filter) }));
+const ownView = async (filter: string, drop_rules: DropRule[] = []) => getView(t.ctx, await runOp(t, createView, { pinned: true, name: filter, filter: parseText(filter), drop_rules }));
 const words = { titleOf: () => undefined, valueText: () => undefined };
 
 describe('a decision takes a task out of the Inbox for good (ADR 216)', () => {
@@ -293,6 +293,54 @@ describe('a decision takes a task out of the Inbox for good (ADR 216)', () => {
     const b = await t.task({ title: 'b' });
     await run('task.moveTo', { view: work.id }, { selection: [b] });
     expect(await get(b)).toMatchObject({ inbox: true, tags: ['work'] });
+  });
+});
+
+describe('what a view asks for (ADR 216 decision 1)', () => {
+  it('[DROP-05] [DATA-63] an Inbox task moved to Today is dated today and leaves the Inbox; the toast says so', async () => {
+    const a = await newIn('inbox', 'a');
+    await run('task.moveTo', { view: (await view('today')).id }, { selection: [a] });
+    expect(await get(a)).toMatchObject({ inbox: false, inbox__own: false, do_date: FIXTURE_TODAY });
+    expect(dropChangesText(lastDrop().results[0]!.changes, { ...words, clock: t.ctx.clock })).toBe('do → Sun 27 Sep · out of the Inbox');
+  });
+
+  it('[DATA-63] [DROP-12] a view whose rule inbox → yes its `any` needs keeps the task: dropped or typed with a tag, it lands there', async () => {
+    const urgent = await ownView('open & (inbox | #urgent)', [{ field: 'inbox', action: 'set', value: true }]);
+    const a = await t.task({ title: 'a', inbox: false });
+    await run('task.moveTo', { view: urgent.id }, { selection: [a] });
+    expect(lastDrop().results[0]).toMatchObject({ outcome: 'changed', changes: [{ field: 'inbox', action: 'set', value: true }] });
+    await run('task.new', { title: 'Typed', values: typed('call the bank #calls') }, { view: urgent });
+    const typedThere = lastCreated().id;
+    expect(await get(typedThere)).toMatchObject({ inbox: true, tags: ['calls'] });
+    const shown = await queryTasks(t.ctx, await loadSchema(t.ctx), { filter: urgent.filter });
+    expect(shown.map((r) => r.id)).toEqual(expect.arrayContaining([a, typedThere]));
+  });
+});
+
+describe('a repeat that gives a task its do date is a decision (ADR 216’s amendment, point 5)', () => {
+  it('[DATA-63] [DATA-64] Repeat… on a task with no do date processes it, and takes a Someday one out of Someday', async () => {
+    const a = await t.task({ title: 'a', inbox: true });
+    const b = await t.task({ title: 'b', inbox: false, someday: true });
+    await runOp(t, setRepeat, { ids: [a, b], phrase: 'every mon' });
+    expect(await get(a)).toMatchObject({ inbox: false, do_date: '2026-09-28' });
+    expect(await get(b)).toMatchObject({ someday: false, someday__own: false, do_date: '2026-09-28' });
+  });
+
+  it('[DATA-63] [CMD-60] a repeat typed on a new task or in a row edit processes it; one typed with /inbox keeps the Inbox', async () => {
+    expect(await get(await newTyped(null, 'water plants every mon'))).toMatchObject({ inbox: false, do_date: '2026-09-28' });
+    expect(await get(await newTyped(null, 'water plants every mon /inbox'))).toMatchObject({ inbox: true, do_date: '2026-09-28' });
+    const a = await t.task({ title: 'a', inbox: true });
+    await run('task.rename', asChanged<RowEdit>({ values: typed('every mon') }), { selection: [a] });
+    expect(await get(a)).toMatchObject({ inbox: false, do_date: '2026-09-28' });
+    const b = await t.task({ title: 'b', inbox: true });
+    await run('task.rename', asChanged<RowEdit>({ values: typed('every mon /inbox') }), { selection: [b] });
+    expect(await get(b)).toMatchObject({ inbox: true, do_date: '2026-09-28' });
+  });
+
+  it('[DATA-63] a repeat on a task with its own do date moves that date and leaves the flag as it is', async () => {
+    const a = await t.task({ title: 'a', inbox: true, do_date: '2026-09-29' });
+    await runOp(t, setRepeat, { ids: [a], phrase: 'every mon' });
+    expect(await get(a)).toMatchObject({ inbox: true, do_date: '2026-10-05' });
   });
 });
 
