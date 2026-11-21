@@ -30,8 +30,8 @@ export interface WakeEntry {
   at: number;
   step: WakeStep;
   /**
-   * `synced`: the seconds it took; `refused`, `failed`: the reason; `heard`: `running`, or the seconds the app took to
-   * start for a wake that launched it; `unsynced`: what sync was doing when the budget ran out (`syncAtBudget`).
+   * `synced`: the seconds it took; `refused`, `failed`: the reason; `heard`: the page's age in seconds when it took the
+   * wake (`wakeLines` reads it beside the shell's `woken`); `unsynced`: what sync was doing then (`syncAtBudget`).
    */
   detail?: string;
 }
@@ -46,12 +46,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   asked: () => 'Asked iOS for a background wake',
   refused: (d) => `iOS refused a background wake: ${d}`,
   woken: () => `iOS woke ${APP_DISPLAY_NAME} in the background`,
-  heard: (d) =>
-    d === 'running'
-      ? 'The app took the wake, already running'
-      : d
-        ? `The app started in ${d}\u00a0s and took the wake`
-        : 'The app took the wake',
+  heard: () => 'The app took the wake',
   synced: (d) => `Up to date with the relay after ${d}\u00a0s`, // a number and its unit never apart
   unsynced: (d) => `Not up to date after ${WAKE_SYNC_BUDGET_MS / 1000}\u00a0s${d ? `: ${d}` : ''}`,
   local: () => 'Not syncing, so nothing to wait for',
@@ -73,9 +68,31 @@ export function readWakeLog(text: string): WakeEntry[] {
   return entries.slice(-WAKE_LOG_LIMIT);
 }
 
-/** [UI-113] An entry as Settings shows it, its time in the app's words (`timeOf`, the sync status's). */
-export const wakeLine = (entry: WakeEntry, timeOf: (at: number) => string): string =>
-  `${timeOf(entry.at)} · ${STEPS[entry.step](entry.detail ?? '')}`;
+/** A `heard` this long after the shell's `woken` belongs to it; an older `woken` is another wake's. */
+const SAME_WAKE_MS = 60_000;
+
+/**
+ * [UI-113] The app taking a wake, measured rather than guessed: how long after iOS woke it, and whether the page loaded
+ * for it (younger than the time since the wake: iOS started the app) or was already open. Both times are the shell's.
+ */
+function heardWords(entry: WakeEntry, wokenAt: number | null): string {
+  const age = Number(entry.detail);
+  if (wokenAt === null || entry.detail === undefined || !Number.isFinite(age)) return STEPS.heard('');
+  const gap = entry.at - wokenAt;
+  const how = age * 1000 <= gap ? 'starting from closed' : 'already open';
+  return `The app took the wake after ${syncSeconds(gap)}\u00a0s, ${how}`;
+}
+
+/** [UI-113] The log as Settings shows it, oldest first, each entry's time in the app's words (`timeOf`, the sync status's). */
+export function wakeLines(entries: readonly WakeEntry[], timeOf: (at: number) => string): string[] {
+  let wokenAt: number | null = null;
+  return entries.map((entry) => {
+    if (entry.step === 'woken') wokenAt = entry.at;
+    const near = wokenAt !== null && entry.at - wokenAt <= SAME_WAKE_MS ? wokenAt : null;
+    const words = entry.step === 'heard' ? heardWords(entry, near) : STEPS[entry.step](entry.detail ?? '');
+    return `${timeOf(entry.at)} · ${words}`;
+  });
+}
 
 /**
  * [UI-113] What sync was doing when a wake's budget ran out, for `unsynced`'s line: so a slow wake says whether it never
@@ -87,14 +104,18 @@ export function syncAtBudget(status: SyncStatus | null, since: number): string {
     case 'none':
       return 'not connected yet';
     case 'syncing':
-    case 'skipped':
       return 'still syncing';
+    case 'skipped':
+      return 'still syncing, one change skipped';
     case 'synced':
-      return status.upToDateSince >= since ? 'up to date' : 'connected, but no exchange since the wake';
+      // Up to date since the wake ends the wait before the budget does, so only an older round reaches here.
+      return status.upToDateSince >= since ? 'still syncing' : 'connected, but no exchange since the wake';
     case 'lost':
       return 'the connection was lost';
     case 'failed':
-      return `sync failed: ${problemWords(status.problem, status.detail).short}`;
+      return status.problem === 'other'
+        ? `sync failed: ${status.detail}`
+        : `sync failed: ${problemWords(status.problem, status.detail).short}`;
   }
 }
 

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
-import { readWakeLog, syncAtBudget, syncSeconds, WAKE_LOG_LIMIT, wakeLine, type WakeEntry } from './wake-log';
+import { readWakeLog, syncAtBudget, syncSeconds, WAKE_LOG_LIMIT, wakeLines, type WakeEntry } from './wake-log';
 
 /** An entry as the shell writes it (`background.rs`'s `append`): one JSON line. */
 const shellLine = (entry: WakeEntry): string => JSON.stringify(entry);
 
 const timeOf = (at: number) => `t${at}`;
+
+const wakeLine = (entry: WakeEntry, timeOf: (at: number) => string) => wakeLines([entry], timeOf)[0];
 
 describe('the wake log (ADR 208’s amendment)', () => {
   it('[UI-113] reads back what was written, oldest first, a line that isn’t an entry passed over', () => {
@@ -47,15 +49,27 @@ describe('the wake log (ADR 208’s amendment)', () => {
     ]);
   });
 
-  it('[UI-113] the app taking a wake says whether it started for it, and how long that took; an old line reads as before', () => {
-    expect([
-      wakeLine({ at: 1, step: 'heard', detail: 'running' }, timeOf),
-      wakeLine({ at: 2, step: 'heard', detail: syncSeconds(4210) }, timeOf),
-      wakeLine({ at: 3, step: 'heard' }, timeOf),
-    ]).toEqual([
-      't1 · The app took the wake, already running',
-      't2 · The app started in 4.2\u00a0s and took the wake',
-      't3 · The app took the wake',
+  it('[UI-113] the app taking a wake: how long after iOS woke it, and whether iOS had to start the app for it', () => {
+    const woken = { at: 10_000, step: 'woken' } as const;
+    expect(
+      wakeLines(
+        [
+          woken,
+          { at: 13_400, step: 'heard', detail: syncSeconds(3300) }, // the page loaded after the wake: started for it
+          woken,
+          { at: 10_200, step: 'heard', detail: syncSeconds(7_200_000) }, // open for two hours
+          { at: 90_000, step: 'heard', detail: '1.0' }, // no wake within a minute before it
+          { at: 90_500, step: 'heard' }, // a line kept before the age was logged
+        ],
+        timeOf,
+      ),
+    ).toEqual([
+      `t10000 · iOS woke ${APP_DISPLAY_NAME} in the background`,
+      't13400 · The app took the wake after 3.4\u00a0s, starting from closed',
+      `t10000 · iOS woke ${APP_DISPLAY_NAME} in the background`,
+      't10200 · The app took the wake after 0.2\u00a0s, already open',
+      't90000 · The app took the wake',
+      't90500 · The app took the wake',
     ]);
   });
 
@@ -68,6 +82,8 @@ describe('the wake log (ADR 208’s amendment)', () => {
       syncAtBudget({ state: 'synced', upToDateSince: 500 }, since),
       syncAtBudget({ state: 'lost', since: 900 }, since),
       syncAtBudget({ state: 'failed', problem: 'quota', detail: '' }, since),
+      syncAtBudget({ state: 'failed', problem: 'other', detail: 'TypeError' }, since),
+      syncAtBudget({ state: 'skipped', detail: 'Uint8Array' }, since),
     ]).toEqual([
       'not connected yet',
       'not connected yet',
@@ -75,6 +91,8 @@ describe('the wake log (ADR 208’s amendment)', () => {
       'connected, but no exchange since the wake',
       'the connection was lost',
       'sync failed: Relay full',
+      'sync failed: TypeError',
+      'still syncing, one change skipped',
     ]);
     expect(wakeLine({ at: 5, step: 'unsynced', detail: 'still syncing' }, timeOf)).toBe(
       't5 · Not up to date after 20\u00a0s: still syncing',

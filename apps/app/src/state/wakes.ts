@@ -8,7 +8,7 @@ import {
   WAKE_SYNC_BUDGET_MS,
   WAKE_WORDS,
   syncSeconds,
-  wakeLine,
+  wakeLines,
   type SyncSetup,
 } from '@cinnabar/core';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
@@ -78,12 +78,12 @@ export function createWakes(d: WakesDeps) {
   const { shell } = d;
 
   /** A wake, if one waits for the page: each step logged; any failure logged and iOS told, never thrown (no one is there to see it). */
-  async function handle(launched: boolean): Promise<void> {
+  async function handle(): Promise<void> {
     if (!shell || !(await shell.take())) return;
     const since = d.now();
     try {
-      // A wake that launched the app says how long the app took to start, so a slow wake shows where its time went.
-      await shell.log('heard', launched ? syncSeconds(shell.upMs()) : 'running');
+      // The page's age: beside the shell's `woken`, it shows whether iOS had to start the app for this wake.
+      await shell.log('heard', syncSeconds(shell.upMs()));
       const wait = await waitForSync(d, since);
       await logWait(shell, wait);
       await d.enqueueOrThrow(d.plan, 'Plan reminders as iOS woke the app');
@@ -96,19 +96,13 @@ export function createWakes(d: WakesDeps) {
     }
   }
 
-  const run = (launched: boolean) => void handle(launched).catch((e: unknown) => logRaw('a background wake', e));
+  const run = () => void handle().catch((e: unknown) => logRaw('a background wake', e));
 
   return {
     /** After the start: wakes from now on, and one that launched the app before the page listened; a failure to listen is logged, never stops the app (B-145). */
     start: (): void => {
       if (!shell) return;
-      // A wake heard while the page runs found the app running; one claimed after the start launched it.
-      shell
-        .onWake(() => run(false))
-        .then(
-          () => run(true),
-          (e: unknown) => logRaw('listening for background wakes', e),
-        );
+      shell.onWake(run).then(run, (e: unknown) => logRaw('listening for background wakes', e));
     },
     /** The page goes to the background: a wake asked for (the shell logs iOS's answer). */
     hidden: (): void => {
@@ -119,17 +113,12 @@ export function createWakes(d: WakesDeps) {
       if (shell) d.state.wakeLog = readWakeLog(await shell.read());
     },
     /** [UI-113] The lines Settings shows, newest first; null without wakes. */
-    lines: (): string[] | null => (shell ? (d.state.wakeLog ?? []).map((e) => wakeLine(e, d.timeOf)).reverse() : null),
+    lines: (): string[] | null => (shell ? wakeLines(d.state.wakeLog ?? [], d.timeOf).reverse() : null),
     /**
      * [UI-113] *Copy*, at its click: the log as shown (read when the section opened), oldest first, started while the
      * click is handled (iOS allows the clipboard only then, ADR 144), then said in turn, as sync's copies are.
      */
     copy: () =>
-      copyNow(
-        d,
-        (d.state.wakeLog ?? []).map((e) => wakeLine(e, d.timeOf)).join('\n'),
-        WAKE_WORDS.copied,
-        'Copy the background wakes',
-      ),
+      copyNow(d, wakeLines(d.state.wakeLog ?? [], d.timeOf).join('\n'), WAKE_WORDS.copied, 'Copy the background wakes'),
   };
 }

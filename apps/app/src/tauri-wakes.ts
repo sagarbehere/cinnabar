@@ -16,7 +16,7 @@ export interface WakeShell {
   log: (step: WakeStep, detail?: string) => Promise<void>;
   /** The log's text, as the shell keeps it (core's `readWakeLog` reads it). */
   read: () => Promise<string>;
-  /** How long this page has been up, in milliseconds: for a wake that launched the app, its start-up time. */
+  /** How long this page has been up, in milliseconds (since it loaded: a reload starts it again). */
   upMs: () => number;
   /** Calls `listener` when iOS wakes the app while the page runs. */
   onWake: (listener: () => void) => Promise<void>;

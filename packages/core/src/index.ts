@@ -268,7 +268,7 @@ export {
   syncSeconds,
   WAKE_SYNC_BUDGET_MS,
   WAKE_WORDS,
-  wakeLine,
+  wakeLines,
   type WakeEntry,
   type WakeStep,
 } from './wake-log';

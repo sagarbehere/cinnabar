@@ -131,7 +131,7 @@ describe('a background wake (ADR 208)', () => {
     expect(t.logged).toEqual([]);
     t.wakeAgain();
     await t.settle();
-    expect([t.logged, t.done]).toEqual([['heard running', 'local', 'planned'], [true]]); // heard while the page ran
+    expect([t.logged, t.done]).toEqual([['heard 4.2', 'local', 'planned'], [true]]);
   });
 
   it('[UI-113] a plan that fails is logged with its reason and iOS told, never thrown', async () => {
