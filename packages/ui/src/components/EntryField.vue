@@ -180,10 +180,16 @@ watch([() => repeatAsk.value?.key ?? null, () => props.repeatPreview], () => { /
 const refused = computed(() => repeatRefused(parsed.value, repeatAnswer.value));
 
 // [CMD-29] ADR 212's amendment, point 7: the option the entry row's group gives the new task, asked when the row moves (a new
-// valuer) or a refresh lands; the summary shows it until a value of its property is typed. A row edit asks nothing.
+// valuer), a refresh lands, or the properties typed change (core's plan says none once its property is typed: review F2 of
+// 157cb34); until the answer, none is shown. A row edit asks nothing.
 const groupAnswer = ref<EntryGroupValue | undefined>(undefined);
 const askGroup = latestAnswer<EntryGroupValue | undefined>();
-watch(() => props.groupValue, (valuer) => askGroup(async () => (valuer && props.saved === undefined ? valuer() : undefined), (answer) => (groupAnswer.value = answer)), { immediate: true });
+const typedKeys = computed(() => Object.keys(parsed.value.values.props).sort().join('\n'));
+watch([() => props.groupValue, typedKeys], ([valuer]) => {
+  groupAnswer.value = undefined;
+  const typed = parsed.value.values.props;
+  return askGroup(async () => (valuer && props.saved === undefined ? valuer(typed) : undefined), (answer) => (groupAnswer.value = answer));
+}, { immediate: true });
 
 const summary = computed(() => {
   if (props.saved === undefined) return quickSummary(parsed.value, props.properties, { today: props.today, timeFormat: props.timeFormat, repeat: repeatAnswer.value, group: groupAnswer.value }, kept.value);

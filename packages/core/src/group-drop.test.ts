@@ -298,6 +298,21 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     }
   });
 
+  it('[CMD-29] [CMD-20] review F1 of 157cb34: in a grouped view that can’t hold new tasks, the task sent to the Inbox takes the group’s option, as a typed value', async () => {
+    const s2 = await t.schema();
+    const filter = parseFilter('repeats', s2.filter); // [FILT-24]: a view no new task can match
+    if (!filter.ok) throw new Error(filter.error.message);
+    let id = '';
+    await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s2, { pinned: true, name: 'Held', filter: filter.filter, group_by: { by: 'field', field: s2.properties.find((x) => x.key === 'priority')!.key } })));
+    const held = await getView(t.ctx, id);
+    const input = await newTaskInputAt(t.ctx, s2, { kind: 'top' }, { title: '', group: p('P1') });
+    expect(await previewNewTaskGroup(t.ctx, s2, { ...input, viewId: held.id })).toEqual({ key: 'priority', option: p('P1') });
+    const { ctx } = commandContext(t, { view: held });
+    await registry.run('task.new', ctx, { title: 'Sent to Inbox', group: p('P1') });
+    const made = (await liveTasks(t)).find((r) => r.title === 'Sent to Inbox')!;
+    expect([made.priority, made.inbox]).toEqual([p('P1'), true]);
+  });
+
   it('[CMD-29] [TREE-08] R-501: a subtask of a task in a loop sync made inherits nothing, so it takes the group’s option as its own, as the line says', async () => {
     const priority = s.properties.find((x) => x.key === 'priority')!;
     await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));

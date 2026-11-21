@@ -55,7 +55,7 @@ export interface QuickSummary {
 export type SummaryWhen = Pick<QuickContext, 'today' | 'timeFormat'> & {
   zones?: Partial<Record<DateField, string>> | undefined;
   repeat?: TypedRepeatPreview | null | undefined;
-  /** [CMD-29] The option the entry row's group gives a new task when none of its property is typed (core's `previewNewTaskGroup`). */
+  /** [CMD-29] The option the entry row's group gives the new task, given what is typed (core's `previewNewTaskGroup`). */
   group?: EntryGroupValue | undefined;
 };
 
@@ -73,18 +73,13 @@ export function quickSummary(
   q: QuickEntry, properties: readonly PropertyDef[], when: SummaryWhen, kept: readonly string[], changed = false,
 ): QuickSummary | null {
   const typed = q.spans.some((s) => s.counts) || kept.length > 0;
-  const v = withGroupShown(q.values, when.group); // [CMD-29] said as a typed value is
+  const v = when.group ? { ...q.values, props: { ...q.values.props, [when.group.key]: when.group.option } } : q.values; // [CMD-29] said as a typed value is
   if (!changed && !typed && v === q.values) return null;
   const parts: SummaryPart[] = [];
   parts.push(...builtinParts(v, when));
   parts.push(...propertyParts(v, properties, when));
   for (const k of kept) parts.push({ value: `“${k}” kept as text`, kind: 'kept' });
   return { title: changed || typed || q.title !== '' ? q.title : null, parts };
-}
-
-/** [UI-68] [CMD-29] The values the line says: what was typed, with the group's option where none of its property is typed (that shows instead). */
-function withGroupShown(values: QuickValues, gv: EntryGroupValue | undefined): QuickValues {
-  return !gv || values.props[gv.key] !== undefined ? values : { ...values, props: { ...values.props, [gv.key]: gv.option } };
 }
 
 /** [UI-68] The properties' parts, in Settings order: "Priority P1", "Estimate 1h". */
@@ -151,7 +146,7 @@ export interface QuickContext {
   groupValue?: GroupValuer | undefined;
 }
 /** [CMD-29] Asks core for the option the entry row's group gives a new task where the row is now. */
-export type GroupValuer = () => Promise<EntryGroupValue | undefined>;
+export type GroupValuer = (typed: QuickValues['props']) => Promise<EntryGroupValue | undefined>;
 /** What `/` completes against: today and the week start ([CMD-43]), and whether a repeat is read ([CMD-60]: not in a done task's row edit). */
 type Dates = Pick<QuickContext, 'today' | 'weekStart' | 'workdays'> & { noRepeat?: boolean | undefined };
 

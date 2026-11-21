@@ -490,7 +490,7 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
 
   it('[CMD-29] ADR 212’s amendment, point 7: the summary line’s option is the one Enter writes; below a P1 task, P1', async () => {
     const t = await byPriority([{ title: 'Plan', priority: 'P2' }, { title: 'Ship', priority: 'P1' }]);
-    const shown = async () => (await t.store.quickEntry.value.groupValue?.())?.option;
+    const shown = async () => (await t.store.quickEntry.value.groupValue?.({}))?.option;
     for (const [below, option] of [['Plan', 'P2'], ['Ship', 'P1']] as const) {
       t.store.select(t.id(below), 'replace');
       await t.store.idle();

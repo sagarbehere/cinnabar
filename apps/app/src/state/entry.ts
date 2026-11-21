@@ -291,10 +291,10 @@ function entryRepeatPreview(d: EntryDeps, at: NewTaskAt, _shown: unknown): Repea
  * parent's value changed meanwhile), as `entryRepeatPreview`'s.
  */
 function entryGroupValuer(d: EntryDeps, at: NewTaskAt, group: string | undefined, _shown: unknown): GroupValuer {
-  return async () => {
+  return async (typed) => {
     const schema = d.schema.value;
     if (!schema) return undefined;
-    const input = await newTaskInputAt(d.core, schema, at, { title: '', group }); // as its command sends it, nothing typed
+    const input = await newTaskInputAt(d.core, schema, at, { title: '', values: { tags: [], props: typed }, group }); // as its command sends it
     return previewNewTaskGroup(d.core, schema, { ...input, viewId: d.view.value?.id });
   };
 }

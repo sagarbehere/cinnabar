@@ -359,7 +359,9 @@ export async function newTaskChanges(ctx: CoreContext, schema: Schema, into: { v
  * Makes a new task with the values the view's `changes` give it ([DROP-01]), and [CMD-60] its repeat planned over them
  * (ADR 204 decision 9), in its one insert; `repeat`, the repeat it got as shown.
  */
-export async function makeNewTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[] }): Promise<{ id: string; repeat?: string }> {
+export async function makeNewTaskTx(
+  tx: Tx, ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[]; group?: EntryGroupValue | undefined },
+): Promise<{ id: string; repeat?: string }> {
   const { values, repeat } = await planNewTask(ctx, schema, w);
   if (!repeat) return { id: await createTaskTx(tx, ctx, schema, values) };
   const planned = orRefuse(repeat);

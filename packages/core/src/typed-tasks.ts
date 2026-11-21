@@ -33,14 +33,13 @@ export interface CreateTask extends NewTaskInput {
 export async function plannedTask(ctx: CoreContext, schema: Schema, input: CreateTask): Promise<{ input: NewTaskInput; changes: Change[]; inboxInstead: boolean; group?: EntryGroupValue }> {
   const { viewId, keepParent, group, ...task } = input;
   const view = viewId === undefined ? undefined : await getView(ctx, viewId);
-  if (view && isDropTarget(ctx, schema, view)) {
-    const changes = await newTaskChanges(ctx, schema, { view, task, keepParent: keepParent === true });
-    const option = entryGroupOption(schema, view, group, task.props); // [CMD-29] applied after the rules (`planNewTask`)
-    return { input: task, changes, inboxInstead: false, ...(option ? { group: option } : {}) };
-  }
+  // [CMD-29] applied after the rules (`planNewTask`); in a view that can't hold tasks too, as a typed value is (review F1 of 157cb34)
+  const option = entryGroupOption(schema, view, group, task.props);
+  const given = option ? { group: option } : {};
+  if (view && isDropTarget(ctx, schema, view)) return { input: task, changes: await newTaskChanges(ctx, schema, { view, task, keepParent: keepParent === true }), inboxInstead: false, ...given };
   const topLevel = (task.parentId ?? null) === null;
   // [DATA-31] typed options add to what it inherits
-  return { input: topLevel ? { ...task, inbox: task.inbox ?? true } : task, changes: [], inboxInstead: view !== undefined && topLevel };
+  return { input: topLevel ? { ...task, inbox: task.inbox ?? true } : task, changes: [], inboxInstead: view !== undefined && topLevel, ...given };
 }
 
 /**

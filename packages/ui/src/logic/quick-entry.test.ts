@@ -199,8 +199,8 @@ describe('the entry row’s group in the summary (ADR 212’s amendment, point 7
     expect(summary('Buy milk', null)).toBeNull();
   });
 
-  it('[CMD-29] a value of the property typed shows instead of the group’s; a part with no title left still needs one', () => {
-    expect(summary('Buy milk priority P1')?.parts.map((p) => p.value)).toEqual(['P1']);
+  it('[CMD-29] a value of the property typed shows (core’s plan then gives no option: review F2 of 157cb34); a part with no title left still needs one', () => {
+    expect(summary('Buy milk priority P1', null)?.parts.map((p) => p.value)).toEqual(['P1']);
     expect(summary('#home')).toEqual({ title: '', parts: [{ value: '#home', kind: 'tag' }, { label: 'Priority', value: 'P2', kind: 'field' }] });
   });
 });
