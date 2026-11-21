@@ -7,12 +7,11 @@ export default {
     'function-disallowed-list': ['rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'color'],
     // The styles import the fonts' packages by name.
     'import-notation': 'string',
-    // ADR 215: Prettier owns the layout, as eslint-config-prettier does for ESLint. A declaration Prettier wraps keeps
-    // its trailing comment on its last line, which these two read as a comment of its own wanting a blank line after.
+    // ADR 215 decision 2: blank lines are layout, which Prettier owns, as eslint-config-prettier leaves ESLint's to it
+    // (lines-around-comment among them). A comment sits on the line above the declaration it explains, with no blank
+    // line around it, and a declaration Prettier wraps sits where it wrote it.
     'custom-property-empty-line-before': null,
     'declaration-empty-line-before': null,
-    // A comment on the line above the declaration it explains, with no blank line between (eslint-config-prettier
-    // turns off ESLint's counterpart, lines-around-comment, for the same reason).
     'comment-empty-line-before': null,
   },
   overrides: [

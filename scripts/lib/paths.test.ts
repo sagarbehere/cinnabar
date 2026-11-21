@@ -26,6 +26,16 @@ import {
   type PathKind,
 } from './paths';
 
+/** Each `scope:` value of a signatures file's lines, a list broken over lines read to its closing `]`. */
+function scopeValues(lines: readonly string[]): string[] {
+  return lines.flatMap((line, i) => {
+    if (!/\bscope:/.test(line)) return [];
+    let end = i;
+    if (/\bscope:\s*\[[^\]]*$/.test(line)) while (end < lines.length - 1 && !/^\s*\]/.test(lines[end] ?? '')) end++;
+    return [lines.slice(i, end + 1).join(' ')];
+  });
+}
+
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
     for (const p of [
@@ -123,8 +133,16 @@ describe('path kinds (ADR 046)', () => {
     const uncommented = (text: string) => text.split('\n').filter((l) => !/^\s*(\/\/|\/?\*)/.test(l));
     // A scope names test code, stories or end-to-end specs only through TEST_CODE, TEST_FILES, STORIES, E2E_SPEC_GLOB, E2E_HELPER_GLOB.
     // Every file that holds signatures (review F1 of 0dbbca8: the ones over test code moved to their own file), each read.
-    const scopesOf = (f: string) =>
-      uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')).filter((l) => /\bscope:/.test(l));
+    const scopesOf = (f: string) => scopeValues(uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')));
+    // A list the formatter broke over lines (`scope: [`, a glob a line, `],`) is read to its `]`: its test glob is seen.
+    const broken = scopeValues([
+      '  scope: [',
+      "    'packages/*/src/**/*.ts',",
+      "    '**/*.test.ts',",
+      '  ],',
+      '  x: 1,',
+    ]);
+    expect([broken.length, /\.test\.ts/.test(broken[0] ?? ''), /x: 1/.test(broken[0] ?? '')]).toEqual([1, true, false]);
     const signatureFiles = fg
       .sync('scripts/arch/*.ts', { cwd: REPO_ROOT, ignore: ['**/*.test.ts'] })
       .filter((f) => /: Signature\[\] = \[/.test(readFileSync(join(REPO_ROOT, f), 'utf8')));

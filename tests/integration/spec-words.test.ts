@@ -75,6 +75,12 @@ describe('spec sentences outside core (R-156, Q77)', () => {
         'a.vue': codeText('<p>A new task already matches this view.</p> // https://x\n'),
       }),
     ).toEqual(['A new task already matches this view. → a.vue']);
+    // a template's sentence the formatter wrapped is still a copy
+    expect(
+      copiesOf(['A new task already matches this view.'], {
+        'a.vue': codeText('<p>\n  A new task already\n  matches this view.\n</p>\n'),
+      }),
+    ).toEqual(['A new task already matches this view. → a.vue']);
   });
 
   it('finds no sentence of the spec written in a component or the app, but the listed labels', () => {

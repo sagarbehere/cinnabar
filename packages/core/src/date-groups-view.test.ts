@@ -189,6 +189,7 @@ describe('a date’s group in tasks_v (ADR 200)', () => {
   );
 
   it('[DATA-45] a series’ count and a copy’s columns read tolerantly: a count that isn’t an integer ≥ 0 reads as 0', async () => {
+    // arch-exception(done-copy-by-hand): a reader's test: a copy's columns written as another device might, junk among them, to read tolerantly
     await writtenElsewhere(t, [
       task('series', { repeat_done: 3 }),
       task('copy', { repeat_of: id('series'), repeat_date: '2026-11-09', copy_of: id('series') }),

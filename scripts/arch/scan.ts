@@ -4,6 +4,7 @@
  */
 import picomatch from 'picomatch';
 import { TEST_CODE } from '../lib/paths';
+import { brokenLines } from './broken-lines';
 import { CHECKER, EXCLUDED, type Signature } from './signatures';
 
 export interface Hit {
@@ -42,13 +43,32 @@ export function scanFile(file: string, text: string, signatures: Signature[]): S
   const result: ScanResult = { hits: [], exceptions: [] };
   if (applicable.length === 0) return result;
   const lines = text.split('\n');
-  lines.forEach((line, i) => {
-    for (const s of applicable) {
-      if (!s.pattern.test(line) || (s.context && !s.context(lines, i))) continue;
-      const hit = { rule: `owner/${s.id}`, file, line: i + 1 };
-      (excepted(lines, i, s.id) ? result.exceptions : result.hits).push(hit);
+  for (const s of applicable) {
+    const seen = new Array<boolean>(lines.length).fill(false);
+    const record = (i: number, isExcepted: boolean) => {
+      (isExcepted ? result.exceptions : result.hits).push({ rule: `owner/${s.id}`, file, line: i + 1 });
+    };
+    lines.forEach((line, i) => {
+      if (!s.pattern.test(line) || (s.context && !s.context(lines, i))) return;
+      seen[i] = true;
+      record(i, excepted(lines, i, s.id));
+    });
+    // ADR 215: a piece the formatter broke over lines is read as one line too, at its first line, unless one of its
+    // lines (or a shorter piece inside it) was a hit already. Its exception may sit above it or above any of its lines.
+    for (const b of brokenLines(lines)) {
+      if (seen.slice(b.start, b.end + 1).some(Boolean) || !s.pattern.test(b.text)) continue;
+      const joined = [...lines.slice(0, b.start), b.text, ...lines.slice(b.end + 1)];
+      if (s.context && !s.context(joined, b.start)) continue;
+      seen.fill(true, b.start, b.end + 1);
+      const inside = lines.slice(b.start, b.end + 1).map((_, k) => b.start + k);
+      record(
+        b.start,
+        inside.some((k) => excepted(lines, k, s.id)),
+      );
     }
-  });
+  }
+  result.hits.sort((a, b) => a.line - b.line);
+  result.exceptions.sort((a, b) => a.line - b.line);
   return result;
 }
 

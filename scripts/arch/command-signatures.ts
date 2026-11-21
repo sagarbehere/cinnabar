@@ -1,6 +1,7 @@
 // The ownership signatures over commands and their keys (ADR 046, ADR 064, ADR 101, ADR 102): behaviour keyed by a
 // command's id, a key handled or written out by hand, a command run by a wrapper, work queued by hand (ADR 053).
 // `signatures.ts` lists these with its own.
+import { brokenLines } from './broken-lines';
 import { STORIES } from '../lib/paths';
 import { COMPONENTS, PRODUCT, type Signature } from './scopes';
 
@@ -54,26 +55,16 @@ function notOfferedOf(lines: readonly string[], i: number): boolean {
 }
 
 /**
- * The `offeredOf(…)` call line `i` is an argument of, read as one line, when the formatter broke it over lines (Prettier's
- * form: the line ends `offeredOf(`, an argument a line, then `)` at that line's indent); null when line `i` is none.
- * Only the call itself is joined: what comes before it on its first line, or after its `)`, is checked on its own line.
+ * The `offeredOf(…)` call line `i` is an argument of, read as one line from `offeredOf(` on, when the formatter broke
+ * it over lines (`brokenLines`); null when line `i` is in none. What comes before the call on its first line is checked
+ * on that line.
  */
 function offeredOfCallAround(lines: readonly string[], i: number): string | null {
-  const indent = (l: string) => /^\s*/.exec(l)?.[0].length ?? 0;
-  for (let start = i - 1; start >= Math.max(0, i - MAX_CALL_LINES); start--) {
-    const open = /\bofferedOf\($/.exec((lines[start] as string).trimEnd());
-    if (!open) continue;
-    const end = lines.findIndex(
-      (l, k) => k > start && /^\s*\)/.test(l) && indent(l) === indent(lines[start] as string),
-    );
-    if (end < i || end - start > MAX_CALL_LINES) return null;
-    return [open[0], ...lines.slice(start + 1, end).map((l) => l.trim()), ')'].join(' ');
-  }
-  return null;
+  const call = brokenLines(lines).find(
+    (b) => b.start < i && i <= b.end && /\bofferedOf\($/.test((lines[b.start] as string).trimEnd()),
+  );
+  return call ? call.text.slice(call.text.search(/\bofferedOf\(/)) : null;
 }
-
-/** How many lines a broken `offeredOf(…)` call may span: its two arguments, each wrapped once at most. */
-const MAX_CALL_LINES = 6;
 
 /** `line` with the list literals of each `offeredOf(available, order)` call's `order` emptied, when `available` holds no list or quoted text. */
 function withoutOfferedOrders(line: string): string {
