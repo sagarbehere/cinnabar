@@ -177,6 +177,15 @@
   color: var(--mute);
 }
 
+/* [VIEW-18] A group's heading, as the list draws it and the view editor's preview shows it (R-510: one look; each sets
+   its own size and padding). */
+.group-heading {
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--acc);
+}
+
 /* A control with no frame of its own, muted: a pane's or a screen's ×, the view's header buttons, the
    sidebar's footer and "New view", a disclosure chevron, the date picker's arrows, a row's × or ↑ ↓
    (ADR 132). Each sets its own padding (a pane's × has none, Q55), size and states. */

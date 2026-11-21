@@ -11,7 +11,7 @@ import { updateProperty } from './operations/properties';
 import { getView, type View } from './views';
 import { getTask, type Schema } from './query';
 import { inTx } from './tx';
-import { groupDropOf, groupDropText } from './group-drop';
+import { groupDropOf } from './group-drop';
 import { newTaskInputAt, previewNewTaskGroup, type NewTaskAt } from './typed-tasks';
 
 // [VIEW-18] [TREE-06] ADR 212 decision 4: in a view grouped by a choice property, a drop into another group's rows sets the
@@ -47,7 +47,7 @@ describe('a drop into a choice property’s group', () => {
     const b = await t.task({ title: 'B', props: { priority: p('P2') } });
     const ctx = await drop([a], b, 'after', p('P2'));
     expect(await priorityOf(a)).toBe(p('P2'));
-    expect(ctx.undo.nextUndo).toBe('Priority → P2');
+    expect(ctx.undo.nextUndo).toBe('priority → P2');
     await ctx.undo.undo(t.ctx); // [DROP-10] one step
     expect(await priorityOf(a)).toBe(p('P1'));
   });
@@ -55,7 +55,7 @@ describe('a drop into a choice property’s group', () => {
   it('[TREE-06] into “No value” clears its own value; within its own group, or with no group, no value changes and the step is a Move', async () => {
     const a = await t.task({ title: 'A', props: { priority: p('P1') } });
     const b = await t.task({ title: 'B' });
-    expect((await drop([a], b, 'after', '')).undo.nextUndo).toBe('Priority cleared');
+    expect((await drop([a], b, 'after', '')).undo.nextUndo).toBe('priority cleared');
     expect(await priorityOf(a)).toBeNull();
     const c = await t.task({ title: 'C', props: { priority: p('P3') } });
     const d = await t.task({ title: 'D', props: { priority: p('P3') } });
@@ -148,7 +148,7 @@ describe('a drop into a choice property’s group', () => {
     const { ctx } = commandContext(t, { view: byPriority });
     await registry.run('task.dropOnGroup', ctx, { taskIds: [child], group: p('P3') });
     expect([await priorityOf(child), (await getTask(t.ctx, await t.schema(), child))?.parent_id]).toEqual([p('P3'), parent]);
-    expect(ctx.undo.nextUndo).toBe('Priority → P3');
+    expect(ctx.undo.nextUndo).toBe('priority → P3');
     const before = ctx.undo.version;
     await registry.run('task.dropOnGroup', ctx, { taskIds: [child], group: p('P3') }); // already there: no step at all
     expect(ctx.undo.version).toBe(before);
@@ -219,8 +219,6 @@ describe('a drop into a choice property’s group', () => {
     expect(groupDropOf(s, undefined, p('P1'))).toBeUndefined();
     expect(groupDropOf(s, byPriority, 'o-gone')).toBeUndefined();
     expect(groupDropOf(s, byPriority, '')?.value).toBeNull();
-    const into = groupDropOf(s, byPriority, p('P1'));
-    expect(into && groupDropText(into)).toBe('Priority → P1');
   });
 });
 

@@ -25,8 +25,8 @@ export interface GroupSchema {
 /** [VIEW-18] ADR 212: whether a property may group a view: a one-choice property (type `select`). The one rule; the picker asks it too. */
 export const groupsByProperty = (p: Pick<FilterProperty, 'type'>): boolean => p.type === 'select';
 
-/** The choice property `key` names, if one does (core's one lookup by key, `findPropertyByKey`). */
-function choiceProperty(schema: GroupSchema, key: string): FilterProperty | undefined {
+/** The choice property `key` names, if one does (core's one lookup by key, `findPropertyByKey`); the view editor's picker asks it too (R-509). */
+export function choiceProperty(schema: GroupSchema, key: string): FilterProperty | undefined {
   const p = findPropertyByKey(schema, key, { flagged: false });
   return p && groupsByProperty(p) ? p : undefined;
 }

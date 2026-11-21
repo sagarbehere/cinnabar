@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx } from '../tx';
 import { addMockProperties, createTestCore, optionId, type TestCore, runOp, writtenElsewhere } from '../testing';
 import { propertyByKey } from '../query';
+import { parseValue } from '../values';
 import { getView, viewNeedsRepair } from '../views';
 import { createProperty, deleteProperty, propertyDefProblem, renamePropertyKey, updateProperty, type RenamedKey } from './properties';
 import { createView } from './views';
@@ -61,6 +62,15 @@ describe('updateProperty checks what it stores (R-94)', () => {
     await expect(runOp(t, createProperty, { key: 'mood', name: 'Mood', type: 'select', options: [{ label: 'Good' }, { label: 'GOOD' }] })).rejects.toThrow('Two options can’t both be called “GOOD”.');
     expect(propertyDefProblem({ key: 'mood', name: 'Mood', type: 'select', options: [{ label: 'Good' }, { label: 'GOOD' }] })).toBeNull(); // an import's check: a backup made before the rule restores
     await runOp(t, updateProperty, { id, edit: { options: [{ label: 'High' }, { label: 'Higher' }] } }); // alike only in part: fine
+  });
+
+  it('[PROP-02] [PROP-20] R-507, the owner 2026-11-21: of two options alike restored from a backup, a label typed finds the one it matches exactly, else neither; a label is stored trimmed', async () => {
+    const id = await idOf('energy');
+    await writtenElsewhere(t, [{ table: 'property_def', id, values: { options: JSON.stringify([{ id: 'o-a', label: 'High' }, { id: 'o-b', label: 'high' }]) } }]); // as a restored backup holds them
+    const energy = propertyByKey(await t.schema(), 'energy', { flagged: true });
+    expect(['High', 'high', ' high ', 'HIGH', 'hIgh'].map((label) => parseValue(energy, label))).toEqual(['o-a', 'o-b', 'o-b', undefined, undefined]); // typed text is trimmed first
+    await runOp(t, createProperty, { key: 'mood', name: 'Mood', type: 'select', options: [{ label: '  calm ' }] });
+    expect(propertyByKey(await t.schema(), 'mood', { flagged: true }).options.map((o) => o.label)).toEqual(['calm']);
   });
 
   it('[DATA-11] an edit to an empty name or an option without a label is refused, in the words creating one uses', async () => {

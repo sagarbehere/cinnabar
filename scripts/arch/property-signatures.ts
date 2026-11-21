@@ -12,8 +12,9 @@ export const PROPERTY_SIGNATURES: Signature[] = [
   {
     // R-136 (lesson 3): a property is looked up in core's owner, which tolerates one gone (`findProperty`,
     // `findPropertyByKey`) or throws (`propertyById`, `propertyByKey`); never a `.find` written over the properties.
-    // The forms: `x.properties.find((p) => p.key === k)`, `allProperties(schema).find((p) => p.id === id)`, and `.some` alike.
-    id: 'property-lookup', pattern: /(?:\b(?:properties|flagged|hidden)|allProperties\([^)]*\))\s*\.(?:find|some|filter|findIndex|every)\(\s*\(?(\w+)\)?\s*=>\s*\1\.(?:id|key)\s*===/, // R-236: .filter, and the flagged and hidden lists too
+    // The forms: `x.properties.find((p) => p.key === k)`, `allProperties(schema).find((p) => p.id === id)`, `.some` alike, and a
+    // condition before the test (`find((q) => groupsByProperty(q) && q.key === k)`, R-509).
+    id: 'property-lookup', pattern: /(?:\b(?:properties|flagged|hidden)|allProperties\([^)]*\))\s*\.(?:find|some|filter|findIndex|every)\(\s*\(?(\w+)\)?\s*=>[^;]*?\b\1\.(?:id|key)\s*===/, // R-236: .filter, and the flagged and hidden lists too; R-509: the test anywhere in the arrow's body
     scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: ['packages/core/src/query.ts'], // ui too (R-215): filter's findField there
     owner: 'findProperty, findPropertyByKey (and propertyById, propertyByKey) in packages/core/src/query.ts',
   },

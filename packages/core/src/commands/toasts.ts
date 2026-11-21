@@ -3,6 +3,7 @@
 // titles and option labels the caller shows.
 import { builtinName, formatDayDate, isIsoDate, type Change } from '@cinnabar/filter';
 import type { RulePlan } from '../drop-rules';
+import type { GroupDrop } from '../group-drop';
 import { importToastText } from '../export';
 import { plural } from '../plural';
 import type { CommandEvent } from './registry';
@@ -35,6 +36,15 @@ function describeChange(c: Change, words: ToastWords): string {
 /** [DROP-09] What a drop changed, e.g. "do → Sun 27 Sep · deadline → Sun 4 Oct" (the toast and the drag callout). */
 export function dropChangesText(changes: readonly Change[], words: ToastWords): string {
   return changes.map((c) => describeChange(c, words)).join(' · ');
+}
+
+/**
+ * [TREE-06] ADR 212 decision 4: a drop into a group's step, its toast with Undo, in [DROP-09]'s words, as the change it
+ * writes: "priority → P2", "priority cleared" (R-508: one wording with a drop on a view and the drag's callout).
+ */
+export function groupDropText(into: Pick<GroupDrop, 'property' | 'value'>, words: ToastWords): string {
+  const field = into.property.key;
+  return dropChangesText([into.value === null ? { field, action: 'clear' } : { field, action: 'set', value: into.value }], words);
 }
 
 /**

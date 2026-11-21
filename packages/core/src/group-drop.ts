@@ -97,13 +97,6 @@ function decide(target: string | null, own: unknown, passed: unknown): boolean {
 export const writeGroupValue = (tx: Tx, ctx: CoreContext, into: GroupDrop, ids: readonly string[]): Promise<void> =>
   setPropertyValuesTx(tx, ctx, { property: into.property, ids, value: into.value });
 
-/** The step's name, its toast with Undo ([DROP-09]'s words): "Priority → P2", "Priority cleared". */
-export function groupDropText(into: GroupDrop): string {
-  const name = into.property.name || into.property.key;
-  const label = into.property.options.find((o) => o.id === into.value)?.label;
-  return label === undefined ? `${name} cleared` : `${name} → ${label}`;
-}
-
 /** [VIEW-18] [CMD-29] ADR 212 decision 5: the option a new task takes from its entry row's group, by the property's key. */
 export interface EntryGroupValue {
   key: PropKey;

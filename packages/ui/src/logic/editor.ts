@@ -2,7 +2,7 @@
 import {
   BUILDER_FIELDS, compileFilter, findOption, isDateField, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, formatNumber, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
 } from '@cinnabar/filter';
-import { fieldValueText, findPropertyByKey, fullGroupOrder, groupLabel, groupsByProperty, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
+import { choiceProperty, fieldValueText, findPropertyByKey, fullGroupOrder, groupLabel, groupsByProperty, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
@@ -73,7 +73,7 @@ export function groupingOfOption(value: string, ctx: SchemaContext): GroupBy {
   if (value === 'root') return { by: 'root' };
   const field = DATE_FIELDS.find((f) => f === value);
   if (field) return { by: 'field', field };
-  const p = value.startsWith(PROPERTY_OPTION) ? ctx.properties.find((q) => groupsByProperty(q) && q.key === value.slice(PROPERTY_OPTION.length)) : undefined;
+  const p = value.startsWith(PROPERTY_OPTION) ? choiceProperty(ctx, value.slice(PROPERTY_OPTION.length)) : undefined;
   return p ? { by: 'field', field: p.key } : null;
 }
 

@@ -23,7 +23,9 @@ import type { ChangeSet } from '../tx';
 import { undoable, undoableSeries } from './undoable';
 import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
-import { groupDropOf, groupDropText, intoGroup, writeGroupValue } from '../group-drop';
+import { groupDropOf, intoGroup, writeGroupValue, type GroupDrop } from '../group-drop';
+import { fieldValueText } from '../values';
+import { groupDropText } from './toasts';
 
 
 /**
@@ -283,6 +285,10 @@ export function addNotesAndDeleteCommands(add: Add): void {
   });
 }
 
+/** [TREE-06] ADR 212 decision 4: a drop into a group's step name, in [DROP-09]'s words (`groupDropText`, R-508). */
+const groupStep = (ctx: RunContext, into: GroupDrop): string =>
+  groupDropText(into, { clock: ctx.core.clock, titleOf: () => undefined, valueText: (field, value) => fieldValueText(into.schema.filter, field, value) });
+
 /** Pin as view, a sidebar group, and a task dragged onto another ([TREE-06]). */
 export function addPinAndDragCommands(add: Add): void {
   add({
@@ -319,7 +325,7 @@ export function addPinAndDragCommands(add: Add): void {
       const into = groupDropOf(await ctx.schema(), ctx.view, group);
       if (!into) return;
       let set: string[] = [];
-      await undoable(ctx, () => (set.length ? groupDropText(into) : 'Move'), async (tx) => {
+      await undoable(ctx, () => (set.length ? groupStep(ctx, into) : 'Move'), async (tx) => {
         set = await intoGroup(ctx.core, into, taskIds, { block: [], parent: null });
         if (set.length) await writeGroupValue(tx, ctx.core, into, set);
       });
@@ -334,7 +340,7 @@ export function addPinAndDragCommands(add: Add): void {
       // [VIEW-18] ADR 212 decision 4: dropped into a choice property's group, the tasks take its value; the toast says so
       const into = group === undefined ? undefined : groupDropOf(await ctx.schema(), ctx.view, group);
       let set: string[] = [];
-      await undoable(ctx, () => (into && set.length ? groupDropText(into) : 'Move'), async (tx) => {
+      await undoable(ctx, () => (into && set.length ? groupStep(ctx, into) : 'Move'), async (tx) => {
         set = await dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, view: ctx.view, drawn: ctx.drawn, into }); // [TREE-06]
       });
     },

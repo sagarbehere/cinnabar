@@ -394,7 +394,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
         @pointerdown="r.row.kind === 'task' && !held?.has(r.row.id) && press.down($event, r.row.key, r.row.id)"
         @contextmenu="r.row.kind === 'task' && !held?.has(r.row.id) && contextOn(r.row.key)"
       >
-        <div v-if="isHeading(r.row)" v-bind="headingRole(r.row)" class="heading">
+        <div v-if="isHeading(r.row)" v-bind="headingRole(r.row)" class="heading group-heading">
           <GroupHeading v-if="r.row.kind === 'group'" :group="r.row.group" :title="r.row.title" :count="r.row.count" :folded="r.row.folded" />
           <template v-else>{{ r.row.title }}</template>
         </div>
@@ -553,11 +553,7 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
   height: var(--heading-h);
   box-sizing: border-box;
   padding: 0 var(--row-pad) 6px var(--row-check);
-  border-bottom: 1px solid var(--line);
-  font-family: var(--font-display);
   font-size: var(--text-heading);
-  font-weight: 500;
-  color: var(--acc);
 }
 
 .entry {

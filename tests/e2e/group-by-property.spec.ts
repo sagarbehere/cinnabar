@@ -125,7 +125,7 @@ test.describe('a view grouped by a choice property', () => {
     await page.mouse.move(box.x + 20, target.y + target.height - 4, { steps: 8 });
     await expect(page.locator('.drop-line')).toBeVisible();
     await page.mouse.up();
-    await expect(page.getByText('Priority → P2')).toBeVisible(); // the toast, with Undo
+    await expect(page.getByText('priority → P2')).toBeVisible(); // the toast, with Undo
     await expect.poll(() => headingOf(page, 'Renew car insurance')).toBe('P2');
     await page.keyboard.press(`${mod}+z`);
     await expect.poll(() => headingOf(page, 'Renew car insurance')).toBe('P1');
@@ -162,7 +162,7 @@ test.describe('a view grouped by a choice property', () => {
     const heading = (await page.locator('.heading', { has: page.locator('.group-title', { hasText: /^P3$/ }) }).boundingBox())!;
     await page.mouse.move(heading.x + 60, heading.y + heading.height / 2, { steps: 8 });
     await page.mouse.up();
-    await expect(page.getByText('Priority → P3')).toBeVisible();
+    await expect(page.getByText('priority → P3')).toBeVisible();
     await expect.poll(() => headingOf(page, 'Renew car insurance')).toBe('P3');
     await expect(page.locator('.heading .group-title')).toHaveText(['P1', 'P2', 'P3', 'No value']); // P4 gone with the drag
   });
@@ -201,7 +201,7 @@ test.describe('a view grouped by a choice property', () => {
     await page.mouse.move(heading.x + 60, heading.y + heading.height / 2, { steps: 8 });
     await expect(page.getByText('only its value changes')).toBeVisible();
     await page.mouse.up();
-    await expect(page.getByText('Priority → P2')).toBeVisible();
+    await expect(page.getByText('priority → P2')).toBeVisible();
     await expect.poll(() => headingOf(page, 'Renew car insurance')).toBe('P2');
     await expect(row(page, 'Renew car insurance')).toHaveAttribute('aria-level', level!);
   });

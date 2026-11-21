@@ -53,8 +53,8 @@ function propertyPartsProblem(parts: { name?: string; type?: unknown; options?: 
 
 /**
  * [PROP-02] Options a person saves (a property made, its options edited) can't have two labels alike as `findOption` finds
- * one, case and spacing ignored. Not an import's check: a backup made before this rule restores as it was, and every
- * reader takes the first of two alike.
+ * one, case and spacing ignored. Not an import's check: a backup made before this rule restores as it was, and a label typed
+ * finds of two alike only the one it matches exactly, else neither (`findOption`; the owner, 2026-11-21, R-507).
  */
 function optionLabelsProblem(options: readonly { label: string }[] | undefined): string | null {
   const seen = new Set<string>();
@@ -88,7 +88,7 @@ export async function createProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
   const problem = propertyDefProblem({ ...input, options: input.options ?? [] }) ?? optionLabelsProblem(input.options);
   if (problem) throw new CoreError(problem);
   checkNewKey(schema, input.key);
-  const options = (input.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label, ...(o.color ? { color: o.color } : {}) }));
+  const options = (input.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) })); // trimmed, as an edit stores it (R-507)
   const id = asPropId(ctx.ids()); // a new property's id
   await tx.insert('property_def', {
     key: input.key, name: input.name, type: input.type, options: JSON.stringify(options), default_value: null,

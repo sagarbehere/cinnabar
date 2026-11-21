@@ -167,7 +167,7 @@ const hint = useKeyHint(); // [UI-61]
           <template v-if="preview">
             <template v-for="r in preview.rows" :key="r.key">
               <!-- [UI-21] ADR 212's amendment, point 8: the list's group headings, in its order -->
-              <div v-if="r.kind === 'heading'" class="pheading">{{ r.title }}</div>
+              <div v-if="r.kind === 'heading'" class="pheading group-heading">{{ r.title }}</div>
               <div v-else class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `calc(${r.depth} * var(--indent))` }">
                 <span class="circle" />
                 <span class="ptitle">{{ r.title }}</span>
@@ -369,11 +369,7 @@ const hint = useKeyHint(); // [UI-61]
 /* a group's heading, as the list draws one: its type and colour, at the preview's size */
 .pheading {
   padding: 10px 0 4px;
-  border-bottom: 1px solid var(--line);
-  font-family: var(--font-display);
   font-size: var(--text-ui);
-  font-weight: 500;
-  color: var(--acc);
 }
 
 .prow.context {
