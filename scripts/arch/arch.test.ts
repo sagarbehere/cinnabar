@@ -762,6 +762,22 @@ describe('ownership signatures (ADR 046)', () => {
       "const ids = offeredOf(ids, id === 'task.delete' ? ['view.edit'] : ['view.reset']);", // review N2 of bda4805: an id compared inside the order
     ].join('\n');
     expect(scanFile('apps/app/src/state/menus.ts', offered, sig).hits.map((h) => h.line)).toEqual([4, 5, 6, 7, 8, 9, 10, 12]);
+    // ADR 215: the same call broken over lines by the formatter is read as one; another list inside it is still caught.
+    const broken = [
+      '    const ids = offeredOf(',
+      '      d.viewCommands(),',
+      "      b.state === 'gone' ? ['view.delete'] : ['view.restoreTask', 'view.unpin', 'view.delete'],",
+      '    );',
+      '    const more = offeredOf(',
+      "      ['task.delete', 'trash.purge'],",
+      "      ['view.edit'],",
+      '    );',
+      "    if (id === 'task.delete') return offeredOf(",
+      '      ids,',
+      "      ['view.edit', 'view.reset'],",
+      '    );',
+    ].join('\n');
+    expect(scanFile('apps/app/src/state/menus.ts', broken, sig).hits.map((h) => h.line)).toEqual([6, 7, 9]);
     expect(signaturesFor('packages/core/src/commands/registry.ts', sig)).toEqual([]);
   });
 

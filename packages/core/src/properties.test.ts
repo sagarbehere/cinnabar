@@ -124,7 +124,7 @@ describe('a key the app now reserves ([PROP-22], ADR 069)', () => {
     expect((await getTask(t.ctx, s, a))?.deleted_at).toBeNull(); // the built-in column, not the property's value
     expect(viewProblems(s, await getView(t.ctx, viewId))).toContain('Uses “deleted_at”, a key the app now reserves: rename it in Settings → Properties.');
 
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'deleted_at', { flagged: true }).id, key: 'removed_on', confirmed: true })));
+    await renamedKey(t, s, 'deleted_at', 'removed_on');
     s = await t.schema();
     expect(s.flagged).toEqual([]);
     expect((await getTask(t.ctx, s, a))?.removed_on).toBe('Tuesday'); // the value was kept all along
@@ -266,7 +266,7 @@ describe('rename migration', () => {
     await inTx(t.ctx, async (tx) => {
       for (const field of [asPropKey('priority'), 'do_date' as const]) ids.push(await createView(tx, t.ctx, s, { pinned: true, name: `By ${field}`, filter: { all: [] }, group_by: { by: 'field', field, dir: 'desc', empty: 'first' } }));
     });
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'priority', { flagged: true }).id, key: 'urgency', confirmed: true })));
+    await renamedKey(t, s, 'priority', 'urgency');
     expect((await getView(t.ctx, ids[0]!)).group_by).toEqual({ by: 'field', field: 'urgency', dir: 'desc', empty: 'first' });
     expect((await getView(t.ctx, ids[1]!)).group_by).toEqual({ by: 'field', field: 'do_date', dir: 'desc', empty: 'first' });
   });

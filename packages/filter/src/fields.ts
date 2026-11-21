@@ -1,4 +1,5 @@
 // Field catalogue: built-in task fields and custom properties, with their types and text aliases.
+/* eslint max-lines: ["error", { "max": 542, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per field, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
 import type { Op } from './ast';
 
 export type FieldType =
