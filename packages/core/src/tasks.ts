@@ -120,7 +120,7 @@ async function statusesTx(tx: Tx, ctx: CoreContext, w: { ids: readonly string[];
 export type MoreColumns = (row: Row | null, groups: Row) => Row;
 
 /** A new task as `createTaskTx` writes it, with the columns a typed repeat adds (`moreColumns`). */
-type TaskInsert = NewTask & { moreColumns?: MoreColumns | undefined };
+export type TaskInsert = NewTask & { moreColumns?: MoreColumns | undefined };
 
 /**
  * [DATA-46] A new task's own date groups, as the write stores them: the patch's dates checked (`validatePatch`), then each
@@ -132,24 +132,38 @@ export function newTaskGroups(input: TaskPatch, clock: Pick<Clock, 'today' | 'ti
   return editedGroups(validatePatch(dates).edits, null, clock);
 }
 
-export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: TaskInsert): Promise<string> {
-  const parentId = input.parentId ?? null;
-  if (parentId !== null) await liveTask(ctx, parentId);
-  const tooDeep = parentId === null ? null : await depthProblem(ctx, parentId, null);
-  if (tooDeep) throw new CoreError(tooDeep);
-  const { fields } = validatePatch({ status: 'open', ...input });
-  // arch-exception(completion-write): a task created done isn't a completion ([DATA-58]): it records none, and a repeat set on it is refused ([DATA-53], `repeatPlan`)
-  if (fields.status !== 'open') fields.completed_at = tx.time(); // the step's one time (review N1 of 3534c54)
-  const id = ctx.ids();
-  const groups = newTaskGroups(input, ctx.clock); // [DATA-46] a time set on a new task takes the clock's zone
-  tx.insert('task', {
-    parent_id: parentId,
-    order_key: await taskPositionKey(tx, ctx, { parent: parentId, position: input.position ?? 'last', id }),
+/**
+ * A new task's own columns as its insert writes them, its place, stamps and title aside: none of its dates, notes or repeat but
+ * what it is given, its flags, its fields checked (`validatePatch`, open unless it says otherwise), its date groups
+ * ([DATA-46]: a time set takes the clock's zone) and what `moreColumns` adds. `createTaskTx` writes exactly these, and a
+ * view's check reads the task it plans from them ([DATA-63], `plannedRow`).
+ */
+export function newTaskColumns(input: TaskInsert, clock: Pick<Clock, 'today' | 'timeZone'>): Row {
+  const { title: _title, ...rest } = input; // a plan's title may be a placeholder: the insert checks and writes it
+  const { fields } = validatePatch({ status: 'open', ...rest });
+  const groups = newTaskGroups(input, clock);
+  return {
     notes: null, ...noDates(), completed_at: null, recurrence: null,
     inbox: flagColumn(input.inbox),
     someday: flagColumn(input.someday),
     ...fields,
     ...groups, ...input.moreColumns?.(null, groups),
+  };
+}
+
+export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, input: TaskInsert): Promise<string> {
+  const parentId = input.parentId ?? null;
+  if (parentId !== null) await liveTask(ctx, parentId);
+  const tooDeep = parentId === null ? null : await depthProblem(ctx, parentId, null);
+  if (tooDeep) throw new CoreError(tooDeep);
+  const columns = { ...validatePatch({ title: input.title }).fields, ...newTaskColumns(input, ctx.clock) };
+  // arch-exception(completion-write): a task created done isn't a completion ([DATA-58]): it records none, and a repeat set on it is refused ([DATA-53], `repeatPlan`)
+  if (columns.status !== 'open') columns.completed_at = tx.time(); // the step's one time (review N1 of 3534c54)
+  const id = ctx.ids();
+  tx.insert('task', {
+    parent_id: parentId,
+    order_key: await taskPositionKey(tx, ctx, { parent: parentId, position: input.position ?? 'last', id }),
+    ...columns,
     created_at: tx.time(), // [DATA-35]; the step's time, as its completed_at (R-344)
     created_by: ctx.device,
   }, id);

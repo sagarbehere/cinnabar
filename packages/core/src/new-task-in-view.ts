@@ -1,9 +1,9 @@
 // A task created in a view ([CMD-10]): where it lands, the changes the view's add rules make, and its values and
 // typed repeat planned over them, written in its one insert.
-import { applyChanges, DATE_FIELDS, FLAG_FIELDS, type Change, type TaskRow } from '@cinnabar/filter';
+import { applyChanges, DATE_FIELDS, FLAG_FIELDS, isFlagField, type Change, type Literal, type TaskRow } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
-import { isDateEditValue } from './date-group';
+import { dateValueGroup } from './date-group';
 import { blankTaskRow, newTaskPlan } from './drop-rules';
 import { decisionChanges, repeatDecision, typedAsks, viewDecisions, type Held } from './decisions';
 import { withGroupOption, type EntryGroupValue } from './group-drop';
@@ -11,10 +11,12 @@ import { listGroupingOf } from './grouping';
 import { isDropTarget } from './into-view';
 import type { OwnValues } from './own-values';
 import { passedDown } from './passed-down';
-import { findPropertyByKey, type Schema } from './query';
+import { findPropertyByKey, propertyByKey, type Schema } from './query';
 import { afterRules, parentAfter } from './rule-changes';
 import { shownDate } from './shown-date';
-import { createTaskTx, newTaskGroups, type MoreColumns, type NewTask } from './tasks';
+import { checkedTag } from './task-tags';
+import { propertyWrite } from './task-values';
+import { createTaskTx, newTaskColumns, newTaskGroups, type MoreColumns, type NewTask, type TaskInsert } from './tasks';
 import type { Tx } from './tx';
 import { newTaskRepeat, orRefuse, typedRepeatColumns, type NewTaskInput, type Planned, type PlannedRepeat } from './typed-repeat';
 import type { View } from './views';
@@ -88,9 +90,11 @@ export async function makeNewTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, w:
   const { values, repeat } = await planNewTask(ctx, schema, w);
   if (!repeat) return { id: await createTaskTx(tx, ctx, schema, values) };
   const planned = orRefuse(repeat);
-  const moreColumns: MoreColumns = (_stored, groups) => typedRepeatColumns(groups, planned, ctx.clock);
-  return { id: await createTaskTx(tx, ctx, schema, { ...values, moreColumns }), repeat: planned.phrase };
+  return { id: await createTaskTx(tx, ctx, schema, { ...values, moreColumns: repeatColumnsOf(planned, ctx) }), repeat: planned.phrase };
 }
+
+/** [CMD-60] The columns a planned repeat adds to a new task's insert, over the date groups it writes. */
+const repeatColumnsOf = (planned: PlannedRepeat, ctx: CoreContext): MoreColumns => (_stored, groups) => typedRepeatColumns(groups, planned, ctx.clock);
 
 /**
  * What a new task is made from: its typed input, the view's `changes` and the view itself (`view`, whose filter says what
@@ -112,10 +116,10 @@ export interface NewTaskWith {
 export async function planNewTask(ctx: CoreContext, schema: Schema, w: NewTaskWith): Promise<{ values: NewTask; repeat?: Planned<PlannedRepeat> }> {
   const { repeat, ...typed } = w.input;
   const { values, passed } = await newTaskValues(ctx, schema, typed, w);
-  if (!repeat) return { values: await decidedNewTask(ctx, schema, { typed, values, passed, w, columns: {} }) };
-  const planned = await newTaskRepeat(ctx, { typed, values, repeat, passed });
-  const columns = planned.ok ? typedRepeatColumns(newTaskGroups(values, ctx.clock), planned.value, ctx.clock) : {}; // as its insert writes them
-  return { values: await decidedNewTask(ctx, schema, { typed, values, passed, w, columns }), repeat: planned };
+  const planned = repeat ? await newTaskRepeat(ctx, { typed, values, repeat, passed }) : undefined;
+  const insert: TaskInsert = planned?.ok ? { ...values, moreColumns: repeatColumnsOf(planned.value, ctx) } : values;
+  const decided = await decidedNewTask(ctx, schema, { typed, values, passed, w, columns: newTaskColumns(insert, ctx.clock) });
+  return planned ? { values: decided, repeat: planned } : { values: decided };
 }
 
 /**
@@ -147,9 +151,9 @@ async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, w
 
 /**
  * [DATA-63] [DATA-64] A new task's values with what deciding about it writes over them: its own Inbox or Someday no, its
- * do date cleared, from the view's changes, what was typed and a do date its repeat gives (`columns`, the repeat's as
- * written: ADR 216's amendment, point 5), but what the typed values ask for and what the view does (`viewDecisions`),
- * judged on the task as it will be written (`plannedRow`).
+ * do date cleared, from the view's changes, what was typed and a do date its repeat gives (ADR 216's amendment, point 5),
+ * but what the typed values ask for and what the view does (`viewDecisions`), judged on the task as its insert will write
+ * it (`columns`, `newTaskColumns`'s).
  */
 async function decidedNewTask(
   ctx: CoreContext, schema: Schema, d: { typed: NewTask; values: NewTask; passed: Readonly<Record<string, unknown>>; w: Omit<NewTaskWith, 'input'>; columns: Row },
@@ -165,20 +169,21 @@ async function decidedNewTask(
 
 /**
  * A new task as the view's filter will read it once written: a blank task under its parent, with what that passes down,
- * then the values planned for it (the view's rules, what was typed, [CMD-29] its entry row's group's option) and its
- * repeat's dates (`columns`), the same values its insert writes.
+ * then the columns its insert writes (`columns`, `newTaskColumns`'s: a column it leaves empty inherits, as `tasks_v` reads
+ * it), its tags as `addTagRowTx` stores them and each value as `propertyWrite` makes it (a new task has none to keep).
  */
 async function plannedRow(ctx: CoreContext, schema: Schema, values: NewTask, columns: Row): Promise<TaskRow> {
-  const set = (field: string, value: unknown): Change[] => (value === undefined || value === null ? [] : [{ field, action: 'set', value } as Change]);
-  const prop = ([field, v]: [string, unknown]): Change[] =>
-    Array.isArray(v) ? v.map((value): Change => ({ field, action: 'add', value })) : set(field, isDateEditValue(v) ? v.dateEdit.date : v); // a date property: its date
-  const changes = [
-    ...DATE_FIELDS.flatMap((f) => set(f, columns[f] ?? values[f])),
-    ...FLAG_FIELDS.flatMap((f) => set(f, values[f])),
-    ...(values.tags ?? []).map((value): Change => ({ field: 'tags', action: 'add', value })),
-    ...Object.entries(values.props ?? {}).flatMap(prop),
-  ];
-  return applyChanges(await newTaskBlank(ctx, schema, { title: values.title, parentId: values.parentId ?? null }), changes, schema.invert);
+  const row: TaskRow = await newTaskBlank(ctx, schema, { title: values.title, parentId: values.parentId ?? null });
+  for (const [column, v] of Object.entries(columns)) if (v !== null) row[column] = isFlagField(column) ? v === 1 : v;
+  const adds = (field: string, items: readonly string[]) => items.map((value): Change => ({ field, action: 'add', value }));
+  const props = Object.entries(values.props ?? {}).flatMap(([field, value]): Change[] => {
+    const written = propertyWrite(propertyByKey(schema, field, { flagged: false }), value, undefined, ctx.clock);
+    if (written.options) return adds(field, written.options);
+    const stored = typeof written.value === 'string' ? (JSON.parse(written.value) as Literal | object) : null;
+    const read = typeof stored === 'object' && stored !== null ? dateValueGroup(stored).date : stored; // a date property: its date
+    return read === null ? [] : [{ field, action: 'set', value: read }];
+  });
+  return applyChanges(row, [...adds('tags', [...new Set((values.tags ?? []).map(checkedTag))]), ...props], schema.invert);
 }
 
 /** A new task's values with the decision's changes (`kept`) written over them. */

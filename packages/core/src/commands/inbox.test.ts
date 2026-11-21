@@ -14,6 +14,8 @@ import { builtinViewId } from '../ids';
 import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent } from './registry';
 import { createView, setViewPinned } from '../operations/views';
+import { createProperty } from '../operations/properties';
+import { dateEditValue } from '../date-group';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { parseQuickEntry, type QuickValues } from '../quick-entry';
 import { renameTag } from '../operations/tags';
@@ -355,6 +357,27 @@ describe('the check reads the task as it will be written (ADR 216’s amendment,
     await run('task.new', { title: 'y', values: { ...typed('y #home'), props: { priority: p1 } } }, { view });
     const typedP1 = lastCreated().id;
     for (const id of [fromGroup, typedP1]) expect(await get(id)).toMatchObject({ inbox: false, priority: p1, tags: ['home'] });
+  });
+
+  const viewOf = async (filter: string, rules: DropRule[]) => {
+    const parsed = parseFilter(filter, (await t.schema()).filter);
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    return getView(t.ctx, await runOp(t, createView, { pinned: true, name: filter, filter: parsed.filter, drop_rules: rules }));
+  };
+
+  it('[DATA-63] [DROP-12] a status the view’s rules set counts: in `done & (inbox | #x)`, "y #home" keeps its flag and stays there', async () => {
+    const view = await viewOf('done & (inbox | #x)', [{ field: 'status', action: 'set', value: 'done' }, { field: 'inbox', action: 'set', value: true }]);
+    await run('task.new', { title: 'y', values: typed('y #home') }, { view });
+    const id = lastCreated().id;
+    expect(await get(id)).toMatchObject({ status: 'done', inbox: true, tags: ['home'] });
+    expect((await queryTasks(t.ctx, await loadSchema(t.ctx), { filter: view.filter })).map((r) => r.id)).toContain(id);
+  });
+
+  it('[DATA-63] [PROP-27] a date property typed with a time only is read on today, as its insert writes it', async () => {
+    await runOp(t, createProperty, { key: 'review', name: 'Review', type: 'date' });
+    const view = await viewOf('open & (inbox | review = today)', [{ field: 'inbox', action: 'set', value: true }]);
+    await run('task.new', { title: 'z', values: { ...typed('z #home'), props: { review: dateEditValue({ time: '17:00' }) } } }, { view });
+    expect(await get(lastCreated().id)).toMatchObject({ inbox: false, review: FIXTURE_TODAY }); // in the view by its date: processed
   });
 });
 
