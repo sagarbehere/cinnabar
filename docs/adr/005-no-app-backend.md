@@ -1,6 +1,6 @@
 # 005. No app backend
 
-- Status: accepted (by owner, 2026-09-27)
+- Status: accepted (by owner, 2026-09-27); to be amended by ADR 214 if accepted (proposed: the relay sends sealed reminders)
 - Date: 2026-09-27
 
 Seeded from IMPLEMENTATION_BRIEF §2; accepted by the owner on 2026-09-27.

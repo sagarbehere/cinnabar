@@ -6,7 +6,7 @@
 | [002](002-vue-3.md) | Vue 3 (not React) | accepted |
 | [003](003-sqlite-on-every-device.md) | Storage: SQLite on every device | accepted |
 | [004](004-evolu-sync.md) | Sync: Evolu, subject to Phase 0 gates | accepted |
-| [005](005-no-app-backend.md) | No app backend | accepted |
+| [005](005-no-app-backend.md) | No app backend | accepted; amended by 214 if accepted |
 | [006](006-filters-json-ast-compiled-to-sql.md) | Filters are a JSON AST compiled to SQL | accepted |
 | [007](007-no-project-entity.md) | No Project entity | accepted |
 | [008](008-view-model.md) | View = filter + layout + display + drop rules | accepted; amended by 074; amended by 100; amended by 212 |
@@ -201,7 +201,7 @@
 | [197](197-agpl-with-an-app-store-exception.md) | AGPL-3.0 with an App Store exception | accepted |
 | [198](198-value-boxes-suggest-tags-and-options.md) | The view editor's value boxes suggest tags and options as you type | accepted |
 | [199](199-recurrence-before-the-agent.md) | Times of day, recurrence and notifications (Phase 6) and a native iOS and iPadOS build (7) before the agent (8) | accepted; amended by 202 and 207 |
-| [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted; amended by 204; decisions 20 and 39 by 210 |
+| [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted; amended by 204; decisions 20 and 39 by 210; decision 45 by 214 if accepted |
 | [201](201-date-chips-you-choose.md) | Do date, Due date and Deadline as chips you choose | accepted; amended by ADR 206 (their chip boxes on the panel) |
 | [202](202-phase-6-delivered-unit-by-unit.md) | Phase 6 delivered to the owner's devices unit by unit; Phase 5's exit a rolling week | accepted; amended by 205 |
 | [203](203-times-first-in-a-view-sorted-by-hand.md) | Times first in a view sorted by hand | accepted |
@@ -215,6 +215,7 @@
 | [211](211-no-storage-pressure-test-two-safeguards-instead.md) | No storage-pressure test on iOS; two safeguards instead | accepted |
 | [212](212-views-group-by-a-choice-property.md) | Views group by a choice property, such as priority | accepted |
 | [213](213-the-relay-wakes-the-ios-app-with-a-content-free-push.md) | The relay wakes the iOS app with a content-free push when the account changes | proposed |
+| [214](214-sealed-reminders-the-relay-sends-web-reminders-it-cannot-read.md) | Sealed reminders: the relay sends the web app's reminders at their time, unable to read them | proposed |
 
 ## Rules
 
