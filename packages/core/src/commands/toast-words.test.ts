@@ -1,5 +1,5 @@
-import { seedFixture } from '@cinnabar/core/seed';
-import { createTestCore, optionId } from '@cinnabar/core/testing';
+import { seedFixture } from '../seed/index';
+import { createTestCore, optionId } from '../testing';
 import { describe, expect, it } from 'vitest';
 import { toastWordsFor } from './toast-words';
 

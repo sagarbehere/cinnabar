@@ -69,8 +69,9 @@ describe('updateProperty checks what it stores (R-94)', () => {
     await writtenElsewhere(t, [{ table: 'property_def', id, values: { options: JSON.stringify([{ id: 'o-a', label: 'High' }, { id: 'o-b', label: 'high' }]) } }]); // as a restored backup holds them
     const energy = propertyByKey(await t.schema(), 'energy', { flagged: true });
     expect(['High', 'high', ' high ', 'HIGH', 'hIgh'].map((label) => parseValue(energy, label))).toEqual(['o-a', 'o-b', 'o-b', undefined, undefined]); // typed text is trimmed first
-    await runOp(t, createProperty, { key: 'mood', name: 'Mood', type: 'select', options: [{ label: '  calm ' }] });
-    expect(propertyByKey(await t.schema(), 'mood', { flagged: true }).options.map((o) => o.label)).toEqual(['calm']);
+    await runOp(t, createProperty, { key: 'mood', name: ' Mood  ', type: 'select', options: [{ label: '  calm ' }] });
+    const mood = propertyByKey(await t.schema(), 'mood', { flagged: true });
+    expect([mood.name, mood.options.map((o) => o.label)]).toEqual(['Mood', ['calm']]); // its name too (review F4 of 28e198b)
   });
 
   it('[DATA-11] an edit to an empty name or an option without a label is refused, in the words creating one uses', async () => {

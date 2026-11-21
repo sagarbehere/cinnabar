@@ -24,8 +24,8 @@ import { undoable, undoableSeries } from './undoable';
 import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
 import { groupDropOf, intoGroup, writeGroupValue, type GroupDrop } from '../group-drop';
-import { fieldValueText } from '../values';
 import { groupDropText } from './toasts';
+import { toastWordsFor } from './toast-words';
 
 
 /**
@@ -287,7 +287,7 @@ export function addNotesAndDeleteCommands(add: Add): void {
 
 /** [TREE-06] ADR 212 decision 4: a drop into a group's step name, in [DROP-09]'s words (`groupDropText`, R-508). */
 const groupStep = (ctx: RunContext, into: GroupDrop): string =>
-  groupDropText(into, { clock: ctx.core.clock, titleOf: () => undefined, valueText: (field, value) => fieldValueText(into.schema.filter, field, value) });
+  groupDropText(into, toastWordsFor(ctx.core.clock, into.schema));
 
 /** Pin as view, a sidebar group, and a task dragged onto another ([TREE-06]). */
 export function addPinAndDragCommands(add: Add): void {

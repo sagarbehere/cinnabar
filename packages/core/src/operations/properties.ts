@@ -91,7 +91,8 @@ export async function createProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
   const options = (input.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) })); // trimmed, as an edit stores it (R-507)
   const id = asPropId(ctx.ids()); // a new property's id
   await tx.insert('property_def', {
-    key: input.key, name: input.name, type: input.type, options: JSON.stringify(options), default_value: null,
+    key: input.key, name: input.name.trim(), type: input.type, // trimmed, as an edit stores it (review F4 of 28e198b)
+    options: JSON.stringify(options), default_value: null,
     show_as_chip: input.showAsChip ? 1 : 0, order_key: nextPropertyOrder(schema, id),
   }, id);
   return id;

@@ -1,11 +1,10 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are decided in the drag's first job, from the selection then (ADR 055).
-import { groupPropertyOf, DRAG_KEYS, dropPreview, quotedTitle, dropPreviewText, isDropTarget, ordersByHand, type CoreContext, type Schema, type View, type DecodedTask } from '@cinnabar/core';
+import { groupPropertyOf, DRAG_KEYS, toastWordsFor, dropPreview, quotedTitle, dropPreviewText, isDropTarget, ordersByHand, type CoreContext, type Schema, type View, type DecodedTask } from '@cinnabar/core';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import type { DragPoint, DragState } from './state/app-state';
 import type { JobRun, Runner } from './runner';
 import type { Target } from './target';
-import { toastWordsFor } from './toast-words';
 
 
 /** What the drag code reads from the store, and the entry points it runs through. */
