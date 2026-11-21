@@ -33,6 +33,8 @@ The scoped review of 2026-11-21 (R-511, R-512) found two cases the decisions abo
 
 5. **A repeat that gives a task its do date is a decision** (OQ-33, the owner the same day: "Yes, a repeat processes it"): setting a repeat on a task with no do date of its own, or typing one on a new task or in a row edit, dates its anchor, and processes an Inbox task and takes a Someday one out of Someday (decisions 2 and 3), as any do date given does. A series moving forward stays no decision (decision 4).
 
+6. **Two loose ends** (OQ-34, the owner the same day): (a) a task typed in a view that can't hold tasks ([CMD-20]) and created processed (typed with a do date, a tag or a repeat) gets a toast naming where it went, as other new-task toasts do ("Added to Upcoming: <View> can't hold new tasks"), not "Added to Inbox"; (b) a repeat that moves a do date the task already has is a decision too: any do date given or changed, by hand or by a repeat, is one.
+
 ## Where this lives
 
 Core: the rule's one function, beside the task writes (`packages/core/src/tasks.ts`, `task-tags.ts`, `task-values.ts`) and the drop (`into-view.ts`); its row in `docs/owners.md`. Spec: [VIEW-12] rewritten (how a task leaves the Inbox), [DROP-05] (the exception for a drop that processes), [DATA-28] (what the flag means), new [DATA-] IDs for decisions 1–4, [CMD-18] and [TREE-15] checked against the new wording, [AGENT-10] (the agent's creation follows decision 2). Tests: the tests naming [VIEW-12], [DROP-05] and [TREE-15] (`git grep -n '\[VIEW-12\]'`), changed with the spec; new unit tests per entry point; a two-replica test for the new writes (§4 rule 10).

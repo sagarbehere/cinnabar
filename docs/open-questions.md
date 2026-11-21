@@ -279,7 +279,8 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-34 Two loose ends of ADR 216 as built
 
-- Status: open
+- Status: resolved (by owner, 2026-11-21, in conversation: "Name where it went"; "Yes, same as any date change")
 - Raised: 2026-11-21, fixing the review of ADR 216's build (a repeat's first do date made a decision, ADR 216's amendment, point 5).
 - (a) **The toast of a new task in a view that can't hold it** ([CMD-20]). Typed with a do date, a tag or (now) a repeat there, the task is created processed ([DATA-63]: the Inbox was only its default), yet the toast still says "Added to Inbox: <View> can't hold new tasks" (`packages/core/src/commands/task-entry.ts`; `[FILT-24] [CMD-20] [CMD-60] [DATA-63]` in `packages/core/src/commands/inbox.test.ts` shows it). Options: as now; "<View> can't hold new tasks" alone when the task isn't left in the Inbox; or such a task keeps the Inbox (the view's refusal counts as asking for it). Recommendation: the second: the toast then says only what happened, and the task is where any task typed with a date goes.
 - (b) **A repeat set on a task that has a do date of its own** moves that date ([DATA-53]). As built it decides nothing (point 5 names a task with no do date of its own), while editing that date by hand is a decision ([DATA-63]: a date that differs counts). It matters only for a task holding a date beside the Inbox or Someday it asked for, or data from before ADR 216. Options: as built, like a series moving forward; or a decision, like any date changed. Recommendation: as built: setting a repeat re-dates a task already decided, as its series moving forward will.
+- Resolution: (a) the toast names where the task went, as other new-task toasts do ("Added to Upcoming: <View> can't hold new tasks"); (b) a repeat that moves a do date the task already has is a decision too, as any do date given or changed. ADR 216's amendment, point 6.
