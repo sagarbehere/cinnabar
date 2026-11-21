@@ -1,6 +1,6 @@
 // [CMD-55] ADR 212's amendment (b): moving the selection by groups over the rows as drawn (`buildRows`): the task beside a
 // group a fold hides, and the first task of the next or previous group.
-import type { ListRow } from './rows';
+import { headingAbove, type ListRow } from './rows';
 type TaskRow = Extract<ListRow, { kind: 'task' }>;
 
 /** [CMD-55] The task drawn first below group `g`'s rows, else the last task drawn above its heading. */
@@ -20,7 +20,7 @@ export function besideGroup(rows: readonly ListRow[], g: string): TaskRow | unde
 export function firstOfGroup(rows: readonly ListRow[], active: string | null, direction: 1 | -1): TaskRow | undefined {
   const heads = rows.flatMap((r, i) => (r.kind === 'group' ? [i] : []));
   const at = active === null ? -1 : rows.findIndex((r) => r.kind === 'task' && r.key === active);
-  const own = at === -1 ? -1 : heads.filter((h) => h < at).at(-1) ?? -1; // the active row's group's heading
+  const own = at === -1 ? -1 : headingAbove(rows, at)?.index ?? -1; // the active row's group's heading
   const order = direction === 1 ? heads.filter((h) => (at === -1 ? true : h > at)) : heads.filter((h) => h < (own === -1 ? (at === -1 ? rows.length : at) : own)).reverse();
   for (const h of order) {
     const first = rows[h + 1];
