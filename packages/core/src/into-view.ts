@@ -16,7 +16,7 @@ import {
 } from './tasks';
 import { flagColumn, type SettledFlags } from './move-flags';
 import { movingBlock } from './ordering';
-import { MAX_DEPTH } from './tree';
+import { inheritChain } from './inherited-under';
 import { newTaskRepeat, typedRepeatColumns, orRefuse, type NewTaskInput, type Planned, type PlannedRepeat } from './typed-repeat';
 import type { CopyEdits, Tx } from './tx';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -388,8 +388,8 @@ async function passedDownAll(ctx: CoreContext, schema: Schema, parentIds: readon
   const ids = [...new Set(parentIds.filter((p): p is string => p !== null))];
   const out = new Map<string | null, Record<string, unknown>>();
   for (const parent of await decodedTasksOf(ctx, schema, ids)) {
-    // A child of a task in or below a loop, or past MAX_DEPTH, inherits nothing ([TREE-08]), as `inheritedUnder` says.
-    const inherits = parent.ancestor_ids !== undefined && parent.ancestor_ids.length < MAX_DEPTH;
+    // A child of a task in or below a loop, or past MAX_DEPTH, inherits nothing ([TREE-08]): `inheritChain`'s cut (review F1 of e548a94).
+    const inherits = inheritChain(parent.id, parent.ancestor_ids).length > 0;
     // R-431: an inherited date comes whole, its time, zone and instant with it, as `tasks_v` carries it down
     const columns = (f: string) => (isDateField(f) ? [f, ...Object.values(DATE_GROUPS[f])] : [f]);
     out.set(parent.id, inherits ? Object.fromEntries(inheritedFieldNames(schema).flatMap(columns).map((c) => [c, parent[c] ?? null])) : {});

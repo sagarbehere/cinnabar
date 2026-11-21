@@ -160,8 +160,6 @@ describe('a drop into a choice property’s group', () => {
     const a = await t.task({ title: 'A', props: { priority: p('P1') } });
     const b = await t.task({ title: 'B', parentId: a });
     await writtenElsewhere(t, 'task', a, { parent_id: b }); // a loop the repair hasn't fixed yet
-    const x = await t.task({ title: 'X' });
-    await registry.run('task.dropOnGroup', commandContext(t, { view: byPriority }).ctx, { taskIds: [x], group: p('P1') });
     const y = await t.task({ title: 'Y', parentId: a }); // in the loop's branch: it inherits nothing ([TREE-08])
     expect(await priorityOf(y)).toBeNull();
     await registry.run('task.dropOnGroup', commandContext(t, { view: byPriority }).ctx, { taskIds: [y], group: p('P1') });

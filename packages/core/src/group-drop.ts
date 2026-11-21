@@ -52,7 +52,9 @@ export async function intoGroup(ctx: CoreContext, into: GroupDrop, ids: readonly
   if (inherited) for (const r of await storedAbove(ctx, into.schema, rows.map(parentOf), stored)) stored.set(r.id, r);
   // The tree after the move: a moved task's parent is the drop's; a task not read is past a cut ([TREE-08]), so its chain is none.
   const parentAfter = (id: string) => (moved.has(id) ? move.parent : stored.has(id) ? (stored.get(id)?.parent_id ?? null) : undefined);
-  const isTop = (id: string) => parentAfter(id) === null || (!moved.has(id) && stored.get(id)?.ancestor_ids?.length === 0); // a parent not live: top level
+  // Top level: no parent after the move; or, for a task the move leaves where it is, a stored chain of none, `tasks_v`'s own
+  // answer to `ancestorsOf`'s rule (a parent that isn't live), which a row read here can't tell by itself (review F2 of e548a94).
+  const isTop = (id: string) => parentAfter(id) === null || (!moved.has(id) && stored.get(id)?.ancestor_ids?.length === 0);
   const ownAfter = new Map<string, unknown>(); // the own values the drop leaves, decided ancestors first (review F3 of fe2f84b)
   const ownOf = (id: string): unknown => (ownAfter.has(id) ? ownAfter.get(id) : ownOfStored(stored.get(id)));
   const ownOfStored = (r: DecodedTask | undefined) => (r === undefined ? null : ownValueOf(r, key));
