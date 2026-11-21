@@ -169,9 +169,8 @@ function onType(e: Event) {
               class="button button-small button-primary"
               @click="emit('rename-confirm', keyConfirm.id, keyConfirm.newKey)"
             >
-              Rename anyway
-            </button>
-            <button type="button" class="button button-small" @click="(key.reset(), emit('rename-cancel'))">
+              Rename anyway</button
+            ><button type="button" class="button button-small" @click="(key.reset(), emit('rename-cancel'))">
               Cancel
             </button>
           </span>

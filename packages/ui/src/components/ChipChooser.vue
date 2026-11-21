@@ -150,18 +150,16 @@ useFieldKeys(
             :disabled="i === 0"
             @click="e.moveChip(p.key, { delta: -1 })"
           >
-            <Icon name="chevron-left" :size="12" />
-          </button>
-          <button
+            <Icon name="chevron-left" :size="12" /></button
+          ><button
             type="button"
             class="move bare-button press-box"
             :aria-label="`Move ${p.name} later`"
             :disabled="i === chosenOptions.length - 1"
             @click="e.moveChip(p.key, { delta: 1 })"
           >
-            <Icon name="chevron-right" :size="12" />
-          </button>
-          <button
+            <Icon name="chevron-right" :size="12" /></button
+          ><button
             type="button"
             class="x bare-button press-box"
             :aria-label="`Remove ${p.name}`"
