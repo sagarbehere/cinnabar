@@ -5,21 +5,17 @@ import { syncedChange } from './support/device';
 import { queueIdle } from './support/queue';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
-import { palette, pickerOpen } from './support/entry';
+import { newViewByText, palette, pickerOpen } from './support/entry';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { row } from './support/rows';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { NOTIFY_WORDS } from '../../packages/core/src/reminders';
-import { settings, toast, viewEditor, WORKING_DIALOG, workingDialog } from './support/landmarks';
+import { settings, toast, WORKING_DIALOG, workingDialog, propertySettings } from './support/landmarks';
 
 /** Settings → Properties, after deleting Estimate (whose key then stays in any view that used it). */
 async function propertiesWithoutEstimate(page: Page) {
   await page.keyboard.press(`${mod}+,`);
-  const screen = settings(page);
-  await screen.getByRole('button', { name: 'Properties' }).click();
-  const list = screen.getByRole('navigation', { name: 'Properties' });
-  const edit = screen.getByRole('region', { name: 'Edit property' });
-  await list.getByRole('button', { name: /Estimate/ }).click();
+  const { list, edit } = await propertySettings(page, /Estimate/);
   await edit.getByRole('button', { name: 'Delete…' }).click();
   await edit.getByRole('button', { name: 'Delete Estimate' }).click();
   return { list, edit };
@@ -29,10 +25,7 @@ test.describe('Settings → Properties, changed on another device', () => {
   // R-11: the selected property's usage and an open type-change question are reloaded by the refresh (ADR 057).
   test('[PROP-09] [PROP-11] the usage and the conversion question follow a value removed elsewhere', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
-    const screen = settings(page);
-    await screen.getByRole('button', { name: 'Properties' }).click();
-    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ }).click();
-    const edit = screen.getByRole('region', { name: 'Edit property' });
+    const { edit } = await propertySettings(page, /Energy/);
     await expect(edit).toContainText('Set on 3 tasks');
     await edit.getByRole('combobox', { name: 'Type' }).selectOption('number');
     await expect(edit.getByRole('alert')).toContainText('Converting 3 values to Number');
@@ -46,11 +39,7 @@ test.describe('Settings → Properties, changed on another device', () => {
 
   test('[PROP-03] [PROP-11] [UI-74] the selected property renamed elsewhere stays selected; deleted elsewhere, the next is selected', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
-    const screen = settings(page);
-    await screen.getByRole('button', { name: 'Properties' }).click();
-    const list = screen.getByRole('navigation', { name: 'Properties' });
-    await list.getByRole('button', { name: /Energy/ }).click();
-    const edit = screen.getByRole('region', { name: 'Edit property' });
+    const { list, edit } = await propertySettings(page, /Energy/);
     const heading = edit.getByRole('heading', { level: 2 });
     await expect(heading).toHaveText('Energy');
     await syncedChange(page, { property: 'energy', values: { key: 'vigour' } }); // its key, from another device
@@ -185,9 +174,7 @@ test.describe('settings', () => {
 
   test('[PROP-03] [PROP-04] [PROP-19] [UI-86] your properties come first; a built-in field opens its panel, locked as text (ADR 206); user properties can be created, edited and deleted', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
-    const screen = settings(page);
-    await screen.getByRole('button', { name: 'Properties' }).click();
-    const list = screen.getByRole('navigation', { name: 'Properties' });
+    const { screen, list } = await propertySettings(page);
     // [PROP-19] Yours first, then the built-in fields, as in Settings → Views.
     await expect(list.locator('.section')).toHaveText(['Yours', 'Built-in']);
     expect(await list.evaluate((nav) => {
@@ -229,10 +216,8 @@ test.describe('settings', () => {
     /** Settings → Properties with `name` selected: its "Set with P" switch. */
     const switchOf = async (name: string) => {
       await page.keyboard.press(`${mod}+,`);
-      const screen = settings(page);
-      await screen.getByRole('button', { name: 'Properties' }).click();
-      await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: new RegExp(name) }).click();
-      return screen.getByRole('region', { name: 'Edit property' }).getByRole('switch', { name: `Set ${name} with P` });
+      const { edit } = await propertySettings(page, new RegExp(name));
+      return edit.getByRole('switch', { name: `Set ${name} with P` });
     };
     const backToList = async () => {
       await page.keyboard.press('Escape');
@@ -265,10 +250,9 @@ test.describe('settings', () => {
 
   test('[PROP-22] a property whose key the app now reserves is marked in Settings → Properties, and a rename clears it (ADR 069)', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
-    const screen = settings(page);
-    await screen.getByRole('button', { name: 'Properties' }).click();
+    const { screen, list } = await propertySettings(page);
     await syncedChange(page, { property: 'energy', values: { key: 'deleted_at' } }); // as an older device could have stored it
-    const energy = screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ });
+    const energy = list.getByRole('button', { name: /Energy/ });
     await energy.click();
     await expect(screen).toContainText('The app now uses this key; give it a new one.');
     const key = screen.getByRole('textbox', { name: 'Key in filters' });
@@ -278,13 +262,7 @@ test.describe('settings', () => {
   });
 
   test('[PROP-24] renaming onto a key a view still uses names the view first; Rename anyway takes it (ADR 069)', async ({ app: page }) => {
-    await page.getByRole('button', { name: 'New view' }).click();
-    const editor = viewEditor(page, 'new');
-    await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
-    await page.keyboard.type('Long ones');
-    await editor.getByRole('tab', { name: 'Text' }).click();
-    await editor.getByRole('textbox', { name: 'Filter text' }).fill('sql:"estimate > 30"');
-    await page.keyboard.press(`${mod}+Enter`);
+    const editor = await newViewByText(page, 'Long ones', 'sql:"estimate > 30"');
     await expect(editor).toBeHidden();
 
     const { list, edit } = await propertiesWithoutEstimate(page);
@@ -313,10 +291,7 @@ test.describe('settings', () => {
 
   test('[UI-53] a refresh keeps a pending delete confirmation and a property name being typed', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
-    const screen = settings(page);
-    await screen.getByRole('button', { name: 'Properties' }).click();
-    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ }).click();
-    const edit = screen.getByRole('region', { name: 'Edit property' });
+    const { edit } = await propertySettings(page, /Energy/);
     await edit.getByRole('button', { name: 'Delete…' }).click();
     await syncedChange(page);
     await expect(edit.getByRole('button', { name: 'Delete Energy' })).toBeVisible(); // still confirming

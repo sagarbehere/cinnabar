@@ -1,7 +1,7 @@
-// Typing into the app: the entry row for new tasks, pickers, the quick filter, and "Pin as view".
+// Typing into the app: the entry row for new tasks, pickers, the quick filter, "Pin as view", and a new view by its text.
 import { expect, type Page } from '@playwright/test';
 import { mod } from './keys';
-import { screenTitle } from './landmarks';
+import { screenTitle, viewEditor } from './landmarks';
 import { row } from './rows';
 
 /**
@@ -81,4 +81,16 @@ export async function pinAsView(page: Page, title: string, group: string): Promi
   await page.keyboard.type(group);
   await page.keyboard.press('Enter');
   await expect(screenTitle(page)).toHaveText(title);
+}
+
+/** A new view from the sidebar's "New view": its name typed, its filter written as text, saved with ⌘Enter. Returns its editor. */
+export async function newViewByText(page: Page, name: string, filter: string) {
+  await page.getByRole('button', { name: 'New view' }).click();
+  const editor = viewEditor(page, 'new');
+  await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
+  await page.keyboard.type(name);
+  await editor.getByRole('tab', { name: 'Text' }).click();
+  await editor.getByRole('textbox', { name: 'Filter text' }).fill(filter);
+  await page.keyboard.press(`${mod}+Enter`);
+  return editor;
 }

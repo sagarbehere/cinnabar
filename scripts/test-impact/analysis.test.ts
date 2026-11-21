@@ -2,12 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { e2eCost, fastModes, hadFastRun, lastFullPerMachine, testCount, tierSummary, fastTrends, stepTrends, fullRunPlanFor, lastPassedTree, endToEndRuns, flakyTests, fullRunPlan, fullRunSteps, scriptSteps, stepsOf, WRITES_PROBES, notStartedNote, passedFullRuns, passedOn, fullRunFailures, slowerTests, stepName, withoutBrowserSteps } from './analysis';
 import type { RunRecord, TestResult } from './runlog';
+import { res, run } from './test-records';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../lib/paths';
 
-const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
-const run = (r: Partial<RunRecord>): RunRecord =>
-  ({ at: '2026-10-01T10:00:00Z', machine: 'mac', tier: 'full', tree: 't1', commit: 'c1', seconds: 60, results: [], failedSteps: [], ...r });
 
 describe('flaky tests and the fast run of a commit (ADR 042, C; ADR 205)', () => {
   it('a full run on a tree no verify:fast tested before it is noted; a fast run of another tree, or a later one, doesn’t count', () => {

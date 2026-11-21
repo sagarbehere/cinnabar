@@ -3,14 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { testDir } from '../../tests/setup/test-dir';
 import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mergeStepLogs, runStages, runStep, type TimedStep } from './full-run';
-import type { RunRecord, TestResult } from './runlog';
+import { res, run } from './test-records';
 import { STRICT_STORIES_ENV } from './strict-snapshots';
 import { WEBKIT_TRACE_ENV } from './trace-env';
 import { DEFAULT_PORTS } from '../../tests/e2e/support/server';
 
-const res = (id: string, status: TestResult['status'], project = 'chromium'): TestResult => ({ id, title: id, project, status, duration: 1000 });
-const run = (r: Partial<RunRecord>): RunRecord =>
-  ({ at: '2026-10-01T10:00:00Z', machine: 'mac', tier: 'full', tree: 't1', commit: 'c1', seconds: 60, results: [], failedSteps: [], ...r });
 const now = new Date('2026-10-01T11:00:00Z');
 
 describe('the full run’s rules (R-165)', () => {

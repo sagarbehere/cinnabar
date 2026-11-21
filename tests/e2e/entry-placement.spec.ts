@@ -14,12 +14,19 @@ const WATCH_MS = 1500;
 /** It stops sooner once the app's queue is idle and the order has held, with the task drawn, for this many frames after. */
 const STEADY_FRAMES = 20;
 
+/** The page's own reader of the list as drawn, which `drawn` puts there, so a script watching each frame can call it too. */
+type DrawnOrder = { __drawnOrder: () => string[] };
+
 /** The list as drawn, top to bottom: task titles, and ENTRY for the entry row. */
-const drawn = (page: Page) =>
-  page.evaluate(({ entry, input }) =>
-    [...document.querySelectorAll('[role=tree] .slot')]
-      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
-      .map((el) => ([...el.querySelectorAll('[role=combobox]')].some((c) => new RegExp(input).test(c.getAttribute('aria-label') ?? '')) ? entry : el.querySelector('.title')?.textContent?.trim() ?? '')), { entry: ENTRY, input: ENTRY_ROW_NAME });
+async function drawn(page: Page): Promise<string[]> {
+  await page.evaluate(({ entry, input }) => {
+    (window as unknown as DrawnOrder).__drawnOrder = () =>
+      [...document.querySelectorAll('[role=tree] .slot')]
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+        .map((el) => ([...el.querySelectorAll('[role=combobox]')].some((c) => new RegExp(input).test(c.getAttribute('aria-label') ?? '')) ? entry : el.querySelector('.title')?.textContent?.trim() ?? ''));
+  }, { entry: ENTRY, input: ENTRY_ROW_NAME });
+  return page.evaluate(() => (window as unknown as DrawnOrder).__drawnOrder());
+}
 
 /**
  * Types a title and presses Enter; checks the task appears exactly where the entry row was (or, in a
@@ -29,8 +36,8 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
   const before = await drawn(page);
   await page.keyboard.type(title);
   // Record the order on every frame from Enter on, to catch a flicker, not only the end state.
-  await page.evaluate(({ entry, input, t, ms, frames }) => {
-    const w = window as unknown as { __frames: number[]; __watching: boolean; __idle: boolean };
+  await page.evaluate(({ entry, t, ms, frames }) => {
+    const w = window as unknown as DrawnOrder & { __frames: number[]; __watching: boolean; __idle: boolean };
     w.__frames = [];
     w.__watching = true;
     w.__idle = false;
@@ -38,9 +45,7 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
     let last = '';
     let steady = 0;
     const tick = () => {
-      const order = [...document.querySelectorAll('[role=tree] .slot')]
-        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
-        .map((el) => ([...el.querySelectorAll('[role=combobox]')].some((c) => new RegExp(input).test(c.getAttribute('aria-label') ?? '')) ? entry : el.querySelector('.title')?.textContent?.trim() ?? ''));
+      const order = w.__drawnOrder(); // put there by `drawn` just before
       if (order.includes(t) && order.includes(entry)) w.__frames.push(order.indexOf(t) - order.indexOf(entry));
       const key = order.join('|');
       steady = w.__idle && order.includes(t) && key === last ? steady + 1 : 0;
@@ -49,7 +54,7 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
       else w.__watching = false;
     };
     requestAnimationFrame(tick);
-  }, { entry: ENTRY, input: ENTRY_ROW_NAME, t: title, ms: WATCH_MS, frames: STEADY_FRAMES });
+  }, { entry: ENTRY, t: title, ms: WATCH_MS, frames: STEADY_FRAMES });
   await page.keyboard.press('Shift+Enter'); // add it and keep adding (ADR 026)
   await expect(row(page, title)).toBeVisible();
   await entryOpen(page);

@@ -4,7 +4,7 @@ import { addDays } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { createTestStore, inboxWith, memoryHistory, type TestStore } from './testing';
+import { createTestStore, inboxWith, memoryHistory, priorityProperty, type TestStore } from './testing';
 
 /** A memory `LocalState` that counts its writes of `collapsed`. */
 function countingLocalState() {
@@ -457,9 +457,8 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
   /** A view grouped by Priority, times first, with these tasks (at a time today when given one); every row drawn. */
   async function byPriority(tasks: readonly { title: string; priority?: 'P1' | 'P2' | 'P3'; parent?: string; time?: string }[]) {
     const t = await createTestStore();
-    await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }, { label: 'P3' }] });
-    const priority = (await t.core.schema()).properties.find((p) => p.key === 'priority')!;
-    const options = priority.options!;
+    const priority = await priorityProperty(t);
+    const { options } = priority;
     const p = (label: string) => options.find((o) => o.label === label)!.id;
     await t.store.run('view.save', { view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key }, sort: { kind: 'manual', times: 'asc' } } });
     await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);

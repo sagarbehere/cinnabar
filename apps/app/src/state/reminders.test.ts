@@ -7,7 +7,7 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { shareTyped } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import type { Notifier } from '../notifier';
-import { createTestStore } from './testing';
+import { createTestStore, type TestStore } from './testing';
 
 // [UI-106] [UI-108] Reminders on this device: the switch, macOS's answer, and the plan handed to it.
 
@@ -36,6 +36,13 @@ function testNotifier(answer: NotifyPermission = 'granted', name: NativeOs = 'ma
   return { os, notifier };
 }
 const TOMORROW = addDays(FIXTURE_TODAY, 1);
+/** A notifier as at a start by a click on a reminder: it hands the store what macOS held for that click. */
+function clickedNotifier(held: Record<string, unknown>): Notifier {
+  return { ...testNotifier().notifier, onClick: async (clicked) => clicked(held) };
+}
+/** [UI-110] Where a click on a task's reminder leaves the app: on Today, the task selected and its detail open. */
+const expectOpenOnToday = (t: TestStore, id: string) =>
+  expect([t.store.state.viewId, t.store.state.selection, t.store.state.detailOpen]).toEqual([builtinViewId(t.core.ctx, 'today'), [id], true]);
 const shown = (os: ReturnType<typeof testNotifier>['os']) => [...os.held.values()].map((h) => [h.reminder.title, h.reminder.body]);
 
 describe('[UI-106] [UI-108] reminders on this device', () => {
@@ -238,9 +245,8 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const first = await createTestStore({ notifier: null });
     const id = await first.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
     await first.store.idle();
-    const { notifier } = testNotifier();
     const held = { opens: JSON.stringify({ kind: 'task', taskId: id, kinds: ['due'], occurrence: null }) };
-    const coldLaunch = { ...notifier, onClick: async (clicked: (data: Record<string, unknown>) => void) => clicked(held) }; // handed over as soon as it listens
+    const coldLaunch = clickedNotifier(held); // handed over as soon as it listens
     const t = await createTestStore({ notifier: coldLaunch, storage: first.core.storage });
     await t.store.idle();
     expect([t.store.state.selection, t.store.state.detailOpen]).toEqual([[id], true]);
@@ -252,11 +258,10 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await first.store.run('view.jump.1'); // the Inbox, kept as the last view
     const id = await first.core.task({ title: 'Blog image', do_date: FIXTURE_TODAY, do_time: '16:36', inbox: false });
     await first.store.idle();
-    const { notifier } = testNotifier();
     const held = { opens: JSON.stringify({ kind: 'task', taskId: id, kinds: ['do'], occurrence: null }) };
-    const t = await createTestStore({ notifier: { ...notifier, onClick: async (clicked) => clicked(held) }, storage: first.core.storage, localState });
+    const t = await createTestStore({ notifier: clickedNotifier(held), storage: first.core.storage, localState });
     await t.store.idle();
-    expect([t.store.state.viewId, t.store.state.selection, t.store.state.detailOpen]).toEqual([builtinViewId(t.core.ctx, 'today'), [id], true]);
+    expectOpenOnToday(t, id);
   });
 
   it('[UI-107] in a browser there is no switch: Settings shows the browser’s words, and the morning time can still be changed', async () => {
@@ -305,10 +310,9 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await first.store.idle();
     stop(); // the app ended while hidden
     const held = { opens: JSON.stringify({ kind: 'task', taskId: id, kinds: ['due'], occurrence: null }) };
-    const { notifier } = testNotifier();
-    const t = await createTestStore({ notifier: { ...notifier, onClick: async (clicked) => clicked(held) }, localState, storage: first.core.storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock });
+    const t = await createTestStore({ notifier: clickedNotifier(held), localState, storage: first.core.storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock });
     await t.store.idle();
-    expect([t.store.state.viewId, t.store.state.selection, t.store.state.detailOpen]).toEqual([builtinViewId(t.core.ctx, 'today'), [id], true]);
+    expectOpenOnToday(t, id);
     expect(t.store.state.entry).toMatchObject({ text: 'Buy milk' });
   });
 

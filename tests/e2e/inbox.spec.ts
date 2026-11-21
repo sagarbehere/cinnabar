@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
-import { enterTasks, pickerOpen } from './support/entry';
+import { enterTasks, newViewByText, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { LONG_LINGER, pastCountdown, scaledMs, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
-import { screenTitle, viewEditor } from './support/landmarks';
+import { screenTitle } from './support/landmarks';
 
 const LINGER = SHORT_LINGER;
 
@@ -185,14 +185,8 @@ test.describe('Inbox and leaving a view', () => {
   test('[UI-42] [CMD-20] a new task that belongs elsewhere is shown with its destination, then leaves', async ({ page }) => {
     await openApp(page, { linger: WATCHED });
     // A view that can't hold new tasks: it filters on title text.
-    await page.getByRole('button', { name: 'New view' }).click();
-    const editor = viewEditor(page, 'new');
-    await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
-    await page.keyboard.type('Bank errands');
-    await editor.getByRole('tab', { name: 'Text' }).click();
     // (It also matches "Renew car insurance", so there is another row to move to.)
-    await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & (title contains "bank" | title contains "insurance")');
-    await page.keyboard.press(`${mod}+Enter`);
+    await newViewByText(page, 'Bank errands', 'open & (title contains "bank" | title contains "insurance")');
     await expect(screenTitle(page)).toHaveText('Bank errands');
 
     await newTask(page, 'Call the plumber');
@@ -208,13 +202,7 @@ test.describe('Inbox and leaving a view', () => {
 
   test('[UI-42] undo during the countdown removes the new task at once', async ({ page }) => {
     await openApp(page, { linger: LONG_LINGER }); // gone within an expect's wait: undone, not counted down (R-311, review F1 of 8596c8c)
-    await page.getByRole('button', { name: 'New view' }).click();
-    const editor = viewEditor(page, 'new');
-    await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
-    await page.keyboard.type('Bank errands');
-    await editor.getByRole('tab', { name: 'Text' }).click();
-    await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & title contains "bank"');
-    await page.keyboard.press(`${mod}+Enter`);
+    await newViewByText(page, 'Bank errands', 'open & title contains "bank"');
     await expect(screenTitle(page)).toHaveText('Bank errands');
     await newTask(page, 'Call the plumber');
     await page.keyboard.press(`${mod}+z`);

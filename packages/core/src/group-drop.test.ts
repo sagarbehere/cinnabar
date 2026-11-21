@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { parseFilter } from '@cinnabar/filter';
-import { addMockProperties, commandContext, createTestCore, liveTasks, optionId, writtenElsewhere, type TestCore } from './testing';
+import { addMockProperties, byPriorityView, commandContext, createTestCore, liveTasks, optionId, writtenElsewhere, type TestCore } from './testing';
 import type { QuickValues } from './quick-entry';
 import { newTaskPlace } from './new-task-in-view';
 import { passedDown } from './passed-down';
@@ -28,9 +28,7 @@ beforeEach(async () => {
   t = createTestCore();
   await addMockProperties(t);
   s = await t.schema();
-  let id = '';
-  await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s, { pinned: true, name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: s.properties.find((x) => x.key === 'priority')!.key } })));
-  byPriority = await getView(t.ctx, id);
+  byPriority = await byPriorityView(t, s);
 });
 
 const priorityOf = async (id: string) => (await getTask(t.ctx, await t.schema(), id))?.priority ?? null;
@@ -177,9 +175,7 @@ describe('a drop into a choice property’s group', () => {
       s = await t.schema();
       const priority = s.properties.find((x) => x.key === 'priority')!;
       if (d.inherited) await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
-      let view = '';
-      await inTx(t.ctx, async (tx) => void (view = await createView(tx, t.ctx, s, { pinned: true, name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key } })));
-      byPriority = await getView(t.ctx, view);
+      byPriority = await byPriorityView(t, s);
       const ids: string[] = [];
       const parentOf = new Map<string, string | null>();
       for (const [i, n] of nodes.entries()) { // a parent among the tasks made before, or none

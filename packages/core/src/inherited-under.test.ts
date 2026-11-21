@@ -1,9 +1,8 @@
 import { INHERITABLE_FIELDS } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
-import { createProperty, updateProperty } from './operations/properties';
-import { propertyByKey, queryTasks } from './query';
-import { addMockProperties, createTestCore, MANY_WRITES_MS, optionId, runOp, writtenElsewhere } from './testing';
+import { queryTasks } from './query';
+import { inheritingCore, MANY_WRITES_MS, optionId, writtenElsewhere } from './testing';
 import { MAX_DEPTH } from './tree';
 
 // [DATA-31] The schema's `inheritedUnder` is `tasks_v`'s inheritance worked out in code (ADR 158), as
@@ -11,11 +10,7 @@ import { MAX_DEPTH } from './tree';
 
 describe('what a child of a task inherits (ADR 158)', () => {
   it('[DATA-31] [TREE-08] is what tasks_v shows a new child: nearest own values, none in or below a synced loop or past MAX_DEPTH', async () => {
-    const t = createTestCore();
-    await addMockProperties(t);
-    const blocked = await runOp(t, createProperty, { key: 'blocked', name: 'Blocked', type: 'boolean' });
-    await runOp(t, updateProperty, { id: blocked, edit: { inherited: true } });
-    await runOp(t, updateProperty, { id: propertyByKey(await t.schema(), 'context', { flagged: false }).id, edit: { inherited: true } });
+    const t = await inheritingCore();
     const laptop = optionId(await t.schema(), 'context', 'Laptop');
     const x = await t.task({ title: 'X', inbox: true, due_date: '2026-10-01', props: { blocked: true, context: [laptop] } });
     const y = await t.task({ title: 'Y', parentId: x, inbox: false, someday: true, props: { blocked: false } });

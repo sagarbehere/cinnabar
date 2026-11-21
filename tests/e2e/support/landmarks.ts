@@ -44,6 +44,17 @@ export const viewSubtitle = (page: Scope) => page.locator('header.header .subtit
 
 /** Settings, in the list's place ([CMD-51]). */
 export const settings = (page: Scope) => page.getByRole('region', { name: 'Settings' });
+/**
+ * Settings → Properties, with Settings open: its list of properties and the selected one's editor. With `property`,
+ * the property whose button matches it is selected first, by a click.
+ */
+export async function propertySettings(page: Page, property?: RegExp) {
+  const screen = settings(page);
+  await screen.getByRole('button', { name: 'Properties' }).click();
+  const list = screen.getByRole('navigation', { name: 'Properties' });
+  if (property) await list.getByRole('button', { name: property }).click();
+  return { screen, list, edit: screen.getByRole('region', { name: 'Edit property' }) };
+}
 
 /** Help, in the list's place ([UI-60]). */
 export const help = (page: Scope) => page.getByRole('region', { name: 'Help', exact: true });

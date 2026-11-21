@@ -1,10 +1,21 @@
-import { childTitles, fixedClock, openTestCore, readTask } from '@cinnabar/core/testing';
+import { childTitles, fixedClock, openTestCore, readTask, type TestCore } from '@cinnabar/core/testing';
 import { deviceClock, zonedClock } from '@cinnabar/core';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { describe, expect, it, vi } from 'vitest';
 import { COMPLETE_LINGER_MS } from '@cinnabar/ui/logic';
 import { createTestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+
+/** The core's storage, its writes failing as storage reports a failed write while the switch is on ([UI-73]). */
+function failingWrites(core: TestCore) {
+  const failing = { on: false };
+  const storage = new Proxy(core.storage, {
+    get: (target, name, receiver) => (name === 'mutate'
+      ? (ops: Parameters<typeof target.mutate>[0]) => (failing.on ? Promise.reject(new StorageWriteError({ type: 'UnknownError' })) : target.mutate(ops))
+      : Reflect.get(target, name, receiver)),
+  });
+  return { storage, failing };
+}
 
 describe('the whole store in Vitest (ADR 112)', () => {
   it('[CMD-45] [CMD-33] opens over the test core and runs commands: ⌘1 opens the Inbox; completing a task says so at once, and it leaves', async () => {
@@ -51,12 +62,7 @@ describe('the whole store in Vitest (ADR 112)', () => {
 
   it('[UI-73] a write storage reports as failed ends its command with the banner: no toast, no undo step, and the next job runs (Q72, R-141)', async () => {
     const core = await openTestCore({ clock: fixedClock() });
-    const failing = { on: false };
-    const storage = new Proxy(core.storage, {
-      get: (target, name, receiver) => (name === 'mutate'
-        ? (ops: Parameters<typeof target.mutate>[0]) => (failing.on ? Promise.reject(new StorageWriteError({ type: 'UnknownError' })) : target.mutate(ops))
-        : Reflect.get(target, name, receiver)),
-    });
+    const { storage, failing } = failingWrites(core);
     const { store, faults } = await createTestStore({ storage, clock: core.ctx.clock, device: core.ctx.device });
     await store.run('view.jump.1');
     failing.on = true;
@@ -70,12 +76,7 @@ describe('the whole store in Vitest (ADR 112)', () => {
 
   it('[UI-72] an undo whose write fails takes its toast’s Undo away: its step is off the history (review F1 of e836f54)', async () => {
     const core = await openTestCore();
-    const failing = { on: false };
-    const storage = new Proxy(core.storage, {
-      get: (target, name, receiver) => (name === 'mutate'
-        ? (ops: Parameters<typeof target.mutate>[0]) => (failing.on ? Promise.reject(new StorageWriteError({ type: 'UnknownError' })) : target.mutate(ops))
-        : Reflect.get(target, name, receiver)),
-    });
+    const { storage, failing } = failingWrites(core);
     const { store } = await createTestStore({ storage, clock: core.ctx.clock, device: core.ctx.device });
     await store.run('view.jump.1');
     await store.run('task.new', { title: 'Plan trip' });

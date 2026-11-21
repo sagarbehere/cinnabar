@@ -8,7 +8,7 @@ import { loadSchema, queryTasks } from './query';
 import { queryOutlineMarked } from './outline';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
-import { addMockProperties, createdInView, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
+import { addMockProperties, byPriorityView, createdInView, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
 import { applyViewToTasksTx, isDropTarget, type ViewApplyResult } from './into-view';
@@ -441,9 +441,8 @@ describe('[VIEW-18] what a view may be grouped by', () => {
 
   it('[VIEW-18] ADR 212: a view grouped by a choice property is made and saved; with the property deleted it needs repair, and a save writes it ungrouped', async () => {
     const s = await t.schema();
-    let id = '';
-    await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s, { pinned: true, name: 'By priority', filter: { all: [] }, group_by: grouped('priority') })));
-    const made = await getView(t.ctx, id);
+    const made = await byPriorityView(t, s);
+    const { id } = made;
     expect([groupingOf(made, s.filter), viewProblems(s, made)]).toEqual([{ by: 'field', field: 'priority' }, []]);
     const priority = s.properties.find((p) => p.key === 'priority')!;
     await inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: priority.id }));
@@ -456,7 +455,7 @@ describe('[VIEW-18] what a view may be grouped by', () => {
 
   it('[VIEW-18] [PROP-08] ADR 212: the property made multi-choice, the view grouped by it needs repair; the type change says so first', async () => {
     const s = await t.schema();
-    await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'By priority', filter: { all: [] }, group_by: grouped('priority') })));
+    await byPriorityView(t, s);
     const priority = s.properties.find((p) => p.key === 'priority')!;
     expect((await previewTypeChange(t.ctx, s, priority.id, 'multi_select'))?.grouped).toBe('This view is grouped by `priority` and will need repair: By priority.');
     expect((await previewTypeChange(t.ctx, s, (s.properties.find((p) => p.key === 'energy'))!.id, 'multi_select'))?.grouped).toBeNull(); // nothing grouped by it

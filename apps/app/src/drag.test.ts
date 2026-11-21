@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import { readTask } from '@cinnabar/core/testing';
 import { quotedTitle } from '@cinnabar/core';
-import { inboxWith, type TestStore } from './state/testing';
+import { inboxWith, priorityProperty, type TestStore } from './state/testing';
 
 type Store = TestStore['store'];
 
@@ -22,9 +22,8 @@ const targetsByName = (store: Store) => Object.fromEntries(store.state.views.map
 describe('dragging in a view grouped by a choice property (ADR 212 (a))', () => {
   it('[VIEW-18] [TREE-06] every option’s heading is drawn while a task is dragged, and goes after; a drop on an empty one gives its value', async () => {
     const t = await inboxWith(['Plan trip', 'Call mum']);
-    await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }, { label: 'P3' }] });
-    const priority = (await t.core.schema()).properties.find((p) => p.key === 'priority')!;
-    const [, p2, p3] = priority.options!.map((o) => o.id);
+    const priority = await priorityProperty(t);
+    const [, p2, p3] = priority.options.map((o) => o.id);
     await t.store.run('view.save', { view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key } } });
     await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
     const [trip, mum] = t.ids as [string, string];
@@ -50,9 +49,8 @@ describe('dragging in a view grouped by a choice property (ADR 212 (a))', () => 
 describe('dragging in a grouped view sorted by a field (ADR 212 point 13, B-176)', () => {
   it('[TREE-06] [VIEW-18] a drop on another priority’s row sets that priority alone: the task keeps its parent, the hint says so', async () => {
     const t = await inboxWith(['Project', 'Pay property tax', 'Dev task']);
-    await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }, { label: 'P3' }] });
-    const priority = (await t.core.schema()).properties.find((p) => p.key === 'priority')!;
-    const [p1, p2, p3] = priority.options!.map((o) => o.id) as [string, string, string];
+    const priority = await priorityProperty(t);
+    const [p1, p2, p3] = priority.options.map((o) => o.id) as [string, string, string];
     const [project, pay, dev] = t.ids as [string, string, string];
     await t.store.run('task.indent', undefined, t.store.on([pay])); // under Project
     await t.store.run('task.setProperty', { id: priority.id, value: p2 }, t.store.on([project]));

@@ -1,30 +1,21 @@
 // [PROP-18] A saved view that refers to a deleted property ("needs repair", [PROP-12]) must not
 // affect anything else: before this, the list stopped updating altogether.
 import { expect, openApp, test } from './support/fixtures';
-import { entryOpen, filterBy, pickerOpen } from './support/entry';
+import { entryOpen, filterBy, newViewByText, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
-import { screenTitle, settings, sidebar, viewEditor, viewSubtitle, editViewByMenu } from './support/landmarks';
+import { screenTitle, sidebar, viewEditor, viewSubtitle, editViewByMenu, propertySettings } from './support/landmarks';
 
 
 test('[PROP-18] with a view that needs repair, the list, counts and leaving a view keep working', async ({ page }) => {
   await openApp(page, { linger: WATCHED_LINGER });
-  await page.getByRole('button', { name: 'New view' }).click();
-  const editor = viewEditor(page, 'new');
-  await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
-  await page.keyboard.type('High energy');
-  await editor.getByRole('tab', { name: 'Text' }).click();
-  await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & energy = high');
-  await page.keyboard.press(`${mod}+Enter`);
+  await newViewByText(page, 'High energy', 'open & energy = high');
   await expect(screenTitle(page)).toHaveText('High energy');
 
   // Delete the property the view uses (Settings → Properties → Energy → Delete).
   await page.getByRole('button', { name: 'Settings' }).click();
-  const screen = settings(page);
-  await screen.getByRole('button', { name: 'Properties' }).click();
-  await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ }).click();
-  const edit = screen.getByRole('region', { name: 'Edit property' });
+  const { screen, edit } = await propertySettings(page, /Energy/);
   await edit.getByRole('button', { name: 'Delete…' }).click();
   await edit.getByRole('button', { name: 'Delete Energy' }).click();
   await page.keyboard.press('Escape'); // back to the list

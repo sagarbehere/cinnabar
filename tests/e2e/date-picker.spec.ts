@@ -8,6 +8,16 @@ import { activeTitle, row, taskPane } from './support/rows';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 
 const day = (page: Page, iso: string) => page.getByRole('dialog').locator(`[data-value="${iso}"]`);
+/** The week set to start on Sunday in Settings, then the first task's do date picker opened by its key. */
+async function sundayWeekPicker(page: Page) {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('combobox', { name: 'Week starts on' }).selectOption({ label: 'Sunday' });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tree')).toBeVisible();
+  await page.getByRole('treeitem').first().click();
+  await page.keyboard.press('d');
+  await pickerOpen(page, 'Do date');
+}
 
 test.describe('date picker calendar', () => {
   test('[UI-47] [CMD-14] a typed date shows in the calendar; Tab, arrows and Enter pick a day', async ({ keyboardOnly: page }) => {
@@ -155,23 +165,12 @@ test.describe('date picker calendar', () => {
   });
 
   test('[UI-47] the calendar follows the week-start setting', async ({ app: page }) => {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('combobox', { name: 'Week starts on' }).selectOption({ label: 'Sunday' });
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('tree')).toBeVisible();
-    await page.getByRole('treeitem').first().click();
-    await page.keyboard.press('d');
-    await pickerOpen(page, 'Do date');
+    await sundayWeekPicker(page);
     await expect(page.getByRole('dialog').locator('.dp-weekday').first()).toHaveText('Sun');
   });
 
   test('[UI-47] [DATA-27] a week start changed on another device moves the open calendar’s first day (R-11)', async ({ app: page }) => {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('combobox', { name: 'Week starts on' }).selectOption({ label: 'Sunday' }); // writes the setting's row
-    await page.keyboard.press('Escape');
-    await page.getByRole('treeitem').first().click();
-    await page.keyboard.press('d');
-    await pickerOpen(page, 'Do date');
+    await sundayWeekPicker(page); // the week start writes the setting's row
     const first = page.getByRole('dialog').locator('.dp-weekday').first();
     await expect(first).toHaveText('Sun');
     await syncedChange(page, { setting: 'week_start', values: { value: '6' } }); // Saturday, from elsewhere
@@ -179,12 +178,7 @@ test.describe('date picker calendar', () => {
   });
 
   test('[UI-47] [CMD-21] Next week is the first day of next week by the week start (ADR 072)', async ({ app: page }) => {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('combobox', { name: 'Week starts on' }).selectOption({ label: 'Sunday' });
-    await page.keyboard.press('Escape');
-    await page.getByRole('treeitem').first().click(); // fixture date Sun 27 Sep 2026: next week starts Sun 4 Oct, not Mon 28 Sep
-    await page.keyboard.press('d');
-    await pickerOpen(page, 'Do date');
+    await sundayWeekPicker(page); // fixture date Sun 27 Sep 2026: next week starts Sun 4 Oct, not Mon 28 Sep
     await page.getByRole('dialog').getByRole('option', { name: /^Next week/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.keyboard.press('Space');

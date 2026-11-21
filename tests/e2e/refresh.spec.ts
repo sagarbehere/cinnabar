@@ -7,7 +7,7 @@ import { syncedChange } from './support/device';
 import { entryOpen, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
-import { settings, viewEditor, screenTitle } from './support/landmarks';
+import { viewEditor, screenTitle, propertySettings } from './support/landmarks';
 
 
 /** A synced change to the very task being edited (another device sets its time of day). */
@@ -99,10 +99,7 @@ test.describe('a refresh while in the middle of something', () => {
 
   test('[UI-53] a property option label being typed in Settings', async ({ app: page }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
-    const screen = settings(page);
-    await screen.getByRole('button', { name: 'Properties' }).click();
-    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /Energy/ }).click();
-    const edit = screen.getByRole('region', { name: 'Edit property' });
+    const { edit } = await propertySettings(page, /Energy/);
     const option = edit.getByRole('textbox', { name: 'Option 1' });
     await option.click();
     await option.fill('very high');

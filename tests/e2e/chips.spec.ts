@@ -1,9 +1,10 @@
 // [PROP-13] [PROP-14] [UI-21] A view shows the default chips or its own (ADR 100).
 import { syncedChange } from './support/device';
 import { expect, test } from './support/fixtures';
+import { newViewByText } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { screenTitle, settings, sidebar, viewEditor, editViewByMenu, viewsBack } from './support/landmarks';
+import { screenTitle, sidebar, viewEditor, editViewByMenu, viewsBack, propertySettings } from './support/landmarks';
 
 const chipTexts = (page: Parameters<typeof row>[0], title: string) => row(page, title).locator('.chip').allTextContents();
 
@@ -18,9 +19,7 @@ test.describe('row chips', () => {
     await row(page, 'Call electrician about the inverter').click(); // the notes are saved as the focus leaves
     await expect(hasNotes).toBeVisible();
     await page.keyboard.press(`${mod}+,`);
-    const screen = settings(page);
-    await screen.getByRole('button', { name: 'Properties' }).click();
-    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /^Notes/ }).click(); // ADR 206: its panel
+    const { screen } = await propertySettings(page, /^Notes/); // ADR 206: its panel
     await screen.getByRole('checkbox', { name: 'Notes: show as a chip by default' }).click(); // moves once written (`takeCheckboxTap`)
     await expect(screen.getByRole('checkbox', { name: 'Notes: show as a chip by default' })).not.toBeChecked();
     await page.keyboard.press('Escape');
@@ -39,9 +38,7 @@ test.describe('row chips', () => {
     await page.keyboard.press('Enter');
     await expect(shown).toBeVisible();
     await page.keyboard.press(`${mod}+,`);
-    const screen = settings(page);
-    await screen.getByRole('button', { name: 'Properties' }).click();
-    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /^Repeats/ }).click(); // ADR 206: its panel
+    const { screen } = await propertySettings(page, /^Repeats/); // ADR 206: its panel
     await screen.getByRole('checkbox', { name: 'Repeats: show as a chip by default' }).click(); // moves once written (`takeCheckboxTap`)
     await expect(screen.getByRole('checkbox', { name: 'Repeats: show as a chip by default' })).not.toBeChecked();
     await page.keyboard.press('Escape');
@@ -54,9 +51,7 @@ test.describe('row chips', () => {
     await expect.poll(texts).toEqual(expect.arrayContaining([expect.stringMatching(/^Due /)]));
     expect(await texts()).not.toEqual(expect.arrayContaining([expect.stringMatching(/^Do /)])); // Do is off by default
     await page.keyboard.press(`${mod}+,`);
-    const screen = settings(page);
-    await screen.getByRole('button', { name: 'Properties' }).click();
-    const list = screen.getByRole('navigation', { name: 'Properties' });
+    const { screen, list } = await propertySettings(page);
     await list.getByRole('button', { name: /^Do date/ }).focus(); // ADR 206: by keyboard, the row, then its panel's box
     await page.keyboard.press('Enter');
     await screen.getByRole('checkbox', { name: 'Do date: show as a chip by default' }).focus();
@@ -72,13 +67,7 @@ test.describe('row chips', () => {
 
   test('[PROP-13] a property made a default chip on another device shows at once in a new view, on the default chips', async ({ app: page }) => {
     // A new view (it used to copy the default chips when created, so a property marked later never showed).
-    await page.getByRole('button', { name: 'New view' }).click();
-    const editor = viewEditor(page, 'new');
-    await expect(editor.getByRole('textbox', { name: 'View name' })).toBeFocused();
-    await page.keyboard.type('Sync work');
-    await editor.getByRole('tab', { name: 'Text' }).click();
-    await editor.getByRole('textbox', { name: 'Filter text' }).fill('#sync');
-    await page.keyboard.press(`${mod}+Enter`);
+    await newViewByText(page, 'Sync work', '#sync');
     await expect(screenTitle(page)).toHaveText('Sync work');
     await expect.poll(() => chipTexts(page, 'Raw SQL')).toContain('P1');
     expect(await chipTexts(page, 'Raw SQL')).not.toContain('high');

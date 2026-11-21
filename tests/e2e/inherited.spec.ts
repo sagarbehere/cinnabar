@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { screenTitle, settings, sidebar } from './support/landmarks';
+import { screenTitle, sidebar, propertySettings } from './support/landmarks';
 
 
 async function dragTo(page: Page, title: string, target: ReturnType<Page['getByRole']>) {
@@ -50,9 +50,7 @@ test.describe('inherited fields and rows', () => {
   test('[PROP-17] switching deadline inheritance off in Settings', async ({ app: page }) => {
     await expect(row(page, 'Raw SQL WHERE through Kysely').locator('.deadline')).toBeVisible();
     await page.keyboard.press(`${mod}+,`);
-    const screen = settings(page);
-    await screen.getByRole('button', { name: 'Properties' }).click();
-    await screen.getByRole('navigation', { name: 'Properties' }).getByRole('button', { name: /^Deadline/ }).click(); // ADR 206: its panel
+    const { screen } = await propertySettings(page, /^Deadline/); // ADR 206: its panel
     await screen.getByRole('checkbox', { name: 'Deadline inherited by subtasks' }).click(); // moves once written (`takeCheckboxTap`)
     await expect(screen.getByRole('checkbox', { name: 'Deadline inherited by subtasks' })).not.toBeChecked();
     await page.keyboard.press('Escape');

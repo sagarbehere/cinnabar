@@ -2,9 +2,7 @@ import { applyChanges, type Change } from '@cinnabar/filter';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { inTx } from './tx';
-import { createProperty, updateProperty } from './operations/properties';
-import { propertyByKey } from './query';
-import { addMockProperties, createTestCore, optionId, readTask, runOp, writtenElsewhere } from './testing';
+import { addMockProperties, createTestCore, inheritingCore, optionId, readTask, writtenElsewhere } from './testing';
 import { applyChangesTx } from './into-view';
 
 // [DROP-01] The rules' one interpreter in core (R-56): what a drop writes is what filter's prediction says.
@@ -71,11 +69,7 @@ describe('a drop that moves the task writes what the rules predict (R-171, ADR 1
   }));
 
   it('[DROP-01] [TREE-15] [DATA-40] random changes with a move, on a task under a random branch or a synced loop: what is written is what applyChanges gives', async () => {
-    const t = createTestCore();
-    await addMockProperties(t);
-    const blocked = await runOp(t, createProperty, { key: 'blocked', name: 'Blocked', type: 'boolean' });
-    await runOp(t, updateProperty, { id: blocked, edit: { inherited: true } });
-    await runOp(t, updateProperty, { id: propertyByKey(await t.schema(), 'context', { flagged: false }).id, edit: { inherited: true } });
+    const t = await inheritingCore();
     const s0 = await t.schema();
     const [laptop, phone] = ['Laptop', 'Phone'].map((l) => optionId(s0, 'context', l)) as [string, string];
     const x = await t.task({ title: 'X', inbox: true, due_date: '2026-10-01', props: { context: [laptop], blocked: true } });

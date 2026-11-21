@@ -1,6 +1,7 @@
 // Domain operations on tasks, with no command and no UI (ADR 077): what the agent's tools (Phase 8)
 // and the app's commands both call.
 import { parseFilter } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage';
 import { propertyByKey, getTask } from '../query';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inTx, type ChangeSet } from '../tx';
@@ -27,6 +28,19 @@ beforeEach(async () => {
   t = createTestCore();
   await seedNewAccount(t.ctx);
 });
+
+/**
+ * A property with the same key as `of`, written on another device with a lower id: it takes the key, hiding `of`
+ * until the repair ([DATA-39]). `values` is its stored row.
+ */
+async function twinBelow(of: string, values: Row & { key: string }): Promise<void> {
+  let n = 0;
+  let id = t.storage.idFromString(`${values.key} 0`);
+  while (id >= of) id = t.storage.idFromString(`${values.key} ${++n}`);
+  await writtenElsewhere(t, 'property_def', id, values);
+}
+/** A twin of a multi-select Tagset, with no options of its own. */
+const TAGSET_TWIN = { key: 'tagset', name: 'Tagset', type: 'multi_select', options: '[]', order_key: 'a1', isDeleted: 0 };
 
 const create = async (input: CreateTask) => {
   const s = await t.schema();
@@ -249,12 +263,13 @@ describe('changeTags, changeOption and updateTask (ADR 077 unit d)', () => {
     const a = await t.task({ title: 'a', props: { context: [phone] } });
     const b = await t.task({ title: 'b' });
     const ctxOf = async (id: string) => [...(((await readTask(t, id)).context as string[] | null) ?? [])].sort();
-    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], id: propertyByKey(s, 'context', { flagged: false }).id, toggle: laptop }));
+    const changeContext = (ids: string[], change: ListChange) => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids, id: propertyByKey(s, 'context', { flagged: false }).id, ...change }));
+    await changeContext([a, b], { toggle: laptop });
     expect([await ctxOf(a), await ctxOf(b)]).toEqual([[laptop, phone].sort(), [laptop]]);
-    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], id: propertyByKey(s, 'context', { flagged: false }).id, toggle: laptop }));
+    await changeContext([a, b], { toggle: laptop });
     expect([await ctxOf(a), await ctxOf(b)]).toEqual([[phone], []]);
-    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [b], id: propertyByKey(s, 'context', { flagged: false }).id, add: [phone, laptop] }));
-    await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a, b], id: propertyByKey(s, 'context', { flagged: false }).id, remove: [phone] }));
+    await changeContext([b], { add: [phone, laptop] });
+    await changeContext([a, b], { remove: [phone] });
     expect([await ctxOf(a), await ctxOf(b)]).toEqual([[], [laptop]]);
     await expect(inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [a], id: propertyByKey(s, 'energy', { flagged: false }).id, add: ['x'] }))).rejects.toThrow('Energy isn’t a multi-select property.');
   });
@@ -399,14 +414,8 @@ describe('a value is set on the property picked, by its id (R-127, ADR 125 decis
     const picked = await runOp(t, createProperty, { key: 'zone', name: 'Zone', type: 'text' });
     const tags = await runOp(t, createProperty, { key: 'tagset', name: 'Tagset', type: 'multi_select', options: [{ label: 'North' }] });
     const a = await t.task({ title: 'Survey' });
-    const lower = (from: string) => {
-      let n = 0;
-      let id = t.storage.idFromString(`${from} 0`);
-      while (id >= (from === 'zone' ? picked : tags)) id = t.storage.idFromString(`${from} ${++n}`);
-      return id; // a lower id: it keeps the key until the repair ([DATA-39])
-    };
-    await writtenElsewhere(t, 'property_def', lower('zone'), { key: 'zone', name: 'Zone', type: 'text', order_key: 'a0', isDeleted: 0 });
-    await writtenElsewhere(t, 'property_def', lower('tagset'), { key: 'tagset', name: 'Tagset', type: 'multi_select', options: '[]', order_key: 'a1', isDeleted: 0 });
+    await twinBelow(picked, { key: 'zone', name: 'Zone', type: 'text', order_key: 'a0', isDeleted: 0 });
+    await twinBelow(tags, TAGSET_TWIN);
     const north = (await t.schema()).hidden.find((p) => p.id === tags)!.options[0]!.id;
     await runOp(t, setPropertyValue, { ids: [a], id: picked, value: 'north' });
     await runOp(t, changeOption, { ids: [a], id: tags, toggle: north });
@@ -430,10 +439,7 @@ describe('a value is set on the property picked, by its id (R-127, ADR 125 decis
 
   it('[DATA-39] [AGENT-04] a hidden twin\'s option on a task that is gone: refused, nothing written (R-321; review F2 of d8f2de5)', async () => {
     const tags = await runOp(t, createProperty, { key: 'tagset', name: 'Tagset', type: 'multi_select', options: [{ label: 'North' }] });
-    let n = 0;
-    let lower = t.storage.idFromString('tagset 0');
-    while (lower >= tags) lower = t.storage.idFromString(`tagset ${++n}`);
-    await writtenElsewhere(t, 'property_def', lower, { key: 'tagset', name: 'Tagset', type: 'multi_select', options: '[]', order_key: 'a1', isDeleted: 0 });
+    await twinBelow(tags, TAGSET_TWIN);
     const north = (await t.schema()).hidden.find((p) => p.id === tags)!.options[0]!.id;
     const [live, gone] = [await t.task({ title: 'Live' }), await t.task({ title: 'Gone' })];
     await runOp(t, deleteTasks, { ids: [gone] });

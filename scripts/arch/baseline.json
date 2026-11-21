@@ -1,7 +1,4 @@
 {
-  "dup/jscpd": {
-    "e2e/inbox.spec.ts": 16
-  },
   "eslint/complexity": {
     "packages/core/src/properties.ts": 1,
     "packages/filter/src/compile.ts": 7,

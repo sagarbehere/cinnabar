@@ -5,7 +5,7 @@ import { FLAGGED_KEY_TEXT, propertyByKey, getTask, queryTasks } from './query';
 import { changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty } from './operations/properties';
 import { formatValue, parseValue } from './values';
 import { inTx } from './tx';
-import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere, runOp, propertyIdOf } from './testing';
+import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere, runOp, propertyIdOf, renamedKey } from './testing';
 import { revert } from './undo-rows';
 import { viewChips } from './view-chips';
 import { getView, loadViews, viewNeedsRepair, viewProblems } from './views';
@@ -98,8 +98,8 @@ describe('settings screen operations', () => {
     // updateProperty has no way to change the key; only renamePropertyKey does.
     await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, edit: { name: 'Effort' } }));
     expect((await t.schema()).properties.find((p) => p.name === 'Effort')!.key).toBe('estimate');
-    await expect(inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'Bad Key', confirmed: true })))).rejects.toThrow(/can’t be a property key/);
-    await expect(inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'priority', confirmed: true })))).rejects.toThrow(/already exists/);
+    await expect(renamedKey(t, s, 'estimate', 'Bad Key')).rejects.toThrow(/can’t be a property key/);
+    await expect(renamedKey(t, s, 'estimate', 'priority')).rejects.toThrow(/already exists/);
   });
 });
 
@@ -207,7 +207,7 @@ describe('rename migration', () => {
       id = await createView(tx, t.ctx, s, { pinned: true, name: 'Raw', filter: { sql } });
     });
     const before = await queryTasks(t.ctx, s, { filter: { sql } });
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
+    await renamedKey(t, s, 'estimate', 'effort');
     const v = await getView(t.ctx, id);
     expect(v.filter).toEqual({ sql: `effort > 30 AND "effort" < 90 AND priority__rank <= 1 AND title NOT LIKE '%estimate%'` });
     const after = await t.schema();
@@ -226,7 +226,7 @@ describe('rename migration', () => {
     });
     // As an older device could have stored it: a fragment naming a column that doesn't exist.
     await writtenElsewhere(t, 'view', broken, { filter: JSON.stringify({ sql: 'estimate > 30 AND nope = 1' }) });
-    const set = await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
+    const set = await renamedKey(t, s, 'estimate', 'effort');
     expect((await getView(t.ctx, broken)).filter).toEqual({ sql: 'effort > 30 AND nope = 1' });
     const viewWrites = set.forward.flatMap((op) => (op.type === 'update' && op.table === 'view' ? [[op.id, Object.keys(op.values)]] : []));
     expect(viewWrites).toEqual(expect.arrayContaining([[broken, ['filter']], [chips, ['chip_props']]]));
@@ -246,7 +246,7 @@ describe('rename migration', () => {
         drop_rules: [{ field: 'estimate', action: 'set', value: 15 }],
       });
     });
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
+    await renamedKey(t, s, 'estimate', 'effort');
     const v = await getView(t.ctx, viewId);
     expect(JSON.stringify(v)).not.toContain('"estimate"');
     expect(v).toMatchObject({
@@ -438,7 +438,7 @@ describe('chips', () => {
     const s = await t.schema();
     expect(viewNeedsRepair(s, await getView(t.ctx, id))).toBe(false);
     expect((await propertyUsage(t.ctx, s, propertyByKey(s, 'energy', { flagged: true }).id)).views.map((v) => v.id)).not.toContain(id);
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
+    await renamedKey(t, s, 'estimate', 'effort');
     expect((await getView(t.ctx, id)).chip_props).toEqual(['energy', 'effort']);
     await runOp(t, deleteProperty, { id: propertyByKey(await t.schema(), 'energy', { flagged: true }).id });
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(false);

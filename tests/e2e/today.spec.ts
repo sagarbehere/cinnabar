@@ -1,8 +1,21 @@
+import type { Page } from '@playwright/test';
 import { APP_OWN_CLOCK, expect, goToApp, test } from './support/fixtures';
 import { enterTasks, filterBy } from './support/entry';
 import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 import { viewSubtitle } from './support/landmarks';
+
+/**
+ * The app on its own clock, which Playwright's drives, at 09:29:30 on 27 Sep 2026 in the browser's local time,
+ * and a task entered due at 09:30 that day.
+ */
+async function plumberDueAtHalfPast(page: Page) {
+  await page.clock.install({ time: new Date('2026-09-27T09:29:30') });
+  await goToApp(page, APP_OWN_CLOCK);
+  await page.keyboard.press('n');
+  await page.keyboard.type('Pay the plumber due today 9:30');
+  await page.keyboard.press('Enter');
+}
 
 test.describe('today', () => {
   test('[DATA-03] with ?today=, a new task is created on that day, so “created = today” finds it (ADR 073)', async ({ app: page }) => {
@@ -28,11 +41,7 @@ test.describe('today', () => {
   });
 
   test('[UI-99] [UI-100] a due time today turns its chip red at the minute after it, with no change to the data', async ({ page }) => {
-    await page.clock.install({ time: new Date('2026-09-27T09:29:30') }); // the browser's local time, as in the test above
-    await goToApp(page, APP_OWN_CLOCK);
-    await page.keyboard.press('n');
-    await page.keyboard.type('Pay the plumber due today 9:30');
-    await page.keyboard.press('Enter');
+    await plumberDueAtHalfPast(page);
     const chip = row(page, 'Pay the plumber').locator('.chip', { hasText: 'Due 09:30' });
     await expect(chip).toBeVisible();
     await expect(chip).not.toHaveClass(/red/);
@@ -45,11 +54,7 @@ test.describe('today', () => {
   });
 
   test('[UI-100] [FILT-22] a list filtered by now follows the minute: a task due at 09:30 joins “due < now” at 09:31', async ({ page }) => {
-    await page.clock.install({ time: new Date('2026-09-27T09:29:30') }); // the browser's local time, as above
-    await goToApp(page, APP_OWN_CLOCK);
-    await page.keyboard.press('n');
-    await page.keyboard.type('Pay the plumber due today 9:30');
-    await page.keyboard.press('Enter');
+    await plumberDueAtHalfPast(page);
     const task = row(page, 'Pay the plumber');
     await expect(task).toBeVisible();
     await expect(page.getByRole('tree')).toBeFocused(); // the list has the keys back, so F opens the quick filter (it was pressed into the closing entry row once)

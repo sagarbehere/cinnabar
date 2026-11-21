@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawnRow } from './drawn';
-import { propertyByKey, queryTasks } from './query';
-import { createProperty, renamePropertyKey } from './operations/properties';
+import { queryTasks } from './query';
+import { createProperty } from './operations/properties';
 import { completeTasks, dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { inTx } from './tx';
 import { addTagTx, removeTagTx, setTagsTx, tagsOf } from './task-tags';
 import { completeTaskTx, completionQuestion, createTaskTx, reopenTaskTx, moveTaskTx, openBelowAll, planListDrop, setStatusesTx, setPropertyTx } from './tasks';
 import { deleteTaskTx, trashedBranch } from './trash';
 import { taskPropId, taskTagId } from './ids';
-import { addMockProperties, childTitles, liveTasks, optionId, readTask, runOp, storedRows, testCore, writtenElsewhere, updateTaskTx } from './testing';
+import { addMockProperties, childTitles, liveTasks, optionId, readTask, renamedKey, runOp, storedRows, testCore, writtenElsewhere, updateTaskTx } from './testing';
 import { revert } from './undo-rows';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -225,7 +225,7 @@ describe('custom properties', () => {
     const before = await storedRows(t, 'task_prop', { task_id: id });
     expect(before.map((r) => r.property_id)).toEqual([estimate.id]);
     // Renaming the key leaves the value rows as they were; the value follows automatically.
-    await inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id, key: 'effort', confirmed: true })));
+    await renamedKey(t, s, 'estimate', 'effort');
     expect(await storedRows(t, 'task_prop', { task_id: id })).toEqual(before);
     expect((await row(t, id)).effort).toBe(30);
   });

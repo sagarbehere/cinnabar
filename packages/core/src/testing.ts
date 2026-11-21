@@ -24,7 +24,9 @@ import { TEXT_SIZES } from './commands/text-size';
 import { UndoStack } from './commands/undo';
 import { NOTHING_LOADED } from './property-for-p';
 import { maintenance, type MaintenanceReport } from './maintenance';
-import { seedNewAccount, type View } from './views';
+import { getView, seedNewAccount, type View } from './views';
+import { createView } from './operations/views';
+import { createProperty, renamePropertyKey, updateProperty } from './operations/properties';
 import { makeNewTaskTx, newTaskChanges } from './new-task-in-view';
 import type { NewTaskInput } from './typed-repeat';
 import { readRecurrence, recurrenceText } from './recurrence';
@@ -139,6 +141,20 @@ export const propertyIdOf = async (t: Pick<TestCore, 'schema'>, key: string): Pr
 
 /** Adds the fixture's properties (the Paper mocks: Priority, Energy, Estimate, Context, Waiting on), as the seed does. */
 export const addMockProperties = (t: TestCore): Promise<void> => createFixtureProperties(t.ctx);
+
+/** [DATA-31] A test core with the fixture's properties and a yes/no Blocked, Blocked and Context both passed down to children. */
+export async function inheritingCore(): Promise<TestCore<SqliteAdapter>> {
+  const t = createTestCore();
+  await addMockProperties(t);
+  const blocked = await runOp(t, createProperty, { key: 'blocked', name: 'Blocked', type: 'boolean' });
+  await runOp(t, updateProperty, { id: blocked, edit: { inherited: true } });
+  await runOp(t, updateProperty, { id: propertyByKey(await t.schema(), 'context', { flagged: false }).id, edit: { inherited: true } });
+  return t;
+}
+
+/** Renames a property's key as Settings does once the person has confirmed it, in one transaction over `schema`; returns its change set. */
+export const renamedKey = (t: TestCore, schema: Schema, from: string, to: string) =>
+  inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, schema, { id: propertyByKey(schema, from, { flagged: true }).id, key: to, confirmed: true })));
 
 /** A property definition with readable ids (`p-<key>`, and filter's `fixtureOptionId` for options), for tests that need no storage. */
 export const propertyDef = (key: string, name: string, type: PropertyDef['type'], options: readonly string[] = [], order = key): PropertyDef => ({
@@ -292,6 +308,13 @@ export async function createdInView(t: TestCore, view: View, task: NewTaskInput)
     made = { id: (await makeNewTaskTx(tx, t.ctx, s, { input: task, changes })).id, changes };
   });
   return made;
+}
+
+/** [VIEW-18] A pinned view "By priority" over every task, grouped by the fixture's Priority, made with `schema`; returns it as stored. */
+export async function byPriorityView(t: TestCore, schema: Schema): Promise<View> {
+  let id = '';
+  await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, schema, { pinned: true, name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: propertyByKey(schema, 'priority', { flagged: true }).key } })));
+  return getView(t.ctx, id);
 }
 
 /** [DATA-51] A task's stored repeat as its RRULE text, what it counts from and its anchor; undefined with none, or one that can't be read. */

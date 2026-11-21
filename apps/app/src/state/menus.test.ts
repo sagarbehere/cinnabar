@@ -166,11 +166,12 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.run('view.jump.1'); // Inbox, built in
     store.menuShown('list', true); // opened once: the one computed follows the history while it is open (`undo-history.ts`)
     const items = () => shown(store.viewScreenMenu.value);
-    expect(items().map(([label, , separator]) => [label, separator])).toEqual([['Edit view…', false], ['Group by…', false], ['Quick filter', false], ['Select', false], ['Collapse all', true], ['Expand all', false], ['Reset view to default', true], ['Unpin from sidebar', false], ['Delete view', true]]);
+    // Each item's label, and whether a separator comes before it: the list's commands, then the view's.
+    const listItems = [['Edit view…', false], ['Group by…', false], ['Quick filter', false], ['Select', false], ['Collapse all', true], ['Expand all', false]];
+    const viewItems = [['Reset view to default', true], ['Unpin from sidebar', false], ['Delete view', true]];
+    expect(items().map(([label, , separator]) => [label, separator])).toEqual([...listItems, ...viewItems]);
     await store.run('task.toggleComplete', undefined, store.on(ids));
-    expect(items().map(([label, , separator]) => [label, separator])).toEqual([
-      ['Edit view…', false], ['Group by…', false], ['Quick filter', false], ['Select', false], ['Collapse all', true], ['Expand all', false], ['Undo', true], ['Reset view to default', true], ['Unpin from sidebar', false], ['Delete view', true],
-    ]);
+    expect(items().map(([label, , separator]) => [label, separator])).toEqual([...listItems, ['Undo', true], ...viewItems]);
     await store.run('edit.undo');
     expect(items().map(([label]) => label)).toEqual(['Edit view…', 'Group by…', 'Quick filter', 'Select', 'Collapse all', 'Expand all', 'Redo', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
     expect(store.state.menu).toBe('list'); // Back closes it first (`phone-history.ts`)

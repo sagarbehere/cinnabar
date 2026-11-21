@@ -198,6 +198,13 @@ export async function inboxWith(titles: readonly string[], options: StoreOptions
   return { ...t, ids };
 }
 
+/** A select property Priority with the options P1, P2 and P3, created as Settings does; returns it as the schema holds it. */
+export async function priorityProperty(t: TestStore) {
+  await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }, { label: 'P3' }] });
+  const priority = (await t.core.schema()).properties.find((p) => p.key === 'priority')!;
+  return { ...priority, options: priority.options! };
+}
+
 /**
  * A store with a text property Zone, one task in the north, and a view "North" on it (R-100): delete
  * the property and the view needs repair ([PROP-12], [PROP-18]). `open` opens the view as a click does.
