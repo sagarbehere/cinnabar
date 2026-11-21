@@ -700,7 +700,7 @@ export const SIGNATURES: Signature[] = [
   },
   {
     id: 'timer-literal',
-    pattern: /\bset(?:Timeout|Interval)\(.*,\s*[1-9][\d_]*\s*\)|^\s*\}\)?\s*,\s*[1-9][\d_]*\s*\);?\s*$/,
+    pattern: /\bset(?:Timeout|Interval)\(.*,\s*[1-9][\d_]*\s*,?\s*\)|^\s*\}\)?\s*,\s*[1-9][\d_]*\s*\);?\s*$/,
     context: timerDelay,
     scope: PRODUCT,
     allowed: ['packages/ui/src/logic/timing.ts'],

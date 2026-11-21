@@ -4,7 +4,7 @@
  */
 import picomatch from 'picomatch';
 import { TEST_CODE } from '../lib/paths';
-import { brokenLines } from './broken-lines';
+import { atIndent, brokenLines, pieceText } from './broken-lines';
 import { CHECKER, EXCLUDED, type Signature } from './signatures';
 
 export interface Hit {
@@ -44,27 +44,34 @@ export function scanFile(file: string, text: string, signatures: Signature[]): S
   if (applicable.length === 0) return result;
   const lines = text.split('\n');
   for (const s of applicable) {
+    // `seen`: a line in a hit already, so a piece holding it is not counted again (the piece's limit: one hit per piece).
+    // `excused`: a line whose own hit an exception excused, left out of the pieces holding it, so the exception covers
+    // only what it sits above and a piece is judged on its other lines.
     const seen = new Array<boolean>(lines.length).fill(false);
+    const excused = new Array<boolean>(lines.length).fill(false);
     const record = (i: number, isExcepted: boolean) => {
       (isExcepted ? result.exceptions : result.hits).push({ rule: `owner/${s.id}`, file, line: i + 1 });
     };
     lines.forEach((line, i) => {
       if (!s.pattern.test(line) || (s.context && !s.context(lines, i))) return;
-      seen[i] = true;
-      record(i, excepted(lines, i, s.id));
+      const isExcepted = excepted(lines, i, s.id);
+      (isExcepted ? excused : seen)[i] = true;
+      record(i, isExcepted);
     });
-    // ADR 215: a piece the formatter broke over lines is read as one line too, at its first line, unless one of its
-    // lines (or a shorter piece inside it) was a hit already. Its exception may sit above it or above any of its lines.
+    // ADR 215: a piece the formatter broke over lines is read as one line too, at its first line's place and indent.
+    // As any line, its exception sits on its first line or the line above (docs/architecture.md §7).
     for (const b of brokenLines(lines)) {
-      if (seen.slice(b.start, b.end + 1).some(Boolean) || !s.pattern.test(b.text)) continue;
-      const joined = [...lines.slice(0, b.start), b.text, ...lines.slice(b.end + 1)];
-      if (s.context && !s.context(joined, b.start)) continue;
-      seen.fill(true, b.start, b.end + 1);
-      const inside = lines.slice(b.start, b.end + 1).map((_, k) => b.start + k);
-      record(
-        b.start,
-        inside.some((k) => excepted(lines, k, s.id)),
+      if (seen.slice(b.start, b.end + 1).some(Boolean)) continue;
+      const text = pieceText(
+        lines,
+        b.parts.filter((k) => !excused[k]),
       );
+      if (!s.pattern.test(text)) continue;
+      const joined = [...lines.slice(0, b.start), atIndent(lines, b, text), ...lines.slice(b.end + 1)];
+      if (s.context && !s.context(joined, b.start)) continue;
+      const isExcepted = excepted(lines, b.start, s.id);
+      (isExcepted ? excused : seen).fill(true, b.start, b.end + 1);
+      record(b.start, isExcepted);
     }
   }
   result.hits.sort((a, b) => a.line - b.line);

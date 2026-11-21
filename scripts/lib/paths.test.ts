@@ -1,3 +1,4 @@
+import { brokenLines } from '../arch/broken-lines';
 import { readFileSync } from 'node:fs';
 import { matchesGlob, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -26,14 +27,12 @@ import {
   type PathKind,
 } from './paths';
 
-/** Each `scope:` value of a signatures file's lines, a list broken over lines read to its closing `]`. */
+/** Each `scope:` value of a signatures file's lines: a list the formatter broke over lines read whole (`brokenLines`). */
 function scopeValues(lines: readonly string[]): string[] {
-  return lines.flatMap((line, i) => {
-    if (!/\bscope:/.test(line)) return [];
-    let end = i;
-    if (/\bscope:\s*\[[^\]]*$/.test(line)) while (end < lines.length - 1 && !/^\s*\]/.test(lines[end] ?? '')) end++;
-    return [lines.slice(i, end + 1).join(' ')];
-  });
+  const pieces = brokenLines(lines);
+  return lines.flatMap((line, i) =>
+    /\bscope:/.test(line) ? [pieces.find((b) => b.start === i && b.end > i)?.text ?? line] : [],
+  );
 }
 
 describe('path kinds (ADR 046)', () => {

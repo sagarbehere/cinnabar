@@ -22,7 +22,7 @@ export const TEST_SIGNATURES: Signature[] = [
   },
   {
     id: 'e2e-wait-literal',
-    pattern: /\bwaitForTimeout\(\s*(?:\d|$)|\bsetTimeout\(.*,\s*[1-9][\d_]*\s*\)/,
+    pattern: /\bwaitForTimeout\(\s*(?:\d|$)|\bsetTimeout\(.*,\s*[1-9][\d_]*\s*,?\s*\)/,
     context: waitLiteral,
     scope: E2E_SPECS,
     allowed: [E2E_HELPERS],
@@ -104,8 +104,9 @@ export const TEST_SIGNATURES: Signature[] = [
   {
     // R-451: a done copy a test stores is the row the step's end writes (`doneCopyStored`: its id from its columns, done with
     // its completion time); a hand-written one drifted into five shapes, none the writer's. The forms: `writtenElsewhere`,
-    // `storedAs`, a `mutate` or an `upsert` naming `repeat_of:` on one line. Blind spot: the columns built on another line
-    // than the write (a values object passed in), and a raw row a reader's test hands to a pure function.
+    // `storedAs`, a `mutate` or an `upsert` naming `repeat_of:` on one line, or in a call the formatter broke over lines (up to
+    // 8 lines, `brokenLines`). Blind spot: the columns built apart from the write (a values object passed in), a write past
+    // those 8 lines or inside a block body, and a raw row a reader's test hands to a pure function.
     id: 'done-copy-by-hand',
     pattern: /\b(?:writtenElsewhere|storedAs|mutate|upsert)\b.*\brepeat_of:/,
     scope: [...PACKAGE_TESTS, TESTS_TS],
