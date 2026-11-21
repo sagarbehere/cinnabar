@@ -87,6 +87,16 @@ describe('a drop in a grouped list (ADR 212)', () => {
     expect(listDropAt(grouped, { gap: 3, hovered: 3, depth: 0, byHand: true, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']), headingDrops: true })).not.toHaveProperty('heading'); // by hand: the gap places it
   });
 
+  it('[TREE-06] ADR 212 point 13 (B-176): sorted by fields, a drop on another group’s row sets the value alone; on its own group’s, it nests', () => {
+    const onRow = (hovered: number, headingDrops = true) => listDropAt(grouped, { gap: hovered, hovered, depth: 0, byHand: false, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']), headingDrops });
+    expect(onRow(4)).toMatchObject({ group: 'o-p2', heading: { title: 'P2' } }); // C, in P2: the value alone
+    expect(onRow(6)).toMatchObject({ group: '', heading: { title: 'No value' } }); // D, under "No value"
+    expect(onRow(2)).toMatchObject({ targetId: 'b', placement: 'inside', group: 'o-p1' }); // B, in A's own group: nests
+    expect(onRow(2)).not.toHaveProperty('heading');
+    expect(onRow(4, false)).toMatchObject({ targetId: 'c', placement: 'inside' }); // a date's group (no property): nests, as before
+    expect(listDropAt(grouped, { gap: 4, hovered: 4, depth: 0, byHand: true, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']), headingDrops: true })).not.toHaveProperty('heading'); // by hand: placed where dropped
+  });
+
   it('[TREE-06] [VIEW-18] ADR 212 (a): an empty group’s heading takes a drop: by hand, to the top level after the top-level task above it; with none above, or sorted, the value alone', () => {
     // while dragging: P1 empty at the top, P2 with C (and its subtask E), P3 empty, then "No value" with D
     const dragging = buildRows([inGroup('c', 'o-p2'), inGroup('e', 'o-p2', 1), inGroup('d', '')], { ...byPriority, emptyGroups: { values: ['o-p1', 'o-p3'], order } });

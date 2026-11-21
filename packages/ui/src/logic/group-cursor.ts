@@ -29,7 +29,6 @@ export function firstOfGroup(rows: readonly ListRow[], active: string | null, di
   return undefined;
 }
 
-
 /**
  * [CMD-55] ADR 212 point 12 (B-175): the group *Unfold group* unfolds: the nearest folded group drawn above the active row
  * (a fold moves the selection into the next group, so fold then unfold puts the list back); none with none folded above.

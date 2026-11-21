@@ -1,7 +1,7 @@
 // Where a dragged task lands in the list ([UI-18], [TREE-06]). Pure: the list gives the gap under
 // the pointer and the depth the pointer asks for; this picks the target and placement.
 import { drawnTimedAll, type DropPlacement } from '@cinnabar/core';
-import { groupAbove, isHeading, type ListRow } from './rows';
+import { groupAbove, groupOfKey, isHeading, type ListRow } from './rows';
 
 /** [UI-18] Where the ghost sits from the pointer: right of it and above, so the pointer stays on the row under it. */
 export const GHOST_OFFSET = { x: 12, y: -20 };
@@ -105,8 +105,9 @@ export function listDropAt(
   rows: readonly ListRow[],
   o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string>; ids: ReadonlySet<string>; /** a view grouped by a choice property */ headingDrops?: boolean },
 ): ListDrop | null {
-  const heading = o.headingDrops ? groupHeadingAt(rows, o.hovered) : undefined;
-  // [TREE-06] ADR 212: sorted by fields, a group's heading takes a drop that only sets the value (the sort places the task)
+  // [TREE-06] ADR 212: sorted by fields, a group's heading takes a drop that only sets the value (the sort places the task);
+  // point 13 (B-176): so does another group's row, where the drop would nest the task under it
+  const heading = o.headingDrops ? groupHeadingAt(rows, o.hovered) ?? (o.byHand ? undefined : otherGroupAt(rows, o.hovered, o.ids)) : undefined;
   if (heading && !o.byHand) {
     return { targetId: '', placement: 'inside', parentId: null, line: { index: o.hovered + 1, depth: 0 }, siblings: 'sorted', group: heading.group, heading: { title: heading.title } };
   }
@@ -129,6 +130,24 @@ function emptyGroupDrop(rows: readonly ListRow[], o: Parameters<typeof dropAt>[1
   const line = { index: o.hovered + 1, depth: 0 };
   if (beside && beside.parentId === null) return { ...beside, line, group: heading.group };
   return { targetId: '', placement: 'inside', parentId: null, line, siblings: 'sorted', group: heading.group, heading: { title: heading.title } };
+}
+
+/**
+ * [TREE-06] ADR 212 point 13: the group of the task row at `index`, with its heading's title, when the dragged tasks (`ids`)
+ * aren't drawn in that group; none for a row of their own group, the "At a time" section's, or no group.
+ */
+function otherGroupAt(rows: readonly ListRow[], index: number, ids: ReadonlySet<string>): { group: string; title: string } | undefined {
+  const r = rows[index];
+  if (r?.kind !== 'task') return undefined;
+  const group = groupOfKey(r.key);
+  if (group === undefined) return undefined;
+  const theirs = rows.some((x) => x.kind === 'task' && ids.has(x.id) && groupOfKey(x.key) === group);
+  if (theirs) return undefined;
+  for (let i = index - 1; i >= 0; i--) {
+    const h = rows[i];
+    if (h?.kind === 'group') return { group: h.group, title: h.title };
+  }
+  return undefined;
 }
 
 /** [VIEW-18] The group heading drawn at `index` (a date's or a choice property's, not the "At a time" section's), if one is. */
