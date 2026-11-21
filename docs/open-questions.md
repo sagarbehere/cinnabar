@@ -263,7 +263,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-32 What ADR 212's third user test asks of grouped views
 
-- Status: open
+- Status: answered (the owner, 2026-11-21): (a), (b) and (c) as recommended; ADR 212's amendment of 2026-11-21, points 12–14.
 - Raised: 2026-11-20, the third independent user test (`docs/backlog.md` B-175–B-180; two of its bugs fixed: two options alike, 47fc8b8; and the rc.17 unit's reminders aside).
 - (a) **Unfolding one group by keyboard** (B-175). Options: ⌥⇧→ with the selected task's group open unfolds the nearest folded group above the selection, so fold then unfold is undone; or a fold keeps a cursor on its heading (headings selectable, a bigger change to the list's cursor); or ⌥⇧↓ ⌥⇧↑ stop at folded headings. Recommendation: the first: small, and the keys stay as they are.
 - (b) **A drop on another group's rows in a view sorted by a field** (B-176). Options: as now, it nests under the row (decision 4); it sets the value alone, as a drop on the heading does, the task keeping its parent; or the hint and toast only say "Moved under …". Recommendation: the value alone: a sort places the task anyway, and nesting by accident moved it out of its project.

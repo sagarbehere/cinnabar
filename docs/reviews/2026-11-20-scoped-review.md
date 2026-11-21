@@ -79,7 +79,7 @@ Read first:
 - **Spec/ADR:** none ([PROP-17], [TREE-08] and ADR 212 decision 4 unchanged).
 - **Guard:** a property test in `group-drop.test.ts`. It builds random small trees with own and inherited values, random drops (with and without ancestors, into an option and into "No value"), runs `dropTasks` with `into`, then checks every dropped task's `tasks_v` value is the group's. It also checks no task that was already in the group got a write. It fails on each of the three earlier bugs reverted. The owners row's guard column names it.
 - **Lessons:** 3, an owner the new code didn't reach for: its "what a parent passes" needed the after-move tree, which `passedDown` doesn't take, so it was written again. And 9: three fixes each proven by an example, none by the rule.
-- **Status:** open
+- **Status:** done (e548a94, review fixes 6679283): `intoGroup` walks the tree the move leaves with `chainUp` and `inheritChain` ([TREE-08]'s one form, `passedDownAll` too), own values through `ownValueOf`; the property test against `tasks_v` in `group-drop.test.ts`.
 
 #### R-501 The entry row's group value is decided apart from the write it previews. With a view rule for the same property, the summary line names one option and the new task gets another
 - **Severity:** debt
@@ -108,7 +108,7 @@ Read first:
 - **Spec/ADR:** [CMD-29] once the owner answers. No ADR if the answer is "the rule wins" (the line then shows the rule's option). "The group wins" amends [CMD-42] for this case.
 - **Guard:** the type. The summary line takes its parts only from a planned task (no `withEntryGroupValue` export left for ui), so a preview can't be made apart from the write. Also the store test above.
 - **Lessons:** 7 (a second path around the rule: the write's rules and the preview's), and 3 (`passedDown` and `newTaskInputAt` not reached for).
-- **Status:** open
+- **Status:** done (157cb34, review fixes 57346fc, 12b9d14). The owner, 2026-11-21: the group's option wins. Probed first, it already did (the option went in as typed and [CMD-42] skipped the rule), so the "Enter writes P2" above didn't happen; the debt was real: the group is now `CreateTask.group`, applied by the plan after the rules with `passedDown`, the line asking the same plan with what is typed (`previewNewTaskGroup`).
 
 #### R-502 "An option the property no longer has" is decided in five places, one of them the app; its owner, `values.ts`, keeps the check private
 - **Severity:** debt
@@ -131,7 +131,7 @@ Read first:
 - **Spec/ADR:** none.
 - **Guard:** signature `option-known-by-hand`. It flags `options(?:\s*\?\?\s*\[\])?\)?\.(some|find|includes)\(\(?(\w+)\)?\s*=>\s*\2\.id ===` outside `values.ts` and filter's `literals.ts`. Its tests name the five forms above as caught and `values.ts`'s own as allowed. A reviewer item if the owner declines a new signature (rule 11).
 - **Lessons:** 1 (each unit wrote the check where its work was) and 3.
-- **Status:** open
+- **Status:** done (23988b4, review fixes 12b9d14): `isKnownOption` and `knownOptionIds` in `values.ts`; signature `option-known-by-hand` (in the new `scripts/arch/property-signatures.ts`).
 
 #### R-503 A group heading is recognised by hand in six places, each testing a `taskId` that nothing sets
 - **Severity:** debt
@@ -162,7 +162,7 @@ Read first:
 - **Spec/ADR:** none.
 - **Guard:** the discriminated type itself (no predicate left to copy). The test fixtures come from `buildRows`, the way the app makes them.
 - **Lessons:** 8 (a check written for the form at hand), 9.
-- **Status:** open
+- **Status:** done (eb4aa44, review fixes 350c5de): `kind: 'group' | 'section'`, `taskId` gone; a section row keyed `~<id>`; drag.test's rows from `buildRows`.
 
 #### R-504 A group heading's count, and the open chip's "in this group", count a task leaving the list; the header's count doesn't, and [UI-43] says they agree
 - **Severity:** minor
@@ -180,7 +180,7 @@ Read first:
 - **Steps:** add `groupCounts` to the outline (lingering excluded); make `countInGroups` call `shownBelow` per group's rows; have `buildRows` read the count; add a test with a lingering task in a grouped view.
 - **Spec/ADR:** none (the spec already says "as the header's count").
 - **Guard:** that test, at core.
-- **Status:** open
+- **Status:** done (39b30c5, eccf261, 2b490f9): `Outline.groupCounts`, no task leaving; `countInGroups` by `shownBelow`'s rule per group.
 
 #### R-505 Whether a list has group headings is read from the grouping as stored in one place, against the schema everywhere else; `newTaskPlace` reads the grouping twice
 - **Severity:** minor
@@ -195,7 +195,7 @@ Read first:
 - **Steps:** add the context field and use it in `hasGroups`; rewrite `newTaskPlace` over `listGroupingOf`; delete `groupFieldOf` and its test lines; add a registry test with a view grouped by a key core can't read.
 - **Spec/ADR:** none.
 - **Guard:** that registry test; `groupFieldOf` gone, so nothing reads the grouping for one kind only.
-- **Status:** open
+- **Status:** done (39b30c5): `CommandContext.grouped` from `listGroupingOf`; `newTaskPlace` reads the grouping once; `groupFieldOf` gone.
 
 #### R-506 The entry row's group is worked out by six pure row readers in the app's state, beside the ui logic that owns reading a group from drawn rows
 - **Severity:** minor
@@ -209,7 +209,7 @@ Read first:
 - **Steps:** move the six functions with their cases out of the store tests; reduce the two readings to one (the opened row's group, else the heading above, in one function); point the owners row at it.
 - **Spec/ADR:** none.
 - **Guard:** the module's unit tests; the owners row.
-- **Status:** open
+- **Status:** done (39b30c5): `packages/ui/src/logic/entry-group.ts`; the two readings kept as one order of preference (`entryGroupOf`), the reviewer agreeing.
 
 #### R-507 [PROP-02]'s new rule says "every reader takes the first of two alike"; `findOption` takes none of two labels alike only loosely; creating a property keeps a label's spaces, editing one trims them
 - **Severity:** minor
@@ -236,7 +236,7 @@ Read first:
 - **Spec/ADR:** [PROP-02]'s sentence.
 - **Guard:** that test, naming [PROP-02] and [PROP-20].
 - **Lessons:** 11 (a claim about stored data from elsewhere without a test of it).
-- **Status:** open
+- **Status:** done (28e198b, 6bcd614). The owner, 2026-11-21: neither (today's); [PROP-02] and the comment corrected; labels and names trimmed on create.
 
 #### R-508 A group drop's step name is a second "field → value" wording beside the toasts' owner, by name where [DROP-09] words it by key
 - **Severity:** minor
@@ -248,7 +248,7 @@ Read first:
 - **Steps:** build the step's label from `describeChange`; delete `groupDropText`; fix the group-drop tests' expected words, after B-172's decision.
 - **Spec/ADR:** none beyond B-172's.
 - **Guard:** none worth a check; the reviewer reads a new step name against `toasts.ts`.
-- **Status:** open
+- **Status:** done (28e198b, 6bcd614): toasts.ts's `groupDropText` over the change, [DROP-09]'s words; `toastWordsFor` moved into core. Name versus key across toasts stays B-172's.
 
 #### R-509 The grouping picker finds a property by key by hand, in a form the `property-lookup` signature misses
 - **Severity:** minor
@@ -261,7 +261,7 @@ Read first:
 - **Spec/ADR:** none.
 - **Guard:** the widened signature.
 - **Lessons:** 8.
-- **Status:** open
+- **Status:** done (28e198b): `choiceProperty` exported and used; `property-lookup` catches a test anywhere in the arrow's body.
 
 #### R-510 The view editor's preview draws a group heading with a copy of the list's heading look
 - **Severity:** minor
@@ -273,9 +273,9 @@ Read first:
 - **Steps:** extract the class; use it in both; re-record the two stories if their pixels move.
 - **Spec/ADR:** none.
 - **Guard:** none worth a check; the reviewer reads a new heading look against the shared class.
-- **Status:** open
+- **Status:** done (28e198b): `.group-heading` in app.css for both headings.
 
 ## Open questions for the owner
 
-- **R-501:** in a view grouped by a choice property whose add rule also sets that property, a task made from an entry row in another group: should it take the group's option (the summary line's promise today) or the rule's ([CMD-42], what the write does today)?
-- **R-507:** with two options alike only in case or spacing (possible only from a restored backup), should a typed label find the first of them, or neither (today's)?
+- **R-501** (answered 2026-11-21: the group's): in a view grouped by a choice property whose add rule also sets that property, a task made from an entry row in another group: should it take the group's option (the summary line's promise today) or the rule's ([CMD-42], what the write does today)?
+- **R-507** (answered 2026-11-21: neither): with two options alike only in case or spacing (possible only from a restored backup), should a typed label find the first of them, or neither (today's)?

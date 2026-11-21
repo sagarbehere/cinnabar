@@ -94,6 +94,18 @@ The second independent user test (what a person coming from Todoist expects) fou
 
 **About 8 units:** B-171 then (a); (b) in two (fold, count and keys; the screen reader's headings); (c); (d) in four (8, 9, 10, 11); then the third user test.
 
+## Amendment, 2026-11-21: what the third user test asks (OQ-32)
+
+*Accepted (by owner, 2026-11-21, in conversation)*, each point as recommended in OQ-32; a unit each.
+
+12. **Unfolding one group by keyboard** (B-175). *Unfold group* (`⌥⇧→`) with the selected task's group open unfolds the nearest folded group above the selection, so `⌥⇧←` then `⌥⇧→` puts the list back (a fold moves the selection into the next group); with none folded above, nothing. A heading's click, and a group named, unfold that group as before. The keys stay as they are.
+13. **A drop on another group's rows in a view sorted by a field** (B-176). It sets the group's value alone, as a drop on the heading does: the task keeps its parent and the sort places it, where decision 4 nested it under the row (which moved a task out of its project by accident). Sorted by hand, a drop among another group's rows still places the task where it was dropped, with the value. A drop inside a task's row (onto it) in its own group still nests.
+14. **The preview's groups** (B-178's first half). The view editor's preview shows every group heading the list will draw, in its order, each with up to 3 of its tasks, rather than the first 12 tasks; the count of all matches stays. (B-178's second half, the *Group by* menu opening on "None", stays in the backlog.)
+
+**Where this lives.** ui logic: the group to unfold (`group-cursor.ts`), the drop's placement (`drag.ts`'s `listDropAt`), the preview's rows (`previewRows`). Core: nothing new (a drop with `into` and no move is `task.dropOnGroup`'s). Spec: [CMD-55] (12), [TREE-06] (13), [UI-21] (14).
+
+**Sync impact.** None: folds are this device's; the drop writes what a heading's drop writes; the preview writes nothing.
+
 ## Revisit if
 
 A multi-choice property or tags are wanted as groups (a task in several), date groups should take a drop's value too, or a Board layout is built.
