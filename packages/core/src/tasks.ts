@@ -133,11 +133,11 @@ export function newTaskGroups(input: TaskPatch, clock: Pick<Clock, 'today' | 'ti
 }
 
 /**
- * A new task's own columns as its insert writes them, its title, place and created stamps aside: none of its dates, notes
- * or repeat but what it is given, its flags, its fields checked (`validatePatch`, open unless it says otherwise), its
- * completion time when it is created done (`now`, read only then), its date groups ([DATA-46]: a time set takes the
- * clock's zone, on today's date when none is given) and what `moreColumns` adds. `createTaskTx` writes exactly these, and
- * a view's check reads the task it plans from them ([DATA-63], `plannedRow`).
+ * A new task's own columns as its insert writes them, its title, place and created stamps aside: none of its dates,
+ * notes or repeat but what it is given, its flags, its fields checked (`validatePatch`, open unless it says otherwise),
+ * its completion time when it is created done (`now`, read only then), its date groups (a time set takes the clock's
+ * zone, on today's date when none is given, [DATA-47]) and what `moreColumns` adds. `createTaskTx` writes exactly
+ * these, and a view's check reads the task it plans from them ([DATA-63], `plannedRow`).
  */
 export function newTaskColumns(input: TaskInsert, at: { clock: Pick<Clock, 'today' | 'timeZone'>; now: () => string }): Row {
   const { title: _title, ...rest } = input; // a plan's title may be a placeholder: the insert checks and writes it
