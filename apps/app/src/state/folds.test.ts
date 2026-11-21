@@ -124,6 +124,17 @@ describe('Collapse all and Expand all (ADR 188)', () => {
       expect(headings()).toEqual(days);
     });
 
+    it('[UI-43] [UI-17] R-504 (review F2 of 39b30c5): a task completed out of its group still draws while it leaves, and its heading’s count drops at once, as the view’s', async () => {
+      const { store, ids, days } = await upcoming();
+      const counts = () => store.listRows.value.flatMap((r) => (r.kind === 'group' ? [[r.group, r.count]] : []));
+      expect(counts()).toEqual([[days[0], 1], [days[1], 1], [days[2], 1]]);
+      await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+      await store.idle();
+      expect(store.listRows.value.some((r) => r.kind === 'task' && r.id === ids[0])).toBe(true); // [UI-17] still drawn
+      expect(counts()).toEqual([[days[0], 0], [days[1], 1], [days[2], 1]]);
+      expect(store.state.count).toBe(2);
+    });
+
     it('[CMD-55] [VIEW-18] R-505: a view grouped by a key core can’t read draws no headings, and its group commands aren’t offered', async () => {
       const { store, core, viewId } = await upcoming();
       const offered = async () => {

@@ -188,6 +188,24 @@ describe('hierarchy display', () => {
     expect(d.items.filter((i) => i.id === project).map((i) => i.shownInGroup)).toEqual([undefined, 0]); // P1: 1 below, as the view; P3: none there
   });
 
+  it('[UI-10] [UI-17] R-504 (review F1 of 39b30c5): an open task leaving its group isn’t counted in a parent’s “in this group”', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const p = (label: string) => optionId(s, 'priority', label);
+    const project = await t.task({ title: 'Project', props: { priority: p('P3') } });
+    await t.task({ title: 'Urgent bit', parentId: project, props: { priority: p('P1') } });
+    await t.task({ title: 'Soon bit', parentId: project, props: { priority: p('P2') } });
+    const leaving = await t.task({ title: 'Put off', parentId: project, someday: true, props: { priority: p('P1') } }); // open, no longer matching
+    const grouping = listGroupingOf({ group_by: { by: 'field', field: 'priority' } }, s.filter)!;
+    const shown = parseFilter('open & !someday', s.filter);
+    if (!shown.ok) throw new Error(shown.error.message);
+    const d = await displayOutline(t.ctx, s, shown.filter, 'context', { grouping, lingering: new Set([leaving]) });
+    // the view draws 2 below Project; P1 draws 1 of them (the leaving one not counted), P2 1, P3 none
+    expect(d.items.filter((i) => i.id === project).map((i) => i.shownInGroup)).toEqual([1, 1, 0]);
+    expect(d.groupCounts).toEqual({ [p('P1')]: 1, [p('P2')]: 1, [p('P3')]: 1 });
+  });
+
   it('[VIEW-18] [FILT-15] a flat view grouped by a date comes in group order, no value first, tree order within a group (R-60)', async () => {
     const { t, schema } = await setup();
     const open = parseFilter('open', schema.filter);
