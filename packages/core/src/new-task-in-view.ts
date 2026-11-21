@@ -5,7 +5,7 @@ import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { dateValueGroup } from './date-group';
 import { blankTaskRow, newTaskPlan } from './drop-rules';
-import { decisionChanges, repeatDecision, typedAsks, viewDecisions, type Held } from './decisions';
+import { decisionChanges, typedAsks, viewDecisions, type Held } from './decisions';
 import { withGroupOption, type EntryGroupValue } from './group-drop';
 import { listGroupingOf } from './grouping';
 import { isDropTarget } from './into-view';
@@ -118,7 +118,7 @@ export async function planNewTask(ctx: CoreContext, schema: Schema, w: NewTaskWi
   const { values, passed } = await newTaskValues(ctx, schema, typed, w);
   const planned = repeat ? await newTaskRepeat(ctx, { typed, values, repeat, passed }) : undefined;
   const insert: TaskInsert = planned?.ok ? { ...values, moreColumns: repeatColumnsOf(planned.value, ctx) } : values;
-  const decided = await decidedNewTask(ctx, schema, { typed, values, passed, w, columns: newTaskColumns(insert, ctx.clock) });
+  const decided = await decidedNewTask(ctx, schema, { typed, values, passed, w, columns: newTaskColumns(insert, { clock: ctx.clock, now: () => ctx.clock.now() }) });
   return planned ? { values: decided, repeat: planned } : { values: decided };
 }
 
@@ -151,8 +151,7 @@ async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, w
 
 /**
  * [DATA-63] [DATA-64] A new task's values with what deciding about it writes over them: its own Inbox or Someday no, its
- * do date cleared, from the view's changes, what was typed and a do date its repeat gives (ADR 216's amendment, point 5),
- * but what the typed values ask for and what the view does (`viewDecisions`), judged on the task as its insert will write
+ * do date cleared, from the view's changes and what it is given (`givenChanges`), but what the typed values ask for and what the view does (`viewDecisions`), judged on the task as its insert will write
  * it (`columns`, `newTaskColumns`'s).
  */
 async function decidedNewTask(
@@ -160,8 +159,7 @@ async function decidedNewTask(
 ): Promise<NewTask> {
   const { typed, values, w, columns } = d;
   const changes = [...(w.defaults ?? []), ...w.changes];
-  const dated = repeatDecision({ do_date: values.do_date ?? null }, columns);
-  const extra = decisionChanges(heldNew(values, d.passed), [...changes, ...typedChanges(typed), ...dated], { asked: typedAsks(typed) });
+  const extra = decisionChanges(heldNew(values, d.passed, columns), [...changes, ...givenChanges(typed, columns)], { asked: typedAsks(typed) });
   if (!w.view) return decidedValues(values, extra);
   const row = await plannedRow(ctx, schema, values, columns);
   return decidedValues(values, viewDecisions(schema, w.view.filter, { row, extra, rules: w.changes }));
@@ -197,14 +195,17 @@ function decidedValues(values: NewTask, kept: readonly Change[]): NewTask {
   return out;
 }
 
-/** [DATA-63] What a new task's typed or given values decide about it: a do date, its tags, Someday. */
-const typedChanges = (input: NewTask): Change[] => [
-  ...(typeof input.do_date === 'string' ? [{ field: 'do_date', action: 'set', value: input.do_date } as const] : []),
+/**
+ * [DATA-63] What a new task's given values decide about it: the do date its insert writes (`columns`: one typed or a rule's,
+ * today's for a do time given alone, a repeat's, ADR 216's amendment, point 5), its tags typed, Someday typed.
+ */
+const givenChanges = (input: NewTask, columns: Row): Change[] => [
+  ...(typeof columns.do_date === 'string' ? [{ field: 'do_date', action: 'set', value: columns.do_date } as const] : []),
   ...(input.tags ?? []).map((value): Change => ({ field: 'tags', action: 'add', value })),
   ...(input.someday === true ? [{ field: 'someday', action: 'set', value: true } as const] : []),
 ];
 
-/** What a new task will hold, as `tasks_v` will read it: its own Inbox and Someday, else its parent's. */
-const heldNew = (values: NewTask, passed: Readonly<Record<string, unknown>>): Held => ({
-  inbox: (values.inbox ?? passed.inbox) === true, someday: (values.someday ?? passed.someday) === true, dated: typeof values.do_date === 'string',
+/** What a new task will hold, as `tasks_v` will read it: its own Inbox and Someday, else its parent's, and the do date its insert writes (`columns`). */
+const heldNew = (values: NewTask, passed: Readonly<Record<string, unknown>>, columns: Row): Held => ({
+  inbox: (values.inbox ?? passed.inbox) === true, someday: (values.someday ?? passed.someday) === true, dated: typeof columns.do_date === 'string',
 });

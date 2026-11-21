@@ -373,6 +373,19 @@ describe('the check reads the task as it will be written (ADR 216’s amendment,
     expect((await queryTasks(t.ctx, await loadSchema(t.ctx), { filter: view.filter })).map((r) => r.id)).toContain(id);
   });
 
+  it('[DATA-63] [DATA-07] a task the rules create done is read completed now: `completed = today | inbox` holds it without its flag', async () => {
+    const view = await viewOf('completed = today | inbox', [{ field: 'status', action: 'set', value: 'done' }, { field: 'inbox', action: 'set', value: true }]);
+    await run('task.new', { title: 'w', values: typed('w #home') }, { view });
+    const id = lastCreated().id;
+    expect(await get(id)).toMatchObject({ status: 'done', inbox: false, tags: ['home'] });
+    expect((await queryTasks(t.ctx, await loadSchema(t.ctx), { filter: view.filter })).map((r) => r.id)).toContain(id);
+  });
+
+  it('[DATA-63] a do time given alone dates the task today, as its insert writes it: that do date is a decision', async () => {
+    const made = await runOp(t, createTask, { title: 'x', do_time: '09:00' });
+    expect(await get(made.id)).toMatchObject({ do_date: FIXTURE_TODAY, do_time: '09:00', inbox: false, inbox__own: false });
+  });
+
   it('[DATA-63] [PROP-27] a date property typed with a time only is read on today, as its insert writes it', async () => {
     await runOp(t, createProperty, { key: 'review', name: 'Review', type: 'date' });
     const view = await viewOf('open & (inbox | review = today)', [{ field: 'inbox', action: 'set', value: true }]);
