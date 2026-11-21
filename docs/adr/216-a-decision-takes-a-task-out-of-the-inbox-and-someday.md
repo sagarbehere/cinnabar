@@ -1,6 +1,6 @@
 # 216. A decision about a task takes it out of the Inbox for good; a do date and Someday exclude each other
 
-- Status: **accepted (by owner, 2026-11-21, in conversation: "let's do all three")**, after the owner found that a task moved out of the Inbox keeps its flag
+- Status: **accepted (by owner, 2026-11-21, in conversation: "let's do all three")**, after the owner found that a task moved out of the Inbox keeps its flag; amended the same day by the owner's answers to R-511 and R-512 (*Amendment*, below)
 - Date: 2026-11-21
 - Amends: ADR 020 (a task leaving the Inbox through its fields only, the flag kept, so that removing the date brings it back; a drag to Anytime leaving an Inbox task as it is)
 
@@ -21,6 +21,15 @@ ADR 020 replaced ADR 019's per-task processing rules because flags set and clear
 5. **In the same step, as one change.** The extra writes are the same operation's: written with the change, signed as it is, listed in a drop's toast ([DROP-09]: `inbox → no`, `someday → no`), undone by the same Undo ([DROP-10]). Only the changed columns are written (§4 rule 1), and the task's own value only, so its subtasks follow by inheritance.
 6. **One owner, in core.** One function decides the extra writes from what a step changes, called wherever core writes a do date, a tag or `someday` and in the drop path, so no entry point can skip it; its unit tests walk each entry point and each exception.
 7. **Existing data is left as it is.** A task that carries the flag beside a do date or a tag today is processed by its next decision or *Mark processed*, which ADR 195 still offers on it; nothing is written at start-up (§4 rule 4).
+
+## Amendment (2026-11-21): one action asking for both; own values only
+
+The scoped review of 2026-11-21 (R-511, R-512) found two cases the decisions above didn't settle. The owner chose, in conversation (the options as put to him: "Explicit wins, Inbox row too"; "Own values only"):
+
+1. **An explicit Inbox in the same action wins over its decision** (R-511). When one action both asks for the Inbox and gives the task a do date, a tag or Someday, the task keeps `inbox` yes: `/inbox` typed in quick entry or the entry row, *Inbox: yes* in the palette, the agent's `create_task` with `inbox` yes, and a drop, *Move to…* or new task in a view whose filter requires `inbox`: the Inbox itself (so "Buy milk #errand" typed in the Inbox's entry row stays flagged, and returns to the Inbox if the tag is later removed), or a view of the person's own such as `inbox & #work`. All tasks' rule `inbox → yes`, which only fills in new tasks in a view that requires nothing ([DROP-12]), is a default, not a request: a date or a tag typed there processes the new task. The same holds for decision 3: one action that sets both Someday and a do date (`/someday` typed with a date, a view of one's own requiring both) keeps both, as both were asked for; the exclusion applies when one is set by itself on a task that has the other.
+2. **Decisions 2 and 3 are about a task's own values** (R-512). Setting Someday on a parent clears the parent's own do date only: a dated subtask under a Someday parent keeps its date, so it shows in Today or Upcoming as well as under its parent in Someday. A task moved under an Inbox task takes the branch's `inbox` as [TREE-15] says, whatever its dates: inheritance is unchanged.
+3. **Decision 5's toast** words the processing as the app already does: "out of the Inbox" (`toasts.ts`), and Someday's as "out of Someday", not `inbox → no`.
+4. **Decision 6, where the rule lives** (R-513): applied where each operation is written, never inside the shared write helpers (`dateGroup`, `addTagRowTx`), which also serve the exempt cases (a series' advance, a repair, a tag renamed or merged); the flags a move writes keep their owners (`move-flags.ts`, `ruled-flags.ts`); the test of every entry point is built from the operations `tests/sync/operations.test.ts` lists, not a list kept by hand. A tag renamed or merged is not a decision (decision 4's list gains it).
 
 ## Where this lives
 
