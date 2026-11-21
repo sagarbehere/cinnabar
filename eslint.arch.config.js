@@ -49,7 +49,7 @@ const config = tseslint.config(
   },
   // ADR 112: the app's state reads no `document` or `window`; what it needs from them is injected (`textFocused`, `watchMinute`).
   {
-    files: ['apps/app/src/state/**/*.ts', 'apps/app/src/store.ts'],
+    files: ['apps/app/src/state/**/*.ts', 'apps/app/src/store.ts', 'apps/app/src/store-*.ts'],
     rules: {
       'no-restricted-globals': ['error',
         { name: 'document', message: "The app's state reads no DOM: inject what it needs (ADR 112)." },

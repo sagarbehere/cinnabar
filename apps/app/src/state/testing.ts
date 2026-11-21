@@ -6,7 +6,8 @@ import type { StorageAdapter, StorageFault, SyncStatus } from '@cinnabar/storage
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { startTextSize, startTheme } from '@cinnabar/ui/logic';
 import { browserKeeping, type BrowserFacts } from '../keep-data';
-import { createAppStore, type AppOptions, type AppStore } from '../store';
+import { createAppStore, type AppStore } from '../store';
+import type { AppOptions } from '../store-options';
 import type { HistoryHost } from './phone-history';
 import { selectedKey } from './property-settings';
 

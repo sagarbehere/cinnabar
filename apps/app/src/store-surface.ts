@@ -1,0 +1,132 @@
+// The store as the components see it (`AppStore`): its state read-only, and the actions and views each part offers.
+import { shortcutSheet, NOTHING_LOADED, notifyState, notifySwitchOn, notifyWords } from '@cinnabar/core';
+import { computed, readonly } from 'vue';
+import { dragControls } from './drag';
+import { closeScreenAtItsTurn } from './escape';
+import type { Runner } from './runner';
+import { takesKeyOn } from './screen-keys';
+import { shownScreen } from './state/phone-stack';
+import type { StoreSections } from './store-connect';
+import type { AppOptions } from './store-options';
+import type { startStore } from './store-start';
+
+type Started = StoreSections & { typing: Awaited<ReturnType<typeof startStore>> };
+
+/** The list, what it shows and how it is run. */
+function listSurface(b: StoreSections) {
+  const { state, core, schema, registry } = b.f;
+  const { loading } = b.list;
+  const { paneShown } = b.sel.panes;
+  const { chrome } = b.menu;
+  const { context, now } = b.cmd;
+  return {
+    state: readonly(state), core, schema: computed(() => schema.value), listRows: loading.listRows, listPending: loading.listPending,
+    rowData: loading.rowData, heldIds: loading.heldIds, sidebar: chrome.sidebar, header: chrome.header, run: b.cmd.run, on: b.cmd.on,
+    runKey: b.cmd.runKey, typingAhead: b.cmd.typingAhead, takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())),
+    shown: computed(() => shownScreen(state, paneShown)), idle: b.cmd.idle, rowsInView: loading.rowsInView, select: b.sel.selection.select,
+    openRow: b.sel.selection.openRow,
+  };
+}
+
+/** The pickers, the menus, the quick filter, the side pane and the entry row. */
+function menuSurface(b: StoreSections) {
+  const { menus } = b.menu;
+  const { entry } = b.edit;
+  return {
+    pickerProps: b.pick.pickers.pickerProps, repeatBuilder: b.pick.pickers.repeatBuilder, contextMenu: menus.contextMenu, onRowContext: b.sel.selection.onRowContext,
+    rowMenuReady: b.sel.selection.rowMenuReady, viewMenu: menus.viewMenu, runViewMenu: menus.runViewMenu, taskScreenMenu: menus.taskScreenMenu,
+    viewScreenMenu: menus.viewScreenMenu, selectionBar: menus.selectionBar, runSelectionBar: menus.runSelectionBar, menuShown: b.menu.phone.menuShown,
+    onViewContext: b.menu.editor.onViewContext, quick: b.pick.quick.quick, countText: b.menu.chrome.countText, pane: b.sel.panes.pane, entry: entry.entry,
+    entryRow: entry.entryRow, quickEntry: entry.quickEntry, onPick: b.pick.pickers.onPick, runControl: b.drag.runControl,
+    focusMoved: b.sel.lingering.syncLingerTimers, toastHold: b.f.toasts.hold,
+  };
+}
+
+/** R-19: `state` is read-only outside the store; UI state changes through these and commands. The editors' own objects (core's types) come apart from it. */
+function editingSurface(b: StoreSections) {
+  const { state } = b.f;
+  const { rowEditor } = b.edit;
+  const { editor } = b.menu;
+  const { screens } = b.list;
+  return {
+    showProblem: b.f.problems.showProblem, cursorShown: (on: boolean) => void (state.showCursor = on), endRename: rowEditor.endRename,
+    closePicker: () => void (state.picker = null), editorSession: editor.editorSession, editOwn: rowEditor.editOwn, answerAsk: b.cmd.answerAsk,
+    viewNotice: b.menu.chrome.viewNotice, openFromSidebar: editor.openFromSidebar, editorLeave: editor.editorLeave, saveView: editor.saveView,
+    trashRows: screens.trashRows, trashCommands: b.menu.menus.trashCommands, trashActions: screens.trashActions,
+  };
+}
+
+/** This device's: its wakes, the synced settings the views follow, notifications, Settings, erasing, sync and the kept text. */
+function deviceSurface(o: AppOptions, b: Started) {
+  const { state, synced } = b.f;
+  const { wakes, reminders } = b.dev;
+  const { erase, sync } = b.set;
+  return {
+    wakeLines: computed(() => wakes.lines()), copyWakeLog: wakes.copy, pageHiddenForWakes: wakes.hidden, weekStart: synced.weekStartNow,
+    workdays: synced.workdays, timeFormat: synced.timeFormat, morningTime: synced.morningTime,
+    notifyShown: computed(() => (o.notifier ? { state: notifyState(state.notify.on, state.notify.permission), switchOn: notifySwitchOn(state.notify.on, state.notify.permission), full: state.notify.full, words: notifyWords(o.notifier.os) } : null)),
+    ...deviceShown(o),
+    settings: settingsSurface(b),
+    erase: { actions: erase.actions, question: erase.question }, pageHidden: b.typing.pageHidden, recheckNotify: reminders.recheck, pageShown: b.typing.pageShown, // [UI-93]; [UI-90] ADR 175, from `page-life`
+    phoneTop: b.menu.phone.phoneTop, // [UI-83] ADR 172
+    sync: { actions: sync.actions, phrase: sync.phrase, accountId: sync.accountId, shown: sync.shown, deviceCode: sync.deviceCode }, // [UI-23] [UI-76] [UI-77] [UI-80]
+  };
+}
+
+/** Settings: its actions, Settings → Views' rows and highlight, Tags' actions, Properties' list and selection (R-86). */
+function settingsSurface(b: StoreSections) {
+  const { settings } = b.set;
+  const { tags } = b.edit;
+  return {
+    actions: settings.actions, views: settings.settingsViews, selectView: settings.selectView, tagActions: { ...tags.actions, select: settings.opensPanel(tags.actions.select) }, keep: b.dev.keeping.shown,
+    editableProperties: settings.editableProperties, builtinInherited: settings.builtinInherited, builtinChips: settings.builtinChips, builtinChipNotes: settings.builtinChipNotes,
+  };
+}
+
+/** What tests read, the screens switched as jobs, Help's shortcut sheet, how commands and keys are shown, and dragging. */
+function restSurface(o: AppOptions, b: StoreSections) {
+  const { state, registry, schema, view, undo, queue } = b.f;
+  const { openViewEditor } = b.menu.editor;
+  const { screens } = b.list;
+  return {
+    // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job,
+    // and the undo history's version (R-364: the sweep's, as a toast's Undo records it, ADR 060).
+    testing: {
+      view, justShifted: b.list.loading.justShifted, navigable: b.list.loading.navigable, undoVersion: () => undo.version,
+      openViewEditor: (...a: Parameters<typeof openViewEditor>) => queue.enqueue(() => openViewEditor(...a), 'Open the view editor'),
+    },
+    ...queuedScreens({ enqueue: queue.enqueue, closeScreen: () => closeScreenAtItsTurn(state, screens.closeScreen), openSettings: b.set.settings.open, openHelp: screens.openHelp }),
+    chipOptions: b.menu.editor.chipOptions, tagNames: b.list.tagNames,
+    /** [UI-60] Help → Keyboard shortcuts. */
+    shortcutGroups: computed(() => shortcutSheet(registry, o.platform, schema.value ?? NOTHING_LOADED)),
+    titleOf: b.f.titleOf, keyOf: b.f.keyOf, dangerOf: b.f.dangerOf, lingerMs: b.sel.lingering.lingerMs, doubleClickMs: o.timings?.doubleClickMs, dragView: b.drag.dragView,
+    ...dragControls(b.drag.drag),
+  };
+}
+
+/** The store as the components see it, once it has started. */
+export function storeSurface(o: AppOptions, b: Started) {
+  return { ...listSurface(b), ...menuSurface(b), ...editingSurface(b), ...deviceSurface(o, b), ...restSurface(o, b) };
+}
+
+/** [UI-22] [UI-94] This device's theme and text size, read from their hosts, never copied (R-11). */
+function deviceShown(o: Pick<AppOptions, 'theme' | 'textSize'>) {
+  return { themePreference: computed(() => o.theme.value), textSize: computed(() => o.textSize.value), textSizeChosen: computed(() => o.textSize.chosen) };
+}
+
+/**
+ * ADR 127 decision 3 (ADR 053 decision 5): the surface's screen switches and the reads behind them are jobs, so a
+ * key queued before a click acts on the screen it was pressed on; inside a job, the modules' own stay direct.
+ */
+function queuedScreens<S extends unknown[], H extends unknown[]>(d: {
+  enqueue: Runner['enqueue'];
+  closeScreen: () => void;
+  openSettings: (...a: S) => Promise<void>;
+  openHelp: (...a: H) => void;
+}) {
+  return {
+    closeScreen: () => d.enqueue(d.closeScreen, 'Close the screen'),
+    openSettings: (...a: S) => d.enqueue(() => d.openSettings(...a), 'Open Settings'),
+    openHelp: (...a: H) => d.enqueue(() => d.openHelp(...a), 'Open Help'),
+  };
+}

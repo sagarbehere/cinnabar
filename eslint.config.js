@@ -70,7 +70,7 @@ export default tseslint.config(
   },
   {
     // ADR 159: the store builds each module after everything it calls; a lambda reaching one built later is refused.
-    files: ['apps/app/src/store.ts'],
+    files: ['apps/app/src/store.ts', 'apps/app/src/store-*.ts'],
     rules: { '@typescript-eslint/no-use-before-define': ['error', { variables: true, functions: false, classes: true, typedefs: false }] },
   },
   // ADR 215: Prettier lays the code out, so the rules about layout are off (last, so nothing turns them back on).
