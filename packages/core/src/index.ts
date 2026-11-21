@@ -264,6 +264,7 @@ export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from
 export type { NativeOs } from './native-os';
 export {
   readWakeLog,
+  syncAtBudget,
   syncSeconds,
   WAKE_SYNC_BUDGET_MS,
   WAKE_WORDS,

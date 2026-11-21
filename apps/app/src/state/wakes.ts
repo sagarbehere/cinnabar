@@ -4,6 +4,7 @@
 import {
   connectionFor,
   readWakeLog,
+  syncAtBudget,
   WAKE_SYNC_BUDGET_MS,
   WAKE_WORDS,
   syncSeconds,
@@ -36,7 +37,7 @@ export interface WakesDeps {
   timeOf: (at: number) => string;
 }
 
-type SyncWait = { step: 'synced'; ms: number } | { step: 'unsynced' | 'local' };
+type SyncWait = { step: 'synced'; ms: number } | { step: 'unsynced'; doing: string } | { step: 'local' };
 
 /**
  * Resolves once sync is up to date after `since` (a round completed since the wake began), or the budget ran out;
@@ -50,6 +51,7 @@ function waitForSync(
   return new Promise((resolve) => {
     let stop: (() => void) | null = null;
     let ended = false;
+    let last: SyncStatus | null = null;
     const end = (wait: SyncWait) => {
       if (ended) return;
       ended = true;
@@ -57,25 +59,33 @@ function waitForSync(
       stop?.();
       resolve(wait);
     };
-    const timer = d.timers.set(() => end({ step: 'unsynced' }), WAKE_SYNC_BUDGET_MS);
+    const timer = d.timers.set(() => end({ step: 'unsynced', doing: syncAtBudget(last, since) }), WAKE_SYNC_BUDGET_MS);
     stop = d.watchSyncStatus((status) => {
+      last = status;
       if (status.state === 'synced' && status.upToDateSince >= since) end({ step: 'synced', ms: d.now() - since });
     });
     if (ended) stop(); // the status was already up to date when watched
   });
 }
 
+/** [UI-113] The wait's line: the seconds sync took, what it was doing when the budget ran out, or that nothing syncs. */
+function logWait(shell: WakeShell, wait: SyncWait): Promise<void> {
+  if (wait.step === 'synced') return shell.log('synced', syncSeconds(wait.ms));
+  return wait.step === 'unsynced' ? shell.log('unsynced', wait.doing) : shell.log('local');
+}
+
 export function createWakes(d: WakesDeps) {
   const { shell } = d;
 
   /** A wake, if one waits for the page: each step logged; any failure logged and iOS told, never thrown (no one is there to see it). */
-  async function handle(): Promise<void> {
+  async function handle(launched: boolean): Promise<void> {
     if (!shell || !(await shell.take())) return;
     const since = d.now();
     try {
-      await shell.log('heard');
+      // A wake that launched the app says how long the app took to start, so a slow wake shows where its time went.
+      await shell.log('heard', launched ? syncSeconds(shell.upMs()) : 'running');
       const wait = await waitForSync(d, since);
-      await (wait.step === 'synced' ? shell.log('synced', syncSeconds(wait.ms)) : shell.log(wait.step));
+      await logWait(shell, wait);
       await d.enqueueOrThrow(d.plan, 'Plan reminders as iOS woke the app');
       await shell.log('planned');
       await shell.done(true);
@@ -86,13 +96,19 @@ export function createWakes(d: WakesDeps) {
     }
   }
 
-  const run = () => void handle().catch((e: unknown) => logRaw('a background wake', e));
+  const run = (launched: boolean) => void handle(launched).catch((e: unknown) => logRaw('a background wake', e));
 
   return {
     /** After the start: wakes from now on, and one that launched the app before the page listened; a failure to listen is logged, never stops the app (B-145). */
     start: (): void => {
       if (!shell) return;
-      shell.onWake(run).then(run, (e: unknown) => logRaw('listening for background wakes', e));
+      // A wake heard while the page runs found the app running; one claimed after the start launched it.
+      shell
+        .onWake(() => run(false))
+        .then(
+          () => run(true),
+          (e: unknown) => logRaw('listening for background wakes', e),
+        );
     },
     /** The page goes to the background: a wake asked for (the shell logs iOS's answer). */
     hidden: (): void => {

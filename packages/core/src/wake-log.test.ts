@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
-import { readWakeLog, syncSeconds, WAKE_LOG_LIMIT, wakeLine, type WakeEntry } from './wake-log';
+import { readWakeLog, syncAtBudget, syncSeconds, WAKE_LOG_LIMIT, wakeLine, type WakeEntry } from './wake-log';
 
 /** An entry as the shell writes it (`background.rs`'s `append`): one JSON line. */
 const shellLine = (entry: WakeEntry): string => JSON.stringify(entry);
@@ -45,5 +45,39 @@ describe('the wake log (ADR 208’s amendment)', () => {
       't5 · Not up to date after 20\u00a0s',
       't6 · iOS ended the wake before it was done',
     ]);
+  });
+
+  it('[UI-113] the app taking a wake says whether it started for it, and how long that took; an old line reads as before', () => {
+    expect([
+      wakeLine({ at: 1, step: 'heard', detail: 'running' }, timeOf),
+      wakeLine({ at: 2, step: 'heard', detail: syncSeconds(4210) }, timeOf),
+      wakeLine({ at: 3, step: 'heard' }, timeOf),
+    ]).toEqual([
+      't1 · The app took the wake, already running',
+      't2 · The app started in 4.2\u00a0s and took the wake',
+      't3 · The app took the wake',
+    ]);
+  });
+
+  it('[UI-113] a wake not up to date says what sync was doing when the budget ran out', () => {
+    const since = 1000;
+    expect([
+      syncAtBudget(null, since),
+      syncAtBudget({ state: 'none' }, since),
+      syncAtBudget({ state: 'syncing' }, since),
+      syncAtBudget({ state: 'synced', upToDateSince: 500 }, since),
+      syncAtBudget({ state: 'lost', since: 900 }, since),
+      syncAtBudget({ state: 'failed', problem: 'quota', detail: '' }, since),
+    ]).toEqual([
+      'not connected yet',
+      'not connected yet',
+      'still syncing',
+      'connected, but no exchange since the wake',
+      'the connection was lost',
+      'sync failed: Relay full',
+    ]);
+    expect(wakeLine({ at: 5, step: 'unsynced', detail: 'still syncing' }, timeOf)).toBe(
+      't5 · Not up to date after 20\u00a0s: still syncing',
+    );
   });
 });

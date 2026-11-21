@@ -25,6 +25,7 @@ function setUp(o: { taken?: boolean; relay?: string | null; paused?: boolean; pl
     done: async (success) => void done.push(success),
     log: async (step: WakeStep, detail?: string) => void logged.push(detail === undefined ? step : `${step} ${detail}`),
     read: async () => kept,
+    upMs: () => 4210,
     onWake: async (listener) => void (wake = listener),
   };
   const listeners: ((s: SyncStatus) => void)[] = [];
@@ -83,7 +84,7 @@ describe('a background wake (ADR 208)', () => {
     t.status({ state: 'synced', upToDateSince: 4000 });
     await t.settle();
     expect([t.logged, t.plans, t.done, t.listeners.length]).toEqual([
-      ['heard', 'synced 3.1', 'planned'],
+      ['heard 4.2', 'synced 3.1', 'planned'],
       ['planned'],
       [true],
       0,
@@ -97,11 +98,21 @@ describe('a background wake (ADR 208)', () => {
     t.expireBudget();
     await t.settle();
     expect([t.logged, t.plans, t.done, t.listeners.length]).toEqual([
-      ['heard', 'unsynced', 'planned'],
+      ['heard 4.2', 'unsynced still syncing', 'planned'],
       ['planned'],
       [true],
       0,
     ]);
+  });
+
+  it('[UI-113] the budget’s line says what sync was doing then: the last status it saw', async () => {
+    const t = setUp();
+    t.wakes.start();
+    await t.settle();
+    t.status({ state: 'lost', since: 900 });
+    t.expireBudget();
+    await t.settle();
+    expect(t.logged).toEqual(['heard 4.2', 'unsynced the connection was lost', 'planned']);
   });
 
   it('[UI-108] a device that doesn’t sync, or is paused, waits for nothing', async () => {
@@ -109,7 +120,7 @@ describe('a background wake (ADR 208)', () => {
       const t = setUp(o);
       t.wakes.start();
       await t.settle();
-      expect([t.logged, t.done]).toEqual([['heard', 'local', 'planned'], [true]]);
+      expect([t.logged, t.done]).toEqual([['heard 4.2', 'local', 'planned'], [true]]);
     }
   });
 
@@ -120,7 +131,7 @@ describe('a background wake (ADR 208)', () => {
     expect(t.logged).toEqual([]);
     t.wakeAgain();
     await t.settle();
-    expect([t.logged, t.done]).toEqual([['heard', 'local', 'planned'], [true]]);
+    expect([t.logged, t.done]).toEqual([['heard running', 'local', 'planned'], [true]]); // heard while the page ran
   });
 
   it('[UI-113] a plan that fails is logged with its reason and iOS told, never thrown', async () => {
@@ -132,7 +143,7 @@ describe('a background wake (ADR 208)', () => {
     });
     t.wakes.start();
     await t.settle();
-    expect([t.logged, t.done]).toEqual([['heard', 'local', 'failed the OS refused'], [false]]);
+    expect([t.logged, t.done]).toEqual([['heard 4.2', 'local', 'failed the OS refused'], [false]]);
   });
 
   it('[UI-108] going to the background asks iOS for a wake', () => {

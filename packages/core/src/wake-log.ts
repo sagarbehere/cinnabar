@@ -2,7 +2,9 @@
 // writing its own, kept on this device by the shell as JSON lines. Its words, its tolerant reader, and Q133's line.
 import { isRecord } from '@cinnabar/filter';
 import { APP_DISPLAY_NAME } from './app-info';
+import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { parsedJson } from './json';
+import { problemWords } from './sync-status';
 
 /**
  * The steps of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`, `failed`) or the page's (the rest).
@@ -27,7 +29,10 @@ export interface WakeEntry {
   /** Milliseconds since the epoch. */
   at: number;
   step: WakeStep;
-  /** `synced`: the seconds it took; `refused`, `failed`: the reason. */
+  /**
+   * `synced`: the seconds it took; `refused`, `failed`: the reason; `heard`: `running`, or the seconds the app took to
+   * start for a wake that launched it; `unsynced`: what sync was doing when the budget ran out (`syncAtBudget`).
+   */
   detail?: string;
 }
 
@@ -41,9 +46,14 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   asked: () => 'Asked iOS for a background wake',
   refused: (d) => `iOS refused a background wake: ${d}`,
   woken: () => `iOS woke ${APP_DISPLAY_NAME} in the background`,
-  heard: () => 'The app took the wake',
+  heard: (d) =>
+    d === 'running'
+      ? 'The app took the wake, already running'
+      : d
+        ? `The app started in ${d}\u00a0s and took the wake`
+        : 'The app took the wake',
   synced: (d) => `Up to date with the relay after ${d}\u00a0s`, // a number and its unit never apart
-  unsynced: () => `Not up to date after ${WAKE_SYNC_BUDGET_MS / 1000}\u00a0s`,
+  unsynced: (d) => `Not up to date after ${WAKE_SYNC_BUDGET_MS / 1000}\u00a0s${d ? `: ${d}` : ''}`,
   local: () => 'Not syncing, so nothing to wait for',
   planned: () => 'Reminders planned',
   done: () => 'Told iOS the wake is done',
@@ -66,6 +76,27 @@ export function readWakeLog(text: string): WakeEntry[] {
 /** [UI-113] An entry as Settings shows it, its time in the app's words (`timeOf`, the sync status's). */
 export const wakeLine = (entry: WakeEntry, timeOf: (at: number) => string): string =>
   `${timeOf(entry.at)} · ${STEPS[entry.step](entry.detail ?? '')}`;
+
+/**
+ * [UI-113] What sync was doing when a wake's budget ran out, for `unsynced`'s line: so a slow wake says whether it never
+ * reached the relay, was still exchanging, or was reached but brought nothing since the wake began (`since`).
+ */
+export function syncAtBudget(status: SyncStatus | null, since: number): string {
+  if (status === null) return 'not connected yet';
+  switch (status.state) {
+    case 'none':
+      return 'not connected yet';
+    case 'syncing':
+    case 'skipped':
+      return 'still syncing';
+    case 'synced':
+      return status.upToDateSince >= since ? 'up to date' : 'connected, but no exchange since the wake';
+    case 'lost':
+      return 'the connection was lost';
+    case 'failed':
+      return `sync failed: ${problemWords(status.problem, status.detail).short}`;
+  }
+}
 
 /** [UI-108] The seconds a sync took, as `synced` keeps them: one decimal. */
 export const syncSeconds = (ms: number): string => (Math.round(ms / 100) / 10).toFixed(1);

@@ -37,7 +37,8 @@ const PROBLEMS: Record<Exclude<SyncProblem, 'other'>, { short: string; words: st
     words: 'Couldn’t store the changes from the relay: this device may be out of space.',
   },
 };
-const problemWords = (problem: SyncProblem, detail: string) =>
+/** [UI-76] What stopped syncing, short and in full; the wake log names it by its short words too ([UI-113]). */
+export const problemWords = (problem: SyncProblem, detail: string) =>
   problem === 'other' ? { short: 'Sync problem', words: `Sync stopped with an error: ${detail}.` } : PROBLEMS[problem];
 
 /**

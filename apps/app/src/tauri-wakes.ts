@@ -16,6 +16,8 @@ export interface WakeShell {
   log: (step: WakeStep, detail?: string) => Promise<void>;
   /** The log's text, as the shell keeps it (core's `readWakeLog` reads it). */
   read: () => Promise<string>;
+  /** How long this page has been up, in milliseconds: for a wake that launched the app, its start-up time. */
+  upMs: () => number;
   /** Calls `listener` when iOS wakes the app while the page runs. */
   onWake: (listener: () => void) => Promise<void>;
 }
@@ -26,6 +28,7 @@ const tauriWakes = (): WakeShell => ({
   done: (success) => invoke<void>('wake_done', { success }),
   log: (step, detail) => invoke<void>('log_wake', { step, detail: detail ?? null }),
   read: () => invoke<string>('read_wake_log'),
+  upMs: () => performance.now(),
   onWake: async (listener) => void (await listen('background-wake', listener)),
 });
 
