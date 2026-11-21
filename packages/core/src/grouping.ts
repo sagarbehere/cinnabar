@@ -3,6 +3,7 @@
 import { builtinName, DATE_FIELDS, isDateField, isRecord, ordinal, type DateField, type FilterProperty, type PropKey } from '@cinnabar/filter';
 import { listText } from './plural';
 import { findPropertyByKey } from './query';
+import { knownOptionIds } from './values';
 import type { GroupOrder, ListGrouping } from './sort-values';
 
 export type { GroupOrder } from './sort-values';
@@ -92,7 +93,7 @@ export function listGroupingOf(view: Grouped, schema: GroupSchema): ListGrouping
   const order = groupOrderIn(g);
   if (isDateField(g.field)) return { date: g.field, ...order };
   const p = groupPropertyOf(view, schema);
-  return p && { property: p.key, options: (p.options ?? []).map((o) => o.id), ...order };
+  return p && { property: p.key, options: knownOptionIds(p), ...order }; // [DATA-12] the ids `groupReader` and the app read as known
 }
 
 /**

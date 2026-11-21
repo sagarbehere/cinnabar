@@ -74,6 +74,9 @@ export function namesUnknownOption(p: Typed, v: unknown): boolean {
   return (Array.isArray(v) ? v : [v]).some((id) => !isKnownOption(p, id));
 }
 
+/** [DATA-12] The ids of the options `p` has, in its order: the list a reader that needs them all at once takes (`listGroupingOf`; review F1 of 23988b4). */
+export const knownOptionIds = (p: Typed): string[] => (p.options ?? []).map((o) => o.id);
+
 /** [DATA-12] A multi-select list with only the options `p` still has: what a pick writes (ADR 087 decision 5). */
 export const knownOptions = (p: Typed, list: readonly string[]): string[] => list.filter((id) => isKnownOption(p, id));
 

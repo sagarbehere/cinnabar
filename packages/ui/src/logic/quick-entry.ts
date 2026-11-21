@@ -146,7 +146,11 @@ export interface QuickContext {
   groupValue?: GroupValuer | undefined;
 }
 /** [CMD-29] Asks core for the option the entry row's group gives a new task where the row is now. */
-export type GroupValuer = (typed: QuickValues['props']) => Promise<EntryGroupValue | undefined>;
+export interface GroupValuer {
+  /** Where the row is (its place and group): a new one is another question, a refresh's valuer for the same place isn't (review note F3 of 23988b4). */
+  place: string;
+  ask: (typed: QuickValues['props']) => Promise<EntryGroupValue | undefined>;
+}
 /** What `/` completes against: today and the week start ([CMD-43]), and whether a repeat is read ([CMD-60]: not in a done task's row edit). */
 type Dates = Pick<QuickContext, 'today' | 'weekStart' | 'workdays'> & { noRepeat?: boolean | undefined };
 

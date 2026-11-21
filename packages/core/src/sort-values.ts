@@ -44,7 +44,7 @@ export function groupColumns(grouping: ListGrouping): string {
  */
 export function groupReader(grouping: ListGrouping): (r: Row, timeZone: string) => string | null {
   if ('property' in grouping) {
-    const known = new Set(grouping.options);
+    const known = new Set(grouping.options); // `knownOptionIds`, made once by `listGroupingOf` (review F1 of 23988b4)
     return (r) => (typeof r.group_value === 'string' && known.has(r.group_value) ? r.group_value : null);
   }
   return (r, timeZone) => {

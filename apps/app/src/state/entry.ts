@@ -291,12 +291,13 @@ function entryRepeatPreview(d: EntryDeps, at: NewTaskAt, _shown: unknown): Repea
  * parent's value changed meanwhile), as `entryRepeatPreview`'s.
  */
 function entryGroupValuer(d: EntryDeps, at: NewTaskAt, group: string | undefined, _shown: unknown): GroupValuer {
-  return async (typed) => {
+  const ask: GroupValuer['ask'] = async (typed) => {
     const schema = d.schema.value;
     if (!schema) return undefined;
     const input = await newTaskInputAt(d.core, schema, at, { title: '', values: { tags: [], props: typed }, group }); // as its command sends it
     return previewNewTaskGroup(d.core, schema, { ...input, viewId: d.view.value?.id });
   };
+  return { place: JSON.stringify([at, group ?? null]), ask };
 }
 
 /** [CMD-29] The entry row's parent drawn, as context if nothing below it matches (an empty pinned view; review F1 of 182e34d). */
