@@ -9,6 +9,7 @@ import { ownValueOf } from './own-values';
 import { chainUp } from './tree';
 import type { QuickValues } from './quick-entry';
 import { setPropertyValuesTx } from './tasks';
+import { isKnownOption } from './values';
 import type { Tx } from './tx';
 import type { CoreContext } from './context';
 
@@ -29,7 +30,7 @@ export function groupDropOf(schema: Schema, view: { group_by: unknown } | undefi
   if (!grouped) return undefined;
   const property = propertyById(schema, grouped.id);
   if (group === '') return { schema, property, value: null };
-  return property.options.some((o) => o.id === group) ? { schema, property, value: group } : undefined;
+  return isKnownOption(property, group) ? { schema, property, value: group } : undefined;
 }
 
 /**

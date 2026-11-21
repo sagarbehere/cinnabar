@@ -1127,6 +1127,22 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/ui/src/components/ConditionRow.vue', 'const isProperty = (field: string) => props.ctx.properties.some((p) => p.key === field);', sig).hits).toHaveLength(1);
   });
 
+  it('whether an id names an option the property still has is values.ts’s (R-502, [DATA-12])', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'option-known-by-hand');
+    const text = [
+      'return property.options.some((o) => o.id === group) ? { schema, property, value: group } : undefined;', // group-drop.ts's
+      "return { parent, group: typeof set === 'string' && (property.options ?? []).some((o) => o.id === set) ? set : '' };", // into-view.ts's
+      ": entryGroup !== undefined && (!options || entryGroup === '' || options.some((o) => o.id === entryGroup)) ? [entryGroup] : [];", // the app's
+      'const known = p.options?.some((x) => x.id === id) ?? false;', // optional chaining
+      'const label = p.options.find((o) => o.id === value)?.label;', // let through: a label for display
+      'if (isKnownOption(property, set)) return set;', // let through: the owner
+      'const view = views.some((v) => v.id === id);', // let through: not options
+    ].join('\n');
+    expect(scanFile('apps/app/src/state/loading.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(signaturesFor('packages/core/src/values.ts', sig)).toEqual([]);
+    expect(signaturesFor('packages/filter/src/literals.ts', sig)).toEqual([]); // filter's literal check, its own layer's
+  });
+
   it('two values are compared by value, never by their JSON text (R-128, ADR 126 decision 4)', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'json-equality');
     const text = [

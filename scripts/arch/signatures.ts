@@ -13,6 +13,7 @@ import { CHECKER, COMPONENTS, EVERYTHING, PRODUCT, type Signature } from './scop
 import { COMMAND_SIGNATURES } from './command-signatures';
 import { TEST_SIGNATURES } from './test-signatures';
 import { DATE_SIGNATURES } from './date-signatures';
+import { PROPERTY_SIGNATURES } from './property-signatures';
 
 export { CHECKER, EXCLUDED, type Signature } from './scopes';
 export { COMMAND_AREAS } from './command-signatures';
@@ -358,12 +359,6 @@ export const SIGNATURES: Signature[] = [
     owner: 'typeLabel(type, form) in packages/filter/src/fields.ts ([PROP-25])',
   },
   {
-    // R-63: the duration example and "Not a …" words are core's (values.ts) and the filter's (durations.ts). R-133 (Q71): and the
-    // rule editor's old words for them, "Enter a number", "Enter a duration", "is not an option of".
-    id: 'value-words', pattern: /15m, 1h 30m|such as 45m|['"`]Not (?:a (?:duration|number|value it can hold)|yes or no)\b|Enter a (?:number|duration)\b|\bis(?: not|n[’']t) an option of\b/, scope: PRODUCT, allowed: ['packages/core/src/values.ts', 'packages/filter/src/durations.ts'],
-    owner: 'DURATION_EXAMPLE, notAValue, notAValueNote and notAnOption in packages/core/src/values.ts ([PROP-20])',
-  },
-  {
     id: 'default-chips', pattern: /\.(filter|some|find|every)\(\(?\w+\)?\s*=>\s*!?\w+\.show_as_chip\b/, scope: PRODUCT, allowed: ['packages/core/src/view-chips.ts'],
     owner: 'defaultChips and viewChips in packages/core/src/view-chips.ts (ADR 100)',
   },
@@ -430,7 +425,6 @@ export const SIGNATURES: Signature[] = [
     id: 'sql-literal-quote', pattern: /replace\(\/'\/g,\s*"''"\)|(?:=|\bIN\b|\bLIKE\b|\bWHEN\b|\bTHEN\b|[(,])\s*'\$\{/, scope: PRODUCT, allowed: ['packages/filter/src/compile.ts'],
     owner: 'quoteLiteral in packages/filter/src/compile.ts, or a bound parameter where the SQL takes one (R-71)',
   },
-  { id: 'literal-property-key', pattern: /['"]priority['"]/, scope: PRODUCT, allowed: ['packages/core/src/property-for-p.ts'], owner: 'propertyForP (packages/core/src/property-for-p.ts): the property P sets (Q18), its read-time default the one place a key is named' },
   ...DATE_SIGNATURES,
   {
     // [CMD-30] B-109 (the owner, 2026-11-03): a task's title quoted by hand in text, full length, where quotedTitle cuts it.
@@ -531,33 +525,12 @@ export const SIGNATURES: Signature[] = [
     id: 'view-read-unchecked', pattern: /\bctx\.view\s+as\b|\bctx\.view\?\.id\s*\?\?\s*null\b|\bonlyWhen\(\s*\(ctx\)\s*=>\s*ctx\.view\s*!==\s*undefined\b/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [],
     owner: 'viewCommand (packages/core/src/commands/kit.ts): the command is offered only with a view open, and its run gets it typed (R-228)',
   },
-  {
-    // ADR 125 (R-113): a command on one property definition takes its id; a key is a value sync can change or share.
-    id: 'property-command-by-key', pattern: /\bkey\??:\s*string\b/, scope: ['packages/core/src/commands/**/*.ts'], allowed: [], // R-127: every command, its arguments' types (`args.ts`) too
-    owner: 'the property\'s id in the command\'s arguments (ADR 125); keys only where a person types one (`propertyByKey(schema, key, { flagged })` in query.ts)',
-  },
-  {
-    // R-136 (lesson 3): a property is looked up in core's owner, which tolerates one gone (`findProperty`,
-    // `findPropertyByKey`) or throws (`propertyById`, `propertyByKey`); never a `.find` written over the properties.
-    // The forms: `x.properties.find((p) => p.key === k)`, `allProperties(schema).find((p) => p.id === id)`, and `.some` alike.
-    id: 'property-lookup', pattern: /(?:\b(?:properties|flagged|hidden)|allProperties\([^)]*\))\s*\.(?:find|some|filter|findIndex|every)\(\s*\(?(\w+)\)?\s*=>\s*\1\.(?:id|key)\s*===/, // R-236: .filter, and the flagged and hidden lists too
-    scope: ['packages/core/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'], allowed: ['packages/core/src/query.ts'], // ui too (R-215): filter's findField there
-    owner: 'findProperty, findPropertyByKey (and propertyById, propertyByKey) in packages/core/src/query.ts',
-  },
+  ...PROPERTY_SIGNATURES,
   {
     // R-128 (ADR 126 decision 4): two values are the same by value, whatever their key order: `sameJson` (`sameValue`
     // for a stored cell), never their JSON text compared. Every form found: both sides, one side, a literal text.
     id: 'json-equality', pattern: /JSON\.stringify\([^;]*?\)\s*[!=]==?|[!=]==?\s*JSON\.stringify\(/, scope: PRODUCT, allowed: ['packages/core/src/json.ts'],
     owner: 'sameJson in packages/core/src/json.ts (exported from @cinnabar/core); sameValue in packages/core/src/tx.ts for a stored cell',
-  },
-  {
-    // B-01 (lesson 5): a string becomes a property's id or key only where one is decoded or created; elsewhere it
-    // comes from a property (`p.id`, `p.key`), and text a person types reaches one through `propertyByKey`.
-    // Every form that makes one: a call (`asPropId(x)`, `.map(asPropId)`), a cast (`as PropId`; only `null as PropId | null`,
-    // which types an empty start, is let through), a call's type argument (`read<PropId>(`).
-    id: 'prop-brand', pattern: /\basProp(?:Id|Key)\s*[()]|\bas\s+Prop(?:Id|Key)\b(?<!\bnull\s+as\s+Prop(?:Id|Key)(?=\s*\|\s*null\b))|<\s*Prop(?:Id|Key)\b[^>]*>\s*\(/, scope: PRODUCT,
-    allowed: ['packages/filter/src/fields.ts', 'packages/core/src/query.ts', 'packages/core/src/operations/properties.ts', 'packages/core/src/settings.ts'],
-    owner: 'decodeProperty in packages/core/src/query.ts (a stored row), createProperty in packages/core/src/operations/properties.ts (a new id), readPBinding in packages/core/src/settings.ts (a stored setting)',
   },
   {
     // ADR 138 decision 2 (lesson 4): an editor's save takes a `Changed` patch, which only the two diffs make. Every form

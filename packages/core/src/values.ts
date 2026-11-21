@@ -64,17 +64,18 @@ export const parseValue = (p: Typed, text: string, zone?: string): unknown => RE
 type Writer = (v: unknown, p: Typed & { name?: string | undefined }, style: 'text' | 'chip' | 'edit') => string | null;
 /** [DATA-12] What a value naming an option the property no longer has shows as (ADR 087 decision 5). */
 const UNKNOWN_OPTION = 'Unknown option';
-const knows = (p: Typed, id: unknown) => p.options?.some((o) => o.id === id) ?? false;
+/** [DATA-12] Whether `id` names an option `p` still has: an id that doesn't (deleted on another device) reads as none (R-502: the one answer). */
+export const isKnownOption = (p: Typed, id: unknown): boolean => p.options?.some((o) => o.id === id) ?? false;
 const label = (p: Typed, id: unknown) => p.options?.find((o) => o.id === id)?.label ?? UNKNOWN_OPTION;
 
 /** [DATA-12] Whether a select or multi-select value names an option `p` no longer has (removed on another device). */
 export function namesUnknownOption(p: Typed, v: unknown): boolean {
   if ((p.type !== 'select' && p.type !== 'multi_select') || v === null || v === undefined || v === '') return false;
-  return (Array.isArray(v) ? v : [v]).some((id) => !knows(p, id));
+  return (Array.isArray(v) ? v : [v]).some((id) => !isKnownOption(p, id));
 }
 
 /** [DATA-12] A multi-select list with only the options `p` still has: what a pick writes (ADR 087 decision 5). */
-export const knownOptions = (p: Typed, list: readonly string[]): string[] => list.filter((id) => knows(p, id));
+export const knownOptions = (p: Typed, list: readonly string[]): string[] => list.filter((id) => isKnownOption(p, id));
 
 /** One writer per type ([UI-13], [PROP-21], [UI-75]); anything else is shown as it is. */
 const WRITE: Record<string, Writer> = {

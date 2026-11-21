@@ -6,6 +6,7 @@ import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { inheritedFieldNames } from './inherited-fields';
 import { changedOwnValues, ownValues, type OwnValues } from './own-values';
+import { isKnownOption } from './values';
 import { decodedTasksOf, findPropertyByKey, getTask, propertyByKey, tasksViewFor, type DecodedTask, type Schema } from './query';
 import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-options';
 import { afterRules, parentAfter } from './rule-changes';
@@ -61,7 +62,7 @@ export async function newTaskPlace(ctx: CoreContext, schema: Schema, view: View)
   const property = groupPropertyOf(view, schema.filter);
   if (property) { // [VIEW-18] ADR 212: the option its rules set (a view's own add rule, say), as `createTask` writes it
     const set = (await planNewTask(ctx, schema, { input: { title: '' }, changes })).values.props?.[property.key];
-    return { parent, group: typeof set === 'string' && (property.options ?? []).some((o) => o.id === set) ? set : '' };
+    return { parent, group: typeof set === 'string' && isKnownOption(property, set) ? set : '' };
   }
   const field = groupFieldOf(view);
   if (field === undefined) return { parent };

@@ -181,12 +181,12 @@ const refused = computed(() => repeatRefused(parsed.value, repeatAnswer.value));
 
 // [CMD-29] ADR 212's amendment, point 7: the option the entry row's group gives the new task, asked when the row moves (a new
 // valuer), a refresh lands, or the properties typed change (core's plan says none once its property is typed: review F2 of
-// 157cb34); until the answer, none is shown. A row edit asks nothing.
+// 157cb34); after a change typed, none is shown until the answer. A row edit asks nothing.
 const groupAnswer = ref<EntryGroupValue | undefined>(undefined);
 const askGroup = latestAnswer<EntryGroupValue | undefined>();
 const typedKeys = computed(() => Object.keys(parsed.value.values.props).sort().join('\n'));
-watch([() => props.groupValue, typedKeys], ([valuer]) => {
-  groupAnswer.value = undefined;
+watch([() => props.groupValue, typedKeys], ([valuer, keys], was) => {
+  if (was && keys !== was[1]) groupAnswer.value = undefined; // a new valuer (a refresh) keeps the line until it answers (review note of 57346fc)
   const typed = parsed.value.values.props;
   return askGroup(async () => (valuer && props.saved === undefined ? valuer(typed) : undefined), (answer) => (groupAnswer.value = answer));
 }, { immediate: true });

@@ -1,7 +1,7 @@
 // Turns a view's outline into the rows the list renders: date-group headings and tasks,
 // honouring collapsed subtrees.
 import { groupBy, groupingOf, groupPropertyOf, type GroupBy, type GroupSchema, type OutlineItem } from '@cinnabar/core';
-import { isIsoDate, type Status } from '@cinnabar/filter';
+import type { Status } from '@cinnabar/filter';
 import { formatGroupDate, openChipLabel, type Chip } from './format';
 
 export type ListRow =
@@ -152,9 +152,9 @@ export const headingRole = (r: Extract<ListRow, { kind: 'heading' }>): { role: '
 
 /** [VIEW-18] A group's heading: a choice property's option's label (ADR 212: drawn as a date's, the owner, 2026-11-20), a date's day, or "No value". */
 function groupHeading(value: string, o: RowOptions): string {
+  if (value === '') return 'No value'; // core reads an option that's gone as none (R-502: `isKnownOption`), so no other value lands here
   const option = o.groupOptions?.find((x) => x.id === value);
-  if (option) return option.label;
-  return isIsoDate(value) ? formatGroupDate(value, o.today) : 'No value'; // core reads an option that's gone as none
+  return option ? option.label : formatGroupDate(value, o.today);
 }
 
 function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {

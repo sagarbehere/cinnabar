@@ -1,6 +1,6 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, isGroupFolded, groupOrderOf, groupPropertyOf, listGroupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT, DEFAULT_WORKDAYS } from '@cinnabar/core';
+import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, isGroupFolded, groupOrderOf, listGroupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT, DEFAULT_WORKDAYS } from '@cinnabar/core';
 import { namesNow, type Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { buildRows, groupRowsOf, CLICK_GUARD_MS, CLOCK_JUMP_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
@@ -158,12 +158,13 @@ function rowCache(d: LoadingDeps) {
  */
 function emptyHeadingsOf(state: Pick<AppState, 'entry' | 'drag'>, v: View | undefined, s: Schema | null) {
   if (!v || !s) return {};
-  const options = groupPropertyOf(v, s.filter)?.options;
+  const grouping = listGroupingOf(v, s.filter);
+  const options = grouping && 'property' in grouping ? grouping.options : undefined; // core's: only the options the property has (R-502)
   const e = state.entry;
   const entryGroup = e && e.parent === null && typeof e.place !== 'object' ? e.group : undefined;
-  const values = state.drag && options ? [...options.map((o) => o.id), '']
-    : entryGroup !== undefined && (!options || entryGroup === '' || options.some((o) => o.id === entryGroup)) ? [entryGroup] : [];
-  return values.length ? { emptyGroups: { values, order: groupOrderOf(listGroupingOf(v, s.filter)) } } : {};
+  const values = state.drag && options ? [...options, '']
+    : entryGroup !== undefined && (!options || entryGroup === '' || options.includes(entryGroup)) ? [entryGroup] : [];
+  return values.length ? { emptyGroups: { values, order: groupOrderOf(grouping) } } : {};
 }
 
 export function createLoading(d: LoadingDeps) {
