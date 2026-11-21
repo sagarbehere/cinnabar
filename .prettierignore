@@ -1,0 +1,14 @@
+# ADR 215: Prettier formats the code (TypeScript, Vue, CSS, JavaScript) and hand-written JSON; .gitignore's paths are skipped too.
+# Markdown keeps one paragraph a line (docs:check reads it), and HTML, YAML and the files tools write stay as their tools write them.
+*.md
+*.html
+*.yml
+*.yaml
+package.json
+package-lock.json
+docs/
+apps/app/src-tauri/gen/
+packages/*/src/generated/
+packages/storage/src/schema.snapshot.json
+scripts/arch/baseline.json
+scripts/arch/raises.json

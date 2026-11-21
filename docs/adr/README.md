@@ -216,7 +216,7 @@
 | [212](212-views-group-by-a-choice-property.md) | Views group by a choice property, such as priority | accepted |
 | [213](213-the-relay-wakes-the-ios-app-with-a-content-free-push.md) | The relay wakes the iOS app with a content-free push when the account changes | proposed |
 | [214](214-sealed-reminders-the-relay-sends-web-reminders-it-cannot-read.md) | Sealed reminders: the relay sends the web app's reminders at their time, unable to read them | proposed |
-| [215](215-a-formatter-and-comments-that-explain-the-code.md) | A formatter, and comments that explain the code rather than its history | proposed |
+| [215](215-a-formatter-and-comments-that-explain-the-code.md) | A formatter, and comments that explain the code rather than its history | accepted |
 
 ## Rules
 

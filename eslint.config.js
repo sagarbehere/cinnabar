@@ -3,6 +3,7 @@ import tseslint from 'typescript-eslint';
 import { importX } from 'eslint-plugin-import-x';
 import globals from 'globals';
 import pluginVue from 'eslint-plugin-vue';
+import prettier from 'eslint-config-prettier/flat';
 import { TEST_CODE, TEST_FILES, TESTS_DIR } from './scripts/lib/paths.ts';
 
 const PLATFORM_IMPORTS = {
@@ -22,12 +23,7 @@ export default tseslint.config(
     files: ['**/*.vue'],
     languageOptions: { parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.vue'] }, globals: globals.browser },
     rules: {
-      // Formatting is left to the author; these fight concise templates.
-      'vue/max-attributes-per-line': 'off',
-      'vue/singleline-html-element-content-newline': 'off',
-      'vue/html-self-closing': 'off',
       'vue/multi-word-component-names': 'off',
-      'vue/html-indent': 'off',
       'vue/attributes-order': 'off',
     },
   },
@@ -77,4 +73,6 @@ export default tseslint.config(
     files: ['apps/app/src/store.ts'],
     rules: { '@typescript-eslint/no-use-before-define': ['error', { variables: true, functions: false, classes: true, typedefs: false }] },
   },
+  // ADR 215: Prettier lays the code out, so the rules about layout are off (last, so nothing turns them back on).
+  prettier,
 );

@@ -1,6 +1,6 @@
 # 215. A formatter, and comments that explain the code rather than its history
 
-- Status: **proposed** (2026-11-21; after an outside read of the code, asked for by the owner)
+- Status: **accepted (by owner, 2026-11-21, in conversation: "proceed with ADR 215 (which I'm approving as written)")**; after an outside read of the code, asked for by the owner
 - Date: 2026-11-21
 
 ## Context
@@ -42,3 +42,9 @@ None.
 ## Revisit if
 
 The rule refuses a reference a reader needs (widen it then, by a reasoned exception); or the second read still finds the comments hard to follow.
+
+## As built
+
+- **Unit 1, the tooling** (2026-11-21): Prettier 3.9.10 and `eslint-config-prettier` 10.1.8, pinned; `.prettierrc.json`, `.prettierignore` (Markdown, HTML, YAML, `docs/`, `package.json` and the files tools write are left alone), `rustfmt.toml`; `eslint-config-prettier` last in `eslint.config.js`, which drops the hand-picked layout rules it covers; `npm run format`; `npm run fmt:preview`, which formats a scratch worktree of the checkout and reports only the counts formatting raises (arch:check there before and after, compared with each other). The check isn't on yet (decision 3).
+- **Decision 3's measure, corrected.** The unused-exports rise was an artefact of the first scratch copy, whose workspace packages resolved to the checkout's: knip counts exports, not lines, and a copy compared with itself shows none. What formatting raises, measured by `fmt:preview` at unit 1: 16 files and 31 functions over the size limits (`store.ts`'s factory alone 522 lines over); 24 duplicated-code counts, almost all in tests, blocks of 60 tokens that were under jscpd's 8 lines while compressed; and 8 ownership-signature hits, each an `arch-exception` comment that formatting leaves more than a line above the code it excuses.
+- **How each is met.** The files and functions are split, a few per unit. The duplicated test blocks become helpers. The 8 exception comments move beside their lines in the format commit itself. Two files are catalogues, data rather than logic (`scripts/arch/signatures.ts`, the signature list; `packages/filter/src/fields.ts`, the field catalogue): splitting a table to meet a line count would scatter it, so each gets a reasoned size exception at its formatted count (§7), which the reviewer judges.
