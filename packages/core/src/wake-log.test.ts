@@ -65,25 +65,24 @@ describe('the wake log (ADR 208’s amendment)', () => {
       ),
     ).toEqual([
       `t10000 · iOS woke ${APP_DISPLAY_NAME} in the background`,
-      't13400 · The app took the wake after 3.4\u00a0s, starting from closed',
+      't13400 · The app took the wake after 3.4\u00a0s; it had to load first',
       `t10000 · iOS woke ${APP_DISPLAY_NAME} in the background`,
-      't10200 · The app took the wake after 0.2\u00a0s, already open',
+      't10200 · The app took the wake after 0.2\u00a0s; it was already loaded',
       't90000 · The app took the wake',
       't90500 · The app took the wake',
     ]);
   });
 
   it('[UI-113] a wake not up to date says what sync was doing when the budget ran out', () => {
-    const since = 1000;
     expect([
-      syncAtBudget(null, since),
-      syncAtBudget({ state: 'none' }, since),
-      syncAtBudget({ state: 'syncing' }, since),
-      syncAtBudget({ state: 'synced', upToDateSince: 500 }, since),
-      syncAtBudget({ state: 'lost', since: 900 }, since),
-      syncAtBudget({ state: 'failed', problem: 'quota', detail: '' }, since),
-      syncAtBudget({ state: 'failed', problem: 'other', detail: 'TypeError' }, since),
-      syncAtBudget({ state: 'skipped', detail: 'Uint8Array' }, since),
+      syncAtBudget(null),
+      syncAtBudget({ state: 'none' }),
+      syncAtBudget({ state: 'syncing' }),
+      syncAtBudget({ state: 'synced', upToDateSince: 500 }),
+      syncAtBudget({ state: 'lost', since: 900 }),
+      syncAtBudget({ state: 'failed', problem: 'quota', detail: '' }),
+      syncAtBudget({ state: 'failed', problem: 'other', detail: 'TypeError' }),
+      syncAtBudget({ state: 'skipped', detail: 'Uint8Array' }),
     ]).toEqual([
       'not connected yet',
       'not connected yet',

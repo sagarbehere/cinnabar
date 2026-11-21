@@ -73,14 +73,15 @@ const SAME_WAKE_MS = 60_000;
 
 /**
  * [UI-113] The app taking a wake, measured rather than guessed: how long after iOS woke it, and whether the page loaded
- * for it (younger than the time since the wake: iOS started the app) or was already open. Both times are the shell's.
+ * for it (younger than the time since the wake) or was already loaded: what the page saw, not whether iOS started the
+ * process (a page reloaded after a wake reads as loading). Both times are the shell's.
  */
 function heardWords(entry: WakeEntry, wokenAt: number | null): string {
   const age = Number(entry.detail);
   if (wokenAt === null || entry.detail === undefined || !Number.isFinite(age)) return STEPS.heard('');
   const gap = entry.at - wokenAt;
-  const how = age * 1000 <= gap ? 'starting from closed' : 'already open';
-  return `The app took the wake after ${syncSeconds(gap)}\u00a0s, ${how}`;
+  const how = age * 1000 <= gap ? 'it had to load first' : 'it was already loaded';
+  return `The app took the wake after ${syncSeconds(gap)}\u00a0s; ${how}`;
 }
 
 /** [UI-113] The log as Settings shows it, oldest first, each entry's time in the app's words (`timeOf`, the sync status's). */
@@ -98,7 +99,7 @@ export function wakeLines(entries: readonly WakeEntry[], timeOf: (at: number) =>
  * [UI-113] What sync was doing when a wake's budget ran out, for `unsynced`'s line: so a slow wake says whether it never
  * reached the relay, was still exchanging, or was reached but brought nothing since the wake began (`since`).
  */
-export function syncAtBudget(status: SyncStatus | null, since: number): string {
+export function syncAtBudget(status: SyncStatus | null): string {
   if (status === null) return 'not connected yet';
   switch (status.state) {
     case 'none':
@@ -109,7 +110,7 @@ export function syncAtBudget(status: SyncStatus | null, since: number): string {
       return 'still syncing, one change skipped';
     case 'synced':
       // Up to date since the wake ends the wait before the budget does, so only an older round reaches here.
-      return status.upToDateSince >= since ? 'still syncing' : 'connected, but no exchange since the wake';
+      return 'connected, but no exchange since the wake';
     case 'lost':
       return 'the connection was lost';
     case 'failed':

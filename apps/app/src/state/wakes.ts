@@ -59,7 +59,7 @@ function waitForSync(
       stop?.();
       resolve(wait);
     };
-    const timer = d.timers.set(() => end({ step: 'unsynced', doing: syncAtBudget(last, since) }), WAKE_SYNC_BUDGET_MS);
+    const timer = d.timers.set(() => end({ step: 'unsynced', doing: syncAtBudget(last) }), WAKE_SYNC_BUDGET_MS);
     stop = d.watchSyncStatus((status) => {
       last = status;
       if (status.state === 'synced' && status.upToDateSince >= since) end({ step: 'synced', ms: d.now() - since });
