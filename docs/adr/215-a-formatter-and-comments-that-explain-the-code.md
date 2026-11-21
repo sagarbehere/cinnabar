@@ -1,0 +1,44 @@
+# 215. A formatter, and comments that explain the code rather than its history
+
+- Status: **proposed** (2026-11-21; after an outside read of the code, asked for by the owner)
+- Date: 2026-11-21
+
+## Context
+
+The owner's second experiment, beside the app itself: whether code written wholly by AI agents, which he has neither written nor reviewed, can be what a seasoned team calls high quality. On 2026-11-21 a fresh agent read the code cold, as a senior engineer would (about 15 files in depth, across core, filter, the UI, the shell, the relay and the tests). It graded it C+. Correctness, layering, the write model, the sync tests and the end-to-end tests are strong. Readability is weak, for two measurable reasons.
+
+**No formatter, and the size limits met sideways.** ESLint's formatting rules are off ("Formatting is left to the author", `eslint.config.js`) and nothing formats. Measured over the product code (479 files, 46,773 lines, tests excluded): 4,552 lines over 120 columns, 1,022 over 160, 108 over 250; the longest is 717 characters (`apps/app/src/store.ts`, a 60-line factory's return value on one line). The limits of 400 lines a file and 60 a function are met by widening lines, which CLAUDE.md rule 11 forbids ("met by splitting code, never compressing it"), but no guard sees it. Measured on a scratch copy formatted by Prettier at 120 columns: `arch:check` goes over in 15 files (`store.ts` by 510 lines, `App.vue` by 218, `tasks.ts` in core by 168, `TaskList.vue` and `into-view.ts` by 136 each) and 31 functions, and 136 counts of Vue template-style rules that a formatter would own. The Rust is unformatted too (`cargo fmt --check`: 48 diffs).
+
+**Comments in a private dialect.** 7,761 references to spec ids, ADRs, review findings, backlog items and delegated decisions in the same 46,773 lines (about one every six lines), 138 of them of the form "review F1 of 5123375". Comments explain code by the history that produced it, in a clipped English, where a reader needs what the code does and why. Test titles carry review ids too. Nothing in the process asks for this. It is a habit the agents picked up from the docs' style.
+
+Both are what a team inheriting the code would fix first. Both close by a guard (rule 4), not a note.
+
+## Decision
+
+1. **Prettier formats the TypeScript, Vue, CSS and JSON**, at 120 columns, single quotes, otherwise Prettier's defaults; pinned in `package.json`. Markdown is left alone (the docs keep one paragraph per line, which `docs:check` reads). **rustfmt formats the Rust**, at `max_width = 120` (`rustfmt.toml`).
+2. **The guard:** `prettier --check` and `cargo fmt --check` in `verify:fast` and the pre-commit hook. `eslint-config-prettier` turns off the lint rules that are about layout (the Vue template-style rules, already off or now the formatter's). That replaces a rule with the formatter rather than weakening a guard (rule 7). Size limits stay as they are.
+3. **Split before formatting, so no baseline rises.** The 15 files and 31 functions the formatter would push over the limits are split first, in the current style, a few files per unit, each unit's split checked by formatting a scratch copy and running `arch:check` on it (a script, `npm run fmt:preview`). When the copy passes, one commit formats everything, its hash in `.git-blame-ignore-revs`, and the check is turned on in the same commit. A regex check that counts formatted lines differently is fixed first: on the scratch copy, the unused-exports count rose by 47 from formatting alone, so it counts lines, not exports.
+4. **Comments explain the code.** A comment says what the code does, when that isn't plain, and why: the constraint, the trap, the reason for an odd choice. It is written in plain English for a reader who hasn't seen the docs. It may name the one spec id or ADR the code implements, where the reader would go next. It names no review findings, commit hashes, or backlog, review, question or delegation numbers (`R-`, `B-`, `D`, `Q`, `OQ-`). Those live in git, the ADRs and `docs/backlog.md`. Test titles keep their spec ids (rule 8) and drop review ids.
+5. **The guard for comments:** a lint rule in `eslint.arch.config.js` (a local rule over comments and test titles) refuses review references, commit hashes and those numbers, and more than one spec or ADR reference in a comment. The reviewer's checklist (`docs/reviews/commit-review.md`, item 9) gains "a comment that explains history rather than the code".
+6. **The sweep, in two passes.** First, mechanically, in one unit with the guard: the review references, hashes and numbers removed by a script, each change checked to leave a sentence that still reads. Then the prose: the comments rewritten for a reader, one package per unit (core, filter, ui, the app, the shell, the relay, then the tests), each reviewed as any unit. No code changes in these units.
+7. **Checked afterwards** by a fresh agent's read like the one of 2026-11-21, with the same brief, recorded beside this ADR.
+8. **Not part of this decision** (the read's other points, each its own later choice): prop drilling into `App.vue` and `TaskList.vue` (view models per screen), the relay's patch of `http.createServer`, raw SQL in filters, and how much process tooling to keep.
+
+## Where this lives
+
+`package.json` (Prettier, `eslint-config-prettier`, the scripts), `.prettierrc.json`, `.prettierignore`, `apps/app/src-tauri/rustfmt.toml`, `lefthook.yml`, `scripts/` (`verify:fast`, `fmt:preview`), `eslint.config.js` and `eslint.arch.config.js` (the comment rule), `.git-blame-ignore-revs`, `docs/architecture.md` (the comment rule, beside the layer rules), `docs/reviews/commit-review.md` item 9. No spec ID changes: behaviour is untouched, and the units are refactors (`no-spec-change:`).
+
+## Sync impact
+
+None.
+
+## Consequences
+
+- Splitting the 15 files and 31 functions is real work, about a session, and it is where the code gets better: `store.ts` and `App.vue` hold most of it.
+- The format commit touches nearly every file once. Blame skips it through `.git-blame-ignore-revs` (`git config blame.ignoreRevsFile`).
+- An agent writes in the new style only if the rule refuses the old one. The guard does that, not this ADR.
+- The first pass is cheap. The rewrite of the prose is the larger part, and the one a reader notices.
+
+## Revisit if
+
+The rule refuses a reference a reader needs (widen it then, by a reasoned exception); or the second read still finds the comments hard to follow.
