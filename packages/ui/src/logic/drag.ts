@@ -1,7 +1,7 @@
 // Where a dragged task lands in the list ([UI-18], [TREE-06]). Pure: the list gives the gap under
 // the pointer and the depth the pointer asks for; this picks the target and placement.
 import { drawnTimedAll, type DropPlacement } from '@cinnabar/core';
-import { groupAbove, type ListRow } from './rows';
+import { groupAbove, isHeading, type ListRow } from './rows';
 
 /** [UI-18] Where the ghost sits from the pointer: right of it and above, so the pointer stays on the row under it. */
 export const GHOST_OFFSET = { x: 12, y: -20 };
@@ -37,7 +37,7 @@ function slots(rows: readonly ListRow[], excluded: ReadonlySet<string>): Slot[] 
   const out: Slot[] = [];
   let skipBelow: number | null = null;
   for (const [index, r] of rows.entries()) {
-    if (r.kind !== 'task') {
+    if (isHeading(r)) {
       skipBelow = null;
       out.push({ index, id: null, depth: -1 });
       continue;
@@ -118,7 +118,7 @@ export function listDropAt(
 }
 
 /** [VIEW-18] ADR 212 (a): a group heading drawn with no rows under it (while dragging): the next row is another heading, or none. */
-const isEmptyGroup = (rows: readonly ListRow[], index: number): boolean => rows[index + 1] === undefined || rows[index + 1]?.kind !== 'task';
+const isEmptyGroup = (rows: readonly ListRow[], index: number): boolean => rows[index + 1] === undefined || isHeading(rows[index + 1]);
 
 /**
  * [TREE-06] ADR 212 (a): a drop on an empty group's heading, sorted by hand: a top-level task placed after the top-level task

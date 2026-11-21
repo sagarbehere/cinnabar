@@ -108,7 +108,7 @@ describe('a drop in a grouped list (ADR 212)', () => {
     expect(aimed(3, 3, false)).toMatchObject({ group: 'o-p1' }); // a date heading: unchanged (ADR 212: date groups take no value)
   });
 
-  it('[TREE-06] a list by top-level task, or under the “At a time” section, carries no group', () => {
+  it('[TREE-06] an ungrouped list, or under the “At a time” section, carries no group', () => {
     expect(at(6, 3)).not.toHaveProperty('group');
     expect(groupAbove(buildRows([item('x', 0, { timed: true })], byPriority), 2)).toBeUndefined();
   });

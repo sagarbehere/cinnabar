@@ -6,7 +6,7 @@ import {
   type DecodedTask,
 } from '@cinnabar/core';
 import { isIsoDate } from '@cinnabar/filter';
-import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewChipLine, previewRows, buildRows, groupRowsOf, rowChips, type EditorTab, type PreviewRow, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
+import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewChipLine, previewRows, buildRows, groupRowsOf, isHeading, rowChips, type EditorTab, type PreviewRow, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { JobRunThen, Runner } from '../runner';
 import { listFirst, type LeaveTo, type RunBy } from '../screen-keys';
@@ -69,7 +69,7 @@ function editorPreview(d: EditorDeps) {
     ed.preview = {
       count: outline.count,
       rows: shown.map((line): PreviewRow => {
-        if (line.kind !== 'task') return { kind: 'heading', key: line.key, title: line.title };
+        if (isHeading(line)) return { kind: 'heading', key: line.key, title: line.title };
         const { item } = line;
         const r = rows.get(item.id);
         const meta = r ? previewChipLine(rowChips(r, { today: state.today, timeZone: core.clock.timeZone, timeFormat: s.timeFormat, workdays: s.workdays, chipProps })) : '';

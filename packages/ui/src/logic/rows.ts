@@ -153,8 +153,8 @@ function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean,
 
 /**
  * [UI-30] ADR 212's amendment (b) point 6: a group's heading (a date's or a choice property's) is a heading one level
- * under the view's title (its `h1`), so a screen reader's list of headings jumps between groups; a task's heading and the
- * "At a time" section's are presentation, as before.
+ * under the view's title (its `h1`), so a screen reader's list of headings jumps between groups; the "At a time" section's is
+ * presentation, as before.
  */
 export const headingRole = (r: HeadingRow): { role: 'heading'; 'aria-level': 2 } | { role: 'presentation' } =>
   (r.kind === 'group' ? { role: 'heading', 'aria-level': 2 } : { role: 'presentation' });

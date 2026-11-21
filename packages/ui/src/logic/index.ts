@@ -16,7 +16,7 @@ export { menuItemFor, type MenuItem } from './menu';
 export type { PickerItem, PickValue } from './picker';
 export { browserCamera } from './qr-scan';
 export { rowOwn, type GroupValuer, type RepeatPreviewer, type RowOwn } from './quick-entry';
-export { buildRows, groupAbove, groupRowsOf, groupOfKey, inTaskList, rowKey, shownAncestors, taskOfKey, taskShown, type ListRow, type RowData } from './rows';
+export { buildRows, groupAbove, groupRowsOf, groupOfKey, inTaskList, isHeading, rowKey, shownAncestors, taskOfKey, taskShown, type ListRow, type RowData } from './rows';
 export type { EditableProperty, HelpPageKey, PropertyUsageInfo, SettingsPhoneScreen, SettingsSection, SettingsView, SettingsViewGroup, SyncPage, AddDevicePage, TypePreview } from './screens';
 export { settingsScreensUnder, settingsScreenUnder } from './screens';
 export { tagPickerItems } from './tags';
