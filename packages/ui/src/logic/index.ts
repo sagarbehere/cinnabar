@@ -33,4 +33,4 @@ export { provideToastHost } from './toast-host';
 export { canSave, changedFields, createViewEditor, draftAsView, draftOf, previewRows, toViewInput, type EditorTab, type PreviewRow, type RuleCheck, type ViewDraft, type ViewEditorSession } from './view-editor';
 export { saveOpenDrafts, useDraft } from './draft';
 export { shareTyped, typedIn } from './typed';
-export { besideGroup, firstOfGroup } from './group-cursor';
+export { besideGroup, firstOfGroup, foldedGroupAbove } from './group-cursor';

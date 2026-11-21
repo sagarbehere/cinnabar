@@ -150,6 +150,18 @@ describe('Collapse all and Expand all (ADR 188)', () => {
       expect(await offered()).toEqual([]);
     });
 
+    it('[CMD-55] ADR 212 point 12 (B-175): ⌥⇧← then ⌥⇧→ puts the list back, the unfold taking the nearest folded group above', async () => {
+      const { store, trip, days, headings } = await upcoming();
+      store.select(trip, 'replace');
+      await store.idle();
+      await store.runKey('Shift+Alt+ArrowLeft'); // the selection moves into the next day's group
+      expect(headings()).toEqual([days[0], `${days[1]} folded`, days[2]]);
+      await store.runKey('Shift+Alt+ArrowRight');
+      expect(headings()).toEqual(days);
+      await store.runKey('Shift+Alt+ArrowRight'); // none folded above: nothing
+      expect(headings()).toEqual(days);
+    });
+
     it('[CMD-55] ⌥⇧↓ and ⌥⇧↑ select the next and previous group’s first task, passing a folded one', async () => {
       const { store, days, headings } = await upcoming();
       await store.run('view.foldGroup', { group: days[1]! });

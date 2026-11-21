@@ -2,7 +2,7 @@ import type { OutlineItem } from '@cinnabar/core';
 import { asPropKey } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { besideGroup, firstOfGroup } from './group-cursor';
+import { besideGroup, firstOfGroup, foldedGroupAbove } from './group-cursor';
 import { buildRows, headingRole, type ListRow } from './rows';
 
 const at = (id: string, groupValue: string | null, matched = true): OutlineItem => ({ id, depth: 0, matched, dimmed: !matched, groupValue });
@@ -43,5 +43,14 @@ describe('moving by groups (ADR 212’s amendment (b))', () => {
     expect(key(firstOfGroup(rows(), null, -1))).toBe('e@');
     expect(firstOfGroup(rows(), 'e@', 1)).toBeUndefined();
     expect(firstOfGroup(rows(), 'a@p1', -1)).toBeUndefined();
+  });
+
+  it('[CMD-55] ADR 212 point 12: Unfold group takes the nearest folded group above the active row; none above, nothing', () => {
+    const drawn = rows(['p1', 'p3']); // P1 and P3 folded (see `rows`)
+    const key = (id: string) => drawn.find((r) => r.kind === 'task' && r.id === id)?.key ?? null;
+    expect(foldedGroupAbove(drawn, key('c'))).toBe('p1'); // in P2, below folded P1
+    expect(foldedGroupAbove(drawn, key('e'))).toBe('p3'); // in No value, P3 the nearest
+    expect(foldedGroupAbove(rows(), key('c'))).toBeUndefined();
+    expect(foldedGroupAbove(drawn, null)).toBeUndefined();
   });
 });

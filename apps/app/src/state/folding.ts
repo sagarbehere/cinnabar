@@ -3,7 +3,7 @@
 // (`keepFold`, core); the list reads the fold (`loading.ts`).
 import { changedFold, foldOf, keepFold, type FoldChange, type FoldMode } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { besideGroup, firstOfGroup, groupOfKey, shownAncestors, taskOfKey, type ListRow } from '@cinnabar/ui/logic';
+import { besideGroup, firstOfGroup, foldedGroupAbove, groupOfKey, shownAncestors, taskOfKey, type ListRow } from '@cinnabar/ui/logic';
 import type { ComputedRef } from 'vue';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
@@ -58,13 +58,15 @@ export function createFolding(d: FoldingDeps) {
   }
 
   /**
-   * [CMD-55] ADR 212's amendment (b): folds or unfolds `group` (a heading's click), else the pinned row's. What the fold
+   * [CMD-55] ADR 212's amendment (b): folds or unfolds `group` (a heading's click), else the pinned row's group, or, unfolding,
+   * the nearest folded group above the pinned row (point 12). What the fold
    * hides leaves the selection (review F2 of aa39520), the rest stays; the cursor on a hidden row moves to the first task
    * drawn below the group, else the last above it, selected too when nothing else is, and the phone's selection mode
    * stays on (R-287), as *Collapse all* does.
    */
   function foldGroup(folded: boolean, group: string | undefined, t: Pick<Target, 'active' | 'selection'>, view: string): Promise<void> {
-    const g = group ?? (t.active ? groupOfKey(t.active) : undefined);
+    // [CMD-55] a key's: fold the pinned row's group; unfold the nearest folded one above it (ADR 212 point 12)
+    const g = group ?? (folded ? (t.active ? groupOfKey(t.active) : undefined) : foldedGroupAbove(d.listRows.value, t.active));
     if (g === undefined) return Promise.resolve();
     const before = d.listRows.value; // as drawn before the fold
     const kept = changeFold(view, { group: g, folded });

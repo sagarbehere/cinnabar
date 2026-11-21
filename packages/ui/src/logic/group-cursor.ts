@@ -29,3 +29,16 @@ export function firstOfGroup(rows: readonly ListRow[], active: string | null, di
   return undefined;
 }
 
+
+/**
+ * [CMD-55] ADR 212 point 12 (B-175): the group *Unfold group* unfolds: the nearest folded group drawn above the active row
+ * (a fold moves the selection into the next group, so fold then unfold puts the list back); none with none folded above.
+ */
+export function foldedGroupAbove(rows: readonly ListRow[], active: string | null): string | undefined {
+  const at = active === null ? -1 : rows.findIndex((r) => r.kind === 'task' && r.key === active);
+  for (let i = at - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (r?.kind === 'group' && r.folded) return r.group;
+  }
+  return undefined;
+}
