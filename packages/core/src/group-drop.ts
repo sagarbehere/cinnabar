@@ -5,7 +5,10 @@ import { getTask, propertyById, queryTasks, type DecodedTask, type PropertyDef, 
 import { newTaskPlace } from './into-view';
 import type { NewTaskAt } from './typed-tasks';
 import type { View } from './views';
-import { ownColumn, type PropKey } from '@cinnabar/filter';
+import type { PropKey } from '@cinnabar/filter';
+import { inheritChain } from './inherited-under';
+import { ownValueOf } from './own-values';
+import { chainUp } from './tree';
 import type { QuickValues } from './quick-entry';
 import { setPropertyValuesTx } from './tasks';
 import type { Tx } from './tx';
@@ -37,58 +40,57 @@ export function groupDropOf(schema: Schema, view: { group_by: unknown } | undefi
  * group's gets its own; into "No value", each with an own value whose clearing leaves it none (one that would still
  * inherit a value isn't touched: no own "none" holds it there). A task already in the group is left alone ([TREE-06]).
  * `move.block`: the tasks the move puts under `move.parent` ([DROP-11]: one dropped with its ancestor stays under it).
+ * R-500: what a parent passes down is `tasks_v`'s rule (`inheritChain` over `chainUp`, [TREE-08]'s cut with it) on the
+ * tree as the move leaves it, with the own values decided here, ancestors first.
  */
 export async function intoGroup(ctx: CoreContext, into: GroupDrop, ids: readonly string[], move: { block: readonly string[]; parent: string | null }): Promise<string[]> {
   const { key, inherited } = into.property;
   const rows = await queryTasks(ctx, into.schema, { ids });
   const moved = new Set(move.block);
   const parentOf = (r: DecodedTask) => (moved.has(r.id) ? move.parent : (r.parent_id ?? null));
-  const ownOf = (r: DecodedTask): unknown => (r as Record<string, unknown>)[ownColumn(key)] ?? null;
-  const above = inherited ? await undroppedAbove(ctx, into.schema, rows.map(parentOf)) : new Map<string, DecodedTask>();
-  // ancestors first, so a task dropped with its parent reads the parent's value after the drop (review F3 of fe2f84b)
-  const after = new Map<string, unknown>();
-  const written = new Set<string>();
-  /** B-165: what `id` passes down after the drop: a dropped task's value then; else its own, else what its parent passes, up its stored ancestors. */
-  const passedBy = (id: string | null): unknown => {
-    if (id === null) return null;
-    if (after.has(id)) return after.get(id);
-    const r = above.get(id);
-    return r === undefined ? null : (ownOf(r) ?? passedBy(r.parent_id ?? null));
+  const stored = new Map(rows.map((r) => [r.id, r]));
+  if (inherited) for (const r of await storedAbove(ctx, into.schema, rows.map(parentOf), stored)) stored.set(r.id, r);
+  // The tree after the move: a moved task's parent is the drop's; a task not read is past a cut ([TREE-08]), so its chain is none.
+  const parentAfter = (id: string) => (moved.has(id) ? move.parent : stored.has(id) ? (stored.get(id)?.parent_id ?? null) : undefined);
+  const isTop = (id: string) => parentAfter(id) === null || (!moved.has(id) && stored.get(id)?.ancestor_ids?.length === 0); // a parent not live: top level
+  const ownAfter = new Map<string, unknown>(); // the own values the drop leaves, decided ancestors first (review F3 of fe2f84b)
+  const ownOf = (id: string): unknown => (ownAfter.has(id) ? ownAfter.get(id) : ownOfStored(stored.get(id)));
+  const ownOfStored = (r: DecodedTask | undefined) => (r === undefined ? null : ownValueOf(r, key));
+  const passedTo = (parent: string | null): unknown => {
+    if (!inherited || parent === null) return null;
+    const holder = inheritChain(parent, chainUp(parent, parentAfter, isTop)).find((id) => ownOf(id) !== null);
+    return holder === undefined ? null : ownOf(holder);
   };
-  const passedTo = (parent: string | null) => (inherited ? passedBy(parent) : null);
+  const written = new Set<string>();
   for (const r of [...rows].sort((a, b) => (a.ancestor_ids?.length ?? 0) - (b.ancestor_ids?.length ?? 0))) {
-    const own = inherited ? ownOf(r) : valueOf(r, key);
-    const { write, value } = decide(into.value, own, passedTo(parentOf(r)));
+    const own = ownOfStored(r);
+    const write = decide(into.value, own, passedTo(parentOf(r)));
     if (write) written.add(r.id);
-    after.set(r.id, value);
+    ownAfter.set(r.id, write ? into.value : own);
   }
   return ids.filter((id) => written.has(id)); // in the order given; a Set (ADR 186: review F4 of 81a97fa)
 }
 
 /**
- * B-165: the tasks a drop's tasks will sit under, and all their ancestors, as stored (an undropped one keeps its parent;
- * a dropped one is read from the drop's own decisions instead): two reads, the parents', then their ancestors'.
+ * B-165: the tasks a drop's tasks will sit under, and all their stored ancestors, but those `known` already: two reads,
+ * the parents', then their ancestors'.
  */
-async function undroppedAbove(ctx: CoreContext, schema: Schema, parents: readonly (string | null)[]): Promise<Map<string, DecodedTask>> {
-  const ids = [...new Set(parents.filter((p): p is string => p !== null))];
+async function storedAbove(ctx: CoreContext, schema: Schema, parents: readonly (string | null)[], known: ReadonlyMap<string, DecodedTask>): Promise<DecodedTask[]> {
+  const ids = [...new Set(parents.filter((p): p is string => p !== null && !known.has(p)))];
   const first = ids.length ? await queryTasks(ctx, schema, { ids }) : [];
-  const known = new Set(ids);
-  const rest = [...new Set(first.flatMap((r) => r.ancestor_ids ?? []))].filter((id) => !known.has(id));
-  const more = rest.length ? await queryTasks(ctx, schema, { ids: rest }) : [];
-  return new Map([...first, ...more].map((r) => [r.id, r]));
+  const read = new Set([...ids, ...known.keys()]);
+  const above = [...first, ...known.values()].flatMap((r) => r.ancestor_ids ?? []);
+  const rest = [...new Set(above)].filter((id) => !read.has(id));
+  return [...first, ...(rest.length ? await queryTasks(ctx, schema, { ids: rest }) : [])];
 }
 
 /**
  * One task's decision: given its own value and what its parent will pass down, whether the drop writes the group's
- * value (`target`, null "No value"), and the value it ends with.
+ * value (`target`, null "No value").
  */
-function decide(target: string | null, own: unknown, passed: unknown): { write: boolean; value: unknown } {
-  const write = target === null ? own !== null && passed === null : (own ?? passed) !== target;
-  return { write, value: write ? target : (own ?? passed) };
+function decide(target: string | null, own: unknown, passed: unknown): boolean {
+  return target === null ? own !== null && passed === null : (own ?? passed) !== target;
 }
-
-/** A choice property's value on a task as read (its option id), or none. */
-const valueOf = (r: DecodedTask, key: string): unknown => (r as Record<string, unknown>)[key] ?? null;
 
 /** Writes the group's value on `ids`: their own value set, or cleared for "No value". */
 export const writeGroupValue = (tx: Tx, ctx: CoreContext, into: GroupDrop, ids: readonly string[]): Promise<void> =>

@@ -35,10 +35,16 @@ export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: 
   const repeat = stillRepeats(task); // [UI-70] [CMD-60] an open task's that reads (R-432)
   if (repeat) own.repeat = { phrase: formatRepeat(repeat, schema.workdays), time: null };
   for (const p of schema.properties) {
-    const v = task[ownColumn(p.key)]; // decoded by decodeTaskRow (R-10)
-    if (isSet(v)) own.props[p.key] = v;
+    const v = ownValueOf(task, p.key);
+    if (v !== null) own.props[p.key] = v;
   }
   return own;
+}
+
+/** A property's own value on a task (a `tasks_v` row, decoded by core: R-10), by key; null where it holds none. */
+export function ownValueOf(task: TaskRow, key: string): unknown {
+  const v = task[ownColumn(key)];
+  return isSet(v) ? v : null;
 }
 
 /**

@@ -10,6 +10,14 @@ import { inheritedFieldNames, inheritedFieldsOf } from './inherited-fields';
 import { storedValues } from './stored-values';
 import { MAX_DEPTH } from './tree';
 
+/**
+ * [TREE-08] The tasks a child of `parentId` inherits along, nearest first: the parent and `above`, its ancestors
+ * (`ancestorsOf`, `chainUp`); none when the parent's chain is cut off (undefined), or one too long.
+ */
+export function inheritChain(parentId: string, above: readonly string[] | undefined): readonly string[] {
+  return above && above.length < MAX_DEPTH ? [parentId, ...above] : [];
+}
+
 /** A property as the lookup reads it. */
 interface InheritedProperty {
   id: PropId;
@@ -69,9 +77,7 @@ export async function inheritedUnderOf(
   const under = (parentId: string) => {
     const known = memo.get(parentId);
     if (known) return known;
-    const above = input.ancestors.get(parentId);
-    // The child's chain is the parent's and the parent: none when the parent's is cut off, or one too long.
-    const chain = above && above.length < MAX_DEPTH ? [parentId, ...above] : [];
+    const chain = inheritChain(parentId, input.ancestors.get(parentId));
     const passed: Record<string, unknown> = {};
     for (const f of fields) {
       const holder = chain.find((id) => own.get(f)?.has(id));
