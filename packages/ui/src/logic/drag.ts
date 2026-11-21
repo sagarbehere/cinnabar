@@ -32,14 +32,14 @@ interface Slot {
   depth: number;
 }
 
-/** Task rows and headings as slots; a root heading stands for its task one level up. */
+/** Task rows and headings as slots; a heading is a slot at the top level, standing for no task. */
 function slots(rows: readonly ListRow[], excluded: ReadonlySet<string>): Slot[] {
   const out: Slot[] = [];
   let skipBelow: number | null = null;
   for (const [index, r] of rows.entries()) {
-    if (r.kind === 'heading') {
+    if (r.kind !== 'task') {
       skipBelow = null;
-      out.push({ index, id: r.taskId ?? null, depth: -1 });
+      out.push({ index, id: null, depth: -1 });
       continue;
     }
     if (skipBelow !== null && r.depth > skipBelow) continue; // inside the dragged subtree
@@ -118,7 +118,7 @@ export function listDropAt(
 }
 
 /** [VIEW-18] ADR 212 (a): a group heading drawn with no rows under it (while dragging): the next row is another heading, or none. */
-const isEmptyGroup = (rows: readonly ListRow[], index: number): boolean => rows[index + 1] === undefined || rows[index + 1]?.kind === 'heading';
+const isEmptyGroup = (rows: readonly ListRow[], index: number): boolean => rows[index + 1] === undefined || rows[index + 1]?.kind !== 'task';
 
 /**
  * [TREE-06] ADR 212 (a): a drop on an empty group's heading, sorted by hand: a top-level task placed after the top-level task
@@ -131,10 +131,10 @@ function emptyGroupDrop(rows: readonly ListRow[], o: Parameters<typeof dropAt>[1
   return { targetId: '', placement: 'inside', parentId: null, line, siblings: 'sorted', group: heading.group, heading: { title: heading.title } };
 }
 
-/** [VIEW-18] The group heading drawn at `index` (a date's or a choice property's, not a task's nor the "At a time" section's), if one is. */
+/** [VIEW-18] The group heading drawn at `index` (a date's or a choice property's, not the "At a time" section's), if one is. */
 function groupHeadingAt(rows: readonly ListRow[], index: number): { group: string; title: string } | undefined {
   const r = rows[index];
-  return r?.kind === 'heading' && r.taskId === undefined && r.group !== undefined ? { group: r.group, title: r.title } : undefined;
+  return r?.kind === 'group' ? { group: r.group, title: r.title } : undefined;
 }
 
 function dropAt(

@@ -6,13 +6,16 @@ import { formatGroupDate, openChipLabel, type Chip } from './format';
 
 export type ListRow =
   | {
-    kind: 'heading'; key: string; title: string; taskId?: string;
-    /** [VIEW-18] A group's value as core groups it: a date's day, or a choice property's option id ('': no value). */
-    group?: string;
-    /** [UI-43] ADR 212's amendment (b): a group's heading: how many of its tasks match (no dimmed parent, no task leaving), and whether it is folded. */
-    count?: number;
-    folded?: boolean;
+    /** [VIEW-18] A date's or a choice property's group heading (R-503: which heading is the type's, not a field's). */
+    kind: 'group'; key: string; title: string;
+    /** A group's value as core groups it: a date's day, or a choice property's option id ('': no value). */
+    group: string;
+    /** [UI-43] ADR 212's amendment (b): how many of its tasks match (no dimmed parent, no task leaving), and whether it is folded. */
+    count: number;
+    folded: boolean;
   }
+  /** [VIEW-20] The "At a time" section's heading: no group. */
+  | { kind: 'section'; key: string; title: string }
   | {
     kind: 'task'; key: string; id: string; depth: number; item: OutlineItem; hasChildren: boolean; expanded: boolean;
     /** [FILT-15] Flat mode: the parent's title, for the "↳" hint. */
@@ -20,6 +23,11 @@ export type ListRow =
     /** [VIEW-20] In the "At a time" section: its time decides its place (core's `DrawnRow`). */
     timed?: true;
   };
+
+/** A heading row of either kind: a group's or the "At a time" section's. */
+export type HeadingRow = Extract<ListRow, { kind: 'group' | 'section' }>;
+/** Whether a drawn row is a heading of either kind (an entry row or a task's isn't). */
+export const isHeading = (r: { kind: string } | undefined): r is HeadingRow => r?.kind === 'group' || r?.kind === 'section';
 
 /** What the list shows of a loaded task row. */
 export interface RowData {
@@ -75,19 +83,22 @@ export type EntryRow = { kind: 'entry'; key: string; depth: number };
 export const tasksInView = (rows: readonly (ListRow | EntryRow | undefined)[]): string[] => rows.flatMap((r) => (r?.kind === 'task' ? [r.id] : []));
 /** [UI-90] R-307: whether task `id` is drawn in `rows` (a task's row, not an entry's): the one test, for the list as it is or was. */
 export const taskShown = (rows: readonly (ListRow | EntryRow | undefined)[], id: string): boolean => rows.some((r) => r?.kind === 'task' && r.id === id);
+/**
+ * [VIEW-20] R-503: a row of the "At a time" section is keyed `~<task id>`, a form no group's key has (`<id>@<group>`, whatever
+ * text an imported option id holds), and no id core makes starts with `~` (base64url).
+ */
+const SECTION_KEY_MARK = '~';
+const sectionKey = (id: string) => `${SECTION_KEY_MARK}${id}`;
+const inSection = (key: string) => key.startsWith(SECTION_KEY_MARK);
 /** The task a row key stands for. */
-export const taskOfKey = (key: string): string => key.split('@')[0] as string;
+export const taskOfKey = (key: string): string => (inSection(key) ? key.slice(SECTION_KEY_MARK.length) : (key.split('@')[0] as string));
 /** [VIEW-18] The group a row key's row is drawn in (`<task id>@<group>`); none in an ungrouped list, or for a row of the "At a time" section, which is no group. */
-export const groupOfKey = (key: string): string | undefined => {
-  const part = keyPart(key);
-  return part === TIME_SECTION_KEY ? undefined : part;
-};
-/** What follows a row key's `@`: a group, or the "At a time" section's `times`. */
-const keyPart = (key: string): string | undefined => (key.includes('@') ? key.slice(key.indexOf('@') + 1) : undefined);
-/** The DOM id of a row, for aria-activedescendant. */
+export const groupOfKey = (key: string): string | undefined => (!inSection(key) && key.includes('@') ? key.slice(key.indexOf('@') + 1) : undefined);
+/** The DOM id of a row, for aria-activedescendant: a task's drawn in a group, or in the section, is another element than its tree row. */
 export const domIdOfKey = (key: string) => {
-  const part = keyPart(key); // the section's `times` too: its row is another element than the tree's (not `groupOfKey`)
-  return part === undefined ? `task-${taskOfKey(key)}` : `task-${taskOfKey(key)}-in-${part || 'none'}`;
+  if (inSection(key)) return `task-${taskOfKey(key)}-at-a-time`;
+  const group = groupOfKey(key);
+  return group === undefined ? `task-${taskOfKey(key)}` : `task-${taskOfKey(key)}-in-${group || 'none'}`;
 };
 
 /**
@@ -108,15 +119,13 @@ const TIME_SECTION_TITLE = 'At a time';
 /** [VIEW-20] The "At a time" section: its heading, then each task flat with its parent's "↳" hint, keyed apart from its other rows. */
 function timeSectionRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   return [
-    { kind: 'heading', key: 'h:times', title: TIME_SECTION_TITLE },
+    { kind: 'section', key: sectionKey('heading'), title: TIME_SECTION_TITLE }, // `~heading`: no group heading's `h:<value>`
     ...items.map((item): ListRow => {
       const parentId = item.breadcrumbIds?.at(-1);
-      return { kind: 'task', key: rowKey(item.id, TIME_SECTION_KEY), id: item.id, depth: 0, item, hasChildren: false, expanded: true, timed: true, ...(parentId ? { parentTitle: o.titleOf(parentId) } : {}) };
+      return { kind: 'task', key: sectionKey(item.id), id: item.id, depth: 0, item, hasChildren: false, expanded: true, timed: true, ...(parentId ? { parentTitle: o.titleOf(parentId) } : {}) };
     }),
   ];
 }
-/** [VIEW-20] The group part of a section row's key (`<task id>@times`): not a date, so never a date group's. */
-const TIME_SECTION_KEY = 'times';
 
 /** Task rows for an outline, honouring collapsed subtrees. */
 function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean, group?: string): ListRow[] {
@@ -147,8 +156,8 @@ function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean,
  * under the view's title (its `h1`), so a screen reader's list of headings jumps between groups; a task's heading and the
  * "At a time" section's are presentation, as before.
  */
-export const headingRole = (r: Extract<ListRow, { kind: 'heading' }>): { role: 'heading'; 'aria-level': 2 } | { role: 'presentation' } =>
-  (r.group !== undefined && r.taskId === undefined ? { role: 'heading', 'aria-level': 2 } : { role: 'presentation' });
+export const headingRole = (r: HeadingRow): { role: 'heading'; 'aria-level': 2 } | { role: 'presentation' } =>
+  (r.kind === 'group' ? { role: 'heading', 'aria-level': 2 } : { role: 'presentation' });
 
 /** [VIEW-18] A group's heading: a choice property's option's label (ADR 212: drawn as a date's, the owner, 2026-11-20), a date's day, or "No value". */
 function groupHeading(value: string, o: RowOptions): string {
@@ -161,8 +170,8 @@ function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   // Items come in group order, each group in tree order (core's displayOutline, [VIEW-18]); in context mode a group's parents come with it ([FILT-14]).
   const rows: ListRow[] = [];
   const groups = groupBy(items, (item) => item.groupValue ?? '');
-  const heading = (value: string, members: readonly OutlineItem[] = []): ListRow => ({
-    kind: 'heading', key: `h:${value}`, title: groupHeading(value, o), group: value, count: members.filter((m) => m.matched).length, folded: o.groupFolded?.(value) ?? false,
+  const heading = (value: string, members: readonly OutlineItem[] = []): Extract<ListRow, { kind: 'group' }> => ({
+    kind: 'group', key: `h:${value}`, title: groupHeading(value, o), group: value, count: members.filter((m) => m.matched).length, folded: o.groupFolded?.(value) ?? false,
   });
   const { values = [], order = () => 0 } = o.emptyGroups ?? {};
   const empty = values.filter((v) => !groups.has(v)).sort(order);
@@ -173,7 +182,7 @@ function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   for (const [value, members] of groups) {
     emptyBefore(value);
     const head = heading(value, members);
-    rows.push(head, ...(head.kind === 'heading' && head.folded ? [] : treeRows(members, o, false, value)));
+    rows.push(head, ...(head.folded ? [] : treeRows(members, o, false, value)));
   }
   emptyBefore(null);
   return rows;
@@ -186,7 +195,8 @@ function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
 export function groupAbove(rows: readonly ListRow[], index: number): string | undefined {
   for (let i = index - 1; i >= 0; i--) {
     const r = rows[i];
-    if (r?.kind === 'heading') return r.taskId === undefined ? r.group : undefined;
+    if (r?.kind === 'group') return r.group;
+    if (r?.kind === 'section') return undefined;
   }
   return undefined;
 }

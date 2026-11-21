@@ -16,14 +16,14 @@ const key = (r: ListRow | undefined) => (r?.kind === 'task' ? r.key : undefined)
 describe('moving by groups (ADR 212’s amendment (b))', () => {
   it('[UI-43] [CMD-55] a group’s heading counts its matches, not a dimmed parent; folded, its rows aren’t drawn and its heading and count stay', () => {
     const drawn = buildRows([at('parent', 'p1', false), at('a', 'p1'), at('b', 'p1'), at('c', 'p2')], { ...base, groupFolded: (g) => g === 'p1' });
-    expect(drawn.map((r) => (r.kind === 'heading' ? `# ${r.title} · ${r.count}${r.folded ? ' (folded)' : ''}` : r.id))).toEqual(['# P1 · 2 (folded)', '# P2 · 1', 'c']);
+    expect(drawn.map((r) => (r.kind === 'group' ? `# ${r.title} · ${r.count}${r.folded ? ' (folded)' : ''}` : r.kind === 'task' ? r.id : r.title))).toEqual(['# P1 · 2 (folded)', '# P2 · 1', 'c']);
   });
 
-  it('[UI-30] point 6: a group’s heading is a heading at level 2; a task’s heading and the “At a time” section’s are presentation', () => {
-    const head = rows().find((r) => r.kind === 'heading');
-    expect(head?.kind === 'heading' && headingRole(head)).toEqual({ role: 'heading', 'aria-level': 2 });
-    expect(headingRole({ kind: 'heading', key: 'h:app', title: 'Todo app', taskId: 'app' })).toEqual({ role: 'presentation' });
-    expect(headingRole({ kind: 'heading', key: 'h:times', title: 'At a time' })).toEqual({ role: 'presentation' });
+  it('[UI-30] point 6: a group’s heading is a heading at level 2; the “At a time” section’s is presentation', () => {
+    const drawn = buildRows([{ ...at('dentist', 'p1'), timed: true }, at('a', 'p1')], base); // as the list builds them (R-503)
+    const role = (kind: 'group' | 'section') => drawn.flatMap((r) => (r.kind === kind ? [headingRole(r)] : []));
+    expect(role('group')).toEqual([{ role: 'heading', 'aria-level': 2 }]);
+    expect(role('section')).toEqual([{ role: 'presentation' }]);
   });
 
   it('[CMD-55] the task beside a folded group: the first drawn below it, else the last above', () => {

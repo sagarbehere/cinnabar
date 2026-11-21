@@ -136,7 +136,7 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
 
   it('[VIEW-20] [CMD-08] review F3 of dad6576: Indent puts a task drawn in the section under its previous sibling in the tree, not under the row drawn above it', async () => {
     await writtenElsewhere(t, [task('first', 'a0'), task('earlier time', 'a1', { do_date: TODAY, do_time: '08:00' }), task('timed', 'a2', { do_date: TODAY, do_time: '09:00' })]);
-    const drawn: DrawnRow[] = [{ kind: 'heading' }, { kind: 'task', id: id('earlier time'), depth: 0, timed: true }, { kind: 'task', id: id('timed'), depth: 0, timed: true }, { kind: 'task', id: id('first'), depth: 0 }];
+    const drawn: DrawnRow[] = [{ kind: 'section' }, { kind: 'task', id: id('earlier time'), depth: 0, timed: true }, { kind: 'task', id: id('timed'), depth: 0, timed: true }, { kind: 'task', id: id('first'), depth: 0 }];
     await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id('timed')], drawn }));
     const parentOf = new Map((await liveTasks(t)).map((r) => [r.title, r.parent_id]));
     expect(parentOf.get('timed')).toBe(id('earlier time')); // its sibling above in the tree (a1 before a2), which here is also drawn above
@@ -146,7 +146,7 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
 
   it('[VIEW-20] [CMD-08] review N1 of e5399a9: indented with a task below it in the tree that is selected too, a section task goes under the task above both, not under the other', async () => {
     await writtenElsewhere(t, [task('P', 'a0'), task('S', 'a0', { parent_id: id('P') }), task('X', 'a1', { parent_id: id('P') }), task('T', 'a2', { parent_id: id('P'), do_date: TODAY, do_time: '09:00' })]);
-    const drawn: DrawnRow[] = [{ kind: 'heading' }, { kind: 'task', id: id('T'), depth: 0, timed: true }, { kind: 'task', id: id('P'), depth: 0 }, { kind: 'task', id: id('S'), depth: 1 }, { kind: 'task', id: id('X'), depth: 1 }];
+    const drawn: DrawnRow[] = [{ kind: 'section' }, { kind: 'task', id: id('T'), depth: 0, timed: true }, { kind: 'task', id: id('P'), depth: 0 }, { kind: 'task', id: id('S'), depth: 1 }, { kind: 'task', id: id('X'), depth: 1 }];
     await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id('X'), id('T')], drawn }));
     const parentOf = new Map((await liveTasks(t)).map((r) => [r.title, r.parent_id]));
     expect([parentOf.get('X'), parentOf.get('T')]).toEqual([id('S'), id('S')]);
@@ -155,7 +155,7 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
   it('[VIEW-20] [TREE-06] review D1 of a5218e7: a section task dropped only changes its parent; another task dropped beside a section task’s own row in the tree lands there as placed', async () => {
     await writtenElsewhere(t, [task('timed', 'a0', { do_date: TODAY, do_time: '09:00' }), task('plain', 'a1'), task('other', 'a2')]);
     // the section, then the tree: "timed" also drawn there, as context of a match below it would draw it
-    const drawn: DrawnRow[] = [{ kind: 'heading' }, { kind: 'task', id: id('timed'), depth: 0, timed: true }, { kind: 'task', id: id('timed'), depth: 0 }, { kind: 'task', id: id('plain'), depth: 0 }, { kind: 'task', id: id('other'), depth: 0 }];
+    const drawn: DrawnRow[] = [{ kind: 'section' }, { kind: 'task', id: id('timed'), depth: 0, timed: true }, { kind: 'task', id: id('timed'), depth: 0 }, { kind: 'task', id: id('plain'), depth: 0 }, { kind: 'task', id: id('other'), depth: 0 }];
     const view = { sort: { kind: 'manual', times: 'asc' } };
     const placed = async () => (await liveTasks(t)).map((r) => [r.title, r.parent_id === null ? null : r.parent_id === id('plain') ? 'plain' : 'timed', r.order_key]);
     await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: [id('other')], target: id('timed'), placement: 'before', view, drawn })));
@@ -168,14 +168,14 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
 
   it('[VIEW-20] [CMD-09] ⌥↑ ⌥↓ aren’t offered for a task drawn in the section; for one below it, they are', () => {
     const registry = createDefaultRegistry();
-    const drawn: DrawnRow[] = [{ kind: 'heading' }, { kind: 'task', id: 'a', depth: 0, timed: true }, { kind: 'task', id: 'c', depth: 0 }, { kind: 'task', id: 'd', depth: 0 }];
+    const drawn: DrawnRow[] = [{ kind: 'section' }, { kind: 'task', id: 'a', depth: 0, timed: true }, { kind: 'task', id: 'c', depth: 0 }, { kind: 'task', id: 'd', depth: 0 }];
     const offered = (id: string) => registry.get('task.moveDown')?.when?.({ view: { sort: { kind: 'manual', times: 'asc' } }, selection: [id], drawn } as never);
     expect([offered('a'), offered('c')]).toEqual([false, true]);
   });
 
   it('[VIEW-20] [CMD-09] [CMD-08] a section row moves by none of the drawn-row moves, and bounds them as a heading does', () => {
     const drawn: DrawnRow[] = [
-      { kind: 'heading' }, { kind: 'task', id: 'a', depth: 0, timed: true }, { kind: 'task', id: 'b', depth: 0, timed: true },
+      { kind: 'section' }, { kind: 'task', id: 'a', depth: 0, timed: true }, { kind: 'task', id: 'b', depth: 0, timed: true },
       { kind: 'task', id: 'c', depth: 0 }, { kind: 'task', id: 'd', depth: 0 },
     ];
     expect([...drawnTimedAll([...drawn, { kind: 'task', id: 'a', depth: 1 }])]).toEqual(['a', 'b']); // by the first row each is drawn at

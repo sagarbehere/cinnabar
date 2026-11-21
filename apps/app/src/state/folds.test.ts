@@ -105,7 +105,7 @@ describe('Collapse all and Expand all (ADR 188)', () => {
       await t.store.run('view.jump.3');
       await t.store.idle();
       await t.shown();
-      const headings = () => t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [`${r.group}${r.folded ? ' folded' : ''}`] : []));
+      const headings = () => t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [`${r.group}${r.folded ? ' folded' : ''}`] : []));
       return { ...t, days, headings, viewId: t.store.state.viewId };
     }
 

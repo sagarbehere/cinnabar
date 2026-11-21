@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { drawnAboveAll, drawnNeighbour, drawnOrder, type DrawnRow } from './drawn';
 
 const task = (id: string, depth = 0): DrawnRow => ({ kind: 'task', id, depth });
-const heading: DrawnRow = { kind: 'heading' };
+const heading: DrawnRow = { kind: 'group' };
 
 describe('the list as drawn (ADR 166)', () => {
   it('[CMD-08] [TREE-06] drawnOrder: by first drawn row, whatever order they came in; ids not drawn last, as they came', () => {

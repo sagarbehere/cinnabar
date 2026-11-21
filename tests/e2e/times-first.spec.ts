@@ -6,7 +6,7 @@ import type { row } from './support/rows';
 import { editViewByMenu, screenTitle, viewEditor } from './support/landmarks';
 import { queueIdle } from './support/queue';
 
-const sectionTitles = (page: Parameters<typeof row>[0]) => page.locator('[role=tree] [id$="-in-times"] .title').allTextContents();
+const sectionTitles = (page: Parameters<typeof row>[0]) => page.locator('[role=tree] [id$="-at-a-time"] .title').allTextContents();
 
 test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a time”, earliest first; a task completed there lingers in place; Latest first in the editor', async ({ page }) => {
   await openApp(page, { linger: WATCHED_LINGER }); // R-311: a check made inside a linger runs on the watched one
@@ -23,7 +23,7 @@ test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a t
   await expect.poll(() => sectionTitles(page)).toEqual(['Standup', 'Lunch', 'See the dentist']);
 
   // [CMD-33] [UI-17] review N3 of e5399a9: a task completed in the section stays there, in place, while it lingers
-  await page.locator('[role=tree] [id$="-in-times"]', { hasText: 'Standup' }).getByRole('checkbox').click();
+  await page.locator('[role=tree] [id$="-at-a-time"]', { hasText: 'Standup' }).getByRole('checkbox').click();
   await queueIdle(page); // the list laid out again after the completion, inside its linger
   expect(await sectionTitles(page)).toEqual(['Standup', 'Lunch', 'See the dentist']);
   await expect.poll(() => sectionTitles(page), { timeout: pastCountdown(WATCHED_LINGER) }).toEqual(['Lunch', 'See the dentist']); // gone once its linger ends
@@ -46,14 +46,14 @@ test('[VIEW-20] [CMD-19] review D3 of a5218e7: ⇧N on a task of the section mak
   await page.keyboard.press('Enter');
   await queueIdle(page);
   await page.keyboard.press('Escape');
-  await page.locator('[role=tree] [id$="-in-times"]', { hasText: 'See the dentist' }).click();
+  await page.locator('[role=tree] [id$="-at-a-time"]', { hasText: 'See the dentist' }).click();
   await page.keyboard.press('Shift+N');
   await page.keyboard.type('Bring the card');
   await page.keyboard.press('Enter');
   await queueIdle(page);
   await page.keyboard.press('Escape');
   // a subtask of it in the tree: drawn below the section, one level under the dentist's own row (its context there)
-  const tree = page.locator('[role=tree] [role=treeitem]:not([id$="-in-times"])');
+  const tree = page.locator('[role=tree] [role=treeitem]:not([id$="-at-a-time"])');
   await expect(tree.filter({ hasText: 'Bring the card' })).toHaveAttribute('aria-level', '2');
   await expect(tree.filter({ hasText: 'See the dentist' })).toHaveAttribute('aria-level', '1');
 });

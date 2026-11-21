@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/* eslint max-lines: ["error", { "max": 501, "skipBlankLines": true, "skipComments": true }] -- the list's one component (rows, entry, drag, menus, keys), at 501 counted lines against 500 once ADR 212's amendment (b) put a group heading's fold in (its markup and style already moved to GroupHeading.vue); a limit at the count, so a line more is judged again (a small overrun gets a reasoned exception: the owner, 2026-10-31) */
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { defaultRangeExtractor, observeElementOffset, useVirtualizer, type Range, type VirtualizerOptions } from '@tanstack/vue-virtual';
@@ -7,7 +6,7 @@ import { isDrawn, rowEstimates, rowHeight } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
-import { chipsInGroup, domIdOfKey, headingRole, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
+import { chipsInGroup, domIdOfKey, headingRole, isHeading, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { withKept } from '../logic/row-press';
 import { useRowGestures } from '../logic/row-gestures';
 import { hitAt, scrollSurface } from '../logic/list-surface';
@@ -152,7 +151,7 @@ const virtualizer = useVirtualizer(
   computed(() => ({
     count: shownRows.value.length,
     getScrollElement: () => scroller.value ?? null,
-    estimateSize: (i: number) => (shownRows.value[i]?.kind === 'heading' ? estimated.heading : estimated.task),
+    estimateSize: (i: number) => (isHeading(shownRows.value[i]) ? estimated.heading : estimated.task),
     overscan: 12,
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
     rangeExtractor: (range: Range) => withKept(defaultRangeExtractor(range), press.underFinger.value === null ? -1 : shownRows.value.findIndex((r) => r.key === press.underFinger.value)), // ADR 191: the row under a finger stays drawn (R-466: "held" is [CMD-61]'s)
@@ -253,7 +252,7 @@ const lingerOf = (id: string) => {
   const l = props.lingering.get(id);
   return l?.kind === 'countdown' ? { destination: l.destination, startedAt: l.startedAt, durationMs: props.lingerMs ?? LINGER_MS } : undefined; // [CMD-33] no mark, no ring
 };
-const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : r.kind === 'heading' ? r.taskId : undefined);
+const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : undefined);
 
 // ---------------------------------------------------------------- the entry row ([CMD-27], [UI-52])
 
@@ -395,9 +394,9 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
         @pointerdown="r.row.kind === 'task' && !held?.has(r.row.id) && press.down($event, r.row.key, r.row.id)"
         @contextmenu="r.row.kind === 'task' && !held?.has(r.row.id) && contextOn(r.row.key)"
       >
-        <div v-if="r.row.kind === 'heading'" v-bind="headingRole(r.row)" class="heading">
-          <GroupHeading v-if="r.row.group !== undefined && r.row.taskId === undefined" :group="r.row.group" :title="r.row.title" :count="r.row.count ?? 0" :folded="r.row.folded ?? false" />
-          <template v-else>{{ r.row.title }}</template><span v-if="drag?.newParentId != null && r.row.taskId === drag.newParentId" class="badge">new parent</span>
+        <div v-if="isHeading(r.row)" v-bind="headingRole(r.row)" class="heading">
+          <GroupHeading v-if="r.row.kind === 'group'" :group="r.row.group" :title="r.row.title" :count="r.row.count" :folded="r.row.folded" />
+          <template v-else>{{ r.row.title }}</template>
         </div>
         <div v-else-if="r.row.kind === 'entry'" class="entry" :style="{ paddingLeft: `calc(var(--row-pad) + ${r.row.depth} * var(--indent))` }">
           <span class="entry-gutter" />
@@ -546,13 +545,6 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
   border: 2px solid var(--acc);
   border-radius: 50%;
   background: var(--bg);
-}
-
-.badge {
-  margin-left: 10px;
-  font-family: var(--font-body);
-  font-size: var(--text-note);
-  font-weight: 400;
 }
 
 .heading {

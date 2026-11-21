@@ -22,8 +22,10 @@ export function previewRows<R extends { kind: string }>(rows: readonly R[]): R[]
   let heading: R | undefined;
   for (const r of rows) {
     if (tasks === PREVIEW_ROWS) break;
-    if (r.kind === 'heading') heading = r;
-    if (r.kind !== 'task') continue;
+    if (r.kind !== 'task') { // a heading: a group's or the "At a time" section's
+      heading = r;
+      continue;
+    }
     if (heading) out.push(heading);
     heading = undefined;
     out.push(r);

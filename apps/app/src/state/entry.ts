@@ -52,7 +52,7 @@ function inGroup(rows: readonly ListRow[], group: string, place: EntryPlace, gro
   let before: string | null = null; // the last row of the groups that come before it
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i] as ListRow;
-    if (row.kind === 'heading' && row.group !== undefined) {
+    if (row.kind === 'group') {
       const order = groupOrder(row.group, group);
       if (order > 0) return before;
       if (order === 0 && place === 'first') return row.key;

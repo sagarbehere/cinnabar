@@ -1,49 +1,51 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { draggedSubtree, listDropAt } from './drag';
-import { groupAbove, type ListRow } from './rows';
+import { asPropKey } from '@cinnabar/filter';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { buildRows, groupAbove, type RowOptions } from './rows';
 
-const item = (id: string, depth: number): OutlineItem => ({ id, depth, dimmed: false }) as OutlineItem;
-const task = (id: string, depth: number): ListRow => ({ kind: 'task', key: id, id, depth, item: item(id, depth), hasChildren: false, expanded: true });
-// The mock (paper-drag-renest): Todo app heading, Evolu spike > (Raw SQL, iOS > (Force-quit, Simulate)), Relay, Headless; Home heading.
-const rows: ListRow[] = [
-  { kind: 'heading', key: 'h:app', title: 'Todo app', taskId: 'app' },
-  task('evolu', 0), task('sql', 1), task('ios', 1), task('quit', 2), task('pressure', 2), task('relay', 1), task('headless', 1),
-  { kind: 'heading', key: 'h:home', title: 'Home', taskId: 'home' },
-  task('call', 0),
-];
+// R-503: the rows are built as the list builds them (`buildRows`), never by hand.
+const item = (id: string, depth: number, more: Partial<OutlineItem> = {}): OutlineItem => ({ id, depth, matched: true, dimmed: false, ...more });
+const base: RowOptions = { groupBy: null, collapsed: new Set(), titleOf: (id) => id, today: FIXTURE_TODAY };
+// The mock (paper-drag-renest): Todo app > Evolu spike > (Raw SQL, iOS > (Force-quit, Simulate)), Relay, Headless; Home > Call.
+const rows = buildRows([
+  item('app', 0), item('evolu', 1), item('sql', 2), item('ios', 2), item('quit', 3), item('pressure', 3), item('relay', 2), item('headless', 2),
+  item('home', 0), item('call', 1),
+], base);
 const dragged = draggedSubtree(rows, ['headless']);
 const at = (gap: number, depth: number, byHand = true, hovered = gap) => listDropAt(rows, { gap, hovered, depth, byHand, dragged, ids: new Set(['headless']) });
 
 describe('drag to re-nest', () => {
   it('[UI-18] the drop line after "Simulate storage pressure" nests under "iOS persistence test" as its new parent', () => {
-    expect(at(6, 2)).toEqual({ targetId: 'pressure', placement: 'after', parentId: 'ios', line: { index: 6, depth: 2 }, siblings: true });
+    expect(at(6, 3)).toEqual({ targetId: 'pressure', placement: 'after', parentId: 'ios', line: { index: 6, depth: 3 }, siblings: true });
     // Moving left changes the depth: a sibling of iOS (parent Evolu spike), then of Evolu spike.
-    expect(at(6, 1)).toMatchObject({ targetId: 'relay', placement: 'before', parentId: 'evolu' });
-    expect(at(6, 0)).toEqual(at(6, 1)); // Relay (depth 1) is below the gap: shallower isn't possible, so it clamps
+    expect(at(6, 2)).toMatchObject({ targetId: 'relay', placement: 'before', parentId: 'evolu' });
+    expect(at(6, 1)).toEqual(at(6, 2)); // Relay (depth 2) is below the gap: shallower isn't possible, so it clamps
     // Moving right under a leaf makes it the first child.
-    expect(at(6, 3)).toEqual({ targetId: 'pressure', placement: 'inside', parentId: 'pressure', line: { index: 6, depth: 3 }, siblings: true });
+    expect(at(6, 4)).toEqual({ targetId: 'pressure', placement: 'inside', parentId: 'pressure', line: { index: 6, depth: 4 }, siblings: true });
   });
 
   it('[UI-18] the dragged task and its subtree are not drop targets', () => {
     expect(draggedSubtree(rows, ['ios'])).toEqual(new Set(['ios', 'quit', 'pressure']));
     const d = draggedSubtree(rows, ['ios']);
-    expect(listDropAt(rows, { gap: 5, hovered: 5, depth: 3, byHand: true, dragged: d, ids: new Set(d) })).toMatchObject({ targetId: 'sql', placement: 'inside' });
-    // After the last row of a group: back out to the root heading's level.
-    expect(at(8, -1)).toMatchObject({ targetId: 'home', placement: 'before', parentId: null });
-    expect(at(8, 0)).toMatchObject({ targetId: 'evolu', placement: 'after', parentId: 'app' });
+    expect(listDropAt(rows, { gap: 5, hovered: 5, depth: 4, byHand: true, dragged: d, ids: new Set(d) })).toMatchObject({ targetId: 'sql', placement: 'inside' });
+    // After the last row of a branch: back out to the top level.
+    expect(at(8, 0)).toMatchObject({ targetId: 'home', placement: 'before', parentId: null });
+    expect(at(8, 1)).toMatchObject({ targetId: 'evolu', placement: 'after', parentId: 'app' });
   });
 
   it('[TREE-06] with a non-manual sort the drop only means "child of" the hovered row', () => {
-    expect(at(3, 0, false, 2)).toEqual({ targetId: 'sql', placement: 'inside', parentId: 'sql', line: { index: 3, depth: 2 }, siblings: 'sorted' });
-    expect(at(1, 0, false, 0)).toMatchObject({ targetId: 'app', placement: 'inside' }); // onto a root heading
+    expect(at(3, 0, false, 2)).toEqual({ targetId: 'sql', placement: 'inside', parentId: 'sql', line: { index: 3, depth: 3 }, siblings: 'sorted' });
+    expect(at(1, 0, false, 0)).toMatchObject({ targetId: 'app', placement: 'inside' }); // onto a top-level task's row
   });
 });
 
 describe('a drop and the "At a time" section ([VIEW-20], ADR 203)', () => {
-  const timedRow = (id: string): ListRow => ({ kind: 'task', key: `${id}@times`, id, depth: 0, item: item(id, 0), hasChildren: false, expanded: true, timed: true });
   // the section, then the tree: "standup" drawn again under "evolu" (as context of a match below it)
-  const withSection: ListRow[] = [{ kind: 'heading', key: 'h:times', title: 'At a time' }, timedRow('dentist'), timedRow('standup'), task('evolu', 0), task('standup', 1), task('sql', 2), task('call', 0)];
+  const withSection = buildRows([
+    item('dentist', 0, { timed: true }), item('standup', 0, { timed: true }), item('evolu', 0), item('standup', 1), item('sql', 2), item('call', 0),
+  ], base);
   const drop = (gap: number, hovered: number, depth: number, moving: readonly string[]) =>
     listDropAt(withSection, { gap, hovered, depth, byHand: true, dragged: draggedSubtree(withSection, [...moving]), ids: new Set(moving) });
 
@@ -62,12 +64,12 @@ describe('a drop and the "At a time" section ([VIEW-20], ADR 203)', () => {
 });
 
 describe('a drop in a grouped list (ADR 212)', () => {
-  // Grouped by priority: P1's rows, P2's, then "No value"; the headings carry the group's option ('' none), no task.
-  const grouped: ListRow[] = [
-    { kind: 'heading', key: 'h:o-p1', title: 'P1', group: 'o-p1' }, task('a', 0), task('b', 0),
-    { kind: 'heading', key: 'h:o-p2', title: 'P2', group: 'o-p2' }, task('c', 0),
-    { kind: 'heading', key: 'h:', title: 'No value', group: '' }, task('d', 0),
-  ];
+  // Grouped by priority: P1's rows, P2's, then "No value"; the headings carry the group's option ('' none).
+  const options = ['o-p1', 'o-p2', 'o-p3'];
+  const order = (a: string, b: string) => (a === '' ? options.length : options.indexOf(a)) - (b === '' ? options.length : options.indexOf(b));
+  const byPriority: RowOptions = { ...base, groupBy: { by: 'field', field: asPropKey('priority') }, groupOptions: options.map((id) => ({ id, label: id.slice(2).toUpperCase() })) };
+  const inGroup = (id: string, group: string, depth = 0) => item(id, depth, { groupValue: group });
+  const grouped = buildRows([inGroup('a', 'o-p1'), inGroup('b', 'o-p1'), inGroup('c', 'o-p2'), inGroup('d', '')], byPriority);
   const drop = (gap: number, byHand = true) => listDropAt(grouped, { gap, hovered: gap, depth: 0, byHand, dragged: draggedSubtree(grouped, ['a']), ids: new Set(['a']) });
 
   it('[TREE-06] [VIEW-18] carries the group its line is drawn in: among a group’s rows, at its end, under “No value”', () => {
@@ -87,12 +89,7 @@ describe('a drop in a grouped list (ADR 212)', () => {
 
   it('[TREE-06] [VIEW-18] ADR 212 (a): an empty group’s heading takes a drop: by hand, to the top level after the top-level task above it; with none above, or sorted, the value alone', () => {
     // while dragging: P1 empty at the top, P2 with C (and its subtask E), P3 empty, then "No value" with D
-    const dragging: ListRow[] = [
-      { kind: 'heading', key: 'h:o-p1', title: 'P1', group: 'o-p1' },
-      { kind: 'heading', key: 'h:o-p2', title: 'P2', group: 'o-p2' }, task('c', 0), task('e', 1),
-      { kind: 'heading', key: 'h:o-p3', title: 'P3', group: 'o-p3' },
-      { kind: 'heading', key: 'h:', title: 'No value', group: '' }, task('d', 0),
-    ];
+    const dragging = buildRows([inGroup('c', 'o-p2'), inGroup('e', 'o-p2', 1), inGroup('d', '')], { ...byPriority, emptyGroups: { values: ['o-p1', 'o-p3'], order } });
     const on = (hovered: number, byHand = true, depth = 0) => listDropAt(dragging, { gap: hovered, hovered, depth, byHand, dragged: draggedSubtree(dragging, ['d']), ids: new Set(['d']), headingDrops: true });
     expect(on(4)).toMatchObject({ targetId: 'c', placement: 'after', parentId: null, group: 'o-p3' }); // after C (E is deeper), at the top level
     expect(on(4)).not.toHaveProperty('heading');
@@ -111,9 +108,9 @@ describe('a drop in a grouped list (ADR 212)', () => {
     expect(aimed(3, 3, false)).toMatchObject({ group: 'o-p1' }); // a date heading: unchanged (ADR 212: date groups take no value)
   });
 
-  it('[TREE-06] a list whose headings are tasks’ (top-level task) or the “At a time” section carries no group', () => {
-    expect(at(6, 2)).not.toHaveProperty('group');
-    expect(groupAbove([{ kind: 'heading', key: 'h:times', title: 'At a time' }, task('x', 0)], 2)).toBeUndefined();
+  it('[TREE-06] a list by top-level task, or under the “At a time” section, carries no group', () => {
+    expect(at(6, 3)).not.toHaveProperty('group');
+    expect(groupAbove(buildRows([item('x', 0, { timed: true })], byPriority), 2)).toBeUndefined();
   });
 });
 

@@ -422,10 +422,10 @@ describe('the entry row and the "At a time" section ([VIEW-20], ADR 203; review 
 
   it('[VIEW-20] [CMD-22] N after a section task with no row in the tree: right below its section row, at the top level; the new task is its next sibling', async () => {
     const t = await today([{ title: 'Standup', time: '09:30' }, { title: 'Lunch', time: '12:00' }]);
-    expect(t.keys()).toEqual([`${t.id('Standup')}@times`, `${t.id('Lunch')}@times`]);
+    expect(t.keys()).toEqual([`~${t.id('Standup')}`, `~${t.id('Lunch')}`]);
     await pick(t, 'Standup');
     await t.store.run('task.newBelow');
-    expect(t.store.entryRow.value).toMatchObject({ anchorKey: `${t.id('Standup')}@times`, depth: 0 });
+    expect(t.store.entryRow.value).toMatchObject({ anchorKey: `~${t.id('Standup')}`, depth: 0 });
     await t.store.entry.indent(); // Tab: under the task it follows, its next sibling's previous
     expect(t.store.state.entry?.parent).toBe(t.id('Standup'));
   });
@@ -441,7 +441,7 @@ describe('the entry row and the "At a time" section ([VIEW-20], ADR 203; review 
     const t = await today([{ title: 'Standup', time: '09:30' }]);
     await pick(t, 'Standup');
     await t.store.run('task.newSubtask');
-    expect(t.store.entryRow.value).toMatchObject({ anchorKey: `${t.id('Standup')}@times`, depth: 1 });
+    expect(t.store.entryRow.value).toMatchObject({ anchorKey: `~${t.id('Standup')}`, depth: 1 });
     expect(t.store.state.entry?.parent).toBe(t.id('Standup'));
   });
 
@@ -477,7 +477,7 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
 
   it('[CMD-29] [VIEW-18] [VIEW-20] B-168: N on a task drawn only in the "At a time" section makes a task in that task’s group', async () => {
     const t = await byPriority([{ title: 'Standup', priority: 'P2', time: '09:30' }, { title: 'Plan', priority: 'P1' }]);
-    expect(t.store.listRows.value.filter((r) => r.kind === 'task' && r.id === t.id('Standup')).map((r) => r.key)).toEqual([`${t.id('Standup')}@times`]); // D117: no copy below
+    expect(t.store.listRows.value.filter((r) => r.kind === 'task' && r.id === t.id('Standup')).map((r) => r.key)).toEqual([`~${t.id('Standup')}`]); // D117: no copy below
     for (const run of ['task.newBelow', 'task.newSubtask'] as const) { // N, then ⇧N
       t.store.select(t.id('Standup'), 'replace');
       await t.store.idle();
@@ -503,12 +503,12 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
 
   it('[CMD-29] [VIEW-18] B-169: ⌘N where no task is under "No value" draws its heading with the row, where the group will be', async () => {
     const t = await byPriority([{ title: 'Plan', priority: 'P2' }, { title: 'Ship', priority: 'P3' }]);
-    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [r.title] : []))).toEqual(['P2', 'P3']);
+    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [r.title] : []))).toEqual(['P2', 'P3']);
     await t.store.run('task.new');
-    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [r.title] : []))).toEqual(['P2', 'P3', 'No value']);
+    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [r.title] : []))).toEqual(['P2', 'P3', 'No value']);
     expect(t.store.entryRow.value?.anchorKey).toBe('h:');
     await t.store.entry.end();
-    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [r.title] : []))).toEqual(['P2', 'P3']); // gone with the row
+    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [r.title] : []))).toEqual(['P2', 'P3']); // gone with the row
   });
 
   it('[CMD-29] [VIEW-18] review F1 of cdae5a0: the task the row followed leaving moves the row to its level in its own group, drawn there, and its task takes it', async () => {
@@ -526,7 +526,7 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
 
   it('[CMD-29] [VIEW-20] review F2 of cdae5a0: N on a section row whose task is drawn below too, in another group (as context): the group it is drawn below in', async () => {
     const t = await byPriority([{ title: 'Plan', priority: 'P1', time: '09:00' }, { title: 'Book', priority: 'P2', parent: 'Plan' }]);
-    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'task' && r.id === t.id('Plan') ? [r.key] : []))).toEqual([`${t.id('Plan')}@times`, `${t.id('Plan')}@${t.p('P2')}`]);
+    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'task' && r.id === t.id('Plan') ? [r.key] : []))).toEqual([`~${t.id('Plan')}`, `${t.id('Plan')}@${t.p('P2')}`]);
     t.store.select(t.id('Plan'), 'replace');
     await t.store.idle();
     await t.store.run('task.newBelow'); // drawn after Plan's subtree in P2, where its task goes

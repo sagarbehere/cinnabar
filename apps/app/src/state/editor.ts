@@ -69,7 +69,7 @@ function editorPreview(d: EditorDeps) {
     ed.preview = {
       count: outline.count,
       rows: shown.map((line): PreviewRow => {
-        if (line.kind === 'heading') return { kind: 'heading', key: line.key, title: line.title };
+        if (line.kind !== 'task') return { kind: 'heading', key: line.key, title: line.title };
         const { item } = line;
         const r = rows.get(item.id);
         const meta = r ? previewChipLine(rowChips(r, { today: state.today, timeZone: core.clock.timeZone, timeFormat: s.timeFormat, workdays: s.workdays, chipProps })) : '';

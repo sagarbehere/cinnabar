@@ -3,7 +3,7 @@
 import type { ListRow } from './rows';
 type TaskRow = Extract<ListRow, { kind: 'task' }>;
 /** A group's heading (a date's or a choice property's), not a task's nor the "At a time" section's. */
-const groupHeading = (r: ListRow | undefined): r is Extract<ListRow, { kind: 'heading' }> & { group: string } => r?.kind === 'heading' && r.taskId === undefined && r.group !== undefined;
+const groupHeading = (r: ListRow | undefined): r is Extract<ListRow, { kind: 'group' }> => r?.kind === 'group';
 
 /** [CMD-55] The task drawn first below group `g`'s rows, else the last task drawn above its heading. */
 export function besideGroup(rows: readonly ListRow[], g: string): TaskRow | undefined {

@@ -31,14 +31,14 @@ describe('dragging in a view grouped by a choice property (ADR 212 (a))', () => 
     await t.store.run('task.setProperty', { id: priority.id, value: p2! }, t.store.on([trip]));
     await t.store.idle();
     await t.store.rowsInView([trip, mum]);
-    const headings = () => t.store.listRows.value.flatMap((r) => (r.kind === 'heading' ? [r.title] : []));
+    const headings = () => t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [r.title] : []));
     expect(headings()).toEqual(['P2', 'No value']);
     t.store.select(mum, 'replace');
     await t.store.idle();
     t.store.startDrag(mum, 0, 0);
     await t.store.idle();
     expect(headings()).toEqual(['P1', 'P2', 'P3', 'No value']);
-    const p3At = t.store.listRows.value.findIndex((r) => r.kind === 'heading' && r.group === p3);
+    const p3At = t.store.listRows.value.findIndex((r) => r.kind === 'group' && r.group === p3);
     t.store.dragOver(0, 0, { gap: p3At, hovered: p3At, indent: 20 });
     await t.store.endDrag();
     await t.store.idle();

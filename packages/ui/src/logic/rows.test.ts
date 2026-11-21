@@ -9,7 +9,7 @@ const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, 
 const TITLES: Record<string, string> = { app: 'Todo app', spike: 'Evolu spike', sql: 'Raw SQL', home: 'Home', call: 'Call', loose: 'Loose' };
 const base = { collapsed: new Set<string>(), titleOf: (id: string) => TITLES[id] ?? id, today: FIXTURE_TODAY };
 const show = (rows: ReturnType<typeof buildRows>) =>
-  rows.map((r) => (r.kind === 'heading' ? `# ${r.title}` : `${'  '.repeat(r.depth)}${r.id}${r.hasChildren ? (r.expanded ? ' ▾' : ' ▸') : ''}`));
+  rows.map((r) => (r.kind !== 'task' ? `# ${r.title}` : `${'  '.repeat(r.depth)}${r.id}${r.hasChildren ? (r.expanded ? ' ▾' : ' ▸') : ''}`));
 
 describe('list rows', () => {
   const items: OutlineItem[] = [
@@ -20,7 +20,7 @@ describe('list rows', () => {
   it('[UI-43] groups by top-level task: a non-matching top-level task leads its group as a normal row, not a heading', () => {
     const rows = buildRows(items, { ...base, groupBy: { by: 'root' } });
     expect(show(rows)).toEqual(['loose', 'app ▾', '  spike ▾', '    sql', 'home ▾', '  call']);
-    expect(rows.filter((r) => r.kind === 'heading')).toEqual([]);
+    expect(rows.filter((r) => r.kind !== 'task')).toEqual([]);
     expect(rows.find((r) => r.kind === 'task' && r.id === 'app')).toMatchObject({ kind: 'task', item: { dimmed: true } });
   });
 
@@ -28,10 +28,10 @@ describe('list rows', () => {
     const timed: OutlineItem[] = [{ ...task('call', 0), breadcrumbIds: ['home'], timed: true }, { ...task('loose', 0), timed: true }];
     const rows = buildRows([...timed, task('app', 0, false), task('spike', 1), task('home', 0, false), task('call', 1)], { ...base, groupBy: { by: 'root' } });
     expect(show(rows)).toEqual(['# At a time', 'call', 'loose', 'app ▾', '  spike', 'home ▾', '  call']);
-    expect(rows[1]).toMatchObject({ kind: 'task', key: 'call@times', parentTitle: 'Home', timed: true });
-    expect(rows.filter((r) => r.kind === 'task' && r.id === 'call').map((r) => r.key)).toEqual(['call@times', 'call']);
-    expect(domIdOfKey('call@times')).toBe('task-call-in-times');
-    expect(buildRows([task('loose', 0)], { ...base, groupBy: { by: 'root' } }).some((r) => r.kind === 'heading')).toBe(false); // none at a time: no heading
+    expect(rows[1]).toMatchObject({ kind: 'task', key: '~call', parentTitle: 'Home', timed: true });
+    expect(rows.filter((r) => r.kind === 'task' && r.id === 'call').map((r) => r.key)).toEqual(['~call', 'call']);
+    expect(domIdOfKey('~call')).toBe('task-call-at-a-time');
+    expect(buildRows([task('loose', 0)], { ...base, groupBy: { by: 'root' } }).some((r) => r.kind !== 'task')).toBe(false); // none at a time: no heading
   });
 
   it('[VIEW-20] R-400, D117: a parent collapsed below the section doesn’t hide its subtask from the section; below, it hides as before', () => {
@@ -68,10 +68,10 @@ describe('list rows', () => {
     const at = (id: string, groupValue: string): OutlineItem => ({ ...task(id, 0), groupValue });
     const days = [-1, 0, 1, 2].map((n) => addDays(FIXTURE_TODAY, n)); // Sat 26 to Tue 29 Sep
     const rows = buildRows(days.map((d, i) => at(`t${i}`, d)), { ...base, groupBy: { by: 'field', field: 'due_date' } });
-    expect(rows.filter((r) => r.kind === 'heading').map((r) => r.title)).toEqual(['Sat 26 Sep · Yesterday', 'Sun 27 Sep · Today', 'Mon 28 Sep · Tomorrow', 'Tue 29 Sep']);
+    expect(rows.filter((r) => r.kind !== 'task').map((r) => r.title)).toEqual(['Sat 26 Sep · Yesterday', 'Sun 27 Sep · Today', 'Mon 28 Sep · Tomorrow', 'Tue 29 Sep']);
     const tomorrow = addDays(FIXTURE_TODAY, 1);
     const nextDay = buildRows([at('t', tomorrow)], { ...base, today: tomorrow, groupBy: { by: 'field', field: 'do_date' } }); // the day turned
-    expect(nextDay.find((r) => r.kind === 'heading')?.title).toBe('Mon 28 Sep · Today');
+    expect(nextDay.find((r) => r.kind !== 'task')?.title).toBe('Mon 28 Sep · Today');
   });
 
   it('[VIEW-18] draws the groups in the order core gives them, never re-sorting (R-60)', () => {
@@ -98,10 +98,10 @@ describe('list rows', () => {
     const groupOptions = [{ id: 'o-p1', label: 'P1' }, { id: 'o-p2', label: 'P2' }];
     const rows = buildRows([at('call', 'o-p1'), at('home', 'o-p2'), at('loose', null)], { ...base, groupBy: { by: 'field', field: asPropKey('priority') }, groupOptions });
     expect(show(rows)).toEqual(['# P1', 'call', '# P2', 'home', '# No value', 'loose']);
-    expect(rows.flatMap((r) => (r.kind === 'heading' ? [r.group] : []))).toEqual(['o-p1', 'o-p2', '']);
+    expect(rows.flatMap((r) => (r.kind === 'group' ? [r.group] : []))).toEqual(['o-p1', 'o-p2', '']);
     expect(rows.filter((r) => r.kind === 'task').map((r) => r.key)).toEqual(['call@o-p1', 'home@o-p2', 'loose@']);
-    expect(['call@o-p1', 'loose@', 'call', 'call@times'].map(groupOfKey)).toEqual(['o-p1', '', undefined, undefined]); // the "At a time" section is no group (review F1 of fe2f84b)
-    expect([domIdOfKey('call@times'), domIdOfKey('call@o-p1')]).toEqual(['task-call-in-times', 'task-call-in-o-p1']); // the section's row is its own element
+    expect(['call@o-p1', 'loose@', 'call', '~call', 'call@times'].map(groupOfKey)).toEqual(['o-p1', '', undefined, undefined, 'times']); // the "At a time" section is no group (review F1 of fe2f84b); R-503: an option id `times` is a group like any
+    expect([domIdOfKey('~call'), domIdOfKey('call@o-p1'), domIdOfKey('call@times')]).toEqual(['task-call-at-a-time', 'task-call-in-o-p1', 'task-call-in-times']); // the section's row is its own element
   });
 
   it('[FILT-15] a flat row with a parent carries the parent\'s title for the hint', () => {
