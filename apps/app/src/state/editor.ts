@@ -37,6 +37,26 @@ export interface EditorDeps {
 
 type OpenEditor = NonNullable<AppState['editor']>;
 
+/** [UI-21] The preview's rows: the first matches, each with its chips as one line, under the list's group headings (ADR 212's amendment, point 8). */
+async function previewOf(d: EditorDeps, s: Schema, draft: ViewDraft): Promise<NonNullable<OpenEditor['preview']>> {
+  const { state, core } = d;
+  const grouped = { group_by: draft.group_by }; // ADR 212's amendment, point 8: grouped as the list will be
+  const grouping = listGroupingOf(grouped, s.filter);
+  const outline = await displayOutline(core, s, draft.filter, draft.hierarchy_mode, { sort: draft.sort, ...(grouping ? { grouping } : {}) });
+  const shown = previewRows(buildRows(outline.items, { ...groupRowsOf(grouped, s.filter), groupCounts: outline.groupCounts ?? {}, collapsed: new Set(), titleOf: () => '', today: state.today }));
+  const rows = new Map((await queryTasks(core, s, { ids: shown.flatMap((r) => (r.kind === 'task' ? [r.id] : [])) })).map((r) => [r.id, r]));
+  const chipProps = viewChips(draft, s.properties, s.builtinChips);
+  return {
+    count: outline.count,
+    rows: shown.map((line): PreviewRow => {
+      if (isHeading(line)) return { kind: 'heading', key: line.key, title: line.title };
+      const { item } = line;
+      const r = rows.get(item.id);
+      const meta = r ? previewChipLine(rowChips(r, { today: state.today, timeZone: core.clock.timeZone, timeFormat: s.timeFormat, workdays: s.workdays, chipProps })) : '';
+      return { kind: 'task', key: line.key, id: item.id, title: r?.title ?? '…', depth: line.depth, context: item.dimmed, meta: item.dimmed ? '' : meta };
+    }),
+  };
+}
 
 /** [DROP-08] [UI-21] The preview and the rule check for the draft as Save would store it. */
 function editorPreview(d: EditorDeps) {
@@ -57,25 +77,10 @@ function editorPreview(d: EditorDeps) {
 
   let previewTimer: ReturnType<typeof setTimeout> | undefined;
   let previewRun = 0;
-  /** [UI-21] The preview's rows: the first matches, each with its chips as one line, under the list's group headings (ADR 212's amendment, point 8). */
   async function showPreview(ed: OpenEditor, s: Schema, draft: ViewDraft, run: number) {
-    const grouped = { group_by: draft.group_by }; // ADR 212's amendment, point 8: grouped as the list will be
-    const grouping = listGroupingOf(grouped, s.filter);
-    const outline = await displayOutline(core, s, draft.filter, draft.hierarchy_mode, { sort: draft.sort, ...(grouping ? { grouping } : {}) });
-    const shown = previewRows(buildRows(outline.items, { ...groupRowsOf(grouped, s.filter), groupCounts: outline.groupCounts ?? {}, collapsed: new Set(), titleOf: () => '', today: state.today }));
-    const rows = new Map((await queryTasks(core, s, { ids: shown.flatMap((r) => (r.kind === 'task' ? [r.id] : [])) })).map((r) => [r.id, r]));
-    const chipProps = viewChips(draft, s.properties, s.builtinChips);
+    const shown = await previewOf(d, s, draft);
     if (run !== previewRun || state.editor !== ed) return;
-    ed.preview = {
-      count: outline.count,
-      rows: shown.map((line): PreviewRow => {
-        if (isHeading(line)) return { kind: 'heading', key: line.key, title: line.title };
-        const { item } = line;
-        const r = rows.get(item.id);
-        const meta = r ? previewChipLine(rowChips(r, { today: state.today, timeZone: core.clock.timeZone, timeFormat: s.timeFormat, workdays: s.workdays, chipProps })) : '';
-        return { kind: 'task', key: line.key, id: item.id, title: r?.title ?? '…', depth: line.depth, context: item.dimmed, meta: item.dimmed ? '' : meta };
-      }),
-    };
+    ed.preview = shown;
   }
 
   /** The preview and the rule check for the draft as Save would store it (none while it doesn't read). */
@@ -151,9 +156,9 @@ function editorLeaving(d: EditorDeps) {
   return { leaveEditor, openFromOutside, openFromSidebar, onViewContext, editorLeave };
 }
 
-export function createEditor(d: EditorDeps) {
+/** Opening the editor: a session on a view's draft, or on a new one's. */
+function editorOpening(d: EditorDeps, preview: ReturnType<typeof editorPreview>) {
   const { state } = d;
-  const preview = editorPreview(d);
   let editorKey = 0;
 
   /**
@@ -169,6 +174,35 @@ export function createEditor(d: EditorDeps) {
     const session = markRaw(createViewEditor(o.draft ?? draftOf(v, s.filter), () => d.schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab, { stored: draftOf(v, s.filter), countByDefault: countsByDefault(d.core, v) })); // a view that needs repair opens on its text (ADR 098); [VIEW-21] its count's default
     state.editor = { viewId: v?.id ?? null, session, preview: null, check: null, error: null, key: ++editorKey, ...(o.returnTo ? { returnTo: o.returnTo } : {}) };
   }
+  return openViewEditor;
+}
+
+/**
+ * The commands' ways into the editor (`UiActions`): a view, or a new one; [UI-59] a new one from core's `savedQuickView`, with
+ * the view's settings. ADR 164: run from Settings → Views, Save and Cancel go back there ([UI-58]), and a view that isn't open
+ * opens first, as the sidebar's menu opens it ([UI-57]).
+ */
+function editorWaysIn(d: EditorDeps, openViewEditor: ReturnType<typeof editorOpening>) {
+  const { state } = d;
+  const fromHere = (): { returnTo?: 'settings' } => (state.screen === 'settings' ? { returnTo: 'settings' } : {});
+  const ui: Pick<UiActions, 'openViewEditor' | 'openNewView'> = {
+    openViewEditor: async (viewId, tab) => {
+      const back = fromHere();
+      if (viewId && viewId !== state.viewId) await d.openView(viewId);
+      await openViewEditor(viewId, { ...(tab ? { tab } : {}), ...back });
+    },
+    openNewView: async ({ from, ...start }) => {
+      const s = d.schema.value;
+      if (s) await openViewEditor(null, { draft: { ...draftOf(from, s.filter), ...start }, ...fromHere() });
+    },
+  };
+  return ui;
+}
+
+export function createEditor(d: EditorDeps) {
+  const { state } = d;
+  const preview = editorPreview(d);
+  const openViewEditor = editorOpening(d, preview);
   // [DROP-08] [UI-21] The preview and the rule check follow the draft as Save would store it. Watched by its
   // content (and each new session): a refreshed schema recomputes `validDraft` without changing it, and the
   // refresh reruns them itself.
@@ -202,23 +236,7 @@ export function createEditor(d: EditorDeps) {
   /** [UI-21] The properties the view editor offers as chips, the default ones marked (ADR 100). */
   const chipOptions = computed(() => chipChoices(d.schema.value?.properties ?? [], d.schema.value?.builtinChips ?? []));
 
-  /**
-   * The commands' ways into the editor (`UiActions`): a view, or a new one; [UI-59] a new one from core's `savedQuickView`, with
-   * the view's settings. ADR 164: run from Settings → Views, Save and Cancel go back there ([UI-58]), and a view that isn't open
-   * opens first, as the sidebar's menu opens it ([UI-57]).
-   */
-  const fromHere = (): { returnTo?: 'settings' } => (state.screen === 'settings' ? { returnTo: 'settings' } : {});
-  const ui: Pick<UiActions, 'openViewEditor' | 'openNewView'> = {
-    openViewEditor: async (viewId, tab) => {
-      const back = fromHere();
-      if (viewId && viewId !== state.viewId) await d.openView(viewId);
-      await openViewEditor(viewId, { ...(tab ? { tab } : {}), ...back });
-    },
-    openNewView: async ({ from, ...start }) => {
-      const s = d.schema.value;
-      if (s) await openViewEditor(null, { draft: { ...draftOf(from, s.filter), ...start }, ...fromHere() });
-    },
-  };
+  const ui = editorWaysIn(d, openViewEditor);
 
   return {
     ...editorLeaving(d), openViewEditor, saveView, chipOptions, ui,

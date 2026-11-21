@@ -37,6 +37,19 @@ function followList(state: AppState, before: readonly string[], now: readonly st
   else state.activeId = to;
 }
 
+/** How the open view's outline is read: the lingering tasks drawn where they were, its sort and grouping, the entry row's parent. */
+function outlineReading(state: AppState, v: View, s: Schema) {
+  const grouping = listGroupingOf(v, s.filter);
+  return {
+    lingering: new Set(state.lingering.keys()),
+    lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
+    lingeringTimes: new Map([...state.lingering].flatMap(([id, l]) => (l.time !== undefined ? [[id, l.time] as const] : []))), // [VIEW-20]
+    sort: sortingOf(v), // [VIEW-11] R-72
+    ...(grouping ? { grouping } : {}),
+    ...(state.entry && state.entry.parent !== null && state.entry.parent === state.landing.parent ? { context: new Set([state.entry.parent]) } : {}), // [CMD-29] the view's parent, while the entry row is under it, drawn though nothing below it matches (only it: review F1 of 3ca6efd)
+  };
+}
+
 /** [UI-59] [UI-48] [CMD-33] The open view's outline, the rows the list lays out from it, and what follows a change of it. */
 function outlineLoader(d: LoadingDeps) {
   const { state } = d;
@@ -77,15 +90,7 @@ function outlineLoader(d: LoadingDeps) {
     // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh; no view left (every one
     // deleted) shows nothing too, and isn't still being read ([UI-95]).
     if (!v || viewNeedsRepair(s, v)) return showOutline({ items: [], count: 0 }, state.viewId);
-    const grouping = listGroupingOf(v, s.filter);
-    const outline: Outline = await displayOutline(d.core, s, shownFilter(v), v.hierarchy_mode, { // grouping never changes it ([FILT-15])
-      lingering: new Set(state.lingering.keys()),
-      lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
-      lingeringTimes: new Map([...state.lingering].flatMap(([id, l]) => (l.time !== undefined ? [[id, l.time] as const] : []))), // [VIEW-20]
-      sort: sortingOf(v), // [VIEW-11] R-72
-      ...(grouping ? { grouping } : {}),
-      ...(state.entry && state.entry.parent !== null && state.entry.parent === state.landing.parent ? { context: new Set([state.entry.parent]) } : {}), // [CMD-29] the view's parent, while the entry row is under it, drawn though nothing below it matches (only it: review F1 of 3ca6efd)
-    });
+    const outline: Outline = await displayOutline(d.core, s, shownFilter(v), v.hierarchy_mode, outlineReading(state, v, s)); // grouping never changes it ([FILT-15])
     const held = heldRowsOf(state.lingering); // [CMD-61] drawn where they were, their live rows left out
     showOutline(held.length ? { ...outline, items: withHeld(outline.items, held) } : outline, v.id);
   }
@@ -169,6 +174,41 @@ function emptyHeadingsOf(state: Pick<AppState, 'entry' | 'drag'>, v: View | unde
   return values.length ? { emptyGroups: { values, order: groupOrderOf(grouping) } } : {};
 }
 
+/** The minute's tick: the lists naming now read again, or everything refreshed after a new day or a jump of the clock. */
+function minuteTicks(d: LoadingDeps, outline: ReturnType<typeof outlineLoader>, refresh: () => Promise<void>) {
+  const { state } = d;
+  /**
+   * [UI-100] [FILT-22] The minute moved (a job, ADR 159): the schema reads now as this minute (`schemaAt`), and the open list
+   * and the counts whose filter names now are read again; nothing else is (ADR 200 decision 13). The rows a list newly
+   * shows load as any do, through the range it draws (ADR 183).
+   */
+  async function minuteMoved(): Promise<void> {
+    const s = d.schema.value;
+    if (!s) return; // the start failed
+    d.schema.value = schemaAt(s, d.clock);
+    const v = d.view.value;
+    if (v && namesNow(outline.shownFilter(v))) await outline.loadOutline();
+    const moving = state.views.filter((x) => namesNow(x.filter));
+    if (moving.length) state.counts = { ...state.counts, ...(await viewCounts(d.core, d.schema.value, moving)) };
+  }
+
+  /**
+   * [DATA-03] [UI-100] [UI-108] The minute's turn, the one clock tick (R-453, D156; ADR 073 decision 10 as amended): a new
+   * day (its date or zone), or the clock moved other than by about a minute since the last turn (a wake, the clock set,
+   * the page shown after a while hidden, or a turn held in the queue that long), refreshes everything, the reminders'
+   * plan with it; else the minute moves.
+   */
+  let seen = { day: dayOf(d.clock), at: instantMs(d.clock.now()) };
+  async function minuteTurn(): Promise<void> {
+    const now = { day: dayOf(d.clock), at: instantMs(d.clock.now()) };
+    const jumped = now.at < seen.at || now.at - seen.at > CLOCK_JUMP_MS;
+    const newDay = now.day !== seen.day;
+    seen = now;
+    return newDay || jumped ? refresh() : minuteMoved();
+  }
+  return { minuteMoved, minuteTurn };
+}
+
 export function createLoading(d: LoadingDeps) {
   const { state } = d;
   const outline = outlineLoader(d);
@@ -218,35 +258,7 @@ export function createLoading(d: LoadingDeps) {
     state.counts = await viewCounts(d.core, s, state.views);
   }
 
-  /**
-   * [UI-100] [FILT-22] The minute moved (a job, ADR 159): the schema reads now as this minute (`schemaAt`), and the open list
-   * and the counts whose filter names now are read again; nothing else is (ADR 200 decision 13). The rows a list newly
-   * shows load as any do, through the range it draws (ADR 183).
-   */
-  async function minuteMoved(): Promise<void> {
-    const s = d.schema.value;
-    if (!s) return; // the start failed
-    d.schema.value = schemaAt(s, d.clock);
-    const v = d.view.value;
-    if (v && namesNow(outline.shownFilter(v))) await outline.loadOutline();
-    const moving = state.views.filter((x) => namesNow(x.filter));
-    if (moving.length) state.counts = { ...state.counts, ...(await viewCounts(d.core, d.schema.value, moving)) };
-  }
-
-  /**
-   * [DATA-03] [UI-100] [UI-108] The minute's turn, the one clock tick (R-453, D156; ADR 073 decision 10 as amended): a new
-   * day (its date or zone), or the clock moved other than by about a minute since the last turn (a wake, the clock set,
-   * the page shown after a while hidden, or a turn held in the queue that long), refreshes everything, the reminders'
-   * plan with it; else the minute moves.
-   */
-  let seen = { day: dayOf(d.clock), at: instantMs(d.clock.now()) };
-  async function minuteTurn(): Promise<void> {
-    const now = { day: dayOf(d.clock), at: instantMs(d.clock.now()) };
-    const jumped = now.at < seen.at || now.at - seen.at > CLOCK_JUMP_MS;
-    const newDay = now.day !== seen.day;
-    seen = now;
-    return newDay || jumped ? refresh() : minuteMoved();
-  }
+  const { minuteMoved, minuteTurn } = minuteTicks(d, outline, refresh);
 
   /** ADR 057: the one refresh. Always inside a job (ADR 159), so none runs beside another. */
   async function refresh(): Promise<void> {

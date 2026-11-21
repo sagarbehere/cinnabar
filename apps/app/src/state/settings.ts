@@ -90,11 +90,9 @@ function propertiesPanel(d: SettingsDeps) {
   return { editableProperties, builtinInherited, builtinChips, builtinChipNotes, panel };
 }
 
-export function createSettings(d: SettingsDeps) {
+/** Opening Settings at a section, and what the open section shows read again. */
+function settingsOpening(d: SettingsDeps, views: ReturnType<typeof viewsPanel>, properties: ReturnType<typeof propertiesPanel>) {
   const { state } = d;
-  const views = viewsPanel(d);
-  const properties = propertiesPanel(d);
-
   /** Settings, at `section`; with none, General, which the phone shows under the list of sections ([UI-87], D74). */
   async function open(asked?: SettingsSection, focus?: 'device-name') {
     const section = asked ?? 'general';
@@ -119,14 +117,12 @@ export function createSettings(d: SettingsDeps) {
     if (state.settings.section === 'properties') await properties.panel.reload(); // R-11
     if (state.settings.section === 'views') await views.cursor.settle(); // [UI-74]
   }
+  return { open, reload };
+}
 
-  d.onRefresh(reload); // R-11 [UI-74]
-
-  /** [UI-74] ↑ ↓ in each Settings list: resolves once the newly selected item's panel has loaded. */
-  const cursors: Partial<Record<SettingsSection, (delta: number) => Promise<void>>> = {
-    views: async (delta) => void (await views.cursor.move(delta)), tags: d.tags.move, properties: async (delta) => void (await properties.panel.move(delta)),
-  };
-
+/** What the panels' fields and buttons run. */
+function panelActions(d: SettingsDeps, properties: ReturnType<typeof propertiesPanel>) {
+  const { state } = d;
   /**
    * [UI-87] A click on a Settings list's item: it selects it, then, on the phone, shows its panel's screen over the
    * list, in the queue after the selection (D74). ↑ ↓ only select.
@@ -144,6 +140,23 @@ export function createSettings(d: SettingsDeps) {
     deviceNameReset: () => void (state.settings.deviceError = null),
     closeTextSize: () => d.post(() => void (state.textSizePanel = false), 'Close the text size panel'), // [UI-94]
   };
+  return { opensPanel, actions };
+}
+
+export function createSettings(d: SettingsDeps) {
+  const { state } = d;
+  const views = viewsPanel(d);
+  const properties = propertiesPanel(d);
+
+  const { open, reload } = settingsOpening(d, views, properties);
+  d.onRefresh(reload); // R-11 [UI-74]
+
+  /** [UI-74] ↑ ↓ in each Settings list: resolves once the newly selected item's panel has loaded. */
+  const cursors: Partial<Record<SettingsSection, (delta: number) => Promise<void>>> = {
+    views: async (delta) => void (await views.cursor.move(delta)), tags: d.tags.move, properties: async (delta) => void (await properties.panel.move(delta)),
+  };
+
+  const { opensPanel, actions } = panelActions(d, properties);
 
   return {
     open, cursors, actions, settingsViews: views.settingsViews,

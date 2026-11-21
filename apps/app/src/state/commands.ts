@@ -18,7 +18,7 @@ import { listFirst, screenTakes } from '../screen-keys';
 import type { Saved } from '../download';
 import { onRows, pinTarget, type Target } from '../target';
 import type { AppState } from './app-state';
-import type { EntryRow } from './entry';
+import type { EntryRow } from './entry-place';
 import type { Watched } from './linger';
 
 /**
@@ -166,17 +166,9 @@ function saveExport(d: Pick<CommandDeps, 'download' | 'toasts' | 'problemOf'>, n
   );
 }
 
-/** Running one command inside a job: its toast or file, its lingering tasks, the task or view it created. */
-function running(d: CommandDeps, context: (t: Target) => CommandContext, above: Above) {
+/** After a command's refresh, what it made shown: a view opened, a task shown and selected, a property selected. */
+function madeShown(d: CommandDeps, above: Above) {
   const { state } = d;
-
-  /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
-  function showEvents(events: readonly CommandEvent[]) {
-    const t = toastFor(events, toastWordsFor(d.core.clock, d.schema.value));
-    if (t) d.toasts.show(t.message, t.undo ? 'Undo' : undefined);
-    const exported = events.find((e) => e.type === 'export');
-    if (exported?.type === 'export') saveExport(d, exportFileName(state.today), JSON.stringify(exported.file, null, 2)); // [EXP-01] indented, for people to read (the owner, 2026-11-08)
-  }
 
   /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */
   async function showCreated(created: Created, fromEntry: boolean) {
@@ -204,6 +196,22 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
     const property = events.find((e) => e.type === 'property-created');
     if (property?.type === 'property-created') await above().propertyCreated(property.id);
   }
+  return showMade;
+}
+
+/** Running one command inside a job: its toast or file, its lingering tasks, the task or view it created. */
+function running(d: CommandDeps, context: (t: Target) => CommandContext, above: Above) {
+  const { state } = d;
+
+  /** What a command's events show: its toast, and the file for an export ([EXP-01]). */
+  function showEvents(events: readonly CommandEvent[]) {
+    const t = toastFor(events, toastWordsFor(d.core.clock, d.schema.value));
+    if (t) d.toasts.show(t.message, t.undo ? 'Undo' : undefined);
+    const exported = events.find((e) => e.type === 'export');
+    if (exported?.type === 'export') saveExport(d, exportFileName(state.today), JSON.stringify(exported.file, null, 2)); // [EXP-01] indented, for people to read (the owner, 2026-11-08)
+  }
+
+  const showMade = madeShown(d, above);
 
   /**
    * Runs a command inside a job, on its pinned target (ADR 055); with `rethrow`, a form gets the error
@@ -251,21 +259,10 @@ const createdOf = (events: readonly CommandEvent[]): Created | undefined => even
 const groupedIn = (view: View | undefined, schema: Schema | null): { grouped?: boolean } =>
   (view && schema ? { grouped: listGroupingOf(view, schema.filter) !== undefined } : {});
 
-export function createCommands(d: CommandDeps) {
+/** [CMD-28] A key press queued, resolved to a command at its turn; characters typed ahead for a field wait theirs. */
+function keyRunning(d: CommandDeps, above: Above, t: Pick<ReturnType<typeof targets>, 'now' | 'context'>, runNow: JobRun) {
   const { state } = d;
-  let connected: CommandsAbove | undefined;
-  const above: Above = () => {
-    if (!connected) throw new Error('A command ran before the store was built.');
-    return connected;
-  };
-  const { now, on, context } = targets(d, above);
-  const { runNowCreated } = running(d, context, above);
-  const runNow: JobRun = async (id, how) => void (await runNowCreated(id, how));
-
-  // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
-  const run = <K extends CommandId>(id: K, ...[args, target = now()]: RunRest<K>): Promise<void> =>
-    d.enqueue(() => runNow(id, { ...(args === undefined ? {} : { args }), target } as RunHow<K>), id); // `args` is typed by `RunRest`, which TypeScript can't relate to `RunHow`
-
+  const { now, context } = t;
   let typedWaiting = 0; // characters typed ahead, still waiting their turn (a field's, or shortcuts if none opens)
   let burstDropped = false; // a key behind typed characters was dropped in this burst
   /** [CMD-28] B-95: whether characters typed ahead for a field wait their turn; a key pressed in that field meanwhile waits behind them. */
@@ -294,7 +291,11 @@ export function createCommands(d: CommandDeps) {
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;
     }, `Key ${keys}`);
   }
+  return { runKey, typingAhead };
+}
 
+/** A command and what follows it in one job, for a form (ADR 053). */
+function formRunning(d: CommandDeps, now: () => Target, runNow: JobRun) {
   /** `runThen`'s command and what follows it, inside the current job: for a form that decides its arguments at its turn (R-147). */
   const runThenNow = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
     commandJob({ ...o, run: () => runNow(id, { args, target, rethrow: o.field !== undefined }), problem: (e) => d.problemOf(e, id) })();
@@ -304,6 +305,26 @@ export function createCommands(d: CommandDeps) {
    */
   const runThen = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
     d.enqueue(() => runThenNow(id, args, o, target), id);
+  return { runThen, runThenNow };
+}
+
+export function createCommands(d: CommandDeps) {
+  const { state } = d;
+  let connected: CommandsAbove | undefined;
+  const above: Above = () => {
+    if (!connected) throw new Error('A command ran before the store was built.');
+    return connected;
+  };
+  const { now, on, context } = targets(d, above);
+  const { runNowCreated } = running(d, context, above);
+  const runNow: JobRun = async (id, how) => void (await runNowCreated(id, how));
+
+  // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
+  const run = <K extends CommandId>(id: K, ...[args, target = now()]: RunRest<K>): Promise<void> =>
+    d.enqueue(() => runNow(id, { ...(args === undefined ? {} : { args }), target } as RunHow<K>), id); // `args` is typed by `RunRest`, which TypeScript can't relate to `RunHow`
+
+  const { runKey, typingAhead } = keyRunning(d, above, { now, context }, runNow);
+  const { runThen, runThenNow } = formRunning(d, now, runNow);
 
   /** Resolves once every job queued so far has run, and those they posted (end-to-end tests wait for the refresh a change posted, and the plan it posts, R-440). */
   const idle = (): Promise<void> => d.settled();

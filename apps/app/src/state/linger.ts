@@ -74,7 +74,7 @@ export interface LingeringDeps {
 }
 
 /** [UI-46] [CMD-33] How a command's tasks linger when they stop matching ([CMD-61]'s hold follows from a completion's). */
-export type LingerKind = Exclude<Linger['kind'], 'series'>;
+type LingerKind = Exclude<Linger['kind'], 'series'>;
 
 /**
  * The tasks a command may take out of the view, read before it runs, and how they linger if it does; [CMD-61] for a
@@ -102,6 +102,20 @@ function whereTasksWent(d: LingeringDeps) {
     return (id) => destinationText(found.get(id) ?? { kind: 'none' }, d.core.clock);
   }
   return { matchingOf, statusesOf, destinationsOf };
+}
+
+/** [UI-46] [CMD-33] The tasks that left, marked as lingering where they are drawn now, each a countdown or a completion's. */
+function markLeft(state: LingeringDeps['state'], left: readonly string[], o: { kind: LingerKind; statuses: Map<string, Status>; destinations: (id: string) => string; stop: (id: string) => void }) {
+  const { kind, statuses, destinations, stop } = o;
+  const groupOf = new Map(state.outline.map((i) => [i.id, i.groupValue] as const)); // where it's drawn now
+  const timeOf = new Map(state.outline.flatMap((i) => (i.time !== undefined ? [[i.id, i.time] as const] : []))); // [VIEW-20] in the "At a time" section
+  for (const id of left) {
+    stop(id); // [CMD-33] a countdown that was running gives way
+    const group = groupOf.get(id);
+    const time = timeOf.get(id);
+    const times = { status: statuses.get(id) ?? 'open' /* gone meanwhile (another device): pruned as gone */, startedAt: null, ...(group !== undefined ? { group } : {}), ...(time !== undefined ? { time } : {}) };
+    state.lingering.set(id, kind === 'countdown' ? { kind, destination: destinations(id), announced: true, ...times } : { kind, ...times });
+  }
 }
 
 /** Which tasks start to leave, and which stop: after an edit, a new task, a refresh. */
@@ -157,31 +171,15 @@ function leavingTasks(d: LingeringDeps, stop: (id: string) => void) {
     const left = notMatching.filter((id) => !state.lingering.has(id) || state.lingering.get(id)?.status !== statuses.get(id));
     if (!left.length) return;
     const destinations = kind === 'countdown' ? await destinationsOf(left) : () => '';
-    const groupOf = new Map(state.outline.map((i) => [i.id, i.groupValue] as const)); // where it's drawn now
-    const timeOf = new Map(state.outline.flatMap((i) => (i.time !== undefined ? [[i.id, i.time] as const] : []))); // [VIEW-20] in the "At a time" section
-    for (const id of left) {
-      stop(id); // [CMD-33] a countdown that was running gives way
-      const group = groupOf.get(id);
-      const time = timeOf.get(id);
-      const times = { status: statuses.get(id) ?? 'open' /* gone meanwhile (another device): pruned as gone */, startedAt: null, ...(group !== undefined ? { group } : {}), ...(time !== undefined ? { time } : {}) };
-      state.lingering.set(id, kind === 'countdown' ? { kind, destination: destinations(id), announced: true, ...times } : { kind, ...times });
-    }
+    markLeft(state, left, { kind, statuses, destinations, stop });
   }
 
   return { pruneLingering, lingerIfElsewhere, lingerIfLeft };
 }
 
-/** [UI-17] [UI-42] [UI-46] Tasks that stop matching the open view: which start to leave, their countdowns, and when they go. */
-export function createLingering(d: LingeringDeps) {
-  const lingerMs = d.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
-  const completeMs = d.lingerMs ?? COMPLETE_LINGER_MS; // [CMD-33] ADR 192; a test's `?linger=` sets it too, so its checks fit inside it (R-311)
+/** Before a command runs: which of the tasks the view shows it may take out of it, and how they linger. */
+function watchedBefore(d: LingeringDeps) {
   const { state } = d;
-  function expireLinger(entry: Linger) {
-    if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
-    d.post(() => d.loadOutline(), 'Show the list'); // ADR 053
-  }
-  const countdowns = lingerTimers(state.lingering, { ms: (e) => (e.kind === 'countdown' ? lingerMs : completeMs), now: timerNow, expired: expireLinger }); // [CMD-61] a held row: a completion's time
-
   /** [UI-46] [CMD-33] How a task this command edits lingers when it stops matching, if it does: the command says (ADR 064). */
   function kindOf(id: string, args: unknown): LingerKind | null {
     const declared = d.registry.get(id)?.lingers;
@@ -204,6 +202,21 @@ export function createLingering(d: LingeringDeps) {
     const drawn = kind === 'completion' && repeating.size ? drawnBranches(state.outline, repeating, heldIdsOf(state.lingering)) : undefined;
     return { kind, ids, ...(drawn?.size ? { drawn } : {}) };
   }
+  return watch;
+}
+
+/** [UI-17] [UI-42] [UI-46] Tasks that stop matching the open view: which start to leave, their countdowns, and when they go. */
+export function createLingering(d: LingeringDeps) {
+  const lingerMs = d.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
+  const completeMs = d.lingerMs ?? COMPLETE_LINGER_MS; // [CMD-33] ADR 192; a test's `?linger=` sets it too, so its checks fit inside it (R-311)
+  const { state } = d;
+  function expireLinger(entry: Linger) {
+    if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
+    d.post(() => d.loadOutline(), 'Show the list'); // ADR 053
+  }
+  const countdowns = lingerTimers(state.lingering, { ms: (e) => (e.kind === 'countdown' ? lingerMs : completeMs), now: timerNow, expired: expireLinger }); // [CMD-61] a held row: a completion's time
+
+  const watch = watchedBefore(d);
 
   /**
    * [UI-17] Countdowns pause only while the task is being edited: renamed, or selected while a

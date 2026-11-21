@@ -56,6 +56,26 @@ function bulkPane(d: PaneDeps) {
   });
 }
 
+/** [UI-44] Where a task's inherited dates and flags come from, and each flag's own setting. */
+function inheritance(t: DecodedTask, s: Schema) {
+  const own = ownValues(t, s);
+  const { fields: sources } = inheritedFrom(t, s);
+  const parents = parentFlags(t);
+  const sourceTitle = (f: DateField | FlagField) => {
+    const from = sources[f];
+    return from && (s.filter.tasks?.titleOf(from) ?? 'a parent task');
+  };
+  return {
+    // [UI-44] where inherited values come from
+    inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {
+      const from = sourceTitle(f);
+      return from ? [[f, from]] : [];
+    })),
+    // [UI-44] ADR 151: `follow` names what following the parent gives, also while the task holds its own value.
+    flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f), follow: followParentText(parents[f]) }])) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string; follow: string }>,
+  };
+}
+
 /** The detail pane for one task. */
 function detailPane(d: PaneDeps) {
   const { state } = d;
@@ -64,13 +84,6 @@ function detailPane(d: PaneDeps) {
     const t = d.detailTask.value;
     const s = d.schema.value;
     if (!t || !s) return null;
-    const own = ownValues(t, s);
-    const { fields: sources } = inheritedFrom(t, s);
-    const parents = parentFlags(t);
-    const sourceTitle = (f: DateField | FlagField) => {
-      const from = sources[f];
-      return from && (s.filter.tasks?.titleOf(from) ?? 'a parent task');
-    };
     return {
       live,
       task: {
@@ -80,13 +93,7 @@ function detailPane(d: PaneDeps) {
         footer: taskFooterText({
           created: formatShortDate(localIsoDate(t.created_at, d.clock.timeZone), state.today), updatedBy: t.updated_by ?? '', updatedAgo: formatAgo(t.updated_at, d.clock.now()),
         }),
-        // [UI-44] where inherited values come from
-        inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {
-          const from = sourceTitle(f);
-          return from ? [[f, from]] : [];
-        })),
-        // [UI-44] ADR 151: `follow` names what following the parent gives, also while the task holds its own value.
-        flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f), follow: followParentText(parents[f]) }])) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string; follow: string }>,
+        ...inheritance(t, s),
         // [UI-103] its dates as the pane's; a series' title while it is live
         repeat: repeatRow(t, { clock: d.clock, seriesTitle: (id) => (live(id) ? s.filter.tasks?.titleOf(id) ?? '' : undefined), picks: d.offers('task.setRepeat'), workdays: s.workdays }),
       },

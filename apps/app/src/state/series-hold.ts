@@ -24,6 +24,14 @@ interface SeriesHoldDeps {
 type CompletedStep = Extract<CommandEvent, { type: 'series'; step: 'completed' }>;
 const completedStep = (events: readonly CommandEvent[]) => events.find((e): e is CompletedStep => e.type === 'series' && e.step === 'completed');
 
+/** A held task's rows as drawn when it was held, those the step completed checked. */
+function heldRowsOf(state: AppState, held: HeldRows, completed: ReadonlySet<string>) {
+  return new Map(held.items.flatMap((i) => {
+    const row = state.rows.get(i.id);
+    return row ? [[i.id, completed.has(i.id) ? { ...toRaw(row), status: 'done' as const } : toRaw(row)] as const] : []; // a row not loaded is out of sight
+  }));
+}
+
 /** [CMD-61] Holding the tasks a completion moved forward, and ending their holds. */
 export function seriesHolding(d: SeriesHoldDeps) {
   const { state, matchingOf, stop } = d;
@@ -43,10 +51,7 @@ export function seriesHolding(d: SeriesHoldDeps) {
     for (const c of moved) {
       const held = drawn?.get(c.id);
       if (!held || copiesShown.has(c.copy)) continue;
-      const rows = new Map(held.items.flatMap((i) => {
-        const row = state.rows.get(i.id);
-        return row ? [[i.id, completed.has(i.id) ? { ...toRaw(row), status: 'done' as const } : toRaw(row)] as const] : []; // a row not loaded is out of sight
-      }));
+      const rows = heldRowsOf(state, held, completed);
       stop(c.id); // a countdown that was running gives way
       state.lingering.set(c.id, { kind: 'series', status: 'open', startedAt: null, hold: markRaw({ handle: step.handle, held, rows, stamps: new Map(held.items.map((i) => [i.id, after.get(i.id) ?? ''])) }) });
     }

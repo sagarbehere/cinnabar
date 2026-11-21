@@ -116,6 +116,51 @@ function rowContext(d: Pick<SelectionDeps, 'state' | 'post' | 'enqueue' | 'paint
   return { onRowContext, rowMenuReady };
 }
 
+/** [UI-85] The selection mode: started with nothing selected, and ended as it stops being offered. */
+function selectionMode(d: SelectionDeps) {
+  const { state } = d;
+  /**
+   * [UI-85] D80: the selection mode starts with nothing selected, and leaving it empties the selection. [UI-87] P2 (review
+   * F1 of ae731b6): on the phone the list is painted with nothing marked before the mode and its history entry come, so
+   * iOS's back-swipe picture of the list marks nothing, as the list shows once the mode is left.
+   */
+  async function startSelecting() {
+    selectNothing(state);
+    if (state.phone) await d.painted();
+    state.selecting = true;
+  }
+  const stopSelecting = () => selectNothing(state);
+  // [UI-85] D96: the views screen, or leaving both the phone's arrangement and a finger, ends it (another view does, in `openView`)
+  watch(() => touchFirst(state) && !(state.phone && state.phoneBase !== 'list'), (offered) => {
+    if (!offered && state.selecting) stopSelecting();
+  });
+  return { startSelecting, stopSelecting };
+}
+
+/** R-319: the selection's summary, kept at the end of every job and at every refresh. */
+function selectionSummed(d: SelectionDeps) {
+  const { state } = d;
+  /**
+   * R-319: the selection summed up from storage, every task of it (`selectionSummary`); the tasks gone since leave the
+   * selection. Kept for the selection it was read for (`of`); raw, so ten thousand ids aren't made reactive.
+   */
+  async function summarize() {
+    const s = d.schema.value;
+    if (!s) return;
+    const asked = state.selection;
+    const summary = await selectionSummary(d.core, s, asked);
+    if (summary.ids.length !== asked.length) state.selection = [...summary.ids];
+    state.summary = markRaw({ ...summary, of: state.selection });
+  }
+  /** R-319: at the end of every job (the runner's `after`), the selection read again if that job changed it, by whatever wrote it. */
+  const settleSummary = () => (state.summary?.of === state.selection ? undefined : summarize());
+  d.afterEveryJob(settleSummary);
+  d.onRefresh(summarize); // and at every refresh, since the tasks may have changed
+  /** [CMD-26] Whether Complete / reopen would reopen what is selected (none open): the pane's and the bar's label. */
+  const allSelectedDone = computed(() => state.selection.length > 0 && (state.summary?.allDone ?? false));
+  return allSelectedDone;
+}
+
 export function createSelection(d: SelectionDeps) {
   const { state, navigable } = d;
   const keyFor = (idOrKey: string): string => keyIn(state, navigable.value, idOrKey);
@@ -155,21 +200,7 @@ export function createSelection(d: SelectionDeps) {
   /** [CMD-24] Every task the list shows. */
   const selectAll = () => void (state.selection = [...new Set(navigable.value.map(taskOfKey))]);
 
-  /**
-   * [UI-85] D80: the selection mode starts with nothing selected, and leaving it empties the selection. [UI-87] P2 (review
-   * F1 of ae731b6): on the phone the list is painted with nothing marked before the mode and its history entry come, so
-   * iOS's back-swipe picture of the list marks nothing, as the list shows once the mode is left.
-   */
-  async function startSelecting() {
-    selectNothing(state);
-    if (state.phone) await d.painted();
-    state.selecting = true;
-  }
-  const stopSelecting = () => selectNothing(state);
-  // [UI-85] D96: the views screen, or leaving both the phone's arrangement and a finger, ends it (another view does, in `openView`)
-  watch(() => touchFirst(state) && !(state.phone && state.phoneBase !== 'list'), (offered) => {
-    if (!offered && state.selecting) stopSelecting();
-  });
+  const { startSelecting, stopSelecting } = selectionMode(d);
 
   /**
    * Opens a view, without the quick filter or a selection. A screen in the list's place is its caller's to close
@@ -192,24 +223,7 @@ export function createSelection(d: SelectionDeps) {
   const oneTask = (ids: readonly string[]) => (ids.length === 1 ? state.rows.get(ids[0] as string) : undefined);
   const detailTask = computed(() => oneTask(state.selection));
 
-  /**
-   * R-319: the selection summed up from storage, every task of it (`selectionSummary`); the tasks gone since leave the
-   * selection. Kept for the selection it was read for (`of`); raw, so ten thousand ids aren't made reactive.
-   */
-  async function summarize() {
-    const s = d.schema.value;
-    if (!s) return;
-    const asked = state.selection;
-    const summary = await selectionSummary(d.core, s, asked);
-    if (summary.ids.length !== asked.length) state.selection = [...summary.ids];
-    state.summary = markRaw({ ...summary, of: state.selection });
-  }
-  /** R-319: at the end of every job (the runner's `after`), the selection read again if that job changed it, by whatever wrote it. */
-  const settleSummary = () => (state.summary?.of === state.selection ? undefined : summarize());
-  d.afterEveryJob(settleSummary);
-  d.onRefresh(summarize); // and at every refresh, since the tasks may have changed
-  /** [CMD-26] Whether Complete / reopen would reopen what is selected (none open): the pane's and the bar's label. */
-  const allSelectedDone = computed(() => state.selection.length > 0 && (state.summary?.allDone ?? false));
+  const allSelectedDone = selectionSummed(d);
 
   return { keyFor, selectNow, openTaskNow, openTask, select, openRow, onRowContext, rowMenuReady, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone };
 }

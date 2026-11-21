@@ -76,11 +76,16 @@ function bindDateNames(sql: string, time: TimeContext, bind: Bind): string {
     .join('');
 }
 
+/** A condition's list of literals, and that list bound as SQL's placeholders when it is asked for (binding in that order). */
+function literalList(c: Condition, bind: Bind): { values: Literal[]; list: () => string } {
+  const values = c.value as Literal[];
+  return { values, list: () => values.map(bind).join(', ') };
+}
+
 function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): string {
   const col = quoteIdent(field.name);
   const multi = isMultiValue(field.type);
-  const list = () => (c.value as Literal[]).map(bind).join(', ');
-  const values = () => c.value as Literal[];
+  const { values, list } = literalList(c, bind);
 
   if (c.op === 'is_empty' || c.op === 'not_empty') {
     const empty = multi
@@ -119,9 +124,9 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
     case 'gte':
       return `(${col} >= ${bind(c.value)})`;
     case 'in':
-      return values().length ? `(${col} IN (${list()}))` : '0';
+      return values.length ? `(${col} IN (${list()}))` : '0';
     case 'nin':
-      return values().length ? `(${col} IS NULL OR ${col} NOT IN (${list()}))` : '1';
+      return values.length ? `(${col} IS NULL OR ${col} NOT IN (${list()}))` : '1';
     case 'contains':
       return `(instr(lower(${col}), lower(${bind(c.value)})) > 0)`;
     default:
@@ -132,8 +137,7 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
 /** A condition on a list (tags, a multi-select): whether it holds a value, any, all or none of a list. */
 function multiSql(c: Condition, field: FieldInfo, bind: Bind): string {
   const each = `json_each(${quoteIdent(field.name)})`;
-  const values = c.value as Literal[];
-  const list = () => values.map(bind).join(', ');
+  const { values, list } = literalList(c, bind);
   switch (c.op) {
     case 'contains':
       return `EXISTS (SELECT 1 FROM ${each} WHERE value = ${bind(c.value)})`;

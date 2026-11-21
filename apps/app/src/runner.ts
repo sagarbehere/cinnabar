@@ -41,6 +41,31 @@ export interface Runner {
 /** ADR 186 decision 2 (dev builds only, `jobCeilings` in `dev.ts`): runs each job in its turn, `name` its report's. */
 export type AroundJob = <T>(name: string, job: () => Promise<T>) => Promise<T>;
 
+/** A job in its turn: the busy signal shown while it runs long, `after` at its end, a failure `failed`'s. */
+async function runTimed<T, F>(o: Parameters<typeof createRunner>[0], job: () => T | Promise<T>, name: string, failed: (error: unknown) => F): Promise<T | F> {
+  let shown = false;
+  const show = (state: BusyState) => {
+    shown = true;
+    o.busy.show(state);
+  };
+  const timers = [setTimeout(() => show('working'), o.busy.afterMs), setTimeout(() => show('long'), o.busy.longMs)];
+  try {
+    const whole = async () => {
+      try {
+        return await job();
+      } finally {
+        await o.after?.(); // a job that failed may have changed state before it threw
+      }
+    };
+    return await (o.around ? o.around(name, whole) : whole());
+  } catch (error) {
+    return failed(error);
+  } finally {
+    timers.forEach(clearTimeout);
+    if (shown) o.busy.show('idle');
+  }
+}
+
 /**
  * ADR 053, ADR 177: one job at a time. A job is never released, however long it takes: the next starts only once
  * it has settled, and its slowness is `busy`'s to show, never a fault. `after` runs at the end of every job, in its
@@ -52,29 +77,7 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
   const caught = jobsWithin();
   /** `job` in the queue's order, timed from its turn; a failure is `failed`'s, inside the job's turn. */
   function inTurn<T, F>(job: () => T | Promise<T>, name: string, failed: (error: unknown) => F): Promise<T | F> {
-    const run = async (): Promise<T | F> => {
-      let shown = false;
-      const show = (state: BusyState) => {
-        shown = true;
-        o.busy.show(state);
-      };
-      const timers = [setTimeout(() => show('working'), o.busy.afterMs), setTimeout(() => show('long'), o.busy.longMs)];
-      try {
-        const whole = async () => {
-          try {
-            return await job();
-          } finally {
-            await o.after?.(); // a job that failed may have changed state before it threw
-          }
-        };
-        return await (o.around ? o.around(name, whole) : whole());
-      } catch (error) {
-        return failed(error);
-      } finally {
-        timers.forEach(clearTimeout);
-        if (shown) o.busy.show('idle');
-      }
-    };
+    const run = () => runTimed(o, job, name, failed);
     const held = caught.hold(job, failed);
     if (held) return held;
     const result = tail.then(run);

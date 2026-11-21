@@ -41,6 +41,41 @@ function trashActionsOf(d: Pick<ScreenDeps, 'state' | 'post' | 'enqueue' | 'pain
   };
 }
 
+/** [UI-63] The Trash's screen: its rows, read when it opens and at every refresh, its cursor and its actions. */
+function trashScreen(d: ScreenDeps, showScreen: (screen: 'trash') => void) {
+  const { state } = d;
+  /**
+   * [UI-63] Reloads the Trash. A selected row that went (restored or deleted forever) hands the
+   * selection to the row that took its place, so R and ⌫ can go on down the list.
+   */
+  async function loadTrash() {
+    const before = state.trash.items.map((i) => i.id);
+    state.trash.items = markRaw(await listTrash(d.core)); // B-87: raw (app-state.ts)
+    state.trash.selected = state.screen === 'trash' ? reconcile(before, state.trash.items.map((i) => i.id), state.trash.selected) : null; // [UI-74]
+  }
+
+  async function openTrash() {
+    showScreen('trash');
+    state.trash.selected = null;
+    await loadTrash();
+  }
+
+  /** [CMD-32] [UI-74] ↑ ↓ in the Trash; the first key selects the first (or last) row. */
+  function moveInTrash(delta: number) {
+    state.trash.selected = moveCursor(state.trash.items.map((i) => i.id), state.trash.selected, delta);
+  }
+
+  const trashRows = computed(() => {
+    const zone = d.core.clock.timeZone; // the device's as it is now (ADR 073 decision 10), read once for the list
+    return state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, zone, d.timeFormat()) }));
+  });
+
+  const trashActions = trashActionsOf(d);
+
+  d.onRefresh(loadTrash); // [UI-63]
+  return { openTrash, moveInTrash, trashRows, trashActions };
+}
+
 export function createScreens(d: ScreenDeps) {
   const { state } = d;
 
@@ -86,39 +121,11 @@ export function createScreens(d: ScreenDeps) {
     then();
   }
 
-  /**
-   * [UI-63] Reloads the Trash. A selected row that went (restored or deleted forever) hands the
-   * selection to the row that took its place, so R and ⌫ can go on down the list.
-   */
-  async function loadTrash() {
-    const before = state.trash.items.map((i) => i.id);
-    state.trash.items = markRaw(await listTrash(d.core)); // B-87: raw (app-state.ts)
-    state.trash.selected = state.screen === 'trash' ? reconcile(before, state.trash.items.map((i) => i.id), state.trash.selected) : null; // [UI-74]
-  }
-
-  async function openTrash() {
-    showScreen('trash');
-    state.trash.selected = null;
-    await loadTrash();
-  }
-
   function openHelp(page?: HelpPageKey) {
     showScreen('help');
     if (page) state.helpPage = page;
   }
 
-  /** [CMD-32] [UI-74] ↑ ↓ in the Trash; the first key selects the first (or last) row. */
-  function moveInTrash(delta: number) {
-    state.trash.selected = moveCursor(state.trash.items.map((i) => i.id), state.trash.selected, delta);
-  }
-
-  const trashRows = computed(() => {
-    const zone = d.core.clock.timeZone; // the device's as it is now (ADR 073 decision 10), read once for the list
-    return state.trash.items.map((i) => ({ id: i.id, title: i.title, subtasks: i.subtasks, when: formatDeletedAt(i.deletedAt, state.today, zone, d.timeFormat()) }));
-  });
-
-  const trashActions = trashActionsOf(d);
-
-  d.onRefresh(loadTrash); // [UI-63]
+  const { openTrash, moveInTrash, trashRows, trashActions } = trashScreen(d, showScreen);
   return { showScreen, toList, afterClose, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions };
 }

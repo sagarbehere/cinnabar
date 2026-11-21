@@ -36,12 +36,13 @@ const SELECTION_BAR = {
   'detail.open': { label: () => 'More', ends: false },
 } as const satisfies Record<string, { label: (allDone: boolean) => string | undefined; ends: boolean }>;
 /** [UI-85] A command the selection bar runs. */
-export type SelectionBarId = keyof typeof SELECTION_BAR;
+type SelectionBarId = keyof typeof SELECTION_BAR;
 
-export function createMenus(d: MenuDeps) {
-  /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
-  const menuItem = (id: BareCommandId, label?: string, separator = false): MenuItem => menuItemFor(id, d, label, separator);
+/** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
+type ItemOf = (id: BareCommandId, label?: string, separator?: boolean) => MenuItem;
 
+/** The task list's menus: the right-click menu, the task screen's "⋯", the selection bar and a Trash row's commands. */
+function taskMenus(d: MenuDeps, menuItem: ItemOf) {
   /**
    * [UI-26] ADR 173 decision 2, D96: on the phone and under a finger, where nothing drags, a drag's results as commands after *Move to…*: Indent, Outdent, and Move up
    * and Move down in a manual sort, each where the registry offers it, as their keys are: Indent and Outdent whenever a task
@@ -68,6 +69,23 @@ export function createMenus(d: MenuDeps) {
     return [];
   });
 
+  /** [UI-85] The selection mode's bar (`SELECTION_BAR`). */
+  const selectionBar = computed(() => (Object.keys(SELECTION_BAR) as SelectionBarId[]).map((id) => ({ ...menuItem(id, SELECTION_BAR[id].label(d.allSelectedDone())), id })));
+  /** [UI-85] A bar's item, on the selection: one that ends the mode marks its target so (R-290), the picker or question it opens keeping it. */
+  const runSelectionBar = (id: SelectionBarId) => d.run(id, undefined, SELECTION_BAR[id].ends ? { ...d.now(), endsMode: true } : d.now());
+
+  /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]), Skip this one and Remove repeat (while offered, [CMD-58]) and Delete task. */
+  const taskScreenMenu = computed(() => [menuItem('task.newSubtask'), menuItem('task.moveTo'), ...screenRepeats(), menuItem('task.delete', undefined, true)]);
+
+  /** [UI-63] A Trash row's commands: its buttons' and its right-click menu's ([CMD-32]). */
+  // arch-exception(command-id-list): the row's commands, in order ([UI-63]): which commands to show, not behaviour keyed by id
+  const trashCommands = computed(() => (['trash.restore', 'trash.purge'] as const).map((id) => menuItem(id)));
+
+  return { contextMenu, taskScreenMenu, selectionBar, runSelectionBar, trashCommands };
+}
+
+/** A view's menus: the sidebar's and a view's screen's "⋯". */
+function viewMenus(d: MenuDeps, menuItem: ItemOf) {
   /** [UI-57] A view's commands among `ids` after Edit view…, in the menus' order: Reset, Unpin, then Delete after a separator. The sidebar's menu and a view's screen's "⋯" (D79). */
   function viewChanges(ids: readonly CommandId[]): MenuItem[] {
     return [...offeredOf(ids, ['view.reset', 'view.unpin']).map((id) => menuItem(id)), ...offeredOf(ids, ['view.delete']).map((id) => menuItem(id, undefined, true))];
@@ -105,23 +123,17 @@ export function createMenus(d: MenuDeps) {
     return after(after(first, items(offeredOf(ids, ['edit.undo', 'edit.redo']))), viewChanges(ids));
   });
 
-  /** [UI-85] The selection mode's bar (`SELECTION_BAR`). */
-  const selectionBar = computed(() => (Object.keys(SELECTION_BAR) as SelectionBarId[]).map((id) => ({ ...menuItem(id, SELECTION_BAR[id].label(d.allSelectedDone())), id })));
-  /** [UI-85] A bar's item, on the selection: one that ends the mode marks its target so (R-290), the picker or question it opens keeping it. */
-  const runSelectionBar = (id: SelectionBarId) => d.run(id, undefined, SELECTION_BAR[id].ends ? { ...d.now(), endsMode: true } : d.now());
-
-  /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]), Skip this one and Remove repeat (while offered, [CMD-58]) and Delete task. */
-  const taskScreenMenu = computed(() => [menuItem('task.newSubtask'), menuItem('task.moveTo'), ...screenRepeats(), menuItem('task.delete', undefined, true)]);
-
-  /** [UI-63] A Trash row's commands: its buttons' and its right-click menu's ([CMD-32]). */
-  // arch-exception(command-id-list): the row's commands, in order ([UI-63]): which commands to show, not behaviour keyed by id
-  const trashCommands = computed(() => (['trash.restore', 'trash.purge'] as const).map((id) => menuItem(id)));
-
   /** [UI-57] [UI-83] D77: a sidebar menu's item, on the view it was opened for; nothing once that view has gone. */
   function runViewMenu(id: BareCommandId) {
     const pressed = viewMenuTarget();
     if (pressed !== undefined) return d.run(id, undefined, pressed ?? d.now());
   }
 
-  return { contextMenu, viewMenu, runViewMenu, taskScreenMenu, viewScreenMenu, selectionBar, runSelectionBar, trashCommands };
+  return { viewMenu, runViewMenu, viewScreenMenu };
+}
+
+export function createMenus(d: MenuDeps) {
+  /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
+  const menuItem = (id: BareCommandId, label?: string, separator = false): MenuItem => menuItemFor(id, d, label, separator);
+  return { ...taskMenus(d, menuItem), ...viewMenus(d, menuItem) };
 }
