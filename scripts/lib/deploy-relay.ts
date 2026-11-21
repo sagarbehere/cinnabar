@@ -38,7 +38,8 @@ export function relayDeployArgs(argv: readonly string[]): RelayDeployArgs {
   const port = portText === undefined ? DEFAULT_PORT : Number(portText);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`--port: not a port: ${portText}`);
   const [target, ...extra] = rest;
-  if (!target || !/^[^-@\s][^@\s]*@[^@\s:]+$/.test(target) || extra.length) throw new Error(`Name the server as <user>@<server>: ${USAGE}`); // never a leading -, which ssh and rsync read as an option
+  if (!target || !/^[^-@\s][^@\s]*@[^@\s:]+$/.test(target) || extra.length)
+    throw new Error(`Name the server as <user>@<server>: ${USAGE}`); // never a leading -, which ssh and rsync read as an option
   return { target, versionUrl, port };
 }
 
@@ -48,10 +49,33 @@ export const REMOTE_DIR = 'cinnabar-relay';
 /** Each step's command and arguments, in order: the README's three, as given. */
 export function relaySteps(target: string): { label: string; command: string; args: string[] }[] {
   return [
-    { label: 'copy', command: 'rsync', args: ['-a', '--delete', '--exclude', '/node', '--exclude', '/app', '--exclude', '/node_modules', 'infra/relay/', `${target}:${REMOTE_DIR}/`] },
+    {
+      label: 'copy',
+      command: 'rsync',
+      args: [
+        '-a',
+        '--delete',
+        '--exclude',
+        '/node',
+        '--exclude',
+        '/app',
+        '--exclude',
+        '/node_modules',
+        'infra/relay/',
+        `${target}:${REMOTE_DIR}/`,
+      ],
+    },
     { label: 'stage', command: 'ssh', args: [target, `bash ~/${REMOTE_DIR}/stage.sh`] },
     // -t: sudo asks for the password on the terminal; the log read in the same session, so sudo asks once
-    { label: 'install', command: 'ssh', args: ['-t', target, `sudo bash ~/${REMOTE_DIR}/install.sh && sudo journalctl -u cinnabar-relay -n 20 --no-pager`] },
+    {
+      label: 'install',
+      command: 'ssh',
+      args: [
+        '-t',
+        target,
+        `sudo bash ~/${REMOTE_DIR}/install.sh && sudo journalctl -u cinnabar-relay -n 20 --no-pager`,
+      ],
+    },
   ];
 }
 
@@ -70,15 +94,27 @@ export function serverCheck(port: number, tries = 15): string {
  * different one means the service runs an older install); against the app, `relayCheck`'s verdict (R-363), a protocol
  * the app doesn't speak stopping this deploy (ADR 153).
  */
-export function relayVersionCheck(o: { deployed: string; app: EvoluVersion; answered: EvoluVersion }): { ok: boolean; text: string } {
+export function relayVersionCheck(o: { deployed: string; app: EvoluVersion; answered: EvoluVersion }): {
+  ok: boolean;
+  text: string;
+} {
   const { deployed, app, answered } = o;
-  if (answered.evolu !== deployed) return { ok: false, text: `The relay answers @evolu/common ${answered.evolu}, but ${deployed} was deployed: the service didn't restart on the new install (its log, above).` };
+  if (answered.evolu !== deployed)
+    return {
+      ok: false,
+      text: `The relay answers @evolu/common ${answered.evolu}, but ${deployed} was deployed: the service didn't restart on the new install (its log, above).`,
+    };
   const verdict = relayCheck(app, { version: answered });
   return { ok: verdict.level !== 'warning', text: verdict.text };
 }
 
 /** The @evolu/common version `infra/relay` pins: what a relay deploy installs. */
-export const relayEvoluPin = (): string => pinnedEvolu(JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as { dependencies: Record<string, string> });
+export const relayEvoluPin = (): string =>
+  pinnedEvolu(
+    JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+    },
+  );
 
 /** What ssh runs on the server: `script` under `sh`, single-quoted (it holds no single quote of its own). */
 export function serverCommand(script: string): string {

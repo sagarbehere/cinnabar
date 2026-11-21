@@ -1,6 +1,14 @@
 // [CMD-61] ADR 204 decisions 21–23: a repeating task completed and moved forward is held, drawn as it was, where it was,
 // until its 2 seconds end (`linger.ts`'s timers), its step leaves this device's history, or a held row changes after it (D161).
-import { decodedTasksOf, type CommandEvent, type CoreContext, type HeldRows, type Schema, type UndoEntry, type View } from '@cinnabar/core';
+import {
+  decodedTasksOf,
+  type CommandEvent,
+  type CoreContext,
+  type HeldRows,
+  type Schema,
+  type UndoEntry,
+  type View,
+} from '@cinnabar/core';
 import type { Filter } from '@cinnabar/filter';
 import { markRaw, toRaw } from 'vue';
 import type { AppState } from './app-state';
@@ -22,14 +30,19 @@ interface SeriesHoldDeps {
 
 /** [UI-104] The `series` event of a step that completed tasks, if it moved a series. */
 type CompletedStep = Extract<CommandEvent, { type: 'series'; step: 'completed' }>;
-const completedStep = (events: readonly CommandEvent[]) => events.find((e): e is CompletedStep => e.type === 'series' && e.step === 'completed');
+const completedStep = (events: readonly CommandEvent[]) =>
+  events.find((e): e is CompletedStep => e.type === 'series' && e.step === 'completed');
 
 /** A held task's rows as drawn when it was held, those the step completed checked. */
 function heldRowsOf(state: AppState, held: HeldRows, completed: ReadonlySet<string>) {
-  return new Map(held.items.flatMap((i) => {
-    const row = state.rows.get(i.id);
-    return row ? [[i.id, completed.has(i.id) ? { ...toRaw(row), status: 'done' as const } : toRaw(row)] as const] : []; // a row not loaded is out of sight
-  }));
+  return new Map(
+    held.items.flatMap((i) => {
+      const row = state.rows.get(i.id);
+      return row
+        ? [[i.id, completed.has(i.id) ? { ...toRaw(row), status: 'done' as const } : toRaw(row)] as const]
+        : []; // a row not loaded is out of sight
+    }),
+  );
 }
 
 /** [CMD-61] Holding the tasks a completion moved forward, and ending their holds. */
@@ -40,11 +53,19 @@ export function seriesHolding(d: SeriesHoldDeps) {
    * rows it completed checked; not where its done copy shows, which is then the checked row. Returns the tasks it moved
    * and every row it holds: none of them lingers otherwise.
    */
-  async function holdSeries({ drawn }: { drawn?: ReadonlyMap<string, HeldRows> | undefined }, events: readonly CommandEvent[], v: View, s: Schema): Promise<Set<string>> {
+  async function holdSeries(
+    { drawn }: { drawn?: ReadonlyMap<string, HeldRows> | undefined },
+    events: readonly CommandEvent[],
+    v: View,
+    s: Schema,
+  ): Promise<Set<string>> {
     const step = completedStep(events);
     if (!step) return new Set();
     const moved = step.asked.flatMap((c) => (c.outcome === 'advanced' ? [c] : []));
-    const copiesShown = await matchingOf(d.shownFilter(v), moved.map((c) => c.copy));
+    const copiesShown = await matchingOf(
+      d.shownFilter(v),
+      moved.map((c) => c.copy),
+    );
     const completed = new Set([...step.asked.map((c) => c.id), ...step.others]);
     const heldIds = moved.flatMap((c) => drawn?.get(c.id)?.items.map((i) => i.id) ?? []);
     const after = await stampsOf(s, heldIds); // as the step left them: a change since, another device's or a later command's here, ends the hold (D161)
@@ -53,9 +74,22 @@ export function seriesHolding(d: SeriesHoldDeps) {
       if (!held || copiesShown.has(c.copy)) continue;
       const rows = heldRowsOf(state, held, completed);
       stop(c.id); // a countdown that was running gives way
-      state.lingering.set(c.id, { kind: 'series', status: 'open', startedAt: null, hold: markRaw({ handle: step.handle, held, rows, stamps: new Map(held.items.map((i) => [i.id, after.get(i.id) ?? ''])) }) });
+      state.lingering.set(c.id, {
+        kind: 'series',
+        status: 'open',
+        startedAt: null,
+        hold: markRaw({
+          handle: step.handle,
+          held,
+          rows,
+          stamps: new Map(held.items.map((i) => [i.id, after.get(i.id) ?? ''])),
+        }),
+      });
     }
-    return new Set([...moved.map((c) => c.id), ...seriesHolds(state.lingering).flatMap(([, h]) => h.held.items.map((i) => i.id))]);
+    return new Set([
+      ...moved.map((c) => c.id),
+      ...seriesHolds(state.lingering).flatMap(([, h]) => h.held.items.map((i) => i.id)),
+    ]);
   }
 
   /**
@@ -64,7 +98,8 @@ export function seriesHolding(d: SeriesHoldDeps) {
    * to the row, from this device or another. It misses only a write whose stamp doesn't win (another device's older edit,
    * arriving late, of a column this step didn't write), whose value then shows when the hold's 2 seconds end anyway.
    */
-  const stampsOf = async (s: Schema, ids: readonly string[]) => new Map((await decodedTasksOf(d.core, s, ids)).map((r) => [r.id, r.updated_at]));
+  const stampsOf = async (s: Schema, ids: readonly string[]) =>
+    new Map((await decodedTasksOf(d.core, s, ids)).map((r) => [r.id, r.updated_at]));
 
   /**
    * [CMD-61] ADR 204 decision 22: the holds whose step left this device's history (undone, taken back), or one of whose

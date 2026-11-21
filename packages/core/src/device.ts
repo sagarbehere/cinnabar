@@ -37,7 +37,8 @@ export const isIos = (name: PlatformName): boolean => name === 'iPhone' || name 
  * [UI-40] ADR 168 (R-214): whether the browser is Safari itself on an iPhone or iPad, from the one reading of the platform
  * (`platformName`) and the user agent's app name: Chrome's, Firefox's and Edge's apps on iOS use WebKit too, and say so.
  */
-export const isIosSafari = (name: PlatformName, userAgent: string): boolean => isIos(name) && !/CriOS|FxiOS|EdgiOS/.test(userAgent);
+export const isIosSafari = (name: PlatformName, userAgent: string): boolean =>
+  isIos(name) && !/CriOS|FxiOS|EdgiOS/.test(userAgent);
 
 /** [CMD-07] (R-138) The key platform of a device, from the one reading of the browser (`platformName`): an iPhone's and an iPad's are Apple's. */
 export const keyPlatform = (name: PlatformName): KeyPlatform => (name === 'Mac' || isIos(name) ? 'mac' : 'other');
@@ -52,7 +53,9 @@ export function labelProblem(label: string): string | null {
 }
 
 /** [DATA-09] The label as kept, a device's own (a join carries it, ADR 140): one this version refuses, a reserved one an older version kept among them, reads as none (lesson 6). */
-export const DEVICE_LABEL = localValue<string>('device_label', 'device', (v) => (typeof v === 'string' && labelProblem(v) === null ? v.trim() : undefined));
+export const DEVICE_LABEL = localValue<string>('device_label', 'device', (v) =>
+  typeof v === 'string' && labelProblem(v) === null ? v.trim() : undefined,
+);
 
 /** The label this device signs with: the one it was given, else the platform's name. Writes nothing. */
 export async function deviceLabel(local: Pick<LocalState, 'get'>, platform: PlatformName): Promise<string> {
@@ -60,7 +63,11 @@ export async function deviceLabel(local: Pick<LocalState, 'get'>, platform: Plat
 }
 
 /** [CMD-48] Names this device: kept on it, and signing the writes made from now on. Returns the name kept. */
-export async function renameDevice(local: Pick<LocalState, 'set' | 'oneAtATime'>, ctx: CoreContext, label: string): Promise<string> {
+export async function renameDevice(
+  local: Pick<LocalState, 'set' | 'oneAtATime'>,
+  ctx: CoreContext,
+  label: string,
+): Promise<string> {
   const problem = labelProblem(label);
   if (problem) throw new CoreError(problem);
   const name = label.trim();

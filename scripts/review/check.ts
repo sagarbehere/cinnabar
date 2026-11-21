@@ -13,11 +13,17 @@ import { REPO_ROOT as repo } from '../lib/paths';
 
 /** The review recorded for this range, or for a commit in it after which nothing changes product code (`coveringHeads`). */
 function coveringReview(range: Range) {
-  const shas = git(['rev-list', `${range.base}..${range.head}`], { cwd: repo }).split('\n').filter(Boolean);
+  const shas = git(['rev-list', `${range.base}..${range.head}`], { cwd: repo })
+    .split('\n')
+    .filter(Boolean);
   const commits = shas.map((sha) => ({ sha, paths: commitPaths(sha, repo).map((c) => c.path) }));
   for (const head of coveringHeads(commits, range.head)) {
     const review = loadReview(repo, rangeHash(repo, { base: range.base, head }));
-    if (review) return { review, laterMessages: head === range.head ? '' : rangeMessages(repo, { base: head, head: range.head }) };
+    if (review)
+      return {
+        review,
+        laterMessages: head === range.head ? '' : rangeMessages(repo, { base: head, head: range.head }),
+      };
   }
   return { review: null };
 }
@@ -29,12 +35,15 @@ function main(): number {
     const range = { base, head: pushed.head };
     const found = coveringReview(range);
     return gateProblems({
-      paths: rangePaths(repo, range), messages: rangeMessages(repo, range), ...found,
+      paths: rangePaths(repo, range),
+      messages: rangeMessages(repo, range),
+      ...found,
       backlog: fileAt(range.head, 'docs/backlog.md', repo) ?? '', // R-223: a git failure throws
     });
   });
   for (const p of problems) console.error(`review: ${p}`);
-  if (problems.length) console.error('review: push refused (docs/reviews/commit-review.md). Never bypass this with --no-verify.');
+  if (problems.length)
+    console.error('review: push refused (docs/reviews/commit-review.md). Never bypass this with --no-verify.');
   return problems.length ? 1 : 0;
 }
 

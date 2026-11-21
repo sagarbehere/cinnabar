@@ -26,7 +26,15 @@ function addSetRepeatCommand(add: Add): void {
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).openPicker('repeat');
       const schema = await ctx.schema();
-      const step = await undoableSeries(ctx, async (tx) => ({ step: 'set' as const, typed: args.phrase, set: await setRepeat(tx, ctx.core, schema, { ids: ctx.selection, phrase: args.phrase }) }), () => 'Set repeat');
+      const step = await undoableSeries(
+        ctx,
+        async (tx) => ({
+          step: 'set' as const,
+          typed: args.phrase,
+          set: await setRepeat(tx, ctx.core, schema, { ids: ctx.selection, phrase: args.phrase }),
+        }),
+        () => 'Set repeat',
+      );
       // [UI-104] every task already repeats so: nothing written, no step; the toast says so, without Undo
       if (setCount(step.set) === 0) ctx.notify({ type: 'series', ...step });
     },
@@ -43,9 +51,18 @@ function addSeriesCommands(add: Add): void {
     run: async (ctx) => {
       const label = (skipped: readonly { title: string }[]) => {
         const [only] = skipped;
-        return skipped.length === 1 && only ? named('Skipped', only.title) : `Skipped ${plural(skipped.length, 'task', 'tasks')}`;
+        return skipped.length === 1 && only
+          ? named('Skipped', only.title)
+          : `Skipped ${plural(skipped.length, 'task', 'tasks')}`;
       };
-      await undoableSeries(ctx, async (tx) => ({ step: 'skipped' as const, skipped: await skipOccurrence(tx, ctx.core, { ids: ctx.selection }) }), (s) => label(s.skipped));
+      await undoableSeries(
+        ctx,
+        async (tx) => ({
+          step: 'skipped' as const,
+          skipped: await skipOccurrence(tx, ctx.core, { ids: ctx.selection }),
+        }),
+        (s) => label(s.skipped),
+      );
     },
   });
   add({
@@ -55,7 +72,11 @@ function addSeriesCommands(add: Add): void {
     when: (ctx) => hasSelection(ctx) && ctx.repeatSelected?.anyRepeat !== false,
     run: async (ctx) => {
       const label = (n: number) => (n === 1 ? 'Removed repeat' : `Removed ${plural(n, 'repeat', 'repeats')}`);
-      await undoableSeries(ctx, async (tx) => ({ step: 'removed' as const, removed: await removeRepeat(tx, ctx.core, { ids: ctx.selection }) }), (s) => label(s.removed.length));
+      await undoableSeries(
+        ctx,
+        async (tx) => ({ step: 'removed' as const, removed: await removeRepeat(tx, ctx.core, { ids: ctx.selection }) }),
+        (s) => label(s.removed.length),
+      );
     },
   });
   add({

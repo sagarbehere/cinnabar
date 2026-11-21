@@ -20,16 +20,19 @@ export interface TrashRow {
 }
 
 // `menuOpen` defaults to undefined, not false: Vue reads an omitted boolean prop as false, which would close the menu (B-69)
-const props = withDefaults(defineProps<{
-  rows: readonly TrashRow[];
-  selected: string | null;
-  /** [UI-63] A row's commands with their keys, from the registry: its buttons and, for the selected row, the right-click menu (R-26). */
-  commands: readonly MenuItem[];
-  /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
-  menuOpen?: boolean | undefined;
-  /** [UI-50] [UI-83] B-149: a long-press on a row: resolves once it is selected and, on the phone, painted so; its menu opens then. Left out, at once. */
-  beforeMenu?: ((id: string) => Promise<void>) | undefined;
-}>(), { menuOpen: undefined, beforeMenu: undefined });
+const props = withDefaults(
+  defineProps<{
+    rows: readonly TrashRow[];
+    selected: string | null;
+    /** [UI-63] A row's commands with their keys, from the registry: its buttons and, for the selected row, the right-click menu (R-26). */
+    commands: readonly MenuItem[];
+    /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
+    menuOpen?: boolean | undefined;
+    /** [UI-50] [UI-83] B-149: a long-press on a row: resolves once it is selected and, on the phone, painted so; its menu opens then. Left out, at once. */
+    beforeMenu?: ((id: string) => Promise<void>) | undefined;
+  }>(),
+  { menuOpen: undefined, beforeMenu: undefined },
+);
 const emit = defineEmits<{ select: [id: string]; menu: [open: boolean] }>();
 // [UI-61] A row's buttons and its menu run the command their key belongs to, on that row (ADR 101).
 const { run } = useCommand();
@@ -62,42 +65,74 @@ function rowReady(target: EventTarget): Promise<void> | undefined {
   pointer.mark(id);
   return props.beforeMenu(id);
 }
-watch(() => props.selected, async (id) => {
-  if (pointer.takes(id) || !id) return; // every change read, a null one too, so the mark goes with it
-  await nextTick();
-  list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
-});
-
+watch(
+  () => props.selected,
+  async (id) => {
+    if (pointer.takes(id) || !id) return; // every change read, a null one too, so the mark goes with it
+    await nextTick();
+    list.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
+  },
+);
 </script>
 
 <template>
   <section class="trash" aria-label="Trash">
     <ScreenHeader title="Trash" icon="trash">
       <template #subtitle>{{ trashCountText(rows.length) }}</template>
-      <template #actions><CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{ label }}</CommandButton></template>
+      <template #actions
+        ><CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{
+          label
+        }}</CommandButton></template
+      >
     </ScreenHeader>
 
-    <ContextMenu label="Deleted task actions" :items="selected ? commands : []" :open="menuOpen" :before-menu="rowReady" @select="(id) => selected && run(id, { row: selected })" @closed="focus()" @toggled="(o) => emit('menu', o)">
-        <div ref="list" class="rows" role="listbox" aria-label="Deleted tasks" tabindex="0" :aria-activedescendant="selected ? rowId(selected) : undefined">
-          <div
-            v-for="r in rows"
-            :key="r.id"
-            :id="rowId(r.id)"
-            :data-id="r.id"
-            class="row"
-            role="option"
-            :aria-selected="r.id === selected ? 'true' : 'false'"
-            @click="selectByPointer(r.id), focus()"
-            @contextmenu="selectByPointer(r.id)"
+    <ContextMenu
+      label="Deleted task actions"
+      :items="selected ? commands : []"
+      :open="menuOpen"
+      :before-menu="rowReady"
+      @select="(id) => selected && run(id, { row: selected })"
+      @closed="focus()"
+      @toggled="(o) => emit('menu', o)"
+    >
+      <div
+        ref="list"
+        class="rows"
+        role="listbox"
+        aria-label="Deleted tasks"
+        tabindex="0"
+        :aria-activedescendant="selected ? rowId(selected) : undefined"
+      >
+        <div
+          v-for="r in rows"
+          :key="r.id"
+          :id="rowId(r.id)"
+          :data-id="r.id"
+          class="row"
+          role="option"
+          :aria-selected="r.id === selected ? 'true' : 'false'"
+          @click="(selectByPointer(r.id), focus())"
+          @contextmenu="selectByPointer(r.id)"
+        >
+          <span class="name"
+            ><span class="task-title">{{ r.title }}</span
+            ><span class="more">{{ spaced(trashSubtasksText(r.subtasks)) }}</span></span
           >
-            <span class="name"><span class="task-title">{{ r.title }}</span><span class="more">{{ spaced(trashSubtasksText(r.subtasks)) }}</span></span>
-            <span class="actions">
-              <CommandButton v-for="c in commands" :key="c.id" :command="c.id" :label="c.label" :row="r.id" class="button button-small">{{ c.label }}</CommandButton>
-            </span>
-            <span class="when">{{ r.when }}</span>
-          </div>
-          <div v-if="!rows.length" class="nothing">Nothing in the Trash</div>
+          <span class="actions">
+            <CommandButton
+              v-for="c in commands"
+              :key="c.id"
+              :command="c.id"
+              :label="c.label"
+              :row="r.id"
+              class="button button-small"
+              >{{ c.label }}</CommandButton
+            >
+          </span>
+          <span class="when">{{ r.when }}</span>
         </div>
+        <div v-if="!rows.length" class="nothing">Nothing in the Trash</div>
+      </div>
     </ContextMenu>
   </section>
 </template>

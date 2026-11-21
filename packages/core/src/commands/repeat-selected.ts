@@ -19,7 +19,11 @@ export interface RepeatSelected {
 }
 
 /** [UI-103] The live series of the one selected task, when it is a done occurrence. */
-function seriesOf(selection: readonly string[], rowOf: (id: string) => Readonly<Record<string, unknown>> | undefined, live: (id: string) => boolean): string | undefined {
+function seriesOf(
+  selection: readonly string[],
+  rowOf: (id: string) => Readonly<Record<string, unknown>> | undefined,
+  live: (id: string) => boolean,
+): string | undefined {
   const [id] = selection;
   const one = selection.length === 1 && id !== undefined ? rowOf(id) : undefined;
   const series = one && occurrenceSeries(one);
@@ -27,7 +31,11 @@ function seriesOf(selection: readonly string[], rowOf: (id: string) => Readonly<
 }
 
 /** [CMD-58] `RepeatSelected` over the selection, `rowOf` giving a loaded `tasks_v` row (raw or decoded). */
-export function repeatSelected(selection: readonly string[], rowOf: (id: string) => Readonly<Record<string, unknown>> | undefined, live: (id: string) => boolean): RepeatSelected {
+export function repeatSelected(
+  selection: readonly string[],
+  rowOf: (id: string) => Readonly<Record<string, unknown>> | undefined,
+  live: (id: string) => boolean,
+): RepeatSelected {
   let unknown = false;
   let anyDone = false;
   let anyRepeat = false;

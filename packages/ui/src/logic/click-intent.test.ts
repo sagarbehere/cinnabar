@@ -10,8 +10,13 @@ function list(selection: string[] = []) {
   const calls: string[] = [];
   const state = { selection, editing: false, menuOpen: false, phone: false, selecting: false };
   const intent = createClickIntent<string>({
-    timers, selection: () => state.selection, editing: () => state.editing, menuOpen: () => state.menuOpen, taskOf: (key) => key,
-    phone: () => state.phone, selecting: () => state.selecting,
+    timers,
+    selection: () => state.selection,
+    editing: () => state.editing,
+    menuOpen: () => state.menuOpen,
+    taskOf: (key) => key,
+    phone: () => state.phone,
+    selecting: () => state.selecting,
     select: (key, mode) => calls.push(`select ${key} ${mode}`),
     rename: (key) => calls.push(`rename ${key}`),
     openPane: () => calls.push('pane'),
@@ -21,12 +26,26 @@ function list(selection: string[] = []) {
   return { intent, timers, calls, state };
 }
 const at = { x: 10, y: 10 };
-const click = (key: string, o: Partial<RowClick> = {}): RowClick => ({ key, shift: false, toggle: false, onTitle: false, at, detail: 1, ...o });
+const click = (key: string, o: Partial<RowClick> = {}): RowClick => ({
+  key,
+  shift: false,
+  toggle: false,
+  onTitle: false,
+  at,
+  detail: 1,
+  ...o,
+});
 
 describe('a click on a row (R-154)', () => {
   it('[UI-55] a plain click selects just that task; ⇧ extends, ⌘ toggles (⌥ isn’t read, Q76)', () => {
     const { intent, calls } = list();
-    for (const c of [click('a'), click('b', { shift: true }), click('c', { toggle: true }), click('d', { shift: true, toggle: true })]) intent.click(c);
+    for (const c of [
+      click('a'),
+      click('b', { shift: true }),
+      click('c', { toggle: true }),
+      click('d', { shift: true, toggle: true }),
+    ])
+      intent.click(c);
     expect(calls).toEqual(['select a replace', 'select b extend', 'select c toggle', 'select d extend']);
   });
 
@@ -63,7 +82,12 @@ describe('a click on a row (R-154)', () => {
   });
 
   it('[UI-69] nothing else opens it: off the title, ⇧ or ⌘, an unselected task, one of several, while editing, a double-click, a key', () => {
-    type Case = { selection: string[]; click: RowClick; editing?: boolean; after?: (intent: ReturnType<typeof list>['intent']) => void };
+    type Case = {
+      selection: string[];
+      click: RowClick;
+      editing?: boolean;
+      after?: (intent: ReturnType<typeof list>['intent']) => void;
+    };
     const onTitle = click('a', { onTitle: true });
     const cases: Case[] = [
       { selection: ['a'], click: click('a') },
@@ -81,7 +105,10 @@ describe('a click on a row (R-154)', () => {
       l.intent.click(c.click);
       c.after?.(l.intent);
       l.timers.advance(DOUBLE_CLICK_MS);
-      expect(l.calls.filter((call) => call.startsWith('rename')), JSON.stringify(c)).toEqual([]);
+      expect(
+        l.calls.filter((call) => call.startsWith('rename')),
+        JSON.stringify(c),
+      ).toEqual([]);
     }
   });
 });

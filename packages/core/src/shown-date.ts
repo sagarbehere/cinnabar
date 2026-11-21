@@ -1,7 +1,16 @@
 // [UI-98] [DATA-48] How a date shows to the viewer: the one reader of a date's day and time for display (chips, panes),
 // so every place shows a fixed time on the same day and at the same time (ADR 200 decision 8). Editors (the picker, a
 // task's own fields in its row) show the stored date and time instead, naming the zone (`ownTimeZoneElsewhere`, D110).
-import { DATE_GROUPS, isDateField, isIsoDate, ownColumn, propertyDateGroup, type DateField, type FieldInfo, type IsoDate } from '@cinnabar/filter';
+import {
+  DATE_GROUPS,
+  isDateField,
+  isIsoDate,
+  ownColumn,
+  propertyDateGroup,
+  type DateField,
+  type FieldInfo,
+  type IsoDate,
+} from '@cinnabar/filter';
 import { isKnownZone, localDayTime } from './clock';
 
 /** [DATA-48] A date's day and its time of day there (`HH:MM`, or none): what a sort, the "At a time" section and a chip read of it (R-399). */
@@ -21,18 +30,22 @@ export type ShownField = DateField | { property: string };
 
 /** [PROP-27] A field's date to show: a built-in date, or a date property; undefined for any other field. */
 export const shownFieldOf = (f: Pick<FieldInfo, 'name' | 'type' | 'property'>): ShownField | undefined =>
-  (isDateField(f.name) ? f.name : f.type === 'date' && f.property ? { property: f.name } : undefined);
+  isDateField(f.name) ? f.name : f.type === 'date' && f.property ? { property: f.name } : undefined;
 
 /** The `tasks_v` columns of a shown date: its own and its group's. */
 const columnsOf = (f: ShownField): { name: string; time: string; zone?: string; at?: string } =>
-  (typeof f === 'string' ? { name: f, ...DATE_GROUPS[f] } : { name: f.property, ...propertyDateGroup(f.property) });
+  typeof f === 'string' ? { name: f, ...DATE_GROUPS[f] } : { name: f.property, ...propertyDateGroup(f.property) };
 
 /**
  * [UI-98] [DATA-48] A date of a `tasks_v` row (its effective columns, as core reads them) for a viewer in `timeZone`: a fixed
  * time (a due date's, a deadline's, a date property's, [PROP-27]) on its instant's local day and time; a floating do time as stored; a date without a time (or a fixed one whose
  * instant doesn't read) on its stored day. Null without a date.
  */
-export function shownDate(row: Readonly<Record<string, unknown>>, field: ShownField, timeZone: string): ShownDate | null {
+export function shownDate(
+  row: Readonly<Record<string, unknown>>,
+  field: ShownField,
+  timeZone: string,
+): ShownDate | null {
   const g = columnsOf(field);
   const date = row[g.name];
   if (typeof date !== 'string' || !isIsoDate(date)) return null;
@@ -55,7 +68,11 @@ export function shownDate(row: Readonly<Record<string, unknown>>, field: ShownFi
  * the row's own fields) shows the date and time as stored, which are that zone's, so it names the zone beside them.
  * Null for a floating do time, no own time, the viewer's zone, or a zone this device doesn't know.
  */
-export function ownTimeZoneElsewhere(row: Readonly<Record<string, unknown>>, field: ShownField, timeZone: string): string | null {
+export function ownTimeZoneElsewhere(
+  row: Readonly<Record<string, unknown>>,
+  field: ShownField,
+  timeZone: string,
+): string | null {
   const g = columnsOf(field);
   if (g.zone === undefined || typeof row[ownColumn(g.time)] !== 'string') return null;
   const zone = row[ownColumn(g.zone)];

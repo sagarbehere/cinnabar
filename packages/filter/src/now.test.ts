@@ -20,17 +20,42 @@ const at = (n: number, hhmm: string) => new Date(Date.parse(`${day(n)}T${hhmm}:0
 const atTokyo = (n: number, hhmm: string): CompileContext => ({ ...ctx, now: Date.parse(at(n, hhmm)) });
 
 /** A clock in New York, whose clocks change ([DATA-49]): its day starts and local times by Intl, as core's clock reads them. */
-const nyParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+const nyParts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/New_York',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 const nyLocal = (instant: string) => {
   const p = Object.fromEntries(nyParts.formatToParts(Date.parse(instant)).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
 };
 const NEW_YORK: CompileContext = {
-  ...ctx, localDateTime: nyLocal,
-  dayStart: (d) => [4, 5].map((h) => new Date(Date.parse(`${d}T0${h}:00:00.000Z`)).toISOString()).find((i) => nyLocal(i) === `${d} 00:00`) as string,
+  ...ctx,
+  localDateTime: nyLocal,
+  dayStart: (d) =>
+    [4, 5]
+      .map((h) => new Date(Date.parse(`${d}T0${h}:00:00.000Z`)).toISOString())
+      .find((i) => nyLocal(i) === `${d} 00:00`) as string,
 };
 
-const COLUMNS = ['id', 'status', 'due_date', 'due_at', 'do_date', 'do_time', 'deadline', 'deadline_at', 'completed_at', 'created_at', 'started', 'started__at'];
+const COLUMNS = [
+  'id',
+  'status',
+  'due_date',
+  'due_at',
+  'do_date',
+  'do_time',
+  'deadline',
+  'deadline_at',
+  'completed_at',
+  'created_at',
+  'started',
+  'started__at',
+];
 const ROWS: TaskRow[] = [
   { id: 'a', status: 'open', due_date: day(0), due_at: at(0, '10:29') }, // a fixed time: 10:29
   { id: 'b', status: 'open', due_date: day(0), due_at: at(0, '10:30') },
@@ -53,7 +78,10 @@ const ROWS: TaskRow[] = [
 function tableOf(rows: readonly TaskRow[]): Database.Database {
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE tasks_v (${COLUMNS.map(quoteIdent).join(', ')})`);
-  for (const r of rows) db.prepare(`INSERT INTO tasks_v VALUES (${COLUMNS.map(() => '?').join(', ')})`).run(...COLUMNS.map((c) => r[c] ?? null));
+  for (const r of rows)
+    db.prepare(`INSERT INTO tasks_v VALUES (${COLUMNS.map(() => '?').join(', ')})`).run(
+      ...COLUMNS.map((c) => r[c] ?? null),
+    );
   return db;
 }
 let db: Database.Database;
@@ -62,8 +90,15 @@ beforeAll(() => void (db = tableOf(ROWS)));
 /** The ids a filter matches among `rows` (in `table`) at the context's moment: the compiled SQL's, checked against the reference evaluator's ([FILT-13]). */
 function agreed(table: Database.Database, rows: readonly TaskRow[], f: Filter, time: CompileContext): string[] {
   const { sql, params } = compileFilter(f, time);
-  const compiled = (table.prepare(`SELECT id FROM tasks_v WHERE ${sql} ORDER BY id`).all(...params) as { id: string }[]).map((r) => r.id);
-  expect(compiled, JSON.stringify(f)).toEqual(rows.filter((r) => evaluateFilter(f, r, time)).map((r) => r.id).sort());
+  const compiled = (
+    table.prepare(`SELECT id FROM tasks_v WHERE ${sql} ORDER BY id`).all(...params) as { id: string }[]
+  ).map((r) => r.id);
+  expect(compiled, JSON.stringify(f)).toEqual(
+    rows
+      .filter((r) => evaluateFilter(f, r, time))
+      .map((r) => r.id)
+      .sort(),
+  );
   return compiled;
 }
 
@@ -134,34 +169,79 @@ describe('now in a filter (ADR 200 decision 11)', () => {
 
   it('[FILT-23] D120: at a change of the clocks, a span on a floating do time is never shorter on the clock than its hours', () => {
     // New York: the clocks go back at 02:00 EDT on 1 November 2026 (01:30 happens twice) and forward at 02:00 EST on 8 March.
-    const rows: TaskRow[] = ['2026-11-01 01:30', '2026-11-01 01:45', '2026-11-01 02:15', '2026-11-01 02:45', '2026-03-08 03:00', '2026-03-08 03:45', '2026-11-01 00:45']
-      .map((local, i) => ({ id: `n${i}`, status: 'open', do_date: local.slice(0, 10), do_time: local.slice(11) }));
+    const rows: TaskRow[] = [
+      '2026-11-01 01:30',
+      '2026-11-01 01:45',
+      '2026-11-01 02:15',
+      '2026-11-01 02:45',
+      '2026-03-08 03:00',
+      '2026-03-08 03:45',
+      '2026-11-01 00:45',
+    ].map((local, i) => ({ id: `n${i}`, status: 'open', do_date: local.slice(0, 10), do_time: local.slice(11) }));
     const table = tableOf(rows);
-    expect(agreed(table, rows, filter('do within next 1h'), { ...NEW_YORK, now: Date.parse('2026-11-01T05:30:00.000Z') })).toEqual(['n0', 'n1', 'n2']); // 01:30 EDT: to 02:30
-    expect(agreed(table, rows, filter('do within past 1h'), { ...NEW_YORK, now: Date.parse('2026-11-01T06:30:00.000Z') })).toEqual(['n6']); // 01:30 EST: from 00:30 to now's 01:30, not after it
-    expect(agreed(table, rows, filter('do within next 1h'), { ...NEW_YORK, now: Date.parse('2026-03-08T06:30:00.000Z') })).toEqual(['n4']); // 01:30 EST: to 03:30 EDT
-    expect(agreed(table, rows, filter('do within past 1h'), { ...NEW_YORK, now: Date.parse('2026-03-08T07:30:00.000Z') })).toEqual(['n4']); // 03:30 EDT: from 01:30 EST, the real start
+    expect(
+      agreed(table, rows, filter('do within next 1h'), { ...NEW_YORK, now: Date.parse('2026-11-01T05:30:00.000Z') }),
+    ).toEqual(['n0', 'n1', 'n2']); // 01:30 EDT: to 02:30
+    expect(
+      agreed(table, rows, filter('do within past 1h'), { ...NEW_YORK, now: Date.parse('2026-11-01T06:30:00.000Z') }),
+    ).toEqual(['n6']); // 01:30 EST: from 00:30 to now's 01:30, not after it
+    expect(
+      agreed(table, rows, filter('do within next 1h'), { ...NEW_YORK, now: Date.parse('2026-03-08T06:30:00.000Z') }),
+    ).toEqual(['n4']); // 01:30 EST: to 03:30 EDT
+    expect(
+      agreed(table, rows, filter('do within past 1h'), { ...NEW_YORK, now: Date.parse('2026-03-08T07:30:00.000Z') }),
+    ).toEqual(['n4']); // 03:30 EDT: from 01:30 EST, the real start
   });
 
   it('[FILT-13] [FILT-22] [FILT-23] at any moment, SQL and the reference evaluator agree on every condition on now', () => {
     const NOW_OPS = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'] as const;
     const field = fc.constantFrom('due_date', 'do_date', 'deadline', 'completed_at', 'started');
     const onNow = fc.oneof(
-      fc.tuple(field, fc.constantFrom(...NOW_OPS), fc.integer({ min: -3000, max: 3000 })).map(([f, op, nowMinutes]): Filter => ({ field: f, op, value: { rel: nowMinutes ? { nowMinutes } : 'now' } })),
-      fc.tuple(field, fc.boolean(), fc.integer({ min: 1, max: 48 })).map(([f, next, h]): Filter => ({ field: f, op: 'within', value: { rel: next ? { nextHours: h } : { pastHours: h } } })),
+      fc
+        .tuple(field, fc.constantFrom(...NOW_OPS), fc.integer({ min: -3000, max: 3000 }))
+        .map(([f, op, nowMinutes]): Filter => ({ field: f, op, value: { rel: nowMinutes ? { nowMinutes } : 'now' } })),
+      fc.tuple(field, fc.boolean(), fc.integer({ min: 1, max: 48 })).map(([f, next, h]): Filter => ({
+        field: f,
+        op: 'within',
+        value: { rel: next ? { nextHours: h } : { pastHours: h } },
+      })),
     );
-    const dst: TaskRow[] = ['2026-11-01 00:59', '2026-11-01 01:30', '2026-11-01 02:00', '2026-03-08 01:59', '2026-03-08 03:00']
-      .map((local, i) => ({ id: `n${i}`, status: 'open', do_date: local.slice(0, 10), do_time: local.slice(11), due_date: local.slice(0, 10) }));
+    const dst: TaskRow[] = [
+      '2026-11-01 00:59',
+      '2026-11-01 01:30',
+      '2026-11-01 02:00',
+      '2026-03-08 01:59',
+      '2026-03-08 03:00',
+    ].map((local, i) => ({
+      id: `n${i}`,
+      status: 'open',
+      do_date: local.slice(0, 10),
+      do_time: local.slice(11),
+      due_date: local.slice(0, 10),
+    }));
     const dstTable = tableOf(dst);
-    const minutes = (from: string, span: number) => fc.integer({ min: 0, max: span }).map((m) => Date.parse(from) + m * 60_000 + (m % 7) * 1_000);
-    fc.assert(fc.property(onNow, minutes(at(-2, '00:00'), 5 * 1440), (f, now) => void agreed(db, ROWS, f, { ...ctx, now })), { numRuns: 400 });
+    const minutes = (from: string, span: number) =>
+      fc.integer({ min: 0, max: span }).map((m) => Date.parse(from) + m * 60_000 + (m % 7) * 1_000);
+    fc.assert(
+      fc.property(onNow, minutes(at(-2, '00:00'), 5 * 1440), (f, now) => void agreed(db, ROWS, f, { ...ctx, now })),
+      { numRuns: 400 },
+    );
     for (const from of ['2026-11-01T03:00:00.000Z', '2026-03-08T05:00:00.000Z']) {
-      fc.assert(fc.property(onNow, minutes(from, 300), (f, now) => void agreed(dstTable, dst, f, { ...NEW_YORK, now })), { numRuns: 200 });
+      fc.assert(
+        fc.property(onNow, minutes(from, 300), (f, now) => void agreed(dstTable, dst, f, { ...NEW_YORK, now })),
+        { numRuns: 200 },
+      );
     }
   });
 
   it('[FILT-22] the text: now, now+3h, now-90m and the spans read back as written; a text "now" is quoted', () => {
-    for (const text of ['due < now', 'due >= now+3h', 'do <= now-90m', 'due within next 3h', 'completed within past 24h']) {
+    for (const text of [
+      'due < now',
+      'due >= now+3h',
+      'do <= now-90m',
+      'due within next 3h',
+      'completed within past 24h',
+    ]) {
       expect(formatFilter(filter(text), schema)).toBe(text);
     }
     expect(formatFilter(filter('due < now+120m'), schema)).toBe('due < now+2h');
@@ -171,7 +251,11 @@ describe('now in a filter (ADR 200 decision 11)', () => {
   });
 
   it('[FILT-22] [UI-20] the view editor’s value box reads now and spans of hours, and shows them as typed (ADR 119)', () => {
-    for (const [op, text] of [['lt', 'now+2h'], ['gte', 'now'], ['within', 'next 3h']] as const) {
+    for (const [op, text] of [
+      ['lt', 'now+2h'],
+      ['gte', 'now'],
+      ['within', 'next 3h'],
+    ] as const) {
       const r = readConditionValue(schema, 'due_date', op, text);
       if (!r.ok) throw new Error(r.error);
       expect(formatConditionValue(r.condition, schema)).toBe(text);
@@ -191,11 +275,23 @@ describe('now in a filter (ADR 200 decision 11)', () => {
   });
 
   it('[FILT-22] [PROP-12] R-403: a stored span or shift with two keys is no span: the view needs repair, not each reader taking another key', () => {
-    for (const rel of [{ nextHours: 3, pastDays: 2 }, { pastDays: 2, nextHours: 0.5 }]) {
-      expect(validateFilter({ field: 'due_date', op: 'within', value: { rel } } as Filter, schema), JSON.stringify(rel)).toEqual([{ message: expect.stringMatching(/needs a range/) }]);
+    for (const rel of [
+      { nextHours: 3, pastDays: 2 },
+      { pastDays: 2, nextHours: 0.5 },
+    ]) {
+      expect(
+        validateFilter({ field: 'due_date', op: 'within', value: { rel } } as Filter, schema),
+        JSON.stringify(rel),
+      ).toEqual([{ message: expect.stringMatching(/needs a range/) }]);
     }
-    for (const rel of [{ offsetDays: 1, nowMinutes: 5 }, { nowMinutes: 5, offsetDays: 1 }]) {
-      expect(validateFilter({ field: 'due_date', op: 'lt', value: { rel } } as Filter, schema), JSON.stringify(rel)).toEqual([{ message: expect.stringMatching(/needs a date/) }]);
+    for (const rel of [
+      { offsetDays: 1, nowMinutes: 5 },
+      { nowMinutes: 5, offsetDays: 1 },
+    ]) {
+      expect(
+        validateFilter({ field: 'due_date', op: 'lt', value: { rel } } as Filter, schema),
+        JSON.stringify(rel),
+      ).toEqual([{ message: expect.stringMatching(/needs a date/) }]);
     }
   });
 
@@ -206,11 +302,26 @@ describe('now in a filter (ADR 200 decision 11)', () => {
   });
 
   it('[INV-27] D119: a condition on now the task doesn’t meet is uninvertible; one it meets changes nothing', () => {
-    const task = (over: Partial<TaskRow>): TaskRow => ({ id: 'tx', status: 'open', parent_id: null, ancestor_ids: [], depth: 0, tags: [], ...over });
-    for (const text of ['due < now', 'due > now', 'due within next 3h']) expect(invertFilter(filter(text), task({}), invertCtx), text).toMatchObject({ ok: false });
-    expect(invertFilter(filter('due <= now'), task({}), invertCtx)).toEqual({ ok: false, reason: expect.stringMatching(/Now moves/) });
+    const task = (over: Partial<TaskRow>): TaskRow => ({
+      id: 'tx',
+      status: 'open',
+      parent_id: null,
+      ancestor_ids: [],
+      depth: 0,
+      tags: [],
+      ...over,
+    });
+    for (const text of ['due < now', 'due > now', 'due within next 3h'])
+      expect(invertFilter(filter(text), task({}), invertCtx), text).toMatchObject({ ok: false });
+    expect(invertFilter(filter('due <= now'), task({}), invertCtx)).toEqual({
+      ok: false,
+      reason: expect.stringMatching(/Now moves/),
+    });
     const overdue = task({ due_date: day(-7) });
-    expect(invertFilter(filter('due < now & #work'), overdue, invertCtx)).toEqual({ ok: true, changes: [{ field: 'tags', action: 'add', value: 'work' }] });
+    expect(invertFilter(filter('due < now & #work'), overdue, invertCtx)).toEqual({
+      ok: true,
+      changes: [{ field: 'tags', action: 'add', value: 'work' }],
+    });
   });
 
   it('[UI-100] [FILT-22] namesNow: a condition on now or a span of hours, or raw SQL’s :now outside quotes', () => {

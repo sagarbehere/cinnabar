@@ -17,7 +17,9 @@ export interface ExportFile {
 /** [EXP-05] Tasks deleted forever ([DATA-37]) and their tags and values stay out of an export. */
 const EXPORTED: Partial<Record<TableName, string>> = {
   task: `WHERE NOT (${taskIs('gone')})`,
-  ...Object.fromEntries(TASK_ROW_TABLES.map((t) => [t, `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`])), // R-412: every table of a task's rows
+  ...Object.fromEntries(
+    TASK_ROW_TABLES.map((t) => [t, `WHERE task_id NOT IN (SELECT id FROM task WHERE ${taskIs('gone')})`]),
+  ), // R-412: every table of a task's rows
 };
 
 /** [EXP-01] The export file's name: its format and the day, `cinnabar-export-2026-09-27.json`. */
@@ -30,7 +32,10 @@ export const exportFileName = (today: string): string => `${EXPORT_FORMAT}-${tod
 export async function exportData(ctx: CoreContext): Promise<ExportFile> {
   const tables: ExportFile['tables'] = {};
   for (const table of SYNCED_TABLES) {
-    const rows = await ctx.storage.query({ sql: `SELECT * FROM ${table} ${EXPORTED[table] ?? ''} ORDER BY id`, params: [] });
+    const rows = await ctx.storage.query({
+      sql: `SELECT * FROM ${table} ${EXPORTED[table] ?? ''} ORDER BY id`,
+      params: [],
+    });
     const local = ctx.storage.columns.localOnly; // ADR 057: the storage names its own columns
     tables[table] = rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !local.includes(k))));
   }
@@ -65,10 +70,13 @@ export function importProblem(e: unknown): unknown {
 }
 
 /** [EXP-08] A file that isn't an export this version reads: not JSON, another app's format, a later format version, or tables of another shape. */
-export const notAnExport = (): CoreError => new CoreError('This isn’t an export from this app (or it’s from a newer version).');
+export const notAnExport = (): CoreError =>
+  new CoreError('This isn’t an export from this app (or it’s from a newer version).');
 
 /** [EXP-08] A file with tables this version doesn't know (R-173): refused before anything is checked or written. */
 export const unknownTables = (tables: readonly string[]): CoreError => newerVersion('tables', tables);
 
 const newerVersion = (what: 'fields' | 'tables', names: readonly string[]) =>
-  new CoreError(`This file was exported by a newer version of ${APP_DISPLAY_NAME} (it has ${what} this version doesn’t know: ${names.join(', ')}). Update the app, then import again.`);
+  new CoreError(
+    `This file was exported by a newer version of ${APP_DISPLAY_NAME} (it has ${what} this version doesn’t know: ${names.join(', ')}). Update the app, then import again.`,
+  );

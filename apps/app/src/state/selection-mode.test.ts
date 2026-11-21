@@ -6,7 +6,10 @@ import { inboxWith, memoryHistory } from './testing';
 async function phoneInbox(titles: string[]) {
   const history = memoryHistory();
   let arrangementChanged: (phone: boolean) => void = () => undefined;
-  const made = await inboxWith(titles, { arrangement: { phone: () => true, follow: (listener) => void (arrangementChanged = listener) }, history: history.host });
+  const made = await inboxWith(titles, {
+    arrangement: { phone: () => true, follow: (listener) => void (arrangementChanged = listener) },
+    history: history.host,
+  });
   const settle = async () => {
     for (let i = 0; i < 10; i++) {
       await Promise.resolve();
@@ -56,7 +59,11 @@ describe('the selection mode on the phone (D80)', () => {
     await store.idle();
     await store.runSelectionBar('task.toggleComplete');
     await settle();
-    expect([store.state.selecting, store.state.selection, store.state.toast?.message]).toEqual([false, [], 'Completed 2 tasks']);
+    expect([store.state.selecting, store.state.selection, store.state.toast?.message]).toEqual([
+      false,
+      [],
+      'Completed 2 tasks',
+    ]);
     await store.run('selection.start');
     await store.run('view.jump.2');
     expect(store.state.selecting).toBe(false);
@@ -154,7 +161,11 @@ describe('the selection mode on the phone (D80)', () => {
     await store.run('palette.open');
     await store.onPick({ kind: 'task', id: ids[1]! });
     await settle();
-    expect([store.state.selecting, store.state.selection, store.phoneTop.value]).toEqual([false, ids.slice(1, 2), 'detail']);
+    expect([store.state.selecting, store.state.selection, store.phoneTop.value]).toEqual([
+      false,
+      ids.slice(1, 2),
+      'detail',
+    ]);
   });
   it('[UI-85] [CMD-26] the bar says Reopen when every selected task is done, as the pane for several does (R-289)', async () => {
     const { store, core, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel']);
@@ -167,7 +178,8 @@ describe('the selection mode on the phone (D80)', () => {
     await settle();
     const label = () => store.selectionBar.value.find((i) => i.id === 'task.toggleComplete')?.label;
     expect(label()).toBe('Complete');
-    for (const id of ids) await writtenElsewhere(core, 'task', id, { status: 'done', completed_at: '2026-10-30T09:00:00.000Z' });
+    for (const id of ids)
+      await writtenElsewhere(core, 'task', id, { status: 'done', completed_at: '2026-10-30T09:00:00.000Z' });
     await settle();
     expect([store.state.selection.length, label()]).toEqual([2, 'Reopen']);
   });
@@ -179,7 +191,11 @@ describe('the selection mode on the phone (D80)', () => {
     await settle();
     await store.runSelectionBar('task.moveTo');
     await settle();
-    expect([store.state.picker?.kind, store.state.selecting, store.state.selection]).toEqual(['move', true, ids.slice(0, 1)]);
+    expect([store.state.picker?.kind, store.state.selecting, store.state.selection]).toEqual([
+      'move',
+      true,
+      ids.slice(0, 1),
+    ]);
     await store.runKey('Escape');
     await settle();
     expect([store.state.picker, store.state.selecting, store.state.selection]).toEqual([null, true, ids.slice(0, 1)]);
@@ -211,4 +227,3 @@ describe('the selection mode on the phone (D80)', () => {
     expect([store.state.selecting, store.state.selection]).toEqual([false, []]);
   });
 });
-

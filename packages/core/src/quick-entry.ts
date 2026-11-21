@@ -57,7 +57,8 @@ function slashField(s: Scan, i: number): { f: Scan['fields'][number]; next: numb
       const parts = name.toLowerCase().trim().split(/\s+/);
       if (i + parts.length > s.tokens.length) continue;
       const said = [first.word.slice(1), ...s.tokens.slice(i + 1, i + parts.length).map((t) => t.word)];
-      if (said.join(' ') === parts.join(' ') && (!best || i + parts.length > best.next)) best = { f, next: i + parts.length };
+      if (said.join(' ') === parts.join(' ') && (!best || i + parts.length > best.next))
+        best = { f, next: i + parts.length };
     }
   }
   return best;
@@ -75,15 +76,20 @@ function markerAt(s: Scan, i: number): Piece | undefined {
   const { f } = named;
   const rest = { i: named.next, stop: s.tokens.length, exact: false };
   const value = f.kind === 'repeat' ? readRepeatValue(s, rest) : readValue(s, f, rest); // [CMD-60]
-  let read = f.kind === 'yes' ? { value: true, next: named.next } : value ?? (f.kind === 'boolean' ? { value: true, next: named.next } : undefined);
+  let read =
+    f.kind === 'yes'
+      ? { value: true, next: named.next }
+      : (value ?? (f.kind === 'boolean' ? { value: true, next: named.next } : undefined));
   if (read && isLiteral(s, i, read.next)) read = undefined;
-  return read ? { i, j: read.next, field: f.key, value: read.value, counts: true } : { i, j: named.next, field: f.key, value: undefined, counts: false };
+  return read
+    ? { i, j: read.next, field: f.key, value: read.value, counts: true }
+    : { i, j: named.next, field: f.key, value: undefined, counts: false };
 }
 
 /** [CMD-37] Stage one: the markers anywhere in the text, left to right. */
 export function markers(s: Scan): Piece[] {
   const out: Piece[] = [];
-  for (let i = 0; i < s.tokens.length; ) {
+  for (let i = 0; i < s.tokens.length;) {
     const m = markerAt(s, i);
     if (m) out.push(m);
     i = m ? m.j : i + 1;
@@ -103,7 +109,8 @@ function setValue(s: Scan, values: QuickValues, p: Piece): void {
   } else if (kind === 'date') {
     const { date, time } = p.value as TypedDate; // [PROP-27] a date property's: a time typed is set in the clock's zone when written
     values.props[p.field] = time === null ? date : dateEditValue({ date, time });
-  } else if (kind === 'repeat') values.repeat = p.value as NewRepeat; // [CMD-60]
+  } else if (kind === 'repeat')
+    values.repeat = p.value as NewRepeat; // [CMD-60]
   else if (isFlagField(p.field)) values[p.field] = true;
   else if (kind === 'multi_select') {
     const had = (values.props[p.field] as string[] | undefined) ?? [];
@@ -112,7 +119,10 @@ function setValue(s: Scan, values: QuickValues, p: Piece): void {
 }
 
 /** [CMD-36] [UI-68] Stage three: the values, the spans (tinted; an unfinished `/field` too) and the title left. */
-export function assemble(s: Scan, pieces: { marked: readonly Piece[]; end: readonly Piece[]; counted: ReadonlySet<Piece> }): QuickEntry {
+export function assemble(
+  s: Scan,
+  pieces: { marked: readonly Piece[]; end: readonly Piece[]; counted: ReadonlySet<Piece> },
+): QuickEntry {
   const values: QuickValues = { tags: [], props: {} };
   const spans: QuickSpan[] = [];
   const used = new Set<number>();
@@ -124,7 +134,10 @@ export function assemble(s: Scan, pieces: { marked: readonly Piece[]; end: reado
     for (let k = p.i; k < p.j; k++) used.add(k);
     setValue(s, values, p);
   }
-  let title = s.tokens.filter((_, k) => !used.has(k)).map((t) => s.text.slice(t.start, t.end)).join(' ');
+  let title = s.tokens
+    .filter((_, k) => !used.has(k))
+    .map((t) => s.text.slice(t.start, t.end))
+    .join(' ');
   if (pieces.end.length > 0) title = title.replace(/,$/, '');
   return { title: title.trim(), values, spans };
 }

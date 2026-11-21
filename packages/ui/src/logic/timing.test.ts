@@ -13,7 +13,8 @@ describe('a job run while the page is shown (R-306)', () => {
     const base = { timers, life, everyMs, run: () => void runs.push(now) };
     const job = whileShown(base);
     return {
-      job, runs,
+      job,
+      runs,
       advance: (ms: number) => ((now += ms), timers.advance(ms)),
       show: life.show,
       hide: life.hide,

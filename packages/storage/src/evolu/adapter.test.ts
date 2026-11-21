@@ -18,7 +18,11 @@ function fakeEvolu() {
   const store = (initial: unknown) => {
     let value = initial;
     const listeners: (() => void)[] = [];
-    return { get: () => value, subscribe: (l: () => void) => (listeners.push(l), () => void listeners.splice(listeners.indexOf(l), 1)), set: (v: unknown) => ((value = v), listeners.forEach((l) => l())) };
+    return {
+      get: () => value,
+      subscribe: (l: () => void) => (listeners.push(l), () => void listeners.splice(listeners.indexOf(l), 1)),
+      set: (v: unknown) => ((value = v), listeners.forEach((l) => l())),
+    };
   };
   const errors = store(null);
   const refusal = store(null);
@@ -35,7 +39,12 @@ function fakeEvolu() {
   };
 }
 
-const task = (c: string) => ({ type: 'upsert' as const, table: 'task' as const, id: c.repeat(22), values: { title: c } });
+const task = (c: string) => ({
+  type: 'upsert' as const,
+  table: 'task' as const,
+  id: c.repeat(22),
+  values: { title: c },
+});
 
 describe('a write Evolu fails to store (R-141)', () => {
   it('[UI-73] a write still waiting when the read after an error is answered is rejected with StorageWriteError, mutate and localState.set alike', async () => {
@@ -43,7 +52,10 @@ describe('a write Evolu fails to store (R-141)', () => {
     const write = f.storage.adapter.mutate([task('a')]);
     const set = f.storage.localState.set('lastView', 'v');
     const cause = { type: 'UnknownError', error: 'disk full' };
-    const checked = Promise.all([expect(write).rejects.toMatchObject({ constructor: StorageWriteError, cause }), expect(set).rejects.toBeInstanceOf(StorageWriteError)]);
+    const checked = Promise.all([
+      expect(write).rejects.toMatchObject({ constructor: StorageWriteError, cause }),
+      expect(set).rejects.toBeInstanceOf(StorageWriteError),
+    ]);
     f.fail(cause);
     await f.answerReads();
     await checked;
@@ -59,7 +71,7 @@ describe('a write Evolu fails to store (R-141)', () => {
     await expect(write).resolves.toBeUndefined();
   });
 
-  it('[UI-73] an error that isn\'t the write\'s (a sync\'s, another tab\'s) rejects nothing: the write completes before the read after it', async () => {
+  it("[UI-73] an error that isn't the write's (a sync's, another tab's) rejects nothing: the write completes before the read after it", async () => {
     const f = fakeEvolu();
     const write = f.storage.adapter.mutate([task('a')]);
     f.fail({ type: 'UnknownError', error: 'a sync message' });
@@ -79,7 +91,7 @@ describe('a write Evolu fails to store (R-141)', () => {
     await checked;
   });
 
-  it('[UI-73] a write issued after the error isn\'t judged by it; nor is one completed before', async () => {
+  it("[UI-73] a write issued after the error isn't judged by it; nor is one completed before", async () => {
     const f = fakeEvolu();
     const done = f.storage.adapter.mutate([task('a')]);
     f.completeWrites();

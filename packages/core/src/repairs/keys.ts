@@ -67,9 +67,11 @@ export async function repairDuplicateKeys(ctx: CoreContext): Promise<KeyRepair[]
 
 /** [DATA-39] The toast's sentence for each key a pass repaired, joined (ADR 087 decision 2). */
 export function keyRepairText(repairs: readonly KeyRepair[]): string {
-  return repairs.map((r) => {
-    const keys = r.renamed.map((p) => `“${p.key}”`);
-    if (keys.length === 1) return `Two devices each made a property “${r.key}”. One is now ${keys[0]}.`;
-    return `${keys.length + 1} devices each made a property “${r.key}”. The others are now ${listText(keys)}.`;
-  }).join(' ');
+  return repairs
+    .map((r) => {
+      const keys = r.renamed.map((p) => `“${p.key}”`);
+      if (keys.length === 1) return `Two devices each made a property “${r.key}”. One is now ${keys[0]}.`;
+      return `${keys.length + 1} devices each made a property “${r.key}”. The others are now ${listText(keys)}.`;
+    })
+    .join(' ');
 }

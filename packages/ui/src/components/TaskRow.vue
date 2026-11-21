@@ -109,10 +109,19 @@ const editKeys = bindKeys(ROW_EDITOR_KEYS, {
     emit('cancel-rename');
   },
 });
-useFieldKeys('row-editor', () => field.value?.$el as Element | undefined, editKeys, () => props.editing);
+useFieldKeys(
+  'row-editor',
+  () => field.value?.$el as Element | undefined,
+  editKeys,
+  () => props.editing,
+);
 // [CMD-44] A press elsewhere saves, as the blur below does: iOS sends none at a tap on empty space.
 const editor = ref<HTMLElement>();
-usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.contains(el), () => finish('blur'));
+usePressOutside(
+  () => props.editing && !!props.quick,
+  (el) => !!editor.value?.contains(el),
+  () => finish('blur'),
+);
 </script>
 
 <template>
@@ -121,7 +130,14 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
     :data-task="taskOfKey(id)"
     role="treeitem"
     class="row"
-    :class="{ selected, active, dimmed, leaving: linger !== undefined, 'join-above': joinAbove, 'join-below': joinBelow }"
+    :class="{
+      selected,
+      active,
+      dimmed,
+      leaving: linger !== undefined,
+      'join-above': joinAbove,
+      'join-below': joinBelow,
+    }"
     :aria-level="depth + 1"
     :aria-description="parentTitle ? `Subtask of ${parentTitle}` : undefined"
     :aria-selected="selected"
@@ -135,27 +151,40 @@ usePressOutside(() => props.editing && !!props.quick, (el) => !!editor.value?.co
       <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" :row="id" />
     </span>
     <span v-if="parentTitle" class="sub-hint cell" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
-    <span class="box cell"><Checkbox :status="status" :label="`Complete ${title ?? 'task'}`" :row="id" guard :inert="selecting" :held="held" /></span>
+    <span class="box cell"
+      ><Checkbox
+        :status="status"
+        :label="`Complete ${title ?? 'task'}`"
+        :row="id"
+        guard
+        :inert="selecting"
+        :held="held"
+    /></span>
     <!-- [UI-56] The title and what follows it; in a narrow list the chips wrap under the title. -->
     <span class="body">
       <!-- Clicks inside the editor edit text; they don't select, open or drag the row. -->
-      <span v-if="editing && quick" ref="editor" class="editing" @click.stop @dblclick.stop @pointerdown.stop @focusout="finish('blur')">
-        <EntryField
-          ref="field"
-          v-model="draft"
-          label="Title"
-          :saved="saved"
-          :own="own"
-          v-bind="quick"
-        />
+      <span
+        v-if="editing && quick"
+        ref="editor"
+        class="editing"
+        @click.stop
+        @dblclick.stop
+        @pointerdown.stop
+        @focusout="finish('blur')"
+      >
+        <EntryField ref="field" v-model="draft" label="Title" :saved="saved" :own="own" v-bind="quick" />
       </span>
       <span v-else class="title" :class="{ parent: hasChildren }">{{ title ?? '…' }}</span>
       <span v-if="badge" class="badge cell">{{ badge }}</span>
       <span v-if="linger" class="destination cell">→ {{ linger.destination }}</span>
       <span v-if="!editing" class="spacer" />
-      <span v-if="chips.length && !editing" class="chips cell"><Chip v-for="(c, i) in chips" :key="i" :chip="c" :plain="plainTags" /></span>
+      <span v-if="chips.length && !editing" class="chips cell"
+        ><Chip v-for="(c, i) in chips" :key="i" :chip="c" :plain="plainTags"
+      /></span>
     </span>
-    <span v-if="linger" class="cell"><LingerRing :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs" /></span>
+    <span v-if="linger" class="cell"
+      ><LingerRing :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs"
+    /></span>
   </div>
 </template>
 

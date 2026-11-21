@@ -30,7 +30,8 @@ export function addTagCommands(add: Add): void {
       let result = { renamed: true } as RenamedTag;
       await undoable(ctx, label, async (tx) => void (result = await renameTag(tx, ctx.core, { from, to, merge })));
       // ADR 077 R10: the tag appeared after the panel offered a plain rename (from sync); nothing was written.
-      if ('needsConfirmation' in result) throw new CoreError(`#${result.needsConfirmation.into} exists now. Press Merge to merge into it.`);
+      if ('needsConfirmation' in result)
+        throw new CoreError(`#${result.needsConfirmation.into} exists now. Press Merge to merge into it.`);
     },
   });
   add({
@@ -50,4 +51,5 @@ export const tagUsageText = (usage: { tasks: number; done: number }): string =>
   `${plural(usage.tasks, 'task', 'tasks')}${usage.done ? `, ${usage.done} of them done` : ''}`;
 
 /** [UI-65] The Delete box's confirming button: "Delete #work from 5 tasks". */
-export const deleteTagTitle = (tag: string, tasks: number): string => `Delete #${tag} from ${plural(tasks, 'task', 'tasks')}`;
+export const deleteTagTitle = (tag: string, tasks: number): string =>
+  `Delete #${tag} from ${plural(tasks, 'task', 'tasks')}`;

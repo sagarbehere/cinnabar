@@ -57,17 +57,58 @@ export function builderBack(s: OverlayState): void {
 }
 
 /** A screen in the list's place: Back over the view editor asks first (`phone-history.ts`, [UI-67]). */
-export const SCREEN_OVERLAY: Overlay = { name: 'screen', isOpen: (s) => s.screen !== 'list', close: (_, closeScreen) => closeScreen(), takesTyped: false };
+export const SCREEN_OVERLAY: Overlay = {
+  name: 'screen',
+  isOpen: (s) => s.screen !== 'list',
+  close: (_, closeScreen) => closeScreen(),
+  takesTyped: false,
+};
 
 /** Innermost first: a question over everything, a picker over a screen, a screen over the list's own. */
 export const OVERLAYS: readonly Overlay[] = [
   // [UI-67] over the view editor; Esc keeps editing
-  { name: 'discard question', isOpen: (s) => s.editor?.leaving != null, close: (s) => void (s.editor && (s.editor.leaving = null)), takesTyped: true, holds: 'question' },
-  { name: 'erase question', isOpen: (s) => s.eraseAsk, close: (s) => void (s.eraseAsk = false), takesTyped: true, holds: 'question' }, // [UI-93]
-  { name: 'remove-sync question', isOpen: (s) => s.sync.removeAsk, close: (s) => void (s.sync.removeAsk = false), takesTyped: true, holds: 'question' }, // [UI-79]
-  { name: 'add a device', isOpen: (s) => s.sync.addDevice !== null && s.sync.relay !== null, close: (s) => void (s.sync.addDevice = null), takesTyped: true, holds: 'question' }, // [UI-80]
-  { name: 'sync dialog', isOpen: (s) => s.sync.dialog !== null, close: (s) => void (s.sync.dialog = null), takesTyped: true, holds: 'question' }, // [UI-23]
-  { name: 'text size panel', isOpen: (s) => s.textSizePanel, close: (s) => void (s.textSizePanel = false), takesTyped: true, holds: 'question' }, // [UI-94]
+  {
+    name: 'discard question',
+    isOpen: (s) => s.editor?.leaving != null,
+    close: (s) => void (s.editor && (s.editor.leaving = null)),
+    takesTyped: true,
+    holds: 'question',
+  },
+  {
+    name: 'erase question',
+    isOpen: (s) => s.eraseAsk,
+    close: (s) => void (s.eraseAsk = false),
+    takesTyped: true,
+    holds: 'question',
+  }, // [UI-93]
+  {
+    name: 'remove-sync question',
+    isOpen: (s) => s.sync.removeAsk,
+    close: (s) => void (s.sync.removeAsk = false),
+    takesTyped: true,
+    holds: 'question',
+  }, // [UI-79]
+  {
+    name: 'add a device',
+    isOpen: (s) => s.sync.addDevice !== null && s.sync.relay !== null,
+    close: (s) => void (s.sync.addDevice = null),
+    takesTyped: true,
+    holds: 'question',
+  }, // [UI-80]
+  {
+    name: 'sync dialog',
+    isOpen: (s) => s.sync.dialog !== null,
+    close: (s) => void (s.sync.dialog = null),
+    takesTyped: true,
+    holds: 'question',
+  }, // [UI-23]
+  {
+    name: 'text size panel',
+    isOpen: (s) => s.textSizePanel,
+    close: (s) => void (s.textSizePanel = false),
+    takesTyped: true,
+    holds: 'question',
+  }, // [UI-94]
   { name: 'question', isOpen: (s) => !!s.ask, close: (s) => void (s.ask = null), takesTyped: true, holds: 'question' }, // [TREE-11] its Cancel
   { name: 'repeat builder', isOpen: (s) => !!s.repeatBuilder, close: builderBack, takesTyped: true, holds: 'question' }, // [UI-102] Esc goes back to its picker
   { name: 'picker', isOpen: (s) => !!s.picker, close: (s) => void (s.picker = null), takesTyped: true, field: true },
@@ -81,14 +122,15 @@ export const OVERLAYS: readonly Overlay[] = [
   { name: 'selection mode', isOpen: (s) => s.selecting, close: selectNothing, takesTyped: false },
 ];
 
-
 /**
  * [UI-110] [CMD-51] What goes before a view or task opens from outside the list (`openFromOutside`; R-441, review F2 of
  * c18cad5): every question, dialog and picker over a screen or the list, closed as a queued Esc closes it, innermost
  * first. The view editor's discard question is `leaveEditor`'s; what belongs to the list (the entry, the row editor, the
  * panes, the selection mode) stays for the view that opens (B-144).
  */
-export const ABOVE_THE_SCREEN: readonly Overlay[] = OVERLAYS.slice(0, OVERLAYS.indexOf(SCREEN_OVERLAY)).filter((o) => o.name !== 'discard question');
+export const ABOVE_THE_SCREEN: readonly Overlay[] = OVERLAYS.slice(0, OVERLAYS.indexOf(SCREEN_OVERLAY)).filter(
+  (o) => o.name !== 'discard question',
+);
 
 export function closeAboveScreen(s: OverlayState, closeScreen: () => void): void {
   for (const o of ABOVE_THE_SCREEN) if (o.isOpen(s)) o.close(s, closeScreen);
@@ -98,7 +140,8 @@ export function closeAboveScreen(s: OverlayState, closeScreen: () => void): void
 export const innermost = (s: OverlayState): Overlay | undefined => OVERLAYS.find((o) => o.isOpen(s));
 
 /** [CMD-28] The innermost open overlay that takes typed keys (a question, a picker, the row editor, the entry row), if any. */
-export const typingOverlay = (s: OverlayState): Overlay | undefined => OVERLAYS.find((o) => o.takesTyped && o.isOpen(s));
+export const typingOverlay = (s: OverlayState): Overlay | undefined =>
+  OVERLAYS.find((o) => o.takesTyped && o.isOpen(s));
 
 /**
  * [CMD-28] Whether something that takes typed keys is open: a key or a Save queued before it opened was meant for it.

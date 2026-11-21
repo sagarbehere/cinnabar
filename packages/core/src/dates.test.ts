@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_WEEK_START as MONDAY, resolveRelRange, startOfNextWeek } from '@cinnabar/filter';
-import { isTimeAlone, parseDateInput, parseDateTimeInput, parseDateTimePhrase, parseTimeBox, timeBoxEdit, timeBoxPick, timeBoxZone, waitsForBox, withTimeBox } from './dates';
+import {
+  isTimeAlone,
+  parseDateInput,
+  parseDateTimeInput,
+  parseDateTimePhrase,
+  parseTimeBox,
+  timeBoxEdit,
+  timeBoxPick,
+  timeBoxZone,
+  waitsForBox,
+  withTimeBox,
+} from './dates';
 import { parseQuickEntry } from './quick-entry';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { NOT_TIMES, WRITTEN_TIMES } from './testing';
@@ -33,8 +44,12 @@ describe('a date typed with a time (ADR 200 decision 9)', () => {
   });
   it('[CMD-21] [DATA-47] a time alone, in each written form, dotted ones too (R-389), names no day', () => {
     const today = FIXTURE_TODAY;
-    const alone = (text: string) => { const r = parseDateTimeInput(text, today, MONDAY); return !!r && isTimeAlone(r); };
-    for (const [t, time] of WRITTEN_TIMES) expect([alone(t), parseDateTimeInput(t, today, MONDAY)?.time], t).toEqual([true, time]);
+    const alone = (text: string) => {
+      const r = parseDateTimeInput(text, today, MONDAY);
+      return !!r && isTimeAlone(r);
+    };
+    for (const [t, time] of WRITTEN_TIMES)
+      expect([alone(t), parseDateTimeInput(t, today, MONDAY)?.time], t).toEqual([true, time]);
     for (const t of [...NOT_TIMES, 'fri 5pm', 'tomorrow']) expect(alone(t), t).toBe(false);
   });
 });
@@ -52,7 +67,8 @@ describe('the date picker’s time box (ADR 200 decision 10)', () => {
     expect(box(' noon ')).toBe('12:00');
     expect(box('')).toBeNull();
     expect(box('  ')).toBeNull();
-    for (const no of ['24', '25', '9:75', 'fri 5pm', 'tomorrow', 'midnight', 'none', 'soon', '123']) expect(box(no), no).toBeUndefined();
+    for (const no of ['24', '25', '9:75', 'fri 5pm', 'tomorrow', 'midnight', 'none', 'soon', '123'])
+      expect(box(no), no).toBeUndefined();
     // Every form the line reads as a time alone, the box reads too; and what it refuses, but the bare hour the box takes (Q-H).
     for (const [t, time] of WRITTEN_TIMES) expect(box(t), t).toBe(time);
     for (const no of NOT_TIMES.filter((t) => t !== '5')) expect(box(no), no).toBeUndefined();
@@ -124,8 +140,13 @@ describe('date input', () => {
         expect(parseDateInput('next week', today, weekStart), at).toBe(nextWeek);
         expect(parseDateInput('Next Week 5pm', today, weekStart), at).toBe(nextWeek); // a time is dropped
         expect(parseDateInput('last week', today, weekStart), at).toBe(addDays(thisWeek, -7));
-        expect(parseQuickEntry('Plan due next week', { properties: [], today, weekStart }).values.due_date, at).toBe(nextWeek);
-        expect(parseDateTimePhrase('next week 5pm', today, weekStart), at).toMatchObject({ date: nextWeek, time: '17:00' }); // [CMD-39] a date and its time, any date's ([PROP-27])
+        expect(parseQuickEntry('Plan due next week', { properties: [], today, weekStart }).values.due_date, at).toBe(
+          nextWeek,
+        );
+        expect(parseDateTimePhrase('next week 5pm', today, weekStart), at).toMatchObject({
+          date: nextWeek,
+          time: '17:00',
+        }); // [CMD-39] a date and its time, any date's ([PROP-27])
       }
     }
   });
@@ -161,7 +182,10 @@ describe('what the date picker sends with its time box (ADR 200 decision 10; R-4
     expect(timeBoxPick(fri5, { reads: true, time: '09:00' })).toEqual({ ...fri, time: '09:00' }); // the box changed: Enter there sets its time
     expect(timeBoxPick(fri5, { reads: true, time: null })).toEqual({ ...fri, time: null }); // No time
     expect(timeBoxPick({ kind: 'time', time: '17:00' }, { reads: true })).toEqual({ kind: 'time', time: '17:00' }); // `5pm` in the line
-    expect(timeBoxPick({ kind: 'time', time: '17:00' }, { reads: true, time: '09:00' })).toEqual({ kind: 'time', time: '09:00' });
+    expect(timeBoxPick({ kind: 'time', time: '17:00' }, { reads: true, time: '09:00' })).toEqual({
+      kind: 'time',
+      time: '09:00',
+    });
     expect(timeBoxPick({ kind: 'clear' }, { reads: true, time: '09:00' })).toEqual({ kind: 'clear' }); // `clear` typed: cleared, the group with it
     expect(timeBoxPick(null, { reads: true, time: '09:00' })).toEqual({ kind: 'time', time: '09:00' });
     expect(timeBoxPick(null, { reads: true, time: null })).toEqual({ kind: 'time', time: null }); // No time

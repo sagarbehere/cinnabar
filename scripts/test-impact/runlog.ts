@@ -52,19 +52,32 @@ export const appendRun = (r: RunRecord): void => appendJsonLine(runsLog(), r);
 /** The run log; a line that doesn't parse is named and skipped (R-92: it feeds the commit gate, escapes and the full run's plan). */
 export const readRuns = (): RunRecord[] => readJsonLines<RunRecord>(runsLog());
 
-interface PwTest { projectName: string; status?: string; results: { status: string; duration: number; attachments?: { name: string; path?: string }[] }[] }
-interface PwSpec { title: string; file: string; line: number; tests: PwTest[] }
-interface PwSuite { title: string; specs?: PwSpec[]; suites?: PwSuite[] }
+interface PwTest {
+  projectName: string;
+  status?: string;
+  results: { status: string; duration: number; attachments?: { name: string; path?: string }[] }[];
+}
+interface PwSpec {
+  title: string;
+  file: string;
+  line: number;
+  tests: PwTest[];
+}
+interface PwSuite {
+  title: string;
+  specs?: PwSpec[];
+  suites?: PwSuite[];
+}
 
 /** Visits every test of a Playwright JSON report with its spec and its describe titles: the one walker of a report. */
 export function walkReport(json: string, visit: (spec: PwSpec, test: PwTest, describes: string[]) => void): void {
   const walk = (s: PwSuite, path: string[]) => {
     for (const spec of s.specs ?? []) for (const t of spec.tests) visit(spec, t, path);
-    for (const child of s.suites ?? []) walk(child, child.title && !child.title.endsWith('.ts') ? [...path, child.title] : path);
+    for (const child of s.suites ?? [])
+      walk(child, child.title && !child.title.endsWith('.ts') ? [...path, child.title] : path);
   };
   for (const s of (JSON.parse(json) as { suites?: PwSuite[] }).suites ?? []) walk(s, []);
 }
-
 
 /**
  * A test's id, `tests/e2e/x.spec.ts:12`: what Playwright accepts to run just that test. The same
@@ -101,9 +114,32 @@ export function resultsFromReport(json: string, testDir = E2E_DIR): TestResult[]
   const out: TestResult[] = [];
   walkReport(json, (spec, t, path) => {
     const last = t.results[t.results.length - 1];
-    const byAttempt = !last ? 'skipped' : last.status === 'passed' ? 'passed' : last.status === 'skipped' ? 'skipped' : 'failed';
-    const status = t.status === 'flaky' ? 'flaky' : t.status === 'skipped' ? 'skipped' : t.status === 'expected' ? (byAttempt === 'skipped' ? 'skipped' : 'passed') : t.status === 'unexpected' ? 'failed' : byAttempt;
-    out.push({ id: testId(spec.file, spec.line, testDir), title: [...path, spec.title].join(' › '), project: t.projectName, status, duration: t.results.reduce((a, r) => a + r.duration, 0) });
+    const byAttempt = !last
+      ? 'skipped'
+      : last.status === 'passed'
+        ? 'passed'
+        : last.status === 'skipped'
+          ? 'skipped'
+          : 'failed';
+    const status =
+      t.status === 'flaky'
+        ? 'flaky'
+        : t.status === 'skipped'
+          ? 'skipped'
+          : t.status === 'expected'
+            ? byAttempt === 'skipped'
+              ? 'skipped'
+              : 'passed'
+            : t.status === 'unexpected'
+              ? 'failed'
+              : byAttempt;
+    out.push({
+      id: testId(spec.file, spec.line, testDir),
+      title: [...path, spec.title].join(' › '),
+      project: t.projectName,
+      status,
+      duration: t.results.reduce((a, r) => a + r.duration, 0),
+    });
   });
   return out;
 }

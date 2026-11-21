@@ -23,7 +23,9 @@ const LAYER = '[data-dismissable-layer]';
  * (`liftClickSwallower`). Only that pointer's lift or cancel ends the press (R-351: WebKit sends a mouse's events after a
  * tap); a finger's that scrolls ends in `pointercancel`, sending no click.
  */
-export function dismissOnPressOutside<E extends { closest: (selector: string) => unknown }>(d: LiftHost & { close: () => void; inside?: (el: E) => boolean }) {
+export function dismissOnPressOutside<E extends { closest: (selector: string) => unknown }>(
+  d: LiftHost & { close: () => void; inside?: (el: E) => boolean },
+) {
   const inside = (el: E) => el.closest(LAYER) !== null || (d.inside?.(el) ?? false);
   const swallow = liftClickSwallower(d);
   const lifting = ownPointer();
@@ -64,10 +66,25 @@ export function dismissOnPressOutside<E extends { closest: (selector: string) =>
  * While `open` holds, a press outside the layer runs `close` and goes no further. `inside`: what else counts as the
  * layer's, outside every open layer (B-118: the phone's sheet's completion list, teleported to the body).
  */
-export function useDismissOnPressOutside(open: () => boolean, close: () => void, inside?: (el: Element) => boolean): void {
-  const presses = dismissOnPressOutside<Element>({ win: window, timers: windowTimers, close, ...(inside ? { inside } : {}) });
-  const down = (e: PointerEvent) => presses.down({ pointerId: e.pointerId, target: e.target as Element | null, stopPropagation: () => e.stopPropagation() }); // a pointer event's target is an element
-  const listen = (on: boolean) => (on ? window.addEventListener('pointerdown', down, true) : window.removeEventListener('pointerdown', down, true));
+export function useDismissOnPressOutside(
+  open: () => boolean,
+  close: () => void,
+  inside?: (el: Element) => boolean,
+): void {
+  const presses = dismissOnPressOutside<Element>({
+    win: window,
+    timers: windowTimers,
+    close,
+    ...(inside ? { inside } : {}),
+  });
+  const down = (e: PointerEvent) =>
+    presses.down({
+      pointerId: e.pointerId,
+      target: e.target as Element | null,
+      stopPropagation: () => e.stopPropagation(),
+    }); // a pointer event's target is an element
+  const listen = (on: boolean) =>
+    on ? window.addEventListener('pointerdown', down, true) : window.removeEventListener('pointerdown', down, true);
   watch(open, listen, { immediate: true });
   onBeforeUnmount(() => {
     listen(false);

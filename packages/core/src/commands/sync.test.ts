@@ -24,23 +24,32 @@ describe('setting sync up', () => {
     await registry.run('sync.start', ctx, { relay: 'wss://sync.example.com' });
     await registry.run('sync.join', ctx, { phrase: 'some words', relay: 'wss://sync.example.com' });
     expect(calls).toEqual(['sync wss://sync.example.com', 'join some words wss://sync.example.com']);
-    expect(registry.forPalette(ctx).map((c) => c.id).filter((id) => id.startsWith('sync.'))).toEqual(['sync.setUp', 'sync.status']);
+    expect(
+      registry
+        .forPalette(ctx)
+        .map((c) => c.id)
+        .filter((id) => id.startsWith('sync.')),
+    ).toEqual(['sync.setUp', 'sync.status']);
     expect(ctx.undo.canUndo).toBe(false);
   });
 });
 
 describe('the sync status (ADR 143)', () => {
   it('[UI-76] “Sync status” is in the palette, synced or not, and opens Settings → Sync', async () => {
-    for (const syncing of [false, true]) expect(registry.forPalette({ ...ctx, syncing }).map((c) => c.id)).toContain('sync.status');
+    for (const syncing of [false, true])
+      expect(registry.forPalette({ ...ctx, syncing }).map((c) => c.id)).toContain('sync.status');
     await registry.run('sync.status', ctx, undefined);
     expect(calls).toEqual(['settings sync']);
     expect(registry.get('sync.status')?.screen).toBe('goes');
   });
-
 });
 
 describe('pausing and removing sync (ADR 145)', () => {
-  const offered = (c: Partial<CommandContext>) => registry.forPalette({ ...ctx, ...c }).map((x) => x.id).filter((id) => ['sync.pause', 'sync.resume', 'sync.remove'].includes(id));
+  const offered = (c: Partial<CommandContext>) =>
+    registry
+      .forPalette({ ...ctx, ...c })
+      .map((x) => x.id)
+      .filter((id) => ['sync.pause', 'sync.resume', 'sync.remove'].includes(id));
 
   it('[UI-78] Pause sync while it syncs, Resume sync while paused; neither while local only', async () => {
     expect(offered({})).toEqual([]);

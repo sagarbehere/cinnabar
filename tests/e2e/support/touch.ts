@@ -9,7 +9,14 @@ async function pressDown(target: Locator) {
   const box = await target.boundingBox();
   if (!box) throw new Error('the pressed element isn’t on screen');
   const held = await target.elementHandle();
-  const at = { pointerType: 'touch', isPrimary: true, button: 0, clientX: box.x + 20, clientY: box.y + box.height / 2, bubbles: true };
+  const at = {
+    pointerType: 'touch',
+    isPrimary: true,
+    button: 0,
+    clientX: box.x + 20,
+    clientY: box.y + box.height / 2,
+    bubbles: true,
+  };
   await held.dispatchEvent('pointerdown', at);
   return { held, at };
 }
@@ -24,7 +31,15 @@ export async function tap(target: Locator): Promise<void> {
 export async function tapAsIOSDelivers(target: ElementHandle): Promise<void> {
   const box = await target.boundingBox();
   if (!box) throw new Error('the tapped element isn’t on screen');
-  const at = { pointerType: 'touch', isPrimary: true, pointerId: 7, button: 0, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, bubbles: true };
+  const at = {
+    pointerType: 'touch',
+    isPrimary: true,
+    pointerId: 7,
+    button: 0,
+    clientX: box.x + box.width / 2,
+    clientY: box.y + box.height / 2,
+    bubbles: true,
+  };
   await target.dispatchEvent('pointerdown', at);
   await target.dispatchEvent('pointerup', at);
   await target.dispatchEvent('click', { clientX: at.clientX, clientY: at.clientY, bubbles: true });
@@ -71,7 +86,11 @@ export async function liftRow(target: Locator) {
     async moveTo(to: { x?: number; y: number }, steps = 8) {
       const from = now;
       for (let step = 1; step <= steps; step++) {
-        now = { ...from, clientX: from.clientX + ((to.x ?? from.clientX) - from.clientX) * step / steps, clientY: from.clientY + (to.y - from.clientY) * step / steps };
+        now = {
+          ...from,
+          clientX: from.clientX + (((to.x ?? from.clientX) - from.clientX) * step) / steps,
+          clientY: from.clientY + ((to.y - from.clientY) * step) / steps,
+        };
         await held.dispatchEvent('pointermove', now);
       }
     },

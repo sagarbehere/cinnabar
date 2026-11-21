@@ -19,7 +19,9 @@ async function olderChosenToday(): Promise<string> {
   await seedNewAccount(sync.mac.ctx);
   await sync.settled();
   const today = builtinViewId(sync.mac.ctx, 'today');
-  await writtenElsewhere(sync.phone, [{ table: 'view', id: today, values: { chips: 'chosen', chip_props: JSON.stringify(['notes']) } }]);
+  await writtenElsewhere(sync.phone, [
+    { table: 'view', id: today, values: { chips: 'chosen', chip_props: JSON.stringify(['notes']) } },
+  ]);
   await sync.settled();
   return today;
 }

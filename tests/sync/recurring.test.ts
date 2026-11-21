@@ -28,7 +28,8 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
     expect(await rowOn(sync.mac, id)).toEqual(await rowOn(sync.phone, id));
     expect(await readTask(sync.mac, id)).toMatchObject({ status: 'open', do_date: '2026-09-28', repeat_done: 1 });
     const copy = doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY);
-    for (const t of [sync.mac, sync.phone]) expect(await copiesOn(t, id)).toEqual([{ id: copy, status: 'done', tags: ['home'] }]); // [DATA-57] one copy
+    for (const t of [sync.mac, sync.phone])
+      expect(await copiesOn(t, id)).toEqual([{ id: copy, status: 'done', tags: ['home'] }]); // [DATA-57] one copy
     expect(await rowOn(sync.mac, copy)).toEqual(await rowOn(sync.phone, copy));
   });
 
@@ -42,11 +43,16 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
       await complete(sync.mac, id);
       await complete(sync.phone, id);
     });
-    const [copy, subCopy] = [doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY), doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY, step)];
+    const [copy, subCopy] = [
+      doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY),
+      doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY, step),
+    ];
     for (const t of [sync.mac, sync.phone]) {
       expect(await rowOn(t, step)).toMatchObject({ status: 'open', completed_at: null });
       expect(await rowOn(t, subCopy)).toMatchObject({ status: 'done', parent_id: copy, copy_of: step, isDeleted: 0 });
-      expect((await storedRows(t, 'task')).filter((r) => r.repeat_of === id && lifecycleOf(r) === 'live')).toHaveLength(2);
+      expect((await storedRows(t, 'task')).filter((r) => r.repeat_of === id && lifecycleOf(r) === 'live')).toHaveLength(
+        2,
+      );
     }
     expect(await rowOn(sync.mac, subCopy)).toEqual(await rowOn(sync.phone, subCopy));
   });
@@ -60,7 +66,9 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
     });
     for (const t of [sync.mac, sync.phone]) {
       expect(await readTask(t, id)).toMatchObject({ do_date: '2026-09-28', repeat_done: 1 });
-      expect(await copiesOn(t, id)).toEqual([{ id: doneCopyId(t.ctx, id, FIXTURE_TODAY), status: 'done', tags: ['home'] }]);
+      expect(await copiesOn(t, id)).toEqual([
+        { id: doneCopyId(t.ctx, id, FIXTURE_TODAY), status: 'done', tags: ['home'] },
+      ]);
     }
   });
 
@@ -72,7 +80,10 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
     expect(await copiesOn(sync.phone, id)).toEqual([]);
     await complete(sync.phone, id);
     await sync.settled();
-    for (const t of [sync.mac, sync.phone]) expect(await copiesOn(t, id)).toEqual([{ id: doneCopyId(t.ctx, id, FIXTURE_TODAY), status: 'done', tags: ['home'] }]);
+    for (const t of [sync.mac, sync.phone])
+      expect(await copiesOn(t, id)).toEqual([
+        { id: doneCopyId(t.ctx, id, FIXTURE_TODAY), status: 'done', tags: ['home'] },
+      ]);
   });
 
   it('[DATA-17] [SYNC-06] one completes after the other’s advance arrived: two occurrences, counted twice', async () => {
@@ -82,8 +93,11 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
     await sync.settled();
     await complete(sync.phone, id);
     await sync.settled();
-    for (const t of [sync.mac, sync.phone]) expect(await readTask(t, id)).toMatchObject({ status: 'open', do_date: '2026-09-29', repeat_done: 2 });
-    expect((await copiesOn(sync.mac, id)).map((c) => c.id).sort()).toEqual([doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY), doneCopyId(sync.mac.ctx, id, '2026-09-28')].sort()); // one per occurrence
+    for (const t of [sync.mac, sync.phone])
+      expect(await readTask(t, id)).toMatchObject({ status: 'open', do_date: '2026-09-29', repeat_done: 2 });
+    expect((await copiesOn(sync.mac, id)).map((c) => c.id).sort()).toEqual(
+      [doneCopyId(sync.mac.ctx, id, FIXTURE_TODAY), doneCopyId(sync.mac.ctx, id, '2026-09-28')].sort(),
+    ); // one per occurrence
   });
 
   it('[DATA-17] [SYNC-06] one completes while the other edits the title: the series keeps the title and moves on', async () => {
@@ -93,8 +107,13 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
       await complete(sync.mac, id);
       await runOp(sync.phone, updateTask, { id, patch: { title: 'Water the plants' } });
     });
-    for (const t of [sync.mac, sync.phone]) expect(await readTask(t, id)).toMatchObject({ title: 'Water the plants', do_date: '2026-09-28', repeat_done: 1 });
-    for (const t of [sync.mac, sync.phone]) expect(await readTask(t, doneCopyId(t.ctx, id, FIXTURE_TODAY)), 'the copy keeps the old title').toMatchObject({ title: 'Water plants', status: 'done' });
+    for (const t of [sync.mac, sync.phone])
+      expect(await readTask(t, id)).toMatchObject({ title: 'Water the plants', do_date: '2026-09-28', repeat_done: 1 });
+    for (const t of [sync.mac, sync.phone])
+      expect(await readTask(t, doneCopyId(t.ctx, id, FIXTURE_TODAY)), 'the copy keeps the old title').toMatchObject({
+        title: 'Water plants',
+        status: 'done',
+      });
   });
   it('[DATA-61] [SYNC-06] one skips while the other completes: one copy, and one device’s dates, one occurrence ahead either way', async () => {
     sync = await twoReplicas();
@@ -117,7 +136,12 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
       await inTx(sync.phone.ctx, async (tx) => void (await removeRepeat(tx, sync.phone.ctx, { ids: [id] })));
     });
     for (const t of [sync.mac, sync.phone]) {
-      expect(await rowOn(t, id)).toMatchObject({ status: 'open', do_date: '2026-09-28', recurrence: null, repeat_done: null }); // the rule and count go together, the removal written later
+      expect(await rowOn(t, id)).toMatchObject({
+        status: 'open',
+        do_date: '2026-09-28',
+        recurrence: null,
+        repeat_done: null,
+      }); // the rule and count go together, the removal written later
       expect(await copiesOn(t, id)).toHaveLength(1);
     }
   });
@@ -133,7 +157,13 @@ describe('a recurring task completed on two replicas (ADR 200 decision 28)', () 
       await runOp(sync.phone, moveToView, { ids: [id], viewId: view });
     });
     for (const t of [sync.mac, sync.phone]) {
-      expect(await copiesOn(t, id)).toEqual([{ id: doneCopyId(t.ctx, id, FIXTURE_TODAY), status: 'done', tags: expect.arrayContaining(['home', 'errand']) as unknown }]);
+      expect(await copiesOn(t, id)).toEqual([
+        {
+          id: doneCopyId(t.ctx, id, FIXTURE_TODAY),
+          status: 'done',
+          tags: expect.arrayContaining(['home', 'errand']) as unknown,
+        },
+      ]);
       expect((await readTask(t, id)).tags).toEqual(['home']);
     }
   });

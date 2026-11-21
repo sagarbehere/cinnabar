@@ -15,7 +15,12 @@ const parsed = (text: string) => {
 
 describe('round trip', () => {
   it('generated filters are valid', () => {
-    fc.assert(fc.property(filterArb, (f) => { expect(validateFilter(f, schema)).toEqual([]); }), { numRuns: 500 });
+    fc.assert(
+      fc.property(filterArb, (f) => {
+        expect(validateFilter(f, schema)).toEqual([]);
+      }),
+      { numRuns: 500 },
+    );
   });
 
   it('[FILT-06] parse(format(ast)) equals ast for every valid AST', () => {
@@ -42,7 +47,10 @@ describe('round trip', () => {
 
   it('[UI-20] a `#` in the value box is part of a value, never a comment (found by the property test above, seed -900314618)', () => {
     for (const value of [['#'], ['x', '#'], ['# x'], ['#', 'y']]) {
-      for (const [field, op] of [['created_by', 'nin'], ['created_by', 'in']] as const) {
+      for (const [field, op] of [
+        ['created_by', 'nin'],
+        ['created_by', 'in'],
+      ] as const) {
         const leaf = { field, op, value };
         const text = formatConditionValue(leaf, schema);
         expect(readConditionValue(schema, field, op, text), text).toEqual({ ok: true, condition: leaf });
@@ -52,26 +60,38 @@ describe('round trip', () => {
 
   it('[VIEW-04] the pill’s symbols are written token by token, never inside a quoted string (ADR 119)', () => {
     const f = parsed('title contains "a & b <= c != d" & estimate <= 1h & priority >= P2 & energy != low');
-    expect(formatFilter(f, schema, { symbols: true })).toBe('title contains "a & b <= c != d" · estimate ≤ 1h · priority ≥ P2 · energy ≠ low');
-    expect(formatFilter(f, schema)).toBe('title contains "a & b <= c != d" & estimate <= 1h & priority >= P2 & energy != low');
+    expect(formatFilter(f, schema, { symbols: true })).toBe(
+      'title contains "a & b <= c != d" · estimate ≤ 1h · priority ≥ P2 · energy ≠ low',
+    );
+    expect(formatFilter(f, schema)).toBe(
+      'title contains "a & b <= c != d" & estimate <= 1h & priority >= P2 & energy != low',
+    );
   });
 
   it('[FILT-05] format(parse(text)) is canonical', () => {
     // Non-canonical spellings of the same filters: extra/missing whitespace, canonical field names,
     // unicode operators, redundant parentheses and comments.
-    const variant = fc.tuple(filterArb, fc.constantFrom('spaces', 'tight', 'names', 'unicode', 'parens', 'comment')).map(
-      ([ast, how]) => {
+    const variant = fc
+      .tuple(filterArb, fc.constantFrom('spaces', 'tight', 'names', 'unicode', 'parens', 'comment'))
+      .map(([ast, how]) => {
         const t = formatFilter(ast, schema);
         switch (how) {
-          case 'spaces': return `  ${t.replace(/ & /g, '   &\n ').replace(/ \| /g, ' |  ')}  `;
-          case 'tight': return t.replace(/ & /g, '&').replace(/ \| /g, '|');
-          case 'names': return t.replace(/\bdo (?=[<>=!]|in |within )/g, 'do_date ').replace(/\bdue (?=[<>=!]|in |within )/g, 'due_date ');
-          case 'unicode': return t.replace(/ >= /g, ' ≥ ').replace(/ <= /g, ' ≤ ').replace(/ != /g, ' ≠ ');
-          case 'parens': return t ? `(${t})` : t;
-          case 'comment': return `${t} # trailing note`;
+          case 'spaces':
+            return `  ${t.replace(/ & /g, '   &\n ').replace(/ \| /g, ' |  ')}  `;
+          case 'tight':
+            return t.replace(/ & /g, '&').replace(/ \| /g, '|');
+          case 'names':
+            return t
+              .replace(/\bdo (?=[<>=!]|in |within )/g, 'do_date ')
+              .replace(/\bdue (?=[<>=!]|in |within )/g, 'due_date ');
+          case 'unicode':
+            return t.replace(/ >= /g, ' ≥ ').replace(/ <= /g, ' ≤ ').replace(/ != /g, ' ≠ ');
+          case 'parens':
+            return t ? `(${t})` : t;
+          case 'comment':
+            return `${t} # trailing note`;
         }
-      },
-    );
+      });
     fc.assert(
       fc.property(variant, (text) => {
         const canonical = formatFilter(parsed(text), schema);

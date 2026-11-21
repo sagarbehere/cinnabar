@@ -31,7 +31,8 @@ export interface PageEvents {
 
 export function createPageLife({ doc, win, locks, newId }: PageEvents): PageLife {
   const id = newId();
-  locks.request(`${WINDOW_LOCK}${id}`, () => new Promise<never>(() => undefined)) // held until the page goes
+  locks
+    .request(`${WINDOW_LOCK}${id}`, () => new Promise<never>(() => undefined)) // held until the page goes
     .catch((error: unknown) => logRaw('holding this window’s lock', error)); // then a later start may take its text (D84)
   const shown: (() => void)[] = [];
   const hidden: (() => void)[] = [];
@@ -48,6 +49,11 @@ export function createPageLife({ doc, win, locks, newId }: PageEvents): PageLife
     onShown: (listener) => void shown.push(listener),
     onHidden: (listener) => void hidden.push(listener),
     window: id,
-    openWindows: async () => new Set(((await locks.query()).held ?? []).flatMap((l) => (l.name?.startsWith(WINDOW_LOCK) ? [l.name.slice(WINDOW_LOCK.length)] : []))),
+    openWindows: async () =>
+      new Set(
+        ((await locks.query()).held ?? []).flatMap((l) =>
+          l.name?.startsWith(WINDOW_LOCK) ? [l.name.slice(WINDOW_LOCK.length)] : [],
+        ),
+      ),
   };
 }

@@ -6,17 +6,33 @@
 import { ESCAPE, matchKey, TEXT_BOX_KEYS, type BoundId, type ScopedKeymap, type KeyPlatform } from '@cinnabar/core';
 import { inject, onScopeDispose, ref, watch, type InjectionKey } from 'vue';
 
-
 /** The parts of a key press the notation is read from. */
 export type KeyPress = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>;
 
 /** A press of a modifier or a lock alone: no key of its own. */
-const MODIFIER_KEYS = ['Meta', 'Control', 'Shift', 'Alt', 'AltGraph', 'CapsLock', 'NumLock', 'ScrollLock', 'Fn', 'FnLock', 'Super', 'Hyper', 'Symbol', 'SymbolLock'];
+const MODIFIER_KEYS = [
+  'Meta',
+  'Control',
+  'Shift',
+  'Alt',
+  'AltGraph',
+  'CapsLock',
+  'NumLock',
+  'ScrollLock',
+  'Fn',
+  'FnLock',
+  'Super',
+  'Hyper',
+  'Symbol',
+  'SymbolLock',
+];
 
 /** The modifiers' names, in the notation's order; a printable symbol already includes its Shift ("#", "?"). */
 function modifiers(e: KeyPress, platform: KeyPlatform, symbol: boolean): string[] {
   const [mod, other] = platform === 'mac' ? [e.metaKey, e.ctrlKey && 'Ctrl'] : [e.ctrlKey, e.metaKey && 'Meta'];
-  return [e.shiftKey && !symbol && 'Shift', mod && 'Mod', other, e.altKey && 'Alt'].filter((p): p is string => typeof p === 'string');
+  return [e.shiftKey && !symbol && 'Shift', mod && 'Mod', other, e.altKey && 'Alt'].filter(
+    (p): p is string => typeof p === 'string',
+  );
 }
 
 /**
@@ -39,8 +55,9 @@ export function keyString(e: KeyPress, platform: KeyPlatform): string | null {
  * [CMD-28] B-58 (D63): the character a press types, when it types one into a field: one character, with no Mod, Ctrl
  * or Alt (Shift makes it a capital or a sign); else null (Enter, an arrow, a shortcut with a modifier, a composition).
  */
-export const typedCharacter = (e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'isComposing'>): string | null =>
-  [...e.key].length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing ? e.key : null;
+export const typedCharacter = (
+  e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'isComposing'>,
+): string | null => ([...e.key].length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing ? e.key : null);
 
 const TEXT_FIELD_TAGS = ['INPUT', 'TEXTAREA', 'SELECT'];
 
@@ -52,14 +69,23 @@ const TEXT_FIELD_TAGS = ['INPUT', 'TEXTAREA', 'SELECT'];
 export const isTextField = (el: { tagName: string; isContentEditable?: boolean } | null): boolean =>
   !!el && (TEXT_FIELD_TAGS.includes(el.tagName) || el.isContentEditable === true);
 
-
 /**
  * [CMD-28]'s order, innermost first: a scope's layer places it on the stack. `entry-field` is a text box
  * with its own completion list: the quick-entry text (its list and tints, [CMD-43], [UI-70]), inside the
  * row editor or the entry row, or a view editor's value box ([UI-97]), inside the editor's form; `field` is any other field that owns keys (the quick filter, the view editor's form), and the
  * quick-add sheet's hold below the entry's own keys, so a key on its buttons never reaches the list ([UI-25]).
  */
-const KEY_LAYERS = ['drag', 'dialog', 'question', 'picker', 'entry-field', 'row-editor', 'entry', 'field', 'screen'] as const;
+const KEY_LAYERS = [
+  'drag',
+  'dialog',
+  'question',
+  'picker',
+  'entry-field',
+  'row-editor',
+  'entry',
+  'field',
+  'screen',
+] as const;
 export type KeyLayer = (typeof KEY_LAYERS)[number];
 
 export interface KeyScope {
@@ -116,12 +142,14 @@ export interface KeyScopes {
 }
 
 /** Anything awaitable a handler returns (a promise, or another thenable: review F2 of `86824eb`). */
-const isThenable = (x: unknown): x is PromiseLike<unknown> => typeof (x as { then?: unknown } | null | undefined)?.then === 'function';
+const isThenable = (x: unknown): x is PromiseLike<unknown> =>
+  typeof (x as { then?: unknown } | null | undefined)?.then === 'function';
 
 /** `report`: told of a key's work that failed after the press (a handler that returns a promise which rejects; R-121). */
 export function createKeyScopes(report: (error: unknown) => void): KeyScopes {
   const stack: KeyScope[] = []; // in the order pushed; within a layer, the latest is innermost
-  const innermostFirst = () => [...stack].reverse().sort((a, b) => KEY_LAYERS.indexOf(a.layer) - KEY_LAYERS.indexOf(b.layer));
+  const innermostFirst = () =>
+    [...stack].reverse().sort((a, b) => KEY_LAYERS.indexOf(a.layer) - KEY_LAYERS.indexOf(b.layer));
   return {
     push(scope) {
       stack.push(scope);
@@ -144,16 +172,24 @@ export function createKeyScopes(report: (error: unknown) => void): KeyScopes {
 }
 
 /** A scope that keeps every key for the control that has the focus (a menu, a dialog, a picker). */
-export const keepsKeys = (layer: KeyLayer): ComponentScope => ({ layer, modal: true, run: declaredRun(() => undefined) });
+export const keepsKeys = (layer: KeyLayer): ComponentScope => ({
+  layer,
+  modal: true,
+  run: declaredRun(() => undefined),
+});
 
 /** Keeps `scope` on the stack while `active` holds (from the start), and takes it off when the caller's effect scope ends (a component unmounts). */
 export function holdScope(scopes: KeyScopes, scope: ComponentScope, active: () => boolean = () => true): void {
   let pop: (() => void) | null = null;
   // `sync`: a press right after the state changes already finds the stack as it now is
-  watch(active, (on) => {
-    pop?.();
-    pop = on ? scopes.push(scope) : null;
-  }, { immediate: true, flush: 'sync' });
+  watch(
+    active,
+    (on) => {
+      pop?.();
+      pop = on ? scopes.push(scope) : null;
+    },
+    { immediate: true, flush: 'sync' },
+  );
   onScopeDispose(() => pop?.());
 }
 
@@ -162,11 +198,19 @@ export function holdScope(scopes: KeyScopes, scope: ComponentScope, active: () =
  * drawn (nothing to show, or its row left) is closed, so no key is ever held by something unseen
  * (ADR 108: a picker with no property for `P`, a row deleted elsewhere while edited).
  */
-export function holdWhileShown(scopes: KeyScopes, scope: ComponentScope, o: { open: () => boolean; shown: () => boolean; close: () => void }): void {
+export function holdWhileShown(
+  scopes: KeyScopes,
+  scope: ComponentScope,
+  o: { open: () => boolean; shown: () => boolean; close: () => void },
+): void {
   holdScope(scopes, scope, o.shown);
-  watch(() => o.open() && !o.shown(), (stale) => {
-    if (stale) o.close();
-  }, { immediate: true });
+  watch(
+    () => o.open() && !o.shown(),
+    (stale) => {
+      if (stale) o.close();
+    },
+    { immediate: true },
+  );
 }
 
 /** The app's scopes; a component outside the app (a story) has none, so its keys do nothing there. */
@@ -189,8 +233,20 @@ export function useMenuKeys(): (open: boolean) => void {
 }
 
 /** A field's keys, offered while the focus is inside `el` (typing there included). */
-export function useFieldKeys(layer: KeyLayer, el: () => Element | null | undefined, run: DeclaredKeys, active?: () => boolean): void {
-  useKeymap({ layer, inFields: true, run: declaredRun((keys) => (el()?.contains(document.activeElement) ? run(keys) : undefined)) }, active);
+export function useFieldKeys(
+  layer: KeyLayer,
+  el: () => Element | null | undefined,
+  run: DeclaredKeys,
+  active?: () => boolean,
+): void {
+  useKeymap(
+    {
+      layer,
+      inFields: true,
+      run: declaredRun((keys) => (el()?.contains(document.activeElement) ? run(keys) : undefined)),
+    },
+    active,
+  );
 }
 
 /** A text box's own Enter (ADR 102, `TEXT_BOX_KEYS`), with any modifier: `enter` runs while it has the focus. */

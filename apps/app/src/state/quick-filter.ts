@@ -1,6 +1,14 @@
 // The quick filter (ADR 112; [UI-59], ADR 030): opening it with `F`, narrowing the list while typing,
 // closing it, and a tag's tasks ([UI-66]); "Save as view" is core's command (`view.saveQuickFilter`).
-import { builtinViewId, quickFilterNote, readQuickFilter, sameJson, tagFilter, type CoreContext, type Schema } from '@cinnabar/core';
+import {
+  builtinViewId,
+  quickFilterNote,
+  readQuickFilter,
+  sameJson,
+  tagFilter,
+  type CoreContext,
+  type Schema,
+} from '@cinnabar/core';
 import { formatFilter } from '@cinnabar/filter';
 import type { ShallowRef } from 'vue';
 import type { Runner } from '../runner';
@@ -24,7 +32,9 @@ export function createQuickFilter(d: QuickFilterDeps) {
   /** `F`: opens the bar with the cursor in its field, or puts the cursor back in it. */
   function open() {
     focusRequests++; // [CMD-28] never restarts, so a close and a reopen count too
-    state.quick = state.quick ? { ...state.quick, focus: state.quick.focus + 1 } : { text: '', applied: null, note: null, why: null, focus: 1 };
+    state.quick = state.quick
+      ? { ...state.quick, focus: state.quick.focus + 1 }
+      : { text: '', applied: null, note: null, why: null, focus: 1 };
   }
 
   const quick = {
@@ -47,12 +57,14 @@ export function createQuickFilter(d: QuickFilterDeps) {
         if (changed) await d.loadOutline();
       }, 'Show the list');
     },
-    close: () => d.enqueue(async () => { // ADR 053: after the keys before it, before the keys after it
-      if (!state.quick) return;
-      const had = state.quick.applied !== null;
-      state.quick = null;
-      if (had) await d.loadOutline();
-    }, 'Show the list'),
+    close: () =>
+      d.enqueue(async () => {
+        // ADR 053: after the keys before it, before the keys after it
+        if (!state.quick) return;
+        const had = state.quick.applied !== null;
+        state.quick = null;
+        if (had) await d.loadOutline();
+      }, 'Show the list'),
   };
 
   /** [UI-66] A tag's tasks: All tasks quick-filtered to the tag, or the open view when All tasks is gone. */
@@ -65,7 +77,13 @@ export function createQuickFilter(d: QuickFilterDeps) {
     // Set directly, not through quick.type: this runs inside a command's job, and code inside a job never enqueues (ADR 053).
     const applied = tagFilter(tag);
     // The keys stay with the list: the field doesn't take the focus (0).
-    state.quick = { text: formatFilter(applied, s.filter), applied, note: null, why: null, focus: state.quick?.focus ?? 0 }; // `#work`
+    state.quick = {
+      text: formatFilter(applied, s.filter),
+      applied,
+      note: null,
+      why: null,
+      focus: state.quick?.focus ?? 0,
+    }; // `#work`
     await d.loadOutline();
   }
 

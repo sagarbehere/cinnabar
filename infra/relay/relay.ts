@@ -19,18 +19,30 @@ import { evoluVersion } from './version.ts';
 installPolyfills();
 
 const settings = relaySettings(process.env);
-const deps = { ...createRelayDeps(), console: createConsole({ formatter: createConsoleFormatter()({ timestampFormat: 'relative' }) }) };
+const deps = {
+  ...createRelayDeps(),
+  console: createConsole({ formatter: createConsoleFormatter()({ timestampFormat: 'relative' }) }),
+};
 // B-15: refusals answered whole, before Evolu's handler (refusals.ts); a relay whose server it can't reach doesn't start.
-const version = evoluVersion(JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')) as { dependencies: Record<string, string> }, protocolVersion);
+const version = evoluVersion(
+  JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')) as {
+    dependencies: Record<string, string>;
+  },
+  protocolVersion,
+);
 gateEveryServer({
   check: upgradeCheck(settings),
   version,
   log: (message, error) => deps.console.debug(message, error),
   ungated: () => {
-    deps.console.error('cinnabar-relay: the gate reached no upgrade or no request listener; @evolu/nodejs changed how it serves (refusals.ts)');
+    deps.console.error(
+      'cinnabar-relay: the gate reached no upgrade or no request listener; @evolu/nodejs changed how it serves (refusals.ts)',
+    );
     process.exit(1);
   },
 });
-deps.console.info(`cinnabar-relay: Evolu protocol ${version.protocol} (@evolu/common ${version.evolu}), ${settings.owners.size} owner(s) admitted, at most ${settings.maxOwnerBytes} bytes each, port ${settings.port}`);
+deps.console.info(
+  `cinnabar-relay: Evolu protocol ${version.protocol} (@evolu/common ${version.evolu}), ${settings.owners.size} owner(s) admitted, at most ${settings.maxOwnerBytes} bytes each, port ${settings.port}`,
+);
 
 await runMain(deps)((run) => run(createRelay({ port: Port.orThrow(settings.port), ...relayGate(settings) })));

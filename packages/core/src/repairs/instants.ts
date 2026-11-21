@@ -22,7 +22,10 @@ const FIXED = FIXED_FIELDS.map((field) => ({ field, ...DATE_GROUPS[field] }));
 export async function repairInstants(ctx: CoreContext): Promise<string[]> {
   const columns = FIXED.flatMap((g) => [g.field, g.time, g.zone, g.at]);
   const missing = FIXED.map((g) => `(${g.time} IS NOT NULL AND NOT ${isInstantSql(g.at)})`).join(' OR ');
-  const rows = await ctx.storage.query<Row & { id: string }>({ sql: `SELECT id, ${columns.join(', ')} FROM task WHERE ${missing} ORDER BY id`, params: [] });
+  const rows = await ctx.storage.query<Row & { id: string }>({
+    sql: `SELECT id, ${columns.join(', ')} FROM task WHERE ${missing} ORDER BY id`,
+    params: [],
+  });
   const writes = rows.flatMap((row) => {
     const groups = FIXED.flatMap((g) => {
       const missing = missingInstant(g.field, row);
@@ -32,9 +35,17 @@ export async function repairInstants(ctx: CoreContext): Promise<string[]> {
   });
   if (!writes.length) return [];
   await inTx(ctx, async (tx) => {
-    await readAheadTx(tx, ctx, 'task', writes.map((w) => w.id)); // B-86
+    await readAheadTx(
+      tx,
+      ctx,
+      'task',
+      writes.map((w) => w.id),
+    ); // B-86
     for (const w of writes) await tx.update('task', w.id, w.values);
   });
-  ctx.logger.warn(`Filled in the instant of ${plural(writes.length, 'time', 'times')} that had none.`, writes.map((w) => w.id));
+  ctx.logger.warn(
+    `Filled in the instant of ${plural(writes.length, 'time', 'times')} that had none.`,
+    writes.map((w) => w.id),
+  );
   return writes.map((w) => w.id);
 }

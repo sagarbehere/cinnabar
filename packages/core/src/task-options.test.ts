@@ -9,7 +9,16 @@ import { optionUsers, propertyUsage } from './properties';
 import { propertyByKey, type Schema } from './query';
 import { inTx } from './tx';
 import { deleteTaskTx } from './trash';
-import { addMockProperties, optionId, readTask, storedRows, testCore, type TestCore, writtenElsewhere, runOp } from './testing';
+import {
+  addMockProperties,
+  optionId,
+  readTask,
+  storedRows,
+  testCore,
+  type TestCore,
+  writtenElsewhere,
+  runOp,
+} from './testing';
 import { revert } from './undo-rows';
 
 // [DATA-40] A multi-select value as one row per chosen option (ADR 084 decision 6, ADR 087 decision 6).
@@ -21,33 +30,66 @@ async function setUp() {
   await addMockProperties(t);
   const s = await t.schema();
   const p = s.properties.find((x) => x.key === 'context')!;
-  const [laptop, phone, errand] = ['Laptop', 'Phone', 'Errand'].map((l) => optionId(s, 'context', l)) as [string, string, string];
+  const [laptop, phone, errand] = ['Laptop', 'Phone', 'Errand'].map((l) => optionId(s, 'context', l)) as [
+    string,
+    string,
+    string,
+  ];
   return { t, s, p, laptop, phone, errand };
 }
 
 /** The task's rows for the property: [option, deleted], by option. */
 const rows = async (t: TestCore, task: string, property: PropId) =>
-  (await storedRows(t, 'task_option', { task_id: task, property_id: property })).map((r) => [r.option_id, r.isDeleted === 1]).sort();
+  (await storedRows(t, 'task_option', { task_id: task, property_id: property }))
+    .map((r) => [r.option_id, r.isDeleted === 1])
+    .sort();
 
 /** A JSON list in the task's `task_prop` row, a multi-select's value in the wrong form (no check runs). */
 const wrongForm = (t: TestCore, task: string, property: PropId, list: readonly string[]) =>
-  writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, task, property), { task_id: task, property_id: property, value: JSON.stringify(list), isDeleted: 0 });
+  writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, task, property), {
+    task_id: task,
+    property_id: property,
+    value: JSON.stringify(list),
+    isDeleted: 0,
+  });
 
-const propValue = async (t: TestCore, task: string, property: PropId) => (await storedRows(t, 'task_prop', { task_id: task, property_id: property }))[0]?.value ?? null;
+const propValue = async (t: TestCore, task: string, property: PropId) =>
+  (await storedRows(t, 'task_prop', { task_id: task, property_id: property }))[0]?.value ?? null;
 
-const set = (t: TestCore, s: Schema, task: string, add: readonly string[]) => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], id: propertyByKey(s, 'context', { flagged: false }).id, add }));
-const unset = (t: TestCore, s: Schema, task: string, remove: readonly string[]) => inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], id: propertyByKey(s, 'context', { flagged: false }).id, remove }));
+const set = (t: TestCore, s: Schema, task: string, add: readonly string[]) =>
+  inTx(t.ctx, (tx) =>
+    changeOption(tx, t.ctx, s, { ids: [task], id: propertyByKey(s, 'context', { flagged: false }).id, add }),
+  );
+const unset = (t: TestCore, s: Schema, task: string, remove: readonly string[]) =>
+  inTx(t.ctx, (tx) =>
+    changeOption(tx, t.ctx, s, { ids: [task], id: propertyByKey(s, 'context', { flagged: false }).id, remove }),
+  );
 
 describe('multi-select values as rows ([DATA-40])', () => {
   it('[DATA-40] each chosen option is its own row; a removed one is deleted, and choosing it again revives the same row', async () => {
     const { t, s, p, laptop, phone } = await setUp();
     const task = await t.task({ title: 'Plan trip', props: { context: [laptop, phone] } });
-    expect(await rows(t, task, p.id)).toEqual([[laptop, false], [phone, false]].sort());
+    expect(await rows(t, task, p.id)).toEqual(
+      [
+        [laptop, false],
+        [phone, false],
+      ].sort(),
+    );
     expect(await propValue(t, task, p.id)).toBeNull(); // nothing in task_prop
     await unset(t, s, task, [laptop]);
-    expect(await rows(t, task, p.id)).toEqual([[laptop, true], [phone, false]].sort());
+    expect(await rows(t, task, p.id)).toEqual(
+      [
+        [laptop, true],
+        [phone, false],
+      ].sort(),
+    );
     await set(t, s, task, [laptop]);
-    expect(await rows(t, task, p.id)).toEqual([[laptop, false], [phone, false]].sort());
+    expect(await rows(t, task, p.id)).toEqual(
+      [
+        [laptop, false],
+        [phone, false],
+      ].sort(),
+    );
     const ids = (await storedRows(t, 'task_option', { task_id: task })).map((r) => r.id).sort();
     expect(ids).toEqual([taskOptionId(t.ctx, task, p.id, laptop), taskOptionId(t.ctx, task, p.id, phone)].sort());
     expect((await readTask(t, task)).context).toEqual([laptop, phone]); // in the property's order
@@ -69,10 +111,21 @@ describe('multi-select values as rows ([DATA-40])', () => {
   it('[DATA-40] an undo puts the rows back as they were', async () => {
     const { t, s, p, laptop, phone } = await setUp();
     const task = await t.task({ title: 'Plan trip', props: { context: [laptop] } });
-    const step = await inTx(t.ctx, (tx) => changeOption(tx, t.ctx, s, { ids: [task], id: propertyByKey(s, 'context', { flagged: false }).id, toggle: phone }));
+    const step = await inTx(t.ctx, (tx) =>
+      changeOption(tx, t.ctx, s, {
+        ids: [task],
+        id: propertyByKey(s, 'context', { flagged: false }).id,
+        toggle: phone,
+      }),
+    );
     await revert(t.ctx, step);
     expect((await readTask(t, task)).context).toEqual([laptop]);
-    expect(await rows(t, task, p.id)).toEqual([[laptop, false], [phone, true]].sort());
+    expect(await rows(t, task, p.id)).toEqual(
+      [
+        [laptop, false],
+        [phone, true],
+      ].sort(),
+    );
   });
 });
 
@@ -84,7 +137,13 @@ describe('a value in a multi-select’s task_prop row is in the wrong form ([DAT
     expect((await readTask(t, task)).context).toBeNull(); // only rows are read
     const report = await maintenance(t.ctx);
     expect(report.oldTypeValues).toEqual([{ task, property: 'context', outcome: 'converted' }]);
-    expect(await rows(t, task, p.id)).toEqual([[errand, false], [GONE, false], [laptop, false]].sort());
+    expect(await rows(t, task, p.id)).toEqual(
+      [
+        [errand, false],
+        [GONE, false],
+        [laptop, false],
+      ].sort(),
+    );
     expect(await propValue(t, task, p.id)).toBeNull();
     expect((await readTask(t, task)).context).toEqual([laptop, errand, GONE]); // the property's order, the unknown one last
     expect((await maintenance(t.ctx)).oldTypeValues).toEqual([]); // nothing left
@@ -97,7 +156,13 @@ describe('a value in a multi-select’s task_prop row is in the wrong form ([DAT
     await wrongForm(t, task, p.id, [errand, phone]);
     await wrongForm(t, other, p.id, []);
     await maintenance(t.ctx);
-    expect(await rows(t, task, p.id)).toEqual([[errand, false], [laptop, true], [phone, false]].sort());
+    expect(await rows(t, task, p.id)).toEqual(
+      [
+        [errand, false],
+        [laptop, true],
+        [phone, false],
+      ].sort(),
+    );
     expect(await rows(t, other, p.id)).toEqual([[phone, true]]);
     expect([await propValue(t, task, p.id), await propValue(t, other, p.id)]).toEqual([null, null]);
   });
@@ -113,7 +178,9 @@ describe('the readers of stored values ([PROP-11], [PROP-02])', () => {
     expect([usage.tasks, usage.optionCounts]).toEqual([1, { [laptop]: 1, [phone]: 1 }]);
     expect([await optionUsers(t.ctx, p, laptop), await optionUsers(t.ctx, p, phone)]).toEqual([1, 2]); // in the Trash too
     const options = p.options.filter((o) => o.id !== phone);
-    await expect(inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: p.id, edit: { options } }))).rejects.toThrow(/set on 2 tasks/);
+    await expect(inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: p.id, edit: { options } }))).rejects.toThrow(
+      /set on 2 tasks/,
+    );
   });
 });
 
@@ -150,15 +217,28 @@ describe('type changes between the forms ([PROP-08])', () => {
     expect([(await readTask(t, two)).context, (await readTask(t, one)).context]).toEqual([null, phone]);
     const [aside] = await storedRows(t, 'task_prop', { task_id: two, property_id: p.id });
     expect([aside?.value, JSON.parse(String(aside?.orphaned))]).toEqual([null, [laptop, phone]]);
-    expect(await rows(t, two, p.id)).toEqual([[laptop, true], [phone, true]].sort());
+    expect(await rows(t, two, p.id)).toEqual(
+      [
+        [laptop, true],
+        [phone, true],
+      ].sort(),
+    );
   });
 
   it('[PROP-09] [PROP-15] a multi-select converted to text keeps its labels, and its rows go', async () => {
     const { t, s, p, laptop, phone } = await setUp();
     const task = await t.task({ title: 'Plan trip', props: { context: [phone, laptop] } });
-    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: p.id, type: 'text', convert: true })));
+    await inTx(
+      t.ctx,
+      async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: p.id, type: 'text', convert: true })),
+    );
     expect((await readTask(t, task)).context).toBe('Laptop, Phone');
-    expect(await rows(t, task, p.id)).toEqual([[laptop, true], [phone, true]].sort());
+    expect(await rows(t, task, p.id)).toEqual(
+      [
+        [laptop, true],
+        [phone, true],
+      ].sort(),
+    );
   });
 });
 

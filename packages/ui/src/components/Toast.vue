@@ -24,25 +24,33 @@ watch(host, () => {
 
 <template>
   <Teleport :to="host ?? 'body'" :disabled="!host">
-  <div class="stack" :class="{ 'in-sheet': !!host }">
-    <div role="status" aria-live="polite" aria-label="Progress">
-      <div v-if="busy" class="toast busy"><WorkingRing class="ring" />{{ busy }}</div>
-    </div>
-    <div role="status" aria-live="polite" aria-label="Notifications">
-      <div
-        v-if="message"
-        class="toast"
-        @pointerenter="emit('hold', 'pointer', true)"
-        @pointerleave="emit('hold', 'pointer', false)"
-        @focusin="emit('hold', 'focus', true)"
-        @focusout="emit('hold', 'focus', false)"
-      >
-        <span>{{ message }}</span>
-        <!-- a press leaves the focus where it was: in a hosting modal, its field, so the keyboard stays up and Esc still closes it -->
-        <CommandButton v-if="undoVersion !== undefined" v-slot="{ label }" command="edit.undo" :args="{ version: undoVersion }" class="action" @mousedown.prevent>{{ label }}</CommandButton>
+    <div class="stack" :class="{ 'in-sheet': !!host }">
+      <div role="status" aria-live="polite" aria-label="Progress">
+        <div v-if="busy" class="toast busy"><WorkingRing class="ring" />{{ busy }}</div>
+      </div>
+      <div role="status" aria-live="polite" aria-label="Notifications">
+        <div
+          v-if="message"
+          class="toast"
+          @pointerenter="emit('hold', 'pointer', true)"
+          @pointerleave="emit('hold', 'pointer', false)"
+          @focusin="emit('hold', 'focus', true)"
+          @focusout="emit('hold', 'focus', false)"
+        >
+          <span>{{ message }}</span>
+          <!-- a press leaves the focus where it was: in a hosting modal, its field, so the keyboard stays up and Esc still closes it -->
+          <CommandButton
+            v-if="undoVersion !== undefined"
+            v-slot="{ label }"
+            command="edit.undo"
+            :args="{ version: undoVersion }"
+            class="action"
+            @mousedown.prevent
+            >{{ label }}</CommandButton
+          >
+        </div>
       </div>
     </div>
-  </div>
   </Teleport>
 </template>
 
@@ -52,7 +60,8 @@ watch(host, () => {
 
   /* centred by both insets, not left 50% and a shift back: that left the toast half the screen to wrap in (B-97) */
   inset-inline: var(--toast-side);
-  bottom: calc(var(--toast-gap) + var(--screen-bottom)); /* [UI-88] above the home indicator, or the on-screen keyboard while it is up; on the phone above the + */
+  /* [UI-88] above the home indicator, or the on-screen keyboard while it is up; on the phone above the + */
+  bottom: calc(var(--toast-gap) + var(--screen-bottom));
   width: fit-content;
   margin-inline: auto;
   display: flex;

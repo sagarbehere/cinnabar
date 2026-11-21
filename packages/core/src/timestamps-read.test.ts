@@ -31,7 +31,13 @@ describe('a timestamp stored as a number (R-459)', () => {
       const r = parseFilter(text, s.filter);
       if (!r.ok) throw new Error(r.error.message);
       const bySql = (await queryTasks(t.ctx, s, { filter: r.filter })).map((x) => x.title).sort();
-      expect(rows.filter((x) => evaluateFilter(r.filter, x, s.compile)).map((x) => x.title).sort(), text).toEqual(bySql);
+      expect(
+        rows
+          .filter((x) => evaluateFilter(r.filter, x, s.compile))
+          .map((x) => x.title)
+          .sort(),
+        text,
+      ).toEqual(bySql);
       expect(bySql, text).not.toContain('Filed taxes');
       expect(bySql, text).not.toContain('Watered');
     }
@@ -50,9 +56,15 @@ describe('a timestamp stored as a number (R-459)', () => {
     const OTHERWISE: Record<string, string> = {
       created_at: 'a stamped field every reader reads as text',
       purged_at: 'never in tasks_v: only live rows are',
-      ...Object.fromEntries(Object.values(DATE_GROUPS).flatMap((g) => ('at' in g ? [[g.at, 'a fixed time’s instant, read with its group (storedInstantSql)']] : []))),
+      ...Object.fromEntries(
+        Object.values(DATE_GROUPS).flatMap((g) =>
+          'at' in g ? [[g.at, 'a fixed time’s instant, read with its group (storedInstantSql)']] : [],
+        ),
+      ),
     };
     const timestamps = Object.keys(SCHEMA.task).filter((c) => c.endsWith('_at'));
-    expect(timestamps.filter((c) => !(TASK_TIMESTAMPS as readonly string[]).includes(c) && !(c in OTHERWISE))).toEqual([]);
+    expect(timestamps.filter((c) => !(TASK_TIMESTAMPS as readonly string[]).includes(c) && !(c in OTHERWISE))).toEqual(
+      [],
+    );
   });
 });

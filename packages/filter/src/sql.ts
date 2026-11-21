@@ -60,7 +60,9 @@ function delimitedAt(sql: string, i: number): Scanned | undefined {
     const end = quoteEnd(sql, i);
     return end === -1 ? { kind: 'unterminated', end: sql.length } : { kind: ch === "'" ? 'string' : 'name', end };
   }
-  return (ch === '-' && next === '-') || (ch === '/' && next === '*') ? { kind: 'comment', end: commentEnd(sql, i) } : undefined;
+  return (ch === '-' && next === '-') || (ch === '/' && next === '*')
+    ? { kind: 'comment', end: commentEnd(sql, i) }
+    : undefined;
 }
 
 /** The token at `i`, as its kind and end; the caller slices the text. */
@@ -70,7 +72,8 @@ function tokenAt(sql: string, i: number): Scanned {
   const ch = sql[i] as string;
   const next = sql[i + 1] ?? '';
   if (ch === '?') return { kind: 'param', end: i + 1 };
-  if ((ch === ':' || ch === '@' || ch === '$') && WORD_START.test(next)) return { kind: 'param', end: wordEnd(sql, i + 1) };
+  if ((ch === ':' || ch === '@' || ch === '$') && WORD_START.test(next))
+    return { kind: 'param', end: wordEnd(sql, i + 1) };
   if (WORD_START.test(ch)) return { kind: 'name', end: wordEnd(sql, i) };
   return { kind: 'other', end: i + 1 };
 }
@@ -79,7 +82,10 @@ function tokenAt(sql: string, i: number): Scanned {
 function unquote(text: string): string {
   if (text[0] === '[') return text.slice(1, -1);
   const q = text[0] as string;
-  return text.slice(1, -1).split(q + q).join(q);
+  return text
+    .slice(1, -1)
+    .split(q + q)
+    .join(q);
 }
 
 /** The fragment as tokens, in order; joined, their texts are the fragment. */
@@ -100,11 +106,66 @@ export function scanSql(sql: string): SqlToken[] {
 
 /** SQL's own words: a bare one is never a column ([FILT-18]); quote a column named like one. */
 export const SQL_KEYWORDS: ReadonlySet<string> = new Set([
-  'and', 'or', 'not', 'null', 'is', 'in', 'like', 'glob', 'between', 'case', 'when', 'then', 'else', 'end', 'exists',
-  'select', 'from', 'where', 'as', 'distinct', 'escape', 'collate', 'cast', 'true', 'false', 'group', 'by', 'having',
-  'order', 'asc', 'desc', 'limit', 'offset', 'join', 'on', 'left', 'inner', 'cross', 'using', 'union', 'all', 'intersect',
-  'except', 'nocase', 'binary', 'rtrim', 'integer', 'int', 'text', 'real', 'blob', 'numeric', 'current_date',
-  'current_time', 'current_timestamp', 'isnull', 'notnull', 'nulls', 'first', 'last',
+  'and',
+  'or',
+  'not',
+  'null',
+  'is',
+  'in',
+  'like',
+  'glob',
+  'between',
+  'case',
+  'when',
+  'then',
+  'else',
+  'end',
+  'exists',
+  'select',
+  'from',
+  'where',
+  'as',
+  'distinct',
+  'escape',
+  'collate',
+  'cast',
+  'true',
+  'false',
+  'group',
+  'by',
+  'having',
+  'order',
+  'asc',
+  'desc',
+  'limit',
+  'offset',
+  'join',
+  'on',
+  'left',
+  'inner',
+  'cross',
+  'using',
+  'union',
+  'all',
+  'intersect',
+  'except',
+  'nocase',
+  'binary',
+  'rtrim',
+  'integer',
+  'int',
+  'text',
+  'real',
+  'blob',
+  'numeric',
+  'current_date',
+  'current_time',
+  'current_timestamp',
+  'isnull',
+  'notnull',
+  'nulls',
+  'first',
+  'last',
 ]);
 
 /** A name a fragment uses: a column, or a function when called; `at` is its token's index. */
@@ -131,7 +192,8 @@ function sqlNames(tokens: readonly SqlToken[]): { names: SqlName[]; aliases: Set
     if (t.kind === 'name') {
       const word = t.quoted ? '' : t.name.toLowerCase();
       if (previousWord === 'as' && !SQL_KEYWORDS.has(word)) aliases.add(t.name.toLowerCase());
-      else if (t.quoted || !SQL_KEYWORDS.has(word)) names.push({ name: t.quoted ? t.name : word, quoted: t.quoted, isCall: !t.quoted && calls(tokens, at), at });
+      else if (t.quoted || !SQL_KEYWORDS.has(word))
+        names.push({ name: t.quoted ? t.name : word, quoted: t.quoted, isCall: !t.quoted && calls(tokens, at), at });
       previousWord = word;
     } else if (t.kind === 'param' || (t.kind === 'other' && !/\s/.test(t.text))) previousWord = '';
   }
@@ -142,7 +204,8 @@ function sqlNames(tokens: readonly SqlToken[]): { names: SqlName[]; aliases: Set
 const DERIVED: readonly ((key: string) => string)[] = [(key) => key, ownColumn, fromColumn, rankColumn];
 
 /** How a column name is derived from `key` (the key itself included), or undefined. */
-const derivationOf = (name: string, key: string) => DERIVED.find((column) => name.toLowerCase() === column(key).toLowerCase());
+const derivationOf = (name: string, key: string) =>
+  DERIVED.find((column) => name.toLowerCase() === column(key).toLowerCase());
 
 /** The names in a fragment that refer to `key` as a column (not calls, not uses of an alias it declares), with how each is derived. */
 function keyColumns(tokens: readonly SqlToken[], key: string): { at: number; column: (key: string) => string }[] {
@@ -167,6 +230,8 @@ function requote(text: string, name: string): string {
 /** [PROP-06] The fragment with every column name that refers to `oldKey` (or a derived column) renamed to `newKey`, quoting and derivation kept. */
 export function renameSqlKey(sql: string, oldKey: string, newKey: string): string {
   const tokens = scanSql(sql);
-  const renamed = new Map(keyColumns(tokens, oldKey).map(({ at, column }) => [at, requote(tokens[at]?.text ?? '', column(newKey))]));
+  const renamed = new Map(
+    keyColumns(tokens, oldKey).map(({ at, column }) => [at, requote(tokens[at]?.text ?? '', column(newKey))]),
+  );
   return tokens.map((t, i) => renamed.get(i) ?? t.text).join('');
 }

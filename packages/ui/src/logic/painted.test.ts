@@ -8,11 +8,16 @@ function fakeFrames() {
   let queued: FrameRequestCallback[] = [];
   return {
     win: { requestAnimationFrame: (cb: FrameRequestCallback) => (queued.push(cb), queued.length) },
-    frame: () => { const now = queued; queued = []; now.forEach((cb) => cb(0)); },
+    frame: () => {
+      const now = queued;
+      queued = [];
+      now.forEach((cb) => cb(0));
+    },
   };
 }
 /** Whether `p` has resolved by now: a resolved promise answers before the next task. */
-const settled = (p: Promise<void>) => Promise.race([p.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 0))]);
+const settled = (p: Promise<void>) =>
+  Promise.race([p.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 0))]);
 
 describe('waiting for a paint (the iPhone check’s P2)', () => {
   it('[UI-83] resolves after the second frame, not the first, whose callbacks run before its paint, and iOS’s picture after it (the owner’s iPhone)', async () => {

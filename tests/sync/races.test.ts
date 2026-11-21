@@ -20,8 +20,11 @@ afterEach(() => sync?.close());
 
 /** Every task's stored place, parent and key, deleted ones included. */
 const placesOf = async (t: TestCore): Promise<Record<string, [string | null, string]>> =>
-  Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id as string, [r.parent_id as string | null, r.order_key as string]]));
-const parentsOf = async (t: TestCore) => new Map(Object.entries(await placesOf(t)).map(([id, [parent]]) => [id, parent]));
+  Object.fromEntries(
+    (await storedRows(t, 'task')).map((r) => [r.id as string, [r.parent_id as string | null, r.order_key as string]]),
+  );
+const parentsOf = async (t: TestCore) =>
+  new Map(Object.entries(await placesOf(t)).map(([id, [parent]]) => [id, parent]));
 
 /** The filter text parsed, as a device that types it would. */
 function filterOf(schema: Schema, text: string) {
@@ -33,7 +36,11 @@ function filterOf(schema: Schema, text: string) {
 describe('races on several replicas', () => {
   it('[SYNC-06] [TREE-05] one task moved under two different parents at once: one place on both, parent and key from the same move (§4 rule 6)', async () => {
     const { mac, phone } = (sync = await twoReplicas());
-    const [p1, p2, t] = [await mac.task({ title: 'Home' }), await mac.task({ title: 'Work' }), await mac.task({ title: 'Call Sam' })];
+    const [p1, p2, t] = [
+      await mac.task({ title: 'Home' }),
+      await mac.task({ title: 'Work' }),
+      await mac.task({ title: 'Call Sam' }),
+    ];
     await mac.task({ title: 'Paint fence', parentId: p1 });
     await mac.task({ title: 'Send report', parentId: p2 });
     await sync.settled();
@@ -51,7 +58,11 @@ describe('races on several replicas', () => {
   it('[TREE-10] three devices that each make one legal move, together a loop: one acyclic tree on all three', async () => {
     const s = (sync = await replicas(['mac-studio', 'iphone', 'firefox']));
     const [mac, phone, web] = [s.devices['mac-studio'], s.devices.iphone, s.devices.firefox] as TestCore[];
-    const [a, b, c] = [await mac!.task({ title: 'A' }), await mac!.task({ title: 'B' }), await mac!.task({ title: 'C' })];
+    const [a, b, c] = [
+      await mac!.task({ title: 'A' }),
+      await mac!.task({ title: 'B' }),
+      await mac!.task({ title: 'C' }),
+    ];
     await s.settled();
     await s.concurrently(async () => {
       await inTx(mac!.ctx, (tx) => moveTasks(tx, mac!.ctx, { ids: [a], parent: b }));
@@ -71,14 +82,25 @@ describe('races on several replicas', () => {
     await seedThenRepair(mac.ctx, { created: true });
     const id = builtinViewId(mac.ctx, 'anytime');
     const view = await getView(mac.ctx, id);
-    await runOp(mac, updateView, { id, view: asChanged({ ...viewInputOf(view, (await mac.schema()).filter), filter: filterOf(await mac.schema(), 'open & estimate > 10') }) });
+    await runOp(mac, updateView, {
+      id,
+      view: asChanged({
+        ...viewInputOf(view, (await mac.schema()).filter),
+        filter: filterOf(await mac.schema(), 'open & estimate > 10'),
+      }),
+    });
     await sync.settled();
     const estimate = propertyByKey(await mac.schema(), 'estimate', { flagged: true }).id;
     await sync.concurrently(async () => {
       await runOp(mac, renamePropertyKey, { id: estimate, key: 'effort', confirmed: true });
       const schema = await phone.schema(); // the phone still knows it as estimate
       const onPhone = await getView(phone.ctx, id);
-      await inTx(phone.ctx, (tx) => updateView(tx, phone.ctx, schema, { id, view: asChanged({ ...viewInputOf(onPhone, schema.filter), filter: filterOf(schema, 'open & estimate > 20') }) }));
+      await inTx(phone.ctx, (tx) =>
+        updateView(tx, phone.ctx, schema, {
+          id,
+          view: asChanged({ ...viewInputOf(onPhone, schema.filter), filter: filterOf(schema, 'open & estimate > 20') }),
+        }),
+      );
     });
     expect(await storedRows(phone, 'view', { id })).toEqual(await storedRows(mac, 'view', { id }));
     for (const device of [mac, phone]) {

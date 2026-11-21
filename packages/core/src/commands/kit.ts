@@ -42,8 +42,20 @@ export const goes = <C extends Command<never>>(c: C): C => ({ ...c, screen: 'goe
 export const keyOnly = <C extends Command<never>>(c: C): C => ({ ...c, palette: false });
 
 /** A command that only calls the app (its UI, `ui(ctx)`, or the device's actions, `device(ctx)`). */
-export function uiCommand<K extends CommandId>(id: K, title: string, keys: Command['keys'], run: (ctx: CommandContext) => void | Promise<void>): Command & { id: K } {
-  return { id, title, ...(keys ? { keys } : {}), run: async (ctx) => { await run(ctx); } };
+export function uiCommand<K extends CommandId>(
+  id: K,
+  title: string,
+  keys: Command['keys'],
+  run: (ctx: CommandContext) => void | Promise<void>,
+): Command & { id: K } {
+  return {
+    id,
+    title,
+    ...(keys ? { keys } : {}),
+    run: async (ctx) => {
+      await run(ctx);
+    },
+  };
 }
 
 /** The command, offered and runnable only when `when` holds. */
@@ -58,7 +70,11 @@ const viewOpen = <T extends CommandContext>(ctx: T): ctx is OnView<T> => ctx.vie
  * `ctx.view` unchecked. The registry runs a command only when its `when` holds, so `run` always has the view.
  */
 export function viewCommand<K extends CommandId>(
-  c: Omit<Command<CommandArgs[K]>, 'id' | 'when' | 'run'> & { id: K; when?: (ctx: OnView<CommandContext>) => boolean; run: (ctx: OnView<RunContext>, args: CommandArgs[K]) => void | Promise<void> },
+  c: Omit<Command<CommandArgs[K]>, 'id' | 'when' | 'run'> & {
+    id: K;
+    when?: (ctx: OnView<CommandContext>) => boolean;
+    run: (ctx: OnView<RunContext>, args: CommandArgs[K]) => void | Promise<void>;
+  },
 ): Command<CommandArgs[K]> & { id: K } {
   const { when, run, ...rest } = c;
   return {

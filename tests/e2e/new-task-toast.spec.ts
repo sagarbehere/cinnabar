@@ -5,7 +5,6 @@ import { mod } from './support/keys';
 import { shownKeys } from './support/shown-keys';
 import { toast } from './support/landmarks';
 
-
 test('[CMD-30] the toast for a new task names it, and its Undo removes that task', async ({ app: page }) => {
   const shown = toast(page);
   await page.keyboard.press(`${mod}+N`);
@@ -56,7 +55,9 @@ test('[CMD-27] Enter adds the task and finishes; a key pressed right after goes 
   await expect(tasks).toHaveCount(before + 1);
 });
 
-test('[CMD-27] ⇧Enter keeps adding; Enter on the last one finishes without an empty row left over', async ({ app: page }) => {
+test('[CMD-27] ⇧Enter keeps adding; Enter on the last one finishes without an empty row left over', async ({
+  app: page,
+}) => {
   await page.keyboard.press(`${mod}+N`);
   await entryOpen(page);
   for (const t of ['Bread', 'Eggs']) {
@@ -67,10 +68,13 @@ test('[CMD-27] ⇧Enter keeps adding; Enter on the last one finishes without an 
   await page.keyboard.type('Butter');
   await page.keyboard.press('Enter');
   await expect(entryRow(page)).toHaveCount(0);
-  for (const t of ['Bread', 'Eggs', 'Butter']) await expect(page.getByRole('treeitem').filter({ hasText: t })).toHaveCount(1);
+  for (const t of ['Bread', 'Eggs', 'Butter'])
+    await expect(page.getByRole('treeitem').filter({ hasText: t })).toHaveCount(1);
 });
 
-test('[UI-52] the entry row shows "⏎ done · ⇧⏎ add another" once a title is typed, except in a narrow list', async ({ app: page }) => {
+test('[UI-52] the entry row shows "⏎ done · ⇧⏎ add another" once a title is typed, except in a narrow list', async ({
+  app: page,
+}) => {
   const hint = page.locator('.entry-hint');
   await page.keyboard.press(`${mod}+N`);
   const input = await entryOpen(page);

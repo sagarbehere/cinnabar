@@ -18,7 +18,8 @@ const viewOf = async (t: TestCore, name: string, text: string) => {
   if (!r.ok) throw new Error(r.error.message);
   return runOp(t, createView, { pinned: true, name, filter: r.filter });
 };
-const matches = async (t: TestCore, view: string, id: string) => (await matchingIds(t.ctx, await t.schema(), (await getView(t.ctx, view)).filter, [id])).has(id);
+const matches = async (t: TestCore, view: string, id: string) =>
+  (await matchingIds(t.ctx, await t.schema(), (await getView(t.ctx, view)).filter, [id])).has(id);
 
 describe('a view whose rules move the task (R-171, ADR 158)', () => {
   it('[DROP-01] [INV-26] a task created in `under X & !inbox`, with X in the Inbox, ends under X and out of the Inbox', async () => {
@@ -43,7 +44,10 @@ describe('a view whose rules move the task (R-171, ADR 158)', () => {
 
 describe('a drop planned on a schema older than the step (D2, review F1 of f37ab59)', () => {
   // The schema is read, then Inbox is switched to inherited or not elsewhere, then the drop runs on the old schema.
-  for (const [was, now] of [[true, false], [false, true]] as const) {
+  for (const [was, now] of [
+    [true, false],
+    [false, true],
+  ] as const) {
     it(`[TREE-15] [DROP-01] a rule's own Inbox yes is written once, whatever the move finds (inherited ${was} → ${now})`, async () => {
       const t = createTestCore();
       await inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'inbox', inherited: was }));
@@ -51,14 +55,25 @@ describe('a drop planned on a schema older than the step (D2, review F1 of f37ab
       const a = await t.task({ title: 'Book the train', inbox: false });
       const old = await t.schema();
       await inTx(t.ctx, (tx) => setInherited(tx, t.ctx, { field: 'inbox', inherited: now }));
-      await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, old, { taskId: a, changes: [{ field: 'parent_id', action: 'set', value: y }, { field: 'inbox', action: 'set', value: true }] }));
+      await inTx(t.ctx, (tx) =>
+        applyChangesTx(tx, t.ctx, old, {
+          taskId: a,
+          changes: [
+            { field: 'parent_id', action: 'set', value: y },
+            { field: 'inbox', action: 'set', value: true },
+          ],
+        }),
+      );
       expect(await readTask(t, a)).toMatchObject({ parent_id: y, inbox: true, inbox__own: true });
     });
   }
 });
 
 describe('a drop planned on a schema older than the step: a yes/no property (D2)', () => {
-  for (const [was, now] of [[true, false], [false, true]] as const) {
+  for (const [was, now] of [
+    [true, false],
+    [false, true],
+  ] as const) {
     it(`[TREE-15] [DROP-01] a rule's own Blocked yes is written once, whatever the move finds (inherited ${was} → ${now})`, async () => {
       const t = createTestCore();
       const blocked = await runOp(t, createProperty, { key: 'blocked', name: 'Blocked', type: 'boolean' });
@@ -67,7 +82,15 @@ describe('a drop planned on a schema older than the step: a yes/no property (D2)
       const a = await t.task({ title: 'Book the train', props: { blocked: false } });
       const old = await t.schema();
       await runOp(t, updateProperty, { id: blocked, edit: { inherited: now } });
-      await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, old, { taskId: a, changes: [{ field: 'parent_id', action: 'set', value: y }, { field: 'blocked', action: 'set', value: true }] }));
+      await inTx(t.ctx, (tx) =>
+        applyChangesTx(tx, t.ctx, old, {
+          taskId: a,
+          changes: [
+            { field: 'parent_id', action: 'set', value: y },
+            { field: 'blocked', action: 'set', value: true },
+          ],
+        }),
+      );
       expect(await readTask(t, a)).toMatchObject({ parent_id: y, blocked: true, blocked__own: true });
     });
   }
@@ -77,9 +100,16 @@ describe('a typed option on a new task adds to what it inherits ([DATA-31], R-17
   const setup = async () => {
     const t = createTestCore();
     await addMockProperties(t);
-    await runOp(t, updateProperty, { id: propertyByKey(await t.schema(), 'context', { flagged: false }).id, edit: { inherited: true } });
+    await runOp(t, updateProperty, {
+      id: propertyByKey(await t.schema(), 'context', { flagged: false }).id,
+      edit: { inherited: true },
+    });
     const s = await t.schema();
-    const [laptop, phone, errand] = ['Laptop', 'Phone', 'Errand'].map((l) => optionId(s, 'context', l)) as [string, string, string];
+    const [laptop, phone, errand] = ['Laptop', 'Phone', 'Errand'].map((l) => optionId(s, 'context', l)) as [
+      string,
+      string,
+      string,
+    ];
     const parent = await t.task({ title: 'Trip', props: { context: [laptop] } });
     return { t, laptop, phone, errand, parent };
   };
@@ -92,16 +122,34 @@ describe('a typed option on a new task adds to what it inherits ([DATA-31], R-17
 
   it('[DATA-31] in a view, its add rule too', async () => {
     const { t, laptop, phone, errand, parent } = await setup();
-    const view = await runOp(t, createView, { pinned: true, name: 'Calls', filter: { all: [] }, drop_rules: [{ field: 'context', action: 'add', value: errand }] });
-    const { id } = await runOp(t, createTask, { title: 'Call', parentId: parent, viewId: view, props: { context: [phone] } });
+    const view = await runOp(t, createView, {
+      pinned: true,
+      name: 'Calls',
+      filter: { all: [] },
+      drop_rules: [{ field: 'context', action: 'add', value: errand }],
+    });
+    const { id } = await runOp(t, createTask, {
+      title: 'Call',
+      parentId: parent,
+      viewId: view,
+      props: { context: [phone] },
+    });
     expect((await readTask(t, id)).context).toEqual([laptop, phone]);
   });
 
   it('[DATA-31] [CMD-36] from quick entry', async () => {
     const { t, laptop, phone, parent } = await setup();
     const s = await t.schema();
-    const entry = parseQuickEntry('Call the hotel /Context Phone', { properties: s.properties, today: t.ctx.clock.today(), weekStart: 1 });
-    const { id } = await runOp(t, createTask, { title: entry.title, parentId: parent, ...quickTaskFields(entry.values) });
+    const entry = parseQuickEntry('Call the hotel /Context Phone', {
+      properties: s.properties,
+      today: t.ctx.clock.today(),
+      weekStart: 1,
+    });
+    const { id } = await runOp(t, createTask, {
+      title: entry.title,
+      parentId: parent,
+      ...quickTaskFields(entry.values),
+    });
     expect((await readTask(t, id)).context).toEqual([laptop, phone]);
   });
 });

@@ -1,13 +1,76 @@
 <script setup lang="ts">
 import {
-  AppShell, BulkPane, ClearedStorage, CreatingTasksHelp, FatalMessage, DetailPane, FilterSyntaxHelp, HelpPane, HelpScreen, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, RemovingHelp, ShortcutsHelp, Sidebar, UpdateBanner, ViewEditor,
-  bindKeys, browserCamera, createMinute, MINUTE, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, createKeyScopes, holdScope, holdWhileShown, isTextField, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
+  AppShell,
+  BulkPane,
+  ClearedStorage,
+  CreatingTasksHelp,
+  FatalMessage,
+  DetailPane,
+  FilterSyntaxHelp,
+  HelpPane,
+  HelpScreen,
+  TrashScreen,
+  helpKeysFor,
+  KEY_GLYPHS,
+  KEY_NOTATION,
+  KEY_OF,
+  DANGER_OF,
+  TITLE_OF,
+  RemovingHelp,
+  ShortcutsHelp,
+  Sidebar,
+  UpdateBanner,
+  ViewEditor,
+  bindKeys,
+  browserCamera,
+  createMinute,
+  MINUTE,
+  windowPainted,
+  windowTimers,
+  browserTextSizeHost,
+  browserThemeHost,
+  createKeyScopes,
+  holdScope,
+  holdWhileShown,
+  isTextField,
+  taskShown,
+  keepsKeys,
+  KEY_SCOPES,
+  keyString,
+  provideToastHost,
+  registryKeys,
+  RUN_COMMAND,
+  startTextSize,
+  startTheme,
+  typedCharacter,
+  TYPE_AHEAD_WAIT_MS,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, instantMs, keyPlatform, platformName, UPDATE_READY } from '@cinnabar/core';
+import {
+  BANNER_TEXT,
+  deviceLabel,
+  DRAG_KEYS,
+  FATAL_RELOADS,
+  FATAL_TEXT,
+  FILTER_HELP,
+  FILTER_HELP_NOTES,
+  instantMs,
+  keyPlatform,
+  platformName,
+  UPDATE_READY,
+} from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
-import { devClock, devSeed, devTimings, exposeFaultHook, jobCeilings, exposeQueueHold, exposeStore, exposeTestReads } from './dev';
+import {
+  devClock,
+  devSeed,
+  devTimings,
+  exposeFaultHook,
+  jobCeilings,
+  exposeQueueHold,
+  exposeStore,
+  exposeTestReads,
+} from './dev';
 import { afterFault, logRaw, NO_PROBLEMS, reasonOf, withFatal, type Problems } from './errors';
 import { devicePhrases } from './account-key';
 import { createClearedQuestion } from './cleared-question';
@@ -55,7 +118,10 @@ const platform = keyPlatform(thisPlatform);
 // [UI-86] Whether key glyphs show, from the last input: none after a touch, until a key.
 const keyGlyphs = windowKeyGlyphs(window);
 const pointer = windowPointer(window, document.documentElement); // [UI-32] [UI-66] a finger's sizes; a row's tags as text (B-78)
-const browser = browserFacts({ standalone: (navigator as { standalone?: boolean }).standalone }, window, { platform: thisPlatform, userAgent }); // [UI-40] [UI-88]
+const browser = browserFacts({ standalone: (navigator as { standalone?: boolean }).standalone }, window, {
+  platform: thisPlatform,
+  userAgent,
+}); // [UI-40] [UI-88]
 markHazedTop(document.documentElement, hazedTop(thisPlatform, browser)); // [UI-88] the iPhone check's L1
 // [UI-61] Tooltips show each control's key, from the command registry; a control runs its command here (ADR 101).
 provide(KEY_OF, (id) => store.value?.keyOf(id)); // the store's one formatter, gated (R-281)
@@ -79,7 +145,8 @@ const focusList = async () => {
   const s = store.value;
   if (!s || typingOverlayOpen(s.state) || isTextField(document.activeElement)) return; // R-266: something else has the keys (a dialog, a picker, a field in a pane)
   const shown = s.shown.value;
-  if (shown === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
+  if (shown === 'trash')
+    trash.value?.focus(); // [CMD-32] its keys go to it
   else if (shown === 'list') list()?.focus(); // [UI-83] not the list under the phone's views screen (R-253)
 };
 
@@ -88,20 +155,36 @@ const focusList = async () => {
 // included: an Esc that closes a picker must not also close the pane behind it.
 const scopes = createKeyScopes((error) => store.value?.showProblem(error, 'A key')); // [UI-73] R-121
 provide(KEY_SCOPES, scopes);
-holdScope(scopes, { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => cancelDrag() }) }, () => !!store.value?.state.drag);
+holdScope(
+  scopes,
+  { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => cancelDrag() }) },
+  () => !!store.value?.state.drag,
+);
 // [CMD-28] Every question and dialog, from the one list of overlays (R-146), on a layer below its component's own.
-for (const o of OVERLAYS) if (o.holds) holdScope(scopes, keepsKeys(o.holds), () => !!store.value && o.isOpen(store.value.state));
+for (const o of OVERLAYS)
+  if (o.holds) holdScope(scopes, keepsKeys(o.holds), () => !!store.value && o.isOpen(store.value.state));
 // A picker holds the keys only while it is drawn; one with nothing to show (its property gone, or
 // none for `P`) closes, so it never holds them unseen (ADR 108; Q18's bug: every key lost until a click).
-holdWhileShown(scopes, keepsKeys('picker'), { open: () => !!store.value?.state.picker, shown: () => !!store.value?.pickerProps(), close: () => store.value?.closePicker() });
+holdWhileShown(scopes, keepsKeys('picker'), {
+  open: () => !!store.value?.state.picker,
+  shown: () => !!store.value?.pickerProps(),
+  close: () => store.value?.closePicker(),
+});
 // An inline edit holds the keys from its start, even before its input has the focus, while its row
 // is drawn; a row that leaves (deleted on another device; WebKit then sends no focusout) ends it.
 const editedRowShown = () => {
   const id = store.value?.state.editingId;
   return !!id && !!store.value && taskShown(store.value.listRows.value, id);
 };
-holdWhileShown(scopes, keepsKeys('row-editor'), { open: () => !!store.value?.state.editingId, shown: editedRowShown, close: () => store.value?.endRename() });
-holdScope(scopes, { layer: 'screen', run: registryKeys((k) => (store.value?.takesKey(k) ? screenKey(store.value, k) : undefined)) }); // [CMD-51]
+holdWhileShown(scopes, keepsKeys('row-editor'), {
+  open: () => !!store.value?.state.editingId,
+  shown: editedRowShown,
+  close: () => store.value?.endRename(),
+});
+holdScope(scopes, {
+  layer: 'screen',
+  run: registryKeys((k) => (store.value?.takesKey(k) ? screenKey(store.value, k) : undefined)),
+}); // [CMD-51]
 
 /** A key the screen takes: queued like every key ([CMD-47]); one that brings the list back gives it the focus (the `shown` watch). */
 const screenKey = (s: AppStore, keys: string) => () => {
@@ -113,7 +196,11 @@ let typed: string | null = null;
 
 /** [CMD-28] B-95 (D101): a key pressed in a field while characters typed ahead for it wait waits behind them; heard first, before the field's own handlers. */
 function onFieldKey(e: KeyboardEvent) {
-  if (!isTextField(e.target as Element | null) || !waitBehindTyped({ keys: keyString(e, platform), typed: typedCharacter(e) }, store.value)) return;
+  if (
+    !isTextField(e.target as Element | null) ||
+    !waitBehindTyped({ keys: keyString(e, platform), typed: typedCharacter(e) }, store.value)
+  )
+    return;
   e.preventDefault();
   e.stopPropagation();
 }
@@ -154,13 +241,46 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
   followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
   const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
   return createAppStore({
-    account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload, signal: browserEraseSignal(), show: (fatal) => (problems.value = withFatal(problems.value, fatal)), eraseWaitMs: devTimings().eraseWaitMs }), // [UI-23] [CMD-53]
+    account: syncAccount(opened, phrases, {
+      copy: (text) => navigator.clipboard.writeText(text),
+      reload,
+      signal: browserEraseSignal(),
+      show: (fatal) => (problems.value = withFatal(problems.value, fatal)),
+      eraseWaitMs: devTimings().eraseWaitMs,
+    }), // [UI-23] [CMD-53]
     updates: props.updates, // [UI-81]
-    keeping: !props.host.keeping || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
+    keeping:
+      !props.host.keeping || !opened.lastingStorage
+        ? null
+        : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
     notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
     wakes: deviceWakes(props.host), // [UI-108] [UI-113] ADR 208
-    ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), saveDialog: props.host.saveDialog ? shellSaveDialog : undefined, download }), onFault,
-    textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchMinute: (moved) => void watch(minute.minute, moved), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
+    ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)),
+    localState: opened.localState,
+    newAccount: opened.created,
+    clock,
+    device,
+    platform,
+    theme,
+    textSize,
+    download: saveFile({
+      finger: pointer.finger,
+      share: () => ('share' in navigator ? navigator : undefined),
+      saveDialog: props.host.saveDialog ? shellSaveDialog : undefined,
+      download,
+    }),
+    onFault,
+    textFocused: () => isTextField(document.activeElement),
+    keyGlyphs: keyGlyphs.shown,
+    typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS),
+    arrangement: windowArrangement(window, document.documentElement),
+    pointer,
+    history: windowHistory(window),
+    painted: windowPainted(window, props.life.shown, windowTimers),
+    timings: devTimings(),
+    watchMinute: (moved) => void watch(minute.minute, moved),
+    windows: { id: props.life.window, open: props.life.openWindows },
+    exposeQueue: exposeQueueHold,
   });
 }
 /** What the app follows of the page and the window once its store is up (the window's listeners go in `onBeforeUnmount`). */
@@ -207,7 +327,6 @@ const closeScreen = () => store.value?.closeScreen(); // queued (ADR 127): the l
 // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
 
 const { startDrag, cancelDrag } = useListDrag(() => store.value, list, focusList);
-
 </script>
 
 <template>
@@ -215,102 +334,133 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, list, focusList
     <div v-if="problems.banner" class="banner" role="alert">{{ BANNER_TEXT.runtime }}</div>
     <div v-if="volatile" class="banner" role="alert">{{ BANNER_TEXT.volatile }}</div>
   </div>
-  <FatalMessage v-if="problems.fatal" :text="FATAL_TEXT[problems.fatal.kind]" :reason="problems.fatal.reason" :reload="FATAL_RELOADS[problems.fatal.kind]" @reload="reload" />
-  <ClearedStorage v-else-if="cleared" :text="cleared.text" :reopens="!!cleared.reopen" @reopen="cleared.reopen?.()" @start-over="cleared.startOver()" />
+  <FatalMessage
+    v-if="problems.fatal"
+    :text="FATAL_TEXT[problems.fatal.kind]"
+    :reason="problems.fatal.reason"
+    :reload="FATAL_RELOADS[problems.fatal.kind]"
+    @reload="reload"
+  />
+  <ClearedStorage
+    v-else-if="cleared"
+    :text="cleared.text"
+    :reopens="!!cleared.reopen"
+    @reopen="cleared.reopen?.()"
+    @start-over="cleared.startOver()"
+  />
   <!-- [UI-81] The update banner above everything, pushing it down; the shell takes the rest (it hides its overflow, so it shrinks). -->
   <div v-else-if="store" class="frame">
-  <UpdateBanner v-if="store.state.update === 'waiting'" :text="UPDATE_READY" />
-  <div ref="shownArea" class="shown-area" aria-hidden="true" />
-  <AppShell :phone-top="store.phoneTop.value">
-    <template #sidebar>
-      <Sidebar
-        :builtin="store.sidebar.value.builtin"
-        :groups="store.sidebar.value.groups"
-        :active-id="store.sidebar.value.activeId"
-        :sync="store.sync.shown.value"
-        :drop="store.dragView.value?.sidebar"
-        @select="(id) => store!.openFromSidebar(id)"
-        :trash-count="store.state.trash.items.length"
-        :screen="store.sidebar.value.screen"
-        :menu="store.viewMenu.value"
-        :menu-open="store.state.menu === 'view'"
-        @menu="(open) => store!.menuShown('view', open)"
-        @context="(id) => store!.onViewContext(id)"
-        @command="(id) => store!.runViewMenu(id)"
-      />
-    </template>
+    <UpdateBanner v-if="store.state.update === 'waiting'" :text="UPDATE_READY" />
+    <div ref="shownArea" class="shown-area" aria-hidden="true" />
+    <AppShell :phone-top="store.phoneTop.value">
+      <template #sidebar>
+        <Sidebar
+          :builtin="store.sidebar.value.builtin"
+          :groups="store.sidebar.value.groups"
+          :active-id="store.sidebar.value.activeId"
+          :sync="store.sync.shown.value"
+          :drop="store.dragView.value?.sidebar"
+          @select="(id) => store!.openFromSidebar(id)"
+          :trash-count="store.state.trash.items.length"
+          :screen="store.sidebar.value.screen"
+          :menu="store.viewMenu.value"
+          :menu-open="store.state.menu === 'view'"
+          @menu="(open) => store!.menuShown('view', open)"
+          @context="(id) => store!.onViewContext(id)"
+          @command="(id) => store!.runViewMenu(id)"
+        />
+      </template>
 
-    <ViewEditor
-      v-if="store.state.screen === 'editor' && store.state.editor && store.schema.value"
-      :key="store.state.editor.key"
-      :mode="store.state.editor.viewId ? 'edit' : 'new'"
-      :session="store.editorSession.value!"
-      :ctx="store.schema.value.filter"
-      :compile="store.schema.value.compile"
-      :preview="store.state.editor.preview"
-      :check="store.state.editor.check"
-      :chip-options="store.chipOptions.value"
-      :tags="store.tagNames.value"
-      :error="store.state.editor.error"
-      :leaving="store.state.editor.leaving ? store.state.editor.session.openedName : null"
-      @stay="store.editorLeave.stay()"
-      @discard="store.editorLeave.discard()"
-      @save="store.saveView()"
-      @cancel="closeScreen"
-    />
-    <AppSettings v-else-if="store.state.screen === 'settings'" :store="store" />
-    <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" :removing-help="host.removingHelp" @page="(k) => store!.openHelp(k)">
-      <CreatingTasksHelp v-if="store.state.helpPage === 'creating'" :today="store.state.today" :week-start="store.weekStart.value" :time-format="store.timeFormat.value" />
-      <FilterSyntaxHelp v-else-if="store.state.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
-      <RemovingHelp v-else-if="store.state.helpPage === 'removing'" /><!-- [UI-112] its tab only in the Mac app -->
-      <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
-    </HelpScreen>
-    <TrashScreen
-      v-else-if="store.state.screen === 'trash'"
-      ref="trash"
-      :rows="store.trashRows.value"
-      :selected="store.state.trash.selected"
-      :commands="store.trashCommands.value"
-      :menu-open="store.state.menu === 'trash'"
-      @menu="(open) => store!.menuShown('trash', open)"
-      @select="(id) => store!.trashActions.select(id)"
-      :before-menu="(id) => store!.trashActions.menuReady(id)"
-    />
-    <AppListScreen v-else ref="listScreen" :store="store" @drag-start="startDrag" />
-
-    <template #detail>
-      <BulkPane
-        v-if="store.pane.value?.kind === 'bulk'"
-        :count="store.pane.value.bulk.count"
-        :dates="store.pane.value.bulk.dates"
-        :tags="store.pane.value.bulk.tags"
-        :today="store.state.today"
-        :properties="store.pane.value.bulk.properties"
-        :all-done="store.pane.value.bulk.allDone"
-        :ids="store.pane.value.bulk.ids"
-        :live="store.pane.value.bulk.live"
-        :flags="store.pane.value.bulk.flags"
-        :phone="store.state.phone"
+      <ViewEditor
+        v-if="store.state.screen === 'editor' && store.state.editor && store.schema.value"
+        :key="store.state.editor.key"
+        :mode="store.state.editor.viewId ? 'edit' : 'new'"
+        :session="store.editorSession.value!"
+        :ctx="store.schema.value.filter"
+        :compile="store.schema.value.compile"
+        :preview="store.state.editor.preview"
+        :check="store.state.editor.check"
+        :chip-options="store.chipOptions.value"
+        :tags="store.tagNames.value"
+        :error="store.state.editor.error"
+        :leaving="store.state.editor.leaving ? store.state.editor.session.openedName : null"
+        @stay="store.editorLeave.stay()"
+        @discard="store.editorLeave.discard()"
+        @save="store.saveView()"
+        @cancel="closeScreen"
       />
-      <DetailPane
-        v-else-if="store.pane.value?.kind === 'detail'"
-        :task="store.pane.value.detail.task"
-        :live="store.pane.value.detail.live"
-        :breadcrumb="store.pane.value.detail.breadcrumb"
-        :properties="store.pane.value.detail.properties"
-        :today="store.state.today"
-        :phone="store.state.phone" :menu="store.taskScreenMenu.value" :menu-open="store.state.menu === 'task'"
-        @edit-fields="store.openSettings('properties')"
-        @command="(id) => store!.run(id)" @menu="(open) => store!.menuShown('task', open)"
-      />
-      <HelpPane
-        v-else-if="store.pane.value?.kind === 'syntax'"
-        title="Filter syntax" lead="For view filters and the quick filter." :phone="store.state.phone"
+      <AppSettings v-else-if="store.state.screen === 'settings'" :store="store" />
+      <HelpScreen
+        v-else-if="store.state.screen === 'help'"
+        :page="store.state.helpPage"
+        :removing-help="host.removingHelp"
+        @page="(k) => store!.openHelp(k)"
       >
-        <FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
-      </HelpPane>
-    </template>
-  </AppShell>
+        <CreatingTasksHelp
+          v-if="store.state.helpPage === 'creating'"
+          :today="store.state.today"
+          :week-start="store.weekStart.value"
+          :time-format="store.timeFormat.value"
+        />
+        <FilterSyntaxHelp
+          v-else-if="store.state.helpPage === 'syntax'"
+          :sections="FILTER_HELP"
+          :notes="FILTER_HELP_NOTES"
+        />
+        <RemovingHelp v-else-if="store.state.helpPage === 'removing'" /><!-- [UI-112] its tab only in the Mac app -->
+        <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
+      </HelpScreen>
+      <TrashScreen
+        v-else-if="store.state.screen === 'trash'"
+        ref="trash"
+        :rows="store.trashRows.value"
+        :selected="store.state.trash.selected"
+        :commands="store.trashCommands.value"
+        :menu-open="store.state.menu === 'trash'"
+        @menu="(open) => store!.menuShown('trash', open)"
+        @select="(id) => store!.trashActions.select(id)"
+        :before-menu="(id) => store!.trashActions.menuReady(id)"
+      />
+      <AppListScreen v-else ref="listScreen" :store="store" @drag-start="startDrag" />
+
+      <template #detail>
+        <BulkPane
+          v-if="store.pane.value?.kind === 'bulk'"
+          :count="store.pane.value.bulk.count"
+          :dates="store.pane.value.bulk.dates"
+          :tags="store.pane.value.bulk.tags"
+          :today="store.state.today"
+          :properties="store.pane.value.bulk.properties"
+          :all-done="store.pane.value.bulk.allDone"
+          :ids="store.pane.value.bulk.ids"
+          :live="store.pane.value.bulk.live"
+          :flags="store.pane.value.bulk.flags"
+          :phone="store.state.phone"
+        />
+        <DetailPane
+          v-else-if="store.pane.value?.kind === 'detail'"
+          :task="store.pane.value.detail.task"
+          :live="store.pane.value.detail.live"
+          :breadcrumb="store.pane.value.detail.breadcrumb"
+          :properties="store.pane.value.detail.properties"
+          :today="store.state.today"
+          :phone="store.state.phone"
+          :menu="store.taskScreenMenu.value"
+          :menu-open="store.state.menu === 'task'"
+          @edit-fields="store.openSettings('properties')"
+          @command="(id) => store!.run(id)"
+          @menu="(open) => store!.menuShown('task', open)"
+        />
+        <HelpPane
+          v-else-if="store.pane.value?.kind === 'syntax'"
+          title="Filter syntax"
+          lead="For view filters and the quick filter."
+          :phone="store.state.phone"
+        >
+          <FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
+        </HelpPane>
+      </template>
+    </AppShell>
   </div>
 
   <AppDialogs v-if="store" :store="store" :camera="camera" />

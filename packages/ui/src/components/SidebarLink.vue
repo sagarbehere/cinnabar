@@ -6,7 +6,12 @@ import { withKey } from '../logic/key-hints';
 import Icon from './Icon.vue';
 
 const props = defineProps<{
-  name: string; icon: IconName; tone?: ViewTone | undefined; count?: number | undefined; active: boolean; filled?: boolean | undefined;
+  name: string;
+  icon: IconName;
+  tone?: ViewTone | undefined;
+  count?: number | undefined;
+  active: boolean;
+  filled?: boolean | undefined;
   /** [PROP-12] Why the view needs repair, for the tooltip; only when it does. */
   repairNote?: string | undefined;
   /** [VIEW-17] The task the view follows is done, or in the Trash: the view is shown muted. */
@@ -19,7 +24,11 @@ const props = defineProps<{
 }>();
 defineEmits<{ select: [] }>();
 
-const tooltip = computed(() => [props.keys ? withKey(props.name, props.keys) : null, props.finished?.text].filter(Boolean).join(' · ') || undefined);
+const tooltip = computed(
+  () =>
+    [props.keys ? withKey(props.name, props.keys) : null, props.finished?.text].filter(Boolean).join(' · ') ||
+    undefined,
+);
 </script>
 
 <template>
@@ -34,7 +43,13 @@ const tooltip = computed(() => [props.keys ? withKey(props.name, props.keys) : n
   >
     <span class="glyph" :class="`tone-${tone ?? 'mute'}`"><Icon :name="icon" :size="17" :filled="filled" /></span>
     <span class="name">{{ name }}</span>
-    <Icon v-if="finished" :name="finished.state === 'done' ? 'tick' : 'trash'" :size="13" class="finished-icon" :aria-label="finished.text" />
+    <Icon
+      v-if="finished"
+      :name="finished.state === 'done' ? 'tick' : 'trash'"
+      :size="13"
+      class="finished-icon"
+      :aria-label="finished.text"
+    />
     <span v-if="repairNote" class="repair" :title="needsRepairText(repairNote)" aria-label="needs repair" />
     <Icon v-if="drop === 'blocked'" name="blocked" :size="15" class="blocked-icon" aria-label="can’t drop here" />
     <span v-else-if="count" class="count">{{ count }}</span>

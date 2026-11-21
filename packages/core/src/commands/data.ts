@@ -18,7 +18,12 @@ export function addDataCommands(add: Add): void {
     run: runImport, // [EXP-07] one undo step (ADR 063)
   });
   // [UI-40] Only in a browser, and while the browser doesn't yet keep the data (ADR 148); this device's, so no undo step.
-  add(onlyWhen((ctx) => ctx.keepData !== undefined && ctx.keepData !== 'protected', stays(uiCommand('data.protect', 'Protect data in this browser', undefined, (ctx) => device(ctx).protectData()))));
+  add(
+    onlyWhen(
+      (ctx) => ctx.keepData !== undefined && ctx.keepData !== 'protected',
+      stays(uiCommand('data.protect', 'Protect data in this browser', undefined, (ctx) => device(ctx).protectData())),
+    ),
+  );
   add({
     id: 'data.erase',
     title: 'Erase this device’s data…',

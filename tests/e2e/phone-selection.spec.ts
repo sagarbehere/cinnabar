@@ -11,7 +11,9 @@ import { row, taskPane as details } from './support/rows';
 /** The bar's count of what is selected. */
 const count = (page: Page) => selectionBar(page).getByText(/selected$/);
 
-test('@phone [UI-85] Select: a tap and a tap on a checkbox select, nothing opens; Complete acts on both and ends the mode', async ({ app: page }) => {
+test('@phone [UI-85] Select: a tap and a tap on a checkbox select, nothing opens; Complete acts on both and ends the mode', async ({
+  app: page,
+}) => {
   await expect(page.getByRole('button', { name: 'New task' })).toBeVisible();
   await startSelecting(page);
   await expect(count(page)).toHaveText('0 tasks selected');
@@ -36,7 +38,9 @@ test('@phone [UI-85] Select: a tap and a tap on a checkbox select, nothing opens
   await expect(page.locator('.row.selected')).toHaveCount(0);
 });
 
-test('@phone [UI-85] [UI-87] More opens the pane for several on its screen; Back closes it, then the mode, emptying the selection', async ({ app: page }) => {
+test('@phone [UI-85] [UI-87] More opens the pane for several on its screen; Back closes it, then the mode, emptying the selection', async ({
+  app: page,
+}) => {
   await startSelecting(page);
   await row(page, 'Call electrician').tap();
   await row(page, 'Send invoice').tap();
@@ -50,7 +54,9 @@ test('@phone [UI-85] [UI-87] More opens the pane for several on its screen; Back
   await expect(page.locator('.row.selected')).toHaveCount(0);
 });
 
-test('@phone [UI-85] Done ends the mode; Move to… cancelled keeps it; Delete acts on the selection and ends it', async ({ app: page }) => {
+test('@phone [UI-85] Done ends the mode; Move to… cancelled keeps it; Delete acts on the selection and ends it', async ({
+  app: page,
+}) => {
   await startSelecting(page);
   await row(page, 'Call electrician').tap();
   await page.getByRole('button', { name: 'Done' }).tap();
@@ -73,12 +79,18 @@ test('@phone [UI-85] Done ends the mode; Move to… cancelled keeps it; Delete a
 });
 
 // [UI-32] [UI-94] the bar's controls a finger's size, at the smallest text size and the largest.
-for (const size of [13, 24]) test(`@phone [UI-85] [UI-32] [UI-94] the selection bar’s controls are a finger’s size at ${size}px`, async ({ app: page }) => {
-  await palette(page, 'Text size');
-  await page.keyboard.press(size === 13 ? 'Home' : 'End');
-  await page.keyboard.press('Enter');
-  await startSelecting(page);
-  await row(page, 'Send invoice').tap();
-  await expect(selectionBar(page)).toBeVisible(); // the bar judged, not only the header (a selector that matches part judges part)
-  expect(await smallTargets(page, { within: `[aria-label="${SELECTION_BAR_LABEL}"], .view-header` })).toEqual({ small: [], unjudged: [] });
-});
+for (const size of [13, 24])
+  test(`@phone [UI-85] [UI-32] [UI-94] the selection bar’s controls are a finger’s size at ${size}px`, async ({
+    app: page,
+  }) => {
+    await palette(page, 'Text size');
+    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press('Enter');
+    await startSelecting(page);
+    await row(page, 'Send invoice').tap();
+    await expect(selectionBar(page)).toBeVisible(); // the bar judged, not only the header (a selector that matches part judges part)
+    expect(await smallTargets(page, { within: `[aria-label="${SELECTION_BAR_LABEL}"], .view-header` })).toEqual({
+      small: [],
+      unjudged: [],
+    });
+  });

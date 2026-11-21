@@ -4,14 +4,26 @@ import { createPageLife } from './page-life';
 /** A page whose visibility the test sets, with its listeners. */
 function fakePage() {
   const listeners = new Map<string, (() => void)[]>();
-  const on = (type: string, listener: () => void) => void (listeners.get(type) ?? listeners.set(type, []).get(type)!).push(listener);
+  const on = (type: string, listener: () => void) =>
+    void (listeners.get(type) ?? listeners.set(type, []).get(type)!).push(listener);
   const doc = { visibilityState: 'visible' as DocumentVisibilityState, addEventListener: on };
   const fire = (type: string) => listeners.get(type)?.forEach((l) => l());
   const held: string[] = [];
-  const locks = { request: (name: string, job?: () => unknown) => (held.push(name), job && name.endsWith(':kept-typing') ? Promise.resolve(job()) : new Promise<never>(() => undefined)), query: async () => ({ held: [...held, 'evolu-leaderlock-x'].map((name) => ({ name })) }) };
+  const locks = {
+    request: (name: string, job?: () => unknown) => (
+      held.push(name),
+      job && name.endsWith(':kept-typing') ? Promise.resolve(job()) : new Promise<never>(() => undefined)
+    ),
+    query: async () => ({ held: [...held, 'evolu-leaderlock-x'].map((name) => ({ name })) }),
+  };
   let ids = 0;
   return {
-    life: createPageLife({ doc: doc as unknown as Document, win: { addEventListener: on } as unknown as Window, locks: locks as unknown as LockManager, newId: () => `w${++ids}` }),
+    life: createPageLife({
+      doc: doc as unknown as Document,
+      win: { addEventListener: on } as unknown as Window,
+      locks: locks as unknown as LockManager,
+      newId: () => `w${++ids}`,
+    }),
     held,
     show: (state: DocumentVisibilityState) => ((doc.visibilityState = state), fire('visibilitychange')),
     fire,
@@ -42,4 +54,3 @@ describe('the app’s windows (ADR 175)', () => {
     expect([...(await page.life.openWindows())]).toEqual(['w1', 'w9']); // not Evolu's own locks
   });
 });
-

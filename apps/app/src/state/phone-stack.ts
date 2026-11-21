@@ -13,11 +13,16 @@ const viewsOnTop = (state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>, pan
   state.phone && state.screen === 'list' && state.phoneBase === 'views' && !paneShown();
 
 /** [UI-83] What keys, commands and the focus act on (R-253): the views screen when it is on top, else the app's screen. */
-export const shownScreen = (state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>, paneShown: () => boolean): Shown =>
-  viewsOnTop(state, paneShown) ? 'views' : state.screen;
+export const shownScreen = (
+  state: Pick<AppState, 'phone' | 'screen' | 'phoneBase'>,
+  paneShown: () => boolean,
+): Shown => (viewsOnTop(state, paneShown) ? 'views' : state.screen);
 
 export function createPhoneStack(d: {
-  state: AppState; toList: () => void; arrangement: Pick<Arrangement, 'follow'>; pointer: Pick<Pointer, 'follow'>;
+  state: AppState;
+  toList: () => void;
+  arrangement: Pick<Arrangement, 'follow'>;
+  pointer: Pick<Pointer, 'follow'>;
   /** The side pane's owner (`panes.ts`, R-69): a task's, several, or Help's. */
   paneShown: () => boolean;
   /** [UI-87] What Back needs besides the stack (`phone-history.ts`). */
@@ -45,9 +50,12 @@ export function createPhoneStack(d: {
   // The list comes forward over the views screen whenever something of its own opens, whatever opened it (a command
   // from the views screen's Quick find: New task, Quick filter, Show tag…): the entry row, the quick filter, the row
   // editor. A view opened brings it forward too (`openView`), the same view again included. (Review F2 of f58b171.)
-  watch(() => [state.entry, state.quick, state.editingId], ([entry, quick, editing]) => {
-    if (entry || quick || editing) state.phoneBase = 'list';
-  });
+  watch(
+    () => [state.entry, state.quick, state.editingId],
+    ([entry, quick, editing]) => {
+      if (entry || quick || editing) state.phoneBase = 'list';
+    },
+  );
   d.arrangement.follow((phone) => (state.phone = phone)); // a window resized, a phone turned
   d.pointer.follow((finger) => (state.finger = finger)); // R-316: an iPad's keyboard and trackpad attached or taken off
   return { showViews, phoneTop, ...createBack({ ...d.back, state, showViews }) };

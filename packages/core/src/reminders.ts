@@ -1,7 +1,19 @@
 // [UI-105] [UI-108] The planner (ADR 200 decisions 43 and 46): which reminders the next 7 days hold, and what each says.
 // Core's, so the Mac's scheduler, a later phone and the agent plan alike; the scheduler only hands them to the OS.
 import { APP_DISPLAY_NAME } from './app-info';
-import { addDays, DATE_FIELD_OF_WORD, DATE_WORDS, formatDayDate, isDateWord, followerOf, isIsoDate, ordinal, ownColumn, type DateWord, type IsoDate } from '@cinnabar/filter';
+import {
+  addDays,
+  DATE_FIELD_OF_WORD,
+  DATE_WORDS,
+  formatDayDate,
+  isDateWord,
+  followerOf,
+  isIsoDate,
+  ordinal,
+  ownColumn,
+  type DateWord,
+  type IsoDate,
+} from '@cinnabar/filter';
 import { formatInstantTime, instantMs, localIsoDate, minuteStart, zonedInstant, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
@@ -25,9 +37,13 @@ export const NOTIFY = localValue<boolean>('notify', 'device', (v) => (typeof v =
  * of numbers to text.
  */
 export const REMINDER_KEYS = localValue<Record<string, string>>('reminderKeys', 'device', (v) =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) && Object.entries(v).every(([id, key]) => /^[1-9]\d*$/.test(id) && typeof key === 'string')
+  typeof v === 'object' &&
+  v !== null &&
+  !Array.isArray(v) &&
+  Object.entries(v).every(([id, key]) => /^[1-9]\d*$/.test(id) && typeof key === 'string')
     ? (v as Record<string, string>)
-    : undefined);
+    : undefined,
+);
 
 /** [UI-108] The most reminders planned at once: under the 64 pending Apple allows an app (decision 46; the spike kept 70). */
 export const PLANNED_AT_MOST = 60;
@@ -65,7 +81,8 @@ export function notifyState(on: boolean, permission: NotifyPermission | null): N
  * and before its answer is read (`null`) (the owner, 2026-11-18); when the OS says it has no answer (it forgot one:
  * `prompt`) it reads off, so a tap asks again (D148).
  */
-export const notifySwitchOn = (on: boolean, permission: NotifyPermission | null): boolean => on && permission !== 'prompt';
+export const notifySwitchOn = (on: boolean, permission: NotifyPermission | null): boolean =>
+  on && permission !== 'prompt';
 /**
  * [UI-108] How soon after the plan's now a new reminder may fall and still be handed over (R-462): the OS refuses one
  * already past, and the scheduler's calls (the list, withdrawals, one per reminder) take time after the plan is made.
@@ -97,7 +114,9 @@ export interface ReminderTask {
 }
 
 /** [UI-110] What a click on a reminder opens: its task (with the kinds and instant it reminded of), or Today with the summary's first named task. */
-export type ReminderOpens = { kind: 'task'; taskId: string; kinds: readonly ReminderKind[]; occurrence: IsoDate | null } | { kind: 'today'; taskId: string | null };
+export type ReminderOpens =
+  | { kind: 'task'; taskId: string; kinds: readonly ReminderKind[]; occurrence: IsoDate | null }
+  | { kind: 'today'; taskId: string | null };
 
 /** [UI-105] One notification as planned: when (an instant), its title and body, and what a click opens. */
 export interface Reminder {
@@ -182,8 +201,13 @@ function summaryOf(tasks: readonly ReminderTask[], day: IsoDate, m: PlanMoment):
   const more = items.length - named.length;
   const names = named.map((i) => `${i.task.title} (${listText(i.kinds)})`);
   const body = !names.length ? plural(more, 'task', 'tasks') : listText(more ? [...names, `${more} more`] : names);
-  // arch-exception(date-group-write): the morning time read as this device's instant that day, to plan (decision 46); nothing written
-  return { at: zonedInstant(day, m.morning, m.timeZone), title: 'Today', body, opens: { kind: 'today', taskId: named[0]?.task.id ?? null } };
+  return {
+    // arch-exception(date-group-write): the morning time read as this device's instant that day, to plan (decision 46); nothing written
+    at: zonedInstant(day, m.morning, m.timeZone),
+    title: 'Today',
+    body,
+    opens: { kind: 'today', taskId: named[0]?.task.id ?? null },
+  };
 }
 
 const byTime = (a: Reminder, b: Reminder): number => instantMs(a.at) - instantMs(b.at);
@@ -201,7 +225,9 @@ export function planReminders(tasks: readonly ReminderTask[], m: PlanMoment): Re
   const summaries = Array.from({ length: PLANNED_DAYS + 1 }, (_, i) => summaryOf(tasks, addDays(today, i), m))
     .filter((r): r is Reminder => r !== null && instantMs(r.at) > now && instantMs(r.at) <= end)
     .slice(0, PLANNED_DAYS);
-  const timed = tasks.flatMap((t) => timedOf(t, m, now, end)).sort((a, b) => byTime(a, b) || ordinal(taskOf(a), taskOf(b)));
+  const timed = tasks
+    .flatMap((t) => timedOf(t, m, now, end))
+    .sort((a, b) => byTime(a, b) || ordinal(taskOf(a), taskOf(b)));
   const room = PLANNED_AT_MOST - summaries.length;
   return { reminders: [...summaries, ...timed.slice(0, room)].sort(byTime), full: timed.length > room, now: m.now };
 }
@@ -232,22 +258,35 @@ export async function reminderTasks(ctx: CoreContext, schema: Schema): Promise<R
     params: [...range, ...range, ...range],
   });
   const zone = ctx.clock.timeZone;
-  return (await decodedTasksOf(ctx, schema, near.map((r) => r.id)))
+  return (
+    await decodedTasksOf(
+      ctx,
+      schema,
+      near.map((r) => r.id),
+    )
+  )
     .filter((t) => t.status === 'open' && !t.someday)
     .map((t) => {
-      const dates: ReminderTask['dates'] = Object.fromEntries(REMINDER_KINDS.flatMap((k) => {
-        const d = ownDate(t, k, zone);
-        return d ? [[k, d]] : [];
-      }));
+      const dates: ReminderTask['dates'] = Object.fromEntries(
+        REMINDER_KINDS.flatMap((k) => {
+          const d = ownDate(t, k, zone);
+          return d ? [[k, d]] : [];
+        }),
+      );
       const repeat = stillRepeats(t);
-      return { id: t.id, title: t.title, dates, occurrence: repeat ? dates[repeat.anchor]?.date ?? null : null };
+      return { id: t.id, title: t.title, dates, occurrence: repeat ? (dates[repeat.anchor]?.date ?? null) : null };
     });
 }
 
 /** [UI-108] This device's plan now: the tasks that may remind, the synced morning time and time format (the schema's), the clock's now and zone. */
 export async function upcomingReminders(ctx: CoreContext, schema: Schema): Promise<ReminderPlan> {
   const tasks = await reminderTasks(ctx, schema);
-  return planReminders(tasks, { now: ctx.clock.now(), timeZone: ctx.clock.timeZone, morning: schema.morningTime, format: schema.timeFormat });
+  return planReminders(tasks, {
+    now: ctx.clock.now(),
+    timeZone: ctx.clock.timeZone,
+    morning: schema.morningTime,
+    format: schema.timeFormat,
+  });
 }
 
 /** [UI-108] A reminder's identity for the scheduler: everything it shows and does, so a change of any of it replaces it. */
@@ -263,7 +302,10 @@ export interface Scheduled {
  * [UI-108] What the scheduler changes to go from what the OS holds to the plan: withdraw what is no longer planned (and a
  * second copy of one), add what is new, each under the lowest number not in use; the rest are left as they are.
  */
-export function reminderChanges(held: readonly Scheduled[], plan: Pick<ReminderPlan, 'reminders' | 'now'>): { cancel: number[]; schedule: (Scheduled & { reminder: Reminder })[] } {
+export function reminderChanges(
+  held: readonly Scheduled[],
+  plan: Pick<ReminderPlan, 'reminders' | 'now'>,
+): { cancel: number[]; schedule: (Scheduled & { reminder: Reminder })[] } {
   const wanted = new Map(plan.reminders.map((r) => [reminderKey(r), r]));
   const handOverFrom = instantMs(plan.now) + SCHEDULE_LEAD_MS;
   const kept = new Map<string, number>();
@@ -331,17 +373,30 @@ export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: Remi
   if (opens.kind === 'today') return { today: true, select: task?.status === 'open' ? task.id : null, say: null };
   if (!task) return { today: false, select: null, say: CLICK_WORDS.deleted };
   if (task.status === 'done') return { today: false, select: null, say: CLICK_WORDS.done };
-  return { today: await todayLists(ctx, schema, task.id), select: task.id, say: await completedSince(ctx, schema, task, opens.occurrence) };
+  return {
+    today: await todayLists(ctx, schema, task.id),
+    select: task.id,
+    say: await completedSince(ctx, schema, task, opens.occurrence),
+  };
 }
 
 /** [UI-110] Whether Today lists the task now; no when Today isn't there or needs repair (§3: checked before its query). */
 async function todayLists(ctx: CoreContext, schema: Schema, id: string): Promise<boolean> {
   const today = await findView(ctx, builtinViewId(ctx, 'today'));
-  return today !== undefined && !viewNeedsRepair(schema, today) && (await matchingIds(ctx, schema, today.filter, [id])).has(id);
+  return (
+    today !== undefined &&
+    !viewNeedsRepair(schema, today) &&
+    (await matchingIds(ctx, schema, today.filter, [id])).has(id)
+  );
 }
 
 /** [UI-110] "Already completed · next …" when the occurrence a reminder named has its done copy ([DATA-57]), else null. */
-async function completedSince(ctx: CoreContext, schema: Schema, task: DecodedTask, occurrence: IsoDate | null): Promise<string | null> {
+async function completedSince(
+  ctx: CoreContext,
+  schema: Schema,
+  task: DecodedTask,
+  occurrence: IsoDate | null,
+): Promise<string | null> {
   const repeat = stillRepeats(task);
   if (!repeat || !occurrence) return null;
   const [copy] = await decodedTasksOf(ctx, schema, [doneCopyId(ctx, task.id, occurrence)]);

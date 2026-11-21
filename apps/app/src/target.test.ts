@@ -6,8 +6,16 @@ import { onRows, onTrashRow, onView, pinTarget } from './target';
 const view = { id: 'v1', name: 'Today' } as View;
 /** Stands in for ui's `taskOfKey` (a date group's row key is `<task id>@<date>`, [FILT-14]). */
 const taskOf = (key: string) => key.split('@')[0] as string;
-const drawn: readonly DrawnRow[] = [{ kind: 'task', id: 'a', depth: 0 }, { kind: 'task', id: 'b', depth: 0 }];
-const live = () => ({ screen: 'list' as Shown, selection: ['a', 'b'], activeId: 'b', trash: { selected: null as string | null } });
+const drawn: readonly DrawnRow[] = [
+  { kind: 'task', id: 'a', depth: 0 },
+  { kind: 'task', id: 'b', depth: 0 },
+];
+const live = () => ({
+  screen: 'list' as Shown,
+  selection: ['a', 'b'],
+  activeId: 'b',
+  trash: { selected: null as string | null },
+});
 
 describe('pinned targets (ADR 055)', () => {
   it('[CMD-44] a pinned target is a copy: a later change to the selection doesn’t reach it', () => {
@@ -29,7 +37,12 @@ describe('pinned targets (ADR 055)', () => {
   });
 
   it('[CMD-51] [UI-83] on Help, Settings, the view editor and the phone’s views screen, nothing is selected: the list’s selection is hidden', () => {
-    for (const screen of ['help', 'settings', 'editor', 'views'] as const) expect(pinTarget({ ...live(), screen }, view, drawn)).toMatchObject({ selection: [], drawn: undefined, trash: undefined });
+    for (const screen of ['help', 'settings', 'editor', 'views'] as const)
+      expect(pinTarget({ ...live(), screen }, view, drawn)).toMatchObject({
+        selection: [],
+        drawn: undefined,
+        trash: undefined,
+      });
   });
 
   it('[CMD-44] a surface that belongs to rows acts on them: row keys become task ids, the first row is active', () => {
@@ -40,7 +53,10 @@ describe('pinned targets (ADR 055)', () => {
   });
 
   it('[CMD-32] a Trash button acts on its own row', () => {
-    expect(onTrashRow(pinTarget({ ...live(), screen: 'trash' }, view, drawn), 't9')).toMatchObject({ selection: [], trash: { selected: 't9' } });
+    expect(onTrashRow(pinTarget({ ...live(), screen: 'trash' }, view, drawn), 't9')).toMatchObject({
+      selection: [],
+      trash: { selected: 't9' },
+    });
   });
 
   it('a view’s own action names that view and no tasks', () => {

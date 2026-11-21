@@ -39,7 +39,8 @@ export function parseDateTimeInput(text: string, today: string, weekStart: numbe
 const CLEARS = new Set(['', 'none', 'clear', 'no date']);
 
 /** [CMD-21] [DATA-47] A typed date that is a time alone (`5pm`): it names no day, so each task keeps its own date. */
-export const isTimeAlone = (typed: TypedDate): typed is TypedDate & { time: string } => !typed.dated && typed.time !== null;
+export const isTimeAlone = (typed: TypedDate): typed is TypedDate & { time: string } =>
+  !typed.dated && typed.time !== null;
 
 /**
  * [CMD-57] What the date picker's time box reads: a time alone as the line reads one ([CMD-21]), or a bare hour (`9` → 09:00,
@@ -70,7 +71,8 @@ export function timeBoxEdit(text: string, opened: string, today: string, weekSta
  * only when typed or changed in the box (Q-N); a time alone, or *No time* ([CMD-21] [DATA-47]: each task keeps its own
  * date); a clear. A picker's own pick type embeds it.
  */
-export type DatePick = { kind: 'date'; date: string; time?: string | null } | { kind: 'time'; time: string | null } | { kind: 'clear' };
+export type DatePick =
+  { kind: 'date'; date: string; time?: string | null } | { kind: 'time'; time: string | null } | { kind: 'clear' };
 type DateOnly = { kind: 'date'; date: string; time?: string | null };
 const isDateOnly = (p: { kind: string }): p is DateOnly => p.kind === 'date';
 
@@ -81,7 +83,8 @@ export function withTimeBox<P extends { kind: string }>(pick: P, edit: TimeBoxEd
 }
 
 /** [CMD-57] A date picked waits while the time box doesn't read, so what was typed there isn't dropped unsaid (a pick with its own time, or a clear, doesn't). */
-export const waitsForBox = (pick: DatePick | { kind: string }, edit: TimeBoxEdit): boolean => isDateOnly(pick) && pick.time === undefined && !edit.reads;
+export const waitsForBox = (pick: DatePick | { kind: string }, edit: TimeBoxEdit): boolean =>
+  isDateOnly(pick) && pick.time === undefined && !edit.reads;
 
 /**
  * [CMD-57] Enter in the time box, or *No time* (an edit of `time: null`), on what the line typed (its top pick, or none): a date
@@ -89,7 +92,10 @@ export const waitsForBox = (pick: DatePick | { kind: string }, edit: TimeBoxEdit
  * (each task keeps its own date, [DATA-47]). Null when there is nothing to send (the box doesn't read, or nothing typed or
  * changed). Another kind of pick on the line counts as nothing typed.
  */
-export function timeBoxPick<P extends { kind: string }>(line: P | DatePick | null, edit: TimeBoxEdit): P | DatePick | null {
+export function timeBoxPick<P extends { kind: string }>(
+  line: P | DatePick | null,
+  edit: TimeBoxEdit,
+): P | DatePick | null {
   if (!edit.reads) return null;
   const time = edit.time;
   if (line?.kind === 'clear') return line;
@@ -99,7 +105,8 @@ export function timeBoxPick<P extends { kind: string }>(line: P | DatePick | nul
 }
 
 /** [CMD-57] D110, review F2 of 99a015a: the zone the box names, only while it reads as it opened (a time typed is this device's). */
-export const timeBoxZone = (edit: TimeBoxEdit, zone: string | undefined): string | null => (edit.reads && edit.time === undefined ? (zone ?? null) : null);
+export const timeBoxZone = (edit: TimeBoxEdit, zone: string | undefined): string | null =>
+  edit.reads && edit.time === undefined ? (zone ?? null) : null;
 
 /**
  * [CMD-38] [CMD-39] Quick entry's reading of a built-in date: a phrase that names a day, with a time written beside it or none
@@ -134,13 +141,18 @@ function readDate(t: string, today: string, weekStart: number): ReadDate | undef
   const rest = `${input.slice(0, r.index)} ${input.slice(r.index + r.text.length)}`;
   if (rest.split(/[\s,.]+/).some((w) => w && !FILLER.has(w))) return undefined;
   const week = weekDate(r.text, today, weekStart);
-  return { date: week ?? dayRead(r, today), ...timeOf(r), dated: week !== undefined || DAY_PARTS.some((p) => r.start.isCertain(p)) };
+  return {
+    date: week ?? dayRead(r, today),
+    ...timeOf(r),
+    dated: week !== undefined || DAY_PARTS.some((p) => r.start.isCertain(p)),
+  };
 }
 
 type Parsed = ReturnType<typeof casual.parse>[number];
 
 /** [CMD-21] The date read; a time read alone (`9am`) is today's, where chrono would take the next 9 am. */
-const dayRead = (r: Parsed, today: string): string => (DAY_PARTS.some((p) => r.start.isCertain(p)) ? iso(r.start.date()) : today);
+const dayRead = (r: Parsed, today: string): string =>
+  DAY_PARTS.some((p) => r.start.isCertain(p)) ? iso(r.start.date()) : today;
 const DAY_PARTS = ['day', 'weekday', 'month', 'year'] as const;
 
 /** [CMD-21] The time of day read, from chrono's parsed hour and minute, never its local `Date` (ADR 200 decision 9). */

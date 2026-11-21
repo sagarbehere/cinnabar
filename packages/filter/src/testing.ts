@@ -34,7 +34,9 @@ export const fixtureOptionId = (label: string): string => `o-${label.toLowerCase
 
 /** Readable ids for filter's tests: `p-<key>`, and `fixtureOptionId` for options. */
 const withIds = (p: Pick<FixtureProperty, 'key' | 'type' | 'options'>): FilterProperty => ({
-  id: asPropId(`p-${p.key}`), key: asPropKey(p.key), type: p.type,
+  id: asPropId(`p-${p.key}`),
+  key: asPropKey(p.key),
+  type: p.type,
   ...(p.options ? { options: p.options.map((label) => ({ id: fixtureOptionId(label), label })) } : {}),
 });
 
@@ -50,10 +52,16 @@ export const PROPERTIES: FilterProperty[] = [
   withIds({ key: 'started', type: 'date' }),
   {
     // Awkward labels exercise quoting: a keyword, a duration look-alike, spaces, an id: prefix, and a case-duplicate pair.
-    id: asPropId('p-stage'), key: asPropKey('stage'), type: 'select',
+    id: asPropId('p-stage'),
+    key: asPropKey('stage'),
+    type: 'select',
     options: [
-      { id: 'o-s-done', label: 'done' }, { id: 'o-s-60m', label: '60m' }, { id: 'o-s-prog', label: 'In progress' },
-      { id: 'o-s-id', label: 'id:x' }, { id: 'o-s-a', label: 'Alpha' }, { id: 'o-s-b', label: 'alpha' },
+      { id: 'o-s-done', label: 'done' },
+      { id: 'o-s-60m', label: '60m' },
+      { id: 'o-s-prog', label: 'In progress' },
+      { id: 'o-s-id', label: 'id:x' },
+      { id: 'o-s-a', label: 'Alpha' },
+      { id: 'o-s-b', label: 'alpha' },
     ],
   },
 ];
@@ -78,13 +86,21 @@ export const schema: SchemaContext = {
 const tokyoDayStart = (d: IsoDate): string => `${addDays(d, -1)}T15:00:00.000Z`;
 
 /** [FILT-22] An instant's date and time of day in Tokyo, `YYYY-MM-DD HH:MM`. */
-const tokyoDateTime = (instant: string): string => new Date(Date.parse(instant) + 9 * 3_600_000).toISOString().slice(0, 16).replace('T', ' ');
+const tokyoDateTime = (instant: string): string =>
+  new Date(Date.parse(instant) + 9 * 3_600_000).toISOString().slice(0, 16).replace('T', ' ');
 
 /** [FILT-22] The fixture's now: 10:30 in Tokyo on its today (01:30 UTC). */
 const FIXTURE_NOW = Date.parse(`${FIXTURE_TODAY}T01:30:00.000Z`);
 
 /** Sunday 27 September 2026, week starts Monday (the spec's reference date), days starting in Tokyo, 10:30 there. */
-export const ctx: CompileContext = { ...schema, today: FIXTURE_TODAY, weekStart: 1, dayStart: tokyoDayStart, now: FIXTURE_NOW, localDateTime: tokyoDateTime };
+export const ctx: CompileContext = {
+  ...schema,
+  today: FIXTURE_TODAY,
+  weekStart: 1,
+  dayStart: tokyoDayStart,
+  now: FIXTURE_NOW,
+  localDateTime: tokyoDateTime,
+};
 
 /** t5 "Evolu spike" is a child of t1 "Todo app"; t6 is a child of t5. */
 const ANCESTORS: Record<string, string[]> = { t1: [], t2: [], t5: ['t1'], t6: ['t5', 't1'] };
@@ -96,7 +112,9 @@ const PASSED: Record<string, Record<string, unknown>> = {
   t5: { inbox: true, someday: false, due_date: '2026-10-01', deadline: null },
 };
 export const invertCtx: InvertContext = {
-  ...ctx, ancestorIdsOf: (id) => ANCESTORS[id], inheritedFields: INHERITED,
+  ...ctx,
+  ancestorIdsOf: (id) => ANCESTORS[id],
+  inheritedFields: INHERITED,
   inheritedUnder: (id) => PASSED[id] ?? { inbox: false, someday: false, due_date: null, deadline: null },
   instantIn: () => null, // the filter's rows have no time of their own to keep; core's tests plan fixed times ([DATA-48])
 };

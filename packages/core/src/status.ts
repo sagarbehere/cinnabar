@@ -7,10 +7,12 @@ import type { Status } from '@cinnabar/filter';
 const col = (alias?: string) => (alias ? `${alias}.status` : 'status');
 
 /** SQL: whether a `task` row's status reads as `state`. */
-export const statusIs = (state: Status, alias?: string): string => (state === 'done' ? `${col(alias)} IS 'done'` : `${col(alias)} IS NOT 'done'`);
+export const statusIs = (state: Status, alias?: string): string =>
+  state === 'done' ? `${col(alias)} IS 'done'` : `${col(alias)} IS NOT 'done'`;
 
 /** SQL: the status as read, for a projection (`tasks_v`). */
-export const readStatus = (alias?: string): string => `CASE WHEN ${statusIs('done', alias)} THEN 'done' ELSE 'open' END`;
+export const readStatus = (alias?: string): string =>
+  `CASE WHEN ${statusIs('done', alias)} THEN 'done' ELSE 'open' END`;
 
 /** SQL: a `task` row whose stored status is neither value: what the repair finds. */
 export const strayStatus = (alias?: string): string => `${col(alias)} IS NULL OR ${col(alias)} NOT IN ('open', 'done')`;

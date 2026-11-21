@@ -16,11 +16,16 @@ class FakeKeyboardEvent extends Event {
 function page() {
   let inside = false;
   const seen: string[] = [];
-  const field = { tagName: 'INPUT', dispatchEvent: (e: Event) => void seen.push(`${inside ? 'within' : 'outside'}: press ${(e as FakeKeyboardEvent).key}`) };
+  const field = {
+    tagName: 'INPUT',
+    dispatchEvent: (e: Event) =>
+      void seen.push(`${inside ? 'within' : 'outside'}: press ${(e as FakeKeyboardEvent).key}`),
+  };
   const doc = {
     activeElement: field,
     execCommand: (command: string) => void seen.push(`${inside ? 'within' : 'outside'}: ${command}`),
-    addEventListener: () => {}, removeEventListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
   } as unknown as Document;
   const within = async (dispatch: () => void) => {
     inside = true;

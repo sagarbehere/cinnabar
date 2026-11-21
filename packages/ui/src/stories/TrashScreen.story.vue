@@ -21,7 +21,9 @@ const rows: TrashRow[] = [
       <ThemePair width="760px" height="360px"><TrashScreen :rows="rows" selected="b" :commands="commands" /></ThemePair>
     </Variant>
     <Variant title="empty">
-      <ThemePair width="760px" height="240px"><TrashScreen :rows="[]" :selected="null" :commands="commands" /></ThemePair>
+      <ThemePair width="760px" height="240px"
+        ><TrashScreen :rows="[]" :selected="null" :commands="commands"
+      /></ThemePair>
     </Variant>
   </Story>
 </template>

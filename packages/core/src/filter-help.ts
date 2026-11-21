@@ -44,13 +44,32 @@ export const FILTER_HELP: readonly HelpSection[] = [
     rows: [
       { codes: ['do <= today'], meaning: 'To do today or earlier' },
       { codes: ['due < today'], meaning: 'Past its due date' },
-      { codes: ['this_week', 'next_week', 'this_month'], meaning: 'Periods, with `in`: `do in this_week`', check: 'do in {}' },
-      { codes: ['next 7d', 'past 7d'], meaning: 'Spans, with `within`: `deadline within next 7d`', check: 'deadline within {}' },
+      {
+        codes: ['this_week', 'next_week', 'this_month'],
+        meaning: 'Periods, with `in`: `do in this_week`',
+        check: 'do in {}',
+      },
+      {
+        codes: ['next 7d', 'past 7d'],
+        meaning: 'Spans, with `within`: `deadline within next 7d`',
+        check: 'deadline within {}',
+      },
       { codes: ['no do', 'has due'], meaning: 'Empty, or set' },
-      { codes: ['today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_month'], meaning: 'Relative dates', check: 'do = {}' },
-      { codes: ['due < now'], meaning: 'Past its due time, to the minute; a date without a time has passed once its day has ended' }, // [FILT-22] [FILT-23]
+      {
+        codes: ['today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_month'],
+        meaning: 'Relative dates',
+        check: 'do = {}',
+      },
+      {
+        codes: ['due < now'],
+        meaning: 'Past its due time, to the minute; a date without a time has passed once its day has ended',
+      }, // [FILT-22] [FILT-23]
       { codes: ['now+2h', 'now-30m'], meaning: 'Now moved by hours or minutes: `do <= now+2h`', check: 'do <= {}' },
-      { codes: ['next 3h', 'past 3h'], meaning: 'Hours from now, with `within`: `due within next 3h`. A list that names now follows the minute', check: 'due within {}' },
+      {
+        codes: ['next 3h', 'past 3h'],
+        meaning: 'Hours from now, with `within`: `due within next 3h`. A list that names now follows the minute',
+        check: 'due within {}',
+      },
     ],
   },
   {
@@ -77,13 +96,24 @@ export const FILTER_HELP: readonly HelpSection[] = [
   },
   {
     heading: 'SQL, for what the rest can’t say',
-    intro: 'Write it inside `sql:"…"`, as one condition beside the others. It can name the columns of tasks_v (fields by their full names: `title`, `notes`, `status`, `do_date`, `due_date`, `deadline`, `completed_at`, `created_at`; property keys; `depth`, `child_count`, `open_child_count`), SQLite’s functions, and the dates below. It only reads: no `;`, no statements, no comments. A fragment SQLite might fail to run is refused, and the editor says what to write instead (for example `total()` for `sum()`).',
+    intro:
+      'Write it inside `sql:"…"`, as one condition beside the others. It can name the columns of tasks_v (fields by their full names: `title`, `notes`, `status`, `do_date`, `due_date`, `deadline`, `completed_at`, `created_at`; property keys; `depth`, `child_count`, `open_child_count`), SQLite’s functions, and the dates below. It only reads: no `;`, no statements, no comments. A fragment SQLite might fail to run is refused, and the editor says what to write instead (for example `total()` for `sum()`).',
     rows: [
       { codes: ['open & sql:"length(title) > 40"'], meaning: 'Only that part is SQL; the rest stays a normal filter' },
-      { codes: ['sql:"do_date <= date(:today, \'+3 days\')"'], meaning: '`:today`, `:tomorrow`, `:yesterday`, `:start_of_week`, `:end_of_week`, `:start_of_month`, `:end_of_month`: worked out each time the view is shown' },
-      { codes: ['sql:"due_at < :now"'], meaning: '`:now`: the minute, as an instant (`due_at`, `deadline_at`, `completed_at` are instants too)' },
+      {
+        codes: ['sql:"do_date <= date(:today, \'+3 days\')"'],
+        meaning:
+          '`:today`, `:tomorrow`, `:yesterday`, `:start_of_week`, `:end_of_week`, `:start_of_month`, `:end_of_month`: worked out each time the view is shown',
+      },
+      {
+        codes: ['sql:"due_at < :now"'],
+        meaning: '`:now`: the minute, as an instant (`due_at`, `deadline_at`, `completed_at` are instants too)',
+      },
       { codes: ['sql:"open_child_count >= 3"'], meaning: 'Tasks with at least three open subtasks' },
-      { codes: ['sql:"EXISTS (SELECT 1 FROM json_each(tags) WHERE value LIKE \'call%\')"'], meaning: 'Tags are a JSON list: use `json_each`' },
+      {
+        codes: ['sql:"EXISTS (SELECT 1 FROM json_each(tags) WHERE value LIKE \'call%\')"'],
+        meaning: 'Tags are a JSON list: use `json_each`',
+      },
     ],
   },
 ];

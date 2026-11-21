@@ -9,7 +9,10 @@ import { statusIs } from './status';
 
 /** [CMD-34] The tags typed in the picker: a space or a comma separates them; a leading `#` is dropped. */
 export function splitTags(text: string): string[] {
-  return text.split(/[\s,]+/).map(normalizeTag).filter((w) => w !== '');
+  return text
+    .split(/[\s,]+/)
+    .map(normalizeTag)
+    .filter((w) => w !== '');
 }
 
 /** [CMD-34] The existing tags that contain a word: spelt exactly so, then starting with it, then the rest (ADR 038). */
@@ -75,7 +78,9 @@ export async function tagUsage(ctx: CoreContext): Promise<TagUsage[]> {
 }
 
 const filterMentions = (f: Filter, tag: string): boolean =>
-  filterLeaves(f).some((l) => isCondition(l) && l.field === 'tags' && (Array.isArray(l.value) ? l.value.includes(tag) : l.value === tag));
+  filterLeaves(f).some(
+    (l) => isCondition(l) && l.field === 'tags' && (Array.isArray(l.value) ? l.value.includes(tag) : l.value === tag),
+  );
 
 /** [UI-65] The views whose filter or drop rules mention a tag. */
 export async function viewsMentioningTag(ctx: CoreContext, tag: string): Promise<View[]> {

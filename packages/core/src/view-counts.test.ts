@@ -62,9 +62,16 @@ describe('the palette’s tasks', () => {
     const file = await exportData(t.ctx);
     const [row] = file.tables.task as Record<string, unknown>[];
     const base = String(row!.id).slice(0, -5);
-    file.tables.task = Array.from({ length: 5001 }, (_, i) => ({ ...row, id: `${base}${String(i).padStart(5, '0')}`, title: `Task ${String(i).padStart(4, '0')}` }));
+    file.tables.task = Array.from({ length: 5001 }, (_, i) => ({
+      ...row,
+      id: `${base}${String(i).padStart(5, '0')}`,
+      title: `Task ${String(i).padStart(4, '0')}`,
+    }));
     const into = createTestCore();
-    await inTx(into.ctx, async (tx) => void (await importData(tx, into.ctx, { text: JSON.stringify(file), mode: 'empty' })));
+    await inTx(
+      into.ctx,
+      async (tx) => void (await importData(tx, into.ctx, { text: JSON.stringify(file), mode: 'empty' })),
+    );
     const found = await paletteTasks(into.ctx);
     expect(found).toHaveLength(5001);
     expect(found.at(-1)?.title).toBe('Task 5000');

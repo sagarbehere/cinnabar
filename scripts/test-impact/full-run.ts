@@ -16,20 +16,29 @@ export const FULL_RUN_PORTS = { e2e: 1520, visual: 4667 } as const;
 export const INSTALL_LOCKFILES = ['package-lock.json', 'infra/relay/package-lock.json'] as const;
 
 /** What the install stamp holds: one hash over every lockfile's text, in `INSTALL_LOCKFILES`' order. */
-export const lockHash = (texts: readonly (string | Buffer)[]): string => texts.reduce((h, t) => h.update(t), createHash('sha256')).digest('hex');
+export const lockHash = (texts: readonly (string | Buffer)[]): string =>
+  texts.reduce((h, t) => h.update(t), createHash('sha256')).digest('hex');
 
 /** Whether the checkout's dependencies need installing: a lockfile changed since the last install's stamp. */
 export const installNeeded = (stamp: string | null, hash: string): boolean => stamp !== hash;
 
 /** [ADR 067] Which of the steps that need a browser this run has: the browsers it launches first. */
-export const browserNeeds = (steps: readonly string[]): { e2e: boolean; visual: boolean } => ({ e2e: steps.includes('e2e') || steps.includes('perf:browser'), visual: steps.includes('visual') });
+export const browserNeeds = (steps: readonly string[]): { e2e: boolean; visual: boolean } => ({
+  e2e: steps.includes('e2e') || steps.includes('perf:browser'),
+  visual: steps.includes('visual'),
+});
 
 /**
  * The environment the full run adds to every step: the end-to-end tests against the built app (`E2E_BUILT`), a trace
  * of every WebKit test when they run (ADR 078), the stories compared strictly when the snapshots run (`strict`: those
  * rendering a component changed since the last passing run, ADR 103, ADR 205), its own ports, and where the reports go.
  */
-export function fullRunEnv(r: { steps: readonly string[]; e2eJson: string; visualJson: string; strict?: readonly string[] }): Record<string, string> {
+export function fullRunEnv(r: {
+  steps: readonly string[];
+  e2eJson: string;
+  visualJson: string;
+  strict?: readonly string[];
+}): Record<string, string> {
   return {
     E2E_BUILT: '1',
     ...(r.steps.includes('visual') && r.strict?.length ? { [STRICT_STORIES_ENV]: r.strict.join(',') } : {}),
@@ -46,15 +55,24 @@ export function fullRunEnv(r: { steps: readonly string[]; e2eJson: string; visua
  * never started, a commit no `verify:fast` tested, and flaky tests: those that needed their retry here, and those that
  * failed here and have passed on the same code before. `runs` are the runs logged before `record`.
  */
-export function fullRunReport(record: RunRecord, visualResults: readonly TestResult[], runs: readonly RunRecord[], now: Date): string[] {
+export function fullRunReport(
+  record: RunRecord,
+  visualResults: readonly TestResult[],
+  runs: readonly RunRecord[],
+  now: Date,
+): string[] {
   const lines: string[] = [];
   const notStarted = notStartedNote(record.results);
   if (notStarted) lines.push(notStarted);
   if (!hadFastRun(record, runs)) lines.push('no `verify:fast` run tested this commit’s code');
-  for (const r of [...record.results, ...visualResults].filter((x) => x.status === 'flaky')) lines.push(`FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
+  for (const r of [...record.results, ...visualResults].filter((x) => x.status === 'flaky'))
+    lines.push(`FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
   const failed = new Set(record.results.filter((r) => r.status === 'failed').map(testKey));
   for (const f of flakyTests([...runs, record], now)) {
-    if (failed.has(testKey(f))) lines.push(`FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in ${REPORT_DAYS} days).`);
+    if (failed.has(testKey(f)))
+      lines.push(
+        `FLAKY: ${f.id} (${f.project}) “${f.title}” has failed and passed on the same code (${f.failures}× in ${REPORT_DAYS} days).`,
+      );
   }
   return lines;
 }
@@ -70,25 +88,34 @@ export interface TimedStep {
  * R-191, R-314: runs one step (`npm run <step>`, or `command`) in `cwd` with `env`, its output in its own `file`, timed.
  * A process that fails to start may report both 'error' and 'close': it gives one result, failed, with why in its file.
  */
-export const runStep = (step: string, o: { cwd: string; env: NodeJS.ProcessEnv; file: string; command?: readonly [string, readonly string[]] }): Promise<TimedStep> => new Promise((done) => {
-  const at = Date.now();
-  const fd = openSync(o.file, 'w');
-  let finished = false;
-  const finish = (ok: boolean, problem = '') => {
-    if (finished) return;
-    finished = true;
-    closeSync(fd);
-    if (problem) appendFileSync(o.file, `\nverify:commit: ${step} didn't start: ${problem}\n`);
-    done({ name: step, seconds: Math.round((Date.now() - at) / 1000), ok });
-  };
-  const [command, args] = o.command ?? ['npm', ['run', step]];
-  spawn(command, [...args], { cwd: o.cwd, stdio: ['ignore', fd, fd], env: o.env }).on('error', (e) => finish(false, e.message)).on('close', (code) => finish(code === 0));
-});
+export const runStep = (
+  step: string,
+  o: { cwd: string; env: NodeJS.ProcessEnv; file: string; command?: readonly [string, readonly string[]] },
+): Promise<TimedStep> =>
+  new Promise((done) => {
+    const at = Date.now();
+    const fd = openSync(o.file, 'w');
+    let finished = false;
+    const finish = (ok: boolean, problem = '') => {
+      if (finished) return;
+      finished = true;
+      closeSync(fd);
+      if (problem) appendFileSync(o.file, `\nverify:commit: ${step} didn't start: ${problem}\n`);
+      done({ name: step, seconds: Math.round((Date.now() - at) / 1000), ok });
+    };
+    const [command, args] = o.command ?? ['npm', ['run', step]];
+    spawn(command, [...args], { cwd: o.cwd, stdio: ['ignore', fd, fd], env: o.env })
+      .on('error', (e) => finish(false, e.message))
+      .on('close', (code) => finish(code === 0));
+  });
 
 /** R-314: a stage's steps' files, each added to `log` under its heading in the plan's order, then removed, so steps side by side never interleave there. */
 export function mergeStepLogs(log: string, stage: readonly TimedStep[], fileOf: (step: string) => string): void {
   for (const s of stage) {
-    appendFileSync(log, `\n===== ${s.name} (${s.seconds} s, ${s.ok ? 'passed' : 'failed'}) =====\n${readFileSync(fileOf(s.name), 'utf8')}`);
+    appendFileSync(
+      log,
+      `\n===== ${s.name} (${s.seconds} s, ${s.ok ? 'passed' : 'failed'}) =====\n${readFileSync(fileOf(s.name), 'utf8')}`,
+    );
     rmSync(fileOf(s.name));
   }
 }
@@ -99,14 +126,20 @@ export function mergeStepLogs(log: string, stage: readonly TimedStep[], fileOf: 
  * per stage with its steps in the plan's order (the full run's log, written stage by stage so lanes never interleave);
  * the result is every step in that order.
  */
-export async function runStages(stages: readonly (readonly (readonly string[])[])[], run: (step: string) => Promise<TimedStep>, after: (stage: TimedStep[]) => void = () => {}): Promise<TimedStep[]> {
+export async function runStages(
+  stages: readonly (readonly (readonly string[])[])[],
+  run: (step: string) => Promise<TimedStep>,
+  after: (stage: TimedStep[]) => void = () => {},
+): Promise<TimedStep[]> {
   const all: TimedStep[] = [];
   for (const stage of stages) {
-    const lanes = await Promise.all(stage.map(async (lane) => {
-      const done: TimedStep[] = [];
-      for (const step of lane) done.push(await run(step));
-      return done;
-    }));
+    const lanes = await Promise.all(
+      stage.map(async (lane) => {
+        const done: TimedStep[] = [];
+        for (const step of lane) done.push(await run(step));
+        return done;
+      }),
+    );
     after(lanes.flat());
     all.push(...lanes.flat());
   }

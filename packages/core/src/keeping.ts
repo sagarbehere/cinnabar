@@ -29,7 +29,14 @@ export function keepWords(state: KeepState, syncing: boolean, safariTab = false)
 
 function stateWords(state: KeepState, syncing: boolean): KeepWords {
   if (state === 'protected') {
-    return { state: 'Protected', tone: 'ok', button: null, notes: ['Your tasks are saved in this browser, on this device, and the browser won’t delete them to make room. They stay until you clear them yourself.'] };
+    return {
+      state: 'Protected',
+      tone: 'ok',
+      button: null,
+      notes: [
+        'Your tasks are saved in this browser, on this device, and the browser won’t delete them to make room. They stay until you clear them yourself.',
+      ],
+    };
   }
   if (state === 'refused') {
     return {
@@ -39,7 +46,9 @@ function stateWords(state: KeepState, syncing: boolean): KeepWords {
       notes: [
         'Your tasks are saved in this browser, on this device, but the browser may still delete them if the device runs very low on disk space.',
         'Some browsers agree only for sites you use often or have installed as an app.',
-        ...(syncing ? ['Your synced tasks are also on your relay, so they come back when this device syncs again.'] : []),
+        ...(syncing
+          ? ['Your synced tasks are also on your relay, so they come back when this device syncs again.']
+          : []),
       ],
     };
   }
@@ -58,7 +67,8 @@ function stateWords(state: KeepState, syncing: boolean): KeepWords {
 export const ASK_TO_KEEP = localValue<true>('askToKeepData', 'account', (v) => (v === true ? true : undefined));
 
 /** [UI-40] *Join* reloads the window, which would end the browser's question: the joined account asks once it has opened. */
-export const askToKeepOnOpen = (local: Pick<LocalState, 'set' | 'oneAtATime'>): Promise<void> => writeLocal(local, ASK_TO_KEEP, true);
+export const askToKeepOnOpen = (local: Pick<LocalState, 'set' | 'oneAtATime'>): Promise<void> =>
+  writeLocal(local, ASK_TO_KEEP, true);
 
 /** [UI-40] Whether a join left the note; taking it clears it, so it asks once, in one window of all that start together. */
 export const takeAskToKeep = (local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>): Promise<boolean> =>

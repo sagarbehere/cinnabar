@@ -98,7 +98,8 @@
    and Settings → General's Workdays ([UI-102], [UI-22]), in a `.wrap-row`. */
 .day-toggle {
   min-width: max(var(--segment-h), var(--press-min));
-  min-height: max(var(--segment-h), var(--press-min)); /* [UI-32] a finger's press on the phone, a segment's size with a mouse */
+  /* [UI-32] a finger's press on the phone, a segment's size with a mouse */
+  min-height: max(var(--segment-h), var(--press-min));
   padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
@@ -309,7 +310,8 @@
   top: var(--shown-top-edge);
   left: 0;
   right: 0;
-  height: var(--shown-h); /* the sheet's base (`100dvh`), so what is measured is what a sheet is placed in (review F2 of f418c92) */
+  /* the sheet's base (`100dvh`), so what is measured is what a sheet is placed in (review F2 of f418c92) */
+  height: var(--shown-h);
   visibility: hidden;
   pointer-events: none;
 }

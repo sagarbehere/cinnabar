@@ -6,20 +6,35 @@ import { LIFT_CLICK_MS } from './timing';
 function host(o: { fails?: boolean; listBottom?: number } = {}) {
   const win = new EventTarget();
   let next: { fn: () => void; ms: number } | null = null;
-  const timers = { set: (fn: () => void, ms: number) => ((next = { fn, ms }), next), clear: (h: unknown) => void (h === next && (next = null)) };
+  const timers = {
+    set: (fn: () => void, ms: number) => ((next = { fn, ms }), next),
+    clear: (h: unknown) => void (h === next && (next = null)),
+  };
   const log: string[] = [];
   let frame: (() => void) | null = null;
   const failures: unknown[] = [];
   const drag = createDragPointer({
-    win, timers,
+    win,
+    timers,
     moved: (e) => void log.push(`move ${e.clientX}`),
-    ended: (drop) => (log.push(drop ? 'drop' : 'cancel'), o.fails ? Promise.reject(new Error('no')) : Promise.resolve()),
+    ended: (drop) => (
+      log.push(drop ? 'drop' : 'cancel'),
+      o.fails ? Promise.reject(new Error('no')) : Promise.resolve()
+    ),
     failed: (error) => void failures.push(error),
     dragging: (on) => void log.push(on ? 'dragging' : 'still'),
-    list: { box: () => (o.listBottom === undefined ? null : { top: 0, bottom: o.listBottom, left: 0, right: 400 }), scrollBy: () => true }, // the edges' speeds: `edge-scroll.test.ts`
+    list: {
+      box: () => (o.listBottom === undefined ? null : { top: 0, bottom: o.listBottom, left: 0, right: 400 }),
+      scrollBy: () => true,
+    }, // the edges' speeds: `edge-scroll.test.ts`
     frames: { next: (run) => ((frame = run), run), cancel: () => void (frame = null) },
   });
-  const pointer = (type: string, x = 0, y = 0, pointerId = 1) => Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, pointerId }) as unknown as PointerEvent;
+  const pointer = (type: string, x = 0, y = 0, pointerId = 1) =>
+    Object.assign(new Event(type, { cancelable: true }), {
+      clientX: x,
+      clientY: y,
+      pointerId,
+    }) as unknown as PointerEvent;
   const runFrame = () => {
     const run = frame;
     frame = null;
@@ -30,7 +45,22 @@ function host(o: { fails?: boolean; listBottom?: number } = {}) {
     win.dispatchEvent(click);
     return click.defaultPrevented;
   };
-  return { drag, win, log, failures, pointer, clickSwallowed, framePending: () => frame !== null, runFrame, fire: () => { const n = next; next = null; n?.fn(); }, pending: () => next?.ms ?? null };
+  return {
+    drag,
+    win,
+    log,
+    failures,
+    pointer,
+    clickSwallowed,
+    framePending: () => frame !== null,
+    runFrame,
+    fire: () => {
+      const n = next;
+      next = null;
+      n?.fn();
+    },
+    pending: () => next?.ms ?? null,
+  };
 }
 
 describe('a drag’s pointer (R-326)', () => {

@@ -6,7 +6,9 @@ defineProps<{ tone: 'warn' | 'info' }>();
 </script>
 
 <template>
-  <p class="dialog-note" :class="tone" role="note"><Icon :name="tone === 'warn' ? 'warning' : 'info'" :size="16" class="glyph" /><span><slot /></span></p>
+  <p class="dialog-note" :class="tone" role="note">
+    <Icon :name="tone === 'warn' ? 'warning' : 'info'" :size="16" class="glyph" /><span><slot /></span>
+  </p>
 </template>
 
 <style scoped>

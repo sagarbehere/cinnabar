@@ -40,9 +40,13 @@ describe('test processes left running before a full run (ADR 092)', () => {
     expect(strayNote([{ pid: 4101, kind: 'Vitest', checkout: MAIN, runningFor: 5762 }])).toBe(
       `1 test process was already running when this run started, and may have slowed it: Vitest pid 4101 in ${MAIN}, running 1 h 36 min. Not stopped (ADR 092).`,
     );
-    expect(strayNote([
-      { pid: 1, kind: 'Vitest', checkout: MAIN, runningFor: 40 },
-      { pid: 2, kind: 'Playwright', checkout: VERIFY, runningFor: 600 },
-    ])).toBe(`2 test processes were already running when this run started, and may have slowed it: Vitest pid 1 in ${MAIN}, running 40 s; Playwright pid 2 in ${VERIFY}, running 10 min. Not stopped (ADR 092).`);
+    expect(
+      strayNote([
+        { pid: 1, kind: 'Vitest', checkout: MAIN, runningFor: 40 },
+        { pid: 2, kind: 'Playwright', checkout: VERIFY, runningFor: 600 },
+      ]),
+    ).toBe(
+      `2 test processes were already running when this run started, and may have slowed it: Vitest pid 1 in ${MAIN}, running 40 s; Playwright pid 2 in ${VERIFY}, running 10 min. Not stopped (ADR 092).`,
+    );
   });
 });

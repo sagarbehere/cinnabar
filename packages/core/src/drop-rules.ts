@@ -1,8 +1,25 @@
 // What a view's drop and add rules do to a task ([DROP-01]–[DROP-08], [DROP-12]): one plan for a
 // drop, one for a new task, used by every caller (ADR 068 decision 3, Q10).
 import {
-  applyChanges, evaluateFilter, findField, hasRawSql, invertFilter, isRelDate, isRelValue, literalProblem, propertyField, resolveRelDate, RULE_FIELDS,
-  type Change, type FieldInfo, type FieldType, type Filter, type Literal, type RelDate, type SchemaContext, type TaskRow,
+  applyChanges,
+  evaluateFilter,
+  findField,
+  hasRawSql,
+  invertFilter,
+  isRelDate,
+  isRelValue,
+  literalProblem,
+  propertyField,
+  resolveRelDate,
+  RULE_FIELDS,
+  type Change,
+  type FieldInfo,
+  type FieldType,
+  type Filter,
+  type Literal,
+  type RelDate,
+  type SchemaContext,
+  type TaskRow,
 } from '@cinnabar/filter';
 import type { CoreContext } from './context';
 import { decidedDrop } from './decisions';
@@ -15,7 +32,13 @@ export interface DropRule {
   value?: Literal | { rel: RelDate };
 }
 
-const ACTION_LABELS: Record<DropAction, string> = { set: 'set to', set_if_empty: 'set if empty', add: 'add', remove: 'remove', clear: 'clear' };
+const ACTION_LABELS: Record<DropAction, string> = {
+  set: 'set to',
+  set_if_empty: 'set if empty',
+  add: 'add',
+  remove: 'remove',
+  clear: 'clear',
+};
 /** [UI-21] An action in words, as the view editor shows it. */
 export const ruleActionLabel = (a: DropAction) => ACTION_LABELS[a];
 
@@ -35,18 +58,26 @@ const DATE_NEEDS = 'a date (YYYY-MM-DD) or a relative date';
 /** [DROP-06] Why a rule can't be stored, or null: its field, its action for that field's type, its value (ADR 076). */
 export function ruleProblem(ctx: SchemaContext, rule: DropRule): string | null {
   const f = ruleFields(ctx).find((x) => x.name === rule.field);
-  if (!f) return findField(ctx, rule.field) ? `A rule can’t change ${findField(ctx, rule.field)?.label}.` : `Unknown field "${rule.field}".`;
-  if (!ruleActions(f.type).includes(rule.action)) return `“${ruleActionLabel(rule.action)}” doesn’t apply to ${f.label}.`;
+  if (!f)
+    return findField(ctx, rule.field)
+      ? `A rule can’t change ${findField(ctx, rule.field)?.label}.`
+      : `Unknown field "${rule.field}".`;
+  if (!ruleActions(f.type).includes(rule.action))
+    return `“${ruleActionLabel(rule.action)}” doesn’t apply to ${f.label}.`;
   if (rule.action === 'clear') return null;
   const v = rule.value;
   if (v === undefined) return `${f.label} needs a value.`;
-  if (isRelValue(v)) return f.type === 'date' && isRelDate(v.rel) ? null : `${f.label} needs ${f.type === 'date' ? DATE_NEEDS : literalProblem(f.type, v)}.`;
+  if (isRelValue(v))
+    return f.type === 'date' && isRelDate(v.rel)
+      ? null
+      : `${f.label} needs ${f.type === 'date' ? DATE_NEEDS : literalProblem(f.type, v)}.`;
   const needs = literalProblem(f.type, v, f.property?.options ?? []);
   return needs ? `${f.label} needs ${f.type === 'date' ? DATE_NEEDS : needs}.` : null; // a date rule sets one date: a range or text is no date
 }
 
 /** [DROP-06] The problems of a view's rules, for `viewProblems`. */
-export const ruleProblems = (ctx: SchemaContext, rules: readonly DropRule[]): string[] => rules.flatMap((r) => ruleProblem(ctx, r) ?? []);
+export const ruleProblems = (ctx: SchemaContext, rules: readonly DropRule[]): string[] =>
+  rules.flatMap((r) => ruleProblem(ctx, r) ?? []);
 
 /** What a plan reads of a view. */
 interface RuledView {
@@ -66,7 +97,8 @@ export type NewTaskPlan = { ok: true; alreadyMatches: boolean; changes: Change[]
 const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
 
 /** Whether `row` matches the view's filter as it stands. A raw SQL filter can't be judged on a row. */
-const rowMatches = (schema: Schema, view: RuledView, row: TaskRow) => !hasRawSql(view.filter) && evaluateFilter(view.filter, row, schema.invert);
+const rowMatches = (schema: Schema, view: RuledView, row: TaskRow) =>
+  !hasRawSql(view.filter) && evaluateFilter(view.filter, row, schema.invert);
 
 /** The view's explicit rules as changes to `row`; [DROP-02] relative values resolve now, locally. */
 function explicitChanges(schema: Schema, view: RuledView, row: TaskRow): Change[] {
@@ -111,9 +143,14 @@ export function planViewRules(schema: Schema, view: RuledView, row: TaskRow, mat
   // explicit rules lets them settle a choice the inverter can't make, such as an `any` ([INV-14]).
   const raw = hasRawSql(view.filter);
   const partial = applyChanges(row, explicit, ctx);
-  const inferred = raw ? ({ ok: false, reason: 'A raw SQL filter can’t infer a change.' } as const) : invertFilter(view.filter, partial, ctx);
+  const inferred = raw
+    ? ({ ok: false, reason: 'A raw SQL filter can’t infer a change.' } as const)
+    : invertFilter(view.filter, partial, ctx);
   if (!inferred.ok && view.drop_rules.length === 0) return { ok: false, reason: inferred.reason }; // [DROP-07]
-  const changes: Change[] = [...(inferred.ok ? inferred.changes : []).filter((c) => !explicitFields.has(c.field)), ...explicit];
+  const changes: Change[] = [
+    ...(inferred.ok ? inferred.changes : []).filter((c) => !explicitFields.has(c.field)),
+    ...explicit,
+  ];
 
   if (!raw && !evaluateFilter(view.filter, applyChanges(row, changes, ctx), ctx)) {
     return { ok: false, reason: `These rules don’t make the task match “${view.name}”.` };
@@ -134,14 +171,16 @@ export function planDrop(schema: Schema, view: RuledView, row: TaskRow, matches:
 }
 
 /** [DROP-01] What dropping `row` on the view does, judged on the row as loaded (a drag's preview). */
-export const dropPreview = (schema: Schema, view: RuledView, row: TaskRow): RulePlan => planDrop(schema, view, row, rowMatches(schema, view, row));
+export const dropPreview = (schema: Schema, view: RuledView, row: TaskRow): RulePlan =>
+  planDrop(schema, view, row, rowMatches(schema, view, row));
 
 /**
  * What a new task `row` gets in the view: the full plan, or [DROP-12] the explicit rules alone when
  * it already matches. Creating a task, `isDropTarget` and the editor's list all ask this (Q10).
  */
 export function newTaskPlan(schema: Schema, view: RuledView, row: TaskRow): NewTaskPlan {
-  if (rowMatches(schema, view, row)) return { ok: true, alreadyMatches: true, changes: explicitChanges(schema, view, row) };
+  if (rowMatches(schema, view, row))
+    return { ok: true, alreadyMatches: true, changes: explicitChanges(schema, view, row) };
   return planViewRules(schema, view, row, false);
 }
 
@@ -150,12 +189,20 @@ export function newTaskPlan(schema: Schema, view: RuledView, row: TaskRow): NewT
  * be inferred: a raw SQL filter, or no rules and a filter the inverter can't invert), none when
  * the plan fails, and whether a blank task already matches.
  */
-export function newTaskRules(schema: Schema, view: RuledView, row: TaskRow): { inferred: Change[] | null; alreadyMatches: boolean } {
+export function newTaskRules(
+  schema: Schema,
+  view: RuledView,
+  row: TaskRow,
+): { inferred: Change[] | null; alreadyMatches: boolean } {
   const plan = newTaskPlan(schema, view, row);
-  if (hasRawSql(view.filter) || (!plan.ok && view.drop_rules.length === 0)) return { inferred: null, alreadyMatches: false };
+  if (hasRawSql(view.filter) || (!plan.ok && view.drop_rules.length === 0))
+    return { inferred: null, alreadyMatches: false };
   if (!plan.ok) return { inferred: [], alreadyMatches: false };
   const explicit = new Set(view.drop_rules.map((r) => r.field));
-  return { inferred: plan.alreadyMatches ? [] : plan.changes.filter((c) => !explicit.has(c.field)), alreadyMatches: plan.alreadyMatches };
+  return {
+    inferred: plan.alreadyMatches ? [] : plan.changes.filter((c) => !explicit.has(c.field)),
+    alreadyMatches: plan.alreadyMatches,
+  };
 }
 
 /** A row the rule check names by its title: a decoded task, or a new task's blank (R-162). */
@@ -164,9 +211,23 @@ export type TitledRow = TaskRow & { title: string };
 /** A task with nothing set, as a view's add rules see it. */
 export function blankTaskRow(ctx: CoreContext, parentId: string | null = null): TitledRow {
   return {
-    id: '(new task)', title: '', notes: null, status: 'open', parent_id: parentId, ancestor_ids: [], depth: 0, tags: [],
+    id: '(new task)',
+    title: '',
+    notes: null,
+    status: 'open',
+    parent_id: parentId,
+    ancestor_ids: [],
+    depth: 0,
+    tags: [],
+    do_date: null,
+    do_time: null,
+    due_date: null,
+    deadline: null,
+    completed_at: null,
+    created_by: ctx.device,
     // arch-exception(hand-signed-write): a row for a preview, never written: it reads as the task this device would make
-    do_date: null, do_time: null, due_date: null, deadline: null, completed_at: null, created_by: ctx.device, updated_by: ctx.device,
-    child_count: 0, open_child_count: 0,
+    updated_by: ctx.device,
+    child_count: 0,
+    open_child_count: 0,
   };
 }

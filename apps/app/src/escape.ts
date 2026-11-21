@@ -62,7 +62,17 @@ export type KeyTurn = 'run' | 'drop' | { type: string } | { press: FieldKeyAhead
  * pressed after its field took the focus and left it runs as usual.
  */
 export function keyTurn(
-  s: KeyTurnState, closeScreen: () => void, key: { keys: string; text?: string; afterTyped?: boolean; afterDropped: boolean; fromField?: boolean; quickAtPress: number; quickNow: number },
+  s: KeyTurnState,
+  closeScreen: () => void,
+  key: {
+    keys: string;
+    text?: string;
+    afterTyped?: boolean;
+    afterDropped: boolean;
+    fromField?: boolean;
+    quickAtPress: number;
+    quickNow: number;
+  },
 ): KeyTurn {
   const typedFor = typingOverlay(s);
   if (typedFor) {

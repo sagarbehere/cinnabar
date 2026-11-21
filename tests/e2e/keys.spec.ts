@@ -26,7 +26,9 @@ test.describe('creating, deleting and selecting by keyboard', () => {
     await expect(row(page, 'Renew car insurance')).toBeVisible();
   });
 
-  test('[CMD-55] ⇧← collapses every task of the view, the selection on its nearest parent shown; ⇧→ expands them', async ({ app: page }) => {
+  test('[CMD-55] ⇧← collapses every task of the view, the selection on its nearest parent shown; ⇧→ expands them', async ({
+    app: page,
+  }) => {
     await row(page, 'Call electrician about the inverter').click();
     await page.keyboard.press('Shift+ArrowLeft');
     await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
@@ -35,18 +37,25 @@ test.describe('creating, deleting and selecting by keyboard', () => {
     await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
   });
 
-  test('[UI-04] [CMD-55] the header’s “⋯” holds the view’s menu: Edit view… first, then Collapse all and Expand all, which act on the view', async ({ app: page }) => {
+  test('[UI-04] [CMD-55] the header’s “⋯” holds the view’s menu: Edit view… first, then Collapse all and Expand all, which act on the view', async ({
+    app: page,
+  }) => {
     await viewActions(page).click();
     const items = page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem');
     await expect(items.first()).toHaveText(/^Edit view…/);
     await items.filter({ hasText: /^Collapse all/ }).click();
     await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
     await viewActions(page).click();
-    await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: /^Expand all/ }).click();
+    await page
+      .getByRole('menu', { name: 'View actions' })
+      .getByRole('menuitem', { name: /^Expand all/ })
+      .click();
     await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
   });
 
-  test('[CMD-27] [UI-52] entry is continuous: Enter for the next, Tab and ⇧Tab for the level, and the selection stays', async ({ app: page }) => {
+  test('[CMD-27] [UI-52] entry is continuous: Enter for the next, Tab and ⇧Tab for the level, and the selection stays', async ({
+    app: page,
+  }) => {
     await row(page, 'Send invoice').click();
     await page.keyboard.press('Shift+N');
     const input = await entryOpen(page);
@@ -56,11 +65,17 @@ test.describe('creating, deleting and selecting by keyboard', () => {
     await expect(row(page, 'Attach the PDF')).toHaveAttribute('aria-level', '4');
     await expect(row(page, 'Email the accountant')).toHaveAttribute('aria-level', '3');
     const all = await titles(page);
-    expect(all.slice(all.indexOf('Send invoice') + 1, all.indexOf('Send invoice') + 4)).toEqual(['Scan receipts', 'Attach the PDF', 'Email the accountant']);
+    expect(all.slice(all.indexOf('Send invoice') + 1, all.indexOf('Send invoice') + 4)).toEqual([
+      'Scan receipts',
+      'Attach the PDF',
+      'Email the accountant',
+    ]);
     await expect(row(page, 'Send invoice')).toHaveAttribute('aria-selected', 'true'); // where it started
   });
 
-  test('[CMD-27] Enter on an empty row ends the entry; a click elsewhere keeps what was typed', async ({ app: page }) => {
+  test('[CMD-27] Enter on an empty row ends the entry; a click elsewhere keeps what was typed', async ({
+    app: page,
+  }) => {
     await row(page, 'Send invoice').click();
     await page.keyboard.press('n');
     await entryOpen(page);
@@ -84,7 +99,9 @@ test.describe('creating, deleting and selecting by keyboard', () => {
     await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
   });
 
-  test('[CMD-24] [UI-49] ⌘A selects all, the header counts them, and Esc clears after closing the pane', async ({ page }) => {
+  test('[CMD-24] [UI-49] ⌘A selects all, the header counts them, and Esc clears after closing the pane', async ({
+    page,
+  }) => {
     await page.goto(APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await row(page, 'Send invoice').dblclick();

@@ -2,7 +2,15 @@
 // [UI-50] [UI-57] [UI-63] [CMD-01] The one right-click menu (R-26): items from the command registry,
 // each with its key where it has one ([UI-61]), built by the store; it holds the keys while open
 // (ADR 102). The trigger is the slot: what a right-click, or a long-press on a touch screen, opens it on.
-import { ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuRoot, ContextMenuSeparator, ContextMenuTrigger, injectContextMenuRootContext } from 'reka-ui';
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  ContextMenuRoot,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+  injectContextMenuRootContext,
+} from 'reka-ui';
 import { defineComponent, onBeforeUnmount, watchEffect } from 'vue';
 import { useShownPadding } from '../logic/keyboard-inset';
 import { useMenuKeys } from '../logic/keymap';
@@ -13,18 +21,21 @@ import type { BareCommandId } from '@cinnabar/core';
 import type { MenuItem } from '../logic/menu';
 
 // `open` defaults to undefined, not false: Vue reads an omitted boolean prop as false, which would close every menu that has no owner
-const props = withDefaults(defineProps<{
-  /** The menu's accessible name ("Task actions"). */
-  label: string;
-  /** Its items, in order; none: right-clicking opens nothing. */
-  items: readonly MenuItem[];
-  /** [UI-87] D67: false when its owner (the store's `menu`) has closed it, as Back does; left out, the menu keeps its own state. */
-  open?: boolean | undefined;
-  /** [UI-50] ADR 191: a press whose hold the trigger's content handles itself (a task row under a finger lifts): no long-press here. */
-  holdsOwn?: ((e: Press) => boolean) | undefined;
-  /** [UI-50] [UI-83] B-149: a long-press's element: resolves once what it is on is selected and, on the phone, painted so; the menu opens then. Left out, or undefined for that element, at once. */
-  beforeMenu?: ((target: EventTarget) => Promise<void> | undefined) | undefined;
-}>(), { open: undefined, holdsOwn: undefined, beforeMenu: undefined });
+const props = withDefaults(
+  defineProps<{
+    /** The menu's accessible name ("Task actions"). */
+    label: string;
+    /** Its items, in order; none: right-clicking opens nothing. */
+    items: readonly MenuItem[];
+    /** [UI-87] D67: false when its owner (the store's `menu`) has closed it, as Back does; left out, the menu keeps its own state. */
+    open?: boolean | undefined;
+    /** [UI-50] ADR 191: a press whose hold the trigger's content handles itself (a task row under a finger lifts): no long-press here. */
+    holdsOwn?: ((e: Press) => boolean) | undefined;
+    /** [UI-50] [UI-83] B-149: a long-press's element: resolves once what it is on is selected and, on the phone, painted so; the menu opens then. Left out, or undefined for that element, at once. */
+    beforeMenu?: ((target: EventTarget) => Promise<void> | undefined) | undefined;
+  }>(),
+  { open: undefined, holdsOwn: undefined, beforeMenu: undefined },
+);
 const emit = defineEmits<{
   /** A command was chosen, by id. */
   select: [id: BareCommandId];
@@ -53,7 +64,11 @@ onBeforeUnmount(() => {
 
 /** [UI-50] R-206: a long-press is a right-click, sent before any menu opens, so the caller selects the row pressed first. */
 const menuLater = rightClickWhenReady(); // B-149: sent once what was pressed is selected; a new press drops it
-const press = longPressAsRightClick(windowTimers, (target, x, y) => menuLater.send(props.beforeMenu?.(target), target, x, y), (e) => props.holdsOwn?.(e) ?? false);
+const press = longPressAsRightClick(
+  windowTimers,
+  (target, x, y) => menuLater.send(props.beforeMenu?.(target), target, x, y),
+  (e) => props.holdsOwn?.(e) ?? false,
+);
 const stopDropping = menuLater.listen(window);
 onBeforeUnmount(() => (press.dispose(), stopDropping()));
 
@@ -74,7 +89,10 @@ const ClosedWhenEmpty = defineComponent(() => {
 /** [UI-50] B-107: a press elsewhere only closes the menu; Reka's own close let the press's click through. */
 const DismissedOnPressOutside = defineComponent(() => {
   const root = injectContextMenuRootContext();
-  useDismissOnPressOutside(() => root.open.value, () => root.onOpenChange(false));
+  useDismissOnPressOutside(
+    () => root.open.value,
+    () => root.onOpenChange(false),
+  );
   return () => null;
 });
 </script>
@@ -87,17 +105,27 @@ const DismissedOnPressOutside = defineComponent(() => {
     <ContextMenuTrigger
       as-child
       class="no-select"
-      @pointerdown.capture="press.down" @pointermove.capture="press.move" @pointerup.capture="press.up" @pointercancel.capture="press.up"
+      @pointerdown.capture="press.down"
+      @pointermove.capture="press.move"
+      @pointerup.capture="press.up"
+      @pointercancel.capture="press.up"
       @contextmenu.capture="(e: MouseEvent) => e.isTrusted && press.native(e)"
     >
       <slot />
     </ContextMenuTrigger>
     <ContextMenuPortal>
-      <ContextMenuContent v-if="items.length" class="cm-menu popover" :aria-label="label" :collision-padding="shown()" @close-auto-focus.prevent="emit('closed')">
+      <ContextMenuContent
+        v-if="items.length"
+        class="cm-menu popover"
+        :aria-label="label"
+        :collision-padding="shown()"
+        @close-auto-focus.prevent="emit('closed')"
+      >
         <template v-for="item in items" :key="item.id">
           <ContextMenuSeparator v-if="item.separator" class="cm-separator" />
           <ContextMenuItem class="cm-item list-item" @select="emit('select', item.id)">
-            <span>{{ item.label }}</span><span v-if="item.keys" class="cm-keys">{{ item.keys }}</span>
+            <span>{{ item.label }}</span
+            ><span v-if="item.keys" class="cm-keys">{{ item.keys }}</span>
           </ContextMenuItem>
         </template>
       </ContextMenuContent>
@@ -109,7 +137,8 @@ const DismissedOnPressOutside = defineComponent(() => {
 /* Not scoped: the menu is teleported to <body>. Classes are prefixed cm-. */
 .cm-menu {
   min-width: var(--menu-min-w);
-  max-height: min(var(--reka-context-menu-content-available-height), var(--shown-h)); /* [UI-88] B-81: within what is shown, scrolling */
+  /* [UI-88] B-81: within what is shown, scrolling */
+  max-height: min(var(--reka-context-menu-content-available-height), var(--shown-h));
   overflow-y: auto;
   font-size: var(--text-menu);
 }

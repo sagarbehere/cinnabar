@@ -15,7 +15,12 @@ describe('a type change racing a value write', () => {
   it('[DATA-41] select → multi-select on one device while the other sets an option: both end with it as a list, the same rows', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    await runOp(mac, createProperty, { key: 'f', name: 'F', type: 'select', options: [{ label: 'A' }, { label: 'B' }] });
+    await runOp(mac, createProperty, {
+      key: 'f',
+      name: 'F',
+      type: 'select',
+      options: [{ label: 'A' }, { label: 'B' }],
+    });
     const task = await mac.task({ title: 'Plan trip' });
     await sync.settled();
     const old = await phone.schema();
@@ -26,7 +31,8 @@ describe('a type change racing a value write', () => {
       await inTx(phone.ctx, (tx) => setPropertyTx(tx, phone.ctx, old, task, 'f', a));
     });
     await sync.maintainAll();
-    const rows = async (t: TestCore) => (await storedRows(t, 'task_option', { task_id: task })).map((r) => [r.id, r.option_id, r.isDeleted]);
+    const rows = async (t: TestCore) =>
+      (await storedRows(t, 'task_option', { task_id: task })).map((r) => [r.id, r.option_id, r.isDeleted]);
     expect(await rows(phone)).toEqual(await rows(mac));
     for (const t of [mac, phone]) expect((await readTask(t, task)).f).toEqual([a]);
   });

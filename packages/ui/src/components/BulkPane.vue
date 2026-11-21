@@ -57,15 +57,33 @@ const { run } = useCommand();
     </PaneHeader>
 
     <div class="fields">
-      <DateFieldRow v-for="d in dates" :key="d.field" :field="d.field" :value="d.value" :mixed="d.mixed" :today="today" />
+      <DateFieldRow
+        v-for="d in dates"
+        :key="d.field"
+        :field="d.field"
+        :value="d.value"
+        :mixed="d.mixed"
+        :today="today"
+      />
       <RepeatFieldRow v-if="repeat" :repeat="repeat" />
       <FieldRow :label="paneText('tags').row">
-        <CommandButton command="task.setTags" :label="paneText('tags').title" class="text-button field-value" :class="{ empty: !tags.text && !tags.mixed }">
+        <CommandButton
+          command="task.setTags"
+          :label="paneText('tags').title"
+          class="text-button field-value"
+          :class="{ empty: !tags.text && !tags.mixed }"
+        >
           {{ tags.mixed ? paneText('tags').mixed : (tags.text ?? paneText('tags').empty) }}
         </CommandButton>
       </FieldRow>
       <FieldRow v-for="f in flags" :key="f.field" :label="paneText(f.field).row">
-        <FlagSelect :field="f.field" :own="f.own" :mixed="f.mixed" :follow="f.follow" @set="(v) => run('task.setFlag', { args: { field: f.field, value: v }, tasks: ids })" />
+        <FlagSelect
+          :field="f.field"
+          :own="f.own"
+          :mixed="f.mixed"
+          :follow="f.follow"
+          @set="(v) => run('task.setFlag', { args: { field: f.field, value: v }, tasks: ids })"
+        />
       </FieldRow>
     </div>
 
@@ -83,9 +101,13 @@ const { run } = useCommand();
     </div>
 
     <div class="actions">
-      <CommandButton command="task.toggleComplete" :label="completeVerb(allDone)" class="action">{{ completeTasksTitle(count, allDone) }}</CommandButton>
+      <CommandButton command="task.toggleComplete" :label="completeVerb(allDone)" class="action">{{
+        completeTasksTitle(count, allDone)
+      }}</CommandButton>
       <CommandButton v-slot="{ label }" command="task.moveTo" class="action">{{ label }}</CommandButton>
-      <CommandButton command="task.delete" label="Delete tasks" class="action">{{ deleteTasksTitle(count) }}</CommandButton>
+      <CommandButton command="task.delete" label="Delete tasks" class="action">{{
+        deleteTasksTitle(count)
+      }}</CommandButton>
     </div>
   </Pane>
 </template>
@@ -123,5 +145,4 @@ const { run } = useCommand();
   font-size: var(--text-ui);
   cursor: pointer;
 }
-
 </style>

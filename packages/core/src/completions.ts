@@ -41,7 +41,14 @@ export function completionPlan(row: Row, clock: Pick<Clock, 'now' | 'today' | 't
     case 'moves': {
       const step = daysBetween(state.occurrence, state.next);
       const values = { ...shiftedDates(row, step, clock), repeat_done: state.count };
-      return { outcome: 'advanced', values, next: state.next, skipped: state.skipped, occurrence: state.occurrence, step };
+      return {
+        outcome: 'advanced',
+        values,
+        next: state.next,
+        skipped: state.skipped,
+        occurrence: state.occurrence,
+        step,
+      };
     }
   }
 }
@@ -68,20 +75,41 @@ export async function writeCompletionsTx(tx: Tx, ctx: StepContext): Promise<read
   const writes: EndWrite[] = [];
   for (const [id, plan] of plans) {
     const row = tx.storedAhead('task', id) as Row;
-    if (!trees.resets.has(id)) writes.push(plan.outcome === 'advanced' ? { id, row, values: plan.values } : { id, row, status: 'done', values: {} });
+    if (!trees.resets.has(id))
+      writes.push(
+        plan.outcome === 'advanced' ? { id, row, values: plan.values } : { id, row, status: 'done', values: {} },
+      );
   }
   for (const [id, { row, series }] of trees.resets) {
     const { step } = plans.get(series) as Extract<CompletionPlan, { outcome: 'advanced' }>; // a series moves forward by its plan
-    writes.push({ id, row, ...(statusOf(row.status) === 'done' ? { status: 'open' as const } : {}), values: shiftedDates(row, step, ctx.clock) });
+    writes.push({
+      id,
+      row,
+      ...(statusOf(row.status) === 'done' ? { status: 'open' as const } : {}),
+      values: shiftedDates(row, step, ctx.clock),
+    });
   }
   for (const w of writes) refuseRewrite(tx, w);
-  for (const { id, status, values } of writes) { // [DATA-07] a status with its completed_at: the step's time, or none when reopened
-    if (status !== undefined || Object.keys(values).length) await tx.update('task', id, { ...(status ? { status, completed_at: status === 'done' ? tx.time() : null } : {}), ...values });
+  for (const { id, status, values } of writes) {
+    // [DATA-07] a status with its completed_at: the step's time, or none when reopened
+    if (status !== undefined || Object.keys(values).length)
+      await tx.update('task', id, {
+        ...(status ? { status, completed_at: status === 'done' ? tx.time() : null } : {}),
+        ...values,
+      });
   }
   await writeDoneCopiesTx(tx, ctx, trees.copies);
   return [...plans].map(([id, plan]): Completion => {
     if (trees.resets.has(id)) return { id, outcome: 'copied' };
-    if (plan.outcome === 'advanced') return { id, outcome: 'advanced', next: plan.next, skipped: plan.skipped, occurrence: plan.occurrence, copy: doneCopyId(ctx, id, plan.occurrence) };
+    if (plan.outcome === 'advanced')
+      return {
+        id,
+        outcome: 'advanced',
+        next: plan.next,
+        skipped: plan.skipped,
+        occurrence: plan.occurrence,
+        copy: doneCopyId(ctx, id, plan.occurrence),
+      };
     return plan.outcome === 'inert' ? { id, outcome: 'inert', anchor: plan.anchor } : { id, outcome: plan.outcome };
   });
 }
@@ -90,9 +118,15 @@ export async function writeCompletionsTx(tx: Tx, ctx: StepContext): Promise<read
  * [DATA-58] [DATA-56] Each of `ids` (tasks completed in a step, their rows read ahead) as its completion plans it, and what
  * the series among them moving forward do to the tree (`seriesTreesTx`).
  */
-async function plannedTx(tx: Tx, ctx: StepContext, ids: readonly string[]): Promise<{ plans: Map<string, CompletionPlan>; trees: SeriesTrees }> {
+async function plannedTx(
+  tx: Tx,
+  ctx: StepContext,
+  ids: readonly string[],
+): Promise<{ plans: Map<string, CompletionPlan>; trees: SeriesTrees }> {
   const plans = new Map(ids.map((id) => [id, completionPlan(tx.storedAhead('task', id) as Row, ctx.clock)])); // `tx.complete` refuses a task whose row wasn't read ahead
-  const candidates = new Map([...plans].flatMap(([id, plan]) => (plan.outcome === 'advanced' ? [[id, plan.occurrence] as const] : [])));
+  const candidates = new Map(
+    [...plans].flatMap(([id, plan]) => (plan.outcome === 'advanced' ? [[id, plan.occurrence] as const] : [])),
+  );
   return { plans, trees: candidates.size ? await seriesTreesTx(tx, ctx, candidates, new Set(ids)) : NO_TREES };
 }
 
@@ -108,8 +142,10 @@ export async function repeatingCompletionsTx(tx: Tx, ctx: StepContext, ids: read
 /** [DROP-13] A completion a drop planned otherwise than the step's end finds it (plain, or a copy: D135) is refused, naming the task. */
 function refuseOtherPlan(tx: Tx, id: string, repeating: boolean): void {
   const hint = tx.hintOf(id);
-  if (!hint || ('copy' in hint) === repeating) return;
-  throw new CoreError(`Couldn’t complete ${quotedTitle(storedTitle((tx.storedAhead('task', id) as Row).title))}: this step planned it differently.`);
+  if (!hint || 'copy' in hint === repeating) return;
+  throw new CoreError(
+    `Couldn’t complete ${quotedTitle(storedTitle((tx.storedAhead('task', id) as Row).title))}: this step planned it differently.`,
+  );
 }
 
 /** [DATA-58] E-13: a write whose columns the step already wrote is refused, naming the task, before anything is written. */
@@ -117,5 +153,7 @@ function refuseRewrite(tx: Tx, { id, row, status, values }: EndWrite): void {
   const written = tx.writtenRow('task', id)?.values;
   const columns = [...(status ? ['status', 'completed_at'] : []), ...Object.keys(values)];
   if (!written || !columns.some((c) => c in written)) return;
-  throw new CoreError(`Couldn’t complete ${quotedTitle(storedTitle(row.title))}: this step already changed ${status ? 'whether it’s done' : 'its dates'}.`);
+  throw new CoreError(
+    `Couldn’t complete ${quotedTitle(storedTitle(row.title))}: this step already changed ${status ? 'whether it’s done' : 'its dates'}.`,
+  );
 }

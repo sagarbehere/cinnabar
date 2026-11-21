@@ -25,7 +25,8 @@ describe('editors open while another device edits', () => {
     const draft = { ...opened, filter: { field: 'title', op: 'contains', value: 'call' } as const }; // the Mac's edit
     await runOp(mac, updateView, { id, view: changedFields(opened, draft) });
     await sync.settled();
-    for (const device of [mac, phone]) expect(await getView(device.ctx, id)).toMatchObject({ name: 'Focus', filter: draft.filter });
+    for (const device of [mac, phone])
+      expect(await getView(device.ctx, id)).toMatchObject({ name: 'Focus', filter: draft.filter });
   });
 
   it('[CMD-44] [SYNC-06] the row editor: the phone renames the task, the Mac’s row edit sets a date; both survive', async () => {
@@ -35,8 +36,12 @@ describe('editors open while another device edits', () => {
     await sync.settled();
     await runOp(phone, editTaskInRow, { id, edit: asChanged({ title: 'Plan the trip' }) });
     await sync.settled();
-    await runOp(mac, editTaskInRow, { id, edit: asChanged({ values: { tags: [], do_date: '2026-10-05', props: {} } }) }); // its title untouched: none sent
+    await runOp(mac, editTaskInRow, {
+      id,
+      edit: asChanged({ values: { tags: [], do_date: '2026-10-05', props: {} } }),
+    }); // its title untouched: none sent
     await sync.settled();
-    for (const device of [mac, phone]) expect(await readTask(device, id)).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
+    for (const device of [mac, phone])
+      expect(await readTask(device, id)).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
   });
 });

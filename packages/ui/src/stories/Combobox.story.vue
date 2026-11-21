@@ -23,10 +23,14 @@ const setTheme = (theme: string) => document.documentElement.setAttribute('data-
       <div class="frame"><Combobox label="Add a property" placeholder="Find a property" :items="items" /></div>
     </Variant>
     <Variant title="nothing matches · light" :setup-app="() => setTheme('light')">
-      <div class="frame"><Combobox label="Add a property" placeholder="Find a property" :items="items" query="zzz" /></div>
+      <div class="frame">
+        <Combobox label="Add a property" placeholder="Find a property" :items="items" query="zzz" />
+      </div>
     </Variant>
     <Variant title="nothing matches · dark" :setup-app="() => setTheme('dark')">
-      <div class="frame"><Combobox label="Add a property" placeholder="Find a property" :items="items" query="zzz" /></div>
+      <div class="frame">
+        <Combobox label="Add a property" placeholder="Find a property" :items="items" query="zzz" />
+      </div>
     </Variant>
   </Story>
 </template>

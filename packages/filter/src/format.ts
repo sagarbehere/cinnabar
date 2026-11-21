@@ -1,7 +1,23 @@
 // AST → canonical text ([FILT-05], [FILT-06]). parse(format(ast)) returns the same (normalized) AST.
 import {
-  isAll, isAny, isCondition, isNot, isRelNow, isRelRange, isRelValue, isSql, isUnder, normalize,
-  type Condition, type Filter, type Literal, type Op, type RelDate, type RelNow, type RelRange, type Value,
+  isAll,
+  isAny,
+  isCondition,
+  isNot,
+  isRelNow,
+  isRelRange,
+  isRelValue,
+  isSql,
+  isUnder,
+  normalize,
+  type Condition,
+  type Filter,
+  type Literal,
+  type Op,
+  type RelDate,
+  type RelNow,
+  type RelRange,
+  type Value,
 } from './ast';
 import { formatDuration } from './durations';
 import { formatNumber, formatYesNo, isTagWord } from './literals';
@@ -56,15 +72,25 @@ function condition(c: Condition, ctx: Ctx): string {
   if (!field) return written(c, c.field, () => '?', ctx.symbols);
   if (field.type === 'status' && c.op === 'eq' && typeof c.value === 'string') return c.value;
   if (field.type === 'boolean' && c.op === 'eq' && c.value === true) return field.alias; // [FILT-21]
-  if (field.type === 'tags' && c.op === 'contains' && typeof c.value === 'string' && isTagWord(c.value)) return `#${c.value}`;
+  if (field.type === 'tags' && c.op === 'contains' && typeof c.value === 'string' && isTagWord(c.value))
+    return `#${c.value}`;
   return written(c, field.alias, () => value(c.value, field), ctx.symbols);
 }
 
 /** The operators written between a name and its value: as typed, and the pill's symbols (ADR 119). */
 const OP_WORDS: Record<Exclude<Op, 'is_empty' | 'not_empty' | 'within'>, readonly [string, string]> = {
-  eq: ['=', '='], neq: ['!=', '≠'], lt: ['<', '<'], lte: ['<=', '≤'], gt: ['>', '>'], gte: ['>=', '≥'],
-  in: ['in', 'in'], nin: ['not in', 'not in'], contains: ['contains', 'contains'],
-  has_any: ['has_any', 'has_any'], has_all: ['has_all', 'has_all'], has_none: ['has_none', 'has_none'],
+  eq: ['=', '='],
+  neq: ['!=', '≠'],
+  lt: ['<', '<'],
+  lte: ['<=', '≤'],
+  gt: ['>', '>'],
+  gte: ['>=', '≥'],
+  in: ['in', 'in'],
+  nin: ['not in', 'not in'],
+  contains: ['contains', 'contains'],
+  has_any: ['has_any', 'has_any'],
+  has_all: ['has_all', 'has_all'],
+  has_none: ['has_none', 'has_none'],
 };
 
 /** A condition as text: `name`, the operator, and the value `val` writes. */
@@ -115,7 +141,6 @@ export function formatConditionValue(c: Condition, ctx: SchemaContext): string {
   return boxLiteral(c.value, field);
 }
 
-
 function boxLiteral(v: Literal, field: FieldInfo): string {
   if (typeof v !== 'string') return literal(v, field);
   if (isTextType(field.type) || field.type === 'tags' || field.type === 'status') return v; // as stored
@@ -135,13 +160,20 @@ function optionLabel(id: Literal, field: FieldInfo): string | null {
 /** [UI-20] [PROP-20] A list as a box holds it: its items separated by commas, each quoted only where it wouldn't read back alone; `readBoxList` reads it. */
 export const formatBoxList = (items: readonly string[]): string => items.map(boxItem).join(', ');
 
-const boxItem = (text: string) => (text === '' || text.includes(',') || text.startsWith('"') || text.trim() !== text ? quote(text) : text);
+const boxItem = (text: string) =>
+  text === '' || text.includes(',') || text.startsWith('"') || text.trim() !== text ? quote(text) : text;
 
 const relDate = (rel: RelDate) =>
   typeof rel === 'string' ? rel : `today${rel.offsetDays < 0 ? '-' : '+'}${Math.abs(rel.offsetDays)}d`;
 
 const range = (rel: Exclude<RelRange, string>) =>
-  'nextDays' in rel ? `next ${rel.nextDays}d` : 'pastDays' in rel ? `past ${rel.pastDays}d` : 'nextHours' in rel ? `next ${rel.nextHours}h` : `past ${rel.pastHours}h`;
+  'nextDays' in rel
+    ? `next ${rel.nextDays}d`
+    : 'pastDays' in rel
+      ? `past ${rel.pastDays}d`
+      : 'nextHours' in rel
+        ? `next ${rel.nextHours}h`
+        : `past ${rel.pastHours}h`;
 
 /** [FILT-22] `now`, `now+3h`, `now-90m`: hours when they are whole. */
 const relNow = (rel: RelNow) => {

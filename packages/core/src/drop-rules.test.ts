@@ -1,6 +1,14 @@
 import { parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { blankTaskRow, dropPreview, newTaskPlan, newTaskRules, ruleActions, ruleProblem, type DropRule } from './drop-rules';
+import {
+  blankTaskRow,
+  dropPreview,
+  newTaskPlan,
+  newTaskRules,
+  ruleActions,
+  ruleProblem,
+  type DropRule,
+} from './drop-rules';
 import { inTx } from './tx';
 import { addMockProperties, createdInView, createTestCore, optionId, type TestCore, writtenElsewhere } from './testing';
 import { isDropTarget } from './into-view';
@@ -36,7 +44,13 @@ describe('[DROP-08] what the editor lists for a new task (Q10)', () => {
     const s = await t.schema();
     expect(newTaskRules(s, await viewOf('open & (#a | #b)'), blankTaskRow(t.ctx)).inferred).toBeNull();
     expect(newTaskRules(s, await viewOf('sql:"1 = 1"'), blankTaskRow(t.ctx)).inferred).toBeNull();
-    expect(newTaskRules(s, await viewOf('open & (#a | #b)', [{ field: 'tags', action: 'add', value: 'a' }]), blankTaskRow(t.ctx)).inferred).toEqual([]);
+    expect(
+      newTaskRules(
+        s,
+        await viewOf('open & (#a | #b)', [{ field: 'tags', action: 'add', value: 'a' }]),
+        blankTaskRow(t.ctx),
+      ).inferred,
+    ).toEqual([]);
   });
 
   it('[DROP-08] [DROP-12] for every built-in view, the list is what creating a task there gets, less the view’s own rules', async () => {
@@ -53,8 +67,16 @@ describe('[DROP-01] a drop’s preview', () => {
   it('[DROP-01] [DROP-05] a row that already matches changes nothing; one that doesn’t gets the view’s rules', async () => {
     const s = await t.schema();
     const view = await viewOf('#work');
-    expect(dropPreview(s, view, { ...blankTaskRow(t.ctx), tags: ['work'] })).toEqual({ ok: true, alreadyMatches: true, changes: [] });
-    expect(dropPreview(s, view, blankTaskRow(t.ctx))).toEqual({ ok: true, alreadyMatches: false, changes: [{ field: 'tags', action: 'add', value: 'work' }] });
+    expect(dropPreview(s, view, { ...blankTaskRow(t.ctx), tags: ['work'] })).toEqual({
+      ok: true,
+      alreadyMatches: true,
+      changes: [],
+    });
+    expect(dropPreview(s, view, blankTaskRow(t.ctx))).toEqual({
+      ok: true,
+      alreadyMatches: false,
+      changes: [{ field: 'tags', action: 'add', value: 'work' }],
+    });
   });
 });
 
@@ -63,7 +85,10 @@ describe('[DROP-06] what a view’s rule may be (ADR 076)', () => {
   const BAD: [DropRule, string][] = [
     [{ field: 'tags', action: 'set', value: 'x' }, '“set to” doesn’t apply to Tags.'],
     [{ field: 'do_date', action: 'set', value: '2026-02-31' }, 'Do date needs a date (YYYY-MM-DD) or a relative date.'],
-    [{ field: 'do_date', action: 'set', value: { rel: { offsetDays: 1.5 } } }, 'Do date needs a date (YYYY-MM-DD) or a relative date.'],
+    [
+      { field: 'do_date', action: 'set', value: { rel: { offsetDays: 1.5 } } },
+      'Do date needs a date (YYYY-MM-DD) or a relative date.',
+    ],
     [{ field: 'priority', action: 'set', value: 'o-nope' }, 'Priority needs one of its options.'],
     [{ field: 'status', action: 'set_if_empty', value: 'open' }, '“set if empty” doesn’t apply to Status.'],
     [{ field: 'estimate', action: 'set', value: { rel: 'today' } }, 'Estimate needs a duration such as 45m or 1h 30m.'],
@@ -88,16 +113,32 @@ describe('[DROP-06] what a view’s rule may be (ADR 076)', () => {
     const s = await t.schema();
     for (const [rule, problem] of BAD) {
       const input = { name: 'Odd', filter: { all: [] }, drop_rules: [rule] };
-      await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { ...input, pinned: true })))).rejects.toThrow(problem);
+      await expect(
+        inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { ...input, pinned: true }))),
+      ).rejects.toThrow(problem);
       const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
-      await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: asChanged({ name: today.name, filter: today.filter, drop_rules: [rule] }) }))).rejects.toThrow(problem);
+      await expect(
+        inTx(t.ctx, (tx) =>
+          updateView(tx, t.ctx, s, {
+            id: today.id,
+            view: asChanged({ name: today.name, filter: today.filter, drop_rules: [rule] }),
+          }),
+        ),
+      ).rejects.toThrow(problem);
     }
     for (const v of await loadViews(t.ctx)) expect(viewProblems(s, v), v.name).toEqual([]);
     const fine: DropRule[] = [
-      { field: 'priority', action: 'set', value: optionId(s, 'priority', 'P1') }, { field: 'do_date', action: 'set', value: { rel: { offsetDays: -2 } } },
-      { field: 'deadline', action: 'set_if_empty', value: '2026-10-15' }, { field: 'tags', action: 'add', value: 'work' }, { field: 'someday', action: 'clear' },
+      { field: 'priority', action: 'set', value: optionId(s, 'priority', 'P1') },
+      { field: 'do_date', action: 'set', value: { rel: { offsetDays: -2 } } },
+      { field: 'deadline', action: 'set_if_empty', value: '2026-10-15' },
+      { field: 'tags', action: 'add', value: 'work' },
+      { field: 'someday', action: 'clear' },
     ];
-    await inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Fine', filter: { all: [] }, drop_rules: fine })));
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (await createView(tx, t.ctx, s, { pinned: true, name: 'Fine', filter: { all: [] }, drop_rules: fine })),
+    );
   });
 
   it('[DROP-06] [PROP-12] a stored view with such a rule needs repair, with the rule’s problem', async () => {

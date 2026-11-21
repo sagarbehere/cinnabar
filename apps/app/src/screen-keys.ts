@@ -45,7 +45,14 @@ export function listFirst(screen: Screen, command: Pick<AnyCommand, 'screen'> | 
 }
 
 /** [CMD-51] Whether a key pressed now is the screen's: as `judgedAtTurn` says, by kind or by what runs now (`ctx`). */
-export function takesKeyOn(registry: Pick<CommandRegistry, 'isBound' | 'commandForKeys'>, screen: Shown, keys: string, ctx: () => CommandContext): boolean {
+export function takesKeyOn(
+  registry: Pick<CommandRegistry, 'isBound' | 'commandForKeys'>,
+  screen: Shown,
+  keys: string,
+  ctx: () => CommandContext,
+): boolean {
   const takes = screenTakes(screen, keys);
-  return judgedAtTurn(screen) ? registry.isBound(keys, takes) : registry.commandForKeys(keys, ctx(), takes) !== undefined;
+  return judgedAtTurn(screen)
+    ? registry.isBound(keys, takes)
+    : registry.commandForKeys(keys, ctx(), takes) !== undefined;
 }

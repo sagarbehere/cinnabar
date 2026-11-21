@@ -11,9 +11,14 @@ const MEASURED_ID = Id.orThrow('A'.repeat(22)); // every id takes 16 bytes
 
 /** The bytes one op's change takes in a sync message (id and `isDeleted` aside, as Evolu measures). */
 export function changeBytes(table: string, values: Row): number {
-  const measured = Object.fromEntries(Object.entries(values).filter(([c, v]) => v !== undefined && c !== 'id' && c !== 'isDeleted'));
+  const measured = Object.fromEntries(
+    Object.entries(values).filter(([c, v]) => v !== undefined && c !== 'id' && c !== 'isDeleted'),
+  );
   const buffer = createBuffer();
-  encodeDbChange(buffer, { timestamp: createTimestamp(), change: DbChange.orThrow({ table, id: MEASURED_ID, values: measured, isInsert: true, isDelete: null }) });
+  encodeDbChange(buffer, {
+    timestamp: createTimestamp(),
+    change: DbChange.orThrow({ table, id: MEASURED_ID, values: measured, isInsert: true, isDelete: null }),
+  });
   return buffer.getLength();
 }
 
@@ -25,7 +30,8 @@ export function changeBytes(table: string, values: Row): number {
  */
 export function changeBytesAtMost(table: string, values: Row): number {
   let bytes = 64 + 4 * table.length;
-  for (const [column, value] of Object.entries(values)) bytes += 16 + 4 * column.length + 16 + (typeof value === 'string' ? 4 * value.length : 0);
+  for (const [column, value] of Object.entries(values))
+    bytes += 16 + 4 * column.length + 16 + (typeof value === 'string' ? 4 * value.length : 0);
   return bytes;
 }
 

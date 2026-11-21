@@ -18,7 +18,9 @@ const EXCEPTION = /arch-exception\(([\w-]+)\)\s*:\s*\S/;
 export function signaturesFor(file: string, signatures: Signature[]): Signature[] {
   if (picomatch.isMatch(file, EXCLUDED, { dot: true })) return [];
   const testCode = picomatch.isMatch(file, TEST_CODE);
-  return signatures.filter((s) => (s.includeTests || !testCode) && picomatch.isMatch(file, s.scope) && !picomatch.isMatch(file, s.allowed));
+  return signatures.filter(
+    (s) => (s.includeTests || !testCode) && picomatch.isMatch(file, s.scope) && !picomatch.isMatch(file, s.allowed),
+  );
 }
 
 /** An exception for `id` on this line or the line above. */
@@ -61,7 +63,9 @@ export function suppressions(file: string, text: string): Hit[] {
   text.split('\n').forEach((line, i) => {
     const lint = /\b(eslint|stylelint)-disable(?:-next-line|-line)?(?:\s+([^*]*?))?\s+--\s+\S/.exec(line);
     const rules = lint ? (lint[2] ?? '').split(/[\s,]+/).filter(Boolean) : [];
-    if (lint) for (const rule of rules.length ? rules : ['(every rule)']) out.push({ rule: `${lint[1]}/${rule}`, file, line: i + 1 });
+    if (lint)
+      for (const rule of rules.length ? rules : ['(every rule)'])
+        out.push({ rule: `${lint[1]}/${rule}`, file, line: i + 1 });
     const setting = /\/\*\s*eslint\s+([\w@/-]+)\s*:[^\n]*?\s--\s+\S/.exec(line);
     if (setting) out.push({ rule: `eslint/${setting[1]}`, file, line: i + 1 });
     if (/jscpd:ignore-start\s+--\s+\S/.test(line)) out.push({ rule: 'dup/jscpd', file, line: i + 1 });
@@ -76,5 +80,7 @@ const RULE_MAY_BE_WRONG = 3;
 export function exceptionsByRule(hits: readonly Hit[]): { rule: string; count: number; mayBeWrong: boolean }[] {
   const byRule = new Map<string, number>();
   for (const h of hits) byRule.set(h.rule, (byRule.get(h.rule) ?? 0) + 1);
-  return [...byRule].sort(([a], [b]) => a.localeCompare(b)).map(([rule, count]) => ({ rule, count, mayBeWrong: count >= RULE_MAY_BE_WRONG }));
+  return [...byRule]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([rule, count]) => ({ rule, count, mayBeWrong: count >= RULE_MAY_BE_WRONG }));
 }

@@ -7,7 +7,6 @@ import { row } from './support/rows';
 import { pastClickGuard, pastCountdown, LONG_LINGER, WATCHED_LINGER } from './support/timing';
 import { screenTitle, toast } from './support/landmarks';
 
-
 /** Selects the task and sets its do date to tomorrow, so it leaves the view: it lingers ([UI-46]). */
 async function editOut(page: Page, title: string) {
   await row(page, title).click();
@@ -18,7 +17,9 @@ async function editOut(page: Page, title: string) {
 }
 
 test.describe('completing', () => {
-  test('[CMD-33] completing keeps the task a moment, ticked, with no ring or destination, and a named Undo toast at once; then it leaves; Undo brings it back', async ({ page }) => {
+  test('[CMD-33] completing keeps the task a moment, ticked, with no ring or destination, and a named Undo toast at once; then it leaves; Undo brings it back', async ({
+    page,
+  }) => {
     await openApp(page, { linger: WATCHED_LINGER }); // its checks run while the task stays (R-311)
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     const task = row(page, 'Call electrician about the inverter');
@@ -34,11 +35,16 @@ test.describe('completing', () => {
 
     // A parent: its open subtasks are completed with it, and the toast says so.
     await row(page, 'Evolu spike').getByRole('checkbox').click();
-    await page.getByRole('alertdialog').getByRole('button', { name: /Complete all/ }).click(); // [TREE-11] it asks first
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: /Complete all/ })
+      .click(); // [TREE-11] it asks first
     await expect(toast(page)).toContainText(/Completed “Evolu spike” and \d+ subtasks/);
   });
 
-  test('[CMD-33] a view that still lists done tasks keeps the task, checked; one reopened in the Logbook stays a moment, unticked, then leaves', async ({ page }) => {
+  test('[CMD-33] a view that still lists done tasks keeps the task, checked; one reopened in the Logbook stays a moment, unticked, then leaves', async ({
+    page,
+  }) => {
     await openApp(page, { linger: WATCHED_LINGER }); // its checks run while the task stays (R-311)
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await page.keyboard.press(`${mod}+7`); // All tasks
@@ -62,7 +68,9 @@ test.describe('completing', () => {
     await expect(row(page, title)).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) });
   });
 
-  test('[CMD-33] completing a task whose countdown is running ends the countdown: the task stays a moment, ticked, then leaves', async ({ page }) => {
+  test('[CMD-33] completing a task whose countdown is running ends the countdown: the task stays a moment, ticked, then leaves', async ({
+    page,
+  }) => {
     await openApp(page, { linger: WATCHED_LINGER }); // its checks run while the task stays (R-311)
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await editOut(page, 'Call electrician about the inverter');
@@ -74,7 +82,9 @@ test.describe('completing', () => {
     await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
   });
 
-  test('[UI-46] a done task edited out of a view that lists done tasks lingers like any other, not struck through', async ({ page }) => {
+  test('[UI-46] a done task edited out of a view that lists done tasks lingers like any other, not struck through', async ({
+    page,
+  }) => {
     await openApp(page, { linger: LONG_LINGER });
     await page.keyboard.press(`${mod}+7`); // All tasks lists done tasks too
     await expect(screenTitle(page)).toHaveText('All tasks');
@@ -88,7 +98,9 @@ test.describe('completing', () => {
     await expect(task.locator('.title')).not.toHaveCSS('text-decoration-line', 'line-through');
   });
 
-  test('[CMD-33] a checkbox click right after a row leaves is ignored, so a quick second click completes nothing', async ({ app: page }) => {
+  test('[CMD-33] a checkbox click right after a row leaves is ignored, so a quick second click completes nothing', async ({
+    app: page,
+  }) => {
     const first = row(page, 'Call electrician about the inverter');
     // The row drawn right below it: the one that slides up under the pointer.
     const belowId = await first.evaluate((el) => {
@@ -109,7 +121,9 @@ test.describe('completing', () => {
             obs.disconnect();
             const target = document.elementFromPoint(px, py)!;
             for (const type of ['pointerdown', 'pointerup'])
-              target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: px, clientY: py, isPrimary: true, button: 0 }));
+              target.dispatchEvent(
+                new PointerEvent(type, { bubbles: true, clientX: px, clientY: py, isPrimary: true, button: 0 }),
+              );
             target.closest<HTMLElement>('[role=checkbox]')?.click(); // the row below is now under the pointer
             resolve(target.closest('[role=treeitem]')?.id ?? '');
           }).observe(document.body, { childList: true, subtree: true });

@@ -2,7 +2,16 @@
 // there, and on the phone it stands on the bottom a toast stands on; so a modal that stays open while its commands run
 // hosts the toasts while it is up, in its flow above its contents: each one that calls `useToastHost` (the quick-add
 // sheet, a picker that keeps open after a pick, and on the phone the Add a device and sync sheets, whose Copy says so). One toast stack, moved there and back (`Toast.vue`), so its live region and its holds are never a second copy.
-import { computed, inject, onBeforeUnmount, provide, shallowRef, watchEffect, type ComputedRef, type InjectionKey } from 'vue';
+import {
+  computed,
+  inject,
+  onBeforeUnmount,
+  provide,
+  shallowRef,
+  watchEffect,
+  type ComputedRef,
+  type InjectionKey,
+} from 'vue';
 
 /** The modals that host the toasts, the innermost last: it has them, and when it goes the one under it has them again. */
 export function toastHosts<T>() {
@@ -34,11 +43,14 @@ export function useToastHost(el: () => HTMLElement | null | undefined, on: () =>
     if (mine) hosts.release(mine);
     mine = null;
   };
-  watchEffect(() => {
-    const e = on() ? (el() ?? null) : null;
-    if (e === mine) return;
-    release();
-    if (e) hosts.claim((mine = e));
-  }, { flush: 'post' }); // once `el` is in the page
+  watchEffect(
+    () => {
+      const e = on() ? (el() ?? null) : null;
+      if (e === mine) return;
+      release();
+      if (e) hosts.claim((mine = e));
+    },
+    { flush: 'post' },
+  ); // once `el` is in the page
   onBeforeUnmount(release);
 }

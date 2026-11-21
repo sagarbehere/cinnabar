@@ -41,7 +41,6 @@ export const keyName = (keys: string): string => keys.slice(keys.lastIndexOf('+'
 /** [CMD-07] A key's modifiers, as written: "Shift+Mod+Z" → ["Shift", "Mod"]. */
 export const keyModifiers = (keys: string): string[] => keys.split(/\+(?!$)/).slice(0, -1);
 
-
 /** What the UI does for a command: navigation, pickers, panes and questions. Commands await them. The agent has none. */
 export interface UiActions {
   openPalette: () => void | Promise<void>;
@@ -58,7 +57,10 @@ export interface UiActions {
   /** [CMD-55] ADR 212's amendment (b): select the first task of the next (1) or previous (-1) group drawn, passing folded ones. */
   toGroup: (direction: 1 | -1) => void | Promise<void>;
   startRename: () => void | Promise<void>;
-  openPicker: (kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme' | 'repeat' | 'group-by', propertyId?: PropId) => void | Promise<void>;
+  openPicker: (
+    kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme' | 'repeat' | 'group-by',
+    propertyId?: PropId,
+  ) => void | Promise<void>;
   /** [CMD-31] [UI-103] Select a task alone and open its details, as the palette's pick does, also when the open view doesn't show it ([UI-48]). */
   openTask: (id: string) => void | Promise<void>;
   /** [UI-66] A tag's tasks: All tasks (or the open view) quick-filtered to it. */
@@ -81,7 +83,10 @@ export interface UiActions {
   /** [UI-59] Open the view editor on a new view that starts from these (`savedQuickView`). */
   openNewView: (start: QuickViewStart) => void | Promise<void>;
   /** Open Settings, optionally on one section, and with a field focused ([CMD-48]: this device's name). */
-  openSettings: (section?: 'general' | 'views' | 'properties' | 'tags' | 'data' | 'sync', focus?: 'device-name') => void | Promise<void>;
+  openSettings: (
+    section?: 'general' | 'views' | 'properties' | 'tags' | 'data' | 'sync',
+    focus?: 'device-name',
+  ) => void | Promise<void>;
   /** [UI-23] Open the sync dialog, over Settings → Sync (ADR 139). */
   openSyncSetup: () => void | Promise<void>;
   /** [UI-80] Open Add a device, on its warning. */
@@ -291,17 +296,20 @@ class CommandError extends Error {
 export const hasWhatItNeeds = (c: AnyCommand, loaded: LoadedProperties): boolean => c.needs?.(loaded) ?? true;
 
 /** A command's name as shown (the palette, menus, the shortcut sheet, errors): `P`'s is its property's ([CMD-07]). */
-export const commandTitle = (c: AnyCommand, loaded: LoadedProperties): string => (typeof c.title === 'string' ? c.title : c.title(loaded));
+export const commandTitle = (c: AnyCommand, loaded: LoadedProperties): string =>
+  typeof c.title === 'string' ? c.title : c.title(loaded);
 
 /**
  * B-36: the commands of `order` that `available` offers (the registry's availability for a target: `commandsOn`,
  * `viewCommands`), in `order`'s order: a surface's list of commands to show. Signature `command-id-list` lets a list
  * through as this call's `order`; a list that decides behaviour by id is still caught.
  */
-export const offeredOf = <Id extends CommandId>(available: readonly CommandId[], order: readonly Id[]): Id[] => order.filter((id) => available.includes(id));
+export const offeredOf = <Id extends CommandId>(available: readonly CommandId[], order: readonly Id[]): Id[] =>
+  order.filter((id) => available.includes(id));
 
 /** Whether a command is offered right now: its data exists and its `when` holds. */
-const offered = (c: AnyCommand, ctx: CommandContext): boolean => hasWhatItNeeds(c, ctx.loaded) && (c.when?.(ctx) ?? true);
+const offered = (c: AnyCommand, ctx: CommandContext): boolean =>
+  hasWhatItNeeds(c, ctx.loaded) && (c.when?.(ctx) ?? true);
 
 /** [CMD-31] Whether the palette lists a command (when available): not one marked `palette: false`, nor the palette itself. */
 const inPalette = (c: AnyCommand): boolean => c.palette !== false && c.id !== 'palette.open';
@@ -311,7 +319,8 @@ export class CommandRegistry {
 
   /** [CMD-04] ids are unique. */
   register(command: AnyCommand): void {
-    if (this.commands.has(command.id)) throw new CommandError(`A command with id "${command.id}" is already registered.`);
+    if (this.commands.has(command.id))
+      throw new CommandError(`A command with id "${command.id}" is already registered.`);
     this.commands.set(command.id, command);
   }
 
@@ -365,7 +374,8 @@ export class CommandRegistry {
   async run<K extends CommandId>(id: K, ctx: CommandContext, ...[args]: ArgsOf<K>): Promise<CommandEvent[]> {
     const command = this.commands.get(id);
     if (!command) throw new CommandError(`Unknown command "${id}".`); // a key of CommandArgs that no module registered
-    if (!offered(command, ctx)) throw new CommandError(`“${commandTitle(command, ctx.loaded)}” isn’t available right now.`);
+    if (!offered(command, ctx))
+      throw new CommandError(`“${commandTitle(command, ctx.loaded)}” isn’t available right now.`);
     const events: CommandEvent[] = [];
     await command.run({ ...ctx, notify: (e) => void events.push(e) }, args);
     return events;
@@ -377,17 +387,40 @@ export class CommandRegistry {
   }
 
   /** The command a key press triggers, honouring each binding's own condition; `takes`: the commands the screen's keys reach ([CMD-51]). */
-  commandForKeys(keys: string, ctx: CommandContext, takes: (c: AnyCommand) => boolean = () => true): (AnyCommand & { id: BareCommandId }) | undefined {
-    const command = this.available(ctx).find((c) => takes(c) && c.keys?.some((k) => k.keys === keys && (k.when?.(ctx) ?? true)));
+  commandForKeys(
+    keys: string,
+    ctx: CommandContext,
+    takes: (c: AnyCommand) => boolean = () => true,
+  ): (AnyCommand & { id: BareCommandId }) | undefined {
+    const command = this.available(ctx).find(
+      (c) => takes(c) && c.keys?.some((k) => k.keys === keys && (k.when?.(ctx) ?? true)),
+    );
     return command as (AnyCommand & { id: BareCommandId }) | undefined; // a key passes no arguments, and `Add` gives keys only to commands that run without
   }
 }
 
 const MAC_SYMBOLS: Record<string, string> = {
-  Mod: '⌘', Shift: '⇧', Alt: '⌥', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
-  Enter: '⏎', Escape: 'Esc', Space: 'Space', Tab: 'Tab', Backspace: '⌫',
+  Mod: '⌘',
+  Shift: '⇧',
+  Alt: '⌥',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  Enter: '⏎',
+  Escape: 'Esc',
+  Space: 'Space',
+  Tab: 'Tab',
+  Backspace: '⌫',
 };
-const OTHER_NAMES: Record<string, string> = { ...MAC_SYMBOLS, Mod: 'Ctrl', Shift: 'Shift', Alt: 'Alt', Enter: 'Enter', Backspace: 'Backspace' };
+const OTHER_NAMES: Record<string, string> = {
+  ...MAC_SYMBOLS,
+  Mod: 'Ctrl',
+  Shift: 'Shift',
+  Alt: 'Alt',
+  Enter: 'Enter',
+  Backspace: 'Backspace',
+};
 
 /**
  * [CMD-07] Shows a binding for a platform: "Shift+Mod+Z" → "⇧⌘Z" on macOS, "Shift+Ctrl+Z" elsewhere;
@@ -403,4 +436,5 @@ export function formatKeys(keys: string, platform: KeyPlatform): string {
  * so the selection mode is the way to several) or wherever the main pointer is a finger (no keys, no drag). The
  * selection mode and the row menu's moves follow it; the layout follows `phone` alone.
  */
-export const touchFirst = (ctx: { phone?: boolean | undefined; finger?: boolean | undefined }): boolean => ctx.phone === true || ctx.finger === true;
+export const touchFirst = (ctx: { phone?: boolean | undefined; finger?: boolean | undefined }): boolean =>
+  ctx.phone === true || ctx.finger === true;

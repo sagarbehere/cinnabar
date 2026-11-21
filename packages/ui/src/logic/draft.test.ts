@@ -3,7 +3,9 @@ import { effectScope, nextTick, ref } from 'vue';
 import { saveOpenDrafts, useDraft } from './draft';
 
 /** A field over a store of texts by key, showing `key`'s; `saved` records each save. */
-function field(o: { save?: boolean; sameText?: (a: string, b: string) => boolean; live?: (k: string) => boolean } = {}) {
+function field(
+  o: { save?: boolean; sameText?: (a: string, b: string) => boolean; live?: (k: string) => boolean } = {},
+) {
   const stored = ref<Record<string, string>>({ a: 'Alpha', b: 'Beta' });
   const key = ref('a');
   const saved: [string, string][] = [];
@@ -46,7 +48,10 @@ describe('a field’s draft (R-79)', () => {
     expect(draft.text.value).toBe('Beta');
     draft.text.value = 'Beta typed'; // still typing, now for the shown key
     draft.end();
-    expect(saved).toEqual([['a', 'Alpha typed'], ['b', 'Beta typed']]);
+    expect(saved).toEqual([
+      ['a', 'Alpha typed'],
+      ['b', 'Beta typed'],
+    ]);
   });
 
   it('[UI-53] saves only what changed: focus and blur without typing save nothing; the same text twice, once', () => {
@@ -101,7 +106,12 @@ describe('a field’s draft (R-79)', () => {
   it('a list of ids as the key compares by its ids', async () => {
     const ids = ref<readonly string[]>(['a', 'b']);
     const saved: (readonly string[])[] = [];
-    const draft = useDraft({ source: () => '', key: () => ids.value, save: (_t, k) => void saved.push(k), sameKey: (x, y) => x.join() === y.join() });
+    const draft = useDraft({
+      source: () => '',
+      key: () => ids.value,
+      save: (_t, k) => void saved.push(k),
+      sameKey: (x, y) => x.join() === y.join(),
+    });
     draft.start();
     draft.text.value = 'x';
     ids.value = ['a', 'b']; // a new list, the same tasks
@@ -136,7 +146,11 @@ describe('a field that goes while typed in (B-113)', () => {
   it('[UI-53] saves what was typed as it goes; nothing when nothing changed: not typed in, or put back with Esc', () => {
     const saved: string[] = [];
     const scope = effectScope();
-    const [typed, reset, idle] = scope.run(() => ['typed', 'reset', 'idle'].map((name) => useDraft({ source: () => 'Alpha', save: (text) => void saved.push(`${name}: ${text}`) })))!;
+    const [typed, reset, idle] = scope.run(() =>
+      ['typed', 'reset', 'idle'].map((name) =>
+        useDraft({ source: () => 'Alpha', save: (text) => void saved.push(`${name}: ${text}`) }),
+      ),
+    )!;
     typed!.start();
     typed!.text.value = 'Alpha, then Beta';
     reset!.start();
@@ -152,9 +166,15 @@ describe('the drafts being typed in (ADR 175)', () => {
   it('[UI-90] [UI-53] the page hidden saves each draft being typed in, as a blur would, and typing goes on: what is typed after it saves too; one ended is left alone, and one whose component went saved as it went (B-113)', () => {
     const saved: string[] = [];
     const scope = effectScope();
-    const [notes, title, gone] = scope.run(() => ['notes', 'title', 'gone'].map((name) => useDraft({ source: () => '', save: (text) => void saved.push(`${name}: ${text}`) })))!;
+    const [notes, title, gone] = scope.run(() =>
+      ['notes', 'title', 'gone'].map((name) =>
+        useDraft({ source: () => '', save: (text) => void saved.push(`${name}: ${text}`) }),
+      ),
+    )!;
     const other = effectScope();
-    const unmounted = other.run(() => useDraft({ source: () => '', save: (text) => void saved.push(`unmounted: ${text}`) }))!;
+    const unmounted = other.run(() =>
+      useDraft({ source: () => '', save: (text) => void saved.push(`unmounted: ${text}`) }),
+    )!;
     for (const d of [notes!, title!, gone!, unmounted]) d.start();
     notes!.text.value = 'Call before noon';
     title!.text.value = 'Plan trip';

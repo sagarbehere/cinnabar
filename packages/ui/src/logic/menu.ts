@@ -14,7 +14,12 @@ export interface MenuItem {
 }
 
 /** [UI-50] [UI-57] [UI-63] A menu's item for a command: its title (or `label`) and its key as shown, from the registry. */
-export function menuItemFor(id: BareCommandId, registry: { titleOf: (id: string) => string; keyOf: (id: string) => string | undefined }, label?: string, separator = false): MenuItem {
+export function menuItemFor(
+  id: BareCommandId,
+  registry: { titleOf: (id: string) => string; keyOf: (id: string) => string | undefined },
+  label?: string,
+  separator = false,
+): MenuItem {
   const keys = registry.keyOf(id);
   return { id, label: label ?? registry.titleOf(id), ...(keys ? { keys } : {}), ...(separator ? { separator } : {}) };
 }

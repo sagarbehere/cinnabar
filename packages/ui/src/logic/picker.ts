@@ -47,7 +47,8 @@ interface PickerNote extends ItemLook {
 export type PickerItem<V = PickValue> = PickerChoice<V> | PickerNote;
 
 /** An item's identity in the list (the combobox's value for it): from what it picks, never read back as a value. */
-export const itemKey = (item: PickerItem<unknown>): string => ('pick' in item ? `pick:${JSON.stringify(item.pick)}` : `note:${item.label}`);
+export const itemKey = (item: PickerItem<unknown>): string =>
+  'pick' in item ? `pick:${JSON.stringify(item.pick)}` : `note:${item.label}`;
 
 export interface PickerListOptions<V> {
   /** Items computed from the query (e.g. a parsed date), shown first. */
@@ -61,10 +62,16 @@ export interface PickerListOptions<V> {
 const normalize = (s: string) => s.toLowerCase();
 
 /** [CMD-13] What a combobox shows for a query, in order: the label or hint contains it; `searchOnly` items only once typed. */
-export function pickerList<V>(items: readonly PickerItem<V>[], query: string, o: PickerListOptions<V>): PickerItem<V>[] {
+export function pickerList<V>(
+  items: readonly PickerItem<V>[],
+  query: string,
+  o: PickerListOptions<V>,
+): PickerItem<V>[] {
   if (o.search) return o.search(query).slice(0, o.limit);
   const q = normalize(query.trim());
-  const matches = q ? items.filter((i) => normalize(i.label).includes(q) || normalize(i.hint ?? '').includes(q)) : items.filter((i) => !i.searchOnly);
+  const matches = q
+    ? items.filter((i) => normalize(i.label).includes(q) || normalize(i.hint ?? '').includes(q))
+    : items.filter((i) => !i.searchOnly);
   const perGroup = new Map<string, number>();
   return [...(o.extra?.(query) ?? []), ...matches].filter((i) => {
     const n = (perGroup.get(i.group ?? '') ?? 0) + 1;

@@ -11,7 +11,9 @@ export const textSizeIn = (size: number) => Math.min(TEXT_SIZES.max, Math.max(TE
  * As kept, a device's own (a join carries it, ADR 140): a number outside the range reads as its nearest end, so a
  * later range can't break a device; anything else as none, the default.
  */
-export const TEXT_SIZE = localValue<number>('textSize', 'device', (v) => (typeof v === 'number' && !Number.isNaN(v) ? textSizeIn(v) : undefined));
+export const TEXT_SIZE = localValue<number>('textSize', 'device', (v) =>
+  typeof v === 'number' && !Number.isNaN(v) ? textSizeIn(v) : undefined,
+);
 
 /** [CMD-54] The size one pixel larger (`1`) or smaller (`-1`); none at the range's end, where the command does nothing. */
 export function textSizeAfter(size: number, by: 1 | -1): number | null {

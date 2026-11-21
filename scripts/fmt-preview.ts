@@ -42,19 +42,26 @@ function linkModules(copy: string): void {
       continue;
     }
     mkdirSync(join(to, name));
-    for (const pkg of readdirSync(join(from, name))) symlinkSync(readlinkSync(join(from, name, pkg)), join(to, name, pkg));
+    for (const pkg of readdirSync(join(from, name)))
+      symlinkSync(readlinkSync(join(from, name, pkg)), join(to, name, pkg));
   }
 }
 
 /** arch:check's lines naming a count over the baseline, in the copy. */
 function overBaseline(copy: string): Set<string> {
-  const result = spawnSync(join(repo, 'node_modules/.bin/tsx'), ['scripts/arch/check.ts'], { cwd: copy, encoding: 'utf8' });
+  const result = spawnSync(join(repo, 'node_modules/.bin/tsx'), ['scripts/arch/check.ts'], {
+    cwd: copy,
+    encoding: 'utf8',
+  });
   if (result.error) throw result.error;
   return new Set(lines(`${result.stdout}\n${result.stderr}`).filter((l) => l.includes('(baseline ')));
 }
 
 function format(copy: string): void {
-  const result = spawnSync(join(repo, 'node_modules/.bin/prettier'), ['--write', '--log-level', 'warn', '.'], { cwd: copy, stdio: 'inherit' });
+  const result = spawnSync(join(repo, 'node_modules/.bin/prettier'), ['--write', '--log-level', 'warn', '.'], {
+    cwd: copy,
+    stdio: 'inherit',
+  });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`prettier exited with ${result.status}`);
 }
@@ -73,7 +80,10 @@ function preview(formatting: boolean): number {
     const before = overBaseline(copy);
     if (!formatting) return report([...before], 'over the baseline in the copy, unformatted');
     format(copy);
-    return report([...overBaseline(copy)].filter((l) => !before.has(l)), 'raised by formatting');
+    return report(
+      [...overBaseline(copy)].filter((l) => !before.has(l)),
+      'raised by formatting',
+    );
   } finally {
     git(['worktree', 'remove', '--force', copy], { cwd: repo });
   }

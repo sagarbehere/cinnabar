@@ -8,16 +8,23 @@ import Icon from './Icon.vue';
 
 const props = defineProps<{ group: string; title: string; count: number; folded: boolean }>();
 /** [UI-30] ADR 212's amendment (b) point 6: what a screen reader says of it, "P1, 4 tasks, folded" (the rotor's list of headings says the name alone, review F2 of bbcbcad). */
-const spoken = computed(() => `${props.title}, ${plural(props.count, 'task', 'tasks')}${props.folded ? ', folded' : ''}`);
+const spoken = computed(
+  () => `${props.title}, ${plural(props.count, 'task', 'tasks')}${props.folded ? ', folded' : ''}`,
+);
 </script>
 
 <template>
   <CommandButton
-    :command="folded ? 'view.unfoldGroup' : 'view.foldGroup'" :args="{ group }" hide-key
-    class="group-fold bare-button" :aria-expanded="!folded" :aria-label="spoken"
+    :command="folded ? 'view.unfoldGroup' : 'view.foldGroup'"
+    :args="{ group }"
+    hide-key
+    class="group-fold bare-button"
+    :aria-expanded="!folded"
+    :aria-label="spoken"
   >
     <Icon :name="folded ? 'chevron-right' : 'chevron-down'" :size="12" :stroke="2.25" />
-    <span class="group-title">{{ title }}</span><span class="group-count">{{ `· ${count}` }}</span>
+    <span class="group-title">{{ title }}</span
+    ><span class="group-count">{{ `· ${count}` }}</span>
   </CommandButton>
 </template>
 

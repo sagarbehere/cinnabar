@@ -11,6 +11,9 @@ export default {
     // its trailing comment on its last line, which these two read as a comment of its own wanting a blank line after.
     'custom-property-empty-line-before': null,
     'declaration-empty-line-before': null,
+    // A comment on the line above the declaration it explains, with no blank line between (eslint-config-prettier
+    // turns off ESLint's counterpart, lines-around-comment, for the same reason).
+    'comment-empty-line-before': null,
   },
   overrides: [
     {

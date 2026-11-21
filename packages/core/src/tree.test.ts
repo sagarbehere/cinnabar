@@ -31,25 +31,36 @@ async function chain(t: TestCore, n: number, top: { someday?: boolean } = {}): P
 }
 
 describe('walking the task tree', () => {
-  it('[TREE-08] [FILT-13] the schema’s ancestors are tasks_v’s: none in or below a synced cycle or past MAX_DEPTH, none above a parent that is gone (R-09c)', async () => {
-    const t = createTestCore();
-    const x = await t.task({ title: 'X' });
-    const a = await t.task({ title: 'A', parentId: x });
-    const b = await t.task({ title: 'B', parentId: a });
-    await t.task({ title: 'C', parentId: b });
-    await writtenElsewhere(t, 'task', a, { parent_id: b }); // A ⇄ B, with C below the loop
-    const gone = await t.task({ title: 'Gone' });
-    await t.task({ title: 'Orphan', parentId: gone });
-    await writtenElsewhere(t, 'task', gone, trashed('2026-09-27T10:00:00.000Z')); // the parent alone, as sync can (Q32)
-    await chain(t, MAX_DEPTH + 1);
-    const schema = await t.schema();
-    const rows = await queryTasks(t.ctx, schema);
-    const differ = rows.filter((r) => JSON.stringify(r.ancestor_ids ?? null) !== JSON.stringify(schema.invert.ancestorIdsOf(r.id) ?? null));
-    expect(differ.map((r) => r.title)).toEqual([]);
-    // Each case is really there: tasks_v gives these no ancestors, and the orphan none above it.
-    expect(rows.filter((r) => r.ancestor_ids == null).map((r) => r.title).sort()).toEqual(['A', 'B', 'C', `Level ${MAX_DEPTH + 1}`]);
-    expect(rows.find((r) => r.title === 'Orphan')?.ancestor_ids).toEqual([]);
-  }, MANY_WRITES_MS); // B-73
+  it(
+    '[TREE-08] [FILT-13] the schema’s ancestors are tasks_v’s: none in or below a synced cycle or past MAX_DEPTH, none above a parent that is gone (R-09c)',
+    async () => {
+      const t = createTestCore();
+      const x = await t.task({ title: 'X' });
+      const a = await t.task({ title: 'A', parentId: x });
+      const b = await t.task({ title: 'B', parentId: a });
+      await t.task({ title: 'C', parentId: b });
+      await writtenElsewhere(t, 'task', a, { parent_id: b }); // A ⇄ B, with C below the loop
+      const gone = await t.task({ title: 'Gone' });
+      await t.task({ title: 'Orphan', parentId: gone });
+      await writtenElsewhere(t, 'task', gone, trashed('2026-09-27T10:00:00.000Z')); // the parent alone, as sync can (Q32)
+      await chain(t, MAX_DEPTH + 1);
+      const schema = await t.schema();
+      const rows = await queryTasks(t.ctx, schema);
+      const differ = rows.filter(
+        (r) => JSON.stringify(r.ancestor_ids ?? null) !== JSON.stringify(schema.invert.ancestorIdsOf(r.id) ?? null),
+      );
+      expect(differ.map((r) => r.title)).toEqual([]);
+      // Each case is really there: tasks_v gives these no ancestors, and the orphan none above it.
+      expect(
+        rows
+          .filter((r) => r.ancestor_ids == null)
+          .map((r) => r.title)
+          .sort(),
+      ).toEqual(['A', 'B', 'C', `Level ${MAX_DEPTH + 1}`]);
+      expect(rows.find((r) => r.title === 'Orphan')?.ancestor_ids).toEqual([]);
+    },
+    MANY_WRITES_MS,
+  ); // B-73
 
   it('[TREE-08] down and up through a synced cycle, the walks end and name each task once', async () => {
     const t = createTestCore();
@@ -101,7 +112,9 @@ describe('walking the task tree', () => {
     const b = await t.task({ title: 'B', parentId: a });
     const c = await t.task({ title: 'C', parentId: b });
     await writtenElsewhere(t, 'task', a, { parent_id: b });
-    const counts = Object.fromEntries((await queryTasks(t.ctx, await t.schema(), { ids: [a, b, c] })).map((r) => [r.id, r.open_descendant_count]));
+    const counts = Object.fromEntries(
+      (await queryTasks(t.ctx, await t.schema(), { ids: [a, b, c] })).map((r) => [r.id, r.open_descendant_count]),
+    );
     expect(counts).toEqual({ [a]: 2, [b]: 2, [c]: 0 });
   });
 
@@ -142,11 +155,15 @@ describe('walking the task tree', () => {
       expect(await moveToTop(t, e)).toEqual({ before: false, after: false });
     });
 
-    it('past MAX_DEPTH: nothing above it counts', async () => {
-      const t = createTestCore();
-      const levels = await chain(t, MAX_DEPTH + 1, { someday: true });
-      expect(await moveToTop(t, levels[MAX_DEPTH + 1] as string)).toEqual({ before: false, after: false });
-    }, MANY_WRITES_MS); // B-73: a chain written row by row
+    it(
+      'past MAX_DEPTH: nothing above it counts',
+      async () => {
+        const t = createTestCore();
+        const levels = await chain(t, MAX_DEPTH + 1, { someday: true });
+        expect(await moveToTop(t, levels[MAX_DEPTH + 1] as string)).toEqual({ before: false, after: false });
+      },
+      MANY_WRITES_MS,
+    ); // B-73: a chain written row by row
 
     it('[DATA-15] a value above it that isn’t JSON reads as not set, so the one tasks_v shows from further up becomes its own (ADR 124 decision 5)', async () => {
       const t = createTestCore();
@@ -155,7 +172,12 @@ describe('walking the task tree', () => {
       const a = await t.task({ title: 'A', props: { urgent: true } });
       const b = await t.task({ title: 'B', parentId: a });
       const c = await t.task({ title: 'C', parentId: b });
-      await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, b, urgent), { task_id: b, property_id: urgent, value: 'yes', isDeleted: 0 }); // not JSON
+      await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, b, urgent), {
+        task_id: b,
+        property_id: urgent,
+        value: 'yes',
+        isDeleted: 0,
+      }); // not JSON
       expect((await readTask(t, c))?.urgent).toBe(true);
       await inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, c, { parent: null })));
       expect((await readTask(t, c))?.urgent).toBe(true);
@@ -192,44 +214,71 @@ describe('walking the task tree', () => {
 });
 
 describe('[TREE-01] tasks nest up to MAX_DEPTH levels; a move, a new subtask or an import makes none deeper (Q80)', () => {
-  const create = (t: TestCore, parentId: string) => inTx(t.ctx, async (tx) => void (await createTaskTx(tx, t.ctx, await t.schema(), { title: 'New', parentId })));
-  const move = (t: TestCore, id: string, parent: string) => inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, id, { parent })));
+  const create = (t: TestCore, parentId: string) =>
+    inTx(t.ctx, async (tx) => void (await createTaskTx(tx, t.ctx, await t.schema(), { title: 'New', parentId })));
+  const move = (t: TestCore, id: string, parent: string) =>
+    inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, id, { parent })));
 
-  it('[TREE-01] a new subtask may have MAX_DEPTH tasks above it, and no more', async () => {
-    const t = createTestCore();
-    const levels = await chain(t, MAX_DEPTH);
-    await expect(create(t, levels[MAX_DEPTH] as string)).rejects.toThrow(TOO_DEEP);
-    await create(t, levels[MAX_DEPTH - 1] as string);
-    expect(Math.max(...(await queryTasks(t.ctx, await t.schema())).map((r) => Number(r.depth)))).toBe(MAX_DEPTH);
-  }, MANY_WRITES_MS); // B-73: a chain written row by row
+  it(
+    '[TREE-01] a new subtask may have MAX_DEPTH tasks above it, and no more',
+    async () => {
+      const t = createTestCore();
+      const levels = await chain(t, MAX_DEPTH);
+      await expect(create(t, levels[MAX_DEPTH] as string)).rejects.toThrow(TOO_DEEP);
+      await create(t, levels[MAX_DEPTH - 1] as string);
+      expect(Math.max(...(await queryTasks(t.ctx, await t.schema())).map((r) => Number(r.depth)))).toBe(MAX_DEPTH);
+    },
+    MANY_WRITES_MS,
+  ); // B-73: a chain written row by row
 
-  it('[TREE-01] a move, or an indent, is refused when its branch would reach deeper; nothing is written', async () => {
-    const t = createTestCore();
-    const levels = await chain(t, MAX_DEPTH - 1);
-    const a = await t.task({ title: 'A' });
-    const b = await t.task({ title: 'B', parentId: a }); // A's branch is two levels: under Level 255, B would be 257 down
-    await expect(move(t, a, levels[MAX_DEPTH - 1] as string)).rejects.toThrow(TOO_DEEP);
-    expect((await readTask(t, a))?.parent_id).toBeNull();
-    await move(t, a, levels[MAX_DEPTH - 2] as string); // under Level 254, B is 256 down: allowed
-    expect((await readTask(t, b))?.depth).toBe(MAX_DEPTH);
-    // An indent goes through the same move: A under the sibling above it would put B 257 down.
-    const sibling = await t.task({ title: 'Sibling', parentId: levels[MAX_DEPTH - 2] as string, position: { before: a } });
-    await expect(inTx(t.ctx, async (tx) => void (await indentTasks(tx, t.ctx, { ids: [a] })))).rejects.toThrow(TOO_DEEP);
-    expect((await readTask(t, a))?.parent_id).toBe(levels[MAX_DEPTH - 2]);
-    expect((await readTask(t, sibling))?.depth).toBe(MAX_DEPTH - 1);
-  }, MANY_WRITES_MS); // B-73: a chain written row by row
+  it(
+    '[TREE-01] a move, or an indent, is refused when its branch would reach deeper; nothing is written',
+    async () => {
+      const t = createTestCore();
+      const levels = await chain(t, MAX_DEPTH - 1);
+      const a = await t.task({ title: 'A' });
+      const b = await t.task({ title: 'B', parentId: a }); // A's branch is two levels: under Level 255, B would be 257 down
+      await expect(move(t, a, levels[MAX_DEPTH - 1] as string)).rejects.toThrow(TOO_DEEP);
+      expect((await readTask(t, a))?.parent_id).toBeNull();
+      await move(t, a, levels[MAX_DEPTH - 2] as string); // under Level 254, B is 256 down: allowed
+      expect((await readTask(t, b))?.depth).toBe(MAX_DEPTH);
+      // An indent goes through the same move: A under the sibling above it would put B 257 down.
+      const sibling = await t.task({
+        title: 'Sibling',
+        parentId: levels[MAX_DEPTH - 2] as string,
+        position: { before: a },
+      });
+      await expect(inTx(t.ctx, async (tx) => void (await indentTasks(tx, t.ctx, { ids: [a] })))).rejects.toThrow(
+        TOO_DEEP,
+      );
+      expect((await readTask(t, a))?.parent_id).toBe(levels[MAX_DEPTH - 2]);
+      expect((await readTask(t, sibling))?.depth).toBe(MAX_DEPTH - 1);
+    },
+    MANY_WRITES_MS,
+  ); // B-73: a chain written row by row
 
-  it('[TREE-01] in a tree sync made too deep, a reorder and an outdent are allowed: they make nothing deeper (review F1)', async () => {
-    const t = createTestCore();
-    const levels = await chain(t, MAX_DEPTH + 2);
-    const deep = levels[MAX_DEPTH + 1] as string; // MAX_DEPTH + 1 tasks above it, its own subtask further down
-    const sibling = await t.task({ title: 'Sibling' });
-    await writtenElsewhere(t, 'task', sibling, { parent_id: levels[MAX_DEPTH] as string });
-    await move(t, sibling, levels[MAX_DEPTH] as string); // the same parent: a reorder, to the end
-    await inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, sibling, { parent: levels[MAX_DEPTH] as string, position: { before: deep } })));
-    await inTx(t.ctx, async (tx) => void (await outdentTasks(tx, t.ctx, { ids: [deep] })));
-    expect((await readTask(t, deep))?.parent_id).toBe(levels[MAX_DEPTH - 1]);
-  }, MANY_WRITES_MS); // B-73: a chain written row by row
+  it(
+    '[TREE-01] in a tree sync made too deep, a reorder and an outdent are allowed: they make nothing deeper (review F1)',
+    async () => {
+      const t = createTestCore();
+      const levels = await chain(t, MAX_DEPTH + 2);
+      const deep = levels[MAX_DEPTH + 1] as string; // MAX_DEPTH + 1 tasks above it, its own subtask further down
+      const sibling = await t.task({ title: 'Sibling' });
+      await writtenElsewhere(t, 'task', sibling, { parent_id: levels[MAX_DEPTH] as string });
+      await move(t, sibling, levels[MAX_DEPTH] as string); // the same parent: a reorder, to the end
+      await inTx(
+        t.ctx,
+        async (tx) =>
+          void (await moveTaskTx(tx, t.ctx, sibling, {
+            parent: levels[MAX_DEPTH] as string,
+            position: { before: deep },
+          })),
+      );
+      await inTx(t.ctx, async (tx) => void (await outdentTasks(tx, t.ctx, { ids: [deep] })));
+      expect((await readTask(t, deep))?.parent_id).toBe(levels[MAX_DEPTH - 1]);
+    },
+    MANY_WRITES_MS,
+  ); // B-73: a chain written row by row
 
   it('[TREE-01] [TREE-09] a parent in a loop sync made is the repair’s: a move under it is allowed, as before', async () => {
     const t = createTestCore();
@@ -242,7 +291,8 @@ describe('[TREE-01] tasks nest up to MAX_DEPTH levels; a move, a new subtask or 
   });
 
   it('[TREE-01] tooDeep: the tasks of a list past MAX_DEPTH, counting parents in the list; none in or below a loop', () => {
-    const rows = (n: number, top: string | null = null) => Array.from({ length: n + 1 }, (_, i) => ({ id: `l${i}`, parent_id: i === 0 ? top : `l${i - 1}` }));
+    const rows = (n: number, top: string | null = null) =>
+      Array.from({ length: n + 1 }, (_, i) => ({ id: `l${i}`, parent_id: i === 0 ? top : `l${i - 1}` }));
     expect(tooDeep(rows(MAX_DEPTH))).toEqual([]);
     expect(tooDeep(rows(MAX_DEPTH + 2)).sort()).toEqual([`l${MAX_DEPTH + 1}`, `l${MAX_DEPTH + 2}`]);
     expect(tooDeep(rows(MAX_DEPTH + 1, 'elsewhere'))).toEqual([`l${MAX_DEPTH + 1}`]); // a parent not in the list ends the chain
@@ -255,15 +305,28 @@ describe('R-348: inTreeOrder, the outline order worked out in code (the list, Mo
   const r = (id: string, parent_id: string | null) => ({ id, parent_id });
   type Order = (a: { id: string }, b: { id: string }) => number;
   const byId = (): Order => (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  const walk = (rows: { id: string; parent_id: string | null }[], siblings: (depth: number) => Order = byId) => inTreeOrder(rows, siblings).map(({ row, depth }) => `${row.id}:${depth}`);
+  const walk = (rows: { id: string; parent_id: string | null }[], siblings: (depth: number) => Order = byId) =>
+    inTreeOrder(rows, siblings).map(({ row, depth }) => `${row.id}:${depth}`);
 
   it('[TREE-01] each task followed by its subtasks, siblings in the order given; a task whose parent isn’t among the rows stands at the top', () => {
-    expect(walk([r('b', null), r('a2', 'a'), r('a', null), r('a1', 'a'), r('x1', 'gone')])).toEqual(['a:0', 'a1:1', 'a2:1', 'b:0', 'x1:0']);
+    expect(walk([r('b', null), r('a2', 'a'), r('a', null), r('a1', 'a'), r('x1', 'gone')])).toEqual([
+      'a:0',
+      'a1:1',
+      'a2:1',
+      'b:0',
+      'x1:0',
+    ]);
   });
 
   it('[VIEW-11] the sibling order may differ by depth (a view sorting the top level alone)', () => {
-    const reversedAtTop = (depth: number) => (a: { id: string }, b: { id: string }) => (depth === 0 ? -1 : 1) * byId()(a, b);
-    expect(walk([r('a', null), r('b', null), r('a2', 'a'), r('a1', 'a')], reversedAtTop)).toEqual(['b:0', 'a:0', 'a1:1', 'a2:1']);
+    const reversedAtTop = (depth: number) => (a: { id: string }, b: { id: string }) =>
+      (depth === 0 ? -1 : 1) * byId()(a, b);
+    expect(walk([r('a', null), r('b', null), r('a2', 'a'), r('a1', 'a')], reversedAtTop)).toEqual([
+      'b:0',
+      'a:0',
+      'a1:1',
+      'a2:1',
+    ]);
   });
 
   it('[TREE-08] a parent loop sync stored, not yet repaired, isn’t reached; a branch MAX_DEPTH deep is walked whole', () => {

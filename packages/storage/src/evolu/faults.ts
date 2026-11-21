@@ -29,7 +29,11 @@ export interface ErrorStore {
  * `onError`, not the banner: a write of this window's it failed is rejected by the adapter, and a refusal of its
  * database comes by `forwardRefusals`. Returns how to stop: the store is the window's, shared by every database it opens.
  */
-export function forwardFaults(store: ErrorStore, onFault: (fault: StorageFault | null) => void, onError: (error: unknown) => void): () => void {
+export function forwardFaults(
+  store: ErrorStore,
+  onFault: (fault: StorageFault | null) => void,
+  onError: (error: unknown) => void,
+): () => void {
   return store.subscribe(() => {
     const error = store.get();
     if (!error) return onFault(null);

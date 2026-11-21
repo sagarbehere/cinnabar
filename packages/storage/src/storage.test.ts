@@ -7,7 +7,17 @@ import { SCHEMA } from './schema';
 
 describe('schema', () => {
   it('[DATA-01] stores no derived data', () => {
-    const derived = ['depth', 'ancestors', 'ancestor_ids', 'root_id', 'child_count', 'open_child_count', 'is_leaf', 'tags', 'props'];
+    const derived = [
+      'depth',
+      'ancestors',
+      'ancestor_ids',
+      'root_id',
+      'child_count',
+      'open_child_count',
+      'is_leaf',
+      'tags',
+      'props',
+    ];
     for (const [table, columns] of Object.entries(SCHEMA)) {
       for (const d of derived) expect(Object.keys(columns), `${table}.${d}`).not.toContain(d);
     }
@@ -24,7 +34,9 @@ describe('schema', () => {
     }
     // Additions are allowed, but must be recorded deliberately so they become permanent too.
     const added = Object.entries(SCHEMA).flatMap(([table, columns]) =>
-      Object.keys(columns).filter((c) => snapshot[table]?.[c] === undefined).map((c) => `${table}.${c}`),
+      Object.keys(columns)
+        .filter((c) => snapshot[table]?.[c] === undefined)
+        .map((c) => `${table}.${c}`),
     );
     expect(added, 'new columns: run `npm run schema:snapshot` and commit the snapshot').toEqual([]);
   });

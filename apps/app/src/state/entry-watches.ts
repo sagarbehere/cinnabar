@@ -15,17 +15,23 @@ export function showMade(d: EntryDeps) {
    * list scrolls to the selected row) and ringed for a moment, so a task placed thousands of rows down is seen once
    * made. Not when the view was left (a switch closes the entry too); the task may have gone meanwhile (undone).
    */
-  watch(() => state.entry === null, (closed) => {
-    const id = made;
-    made = null;
-    if (!closed || !id || !state.phone || state.viewId !== openedIn) return;
-    d.post(() => {
-      if (!taskShown(d.listRows.value, id)) return;
-      d.selectNow(id, 'replace');
-      state.made = id;
-      d.timers.set(() => { if (state.made === id) state.made = null; }, MADE_MARK_MS);
-    }, 'Show the new task');
-  }, { flush: 'sync' });
+  watch(
+    () => state.entry === null,
+    (closed) => {
+      const id = made;
+      made = null;
+      if (!closed || !id || !state.phone || state.viewId !== openedIn) return;
+      d.post(() => {
+        if (!taskShown(d.listRows.value, id)) return;
+        d.selectNow(id, 'replace');
+        state.made = id;
+        d.timers.set(() => {
+          if (state.made === id) state.made = null;
+        }, MADE_MARK_MS);
+      }, 'Show the new task');
+    },
+    { flush: 'sync' },
+  );
 
   return {
     /** The entry row opens: nothing made in it yet, in the open view. */
@@ -55,9 +61,13 @@ export function followList(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
    * [CMD-29] The view's parent drawn only for the row (an empty pinned view) goes once the row leaves it, however it ends
    * (Enter, Esc, Back, a screen opening; review F2 of 3ca6efd): the outline read again in a job.
    */
-  watch(() => state.entry?.parent ?? null, (now, was) => {
-    if (was !== null && now !== was && onlyContext(state.outline, was)) d.post(d.loadOutline, 'Read the list');
-  }, { flush: 'sync' });
+  watch(
+    () => state.entry?.parent ?? null,
+    (now, was) => {
+      if (was !== null && now !== was && onlyContext(state.outline, was)) d.post(d.loadOutline, 'Read the list');
+    },
+    { flush: 'sync' },
+  );
 
   /**
    * [CMD-29] A task the row refers to left the list while it is open (its creation undone, from the toast, or a sync
@@ -65,13 +75,20 @@ export function followList(d: EntryDeps, place: ReturnType<typeof entryPlace>) {
    * list, so where it is drawn and where its task goes stay one (review F1 of bc3b71d). Left: in the list before and not
    * now; a task just created isn't drawn yet, and isn't gone. In step with the list, before a queued key reads the row.
    */
-  watch(() => (state.entry ? d.listRows.value : null), (now, was) => { // only while the row is open (review F5 of a40da5d)
-    const e = state.entry;
-    if (!e || !now || !was) return;
-    const left = (id: string | null | undefined) => !!id && taskShown(was, id) && !taskShown(now, id);
-    let parent = e.parent;
-    while (parent !== null && left(parent)) parent = parentOf(parent);
-    if (parent !== e.parent || (typeof e.place === 'object' && left(e.place.after))) state.entry = { parent, place: placeFor(parent, 'last'), fallback: null, ...inGroupOf(e) };
-    else if (left(e.previous)) state.entry = { parent: e.parent, place: e.place, fallback: e.fallback, ...inGroupOf(e) }; // Tab's: the task above it then
-  }, { flush: 'sync' });
+  watch(
+    () => (state.entry ? d.listRows.value : null),
+    (now, was) => {
+      // only while the row is open (review F5 of a40da5d)
+      const e = state.entry;
+      if (!e || !now || !was) return;
+      const left = (id: string | null | undefined) => !!id && taskShown(was, id) && !taskShown(now, id);
+      let parent = e.parent;
+      while (parent !== null && left(parent)) parent = parentOf(parent);
+      if (parent !== e.parent || (typeof e.place === 'object' && left(e.place.after)))
+        state.entry = { parent, place: placeFor(parent, 'last'), fallback: null, ...inGroupOf(e) };
+      else if (left(e.previous))
+        state.entry = { parent: e.parent, place: e.place, fallback: e.fallback, ...inGroupOf(e) }; // Tab's: the task above it then
+    },
+    { flush: 'sync' },
+  );
 }

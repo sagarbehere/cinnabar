@@ -51,7 +51,8 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
   // [SYNC-03] Every write that changes something tells the listeners, before `mutate` resolves (ADR 057).
   const listeners = new Set<() => void>();
 
-  const rowExists = (table: TableName, id: string) => prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id) !== undefined;
+  const rowExists = (table: TableName, id: string) =>
+    prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id) !== undefined;
 
   /**
    * A new row. Like Evolu 8.23 (ADR 049): createdAt is the time of the row's first change, whichever
@@ -60,7 +61,11 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
   function insertRow(table: TableName, id: string, values: Row, createdAt: string) {
     const cols = Object.keys(values).filter((c) => c !== 'id');
     const names = ['id', ...cols, 'createdAt'];
-    prepare(`INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(id, ...cols.map((c) => values[c]), createdAt);
+    prepare(`INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(
+      id,
+      ...cols.map((c) => values[c]),
+      createdAt,
+    );
   }
   function updateRow(table: TableName, id: string, values: Row, stamp: string) {
     const cols = Object.keys(values).filter((c) => c !== 'id');

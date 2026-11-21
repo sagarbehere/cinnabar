@@ -14,7 +14,7 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
       'open_child_count >= 3',
       "EXISTS (SELECT 1 FROM json_each(tags) WHERE value LIKE 'call%')",
       "EXISTS (SELECT * FROM json_each(tags) AS t WHERE t.value = 'work')",
-      "(SELECT count(*) FROM json_each(tags)) >= 2",
+      '(SELECT count(*) FROM json_each(tags)) >= 2',
       "(SELECT group_concat(value, ', ') FROM json_each(tags)) LIKE '%a%'",
       'tasks_v.estimate IN (15, 30, 60) AND NOT (depth BETWEEN 1 AND 2)',
       "title NOT LIKE '%x\\%%' ESCAPE '\\' AND title COLLATE NOCASE = 'a'",
@@ -22,7 +22,7 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
       "CASE status WHEN 'open' THEN 1 END IS NOT NULL",
       'CAST(estimate AS INTEGER) % 2 = 0 OR -estimate < ~1',
       "json_extract(tags, '$[0]') = 'work' AND json_type(ancestor_ids) = 'array'",
-      "estimate ISNULL OR estimate NOTNULL OR estimate NOT NULL OR estimate IS NULL",
+      'estimate ISNULL OR estimate NOTNULL OR estimate NOT NULL OR estimate IS NULL',
       "title || ' ' || coalesce(notes, '') <> ''",
       'id IN (SELECT parent_id FROM tasks_v AS p WHERE p.depth > 0)',
       'max(estimate, 1) > min(depth, 2)',
@@ -42,7 +42,7 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
       ['estimate < 0x10', /Write numbers as 12 or 1\.5/],
       ['estimate ! 1', /“!” can’t be read here/],
       ['estimate IS NOT DISTINCT FROM 1', /near “distinct”/],
-      ['title MATCH \'x\'', /near “match”/],
+      ["title MATCH 'x'", /near “match”/],
       ['CAST(estimate AS DECIMAL) > 1', /near “decimal”/],
       ['select', /near “select”/],
     ];
@@ -60,7 +60,7 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
       ['(SELECT count(estimate) FROM json_each(tags)) > 1', /count\(\) must read a column of its own FROM/],
       ['(SELECT value FROM json_each(tags) WHERE count(*) > 1) = 1', /count\(\) adds up rows/],
       ['(SELECT count(count(*)) FROM json_each(tags)) > 1', /count\(\) adds up rows/],
-      ['lower(DISTINCT title) = \'a\'', /DISTINCT goes only in an aggregate/],
+      ["lower(DISTINCT title) = 'a'", /DISTINCT goes only in an aggregate/],
       ['json_each(tags) = 1', /json_each\(\) can only follow FROM/],
     ];
     for (const [sql, message] of cases) expect(check(sql), sql).toMatch(message);
@@ -69,11 +69,14 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
   it('[FILT-18] refuses what can fail while the query runs: a function that can, JSON from a column that may not hold it, a bad path, a pattern or escape that isn’t text', () => {
     const cases: [string, RegExp][] = [
       ['abs(estimate) > 1', /abs\(\) can fail on the largest numbers; use max\(x, -x\)/],
-      ['(SELECT sum(length(value)) FROM json_each(tags)) > 1', /sum\(\) can fail on the largest numbers; use total\(\)/],
+      [
+        '(SELECT sum(length(value)) FROM json_each(tags)) > 1',
+        /sum\(\) can fail on the largest numbers; use total\(\)/,
+      ],
       ['json(notes) IS NULL', /json\(\) fails on text that isn’t JSON/],
       ["json_extract(title, '$.a') = 1", /json_extract\(\) needs a column that holds JSON, such as tags/],
       ["json_extract(tags, 'nope') = 1", /JSON paths written as text/],
-      ["json_extract(tags, title) = 1", /JSON paths written as text/],
+      ['json_extract(tags, title) = 1', /JSON paths written as text/],
       ['EXISTS (SELECT 1 FROM json_each(notes))', /json_each\(\) needs a column that holds JSON/],
       ["EXISTS (SELECT 1 FROM json_each(tags) WHERE json_type(value) = 'x')", /needs a column that holds JSON/],
       ['title LIKE notes', /Write the pattern as text/],
@@ -124,8 +127,17 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
     // with any number or `IN ()` in it (stricter). verify:fast's counterexample (seed -684584430):
     // "(SELECT title ORDER BY title IN () AND title)".
     for (const term of [
-      'title IN () AND title', 'title AND title IN ()', '0 AND title', 'title AND (title AND 0)', '(title AND 0) AND title', '00 AND title',
-      'title IN () AND title COLLATE NOCASE', '(0 AND title) COLLATE NOCASE', '-(0 AND title)', '+(title IN () AND title)', 'title BETWEEN 0 AND 0 AND 0',
+      'title IN () AND title',
+      'title AND title IN ()',
+      '0 AND title',
+      'title AND (title AND 0)',
+      '(title AND 0) AND title',
+      '00 AND title',
+      'title IN () AND title COLLATE NOCASE',
+      '(0 AND title) COLLATE NOCASE',
+      '-(0 AND title)',
+      '+(title IN () AND title)',
+      'title BETWEEN 0 AND 0 AND 0',
     ]) {
       for (const clause of ['ORDER BY', 'GROUP BY']) {
         const sql = `EXISTS (SELECT title, title FROM tasks_v ${clause} ${term})`;
@@ -134,7 +146,17 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
     }
     // A value that isn't a position: an expression, a string, a sub-select, an OR, a NOT, an AND of columns. (`title IN ()`
     // alone SQLite takes, as false, not 0; the check refuses it with the AND it usually comes in: stricter.)
-    for (const term of ['1 + 0', "'1'", 'CAST(3 AS INT)', '(SELECT 3)', 'NULL', 'title', 'title OR 0', 'NOT 0', 'title AND title']) {
+    for (const term of [
+      '1 + 0',
+      "'1'",
+      'CAST(3 AS INT)',
+      '(SELECT 3)',
+      'NULL',
+      'title',
+      'title OR 0',
+      'NOT 0',
+      'title AND title',
+    ]) {
       const sql = `EXISTS (SELECT title, title FROM tasks_v ORDER BY ${term})`;
       expect(check(sql), sql).toBeNull();
     }
@@ -145,17 +167,22 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
       '(SELECT value FROM json_each(tags) GROUP BY value ORDER BY count(*)) = 1',
       '(SELECT max(key) + 0 FROM json_each(tags) ORDER BY count(*)) = 1',
       '(SELECT value FROM json_each(tags) ORDER BY (SELECT count(*) FROM json_each(tags))) = 1',
-    ]) expect(check(ok), ok).toBeNull();
+    ])
+      expect(check(ok), ok).toBeNull();
     for (const refused of [
       // The full run's counterexample (seed 191589068): SQLite says "misuse of aggregate: string_agg()".
       '(SELECT CASE WHEN title THEN (title) ELSE title END FROM json_each(tags) ORDER BY string_agg(title, title = key))',
       '(SELECT value FROM json_each(tags) ORDER BY count(*)) = 1',
       '(SELECT (SELECT count(*) FROM json_each(tags)) FROM json_each(tags) ORDER BY max(key)) = 1', // the columns' aggregate is the inner select's
-    ]) expect(check(refused), refused).toMatch(/An aggregate after ORDER BY needs GROUP BY, or an aggregate in the columns/);
+    ])
+      expect(check(refused), refused).toMatch(
+        /An aggregate after ORDER BY needs GROUP BY, or an aggregate in the columns/,
+      );
   });
 
   it('[FILT-18] reads a JSON path only in its written forms', () => {
-    for (const p of ['$', '$.a', '$.a_1.b', '$[0]', '$[#]', '$[#-1]', '$."a b"', '$.a[2].b']) expect(isJsonPath(p), p).toBe(true);
+    for (const p of ['$', '$.a', '$.a_1.b', '$[0]', '$[#]', '$[#-1]', '$."a b"', '$.a[2].b'])
+      expect(isJsonPath(p), p).toBe(true);
     for (const p of ['', 'a', '$.', '$[a]', '$[-1]', '$..a', ' $']) expect(isJsonPath(p), p).toBe(false);
   });
 });

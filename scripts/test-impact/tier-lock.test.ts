@@ -1,13 +1,22 @@
 import { existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { acquireFullRunLock, FULL_RUN_PID_ENV, holder, lockState, releaseIfMine, runningFullRun, waitForFullRun } from './tier-lock';
+import {
+  acquireFullRunLock,
+  FULL_RUN_PID_ENV,
+  holder,
+  lockState,
+  releaseIfMine,
+  runningFullRun,
+  waitForFullRun,
+} from './tier-lock';
 import { REPO_ROOT } from '../lib/paths';
 import { testDir } from '../../tests/setup/test-dir';
 
 // ADR 065: the two test tiers don't run at the same time on one machine.
 
-const lock = (pid: number, startedAt = new Date().toISOString()) => JSON.stringify({ pid, commit: 'abc1234def', startedAt });
+const lock = (pid: number, startedAt = new Date().toISOString()) =>
+  JSON.stringify({ pid, commit: 'abc1234def', startedAt });
 /** A lock file as read, written just now. */
 const read = (text: string, writtenAt = Date.now()) => ({ text, writtenAt });
 /**
@@ -68,11 +77,17 @@ describe('checks started by hand wait for the full run too (ADR 085)', () => {
   });
 
   it('npm test, typecheck and arch:check start by waiting', () => {
-    const scripts = (JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+    const scripts = (
+      JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
+    ).scripts;
     expect(scripts.test).toMatch(/^tsx scripts\/wait-for-full-run\.ts test && /);
-    expect(scripts.typecheck).toMatch(/^tsx scripts\/wait-for-full-run\.ts typecheck && tsx scripts\/arch\/test-names\.ts && /); // the scan before tsc (ADR 085, review F2)
+    expect(scripts.typecheck).toMatch(
+      /^tsx scripts\/wait-for-full-run\.ts typecheck && tsx scripts\/arch\/test-names\.ts && /,
+    ); // the scan before tsc (ADR 085, review F2)
     expect(scripts['arch:check']).toBe('tsx scripts/arch/check.ts');
-    expect(readFileSync(join(REPO_ROOT, 'scripts/arch/check.ts'), 'utf8')).toMatch(/\nawait waitForFullRun\('arch:check'\);[^\n]*\nprocess\.exit\(main\(\)\);/);
+    expect(readFileSync(join(REPO_ROOT, 'scripts/arch/check.ts'), 'utf8')).toMatch(
+      /\nawait waitForFullRun\('arch:check'\);[^\n]*\nprocess\.exit\(main\(\)\);/,
+    );
   });
 });
 
@@ -124,7 +139,7 @@ describe('taking the lock (ADR 065)', () => {
     expect(mine()).toBe(process.pid);
   });
 
-  it('on exit drops its own lock and leaves another run\'s (review F2)', () => {
+  it("on exit drops its own lock and leaves another run's (review F2)", () => {
     writeFileSync(file(), lock(42));
     releaseIfMine(process.pid);
     expect(existsSync(file())).toBe(true);
@@ -151,7 +166,9 @@ describe('the agent’s hook asks for the running full run (ADR 114)', () => {
 });
 
 describe('npm scripts that start a test or check tool wait for a full run (ADR 085, Q61, R-97)', () => {
-  const scripts = (JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const scripts = (
+    JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
+  ).scripts;
   /** Scripts that wait inside their own code (`waitForFullRun`). */
   const WAITS_INSIDE = new Set(['verify:fast', 'arch:check', 'arch:ratchet', 'arch:spec']);
   /** Scripts that start a tool and still don't wait, each with its reason. */
@@ -173,7 +190,8 @@ describe('npm scripts that start a test or check tool wait for a full run (ADR 0
   };
   it('each waits first, waits inside, or is exempt with a reason; none is both', () => {
     // A tool anywhere in the command, after `&&`, `;` or `cd x &&` too (review F2 of ffdc801).
-    const tool = /(?:^|&&|;|\|\|)\s*(?:npx\s+)?(?:vitest|playwright|eslint|stylelint|depcruise|tsc|tsx scripts\/(?!wait-for-full-run))/;
+    const tool =
+      /(?:^|&&|;|\|\|)\s*(?:npx\s+)?(?:vitest|playwright|eslint|stylelint|prettier|cargo|depcruise|tsc|tsx scripts\/(?!wait-for-full-run))/;
     for (const [name, command] of Object.entries(scripts)) {
       if (!tool.test(command)) continue;
       const waits = command.startsWith(`tsx scripts/wait-for-full-run.ts ${name} && `) || WAITS_INSIDE.has(name);

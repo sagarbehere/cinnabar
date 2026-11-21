@@ -5,7 +5,9 @@ import { deleteDatabaseFiles, evoluLockName, hasDatabaseFiles, type DeleteDataba
  * A fake origin-private root holding one database's directory, whose removal is refused while `held` says so (as
  * Chromium and WebKit refuse it, removing nothing, D57); the lock records its name and whether removal ran inside it.
  */
-function fakes(o: { held?: (attempt: number) => boolean; refuse?: DOMException; gone?: boolean; lockTimesOut?: boolean } = {}) {
+function fakes(
+  o: { held?: (attempt: number) => boolean; refuse?: DOMException; gone?: boolean; lockTimesOut?: boolean } = {},
+) {
   let time = 0;
   let inLock = false;
   const log: string[] = [];
@@ -90,10 +92,21 @@ describe('deleting a closed database’s files (ADR 176 decision 4, D57)', () =>
 
 describe('an install’s own storage (ADR 209)', () => {
   const root = (entries: [string, 'file' | 'directory'][]) => async () =>
-    ({ entries: async function* () { for (const [name, kind] of entries) yield [name, { kind }]; } }) as unknown as FileSystemDirectoryHandle;
+    ({
+      entries: async function* () {
+        for (const [name, kind] of entries) yield [name, { kind }];
+      },
+    }) as unknown as FileSystemDirectoryHandle;
   it('[SYNC-21] a database’s `.<name>` directory is this install’s storage; none, or other files, is not', async () => {
     expect(await hasDatabaseFiles(root([['.cinnabar-abc', 'directory']]))).toBe(true);
     expect(await hasDatabaseFiles(root([]))).toBe(false);
-    expect(await hasDatabaseFiles(root([['.stray', 'file'], ['cache', 'directory']]))).toBe(false);
+    expect(
+      await hasDatabaseFiles(
+        root([
+          ['.stray', 'file'],
+          ['cache', 'directory'],
+        ]),
+      ),
+    ).toBe(false);
   });
 });

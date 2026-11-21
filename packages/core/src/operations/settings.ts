@@ -6,7 +6,19 @@ import { propertyForP } from '../property-for-p';
 import { findProperty, type Schema } from '../query';
 import type { TimeFormat } from '../clock';
 import { WEEKDAYS } from '../repeat-rule';
-import { chipKey, inheritedKey, MORNING_TIME_SETTING, P_PROPERTY_SETTING, setSettingTx, settingProblem, TIME_FORMAT_SETTING, UNBOUND, WEEK_START_SETTING, storedWorkdays, workdayKey } from '../settings';
+import {
+  chipKey,
+  inheritedKey,
+  MORNING_TIME_SETTING,
+  P_PROPERTY_SETTING,
+  setSettingTx,
+  settingProblem,
+  TIME_FORMAT_SETTING,
+  UNBOUND,
+  WEEK_START_SETTING,
+  storedWorkdays,
+  workdayKey,
+} from '../settings';
 import type { Tx } from '../tx';
 
 /** [DATA-27] The first day of the week: 1 = Monday … 7 = Sunday. */
@@ -26,7 +38,8 @@ export async function setWorkday(tx: Tx, ctx: CoreContext, input: { day: string;
   const problem = settingProblem(workdayKey(day), input.workday);
   if (problem) throw new CoreError(problem);
   const now = await storedWorkdays(ctx);
-  if (!input.workday && now.days.length === 1 && now.days[0] === day) throw new CoreError('At least one day is a workday.');
+  if (!input.workday && now.days.length === 1 && now.days[0] === day)
+    throw new CoreError('At least one day is a workday.');
   // review F4 of 23b7af7: every day stored off (two devices each turned off a different last one) reads as the defaults,
   // which Settings shows; a change starts from what it shows, so the defaults are written in the same step
   if (now.noneOn) for (const d of now.days) if (d !== day) await setSettingTx(tx, ctx, workdayKey(d), true);
@@ -48,7 +61,11 @@ export async function setMorningTime(tx: Tx, ctx: CoreContext, input: { time: st
 }
 
 /** [PROP-17] [DATA-31] Whether subtasks inherit a built-in field: that field's own row (ADR 084). */
-export async function setInherited(tx: Tx, ctx: CoreContext, input: { field: string; inherited: boolean }): Promise<void> {
+export async function setInherited(
+  tx: Tx,
+  ctx: CoreContext,
+  input: { field: string; inherited: boolean },
+): Promise<void> {
   const { field, inherited } = input;
   if (!isInheritableField(field)) throw new CoreError(`${field} can’t be inherited.`); // the agent and an import send any text
   const problem = settingProblem(inheritedKey(field), inherited);
@@ -69,9 +86,15 @@ export async function setBuiltinChip(tx: Tx, ctx: CoreContext, input: { field: s
  * [PROP-23] "Set with P": on binds `P` to the property, by id, moving it from any other; off unbinds it
  * when `P` sets this property, and changes nothing when it sets another (the switch was off already).
  */
-export async function setPProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId; on: boolean }): Promise<void> {
+export async function setPProperty(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { id: PropId; on: boolean },
+): Promise<void> {
   const { id, on } = input;
-  if (on && !findProperty(schema, id, { flagged: false, hidden: false })) throw new CoreError('Only a property with a valid key can be set with P.'); // a flagged one ([PROP-22]) is in no task's columns
+  if (on && !findProperty(schema, id, { flagged: false, hidden: false }))
+    throw new CoreError('Only a property with a valid key can be set with P.'); // a flagged one ([PROP-22]) is in no task's columns
   if (!on && propertyForP(schema)?.id !== id) return;
   await setSettingTx(tx, ctx, P_PROPERTY_SETTING, on ? id : UNBOUND);
 }

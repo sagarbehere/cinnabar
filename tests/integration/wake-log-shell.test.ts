@@ -51,12 +51,16 @@ function topLevelArgs(inner: string): string[] {
 
 /** Each call of the shell's log writers (`note`, `append`), not their definitions: its second argument, as written. Every call is read (R-493 review F1). */
 export function stepArguments(rust: string): string[] {
-  return [...rust.matchAll(/(?<!fn\s)\b(?:note|append)\(/g)].map((m) => topLevelArgs(bracketed(rust, m.index + m[0].length - 1))[1] ?? '');
+  return [...rust.matchAll(/(?<!fn\s)\b(?:note|append)\(/g)].map(
+    (m) => topLevelArgs(bracketed(rust, m.index + m[0].length - 1))[1] ?? '',
+  );
 }
 
 /** The keys of each `json!({ … })` object in `rust`, every one read whatever it nests. */
 export function jsonKeys(rust: string): string[][] {
-  return [...rust.matchAll(/json!\(\{/g)].map((m) => topLevelArgs(bracketed(rust, m.index + m[0].length - 1)).map((kv) => kv.match(/^"(\w+)"\s*:/)?.[1] ?? kv));
+  return [...rust.matchAll(/json!\(\{/g)].map((m) =>
+    topLevelArgs(bracketed(rust, m.index + m[0].length - 1)).map((kv) => kv.match(/^"(\w+)"\s*:/)?.[1] ?? kv),
+  );
 }
 
 describe('the shell writes the wake log core reads (R-493)', () => {
@@ -71,7 +75,10 @@ describe('the shell writes the wake log core reads (R-493)', () => {
       'if let Err(e) = append(app, step, detail) {',
     ].join('\n');
     expect(stepArguments(rust)).toEqual(['"woken"', '"failed"', '"deep"', '"expired"', '&step', 'step']);
-    expect(jsonKeys('json!({ "at": 1, "step": s, "detail": d }) json!({ "at": f({ x: 1 }), "step": s })')).toEqual([['at', 'step', 'detail'], ['at', 'step']]);
+    expect(jsonKeys('json!({ "at": 1, "step": s, "detail": d }) json!({ "at": f({ x: 1 }), "step": s })')).toEqual([
+      ['at', 'step', 'detail'],
+      ['at', 'step'],
+    ]);
     expect(jsonKeys('json!({ "at": 1, other })')).toEqual([['at', 'other']]); // a key not written as a string is read as itself, and fails
   });
 

@@ -13,9 +13,12 @@ import { SIGNATURES } from './signatures';
 import { REPO_ROOT as repo } from '../lib/paths';
 
 const signature = SIGNATURES.find((s) => s.id === 'test-name-apostrophe');
-if (!signature) throw new Error('test-names: the signature test-name-apostrophe is gone from scripts/arch/signatures.ts');
+if (!signature)
+  throw new Error('test-names: the signature test-name-apostrophe is gone from scripts/arch/signatures.ts');
 // Tracked and new files; a tracked file deleted in the working tree is skipped.
-const files = gitLines(['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: repo }).filter((f) => signaturesFor(f, [signature]).length > 0 && existsSync(join(repo, f)));
+const files = gitLines(['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: repo }).filter(
+  (f) => signaturesFor(f, [signature]).length > 0 && existsSync(join(repo, f)),
+);
 const hits = files.flatMap((f) => scanFile(f, readFileSync(join(repo, f), 'utf8'), [signature]).hits);
 for (const h of hits) console.error(`${h.file}:${h.line}: ${signature.owner}`);
 process.exit(hits.length ? 1 : 0);

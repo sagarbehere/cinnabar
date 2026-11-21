@@ -11,20 +11,33 @@ const menu = (page: Page) => page.getByRole('menu', { name: 'View actions' });
 /** Pins "Send invoice" as a view in the group "Pinned", then goes back to Upcoming. */
 async function pinSendInvoice(page: Page) {
   await pinAsView(page, 'Send invoice', 'Pinned');
-  await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
+  await sidebar(page)
+    .getByRole('button', { name: /^Upcoming/ })
+    .click();
   await expect(screenTitleUnderMenu(page)).toHaveText('Upcoming');
 }
 
 test.describe('sidebar menu', () => {
-  test('[UI-57] a built-in view offers Edit view…, Reset view to default, Unpin and Delete, and right-clicking opens it', async ({ app: page }) => {
-    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click({ button: 'right' });
+  test('[UI-57] a built-in view offers Edit view…, Reset view to default, Unpin and Delete, and right-clicking opens it', async ({
+    app: page,
+  }) => {
+    await sidebar(page)
+      .getByRole('button', { name: /^Upcoming/ })
+      .click({ button: 'right' });
     await expect(screenTitleUnderMenu(page)).toHaveText('Upcoming');
-    await expect(menu(page).getByRole('menuitem')).toHaveText(['Edit view…', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
+    await expect(menu(page).getByRole('menuitem')).toHaveText([
+      'Edit view…',
+      'Reset view to default',
+      'Unpin from sidebar',
+      'Delete view',
+    ]);
     await menu(page).getByRole('menuitem', { name: 'Edit view…' }).click();
     await expect(viewEditor(page).getByRole('textbox', { name: 'View name' })).toHaveValue('Upcoming');
   });
 
-  test('[UI-57] [VIEW-16] a view you made: Unpin from sidebar keeps the view, Pin to sidebar puts it back', async ({ app: page }) => {
+  test('[UI-57] [VIEW-16] a view you made: Unpin from sidebar keeps the view, Pin to sidebar puts it back', async ({
+    app: page,
+  }) => {
     await pinSendInvoice(page);
     const link = sidebar(page).getByRole('button', { name: /^Send invoice/ });
     await link.click({ button: 'right' });
@@ -45,21 +58,29 @@ test.describe('sidebar menu', () => {
     await link.click({ button: 'right' });
     await menu(page).getByRole('menuitem', { name: 'Delete view' }).click();
     await expect(link).toHaveCount(0);
-    await sidebar(page).getByRole('button', { name: /^Today/ }).click();
+    await sidebar(page)
+      .getByRole('button', { name: /^Today/ })
+      .click();
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 
-  test('[UI-57] right-clicking the sidebar outside a view opens nothing; Esc closes the menu', async ({ app: page }) => {
+  test('[UI-57] right-clicking the sidebar outside a view opens nothing; Esc closes the menu', async ({
+    app: page,
+  }) => {
     await pinSendInvoice(page);
     await sidebar(page).getByText('Pinned').click({ button: 'right' });
     await expect(menu(page)).toHaveCount(0);
-    await sidebar(page).getByRole('button', { name: /^Today/ }).click({ button: 'right' });
+    await sidebar(page)
+      .getByRole('button', { name: /^Today/ })
+      .click({ button: 'right' });
     await expect(menu(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(menu(page)).toHaveCount(0);
   });
 
-  test('[UI-57] [UI-67] a right-click while the view editor holds changes asks first and shows no menu, after Keep editing or Discard either (OQ-23)', async ({ app: page }) => {
+  test('[UI-57] [UI-67] a right-click while the view editor holds changes asks first and shows no menu, after Keep editing or Discard either (OQ-23)', async ({
+    app: page,
+  }) => {
     await page.keyboard.press('/'); // Today's editor
     const text = viewEditor(page).getByRole('textbox', { name: 'Filter text' });
     await text.fill('open & #calls');
@@ -86,6 +107,11 @@ test.describe('sidebar menu', () => {
     await page.keyboard.press('Escape');
 
     await upcoming.click({ button: 'right' }); // with the question answered, the menu is the view's again
-    await expect(menu(page).getByRole('menuitem')).toHaveText(['Edit view…', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
+    await expect(menu(page).getByRole('menuitem')).toHaveText([
+      'Edit view…',
+      'Reset view to default',
+      'Unpin from sidebar',
+      'Delete view',
+    ]);
   });
 });

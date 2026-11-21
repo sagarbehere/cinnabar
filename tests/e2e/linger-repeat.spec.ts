@@ -41,13 +41,17 @@ test('[UI-46] [UI-17] edits linger every time: Anytime → Upcoming → clear �
   await setWhenAndLinger(page, 'Clean up photo library', /Tomorrow/);
 });
 
-test('[UI-17] a task whose date is cleared in Upcoming stays under its day heading while it counts down', async ({ page }) => {
+test('[UI-17] a task whose date is cleared in Upcoming stays under its day heading while it counts down', async ({
+  page,
+}) => {
   await openApp(page, { linger: LONG_LINGER }); // checks while it counts down, no wait for it to end
   await page.keyboard.press(`${mod}+3`);
   await expect(screenTitle(page)).toHaveText('Upcoming');
   const headingAbove = (title: string) =>
     page.evaluate((t) => {
-      const slots = [...document.querySelectorAll('[role=tree] .slot')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+      const slots = [...document.querySelectorAll('[role=tree] .slot')].sort(
+        (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top,
+      );
       let heading = '';
       for (const s of slots) {
         const h = (s.querySelector('.heading .group-title') ?? s.querySelector('.heading'))?.textContent?.trim(); // a group's label, not its count

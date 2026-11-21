@@ -1,6 +1,13 @@
 // The right-click menus' items (R-26, ADR 112): each item is a command, shown with its title and its key
 // from the registry ([UI-61]); `ContextMenu.vue` draws them and runs the picked command.
-import { type BareCommandId, type CommandId, touchFirst, completeVerb, deleteTasksTitle, offeredOf } from '@cinnabar/core';
+import {
+  type BareCommandId,
+  type CommandId,
+  touchFirst,
+  completeVerb,
+  deleteTasksTitle,
+  offeredOf,
+} from '@cinnabar/core';
 import { menuItemFor, type MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { viewTarget, type Target } from '../target';
@@ -50,32 +57,66 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
    */
   function phoneMoves(): MenuItem[] {
     if (!touchFirst(d.state)) return [];
-    return offeredOf(d.commandsOn(d.now()), ['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown']).map((id) => menuItem(id));
+    return offeredOf(d.commandsOn(d.now()), ['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown']).map((id) =>
+      menuItem(id),
+    );
   }
 
   /** [UI-50] [CMD-18] ADR 151, ADR 195: Mark processed, beside Move to…, where the registry offers it (a task in the Inbox). */
-  const processed = (): MenuItem[] => offeredOf(d.commandsOn(d.now()), ['task.markProcessed']).map((id) => menuItem(id));
+  const processed = (): MenuItem[] =>
+    offeredOf(d.commandsOn(d.now()), ['task.markProcessed']).map((id) => menuItem(id));
 
   /** [UI-50] [CMD-58] A repeat's commands after Move to…, each where the registry offers it. */
-  const repeats = (): MenuItem[] => offeredOf(d.commandsOn(d.now()), ['task.setRepeat', 'task.skipOccurrence', 'task.removeRepeat']).map((id) => menuItem(id));
+  const repeats = (): MenuItem[] =>
+    offeredOf(d.commandsOn(d.now()), ['task.setRepeat', 'task.skipOccurrence', 'task.removeRepeat']).map((id) =>
+      menuItem(id),
+    );
   /** [UI-84] [CMD-58] The task screen's: Skip this one and Remove repeat, where offered (the Repeat row opens the picker). */
-  const screenRepeats = (): MenuItem[] => offeredOf(d.commandsOn(d.now()), ['task.skipOccurrence', 'task.removeRepeat']).map((id) => menuItem(id));
+  const screenRepeats = (): MenuItem[] =>
+    offeredOf(d.commandsOn(d.now()), ['task.skipOccurrence', 'task.removeRepeat']).map((id) => menuItem(id));
 
   /** [UI-50] The task list's menu, for the selection. */
   const contextMenu = computed(() => {
     const n = d.state.selection.length;
-    if (n > 1) return [menuItem('task.moveTo'), ...repeats(), ...phoneMoves(), ...processed(), menuItem('task.delete', deleteTasksTitle(n), true)];
-    if (n === 1) return [menuItem('task.newSubtask'), menuItem('task.moveTo'), ...repeats(), ...phoneMoves(), ...processed(), menuItem('task.pinAsView'), menuItem('task.delete', undefined, true)];
+    if (n > 1)
+      return [
+        menuItem('task.moveTo'),
+        ...repeats(),
+        ...phoneMoves(),
+        ...processed(),
+        menuItem('task.delete', deleteTasksTitle(n), true),
+      ];
+    if (n === 1)
+      return [
+        menuItem('task.newSubtask'),
+        menuItem('task.moveTo'),
+        ...repeats(),
+        ...phoneMoves(),
+        ...processed(),
+        menuItem('task.pinAsView'),
+        menuItem('task.delete', undefined, true),
+      ];
     return [];
   });
 
   /** [UI-85] The selection mode's bar (`SELECTION_BAR`). */
-  const selectionBar = computed(() => (Object.keys(SELECTION_BAR) as SelectionBarId[]).map((id) => ({ ...menuItem(id, SELECTION_BAR[id].label(d.allSelectedDone())), id })));
+  const selectionBar = computed(() =>
+    (Object.keys(SELECTION_BAR) as SelectionBarId[]).map((id) => ({
+      ...menuItem(id, SELECTION_BAR[id].label(d.allSelectedDone())),
+      id,
+    })),
+  );
   /** [UI-85] A bar's item, on the selection: one that ends the mode marks its target so (R-290), the picker or question it opens keeping it. */
-  const runSelectionBar = (id: SelectionBarId) => d.run(id, undefined, SELECTION_BAR[id].ends ? { ...d.now(), endsMode: true } : d.now());
+  const runSelectionBar = (id: SelectionBarId) =>
+    d.run(id, undefined, SELECTION_BAR[id].ends ? { ...d.now(), endsMode: true } : d.now());
 
   /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]), Skip this one and Remove repeat (while offered, [CMD-58]) and Delete task. */
-  const taskScreenMenu = computed(() => [menuItem('task.newSubtask'), menuItem('task.moveTo'), ...screenRepeats(), menuItem('task.delete', undefined, true)]);
+  const taskScreenMenu = computed(() => [
+    menuItem('task.newSubtask'),
+    menuItem('task.moveTo'),
+    ...screenRepeats(),
+    menuItem('task.delete', undefined, true),
+  ]);
 
   /** [UI-63] A Trash row's commands: its buttons' and its right-click menu's ([CMD-32]). */
   // arch-exception(command-id-list): the row's commands, in order ([UI-63]): which commands to show, not behaviour keyed by id
@@ -88,15 +129,21 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
 function viewMenus(d: MenuDeps, menuItem: ItemOf) {
   /** [UI-57] A view's commands among `ids` after Edit view…, in the menus' order: Reset, Unpin, then Delete after a separator. The sidebar's menu and a view's screen's "⋯" (D79). */
   function viewChanges(ids: readonly CommandId[]): MenuItem[] {
-    return [...offeredOf(ids, ['view.reset', 'view.unpin']).map((id) => menuItem(id)), ...offeredOf(ids, ['view.delete']).map((id) => menuItem(id, undefined, true))];
+    return [
+      ...offeredOf(ids, ['view.reset', 'view.unpin']).map((id) => menuItem(id)),
+      ...offeredOf(ids, ['view.delete']).map((id) => menuItem(id, undefined, true)),
+    ];
   }
 
   /** A group of a menu's items, set apart from those before it by a separator (when there are any). */
-  const after = (before: readonly MenuItem[], group: readonly MenuItem[]): MenuItem[] =>
-    [...before, ...group.map((item, i) => (i === 0 && before.length > 0 ? { ...item, separator: true } : item))];
+  const after = (before: readonly MenuItem[], group: readonly MenuItem[]): MenuItem[] => [
+    ...before,
+    ...group.map((item, i) => (i === 0 && before.length > 0 ? { ...item, separator: true } : item)),
+  ];
 
   /** [UI-83] D77: what the sidebar's menu acts on: on the views screen the view pressed (gone: nothing), else the open view (none: the target as it is). */
-  const viewMenuTarget = (): Target | null | undefined => (d.state.menuView === null ? null : viewTarget(d.state.views, d.state.menuView));
+  const viewMenuTarget = (): Target | null | undefined =>
+    d.state.menuView === null ? null : viewTarget(d.state.views, d.state.menuView);
 
   /**
    * [UI-57] The sidebar's menu for the open view, or on the phone the view pressed ([UI-83], D77): the view commands available for it. None while the view
@@ -119,7 +166,10 @@ function viewMenus(d: MenuDeps, menuItem: ItemOf) {
   const viewScreenMenu = computed(() => {
     const ids = d.viewCommands();
     const items = (shown: readonly BareCommandId[]) => shown.map((id) => menuItem(id));
-    const first = after(items(offeredOf(ids, ['view.edit', 'view.groupBy', 'view.quickFilter', 'selection.start'])), items(offeredOf(ids, ['view.collapseAll', 'view.expandAll'])));
+    const first = after(
+      items(offeredOf(ids, ['view.edit', 'view.groupBy', 'view.quickFilter', 'selection.start'])),
+      items(offeredOf(ids, ['view.collapseAll', 'view.expandAll'])),
+    );
     return after(after(first, items(offeredOf(ids, ['edit.undo', 'edit.redo']))), viewChanges(ids));
   });
 
@@ -134,6 +184,7 @@ function viewMenus(d: MenuDeps, menuItem: ItemOf) {
 
 export function createMenus(d: MenuDeps) {
   /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
-  const menuItem = (id: BareCommandId, label?: string, separator = false): MenuItem => menuItemFor(id, d, label, separator);
+  const menuItem = (id: BareCommandId, label?: string, separator = false): MenuItem =>
+    menuItemFor(id, d, label, separator);
   return { ...taskMenus(d, menuItem), ...viewMenus(d, menuItem) };
 }

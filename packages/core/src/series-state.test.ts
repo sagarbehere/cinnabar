@@ -19,7 +19,11 @@ beforeEach(async () => {
 async function both(id: string) {
   const [view] = await decodedTasksOf(t.ctx, await t.schema(), [id]);
   const [row] = await storedRows(t, 'task', { id });
-  return { view: subjectOfView(view as NonNullable<typeof view>), stored: subjectOfStored(row as NonNullable<typeof row>), row: row as NonNullable<typeof row> };
+  return {
+    view: subjectOfView(view as NonNullable<typeof view>),
+    stored: subjectOfStored(row as NonNullable<typeof row>),
+    row: row as NonNullable<typeof row>,
+  };
 }
 
 describe('a series as it stands', () => {
@@ -43,7 +47,9 @@ describe('a series as it stands', () => {
       expect(skippable(view)).toBe(skippable(stored));
       expect(skippable(view)).toBe(!view.done && (state.kind === 'moves' || state.kind === 'last')); // one rule, two ways (review F2 of 61c89dc)
       const plan = completionPlan(row, t.ctx.clock);
-      expect(plan.outcome).toBe({ none: 'done', unreadable: 'done', inert: 'inert', last: 'ended', moves: 'advanced' }[state.kind]);
+      expect(plan.outcome).toBe(
+        { none: 'done', unreadable: 'done', inert: 'inert', last: 'ended', moves: 'advanced' }[state.kind],
+      );
       kinds.push(state.kind);
     }
     expect(kinds).toEqual(['none', 'inert', 'moves', 'last', 'moves']);

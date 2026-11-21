@@ -70,7 +70,9 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
       await setRule(sync.phone, id, 'every Wed'); // read on Sunday the 27th: to Wednesday the 30th
     });
     expect(await seriesOnBoth(id)).toMatchObject({ status: 'open', do_date: '2026-09-30', repeat_done: 0 });
-    expect(JSON.parse(String((await rowOn(sync.mac, id))!.recurrence))).toMatchObject({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=WE' });
+    expect(JSON.parse(String((await rowOn(sync.mac, id))!.recurrence))).toMatchObject({
+      rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=WE',
+    });
     expect(await copyIds(sync.mac, id)).toEqual([copyOf(id, FIXTURE_TODAY)]); // the occurrence completed still leaves its copy
   });
 
@@ -82,7 +84,9 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
       await complete(sync.mac, id);
     });
     expect(await seriesOnBoth(id)).toMatchObject({ do_date: '2026-09-28', repeat_done: 1 }); // a Monday, until its next completion; the new rule's COUNT starts part-used
-    expect(JSON.parse(String((await rowOn(sync.mac, id))!.recurrence))).toMatchObject({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=WE' });
+    expect(JSON.parse(String((await rowOn(sync.mac, id))!.recurrence))).toMatchObject({
+      rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=WE',
+    });
     expect(await copyIds(sync.mac, id)).toEqual([copyOf(id, FIXTURE_TODAY)]);
   });
 
@@ -93,7 +97,12 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
       await complete(sync.mac, id); // the due date would move with the anchor, to 1 Oct
       await runOp(sync.phone, updateTask, { id, patch: { due_time: '17:00' } });
     });
-    expect(await seriesOnBoth(id)).toMatchObject({ do_date: '2026-09-28', due_date: '2026-09-30', due_time: '17:00', repeat_done: 1 });
+    expect(await seriesOnBoth(id)).toMatchObject({
+      do_date: '2026-09-28',
+      due_date: '2026-09-30',
+      due_time: '17:00',
+      repeat_done: 1,
+    });
   });
 
   it('[DATA-59] [SYNC-06] one completes, the other changes the rule, the first undoes: the task stays advanced, and no copy', async () => {
@@ -180,7 +189,8 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
     await complete(sync.phone, id);
     sync.online('iphone');
     await sync.settled();
-    for (const t of [sync.mac, sync.phone]) expect(await copiesOn(t, id)).toEqual([{ id: copyOf(id, FIXTURE_TODAY), status: 'done', tags: ['home'] }]);
+    for (const t of [sync.mac, sync.phone])
+      expect(await copiesOn(t, id)).toEqual([{ id: copyOf(id, FIXTURE_TODAY), status: 'done', tags: ['home'] }]);
   });
 
   it('[DATA-59] [SYNC-06] one edits a copy after the other’s completion of that occurrence: the edit stays', async () => {
@@ -192,7 +202,11 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
     await runOp(sync.mac, updateTask, { id: copyOf(id, FIXTURE_TODAY), patch: { title: 'Watered the plants' } });
     sync.online('iphone');
     await sync.settled();
-    for (const t of [sync.mac, sync.phone]) expect(await readTask(t, copyOf(id, FIXTURE_TODAY))).toMatchObject({ title: 'Watered the plants', status: 'done' });
+    for (const t of [sync.mac, sync.phone])
+      expect(await readTask(t, copyOf(id, FIXTURE_TODAY))).toMatchObject({
+        title: 'Watered the plants',
+        status: 'done',
+      });
   });
 
   it('[DATA-59] [SYNC-06] one edits a copy, the other’s later completion of that occurrence arrives: the completion wins, the edit lost', async () => {
@@ -204,7 +218,8 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
     await complete(sync.phone, id);
     sync.online('iphone');
     await sync.settled();
-    for (const t of [sync.mac, sync.phone]) expect(await readTask(t, copyOf(id, FIXTURE_TODAY))).toMatchObject({ title: 'Water plants', status: 'done' });
+    for (const t of [sync.mac, sync.phone])
+      expect(await readTask(t, copyOf(id, FIXTURE_TODAY))).toMatchObject({ title: 'Water plants', status: 'done' });
   });
 
   it('[DATA-59] [SYNC-06] one completes a subtask while the other’s advance reopens it: later, it stays done, and is copied at the next completion', async () => {
@@ -222,7 +237,10 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
     await sync.settled();
     for (const t of [sync.mac, sync.phone]) {
       expect(await readTask(t, step)).toMatchObject({ status: 'open' });
-      expect(await readTask(t, doneCopyId(t.ctx, id, '2026-09-28', step))).toMatchObject({ status: 'done', parent_id: copyOf(id, '2026-09-28') });
+      expect(await readTask(t, doneCopyId(t.ctx, id, '2026-09-28', step))).toMatchObject({
+        status: 'done',
+        parent_id: copyOf(id, '2026-09-28'),
+      });
     }
   });
 
@@ -247,7 +265,13 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
     const id = await daily(sync);
     await sync.concurrently(async () => {
       await complete(sync.mac, id);
-      await writtenElsewhere(sync.phone, 'task', id, { status: 'done', completed_at: '2026-09-27T10:00:00.000Z' }, { device: sync.phone.ctx.device }); // as a build before ADR 200 completes any task
+      await writtenElsewhere(
+        sync.phone,
+        'task',
+        id,
+        { status: 'done', completed_at: '2026-09-27T10:00:00.000Z' },
+        { device: sync.phone.ctx.device },
+      ); // as a build before ADR 200 completes any task
     });
     await sync.maintainAll();
     expect(await seriesOnBoth(id)).toMatchObject({ status: 'done', do_date: '2026-09-28', repeat_done: 1 }); // the series ends there

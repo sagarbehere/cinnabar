@@ -10,8 +10,14 @@ const words = { ...importingText({ text: '' }), text: 'Importing 10000 tasks…'
 
 <template>
   <Story title="WorkingDialog" group="feedback">
-    <Variant title="an import · light" :setup-app="() => setTheme('light')"><WorkingDialog :text="words.text" :note="words.note" /></Variant>
-    <Variant title="an import · dark" :setup-app="() => setTheme('dark')"><WorkingDialog :text="words.text" :note="words.note" /></Variant>
-    <Variant title="after 30 seconds · light" :setup-app="() => setTheme('light')"><WorkingDialog :text="words.text" :note="words.note" :long="BUSY_TEXT.long" /></Variant>
+    <Variant title="an import · light" :setup-app="() => setTheme('light')"
+      ><WorkingDialog :text="words.text" :note="words.note"
+    /></Variant>
+    <Variant title="an import · dark" :setup-app="() => setTheme('dark')"
+      ><WorkingDialog :text="words.text" :note="words.note"
+    /></Variant>
+    <Variant title="after 30 seconds · light" :setup-app="() => setTheme('light')"
+      ><WorkingDialog :text="words.text" :note="words.note" :long="BUSY_TEXT.long"
+    /></Variant>
   </Story>
 </template>

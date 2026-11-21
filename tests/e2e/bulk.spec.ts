@@ -5,7 +5,8 @@ import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
 
-const field = (page: Page, label: string) => pane(page).locator('.field', { has: page.locator('.label', { hasText: new RegExp(`^${label}$`) }) });
+const field = (page: Page, label: string) =>
+  pane(page).locator('.field', { has: page.locator('.label', { hasText: new RegExp(`^${label}$`) }) });
 
 async function selectTwo(page: Page) {
   await page.keyboard.press(`${mod}+7`); // All tasks: the tasks stay in view while we change them
@@ -28,7 +29,9 @@ test.describe('the pane for several tasks', () => {
     await expect(pane(page).getByRole('textbox', { name: 'Estimate' })).toHaveValue('30m');
   });
 
-  test('[UI-49] [UI-51] "2 selected" opens the pane: shared values, Mixed where they differ, set for all at once', async ({ app: page }) => {
+  test('[UI-49] [UI-51] "2 selected" opens the pane: shared values, Mixed where they differ, set for all at once', async ({
+    app: page,
+  }) => {
     await selectTwo(page);
     await page.getByRole('button', { name: '2 selected' }).click();
     await expect(pane(page)).toContainText('2 tasks selected');
@@ -56,7 +59,9 @@ test.describe('the pane for several tasks', () => {
     await expect(pane(page).getByRole('button', { name: 'Reopen 2 tasks' })).toBeVisible();
   });
 
-  test('[UI-05] [UI-51] both panes word a field alike: the row its short label, the tooltip its label, an empty value "Add …" (ADR 068)', async ({ app: page }) => {
+  test('[UI-05] [UI-51] both panes word a field alike: the row its short label, the tooltip its label, an empty value "Add …" (ADR 068)', async ({
+    app: page,
+  }) => {
     await selectTwo(page);
     await page.getByRole('button', { name: '2 selected' }).click();
     await expect(field(page, 'Due').getByRole('button')).toHaveAttribute('title', /^Due date \(/);
@@ -68,10 +73,15 @@ test.describe('the pane for several tasks', () => {
     await expect(field(page, 'Due').getByRole('button')).toHaveAttribute('title', /^Due date \(/);
   });
 
-  test('[UI-05] [UI-51] both panes show dates alike: today with the star, a deadline in its colour (R-34)', async ({ app: page }) => {
+  test('[UI-05] [UI-51] both panes show dates alike: today with the star, a deadline in its colour (R-34)', async ({
+    app: page,
+  }) => {
     await selectTwo(page);
     await page.getByRole('button', { name: '2 selected' }).click();
-    for (const [label, typed] of [['Do date', 'today'], ['Deadline', 'oct 3']] as const) {
+    for (const [label, typed] of [
+      ['Do date', 'today'],
+      ['Deadline', 'oct 3'],
+    ] as const) {
       await field(page, label).getByRole('button').click();
       await pickerOpen(page, label);
       await page.keyboard.type(typed);
@@ -79,10 +89,17 @@ test.describe('the pane for several tasks', () => {
     }
     await expect(field(page, 'Deadline')).toContainText('3 Oct'); // read once the writes show
     // What a date row draws: its text, whether the star shows, the value's colour.
-    const look = (label: string) => field(page, label).getByRole('button').evaluate((b) => {
-      const value = [...b.querySelectorAll('span')].find((s) => /\d|Today/.test(s.textContent ?? ''));
-      return { text: b.textContent?.trim(), star: b.querySelector('svg') !== null, colour: value ? getComputedStyle(value).color : null };
-    });
+    const look = (label: string) =>
+      field(page, label)
+        .getByRole('button')
+        .evaluate((b) => {
+          const value = [...b.querySelectorAll('span')].find((s) => /\d|Today/.test(s.textContent ?? ''));
+          return {
+            text: b.textContent?.trim(),
+            star: b.querySelector('svg') !== null,
+            colour: value ? getComputedStyle(value).color : null,
+          };
+        });
     const bulk = [await look('Do date'), await look('Deadline')];
     await row(page, 'Send invoice').click(); // [UI-55] just that task, once no second click comes; the open pane follows
     await expect(pane(page)).not.toContainText('2 tasks selected');

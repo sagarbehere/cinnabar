@@ -54,4 +54,5 @@ const downloaded = (host: Pick<FileHost, 'download'>, name: string, text: string
 };
 
 /** [UI-91] The Mac app's Save dialog: the shell's `save_export`, which shows it, writes the file, and answers whether it did. */
-export const shellSaveDialog = (name: string, text: string): Promise<boolean> => invoke<boolean>('save_export', { name, text });
+export const shellSaveDialog = (name: string, text: string): Promise<boolean> =>
+  invoke<boolean>('save_export', { name, text });

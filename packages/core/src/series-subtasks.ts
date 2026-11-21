@@ -32,7 +32,12 @@ const isCopy = (row: Row): boolean => typeof row.repeat_of === 'string';
  * below them, walked in the outline's order: a candidate under none that moves forward (or under a copy) moves forward;
  * below it, each task that isn't a copy and is done, or completed in this step (`completing`), is reset and copied.
  */
-export async function seriesTreesTx(tx: Tx, ctx: Pick<StepContext, 'storage'>, candidates: ReadonlyMap<string, IsoDate>, completing: ReadonlySet<string>): Promise<SeriesTrees> {
+export async function seriesTreesTx(
+  tx: Tx,
+  ctx: Pick<StepContext, 'storage'>,
+  candidates: ReadonlyMap<string, IsoDate>,
+  completing: ReadonlySet<string>,
+): Promise<SeriesTrees> {
   const rows = await treeRowsTx(tx, ctx, [...candidates.keys()]);
   const under = new Map<string, Above>();
   const resets = new Map<string, { row: Row; series: string }>();
@@ -42,14 +47,25 @@ export async function seriesTreesTx(tx: Tx, ctx: Pick<StepContext, 'storage'>, c
     copies.push(occurrence);
     under.set(id, { ...occurrence.series, copy: copyIdOf(ctx, occurrence) });
   };
-  const nodes = [...rows.values()].map((row) => ({ id: String(row.id), parent_id: textOrNull(row.parent_id), order_key: String(row.order_key ?? ''), row }));
-  for (const { row: { id, parent_id, row } } of inTreeOrder(nodes, () => compareOrder)) {
+  const nodes = [...rows.values()].map((row) => ({
+    id: String(row.id),
+    parent_id: textOrNull(row.parent_id),
+    order_key: String(row.order_key ?? ''),
+    row,
+  }));
+  for (const {
+    row: { id, parent_id, row },
+  } of inTreeOrder(nodes, () => compareOrder)) {
     const above = parent_id === null ? null : (under.get(parent_id) ?? null);
     if (above === null || isCopy(row)) {
       if (candidates.has(id)) advance(id, row);
       else under.set(id, null);
     } else if (statusOf(row.status) === 'done' || completing.has(id)) {
-      const occurrence: Occurrence = { row, series: { id: above.id, date: above.date }, sub: { under: above.copy, completedAt: completing.has(id) ? null : instantOrNull(row.completed_at) } }; // [DATA-43] R-479: a time that isn't an instant: none, the step's
+      const occurrence: Occurrence = {
+        row,
+        series: { id: above.id, date: above.date },
+        sub: { under: above.copy, completedAt: completing.has(id) ? null : instantOrNull(row.completed_at) },
+      }; // [DATA-43] R-479: a time that isn't an instant: none, the step's
       resets.set(id, { row, series: above.id });
       copies.push(occurrence);
       under.set(id, { ...above, copy: copyIdOf(ctx, occurrence) });
@@ -61,13 +77,23 @@ export async function seriesTreesTx(tx: Tx, ctx: Pick<StepContext, 'storage'>, c
 }
 
 /** The candidates' rows (read ahead by `tx.complete`) and every live task below them, read in one walk per `IN_CHUNK` and handed to the step. */
-async function treeRowsTx(tx: Tx, ctx: Pick<StepContext, 'storage'>, ids: readonly string[]): Promise<Map<string, Row>> {
-  const below = await inChunks(ids, (chunk, marks) => ctx.storage.query({
-    sql: `WITH RECURSIVE ${walkDown('sub', `SELECT id AS root, id FROM task WHERE id IN (${marks})`, taskIs('live', 'c'))}
+async function treeRowsTx(
+  tx: Tx,
+  ctx: Pick<StepContext, 'storage'>,
+  ids: readonly string[],
+): Promise<Map<string, Row>> {
+  const below = await inChunks(ids, (chunk, marks) =>
+    ctx.storage.query({
+      sql: `WITH RECURSIVE ${walkDown('sub', `SELECT id AS root, id FROM task WHERE id IN (${marks})`, taskIs('live', 'c'))}
           SELECT DISTINCT t.* FROM sub JOIN task t ON t.id = sub.id WHERE sub.id <> sub.root`,
-    params: chunk,
-  }));
-  tx.readAhead('task', below.map((r) => String(r.id)), below);
+      params: chunk,
+    }),
+  );
+  tx.readAhead(
+    'task',
+    below.map((r) => String(r.id)),
+    below,
+  );
   const rows = new Map<string, Row>(ids.map((id) => [id, tx.storedAhead('task', id) as Row]));
   for (const r of below) rows.set(String(r.id), r);
   return rows;

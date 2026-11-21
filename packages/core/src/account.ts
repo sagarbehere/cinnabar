@@ -7,10 +7,15 @@ import { plural, pluralForm } from './plural';
 import { relayProblem } from './relay';
 
 /** [UI-23] ADR 139 decision 4: shown with the phrase when sync is set up. */
-export const PHRASE_WARNING = 'This phrase is the only way back to your data. Lose every device and the phrase, and nobody can recover it. Write it down and keep it somewhere safe.';
+export const PHRASE_WARNING =
+  'This phrase is the only way back to your data. Lose every device and the phrase, and nobody can recover it. Write it down and keep it somewhere safe.';
 
 /** [UI-23] ADR 139 decision 5: the empty list's line; `link` opens the sync dialog. */
-export const JOIN_HINT = { before: `Already use ${APP_DISPLAY_NAME} on another device? Join that account from `, link: 'Settings → Sync', after: '.' } as const;
+export const JOIN_HINT = {
+  before: `Already use ${APP_DISPLAY_NAME} on another device? Join that account from `,
+  link: 'Settings → Sync',
+  after: '.',
+} as const;
 
 /** [UI-23] The toast after *Copy*. */
 export const PHRASE_COPIED = 'Recovery phrase copied.';
@@ -42,7 +47,8 @@ export function readJoinText(text: string): { phrase: string; relay: string } | 
 }
 
 /** [UI-23] Under Join's fields: where a copied code goes (the owner, 2026-11-02). */
-export const JOIN_PASTE_NOTE = 'Paste the text copied from Add a device into either field, or type the words and the relay.';
+export const JOIN_PASTE_NOTE =
+  'Paste the text copied from Add a device into either field, or type the words and the relay.';
 /** [UI-23] Join's phrase field, empty. */
 export const JOIN_PHRASE_PLACEHOLDER = 'Its words, or the copied text';
 
@@ -50,7 +56,10 @@ export const JOIN_PHRASE_PLACEHOLDER = 'Its words, or the copied text';
  * [UI-23] The two Join fields after one of them changed (`edited`): an *Add a device* code's text in either is split, its
  * words into the phrase and its relay into the relay, so the page shows what *Join* will use; anything else stays as typed.
  */
-export function joinFields(fields: { phrase: string; relay: string }, edited: 'phrase' | 'relay'): { phrase: string; relay: string } {
+export function joinFields(
+  fields: { phrase: string; relay: string },
+  edited: 'phrase' | 'relay',
+): { phrase: string; relay: string } {
   const read = readJoinText(fields[edited]);
   return read ?? fields;
 }
@@ -62,7 +71,8 @@ export const SCAN_HINT = 'Point the camera at the code on your other device: Set
 export const SCAN_FAILED = 'The scanner couldn’t start. Try again, or paste the text or type the words.';
 
 /** [UI-23] ADR 171: when the scanner can't have the camera (refused, none, or the browser's error); the fields stay. */
-export const SCAN_UNAVAILABLE = 'The camera isn’t available here. Allow it in this device’s settings, or paste the text or type the words.';
+export const SCAN_UNAVAILABLE =
+  'The camera isn’t available here. Allow it in this device’s settings, or paste the text or type the words.';
 
 /**
  * [UI-23] What joining opens, or why it can't (a `CoreError` with the reason): the typed phrase in its kept form,
@@ -70,7 +80,10 @@ export const SCAN_UNAVAILABLE = 'The camera isn’t available here. Allow it in 
  * and a relay `relayProblem` accepts. Checked before anything is opened or kept. [UI-80] An *Add a device* code's
  * text in the phrase field brings its own relay, in place of the relay field's.
  */
-export function joinPlan(typed: { phrase: string; relay: string; current: string }, isPhrase: (phrase: string) => boolean): { phrase: string; relay: string } {
+export function joinPlan(
+  typed: { phrase: string; relay: string; current: string },
+  isPhrase: (phrase: string) => boolean,
+): { phrase: string; relay: string } {
   const o = { ...typed, ...readJoinText(typed.phrase) };
   const phrase = normalizePhrase(o.phrase);
   if (!isPhrase(phrase)) throw new CoreError(NOT_A_PHRASE);
@@ -82,7 +95,10 @@ export function joinPlan(typed: { phrase: string; relay: string; current: string
 
 /** [UI-23] ADR 139 decision 3: the tasks joining would replace, in the list or the Trash (what an export carries). */
 export async function heldTaskCount(ctx: CoreContext): Promise<number> {
-  const [row] = await ctx.storage.query<{ n: number }>({ sql: `SELECT count(*) AS n FROM task WHERE NOT (${taskIs('gone')})`, params: [] });
+  const [row] = await ctx.storage.query<{ n: number }>({
+    sql: `SELECT count(*) AS n FROM task WHERE NOT (${taskIs('gone')})`,
+    params: [],
+  });
   return Number(row?.n ?? 0);
 }
 
@@ -91,7 +107,9 @@ export const joinReplacesText = (tasks: number): string =>
   `This device holds ${plural(tasks, 'task', 'tasks')}. Joining replaces ${pluralForm(tasks, 'it', 'them')} with that account’s. Export ${pluralForm(tasks, 'it', 'them')} first to keep a copy.`;
 
 /** [UI-80] *Add a device*'s first page (ADR 146 decision 1). */
-export const ADD_DEVICE_WARNING = 'The code holds this account’s recovery phrase: anyone who scans it can read and change all your data. Show it only to your own device, where no one else can see the screen.';
+export const ADD_DEVICE_WARNING =
+  'The code holds this account’s recovery phrase: anyone who scans it can read and change all your data. Show it only to your own device, where no one else can see the screen.';
 
 /** [UI-80] Under the code: the other way, with this device's relay. */
-export const addDeviceTypeText = (relay: string): string => `Or type the recovery phrase on the other device, with the relay ${relay}.`;
+export const addDeviceTypeText = (relay: string): string =>
+  `Or type the recovery phrase on the other device, with the relay ${relay}.`;

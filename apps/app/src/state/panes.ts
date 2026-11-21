@@ -1,6 +1,24 @@
 // The side pane (ADR 112): what it shows for one task ([UI-05], [UI-44]) or several ([UI-51]), whether it
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
-import { bulkRepeatRow, followParentText, inheritedFrom, isLiveTask, repeatRow, localIsoDate, namesUnknownOption, ownValues, parentFlags, propertyForP, shownDate, taskFooterText, type Clock, type CommandId, type Schema, type DecodedTask, type ShownDate } from '@cinnabar/core';
+import {
+  bulkRepeatRow,
+  followParentText,
+  inheritedFrom,
+  isLiveTask,
+  repeatRow,
+  localIsoDate,
+  namesUnknownOption,
+  ownValues,
+  parentFlags,
+  propertyForP,
+  shownDate,
+  taskFooterText,
+  type Clock,
+  type CommandId,
+  type Schema,
+  type DecodedTask,
+  type ShownDate,
+} from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, formatShortDate, type DateField, type FlagField } from '@cinnabar/filter';
 import { formatAgo, paneDate, propertyDatePaneValue, propertyPaneValue, type PaneDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
@@ -19,10 +37,14 @@ export interface PaneDeps {
 }
 
 /** [UI-98] A date as a pane shows it, in the time format; none without one. */
-const paneDateOf = (d: PaneDeps, s: Schema, shown: ShownDate | null) => shown && paneDate(shown, d.state.today, s.timeFormat);
+const paneDateOf = (d: PaneDeps, s: Schema, shown: ShownDate | null) =>
+  shown && paneDate(shown, d.state.today, s.timeFormat);
 
 /** [UI-53] OQ-21: whether a task is still live, by the schema read last: a pane saves typed text only then (review F1 of be2359a, R-358). */
-const liveIn = (d: PaneDeps) => (id: string): boolean => d.schema.value !== null && isLiveTask(d.schema.value, id);
+const liveIn =
+  (d: PaneDeps) =>
+  (id: string): boolean =>
+    d.schema.value !== null && isLiveTask(d.schema.value, id);
 
 /** [UI-51] The pane for several selected tasks: shared values, "Mixed" where they differ, from the selection's summary (R-319). */
 function bulkPane(d: PaneDeps) {
@@ -38,19 +60,47 @@ function bulkPane(d: PaneDeps) {
       ids: [...state.selection],
       live,
       allDone: d.allSelectedDone.value,
-      dates: DATE_FIELDS.map((field) => ({ field, mixed: sum.dates[field].mixed, value: paneDateOf(d, s, sum.dates[field].value) })),
+      dates: DATE_FIELDS.map((field) => ({
+        field,
+        mixed: sum.dates[field].mixed,
+        value: paneDateOf(d, s, sum.dates[field].value),
+      })),
       // [UI-51] ADR 151: each flag's own setting, shared or Mixed; following the parent names no value (each has its own).
-      flags: FLAG_FIELDS.map((field) => ({ field, mixed: sum.flags[field].mixed, own: sum.flags[field].value, follow: followParentText(null) })),
+      flags: FLAG_FIELDS.map((field) => ({
+        field,
+        mixed: sum.flags[field].mixed,
+        own: sum.flags[field].value,
+        follow: followParentText(null),
+      })),
       repeat: bulkRepeatRow(sum.repeat, d.offers('task.setRepeat')), // [UI-103] R-425: as the palette offers it
       tags: { mixed: sum.tags.mixed, text: tags?.length ? tags.map((t) => `#${t}`).join(' ') : null },
       properties: s.properties.map((p) => {
         const at = { timeZone: d.clock.timeZone, timeFormat: s.timeFormat };
-        if (p.type === 'date') { // [PROP-27] D149: its shared day, time and zone line, as the detail pane's (R-465)
+        if (p.type === 'date') {
+          // [PROP-27] D149: its shared day, time and zone line, as the detail pane's (R-465)
           const { mixed, value } = sum.propertyDates[p.key] ?? { mixed: false, value: null };
-          return { id: p.id, name: p.name, type: p.type, value: value?.day ?? null, ...propertyDatePaneValue(value, s.timeFormat), unknown: false, setWithP: p === propertyForP(s), mixed };
+          return {
+            id: p.id,
+            name: p.name,
+            type: p.type,
+            value: value?.day ?? null,
+            ...propertyDatePaneValue(value, s.timeFormat),
+            unknown: false,
+            setWithP: p === propertyForP(s),
+            mixed,
+          };
         }
         const { mixed, value } = sum.properties[p.key] ?? { mixed: false, value: null };
-        return { id: p.id, name: p.name, type: p.type, value, ...propertyPaneValue({ [p.key]: value }, p, at), unknown: namesUnknownOption(p, value), setWithP: p === propertyForP(s), mixed };
+        return {
+          id: p.id,
+          name: p.name,
+          type: p.type,
+          value,
+          ...propertyPaneValue({ [p.key]: value }, p, at),
+          unknown: namesUnknownOption(p, value),
+          setWithP: p === propertyForP(s),
+          mixed,
+        };
       }),
     };
   });
@@ -67,12 +117,19 @@ function inheritance(t: DecodedTask, s: Schema) {
   };
   return {
     // [UI-44] where inherited values come from
-    inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => {
-      const from = sourceTitle(f);
-      return from ? [[f, from]] : [];
-    })),
+    inherited: Object.fromEntries(
+      DATE_FIELDS.flatMap((f) => {
+        const from = sourceTitle(f);
+        return from ? [[f, from]] : [];
+      }),
+    ),
     // [UI-44] ADR 151: `follow` names what following the parent gives, also while the task holds its own value.
-    flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f), follow: followParentText(parents[f]) }])) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string; follow: string }>,
+    flags: Object.fromEntries(
+      FLAG_FIELDS.map((f) => [
+        f,
+        { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f), follow: followParentText(parents[f]) },
+      ]),
+    ) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string; follow: string }>,
   };
 }
 
@@ -87,18 +144,39 @@ function detailPane(d: PaneDeps) {
     return {
       live,
       task: {
-        id: t.id, title: t.title, notes: t.notes, status: t.status, tags: [...t.tags],
-        dates: Object.fromEntries(DATE_FIELDS.map((f) => [f, paneDateOf(d, s, shownDate(t, f, d.clock.timeZone))])) as Record<DateField, PaneDate | null>,
+        id: t.id,
+        title: t.title,
+        notes: t.notes,
+        status: t.status,
+        tags: [...t.tags],
+        dates: Object.fromEntries(
+          DATE_FIELDS.map((f) => [f, paneDateOf(d, s, shownDate(t, f, d.clock.timeZone))]),
+        ) as Record<DateField, PaneDate | null>,
         // [UI-05] the created date in the clock's zone
         footer: taskFooterText({
-          created: formatShortDate(localIsoDate(t.created_at, d.clock.timeZone), state.today), updatedBy: t.updated_by ?? '', updatedAgo: formatAgo(t.updated_at, d.clock.now()),
+          created: formatShortDate(localIsoDate(t.created_at, d.clock.timeZone), state.today),
+          updatedBy: t.updated_by ?? '',
+          updatedAgo: formatAgo(t.updated_at, d.clock.now()),
         }),
         ...inheritance(t, s),
         // [UI-103] its dates as the pane's; a series' title while it is live
-        repeat: repeatRow(t, { clock: d.clock, seriesTitle: (id) => (live(id) ? s.filter.tasks?.titleOf(id) ?? '' : undefined), picks: d.offers('task.setRepeat'), workdays: s.workdays }),
+        repeat: repeatRow(t, {
+          clock: d.clock,
+          seriesTitle: (id) => (live(id) ? (s.filter.tasks?.titleOf(id) ?? '') : undefined),
+          picks: d.offers('task.setRepeat'),
+          workdays: s.workdays,
+        }),
       },
       breadcrumb: [...(t.ancestor_ids ?? [])].reverse().map((id) => s.filter.tasks?.titleOf(id) ?? ''),
-      properties: s.properties.map((p) => ({ id: p.id, name: p.name, type: p.type, value: t[p.key], ...propertyPaneValue(t, p, { timeZone: d.clock.timeZone, timeFormat: s.timeFormat }), unknown: namesUnknownOption(p, t[p.key]), setWithP: p === propertyForP(s) })),
+      properties: s.properties.map((p) => ({
+        id: p.id,
+        name: p.name,
+        type: p.type,
+        value: t[p.key],
+        ...propertyPaneValue(t, p, { timeZone: d.clock.timeZone, timeFormat: s.timeFormat }),
+        unknown: namesUnknownOption(p, t[p.key]),
+        setWithP: p === propertyForP(s),
+      })),
     };
   });
 }
@@ -122,9 +200,12 @@ export function createPanes(d: PaneDeps) {
   const paneShown = () => pane.value !== null;
 
   // [UI-60] Opening a task's details replaces a help page in the pane.
-  watch(() => state.detailOpen, (open) => {
-    if (open) state.helpPane = null;
-  });
+  watch(
+    () => state.detailOpen,
+    (open) => {
+      if (open) state.helpPane = null;
+    },
+  );
 
   /** The pane's UI actions (a command's, [CMD-50], [UI-60]). */
   const actions = {

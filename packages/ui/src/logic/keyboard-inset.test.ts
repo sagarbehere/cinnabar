@@ -10,24 +10,36 @@ describe('the on-screen keyboard’s inset', () => {
     expect(keyboardInset(844, { height: 508.4, offsetTop: 0 })).toBe(336); // whole pixels
     expect(keyboardInset(844, { height: 844, offsetTop: 0.5 })).toBe(0); // never under 0
   });
-
 });
 
 describe('[CMD-43] [UI-25] what is shown of the window (R-275, R-303)', () => {
   const phone = { clientWidth: 390, clientHeight: 844 };
   it('[UI-88] how far iOS scrolled the visual viewport down, in whole pixels; 0 without one', () => {
-    expect([shownTop({ height: 508, offsetTop: 40.4 }), shownTop({ height: 844, offsetTop: -0.5 }), shownTop(null)]).toEqual([40, 0, 0]);
+    expect([
+      shownTop({ height: 508, offsetTop: 40.4 }),
+      shownTop({ height: 844, offsetTop: -0.5 }),
+      shownTop(null),
+    ]).toEqual([40, 0, 0]);
   });
 
   it('is the placed popovers’ padding from the window’s edges: below the top inset, above the keyboard; the window’s without either', () => {
     expect(shownFrom({ top: 67, bottom: 336 }, phone)).toEqual({ top: 67, bottom: 508, width: 390 });
-    expect(shownFrom({ top: 0, bottom: 0 }, { clientWidth: 1265, clientHeight: 800 })).toEqual({ top: 0, bottom: 800, width: 1265 }); // a story; the document element's width, less a scrollbar
+    expect(shownFrom({ top: 0, bottom: 0 }, { clientWidth: 1265, clientHeight: 800 })).toEqual({
+      top: 0,
+      bottom: 800,
+      width: 1265,
+    }); // a story; the document element's width, less a scrollbar
   });
 
   it('[UI-88] with a top inset, the completion list placed above a field never starts under it (R-303)', () => {
     const viewport = shownFrom({ top: 67, bottom: 336 }, phone); // the status bar and L1's haze; a keyboard
     for (const rowTop of [80, 150, 300, 440]) {
-      const placed = listPlacement({ anchorLeft: 20, row: { top: rowTop, bottom: rowTop + 40 }, viewport, contentHeight: 600 });
+      const placed = listPlacement({
+        anchorLeft: 20,
+        row: { top: rowTop, bottom: rowTop + 40 },
+        viewport,
+        contentHeight: 600,
+      });
       expect(placed.top, `a row at ${rowTop}`).toBeGreaterThanOrEqual(67);
     }
   });
@@ -42,13 +54,24 @@ describe('hearing that what is shown moved (R-286)', () => {
     let ignoring = false;
     let moves = 0;
     const stop = followShown(viewport, () => moves++, { win, ignore: () => ignoring });
-    for (const [on, type] of [[viewport, 'resize'], [viewport, 'scroll'], [win, 'resize'], [win, 'scroll']] as const) fire(on, type);
+    for (const [on, type] of [
+      [viewport, 'resize'],
+      [viewport, 'scroll'],
+      [win, 'resize'],
+      [win, 'scroll'],
+    ] as const)
+      fire(on, type);
     expect(moves).toBe(4);
     ignoring = true; // the list's own scroll
     fire(win, 'scroll');
     expect(moves).toBe(4);
     stop();
-    for (const [on, type] of [[viewport, 'resize'], [viewport, 'scroll'], [win, 'resize']] as const) fire(on, type);
+    for (const [on, type] of [
+      [viewport, 'resize'],
+      [viewport, 'scroll'],
+      [win, 'resize'],
+    ] as const)
+      fire(on, type);
     ignoring = false;
     fire(win, 'scroll');
     expect(moves).toBe(4);

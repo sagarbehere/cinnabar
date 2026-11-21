@@ -87,12 +87,14 @@ const GROUPS_OF_A_DATE = DATE_FIELDS.map((f) => [f, ...Object.values(DATE_GROUPS
  * its place, each date group, a series' rule and count, a copy's identity. A write that changes one writes the group as given; undo compares the group (ADR 084).
  */
 export const COLUMN_GROUPS: readonly (readonly string[])[] = [
-  ['isDeleted', 'deleted_at', 'purged_at', CREATION_UNDONE], ['status', 'completed_at'], ['parent_id', 'order_key'],
+  ['isDeleted', 'deleted_at', 'purged_at', CREATION_UNDONE],
+  ['status', 'completed_at'],
+  ['parent_id', 'order_key'],
   // [DATA-45] ADR 200 decision 52: each date group, a series' rule and count, and a done copy's identity
   ...GROUPS_OF_A_DATE,
-  ['recurrence', 'repeat_done'], ['repeat_of', 'repeat_date', 'copy_of'],
+  ['recurrence', 'repeat_done'],
+  ['repeat_of', 'repeat_date', 'copy_of'],
 ];
-
 
 /**
  * [DATA-46] R-376: a write that names part of a date group is refused, since it would leave the rest stale (a date without
@@ -104,7 +106,10 @@ function refusePartialDateGroup(table: TableName, values: Row): void {
   if (table !== 'task') return;
   for (const group of GROUPS_OF_A_DATE) {
     const named = group.filter((c) => c in values);
-    if (named.length && named.length < group.length) throw new Error(`A write named ${named.join(', ')} without the rest of its date group (${group.join(', ')}): build it with dateGroup (ADR 200).`);
+    if (named.length && named.length < group.length)
+      throw new Error(
+        `A write named ${named.join(', ')} without the rest of its date group (${group.join(', ')}): build it with dateGroup (ADR 200).`,
+      );
   }
 }
 
@@ -125,7 +130,11 @@ function canonicalText(text: string): string | null {
  * JSON column, whose values are the same when they parse the same, whatever their key order or spacing
  * (ADR 126: no caller compares JSON itself).
  */
-export function sameValue(at: { storage: Pick<StorageAdapter, 'isJson'>; table: TableName; column: string }, a: SqlValue | undefined, b: SqlValue | undefined): boolean {
+export function sameValue(
+  at: { storage: Pick<StorageAdapter, 'isJson'>; table: TableName; column: string },
+  a: SqlValue | undefined,
+  b: SqlValue | undefined,
+): boolean {
   if ((a ?? null) === (b ?? null)) return true;
   if (typeof a !== 'string' || typeof b !== 'string' || !at.storage.isJson(at.table, at.column)) return false;
   const [x, y] = [canonicalText(a), canonicalText(b)];
@@ -182,7 +191,8 @@ export class Tx {
    * what it planned for it (`hint`, [DROP-13]), which the writer holds to.
    */
   complete(id: string, hint?: CompletionHint): void {
-    if (!this.ahead.has(`task:${id}`)) throw new Error(`A completion of ${id} was recorded without its row read ahead (liveRowsAheadTx).`);
+    if (!this.ahead.has(`task:${id}`))
+      throw new Error(`A completion of ${id} was recorded without its row read ahead (liveRowsAheadTx).`);
     this.toComplete.add(id);
     if (hint && !this.hints.has(id)) this.hints.set(id, hint);
   }
@@ -205,7 +215,10 @@ export class Tx {
   decide(id: string, changes: readonly Change[], asked: readonly string[] = []): void {
     if (!changes.length && !asked.length) return;
     const was = this.decisions.get(id);
-    this.decisions.set(id, { changes: [...(was?.changes ?? []), ...changes], asked: [...(was?.asked ?? []), ...asked] });
+    this.decisions.set(id, {
+      changes: [...(was?.changes ?? []), ...changes],
+      asked: [...(was?.asked ?? []), ...asked],
+    });
   }
 
   /** [DATA-63] What the step's operations recorded, by task, in the order first recorded: the writer of decisions' list. */
@@ -248,7 +261,12 @@ export class Tx {
     const provisional = this.provisional.get(key) ?? new Set<string>();
     for (const [c, v] of Object.entries(op.values)) {
       if (c === BOOKKEEPING) continue;
-      if (before && c in before && !provisional.has(c) && !sameValue({ storage: this.ctx.storage, table: op.table, column: c }, before[c], v)) {
+      if (
+        before &&
+        c in before &&
+        !provisional.has(c) &&
+        !sameValue({ storage: this.ctx.storage, table: op.table, column: c }, before[c], v)
+      ) {
         throw new Error(`One step wrote ${op.table}.${c} of ${op.id} twice, with different values (ADR 157).`);
       }
       if (o.replan) provisional.add(c);
@@ -284,7 +302,8 @@ export class Tx {
   async update(table: TableName, id: string, values: Row, o: WriteOptions = {}): Promise<void> {
     refusePartialDateGroup(table, values);
     await this.capture(table, id, Object.keys(values));
-    if (!this.originals.get(`${table}:${id}`)?.existed && !this.pending.get(table)?.has(id)) throw new CoreError(NO_SUCH_ROW);
+    if (!this.originals.get(`${table}:${id}`)?.existed && !this.pending.get(table)?.has(id))
+      throw new CoreError(NO_SUCH_ROW);
     this.write({ type: 'update', table, id, values: this.changed(table, id, this.signed(table, values)) }, o);
   }
 
@@ -329,10 +348,18 @@ export class Tx {
     const now: Row = { ...original.values, ...this.pending.get(table)?.get(id) };
     const values: Row = { ...given, ...revivalOf(now, given) }; // [EXP-05] a row brought back loses its undone mark (ADR 089)
     const out: Row = {};
-    for (const [c, v] of Object.entries(values)) if (c !== BOOKKEEPING && !sameValue({ storage: this.ctx.storage, table, column: c }, now[c], v)) out[c] = v;
-    for (const g of COLUMN_GROUPS) if (g.some((c) => c in out)) for (const c of g) if (c in values) out[c] = values[c] as SqlValue;
+    for (const [c, v] of Object.entries(values))
+      if (c !== BOOKKEEPING && !sameValue({ storage: this.ctx.storage, table, column: c }, now[c], v)) out[c] = v;
+    for (const g of COLUMN_GROUPS)
+      if (g.some((c) => c in out)) for (const c of g) if (c in values) out[c] = values[c] as SqlValue;
     const signOnly = Object.keys(values).every((c) => c === BOOKKEEPING);
-    if (BOOKKEEPING in values && (Object.keys(out).length || (signOnly && !sameValue({ storage: this.ctx.storage, table, column: BOOKKEEPING }, now[BOOKKEEPING], values[BOOKKEEPING])))) out[BOOKKEEPING] = values[BOOKKEEPING] as SqlValue;
+    if (
+      BOOKKEEPING in values &&
+      (Object.keys(out).length ||
+        (signOnly &&
+          !sameValue({ storage: this.ctx.storage, table, column: BOOKKEEPING }, now[BOOKKEEPING], values[BOOKKEEPING])))
+    )
+      out[BOOKKEEPING] = values[BOOKKEEPING] as SqlValue;
     return out;
   }
 
@@ -376,9 +403,15 @@ export class Tx {
 
   private rows(): RowChange[] {
     // A row read but left as it was (every value it was given was already there) is no part of the step.
-    return [...this.originals.values()].filter((o) => this.pending.get(o.table)?.has(o.id)).map((o) => ({
-      table: o.table, id: o.id, created: !o.existed, after: { ...this.pending.get(o.table)?.get(o.id) }, original: o.values,
-    }));
+    return [...this.originals.values()]
+      .filter((o) => this.pending.get(o.table)?.has(o.id))
+      .map((o) => ({
+        table: o.table,
+        id: o.id,
+        created: !o.existed,
+        after: { ...this.pending.get(o.table)?.get(o.id) },
+        original: o.values,
+      }));
   }
 
   async commit(completions: readonly Completion[]): Promise<ChangeSet> {
@@ -398,7 +431,8 @@ export async function inTx(ctx: StepContext, fn: (tx: Tx) => Promise<void>): Pro
   const completions = tx.completing.length ? await ctx.writeCompletions(tx, ctx) : [];
   const written = new Set(completions.map((c) => c.id));
   const unwritten = tx.completing.filter((id) => !written.has(id));
-  if (unwritten.length) throw new Error(`The step recorded completions nothing wrote: ${unwritten.join(', ')} (ADR 200 decision 26).`);
+  if (unwritten.length)
+    throw new Error(`The step recorded completions nothing wrote: ${unwritten.join(', ')} (ADR 200 decision 26).`);
   if (tx.deciding.size) await ctx.writeDecisions(tx); // after the completions: a column they wrote stands
   return tx.commit(completions);
 }

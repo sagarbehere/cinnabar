@@ -8,14 +8,49 @@ import { loadSchema, queryTasks } from './query';
 import { queryOutlineMarked } from './outline';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
-import { addMockProperties, byPriorityView, createdInView, createTestCore, optionId, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
+import {
+  addMockProperties,
+  byPriorityView,
+  createdInView,
+  createTestCore,
+  optionId,
+  readTask,
+  type TestCore,
+  writtenElsewhere,
+  runOp,
+} from './testing';
 import { dropRuleProblems } from './rule-check';
 import { revert } from './undo-rows';
 import { applyViewToTasksTx, isDropTarget, type ViewApplyResult } from './into-view';
 import { newTaskPlace } from './new-task-in-view';
-import { BUILTIN_VIEWS, countsByDefault, seedNewAccount, showsCount, getView, loadViews, viewNeedsRepair, viewProblems, viewRepairPatch, type View, type ViewInput, type ViewPatch, NEW_VIEW, offersNewTask, viewInputOf } from './views';
+import {
+  BUILTIN_VIEWS,
+  countsByDefault,
+  seedNewAccount,
+  showsCount,
+  getView,
+  loadViews,
+  viewNeedsRepair,
+  viewProblems,
+  viewRepairPatch,
+  type View,
+  type ViewInput,
+  type ViewPatch,
+  NEW_VIEW,
+  offersNewTask,
+  viewInputOf,
+} from './views';
 import { builtinViewId } from './ids';
-import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, updateView, viewShapeProblem } from './operations/views';
+import {
+  createSidebarGroup,
+  createView,
+  deleteView,
+  pinTaskAsView,
+  resetView,
+  restoreBuiltinViews,
+  updateView,
+  viewShapeProblem,
+} from './operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { asChanged } from './changed';
 import { createTask } from './operations/tasks';
@@ -40,7 +75,7 @@ const drop = async (view: View, ids: string[]) => {
   const schema = await t.schema();
   let results: ViewApplyResult[] = [];
   const set = await inTx(t.ctx, async (tx) => {
-    results = await applyViewToTasksTx(tx, t.ctx, schema, { view, ids }) as ViewApplyResult[]; // no rule here completes
+    results = (await applyViewToTasksTx(tx, t.ctx, schema, { view, ids })) as ViewApplyResult[]; // no rule here completes
   });
   return { results, set };
 };
@@ -48,7 +83,15 @@ const task = (id: string) => readTask(t, id);
 const customView = (filter: string, drop_rules: View['drop_rules'] = []): View => {
   const r = parseFilter(filter, { properties: [] });
   if (!r.ok) throw new Error(r.error.message);
-  return { ...(BUILTIN_VIEWS[0] as unknown as View), id: 'custom', name: 'Custom', filter: r.filter, drop_rules, chip_props: [], is_builtin: false } as View; // a stored view always has chip_props
+  return {
+    ...(BUILTIN_VIEWS[0] as unknown as View),
+    id: 'custom',
+    name: 'Custom',
+    filter: r.filter,
+    drop_rules,
+    chip_props: [],
+    is_builtin: false,
+  } as View; // a stored view always has chip_props
 };
 const parse = async (core: TestCore, text: string) => {
   const r = parseFilter(text, (await core.schema()).filter);
@@ -61,7 +104,15 @@ const weekView = (): View => ({ ...customView('open & do in this_week'), name: '
 describe('built-in views', () => {
   it('[VIEW-01] are ordinary view rows defined only by the filter language', async () => {
     const views = await loadViews(t.ctx);
-    expect(views.map((v) => v.name)).toEqual(['Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'All tasks']);
+    expect(views.map((v) => v.name)).toEqual([
+      'Inbox',
+      'Today',
+      'Upcoming',
+      'Anytime',
+      'Someday',
+      'Logbook',
+      'All tasks',
+    ]);
     const schema = await t.schema();
     for (const v of views) {
       expect(v.is_builtin).toBe(true);
@@ -82,25 +133,49 @@ describe('built-in views', () => {
   it('[VIEW-08] [VIEW-20] seed filter, sort, grouping and drop rules match the spec table', async () => {
     const schema = await t.schema();
     const summary = Object.fromEntries(
-      (await loadViews(t.ctx)).map((v) => [v.name, { filter: formatFilter(v.filter, schema.filter), sort: v.sort, group: v.group_by, rules: v.drop_rules }]),
+      (await loadViews(t.ctx)).map((v) => [
+        v.name,
+        { filter: formatFilter(v.filter, schema.filter), sort: v.sort, group: v.group_by, rules: v.drop_rules },
+      ]),
     );
     expect(summary).toEqual({
-      Inbox: { filter: 'open & inbox & no do & no tags & !someday', sort: { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }], subtasks: false }, group: null, rules: [] },
+      Inbox: {
+        filter: 'open & inbox & no do & no tags & !someday',
+        sort: { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }], subtasks: false },
+        group: null,
+        rules: [],
+      },
       Today: {
-        filter: 'open & (do <= today | due <= today | deadline <= today)', sort: { kind: 'manual', times: 'asc' }, group: { by: 'root' }, // [VIEW-20]
+        filter: 'open & (do <= today | due <= today | deadline <= today)',
+        sort: { kind: 'manual', times: 'asc' },
+        group: { by: 'root' }, // [VIEW-20]
         rules: [{ field: 'do_date', action: 'set', value: { rel: 'today' } }],
       },
       Upcoming: {
-        filter: 'open & do > today', sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group: { by: 'field', field: 'do_date' },
+        filter: 'open & do > today',
+        sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] },
+        group: { by: 'field', field: 'do_date' },
         rules: [{ field: 'do_date', action: 'set', value: { rel: 'tomorrow' } }],
       },
       Anytime: { filter: 'open & no do & !someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [] },
-      Someday: { filter: 'open & someday', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'do_date', action: 'clear' }] },
+      Someday: {
+        filter: 'open & someday',
+        sort: { kind: 'manual' },
+        group: { by: 'root' },
+        rules: [{ field: 'do_date', action: 'clear' }],
+      },
       Logbook: {
-        filter: 'done', sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] }, group: null,
+        filter: 'done',
+        sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] },
+        group: null,
         rules: [{ field: 'status', action: 'set', value: 'done' }],
       },
-      'All tasks': { filter: '', sort: { kind: 'manual' }, group: { by: 'root' }, rules: [{ field: 'inbox', action: 'set', value: true }] },
+      'All tasks': {
+        filter: '',
+        sort: { kind: 'manual' },
+        group: { by: 'root' },
+        rules: [{ field: 'inbox', action: 'set', value: true }],
+      },
     });
   });
 
@@ -109,7 +184,9 @@ describe('built-in views', () => {
     let restored = 0;
     await inTx(bare.ctx, async (tx) => void (restored = await restoreBuiltinViews(tx, bare.ctx)));
     expect(restored).toBe(7);
-    expect((await loadViews(bare.ctx)).filter((v) => v.is_builtin).map((v) => v.name)).toEqual(BUILTIN_VIEWS.map((s) => s.name));
+    expect((await loadViews(bare.ctx)).filter((v) => v.is_builtin).map((v) => v.name)).toEqual(
+      BUILTIN_VIEWS.map((s) => s.name),
+    );
   });
 
   it('[VIEW-02] can be edited and deleted like any view', async () => {
@@ -122,17 +199,32 @@ describe('built-in views', () => {
 
   it('[VIEW-03] reset restores the seed filter, display settings and drop rules', async () => {
     const upcoming = await builtin('upcoming');
-    await writtenElsewhere(t, 'view', upcoming.id, { filter: JSON.stringify({ all: [] }), hierarchy_mode: 'flat', drop_rules: '[]', sort: JSON.stringify({ kind: 'manual' }) });
+    await writtenElsewhere(t, 'view', upcoming.id, {
+      filter: JSON.stringify({ all: [] }),
+      hierarchy_mode: 'flat',
+      drop_rules: '[]',
+      sort: JSON.stringify({ kind: 'manual' }),
+    });
     await inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: upcoming.id }));
     const after = await getView(t.ctx, upcoming.id);
-    expect(after).toMatchObject({ filter: upcoming.filter, hierarchy_mode: 'context', drop_rules: upcoming.drop_rules, sort: upcoming.sort });
-    await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: 'not-builtin' }))).rejects.toThrow(/Only built-in views/);
+    expect(after).toMatchObject({
+      filter: upcoming.filter,
+      hierarchy_mode: 'context',
+      drop_rules: upcoming.drop_rules,
+      sort: upcoming.sort,
+    });
+    await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: 'not-builtin' }))).rejects.toThrow(
+      /Only built-in views/,
+    );
   });
 
   it('[VIEW-06] [VIEW-07] a list needs no layout options; another layout is refused, whatever its options', () => {
     expect(viewShapeProblem({ name: 'A' })).toBeNull();
     expect(viewShapeProblem({ name: 'A', layout: 'list' })).toBeNull();
-    for (const layout of ['board', 'calendar', 'gantt']) expect(viewShapeProblem({ name: 'A', layout })).toBe('Only the list layout is available for now; board and calendar come later.');
+    for (const layout of ['board', 'calendar', 'gantt'])
+      expect(viewShapeProblem({ name: 'A', layout })).toBe(
+        'Only the list layout is available for now; board and calendar come later.',
+      );
   });
 });
 
@@ -162,7 +254,8 @@ describe('drop and add rules', () => {
     const done = { ...blankTaskRow(t.ctx), status: 'done' as const };
     const plan = planViewRules(schema, view, done, false);
     expect(plan).toEqual({
-      ok: true, alreadyMatches: false,
+      ok: true,
+      alreadyMatches: false,
       changes: [
         { field: 'status', action: 'set', value: 'open' },
         { field: 'tags', action: 'add', value: 'work' },
@@ -172,10 +265,17 @@ describe('drop and add rules', () => {
   });
 
   it('[DROP-04] explicit rules override inferred rules on the same field', async () => {
-    const view = customView('open & do in this_week', [{ field: 'do_date', action: 'set', value: { rel: 'end_of_week' } }]);
+    const view = customView('open & do in this_week', [
+      { field: 'do_date', action: 'set', value: { rel: 'end_of_week' } },
+    ]);
     const plan = planViewRules(await t.schema(), view, blankTaskRow(t.ctx), false);
     expect(plan.ok && plan.changes).toEqual([{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }]);
-    const upcoming = planViewRules(await t.schema(), await builtin('upcoming'), { ...blankTaskRow(t.ctx), status: 'done' }, false);
+    const upcoming = planViewRules(
+      await t.schema(),
+      await builtin('upcoming'),
+      { ...blankTaskRow(t.ctx), status: 'done' },
+      false,
+    );
     expect(upcoming.ok && upcoming.changes).toEqual([
       { field: 'status', action: 'set', value: 'open' },
       { field: 'do_date', action: 'set', value: '2026-09-28' },
@@ -217,11 +317,21 @@ describe('drop and add rules', () => {
   it('[DROP-07] uninvertible views without explicit rules are not drop targets', async () => {
     const schema = await t.schema();
     const targets = Object.fromEntries((await loadViews(t.ctx)).map((v) => [v.name, isDropTarget(t.ctx, schema, v)]));
-    expect(targets).toEqual({ Inbox: true, Today: true, Upcoming: true, Anytime: true, Someday: true, Logbook: true, 'All tasks': true });
+    expect(targets).toEqual({
+      Inbox: true,
+      Today: true,
+      Upcoming: true,
+      Anytime: true,
+      Someday: true,
+      Logbook: true,
+      'All tasks': true,
+    });
     expect(isDropTarget(t.ctx, schema, customView('deadline within next 7d'))).toBe(false);
     expect(isDropTarget(t.ctx, schema, customView('created_by = hermes'))).toBe(false);
     expect(isDropTarget(t.ctx, schema, customView('#work | #vps'))).toBe(false);
-    expect(isDropTarget(t.ctx, schema, customView('#work | #vps', [{ field: 'tags', action: 'add', value: 'work' }]))).toBe(true);
+    expect(
+      isDropTarget(t.ctx, schema, customView('#work | #vps', [{ field: 'tags', action: 'add', value: 'work' }])),
+    ).toBe(true);
   });
 
   it('[DROP-07] the word "sql" in a filter is not raw SQL: such a view is a drop target and infers its rules (R-05)', async () => {
@@ -258,12 +368,19 @@ describe('drop and add rules', () => {
     const { results, set } = await drop(await builtin('today'), [a, b, c]);
     expect(results.map((r) => [r.outcome, r.changes])).toEqual([
       ['changed', [{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }]],
-      ['changed', [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: FIXTURE_TODAY }, { field: 'inbox', action: 'set', value: false }]], // [DATA-63] made in the Inbox
+      [
+        'changed',
+        [
+          { field: 'status', action: 'set', value: 'open' },
+          { field: 'do_date', action: 'set', value: FIXTURE_TODAY },
+          { field: 'inbox', action: 'set', value: false },
+        ],
+      ], // [DATA-63] made in the Inbox
       ['already', []],
     ]);
     await revert(t.ctx, set);
     expect((await task(a)).do_date).toBe('2026-10-20');
-    expect((await task(b))).toMatchObject({ status: 'done', do_date: null });
+    expect(await task(b)).toMatchObject({ status: 'done', do_date: null });
   });
 
   it('reparents through an under filter and appends the task last', async () => {
@@ -271,7 +388,10 @@ describe('drop and add rules', () => {
     await t.task({ title: 'existing', parentId: project });
     const loose = await t.task({ title: 'loose' });
     const schema = await loadSchema(t.ctx);
-    const view = { ...customView('open'), filter: { all: [{ under: project }, { not: { field: 'status', op: 'eq' as const, value: 'done' } }] } };
+    const view = {
+      ...customView('open'),
+      filter: { all: [{ under: project }, { not: { field: 'status', op: 'eq' as const, value: 'done' } }] },
+    };
     await inTx(t.ctx, async (tx) => void (await applyViewToTasksTx(tx, t.ctx, schema, { view, ids: [loose] })));
     expect((await task(loose)).parent_id).toBe(project);
     await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, loose));
@@ -294,10 +414,19 @@ describe('views', () => {
       viewId = await pinTaskAsView(tx, t.ctx, s, { taskId: project, groupId: groupId });
     });
     const v = await getView(t.ctx, viewId);
-    expect(v).toMatchObject({ name: 'Todo app', filter: { all: [await parse(t, 'open'), { under: project }] }, sidebar_group_id: groupId, is_builtin: false, pinned: true });
+    expect(v).toMatchObject({
+      name: 'Todo app',
+      filter: { all: [await parse(t, 'open'), { under: project }] },
+      sidebar_group_id: groupId,
+      is_builtin: false,
+      pinned: true,
+    });
     expect((await queryTasks(t.ctx, s, { filter: v.filter })).map((r) => r.title)).toEqual(['Evolu spike']);
     // An ordinary filter: without `open`, the done task shows too.
-    expect((await queryTasks(t.ctx, s, { filter: { under: project } })).map((r) => r.title).sort()).toEqual(['Evolu spike', 'Pick a name']);
+    expect((await queryTasks(t.ctx, s, { filter: { under: project } })).map((r) => r.title).sort()).toEqual([
+      'Evolu spike',
+      'Pick a name',
+    ]);
   });
 
   it('[CMD-29] [INV-11] [VIEW-05] [VIEW-18] where a new top-level task lands in a view: the parent and the date group its rules give, as creating it there gives them', async () => {
@@ -320,7 +449,13 @@ describe('views', () => {
     expect((await made(pinned)).parent_id).toBe(project);
     const upcoming = views.find((v) => v.name === 'Upcoming')!; // grouped by the do date; its rule: tomorrow
     expect(await newTaskPlace(t.ctx, s, upcoming)).toEqual({ parent: null, group: (await made(upcoming)).do_date });
-    expect(await newTaskPlace(t.ctx, s, views.find((v) => v.name === 'Inbox')!)).toEqual({ parent: null }); // no parent rule, not grouped
+    expect(
+      await newTaskPlace(
+        t.ctx,
+        s,
+        views.find((v) => v.name === 'Inbox')!,
+      ),
+    ).toEqual({ parent: null }); // no parent rule, not grouped
     expect(await newTaskPlace(t.ctx, s, customView('created_by = hermes'))).toEqual({ parent: null }); // takes no tasks
   });
 
@@ -332,7 +467,15 @@ describe('views', () => {
     await inTx(t.ctx, async (tx) => {
       viewId = await pinTaskAsView(tx, t.ctx, s, { taskId: project, groupId: null });
     });
-    await inTx(t.ctx, async (tx) => updateView(tx, t.ctx, s, { id: viewId, view: asChanged({ group_by: { by: 'field', field: 'do_date' }, drop_rules: [{ field: 'do_date', action: 'clear' }] }) }));
+    await inTx(t.ctx, async (tx) =>
+      updateView(tx, t.ctx, s, {
+        id: viewId,
+        view: asChanged({
+          group_by: { by: 'field', field: 'do_date' },
+          drop_rules: [{ field: 'do_date', action: 'clear' }],
+        }),
+      }),
+    );
     const view = await getView(t.ctx, viewId);
     let made = '';
     await inTx(t.ctx, async (tx) => {
@@ -347,10 +490,33 @@ describe('views', () => {
   it('[VIEW-07] only the list layout can be chosen in v1', async () => {
     const t = createTestCore();
     const s = await t.schema();
-    await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { pinned: true, name: 'Board', filter: { all: [] }, layout: 'board', layout_opts: { column_prop: 'status' } })))).rejects.toThrow(/Only the list layout/);
+    await expect(
+      inTx(
+        t.ctx,
+        async (tx) =>
+          void (await createView(tx, t.ctx, s, {
+            pinned: true,
+            name: 'Board',
+            filter: { all: [] },
+            layout: 'board',
+            layout_opts: { column_prop: 'status' },
+          })),
+      ),
+    ).rejects.toThrow(/Only the list layout/);
     await seedNewAccount(t.ctx);
     const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
-    await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: asChanged({ ...viewInputOf(today, s.filter), layout: 'calendar' as const, layout_opts: { date_field: 'do_date' } }) }))).rejects.toThrow(/Only the list layout/);
+    await expect(
+      inTx(t.ctx, (tx) =>
+        updateView(tx, t.ctx, s, {
+          id: today.id,
+          view: asChanged({
+            ...viewInputOf(today, s.filter),
+            layout: 'calendar' as const,
+            layout_opts: { date_field: 'do_date' },
+          }),
+        }),
+      ),
+    ).rejects.toThrow(/Only the list layout/);
   });
 
   it('[VIEW-11] a view’s sort orders siblings (context) or all matches (flat); empty values last', async () => {
@@ -373,7 +539,9 @@ describe('views', () => {
     expect(titles(flat)).toEqual(['c-P1', 'loose-P2', 'b-P3', 'Parent', 'a-none']);
     const manual = await displayFilter(t.ctx, schema, { all: [] }, 'context');
     expect(titles(manual)).toEqual(['Parent', 'b-P3', 'a-none', 'c-P1', 'loose-P2']);
-    const desc = await displayFilter(t.ctx, schema, { all: [] }, 'flat', { sort: { kind: 'fields', fields: [{ field: 'priority', dir: 'desc' }] } });
+    const desc = await displayFilter(t.ctx, schema, { all: [] }, 'flat', {
+      sort: { kind: 'fields', fields: [{ field: 'priority', dir: 'desc' }] },
+    });
     expect(titles(desc).slice(0, 3)).toEqual(['b-P3', 'loose-P2', 'c-P1']);
   });
 
@@ -392,13 +560,21 @@ describe('views', () => {
     const schema = await t.schema();
     const grouping = listGroupingOf({ group_by: { by: 'field', field: 'priority' } }, schema.filter);
     if (!grouping) throw new Error('priority groups');
-    const line = (i: { groupValue?: string | null; depth: number; task: { title: string }; dimmed: boolean }) => `${i.groupValue === null ? '—' : schema.properties.find((x) => x.key === 'priority')!.options.find((o) => o.id === i.groupValue)?.label} ${'  '.repeat(i.depth)}${i.task.title}${i.dimmed ? ' (dimmed)' : ''}`;
+    const line = (i: { groupValue?: string | null; depth: number; task: { title: string }; dimmed: boolean }) =>
+      `${i.groupValue === null ? '—' : schema.properties.find((x) => x.key === 'priority')!.options.find((o) => o.id === i.groupValue)?.label} ${'  '.repeat(i.depth)}${i.task.title}${i.dimmed ? ' (dimmed)' : ''}`;
     const byTitle = { kind: 'fields' as const, fields: [{ field: 'title', dir: 'asc' as const }] };
     const flat = await displayFilter(t.ctx, schema, { all: [] }, 'flat', { grouping, sort: byTitle });
     expect(flat.items.map(line)).toEqual(['P1 a-own-P1', 'P1 z-P1', 'P2 Parent', 'P2 b-inherits', '— none']); // by title: code point order (`ordinal`)
     const context = await displayFilter(t.ctx, schema, { all: [] }, 'context', { grouping });
     // each group laid out on its own: Parent shown, dimmed, over its P1 subtask, and itself in P2 with the one inheriting
-    expect(context.items.map(line)).toEqual(['P1 Parent (dimmed)', 'P1   a-own-P1', 'P1 z-P1', 'P2 Parent', 'P2   b-inherits', '— none']);
+    expect(context.items.map(line)).toEqual([
+      'P1 Parent (dimmed)',
+      'P1   a-own-P1',
+      'P1 z-P1',
+      'P2 Parent',
+      'P2   b-inherits',
+      '— none',
+    ]);
   });
 });
 
@@ -410,11 +586,18 @@ describe('[VIEW-18] what a view may be grouped by', () => {
 
   it('[VIEW-18] creating or updating a view grouped by anything else fails', async () => {
     const s = await t.schema();
-    for (const field of ['context', 'urgent', 'title']) { // a key no property has is an unknown field first (`grouping.test.ts` reads it too)
+    for (const field of ['context', 'urgent', 'title']) {
+      // a key no property has is an unknown field first (`grouping.test.ts` reads it too)
       const input: ViewInput = { name: 'Odd', filter: { all: [] }, group_by: grouped(field) };
-      await expect(inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { ...input, pinned: true })))).rejects.toThrow(NOT_ALLOWED);
+      await expect(
+        inTx(t.ctx, async (tx) => void (await createView(tx, t.ctx, s, { ...input, pinned: true }))),
+      ).rejects.toThrow(NOT_ALLOWED);
       const today = await builtin('today');
-      await expect(inTx(t.ctx, (tx) => updateView(tx, t.ctx, s, { id: today.id, view: asChanged({ ...input, name: today.name }) }))).rejects.toThrow(NOT_ALLOWED);
+      await expect(
+        inTx(t.ctx, (tx) =>
+          updateView(tx, t.ctx, s, { id: today.id, view: asChanged({ ...input, name: today.name }) }),
+        ),
+      ).rejects.toThrow(NOT_ALLOWED);
     }
   });
 
@@ -457,9 +640,16 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     const s = await t.schema();
     await byPriorityView(t, s);
     const priority = s.properties.find((p) => p.key === 'priority')!;
-    expect((await previewTypeChange(t.ctx, s, priority.id, 'multi_select'))?.grouped).toBe('This view is grouped by `priority` and will need repair: By priority.');
-    expect((await previewTypeChange(t.ctx, s, (s.properties.find((p) => p.key === 'energy'))!.id, 'multi_select'))?.grouped).toBeNull(); // nothing grouped by it
-    await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: priority.id, type: 'multi_select' })));
+    expect((await previewTypeChange(t.ctx, s, priority.id, 'multi_select'))?.grouped).toBe(
+      'This view is grouped by `priority` and will need repair: By priority.',
+    );
+    expect(
+      (await previewTypeChange(t.ctx, s, s.properties.find((p) => p.key === 'energy')!.id, 'multi_select'))?.grouped,
+    ).toBeNull(); // nothing grouped by it
+    await inTx(
+      t.ctx,
+      async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: priority.id, type: 'multi_select' })),
+    );
     const after = await t.schema();
     const view = (await loadViews(t.ctx)).find((v) => v.name === 'By priority')!;
     expect(viewProblems(after, view)).toContain(NOT_ALLOWED);
@@ -480,13 +670,26 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     const upcoming = await builtin('upcoming');
     await writtenElsewhere(t, 'view', upcoming.id, { filter: '{', sort: 'by hand', chip_props: '[', drop_rules: '?' });
     const stored = await builtin('upcoming'); // loadViews reads it, where it used to throw
-    expect(viewProblems(await t.schema(), stored)).toEqual(['Its filter isn’t readable.', 'Its sort isn’t readable.', 'Its chips isn’t readable.', 'Its drop rules isn’t readable.']);
-    expect(viewRepairPatch(stored, { properties: [] })).toEqual({ filter: MATCH_ALL, sort: { kind: 'manual' }, chip_props: [], drop_rules: [] });
+    expect(viewProblems(await t.schema(), stored)).toEqual([
+      'Its filter isn’t readable.',
+      'Its sort isn’t readable.',
+      'Its chips isn’t readable.',
+      'Its drop rules isn’t readable.',
+    ]);
+    expect(viewRepairPatch(stored, { properties: [] })).toEqual({
+      filter: MATCH_ALL,
+      sort: { kind: 'manual' },
+      chip_props: [],
+      drop_rules: [],
+    });
     expect(viewRepairPatch(await builtin('today'), { properties: [] })).toEqual({}); // a sound view: nothing to repair
     const anytime = await builtin('anytime');
     await writtenElsewhere(t, 'view', anytime.id, { group_by: '{by', layout_opts: 'x' });
     const other = await builtin('anytime');
-    expect(viewProblems(await t.schema(), other)).toEqual(['Its layout options isn’t readable.', 'Its grouping isn’t readable.']);
+    expect(viewProblems(await t.schema(), other)).toEqual([
+      'Its layout options isn’t readable.',
+      'Its grouping isn’t readable.',
+    ]);
     expect(viewRepairPatch(other, { properties: [] })).toEqual({ layout_opts: NEW_VIEW.layout_opts, group_by: null });
   });
 
@@ -496,7 +699,16 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     expect(listGroupingOf(await builtin('upcoming'), s.filter)).toMatchObject({ date: 'do_date' });
     for (const field of ['do_date', 'due_date', 'deadline'] as const) {
       let id = '';
-      await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s, { pinned: true, name: field, filter: { all: [] }, group_by: { by: 'field', field } })));
+      await inTx(
+        t.ctx,
+        async (tx) =>
+          void (id = await createView(tx, t.ctx, s, {
+            pinned: true,
+            name: field,
+            filter: { all: [] },
+            group_by: { by: 'field', field },
+          })),
+      );
       expect(listGroupingOf(await getView(t.ctx, id), s.filter)).toMatchObject({ date: field });
     }
   });
@@ -517,8 +729,14 @@ describe('an edit of a view writes what it names (ADR 126)', () => {
     const t = createTestCore();
     const id = await runOp(t, createView, { name: 'Plain', filter: { all: [] }, pinned: true });
     await writtenElsewhere(t, 'view', id, { name: 'Renamed elsewhere' });
-    await runOp(t, updateView, { id, view: asChanged<ViewPatch>({ filter: { field: 'title', op: 'contains', value: 'x' } }) });
-    expect(await getView(t.ctx, id)).toMatchObject({ name: 'Renamed elsewhere', filter: { field: 'title', op: 'contains', value: 'x' } });
+    await runOp(t, updateView, {
+      id,
+      view: asChanged<ViewPatch>({ filter: { field: 'title', op: 'contains', value: 'x' } }),
+    });
+    expect(await getView(t.ctx, id)).toMatchObject({
+      name: 'Renamed elsewhere',
+      filter: { field: 'title', op: 'contains', value: 'x' },
+    });
   });
   it('[DATA-09] a patch is checked as the view will be stored', async () => {
     const t = createTestCore();
@@ -536,15 +754,38 @@ describe('[UI-96] where New task is offered', () => {
   });
 });
 
-describe('[VIEW-21] whether the sidebar shows a view\'s count', () => {
-  it('[VIEW-21] with no choice: Inbox and Today yes, the other built-ins no, a view a person made yes; a choice wins; one that isn\'t true or false is none; Reset clears it', async () => {
+describe("[VIEW-21] whether the sidebar shows a view's count", () => {
+  it("[VIEW-21] with no choice: Inbox and Today yes, the other built-ins no, a view a person made yes; a choice wins; one that isn't true or false is none; Reset clears it", async () => {
     const t = createTestCore();
     await seedNewAccount(t.ctx);
-    const byKey = Object.fromEntries(await Promise.all(BUILTIN_VIEWS.map(async (b) => [b.key, countsByDefault(t.ctx, (await getView(t.ctx, builtinViewId(t.ctx, b.key)))!)] as const)));
-    expect(byKey).toEqual({ inbox: true, today: true, upcoming: false, anytime: false, someday: false, logbook: false, all: false });
-    expect([countsByDefault(t.ctx, { id: 'v1', is_builtin: false }), countsByDefault(t.ctx, undefined)]).toEqual([true, true]); // a person's view, and one not made yet
+    const byKey = Object.fromEntries(
+      await Promise.all(
+        BUILTIN_VIEWS.map(
+          async (b) => [b.key, countsByDefault(t.ctx, (await getView(t.ctx, builtinViewId(t.ctx, b.key)))!)] as const,
+        ),
+      ),
+    );
+    expect(byKey).toEqual({
+      inbox: true,
+      today: true,
+      upcoming: false,
+      anytime: false,
+      someday: false,
+      logbook: false,
+      all: false,
+    });
+    expect([countsByDefault(t.ctx, { id: 'v1', is_builtin: false }), countsByDefault(t.ctx, undefined)]).toEqual([
+      true,
+      true,
+    ]); // a person's view, and one not made yet
     expect(countsByDefault(t.ctx, { id: 'a-later-version-s', is_builtin: true })).toBe(false);
-    expect([showsCount({}, false), showsCount({ count: true }, false), showsCount({ count: false }, true), showsCount({ count: 'yes' }, true), showsCount({ count: 1 }, false)]).toEqual([false, true, false, true, false]);
+    expect([
+      showsCount({}, false),
+      showsCount({ count: true }, false),
+      showsCount({ count: false }, true),
+      showsCount({ count: 'yes' }, true),
+      showsCount({ count: 1 }, false),
+    ]).toEqual([false, true, false, true, false]);
     const someday = builtinViewId(t.ctx, 'someday');
     await runOp(t, updateView, { id: someday, view: asChanged({ layout_opts: { count: true } }) });
     expect(showsCount((await getView(t.ctx, someday))!.layout_opts, false)).toBe(true);

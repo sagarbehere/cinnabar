@@ -1,12 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import * as keymaps from './keymaps';
-import { COMPLETION_KEYS, SCOPED_KEYMAPS, ENTRY_ROW_KEYS, matchKey, QUESTION_KEYS, VALUE_BOX_KEYS, VIEW_EDITOR_KEYS, CALENDAR_KEYS, DRAG_KEYS, type Keymap } from './keymaps';
+import {
+  COMPLETION_KEYS,
+  SCOPED_KEYMAPS,
+  ENTRY_ROW_KEYS,
+  matchKey,
+  QUESTION_KEYS,
+  VALUE_BOX_KEYS,
+  VIEW_EDITOR_KEYS,
+  CALENDAR_KEYS,
+  DRAG_KEYS,
+  type Keymap,
+} from './keymaps';
 import { keyModifiers, keyName } from './registry';
 
 describe('[CMD-07] the registry’s notation, read back', () => {
   it('keyName drops the modifiers; keyModifiers keeps only them', () => {
-    expect(['Shift+Enter', 'Enter', 'Mod++', 'Shift+Mod+Z', '?'].map(keyName)).toEqual(['Enter', 'Enter', '+', 'Z', '?']);
-    expect(['Shift+Enter', 'Enter', 'Mod++', 'Shift+Mod+Z'].map(keyModifiers)).toEqual([['Shift'], [], ['Mod'], ['Shift', 'Mod']]);
+    expect(['Shift+Enter', 'Enter', 'Mod++', 'Shift+Mod+Z', '?'].map(keyName)).toEqual([
+      'Enter',
+      'Enter',
+      '+',
+      'Z',
+      '?',
+    ]);
+    expect(['Shift+Enter', 'Enter', 'Mod++', 'Shift+Mod+Z'].map(keyModifiers)).toEqual([
+      ['Shift'],
+      [],
+      ['Mod'],
+      ['Shift', 'Mod'],
+    ]);
   });
 });
 

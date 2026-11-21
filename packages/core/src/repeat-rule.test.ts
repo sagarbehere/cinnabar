@@ -13,31 +13,90 @@ describe('the closed rule set', () => {
     const dailyDays: RepeatRule = { freq: 'daily', interval: 1, days: ['MO'], end: never };
     // @ts-expect-error an end is a count or a date, not both
     const both: RepeatRule = { freq: 'daily', interval: 1, end: { kind: 'count', count: 5, date: '2026-12-31' } };
-    // @ts-expect-error a monthly rule is on days of the month or on one weekday, not both
-    const mixed: RepeatRule = { freq: 'monthly', interval: 1, on: { kind: 'days', days: [1], nth: 2, weekday: 'TU' }, end: never };
-    // @ts-expect-error an ordinal weekday is 1st to 5th or the last
-    const sixth: RepeatRule = { freq: 'monthly', interval: 1, on: { kind: 'weekday', nth: 6, weekday: 'TU' }, end: never };
+    const mixed: RepeatRule = {
+      freq: 'monthly',
+      interval: 1,
+      // @ts-expect-error a monthly rule is on days of the month or on one weekday, not both
+      on: { kind: 'days', days: [1], nth: 2, weekday: 'TU' },
+      end: never,
+    };
+    const sixth: RepeatRule = {
+      freq: 'monthly',
+      interval: 1,
+      // @ts-expect-error an ordinal weekday is 1st to 5th or the last
+      on: { kind: 'weekday', nth: 6, weekday: 'TU' },
+      end: never,
+    };
     expect([noDays, dailyDays, both, mixed, sixth]).toHaveLength(5);
   });
 
   it.each<[string, RepeatRule]>([
     ['FREQ=DAILY', { freq: 'daily', interval: 1, end: never }],
     ['FREQ=DAILY;INTERVAL=3', { freq: 'daily', interval: 3, end: never }],
-    ['FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE', { freq: 'weekly', interval: 1, weekStart: 'MO', days: ['MO', 'WE'], end: never }],
-    ['FREQ=WEEKLY;WKST=SU;BYDAY=SU,WE', { freq: 'weekly', interval: 1, weekStart: 'SU', days: ['SU', 'WE'], end: never }],
-    ['FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=TU', { freq: 'weekly', interval: 2, weekStart: 'MO', days: ['TU'], end: never }],
-    ['FREQ=MONTHLY;BYMONTHDAY=15,-1', { freq: 'monthly', interval: 1, on: { kind: 'days', days: [15, -1] }, end: never }],
-    ['FREQ=MONTHLY;BYDAY=-1FR', { freq: 'monthly', interval: 1, on: { kind: 'weekday', nth: -1, weekday: 'FR' }, end: never }],
-    ['FREQ=MONTHLY;INTERVAL=3;BYDAY=2TU', { freq: 'monthly', interval: 3, on: { kind: 'weekday', nth: 2, weekday: 'TU' }, end: never }],
-    ['FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=3', { freq: 'yearly', interval: 1, month: 3, on: { kind: 'day', day: 3 }, end: never }],
-    ['FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29', { freq: 'yearly', interval: 4, month: 2, on: { kind: 'day', day: 29 }, end: never }],
+    [
+      'FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE',
+      { freq: 'weekly', interval: 1, weekStart: 'MO', days: ['MO', 'WE'], end: never },
+    ],
+    [
+      'FREQ=WEEKLY;WKST=SU;BYDAY=SU,WE',
+      { freq: 'weekly', interval: 1, weekStart: 'SU', days: ['SU', 'WE'], end: never },
+    ],
+    [
+      'FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=TU',
+      { freq: 'weekly', interval: 2, weekStart: 'MO', days: ['TU'], end: never },
+    ],
+    [
+      'FREQ=MONTHLY;BYMONTHDAY=15,-1',
+      { freq: 'monthly', interval: 1, on: { kind: 'days', days: [15, -1] }, end: never },
+    ],
+    [
+      'FREQ=MONTHLY;BYDAY=-1FR',
+      { freq: 'monthly', interval: 1, on: { kind: 'weekday', nth: -1, weekday: 'FR' }, end: never },
+    ],
+    [
+      'FREQ=MONTHLY;INTERVAL=3;BYDAY=2TU',
+      { freq: 'monthly', interval: 3, on: { kind: 'weekday', nth: 2, weekday: 'TU' }, end: never },
+    ],
+    [
+      'FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=3',
+      { freq: 'yearly', interval: 1, month: 3, on: { kind: 'day', day: 3 }, end: never },
+    ],
+    [
+      'FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29',
+      { freq: 'yearly', interval: 4, month: 2, on: { kind: 'day', day: 29 }, end: never },
+    ],
     // ADR 210: a numbered workday, its days Monday first; a numbered weekday of a month in the year
-    ['FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', { freq: 'monthly', interval: 1, on: { kind: 'workday', nth: -1, days: ['MO', 'TU', 'WE', 'TH', 'FR'] }, end: never }],
-    ['FREQ=MONTHLY;INTERVAL=2;BYDAY=MO,TU,WE,TH,SU;BYSETPOS=1', { freq: 'monthly', interval: 2, on: { kind: 'workday', nth: 1, days: ['MO', 'TU', 'WE', 'TH', 'SU'] }, end: never }],
-    ['FREQ=YEARLY;BYMONTH=11;BYDAY=4TH', { freq: 'yearly', interval: 1, month: 11, on: { kind: 'weekday', nth: 4, weekday: 'TH' }, end: never }],
-    ['FREQ=YEARLY;INTERVAL=2;BYMONTH=5;BYDAY=-1MO', { freq: 'yearly', interval: 2, month: 5, on: { kind: 'weekday', nth: -1, weekday: 'MO' }, end: never }],
+    [
+      'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
+      {
+        freq: 'monthly',
+        interval: 1,
+        on: { kind: 'workday', nth: -1, days: ['MO', 'TU', 'WE', 'TH', 'FR'] },
+        end: never,
+      },
+    ],
+    [
+      'FREQ=MONTHLY;INTERVAL=2;BYDAY=MO,TU,WE,TH,SU;BYSETPOS=1',
+      {
+        freq: 'monthly',
+        interval: 2,
+        on: { kind: 'workday', nth: 1, days: ['MO', 'TU', 'WE', 'TH', 'SU'] },
+        end: never,
+      },
+    ],
+    [
+      'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH',
+      { freq: 'yearly', interval: 1, month: 11, on: { kind: 'weekday', nth: 4, weekday: 'TH' }, end: never },
+    ],
+    [
+      'FREQ=YEARLY;INTERVAL=2;BYMONTH=5;BYDAY=-1MO',
+      { freq: 'yearly', interval: 2, month: 5, on: { kind: 'weekday', nth: -1, weekday: 'MO' }, end: never },
+    ],
     ['FREQ=DAILY;COUNT=5', { freq: 'daily', interval: 1, end: { kind: 'count', count: 5 } }],
-    ['FREQ=WEEKLY;WKST=MO;BYDAY=FR;UNTIL=20261231', { freq: 'weekly', interval: 1, weekStart: 'MO', days: ['FR'], end: { kind: 'until', date: '2026-12-31' } }],
+    [
+      'FREQ=WEEKLY;WKST=MO;BYDAY=FR;UNTIL=20261231',
+      { freq: 'weekly', interval: 1, weekStart: 'MO', days: ['FR'], end: { kind: 'until', date: '2026-12-31' } },
+    ],
   ])('[DATA-52] %s is read, and written back the same', (text, rule) => {
     expect(readRule(text)).toEqual(rule);
     expect(writeRule(rule)).toBe(text);

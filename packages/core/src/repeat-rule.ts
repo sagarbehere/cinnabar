@@ -51,14 +51,21 @@ export const REPEAT_MAX = 999;
 /** The last day each month can have (February's 29th included). */
 const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 /** [DATA-52] Whether `day` is a day `month` (1 to 12) can have. */
-export const dayInMonth = (month: number, day: number): boolean => Number.isInteger(month) && month >= 1 && month <= 12 && Number.isInteger(day) && day >= 1 && day <= (MONTH_DAYS[month - 1] as number);
+export const dayInMonth = (month: number, day: number): boolean =>
+  Number.isInteger(month) &&
+  month >= 1 &&
+  month <= 12 &&
+  Number.isInteger(day) &&
+  day >= 1 &&
+  day <= (MONTH_DAYS[month - 1] as number);
 
 /** R-409: a weekday's ISO number (1 = Monday … 7 = Sunday, as [DATA-27]'s week start counts) and its RFC 5545 code. */
 export const isoDayOf = (code: Weekday): number => WEEKDAYS.indexOf(code) + 1;
 /** The code of ISO weekday `isoDay` (1 to 7); undefined for any other number. */
 export const weekdayCode = (isoDay: number): Weekday | undefined => WEEKDAYS[isoDay - 1];
 /** How many days after `weekStart` weekday `code` falls in its week (0 to 6): a week's order, for the phrases and the engine alike. */
-export const placeInWeek = (code: Weekday, weekStart: Weekday): number => (isoDayOf(code) - isoDayOf(weekStart) + 7) % 7;
+export const placeInWeek = (code: Weekday, weekStart: Weekday): number =>
+  (isoDayOf(code) - isoDayOf(weekStart) + 7) % 7;
 
 /** [UI-102] The week's seven days in order from week start `weekStart` (an ISO weekday, [DATA-27]). */
 export const weekFrom = (weekStart: number): Weekday[] => inWeekOrder(WEEKDAYS, weekdayCode(weekStart) as Weekday);
@@ -97,7 +104,10 @@ function byParts(rule: RepeatRule): string[] {
       if (rule.on.kind === 'weekday') return [`BYDAY=${rule.on.nth}${rule.on.weekday}`];
       return [`BYDAY=${inWeekOrder(rule.on.days, 'MO').join(',')}`, `BYSETPOS=${rule.on.nth}`];
     case 'yearly':
-      return [`BYMONTH=${rule.month}`, rule.on.kind === 'day' ? `BYMONTHDAY=${rule.on.day}` : `BYDAY=${rule.on.nth}${rule.on.weekday}`];
+      return [
+        `BYMONTH=${rule.month}`,
+        rule.on.kind === 'day' ? `BYMONTHDAY=${rule.on.day}` : `BYDAY=${rule.on.nth}${rule.on.weekday}`,
+      ];
   }
 }
 
@@ -153,7 +163,8 @@ function ruleOf(parts: Map<string, string>): RepeatRule | undefined {
 function endOf(parts: Map<string, string>): RepeatEnd | undefined {
   const c = parts.get('COUNT');
   const u = parts.get('UNTIL');
-  if (c !== undefined) return u === undefined && count(c, REPEAT_MAX) !== undefined ? { kind: 'count', count: Number(c) } : undefined;
+  if (c !== undefined)
+    return u === undefined && count(c, REPEAT_MAX) !== undefined ? { kind: 'count', count: Number(c) } : undefined;
   if (u === undefined) return null;
   const m = /^(\d{4})(\d{2})(\d{2})$/.exec(u); // RFC 5545's DATE form, YYYYMMDD
   const date = m ? isoDate(Number(m[1]), Number(m[2]), Number(m[3])) : '';
@@ -188,13 +199,19 @@ function monthlyOf(parts: Map<string, string>, interval: number, end: RepeatEnd)
   if (setPos !== undefined) {
     const nth = (setPos === '-1' ? -1 : count(setPos, 5)) as Nth | undefined;
     const days = severalWeekdays(byDay);
-    return nth === undefined || !days ? undefined : { freq: 'monthly', interval, on: { kind: 'workday', nth, days }, end };
+    return nth === undefined || !days
+      ? undefined
+      : { freq: 'monthly', interval, on: { kind: 'workday', nth, days }, end };
   }
   if (byDay !== undefined) {
     const on = nthWeekdayOf(byDay);
     return on && { freq: 'monthly', interval, on: { kind: 'weekday', ...on }, end };
   }
-  const days = parts.get('BYMONTHDAY')?.split(',').map((d) => (d === '-1' ? -1 : count(d, 31))) ?? [];
+  const days =
+    parts
+      .get('BYMONTHDAY')
+      ?.split(',')
+      .map((d) => (d === '-1' ? -1 : count(d, 31))) ?? [];
   const [first, ...rest] = days;
   if (first === undefined || !rest.every((d): d is number => d !== undefined)) return undefined;
   return { freq: 'monthly', interval, on: { kind: 'days', days: [first, ...rest] }, end };
@@ -208,14 +225,17 @@ function yearlyOf(parts: Map<string, string>, interval: number, end: RepeatEnd):
     return on && { freq: 'yearly', interval, month, on: { kind: 'weekday', ...on }, end };
   }
   const day = count(parts.get('BYMONTHDAY'), 31);
-  return day !== undefined && dayInMonth(month, day) ? { freq: 'yearly', interval, month, on: { kind: 'day', day }, end } : undefined;
+  return day !== undefined && dayInMonth(month, day)
+    ? { freq: 'yearly', interval, month, on: { kind: 'day', day }, end }
+    : undefined;
 }
 
 /** [DATA-62] The Workdays when none is set: Monday to Friday. */
 export const DEFAULT_WORKDAYS: Weekdays = ['MO', 'TU', 'WE', 'TH', 'FR'];
 
 /** [DATA-62] Whether two sets of weekdays are the same days, whatever their order. */
-export const sameDays = (a: readonly Weekday[], b: readonly Weekday[]): boolean => inWeekOrder(a, 'MO').join(',') === inWeekOrder(b, 'MO').join(',');
+export const sameDays = (a: readonly Weekday[], b: readonly Weekday[]): boolean =>
+  inWeekOrder(a, 'MO').join(',') === inWeekOrder(b, 'MO').join(',');
 
 /**
  * [UI-102] R-423, D141: what a day gives a repeat, read once for the picker's suggestions and the builder's start: its
@@ -225,5 +245,11 @@ export const sameDays = (a: readonly Weekday[], b: readonly Weekday[]): boolean 
 export function dayParts(day: IsoDate): { weekday: Weekday; monthDay: number; nth: Nth; month: number; day: number } {
   const { m, day: date } = dateParts(day);
   const nth = Math.ceil(date / 7);
-  return { weekday: weekdayCode(weekday(day)) as Weekday, monthDay: dateParts(addDays(day, 1)).day === 1 ? -1 : date, nth: (nth === 5 ? -1 : nth) as Nth, month: m, day: date };
+  return {
+    weekday: weekdayCode(weekday(day)) as Weekday,
+    monthDay: dateParts(addDays(day, 1)).day === 1 ? -1 : date,
+    nth: (nth === 5 ? -1 : nth) as Nth,
+    month: m,
+    day: date,
+  };
 }

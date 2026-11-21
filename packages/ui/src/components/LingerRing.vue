@@ -13,7 +13,9 @@ const C = 2 * Math.PI * R;
       :key="startedAt ?? 'paused'"
       class="remaining"
       :class="{ running }"
-      cx="8" cy="8" :r="R"
+      cx="8"
+      cy="8"
+      :r="R"
       :stroke-dasharray="C"
       :style="{ animationDuration: `${durationMs}ms`, '--c': `${C}` }"
     />

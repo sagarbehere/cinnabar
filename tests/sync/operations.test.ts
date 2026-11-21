@@ -12,7 +12,8 @@ const SELF = 'tests/sync/operations.test.ts';
 
 /** The operations no two-replica test drives yet, each with its reason. A name leaves when a test covers it (the test below says so). */
 const EXEMPT: Readonly<Record<string, string>> = {
-  writeInForm: 'a building block of changePropertyType (driven concurrently) and the late-value repair, not an operation a command calls alone',
+  writeInForm:
+    'a building block of changePropertyType (driven concurrently) and the late-value repair, not an operation a command calls alone',
 };
 
 /**
@@ -37,13 +38,17 @@ function concurrentBlocks(source: string): string[] {
 const operations = async (): Promise<string[]> => (await coreOperations()).map((o) => o.name).sort();
 
 const driven = (names: readonly string[]): Set<string> => {
-  const text = globSync('tests/sync/*.test.ts', { cwd: REPO }).filter((f) => f !== SELF).flatMap((f) => concurrentBlocks(readFileSync(join(REPO, f), 'utf8'))).join('\n');
+  const text = globSync('tests/sync/*.test.ts', { cwd: REPO })
+    .filter((f) => f !== SELF)
+    .flatMap((f) => concurrentBlocks(readFileSync(join(REPO, f), 'utf8')))
+    .join('\n');
   return new Set(names.filter((n) => new RegExp(`(?<![\\w$.])${n}(?![\\w$])`).test(text)));
 };
 
 describe('every core operation under concurrent edits (§4 rule 10, ADR 134)', () => {
   it('reads a concurrently block to its closing parenthesis', () => {
-    const source = 'await sync.concurrently(async () => {\n  await runOp(mac, updateTask, { id });\n  f(g(x));\n});\nawait runOp(mac, deleteTasks, {});';
+    const source =
+      'await sync.concurrently(async () => {\n  await runOp(mac, updateTask, { id });\n  f(g(x));\n});\nawait runOp(mac, deleteTasks, {});';
     expect(concurrentBlocks(source)).toEqual(['async () => {\n  await runOp(mac, updateTask, { id });\n  f(g(x));\n}']);
   });
 
@@ -52,8 +57,14 @@ describe('every core operation under concurrent edits (§4 rule 10, ADR 134)', (
     expect(ops.length).toBeGreaterThan(30);
     const covered = driven(ops);
     const uncovered = ops.filter((n) => !covered.has(n));
-    expect(uncovered.filter((n) => !(n in EXEMPT)), 'an operation no two-replica test drives: drive it in tests/sync/, or exempt it with a reason').toEqual([]);
-    expect(Object.keys(EXEMPT).filter((n) => !uncovered.includes(n)), 'exempt, but driven (or gone): remove it from EXEMPT').toEqual([]);
+    expect(
+      uncovered.filter((n) => !(n in EXEMPT)),
+      'an operation no two-replica test drives: drive it in tests/sync/, or exempt it with a reason',
+    ).toEqual([]);
+    expect(
+      Object.keys(EXEMPT).filter((n) => !uncovered.includes(n)),
+      'exempt, but driven (or gone): remove it from EXEMPT',
+    ).toEqual([]);
     expect(Object.values(EXEMPT).every((reason) => reason.trim().length > 0)).toBe(true);
   });
 });

@@ -7,34 +7,82 @@ import { signaturesFor } from '../arch/scan';
 import { SIGNATURES } from '../arch/signatures';
 import { git } from './git';
 import { fullRunOutputs } from '../test-impact/paths';
-import { docsOnly, E2E_CODE_GLOBS, E2E_SPEC_GLOBS, REPO_ROOT, isSpecTest, PACKAGE_TESTS, specTestPaths, isCode, isTestCode, isTestFile, pathKind, TEST_CODE, TEST_CODE_PATTERN, TEST_GLOBS, UNIT_TEST_GLOBS, type PathKind } from './paths';
+import {
+  docsOnly,
+  E2E_CODE_GLOBS,
+  E2E_SPEC_GLOBS,
+  REPO_ROOT,
+  isSpecTest,
+  PACKAGE_TESTS,
+  specTestPaths,
+  isCode,
+  isTestCode,
+  isTestFile,
+  pathKind,
+  TEST_CODE,
+  TEST_CODE_PATTERN,
+  TEST_GLOBS,
+  UNIT_TEST_GLOBS,
+  type PathKind,
+} from './paths';
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
-    for (const p of ['packages/core/src/tasks.ts', 'packages/ui/src/components/Toast.vue', 'packages/ui/tokens.css', 'apps/app/src/store.ts', 'apps/app/index.html', 'apps/app/src-tauri/tauri.conf.json', 'apps/app/src-tauri/src/main.rs', 'apps/app/src-tauri/Cargo.toml', 'apps/app/src-tauri/build.rs', 'apps/app/src-tauri/gen/apple/cinnabar_iOS/Info.plist', 'apps/app/src-tauri/gen/apple/cinnabar_iOS/cinnabar_iOS.entitlements', 'apps/app/src-tauri/tauri.ios.conf.json',
+    for (const p of [
+      'packages/core/src/tasks.ts',
+      'packages/ui/src/components/Toast.vue',
+      'packages/ui/tokens.css',
+      'apps/app/src/store.ts',
+      'apps/app/index.html',
+      'apps/app/src-tauri/tauri.conf.json',
+      'apps/app/src-tauri/src/main.rs',
+      'apps/app/src-tauri/Cargo.toml',
+      'apps/app/src-tauri/build.rs',
+      'apps/app/src-tauri/gen/apple/cinnabar_iOS/Info.plist',
+      'apps/app/src-tauri/gen/apple/cinnabar_iOS/cinnabar_iOS.entitlements',
+      'apps/app/src-tauri/tauri.ios.conf.json',
       // Every file of a package's or app's source, whatever its kind: the filter grammar and its generated parser too (found 2026-10-16).
-      'packages/filter/src/grammar.peggy', 'packages/filter/src/generated/parser.js', 'packages/storage/src/schema.snapshot.json',
+      'packages/filter/src/grammar.peggy',
+      'packages/filter/src/generated/parser.js',
+      'packages/storage/src/schema.snapshot.json',
       // The seed runs in the app's dev build (ADR 123, Q58 (c)).
-      'packages/core/src/seed/build.ts']) {
+      'packages/core/src/seed/build.ts',
+    ]) {
       expect(isCode(p), p).toBe(true);
     }
   });
 
   it('not product code: tests, stories, scripts, docs, generated build output', () => {
-    for (const p of ['packages/core/src/tasks.test.ts', 'packages/ui/src/stories/Toast.story.vue', 'scripts/verify-fast.ts', 'tests/e2e/inbox.spec.ts', 'docs/spec/ui.md', 'apps/app/src-tauri/target/debug/x', 'apps/app/src-tauri/gen/schemas/desktop-schema.json']) {
+    for (const p of [
+      'packages/core/src/tasks.test.ts',
+      'packages/ui/src/stories/Toast.story.vue',
+      'scripts/verify-fast.ts',
+      'tests/e2e/inbox.spec.ts',
+      'docs/spec/ui.md',
+      'apps/app/src-tauri/target/debug/x',
+      'apps/app/src-tauri/gen/schemas/desktop-schema.json',
+    ]) {
       expect(isCode(p), p).toBe(false);
     }
     expect(isTestFile('tests/fixtures/dataset.ts')).toBe(true);
   });
 
   it('test helpers are test code to every tool, the seed product code to every tool (ADR 123, R-99)', () => {
-    const helpers = ['packages/core/src/testing.ts', 'packages/filter/src/testing.ts', 'packages/filter/src/arbitraries.ts', 'apps/app/src/state/testing.ts'];
+    const helpers = [
+      'packages/core/src/testing.ts',
+      'packages/filter/src/testing.ts',
+      'packages/filter/src/arbitraries.ts',
+      'apps/app/src/state/testing.ts',
+    ];
     const seed = 'packages/core/src/seed/fixture.ts';
     const includesTests = SIGNATURES.filter((x) => x.includeTests).map((x) => x.id);
     for (const p of helpers) {
       expect(isTestCode(p) && !isCode(p), p).toBe(true); // the spec rule and the review gate
       expect(picomatch.isMatch(p, TEST_CODE), p).toBe(true); // the signatures and the structural ESLint pass (eslint.arch.config.js imports TEST_CODE)
-      expect(signaturesFor(p, SIGNATURES).every((x) => includesTests.includes(x.id)), p).toBe(true);
+      expect(
+        signaturesFor(p, SIGNATURES).every((x) => includesTests.includes(x.id)),
+        p,
+      ).toBe(true);
     }
     expect(isCode(seed)).toBe(true);
     expect(isTestCode(seed)).toBe(false);
@@ -44,9 +92,21 @@ describe('path kinds (ADR 046)', () => {
   });
 
   it('no tool’s config writes the test-code list out again: each reads TEST_CODE (review F1 of 51ef624)', () => {
-    for (const config of ['eslint.config.js', 'eslint.arch.config.js', '.dependency-cruiser.cjs', '.dependency-cruiser.arch.mjs']) {
-      const code = readFileSync(join(REPO_ROOT, config), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|comment:)/.test(l)).join('\n');
-      expect(code, config).not.toMatch(/testing\\{0,2}\.ts|arbitraries|\.story\\{0,2}\.vue|'\*\*\/stories|\.spec\.ts'|'tests\/\*\*/); // TEST_FILES too (R-224)
+    for (const config of [
+      'eslint.config.js',
+      'eslint.arch.config.js',
+      '.dependency-cruiser.cjs',
+      '.dependency-cruiser.arch.mjs',
+    ]) {
+      // Without its comments and dependency-cruiser's `comment:` texts, which the formatter may put on the line after.
+      const code = readFileSync(join(REPO_ROOT, config), 'utf8')
+        .replace(/\bcomment:\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g, "comment: ''")
+        .split('\n')
+        .filter((l) => !/^\s*(\/\/|\*)/.test(l))
+        .join('\n');
+      expect(code, config).not.toMatch(
+        /testing\\{0,2}\.ts|arbitraries|\.story\\{0,2}\.vue|'\*\*\/stories|\.spec\.ts'|'tests\/\*\*/,
+      ); // TEST_FILES too (R-224)
     }
   });
 
@@ -63,41 +123,74 @@ describe('path kinds (ADR 046)', () => {
     const uncommented = (text: string) => text.split('\n').filter((l) => !/^\s*(\/\/|\/?\*)/.test(l));
     // A scope names test code, stories or end-to-end specs only through TEST_CODE, TEST_FILES, STORIES, E2E_SPEC_GLOB, E2E_HELPER_GLOB.
     // Every file that holds signatures (review F1 of 0dbbca8: the ones over test code moved to their own file), each read.
-    const scopesOf = (f: string) => uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')).filter((l) => /\bscope:/.test(l));
-    const signatureFiles = fg.sync('scripts/arch/*.ts', { cwd: REPO_ROOT, ignore: ['**/*.test.ts'] }).filter((f) => /: Signature\[\] = \[/.test(readFileSync(join(REPO_ROOT, f), 'utf8')));
-    expect(signatureFiles.sort()).toEqual(['scripts/arch/command-signatures.ts', 'scripts/arch/date-signatures.ts', 'scripts/arch/property-signatures.ts', 'scripts/arch/signatures.ts', 'scripts/arch/test-signatures.ts']);
+    const scopesOf = (f: string) =>
+      uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')).filter((l) => /\bscope:/.test(l));
+    const signatureFiles = fg
+      .sync('scripts/arch/*.ts', { cwd: REPO_ROOT, ignore: ['**/*.test.ts'] })
+      .filter((f) => /: Signature\[\] = \[/.test(readFileSync(join(REPO_ROOT, f), 'utf8')));
+    expect(signatureFiles.sort()).toEqual([
+      'scripts/arch/command-signatures.ts',
+      'scripts/arch/date-signatures.ts',
+      'scripts/arch/property-signatures.ts',
+      'scripts/arch/signatures.ts',
+      'scripts/arch/test-signatures.ts',
+    ]);
     for (const f of signatureFiles) expect(scopesOf(f).length, f).toBeGreaterThan(5);
     const scopes = signatureFiles.flatMap(scopesOf);
-    for (const l of scopes) expect(l.replace(/^.*?\bscope:/, '').replace(/\ballowed:.*$/, '')).not.toMatch(/\.test\.ts|testing\.ts|arbitraries|stories|tests\/e2e|'tests\/\*\*/); // TESTS_TS too (R-224)
+    for (const l of scopes)
+      expect(l.replace(/^.*?\bscope:/, '').replace(/\ballowed:.*$/, '')).not.toMatch(
+        /\.test\.ts|testing\.ts|arbitraries|stories|tests\/e2e|'tests\/\*\*/,
+      ); // TESTS_TS too (R-224)
     // A script or a test of the integration or sync tiers tells test code, specs and the e2e folder through paths.ts, not
     // by suffix or a written folder (fixture.test.ts's walk, operations.test.ts's filter, e2e-only.ts's folder did).
-    const byHand = /endsWith\('(\.test\.ts|\.spec\.ts|\/testing\.ts)'\)|includes\('\/(seed|testing)\/?'\)|['`]tests\/e2e\/?['`]/;
-    const files = fg.sync(['scripts/**/*.{ts,mjs}', 'tests/integration/*.test.ts', 'tests/sync/*.test.ts', ...PACKAGE_TESTS], { cwd: REPO_ROOT, ignore: ['scripts/**/*.test.ts', 'scripts/lib/paths.ts'] });
+    const byHand =
+      /endsWith\('(\.test\.ts|\.spec\.ts|\/testing\.ts)'\)|includes\('\/(seed|testing)\/?'\)|['`]tests\/e2e\/?['`]/;
+    const files = fg.sync(
+      ['scripts/**/*.{ts,mjs}', 'tests/integration/*.test.ts', 'tests/sync/*.test.ts', ...PACKAGE_TESTS],
+      { cwd: REPO_ROOT, ignore: ['scripts/**/*.test.ts', 'scripts/lib/paths.ts'] },
+    );
     expect(files.length).toBeGreaterThan(50);
-    for (const f of files) expect(uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')).join('\n'), f).not.toMatch(byHand);
+    for (const f of files)
+      expect(uncommented(readFileSync(join(REPO_ROOT, f), 'utf8')).join('\n'), f).not.toMatch(byHand);
   });
-
 });
 
 describe('what a path is (ADR 048, Q23; ADR 205)', () => {
   it('docs/spec is the spec, the rest of docs/ documentation, everything else other', () => {
     const cases: [string, PathKind][] = [
-      ['docs/progress.md', 'docs'], ['docs/spec/ui.md', 'spec'], ['docs/generated/fields.md', 'docs'], ['docs/adr/205-x.md', 'docs'],
-      ['apps/app/src/store.ts', 'other'], ['tests/e2e/inbox.spec.ts', 'other'], ['CLAUDE.md', 'other'], ['packages/ui/tokens.css', 'other'], ['somewhere/docs/x.md', 'other'],
+      ['docs/progress.md', 'docs'],
+      ['docs/spec/ui.md', 'spec'],
+      ['docs/generated/fields.md', 'docs'],
+      ['docs/adr/205-x.md', 'docs'],
+      ['apps/app/src/store.ts', 'other'],
+      ['tests/e2e/inbox.spec.ts', 'other'],
+      ['CLAUDE.md', 'other'],
+      ['packages/ui/tokens.css', 'other'],
+      ['somewhere/docs/x.md', 'other'],
     ];
     for (const [p, kind] of cases) expect(pathKind(p), p).toBe(kind);
   });
 
   it('every TypeScript file under tests/ is in a project npm run typecheck checks (ADR 097)', () => {
-    const include = ['tsconfig.e2e.json', 'tsconfig.tests.json'].flatMap((f) => (JSON.parse(readFileSync(join(REPO_ROOT, f), 'utf8')) as { include: string[] }).include);
-    const files = git(['ls-files', '--cached', '--others', '--exclude-standard', 'tests'], { cwd: REPO_ROOT }).split('\n').filter((p) => p.endsWith('.ts'));
+    const include = ['tsconfig.e2e.json', 'tsconfig.tests.json'].flatMap(
+      (f) => (JSON.parse(readFileSync(join(REPO_ROOT, f), 'utf8')) as { include: string[] }).include,
+    );
+    const files = git(['ls-files', '--cached', '--others', '--exclude-standard', 'tests'], { cwd: REPO_ROOT })
+      .split('\n')
+      .filter((p) => p.endsWith('.ts'));
     expect(files.length).toBeGreaterThan(50);
     expect(files.filter((p) => !include.some((glob) => matchesGlob(p, glob)))).toEqual([]);
   });
 
   it('git ignores everything a full run writes into its checkout, so none of it reads as a change there (ADR 078 traces, 2026-10-12)', () => {
     const o = fullRunOutputs('2c2d8bf0123');
-    for (const p of [o.log, o.stepLog('test:evolu'), o.e2eJson, o.visualJson, `${o.traces}/2c2d8bf/webkit-trash.spec.ts-41.zip`]) {
+    for (const p of [
+      o.log,
+      o.stepLog('test:evolu'),
+      o.e2eJson,
+      o.visualJson,
+      `${o.traces}/2c2d8bf/webkit-trash.spec.ts-41.zip`,
+    ]) {
       expect(git(['check-ignore', '--no-index', p], { allowFail: true }), p).toBe(p);
     }
   });
@@ -114,14 +207,23 @@ const REPO = REPO_ROOT;
 
 describe('test globs (R-41)', () => {
   it('a test run only by hand counts for no spec ID; one a run checks does (R-201)', () => {
-    expect([isSpecTest('tests/chaos/browsers.spec.ts'), isSpecTest('tests/chaos/replicas.test.ts'), isSpecTest('tests/e2e/sync-status.spec.ts'), isSpecTest('scripts/lib/paths.test.ts')]).toEqual([false, true, true, false]);
+    expect([
+      isSpecTest('tests/chaos/browsers.spec.ts'),
+      isSpecTest('tests/chaos/replicas.test.ts'),
+      isSpecTest('tests/e2e/sync-status.spec.ts'),
+      isSpecTest('scripts/lib/paths.test.ts'),
+    ]).toEqual([false, true, true, false]);
     const listed = specTestPaths(REPO);
-    expect([listed.includes('tests/chaos/browsers.spec.ts'), listed.includes('tests/e2e/sync-status.spec.ts')]).toEqual([false, true]);
+    expect([listed.includes('tests/chaos/browsers.spec.ts'), listed.includes('tests/e2e/sync-status.spec.ts')]).toEqual(
+      [false, true],
+    );
     expect(listed.every(isSpecTest)).toBe(true);
   });
 
   it('Vitest runs every unit test that spec IDs count, so none is linked but never run', () => {
-    const unitPatterns = TEST_GLOBS.flatMap((g) => (g.endsWith('.{test,spec}.ts') ? [g.replace('.{test,spec}.ts', '.test.ts')] : g.endsWith('.test.ts') ? [g] : []));
+    const unitPatterns = TEST_GLOBS.flatMap((g) =>
+      g.endsWith('.{test,spec}.ts') ? [g.replace('.{test,spec}.ts', '.test.ts')] : g.endsWith('.test.ts') ? [g] : [],
+    );
     for (const g of unitPatterns) expect(UNIT_TEST_GLOBS, g).toContain(g);
   });
 });

@@ -7,7 +7,9 @@ import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { ruleCheck, screenTitle, sidebar, viewEditor, editViewByMenu } from './support/landmarks';
 
 test.describe('view editor', () => {
-  test('[CMD-51] ⌘⏎ saves wherever the focus is while the editor is shown, after a click on plain text too', async ({ app: page }) => {
+  test('[CMD-51] ⌘⏎ saves wherever the focus is while the editor is shown, after a click on plain text too', async ({
+    app: page,
+  }) => {
     const editor = viewEditor(page);
     await page.getByRole('button', { name: /^Upcoming/ }).click();
     await editViewByMenu(page);
@@ -19,7 +21,9 @@ test.describe('view editor', () => {
     await expect(screenTitle(page)).toHaveText('Soon');
   });
 
-  test('[VIEW-16] the editor’s "Pin to sidebar" switch takes the view out of the sidebar on Save, and puts it back', async ({ app: page }) => {
+  test('[VIEW-16] the editor’s "Pin to sidebar" switch takes the view out of the sidebar on Save, and puts it back', async ({
+    app: page,
+  }) => {
     const views = sidebar(page);
     const editor = viewEditor(page);
     const pin = editor.getByRole('switch', { name: 'Pin to sidebar' });
@@ -38,7 +42,9 @@ test.describe('view editor', () => {
     await expect(views.getByRole('button', { name: /^Upcoming/ })).toBeVisible();
   });
 
-  test('[VIEW-21] the editor\'s "Show count in sidebar" puts a built-in view\'s count in the sidebar on Save', async ({ app: page }) => {
+  test('[VIEW-21] the editor\'s "Show count in sidebar" puts a built-in view\'s count in the sidebar on Save', async ({
+    app: page,
+  }) => {
     const views = sidebar(page);
     const editor = viewEditor(page);
     const upcoming = views.getByRole('button', { name: /^Upcoming/ });
@@ -55,7 +61,9 @@ test.describe('view editor', () => {
     await expect(upcoming.locator('.count')).toHaveText(/^\d+$/);
   });
 
-  test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({ app: page }) => {
+  test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({
+    app: page,
+  }) => {
     await page.getByRole('button', { name: /^Upcoming/ }).click();
     await editViewByMenu(page);
     const editor = viewEditor(page);
@@ -65,7 +73,10 @@ test.describe('view editor', () => {
     // Builder: one row per condition, the text shown underneath.
     const asText = editor.getByRole('region', { name: 'As text' });
     await expect(asText).toContainText('do > today');
-    const fields = () => editor.getByRole('combobox', { name: 'Field' }).evaluateAll((els) => els.map((e) => (e as HTMLSelectElement).value));
+    const fields = () =>
+      editor
+        .getByRole('combobox', { name: 'Field' })
+        .evaluateAll((els) => els.map((e) => (e as HTMLSelectElement).value));
     await expect.poll(fields).toEqual(expect.arrayContaining(['status', 'do_date']));
 
     // Sections: layout (board and calendar later), display, rules, preview.
@@ -74,11 +85,15 @@ test.describe('view editor', () => {
     await expect(editor.getByRole('combobox', { name: 'Hierarchy' })).toBeVisible();
     // Custom properties are in the sort list by name (the key is what's stored).
     await editor.getByRole('button', { name: '+ Sort' }).click();
-    await expect(editor.getByRole('combobox', { name: 'Sort 1' }).locator('option', { hasText: 'Waiting on' })).toHaveCount(1);
+    await expect(
+      editor.getByRole('combobox', { name: 'Sort 1' }).locator('option', { hasText: 'Waiting on' }),
+    ).toHaveCount(1);
     await editor.getByRole('button', { name: 'Remove sort 1' }).click();
     await expect(editor.getByRole('combobox', { name: 'Completed subtasks' })).toHaveCount(0); // removed (ADR 023)
     await expect(editor.getByRole('region', { name: 'Live preview' })).toContainText(/\d+ tasks/);
-    await expect(editor.getByRole('region', { name: 'Drop rules' })).toContainText('A task changed by these rules will match this view.'); // Upcoming's rule is explicit (do → tomorrow)
+    await expect(editor.getByRole('region', { name: 'Drop rules' })).toContainText(
+      'A task changed by these rules will match this view.',
+    ); // Upcoming's rule is explicit (do → tomorrow)
 
     // Text: add a condition; the Builder shows it as a new row.
     await editor.getByRole('tab', { name: 'Text' }).click();
@@ -101,7 +116,9 @@ test.describe('view editor', () => {
     await expect(page.getByTitle(/^Filter:.*#work/)).toBeVisible();
   });
 
-  test('[UI-21] [SYNC-03] a change from another device while the editor is open updates its preview (ADR 099)', async ({ app: page }) => {
+  test('[UI-21] [SYNC-03] a change from another device while the editor is open updates its preview (ADR 099)', async ({
+    app: page,
+  }) => {
     await page.getByRole('button', { name: 'New view' }).click(); // no rules: nothing else re-reads the schema
     const editor = viewEditor(page, 'new');
     await editor.getByRole('tab', { name: 'Text' }).click();
@@ -112,7 +129,9 @@ test.describe('view editor', () => {
     await expect(preview).toContainText('1 task');
   });
 
-  test('[UI-20] [UI-41] [FILT-19] no SQL tab; Show SQL reveals the compiled SQL; sql:"…" in the text mixes with relative dates', async ({ app: page }) => {
+  test('[UI-20] [UI-41] [FILT-19] no SQL tab; Show SQL reveals the compiled SQL; sql:"…" in the text mixes with relative dates', async ({
+    app: page,
+  }) => {
     await page.keyboard.press('/');
     const editor = viewEditor(page);
     const text = editor.getByRole('textbox', { name: 'Filter text' });
@@ -122,7 +141,7 @@ test.describe('view editor', () => {
     // [UI-41] Show SQL: read-only, today's date filled in.
     await expect(editor.getByLabel('Compiled SQL')).toHaveCount(0);
     await editor.getByRole('button', { name: 'Show SQL' }).click();
-    await expect(editor.getByLabel('Compiled SQL')).toContainText("\"do_date\" < '2026-09-28'"); // do <= today, today being 27 Sep
+    await expect(editor.getByLabel('Compiled SQL')).toContainText('"do_date" < \'2026-09-28\''); // do <= today, today being 27 Sep
     await expect(editor.getByLabel('Compiled SQL')).not.toHaveAttribute('contenteditable', /./);
 
     // Raw SQL goes in the text, beside ordinary conditions; a bad fragment is refused ([FILT-18]).
@@ -143,7 +162,8 @@ test.describe('view editor', () => {
     await expect(page.getByTitle(/^Filter:/)).toHaveAttribute('title', /do ≤ today · sql:"length\(title\) > 20/);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     // Every match has a long title (dimmed parents are only context, [FILT-14]).
-    for (const t of await page.locator('[role=treeitem]:not(.dimmed) .title').allInnerTexts()) expect(t.length, t).toBeGreaterThan(20);
+    for (const t of await page.locator('[role=treeitem]:not(.dimmed) .title').allInnerTexts())
+      expect(t.length, t).toBeGreaterThan(20);
   });
 
   test('[VIEW-05] [DROP-08] a new view: its rules are checked, and it lands in the sidebar', async ({ app: page }) => {
@@ -172,7 +192,9 @@ test.describe('view editor', () => {
     await expect(sidebar(page).getByText('Deep work')).toBeVisible();
   });
 
-  test('[UI-97] a value box for tags or options offers matches as you type; Enter keeps a new tag as typed', async ({ app: page }) => {
+  test('[UI-97] a value box for tags or options offers matches as you type; Enter keeps a new tag as typed', async ({
+    app: page,
+  }) => {
     await page.getByRole('button', { name: /^Upcoming/ }).click();
     await editViewByMenu(page);
     const editor = viewEditor(page);
@@ -240,7 +262,9 @@ test.describe('view editor', () => {
     await expect(editor).toBeHidden();
   });
 
-  test('[DROP-08] a pinned task’s view: the inferred rule names the parent by title and fits its box', async ({ app: page }) => {
+  test('[DROP-08] a pinned task’s view: the inferred rule names the parent by title and fits its box', async ({
+    app: page,
+  }) => {
     await page.getByRole('treeitem').filter({ hasText: 'Send invoice' }).first().click({ button: 'right' });
     await page.getByRole('menu', { name: 'Task actions' }).getByRole('menuitem', { name: 'Pin as view' }).click();
     await pickerOpen(page, 'Pin as view');
@@ -255,7 +279,10 @@ test.describe('view editor', () => {
     await expect(ruleCheck(rules)).not.toContainText('nothing can be inferred');
     // A long value ends in "…" inside its box instead of running over the "inferred" tag.
     await expect(pills.last()).toHaveCSS('text-overflow', 'ellipsis');
-    const [value, tag] = await Promise.all([pills.last().boundingBox(), rules.locator('.rule').first().locator('.tag').boundingBox()]);
+    const [value, tag] = await Promise.all([
+      pills.last().boundingBox(),
+      rules.locator('.rule').first().locator('.tag').boundingBox(),
+    ]);
     expect((value?.x ?? 0) + (value?.width ?? 0)).toBeLessThanOrEqual(tag?.x ?? 0);
   });
 

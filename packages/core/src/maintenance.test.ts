@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { seedThenRepair, createTestCore, storedRows, writtenElsewhere, runOp } from './testing';
-import { maintenance, MAX_REPAIR_PASSES, NO_REPAIRS, repairToast, repeatPasses, type MaintenanceReport } from './maintenance';
+import {
+  maintenance,
+  MAX_REPAIR_PASSES,
+  NO_REPAIRS,
+  repairToast,
+  repeatPasses,
+  type MaintenanceReport,
+} from './maintenance';
 import { REPAIR_DEVICE } from './app-info';
 import { getView, loadViews, seedNewAccount } from './views';
 import { createView } from './operations/views';
@@ -12,8 +19,14 @@ describe('maintenance (ADR 057)', () => {
     const parent = await t.task({ title: 'Home' });
     await t.task({ title: 'Fix the gutter', parentId: parent });
     let writes = 0;
-    // arch-exception(test-storage): it counts maintenance()'s writes through the storage it is given; it writes nothing itself.
-    const counted = { ...t.ctx, storage: { ...t.storage, mutate: (...a: Parameters<typeof t.storage.mutate>) => (writes++, t.storage.mutate(...a)) } };
+    const counted = {
+      ...t.ctx,
+      storage: {
+        ...t.storage,
+        // arch-exception(test-storage): it counts maintenance()'s writes through the storage it is given; it writes nothing itself.
+        mutate: (...a: Parameters<typeof t.storage.mutate>) => (writes++, t.storage.mutate(...a)),
+      },
+    };
     expect(await maintenance(counted)).toEqual(NO_REPAIRS);
     expect(writes).toBe(0);
   });
@@ -56,7 +69,8 @@ describe('maintenance (ADR 057)', () => {
     const a = await t.task({ title: 'a' });
     const b = await t.task({ title: 'b', parentId: a });
     const deletedAt = t.ctx.clock.now();
-    await writtenElsewhere(t, [ // as two devices' moves and a deletion merge
+    await writtenElsewhere(t, [
+      // as two devices' moves and a deletion merge
       { table: 'task', id: a, values: { parent_id: b, isDeleted: 1, deleted_at: deletedAt } },
       { table: 'task', id: b, values: { isDeleted: 1, deleted_at: deletedAt } },
     ]);
@@ -83,9 +97,11 @@ describe('maintenance (ADR 057)', () => {
       expect(rows.get(lo!)?.parent_id).toBeNull();
       // the lowest live: it stays, at the top level, named by the toast; the lowest in the Trash: the live one is under a deleted parent, so [TREE-18] sends it there too
       expect(rows.get(live)?.isDeleted ?? 0).toBe(lowestLive ? 0 : 1);
-      expect(repairToast(repaired)).toBe(lowestLive
-        ? `Moved “${title(live)}” to the top level to fix a conflict between devices.`
-        : `“${title(live)}” was added to “${title(trashed)}” on another device after it was deleted. It’s in the Trash with it.`);
+      expect(repairToast(repaired)).toBe(
+        lowestLive
+          ? `Moved “${title(live)}” to the top level to fix a conflict between devices.`
+          : `“${title(live)}” was added to “${title(trashed)}” on another device after it was deleted. It’s in the Trash with it.`,
+      );
       expect((await maintenance(t.ctx)).cycles).toEqual([]);
     }
   });
@@ -118,6 +134,8 @@ describe('maintenance (ADR 057)', () => {
     const report = await repeatPasses(t.ctx, async () => (ran++, { ...NO_REPAIRS, lifecycleMixes: ['a'] }));
     expect(ran).toBe(MAX_REPAIR_PASSES);
     expect(report.lifecycleMixes).toHaveLength(MAX_REPAIR_PASSES);
-    expect(t.warnings).toEqual([`Repairs still writing after ${MAX_REPAIR_PASSES} passes: one may be undoing another's work.`]);
+    expect(t.warnings).toEqual([
+      `Repairs still writing after ${MAX_REPAIR_PASSES} passes: one may be undoing another's work.`,
+    ]);
   });
 });

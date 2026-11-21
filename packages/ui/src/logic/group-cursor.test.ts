@@ -5,18 +5,49 @@ import { describe, expect, it } from 'vitest';
 import { besideGroup, firstOfGroup, foldedGroupAbove } from './group-cursor';
 import { buildRows, headingRole, type ListRow } from './rows';
 
-const at = (id: string, groupValue: string | null, matched = true): OutlineItem => ({ id, depth: 0, matched, dimmed: !matched, groupValue });
-const groupOptions = [{ id: 'p1', label: 'P1' }, { id: 'p2', label: 'P2' }, { id: 'p3', label: 'P3' }];
-const base = { collapsed: new Set<string>(), titleOf: (id: string) => id, today: FIXTURE_TODAY, groupBy: { by: 'field' as const, field: asPropKey('priority') }, groupOptions };
+const at = (id: string, groupValue: string | null, matched = true): OutlineItem => ({
+  id,
+  depth: 0,
+  matched,
+  dimmed: !matched,
+  groupValue,
+});
+const groupOptions = [
+  { id: 'p1', label: 'P1' },
+  { id: 'p2', label: 'P2' },
+  { id: 'p3', label: 'P3' },
+];
+const base = {
+  collapsed: new Set<string>(),
+  titleOf: (id: string) => id,
+  today: FIXTURE_TODAY,
+  groupBy: { by: 'field' as const, field: asPropKey('priority') },
+  groupOptions,
+};
 /** P1: a, b; P2: c (folded when asked); P3: d; "No value": e. */
 const rows = (folded: readonly string[] = []): ListRow[] =>
-  buildRows([at('a', 'p1'), at('b', 'p1'), at('c', 'p2'), at('d', 'p3'), at('e', null)], { ...base, groupFolded: (g) => folded.includes(g) });
+  buildRows([at('a', 'p1'), at('b', 'p1'), at('c', 'p2'), at('d', 'p3'), at('e', null)], {
+    ...base,
+    groupFolded: (g) => folded.includes(g),
+  });
 const key = (r: ListRow | undefined) => (r?.kind === 'task' ? r.key : undefined);
 
 describe('moving by groups (ADR 212’s amendment (b))', () => {
   it('[UI-43] [CMD-55] a group’s heading shows core’s count; folded, its rows aren’t drawn and its heading and count stay', () => {
-    const drawn = buildRows([at('parent', 'p1', false), at('a', 'p1'), at('b', 'p1'), at('c', 'p2')], { ...base, groupFolded: (g) => g === 'p1', groupCounts: { p1: 2, p2: 1 } }); // core's counts (R-504)
-    expect(drawn.map((r) => (r.kind === 'group' ? `# ${r.title} · ${r.count}${r.folded ? ' (folded)' : ''}` : r.kind === 'task' ? r.id : r.title))).toEqual(['# P1 · 2 (folded)', '# P2 · 1', 'c']);
+    const drawn = buildRows([at('parent', 'p1', false), at('a', 'p1'), at('b', 'p1'), at('c', 'p2')], {
+      ...base,
+      groupFolded: (g) => g === 'p1',
+      groupCounts: { p1: 2, p2: 1 },
+    }); // core's counts (R-504)
+    expect(
+      drawn.map((r) =>
+        r.kind === 'group'
+          ? `# ${r.title} · ${r.count}${r.folded ? ' (folded)' : ''}`
+          : r.kind === 'task'
+            ? r.id
+            : r.title,
+      ),
+    ).toEqual(['# P1 · 2 (folded)', '# P2 · 1', 'c']);
   });
 
   it('[UI-30] point 6: a group’s heading is a heading at level 2; the “At a time” section’s is presentation', () => {

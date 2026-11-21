@@ -31,7 +31,10 @@ export function writtenFlags(flags: { task: Row; props: [PropId, SqlValue][] }):
     const read = typeof v === 'string' ? parsedJson(v) : null;
     return typeof read?.value === 'boolean' ? read.value : null;
   };
-  return { task: Object.fromEntries(Object.entries(flags.task).map(([f, v]) => [f, column(v as SqlValue)])), props: new Map(flags.props.map(([p, v]) => [p, json(v)])) };
+  return {
+    task: Object.fromEntries(Object.entries(flags.task).map(([f, v]) => [f, column(v as SqlValue)])),
+    props: new Map(flags.props.map(([p, v]) => [p, json(v)])),
+  };
 }
 
 /**
@@ -50,16 +53,24 @@ async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: InheritableF
  * (R-09d). One walk per `IN_CHUNK` tasks for every field (B-104: a walk per task and field, 1,365 queries for 331 tasks
  * dropped on the top level).
  */
-export async function inheritedValuesOf(ctx: CoreContext, ids: readonly string[], owns: readonly string[]): Promise<Map<string, SqlValue[]>> {
-  const rows = await inChunks(ids, (chunk, marks) => ctx.storage.query<Record<string, SqlValue>>({
-    sql: `WITH RECURSIVE ${walkUp('up', `SELECT id AS start, id FROM task WHERE id IN (${marks})`, taskIs('live', 't'))},
+export async function inheritedValuesOf(
+  ctx: CoreContext,
+  ids: readonly string[],
+  owns: readonly string[],
+): Promise<Map<string, SqlValue[]>> {
+  const rows = await inChunks(ids, (chunk, marks) =>
+    ctx.storage.query<Record<string, SqlValue>>({
+      sql: `WITH RECURSIVE ${walkUp('up', `SELECT id AS start, id FROM task WHERE id IN (${marks})`, taskIs('live', 't'))},
             rooted AS (SELECT DISTINCT u.start FROM up u JOIN task r ON r.id = u.id WHERE ${topLevel('r')})
           SELECT up.start AS start, up.depth AS depth${owns.map((own, i) => `, ${own} AS v${i}`).join('')}
           FROM up JOIN task t ON t.id = up.id
           WHERE up.depth = 0 OR up.start IN (SELECT start FROM rooted)`,
-    params: chunk,
-  }));
-  const nearest = new Map<string, { depth: number[]; v: SqlValue[] }>(ids.map((id) => [id, { depth: owns.map(() => Infinity), v: owns.map(() => null) }]));
+      params: chunk,
+    }),
+  );
+  const nearest = new Map<string, { depth: number[]; v: SqlValue[] }>(
+    ids.map((id) => [id, { depth: owns.map(() => Infinity), v: owns.map(() => null) }]),
+  );
   for (const r of rows) {
     const at = nearest.get(String(r.start))!; // the walk starts only at `ids`
     owns.forEach((_, i) => {
@@ -71,17 +82,27 @@ export async function inheritedValuesOf(ctx: CoreContext, ids: readonly string[]
 }
 
 /** [DATA-31] A built-in yes/no field's own column as stored: 1, 0, or null to inherit again (R-355: its one encoding). */
-export const flagColumn = (v: boolean | null | undefined): 1 | 0 | null => (v === null || v === undefined ? null : v ? 1 : 0);
+export const flagColumn = (v: boolean | null | undefined): 1 | 0 | null =>
+  v === null || v === undefined ? null : v ? 1 : 0;
 
 /**
  * The yes/no values a move writes: what [TREE-15] leaves (`rebasedFlagsOf`, read now), with the values the step
  * settled laid over it, each in its stored form (a column's 1, 0 or null; a property's value as JSON text).
  */
-export function settledOver(rebased: { task: Row; props: [PropId, SqlValue][] }, flags: SettledFlags | undefined): { task: Row; props: [PropId, SqlValue][] } {
+export function settledOver(
+  rebased: { task: Row; props: [PropId, SqlValue][] },
+  flags: SettledFlags | undefined,
+): { task: Row; props: [PropId, SqlValue][] } {
   if (!flags) return rebased;
   const task: Row = { ...rebased.task };
   for (const [f, v] of Object.entries(flags.task)) if (f in task) task[f] = flagColumn(v);
-  return { task, props: rebased.props.map(([p, v]) => [p, flags.props.has(p) ? (flags.props.get(p) == null ? null : JSON.stringify(flags.props.get(p))) : v]) };
+  return {
+    task,
+    props: rebased.props.map(([p, v]) => [
+      p,
+      flags.props.has(p) ? (flags.props.get(p) == null ? null : JSON.stringify(flags.props.get(p))) : v,
+    ]),
+  };
 }
 
 /**
@@ -90,12 +111,24 @@ export function settledOver(rebased: { task: Row; props: [PropId, SqlValue][] },
  * (OQ-17). For each of `ids` (B-103): under a parent every one the same, cleared; at the top level each its own, read
  * for every task and field in one walk per `IN_CHUNK` (B-104).
  */
-export async function rebasedFlagsOf(ctx: CoreContext, ids: readonly string[], parentId: string | null): Promise<Map<string, { task: Row; props: [PropId, SqlValue][] }>> {
+export async function rebasedFlagsOf(
+  ctx: CoreContext,
+  ids: readonly string[],
+  parentId: string | null,
+): Promise<Map<string, { task: Row; props: [PropId, SqlValue][] }>> {
   const { builtin, props } = await inheritedFlags(ctx);
-  const values = parentId === null ? await inheritedValuesOf(ctx, ids, [...builtin.map((f) => `t.${f}`), ...props.map((p) => storedPropValue(p, 't'))]) : null;
-  return new Map(ids.map((id) => {
-    const v = values?.get(id);
-    const task: Row = Object.fromEntries(builtin.map((f, i) => [f, v?.[i] ?? null]));
-    return [id, { task, props: props.map((p, i): [PropId, SqlValue] => [p, v?.[builtin.length + i] ?? null]) }];
-  }));
+  const values =
+    parentId === null
+      ? await inheritedValuesOf(ctx, ids, [
+          ...builtin.map((f) => `t.${f}`),
+          ...props.map((p) => storedPropValue(p, 't')),
+        ])
+      : null;
+  return new Map(
+    ids.map((id) => {
+      const v = values?.get(id);
+      const task: Row = Object.fromEntries(builtin.map((f, i) => [f, v?.[i] ?? null]));
+      return [id, { task, props: props.map((p, i): [PropId, SqlValue] => [p, v?.[builtin.length + i] ?? null]) }];
+    }),
+  );
 }

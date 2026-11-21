@@ -81,7 +81,12 @@ describe('the selection (ADR 112)', () => {
     await store.onViewContext(store.state.views.find((v) => v.name === 'Anytime')!.id);
     await store.idle();
     expect(store.testing.view.value?.name).toBe('Anytime');
-    expect([store.state.selection, store.state.activeId, store.state.anchor, store.state.quick]).toEqual([[], null, null, null]);
+    expect([store.state.selection, store.state.activeId, store.state.anchor, store.state.quick]).toEqual([
+      [],
+      null,
+      null,
+      null,
+    ]);
     expect(store.state.lingering.size).toBe(0);
     expect(await localState.get('lastView')).toBe(store.testing.view.value?.id);
   });

@@ -16,7 +16,10 @@ const FRAMEWORKS = ['BackgroundTasks', 'Foundation', 'UIKit', 'WebKit'];
 
 const sdk = (() => {
   try {
-    return execFileSync('xcrun', ['--sdk', 'iphoneos', '--show-sdk-path'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('xcrun', ['--sdk', 'iphoneos', '--show-sdk-path'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
   } catch {
     return null; // no Xcode (the Linux VPS): nothing to check against
   }
@@ -57,7 +60,12 @@ export function declaredSelectors(headers: string): Set<string> {
     const decl = m[2] ?? '';
     const block = /\(\s*\^\s*(\w+)\s*\)/.exec(decl)?.[1];
     // the name: a block's `(^name)`, or the last word outside parentheses that isn't a macro (API_AVAILABLE(…), NS_…)
-    const name = block ?? topLevelWords(decl).map((w) => w.word).filter((w) => !/^[A-Z][A-Z0-9_]+$/.test(w)).at(-1);
+    const name =
+      block ??
+      topLevelWords(decl)
+        .map((w) => w.word)
+        .filter((w) => !/^[A-Z][A-Z0-9_]+$/.test(w))
+        .at(-1);
     if (!name) continue;
     out.add(name);
     out.add(`set${name[0]!.toUpperCase()}${name.slice(1)}:`);
@@ -67,8 +75,14 @@ export function declaredSelectors(headers: string): Set<string> {
 
 describe('Objective-C messages sent by name (review F1 of 17360f9)', () => {
   it('reads a selector, whole, past paths and arguments', () => {
-    expect(selectorsIn('msg_send![&*task, setTaskCompletedWithSuccess: Bool::new(success)]')).toEqual(['setTaskCompletedWithSuccess:']);
-    expect(selectorsIn('msg_send![s, registerForTaskWithIdentifier: &*id, usingQueue: std::ptr::null_mut::<AnyObject>(), launchHandler: &*h]')).toEqual(['registerForTaskWithIdentifier:usingQueue:launchHandler:']);
+    expect(selectorsIn('msg_send![&*task, setTaskCompletedWithSuccess: Bool::new(success)]')).toEqual([
+      'setTaskCompletedWithSuccess:',
+    ]);
+    expect(
+      selectorsIn(
+        'msg_send![s, registerForTaskWithIdentifier: &*id, usingQueue: std::ptr::null_mut::<AnyObject>(), launchHandler: &*h]',
+      ),
+    ).toEqual(['registerForTaskWithIdentifier:usingQueue:launchHandler:']);
     expect(selectorsIn('msg_send![class, sharedScheduler]')).toEqual(['sharedScheduler']);
   });
 
@@ -84,18 +98,39 @@ describe('Objective-C messages sent by name (review F1 of 17360f9)', () => {
     ].join('\n');
     const declared = declaredSelectors(header);
     const has = (s: string) => declared.has(s);
-    expect(['registerForTaskWithIdentifier:usingQueue:launchHandler:', 'setTaskCompletedWithSuccess:', 'sharedScheduler', 'setExpirationHandler:', 'setAllowsBackForwardNavigationGestures:'].filter((s) => !has(s))).toEqual([]);
+    expect(
+      [
+        'registerForTaskWithIdentifier:usingQueue:launchHandler:',
+        'setTaskCompletedWithSuccess:',
+        'sharedScheduler',
+        'setExpirationHandler:',
+        'setAllowsBackForwardNavigationGestures:',
+      ].filter((s) => !has(s)),
+    ).toEqual([]);
     // a part dropped or swapped, a name only in a comment, and the bug that started it
-    expect(['registerForTaskWithIdentifier:launchHandler:', 'usingQueue:registerForTaskWithIdentifier:launchHandler:', 'commented:', 'setTaskCompleted:'].filter(has)).toEqual([]);
+    expect(
+      [
+        'registerForTaskWithIdentifier:launchHandler:',
+        'usingQueue:registerForTaskWithIdentifier:launchHandler:',
+        'commented:',
+        'setTaskCompleted:',
+      ].filter(has),
+    ).toEqual([]);
   });
 
   it.skipIf(sdk === null)('every selector the shell sends is declared in the iOS SDK’s headers', () => {
     const headers = FRAMEWORKS.flatMap((f) => {
       const dir = join(sdk!, 'System/Library/Frameworks', `${f}.framework/Headers`);
-      return readdirSync(dir).filter((n) => n.endsWith('.h')).map((n) => readFileSync(join(dir, n), 'utf8'));
-    }).concat(readFileSync(join(sdk!, 'usr/include/objc/NSObject.h'), 'utf8')).join('\n');
+      return readdirSync(dir)
+        .filter((n) => n.endsWith('.h'))
+        .map((n) => readFileSync(join(dir, n), 'utf8'));
+    })
+      .concat(readFileSync(join(sdk!, 'usr/include/objc/NSObject.h'), 'utf8'))
+      .join('\n');
     const declared = declaredSelectors(headers);
-    const sent = readdirSync(SRC).filter((n) => n.endsWith('.rs')).flatMap((n) => selectorsIn(readFileSync(join(SRC, n), 'utf8')));
+    const sent = readdirSync(SRC)
+      .filter((n) => n.endsWith('.rs'))
+      .flatMap((n) => selectorsIn(readFileSync(join(SRC, n), 'utf8')));
     expect(sent.length).toBeGreaterThan(5); // the scan found the shell's messages
     expect(sent.filter((s) => !declared.has(s))).toEqual([]);
     expect(declared.has('setTaskCompleted:')).toBe(false); // the wrong name is caught

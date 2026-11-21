@@ -26,13 +26,49 @@ const emit = defineEmits<{
   <ol class="options">
     <li v-for="(o, i) in options" :key="o.id" class="option">
       <span class="order">
-        <button type="button" class="bare-button press-box" :aria-label="`Move ${o.label} up`" :disabled="i === 0" @click="emit('edit', (list) => movedOption(list, i, -1))"><Icon name="chevron-up" :size="13" /></button>
-        <button type="button" class="bare-button press-box" :aria-label="`Move ${o.label} down`" :disabled="i === options.length - 1" @click="emit('edit', (list) => movedOption(list, i, 1))"><Icon name="chevron-down" :size="13" /></button>
+        <button
+          type="button"
+          class="bare-button press-box"
+          :aria-label="`Move ${o.label} up`"
+          :disabled="i === 0"
+          @click="emit('edit', (list) => movedOption(list, i, -1))"
+        >
+          <Icon name="chevron-up" :size="13" />
+        </button>
+        <button
+          type="button"
+          class="bare-button press-box"
+          :aria-label="`Move ${o.label} down`"
+          :disabled="i === options.length - 1"
+          @click="emit('edit', (list) => movedOption(list, i, 1))"
+        >
+          <Icon name="chevron-down" :size="13" />
+        </button>
       </span>
-      <button type="button" class="dot press-box" :class="optionColor(o.color)" :aria-label="`Colour of ${o.label}`" @click="emit('edit', (list) => recoloredOption(list, i))" />
-      <OptionLabelField :label="o.label" :property="property" :option="o.id" :place="i + 1" @relabel="(p, id, label) => emit('relabel', p, id, label)" />
+      <button
+        type="button"
+        class="dot press-box"
+        :class="optionColor(o.color)"
+        :aria-label="`Colour of ${o.label}`"
+        @click="emit('edit', (list) => recoloredOption(list, i))"
+      />
+      <OptionLabelField
+        :label="o.label"
+        :property="property"
+        :option="o.id"
+        :place="i + 1"
+        @relabel="(p, id, label) => emit('relabel', p, id, label)"
+      />
       <span class="count">{{ plural(counts?.[o.id] ?? 0, 'task', 'tasks') }}</span>
-      <button type="button" class="remove bare-button press-box" :aria-label="`Remove ${o.label}`" :disabled="(counts?.[o.id] ?? 0) > 0" @click="emit('edit', (list) => withoutOption(list, i))"><Icon name="close" :size="14" /></button>
+      <button
+        type="button"
+        class="remove bare-button press-box"
+        :aria-label="`Remove ${o.label}`"
+        :disabled="(counts?.[o.id] ?? 0) > 0"
+        @click="emit('edit', (list) => withoutOption(list, i))"
+      >
+        <Icon name="close" :size="14" />
+      </button>
     </li>
   </ol>
 </template>
@@ -92,15 +128,25 @@ const emit = defineEmits<{
   background: var(--dot);
 }
 
-.dot.red { --dot: var(--red); }
+.dot.red {
+  --dot: var(--red);
+}
 
-.dot.star { --dot: var(--star); }
+.dot.star {
+  --dot: var(--star);
+}
 
-.dot.acc { --dot: var(--acc); }
+.dot.acc {
+  --dot: var(--acc);
+}
 
-.dot.ok { --dot: var(--ok); }
+.dot.ok {
+  --dot: var(--ok);
+}
 
-.dot.mute { --dot: var(--line); }
+.dot.mute {
+  --dot: var(--line);
+}
 
 /* [UI-87] [UI-32] Narrow, as on the phone: an option's label and count on one line, its colour, order and Remove under
    them, each a finger's size there (D74) */

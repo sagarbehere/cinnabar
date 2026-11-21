@@ -11,7 +11,21 @@ import { windowTimers } from './timing';
 type Intent = Parameters<typeof createClickIntent<PointerEvent>>[0];
 
 export interface RowGestureDeps
-  extends Pick<Intent, 'waitMs' | 'selection' | 'editing' | 'menuOpen' | 'phone' | 'selecting' | 'select' | 'rename' | 'openPane' | 'open' | 'dragStart'>,
+  extends
+    Pick<
+      Intent,
+      | 'waitMs'
+      | 'selection'
+      | 'editing'
+      | 'menuOpen'
+      | 'phone'
+      | 'selecting'
+      | 'select'
+      | 'rename'
+      | 'openPane'
+      | 'open'
+      | 'dragStart'
+    >,
     Pick<RowPressDeps, 'finger' | 'swiped'> {
   /** [UI-50] [UI-83] B-149: a lifted row let go: resolves once that row is selected and, on the phone, painted so; then its menu opens. */
   beforeMenu: (key: string) => Promise<void> | undefined;
@@ -23,7 +37,8 @@ export function useRowGestures(d: RowGestureDeps) {
   const menuLater = rightClickWhenReady(); // B-149: sent once the row is selected; a new press drops it
   const stopDropping = menuLater.listen(window);
   const press = useRowPress({
-    ...d, intent,
+    ...d,
+    intent,
     menu: (key, target, at) => menuLater.send(d.beforeMenu(key), target, at.x, at.y), // [UI-50] as a right-click, once the row is selected (B-149): the menu opens
     toggle: (key) => d.select(key, 'toggle'), // [UI-85] as a tap does
   });

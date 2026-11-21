@@ -1,14 +1,56 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILDER_FIELDS, compileFilter, findOption, isDateField, parseFilter, normalizeTag, scanSql, DATE_FIELDS, findField, formatNumber, isMultiValue, propertyField, formatConditionValue, quoteLiteral, readConditionValue, SORT_FIELDS, validateFilter, type Change, type CompileContext, type CompiledSql, type FieldInfo, type Filter, type Literal, type RelDate, type SchemaContext,
+  BUILDER_FIELDS,
+  compileFilter,
+  findOption,
+  isDateField,
+  parseFilter,
+  normalizeTag,
+  scanSql,
+  DATE_FIELDS,
+  findField,
+  formatNumber,
+  isMultiValue,
+  propertyField,
+  formatConditionValue,
+  quoteLiteral,
+  readConditionValue,
+  SORT_FIELDS,
+  validateFilter,
+  type Change,
+  type CompileContext,
+  type CompiledSql,
+  type FieldInfo,
+  type Filter,
+  type Literal,
+  type RelDate,
+  type SchemaContext,
 } from '@cinnabar/filter';
-import { choiceProperty, fieldValueText, findPropertyByKey, fullGroupOrder, groupLabel, groupsByProperty, notAnOption, notAValueNote, parseValue, ruleActions, ruleProblem, type DropAction, type DropRule, type GroupBy } from '@cinnabar/core';
+import {
+  choiceProperty,
+  fieldValueText,
+  findPropertyByKey,
+  fullGroupOrder,
+  groupLabel,
+  groupsByProperty,
+  notAnOption,
+  notAValueNote,
+  parseValue,
+  ruleActions,
+  ruleProblem,
+  type DropAction,
+  type DropRule,
+  type GroupBy,
+} from '@cinnabar/core';
 
 /** Compiled SQL with its parameters written in, for reading (and editing into a raw fragment). */
 export function sqlText(c: CompiledSql): string {
   let i = 0;
-  const literal = (v: unknown) => (typeof v === 'number' ? formatNumber(v) : v === null || v === undefined ? 'NULL' : quoteLiteral(String(v)));
-  return scanSql(c.sql).map((t) => (t.kind === 'param' && t.text === '?' ? literal(c.params[i++]) : t.text)).join('');
+  const literal = (v: unknown) =>
+    typeof v === 'number' ? formatNumber(v) : v === null || v === undefined ? 'NULL' : quoteLiteral(String(v));
+  return scanSql(c.sql)
+    .map((t) => (t.kind === 'param' && t.text === '?' ? literal(c.params[i++]) : t.text))
+    .join('');
 }
 
 /**
@@ -33,23 +75,26 @@ export const fieldLabel = (ctx: SchemaContext, name: string) => findField(ctx, n
 const named = (fields: readonly FieldInfo[]) => fields.map((f) => ({ name: f.name, label: f.label }));
 
 /** [UI-21] The builder's fields: the built-ins a filter is written with, then every property by name. */
-export const filterFields = (ctx: SchemaContext) =>
-  named([...BUILDER_FIELDS, ...ctx.properties.map(propertyField)]);
+export const filterFields = (ctx: SchemaContext) => named([...BUILDER_FIELDS, ...ctx.properties.map(propertyField)]);
 
 /** [UI-21] The fields a view sorts by: the dates, then a few others, then every property by name. */
-export const sortableFields = (ctx: SchemaContext) =>
-  named([...SORT_FIELDS, ...ctx.properties.map(propertyField)]);
+export const sortableFields = (ctx: SchemaContext) => named([...SORT_FIELDS, ...ctx.properties.map(propertyField)]);
 
 /** A choice property's value in the grouping picker: its key, marked so no key can read as a date's or `root` ([VIEW-18], ADR 212). */
 const PROPERTY_OPTION = 'property:';
 
 /** [UI-21] What a view groups by: nothing, top-level tasks, a built-in date (Q11), or a choice property (ADR 212), by its name. */
 export const groupOptions = (ctx: SchemaContext): { value: string; label: string }[] => [
-  { value: '', label: 'None' }, { value: 'root', label: groupLabel({ by: 'root' }, ctx) }, ...DATE_FIELDS.map((field) => ({ value: field, label: groupLabel({ by: 'field', field }, ctx) })),
-  ...ctx.properties.filter(groupsByProperty).map((p) => ({ value: `${PROPERTY_OPTION}${p.key}`, label: groupLabel({ by: 'field', field: p.key }, ctx) })),
+  { value: '', label: 'None' },
+  { value: 'root', label: groupLabel({ by: 'root' }, ctx) },
+  ...DATE_FIELDS.map((field) => ({ value: field, label: groupLabel({ by: 'field', field }, ctx) })),
+  ...ctx.properties
+    .filter(groupsByProperty)
+    .map((p) => ({ value: `${PROPERTY_OPTION}${p.key}`, label: groupLabel({ by: 'field', field: p.key }, ctx) })),
 ];
 /** The grouping picker's value for a grouping, and back ([VIEW-18]). */
-export const groupOption = (g: GroupBy): string => (g === null ? '' : g.by === 'root' ? 'root' : isDateField(g.field) ? g.field : `${PROPERTY_OPTION}${g.field}`);
+export const groupOption = (g: GroupBy): string =>
+  g === null ? '' : g.by === 'root' ? 'root' : isDateField(g.field) ? g.field : `${PROPERTY_OPTION}${g.field}`;
 /**
  * [UI-21] [VIEW-18] ADR 212's amendment, point 10: the grouping's two order choices and what each is set to: the direction,
  * in the grouping's own words ("Earliest first", or a property's "P1 first"), and where "No value" goes (each default as
@@ -58,14 +103,24 @@ export const groupOption = (g: GroupBy): string => (g === null ? '' : g.by === '
 export function groupOrderChoices(g: GroupBy, ctx: SchemaContext) {
   if (g === null || g.by !== 'field') return null;
   const date = isDateField(g.field);
-  const options = date ? [] : findPropertyByKey(ctx, g.field, { flagged: false })?.options ?? [];
+  const options = date ? [] : (findPropertyByKey(ctx, g.field, { flagged: false })?.options ?? []);
   const [first, last] = [options[0]?.label, options.at(-1)?.label];
   // a property with no options yet (grouped, it draws only "No value"): its order in plain words
-  const dirs = date ? ['Earliest first', 'Latest first'] : first !== undefined && last !== undefined ? [`${first} first`, `${last} first`] : ['In option order', 'Reversed'];
+  const dirs = date
+    ? ['Earliest first', 'Latest first']
+    : first !== undefined && last !== undefined
+      ? [`${first} first`, `${last} first`]
+      : ['In option order', 'Reversed'];
   return {
     ...fullGroupOrder(date ? 'date' : 'property', g), // core's defaults
-    dirs: [{ value: 'asc', label: dirs[0] }, { value: 'desc', label: dirs[1] }] as const,
-    empties: [{ value: 'first', label: 'No value first' }, { value: 'last', label: 'No value last' }] as const,
+    dirs: [
+      { value: 'asc', label: dirs[0] },
+      { value: 'desc', label: dirs[1] },
+    ] as const,
+    empties: [
+      { value: 'first', label: 'No value first' },
+      { value: 'last', label: 'No value last' },
+    ] as const,
   };
 }
 
@@ -100,24 +155,30 @@ function checked(ctx: SchemaContext, rule: DropRule): RuleParse {
 export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
   const f = findField(ctx, row.field);
   if (!f) return checked(ctx, { field: row.field, action: row.action });
-  if (row.action === 'clear' || !ruleActions(f.type).includes(row.action)) return checked(ctx, { field: f.name, action: row.action });
+  if (row.action === 'clear' || !ruleActions(f.type).includes(row.action))
+    return checked(ctx, { field: f.name, action: row.action });
   const text = row.value.trim().replace(isMultiValue(f.type) ? /^#/ : /(?!)/, '');
   if (!text) return { ok: false, error: ENTER_A_VALUE };
-  const rule = (value: Literal | { rel: RelDate }): RuleParse => checked(ctx, { field: f.name, action: row.action, value });
+  const rule = (value: Literal | { rel: RelDate }): RuleParse =>
+    checked(ctx, { field: f.name, action: row.action, value });
   switch (f.type) {
     case 'date':
     case 'status': {
       // ADR 119: read as filter reads a date or a status (its validator refuses 2026-02-31, R-02). Text it refuses goes to core's
       // own check of a rule's value, whose words name the field by its label (Q71; a rule sets one date, so a range is no date).
       const read = readConditionValue(ctx, f.name, 'eq', text);
-      return read.ok ? rule(read.condition.value as Literal | { rel: RelDate }) : checked(ctx, { field: f.name, action: row.action, value: text });
+      return read.ok
+        ? rule(read.condition.value as Literal | { rel: RelDate })
+        : checked(ctx, { field: f.name, action: row.action, value: text });
     }
     case 'select':
     case 'multi_select': {
       const opt = findOption(f.property?.options ?? [], text); // one option per rule, found as everywhere ([PROP-20])
       return opt ? rule(opt.id) : { ok: false, error: notAnOption(text, f.label) }; // Q71: the property by its name
     }
-    case 'number': case 'duration': case 'boolean': {
+    case 'number':
+    case 'duration':
+    case 'boolean': {
       const v = parseValue(f, text) as Literal | undefined; // [PROP-20] [PROP-21] the one reader
       return v === undefined ? { ok: false, error: notAValueNote(f.type) } : rule(v); // Q71: the reader's own words
     }
@@ -134,10 +195,18 @@ export function filterTextProblem(text: string, ctx: SchemaContext): string | nu
   return r.ok ? null : r.error.message;
 }
 
-export const ruleRow = (ctx: SchemaContext, r: DropRule): RuleRow => ({ field: r.field, action: r.action, value: ruleValueText(ctx, r) });
+export const ruleRow = (ctx: SchemaContext, r: DropRule): RuleRow => ({
+  field: r.field,
+  action: r.action,
+  value: ruleValueText(ctx, r),
+});
 
 /** An inferred change in the editor's words (Do date · set to · 2026-09-27). */
 export function changeRow(ctx: SchemaContext, c: Change): RuleRow {
   if (c.action === 'clear') return { field: c.field, action: 'clear', value: '' };
-  return { field: c.field, action: c.action, value: ruleValueText(ctx, { field: c.field, action: c.action, value: c.value }) };
+  return {
+    field: c.field,
+    action: c.action,
+    value: ruleValueText(ctx, { field: c.field, action: c.action, value: c.value }),
+  };
 }

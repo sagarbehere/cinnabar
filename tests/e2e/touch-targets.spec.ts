@@ -46,13 +46,40 @@ const PAGE = `
 
 test('@phone the touch-target check finds what is too small to press, a pixel short included', async ({ page }) => {
   await page.setContent(PAGE);
-  expect((await smallTargets(page)).small).toEqual(['30px', '43px', 'a short link', 'a bare radio', 'button', 'a field under its label', 'a pseudo-element on a static control', "a pseudo-element a finger can't hit", '43.6px', 'widened from inside its border', "43.2px, 0.4px past the screen's right"]);
+  expect((await smallTargets(page)).small).toEqual([
+    '30px',
+    '43px',
+    'a short link',
+    'a bare radio',
+    'button',
+    'a field under its label',
+    'a pseudo-element on a static control',
+    "a pseudo-element a finger can't hit",
+    '43.6px',
+    'widened from inside its border',
+    "43.2px, 0.4px past the screen's right",
+  ]);
 });
 
-test('@phone it lets through a press area widened by a pseudo-element or a label, a row, the screen’s edge, and what a finger can’t reach now', async ({ page }) => {
+test('@phone it lets through a press area widened by a pseudo-element or a label, a row, the screen’s edge, and what a finger can’t reach now', async ({
+  page,
+}) => {
   await page.setContent(PAGE);
   const { small, unjudged } = await smallTargets(page);
-  for (const fine of ['44px', 'widened both ways', 'widened to one side', 'a radio in its label', 'a row', "flush at the screen's edge", 'a 44px field under its label', "0.4px past the screen's bottom", 'scrolled out of reach', 'covered', 'hidden', 'not drawn']) {
+  for (const fine of [
+    '44px',
+    'widened both ways',
+    'widened to one side',
+    'a radio in its label',
+    'a row',
+    "flush at the screen's edge",
+    'a 44px field under its label',
+    "0.4px past the screen's bottom",
+    'scrolled out of reach',
+    'covered',
+    'hidden',
+    'not drawn',
+  ]) {
     expect(small, fine).not.toContain(fine);
   }
   expect(unjudged).toEqual(['scrolled out of reach', 'covered', 'hidden']); // a screen's test asserts none (ADR 174)
@@ -63,7 +90,9 @@ test('@phone the check refuses a page without the tokens, rather than passing it
   await expect(smallTargets(page)).rejects.toThrow('--hit-min');
 });
 
-test('@phone the field-text check finds a field under 16px, and lets through one at 16px and a checkbox', async ({ page }) => {
+test('@phone the field-text check finds a field under 16px, and lets through one at 16px and a checkbox', async ({
+  page,
+}) => {
   await page.setContent(`
     <input aria-label="small text" style="font-size: 14px">
     <textarea aria-label="16px text" style="font-size: 16px"></textarea>
@@ -73,27 +102,39 @@ test('@phone the field-text check finds a field under 16px, and lets through one
   expect(await smallFieldText(page)).toEqual(['small text', 'small editable']);
 });
 
-test('@phone `within` judges only what is inside it: a sheet’s controls, not the screen under its backdrop', async ({ page }) => {
-  await page.setContent('<style>:root { --hit-min: 44px; }</style><button style="width: 10px; height: 10px">under</button><div id="sheet"><button style="width: 44px; height: 44px">in</button></div>');
+test('@phone `within` judges only what is inside it: a sheet’s controls, not the screen under its backdrop', async ({
+  page,
+}) => {
+  await page.setContent(
+    '<style>:root { --hit-min: 44px; }</style><button style="width: 10px; height: 10px">under</button><div id="sheet"><button style="width: 44px; height: 44px">in</button></div>',
+  );
   expect((await smallTargets(page)).small).toEqual(['under']);
   expect(await smallTargets(page, { within: '#sheet' })).toEqual({ small: [], unjudged: [] });
 });
 
-test('@phone `scroll` brings each control into view before judging it: one scrolled out of its scroller is judged', async ({ page }) => {
+test('@phone `scroll` brings each control into view before judging it: one scrolled out of its scroller is judged', async ({
+  page,
+}) => {
   await page.setContent(PAGE);
   const { small, unjudged } = await smallTargets(page, { scroll: true });
   expect(small).toContain('scrolled out of reach');
   expect(unjudged).toEqual(['covered', 'hidden']);
 });
 
-test('@phone `within` that matches nothing fails, rather than judging nothing and passing (review F1 of d5c7551)', async ({ page }) => {
-  await page.setContent('<style>:root { --hit-min: 44px; }</style><aside aria-label="Views"><button style="width: 44px; height: 44px">in</button></aside>');
+test('@phone `within` that matches nothing fails, rather than judging nothing and passing (review F1 of d5c7551)', async ({
+  page,
+}) => {
+  await page.setContent(
+    '<style>:root { --hit-min: 44px; }</style><aside aria-label="Views"><button style="width: 44px; height: 44px">in</button></aside>',
+  );
   await expect(smallTargets(page, { within: '[role=complementary]' })).rejects.toThrow('nothing matches');
   await expect(pastTheSides(page, '[role=complementary]')).rejects.toThrow('nothing matches');
   expect(await smallTargets(page, { within: 'aside' })).toEqual({ small: [], unjudged: [] });
 });
 
-test('@phone [UI-87] the off-screen check finds a control past either side, and lets through one inside, one flush at an edge, one off the bottom and one not drawn', async ({ page }) => {
+test('@phone [UI-87] the off-screen check finds a control past either side, and lets through one inside, one flush at an edge, one off the bottom and one not drawn', async ({
+  page,
+}) => {
   await page.setContent(`
     <style>body { margin: 0; } .at { position: absolute; padding: 0; border: 0; margin: 0; width: 44px; height: 44px; }</style>
     <div id="screen">

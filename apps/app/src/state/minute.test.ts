@@ -7,7 +7,12 @@ import { createTestStore } from './testing';
 
 // [UI-100] [FILT-22] ADR 200 decision 13: a list or a sidebar count whose filter names now follows the minute; nothing else is read again.
 
-const LATE: Filter = { all: [{ field: 'status', op: 'eq', value: 'open' }, { field: 'due_date', op: 'lt', value: { rel: 'now' } }] };
+const LATE: Filter = {
+  all: [
+    { field: 'status', op: 'eq', value: 'open' },
+    { field: 'due_date', op: 'lt', value: { rel: 'now' } },
+  ],
+};
 
 /** A store at `now` (UTC, the test clock's zone) whose minute the test moves (`moved`), counting the queries it runs. */
 async function storeAt(start: string) {
@@ -32,15 +37,24 @@ describe('the minute (ADR 200 decision 13)', () => {
   it('[UI-100] [FILT-22] a list whose filter names now is read again at the minute, and its count: a task due at 09:30 joins at 09:31', async () => {
     const { store, core, faults, minute } = await storeAt(`${FIXTURE_TODAY}T09:29:00.000Z`);
     const id = await core.task({ title: 'Call the bank', due_date: FIXTURE_TODAY, due_time: '09:30' });
-    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined, { properties: [] }), name: 'Late', filter: LATE } });
+    await store.testing.openViewEditor(null, {
+      draft: { ...draftOf(undefined, { properties: [] }), name: 'Late', filter: LATE },
+    });
     await store.saveView();
     const late = store.testing.view.value!;
-    expect([late.name, store.listRows.value.some((r) => r.kind === 'task' && r.id === id), store.state.counts[late.id]]).toEqual(['Late', false, 0]);
+    expect([
+      late.name,
+      store.listRows.value.some((r) => r.kind === 'task' && r.id === id),
+      store.state.counts[late.id],
+    ]).toEqual(['Late', false, 0]);
 
     await minute(`${FIXTURE_TODAY}T09:30:30.000Z`); // 09:30: due now, not before it
     expect(store.listRows.value.some((r) => r.kind === 'task' && r.id === id)).toBe(false);
     await minute(`${FIXTURE_TODAY}T09:31:00.000Z`);
-    expect([store.listRows.value.some((r) => r.kind === 'task' && r.id === id), store.state.counts[late.id]]).toEqual([true, 1]);
+    expect([store.listRows.value.some((r) => r.kind === 'task' && r.id === id), store.state.counts[late.id]]).toEqual([
+      true,
+      1,
+    ]);
     expect(faults).toEqual([]);
   });
 

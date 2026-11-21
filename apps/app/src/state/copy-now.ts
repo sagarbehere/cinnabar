@@ -3,8 +3,16 @@
 import type { SectionDeps } from '../runner';
 
 /** Starts the copy while the key or click is being handled (a browser allows it only then, ADR 144), then says so in turn. */
-export function copyNow(d: Pick<SectionDeps, 'post'> & { copy: (text: string) => Promise<void>; toast: (message: string) => void }, text: string, done: string, name: string): void {
-  const copied = d.copy(text).then(() => null, (error: unknown) => ({ error }));
+export function copyNow(
+  d: Pick<SectionDeps, 'post'> & { copy: (text: string) => Promise<void>; toast: (message: string) => void },
+  text: string,
+  done: string,
+  name: string,
+): void {
+  const copied = d.copy(text).then(
+    () => null,
+    (error: unknown) => ({ error }),
+  );
   d.post(async () => {
     const failed = await copied;
     if (failed) throw failed.error; // reported by the queue, as any job's error

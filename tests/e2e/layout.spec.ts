@@ -12,7 +12,8 @@ import { atDefaultSize } from './support/text-size';
 const SYNC_ATTEMPT_MS = 500;
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
-const css = (locator: Locator, prop: string) => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+const css = (locator: Locator, prop: string) =>
+  locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 const token = (page: Page, name: string) =>
   page.evaluate((n) => {
     const probe = document.createElement('div');
@@ -24,20 +25,36 @@ const token = (page: Page, name: string) =>
   }, name);
 
 test.describe('layout', () => {
-  test('[UI-03] [UI-62] the sidebar is 248px: quick find, built-in views, groups, then new view, sync status and the Help, Trash and Settings icons', async ({ app: page }) => {
+  test('[UI-03] [UI-62] the sidebar is 248px: quick find, built-in views, groups, then new view, sync status and the Help, Trash and Settings icons', async ({
+    app: page,
+  }) => {
     const views = sidebar(page);
     expect((await box(views)).width).toBe(248);
     const labels = await views.locator('button:not(.footer-icon)').allInnerTexts(); // the sync status's dot has no text while local only
     expect(labels.map((l) => l.replace(/\s+\d+$/, '').trim()).filter(Boolean)).toEqual([
-      expect.stringContaining('Quick find'), 'Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'All tasks', 'New view',
+      expect.stringContaining('Quick find'),
+      'Inbox',
+      'Today',
+      'Upcoming',
+      'Anytime',
+      'Someday',
+      'Logbook',
+      'All tasks',
+      'New view',
     ]);
     // [UI-76] Then the sync status: a dot, quiet while local only, its words its name.
-    await expect(views.getByRole('button', { name: 'Sync is off: this device keeps its data to itself.' })).toBeVisible();
+    await expect(
+      views.getByRole('button', { name: 'Sync is off: this device keeps its data to itself.' }),
+    ).toBeVisible();
     // [UI-62] After the sync status: Help, Trash and Settings (not in the mock).
-    expect(await views.locator('.sync .footer-icon').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Help', 'Trash, 1 item', 'Settings']);
+    expect(
+      await views.locator('.sync .footer-icon').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))),
+    ).toEqual(['Help', 'Trash, 1 item', 'Settings']);
   });
 
-  test('[UI-04] the header shows the title in the serif at 38px, a date, the filter pill and view options', async ({ app: page }) => {
+  test('[UI-04] the header shows the title in the serif at 38px, a date, the filter pill and view options', async ({
+    app: page,
+  }) => {
     const title = screenTitle(page);
     await expect(title).toHaveText('Today');
     expect(await css(title, 'font-size')).toBe(`${atDefaultSize(38)}px`); // [UI-94]
@@ -51,7 +68,8 @@ test.describe('layout', () => {
   });
 
   test('[VIEW-04] every view shows its filter', async ({ app: page }) => {
-    const expected: Record<string, [string, string | null]> = { // the filter, and the grouping's button (ADR 212's amendment, point 11)
+    const expected: Record<string, [string, string | null]> = {
+      // the filter, and the grouping's button (ADR 212's amendment, point 11)
       Inbox: ['open · inbox · no do · no tags · !someday', null],
       Today: ['open · (do ≤ today | due ≤ today | deadline ≤ today)', 'by top-level task'],
       Upcoming: ['open · do > today', 'by do date'],
@@ -69,7 +87,9 @@ test.describe('layout', () => {
     }
   });
 
-  test('[UI-05] the detail pane is 408px with breadcrumb, serif title, fields, properties and a footer', async ({ app: page }) => {
+  test('[UI-05] the detail pane is 408px with breadcrumb, serif title, fields, properties and a footer', async ({
+    app: page,
+  }) => {
     await page.keyboard.press('ArrowDown'); // Todo app (a context row, [UI-43])
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
@@ -81,14 +101,17 @@ test.describe('layout', () => {
     const title = pane.getByRole('textbox', { name: 'Title' });
     await expect(title).toHaveValue('Raw SQL WHERE through Kysely');
     expect(await css(title, 'font-size')).toBe(`${atDefaultSize(26)}px`); // [UI-94]
-    for (const label of ['Do date', 'Due', 'Deadline', 'Tags', 'Priority', 'Energy', 'Estimate', 'Context']) await expect(pane.getByText(label, { exact: true })).toBeVisible();
+    for (const label of ['Do date', 'Due', 'Deadline', 'Tags', 'Priority', 'Energy', 'Estimate', 'Context'])
+      await expect(pane.getByText(label, { exact: true })).toBeVisible();
     await expect(pane.getByRole('button', { name: 'Edit fields' })).toBeVisible();
     await expect(pane.locator('.footer')).toHaveText(/Created .* · updated by mac-studio/);
     await page.keyboard.press('Escape'); // collapsible
     await expect(pane).toHaveCount(0);
   });
 
-  test('[UI-06] details open in the right-hand pane; the row edits the title and its own fields', async ({ app: page }) => {
+  test('[UI-06] details open in the right-hand pane; the row edits the title and its own fields', async ({
+    app: page,
+  }) => {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('tree').getByRole('combobox', { name: 'Title' })).toHaveCount(1); // the row editor
@@ -99,7 +122,9 @@ test.describe('layout', () => {
     await expect(page.getByRole('tree').getByRole('textbox')).toHaveCount(0);
   });
 
-  test('[UI-07] rows: circle checkbox, title, right-aligned chips, 28px per level, chevron, selected background', async ({ app: page }) => {
+  test('[UI-07] rows: circle checkbox, title, right-aligned chips, 28px per level, chevron, selected background', async ({
+    app: page,
+  }) => {
     const spike = row(page, 'Evolu spike');
     const child = row(page, 'Raw SQL WHERE through Kysely');
     const grandchild = row(page, 'Force-quit and reopen');

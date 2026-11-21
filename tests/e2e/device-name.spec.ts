@@ -7,16 +7,23 @@ import { row, taskPane } from './support/rows';
 import { settings } from './support/landmarks';
 
 test.describe('this device’s name', () => {
-  test('[CMD-48] [UI-22] [DATA-09] renamed from the palette, by keyboard alone: a refused name says why, Esc puts the name back, and the new name signs later changes', async ({ keyboardOnly: page }) => {
+  test('[CMD-48] [UI-22] [DATA-09] renamed from the palette, by keyboard alone: a refused name says why, Esc puts the name back, and the new name signs later changes', async ({
+    keyboardOnly: page,
+  }) => {
     const screen = settings(page);
     const field = screen.getByRole('textbox', { name: 'This device’s name' });
 
     await palette(page, 'Rename this device');
-    await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'page');
+    await expect(
+      page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' }),
+    ).toHaveAttribute('aria-current', 'page');
     await expect(field).toBeFocused();
     const platform = await field.inputValue(); // [DATA-09] not named yet: the platform's name
     expect(['Mac', 'iPhone', 'iPad', 'Windows', 'Android', 'Linux', 'Browser']).toContain(platform);
-    expect(await field.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])).toEqual([0, platform.length]);
+    expect(await field.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])).toEqual([
+      0,
+      platform.length,
+    ]);
 
     await page.keyboard.type('Repair');
     await page.keyboard.press('Enter');
@@ -44,7 +51,9 @@ test.describe('this device’s name', () => {
     await expect(taskPane(page).locator('.footer')).toHaveText(/updated by Studio/);
   });
 
-  test('[DATA-09] [UI-05] a change from another device is signed by that device, and the footer names it (ADR 120)', async ({ app: page }) => {
+  test('[DATA-09] [UI-05] a change from another device is signed by that device, and the footer names it (ADR 120)', async ({
+    app: page,
+  }) => {
     await syncedChange(page, { title: 'Pay property tax', values: { notes: 'from the phone' } });
     await row(page, 'Pay property tax').click();
     await page.keyboard.press('Space');
@@ -52,7 +61,10 @@ test.describe('this device’s name', () => {
   });
 
   test('[DATA-09] the name is kept on this device and read when the app starts', async ({ app: page, browserName }) => {
-    test.skip(browserName === 'webkit', 'Playwright’s WebKit gives the page no lasting storage (the “can’t store data permanently” banner), so a reload starts a new account');
+    test.skip(
+      browserName === 'webkit',
+      'Playwright’s WebKit gives the page no lasting storage (the “can’t store data permanently” banner), so a reload starts a new account',
+    );
     const field = settings(page).getByRole('textbox', { name: 'This device’s name' });
     await page.keyboard.press(`${mod}+,`);
     await field.fill('Studio');

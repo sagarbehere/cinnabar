@@ -11,7 +11,10 @@ import type { TwoReplicas } from './harness';
 
 /** A daily series on the Mac with its do date today (FIXTURE_TODAY, 27 Sep 2026), tagged `home`, synced. */
 export async function daily(sync: TwoReplicas, values: Partial<NewTask> = {}): Promise<string> {
-  const id = await sync.mac.task({ title: 'Water plants', do_date: FIXTURE_TODAY, tags: ['home'], ...values }, { asLeft: true });
+  const id = await sync.mac.task(
+    { title: 'Water plants', do_date: FIXTURE_TODAY, tags: ['home'], ...values },
+    { asLeft: true },
+  );
   await repeatStored(sync.mac, id, 'FREQ=DAILY');
   await sync.settled();
   return id;
@@ -23,14 +26,18 @@ export const rowOn = async (t: TestCore, id: string) => (await storedRows(t, 'ta
 /** [DATA-57] The copies of series `id` on a replica, live ones by id, with their live tags. */
 export async function copiesOn(t: TestCore, id: string) {
   const copies = (await storedRows(t, 'task')).filter((r) => r.repeat_of === id && lifecycleOf(r) === 'live');
-  const tags = async (c: string) => (await storedRows(t, 'task_tag', { task_id: c })).filter((r) => r.isDeleted !== 1).map((r) => r.tag);
+  const tags = async (c: string) =>
+    (await storedRows(t, 'task_tag', { task_id: c })).filter((r) => r.isDeleted !== 1).map((r) => r.tag);
   return Promise.all(copies.map(async (c) => ({ id: c.id, status: c.status, tags: await tags(String(c.id)) })));
 }
 
 /** Completes the series on `t` as a person would, on an undo stack, and returns the stack (its undo is the person's). */
 export async function completedOnStack(t: TestCore, id: string): Promise<UndoStack> {
   const undo = new UndoStack();
-  undo.push({ label: 'Complete', set: await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids: [id] }))) });
+  undo.push({
+    label: 'Complete',
+    set: await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids: [id] }))),
+  });
   return undo;
 }
 

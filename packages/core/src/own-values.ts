@@ -1,8 +1,19 @@
 // [UI-44] [UI-70] A task's own values: what it holds itself, not what it inherits (ADR 075, move 2).
 // The one reader of tasks_v's own-value and source columns outside core's projection and decoding.
 import {
-  DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, fromColumn, INHERITABLE_FIELDS, isDateField, isFlagField, ownColumn, parentColumn, parentFromColumn, type FlagField,
-  type InheritableField, type TaskRow,
+  DATE_FIELDS,
+  DATE_GROUPS,
+  FLAG_FIELDS,
+  fromColumn,
+  INHERITABLE_FIELDS,
+  isDateField,
+  isFlagField,
+  ownColumn,
+  parentColumn,
+  parentFromColumn,
+  type FlagField,
+  type InheritableField,
+  type TaskRow,
 } from '@cinnabar/filter';
 import { TIME_FIELDS, type DateEdits } from './date-group';
 import { sameJson } from './json';
@@ -20,7 +31,10 @@ export type OwnValues = QuickValues;
 const isSet = (v: unknown) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0);
 
 /** The task's own values (a `tasks_v` row, decoded by core). */
-export function ownValues(task: TaskRow & { tags?: readonly string[] }, schema: Pick<Schema, 'properties' | 'workdays'>): OwnValues {
+export function ownValues(
+  task: TaskRow & { tags?: readonly string[] },
+  schema: Pick<Schema, 'properties' | 'workdays'>,
+): OwnValues {
   const own: OwnValues = { tags: [...(task.tags ?? [])], props: {} };
   for (const f of DATE_FIELDS) {
     const d = task[ownColumn(f)];
@@ -88,7 +102,8 @@ export function inheritedLists(task: TaskRow, schema: Pick<Schema, 'properties'>
   const out: Record<string, unknown[]> = {};
   for (const p of schema.properties) {
     const shown = task[p.key];
-    if (p.type === 'multi_select' && !isSet(task[ownColumn(p.key)]) && Array.isArray(shown) && shown.length) out[p.key] = shown;
+    if (p.type === 'multi_select' && !isSet(task[ownColumn(p.key)]) && Array.isArray(shown) && shown.length)
+      out[p.key] = shown;
   }
   return out;
 }
@@ -98,10 +113,12 @@ export function inheritedLists(task: TaskRow, schema: Pick<Schema, 'properties'>
  * holds one, and that ancestor's id, also while the task holds its own value; no, from nowhere, when none holds one.
  */
 export function parentFlags(task: TaskRow): Record<FlagField, { value: boolean; from?: string }> {
-  return Object.fromEntries(FLAG_FIELDS.map((f) => {
-    const from = task[parentFromColumn(f)];
-    return [f, { value: task[parentColumn(f)] === true, ...(typeof from === 'string' ? { from } : {}) }];
-  })) as Record<FlagField, { value: boolean; from?: string }>;
+  return Object.fromEntries(
+    FLAG_FIELDS.map((f) => {
+      const from = task[parentFromColumn(f)];
+      return [f, { value: task[parentColumn(f)] === true, ...(typeof from === 'string' ? { from } : {}) }];
+    }),
+  ) as Record<FlagField, { value: boolean; from?: string }>;
 }
 
 /**
@@ -134,11 +151,17 @@ export function changedOwnValues(was: OwnValues, now: OwnValues): OwnChanges {
   return {
     flags: FLAG_FIELDS.filter((f) => at(was, f) !== at(now, f)).map((f) => [f, at(now, f) as boolean | null]),
     dates: {
-      ...Object.fromEntries(DATE_FIELDS.filter((f) => at(was, f) !== at(now, f)).map((f) => [f, at(now, f) as string | null])),
+      ...Object.fromEntries(
+        DATE_FIELDS.filter((f) => at(was, f) !== at(now, f)).map((f) => [f, at(now, f) as string | null]),
+      ),
       // R-386: a time gone from `now` is cleared too (a removed tint, then a date typed); a date changed alone keeps its time in `now`
-      ...Object.fromEntries(TIME_FIELDS.filter((t) => at(was, t) !== at(now, t)).map((t) => [t, at(now, t) as string | null])),
+      ...Object.fromEntries(
+        TIME_FIELDS.filter((t) => at(was, t) !== at(now, t)).map((t) => [t, at(now, t) as string | null]),
+      ),
     },
     tags: { add: now.tags.filter((t) => !was.tags.includes(t)), remove: was.tags.filter((t) => !now.tags.includes(t)) },
-    props: keys.filter((k) => !sameJson(was.props[k] ?? null, now.props[k] ?? null)).map((k) => [k, now.props[k] ?? null]),
+    props: keys
+      .filter((k) => !sameJson(was.props[k] ?? null, now.props[k] ?? null))
+      .map((k) => [k, now.props[k] ?? null]),
   };
 }

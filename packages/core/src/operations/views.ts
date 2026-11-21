@@ -10,7 +10,26 @@ import { seedKeys } from '../ordering';
 import type { Schema } from '../query';
 import { groupingProblems, type GroupBy } from '../grouping';
 import type { Tx } from '../tx';
-import { BUILTIN_VIEWS, builtinSeedOf, builtinViewRow, fixedFilter, getView, NEW_VIEW, viewInputOf, filled, savesRules, type View, type ViewPatch, nextSidebarGroupOrder, viewAsStored, nextViewOrder, seedSettings, viewProblems, viewRepairPatch, type ViewInput } from '../views';
+import {
+  BUILTIN_VIEWS,
+  builtinSeedOf,
+  builtinViewRow,
+  fixedFilter,
+  getView,
+  NEW_VIEW,
+  viewInputOf,
+  filled,
+  savesRules,
+  type View,
+  type ViewPatch,
+  nextSidebarGroupOrder,
+  viewAsStored,
+  nextViewOrder,
+  seedSettings,
+  viewProblems,
+  viewRepairPatch,
+  type ViewInput,
+} from '../views';
 import { builtinViewId } from '../ids';
 import { markChipDatesTx } from '../settings';
 import { blockingRuleProblem } from '../rule-check';
@@ -24,18 +43,26 @@ import { blockingRuleProblem } from '../rule-check';
  */
 export function viewShapeProblem(v: { name: string; layout?: string | undefined }): string | null {
   if (!v.name.trim()) return 'A view needs a name.';
-  return (v.layout ?? NEW_VIEW.layout) === 'list' ? null : 'Only the list layout is available for now; board and calendar come later.';
+  return (v.layout ?? NEW_VIEW.layout) === 'list'
+    ? null
+    : 'Only the list layout is available for now; board and calendar come later.';
 }
 
 /** What a sidebar group's name needs, or null: for creating one and for an import ([EXP-09]). */
 export const groupNameProblem = (name: string): string | null => (name.trim() ? null : 'A group needs a name.');
 
-
 function checkView(schema: Schema, v: ViewInput): void {
   const shape = viewShapeProblem(v);
   if (shape) throw new CoreError(shape);
   const f = filled(v);
-  const problems = viewProblems(schema, { filter: v.filter, sort: f.sort, group_by: f.group_by, chips: f.chips, chip_props: f.chip_props, drop_rules: f.drop_rules });
+  const problems = viewProblems(schema, {
+    filter: v.filter,
+    sort: f.sort,
+    group_by: f.group_by,
+    chips: f.chips,
+    chip_props: f.chip_props,
+    drop_rules: f.drop_rules,
+  });
   if (problems.length) throw new CoreError(problems[0] as string);
 }
 
@@ -44,7 +71,6 @@ async function checkRules(ctx: CoreContext, schema: Schema, view: View): Promise
   const problem = await blockingRuleProblem(ctx, schema, view);
   if (problem) throw new CoreError(problem);
 }
-
 
 /** The display columns a view's input sets, as stored ([VIEW-05]–[VIEW-07]); [PROP-14] new views use the default chips. */
 const viewColumns = (v: ViewInput) => {
@@ -67,19 +93,28 @@ const viewColumns = (v: ViewInput) => {
  * Creates a view, on the default chips unless it says otherwise ([PROP-14], ADR 100). `pinned` is
  * required: the app's new view as its editor's switch says, on to start with ([VIEW-16]); the agent's only when asked (N3, [AGENT-13]).
  */
-export async function createView(tx: Tx, ctx: CoreContext, schema: Schema, input: ViewInput & { pinned: boolean }): Promise<string> {
+export async function createView(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: ViewInput & { pinned: boolean },
+): Promise<string> {
   checkView(schema, input);
   await checkRules(ctx, schema, viewAsStored(input));
   const id = ctx.ids();
-  tx.insert('view', {
-    ...viewColumns(input),
-    icon: input.icon ?? null,
-    color: null,
-    pinned: input.pinned ? 1 : 0,
-    sidebar_group_id: input.sidebar_group_id ?? null,
-    order_key: await nextViewOrder(ctx, id),
-    is_builtin: 0,
-  }, id);
+  tx.insert(
+    'view',
+    {
+      ...viewColumns(input),
+      icon: input.icon ?? null,
+      color: null,
+      pinned: input.pinned ? 1 : 0,
+      sidebar_group_id: input.sidebar_group_id ?? null,
+      order_key: await nextViewOrder(ctx, id),
+      is_builtin: 0,
+    },
+    id,
+  );
   await markChipDatesTx(tx, ctx, id); // [PROP-28] its list is this build's: read exactly
   return id;
 }
@@ -98,7 +133,12 @@ const namedColumns = (merged: ViewInput, patch: ViewPatch) => {
  * what saving the view as stored now repairs ([VIEW-11], [VIEW-18]; ADR 126, Q74): decided here, at the write, for
  * every saver, so a repair another device made meanwhile isn't undone from a stale copy.
  */
-export async function updateView(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; view: Changed<ViewPatch> }): Promise<void> {
+export async function updateView(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { id: string; view: Changed<ViewPatch> },
+): Promise<void> {
   const { id } = input;
   const stored = await getView(ctx, id);
   const patch: ViewPatch = { ...viewRepairPatch(stored, schema.filter), ...input.view };
@@ -126,7 +166,12 @@ export async function deleteView(tx: Tx, ctx: CoreContext, input: { id: string }
  * [VIEW-18] [UI-04] ADR 212's amendment, point 11: a view's grouping set alone (the pill's menu, *Group by…*), as the
  * editor's Save writes it: the grouping is one whole value (§4 rule 2), checked as a save checks it; nothing else written.
  */
-export async function setViewGrouping(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; group_by: GroupBy }): Promise<void> {
+export async function setViewGrouping(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { id: string; group_by: GroupBy },
+): Promise<void> {
   await getView(ctx, input.id); // throws if it doesn't exist
   const problems = groupingProblems({ group_by: input.group_by }, schema.filter);
   if (problems.length) throw new CoreError(problems[0] as string);
@@ -144,8 +189,15 @@ export async function resetView(tx: Tx, ctx: CoreContext, input: { id: string })
   const seed = builtinSeedOf(ctx, input.id);
   if (!seed) {
     // The agent, or a stale target: a built-in a later version added, or anything else.
-    const [row] = await ctx.storage.query<{ is_builtin: number | null }>({ sql: `SELECT is_builtin FROM view WHERE id = ? AND ${notDeleted()}`, params: [input.id] });
-    throw new CoreError(row?.is_builtin === 1 ? 'This view was made by a newer version, which can reset it.' : 'Only built-in views can be reset to their defaults.');
+    const [row] = await ctx.storage.query<{ is_builtin: number | null }>({
+      sql: `SELECT is_builtin FROM view WHERE id = ? AND ${notDeleted()}`,
+      params: [input.id],
+    });
+    throw new CoreError(
+      row?.is_builtin === 1
+        ? 'This view was made by a newer version, which can reset it.'
+        : 'Only built-in views can be reset to their defaults.',
+    );
   }
   await tx.update('view', input.id, seedSettings(seed));
 }
@@ -158,7 +210,12 @@ export async function resetView(tx: Tx, ctx: CoreContext, input: { id: string })
 export async function restoreBuiltinViews(tx: Tx, ctx: CoreContext): Promise<number> {
   const ids = BUILTIN_VIEWS.map((s) => builtinViewId(ctx, s.key));
   const live = new Set(
-    (await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM view WHERE ${notDeleted()} AND id IN (${ids.map(() => '?').join(', ')})`, params: ids })).map((r) => r.id),
+    (
+      await ctx.storage.query<{ id: string }>({
+        sql: `SELECT id FROM view WHERE ${notDeleted()} AND id IN (${ids.map(() => '?').join(', ')})`,
+        params: ids,
+      })
+    ).map((r) => r.id),
   );
   const keys = seedKeys(BUILTIN_VIEWS.length);
   let n = 0;
@@ -180,7 +237,12 @@ export async function createSidebarGroup(tx: Tx, ctx: CoreContext, input: { name
 }
 
 /** [VIEW-05] "Pin as view": a view of the open tasks in the task's subtree, named after it, in the chosen group, pinned. */
-export async function pinTaskAsView(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; groupId: string | null }): Promise<string> {
+export async function pinTaskAsView(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { taskId: string; groupId: string | null },
+): Promise<string> {
   const { taskId, groupId } = input;
   const task = await liveTask(ctx, taskId);
   return createView(tx, ctx, schema, {

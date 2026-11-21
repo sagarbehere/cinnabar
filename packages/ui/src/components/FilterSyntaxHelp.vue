@@ -13,7 +13,11 @@ defineProps<{ sections: readonly HelpSection[]; notes: readonly string[] }>();
       <h3 class="section-label">{{ s.heading }}</h3>
       <p v-if="s.intro" class="intro"><HelpText :text="s.intro" /></p>
       <div v-for="r in s.rows" :key="r.codes.join()" class="row">
-        <span class="codes"><template v-for="(c, i) in r.codes" :key="c"><template v-if="i"> · </template><code class="help-code">{{ c }}</code></template></span>
+        <span class="codes"
+          ><template v-for="(c, i) in r.codes" :key="c"
+            ><template v-if="i"> · </template><code class="help-code">{{ c }}</code></template
+          ></span
+        >
         <span class="meaning"><HelpText :text="r.meaning" /></span>
       </div>
     </section>

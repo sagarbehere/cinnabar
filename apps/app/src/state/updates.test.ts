@@ -10,7 +10,10 @@ function testUpdates() {
     calls,
     /** The worker reports a new version that installed and waits. */
     arrive: () => listeners.forEach((listener) => listener()),
-    updates: { onWaiting: (listener: () => void) => void listeners.push(listener), apply: async () => void calls.push('apply') },
+    updates: {
+      onWaiting: (listener: () => void) => void listeners.push(listener),
+      apply: async () => void calls.push('apply'),
+    },
   };
 }
 

@@ -12,7 +12,11 @@ export type Lifecycle = 'live' | 'trash' | 'gone';
 export const trashed = (at: string): Row => ({ isDeleted: 1, deleted_at: at, purged_at: null });
 
 /** [TREE-17] A task in the Trash deleted forever at `at`; it keeps its `deleted_at`, the branch's identity ([TREE-16]). */
-export const purged = (deletedAt: string | null, at: string): Row => ({ isDeleted: 1, deleted_at: deletedAt, purged_at: at });
+export const purged = (deletedAt: string | null, at: string): Row => ({
+  isDeleted: 1,
+  deleted_at: deletedAt,
+  purged_at: at,
+});
 
 /**
  * Marks a row whose creation was undone, on every synced table, so a merge import treats it as
@@ -63,7 +67,9 @@ export function lifecycleOf(row: { isDeleted?: unknown; purged_at?: unknown }): 
 export function taskIs(state: Lifecycle, alias?: string): string {
   const a = alias ? `${alias}.` : '';
   if (state === 'gone') return `${a}purged_at IS NOT NULL`;
-  return state === 'trash' ? `${a}isDeleted = 1 AND ${a}purged_at IS NULL` : `${a}isDeleted IS NOT 1 AND ${a}purged_at IS NULL`;
+  return state === 'trash'
+    ? `${a}isDeleted = 1 AND ${a}purged_at IS NULL`
+    : `${a}isDeleted IS NOT 1 AND ${a}purged_at IS NULL`;
 }
 
 /**
@@ -74,7 +80,8 @@ export function taskIs(state: Lifecycle, alias?: string): string {
 export const notDeleted = (alias?: string): string => `${alias ? `${alias}.` : ''}isDeleted IS NOT 1`;
 
 /** Whether a row of `table` (as stored or exported) is live: a task by `lifecycleOf`, any other row by `isDeleted`. */
-export const isLiveRow = (table: TableName, row: Row): boolean => (hasTrash(table) ? lifecycleOf(row) === 'live' : row.isDeleted !== 1);
+export const isLiveRow = (table: TableName, row: Row): boolean =>
+  hasTrash(table) ? lifecycleOf(row) === 'live' : row.isDeleted !== 1;
 
 /**
  * [DATA-37] The SQL condition for a task row whose lifecycle columns disagree with the state it reads
@@ -89,9 +96,13 @@ export const lifecycleMixed = (): string =>
  * keeping every stored time (ADR 087 decision 4); a row in the Trash without a time gets `at`, the
  * time of the repair (ADR 090). Null when the row isn't mixed.
  */
-export function settledLifecycle(row: { isDeleted?: unknown; deleted_at?: unknown; purged_at?: unknown }, at: string): Row | null {
+export function settledLifecycle(
+  row: { isDeleted?: unknown; deleted_at?: unknown; purged_at?: unknown },
+  at: string,
+): Row | null {
   const state = lifecycleOf(row);
-  if (state === 'gone' && row.isDeleted !== 1) return purged((row.deleted_at as string | null) ?? null, row.purged_at as string);
+  if (state === 'gone' && row.isDeleted !== 1)
+    return purged((row.deleted_at as string | null) ?? null, row.purged_at as string);
   if (state === 'live' && row.deleted_at != null) return revived('task');
   if (state === 'trash' && row.deleted_at == null) return trashed(at);
   return null;

@@ -1,6 +1,43 @@
 // Presentation formats for rows and toasts (docs/spec/ui.md → Rows and chips). Pure functions.
-import { addDays, dateParts, formatDayDate, formatFilter, formatShortDate, MONTH_NAMES, shortWeekday, weekday, WEEKDAY_NAMES, type ChipField, type DateField, type Filter, type SchemaContext, type SelectOption } from '@cinnabar/filter';
-import { dueState, formatTime, formatValue, groupByWords, holdsOwn, needsRepairText, isOverdue, namesUnknownOption, localIsoDate, repeatShown, formatInstantTime, plural, shownDate, type BuiltinChip, type DecodedTask, type GroupBy, type OwnValues, type PropertyDef, type ShownDate, type TimeFormat, type Weekdays } from '@cinnabar/core';
+import {
+  addDays,
+  dateParts,
+  formatDayDate,
+  formatFilter,
+  formatShortDate,
+  MONTH_NAMES,
+  shortWeekday,
+  weekday,
+  WEEKDAY_NAMES,
+  type ChipField,
+  type DateField,
+  type Filter,
+  type SchemaContext,
+  type SelectOption,
+} from '@cinnabar/filter';
+import {
+  dueState,
+  formatTime,
+  formatValue,
+  groupByWords,
+  holdsOwn,
+  needsRepairText,
+  isOverdue,
+  namesUnknownOption,
+  localIsoDate,
+  repeatShown,
+  formatInstantTime,
+  plural,
+  shownDate,
+  type BuiltinChip,
+  type DecodedTask,
+  type GroupBy,
+  type OwnValues,
+  type PropertyDef,
+  type ShownDate,
+  type TimeFormat,
+  type Weekdays,
+} from '@cinnabar/core';
 import type { IconName } from './icons';
 import { NEAR_DAY_WORDS, nearDayWord } from './near-day';
 
@@ -18,51 +55,81 @@ export const formatTimeOfDay = (time: string, format: TimeFormat): string => for
 
 /** [UI-106] D146: the morning time's choices, every quarter of an hour and the stored time when it is another, each shown in the time format. */
 export function quarterHourChoices(current: string, format: TimeFormat): { value: string; label: string }[] {
-  const quarters = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
+  const quarters = Array.from(
+    { length: 96 },
+    (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`,
+  );
   const times = quarters.includes(current) ? quarters : [...quarters, current].sort();
   return times.map((t) => ({ value: t, label: formatTime(t, format) }));
 }
 
 /** [UI-98] A date's text with its time in the time format, when it has one: "Fri 2 Oct 17:00". */
-const withTime = (text: string, time: string | null | undefined, format: TimeFormat) => (time === null || time === undefined ? text : `${text} ${formatTime(time, format)}`);
+const withTime = (text: string, time: string | null | undefined, format: TimeFormat) =>
+  time === null || time === undefined ? text : `${text} ${formatTime(time, format)}`;
 
 /**
  * [PROP-27] [UI-98] A date property's value as its chip and the pane show it: the day it is on here (`2026-11-12`, as a date
  * is shown), then its time in the time format; null without one.
  */
-function propertyDateText(task: Readonly<Record<string, unknown>>, key: string, timeZone: string, format: TimeFormat): string | null {
+function propertyDateText(
+  task: Readonly<Record<string, unknown>>,
+  key: string,
+  timeZone: string,
+  format: TimeFormat,
+): string | null {
   const shown = shownDate(task, { property: key }, timeZone);
   return shown && dateValueText(shown.day, shown.time, format);
 }
 
 /** [PROP-27] A date property's date and time as shown everywhere (the chip, the panes, quick entry's summary): `2026-11-12 17:00`. */
-export const dateValueText = (date: string, time: string | null | undefined, format: TimeFormat): string => withTime(date, time, format);
+export const dateValueText = (date: string, time: string | null | undefined, format: TimeFormat): string =>
+  withTime(date, time, format);
 
 /**
  * [UI-75] [PROP-27] A property's value on a task as its chip and the panes show it: a date property's by `propertyDateText`, any
  * other by the codec's chip form. Null when it holds none (a yes/no's no too).
  */
-function propertyValueText(task: Readonly<Record<string, unknown>>, p: Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] }, at: { timeZone: string; timeFormat: TimeFormat }): string | null {
-  return p.type === 'date' ? propertyDateText(task, p.key, at.timeZone, at.timeFormat) : formatValue(p, task[p.key], 'chip');
+function propertyValueText(
+  task: Readonly<Record<string, unknown>>,
+  p: Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] },
+  at: { timeZone: string; timeFormat: TimeFormat },
+): string | null {
+  return p.type === 'date'
+    ? propertyDateText(task, p.key, at.timeZone, at.timeFormat)
+    : formatValue(p, task[p.key], 'chip');
 }
 
 /**
  * [PROP-27] [UI-98] D149: a property's value as the panes show it: `propertyValueText`, and for a date property's fixed time set
  * at another wall clock the zone line under it, as a deadline's (`paneDate`); the chip keeps one line.
  */
-export function propertyPaneValue(task: Readonly<Record<string, unknown>>, p: Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] }, at: { timeZone: string; timeFormat: TimeFormat }): { display: string | null; elsewhere?: string } {
-  return p.type === 'date' ? propertyDatePaneValue(shownDate(task, { property: p.key }, at.timeZone), at.timeFormat) : { display: formatValue(p, task[p.key], 'chip') };
+export function propertyPaneValue(
+  task: Readonly<Record<string, unknown>>,
+  p: Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[] },
+  at: { timeZone: string; timeFormat: TimeFormat },
+): { display: string | null; elsewhere?: string } {
+  return p.type === 'date'
+    ? propertyDatePaneValue(shownDate(task, { property: p.key }, at.timeZone), at.timeFormat)
+    : { display: formatValue(p, task[p.key], 'chip') };
 }
 
 /** [PROP-27] [UI-98] D149: a date property's shown date (one task's, or a selection's shared one, [UI-51]) as the panes show it, with its zone line. */
-export function propertyDatePaneValue(shown: ShownDate | null, format: TimeFormat): { display: string | null; elsewhere?: string } {
+export function propertyDatePaneValue(
+  shown: ShownDate | null,
+  format: TimeFormat,
+): { display: string | null; elsewhere?: string } {
   if (!shown) return { display: null };
   const display = dateValueText(shown.day, shown.time, format);
   return shown.elsewhere ? { display, elsewhere: elsewhereText(shown.day, shown.elsewhere, format) } : { display };
 }
 
 /** [UI-98] R-390: a date with its time, when it has one, as typed dates are shown: "Fri 2 Oct 17:00". */
-export const formatDayDateTime = (date: string, time: string | null | undefined, today: string, format: TimeFormat): string => withTime(formatDayDate(date, today), time, format);
+export const formatDayDateTime = (
+  date: string,
+  time: string | null | undefined,
+  today: string,
+  format: TimeFormat,
+): string => withTime(formatDayDate(date, today), time, format);
 
 /** [UI-98] D108: the place of a zone, its id's last part: `America/New_York` → "New York". */
 export const zonePlace = (zone: string): string => (zone.split('/').pop() ?? zone).replaceAll('_', ' ');
@@ -82,7 +149,9 @@ export interface PaneDate {
 /** [UI-98] D108: a date in a pane: "Today 09:30"; set elsewhere, its zone line "16:00 in London" ("Thu 23:30 in Los Angeles" on another day there). */
 export function paneDate(shown: ShownDate, today: string, format: TimeFormat): PaneDate {
   const text = withTime(formatPaneDate(shown.day, today), shown.time, format);
-  return shown.elsewhere ? { day: shown.day, text, elsewhere: elsewhereText(shown.day, shown.elsewhere, format) } : { day: shown.day, text };
+  return shown.elsewhere
+    ? { day: shown.day, text, elsewhere: elsewhereText(shown.day, shown.elsewhere, format) }
+    : { day: shown.day, text };
 }
 
 /** [UI-98] D108: a pane's zone line: the time at the wall clock it was set at ("17:00 in Kolkata"), its weekday too when that is another day than `day`. */
@@ -109,7 +178,11 @@ const withinNextSixDays = (date: string, today: string) => date >= today && date
 
 /** [UI-11] Deadline: absolute on the desktop ("Sat 3 Oct"); [UI-27] on the phone the weekday alone within the next 6 days ("Sat"), else "3 Oct". */
 export const formatDeadline = (date: string, today: string, phone = false): string =>
-  !phone ? formatDayDate(date, today) : withinNextSixDays(date, today) ? shortWeekday(date) : formatShortDate(date, today);
+  !phone
+    ? formatDayDate(date, today)
+    : withinNextSixDays(date, today)
+      ? shortWeekday(date)
+      : formatShortDate(date, today);
 
 /** [VIEW-18] A date group's heading: "Sat 14 Nov", and "· Today", "· Tomorrow" or "· Yesterday" after it for those days (the owner, 2026-11-14). */
 export function formatGroupDate(date: string, today: string): string {
@@ -155,26 +228,51 @@ export interface Chip {
  * [UI-21] Which chips the view editor's preview gives as its line of text: the view's own chips that read as text (its
  * properties' values, its dates), not the notes icon nor the row's own (Overdue, the open count, tags). Every kind decided here.
  */
-const IN_PREVIEW: Record<ChipKind, boolean> = { overdue: false, open: false, tag: false, prop: true, builtin: false, do: true, due: true, deadline: true };
+const IN_PREVIEW: Record<ChipKind, boolean> = {
+  overdue: false,
+  open: false,
+  tag: false,
+  prop: true,
+  builtin: false,
+  do: true,
+  due: true,
+  deadline: true,
+};
 /** [UI-21] The preview's line of a row's chips: "P1 · Due Wed · Sat 3 Oct". */
-export const previewChipLine = (chips: readonly Pick<Chip, 'kind' | 'text'>[]): string => chips.filter((c) => IN_PREVIEW[c.kind]).map((c) => c.text).join(' · ');
+export const previewChipLine = (chips: readonly Pick<Chip, 'kind' | 'text'>[]): string =>
+  chips
+    .filter((c) => IN_PREVIEW[c.kind])
+    .map((c) => c.text)
+    .join(' · ');
 
 /** [UI-99] [UI-100] A chip's tone at `minute` (the clock's, epoch ms): red once a due time has passed, else its own. */
 export const chipTone = (chip: Pick<Chip, 'tone' | 'redFrom'>, minute: number): Chip['tone'] =>
   chip.redFrom !== undefined && minute >= chip.redFrom ? 'red' : chip.tone;
 
 /** What a chip needs of a property: core's definition, in part (R-07); or of a built-in field a row shows as a chip (ADR 190). */
-export type ChipProperty = (Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[]; builtin?: undefined }) | Pick<BuiltinChip, 'key' | 'name' | 'builtin'>;
+export type ChipProperty =
+  | (Pick<PropertyDef, 'key' | 'name' | 'type'> & { options?: readonly SelectOption[]; builtin?: undefined })
+  | Pick<BuiltinChip, 'key' | 'name' | 'builtin'>;
 
 /** [PROP-13] ADR 190: an icon chip, on a task whose field holds more than white space: its icon, "Has notes". */
 function iconChip(icon: IconName, p: Pick<BuiltinChip, 'name'>, value: unknown): Chip | null {
-  return typeof value === 'string' && value.trim() ? { kind: 'builtin', text: '', tone: 'plain', icon, label: `Has ${p.name.toLowerCase()}` } : null;
+  return typeof value === 'string' && value.trim()
+    ? { kind: 'builtin', text: '', tone: 'plain', icon, label: `Has ${p.name.toLowerCase()}` }
+    : null;
 }
 
 /** [UI-103] The ↻ chip, from the row (a done occurrence's `repeats` is no, yet it shows one): muted when the repeat can't be read. */
 function repeatChip(task: ChipSource, workdays: Weekdays): Chip | null {
   const shown = repeatShown(task, workdays);
-  return shown && { kind: 'builtin', text: '', tone: shown.kind === 'unreadable' ? 'muted' : 'plain', icon: 'repeat', label: shown.label };
+  return (
+    shown && {
+      kind: 'builtin',
+      text: '',
+      tone: shown.kind === 'unreadable' ? 'muted' : 'plain',
+      icon: 'repeat',
+      label: shown.label,
+    }
+  );
 }
 
 export interface RowChipOptions {
@@ -193,7 +291,10 @@ export interface RowChipOptions {
 }
 
 /** [UI-05] [UI-11] How a date's value looks, in the panes and on the chips alike: the do date today has the star, a deadline is red (R-159). */
-export const dateLook = (field: DateField, value: string, today: string): { star: boolean; red: boolean } => ({ star: field === 'do_date' && value === today, red: field === 'deadline' });
+export const dateLook = (field: DateField, value: string, today: string): { star: boolean; red: boolean } => ({
+  star: field === 'do_date' && value === today,
+  red: field === 'deadline',
+});
 
 /** What a row's chips read: a decoded task (R-162), or any part of one. */
 type ChipSource = Record<string, unknown> & Partial<Pick<DecodedTask, DateField | 'tags' | 'open_descendant_count'>>;
@@ -202,7 +303,10 @@ type ChipSource = Record<string, unknown> & Partial<Pick<DecodedTask, DateField 
 function doChip(task: ChipSource, o: RowChipOptions): Chip | null {
   const shown = shownDate(task, 'do_date', o.timeZone);
   if (!shown) return null;
-  const text = shown.time !== null && shown.day === o.today ? `Do ${formatTime(shown.time, o.timeFormat)}` : withTime(formatRelative('Do', shown.day, o.today), shown.time, o.timeFormat);
+  const text =
+    shown.time !== null && shown.day === o.today
+      ? `Do ${formatTime(shown.time, o.timeFormat)}`
+      : withTime(formatRelative('Do', shown.day, o.today), shown.time, o.timeFormat);
   return { kind: 'do', text, tone: 'plain' };
 }
 
@@ -215,7 +319,10 @@ function deadlineChip(task: ChipSource, o: RowChipOptions): Chip | null {
 }
 
 /** [PROP-13] ADR 190, ADR 201: how each built-in field's chip is drawn (its type holds every chip-able field to one). */
-const BUILTIN_CHIPS: Record<ChipField, (task: ChipSource, p: Pick<BuiltinChip, 'name'>, o: RowChipOptions) => Chip | null> = {
+const BUILTIN_CHIPS: Record<
+  ChipField,
+  (task: ChipSource, p: Pick<BuiltinChip, 'name'>, o: RowChipOptions) => Chip | null
+> = {
   notes: (task, p) => iconChip('notes', p, task.notes),
   repeats: (task, _, o) => repeatChip(task, o.workdays),
   do_date: (task, _, o) => doChip(task, o),
@@ -224,13 +331,20 @@ const BUILTIN_CHIPS: Record<ChipField, (task: ChipSource, p: Pick<BuiltinChip, '
 };
 
 /** [PROP-14] One of the view's chips on a row: a built-in field's (ADR 190, ADR 201), or a property's value ([UI-75]); none when it holds nothing. */
-function viewChip(task: ChipSource, p: ChipProperty, o: RowChipOptions, inherited: (field: string) => Pick<Chip, 'inherited'>): Chip | null {
+function viewChip(
+  task: ChipSource,
+  p: ChipProperty,
+  o: RowChipOptions,
+  inherited: (field: string) => Pick<Chip, 'inherited'>,
+): Chip | null {
   if (p.builtin) {
     const chip = BUILTIN_CHIPS[p.key](task, p, o);
     return chip && p.builtin === 'date' ? { ...chip, ...inherited(p.key) } : chip;
   }
   const text = propertyValueText(task, p, o);
-  return text ? { kind: 'prop', text, tone: namesUnknownOption(p, task[p.key]) ? 'muted' : 'plain', ...inherited(p.key) } : null;
+  return text
+    ? { kind: 'prop', text, tone: namesUnknownOption(p, task[p.key]) ? 'muted' : 'plain', ...inherited(p.key) }
+    : null;
 }
 
 /** [UI-12] [UI-99] The due chip, on the local day of a fixed time ([DATA-48]); a due time today turns red at the minute after it. */
@@ -238,7 +352,10 @@ function dueChip(task: ChipSource, o: RowChipOptions): Chip | null {
   const due = shownDate(task, 'due_date', o.timeZone);
   if (!due) return null;
   // [UI-12] [UI-98] today's time stands for "Today": "Due 09:30"
-  const text = due.time !== null && due.day === o.today ? `Due ${formatTime(due.time, o.timeFormat)}` : withTime(formatDue(due.day, o.today), due.time, o.timeFormat);
+  const text =
+    due.time !== null && due.day === o.today
+      ? `Due ${formatTime(due.time, o.timeFormat)}`
+      : withTime(formatDue(due.day, o.today), due.time, o.timeFormat);
   const late = dueState(due, { today: o.today, at: task.due_at });
   const redFrom = late.state === 'today' && late.overdueFrom !== undefined ? { redFrom: late.overdueFrom } : {};
   return { kind: 'due', text, tone: late.state === 'overdue' ? 'red' : 'plain', ...redFrom };
@@ -268,9 +385,17 @@ export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
 
   // [UI-10] Open tasks below this one, at every level; nothing when none are open.
   const open = task.open_descendant_count ?? 0;
-  if (open > 0) chips.push({ kind: 'open', text: String(open), tone: 'plain', counts: { open, shown: o.shownBelow }, label: openChipLabel({ open, shown: o.shownBelow }) });
+  if (open > 0)
+    chips.push({
+      kind: 'open',
+      text: String(open),
+      tone: 'plain',
+      counts: { open, shown: o.shownBelow },
+      label: openChipLabel({ open, shown: o.shownBelow }),
+    });
 
-  for (const tag of task.tags ?? []) chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag, label: tagLinkTitle(tag) }); // [UI-09] [UI-66]
+  for (const tag of task.tags ?? [])
+    chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag, label: tagLinkTitle(tag) }); // [UI-09] [UI-66]
 
   // [UI-44] A value the task inherits (it has none of its own) is shown muted.
   const inherited = (field: string) => (o.own && !holdsOwn(o.own, field) ? { inherited: true } : {});
@@ -288,12 +413,18 @@ export function chipTitle(chip: Pick<Chip, 'tone' | 'inherited'>): string | unde
 }
 
 /** [PROP-18] A view's summary: its problem when it needs repair (ADR 098), else its filter and grouping. */
-export function viewSummary(problem: string | undefined, filter: Filter, schema: SchemaContext, groupBy: GroupBy): string {
+export function viewSummary(
+  problem: string | undefined,
+  filter: Filter,
+  schema: SchemaContext,
+  groupBy: GroupBy,
+): string {
   return problem === undefined ? filterSummary(filter, schema, groupBy) : needsRepairText(problem);
 }
 
 /** [VIEW-04] The pill's filter part: the filter's text with " · " separators (ADR 119: token by token), or "all tasks". */
-export const filterText = (filter: Filter, schema: SchemaContext): string => formatFilter(filter, schema, { symbols: true }) || 'all tasks';
+export const filterText = (filter: Filter, schema: SchemaContext): string =>
+  formatFilter(filter, schema, { symbols: true }) || 'all tasks';
 
 /** [VIEW-04] The filter summary: the filter's text, then the grouping ("· by priority", core's `groupByWords`). */
 export function filterSummary(filter: Filter, schema: SchemaContext, groupBy: GroupBy): string {
@@ -309,7 +440,9 @@ export function formatStatusTime(ms: number, today: string, timeZone: string, fo
   const iso = new Date(ms).toISOString();
   const [date, time] = [localIsoDate(iso, timeZone), formatInstantTime(iso, timeZone, format)]; // B-125: [UI-98]
   if (date === today) return time;
-  return date < today && date >= addDays(today, -6) ? `${shortWeekday(date)} ${time}` : `${formatShortDate(date, today)} ${time}`;
+  return date < today && date >= addDays(today, -6)
+    ? `${shortWeekday(date)} ${time}`
+    : `${formatShortDate(date, today)} ${time}`;
 }
 
 /**
@@ -320,5 +453,7 @@ export function formatDeletedAt(iso: string | null, today: string, timeZone: str
   if (iso === null) return ''; // core's `listTrash` gives null for one that isn't an instant ([DATA-43], R-479)
   const date = localIsoDate(iso, timeZone);
   const near = nearDayWord(date, today);
-  return near === NEAR_DAY_WORDS.today ? `${near} ${formatInstantTime(iso, timeZone, format)}` : formatDayDate(date, today); // B-125: [UI-98]
+  return near === NEAR_DAY_WORDS.today
+    ? `${near} ${formatInstantTime(iso, timeZone, format)}`
+    : formatDayDate(date, today); // B-125: [UI-98]
 }

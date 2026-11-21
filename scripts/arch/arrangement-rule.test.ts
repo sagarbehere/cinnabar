@@ -25,8 +25,17 @@ describe('the arrangement rule', () => {
   });
 
   it('lets through a container query, other data attributes, and the arrangement outside the components', async () => {
-    expect(await arrangementWarnings('@container (width < 30rem) { .row { color: inherit; } }', 'packages/ui/src/components/Probe.css')).toBe(0);
-    expect(await arrangementWarnings(css('[data-pointer="coarse"] .row'), 'packages/ui/src/components/Probe.css')).toBe(0);
-    expect(await arrangementWarnings(css('[data-arrangement="phone"] .frame'), 'packages/ui/src/styles/Probe.css')).toBe(0);
+    expect(
+      await arrangementWarnings(
+        '@container (width < 30rem) { .row { color: inherit; } }',
+        'packages/ui/src/components/Probe.css',
+      ),
+    ).toBe(0);
+    expect(await arrangementWarnings(css('[data-pointer="coarse"] .row'), 'packages/ui/src/components/Probe.css')).toBe(
+      0,
+    );
+    expect(
+      await arrangementWarnings(css('[data-arrangement="phone"] .frame'), 'packages/ui/src/styles/Probe.css'),
+    ).toBe(0);
   });
 });

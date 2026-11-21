@@ -5,9 +5,10 @@ import { mod } from './support/keys';
 import { row } from './support/rows';
 import { screenTitle, sidebar, viewSubtitle } from './support/landmarks';
 
-
 test.describe('counts (ADR 023)', () => {
-  test('[UI-10] a parent shows how many tasks below it are open, at all levels, the same in every view', async ({ app: page }) => {
+  test('[UI-10] a parent shows how many tasks below it are open, at all levels, the same in every view', async ({
+    app: page,
+  }) => {
     const count = row(page, 'Todo app').locator('.count');
     // Todo app > Evolu spike > (Raw SQL, iOS test > (Force-quit, Simulate), Relay, Headless): 7 open below it.
     const n = 7;
@@ -15,7 +16,12 @@ test.describe('counts (ADR 023)', () => {
     await expect(count).toHaveAttribute('title', `${n} open subtasks, at all levels`);
     await expect(count.getByText(`${n} open subtasks, at all levels`, { exact: true })).toBeAttached(); // read, not shown
     // More than the subtasks Today shows under it: the count is about the task, not the view.
-    expect(n).toBeGreaterThan(await page.getByRole('treeitem').filter({ has: page.locator('.title', { hasText: 'Evolu spike' }) }).count());
+    expect(n).toBeGreaterThan(
+      await page
+        .getByRole('treeitem')
+        .filter({ has: page.locator('.title', { hasText: 'Evolu spike' }) })
+        .count(),
+    );
     await page.keyboard.press(`${mod}+7`); // All tasks
     await expect(screenTitle(page)).toHaveText('All tasks');
     await expect(row(page, 'Todo app').locator('.count [aria-hidden=true]')).toHaveText(String(n));
@@ -32,10 +38,14 @@ test.describe('counts (ADR 023)', () => {
     await page.keyboard.press('Enter');
     await expect(count.locator('[aria-hidden=true]')).toHaveText(String(n));
     await expect(count).toHaveAttribute('title', `${n} open subtasks, at all levels · ${n - 1} in this view`);
-    await expect(count.getByText(`${n} open subtasks, at all levels · ${n - 1} in this view`, { exact: true })).toBeAttached();
+    await expect(
+      count.getByText(`${n} open subtasks, at all levels · ${n - 1} in this view`, { exact: true }),
+    ).toBeAttached();
   });
 
-  test('[UI-04] [CMD-33] the header counts the view\'s tasks; completed subtasks don\'t appear, and a completed task stops counting at once, then leaves', async ({ page }) => {
+  test("[UI-04] [CMD-33] the header counts the view's tasks; completed subtasks don't appear, and a completed task stops counting at once, then leaves", async ({
+    page,
+  }) => {
     await page.goto(APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     const sidebarToday = sidebar(page).getByRole('button', { name: /^Today/ });

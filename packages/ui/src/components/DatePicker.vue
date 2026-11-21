@@ -6,8 +6,18 @@
 import { endOfWeek, isIsoDate, startOfWeek } from '@cinnabar/filter';
 import { type DateValue, parseDate } from '@internationalized/date';
 import {
-  CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, CalendarGridHead, CalendarGridRow, CalendarHeadCell,
-  CalendarHeader, CalendarHeading, CalendarNext, CalendarPrev, CalendarRoot,
+  CalendarCell,
+  CalendarCellTrigger,
+  CalendarGrid,
+  CalendarGridBody,
+  CalendarGridHead,
+  CalendarGridRow,
+  CalendarHeadCell,
+  CalendarHeader,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrev,
+  CalendarRoot,
 } from 'reka-ui';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import { CALENDAR_KEYS } from '@cinnabar/core';
@@ -29,14 +39,18 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [date: string] }>();
 
 /** A date the calendar can show, when `iso` is one (filter's `isIsoDate`; never a caught exception, R-88). */
-const toDate = (iso: string | null | undefined): DateValue | undefined => (iso && isIsoDate(iso) ? parseDate(iso) : undefined);
+const toDate = (iso: string | null | undefined): DateValue | undefined =>
+  iso && isIsoDate(iso) ? parseDate(iso) : undefined;
 
 const model = computed(() => toDate(props.value) ?? null);
 const placeholder = shallowRef<DateValue>(toDate(props.suggested) ?? model.value ?? (toDate(props.today) as DateValue));
-watch(() => props.suggested, (s) => {
-  const d = toDate(s) ?? model.value ?? toDate(props.today);
-  if (d) placeholder.value = d;
-});
+watch(
+  () => props.suggested,
+  (s) => {
+    const d = toDate(s) ?? model.value ?? toDate(props.today);
+    if (d) placeholder.value = d;
+  },
+);
 
 const weekStartsOn = computed(() => (props.weekStart % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6);
 const onPick = (d: DateValue | DateValue[] | undefined) => {
@@ -51,16 +65,22 @@ function moveFrom(to: (from: DateValue) => DateValue) {
   return () => {
     const day = to(from);
     placeholder.value = day;
-    return nextTick(() => root.value?.$el.querySelector<HTMLElement>(`[data-value="${day.toString()}"]:not([data-outside-view])`)?.focus()); // a key's handler: its dispatcher reports a failure (R-121)
+    return nextTick(() =>
+      root.value?.$el.querySelector<HTMLElement>(`[data-value="${day.toString()}"]:not([data-outside-view])`)?.focus(),
+    ); // a key's handler: its dispatcher reports a failure (R-121)
   };
 }
 // The calendar's own keys (ADR 102, `CALENDAR_KEYS`), on the focused day: in its picker's layer, inside it.
-useFieldKeys(props.layer ?? 'picker', () => root.value?.$el, bindKeys(CALENDAR_KEYS, {
-  previousMonth: () => moveFrom((d) => d.subtract({ months: 1 })),
-  nextMonth: () => moveFrom((d) => d.add({ months: 1 })),
-  weekStart: () => moveFrom((d) => parseDate(startOfWeek(d.toString(), props.weekStart))),
-  weekEnd: () => moveFrom((d) => parseDate(endOfWeek(d.toString(), props.weekStart))),
-}));
+useFieldKeys(
+  props.layer ?? 'picker',
+  () => root.value?.$el,
+  bindKeys(CALENDAR_KEYS, {
+    previousMonth: () => moveFrom((d) => d.subtract({ months: 1 })),
+    nextMonth: () => moveFrom((d) => d.add({ months: 1 })),
+    weekStart: () => moveFrom((d) => parseDate(startOfWeek(d.toString(), props.weekStart))),
+    weekEnd: () => moveFrom((d) => parseDate(endOfWeek(d.toString(), props.weekStart))),
+  }),
+);
 </script>
 
 <template>
@@ -79,9 +99,13 @@ useFieldKeys(props.layer ?? 'picker', () => root.value?.$el, bindKeys(CALENDAR_K
     @update:model-value="onPick"
   >
     <CalendarHeader class="dp-header">
-      <CalendarPrev class="dp-nav bare-button" aria-label="Previous month" tabindex="-1"><Icon name="chevron-left" :size="15" /></CalendarPrev>
+      <CalendarPrev class="dp-nav bare-button" aria-label="Previous month" tabindex="-1"
+        ><Icon name="chevron-left" :size="15"
+      /></CalendarPrev>
       <CalendarHeading class="dp-heading" />
-      <CalendarNext class="dp-nav bare-button" aria-label="Next month" tabindex="-1"><Icon name="chevron-right" :size="15" /></CalendarNext>
+      <CalendarNext class="dp-nav bare-button" aria-label="Next month" tabindex="-1"
+        ><Icon name="chevron-right" :size="15"
+      /></CalendarNext>
     </CalendarHeader>
     <CalendarGrid v-for="month in grid" :key="month.value.toString()" class="dp-grid">
       <CalendarGridHead>

@@ -4,4 +4,7 @@
  * Each machine's own value is set where it runs, never in the code (`docs/README.md`, Commands).
  */
 export const devHosts = (env: Readonly<Record<string, string | undefined>>): string[] =>
-  (env.CINNABAR_DEV_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean);
+  (env.CINNABAR_DEV_HOSTS ?? '')
+    .split(',')
+    .map((h) => h.trim())
+    .filter(Boolean);

@@ -41,7 +41,8 @@ export type MaintenanceReport = { [K in RepairKind]: Awaited<ReturnType<(typeof 
 const KINDS = Object.keys(REPAIRS) as RepairKind[];
 
 /** A report from one list per kind, in `KINDS`' order (a mapped type the checker can't build in a loop). */
-const reportOf = (lists: readonly (readonly unknown[])[]): MaintenanceReport => Object.fromEntries(KINDS.map((k, i) => [k, lists[i]])) as MaintenanceReport;
+const reportOf = (lists: readonly (readonly unknown[])[]): MaintenanceReport =>
+  Object.fromEntries(KINDS.map((k, i) => [k, lists[i]])) as MaintenanceReport;
 
 /** A report of nothing repaired. */
 export const NO_REPAIRS: MaintenanceReport = reportOf(KINDS.map(() => []));
@@ -69,7 +70,10 @@ async function everyRepair(ctx: CoreContext): Promise<MaintenanceReport> {
  * repair's writes can give another work to do, so one pass may not be enough;
  * every repair shrinks what is left, so the cap is reached only by a bug, which is logged (ADR 087).
  */
-export async function repeatPasses(ctx: CoreContext, pass: (ctx: CoreContext) => Promise<MaintenanceReport>): Promise<MaintenanceReport> {
+export async function repeatPasses(
+  ctx: CoreContext,
+  pass: (ctx: CoreContext) => Promise<MaintenanceReport>,
+): Promise<MaintenanceReport> {
   let total = NO_REPAIRS;
   for (let n = 0; n < MAX_REPAIR_PASSES; n++) {
     const r = await pass(ctx);

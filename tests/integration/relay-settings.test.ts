@@ -22,7 +22,9 @@ describe('the sync relay (ADR 135)', () => {
   });
 
   it('[SYNC-20] stops on an owner id that does not read, rather than refusing that owner silently', () => {
-    expect(() => relaySettings({ CINNABAR_RELAY_OWNERS: `${ownerId()},not-an-owner` })).toThrow('CINNABAR_RELAY_OWNERS: not an owner id: not-an-owner');
+    expect(() => relaySettings({ CINNABAR_RELAY_OWNERS: `${ownerId()},not-an-owner` })).toThrow(
+      'CINNABAR_RELAY_OWNERS: not an owner id: not-an-owner',
+    );
   });
 
   it('[SYNC-20] takes a write only while the owner stays within its quota', async () => {
@@ -31,13 +33,15 @@ describe('the sync relay (ADR 135)', () => {
     const gate = relayGate(relaySettings({ CINNABAR_RELAY_OWNERS: id, CINNABAR_RELAY_MAX_OWNER_BYTES: '5000' }));
     expect(await gate.isOwnerWithinQuota(id, PositiveInt.orThrow(5000))).toBe(true);
     expect(await gate.isOwnerWithinQuota(id, PositiveInt.orThrow(5001))).toBe(false);
-    for (const raw of ['0', '-1', '10MB', '1.5']) expect(() => relaySettings({ CINNABAR_RELAY_MAX_OWNER_BYTES: raw })).toThrow(/whole number/);
+    for (const raw of ['0', '-1', '10MB', '1.5'])
+      expect(() => relaySettings({ CINNABAR_RELAY_MAX_OWNER_BYTES: raw })).toThrow(/whole number/);
   });
 
   it('[SYNC-20] listens on its port, and stops on one that does not read', () => {
     expect(relaySettings({}).port).toBe(DEFAULT_PORT);
     expect(relaySettings({ CINNABAR_RELAY_PORT: '4999' }).port).toBe(4999);
-    for (const raw of ['0', '65536', 'x']) expect(() => relaySettings({ CINNABAR_RELAY_PORT: raw })).toThrow(/CINNABAR_RELAY_PORT/);
+    for (const raw of ['0', '65536', 'x'])
+      expect(() => relaySettings({ CINNABAR_RELAY_PORT: raw })).toThrow(/CINNABAR_RELAY_PORT/);
   });
 
   it('[SYNC-10] speaks the app’s protocol: the relay pins the app’s @evolu/common, and its @evolu/nodejs takes it', () => {
@@ -47,7 +51,9 @@ describe('the sync relay (ADR 135)', () => {
     expect(relay).toBe(app);
     expect(lock['node_modules/@evolu/common'].version).toBe(app);
     // The app's Node replica (packages/storage's `node.ts`) runs the relay's @evolu/nodejs, on the same SQLite core.
-    expect(json('packages/storage/package.json').dependencies['@evolu/nodejs']).toBe(json('infra/relay/package.json').dependencies['@evolu/nodejs']);
+    expect(json('packages/storage/package.json').dependencies['@evolu/nodejs']).toBe(
+      json('infra/relay/package.json').dependencies['@evolu/nodejs'],
+    );
     // The relay library's own range for @evolu/common (^X.Y.Z) takes the app's version.
     const range = lock['node_modules/@evolu/nodejs'].peerDependencies['@evolu/common'];
     const [major, minor, patch] = (/^\^(\d+)\.(\d+)\.(\d+)$/.exec(range) ?? []).slice(1).map(Number);
@@ -59,7 +65,9 @@ describe('the sync relay (ADR 135)', () => {
   it('[SYNC-10] the sync tests run on the relay that ships: infra/relay’s install is its pinned @evolu/nodejs and @evolu/common (ADR 162)', () => {
     const pinned = json('infra/relay/package.json').dependencies;
     for (const name of ['@evolu/nodejs', '@evolu/common']) {
-      expect(json(`infra/relay/node_modules/${name}/package.json`).version, `${name}: run npm ci in infra/relay`).toBe(pinned[name]);
+      expect(json(`infra/relay/node_modules/${name}/package.json`).version, `${name}: run npm ci in infra/relay`).toBe(
+        pinned[name],
+      );
     }
   });
 });

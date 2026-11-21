@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watch } from 'vue';
 import { createTestStore, inboxWith, northView } from './testing';
 
-
 describe('loading what the list shows (ADR 112)', () => {
   afterEach(() => vi.useRealTimers());
 
@@ -14,9 +13,13 @@ describe('loading what the list shows (ADR 112)', () => {
     expect(store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : []))).toEqual(ids);
     // Every state the list passes through, as it changes (synchronously, so none is missed).
     const seen: { view: string; rows: string[]; pending: boolean }[] = [];
-    const stop = watch(() => [store.state.viewId, store.listRows.value, store.listPending.value] as const, ([view, rows, pending]) => {
-      seen.push({ view, rows: rows.flatMap((r) => (r.kind === 'task' ? [r.key] : [])), pending });
-    }, { flush: 'sync' });
+    const stop = watch(
+      () => [store.state.viewId, store.listRows.value, store.listPending.value] as const,
+      ([view, rows, pending]) => {
+        seen.push({ view, rows: rows.flatMap((r) => (r.kind === 'task' ? [r.key] : [])), pending });
+      },
+      { flush: 'sync' },
+    );
     await store.run('view.jump.2'); // another built-in view, which shows neither task
     stop();
     const opened = seen.filter((s) => s.view !== inbox);
@@ -28,24 +31,31 @@ describe('loading what the list shows (ADR 112)', () => {
 
   it.each([
     ['deleted here', async (t: Awaited<ReturnType<typeof northView>>) => void (await t.store.run('view.delete'))],
-    ['deleted on another device', async (t: Awaited<ReturnType<typeof northView>>) => writtenElsewhere(t.core, 'view', t.north, { isDeleted: 1 })],
-  ])('[UI-95] [UI-48] the open view %s: the view opened after it keeps none of its selection or cursor (review F1 of 93f9fad)', async (_, remove) => {
-    const t = await northView({ open: true });
-    const [task] = t.store.state.outline.map((i) => i.id) as [string];
-    t.store.select(task, 'replace');
-    await t.store.idle();
-    expect([t.store.state.viewId, t.store.state.selection, t.store.state.activeId]).toEqual([t.north, [task], task]);
-    await remove(t);
-    await t.store.idle();
-    expect(t.store.state.viewId).not.toBe(t.north);
-    expect(t.store.listRows.value.some((r) => r.kind === 'task' && r.key === task)).toBe(false); // the next view doesn't show it
-    expect([t.store.state.selection, t.store.state.activeId]).toEqual([[], null]);
-    expect(t.faults).toEqual([]);
-  });
+    [
+      'deleted on another device',
+      async (t: Awaited<ReturnType<typeof northView>>) => writtenElsewhere(t.core, 'view', t.north, { isDeleted: 1 }),
+    ],
+  ])(
+    '[UI-95] [UI-48] the open view %s: the view opened after it keeps none of its selection or cursor (review F1 of 93f9fad)',
+    async (_, remove) => {
+      const t = await northView({ open: true });
+      const [task] = t.store.state.outline.map((i) => i.id) as [string];
+      t.store.select(task, 'replace');
+      await t.store.idle();
+      expect([t.store.state.viewId, t.store.state.selection, t.store.state.activeId]).toEqual([t.north, [task], task]);
+      await remove(t);
+      await t.store.idle();
+      expect(t.store.state.viewId).not.toBe(t.north);
+      expect(t.store.listRows.value.some((r) => r.kind === 'task' && r.key === task)).toBe(false); // the next view doesn't show it
+      expect([t.store.state.selection, t.store.state.activeId]).toEqual([[], null]);
+      expect(t.faults).toEqual([]);
+    },
+  );
 
-  it('[UI-95] with every view deleted, the list isn\'t left waiting: it is empty, and says so', async () => {
+  it("[UI-95] with every view deleted, the list isn't left waiting: it is empty, and says so", async () => {
     const { store, faults } = await inboxWith(['Plan trip']);
-    while (store.state.views.length) { // each deletes the open view, and the next opens
+    while (store.state.views.length) {
+      // each deletes the open view, and the next opens
       await store.run('view.delete');
       await store.idle();
     }
@@ -85,7 +95,7 @@ describe('loading what the list shows (ADR 112)', () => {
     expect(store.state.rows.has(b)).toBe(true);
   });
 
-  it('[CMD-33] a row leaving the open view starts the click guard, a completed task\'s when its time ends; switching views does not', async () => {
+  it("[CMD-33] a row leaving the open view starts the click guard, a completed task's when its time ends; switching views does not", async () => {
     const { store, ids } = await inboxWith(['Plan trip']);
     await store.run('view.jump.2');
     expect(store.testing.justShifted()).toBe(false); // the Inbox's rows weren't this view's

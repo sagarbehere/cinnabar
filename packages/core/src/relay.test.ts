@@ -5,13 +5,29 @@ import { connectionFor, readSync, relayProblem, setRelay, setSyncPaused } from '
 
 describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
   it('[SYNC-19] takes a wss:// address with a host, or ws:// to this machine', () => {
-    for (const ok of ['wss://sync.example.com', 'wss://sync.example.com:8443/relay', ' wss://sync.example.com ', 'ws://localhost:4000', 'ws://127.0.0.1:4000']) {
+    for (const ok of [
+      'wss://sync.example.com',
+      'wss://sync.example.com:8443/relay',
+      ' wss://sync.example.com ',
+      'ws://localhost:4000',
+      'ws://127.0.0.1:4000',
+    ]) {
       expect(relayProblem(ok), ok).toBeNull();
     }
   });
 
-  it('[SYNC-19] refuses a host name, port or path the sync engine can\'t use: one made the app throw at start-up (review F1 of b12ced5)', () => {
-    for (const text of ['wss://sync.example.com:0', 'ws://localhost:0', 'wss://a..example.com', 'wss://.example.com', `wss://${'a'.repeat(64)}.example.com`, 'wss://sync.example.com/a|b', 'wss://sync.example.com/[x]', 'wss://sync.example.com/%zz', 'wss://sync.example.com/a%2']) {
+  it("[SYNC-19] refuses a host name, port or path the sync engine can't use: one made the app throw at start-up (review F1 of b12ced5)", () => {
+    for (const text of [
+      'wss://sync.example.com:0',
+      'ws://localhost:0',
+      'wss://a..example.com',
+      'wss://.example.com',
+      `wss://${'a'.repeat(64)}.example.com`,
+      'wss://sync.example.com/a|b',
+      'wss://sync.example.com/[x]',
+      'wss://sync.example.com/%zz',
+      'wss://sync.example.com/a%2',
+    ]) {
       expect(relayProblem(text), text).toMatch(/sync engine can’t use/);
     }
     expect(relayProblem(`wss://${'a'.repeat(63)}.example.com/relay%20one`)).toBeNull();
@@ -22,7 +38,14 @@ describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
     expect(relayProblem('https://sync.example.com')).toMatch(/starts with wss/);
     expect(relayProblem('ws://sync.example.com')).toMatch(/needs wss/);
     expect(relayProblem('ws://[::1]:4000')).toMatch(/needs wss/); // a CSP source can't name it (review F2)
-    for (const text of ['wss://sync.example.com?ownerId=x', 'wss://sync.example.com?', 'wss://sync.example.com/#top', 'wss://sync.example.com/sync=1', 'wss://me@sync.example.com', 'wss://me:pw@sync.example.com']) {
+    for (const text of [
+      'wss://sync.example.com?ownerId=x',
+      'wss://sync.example.com?',
+      'wss://sync.example.com/#top',
+      'wss://sync.example.com/sync=1',
+      'wss://me@sync.example.com',
+      'wss://me:pw@sync.example.com',
+    ]) {
       expect(relayProblem(text), text).toMatch(/no \?, #, = or user/);
     }
   });
@@ -62,7 +85,8 @@ describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
       ...inner,
       get: async (key: string) => {
         const value = await inner.get(key);
-        if (key === 'sync' && ++reads === 2) { // the pause's last read (`updateLocal`'s, then `readSync`'s), before its write
+        if (key === 'sync' && ++reads === 2) {
+          // the pause's last read (`updateLocal`'s, then `readSync`'s), before its write
           read();
           await going;
         }
@@ -86,7 +110,10 @@ describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
   it('[SYNC-19] [UI-78] a device set up before reads its relay and pause from the old keys until the one value is written, then never again (ADR 160 decision 4)', async () => {
     const local = createMemoryLocalState({ relay: ' wss://sync.example.com ', syncPaused: true });
     expect(await readSync(local)).toEqual({ relay: 'wss://sync.example.com', paused: true });
-    expect(await readSync(createMemoryLocalState({ relay: 'wss://sync.example.com', syncPaused: 'yes' }))).toEqual({ relay: 'wss://sync.example.com', paused: false });
+    expect(await readSync(createMemoryLocalState({ relay: 'wss://sync.example.com', syncPaused: 'yes' }))).toEqual({
+      relay: 'wss://sync.example.com',
+      paused: false,
+    });
     expect(await readSync(createMemoryLocalState({ relay: 'ws://sync.example.com', syncPaused: true }))).toBeNull();
     expect(await setSyncPaused(local, false)).toEqual({ relay: 'wss://sync.example.com', paused: false });
     await setRelay(local, null);
@@ -95,9 +122,18 @@ describe('this device’s relay ([SYNC-19], ADR 137 decision 2)', () => {
 
   it('[SYNC-19] whatever is stored, the reader never throws and reads only what the check takes (lesson 6)', async () => {
     const stored = fc.oneof(fc.string(), fc.webUrl(), fc.anything());
-    await fc.assert(fc.asyncProperty(stored, fc.anything(), async (relay, paused) => {
-      const read = await readSync(createMemoryLocalState({ sync: { relay, paused } }));
-      expect(read === null || (typeof relay === 'string' && read.relay === relay.trim() && relayProblem(relay) === null && read.paused === (paused === true))).toBe(true);
-    }), { numRuns: 300 });
+    await fc.assert(
+      fc.asyncProperty(stored, fc.anything(), async (relay, paused) => {
+        const read = await readSync(createMemoryLocalState({ sync: { relay, paused } }));
+        expect(
+          read === null ||
+            (typeof relay === 'string' &&
+              read.relay === relay.trim() &&
+              relayProblem(relay) === null &&
+              read.paused === (paused === true)),
+        ).toBe(true);
+      }),
+      { numRuns: 300 },
+    );
   });
 });

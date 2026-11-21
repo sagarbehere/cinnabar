@@ -20,7 +20,8 @@ export function readQuickFilter(text: string, ctx: SchemaContext): QuickFilterRe
   // A lone `#` is a comment, which matches everything: a tag still being typed, not a filter.
   const nothing = parsed.ok && isAll(parsed.filter) && parsed.filter.all.length === 0;
   if (parsed.ok && !nothing) return { kind: 'filter', filter: parsed.filter };
-  if (!parsed.ok && !FILTER_SYMBOLS.test(trimmed)) return { kind: 'title', filter: { field: 'title', op: 'contains', value: trimmed }, words: trimmed };
+  if (!parsed.ok && !FILTER_SYMBOLS.test(trimmed))
+    return { kind: 'title', filter: { field: 'title', op: 'contains', value: trimmed }, words: trimmed };
   return { kind: 'incomplete', error: parsed.ok ? 'Type a tag name after #.' : parsed.error.message };
 }
 
@@ -31,7 +32,8 @@ export function quickFilterNote(r: QuickFilterReading): string | null {
 }
 
 /** [UI-59] The open view's filter narrowed by the quick filter's, or the view's alone: what the list shows. */
-export const narrowed = (viewFilter: Filter, applied: Filter | null): Filter => (applied ? { all: [viewFilter, applied] } : viewFilter);
+export const narrowed = (viewFilter: Filter, applied: Filter | null): Filter =>
+  applied ? { all: [viewFilter, applied] } : viewFilter;
 
 /** [UI-59] "Save as view": the new view's name ("<view> · <typed text>"), its filter (the view's and the typed one), no drop rules, and in the sidebar ([VIEW-16]); the open view's display settings come with it. */
 export interface QuickViewStart {
@@ -41,8 +43,13 @@ export interface QuickViewStart {
   drop_rules: [];
   pinned: boolean;
 }
-export const savedQuickView = (from: View, quick: { text: string; applied: Filter }): QuickViewStart =>
-  ({ from, name: `${from.name} · ${quick.text.trim()}`, filter: narrowed(from.filter, quick.applied), drop_rules: [], pinned: NEW_VIEW.pinned });
+export const savedQuickView = (from: View, quick: { text: string; applied: Filter }): QuickViewStart => ({
+  from,
+  name: `${from.name} · ${quick.text.trim()}`,
+  filter: narrowed(from.filter, quick.applied),
+  drop_rules: [],
+  pinned: NEW_VIEW.pinned,
+});
 
 /** [UI-66] A tag's tasks, as the quick filter holds them: the node the parser makes of `#work`, the tag normalised as it does. */
 export const tagFilter = (tag: string): Filter => ({ field: 'tags', op: 'contains', value: normalizeTag(tag) });

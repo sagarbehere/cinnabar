@@ -1,7 +1,20 @@
 import fc from 'fast-check';
 import { generateKeyBetween } from 'fractional-indexing';
 import { describe, expect, it } from 'vitest';
-import { appendKey, blocksPositionKeys, compareOrder, keyBetween, lastReadableKey, movingBlock, orderKeyProblem, readableKey, seedKeys, siblingsOf, siblingsOfEach, taskPositionKey } from './ordering';
+import {
+  appendKey,
+  blocksPositionKeys,
+  compareOrder,
+  keyBetween,
+  lastReadableKey,
+  movingBlock,
+  orderKeyProblem,
+  readableKey,
+  seedKeys,
+  siblingsOf,
+  siblingsOfEach,
+  taskPositionKey,
+} from './ordering';
 import { moveTaskTx } from './tasks';
 import { createProperty } from './operations/properties';
 import { deleteTasks, moveTasks } from './operations/tasks';
@@ -16,33 +29,46 @@ import { Tx, inTx } from './tx';
 const isValidKey = (key: string) => orderKeyProblem(key) === null;
 
 /** Two distinct valid keys in order, made the way the app makes them. */
-const keyPair = fc.tuple(fc.array(fc.boolean(), { minLength: 1, maxLength: 12 }), fc.string({ minLength: 1, maxLength: 22 })).map(([steps, id]) => {
-  let lo: string | null = null;
-  let hi: string | null = null;
-  for (const [i, up] of steps.entries()) {
-    const k = keyBetween(lo, hi, `${id}${i}`);
-    if (up) lo = k;
-    else hi = k;
-  }
-  return [lo, hi] as const;
-});
+const keyPair = fc
+  .tuple(fc.array(fc.boolean(), { minLength: 1, maxLength: 12 }), fc.string({ minLength: 1, maxLength: 22 }))
+  .map(([steps, id]) => {
+    let lo: string | null = null;
+    let hi: string | null = null;
+    for (const [i, up] of steps.entries()) {
+      const k = keyBetween(lo, hi, `${id}${i}`);
+      if (up) lo = k;
+      else hi = k;
+    }
+    return [lo, hi] as const;
+  });
 
 describe('keyBetween (ADR 081)', () => {
   it('[TREE-05] gives a valid key strictly between its neighbours, for any neighbours and id', () => {
-    fc.assert(fc.property(keyPair, fc.string({ minLength: 1, maxLength: 22 }), ([lo, hi], id) => {
-      const k = keyBetween(lo, hi, id);
-      expect(isValidKey(k)).toBe(true);
-      if (lo !== null) expect(k > lo).toBe(true);
-      if (hi !== null) expect(k < hi).toBe(true);
-    }), { numRuns: 500 });
+    fc.assert(
+      fc.property(keyPair, fc.string({ minLength: 1, maxLength: 22 }), ([lo, hi], id) => {
+        const k = keyBetween(lo, hi, id);
+        expect(isValidKey(k)).toBe(true);
+        if (lo !== null) expect(k > lo).toBe(true);
+        if (hi !== null) expect(k < hi).toBe(true);
+      }),
+      { numRuns: 500 },
+    );
   });
 
   it('[TREE-05] two rows added at the same spot get different keys (no twins), and one row always the same', () => {
-    fc.assert(fc.property(keyPair, fc.string({ minLength: 22, maxLength: 22 }), fc.string({ minLength: 22, maxLength: 22 }), ([lo, hi], a, b) => {
-      fc.pre(a !== b);
-      expect(keyBetween(lo, hi, a)).toBe(keyBetween(lo, hi, a));
-      expect(keyBetween(lo, hi, a)).not.toBe(keyBetween(lo, hi, b));
-    }), { numRuns: 300 });
+    fc.assert(
+      fc.property(
+        keyPair,
+        fc.string({ minLength: 22, maxLength: 22 }),
+        fc.string({ minLength: 22, maxLength: 22 }),
+        ([lo, hi], a, b) => {
+          fc.pre(a !== b);
+          expect(keyBetween(lo, hi, a)).toBe(keyBetween(lo, hi, a));
+          expect(keyBetween(lo, hi, a)).not.toBe(keyBetween(lo, hi, b));
+        },
+      ),
+      { numRuns: 300 },
+    );
   });
 
   it('[TREE-05] fits below a neighbour that starts with the plain key', () => {
@@ -63,7 +89,11 @@ describe('keyBetween (ADR 081)', () => {
   });
 
   it('[TREE-05] drawn order is by key, then by id, in plain character order', () => {
-    const rows = [{ id: 'b', order_key: 'a1' }, { id: 'a', order_key: 'a1' }, { id: 'c', order_key: 'Zz' }];
+    const rows = [
+      { id: 'b', order_key: 'a1' },
+      { id: 'a', order_key: 'a1' },
+      { id: 'c', order_key: 'Zz' },
+    ];
     expect([...rows].sort(compareOrder).map((r) => r.id)).toEqual(['c', 'a', 'b']);
   });
 });
@@ -72,14 +102,20 @@ describe('keyBetween (ADR 081)', () => {
 async function withKeys(t: TestCore, keys: readonly [title: string, key: string][]): Promise<string[]> {
   const ids: string[] = [];
   for (const [title] of keys) ids.push(await t.task({ title }));
-  await writtenElsewhere(t, keys.map(([, key], i) => ({ table: 'task' as const, id: ids[i] as string, values: { order_key: key } })));
+  await writtenElsewhere(
+    t,
+    keys.map(([, key], i) => ({ table: 'task' as const, id: ids[i] as string, values: { order_key: key } })),
+  );
   return ids;
 }
 
 describe('twins (Q26)', () => {
   it('[TREE-05] an insert between two siblings with the same key lands between them', async () => {
     const t = await testCore();
-    await withKeys(t, [['one', 'a1'], ['two', 'a1']]);
+    await withKeys(t, [
+      ['one', 'a1'],
+      ['two', 'a1'],
+    ]);
     const before = await childTitles(t, null); // the twins, drawn by id
     const later = (await siblingsOf(new Tx(t.ctx), t.ctx, null))[1] as { id: string };
     await t.task({ title: 'new', position: { before: later.id } });
@@ -88,7 +124,12 @@ describe('twins (Q26)', () => {
 
   it('[TREE-05] three twins keep their drawn order when one is inserted between the first two', async () => {
     const t = await testCore();
-    await withKeys(t, [['p', 'a1'], ['q', 'a1'], ['r', 'a1'], ['s', 'a2']]);
+    await withKeys(t, [
+      ['p', 'a1'],
+      ['q', 'a1'],
+      ['r', 'a1'],
+      ['s', 'a2'],
+    ]);
     const drawn = await childTitles(t, null);
     const sibs = await siblingsOf(new Tx(t.ctx), t.ctx, null);
     await t.task({ title: 'new', position: { after: sibs[0]?.id as string } });
@@ -96,9 +137,13 @@ describe('twins (Q26)', () => {
     const keys = (await storedRows(t, 'task')).map((r) => String(r.order_key));
     expect(new Set(keys).size).toBe(keys.length); // the twins after the insert got keys of their own
   });
-  it('[TREE-05] a block moved between twins, the later twin in the block: the re-key and the twin\'s own move are one plan (ADR 157)', async () => {
+  it("[TREE-05] a block moved between twins, the later twin in the block: the re-key and the twin's own move are one plan (ADR 157)", async () => {
     const t = await testCore();
-    await withKeys(t, [['p', 'a1'], ['q', 'a1'], ['s', 'a2']]);
+    await withKeys(t, [
+      ['p', 'a1'],
+      ['q', 'a1'],
+      ['s', 'a2'],
+    ]);
     const [first, later] = (await siblingsOf(new Tx(t.ctx), t.ctx, null)).map((s) => s.id) as [string, string];
     const drawn = await childTitles(t, null);
     const x = await t.task({ title: 'x', parentId: first });
@@ -116,7 +161,16 @@ describe('siblingsOf: positions see the step’s own writes (ADR 081)', () => {
     const tx = new Tx(t.ctx);
     const id = t.ctx.ids();
     // arch-exception(test-storage): the step's own write, as an operation makes it, is what siblingsOf must see; nothing from elsewhere.
-    tx.insert('task', { title: 'new', status: 'open', parent_id: a, order_key: await taskPositionKey(tx, t.ctx, { parent: a, position: 'last', id }) }, id);
+    tx.insert(
+      'task',
+      {
+        title: 'new',
+        status: 'open',
+        parent_id: a,
+        order_key: await taskPositionKey(tx, t.ctx, { parent: a, position: 'last', id }),
+      },
+      id,
+    );
     await moveTaskTx(tx, t.ctx, b, { parent: a }); // after "new", which isn't stored yet
     await moveTaskTx(tx, t.ctx, x, { parent: a, position: 'first' });
     expect((await siblingsOf(tx, t.ctx, a)).map((s) => s.id)).toEqual([x, id, b]);
@@ -170,7 +224,11 @@ describe('a key the library can’t read (Q44, ADR 124)', () => {
   it('[TREE-05] [TREE-07] twins with an unreadable key after them: the re-key goes up to the end, not to the unreadable key', async () => {
     const t = await testCore();
     const parent = await t.task({ title: 'Trip' });
-    const [a, b, odd] = [await t.task({ title: 'A', parentId: parent }), await t.task({ title: 'B', parentId: parent }), await t.task({ title: 'Odd', parentId: parent })];
+    const [a, b, odd] = [
+      await t.task({ title: 'A', parentId: parent }),
+      await t.task({ title: 'B', parentId: parent }),
+      await t.task({ title: 'Odd', parentId: parent }),
+    ];
     await writtenElsewhere(t, 'task', a, { order_key: 'a0' });
     await writtenElsewhere(t, 'task', b, { order_key: 'a0' }); // twins, as two devices can make
     await writtenElsewhere(t, 'task', odd, { order_key: 'zz~' }); // after them, unreadable
@@ -203,9 +261,22 @@ describe('a key the library can’t read (Q44, ADR 124)', () => {
 describe('several parents read together (ADR 200 decision 36)', () => {
   it('[TREE-05] siblingsOfEach gives each parent asked its live children as the step leaves them, and no parent not asked', async () => {
     const t = await testCore();
-    const [a, b, c, d] = [await t.task({ title: 'A' }), await t.task({ title: 'B' }), await t.task({ title: 'C' }), await t.task({ title: 'D' })];
-    const [a1, a2, a3] = [await t.task({ title: 'a1', parentId: a }), await t.task({ title: 'a2', parentId: a }), await t.task({ title: 'a3', parentId: a })];
-    const [b1, b2, c1] = [await t.task({ title: 'b1', parentId: b }), await t.task({ title: 'b2', parentId: b }), await t.task({ title: 'c1', parentId: c })];
+    const [a, b, c, d] = [
+      await t.task({ title: 'A' }),
+      await t.task({ title: 'B' }),
+      await t.task({ title: 'C' }),
+      await t.task({ title: 'D' }),
+    ];
+    const [a1, a2, a3] = [
+      await t.task({ title: 'a1', parentId: a }),
+      await t.task({ title: 'a2', parentId: a }),
+      await t.task({ title: 'a3', parentId: a }),
+    ];
+    const [b1, b2, c1] = [
+      await t.task({ title: 'b1', parentId: b }),
+      await t.task({ title: 'b2', parentId: b }),
+      await t.task({ title: 'c1', parentId: c }),
+    ];
     await runOp(t, deleteTasks, { ids: [a3] }); // in the Trash, under A
     const tx = new Tx(t.ctx);
     await restoreTask(tx, t.ctx, { id: a3 }); // back under A: its place only as stored, read from elsewhere
@@ -215,7 +286,12 @@ describe('several parents read together (ADR 200 decision 36)', () => {
     await moveTaskTx(tx, t.ctx, b2, { parent: d }); // from B into D, not asked for
     const ids = (sibs: readonly { id: string }[] | undefined) => sibs?.map((s) => s.id);
     const each = await siblingsOfEach(tx, t.ctx, [a, null, b, 'no-such-task']);
-    expect([...each].map(([p, sibs]) => [p, ids(sibs)])).toEqual([[a, [a2, a3, c1]], [null, [a, b, c, d, b1]], [b, [a1]], ['no-such-task', []]]);
+    expect([...each].map(([p, sibs]) => [p, ids(sibs)])).toEqual([
+      [a, [a2, a3, c1]],
+      [null, [a, b, c, d, b1]],
+      [b, [a1]],
+      ['no-such-task', []],
+    ]);
   });
 
   it('[TREE-05] blocksPositionKeys places each block between its parent’s twins, re-keying only the later twin there', async () => {
@@ -223,7 +299,10 @@ describe('several parents read together (ADR 200 decision 36)', () => {
     const [p, q] = [await t.task({ title: 'P' }), await t.task({ title: 'Q' })];
     for (const parent of [p, q]) {
       const twins = [await t.task({ title: 'x', parentId: parent }), await t.task({ title: 'y', parentId: parent })];
-      await writtenElsewhere(t, twins.map((id) => ({ table: 'task' as const, id, values: { order_key: 'a5' } }))); // twins, as two devices can make
+      await writtenElsewhere(
+        t,
+        twins.map((id) => ({ table: 'task' as const, id, values: { order_key: 'a5' } })),
+      ); // twins, as two devices can make
     }
     for (const parent of [p, q]) {
       const [first, later] = (await siblingsOf(new Tx(t.ctx), t.ctx, parent)).map((s) => s.id) as [string, string]; // drawn order: by id
@@ -231,14 +310,33 @@ describe('several parents read together (ADR 200 decision 36)', () => {
       const keys = await blocksPositionKeys(tx, t.ctx, new Map([[parent, ['n1', 'n2']]]), { after: first });
       expect([...tx.written('task').keys()], 'the later twin alone re-keyed').toEqual([later]);
       const rekeyed = String(tx.written('task').get(later)!.values.order_key);
-      expect(['a5', keys.get('n1'), keys.get('n2'), rekeyed].every((k, i, all) => i === 0 || all[i - 1]! < k!), 'between the twins, in order').toBe(true);
+      expect(
+        ['a5', keys.get('n1'), keys.get('n2'), rekeyed].every((k, i, all) => i === 0 || all[i - 1]! < k!),
+        'between the twins, in order',
+      ).toBe(true);
     }
     const tx = new Tx(t.ctx);
-    const keys = await blocksPositionKeys(tx, t.ctx, new Map([[p, ['p1']], [q, ['q1', 'q2']], [null, ['top1']]]), 'last');
+    const keys = await blocksPositionKeys(
+      tx,
+      t.ctx,
+      new Map([
+        [p, ['p1']],
+        [q, ['q1', 'q2']],
+        [null, ['top1']],
+      ]),
+      'last',
+    );
     expect(tx.written('task').size, 'nothing re-keyed at the end').toBe(0);
-    for (const [parent, block] of [[p, ['p1']], [q, ['q1', 'q2']], [null, ['top1']]] as const) {
+    for (const [parent, block] of [
+      [p, ['p1']],
+      [q, ['q1', 'q2']],
+      [null, ['top1']],
+    ] as const) {
       const last = (await siblingsOf(tx, t.ctx, parent)).at(-1)!.order_key;
-      expect(block.every((id, i) => (i === 0 ? last : keys.get(block[i - 1]!)!) < keys.get(id)!), `after the last under ${String(parent)}, in order`).toBe(true);
+      expect(
+        block.every((id, i) => (i === 0 ? last : keys.get(block[i - 1]!)!) < keys.get(id)!),
+        `after the last under ${String(parent)}, in order`,
+      ).toBe(true);
     }
   });
 });

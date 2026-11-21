@@ -49,8 +49,13 @@ defineExpose({ focus: () => button.value?.focus() });
 
 <template>
   <button
-    ref="button" type="button" :title="title" :aria-label="icon ? name : undefined" :class="{ 'command-danger': dangerOf(command) }"
-    @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })" @click="click"
+    ref="button"
+    type="button"
+    :title="title"
+    :aria-label="icon ? name : undefined"
+    :class="{ 'command-danger': dangerOf(command) }"
+    @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })"
+    @click="click"
   >
     <slot :keys="shownKey" :label="name" />
   </button>

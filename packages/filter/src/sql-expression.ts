@@ -2,7 +2,16 @@
 // calls. A sub-select, `(SELECT …)`, is read by the subclass in `sql-grammar.ts`.
 import { SQL_KEYWORDS } from './sql';
 import { Refused, type Lexeme } from './sql-lex';
-import { isAggregateCall, jsonArguments, JSON_EACH_COLUMNS, likeArguments, REFUSED_SQL_FUNCTIONS, SQL_FUNCTIONS, SQL_TABLE_FUNCTIONS, type SqlArg } from './sql-functions';
+import {
+  isAggregateCall,
+  jsonArguments,
+  JSON_EACH_COLUMNS,
+  likeArguments,
+  REFUSED_SQL_FUNCTIONS,
+  SQL_FUNCTIONS,
+  SQL_TABLE_FUNCTIONS,
+  type SqlArg,
+} from './sql-functions';
 
 /**
  * What an expression is, as far as the checks need: a literal, a column, or anything else; `whole` when
@@ -26,7 +35,6 @@ export interface Scope {
   json: ReadonlySet<string>;
 }
 
-
 const COLLATIONS = new Set(['nocase', 'binary', 'rtrim']);
 const TYPES = new Set(['integer', 'int', 'text', 'real', 'blob', 'numeric']);
 const LITERAL_WORDS = new Set(['null', 'true', 'false', 'current_date', 'current_time', 'current_timestamp']);
@@ -40,7 +48,10 @@ export abstract class ExpressionParser {
   /** The scope depth of each column read while an aggregate's arguments are parsed. */
   private reads: number[] | null = null;
 
-  constructor(protected readonly lexemes: Lexeme[], protected readonly scopes: Scope[]) {}
+  constructor(
+    protected readonly lexemes: Lexeme[],
+    protected readonly scopes: Scope[],
+  ) {}
 
   /** A sub-select, which the subclass reads (`sql-grammar.ts`); `columns: 'one'` when it is used as a value. */
   abstract select(columns: 'one' | 'any'): void;
@@ -129,7 +140,7 @@ export abstract class ExpressionParser {
   /** LIKE and GLOB take their pattern as text, so it can't come from a column too long for SQLite. */
   private pattern(escape: boolean): void {
     const p = this.binary(0);
-    if (p.kind !== 'str') throw new Refused('Write the pattern as text: title LIKE \'%word%\'.');
+    if (p.kind !== 'str') throw new Refused("Write the pattern as text: title LIKE '%word%'.");
     if (escape && this.take('escape')) {
       const e = this.binary(0);
       if (e.kind !== 'str' || [...e.value].length !== 1) throw new Refused('ESCAPE takes one character, as text.');
@@ -151,7 +162,13 @@ export abstract class ExpressionParser {
     return nodes;
   }
 
-  private static readonly LEVELS = [['<', '<=', '>', '>='], ['&', '|', '<<', '>>'], ['+', '-'], ['*', '/', '%'], ['||']];
+  private static readonly LEVELS = [
+    ['<', '<=', '>', '>='],
+    ['&', '|', '<<', '>>'],
+    ['+', '-'],
+    ['*', '/', '%'],
+    ['||'],
+  ];
   /** The binary operators above `=`, from `<` up to `||`. */
   private binary(level: number): Node {
     const ops = ExpressionParser.LEVELS[level];
@@ -250,7 +267,8 @@ export abstract class ExpressionParser {
       return { kind: 'col', json: scope.json.has(name) };
     }
     const anywhere = qualifier === null && ((this.scopes[0] as Scope).columns.has(name) || JSON_EACH_COLUMNS.has(name));
-    if (qualifier === null && !anywhere) throw new Refused(`Unknown column "${name}"; fragments can use the columns of tasks_v.`);
+    if (qualifier === null && !anywhere)
+      throw new Refused(`Unknown column "${name}"; fragments can use the columns of tasks_v.`);
     throw new Refused(`There is no column “${qualifier === null ? name : `${qualifier}.${name}`}” here.`);
   }
   private columnName(): string {
@@ -264,18 +282,21 @@ export abstract class ExpressionParser {
 
   private call(name: string): Node {
     if (REFUSED_SQL_FUNCTIONS[name]) throw new Refused(REFUSED_SQL_FUNCTIONS[name] as string);
-    if (SQL_TABLE_FUNCTIONS.has(name)) throw new Refused(`${name}() can only follow FROM, as in EXISTS (SELECT 1 FROM ${name}(tags) WHERE …).`);
+    if (SQL_TABLE_FUNCTIONS.has(name))
+      throw new Refused(`${name}() can only follow FROM, as in EXISTS (SELECT 1 FROM ${name}(tags) WHERE …).`);
     const fn = SQL_FUNCTIONS[name];
     if (!fn) throw new Refused(`Unknown SQL function "${name}".`);
     this.at += 2; // the name and "("
     const { args, distinct } = this.arguments(name);
     if (args.length < fn.min || args.length > fn.max) {
-      const takes = fn.min === fn.max ? `${fn.min}` : fn.max === Infinity ? `at least ${fn.min}` : `${fn.min} to ${fn.max}`;
+      const takes =
+        fn.min === fn.max ? `${fn.min}` : fn.max === Infinity ? `at least ${fn.min}` : `${fn.min} to ${fn.max}`;
       throw new Refused(`Wrong number of arguments for ${name}(): it takes ${takes}.`);
     }
     if (fn.json) jsonArguments(name, args);
     if (name === 'like') likeArguments(args);
-    if (distinct && (!isAggregateCall(name, args.length) || args.length !== 1)) throw new Refused('DISTINCT goes only in an aggregate with one argument, as in count(DISTINCT x).');
+    if (distinct && (!isAggregateCall(name, args.length) || args.length !== 1))
+      throw new Refused('DISTINCT goes only in an aggregate with one argument, as in count(DISTINCT x).');
     return EXPR;
   }
 
@@ -302,7 +323,10 @@ export abstract class ExpressionParser {
   /** An aggregate belongs to the innermost (SELECT …) whose columns it reads, which must allow one here. */
   private aggregate(name: string, args: number, reads: number[]): void {
     const own = this.scopes.length - 1;
-    if (!this.aggregates || own === 0) throw new Refused(`${name}() adds up rows: use it inside (SELECT …), as in (SELECT ${name}(${args ? 'value' : '*'}) FROM json_each(tags)).`);
+    if (!this.aggregates || own === 0)
+      throw new Refused(
+        `${name}() adds up rows: use it inside (SELECT …), as in (SELECT ${name}(${args ? 'value' : '*'}) FROM json_each(tags)).`,
+      );
     if (reads.length > 0 && !reads.includes(own)) throw new Refused(`${name}() must read a column of its own FROM.`);
     this.ownAggregates++;
   }

@@ -4,7 +4,9 @@ import { forwardFaults, forwardRefusals, storageFault } from './faults';
 
 describe('storage faults (ADR 052)', () => {
   it('[UI-73] Evolu errors are classified; anything unrecognised is a runtime fault', () => {
-    expect(storageFault({ type: 'UnsupportedDbVersionError', storedVersion: 2, supportedVersion: 1 }).kind).toBe('needs-newer-version');
+    expect(storageFault({ type: 'UnsupportedDbVersionError', storedVersion: 2, supportedVersion: 1 }).kind).toBe(
+      'needs-newer-version',
+    );
     expect(storageFault({ type: 'OtherBuildRunningError' }).kind).toBe('other-version-open');
     expect(storageFault({ type: 'DatabaseHeldError' }).kind).toBe('held-elsewhere');
     expect(storageFault({ type: 'UnknownError', error: 'x' }).kind).toBe('runtime');
@@ -15,24 +17,41 @@ describe('storage faults (ADR 052)', () => {
   const testStore = () => {
     let current: unknown = null;
     const listeners: (() => void)[] = [];
-    return { get: () => current, subscribe: (l: () => void) => (listeners.push(l), () => void listeners.splice(listeners.indexOf(l), 1)), set: (v: unknown) => { current = v; listeners.forEach((l) => l()); } };
+    return {
+      get: () => current,
+      subscribe: (l: () => void) => (listeners.push(l), () => void listeners.splice(listeners.indexOf(l), 1)),
+      set: (v: unknown) => {
+        current = v;
+        listeners.forEach((l) => l());
+      },
+    };
   };
 
   it('[UI-73] an error with no database to use is forwarded, and so is its clearing (bug 5: a wait for another version ends)', () => {
     const store = testStore();
     const seen: (StorageFault['kind'] | null)[] = [];
-    forwardFaults(store, (f) => seen.push(f?.kind ?? null), () => { throw new Error('not an error'); });
+    forwardFaults(
+      store,
+      (f) => seen.push(f?.kind ?? null),
+      () => {
+        throw new Error('not an error');
+      },
+    );
     store.set({ type: 'OtherBuildRunningError' });
     store.set(null);
     store.set({ type: 'UnsupportedDbVersionError', storedVersion: 2, supportedVersion: 1 });
     expect(seen).toEqual(['other-version-open', null, 'needs-newer-version']);
   });
 
-  it('[UI-73] a sync\'s error, or another tab\'s, in the store is no fault: it goes to onError (ADR 052, B-31)', () => {
+  it("[UI-73] a sync's error, or another tab's, in the store is no fault: it goes to onError (ADR 052, B-31)", () => {
     const store = testStore();
     const faults: unknown[] = [];
     const errors: unknown[] = [];
-    forwardFaults(store, (f) => faults.push(f), (e) => errors.push(e));
+    forwardFaults(
+      store,
+      (f) => faults.push(f),
+      (e) => errors.push(e),
+    );
     // What Evolu stores when SQLite couldn't store a received sync change: its route error, wrapped as an UnknownError.
     const syncError = { type: 'UnknownError', error: { type: 'SyncRouteError', reason: 'SQLITE_FULL' } };
     const otherTab = { type: 'UnknownError', error: ['console.error from another tab'] };
@@ -59,7 +78,14 @@ describe('storage faults (ADR 052)', () => {
   it('[UI-73] once stopped, neither forwards anything: the store is the window’s, and outlives a database closed (B-74)', () => {
     const store = testStore();
     const seen: unknown[] = [];
-    const stops = [forwardFaults(store, (f) => seen.push(f), (e) => seen.push(e)), forwardRefusals(store, (f) => seen.push(f))];
+    const stops = [
+      forwardFaults(
+        store,
+        (f) => seen.push(f),
+        (e) => seen.push(e),
+      ),
+      forwardRefusals(store, (f) => seen.push(f)),
+    ];
     for (const stop of stops) stop();
     store.set({ type: 'DatabaseHeldError' });
     expect(seen).toEqual([]);

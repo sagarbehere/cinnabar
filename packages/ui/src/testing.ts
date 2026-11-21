@@ -66,7 +66,10 @@ export function shownPage(shown = true) {
  * [UI-80] ADR 171: the app's code for `text` as a camera would see it: dark modules on a light ground, `scale` pixels each,
  * alone (the code's own size) or at `at` on a light picture `size` wide and high (as on another device's screen).
  */
-export function codePicture(text: string, o: { scale?: number; size?: { width: number; height: number }; at?: { x: number; y: number } } = {}): Picture {
+export function codePicture(
+  text: string,
+  o: { scale?: number; size?: { width: number; height: number }; at?: { x: number; y: number } } = {},
+): Picture {
   const { dark } = qrModules(text);
   const scale = o.scale ?? 4;
   const side = dark.length * scale;
@@ -75,7 +78,8 @@ export function codePicture(text: string, o: { scale?: number; size?: { width: n
   const data = new Uint8ClampedArray(width * height * 4).fill(255);
   for (let y = 0; y < side; y++) {
     for (let x = 0; x < side; x++) {
-      if (dark[Math.floor(y / scale)]![Math.floor(x / scale)]) data.set([0, 0, 0, 255], ((y + top) * width + x + left) * 4);
+      if (dark[Math.floor(y / scale)]![Math.floor(x / scale)])
+        data.set([0, 0, 0, 255], ((y + top) * width + x + left) * 4);
     }
   }
   return { data, width, height };

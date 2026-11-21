@@ -8,7 +8,16 @@ import { doneCopyId } from './ids';
 import { deleteTasks, moveToView, updateTask } from './operations/tasks';
 import { createView } from './operations/views';
 import { liveRowsAheadTx } from './live-tasks';
-import { addMockProperties, createTestCore, optionId, propertyIdOf, repeatStored, runOp, storedRows, type TestCore } from './testing';
+import {
+  addMockProperties,
+  createTestCore,
+  optionId,
+  propertyIdOf,
+  repeatStored,
+  runOp,
+  storedRows,
+  type TestCore,
+} from './testing';
 import { inTx, type CompletionHint } from './tx';
 import { fixedFilter, seedNewAccount } from './views';
 
@@ -19,8 +28,16 @@ beforeEach(async () => {
   await addMockProperties(t);
 });
 
-async function series(title: string, o: { do_date?: string; parentId?: string; tags?: string[] } = {}): Promise<string> {
-  const id = await t.task({ title, do_date: o.do_date ?? '2026-09-20', ...(o.parentId ? { parentId: o.parentId } : {}), ...(o.tags ? { tags: o.tags } : {}) });
+async function series(
+  title: string,
+  o: { do_date?: string; parentId?: string; tags?: string[] } = {},
+): Promise<string> {
+  const id = await t.task({
+    title,
+    do_date: o.do_date ?? '2026-09-20',
+    ...(o.parentId ? { parentId: o.parentId } : {}),
+    ...(o.tags ? { tags: o.tags } : {}),
+  });
   await repeatStored(t, id, 'FREQ=DAILY');
   return id;
 }
@@ -32,13 +49,24 @@ async function view(name: string, filter: Filter | string): Promise<string> {
     parsed = r.filter;
   }
   let id = '';
-  await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, await t.schema(), { pinned: true, name, filter: parsed })));
+  await inTx(
+    t.ctx,
+    async (tx) => void (id = await createView(tx, t.ctx, await t.schema(), { pinned: true, name, filter: parsed })),
+  );
   return id;
 }
 const drop = (ids: string[], viewId: string, subtasks?: 'all' | 'only-this') =>
-  inTx(t.ctx, async (tx) => void (await moveToView(tx, t.ctx, await t.schema(), { ids, viewId, ...(subtasks ? { subtasks } : {}) })));
+  inTx(
+    t.ctx,
+    async (tx) =>
+      void (await moveToView(tx, t.ctx, await t.schema(), { ids, viewId, ...(subtasks ? { subtasks } : {}) })),
+  );
 const stored = async (id: string): Promise<Row | undefined> => (await storedRows(t, 'task', { id }))[0];
-const tagsOf = async (taskId: string) => (await storedRows(t, 'task_tag', { task_id: taskId })).filter((r) => r.isDeleted !== 1).map((r) => r.tag).sort();
+const tagsOf = async (taskId: string) =>
+  (await storedRows(t, 'task_tag', { task_id: taskId }))
+    .filter((r) => r.isDeleted !== 1)
+    .map((r) => r.tag)
+    .sort();
 const copyOf = (id: string, of: string | null = null) => doneCopyId(t.ctx, id, '2026-09-20', of);
 
 describe('a drop that completes a recurring task', () => {
@@ -47,15 +75,24 @@ describe('a drop that completes a recurring task', () => {
     const target = await view('Done at home', `done & do = today & #home & !#garden & priority = P1 & someday`);
     const before = (await stored(id))!;
     const set = await drop([id], target);
-    expect(set.completions).toEqual([expect.objectContaining({ id, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 })]);
+    expect(set.completions).toEqual([
+      expect.objectContaining({ id, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 }),
+    ]);
     const live = (await stored(id))!;
     expect(live).toMatchObject({ status: 'open', do_date: FIXTURE_TODAY, someday: before.someday, repeat_done: 7 });
     expect(await tagsOf(id)).toEqual(['garden']);
     expect(await storedRows(t, 'task_prop', { task_id: id })).toEqual([]);
-    expect(await stored(copyOf(id))).toMatchObject({ status: 'done', do_date: FIXTURE_TODAY, someday: 1, repeat_date: '2026-09-20' });
+    expect(await stored(copyOf(id))).toMatchObject({
+      status: 'done',
+      do_date: FIXTURE_TODAY,
+      someday: 1,
+      repeat_date: '2026-09-20',
+    });
     expect(await tagsOf(copyOf(id))).toEqual(['home']);
     const priority = await propertyIdOf(t, 'priority');
-    expect((await storedRows(t, 'task_prop', { task_id: copyOf(id) })).map((r) => [r.property_id, r.value])).toEqual([[priority, JSON.stringify(optionId(await t.schema(), 'priority', 'P1'))]]);
+    expect((await storedRows(t, 'task_prop', { task_id: copyOf(id) })).map((r) => [r.property_id, r.value])).toEqual([
+      [priority, JSON.stringify(optionId(await t.schema(), 'priority', 'P1'))],
+    ]);
   });
 
   it('[DROP-13] a rule’s move puts the copy under the rule’s parent, last; the series stays where it is', async () => {
@@ -66,7 +103,9 @@ describe('a drop that completes a recurring task', () => {
     await drop([id], target);
     expect(await stored(id)).toMatchObject({ parent_id: null, status: 'open' });
     expect(await stored(copyOf(id))).toMatchObject({ parent_id: home, status: 'done' });
-    const children = (await storedRows(t, 'task')).filter((r) => r.parent_id === home).sort((a, b) => String(a.order_key).localeCompare(String(b.order_key)));
+    const children = (await storedRows(t, 'task'))
+      .filter((r) => r.parent_id === home)
+      .sort((a, b) => String(a.order_key).localeCompare(String(b.order_key)));
     expect(children.map((r) => r.title)).toEqual(['Earlier', 'Water plants']);
   });
 
@@ -75,7 +114,10 @@ describe('a drop that completes a recurring task', () => {
     const step = await t.task({ title: 'Inbox zero', parentId: parent });
     const target = await view('Done at home', 'done & #home');
     const set = await drop([step, parent], target);
-    expect(set.completions).toEqual([{ id: step, outcome: 'copied' }, expect.objectContaining({ id: parent, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 })]);
+    expect(set.completions).toEqual([
+      { id: step, outcome: 'copied' },
+      expect.objectContaining({ id: parent, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 }),
+    ]);
     expect(await tagsOf(step)).toEqual([]);
     expect(await tagsOf(copyOf(parent, step))).toEqual(['home']);
     expect(await tagsOf(copyOf(parent))).toEqual(['home']);
@@ -108,7 +150,13 @@ describe('a drop that completes a recurring task', () => {
     const x = await t.task({ title: 'Check the soil', parentId: r });
     const target = await view('Done at home', 'done & #home');
     const set = await drop([plainParent, x], target, 'all');
-    expect(set.completions).toEqual(expect.arrayContaining([{ id: plainParent, outcome: 'done' }, { id: x, outcome: 'copied' }, expect.objectContaining({ id: r, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 })]));
+    expect(set.completions).toEqual(
+      expect.arrayContaining([
+        { id: plainParent, outcome: 'done' },
+        { id: x, outcome: 'copied' },
+        expect.objectContaining({ id: r, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 }),
+      ]),
+    );
     expect(await tagsOf(plainParent)).toEqual(['home']);
     expect(await tagsOf(x)).toEqual([]);
     expect(await tagsOf(copyOf(r, x))).toEqual(['home']);
@@ -122,7 +170,9 @@ describe('a drop that completes a recurring task', () => {
     const left = await stored(copyOf(id));
     await runOp(t, updateTask, { id, patch: { do_date: '2026-09-20' } }); // the same occurrence again
     const set = await drop([id], await view('Done at home', 'done & #home'));
-    expect(set.completions).toEqual([expect.objectContaining({ id, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 })]);
+    expect(set.completions).toEqual([
+      expect.objectContaining({ id, outcome: 'advanced', next: FIXTURE_TODAY, skipped: 6 }),
+    ]);
     expect(await stored(copyOf(id))).toEqual(left);
     expect(await tagsOf(copyOf(id))).toEqual([]);
   });
@@ -134,18 +184,28 @@ describe('a drop that completes a recurring task', () => {
     const first = (await stored(copyOf(id)))!;
     await runOp(t, updateTask, { id, patch: { do_date: '2026-09-20' } }); // the same occurrence again
     await drop([id], await view('Done at Home', { all: [fixedFilter('done'), { under: home }] }));
-    expect(await stored(copyOf(id))).toMatchObject({ parent_id: home, created_at: first.created_at, created_by: first.created_by, status: 'done' });
+    expect(await stored(copyOf(id))).toMatchObject({
+      parent_id: home,
+      created_at: first.created_at,
+      created_by: first.created_by,
+      status: 'done',
+    });
   });
 
   it('[DROP-13] D135: a completion planned otherwise than the step’s end finds it is refused, naming the task', async () => {
     const id = await series('Water plants');
     const plain = await t.task({ title: 'Plain' });
-    const planned = (ids: string[], hint: CompletionHint) => inTx(t.ctx, async (tx) => {
-      await liveRowsAheadTx(tx, t.ctx, ids);
-      for (const i of ids) tx.complete(i, hint);
-    });
-    await expect(planned([id], { plain: true })).rejects.toThrow('Couldn’t complete “Water plants”: this step planned it differently.');
-    await expect(planned([plain], { copy: { task: {}, tags: { add: [], remove: [] }, props: [] } })).rejects.toThrow('Couldn’t complete “Plain”: this step planned it differently.');
+    const planned = (ids: string[], hint: CompletionHint) =>
+      inTx(t.ctx, async (tx) => {
+        await liveRowsAheadTx(tx, t.ctx, ids);
+        for (const i of ids) tx.complete(i, hint);
+      });
+    await expect(planned([id], { plain: true })).rejects.toThrow(
+      'Couldn’t complete “Water plants”: this step planned it differently.',
+    );
+    await expect(planned([plain], { copy: { task: {}, tags: { add: [], remove: [] }, props: [] } })).rejects.toThrow(
+      'Couldn’t complete “Plain”: this step planned it differently.',
+    );
     expect(await stored(id)).toMatchObject({ status: 'open', do_date: '2026-09-20' });
   });
 });

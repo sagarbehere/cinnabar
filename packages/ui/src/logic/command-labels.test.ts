@@ -11,9 +11,10 @@ import { describe, expect, it } from 'vitest';
 const ROOT = join(__dirname, '../../../..');
 const DIRS = ['packages/ui/src/components', 'packages/ui/src/stories', 'apps/app/src'];
 
-const vueFiles = (dir: string) => readdirSync(join(ROOT, dir), { withFileTypes: true, recursive: true })
-  .filter((e) => e.isFile() && e.name.endsWith('.vue'))
-  .map((e) => relative(ROOT, join(e.parentPath, e.name)));
+const vueFiles = (dir: string) =>
+  readdirSync(join(ROOT, dir), { withFileTypes: true, recursive: true })
+    .filter((e) => e.isFile() && e.name.endsWith('.vue'))
+    .map((e) => relative(ROOT, join(e.parentPath, e.name)));
 
 /** A tag's attributes from `start`, to its closing `>`: one inside a quoted value (`@click="() => a > b"`) is the value's (review F1 of 2423cda). */
 function attributesFrom(text: string, start: number): string {
@@ -39,17 +40,23 @@ function writtenLabels(text: string): { command: string; label: string }[] {
 
 describe('a CommandButton’s label', () => {
   it('reads the written-out command and label in any order, and leaves a bound one', () => {
-    expect(writtenLabels('<CommandButton label="A" class="x"\n  command="a.b">')).toEqual([{ command: 'a.b', label: 'A' }]);
+    expect(writtenLabels('<CommandButton label="A" class="x"\n  command="a.b">')).toEqual([
+      { command: 'a.b', label: 'A' },
+    ]);
     expect(writtenLabels('<CommandButton command="a.b" :label="x" aria-label="A">')).toEqual([]);
-    expect(writtenLabels('<CommandButton command="a.b" @click="() => n > 1" label="A">')).toEqual([{ command: 'a.b', label: 'A' }]);
+    expect(writtenLabels('<CommandButton command="a.b" @click="() => n > 1" label="A">')).toEqual([
+      { command: 'a.b', label: 'A' },
+    ]);
   });
 
   it('[UI-61] is never its command’s own title (Q77, R-271)', () => {
     const registry = createDefaultRegistry();
-    const repeated = DIRS.flatMap(vueFiles).flatMap((file) => writtenLabels(readFileSync(join(ROOT, file), 'utf8')).flatMap(({ command, label }) => {
-      const c = registry.get(command as CommandId);
-      return c && commandTitle(c, NOTHING_LOADED) === label ? [`${file}: ${command} “${label}”`] : [];
-    }));
+    const repeated = DIRS.flatMap(vueFiles).flatMap((file) =>
+      writtenLabels(readFileSync(join(ROOT, file), 'utf8')).flatMap(({ command, label }) => {
+        const c = registry.get(command as CommandId);
+        return c && commandTitle(c, NOTHING_LOADED) === label ? [`${file}: ${command} “${label}”`] : [];
+      }),
+    );
     expect(repeated).toEqual([]);
   });
 
@@ -61,9 +68,18 @@ describe('a CommandButton’s label', () => {
       const command = /(?:^|\s)command="([^"]+)"/.exec(attrs)?.[1];
       const after = start + attrs.length + 1;
       // an icon beside the words, a span around them, and a span holding only `{{ keys }}` aren't the words (review F2 of 6257803, F4 of 76ba018)
-      const shown = text.slice(after, text.indexOf('</CommandButton>', after)).replace(/<Icon\b[^>]*\/>/g, '').replace(/<span\b[^>]*>\s*\{\{[^}]*\}\}\s*<\/span>/g, '').replace(/<\/?span\b[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      // its closing tag as the formatter may write it, `</CommandButton` and `>` on the next line
+      const shown = text
+        .slice(after, after + text.slice(after).search(/<\/CommandButton\s*>/))
+        .replace(/<Icon\b[^>]*\/>/g, '')
+        .replace(/<span\b[^>]*>\s*\{\{[^}]*\}\}\s*<\/span>/g, '')
+        .replace(/<\/?span\b[^>]*>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
       const label = /(?:^|\s)label="([^"]+)"/.exec(attrs)?.[1];
-      return command && !attrs.trimEnd().endsWith('/') && shown && !/[{<]/.test(shown) ? [{ command, shown, ...(label ? { label } : {}) }] : [];
+      return command && !attrs.trimEnd().endsWith('/') && shown && !/[{<]/.test(shown)
+        ? [{ command, shown, ...(label ? { label } : {}) }]
+        : [];
     });
   }
 
@@ -78,16 +94,30 @@ describe('a CommandButton’s label', () => {
   };
 
   it('[UI-61] shows its command’s title (or its own written `label`, Q77) when its text is written out, or a short form with a reason (§3; R-444, where “Open System Settings” stood for “Open macOS notification settings”)', () => {
-    expect(writtenTexts('<CommandButton command="a.b" class="x">Open it</CommandButton>')).toEqual([{ command: 'a.b', shown: 'Open it' }]);
+    expect(writtenTexts('<CommandButton command="a.b" class="x">Open it</CommandButton>')).toEqual([
+      { command: 'a.b', shown: 'Open it' },
+    ]);
+    expect(writtenTexts('<CommandButton command="a.b" class="x"\n  >Open it</CommandButton\n>')).toEqual([
+      { command: 'a.b', shown: 'Open it' },
+    ]);
     expect(writtenTexts('<CommandButton v-slot="{ label }" command="a.b">{{ label }}</CommandButton>')).toEqual([]);
-    expect(writtenTexts('<CommandButton command="a.b"><Icon name="plus" /> <span class="t">New view</span></CommandButton>')).toEqual([{ command: 'a.b', shown: 'New view' }]);
+    expect(
+      writtenTexts('<CommandButton command="a.b"><Icon name="plus" /> <span class="t">New view</span></CommandButton>'),
+    ).toEqual([{ command: 'a.b', shown: 'New view' }]);
     const registry = createDefaultRegistry();
     const used = new Set<string>();
-    const other = DIRS.flatMap(vueFiles).flatMap((file) => writtenTexts(readFileSync(join(ROOT, file), 'utf8')).flatMap(({ command, shown, label }) => {
-      const c = registry.get(command as CommandId);
-      if (`${command} ${shown}` in SHORT_FORMS) used.add(`${command} ${shown}`);
-      return c && commandTitle(c, NOTHING_LOADED) !== shown && shown !== label && !(`${command} ${shown}` in SHORT_FORMS) ? [`${file}: ${command} “${shown}”`] : [];
-    }));
+    const other = DIRS.flatMap(vueFiles).flatMap((file) =>
+      writtenTexts(readFileSync(join(ROOT, file), 'utf8')).flatMap(({ command, shown, label }) => {
+        const c = registry.get(command as CommandId);
+        if (`${command} ${shown}` in SHORT_FORMS) used.add(`${command} ${shown}`);
+        return c &&
+          commandTitle(c, NOTHING_LOADED) !== shown &&
+          shown !== label &&
+          !(`${command} ${shown}` in SHORT_FORMS)
+          ? [`${file}: ${command} “${shown}”`]
+          : [];
+      }),
+    );
     expect(other).toEqual([]);
     expect(Object.keys(SHORT_FORMS).filter((k) => !used.has(k))).toEqual([]); // a short form whose button has gone leaves the list
   });
@@ -99,9 +129,16 @@ describe('a command’s title written again in ui logic', () => {
 
   it('[UI-61] no exported text equals a command’s title: the words come from core, beside the command (§3, R-483)', () => {
     expect(Object.keys(modules).length).toBeGreaterThan(20);
-    const titles = new Map(createDefaultRegistry().all().map((c) => [commandTitle(c, NOTHING_LOADED), c.id]));
-    const copies = Object.entries(modules).flatMap(([file, m]) => Object.entries(m).flatMap(([name, v]) =>
-      typeof v === 'string' && titles.has(v) ? [`${file} ${name} “${v}” (${titles.get(v)})`] : []));
+    const titles = new Map(
+      createDefaultRegistry()
+        .all()
+        .map((c) => [commandTitle(c, NOTHING_LOADED), c.id]),
+    );
+    const copies = Object.entries(modules).flatMap(([file, m]) =>
+      Object.entries(m).flatMap(([name, v]) =>
+        typeof v === 'string' && titles.has(v) ? [`${file} ${name} “${v}” (${titles.get(v)})`] : [],
+      ),
+    );
     expect(copies).toEqual([]);
   });
 });
@@ -117,8 +154,11 @@ describe('a command’s title written again in a component’s text', () => {
   }
 
   it('reads the commands run and the texts, leaving a CommandButton’s and a bound one', () => {
-    expect(textsBesideRuns(`<template><label><Switch @change="run('a.b', {})" /><span>Set it</span><CommandButton command="c.d">Do</CommandButton>{{ x }}</label></template>`))
-      .toEqual({ runs: ['a.b'], texts: ['Set it'] });
+    expect(
+      textsBesideRuns(
+        `<template><label><Switch @change="run('a.b', {})" /><span>Set it</span><CommandButton command="c.d">Do</CommandButton>{{ x }}</label></template>`,
+      ),
+    ).toEqual({ runs: ['a.b'], texts: ['Set it'] });
   });
 
   it('[UI-61] never shows, as written-out text, the title of a command the same component runs: the words come from core (§3, review F1 of 6ab6529)', () => {

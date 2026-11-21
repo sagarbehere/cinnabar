@@ -16,14 +16,19 @@ function recorded(ctx: RunContext, label: string, set: ChangeSet): UndoEntry | u
  * the step once it ran: what its end did ([DATA-58]: a completion's toast reads `set.completions`, E-01), or what the
  * work found (an import's counts).
  */
-export async function undoable(ctx: RunContext, label: string | ((set: ChangeSet) => string), fn: (tx: Tx) => Promise<void>): Promise<void> {
+export async function undoable(
+  ctx: RunContext,
+  label: string | ((set: ChangeSet) => string),
+  fn: (tx: Tx) => Promise<void>,
+): Promise<void> {
   const set = await inTx(ctx.core, fn);
   const handle = recorded(ctx, typeof label === 'string' ? label : label(set), set);
   if (!handle) return;
   // [UI-104] ADR 204 decision 20: from here, so every command that completes says how a series moved (a drop too: B-133);
   // [CMD-61] with the step's handle, which the hold follows
   const { asked, others } = completedBy(set, ctx.selection); // R-417: as the label splits it
-  if (asked.some((c) => SERIES_OUTCOMES.has(c.outcome))) ctx.notify({ type: 'series', step: 'completed', asked, others, handle });
+  if (asked.some((c) => SERIES_OUTCOMES.has(c.outcome)))
+    ctx.notify({ type: 'series', step: 'completed', asked, others, handle });
 }
 
 /** [UI-104] The outcomes a toast words as a series': moved on, its last, or without its anchor's own date. */
@@ -34,7 +39,11 @@ const SERIES_OUTCOMES: ReadonlySet<Completion['outcome']> = new Set(['advanced',
  * as `undoable` records one, its label from that outcome; the `series` event from here once it wrote something, so no
  * command can forget it. Returns the outcome.
  */
-export async function undoableSeries<S extends Exclude<SeriesStep, { step: 'completed' }>>(ctx: RunContext, fn: (tx: Tx) => Promise<S>, label: (step: S) => string): Promise<S> {
+export async function undoableSeries<S extends Exclude<SeriesStep, { step: 'completed' }>>(
+  ctx: RunContext,
+  fn: (tx: Tx) => Promise<S>,
+  label: (step: S) => string,
+): Promise<S> {
   let step: S | undefined;
   const set = await inTx(ctx.core, async (tx) => void (step = await fn(tx)));
   const out = step as S; // set inside the transaction, which threw if `fn` did

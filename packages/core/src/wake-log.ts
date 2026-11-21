@@ -8,7 +8,19 @@ import { parsedJson } from './json';
  * The steps of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`, `failed`) or the page's (the rest).
  * The shell writes its own as literals; `tests/integration/wake-log-shell.test.ts` holds them to this list (R-493).
  */
-export const WAKE_STEPS = ['asked', 'refused', 'woken', 'heard', 'synced', 'unsynced', 'local', 'planned', 'done', 'expired', 'failed'] as const;
+export const WAKE_STEPS = [
+  'asked',
+  'refused',
+  'woken',
+  'heard',
+  'synced',
+  'unsynced',
+  'local',
+  'planned',
+  'done',
+  'expired',
+  'failed',
+] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
 export interface WakeEntry {
@@ -52,7 +64,8 @@ export function readWakeLog(text: string): WakeEntry[] {
 }
 
 /** [UI-113] An entry as Settings shows it, its time in the app's words (`timeOf`, the sync status's). */
-export const wakeLine = (entry: WakeEntry, timeOf: (at: number) => string): string => `${timeOf(entry.at)} · ${STEPS[entry.step](entry.detail ?? '')}`;
+export const wakeLine = (entry: WakeEntry, timeOf: (at: number) => string): string =>
+  `${timeOf(entry.at)} · ${STEPS[entry.step](entry.detail ?? '')}`;
 
 /** [UI-108] The seconds a sync took, as `synced` keeps them: one decimal. */
 export const syncSeconds = (ms: number): string => (Math.round(ms / 100) / 10).toFixed(1);

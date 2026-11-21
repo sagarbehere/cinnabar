@@ -21,8 +21,14 @@ const FORMS: Record<string, { pattern: RegExp; files: string[] }> = {
   },
   // R-418: every completion is recorded by `setStatusesTx` (a drop's to a done copy too, D135, through `completeTaskTx`'s hint)
   'a completion recorded': { pattern: /\.complete\(/, files: ['packages/core/src/tasks.ts'] },
-  'the recorded completions read': { pattern: /(?<!\.\.)\.completing\b/, files: ['packages/core/src/completions.ts', 'packages/core/src/tx.ts'] },
-  'the writer of completions, wired or run': { pattern: /\bwriteCompletions(Tx)?\b/, files: ['packages/core/src/completions.ts', 'packages/core/src/tx.ts', 'packages/core/src/wiring.ts'] },
+  'the recorded completions read': {
+    pattern: /(?<!\.\.)\.completing\b/,
+    files: ['packages/core/src/completions.ts', 'packages/core/src/tx.ts'],
+  },
+  'the writer of completions, wired or run': {
+    pattern: /\bwriteCompletions(Tx)?\b/,
+    files: ['packages/core/src/completions.ts', 'packages/core/src/tx.ts', 'packages/core/src/wiring.ts'],
+  },
   'the step’s completions read': { pattern: /\.completions\b/, files: ['packages/core/src/commands/task-words.ts'] }, // `completedBy`: the label's and the series toast's one split (R-417)
   // Review F1 of 1f287bd: a task's status column written, in any form (a literal, a variable, the shorthand), by a step under
   // any name (review 5's N1). Not seen here: a new task's insert, which carries it in its fields (born done in a view that
@@ -34,28 +40,63 @@ const FORMS: Record<string, { pattern: RegExp; files: string[] }> = {
   },
   // R-413: a task row built done with its completion time, for an `upsert` that names no column itself: a done copy's
   // row ([DATA-57]), which also rewrites a live copy, or a reopened one, as done.
-  'a task row built done': { pattern: /\bstatus:\s*'done',\s*completed_at\b/, files: ['packages/core/src/done-copy.ts'] },
+  'a task row built done': {
+    pattern: /\bstatus:\s*'done',\s*completed_at\b/,
+    files: ['packages/core/src/done-copy.ts'],
+  },
   // Review F3 of 1f287bd: an operation whose result names the tasks it completed (`Completed`, `ViewApplyResult`): a
   // toast worded from it would miss what the step's end did (E-01), so each caller is read when it is added.
-  'a completing operation called, its result in hand': { pattern: /\b(completeTasks|moveToView|applyViewToTasksTx)\(/, files: ['packages/core/src/commands/tasks.ts', 'packages/core/src/into-view.ts', 'packages/core/src/operations/tasks.ts'] },
+  'a completing operation called, its result in hand': {
+    pattern: /\b(completeTasks|moveToView|applyViewToTasksTx)\(/,
+    files: [
+      'packages/core/src/commands/tasks.ts',
+      'packages/core/src/into-view.ts',
+      'packages/core/src/operations/tasks.ts',
+    ],
+  },
 };
 
 describe('the paths of a completion (ADR 200 decision 26)', () => {
   it.each(Object.entries(FORMS))('[DATA-58] %s: only where listed', (_, { pattern, files }) => {
-    const found = PRODUCT_CODE.filter((f) => pattern.test(f.code)).map((f) => f.path).sort();
+    const found = PRODUCT_CODE.filter((f) => pattern.test(f.code))
+      .map((f) => f.path)
+      .sort();
     expect(found).toEqual([...files].sort());
   });
 
   it('[DATA-58] the forms see a call, not a word in a comment about it', () => {
-    expect(FORMS['a completion recorded']!.pattern.test('    if (status === \'done\') tx.complete(String(row.id));')).toBe(true);
+    expect(
+      FORMS['a completion recorded']!.pattern.test("    if (status === 'done') tx.complete(String(row.id));"),
+    ).toBe(true);
     expect(FORMS['a completion recorded']!.pattern.test('step.complete(id);')).toBe(true);
-    expect(FORMS['a task row built done']!.pattern.test("    status: 'done', completed_at: sub?.completedAt ?? tx.time(),")).toBe(true);
+    expect(
+      FORMS['a task row built done']!.pattern.test("    status: 'done', completed_at: sub?.completedAt ?? tx.time(),"),
+    ).toBe(true);
     expect(FORMS['a task row built done']!.pattern.test("{ id, row, status: 'done', values: {} }")).toBe(false);
     const status = FORMS['the status column written']!.pattern;
-    for (const write of ["await tx.update('task', id, { status, completed_at: null });", "await step.update('task', id, { status: 'done' });", 'tx.update("task", id, { "status": "done" })', "await tx.upsert('task', id, { title, status: s });"]) expect(status.test(write), write).toBe(true);
-    for (const fine of ['const { status } = row;', "await tx.update('task', id, { title });", "if (row.status === 'done') tx.touch('task', id);"]) expect(status.test(fine), fine).toBe(false);
-    expect(FORMS['the step’s completions read']!.pattern.test('const asked = set.completions.filter((c) => selected.has(c.id));')).toBe(true);
-    expect(withoutComments('/**\n * written by `writeCompletionsTx`, a reopening\n */\n  run(); // writeCompletions(tx)')).not.toMatch(FORMS['the writer of completions, wired or run']!.pattern);
-    expect(FORMS['the recorded completions read']!.pattern.test('{ tasks: [...completing], openSubtasks: below }')).toBe(false);
+    for (const write of [
+      "await tx.update('task', id, { status, completed_at: null });",
+      "await step.update('task', id, { status: 'done' });",
+      'tx.update("task", id, { "status": "done" })',
+      "await tx.upsert('task', id, { title, status: s });",
+    ])
+      expect(status.test(write), write).toBe(true);
+    for (const fine of [
+      'const { status } = row;',
+      "await tx.update('task', id, { title });",
+      "if (row.status === 'done') tx.touch('task', id);",
+    ])
+      expect(status.test(fine), fine).toBe(false);
+    expect(
+      FORMS['the step’s completions read']!.pattern.test(
+        'const asked = set.completions.filter((c) => selected.has(c.id));',
+      ),
+    ).toBe(true);
+    expect(
+      withoutComments('/**\n * written by `writeCompletionsTx`, a reopening\n */\n  run(); // writeCompletions(tx)'),
+    ).not.toMatch(FORMS['the writer of completions, wired or run']!.pattern);
+    expect(
+      FORMS['the recorded completions read']!.pattern.test('{ tasks: [...completing], openSubtasks: below }'),
+    ).toBe(false);
   });
 });

@@ -4,13 +4,24 @@ import { rowEstimates, rowHeight } from './row-height';
 
 /** A row as the virtualizer sees it: drawn (a box of `height`) or not (no boxes, as inside `display: none`). */
 const rowEl = (index: number, height: number | null) =>
-  ({ getClientRects: () => (height === null ? [] : [{ height }]), getBoundingClientRect: () => ({ height: height ?? 0 }), getAttribute: () => String(index) }) as unknown as Element;
-const list = (sizes: Record<string, number>) => ({
-  itemSizeCache: new Map(Object.entries(sizes)),
-  indexFromElement: (el: Element) => Number(el.getAttribute('data-index')),
-  options: { getItemKey: (i: number) => `row${i}`, estimateSize: () => 46, horizontal: false, useCachedMeasurements: false },
-}) as unknown as Virtualizer<HTMLElement, Element>;
-const entry = (blockSize: number) => ({ borderBoxSize: [{ blockSize, inlineSize: 300 }] }) as unknown as ResizeObserverEntry;
+  ({
+    getClientRects: () => (height === null ? [] : [{ height }]),
+    getBoundingClientRect: () => ({ height: height ?? 0 }),
+    getAttribute: () => String(index),
+  }) as unknown as Element;
+const list = (sizes: Record<string, number>) =>
+  ({
+    itemSizeCache: new Map(Object.entries(sizes)),
+    indexFromElement: (el: Element) => Number(el.getAttribute('data-index')),
+    options: {
+      getItemKey: (i: number) => `row${i}`,
+      estimateSize: () => 46,
+      horizontal: false,
+      useCachedMeasurements: false,
+    },
+  }) as unknown as Virtualizer<HTMLElement, Element>;
+const entry = (blockSize: number) =>
+  ({ borderBoxSize: [{ blockSize, inlineSize: 300 }] }) as unknown as ResizeObserverEntry;
 
 describe('a row’s height for the list (the iPhone check’s P3)', () => {
   it('[UI-56] a drawn row: its measured height, a wrapped title’s included', () => {

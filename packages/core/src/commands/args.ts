@@ -32,9 +32,29 @@ type PropertyArgs = { id: PropId; value: unknown } | { id: PropId; toggle: strin
 
 export interface CommandArgs {
   'palette.open': undefined;
-  'task.new': { title: string; position?: 'first' | 'last'; values?: QuickValues; /** [VIEW-18] ADR 212: the group the entry row is drawn in. */ group?: string } | undefined;
-  'task.newBelow': { title: string; values?: QuickValues; /** [VIEW-18] ADR 212: the group the entry row is drawn in. */ group?: string } | undefined;
-  'task.newSubtask': { title: string; position?: 'first' | 'last'; values?: QuickValues; /** [VIEW-18] ADR 212: the group the entry row is drawn in. */ group?: string } | undefined;
+  'task.new':
+    | {
+        title: string;
+        position?: 'first' | 'last';
+        values?: QuickValues;
+        /** [VIEW-18] ADR 212: the group the entry row is drawn in. */ group?: string;
+      }
+    | undefined;
+  'task.newBelow':
+    | {
+        title: string;
+        values?: QuickValues;
+        /** [VIEW-18] ADR 212: the group the entry row is drawn in. */ group?: string;
+      }
+    | undefined;
+  'task.newSubtask':
+    | {
+        title: string;
+        position?: 'first' | 'last';
+        values?: QuickValues;
+        /** [VIEW-18] ADR 212: the group the entry row is drawn in. */ group?: string;
+      }
+    | undefined;
   'selection.down': undefined;
   'selection.up': undefined;
   'selection.extendDown': undefined;
@@ -110,7 +130,12 @@ export interface CommandArgs {
   'group.create': { name: string };
   /** [TREE-06] ADR 212: dropped on a choice property's group heading: the value only. */
   'task.dropOnGroup': { taskIds: string[]; group: string };
-  'task.dropOnTask': { taskIds: string[]; targetId: string; placement: DropPlacement; /** [VIEW-18] ADR 212: the group the drop line is in, a choice property's option ('' none). */ group?: string };
+  'task.dropOnTask': {
+    taskIds: string[];
+    targetId: string;
+    placement: DropPlacement;
+    /** [VIEW-18] ADR 212: the group the drop line is in, a choice property's option ('' none). */ group?: string;
+  };
   'tag.show': { tag: string } | undefined;
   'tag.rename': { from: string; to: string; merge?: boolean };
   'tag.delete': { tag: string };
@@ -174,16 +199,29 @@ export type CompleteAgain = { command: 'task.moveTo'; args: { view: string } };
  * without (`[K]`: a union of ids isn't split, so one command that needs its arguments makes them needed).
  */
 export type ArgsOf<K extends CommandId> = [K] extends [BareCommandId]
-  ? SameArgs<K> extends true ? [args?: CommandArgs[K]] : [args?: undefined] // ids alike, or run with none
-  : SameArgs<K> extends true ? [args: CommandArgs[K]] : never;
+  ? SameArgs<K> extends true
+    ? [args?: CommandArgs[K]]
+    : [args?: undefined] // ids alike, or run with none
+  : SameArgs<K> extends true
+    ? [args: CommandArgs[K]]
+    : never;
 /**
  * Whether every command `K` names takes the same arguments (a union of ids: the three date commands do). One whose
  * arguments differ can't be passed together with another's: a call names one command, or several alike (review F1).
  */
-type SameArgs<K extends CommandId> = false extends { [M in K]: [CommandArgs[K]] extends [CommandArgs[M]] ? true : false }[K] ? false : true;
+type SameArgs<K extends CommandId> = false extends {
+  [M in K]: [CommandArgs[K]] extends [CommandArgs[M]] ? true : false;
+}[K]
+  ? false
+  : true;
 /** The arguments a call naming `K` may pass: `K`'s, when every command it names takes the same; else none (a bare union) or nothing. */
-export type ArgsFor<K extends CommandId> = SameArgs<K> extends true ? CommandArgs[K] : [K] extends [BareCommandId] ? undefined : never;
+export type ArgsFor<K extends CommandId> =
+  SameArgs<K> extends true ? CommandArgs[K] : [K] extends [BareCommandId] ? undefined : never;
 /** `ArgsOf`, then one more optional parameter of a caller's own (the app's target, a test's context). */
 export type ArgsThen<K extends CommandId, T> = [K] extends [BareCommandId]
-  ? SameArgs<K> extends true ? [args?: CommandArgs[K], then?: T] : [args?: undefined, then?: T]
-  : SameArgs<K> extends true ? [args: CommandArgs[K], then?: T] : never;
+  ? SameArgs<K> extends true
+    ? [args?: CommandArgs[K], then?: T]
+    : [args?: undefined, then?: T]
+  : SameArgs<K> extends true
+    ? [args: CommandArgs[K], then?: T]
+    : never;

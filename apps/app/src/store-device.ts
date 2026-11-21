@@ -16,32 +16,78 @@ import type { ListSection, SelectionSection, CommandSection } from './store-list
 import type { AppOptions } from './store-options';
 
 /** This device's keeping, reminders, updates and wakes, on the layers below them. */
-export function deviceSection(o: AppOptions, b: { f: StoreFoundation; list: ListSection; sel: SelectionSection; menu: MenuSection }) {
+export function deviceSection(
+  o: AppOptions,
+  b: { f: StoreFoundation; list: ListSection; sel: SelectionSection; menu: MenuSection },
+) {
   const { state, core, schema, queue, toasts } = b.f;
   const { editor } = b.menu;
   const { selection } = b.sel;
   return deviceParts(o, {
-    state, core, post: queue.post, schema, onRefresh: b.list.loading.onRefresh, leaveEditor: editor.leaveEditor, openFromOutside: editor.openFromOutside,
-    openView: selection.openView, openTask: selection.openTask, showProblem: b.f.problems.showProblem, toast: (m) => toasts.show(m),
-    enqueueOrThrow: queue.enqueueOrThrow, timeFormat: b.f.synced.timeFormatOrDefault,
+    state,
+    core,
+    post: queue.post,
+    schema,
+    onRefresh: b.list.loading.onRefresh,
+    leaveEditor: editor.leaveEditor,
+    openFromOutside: editor.openFromOutside,
+    openView: selection.openView,
+    openTask: selection.openTask,
+    showProblem: b.f.problems.showProblem,
+    toast: (m) => toasts.show(m),
+    enqueueOrThrow: queue.enqueueOrThrow,
+    timeFormat: b.f.synced.timeFormatOrDefault,
   });
 }
 
 export type DeviceSection = ReturnType<typeof deviceSection>;
 
 /** Settings, sync and erasing, which reach this device's parts. */
-export function settingsSection(o: AppOptions, b: { f: StoreFoundation; list: ListSection; cmd: CommandSection; edit: EntrySection; menu: MenuSection; dev: DeviceSection }) {
+export function settingsSection(
+  o: AppOptions,
+  b: {
+    f: StoreFoundation;
+    list: ListSection;
+    cmd: CommandSection;
+    edit: EntrySection;
+    menu: MenuSection;
+    dev: DeviceSection;
+  },
+) {
   const { state, core, queue, toasts } = b.f;
   const { run, runThen } = b.cmd;
   const { onRefresh } = b.list.loading;
   const settings = createSettings({
-    state, core, schema: () => b.f.schema.value, showScreen: b.list.screens.showScreen, post: queue.post, run, runThen, enqueue: queue.enqueue, listCursor,
-    jumpKey: b.list.jumps.jumpKey, tags: { load: b.edit.tags.load, move: b.edit.tags.move }, readKeeping: b.dev.keeping.read, readNotify: b.dev.readNotify, onRefresh,
-    leaveEditor: b.menu.editor.leaveEditor, painted: o.painted,
+    state,
+    core,
+    schema: () => b.f.schema.value,
+    showScreen: b.list.screens.showScreen,
+    post: queue.post,
+    run,
+    runThen,
+    enqueue: queue.enqueue,
+    listCursor,
+    jumpKey: b.list.jumps.jumpKey,
+    tags: { load: b.edit.tags.load, move: b.edit.tags.move },
+    readKeeping: b.dev.keeping.read,
+    readNotify: b.dev.readNotify,
+    onRefresh,
+    leaveEditor: b.menu.editor.leaveEditor,
+    painted: o.painted,
   });
   const sync = createSync({
-    state, core, timeFormat: b.f.synced.timeFormatOrDefault, post: queue.post, run, runThen, localState: o.localState, account: o.account,
-    toast: (text) => toasts.show(text), openSettings: settings.open, askToKeep: b.dev.keeping.ask, onRefresh,
+    state,
+    core,
+    timeFormat: b.f.synced.timeFormatOrDefault,
+    post: queue.post,
+    run,
+    runThen,
+    localState: o.localState,
+    account: o.account,
+    toast: (text) => toasts.show(text),
+    openSettings: settings.open,
+    askToKeep: b.dev.keeping.ask,
+    onRefresh,
     ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}),
   });
   const erase = createErase({ state, core, post: queue.post, run, account: o.account, shown: sync.shown }); // [UI-93] [CMD-53]
@@ -51,13 +97,35 @@ export function settingsSection(o: AppOptions, b: { f: StoreFoundation; list: Li
 export type SettingsSection = ReturnType<typeof settingsSection>;
 
 /** This device's own parts: keeping the data in a browser ([UI-40]), reminders ([UI-106], [UI-108]) and updates ([UI-81]). */
-function deviceParts(o: Pick<AppOptions, 'keeping' | 'notifier' | 'updates' | 'localState' | 'wakes' | 'account' | 'clock'>, d: Omit<Parameters<typeof createReminders>[0], 'notifier' | 'localState'> & { leaveEditor: Parameters<typeof createUpdates>[0]['leaveEditor']; enqueueOrThrow: Runner['enqueueOrThrow']; timeFormat: () => TimeFormat }) {
+function deviceParts(
+  o: Pick<AppOptions, 'keeping' | 'notifier' | 'updates' | 'localState' | 'wakes' | 'account' | 'clock'>,
+  d: Omit<Parameters<typeof createReminders>[0], 'notifier' | 'localState'> & {
+    leaveEditor: Parameters<typeof createUpdates>[0]['leaveEditor'];
+    enqueueOrThrow: Runner['enqueueOrThrow'];
+    timeFormat: () => TimeFormat;
+  },
+) {
   const { leaveEditor, enqueueOrThrow, timeFormat, ...shared } = d;
   const reminders = createReminders({ ...shared, notifier: o.notifier, localState: o.localState });
-  const wakes = wakesFor(o, { state: d.state, enqueueOrThrow, post: d.post, plan: reminders.plan, toast: d.toast, timeZone: () => d.core.clock.timeZone, timeFormat });
+  const wakes = wakesFor(o, {
+    state: d.state,
+    enqueueOrThrow,
+    post: d.post,
+    plan: reminders.plan,
+    toast: d.toast,
+    timeZone: () => d.core.clock.timeZone,
+    timeFormat,
+  });
   return {
-    keeping: createKeeping({ state: d.state, post: d.post, showProblem: d.showProblem, keeping: o.keeping, localState: o.localState }),
-    reminders, wakes,
+    keeping: createKeeping({
+      state: d.state,
+      post: d.post,
+      showProblem: d.showProblem,
+      keeping: o.keeping,
+      localState: o.localState,
+    }),
+    reminders,
+    wakes,
     updates: createUpdates({ state: d.state, post: d.post, updates: o.updates, leaveEditor }),
     /** [UI-106] Settings → Notifications opened: what the OS says now; [UI-113] the wake log as kept. */
     readNotify: async () => {
@@ -68,16 +136,48 @@ function deviceParts(o: Pick<AppOptions, 'keeping' | 'notifier' | 'updates' | 'l
 }
 
 /** [UI-108] [UI-113] ADR 208: iOS's background wakes, on this device's sync and clock; their times worded as the sync status's ([UI-98]). */
-function wakesFor(o: Pick<AppOptions, 'wakes' | 'account' | 'clock'>, d: Pick<WakesDeps, 'state' | 'enqueueOrThrow' | 'post' | 'plan' | 'toast'> & { timeZone: () => string; timeFormat: () => TimeFormat }) {
+function wakesFor(
+  o: Pick<AppOptions, 'wakes' | 'account' | 'clock'>,
+  d: Pick<WakesDeps, 'state' | 'enqueueOrThrow' | 'post' | 'plan' | 'toast'> & {
+    timeZone: () => string;
+    timeFormat: () => TimeFormat;
+  },
+) {
   const { state } = d;
   return createWakes({
-    ...d, shell: o.wakes, sync: () => (state.sync.relay === null ? null : { relay: state.sync.relay, paused: state.sync.paused }),
-    watchSyncStatus: o.account.watchSyncStatus, now: () => instantMs(o.clock.now()), timers: windowTimers, copy: o.account.copy,
+    ...d,
+    shell: o.wakes,
+    sync: () => (state.sync.relay === null ? null : { relay: state.sync.relay, paused: state.sync.paused }),
+    watchSyncStatus: o.account.watchSyncStatus,
+    now: () => instantMs(o.clock.now()),
+    timers: windowTimers,
+    copy: o.account.copy,
     timeOf: (at) => formatStatusTime(at, state.today, d.timeZone(), d.timeFormat()),
   });
 }
 
 /** R-143: what only this device's app does for a command: its label, its theme ([CMD-49]) and text size ([CMD-54]), sync ([UI-23]), erasing ([CMD-53]), keeping the data ([UI-40]), notifications ([UI-106]) and updates ([UI-81]). */
-export function deviceActions(o: Pick<AppOptions, 'theme' | 'textSize'>, d: { label: DeviceActions['renameDevice']; sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>; erase: Pick<DeviceActions, 'eraseData'>; keep: DeviceActions['protectData']; notify: { setNotify: DeviceActions['setNotify']; openSettings: DeviceActions['openNotifySettings'] }; updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'> }): DeviceActions {
-  return { renameDevice: d.label, setNotify: d.notify.setNotify, openNotifySettings: d.notify.openSettings, setTheme: (theme) => o.theme.set(theme), textSize: () => o.textSize.value, setTextSize: (size) => o.textSize.set(size), ...d.sync, ...d.erase, protectData: d.keep, ...d.updates };
+export function deviceActions(
+  o: Pick<AppOptions, 'theme' | 'textSize'>,
+  d: {
+    label: DeviceActions['renameDevice'];
+    sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>;
+    erase: Pick<DeviceActions, 'eraseData'>;
+    keep: DeviceActions['protectData'];
+    notify: { setNotify: DeviceActions['setNotify']; openSettings: DeviceActions['openNotifySettings'] };
+    updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'>;
+  },
+): DeviceActions {
+  return {
+    renameDevice: d.label,
+    setNotify: d.notify.setNotify,
+    openNotifySettings: d.notify.openSettings,
+    setTheme: (theme) => o.theme.set(theme),
+    textSize: () => o.textSize.value,
+    setTextSize: (size) => o.textSize.set(size),
+    ...d.sync,
+    ...d.erase,
+    protectData: d.keep,
+    ...d.updates,
+  };
 }

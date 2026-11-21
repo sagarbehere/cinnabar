@@ -17,5 +17,10 @@ hearDoubleTaps(document);
 const host = await resolveHost(navigator);
 keepNativeStorage(host, navigator.storage, logRaw); // [UI-40] ADR 211: a native app asks, silently
 // [UI-39] [UI-81] The service worker, and the new versions it reports to the app; looked for again when the window is shown.
-const updates = startServiceWorker(host, { shown: life.shown, onShown: life.onShown, onHidden: life.onHidden, reload: () => location.reload() });
+const updates = startServiceWorker(host, {
+  shown: life.shown,
+  onShown: life.onShown,
+  onHidden: life.onHidden,
+  reload: () => location.reload(),
+});
 createApp(App, { host, updates, life }).mount('#app');

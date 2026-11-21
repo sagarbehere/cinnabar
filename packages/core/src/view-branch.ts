@@ -11,7 +11,10 @@ export const branchesOf = (f: Filter): string[] => filterLeaves(f).flatMap((l) =
  * [VIEW-17] The task a view follows: the one task its filter names with `under:` (none when it
  * names several), and where that task stands.
  */
-export function viewBranch(schema: Schema, view: { filter: Filter }): { id: string; state: TaskState; title: string } | null {
+export function viewBranch(
+  schema: Schema,
+  view: { filter: Filter },
+): { id: string; state: TaskState; title: string } | null {
   const ids = [...new Set(branchesOf(view.filter))];
   if (ids.length !== 1 || !schema.taskState) return null;
   const id = ids[0] as string;
@@ -30,4 +33,5 @@ export function branchStatusText(b: { state: Exclude<TaskState, 'open'>; title: 
 }
 
 /** [VIEW-17] [PROP-12] The notice above the list, and the problem of a view whose task was deleted forever: the sentence, ended. */
-export const branchNoticeText = (b: { state: Exclude<TaskState, 'open'>; title: string }): string => `${branchStatusText(b)}.`;
+export const branchNoticeText = (b: { state: Exclude<TaskState, 'open'>; title: string }): string =>
+  `${branchStatusText(b)}.`;

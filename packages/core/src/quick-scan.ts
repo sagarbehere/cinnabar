@@ -1,7 +1,15 @@
 // [CMD-36]–[CMD-40] Quick entry's reading of the text (ADR 039): its tokens, the fields it can set, and each field's value.
 // Every stage reads it: the markers and the result (`quick-entry.ts`), the words at the end (`quick-end-pieces.ts`), a
 // repeat (`quick-repeat.ts`).
-import { findOption, isDateWord, normalizeTag, parseYesNo, QUICK_FIELDS, tagProblem, type QuickBuiltin } from '@cinnabar/filter';
+import {
+  findOption,
+  isDateWord,
+  normalizeTag,
+  parseYesNo,
+  QUICK_FIELDS,
+  tagProblem,
+  type QuickBuiltin,
+} from '@cinnabar/filter';
 import { parseDateTimePhrase, type TypedDate } from './dates';
 import { compareOrder } from './ordering';
 import type { PropertyDef } from './query';
@@ -20,10 +28,16 @@ export interface QuickField {
 }
 
 /** [CMD-43] What a built-in holds, as the `/` menu shows it: a yes/no is "yes"; the catalogue names a repeat's own kind ([CMD-60]). */
-const quickKind = (f: QuickBuiltin): QuickField['kind'] => ('kind' in f.quick ? f.quick.kind : f.type === 'boolean' ? 'yes' : f.type);
+const quickKind = (f: QuickBuiltin): QuickField['kind'] =>
+  'kind' in f.quick ? f.quick.kind : f.type === 'boolean' ? 'yes' : f.type;
 
 /** The built-ins quick entry sets, with its own words for them ([CMD-37]); names, words and kinds from the catalogue (ADR 068, R-119). */
-const BUILTINS: readonly QuickField[] = QUICK_FIELDS.map((f) => ({ key: f.name, name: f.label, aliases: f.quick.aliases, kind: quickKind(f) }));
+const BUILTINS: readonly QuickField[] = QUICK_FIELDS.map((f) => ({
+  key: f.name,
+  name: f.label,
+  aliases: f.quick.aliases,
+  kind: quickKind(f),
+}));
 /**
  * [CMD-38] R-460: a word naming the date it sets (`due fri`, `deadline 3 oct`): a date's word but `do`, since the do date is
  * written as a bare date phrase. Neither is read as a do date or as filler (`due due fri`).
@@ -43,7 +57,10 @@ export const REPEAT_FIELD = (BUILTINS.find((f) => f.kind === 'repeat') as QuickF
 /** [CMD-43] The fields in the `/` menu's order: built-ins, then properties in Settings order. */
 export function quickFields(properties: readonly PropertyDef[]): QuickField[] {
   const own = [...properties].sort(compareOrder);
-  return [...BUILTINS, ...own.map((p): QuickField => ({ key: p.key, name: p.name, aliases: [p.key], kind: p.type, property: p }))];
+  return [
+    ...BUILTINS,
+    ...own.map((p): QuickField => ({ key: p.key, name: p.name, aliases: [p.key], kind: p.type, property: p })),
+  ];
 }
 
 export interface QuickEntryContext {
@@ -77,8 +94,17 @@ function tokenize(text: string): Token[] {
   for (let m = re.exec(text); m; m = re.exec(text)) {
     const raw = m[0];
     // R-389: an "a.m." or "p.m." keeps its own dots (dictation writes them); any other word drops a trailing full stop or comma
-    const trimmed = raw.startsWith('"') ? raw : /[ap]\.m\.,*$/i.test(raw) ? raw.replace(/,+$/, '') : raw.replace(/[.,]+$/, '');
-    out.push({ start: m.index, end: m.index + raw.length, word: trimmed.toLowerCase(), wordEnd: m.index + (trimmed || raw).length });
+    const trimmed = raw.startsWith('"')
+      ? raw
+      : /[ap]\.m\.,*$/i.test(raw)
+        ? raw.replace(/,+$/, '')
+        : raw.replace(/[.,]+$/, '');
+    out.push({
+      start: m.index,
+      end: m.index + raw.length,
+      word: trimmed.toLowerCase(),
+      wordEnd: m.index + (trimmed || raw).length,
+    });
   }
   return out;
 }
@@ -109,7 +135,11 @@ export interface ReadAt {
 }
 
 export const tokenAt = (s: Scan, i: number) => s.tokens[i] as Token;
-export const words = (s: Scan, i: number, j: number) => s.tokens.slice(i, j).map((t) => t.word).join(' ');
+export const words = (s: Scan, i: number, j: number) =>
+  s.tokens
+    .slice(i, j)
+    .map((t) => t.word)
+    .join(' ');
 const unquote = (w: string) => (w.length >= 2 && w.startsWith('"') && w.endsWith('"') ? w.slice(1, -1) : undefined);
 
 /** [CMD-41] Whether tokens [i, j) overlap a part kept as text. */
@@ -181,4 +211,9 @@ export function readValue(s: Scan, f: QuickField, at: ReadAt): Read | undefined 
 }
 
 /** The text read into tokens, with the fields it can set: what each stage takes. */
-export const scan = (text: string, ctx: QuickEntryContext): Scan => ({ text, ctx, fields: fieldsFor(ctx.properties, ctx.noRepeat), tokens: tokenize(text) });
+export const scan = (text: string, ctx: QuickEntryContext): Scan => ({
+  text,
+  ctx,
+  fields: fieldsFor(ctx.properties, ctx.noRepeat),
+  tokens: tokenize(text),
+});

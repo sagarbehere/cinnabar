@@ -13,7 +13,9 @@ export function webkitFaultsBetween(names: readonly string[], from: number, to: 
   return names
     .map((n) => FAULT.exec(n))
     .filter((m): m is RegExpExecArray => m !== null)
-    .map((m) => new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])).getTime())
+    .map((m) =>
+      new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])).getTime(),
+    )
     .filter((t) => t >= from && t <= to)
     .sort((a, b) => a - b);
 }

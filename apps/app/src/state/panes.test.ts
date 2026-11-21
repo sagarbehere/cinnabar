@@ -9,7 +9,9 @@ type Store = TestStore['store'];
 /** Whether the palette offers "Close side pane" ([CMD-50]: only while the pane shows something). */
 async function offersClosePane(store: Store) {
   await store.run('palette.open');
-  const offered = store.pickerProps()!.items.some((i) => 'pick' in i && i.pick.kind === 'command' && i.pick.id === 'pane.close');
+  const offered = store
+    .pickerProps()!
+    .items.some((i) => 'pick' in i && i.pick.kind === 'command' && i.pick.id === 'pane.close');
   store.closePicker();
   return offered;
 }
@@ -17,12 +19,23 @@ async function offersClosePane(store: Store) {
 /** All tasks with a trip (a deadline and Someday, which subtasks inherit) and two subtasks with a priority; every row loaded, as the list does. */
 async function tripTasks() {
   const t = await createTestStore();
-  await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
+  await t.store.run('property.create', {
+    key: 'priority',
+    name: 'Priority',
+    type: 'select',
+    options: [{ label: 'P1' }, { label: 'P2' }],
+  });
   await jumpTo(t.store, 'All tasks');
   const [p1, p2] = (await t.core.schema()).properties.find((p) => p.name === 'Priority')!.options!.map((o) => o.id);
   const trip = await t.core.task({ title: 'Trip', deadline: '2026-10-03', someday: true, tags: ['travel'] });
   const train = await t.core.task({ title: 'Book train', parentId: trip, tags: ['travel'], props: { priority: p1 } });
-  const hotel = await t.core.task({ title: 'Book hotel', parentId: trip, do_date: '2026-09-30', tags: ['travel', 'call'], props: { priority: p2 } });
+  const hotel = await t.core.task({
+    title: 'Book hotel',
+    parentId: trip,
+    do_date: '2026-09-30',
+    tags: ['travel', 'call'],
+    props: { priority: p2 },
+  });
   await t.store.idle();
   await t.store.rowsInView([trip, train, hotel]);
   return { ...t, trip, train, hotel };
@@ -68,13 +81,19 @@ describe('the side pane (ADR 112)', () => {
     expect(picks()).toBe(true);
   });
 
-
   it('[UI-05] [UI-44] one task’s pane: its fields, where inherited values come from, its path and its properties', async () => {
     const { store, core, trip, train } = await tripTasks();
     await paneFor(store, train);
     expect(bulkShown(store)).toBeNull();
     const d = detailShown(store)!;
-    expect(d.task).toMatchObject({ id: train, title: 'Book train', notes: null, status: 'open', dates: { do_date: null, due_date: null, deadline: { day: '2026-10-03', text: 'Sat 3 Oct' } }, tags: ['travel'] });
+    expect(d.task).toMatchObject({
+      id: train,
+      title: 'Book train',
+      notes: null,
+      status: 'open',
+      dates: { do_date: null, due_date: null, deadline: { day: '2026-10-03', text: 'Sat 3 Oct' } },
+      tags: ['travel'],
+    });
     expect(d.task.footer).toBe(`Created 27 Sep · ${updatedByText(core.ctx.device)} just now`); // the created date in the clock's zone
     expect(d.task.inherited).toEqual({ deadline: 'Trip' });
     expect(d.task.flags.someday).toEqual({ own: null, effective: true, from: 'Trip', follow: 'As parent (yes)' });
@@ -85,11 +104,20 @@ describe('the side pane (ADR 112)', () => {
     await store.rowsInView([seat]);
     await paneFor(store, seat);
     expect(detailShown(store)!.breadcrumb).toEqual(['Trip', 'Book train']); // from the top
-    expect(d.properties.find((p) => p.name === 'Priority')).toMatchObject({ display: 'P1', unknown: false, setWithP: true });
+    expect(d.properties.find((p) => p.name === 'Priority')).toMatchObject({
+      display: 'P1',
+      unknown: false,
+      setWithP: true,
+    });
 
     await paneFor(store, trip); // its own values: nothing comes from elsewhere
     expect(detailShown(store)!.task.inherited).toEqual({});
-    expect(detailShown(store)!.task.flags.someday).toEqual({ own: true, effective: true, from: undefined, follow: 'Not set (no)' }); // a top-level task: no parent to follow
+    expect(detailShown(store)!.task.flags.someday).toEqual({
+      own: true,
+      effective: true,
+      from: undefined,
+      follow: 'Not set (no)',
+    }); // a top-level task: no parent to follow
     expect(detailShown(store)!.breadcrumb).toEqual([]);
   });
 
@@ -101,11 +129,19 @@ describe('the side pane (ADR 112)', () => {
     await store.rowsInView([train]);
     await paneFor(store, train);
     // It holds No now; following its parent would still give yes (it read "Not set (no)").
-    expect(detailShown(store)!.task.flags.someday).toMatchObject({ own: false, effective: false, follow: 'As parent (yes)' });
+    expect(detailShown(store)!.task.flags.someday).toMatchObject({
+      own: false,
+      effective: false,
+      follow: 'As parent (yes)',
+    });
     await store.run('task.setFlag', { field: 'someday', value: null }, store.on([train]));
     await store.rowsInView([train]);
     await paneFor(store, train);
-    expect(detailShown(store)!.task.flags.someday).toMatchObject({ own: null, effective: true, follow: 'As parent (yes)' });
+    expect(detailShown(store)!.task.flags.someday).toMatchObject({
+      own: null,
+      effective: true,
+      follow: 'As parent (yes)',
+    });
   });
 
   it('[UI-05] the footer: the day it was created in the clock’s zone, and how long ago it changed', async () => {
@@ -129,7 +165,12 @@ describe('the side pane (ADR 112)', () => {
     await store.run('settings.setTimeFormat', { format: '12h' });
     await store.run('task.setDoDate', { date: '2026-10-01', time: '09:30' }, store.on([id]));
     // set at 17:00 on a device in Kolkata: its whole group, as that device's write arrives
-    await writtenElsewhere(core, 'task', id, { due_date: '2026-10-02', due_time: '17:00', due_zone: 'Asia/Kolkata', due_at: '2026-10-02T11:30:00.000Z' });
+    await writtenElsewhere(core, 'task', id, {
+      due_date: '2026-10-02',
+      due_time: '17:00',
+      due_zone: 'Asia/Kolkata',
+      due_at: '2026-10-02T11:30:00.000Z',
+    });
     await store.idle();
     await paneFor(store, id);
     expect(detailShown(store)!.task.dates).toEqual({
@@ -147,10 +188,18 @@ describe('the side pane (ADR 112)', () => {
     expect(b.count).toBe(2);
     expect(b.allDone).toBe(false);
     expect(b.dates.find((x) => x.field === 'do_date')).toEqual({ field: 'do_date', mixed: true, value: null }); // the first's
-    expect(b.dates.find((x) => x.field === 'deadline')).toEqual({ field: 'deadline', mixed: false, value: { day: '2026-10-03', text: 'Sat 3 Oct' } });
+    expect(b.dates.find((x) => x.field === 'deadline')).toEqual({
+      field: 'deadline',
+      mixed: false,
+      value: { day: '2026-10-03', text: 'Sat 3 Oct' },
+    });
     expect(b.dates.find((x) => x.field === 'due_date')).toEqual({ field: 'due_date', mixed: false, value: null });
     expect(b.tags).toEqual({ mixed: true, text: '#travel' });
-    expect(b.properties.find((p) => p.name === 'Priority')).toMatchObject({ mixed: true, display: 'P1', setWithP: true });
+    expect(b.properties.find((p) => p.name === 'Priority')).toMatchObject({
+      mixed: true,
+      display: 'P1',
+      setWithP: true,
+    });
     // [UI-51] ADR 151: Inbox and Someday, each task's own setting: shared, or Mixed; following the parent names no value.
     expect(b.flags).toEqual([
       { field: 'inbox', own: null, mixed: false, follow: 'As parent' },
@@ -163,11 +212,20 @@ describe('the side pane (ADR 112)', () => {
     await store.run('task.setFlag', { field: 'someday', value: true }, store.on([train, hotel])); // the menu's choice, for both
     await store.rowsInView([train, hotel]);
     await paneFor(store, train, hotel);
-    expect(bulkShown(store)!.flags.find((f) => f.field === 'someday')).toEqual({ field: 'someday', own: true, mixed: false, follow: 'As parent' });
+    expect(bulkShown(store)!.flags.find((f) => f.field === 'someday')).toEqual({
+      field: 'someday',
+      own: true,
+      mixed: false,
+      follow: 'As parent',
+    });
 
     await paneFor(store, trip, train);
     expect(bulkShown(store)!.tags).toEqual({ mixed: false, text: '#travel' });
-    expect(bulkShown(store)!.dates.find((x) => x.field === 'do_date')).toEqual({ field: 'do_date', mixed: false, value: null });
+    expect(bulkShown(store)!.dates.find((x) => x.field === 'do_date')).toEqual({
+      field: 'do_date',
+      mixed: false,
+      value: null,
+    });
 
     await store.run('task.toggleComplete', undefined, store.on([train]));
     await store.rowsInView([train]);
@@ -182,7 +240,10 @@ describe('the side pane (ADR 112)', () => {
   it('[UI-51] the same tags given in another order are the same (`tasks_v` orders them)', async () => {
     const { store, core } = await createTestStore();
     await jumpTo(store, 'All tasks');
-    const ids = [await core.task({ title: 'Plan trip', tags: ['travel', 'call'] }), await core.task({ title: 'Call hotel', tags: ['call', 'travel'] })];
+    const ids = [
+      await core.task({ title: 'Plan trip', tags: ['travel', 'call'] }),
+      await core.task({ title: 'Call hotel', tags: ['call', 'travel'] }),
+    ];
     await store.idle();
     await store.rowsInView(ids);
     await paneFor(store, ...ids);
@@ -192,7 +253,11 @@ describe('the side pane (ADR 112)', () => {
   it('[UI-51] [CMD-26] R-319: Select all judges every task it selected, loaded or not; a task deleted elsewhere leaves it', async () => {
     const { store, core } = await createTestStore();
     await jumpTo(store, 'All tasks');
-    const [a, b, c] = [await core.task({ title: 'Plan trip', tags: ['work'] }), await core.task({ title: 'Call mum', tags: ['work'] }), await core.task({ title: 'Pay rent' })];
+    const [a, b, c] = [
+      await core.task({ title: 'Plan trip', tags: ['work'] }),
+      await core.task({ title: 'Call mum', tags: ['work'] }),
+      await core.task({ title: 'Pay rent' }),
+    ];
     await store.idle();
     await store.rowsInView([a, b]); // the list's first screen; Pay rent is out of view, never loaded
     await store.run('selection.all');
@@ -200,7 +265,10 @@ describe('the side pane (ADR 112)', () => {
     expect([bulkShown(store)!.count, bulkShown(store)!.tags]).toEqual([3, { mixed: true, text: '#work' }]); // the probe read 3, #work shared
     await store.run('task.toggleComplete', undefined, store.on([a, b]));
     await store.run('selection.all');
-    expect([bulkShown(store)!.allDone, store.selectionBar.value.find((i) => i.id === 'task.toggleComplete')?.label]).toEqual([false, 'Complete']); // Pay rent is open
+    expect([
+      bulkShown(store)!.allDone,
+      store.selectionBar.value.find((i) => i.id === 'task.toggleComplete')?.label,
+    ]).toEqual([false, 'Complete']); // Pay rent is open
     await writtenElsewhere(core, 'task', c, { isDeleted: 1, deleted_at: '2026-09-27T10:00:00.000Z' }); // deleted on another device
     await store.idle();
     await store.run('detail.open'); // [UI-48] a selected row that left closed it
@@ -216,7 +284,11 @@ describe('the side pane (ADR 112)', () => {
     expect([store.state.detailOpen, await offersClosePane(store)]).toEqual([true, true]);
 
     await store.run('help.filterSyntax');
-    expect([store.state.detailOpen, store.state.helpPane, await offersClosePane(store)]).toEqual([false, 'syntax', true]);
+    expect([store.state.detailOpen, store.state.helpPane, await offersClosePane(store)]).toEqual([
+      false,
+      'syntax',
+      true,
+    ]);
     await store.run('detail.open'); // a task's details replace the help page
     expect([store.state.detailOpen, store.state.helpPane]).toEqual([true, null]);
 

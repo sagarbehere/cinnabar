@@ -12,7 +12,11 @@ const DELETED_AT = '2026-09-27T08:00:00.000Z';
 
 /** The parent deleted on another device that hadn't seen `child` yet: only the parent's row changes. */
 const deletedElsewhere = (t: TestCore, parent: string, o: { purgedAt?: string; deletedAt?: string | null } = {}) =>
-  writtenElsewhere(t, 'task', parent, { isDeleted: 1, deleted_at: o.deletedAt === undefined ? DELETED_AT : o.deletedAt, purged_at: o.purgedAt ?? null });
+  writtenElsewhere(t, 'task', parent, {
+    isDeleted: 1,
+    deleted_at: o.deletedAt === undefined ? DELETED_AT : o.deletedAt,
+    purged_at: o.purgedAt ?? null,
+  });
 
 const lifecycle = async (t: TestCore, id: string) => {
   const [r] = await storedRows(t, 'task', { id });
@@ -29,8 +33,16 @@ describe('a live task under a deleted parent (Q32)', () => {
 
     const report = await maintenance(t.ctx);
     expect(report.orphans).toEqual([{ task: hotel, title: 'Book hotel', parentTitle: 'Plan trip', subtasks: [room] }]);
-    expect(repairToast(report)).toBe('“Book hotel” was added to “Plan trip” on another device after it was deleted. It’s in the Trash with it.');
-    for (const id of [hotel, room]) expect(await lifecycle(t, id)).toEqual({ isDeleted: 1, deleted_at: DELETED_AT, purged_at: null, updated_by: 'repair' });
+    expect(repairToast(report)).toBe(
+      '“Book hotel” was added to “Plan trip” on another device after it was deleted. It’s in the Trash with it.',
+    );
+    for (const id of [hotel, room])
+      expect(await lifecycle(t, id)).toEqual({
+        isDeleted: 1,
+        deleted_at: DELETED_AT,
+        purged_at: null,
+        updated_by: 'repair',
+      });
     expect((await trashedBranch(t.ctx, trip)).ids.sort()).toEqual([trip, hotel, room].sort());
     expect((await maintenance(t.ctx)).orphans).toEqual([]);
 
@@ -45,7 +57,12 @@ describe('a live task under a deleted parent (Q32)', () => {
     const hotel = await t.task({ title: 'Book hotel', parentId: trip });
     await deletedElsewhere(t, trip, { purgedAt: '2026-09-27T09:00:00.000Z' });
     await maintenance(t.ctx);
-    expect(await lifecycle(t, hotel)).toEqual({ isDeleted: 1, deleted_at: DELETED_AT, purged_at: null, updated_by: 'repair' });
+    expect(await lifecycle(t, hotel)).toEqual({
+      isDeleted: 1,
+      deleted_at: DELETED_AT,
+      purged_at: null,
+      updated_by: 'repair',
+    });
     expect((await listTrash(t.ctx)).map((i) => i.title)).toEqual(['Book hotel']);
     await inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: hotel }));
     const back = await readTask(t, hotel);
@@ -58,7 +75,12 @@ describe('a live task under a deleted parent (Q32)', () => {
     const hotel = await t.task({ title: 'Book hotel', parentId: trip });
     await deletedElsewhere(t, trip, { deletedAt: null });
     await maintenance(t.ctx);
-    expect(await lifecycle(t, hotel)).toEqual({ isDeleted: 1, deleted_at: (await lifecycle(t, trip)).deleted_at, purged_at: null, updated_by: 'repair' });
+    expect(await lifecycle(t, hotel)).toEqual({
+      isDeleted: 1,
+      deleted_at: (await lifecycle(t, trip)).deleted_at,
+      purged_at: null,
+      updated_by: 'repair',
+    });
     expect((await lifecycle(t, trip)).deleted_at).not.toBeNull();
     expect((await trashedBranch(t.ctx, trip)).ids.sort()).toEqual([trip, hotel].sort());
   });
@@ -76,8 +98,14 @@ describe('a live task under a deleted parent (Q32)', () => {
     const trip = await t.task({ title: 'Plan trip' });
     for (const title of ['Book hotel', 'Pack', 'Buy tickets']) await t.task({ title, parentId: trip });
     await deletedElsewhere(t, trip);
-    expect(repairToast(await maintenance(t.ctx))).toBe('3 tasks were added on another device to tasks that had been deleted. They’re in the Trash with them.');
-    expect(orphanRepairText([{ task: 'a', title: 'A', parentTitle: 'P', subtasks: [] }, { task: 'b', title: 'B', parentTitle: 'Q', subtasks: [] }]))
-      .toBe('2 tasks were added on another device to tasks that had been deleted. They’re in the Trash with them.');
+    expect(repairToast(await maintenance(t.ctx))).toBe(
+      '3 tasks were added on another device to tasks that had been deleted. They’re in the Trash with them.',
+    );
+    expect(
+      orphanRepairText([
+        { task: 'a', title: 'A', parentTitle: 'P', subtasks: [] },
+        { task: 'b', title: 'B', parentTitle: 'Q', subtasks: [] },
+      ]),
+    ).toBe('2 tasks were added on another device to tasks that had been deleted. They’re in the Trash with them.');
   });
 });

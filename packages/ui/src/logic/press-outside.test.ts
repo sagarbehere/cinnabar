@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { outsidePresses, pressedOutside } from './press-outside';
 
 // An element as the check reads it: its own name and the classes it sits in.
-const el = (name: string, inClasses: string[] = []) => ({ name, closest: (selector: string) => (inClasses.some((c) => selector === `.${c}`) ? {} : null) });
+const el = (name: string, inClasses: string[] = []) => ({
+  name,
+  closest: (selector: string) => (inClasses.some((c) => selector === `.${c}`) ? {} : null),
+});
 type El = ReturnType<typeof el>;
 const inEditor = (e: El) => e.name === 'editor';
 

@@ -21,7 +21,9 @@ describe('opening Evolu', () => {
   it('refuses a shared instance on a file in another folder than the shared worker’s, where its database would not go (ADR 163)', async () => {
     const first = await openEvoluNode({ appName: 'shared-first', dir: tmpdir(), memoryOnly: true });
     onTestFinished(first.dispose);
-    expect(() => openEvoluNode({ appName: 'shared-file', dir: testDir('shared') })).toThrow(/would go in .*; open it isolated/);
+    expect(() => openEvoluNode({ appName: 'shared-file', dir: testDir('shared') })).toThrow(
+      /would go in .*; open it isolated/,
+    );
   });
 
   it('[UI-23] a new account’s phrase is a recovery phrase; one word short, a wrong checksum, or not in the kept form, isn’t', async () => {
@@ -47,7 +49,11 @@ describe('opening Evolu', () => {
         return () => (live.delete(listener), stop());
       },
     };
-    const opened = await openEvolu(createRun({ ...deps, syncState }), { appName: 'closed-window', memoryOnly: true, faults: { onFault: () => undefined, onError: () => undefined } });
+    const opened = await openEvolu(createRun({ ...deps, syncState }), {
+      appName: 'closed-window',
+      memoryOnly: true,
+      faults: { onFault: () => undefined, onError: () => undefined },
+    });
     const statuses: SyncStatus[] = [];
     opened.watchSyncStatus((status) => statuses.push(status)); // as the app's sync status does, never stopping it
     expect([live.size, statuses.length]).toEqual([3, 1]); // the refusals forwarded, the adapter’s, the status

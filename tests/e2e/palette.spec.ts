@@ -22,12 +22,21 @@ test.describe('command palette', () => {
     await expect(sections(page)).toHaveText(['Commands']);
     await expect(option(page, /^New task(?! at)/)).toContainText(k('Mod+N'));
     await expect(option(page, /^Settings…/)).toBeVisible();
-    for (const name of [/^Jump to pinned view/, /^Inherited by subtasks/, /^Set week start/, /^Move selection/, /^New property/, /^Import data/]) {
+    for (const name of [
+      /^Jump to pinned view/,
+      /^Inherited by subtasks/,
+      /^Set week start/,
+      /^Move selection/,
+      /^New property/,
+      /^Import data/,
+    ]) {
       await expect(option(page, name)).toHaveCount(0);
     }
   });
 
-  test('[CMD-31] typing adds matching views and tasks below the commands; pinned views show their key', async ({ app: page }) => {
+  test('[CMD-31] typing adds matching views and tasks below the commands; pinned views show their key', async ({
+    app: page,
+  }) => {
     await openPalette(page);
     await page.keyboard.type('tod');
     await expect(sections(page)).toHaveText(['Views', 'Tasks']); // no command matches "tod"

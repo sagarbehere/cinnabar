@@ -67,8 +67,7 @@ function commands(line) {
       else if (quote === '"' && ch === '$' && next === '(') {
         substitution(')', i);
         i++;
-      }
-      else if (quote === '"' && ch === '`') substitution('`', i);
+      } else if (quote === '"' && ch === '`') substitution('`', i);
       else word += ch;
     } else if (ch === "'" || ch === '"') {
       quote = ch;
@@ -101,10 +100,28 @@ function commands(line) {
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 /** Words that run the command after them (`env`, `time`, a loop's `do`, `timeout <n>`, …), and their options that take a value. */
 const RUNNERS = {
-  then: [], do: [], else: [], if: [], elif: [], while: [], until: [], '!': [], '{': [], nohup: [], command: [], caffeinate: ['-t', '-w'],
-  stdbuf: ['-i', '-o', '-e'], ionice: ['-c', '-n', '-p'], unbuffer: [], exec: ['-a'], time: ['-o', '-f'], nice: ['-n', '--adjustment'],
-  env: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string'], sudo: ['-u', '-g', '-C', '-h', '-p', '-U'],
-  xargs: ['-I', '-n', '-P', '-L', '-s', '-d', '-E', '-a'], timeout: ['-s', '--signal', '-k', '--kill-after'],
+  then: [],
+  do: [],
+  else: [],
+  if: [],
+  elif: [],
+  while: [],
+  until: [],
+  '!': [],
+  '{': [],
+  nohup: [],
+  command: [],
+  caffeinate: ['-t', '-w'],
+  stdbuf: ['-i', '-o', '-e'],
+  ionice: ['-c', '-n', '-p'],
+  unbuffer: [],
+  exec: ['-a'],
+  time: ['-o', '-f'],
+  nice: ['-n', '--adjustment'],
+  env: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string'],
+  sudo: ['-u', '-g', '-C', '-h', '-p', '-U'],
+  xargs: ['-I', '-n', '-P', '-L', '-s', '-d', '-E', '-a'],
+  timeout: ['-s', '--signal', '-k', '--kill-after'],
 };
 const isAssignment = (w) => /^\w+=/.test(w);
 /** A program's name as the shell finds it: `\git` and `/usr/bin/git` are git. */
@@ -136,7 +153,11 @@ function scriptOf(words, raw, before) {
   const here = words.indexOf('<<<');
   if (here > 0) return words[here + 1] ?? null;
   const feeder = before && program(before).words;
-  if (raw.piped && feeder && ['echo', 'printf'].includes(programName(feeder[0]))) return feeder.slice(1).filter((w) => !/^-[a-zA-Z]+$/.test(w)).join(' ');
+  if (raw.piped && feeder && ['echo', 'printf'].includes(programName(feeder[0])))
+    return feeder
+      .slice(1)
+      .filter((w) => !/^-[a-zA-Z]+$/.test(w))
+      .join(' ');
   return null;
 }
 
@@ -167,7 +188,16 @@ function walk(line, cwd, visit) {
 }
 
 /** git's options before the subcommand that take their value as the next word. */
-const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--exec-path', '--super-prefix']);
+const GIT_VALUE_OPTIONS = new Set([
+  '-C',
+  '-c',
+  '--git-dir',
+  '--work-tree',
+  '--namespace',
+  '--config-env',
+  '--exec-path',
+  '--super-prefix',
+]);
 
 /** A git command's parts: the directories `-C` moves to, the `-c` settings, the subcommand and its arguments. */
 function gitParts(words) {
@@ -181,7 +211,8 @@ function gitParts(words) {
     const value = joined ?? (GIT_VALUE_OPTIONS.has(option) ? (words[at + 1] ?? '') : null);
     if (option === '-C') dirs.push(value);
     // `--config-env=<key>=<variable>`: the value is the variable's, unknown here.
-    if (option === '-c' || option === '--config-env') configs.push(option === '-c' ? value : `${value.split('=')[0]}=?`);
+    if (option === '-c' || option === '--config-env')
+      configs.push(option === '-c' ? value : `${value.split('=')[0]}=?`);
     if (option === '--git-dir') gitDir = value; // `--work-tree` names the files, not the repository whose config is set
     at += joined === undefined && GIT_VALUE_OPTIONS.has(option) ? 2 : 1;
   }
@@ -245,7 +276,10 @@ function setsHooksPath(git, dir, env) {
 
 /** An assignment that turns the hooks off: `LEFTHOOK=0` and its spellings, `LEFTHOOK_EXCLUDE`, a hooks path by git's environment. */
 const hooksOffByEnv = (w) =>
-  /^LEFTHOOK=(0|false|no|off)$/i.test(w) || /^LEFTHOOK_EXCLUDE=/.test(w) || /^GIT_CONFIG_KEY_\d+=core\.hookspath$/i.test(w) || /^GIT_CONFIG_PARAMETERS=.*core\.hookspath/i.test(w);
+  /^LEFTHOOK=(0|false|no|off)$/i.test(w) ||
+  /^LEFTHOOK_EXCLUDE=/.test(w) ||
+  /^GIT_CONFIG_KEY_\d+=core\.hookspath$/i.test(w) ||
+  /^GIT_CONFIG_PARAMETERS=.*core\.hookspath/i.test(w);
 
 /** The files a command writes or removes: redirections, and the targets of the tools that change files. */
 function writtenPaths(words) {
@@ -264,7 +298,15 @@ function writtenPaths(words) {
   // `find` that deletes or runs a command on what it finds: what it starts from.
   if (name === 'find' && words.some((w) => w === '-delete' || w === '-exec' || w === '-execdir')) {
     const from = words.slice(1).filter((w) => !['-H', '-L', '-P'].includes(w));
-    paths.push(...from.slice(0, Math.max(0, from.findIndex((w) => w.startsWith('-')))));
+    paths.push(
+      ...from.slice(
+        0,
+        Math.max(
+          0,
+          from.findIndex((w) => w.startsWith('-')),
+        ),
+      ),
+    );
   }
   if ((name === 'sed' || name === 'perl') && words.some((w) => /^-[a-zA-Z]*i/.test(w))) paths.push(...args);
   if (name === 'dd') paths.push(...words.filter((w) => w.startsWith('of=')).map((w) => w.slice('of='.length)));
@@ -272,12 +314,19 @@ function writtenPaths(words) {
 }
 
 /** Interpreters' inline code: `node -e`, `python3 -c`, … */
-const INLINE_CODE = { node: ['-e', '-p', '--eval', '--print'], python: ['-c'], python3: ['-c'], perl: ['-e', '-E'], ruby: ['-e'] };
+const INLINE_CODE = {
+  node: ['-e', '-p', '--eval', '--print'],
+  python: ['-c'],
+  python3: ['-c'],
+  perl: ['-e', '-E'],
+  ruby: ['-e'],
+};
 /**
  * A write in inline code: Node's, Python's and Ruby's file writes, an `open` for writing, builtin or a path's (R-336: a bare `open(` or `.write(`
  * refused reading the baseline, `json.load(open(…))`, `process.stdout.write(…)`).
  */
-const WRITES_IN_CODE = /writeFile|writeSync|appendFile|createWriteStream|copyFile|rename|unlink|rmSync|\bopen\([^)]*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+]|\.open\(\s*(?:mode\s*=\s*)?['"][^'"]*[wax+]|write_text|write_bytes|\b(?:File|IO)\.(?:write|binwrite)\b/;
+const WRITES_IN_CODE =
+  /writeFile|writeSync|appendFile|createWriteStream|copyFile|rename|unlink|rmSync|\bopen\([^)]*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+]|\.open\(\s*(?:mode\s*=\s*)?['"][^'"]*[wax+]|write_text|write_bytes|\b(?:File|IO)\.(?:write|binwrite)\b/;
 /**
  * Inline code that names a file and writes something: after its flag (`-e code`) or joined to it (`--eval=code`). Code the
  * shell can't see (a heredoc, a script file) and a checkout of the file from another commit are `arch:check`'s to refuse:
@@ -300,13 +349,17 @@ function commandRefusal(raw, dir) {
   const { env, words } = program(raw);
   const git = gitParts(words);
   if (git && skipsHooks(git)) return 'it skips the git hooks';
-  if (env.some(hooksOffByEnv) || (words[0] === 'export' && words.some(hooksOffByEnv))) return 'it turns the git hooks off';
+  if (env.some(hooksOffByEnv) || (words[0] === 'export' && words.some(hooksOffByEnv)))
+    return 'it turns the git hooks off';
   if (git && setsHooksPath(git, dir, env)) return 'it turns the git hooks off';
-  if (words.some((w) => programName(w) === 'lefthook') && words.includes('uninstall')) return 'it turns the git hooks off';
+  if (words.some((w) => programName(w) === 'lefthook') && words.includes('uninstall'))
+    return 'it turns the git hooks off';
   const written = writtenPaths(words).map((p) => pathFrom(dir, p));
-  if (written.some((p) => inside(p, `${REPO}/.git/hooks`)) || codeWrites(words, /\.git\/hooks/)) return 'it turns the git hooks off';
+  if (written.some((p) => inside(p, `${REPO}/.git/hooks`)) || codeWrites(words, /\.git\/hooks/))
+    return 'it turns the git hooks off';
   // Checking out a side in a merge is allowed: arch:check compares the content with the committed one anyway.
-  if (written.some((p) => BASELINE.test(p)) || codeWrites(words, BASELINE)) return 'it edits the architecture baseline by hand';
+  if (written.some((p) => BASELINE.test(p)) || codeWrites(words, BASELINE))
+    return 'it edits the architecture baseline by hand';
   return null;
 }
 
@@ -358,7 +411,8 @@ export function searchRefusal(line) {
     }
     // A word after an option that takes one (`-e -E`: the pattern is "-E") is a value, not a flag.
     const flags = args.filter((a, i) => /^-[a-zA-Z]+$/.test(a) && !GREP_VALUE_OPTIONS.has(args[i - 1] ?? ''));
-    const extended = programName(words[0]) === 'egrep' || args.includes('--extended-regexp') || flags.some((f) => f.includes('E'));
+    const extended =
+      programName(words[0]) === 'egrep' || args.includes('--extended-regexp') || flags.some((f) => f.includes('E'));
     const perl = args.includes('--perl-regexp') || flags.some((f) => f.includes('P'));
     if (extended && !perl && args.some((a) => a.includes('\\b'))) {
       return 'an extended regex (`grep -E`, `git grep -E`) has no `\\b`, so this search matches nothing; use `-w` for a whole word, or `-P` (ADR 118)';

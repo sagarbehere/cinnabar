@@ -19,7 +19,9 @@ async function editWithChanges(page: Page) {
 }
 
 test.describe('keys on each screen', () => {
-  test('[CMD-51] on Help and Settings, ⌘K opens the palette with no task selected, ? and ⌘1–9 work', async ({ app: page }) => {
+  test('[CMD-51] on Help and Settings, ⌘K opens the palette with no task selected, ? and ⌘1–9 work', async ({
+    app: page,
+  }) => {
     await page.keyboard.press('ArrowDown'); // a task is selected on the list
     await page.keyboard.press(`${mod}+k`);
     await expect(palette(page).getByRole('option', { name: /^Complete \/ reopen/ })).toBeVisible();
@@ -47,16 +49,27 @@ test.describe('keys on each screen', () => {
     await expect(screenTitle(help(page))).toHaveText('Keyboard shortcuts');
   });
 
-  test('[CMD-51] a task picked in the palette on Settings, Help or the Trash shows it on the list, with its details', async ({ app: page }) => {
-    const trash = () => sidebar(page).getByRole('button', { name: /^Trash/ }).click();
+  test('[CMD-51] a task picked in the palette on Settings, Help or the Trash shows it on the list, with its details', async ({
+    app: page,
+  }) => {
+    const trash = () =>
+      sidebar(page)
+        .getByRole('button', { name: /^Trash/ })
+        .click();
     for (const open of [() => page.keyboard.press(`${mod}+,`), () => page.keyboard.press('?'), trash]) {
       await open();
       await page.keyboard.press(`${mod}+k`);
       await expect(palette(page).getByRole('combobox')).toBeFocused();
       await page.keyboard.type('Call electrician');
       await page.keyboard.press('Enter');
-      await expect(settings(page).or(help(page)).or(page.getByRole('listbox', { name: 'Deleted tasks' }))).toHaveCount(0);
-      await expect(taskPane(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Call electrician about the inverter');
+      await expect(
+        settings(page)
+          .or(help(page))
+          .or(page.getByRole('listbox', { name: 'Deleted tasks' })),
+      ).toHaveCount(0);
+      await expect(taskPane(page).getByRole('textbox', { name: 'Title' })).toHaveValue(
+        'Call electrician about the inverter',
+      );
     }
   });
 
@@ -72,7 +85,9 @@ test.describe('keys on each screen', () => {
     await expect(page.getByRole('tree')).toBeFocused(); // Esc brought the list back, with the focus
   });
 
-  test('[CMD-51] [UI-74] J K move a Settings list from anywhere on its tab; on Help, ↓ moves nothing', async ({ app: page }) => {
+  test('[CMD-51] [UI-74] J K move a Settings list from anywhere on its tab; on Help, ↓ moves nothing', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+,`);
     await settings(page).getByRole('button', { name: 'Tags', exact: true }).click(); // the focus is on the tab's button
     const current = settings(page).getByRole('navigation', { name: 'Tags' }).locator('[aria-current="true"]');
@@ -97,7 +112,9 @@ test.describe('keys on each screen', () => {
     expect(await activeTitle(page)).toBe(selected);
   });
 
-  test('[CMD-51] [UI-67] the view editor with changes asks before ⌘1–9, ⌘, and the footer’s Help; without changes ⌘3 goes at once', async ({ app: page }) => {
+  test('[CMD-51] [UI-67] the view editor with changes asks before ⌘1–9, ⌘, and the footer’s Help; without changes ⌘3 goes at once', async ({
+    app: page,
+  }) => {
     await editWithChanges(page);
     await page.keyboard.press(`${mod}+3`);
     await expect(question(page)).toContainText('Discard your changes to “Today”?');
@@ -119,10 +136,14 @@ test.describe('keys on each screen', () => {
     // The palette from the sidebar's Quick find: a view picked there asks too.
     await page.keyboard.press('Escape');
     await editWithChanges(page);
-    await sidebar(page).getByRole('button', { name: /^Quick find/ }).click();
+    await sidebar(page)
+      .getByRole('button', { name: /^Quick find/ })
+      .click();
     await expect(palette(page).getByRole('combobox')).toBeFocused();
     await page.keyboard.type('Upcoming');
-    await palette(page).getByRole('option', { name: /^Upcoming/ }).click();
+    await palette(page)
+      .getByRole('option', { name: /^Upcoming/ })
+      .click();
     await expect(question(page)).toBeVisible();
     await question(page).getByRole('button', { name: 'Discard' }).click();
     await expect(screenTitle(page)).toHaveText('Upcoming');

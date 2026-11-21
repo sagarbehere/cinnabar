@@ -35,7 +35,8 @@ export function startServiceWorker(host: Pick<Host, 'updates'>, page: PageHost):
     onNeedReload: () => undefined, // the hand-over reloads (`handOver`); vite-plugin-pwa's own would reload a second time
     onRegisteredSW: (_url, registered) => {
       registration = registered;
-      if (registered) whileShown({ timers: windowTimers, life: page, everyMs: UPDATE_CHECK_MS, run: () => lookAgain(registered) }); // registering looked
+      if (registered)
+        whileShown({ timers: windowTimers, life: page, everyMs: UPDATE_CHECK_MS, run: () => lookAgain(registered) }); // registering looked
     },
     // A failed registration leaves the app working online, as before it had one; the console says why.
     onRegisterError: (error: unknown) => logRaw('service worker registration failed', error),

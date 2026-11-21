@@ -47,7 +47,8 @@ class Parser extends ExpressionParser {
       if (this.at !== from) this.fail();
       this.at = after;
     }
-    if (orderUngrouped && !adds) throw new Refused('An aggregate after ORDER BY needs GROUP BY, or an aggregate in the columns.');
+    if (orderUngrouped && !adds)
+      throw new Refused('An aggregate after ORDER BY needs GROUP BY, or an aggregate in the columns.');
     this.scopes.pop();
     ({ aggregates: this.aggregates, own: this.ownAggregates } = saved);
   }
@@ -116,14 +117,16 @@ class Parser extends ExpressionParser {
   /** LIMIT and OFFSET take a whole number SQLite can hold: it fails any other while the query runs ("datatype mismatch"). */
   private count(): void {
     const l = this.peek();
-    if (l?.kind !== 'num' || !/^\d+$/.test(l.text) || BigInt(l.text) > MAX_INTEGER) throw new Refused('LIMIT and OFFSET take a whole number.');
+    if (l?.kind !== 'num' || !/^\d+$/.test(l.text) || BigInt(l.text) > MAX_INTEGER)
+      throw new Refused('LIMIT and OFFSET take a whole number.');
     this.at++;
   }
 
   /** GROUP BY or ORDER BY terms; one SQLite may read as a whole number would mean a column by its position, so it is refused. */
   private terms(order: boolean): void {
     do {
-      if (this.withAggregates(() => this.expr(), order).whole) throw new Refused('Write the column, not its number, after GROUP BY or ORDER BY.');
+      if (this.withAggregates(() => this.expr(), order).whole)
+        throw new Refused('Write the column, not its number, after GROUP BY or ORDER BY.');
       if (order) this.direction();
     } while (this.take(','));
   }

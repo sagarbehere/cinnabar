@@ -23,13 +23,18 @@ async function propertiesWithoutEstimate(page: Page) {
 
 test.describe('Settings → Properties, changed on another device', () => {
   // R-11: the selected property's usage and an open type-change question are reloaded by the refresh (ADR 057).
-  test('[PROP-09] [PROP-11] the usage and the conversion question follow a value removed elsewhere', async ({ app: page }) => {
+  test('[PROP-09] [PROP-11] the usage and the conversion question follow a value removed elsewhere', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+,`);
     const { edit } = await propertySettings(page, /Energy/);
     await expect(edit).toContainText('Set on 3 tasks');
     await edit.getByRole('combobox', { name: 'Type' }).selectOption('number');
     await expect(edit.getByRole('alert')).toContainText('Converting 3 values to Number');
-    await syncedChange(page, { value: { title: 'Clean up photo library', property: 'energy' }, values: { isDeleted: 1 } });
+    await syncedChange(page, {
+      value: { title: 'Clean up photo library', property: 'energy' },
+      values: { isDeleted: 1 },
+    });
     await expect(edit).toContainText('Set on 2 tasks');
     await expect(edit.getByRole('alert')).toContainText('Converting 2 values to Number');
     await edit.getByRole('button', { name: 'Convert values' }).click();
@@ -37,7 +42,9 @@ test.describe('Settings → Properties, changed on another device', () => {
     await expect(edit).toContainText('Set on 0 tasks'); // [PROP-10] neither value was a number: both set aside
   });
 
-  test('[PROP-03] [PROP-11] [UI-74] the selected property renamed elsewhere stays selected; deleted elsewhere, the next is selected', async ({ app: page }) => {
+  test('[PROP-03] [PROP-11] [UI-74] the selected property renamed elsewhere stays selected; deleted elsewhere, the next is selected', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+,`);
     const { list, edit } = await propertySettings(page, /Energy/);
     const heading = edit.getByRole('heading', { level: 2 });
@@ -66,7 +73,9 @@ test.describe('settings', () => {
   test('[UI-22] [UI-98] week start, the time format, theme and the version', async ({ app: page }) => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
-    await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'page');
+    await expect(
+      page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' }),
+    ).toHaveAttribute('aria-current', 'page');
     const week = screen.getByRole('combobox', { name: 'Week starts on' });
     await expect(week).toHaveValue('1'); // Monday by default
     await week.selectOption('7');
@@ -80,7 +89,9 @@ test.describe('settings', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     // [UI-82] Version, last: the development server's build says so; a built app (the slow machine's) its commit (ADR 150).
     const version = screen.getByText('Version').locator('..');
-    await expect(version).toHaveText(servesBuiltApp() ? /^Version\d{4}-\d{2}-\d{2} · [0-9a-f]{7,}( · modified)?$/ : 'Versiondevelopment');
+    await expect(version).toHaveText(
+      servesBuiltApp() ? /^Version\d{4}-\d{2}-\d{2} · [0-9a-f]{7,}( · modified)?$/ : 'Versiondevelopment',
+    );
     await page.keyboard.press('Escape');
     await expect(screen).toBeHidden();
     await expect(page.getByRole('tree')).toBeVisible();
@@ -88,11 +99,16 @@ test.describe('settings', () => {
     await expect(settings(page).getByRole('combobox', { name: 'Time format' })).toHaveValue('12h');
   });
 
-  test('[UI-107] [UI-106] in a browser, Notifications says the web version shows no reminders, and the morning summary’s time is kept in the time format', async ({ app: page }) => {
+  test('[UI-107] [UI-106] in a browser, Notifications says the web version shows no reminders, and the morning summary’s time is kept in the time format', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
     await screen.getByRole('combobox', { name: 'Time format' }).selectOption('12h');
-    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Notifications' }).click();
+    await page
+      .getByRole('navigation', { name: 'Settings sections' })
+      .getByRole('button', { name: 'Notifications' })
+      .click();
     await expect(screen.getByText(NOTIFY_WORDS.browser)).toBeVisible();
     await expect(screen.getByRole('switch', { name: 'Notify on this device' })).toHaveCount(0);
     const morning = screen.getByRole('combobox', { name: 'Morning summary at' });
@@ -101,11 +117,16 @@ test.describe('settings', () => {
     await expect(morning).toHaveValue('09:15');
     await page.keyboard.press('Escape');
     await page.keyboard.press(`${mod}+,`); // read back from the setting
-    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Notifications' }).click();
+    await page
+      .getByRole('navigation', { name: 'Settings sections' })
+      .getByRole('button', { name: 'Notifications' })
+      .click();
     await expect(settings(page).getByRole('combobox', { name: 'Morning summary at' })).toHaveValue('09:15');
   });
 
-  test('[CMD-49] "Change theme…" in the palette picks the theme, and Settings shows the choice', async ({ app: page }) => {
+  test('[CMD-49] "Change theme…" in the palette picks the theme, and Settings shows the choice', async ({
+    app: page,
+  }) => {
     await palette(page, 'Change theme');
     await pickerOpen(page, 'Theme');
     const options = page.getByRole('option');
@@ -118,21 +139,32 @@ test.describe('settings', () => {
     await expect(settings(page).getByRole('combobox', { name: 'Theme' })).toHaveValue('dark');
   });
 
-  test('[CMD-54] [UI-94] Larger text and Smaller text from the palette resize titles and rows by 1px, and the size is kept on this device', async ({ app: page, browserName }) => {
+  test('[CMD-54] [UI-94] Larger text and Smaller text from the palette resize titles and rows by 1px, and the size is kept on this device', async ({
+    app: page,
+    browserName,
+  }) => {
     const title = row(page, 'Send invoice').locator('.title');
-    const drawn = async () => ({ font: await title.evaluate((el) => getComputedStyle(el).fontSize), row: Math.round((await row(page, 'Send invoice').boundingBox())?.height ?? 0) });
+    const drawn = async () => ({
+      font: await title.evaluate((el) => getComputedStyle(el).fontSize),
+      row: Math.round((await row(page, 'Send invoice').boundingBox())?.height ?? 0),
+    });
     await expect.poll(drawn).toEqual({ font: '17px', row: 43 }); // the default: a 38px row at a 15px title, scaled
     await palette(page, 'Larger text');
     await expect.poll(drawn).toEqual({ font: '18px', row: 46 });
     for (let i = 0; i < 2; i++) await palette(page, 'Smaller text');
     await expect.poll(drawn).toEqual({ font: '16px', row: 41 });
-    test.skip(browserName === 'webkit', 'Playwright’s WebKit gives the page no lasting storage (the “can’t store data permanently” banner), so a reload starts a new account');
+    test.skip(
+      browserName === 'webkit',
+      'Playwright’s WebKit gives the page no lasting storage (the “can’t store data permanently” banner), so a reload starts a new account',
+    );
     await queueIdle(page); // what was changed is written before the reload (the device name's FLAKY, 014ac68)
     await page.reload();
     await expect.poll(drawn).toEqual({ font: '16px', row: 41 });
   });
 
-  test('[UI-94] [CMD-54] Settings → General’s aA opens the slider: the arrows, Home and End resize the app as it moves, Default goes back to 17px and forgets even a chosen 17, Esc closes it over Settings', async ({ app: page }) => {
+  test('[UI-94] [CMD-54] Settings → General’s aA opens the slider: the arrows, Home and End resize the app as it moves, Default goes back to 17px and forgets even a chosen 17, Esc closes it over Settings', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+,`);
     const general = settings(page);
     await expect(general.locator('.text-size')).toHaveText('17 px');
@@ -142,7 +174,11 @@ test.describe('settings', () => {
     await expect(slider).toBeFocused(); // the arrows move it at once
     await page.keyboard.press('ArrowRight');
     await expect(panel.getByText('18 px')).toBeVisible(); // Settings behind the modal is hidden from the accessibility tree
-    await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--title-size').trim())).toBe('18');
+    await expect
+      .poll(() =>
+        page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--title-size').trim()),
+      )
+      .toBe('18');
     await page.keyboard.press('Home');
     await expect(panel.getByText('13 px')).toBeVisible();
     await page.keyboard.press('Tab'); // Default; Enter presses it, not Done (review F3 of 9bd4345)
@@ -160,7 +196,9 @@ test.describe('settings', () => {
     await expect(general.locator('.text-size')).toHaveText('18 px'); // only the innermost thing open closes ([CMD-28])
   });
 
-  test('[CMD-54] Text size… from the palette opens the panel over the list; End is the largest, and Enter is Done, the list taking the keys back', async ({ app: page }) => {
+  test('[CMD-54] Text size… from the palette opens the panel over the list; End is the largest, and Enter is Done, the list taking the keys back', async ({
+    app: page,
+  }) => {
     await palette(page, 'Text size');
     const panel = page.getByRole('dialog', { name: 'Text size' });
     await expect(panel).toBeVisible();
@@ -172,16 +210,20 @@ test.describe('settings', () => {
     await expect(page.getByRole('tree')).toBeFocused(); // [CMD-32] the list has the keys again (R-266)
   });
 
-  test('[PROP-03] [PROP-04] [PROP-19] [UI-86] your properties come first; a built-in field opens its panel, locked as text (ADR 206); user properties can be created, edited and deleted', async ({ app: page }) => {
+  test('[PROP-03] [PROP-04] [PROP-19] [UI-86] your properties come first; a built-in field opens its panel, locked as text (ADR 206); user properties can be created, edited and deleted', async ({
+    app: page,
+  }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const { screen, list } = await propertySettings(page);
     // [PROP-19] Yours first, then the built-in fields, as in Settings → Views.
     await expect(list.locator('.section')).toHaveText(['Yours', 'Built-in']);
-    expect(await list.evaluate((nav) => {
-      const children = [...nav.children];
-      const index = (text: string) => children.findIndex((c) => c.textContent?.includes(text));
-      return index('New property') < index('Built-in') && index('Priority') < index('New property');
-    })).toBe(true);
+    expect(
+      await list.evaluate((nav) => {
+        const children = [...nav.children];
+        const index = (text: string) => children.findIndex((c) => c.textContent?.includes(text));
+        return index('New property') < index('Built-in') && index('Priority') < index('New property');
+      }),
+    ).toBe(true);
     // ADR 206: a built-in field opens its panel: its name and type as text, with why they can't change ([UI-86]: as text a touch reaches)
     const field = screen.getByRole('region', { name: 'Built-in field' });
     await list.getByRole('button', { name: /^Status/ }).click();
@@ -212,7 +254,9 @@ test.describe('settings', () => {
     await expect(list.getByRole('button', { name: /Energy level/ })).toHaveCount(0);
   });
 
-  test('[PROP-23] [CMD-07] "Set with P", by keyboard, moves P to that property and names P after it; off leaves P unbound (ADR 108)', async ({ app: page }) => {
+  test('[PROP-23] [CMD-07] "Set with P", by keyboard, moves P to that property and names P after it; off leaves P unbound (ADR 108)', async ({
+    app: page,
+  }) => {
     /** Settings → Properties with `name` selected: its "Set with P" switch. */
     const switchOf = async (name: string) => {
       await page.keyboard.press(`${mod}+,`);
@@ -248,7 +292,9 @@ test.describe('settings', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('[PROP-22] a property whose key the app now reserves is marked in Settings → Properties, and a rename clears it (ADR 069)', async ({ app: page }) => {
+  test('[PROP-22] a property whose key the app now reserves is marked in Settings → Properties, and a rename clears it (ADR 069)', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+,`);
     const { screen, list } = await propertySettings(page);
     await syncedChange(page, { property: 'energy', values: { key: 'deleted_at' } }); // as an older device could have stored it
@@ -261,7 +307,9 @@ test.describe('settings', () => {
     await expect(screen).not.toContainText('The app now uses this key');
   });
 
-  test('[PROP-24] renaming onto a key a view still uses names the view first; Rename anyway takes it (ADR 069)', async ({ app: page }) => {
+  test('[PROP-24] renaming onto a key a view still uses names the view first; Rename anyway takes it (ADR 069)', async ({
+    app: page,
+  }) => {
     const editor = await newViewByText(page, 'Long ones', 'sql:"estimate > 30"');
     await expect(editor).toBeHidden();
 
@@ -282,14 +330,18 @@ test.describe('settings', () => {
     await expect(key).toHaveValue('estimate');
   });
 
-  test('[CMD-47] a click in Settings → Properties right after a delete selects what was clicked, not what the delete would select', async ({ app: page }) => {
+  test('[CMD-47] a click in Settings → Properties right after a delete selects what was clicked, not what the delete would select', async ({
+    app: page,
+  }) => {
     const { list, edit } = await propertiesWithoutEstimate(page);
     await list.getByRole('button', { name: /Energy/ }).click(); // at once: the delete's own follow-up selects the first property
     await queueIdle(page);
     await expect(edit.getByRole('heading', { level: 2 })).toHaveText('Energy');
   });
 
-  test('[UI-53] a refresh keeps a pending delete confirmation and a property name being typed', async ({ app: page }) => {
+  test('[UI-53] a refresh keeps a pending delete confirmation and a property name being typed', async ({
+    app: page,
+  }) => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const { edit } = await propertySettings(page, /Energy/);
     await edit.getByRole('button', { name: 'Delete…' }).click();
@@ -310,16 +362,23 @@ test.describe('settings', () => {
     const download = page.waitForEvent('download');
     await screen.getByRole('button', { name: 'Export all data as JSON' }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toBe(`${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${FIXTURE_TODAY}.json`);
+    expect(file.suggestedFilename()).toBe(
+      `${APP_DISPLAY_NAME.toLowerCase().replace(/\s+/g, '-')}-export-${FIXTURE_TODAY}.json`,
+    );
   });
 
-  test('[EXP-06] [EXP-07] [EXP-10] importing into an empty account says what it is doing, then how many tasks, views and properties came in; Undo takes them out', async ({ app: page, browser }) => {
+  test('[EXP-06] [EXP-07] [EXP-10] importing into an empty account says what it is doing, then how many tasks, views and properties came in; Undo takes them out', async ({
+    app: page,
+    browser,
+  }) => {
     await page.keyboard.press(`${mod}+,`);
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Data' }).click();
     const download = page.waitForEvent('download');
     await screen.getByRole('button', { name: 'Export all data as JSON' }).click();
-    const file = JSON.parse(await (await (await download).createReadStream()).toArray().then((c) => Buffer.concat(c).toString())) as {
+    const file = JSON.parse(
+      await (await (await download).createReadStream()).toArray().then((c) => Buffer.concat(c).toString()),
+    ) as {
       tables: Record<string, { isDeleted?: number }[]>;
     };
     const live = (t: string) => file.tables[t]!.filter((r) => r.isDeleted !== 1).length;
@@ -340,14 +399,22 @@ test.describe('settings', () => {
       const shown: string[] = [];
       (window as unknown as { shown: string[] }).shown = shown;
       new MutationObserver(() => {
-        for (const el of document.querySelectorAll(`[role=status][aria-label="${name}"]`)) shown.push(el.textContent?.trim() ?? '');
+        for (const el of document.querySelectorAll(`[role=status][aria-label="${name}"]`))
+          shown.push(el.textContent?.trim() ?? '');
       }).observe(document.body, { childList: true, subtree: true, characterData: true });
     }, WORKING_DIALOG);
     await importFile(fresh, file);
     const shown = await fresh.evaluate(() => (window as unknown as { shown: string[] }).shown);
-    expect(shown.some((t) => t.startsWith(`Importing ${live('task')} tasks…`) && t.endsWith('This can take a minute. Keep the app open.'))).toBe(true);
+    expect(
+      shown.some(
+        (t) =>
+          t.startsWith(`Importing ${live('task')} tasks…`) && t.endsWith('This can take a minute. Keep the app open.'),
+      ),
+    ).toBe(true);
     await expect(workingDialog(fresh)).toHaveCount(0);
-    await expect(toast(fresh)).toContainText(`Imported ${live('task')} tasks, ${live('view')} views and ${live('property_def')} properties`);
+    await expect(toast(fresh)).toContainText(
+      `Imported ${live('task')} tasks, ${live('view')} views and ${live('property_def')} properties`,
+    );
     await expect(toast(fresh)).not.toContainText('updated');
 
     // [EXP-07] Its Undo removes what it brought in, and the list shows it at once.

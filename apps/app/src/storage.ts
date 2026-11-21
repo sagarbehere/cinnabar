@@ -1,10 +1,25 @@
 // Opens the local database, local-only; then syncs through this device's relay when one is set ([SYNC-15], [SYNC-19]).
 // Joining another account replaces it ([UI-23], ADR 140); erasing starts this device over with a new one ([CMD-53], ADR 176).
-import { askToKeepOnOpen, carryDeviceState, connectionFor, ERASE_HELD, joinPlan, readSync, setRelay, type FatalProblem } from '@cinnabar/core';
+import {
+  askToKeepOnOpen,
+  carryDeviceState,
+  connectionFor,
+  ERASE_HELD,
+  joinPlan,
+  readSync,
+  setRelay,
+  type FatalProblem,
+} from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
-import { deleteDatabaseWeb, isRecoveryPhrase, openEvoluWeb, type DeleteRefusal, type OpenedEvolu } from '@cinnabar/storage/evolu/web';
+import {
+  deleteDatabaseWeb,
+  isRecoveryPhrase,
+  openEvoluWeb,
+  type DeleteRefusal,
+  type OpenedEvolu,
+} from '@cinnabar/storage/evolu/web';
 import { ERASE_RETRY_MS, ERASE_WAIT_MS, timerNow, windowTimers } from '@cinnabar/ui/logic';
 import type { AccountStart, ClearedPhrase, PhraseStore } from './account-key';
 import { logRaw, reasonOf } from './errors';
@@ -19,11 +34,19 @@ import type { SyncAccount } from './state/sync';
  * [UI-111] ADR 211: a phrase whose storage was cleared opens as `askCleared` answers, before anything else: reopened, its
  * relay set as a join sets it (unpaused, ADR 160) and kept again by `keep()`; or a first launch.
  */
-export async function openStorage(onFault: (fault: StorageFault | null) => void, phrases: PhraseStore, askCleared: (cleared: ClearedPhrase) => Promise<AccountStart>) {
+export async function openStorage(
+  onFault: (fault: StorageFault | null) => void,
+  phrases: PhraseStore,
+  askCleared: (cleared: ClearedPhrase) => Promise<AccountStart>,
+) {
   const found = await phrases.read();
   const start: AccountStart = found.kind === 'cleared' ? await askCleared(found) : found;
   const mnemonic = start.kind === 'none' ? undefined : start.phrase;
-  const opened = await openEvoluWeb({ appName: STORAGE_NAME, faults: { onFault, onError: (e) => logRaw(ERROR_LOG, e) }, ...(mnemonic ? { mnemonic } : {}) });
+  const opened = await openEvoluWeb({
+    appName: STORAGE_NAME,
+    faults: { onFault, onError: (e) => logRaw(ERROR_LOG, e) },
+    ...(mnemonic ? { mnemonic } : {}),
+  });
   if (start.kind === 'reopened') await setRelay(opened.localState, start.relay);
   const sync = await readSync(opened.localState);
   const connection = syncConnection(opened);
@@ -31,7 +54,14 @@ export async function openStorage(onFault: (fault: StorageFault | null) => void,
   const keep = async () => {
     if (start.kind !== 'kept') await phrases.keep(opened.mnemonic, start.kind === 'reopened' ? start.relay : null);
   };
-  return { ...opened, relay: sync?.relay ?? null, paused: sync?.paused ?? false, connection, created: start.kind === 'none', keep };
+  return {
+    ...opened,
+    relay: sync?.relay ?? null,
+    paused: sync?.paused ?? false,
+    connection,
+    created: start.kind === 'none',
+    keep,
+  };
 }
 
 /**
@@ -56,7 +86,10 @@ function syncConnection(opened: { syncThrough: (relay: string) => () => void }) 
  * device's own values there from `local` (`carryDeviceState`), closes it, then keeps its phrase. The caller then reloads
  * onto it; this device's own database stays on disk until the join deletes it as the erase does (B-21).
  */
-export async function joinAccount(typed: { phrase: string; relay: string }, o: { current: string; phrases: PhraseStore; local: Pick<LocalState, 'get'> }): Promise<void> {
+export async function joinAccount(
+  typed: { phrase: string; relay: string },
+  o: { current: string; phrases: PhraseStore; local: Pick<LocalState, 'get'> },
+): Promise<void> {
   const plan = joinPlan({ ...typed, current: o.current }, isRecoveryPhrase);
   const joined = await openEvoluWeb({ appName: STORAGE_NAME, mnemonic: plan.phrase });
   let relay: string;
@@ -75,24 +108,46 @@ export async function joinAccount(typed: { phrase: string; relay: string }, o: {
  * joining then reloading; and [CMD-53] erasing, then reloading or saying why nothing was erased (`show`).
  */
 export function syncAccount(
-  opened: Awaited<ReturnType<typeof openStorage>>, phrases: PhraseStore,
-  host: { copy: (text: string) => Promise<void>; reload: () => void; signal: EraseSignal; show: (problem: { kind: FatalProblem; reason?: string }) => void; /** `?eraseWait=` */ eraseWaitMs?: number | undefined },
+  opened: Awaited<ReturnType<typeof openStorage>>,
+  phrases: PhraseStore,
+  host: {
+    copy: (text: string) => Promise<void>;
+    reload: () => void;
+    signal: EraseSignal;
+    show: (problem: { kind: FatalProblem; reason?: string }) => void;
+    /** `?eraseWait=` */ eraseWaitMs?: number | undefined;
+  },
 ): SyncAccount & { relay: string | null; paused: boolean } {
   phrases.onKept?.(host.reload); // ADR 167 decision 5: another window joined an account, or erased this device's: this one follows it there
   followErase(host.signal, opened, host);
   return {
-    phrase: opened.mnemonic, relay: opened.relay, paused: opened.paused, copy: host.copy, accountId: opened.accountId, watchSyncStatus: opened.watchSyncStatus,
-    follow: opened.connection.follow, remember: phrases.remember,
+    phrase: opened.mnemonic,
+    relay: opened.relay,
+    paused: opened.paused,
+    copy: host.copy,
+    accountId: opened.accountId,
+    watchSyncStatus: opened.watchSyncStatus,
+    follow: opened.connection.follow,
+    remember: phrases.remember,
     join: async (phrase, relay) => {
       await joinAccount({ phrase, relay }, { current: opened.mnemonic, phrases, local: opened.localState });
       host.reload();
     },
     erase: async (seed) => {
-      const end = await eraseAccount({ current: opened, phrases, signal: host.signal, seed, waitMs: host.eraseWaitMs ?? ERASE_WAIT_MS });
+      const end = await eraseAccount({
+        current: opened,
+        phrases,
+        signal: host.signal,
+        seed,
+        waitMs: host.eraseWaitMs ?? ERASE_WAIT_MS,
+      });
       if (end === null) return host.reload();
       if (end.reason === 'held') return host.show({ kind: 'erase-failed', reason: ERASE_HELD });
       logRaw('erasing this device’s data', end.error);
-      return host.show({ kind: end.reason === 'refused' ? 'erase-failed' : 'erase-unfinished', reason: reasonOf(end.error) });
+      return host.show({
+        kind: end.reason === 'refused' ? 'erase-failed' : 'erase-unfinished',
+        reason: reasonOf(end.error),
+      });
     },
   };
 }
@@ -119,7 +174,11 @@ export function browserEraseSignal(): EraseSignal {
  * [CMD-53] D58: another window erasing this device's data: this one lets go of the database and says so, until that
  * window keeps the new account's phrase (`onKept` reloads it there) or says nothing was erased (it reloads as it was).
  */
-function followErase(signal: EraseSignal, opened: Pick<OpenedEvolu, 'dispose'>, host: { reload: () => void; show: (problem: { kind: FatalProblem }) => void }) {
+function followErase(
+  signal: EraseSignal,
+  opened: Pick<OpenedEvolu, 'dispose'>,
+  host: { reload: () => void; show: (problem: { kind: FatalProblem }) => void },
+) {
   signal.listen((news) => {
     if (news === 'not-erased') return host.reload();
     host.show({ kind: 'erasing-elsewhere' });
@@ -129,7 +188,12 @@ function followErase(signal: EraseSignal, opened: Pick<OpenedEvolu, 'dispose'>, 
 
 /** [CMD-53] ADR 176 (D57): deletes a closed database's files here, waiting `waitMs` at most for every window to let go. */
 const deleteFiles = (name: string, waitMs: number) =>
-  deleteDatabaseWeb(name, { waitMs, retryMs: ERASE_RETRY_MS, now: timerNow, sleep: (ms) => new Promise<void>((resolve) => windowTimers.set(resolve, ms)) });
+  deleteDatabaseWeb(name, {
+    waitMs,
+    retryMs: ERASE_RETRY_MS,
+    now: timerNow,
+    sleep: (ms) => new Promise<void>((resolve) => windowTimers.set(resolve, ms)),
+  });
 
 /** [CMD-53] Why an erase ended without its new account: the old database's files weren't deleted, or (D62) they were and the new phrase couldn't be kept. */
 export type EraseEnd = DeleteRefusal | { reason: 'unfinished'; error: unknown };
@@ -143,18 +207,32 @@ export type EraseEnd = DeleteRefusal | { reason: 'unfinished'; error: unknown };
  * told to reload as they were, the new account's files deleted again.
  */
 export async function eraseAccount(o: {
-  current: Pick<OpenedEvolu, 'databaseName' | 'dispose' | 'localState'>; phrases: Pick<PhraseStore, 'keep'>; signal: Pick<EraseSignal, 'send'>;
-  seed: (storage: StorageAdapter) => Promise<void>; waitMs: number;
+  current: Pick<OpenedEvolu, 'databaseName' | 'dispose' | 'localState'>;
+  phrases: Pick<PhraseStore, 'keep'>;
+  signal: Pick<EraseSignal, 'send'>;
+  seed: (storage: StorageAdapter) => Promise<void>;
+  waitMs: number;
 }): Promise<EraseEnd | null> {
   const fresh = await openEvoluWeb({ appName: STORAGE_NAME }); // no phrase: a new account, as a first launch makes
-  const failed = await o.seed(fresh.adapter).then(() => carryDeviceState(o.current.localState, fresh.localState)).then(() => null, (error: unknown) => ({ error }));
+  const failed = await o
+    .seed(fresh.adapter)
+    .then(() => carryDeviceState(o.current.localState, fresh.localState))
+    .then(
+      () => null,
+      (error: unknown) => ({ error }),
+    );
   await fresh.dispose();
   if (failed) {
     await forget(fresh.databaseName);
     throw failed.error;
   }
   o.signal.send('erasing');
-  const end: EraseEnd | null = (await letGoAndDelete(o)) ?? (await o.phrases.keep(fresh.mnemonic, null).then(() => null, (error: unknown) => ({ reason: 'unfinished', error }) as const));
+  const end: EraseEnd | null =
+    (await letGoAndDelete(o)) ??
+    (await o.phrases.keep(fresh.mnemonic, null).then(
+      () => null,
+      (error: unknown) => ({ reason: 'unfinished', error }) as const,
+    ));
   if (end) {
     o.signal.send('not-erased'); // no new phrase kept: they reload onto this device's phrase as it is
     await forget(fresh.databaseName);
@@ -163,8 +241,14 @@ export async function eraseAccount(o: {
 }
 
 /** Lets go of this window's database and deletes its files; any error is the browser's refusal, nothing deleted ([CMD-53]). */
-const letGoAndDelete = (o: { current: Pick<OpenedEvolu, 'databaseName' | 'dispose'>; waitMs: number }): Promise<DeleteRefusal | null> =>
-  o.current.dispose().then(() => deleteFiles(o.current.databaseName, o.waitMs)).catch((error: unknown) => ({ reason: 'refused', error }) as const);
+const letGoAndDelete = (o: {
+  current: Pick<OpenedEvolu, 'databaseName' | 'dispose'>;
+  waitMs: number;
+}): Promise<DeleteRefusal | null> =>
+  o.current
+    .dispose()
+    .then(() => deleteFiles(o.current.databaseName, o.waitMs))
+    .catch((error: unknown) => ({ reason: 'refused', error }) as const);
 
 /**
  * Deletes an account made for an erase that didn't happen, waiting the full time: no other window has it, but the worker
@@ -172,7 +256,8 @@ const letGoAndDelete = (o: { current: Pick<OpenedEvolu, 'databaseName' | 'dispos
  * goes to the console, never stopping what the erase says.
  */
 async function forget(name: string): Promise<void> {
-  const refusal = await deleteFiles(name, ERASE_WAIT_MS).catch((error: unknown) => ({ reason: 'refused', error }) as const);
+  const refusal = await deleteFiles(name, ERASE_WAIT_MS).catch(
+    (error: unknown) => ({ reason: 'refused', error }) as const,
+  );
   if (refusal) logRaw('a new account’s database, left by an erase that didn’t happen', refusal);
 }
-

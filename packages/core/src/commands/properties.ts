@@ -1,6 +1,11 @@
 // Settings → Properties' commands ([PROP-01]–[PROP-24]): create, edit, rename (ADR 069 asks first when views still use the new key), change type, delete ("Set with P" is a synced setting: `commands/settings.ts`).
 import {
-  changePropertyType, createProperty, deleteProperty, renamePropertyKey, updateProperty, type RenamedKey,
+  changePropertyType,
+  createProperty,
+  deleteProperty,
+  renamePropertyKey,
+  updateProperty,
+  type RenamedKey,
 } from '../operations/properties';
 import { keyTakeoverText, newPropertyNames } from '../properties';
 import type { PropId } from '@cinnabar/filter';
@@ -24,7 +29,8 @@ function addCreateAndEditCommands(add: Add): void {
       const schema = await ctx.schema();
       let id!: PropId; // assigned by createProperty, inside the transaction
       await undoable(ctx, 'New property', async (tx) => {
-        const names = p.key === undefined ? await newPropertyNames(ctx.core, schema) : { key: p.key, name: p.name ?? p.key };
+        const names =
+          p.key === undefined ? await newPropertyNames(ctx.core, schema) : { key: p.key, name: p.name ?? p.key };
         id = await createProperty(tx, ctx.core, schema, { ...p, ...names });
       });
       ctx.notify({ type: 'property-created', id });
@@ -51,9 +57,18 @@ function addKeyTypeAndDeleteCommands(add: Add): void {
     run: async (ctx, { id, newKey, confirmed }) => {
       const schema = await ctx.schema();
       let result = { renamed: true } as RenamedKey;
-      await undoable(ctx, 'Rename key', async (tx) => void (result = await renamePropertyKey(tx, ctx.core, schema, { id, key: newKey, confirmed })));
+      await undoable(
+        ctx,
+        'Rename key',
+        async (tx) => void (result = await renamePropertyKey(tx, ctx.core, schema, { id, key: newKey, confirmed })),
+      );
       // [PROP-24] Core needs a yes before views start reading this property: the app asks, and the answer runs this again.
-      if ('needsConfirmation' in result) return ui(ctx).confirmKeyTakeover({ id, newKey, text: keyTakeoverText(newKey, result.needsConfirmation.views) });
+      if ('needsConfirmation' in result)
+        return ui(ctx).confirmKeyTakeover({
+          id,
+          newKey,
+          text: keyTakeoverText(newKey, result.needsConfirmation.views),
+        });
     },
   });
   add({
@@ -62,7 +77,11 @@ function addKeyTypeAndDeleteCommands(add: Add): void {
     palette: false,
     run: async (ctx, { id, type, convert }) => {
       const schema = await ctx.schema();
-      await undoable(ctx, 'Change type', async (tx) => void (await changePropertyType(tx, ctx.core, schema, { id, type, convert })));
+      await undoable(
+        ctx,
+        'Change type',
+        async (tx) => void (await changePropertyType(tx, ctx.core, schema, { id, type, convert })),
+      );
     },
   });
   add({

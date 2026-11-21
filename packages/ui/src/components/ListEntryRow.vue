@@ -42,7 +42,10 @@ const hintShown = computed(() => !!text.value.trim() && glyphs());
       @parsed="(q) => emit('parsed', q)"
     />
     <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
-    <span v-if="hintShown" :id="hintId" class="entry-hint"><b>{{ keyText(ENTRY_ROW_KEYS.finish) }}</b> done <span class="sep">·</span> <b>{{ keyText(ENTRY_ROW_KEYS.another) }}</b> add another</span>
+    <span v-if="hintShown" :id="hintId" class="entry-hint"
+      ><b>{{ keyText(ENTRY_ROW_KEYS.finish) }}</b> done <span class="sep">·</span>
+      <b>{{ keyText(ENTRY_ROW_KEYS.another) }}</b> add another</span
+    >
   </div>
 </template>
 

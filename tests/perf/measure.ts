@@ -33,7 +33,6 @@ export interface PerfResult {
   planned: number;
 }
 
-
 async function time(runs: number, fn: () => Promise<unknown>): Promise<number> {
   await fn(); // warm up
   const samples: number[] = [];
@@ -60,11 +59,16 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
   });
   const loadSchemaMs = await time(Math.max(3, Math.floor(runs / 3)), () => loadSchema(ctx));
   let planned = 0;
-  const planRemindersMs = await time(runs, async () => void (planned = (await upcomingReminders(ctx, schema)).reminders.length));
+  const planRemindersMs = await time(
+    runs,
+    async () => void (planned = (await upcomingReminders(ctx, schema)).reminders.length),
+  );
 
   // Typing a filter one character at a time; each prefix that parses re-queries.
   const typed = 'open & priority >= P2 & estimate < 60m & #work';
-  const prefixes = Array.from({ length: typed.length }, (_, i) => typed.slice(0, i + 1)).filter((p) => parseFilter(p, schema.filter).ok);
+  const prefixes = Array.from({ length: typed.length }, (_, i) => typed.slice(0, i + 1)).filter(
+    (p) => parseFilter(p, schema.filter).ok,
+  );
   const perKeystroke: number[] = [];
   for (const prefix of prefixes) {
     perKeystroke.push(
@@ -77,12 +81,27 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
   // B-98: a step over every task selected, a multi-select's Clear: a read per task, or a scan of the step's writes per
   // task, made it grow with the square of the selection (58 s at 10,000 in the browser)
   const context = propertyByKey(schema, 'context', { flagged: false }).id;
-  const all = (await storage.query<{ id: string }>({ sql: 'SELECT id FROM task WHERE isDeleted IS NOT 1 AND purged_at IS NULL', params: [] })).map((r) => r.id);
+  const all = (
+    await storage.query<{ id: string }>({
+      sql: 'SELECT id FROM task WHERE isDeleted IS NOT 1 AND purged_at IS NULL',
+      params: [],
+    })
+  ).map((r) => r.id);
   const cleared = performance.now();
   await inTx(ctx, (tx) => setPropertyValue(tx, ctx, schema, { ids: all, id: context, value: null }));
   const selectionClear = performance.now() - cleared;
   storage.close();
-  return { tasks, deepest, openView, loadSchema: loadSchemaMs, filterRequery: Math.max(...perKeystroke), todayCount, selectionClear, planReminders: planRemindersMs, planned };
+  return {
+    tasks,
+    deepest,
+    openView,
+    loadSchema: loadSchemaMs,
+    filterRequery: Math.max(...perKeystroke),
+    todayCount,
+    selectionClear,
+    planReminders: planRemindersMs,
+    planned,
+  };
 }
 
 /** What `measureOnEvolu` times, each a first read (Evolu answers a repeated query from what it loaded). */
@@ -107,7 +126,11 @@ export async function measureOnEvolu({ tasks }: { tasks: number }): Promise<Evol
   await inTx(ctx, async (tx) => void (await importData(tx, ctx, { text, mode: 'empty' })));
   const schema = await loadSchema(ctx);
   const tops = (await queryTasks(ctx, schema)).filter((t) => t.parent_id === null).map((t) => t.id);
-  const timed = async (fn: () => Promise<unknown>) => { const start = performance.now(); await fn(); return performance.now() - start; };
+  const timed = async (fn: () => Promise<unknown>) => {
+    const start = performance.now();
+    await fn();
+    return performance.now() - start;
+  };
   const below = await timed(() => descendantsOfAll(ctx, tops));
   await inTx(ctx, async (tx) => void (await deleteTasks(tx, ctx, schema, { ids: tops })));
   return { below, listTrash: await timed(() => listTrash(ctx)) };

@@ -7,7 +7,6 @@ import { queueIdle } from './support/queue';
 import { activeTitle, row, taskPane } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
 
-
 /**
  * Moves the keyboard cursor down until it's on a task. Keys run at their turn on the app's queue
  * (ADR 055), so each press is waited for before the cursor is read; reading sooner sees it short of
@@ -22,7 +21,9 @@ async function arrowTo(page: Page, title: string) {
 }
 
 test.describe('keyboard only', () => {
-  test('[CMD-06] [CMD-27] create, nest, complete, edit properties, switch views and undo without a mouse', async ({ keyboardOnly: page }) => {
+  test('[CMD-06] [CMD-27] create, nest, complete, edit properties, switch views and undo without a mouse', async ({
+    keyboardOnly: page,
+  }) => {
     // Create: N opens an entry row; the new task lands in Today (the view's add rules set do → today).
     await page.keyboard.press('n');
     await entryOpen(page);
@@ -73,7 +74,9 @@ test.describe('keyboard only', () => {
     await expect(row(page, 'Renamed by keyboard')).toBeVisible();
   });
 
-  test('[CMD-08] Tab with several tasks selected puts them all under the task above, in the order they are drawn', async ({ app: page }) => {
+  test('[CMD-08] Tab with several tasks selected puts them all under the task above, in the order they are drawn', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+7`); // All tasks: sorted by hand
     await expect(screenTitle(page)).toHaveText('All tasks');
     await enterTasks(page, ['Plan the move'], `${mod}+n`);
@@ -82,8 +85,12 @@ test.describe('keyboard only', () => {
     await row(page, 'Change address').click();
     await row(page, 'Book the van').click({ modifiers: [mod] }); // selected last, drawn first
     await page.keyboard.press('Tab');
-    for (const title of ['Book the van', 'Change address']) await expect(row(page, title)).toHaveAttribute('aria-level', '3');
-    const titles = page.getByRole('treeitem').filter({ hasText: /Pack boxes|Book the van|Change address/ }).locator('.title');
+    for (const title of ['Book the van', 'Change address'])
+      await expect(row(page, title)).toHaveAttribute('aria-level', '3');
+    const titles = page
+      .getByRole('treeitem')
+      .filter({ hasText: /Pack boxes|Book the van|Change address/ })
+      .locator('.title');
     await expect(titles).toHaveText(['Pack boxes', 'Book the van', 'Change address']); // not a staircase
   });
 

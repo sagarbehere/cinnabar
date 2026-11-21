@@ -23,9 +23,16 @@ beforeEach(async () => {
 
 const id = (name: string) => t.storage.idFromString(`time-section ${name}`);
 const task = (name: string, order: string, values: Row = {}): ElsewhereWrite => ({
-  table: 'task', id: id(name), values: { title: name, status: 'open', order_key: order, parent_id: null, ...values },
+  table: 'task',
+  id: id(name),
+  values: { title: name, status: 'open', order_key: order, parent_id: null, ...values },
 });
-const due = (date: string, time: string, zone = VIEWER): Row => ({ due_date: date, due_time: time, due_zone: zone, due_at: zonedInstant(date, time, zone) });
+const due = (date: string, time: string, zone = VIEWER): Row => ({
+  due_date: date,
+  due_time: time,
+  due_zone: zone,
+  due_at: zonedInstant(date, time, zone),
+});
 const filterOf = (text: string): Filter => {
   const r = parseFilter(text, { properties: [] });
   if (!r.ok) throw new Error(r.error.message);
@@ -34,8 +41,15 @@ const filterOf = (text: string): Filter => {
 
 async function layout(times: 'asc' | 'desc' | undefined, filter = 'open') {
   const byTitle = new Map((await liveTasks(t)).map((r) => [r.id, r.title]));
-  const outline = await displayOutline(t.ctx, await t.schema(), filterOf(filter), 'context', { sort: times ? { kind: 'manual', times } : { kind: 'manual' } });
-  return { outline, rows: outline.items.map((i) => `${i.timed ? '@' : ''}${' '.repeat(i.depth)}${byTitle.get(i.id)}${i.dimmed ? ' (dimmed)' : ''}`) };
+  const outline = await displayOutline(t.ctx, await t.schema(), filterOf(filter), 'context', {
+    sort: times ? { kind: 'manual', times } : { kind: 'manual' },
+  });
+  return {
+    outline,
+    rows: outline.items.map(
+      (i) => `${i.timed ? '@' : ''}${' '.repeat(i.depth)}${byTitle.get(i.id)}${i.dimmed ? ' (dimmed)' : ''}`,
+    ),
+  };
 }
 
 describe('times first in a view sorted by hand (ADR 203)', () => {
@@ -46,15 +60,36 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
       task('due 09:30', 'a2', due(TODAY, '09:30')),
       task('both, do 16:00 due 08:00', 'a3', { do_date: TODAY, do_time: '16:00', ...due(TODAY, '08:00') }),
       task('tomorrow 07:00', 'a4', { do_date: '2026-11-10', do_time: '07:00' }),
-      task('deadline 06:00', 'a5', { deadline: TODAY, deadline_time: '06:00', deadline_zone: VIEWER, deadline_at: zonedInstant(TODAY, '06:00', VIEWER) }),
+      task('deadline 06:00', 'a5', {
+        deadline: TODAY,
+        deadline_time: '06:00',
+        deadline_zone: VIEWER,
+        deadline_at: zonedInstant(TODAY, '06:00', VIEWER),
+      }),
       task('also 09:30', 'a6', { do_date: TODAY, do_time: '09:30' }),
-      task('done 07:00', 'a7', { do_date: TODAY, do_time: '07:00', status: 'done', completed_at: '2026-11-09T10:00:00.000Z' }),
+      task('done 07:00', 'a7', {
+        do_date: TODAY,
+        do_time: '07:00',
+        status: 'done',
+        completed_at: '2026-11-09T10:00:00.000Z',
+      }),
     ]);
     expect((await layout('asc', '')).rows).toEqual([
-      '@both, do 16:00 due 08:00', '@due 09:30', '@also 09:30', '@do 14:00', // the earlier of do and due; a tie in the tree's order
-      'untimed today', 'tomorrow 07:00', 'deadline 06:00', 'done 07:00', // a deadline's time, another day's, a done task's: not at a time
+      '@both, do 16:00 due 08:00',
+      '@due 09:30',
+      '@also 09:30',
+      '@do 14:00', // the earlier of do and due; a tie in the tree's order
+      'untimed today',
+      'tomorrow 07:00',
+      'deadline 06:00',
+      'done 07:00', // a deadline's time, another day's, a done task's: not at a time
     ]);
-    expect((await layout('desc', '')).rows.slice(0, 4)).toEqual(['@do 14:00', '@due 09:30', '@also 09:30', '@both, do 16:00 due 08:00']);
+    expect((await layout('desc', '')).rows.slice(0, 4)).toEqual([
+      '@do 14:00',
+      '@due 09:30',
+      '@also 09:30',
+      '@both, do 16:00 due 08:00',
+    ]);
     expect((await layout(undefined, '')).rows.filter((r) => r.startsWith('@'))).toEqual([]); // off: as by hand
     expect((await layout('asc', '')).outline.count).toBe(8);
   });
@@ -77,32 +112,61 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
       task('do 11:00 no due', 'a2', { do_date: TODAY, do_time: '11:00' }),
     ]);
     const filter = filterOf('open');
-    const grouped = await displayOutline(t.ctx, await t.schema(), filter, 'context', { sort: { kind: 'manual', times: 'asc' }, grouping: { date: 'due_date' } });
+    const grouped = await displayOutline(t.ctx, await t.schema(), filter, 'context', {
+      sort: { kind: 'manual', times: 'asc' },
+      grouping: { date: 'due_date' },
+    });
     const section = grouped.items.filter((i) => i.timed);
-    expect(section.map((i) => [i.id, i.taskGroup])).toEqual([[id('due 09:30'), TODAY], [id('do 10:00 tomorrow due'), '2026-11-10'], [id('do 11:00 no due'), null]]);
+    expect(section.map((i) => [i.id, i.taskGroup])).toEqual([
+      [id('due 09:30'), TODAY],
+      [id('do 10:00 tomorrow due'), '2026-11-10'],
+      [id('do 11:00 no due'), null],
+    ]);
     expect(grouped.items.filter((i) => !i.timed)).toEqual([]); // D117: none drawn below, so the section's row is the only one to read
-    const plain = await displayOutline(t.ctx, await t.schema(), filter, 'context', { sort: { kind: 'manual', times: 'asc' } });
+    const plain = await displayOutline(t.ctx, await t.schema(), filter, 'context', {
+      sort: { kind: 'manual', times: 'asc' },
+    });
     expect(plain.items.map((i) => i.taskGroup)).toEqual([undefined, undefined, undefined]);
   });
 
   it('[VIEW-20] [UI-17] [CMD-33] review F2 of dad6576: a task leaving that was drawn in the section stays there at its time, done or moved to another day, and isn’t counted', async () => {
     await writtenElsewhere(t, [
-      task('done 09:00', 'a0', { do_date: TODAY, do_time: '09:00', status: 'done', completed_at: '2026-11-09T17:00:00.000Z' }),
+      task('done 09:00', 'a0', {
+        do_date: TODAY,
+        do_time: '09:00',
+        status: 'done',
+        completed_at: '2026-11-09T17:00:00.000Z',
+      }),
       task('moved to tomorrow', 'a1', { do_date: '2026-11-10', do_time: '11:00' }),
       task('still 10:00', 'a2', { do_date: TODAY, do_time: '10:00' }),
     ]);
     const byTitle = new Map((await liveTasks(t)).map((r) => [r.id, r.title]));
     const outline = await displayOutline(t.ctx, await t.schema(), filterOf('open & do <= today'), 'context', {
-      sort: { kind: 'manual', times: 'asc' }, lingering: new Set([id('done 09:00'), id('moved to tomorrow')]),
-      lingeringTimes: new Map([[id('done 09:00'), '09:00'], [id('moved to tomorrow'), '11:00']]),
+      sort: { kind: 'manual', times: 'asc' },
+      lingering: new Set([id('done 09:00'), id('moved to tomorrow')]),
+      lingeringTimes: new Map([
+        [id('done 09:00'), '09:00'],
+        [id('moved to tomorrow'), '11:00'],
+      ]),
     });
-    expect(outline.items.map((i) => `${i.timed ? '@' : ''}${byTitle.get(i.id)} ${i.time ?? ''}`.trim())).toEqual(['@done 09:00 09:00', '@still 10:00 10:00', '@moved to tomorrow 11:00']);
+    expect(outline.items.map((i) => `${i.timed ? '@' : ''}${byTitle.get(i.id)} ${i.time ?? ''}`.trim())).toEqual([
+      '@done 09:00 09:00',
+      '@still 10:00 10:00',
+      '@moved to tomorrow 11:00',
+    ]);
     expect(outline.count).toBe(1);
   });
 
   it('[VIEW-20] review F1 of dad6576: equal times in the tree’s order across deep branches, each row walked once', async () => {
     const rows: ElsewhereWrite[] = [task('area', 'a0'), task('project', 'a0', { parent_id: id('area') })];
-    for (let i = 0; i < 300; i++) rows.push(task(`t${String(i).padStart(3, '0')}`, `a${String(i).padStart(3, '0')}`, { parent_id: id('project'), do_date: TODAY, do_time: '09:00' }));
+    for (let i = 0; i < 300; i++)
+      rows.push(
+        task(`t${String(i).padStart(3, '0')}`, `a${String(i).padStart(3, '0')}`, {
+          parent_id: id('project'),
+          do_date: TODAY,
+          do_time: '09:00',
+        }),
+      );
     rows.push(task('loose', 'a1', { do_date: TODAY, do_time: '09:00' }));
     await writtenElsewhere(t, rows);
     const started = performance.now();
@@ -135,8 +199,17 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
   });
 
   it('[VIEW-20] [CMD-08] review F3 of dad6576: Indent puts a task drawn in the section under its previous sibling in the tree, not under the row drawn above it', async () => {
-    await writtenElsewhere(t, [task('first', 'a0'), task('earlier time', 'a1', { do_date: TODAY, do_time: '08:00' }), task('timed', 'a2', { do_date: TODAY, do_time: '09:00' })]);
-    const drawn: DrawnRow[] = [{ kind: 'section' }, { kind: 'task', id: id('earlier time'), depth: 0, timed: true }, { kind: 'task', id: id('timed'), depth: 0, timed: true }, { kind: 'task', id: id('first'), depth: 0 }];
+    await writtenElsewhere(t, [
+      task('first', 'a0'),
+      task('earlier time', 'a1', { do_date: TODAY, do_time: '08:00' }),
+      task('timed', 'a2', { do_date: TODAY, do_time: '09:00' }),
+    ]);
+    const drawn: DrawnRow[] = [
+      { kind: 'section' },
+      { kind: 'task', id: id('earlier time'), depth: 0, timed: true },
+      { kind: 'task', id: id('timed'), depth: 0, timed: true },
+      { kind: 'task', id: id('first'), depth: 0 },
+    ];
     await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id('timed')], drawn }));
     const parentOf = new Map((await liveTasks(t)).map((r) => [r.title, r.parent_id]));
     expect(parentOf.get('timed')).toBe(id('earlier time')); // its sibling above in the tree (a1 before a2), which here is also drawn above
@@ -145,38 +218,95 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
   });
 
   it('[VIEW-20] [CMD-08] review N1 of e5399a9: indented with a task below it in the tree that is selected too, a section task goes under the task above both, not under the other', async () => {
-    await writtenElsewhere(t, [task('P', 'a0'), task('S', 'a0', { parent_id: id('P') }), task('X', 'a1', { parent_id: id('P') }), task('T', 'a2', { parent_id: id('P'), do_date: TODAY, do_time: '09:00' })]);
-    const drawn: DrawnRow[] = [{ kind: 'section' }, { kind: 'task', id: id('T'), depth: 0, timed: true }, { kind: 'task', id: id('P'), depth: 0 }, { kind: 'task', id: id('S'), depth: 1 }, { kind: 'task', id: id('X'), depth: 1 }];
+    await writtenElsewhere(t, [
+      task('P', 'a0'),
+      task('S', 'a0', { parent_id: id('P') }),
+      task('X', 'a1', { parent_id: id('P') }),
+      task('T', 'a2', { parent_id: id('P'), do_date: TODAY, do_time: '09:00' }),
+    ]);
+    const drawn: DrawnRow[] = [
+      { kind: 'section' },
+      { kind: 'task', id: id('T'), depth: 0, timed: true },
+      { kind: 'task', id: id('P'), depth: 0 },
+      { kind: 'task', id: id('S'), depth: 1 },
+      { kind: 'task', id: id('X'), depth: 1 },
+    ];
     await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id('X'), id('T')], drawn }));
     const parentOf = new Map((await liveTasks(t)).map((r) => [r.title, r.parent_id]));
     expect([parentOf.get('X'), parentOf.get('T')]).toEqual([id('S'), id('S')]);
   });
 
   it('[VIEW-20] [TREE-06] review D1 of a5218e7: a section task dropped only changes its parent; another task dropped beside a section task’s own row in the tree lands there as placed', async () => {
-    await writtenElsewhere(t, [task('timed', 'a0', { do_date: TODAY, do_time: '09:00' }), task('plain', 'a1'), task('other', 'a2')]);
+    await writtenElsewhere(t, [
+      task('timed', 'a0', { do_date: TODAY, do_time: '09:00' }),
+      task('plain', 'a1'),
+      task('other', 'a2'),
+    ]);
     // the section, then the tree: "timed" also drawn there, as context of a match below it would draw it
-    const drawn: DrawnRow[] = [{ kind: 'section' }, { kind: 'task', id: id('timed'), depth: 0, timed: true }, { kind: 'task', id: id('timed'), depth: 0 }, { kind: 'task', id: id('plain'), depth: 0 }, { kind: 'task', id: id('other'), depth: 0 }];
+    const drawn: DrawnRow[] = [
+      { kind: 'section' },
+      { kind: 'task', id: id('timed'), depth: 0, timed: true },
+      { kind: 'task', id: id('timed'), depth: 0 },
+      { kind: 'task', id: id('plain'), depth: 0 },
+      { kind: 'task', id: id('other'), depth: 0 },
+    ];
     const view = { sort: { kind: 'manual', times: 'asc' } };
-    const placed = async () => (await liveTasks(t)).map((r) => [r.title, r.parent_id === null ? null : r.parent_id === id('plain') ? 'plain' : 'timed', r.order_key]);
-    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: [id('other')], target: id('timed'), placement: 'before', view, drawn })));
+    const placed = async () =>
+      (await liveTasks(t)).map((r) => [
+        r.title,
+        r.parent_id === null ? null : r.parent_id === id('plain') ? 'plain' : 'timed',
+        r.order_key,
+      ]);
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (await dropTasks(tx, t.ctx, {
+          ids: [id('other')],
+          target: id('timed'),
+          placement: 'before',
+          view,
+          drawn,
+        })),
+    );
     const before = new Map((await placed()).map(([title, parent, key]) => [title, { parent, key }]));
     expect(before.get('other')?.parent).toBeNull(); // a sibling, before "timed" in the tree
     expect(String(before.get('other')?.key) < String(before.get('timed')?.key)).toBe(true);
-    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: [id('timed')], target: id('plain'), placement: 'before', view, drawn })));
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (await dropTasks(tx, t.ctx, {
+          ids: [id('timed')],
+          target: id('plain'),
+          placement: 'before',
+          view,
+          drawn,
+        })),
+    );
     expect(new Map((await placed()).map(([title, parent]) => [title, parent])).get('timed')).toBe('plain'); // dragged from the section: inside
   });
 
   it('[VIEW-20] [CMD-09] ⌥↑ ⌥↓ aren’t offered for a task drawn in the section; for one below it, they are', () => {
     const registry = createDefaultRegistry();
-    const drawn: DrawnRow[] = [{ kind: 'section' }, { kind: 'task', id: 'a', depth: 0, timed: true }, { kind: 'task', id: 'c', depth: 0 }, { kind: 'task', id: 'd', depth: 0 }];
-    const offered = (id: string) => registry.get('task.moveDown')?.when?.({ view: { sort: { kind: 'manual', times: 'asc' } }, selection: [id], drawn } as never);
+    const drawn: DrawnRow[] = [
+      { kind: 'section' },
+      { kind: 'task', id: 'a', depth: 0, timed: true },
+      { kind: 'task', id: 'c', depth: 0 },
+      { kind: 'task', id: 'd', depth: 0 },
+    ];
+    const offered = (id: string) =>
+      registry
+        .get('task.moveDown')
+        ?.when?.({ view: { sort: { kind: 'manual', times: 'asc' } }, selection: [id], drawn } as never);
     expect([offered('a'), offered('c')]).toEqual([false, true]);
   });
 
   it('[VIEW-20] [CMD-09] [CMD-08] a section row moves by none of the drawn-row moves, and bounds them as a heading does', () => {
     const drawn: DrawnRow[] = [
-      { kind: 'section' }, { kind: 'task', id: 'a', depth: 0, timed: true }, { kind: 'task', id: 'b', depth: 0, timed: true },
-      { kind: 'task', id: 'c', depth: 0 }, { kind: 'task', id: 'd', depth: 0 },
+      { kind: 'section' },
+      { kind: 'task', id: 'a', depth: 0, timed: true },
+      { kind: 'task', id: 'b', depth: 0, timed: true },
+      { kind: 'task', id: 'c', depth: 0 },
+      { kind: 'task', id: 'd', depth: 0 },
     ];
     expect([...drawnTimedAll([...drawn, { kind: 'task', id: 'a', depth: 1 }])]).toEqual(['a', 'b']); // by the first row each is drawn at
     expect([drawnNeighbour(drawn, 'b', -1, new Set()), drawnNeighbour(drawn, 'a', 1, new Set())]).toEqual([null, null]);

@@ -4,12 +4,20 @@ import type { View } from './views';
 
 type Sorted = Pick<View, 'sort' | 'hierarchy_mode'>;
 const manual: Sorted = { sort: { kind: 'manual' }, hierarchy_mode: 'context' };
-const byFields = (field: string, dir: 'asc' | 'desc', subtasks?: boolean, hierarchy_mode: 'context' | 'flat' = 'context'): Sorted =>
-  ({ sort: { kind: 'fields', fields: [{ field, dir }], ...(subtasks === undefined ? {} : { subtasks }) }, hierarchy_mode });
+const byFields = (
+  field: string,
+  dir: 'asc' | 'desc',
+  subtasks?: boolean,
+  hierarchy_mode: 'context' | 'flat' = 'context',
+): Sorted => ({
+  sort: { kind: 'fields', fields: [{ field, dir }], ...(subtasks === undefined ? {} : { subtasks }) },
+  hierarchy_mode,
+});
 
 describe('where the entry row goes', () => {
   it('[CMD-29] a manually ordered level keeps the place asked for', () => {
-    for (const place of ['first', 'last', { after: 't1' }] as const) expect(entryPlacement(manual, null, place)).toEqual(place);
+    for (const place of ['first', 'last', { after: 't1' }] as const)
+      expect(entryPlacement(manual, null, place)).toEqual(place);
   });
 
   it('[CMD-29] a sorted level puts it where the sort will put a new task: the top for newest first, else the end', () => {

@@ -50,9 +50,14 @@ function refuse(socket: Duplex, status: 400 | 401, o: GateOptions): void {
 
 /** [SYNC-23] Answers `GET` or `HEAD` `/version` with the relay's version and true, or returns false for Evolu's handler. */
 function answerVersion(request: IncomingMessage, response: ServerResponse, version: EvoluVersion): boolean {
-  if (request.url?.split('?')[0] !== VERSION_PATH || (request.method !== 'GET' && request.method !== 'HEAD')) return false;
+  if (request.url?.split('?')[0] !== VERSION_PATH || (request.method !== 'GET' && request.method !== 'HEAD'))
+    return false;
   const body = JSON.stringify(version);
-  response.writeHead(200, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body), 'cache-control': 'no-store' });
+  response.writeHead(200, {
+    'content-type': 'application/json',
+    'content-length': Buffer.byteLength(body),
+    'cache-control': 'no-store',
+  });
   response.end(request.method === 'GET' ? body : undefined);
   return true;
 }

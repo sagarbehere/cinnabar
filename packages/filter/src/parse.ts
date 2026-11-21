@@ -1,7 +1,12 @@
 // Text → AST ([FILT-04], [FILT-07]). The generated parser yields a raw tree; names and values are
 // resolved here against the user's properties and tasks, then the result is normalized and validated.
 import { LIST_OPS, normalize, type Condition, type Filter, type Literal, type Op, type Value } from './ast';
-import { parse as peggyParse, SyntaxError as PeggySyntaxError, type PeggyLocation, type RawBoxItem } from './generated/parser';
+import {
+  parse as peggyParse,
+  SyntaxError as PeggySyntaxError,
+  type PeggyLocation,
+  type RawBoxItem,
+} from './generated/parser';
 import { findField, isTextType, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 import type { RawNode, RawValue } from './raw';
 import { DURATION_NEEDS, parseDuration } from './durations';
@@ -23,7 +28,10 @@ interface FilterError {
 export type ParseResult = { ok: true; filter: Filter } | { ok: false; error: FilterError };
 
 class ResolveError extends Error {
-  constructor(message: string, readonly loc?: PeggyLocation) {
+  constructor(
+    message: string,
+    readonly loc?: PeggyLocation,
+  ) {
     super(message);
   }
 }
@@ -81,13 +89,20 @@ export function readConditionValue(ctx: SchemaContext, fieldName: string, op: Op
 }
 
 /** ADR 119: one value as a value box holds it, typed by the field: a text as written, a word type's word, else the grammar's value. */
-const boxValue = (field: FieldInfo) => (item: string): RawValue =>
-  isTextType(field.type) ? { kind: 'string', v: item }
-    : WORD_TYPES.includes(field.type) && !item.startsWith('id:') ? { kind: 'word', v: item.trim() }
-      : peggyParse(item, { startRule: 'BoxValue' });
+const boxValue =
+  (field: FieldInfo) =>
+  (item: string): RawValue =>
+    isTextType(field.type)
+      ? { kind: 'string', v: item }
+      : WORD_TYPES.includes(field.type) && !item.startsWith('id:')
+        ? { kind: 'word', v: item.trim() }
+        : peggyParse(item, { startRule: 'BoxValue' });
 
 /** A list box's item, as the grammar reads it, typed by the field: a quoted item is text. */
-const typedItem = (typed: (item: string) => RawValue) => (item: RawBoxItem): RawValue => (item.kind === 'string' ? { kind: 'string', v: item.v } : typed(item.v));
+const typedItem =
+  (typed: (item: string) => RawValue) =>
+  (item: RawBoxItem): RawValue =>
+    item.kind === 'string' ? { kind: 'string', v: item.v } : typed(item.v);
 
 /** [UI-97] One item of a value box's list: where it is (`to` past any spaces before the next comma), and the value it names, or undefined when it names none. */
 export interface BoxItem {
@@ -120,7 +135,12 @@ export function readBoxItems(ctx: SchemaContext, fieldName: string, text: string
   const items = boxItemsOf(text);
   if (!field || !items) return null;
   const typed = typedItem(boxValue(field));
-  return items.map((item) => ({ from: item.from, to: item.to, quoted: item.kind === 'string', value: itemValue(typed, item, field) }));
+  return items.map((item) => ({
+    from: item.from,
+    to: item.to,
+    quoted: item.kind === 'string',
+    value: itemValue(typed, item, field),
+  }));
 }
 
 function itemValue(typed: (item: RawBoxItem) => RawValue, item: RawBoxItem, field: FieldInfo): Literal | undefined {
@@ -172,12 +192,14 @@ function resolve(node: RawNode, ctx: SchemaContext): Filter {
 /** [FILT-21] A bare yes/no field means "is yes", like inbox and someday ([DATA-28], [DATA-30]). */
 function resolveFlag(name: string, ctx: SchemaContext, loc: PeggyLocation): Filter {
   const field = fieldOrThrow(name, ctx, loc);
-  if (field.type !== 'boolean') throw new ResolveError(`${field.alias} needs a comparison, such as ${field.alias} = …`, loc);
+  if (field.type !== 'boolean')
+    throw new ResolveError(`${field.alias} needs a comparison, such as ${field.alias} = …`, loc);
   return { field: field.name, op: 'eq', value: true };
 }
 
 /** [PROP-21] yes/no words are values only for a yes/no field; for any other field they are the words typed. */
-const asTyped = (raw: RawValue, field: FieldInfo): RawValue => (raw.kind === 'bool' && field.type !== 'boolean' ? { kind: 'word', v: raw.text } : raw);
+const asTyped = (raw: RawValue, field: FieldInfo): RawValue =>
+  raw.kind === 'bool' && field.type !== 'boolean' ? { kind: 'word', v: raw.text } : raw;
 
 function fieldOrThrow(name: string, ctx: SchemaContext, loc: PeggyLocation): FieldInfo {
   const field = findField(ctx, name);
@@ -197,9 +219,11 @@ function resolveTitle(title: string, ctx: SchemaContext, loc: PeggyLocation): st
 function resolveValue(typed: RawValue, field: FieldInfo, op: Op, loc: PeggyLocation): Value {
   const raw = asTyped(typed, field); // every branch, `contains` included, sees yes/no words as text for other fields
   if (raw.kind === 'range') return { rel: raw.rel };
-  if (raw.kind === 'list') return raw.items.map((item) => resolveLiteral(asTyped(item, field), field, loc)) as Literal[];
+  if (raw.kind === 'list')
+    return raw.items.map((item) => resolveLiteral(asTyped(item, field), field, loc)) as Literal[];
   if (raw.kind === 'rel') {
-    if (field.type !== 'date' && field.type !== 'timestamp') throw new ResolveError(`${field.alias} doesn't take relative dates.`, loc);
+    if (field.type !== 'date' && field.type !== 'timestamp')
+      throw new ResolveError(`${field.alias} doesn't take relative dates.`, loc);
     return { rel: raw.rel };
   }
   if (op === 'contains' && isTextType(field.type)) {

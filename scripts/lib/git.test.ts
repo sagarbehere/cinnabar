@@ -2,7 +2,17 @@ import { mkdirSync, unlinkSync, writeFileSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { changedPaths, changesAgainstHead, changesAgainstUpstream, commitPaths, git, commitExists, fileAt, isAncestor, treeExists } from './git';
+import {
+  changedPaths,
+  changesAgainstHead,
+  changesAgainstUpstream,
+  commitPaths,
+  git,
+  commitExists,
+  fileAt,
+  isAncestor,
+  treeExists,
+} from './git';
 import { testDir } from '../../tests/setup/test-dir';
 
 describe('the working tree against HEAD', () => {
@@ -19,7 +29,10 @@ describe('the working tree against HEAD', () => {
     git(['add', 'new name.ts', 'old name.ts'], { cwd: repo }); // staged, so git could see it as a rename
     writeFileSync(join(repo, 'added.ts'), 'added');
     expect(changesAgainstHead(repo)).toEqual([
-      { status: 'M', path: 'changed.ts' }, { status: 'D', path: 'gone.ts' }, { status: 'A', path: 'new name.ts' }, { status: 'D', path: 'old name.ts' },
+      { status: 'M', path: 'changed.ts' },
+      { status: 'D', path: 'gone.ts' },
+      { status: 'A', path: 'new name.ts' },
+      { status: 'D', path: 'old name.ts' },
       { status: 'A', path: 'added.ts' },
     ]);
   });
@@ -28,7 +41,8 @@ describe('the working tree against HEAD', () => {
 describe('the working tree against what is pushed', () => {
   it('names what is committed and not pushed, and what is not committed; without an upstream, what HEAD has not', () => {
     const repo = testDir('git-upstream');
-    const commit = (m: string) => git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', m], { cwd: repo });
+    const commit = (m: string) =>
+      git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', m], { cwd: repo });
     for (const f of ['pushed.ts', 'committed.ts', 'working.ts']) writeFileSync(join(repo, f), f);
     git(['init', '-q', '-b', 'main'], { cwd: repo });
     git(['add', '.'], { cwd: repo });
@@ -40,7 +54,10 @@ describe('the working tree against what is pushed', () => {
     writeFileSync(join(repo, 'working.ts'), 'new');
     expect(changesAgainstUpstream(repo)).toEqual([{ status: 'M', path: 'working.ts' }]); // no upstream yet: HEAD's
     git(['branch', '--set-upstream-to=pushed'], { cwd: repo });
-    expect(changesAgainstUpstream(repo)).toEqual([{ status: 'M', path: 'committed.ts' }, { status: 'M', path: 'working.ts' }]);
+    expect(changesAgainstUpstream(repo)).toEqual([
+      { status: 'M', path: 'committed.ts' },
+      { status: 'M', path: 'working.ts' },
+    ]);
     expect(changesAgainstHead(repo)).toEqual([{ status: 'M', path: 'working.ts' }]);
   });
 });
@@ -48,7 +65,8 @@ describe('the working tree against what is pushed', () => {
 describe('what changed between commits, in the index and in one commit (R-98)', () => {
   it('names a rename out of packages/ as a delete and an add, and a non-ASCII path whole', () => {
     const repo = testDir('git-paths');
-    const commit = (m: string) => git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', m], { cwd: repo });
+    const commit = (m: string) =>
+      git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', m], { cwd: repo });
     mkdirSync(join(repo, 'packages/core/src'), { recursive: true });
     mkdirSync(join(repo, 'scripts'));
     writeFileSync(join(repo, 'packages/core/src/a.ts'), 'a');
@@ -59,7 +77,11 @@ describe('what changed between commits, in the index and in one commit (R-98)', 
     git(['mv', 'packages/core/src/a.ts', 'scripts/a.ts'], { cwd: repo });
     writeFileSync(join(repo, 'scripts/naïve café.ts'), 'b');
     git(['add', '.'], { cwd: repo });
-    const moved = [{ status: 'D', path: 'packages/core/src/a.ts' }, { status: 'A', path: 'scripts/a.ts' }, { status: 'A', path: 'scripts/naïve café.ts' }];
+    const moved = [
+      { status: 'D', path: 'packages/core/src/a.ts' },
+      { status: 'A', path: 'scripts/a.ts' },
+      { status: 'A', path: 'scripts/naïve café.ts' },
+    ];
     expect(changedPaths('HEAD', 'index', repo)).toEqual(moved);
     commit('move');
     expect(changedPaths(base, 'HEAD', repo)).toEqual(moved);
@@ -82,13 +104,19 @@ describe('yes-or-no questions (R-166)', () => {
     const repo = testDir('git-asks');
     git(['init', '-q'], { cwd: repo });
     expect(commitExists('HEAD', repo)).toBe(false); // no commit yet
-    const commit = (m: string) => git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', m], { cwd: repo });
+    const commit = (m: string) =>
+      git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', m], { cwd: repo });
     commit('a');
     const a = git(['rev-parse', 'HEAD'], { cwd: repo });
     commit('b');
     expect([isAncestor(a, 'HEAD', repo), isAncestor('HEAD', a, repo)]).toEqual([true, false]);
     const gone = '0000000000000000000000000000000000000001'; // a full sha: unpeeled, rev-parse --verify says yes
-    expect([commitExists(a, repo), commitExists(gone, repo), treeExists(`${a}^{tree}`, repo), treeExists(gone, repo)]).toEqual([true, false, true, false]);
+    expect([
+      commitExists(a, repo),
+      commitExists(gone, repo),
+      treeExists(`${a}^{tree}`, repo),
+      treeExists(gone, repo),
+    ]).toEqual([true, false, true, false]);
     expect(isAncestor(gone, 'HEAD', repo)).toBe(false); // a recorded commit since pruned
     expect(() => isAncestor(a, 'no-such-name', repo)).toThrow(/merge-base/);
     expect(() => commitExists('HEAD', tmpdir())).toThrow(/rev-parse/);
@@ -102,7 +130,11 @@ describe('a file as a commit holds it (R-223)', () => {
     writeFileSync(join(repo, 'baseline.json'), '{"a":1}\n');
     git(['add', '.'], { cwd: repo });
     git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base'], { cwd: repo });
-    expect([fileAt('HEAD', 'baseline.json', repo), fileAt('HEAD', 'missing.json', repo), fileAt('MERGE_HEAD', 'baseline.json', repo)]).toEqual(['{"a":1}', null, null]);
+    expect([
+      fileAt('HEAD', 'baseline.json', repo),
+      fileAt('HEAD', 'missing.json', repo),
+      fileAt('MERGE_HEAD', 'baseline.json', repo),
+    ]).toEqual(['{"a":1}', null, null]);
     expect(() => fileAt('HEAD', 'baseline.json', tmpdir())).toThrow(/rev-parse/);
   });
 });

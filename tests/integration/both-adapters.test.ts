@@ -11,10 +11,12 @@ const read = (file: string) => readFileSync(join(REPO_ROOT, file), 'utf8');
 describe('the files that run on both adapters', () => {
   it('are every test file that calls testCore(), found here by git, not by the config’s globs', () => {
     const tracked = gitLines(['ls-files', '*.test.ts'], { cwd: REPO_ROOT })
-      .filter((f) => !PERF_TEST_GLOBS.some((g) => matchesGlob(f, g)) && CALLS_TEST_CORE.test(read(f))).sort(); // perf runs alone (ADR 051)
+      .filter((f) => !PERF_TEST_GLOBS.some((g) => matchesGlob(f, g)) && CALLS_TEST_CORE.test(read(f)))
+      .sort(); // perf runs alone (ADR 051)
     expect(ON_BOTH_ADAPTERS).toEqual(tracked);
     // The four the hand list missed (R-104), so an empty derivation can't pass.
-    for (const f of ['device', 'ordering', 'own-values', 'row-edit']) expect(ON_BOTH_ADAPTERS).toContain(`packages/core/src/${f}.test.ts`);
+    for (const f of ['device', 'ordering', 'own-values', 'row-edit'])
+      expect(ON_BOTH_ADAPTERS).toContain(`packages/core/src/${f}.test.ts`);
   });
 
   // Its Evolu run would test the stand-in twice and pass (review note, 2026-10-02).

@@ -11,26 +11,55 @@ const builtin = [
   { id: 'someday', name: 'Someday', icon: 'archive', tone: 'someday' },
   { id: 'logbook', name: 'Logbook', icon: 'check', tone: 'logbook' },
 ] as const;
-const groups = [{ id: 'saved', name: 'Saved views', views: [{ id: 's1', name: 'Deadlines ≤ 7 days', icon: 'filter' as const, count: 4 }] }];
+const groups = [
+  {
+    id: 'saved',
+    name: 'Saved views',
+    views: [{ id: 's1', name: 'Deadlines ≤ 7 days', icon: 'filter' as const, count: 4 }],
+  },
+];
 </script>
 
 <template>
   <Story title="Sidebar" group="navigation">
     <Variant title="with saved views">
-      <ThemePair height="620px"><Sidebar :builtin="[...builtin]" :groups="groups" active-id="today" :sync="LOCAL" style="height: 100%" /></ThemePair>
+      <ThemePair height="620px"
+        ><Sidebar :builtin="[...builtin]" :groups="groups" active-id="today" :sync="LOCAL" style="height: 100%"
+      /></ThemePair>
     </Variant>
     <Variant title="sync: synced, and the relay out of reach">
-      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_SYNCED" style="height: 100%" /></ThemePair>
-      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_LOST" style="height: 100%" /></ThemePair>
+      <ThemePair height="160px"
+        ><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_SYNCED" style="height: 100%"
+      /></ThemePair>
+      <ThemePair height="160px"
+        ><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_LOST" style="height: 100%"
+      /></ThemePair>
     </Variant>
     <Variant title="trash open, with a count">
-      <ThemePair height="620px"><Sidebar :builtin="[...builtin]" :groups="groups" :active-id="null" :sync="LOCAL" :trash-count="12" screen="trash" style="height: 100%" /></ThemePair>
+      <ThemePair height="620px"
+        ><Sidebar
+          :builtin="[...builtin]"
+          :groups="groups"
+          :active-id="null"
+          :sync="LOCAL"
+          :trash-count="12"
+          screen="trash"
+          style="height: 100%"
+      /></ThemePair>
     </Variant>
     <Variant title="sync: each state's dot (local only, syncing, synced, paused)">
-      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="LOCAL" style="height: 100%" /></ThemePair>
-      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_SYNCING" style="height: 100%" /></ThemePair>
-      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_SYNCED" style="height: 100%" /></ThemePair>
-      <ThemePair height="160px"><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_PAUSED" style="height: 100%" /></ThemePair>
+      <ThemePair height="160px"
+        ><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="LOCAL" style="height: 100%"
+      /></ThemePair>
+      <ThemePair height="160px"
+        ><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_SYNCING" style="height: 100%"
+      /></ThemePair>
+      <ThemePair height="160px"
+        ><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_SYNCED" style="height: 100%"
+      /></ThemePair>
+      <ThemePair height="160px"
+        ><Sidebar :builtin="[]" :groups="[]" active-id="today" :sync="SYNC_PAUSED" style="height: 100%"
+      /></ThemePair>
     </Variant>
   </Story>
 </template>

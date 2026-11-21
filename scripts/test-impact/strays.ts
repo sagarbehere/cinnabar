@@ -14,14 +14,23 @@ export interface StrayProcess {
 export function parseElapsed(text: string): number {
   const m = /^(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)$/.exec(text.trim());
   if (!m) throw new Error(`Unreadable elapsed time from ps: “${text}”`);
-  const [days, hours, minutes, seconds] = [m[1], m[2], m[3], m[4]].map((x) => Number(x ?? 0)) as [number, number, number, number];
+  const [days, hours, minutes, seconds] = [m[1], m[2], m[3], m[4]].map((x) => Number(x ?? 0)) as [
+    number,
+    number,
+    number,
+    number,
+  ];
   return ((days * 24 + hours) * 60 + minutes) * 60 + seconds;
 }
 
 /** The kind of test process a command line is, for a checkout, or null. */
 function testProcess(command: string, checkout: string): StrayProcess['kind'] | null {
   if (command.includes(`${checkout}/node_modules/vitest/`)) return 'Vitest';
-  if (command.includes(`${checkout}/node_modules/playwright/`) || command.includes(`${checkout}/node_modules/@playwright/`)) return 'Playwright';
+  if (
+    command.includes(`${checkout}/node_modules/playwright/`) ||
+    command.includes(`${checkout}/node_modules/@playwright/`)
+  )
+    return 'Playwright';
   return null;
 }
 
@@ -45,12 +54,19 @@ export function strayTestProcesses(ps: string, checkouts: readonly string[]): St
   return strays;
 }
 
-const duration = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min` : `${s} s`);
+const duration = (s: number) =>
+  s >= 3600
+    ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`
+    : s >= 60
+      ? `${Math.floor(s / 60)} min`
+      : `${s} s`;
 
 /** What the full run says about them, or null when there are none. */
 export function strayNote(strays: readonly StrayProcess[]): string | null {
   if (strays.length === 0) return null;
-  const list = strays.map((s) => `${s.kind} pid ${s.pid} in ${s.checkout}, running ${duration(s.runningFor)}`).join('; ');
+  const list = strays
+    .map((s) => `${s.kind} pid ${s.pid} in ${s.checkout}, running ${duration(s.runningFor)}`)
+    .join('; ');
   const n = strays.length === 1 ? '1 test process was' : `${strays.length} test processes were`;
   return `${n} already running when this run started, and may have slowed it: ${list}. Not stopped (ADR 092).`;
 }

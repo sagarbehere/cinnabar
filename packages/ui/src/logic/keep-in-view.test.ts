@@ -9,11 +9,25 @@ function host(tops: (number | null)[]) {
   const row = () => {
     const top = tops[Math.min(frame, tops.length - 1)];
     if (top === null || top === undefined) return null;
-    return { getBoundingClientRect: () => ({ top, bottom: top + 50 }), scrollIntoView: () => void done.push(`into view ${frame}`) } as unknown as Element;
+    return {
+      getBoundingClientRect: () => ({ top, bottom: top + 50 }),
+      scrollIntoView: () => void done.push(`into view ${frame}`),
+    } as unknown as Element;
   };
   const run = (n: number) => {
-    keepInView({ row, box: () => ({ top: 0, bottom: 400 }) as DOMRect, scrollByPlace: () => void done.push(`by place ${frame}`), nextFrame: (f) => void frames.push(f) }, n);
-    while (frames.length) { frame++; frames.shift()!(); }
+    keepInView(
+      {
+        row,
+        box: () => ({ top: 0, bottom: 400 }) as DOMRect,
+        scrollByPlace: () => void done.push(`by place ${frame}`),
+        nextFrame: (f) => void frames.push(f),
+      },
+      n,
+    );
+    while (frames.length) {
+      frame++;
+      frames.shift()!();
+    }
     return done;
   };
   return run;
@@ -31,9 +45,23 @@ describe('keepInView', () => {
 /** A list whose row `a` is at `top` (null: not drawn), shown or hidden; what the revealer scrolled, frame by frame. */
 function list() {
   const s = { shown: true, top: null as number | null, done: [] as string[], frames: [] as (() => void)[] };
-  const row = () => (s.top === null ? null : ({ getBoundingClientRect: () => ({ top: s.top, bottom: (s.top ?? 0) + 50 }), scrollIntoView: () => void (s.done.push('into view'), (s.top = 100)) } as unknown as Element));
-  const r = createRevealer({ row, box: () => ({ top: 0, bottom: 400 }) as DOMRect, scrollTo: () => void (s.done.push('by place'), (s.top = 500)), nextFrame: (f) => void s.frames.push(f), shown: () => s.shown });
-  const frames = (n = 20) => { for (let i = 0; i < n && s.frames.length; i++) s.frames.shift()!(); };
+  const row = () =>
+    s.top === null
+      ? null
+      : ({
+          getBoundingClientRect: () => ({ top: s.top, bottom: (s.top ?? 0) + 50 }),
+          scrollIntoView: () => void (s.done.push('into view'), (s.top = 100)),
+        } as unknown as Element);
+  const r = createRevealer({
+    row,
+    box: () => ({ top: 0, bottom: 400 }) as DOMRect,
+    scrollTo: () => void (s.done.push('by place'), (s.top = 500)),
+    nextFrame: (f) => void s.frames.push(f),
+    shown: () => s.shown,
+  });
+  const frames = (n = 20) => {
+    for (let i = 0; i < n && s.frames.length; i++) s.frames.shift()!();
+  };
   return { s, r, frames };
 }
 
@@ -74,7 +102,7 @@ describe('createRevealer (R-331)', () => {
     frames();
     expect(s.done).toHaveLength(before);
   });
-  it('[UI-55] a newer reveal or a pointer\'s choice stops one still running (review F3 of 6d99a9a)', () => {
+  it("[UI-55] a newer reveal or a pointer's choice stops one still running (review F3 of 6d99a9a)", () => {
     const { s, r, frames } = list();
     s.top = 500; // drawn, out of the box: its first step brings it in at once
     r.reveal('a');
@@ -94,23 +122,34 @@ describe('createRevealer (R-331)', () => {
 describe('listRevealer (review F1 and F3 of 58de869)', () => {
   /** The list's scroller, hidden or shown, its events real (`EventTarget`); how often the revealer scrolled to a place. */
   function scroller() {
-    const el = Object.assign(new EventTarget(), { shown: false, getClientRects: () => ({ length: el.shown ? 1 : 0 }), getBoundingClientRect: () => ({ top: 0, bottom: 400 }) });
+    const el = Object.assign(new EventTarget(), {
+      shown: false,
+      getClientRects: () => ({ length: el.shown ? 1 : 0 }),
+      getBoundingClientRect: () => ({ top: 0, bottom: 400 }),
+    });
     const scrolls: number[] = [];
-    const r = listRevealer({ scroller: () => el as unknown as HTMLElement, keys: () => [{ key: 'a' }], scrollToIndex: (i) => void scrolls.push(i) });
+    const r = listRevealer({
+      scroller: () => el as unknown as HTMLElement,
+      keys: () => [{ key: 'a' }],
+      scrollToIndex: (i) => void scrolls.push(i),
+    });
     return { el, scrolls, r };
   }
   const page = { getElementById: () => null };
   afterEach(() => void vi.unstubAllGlobals());
-  it.each(['wheel', 'touchstart', 'pointerdown', 'mousedown', 'keydown'])('[UI-55] a row owed is forgotten when the person moves the list (%s): shown again, it scrolls nowhere', (kind) => {
-    vi.stubGlobal('document', page);
-    vi.stubGlobal('requestAnimationFrame', () => 0);
-    const { el, scrolls, r } = scroller();
-    r.reveal('a'); // chosen while hidden: owed
-    el.dispatchEvent(new Event(kind));
-    el.shown = true;
-    r.shown();
-    expect(scrolls).toEqual([]);
-  });
+  it.each(['wheel', 'touchstart', 'pointerdown', 'mousedown', 'keydown'])(
+    '[UI-55] a row owed is forgotten when the person moves the list (%s): shown again, it scrolls nowhere',
+    (kind) => {
+      vi.stubGlobal('document', page);
+      vi.stubGlobal('requestAnimationFrame', () => 0);
+      const { el, scrolls, r } = scroller();
+      r.reveal('a'); // chosen while hidden: owed
+      el.dispatchEvent(new Event(kind));
+      el.shown = true;
+      r.shown();
+      expect(scrolls).toEqual([]);
+    },
+  );
   it('[UI-55] without that, shown again, it scrolls to the row owed', () => {
     vi.stubGlobal('document', page);
     vi.stubGlobal('requestAnimationFrame', () => 0);
@@ -121,4 +160,3 @@ describe('listRevealer (review F1 and F3 of 58de869)', () => {
     expect(scrolls).toEqual([0]);
   });
 });
-

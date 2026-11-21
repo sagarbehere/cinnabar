@@ -1,7 +1,45 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, type EntryGroupValue, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, parentFlags, previewRowEdit, quickFields, rowEditTakesRepeat, REPEAT_FIELD, repeatsText, type TypedRepeatPreview, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat, type Weekdays } from '@cinnabar/core';
-import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, formatDayDate, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
+import {
+  asChanged,
+  completionItems,
+  type EntryGroupValue,
+  isDateEditValue,
+  ownTimeZoneElsewhere,
+  NO_TITLE_TEXT,
+  formatValue,
+  inheritedLists,
+  ownValues,
+  parentFlags,
+  previewRowEdit,
+  quickFields,
+  rowEditTakesRepeat,
+  REPEAT_FIELD,
+  repeatsText,
+  type TypedRepeatPreview,
+  type Changed,
+  type CompletionItem,
+  type OwnValues,
+  type Schema,
+  type PropertyDef,
+  type QuickEntry,
+  type QuickField,
+  type QuickSpan,
+  type QuickValues,
+  type RowEdit,
+  type TimeFormat,
+  type Weekdays,
+} from '@cinnabar/core';
+import {
+  builtinName,
+  DATE_FIELDS,
+  DATE_GROUPS,
+  FLAG_FIELDS,
+  formatDayDate,
+  typeLabel,
+  type DateField,
+  type TaskRow,
+} from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { dateValueText, formatDayDateTime, inZone } from './format';
 
@@ -32,15 +70,28 @@ function builtinParts(v: QuickValues, when: SummaryWhen): SummaryPart[] {
     return [{ label: capitalised(builtinName(f, 'word')), value, kind: 'field' }];
   });
   const off = new Set(repeat?.ok ? (repeat.value.off ?? []) : []); // [DATA-63] what the repeat's do date turns off, as saving does
-  const flags = FLAG_FIELDS.filter((f) => v[f] && !off.has(f)).map((f): SummaryPart => ({ value: builtinName(f), kind: 'field' }));
+  const flags = FLAG_FIELDS.filter((f) => v[f] && !off.has(f)).map((f): SummaryPart => ({
+    value: builtinName(f),
+    kind: 'field',
+  }));
   // while core works an answer out, and for a row edit's kept repeat (core is asked only of one typed), the repeat as written
-  const repeats: SummaryPart[] = repeat ? [repeat.ok ? { value: repeatsText(repeat.value.phrase), kind: 'field' } : { value: repeat.problem, kind: 'problem' }]
-    : v.repeat ? [{ value: repeatsText(v.repeat.phrase), kind: 'field' }] : [];
+  const repeats: SummaryPart[] = repeat
+    ? [
+        repeat.ok
+          ? { value: repeatsText(repeat.value.phrase), kind: 'field' }
+          : { value: repeat.problem, kind: 'problem' },
+      ]
+    : v.repeat
+      ? [{ value: repeatsText(v.repeat.phrase), kind: 'field' }]
+      : [];
   return [...dates, ...repeats, ...v.tags.map((t): SummaryPart => ({ value: `#${t}`, kind: 'tag' })), ...flags];
 }
 
 /** [UI-68] [CMD-44] How the summary line starts: the verb before the title, or core's words with no title left ([CMD-36]). */
-export const summaryLead = (editing: boolean): { verb: string; noTitle: string } => ({ verb: editing ? 'Saves' : 'Creates', noTitle: NO_TITLE_TEXT });
+export const summaryLead = (editing: boolean): { verb: string; noTitle: string } => ({
+  verb: editing ? 'Saves' : 'Creates',
+  noTitle: NO_TITLE_TEXT,
+});
 
 /** [UI-68] What Enter will create or save: the title and the fields' parts. */
 export interface QuickSummary {
@@ -61,17 +112,27 @@ export type SummaryWhen = Pick<QuickContext, 'today' | 'timeFormat'> & {
 };
 
 /** [UI-68] [CMD-60] Whether Enter must save nothing: a typed repeat the write would refuse, its words on the summary line. */
-export const repeatRefused = (q: QuickEntry, repeat: TypedRepeatPreview | null | undefined): boolean => q.values.repeat !== undefined && repeat?.ok === false;
+export const repeatRefused = (q: QuickEntry, repeat: TypedRepeatPreview | null | undefined): boolean =>
+  q.values.repeat !== undefined && repeat?.ok === false;
 
 /** [UI-68] [UI-70] [CMD-60] What a typed repeat will do: a new task's (`id` none) or a row edit's, as core plans the write. */
-export type RepeatPreviewer = (typed: { title: string; values: QuickValues; clear?: RowEdit['clear'] | undefined; id?: string | undefined }) => Promise<TypedRepeatPreview | null>;
+export type RepeatPreviewer = (typed: {
+  title: string;
+  values: QuickValues;
+  clear?: RowEdit['clear'] | undefined;
+  id?: string | undefined;
+}) => Promise<TypedRepeatPreview | null>;
 
 /**
  * [UI-68] What Enter will create: null when nothing is recognised or kept as text; `title` ''
  * means "Needs a title". Order: dates, tags, Inbox and Someday, then properties in Settings order.
  */
 export function quickSummary(
-  q: QuickEntry, properties: readonly PropertyDef[], when: SummaryWhen, kept: readonly string[], changed = false,
+  q: QuickEntry,
+  properties: readonly PropertyDef[],
+  when: SummaryWhen,
+  kept: readonly string[],
+  changed = false,
 ): QuickSummary | null {
   const typed = q.spans.some((s) => s.counts) || kept.length > 0;
   const v = when.group ? { ...q.values, props: { ...q.values.props, [when.group.key]: when.group.option } } : q.values; // [CMD-29] said as a typed value is
@@ -89,7 +150,10 @@ function propertyParts(v: QuickValues, properties: readonly PropertyDef[], when:
     if (!f.property || !(f.key in v.props)) return [];
     const value = v.props[f.key];
     // [PROP-21] yes/no as yes/no; [PROP-27] a date property's date, and its typed time, as its chip shows them: "Review 2026-10-02 17:00"
-    const text = isDateEditValue(value) && value.dateEdit.date ? dateValueText(value.dateEdit.date, value.dateEdit.time, when.timeFormat) : formatValue(f.property, value);
+    const text =
+      isDateEditValue(value) && value.dateEdit.date
+        ? dateValueText(value.dateEdit.date, value.dateEdit.time, when.timeFormat)
+        : formatValue(f.property, value);
     return text ? [{ label: f.name, value: text, kind: 'field' }] : [];
   });
 }
@@ -107,7 +171,11 @@ export interface TintPiece {
  * `anchor` (a position in the text, or null) marks where a completion list hangs: inside a plain piece,
  * or after the text in an empty last piece.
  */
-export function tintPieces(text: string, spans: readonly Pick<QuickSpan, 'start' | 'end'>[], anchor: number | null = null): TintPiece[] {
+export function tintPieces(
+  text: string,
+  spans: readonly Pick<QuickSpan, 'start' | 'end'>[],
+  anchor: number | null = null,
+): TintPiece[] {
   const out: TintPiece[] = [];
   const plain = (start: number, end: number) => {
     const inside = anchor !== null && anchor >= start && anchor < end;
@@ -123,8 +191,6 @@ export function tintPieces(text: string, spans: readonly Pick<QuickSpan, 'start'
   if (anchor !== null && anchor >= text.length) out.push({ text: '', tint: false, start: text.length, anchor: 0 });
   return out;
 }
-
-
 
 /** [CMD-43] [PROP-25] A field's kind as completion shows it: a type's hint; a built-in flag, which `/` only sets, "yes"; Repeats, "repeat" ([CMD-60]). */
 const kindHint = (kind: QuickField['kind']) => (kind === 'yes' || kind === 'repeat' ? kind : typeLabel(kind, 'hint'));
@@ -160,14 +226,29 @@ type Dates = Pick<QuickContext, 'today' | 'weekStart' | 'workdays'> & { noRepeat
  * (`completionItems`): its first 12 items, with their hints. Null when there's nothing to complete.
  */
 export function completionAt(
-  text: string, caret: number, properties: readonly PropertyDef[], tags: readonly string[], dates?: Dates,
+  text: string,
+  caret: number,
+  properties: readonly PropertyDef[],
+  tags: readonly string[],
+  dates?: Dates,
 ): CompletionList | null {
   const c = completionItems(text, caret, { properties, tags, dates, noRepeat: dates?.noRepeat });
   if (!c) return null;
-  const hint = (i: CompletionItem) => (i.kind === 'field' ? kindHint(i.field) : i.kind === 'date' && dates ? formatDayDate(i.date, dates.today) : undefined);
+  const hint = (i: CompletionItem) =>
+    i.kind === 'field'
+      ? kindHint(i.field)
+      : i.kind === 'date' && dates
+        ? formatDayDate(i.date, dates.today)
+        : undefined;
   const items = c.items.slice(0, COMPLETION_LIMIT).map((i): CompletionRow => {
     const h = hint(i);
-    return { id: i.id, label: i.label, insert: i.insert, ...(h ? { hint: h } : {}), ...(i.group ? { group: i.group } : {}) };
+    return {
+      id: i.id,
+      label: i.label,
+      insert: i.insert,
+      ...(h ? { hint: h } : {}),
+      ...(i.group ? { group: i.group } : {}),
+    };
   });
   return { start: c.start, end: c.end, items };
 }
@@ -206,7 +287,17 @@ function ownDateTints(own: OwnValues, at: TintsAt): OwnTint[] {
     const time = own[DATE_GROUPS[key].time];
     const zone = at.zones?.[key];
     const where = time !== undefined && time !== null && zone ? ` ${inZone(zone)}` : '';
-    return d ? [{ id: key, field: key, label: `${word}${formatDayDateTime(d, time, today, format)}${where}`, name: builtinName(key), value: d }] : [];
+    return d
+      ? [
+          {
+            id: key,
+            field: key,
+            label: `${word}${formatDayDateTime(d, time, today, format)}${where}`,
+            name: builtinName(key),
+            value: d,
+          },
+        ]
+      : [];
   });
 }
 
@@ -215,9 +306,22 @@ function ownDateTints(own: OwnValues, at: TintsAt): OwnTint[] {
  * order: tags, do date, due date, deadline, Someday, then properties in Settings order.
  */
 export function ownTints(own: OwnValues, properties: readonly PropertyDef[], at: TintsAt): OwnTint[] {
-  const out: OwnTint[] = own.tags.map((tag) => ({ id: `tag:${tag}`, field: 'tags', label: `#${tag}`, name: builtinName('tags'), value: tag }));
+  const out: OwnTint[] = own.tags.map((tag) => ({
+    id: `tag:${tag}`,
+    field: 'tags',
+    label: `#${tag}`,
+    name: builtinName('tags'),
+    value: tag,
+  }));
   out.push(...ownDateTints(own, at));
-  if (own.someday === true) out.push({ id: 'someday', field: 'someday', label: builtinName('someday', 'word'), name: builtinName('someday'), value: true });
+  if (own.someday === true)
+    out.push({
+      id: 'someday',
+      field: 'someday',
+      label: builtinName('someday', 'word'),
+      name: builtinName('someday'),
+      value: true,
+    });
   for (const f of quickFields(properties)) {
     const p = f.property;
     const value = p && own.props[p.key];
@@ -226,7 +330,14 @@ export function ownTints(own: OwnValues, properties: readonly PropertyDef[], at:
     if (text) out.push({ id: p.key, field: p.key, label: `${p.name.toLowerCase()} ${text}`, name: p.name, value });
   }
   // [UI-70] [CMD-60] its repeat last, as quick entry reads it ("every Mon")
-  if (own.repeat) out.push({ id: REPEAT_FIELD, field: REPEAT_FIELD, label: own.repeat.phrase, name: builtinName(REPEAT_FIELD), value: own.repeat });
+  if (own.repeat)
+    out.push({
+      id: REPEAT_FIELD,
+      field: REPEAT_FIELD,
+      label: own.repeat.phrase,
+      name: builtinName(REPEAT_FIELD),
+      value: own.repeat,
+    });
   return out;
 }
 
@@ -249,41 +360,73 @@ export interface RowOwn {
  * [UI-70] Core's `previewRowEdit` of the task open in the row (`own`): what Enter will save, from its own values, what it
  * inherits and what its parent gives ([DATA-63]).
  */
-export const previewOwnEdit = (own: RowOwn | undefined, edit: Parameters<typeof previewRowEdit>[1], properties: readonly PropertyDef[]) =>
-  previewRowEdit({ own: own?.values ?? { tags: [], props: {} }, inherited: own?.inherited ?? {}, parent: own?.parent }, edit, properties);
+export const previewOwnEdit = (
+  own: RowOwn | undefined,
+  edit: Parameters<typeof previewRowEdit>[1],
+  properties: readonly PropertyDef[],
+) =>
+  previewRowEdit(
+    { own: own?.values ?? { tags: [], props: {} }, inherited: own?.inherited ?? {}, parent: own?.parent },
+    edit,
+    properties,
+  );
 
 /** [UI-98] R-391: the zones the row edit keeps: an own time core's preview keeps (`ownTimes`) stays in the zone it was set in; one typed is this device's. */
-export const keptZones = (own: RowOwn | undefined, ownTimes: ReadonlySet<DateField>): Partial<Record<DateField, string>> =>
+export const keptZones = (
+  own: RowOwn | undefined,
+  ownTimes: ReadonlySet<DateField>,
+): Partial<Record<DateField, string>> =>
   Object.fromEntries(Object.entries(own?.zones ?? {}).filter(([f]) => ownTimes.has(f as DateField)));
 
 /** D110: where each own fixed time was set, by field, when it isn't this device's zone. */
 const ownZones = (task: TaskRow, timeZone: string): Partial<Record<DateField, string>> =>
-  Object.fromEntries(DATE_FIELDS.flatMap((f) => { const z = ownTimeZoneElsewhere(task, f, timeZone); return z ? [[f, z]] : []; }));
+  Object.fromEntries(
+    DATE_FIELDS.flatMap((f) => {
+      const z = ownTimeZoneElsewhere(task, f, timeZone);
+      return z ? [[f, z]] : [];
+    }),
+  );
 
 /** [UI-70] The task opened in the row editor: its own values (core's `ownValues`) and their tints. */
-export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat' | 'workdays'>, o: { today: string; timeZone: string }): RowOwn {
+export function rowOwn(
+  task: TaskRow,
+  schema: Pick<Schema, 'properties' | 'timeFormat' | 'workdays'>,
+  o: { today: string; timeZone: string },
+): RowOwn {
   const values = ownValues(task, schema);
   const zones = ownZones(task, o.timeZone);
   const parent = parentFlags(task);
   return {
-    values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones, noRepeat: !rowEditTakesRepeat(task), id: task.id,
+    values,
+    inherited: inheritedLists(task, schema),
+    tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }),
+    zones,
+    noRepeat: !rowEditTakesRepeat(task),
+    id: task.id,
     parent: { inbox: parent.inbox.value, someday: parent.someday.value },
   };
 }
 
 /** [CMD-44] The title a row edit keeps: the saved one while its words are unchanged, else the typed title (R-70's owner). */
-export const rowEditTitle = (o: { saved: string; draft: string; parsed: { title: string } }): string => (o.draft === o.saved ? o.saved : o.parsed.title);
+export const rowEditTitle = (o: { saved: string; draft: string; parsed: { title: string } }): string =>
+  o.draft === o.saved ? o.saved : o.parsed.title;
 
 /**
  * [CMD-44] What Enter saves from the row editor: null when nothing changed, 'no title' when nothing is left
  * for one. The saved title's words stay title text while unchanged; the title is sent only when it changed,
  * so a title another device changed while the row was open stays (ADR 126, R-70's owner).
  */
-export function rowEditOf(o: { saved: string; draft: string; parsed: { title: string; values: RowEdit['values']; typed: boolean }; clear: RowEdit['clear'] }): Changed<RowEdit> | null | 'no title' {
+export function rowEditOf(o: {
+  saved: string;
+  draft: string;
+  parsed: { title: string; values: RowEdit['values']; typed: boolean };
+  clear: RowEdit['clear'];
+}): Changed<RowEdit> | null | 'no title' {
   const title = rowEditTitle(o);
   if (!title.trim()) return 'no title';
   if (title === o.saved && !o.parsed.typed && !o.clear) return null;
-  return asChanged<RowEdit>({ // the one maker of a row edit's `Changed` patch (ADR 138 decision 2)
+  return asChanged<RowEdit>({
+    // the one maker of a row edit's `Changed` patch (ADR 138 decision 2)
     ...(title !== o.saved ? { title } : {}),
     ...(o.parsed.typed ? { values: o.parsed.values } : {}),
     ...(o.clear ? { clear: o.clear } : {}),
@@ -295,7 +438,10 @@ export function clearOf(own: readonly OwnTint[], left: readonly OwnTint[]): RowE
   const kept = new Set(left.map((t) => t.id));
   const gone = own.filter((t) => !kept.has(t.id));
   if (!gone.length) return undefined;
-  return { tags: gone.filter((t) => t.field === 'tags').map((t) => String(t.value)), fields: gone.filter((t) => t.field !== 'tags').map((t) => t.field) };
+  return {
+    tags: gone.filter((t) => t.field === 'tags').map((t) => String(t.value)),
+    fields: gone.filter((t) => t.field !== 'tags').map((t) => t.field),
+  };
 }
 
 /**
@@ -314,7 +460,8 @@ export function followKept(kept: readonly KeptPart[], before: string, after: str
   let p = 0;
   while (p < before.length && p < after.length && before[p] === after[p]) p++;
   let s = 0;
-  while (s < before.length - p && s < after.length - p && before[before.length - 1 - s] === after[after.length - 1 - s]) s++;
+  while (s < before.length - p && s < after.length - p && before[before.length - 1 - s] === after[after.length - 1 - s])
+    s++;
   const delta = after.length - before.length;
   const word = (i: number) => /\S/.test(after[i] ?? '');
   return kept
@@ -323,8 +470,10 @@ export function followKept(kept: readonly KeptPart[], before: string, after: str
 }
 
 /** [CMD-27] [CMD-36] The task the entry row's text makes, or null: none for empty text, nor for text that leaves nothing for a title (R-70). */
-export function entryTaskOf(q: QuickEntry | null | undefined, text: string): { title: string; values: QuickValues } | null {
+export function entryTaskOf(
+  q: QuickEntry | null | undefined,
+  text: string,
+): { title: string; values: QuickValues } | null {
   if (!q || !text.trim()) return null;
   return q.title ? { title: q.title, values: q.values } : null;
 }
-

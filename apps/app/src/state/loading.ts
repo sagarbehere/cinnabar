@@ -1,9 +1,50 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
-import { builtinViewId, dayOf, displayOutline, instantMs, withHeld, LAST_VIEW, readLocal, foldOf, isFolded, isGroupFolded, groupOrderOf, listGroupingOf, loadSchema, loadSidebarGroups, loadViews, schemaAt, ownValues, queryTasks, viewChips, viewCounts, viewNeedsRepair, type Clock, type CoreContext, type Outline, type Schema, type View, sortingOf, narrowed, DEFAULT_TIME_FORMAT, DEFAULT_WORKDAYS } from '@cinnabar/core';
+import {
+  builtinViewId,
+  dayOf,
+  displayOutline,
+  instantMs,
+  withHeld,
+  LAST_VIEW,
+  readLocal,
+  foldOf,
+  isFolded,
+  isGroupFolded,
+  groupOrderOf,
+  listGroupingOf,
+  loadSchema,
+  loadSidebarGroups,
+  loadViews,
+  schemaAt,
+  ownValues,
+  queryTasks,
+  viewChips,
+  viewCounts,
+  viewNeedsRepair,
+  type Clock,
+  type CoreContext,
+  type Outline,
+  type Schema,
+  type View,
+  sortingOf,
+  narrowed,
+  DEFAULT_TIME_FORMAT,
+  DEFAULT_WORKDAYS,
+} from '@cinnabar/core';
 import { namesNow, type Filter } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { buildRows, groupRowsOf, CLICK_GUARD_MS, CLOCK_JUMP_MS, followRows, rowChips, timerNow, type ListRow, type RowData } from '@cinnabar/ui/logic';
+import {
+  buildRows,
+  groupRowsOf,
+  CLICK_GUARD_MS,
+  CLOCK_JUMP_MS,
+  followRows,
+  rowChips,
+  timerNow,
+  type ListRow,
+  type RowData,
+} from '@cinnabar/ui/logic';
 import { computed, markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
 import { heldDataOf, heldIdsOf, heldRowsOf } from './held';
@@ -33,7 +74,8 @@ function followList(state: AppState, before: readonly string[], now: readonly st
   if (to === null) {
     state.activeId = null;
     state.anchor = null;
-  } else if (select) selectIn(state, now, to, 'replace'); // [UI-85] in the selection mode, the cursor alone (`selectIn`)
+  } else if (select)
+    selectIn(state, now, to, 'replace'); // [UI-85] in the selection mode, the cursor alone (`selectIn`)
   else state.activeId = to;
 }
 
@@ -42,11 +84,17 @@ function outlineReading(state: AppState, v: View, s: Schema) {
   const grouping = listGroupingOf(v, s.filter);
   return {
     lingering: new Set(state.lingering.keys()),
-    lingeringGroups: new Map([...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : []))),
-    lingeringTimes: new Map([...state.lingering].flatMap(([id, l]) => (l.time !== undefined ? [[id, l.time] as const] : []))), // [VIEW-20]
+    lingeringGroups: new Map(
+      [...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : [])),
+    ),
+    lingeringTimes: new Map(
+      [...state.lingering].flatMap(([id, l]) => (l.time !== undefined ? [[id, l.time] as const] : [])),
+    ), // [VIEW-20]
     sort: sortingOf(v), // [VIEW-11] R-72
     ...(grouping ? { grouping } : {}),
-    ...(state.entry && state.entry.parent !== null && state.entry.parent === state.landing.parent ? { context: new Set([state.entry.parent]) } : {}), // [CMD-29] the view's parent, while the entry row is under it, drawn though nothing below it matches (only it: review F1 of 3ca6efd)
+    ...(state.entry && state.entry.parent !== null && state.entry.parent === state.landing.parent
+      ? { context: new Set([state.entry.parent]) }
+      : {}), // [CMD-29] the view's parent, while the entry row is under it, drawn though nothing below it matches (only it: review F1 of 3ca6efd)
   };
 }
 
@@ -81,7 +129,13 @@ function outlineLoader(d: LoadingDeps) {
   /** [CMD-61] The rows held after a repeating task's completion: each held task's and those drawn below it. */
   const heldIds = computed(() => heldIdsOf(state.lingering));
   /** [CMD-33] ADR 192: a task completed out of the view stays drawn, but the selection passes over it, as if it had left; [CMD-61] a held row too. */
-  const navigable = computed(() => keysOf(listRows.value.filter((r) => r.kind !== 'task' || (state.lingering.get(r.id)?.kind !== 'completion' && !heldIds.value.has(r.id)))));
+  const navigable = computed(() =>
+    keysOf(
+      listRows.value.filter(
+        (r) => r.kind !== 'task' || (state.lingering.get(r.id)?.kind !== 'completion' && !heldIds.value.has(r.id)),
+      ),
+    ),
+  );
 
   async function loadOutline() {
     const s = d.schema.value;
@@ -90,7 +144,13 @@ function outlineLoader(d: LoadingDeps) {
     // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh; no view left (every one
     // deleted) shows nothing too, and isn't still being read ([UI-95]).
     if (!v || viewNeedsRepair(s, v)) return showOutline({ items: [], count: 0 }, state.viewId);
-    const outline: Outline = await displayOutline(d.core, s, shownFilter(v), v.hierarchy_mode, outlineReading(state, v, s)); // grouping never changes it ([FILT-15])
+    const outline: Outline = await displayOutline(
+      d.core,
+      s,
+      shownFilter(v),
+      v.hierarchy_mode,
+      outlineReading(state, v, s),
+    ); // grouping never changes it ([FILT-15])
     const held = heldRowsOf(state.lingering); // [CMD-61] drawn where they were, their live rows left out
     showOutline(held.length ? { ...outline, items: withHeld(outline.items, held) } : outline, v.id);
   }
@@ -145,7 +205,20 @@ function rowCache(d: LoadingDeps) {
     const held = heldDataOf(state.lingering); // [CMD-61] a held row is drawn as it was, not as it is now
     for (const [id, live] of [...state.rows, ...[...held].filter(([id]) => !state.rows.has(id))]) {
       const r = held.get(id) ?? live;
-      out.set(id, { title: r.title, status: r.status, chips: rowChips(r, { today: state.today, timeZone: d.clock.timeZone, timeFormat: s?.timeFormat ?? DEFAULT_TIME_FORMAT, workdays: s?.workdays ?? DEFAULT_WORKDAYS, chipProps: chipProps.value, own: s ? ownValues(r, s) : undefined, shownBelow: state.shownBelow[id] ?? 0, phone: state.phone }) });
+      out.set(id, {
+        title: r.title,
+        status: r.status,
+        chips: rowChips(r, {
+          today: state.today,
+          timeZone: d.clock.timeZone,
+          timeFormat: s?.timeFormat ?? DEFAULT_TIME_FORMAT,
+          workdays: s?.workdays ?? DEFAULT_WORKDAYS,
+          chipProps: chipProps.value,
+          own: s ? ownValues(r, s) : undefined,
+          shownBelow: state.shownBelow[id] ?? 0,
+          phone: state.phone,
+        }),
+      });
     }
     return out;
   });
@@ -169,8 +242,12 @@ function emptyHeadingsOf(state: Pick<AppState, 'entry' | 'drag'>, v: View | unde
   const options = grouping && 'property' in grouping ? grouping.options : undefined; // core's: only the options the property has (R-502)
   const e = state.entry;
   const entryGroup = e && e.parent === null && typeof e.place !== 'object' ? e.group : undefined;
-  const values = state.drag && options ? [...options, '']
-    : entryGroup !== undefined && (!options || entryGroup === '' || options.includes(entryGroup)) ? [entryGroup] : [];
+  const values =
+    state.drag && options
+      ? [...options, '']
+      : entryGroup !== undefined && (!options || entryGroup === '' || options.includes(entryGroup))
+        ? [entryGroup]
+        : [];
   return values.length ? { emptyGroups: { values, order: groupOrderOf(grouping) } } : {};
 }
 
@@ -218,7 +295,11 @@ export function createLoading(d: LoadingDeps) {
   async function settleView() {
     if (state.views.some((v) => v.id === state.viewId)) return;
     const last = await readLocal(d.localState, LAST_VIEW);
-    state.viewId = state.views.find((v) => v.id === last)?.id ?? state.views.find((v) => v.id === builtinViewId(d.core, 'today'))?.id ?? state.views[0]?.id ?? '';
+    state.viewId =
+      state.views.find((v) => v.id === last)?.id ??
+      state.views.find((v) => v.id === builtinViewId(d.core, 'today'))?.id ??
+      state.views[0]?.id ??
+      '';
   }
 
   /**

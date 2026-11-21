@@ -8,7 +8,9 @@ import { localValue, readLocal, updateLocal } from './local-value';
  * [DATA-13] The tasks collapsed in every view, as kept before ADR 188: read, never written now, as the tasks collapsed
  * under `expanded` in a view with no fold of its own.
  */
-export const COLLAPSED = localValue<readonly string[]>('collapsed', 'account', (v) => (Array.isArray(v) && v.every((id) => typeof id === 'string') ? v : undefined));
+export const COLLAPSED = localValue<readonly string[]>('collapsed', 'account', (v) =>
+  Array.isArray(v) && v.every((id) => typeof id === 'string') ? v : undefined,
+);
 
 /** A view's tasks are expanded unless collapsed one by one, or collapsed unless opened one by one. */
 export type FoldMode = 'expanded' | 'collapsed';
@@ -17,9 +19,17 @@ export type FoldMode = 'expanded' | 'collapsed';
  * groups (their values: a day, an option's id, '' for "No value") that differ from it, apart from the tasks', so a view
  * whose tasks were collapsed before groups folded opens with its groups open.
  */
-export interface ViewFold { mode: FoldMode; except: ReadonlySet<string>; groupMode: FoldMode; groups: ReadonlySet<string> }
+export interface ViewFold {
+  mode: FoldMode;
+  except: ReadonlySet<string>;
+  groupMode: FoldMode;
+  groups: ReadonlySet<string>;
+}
 /** Every view's kept, and the list kept before ADR 188 (the tasks collapsed in every view) for a view with none. */
-export interface Folds { views: ReadonlyMap<string, ViewFold>; before: ReadonlySet<string> }
+export interface Folds {
+  views: ReadonlyMap<string, ViewFold>;
+  before: ReadonlySet<string>;
+}
 
 type StoredFold = { mode: FoldMode; except: string[]; groupMode?: FoldMode; groups?: string[] };
 const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every((id) => typeof id === 'string');
@@ -32,9 +42,19 @@ const storedFold = (v: unknown): StoredFold | undefined => {
   return { mode: f.mode, except: f.except, ...groups };
 };
 /** The fold a stored one reads as. */
-const viewFoldOf = (f: StoredFold): ViewFold => ({ mode: f.mode, except: new Set(f.except), groupMode: f.groupMode ?? 'expanded', groups: new Set(f.groups ?? []) });
+const viewFoldOf = (f: StoredFold): ViewFold => ({
+  mode: f.mode,
+  except: new Set(f.except),
+  groupMode: f.groupMode ?? 'expanded',
+  groups: new Set(f.groups ?? []),
+});
 /** A view with nothing kept: the list kept before as its tasks collapsed, its groups open. */
-const unkept = (before: ReadonlySet<string>): ViewFold => ({ mode: 'expanded', except: before, groupMode: 'expanded', groups: new Set() });
+const unkept = (before: ReadonlySet<string>): ViewFold => ({
+  mode: 'expanded',
+  except: before,
+  groupMode: 'expanded',
+  groups: new Set(),
+});
 
 /**
  * [DATA-13] Every view's fold, kept on this device for this account. Its reader keeps each view's that reads and
@@ -63,10 +83,12 @@ export async function readFolds(local: Pick<LocalState, 'get'>): Promise<Folds> 
 export const foldOf = (folds: Folds, viewId: string): ViewFold => folds.views.get(viewId) ?? unkept(folds.before);
 
 /** [CMD-55] Whether `taskId`'s subtasks are hidden in a view with this fold: one lookup a row. */
-export const isFolded = (fold: ViewFold, taskId: string): boolean => (fold.mode === 'collapsed') !== fold.except.has(taskId);
+export const isFolded = (fold: ViewFold, taskId: string): boolean =>
+  (fold.mode === 'collapsed') !== fold.except.has(taskId);
 
 /** [VIEW-18] ADR 212's amendment (b): whether the group `value` is folded (its rows not drawn) in a view with this fold. */
-export const isGroupFolded = (fold: ViewFold, value: string): boolean => (fold.groupMode === 'collapsed') !== fold.groups.has(value);
+export const isGroupFolded = (fold: ViewFold, value: string): boolean =>
+  (fold.groupMode === 'collapsed') !== fold.groups.has(value);
 
 /** The fold with `taskId` collapsed or opened: an exception added or taken away. The same fold when nothing changes. */
 function folded(fold: ViewFold, taskId: string, collapsed: boolean): ViewFold {
@@ -84,7 +106,7 @@ function toggled(ids: ReadonlySet<string>, id: string): Set<string> {
 
 /** [VIEW-18] The fold with the group `value` folded or unfolded. The same fold when nothing changes. */
 const groupFolded = (fold: ViewFold, value: string, folded: boolean): ViewFold =>
-  (isGroupFolded(fold, value) === folded ? fold : { ...fold, groups: toggled(fold.groups, value) });
+  isGroupFolded(fold, value) === folded ? fold : { ...fold, groups: toggled(fold.groups, value) };
 
 /** [CMD-55] *Collapse all* or *Expand all*: the mode, with no exceptions, every group's too (ADR 212's amendment (b)). */
 const foldedAll = (mode: FoldMode): ViewFold => ({ mode, except: new Set(), groupMode: mode, groups: new Set() });
@@ -95,7 +117,8 @@ export type FoldChange = { task: string; collapsed: boolean } | { group: string;
 export const changedFold = (fold: ViewFold, change: FoldChange): ViewFold => {
   if ('task' in change) return folded(fold, change.task, change.collapsed);
   if ('group' in change) return groupFolded(fold, change.group, change.folded);
-  const already = fold.mode === change.all && fold.except.size === 0 && fold.groupMode === change.all && fold.groups.size === 0;
+  const already =
+    fold.mode === change.all && fold.except.size === 0 && fold.groupMode === change.all && fold.groups.size === 0;
   return already ? fold : foldedAll(change.all); // already so: the same fold
 };
 
@@ -104,11 +127,27 @@ export const changedFold = (fold: ViewFold, change: FoldChange): ViewFold => {
  * list, for a view with none), under the windows' lock, never a window's whole fold, so another window's change to
  * this view or another stays (ADR 167). Writes only when it changes what is kept.
  */
-export const keepFold = (local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>, viewId: string, change: FoldChange, before: ReadonlySet<string>): Promise<void> =>
+export const keepFold = (
+  local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>,
+  viewId: string,
+  change: FoldChange,
+  before: ReadonlySet<string>,
+): Promise<void> =>
   updateLocal(local, VIEW_FOLDS, (kept) => {
     const stored = kept?.[viewId];
     const now: ViewFold = stored ? viewFoldOf(stored) : unkept(before);
     const next = changedFold(now, change);
     if (next === now) return { answer: undefined }; // nothing changes: nothing written, a view with nothing kept included
-    return { keep: { ...kept, [viewId]: { mode: next.mode, except: [...next.except].sort(), groupMode: next.groupMode, groups: [...next.groups].sort() } }, answer: undefined };
+    return {
+      keep: {
+        ...kept,
+        [viewId]: {
+          mode: next.mode,
+          except: [...next.except].sort(),
+          groupMode: next.groupMode,
+          groups: [...next.groups].sort(),
+        },
+      },
+      answer: undefined,
+    };
   });

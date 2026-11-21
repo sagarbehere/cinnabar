@@ -45,7 +45,9 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Book flights')).toBeVisible();
   });
 
-  test('[CMD-33] X completes a task, which stays a moment, ticked; the next is selected at once, so X X X runs down the list', async ({ page }) => {
+  test('[CMD-33] X completes a task, which stays a moment, ticked; the next is selected at once, so X X X runs down the list', async ({
+    page,
+  }) => {
     await openApp(page, { linger: WATCHED }); // its checks run while the tasks stay (R-311)
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await row(page, 'Call electrician about the inverter').click();
@@ -54,10 +56,19 @@ test.describe('Inbox and leaving a view', () => {
     for (let i = 0; i < 3; i++) {
       const t = await selected.locator('.title').innerText();
       await page.keyboard.press('x');
-      const asked = await Promise.race([ // [TREE-11] a task with open subtasks asks first
-        page.getByRole('alertdialog').waitFor().then(() => true),
+      const asked = await Promise.race([
+        // [TREE-11] a task with open subtasks asks first
+        page
+          .getByRole('alertdialog')
+          .waitFor()
+          .then(() => true),
         // (By the DOM: while the dialog is open the list is hidden from role queries.)
-        page.locator('[role=treeitem][aria-selected=true] .title').filter({ hasNotText: t }).first().waitFor().then(() => false),
+        page
+          .locator('[role=treeitem][aria-selected=true] .title')
+          .filter({ hasNotText: t })
+          .first()
+          .waitFor()
+          .then(() => false),
       ]);
       if (asked) await page.keyboard.press('Enter');
       await expect(selected).toHaveCount(1); // [UI-48] the next task is selected at once, ready for the next X
@@ -89,7 +100,9 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
   });
 
-  test('[UI-46] a task edited so it no longer matches stays, marked with its destination, then leaves', async ({ page }) => {
+  test('[UI-46] a task edited so it no longer matches stays, marked with its destination, then leaves', async ({
+    page,
+  }) => {
     await openApp(page, { linger: WATCHED });
     await page.keyboard.press(`${mod}+1`);
     await expect(screenTitle(page)).toHaveText('Inbox');
@@ -121,7 +134,9 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: LINGER / 2 });
   });
 
-  test('[VIEW-12] [DROP-05] [DATA-63] [DATA-64] an Inbox task moved to Anytime or to Today leaves the Inbox for good; a Someday task moved to Today leaves Someday', async ({ page }) => {
+  test('[VIEW-12] [DROP-05] [DATA-63] [DATA-64] an Inbox task moved to Anytime or to Today leaves the Inbox for good; a Someday task moved to Today leaves Someday', async ({
+    page,
+  }) => {
     await open(page);
     const moveTo = async (title: string, view: string) => {
       await row(page, title).click();
@@ -162,7 +177,9 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Learn Rust properly')).toBeVisible();
   });
 
-  test('[UI-17] the countdown pauses while a text field has the focus with the task selected, and restarts when it leaves', async ({ page }) => {
+  test('[UI-17] the countdown pauses while a text field has the focus with the task selected, and restarts when it leaves', async ({
+    page,
+  }) => {
     await openApp(page, { linger: WATCHED }); // its checks run inside the countdown (R-311)
     const task = row(page, 'Call electrician about the inverter');
     await task.click();
@@ -182,7 +199,9 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
   });
 
-  test('[UI-42] [CMD-20] a new task that belongs elsewhere is shown with its destination, then leaves', async ({ page }) => {
+  test('[UI-42] [CMD-20] a new task that belongs elsewhere is shown with its destination, then leaves', async ({
+    page,
+  }) => {
     await openApp(page, { linger: WATCHED });
     // A view that can't hold new tasks: it filters on title text.
     // (It also matches "Renew car insurance", so there is another row to move to.)

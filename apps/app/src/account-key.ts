@@ -25,7 +25,8 @@ export interface ClearedPhrase {
 type FoundPhrase = { kind: 'none' } | { kind: 'kept'; phrase: string } | ClearedPhrase;
 
 /** How the account opens (`openStorage`): new, kept, or ([UI-111]) its phrase reopened on an empty database, syncing through `relay`. */
-export type AccountStart = { kind: 'none' } | { kind: 'kept'; phrase: string } | { kind: 'reopened'; phrase: string; relay: string };
+export type AccountStart =
+  { kind: 'none' } | { kind: 'kept'; phrase: string } | { kind: 'reopened'; phrase: string; relay: string };
 
 export interface PhraseStore {
   /** What is kept. A failure to read is an error, never none. */
@@ -38,20 +39,32 @@ export interface PhraseStore {
   onKept?: (listener: () => void) => void;
 }
 
-const found = (phrase: string | null | undefined): FoundPhrase => (phrase ? { kind: 'kept', phrase } : { kind: 'none' });
+const found = (phrase: string | null | undefined): FoundPhrase =>
+  phrase ? { kind: 'kept', phrase } : { kind: 'none' };
 
-export function browserPhrases(storage: Pick<Storage, 'getItem' | 'setItem'>, win?: Pick<Window, 'addEventListener'>): PhraseStore {
+export function browserPhrases(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  win?: Pick<Window, 'addEventListener'>,
+): PhraseStore {
   return {
     read: async () => found(storage.getItem(OWNER_KEY)),
     keep: async (phrase) => storage.setItem(OWNER_KEY, phrase),
     remember: async () => undefined, // a browser's storage holds the relay beside the phrase: one clearing takes both
     // `storage` fires in the other windows of the origin only, never the one that wrote
-    ...(win ? { onKept: (listener: () => void) => win.addEventListener('storage', (e) => void (e.key === OWNER_KEY && listener())) } : {}),
+    ...(win
+      ? {
+          onKept: (listener: () => void) =>
+            win.addEventListener('storage', (e) => void (e.key === OWNER_KEY && listener())),
+        }
+      : {}),
   };
 }
 
 /** The shell's commands, as `@tauri-apps/api`'s `invoke` calls them. */
-export type ShellCall = <T>(command: 'read_phrase' | 'keep_phrase' | 'forget_phrase' | 'read_mark' | 'keep_mark' | 'forget_mark', args?: Record<string, unknown>) => Promise<T>;
+export type ShellCall = <T>(
+  command: 'read_phrase' | 'keep_phrase' | 'forget_phrase' | 'read_mark' | 'keep_mark' | 'forget_mark',
+  args?: Record<string, unknown>,
+) => Promise<T>;
 
 /** ADR 209: this install's mark, beside its database, that it keeps its phrase in the keychain. */
 const KEYCHAIN_MARK = 'cinnabar:keychain';
@@ -70,7 +83,12 @@ class KeychainError extends Error {
  * ADR 211: unless the shell's mark, outside that storage, is there: then the storage was cleared ([UI-111]). `os` names
  * the OS in that screen's words.
  */
-export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>, item: { origin: string; os: NativeOs }, hasOwnStorage: () => Promise<boolean>): PhraseStore {
+export function keychainPhrases(
+  call: ShellCall,
+  earlier: Pick<Storage, 'getItem' | 'removeItem' | 'setItem'>,
+  item: { origin: string; os: NativeOs },
+  hasOwnStorage: () => Promise<boolean>,
+): PhraseStore {
   const { origin, os } = item;
   const readKept = async () => (await call<string | null>('read_phrase', { origin })) ?? undefined;
   const readMark = async () => {
@@ -100,7 +118,8 @@ export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem
       const kept = await readKept();
       const old = earlier.getItem(OWNER_KEY);
       if (kept) {
-        if (old && old !== kept) throw new KeychainError('The Keychain and this app’s storage hold different recovery phrases.');
+        if (old && old !== kept)
+          throw new KeychainError('The Keychain and this app’s storage hold different recovery phrases.');
         if (!old && earlier.getItem(KEYCHAIN_MARK) === null && !(await hasOwnStorage())) {
           const shell = await readMark();
           if (shell) return { kind: 'cleared', phrase: kept, mark: shell, os, forget };
@@ -127,4 +146,8 @@ export function keychainPhrases(call: ShellCall, earlier: Pick<Storage, 'getItem
 
 /** This build's place for the phrase: the Keychain where the shell has its commands (R-443, `host.ts`), else `localStorage`. */
 export const devicePhrases = (host: Pick<Host, 'keychain'>, origin: string): PhraseStore =>
-  host.keychain ? keychainPhrases(invoke, localStorage, { origin, os: host.keychain }, () => hasDatabaseFiles(() => navigator.storage.getDirectory())) : browserPhrases(localStorage, window);
+  host.keychain
+    ? keychainPhrases(invoke, localStorage, { origin, os: host.keychain }, () =>
+        hasDatabaseFiles(() => navigator.storage.getDirectory()),
+      )
+    : browserPhrases(localStorage, window);

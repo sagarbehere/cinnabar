@@ -12,7 +12,8 @@ describe('[CMD-51] which commands a screen’s keys reach (ADR 102 decision 3)',
   });
 
   it('[CMD-51] [CMD-32] the Trash, Help and Settings take those that act where they are run or go elsewhere', () => {
-    for (const screen of ['trash', 'help', 'settings'] as const) expect([onList, stays, goes].map(screenTakes(screen, 'Mod+K')), screen).toEqual([false, true, true]);
+    for (const screen of ['trash', 'help', 'settings'] as const)
+      expect([onList, stays, goes].map(screenTakes(screen, 'Mod+K')), screen).toEqual([false, true, true]);
   });
 
   it('[CMD-51] [UI-67] the view editor takes only those that go elsewhere', () => {
@@ -24,7 +25,13 @@ describe('[CMD-51] which commands a screen’s keys reach (ADR 102 decision 3)',
   });
 
   it('[CMD-47] a key is judged at its turn where earlier keys change what it acts on: the task list and the Trash', () => {
-    expect((['list', 'trash', 'help', 'settings', 'editor'] as const).map(judgedAtTurn)).toEqual([true, true, false, false, false]);
+    expect((['list', 'trash', 'help', 'settings', 'editor'] as const).map(judgedAtTurn)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
   });
 
   it('[CMD-51] [CMD-47] at its press, a key on the list is the screen’s if bound at all; on Help, only if a command runs it now', () => {

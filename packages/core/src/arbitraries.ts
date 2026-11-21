@@ -2,9 +2,25 @@
 import fc from 'fast-check';
 import { MONTH_NAMES, WEEKDAY_NAMES } from '@cinnabar/filter';
 import { formatRepeat, type PhraseContext, type TypedRepeat } from './repeat-phrase';
-import { dayInMonth, inMonthOrder, inWeekOrder, REPEAT_MAX, sameDays, WEEKDAYS, type MonthlyOn, type Nth, type RepeatEnd, type RepeatRule, type Weekday, type Weekdays, type YearlyOn } from './repeat-rule';
+import {
+  dayInMonth,
+  inMonthOrder,
+  inWeekOrder,
+  REPEAT_MAX,
+  sameDays,
+  WEEKDAYS,
+  type MonthlyOn,
+  type Nth,
+  type RepeatEnd,
+  type RepeatRule,
+  type Weekday,
+  type Weekdays,
+  type YearlyOn,
+} from './repeat-rule';
 
-const date = fc.date({ min: new Date('2020-01-01T00:00:00Z'), max: new Date('2040-12-31T00:00:00Z'), noInvalidDate: true }).map((d) => d.toISOString().slice(0, 10));
+const date = fc
+  .date({ min: new Date('2020-01-01T00:00:00Z'), max: new Date('2040-12-31T00:00:00Z'), noInvalidDate: true })
+  .map((d) => d.toISOString().slice(0, 10));
 /** Mostly small numbers, sometimes any up to the limit. */
 const number = fc.oneof(fc.integer({ min: 1, max: 4 }), fc.integer({ min: 1, max: REPEAT_MAX }));
 const weekdayArb = fc.constantFrom(...WEEKDAYS);
@@ -18,12 +34,18 @@ const MONTH_DAYS = [...Array.from({ length: 31 }, (_, i) => i + 1), -1];
 
 const nthArb = fc.constantFrom<Nth>(1, 2, 3, 4, 5, -1);
 /** Weekdays, at least one, Monday first, each once: a rule's numbered-workday days, and a context's Workdays. */
-const weekdaysArb: fc.Arbitrary<Weekdays> = fc.subarray([...WEEKDAYS], { minLength: 1 }).map((d) => nonEmpty(inWeekOrder(d, 'MO')));
+const weekdaysArb: fc.Arbitrary<Weekdays> = fc
+  .subarray([...WEEKDAYS], { minLength: 1 })
+  .map((d) => nonEmpty(inWeekOrder(d, 'MO')));
 const monthlyOn: fc.Arbitrary<MonthlyOn> = fc.oneof(
-  fc.subarray(MONTH_DAYS, { minLength: 1, maxLength: 5 }).map((days) => ({ kind: 'days', days: nonEmpty(inMonthOrder(days)) }) as const),
+  fc
+    .subarray(MONTH_DAYS, { minLength: 1, maxLength: 5 })
+    .map((days) => ({ kind: 'days', days: nonEmpty(inMonthOrder(days)) }) as const),
   fc.record({ nth: nthArb, weekday: weekdayArb }).map((w) => ({ kind: 'weekday', ...w }) as const),
   // over one day it is that weekday's rule (review F6 of 23b7af7)
-  fc.record({ nth: nthArb, days: weekdaysArb.filter((d) => d.length > 1) }).map((w) => ({ kind: 'workday', ...w }) as const),
+  fc
+    .record({ nth: nthArb, days: weekdaysArb.filter((d) => d.length > 1) })
+    .map((w) => ({ kind: 'workday', ...w }) as const),
 );
 const monthDay = fc
   .record({ month: fc.integer({ min: 1, max: 12 }), day: fc.integer({ min: 1, max: 31 }) })
@@ -36,9 +58,18 @@ export const ruleArb: fc.Arbitrary<RepeatRule> = fc.oneof(
     .record({ interval: number, end, weekStart: weekdayArb, days: fc.subarray([...WEEKDAYS], { minLength: 1 }) })
     .map(({ days, ...r }) => ({ freq: 'weekly', ...r, days: nonEmpty(inWeekOrder(days, r.weekStart)) }) as const),
   fc.record({ interval: number, end, on: monthlyOn }).map((r) => ({ freq: 'monthly', ...r }) as const),
-  fc.record({ interval: number, end, date: monthDay }).map(({ date: d, ...r }) => ({ freq: 'yearly', ...r, month: d.month, on: { kind: 'day', day: d.day } as YearlyOn }) as const),
-  fc.record({ interval: number, end, month: fc.integer({ min: 1, max: 12 }), nth: nthArb, weekday: weekdayArb })
-    .map(({ nth, weekday, ...r }) => ({ freq: 'yearly', ...r, on: { kind: 'weekday', nth, weekday } as YearlyOn }) as const),
+  fc
+    .record({ interval: number, end, date: monthDay })
+    .map(
+      ({ date: d, ...r }) =>
+        ({ freq: 'yearly', ...r, month: d.month, on: { kind: 'day', day: d.day } as YearlyOn }) as const,
+    ),
+  fc
+    .record({ interval: number, end, month: fc.integer({ min: 1, max: 12 }), nth: nthArb, weekday: weekdayArb })
+    .map(
+      ({ nth, weekday, ...r }) =>
+        ({ freq: 'yearly', ...r, on: { kind: 'weekday', nth, weekday } as YearlyOn }) as const,
+    ),
 );
 
 /** A rule's own days its context's Workdays may equal, so `workday` is both shown and named across runs. */
@@ -63,7 +94,9 @@ export const repeatArb: fc.Arbitrary<{ repeat: TypedRepeat; context: PhraseConte
   .map(({ rule, from, anchor, today, day, weekStart, workdays, own }) => ({
     repeat: { rule, from, anchor },
     context: {
-      today, day, weekStart: rule.freq === 'weekly' ? WEEKDAYS.indexOf(rule.weekStart) + 1 : weekStart,
+      today,
+      day,
+      weekStart: rule.freq === 'weekly' ? WEEKDAYS.indexOf(rule.weekStart) + 1 : weekStart,
       workdays: own ? nonEmpty(inWeekOrder(ownDays(rule) ?? workdays, 'MO')) : workdays,
     },
   }));
@@ -89,7 +122,10 @@ type Spelling = typeof spelling extends fc.Arbitrary<infer S> ? S : never;
 
 const ORDINAL_WORDS = ['first', 'second', 'third', 'fourth', 'fifth'];
 const suffix = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'));
-const list = (items: string[], s: Spelling) => (items.length > 1 ? `${items.slice(0, -1).join(', ')}${s.serial && items.length > 2 ? ',' : ''} and ${items.at(-1)}` : (items[0] as string));
+const list = (items: string[], s: Spelling) =>
+  items.length > 1
+    ? `${items.slice(0, -1).join(', ')}${s.serial && items.length > 2 ? ',' : ''} and ${items.at(-1)}`
+    : (items[0] as string);
 
 function lenientRule(rule: RepeatRule, s: Spelling, workdays: Weekdays): string {
   const dayName = (d: Weekday) => {
@@ -107,10 +143,13 @@ function lenientRule(rule: RepeatRule, s: Spelling, workdays: Weekdays): string 
       return rule.interval === 1 && !s.weekOn ? `every ${days}` : `${every('week')} on ${days}`;
     }
     case 'monthly': {
-      if (rule.on.kind === 'weekday') return `${every('month')} on the ${ordinal(rule.on.nth)} ${dayName(rule.on.weekday)}`;
+      if (rule.on.kind === 'weekday')
+        return `${every('month')} on the ${ordinal(rule.on.nth)} ${dayName(rule.on.weekday)}`;
       if (rule.on.kind === 'workday') {
         const word = s.weekdayWord ? 'weekday' : 'workday';
-        const days = sameDays(rule.on.days, workdays) ? word : `of ${list([...rule.on.days].reverse().map(dayName), s)}`;
+        const days = sameDays(rule.on.days, workdays)
+          ? word
+          : `of ${list([...rule.on.days].reverse().map(dayName), s)}`;
         return `${every('month')} on the ${ordinal(rule.on.nth)} ${days}`;
       }
       const days = [...rule.on.days].reverse().map((d) => `${s.the ? 'the ' : ''}${d === -1 ? 'last day' : nth(d)}`);
@@ -119,7 +158,8 @@ function lenientRule(rule: RepeatRule, s: Spelling, workdays: Weekdays): string 
     case 'yearly': {
       const month = MONTH_NAMES[rule.month - 1] as string;
       const m = s.whole ? month : month.slice(0, 3);
-      if (rule.on.kind === 'weekday') return `${every('year')} on the ${ordinal(rule.on.nth)} ${dayName(rule.on.weekday)} ${s.inMonth ? 'in' : 'of'} ${m}`;
+      if (rule.on.kind === 'weekday')
+        return `${every('year')} on the ${ordinal(rule.on.nth)} ${dayName(rule.on.weekday)} ${s.inMonth ? 'in' : 'of'} ${m}`;
       return `${every('year')} on ${s.monthFirst ? `${m} ${nth(rule.on.day)}` : `${nth(rule.on.day)} ${m}`}`;
     }
   }
@@ -132,10 +172,16 @@ export const lenientPhraseArb: fc.Arbitrary<{ repeat: TypedRepeat; context: Phra
     const { end } = repeat.rule;
     const pieces = [
       repeat.from === 'completion' ? (s.completion ? 'after completion' : 'after done') : '',
-      end?.kind === 'count' ? `${end.count} ${end.count === 1 ? 'time' : 'times'}` : end?.kind === 'until' ? `until ${s.iso ? end.date : formatRepeat({ ...repeat, rule: { freq: 'daily', interval: 1, end }, from: 'schedule', anchor: null }, context.workdays).replace('every day until ', '')}` : '',
+      end?.kind === 'count'
+        ? `${end.count} ${end.count === 1 ? 'time' : 'times'}`
+        : end?.kind === 'until'
+          ? `until ${s.iso ? end.date : formatRepeat({ ...repeat, rule: { freq: 'daily', interval: 1, end }, from: 'schedule', anchor: null }, context.workdays).replace('every day until ', '')}`
+          : '',
       repeat.anchor ? `from ${repeat.anchor}` : '',
     ];
-    const words = [lenientRule(repeat.rule, s, context.workdays), ...s.order.map((i) => pieces[i] as string)].filter(Boolean).join(' ');
+    const words = [lenientRule(repeat.rule, s, context.workdays), ...s.order.map((i) => pieces[i] as string)]
+      .filter(Boolean)
+      .join(' ');
     const spaced = s.spaces ? `  ${words.replaceAll(' ', '   ')} ` : words;
     return { repeat, context, text: s.upper ? spaced.toUpperCase() : spaced };
   });

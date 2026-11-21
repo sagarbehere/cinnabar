@@ -8,7 +8,10 @@ const block = (message) => {
   console.error(message);
   process.exit(2);
 };
-const blockRule = (why) => block(`Blocked by ADR 046: ${why}. Fix the cause, write a reasoned exception (docs/architecture.md §7), lower the baseline with \`npm run arch:ratchet\`, or propose a rule change to the owner.`);
+const blockRule = (why) =>
+  block(
+    `Blocked by ADR 046: ${why}. Fix the cause, write a reasoned exception (docs/architecture.md §7), lower the baseline with \`npm run arch:ratchet\`, or propose a rule change to the owner.`,
+  );
 
 /** ADR 114: the full run holding the lock, read by tier-lock.ts (loaded only for a command that needs it). */
 async function runningFullRun() {
@@ -24,13 +27,18 @@ process.stdin.on('end', async () => {
     const { fileRefusal, fullRunRefusal, refusal, searchRefusal, startsTestTool } = await import('./guard.mjs');
     const call = JSON.parse(input);
     const command = call.tool_name === 'Bash' ? (call.tool_input?.command ?? '') : null;
-    const why = command !== null ? refusal(command, call.cwd) : fileRefusal(call.tool_input?.file_path ?? call.tool_input?.notebook_path);
+    const why =
+      command !== null
+        ? refusal(command, call.cwd)
+        : fileRefusal(call.tool_input?.file_path ?? call.tool_input?.notebook_path);
     if (why) blockRule(why);
     const search = command !== null ? searchRefusal(command) : null;
     if (search) block(`Blocked: ${search}.`);
     const during = command !== null && startsTestTool(command) ? fullRunRefusal(command, await runningFullRun()) : null;
     if (during) block(`Blocked: ${during}.`);
   } catch (e) {
-    blockRule(`the guard hook failed (${e instanceof Error ? e.message : String(e)}), so the call is refused until it is fixed`);
+    blockRule(
+      `the guard hook failed (${e instanceof Error ? e.message : String(e)}), so the call is refused until it is fixed`,
+    );
   }
 });

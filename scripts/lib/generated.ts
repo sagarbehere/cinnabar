@@ -32,7 +32,10 @@ function current(path: string): string | null {
 }
 
 /** `folders`: output folders whose every file an artifact must produce (directly in it: artifacts in subfolders aren't matched). */
-export async function regenerate(artifacts: readonly Artifact[], o: { check: boolean; folders?: readonly string[] }): Promise<Regenerated> {
+export async function regenerate(
+  artifacts: readonly Artifact[],
+  o: { check: boolean; folders?: readonly string[] },
+): Promise<Regenerated> {
   const out: Regenerated = { written: [], stale: [] };
   for (const a of artifacts) {
     const next = await a.render();
@@ -45,7 +48,8 @@ export async function regenerate(artifacts: readonly Artifact[], o: { check: boo
   }
   for (const folder of o.folders ?? []) {
     const produced = new Set(artifacts.filter((a) => dirname(a.path) === folder).map((a) => basename(a.path)));
-    for (const f of readdirSync(inRepo(folder))) if (!produced.has(f)) out.stale.push(`${join(folder, f)} (not produced by any generator)`);
+    for (const f of readdirSync(inRepo(folder)))
+      if (!produced.has(f)) out.stale.push(`${join(folder, f)} (not produced by any generator)`);
   }
   return out;
 }

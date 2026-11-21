@@ -16,71 +16,120 @@ import SyncStatus from './SyncStatus.vue';
 import ViewSubtitle from './ViewSubtitle.vue';
 
 // `menuOpen` defaults to undefined, not false (Vue's reading of an omitted boolean): left out, the menu keeps its own state (B-69)
-withDefaults(defineProps<{
-  title: string; icon: IconName; tone?: ViewTone | undefined; filled?: boolean | undefined; filterSummary: string;
-  /** [UI-04] ADR 212's amendment, point 11: the grouping's words, a button in the pill (none: ungrouped, or the summary says it all). */
-  grouping?: string | undefined;
-  /** [UI-04] The date line: the date, and how many tasks the view matches (a story may leave the count out). */
-  date: string; count?: string | undefined;
-  /** [UI-24] ADR 193: why the view needs repair, when it does: the phone's date line says it, having no pill. */
-  problem?: string | undefined;
-  /** [UI-49] How many tasks are selected (shown from two up, as a button that opens the pane). */
-  selected?: number | undefined;
-  /** [UI-59] The quick filter is open. */
-  quickOn?: boolean | undefined;
-  /** [UI-24] On the phone: "‹" at the top left, back to the views screen (ADR 172), the view's name beside it (ADR 193). */
-  back?: boolean | undefined;
-  /** [UI-24] [UI-04] The view's "⋯" menu's items (D79, ADR 188): on the phone at the top right, in place of the quick filter's button; on the desktop beside it. */
-  menu?: readonly MenuItem[] | undefined;
-  /** [UI-87] Whether the store holds the "⋯" menu open (D67): Back closes it. */
-  menuOpen?: boolean | undefined;
-  /** [UI-85] The selection mode: *Done* in "⋯"'s place (D80). */
-  selecting?: boolean | undefined;
-  /** [UI-96] With a mouse, *New task* beside the title (ADR 187). */
-  newTask?: boolean | undefined;
-  /** [UI-76] B-110: the sync status, drawn in the phone's bar (with `back`). */
-  sync?: SyncShown | undefined;
-}>(), { count: undefined, grouping: undefined, problem: undefined, tone: undefined, filled: false, selected: undefined, quickOn: false, back: false, menu: undefined, menuOpen: undefined, selecting: false, newTask: false, sync: undefined });
+withDefaults(
+  defineProps<{
+    title: string;
+    icon: IconName;
+    tone?: ViewTone | undefined;
+    filled?: boolean | undefined;
+    filterSummary: string;
+    /** [UI-04] ADR 212's amendment, point 11: the grouping's words, a button in the pill (none: ungrouped, or the summary says it all). */
+    grouping?: string | undefined;
+    /** [UI-04] The date line: the date, and how many tasks the view matches (a story may leave the count out). */
+    date: string;
+    count?: string | undefined;
+    /** [UI-24] ADR 193: why the view needs repair, when it does: the phone's date line says it, having no pill. */
+    problem?: string | undefined;
+    /** [UI-49] How many tasks are selected (shown from two up, as a button that opens the pane). */
+    selected?: number | undefined;
+    /** [UI-59] The quick filter is open. */
+    quickOn?: boolean | undefined;
+    /** [UI-24] On the phone: "‹" at the top left, back to the views screen (ADR 172), the view's name beside it (ADR 193). */
+    back?: boolean | undefined;
+    /** [UI-24] [UI-04] The view's "⋯" menu's items (D79, ADR 188): on the phone at the top right, in place of the quick filter's button; on the desktop beside it. */
+    menu?: readonly MenuItem[] | undefined;
+    /** [UI-87] Whether the store holds the "⋯" menu open (D67): Back closes it. */
+    menuOpen?: boolean | undefined;
+    /** [UI-85] The selection mode: *Done* in "⋯"'s place (D80). */
+    selecting?: boolean | undefined;
+    /** [UI-96] With a mouse, *New task* beside the title (ADR 187). */
+    newTask?: boolean | undefined;
+    /** [UI-76] B-110: the sync status, drawn in the phone's bar (with `back`). */
+    sync?: SyncShown | undefined;
+  }>(),
+  {
+    count: undefined,
+    grouping: undefined,
+    problem: undefined,
+    tone: undefined,
+    filled: false,
+    selected: undefined,
+    quickOn: false,
+    back: false,
+    menu: undefined,
+    menuOpen: undefined,
+    selecting: false,
+    newTask: false,
+    sync: undefined,
+  },
+);
 const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }>();
 // [UI-61] Each button runs the command its tooltip names (ADR 101); "⋯" is the view's menu (ADR 188).
 </script>
 
 <template>
   <div class="view-header">
-  <!-- [UI-24] ADR 193: one grid, so the line starts under the name whatever the text size makes "‹" and the glyph (review F3 of 92ccb28) -->
-  <div v-if="back" class="phone-head">
-    <BarBack command="view.showViews" icon class="head-back" />
-    <span class="glyph" :class="`tone-${tone ?? 'mute'}`"><Icon :name="icon" :size="20" :filled="filled" :stroke="1.5" /></span>
-    <h1 class="screen-title bar-name">{{ title }}</h1>
-    <span class="bar-end">
-      <SyncStatus v-if="sync" :sync="sync" class="bar-sync" />
-      <CommandButton v-if="selecting" command="selection.done" label="Done" class="bar-button bare-button">Done</CommandButton>
-      <BarMore v-else-if="menu" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
-    </span>
-    <p class="phone-line" :class="{ problem }">
-      <template v-if="problem">{{ problem }}</template>
-      <ViewSubtitle v-else :date="date" :count="count" :selected="selected" :selecting="selecting" />
-    </p>
-  </div>
-  <ScreenHeader v-else :title="title" :icon="icon" :tone="tone" :filled="filled">
-    <!-- [UI-96] ADR 187: beside the title, so the actions' width, and where they wrap, stay as they were -->
-    <template #beside-title>
-      <CommandButton v-if="newTask" v-slot="{ label }" command="task.new" class="new-task bare-button press-box"><Icon name="plus" :size="15" />{{ label }}</CommandButton>
-    </template>
-    <template #subtitle>
-      <ViewSubtitle :date="date" :count="count" :selected="selected" :selecting="selecting" />
-    </template>
-    <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
-    <template #actions>
-      <FilterPill :summary="filterSummary" :grouping="grouping" />
-      <CommandButton command="view.quickFilter" icon class="header-button bare-button press-box" :class="{ on: quickOn }" :aria-pressed="quickOn ? 'true' : 'false'">
-        <Icon name="list-filter" :size="17" />
-      </CommandButton>
-      <!-- [UI-85] D96: in the selection mode "⋯" gives way to Done in the desktop's arrangement too (an iPad, no keys: review F4 of da621b1) -->
-      <CommandButton v-if="selecting" command="selection.done" label="Done" class="text-button">Done</CommandButton>
-      <BarMore v-else-if="menu" look="header-button header-more press-box" label="View actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
-    </template>
-  </ScreenHeader>
+    <!-- [UI-24] ADR 193: one grid, so the line starts under the name whatever the text size makes "‹" and the glyph (review F3 of 92ccb28) -->
+    <div v-if="back" class="phone-head">
+      <BarBack command="view.showViews" icon class="head-back" />
+      <span class="glyph" :class="`tone-${tone ?? 'mute'}`"
+        ><Icon :name="icon" :size="20" :filled="filled" :stroke="1.5"
+      /></span>
+      <h1 class="screen-title bar-name">{{ title }}</h1>
+      <span class="bar-end">
+        <SyncStatus v-if="sync" :sync="sync" class="bar-sync" />
+        <CommandButton v-if="selecting" command="selection.done" label="Done" class="bar-button bare-button"
+          >Done</CommandButton
+        >
+        <BarMore
+          v-else-if="menu"
+          label="View actions"
+          :items="menu"
+          :open="menuOpen"
+          @toggled="(o) => emit('menu', o)"
+          @command="(id) => emit('command', id)"
+        />
+      </span>
+      <p class="phone-line" :class="{ problem }">
+        <template v-if="problem">{{ problem }}</template>
+        <ViewSubtitle v-else :date="date" :count="count" :selected="selected" :selecting="selecting" />
+      </p>
+    </div>
+    <ScreenHeader v-else :title="title" :icon="icon" :tone="tone" :filled="filled">
+      <!-- [UI-96] ADR 187: beside the title, so the actions' width, and where they wrap, stay as they were -->
+      <template #beside-title>
+        <CommandButton v-if="newTask" v-slot="{ label }" command="task.new" class="new-task bare-button press-box"
+          ><Icon name="plus" :size="15" />{{ label }}</CommandButton
+        >
+      </template>
+      <template #subtitle>
+        <ViewSubtitle :date="date" :count="count" :selected="selected" :selecting="selecting" />
+      </template>
+      <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
+      <template #actions>
+        <FilterPill :summary="filterSummary" :grouping="grouping" />
+        <CommandButton
+          command="view.quickFilter"
+          icon
+          class="header-button bare-button press-box"
+          :class="{ on: quickOn }"
+          :aria-pressed="quickOn ? 'true' : 'false'"
+        >
+          <Icon name="list-filter" :size="17" />
+        </CommandButton>
+        <!-- [UI-85] D96: in the selection mode "⋯" gives way to Done in the desktop's arrangement too (an iPad, no keys: review F4 of da621b1) -->
+        <CommandButton v-if="selecting" command="selection.done" label="Done" class="text-button">Done</CommandButton>
+        <BarMore
+          v-else-if="menu"
+          look="header-button header-more press-box"
+          label="View actions"
+          :items="menu"
+          :open="menuOpen"
+          @toggled="(o) => emit('menu', o)"
+          @command="(id) => emit('command', id)"
+        />
+      </template>
+    </ScreenHeader>
   </div>
 </template>
 

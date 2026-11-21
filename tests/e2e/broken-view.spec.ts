@@ -7,7 +7,6 @@ import { row, taskPane } from './support/rows';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
 import { screenTitle, sidebar, viewEditor, viewSubtitle, editViewByMenu, propertySettings } from './support/landmarks';
 
-
 test('[PROP-18] with a view that needs repair, the list, counts and leaving a view keep working', async ({ page }) => {
   await openApp(page, { linger: WATCHED_LINGER });
   await newViewByText(page, 'High energy', 'open & energy = high');
@@ -41,7 +40,10 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   // Settings → Views shows the same problem for it.
   await page.getByRole('button', { name: 'Settings' }).click();
   await screen.getByRole('button', { name: 'Views', exact: true }).click();
-  await screen.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: /^High energy/ }).click();
+  await screen
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: /^High energy/ })
+    .click();
   await expect(screen.getByRole('region', { name: 'View', exact: true })).toContainText(problem);
   await page.keyboard.press('Escape');
 

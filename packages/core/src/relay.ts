@@ -15,8 +15,13 @@ const THIS_MACHINE = new Set<string>(THIS_MACHINE_HOSTS);
  */
 function engineTakes(url: URL): boolean {
   const labels = url.hostname.replace(/\.$/, '').split('.');
-  return labels.join('.').length <= 253 && labels.every((l) => l.length >= 1 && l.length <= 63) && url.port !== '0'
-    && /^(?:\[[\d:a-f]+\]|[\w!$&'()*+,.;=~-]+)$/u.test(url.hostname) && /^(?:[\w!$&'()*+,./:;=@~-]|%[\dA-Fa-f]{2})*$/u.test(url.pathname);
+  return (
+    labels.join('.').length <= 253 &&
+    labels.every((l) => l.length >= 1 && l.length <= 63) &&
+    url.port !== '0' &&
+    /^(?:\[[\d:a-f]+\]|[\w!$&'()*+,.;=~-]+)$/u.test(url.hostname) &&
+    /^(?:[\w!$&'()*+,./:;=@~-]|%[\dA-Fa-f]{2})*$/u.test(url.pathname)
+  );
 }
 
 /**
@@ -31,9 +36,11 @@ export function relayProblem(text: string): string | null {
   } catch {
     return 'A relay is an address such as wss://sync.example.com.';
   }
-  if (url.protocol === 'ws:' && !THIS_MACHINE.has(url.hostname)) return 'A relay on another machine needs wss://, which is encrypted.';
+  if (url.protocol === 'ws:' && !THIS_MACHINE.has(url.hostname))
+    return 'A relay on another machine needs wss://, which is encrypted.';
   if (url.protocol !== 'wss:' && url.protocol !== 'ws:') return 'A relay’s address starts with wss://.';
-  if (/[?#@=]/.test(text) || url.username || url.password) return 'A relay’s address has no ?, #, = or user name: the app adds what the relay needs.';
+  if (/[?#@=]/.test(text) || url.username || url.password)
+    return 'A relay’s address has no ?, #, = or user name: the app adds what the relay needs.';
   if (!engineTakes(url)) return 'A relay’s address has a host name, port or path the sync engine can’t use.';
   return null;
 }
@@ -76,7 +83,10 @@ export async function readSync(local: Pick<LocalState, 'get'>): Promise<SyncSetu
 /** [SYNC-19] [UI-23] Sets this device's relay, unpaused (ADR 160), or forgets it and its pause (`null`: local-only). Returns the relay kept. */
 export async function setRelay(local: Pick<LocalState, 'set' | 'oneAtATime'>, text: string): Promise<string>;
 export async function setRelay(local: Pick<LocalState, 'set' | 'oneAtATime'>, text: null): Promise<null>;
-export async function setRelay(local: Pick<LocalState, 'set' | 'oneAtATime'>, text: string | null): Promise<string | null> {
+export async function setRelay(
+  local: Pick<LocalState, 'set' | 'oneAtATime'>,
+  text: string | null,
+): Promise<string | null> {
   if (text === null) {
     await writeLocal(local, SYNC, null);
     return null;
@@ -88,8 +98,12 @@ export async function setRelay(local: Pick<LocalState, 'set' | 'oneAtATime'>, te
 }
 
 /** [UI-78] Pauses or resumes sync on this device, the relay kept as it is. Returns how it syncs now: null, and nothing written, when it doesn't. */
-export const setSyncPaused = (local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>, paused: boolean): Promise<SyncSetup | null> =>
-  updateLocal(local, SYNC, async () => { // `readSync`: the keys kept before `SYNC` too
+export const setSyncPaused = (
+  local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>,
+  paused: boolean,
+): Promise<SyncSetup | null> =>
+  updateLocal(local, SYNC, async () => {
+    // `readSync`: the keys kept before `SYNC` too
     const kept = await readSync(local);
     return kept === null ? { answer: null } : { keep: { ...kept, paused }, answer: { ...kept, paused } };
   });

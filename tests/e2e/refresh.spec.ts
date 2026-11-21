@@ -9,7 +9,6 @@ import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
 import { viewEditor, screenTitle, propertySettings } from './support/landmarks';
 
-
 /** A synced change to the very task being edited (another device sets its time of day). */
 const syncedEditOf = (page: Page, title: string) => syncedChange(page, { title, values: { do_time: '09:00' } });
 

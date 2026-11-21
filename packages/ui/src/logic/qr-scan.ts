@@ -24,7 +24,12 @@ export interface CameraHost {
  */
 export type ScanEnd = { read: string } | 'stopped' | { unavailable: unknown } | { failed: unknown };
 
-type Decode = (data: Uint8ClampedArray, width: number, height: number, options: { inversionAttempts: 'dontInvert' }) => { data: string } | null;
+type Decode = (
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  options: { inversionAttempts: 'dontInvert' },
+) => { data: string } | null;
 let decoder: Promise<Decode> | null = null;
 
 /**
@@ -50,7 +55,11 @@ export type ScanVideo = Pick<HTMLVideoElement, 'play'> & { srcObject: MediaProvi
  * Shows the camera in `video` and reads its picture every SCAN_EVERY_MS until a code `wanted` accepts (a code another app
  * made is read past), `stop()`, or the camera can't be had. The camera is let go however it ends.
  */
-export function scanCamera(video: ScanVideo, wanted: (text: string) => boolean, host: CameraHost): { stop: () => void; ended: Promise<ScanEnd> } {
+export function scanCamera(
+  video: ScanVideo,
+  wanted: (text: string) => boolean,
+  host: CameraHost,
+): { stop: () => void; ended: Promise<ScanEnd> } {
   let stream: MediaStream | null = null;
   let handle: number | null = null;
   let finished = false;
@@ -79,8 +88,9 @@ export function scanCamera(video: ScanVideo, wanted: (text: string) => boolean, 
   };
   // A read that fails (the decoder's chunk didn't load, or it threw) ends the scan: the camera isn't left on reading nothing.
   const next = (now: number) => void look(now).catch((reason: unknown) => end({ failed: reason }));
-  host.open().then(
-    async (opened) => {
+  host
+    .open()
+    .then(async (opened) => {
       if (finished) {
         for (const track of opened.getTracks()) track.stop(); // stopped while the camera was being opened
         return;
@@ -88,22 +98,29 @@ export function scanCamera(video: ScanVideo, wanted: (text: string) => boolean, 
       stream = opened;
       // The camera ended (another app took it): the picture would stay black, so the scan ends. Whether iOS ends or mutes it while
       // the installed app is in the background is the owner's iPhone check (ADR 171); nothing is built for a mute until then.
-      for (const track of opened.getTracks()) track.addEventListener('ended', () => end({ unavailable: 'the camera stopped' }));
+      for (const track of opened.getTracks())
+        track.addEventListener('ended', () => end({ unavailable: 'the camera stopped' }));
       video.srcObject = opened;
       await video.play();
       if (!finished) handle = host.frame(next); // a Cancel while the picture was starting asks for no frame
-    },
-  ).catch((reason: unknown) => end({ unavailable: reason }));
+    })
+    .catch((reason: unknown) => end({ unavailable: reason }));
   return { stop: () => end('stopped'), ended };
 }
 
 /** The browser's camera, frames and canvas, for `scanCamera`: the back camera first, the picture at most SCAN_PICTURE_MAX_PX wide. */
-export function browserCamera(win: Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame' | 'document' | 'navigator'>): CameraHost {
+export function browserCamera(
+  win: Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame' | 'document' | 'navigator'>,
+): CameraHost {
   const canvas = win.document.createElement('canvas');
   const context = canvas.getContext('2d', { willReadFrequently: true });
   return {
     // The back camera, at a size that shows a code on another screen sharply; the picture read is scaled down to SCAN_PICTURE_MAX_PX.
-    open: () => win.navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: SCAN_CAMERA_IDEAL_PX } }, audio: false }),
+    open: () =>
+      win.navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: SCAN_CAMERA_IDEAL_PX } },
+        audio: false,
+      }),
     frame: (callback) => win.requestAnimationFrame(callback),
     cancelFrame: (h) => win.cancelAnimationFrame(h),
     picture: (video) => {

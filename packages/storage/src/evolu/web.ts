@@ -26,5 +26,8 @@ export const openEvoluWeb = (o: OpenEvoluOptions): Promise<OpenedEvolu> =>
   openEvolu(createRun((windowDeps ??= createEvoluDeps({ requestPersistentStorage: neverAsk }))), o);
 
 /** ADR 176 decision 4: deletes closed database `name`'s files from this browser's (or webview's) storage, all or nothing (`deleteDatabaseFiles`). */
-export const deleteDatabaseWeb = (name: string, o: Omit<DeleteDatabaseDeps, 'locks' | 'root'>): Promise<DeleteRefusal | null> =>
+export const deleteDatabaseWeb = (
+  name: string,
+  o: Omit<DeleteDatabaseDeps, 'locks' | 'root'>,
+): Promise<DeleteRefusal | null> =>
   deleteDatabaseFiles(name, { locks: navigator.locks, root: () => navigator.storage.getDirectory(), ...o });

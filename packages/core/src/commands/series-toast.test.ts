@@ -23,9 +23,14 @@ beforeEach(async () => {
   await seedNewAccount(t.ctx);
   ({ ctx } = commandContext(t));
 });
-const run = <K extends CommandId>(id: K, ...[args, over = {}]: ArgsThen<K, Partial<CommandContext>>) => registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>));
+const run = <K extends CommandId>(id: K, ...[args, over = {}]: ArgsThen<K, Partial<CommandContext>>) =>
+  registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>));
 const titles = new Map<string, string>();
-const words: ToastWords = { clock: { today: () => FIXTURE_TODAY }, titleOf: (id) => titles.get(id), valueText: () => undefined };
+const words: ToastWords = {
+  clock: { today: () => FIXTURE_TODAY },
+  titleOf: (id) => titles.get(id),
+  valueText: () => undefined,
+};
 async function task(title: string, values: Omit<Parameters<TestCore['task']>[0], 'title'> = {}): Promise<string> {
   const id = await t.task({ ...values, title });
   titles.set(id, title);
@@ -38,21 +43,31 @@ describe('the toast of a completed series (ADR 204 decision 20)', () => {
   it('[UI-104] one task: its next date, those passed over, its last, or the date it lacks; with its subtasks', async () => {
     const daily = await task('Water plants', { do_date: FIXTURE_TODAY });
     await repeatStored(t, daily, 'FREQ=DAILY');
-    expect(toast(await run('task.toggleComplete', undefined, { selection: [daily] }))).toBe(`Completed “Water plants” · next ${day(1)}`);
+    expect(toast(await run('task.toggleComplete', undefined, { selection: [daily] }))).toBe(
+      `Completed “Water plants” · next ${day(1)}`,
+    );
     const late = await task('Pay rent', { do_date: addDays(FIXTURE_TODAY, -2) });
     await repeatStored(t, late, 'FREQ=DAILY');
-    expect(toast(await run('task.toggleComplete', undefined, { selection: [late] }))).toBe(`Completed “Pay rent” · next ${day(0)} (1 skipped)`);
+    expect(toast(await run('task.toggleComplete', undefined, { selection: [late] }))).toBe(
+      `Completed “Pay rent” · next ${day(0)} (1 skipped)`,
+    );
     const last = await task('Course', { do_date: FIXTURE_TODAY });
     await repeatStored(t, last, 'FREQ=DAILY;COUNT=2', { done: 1 });
-    expect(toast(await run('task.toggleComplete', undefined, { selection: [last] }))).toBe('Completed “Course” · that was the last one');
+    expect(toast(await run('task.toggleComplete', undefined, { selection: [last] }))).toBe(
+      'Completed “Course” · that was the last one',
+    );
     const inert = await task('Haircut', { due_date: FIXTURE_TODAY });
     await repeatStored(t, inert, 'FREQ=DAILY'); // repeats from the do date, which it hasn't
-    expect(toast(await run('task.toggleComplete', undefined, { selection: [inert] }))).toBe('Completed “Haircut” · no do date of its own to repeat from');
+    expect(toast(await run('task.toggleComplete', undefined, { selection: [inert] }))).toBe(
+      'Completed “Haircut” · no do date of its own to repeat from',
+    );
     const review = await task('Weekly review', { do_date: FIXTURE_TODAY });
     await repeatStored(t, review, 'FREQ=WEEKLY;WKST=MO;BYDAY=SU');
     await task('Inbox zero', { parentId: review });
     await task('Plan the week', { parentId: review });
-    expect(toast(await run('task.toggleComplete', { subtasks: 'all' }, { selection: [review] }))).toBe(`Completed “Weekly review” and 2 subtasks · next ${day(7)}`);
+    expect(toast(await run('task.toggleComplete', { subtasks: 'all' }, { selection: [review] }))).toBe(
+      `Completed “Weekly review” and 2 subtasks · next ${day(7)}`,
+    );
   });
 
   it('[UI-104] several, some repeating: how many, and how many repeat; none repeating: the label as before', async () => {
@@ -60,7 +75,9 @@ describe('the toast of a completed series (ADR 204 decision 20)', () => {
     const b = await task('B', { do_date: FIXTURE_TODAY });
     const plain = await task('C');
     for (const id of [a, b]) await repeatStored(t, id, 'FREQ=DAILY');
-    expect(toast(await run('task.toggleComplete', undefined, { selection: [a, b, plain] }))).toBe('Completed 3 tasks · 2 repeat');
+    expect(toast(await run('task.toggleComplete', undefined, { selection: [a, b, plain] }))).toBe(
+      'Completed 3 tasks · 2 repeat',
+    );
     const d = await task('D');
     const events = await run('task.toggleComplete', undefined, { selection: [d] });
     expect(events.some((e) => e.type === 'series')).toBe(false);
@@ -82,8 +99,17 @@ describe('one wording for a completion’s label and its toast (R-417)', () => {
     expect(completedText([{ id: 'a' }], 4, () => 'Plan trip')).toBe('Completed “Plan trip” and 4 subtasks');
     expect(completedText([{ id: 'a' }, { id: 'b' }, { id: 'c' }], 2, () => 'X')).toBe('Completed 3 tasks');
     expect(completedText([{ id: 'a' }], 1, () => undefined)).toBe('Completed a task and 1 subtask');
-    const set = { forward: [], completions: [{ id: 'p', outcome: 'advanced', next: FIXTURE_TODAY, skipped: 0 }, { id: 's', outcome: 'copied' }] } as unknown as Parameters<typeof completedBy>[0];
-    expect(completedBy(set, ['p'])).toEqual({ asked: [{ id: 'p', outcome: 'advanced', next: FIXTURE_TODAY, skipped: 0 }], others: ['s'] }); // [CMD-61] by id: the hold draws them checked
+    const set = {
+      forward: [],
+      completions: [
+        { id: 'p', outcome: 'advanced', next: FIXTURE_TODAY, skipped: 0 },
+        { id: 's', outcome: 'copied' },
+      ],
+    } as unknown as Parameters<typeof completedBy>[0];
+    expect(completedBy(set, ['p'])).toEqual({
+      asked: [{ id: 'p', outcome: 'advanced', next: FIXTURE_TODAY, skipped: 0 }],
+      others: ['s'],
+    }); // [CMD-61] by id: the hold draws them checked
     const review = await task('Weekly review', { do_date: FIXTURE_TODAY });
     await repeatStored(t, review, 'FREQ=DAILY');
     await task('Inbox zero', { parentId: review });
@@ -99,7 +125,8 @@ describe('a step’s handle on the undo stack (ADR 204 decision 22)', () => {
     const later = await task('Later');
     const id = await task('Water plants', { do_date: FIXTURE_TODAY });
     await repeatStored(t, id, 'FREQ=DAILY');
-    const completed = async (ids: string[]) => inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids })));
+    const completed = async (ids: string[]) =>
+      inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids })));
     const step = undo.push({ label: 'Completed', set: await completed([id]) });
     undo.push({ label: 'Completed', set: await completed([later]) });
     expect(step && undo.has(step)).toBe(true);

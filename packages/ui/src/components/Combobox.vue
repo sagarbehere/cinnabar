@@ -2,7 +2,15 @@
 // The one combobox (R-26, docs/owners.md "Comboboxes"): a text box over a list, fully operable
 // by keyboard ([CMD-13]). Type to narrow, ↑/↓ to move, Enter to pick the highlighted item (the top one
 // when nothing is), Esc to leave. Its container (a dialog, a popover) decides where it shows.
-import { ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxRoot } from 'reka-ui';
+import {
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxRoot,
+} from 'reka-ui';
 import { PICKER_KEYS } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { itemKey, pickerGroups, pickerList, type PickerItem } from '../logic/picker';
@@ -31,7 +39,9 @@ const props = withDefaults(
 const emit = defineEmits<{ pick: [value: V]; escape: [] }>();
 const query = defineModel<string>('query', { default: '' });
 
-const shown = computed(() => pickerList(props.items, query.value, { extra: props.extra, search: props.search, limit: props.limit }));
+const shown = computed(() =>
+  pickerList(props.items, query.value, { extra: props.extra, search: props.search, limit: props.limit }),
+);
 const groups = computed(() => pickerGroups(shown.value));
 
 // Enter always picks the top match: re-highlight the first item whenever the list changes, and
@@ -41,37 +51,50 @@ const groups = computed(() => pickerGroups(shown.value));
 const root = ref<{ highlightFirstItem?: () => void; highlightedElement?: HTMLElement }>();
 const highlightFirst = () => root.value?.highlightFirstItem?.();
 let highlights = 0;
-watch(shown, () => nextTick(() => {
-  highlightFirst();
-  const before = highlights;
-  requestAnimationFrame(() => {
-    if (highlights - before < 2) highlightFirst();
-  });
-}), { immediate: true, flush: 'post' });
+watch(
+  shown,
+  () =>
+    nextTick(() => {
+      highlightFirst();
+      const before = highlights;
+      requestAnimationFrame(() => {
+        if (highlights - before < 2) highlightFirst();
+      });
+    }),
+  { immediate: true, flush: 'post' },
+);
 
 const input = ref<{ $el: HTMLInputElement }>();
 // Its text box's keys (ADR 102), in the picker's layer: Esc leaves; Enter with nothing highlighted
 // (typed faster than the list updated) picks the top match ([CMD-13]), else Reka picks the highlighted.
-useFieldKeys('picker', () => input.value?.$el, bindKeys(PICKER_KEYS, {
-  close: () => () => emit('escape'),
-  pick: () => {
-    if (props.loading) return () => void (enterHeld = true); // D87: the top match once the list is in, not a command before it
-    const top = shown.value[0];
-    const highlighted = root.value?.highlightedElement; // may be an item the list no longer shows
-    if (!top || !('pick' in top) || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted'))) return undefined;
-    return () => choose(top.pick);
-  },
-}));
+useFieldKeys(
+  'picker',
+  () => input.value?.$el,
+  bindKeys(PICKER_KEYS, {
+    close: () => () => emit('escape'),
+    pick: () => {
+      if (props.loading) return () => void (enterHeld = true); // D87: the top match once the list is in, not a command before it
+      const top = shown.value[0];
+      const highlighted = root.value?.highlightedElement; // may be an item the list no longer shows
+      if (!top || !('pick' in top) || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted')))
+        return undefined;
+      return () => choose(top.pick);
+    },
+  }),
+);
 
 /** [UI-88] D87: a return pressed while the items loaded picks the top match of the list loaded (review F1 of 9ec6b09). */
 let enterHeld = false;
-watch(() => props.loading, async (loading) => {
-  if (loading || !enterHeld) return;
-  enterHeld = false;
-  await nextTick(); // `shown` from the items loaded
-  const top = shown.value[0];
-  if (top && 'pick' in top) await choose(top.pick);
-});
+watch(
+  () => props.loading,
+  async (loading) => {
+    if (loading || !enterHeld) return;
+    enterHeld = false;
+    await nextTick(); // `shown` from the items loaded
+    const top = shown.value[0];
+    if (top && 'pick' in top) await choose(top.pick);
+  },
+);
 
 /** Reka's selection: an item's key, back to the item it is (a note has none to pick). */
 function onSelect(key: unknown) {
@@ -91,7 +114,17 @@ defineExpose({ pick: choose });
 
 <template>
   <!-- Its field is ours to empty (a multi-pick's `choose`): Reka's reset a moment after a pick would wipe the line a held pick keeps ([CMD-57]). -->
-  <ComboboxRoot ref="root" class="pk-root" :open="true" :ignore-filter="true" :reset-search-term-on-select="false" :reset-search-term-on-blur="false" :model-value="null" @update:model-value="onSelect" @highlight="highlights++">
+  <ComboboxRoot
+    ref="root"
+    class="pk-root"
+    :open="true"
+    :ignore-filter="true"
+    :reset-search-term-on-select="false"
+    :reset-search-term-on-blur="false"
+    :model-value="null"
+    @update:model-value="onSelect"
+    @highlight="highlights++"
+  >
     <!-- Above the field, inside the root for the same reason as the default slot below: a picker's toasts ([UI-88]) -->
     <slot name="before" />
     <div class="pk-input-row">
@@ -114,8 +147,17 @@ defineExpose({ pick: choose });
         <ComboboxEmpty class="pk-empty">No matches</ComboboxEmpty>
         <ComboboxGroup v-for="g in groups" :key="g.name">
           <ComboboxLabel v-if="g.name" class="pk-group section-label">{{ g.name }}</ComboboxLabel>
-          <ComboboxItem v-for="item in g.items" :key="itemKey(item)" :value="itemKey(item)" :disabled="!('pick' in item)" class="pk-item list-item" :class="{ disabled: !('pick' in item) }">
-            <span class="pk-check" :class="{ on: 'pick' in item && item.checked }"><Icon v-if="'pick' in item && item.checked" name="tick" :size="12" :stroke="3" /></span>
+          <ComboboxItem
+            v-for="item in g.items"
+            :key="itemKey(item)"
+            :value="itemKey(item)"
+            :disabled="!('pick' in item)"
+            class="pk-item list-item"
+            :class="{ disabled: !('pick' in item) }"
+          >
+            <span class="pk-check" :class="{ on: 'pick' in item && item.checked }"
+              ><Icon v-if="'pick' in item && item.checked" name="tick" :size="12" :stroke="3"
+            /></span>
             <span class="pk-label">{{ item.label }}</span>
             <span v-if="item.hint" class="list-hint">{{ item.hint }}</span>
           </ComboboxItem>

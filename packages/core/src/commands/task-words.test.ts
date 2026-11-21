@@ -1,15 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { completeSubtasksQuestion, completeTasksTitle, completeVerb, deleteTasksTitle, reopensAll, selectedTasksText } from './task-words';
+import {
+  completeSubtasksQuestion,
+  completeTasksTitle,
+  completeVerb,
+  deleteTasksTitle,
+  reopensAll,
+  selectedTasksText,
+} from './task-words';
 
 describe('what the task commands say', () => {
   it('[TREE-11] one task: its title and its open subtasks; several: how many, and theirs', () => {
-    expect(completeSubtasksQuestion({ tasks: [{ id: 'a', title: 'Plan trip' }], openSubtasks: ['b', 'c', 'd', 'e'] }))
-      .toEqual({ title: 'Complete subtasks?', message: 'Complete “Plan trip” and its 4 open subtasks?', all: 'Complete all', only: 'Only this one' });
-    expect(completeSubtasksQuestion({ tasks: [{ id: 'a', title: 'Plan trip' }], openSubtasks: ['b'] }))
-      .toMatchObject({ message: 'Complete “Plan trip” and its 1 open subtask?', only: 'Only this one' });
+    expect(
+      completeSubtasksQuestion({ tasks: [{ id: 'a', title: 'Plan trip' }], openSubtasks: ['b', 'c', 'd', 'e'] }),
+    ).toEqual({
+      title: 'Complete subtasks?',
+      message: 'Complete “Plan trip” and its 4 open subtasks?',
+      all: 'Complete all',
+      only: 'Only this one',
+    });
+    expect(completeSubtasksQuestion({ tasks: [{ id: 'a', title: 'Plan trip' }], openSubtasks: ['b'] })).toMatchObject({
+      message: 'Complete “Plan trip” and its 1 open subtask?',
+      only: 'Only this one',
+    });
     const three = ['a', 'b', 'c'].map((id) => ({ id, title: id }));
-    expect(completeSubtasksQuestion({ tasks: three, openSubtasks: ['d', 'e', 'f', 'g', 'h', 'i', 'j'] }))
-      .toEqual({ title: 'Complete subtasks?', message: 'Complete 3 tasks and their 7 open subtasks?', all: 'Complete all', only: 'Only these' });
+    expect(completeSubtasksQuestion({ tasks: three, openSubtasks: ['d', 'e', 'f', 'g', 'h', 'i', 'j'] })).toEqual({
+      title: 'Complete subtasks?',
+      message: 'Complete 3 tasks and their 7 open subtasks?',
+      all: 'Complete all',
+      only: 'Only these',
+    });
   });
 
   it('[UI-50] deleting several selected tasks names how many', () => {
@@ -27,6 +46,10 @@ describe('what the task commands say', () => {
     const done = { status: 'done' };
     expect([reopensAll([done, done]), reopensAll([done, open]), reopensAll([open])]).toEqual([true, false, false]);
     expect(reopensAll([])).toBe(true); // nothing open: the command completes nothing; a label for nothing selected is its caller's (`allSelectedDone`)
-    expect([completeVerb(true), completeVerb(false), completeTasksTitle(2, true)]).toEqual(['Reopen', 'Complete', 'Reopen 2 tasks']);
+    expect([completeVerb(true), completeVerb(false), completeTasksTitle(2, true)]).toEqual([
+      'Reopen',
+      'Complete',
+      'Reopen 2 tasks',
+    ]);
   });
 });

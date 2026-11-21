@@ -5,8 +5,20 @@ import { splitAtPlaceholders } from '../../packages/storage/src/evolu/sql-parts'
 // R-08: storage can't import filter, so it keeps its own placeholder splitter; this corpus makes the
 // two agree on where a `?` is a placeholder (outside strings, quoted names and comments).
 const CORPUS = [
-  '?', '??', 'x = ? AND y = ?', "'a?b'", "x = '?' AND y = ?", "'it''s ?' = ?", '"x""y" = ?', '"a""?" = ?', '[a?] = ?', '`q?` = ?',
-  '-- ?\n?', '/* ? */ ?', "'unterminated ?", 'f(?, "?", [?], `?`)',
+  '?',
+  '??',
+  'x = ? AND y = ?',
+  "'a?b'",
+  "x = '?' AND y = ?",
+  "'it''s ?' = ?",
+  '"x""y" = ?',
+  '"a""?" = ?',
+  '[a?] = ?',
+  '`q?` = ?',
+  '-- ?\n?',
+  '/* ? */ ?',
+  "'unterminated ?",
+  'f(?, "?", [?], `?`)',
 ];
 
 describe('the SQL scanners agree (R-08)', () => {

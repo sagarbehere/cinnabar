@@ -38,12 +38,18 @@ export function parentAfter(changes: readonly Change[], current: string | null):
  * (`passed`, read by the caller for `parentAfter`'s parent) ([DATA-31], ADR 084, ADR 158). An option the
  * property no longer has is dropped from it ([DATA-12], ADR 087). A cleared flag or date inherits again.
  */
-export function afterRules(task: TaskAt, changes: readonly Change[], schema: RuleSchema, passed: Readonly<Record<string, unknown>>): AfterRules {
+export function afterRules(
+  task: TaskAt,
+  changes: readonly Change[],
+  schema: RuleSchema,
+  passed: Readonly<Record<string, unknown>>,
+): AfterRules {
   const named = changes.some((c) => c.field === 'parent_id');
   const parent = parentAfter(changes, task.parentId);
   const moved = parent !== task.parentId ? rebased(task, parent, schema) : copyOwn(task.own);
   const next: AfterRules = { own: moved, fields: {}, ...(named ? { parent } : {}) };
-  for (const c of changes) if (c.field !== 'parent_id') applyChange(next, c, findPropertyByKey(schema, c.field, { flagged: false }), passed);
+  for (const c of changes)
+    if (c.field !== 'parent_id') applyChange(next, c, findPropertyByKey(schema, c.field, { flagged: false }), passed);
   return next;
 }
 
@@ -69,21 +75,37 @@ function rebased(task: TaskAt, parent: string | null, schema: RuleSchema): OwnVa
 }
 
 /** One change, by the kind of field it names. */
-function applyChange(next: AfterRules, c: Change, property: PropertyDef | undefined, passed: Readonly<Record<string, unknown>>): void {
+function applyChange(
+  next: AfterRules,
+  c: Change,
+  property: PropertyDef | undefined,
+  passed: Readonly<Record<string, unknown>>,
+): void {
   const o = next.own as unknown as Record<string, unknown>; // dates and flags by name
   const field: string = c.field;
   if (isFlagField(c.field) || isDateField(c.field)) {
     // [INV-25] a flag set on or off; a date as text; cleared, either inherits again.
     if (c.action === 'set') o[field] = isFlagField(field) ? c.value === true : String(c.value);
     else if (c.action === 'clear') delete o[field];
-  } else if (c.field === 'tags') next.own.tags = listAfterRule(next.own.tags, c.action === 'add' || c.action === 'remove' ? { ...c, value: normalizeTag(c.value) } : c); // [DATA-08] as stored
-  else if (property) next.own.props[c.field] = propertyAfter(next.own.props[c.field], c, property, property.inherited ? passed[c.field] : undefined);
+  } else if (c.field === 'tags')
+    next.own.tags = listAfterRule(
+      next.own.tags,
+      c.action === 'add' || c.action === 'remove' ? { ...c, value: normalizeTag(c.value) } : c,
+    ); // [DATA-08] as stored
+  else if (property)
+    next.own.props[c.field] = propertyAfter(
+      next.own.props[c.field],
+      c,
+      property,
+      property.inherited ? passed[c.field] : undefined,
+    );
   else next.fields[c.field] = c.action === 'set' ? String(c.value) : null;
 }
 
 /** A property's own value after one change: a multi-select's list from what the task shows (ADR 084, ADR 087). */
 function propertyAfter(own: unknown, c: Change, property: PropertyDef, inherited: unknown): unknown {
-  if (property.type !== 'multi_select' || (c.action !== 'add' && c.action !== 'remove')) return c.action === 'set' ? c.value : null;
+  if (property.type !== 'multi_select' || (c.action !== 'add' && c.action !== 'remove'))
+    return c.action === 'set' ? c.value : null;
   const shown = Array.isArray(own) && own.length ? own : (inherited ?? []); // [DATA-40] an empty own list is none: it shows what it inherits
   return listAfterRule(knownOptions(property, Array.isArray(shown) ? (shown as string[]) : []), c);
 }

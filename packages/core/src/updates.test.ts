@@ -8,15 +8,25 @@ import { UPDATE_READY } from './updates';
 
 describe('a new version that waits', () => {
   it('[UI-81] the banner names the app and says nothing saved is lost', () => {
-    expect(UPDATE_READY).toBe(`A new version of ${APP_DISPLAY_NAME} is ready. Reload when it suits you; nothing you’ve saved is lost.`);
+    expect(UPDATE_READY).toBe(
+      `A new version of ${APP_DISPLAY_NAME} is ready. Reload when it suits you; nothing you’ve saved is lost.`,
+    );
   });
 
   it('[UI-81] Reload to update while a version waits, shown or hidden; Hide the update notice only while it shows; no undo step', async () => {
     const t = await testCore();
     const { ctx, calls } = commandContext(t);
     const registry = createDefaultRegistry();
-    const offered = (c: Partial<CommandContext>) => registry.forPalette({ ...ctx, ...c }).map((x) => x.id).filter((id) => id.startsWith('app.'));
-    expect([offered({}), offered({ update: 'waiting' }), offered({ update: 'hidden' })]).toEqual([[], ['app.update', 'app.hideUpdate'], ['app.update']]);
+    const offered = (c: Partial<CommandContext>) =>
+      registry
+        .forPalette({ ...ctx, ...c })
+        .map((x) => x.id)
+        .filter((id) => id.startsWith('app.'));
+    expect([offered({}), offered({ update: 'waiting' }), offered({ update: 'hidden' })]).toEqual([
+      [],
+      ['app.update', 'app.hideUpdate'],
+      ['app.update'],
+    ]);
     await registry.run('app.update', { ...ctx, update: 'waiting' }, undefined);
     await registry.run('app.hideUpdate', { ...ctx, update: 'waiting' }, undefined);
     expect(calls).toEqual(['reload to update', 'hide update']);

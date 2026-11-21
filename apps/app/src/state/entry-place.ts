@@ -1,5 +1,14 @@
 // Where the entry row is drawn, and where Enter makes its task ([CMD-29]).
-import { entryPlacement, groupOrderOf, listGroupingOf, type CoreContext, type EntryPlace, type NewTaskAt, type Schema, type View } from '@cinnabar/core';
+import {
+  entryPlacement,
+  groupOrderOf,
+  listGroupingOf,
+  type CoreContext,
+  type EntryPlace,
+  type NewTaskAt,
+  type Schema,
+  type View,
+} from '@cinnabar/core';
 import { entryAnchorIn, rowKey, type ListRow, type Timers } from '@cinnabar/ui/logic';
 import { computed, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
@@ -42,7 +51,11 @@ export interface EntryDeps {
 }
 
 /** A place the entry row is drawn: after which row, and at what indent. */
-const at = (anchorKey: string | null, depth: number) => ({ anchorKey, depth, placeholder: depth > 0 ? 'New subtask' : 'New task' });
+const at = (anchorKey: string | null, depth: number) => ({
+  anchorKey,
+  depth,
+  placeholder: depth > 0 ? 'New subtask' : 'New task',
+});
 
 /** The index of the last row in a row's subtree. */
 function subtreeEnd(rows: readonly ListRow[], i: number): number {
@@ -70,15 +83,18 @@ export function entryPlace(d: EntryDeps, group: () => string | undefined) {
   /** P1 of the iPhone check: the row's key is found once, never inside the scan (which made every list change 10,000 × 10,000). */
   const rowOf = (id: string | null, group?: string) => {
     if (!id) return -1;
-    const own = group === undefined ? -1 : listRows.value.findIndex((r) => r.kind === 'task' && r.key === rowKey(id, group)); // [VIEW-18] ADR 212: its copy in the entry's group
+    const own =
+      group === undefined ? -1 : listRows.value.findIndex((r) => r.kind === 'task' && r.key === rowKey(id, group)); // [VIEW-18] ADR 212: its copy in the entry's group
     if (own !== -1) return own;
     const key = d.keyFor(id);
     return listRows.value.findIndex((r) => r.kind === 'task' && r.key === key);
   };
 
-  const listGrouping = () => (d.view.value && d.schema.value ? listGroupingOf(d.view.value, d.schema.value.filter) : undefined);
+  const listGrouping = () =>
+    d.view.value && d.schema.value ? listGroupingOf(d.view.value, d.schema.value.filter) : undefined;
   /** [CMD-29] Where the entry row goes on a level, as the open view sorts it. */
-  const placeFor = (parent: string | null, manual: EntryPlace): EntryPlace => (d.view.value ? entryPlacement(d.view.value, parent, manual) : manual);
+  const placeFor = (parent: string | null, manual: EntryPlace): EntryPlace =>
+    d.view.value ? entryPlacement(d.view.value, parent, manual) : manual;
   const parentOf = (id: string) => state.rows.get(id)?.parent_id ?? null;
 
   /**
@@ -89,7 +105,10 @@ export function entryPlace(d: EntryDeps, group: () => string | undefined) {
   function afterTask(e: EntryRow, rows: readonly ListRow[], after: string) {
     const drawnAt = rowOf(after, e.group);
     const drawn = rows[drawnAt];
-    const own = drawn?.kind === 'task' && drawn.timed ? rows.findIndex((r) => r.kind === 'task' && r.id === after && !r.timed) : -1;
+    const own =
+      drawn?.kind === 'task' && drawn.timed
+        ? rows.findIndex((r) => r.kind === 'task' && r.id === after && !r.timed)
+        : -1;
     const i = own === -1 ? drawnAt : own;
     const row = rows[i];
     return row?.kind === 'task' ? at(rows[subtreeEnd(rows, i)]?.key ?? null, row.depth) : fallback(e, rows);
@@ -99,7 +118,7 @@ export function entryPlace(d: EntryDeps, group: () => string | undefined) {
     const i = rowOf(parent, e.group);
     const row = rows[i];
     if (row?.kind !== 'task') return fallback(e, rows);
-    return at(e.place === 'first' ? row.key : rows[subtreeEnd(rows, i)]?.key ?? null, row.depth + 1);
+    return at(e.place === 'first' ? row.key : (rows[subtreeEnd(rows, i)]?.key ?? null), row.depth + 1);
   }
 
   /** Where the entry row is drawn: after which row, and at what indent. */
@@ -121,10 +140,13 @@ export function entryPlace(d: EntryDeps, group: () => string | undefined) {
 }
 
 /** [CMD-27] [CMD-29] Where the entry row makes its task (core's `NewTaskAt`), first or last among its siblings where not below a task. */
-type EntryAt = Extract<NewTaskAt, { kind: 'below' }> | (Exclude<NewTaskAt, { kind: 'below' }> & { position: 'first' | 'last' });
+type EntryAt =
+  Extract<NewTaskAt, { kind: 'below' }> | (Exclude<NewTaskAt, { kind: 'below' }> & { position: 'first' | 'last' });
 
 /** [CMD-27] B-138: where Enter in the entry row makes its task, which `submit` runs and the summary line plans for: below a task, as a subtask, or at the top level. */
 export function entryAt(e: { parent: string | null; place: EntryPlace }): EntryAt {
   if (typeof e.place === 'object') return { kind: 'below', after: e.place.after };
-  return e.parent !== null ? { kind: 'subtask', parent: e.parent, position: e.place } : { kind: 'top', position: e.place };
+  return e.parent !== null
+    ? { kind: 'subtask', parent: e.parent, position: e.place }
+    : { kind: 'top', position: e.place };
 }

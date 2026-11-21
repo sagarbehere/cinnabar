@@ -54,7 +54,10 @@ const refusalOf = (state: Evolu.SyncState | null, name: string): unknown => {
   return tenant?.type === 'Refused' ? tenant.error : null;
 };
 
-export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvoluOptions & { memoryOnly?: boolean }): Promise<OpenedEvolu> {
+export async function openEvolu(
+  run: Evolu.DisposableRun<EvoluDeps>,
+  o: OpenEvoluOptions & { memoryOnly?: boolean },
+): Promise<OpenedEvolu> {
   const secret = o.mnemonic
     ? Evolu.mnemonicToOwnerSecret(Evolu.Mnemonic.orThrow(o.mnemonic))
     : Evolu.createOwnerSecret({ randomBytes: Evolu.createRandomBytes() });
@@ -68,20 +71,33 @@ export async function openEvolu(run: Evolu.DisposableRun<EvoluDeps>, o: OpenEvol
       appName: Evolu.AppName.orThrow(o.appName),
       appOwner,
       transports: [], // [SYNC-15] never Evolu's default relay; `syncThrough` names the device's own
-      indexes: (create) => INDEXES.map((i) => create(i.name).on(i.table).columns([...i.columns])), // ADR 178
+      indexes: (create) =>
+        INDEXES.map((i) =>
+          create(i.name)
+            .on(i.table)
+            .columns([...i.columns]),
+        ), // ADR 178
       ...(o.memoryOnly ? { memoryOnly: true } : {}),
     }),
   );
-  const refusal = { get: () => refusalOf(run.deps.syncState.get(), evolu.name), subscribe: (listener: () => void) => run.deps.syncState.subscribe(listener) };
+  const refusal = {
+    get: () => refusalOf(run.deps.syncState.get(), evolu.name),
+    subscribe: (listener: () => void) => run.deps.syncState.subscribe(listener),
+  };
   if (o.faults) stops.push(forwardRefusals(refusal, o.faults.onFault));
-  const { stopListening, ...storage } = createEvoluStorage(evolu, { errors: run.deps.evoluError, refusal }, run.deps.lockManager);
+  const { stopListening, ...storage } = createEvoluStorage(
+    evolu,
+    { errors: run.deps.evoluError, refusal },
+    run.deps.lockManager,
+  );
   stops.push(stopListening);
   return {
     ...storage,
     mnemonic: appOwner.mnemonic,
     accountId: appOwner.id,
     databaseName: evolu.name,
-    syncThrough: (relay) => (closing ? () => undefined : evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)])),
+    syncThrough: (relay) =>
+      closing ? () => undefined : evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)]),
     watchSyncStatus: (listener) => {
       if (closing) return () => undefined;
       const { syncState } = run.deps;

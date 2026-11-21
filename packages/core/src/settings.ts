@@ -1,6 +1,16 @@
 // Synced settings ([DATA-27]): preferences that change what filters mean on every device. Changing
 // one is an operation (`operations/settings.ts`, ADR 077).
-import { asPropId, BUILTIN_FIELDS, CHIP_FIELDS, DEFAULT_WEEK_START, INHERITABLE_FIELDS, isTimeOfDay, type ChipField, type InheritableField, type PropId } from '@cinnabar/filter';
+import {
+  asPropId,
+  BUILTIN_FIELDS,
+  CHIP_FIELDS,
+  DEFAULT_WEEK_START,
+  INHERITABLE_FIELDS,
+  isTimeOfDay,
+  type ChipField,
+  type InheritableField,
+  type PropId,
+} from '@cinnabar/filter';
 import { DEFAULT_TIME_FORMAT, TIME_FORMATS, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { settingId } from './ids';
@@ -29,22 +39,44 @@ interface SettingCodec<T extends string | number | boolean> {
   needs: string;
 }
 const isDay = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 7;
-const yesNo = (needs: string): SettingCodec<boolean> => ({ read: (v) => (typeof v === 'boolean' ? v : undefined), needs });
+const yesNo = (needs: string): SettingCodec<boolean> => ({
+  read: (v) => (typeof v === 'boolean' ? v : undefined),
+  needs,
+});
 /** The settings with a key of their own; each built-in field's inherited row is `inheritedKey(field)`, its chip row `chipKey(field)`. */
 const SETTINGS = {
-  [WEEK_START_SETTING]: { read: (v) => (isDay(v) ? v : undefined), needs: 'Week start is a day from 1 (Monday) to 7 (Sunday).' } satisfies SettingCodec<number>,
+  [WEEK_START_SETTING]: {
+    read: (v) => (isDay(v) ? v : undefined),
+    needs: 'Week start is a day from 1 (Monday) to 7 (Sunday).',
+  } satisfies SettingCodec<number>,
   // One naming no property this account has is no problem: `P` is then unbound, as after a deletion.
-  [P_PROPERTY_SETTING]: { read: (v) => (typeof v === 'string' ? v : undefined), needs: 'The property set with P is named by its id.' } satisfies SettingCodec<string>,
-  [TIME_FORMAT_SETTING]: { read: (v) => (TIME_FORMATS.find((f) => f === v)), needs: 'The time format is 24h or 12h.' } satisfies SettingCodec<TimeFormat>,
-  [MORNING_TIME_SETTING]: { read: (v) => (isTimeOfDay(v) ? v : undefined), needs: 'The morning summary’s time is a time of day, HH:MM.' } satisfies SettingCodec<string>,
+  [P_PROPERTY_SETTING]: {
+    read: (v) => (typeof v === 'string' ? v : undefined),
+    needs: 'The property set with P is named by its id.',
+  } satisfies SettingCodec<string>,
+  [TIME_FORMAT_SETTING]: {
+    read: (v) => TIME_FORMATS.find((f) => f === v),
+    needs: 'The time format is 24h or 12h.',
+  } satisfies SettingCodec<TimeFormat>,
+  [MORNING_TIME_SETTING]: {
+    read: (v) => (isTimeOfDay(v) ? v : undefined),
+    needs: 'The morning summary’s time is a time of day, HH:MM.',
+  } satisfies SettingCodec<string>,
 };
 type OwnKey = keyof typeof SETTINGS;
 /** The settings with a key of their own, from the catalogue (a test of every reader reads them, B-04). */
 export const OWN_SETTING_KEYS = Object.keys(SETTINGS) as OwnKey[]; // the catalogue's own keys
 /** A synced setting's key: one of `SETTINGS`, a built-in field's inherited row or chip row, or a view's mark that its chips had the dates added. */
-export type SettingKey = OwnKey | ReturnType<typeof inheritedKey> | ReturnType<typeof chipKey> | ReturnType<typeof chipDatesKey> | ReturnType<typeof workdayKey>;
+export type SettingKey =
+  | OwnKey
+  | ReturnType<typeof inheritedKey>
+  | ReturnType<typeof chipKey>
+  | ReturnType<typeof chipDatesKey>
+  | ReturnType<typeof workdayKey>;
 /** What a setting holds. */
-export type SettingValueOf<K extends SettingKey> = K extends OwnKey ? NonNullable<ReturnType<(typeof SETTINGS)[K]['read']>> : boolean;
+export type SettingValueOf<K extends SettingKey> = K extends OwnKey
+  ? NonNullable<ReturnType<(typeof SETTINGS)[K]['read']>>
+  : boolean;
 
 /** The reader of a stored setting `key`; none for a key this version doesn't know (no reader reads it). */
 function codecOf(key: string): SettingCodec<string | number | boolean> | undefined {
@@ -54,7 +86,9 @@ function codecOf(key: string): SettingCodec<string | number | boolean> | undefin
   const chip = CHIP_FIELDS.find((f) => chipKey(f.name) === key);
   if (chip) return yesNo(`Whether ${chip.name} is a default chip is yes or no.`);
   if (WEEKDAYS.some((d) => workdayKey(d) === key)) return yesNo('Whether a day is a workday is yes or no.');
-  return key.startsWith(CHIP_DATES_PREFIX) ? yesNo('Whether a view’s chips had the dates added is yes or no.') : undefined;
+  return key.startsWith(CHIP_DATES_PREFIX)
+    ? yesNo('Whether a view’s chips had the dates added is yes or no.')
+    : undefined;
 }
 
 /**
@@ -62,7 +96,11 @@ function codecOf(key: string): SettingCodec<string | number | boolean> | undefin
  * parse, or that its reader refuses (left by sync, an import or a newer version), reads as never
  * set, so the reader's default applies; the row is left as it is, and a warning names it.
  */
-function usable(ctx: CoreContext, key: string, stored: string | null | undefined): string | number | boolean | undefined {
+function usable(
+  ctx: CoreContext,
+  key: string,
+  stored: string | null | undefined,
+): string | number | boolean | undefined {
   if (stored == null) return undefined;
   let value: unknown;
   try {
@@ -73,12 +111,16 @@ function usable(ctx: CoreContext, key: string, stored: string | null | undefined
   }
   const codec = codecOf(key);
   const read = codec?.read(value);
-  if (codec && read === undefined) ctx.logger.warn(`setting ${key}: ${codec.needs} The stored value is left, and the default is used (ADR 124).`);
+  if (codec && read === undefined)
+    ctx.logger.warn(`setting ${key}: ${codec.needs} The stored value is left, and the default is used (ADR 124).`);
   return read;
 }
 
 /** A synced setting as this version can use it, or undefined when never set or not usable (ADR 124). */
-export async function readSetting<K extends SettingKey>(ctx: CoreContext, key: K): Promise<SettingValueOf<K> | undefined> {
+export async function readSetting<K extends SettingKey>(
+  ctx: CoreContext,
+  key: K,
+): Promise<SettingValueOf<K> | undefined> {
   const [row] = await ctx.storage.query<{ value: string | null }>({
     sql: `SELECT value FROM setting WHERE id = ? AND ${notDeleted()}`,
     params: [settingId(ctx, key)],
@@ -86,7 +128,12 @@ export async function readSetting<K extends SettingKey>(ctx: CoreContext, key: K
   return usable(ctx, key, row?.value) as SettingValueOf<K> | undefined; // the key's own reader read it
 }
 
-export async function setSettingTx<K extends SettingKey>(tx: Tx, ctx: CoreContext, key: K, value: SettingValueOf<K>): Promise<void> {
+export async function setSettingTx<K extends SettingKey>(
+  tx: Tx,
+  ctx: CoreContext,
+  key: K,
+  value: SettingValueOf<K>,
+): Promise<void> {
   await tx.upsert('setting', settingId(ctx, key), { key, value: JSON.stringify(value), ...revived('setting') });
 }
 
@@ -129,7 +176,10 @@ export async function inheritedFields(ctx: CoreContext): Promise<InheritableFiel
 }
 
 /** Several settings' rows in one read: each as this version can use it (`usable`), by key; one never set is absent. */
-async function readSettings(ctx: CoreContext, keys: readonly string[]): Promise<Map<string, string | number | boolean | undefined>> {
+async function readSettings(
+  ctx: CoreContext,
+  keys: readonly string[],
+): Promise<Map<string, string | number | boolean | undefined>> {
   const rows = await ctx.storage.query<{ key: string; value: string | null }>({
     sql: `SELECT key, value FROM setting WHERE id IN (${keys.map(() => '?').join(', ')}) AND ${notDeleted()}`,
     params: keys.map((k) => settingId(ctx, k)),
@@ -153,7 +203,8 @@ const CHIP_DATES_PREFIX = 'chips_dates_added:';
 /** [PROP-28] ADR 201 decision 2: a view's mark that its chosen list holds its dates as the person chose them: one row per view (R-374). */
 export const chipDatesKey = (viewId: string) => `${CHIP_DATES_PREFIX}${viewId}` as const;
 /** [PROP-28] Marks a view's list as read exactly, in the step that creates the view or saves its chips. */
-export const markChipDatesTx = (tx: Tx, ctx: CoreContext, viewId: string): Promise<void> => setSettingTx(tx, ctx, chipDatesKey(viewId), true);
+export const markChipDatesTx = (tx: Tx, ctx: CoreContext, viewId: string): Promise<void> =>
+  setSettingTx(tx, ctx, chipDatesKey(viewId), true);
 /** [PROP-28] Which of these views have their mark. */
 export async function viewsWithChipDates(ctx: CoreContext, viewIds: readonly string[]): Promise<Set<string>> {
   if (!viewIds.length) return new Set();
@@ -165,7 +216,10 @@ export async function viewsWithChipDates(ctx: CoreContext, viewIds: readonly str
 export const chipKey = (field: ChipField) => `chip:${field}` as const;
 /** [PROP-13] ADR 190: each chip-able built-in field and whether it is a default chip: its row, else the catalogue's default. */
 export async function builtinChipDefaults(ctx: CoreContext): Promise<{ field: ChipField; byDefault: boolean }[]> {
-  const stored = await readSettings(ctx, CHIP_FIELDS.map((f) => chipKey(f.name)));
+  const stored = await readSettings(
+    ctx,
+    CHIP_FIELDS.map((f) => chipKey(f.name)),
+  );
   return CHIP_FIELDS.map((f) => {
     const own = stored.get(chipKey(f.name)); // a yes/no, its codec's
     return { field: f.name, byDefault: typeof own === 'boolean' ? own : f.chip.byDefault };

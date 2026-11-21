@@ -13,8 +13,19 @@ describe('Inbox and Someday from the palette', () => {
     const pack = await t.task({ title: 'Pack', parentId: trip });
     const registry = createDefaultRegistry();
     const { ctx } = commandContext(t, { selection: [pack] });
-    const titles = (c: CommandContext) => registry.forPalette(c).map((x) => registry.titleOf(x.id, NOTHING_LOADED)).filter((x) => /^(Inbox|Someday):/.test(x));
-    expect(titles(ctx)).toEqual(['Inbox: yes', 'Inbox: no', 'Inbox: as parent', 'Someday: yes', 'Someday: no', 'Someday: as parent']);
+    const titles = (c: CommandContext) =>
+      registry
+        .forPalette(c)
+        .map((x) => registry.titleOf(x.id, NOTHING_LOADED))
+        .filter((x) => /^(Inbox|Someday):/.test(x));
+    expect(titles(ctx)).toEqual([
+      'Inbox: yes',
+      'Inbox: no',
+      'Inbox: as parent',
+      'Someday: yes',
+      'Someday: no',
+      'Someday: as parent',
+    ]);
     expect(titles({ ...ctx, selection: [] })).toEqual([]);
 
     const own = async () => (await readTask(t, pack)).someday__own;
@@ -34,14 +45,21 @@ describe('Inbox and Someday from the palette', () => {
     const registry = createDefaultRegistry();
     const { ctx } = commandContext(t, { selection: [await t.task({ title: 'Call' })] });
     const offered = (inboxSelected?: boolean) =>
-      registry.forPalette(inboxSelected === undefined ? ctx : { ...ctx, inboxSelected }).map((c) => c.id).filter((id) => id === 'task.markProcessed' || id === 'task.inboxNo');
+      registry
+        .forPalette(inboxSelected === undefined ? ctx : { ...ctx, inboxSelected })
+        .map((c) => c.id)
+        .filter((id) => id === 'task.markProcessed' || id === 'task.inboxNo');
     expect(offered(true)).toEqual(['task.markProcessed', 'task.inboxNo']);
     expect(offered(false)).toEqual(['task.inboxNo']);
     expect(offered()).toEqual(['task.markProcessed', 'task.inboxNo']); // unknown: the agent, or a task not loaded
   });
 
   it('[CMD-18] ADR 195: the selection is in the Inbox when one task’s effective inbox is yes; not, when every one is loaded and none is; else unknown', () => {
-    const rows = new Map([['a', { inbox: false }], ['b', { inbox: true }], ['c', { inbox: false }]]);
+    const rows = new Map([
+      ['a', { inbox: false }],
+      ['b', { inbox: true }],
+      ['c', { inbox: false }],
+    ]);
     const rowOf = (id: string) => rows.get(id);
     expect(selectionInInbox(['a', 'b'], rowOf)).toBe(true);
     expect(selectionInInbox(['a', 'c'], rowOf)).toBe(false);

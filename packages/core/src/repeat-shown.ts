@@ -16,7 +16,9 @@ type ViewRow = Readonly<Record<string, unknown>>;
 
 /** [DATA-57] [UI-103] Whether a `tasks_v` row is a series' own done occurrence: done, made by its move (a subtask's copy names the subtask in `copy_of`). */
 const isDoneOccurrence = (row: ViewRow): boolean =>
-  typeof row.repeat_of === 'string' && (row.copy_of === null || row.copy_of === undefined) && statusOf(row.status) === 'done';
+  typeof row.repeat_of === 'string' &&
+  (row.copy_of === null || row.copy_of === undefined) &&
+  statusOf(row.status) === 'done';
 
 /** [UI-103] The series a done occurrence came from, when the row holds no repeat of its own (a reopened copy may take one, D133): its pane's link, *Open its series*. */
 export const occurrenceSeries = (row: ViewRow): string | undefined =>
@@ -52,8 +54,15 @@ export interface RepeatRow {
   series: string | null;
 }
 
-const row = (text: string, o: Partial<Omit<RepeatRow, 'text'>> = {}): RepeatRow =>
-  ({ text, empty: false, note: null, picks: true, unreadable: false, series: null, ...o });
+const row = (text: string, o: Partial<Omit<RepeatRow, 'text'>> = {}): RepeatRow => ({
+  text,
+  empty: false,
+  note: null,
+  picks: true,
+  unreadable: false,
+  series: null,
+  ...o,
+});
 
 /**
  * [UI-51] The several-tasks pane's Repeat row: the repeat they share, "None", or "Mixed" (`selectionSummary`'s `repeat`);
@@ -74,12 +83,23 @@ const UNREADABLE = 'This repeat can’t be read';
  * [UI-103] The Repeat row of a task's `tasks_v` row, its dates as of the clock's today, a series' title from `seriesTitle`
  * (undefined: not live); it opens the picker while *Repeat…* is offered for the task (`picks`, the registry's answer, R-425).
  */
-export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'>; seriesTitle: (id: string) => string | undefined; picks: boolean; workdays: Weekdays }): RepeatRow {
+export function repeatRow(
+  task: ViewRow,
+  o: {
+    clock: Pick<Clock, 'now' | 'today'>;
+    seriesTitle: (id: string) => string | undefined;
+    picks: boolean;
+    workdays: Weekdays;
+  },
+): RepeatRow {
   const done = statusOf(task.status) === 'done';
   const series = occurrenceSeries(task);
   if (series !== undefined) {
     const title = o.seriesTitle(series);
-    return row(title === undefined ? 'Done occurrence of a repeating task' : `Done occurrence of ${quotedTitle(title)}`, { picks: false, series: title === undefined ? null : series });
+    return row(
+      title === undefined ? 'Done occurrence of a repeating task' : `Done occurrence of ${quotedTitle(title)}`,
+      { picks: false, series: title === undefined ? null : series },
+    );
   }
   const state = seriesState(subjectOfView(task), o.clock);
   const { picks } = o;
@@ -88,6 +108,10 @@ export function repeatRow(task: ViewRow, o: { clock: Pick<Clock, 'now' | 'today'
   const text = repeatLabel(formatRepeat(state.repeat, o.workdays));
   if (done) return row(text, { picks, note: state.kind === 'last' ? 'Ended' : 'Done · repeats again if reopened' });
   if (state.kind === 'last') return row(text, { note: 'This is the last one', picks });
-  if (state.kind === 'inert') return row(text, { note: `Set a ${builtinName(ANCHOR_FIELD[state.repeat.anchor]).toLowerCase()} of its own to repeat`, picks });
+  if (state.kind === 'inert')
+    return row(text, {
+      note: `Set a ${builtinName(ANCHOR_FIELD[state.repeat.anchor]).toLowerCase()} of its own to repeat`,
+      picks,
+    });
   return row(text, { note: `Next after this: ${formatDayDate(state.next, o.clock.today())}`, picks });
 }

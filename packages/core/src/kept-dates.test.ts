@@ -4,7 +4,15 @@ import { builtinViewId, settingId } from './ids';
 import { maintenance } from './maintenance';
 import { createView, updateView } from './operations/views';
 import { chipDatesKey, viewsWithChipDates } from './settings';
-import { addMockProperties, createTestCore, renamedKey, runOp, storedRows, writtenElsewhere, type TestCore } from './testing';
+import {
+  addMockProperties,
+  createTestCore,
+  renamedKey,
+  runOp,
+  storedRows,
+  writtenElsewhere,
+  type TestCore,
+} from './testing';
 import { getView, loadViews, seedNewAccount } from './views';
 
 // [PROP-28] ADR 201 decision 2, as amended: a chosen list from before the dates were chips reads with Due date and Deadline;
@@ -45,7 +53,10 @@ describe('the dates kept on chosen lists (ADR 201 decision 2)', () => {
     expect(await marked(today)).toBe(true);
     const [mark] = await storedRows(t, 'setting', { id: settingId(t.ctx, chipDatesKey(today)) });
     expect(mark).toMatchObject({ key: chipDatesKey(today), value: 'true' });
-    await runOp(t, updateView, { id: today, view: asChanged({ chips: 'chosen' as const, chip_props: ['notes', 'deadline'] }) });
+    await runOp(t, updateView, {
+      id: today,
+      view: asChanged({ chips: 'chosen' as const, chip_props: ['notes', 'deadline'] }),
+    });
     expect((await getView(t.ctx, today)).chip_props).toEqual(['notes', 'deadline']);
   });
 
@@ -53,7 +64,13 @@ describe('the dates kept on chosen lists (ADR 201 decision 2)', () => {
     const today = await olderChosen('today', ['notes']);
     await runOp(t, updateView, { id: today, view: asChanged({ name: 'My day' }) });
     expect([await stored(today), await marked(today)]).toEqual([JSON.stringify(['notes']), false]);
-    const made = await runOp(t, createView, { name: 'Calls', filter: { all: [] }, chips: 'chosen', chip_props: ['notes'], pinned: true });
+    const made = await runOp(t, createView, {
+      name: 'Calls',
+      filter: { all: [] },
+      chips: 'chosen',
+      chip_props: ['notes'],
+      pinned: true,
+    });
     expect(await marked(made)).toBe(true);
     expect((await getView(t.ctx, made)).chip_props).toEqual(['notes']);
   });
@@ -84,7 +101,10 @@ describe('the dates kept on chosen lists (ADR 201 decision 2)', () => {
     const before = await storedRows(t, 'view');
     await maintenance(t.ctx);
     expect(await storedRows(t, 'view')).toEqual(before);
-    await writtenElsewhere(t, 'setting', settingId(t.ctx, chipDatesKey(today)), { key: chipDatesKey(today), value: 'true' }); // the mark arrives
+    await writtenElsewhere(t, 'setting', settingId(t.ctx, chipDatesKey(today)), {
+      key: chipDatesKey(today),
+      value: 'true',
+    }); // the mark arrives
     expect((await getView(t.ctx, today)).chip_props).toEqual(['notes']);
   });
 });

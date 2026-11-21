@@ -8,8 +8,13 @@ defineProps<{ expanded: boolean; label: string; row: string }>();
 
 <template>
   <CommandButton
-    :command="expanded ? 'tree.collapse' : 'tree.expand'" :label="expanded ? 'Collapse' : 'Expand'" :row="row"
-    tabindex="-1" class="chevron bare-button" :aria-label="label" @click.stop
+    :command="expanded ? 'tree.collapse' : 'tree.expand'"
+    :label="expanded ? 'Collapse' : 'Expand'"
+    :row="row"
+    tabindex="-1"
+    class="chevron bare-button"
+    :aria-label="label"
+    @click.stop
   >
     <Icon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="12" :stroke="2.25" />
   </CommandButton>

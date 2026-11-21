@@ -33,15 +33,24 @@ export function viewSections<V extends Placed>(views: readonly V[], groups: read
   const builtin = sorted.filter((v) => v.is_builtin);
   const yours = sorted.filter((v) => !v.is_builtin);
   const known = new Set(groups.map((g) => g.id));
-  const sections: ViewSection<V>[] = [...groups].sort(compareOrder).map((g) => ({ group: g.id, name: g.name, views: yours.filter((v) => v.sidebar_group_id === g.id) }));
-  sections.push({ group: null, name: SAVED_VIEWS, views: yours.filter((v) => v.sidebar_group_id === null || !known.has(v.sidebar_group_id)) });
+  const sections: ViewSection<V>[] = [...groups]
+    .sort(compareOrder)
+    .map((g) => ({ group: g.id, name: g.name, views: yours.filter((v) => v.sidebar_group_id === g.id) }));
+  sections.push({
+    group: null,
+    name: SAVED_VIEWS,
+    views: yours.filter((v) => v.sidebar_group_id === null || !known.has(v.sidebar_group_id)),
+  });
   const shown = sections.filter((s) => s.views.length > 0);
   return { builtin, sections: shown, inOrder: [...builtin, ...shown.flatMap((s) => s.views)] };
 }
 
 /** [CMD-45] The sidebar: the pinned views, laid out as it shows them ([VIEW-16]). */
 export function sidebarOrder<V extends Placed>(views: readonly V[], groups: readonly Group[]): ViewLayout<V> {
-  return viewSections(views.filter((v) => v.pinned), groups);
+  return viewSections(
+    views.filter((v) => v.pinned),
+    groups,
+  );
 }
 
 /** [CMD-45] A view's ⌘ number in the sidebar (1–9), or none: past the ninth, or not in the sidebar. */
@@ -54,7 +63,10 @@ export function jumpNumber(sidebar: ViewLayout<Pick<View, 'id'>>, id: string): n
  * [UI-58] Where a view sits, for Settings → Views: "in the “Home” group · ⌘8", "in Saved views";
  * a built-in view only by its key ("⌘3"), or nothing. `key` is the view's ⌘ number as shown.
  */
-export function viewPlaceText(place: 'builtin' | Pick<ViewSection<unknown>, 'group' | 'name'>, key: string | undefined): string | undefined {
+export function viewPlaceText(
+  place: 'builtin' | Pick<ViewSection<unknown>, 'group' | 'name'>,
+  key: string | undefined,
+): string | undefined {
   if (place === 'builtin') return key;
   const where = place.group === null ? `in ${place.name}` : `in the “${place.name}” group`;
   return key ? `${where} · ${key}` : where;

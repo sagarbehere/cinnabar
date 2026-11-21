@@ -1,8 +1,32 @@
 // Reading: property definitions, filter contexts and tasks_v queries; a view's outline is `outline.ts`.
 import { builtinChips, type BuiltinChip } from './builtin-chips';
 import {
-  asPropId, asPropKey, compileFilter, DATE_GROUPS, hasRawSql, isRecord, type PropId, YES_NO_FIELDS, INHERITABLE_FIELDS, type InheritableField, keyProblem, MATCH_ALL, ownColumn, parentColumn, STAMPED_FIELDS, tasksViewColumns, TEXT_STORED_FIELDS,
-  type CompileContext, type Filter, type FilterProperty, type InvertContext, type SchemaContext, type TaskRow, type TextStoredField, type YesNoField, type StampedField,
+  asPropId,
+  asPropKey,
+  compileFilter,
+  DATE_GROUPS,
+  hasRawSql,
+  isRecord,
+  type PropId,
+  YES_NO_FIELDS,
+  INHERITABLE_FIELDS,
+  type InheritableField,
+  keyProblem,
+  MATCH_ALL,
+  ownColumn,
+  parentColumn,
+  STAMPED_FIELDS,
+  tasksViewColumns,
+  TEXT_STORED_FIELDS,
+  type CompileContext,
+  type Filter,
+  type FilterProperty,
+  type InvertContext,
+  type SchemaContext,
+  type TaskRow,
+  type TextStoredField,
+  type YesNoField,
+  type StampedField,
 } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import { inChunks } from './chunks';
@@ -40,7 +64,8 @@ export interface PropertyDef extends FilterProperty {
 }
 
 /** A JSON column of `tasks_v`, which the projection builds itself (R-10). A stored column goes through `parsedJson`, which tolerates text that isn't JSON (ADR 124). */
-export const decodeJson = <T>(v: unknown, fallback: T): T => (typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback);
+export const decodeJson = <T>(v: unknown, fallback: T): T =>
+  typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback;
 
 /** The live properties readers see: for a key several share, the lowest id's ([DATA-39]). */
 export async function loadProperties(ctx: CoreContext): Promise<PropertyDef[]> {
@@ -75,14 +100,17 @@ const isOption = (o: unknown): o is SelectOptionDef =>
  */
 export function readOptions(raw: string): { value: SelectOptionDef[] } | { problem: string } {
   const read = parsedJson(raw);
-  return read && Array.isArray(read.value) && read.value.every(isOption) ? { value: read.value } : { problem: unreadableText('options', 'many') };
+  return read && Array.isArray(read.value) && read.value.every(isOption)
+    ? { value: read.value }
+    : { problem: unreadableText('options', 'many') };
 }
 
 /** ADR 124 decision 7: options its readers can't take read as none, and the property says why; a default value that isn't JSON reads as none (nothing reads it yet, so nothing to mark). */
 function decodeProperty(r: Row): PropertyDef {
   const stored = r.options;
   const options = typeof stored === 'string' && stored !== '' ? readOptions(stored) : { value: [] };
-  const fallback = typeof r.default_value === 'string' && r.default_value !== '' ? parsedJson(r.default_value) : { value: null };
+  const fallback =
+    typeof r.default_value === 'string' && r.default_value !== '' ? parsedJson(r.default_value) : { value: null };
   const unreadable = 'problem' in options ? options.problem : null;
   return {
     id: asPropId(r.id as string),
@@ -168,10 +196,17 @@ export function schemaAt(schema: Schema, clock: Clock): Schema {
 export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const { properties, flagged, hidden } = await schemaProperties(ctx);
   // One scan of every task row (R-09c): the states read every row; titles, ancestors and what each passes down the live ones.
-  const rows = await ctx.storage.query<TaskScan>({ sql: `SELECT id, title, parent_id, status, isDeleted, purged_at, ${[...INHERITABLE_FIELDS, ...FIXED_GROUP_COLUMNS].join(', ')} FROM task`, params: [] });
+  const rows = await ctx.storage.query<TaskScan>({
+    sql: `SELECT id, title, parent_id, status, isDeleted, purged_at, ${[...INHERITABLE_FIELDS, ...FIXED_GROUP_COLUMNS].join(', ')} FROM task`,
+    params: [],
+  });
   const live = rows.filter((t) => lifecycleOf(t) === 'live');
   const titleOf = new Map(live.map((t) => [t.id, storedTitle(t.title)]));
-  const byTitle = groupBy(live, (t) => titleOf.get(t.id) ?? '', (t) => t.id);
+  const byTitle = groupBy(
+    live,
+    (t) => titleOf.get(t.id) ?? '',
+    (t) => t.id,
+  );
   const filter: SchemaContext = {
     properties, // PropertyDef is a FilterProperty (R-07)
     tasks: { idsByTitle: (t) => byTitle.get(t) ?? [], titleOf: (id) => titleOf.get(id) },
@@ -181,13 +216,27 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const states = new Map(
     rows.map((t) => {
       const lifecycle = lifecycleOf(t);
-      return [t.id, { title: storedTitle(t.title), state: (lifecycle !== 'live' ? lifecycle : statusOf(t.status)) as TaskState }];
+      return [
+        t.id,
+        { title: storedTitle(t.title), state: (lifecycle !== 'live' ? lifecycle : statusOf(t.status)) as TaskState },
+      ];
     }),
   );
   const inherited = await inheritedFields(ctx);
   const passed = await inheritedUnderOf(ctx, { live, ancestors, inherited, properties }); // ADR 158
   return {
-    properties, flagged, hidden, inherited, builtinChips: await builtinChips(ctx), pBinding: await readPBinding(ctx), timeFormat: await timeFormat(ctx), morningTime: await morningTime(ctx), workdays: await workdays(ctx), filter, compile, invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed, instantIn: writtenInstant },
+    properties,
+    flagged,
+    hidden,
+    inherited,
+    builtinChips: await builtinChips(ctx),
+    pBinding: await readPBinding(ctx),
+    timeFormat: await timeFormat(ctx),
+    morningTime: await morningTime(ctx),
+    workdays: await workdays(ctx),
+    filter,
+    compile,
+    invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed, instantIn: writtenInstant },
     taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }
@@ -199,28 +248,48 @@ const FIXED_GROUP_COLUMNS = FIXED_FIELDS.flatMap((f) => {
 });
 
 /** What `loadSchema` reads of each task row. */
-type TaskScan = { id: string; title: SqlValue; parent_id: string | null; status: string | null; isDeleted: number | null; purged_at: string | null } & Record<InheritableField, SqlValue>;
+type TaskScan = {
+  id: string;
+  title: SqlValue;
+  parent_id: string | null;
+  status: string | null;
+  isDeleted: number | null;
+  purged_at: string | null;
+} & Record<InheritableField, SqlValue>;
 
 /** Every live property in Settings order, flagged ones included ([PROP-22]): for what must be unique ([DATA-11]), a rename, and Settings. */
 export const allProperties = (schema: Schema): (PropertyDef & { problem?: string })[] =>
   [...schema.properties, ...schema.flagged].sort(compareOrder);
 
 /** Properties to look one up in: a schema, or a list of its properties (a row edit's, `P`'s). */
-type PropertyList = { properties: readonly PropertyDef[]; flagged?: readonly PropertyDef[]; hidden?: readonly PropertyDef[] };
+type PropertyList = {
+  properties: readonly PropertyDef[];
+  flagged?: readonly PropertyDef[];
+  hidden?: readonly PropertyDef[];
+};
 
 /**
  * The property with this key, or undefined: for a reader that tolerates one gone or renamed (R-136). `flagged`:
  * whether one whose key the app reserves counts ([PROP-22]); each caller says, as for `propertyByKey`.
  */
-export const findPropertyByKey = <P extends { key: string } = PropertyDef>(list: { properties: readonly P[]; flagged?: readonly P[] }, key: string, o: { flagged: boolean }): P | undefined =>
-  [...list.properties, ...(o.flagged ? list.flagged ?? [] : [])].find((x) => x.key === key); // any shape with a key (R-236: a view's chips' narrow one)
+export const findPropertyByKey = <P extends { key: string } = PropertyDef>(
+  list: { properties: readonly P[]; flagged?: readonly P[] },
+  key: string,
+  o: { flagged: boolean },
+): P | undefined => [...list.properties, ...(o.flagged ? (list.flagged ?? []) : [])].find((x) => x.key === key); // any shape with a key (R-236: a view's chips' narrow one)
 
 /**
  * The property with this id, or undefined (R-136): plain text is enough, so a cursor's or a pick's text resolves
  * to a property without a cast. `flagged` ([PROP-22]) and `hidden` ([DATA-39]'s twins, Q69) as `propertyById`.
  */
-export const findProperty = (list: PropertyList, id: string, o: { flagged: boolean; hidden: boolean }): PropertyDef | undefined =>
-  [...list.properties, ...(o.flagged ? list.flagged ?? [] : []), ...(o.hidden ? list.hidden ?? [] : [])].find((x) => x.id === id);
+export const findProperty = (
+  list: PropertyList,
+  id: string,
+  o: { flagged: boolean; hidden: boolean },
+): PropertyDef | undefined =>
+  [...list.properties, ...(o.flagged ? (list.flagged ?? []) : []), ...(o.hidden ? (list.hidden ?? []) : [])].find(
+    (x) => x.id === id,
+  );
 
 /**
  * The property with this key, for what a person types (a filter, quick entry, the agent's `props`; ADR
@@ -238,7 +307,11 @@ export const propertyByKey = (schema: Schema, key: string, o: { flagged: boolean
  * whether a [DATA-39] twin, hidden until the repair, counts (a value set on the property picked, Q69). Each caller says
  * when it differs from a definition's command, which takes either flagged but no hidden twin. Throws when there is none.
  */
-export const propertyById = (schema: Schema, id: PropId, o: { flagged: boolean; hidden: boolean } = { flagged: true, hidden: false }) => {
+export const propertyById = (
+  schema: Schema,
+  id: PropId,
+  o: { flagged: boolean; hidden: boolean } = { flagged: true, hidden: false },
+) => {
   const p = findProperty(schema, id, o);
   if (!p) throw new CoreError('That property doesn’t exist.');
   return p;
@@ -253,7 +326,11 @@ export const withTasksView = (ctx: CoreContext, schema: Schema) =>
  * its cost is theirs, not the account's. The ids go as one JSON parameter (`params`, bound before any other), so a long
  * list meets no limit on parameters.
  */
-const withTasksViewOf = (ctx: CoreContext, schema: Schema, ids: readonly string[]): { sql: string; params: SqlValue[] } => ({
+const withTasksViewOf = (
+  ctx: CoreContext,
+  schema: Schema,
+  ids: readonly string[],
+): { sql: string; params: SqlValue[] } => ({
   sql: `WITH RECURSIVE ${tasksViewCtes(schema.properties, { inherited: schema.inherited, columns: ctx.storage.columns, forIds: true })}`,
   params: [JSON.stringify(ids)],
 });
@@ -293,11 +370,13 @@ export function tasksViewFor(ctx: CoreContext, schema: Schema, filter: Filter, i
  * stored as text (`TEXT_STORED_FIELDS`) is text or null, the title and the stamped times (`STAMPED_FIELDS`) text; a property's value stays `unknown`, by its key.
  * What is stored is read tolerantly (lesson 6): text that isn't text reads as none.
  */
-export type DecodedTask = TaskRow & Record<TextStoredField, string | null> & Record<StampedField, string> & {
-  title: string;
-  tags: readonly string[];
-  open_descendant_count?: number;
-} & Record<YesNoField, boolean>;
+export type DecodedTask = TaskRow &
+  Record<TextStoredField, string | null> &
+  Record<StampedField, string> & {
+    title: string;
+    tags: readonly string[];
+    open_descendant_count?: number;
+  } & Record<YesNoField, boolean>;
 
 /** A stored text, or null when what is stored isn't text. */
 export const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
@@ -342,7 +421,8 @@ export interface TaskQuery {
 }
 
 /** ` AND id IN (…)` for a query restricted to these ids (none: no restriction; an empty list: nothing). */
-const idsIn = (ids: readonly string[] | undefined): string => (ids ? ` AND id IN (${ids.map(() => '?').join(', ') || 'NULL'})` : '');
+const idsIn = (ids: readonly string[] | undefined): string =>
+  ids ? ` AND id IN (${ids.map(() => '?').join(', ') || 'NULL'})` : '';
 
 /**
  * [UI-10] [TREE-11] `open_below(root, id)`: the live open tasks below each root (`roots`, a condition on `task`), at
@@ -377,8 +457,12 @@ export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery 
  * match (measured on Evolu, 20,000 tasks: 13.9 ms, against 11.7 ms with the old cap of 5,000).
  */
 export const paletteTasks = async (ctx: CoreContext): Promise<{ id: string; title: string }[]> =>
-  (await ctx.storage.query<{ id: string; title: SqlValue }>({ sql: `SELECT id, title FROM task WHERE ${taskIs('live')} ORDER BY title`, params: [] }))
-    .map((r) => ({ id: r.id, title: storedTitle(r.title) }));
+  (
+    await ctx.storage.query<{ id: string; title: SqlValue }>({
+      sql: `SELECT id, title FROM task WHERE ${taskIs('live')} ORDER BY title`,
+      params: [],
+    })
+  ).map((r) => ({ id: r.id, title: storedTitle(r.title) }));
 
 /**
  * [CMD-11] Move to…'s tasks: every open task, by id and title, in the outline's order: each followed by its open subtasks,
@@ -387,10 +471,19 @@ export const paletteTasks = async (ctx: CoreContext): Promise<{ id: string; titl
  * tasks a few ms against `queryTasks`' 310 ms (in Node; 565–740 ms of the main thread in Chromium 4 times slower, ADR 186).
  */
 export async function openTaskTitles(ctx: CoreContext): Promise<{ id: string; title: string }[]> {
-  const rows = await ctx.storage.query<{ id: string; title: SqlValue; parent_id: string | null; order_key: string; open: number }>({
-    sql: `SELECT id, title, parent_id, order_key, ${statusIs('open')} AS open FROM task WHERE ${taskIs('live')}`, params: [],
+  const rows = await ctx.storage.query<{
+    id: string;
+    title: SqlValue;
+    parent_id: string | null;
+    order_key: string;
+    open: number;
+  }>({
+    sql: `SELECT id, title, parent_id, order_key, ${statusIs('open')} AS open FROM task WHERE ${taskIs('live')}`,
+    params: [],
   });
-  return inTreeOrder(rows, () => compareOrder).filter(({ row }) => row.open).map(({ row }) => ({ id: row.id, title: storedTitle(row.title) }));
+  return inTreeOrder(rows, () => compareOrder)
+    .filter(({ row }) => row.open)
+    .map(({ row }) => ({ id: row.id, title: storedTitle(row.title) }));
 }
 
 export async function getTask(ctx: CoreContext, schema: Schema, id: string): Promise<DecodedTask | undefined> {
@@ -403,11 +496,13 @@ export async function getTask(ctx: CoreContext, schema: Schema, id: string): Pro
  * (review F2 of acd753d: Move to… on many selected tasks walked once per task). A root below another root is listed.
  */
 export async function descendantsOfAll(ctx: CoreContext, ids: readonly string[]): Promise<string[]> {
-  const rows = await inChunks(ids, (chunk, marks) => ctx.storage.query<{ id: string }>({
-    sql: `WITH RECURSIVE ${walkDown('sub', `SELECT id AS root, id FROM task WHERE id IN (${marks})`, taskIs('live', 'c'))}
+  const rows = await inChunks(ids, (chunk, marks) =>
+    ctx.storage.query<{ id: string }>({
+      sql: `WITH RECURSIVE ${walkDown('sub', `SELECT id AS root, id FROM task WHERE id IN (${marks})`, taskIs('live', 'c'))}
           SELECT DISTINCT id FROM sub WHERE id <> root`,
-    params: chunk,
-  }));
+      params: chunk,
+    }),
+  );
   return [...new Set(rows.map((r) => r.id))];
 }
 

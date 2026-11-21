@@ -84,7 +84,9 @@ describe('the phone’s stack (ADR 172)', () => {
     await store.run('app.back');
     await store.idle();
     held = true;
-    store.settings.actions.select(store.state.settings.selectedProperty ?? store.settings.editableProperties.value[0]!.id); // a property of yours, the same way
+    store.settings.actions.select(
+      store.state.settings.selectedProperty ?? store.settings.editableProperties.value[0]!.id,
+    ); // a property of yours, the same way
     await new Promise((r) => setTimeout(r, 0));
     expect(store.state.settings.phoneScreen).toBe('section');
     paint();
@@ -177,7 +179,11 @@ describe('the phone’s stack (ADR 172)', () => {
     const calls: string[] = [];
     const { store } = await createTestStore({
       arrangement: { phone: () => true, follow: () => undefined },
-      history: { ...memory.host, push: (depth) => (calls.push(`push ${depth}`), memory.host.push(depth)), go: (delta) => (calls.push(`go ${delta}`), memory.host.go(delta)) },
+      history: {
+        ...memory.host,
+        push: (depth) => (calls.push(`push ${depth}`), memory.host.push(depth)),
+        go: (delta) => (calls.push(`go ${delta}`), memory.host.go(delta)),
+      },
       painted: async () => void calls.push('painted'),
     });
     await store.run('view.showViews');
@@ -255,14 +261,25 @@ describe('the phone’s stack (ADR 172)', () => {
   });
 
   it('[UI-83] on the views screen, no command’s key acts on the list not shown: every key the registry binds (R-253)', async () => {
-    const { store, core, ids } = await inboxWith(['Plan trip', 'Book hotel'], { arrangement: { phone: () => true, follow: () => undefined } });
+    const { store, core, ids } = await inboxWith(['Plan trip', 'Book hotel'], {
+      arrangement: { phone: () => true, follow: () => undefined },
+    });
     await store.run('selection.all');
     const before = await Promise.all(ids.map((id) => readTask(core, id)));
-    const keys = [...new Set(createDefaultRegistry().all().flatMap((c) => (c.keys ?? []).map((k) => k.keys)))];
+    const keys = [
+      ...new Set(
+        createDefaultRegistry()
+          .all()
+          .flatMap((c) => (c.keys ?? []).map((k) => k.keys)),
+      ),
+    ];
     expect(keys.length).toBeGreaterThan(30);
     await store.run('view.showViews');
     // [CMD-51] the list's own moves (the registry's `selection.*` and `tree.*`, and Space's pane) are the page's there: they scroll the views
-    const listKeys = createDefaultRegistry().all().filter((c) => /^(selection|tree)\./.test(c.id) || c.id === 'detail.open').flatMap((c) => (c.keys ?? []).map((k) => k.keys));
+    const listKeys = createDefaultRegistry()
+      .all()
+      .filter((c) => /^(selection|tree)\./.test(c.id) || c.id === 'detail.open')
+      .flatMap((c) => (c.keys ?? []).map((k) => k.keys));
     expect(listKeys.length).toBeGreaterThan(6);
     for (const key of listKeys) expect(store.takesKey(key), key).toBe(false);
     for (const key of keys) {
@@ -274,12 +291,16 @@ describe('the phone’s stack (ADR 172)', () => {
   });
 
   it('[UI-83] on the views screen, no command the palette offers acts on the list not shown: every one it offers, picked (R-253, review F1 of 22c1d5a)', async () => {
-    const { store, core, ids } = await inboxWith(['Plan trip', 'Book hotel'], { arrangement: { phone: () => true, follow: () => undefined } });
+    const { store, core, ids } = await inboxWith(['Plan trip', 'Book hotel'], {
+      arrangement: { phone: () => true, follow: () => undefined },
+    });
     await store.run('selection.all');
     const before = await Promise.all(ids.map((id) => readTask(core, id)));
     await store.run('view.showViews');
     await store.run('palette.open');
-    const offered = store.pickerProps()!.items.flatMap((i) => ('pick' in i && i.pick.kind === 'command' ? [i.pick.id] : []));
+    const offered = store
+      .pickerProps()!
+      .items.flatMap((i) => ('pick' in i && i.pick.kind === 'command' ? [i.pick.id] : []));
     expect(offered.length).toBeGreaterThan(10);
     for (const id of offered) {
       for (let i = 0; i < 3; i++) await store.runKey('Escape'); // whatever the last one opened

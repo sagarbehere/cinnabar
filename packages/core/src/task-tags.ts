@@ -84,12 +84,25 @@ export async function setTagsTx(tx: Tx, ctx: CoreContext, taskId: string, tags: 
 
 /** The tags of each of `ids` (live or not), by task, in order: one query per `IN_CHUNK` (B-85), not `tagsOf` per task. */
 export async function tagsOfAll(ctx: CoreContext, ids: readonly string[]): Promise<Map<string, string[]>> {
-  const rows = await inChunks(ids, (chunk, marks) => ctx.storage.query<{ task_id: string; tag: string }>({ sql: `SELECT task_id, tag FROM task_tag WHERE task_id IN (${marks}) AND ${notDeleted()} ORDER BY task_id, tag`, params: chunk }));
-  return groupBy(rows, (r) => r.task_id, (r) => r.tag);
+  const rows = await inChunks(ids, (chunk, marks) =>
+    ctx.storage.query<{ task_id: string; tag: string }>({
+      sql: `SELECT task_id, tag FROM task_tag WHERE task_id IN (${marks}) AND ${notDeleted()} ORDER BY task_id, tag`,
+      params: chunk,
+    }),
+  );
+  return groupBy(
+    rows,
+    (r) => r.task_id,
+    (r) => r.tag,
+  );
 }
 
 /** A task's tag rows taken from `from` (what it holds, as read) to `to`: only the rows that differ are written, and the task signed when one is; [DATA-63] a tag added is a decision. */
-export async function writeTagsTx(tx: Tx, ctx: CoreContext, w: { taskId: string; from: readonly string[]; to: readonly string[] }): Promise<void> {
+export async function writeTagsTx(
+  tx: Tx,
+  ctx: CoreContext,
+  w: { taskId: string; from: readonly string[]; to: readonly string[] },
+): Promise<void> {
   const next = new Set(w.to.map(normalizeTagOrThrow));
   const current = new Set(w.from);
   const before = tx.writes;

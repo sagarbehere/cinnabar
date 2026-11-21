@@ -7,10 +7,16 @@ import { changeOverLimit, MAX_CHANGE_BYTES } from './evolu/size';
 export type ColumnType = 'text' | 'integer' | 'real' | 'json' | 'boolean';
 
 /** What both adapters declare as their own columns (Evolu's names, which the stand-in copies; ADR 057). */
-const STORAGE_COLUMNS: StorageColumns = { localOnly: ['ownerId'], managed: ['createdAt', 'updatedAt', 'ownerId'], created: 'createdAt', changed: 'updatedAt' };
+const STORAGE_COLUMNS: StorageColumns = {
+  localOnly: ['ownerId'],
+  managed: ['createdAt', 'updatedAt', 'ownerId'],
+  created: 'createdAt',
+  changed: 'updatedAt',
+};
 
 /** Whether a column holds JSON text, so a caller compares its values parsed, never as text (ADR 126). */
-const isJsonColumn = (table: TableName, column: string): boolean => (SCHEMA[table] as Record<string, ColumnType | undefined>)[column] === 'json';
+const isJsonColumn = (table: TableName, column: string): boolean =>
+  (SCHEMA[table] as Record<string, ColumnType | undefined>)[column] === 'json';
 
 /** What both adapters tell core about their storage, from this schema: their own columns (ADR 057), and the JSON ones (ADR 126). */
 export const STORAGE_FACTS = { columns: STORAGE_COLUMNS, isJson: isJsonColumn };
@@ -110,7 +116,13 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
   },
 };
 
-const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', integer: 'INTEGER', real: 'REAL', json: 'TEXT', boolean: 'INTEGER' };
+const SQL_TYPE: Record<ColumnType, string> = {
+  text: 'TEXT',
+  integer: 'INTEGER',
+  real: 'REAL',
+  json: 'TEXT',
+  boolean: 'INTEGER',
+};
 
 /**
  * Checks a whole mutation before any of it is written, on every adapter (ADR 049, [SYNC-02]):
@@ -120,12 +132,17 @@ const SQL_TYPE: Record<ColumnType, string> = { text: 'TEXT', integer: 'INTEGER',
  */
 export function checkMutation(ops: readonly MutationOp[]): void {
   // Unknown columns first: a file from a newer version should say so ([EXP-08]), whatever its values.
-  const unknown = ops.flatMap((op) => Object.keys(op.values).filter((c) => c !== 'id' && c !== 'isDeleted' && !(c in SCHEMA[op.table])).map((c) => `${op.table}.${c}`));
+  const unknown = ops.flatMap((op) =>
+    Object.keys(op.values)
+      .filter((c) => c !== 'id' && c !== 'isDeleted' && !(c in SCHEMA[op.table]))
+      .map((c) => `${op.table}.${c}`),
+  );
   if (unknown.length) throw new UnknownColumnError([...new Set(unknown)]);
   for (const op of ops) {
     for (const [c, v] of Object.entries(op.values)) {
       const storable = v === null || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
-      if (!storable) throw new Error(`${op.table}.${c}: storage can’t store ${typeof v === 'number' ? String(v) : typeof v}`);
+      if (!storable)
+        throw new Error(`${op.table}.${c}: storage can’t store ${typeof v === 'number' ? String(v) : typeof v}`);
     }
   }
   for (const op of ops) {
@@ -146,7 +163,10 @@ export function createTablesSql(): string {
     ];
     return `CREATE TABLE IF NOT EXISTS ${table} (${cols.join(', ')});`;
   });
-  return [...tables, ...INDEXES.map((i) => `CREATE INDEX IF NOT EXISTS ${i.name} ON ${i.table} (${i.columns.join(', ')});`)].join('\n');
+  return [
+    ...tables,
+    ...INDEXES.map((i) => `CREATE INDEX IF NOT EXISTS ${i.name} ON ${i.table} (${i.columns.join(', ')});`),
+  ].join('\n');
 }
 
 /** An index both adapters declare. */

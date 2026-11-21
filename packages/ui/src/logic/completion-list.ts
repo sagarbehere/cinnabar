@@ -32,9 +32,20 @@ export const COMPLETION_LIMIT = 12;
 export const completionItemId = (listId: string, index: number) => `${listId}-item-${index}`;
 
 /** [UI-97] ADR 198: what a view editor's value box offers for the item being typed, as list rows (the first 12). */
-export function valueBoxCompletionAt(box: ValueBox, text: string, caret: number, lists: { schema: SchemaContext; tags: readonly string[] }): CompletionList | null {
+export function valueBoxCompletionAt(
+  box: ValueBox,
+  text: string,
+  caret: number,
+  lists: { schema: SchemaContext; tags: readonly string[] },
+): CompletionList | null {
   const c = valueBoxCompletion(box, text, caret, lists);
-  return c && { start: c.start, end: c.end, items: c.items.slice(0, COMPLETION_LIMIT).map((i) => ({ id: i.id, label: i.label, insert: i.insert })) };
+  return (
+    c && {
+      start: c.start,
+      end: c.end,
+      items: c.items.slice(0, COMPLETION_LIMIT).map((i) => ({ id: i.id, label: i.label, insert: i.insert })),
+    }
+  );
 }
 
 /** What a box tells its completion list. */
@@ -69,24 +80,32 @@ function listPosition(box: CompletionBox, list: Ref<{ el: HTMLElement | null } |
    */
   const moved = ref(0);
   const shown = useShownPadding(); // [UI-88] R-303: the placed popovers' reading of what is shown, below the top inset
-  watch(() => box.completion() !== null, (open, _, onCleanup) => {
-    if (!open) return;
-    const ignore = (target: EventTarget | null) => !!list.value?.el?.contains(target as Node); // the list's own scroll
-    onCleanup(followShown(window.visualViewport, () => moved.value++, { win: window, ignore }));
-  }, { immediate: true });
+  watch(
+    () => box.completion() !== null,
+    (open, _, onCleanup) => {
+      if (!open) return;
+      const ignore = (target: EventTarget | null) => !!list.value?.el?.contains(target as Node); // the list's own scroll
+      onCleanup(followShown(window.visualViewport, () => moved.value++, { win: window, ignore }));
+    },
+    { immediate: true },
+  );
   /** Under what it completes; above that line when there's more room there (`listPlacement`). */
-  watch([box.completion, moved, shown, box.moves ?? (() => 0)], async () => {
-    if (!box.completion()) return;
-    await nextTick();
-    const at = box.anchor();
-    if (!at) return;
-    position.value = listPlacement({
-      anchorLeft: at.left,
-      row: at.row,
-      viewport: shownFrom(shown(), document.documentElement), // B-71: above the on-screen keyboard, below the top inset
-      contentHeight: list.value?.el?.scrollHeight,
-    });
-  }, { flush: 'post' });
+  watch(
+    [box.completion, moved, shown, box.moves ?? (() => 0)],
+    async () => {
+      if (!box.completion()) return;
+      await nextTick();
+      const at = box.anchor();
+      if (!at) return;
+      position.value = listPlacement({
+        anchorLeft: at.left,
+        row: at.row,
+        viewport: shownFrom(shown(), document.documentElement), // B-71: above the on-screen keyboard, below the top inset
+        contentHeight: list.value?.el?.scrollHeight,
+      });
+    },
+    { flush: 'post' },
+  );
   return position;
 }
 
@@ -103,10 +122,17 @@ export function useCompletionList(box: CompletionBox) {
     await nextTick();
     document.getElementById(completionItemId(box.listId, active.value))?.scrollIntoView({ block: 'nearest' });
   });
-  watch(() => box.completion()?.items.map((i) => i.id).join('|'), () => {
-    active.value = box.startAt;
-    reveals.value++;
-  });
+  watch(
+    () =>
+      box
+        .completion()
+        ?.items.map((i) => i.id)
+        .join('|'),
+    () => {
+      active.value = box.startAt;
+      reveals.value++;
+    },
+  );
 
   const list = ref<{ el: HTMLElement | null } | null>(null);
   const position = listPosition(box, list);
@@ -118,7 +144,8 @@ export function useCompletionList(box: CompletionBox) {
     active.value = active.value < 0 ? (by > 0 ? 0 : n - 1) : (active.value + by + n) % n;
     reveals.value++;
   };
-  const highlighted = (): CompletionRow | undefined => (active.value >= 0 ? box.completion()?.items[active.value] : undefined);
+  const highlighted = (): CompletionRow | undefined =>
+    active.value >= 0 ? box.completion()?.items[active.value] : undefined;
 
   /** The item replaces what is completed; the caret goes after it, in the box (a click or a tap may have taken the focus). */
   async function take(item: CompletionRow) {

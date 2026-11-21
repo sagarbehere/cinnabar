@@ -8,7 +8,14 @@ describe('a stored filter that names a field the schema doesn’t have (ADR 098)
   const gone = (f: Filter) => formatFilter(f, schema);
 
   it('[PROP-18] is written by the field’s stored name with its value as “?”, and never throws', () => {
-    expect(gone({ all: [{ field: 'status', op: 'eq', value: 'open' }, { field: 'mood', op: 'eq', value: 'xMaybeAnOptionIdx22chr' }] })).toBe('open & mood = ?');
+    expect(
+      gone({
+        all: [
+          { field: 'status', op: 'eq', value: 'open' },
+          { field: 'mood', op: 'eq', value: 'xMaybeAnOptionIdx22chr' },
+        ],
+      }),
+    ).toBe('open & mood = ?');
     expect(gone({ field: 'mood', op: 'is_empty' })).toBe('no mood');
     expect(gone({ field: 'mood', op: 'not_empty' })).toBe('has mood');
     expect(gone({ field: 'mood', op: 'has_any', value: ['a', 'b'] })).toBe('mood has_any ?');

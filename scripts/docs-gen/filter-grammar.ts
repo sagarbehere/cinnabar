@@ -1,13 +1,28 @@
 // docs/generated/filter-grammar.md: the Peggy grammar plus the spec examples in canonical form.
 import { readFileSync } from 'node:fs';
-import { asPropId, asPropKey, BUILTIN_FIELDS, formatFilter, parseFilter, type SchemaContext } from '../../packages/filter/src/index';
+import {
+  asPropId,
+  asPropKey,
+  BUILTIN_FIELDS,
+  formatFilter,
+  parseFilter,
+  type SchemaContext,
+} from '../../packages/filter/src/index';
 import { FIXTURE_PROPERTIES } from '../../packages/filter/src/testing';
 
 // A demo schema so the examples resolve (the real one comes from the user's properties): the
 // fixture's properties (ADR 050).
 const demo: SchemaContext = {
-  properties: FIXTURE_PROPERTIES.map((p) => ({ id: asPropId(p.key), key: asPropKey(p.key), type: p.type, ...(p.options ? { options: p.options.map((l) => ({ id: l, label: l })) } : {}) })),
-  tasks: { idsByTitle: (t) => (t === 'Todo app' ? ['todo-app'] : []), titleOf: (id) => (id === 'todo-app' ? 'Todo app' : undefined) },
+  properties: FIXTURE_PROPERTIES.map((p) => ({
+    id: asPropId(p.key),
+    key: asPropKey(p.key),
+    type: p.type,
+    ...(p.options ? { options: p.options.map((l) => ({ id: l, label: l })) } : {}),
+  })),
+  tasks: {
+    idsByTitle: (t) => (t === 'Todo app' ? ['todo-app'] : []),
+    titleOf: (id) => (id === 'todo-app' ? 'Todo app' : undefined),
+  },
 };
 
 const EXAMPLES = [
@@ -42,7 +57,9 @@ export function generateFilterGrammar(grammarPath: string): string {
     '',
     '## Field aliases',
     '',
-    `Text uses short aliases for some built-in fields: ${BUILTIN_FIELDS.filter((f) => f.alias !== f.name).map((f) => `\`${f.alias}\` = \`${f.name}\``).join(', ')}.`,
+    `Text uses short aliases for some built-in fields: ${BUILTIN_FIELDS.filter((f) => f.alias !== f.name)
+      .map((f) => `\`${f.alias}\` = \`${f.name}\``)
+      .join(', ')}.`,
     'Canonical names are also accepted.',
     '',
     '## Grammar',

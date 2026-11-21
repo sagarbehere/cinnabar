@@ -18,7 +18,9 @@ async function openEstimatePicker(page: Page) {
   await pickerOpen(page, 'Estimate');
 }
 
-test('[PROP-20] the property picker: text that isn’t a duration offers nothing and never clears the value', async ({ app: page }) => {
+test('[PROP-20] the property picker: text that isn’t a duration offers nothing and never clears the value', async ({
+  app: page,
+}) => {
   expect(await estimate(page)).toBe(30);
   await openEstimatePicker(page);
   await page.keyboard.type('soon');

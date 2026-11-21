@@ -6,7 +6,16 @@ import { UndoStack } from './commands/undo';
 import { doneCopyId } from './ids';
 import { lifecycleOf } from './lifecycle';
 import { completeTasks, deleteTasks, reopenTasks, updateTask, type TaskUpdate } from './operations/tasks';
-import { childTitles, createTestCore, repeatStored, runOp, storedRows, updateTaskTx, writtenElsewhere, type TestCore } from './testing';
+import {
+  childTitles,
+  createTestCore,
+  repeatStored,
+  runOp,
+  storedRows,
+  updateTaskTx,
+  writtenElsewhere,
+  type TestCore,
+} from './testing';
 import { inTx } from './tx';
 import { seedNewAccount } from './views';
 
@@ -22,7 +31,8 @@ async function series(title: string, o: { rule?: string; parentId?: string } = {
   await repeatStored(t, id, o.rule ?? 'FREQ=DAILY');
   return id;
 }
-const sub = (title: string, parentId: string, more: Omit<Parameters<TestCore['task']>[0], 'title'> = {}) => t.task({ title, parentId, ...more });
+const sub = (title: string, parentId: string, more: Omit<Parameters<TestCore['task']>[0], 'title'> = {}) =>
+  t.task({ title, parentId, ...more });
 const complete = (ids: string[], subtasks: 'all' | 'only-this' = 'only-this') =>
   inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids, subtasks })));
 const edit = (id: string, patch: TaskUpdate) => runOp(t, updateTask, { id, patch });
@@ -36,7 +46,9 @@ describe('a series’ subtasks when it moves forward', () => {
     await complete([a]);
     await writtenElsewhere(t, 'task', s, { parent_id: a }); // a loop the repair hasn't fixed yet
     const set = await complete([s]);
-    expect(set.completions).toEqual([expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 })]);
+    expect(set.completions).toEqual([
+      expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 }),
+    ]);
     expect(await stored(copy(s))).toMatchObject({ status: 'done', parent_id: a });
     expect(await stored(a)).toMatchObject({ status: 'done' });
     expect(await stored(copy(s, a))).toBeUndefined();
@@ -62,11 +74,20 @@ describe('a series’ subtasks when it moves forward', () => {
     const doneAt = (await stored(done))!.completed_at;
     const set = await complete([s]);
 
-    expect(set.completions).toEqual([expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 })]);
+    expect(set.completions).toEqual([
+      expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 }),
+    ]);
     expect(await stored(done)).toMatchObject({ status: 'open', completed_at: null, due_date: '2026-10-01' });
     expect(await stored(copy(s, done))).toMatchObject({
-      title: 'Inbox zero', status: 'done', completed_at: doneAt, due_date: '2026-09-30', parent_id: copy(s),
-      repeat_of: s, repeat_date: FIXTURE_TODAY, copy_of: done, recurrence: null,
+      title: 'Inbox zero',
+      status: 'done',
+      completed_at: doneAt,
+      due_date: '2026-09-30',
+      parent_id: copy(s),
+      repeat_of: s,
+      repeat_date: FIXTURE_TODAY,
+      copy_of: done,
+      recurrence: null,
     });
     expect(await stored(open)).toMatchObject({ status: 'open', do_date: '2026-09-29' });
     expect(await stored(copy(s, open))).toBeUndefined();
@@ -87,8 +108,14 @@ describe('a series’ subtasks when it moves forward', () => {
     const a = await sub('Inbox zero', s);
     const b = await sub('Plan next week', s);
     const set = await complete([s], 'all');
-    expect(set.completions).toEqual([expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 }), { id: a, outcome: 'copied' }, { id: b, outcome: 'copied' }]);
-    expect(set.forward.filter((op) => op.table === 'task' && (op.id === a || op.id === b) && 'status' in op.values)).toEqual([]);
+    expect(set.completions).toEqual([
+      expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-09-28', skipped: 0 }),
+      { id: a, outcome: 'copied' },
+      { id: b, outcome: 'copied' },
+    ]);
+    expect(
+      set.forward.filter((op) => op.table === 'task' && (op.id === a || op.id === b) && 'status' in op.values),
+    ).toEqual([]);
     expect(await childTitles(t, copy(s))).toEqual(['Inbox zero', 'Plan next week']);
     const seriesCopy = (await stored(copy(s)))!;
     expect(await stored(copy(s, a))).toMatchObject({ status: 'done', completed_at: seriesCopy.completed_at });
@@ -142,7 +169,10 @@ describe('a series’ subtasks when it moves forward', () => {
     const s = await series('Weekly review', { rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=SU' });
     const r = await series('Water plants', { parentId: s });
     const set = await complete([s], 'all');
-    expect(set.completions).toEqual([expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-10-04', skipped: 0 }), { id: r, outcome: 'copied' }]);
+    expect(set.completions).toEqual([
+      expect.objectContaining({ id: s, outcome: 'advanced', next: '2026-10-04', skipped: 0 }),
+      { id: r, outcome: 'copied' },
+    ]);
     expect(await stored(r)).toMatchObject({ status: 'open', do_date: '2026-10-04', repeat_done: 0 });
     expect(await stored(copy(s, r))).toMatchObject({ status: 'done', do_date: FIXTURE_TODAY, recurrence: null });
   });
@@ -151,7 +181,10 @@ describe('a series’ subtasks when it moves forward', () => {
     const parent = await t.task({ title: 'Garden' });
     const r = await series('Water plants', { parentId: parent });
     const set = await complete([parent], 'all');
-    expect(set.completions).toEqual([{ id: parent, outcome: 'done' }, expect.objectContaining({ id: r, outcome: 'advanced', next: '2026-09-28', skipped: 0 })]);
+    expect(set.completions).toEqual([
+      { id: parent, outcome: 'done' },
+      expect.objectContaining({ id: r, outcome: 'advanced', next: '2026-09-28', skipped: 0 }),
+    ]);
   });
 
   it('[DATA-56] [DATA-60] [CMD-15] undo puts the subtasks back, done with their times and dates, and removes every copy', async () => {
@@ -162,7 +195,11 @@ describe('a series’ subtasks when it moves forward', () => {
     const undo = new UndoStack();
     undo.push({ label: 'Complete', set: await complete([s]) });
     await undo.undo(t.ctx);
-    expect(await stored(done)).toMatchObject({ status: 'done', completed_at: before.completed_at, due_date: '2026-09-30' });
+    expect(await stored(done)).toMatchObject({
+      status: 'done',
+      completed_at: before.completed_at,
+      due_date: '2026-09-30',
+    });
     for (const id of [copy(s), copy(s, done)]) expect(lifecycleOf((await stored(id))!)).toBe('gone');
   });
 

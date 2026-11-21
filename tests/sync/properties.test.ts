@@ -21,7 +21,8 @@ describe('custom property values on two replicas', () => {
       await runOp(mac, updateTask, { id: task, patch: { props: { priority: p1 } } });
       await runOp(phone, updateTask, { id: task, patch: { props: { estimate: 45 } } });
     });
-    for (const device of [mac, phone]) expect(await readTask(device, task)).toMatchObject({ priority: p1, estimate: 45 });
+    for (const device of [mac, phone])
+      expect(await readTask(device, task)).toMatchObject({ priority: p1, estimate: 45 });
   });
 
   it('[SYNC-07] a key renamed on one device while the other edits values under the old key: both converge, no value lost', async () => {
@@ -34,7 +35,9 @@ describe('custom property values on two replicas', () => {
       await runOp(phone, updateTask, { id: task, patch: { props: { estimate: 45 } } }); // the phone still knows it as estimate
       await runOp(phone, updateTask, { id: other, patch: { props: { estimate: 60 } } });
     });
-    expect(await storedRows(phone, 'property_def', { id: estimate })).toEqual(await storedRows(mac, 'property_def', { id: estimate }));
+    expect(await storedRows(phone, 'property_def', { id: estimate })).toEqual(
+      await storedRows(mac, 'property_def', { id: estimate }),
+    );
     for (const device of [mac, phone]) {
       expect(propertyByKey(await device.schema(), 'effort', { flagged: true }).id).toBe(estimate);
       expect(await readTask(device, task)).toMatchObject({ effort: 45 });
@@ -48,12 +51,19 @@ describe('custom property values on two replicas', () => {
     const priority = propertyByKey(s, 'priority', { flagged: true });
     const p4 = optionId(s, 'priority', 'P4');
     await sync.concurrently(async () => {
-      await runOp(mac, updateProperty, { id: priority.id, edit: { options: priority.options.filter((o) => o.id !== p4) } }); // no task here has P4
+      await runOp(mac, updateProperty, {
+        id: priority.id,
+        edit: { options: priority.options.filter((o) => o.id !== p4) },
+      }); // no task here has P4
       await runOp(phone, updateTask, { id: task, patch: { props: { priority: p4 } } });
     });
     await sync.maintainAll();
     for (const device of [mac, phone]) {
-      expect(propertyByKey(await device.schema(), 'priority', { flagged: true }).options.map((o) => o.label)).toEqual(['P1', 'P2', 'P3']);
+      expect(propertyByKey(await device.schema(), 'priority', { flagged: true }).options.map((o) => o.label)).toEqual([
+        'P1',
+        'P2',
+        'P3',
+      ]);
       expect(await readTask(device, task)).toMatchObject({ priority: p4 }); // shown as "Unknown option"; the option may come back
     }
   });
@@ -68,7 +78,9 @@ describe('custom property values on two replicas', () => {
       await runOp(phone, updateTask, { id: other, patch: { props: { estimate: 60 } } }); // the same row the delete clears
       await runOp(phone, updateTask, { id: task, patch: { props: { estimate: 45 } } }); // a row the delete never saw
     });
-    expect(await storedRows(phone, 'task_prop', { property_id: estimate })).toEqual(await storedRows(mac, 'task_prop', { property_id: estimate }));
+    expect(await storedRows(phone, 'task_prop', { property_id: estimate })).toEqual(
+      await storedRows(mac, 'task_prop', { property_id: estimate }),
+    );
     for (const device of [mac, phone]) {
       expect((await device.schema()).properties.map((p) => p.key)).not.toContain('estimate');
       for (const id of [task, other]) expect(await readTask(device, id)).not.toHaveProperty('estimate');

@@ -1,7 +1,17 @@
 // [DATA-54] [DATA-55] The recurrence engine (ADR 200 decision 35's spike: our own, over the closed rule set of
 // [DATA-52]): occurrences over floating dates, period by period from a start date.
 import { addDays, dateParts, isoDate as iso, monthLength, startOfWeek, weekday, type IsoDate } from '@cinnabar/filter';
-import { inMonthOrder, inWeekOrder, isoDayOf, placeInWeek, type MonthlyOn, type Nth, type RepeatRule, type Weekday, type YearlyOn } from './repeat-rule';
+import {
+  inMonthOrder,
+  inWeekOrder,
+  isoDayOf,
+  placeInWeek,
+  type MonthlyOn,
+  type Nth,
+  type RepeatRule,
+  type Weekday,
+  type YearlyOn,
+} from './repeat-rule';
 /** [DATA-54] The horizon past which a series has no occurrence (ADR 200 decision 20): the same day ten years on, 28 Feb for 29 Feb. */
 export function tenYearsAfter(d: IsoDate): IsoDate {
   const { y, m, day } = dateParts(d);
@@ -27,7 +37,13 @@ function monthDays(on: MonthlyOn, y: number, m: number): number[] {
   const len = monthLength(y, m);
   switch (on.kind) {
     case 'days':
-      return [...new Set(inMonthOrder(on.days).map((d) => (d === -1 ? len : d)).filter((d) => d <= len))].sort((a, b) => a - b);
+      return [
+        ...new Set(
+          inMonthOrder(on.days)
+            .map((d) => (d === -1 ? len : d))
+            .filter((d) => d <= len),
+        ),
+      ].sort((a, b) => a - b);
     case 'weekday':
       return nthOf(weekdaysIn(y, m, [on.weekday]), on.nth);
     case 'workday': // [DATA-52] ADR 210 decision 2: the nth of the month's days on those weekdays
@@ -53,7 +69,10 @@ function* periods(rule: RepeatRule, start: IsoDate): Generator<{ from: IsoDate; 
       }
       case 'weekly': {
         const ws = addDays(startOfWeek(start, isoDayOf(rule.weekStart)), 7 * rule.interval * p);
-        yield { from: ws, dates: inWeekOrder(rule.days, rule.weekStart).map((d) => addDays(ws, placeInWeek(d, rule.weekStart))) };
+        yield {
+          from: ws,
+          dates: inWeekOrder(rule.days, rule.weekStart).map((d) => addDays(ws, placeInWeek(d, rule.weekStart))),
+        };
         break;
       }
       case 'monthly': {

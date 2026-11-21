@@ -71,8 +71,11 @@ const text = computed(() => paneText(props.field));
 <template>
   <CommandButton
     v-if="field.type === 'select' || field.type === 'multi_select' || field.type === 'date'"
-    class="text-button field-value picker" :label="field.name" :hide-key="!isPriority"
-    :command="isPriority ? 'task.setPriority' : 'task.setProperty'" :args="isPriority ? undefined : { id: field.id }"
+    class="text-button field-value picker"
+    :label="field.name"
+    :hide-key="!isPriority"
+    :command="isPriority ? 'task.setPriority' : 'task.setProperty'"
+    :args="isPriority ? undefined : { id: field.id }"
   >
     <span v-if="mixed">{{ text.mixed }}</span>
     <template v-else-if="field.display">
@@ -81,12 +84,19 @@ const text = computed(() => paneText(props.field));
         <span class="elsewhere">{{ field.elsewhere }}</span>
       </span>
       <span v-else :class="{ placeholder: field.unknown }">{{ field.display }}</span>
-      <span v-if="field.unknown" class="removed">{{ REMOVED_OPTION_TEXT }}</span><!-- [UI-86] the chip's tooltip, as text -->
+      <span v-if="field.unknown" class="removed">{{ REMOVED_OPTION_TEXT }}</span
+      ><!-- [UI-86] the chip's tooltip, as text -->
     </template>
     <span v-else class="placeholder">{{ text.empty }}</span>
   </CommandButton>
   <label v-else-if="field.type === 'boolean'" class="bool">
-    <input type="checkbox" :aria-label="field.name" :checked="field.value === true" :indeterminate="mixed" @change="emit('set', takeCheckboxTap($event.target as HTMLInputElement, field.value === true, mixed), subject)" />
+    <input
+      type="checkbox"
+      :aria-label="field.name"
+      :checked="field.value === true"
+      :indeterminate="mixed"
+      @change="emit('set', takeCheckboxTap($event.target as HTMLInputElement, field.value === true, mixed), subject)"
+    />
   </label>
   <input
     v-else

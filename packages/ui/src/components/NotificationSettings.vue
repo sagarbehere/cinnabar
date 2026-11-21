@@ -27,18 +27,31 @@ const { run } = useCommand();
     <template v-if="notify">
       <div class="row">
         <span>Notify on this device</span>
-        <CommandSwitch :checked="notify.switchOn" label="Notify on this device" on="settings.notifyOn" off="settings.notifyOff" />
+        <CommandSwitch
+          :checked="notify.switchOn"
+          label="Notify on this device"
+          on="settings.notifyOn"
+          off="settings.notifyOff"
+        />
       </div>
       <p v-if="notify.state === 'refused'" class="note error" role="status">
-        {{ notify.words.refused }} <CommandButton v-slot="{ label }" command="settings.notifySettings" class="button">{{ label }}</CommandButton>
+        {{ notify.words.refused }}
+        <CommandButton v-slot="{ label }" command="settings.notifySettings" class="button">{{ label }}</CommandButton>
       </p>
       <p class="note">{{ notify.words.line }}</p>
     </template>
     <p v-else class="note">{{ NOTIFY_WORDS.browser }}</p>
     <label class="row">
       <span>Morning summary at</span>
-      <select class="form-control" :value="morningTime" aria-label="Morning summary at" @change="run('settings.setMorningTime', { args: { time: ($event.target as HTMLSelectElement).value } })">
-        <option v-for="t in quarterHourChoices(morningTime, timeFormat)" :key="t.value" :value="t.value">{{ t.label }}</option>
+      <select
+        class="form-control"
+        :value="morningTime"
+        aria-label="Morning summary at"
+        @change="run('settings.setMorningTime', { args: { time: ($event.target as HTMLSelectElement).value } })"
+      >
+        <option v-for="t in quarterHourChoices(morningTime, timeFormat)" :key="t.value" :value="t.value">
+          {{ t.label }}
+        </option>
       </select>
     </label>
     <p class="note">On every device.</p>

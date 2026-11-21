@@ -18,7 +18,8 @@ import { undoable } from './undoable';
  * the title only when the person changed it (ADR 126). The undo step is named for the task's title.
  */
 async function saveRowEdit(ctx: RunContext, id: string, edit: RowSave): Promise<void> {
-  if (!edit.values && !edit.clear) return edit.title === undefined ? undefined : updateSelection(ctx, 'Rename', { title: edit.title });
+  if (!edit.values && !edit.clear)
+    return edit.title === undefined ? undefined : updateSelection(ctx, 'Rename', { title: edit.title });
   const schema = await ctx.schema();
   const title = edit.title ?? (await getTask(ctx.core, schema, id))?.title ?? '';
   await undoable(ctx, named('Edited', title), (tx) => editTaskInRow(tx, ctx.core, schema, { id, edit }));
@@ -33,7 +34,9 @@ async function newTask(ctx: RunContext, label: string, input: CreateTask) {
     made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });
   });
   const { id, inboxInstead, repeat } = made as CreatedTask;
-  const instead = inboxInstead ? `Added to ${await wentTo(ctx, schema, id)}: ${ctx.view?.name} can’t hold new tasks` : undefined; // [CMD-20]
+  const instead = inboxInstead
+    ? `Added to ${await wentTo(ctx, schema, id)}: ${ctx.view?.name} can’t hold new tasks`
+    : undefined; // [CMD-20]
   const note = repeat === undefined ? instead : `${instead ?? step} · ${repeatsText(repeat)}`; // [CMD-60] the note ends in its repeat
   ctx.notify({ type: 'created', kind: 'task', id, ...(note === undefined ? {} : { note }) });
 }
@@ -50,8 +53,15 @@ async function wentTo(ctx: RunContext, schema: Schema, id: string): Promise<stri
 }
 
 /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. [VIEW-18] ADR 212 decision 5: `group`, the entry row's. */
-const newTopLevel = async (ctx: RunContext, typed: { title: string; values?: QuickValues | undefined; group?: string | undefined }, position?: 'first' | 'last') =>
-  newTask(ctx, 'New task', { ...(await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'top' }, typed)), ...(position ? { position } : {}) });
+const newTopLevel = async (
+  ctx: RunContext,
+  typed: { title: string; values?: QuickValues | undefined; group?: string | undefined },
+  position?: 'first' | 'last',
+) =>
+  newTask(ctx, 'New task', {
+    ...(await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'top' }, typed)),
+    ...(position ? { position } : {}),
+  });
 
 /** [CMD-29] [CMD-22] [CMD-19] ⌘N, N and ⇧N: a task, one at this level, a subtask. */
 export function addNewTaskCommands(add: Add): void {
@@ -60,7 +70,10 @@ export function addNewTaskCommands(add: Add): void {
     lingers: false,
     title: 'New task',
     keys: [{ keys: 'Mod+N' }],
-    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, { title: args.title, values: args.values, group: args.group }, args.position) : ui(ctx).promptNewTask('task')),
+    run: async (ctx, args) =>
+      args?.title
+        ? newTopLevel(ctx, { title: args.title, values: args.values, group: args.group }, args.position)
+        : ui(ctx).promptNewTask('task'),
   });
   add({
     id: 'task.newBelow',
@@ -87,7 +100,12 @@ export function addNewTaskCommands(add: Add): void {
       if (!args?.title) return ui(ctx).promptNewTask('subtask');
       // [CMD-19] The parent's first subtask unless told otherwise ([CMD-29]).
       const parent = ctx.selection[0] as string;
-      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'subtask', parent }, { title: args.title, values: args.values, group: args.group });
+      const input = await newTaskInputAt(
+        ctx.core,
+        await ctx.schema(),
+        { kind: 'subtask', parent },
+        { title: args.title, values: args.values, group: args.group },
+      );
       return newTask(ctx, 'New subtask', { ...input, position: args.position ?? 'first' });
     },
   });

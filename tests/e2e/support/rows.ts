@@ -21,13 +21,20 @@ export const taskPane = (page: Page) => page.getByRole('complementary', { name: 
  * task Anytime doesn't hold). Once `view` is open, its rows are none until they are read ([UI-95]).
  */
 export const listRowCount = (page: Page, view: string): Promise<number> =>
-  withHooks(page, (h, name) => (h.__cinnabar.testing.view.value?.name === name ? h.__cinnabar.listRows.value.length : 0), view);
+  withHooks(
+    page,
+    (h, name) => (h.__cinnabar.testing.view.value?.name === name ? h.__cinnabar.listRows.value.length : 0),
+    view,
+  );
 
 /** R-331: the title of the task `fraction` of the way down the task rows (drawn or not) of the view named `view`, as the palette lists it; '' while another view is open. */
 export const taskTitleAt = (page: Page, view: string, fraction: number): Promise<string> =>
-  withHooks(page, (h, [name, f]) => {
-    if (h.__cinnabar.testing.view.value?.name !== name) return '';
-    const tasks = h.__cinnabar.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : []));
-    return h.__cinnabar.schema.value?.filter.tasks?.titleOf(tasks[Math.floor(tasks.length * f)] ?? '') ?? '';
-  }, [view, fraction] as const);
-
+  withHooks(
+    page,
+    (h, [name, f]) => {
+      if (h.__cinnabar.testing.view.value?.name !== name) return '';
+      const tasks = h.__cinnabar.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : []));
+      return h.__cinnabar.schema.value?.filter.tasks?.titleOf(tasks[Math.floor(tasks.length * f)] ?? '') ?? '';
+    },
+    [view, fraction] as const,
+  );

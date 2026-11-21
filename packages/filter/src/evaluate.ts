@@ -1,8 +1,27 @@
 // Reference evaluator: the same semantics as compile.ts, in plain TypeScript over one tasks_v row.
 // Used to check the compiler ([FILT-13]) and by the inverter ([INV-01], [INV-24]).
-import { isAll, isAny, isCondition, isNot, isSql, isUnder, movesWithNow, type Condition, type Filter, type Literal } from './ast';
+import {
+  isAll,
+  isAny,
+  isCondition,
+  isNot,
+  isSql,
+  isUnder,
+  movesWithNow,
+  type Condition,
+  type Filter,
+  type Literal,
+} from './ast';
 import type { CompileContext } from './compile';
-import { findField, instantColumnOf, isMultiValue, isTextType, rankColumn, type FieldInfo, type Status } from './fields';
+import {
+  findField,
+  instantColumnOf,
+  isMultiValue,
+  isTextType,
+  rankColumn,
+  type FieldInfo,
+  type Status,
+} from './fields';
 import { formText, nowForms, nowTests, passes } from './now';
 import { asciiLower, dateBounds, optionRank } from './resolve';
 
@@ -40,13 +59,20 @@ function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext)
     const items = Array.isArray(raw) ? (raw as unknown[]) : [];
     const values = (c.value ?? []) as Literal[];
     switch (c.op) {
-      case 'is_empty': return items.length === 0;
-      case 'not_empty': return items.length > 0;
-      case 'contains': return items.includes(c.value);
-      case 'has_any': return values.some((v) => items.includes(v));
-      case 'has_all': return values.every((v) => items.includes(v));
-      case 'has_none': return !values.some((v) => items.includes(v));
-      default: throw new Error(`"${c.op}" is not valid for ${field.alias}`);
+      case 'is_empty':
+        return items.length === 0;
+      case 'not_empty':
+        return items.length > 0;
+      case 'contains':
+        return items.includes(c.value);
+      case 'has_any':
+        return values.some((v) => items.includes(v));
+      case 'has_all':
+        return values.every((v) => items.includes(v));
+      case 'has_none':
+        return !values.some((v) => items.includes(v));
+      default:
+        throw new Error(`"${c.op}" is not valid for ${field.alias}`);
     }
   }
 
@@ -68,16 +94,26 @@ function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext)
   const v = norm(raw);
   const target = norm(c.value);
   switch (c.op) {
-    case 'eq': return !isEmptyValue(v) && v === target;
-    case 'neq': return isEmptyValue(v) || v !== target;
-    case 'lt': return !isEmptyValue(v) && (v as number) < (target as number);
-    case 'lte': return !isEmptyValue(v) && (v as number) <= (target as number);
-    case 'gt': return !isEmptyValue(v) && (v as number) > (target as number);
-    case 'gte': return !isEmptyValue(v) && (v as number) >= (target as number);
-    case 'in': return !isEmptyValue(v) && (c.value as Literal[]).map(norm).includes(v);
-    case 'nin': return isEmptyValue(v) || !(c.value as Literal[]).map(norm).includes(v);
-    case 'contains': return !isEmptyValue(v) && asciiLower(String(v)).includes(asciiLower(String(c.value)));
-    default: throw new Error(`"${c.op}" is not valid for ${field.alias}`);
+    case 'eq':
+      return !isEmptyValue(v) && v === target;
+    case 'neq':
+      return isEmptyValue(v) || v !== target;
+    case 'lt':
+      return !isEmptyValue(v) && (v as number) < (target as number);
+    case 'lte':
+      return !isEmptyValue(v) && (v as number) <= (target as number);
+    case 'gt':
+      return !isEmptyValue(v) && (v as number) > (target as number);
+    case 'gte':
+      return !isEmptyValue(v) && (v as number) >= (target as number);
+    case 'in':
+      return !isEmptyValue(v) && (c.value as Literal[]).map(norm).includes(v);
+    case 'nin':
+      return isEmptyValue(v) || !(c.value as Literal[]).map(norm).includes(v);
+    case 'contains':
+      return !isEmptyValue(v) && asciiLower(String(v)).includes(asciiLower(String(c.value)));
+    default:
+      throw new Error(`"${c.op}" is not valid for ${field.alias}`);
   }
 }
 

@@ -32,7 +32,10 @@ describe('hierarchy display', () => {
     const r = parseFilter(`open & under:"Evolu spike" & do > today`, schema.filter); // nothing under it matches
     if (!r.ok) throw new Error(r.error.message);
     const o = await displayOutline(t.ctx, schema, r.filter, 'context', { context: new Set([spike]) });
-    expect(o.items.map((i) => [i.id, i.depth, i.dimmed])).toEqual([[ids.get('Todo app'), 0, true], [spike, 1, true]]);
+    expect(o.items.map((i) => [i.id, i.depth, i.dimmed])).toEqual([
+      [ids.get('Todo app'), 0, true],
+      [spike, 1, true],
+    ]);
     expect(o.count).toBe(0);
     expect((await displayOutline(t.ctx, schema, r.filter, 'flat', { context: new Set([spike]) })).items).toEqual([]);
   });
@@ -41,7 +44,11 @@ describe('hierarchy display', () => {
     const t = createTestCore();
     const at = (n: string) => t.storage.idFromString(`display ${n}`);
     await writtenElsewhere(t, [
-      { table: 'task', id: at('x'), values: { title: 'x', status: 'open', order_key: 'a0', parent_id: at('y'), do_date: FIXTURE_TODAY } },
+      {
+        table: 'task',
+        id: at('x'),
+        values: { title: 'x', status: 'open', order_key: 'a0', parent_id: at('y'), do_date: FIXTURE_TODAY },
+      },
       { table: 'task', id: at('y'), values: { title: 'y', status: 'open', order_key: 'a1', parent_id: at('x') } },
     ]);
     const schema = await t.schema();
@@ -60,8 +67,10 @@ describe('hierarchy display', () => {
     if (!r.ok) throw new Error(r.error.message);
     const later = id('Later');
     const o = await displayOutline(t.ctx, schema, r.filter, 'context', {
-      grouping: { date: 'do_date' }, sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] },
-      lingering: new Set([id('Vue wrapper')]), lingeringGroups: new Map([[id('Vue wrapper'), FIXTURE_TODAY]]),
+      grouping: { date: 'do_date' },
+      sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] },
+      lingering: new Set([id('Vue wrapper')]),
+      lingeringGroups: new Map([[id('Vue wrapper'), FIXTURE_TODAY]]),
     });
     const vue = o.items.find((i) => i.id === id('Vue wrapper'));
     expect(vue).toMatchObject({ groupValue: FIXTURE_TODAY });
@@ -76,9 +85,16 @@ describe('hierarchy display', () => {
     const rows = await queryOutlineMarked(t.ctx, schema, filter, { kept: [id('Vue wrapper')] });
     const shown = rows.map((r) => [tasks.find((x) => x.id === r.id)!.title, r.matched]);
     // Matches: Raw SQL WHERE, Relay, Call electrician; kept: Vue wrapper; their ancestors: Evolu spike, Todo app. Not Later.
-    expect(new Map(shown as [string, boolean][])).toEqual(new Map([
-      ['Todo app', false], ['Evolu spike', false], ['Raw SQL WHERE', true], ['Vue wrapper', false], ['Relay', true], ['Call electrician', true],
-    ]));
+    expect(new Map(shown as [string, boolean][])).toEqual(
+      new Map([
+        ['Todo app', false],
+        ['Evolu spike', false],
+        ['Raw SQL WHERE', true],
+        ['Vue wrapper', false],
+        ['Relay', true],
+        ['Call electrician', true],
+      ]),
+    );
   });
 
   it('[UI-10] the outline says how many open tasks below each task the view matches', async () => {
@@ -109,7 +125,9 @@ describe('hierarchy display', () => {
     const dated = parseFilter('open & do >= 2026-09-01', schema.filter);
     if (!dated.ok) throw new Error(dated.error.message);
     const d = await displayFilter(t.ctx, schema, dated.filter, 'context', { grouping: { date: 'do_date' } });
-    expect(d.items.map((i) => `${i.groupValue} ${'  '.repeat(i.depth)}${i.task.title}${i.dimmed ? ' (dimmed)' : ''}`)).toEqual([
+    expect(
+      d.items.map((i) => `${i.groupValue} ${'  '.repeat(i.depth)}${i.task.title}${i.dimmed ? ' (dimmed)' : ''}`),
+    ).toEqual([
       '2026-09-26 Call electrician',
       `${FIXTURE_TODAY} Todo app (dimmed)`,
       `${FIXTURE_TODAY}   Evolu spike (dimmed)`,
@@ -123,7 +141,10 @@ describe('hierarchy display', () => {
     const trip = await t.task({ title: 'Plan trip', do_date: '2026-10-10' });
     await t.task({ title: 'Book flights', parentId: trip, do_date: FIXTURE_TODAY });
     const again = await displayFilter(t.ctx, schema, dated.filter, 'context', { grouping: { date: 'do_date' } });
-    expect(again.items.filter((i) => i.task.title === 'Plan trip').map((i) => [i.groupValue, i.dimmed])).toEqual([[FIXTURE_TODAY, true], ['2026-10-10', false]]);
+    expect(again.items.filter((i) => i.task.title === 'Plan trip').map((i) => [i.groupValue, i.dimmed])).toEqual([
+      [FIXTURE_TODAY, true],
+      ['2026-10-10', false],
+    ]);
   });
 
   it('[UI-10] ADR 212’s amendment, point 9: a parent drawn in a group counts the open tasks below it there when fewer than the view draws', async () => {
@@ -158,12 +179,20 @@ describe('hierarchy display', () => {
     const grouping = listGroupingOf({ group_by: { by: 'field', field: 'priority' } }, s.filter)!;
     const open = parseFilter('open', s.filter);
     if (!open.ok) throw new Error(open.error.message);
-    const d = await displayFilter(t.ctx, s, open.filter, 'context', { grouping, sort: { kind: 'manual', times: 'asc' } });
-    const label = (id: string) => s.properties.find((x) => x.key === 'priority')!.options!.find((o) => o.id === id)?.label ?? 'none';
-    expect(d.items.filter((i) => i.task.title === 'Project').map((i) => `${label(i.groupValue ?? '')} ${i.dimmed ? 'dimmed' : 'match'} ${i.shownInGroup ?? '-'}`)).toEqual([
-      'P1 dimmed 1', 'P2 dimmed 2', 'P3 match 0',
-    ]);
-    expect(d.items.filter((i) => i.timed).map((i) => [i.task.title, i.shownInGroup])).toEqual([['Call at ten', undefined]]); // the section's path counted the rest
+    const d = await displayFilter(t.ctx, s, open.filter, 'context', {
+      grouping,
+      sort: { kind: 'manual', times: 'asc' },
+    });
+    const label = (id: string) =>
+      s.properties.find((x) => x.key === 'priority')!.options!.find((o) => o.id === id)?.label ?? 'none';
+    expect(
+      d.items
+        .filter((i) => i.task.title === 'Project')
+        .map((i) => `${label(i.groupValue ?? '')} ${i.dimmed ? 'dimmed' : 'match'} ${i.shownInGroup ?? '-'}`),
+    ).toEqual(['P1 dimmed 1', 'P2 dimmed 2', 'P3 match 0']);
+    expect(d.items.filter((i) => i.timed).map((i) => [i.task.title, i.shownInGroup])).toEqual([
+      ['Call at ten', undefined],
+    ]); // the section's path counted the rest
   });
 
   it('[UI-43] [UI-10] [UI-17] R-504: a task leaving counts in no group, nor in a parent’s “in this group”, as the view’s count leaves it out', async () => {
@@ -173,18 +202,30 @@ describe('hierarchy display', () => {
     const p = (label: string) => optionId(s, 'priority', label);
     const project = await t.task({ title: 'Project', props: { priority: p('P3') } });
     await t.task({ title: 'Urgent bit', parentId: project, props: { priority: p('P1') } });
-    const leaving = await t.task({ title: 'Done just now', parentId: project, status: 'done', props: { priority: p('P1') } });
+    const leaving = await t.task({
+      title: 'Done just now',
+      parentId: project,
+      status: 'done',
+      props: { priority: p('P1') },
+    });
     await t.task({ title: 'Loose P1', props: { priority: p('P1') } });
     const grouping = listGroupingOf({ group_by: { by: 'field', field: 'priority' } }, s.filter)!;
     const open = parseFilter('open', s.filter);
     if (!open.ok) throw new Error(open.error.message);
     for (const mode of ['context', 'flat'] as const) {
       const d = await displayOutline(t.ctx, s, open.filter, mode, { grouping, lingering: new Set([leaving]) });
-      expect(d.items.some((i) => i.id === leaving), mode).toBe(true); // still drawn while it leaves
+      expect(
+        d.items.some((i) => i.id === leaving),
+        mode,
+      ).toBe(true); // still drawn while it leaves
       expect([d.count, d.groupCounts], mode).toEqual([3, { [p('P1')]: 2, [p('P3')]: 1 }]);
     }
     await t.task({ title: 'Call at ten', do_date: FIXTURE_TODAY, do_time: '10:00', props: { priority: p('P1') } }); // drawn in the "At a time" section, which counts in no group
-    const d = await displayOutline(t.ctx, s, open.filter, 'context', { grouping, lingering: new Set([leaving]), sort: { kind: 'manual', times: 'asc' } }); // with the section's path
+    const d = await displayOutline(t.ctx, s, open.filter, 'context', {
+      grouping,
+      lingering: new Set([leaving]),
+      sort: { kind: 'manual', times: 'asc' },
+    }); // with the section's path
     expect(d.groupCounts).toEqual({ [p('P1')]: 2, [p('P3')]: 1 });
     expect(d.items.filter((i) => i.id === project).map((i) => i.shownInGroup)).toEqual([undefined, 0]); // P1: 1 below, as the view; P3: none there
   });
@@ -213,7 +254,12 @@ describe('hierarchy display', () => {
     if (!open.ok) throw new Error(open.error.message);
     const d = await displayFilter(t.ctx, schema, open.filter, 'flat', { grouping: { date: 'do_date' } });
     expect(d.items.map((i) => `${i.groupValue} ${i.task.title}`)).toEqual([
-      'null Todo app', 'null Evolu spike', '2026-09-26 Call electrician', `${FIXTURE_TODAY} Raw SQL WHERE`, `${FIXTURE_TODAY} Relay`, '2026-10-10 Later',
+      'null Todo app',
+      'null Evolu spike',
+      '2026-09-26 Call electrician',
+      `${FIXTURE_TODAY} Raw SQL WHERE`,
+      `${FIXTURE_TODAY} Relay`,
+      '2026-10-10 Later',
     ]);
   });
 
@@ -237,7 +283,11 @@ describe('hierarchy display', () => {
     expect(lines(d)).toEqual(['Todo app', '  Evolu spike', '    Raw SQL WHERE', '  Relay', 'Call electrician']); // "Vue wrapper" is done
     // Open tasks below, at every level (parents in between count): Todo app has Evolu spike, Raw SQL, Relay, Later.
     expect(d.items.map((i) => [i.task.title, i.task.open_descendant_count])).toEqual([
-      ['Todo app', 4], ['Evolu spike', 1], ['Raw SQL WHERE', 0], ['Relay', 0], ['Call electrician', 0],
+      ['Todo app', 4],
+      ['Evolu spike', 1],
+      ['Raw SQL WHERE', 0],
+      ['Relay', 0],
+      ['Call electrician', 0],
     ]);
     // A view whose filter matches completed tasks (the Logbook) shows them like any match.
     const logbook = parseFilter('done', schema.filter);
@@ -264,9 +314,15 @@ describe('hierarchy display', () => {
     const all = parseFilter('open', schema.filter);
     if (!all.ok) throw new Error();
     const byCreated = { kind: 'fields' as const, fields: [{ field: 'created_at', dir: 'desc' as const }] };
-    const show = async (sort: typeof byCreated & { subtasks?: boolean }) => lines(await displayFilter(t.ctx, schema, all.filter, 'context', { sort }));
+    const show = async (sort: typeof byCreated & { subtasks?: boolean }) =>
+      lines(await displayFilter(t.ctx, schema, all.filter, 'context', { sort }));
     expect(await show(byCreated)).toEqual(['Newer capture', 'Older capture', '  second step', '  first step']);
-    expect(await show({ ...byCreated, subtasks: false })).toEqual(['Newer capture', 'Older capture', '  first step', '  second step']);
+    expect(await show({ ...byCreated, subtasks: false })).toEqual([
+      'Newer capture',
+      'Older capture',
+      '  first step',
+      '  second step',
+    ]);
   });
 
   it('[VIEW-11] tasks with the same time sort by position then id, the same on every device, never by creation (ADR 093)', async () => {
@@ -279,8 +335,14 @@ describe('hierarchy display', () => {
     const open = parseFilter('open', schema.filter);
     if (!open.ok) throw new Error();
     const newestFirst = { kind: 'fields' as const, fields: [{ field: 'created_at', dir: 'desc' as const }] };
-    expect(lines(await displayFilter(t.ctx, schema, open.filter, 'context', { sort: newestFirst }))).toEqual(['Zero', ...titles]);
-    expect(lines(await displayFilter(t.ctx, schema, open.filter, 'flat', { sort: newestFirst }))).toEqual(['Zero', ...titles]);
+    expect(lines(await displayFilter(t.ctx, schema, open.filter, 'context', { sort: newestFirst }))).toEqual([
+      'Zero',
+      ...titles,
+    ]);
+    expect(lines(await displayFilter(t.ctx, schema, open.filter, 'flat', { sort: newestFirst }))).toEqual([
+      'Zero',
+      ...titles,
+    ]);
   });
 
   it('[CMD-19] [VIEW-11] siblings are drawn in order-key order, as stored: a task inserted first comes first', async () => {
@@ -300,14 +362,22 @@ describe('hierarchy display', () => {
 
   it('[UI-17] a lingering task is laid out the same whether it is done or open: present, not counted, nothing extra', async () => {
     const { t, schema, filter } = await setup();
-    const relay = (await displayFilter(t.ctx, schema, filter, 'context')).items.find((i) => i.task.title === 'Relay')!.id;
+    const relay = (await displayFilter(t.ctx, schema, filter, 'context')).items.find(
+      (i) => i.task.title === 'Relay',
+    )!.id;
     await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, relay));
     const gone = await displayFilter(t.ctx, schema, filter, 'context');
     expect(gone.items.map((i) => i.task.title)).not.toContain('Relay');
     const stays = await displayFilter(t.ctx, schema, filter, 'context', { lingering: new Set([relay]) });
     const item = stays.items.find((i) => i.id === relay);
-    expect(item && { matched: item.matched, dimmed: item.dimmed, depth: item.depth }).toEqual({ matched: true, dimmed: false, depth: 1 }); // drawn as a match, not counted
-    expect(Object.keys(item ?? {}).sort()).toEqual(Object.keys(stays.items.find((i) => i.task.title === 'Raw SQL WHERE') ?? {}).sort());
+    expect(item && { matched: item.matched, dimmed: item.dimmed, depth: item.depth }).toEqual({
+      matched: true,
+      dimmed: false,
+      depth: 1,
+    }); // drawn as a match, not counted
+    expect(Object.keys(item ?? {}).sort()).toEqual(
+      Object.keys(stays.items.find((i) => i.task.title === 'Raw SQL WHERE') ?? {}).sort(),
+    );
     expect(stays.count).toBe(2);
   });
 });
@@ -338,7 +408,10 @@ describe('[CMD-61] held rows', () => {
   it('[CMD-61] its index counts the live rows only: a row held already, and a task drawn inside another held one, aren’t counted or taken twice', () => {
     const drawn = [item('a'), item('old'), item('s'), item('t', 1), item('c')];
     const branches = drawnBranches(drawn, new Set(['s', 't', 'c']), new Set(['old']));
-    expect([...branches].map(([id, h]) => [id, h.index, ids(h.items)])).toEqual([['s', 1, ['s', 't:1']], ['c', 1, ['c']]]);
+    expect([...branches].map(([id, h]) => [id, h.index, ids(h.items)])).toEqual([
+      ['s', 1, ['s', 't:1']],
+      ['c', 1, ['c']],
+    ]);
     expect(drawnBranches([item('p', 0, false), item('s', 1)], new Set(['p']), new Set()).size).toBe(0); // only where it matches
   });
 

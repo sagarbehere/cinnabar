@@ -38,8 +38,12 @@ describe('a date property’s time on two replicas (ADR 200 decision 16)', () =>
     const [mac, phone] = [await storedOn(sync.mac, task), await storedOn(sync.phone, task)];
     expect(mac).toEqual(phone);
     const read = dateValueGroup(JSON.parse(String(mac?.value)));
-    expect([['2026-11-12', '17:00'], ['2026-11-09', '08:00']]).toContainEqual([read.date, read.time]);
-    for (const t of [sync.mac, sync.phone]) expect(await readTask(t, task)).toMatchObject({ review: read.date, review__time: read.time });
+    expect([
+      ['2026-11-12', '17:00'],
+      ['2026-11-09', '08:00'],
+    ]).toContainEqual([read.date, read.time]);
+    for (const t of [sync.mac, sync.phone])
+      expect(await readTask(t, task)).toMatchObject({ review: read.date, review__time: read.time });
   });
 
   it('[PROP-27] [DATA-41] [SYNC-06] after a timed and an untimed value sync, every device’s repair keeps both: nothing is set aside', async () => {
@@ -53,7 +57,12 @@ describe('a date property’s time on two replicas (ADR 200 decision 16)', () =>
     for (const t of [sync.mac, sync.phone]) {
       expect(await storedOn(t, task)).toMatchObject({ orphaned: null });
       expect(await storedOn(t, plain)).toEqual({ value: '"2026-11-10"', orphaned: null });
-      expect(await readTask(t, task)).toMatchObject({ review: '2026-11-09', review__time: '17:00', review__zone: 'UTC', review__at: '2026-11-09T17:00:00.000Z' });
+      expect(await readTask(t, task)).toMatchObject({
+        review: '2026-11-09',
+        review__time: '17:00',
+        review__zone: 'UTC',
+        review__at: '2026-11-09T17:00:00.000Z',
+      });
     }
   });
 });

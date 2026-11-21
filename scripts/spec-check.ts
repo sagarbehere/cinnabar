@@ -16,8 +16,6 @@ import { changedPaths, changesAgainstHead, commitPaths, git, gitLines, commitExi
 import { readPaths, readSources, specTestPaths } from './lib/paths';
 import { checkCommits, checkDiff, checkSpec, diffMode, type Report } from './spec-check/lib';
 
-
-
 function diffReport(): Report {
   const empty: Report = { errors: [], warnings: [], info: [] };
   const mode = diffMode(process.argv, process.env);

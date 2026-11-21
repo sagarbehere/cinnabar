@@ -65,8 +65,17 @@ export function createDragPointer(d: DragPointerDeps & LiftHost) {
 
 /** The app's drag pointer, on the window and the page's body: let go when the app goes. */
 export function useDragPointer(d: Omit<DragPointerDeps, 'dragging' | 'frames'>) {
-  const frames = { next: (run: () => void) => requestAnimationFrame(run), cancel: (h: unknown) => cancelAnimationFrame(h as number) };
-  const pointer = createDragPointer({ ...d, win: window, timers: windowTimers, frames, dragging: (on) => document.body.classList.toggle('dragging', on) });
+  const frames = {
+    next: (run: () => void) => requestAnimationFrame(run),
+    cancel: (h: unknown) => cancelAnimationFrame(h as number),
+  };
+  const pointer = createDragPointer({
+    ...d,
+    win: window,
+    timers: windowTimers,
+    frames,
+    dragging: (on) => document.body.classList.toggle('dragging', on),
+  });
   onBeforeUnmount(pointer.dispose);
   return pointer;
 }

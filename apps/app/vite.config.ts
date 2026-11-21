@@ -15,7 +15,8 @@ const tokens = readFileSync(new URL('../../packages/ui/tokens.css', import.meta.
 const appName = (): Plugin => ({
   name: 'app-display-name',
   // [UI-39] And the theme colours and the Apple touch icon, from the tokens (ADR 147 decision 7).
-  transformIndexHtml: (html) => html.replace('%APP_DISPLAY_NAME%', APP_DISPLAY_NAME).replace('<!-- %HEAD_TAGS% -->', headTags(tokens)),
+  transformIndexHtml: (html) =>
+    html.replace('%APP_DISPLAY_NAME%', APP_DISPLAY_NAME).replace('<!-- %HEAD_TAGS% -->', headTags(tokens)),
 });
 
 /**

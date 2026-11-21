@@ -12,7 +12,14 @@ import CompletionList from './CompletionList.vue';
 
 // The parent's class and attributes go to the text box: the list beside it makes two roots, which Vue gives none.
 defineOptions({ inheritAttrs: false });
-const props = defineProps<{ modelValue: string; box: ValueBox; schema: SchemaContext; tags: readonly string[]; label: string; placeholder?: string }>();
+const props = defineProps<{
+  modelValue: string;
+  box: ValueBox;
+  schema: SchemaContext;
+  tags: readonly string[];
+  label: string;
+  placeholder?: string;
+}>();
 const emit = defineEmits<{ 'update:modelValue': [text: string] }>();
 
 const uid = useId();
@@ -21,11 +28,15 @@ const caret = ref(-1); // -1: no caret here (not focused, or a selection)
 const dismissed = ref(false);
 
 const completion = computed(() =>
-  caret.value < 0 || dismissed.value ? null : valueBoxCompletionAt(props.box, props.modelValue, caret.value, { schema: props.schema, tags: props.tags }));
+  caret.value < 0 || dismissed.value
+    ? null
+    : valueBoxCompletionAt(props.box, props.modelValue, caret.value, { schema: props.schema, tags: props.tags }),
+);
 
 function syncCaret() {
   const el = input.value;
-  caret.value = el && document.activeElement === el && el.selectionStart === el.selectionEnd ? (el.selectionStart ?? 0) : -1;
+  caret.value =
+    el && document.activeElement === el && el.selectionStart === el.selectionEnd ? (el.selectionStart ?? 0) : -1;
 }
 async function onInput(e: Event) {
   dismissed.value = false;
@@ -34,7 +45,14 @@ async function onInput(e: Event) {
   syncCaret();
 }
 
-const { active, list, position, move, highlighted, take: choose } = useCompletionList({
+const {
+  active,
+  list,
+  position,
+  move,
+  highlighted,
+  take: choose,
+} = useCompletionList({
   listId: `${uid}-list`,
   completion: () => completion.value,
   input: () => input.value,
@@ -52,20 +70,28 @@ const { active, list, position, move, highlighted, take: choose } = useCompletio
  * R-371: a press outside the list and its box closes the list, as a blur does (iOS moves no focus at a tap on empty
  * space, so no blur comes): the caret is read again at a click, a tap or a key in the box, which opens it again.
  */
-usePressOutside(() => completion.value !== null, (el) => el === input.value, () => (caret.value = -1));
+usePressOutside(
+  () => completion.value !== null,
+  (el) => el === input.value,
+  () => (caret.value = -1),
+);
 
 const take = () => {
   const item = highlighted();
   return item ? () => choose(item) : undefined; // none highlighted: the box's own Enter or Tab
 };
 const whileOpen = (run: () => unknown) => () => (completion.value ? run : undefined);
-useFieldKeys('entry-field', () => input.value, bindKeys(VALUE_BOX_KEYS, {
-  next: whileOpen(() => move(1)),
-  previous: whileOpen(() => move(-1)),
-  take,
-  takeTab: take,
-  close: whileOpen(() => (dismissed.value = true)),
-}));
+useFieldKeys(
+  'entry-field',
+  () => input.value,
+  bindKeys(VALUE_BOX_KEYS, {
+    next: whileOpen(() => move(1)),
+    previous: whileOpen(() => move(-1)),
+    take,
+    takeTab: take,
+    close: whileOpen(() => (dismissed.value = true)),
+  }),
+);
 </script>
 
 <template>

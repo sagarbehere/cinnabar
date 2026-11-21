@@ -52,12 +52,23 @@ export function sorted(counts: Counts): Counts {
 }
 
 /** Rules counted by how far over the limit they are, not by how many times they fire. */
-const SIZE_RULES = new Set(['eslint/max-lines', 'eslint/max-lines-per-function', 'eslint/complexity', 'eslint/max-params', 'eslint/max-depth']);
+const SIZE_RULES = new Set([
+  'eslint/max-lines',
+  'eslint/max-lines-per-function',
+  'eslint/complexity',
+  'eslint/max-params',
+  'eslint/max-depth',
+]);
 
 /** The baseline in its three units: violations, how far over the size limits, and duplicated lines. */
 export function summary(counts: Counts): { violations: number; overLimits: number; duplicatedLines: number } {
-  const of = (keep: (rule: string) => boolean) => total(Object.fromEntries(Object.entries(counts).filter(([rule]) => keep(rule))));
-  return { violations: of((r) => !SIZE_RULES.has(r) && r !== 'dup/jscpd'), overLimits: of((r) => SIZE_RULES.has(r)), duplicatedLines: of((r) => r === 'dup/jscpd') };
+  const of = (keep: (rule: string) => boolean) =>
+    total(Object.fromEntries(Object.entries(counts).filter(([rule]) => keep(rule))));
+  return {
+    violations: of((r) => !SIZE_RULES.has(r) && r !== 'dup/jscpd'),
+    overLimits: of((r) => SIZE_RULES.has(r)),
+    duplicatedLines: of((r) => r === 'dup/jscpd'),
+  };
 }
 
 export function describe(counts: Counts): string {
@@ -94,10 +105,13 @@ export const RAISES_FILE = 'scripts/arch/raises.json';
 /** A baseline's text read as counts; one with merge-conflict markers throws, saying how to resolve it (`where` names it). */
 export function parseBaseline(text: string, where: string): Counts {
   if (text.includes('<<<<<<<')) {
-    throw new Error(`arch:check: ${where} has merge-conflict markers. Take the side that recorded a raise in ${RAISES_FILE} if either did (otherwise either side: \`git checkout --ours ${BASELINE_FILE}\`), then run \`npm run arch:ratchet\`. If both sides raised, re-run the other side's --raise. See docs/architecture.md §6.`);
+    throw new Error(
+      `arch:check: ${where} has merge-conflict markers. Take the side that recorded a raise in ${RAISES_FILE} if either did (otherwise either side: \`git checkout --ours ${BASELINE_FILE}\`), then run \`npm run arch:ratchet\`. If both sides raised, re-run the other side's --raise. See docs/architecture.md §6.`,
+    );
   }
   return JSON.parse(text) as Counts;
 }
 
 /** Whether today's counts leave slack in the baseline: a count fell, so the baseline must be lowered in the same commit. */
-export const belowBaseline = (baseline: Counts, current: Counts): boolean => JSON.stringify(sorted(ratchet(baseline, current))) !== JSON.stringify(sorted(baseline));
+export const belowBaseline = (baseline: Counts, current: Counts): boolean =>
+  JSON.stringify(sorted(ratchet(baseline, current))) !== JSON.stringify(sorted(baseline));

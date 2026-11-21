@@ -19,18 +19,28 @@ export function tracesFromReport(json: string, testDir = E2E_DIR): Map<string, s
 }
 
 /** The traces in the report at `path`; none without one (whether it should exist is `resultsFromFile`'s to say). */
-export const tracesFromFile = (path: string): Map<string, string> => (existsSync(path) ? tracesFromReport(readFileSync(path, 'utf8')) : new Map());
+export const tracesFromFile = (path: string): Map<string, string> =>
+  existsSync(path) ? tracesFromReport(readFileSync(path, 'utf8')) : new Map();
 
 /** Where a kept trace goes: `<dir>/<sha7>/<project>-<file>-<line>.zip`. */
 export const keptTracePath = (dir: string, sha: string, project: string, id: string): string =>
-  join(dir, sha.slice(0, 7), `${project}-${(id.startsWith(`${E2E_DIR}/`) ? id.slice(E2E_DIR.length + 1) : id).replace(/[/:]/g, '-')}.zip`);
+  join(
+    dir,
+    sha.slice(0, 7),
+    `${project}-${(id.startsWith(`${E2E_DIR}/`) ? id.slice(E2E_DIR.length + 1) : id).replace(/[/:]/g, '-')}.zip`,
+  );
 
 /**
  * Copies the traces of `tests` (the SLOWER ones) out of the run's results into `dir`, and returns
  * where each went. A test whose trace the report doesn't have (Chromium, or a run without traces) is
  * returned with no path, so the caller can say so instead of leaving it out.
  */
-export function keepTraces(traces: Map<string, string>, tests: readonly { id: string; project: string }[], dir: string, sha: string): { id: string; project: string; path: string | null }[] {
+export function keepTraces(
+  traces: Map<string, string>,
+  tests: readonly { id: string; project: string }[],
+  dir: string,
+  sha: string,
+): { id: string; project: string; path: string | null }[] {
   return tests.map((t) => {
     const from = traces.get(testKey(t));
     if (!from || !existsSync(from)) return { ...t, path: null };
@@ -44,7 +54,9 @@ export function keepTraces(traces: Map<string, string>, tests: readonly { id: st
 /** Removes all but the newest `keep` commit folders of kept traces. */
 export function pruneTraces(dir: string, keep = KEPT_TRACE_RUNS): void {
   if (!existsSync(dir)) return;
-  const folders = readdirSync(dir).map((name) => ({ path: join(dir, name), at: statSync(join(dir, name)).mtimeMs })).sort((a, b) => b.at - a.at);
+  const folders = readdirSync(dir)
+    .map((name) => ({ path: join(dir, name), at: statSync(join(dir, name)).mtimeMs }))
+    .sort((a, b) => b.at - a.at);
   for (const f of folders.slice(keep)) rmSync(f.path, { recursive: true, force: true });
 }
 

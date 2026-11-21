@@ -6,8 +6,10 @@ export const PHONE_PROJECT = 'phone';
 
 /** Stories the phone never shows, by title, each with its reason; one that names no story fails the run. */
 export const DESKTOP_ONLY: Readonly<Record<string, string>> = {
-  DragOverlay: 'its stories draw a drag over the sidebar\'s views, which the phone has none of (its views are a screen of their own, [UI-19]); a finger\'s drag there (ADR 191) is end to end, `phone-drag.spec.ts`',
-  AppShell: 'the desktop\'s three panes side by side; the phone shows one part at a time (ADR 172), drawn by its screens\' stories',
+  DragOverlay:
+    "its stories draw a drag over the sidebar's views, which the phone has none of (its views are a screen of their own, [UI-19]); a finger's drag there (ADR 191) is end to end, `phone-drag.spec.ts`",
+  AppShell:
+    "the desktop's three panes side by side; the phone shows one part at a time (ADR 172), drawn by its screens' stories",
 };
 
 /**
@@ -15,7 +17,10 @@ export const DESKTOP_ONLY: Readonly<Record<string, string>> = {
  * width, each story with its reason; one that names no story, or whose `only` matches none of its variants, fails the run.
  */
 export const PHONE_VARIANTS: Readonly<Record<string, { only: RegExp; why: string }>> = {
-  SettingsScreen: { only: /^the phone/, why: 'on the phone Settings is a stack of screens (ADR 172, D74), drawn by its phone variants; the others are the desktop\'s list beside its panel' },
+  SettingsScreen: {
+    only: /^the phone/,
+    why: "on the phone Settings is a stack of screens (ADR 172, D74), drawn by its phone variants; the others are the desktop's list beside its panel",
+  },
 };
 
 /** What the page is marked with before a story mounts: the phone's arrangement and a finger (`arrangement.ts`'s attributes). */

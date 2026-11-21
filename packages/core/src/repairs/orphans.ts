@@ -26,7 +26,12 @@ export interface OrphanRepair {
  * arrived yet is no reason: such a task is left alone. In id order, one transaction; not undoable.
  */
 export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
-  const orphans = await ctx.storage.query<{ id: string; title: SqlValue; parent_title: SqlValue; deleted_at: string | null }>({
+  const orphans = await ctx.storage.query<{
+    id: string;
+    title: SqlValue;
+    parent_title: SqlValue;
+    deleted_at: string | null;
+  }>({
     sql: `SELECT c.id, c.title, p.title AS parent_title, p.deleted_at FROM task c JOIN task p ON p.id = c.parent_id
           WHERE ${taskIs('live', 'c')} AND NOT (${taskIs('live', 'p')}) ORDER BY c.id`,
     params: [],
@@ -40,7 +45,10 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
       await readAheadTx(tx, ctx, 'task', [o.id, ...subtasks]); // B-86
       for (const id of [o.id, ...subtasks]) await tx.update('task', id, trashed(o.deleted_at ?? at));
       repairs.push({ task: o.id, title: storedTitle(o.title), parentTitle: storedTitle(o.parent_title), subtasks });
-      ctx.logger.warn(`Moved ${o.id} to the Trash with its deleted parent (${plural(subtasks.length, 'subtask', 'subtasks')} with it).`, o);
+      ctx.logger.warn(
+        `Moved ${o.id} to the Trash with its deleted parent (${plural(subtasks.length, 'subtask', 'subtasks')} with it).`,
+        o,
+      );
     }
   });
   return repairs;
@@ -49,6 +57,7 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
 /** [TREE-18] The toast for the tasks a pass moved to the Trash with their deleted parents (ADR 087). */
 export function orphanRepairText(repairs: readonly OrphanRepair[]): string {
   const [only] = repairs;
-  if (repairs.length === 1 && only) return `${quotedTitle(only.title)} was added to ${quotedTitle(only.parentTitle)} on another device after it was deleted. It’s in the Trash with it.`;
+  if (repairs.length === 1 && only)
+    return `${quotedTitle(only.title)} was added to ${quotedTitle(only.parentTitle)} on another device after it was deleted. It’s in the Trash with it.`;
   return `${plural(repairs.length, 'task was', 'tasks were')} added on another device to tasks that had been deleted. They’re in the Trash with them.`;
 }

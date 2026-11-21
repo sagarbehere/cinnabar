@@ -2,12 +2,39 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { asChanged } from '../../packages/core/src/changed';
 import { exportData } from '../../packages/core/src/export';
 import { builtinViewId } from '../../packages/core/src/ids';
-import { seedThenRepair, addMockProperties, createTestCore, liveTasks, optionId, readTask, runOp, type TestCore } from '../../packages/core/src/testing';
+import {
+  seedThenRepair,
+  addMockProperties,
+  createTestCore,
+  liveTasks,
+  optionId,
+  readTask,
+  runOp,
+  type TestCore,
+} from '../../packages/core/src/testing';
 import { groupDropOf } from '../../packages/core/src/group-drop';
 import { importData } from '../../packages/core/src/operations/import';
 import { setMorningTime, setPProperty, setTimeFormat, setWeekStart } from '../../packages/core/src/operations/settings';
-import { createTask, dropTasks, editTaskInRow, moveAmongSiblings, reopenTasks, updateTask, updateTasks } from '../../packages/core/src/operations/tasks';
-import { createSidebarGroup, createView, deleteView, pinTaskAsView, resetView, restoreBuiltinViews, setViewGrouping, setViewPinned, updateView } from '../../packages/core/src/operations/views';
+import {
+  createTask,
+  dropTasks,
+  editTaskInRow,
+  moveAmongSiblings,
+  reopenTasks,
+  updateTask,
+  updateTasks,
+} from '../../packages/core/src/operations/tasks';
+import {
+  createSidebarGroup,
+  createView,
+  deleteView,
+  pinTaskAsView,
+  resetView,
+  restoreBuiltinViews,
+  setViewGrouping,
+  setViewPinned,
+  updateView,
+} from '../../packages/core/src/operations/views';
 import { propertyForP } from '../../packages/core/src/property-for-p';
 import { morningTime, timeFormat, weekStart } from '../../packages/core/src/settings';
 import { inTx } from '../../packages/core/src/tx';
@@ -44,7 +71,10 @@ describe('tasks', () => {
     const id = await mac.task({ title: 'Plan trip' });
     await sync.settled();
     await sync.concurrently(async () => {
-      await runOp(mac, editTaskInRow, { id, edit: asChanged({ values: { tags: [], do_date: '2026-10-05', props: {} } }) });
+      await runOp(mac, editTaskInRow, {
+        id,
+        edit: asChanged({ values: { tags: [], do_date: '2026-10-05', props: {} } }),
+      });
       await runOp(phone, updateTask, { id, patch: { title: 'Plan the trip' } });
     });
     expect(await same((t) => readTask(t, id))).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
@@ -73,7 +103,11 @@ describe('tasks', () => {
       await inTx(mac.ctx, async (tx) => void (await reopenTasks(tx, mac.ctx, { ids: [id] })));
       await runOp(phone, updateTask, { id, patch: { title: 'Plan the trip' } });
     });
-    expect(await same((t) => readTask(t, id))).toMatchObject({ title: 'Plan the trip', status: 'open', completed_at: null });
+    expect(await same((t) => readTask(t, id))).toMatchObject({
+      title: 'Plan the trip',
+      status: 'open',
+      completed_at: null,
+    });
   });
 
   it('[SYNC-06] [TREE-06] a task dropped inside another while the other device renames it: moved, and renamed', async () => {
@@ -82,7 +116,11 @@ describe('tasks', () => {
     const [a, b] = [await mac.task({ title: 'A' }), await mac.task({ title: 'B' })];
     await sync.settled();
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, async (tx) => void (await dropTasks(tx, mac.ctx, { ids: [a], target: b, placement: 'inside', view: undefined })));
+      await inTx(
+        mac.ctx,
+        async (tx) =>
+          void (await dropTasks(tx, mac.ctx, { ids: [a], target: b, placement: 'inside', view: undefined })),
+      );
       await runOp(phone, updateTask, { id: a, patch: { title: 'A, renamed' } });
     });
     expect(await same((t) => readTask(t, a))).toMatchObject({ title: 'A, renamed', parent_id: b });
@@ -103,8 +141,22 @@ describe('tasks', () => {
     const into = async (t: TestCore, label: string) => groupDropOf(await t.schema(), byPriority, p(label));
     const [toP1, toP3] = [await into(mac, 'P1'), await into(phone, 'P3')];
     await sync.concurrently(async () => {
-      await inTx(mac.ctx, async (tx) => void (await dropTasks(tx, mac.ctx, { ids: [a], target: b, placement: 'after', view: undefined, into: toP1 })));
-      await inTx(phone.ctx, async (tx) => void (await dropTasks(tx, phone.ctx, { ids: [a], target: c, placement: 'after', view: undefined, into: toP3 })));
+      await inTx(
+        mac.ctx,
+        async (tx) =>
+          void (await dropTasks(tx, mac.ctx, { ids: [a], target: b, placement: 'after', view: undefined, into: toP1 })),
+      );
+      await inTx(
+        phone.ctx,
+        async (tx) =>
+          void (await dropTasks(tx, phone.ctx, {
+            ids: [a],
+            target: c,
+            placement: 'after',
+            view: undefined,
+            into: toP3,
+          })),
+      );
     });
     const onBoth = await same(async (t) => (await readTask(t, a)).priority);
     expect([p('P1'), p('P3')]).toContain(onBoth); // the later write's value, the same on both
@@ -161,7 +213,10 @@ describe('views and groups', () => {
       await inTx(mac.ctx, async (tx) => void (await createSidebarGroup(tx, mac.ctx, { name: 'Work' })));
       await inTx(phone.ctx, async (tx) => void (await createSidebarGroup(tx, phone.ctx, { name: 'Home' })));
     });
-    expect((await same(async (t) => (await loadSidebarGroups(t.ctx)).map((g) => g.name))).sort()).toEqual(['Home', 'Work']);
+    expect((await same(async (t) => (await loadSidebarGroups(t.ctx)).map((g) => g.name))).sort()).toEqual([
+      'Home',
+      'Work',
+    ]);
   });
 
   it('[SYNC-06] [VIEW-16] a view unpinned while the other device renames it: unpinned, and renamed', async () => {
@@ -185,13 +240,18 @@ describe('views and groups', () => {
       await runOp(mac, setViewGrouping, { id, group_by: { by: 'field', field: 'do_date', dir: 'desc' } });
       await runOp(phone, updateView, { id, view: asChanged({ name: 'Phone calls' }) });
     });
-    expect(await same((t) => getView(t.ctx, id))).toMatchObject({ name: 'Phone calls', group_by: { by: 'field', field: 'do_date', dir: 'desc' } });
+    expect(await same((t) => getView(t.ctx, id))).toMatchObject({
+      name: 'Phone calls',
+      group_by: { by: 'field', field: 'do_date', dir: 'desc' },
+    });
     await sync.concurrently(async () => {
       await runOp(mac, setViewGrouping, { id, group_by: { by: 'field', field: 'due_date' } });
       await runOp(phone, setViewGrouping, { id, group_by: null });
     });
     const merged = (await same((t) => getView(t.ctx, id))).group_by;
-    expect([null, JSON.stringify({ by: 'field', field: 'due_date' })]).toContain(merged === null ? null : JSON.stringify(merged)); // one whole value, never a mix
+    expect([null, JSON.stringify({ by: 'field', field: 'due_date' })]).toContain(
+      merged === null ? null : JSON.stringify(merged),
+    ); // one whole value, never a mix
   });
 
   it('[SYNC-06] [VIEW-03] a built-in view reset while the other device renames it: its filter is the default again, and the name stays', async () => {
@@ -200,7 +260,10 @@ describe('views and groups', () => {
     await seedThenRepair(mac.ctx, { created: true });
     const id = builtinViewId(mac.ctx, 'today');
     const seeded = await getView(mac.ctx, id);
-    await runOp(mac, updateView, { id, view: asChanged<ViewPatch>({ filter: { field: 'status', op: 'eq', value: 'open' } }) }); // one Today's rules still make a new task match (D99)
+    await runOp(mac, updateView, {
+      id,
+      view: asChanged<ViewPatch>({ filter: { field: 'status', op: 'eq', value: 'open' } }),
+    }); // one Today's rules still make a new task match (D99)
     await sync.settled();
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) => resetView(tx, mac.ctx, { id }));
@@ -234,7 +297,9 @@ describe('views and groups', () => {
       view = await runOp(mac, pinTaskAsView, { taskId: task, groupId: null });
       await runOp(phone, updateTask, { id: task, patch: { title: 'Plan the trip' } });
     });
-    expect(await same(async (t) => (await getView(t.ctx, view)).filter)).toEqual({ all: [{ field: 'status', op: 'eq', value: 'open' }, { under: task }] });
+    expect(await same(async (t) => (await getView(t.ctx, view)).filter)).toEqual({
+      all: [{ field: 'status', op: 'eq', value: 'open' }, { under: task }],
+    });
     expect(await same((t) => readTask(t, task))).toMatchObject({ title: 'Plan the trip' });
   });
 });

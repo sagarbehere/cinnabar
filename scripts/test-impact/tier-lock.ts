@@ -36,14 +36,20 @@ function parse(text: string): FullRunLock | null {
   } catch {
     return null; // half-written while we read: the caller polls again
   }
-  return typeof lock.pid === 'number' && typeof lock.commit === 'string' && typeof lock.startedAt === 'string' ? (lock as FullRunLock) : null;
+  return typeof lock.pid === 'number' && typeof lock.commit === 'string' && typeof lock.startedAt === 'string'
+    ? (lock as FullRunLock)
+    : null;
 }
 
 /**
  * What the lock file says: `free` (none), `held` by a running full run, `stale` (its process gone, or
  * over an hour old: a crash, even one whose pid was reused), or `unreadable` (being written: wait).
  */
-export function lockState(file: LockFile | null, alive: (pid: number) => boolean, now = Date.now()): { state: 'free' | 'unreadable' | 'stale' } | { state: 'held'; lock: FullRunLock } {
+export function lockState(
+  file: LockFile | null,
+  alive: (pid: number) => boolean,
+  now = Date.now(),
+): { state: 'free' | 'unreadable' | 'stale' } | { state: 'held'; lock: FullRunLock } {
   if (file === null) return { state: 'free' };
   const lock = parse(file.text);
   if (!lock) return { state: now - file.writtenAt < UNREADABLE_MS ? 'unreadable' : 'stale' };
@@ -78,23 +84,38 @@ function readLock(): LockFile | null {
 }
 
 /** The running full run that holds the lock now, or null (the agent's hook asks it, ADR 114). */
-export const runningFullRun = (o: { read?: () => LockFile | null; alive?: (pid: number) => boolean } = {}): FullRunLock | null =>
-  holder((o.read ?? readLock)(), o.alive ?? processAlive);
+export const runningFullRun = (
+  o: { read?: () => LockFile | null; alive?: (pid: number) => boolean } = {},
+): FullRunLock | null => holder((o.read ?? readLock)(), o.alive ?? processAlive);
 
 /**
  * Waits while a full run holds the lock, saying once what it waits for. A full run doesn't wait for
  * itself, nor do the steps it starts (`exempt`: the pid in their environment, ADR 085).
  */
-export async function waitForFullRun(who: string, o: { sleep?: (ms: number) => Promise<void>; read?: () => LockFile | null; alive?: (pid: number) => boolean; exempt?: string } = {}): Promise<void> {
+export async function waitForFullRun(
+  who: string,
+  o: {
+    sleep?: (ms: number) => Promise<void>;
+    read?: () => LockFile | null;
+    alive?: (pid: number) => boolean;
+    exempt?: string;
+  } = {},
+): Promise<void> {
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const read = o.read ?? readLock;
   const alive = o.alive ?? processAlive;
   const exempt = o.exempt ?? process.env[FULL_RUN_PID_ENV];
   const ours = (pid: number) => pid === process.pid || String(pid) === exempt;
   let said = false;
-  for (let s = lockState(read(), alive); s.state === 'unreadable' || (s.state === 'held' && !ours(s.lock.pid)); s = lockState(read(), alive)) {
+  for (
+    let s = lockState(read(), alive);
+    s.state === 'unreadable' || (s.state === 'held' && !ours(s.lock.pid));
+    s = lockState(read(), alive)
+  ) {
     if (!said && s.state === 'held') {
-      console.log(`${who}: waiting for the full run of ${s.lock.commit.slice(0, 7)} (started ${s.lock.startedAt.slice(11, 16)}, pid ${s.lock.pid}) to finish (ADR 065, ADR 085)`);
+      console.log(
+        `${who}: waiting for the full run of ${s.lock.commit.slice(0, 7)} (started ${s.lock.startedAt.slice(11, 16)}, pid ${s.lock.pid}) to finish (ADR 065, ADR 085)`,
+      );
       said = true;
     }
     await sleep(s.state === 'unreadable' ? 100 : 5_000);
@@ -106,7 +127,10 @@ export async function waitForFullRun(who: string, o: { sleep?: (ms: number) => P
  * process exits. Taking it is atomic (the file is created only if absent), so two full runs started
  * together run one after the other.
  */
-export async function acquireFullRunLock(commit: string, o: { sleep?: (ms: number) => Promise<void>; alive?: (pid: number) => boolean } = {}): Promise<void> {
+export async function acquireFullRunLock(
+  commit: string,
+  o: { sleep?: (ms: number) => Promise<void>; alive?: (pid: number) => boolean } = {},
+): Promise<void> {
   const alive = o.alive ?? processAlive;
   const mine = JSON.stringify({ pid: process.pid, commit, startedAt: new Date().toISOString() } satisfies FullRunLock);
   for (;;) {

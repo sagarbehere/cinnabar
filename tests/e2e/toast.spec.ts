@@ -7,7 +7,6 @@ import { toast } from './support/landmarks';
 
 // [UI-72] Toasts (ADR 060). Timed parts run on Playwright's clock, so nothing really waits 6 s.
 
-
 test.describe('toasts', () => {
   test('[UI-72] after ⌘Z the toast goes, so its Undo can’t undo the action before', async ({ app: page }) => {
     await row(page, 'Send invoice').getByRole('checkbox').click();
@@ -20,7 +19,9 @@ test.describe('toasts', () => {
     await expect(row(page, 'Send invoice')).toHaveCount(0);
   });
 
-  test('[CMD-46] ⌘Z after another device changed the same task: the toast says it can’t be undone, and the change stays', async ({ app: page }) => {
+  test('[CMD-46] ⌘Z after another device changed the same task: the toast says it can’t be undone, and the change stays', async ({
+    app: page,
+  }) => {
     await row(page, 'Send invoice').getByRole('checkbox').click();
     await expect(toast(page)).toContainText('Completed “Send invoice”');
     await syncedChange(page, { title: 'Send invoice', values: { completed_at: '2026-09-27T12:00:00.000Z' } }); // the phone touched its completion
@@ -57,7 +58,9 @@ test.describe('toasts', () => {
     await expect(toast(page)).toBeEmpty();
   });
 
-  test('[UI-72] it stays 6 s, and while the pointer is on it or focus is inside it; 6 s after they leave, it goes', async ({ page }) => {
+  test('[UI-72] it stays 6 s, and while the pointer is on it or focus is inside it; 6 s after they leave, it goes', async ({
+    page,
+  }) => {
     await page.clock.install();
     await page.goto(APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();

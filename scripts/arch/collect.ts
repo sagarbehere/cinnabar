@@ -42,7 +42,8 @@ export interface Collected {
 function tool(repo: string, args: string[], output: 'stdout' | 'stderr' = 'stdout'): string {
   const r = spawnSync('npx', args, { cwd: repo, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   const text = output === 'stdout' ? r.stdout : r.stderr;
-  if (r.error || !text?.trim()) throw new Error(`arch:check: \`npx ${args.join(' ')}\` produced no report (exit ${r.status}).\n${r.stderr ?? ''}`);
+  if (r.error || !text?.trim())
+    throw new Error(`arch:check: \`npx ${args.join(' ')}\` produced no report (exit ${r.status}).\n${r.stderr ?? ''}`);
   return text;
 }
 
@@ -57,7 +58,19 @@ export const eslintThreads = (cores: number): number => Math.max(1, cores - 4);
 
 function eslint(repo: string, counts: Counts): void {
   const report = json<{ filePath: string; messages: { ruleId: string | null; message: string }[] }[]>(
-    tool(repo, ['eslint', '-c', 'eslint.arch.config.js', '-f', 'json', '--concurrency', String(eslintThreads(availableParallelism())), 'apps', 'packages', 'scripts', 'tests']),
+    tool(repo, [
+      'eslint',
+      '-c',
+      'eslint.arch.config.js',
+      '-f',
+      'json',
+      '--concurrency',
+      String(eslintThreads(availableParallelism())),
+      'apps',
+      'packages',
+      'scripts',
+      'tests',
+    ]),
   );
   for (const f of report) {
     for (const m of f.messages) {
@@ -70,30 +83,71 @@ function eslint(repo: string, counts: Counts): void {
 
 function stylelint(repo: string, counts: Counts): void {
   const report = json<{ source: string; warnings: { rule: string }[] }[]>(
-    tool(repo, ['stylelint', 'packages/**/*.{css,vue}', 'apps/**/*.vue', '--config', 'stylelint.arch.config.js', '-f', 'json'], 'stderr'),
+    tool(
+      repo,
+      ['stylelint', 'packages/**/*.{css,vue}', 'apps/**/*.vue', '--config', 'stylelint.arch.config.js', '-f', 'json'],
+      'stderr',
+    ),
   );
   for (const f of report) for (const w of f.warnings) add(counts, `stylelint/${w.rule}`, rel(repo, f.source));
 }
 
 function depcruise(repo: string, counts: Counts): void {
   const report = json<{ summary: { violations: { rule: { name: string }; from: string }[] } }>(
-    tool(repo, ['depcruise', 'apps', 'packages', 'scripts', '--config', '.dependency-cruiser.arch.mjs', '--output-type', 'json']),
+    tool(repo, [
+      'depcruise',
+      'apps',
+      'packages',
+      'scripts',
+      '--config',
+      '.dependency-cruiser.arch.mjs',
+      '--output-type',
+      'json',
+    ]),
   );
   for (const v of report.summary.violations) add(counts, `deps/${v.rule.name}`, v.from);
 }
 
 /** What jscpd skips: build output and data, never tests (ADR 046; ADR 123 decision 2, R-100: unit tests included). */
-export const JSCPD_IGNORE = ['**/node_modules/**', '**/dist/**', '**/generated/**', '**/__snapshots__/**', '**/*.json', '**/*.md', '**/src-tauri/target/**'];
+export const JSCPD_IGNORE = [
+  '**/node_modules/**',
+  '**/dist/**',
+  '**/generated/**',
+  '**/__snapshots__/**',
+  '**/*.json',
+  '**/*.md',
+  '**/src-tauri/target/**',
+];
 
 function jscpd(repo: string, counts: Counts): void {
   using dir = tempDir('arch-jscpd');
-  tool(repo, [
-    'jscpd', 'packages', 'apps', 'scripts', 'tests', '--min-lines', '8', '--min-tokens', '60', '--silent',
-    '--ignore', JSCPD_IGNORE.join(','),
-    '--reporters', 'json', '--output', dir.path,
-  ], 'stdout');
+  tool(
+    repo,
+    [
+      'jscpd',
+      'packages',
+      'apps',
+      'scripts',
+      'tests',
+      '--min-lines',
+      '8',
+      '--min-tokens',
+      '60',
+      '--silent',
+      '--ignore',
+      JSCPD_IGNORE.join(','),
+      '--reporters',
+      'json',
+      '--output',
+      dir.path,
+    ],
+    'stdout',
+  );
   const report = JSON.parse(readFileSync(join(dir.path, 'jscpd-report.json'), 'utf8')) as {
-    duplicates: { firstFile: { name: string; start: number; end: number }; secondFile: { name: string; start: number; end: number } }[];
+    duplicates: {
+      firstFile: { name: string; start: number; end: number };
+      secondFile: { name: string; start: number; end: number };
+    }[];
   };
   for (const d of report.duplicates) {
     for (const side of [d.firstFile, d.secondFile]) add(counts, 'dup/jscpd', side.name, side.end - side.start + 1);
@@ -101,18 +155,31 @@ function jscpd(repo: string, counts: Counts): void {
 }
 
 function knip(repo: string, counts: Counts): void {
-  const report = json<{ issues: Record<string, unknown>[] }>(tool(repo, ['knip', '--reporter', 'json', '--no-exit-code']));
+  const report = json<{ issues: Record<string, unknown>[] }>(
+    tool(repo, ['knip', '--reporter', 'json', '--no-exit-code']),
+  );
   for (const issue of report.issues) {
     const file = String(issue.file);
     for (const [kind, value] of Object.entries(issue)) {
-      const n = Array.isArray(value) ? value.length : value && typeof value === 'object' ? Object.keys(value).length : 0;
+      const n = Array.isArray(value)
+        ? value.length
+        : value && typeof value === 'object'
+          ? Object.keys(value).length
+          : 0;
       if (kind !== 'file' && kind !== 'owners') add(counts, `unused/${kind}`, file, n);
     }
   }
 }
 
 // The spec and infra's Markdown for the signatures that name them (desktop-app-wording, R-487): only a scope naming `.md` reads them.
-const SOURCES = ['packages/*/src/**/*.{ts,vue,css}', 'apps/*/src/**/*.{ts,vue}', 'scripts/**/*.{ts,mjs}', TESTS_TS, 'docs/spec/*.md', 'infra/**/*.md'];
+const SOURCES = [
+  'packages/*/src/**/*.{ts,vue,css}',
+  'apps/*/src/**/*.{ts,vue}',
+  'scripts/**/*.{ts,mjs}',
+  TESTS_TS,
+  'docs/spec/*.md',
+  'infra/**/*.md',
+];
 
 /** Ownership signatures (counted) and every reasoned exception, by rule. */
 function signatures(repo: string, counts: Counts): Hit[] {
@@ -128,9 +195,11 @@ function signatures(repo: string, counts: Counts): Hit[] {
 /** Only the exceptions, without running the tools (for npm run test:report). */
 export const exceptionsOnly = (repo: string): Hit[] => signatures(repo, {});
 
-
 const SPEC_GLOBS = ['docs/spec/*.md'];
-const specTree = (repo: string): SpecTree => ({ spec: readSources(repo, SPEC_GLOBS), tests: readPaths(repo, specTestPaths(repo)) });
+const specTree = (repo: string): SpecTree => ({
+  spec: readSources(repo, SPEC_GLOBS),
+  tests: readPaths(repo, specTestPaths(repo)),
+});
 
 /** ADR 046, decision 6: spec IDs whose only tests are end-to-end, counted per spec file; the count a change to docs/spec alone can move (R-101). */
 export const E2E_ONLY_RULE = 'tests/e2e-only-spec-id';
@@ -152,12 +221,15 @@ export function rulesLeftOut(baseline: Counts, run: { fast: boolean; specOnly: b
 export function collectSpecOnly(repo: string): Collected {
   const counts: Counts = {};
   e2eOnly(repo, counts);
-  for (const { path: file, content: text } of readSources(repo, SPEC_GLOBS)) for (const h of scanFile(file, text, SIGNATURES).hits) add(counts, h.rule, h.file);
+  for (const { path: file, content: text } of readSources(repo, SPEC_GLOBS))
+    for (const h of scanFile(file, text, SIGNATURES).hits) add(counts, h.rule, h.file);
   return { counts, exceptions: [] };
 }
 
 /** The signatures' rules whose scope covers the spec (`desktop-app-wording`, R-487): counted on a spec-only run, in the spec's files. */
-export const SPEC_SIGNATURE_RULES = SIGNATURES.filter((s) => picomatch.isMatch('docs/spec/ui.md', s.scope)).map((s) => `owner/${s.id}`);
+export const SPEC_SIGNATURE_RULES = SIGNATURES.filter((s) => picomatch.isMatch('docs/spec/ui.md', s.scope)).map(
+  (s) => `owner/${s.id}`,
+);
 
 /**
  * A spec-only run's counts: the baseline's for every rule it left out (`keepRules`), but the spec's files of a rule that
@@ -166,7 +238,9 @@ export const SPEC_SIGNATURE_RULES = SIGNATURES.filter((s) => picomatch.isMatch('
 export function specOnlyCounts(kept: Counts, scanned: Counts): Counts {
   const out: Counts = { ...kept };
   for (const rule of SPEC_SIGNATURE_RULES) {
-    const others = Object.fromEntries(Object.entries(kept[rule] ?? {}).filter(([file]) => !picomatch.isMatch(file, SPEC_GLOBS)));
+    const others = Object.fromEntries(
+      Object.entries(kept[rule] ?? {}).filter(([file]) => !picomatch.isMatch(file, SPEC_GLOBS)),
+    );
     const merged = { ...others, ...scanned[rule] };
     if (Object.keys(merged).length) out[rule] = merged;
     else delete out[rule];
@@ -179,7 +253,10 @@ export function leftSinceHead(repo: string): LeftE2eOnly[] {
   const now = specTree(repo);
   const changes = changesAgainstHead(repo);
   const atHead = (path: string) => git(['show', `HEAD:${path}`], { cwd: repo, raw: true });
-  const head = { spec: filesAtHead(now.spec, changes, atHead, picomatch(SPEC_GLOBS)), tests: filesAtHead(now.tests, changes, atHead, isSpecTest) };
+  const head = {
+    spec: filesAtHead(now.spec, changes, atHead, picomatch(SPEC_GLOBS)),
+    tests: filesAtHead(now.tests, changes, atHead, isSpecTest),
+  };
   return leftE2eOnly(head, now);
 }
 

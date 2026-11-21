@@ -2,7 +2,18 @@
 // a date, `due …`, a property, `tag …`, Inbox, Someday) through the markers there; then which markers further left count.
 import { DATE_FIELD_OF_WORD, isDateWord, isFlagField } from '@cinnabar/filter';
 import { repeatPiece, REPEAT_WORDS } from './quick-repeat';
-import { builtin, isLiteral, MAX_DATE_WORDS, namesItsDate, readDateValue, readValue, tokenAt, words, type Piece, type Scan } from './quick-scan';
+import {
+  builtin,
+  isLiteral,
+  MAX_DATE_WORDS,
+  namesItsDate,
+  readDateValue,
+  readValue,
+  tokenAt,
+  words,
+  type Piece,
+  type Scan,
+} from './quick-scan';
 
 /** Tokens [i, j) hold no marker and no part kept as text. */
 const plain = (s: Scan, marked: readonly Piece[], i: number, j: number) => {
@@ -11,7 +22,13 @@ const plain = (s: Scan, marked: readonly Piece[], i: number, j: number) => {
 };
 
 /** A piece from token i to `stop` that sets `field` to `value`. */
-const pieceTo = (i: number, stop: number, field: string, value: unknown): Piece => ({ i, j: stop, field, value, counts: true });
+const pieceTo = (i: number, stop: number, field: string, value: unknown): Piece => ({
+  i,
+  j: stop,
+  field,
+  value,
+  counts: true,
+});
 
 /** [CMD-38] The built-ins' words at token i that end exactly at `stop`: `inbox`, `someday`, `tag x`, `due …`, `deadline …`. */
 function wordPieces(s: Scan, i: number, stop: number): Piece[] {

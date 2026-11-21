@@ -1,12 +1,32 @@
 // invert(filter, task) → the minimal change that makes the task match ([INV-01]–[INV-24]).
 import {
-  hasRawSql, isAll, isAny, isCondition, isNot, isRelNow, isRelRange, isRelValue, isUnder,
-  type Condition, type Filter, type Literal, type Op,
+  hasRawSql,
+  isAll,
+  isAny,
+  isCondition,
+  isNot,
+  isRelNow,
+  isRelRange,
+  isRelValue,
+  isUnder,
+  type Condition,
+  type Filter,
+  type Literal,
+  type Op,
 } from './ast';
 import type { CompileContext } from './compile';
 import { resolveRelDate, resolveRelRange, type IsoDate } from './dates';
 import { evaluateFilter, type TaskRow } from './evaluate';
-import { dateGroupOf, findField, fromColumn, instantColumnOf, isMultiValue, ownColumn, rankColumn, type FieldInfo } from './fields';
+import {
+  dateGroupOf,
+  findField,
+  fromColumn,
+  instantColumnOf,
+  isMultiValue,
+  ownColumn,
+  rankColumn,
+  type FieldInfo,
+} from './fields';
 import { optionRank } from './resolve';
 
 /** One change to a task. Values are resolved (relative dates are already concrete dates). */
@@ -98,8 +118,18 @@ function underChange(target: string, row: TaskRow, ctx: InvertContext): Change[]
 type NegatedCondition = Condition | { field: string; op: 'not_contains' | 'not_has_all'; value?: Condition['value'] };
 
 const COMPLEMENT: Partial<Record<Op, Op>> = {
-  eq: 'neq', neq: 'eq', lt: 'gte', gte: 'lt', gt: 'lte', lte: 'gt',
-  in: 'nin', nin: 'in', is_empty: 'not_empty', not_empty: 'is_empty', has_any: 'has_none', has_none: 'has_any',
+  eq: 'neq',
+  neq: 'eq',
+  lt: 'gte',
+  gte: 'lt',
+  gt: 'lte',
+  lte: 'gt',
+  in: 'nin',
+  nin: 'in',
+  is_empty: 'not_empty',
+  not_empty: 'is_empty',
+  has_any: 'has_none',
+  has_none: 'has_any',
 };
 
 // Negation is only called when the positive condition holds, so the value is non-empty and the
@@ -130,12 +160,16 @@ function leaf(c: NegatedCondition, row: TaskRow, ctx: InvertContext): Change[] {
       return [{ field: name, action: 'set', value: concrete(c as Condition, field, ctx) }]; // [INV-04]
     case 'in': {
       const values = c.value as Literal[];
-      return values.length === 1 ? [{ field: name, action: 'set', value: values[0] as Literal }] : fail('Several values would match; add an explicit rule.'); // [INV-20]
+      return values.length === 1
+        ? [{ field: name, action: 'set', value: values[0] as Literal }]
+        : fail('Several values would match; add an explicit rule.'); // [INV-20]
     }
     case 'lte':
     case 'gte':
       // [INV-19] inclusive date bound → the bound itself.
-      return field.type === 'date' ? [{ field: name, action: 'set', value: concrete(c as Condition, field, ctx) }] : fail(`A range on ${field.alias} has no natural value; add an explicit rule.`);
+      return field.type === 'date'
+        ? [{ field: name, action: 'set', value: concrete(c as Condition, field, ctx) }]
+        : fail(`A range on ${field.alias} has no natural value; add an explicit rule.`);
     case 'within': {
       const v = c.value;
       if (field.type !== 'date' || !isRelValue(v) || !isRelRange(v.rel) || typeof v.rel !== 'string') {
@@ -159,20 +193,25 @@ function listChanges(c: NegatedCondition, row: TaskRow, field: FieldInfo): Chang
     case 'contains':
       return [{ field: name, action: 'add', value: c.value as string }]; // [INV-07]
     case 'has_any':
-      return values.length === 1 ? [{ field: name, action: 'add', value: values[0] as string }] : fail('Several tags would match; add an explicit rule.'); // [INV-05], [INV-06]
+      return values.length === 1
+        ? [{ field: name, action: 'add', value: values[0] as string }]
+        : fail('Several tags would match; add an explicit rule.'); // [INV-05], [INV-06]
     case 'has_all':
       return values.filter((v) => !items.includes(v)).map((value) => ({ field: name, action: 'add' as const, value }));
     case 'not_contains':
     case 'has_none':
-      return values.filter((v) => items.includes(v)).map((value) => ({ field: name, action: 'remove' as const, value })); // [INV-08]
+      return values
+        .filter((v) => items.includes(v))
+        .map((value) => ({ field: name, action: 'remove' as const, value })); // [INV-08]
     case 'not_has_all':
-      return values.length === 1 ? [{ field: name, action: 'remove', value: values[0] as string }] : fail('Several values could be removed; add an explicit rule.');
+      return values.length === 1
+        ? [{ field: name, action: 'remove', value: values[0] as string }]
+        : fail('Several values could be removed; add an explicit rule.');
     case 'is_empty':
       return [{ field: name, action: 'clear' }];
     default:
       return fail(`"${c.op}" on ${field.alias} can’t infer a change.`);
   }
-
 }
 
 function concrete(c: Condition, field: FieldInfo, ctx: InvertContext): Literal {
@@ -231,7 +270,12 @@ function applyOne(next: TaskRow, c: Change, ctx: InvertContext): boolean {
   else if (c.action === 'set') next[c.field] = c.value;
   else {
     const items = Array.isArray(next[c.field]) ? [...(next[c.field] as string[])] : [];
-    next[c.field] = c.action === 'add' ? (items.includes(c.value) ? items : [...items, c.value].sort()) : items.filter((v) => v !== c.value);
+    next[c.field] =
+      c.action === 'add'
+        ? items.includes(c.value)
+          ? items
+          : [...items, c.value].sort()
+        : items.filter((v) => v !== c.value);
   }
   if (field?.type === 'select') next[rankColumn(field.name)] = c.action === 'set' ? optionRank(field, c.value) : null;
   plannedInstant(next, c, field, ctx);
@@ -248,7 +292,8 @@ function inheritAgain(next: TaskRow, name: string, ctx: InvertContext): void {
   const nothing = field?.type === 'boolean' ? false : field && isMultiValue(field.type) ? [] : null;
   [next[name], next[ownColumn(name)]] = [passed[name] ?? nothing, null];
   inheritInstant(next, field, passed);
-  if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
+  if (field?.type === 'select')
+    next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
 }
 
 /**
@@ -266,7 +311,8 @@ function moveTo(next: TaskRow, parent: string | null, ctx: InvertContext): void 
     if (field?.type === 'boolean') rebaseFlag(next, name, passed);
     else next[name] = next[ownColumn(name)] ?? passed?.[name] ?? null;
     instantAfterMove(next, field, passed);
-    if (field?.type === 'select') next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
+    if (field?.type === 'select')
+      next[rankColumn(name)] = next[name] == null ? null : optionRank(field, next[name] as Literal);
   }
 }
 
@@ -287,7 +333,8 @@ function plannedInstant(next: TaskRow, c: Change, field: FieldInfo | undefined, 
   const g = field && dateGroupOf(field);
   if (g?.at === undefined || g.zone === undefined) return;
   const [time, zone] = [next[ownColumn(g.time)], next[ownColumn(g.zone)]];
-  const kept = c.action === 'set' && typeof c.value === 'string' && typeof time === 'string' && typeof zone === 'string';
+  const kept =
+    c.action === 'set' && typeof c.value === 'string' && typeof time === 'string' && typeof zone === 'string';
   const instant = kept ? ctx.instantIn(c.value as IsoDate, time, zone) : null;
   [next[g.at], next[ownColumn(g.at)]] = [instant, instant];
 }
@@ -299,7 +346,11 @@ function inheritInstant(next: TaskRow, field: FieldInfo | undefined, passed: Rea
 }
 
 /** [DATA-48] After a move, a date's instant comes from wherever its date does: the task's own, else the new parent's. */
-function instantAfterMove(next: TaskRow, field: FieldInfo | undefined, passed: Readonly<Record<string, unknown>> | null): void {
+function instantAfterMove(
+  next: TaskRow,
+  field: FieldInfo | undefined,
+  passed: Readonly<Record<string, unknown>> | null,
+): void {
   const at = field && instantColumnOf(field);
   if (at === undefined || field === undefined) return;
   next[at] = next[ownColumn(field.name)] != null ? (next[ownColumn(at)] ?? null) : (passed?.[at] ?? null);

@@ -2,7 +2,11 @@
 // costs the square of the group's size: 157 ms of Upcoming's first open at 10,000 tasks (signature `quadratic-group`).
 
 /** `items` by `keyOf`, keys in the order first seen, each group's `valueOf`s in the items' order. */
-export function groupBy<T, K, V = T>(items: Iterable<T>, keyOf: (item: T) => K, valueOf: (item: T) => V = (item) => item as unknown as V): Map<K, V[]> {
+export function groupBy<T, K, V = T>(
+  items: Iterable<T>,
+  keyOf: (item: T) => K,
+  valueOf: (item: T) => V = (item) => item as unknown as V,
+): Map<K, V[]> {
   const groups = new Map<K, V[]>();
   for (const item of items) {
     const key = keyOf(item);

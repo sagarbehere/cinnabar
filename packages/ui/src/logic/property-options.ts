@@ -8,7 +8,6 @@ export interface OptionDraft {
   color?: string;
 }
 
-
 /** The option at `i` moved by `delta` places, or null at either end. */
 export function movedOption(opts: readonly OptionDraft[], i: number, delta: number): OptionDraft[] | null {
   const j = i + delta;
@@ -24,7 +23,14 @@ export const relabelledOption = (opts: readonly OptionDraft[], id: string, label
 
 /** The option at `i` with the next colour. */
 export const recoloredOption = (opts: readonly OptionDraft[], i: number): OptionDraft[] =>
-  opts.map((o, k) => (k === i ? { ...o, color: OPTION_COLORS[(OPTION_COLORS.indexOf(optionColor(o.color)) + 1) % OPTION_COLORS.length] as string } : o));
+  opts.map((o, k) =>
+    k === i
+      ? {
+          ...o,
+          color: OPTION_COLORS[(OPTION_COLORS.indexOf(optionColor(o.color)) + 1) % OPTION_COLORS.length] as string,
+        }
+      : o,
+  );
 
 /** A new option at the end, "Option N": the first N from the count up whose label no option has ([PROP-02], case and spacing ignored). */
 export function withNewOption(opts: readonly OptionDraft[]): OptionDraft[] {

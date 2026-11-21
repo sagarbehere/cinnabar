@@ -1,5 +1,12 @@
 // Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49], [CMD-54], [UI-23]): opening it, the synced settings, this device's name, theme and text size, and Settings → Sync's.
-import { setBuiltinChip, setInherited, setPProperty, setTimeFormat, setWeekStart, setWorkday } from '../operations/settings';
+import {
+  setBuiltinChip,
+  setInherited,
+  setPProperty,
+  setTimeFormat,
+  setWeekStart,
+  setWorkday,
+} from '../operations/settings';
 import { propertyById } from '../query';
 import { device, goes, stays, ui, uiCommand, type Add } from './kit';
 import { addNotifyCommands } from './notify';
@@ -22,7 +29,8 @@ export function addSettingsCommands(add: Add): void {
     title: INHERITED_TEXT,
     palette: false,
     // [PROP-17] Built-in fields; properties use property.update.
-    run: (ctx, { field, inherited }) => undoable(ctx, INHERITED_TEXT, (tx) => setInherited(tx, ctx.core, { field, inherited })),
+    run: (ctx, { field, inherited }) =>
+      undoable(ctx, INHERITED_TEXT, (tx) => setInherited(tx, ctx.core, { field, inherited })),
   });
   add({
     id: 'settings.setBuiltinChip',
@@ -39,7 +47,9 @@ export function addSettingsCommands(add: Add): void {
     run: async (ctx, { id, on }) => {
       const schema = await ctx.schema();
       const p = propertyById(schema, id);
-      await undoable(ctx, on ? `${SET_WITH_P_TEXT}: ${p.name}` : 'P unbound', (tx) => setPProperty(tx, ctx.core, schema, { id: p.id, on }));
+      await undoable(ctx, on ? `${SET_WITH_P_TEXT}: ${p.name}` : 'P unbound', (tx) =>
+        setPProperty(tx, ctx.core, schema, { id: p.id, on }),
+      );
     },
   });
   addGeneralCommands(add);
@@ -57,7 +67,10 @@ export function addSettingsCommands(add: Add): void {
     screen: 'stays', // as `stays()` sets, written here so the arguments' type reaches `run` (ADR 138)
     // [CMD-54] From the palette: the panel. With a size: this device's, in the range (R-269; local, so no undo step);
     // `null`: the default again.
-    run: async (ctx, args) => (args === undefined ? ui(ctx).openTextSize() : device(ctx).setTextSize(args.size === null ? null : textSizeIn(args.size))),
+    run: async (ctx, args) =>
+      args === undefined
+        ? ui(ctx).openTextSize()
+        : device(ctx).setTextSize(args.size === null ? null : textSizeIn(args.size)),
   });
   // [CMD-54] One pixel larger or smaller, from the palette only (⌘+ and ⌘− stay the browser's zoom); nothing at the range's ends.
   add(stays(uiCommand('settings.largerText', 'Larger text', undefined, (ctx) => stepTextSize(ctx, 1))));
@@ -68,7 +81,8 @@ export function addSettingsCommands(add: Add): void {
     screen: 'goes', // as `goes()` sets, written here so the arguments' type reaches `run` (ADR 138)
     // [CMD-48] From the palette: the name's field in Settings → General. With a name: kept on this device
     // (renameDevice in device.ts); local, so no undo step.
-    run: async (ctx, args) => (args === undefined ? ui(ctx).openSettings('general', 'device-name') : device(ctx).renameDevice(args.label)),
+    run: async (ctx, args) =>
+      args === undefined ? ui(ctx).openSettings('general', 'device-name') : device(ctx).renameDevice(args.label),
   });
   addSyncCommands(add); // [UI-23] Settings → Sync
   addUpdateCommands(add); // [UI-81]
@@ -94,7 +108,8 @@ function addGeneralCommands(add: Add): void {
     id: 'settings.setWorkday',
     title: 'Set workday',
     palette: false,
-    run: (ctx, { day, workday }) => undoable(ctx, workday ? 'Workday added' : 'Workday removed', (tx) => setWorkday(tx, ctx.core, { day, workday })),
+    run: (ctx, { day, workday }) =>
+      undoable(ctx, workday ? 'Workday added' : 'Workday removed', (tx) => setWorkday(tx, ctx.core, { day, workday })),
   });
   add({
     id: 'settings.setTimeFormat',

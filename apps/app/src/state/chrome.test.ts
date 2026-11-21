@@ -21,9 +21,21 @@ async function pinnedTrip() {
 describe('the sidebar, the header and the notice (ADR 112)', () => {
   it('[UI-04] [VIEW-15] the header: the view’s name, look, the date and its count', async () => {
     const { store } = await inboxWith(['Plan trip', 'Call mum']);
-    expect(store.header.value).toMatchObject({ title: 'Inbox', tone: 'acc', filled: undefined, date: 'Sunday, 27 September', count: '2 tasks' });
+    expect(store.header.value).toMatchObject({
+      title: 'Inbox',
+      tone: 'acc',
+      filled: undefined,
+      date: 'Sunday, 27 September',
+      count: '2 tasks',
+    });
     await store.run('view.jump.2');
-    expect(store.header.value).toMatchObject({ title: 'Today', tone: 'star', filled: true, date: 'Sunday, 27 September', count: '0 tasks' });
+    expect(store.header.value).toMatchObject({
+      title: 'Today',
+      tone: 'star',
+      filled: true,
+      date: 'Sunday, 27 September',
+      count: '0 tasks',
+    });
   });
 
   it('[UI-96] R-329: the header says which control offers New task: its own with a mouse, the + under a finger but not while selecting, none in the Logbook', async () => {
@@ -57,7 +69,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     expect(builtin(store, 'Upcoming')).toMatchObject({ tone: 'red', count: undefined, keys: '⌘3' });
   });
 
-  it('[VIEW-21] a view\'s *Show count in sidebar*, saved in the editor, puts its count in the sidebar or takes it out', async () => {
+  it("[VIEW-21] a view's *Show count in sidebar*, saved in the editor, puts its count in the sidebar or takes it out", async () => {
     const { store, core } = await pinnedTrip();
     await core.task({ title: 'Learn the cello', someday: true });
     await store.idle();
@@ -77,7 +89,17 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
   it('[VIEW-05] [VIEW-17] a saved view: its count (a task’s view: its open subtasks, none here) and key, in Saved views or its group; a finished task’s view says so', async () => {
     const { store, pinned, ids } = await pinnedTrip();
     const n = store.sidebar.value.builtin.length + 1;
-    expect(saved(store)).toEqual([{ group: 'saved', id: pinned, name: 'Plan trip', icon: expect.any(String), count: 0, repairNote: undefined, keys: `⌘${n}` }]);
+    expect(saved(store)).toEqual([
+      {
+        group: 'saved',
+        id: pinned,
+        name: 'Plan trip',
+        icon: expect.any(String),
+        count: 0,
+        repairNote: undefined,
+        keys: `⌘${n}`,
+      },
+    ]);
     expect(store.header.value).toMatchObject({ title: 'Plan trip', tone: undefined });
 
     await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
@@ -100,7 +122,8 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
 
     await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
     expect(store.viewNotice.value).toEqual({
-      message: expect.stringMatching(/Plan trip.*\.$/), icon: 'check',
+      message: expect.stringMatching(/Plan trip.*\.$/),
+      icon: 'check',
       actions: ['view.unpin', 'view.delete'],
     });
     await store.run('view.unpin');
@@ -108,7 +131,10 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     await store.run('view.pin');
 
     await store.run('task.delete', undefined, store.on([ids[0]!]));
-    expect(store.viewNotice.value).toMatchObject({ icon: 'trash', actions: ['view.restoreTask', 'view.unpin', 'view.delete'] });
+    expect(store.viewNotice.value).toMatchObject({
+      icon: 'trash',
+      actions: ['view.restoreTask', 'view.unpin', 'view.delete'],
+    });
     expect(saved(store)[0]).toMatchObject({ finished: { state: 'trash' } });
 
     await store.run('help.shortcuts');
@@ -129,7 +155,10 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     const summary = store.header.value?.summary;
 
     await store.run('property.delete', { id: await propertyIdOf(core, 'zone') });
-    expect(saved(store).find((v) => v.id === north.id)).toMatchObject({ count: undefined, repairNote: expect.any(String) });
+    expect(saved(store).find((v) => v.id === north.id)).toMatchObject({
+      count: undefined,
+      repairNote: expect.any(String),
+    });
     expect(store.countText.value).toBe('0 tasks');
     expect(summary).toBe('zone = north');
     expect(store.header.value?.summary).toMatch(/^Needs repair: /); // the header's pill says what needs repair

@@ -6,29 +6,67 @@ import type { ListRow, RowData } from '../logic/rows';
 import ThemePair from './ThemePair.vue';
 import { chips, phoneChips } from './sample';
 
-const quick = { properties: [], tags: [], today: FIXTURE_TODAY, weekStart: 1, workdays: DEFAULT_WORKDAYS, timeFormat: '24h' as const };
+const quick = {
+  properties: [],
+  tags: [],
+  today: FIXTURE_TODAY,
+  weekStart: 1,
+  workdays: DEFAULT_WORKDAYS,
+  timeFormat: '24h' as const,
+};
 /** [UI-94] ADR 184 decision 7: the phone's arrangement at the largest text size. */
 const phoneAt24 = () => {
   document.documentElement.setAttribute('data-arrangement', 'phone');
   document.documentElement.style.setProperty('--title-size', '24');
 };
 
-const item = (id: string, depth: number, extra: Partial<OutlineItem> = {}): OutlineItem => ({ id, depth, matched: true, dimmed: false, ...extra });
+const item = (id: string, depth: number, extra: Partial<OutlineItem> = {}): OutlineItem => ({
+  id,
+  depth,
+  matched: true,
+  dimmed: false,
+  ...extra,
+});
 const rows: ListRow[] = [
-  { kind: 'task', key: 'app', id: 'app', depth: 0, item: item('app', 0, { matched: false, dimmed: true }), hasChildren: true, expanded: true },
+  {
+    kind: 'task',
+    key: 'app',
+    id: 'app',
+    depth: 0,
+    item: item('app', 0, { matched: false, dimmed: true }),
+    hasChildren: true,
+    expanded: true,
+  },
   { kind: 'task', key: 'spike', id: 'spike', depth: 1, item: item('spike', 1), hasChildren: true, expanded: true },
   { kind: 'task', key: 'sql', id: 'sql', depth: 2, item: item('sql', 2), hasChildren: false, expanded: true },
-  { kind: 'task', key: 'fin', id: 'fin', depth: 0, item: item('fin', 0, { matched: false, dimmed: true }), hasChildren: true, expanded: true },
-  { kind: 'task', key: 'invoice', id: 'invoice', depth: 1, item: item('invoice', 1), hasChildren: false, expanded: true },
+  {
+    kind: 'task',
+    key: 'fin',
+    id: 'fin',
+    depth: 0,
+    item: item('fin', 0, { matched: false, dimmed: true }),
+    hasChildren: true,
+    expanded: true,
+  },
+  {
+    kind: 'task',
+    key: 'invoice',
+    id: 'invoice',
+    depth: 1,
+    item: item('invoice', 1),
+    hasChildren: false,
+    expanded: true,
+  },
 ];
 /** The rows' data, with the chips of the desktop's arrangement or ([UI-27]) the phone's. */
-const dataWith = (c: typeof chips) => new Map<string, RowData>([
-  ['app', { title: 'Todo app', status: 'open', chips: [] }],
-  ['fin', { title: 'Finances', status: 'open', chips: [] }],
-  ['spike', { title: 'Evolu spike', status: 'open', chips: c.spike }],
-  ['sql', { title: 'Raw SQL WHERE through Kysely', status: 'open', chips: c.sql }],
-  ['invoice', { title: 'Send invoice', status: 'open', chips: c.invoice }],
-]);
+const dataWith = (c: typeof chips) =>
+  new Map<string, RowData>([
+    ['app', { title: 'Todo app', status: 'open', chips: [] }],
+    ['fin', { title: 'Finances', status: 'open', chips: [] }],
+    ['spike', { title: 'Evolu spike', status: 'open', chips: c.spike }],
+    ['sql', { title: 'Raw SQL WHERE through Kysely', status: 'open', chips: c.sql }],
+    ['invoice', { title: 'Send invoice', status: 'open', chips: c.invoice }],
+  ]);
 const data = dataWith(chips);
 /** [UI-43] [CMD-55] ADR 212's amendment (b): grouped by priority, P1 open with its count, P2 folded, "No value" open. */
 const grouped: ListRow[] = [
@@ -37,7 +75,15 @@ const grouped: ListRow[] = [
   { kind: 'task', key: 'sql@p1', id: 'sql', depth: 0, item: item('sql', 0), hasChildren: false, expanded: true },
   { kind: 'group', key: 'h:p2', title: 'P2', group: 'p2', count: 3, folded: true },
   { kind: 'group', key: 'h:', title: 'No value', group: '', count: 1, folded: false },
-  { kind: 'task', key: 'invoice@', id: 'invoice', depth: 0, item: item('invoice', 0), hasChildren: false, expanded: true },
+  {
+    kind: 'task',
+    key: 'invoice@',
+    id: 'invoice',
+    depth: 0,
+    item: item('invoice', 0),
+    hasChildren: false,
+    expanded: true,
+  },
 ];
 const phoneData = dataWith(phoneChips);
 </script>
@@ -47,7 +93,16 @@ const phoneData = dataWith(phoneChips);
     <Variant title="grouped by top-level task">
       <ThemePair width="720px" height="380px">
         <div style="display: flex; flex-direction: column; height: 100%">
-          <TaskList :quick="quick" label="Today" :rows="rows" :data="data" :selection="['sql']" active-id="sql" :editing-id="null" :lingering="new Map()" />
+          <TaskList
+            :quick="quick"
+            label="Today"
+            :rows="rows"
+            :data="data"
+            :selection="['sql']"
+            active-id="sql"
+            :editing-id="null"
+            :lingering="new Map()"
+          />
         </div>
       </ThemePair>
     </Variant>
@@ -56,14 +111,30 @@ const phoneData = dataWith(phoneChips);
         <div style="display: flex; flex-direction: column; height: 100%">
           <TaskList
             :quick="quick"
-            label="Today" :rows="rows" :data="data" :selection="['invoice']" :active-id="null" :editing-id="null" :lingering="new Map()"
+            label="Today"
+            :rows="rows"
+            :data="data"
+            :selection="['invoice']"
+            :active-id="null"
+            :editing-id="null"
+            :lingering="new Map()"
             :drag="{ rows: new Set(['invoice']), line: { index: 3, depth: 3 }, newParentId: 'sql' }"
           />
         </div>
       </ThemePair>
     </Variant>
     <Variant title="empty">
-      <ThemePair width="720px" height="140px"><TaskList :quick="quick" label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :lingering="new Map()" /></ThemePair>
+      <ThemePair width="720px" height="140px"
+        ><TaskList
+          :quick="quick"
+          label="Inbox"
+          :rows="[]"
+          :data="new Map()"
+          :selection="[]"
+          :active-id="null"
+          :editing-id="null"
+          :lingering="new Map()"
+      /></ThemePair>
     </Variant>
     <!-- [UI-52] Creating a subtask of "Raw SQL WHERE…": the entry row under it, one level in. -->
     <Variant title="entry row for a new subtask">
@@ -71,7 +142,13 @@ const phoneData = dataWith(phoneChips);
         <div style="display: flex; flex-direction: column; height: 100%">
           <TaskList
             :quick="quick"
-            label="Today" :rows="rows" :data="data" :selection="['sql']" :active-id="null" :editing-id="null" :lingering="new Map()"
+            label="Today"
+            :rows="rows"
+            :data="data"
+            :selection="['sql']"
+            :active-id="null"
+            :editing-id="null"
+            :lingering="new Map()"
             :entry="{ anchorKey: 'sql', depth: 3, placeholder: 'New subtask' }"
           />
         </div>
@@ -81,18 +158,47 @@ const phoneData = dataWith(phoneChips);
     <Variant title="the phone at 24px, 390px wide" :setup-app="phoneAt24">
       <ThemePair width="390px" height="420px">
         <div style="display: flex; flex-direction: column; height: 100%">
-          <TaskList :quick="quick" label="Today" :rows="rows" :data="phoneData" :selection="['sql']" active-id="sql" :editing-id="null" :lingering="new Map()" />
+          <TaskList
+            :quick="quick"
+            label="Today"
+            :rows="rows"
+            :data="phoneData"
+            :selection="['sql']"
+            active-id="sql"
+            :editing-id="null"
+            :lingering="new Map()"
+          />
         </div>
       </ThemePair>
     </Variant>
     <!-- [UI-95] R-313: the view's rows not read yet: no *Nothing here.* -->
     <Variant title="empty while its rows load">
-      <ThemePair width="720px" height="140px"><TaskList :quick="quick" label="Inbox" :rows="[]" :data="new Map()" :selection="[]" :active-id="null" :editing-id="null" :lingering="new Map()" pending /></ThemePair>
+      <ThemePair width="720px" height="140px"
+        ><TaskList
+          :quick="quick"
+          label="Inbox"
+          :rows="[]"
+          :data="new Map()"
+          :selection="[]"
+          :active-id="null"
+          :editing-id="null"
+          :lingering="new Map()"
+          pending
+      /></ThemePair>
     </Variant>
     <Variant title="grouped by priority, P2 folded">
       <ThemePair width="720px" height="320px">
         <div style="display: flex; flex-direction: column; height: 100%">
-          <TaskList :quick="quick" label="Today" :rows="grouped" :data="data" :selection="['sql']" active-id="sql@p1" :editing-id="null" :lingering="new Map()" />
+          <TaskList
+            :quick="quick"
+            label="Today"
+            :rows="grouped"
+            :data="data"
+            :selection="['sql']"
+            active-id="sql@p1"
+            :editing-id="null"
+            :lingering="new Map()"
+          />
         </div>
       </ThemePair>
     </Variant>

@@ -23,7 +23,8 @@ export interface ScopedKey {
 export type Keymap = Readonly<Record<string, ScopedKey>>;
 
 /** The ids of a keymap that a component binds a handler to. */
-export type BoundId<K extends Keymap> = { [I in keyof K]: K[I] extends { handledBy: string } ? never : I }[keyof K] & string;
+export type BoundId<K extends Keymap> = { [I in keyof K]: K[I] extends { handledBy: string } ? never : I }[keyof K] &
+  string;
 
 const ENTER = 'Enter';
 
@@ -48,7 +49,11 @@ export const COMPLETION_KEYS = {
 
 /** [CMD-41] Backspace right after a part was read keeps it as text (the entry row and the row editor). */
 export const KEEP_TEXT_KEYS = {
-  keep: { title: 'Keep what was just recognised as text (in the entry row or the row editor)', keys: ['Backspace'], match: 'any' },
+  keep: {
+    title: 'Keep what was just recognised as text (in the entry row or the row editor)',
+    keys: ['Backspace'],
+    match: 'any',
+  },
 } as const satisfies Keymap;
 
 /** [CMD-44] The row editor. */
@@ -82,13 +87,21 @@ export const CALENDAR_KEYS = {
   nextMonth: { title: 'Previous · next month', keys: ['PageDown'], match: 'any' },
   weekStart: { title: 'Start · end of the week', keys: ['Home'], match: 'any' },
   weekEnd: { title: 'Start · end of the week', keys: ['End'], match: 'any' },
-  day: { title: 'Previous · next day, week', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], handledBy: 'library' },
+  day: {
+    title: 'Previous · next day, week',
+    keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
+    handledBy: 'library',
+  },
   pick: { title: 'Pick the day', keys: [ENTER, 'Space'], handledBy: 'library' },
 } as const satisfies Keymap;
 
 /** [CMD-57] A date's picker (a built-in date's or a date property's): its time box and *No time* (Enter there clears the time, never a click: CMD-06's keyboard). */
 export const TIME_BOX_KEYS = {
-  set: { title: 'In the time box: set the time (with the date typed above, if any); on No time, clear it', keys: [ENTER], match: 'any' },
+  set: {
+    title: 'In the time box: set the time (with the date typed above, if any); on No time, clear it',
+    keys: [ENTER],
+    match: 'any',
+  },
 } as const satisfies Keymap;
 
 /** [PROP-13] ADR 100: the view editor's chosen chips, with one focused. */
@@ -154,14 +167,22 @@ export const ADD_DEVICE_KEYS = {
 
 /** [UI-94] The text size panel: its slider takes the arrows, Home and End as a slider does. */
 export const TEXT_SIZE_KEYS = {
-  size: { title: 'Text size: smaller · larger, by either pair of arrows; the smallest · the largest', keys: ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Home', 'End'], handledBy: 'library' },
+  size: {
+    title: 'Text size: smaller · larger, by either pair of arrows; the smallest · the largest',
+    keys: ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Home', 'End'],
+    handledBy: 'library',
+  },
   done: { title: 'Done', keys: [ENTER], match: 'any' },
   close: { title: 'Close it', keys: [ESCAPE], match: 'any' },
 } as const satisfies Keymap;
 
 /** [UI-102] The repeat builder: a row of choices or days is one Tab stop, its arrows moving within it; Repeat; Back. */
 export const REPEAT_BUILDER_KEYS = {
-  choose: { title: 'Within a row of choices or days: previous · next', keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], handledBy: 'library' },
+  choose: {
+    title: 'Within a row of choices or days: previous · next',
+    keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
+    handledBy: 'library',
+  },
   toggle: { title: 'Choose it, or turn a day on or off', keys: ['Space'], handledBy: 'library' },
   repeat: { title: 'Repeat: set it', keys: [ENTER], match: 'any' },
   back: { title: 'Back to the repeat picker', keys: [ESCAPE], match: 'any' },
@@ -179,8 +200,14 @@ export const SYNC_SETTINGS_KEYS = {
 export const VALUE_BOX_KEYS = {
   next: { title: 'In a value box’s list of tags or options: next · previous', keys: ['ArrowDown'] },
   previous: { title: 'In a value box’s list of tags or options: next · previous', keys: ['ArrowUp'] },
-  take: { title: 'In a value box’s list: take the highlighted one (with none, Enter keeps what you typed, Tab moves on)', keys: [ENTER] },
-  takeTab: { title: 'In a value box’s list: take the highlighted one (with none, Enter keeps what you typed, Tab moves on)', keys: ['Tab'] },
+  take: {
+    title: 'In a value box’s list: take the highlighted one (with none, Enter keeps what you typed, Tab moves on)',
+    keys: [ENTER],
+  },
+  takeTab: {
+    title: 'In a value box’s list: take the highlighted one (with none, Enter keeps what you typed, Tab moves on)',
+    keys: ['Tab'],
+  },
   close: { title: 'In a value box’s list: close it', keys: [ESCAPE] },
 } as const satisfies Keymap;
 
@@ -191,8 +218,28 @@ export const DRAG_KEYS = {
 
 /** Every declared keymap, by name: the shortcut sheet places each once, and only these can be bound (`ScopedKeymap`; tests check both). */
 export const SCOPED_KEYMAPS = {
-  ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS, ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS, VIEW_EDITOR_KEYS, VALUE_BOX_KEYS,
-  CALENDAR_KEYS, TIME_BOX_KEYS, CHIP_KEYS, PICKER_KEYS, QUESTION_KEYS, QUICK_FILTER_KEYS, TEXT_BOX_KEYS, DEVICE_NAME_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_SIZE_KEYS, REPEAT_BUILDER_KEYS, DRAG_KEYS,
+  ENTRY_ROW_KEYS,
+  COMPLETION_KEYS,
+  KEEP_TEXT_KEYS,
+  ROW_EDITOR_KEYS,
+  TO_FIELDS_KEYS,
+  FIELD_TINT_KEYS,
+  VIEW_EDITOR_KEYS,
+  VALUE_BOX_KEYS,
+  CALENDAR_KEYS,
+  TIME_BOX_KEYS,
+  CHIP_KEYS,
+  PICKER_KEYS,
+  QUESTION_KEYS,
+  QUICK_FILTER_KEYS,
+  TEXT_BOX_KEYS,
+  DEVICE_NAME_KEYS,
+  SYNC_DIALOG_KEYS,
+  SYNC_SETTINGS_KEYS,
+  ADD_DEVICE_KEYS,
+  TEXT_SIZE_KEYS,
+  REPEAT_BUILDER_KEYS,
+  DRAG_KEYS,
 } as const;
 /** A keymap a component may bind: one listed in `SCOPED_KEYMAPS`, so the sheet shows it. */
 export type ScopedKeymap = (typeof SCOPED_KEYMAPS)[keyof typeof SCOPED_KEYMAPS];

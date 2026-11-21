@@ -13,17 +13,23 @@ async function palette(page: Page, text: string) {
 }
 
 test.describe('closing the side pane', () => {
-  test('[CMD-50] the × closes a task’s details and leaves the quick filter and the selection as they were', async ({ app: page }) => {
+  test('[CMD-50] the × closes a task’s details and leaves the quick filter and the selection as they were', async ({
+    app: page,
+  }) => {
     await row(page, 'Send invoice').dblclick();
     await expect(taskPane(page)).toBeVisible();
     await filterBy(page, 'invoice');
     await taskPane(page).getByRole('button', { name: 'Close details' }).click();
     await expect(taskPane(page)).toHaveCount(0);
-    await expect(page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' })).toHaveValue('invoice');
+    await expect(
+      page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' }),
+    ).toHaveValue('invoice');
     await expect(row(page, 'Send invoice')).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('[CMD-50] "Close side pane" is in the palette only while a pane is open, and closes it', async ({ app: page }) => {
+  test('[CMD-50] "Close side pane" is in the palette only while a pane is open, and closes it', async ({
+    app: page,
+  }) => {
     await palette(page, 'Close side pane');
     await expect(page.getByRole('option', { name: /Close side pane/ })).toHaveCount(0);
     await page.keyboard.press('Escape');

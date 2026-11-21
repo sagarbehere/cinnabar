@@ -37,7 +37,13 @@ export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
   const repairs = findCycles(parentOf)
     .map((cycle) => {
       const task = [...cycle].sort()[0] as string;
-      return { cycle, task, title: titleOf.get(task) as string, from: parentOf.get(task) ?? null, inTrash: trashed.has(task) };
+      return {
+        cycle,
+        task,
+        title: titleOf.get(task) as string,
+        from: parentOf.get(task) ?? null,
+        inTrash: trashed.has(task),
+      };
     })
     .sort((a, b) => ordinal(a.task, b.task));
   if (!repairs.length) return repairs;
@@ -45,7 +51,10 @@ export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
     const keys = await blockPositionKeys(tx, ctx, { parent: null, position: 'last', ids: repairs.map((r) => r.task) }); // the top level read once, the tasks last in this order
     for (const [i, r] of repairs.entries()) {
       await tx.update('task', r.task, { parent_id: null, order_key: keys[i]! });
-      ctx.logger.warn(`Repaired a parent cycle (${r.cycle.join(' → ')}): moved ${r.task} to the top level.`, { cycle: r.cycle, task: r.task });
+      ctx.logger.warn(`Repaired a parent cycle (${r.cycle.join(' → ')}): moved ${r.task} to the top level.`, {
+        cycle: r.cycle,
+        task: r.task,
+      });
     }
   });
   return repairs;
@@ -54,7 +63,8 @@ export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
 /** [TREE-09] The toast for the repairs one pass made (ADR 086). */
 export function cycleRepairText(repairs: readonly CycleRepair[]): string {
   const [only] = repairs;
-  if (repairs.length === 1 && only) return `Moved ${quotedTitle(only.title)} to the top level to fix a conflict between devices.`;
+  if (repairs.length === 1 && only)
+    return `Moved ${quotedTitle(only.title)} to the top level to fix a conflict between devices.`;
   return `Moved ${plural(repairs.length, 'task', 'tasks')} to the top level to fix conflicts between devices: ${repairs.map((r) => quotedTitle(r.title)).join(', ')}.`;
 }
 

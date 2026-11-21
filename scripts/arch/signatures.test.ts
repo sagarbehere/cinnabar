@@ -17,121 +17,589 @@ interface Case {
 }
 
 const CASES = {
-  'locale-date-format': { file: 'apps/app/src/state/panes.ts', caught: "created: new Date(t.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),", passed: 'created: formatShortDate(localIsoDate(String(t.created_at), d.clock.timeZone), state.today),' },
-  'hand-made-one-waiting': { file: 'apps/app/src/changes.ts', caught: '  const changed = () => {\n    if (waiting) return;\n    waiting = true;\n    o.post(async () => {\n      waiting = false;', passed: '  if (want !== entries) {\n      waiting = true;\n      d.host.go(want - entries);\n    }' },
-  'hand-made-queue': { file: 'apps/app/src/store.ts', caught: 'queue = queue.then(() => runNow(id));', passed: 'await runner.enqueue(() => runNow(id), id);' },
-  'clock-zone': { file: 'packages/core/src/tasks.ts', caught: 'const ms = Date.parse(task.completed_at);', passed: 'const day = localIsoDate(now, ctx.clock.timeZone);' },
-  'locale-compare': { file: 'packages/core/src/tags.ts', caught: 'names.sort((a, b) => a.localeCompare(b));', passed: 'names.sort(ordinal);' },
-  'clock-now': { file: 'apps/app/src/state/loading.ts', caught: 'rowLeftAt = Date.now(); // [CMD-33] a row left this view’s list', passed: 'rowLeftAt = timerNow(); // [CMD-33] a row left this view’s list' },
-  'completion-list-follow': { file: 'packages/ui/src/components/ValueBox.vue', caught: '  onCleanup(followShown(window.visualViewport, () => moved.value++, { win: window, ignore }));', passed: 'const { active, list, position, move, highlighted, take: choose } = useCompletionList({' },
-  'hand-written-hidden-check': { file: 'packages/ui/src/components/TaskList.vue', caught: '  if (!rowProbe.value?.getClientRects().length) return;', passed: '  if (!isDrawn(rowProbe.value)) return;' },
-  'clock-new-date': { file: 'packages/core/src/operations/trash.ts', caught: 'const purgedAt = new Date().toISOString();', passed: 'const purgedAt = ctx.clock.now();' },
-  'builtin-field-list': { file: 'packages/core/src/placement.ts', caught: "for (const f of ['do_date', 'due_date', 'deadline'] as const) {", passed: 'for (const f of DATE_FIELDS) out.push(builtinName(f));' },
-  'sql-tokeniser': { file: 'packages/ui/src/logic/editor.ts', caught: "if (ch === \"'\" || ch === '\"') {", passed: "const quote = \"'\";" },
-  'raw-sql-string-search': { file: 'packages/core/src/drop-rules.ts', caught: "const raw = JSON.stringify(view.filter).includes('\"sql\"');", passed: 'const raw = hasRawSql(view.filter);' },
-  'order-key-generation': { file: 'packages/core/src/operations/tasks.ts', caught: 'const key = generateKeyBetween(prev?.order_key ?? null, null);', passed: 'const key = keyBetween(prev?.order_key ?? null, null, id);' },
-  'date-group-write': { file: 'packages/core/src/operations/tasks.ts', caught: "await tx.update('task', id, { due_date: d, due_at: at });", passed: 'const rows = query<{ id: string; due_at: string | null }>(q);' },
-  'lifecycle-write': { file: 'packages/core/src/operations/trash.ts', caught: "await tx.update('task', t, { purged_at: at });", passed: 'const rows = query<{ id: string; deleted_at: string | null }>(q);' },
-  'status-read': { file: 'packages/core/src/query.ts', caught: "sql: `SELECT id FROM task WHERE status = 'open'`", passed: "sql: `SELECT id FROM task WHERE ${statusIs('open', 'task')}`" },
-  'lifecycle-read': { file: 'packages/core/src/query.ts', caught: "sql: 'SELECT id FROM task WHERE purged_at IS NULL'", passed: "sql: 'SELECT id, deleted_at FROM task'" },
-  'hand-written-plural': { file: 'packages/ui/src/components/SelectionBar.vue', caught: "const s = n === 1 ? '' : 's';", passed: "const label = `${plural(n, 'task', 'tasks')} selected`;" },
-  'hand-written-pointer-filter': { file: 'packages/ui/src/logic/press-outside.ts', caught: 'if (e.pointerId !== lifting) return;', passed: 'const down = (e: PointerEvent) => presses.down({ pointerId: e.pointerId, target: e.target as Element | null });' },
-  'unfollowed-pointer-listener': { file: 'packages/ui/src/logic/drag-pointer.ts', caught: "d.win.addEventListener('pointerup', drop);", passed: "d.win.addEventListener('pointerdown', stop, capture);" },
-  'tree-walk': { file: 'packages/core/src/query.ts', caught: 'UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id', passed: "sql: `WITH RECURSIVE ${walkDown('sub', 'SELECT id AS root, id FROM task WHERE id = ?', live)}" },
-  'iso-date-regex': { file: 'packages/core/src/tasks.ts', caught: String.raw`return v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? 'not a date' : null;`, passed: "return v !== null && !isIsoDate(v) ? 'not a date' : null;" },
-  'hand-written-ordinal': { file: 'packages/core/src/tags.ts', caught: 'rows.sort((a, b) => (a.id < b.id ? -1 : 1));', passed: 'rows.sort((a, b) => ordinal(a.id, b.id));' },
-  'injected-day-formatter': { file: 'packages/core/src/destinations.ts', caught: 'export function destinationText(d: Destination, formatDate: (date: string) => string): string {', passed: 'export function destinationText(d: Destination, clock: Pick<Clock, \'today\'>): string {' },
-  'near-day-literal': { file: 'packages/ui/src/logic/format.ts', caught: "  return date === today ? `Today ${time}` : formatDayDate(date, today);", passed: '  return near === NEAR_DAY_WORDS.today ? `${near} ${time}` : formatDayDate(date, today);' },
-  'raw-timestamp-read': { file: 'packages/core/src/tasks.ts', caught: '  return rows.map((r) => ({ id: r.id, deletedAt: textOrNull(r.deleted_at) }));', passed: '  return rows.map((r) => ({ id: r.id, deletedAt: instantOrNull(r.deleted_at) }));' },
-  'user-select-by-hand': { file: 'packages/ui/src/styles/app.css', caught: '  user-select: none;', passed: '  -webkit-user-select: none;' },
-  'visually-hidden-by-hand': { file: 'packages/ui/src/components/Dialog.vue', caught: "import { DialogTitle, VisuallyHidden } from 'reka-ui';", passed: '<span class="visually-hidden">{{ label }}</span>' },
-  'type-word-list': { file: 'packages/ui/src/logic/quick-entry.ts', caught: "const TYPES = { boolean: 'Checkbox', long_text: 'Long text' };", passed: "const label = typeLabel(p.type, 'hint');" },
-  'value-words': { file: 'apps/app/src/state/editor.ts', caught: "placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name,", passed: 'placeholder: DURATION_EXAMPLE, note: notAValueNote(field.type),' },
-  'key-or-danger-by-hand': { file: 'apps/app/src/App.vue', caught: 'app.provide(DANGER_OF, (id: string) => registry.get(id)?.danger === true);', passed: 'provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform));' },
-  'weekday-names': { file: 'packages/ui/src/logic/calendar.ts', caught: "const DAYS = ['Mon', 'Tue', 'Wed'];", passed: 'const head = `${WEEKDAY_NAMES[i]}, ${d}`;' },
-  'default-chips': { file: 'apps/app/src/state/chips.ts', caught: 'const keys = s.properties.filter((p) => p.show_as_chip).map((p) => p.key);', passed: 'const keys = defaultChips(s.properties).map((p) => p.key);' },
-  'month-names': { file: 'packages/ui/src/logic/calendar.ts', caught: "const MONTHS = ['Jan', 'Feb', 'Mar'];", passed: 'const head = formatHeaderDate(state.today);' },
-  'date-parts-by-hand': { file: 'packages/core/src/repeat-phrase.ts', caught: "const dateText = (d: IsoDate): string => `${Number(d.slice(8))} ${d.slice(0, 4)}`;", passed: 'const { y, m, day } = dateParts(start);' },
-  'weekday-code-by-hand': { file: 'packages/core/src/repeat-engine.ts', caught: 'const isoWeekday = (d: Weekday) => WEEKDAYS.indexOf(d) + 1;', passed: 'const ws = addDays(startOfWeek(start, isoDayOf(rule.weekStart)), 7);' },
-  'evolu-system-column': { file: 'packages/core/src/export.ts', caught: 'const stamp = (r: Row) => String(r.updatedAt ?? r.createdAt);', passed: 'const when = ctx.storage.columns.changed;' },
-  'repair-outside-maintenance': { file: 'apps/app/src/state/loading.ts', caught: 'const fixed = await repairOrphans(d.core);', passed: 'const fixed = await maintenance(d.core);' },
-  'hand-signed-write': { file: 'packages/core/src/tasks.ts', caught: "await tx.update('task', id, { title, updated_by: ctx.device });", passed: "await tx.touch('task', id);" },
-  'task-option-table': { file: 'packages/core/src/properties.ts', caught: 'sql: `SELECT option_id FROM task_option WHERE task_id = ?`,', passed: 'await writeOptionRows(tx, ctx, slot);' },
-  'quadratic-group': { file: 'scripts/test-impact/analysis.ts', caught: 'const next = [...(byMode.get(keyOf(r, mode)) ?? []), r]; // set on the next line, by a key with a comma (R-251)', passed: 'groupBy(fast, (r) => r.mode ?? \'?\');' },
-  'storage-outside-core': { file: 'apps/app/src/state/loading.ts', caught: "await o.storage.query({ sql: 'SELECT 1', params: [] });", passed: 'o.storage.onChange(changed);' },
-  'own-column-in-ui': { file: 'packages/ui/src/logic/pane.ts', caught: 'if (task.someday__own === true) on();', passed: 'if (holdsOwn(ownValues(task, schema), field)) on();' },
-  'core-write-in-ui': { file: 'packages/ui/src/components/TaskRow.vue', caught: "import { setFlagTx } from '@cinnabar/core';", passed: "import type { Tx } from '@cinnabar/core';" },
-  'id-formula': { file: 'packages/core/src/tags.ts', caught: 'const id = ctx.storage.idFromString(`task_tag:${task}:${tag}`);', passed: 'const id = taskTagId(ctx, task, tag);' },
-  'tx-call-in-command': { file: 'packages/core/src/commands/defaults.ts', caught: 'await deleteTaskTx(tx, ctx.core, id);', passed: 'await inTx(ctx.core, (tx) => work(tx));' },
-  'filter-leaf-walk': { file: 'packages/core/src/views.ts', caught: 'if (isAll(f)) return f.all.flatMap(fieldsOf);', passed: 'return { all: f.all.map((x) => rewrite(x)) };' },
-  'sql-ident-quote': { file: 'packages/core/src/query.ts', caught: 'const sql = `SELECT "${property.key}" FROM task_prop`;', passed: 'const sql = `SELECT ${quoteIdent(property.key)} FROM task_prop`;' },
-  'sql-literal-quote': { file: 'packages/core/src/query.ts', caught: "const sql = `WHERE property_id = '${id}'`;", passed: 'const sql = `WHERE property_id = ${quoteLiteral(id)}`;' },
-  'literal-property-key': { file: 'apps/app/src/state/pickers.ts', caught: "const p = findPropertyByKey(schema, 'priority');", passed: 'const p = propertyForP(loaded);' },
-  'literal-display-name': { file: 'packages/core/src/reminders.ts', caught: "refused: 'macOS has notifications off for Cinnabar',", passed: 'refused: `macOS has notifications off for ${APP_DISPLAY_NAME}`,' },
-  'literal-device-label': { file: 'apps/app/src/state/device.ts', caught: "if (label === 'hermes') say();", passed: 'const device = await deviceLabel(local, platformName(ua, 0));' },
-  'recurrence-null-check': { file: 'packages/core/src/operations/tasks.ts', caught: 'const repeats = row.recurrence !== null && row.recurrence !== undefined;', passed: 'const repeats = hasRepeat(row.recurrence);' },
-  'hand-written-recurrence': { file: 'packages/ui/src/stories/sample.ts', caught: `const MON = '{"v":1,"rule":"FREQ=WEEKLY;BYDAY=MO","from":"schedule","anchor":"do"}';`, passed: "const MON = recurrenceText('FREQ=WEEKLY;BYDAY=MO', 'schedule', 'do');" },
-  'hand-quoted-title': { file: 'packages/core/src/cycles.ts', caught: 'return `Moved “${only.title}” to the top level.`;', passed: 'throw new CommandError(`“${commandTitle(command, ctx.loaded)}” isn’t available right now.`);' },
-  'phrase-store': { file: 'apps/app/src/storage.ts', caught: "const mnemonic = localStorage.getItem('cinnabar:owner');", passed: "const theme = localStorage.getItem('cinnabar:theme');" },
-  'page-life-listener': { file: 'apps/app/src/state/loading.ts', caught: "document.addEventListener('visibilitychange', check);", passed: 'onShown(() => tick.check());' },
-  'is-tauri-outside-platform': { file: 'apps/app/src/App.vue', caught: "notifier: isTauri ? tauriNotifier(opened.localState) : null,", passed: 'notifier: props.host.notifier ? tauriNotifier(opened.localState) : null,' },
-  'desktop-app-wording': { file: 'apps/app/src/state/updates.ts', caught: '// none in the desktop app.', passed: "// none in a native app; the desktop's arrangement is another phrase." },
-  'navigator-platform': { file: 'apps/app/src/App.vue', caught: "const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';", passed: 'const platform = keyPlatform(platformName(navigator.userAgent, navigator.maxTouchPoints));' },
-  'literal-key-glyph': { file: 'packages/ui/src/components/ChipChooser.vue', caught: '<kbd class="hint">⌘K</kbd>', passed: '<kbd v-if="hint" class="hint">{{ hint }}</kbd>' },
-  'local-read-change-write': { file: 'packages/core/src/keeping.ts', caught: 'async function take(local) {\n  if ((await readLocal(local, ASK_TO_KEEP)) !== true) return false;\n  await writeLocal(local, ASK_TO_KEEP, null);\n}', passed: 'async function carry(from, to) {\n  const kept = await readLocal(from, THEME);\n  await writeLocal(to, THEME, kept);\n}' },
-  'timer-literal': { file: 'apps/app/src/state/export.ts', caught: 'setTimeout(() => URL.revokeObjectURL(url), 1000);', passed: 'setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_MS);' },
-  'timer-in-component': { file: 'packages/ui/src/components/TaskList.vue', caught: 'editTimer = setTimeout(() => run(\'task.rename\', {}), DOUBLE_CLICK_MS);', passed: 'const intent = createClickIntent({ timers: windowTimers });' },
-  'catch-to-fallback': { file: 'apps/app/src/store.ts', caught: 'load().catch(() => null);', passed: 'load().catch((e: unknown) => Promise.reject(problem(e)));' },
-  'command-id-list': { file: 'apps/app/src/store.ts', caught: "if (id === 'task.delete') return;", passed: "run('task.rename', edit);" },
-  'hint-with-command': { file: 'apps/app/src/App.vue', caught: ":title=\"`New task (${store.keyOf('task.new')})`\"", passed: '<span>{{ keyOf(c.command) }}</span>' },
-  'key-handler': { file: 'packages/ui/src/components/TitleInput.vue', caught: '<input @keydown="onKey" />', passed: '<input @keyup="syncCaret" />' },
-  'menu-parts': { file: 'packages/ui/src/components/TaskRow.vue', caught: '<ContextMenuRoot @update:open="open">', passed: '<ContextMenu label="Task actions" :items="menu">' },
-  'popover-parts': { file: 'packages/ui/src/components/TextSizePanel.vue', caught: "import { PopoverContent, PopoverRoot } from 'reka-ui';", passed: '<ChipChooser :session="session" />' },
-  'reka-style-element': { file: 'packages/ui/src/components/Combobox.vue', caught: "import { ComboboxContent, ComboboxViewport } from 'reka-ui';", passed: '<div class="pk-viewport" role="presentation">' },
-  'switch-by-hand': { file: 'packages/ui/src/components/ViewEditor.vue', caught: '<input type="checkbox" role="switch" class="switch" />', passed: '<Switch :checked="on" label="Pin to sidebar" @change="pin" />' },
-  'danger-by-hand': { file: 'packages/ui/src/components/TrashScreen.vue', caught: '<CommandButton command="task.delete" label="Delete tasks" class="action danger">', passed: '<CommandButton command="task.delete" label="Delete tasks" class="action">' },
-  'store-state-assignment': { file: 'apps/app/src/App.vue', caught: '@close="store.state.editor = null"', passed: 'v-if="store.state.screen === \'editor\' && store.state.editor"' },
-  'e2e-wait-literal': { file: 'tests/e2e/linger.spec.ts', caught: 'await page.waitForTimeout(700);', passed: 'await page.waitForTimeout(pastDoubleClick());' },
-  'e2e-platform': { file: 'tests/e2e/keys.spec.ts', caught: "const mod = process.platform === 'darwin' ? 'Meta' : 'Control';", passed: 'await page.keyboard.press(`${mod}+Enter`);' },
-  'e2e-app-url': { file: 'tests/e2e/linger.spec.ts', caught: 'await page.goto(`${APP}&linger=${lingerMs(3000)}`);', passed: 'await openApp(page, { linger: lingerMs(3000) });' },
-  'command-context-by-hand': { file: 'packages/core/src/commands/commands.test.ts', caught: 'const ctx = { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema };', passed: 'const { ctx, calls } = commandContext(t, { undo });' },
-  'e2e-app-handle': { file: 'tests/e2e/queue.spec.ts', caught: 'await withHooks(page, (h) => h.__cinnabar.idle());', passed: 'await queueIdle(page);' },
-  'dev-hook-by-cast': { file: 'tests/e2e/support/queue.ts', caught: 'await page.evaluate(() => (window as unknown as { __holdQueue: () => Promise<void> }).__holdQueue());', passed: 'await withHooks(page, (h) => h.__holdQueue());' },
-  'e2e-landmark': { file: 'tests/e2e/sidebar.spec.ts', caught: "const bar = page.getByRole('complementary', { name: 'Views' });", passed: "const pane = page.getByRole('complementary', { name: 'Help: Filter syntax' });" },
-  'e2e-storage': { file: 'tests/e2e/sync.spec.ts', caught: "await storage.query({ sql: 'SELECT 1', params: [] });", passed: "await storedTask(page, 'x');" },
-  'key-written-out': { file: 'apps/app/src/drag.ts', caught: 'const t = `${formatKeys(ESCAPE, d.platform)} cancels`;', passed: 'const t = `${key(`keys:${DRAG_KEYS.cancel.keys[0]}`)} cancels`;' },
-  'key-notation': { file: 'packages/ui/src/components/HelpText.vue', caught: "const keyText = useKeyNotation();", passed: "const keyText = useHelpKeys();" },
-  'format-keys-outside-owner': { file: 'apps/app/src/drag.ts', caught: 'const c = formatKeys(DRAG_KEYS.cancel.keys[0], d.platform);', passed: 'const c = key(`keys:${DRAG_KEYS.cancel.keys[0]}`);' },
-  'help-keys': { file: 'packages/ui/src/components/ConfirmDialog.vue', caught: "const notation = useHelpKeys();", passed: "const notation = useKeyNotation();" },
-  'store-testing-in-product': { file: 'apps/app/src/App.vue', caught: ':view="store.testing.view.value"', passed: ':views="store.settings.views.value"' },
-  'command-wrapper-action': { file: 'apps/app/src/state/settings.ts', caught: "    exportData: () => d.run('data.export'),", passed: "    deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem) })," },
-  'temp-dir-by-hand': { file: 'scripts/lib/jsonl.test.ts', caught: "const dir = mkdtempSync(join(tmpdir(), 'jsonl-'));", passed: "const dir = testDir('jsonl');" },
-  'done-copy-by-hand': { file: 'packages/core/src/repeat-shown.test.ts', caught: "await writtenElsewhere(t, ids.map((id) => ({ table: 'task' as const, id, values: { status: 'done', repeat_of: series } })));", passed: "await doneCopyStored(t, series, week, { sub: step, parent: copy });" },
-  'completion-write': { file: 'packages/core/src/operations/tasks.ts', caught: "await tx.update('task', id, { status: 'done', completed_at: tx.time() });", passed: "await tx.update('task', id, { status: 'open', completed_at: null });" },
-  'test-storage': { file: 'packages/core/src/tasks.test.ts', caught: "await t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);", passed: "await writtenElsewhere(t, 'task', id, { parent_id });" },
-  'fixture-date-literal': { file: 'packages/core/src/dates.test.ts', caught: "const today = '2026-09-27';", passed: "await storedAs(t, { completed_at: '2026-09-27T08:00:00.000Z' });" },
-  'relative-path': { file: 'tests/integration/web-manifest.test.ts', caught: "const tokens = readFileSync('packages/ui/tokens.css', 'utf8');", passed: "const tokens = readFileSync(join(REPO_ROOT, 'packages/ui/tokens.css'), 'utf8');" },
-  'user-agent-read-twice': { file: 'apps/app/src/keep-data.ts', caught: '  iosSafari: isIosSafari(platform, nav.userAgent),', passed: '  iosSafari: isIosSafari(browser.platform, browser.userAgent),' },
-  'platform-read-twice': { file: 'apps/app/src/keep-data.ts', caught: "  const ios = ['iPhone', 'iPad'].includes(platformName(host.userAgent, host.maxTouchPoints));", passed: '  iosSafari: isIosSafari(platform, nav.userAgent),' },
-  'unreadable-words': { file: 'packages/core/src/query.ts', caught: "const OPTIONS_UNREADABLE = 'Its options aren’t readable.';", passed: "ctx.logger.warn(`setting ${key}: the stored value isn't readable; the default is used (ADR 124)`);" },
-  'view-read-unchecked': { file: 'packages/core/src/commands/views.ts', caught: "    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: (ctx.view as View).id })),", passed: "      made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });" },
-  'property-command-by-key': { file: 'packages/core/src/commands/properties.ts', caught: 'add<{ key: string; edit: PropertyEdit }>({', passed: 'add<{ id: string; newKey: string; confirmed?: boolean }>({' },
-  'option-known-by-hand': { file: 'apps/app/src/state/loading.ts', caught: "const ok = (property.options ?? []).some((o) => o.id === set);", passed: 'const option = p.options.find((o) => o.id === value)?.label;' },
-  'property-lookup': { file: 'apps/app/src/state/pickers.ts', caught: 'const prop = s.properties.find((x) => x.id === p.property);', passed: 'const option = p.options.find((o) => o.id === value);' },
-  'json-equality': { file: 'apps/app/src/state/quick-filter.ts', caught: 'const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);', passed: 'if (!sameJson(applied, q.applied)) reload();' },
-  'prop-brand': { file: 'apps/app/src/state/pickers.ts', caught: 'const id = text as PropId;', passed: 'const state = { selectedProperty: null as PropId | null };' },
-  'changed-brand': { file: 'apps/app/src/state/editor.ts', caught: "await run('view.save', { id, view: asChanged(draft) });", passed: 'const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run(id, edit);' },
-  'screen-assignment': { file: 'apps/app/src/state/settings.ts', caught: "state.screen = 'settings';", passed: "d.showScreen('settings');" },
-  'git-outside-lib': { file: 'scripts/verify-commit.ts', caught: "execFileSync('git', ['rev-parse', 'HEAD']);", passed: "git(['rev-parse', 'HEAD']);" },
-  'filter-text-surgery': { file: 'packages/ui/src/logic/builder.ts', caught: 'const m = formatFilter(f, schema, { symbols: true }).match(/x/);', passed: "const pretty = formatFilter(filter, schema, { symbols: true }) || 'all tasks';" },
-  'git-question-outside-lib': { file: 'scripts/verify-commit.ts', caught: "git(['merge-base', '--is-ancestor', a, b], { allowFail: true });", passed: 'isAncestor(a, b);' },
-  'test-key-by-hand': { file: 'scripts/test-impact/analysis.ts', caught: 'const k = `${r.project}|${r.id}`;', passed: 'const k = testKey(r);' },
-  'name-only-outside-lib': { file: 'scripts/review/store.ts', caught: "git(['diff', '--name-only', a, b]);", passed: "git(['diff', '--name-status', a]);" },
-  'test-name-apostrophe': { file: 'packages/core/src/tasks.test.ts', caught: "it('doesn't wait for itself', () => {", passed: "it('doesn’t wait for itself', () => {" },
-  'stacked-doc-comment': { file: 'packages/core/src/tasks.ts', caught: '/** A. */\n/** B. */\nconst b = 1;', passed: '/** One-liner. */\nconst a = 1;\n/** Next. */\nconst b = 2;' },
-  'detached-doc-comment': { file: 'packages/core/src/tasks.ts', caught: 'const a = 1;\n/** Orphan. */\n\nconst b = 2;', passed: 'const a = 1;\n/** Doc. */\nconst b = 2;' },
-  'suppression-without-reason': { file: 'scripts/verify-fast.ts', caught: '// eslint-disable-next-line max-params', passed: '// eslint-disable-next-line max-params -- an adapter for a callback signature' },
-  'exception-without-reason': { file: 'scripts/verify-fast.ts', caught: '// arch-exception(plural):', passed: '// arch-exception(plural): a unit, not English' },
+  'locale-date-format': {
+    file: 'apps/app/src/state/panes.ts',
+    caught: "created: new Date(t.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),",
+    passed: 'created: formatShortDate(localIsoDate(String(t.created_at), d.clock.timeZone), state.today),',
+  },
+  'hand-made-one-waiting': {
+    file: 'apps/app/src/changes.ts',
+    caught:
+      '  const changed = () => {\n    if (waiting) return;\n    waiting = true;\n    o.post(async () => {\n      waiting = false;',
+    passed: '  if (want !== entries) {\n      waiting = true;\n      d.host.go(want - entries);\n    }',
+  },
+  'hand-made-queue': {
+    file: 'apps/app/src/store.ts',
+    caught: 'queue = queue.then(() => runNow(id));',
+    passed: 'await runner.enqueue(() => runNow(id), id);',
+  },
+  'clock-zone': {
+    file: 'packages/core/src/tasks.ts',
+    caught: 'const ms = Date.parse(task.completed_at);',
+    passed: 'const day = localIsoDate(now, ctx.clock.timeZone);',
+  },
+  'locale-compare': {
+    file: 'packages/core/src/tags.ts',
+    caught: 'names.sort((a, b) => a.localeCompare(b));',
+    passed: 'names.sort(ordinal);',
+  },
+  'clock-now': {
+    file: 'apps/app/src/state/loading.ts',
+    caught: 'rowLeftAt = Date.now(); // [CMD-33] a row left this view’s list',
+    passed: 'rowLeftAt = timerNow(); // [CMD-33] a row left this view’s list',
+  },
+  'completion-list-follow': {
+    file: 'packages/ui/src/components/ValueBox.vue',
+    caught: '  onCleanup(followShown(window.visualViewport, () => moved.value++, { win: window, ignore }));',
+    passed: 'const { active, list, position, move, highlighted, take: choose } = useCompletionList({',
+  },
+  'hand-written-hidden-check': {
+    file: 'packages/ui/src/components/TaskList.vue',
+    caught: '  if (!rowProbe.value?.getClientRects().length) return;',
+    passed: '  if (!isDrawn(rowProbe.value)) return;',
+  },
+  'clock-new-date': {
+    file: 'packages/core/src/operations/trash.ts',
+    caught: 'const purgedAt = new Date().toISOString();',
+    passed: 'const purgedAt = ctx.clock.now();',
+  },
+  'builtin-field-list': {
+    file: 'packages/core/src/placement.ts',
+    caught: "for (const f of ['do_date', 'due_date', 'deadline'] as const) {",
+    passed: 'for (const f of DATE_FIELDS) out.push(builtinName(f));',
+  },
+  'sql-tokeniser': {
+    file: 'packages/ui/src/logic/editor.ts',
+    caught: 'if (ch === "\'" || ch === \'"\') {',
+    passed: 'const quote = "\'";',
+  },
+  'raw-sql-string-search': {
+    file: 'packages/core/src/drop-rules.ts',
+    caught: 'const raw = JSON.stringify(view.filter).includes(\'"sql"\');',
+    passed: 'const raw = hasRawSql(view.filter);',
+  },
+  'order-key-generation': {
+    file: 'packages/core/src/operations/tasks.ts',
+    caught: 'const key = generateKeyBetween(prev?.order_key ?? null, null);',
+    passed: 'const key = keyBetween(prev?.order_key ?? null, null, id);',
+  },
+  'date-group-write': {
+    file: 'packages/core/src/operations/tasks.ts',
+    caught: "await tx.update('task', id, { due_date: d, due_at: at });",
+    passed: 'const rows = query<{ id: string; due_at: string | null }>(q);',
+  },
+  'lifecycle-write': {
+    file: 'packages/core/src/operations/trash.ts',
+    caught: "await tx.update('task', t, { purged_at: at });",
+    passed: 'const rows = query<{ id: string; deleted_at: string | null }>(q);',
+  },
+  'status-read': {
+    file: 'packages/core/src/query.ts',
+    caught: "sql: `SELECT id FROM task WHERE status = 'open'`",
+    passed: "sql: `SELECT id FROM task WHERE ${statusIs('open', 'task')}`",
+  },
+  'lifecycle-read': {
+    file: 'packages/core/src/query.ts',
+    caught: "sql: 'SELECT id FROM task WHERE purged_at IS NULL'",
+    passed: "sql: 'SELECT id, deleted_at FROM task'",
+  },
+  'hand-written-plural': {
+    file: 'packages/ui/src/components/SelectionBar.vue',
+    caught: "const s = n === 1 ? '' : 's';",
+    passed: "const label = `${plural(n, 'task', 'tasks')} selected`;",
+  },
+  'hand-written-pointer-filter': {
+    file: 'packages/ui/src/logic/press-outside.ts',
+    caught: 'if (e.pointerId !== lifting) return;',
+    passed:
+      'const down = (e: PointerEvent) => presses.down({ pointerId: e.pointerId, target: e.target as Element | null });',
+  },
+  'unfollowed-pointer-listener': {
+    file: 'packages/ui/src/logic/drag-pointer.ts',
+    caught: "d.win.addEventListener('pointerup', drop);",
+    passed: "d.win.addEventListener('pointerdown', stop, capture);",
+  },
+  'tree-walk': {
+    file: 'packages/core/src/query.ts',
+    caught: 'UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id',
+    passed: "sql: `WITH RECURSIVE ${walkDown('sub', 'SELECT id AS root, id FROM task WHERE id = ?', live)}",
+  },
+  'iso-date-regex': {
+    file: 'packages/core/src/tasks.ts',
+    caught: String.raw`return v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? 'not a date' : null;`,
+    passed: "return v !== null && !isIsoDate(v) ? 'not a date' : null;",
+  },
+  'hand-written-ordinal': {
+    file: 'packages/core/src/tags.ts',
+    caught: 'rows.sort((a, b) => (a.id < b.id ? -1 : 1));',
+    passed: 'rows.sort((a, b) => ordinal(a.id, b.id));',
+  },
+  'injected-day-formatter': {
+    file: 'packages/core/src/destinations.ts',
+    caught: 'export function destinationText(d: Destination, formatDate: (date: string) => string): string {',
+    passed: "export function destinationText(d: Destination, clock: Pick<Clock, 'today'>): string {",
+  },
+  'near-day-literal': {
+    file: 'packages/ui/src/logic/format.ts',
+    caught: '  return date === today ? `Today ${time}` : formatDayDate(date, today);',
+    passed: '  return near === NEAR_DAY_WORDS.today ? `${near} ${time}` : formatDayDate(date, today);',
+  },
+  'raw-timestamp-read': {
+    file: 'packages/core/src/tasks.ts',
+    caught: '  return rows.map((r) => ({ id: r.id, deletedAt: textOrNull(r.deleted_at) }));',
+    passed: '  return rows.map((r) => ({ id: r.id, deletedAt: instantOrNull(r.deleted_at) }));',
+  },
+  'user-select-by-hand': {
+    file: 'packages/ui/src/styles/app.css',
+    caught: '  user-select: none;',
+    passed: '  -webkit-user-select: none;',
+  },
+  'visually-hidden-by-hand': {
+    file: 'packages/ui/src/components/Dialog.vue',
+    caught: "import { DialogTitle, VisuallyHidden } from 'reka-ui';",
+    passed: '<span class="visually-hidden">{{ label }}</span>',
+  },
+  'type-word-list': {
+    file: 'packages/ui/src/logic/quick-entry.ts',
+    caught: "const TYPES = { boolean: 'Checkbox', long_text: 'Long text' };",
+    passed: "const label = typeLabel(p.type, 'hint');",
+  },
+  'value-words': {
+    file: 'apps/app/src/state/editor.ts',
+    caught: "placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name,",
+    passed: 'placeholder: DURATION_EXAMPLE, note: notAValueNote(field.type),',
+  },
+  'key-or-danger-by-hand': {
+    file: 'apps/app/src/App.vue',
+    caught: 'app.provide(DANGER_OF, (id: string) => registry.get(id)?.danger === true);',
+    passed: 'provide(KEY_OF, keyOfFor((id) => store.value?.keyOf(id), platform));',
+  },
+  'weekday-names': {
+    file: 'packages/ui/src/logic/calendar.ts',
+    caught: "const DAYS = ['Mon', 'Tue', 'Wed'];",
+    passed: 'const head = `${WEEKDAY_NAMES[i]}, ${d}`;',
+  },
+  'default-chips': {
+    file: 'apps/app/src/state/chips.ts',
+    caught: 'const keys = s.properties.filter((p) => p.show_as_chip).map((p) => p.key);',
+    passed: 'const keys = defaultChips(s.properties).map((p) => p.key);',
+  },
+  'month-names': {
+    file: 'packages/ui/src/logic/calendar.ts',
+    caught: "const MONTHS = ['Jan', 'Feb', 'Mar'];",
+    passed: 'const head = formatHeaderDate(state.today);',
+  },
+  'date-parts-by-hand': {
+    file: 'packages/core/src/repeat-phrase.ts',
+    caught: 'const dateText = (d: IsoDate): string => `${Number(d.slice(8))} ${d.slice(0, 4)}`;',
+    passed: 'const { y, m, day } = dateParts(start);',
+  },
+  'weekday-code-by-hand': {
+    file: 'packages/core/src/repeat-engine.ts',
+    caught: 'const isoWeekday = (d: Weekday) => WEEKDAYS.indexOf(d) + 1;',
+    passed: 'const ws = addDays(startOfWeek(start, isoDayOf(rule.weekStart)), 7);',
+  },
+  'evolu-system-column': {
+    file: 'packages/core/src/export.ts',
+    caught: 'const stamp = (r: Row) => String(r.updatedAt ?? r.createdAt);',
+    passed: 'const when = ctx.storage.columns.changed;',
+  },
+  'repair-outside-maintenance': {
+    file: 'apps/app/src/state/loading.ts',
+    caught: 'const fixed = await repairOrphans(d.core);',
+    passed: 'const fixed = await maintenance(d.core);',
+  },
+  'hand-signed-write': {
+    file: 'packages/core/src/tasks.ts',
+    caught: "await tx.update('task', id, { title, updated_by: ctx.device });",
+    passed: "await tx.touch('task', id);",
+  },
+  'task-option-table': {
+    file: 'packages/core/src/properties.ts',
+    caught: 'sql: `SELECT option_id FROM task_option WHERE task_id = ?`,',
+    passed: 'await writeOptionRows(tx, ctx, slot);',
+  },
+  'quadratic-group': {
+    file: 'scripts/test-impact/analysis.ts',
+    caught:
+      'const next = [...(byMode.get(keyOf(r, mode)) ?? []), r]; // set on the next line, by a key with a comma (R-251)',
+    passed: "groupBy(fast, (r) => r.mode ?? '?');",
+  },
+  'storage-outside-core': {
+    file: 'apps/app/src/state/loading.ts',
+    caught: "await o.storage.query({ sql: 'SELECT 1', params: [] });",
+    passed: 'o.storage.onChange(changed);',
+  },
+  'own-column-in-ui': {
+    file: 'packages/ui/src/logic/pane.ts',
+    caught: 'if (task.someday__own === true) on();',
+    passed: 'if (holdsOwn(ownValues(task, schema), field)) on();',
+  },
+  'core-write-in-ui': {
+    file: 'packages/ui/src/components/TaskRow.vue',
+    caught: "import { setFlagTx } from '@cinnabar/core';",
+    passed: "import type { Tx } from '@cinnabar/core';",
+  },
+  'id-formula': {
+    file: 'packages/core/src/tags.ts',
+    caught: 'const id = ctx.storage.idFromString(`task_tag:${task}:${tag}`);',
+    passed: 'const id = taskTagId(ctx, task, tag);',
+  },
+  'tx-call-in-command': {
+    file: 'packages/core/src/commands/defaults.ts',
+    caught: 'await deleteTaskTx(tx, ctx.core, id);',
+    passed: 'await inTx(ctx.core, (tx) => work(tx));',
+  },
+  'filter-leaf-walk': {
+    file: 'packages/core/src/views.ts',
+    caught: 'if (isAll(f)) return f.all.flatMap(fieldsOf);',
+    passed: 'return { all: f.all.map((x) => rewrite(x)) };',
+  },
+  'sql-ident-quote': {
+    file: 'packages/core/src/query.ts',
+    caught: 'const sql = `SELECT "${property.key}" FROM task_prop`;',
+    passed: 'const sql = `SELECT ${quoteIdent(property.key)} FROM task_prop`;',
+  },
+  'sql-literal-quote': {
+    file: 'packages/core/src/query.ts',
+    caught: "const sql = `WHERE property_id = '${id}'`;",
+    passed: 'const sql = `WHERE property_id = ${quoteLiteral(id)}`;',
+  },
+  'literal-property-key': {
+    file: 'apps/app/src/state/pickers.ts',
+    caught: "const p = findPropertyByKey(schema, 'priority');",
+    passed: 'const p = propertyForP(loaded);',
+  },
+  'literal-display-name': {
+    file: 'packages/core/src/reminders.ts',
+    caught: "refused: 'macOS has notifications off for Cinnabar',",
+    passed: 'refused: `macOS has notifications off for ${APP_DISPLAY_NAME}`,',
+  },
+  'literal-device-label': {
+    file: 'apps/app/src/state/device.ts',
+    caught: "if (label === 'hermes') say();",
+    passed: 'const device = await deviceLabel(local, platformName(ua, 0));',
+  },
+  'recurrence-null-check': {
+    file: 'packages/core/src/operations/tasks.ts',
+    caught: 'const repeats = row.recurrence !== null && row.recurrence !== undefined;',
+    passed: 'const repeats = hasRepeat(row.recurrence);',
+  },
+  'hand-written-recurrence': {
+    file: 'packages/ui/src/stories/sample.ts',
+    caught: `const MON = '{"v":1,"rule":"FREQ=WEEKLY;BYDAY=MO","from":"schedule","anchor":"do"}';`,
+    passed: "const MON = recurrenceText('FREQ=WEEKLY;BYDAY=MO', 'schedule', 'do');",
+  },
+  'hand-quoted-title': {
+    file: 'packages/core/src/cycles.ts',
+    caught: 'return `Moved “${only.title}” to the top level.`;',
+    passed: 'throw new CommandError(`“${commandTitle(command, ctx.loaded)}” isn’t available right now.`);',
+  },
+  'phrase-store': {
+    file: 'apps/app/src/storage.ts',
+    caught: "const mnemonic = localStorage.getItem('cinnabar:owner');",
+    passed: "const theme = localStorage.getItem('cinnabar:theme');",
+  },
+  'page-life-listener': {
+    file: 'apps/app/src/state/loading.ts',
+    caught: "document.addEventListener('visibilitychange', check);",
+    passed: 'onShown(() => tick.check());',
+  },
+  'is-tauri-outside-platform': {
+    file: 'apps/app/src/App.vue',
+    caught: 'notifier: isTauri ? tauriNotifier(opened.localState) : null,',
+    passed: 'notifier: props.host.notifier ? tauriNotifier(opened.localState) : null,',
+  },
+  'desktop-app-wording': {
+    file: 'apps/app/src/state/updates.ts',
+    caught: '// none in the desktop app.',
+    passed: "// none in a native app; the desktop's arrangement is another phrase.",
+  },
+  'navigator-platform': {
+    file: 'apps/app/src/App.vue',
+    caught: "const platform = /Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'other';",
+    passed: 'const platform = keyPlatform(platformName(navigator.userAgent, navigator.maxTouchPoints));',
+  },
+  'literal-key-glyph': {
+    file: 'packages/ui/src/components/ChipChooser.vue',
+    caught: '<kbd class="hint">⌘K</kbd>',
+    passed: '<kbd v-if="hint" class="hint">{{ hint }}</kbd>',
+  },
+  'local-read-change-write': {
+    file: 'packages/core/src/keeping.ts',
+    caught:
+      'async function take(local) {\n  if ((await readLocal(local, ASK_TO_KEEP)) !== true) return false;\n  await writeLocal(local, ASK_TO_KEEP, null);\n}',
+    passed:
+      'async function carry(from, to) {\n  const kept = await readLocal(from, THEME);\n  await writeLocal(to, THEME, kept);\n}',
+  },
+  'timer-literal': {
+    file: 'apps/app/src/state/export.ts',
+    caught: 'setTimeout(() => URL.revokeObjectURL(url), 1000);',
+    passed: 'setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_MS);',
+  },
+  'timer-in-component': {
+    file: 'packages/ui/src/components/TaskList.vue',
+    caught: "editTimer = setTimeout(() => run('task.rename', {}), DOUBLE_CLICK_MS);",
+    passed: 'const intent = createClickIntent({ timers: windowTimers });',
+  },
+  'catch-to-fallback': {
+    file: 'apps/app/src/store.ts',
+    caught: 'load().catch(() => null);',
+    passed: 'load().catch((e: unknown) => Promise.reject(problem(e)));',
+  },
+  'command-id-list': {
+    file: 'apps/app/src/store.ts',
+    caught: "if (id === 'task.delete') return;",
+    passed: "run('task.rename', edit);",
+  },
+  'hint-with-command': {
+    file: 'apps/app/src/App.vue',
+    caught: ':title="`New task (${store.keyOf(\'task.new\')})`"',
+    passed: '<span>{{ keyOf(c.command) }}</span>',
+  },
+  'key-handler': {
+    file: 'packages/ui/src/components/TitleInput.vue',
+    caught: '<input @keydown="onKey" />',
+    passed: '<input @keyup="syncCaret" />',
+  },
+  'menu-parts': {
+    file: 'packages/ui/src/components/TaskRow.vue',
+    caught: '<ContextMenuRoot @update:open="open">',
+    passed: '<ContextMenu label="Task actions" :items="menu">',
+  },
+  'popover-parts': {
+    file: 'packages/ui/src/components/TextSizePanel.vue',
+    caught: "import { PopoverContent, PopoverRoot } from 'reka-ui';",
+    passed: '<ChipChooser :session="session" />',
+  },
+  'reka-style-element': {
+    file: 'packages/ui/src/components/Combobox.vue',
+    caught: "import { ComboboxContent, ComboboxViewport } from 'reka-ui';",
+    passed: '<div class="pk-viewport" role="presentation">',
+  },
+  'switch-by-hand': {
+    file: 'packages/ui/src/components/ViewEditor.vue',
+    caught: '<input type="checkbox" role="switch" class="switch" />',
+    passed: '<Switch :checked="on" label="Pin to sidebar" @change="pin" />',
+  },
+  'danger-by-hand': {
+    file: 'packages/ui/src/components/TrashScreen.vue',
+    caught: '<CommandButton command="task.delete" label="Delete tasks" class="action danger">',
+    passed: '<CommandButton command="task.delete" label="Delete tasks" class="action">',
+  },
+  'store-state-assignment': {
+    file: 'apps/app/src/App.vue',
+    caught: '@close="store.state.editor = null"',
+    passed: 'v-if="store.state.screen === \'editor\' && store.state.editor"',
+  },
+  'e2e-wait-literal': {
+    file: 'tests/e2e/linger.spec.ts',
+    caught: 'await page.waitForTimeout(700);',
+    passed: 'await page.waitForTimeout(pastDoubleClick());',
+  },
+  'e2e-platform': {
+    file: 'tests/e2e/keys.spec.ts',
+    caught: "const mod = process.platform === 'darwin' ? 'Meta' : 'Control';",
+    passed: 'await page.keyboard.press(`${mod}+Enter`);',
+  },
+  'e2e-app-url': {
+    file: 'tests/e2e/linger.spec.ts',
+    caught: 'await page.goto(`${APP}&linger=${lingerMs(3000)}`);',
+    passed: 'await openApp(page, { linger: lingerMs(3000) });',
+  },
+  'command-context-by-hand': {
+    file: 'packages/core/src/commands/commands.test.ts',
+    caught: 'const ctx = { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema };',
+    passed: 'const { ctx, calls } = commandContext(t, { undo });',
+  },
+  'e2e-app-handle': {
+    file: 'tests/e2e/queue.spec.ts',
+    caught: 'await withHooks(page, (h) => h.__cinnabar.idle());',
+    passed: 'await queueIdle(page);',
+  },
+  'dev-hook-by-cast': {
+    file: 'tests/e2e/support/queue.ts',
+    caught: 'await page.evaluate(() => (window as unknown as { __holdQueue: () => Promise<void> }).__holdQueue());',
+    passed: 'await withHooks(page, (h) => h.__holdQueue());',
+  },
+  'e2e-landmark': {
+    file: 'tests/e2e/sidebar.spec.ts',
+    caught: "const bar = page.getByRole('complementary', { name: 'Views' });",
+    passed: "const pane = page.getByRole('complementary', { name: 'Help: Filter syntax' });",
+  },
+  'e2e-storage': {
+    file: 'tests/e2e/sync.spec.ts',
+    caught: "await storage.query({ sql: 'SELECT 1', params: [] });",
+    passed: "await storedTask(page, 'x');",
+  },
+  'key-written-out': {
+    file: 'apps/app/src/drag.ts',
+    caught: 'const t = `${formatKeys(ESCAPE, d.platform)} cancels`;',
+    passed: 'const t = `${key(`keys:${DRAG_KEYS.cancel.keys[0]}`)} cancels`;',
+  },
+  'key-notation': {
+    file: 'packages/ui/src/components/HelpText.vue',
+    caught: 'const keyText = useKeyNotation();',
+    passed: 'const keyText = useHelpKeys();',
+  },
+  'format-keys-outside-owner': {
+    file: 'apps/app/src/drag.ts',
+    caught: 'const c = formatKeys(DRAG_KEYS.cancel.keys[0], d.platform);',
+    passed: 'const c = key(`keys:${DRAG_KEYS.cancel.keys[0]}`);',
+  },
+  'help-keys': {
+    file: 'packages/ui/src/components/ConfirmDialog.vue',
+    caught: 'const notation = useHelpKeys();',
+    passed: 'const notation = useKeyNotation();',
+  },
+  'store-testing-in-product': {
+    file: 'apps/app/src/App.vue',
+    caught: ':view="store.testing.view.value"',
+    passed: ':views="store.settings.views.value"',
+  },
+  'command-wrapper-action': {
+    file: 'apps/app/src/state/settings.ts',
+    caught: "    exportData: () => d.run('data.export'),",
+    passed:
+      "    deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem) }),",
+  },
+  'temp-dir-by-hand': {
+    file: 'scripts/lib/jsonl.test.ts',
+    caught: "const dir = mkdtempSync(join(tmpdir(), 'jsonl-'));",
+    passed: "const dir = testDir('jsonl');",
+  },
+  'done-copy-by-hand': {
+    file: 'packages/core/src/repeat-shown.test.ts',
+    caught:
+      "await writtenElsewhere(t, ids.map((id) => ({ table: 'task' as const, id, values: { status: 'done', repeat_of: series } })));",
+    passed: 'await doneCopyStored(t, series, week, { sub: step, parent: copy });',
+  },
+  'completion-write': {
+    file: 'packages/core/src/operations/tasks.ts',
+    caught: "await tx.update('task', id, { status: 'done', completed_at: tx.time() });",
+    passed: "await tx.update('task', id, { status: 'open', completed_at: null });",
+  },
+  'test-storage': {
+    file: 'packages/core/src/tasks.test.ts',
+    caught: "await t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);",
+    passed: "await writtenElsewhere(t, 'task', id, { parent_id });",
+  },
+  'fixture-date-literal': {
+    file: 'packages/core/src/dates.test.ts',
+    caught: "const today = '2026-09-27';",
+    passed: "await storedAs(t, { completed_at: '2026-09-27T08:00:00.000Z' });",
+  },
+  'relative-path': {
+    file: 'tests/integration/web-manifest.test.ts',
+    caught: "const tokens = readFileSync('packages/ui/tokens.css', 'utf8');",
+    passed: "const tokens = readFileSync(join(REPO_ROOT, 'packages/ui/tokens.css'), 'utf8');",
+  },
+  'user-agent-read-twice': {
+    file: 'apps/app/src/keep-data.ts',
+    caught: '  iosSafari: isIosSafari(platform, nav.userAgent),',
+    passed: '  iosSafari: isIosSafari(browser.platform, browser.userAgent),',
+  },
+  'platform-read-twice': {
+    file: 'apps/app/src/keep-data.ts',
+    caught: "  const ios = ['iPhone', 'iPad'].includes(platformName(host.userAgent, host.maxTouchPoints));",
+    passed: '  iosSafari: isIosSafari(platform, nav.userAgent),',
+  },
+  'unreadable-words': {
+    file: 'packages/core/src/query.ts',
+    caught: "const OPTIONS_UNREADABLE = 'Its options aren’t readable.';",
+    passed: "ctx.logger.warn(`setting ${key}: the stored value isn't readable; the default is used (ADR 124)`);",
+  },
+  'view-read-unchecked': {
+    file: 'packages/core/src/commands/views.ts',
+    caught:
+      "    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: (ctx.view as View).id })),",
+    passed: '      made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });',
+  },
+  'property-command-by-key': {
+    file: 'packages/core/src/commands/properties.ts',
+    caught: 'add<{ key: string; edit: PropertyEdit }>({',
+    passed: 'add<{ id: string; newKey: string; confirmed?: boolean }>({',
+  },
+  'option-known-by-hand': {
+    file: 'apps/app/src/state/loading.ts',
+    caught: 'const ok = (property.options ?? []).some((o) => o.id === set);',
+    passed: 'const option = p.options.find((o) => o.id === value)?.label;',
+  },
+  'property-lookup': {
+    file: 'apps/app/src/state/pickers.ts',
+    caught: 'const prop = s.properties.find((x) => x.id === p.property);',
+    passed: 'const option = p.options.find((o) => o.id === value);',
+  },
+  'json-equality': {
+    file: 'apps/app/src/state/quick-filter.ts',
+    caught: 'const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);',
+    passed: 'if (!sameJson(applied, q.applied)) reload();',
+  },
+  'prop-brand': {
+    file: 'apps/app/src/state/pickers.ts',
+    caught: 'const id = text as PropId;',
+    passed: 'const state = { selectedProperty: null as PropId | null };',
+  },
+  'changed-brand': {
+    file: 'apps/app/src/state/editor.ts',
+    caught: "await run('view.save', { id, view: asChanged(draft) });",
+    passed: 'const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run(id, edit);',
+  },
+  'screen-assignment': {
+    file: 'apps/app/src/state/settings.ts',
+    caught: "state.screen = 'settings';",
+    passed: "d.showScreen('settings');",
+  },
+  'git-outside-lib': {
+    file: 'scripts/verify-commit.ts',
+    caught: "execFileSync('git', ['rev-parse', 'HEAD']);",
+    passed: "git(['rev-parse', 'HEAD']);",
+  },
+  'filter-text-surgery': {
+    file: 'packages/ui/src/logic/builder.ts',
+    caught: 'const m = formatFilter(f, schema, { symbols: true }).match(/x/);',
+    passed: "const pretty = formatFilter(filter, schema, { symbols: true }) || 'all tasks';",
+  },
+  'git-question-outside-lib': {
+    file: 'scripts/verify-commit.ts',
+    caught: "git(['merge-base', '--is-ancestor', a, b], { allowFail: true });",
+    passed: 'isAncestor(a, b);',
+  },
+  'test-key-by-hand': {
+    file: 'scripts/test-impact/analysis.ts',
+    caught: 'const k = `${r.project}|${r.id}`;',
+    passed: 'const k = testKey(r);',
+  },
+  'name-only-outside-lib': {
+    file: 'scripts/review/store.ts',
+    caught: "git(['diff', '--name-only', a, b]);",
+    passed: "git(['diff', '--name-status', a]);",
+  },
+  'test-name-apostrophe': {
+    file: 'packages/core/src/tasks.test.ts',
+    caught: "it('doesn't wait for itself', () => {",
+    passed: "it('doesn’t wait for itself', () => {",
+  },
+  'stacked-doc-comment': {
+    file: 'packages/core/src/tasks.ts',
+    caught: '/** A. */\n/** B. */\nconst b = 1;',
+    passed: '/** One-liner. */\nconst a = 1;\n/** Next. */\nconst b = 2;',
+  },
+  'detached-doc-comment': {
+    file: 'packages/core/src/tasks.ts',
+    caught: 'const a = 1;\n/** Orphan. */\n\nconst b = 2;',
+    passed: 'const a = 1;\n/** Doc. */\nconst b = 2;',
+  },
+  'suppression-without-reason': {
+    file: 'scripts/verify-fast.ts',
+    caught: '// eslint-disable-next-line max-params',
+    passed: '// eslint-disable-next-line max-params -- an adapter for a callback signature',
+  },
+  'exception-without-reason': {
+    file: 'scripts/verify-fast.ts',
+    caught: '// arch-exception(plural):',
+    passed: '// arch-exception(plural): a unit, not English',
+  },
 } satisfies Record<string, Case>;
 
 const rows = Object.entries(CASES).map(([id, row]) => ({ id, ...row }));
@@ -140,17 +608,34 @@ const signature = (id: string) => SIGNATURES.filter((s) => s.id === id);
 describe('desktop-app-wording reads the spec and infra too (review F3 of 3d854a9)', () => {
   it.each(['docs/spec/ui.md', 'infra/relay/README.md'])('%s', (file) => {
     expect(scanFile(file, 'Never in the desktop app.', signature('desktop-app-wording')).hits).not.toEqual([]);
-    expect(scanFile(file, 'Never in a native app; on a desktop browser, the arrangement.', signature('desktop-app-wording')).hits).toEqual([]);
+    expect(
+      scanFile(file, 'Never in a native app; on a desktop browser, the arrangement.', signature('desktop-app-wording'))
+        .hits,
+    ).toEqual([]);
   });
 });
 
 describe('is-tauri-outside-platform: every form of asking for the shell (R-443, review F2 of be4d865)', () => {
-  it.each(["const tauri = '__TAURI_INTERNALS__' in window;", "import { isTauri } from '@tauri-apps/api/core';", 'if (isTauri()) keep();'])('catches %s', (line) => {
+  it.each([
+    "const tauri = '__TAURI_INTERNALS__' in window;",
+    "import { isTauri } from '@tauri-apps/api/core';",
+    'if (isTauri()) keep();',
+  ])('catches %s', (line) => {
     expect(scanFile('apps/app/src/storage.ts', line, signature('is-tauri-outside-platform')).hits).not.toEqual([]);
   });
   it('lets the host through, and a reading in platform.ts and host.ts', () => {
-    expect(scanFile('apps/app/src/storage.ts', 'const phrases = devicePhrases(host, origin);', signature('is-tauri-outside-platform')).hits).toEqual([]);
-    for (const file of ['apps/app/src/platform.ts', 'apps/app/src/host.ts']) expect(scanFile(file, 'const offers = isTauri ? ask() : null;', signature('is-tauri-outside-platform')).hits, file).toEqual([]);
+    expect(
+      scanFile(
+        'apps/app/src/storage.ts',
+        'const phrases = devicePhrases(host, origin);',
+        signature('is-tauri-outside-platform'),
+      ).hits,
+    ).toEqual([]);
+    for (const file of ['apps/app/src/platform.ts', 'apps/app/src/host.ts'])
+      expect(
+        scanFile(file, 'const offers = isTauri ? ask() : null;', signature('is-tauri-outside-platform')).hits,
+        file,
+      ).toEqual([]);
   });
 });
 
@@ -169,37 +654,110 @@ describe('every ownership signature catches one form and lets its nearest legiti
   });
   it('user-select-by-hand: a stylesheet’s rule and a component’s, `none` and `text`, alone or beside its prefix; not the prefixed line, nor a class (review F1 of 13c2b37, lesson 8)', () => {
     const hits = (file: string, line: string) => scanFile(file, line, signature('user-select-by-hand')).hits.length;
-    for (const [file, line] of [['packages/ui/src/styles/app.css', '  user-select: none;'], ['packages/ui/src/components/Foo.vue', '  user-select: text;'], ['packages/ui/src/components/Foo.vue', 'user-select:none']] as const) expect(hits(file, line), line).toBe(1);
-    for (const line of ['  -webkit-user-select: none;', '  -webkit-user-select: text;', '<span class="n no-select">', '  user-select: all;']) expect(hits('packages/ui/src/styles/app.css', line), line).toBe(0);
+    for (const [file, line] of [
+      ['packages/ui/src/styles/app.css', '  user-select: none;'],
+      ['packages/ui/src/components/Foo.vue', '  user-select: text;'],
+      ['packages/ui/src/components/Foo.vue', 'user-select:none'],
+    ] as const)
+      expect(hits(file, line), line).toBe(1);
+    for (const line of [
+      '  -webkit-user-select: none;',
+      '  -webkit-user-select: text;',
+      '<span class="n no-select">',
+      '  user-select: all;',
+    ])
+      expect(hits('packages/ui/src/styles/app.css', line), line).toBe(0);
   });
 
-  it('literal-display-name: also a template\'s text on a line of its own, and a tag\'s text; never a comment\'s line (review F1 of 6257803, lesson 8)', () => {
+  it("literal-display-name: also a template's text on a line of its own, and a tag's text; never a comment's line (review F1 of 6257803, lesson 8)", () => {
     const check = (file: string, line: string) => scanFile(file, line, signature('literal-display-name')).hits;
-    for (const caught of ['  Welcome to Cinnabar', '  Cinnabar keeps your data', '  Cinnabar.', '  {{ count }} tasks in Cinnabar', '  Sync (Cinnabar) keeps', '<span>About Cinnabar</span>', '      keeps outside Cinnabar’s encryption.`,', "{{ 'Cinnabar' }}"]) expect(check('packages/ui/src/components/About.vue', caught), caught).not.toEqual([]);
-    for (const passed of ['  // [UI-106] Settings → Notifications\' link when macOS has notifications off for Cinnabar.', ' * which Cinnabar keeps', '<!-- Cinnabar -->', 'const name = APP_DISPLAY_NAME;', "import { x } from '@cinnabar/core';"]) expect(check('packages/ui/src/components/About.vue', passed), passed).toEqual([]);
+    for (const caught of [
+      '  Welcome to Cinnabar',
+      '  Cinnabar keeps your data',
+      '  Cinnabar.',
+      '  {{ count }} tasks in Cinnabar',
+      '  Sync (Cinnabar) keeps',
+      '<span>About Cinnabar</span>',
+      '      keeps outside Cinnabar’s encryption.`,',
+      "{{ 'Cinnabar' }}",
+    ])
+      expect(check('packages/ui/src/components/About.vue', caught), caught).not.toEqual([]);
+    for (const passed of [
+      "  // [UI-106] Settings → Notifications' link when macOS has notifications off for Cinnabar.",
+      ' * which Cinnabar keeps',
+      '<!-- Cinnabar -->',
+      'const name = APP_DISPLAY_NAME;',
+      "import { x } from '@cinnabar/core';",
+    ])
+      expect(check('packages/ui/src/components/About.vue', passed), passed).toEqual([]);
   });
 
   it('recurrence-null-check: also the comparison written the other way round (review F4 of 31c16d8)', () => {
     const caught = 'if (null === row.recurrence) return;';
-    expect(scanFile('packages/core/src/operations/tasks.ts', caught, signature('recurrence-null-check')).hits, caught).not.toEqual([]);
-    expect(scanFile('packages/core/src/operations/tasks.ts', 'if (!hasRepeat(row.recurrence)) return;', signature('recurrence-null-check')).hits).toEqual([]);
+    expect(
+      scanFile('packages/core/src/operations/tasks.ts', caught, signature('recurrence-null-check')).hits,
+      caught,
+    ).not.toEqual([]);
+    expect(
+      scanFile(
+        'packages/core/src/operations/tasks.ts',
+        'if (!hasRepeat(row.recurrence)) return;',
+        signature('recurrence-null-check'),
+      ).hits,
+    ).toEqual([]);
   });
 
   it('hand-written-recurrence: also the object a stored repeat is made from, in a test file (R-427, lesson 8)', () => {
     const caught = "const recurrence = JSON.stringify({ v: 1, rule: 'FREQ=DAILY', from: 'schedule', anchor: 'do' });";
-    expect(scanFile('packages/ui/src/logic/format.test.ts', caught, signature('hand-written-recurrence')).hits, caught).not.toEqual([]);
-    expect(scanFile('packages/ui/src/logic/format.test.ts', "const recurrence = recurrenceText('FREQ=DAILY', 'schedule', 'do');", signature('hand-written-recurrence')).hits).toEqual([]);
+    expect(
+      scanFile('packages/ui/src/logic/format.test.ts', caught, signature('hand-written-recurrence')).hits,
+      caught,
+    ).not.toEqual([]);
+    expect(
+      scanFile(
+        'packages/ui/src/logic/format.test.ts',
+        "const recurrence = recurrenceText('FREQ=DAILY', 'schedule', 'do');",
+        signature('hand-written-recurrence'),
+      ).hits,
+    ).toEqual([]);
   });
 
   it('date-group-write: also an instant made by hand, as a date property’s timed value would be ([PROP-27])', () => {
-    const caught = "const v = { date, time, zone, at: zonedInstant(date, time, zone) };";
+    const caught = 'const v = { date, time, zone, at: zonedInstant(date, time, zone) };';
     expect(scanFile('packages/core/src/tasks.ts', caught, signature('date-group-write')).hits, caught).not.toEqual([]);
-    expect(scanFile('packages/core/src/tasks.ts', 'const v = dateValue(date, time, zone);', signature('date-group-write')).hits).toEqual([]);
+    expect(
+      scanFile('packages/core/src/tasks.ts', 'const v = dateValue(date, time, zone);', signature('date-group-write'))
+        .hits,
+    ).toEqual([]);
   });
   it('date-group-write: R-473: the columns from the catalogue, by name or computed from a group; reads, comparisons and types pass', () => {
-    const caught = ["await tx.update('task', id, { deadline_zone: z });", "const row = { 'due_at': at };", 'out[g.zone] = zone;', 'out[ g.at ] = null;', 'const row = { id, [g.at]: at };', 'const row = { [group.zone]: z };', '    [g.at]: at,', 'out[at] = x;', 'out[zone] = z;', "row['due_at'] = x;"];
-    const passed = ['const zone = row[g.zone];', 'if (row[g.at] === null) return;', 'const v = ok ? row[g.at] : null;', 'const v = ok ? row[at] : null;', 'const [zone, at] = [row[g.zone], row[g.at]];', "if (row['due_at'] === null) return;", 'type R = { due_at: string | null };', 'const at = t.due_at;', 'const x = ok ? t.due_at : null;', "sql: 'SELECT due_at FROM task'"];
-    for (const line of caught) expect(scanFile('packages/core/src/tasks.ts', line, signature('date-group-write')).hits, line).not.toEqual([]);
-    for (const line of passed) expect(scanFile('packages/core/src/tasks.ts', line, signature('date-group-write')).hits, line).toEqual([]);
+    const caught = [
+      "await tx.update('task', id, { deadline_zone: z });",
+      "const row = { 'due_at': at };",
+      'out[g.zone] = zone;',
+      'out[ g.at ] = null;',
+      'const row = { id, [g.at]: at };',
+      'const row = { [group.zone]: z };',
+      '    [g.at]: at,',
+      'out[at] = x;',
+      'out[zone] = z;',
+      "row['due_at'] = x;",
+    ];
+    const passed = [
+      'const zone = row[g.zone];',
+      'if (row[g.at] === null) return;',
+      'const v = ok ? row[g.at] : null;',
+      'const v = ok ? row[at] : null;',
+      'const [zone, at] = [row[g.zone], row[g.at]];',
+      "if (row['due_at'] === null) return;",
+      'type R = { due_at: string | null };',
+      'const at = t.due_at;',
+      'const x = ok ? t.due_at : null;',
+      "sql: 'SELECT due_at FROM task'",
+    ];
+    for (const line of caught)
+      expect(scanFile('packages/core/src/tasks.ts', line, signature('date-group-write')).hits, line).not.toEqual([]);
+    for (const line of passed)
+      expect(scanFile('packages/core/src/tasks.ts', line, signature('date-group-write')).hits, line).toEqual([]);
   });
 });

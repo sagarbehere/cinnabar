@@ -9,7 +9,9 @@ import { row, taskPane } from './support/rows';
 const header = (page: Page) => page.locator('.view-header');
 const plus = (page: Page) => page.locator('.float-add');
 
-test('[UI-96] with a mouse, New task in the view’s header opens the entry row where the task will appear; no floating +; none in the Logbook', async ({ app: page }) => {
+test('[UI-96] with a mouse, New task in the view’s header opens the entry row where the task will appear; no floating +; none in the Logbook', async ({
+  app: page,
+}) => {
   await expect(plus(page)).toHaveCount(0);
   await header(page).getByRole('button', { name: 'New task' }).click();
   const input = await entryOpen(page);
@@ -17,7 +19,9 @@ test('[UI-96] with a mouse, New task in the view’s header opens the entry row 
   await page.keyboard.type('Made from the header');
   await page.keyboard.press('Enter');
   await expect(row(page, 'Made from the header')).toBeVisible();
-  await sidebar(page).getByRole('button', { name: /^Logbook/ }).click();
+  await sidebar(page)
+    .getByRole('button', { name: /^Logbook/ })
+    .click();
   await expect(screenTitle(page)).toHaveText('Logbook');
   await expect(header(page).getByRole('button', { name: 'New task' })).toHaveCount(0);
 });
@@ -25,7 +29,9 @@ test('[UI-96] with a mouse, New task in the view’s header opens the entry row 
 test.describe('an iPad', () => {
   test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true });
 
-  test('[UI-96] under a finger, the floating + at the bottom right of the list’s column, beside a task’s pane, never over it; it opens the entry row; none in the Logbook', async ({ app: page }) => {
+  test('[UI-96] under a finger, the floating + at the bottom right of the list’s column, beside a task’s pane, never over it; it opens the entry row; none in the Logbook', async ({
+    app: page,
+  }) => {
     await expect(page.locator('html')).toHaveAttribute('data-pointer', 'coarse');
     await expect(header(page).getByRole('button', { name: 'New task' })).toHaveCount(0);
     await row(page, 'Send invoice').click();
@@ -39,7 +45,9 @@ test.describe('an iPad', () => {
     await entryOpen(page); // the desktop's arrangement: the entry row in the list, as N opens it
     await expect(quickAddSheet(page)).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await sidebar(page).getByRole('button', { name: /^Logbook/ }).tap();
+    await sidebar(page)
+      .getByRole('button', { name: /^Logbook/ })
+      .tap();
     await expect(screenTitle(page)).toHaveText('Logbook');
     await expect(plus(page)).toHaveCount(0);
   });
@@ -48,7 +56,9 @@ test.describe('an iPad', () => {
 test('@phone [UI-96] [UI-24] the floating + is on a view’s list, and not in the Logbook', async ({ app: page }) => {
   await expect(plus(page)).toBeVisible();
   await viewsBack(page).tap();
-  await sidebar(page).getByRole('button', { name: /^Logbook/ }).tap();
+  await sidebar(page)
+    .getByRole('button', { name: /^Logbook/ })
+    .tap();
   await expect(screenTitle(page)).toHaveText('Logbook');
   await expect(plus(page)).toHaveCount(0);
 });

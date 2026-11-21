@@ -9,7 +9,11 @@ describe('who changed a task last ([UI-05])', () => {
   });
 
   it('[UI-05] the footer: when it was created, and who changed it last how long ago', () => {
-    expect(taskFooterText({ created: '27 Sep', updatedBy: 'hermes', updatedAgo: '2h ago' })).toBe('Created 27 Sep · updated by Hermes 2h ago');
-    expect(taskFooterText({ created: '27 Sep', updatedBy: 'repair', updatedAgo: '2 min ago' })).toBe('Created 27 Sep · fixed automatically 2 min ago');
+    expect(taskFooterText({ created: '27 Sep', updatedBy: 'hermes', updatedAgo: '2h ago' })).toBe(
+      'Created 27 Sep · updated by Hermes 2h ago',
+    );
+    expect(taskFooterText({ created: '27 Sep', updatedBy: 'repair', updatedAgo: '2 min ago' })).toBe(
+      'Created 27 Sep · fixed automatically 2 min ago',
+    );
   });
 });

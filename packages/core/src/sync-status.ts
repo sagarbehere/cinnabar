@@ -28,8 +28,14 @@ const LOST_HINT = 'Check the relay’s address, and that its list of owners incl
 const PROBLEMS: Record<Exclude<SyncProblem, 'other'>, { short: string; words: string }> = {
   quota: { short: 'Relay full', words: 'The relay holds as much as it allows for this account.' },
   version: { short: 'Update needed', words: 'This app and the relay sync differently: update whichever is older.' },
-  'write-key': { short: 'Changes refused', words: 'The relay refused this device’s changes: it holds another key for this account.' },
-  'device-storage': { short: 'Can’t store data', words: 'Couldn’t store the changes from the relay: this device may be out of space.' },
+  'write-key': {
+    short: 'Changes refused',
+    words: 'The relay refused this device’s changes: it holds another key for this account.',
+  },
+  'device-storage': {
+    short: 'Can’t store data',
+    words: 'Couldn’t store the changes from the relay: this device may be out of space.',
+  },
 };
 const problemWords = (problem: SyncProblem, detail: string) =>
   problem === 'other' ? { short: 'Sync problem', words: `Sync stopped with an error: ${detail}.` } : PROBLEMS[problem];
@@ -39,12 +45,27 @@ const problemWords = (problem: SyncProblem, detail: string) =>
  * (`none` with a relay), and while a lost connection is younger than `LOST_GRACE_MS`; synced; can't reach the relay
  * (lost, refused or offline alike, ADR 142, ADR 143); the problem that stopped it; or a change skipped.
  */
-export function syncShown(o: { relay: string | null; paused: boolean; status: SyncStatus; now: number; timeOf: (at: number) => string; lostGraceMs?: number }): SyncShown {
-  const shown = (tone: SyncTone, words: string, more: Partial<SyncShown> = {}): SyncShown =>
-    ({ tone, words, short: null, upToDate: null, hint: null, changesAt: null, ...more });
+export function syncShown(o: {
+  relay: string | null;
+  paused: boolean;
+  status: SyncStatus;
+  now: number;
+  timeOf: (at: number) => string;
+  lostGraceMs?: number;
+}): SyncShown {
+  const shown = (tone: SyncTone, words: string, more: Partial<SyncShown> = {}): SyncShown => ({
+    tone,
+    words,
+    short: null,
+    upToDate: null,
+    hint: null,
+    changesAt: null,
+    ...more,
+  });
   const { status } = o;
   if (o.relay === null) return shown('off', 'Sync is off: this device keeps its data to itself.');
-  if (o.paused) return shown('paused', 'Sync is paused: changes made here are sent when you resume.', { short: 'Sync paused' }); // [UI-78]
+  if (o.paused)
+    return shown('paused', 'Sync is paused: changes made here are sent when you resume.', { short: 'Sync paused' }); // [UI-78]
   // ADR 194 decision 5: only synced and a lost connection name a time; the others say what is true now.
   switch (status.state) {
     case 'none':
@@ -58,7 +79,9 @@ export function syncShown(o: { relay: string | null; paused: boolean; status: Sy
       return shown('attention', lostWords(o.timeOf(status.since)), { short: 'Can’t reach relay', hint: LOST_HINT });
     }
     case 'skipped':
-      return shown('attention', `One change couldn’t sync (${status.detail}); everything else does.`, { short: 'Change skipped' });
+      return shown('attention', `One change couldn’t sync (${status.detail}); everything else does.`, {
+        short: 'Change skipped',
+      });
     case 'failed': {
       const { short, words } = problemWords(status.problem, status.detail);
       return shown('attention', words, { short });
@@ -70,7 +93,8 @@ export function syncShown(o: { relay: string | null; paused: boolean; status: Sy
 export const syncTitle = (s: SyncShown): string => (s.upToDate ? `${s.words} ${s.upToDate}` : s.words);
 
 /** [UI-77] Under the owner id in Settings → Sync. */
-export const OWNER_ID_NOTE = 'A relay with a list of owners needs this id added. It names this account to the relay and reveals nothing of the recovery phrase.';
+export const OWNER_ID_NOTE =
+  'A relay with a list of owners needs this id added. It names this account to the relay and reveals nothing of the recovery phrase.';
 
 /** [UI-77] The toast after *Copy owner id*. */
 export const OWNER_ID_COPIED = 'Owner id copied.';
@@ -78,7 +102,8 @@ export const OWNER_ID_COPIED = 'Owner id copied.';
 /** [UI-79] Removing sync from this device asks this first (ADR 145). */
 export const REMOVE_SYNC_QUESTION = {
   title: 'Remove sync from this device?',
-  message: 'This device forgets the relay and stops sending and receiving changes. Its data stays here. To sync again, set up sync with the relay.',
+  message:
+    'This device forgets the relay and stops sending and receiving changes. Its data stays here. To sync again, set up sync with the relay.',
   remove: 'Remove sync',
 } as const;
 

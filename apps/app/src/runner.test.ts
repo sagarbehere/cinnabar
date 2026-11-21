@@ -3,10 +3,12 @@ import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { commandJob, createRunner, oneWaiting } from './runner';
 
 const later = (ms: number, value: string, log: string[]) =>
-  new Promise<string>((resolve) => setTimeout(() => {
-    log.push(value);
-    resolve(value);
-  }, ms));
+  new Promise<string>((resolve) =>
+    setTimeout(() => {
+      log.push(value);
+      resolve(value);
+    }, ms),
+  );
 
 const noBusy = { afterMs: 1_000, longMs: 30_000, show: () => {} };
 
@@ -32,11 +34,16 @@ describe('the serial queue (ADR 053)', () => {
     let inner: Promise<unknown>[] = [];
     const key = runner.enqueue(async () => {
       log.push('key');
-      await runner.within(() => { // as the entry row's Enter, dispatched at the key's turn, queues its task and its end
+      await runner.within(() => {
+        // as the entry row's Enter, dispatched at the key's turn, queues its task and its end
         inner = [
           runner.enqueue(() => void log.push('submit')),
-          runner.enqueue(() => { throw new Error('refused'); }, 'Bad'),
-          runner.enqueueOrThrow(() => { throw new Error('mine'); }, 'Thrown'),
+          runner.enqueue(() => {
+            throw new Error('refused');
+          }, 'Bad'),
+          runner.enqueueOrThrow(() => {
+            throw new Error('mine');
+          }, 'Thrown'),
           runner.enqueue(() => void log.push('end')),
         ];
       });
@@ -60,7 +67,9 @@ describe('the serial queue (ADR 053)', () => {
     let release = () => {};
     const key = runner.enqueue(async () => {
       await runner.within(() => runner.post(() => void log.push('posted')));
-      await new Promise<void>((resolve) => { release = resolve; }); // the key's job still running
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      }); // the key's job still running
       log.push('key done');
     });
     await vi.advanceTimersByTimeAsync(0); // the key's job past its dispatch, still running
@@ -128,35 +137,53 @@ describe('the serial queue (ADR 053)', () => {
     const log: string[] = [];
     const report = vi.fn();
     let failAfter = false;
-    const { enqueue } = createRunner({ report, busy: noBusy, after: () => { log.push('after'); if (failAfter) throw new Error('after failed'); } });
+    const { enqueue } = createRunner({
+      report,
+      busy: noBusy,
+      after: () => {
+        log.push('after');
+        if (failAfter) throw new Error('after failed');
+      },
+    });
     const a = enqueue(() => later(30, 'a', log), 'A');
-    const b = enqueue(() => { log.push('b'); throw new Error('b failed'); }, 'B');
+    const b = enqueue(() => {
+      log.push('b');
+      throw new Error('b failed');
+    }, 'B');
     await vi.advanceTimersByTimeAsync(50);
     expect([await a, await b]).toEqual(['a', undefined]);
     expect(log).toEqual(['a', 'after', 'b', 'after']);
     failAfter = true;
     expect(await enqueue(() => 'c', 'C')).toBeUndefined();
-    expect(report.mock.calls.map(([e, job]) => [(e as Error).message, job])).toEqual([['b failed', 'B'], ['after failed', 'C']]);
+    expect(report.mock.calls.map(([e, job]) => [(e as Error).message, job])).toEqual([
+      ['b failed', 'B'],
+      ['after failed', 'C'],
+    ]);
   });
 
   it('[CMD-47] a job that throws is reported, once, and its promise resolves to undefined; the next job still runs', async () => {
     const report = vi.fn();
     const { enqueue } = createRunner({ report, busy: noBusy });
     const boom = new Error('boom');
-    const failed = enqueue(() => { throw boom; }, 'Set do date');
+    const failed = enqueue(() => {
+      throw boom;
+    }, 'Set do date');
     const next = enqueue(() => 'ran');
     expect(await failed).toBeUndefined(); // no unhandled rejection for callers that don't wait
     expect(await next).toBe('ran');
     expect(report).toHaveBeenCalledWith(boom, 'Set do date');
   });
 
-  it('[UI-73] ADR 159: a job queued with enqueueOrThrow waits its turn, and its error is the caller\'s, not reported; the queue goes on', async () => {
+  it("[UI-73] ADR 159: a job queued with enqueueOrThrow waits its turn, and its error is the caller's, not reported; the queue goes on", async () => {
     const report = vi.fn();
     const log: string[] = [];
     const { enqueue, enqueueOrThrow } = createRunner({ report, busy: noBusy });
     const first = enqueue(() => later(10, 'first', log));
     const boom = new Error('boom');
-    const start = enqueueOrThrow(() => { log.push('start'); throw boom; }, 'Open the account');
+    const start = enqueueOrThrow(() => {
+      log.push('start');
+      throw boom;
+    }, 'Open the account');
     const caught = start.catch((e: unknown) => e);
     const next = enqueue(() => 'ran');
     await vi.advanceTimersByTimeAsync(20);
@@ -212,7 +239,7 @@ describe('the serial queue (ADR 053)', () => {
     expect(shown).toEqual(['working', 'long', 'idle']);
   });
 
-  it('[UI-92] a job\'s time counts from its own turn, not from when it was queued: two jobs of 0.9 s each show nothing', async () => {
+  it("[UI-92] a job's time counts from its own turn, not from when it was queued: two jobs of 0.9 s each show nothing", async () => {
     const shown: string[] = [];
     const { enqueue } = createRunner({ report: vi.fn(), busy: { ...noBusy, show: (s) => shown.push(s) } });
     const a = enqueue(() => later(900, 'a', []));
@@ -226,7 +253,13 @@ describe('the serial queue (ADR 053)', () => {
     const shown: string[] = [];
     const report = vi.fn();
     const { enqueue } = createRunner({ report, busy: { ...noBusy, show: (s) => shown.push(s) } });
-    const failed = enqueue(() => later(2_000, 'x', []).then(() => { throw new Error('boom'); }), 'Import');
+    const failed = enqueue(
+      () =>
+        later(2_000, 'x', []).then(() => {
+          throw new Error('boom');
+        }),
+      'Import',
+    );
     await vi.advanceTimersByTimeAsync(2_000);
     expect(await failed).toBeUndefined();
     expect(shown).toEqual(['working', 'idle']);
@@ -250,7 +283,9 @@ describe('the serial queue (ADR 053)', () => {
     const report = vi.fn();
     const { enqueue, post } = createRunner({ report, busy: noBusy });
     post(() => later(20, 'posted', log), 'Show the list');
-    post(() => { throw new Error('boom'); }, 'Show the list');
+    post(() => {
+      throw new Error('boom');
+    }, 'Show the list');
     const after = enqueue(() => later(1, 'after', log));
     await vi.advanceTimersByTimeAsync(30);
     expect(await after).toBe('after');
@@ -258,16 +293,37 @@ describe('the serial queue (ADR 053)', () => {
     expect(report).toHaveBeenCalledWith(expect.any(Error), 'Show the list');
   });
 
-  it('ADR 186: `around` runs each job in its turn with its name, and its result and failure are the job\'s', async () => {
+  it("ADR 186: `around` runs each job in its turn with its name, and its result and failure are the job's", async () => {
     const seen: string[] = [];
     const report = vi.fn();
-    const { enqueue, enqueueOrThrow } = createRunner({ report, busy: noBusy, around: async (name, job) => { seen.push(`${name} starts`); try { return await job(); } finally { seen.push(`${name} ends`); } } });
+    const { enqueue, enqueueOrThrow } = createRunner({
+      report,
+      busy: noBusy,
+      around: async (name, job) => {
+        seen.push(`${name} starts`);
+        try {
+          return await job();
+        } finally {
+          seen.push(`${name} ends`);
+        }
+      },
+    });
     const first = enqueue(() => later(5, 'one', seen), 'First');
-    const failed = enqueue(() => { throw new Error('boom'); }, 'Second');
+    const failed = enqueue(() => {
+      throw new Error('boom');
+    }, 'Second');
     const third = enqueueOrThrow(() => 3, 'Third');
     await vi.advanceTimersByTimeAsync(10);
     expect([await first, await failed, await third]).toEqual(['one', undefined, 3]);
-    expect(seen).toEqual(['First starts', 'one', 'First ends', 'Second starts', 'Second ends', 'Third starts', 'Third ends']);
+    expect(seen).toEqual([
+      'First starts',
+      'one',
+      'First ends',
+      'Second starts',
+      'Second ends',
+      'Third starts',
+      'Third ends',
+    ]);
     expect(report).toHaveBeenCalledWith(expect.any(Error), 'Second');
   });
 });
@@ -277,28 +333,51 @@ describe('a command and its follow-up as one job (ADR 053)', () => {
 
   it('[CMD-47] on success: the field is cleared, then after and always run, in that order', async () => {
     const log: string[] = [];
-    await commandJob({ run: async () => void log.push('run'), problem: words, field: (p) => log.push(`field ${p}`), after: () => log.push('after'), always: () => log.push('always') })();
+    await commandJob({
+      run: async () => void log.push('run'),
+      problem: words,
+      field: (p) => log.push(`field ${p}`),
+      after: () => log.push('after'),
+      always: () => log.push('always'),
+    })();
     expect(log).toEqual(['run', 'field null', 'after', 'always']);
   });
 
   it('[CMD-47] [UI-73] on failure with a field: the field gets the words, after is skipped, always still runs', async () => {
     const log: string[] = [];
-    await commandJob({ run: () => Promise.reject(new Error('taken')), problem: words, field: (p) => log.push(`field ${p}`), after: () => log.push('after'), always: () => log.push('always') })();
+    await commandJob({
+      run: () => Promise.reject(new Error('taken')),
+      problem: words,
+      field: (p) => log.push(`field ${p}`),
+      after: () => log.push('after'),
+      always: () => log.push('always'),
+    })();
     expect(log).toEqual(['field failed: taken', 'always']);
   });
 
   it('[CMD-47] [UI-73] a failure with no field to show it is rethrown, for the queue to report', async () => {
     const always = vi.fn();
-    await expect(commandJob({ run: async () => {}, problem: words, after: () => { throw new Error('reload'); }, always })()).rejects.toThrow('reload');
+    await expect(
+      commandJob({
+        run: async () => {},
+        problem: words,
+        after: () => {
+          throw new Error('reload');
+        },
+        always,
+      })(),
+    ).rejects.toThrow('reload');
     expect(always).toHaveBeenCalled();
   });
 });
 
 describe("a form's command when storage fails the write (Q72, R-141)", () => {
-  it('[UI-73] the error is the queue\'s (the banner), not the field\'s', async () => {
+  it("[UI-73] the error is the queue's (the banner), not the field's", async () => {
     const field = vi.fn();
     const failure = new StorageWriteError({ type: 'UnknownError' });
-    await expect(commandJob({ run: () => Promise.reject(failure), problem: () => 'words', field })()).rejects.toBe(failure);
+    await expect(commandJob({ run: () => Promise.reject(failure), problem: () => 'words', field })()).rejects.toBe(
+      failure,
+    );
     expect(field).not.toHaveBeenCalled();
   });
 });

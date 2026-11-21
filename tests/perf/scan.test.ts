@@ -14,7 +14,12 @@ const HEIGHT = (SCAN_PICTURE_MAX_PX * 3) / 4;
 
 /** A light picture of the scanner's largest size, with the app's code on it (`withCode`) as a screen shows it, or none. */
 const picture = (withCode: boolean): Picture =>
-  withCode ? codePicture(joinText(`${'abandon '.repeat(23)}art`, 'wss://sync.example.com'), { scale: 6, size: { width: WIDTH, height: HEIGHT }, at: { x: 200, y: 50 } })
+  withCode
+    ? codePicture(joinText(`${'abandon '.repeat(23)}art`, 'wss://sync.example.com'), {
+        scale: 6,
+        size: { width: WIDTH, height: HEIGHT },
+        at: { x: 200, y: 50 },
+      })
     : { data: new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255), width: WIDTH, height: HEIGHT };
 
 async function msPerRead(p: Picture, runs = 10): Promise<number> {

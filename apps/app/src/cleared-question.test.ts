@@ -6,7 +6,13 @@ import { createClearedQuestion } from './cleared-question';
 /** A cleared phrase as `devicePhrases` finds it, its forgetting counted. */
 function cleared(relay: string | null, forget: () => Promise<void> = async () => {}) {
   const forgot: number[] = [];
-  const found: ClearedPhrase = { kind: 'cleared', phrase: 'words', mark: { relay }, os: 'iOS', forget: () => (forgot.push(1), forget()) };
+  const found: ClearedPhrase = {
+    kind: 'cleared',
+    phrase: 'words',
+    mark: { relay },
+    os: 'iOS',
+    forget: () => (forgot.push(1), forget()),
+  };
   return { found, forgot };
 }
 

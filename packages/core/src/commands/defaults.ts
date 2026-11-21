@@ -10,7 +10,11 @@ import { addPropertyCommands } from './properties';
 import { addSettingsCommands } from './settings';
 import { addTagCommands } from './tags';
 import {
-  addCompleteAndMoveCommands, addDateAndTagCommands, addNotesAndDeleteCommands, addPinAndDragCommands, addStructureCommands,
+  addCompleteAndMoveCommands,
+  addDateAndTagCommands,
+  addNotesAndDeleteCommands,
+  addPinAndDragCommands,
+  addStructureCommands,
 } from './tasks';
 import { addNewTaskCommands, addRenameCommand } from './task-entry';
 import { addPropertyValueCommands } from './property-values';
@@ -23,7 +27,11 @@ export function createDefaultRegistry(): CommandRegistry {
   // [CMD-31] A command that can't run without arguments can't be offered in the palette.
   const add: Add = (c) => r.register(c);
 
-  add(stays(uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette())));
+  add(
+    stays(
+      uiCommand('palette.open', 'Command palette / quick find', [{ keys: 'Mod+K' }], (ctx) => ui(ctx).openPalette()),
+    ),
+  );
   addNewTaskCommands(add);
   addSelectionKeys(add);
   addRenameCommand(add);

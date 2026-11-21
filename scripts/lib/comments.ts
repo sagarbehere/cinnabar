@@ -6,7 +6,11 @@
  */
 export function withoutComments(text: string): string {
   const blank = (s: string) => s.replace(/[^\n]/g, ' ');
-  const closes: [string, string][] = [['//', '\n'], ['/*', '*/'], ['<!--', '-->']];
+  const closes: [string, string][] = [
+    ['//', '\n'],
+    ['/*', '*/'],
+    ['<!--', '-->'],
+  ];
   let out = '';
   let quote: string | null = null;
   for (let i = 0; i < text.length; i++) {

@@ -10,7 +10,16 @@ import { tmpdir } from 'node:os';
 import { dayStartIn, zonedInstant, type Clock } from './clock';
 import type { CoreContext } from './context';
 import { createContext } from './wiring';
-import { findPropertyByKey, getTask, loadSchema, propertyByKey, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
+import {
+  findPropertyByKey,
+  getTask,
+  loadSchema,
+  propertyByKey,
+  queryTasks,
+  type DecodedTask,
+  type PropertyDef,
+  type Schema,
+} from './query';
 import { repeatSubjectsOf, type RepeatSubject } from './series-state';
 import type { PlanContext } from './repeat-plan';
 import { appendKey, compareOrder, seedKeys } from './ordering';
@@ -36,8 +45,12 @@ import { DEFAULT_WORKDAYS, writeRule } from './repeat-rule';
  * A clock frozen at 9:00 on `today` in `timeZone` (UTC unless given), so its now is on its today there (R-472): the one frozen
  * clock for tests (R-39, R-04). A clock whose now moves is `zonedClock(zone, () => now)`, its today following its now.
  */
-export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock =>
-  ({ now: () => zonedInstant(today, '09:00', timeZone), today: () => today, timeZone, dayStart: (d) => dayStartIn(d, timeZone) });
+export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clock => ({
+  now: () => zonedInstant(today, '09:00', timeZone),
+  today: () => today,
+  timeZone,
+  dayStart: (d) => dayStartIn(d, timeZone),
+});
 
 /** `fixedClock()`'s day and instant (`FIXTURE_TODAY`, 9:00 UTC) to start with; each `now()` call advances one second. */
 export function testClock(start = Date.parse(fixedClock().now())): Clock {
@@ -65,7 +78,12 @@ interface CoreOptions {
 /** A test core on a storage the caller opened (the sync harness's replicas, tests/sync). */
 export function coreOn<S extends StorageAdapter>(storage: S, o: CoreOptions, clock: Clock = testClock()): TestCore<S> {
   const warnings: string[] = [];
-  const ctx = createContext({ storage, device: o.device ?? FIXTURE_DEVICE, clock, logger: { warn: (m) => warnings.push(m) } });
+  const ctx = createContext({
+    storage,
+    device: o.device ?? FIXTURE_DEVICE,
+    clock,
+    logger: { warn: (m) => warnings.push(m) },
+  });
   const schema = () => loadSchema(ctx);
   return {
     ctx,
@@ -96,7 +114,8 @@ export type TestAdapter = 'sqlite' | 'evolu';
  * How each Evolu database this test file opened is closed, kept on the global (`Symbol.for('cinnabar.openedOnEvolu')`), so
  * `tests/setup/close-evolu.ts` closes them when the file ends without loading this module into every file (R-118).
  */
-const openedOnEvolu = ((globalThis as Record<symbol, unknown>)[Symbol.for('cinnabar.openedOnEvolu')] ??= []) as (() => Promise<void>)[];
+const openedOnEvolu = ((globalThis as Record<symbol, unknown>)[Symbol.for('cinnabar.openedOnEvolu')] ??=
+  []) as (() => Promise<void>)[];
 
 /** A core on the given adapter; Evolu runs in Node, in memory, with no relay. */
 export async function openTestCore(o: CoreOptions & { adapter?: TestAdapter } = {}): Promise<TestCore> {
@@ -129,7 +148,11 @@ export async function countQueries(t: TestCore, run: () => Promise<unknown>): Pr
 }
 
 /** Runs a core operation (`op(tx, ctx, schema, input)`, ADR 077) on a test core in one transaction, as a command does; returns its result. */
-export async function runOp<I, R>(t: TestCore, op: (tx: Tx, ctx: CoreContext, schema: Schema, input: I) => Promise<R>, input: I): Promise<R> {
+export async function runOp<I, R>(
+  t: TestCore,
+  op: (tx: Tx, ctx: CoreContext, schema: Schema, input: I) => Promise<R>,
+  input: I,
+): Promise<R> {
   const schema = await t.schema();
   let result: R | undefined;
   await inTx(t.ctx, async (tx) => void (result = await op(tx, t.ctx, schema, input)));
@@ -137,7 +160,8 @@ export async function runOp<I, R>(t: TestCore, op: (tx: Tx, ctx: CoreContext, sc
 }
 
 /** A property's id by its key, for a test that names it by key where a command takes its id (ADR 125). */
-export const propertyIdOf = async (t: Pick<TestCore, 'schema'>, key: string): Promise<PropId> => propertyByKey(await t.schema(), key, { flagged: true }).id;
+export const propertyIdOf = async (t: Pick<TestCore, 'schema'>, key: string): Promise<PropId> =>
+  propertyByKey(await t.schema(), key, { flagged: true }).id;
 
 /** Adds the fixture's properties (the Paper mocks: Priority, Energy, Estimate, Context, Waiting on), as the seed does. */
 export const addMockProperties = (t: TestCore): Promise<void> => createFixtureProperties(t.ctx);
@@ -148,24 +172,51 @@ export async function inheritingCore(): Promise<TestCore<SqliteAdapter>> {
   await addMockProperties(t);
   const blocked = await runOp(t, createProperty, { key: 'blocked', name: 'Blocked', type: 'boolean' });
   await runOp(t, updateProperty, { id: blocked, edit: { inherited: true } });
-  await runOp(t, updateProperty, { id: propertyByKey(await t.schema(), 'context', { flagged: false }).id, edit: { inherited: true } });
+  await runOp(t, updateProperty, {
+    id: propertyByKey(await t.schema(), 'context', { flagged: false }).id,
+    edit: { inherited: true },
+  });
   return t;
 }
 
 /** Renames a property's key as Settings does once the person has confirmed it, in one transaction over `schema`; returns its change set. */
 export const renamedKey = (t: TestCore, schema: Schema, from: string, to: string) =>
-  inTx(t.ctx, async (tx) => void (await renamePropertyKey(tx, t.ctx, schema, { id: propertyByKey(schema, from, { flagged: true }).id, key: to, confirmed: true })));
+  inTx(
+    t.ctx,
+    async (tx) =>
+      void (await renamePropertyKey(tx, t.ctx, schema, {
+        id: propertyByKey(schema, from, { flagged: true }).id,
+        key: to,
+        confirmed: true,
+      })),
+  );
 
 /** A property definition with readable ids (`p-<key>`, and filter's `fixtureOptionId` for options), for tests that need no storage. */
-export const propertyDef = (key: string, name: string, type: PropertyDef['type'], options: readonly string[] = [], order = key): PropertyDef => ({
-  id: asPropId(`p-${key}`), key: asPropKey(key), name, type, options: options.map((label) => ({ id: fixtureOptionId(label), label })),
-  default_value: null, show_as_chip: false, inherited: false, order_key: order,
+export const propertyDef = (
+  key: string,
+  name: string,
+  type: PropertyDef['type'],
+  options: readonly string[] = [],
+  order = key,
+): PropertyDef => ({
+  id: asPropId(`p-${key}`),
+  key: asPropKey(key),
+  name,
+  type,
+  options: options.map((label) => ({ id: fixtureOptionId(label), label })),
+  default_value: null,
+  show_as_chip: false,
+  inherited: false,
+  order_key: order,
 });
 
 /** The fixture's properties as definitions (ADR 050), then `extras`: one with a fixture key replaces it. */
 export function fixtureDefs(...extras: PropertyDef[]): PropertyDef[] {
   const keys = seedKeys(FIXTURE_PROPERTIES.length);
-  const base = FIXTURE_PROPERTIES.map((p, i) => ({ ...propertyDef(p.key, p.name, p.type, p.options, keys[i]), show_as_chip: !!p.showAsChip }));
+  const base = FIXTURE_PROPERTIES.map((p, i) => ({
+    ...propertyDef(p.key, p.name, p.type, p.options, keys[i]),
+    show_as_chip: !!p.showAsChip,
+  }));
   return [...base.filter((p) => !extras.some((e) => e.key === p.key)), ...extras].sort(compareOrder);
 }
 
@@ -252,28 +303,63 @@ interface ElsewhereOptions {
  * (`updated_by`, only `task` today) is signed by `device` (`OTHER_DEVICE` unless given; `values` may set
  * `updated_by` itself). A write to a row that isn't there makes it, on both adapters (ADR 049 decision 2).
  */
-export function writtenElsewhere(t: Pick<TestCore, 'storage'>, table: TableName, id: string, values: Row, o?: ElsewhereOptions): Promise<void>;
-export function writtenElsewhere(t: Pick<TestCore, 'storage'>, writes: readonly ElsewhereWrite[], o?: ElsewhereOptions): Promise<void>;
-export async function writtenElsewhere(t: Pick<TestCore, 'storage'>, rows: TableName | readonly ElsewhereWrite[], ...rest: unknown[]): Promise<void> {
-  const [writes, o] = typeof rows === 'string'
-    ? [[{ table: rows, id: rest[0] as string, values: rest[1] as Row }], rest[2] as ElsewhereOptions | undefined]
-    : [rows, rest[0] as ElsewhereOptions | undefined];
+export function writtenElsewhere(
+  t: Pick<TestCore, 'storage'>,
+  table: TableName,
+  id: string,
+  values: Row,
+  o?: ElsewhereOptions,
+): Promise<void>;
+export function writtenElsewhere(
+  t: Pick<TestCore, 'storage'>,
+  writes: readonly ElsewhereWrite[],
+  o?: ElsewhereOptions,
+): Promise<void>;
+export async function writtenElsewhere(
+  t: Pick<TestCore, 'storage'>,
+  rows: TableName | readonly ElsewhereWrite[],
+  ...rest: unknown[]
+): Promise<void> {
+  const [writes, o] =
+    typeof rows === 'string'
+      ? [[{ table: rows, id: rest[0] as string, values: rest[1] as Row }], rest[2] as ElsewhereOptions | undefined]
+      : [rows, rest[0] as ElsewhereOptions | undefined];
   const device = o?.device ?? OTHER_DEVICE;
   const signed = (table: TableName): Row => (isSigned(table) ? { [BOOKKEEPING]: device } : {}); // the catalogue's fact (R-58 review F1)
-  await t.storage.mutate(writes.map((w) => ({ type: 'upsert', table: w.table, id: w.id ?? t.storage.createId(), values: { ...signed(w.table), ...w.values } })));
+  await t.storage.mutate(
+    writes.map((w) => ({
+      type: 'upsert',
+      table: w.table,
+      id: w.id ?? t.storage.createId(),
+      values: { ...signed(w.table), ...w.values },
+    })),
+  );
 }
 
 /**
  * [UI-102] The repeat picker's and builder's tests: a core whose today is FIXTURE_TODAY (Sun 27 Sep 2026), the plan's
  * context (the week from Monday), and tasks read as a repeat's subjects, as `tasks_v` reads them.
  */
-export async function repeatTestCore(): Promise<{ t: TestCore; plan: PlanContext; subjects: (...ids: string[]) => Promise<RepeatSubject[]> }> {
+export async function repeatTestCore(): Promise<{
+  t: TestCore;
+  plan: PlanContext;
+  subjects: (...ids: string[]) => Promise<RepeatSubject[]>;
+}> {
   const t = await testCore();
-  return { t, plan: { clock: t.ctx.clock, weekStart: 1, workdays: DEFAULT_WORKDAYS }, subjects: async (...ids) => repeatSubjectsOf(t.ctx, await t.schema(), ids) };
+  return {
+    t,
+    plan: { clock: t.ctx.clock, weekStart: 1, workdays: DEFAULT_WORKDAYS },
+    subjects: async (...ids) => repeatSubjectsOf(t.ctx, await t.schema(), ids),
+  };
 }
 
 /** [DATA-51] Gives task `id` a repeat as another device stored it: its rule's text, read or not (setting one: `setRepeat`). */
-export async function repeatStored(t: Pick<TestCore, 'storage'>, id: string, rule: string, o: { from?: string; anchor?: string; done?: number } = {}): Promise<void> {
+export async function repeatStored(
+  t: Pick<TestCore, 'storage'>,
+  id: string,
+  rule: string,
+  o: { from?: string; anchor?: string; done?: number } = {},
+): Promise<void> {
   const recurrence = recurrenceText(rule, o.from ?? 'schedule', o.anchor ?? 'do');
   await writtenElsewhere(t, 'task', id, { recurrence, repeat_done: o.done ?? 0 });
 }
@@ -285,7 +371,12 @@ export async function repeatStored(t: Pick<TestCore, 'storage'>, id: string, rul
  * own parent or `parent` (R-451; review F1 of dc50eb3); `values` over it. Its tags and values aren't copied. A copy built
  * another way is a malformed one on purpose, and says so.
  */
-export async function doneCopyStored(t: TestCore, series: string, date: string, o: { sub?: string; parent?: string | null; values?: Row } = {}): Promise<string> {
+export async function doneCopyStored(
+  t: TestCore,
+  series: string,
+  date: string,
+  o: { sub?: string; parent?: string | null; values?: Row } = {},
+): Promise<string> {
   const id = doneCopyId(t.ctx, series, date, o.sub);
   const [source] = await storedRows(t, 'task', { id: o.sub ?? series });
   if (!source) throw new Error(`doneCopyStored: no task ${o.sub ?? series}`);
@@ -293,14 +384,29 @@ export async function doneCopyStored(t: TestCore, series: string, date: string, 
   const at = t.ctx.clock.now();
   const { [BOOKKEEPING]: _signer, ...columns } = writableValues(t.storage, source);
   await writtenElsewhere(t, 'task', id, {
-    ...columns, parent_id: o.parent !== undefined ? o.parent : (seriesRow?.parent_id ?? null), order_key: appendKey(null, id), created_at: at, created_by: OTHER_DEVICE,
-    status: 'done', completed_at: at, recurrence: null, repeat_done: null, repeat_of: series, repeat_date: date, copy_of: o.sub ?? null, ...o.values,
+    ...columns,
+    parent_id: o.parent !== undefined ? o.parent : (seriesRow?.parent_id ?? null),
+    order_key: appendKey(null, id),
+    created_at: at,
+    created_by: OTHER_DEVICE,
+    status: 'done',
+    completed_at: at,
+    recurrence: null,
+    repeat_done: null,
+    repeat_of: series,
+    repeat_date: date,
+    copy_of: o.sub ?? null,
+    ...o.values,
   });
   return id;
 }
 
 /** [CMD-10] [DROP-01] A task created in `view` (one not stored too), as `createTask` makes one in a view: the view's changes, then the task. */
-export async function createdInView(t: TestCore, view: View, task: NewTaskInput): Promise<{ id: string; changes: Change[] }> {
+export async function createdInView(
+  t: TestCore,
+  view: View,
+  task: NewTaskInput,
+): Promise<{ id: string; changes: Change[] }> {
   const s = await t.schema();
   let made = { id: '', changes: [] as Change[] };
   await inTx(t.ctx, async (tx) => {
@@ -313,19 +419,35 @@ export async function createdInView(t: TestCore, view: View, task: NewTaskInput)
 /** [VIEW-18] A pinned view "By priority" over every task, grouped by the fixture's Priority, made with `schema`; returns it as stored. */
 export async function byPriorityView(t: TestCore, schema: Schema): Promise<View> {
   let id = '';
-  await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, schema, { pinned: true, name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: propertyByKey(schema, 'priority', { flagged: true }).key } })));
+  await inTx(
+    t.ctx,
+    async (tx) =>
+      void (id = await createView(tx, t.ctx, schema, {
+        pinned: true,
+        name: 'By priority',
+        filter: { all: [] },
+        group_by: { by: 'field', field: propertyByKey(schema, 'priority', { flagged: true }).key },
+      })),
+  );
   return getView(t.ctx, id);
 }
 
 /** [DATA-51] A task's stored repeat as its RRULE text, what it counts from and its anchor; undefined with none, or one that can't be read. */
-export async function storedRepeat(t: Pick<TestCore, 'storage'>, id: string): Promise<{ rule: string; from: string; anchor: string } | undefined> {
+export async function storedRepeat(
+  t: Pick<TestCore, 'storage'>,
+  id: string,
+): Promise<{ rule: string; from: string; anchor: string } | undefined> {
   const [row] = await storedRows(t, 'task', { id });
   const r = readRecurrence(row?.recurrence);
   return r === null || r === 'unreadable' ? undefined : { rule: writeRule(r.rule), from: r.from, anchor: r.anchor };
 }
 
 /** [ADR 120] A live task made through core, then left with `values` by another device or an older version. */
-export async function storedAs(t: TestCore, values: Row, o: ElsewhereOptions & { title?: string } = {}): Promise<string> {
+export async function storedAs(
+  t: TestCore,
+  values: Row,
+  o: ElsewhereOptions & { title?: string } = {},
+): Promise<string> {
   const id = await t.task({ title: o.title ?? 'Plan trip' });
   await writtenElsewhere(t, 'task', id, values, o);
   return id;
@@ -338,10 +460,17 @@ export async function storedAs(t: TestCore, values: Row, o: ElsewhereOptions & {
  * exposes, such as [PROP-10]'s `orphaned`), which no read can show. The
  * owner's choice, 2026-10-02 (ADR 049). Every other check reads through core.
  */
-export async function storedRows(t: Pick<TestCore, 'storage'>, table: TableName, where: Partial<Record<'id' | 'task_id' | 'property_id', string>> = {}): Promise<Row[]> {
+export async function storedRows(
+  t: Pick<TestCore, 'storage'>,
+  table: TableName,
+  where: Partial<Record<'id' | 'task_id' | 'property_id', string>> = {},
+): Promise<Row[]> {
   const keys = Object.keys(where) as (keyof typeof where)[];
   const clause = keys.length ? ` WHERE ${keys.map((k) => `${k} = ?`).join(' AND ')}` : '';
-  return t.storage.query({ sql: `SELECT * FROM ${table}${clause} ORDER BY id`, params: keys.map((k) => where[k] as string) });
+  return t.storage.query({
+    sql: `SELECT * FROM ${table}${clause} ORDER BY id`,
+    params: keys.map((k) => where[k] as string),
+  });
 }
 
 /** [R-197] A stand-in for the UI's and the device's actions that records each call as a line in `calls`; typed, so a new action must be added here. */
@@ -365,7 +494,8 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     showFilterSyntax: () => void calls.push('filter syntax'),
     promptNewTask: (k) => void calls.push(`new ${k}`),
     openViewEditor: (id, tab) => void calls.push(`editor ${id} ${tab ?? ''}`),
-    openNewView: (start) => void calls.push(`new view ${start.name} ${JSON.stringify(start.filter)} from ${start.from.id}`),
+    openNewView: (start) =>
+      void calls.push(`new view ${start.name} ${JSON.stringify(start.filter)} from ${start.from.id}`),
     openSettings: (s, focus) => void calls.push(`settings ${s ?? ''}${focus ? ` ${focus}` : ''}`),
     pickSidebarGroup: () => void calls.push('group'),
     selectAll: () => void calls.push('select all'),
@@ -376,7 +506,10 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     openHelp: (p) => void calls.push(`help ${p ?? ''}`),
     showTag: (tag) => void calls.push(`tag ${tag}`),
     openTask: (id) => void calls.push(`open ${id}`),
-    askCompleteSubtasks: (q) => void calls.push(`ask ${q.message} / ${q.only}${q.again ? ` / again ${q.again.command} ${JSON.stringify(q.again.args)}` : ''}`),
+    askCompleteSubtasks: (q) =>
+      void calls.push(
+        `ask ${q.message} / ${q.only}${q.again ? ` / again ${q.again.command} ${JSON.stringify(q.again.args)}` : ''}`,
+      ),
     confirmKeyTakeover: (q) => void calls.push(`takeover ${q.newKey}: ${q.text}`),
     openSyncSetup: () => void calls.push('sync setup'),
     openAddDevice: () => void calls.push('add device'),
@@ -406,9 +539,25 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
 }
 
 /** [R-197] A command context over a test core, as the app gives one: nothing selected, not editing, a recording UI (`calls`). */
-export function commandContext(t: Pick<TestCore, 'ctx'>, over: Partial<CommandContext> = {}): { ctx: CommandContext; calls: string[] } {
+export function commandContext(
+  t: Pick<TestCore, 'ctx'>,
+  over: Partial<CommandContext> = {},
+): { ctx: CommandContext; calls: string[] } {
   const { ui, device, calls } = recordingUi();
-  return { ctx: { core: t.ctx, undo: new UndoStack(), selection: [], editing: false, ui, device, loaded: NOTHING_LOADED, schema: () => loadSchema(t.ctx), ...over }, calls };
+  return {
+    ctx: {
+      core: t.ctx,
+      undo: new UndoStack(),
+      selection: [],
+      editing: false,
+      ui,
+      device,
+      loaded: NOTHING_LOADED,
+      schema: () => loadSchema(t.ctx),
+      ...over,
+    },
+    calls,
+  };
 }
 
 /**
@@ -422,13 +571,21 @@ export async function seedThenRepair(ctx: CoreContext, o: { created: boolean }):
 }
 
 /** A task's own fields written in a step of the test's own: `updateTasksTx` on one task, no flags (R-355: tests alone wrote this way). */
-export const updateTaskTx = (tx: Tx, ctx: CoreContext, id: string, patch: Omit<TaskPatch, 'status'>): Promise<void> => updateTasksTx(tx, ctx, [id], patch, []);
+export const updateTaskTx = (tx: Tx, ctx: CoreContext, id: string, patch: Omit<TaskPatch, 'status'>): Promise<void> =>
+  updateTasksTx(tx, ctx, [id], patch, []);
 
 /**
  * [CMD-21] [CMD-38] R-394: the forms of a time written alone, with the time each reads as, and forms that aren't one: the
  * picker's reader (`dates.test.ts`) and quick entry (`quick-entry.test.ts`) read this one list, so they can't drift apart.
  */
 export const WRITTEN_TIMES: readonly (readonly [text: string, time: string])[] = [
-  ['5pm', '17:00'], ['5 pm', '17:00'], ['5 p.m.', '17:00'], ['5a.m.', '05:00'], ['9:30', '09:30'], ['17:00', '17:00'], ['5:30 pm', '17:30'], ['noon', '12:00'],
+  ['5pm', '17:00'],
+  ['5 pm', '17:00'],
+  ['5 p.m.', '17:00'],
+  ['5a.m.', '05:00'],
+  ['9:30', '09:30'],
+  ['17:00', '17:00'],
+  ['5:30 pm', '17:30'],
+  ['noon', '12:00'],
 ];
 export const NOT_TIMES: readonly string[] = ['25:00', '13pm', 'at 4', '5', 'midnight'];

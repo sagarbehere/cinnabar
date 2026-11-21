@@ -9,7 +9,14 @@ const emit = defineEmits<{ change: [checked: boolean] }>();
 
 <template>
   <!-- It moves only when `checked` does: an action refused leaves it as it was (`takeCheckboxTap`). -->
-  <input type="checkbox" role="switch" class="switch" :checked="checked" :aria-label="label" @change="emit('change', takeCheckboxTap($event.target as HTMLInputElement, props.checked))" />
+  <input
+    type="checkbox"
+    role="switch"
+    class="switch"
+    :checked="checked"
+    :aria-label="label"
+    @change="emit('change', takeCheckboxTap($event.target as HTMLInputElement, props.checked))"
+  />
 </template>
 
 <style scoped>

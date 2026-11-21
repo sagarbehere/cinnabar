@@ -10,7 +10,9 @@ const mark = (red: string) => [
 ];
 
 const svg = (body: string[], viewBox = '0 0 1024 1024') =>
-  [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">`, ...body.map((l) => `  ${l}`), '</svg>', ''].join('\n');
+  [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">`, ...body.map((l) => `  ${l}`), '</svg>', ''].join(
+    '\n',
+  );
 
 /**
  * The full square, no transparency: a home screen and a browser cut their own shape from it (an iPhone, Android,
@@ -28,7 +30,10 @@ export function squareIcon(tokensCss: string): string {
 export function favicon(tokensCss: string): string {
   const { light, dark } = readThemes(tokensCss);
   return svg(
-    [`<style>@media (prefers-color-scheme: dark) { * { stroke: ${token(dark, 'red')}; } }</style>`, ...mark(token(light, 'red'))],
+    [
+      `<style>@media (prefers-color-scheme: dark) { * { stroke: ${token(dark, 'red')}; } }</style>`,
+      ...mark(token(light, 'red')),
+    ],
     '226 226 572 572',
   );
 }
@@ -36,5 +41,8 @@ export function favicon(tokensCss: string): string {
 /** The Mac's shape: a rounded square on Apple's 1024 grid (824 wide, 100 clear on each side), the rest transparent. */
 export function macIcon(tokensCss: string): string {
   const { light } = readThemes(tokensCss);
-  return svg([`<rect x="100" y="100" width="824" height="824" rx="185" fill="${token(light, 'bg')}"/>`, ...mark(token(light, 'red'))]);
+  return svg([
+    `<rect x="100" y="100" width="824" height="824" rx="185" fill="${token(light, 'bg')}"/>`,
+    ...mark(token(light, 'red')),
+  ]);
 }

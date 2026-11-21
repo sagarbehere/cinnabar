@@ -17,10 +17,12 @@ export interface SourceFile {
 }
 
 /** These repo paths under `repo`, with their text (R-170). */
-export const readPaths = (repo: string, paths: readonly string[]): SourceFile[] => paths.map((path) => ({ path, content: readFileSync(join(repo, path), 'utf8') }));
+export const readPaths = (repo: string, paths: readonly string[]): SourceFile[] =>
+  paths.map((path) => ({ path, content: readFileSync(join(repo, path), 'utf8') }));
 
 /** The files matching `globs` under `repo`, sorted by path, with their text (R-170). */
-export const readSources = (repo: string, globs: string[]): SourceFile[] => readPaths(repo, fg.sync(globs, { cwd: repo, ignore: ['**/node_modules/**'] }).sort());
+export const readSources = (repo: string, globs: string[]): SourceFile[] =>
+  readPaths(repo, fg.sync(globs, { cwd: repo, ignore: ['**/node_modules/**'] }).sort());
 
 /** Everything under `tests/`: the folder, for a config that treats it as one (Node's globals, R-224). */
 export const TESTS_DIR = 'tests/**';
@@ -73,13 +75,24 @@ export const TEST_CODE = ['**/*.test.ts', ...STORIES, ...TEST_SUPPORT];
  * without nested quantifiers: dependency-cruiser refuses picomatch's as unsafe.
  */
 const flatRegex = (glob: string): string =>
-  '^' + glob.split('**/').map((part) => part.replace(/[.+^$(){}|[\]\\]/g, '\\$&').replace(/\*\*/g, '.*').replace(/\*/g, '[^/]*')).join('(?:|.*/)') + '$';
+  '^' +
+  glob
+    .split('**/')
+    .map((part) =>
+      part
+        .replace(/[.+^$(){}|[\]\\]/g, '\\$&')
+        .replace(/\*\*/g, '.*')
+        .replace(/\*/g, '[^/]*'),
+    )
+    .join('(?:|.*/)') +
+  '$';
 
 /** `TEST_CODE` as one regular expression, for tools that take regexes (dependency-cruiser's `pathNot`). */
 export const TEST_CODE_PATTERN = TEST_CODE.map(flatRegex).join('|');
 
 /** Test code (ADR 123): a test file, a story, or a test helper. Never product code. */
-export const isTestCode = (path: string): boolean => isTestFile(path) || picomatch.isMatch(path, [...STORIES, ...TEST_SUPPORT]);
+export const isTestCode = (path: string): boolean =>
+  isTestFile(path) || picomatch.isMatch(path, [...STORIES, ...TEST_SUPPORT]);
 
 /**
  * Product code: what the spec-before-code rule and the review gate watch (ADR 046, Q21). Every file of
@@ -105,7 +118,8 @@ const byHand = picomatch(BY_HAND_TESTS);
 /** Whether a file's spec IDs count: a test (TEST_GLOBS) that a run checks (not BY_HAND_TESTS). */
 export const isSpecTest = (path: string): boolean => inTestGlobs(path) && !byHand(path);
 /** The test files whose spec IDs count, under `cwd`, sorted. */
-export const specTestPaths = (cwd: string): string[] => fg.sync(TEST_GLOBS, { cwd, ignore: ['**/node_modules/**', ...BY_HAND_TESTS] }).sort();
+export const specTestPaths = (cwd: string): string[] =>
+  fg.sync(TEST_GLOBS, { cwd, ignore: ['**/node_modules/**', ...BY_HAND_TESTS] }).sort();
 
 /** The unit tests Vitest runs (`vitest.config.ts`): every `.test.ts` of TEST_GLOBS, and the scripts' own. */
 export const UNIT_TEST_GLOBS = [...PACKAGE_TESTS, 'scripts/**/*.test.ts', 'tests/**/*.test.ts'];
@@ -133,7 +147,8 @@ export const CHAOS_TEST_GLOBS = [`${CHAOS_DIR}/**/*.test.ts`];
  */
 export type PathKind = 'docs' | 'spec' | 'other';
 
-export const pathKind = (path: string): PathKind => (path.startsWith('docs/spec/') ? 'spec' : path.startsWith('docs/') ? 'docs' : 'other');
+export const pathKind = (path: string): PathKind =>
+  path.startsWith('docs/spec/') ? 'spec' : path.startsWith('docs/') ? 'docs' : 'other';
 
 /**
  * [ADR 048, Q23] Whether a change is only documentation, and whether `docs/spec` is in it (a unit

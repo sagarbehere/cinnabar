@@ -29,13 +29,24 @@ describe('the undo history as the views see it', () => {
     await registry.run('task.new', commandContext(t, { undo }).ctx, { title: 'Plan trip' });
     const shown = computed(() => undo.canUndo);
     expect(shown.value).toBe(true);
-    const failing = { ...t.ctx, storage: { ...t.storage, mutate: async () => { throw new Error('disk full'); } } };
+    const failing = {
+      ...t.ctx,
+      storage: {
+        ...t.storage,
+        mutate: async () => {
+          throw new Error('disk full');
+        },
+      },
+    };
     await expect(undo.undo(failing)).rejects.toThrow('disk full');
     expect(shown.value).toBe(false);
   });
 
   it('[CMD-15] every getter of core’s stack is tracked: one added there fails here until it is (R-288)', () => {
-    const getters = (proto: object) => Object.entries(Object.getOwnPropertyDescriptors(proto)).flatMap(([name, p]) => (p.get ? [name] : [])).sort();
+    const getters = (proto: object) =>
+      Object.entries(Object.getOwnPropertyDescriptors(proto))
+        .flatMap(([name, p]) => (p.get ? [name] : []))
+        .sort();
     expect(getters(TrackedUndoStack.prototype)).toEqual(getters(UndoStack.prototype));
   });
 });

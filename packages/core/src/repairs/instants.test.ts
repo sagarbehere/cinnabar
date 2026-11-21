@@ -6,18 +6,32 @@ import { createTestCore, readTask, storedAs, storedRows } from '../testing';
 // [DATA-50] ADR 200 decision 6: a fixed time's instant is filled in when missing or unreadable, never corrected.
 
 const HOME = 'Europe/Stockholm';
-const group = (date: string, time: string, zone = HOME) => ({ due_date: date, due_time: time, due_zone: zone, due_at: zonedInstant(date, time, zone) });
+const group = (date: string, time: string, zone = HOME) => ({
+  due_date: date,
+  due_time: time,
+  due_zone: zone,
+  due_at: zonedInstant(date, time, zone),
+});
 
 describe('a fixed time without a readable instant', () => {
   it('[DATA-50] is filled in, the group written whole, in id order, signed repair, with no toast; then nothing is left', async () => {
     const t = createTestCore();
     const missing = await storedAs(t, { ...group('2026-11-09', '17:00'), due_at: null }); // as a device that didn't know the zone left it
-    const junk = await storedAs(t, { ...group('2026-11-09', '17:00'), deadline: '2026-11-10', deadline_time: '08:00', deadline_zone: 'Asia/Kolkata', deadline_at: '2026-11-10 02:30' });
+    const junk = await storedAs(t, {
+      ...group('2026-11-09', '17:00'),
+      deadline: '2026-11-10',
+      deadline_time: '08:00',
+      deadline_zone: 'Asia/Kolkata',
+      deadline_at: '2026-11-10 02:30',
+    });
     const report = await maintenance(t.ctx);
     expect(report.instants).toEqual([missing, junk].sort());
     const [row] = await storedRows(t, 'task', { id: missing });
     expect(row).toMatchObject({ ...group('2026-11-09', '17:00'), updated_by: 'repair' });
-    expect(await readTask(t, junk)).toMatchObject({ deadline_time: '08:00', deadline_at: zonedInstant('2026-11-10', '08:00', 'Asia/Kolkata') });
+    expect(await readTask(t, junk)).toMatchObject({
+      deadline_time: '08:00',
+      deadline_at: zonedInstant('2026-11-10', '08:00', 'Asia/Kolkata'),
+    });
     expect(repairToast(report)).toBeNull();
     expect((await maintenance(t.ctx)).instants).toEqual([]);
   });

@@ -39,18 +39,44 @@ export default defineConfig({
   // needed it still fails the run, so a retry never hides a race.
   retries: 1,
   failOnFlakyTests: true,
-  reporter: [[process.env.CI ? 'github' : 'list'], ...(process.env.E2E_JSON ? [['json', { outputFile: process.env.E2E_JSON }] as ['json', { outputFile: string }]] : [])],
+  reporter: [
+    [process.env.CI ? 'github' : 'list'],
+    ...(process.env.E2E_JSON
+      ? [['json', { outputFile: process.env.E2E_JSON }] as ['json', { outputFile: string }]]
+      : []),
+  ],
   globalSetup: './tests/setup/run-folder.ts', // the run's own temporary folder (ADR 163)
   // [UI-39] The built app registers a service worker; only the offline test lets it run (its own build), so every
   // other test loads the app from the server, as before.
   use: { baseURL: url, viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure', serviceWorkers: 'block' },
   projects: [
     // R-138: each browser's user agent names the host's system, which the app reads its keys from (support/platform.ts).
-    { name: 'chromium', grepInvert: PHONE_TITLE, use: { ...devices['Desktop Chrome'], userAgent: hostUserAgent(devices['Desktop Chrome'].userAgent), viewport: { width: 1440, height: 900 } } },
+    {
+      name: 'chromium',
+      grepInvert: PHONE_TITLE,
+      use: {
+        ...devices['Desktop Chrome'],
+        userAgent: hostUserAgent(devices['Desktop Chrome'].userAgent),
+        viewport: { width: 1440, height: 900 },
+      },
+    },
     // ADR 078: the full run sets E2E_WEBKIT_TRACE and keeps the traces of WebKit tests that come out SLOWER.
-    { name: 'webkit', grepInvert: PHONE_TITLE, use: { ...devices['Desktop Safari'], userAgent: hostUserAgent(devices['Desktop Safari'].userAgent), viewport: { width: 1440, height: 900 }, ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) } },
+    {
+      name: 'webkit',
+      grepInvert: PHONE_TITLE,
+      use: {
+        ...devices['Desktop Safari'],
+        userAgent: hostUserAgent(devices['Desktop Safari'].userAgent),
+        viewport: { width: 1440, height: 900 },
+        ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}),
+      },
+    },
     // ADR 174: the phone's own behaviour, and a smoke test of each of its screens; nothing else runs here.
-    { name: 'phone', grep: PHONE_TITLE, use: { ...devices['iPhone 15'], ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) } },
+    {
+      name: 'phone',
+      grep: PHONE_TITLE,
+      use: { ...devices['iPhone 15'], ...(process.env[WEBKIT_TRACE_ENV] ? { trace: 'on' as const } : {}) },
+    },
   ],
   webServer: built
     ? {

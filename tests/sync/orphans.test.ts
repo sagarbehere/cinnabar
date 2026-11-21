@@ -13,7 +13,9 @@ afterEach(() => sync?.close());
 
 /** Every task's stored lifecycle: what the replicas must agree on. */
 const lifecycles = async (t: TestCore) =>
-  Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, [r.isDeleted, r.deleted_at, r.purged_at, r.parent_id]]));
+  Object.fromEntries(
+    (await storedRows(t, 'task')).map((r) => [r.id, [r.isDeleted, r.deleted_at, r.purged_at, r.parent_id]]),
+  );
 
 describe('a task added to a deleted branch, on two replicas', () => {
   it('[TREE-18] one device deletes a branch, the other adds a subtask offline: on both it is in the Trash with the branch, and comes back with it', async () => {

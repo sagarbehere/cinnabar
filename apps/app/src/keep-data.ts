@@ -24,8 +24,14 @@ export interface BrowserFacts {
 }
 
 /** The browser's own answers, read at launch, from the one reading of the browser App.vue makes (its user agent and platform, R-138, R-237). */
-export const browserFacts = (nav: { standalone?: boolean | undefined }, win: Pick<Window, 'matchMedia'>, browser: { platform: PlatformName; userAgent: string }): BrowserFacts => ({
-  iosSafari: isIosSafari(browser.platform, browser.userAgent), ios: isIos(browser.platform), installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
+export const browserFacts = (
+  nav: { standalone?: boolean | undefined },
+  win: Pick<Window, 'matchMedia'>,
+  browser: { platform: PlatformName; userAgent: string },
+): BrowserFacts => ({
+  iosSafari: isIosSafari(browser.platform, browser.userAgent),
+  ios: isIos(browser.platform),
+  installed: nav.standalone === true || win.matchMedia('(display-mode: standalone)').matches,
 });
 
 /** [UI-40] ADR 168: an iPhone or iPad, in Safari itself (not Chrome's, Firefox's or Edge's app), not installed. */
@@ -40,7 +46,11 @@ export interface BrowserPermissions {
   query: (descriptor: { name: 'persistent-storage' }) => Promise<{ state: string }>;
 }
 
-export function browserKeeping(storage: BrowserStorage, permissions: BrowserPermissions | undefined, host: BrowserFacts): DataKeeping {
+export function browserKeeping(
+  storage: BrowserStorage,
+  permissions: BrowserPermissions | undefined,
+  host: BrowserFacts,
+): DataKeeping {
   let refusedThisLaunch = false;
   /** Firefox and Chrome know the permission; Safari refuses the query (a `TypeError`), and then only the asks tell. */
   const denied = async () => {

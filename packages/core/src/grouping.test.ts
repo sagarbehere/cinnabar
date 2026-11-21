@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { asPropKey } from '@cinnabar/filter';
-import { groupByWords, groupingOf, regroupedText, groupingProblems, groupLabel, groupOrderOf, groupPropertyOf, listGroupingOf, storedGroupField } from './grouping';
+import {
+  groupByWords,
+  groupingOf,
+  regroupedText,
+  groupingProblems,
+  groupLabel,
+  groupOrderOf,
+  groupPropertyOf,
+  listGroupingOf,
+  storedGroupField,
+} from './grouping';
 import { propertyDef } from './testing';
 
 // [VIEW-18] A stored grouping is whatever sync or an import wrote (R-186): read, never trusted. ADR 212: a choice
@@ -20,7 +30,16 @@ describe('a stored grouping', () => {
   it('[VIEW-18] reads as one a view may have, or none: never throws on what another device wrote', () => {
     expect(groupingOf({ group_by: { by: 'root' } }, none)).toEqual({ by: 'root' });
     expect(groupingOf(by('due_date'), none)).toEqual({ by: 'field', field: 'due_date' });
-    for (const junk of [null, 'root', 7, [], { by: 'field' }, { by: 'field', field: 5 }, { by: 'field', field: 'energy' }, { by: 'colour' }]) {
+    for (const junk of [
+      null,
+      'root',
+      7,
+      [],
+      { by: 'field' },
+      { by: 'field', field: 5 },
+      { by: 'field', field: 'energy' },
+      { by: 'colour' },
+    ]) {
       expect(groupingOf({ group_by: junk }, schema), JSON.stringify(junk)).toBeNull();
     }
     expect(groupingProblems(by('energy'), schema)).toHaveLength(1);
@@ -32,23 +51,31 @@ describe('a stored grouping', () => {
     expect(groupingProblems(by('priority'), schema)).toEqual([]);
     for (const field of ['context', 'urgent', 'estimate', 'title', 'nothing']) {
       expect(groupingOf(by(field), schema), field).toBeNull();
-      expect(groupingProblems(by(field), schema), field).toEqual(['Views can be grouped by top-level task, do date, due date, deadline or a choice property.']);
+      expect(groupingProblems(by(field), schema), field).toEqual([
+        'Views can be grouped by top-level task, do date, due date, deadline or a choice property.',
+      ]);
     }
     // the property gone (deleted on another device, or no longer a choice): the view needs repair, read as ungrouped
     expect(groupingOf(by('priority'), none)).toBeNull();
-    expect(groupingOf(by('priority'), { properties: [propertyDef('priority', 'Priority', 'multi_select', ['P1'])] })).toBeNull();
+    expect(
+      groupingOf(by('priority'), { properties: [propertyDef('priority', 'Priority', 'multi_select', ['P1'])] }),
+    ).toBeNull();
   });
 
   it('[VIEW-18] names the field it groups by, any text, for a rename and the view’s fields; nothing else names one', () => {
     expect(storedGroupField({ by: 'field', field: 'energy' })).toBe('energy');
-    for (const other of [null, { by: 'root' }, { by: 'field', field: 5 }, 'field']) expect(storedGroupField(other)).toBeUndefined();
+    for (const other of [null, { by: 'root' }, { by: 'field', field: 5 }, 'field'])
+      expect(storedGroupField(other)).toBeUndefined();
   });
 });
 
 describe('a grouping’s name (R-159)', () => {
   it('[VIEW-18] is one name: the editor’s picker shows it, the pill and the refusal say "by" it; a property by its name', () => {
-    expect([groupLabel({ by: 'root' }, schema), groupLabel({ by: 'field', field: 'due_date' }, schema), groupLabel({ by: 'field', field: asPropKey('priority') }, schema)])
-      .toEqual(['Top-level task', 'Due date', 'Priority']);
+    expect([
+      groupLabel({ by: 'root' }, schema),
+      groupLabel({ by: 'field', field: 'due_date' }, schema),
+      groupLabel({ by: 'field', field: asPropKey('priority') }, schema),
+    ]).toEqual(['Top-level task', 'Due date', 'Priority']);
   });
 });
 
@@ -57,7 +84,8 @@ describe('what a list is grouped by, and the groups’ order', () => {
     expect(listGroupingOf(by('do_date'), schema)).toEqual({ date: 'do_date' });
     expect(listGroupingOf(by('priority'), schema)).toEqual({ property: 'priority', options: ['o-p1', 'o-p2', 'o-p3'] });
     expect(groupPropertyOf(by('priority'), schema)?.key).toBe('priority');
-    for (const v of [by('do_date'), { group_by: { by: 'root' } }, { group_by: null }, by('context')]) expect(groupPropertyOf(v, schema)).toBeUndefined();
+    for (const v of [by('do_date'), { group_by: { by: 'root' } }, { group_by: null }, by('context')])
+      expect(groupPropertyOf(v, schema)).toBeUndefined();
     expect(listGroupingOf({ group_by: { by: 'root' } }, schema)).toBeUndefined();
     expect(listGroupingOf({ group_by: null }, schema)).toBeUndefined();
   });
@@ -76,13 +104,28 @@ describe('what a list is grouped by, and the groups’ order', () => {
     expect([...days].sort(groupOrderOf({ date: 'do_date', empty: 'last' }))).toEqual(['2026-11-19', '2026-11-20', '']);
     const options = ['o-p1', 'o-p2', 'o-p3'];
     const values = ['', 'o-p3', 'o-p1', 'o-p2'];
-    expect([...values].sort(groupOrderOf({ property: asPropKey('priority'), options, dir: 'desc' }))).toEqual(['o-p3', 'o-p2', 'o-p1', '']);
-    expect([...values].sort(groupOrderOf({ property: asPropKey('priority'), options, dir: 'desc', empty: 'first' }))).toEqual(['', 'o-p3', 'o-p2', 'o-p1']);
+    expect([...values].sort(groupOrderOf({ property: asPropKey('priority'), options, dir: 'desc' }))).toEqual([
+      'o-p3',
+      'o-p2',
+      'o-p1',
+      '',
+    ]);
+    expect(
+      [...values].sort(groupOrderOf({ property: asPropKey('priority'), options, dir: 'desc', empty: 'first' })),
+    ).toEqual(['', 'o-p3', 'o-p2', 'o-p1']);
   });
 
   it('[VIEW-18] point 10: the stored order is read tolerantly: a value this version can’t read is the default, never a repair', () => {
-    expect(groupingOf({ group_by: { by: 'field', field: 'priority', dir: 'desc', empty: 'first' } }, schema)).toEqual({ by: 'field', field: 'priority', dir: 'desc', empty: 'first' });
-    expect(listGroupingOf({ group_by: { by: 'field', field: 'do_date', dir: 'desc' } }, schema)).toEqual({ date: 'do_date', dir: 'desc' });
+    expect(groupingOf({ group_by: { by: 'field', field: 'priority', dir: 'desc', empty: 'first' } }, schema)).toEqual({
+      by: 'field',
+      field: 'priority',
+      dir: 'desc',
+      empty: 'first',
+    });
+    expect(listGroupingOf({ group_by: { by: 'field', field: 'do_date', dir: 'desc' } }, schema)).toEqual({
+      date: 'do_date',
+      dir: 'desc',
+    });
     const odd = { group_by: { by: 'field', field: 'priority', dir: 'sideways', empty: 3 } };
     expect(groupingOf(odd, schema)).toEqual({ by: 'field', field: 'priority' });
     expect(groupingProblems(odd, schema)).toEqual([]);

@@ -19,7 +19,8 @@ describe('inherited fields under sync', () => {
       await inTx(mac.ctx, (tx) => setInherited(tx, mac.ctx, { field: 'do_date', inherited: true }));
       await inTx(phone.ctx, (tx) => setInherited(tx, phone.ctx, { field: 'deadline', inherited: false }));
     });
-    for (const t of [mac, phone]) expect(await inheritedFields(t.ctx)).toEqual(['do_date', 'due_date', 'inbox', 'someday']);
+    for (const t of [mac, phone])
+      expect(await inheritedFields(t.ctx)).toEqual(['do_date', 'due_date', 'inbox', 'someday']);
   });
 });
 
@@ -31,7 +32,9 @@ describe('a built-in field’s chip under sync (ADR 190)', () => {
       await inTx(mac.ctx, (tx) => setBuiltinChip(tx, mac.ctx, { field: 'notes', chip: false }));
       await inTx(phone.ctx, (tx) => setBuiltinChip(tx, phone.ctx, { field: 'notes', chip: true }));
     });
-    const shown = await Promise.all([mac, phone].map(async (t) => (await t.schema()).builtinChips.map((c) => [c.key, c.show_as_chip])));
+    const shown = await Promise.all(
+      [mac, phone].map(async (t) => (await t.schema()).builtinChips.map((c) => [c.key, c.show_as_chip])),
+    );
     expect(shown[0]).toEqual(shown[1]); // one row: both read the same value
   });
 });

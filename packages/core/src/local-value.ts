@@ -13,7 +13,11 @@ export interface LocalValue<T> {
   readonly read: (stored: unknown) => T | undefined;
 }
 
-export const localValue = <T>(key: string, scope: LocalScope, read: (stored: unknown) => T | undefined): LocalValue<T> => ({ key, scope, read });
+export const localValue = <T>(
+  key: string,
+  scope: LocalScope,
+  read: (stored: unknown) => T | undefined,
+): LocalValue<T> => ({ key, scope, read });
 
 /** The value kept on this device, or undefined when none is, or what is kept doesn't read. */
 export async function readLocal<T>(local: Pick<LocalState, 'get'>, value: LocalValue<T>): Promise<T | undefined> {
@@ -25,8 +29,11 @@ export async function readLocal<T>(local: Pick<LocalState, 'get'>, value: LocalV
  * Keeps `next` on this device; `null` forgets it. ADR 167, R-304: under the windows' lock (`LocalState.oneAtATime`), so
  * it never lands between another window's read and write of the value (`updateLocal`).
  */
-export const writeLocal = <T>(local: Pick<LocalState, 'set' | 'oneAtATime'>, value: LocalValue<T>, next: T | null): Promise<void> =>
-  local.oneAtATime(() => local.set(value.key, next));
+export const writeLocal = <T>(
+  local: Pick<LocalState, 'set' | 'oneAtATime'>,
+  value: LocalValue<T>,
+  next: T | null,
+): Promise<void> => local.oneAtATime(() => local.set(value.key, next));
 
 /** What a change of a kept value decides: what to keep (`null` forgets it; left out, nothing is written), and what to answer. */
 export type LocalChange<T, R> = { keep?: T | null; answer: R };
@@ -36,7 +43,11 @@ export type LocalChange<T, R> = { keep?: T | null; answer: R };
  * the keys kept before), and keeps that, while no other window reads or writes kept values (`LocalState.oneAtATime`),
  * so what another window kept meanwhile is never written over.
  */
-export const updateLocal = <T, R>(local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>, value: LocalValue<T>, change: (kept: T | undefined) => LocalChange<T, R> | Promise<LocalChange<T, R>>): Promise<R> =>
+export const updateLocal = <T, R>(
+  local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>,
+  value: LocalValue<T>,
+  change: (kept: T | undefined) => LocalChange<T, R> | Promise<LocalChange<T, R>>,
+): Promise<R> =>
   local.oneAtATime(async () => {
     const { keep, answer } = await change(await readLocal(local, value));
     if (keep !== undefined) await local.set(value.key, keep); // the lock is held: not `writeLocal`, which would wait for it

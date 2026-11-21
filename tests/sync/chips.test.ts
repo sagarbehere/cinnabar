@@ -15,7 +15,15 @@ let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 const input = (v: View, change: Partial<ViewInput>): ViewInput => ({
-  name: v.name, filter: v.filter, sort: sortingOf(v), group_by: null, hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: v.chip_props, drop_rules: v.drop_rules, ...change,
+  name: v.name,
+  filter: v.filter,
+  sort: sortingOf(v),
+  group_by: null,
+  hierarchy_mode: v.hierarchy_mode,
+  chips: v.chips,
+  chip_props: v.chip_props,
+  drop_rules: v.drop_rules,
+  ...change,
 });
 
 describe('a view’s chips on two devices', () => {
@@ -24,13 +32,23 @@ describe('a view’s chips on two devices', () => {
     const { mac, phone } = sync;
     let id = '';
     await inTx(mac.ctx, async (tx) => {
-      for (const key of ['priority', 'energy']) await createProperty(tx, mac.ctx, await mac.schema(), { key, name: key, type: 'text' });
+      for (const key of ['priority', 'energy'])
+        await createProperty(tx, mac.ctx, await mac.schema(), { key, name: key, type: 'text' });
     });
-    id = await runOp(mac, createView, { pinned: true, name: 'Deep work', filter: { all: [] }, chips: 'chosen', chip_props: ['priority'] });
+    id = await runOp(mac, createView, {
+      pinned: true,
+      name: 'Deep work',
+      filter: { all: [] },
+      chips: 'chosen',
+      chip_props: ['priority'],
+    });
     await sync.settled();
     await sync.concurrently(async () => {
       await runOp(mac, updateView, { id, view: asChanged(input(await getView(mac.ctx, id), { chips: 'default' })) });
-      await runOp(phone, updateView, { id, view: asChanged(input(await getView(phone.ctx, id), { chip_props: ['priority', 'energy'] })) });
+      await runOp(phone, updateView, {
+        id,
+        view: asChanged(input(await getView(phone.ctx, id), { chip_props: ['priority', 'energy'] })),
+      });
     });
     for (const t of [mac, phone]) {
       const v = await getView(t.ctx, id);

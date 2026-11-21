@@ -3,7 +3,15 @@
 // (`keepFold`, core); the list reads the fold (`loading.ts`).
 import { changedFold, foldOf, keepFold, type FoldChange, type FoldMode } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { besideGroup, firstOfGroup, foldedGroupAbove, groupOfKey, shownAncestors, taskOfKey, type ListRow } from '@cinnabar/ui/logic';
+import {
+  besideGroup,
+  firstOfGroup,
+  foldedGroupAbove,
+  groupOfKey,
+  shownAncestors,
+  taskOfKey,
+  type ListRow,
+} from '@cinnabar/ui/logic';
 import type { ComputedRef } from 'vue';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
@@ -36,7 +44,8 @@ export function createFolding(d: FoldingDeps) {
    * [DATA-13] Expands or collapses a task's rows at once, in the open view by default (the entry row's and a new task's,
    * which act as keys do on what is open); the promise is the write that keeps it, made only when it changed.
    */
-  const setExpanded = (id: string, expanded: boolean, view = state.viewId): Promise<void> => changeFold(view, { task: id, collapsed: !expanded });
+  const setExpanded = (id: string, expanded: boolean, view = state.viewId): Promise<void> =>
+    changeFold(view, { task: id, collapsed: !expanded });
 
   /**
    * [CMD-55] *Collapse all* or *Expand all*. Each selected task it hides (the command's pinned target) gives its place to
@@ -64,9 +73,15 @@ export function createFolding(d: FoldingDeps) {
    * drawn below the group, else the last above it, selected too when nothing else is, and the phone's selection mode
    * stays on (R-287), as *Collapse all* does.
    */
-  function foldGroup(folded: boolean, group: string | undefined, t: Pick<Target, 'active' | 'selection'>, view: string): Promise<void> {
+  function foldGroup(
+    folded: boolean,
+    group: string | undefined,
+    t: Pick<Target, 'active' | 'selection'>,
+    view: string,
+  ): Promise<void> {
     // [CMD-55] a key's: fold the pinned row's group; unfold the nearest folded one above it (ADR 212 point 12)
-    const g = group ?? (folded ? (t.active ? groupOfKey(t.active) : undefined) : foldedGroupAbove(d.listRows.value, t.active));
+    const g =
+      group ?? (folded ? (t.active ? groupOfKey(t.active) : undefined) : foldedGroupAbove(d.listRows.value, t.active));
     if (g === undefined) return Promise.resolve();
     const before = d.listRows.value; // as drawn before the fold
     const kept = changeFold(view, { group: g, folded });
@@ -84,7 +99,8 @@ export function createFolding(d: FoldingDeps) {
 
   /** The UI actions a command calls, for its pinned target (ADR 055): ← and →, and the view's two ([CMD-55]), on its view (R-327). */
   const foldActions = (t: Target) => ({
-    setExpanded: (expanded: boolean) => (t.active && t.view ? setExpanded(taskOfKey(t.active), expanded, t.view.id) : undefined),
+    setExpanded: (expanded: boolean) =>
+      t.active && t.view ? setExpanded(taskOfKey(t.active), expanded, t.view.id) : undefined,
     foldAll: (mode: FoldMode) => (t.view ? foldAll(mode, t, t.view.id) : undefined),
     foldGroup: (folded: boolean, group?: string) => (t.view ? foldGroup(folded, group, t, t.view.id) : undefined),
     toGroup: (direction: 1 | -1) => toGroup(direction, t),
@@ -101,7 +117,11 @@ export function createFolding(d: FoldingDeps) {
  * another group too stays), and the cursor, on a row the fold hid, on the task beside the group as drawn `before`, also
  * selected when nothing else is and the phone's selection mode is off (review F2 of aa39520).
  */
-function selectionAfterFold(t: Pick<Target, 'active' | 'selection'>, g: string, rows: { before: readonly ListRow[]; now: readonly ListRow[]; selecting: boolean }) {
+function selectionAfterFold(
+  t: Pick<Target, 'active' | 'selection'>,
+  g: string,
+  rows: { before: readonly ListRow[]; now: readonly ListRow[]; selecting: boolean },
+) {
   const shown = new Set(rows.now.flatMap((r) => (r.kind === 'task' ? [r.id] : []))); // once (ADR 186)
   const selection = t.selection.filter((id) => shown.has(id));
   const activeHidden = t.active !== null && groupOfKey(t.active) === g;

@@ -74,8 +74,13 @@ export const DRAWING_AFTER_IDLE_MS = 500;
 export const START_OVER_MS = scaledMs(15_000);
 
 /** `count` frames pass in the page: what a frame or two of drawing would do (a scroll, a measure) has been done. A wait on frames, not on time. */
-export const framesPass = (page: Page, count = 10): Promise<void> => page.evaluate((n) => new Promise<void>((done) => {
-  let left = n;
-  const frame = () => (--left ? requestAnimationFrame(frame) : done());
-  requestAnimationFrame(frame);
-}), count);
+export const framesPass = (page: Page, count = 10): Promise<void> =>
+  page.evaluate(
+    (n) =>
+      new Promise<void>((done) => {
+        let left = n;
+        const frame = () => (--left ? requestAnimationFrame(frame) : done());
+        requestAnimationFrame(frame);
+      }),
+    count,
+  );

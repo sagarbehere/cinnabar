@@ -19,7 +19,9 @@ function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words
     const title = words.titleOf(String(c.value));
     return `moved under ${title === undefined ? 'a task' : quotedTitle(title)}`; // never a word quoted as a title (review F1 of bab4cd5)
   }
-  const value = isIsoDate(c.value) ? formatDayDate(c.value, words.clock.today()) : (words.valueText(c.field, c.value) ?? String(c.value));
+  const value = isIsoDate(c.value)
+    ? formatDayDate(c.value, words.clock.today())
+    : (words.valueText(c.field, c.value) ?? String(c.value));
   return `${field} → ${value}`;
 }
 
@@ -45,14 +47,22 @@ export function dropChangesText(changes: readonly Change[], words: ToastWords): 
  */
 export function groupDropText(into: Pick<GroupDrop, 'property' | 'value'>, words: ToastWords): string {
   const field = into.property.key;
-  return dropChangesText([into.value === null ? { field, action: 'clear' } : { field, action: 'set', value: into.value }], words);
+  return dropChangesText(
+    [into.value === null ? { field, action: 'clear' } : { field, action: 'set', value: into.value }],
+    words,
+  );
 }
 
 /**
  * [DROP-05] [DROP-09] What a drag shows over a view before the drop: "Already in Upcoming: nothing
  * changes.", or what would change, "(for each of 3 tasks)" when several are dragged.
  */
-export function dropPreviewText(plan: Extract<RulePlan, { ok: true }>, viewName: string, tasks: number, words: ToastWords): string {
+export function dropPreviewText(
+  plan: Extract<RulePlan, { ok: true }>,
+  viewName: string,
+  tasks: number,
+  words: ToastWords,
+): string {
   if (plan.alreadyMatches) return `Already in ${viewName}: nothing changes.`;
   return `${dropChangesText(plan.changes, words)}${tasks > 1 ? ` (for each of ${plural(tasks, 'task', 'tasks')})` : ''}`;
 }
@@ -61,7 +71,8 @@ export function dropPreviewText(plan: Extract<RulePlan, { ok: true }>, viewName:
 function dropToast(e: Extract<CommandEvent, { type: 'drop' }>, words: ToastWords): CommandToast {
   const changed = e.results.filter((r) => r.outcome === 'changed');
   if (changed.length === 1) return { message: dropChangesText(changed[0]!.changes, words), undo: true };
-  if (changed.length > 1) return { message: `${plural(changed.length, 'task', 'tasks')} moved to ${e.viewName}`, undo: true };
+  if (changed.length > 1)
+    return { message: `${plural(changed.length, 'task', 'tasks')} moved to ${e.viewName}`, undo: true };
   const failed = e.results.find((r) => r.outcome === 'failed');
   return { message: failed?.message ?? `Already in ${e.viewName}`, undo: false };
 }
@@ -87,7 +98,8 @@ export const EXPORT_DONE = 'Exported all data';
  * An export says `EXPORT_DONE` only once its file is saved, which the app knows and this doesn't ([UI-91]).
  */
 export function toastFor(events: readonly CommandEvent[], words: ToastWords): CommandToast | null {
-  const of = <T extends CommandEvent['type']>(type: T) => events.find((e): e is Extract<CommandEvent, { type: T }> => e.type === type);
+  const of = <T extends CommandEvent['type']>(type: T) =>
+    events.find((e): e is Extract<CommandEvent, { type: T }> => e.type === type);
   const kept = of('kept');
   if (kept) return { message: keptText(kept), undo: false };
   const note = events.find((e) => e.type === 'created' && e.kind === 'task' && e.note); // ADR 204 decision 20: before a series (its repeat is in it, [CMD-60])

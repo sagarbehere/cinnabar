@@ -79,22 +79,45 @@ describe('[UI-48] the selection follows rows that leave the list', () => {
   });
 
   it('[UI-48] a selected task that left is unselected, the pane closes, and the next row is selected', () => {
-    expect(followRows(before, ['a', 'c', 'd'], ['b'], 'b')).toEqual({ selection: [], closeDetail: true, cursor: { to: 'c', select: true } });
+    expect(followRows(before, ['a', 'c', 'd'], ['b'], 'b')).toEqual({
+      selection: [],
+      closeDetail: true,
+      cursor: { to: 'c', select: true },
+    });
   });
 
   it('[UI-48] the last row leaving selects the previous one; the whole list leaving selects nothing', () => {
-    expect(followRows(before, ['a', 'b', 'c'], ['d'], 'd')).toEqual({ selection: [], closeDetail: true, cursor: { to: 'c', select: true } });
-    expect(followRows(before, [], ['d'], 'd')).toEqual({ selection: [], closeDetail: true, cursor: { to: null, select: false } });
+    expect(followRows(before, ['a', 'b', 'c'], ['d'], 'd')).toEqual({
+      selection: [],
+      closeDetail: true,
+      cursor: { to: 'c', select: true },
+    });
+    expect(followRows(before, [], ['d'], 'd')).toEqual({
+      selection: [],
+      closeDetail: true,
+      cursor: { to: null, select: false },
+    });
   });
 
   it('[UI-48] with other tasks still selected, the cursor moves but the selection stays theirs', () => {
-    expect(followRows(before, ['a', 'c', 'd'], ['a', 'b'], 'b')).toEqual({ selection: ['a'], closeDetail: true, cursor: { to: 'c', select: false } });
-    expect(followRows(before, ['b', 'c', 'd'], ['a', 'c'], 'c')).toEqual({ selection: ['c'], closeDetail: true, cursor: 'keep' });
+    expect(followRows(before, ['a', 'c', 'd'], ['a', 'b'], 'b')).toEqual({
+      selection: ['a'],
+      closeDetail: true,
+      cursor: { to: 'c', select: false },
+    });
+    expect(followRows(before, ['b', 'c', 'd'], ['a', 'c'], 'c')).toEqual({
+      selection: ['c'],
+      closeDetail: true,
+      cursor: 'keep',
+    });
   });
 
   it('[UI-48] [FILT-14] a task that moved to another date group keeps the cursor on its new row', () => {
-    expect(followRows(['a@2026-09-28', 'b'], ['b', 'a@2026-09-30'], ['a'], 'a@2026-09-28'))
-      .toEqual({ selection: ['a'], closeDetail: false, cursor: { to: 'a@2026-09-30', select: false } });
+    expect(followRows(['a@2026-09-28', 'b'], ['b', 'a@2026-09-30'], ['a'], 'a@2026-09-28')).toEqual({
+      selection: ['a'],
+      closeDetail: false,
+      cursor: { to: 'a@2026-09-30', select: false },
+    });
   });
 
   it('[UI-48] a task that wasn’t in the list (opened from the palette) is left alone', () => {
@@ -105,7 +128,14 @@ describe('[UI-48] the selection follows rows that leave the list', () => {
 describe('[UI-74] a Settings list’s cursor', () => {
   const list = (initial: string[], selected: string | null = null) => {
     const s = { items: initial, selected, chosen: [] as (string | null)[] };
-    const cursor = listCursor({ items: () => s.items, selected: () => s.selected, choose: (id, followed) => { s.selected = id; s.chosen.push(followed ? `followed ${id}` : id); } });
+    const cursor = listCursor({
+      items: () => s.items,
+      selected: () => s.selected,
+      choose: (id, followed) => {
+        s.selected = id;
+        s.chosen.push(followed ? `followed ${id}` : id);
+      },
+    });
     return { s, cursor };
   };
 

@@ -13,11 +13,21 @@ const sections = (page: Page) => settings(page).getByRole('navigation', { name: 
 const section = (page: Page, name: string) => sections(page).getByRole('button', { name: new RegExp(`^${name}`) });
 const title = (page: Page) => screenTitle(settings(page));
 
-test('@phone [UI-87] Settings’ sections, a section and an item’s panel, one screen at a time; Back goes down them one by one, and the view editor comes back to its view', async ({ app: page }) => {
+test('@phone [UI-87] Settings’ sections, a section and an item’s panel, one screen at a time; Back goes down them one by one, and the view editor comes back to its view', async ({
+  app: page,
+}) => {
   await viewsBack(page).tap();
   await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
   await expect(title(page)).toHaveText('Settings');
-  await expect(sections(page).getByRole('button')).toHaveText([/^General/, /^Notifications/, /^Views/, /^Properties/, /^Tags/, /^Data/, /^Sync/]);
+  await expect(sections(page).getByRole('button')).toHaveText([
+    /^General/,
+    /^Notifications/,
+    /^Views/,
+    /^Properties/,
+    /^Tags/,
+    /^Data/,
+    /^Sync/,
+  ]);
   await section(page, 'Views').tap();
   await expect(title(page)).toHaveText('Views');
   const list = settings(page).getByRole('navigation', { name: 'Views', exact: true });
@@ -43,7 +53,9 @@ test('@phone [UI-87] Settings’ sections, a section and an item’s panel, one 
   await expect(sidebar(page)).toBeVisible(); // where Settings was opened from
 });
 
-test('@phone [UI-87] Esc closes Settings from any of its screens, as on the desktop; a section asked for opens at it', async ({ app: page }) => {
+test('@phone [UI-87] Esc closes Settings from any of its screens, as on the desktop; a section asked for opens at it', async ({
+  app: page,
+}) => {
   await palette(page, 'Rename this device');
   await expect(title(page)).toHaveText('General');
   await expect(settings(page).getByRole('textbox', { name: 'This device’s name' })).toBeFocused();
@@ -61,33 +73,43 @@ test('@phone [UI-87] Esc closes Settings from any of its screens, as on the desk
 });
 
 // [UI-32] [UI-94] B-70: every Settings screen's controls a finger's size, at the smallest text size and the largest.
-for (const size of [13, 24]) test(`@phone [UI-87] [UI-32] [UI-94] every Settings screen’s controls are a finger’s size, at ${size}px`, async ({ app: page }) => {
-  await palette(page, 'Text size');
-  await page.keyboard.press(size === 13 ? 'Home' : 'End');
-  await page.keyboard.press('Enter');
-  await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
-  await page.keyboard.press('Meta+,');
-  await expect(settings(page)).toBeVisible(); // judged before it came, it judged nothing (the full run's FLAKY of f675489)
-  const judged = async (where: string) => expect(await smallTargets(page, { within: '[role=region][aria-label=Settings]', scroll: true }), where).toEqual({ small: [], unjudged: [] });
-  await judged('Settings');
-  const names = (await sections(page).getByRole('button').allInnerTexts()).map((t) => t.replace('›', '').trim());
-  for (const name of names) {
-    await section(page, name).tap();
-    await expect(title(page)).toHaveText(name);
-    await judged(`Settings → ${name}`);
-    const item = settings(page).getByRole('navigation', { name, exact: true }).locator('button.item');
-    if (await item.count()) { // a list: its first item's panel too
-      await item.first().tap();
-      await expect(title(page)).toBeHidden();
-      await judged(`Settings → ${name}, an item`);
+for (const size of [13, 24])
+  test(`@phone [UI-87] [UI-32] [UI-94] every Settings screen’s controls are a finger’s size, at ${size}px`, async ({
+    app: page,
+  }) => {
+    await palette(page, 'Text size');
+    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
+    await page.keyboard.press('Meta+,');
+    await expect(settings(page)).toBeVisible(); // judged before it came, it judged nothing (the full run's FLAKY of f675489)
+    const judged = async (where: string) =>
+      expect(await smallTargets(page, { within: '[role=region][aria-label=Settings]', scroll: true }), where).toEqual({
+        small: [],
+        unjudged: [],
+      });
+    await judged('Settings');
+    const names = (await sections(page).getByRole('button').allInnerTexts()).map((t) => t.replace('›', '').trim());
+    for (const name of names) {
+      await section(page, name).tap();
+      await expect(title(page)).toHaveText(name);
+      await judged(`Settings → ${name}`);
+      const item = settings(page).getByRole('navigation', { name, exact: true }).locator('button.item');
+      if (await item.count()) {
+        // a list: its first item's panel too
+        await item.first().tap();
+        await expect(title(page)).toBeHidden();
+        await judged(`Settings → ${name}, an item`);
+        await page.goBack();
+      }
       await page.goBack();
+      await expect(title(page)).toHaveText('Settings');
     }
-    await page.goBack();
-    await expect(title(page)).toHaveText('Settings');
-  }
-});
+  });
 
-test('@phone [UI-87] by keyboard, a Settings screen that comes up takes the focus: a deeper one at its “‹”, going back at what it showed (R-276)', async ({ app: page }) => {
+test('@phone [UI-87] by keyboard, a Settings screen that comes up takes the focus: a deeper one at its “‹”, going back at what it showed (R-276)', async ({
+  app: page,
+}) => {
   await viewsBack(page).tap();
   await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
   await section(page, 'Views').focus();
@@ -105,7 +127,9 @@ test('@phone [UI-87] by keyboard, a Settings screen that comes up takes the focu
   await expect(section(page, 'Views')).toBeFocused(); // the section it showed
 });
 
-test('@phone [UI-87] [UI-22] Rename this device… while Settings shows its sections: General comes up with the name field focused, not its “‹” (review F1 of 92fe8b0)', async ({ app: page }) => {
+test('@phone [UI-87] [UI-22] Rename this device… while Settings shows its sections: General comes up with the name field focused, not its “‹” (review F1 of 92fe8b0)', async ({
+  app: page,
+}) => {
   await page.keyboard.press('Meta+,');
   await expect(title(page)).toHaveText('Settings');
   await palette(page, 'Rename this device');
@@ -113,23 +137,30 @@ test('@phone [UI-87] [UI-22] Rename this device… while Settings shows its sect
   await expect(settings(page).getByRole('textbox', { name: 'This device’s name' })).toBeFocused();
 });
 
-test('@phone [UI-91] Export hands its file to the share sheet where the browser can share files', async ({ app: page }) => {
+test('@phone [UI-91] Export hands its file to the share sheet where the browser can share files', async ({
+  app: page,
+}) => {
   await page.evaluate(() => {
     const w = window as unknown as { sharedFiles: string[] };
     w.sharedFiles = [];
     Object.assign(navigator, {
       canShare: (data?: ShareData) => !!data?.files?.length,
-      share: async (data?: ShareData) => void w.sharedFiles.push(...(data?.files ?? []).map((f) => `${f.name} ${f.type}`)),
+      share: async (data?: ShareData) =>
+        void w.sharedFiles.push(...(data?.files ?? []).map((f) => `${f.name} ${f.type}`)),
     });
   });
   await viewsBack(page).tap();
   await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
   await section(page, 'Data').tap();
   await settings(page).getByRole('button', { name: 'Export all data as JSON' }).tap();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { sharedFiles: string[] }).sharedFiles)).toEqual([expect.stringMatching(/-export-.*\.json application\/json$/)]);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { sharedFiles: string[] }).sharedFiles))
+    .toEqual([expect.stringMatching(/-export-.*\.json application\/json$/)]);
 });
 
-test('@phone [UI-87] [PROP-04] ADR 206: a built-in field tapped opens its panel as its own screen; its box a finger’s press, and Back returns to the list', async ({ app: page }) => {
+test('@phone [UI-87] [PROP-04] ADR 206: a built-in field tapped opens its panel as its own screen; its box a finger’s press, and Back returns to the list', async ({
+  app: page,
+}) => {
   await viewsBack(page).tap();
   await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
   await section(page, 'Properties').tap();
@@ -146,7 +177,10 @@ test('@phone [UI-87] [PROP-04] ADR 206: a built-in field tapped opens its panel 
   await expect(inherit).not.toBeChecked();
   await words.tap();
   await expect(inherit).toBeChecked();
-  expect(await smallTargets(page, { within: '[aria-label="Built-in field"]', scroll: true })).toEqual({ small: [], unjudged: [] });
+  expect(await smallTargets(page, { within: '[aria-label="Built-in field"]', scroll: true })).toEqual({
+    small: [],
+    unjudged: [],
+  });
   await settings(page).getByRole('button', { name: 'Properties', exact: true }).tap();
   await expect(list).toBeVisible();
 });

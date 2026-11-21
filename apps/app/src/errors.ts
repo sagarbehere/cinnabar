@@ -20,8 +20,13 @@ export const logRaw = (...parts: unknown[]): void => console.error(...parts);
  * fault after one is that letting go's, and never replaces it or its *Reload* (D65).
  */
 const AFTER_LETTING_GO: Record<FatalProblem, boolean> = {
-  'cannot-open': false, 'needs-newer-version': false, 'other-version-open': false, 'held-elsewhere': false,
-  'erasing-elsewhere': true, 'erase-failed': true, 'erase-unfinished': true,
+  'cannot-open': false,
+  'needs-newer-version': false,
+  'other-version-open': false,
+  'held-elsewhere': false,
+  'erasing-elsewhere': true,
+  'erase-failed': true,
+  'erase-unfinished': true,
 };
 
 /**
@@ -58,7 +63,11 @@ export function problemText(error: unknown, command: string, log: (error: unknow
 }
 
 /** The store's text for a failed command or job, by the command's id or a phrase ("Show the list"). */
-export function problemReporter(o: { titleOf: (id: string) => string; log: (error: unknown) => void; show: (text: string) => void }) {
+export function problemReporter(o: {
+  titleOf: (id: string) => string;
+  log: (error: unknown) => void;
+  show: (text: string) => void;
+}) {
   const problemOf = (error: unknown, id: string) => problemText(error, o.titleOf(id), o.log);
   /** Work that failed outside a job (the editor's preview, a key's or a drop's follow-up), shown (R-121). */
   const showProblem = (error: unknown, id: string) => o.show(problemOf(error, id));

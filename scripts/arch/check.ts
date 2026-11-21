@@ -15,14 +15,32 @@ import { join } from 'node:path';
 import { fileAt } from '../lib/git';
 import { waitForFullRun } from '../test-impact/tier-lock';
 import { freshRaises, maxCounts, raiseProblems, unjustifiedRaises, type Raise } from './allowance';
-import { BASELINE_FILE as BASELINE, belowBaseline, describe, increases, keepRules, parseBaseline, ratchet, RAISES_FILE as RAISES, sorted, type Counts } from './baseline';
-import { collect, collectSpecOnly, FULL_RUN_ONLY, leftSinceHead, rulesLeftOut, specOnlyCounts, type Collected } from './collect';
+import {
+  BASELINE_FILE as BASELINE,
+  belowBaseline,
+  describe,
+  increases,
+  keepRules,
+  parseBaseline,
+  ratchet,
+  RAISES_FILE as RAISES,
+  sorted,
+  type Counts,
+} from './baseline';
+import {
+  collect,
+  collectSpecOnly,
+  FULL_RUN_ONLY,
+  leftSinceHead,
+  rulesLeftOut,
+  specOnlyCounts,
+  type Collected,
+} from './collect';
 import { describeLeft } from './e2e-only';
 import { exceptionsByRule } from './scan';
 import { SIGNATURES } from './signatures';
 import { REPO_ROOT as repo } from '../lib/paths';
 import { arg } from '../lib/argv';
-
 
 const save = (counts: Counts) => writeFileSync(join(repo, BASELINE), `${JSON.stringify(sorted(counts), null, 2)}\n`);
 const committed = (ref: string, path: string) => fileAt(ref, path, repo); // R-223: a git failure throws, never skips the check
@@ -40,7 +58,10 @@ function baselineProblems(onDisk: Counts): string[] {
   const head = committed('HEAD', BASELINE);
   if (head === null) return [];
   const merge = committed('MERGE_HEAD', BASELINE);
-  const reference = maxCounts(parseBaseline(head, 'the committed baseline'), merge === null ? null : parseBaseline(merge, 'the merged baseline'));
+  const reference = maxCounts(
+    parseBaseline(head, 'the committed baseline'),
+    merge === null ? null : parseBaseline(merge, 'the merged baseline'),
+  );
   const fresh = freshRaises(readRaises(committed('HEAD', RAISES)), raisesOnDisk());
   const raiseErrors = fresh.flatMap((r) => raiseProblems(r, adrText(r.adr)).map((p) => `raise of ${r.rule}: ${p}`));
   return [...raiseErrors, ...unjustifiedRaises(onDisk, reference, fresh)];
@@ -54,7 +75,9 @@ function explain(rule: string): string {
 /** Reasoned exceptions by rule; three or more for one rule means the rule may be wrong (ADR 046, decision 8). */
 function reportExceptions(exceptions: Collected['exceptions']): void {
   for (const e of exceptionsByRule(exceptions)) {
-    console.log(`arch:check: ${e.count} reasoned exception(s) to ${e.rule}${e.mayBeWrong ? ': three or more, so consider proposing a change to the rule (ADR 046, decision 8)' : ''}`);
+    console.log(
+      `arch:check: ${e.count} reasoned exception(s) to ${e.rule}${e.mayBeWrong ? ': three or more, so consider proposing a change to the rule (ADR 046, decision 8)' : ''}`,
+    );
   }
 }
 
@@ -62,7 +85,9 @@ function raise(baseline: Counts, counts: Counts): number {
   const rule = arg('--raise') as string;
   const adr = arg('--adr');
   const entry: Raise = { rule, adr: adr ?? '', date: new Date().toISOString().slice(0, 10) };
-  const problems = adr ? raiseProblems(entry, adrText(adr)) : ['--raise needs --adr <number of an accepted ADR that names the rule>'];
+  const problems = adr
+    ? raiseProblems(entry, adrText(adr))
+    : ['--raise needs --adr <number of an accepted ADR that names the rule>'];
   if (problems.length) {
     for (const p of problems) console.error(`arch:check: ${p}`);
     return 1;
@@ -80,9 +105,12 @@ function check(baseline: Counts, all: Collected): number {
   const kept = left.length ? keepRules(all.counts, baseline, left) : all.counts;
   const collected = { ...all, counts: specOnly ? specOnlyCounts(kept, all.counts) : kept };
   const up = increases(baseline, collected.counts);
-  for (const i of up) console.error(`arch:check: ${i.rule} in ${i.file}: ${i.current} (baseline ${i.baseline}); ${explain(i.rule)}`);
+  for (const i of up)
+    console.error(`arch:check: ${i.rule} in ${i.file}: ${i.current} (baseline ${i.baseline}); ${explain(i.rule)}`);
   if (up.length) {
-    console.error(`arch:check failed: ${up.length} rule/file count(s) went up. Fix them, or write a reasoned exception (docs/architecture.md §7). Code moved into a new file meets every rule.`);
+    console.error(
+      `arch:check failed: ${up.length} rule/file count(s) went up. Fix them, or write a reasoned exception (docs/architecture.md §7). Code moved into a new file meets every rule.`,
+    );
     return 1;
   }
   const ratcheting = process.argv.includes('--ratchet');
@@ -93,10 +121,14 @@ function check(baseline: Counts, all: Collected): number {
   if (below) for (const line of describeLeft(leftSinceHead(repo))) console.log(line);
   if (below && !ratcheting) {
     // Slack left in the baseline would let a file get worse again unnoticed: lower it in the same commit.
-    console.error('arch:check failed: some counts are below the baseline. Run `npm run arch:ratchet` and commit the lower baseline with this change.');
+    console.error(
+      'arch:check failed: some counts are below the baseline. Run `npm run arch:ratchet` and commit the lower baseline with this change.',
+    );
     return 1;
   }
-  console.log(`arch:check: within the baseline${below ? '; the baseline is lowered' : ''}. Now: ${describe(collected.counts)}.`);
+  console.log(
+    `arch:check: within the baseline${below ? '; the baseline is lowered' : ''}. Now: ${describe(collected.counts)}.`,
+  );
   return 0;
 }
 
@@ -104,7 +136,9 @@ const specOnly = process.argv.includes('--spec-only');
 
 function main(): number {
   if (specOnly && (process.argv.includes('--init') || arg('--raise'))) {
-    console.error('arch:check: --spec-only counts one rule; --init and --raise need every rule (review F2 of 4872cd0).');
+    console.error(
+      'arch:check: --spec-only counts one rule; --init and --raise need every rule (review F2 of 4872cd0).',
+    );
     return 1;
   }
   const collected = specOnly ? collectSpecOnly(repo) : collect(repo);

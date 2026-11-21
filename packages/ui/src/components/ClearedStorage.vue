@@ -11,7 +11,11 @@ const emit = defineEmits<{ reopen: []; startOver: [] }>();
 
 <template>
   <WindowMessage :text="text">
-    <button v-if="reopens" type="button" class="button button-primary" @click="emit('reopen')">Open my account again</button>
-    <button type="button" class="button" :class="{ 'button-primary': !reopens }" @click="emit('startOver')">Start a new account</button>
+    <button v-if="reopens" type="button" class="button button-primary" @click="emit('reopen')">
+      Open my account again
+    </button>
+    <button type="button" class="button" :class="{ 'button-primary': !reopens }" @click="emit('startOver')">
+      Start a new account
+    </button>
   </WindowMessage>
 </template>

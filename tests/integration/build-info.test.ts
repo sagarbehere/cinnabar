@@ -7,7 +7,10 @@ describe('a build’s facts (ADR 150)', () => {
   it('[UI-82] in a git checkout: the commit’s date and short hash, as git prints them, and whether anything is uncommitted', () => {
     const facts = buildFacts({ env: {} });
     expect(facts).toEqual({
-      kind: 'commit', date: git(['log', '-1', '--format=%cs']), hash: git(['rev-parse', '--short', 'HEAD']), modified: git(['status', '--porcelain']) !== '',
+      kind: 'commit',
+      date: git(['log', '-1', '--format=%cs']),
+      hash: git(['rev-parse', '--short', 'HEAD']),
+      modified: git(['status', '--porcelain']) !== '',
     });
     if (facts.kind === 'commit') expect(facts.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });

@@ -22,18 +22,26 @@ export const DEFAULT_PORT = 4000;
 const positive = (name: string, raw: string | undefined, fallback: number, max = Number.MAX_SAFE_INTEGER): number => {
   const text = (raw ?? '').trim();
   if (text === '') return fallback;
-  if (!/^[1-9]\d*$/.test(text) || Number(text) > max) throw new Error(`${name} must be a whole number from 1 to ${max}, not "${text}"`);
+  if (!/^[1-9]\d*$/.test(text) || Number(text) > max)
+    throw new Error(`${name} must be a whole number from 1 to ${max}, not "${text}"`);
   return Number(text);
 };
 
 /** The settings in `env`, or an error naming the one that doesn't read. */
 export function relaySettings(env: Readonly<Record<string, string | undefined>>): RelaySettings {
-  const ids = (env.CINNABAR_RELAY_OWNERS ?? '').split(',').map((s) => s.trim()).filter((s) => s !== '');
+  const ids = (env.CINNABAR_RELAY_OWNERS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s !== '');
   const bad = ids.filter((id) => !OwnerId.is(id));
   if (bad.length) throw new Error(`CINNABAR_RELAY_OWNERS: not an owner id: ${bad.join(', ')}`);
   return {
     owners: new Set(ids),
-    maxOwnerBytes: positive('CINNABAR_RELAY_MAX_OWNER_BYTES', env.CINNABAR_RELAY_MAX_OWNER_BYTES, DEFAULT_MAX_OWNER_BYTES),
+    maxOwnerBytes: positive(
+      'CINNABAR_RELAY_MAX_OWNER_BYTES',
+      env.CINNABAR_RELAY_MAX_OWNER_BYTES,
+      DEFAULT_MAX_OWNER_BYTES,
+    ),
     port: positive('CINNABAR_RELAY_PORT', env.CINNABAR_RELAY_PORT, DEFAULT_PORT, 65535),
   };
 }
@@ -55,8 +63,10 @@ export const relayGate = (s: RelaySettings): Required<Pick<RelayConfig, 'isOwner
  * [SYNC-20] B-15: the gate as `refusals.ts` asks it, before Evolu's handler: 400 for a URL without an owner id (read as
  * Evolu reads it), 401 for an owner not listed, null to let it through.
  */
-export const upgradeCheck = (s: RelaySettings): UpgradeCheck => (url) => {
-  const ownerId = url ? parseOwnerIdFromOwnerWebSocketTransportUrl(url) : null;
-  if (!ownerId) return 400;
-  return admits(s, ownerId) ? null : 401;
-};
+export const upgradeCheck =
+  (s: RelaySettings): UpgradeCheck =>
+  (url) => {
+    const ownerId = url ? parseOwnerIdFromOwnerWebSocketTransportUrl(url) : null;
+    if (!ownerId) return 400;
+    return admits(s, ownerId) ? null : 401;
+  };

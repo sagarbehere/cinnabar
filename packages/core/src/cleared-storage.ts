@@ -26,5 +26,7 @@ export function readShellMark(text: string): ShellMark {
  */
 export function clearedStorageText(os: NativeOs, mark: ShellMark): string {
   const cleared = `This device’s data was cleared, by ${os} or by you.`;
-  return mark.relay === null ? `${cleared} This device wasn’t syncing, so its tasks can’t come back.` : `${cleared} Your account is still on the relay and your other devices.`;
+  return mark.relay === null
+    ? `${cleared} This device wasn’t syncing, so its tasks can’t come back.`
+    : `${cleared} Your account is still on the relay and your other devices.`;
 }

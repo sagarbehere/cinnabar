@@ -6,12 +6,24 @@ import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import type { SyncAccount } from './sync';
 
-export function createErase(d: Pick<SectionDeps, 'core' | 'post' | 'run'> & { state: AppState; account: Pick<SyncAccount, 'erase'>; shown: ComputedRef<SyncShown> }) {
+export function createErase(
+  d: Pick<SectionDeps, 'core' | 'post' | 'run'> & {
+    state: AppState;
+    account: Pick<SyncAccount, 'erase'>;
+    shown: ComputedRef<SyncShown>;
+  },
+) {
   const { state } = d;
   /** [UI-93] The question as ConfirmDialog shows it: core's words, *Erase* drawn as destructive, *Export first* until the relay has every change. */
   const question = computed(() => {
     const q = eraseQuestion(state.sync.relay !== null);
-    return { title: q.message, message: q.message, detail: q.detail, exportFirst: eraseOffersExport(d.shown.value.tone), choices: [{ value: 'erase', label: q.erase, danger: true }] };
+    return {
+      title: q.message,
+      message: q.message,
+      detail: q.detail,
+      exportFirst: eraseOffersExport(d.shown.value.tone),
+      choices: [{ value: 'erase', label: q.erase, danger: true }],
+    };
   });
   return {
     question,
@@ -21,7 +33,9 @@ export function createErase(d: Pick<SectionDeps, 'core' | 'post' | 'run'> & { st
       eraseData: async () => {
         if (!state.eraseAsk) return;
         state.eraseAsk = false;
-        await d.account.erase((storage) => seedNewAccount(createContext({ storage, device: d.core.device, clock: d.core.clock })));
+        await d.account.erase((storage) =>
+          seedNewAccount(createContext({ storage, device: d.core.device, clock: d.core.clock })),
+        );
       },
     },
     actions: {

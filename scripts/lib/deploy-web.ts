@@ -19,14 +19,21 @@ import { readRuns, type RunRecord } from '../test-impact/runlog';
  * [SYNC-23] Where the app's @evolu/common is: as `packages/storage` resolves it, never `infra/relay`'s own install, which
  * the root's `postinstall` makes too (R-190).
  */
-export const appEvoluPath = (): string => createRequire(join(REPO_ROOT, 'packages/storage/package.json')).resolve('@evolu/common/local-first');
+export const appEvoluPath = (): string =>
+  createRequire(join(REPO_ROOT, 'packages/storage/package.json')).resolve('@evolu/common/local-first');
 
 /** [SYNC-23] The Evolu protocol the app's build speaks. */
-export const appProtocol = async (): Promise<number> => ((await import(pathToFileURL(appEvoluPath()).href)) as { protocolVersion: number }).protocolVersion;
+export const appProtocol = async (): Promise<number> =>
+  ((await import(pathToFileURL(appEvoluPath()).href)) as { protocolVersion: number }).protocolVersion;
 
 /** [SYNC-23] The app's Evolu: the protocol its build speaks and the @evolu/common `packages/storage` pins. */
 export const appEvoluVersion = async (): Promise<EvoluVersion> =>
-  evoluVersion(JSON.parse(readFileSync(join(REPO_ROOT, 'packages/storage/package.json'), 'utf8')) as { dependencies: Record<string, string> }, await appProtocol());
+  evoluVersion(
+    JSON.parse(readFileSync(join(REPO_ROOT, 'packages/storage/package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+    },
+    await appProtocol(),
+  );
 
 /** Wrangler, pinned exactly and run by `npx`: not a dependency of the repo (it brings a large runtime of its own). */
 export const WRANGLER = 'wrangler@4.147.0';
@@ -43,13 +50,19 @@ export interface DeployState {
 /** This checkout's state, as `deployProblem` reads it. */
 export function deployState(): DeployState {
   const upstream = git(['rev-parse', '--abbrev-ref', '@{u}'], { allowFail: true });
-  return { branch: git(['rev-parse', '--abbrev-ref', 'HEAD']), status: git(['status', '--porcelain']), headPushed: upstream === null ? null : isAncestor('HEAD', '@{u}') };
+  return {
+    branch: git(['rev-parse', '--abbrev-ref', 'HEAD']),
+    status: git(['status', '--porcelain']),
+    headPushed: upstream === null ? null : isAncestor('HEAD', '@{u}'),
+  };
 }
 
 /** Why `what` (the web app, a relay: B-105, the iOS app to TestFlight) can't be deployed from here, or null. */
 export function deployProblem(s: DeployState, what: 'the web app' | 'the relay' | 'the iOS app'): string | null {
-  if (s.branch !== 'main') return `This is ${s.branch}: ${what} is deployed from main only, as its production deployment.`;
-  if (s.status.trim()) return 'There are uncommitted changes: commit and push them first, so what is live is a reviewed commit.';
+  if (s.branch !== 'main')
+    return `This is ${s.branch}: ${what} is deployed from main only, as its production deployment.`;
+  if (s.status.trim())
+    return 'There are uncommitted changes: commit and push them first, so what is live is a reviewed commit.';
   if (s.headPushed === null) return 'This branch has no upstream: push it first.';
   if (!s.headPushed) return 'HEAD isn’t pushed: push it first, so what is live is a reviewed commit.';
   return null;
@@ -67,7 +80,8 @@ export function overrideArg(argv: readonly string[]): string | null {
   const i = argv.indexOf('--without-full-run');
   if (i < 0) return null;
   const reason = argv[i + 1]?.trim();
-  if (!reason || reason.startsWith('--')) throw new Error('Say why the deploy goes without a full run: --without-full-run "<reason>".');
+  if (!reason || reason.startsWith('--'))
+    throw new Error('Say why the deploy goes without a full run: --without-full-run "<reason>".');
   return reason;
 }
 
@@ -76,17 +90,29 @@ export function overrideArg(argv: readonly string[]): string | null {
  * rule decides (`fullRunPlanFor`): nothing left to run, or only docs (docs/spec too: they change no build), since a run
  * that passed. An override deploys whatever the runs say.
  */
-export function deployGate(sha: string, runs: readonly RunRecord[], git: { isAncestor: (a: string) => boolean; pathsSince: (a: string) => string[] }, override: string | null): DeployGate | { problem: string } {
+export function deployGate(
+  sha: string,
+  runs: readonly RunRecord[],
+  git: { isAncestor: (a: string) => boolean; pathsSince: (a: string) => string[] },
+  override: string | null,
+): DeployGate | { problem: string } {
   if (override !== null) return { kind: 'override', reason: override };
   const { plan, since } = fullRunPlanFor(sha, passedFullRuns(runs), git);
   if (plan !== 'full' && since !== null) return { kind: 'full-run', commit: since };
-  return { problem: `No full run passed on ${sha.slice(0, 7)} or on a commit before it that only docs changed since: run \`npm run verify:commit\` and deploy once it passes, or say why not with --without-full-run "<reason>" (ADR 205).` };
+  return {
+    problem: `No full run passed on ${sha.slice(0, 7)} or on a commit before it that only docs changed since: run \`npm run verify:commit\` and deploy once it passes, or say why not with --without-full-run "<reason>" (ADR 205).`,
+  };
 }
 
 /** This checkout's gate for HEAD, from this machine's run log. */
 export function headDeployGate(argv: readonly string[]): DeployGate | { problem: string } {
   const sha = git(['rev-parse', 'HEAD']);
-  return deployGate(sha, readRuns(), { isAncestor: (a) => isAncestor(a, sha), pathsSince: (a) => changedPaths(a, sha).map((c) => c.path) }, overrideArg(argv));
+  return deployGate(
+    sha,
+    readRuns(),
+    { isAncestor: (a) => isAncestor(a, sha), pathsSince: (a) => changedPaths(a, sha).map((c) => c.path) },
+    overrideArg(argv),
+  );
 }
 
 /** The project name from `--project <name>`, which every deploy names (none is written in the repo). */
@@ -97,9 +123,31 @@ export function projectArg(argv: readonly string[]): string | null {
 }
 
 /** Wrangler's arguments: a production deployment of branch `main`, named by the commit; an override's reason in its message, so Pages keeps it. */
-export function wranglerArgs(o: { project: string; dir: string; commit: string; message: string; gate: DeployGate }): string[] {
-  const message = o.gate.kind === 'override' ? `${o.message} [deployed without a full run: ${o.gate.reason}]` : o.message;
-  return ['--yes', WRANGLER, 'pages', 'deploy', o.dir, '--project-name', o.project, '--branch', 'main', '--commit-hash', o.commit, '--commit-message', message, '--commit-dirty=false'];
+export function wranglerArgs(o: {
+  project: string;
+  dir: string;
+  commit: string;
+  message: string;
+  gate: DeployGate;
+}): string[] {
+  const message =
+    o.gate.kind === 'override' ? `${o.message} [deployed without a full run: ${o.gate.reason}]` : o.message;
+  return [
+    '--yes',
+    WRANGLER,
+    'pages',
+    'deploy',
+    o.dir,
+    '--project-name',
+    o.project,
+    '--branch',
+    'main',
+    '--commit-hash',
+    o.commit,
+    '--commit-message',
+    message,
+    '--commit-dirty=false',
+  ];
 }
 
 /** Where a relay's version is read, from `--relay <address>` (its `wss://` or `https://` form); null when none is named. */
@@ -143,8 +191,12 @@ export function relayAnswer(url: URL, status: number, body: string): RelayAnswer
  * What a deploy says about the relay against the app: a warning when they speak different protocols (the web app's deploy
  * goes on, ADR 153; the relay's stops: `relayVersionCheck`). The one wording for both deploys (R-363).
  */
-export function relayCheck(build: EvoluVersion, relay: RelayAnswer): { level: 'ok' | 'note' | 'warning'; text: string } {
-  if (relay === null) return { level: 'note', text: 'Not checked against a relay: name it with --relay wss://<host> (ADR 153).' };
+export function relayCheck(
+  build: EvoluVersion,
+  relay: RelayAnswer,
+): { level: 'ok' | 'note' | 'warning'; text: string } {
+  if (relay === null)
+    return { level: 'note', text: 'Not checked against a relay: name it with --relay wss://<host> (ADR 153).' };
   if ('problem' in relay) return { level: 'note', text: `Not checked against the relay: ${relay.problem}` };
   const { version } = relay;
   if (version.protocol !== build.protocol) {
@@ -153,8 +205,15 @@ export function relayCheck(build: EvoluVersion, relay: RelayAnswer): { level: 'o
       text: `The relay speaks Evolu protocol ${version.protocol} (@evolu/common ${version.evolu}); the app speaks ${build.protocol} (@evolu/common ${build.evolu}). They won't sync until both match: update whichever is behind (infra/relay/README.md, Upgrading Evolu).`,
     };
   }
-  if (version.evolu !== build.evolu) return { level: 'note', text: `The relay runs @evolu/common ${version.evolu}, the app ${build.evolu}: the same protocol (${build.protocol}), so they sync.` };
-  return { level: 'ok', text: `The relay speaks the app's Evolu protocol (${build.protocol}, @evolu/common ${build.evolu}).` };
+  if (version.evolu !== build.evolu)
+    return {
+      level: 'note',
+      text: `The relay runs @evolu/common ${version.evolu}, the app ${build.evolu}: the same protocol (${build.protocol}), so they sync.`,
+    };
+  return {
+    level: 'ok',
+    text: `The relay speaks the app's Evolu protocol (${build.protocol}, @evolu/common ${build.evolu}).`,
+  };
 }
 
 /** [SYNC-23] The relay's answer to `/version` at `url`, or why there is none (unreachable, refused, not a version). */

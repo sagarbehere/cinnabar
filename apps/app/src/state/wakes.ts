@@ -1,7 +1,15 @@
 // [UI-108] [UI-113] ADR 208: what the page does when iOS wakes the app in the background: it waits for sync to bring the
 // account up to date (at most `WAKE_SYNC_BUDGET_MS`), plans the reminders in a job, and tells iOS it is done, writing each
 // step to the wake log; and the log as Settings → Notifications shows and copies it.
-import { connectionFor, readWakeLog, WAKE_SYNC_BUDGET_MS, WAKE_WORDS, syncSeconds, wakeLine, type SyncSetup } from '@cinnabar/core';
+import {
+  connectionFor,
+  readWakeLog,
+  WAKE_SYNC_BUDGET_MS,
+  WAKE_WORDS,
+  syncSeconds,
+  wakeLine,
+  type SyncSetup,
+} from '@cinnabar/core';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import type { Timers } from '@cinnabar/ui/logic';
 import { logRaw, reasonOf } from '../errors';
@@ -34,7 +42,10 @@ type SyncWait = { step: 'synced'; ms: number } | { step: 'unsynced' | 'local' };
  * Resolves once sync is up to date after `since` (a round completed since the wake began), or the budget ran out;
  * at once when this device doesn't sync or is paused.
  */
-function waitForSync(d: Pick<WakesDeps, 'sync' | 'watchSyncStatus' | 'now' | 'timers'>, since: number): Promise<SyncWait> {
+function waitForSync(
+  d: Pick<WakesDeps, 'sync' | 'watchSyncStatus' | 'now' | 'timers'>,
+  since: number,
+): Promise<SyncWait> {
   if (connectionFor(d.sync()) === null) return Promise.resolve({ step: 'local' });
   return new Promise((resolve) => {
     let stop: (() => void) | null = null;
@@ -97,6 +108,12 @@ export function createWakes(d: WakesDeps) {
      * [UI-113] *Copy*, at its click: the log as shown (read when the section opened), oldest first, started while the
      * click is handled (iOS allows the clipboard only then, ADR 144), then said in turn, as sync's copies are.
      */
-    copy: () => copyNow(d, (d.state.wakeLog ?? []).map((e) => wakeLine(e, d.timeOf)).join('\n'), WAKE_WORDS.copied, 'Copy the background wakes'),
+    copy: () =>
+      copyNow(
+        d,
+        (d.state.wakeLog ?? []).map((e) => wakeLine(e, d.timeOf)).join('\n'),
+        WAKE_WORDS.copied,
+        'Copy the background wakes',
+      ),
   };
 }

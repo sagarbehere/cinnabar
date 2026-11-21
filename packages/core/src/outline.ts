@@ -1,5 +1,13 @@
 // A view's outline: the structure of the tasks it lays out (ids, parents, order, depth), read without full rows.
-import { compileFilter, fromColumn, MATCH_ALL, quoteIdent, type DateField, type Filter, type Status } from '@cinnabar/filter';
+import {
+  compileFilter,
+  fromColumn,
+  MATCH_ALL,
+  quoteIdent,
+  type DateField,
+  type Filter,
+  type Status,
+} from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { decodeJson, tasksViewFor, textOrNull, withTasksView, type Schema, type TaskQuery } from './query';
@@ -47,8 +55,18 @@ const decodeOutlineRow = (r: Row): OutlineRow => ({
  * over a large account carries only what it shows from the worker to the page.
  */
 export async function queryOutlineMarked(
-  ctx: CoreContext, schema: Schema, filter: Filter, o: { grouping?: ListGrouping | undefined; sortFields?: readonly string[]; kept?: readonly string[]; owned?: readonly DateField[] } = {},
-): Promise<(OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SortValue[]; owned: boolean[] })[]> {
+  ctx: CoreContext,
+  schema: Schema,
+  filter: Filter,
+  o: {
+    grouping?: ListGrouping | undefined;
+    sortFields?: readonly string[];
+    kept?: readonly string[];
+    owned?: readonly DateField[];
+  } = {},
+): Promise<
+  (OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SortValue[]; owned: boolean[] })[]
+> {
   const { grouping, sortFields = [], kept = [], owned = [] } = o;
   // [VIEW-20] D116: whether each of `owned` is the task's own (not inherited), for the "At a time" section.
   const ownedColumns = owned.map((f, i) => `, (${quoteIdent(fromColumn(f))} = id) AS o${i}`).join('');

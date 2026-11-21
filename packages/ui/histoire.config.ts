@@ -12,7 +12,18 @@ export default defineConfig({
   vite: { plugins: [vue()] },
   theme: { title: `${APP_DISPLAY_NAME} components` },
   tree: {
-    groups: ['layout', 'navigation', 'list', 'rows', 'detail', 'editor', 'settings', 'pickers', 'feedback', 'basics'].map((id) => ({
+    groups: [
+      'layout',
+      'navigation',
+      'list',
+      'rows',
+      'detail',
+      'editor',
+      'settings',
+      'pickers',
+      'feedback',
+      'basics',
+    ].map((id) => ({
       id,
       title: id[0]!.toUpperCase() + id.slice(1),
     })),

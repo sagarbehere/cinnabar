@@ -2,7 +2,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { taskPropId } from '../../packages/core/src/ids';
 import { changeOption } from '../../packages/core/src/operations/task-lists';
 import { updateTask } from '../../packages/core/src/operations/tasks';
-import { optionId, propertyIdOf, readTask, storedRows, type TestCore, writtenElsewhere, runOp } from '../../packages/core/src/testing';
+import {
+  optionId,
+  propertyIdOf,
+  readTask,
+  storedRows,
+  type TestCore,
+  writtenElsewhere,
+  runOp,
+} from '../../packages/core/src/testing';
 import { twoWithTrip, type TwoReplicas } from './harness';
 
 // [DATA-40] A multi-select value as one row per chosen option (ADR 084 decision 6, ADR 087 decision 6),
@@ -16,7 +24,11 @@ async function twoWithTask() {
   const pair = await twoWithTrip((s) => ({ context: [optionId(s, 'context', 'Laptop')] }));
   sync = pair;
   const s = await pair.mac.schema();
-  const [laptop, phoneOpt, errand] = ['Laptop', 'Phone', 'Errand'].map((l) => optionId(s, 'context', l)) as [string, string, string];
+  const [laptop, phoneOpt, errand] = ['Laptop', 'Phone', 'Errand'].map((l) => optionId(s, 'context', l)) as [
+    string,
+    string,
+    string,
+  ];
   return { mac: pair.mac, phone: pair.phone, task: pair.task, laptop, phoneOpt, errand };
 }
 
@@ -35,10 +47,14 @@ describe('multi-select values under sync', () => {
   it('[AGENT-16] [DATA-40] the agent adds an option through update_task’s delta while the Mac removes another: both survive (ADR 129)', async () => {
     const { mac, phone: agent, task, laptop, phoneOpt } = await twoWithTask(); // the second replica stands for the agent's
     await sync.concurrently(async () => {
-      await runOp(agent, updateTask, { id: task, patch: { props: { context: { add: [phoneOpt] } }, tags: { add: ['calls'] } } });
+      await runOp(agent, updateTask, {
+        id: task,
+        patch: { props: { context: { add: [phoneOpt] } }, tags: { add: ['calls'] } },
+      });
       await runOp(mac, changeOption, { ids: [task], id: await propertyIdOf(mac, 'context'), remove: [laptop] });
     });
-    for (const t of [mac, agent]) expect(await readTask(t, task)).toMatchObject({ context: [phoneOpt], tags: expect.arrayContaining(['calls']) });
+    for (const t of [mac, agent])
+      expect(await readTask(t, task)).toMatchObject({ context: [phoneOpt], tags: expect.arrayContaining(['calls']) });
   });
 
   it('[DATA-40] two devices add different options at once: both are kept on both', async () => {
@@ -54,10 +70,16 @@ describe('multi-select values under sync', () => {
     const { mac, phone, task, phoneOpt, errand } = await twoWithTask();
     const p = (await mac.schema()).properties.find((x) => x.key === 'context')!;
     // As an older version writes it: the whole list in the task's `task_prop` row.
-    await writtenElsewhere(mac, 'task_prop', taskPropId(mac.ctx, task, p.id), { task_id: task, property_id: p.id, value: JSON.stringify([errand, phoneOpt]), isDeleted: 0 });
+    await writtenElsewhere(mac, 'task_prop', taskPropId(mac.ctx, task, p.id), {
+      task_id: task,
+      property_id: p.id,
+      value: JSON.stringify([errand, phoneOpt]),
+      isDeleted: 0,
+    });
     await sync.settled();
     await sync.maintainAll();
-    const rows = async (t: TestCore) => (await storedRows(t, 'task_option', { task_id: task })).map((r) => [r.id, r.option_id, r.isDeleted]);
+    const rows = async (t: TestCore) =>
+      (await storedRows(t, 'task_option', { task_id: task })).map((r) => [r.id, r.option_id, r.isDeleted]);
     expect(await rows(phone)).toEqual(await rows(mac));
     for (const t of [mac, phone]) {
       expect(await context(t, task)).toEqual([phoneOpt, errand]); // the list, in the property's order; Laptop gone

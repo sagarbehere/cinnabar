@@ -16,8 +16,14 @@ interface ViewRefs {
 }
 
 /** Rewrites every field reference in a filter, and with `sql`, every raw fragment. */
-export const mapFilterFields = (f: Filter, map: (field: string) => string, sql?: (fragment: string) => string): Filter =>
-  mapFilterLeaves(f, (l) => (isCondition(l) ? { ...l, field: map(l.field) } : isSql(l) && sql ? { sql: sql(l.sql) } : l));
+export const mapFilterFields = (
+  f: Filter,
+  map: (field: string) => string,
+  sql?: (fragment: string) => string,
+): Filter =>
+  mapFilterLeaves(f, (l) =>
+    isCondition(l) ? { ...l, field: map(l.field) } : isSql(l) && sql ? { sql: sql(l.sql) } : l,
+  );
 
 /** The filter's raw `sql` fragments. */
 const sqlFragments = (f: Filter): string[] => filterLeaves(f).flatMap((l) => (isSql(l) ? [l.sql] : []));
@@ -39,7 +45,8 @@ export function settingsFields(v: Omit<ViewRefs, 'filter'>): string[] {
 export const viewFields = (v: ViewRefs): string[] => [...filterFields(v.filter), ...settingsFields(v)];
 
 /** [PROP-08] Whether a view's raw SQL names `key` as a column. */
-export const sqlUsesKey = (v: Pick<ViewRefs, 'filter'>, key: string): boolean => sqlFragments(v.filter).some((s) => sqlNamesKey(s, key));
+export const sqlUsesKey = (v: Pick<ViewRefs, 'filter'>, key: string): boolean =>
+  sqlFragments(v.filter).some((s) => sqlNamesKey(s, key));
 
 /** [PROP-06] [PROP-11] Whether a view refers to `key`: as a field, or as a column of its raw SQL (ADR 069). */
 export const viewUsesKey = (v: ViewRefs, key: string): boolean => viewFields(v).includes(key) || sqlUsesKey(v, key);

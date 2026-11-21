@@ -2,7 +2,14 @@
 import { APP_DISPLAY_NAME } from './app-info';
 
 /** Why there is no database to use: the window shows only this. */
-export type FatalProblem = 'cannot-open' | 'needs-newer-version' | 'other-version-open' | 'held-elsewhere' | 'erasing-elsewhere' | 'erase-failed' | 'erase-unfinished';
+export type FatalProblem =
+  | 'cannot-open'
+  | 'needs-newer-version'
+  | 'other-version-open'
+  | 'held-elsewhere'
+  | 'erasing-elsewhere'
+  | 'erase-failed'
+  | 'erase-unfinished';
 
 export const FATAL_TEXT: Record<FatalProblem, string> = {
   'cannot-open': `${APP_DISPLAY_NAME} couldn’t open your data.`,
@@ -16,8 +23,13 @@ export const FATAL_TEXT: Record<FatalProblem, string> = {
 
 /** [UI-73] [CMD-53] Whether the message offers *Reload*: after an erase ended in this window, which let go of its database (D60, D62). */
 export const FATAL_RELOADS: Record<FatalProblem, boolean> = {
-  'cannot-open': false, 'needs-newer-version': false, 'other-version-open': false, 'held-elsewhere': false, 'erasing-elsewhere': false,
-  'erase-failed': true, 'erase-unfinished': true,
+  'cannot-open': false,
+  'needs-newer-version': false,
+  'other-version-open': false,
+  'held-elsewhere': false,
+  'erasing-elsewhere': false,
+  'erase-failed': true,
+  'erase-unfinished': true,
 };
 
 /** The banners: a storage error while running, and a browser that gives no lasting storage. */

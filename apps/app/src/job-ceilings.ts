@@ -15,7 +15,8 @@ export const JOB_CEILINGS = { queries: 75, rows: 90 } as const;
  * they are given, by name, each with its reason. Their queries go unjudged; the rows drawn after them still are.
  */
 export const QUERIES_GROW_WITH_INPUT: Readonly<Record<string, string>> = {
-  'data.import': 'reads what is stored of the file’s tasks, tags and values in chunks of 500 ids (B-85): about 57 queries for 10,000 tasks, before its refresh',
+  'data.import':
+    'reads what is stored of the file’s tasks, tags and values in chunks of 500 ids (B-85): about 57 queries for 10,000 tasks, before its refresh',
 };
 
 export interface JobCost {
@@ -29,7 +30,11 @@ export interface JobCost {
  * with a job that cost more than `ceilings`. Work outside the queue meanwhile is charged to the job: the ceilings
  * have room for it.
  */
-export function jobCosts(o: { ceilings: JobCost; frame: (then: () => void) => void; over: (name: string, cost: JobCost) => void }): {
+export function jobCosts(o: {
+  ceilings: JobCost;
+  frame: (then: () => void) => void;
+  over: (name: string, cost: JobCost) => void;
+}): {
   query: () => void;
   drew: (rows: number) => void;
   around: AroundJob;
@@ -42,10 +47,16 @@ export function jobCosts(o: { ceilings: JobCost; frame: (then: () => void) => vo
       return await job();
     } finally {
       const made = queries - from.queries;
-      o.frame(() => o.frame(() => {
-        const cost = { queries: made, rows: rows - from.rows };
-        if ((cost.queries > o.ceilings.queries && !Object.hasOwn(QUERIES_GROW_WITH_INPUT, name)) || cost.rows > o.ceilings.rows) o.over(name, cost);
-      }));
+      o.frame(() =>
+        o.frame(() => {
+          const cost = { queries: made, rows: rows - from.rows };
+          if (
+            (cost.queries > o.ceilings.queries && !Object.hasOwn(QUERIES_GROW_WITH_INPUT, name)) ||
+            cost.rows > o.ceilings.rows
+          )
+            o.over(name, cost);
+        }),
+      );
     }
   };
   return { query: () => void (queries += 1), drew: (n) => void (rows += n), around };

@@ -12,11 +12,15 @@ export interface CoreOperation {
 
 /** Every core operation, by its exported name, in file order then the module's. */
 export async function coreOperations(): Promise<CoreOperation[]> {
-  const files = globSync('packages/core/src/operations/*.ts', { cwd: REPO_ROOT }).filter((f) => !isTestCode(f)).sort();
+  const files = globSync('packages/core/src/operations/*.ts', { cwd: REPO_ROOT })
+    .filter((f) => !isTestCode(f))
+    .sort();
   const out: CoreOperation[] = [];
   for (const f of files) {
     const mod = (await import(join(REPO_ROOT, f))) as Record<string, unknown>;
-    for (const [name, value] of Object.entries(mod)) if (typeof value === 'function' && value.constructor.name === 'AsyncFunction') out.push({ name, source: String(value) });
+    for (const [name, value] of Object.entries(mod))
+      if (typeof value === 'function' && value.constructor.name === 'AsyncFunction')
+        out.push({ name, source: String(value) });
   }
   return out;
 }

@@ -20,12 +20,18 @@ const dialog = (page: Page) => page.getByRole('dialog');
 const hint = (page: Page) => page.getByText('on another device? Join that account from');
 
 test.describe('setting sync up', () => {
-  test('[UI-23] [SYNC-19] Sync this account: the relay, checked; the phrase with its warning and Copy; Esc goes back; then it syncs', async ({ keyboardOnlyEmpty: page, browserName }) => {
+  test('[UI-23] [SYNC-19] Sync this account: the relay, checked; the phrase with its warning and Copy; Esc goes back; then it syncs', async ({
+    keyboardOnlyEmpty: page,
+    browserName,
+  }) => {
     // Playwright's WebKit can't be granted the clipboard; Chromium can, so it checks what was copied.
     if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await expect(hint(page)).toBeVisible(); // nothing here yet, and no sync
     await openSyncSetup(page);
-    await expect(dialog(page).getByRole('radio', { name: /Sync this account/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(dialog(page).getByRole('radio', { name: /Sync this account/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
 
     await page.keyboard.press('Enter');
     const relay = dialog(page).getByRole('textbox', { name: 'Relay' });
@@ -42,7 +48,10 @@ test.describe('setting sync up', () => {
     await expect(dialog(page).getByRole('note')).toHaveText(/only way back to your data/);
     await page.keyboard.press(`${mod}+c`);
     await expect(toast(page)).toHaveText(/Recovery phrase copied\./);
-    if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe((await words.allTextContents()).map((w) => w.replace(/^\d+/, '')).join(' '));
+    if (browserName === 'chromium')
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        (await words.allTextContents()).map((w) => w.replace(/^\d+/, '')).join(' '),
+      );
     await page.keyboard.press('Escape'); // back to the relay, as typed
     await expect(relay).toHaveValue(RELAY);
     await page.keyboard.press('Enter');
@@ -50,9 +59,13 @@ test.describe('setting sync up', () => {
     await page.keyboard.press('Enter'); // Start syncing
 
     await expect(dialog(page)).toBeHidden(); // over Settings → Sync, which now shows the relay
-    await expect(settings(page).getByRole('button', { name: 'Sync', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(settings(page).getByRole('button', { name: 'Sync', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     await expect(settings(page).getByText(RELAY)).toBeVisible();
-    if (browserName === 'webkit') return test.info().annotations.push({ type: 'skipped after the reload', description: KEEPS_DATA });
+    if (browserName === 'webkit')
+      return test.info().annotations.push({ type: 'skipped after the reload', description: KEEPS_DATA });
     await queueIdle(page); // written before the reload (the device name's FLAKY, 014ac68)
     await page.reload(); // kept on this device
     await expect(page.getByRole('tree')).toBeFocused();
@@ -66,7 +79,9 @@ test.describe('setting sync up', () => {
     await expect(hint(page)).toBeHidden();
   });
 
-  test('[UI-23] the text copied from Add a device, pasted into either field, fills both: its words and its relay (the owner, 2026-11-02)', async ({ app: page }) => {
+  test('[UI-23] the text copied from Add a device, pasted into either field, fills both: its words and its relay (the owner, 2026-11-02)', async ({
+    app: page,
+  }) => {
     const relay = 'wss://sync.example.com';
     await openSyncSetup(page);
     await page.keyboard.press('ArrowDown');
@@ -84,7 +99,9 @@ test.describe('setting sync up', () => {
     }
   });
 
-  test('[UI-23] Scan the code: a code from Add a device fills the phrase and the relay, and Join stays the person’s click; a camera refused says so (ADR 171)', async ({ app: page }) => {
+  test('[UI-23] Scan the code: a code from Add a device fills the phrase and the relay, and Join stays the person’s click; a camera refused says so (ADR 171)', async ({
+    app: page,
+  }) => {
     const relay = 'wss://sync.example.com';
     // The camera, as the scanner sees it: a canvas showing the code another device's Add a device draws ([UI-80]).
     const camera = (dark: boolean[][] | null) => {
@@ -123,7 +140,12 @@ test.describe('setting sync up', () => {
     // The camera works but the read fails (the reader couldn't run): the scanner's own words, not the camera's (R-231).
     await page.evaluate(camera, qrModules(joinText(OTHER_ACCOUNT, relay)).dark);
     const getImageData = await page.evaluateHandle(() => CanvasRenderingContext2D.prototype.getImageData);
-    await page.evaluate(() => void (CanvasRenderingContext2D.prototype.getImageData = () => { throw new Error('the reader failed'); }));
+    await page.evaluate(
+      () =>
+        void (CanvasRenderingContext2D.prototype.getImageData = () => {
+          throw new Error('the reader failed');
+        }),
+    );
     await dialog(page).getByRole('button', { name: 'Scan the code' }).click();
     await expect(dialog(page).getByText(SCAN_FAILED)).toBeVisible();
     await page.evaluate((original) => void (CanvasRenderingContext2D.prototype.getImageData = original), getImageData);
@@ -135,9 +157,15 @@ test.describe('setting sync up', () => {
       canvas.width = canvas.height = 64;
       const stream = canvas.captureStream();
       (window as { scanStream?: MediaStream }).scanStream = stream;
-      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: () => Promise.resolve(stream) } });
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: { getUserMedia: () => Promise.resolve(stream) },
+      });
     };
-    const cameraLive = () => page.evaluate(() => (window as { scanStream?: MediaStream }).scanStream?.getTracks().some((t) => t.readyState === 'live'));
+    const cameraLive = () =>
+      page.evaluate(() =>
+        (window as { scanStream?: MediaStream }).scanStream?.getTracks().some((t) => t.readyState === 'live'),
+      );
     const picture = dialog(page).getByLabel('The camera’s picture');
     for (const leave of ['Escape', 'Cancel', 'Enter on Cancel'] as const) {
       await page.evaluate(blank);
@@ -161,7 +189,10 @@ test.describe('setting sync up', () => {
     }
   });
 
-  test('[UI-23] [SYNC-21] Join, on a device that holds a task: it says so, exports first, refuses words that aren’t a phrase, then replaces the account', async ({ keyboardOnlyEmpty: page, browserName }) => {
+  test('[UI-23] [SYNC-21] Join, on a device that holds a task: it says so, exports first, refuses words that aren’t a phrase, then replaces the account', async ({
+    keyboardOnlyEmpty: page,
+    browserName,
+  }) => {
     await page.keyboard.press(`${mod}+n`);
     await page.keyboard.type('Only on this device');
     await page.keyboard.press('Enter');
@@ -174,7 +205,9 @@ test.describe('setting sync up', () => {
     await page.keyboard.press('ArrowDown'); // the highlighted way is the one Enter takes
     await expect(dialog(page).getByRole('radio', { name: /Join an account/ })).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Enter');
-    await expect(dialog(page).getByRole('note')).toHaveText('This device holds 1 task. Joining replaces it with that account’s. Export it first to keep a copy.');
+    await expect(dialog(page).getByRole('note')).toHaveText(
+      'This device holds 1 task. Joining replaces it with that account’s. Export it first to keep a copy.',
+    );
     const download = page.waitForEvent('download');
     await page.keyboard.press(`${mod}+e`);
     expect((await download).suggestedFilename()).toMatch(/\.json$/);
@@ -184,11 +217,16 @@ test.describe('setting sync up', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.type(RELAY);
     await page.keyboard.press('Enter');
-    await expect(dialog(page).getByRole('alert')).toHaveText('That isn’t a recovery phrase: type its words as the other device shows them.');
+    await expect(dialog(page).getByRole('alert')).toHaveText(
+      'That isn’t a recovery phrase: type its words as the other device shows them.',
+    );
     const again = page.waitForEvent('download');
     await page.keyboard.press('Tab'); // to Export first: Enter presses the button with the focus, never Join and replace
     await expect(dialog(page).getByRole('button', { name: /Export first/ })).toBeFocused();
-    await expect(dialog(page).getByRole('button', { name: /Export first/ })).toHaveAttribute('title', `Export first (${mod === 'Meta' ? '⌘E' : 'Ctrl+E'})`); // the dialog's key, shown
+    await expect(dialog(page).getByRole('button', { name: /Export first/ })).toHaveAttribute(
+      'title',
+      `Export first (${mod === 'Meta' ? '⌘E' : 'Ctrl+E'})`,
+    ); // the dialog's key, shown
     await page.keyboard.press('Enter');
     await again;
     await expect(dialog(page).getByRole('heading', { name: 'Join an account' })).toBeVisible();
@@ -201,7 +239,8 @@ test.describe('setting sync up', () => {
     await expect(page.getByRole('tree')).toBeFocused();
     await expect(page.getByRole('treeitem', { name: /Only on this device/ })).toHaveCount(0);
     await expect(dialog(page)).toBeHidden();
-    if (browserName === 'webkit') return test.info().annotations.push({ type: 'skipped after the reload', description: KEEPS_DATA });
+    if (browserName === 'webkit')
+      return test.info().annotations.push({ type: 'skipped after the reload', description: KEEPS_DATA });
     await page.reload(); // the joined account is the one kept
     await expect(page.getByRole('tree')).toBeFocused();
     await expect(page.getByRole('treeitem', { name: /Only on this device/ })).toHaveCount(0);
@@ -211,7 +250,9 @@ test.describe('setting sync up', () => {
     await expect(page.getByRole('option', { name: /Set up sync/ })).toHaveCount(0); // its relay is set in it
   });
 
-  test('[UI-23] [SYNC-17] Join in a native app’s one-tab worker (no SharedWorker): the window reloads onto the joined account (B-74)', async ({ page }) => {
+  test('[UI-23] [SYNC-17] Join in a native app’s one-tab worker (no SharedWorker): the window reloads onto the joined account (B-74)', async ({
+    page,
+  }) => {
     await asInANativeApp(page);
     await openApp(page, { empty: true });
     await joinAccount(page, OTHER_ACCOUNT, RELAY);

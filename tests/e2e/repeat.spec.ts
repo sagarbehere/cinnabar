@@ -11,7 +11,9 @@ import { pickerSays, screenTitle, settings, toast } from './support/landmarks';
 const TASK = 'Call electrician about the inverter'; // do Sun 27 Sep, today
 const QUOTED = '“Call electrician about the…”'; // as a title is quoted (`quotedTitle`)
 
-test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it would do, Enter; then Skip this one and Remove repeat from the palette', async ({ app: page }) => {
+test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it would do, Enter; then Skip this one and Remove repeat from the palette', async ({
+  app: page,
+}) => {
   await page.keyboard.press(`${mod}+7`); // All tasks: the task stays in view as its date moves
   await expect(screenTitle(page)).toHaveText('All tasks');
   await row(page, TASK).click();
@@ -48,7 +50,9 @@ test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it woul
   await expect(toast(page)).toContainText('next Mon 12 Oct');
 });
 
-test('[UI-102] [CMD-28] the builder by keyboard: Custom… on what was typed, a day turned on in its row, Repeat; Esc goes back to the picker first', async ({ app: page }) => {
+test('[UI-102] [CMD-28] the builder by keyboard: Custom… on what was typed, a day turned on in its row, Repeat; Esc goes back to the picker first', async ({
+  app: page,
+}) => {
   await page.keyboard.press(`${mod}+7`);
   await row(page, TASK).click();
   await page.keyboard.press('r');
@@ -78,7 +82,9 @@ test('[UI-102] [CMD-28] the builder by keyboard: Custom… on what was typed, a 
   await expect(builder).toBeHidden();
 });
 
-test('@phone [UI-102] [UI-89] the builder by touch: it opens with no field focused; Custom…, a day tapped, Repeat', async ({ app: page }) => {
+test('@phone [UI-102] [UI-89] the builder by touch: it opens with no field focused; Custom…, a day tapped, Repeat', async ({
+  app: page,
+}) => {
   await row(page, 'Send invoice').tap();
   await palette(page, 'Repeat…');
   await page.getByRole('option', { name: 'Custom…' }).tap();
@@ -90,7 +96,9 @@ test('@phone [UI-102] [UI-89] the builder by touch: it opens with no field focus
   await expect(toast(page)).toContainText('Repeats every');
 });
 
-test('[UI-102] [UI-47] the builder’s Ends on calendar takes its own keys: PageDown a month on, Enter the day (review F1 of 11bf749)', async ({ app: page }) => {
+test('[UI-102] [UI-47] the builder’s Ends on calendar takes its own keys: PageDown a month on, Enter the day (review F1 of 11bf749)', async ({
+  app: page,
+}) => {
   await page.keyboard.press(`${mod}+7`);
   await row(page, TASK).click();
   await page.keyboard.press('r');
@@ -109,7 +117,9 @@ test('[UI-102] [UI-47] the builder’s Ends on calendar takes its own keys: Page
   await expect(builder.getByRole('textbox', { name: 'Repeat' })).toHaveValue('every day until 27 Oct 2027');
 });
 
-test('[UI-103] [UI-50] [CMD-58] the pane’s Repeat row opens the picker and says what comes next; the row’s menu skips; a done occurrence’s pane opens its series', async ({ app: page }) => {
+test('[UI-103] [UI-50] [CMD-58] the pane’s Repeat row opens the picker and says what comes next; the row’s menu skips; a done occurrence’s pane opens its series', async ({
+  app: page,
+}) => {
   await page.keyboard.press(`${mod}+7`); // All tasks
   await expect(screenTitle(page)).toHaveText('All tasks');
   await row(page, TASK).dblclick();
@@ -138,7 +148,9 @@ test('[UI-103] [UI-50] [CMD-58] the pane’s Repeat row opens the picker and say
   await expect(pane).toContainText('Next after this: Mon 19 Oct');
 });
 
-test('@phone [UI-103] [UI-84] [UI-89] the task’s screen: its Repeat row a tap target, its “⋯” with Skip this one and Remove repeat', async ({ app: page }) => {
+test('@phone [UI-103] [UI-84] [UI-89] the task’s screen: its Repeat row a tap target, its “⋯” with Skip this one and Remove repeat', async ({
+  app: page,
+}) => {
   await row(page, 'Send invoice').tap(); // [UI-84] its screen
   const screen = taskPane(page);
   await screen.getByRole('button', { name: 'Add repeat' }).tap();
@@ -148,12 +160,20 @@ test('@phone [UI-103] [UI-84] [UI-89] the task’s screen: its Repeat row a tap 
   await expect(screen.getByRole('button', { name: 'Every Mon' })).toBeVisible();
   await screen.getByRole('button', { name: 'Task actions' }).tap();
   const menu = page.getByRole('menu', { name: 'Task actions' });
-  await expect(menu.getByRole('menuitem')).toHaveText([/New subtask/, /Move to/, /Skip this one/, /Remove repeat/, /Delete task/]);
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    /New subtask/,
+    /Move to/,
+    /Skip this one/,
+    /Remove repeat/,
+    /Delete task/,
+  ]);
   await menu.getByRole('menuitem', { name: /Skip this one/ }).tap();
   await expect(toast(page)).toContainText('Skipped “Send invoice” · next');
 });
 
-test('[CMD-60] [UI-68] [UI-70] [CMD-44] typed with a new task: the line says the repeat and its date, a refused one blocks Enter; in its row, its tint removed removes it', async ({ app: page }) => {
+test('[CMD-60] [UI-68] [UI-70] [CMD-44] typed with a new task: the line says the repeat and its date, a refused one blocks Enter; in its row, its tint removed removes it', async ({
+  app: page,
+}) => {
   await page.keyboard.press(`${mod}+7`); // All tasks: the new task stays in view
   await expect(screenTitle(page)).toHaveText('All tasks');
   await page.keyboard.press(`${mod}+N`);
@@ -184,7 +204,9 @@ test('[CMD-60] [UI-68] [UI-70] [CMD-44] typed with a new task: the line says the
   expect(await storedTask(page, 'Water plants')).toMatchObject({ do: '2026-09-28' });
 });
 
-test('[CMD-60] [UI-68] [CMD-27] the line is worked out again where the row moves: Tab under a task with a due date repeats from it', async ({ app: page }) => {
+test('[CMD-60] [UI-68] [CMD-27] the line is worked out again where the row moves: Tab under a task with a due date repeats from it', async ({
+  app: page,
+}) => {
   await page.keyboard.press(`${mod}+7`); // All tasks
   await expect(screenTitle(page)).toHaveText('All tasks');
   await page.keyboard.press(`${mod}+N`);
@@ -199,7 +221,9 @@ test('[CMD-60] [UI-68] [CMD-27] the line is worked out again where the row moves
   await expect(summary).toHaveText('Creates “Collect receipts” · Due Fri 2 Oct · Repeats every Fri from due');
 });
 
-test('[UI-22] [DATA-62] [CMD-59] Workdays by keyboard: Sunday on, Friday off; a repeat typed on a weekday then follows them (ADR 210)', async ({ app: page }) => {
+test('[UI-22] [DATA-62] [CMD-59] Workdays by keyboard: Sunday on, Friday off; a repeat typed on a weekday then follows them (ADR 210)', async ({
+  app: page,
+}) => {
   await page.keyboard.press(`${mod}+,`);
   const screen = settings(page);
   const days = screen.getByRole('group', { name: 'Workdays' });

@@ -26,28 +26,42 @@ const props = defineProps<{
 const emit = defineEmits<{ 'show-code': []; 'toggle-words': []; close: []; copy: [] }>();
 /** [UI-88] D76: on the phone the sheet hosts the toasts its *Copy* makes, which would stand behind it. */
 const toasts = ref<HTMLElement>();
-useToastHost(() => toasts.value, () => props.phone === true);
+useToastHost(
+  () => toasts.value,
+  () => props.phone === true,
+);
 
-const TITLES: Record<AddDevicePage, string> = { warning: 'Add a device', code: 'Scan with your other device', words: 'Your recovery phrase' };
+const TITLES: Record<AddDevicePage, string> = {
+  warning: 'Add a device',
+  code: 'Scan with your other device',
+  words: 'Your recovery phrase',
+};
 const qr = computed(() => qrModules(props.text));
 
 const content = ref<{ $el: HTMLElement }>();
 const mainButton = ref<HTMLButtonElement>();
-watch(() => props.page, async () => {
-  await nextTick();
-  content.value?.$el.focus();
-}, { immediate: true });
+watch(
+  () => props.page,
+  async () => {
+    await nextTick();
+    content.value?.$el.focus();
+  },
+  { immediate: true },
+);
 
 /** Enter and the filled button: on to the code, or done. */
 const next = () => (props.page === 'warning' ? emit('show-code') : emit('close'));
 useKeymap({
-  layer: 'dialog', modal: true, inFields: true,
+  layer: 'dialog',
+  modal: true,
+  inFields: true,
   run: bindKeys(ADD_DEVICE_KEYS, {
     next: () => (enterRunsDefault(content.value?.$el, mainButton.value) ? next : undefined), // another button: its own Enter
     close: () => () => emit('close'),
     words: () => (props.page === 'warning' ? undefined : () => emit('toggle-words')),
     // ADR 149: while no text is selected (then it copies that, as anywhere); the copy starts in the key's handler, which a browser requires.
-    copy: () => (props.page === 'warning' || document.getSelection()?.isCollapsed === false ? undefined : () => emit('copy')),
+    copy: () =>
+      props.page === 'warning' || document.getSelection()?.isCollapsed === false ? undefined : () => emit('copy'),
   }),
 });
 
@@ -64,14 +78,30 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
   <DialogRoot :open="true">
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
-      <DialogContent ref="content" class="add-device-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus.prevent>
+      <DialogContent
+        ref="content"
+        class="add-device-dialog modal-dialog"
+        tabindex="-1"
+        @escape-key-down.prevent
+        @interact-outside.prevent
+        @open-auto-focus.prevent
+      >
         <div ref="toasts" class="add-device-toasts" />
         <DialogTitle class="modal-title">{{ TITLES[page] }}</DialogTitle>
-        <DialogDescription class="visually-hidden">A code holding this account’s recovery phrase and relay, for another device to join it.</DialogDescription>
+        <DialogDescription class="visually-hidden"
+          >A code holding this account’s recovery phrase and relay, for another device to join it.</DialogDescription
+        >
 
         <DialogNote v-if="page === 'warning'" tone="warn">{{ ADD_DEVICE_WARNING }}</DialogNote>
         <template v-else>
-          <svg v-if="page === 'code'" class="add-device-code" :viewBox="`0 0 ${qr.size} ${qr.size}`" role="img" aria-label="QR code with this account’s recovery phrase and relay" shape-rendering="crispEdges">
+          <svg
+            v-if="page === 'code'"
+            class="add-device-code"
+            :viewBox="`0 0 ${qr.size} ${qr.size}`"
+            role="img"
+            aria-label="QR code with this account’s recovery phrase and relay"
+            shape-rendering="crispEdges"
+          >
             <rect class="add-device-light" :width="qr.size" :height="qr.size" />
             <path class="add-device-dark" :d="qr.path" />
           </svg>
@@ -81,13 +111,45 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
 
         <div class="modal-actions">
           <template v-if="page === 'warning'">
-            <button type="button" class="button dialog-button" :title="withKey('Cancel', escape)" @click="emit('close')">Cancel <kbd v-if="escape">{{ escape }}</kbd></button>
-            <button ref="mainButton" type="button" class="button dialog-button button-primary" :title="withKey('Show the code', enter)" @click="next">Show the code <kbd v-if="enter">{{ enter }}</kbd></button>
+            <button
+              type="button"
+              class="button dialog-button"
+              :title="withKey('Cancel', escape)"
+              @click="emit('close')"
+            >
+              Cancel <kbd v-if="escape">{{ escape }}</kbd>
+            </button>
+            <button
+              ref="mainButton"
+              type="button"
+              class="button dialog-button button-primary"
+              :title="withKey('Show the code', enter)"
+              @click="next"
+            >
+              Show the code <kbd v-if="enter">{{ enter }}</kbd>
+            </button>
           </template>
           <template v-else>
-            <button type="button" class="button dialog-button modal-actions-left" :title="withKey(toggleLabel, wordsKey)" @click="emit('toggle-words')">{{ toggleLabel }} <kbd v-if="wordsKey">{{ wordsKey }}</kbd></button>
-            <button type="button" class="button dialog-button" :title="withKey('Copy', copyKey)" @click="emit('copy')">Copy <kbd v-if="copyKey">{{ copyKey }}</kbd></button>
-            <button ref="mainButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="next">Done <kbd v-if="enter">{{ enter }}</kbd></button>
+            <button
+              type="button"
+              class="button dialog-button modal-actions-left"
+              :title="withKey(toggleLabel, wordsKey)"
+              @click="emit('toggle-words')"
+            >
+              {{ toggleLabel }} <kbd v-if="wordsKey">{{ wordsKey }}</kbd>
+            </button>
+            <button type="button" class="button dialog-button" :title="withKey('Copy', copyKey)" @click="emit('copy')">
+              Copy <kbd v-if="copyKey">{{ copyKey }}</kbd>
+            </button>
+            <button
+              ref="mainButton"
+              type="button"
+              class="button dialog-button button-primary"
+              :title="withKey('Done', enter)"
+              @click="next"
+            >
+              Done <kbd v-if="enter">{{ enter }}</kbd>
+            </button>
           </template>
         </div>
       </DialogContent>
@@ -123,7 +185,6 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
   color: var(--mute);
   overflow-wrap: anywhere;
 }
-
 
 .add-device-toasts:has(.toast) {
   margin-bottom: 12px;

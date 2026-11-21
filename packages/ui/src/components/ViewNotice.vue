@@ -15,7 +15,14 @@ defineProps<{ message: string; icon: IconName; actions: readonly BareCommandId[]
     <Icon :name="icon" :size="15" class="icon" />
     <span class="message">{{ message }}</span>
     <span class="actions">
-      <CommandButton v-for="id in actions" :key="id" v-slot="{ label }" :command="id" class="action button button-small">{{ label }}</CommandButton>
+      <CommandButton
+        v-for="id in actions"
+        :key="id"
+        v-slot="{ label }"
+        :command="id"
+        class="action button button-small"
+        >{{ label }}</CommandButton
+      >
     </span>
   </div>
 </template>

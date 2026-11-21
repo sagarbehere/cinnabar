@@ -4,7 +4,9 @@ import { syncedChange } from './support/device';
 import { pickerOpen } from './support/entry';
 import { activeTitle, taskPane } from './support/rows';
 
-test('[PROP-27] [CMD-57] a date property’s picker takes a time with its date, the box shows it again, and the pane shows it', async ({ keyboardOnly: page }) => {
+test('[PROP-27] [CMD-57] a date property’s picker takes a time with its date, the box shows it again, and the pane shows it', async ({
+  keyboardOnly: page,
+}) => {
   await syncedChange(page, { property: 'waiting_on', values: { type: 'date' } }); // the fixture's text property, a date property now
   await page.keyboard.press('ArrowDown'); // the first task in Today (fixture date Sun 27 Sep 2026)
   await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);

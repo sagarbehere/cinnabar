@@ -18,7 +18,7 @@ interface Chunk {
 function chunksOf(png: Buffer): Chunk[] {
   if (!png.subarray(0, 8).equals(SIGNATURE)) throw new Error('not a PNG');
   const chunks: Chunk[] = [];
-  for (let at = 8; at < png.length; ) {
+  for (let at = 8; at < png.length;) {
     const length = png.readUInt32BE(at);
     chunks.push({ type: png.toString('latin1', at + 4, at + 8), data: png.subarray(at + 8, at + 8 + length) });
     at += 12 + length;
@@ -76,21 +76,25 @@ export function opaquePng(png: Buffer): Buffer {
   const [depth, colour, , , interlace] = header.subarray(8);
   if (colour === RGB) return png;
   if (depth !== 8 || colour !== RGBA || interlace !== 0) {
-    throw new Error(`only 8-bit RGBA PNGs, not interlaced (this one: depth ${depth}, colour type ${colour}, interlace ${interlace})`);
+    throw new Error(
+      `only 8-bit RGBA PNGs, not interlaced (this one: depth ${depth}, colour type ${colour}, interlace ${interlace})`,
+    );
   }
   const raw = inflateSync(Buffer.concat(chunks.filter((c) => c.type === 'IDAT').map((c) => c.data)));
   const out = Buffer.alloc(height * (width * 3 + 1));
   unfilter(raw, width, height, 4).forEach((row, y) => {
     const base = y * (width * 3 + 1); // its filter byte 0: none
     for (let x = 0; x < width; x++) {
-      if (row[x * 4 + 3] !== 0xff) throw new Error(`the pixel at ${x},${y} isn't opaque: flatten it over a colour first`);
+      if (row[x * 4 + 3] !== 0xff)
+        throw new Error(`the pixel at ${x},${y} isn't opaque: flatten it over a colour first`);
       row.copy(out, base + 1 + x * 3, x * 4, x * 4 + 3);
     }
   });
   const rgbHeader = Buffer.from(header);
   rgbHeader[9] = RGB;
   const colourBound = chunks.find((c) => ['PLTE', 'tRNS', 'sBIT'].includes(c.type));
-  if (colourBound) throw new Error(`a ${colourBound.type} chunk, whose meaning depends on the colour type: not carried to RGB`);
+  if (colourBound)
+    throw new Error(`a ${colourBound.type} chunk, whose meaning depends on the colour type: not carried to RGB`);
   const kept = chunks.filter((c) => c.type !== 'IHDR' && c.type !== 'IDAT' && c.type !== 'IEND');
   return Buffer.concat([
     SIGNATURE,

@@ -1,8 +1,27 @@
 // The sidebar, the list's header and the notice above it (ADR 112): what each shows of the views,
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
 import {
-  branchNoticeText, countsByDefault, offeredOf, showsCount, offersNewTask, touchFirst, branchStatusText, builtinViewId, groupByWords, groupingOf, jumpNumber, needsRepairText, sidebarOrder, taskCountText, viewBranch, viewProblems,
-  type CommandId, type CoreContext, type Schema, type View, type ViewLayout,
+  branchNoticeText,
+  countsByDefault,
+  offeredOf,
+  showsCount,
+  offersNewTask,
+  touchFirst,
+  branchStatusText,
+  builtinViewId,
+  groupByWords,
+  groupingOf,
+  jumpNumber,
+  needsRepairText,
+  sidebarOrder,
+  taskCountText,
+  viewBranch,
+  viewProblems,
+  type CommandId,
+  type CoreContext,
+  type Schema,
+  type View,
+  type ViewLayout,
 } from '@cinnabar/core';
 import { filterText, formatHeaderDate, type IconName } from '@cinnabar/ui/logic';
 import type { SchemaContext } from '@cinnabar/filter';
@@ -34,22 +53,38 @@ function sidebarOf(d: ChromeDeps, builtinKey: (id: string) => string | undefined
     const repairNote = (v: View) => (s ? viewProblems(s, v)[0] : undefined); // [PROP-12] why it needs repair, if it does
     const { builtin, sections } = d.sidebarViews.value; // [CMD-45] [VIEW-16] pinned views, built-ins included
     /** [VIEW-21] Its count, when the view shows it in the sidebar (its own choice, else core's default for it). */
-    const countOf = (v: View) => (showsCount(v.layout_opts, countsByDefault(d.core, v)) ? state.counts[v.id] : undefined);
+    const countOf = (v: View) =>
+      showsCount(v.layout_opts, countsByDefault(d.core, v)) ? state.counts[v.id] : undefined;
     const builtinEntry = (v: View) => {
       const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
-      return { id: v.id, name: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, count: countOf(v), keys: d.jumpKey(v.id), repairNote: repairNote(v) };
+      return {
+        id: v.id,
+        name: v.name,
+        icon: viewIcon(v.icon),
+        tone: style?.tone,
+        filled: style?.filled,
+        count: countOf(v),
+        keys: d.jumpKey(v.id),
+        repairNote: repairNote(v),
+      };
     };
     const entry = (v: View) => {
       const b = s ? viewBranch(s, v) : null; // [VIEW-17]
       return {
-        id: v.id, name: v.name, icon: viewIcon(v.icon), count: countOf(v),
+        id: v.id,
+        name: v.name,
+        icon: viewIcon(v.icon),
+        count: countOf(v),
         repairNote: repairNote(v),
-        ...(b?.state === 'done' || b?.state === 'trash' ? { finished: { state: b.state, text: branchStatusText({ state: b.state, title: b.title }) } } : {}),
+        ...(b?.state === 'done' || b?.state === 'trash'
+          ? { finished: { state: b.state, text: branchStatusText({ state: b.state, title: b.title }) } }
+          : {}),
         keys: d.jumpKey(v.id),
       };
     };
     return {
-      builtin: builtin.map(builtinEntry), groups: sections.map((x) => ({ id: x.group ?? 'saved', name: x.name, views: x.views.map(entry) })),
+      builtin: builtin.map(builtinEntry),
+      groups: sections.map((x) => ({ id: x.group ?? 'saved', name: x.name, views: x.views.map(entry) })),
       // The open view is marked unless the Trash or Help is in the list's place (R-69: worked out here, not in App.vue).
       activeId: state.screen === 'trash' || state.screen === 'help' ? null : state.viewId,
       screen: FOOTER_SCREENS.find((x) => x === state.screen) ?? null,
@@ -81,7 +116,10 @@ export function createChrome(d: ChromeDeps) {
     const message = branchNoticeText({ state: b.state, title: b.title });
     // R-134: which actions the notice offers, in its order ([VIEW-17]: a task gone forever leaves only Delete), as far as the
     // registry offers them now (Restore while the task is in the Trash, Unpin while the view is pinned): no command's rule again.
-    const ids = offeredOf(d.viewCommands(), b.state === 'gone' ? ['view.delete'] : ['view.restoreTask', 'view.unpin', 'view.delete']);
+    const ids = offeredOf(
+      d.viewCommands(),
+      b.state === 'gone' ? ['view.delete'] : ['view.restoreTask', 'view.unpin', 'view.delete'],
+    );
     const icon: IconName = b.state === 'done' ? 'check' : b.state === 'trash' ? 'trash' : 'blocked';
     return { message, icon, actions: ids }; // each a CommandButton, labelled by its command's title
   });
@@ -89,7 +127,11 @@ export function createChrome(d: ChromeDeps) {
   /** [UI-04] "12 tasks", the sidebar's count, or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */
   const countText = computed(() => {
     const total = state.counts[state.viewId]; // none for a view that needs repair: its (empty) list's count, no "of" ([PROP-18])
-    return total === undefined ? taskCountText(state.count) : state.quick?.applied ? taskCountText(state.count, total) : taskCountText(total);
+    return total === undefined
+      ? taskCountText(state.count)
+      : state.quick?.applied
+        ? taskCountText(state.count, total)
+        : taskCountText(total);
   });
 
   /**
@@ -101,7 +143,9 @@ export function createChrome(d: ChromeDeps) {
 
   /** [UI-04] The pill: the filter, or why the view needs repair; and the grouping, its own button (ADR 212's amendment, point 11). */
   const pillParts = (problem: string | undefined, v: View, schema: SchemaContext) =>
-    (problem === undefined ? { summary: filterText(v.filter, schema), grouping: groupByWords(groupingOf(v, schema), schema) ?? undefined } : { summary: needsRepairText(problem), grouping: undefined });
+    problem === undefined
+      ? { summary: filterText(v.filter, schema), grouping: groupByWords(groupingOf(v, schema), schema) ?? undefined }
+      : { summary: needsRepairText(problem), grouping: undefined };
   const header = computed(() => {
     const v = d.view.value;
     const s = d.schema.value;
@@ -111,7 +155,17 @@ export function createChrome(d: ChromeDeps) {
     const [date, count] = [formatHeaderDate(state.today), countText.value];
     const problem = viewProblems(s, v)[0];
     // [UI-24] ADR 193: the phone, which shows no pill, says a view needs repair in the date line's place (`problem`)
-    return { title: v.name, icon: viewIcon(v.icon), tone: style?.tone, filled: style?.filled, date, count, ...pillParts(problem, v, s.filter), problem: problem === undefined ? undefined : needsRepairText(problem), newTask: newTaskControl(v.id) };
+    return {
+      title: v.name,
+      icon: viewIcon(v.icon),
+      tone: style?.tone,
+      filled: style?.filled,
+      date,
+      count,
+      ...pillParts(problem, v, s.filter),
+      problem: problem === undefined ? undefined : needsRepairText(problem),
+      newTask: newTaskControl(v.id),
+    };
   });
 
   return { sidebar: sidebarOf(d, builtinKey), viewNotice, countText, header };

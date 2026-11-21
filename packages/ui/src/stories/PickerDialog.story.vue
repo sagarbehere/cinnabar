@@ -18,20 +18,66 @@ const tags: PickerItem[] = [
   { pick: { kind: 'tag', tag: 'vps' }, label: '#vps' },
 ];
 // [UI-102] The repeat picker: a phrase typed, the line saying what it would do; text that isn't a repeat, muted.
-const repeatRow = (q: string): PickerItem[] => (q.trim() ? [{ pick: { kind: 'repeat', phrase: q }, label: 'Every 2 weeks on Tue' }] : []);
-const repeatSaid = () => ({ lines: ['Every 2 weeks on Tue · Tue 29 Sep, Tue 13 Oct, Tue 27 Oct', 'Do date moves to Tue 29 Sep'], muted: false });
+const repeatRow = (q: string): PickerItem[] =>
+  q.trim() ? [{ pick: { kind: 'repeat', phrase: q }, label: 'Every 2 weeks on Tue' }] : [];
+const repeatSaid = () => ({
+  lines: ['Every 2 weeks on Tue · Tue 29 Sep, Tue 13 Oct, Tue 27 Oct', 'Do date moves to Tue 29 Sep'],
+  muted: false,
+});
 const notRepeat = () => ({ lines: ['Not a repeat: try “every mon” or Custom…'], muted: true });
 const setTheme = (theme: string) => document.documentElement.setAttribute('data-theme', theme);
 </script>
 
 <template>
   <Story title="PickerDialog" group="pickers">
-    <Variant title="date · light" :setup-app="() => setTheme('light')"><PickerDialog title="Do date" placeholder="tmrw, next fri, oct 5…" :items="items" :calendar="calendar" :time-box="{ opened: '09:30' }" /></Variant>
-    <Variant title="date · dark" :setup-app="() => setTheme('dark')"><PickerDialog title="Do date" placeholder="tmrw, next fri, oct 5…" :items="items" :calendar="calendar" :time-box="{ opened: '09:30' }" /></Variant>
-    <Variant title="tags (multi) · light" :setup-app="() => setTheme('light')"><PickerDialog title="Tags" placeholder="Add or remove tags" :items="tags" multi /></Variant>
-    <Variant title="tags (multi) · dark" :setup-app="() => setTheme('dark')"><PickerDialog title="Tags" placeholder="Add or remove tags" :items="tags" multi /></Variant>
-    <Variant title="repeat · typed · light" :setup-app="() => setTheme('light')"><PickerDialog title="Repeat “Water plants”" placeholder="every mon…" :items="[]" :search="repeatRow" :preview="repeatSaid" initial-query="every 2 weeks on tue" /></Variant>
-    <Variant title="repeat · typed · dark" :setup-app="() => setTheme('dark')"><PickerDialog title="Repeat “Water plants”" placeholder="every mon…" :items="[]" :search="repeatRow" :preview="repeatSaid" initial-query="every 2 weeks on tue" /></Variant>
-    <Variant title="repeat · not a repeat · light" :setup-app="() => setTheme('light')"><PickerDialog title="Repeat “Water plants”" placeholder="every mon…" :items="[]" :search="() => []" :preview="notRepeat" initial-query="whenever" /></Variant>
+    <Variant title="date · light" :setup-app="() => setTheme('light')"
+      ><PickerDialog
+        title="Do date"
+        placeholder="tmrw, next fri, oct 5…"
+        :items="items"
+        :calendar="calendar"
+        :time-box="{ opened: '09:30' }"
+    /></Variant>
+    <Variant title="date · dark" :setup-app="() => setTheme('dark')"
+      ><PickerDialog
+        title="Do date"
+        placeholder="tmrw, next fri, oct 5…"
+        :items="items"
+        :calendar="calendar"
+        :time-box="{ opened: '09:30' }"
+    /></Variant>
+    <Variant title="tags (multi) · light" :setup-app="() => setTheme('light')"
+      ><PickerDialog title="Tags" placeholder="Add or remove tags" :items="tags" multi
+    /></Variant>
+    <Variant title="tags (multi) · dark" :setup-app="() => setTheme('dark')"
+      ><PickerDialog title="Tags" placeholder="Add or remove tags" :items="tags" multi
+    /></Variant>
+    <Variant title="repeat · typed · light" :setup-app="() => setTheme('light')"
+      ><PickerDialog
+        title="Repeat “Water plants”"
+        placeholder="every mon…"
+        :items="[]"
+        :search="repeatRow"
+        :preview="repeatSaid"
+        initial-query="every 2 weeks on tue"
+    /></Variant>
+    <Variant title="repeat · typed · dark" :setup-app="() => setTheme('dark')"
+      ><PickerDialog
+        title="Repeat “Water plants”"
+        placeholder="every mon…"
+        :items="[]"
+        :search="repeatRow"
+        :preview="repeatSaid"
+        initial-query="every 2 weeks on tue"
+    /></Variant>
+    <Variant title="repeat · not a repeat · light" :setup-app="() => setTheme('light')"
+      ><PickerDialog
+        title="Repeat “Water plants”"
+        placeholder="every mon…"
+        :items="[]"
+        :search="() => []"
+        :preview="notRepeat"
+        initial-query="whenever"
+    /></Variant>
   </Story>
 </template>

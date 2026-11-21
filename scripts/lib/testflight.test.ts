@@ -3,26 +3,58 @@ import { IPA_DIR, altoolArgs, iosBuildArgs, theIpa, uploadKeys } from './testfli
 import { deployProblem } from './deploy-web';
 
 describe('ADR 207 unit 6: npm run testflight', () => {
-  const env = { APPLE_DEVELOPMENT_TEAM: 'TEAM123', APP_STORE_CONNECT_KEY_ID: 'KEY456', APP_STORE_CONNECT_ISSUER_ID: 'issuer-789' };
+  const env = {
+    APPLE_DEVELOPMENT_TEAM: 'TEAM123',
+    APP_STORE_CONNECT_KEY_ID: 'KEY456',
+    APP_STORE_CONNECT_ISSUER_ID: 'issuer-789',
+  };
 
   it('takes the team and the API key from the environment, and names each that is missing', () => {
     expect(uploadKeys(env)).toEqual({ team: 'TEAM123', keyId: 'KEY456', issuer: 'issuer-789' });
-    expect(uploadKeys({ ...env, APP_STORE_CONNECT_KEY_ID: ' ' })).toEqual({ problem: expect.stringMatching(/^Set APP_STORE_CONNECT_KEY_ID first/) });
-    expect(uploadKeys({})).toEqual({ problem: expect.stringContaining('APPLE_DEVELOPMENT_TEAM (the team id), APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID') });
+    expect(uploadKeys({ ...env, APP_STORE_CONNECT_KEY_ID: ' ' })).toEqual({
+      problem: expect.stringMatching(/^Set APP_STORE_CONNECT_KEY_ID first/),
+    });
+    expect(uploadKeys({})).toEqual({
+      problem: expect.stringContaining(
+        'APPLE_DEVELOPMENT_TEAM (the team id), APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID',
+      ),
+    });
   });
 
   it('builds for App Store Connect with the build-time config, and uploads the one IPA with the key', () => {
     const config = { bundle: { iOS: { bundleVersion: '12' } } };
-    expect(iosBuildArgs(config)).toEqual(['tauri', 'ios', 'build', '--export-method', 'app-store-connect', '--ci', '--config', JSON.stringify(config)]);
+    expect(iosBuildArgs(config)).toEqual([
+      'tauri',
+      'ios',
+      'build',
+      '--export-method',
+      'app-store-connect',
+      '--ci',
+      '--config',
+      JSON.stringify(config),
+    ]);
     expect(theIpa(['Cinnabar.ipa', 'ExportOptions.plist'])).toEqual({ ipa: `${IPA_DIR}/Cinnabar.ipa` });
     expect(theIpa(['ExportOptions.plist'])).toEqual({ problem: expect.stringContaining('found none') });
     expect(theIpa(['a.ipa', 'b.ipa'])).toEqual({ problem: expect.stringContaining('found a.ipa, b.ipa') });
     const keys = { team: 'TEAM123', keyId: 'KEY456', issuer: 'issuer-789' };
-    expect(altoolArgs('/x/Cinnabar.ipa', keys)).toEqual(['altool', '--upload-package', '/x/Cinnabar.ipa', '--api-key', 'KEY456', '--api-issuer', 'issuer-789', '--wait']);
+    expect(altoolArgs('/x/Cinnabar.ipa', keys)).toEqual([
+      'altool',
+      '--upload-package',
+      '/x/Cinnabar.ipa',
+      '--api-key',
+      'KEY456',
+      '--api-issuer',
+      'issuer-789',
+      '--wait',
+    ]);
   });
 
   it('refuses what a deploy refuses, naming the iOS app', () => {
-    expect(deployProblem({ branch: 'main', status: '', headPushed: false }, 'the iOS app')).toMatch(/HEAD isn’t pushed/);
-    expect(deployProblem({ branch: 'topic', status: '', headPushed: true }, 'the iOS app')).toMatch(/the iOS app is deployed from main only/);
+    expect(deployProblem({ branch: 'main', status: '', headPushed: false }, 'the iOS app')).toMatch(
+      /HEAD isn’t pushed/,
+    );
+    expect(deployProblem({ branch: 'topic', status: '', headPushed: true }, 'the iOS app')).toMatch(
+      /the iOS app is deployed from main only/,
+    );
   });
 });

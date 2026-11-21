@@ -41,7 +41,9 @@ const current = computed(() => props.tags.find((t) => t.tag === props.selected) 
 const draft = useDraft({ source: () => current.value?.tag ?? '', key: () => current.value?.tag });
 const target = computed(() => normalizeTag(draft.text.value));
 /** Renaming into another existing tag merges them. */
-const mergesInto = computed(() => (target.value !== current.value?.tag && props.tags.some((t) => t.tag === target.value) ? target.value : null));
+const mergesInto = computed(() =>
+  target.value !== current.value?.tag && props.tags.some((t) => t.tag === target.value) ? target.value : null,
+);
 const canRename = computed(() => target.value !== '' && target.value !== current.value?.tag);
 function rename() {
   if (current.value && canRename.value) emit('rename', current.value.tag, draft.text.value, mergesInto.value !== null);
@@ -52,7 +54,13 @@ function rename() {
   <div class="settings-tags">
     <SettingsList label="Tags" :selected="current?.tag ?? null">
       <p v-if="!tags.length" class="empty">No tags yet. Select a task and press # to add one.</p>
-      <SettingsItem v-for="t in tags" :key="t.tag" :active="t.tag === current?.tag" :data-tag="t.tag" @click="emit('select', t.tag)">
+      <SettingsItem
+        v-for="t in tags"
+        :key="t.tag"
+        :active="t.tag === current?.tag"
+        :data-tag="t.tag"
+        @click="emit('select', t.tag)"
+      >
         <span class="name">#{{ t.tag }}</span>
         <span class="count">{{ t.tasks }}</span>
       </SettingsItem>
@@ -62,7 +70,9 @@ function rename() {
       <h2 class="title panel-title">#{{ current.tag }}</h2>
       <div class="usage">
         {{ tagUsageText(current) }}
-        <CommandButton command="tag.show" label="Show tasks" class="button" :args="{ tag: current.tag }"><Icon name="search" :size="14" />Show tasks</CommandButton>
+        <CommandButton command="tag.show" label="Show tasks" class="button" :args="{ tag: current.tag }"
+          ><Icon name="search" :size="14" />Show tasks</CommandButton
+        >
       </div>
       <div>
         <div class="field-label">Used in views</div>
@@ -74,17 +84,36 @@ function rename() {
 
       <div class="boxes">
         <SettingsBox title="Rename" grow>
-          <p>On every task that has it, the Trash included. Views keep the old name<template v-if="views.length">: edit them afterwards</template>.</p>
+          <p>
+            On every task that has it, the Trash included. Views keep the old name<template v-if="views.length"
+              >: edit them afterwards</template
+            >.
+          </p>
           <form class="rename" @submit.prevent="rename">
             <span class="hash">#</span>
-            <input v-model="draft.text.value" class="field form-control" aria-label="New name" spellcheck="false" autocomplete="off" />
-            <button type="submit" class="button strong" :disabled="!canRename">{{ mergesInto ? `Merge into #${mergesInto}` : 'Rename' }}</button>
+            <input
+              v-model="draft.text.value"
+              class="field form-control"
+              aria-label="New name"
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button type="submit" class="button strong" :disabled="!canRename">
+              {{ mergesInto ? `Merge into #${mergesInto}` : 'Rename' }}
+            </button>
           </form>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
         </SettingsBox>
         <SettingsBox title="Delete tag">
           <p>Removes it from every task that has it, not the tasks. Can be undone.</p>
-          <template #action><ConfirmButton command="tag.delete" label="Delete…" :armed-label="deleteTagTitle(current.tag, current.tasks)" :subject="current.tag" :args="{ tag: current.tag }" /></template>
+          <template #action
+            ><ConfirmButton
+              command="tag.delete"
+              label="Delete…"
+              :armed-label="deleteTagTitle(current.tag, current.tasks)"
+              :subject="current.tag"
+              :args="{ tag: current.tag }"
+          /></template>
         </SettingsBox>
       </div>
     </SettingsPanel>
@@ -179,5 +208,4 @@ function rename() {
 .error {
   color: var(--red);
 }
-
 </style>

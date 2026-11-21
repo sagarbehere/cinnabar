@@ -6,7 +6,10 @@ import { createTestStore, memoryHistory } from './testing';
 async function backStore(o: { phone?: boolean; depth?: number } = {}) {
   const history = memoryHistory();
   for (let d = 1; d <= (o.depth ?? 0); d++) history.host.push(d); // entries a reload kept
-  const { store, core } = await createTestStore({ arrangement: { phone: () => o.phone ?? true, follow: () => undefined }, history: history.host });
+  const { store, core } = await createTestStore({
+    arrangement: { phone: () => o.phone ?? true, follow: () => undefined },
+    history: history.host,
+  });
   /** Lets the browser answer, the queue run what it posted, and the entries follow, as many turns as that takes. */
   const settle = async () => {
     for (let i = 0; i < 10; i++) {
@@ -181,7 +184,11 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect([store.state.settings.phoneScreen, history.depth()]).toEqual(['panel', 4]);
     await store.runControl('view.delete', { view }); // its Delete…
     await settle();
-    expect([store.state.settings.selectedViewId === view, store.state.settings.phoneScreen, history.depth()]).toEqual([false, 'section', 3]);
+    expect([store.state.settings.selectedViewId === view, store.state.settings.phoneScreen, history.depth()]).toEqual([
+      false,
+      'section',
+      3,
+    ]);
     await store.openSettings('tags');
     await settle();
     store.settings.tagActions.select('calls');
@@ -222,7 +229,10 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect(store.state.settings.phoneScreen).toBe('panel');
     await store.runControl('property.delete', { args: { id: property } });
     await settle();
-    expect([store.state.settings.selectedProperty === property, store.state.settings.phoneScreen]).toEqual([false, 'section']);
+    expect([store.state.settings.selectedProperty === property, store.state.settings.phoneScreen]).toEqual([
+      false,
+      'section',
+    ]);
   });
 
   it('[UI-74] [UI-87] ↑ ↓ move a Settings list’s selection on the phone only on the list’s own screen (review F3 of 8e79ece)', async () => {

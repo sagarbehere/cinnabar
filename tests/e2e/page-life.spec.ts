@@ -7,7 +7,9 @@ import { row, taskPane } from './support/rows';
 import { entryRow } from './support/entry';
 
 test.describe('the app hidden and shown', () => {
-  test('[UI-90] a field being typed in is saved when the app is hidden, as leaving it would; the field keeps the focus', async ({ app: page }) => {
+  test('[UI-90] a field being typed in is saved when the app is hidden, as leaving it would; the field keeps the focus', async ({
+    app: page,
+  }) => {
     await row(page, 'Send invoice').dblclick();
     const title = taskPane(page).getByRole('textbox', { name: 'Title' });
     await title.click();
@@ -27,9 +29,15 @@ test.describe('the app hidden and shown', () => {
 });
 
 test.describe('typed text kept while the app is hidden', () => {
-  test('[UI-90] a new task’s title being typed, and an open row edit, come back after the app was ended while hidden', async ({ app: page, browserName }) => {
+  test('[UI-90] a new task’s title being typed, and an open row edit, come back after the app was ended while hidden', async ({
+    app: page,
+    browserName,
+  }) => {
     // The phone's sheet shares the entry row's field (`TaskList.vue`'s `entryText`): this covers it; the iPhone is checked by hand (ADR 174 decision 5).
-    test.skip(browserName === 'webkit', 'Playwright’s WebKit gives the page no lasting storage, so a reload keeps nothing (as sync-setup.spec.ts)');
+    test.skip(
+      browserName === 'webkit',
+      'Playwright’s WebKit gives the page no lasting storage, so a reload keeps nothing (as sync-setup.spec.ts)',
+    );
     await page.keyboard.press('n');
     await expect(entryRow(page)).toBeFocused();
     await page.keyboard.type('Buy milk');

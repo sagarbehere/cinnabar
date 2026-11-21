@@ -8,9 +8,11 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'task.setNotes': 'the detail pane’s notes field (Space opens the pane, Tab reaches the field)',
   'task.setFlag': 'the panes’ Inbox and Someday menus; the palette’s "Inbox: yes / no / as parent" commands',
   'view.save': 'the view editor (⌘Enter)',
-  'group.create': 'Pin as view’s picker (in the palette): a name no group has offers "New group", which runs it, then pins (B-39)',
+  'group.create':
+    'Pin as view’s picker (in the palette): a name no group has offers "New group", which runs it, then pins (B-39)',
   'task.dropOnTask': 'dragging; by keyboard, Move to… (M), indent and outdent, ⌥↑ ⌥↓',
-  'task.dropOnGroup': 'dragging onto a group heading; by keyboard, P (or the property’s picker) sets the value (ADR 212)',
+  'task.dropOnGroup':
+    'dragging onto a group heading; by keyboard, P (or the property’s picker) sets the value (ADR 212)',
   'tag.rename': 'Settings → Tags',
   'tag.delete': 'Settings → Tags',
   'settings.setInherited': 'Settings → Properties, "Inherited by subtasks"',
@@ -31,14 +33,21 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'property.rename': 'Settings → Properties',
   'property.changeType': 'Settings → Properties',
   'property.delete': 'Settings → Properties',
-  'task.undoCompletion': 'a held row’s checkbox ([CMD-61]); ADR 204 decision 11’s stated exception: by keyboard, ⌘Z takes back the latest step only',
+  'task.undoCompletion':
+    'a held row’s checkbox ([CMD-61]); ADR 204 decision 11’s stated exception: by keyboard, ⌘Z takes back the latest step only',
 };
 
 describe('[CMD-06] every command is reachable by keyboard', () => {
   it('each has a key or a place in the palette, or is run by a screen named here; none is named that needn’t be', () => {
     const all = createDefaultRegistry().all();
     const keyless = all.filter((c) => !c.keys?.length && c.palette === false).map((c) => c.id as string);
-    expect(keyless.filter((id) => !(id in RUN_BY_A_SCREEN)), 'no key, not in the palette, and no screen named').toEqual([]);
-    expect(Object.keys(RUN_BY_A_SCREEN).filter((id) => !keyless.includes(id)), 'named, but it has a key or the palette lists it (or it is gone)').toEqual([]);
+    expect(
+      keyless.filter((id) => !(id in RUN_BY_A_SCREEN)),
+      'no key, not in the palette, and no screen named',
+    ).toEqual([]);
+    expect(
+      Object.keys(RUN_BY_A_SCREEN).filter((id) => !keyless.includes(id)),
+      'named, but it has a key or the palette lists it (or it is gone)',
+    ).toEqual([]);
   });
 });

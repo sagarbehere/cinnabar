@@ -14,7 +14,10 @@ const hosts = (text: string) => /useToastHost\(/.test(text);
 describe('toasts a sheet’s own controls make on the phone', () => {
   it('[UI-88] the check tells a modal with a Copy that hosts its toasts from one that doesn’t', () => {
     const modal = '<DialogContent><button @click="emit(\'copy\')">Copy</button></DialogContent>';
-    expect([isModal(modal) && copies(modal) && !hosts(modal), hosts(`${modal}\nuseToastHost(() => el)`)]).toEqual([true, true]);
+    expect([isModal(modal) && copies(modal) && !hosts(modal), hosts(`${modal}\nuseToastHost(() => el)`)]).toEqual([
+      true,
+      true,
+    ]);
     expect(isModal('<div><button @click="emit(\'copy\')" /></div>')).toBe(false); // not a modal: its toasts aren't covered
   });
 

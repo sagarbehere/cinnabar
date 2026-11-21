@@ -25,7 +25,11 @@ export function widthWatcher(changed: () => void): ResizeObserver {
 }
 
 /** A drawn row's measured height; a row not drawn (inside a hidden list) keeps the height it had, or its estimate. */
-export function rowHeight<E extends Element>(el: E, entry: ResizeObserverEntry | undefined, list: Virtualizer<HTMLElement, E>): number {
+export function rowHeight<E extends Element>(
+  el: E,
+  entry: ResizeObserverEntry | undefined,
+  list: Virtualizer<HTMLElement, E>,
+): number {
   if (isDrawn(el)) return measureElement(el, entry, list);
   const index = list.indexFromElement(el);
   return list.itemSizeCache.get(list.options.getItemKey(index)) ?? list.options.estimateSize(index);
@@ -35,14 +39,18 @@ export function rowHeight<E extends Element>(el: E, entry: ResizeObserverEntry |
  * R-261 [UI-87] The virtualizer's guesses at a row's height, taken from `next` (the tokens as drawn now): whether they
  * changed, so the heights measured before must go. The same sizes keep them: a list shown again (B-116) is where it was.
  */
-export function rowEstimates(estimated: { task: number; heading: number }, next: { task: number; heading: number }): boolean {
+export function rowEstimates(
+  estimated: { task: number; heading: number },
+  next: { task: number; heading: number },
+): boolean {
   if (estimated.task === next.task && estimated.heading === next.heading) return false;
   Object.assign(estimated, next);
   return true;
 }
 
 /** A length token in px, as drawn (`tokens.css`). */
-export const tokenPx = (name: string, el?: HTMLElement) => parseFloat(getComputedStyle(el ?? document.documentElement).getPropertyValue(name));
+export const tokenPx = (name: string, el?: HTMLElement) =>
+  parseFloat(getComputedStyle(el ?? document.documentElement).getPropertyValue(name));
 
 /** The virtualizer's first guess at a row's height, before it measures it: the tokens the rows are drawn with. */
 export const drawnEstimates = () => ({ task: tokenPx('--row-h'), heading: tokenPx('--heading-h') });

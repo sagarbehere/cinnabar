@@ -9,10 +9,16 @@ const builtin = [
   { id: 'today', name: 'Today', icon: 'star' as const, tone: 'star' as const, filled: true, count: 11 },
   { id: 'anytime', name: 'Anytime', icon: 'layers' as const, tone: 'anytime' as const },
 ];
-const groups = [{ id: 'saved', name: 'Saved views', views: [
-  { id: 'deadlines', name: 'Deadlines ≤ 7 days', icon: 'filter' as const, count: 4 },
-  { id: 'energy', name: 'High energy, < 1h', icon: 'filter' as const, count: 6 },
-] }];
+const groups = [
+  {
+    id: 'saved',
+    name: 'Saved views',
+    views: [
+      { id: 'deadlines', name: 'Deadlines ≤ 7 days', icon: 'filter' as const, count: 4 },
+      { id: 'energy', name: 'High energy, < 1h', icon: 'filter' as const, count: 6 },
+    ],
+  },
+];
 const drop = { targets: { inbox: true, today: true, anytime: true, deadlines: false, energy: true }, overId: 'today' };
 </script>
 
@@ -23,9 +29,19 @@ const drop = { targets: { inbox: true, today: true, anytime: true, deadlines: fa
         <div style="display: flex; height: 100%">
           <Sidebar :builtin="builtin" :groups="groups" active-id="today" :sync="LOCAL" platform="mac" :drop="drop" />
           <DragOverlay
-            :ghost="{ title: 'Call electrician about the inverter', chips: [{ kind: 'tag', text: '#calls', tone: 'accent' }], count: 1, x: 200, y: 110 }"
+            :ghost="{
+              title: 'Call electrician about the inverter',
+              chips: [{ kind: 'tag', text: '#calls', tone: 'accent' }],
+              count: 1,
+              x: 200,
+              y: 110,
+            }"
             :callout="{ text: 'do → Today', x: 264, y: 104 }"
-            :hint="[{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, { text: 'Esc cancels' }]"
+            :hint="[
+              { text: 'Drop on a view to make the task match it' },
+              { text: 'faded views can’t infer a value' },
+              { text: 'Esc cancels' },
+            ]"
           />
         </div>
       </ThemePair>
@@ -34,7 +50,12 @@ const drop = { targets: { inbox: true, today: true, anytime: true, deadlines: fa
       <ThemePair width="860px" height="200px">
         <DragOverlay
           :ghost="{ title: 'Headless Node client on VPS', chips: chips.sql, count: 2, x: 120, y: 40 }"
-          :hint="[{ text: 'Nest under' }, { text: '“iOS persistence test”', strong: true, joined: true }, { text: 'move left or right to change depth' }, { text: 'Esc cancels' }]"
+          :hint="[
+            { text: 'Nest under' },
+            { text: '“iOS persistence test”', strong: true, joined: true },
+            { text: 'move left or right to change depth' },
+            { text: 'Esc cancels' },
+          ]"
         />
       </ThemePair>
     </Variant>

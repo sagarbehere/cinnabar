@@ -22,26 +22,44 @@ async function tapBeside(page: Page, control: Locator, dx: number) {
   await page.touchscreen.tap(dx < 0 ? box.x + dx : box.x + box.width + dx, box.y + box.height / 2);
 }
 
-test('@phone [UI-24] [UI-87] "⋯" has the view’s menu in place of the header’s buttons; Back closes it, and its items act on the view', async ({ app: page }) => {
+test('@phone [UI-24] [UI-87] "⋯" has the view’s menu in place of the header’s buttons; Back closes it, and its items act on the view', async ({
+  app: page,
+}) => {
   await expect(title(page)).toHaveText('Today');
   await expect(more(page)).toHaveCount(1); // one view menu, at the top right
   await expect(page.getByRole('button', { name: /^Quick filter/ })).toHaveCount(0);
   await more(page).tap();
-  await expect(menu(page).getByRole('menuitem')).toHaveText([/Edit view…/, /Group by…/, /Quick filter/, /^Select$/, /^Collapse all/, /^Expand all/, /Reset view to default/, /Unpin from sidebar/, /Delete view/]); // nothing to undo yet
+  await expect(menu(page).getByRole('menuitem')).toHaveText([
+    /Edit view…/,
+    /Group by…/,
+    /Quick filter/,
+    /^Select$/,
+    /^Collapse all/,
+    /^Expand all/,
+    /Reset view to default/,
+    /Unpin from sidebar/,
+    /Delete view/,
+  ]); // nothing to undo yet
   await page.goBack(); // Back closes the menu first
   await expect(menu(page)).toBeHidden();
   await expect(title(page)).toHaveText('Today');
   await more(page).tap();
-  await menu(page).getByRole('menuitem', { name: /Edit view…/ }).tap();
+  await menu(page)
+    .getByRole('menuitem', { name: /Edit view…/ })
+    .tap();
   await expect(viewEditor(page)).toBeVisible(); // over the list
   await page.goBack();
   await expect(viewEditor(page)).toBeHidden();
   await more(page).tap();
-  await menu(page).getByRole('menuitem', { name: /Quick filter/ }).tap();
+  await menu(page)
+    .getByRole('menuitem', { name: /Quick filter/ })
+    .tap();
   await expect(page.getByRole('textbox', { name: 'Quick filter' })).toBeVisible();
 });
 
-test('@phone [UI-24] [UI-32] [UI-07] [CMD-15] a tap beside a row’s checkbox completes it, beside its chevron collapses it; then "⋯" has Undo', async ({ app: page }) => {
+test('@phone [UI-24] [UI-32] [UI-07] [CMD-15] a tap beside a row’s checkbox completes it, beside its chevron collapses it; then "⋯" has Undo', async ({
+  app: page,
+}) => {
   const parent = row(page, 'Evolu spike');
   await tapBeside(page, parent.getByRole('button', { name: 'Collapse' }), -14);
   await expect(parent).toHaveAttribute('aria-expanded', 'false');
@@ -59,7 +77,9 @@ test('@phone [UI-24] [UI-32] [UI-07] [CMD-15] a tap beside a row’s checkbox co
   await expect(menu(page).getByRole('menuitem', { name: /Redo/ })).toBeVisible();
 });
 
-test('@phone [UI-24] [UI-66] [UI-84] a tap on a row’s tag is the row’s: it opens the task’s screen, and the view stays', async ({ app: page }) => {
+test('@phone [UI-24] [UI-66] [UI-84] a tap on a row’s tag is the row’s: it opens the task’s screen, and the view stays', async ({
+  app: page,
+}) => {
   await row(page, 'Call electrician').getByText('#calls').tap();
   await expect(taskPane(page).getByRole('textbox', { name: 'Title' })).toHaveValue(/Call electrician/);
   await page.goBack();
@@ -72,34 +92,44 @@ test('@phone [UI-24] [UI-66] [UI-84] a tap on a row’s tag is the row’s: it o
  * checkbox's, and where the title starts; a row's chevron's area must end where its checkbox's may start, and the
  * checkbox's before the title (review F2 of 2e42b08).
  */
-const overlaps = (page: Page) => page.evaluate(() => {
-  const across = (el: Element) => {
-    const box = el.getBoundingClientRect();
-    const [before, own] = [getComputedStyle(el, '::before'), getComputedStyle(el)];
-    // placed from the padding box, inside the border; negative insets reach out
-    return { l: box.left + parseFloat(own.borderLeftWidth) + parseFloat(before.left), r: box.right - parseFloat(own.borderRightWidth) - parseFloat(before.right) };
-  };
-  return [...document.querySelectorAll('[role=treeitem]')].flatMap((row) => {
-    const chevron = row.querySelector('.chevron');
-    const check = row.querySelector('.checkbox');
-    const title = row.querySelector('.title');
-    if (!check || !title) return [];
-    const box = across(check);
-    const wrong = [box.r > title.getBoundingClientRect().left + 0.5 ? 'the checkbox’s area over the title' : null];
-    if (chevron) wrong.push(across(chevron).r > box.l + 0.5 ? 'the chevron’s area over the checkbox’s' : null);
-    return wrong.filter((w) => w !== null).map((w) => `${title.textContent?.trim()}: ${w}`);
+const overlaps = (page: Page) =>
+  page.evaluate(() => {
+    const across = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      const [before, own] = [getComputedStyle(el, '::before'), getComputedStyle(el)];
+      // placed from the padding box, inside the border; negative insets reach out
+      return {
+        l: box.left + parseFloat(own.borderLeftWidth) + parseFloat(before.left),
+        r: box.right - parseFloat(own.borderRightWidth) - parseFloat(before.right),
+      };
+    };
+    return [...document.querySelectorAll('[role=treeitem]')].flatMap((row) => {
+      const chevron = row.querySelector('.chevron');
+      const check = row.querySelector('.checkbox');
+      const title = row.querySelector('.title');
+      if (!check || !title) return [];
+      const box = across(check);
+      const wrong = [box.r > title.getBoundingClientRect().left + 0.5 ? 'the checkbox’s area over the title' : null];
+      if (chevron) wrong.push(across(chevron).r > box.l + 0.5 ? 'the chevron’s area over the checkbox’s' : null);
+      return wrong.filter((w) => w !== null).map((w) => `${title.textContent?.trim()}: ${w}`);
+    });
   });
-});
 
 // [UI-32] [UI-94] B-70: the bar's controls and every row's a finger's size, at the smallest text size and the largest.
-for (const size of [13, 24]) test(`@phone [UI-24] [UI-32] [UI-94] a view’s screen’s controls are a finger’s size at ${size}px`, async ({ app: page }) => {
-  await palette(page, 'Text size');
-  await page.keyboard.press(size === 13 ? 'Home' : 'End');
-  await page.keyboard.press('Enter');
-  await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
-  expect(await smallTargets(page, { within: '.view-header, [role=tree]', scroll: true })).toEqual({ small: [], unjudged: [] });
-  expect(await overlaps(page)).toEqual([]);
-});
+for (const size of [13, 24])
+  test(`@phone [UI-24] [UI-32] [UI-94] a view’s screen’s controls are a finger’s size at ${size}px`, async ({
+    app: page,
+  }) => {
+    await palette(page, 'Text size');
+    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
+    expect(await smallTargets(page, { within: '.view-header, [role=tree]', scroll: true })).toEqual({
+      small: [],
+      unjudged: [],
+    });
+    expect(await overlaps(page)).toEqual([]);
+  });
 
 test('@phone [UI-27] a deadline within the next 6 days shows as its weekday alone', async ({ app: page }) => {
   await expect(title(page)).toHaveText('Today');
@@ -109,7 +139,9 @@ test('@phone [UI-27] a deadline within the next 6 days shows as its weekday alon
 });
 
 // [UI-87] B-108: iOS's swipe from the right edge is the browser's forward; on the views screen it brings back the view left.
-test('@phone [UI-87] forward on the views screen brings back the view Back left, and it stays', async ({ app: page }) => {
+test('@phone [UI-87] forward on the views screen brings back the view Back left, and it stays', async ({
+  app: page,
+}) => {
   await expect(title(page)).toHaveText('Today');
   await page.goBack(); // the views screen
   await expect(page.getByRole('button', { name: /^Upcoming/ })).toBeVisible();
@@ -121,8 +153,12 @@ test('@phone [UI-87] forward on the views screen brings back the view Back left,
 });
 
 // [UI-76] [UI-24] B-110: on the phone the sidebar's footer is under the list, so a view's bar shows the sync status too.
-test('@phone [UI-76] [UI-24] a view’s bar shows the sync status beside “⋯”, a finger’s size; a tap opens Settings → Sync', async ({ app: page }) => {
-  const status = page.locator('.phone-head').getByRole('button', { name: 'Sync is off: this device keeps its data to itself.' });
+test('@phone [UI-76] [UI-24] a view’s bar shows the sync status beside “⋯”, a finger’s size; a tap opens Settings → Sync', async ({
+  app: page,
+}) => {
+  const status = page
+    .locator('.phone-head')
+    .getByRole('button', { name: 'Sync is off: this device keeps its data to itself.' });
   await expect(status).toBeVisible();
   expect(await smallTargets(page, { within: '.phone-head' })).toEqual({ small: [], unjudged: [] });
   await status.tap();
@@ -130,19 +166,30 @@ test('@phone [UI-76] [UI-24] a view’s bar shows the sync status beside “⋯�
   await expect(page.getByText('Sync is off', { exact: true })).toBeVisible();
 });
 
-test('@phone [UI-87] B-116: a view’s list shown again, by forward, by its link or by Back from a task’s screen, is where it was scrolled', async ({ app: page }) => {
+test('@phone [UI-87] B-116: a view’s list shown again, by forward, by its link or by Back from a task’s screen, is where it was scrolled', async ({
+  app: page,
+}) => {
   const scroller = page.locator('.scroller').filter({ has: page.getByRole('tree') });
   /** The scroll, and the first row in view with how far its top is above the list's. */
-  const place = () => scroller.evaluate((el) => {
-    const top = el.getBoundingClientRect().top;
-    const first = [...el.querySelectorAll<HTMLElement>('[role=treeitem]')].find((r) => r.getBoundingClientRect().bottom > top + 1);
-    return { scrolled: Math.round(el.scrollTop), first: first?.id, at: Math.round((first?.getBoundingClientRect().top ?? 0) - top) };
-  });
+  const place = () =>
+    scroller.evaluate((el) => {
+      const top = el.getBoundingClientRect().top;
+      const first = [...el.querySelectorAll<HTMLElement>('[role=treeitem]')].find(
+        (r) => r.getBoundingClientRect().bottom > top + 1,
+      );
+      return {
+        scrolled: Math.round(el.scrollTop),
+        first: first?.id,
+        at: Math.round((first?.getBoundingClientRect().top ?? 0) - top),
+      };
+    });
   /** A row wholly in view: a tap on it scrolls nothing. */
-  const inView = () => scroller.evaluate((el) => {
-    const top = el.getBoundingClientRect().top;
-    return [...el.querySelectorAll<HTMLElement>('[role=treeitem]')].find((r) => r.getBoundingClientRect().top >= top)!.id;
-  });
+  const inView = () =>
+    scroller.evaluate((el) => {
+      const top = el.getBoundingClientRect().top;
+      return [...el.querySelectorAll<HTMLElement>('[role=treeitem]')].find((r) => r.getBoundingClientRect().top >= top)!
+        .id;
+    });
   await scroller.evaluate((el) => (el.scrollTop = 200)); // mid-list, rows of wrapped titles and chips above
   await expect.poll(async () => (await place()).scrolled).toBe(200);
   const left = await place();
@@ -153,11 +200,16 @@ test('@phone [UI-87] B-116: a view’s list shown again, by forward, by its link
   await framesPass(page);
   expect(await place()).toEqual(left);
   await page.goBack();
-  await sidebar(page).getByRole('button', { name: /^Today/ }).tap(); // the view open, by its link
+  await sidebar(page)
+    .getByRole('button', { name: /^Today/ })
+    .tap(); // the view open, by its link
   await expect(page.getByRole('tree')).toBeVisible();
   await framesPass(page);
   expect(await place()).toEqual(left);
-  await page.locator(`#${await inView()}`).locator('.title').tap(); // its task's screen
+  await page
+    .locator(`#${await inView()}`)
+    .locator('.title')
+    .tap(); // its task's screen
   await expect(taskPane(page)).toBeVisible();
   await page.goBack();
   await expect(taskPane(page)).toBeHidden();

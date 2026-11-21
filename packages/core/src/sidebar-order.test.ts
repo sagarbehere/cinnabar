@@ -10,7 +10,11 @@ import { loadSidebarGroups, loadViews, seedNewAccount } from './views';
 async function view(t: TestCore, name: string, group: string | null = null, pinned = true): Promise<string> {
   const s = await t.schema();
   let id = '';
-  await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s, { name, filter: { all: [] }, sidebar_group_id: group, pinned })));
+  await inTx(
+    t.ctx,
+    async (tx) =>
+      void (id = await createView(tx, t.ctx, s, { name, filter: { all: [] }, sidebar_group_id: group, pinned })),
+  );
   return id;
 }
 async function group(t: TestCore, name: string): Promise<string> {
@@ -52,8 +56,21 @@ describe('[CMD-45] the sidebar’s order and ⌘1–9', () => {
     const home = await group(t, 'Home');
     await view(t, 'Errands', home);
     const s = await sidebar(t);
-    expect(s.names).toEqual(['Inbox', 'Today', 'Upcoming', 'Anytime', 'Someday', 'Logbook', 'All tasks', 'Errands', 'Loose']);
-    expect(s.order.sections.map((x) => [x.group, x.name])).toEqual([[home, 'Home'], [null, SAVED_VIEWS]]);
+    expect(s.names).toEqual([
+      'Inbox',
+      'Today',
+      'Upcoming',
+      'Anytime',
+      'Someday',
+      'Logbook',
+      'All tasks',
+      'Errands',
+      'Loose',
+    ]);
+    expect(s.order.sections.map((x) => [x.group, x.name])).toEqual([
+      [home, 'Home'],
+      [null, SAVED_VIEWS],
+    ]);
     expect(s.number(loose)).toBe(9);
   });
 

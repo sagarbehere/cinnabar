@@ -26,14 +26,16 @@ export default {
     },
     {
       name: 'app-takes-ui-logic-only',
-      comment: "The app's .ts modules take ui's logic from @cinnabar/ui/logic, never its root or a .vue file, which Vitest can't load (ADR 112); main.ts mounts App.vue.",
+      comment:
+        "The app's .ts modules take ui's logic from @cinnabar/ui/logic, never its root or a .vue file, which Vitest can't load (ADR 112); main.ts mounts App.vue.",
       severity: 'error',
       from: { path: '^apps/app/src/.+\\.ts$', pathNot: '^apps/app/src/main\\.ts$' },
       to: { path: '(^packages/ui/src/index\\.ts|\\.vue)$' },
     },
     {
       name: 'test-helpers-only-in-tests',
-      comment: "Core's test helpers and the app's test store are for test files only (ADR 112): test code (`TEST_CODE`, ADR 123); core's own modules may not either (R-99).",
+      comment:
+        "Core's test helpers and the app's test store are for test files only (ADR 112): test code (`TEST_CODE`, ADR 123); core's own modules may not either (R-99).",
       severity: 'error',
       from: { path: '^(apps|packages)/', pathNot: TEST_CODE_PATTERN },
       to: { path: '^(packages/core/src/testing|apps/app/src/state/testing)\\.ts$' },

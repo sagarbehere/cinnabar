@@ -3,9 +3,7 @@
   "identifier": "notifications",
   "description": "[UI-108] reminders with the OS's notification centre (ADR 200 decision 49; iOS, ADR 207 decision 3): only what the scheduler and the click use (tests/integration/tauri-permissions.test.ts)",
   "platforms": ["macOS", "iOS"],
-  "windows": [
-    "main"
-  ],
+  "windows": ["main"],
   "permissions": [
     "notifications:allow-is-permission-granted",
     "notifications:allow-request-permission",

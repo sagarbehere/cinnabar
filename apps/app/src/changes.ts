@@ -40,10 +40,14 @@ export function trackChanges(o: {
       throw e;
     }
   };
-  const showChanges = oneWaiting(o.post, async () => {
-    await o.maintenance();
-    await catchUp();
-  }, 'Show the changes');
+  const showChanges = oneWaiting(
+    o.post,
+    async () => {
+      await o.maintenance();
+      await catchUp();
+    },
+    'Show the changes',
+  );
   const changed = () => {
     count++;
     showChanges();

@@ -12,7 +12,11 @@ describe('Evolu 8.26’s DeleteDatabaseFiles in Node (review F4 of b12ced5)', ()
     const dir = testDir('node-delete');
     for (const f of ['acct.db', 'acct.db-journal', 'other.db']) writeFileSync(join(dir, f), 'x');
     expect((await remove(dir, 'acct')).ok).toBe(true);
-    expect(['acct.db', 'acct.db-journal', 'other.db'].map((f) => existsSync(join(dir, f)))).toEqual([false, false, true]);
+    expect(['acct.db', 'acct.db-journal', 'other.db'].map((f) => existsSync(join(dir, f)))).toEqual([
+      false,
+      false,
+      true,
+    ]);
     expect((await remove(dir, 'acct')).ok).toBe(true);
   });
 

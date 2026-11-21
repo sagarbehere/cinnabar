@@ -2,10 +2,43 @@
 // text and the rule rows, made once per opening. The component binds to it and the store reads it,
 // so nothing keeps a copy: whether there are changes ([UI-67]) and the draft as it would be saved
 // are worked out here.
-import { asChanged, groupingOf, NEW_VIEW, sameJson, showsCount, ruleActions, ruleFields, sortingOf, sortsSubtasks as sortSortsSubtasks, timesFirst, type Changed, type ChipsMode, type SortField, type DropAction, type DropRule, type GroupBy, type GroupOrder, type View, type ViewInput, type ViewPatch, type ViewRuleCheck, type ViewSort, savesRules, viewAsStored, viewShapeProblem } from '@cinnabar/core';
+import {
+  asChanged,
+  groupingOf,
+  NEW_VIEW,
+  sameJson,
+  showsCount,
+  ruleActions,
+  ruleFields,
+  sortingOf,
+  sortsSubtasks as sortSortsSubtasks,
+  timesFirst,
+  type Changed,
+  type ChipsMode,
+  type SortField,
+  type DropAction,
+  type DropRule,
+  type GroupBy,
+  type GroupOrder,
+  type View,
+  type ViewInput,
+  type ViewPatch,
+  type ViewRuleCheck,
+  type ViewSort,
+  savesRules,
+  viewAsStored,
+  viewShapeProblem,
+} from '@cinnabar/core';
 import { formatFilter, parseFilter, type Filter, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed, reactive } from 'vue';
-import { fromBuilder, newCondition, toBuilder, type BuilderCondition, type BuilderGroup, type BuilderModel } from './builder';
+import {
+  fromBuilder,
+  newCondition,
+  toBuilder,
+  type BuilderCondition,
+  type BuilderGroup,
+  type BuilderModel,
+} from './builder';
 import { filterTextProblem, groupingOfOption, ruleFromRow, ruleRow, type RuleRow } from './editor';
 
 /** [UI-21] How many of the matching tasks the live preview lists (it counts them all). */
@@ -25,7 +58,8 @@ export function previewRows<R extends { kind: string }>(rows: readonly R[]): R[]
   let heading: R | undefined;
   for (const r of rows) {
     if (!grouped && tasks === PREVIEW_ROWS) break;
-    if (r.kind !== 'task') { // a heading: a group's or the "At a time" section's
+    if (r.kind !== 'task') {
+      // a heading: a group's or the "At a time" section's
       heading = r;
       if (grouped) tasks = 0;
       continue;
@@ -59,18 +93,45 @@ export type EditorTab = 'builder' | 'text';
 export function draftOf(v: View | undefined, ctx: SchemaContext): ViewDraft {
   if (!v) {
     const n = NEW_VIEW;
-    return { name: '', filter: structuredClone(n.filter), sort: structuredClone(n.sort), group_by: n.group_by, hierarchy_mode: n.hierarchy_mode, drop_rules: [...n.drop_rules], pinned: n.pinned, chips: n.chips, chip_props: [...n.chip_props], layout_opts: { ...n.layout_opts } };
+    return {
+      name: '',
+      filter: structuredClone(n.filter),
+      sort: structuredClone(n.sort),
+      group_by: n.group_by,
+      hierarchy_mode: n.hierarchy_mode,
+      drop_rules: [...n.drop_rules],
+      pinned: n.pinned,
+      chips: n.chips,
+      chip_props: [...n.chip_props],
+      layout_opts: { ...n.layout_opts },
+    };
   }
   return {
-    name: v.name, filter: v.filter, sort: sortingOf(v), group_by: groupingOf(v, ctx), hierarchy_mode: v.hierarchy_mode, chips: v.chips, chip_props: [...v.chip_props],
-    drop_rules: v.drop_rules as DropRule[], pinned: v.pinned, layout_opts: { ...v.layout_opts },
+    name: v.name,
+    filter: v.filter,
+    sort: sortingOf(v),
+    group_by: groupingOf(v, ctx),
+    hierarchy_mode: v.hierarchy_mode,
+    chips: v.chips,
+    chip_props: [...v.chip_props],
+    drop_rules: v.drop_rules as DropRule[],
+    pinned: v.pinned,
+    layout_opts: { ...v.layout_opts },
   };
 }
 
 /** [UI-21] What Save of a new view sends: the draft's fields; core's write fills what they leave out (R-68, R-334). */
 export const toViewInput = (draft: ViewDraft): ViewInput => ({
-  name: draft.name, filter: draft.filter, sort: draft.sort, group_by: draft.group_by, hierarchy_mode: draft.hierarchy_mode, chips: draft.chips, chip_props: draft.chip_props,
-  drop_rules: draft.drop_rules, pinned: draft.pinned, layout_opts: draft.layout_opts,
+  name: draft.name,
+  filter: draft.filter,
+  sort: draft.sort,
+  group_by: draft.group_by,
+  hierarchy_mode: draft.hierarchy_mode,
+  chips: draft.chips,
+  chip_props: draft.chip_props,
+  drop_rules: draft.drop_rules,
+  pinned: draft.pinned,
+  layout_opts: draft.layout_opts,
 });
 
 /**
@@ -86,22 +147,30 @@ export function changedFields(opened: ViewDraft, draft: ViewDraft): Changed<View
 /** [UI-67] The fields the person changed since the editor opened, compared by value: Save's patch and the "Discard?" question alike (R-129). */
 function draftChanges(opened: ViewDraft, draft: ViewDraft): Partial<ViewDraft> {
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(draft) as (keyof ViewDraft)[]) if (!sameJson(draft[key], opened[key])) out[key] = draft[key];
+  for (const key of Object.keys(draft) as (keyof ViewDraft)[])
+    if (!sameJson(draft[key], opened[key])) out[key] = draft[key];
   return out as Partial<ViewDraft>;
 }
 
 /** [DROP-08] [UI-21] The draft as the view Save would store, for the rule checks: core's `viewAsStored` (R-334); unnamed yet, "this view". */
-export const draftAsView = (draft: ViewDraft, base: View | undefined): View => ({ ...viewAsStored(toViewInput(draft), base), name: draft.name || 'this view' });
+export const draftAsView = (draft: ViewDraft, base: View | undefined): View => ({
+  ...viewAsStored(toViewInput(draft), base),
+  name: draft.name || 'this view',
+});
 
 /** [UI-21] A line of the live preview: a group's heading (ADR 212's amendment, point 8), or a task. */
 export type PreviewRow =
   | { kind: 'heading'; key: string; title: string }
   | {
-    kind: 'task'; key: string; id: string; title: string; depth: number;
-    /** A context ancestor, shown dimmed, not a match ([UI-43]). */
-    context: boolean;
-    meta: string;
-  };
+      kind: 'task';
+      key: string;
+      id: string;
+      title: string;
+      depth: number;
+      /** A context ancestor, shown dimmed, not a match ([UI-43]). */
+      context: boolean;
+      meta: string;
+    };
 /** [UI-21] How many matching tasks the preview counts but doesn't list (a dimmed context row isn't a match, [UI-43]). */
 export const previewMore = (preview: { count: number; rows: readonly PreviewRow[] }): number =>
   Math.max(0, preview.count - preview.rows.filter((r) => r.kind === 'task' && !r.context).length);
@@ -138,10 +207,12 @@ function filterEdits(s: EditorState, ctx: Ctx) {
     s.builderError = r.ok ? null : { error: r.error, path: r.path };
     if (r.ok) s.draft.filter = r.filter;
   };
-  const edit = <A extends unknown[]>(change: (...args: A) => void) => (...args: A) => {
-    change(...args);
-    onBuilderChange();
-  };
+  const edit =
+    <A extends unknown[]>(change: (...args: A) => void) =>
+    (...args: A) => {
+      change(...args);
+      onBuilderChange();
+    };
   return {
     selectTab(next: EditorTab) {
       if (next === 'builder') {
@@ -163,8 +234,12 @@ function filterEdits(s: EditorState, ctx: Ctx) {
     setField: edit((c: BuilderCondition, field: string) => void Object.assign(c, newCondition(ctx(), field))),
     setOp: edit((c: BuilderCondition, op: Op) => void (c.op = op)),
     setValue: edit((c: BuilderCondition, value: string) => void (c.value = value)),
-    addCondition: edit((group?: BuilderGroup) => void (group ? group.items : s.builder.items).push(newCondition(ctx()))),
-    addGroup: edit(() => void s.builder.items.push({ kind: 'group', mode: 'any', items: [newCondition(ctx(), 'tags')] })),
+    addCondition: edit(
+      (group?: BuilderGroup) => void (group ? group.items : s.builder.items).push(newCondition(ctx())),
+    ),
+    addGroup: edit(
+      () => void s.builder.items.push({ kind: 'group', mode: 'any', items: [newCondition(ctx(), 'tags')] }),
+    ),
     removeItem: edit((i: number, group?: BuilderGroup) => void (group ? group.items : s.builder.items).splice(i, 1)),
   };
 }
@@ -174,7 +249,8 @@ function displayEdits(s: EditorState, ctx: Ctx, countByDefault: boolean) {
   const sortFields = (): SortField[] => (s.draft.sort.kind === 'fields' ? s.draft.sort.fields : []);
   /** [VIEW-11] "Sort subtasks too" (on unless turned off), kept across edits to the sort fields. */
   const sortsSubtasks = () => sortSortsSubtasks(s.draft.sort);
-  const setSorts = (fields: SortField[]) => void (s.draft.sort = { kind: 'fields', fields, ...(sortsSubtasks() ? {} : { subtasks: false as const }) });
+  const setSorts = (fields: SortField[]) =>
+    void (s.draft.sort = { kind: 'fields', fields, ...(sortsSubtasks() ? {} : { subtasks: false as const }) });
   return {
     sortFields: computed(sortFields),
     sortsSubtasks: computed(sortsSubtasks),
@@ -197,14 +273,17 @@ function displayEdits(s: EditorState, ctx: Ctx, countByDefault: boolean) {
       const next = fields.find((f) => !used.has(f.name));
       if (next) setSorts([...sortFields(), { field: next.name, dir: 'asc' }]);
     },
-    setSort: (i: number, patch: Partial<SortField>) => setSorts(sortFields().map((f, j) => (j === i ? { ...f, ...patch } : f))),
+    setSort: (i: number, patch: Partial<SortField>) =>
+      setSorts(sortFields().map((f, j) => (j === i ? { ...f, ...patch } : f))),
     removeSort(i: number) {
       const fields = sortFields().filter((_, j) => j !== i);
       if (fields.length) setSorts(fields);
       else s.draft.sort = { kind: 'manual' };
     },
-    setTimesFirst: (dir: SortField['dir'] | undefined) => void (s.draft.sort = dir ? { kind: 'manual', times: dir } : { kind: 'manual' }),
-    setSortsSubtasks: (on: boolean) => void (s.draft.sort = { kind: 'fields', fields: sortFields(), ...(on ? {} : { subtasks: false }) }),
+    setTimesFirst: (dir: SortField['dir'] | undefined) =>
+      void (s.draft.sort = dir ? { kind: 'manual', times: dir } : { kind: 'manual' }),
+    setSortsSubtasks: (on: boolean) =>
+      void (s.draft.sort = { kind: 'fields', fields: sortFields(), ...(on ? {} : { subtasks: false }) }),
     ...chipEdits(s),
   };
 }
@@ -258,7 +337,12 @@ function ruleEdits(s: EditorState, ctx: Ctx) {
  * the stored view's draft, when the editor opens on a view with a draft of its own; Save compares with it (ADR 126);
  * `o.countByDefault`: core's `countsByDefault` for the view (asked of core, a new view's too: the ui holds no default).
  */
-export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 'builder', o: { stored?: ViewDraft; countByDefault: boolean }) {
+export function createViewEditor(
+  initial: ViewDraft,
+  ctx: Ctx,
+  tab: EditorTab = 'builder',
+  o: { stored?: ViewDraft; countByDefault: boolean },
+) {
   const { stored = initial, countByDefault } = o;
   const s = openState(initial, ctx, tab);
   const openedRules = copy(initial.drop_rules);
@@ -268,7 +352,9 @@ export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 
   /** The draft with the rules as typed, once they all read (until then, as it opened). */
   const current = computed<ViewDraft>(() => ({
     ...s.draft,
-    drop_rules: parsedRules.value.every((p) => p.ok) ? parsedRules.value.map((p) => (p as { ok: true; rule: DropRule }).rule) : openedRules,
+    drop_rules: parsedRules.value.every((p) => p.ok)
+      ? parsedRules.value.map((p) => (p as { ok: true; rule: DropRule }).rule)
+      : openedRules,
   }));
   const openedDraft = copy(current.value); // as it opened, the rules as typed
   const openedText = s.text;
@@ -279,7 +365,13 @@ export function createViewEditor(initial: ViewDraft, ctx: Ctx, tab: EditorTab = 
     /** The draft as it opened: Save of an existing view sends only what differs from it (`changedFields`, ADR 126). */
     opened: copy(stored),
     /** [UI-67] Changed since it opened, including text, a Builder row or a rule that doesn't read yet. */
-    hasChanges: computed(() => Object.keys(draftChanges(openedDraft, current.value)).length > 0 || s.text !== openedText || s.builderError !== null || ruleError.value !== undefined),
+    hasChanges: computed(
+      () =>
+        Object.keys(draftChanges(openedDraft, current.value)).length > 0 ||
+        s.text !== openedText ||
+        s.builderError !== null ||
+        ruleError.value !== undefined,
+    ),
     filterError,
     ruleError,
     /** The draft as Save would store it; null while the filter or a rule doesn't read. */
@@ -299,5 +391,9 @@ export type ViewEditorSession = ReturnType<typeof createViewEditor>;
  */
 export function canSave(e: ViewEditorSession, check: RuleCheck | null): boolean {
   const draft = e.validDraft.value;
-  return viewShapeProblem({ name: e.state.draft.name }) === null && draft !== null && !(check?.blocking && savesRules(draftChanges(e.opened, draft)));
+  return (
+    viewShapeProblem({ name: e.state.draft.name }) === null &&
+    draft !== null &&
+    !(check?.blocking && savesRules(draftChanges(e.opened, draft)))
+  );
 }

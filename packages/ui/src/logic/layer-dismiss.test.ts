@@ -6,24 +6,45 @@ import { inCompletionList } from './press-outside';
 import { LIFT_CLICK_MS } from './timing';
 
 // An element as the check reads it: inside an open layer or not.
-const el = (inLayer: boolean) => ({ closest: (selector: string) => (inLayer && selector === '[data-dismissable-layer]' ? {} : null) });
+const el = (inLayer: boolean) => ({
+  closest: (selector: string) => (inLayer && selector === '[data-dismissable-layer]' ? {} : null),
+});
 type El = ReturnType<typeof el>;
 
 function host(inside?: (el: El) => boolean) {
   const win = new EventTarget();
   let next: { fn: () => void; ms: number } | null = null;
-  const timers = { set: (fn: () => void, ms: number) => ((next = { fn, ms }), next), clear: (h: unknown) => void (h === next && (next = null)) };
+  const timers = {
+    set: (fn: () => void, ms: number) => ((next = { fn, ms }), next),
+    clear: (h: unknown) => void (h === next && (next = null)),
+  };
   let closed = 0;
   const presses = dismissOnPressOutside<El>({ win, timers, close: () => void closed++, ...(inside ? { inside } : {}) });
   const stopped: number[] = [];
-  const down = (pointerId: number, inLayer = false): LayerPress<El> => ({ pointerId, target: el(inLayer), stopPropagation: () => void stopped.push(pointerId) });
+  const down = (pointerId: number, inLayer = false): LayerPress<El> => ({
+    pointerId,
+    target: el(inLayer),
+    stopPropagation: () => void stopped.push(pointerId),
+  });
   /** A window event of the pointer's: whether it went no further. */
   const send = (type: string, pointerId = 1) => {
     const e = Object.assign(new Event(type, { cancelable: true }), { pointerId });
     win.dispatchEvent(e);
     return { stopped: e.cancelBubble, prevented: e.defaultPrevented }; // the window's stand-in has no tree: stopped is what the row would see
   };
-  return { presses, down, send, stopped, closed: () => closed, fire: () => { const n = next; next = null; n?.fn(); }, pending: () => next?.ms ?? null };
+  return {
+    presses,
+    down,
+    send,
+    stopped,
+    closed: () => closed,
+    fire: () => {
+      const n = next;
+      next = null;
+      n?.fn();
+    },
+    pending: () => next?.ms ?? null,
+  };
 }
 
 describe('a press outside an open layer (B-107)', () => {
@@ -46,7 +67,7 @@ describe('a press outside an open layer (B-107)', () => {
     expect(h.send('click').stopped).toBe(false);
   });
 
-  it('[UI-25] B-118: what the owner names as inside (the sheet\'s completion list, outside every layer) is the layer\'s own too; the rest still only closes it', () => {
+  it("[UI-25] B-118: what the owner names as inside (the sheet's completion list, outside every layer) is the layer's own too; the rest still only closes it", () => {
     const list = { closest: (selector: string) => (selector === '.qe-list' ? {} : null) };
     const h = host(inCompletionList);
     h.presses.down({ pointerId: 1, target: list, stopPropagation: () => void h.stopped.push(1) });

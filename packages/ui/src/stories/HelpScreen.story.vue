@@ -9,7 +9,17 @@ import ShortcutsHelp from '../components/ShortcutsHelp.vue';
 import ThemePair from './ThemePair.vue';
 
 /** The property `P` sets, so the sheet lists `P` (ADR 108). */
-const priority: PropertyDef = { id: asPropId('p'), key: asPropKey('priority'), name: 'Priority', type: 'select', options: [], default_value: null, show_as_chip: true, inherited: false, order_key: 'a' };
+const priority: PropertyDef = {
+  id: asPropId('p'),
+  key: asPropKey('priority'),
+  name: 'Priority',
+  type: 'select',
+  options: [],
+  default_value: null,
+  show_as_chip: true,
+  inherited: false,
+  order_key: 'a',
+};
 const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [priority], pBinding: undefined });
 </script>
 
@@ -17,7 +27,9 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
   <Story title="HelpScreen" group="settings">
     <Variant title="filter syntax">
       <ThemePair width="1100px" height="900px">
-        <HelpScreen page="syntax" :removing-help="false"><FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" /></HelpScreen>
+        <HelpScreen page="syntax" :removing-help="false"
+          ><FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES"
+        /></HelpScreen>
       </ThemePair>
     </Variant>
     <Variant title="keyboard shortcuts">
@@ -27,7 +39,9 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     </Variant>
     <Variant title="creating tasks">
       <ThemePair width="1100px" height="1700px">
-        <HelpScreen page="creating" :removing-help="false"><CreatingTasksHelp today="2026-10-01" :week-start="1" time-format="24h" /></HelpScreen>
+        <HelpScreen page="creating" :removing-help="false"
+          ><CreatingTasksHelp today="2026-10-01" :week-start="1" time-format="24h"
+        /></HelpScreen>
       </ThemePair>
     </Variant>
     <!-- [UI-112] The Mac app's fourth page (D171). -->

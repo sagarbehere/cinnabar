@@ -34,24 +34,41 @@ function setUp(o: { taken?: boolean; relay?: string | null; paused?: boolean; pl
   const copied: string[] = [];
   const state = { wakeLog: null } as unknown as AppState;
   const wakes = createWakes({
-    shell, state, plan: o.plan ?? (async () => void plans.push('planned')),
-    enqueueOrThrow: async (job) => job(), post: (job) => void job(),
+    shell,
+    state,
+    plan: o.plan ?? (async () => void plans.push('planned')),
+    enqueueOrThrow: async (job) => job(),
+    post: (job) => void job(),
     sync: () => (o.relay === null ? null : { relay: o.relay ?? 'wss://sync.example.com', paused: o.paused ?? false }),
     watchSyncStatus: (listener) => {
       listeners.push(listener);
       listener({ state: 'syncing' });
       return () => void listeners.splice(listeners.indexOf(listener), 1);
     },
-    now: () => clock, timers: { set: (fn) => (timer = fn), clear: () => (timer = null) },
-    copy: async (text) => void copied.push(text), toast: (m) => void toasts.push(m), timeOf: (at) => `t${at}`,
+    now: () => clock,
+    timers: { set: (fn) => (timer = fn), clear: () => (timer = null) },
+    copy: async (text) => void copied.push(text),
+    toast: (m) => void toasts.push(m),
+    timeOf: (at) => `t${at}`,
   });
   const settle = () => new Promise((r) => setTimeout(r));
   return {
-    wakes, logged, done, plans, toasts, copied, state, settle, listeners,
+    wakes,
+    logged,
+    done,
+    plans,
+    toasts,
+    copied,
+    state,
+    settle,
+    listeners,
     advance: (ms: number) => void (clock += ms),
     status: (s: SyncStatus) => listeners.forEach((l) => l(s)),
     expireBudget: () => timer?.(),
-    wakeAgain: () => { pending = true; wake?.(); },
+    wakeAgain: () => {
+      pending = true;
+      wake?.();
+    },
     keep: (text: string) => void (kept = text),
   };
 }
@@ -65,7 +82,12 @@ describe('a background wake (ADR 208)', () => {
     t.advance(3140);
     t.status({ state: 'synced', upToDateSince: 4000 });
     await t.settle();
-    expect([t.logged, t.plans, t.done, t.listeners.length]).toEqual([['heard', 'synced 3.1', 'planned'], ['planned'], [true], 0]);
+    expect([t.logged, t.plans, t.done, t.listeners.length]).toEqual([
+      ['heard', 'synced 3.1', 'planned'],
+      ['planned'],
+      [true],
+      0,
+    ]);
   });
 
   it('[UI-108] with sync not up to date within the budget, it plans with what it has', async () => {
@@ -74,7 +96,12 @@ describe('a background wake (ADR 208)', () => {
     await t.settle();
     t.expireBudget();
     await t.settle();
-    expect([t.logged, t.plans, t.done, t.listeners.length]).toEqual([['heard', 'unsynced', 'planned'], ['planned'], [true], 0]);
+    expect([t.logged, t.plans, t.done, t.listeners.length]).toEqual([
+      ['heard', 'unsynced', 'planned'],
+      ['planned'],
+      [true],
+      0,
+    ]);
   });
 
   it('[UI-108] a device that doesn’t sync, or is paused, waits for nothing', async () => {
@@ -97,7 +124,12 @@ describe('a background wake (ADR 208)', () => {
   });
 
   it('[UI-113] a plan that fails is logged with its reason and iOS told, never thrown', async () => {
-    const t = setUp({ relay: null, plan: async () => { throw new Error('the OS refused'); } });
+    const t = setUp({
+      relay: null,
+      plan: async () => {
+        throw new Error('the OS refused');
+      },
+    });
     t.wakes.start();
     await t.settle();
     expect([t.logged, t.done]).toEqual([['heard', 'local', 'failed the OS refused'], [false]]);
@@ -114,9 +146,15 @@ describe('a background wake (ADR 208)', () => {
     t.keep(['{"at":1,"step":"asked"}', '{"at":2,"step":"woken"}'].join('\n'));
     expect(t.wakes.lines()).toEqual([]);
     await t.wakes.read();
-    expect(t.wakes.lines()).toEqual([`t2 · iOS woke ${APP_DISPLAY_NAME} in the background`, 't1 · Asked iOS for a background wake']);
+    expect(t.wakes.lines()).toEqual([
+      `t2 · iOS woke ${APP_DISPLAY_NAME} in the background`,
+      't1 · Asked iOS for a background wake',
+    ]);
     t.wakes.copy();
     await t.settle();
-    expect([t.copied[0]?.split('\n')[0], t.toasts]).toEqual(['t1 · Asked iOS for a background wake', [WAKE_WORDS.copied]]);
+    expect([t.copied[0]?.split('\n')[0], t.toasts]).toEqual([
+      't1 · Asked iOS for a background wake',
+      [WAKE_WORDS.copied],
+    ]);
   });
 });

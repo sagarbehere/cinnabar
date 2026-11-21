@@ -13,7 +13,8 @@ import { twoReplicas, type TwoReplicas } from './harness';
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
-const update = (t: TestCore, id: string, patch: TaskPatch) => inTx(t.ctx, (tx) => updateTasksTx(tx, t.ctx, [id], patch, []));
+const update = (t: TestCore, id: string, patch: TaskPatch) =>
+  inTx(t.ctx, (tx) => updateTasksTx(tx, t.ctx, [id], patch, []));
 /** The stored due group on a device, as core reads it. */
 const dueOn = async (t: TestCore, id: string) => {
   const [row] = await storedRows(t, 'task', { id });
@@ -22,7 +23,10 @@ const dueOn = async (t: TestCore, id: string) => {
 
 /** A task with a due date at 17:00 on the Mac, synced. */
 async function timedTask(): Promise<string> {
-  const id = await sync.mac.task({ title: 'Send invoice', due_date: '2026-11-09', due_time: '17:00' }, { asLeft: true });
+  const id = await sync.mac.task(
+    { title: 'Send invoice', due_date: '2026-11-09', due_time: '17:00' },
+    { asLeft: true },
+  );
   await sync.settled();
   return id;
 }
@@ -37,7 +41,10 @@ describe('a date’s group on two replicas (ADR 200)', () => {
     });
     const [mac, phone] = [await dueOn(sync.mac, id), await dueOn(sync.phone, id)];
     expect(mac.row).toEqual(phone.row);
-    expect([['2026-11-12', '17:00'], ['2026-11-09', '08:00']]).toContainEqual([mac.read.date, mac.read.time]);
+    expect([
+      ['2026-11-12', '17:00'],
+      ['2026-11-09', '08:00'],
+    ]).toContainEqual([mac.read.date, mac.read.time]);
     expect(instantFits(String(mac.row.due_at), String(mac.row.due_date), String(mac.row.due_time))).toBe(true);
   });
 
@@ -79,7 +86,10 @@ describe('a date’s group on two replicas (ADR 200)', () => {
     await sync.maintainAll();
     const [mac, phone] = [await dueOn(sync.mac, id), await dueOn(sync.phone, id)];
     expect(mac.row).toEqual(phone.row);
-    expect([['2026-11-09', '17:00'], ['2026-11-09', '08:00']]).toContainEqual([mac.read.date, mac.read.time]); // one writer's whole group
+    expect([
+      ['2026-11-09', '17:00'],
+      ['2026-11-09', '08:00'],
+    ]).toContainEqual([mac.read.date, mac.read.time]); // one writer's whole group
     expect(instantFits(String(mac.row.due_at), String(mac.row.due_date), String(mac.row.due_time))).toBe(true);
   });
 
@@ -93,7 +103,18 @@ describe('a date’s group on two replicas (ADR 200)', () => {
     // The phone's platform reads the zone's rules an hour differently (an older tzdata), and repairs the same group whole.
     const [phoneRow] = await storedRows(sync.phone, 'task', { id });
     const theirs = new Date(Date.parse(String((await dueOn(sync.mac, id)).row.due_at)) + 3_600_000).toISOString();
-    await writtenElsewhere(sync.phone, [{ table: 'task', id, values: { due_date: phoneRow!.due_date ?? null, due_time: phoneRow!.due_time ?? null, due_zone: phoneRow!.due_zone ?? null, due_at: theirs } }]);
+    await writtenElsewhere(sync.phone, [
+      {
+        table: 'task',
+        id,
+        values: {
+          due_date: phoneRow!.due_date ?? null,
+          due_time: phoneRow!.due_time ?? null,
+          due_zone: phoneRow!.due_zone ?? null,
+          due_at: theirs,
+        },
+      },
+    ]);
     sync.online('iphone');
     await sync.settled();
     const [mac, phone] = [await dueOn(sync.mac, id), await dueOn(sync.phone, id)];

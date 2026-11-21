@@ -10,17 +10,27 @@ describe('what is collapsed, per view, kept on this device (ADR 167, ADR 188)', 
     expect([isFolded(foldOf(folds, 'today'), 'a'), isFolded(foldOf(folds, 'today'), 'b')]).toEqual([true, false]);
     await keepFold(local, 'today', { all: 'collapsed' }, folds.before);
     await keepFold(local, 'today', { task: 'b', collapsed: false }, folds.before); // one opened: an exception
-    expect(await readLocal(local, VIEW_FOLDS)).toEqual({ today: { mode: 'collapsed', except: ['b'], groupMode: 'collapsed', groups: [] } });
+    expect(await readLocal(local, VIEW_FOLDS)).toEqual({
+      today: { mode: 'collapsed', except: ['b'], groupMode: 'collapsed', groups: [] },
+    });
     folds = await readFolds(local);
     expect(['a', 'b', 'c'].map((id) => isFolded(foldOf(folds, 'today'), id))).toEqual([true, false, true]);
     expect(isFolded(foldOf(folds, 'inbox'), 'a')).toBe(true); // another view still reads the old list
   });
 
   it('[DATA-13] a change is applied to what is kept, so another window’s change to the view, or another view, stays; nothing written when nothing changes', async () => {
-    const local = createMemoryLocalState({ viewFolds: { today: { mode: 'expanded', except: ['a'] }, inbox: { mode: 'collapsed', except: [], groupMode: 'collapsed', groups: [] } } });
+    const local = createMemoryLocalState({
+      viewFolds: {
+        today: { mode: 'expanded', except: ['a'] },
+        inbox: { mode: 'collapsed', except: [], groupMode: 'collapsed', groups: [] },
+      },
+    });
     const before = new Set<string>();
     await keepFold(local, 'today', { task: 'b', collapsed: true }, before); // this window never saw a collapsed
-    expect(await readLocal(local, VIEW_FOLDS)).toEqual({ today: { mode: 'expanded', except: ['a', 'b'], groupMode: 'expanded', groups: [] }, inbox: { mode: 'collapsed', except: [], groupMode: 'collapsed', groups: [] } });
+    expect(await readLocal(local, VIEW_FOLDS)).toEqual({
+      today: { mode: 'expanded', except: ['a', 'b'], groupMode: 'expanded', groups: [] },
+      inbox: { mode: 'collapsed', except: [], groupMode: 'collapsed', groups: [] },
+    });
     let writes = 0;
     local.onChange(() => (writes += 1));
     await keepFold(local, 'today', { task: 'a', collapsed: true }, before);
@@ -30,7 +40,9 @@ describe('what is collapsed, per view, kept on this device (ADR 167, ADR 188)', 
   });
 
   it('[DATA-13] a view’s entry that doesn’t read is that view’s alone: it reads as nothing kept, the others stay', async () => {
-    const local = createMemoryLocalState({ viewFolds: { today: { mode: 'sideways', except: [] }, inbox: { mode: 'collapsed', except: ['x'] }, all: 'a' } });
+    const local = createMemoryLocalState({
+      viewFolds: { today: { mode: 'sideways', except: [] }, inbox: { mode: 'collapsed', except: ['x'] }, all: 'a' },
+    });
     expect(await readLocal(local, VIEW_FOLDS)).toEqual({ inbox: { mode: 'collapsed', except: ['x'] } });
     expect(await readLocal(createMemoryLocalState({ viewFolds: ['a'] }), VIEW_FOLDS)).toBeUndefined();
   });
@@ -48,8 +60,16 @@ describe('what is collapsed, per view, kept on this device (ADR 167, ADR 188)', 
     expect(['2026-11-22', ''].map((g) => isGroupFolded(all, g))).toEqual([true, true]); // every group, the tasks too
     expect(isGroupFolded(changedFold(all, { group: '', folded: false }), '')).toBe(false); // one opened under it
     expect(changedFold(fold, { group: '', folded: true })).toBe(fold); // already so: the same fold, nothing written
-    for (const bad of [{ groupMode: 'sideways', groups: [] }, { groupMode: 'collapsed', groups: 'x' }, { groupMode: 'collapsed' }]) { // its groups' part only: open
-      const read = foldOf(await readFolds(createMemoryLocalState({ viewFolds: { v: { mode: 'collapsed', except: ['a'], ...bad } } })), 'v');
+    for (const bad of [
+      { groupMode: 'sideways', groups: [] },
+      { groupMode: 'collapsed', groups: 'x' },
+      { groupMode: 'collapsed' },
+    ]) {
+      // its groups' part only: open
+      const read = foldOf(
+        await readFolds(createMemoryLocalState({ viewFolds: { v: { mode: 'collapsed', except: ['a'], ...bad } } })),
+        'v',
+      );
       expect([isFolded(read, 'b'), isFolded(read, 'a'), isGroupFolded(read, 'g')]).toEqual([true, false, false]);
     }
   });

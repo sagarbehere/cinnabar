@@ -9,10 +9,16 @@ describe('generated files (R-91)', () => {
   beforeEach(() => void (dir = testDir('generated')));
 
   it('with check, a changed or missing file is stale and nothing is written; without, both are written', async () => {
-    const same = join(dir, 'same.md'), changed = join(dir, 'changed.md'), missing = join(dir, 'missing.md');
+    const same = join(dir, 'same.md'),
+      changed = join(dir, 'changed.md'),
+      missing = join(dir, 'missing.md');
     writeFileSync(same, 'a');
     writeFileSync(changed, 'old');
-    const artifacts = [{ path: same, render: () => 'a' }, { path: changed, render: () => 'new' }, { path: missing, render: async () => 'm' }];
+    const artifacts = [
+      { path: same, render: () => 'a' },
+      { path: changed, render: () => 'new' },
+      { path: missing, render: async () => 'm' },
+    ];
     expect(await regenerate(artifacts, { check: true })).toEqual({ written: [], stale: [changed, missing] });
     expect(readFileSync(changed, 'utf8')).toBe('old');
     expect(await regenerate(artifacts, { check: false })).toEqual({ written: [changed, missing], stale: [] });

@@ -11,8 +11,10 @@ export const ERASE_BOX = {
 
 /** [UI-93] The question *Erase…* asks; while this device syncs, it says where the account's tasks stay. */
 export function eraseQuestion(syncing: boolean): { message: string; detail: string[]; erase: string } {
-  const removed = 'Every task, view and setting on this device is removed, and it starts over with a new, empty account. This can’t be undone.';
-  const stays = 'Your tasks stay on your relay and your other devices; this device leaves that account. To join it again you need its recovery phrase.';
+  const removed =
+    'Every task, view and setting on this device is removed, and it starts over with a new, empty account. This can’t be undone.';
+  const stays =
+    'Your tasks stay on your relay and your other devices; this device leaves that account. To join it again you need its recovery phrase.';
   return { message: 'Erase this device’s data?', detail: syncing ? [removed, stays] : [removed], erase: 'Erase' };
 }
 

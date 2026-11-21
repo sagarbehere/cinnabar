@@ -7,7 +7,21 @@ import { isCode } from '../lib/paths';
 
 const SEVERITIES = ['blocker', 'should-fix', 'note'] as const;
 /** One kind per item of the reviewer's checklist (docs/reviews/commit-review.md), in its order. */
-export const KINDS = ['owner', 'layer', 'one-way', 'write', 'special-case', 'class', 'test', 'spec', 'leftover', 'guard', 'exception', 'guidance', 'per-row'] as const;
+export const KINDS = [
+  'owner',
+  'layer',
+  'one-way',
+  'write',
+  'special-case',
+  'class',
+  'test',
+  'spec',
+  'leftover',
+  'guard',
+  'exception',
+  'guidance',
+  'per-row',
+] as const;
 
 export interface Finding {
   id: string;
@@ -32,7 +46,8 @@ export function resultProblems(value: unknown): string[] {
   const r = value as Partial<ReviewResult> | null;
   if (!r || typeof r !== 'object') return ['the result is not a JSON object'];
   const problems: string[] = [];
-  if (typeof r.head !== 'string' || !/^[0-9a-f]{40}$/.test(r.head)) problems.push('head must be the full commit id the reviewer read (`git rev-parse HEAD`)');
+  if (typeof r.head !== 'string' || !/^[0-9a-f]{40}$/.test(r.head))
+    problems.push('head must be the full commit id the reviewer read (`git rev-parse HEAD`)');
   if (r.verdict !== 'clean' && r.verdict !== 'findings') problems.push('verdict must be "clean" or "findings"');
   if (typeof r.summary !== 'string' || !r.summary.trim()) problems.push('summary is missing');
   if (!Array.isArray(r.findings)) return [...problems, 'findings must be a list'];
@@ -44,7 +59,8 @@ export function resultProblems(value: unknown): string[] {
     if (typeof f?.finding !== 'string' || !f.finding.trim()) problems.push(`${at}: finding is missing`);
   });
   const blocking = r.findings.some((f) => f?.severity !== 'note');
-  if (r.verdict === 'clean' && blocking) problems.push('verdict is "clean" but there are blocker or should-fix findings');
+  if (r.verdict === 'clean' && blocking)
+    problems.push('verdict is "clean" but there are blocker or should-fix findings');
   return problems;
 }
 
@@ -58,12 +74,15 @@ export function recordProblems(result: unknown, head: string): string[] {
 
 /** [ADR 070] Why a result can't be recorded for `head`: it reviewed another commit. */
 export const headProblem = (reviewed: string, head: string): string | null =>
-  reviewed === head ? null : `the reviewer read ${reviewed.slice(0, 7)}, but HEAD is ${head.slice(0, 7)}: commit first, check \`git log\`, then review again.`;
+  reviewed === head
+    ? null
+    : `the reviewer read ${reviewed.slice(0, 7)}, but HEAD is ${head.slice(0, 7)}: commit first, check \`git log\`, then review again.`;
 
 /** `review-deferred: F2 — reason` lines of a commit message: finding id → reason. */
 export function deferrals(message: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const m of message.matchAll(/^review-deferred:\s*([\w-]+)\s*(?:—|-{1,2}|:)\s*(\S.*)$/gm)) out.set(m[1] as string, (m[2] as string).trim());
+  for (const m of message.matchAll(/^review-deferred:\s*([\w-]+)\s*(?:—|-{1,2}|:)\s*(\S.*)$/gm))
+    out.set(m[1] as string, (m[2] as string).trim());
   return out;
 }
 
@@ -84,7 +103,8 @@ export interface Gate {
 export function deferralProblem(reason: string, backlog: string): string | null {
   if (/^not a problem\b/i.test(reason)) return null;
   const named = [...reason.matchAll(/\bB-(\d+)\b/g)].map((m) => `B-${m[1]}`);
-  if (!named.length) return "names no docs/backlog.md entry (`B-nn: <reason>`), and isn't a disagreement (`not a problem because …`)";
+  if (!named.length)
+    return "names no docs/backlog.md entry (`B-nn: <reason>`), and isn't a disagreement (`not a problem because …`)";
   const missing = named.filter((b) => !backlog.includes(`**${b}**`));
   return missing.length ? `names ${missing.join(', ')}, which docs/backlog.md doesn't have` : null;
 }
@@ -106,24 +126,31 @@ export function coveringHeads(commits: readonly { sha: string; paths: readonly s
 }
 
 /** `review-fixed: F1` lines: findings a later commit that changes no product code fixed (a docs fix). */
-export const laterFixes = (messages: string): Set<string> => new Set([...messages.matchAll(/^review-fixed:\s*([\w-]+)\b/gm)].map((m) => m[1] as string));
+export const laterFixes = (messages: string): Set<string> =>
+  new Set([...messages.matchAll(/^review-fixed:\s*([\w-]+)\b/gm)].map((m) => m[1] as string));
 
 /** Why the push may not go ahead; empty when it may. Only product code needs a review (ADR 047). */
 export function gateProblems(g: Gate): string[] {
   if (!g.paths.some(isCode)) return [];
   if (!g.review) {
-    return ['this push changes product code and has no review of its exact diff. Run the reviewer (docs/reviews/commit-review.md), then `npm run -s review:record -- <result.json>`.'];
+    return [
+      'this push changes product code and has no review of its exact diff. Run the reviewer (docs/reviews/commit-review.md), then `npm run -s review:record -- <result.json>`.',
+    ];
   }
   const deferred = deferrals(g.messages);
   const fixed = laterFixes(g.laterMessages ?? '');
   const problems: string[] = [];
   for (const f of g.review.findings) {
     if (fixed.has(f.id) && f.severity !== 'blocker') continue;
-    if (f.severity === 'blocker') problems.push(`${f.id} is a blocker (${f.file}:${f.line}): fix it, or ask the owner.`);
+    if (f.severity === 'blocker')
+      problems.push(`${f.id} is a blocker (${f.file}:${f.line}): fix it, or ask the owner.`);
     else if (f.severity === 'should-fix') {
       const reason = deferred.get(f.id);
       const wrong = reason === undefined ? null : deferralProblem(reason, g.backlog);
-      if (reason === undefined) problems.push(`${f.id} (${f.file}:${f.line}) is neither fixed nor deferred: fix it and review again, or add it to docs/backlog.md and commit a line \`review-deferred: ${f.id} — B-nn: <reason>\` (an empty commit is fine).`);
+      if (reason === undefined)
+        problems.push(
+          `${f.id} (${f.file}:${f.line}) is neither fixed nor deferred: fix it and review again, or add it to docs/backlog.md and commit a line \`review-deferred: ${f.id} — B-nn: <reason>\` (an empty commit is fine).`,
+        );
       else if (wrong) problems.push(`${f.id}'s deferral ${wrong}.`);
     }
   }
@@ -142,11 +169,15 @@ export function pushedRanges(stdin: string, newBranchBase: () => string): { base
     .split('\n')
     .map((line) => line.trim().split(/\s+/))
     .filter((f) => f.length === 4 && !ZERO.test(f[1] as string))
-    .map(([, local, , remote]) => ({ base: ZERO.test(remote as string) ? newBranchBase() : (remote as string), head: local as string }));
+    .map(([, local, , remote]) => ({
+      base: ZERO.test(remote as string) ? newBranchBase() : (remote as string),
+      head: local as string,
+    }));
 }
 
 /**
  * [ADR 047] A push's base is where the local work left the remote's commit (`git merge-base`), the same base
  * review:record uses; when git finds none, the remote has commits this machine lacks, and this says what to do.
  */
-export const remoteAheadProblem = (remote: string): string => `the remote has commits this machine doesn't (${remote.slice(0, 7)}): git pull first, then review what is left to push.`;
+export const remoteAheadProblem = (remote: string): string =>
+  `the remote has commits this machine doesn't (${remote.slice(0, 7)}): git pull first, then review what is left to push.`;

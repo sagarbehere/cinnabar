@@ -3,7 +3,8 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-export const impactDir = (): string => process.env.TEST_IMPACT_DIR ?? join(homedir(), '.cache', 'cinnabar', 'test-impact');
+export const impactDir = (): string =>
+  process.env.TEST_IMPACT_DIR ?? join(homedir(), '.cache', 'cinnabar', 'test-impact');
 /** One JSON line per run of either tier (mechanism B). */
 export const runsLog = (): string => join(impactDir(), 'runs.jsonl');
 
@@ -18,7 +19,9 @@ export const fullRunOutputs = (sha: string) => {
     log: `verify-${short}.log`,
     /** A step's own output until its stage ends (steps side by side), then added to the log. */
     stepLog: (step: string) => `verify-${short}.${step.replaceAll(':', '-')}.log`,
-    e2eJson: `e2e-${short}.json`, visualJson: `visual-${short}.json`, traces: 'traces',
+    e2eJson: `e2e-${short}.json`,
+    visualJson: `visual-${short}.json`,
+    traces: 'traces',
   };
 };
 

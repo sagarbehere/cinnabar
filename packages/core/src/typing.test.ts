@@ -1,27 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { testCore, windowsLocalState } from './testing';
-import { KEPT_TYPING_DAYS, keepTyping, readKeptTyping, takeKeptTyping, TYPING, typingToRestore, type KeptTyping } from './typing';
+import {
+  KEPT_TYPING_DAYS,
+  keepTyping,
+  readKeptTyping,
+  takeKeptTyping,
+  TYPING,
+  typingToRestore,
+  type KeptTyping,
+} from './typing';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW_MS = Date.UTC(2026, 9, 31, 12);
 const at = (msAgo: number) => new Date(NOW_MS - msAgo).toISOString();
 const now = at(0);
-const entry: KeptTyping = { kind: 'entry', window: 'w1', view: 'v1', parent: null, place: 'last', text: 'Buy milk', at: at(DAY) };
+const entry: KeptTyping = {
+  kind: 'entry',
+  window: 'w1',
+  view: 'v1',
+  parent: null,
+  place: 'last',
+  text: 'Buy milk',
+  at: at(DAY),
+};
 const rename: KeptTyping = { kind: 'rename', window: 'w1', view: 'v1', task: 't1', text: 'Plan the trip', at: at(DAY) };
 const all = { now, viewExists: () => true, taskExists: () => true };
 describe('text kept while the app is hidden (ADR 175)', () => {
   it('[UI-90] [CMD-27] [CMD-29] reads what it wrote; anything else (another version’s, a cut-off write, empty text) reads as nothing kept, entry by entry', () => {
     expect(readKeptTyping(entry)).toEqual(entry);
     expect(readKeptTyping(rename)).toEqual(rename);
-    expect(readKeptTyping({ ...entry, parent: 'p1', place: { after: 't2' } })).toEqual({ ...entry, parent: 'p1', place: { after: 't2' } });
+    expect(readKeptTyping({ ...entry, parent: 'p1', place: { after: 't2' } })).toEqual({
+      ...entry,
+      parent: 'p1',
+      place: { after: 't2' },
+    });
     expect(readKeptTyping({ ...entry, place: 'first' })).toEqual({ ...entry, place: 'first' });
     expect(readKeptTyping({ ...entry, previous: 't3' })).toEqual({ ...entry, previous: 't3' }); // [CMD-27] B-170: the task Tab nests under
     for (const previous of ['', 7, null]) expect(readKeptTyping({ ...entry, previous })).toEqual(entry); // one that doesn't read: none, the text kept
     expect(readKeptTyping({ ...entry, group: 'o1' })).toEqual({ ...entry, group: 'o1' }); // [VIEW-18] B-166: its group
     expect(readKeptTyping({ ...entry, group: '' })).toEqual({ ...entry, group: '' }); // "No value"
     for (const group of [7, null]) expect(readKeptTyping({ ...entry, group })).toEqual(entry);
-    for (const bad of [null, 'Buy milk', { ...entry, text: '' }, { ...entry, kind: 'sheet' }, { ...rename, task: null }, { ...entry, at: 'yesterday' }, { ...entry, at: 5 }, { ...entry, view: '' }, { ...entry, parent: 3 }, { ...entry, window: '' }, { ...entry, place: undefined }, { ...entry, place: 'middle' }, { ...entry, place: { after: '' } }]) {
+    for (const bad of [
+      null,
+      'Buy milk',
+      { ...entry, text: '' },
+      { ...entry, kind: 'sheet' },
+      { ...rename, task: null },
+      { ...entry, at: 'yesterday' },
+      { ...entry, at: 5 },
+      { ...entry, view: '' },
+      { ...entry, parent: 3 },
+      { ...entry, window: '' },
+      { ...entry, place: undefined },
+      { ...entry, place: 'middle' },
+      { ...entry, place: { after: '' } },
+    ]) {
       expect(readKeptTyping(bad)).toBeUndefined();
     }
     expect(TYPING.read([entry, { ...entry, text: '' }, rename])).toEqual([entry, rename]);
@@ -73,4 +107,3 @@ describe('text kept while the app is hidden (ADR 175)', () => {
     expect(await both(windowsLocalState({}, { unlocked: true }))).not.toEqual(['A']); // without the lock, one write is lost: B's comes back, or A's goes
   });
 });
-

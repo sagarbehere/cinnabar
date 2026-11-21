@@ -23,7 +23,10 @@ const props = defineProps<{
 
 const { run, dangerOf } = useCommand();
 const armed = ref(false);
-watch(() => props.subject, () => (armed.value = false));
+watch(
+  () => props.subject,
+  () => (armed.value = false),
+);
 
 function click() {
   if (!armed.value) {
@@ -39,7 +42,14 @@ function click() {
 </script>
 
 <template>
-  <button type="button" class="button" :class="[dangerOf(command) ? 'confirm-danger' : 'confirm-plain', { 'confirm-armed': armed }]" @click="click">{{ armed ? armedLabel : label }}</button>
+  <button
+    type="button"
+    class="button"
+    :class="[dangerOf(command) ? 'confirm-danger' : 'confirm-plain', { 'confirm-armed': armed }]"
+    @click="click"
+  >
+    {{ armed ? armedLabel : label }}
+  </button>
 </template>
 
 <style scoped>

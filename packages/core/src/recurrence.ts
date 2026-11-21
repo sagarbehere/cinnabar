@@ -1,6 +1,13 @@
 // [DATA-51] [DATA-53] A task's repeat as stored (ADR 200 decision 19): `recurrence`, a whole JSON value, and
 // `repeat_done`, read tolerantly, as every stored value is (§4 rule 3): what doesn't read is "can't be read" or 0.
-import { DATE_FIELD_OF_WORD, isDateWord, isRecord, type DateField, type DateWord, type IsoDate } from '@cinnabar/filter';
+import {
+  DATE_FIELD_OF_WORD,
+  isDateWord,
+  isRecord,
+  type DateField,
+  type DateWord,
+  type IsoDate,
+} from '@cinnabar/filter';
 import { parsedJson } from './json';
 import { readRule, writeRule, type RepeatRule } from './repeat-rule';
 import { statusOf } from './status';
@@ -58,13 +65,16 @@ export interface SeriesMove {
 export const NO_REPEAT = { recurrence: null, repeat_done: null } as const;
 
 /** [DATA-51] A repeat as `recurrence` stores it, the one writer of the whole value (ADR 200 decision 19; set by [DATA-53]). */
-export const storedRecurrence = (repeat: StoredRepeat): string => recurrenceText(writeRule(repeat.rule), repeat.from, repeat.anchor);
+export const storedRecurrence = (repeat: StoredRepeat): string =>
+  recurrenceText(writeRule(repeat.rule), repeat.from, repeat.anchor);
 
 /** [DATA-51] The stored shape of `recurrence` around a rule's text, read or not (a test writes what another device might, R-419). */
-export const recurrenceText = (rule: string, from: string, anchor: string): string => JSON.stringify({ v: 1, rule, from, anchor });
+export const recurrenceText = (rule: string, from: string, anchor: string): string =>
+  JSON.stringify({ v: 1, rule, from, anchor });
 
 /** [DATA-51] Whether a stored count reads: an integer from 0 to the largest safe one (tasks_v reads it so too, R-410). */
-const isCount = (stored: unknown): stored is number => typeof stored === 'number' && Number.isSafeInteger(stored) && stored >= 0;
+const isCount = (stored: unknown): stored is number =>
+  typeof stored === 'number' && Number.isSafeInteger(stored) && stored >= 0;
 
 /** [DATA-51] The occurrences a series has completed or skipped, as stored: 0 unless it reads. */
 export const repeatDoneOf = (stored: unknown): number => (isCount(stored) ? stored : 0);
@@ -76,6 +86,7 @@ export const repeatDoneOf = (stored: unknown): number => (isCount(stored) ? stor
 export function repeatProblems(row: { recurrence?: unknown; repeat_done?: unknown }): string[] {
   const out: string[] = [];
   if (readRecurrence(row.recurrence ?? null) === 'unreadable') out.push('Its repeat can’t be read.');
-  if (row.repeat_done != null && !isCount(row.repeat_done)) out.push('Its count of repeats isn’t a whole number of 0 or more.');
+  if (row.repeat_done != null && !isCount(row.repeat_done))
+    out.push('Its count of repeats isn’t a whole number of 0 or more.');
   return out;
 }

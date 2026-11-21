@@ -2,7 +2,6 @@ import { readTask } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { createTestStore, jumpTo } from './testing';
 
-
 const TASKS = [{ title: 'Plan trip', tags: ['travel'] }, { title: 'Call mum' }];
 /** All tasks (the Inbox leaves out tagged tasks), with "Plan trip" tagged #travel and "Call mum". */
 async function allTasks(options: { answersLater?: boolean } = {}) {
@@ -30,11 +29,20 @@ describe('the quick filter (ADR 112)', () => {
     await store.run('view.quickFilter');
     await store.quick.type('#travel');
     expect(titles()).toEqual(['Plan trip']);
-    expect(store.state.quick).toMatchObject({ applied: { field: 'tags', op: 'contains', value: 'travel' }, note: null, why: null });
+    expect(store.state.quick).toMatchObject({
+      applied: { field: 'tags', op: 'contains', value: 'travel' },
+      note: null,
+      why: null,
+    });
     expect(store.countText.value).toBe('1 of 2 tasks');
 
     await store.quick.type('#travel &');
-    expect(store.state.quick).toMatchObject({ text: '#travel &', applied: { value: 'travel' }, note: 'Not a filter yet', why: expect.any(String) });
+    expect(store.state.quick).toMatchObject({
+      text: '#travel &',
+      applied: { value: 'travel' },
+      note: 'Not a filter yet',
+      why: expect.any(String),
+    });
     expect(titles()).toEqual(['Plan trip']);
 
     await store.quick.type('call');
@@ -90,8 +98,15 @@ describe('the quick filter (ADR 112)', () => {
     expect(store.testing.view.value?.drop_rules).not.toEqual([]); // All tasks's own go to the Inbox ([VIEW-15]); the new view starts with none
     expect(store.editorSession.value?.state.rules).toEqual([]);
     const draft = store.editorSession.value?.state.draft;
-    expect(draft).toMatchObject({ name: 'All tasks · #travel', pinned: true, /* [VIEW-16] though All tasks is unpinned */ sort: store.testing.view.value?.sort, hierarchy_mode: store.testing.view.value?.hierarchy_mode });
-    expect(draft?.filter).toEqual({ all: [store.testing.view.value?.filter, { field: 'tags', op: 'contains', value: 'travel' }] });
+    expect(draft).toMatchObject({
+      name: 'All tasks · #travel',
+      pinned: true,
+      /* [VIEW-16] though All tasks is unpinned */ sort: store.testing.view.value?.sort,
+      hierarchy_mode: store.testing.view.value?.hierarchy_mode,
+    });
+    expect(draft?.filter).toEqual({
+      all: [store.testing.view.value?.filter, { field: 'tags', op: 'contains', value: 'travel' }],
+    });
   });
 
   it('[UI-66] a tag’s tasks from the list: All tasks, quick-filtered to the tag, done tasks included; the pane closes and the keys stay with the list', async () => {
@@ -104,7 +119,11 @@ describe('the quick filter (ADR 112)', () => {
     await jumpTo(store, 'Today'); // the pane stays open
     expect(store.state.detailOpen).toBe(true);
     await store.run('tag.show', { tag: 'travel' });
-    expect([store.state.screen, store.testing.view.value?.name, store.state.detailOpen]).toEqual(['list', 'All tasks', false]);
+    expect([store.state.screen, store.testing.view.value?.name, store.state.detailOpen]).toEqual([
+      'list',
+      'All tasks',
+      false,
+    ]);
     expect(store.state.quick).toMatchObject({ text: '#travel', applied: { value: 'travel' }, focus: 0 });
     expect(titles()).toEqual(['Plan trip', undefined]); // and the done one, Pack bags
     expect(store.state.outline.map((i) => i.id)).toContain(done);

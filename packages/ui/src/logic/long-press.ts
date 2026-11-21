@@ -27,7 +27,11 @@ export interface Press {
  * Not covered: a browser that sends its own right-click after the lift (a Windows touch screen or pen) gets a second one
  * through; swallowing it would need to tell it from a keyboard's right-click (Shift+F10), which must go through.
  */
-export function longPressAsRightClick(timers: Timers, rightClick: (target: EventTarget, x: number, y: number) => void, holdsOwn: (e: Press) => boolean = () => false) {
+export function longPressAsRightClick(
+  timers: Timers,
+  rightClick: (target: EventTarget, x: number, y: number) => void,
+  holdsOwn: (e: Press) => boolean = () => false,
+) {
   /** B-92, R-357: the pressing pointer, while its press is down; another's move, lift or cancel leaves the press alone. */
   const pointer = ownPointer();
   let held: { x: number; y: number; timer: unknown } | null = null;
@@ -47,11 +51,15 @@ export function longPressAsRightClick(timers: Timers, rightClick: (target: Event
       if (byMouse(e) || !e.isPrimary || !e.target || holdsOwn(e)) return; // ADR 191: a task row under a finger lifts instead (`holdToLift`)
       const press = { target: e.target, x: e.clientX, y: e.clientY };
       pointer.hold(e);
-      held = { x: press.x, y: press.y, timer: timers.set(() => {
-        held = null;
-        sent = true;
-        rightClick(press.target, press.x, press.y);
-      }, LONG_PRESS_MS) };
+      held = {
+        x: press.x,
+        y: press.y,
+        timer: timers.set(() => {
+          held = null;
+          sent = true;
+          rightClick(press.target, press.x, press.y);
+        }, LONG_PRESS_MS),
+      };
     },
     // B-92: only the pressing pointer's own move, lift or cancel ends it. WebKit sends a mouse's move after a tap, at the
     // tapped point, while a finger is held: taken as the finger's, it cancelled every long-press after a first tap.

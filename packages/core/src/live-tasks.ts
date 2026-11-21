@@ -25,7 +25,12 @@ export async function liveTask(ctx: CoreContext, id: string): Promise<LiveTask> 
 /** Refuses, in `liveTask`'s words, unless every one of `ids` is a live task: one query per `IN_CHUNK`, however many (R-317, R-321). */
 export async function liveTasks(ctx: CoreContext, ids: readonly string[]): Promise<void> {
   const asked = [...new Set(ids)];
-  const found = await inChunks(asked, (chunk, marks) => ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
+  const found = await inChunks(asked, (chunk, marks) =>
+    ctx.storage.query<{ id: string }>({
+      sql: `SELECT id FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`,
+      params: chunk,
+    }),
+  );
   if (found.length < asked.length) throw new CoreError(NO_SUCH_TASK);
 }
 
@@ -33,9 +38,17 @@ export async function liveTasks(ctx: CoreContext, ids: readonly string[]): Promi
  * B-85: the live tasks among `ids`, in the order asked, each with its title and status read as every reader reads them
  * (R-219, ADR 113): one query per `IN_CHUNK`, however many; a task gone is refused, in `liveTask`'s words.
  */
-export async function liveTaskStates(ctx: CoreContext, ids: readonly string[]): Promise<{ id: string; title: string; status: Status }[]> {
+export async function liveTaskStates(
+  ctx: CoreContext,
+  ids: readonly string[],
+): Promise<{ id: string; title: string; status: Status }[]> {
   const asked = [...new Set(ids)];
-  const rows = await inChunks(asked, (chunk, marks) => ctx.storage.query<{ id: string; title: SqlValue; status: SqlValue }>({ sql: `SELECT id, title, status FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
+  const rows = await inChunks(asked, (chunk, marks) =>
+    ctx.storage.query<{ id: string; title: SqlValue; status: SqlValue }>({
+      sql: `SELECT id, title, status FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`,
+      params: chunk,
+    }),
+  );
   if (rows.length < asked.length) throw new CoreError(NO_SUCH_TASK); // R-321, R-345: refused as `liveTasks` refuses
   const byId = new Map(rows.map((r) => [r.id, { id: r.id, title: storedTitle(r.title), status: statusOf(r.status) }]));
   return asked.map((id) => byId.get(id) as { id: string; title: string; status: Status });
@@ -50,9 +63,14 @@ export async function liveTaskStates(ctx: CoreContext, ids: readonly string[]): 
 export async function liveRowsAheadTx(tx: Tx, ctx: CoreContext, ids: readonly string[]): Promise<Row[]> {
   const asked = [...new Set(ids)];
   const unread = asked.filter((id) => !tx.storedAhead('task', id));
-  const read = await inChunks(unread, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
+  const read = await inChunks(unread, (chunk, marks) =>
+    ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }),
+  );
   tx.readAhead('task', unread, read);
-  const rows = asked.flatMap((id) => { const row = tx.storedAhead('task', id); return row && isLiveRow('task', row) ? [row] : []; });
+  const rows = asked.flatMap((id) => {
+    const row = tx.storedAhead('task', id);
+    return row && isLiveRow('task', row) ? [row] : [];
+  });
   if (rows.length < asked.length) throw new CoreError(NO_SUCH_TASK);
   return rows;
 }
@@ -63,5 +81,7 @@ type LiveTask = Row & { title: string; status: Status; parent_id: string | null 
 /** `liveTask` for a caller to whom a task gone is an answer, not an error (R-151): null when it isn't live. */
 export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<LiveTask | null> {
   const [row] = await ctx.storage.query({ sql: `SELECT * FROM task WHERE id = ? AND ${taskIs('live')}`, params: [id] });
-  return row ? { ...row, title: storedTitle(row.title), status: statusOf(row.status), parent_id: textOrNull(row.parent_id) } : null;
+  return row
+    ? { ...row, title: storedTitle(row.title), status: statusOf(row.status), parent_id: textOrNull(row.parent_id) }
+    : null;
 }

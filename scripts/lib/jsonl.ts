@@ -13,13 +13,15 @@ export function appendJsonLine(file: string, record: unknown): void {
 
 export function readJsonLines<T>(file: string, warn: (message: string) => void = (m) => console.warn(m)): T[] {
   if (!existsSync(file)) return [];
-  return readFileSync(file, 'utf8').split('\n').flatMap((line, i) => {
-    if (!line.trim()) return [];
-    try {
-      return [JSON.parse(line) as T];
-    } catch (e) {
-      warn(`${file}:${i + 1} doesn't parse (${(e as Error).message}); skipped`);
-      return [];
-    }
-  });
+  return readFileSync(file, 'utf8')
+    .split('\n')
+    .flatMap((line, i) => {
+      if (!line.trim()) return [];
+      try {
+        return [JSON.parse(line) as T];
+      } catch (e) {
+        warn(`${file}:${i + 1} doesn't parse (${(e as Error).message}); skipped`);
+        return [];
+      }
+    });
 }

@@ -1,15 +1,34 @@
 // Dragging tasks ([UI-18], [UI-19]): onto other rows to move them, onto a sidebar view to make them
 // match it ([DROP-01]). The dragged tasks are decided in the drag's first job, from the selection then (ADR 055).
-import { groupPropertyOf, DRAG_KEYS, toastWordsFor, dropPreview, quotedTitle, dropPreviewText, isDropTarget, ordersByHand, type CoreContext, type Schema, type View, type DecodedTask } from '@cinnabar/core';
+import {
+  groupPropertyOf,
+  DRAG_KEYS,
+  toastWordsFor,
+  dropPreview,
+  quotedTitle,
+  dropPreviewText,
+  isDropTarget,
+  ordersByHand,
+  type CoreContext,
+  type Schema,
+  type View,
+  type DecodedTask,
+} from '@cinnabar/core';
 import { draggedSubtree, GHOST_OFFSET, listDropAt, taskOfKey, type ListRow, type RowData } from '@cinnabar/ui/logic';
 import type { DragPoint, DragState } from './state/app-state';
 import type { JobRun, Runner } from './runner';
 import type { Target } from './target';
 
-
 /** What the drag code reads from the store, and the entry points it runs through. */
 export interface DragDeps {
-  state: { drag: DragState | null; selection: readonly string[]; views: readonly View[]; rows: ReadonlyMap<string, DecodedTask>; today: string; phone: boolean };
+  state: {
+    drag: DragState | null;
+    selection: readonly string[];
+    views: readonly View[];
+    rows: ReadonlyMap<string, DecodedTask>;
+    today: string;
+    phone: boolean;
+  };
   core: CoreContext;
   /** [UI-61] A key as shown, a command's or a `keys:…`: the store's one formatter, nothing while the glyphs are hidden ([UI-86]). */
   keyOf: (id: string) => string | undefined;
@@ -62,13 +81,23 @@ function dropTargets(d: DragDeps, ids: string[]): Record<string, { ok: boolean; 
  */
 function startDrag(d: DragDeps, id: string, x: number, y: number): void {
   const origin = d.listRows().find((r) => r.kind === 'task' && r.id === id);
-  d.state.drag = { ids: [id], rows: draggedSubtree(d.listRows(), [id]), originDepth: origin?.kind === 'task' ? origin.depth : 0, startX: x, x, y, over: null, targets: {} };
+  d.state.drag = {
+    ids: [id],
+    rows: draggedSubtree(d.listRows(), [id]),
+    originDepth: origin?.kind === 'task' ? origin.depth : 0,
+    startX: x,
+    x,
+    y,
+    over: null,
+    targets: {},
+  };
   const drag = d.state.drag; // the reactive one, which the drop holds too
   d.post(async () => {
     if (drag.cancelled) return;
     const chosen = new Set(d.state.selection.includes(id) ? d.state.selection : [id]); // P1: a set, never a scan per row
     const ids = [...new Set(d.navigable().map(taskOfKey))].filter((x) => chosen.has(x));
-    if (!ids.length) { // a refresh took the row away meanwhile: no drag, nor its drop
+    if (!ids.length) {
+      // a refresh took the row away meanwhile: no drag, nor its drop
       drag.cancelled = true;
       if (d.state.drag === drag) d.state.drag = null;
       return;
@@ -83,7 +112,6 @@ function startDrag(d: DragDeps, id: string, x: number, y: number): void {
 
 export type { DragPoint } from './state/app-state';
 
-
 /** [VIEW-18] ADR 212: whether the open view is grouped by a choice property, whose headings take a drop that sets the value. */
 const headingDrops = (d: DragDeps): boolean => {
   const v = d.view();
@@ -96,15 +124,21 @@ function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): Dra
   if (!target) return null;
   if ('viewId' in target) return !drag.decided || drag.targets[target.viewId]?.ok ? { kind: 'view', ...target } : null; // undecided: the decision rechecks it
   const drop = listDropAt(d.listRows(), {
-    gap: target.gap, hovered: target.hovered, depth: drag.originDepth + Math.round((x - drag.startX) / target.indent),
-    byHand: ordersByHand(d.view()), dragged: drag.rows, ids: new Set(drag.ids), // [TREE-06] R-234: the one answer; [VIEW-20] the tasks picked up
+    gap: target.gap,
+    hovered: target.hovered,
+    depth: drag.originDepth + Math.round((x - drag.startX) / target.indent),
+    byHand: ordersByHand(d.view()),
+    dragged: drag.rows,
+    ids: new Set(drag.ids), // [TREE-06] R-234: the one answer; [VIEW-20] the tasks picked up
     headingDrops: headingDrops(d), // [TREE-06] ADR 212: a choice property's heading takes a drop
   });
   if (!drop) return null;
   const held = d.held(); // [CMD-61] a held row is inert: no drop beside it, nor into it, nor its value taken (review F1 of d32a9c0)
   const over = d.listRows()[target.hovered];
   const onHeld = drop.heading !== undefined && over?.kind === 'task' && held.has(over.id); // a value-only drop names no task
-  return onHeld || held.has(drop.targetId) || (drop.parentId !== null && held.has(drop.parentId)) ? null : { kind: 'list', drop };
+  return onHeld || held.has(drop.targetId) || (drop.parentId !== null && held.has(drop.parentId))
+    ? null
+    : { kind: 'list', drop };
 }
 
 /** The pointer moved: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */
@@ -122,18 +156,24 @@ function endDrag(d: DragDeps): Promise<void> {
   const drag = d.state.drag;
   d.state.drag = null;
   if (!drag) return Promise.resolve();
-  return d.enqueue(async () => {
-    const over = drag.over; // as the decision before this job left it
-    if (drag.cancelled || !over) return;
-    if (over.kind === 'list') {
-      const { targetId, placement, group, heading } = over.drop;
-      if (group !== undefined) await d.unfoldGroup(group); // [CMD-55] the dropped tasks are shown where they land
-      if (heading && group !== undefined) return d.runNow('task.dropOnGroup', { args: { taskIds: drag.ids, group }, target: d.on(drag.ids) }); // [TREE-06] ADR 212: the value only
-      return d.runNow('task.dropOnTask', { args: { taskIds: drag.ids, targetId, placement, ...(group === undefined ? {} : { group }) }, target: d.on(drag.ids) }); // [VIEW-18] ADR 212
-    }
-    d.state.selection = drag.ids;
-    return d.runNow('task.moveTo', { args: { view: over.viewId }, target: d.on(drag.ids) });
-  }, 'Drop').then(() => undefined);
+  return d
+    .enqueue(async () => {
+      const over = drag.over; // as the decision before this job left it
+      if (drag.cancelled || !over) return;
+      if (over.kind === 'list') {
+        const { targetId, placement, group, heading } = over.drop;
+        if (group !== undefined) await d.unfoldGroup(group); // [CMD-55] the dropped tasks are shown where they land
+        if (heading && group !== undefined)
+          return d.runNow('task.dropOnGroup', { args: { taskIds: drag.ids, group }, target: d.on(drag.ids) }); // [TREE-06] ADR 212: the value only
+        return d.runNow('task.dropOnTask', {
+          args: { taskIds: drag.ids, targetId, placement, ...(group === undefined ? {} : { group }) },
+          target: d.on(drag.ids),
+        }); // [VIEW-18] ADR 212
+      }
+      d.state.selection = drag.ids;
+      return d.runNow('task.moveTo', { args: { view: over.viewId }, target: d.on(drag.ids) });
+    }, 'Drop')
+    .then(() => undefined);
 }
 
 /** Esc, or the pointer lost: at once; a decision still queued for it then does nothing. */
@@ -143,7 +183,8 @@ function cancelDrag(d: DragDeps): void {
 }
 
 /** [TREE-06] ADR 212: what a drop on a group's heading changes: sorted by fields, the sort places it; by hand (an empty group with no task above it, (a)), it stays where it is. */
-const headingDropWords = (d: DragDeps): string => (ordersByHand(d.view()) ? 'only its value changes' : 'only its value changes; the sort places it');
+const headingDropWords = (d: DragDeps): string =>
+  ordersByHand(d.view()) ? 'only its value changes' : 'only its value changes; the sort places it';
 
 function dragHint(d: DragDeps, over: DragState['over']) {
   const key = (id: string) => d.keyOf(id) ?? '';
@@ -152,17 +193,34 @@ function dragHint(d: DragDeps, over: DragState['over']) {
   if (over?.kind !== 'list') {
     // [UI-19] ADR 191: the phone's views are a screen of their own, so no view takes a drop there
     if (d.state.phone) return [{ text: 'Drop on the list to move the task' }, ...cancels];
-    return [{ text: 'Drop on a view to make the task match it' }, { text: 'faded views can’t infer a value' }, ...cancels];
+    return [
+      { text: 'Drop on a view to make the task match it' },
+      { text: 'faded views can’t infer a value' },
+      ...cancels,
+    ];
   }
-  if (over.drop.heading) return [{ text: 'Move into' }, { text: over.drop.heading.title, strong: true, joined: true }, { text: headingDropWords(d) }, ...cancels]; // [TREE-06] ADR 212
+  if (over.drop.heading)
+    return [
+      { text: 'Move into' },
+      { text: over.drop.heading.title, strong: true, joined: true },
+      { text: headingDropWords(d) },
+      ...cancels,
+    ]; // [TREE-06] ADR 212
   const parentTitle = over.drop.parentId ? (d.schema()?.filter.tasks?.titleOf(over.drop.parentId) ?? '') : null;
   return [
     { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },
     ...(parentTitle ? [{ text: quotedTitle(parentTitle), strong: true, joined: true }] : []), // [CMD-30] R-362: quoted and cut, as every text names a task
-    { text: over.drop.siblings === 'sorted' ? 'this view is sorted, so only the parent changes' : over.drop.siblings === 'by time' ? 'a task at a time is placed by its time, so only the parent changes' : 'move left or right to change depth' }, // [TREE-06] [VIEW-20]
+    {
+      text:
+        over.drop.siblings === 'sorted'
+          ? 'this view is sorted, so only the parent changes'
+          : over.drop.siblings === 'by time'
+            ? 'a task at a time is placed by its time, so only the parent changes'
+            : 'move left or right to change depth',
+    }, // [TREE-06] [VIEW-20]
     ...(d.keyGlyphs()
-      // arch-exception(command-id-list): the commands whose keys the hint shows ([UI-19]), not behaviour keyed by id
-      ? [{ text: `keyboard: ${['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown'].map(key).join(' ')}` }]
+      ? // arch-exception(command-id-list): the commands whose keys the hint shows ([UI-19]), not behaviour keyed by id
+        [{ text: `keyboard: ${['task.indent', 'task.outdent', 'task.moveUp', 'task.moveDown'].map(key).join(' ')}` }]
       : []),
     ...cancels,
   ];
@@ -171,7 +229,13 @@ function dragHint(d: DragDeps, over: DragState['over']) {
 /** The ghost that follows the pointer: the first dragged task's title and chips, and how many are dragged. */
 function ghost(d: DragDeps, drag: DragState) {
   const data = d.rowData().get(drag.ids[0] ?? '');
-  return { title: data?.title ?? '…', chips: data?.chips ?? [], count: drag.ids.length, x: drag.x + GHOST_OFFSET.x, y: drag.y + GHOST_OFFSET.y };
+  return {
+    title: data?.title ?? '…',
+    chips: data?.chips ?? [],
+    count: drag.ids.length,
+    x: drag.x + GHOST_OFFSET.x,
+    y: drag.y + GHOST_OFFSET.y,
+  };
 }
 
 /**
@@ -182,7 +246,10 @@ function viewMarks(drag: DragState, onView: { viewId: string; x: number; y: numb
   if (!drag.decided) return { callout: null, sidebar: undefined };
   return {
     callout: onView ? { text: drag.targets[onView.viewId]?.text ?? '', x: onView.x, y: onView.y } : null,
-    sidebar: { targets: Object.fromEntries(Object.entries(drag.targets).map(([k, v]) => [k, v.ok])), overId: onView?.viewId ?? null },
+    sidebar: {
+      targets: Object.fromEntries(Object.entries(drag.targets).map(([k, v]) => [k, v.ok])),
+      overId: onView?.viewId ?? null,
+    },
   };
 }
 

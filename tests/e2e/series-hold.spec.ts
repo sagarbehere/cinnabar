@@ -26,7 +26,9 @@ const checkbox = (r: Locator) => r.getByRole('checkbox');
 const rows = (page: Page, title: string) => page.getByRole('treeitem').filter({ hasText: title });
 
 test.describe('a repeating task’s held row', () => {
-  test('[CMD-61] [UI-48] completed, it is held as it was, checked, and the selection moves on at once: ↑ passes over it, X X moves it forward once; then it goes', async ({ page }) => {
+  test('[CMD-61] [UI-48] completed, it is held as it was, checked, and the selection moves on at once: ↑ passes over it, X X moves it forward once; then it goes', async ({
+    page,
+  }) => {
     await openApp(page, { linger: WATCHED_LINGER }); // its checks run while the row is held (R-311)
     await repeatDaily(page, ELECTRICIAN);
     const held = row(page, ELECTRICIAN);
@@ -42,7 +44,9 @@ test.describe('a repeating task’s held row', () => {
     await expect(held).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) }); // tomorrow: out of Today
   });
 
-  test('[CMD-61] where it still matches at its next date, the held row is drawn where it was, alone; then the task is drawn as it is now', async ({ page }) => {
+  test('[CMD-61] where it still matches at its next date, the held row is drawn where it was, alone; then the task is drawn as it is now', async ({
+    page,
+  }) => {
     await openApp(page, { linger: WATCHED_LINGER });
     await repeatDaily(page, ELECTRICIAN);
     await repeatSelection(page, null);
@@ -57,11 +61,15 @@ test.describe('a repeating task’s held row', () => {
     await expect(toast(page)).toContainText(`Completed ${QUOTED} · next Tue 29 Sep`);
     await expect(rows(page, ELECTRICIAN)).toHaveCount(1); // the held row alone: the live one, under Tue 29 Sep, left out
     await expect(checkbox(row(page, ELECTRICIAN))).toHaveAttribute('aria-checked', 'true');
-    await expect(checkbox(row(page, ELECTRICIAN))).toHaveAttribute('aria-checked', 'false', { timeout: pastCountdown(WATCHED_LINGER) });
+    await expect(checkbox(row(page, ELECTRICIAN))).toHaveAttribute('aria-checked', 'false', {
+      timeout: pastCountdown(WATCHED_LINGER),
+    });
     await expect(rows(page, ELECTRICIAN)).toHaveCount(1);
   });
 
-  test('[CMD-61] [DATA-57] not where its done copy shows: the copy is the checked row, and the task moves at once', async ({ page }) => {
+  test('[CMD-61] [DATA-57] not where its done copy shows: the copy is the checked row, and the task moves at once', async ({
+    page,
+  }) => {
     await openApp(page, { linger: LONG_LINGER }); // a hold would last the whole test
     await page.keyboard.press(`${mod}+7`); // All tasks, which lists done tasks
     await expect(screenTitle(page)).toHaveText('All tasks');
@@ -72,7 +80,9 @@ test.describe('a repeating task’s held row', () => {
     await expect(page.locator(`[role=treeitem][data-held]`)).toHaveCount(0);
   });
 
-  test('[CMD-61] the hold ends at once when its step is undone, when another device changes the task, and on leaving the view', async ({ page }) => {
+  test('[CMD-61] the hold ends at once when its step is undone, when another device changes the task, and on leaving the view', async ({
+    page,
+  }) => {
     await openApp(page, { linger: LONG_LINGER }); // only the end being tested can end it
     await repeatDaily(page, ELECTRICIAN);
     await repeatDaily(page, INVOICE);
@@ -101,7 +111,9 @@ test.describe('a repeating task’s held row', () => {
     await expect(invoice).toHaveCount(0);
   });
 
-  test('[CMD-61] a held row is inert: a click selects nothing and opens nothing, it has no menu; its checkbox takes back its step, and the step’s toast goes', async ({ page }) => {
+  test('[CMD-61] a held row is inert: a click selects nothing and opens nothing, it has no menu; its checkbox takes back its step, and the step’s toast goes', async ({
+    page,
+  }) => {
     await openApp(page, { linger: LONG_LINGER });
     await repeatDaily(page, ELECTRICIAN);
     const held = row(page, ELECTRICIAN);
@@ -120,7 +132,9 @@ test.describe('a repeating task’s held row', () => {
     expect((await storedTask(page, ELECTRICIAN))?.do).toBe(FIXTURE_TODAY);
   });
 
-  test('@phone [CMD-61] [UI-85] on the phone a held row takes no swipe, and its checkbox takes back its step in the selection mode too', async ({ page }) => {
+  test('@phone [CMD-61] [UI-85] on the phone a held row takes no swipe, and its checkbox takes back its step in the selection mode too', async ({
+    page,
+  }) => {
     await openApp(page, { linger: LONG_LINGER });
     await row(page, ELECTRICIAN).tap(); // its screen, with it selected
     await repeatSelection(page, 'every day');
@@ -132,7 +146,8 @@ test.describe('a repeating task’s held row', () => {
     if (!box) throw new Error('no row drawn');
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); // a swipe right, as phone-swipe.spec.ts draws one
     await page.mouse.down();
-    for (let step = 1; step <= 8; step++) await page.mouse.move(box.x + box.width / 2 + (box.width * 0.45 * step) / 8, box.y + box.height / 2);
+    for (let step = 1; step <= 8; step++)
+      await page.mouse.move(box.x + box.width / 2 + (box.width * 0.45 * step) / 8, box.y + box.height / 2);
     await page.mouse.up();
     await expect(checkbox(held)).toHaveAttribute('aria-checked', 'true'); // nothing ran
     await startSelecting(page);

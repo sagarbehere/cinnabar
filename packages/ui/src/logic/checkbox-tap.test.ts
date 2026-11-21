@@ -19,11 +19,19 @@ describe('a checkbox shows what the app holds (the owner’s iPad, 2026-11-18)',
 
   it('[UI-106] review F1, F2 of 3b8bf22: every checkbox of the UI reads its tap through `takeCheckboxTap`', () => {
     const dirs = ['packages/ui/src/components', 'apps/app/src'].map((d) => join(REPO_ROOT, d));
-    const boxes = dirs.flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.vue')).flatMap((f) => {
-      const text = readFileSync(join(dir, f), 'utf8');
-      return [...text.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g)].map((m) => ({ file: f, tag: m[0] }));
-    }));
+    const boxes = dirs.flatMap((dir) =>
+      readdirSync(dir, { recursive: true, encoding: 'utf8' })
+        .filter((f) => f.endsWith('.vue'))
+        .flatMap((f) => {
+          const text = readFileSync(join(dir, f), 'utf8');
+          return [...text.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g)].map((m) => ({ file: f, tag: m[0] }));
+        }),
+    );
     expect(boxes.length).toBeGreaterThan(8); // the forms are found
-    expect(boxes.filter((b) => !/@change="[^"]*takeCheckboxTap\(/.test(b.tag)).map((b) => `${b.file}: ${b.tag.slice(0, 80)}`)).toEqual([]);
+    expect(
+      boxes
+        .filter((b) => !/@change="[^"]*takeCheckboxTap\(/.test(b.tag))
+        .map((b) => `${b.file}: ${b.tag.slice(0, 80)}`),
+    ).toEqual([]);
   });
 });

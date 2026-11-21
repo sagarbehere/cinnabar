@@ -13,5 +13,12 @@ const shown = computed(() => keyText(props.keys)); // [UI-86] goes after a touch
 </script>
 
 <template>
-  <button type="button" class="button dialog-button" :title="withKey('Export first', shown)" @click="run('data.export', {})">Export first <kbd v-if="shown">{{ shown }}</kbd></button>
+  <button
+    type="button"
+    class="button dialog-button"
+    :title="withKey('Export first', shown)"
+    @click="run('data.export', {})"
+  >
+    Export first <kbd v-if="shown">{{ shown }}</kbd>
+  </button>
 </template>

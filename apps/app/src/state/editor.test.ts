@@ -4,7 +4,6 @@ import { MATCH_ALL } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { createTestStore, inboxWith, northView } from './testing';
 
-
 describe('the view editor (ADR 112)', () => {
   it('[UI-20] [UI-21] [DROP-08] Edit view… opens the open view’s draft in place of the pane; the preview and the rule check follow it', async () => {
     const { store, faults } = await inboxWith(['Plan trip', 'Book train']);
@@ -24,9 +23,18 @@ describe('the view editor (ADR 112)', () => {
 
   it('[UI-21] [VIEW-18] ADR 212’s amendment, point 8: the draft’s grouping draws the preview under the list’s headings, in its order; none once ungrouped (review F1 of 415a7dd)', async () => {
     const { store, core } = await inboxWith([]);
-    await store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
+    await store.run('property.create', {
+      key: 'priority',
+      name: 'Priority',
+      type: 'select',
+      options: [{ label: 'P1' }, { label: 'P2' }],
+    });
     const options = (await core.schema()).properties.find((p) => p.key === 'priority')!.options!;
-    for (const [title, label] of [['Plan trip', 'P2'], ['Book train', undefined], ['Pack', 'P1']] as const) {
+    for (const [title, label] of [
+      ['Plan trip', 'P2'],
+      ['Book train', undefined],
+      ['Pack', 'P1'],
+    ] as const) {
       const option = options.find((o) => o.label === label)?.id;
       await core.task({ title, inbox: true, ...(option ? { props: { priority: option } } : {}) });
     }
@@ -77,7 +85,7 @@ describe('the view editor (ADR 112)', () => {
     expect([store.state.screen, store.state.editor, store.testing.view.value?.name]).toEqual(['list', null, 'Today']);
   });
 
-  it('[CMD-28] [UI-67] the editor\'s Esc queued behind ⌘1 closes the question ⌘1 opened, not the editor: the changes stay (R-146 review F1)', async () => {
+  it("[CMD-28] [UI-67] the editor's Esc queued behind ⌘1 closes the question ⌘1 opened, not the editor: the changes stay (R-146 review F1)", async () => {
     const { store } = await inboxWith([]);
     await store.run('view.edit');
     store.editorSession.value!.setName('Capture');
@@ -85,19 +93,27 @@ describe('the view editor (ADR 112)', () => {
     const esc = store.closeScreen(); // the editor's Esc, pressed before the question had opened
     await Promise.all([jump, esc]);
     await store.idle();
-    expect([store.state.screen, store.state.editor?.leaving ?? null, store.editorSession.value?.validDraft.value?.name]).toEqual(['editor', null, 'Capture']);
+    expect([
+      store.state.screen,
+      store.state.editor?.leaving ?? null,
+      store.editorSession.value?.validDraft.value?.name,
+    ]).toEqual(['editor', null, 'Capture']);
   });
 
-  it('[CMD-28] [UI-67] the editor\'s ⌘Enter queued behind ⌘1 saves nothing: the question ⌘1 opened was what it was typed for (B-30)', async () => {
+  it("[CMD-28] [UI-67] the editor's ⌘Enter queued behind ⌘1 saves nothing: the question ⌘1 opened was what it was typed for (B-30)", async () => {
     const { store } = await inboxWith([]);
     await store.run('view.edit');
     store.editorSession.value!.setName('Capture');
     await Promise.all([store.runKey('Mod+1'), store.saveView()]);
     await store.idle();
-    expect([store.state.screen, store.state.editor?.leaving ? 'asking' : null, store.state.views.some((v) => v.name === 'Capture')]).toEqual(['editor', 'asking', false]);
+    expect([
+      store.state.screen,
+      store.state.editor?.leaving ? 'asking' : null,
+      store.state.views.some((v) => v.name === 'Capture'),
+    ]).toEqual(['editor', 'asking', false]);
   });
 
-  it('[VIEW-11] [SYNC-06] a sort repaired elsewhere just before Save isn\'t written back from the copy the editor read: Save decides at its turn, core repairs from the row (R-147)', async () => {
+  it("[VIEW-11] [SYNC-06] a sort repaired elsewhere just before Save isn't written back from the copy the editor read: Save decides at its turn, core repairs from the row (R-147)", async () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');
     const id = store.testing.view.value!.id;
@@ -126,14 +142,24 @@ describe('the view editor (ADR 112)', () => {
     await store.testing.openViewEditor(inbox.id, { returnTo: 'settings' });
     store.editorSession.value!.setName('Capture');
     await store.saveView();
-    expect([store.state.screen, store.state.settings.section, store.state.settings.selectedViewId]).toEqual(['settings', 'views', inbox.id]);
+    expect([store.state.screen, store.state.settings.section, store.state.settings.selectedViewId]).toEqual([
+      'settings',
+      'views',
+      inbox.id,
+    ]);
     expect(store.state.views.find((v) => v.id === inbox.id)?.name).toBe('Capture');
   });
 
   it('[UI-73] a new view whose save fails keeps the editor open with the reason under its field', async () => {
     const failing = { on: false };
     const { store } = await createTestStore({ failing });
-    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined, { properties: [] }), name: 'Trips', filter: { field: 'title', op: 'contains', value: 'trip' } } });
+    await store.testing.openViewEditor(null, {
+      draft: {
+        ...draftOf(undefined, { properties: [] }),
+        name: 'Trips',
+        filter: { field: 'title', op: 'contains', value: 'trip' },
+      },
+    });
     failing.on = true;
     await store.saveView();
     failing.on = false;
@@ -145,7 +171,14 @@ describe('the view editor (ADR 112)', () => {
     const { store } = await inboxWith([]);
     const views = store.state.views.length;
     const either = { any: ['a', 'b'].map((tag) => ({ field: 'tags', op: 'has_any' as const, value: [tag] })) };
-    await store.testing.openViewEditor(null, { draft: { ...draftOf(undefined, { properties: [] }), name: 'A or B', filter: either, drop_rules: [{ field: 'tags', action: 'add', value: 'c' }] } });
+    await store.testing.openViewEditor(null, {
+      draft: {
+        ...draftOf(undefined, { properties: [] }),
+        name: 'A or B',
+        filter: either,
+        drop_rules: [{ field: 'tags', action: 'add', value: 'c' }],
+      },
+    });
     expect(store.state.editor?.check?.blocking).toBe(true);
     await store.saveView();
     expect([store.state.screen, store.state.views.length]).toEqual(['editor', views]);
@@ -199,7 +232,9 @@ describe('the view editor (ADR 112)', () => {
     const { store, core, faults } = await createTestStore();
     await store.run('view.jump.1');
     const id = store.testing.view.value!.id;
-    await writtenElsewhere(core, 'view', id, { sort: JSON.stringify({ kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }], subtasks: true }) });
+    await writtenElsewhere(core, 'view', id, {
+      sort: JSON.stringify({ kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }], subtasks: true }),
+    });
     await store.idle();
     await store.testing.openViewEditor(id, { tab: 'text' });
     const elsewhere = { kind: 'fields', fields: [{ field: 'due_date', dir: 'desc' }] };
@@ -239,7 +274,10 @@ describe('the view editor (ADR 112)', () => {
     store.state.editor!.session.setHierarchy('flat');
     await store.saveView();
     await store.idle();
-    expect(store.state.views.find((v) => v.id === id)).toMatchObject({ name: 'Renamed elsewhere', hierarchy_mode: 'flat' });
+    expect(store.state.views.find((v) => v.id === id)).toMatchObject({
+      name: 'Renamed elsewhere',
+      hierarchy_mode: 'flat',
+    });
     expect(faults).toEqual([]);
   });
 
@@ -265,4 +303,3 @@ describe('the view editor (ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 });
-

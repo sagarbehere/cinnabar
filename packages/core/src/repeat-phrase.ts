@@ -1,11 +1,36 @@
 // [CMD-59] The repeat phrases (ADR 200 decision 39; D126–D130): a lenient reader and the one canonical writer,
 // over the closed rule set of [DATA-52].
-import { dateParts, dayMonthText, monthNamed, shortDateText, SHORT_MONTH_NAMES, SHORT_WEEKDAY_NAMES, weekday, weekdayNamed, type IsoDate } from '@cinnabar/filter';
+import {
+  dateParts,
+  dayMonthText,
+  monthNamed,
+  shortDateText,
+  SHORT_MONTH_NAMES,
+  SHORT_WEEKDAY_NAMES,
+  weekday,
+  weekdayNamed,
+  type IsoDate,
+} from '@cinnabar/filter';
 import { parseDateTimeInput } from './dates';
 import type { RepeatAnchor, RepeatFrom } from './recurrence';
 import { listText, plural } from './plural';
-import { dayInMonth, inMonthOrder, inWeekOrder, isoDayOf, nthAmong, REPEAT_MAX, sameDays, weekdayCode, type MonthlyOn, type Nth, type RepeatEnd, type RepeatRule, type Weekday, type Weekdays, type YearlyOn } from './repeat-rule';
-
+import {
+  dayInMonth,
+  inMonthOrder,
+  inWeekOrder,
+  isoDayOf,
+  nthAmong,
+  REPEAT_MAX,
+  sameDays,
+  weekdayCode,
+  type MonthlyOn,
+  type Nth,
+  type RepeatEnd,
+  type RepeatRule,
+  type Weekday,
+  type Weekdays,
+  type YearlyOn,
+} from './repeat-rule';
 
 /** A repeat to write as a phrase; `anchor` null when the task's dates choose it ([CMD-59], D126). */
 export interface Repeat {
@@ -35,7 +60,10 @@ export interface PhraseContext {
 export function parseRepeat(text: string, ctx: PhraseContext): TypedRepeat | undefined {
   const typed = piecesOf(text.trim().toLowerCase().replace(/\s+/g, ' '), ctx);
   const day = typed && (typeof ctx.day === 'function' ? ctx.day(typed.anchor) : ctx.day);
-  const rule = typed && day && typed.rest.startsWith('every ') ? ruleOf(typed.rest.slice('every '.length), typed.end, { ...ctx, day }) : undefined;
+  const rule =
+    typed && day && typed.rest.startsWith('every ')
+      ? ruleOf(typed.rest.slice('every '.length), typed.end, { ...ctx, day })
+      : undefined;
   return typed && rule && { rule, from: typed.from, anchor: typed.anchor };
 }
 
@@ -62,7 +90,9 @@ function piecesOf(text: string, ctx: PhraseContext): Pieces | undefined {
   }
 }
 
-type Piece = { rest: string } & ({ kind: 'from' } | { kind: 'anchor'; anchor: 'due' | 'deadline' } | { kind: 'end'; end: RepeatEnd });
+type Piece = { rest: string } & (
+  { kind: 'from' } | { kind: 'anchor'; anchor: 'due' | 'deadline' } | { kind: 'end'; end: RepeatEnd }
+);
 
 /** The last piece of the text, if it ends with one; 'unread' when it is one whose value doesn't read. */
 function endPiece(text: string, ctx: PhraseContext): Piece | 'unread' | undefined {
@@ -79,7 +109,9 @@ function endPiece(text: string, ctx: PhraseContext): Piece | 'unread' | undefine
   if (!m) return undefined;
   // [CMD-14] the next one on or after today (D127); a day, never a time (`until 5pm`, `until fri 5pm` aren't ends)
   const typed = parseDateTimeInput(m[2] as string, ctx.today, ctx.weekStart);
-  return typed?.dated && typed.time === null ? { rest: m[1] as string, kind: 'end', end: { kind: 'until', date: typed.date } } : 'unread';
+  return typed?.dated && typed.time === null
+    ? { rest: m[1] as string, kind: 'end', end: { kind: 'until', date: typed.date } }
+    : 'unread';
 }
 
 /** An interval or count as typed: 1 to 999. */
@@ -92,18 +124,26 @@ const UNIT = /^(?:(\d+) )?(day|week|month|year)s?(?: on (.+))?$/;
 
 function ruleOf(body: string, end: RepeatEnd, ctx: PhraseContext & { day: IsoDate }): RepeatRule | undefined {
   const weekStart = weekdayCode(ctx.weekStart) as Weekday; // [DATA-27] the setting's reader gives 1 to 7
-  if (WORKDAY_WORDS.has(body)) return { freq: 'weekly', interval: 1, weekStart, days: nonEmpty(inWeekOrder(ctx.workdays, weekStart)), end };
+  if (WORKDAY_WORDS.has(body))
+    return { freq: 'weekly', interval: 1, weekStart, days: nonEmpty(inWeekOrder(ctx.workdays, weekStart)), end };
   const m = UNIT.exec(body);
   if (!m) {
     const days = weekdaysOf(body);
     return days && { freq: 'weekly', interval: 1, weekStart, days: nonEmpty(inWeekOrder(days, weekStart)), end };
   }
   const interval = m[1] === undefined ? 1 : numberOf(m[1]);
-  return interval === undefined ? undefined : unitRule(m[2] as string, interval, m[3], { end, weekStart, day: ctx.day, workdays: ctx.workdays });
+  return interval === undefined
+    ? undefined
+    : unitRule(m[2] as string, interval, m[3], { end, weekStart, day: ctx.day, workdays: ctx.workdays });
 }
 
 /** `every [N] day|week|month|year [on …]`; without `on`, a week, month or year takes `day`'s (D130). */
-function unitRule(unit: string, interval: number, on: string | undefined, { end, weekStart, day, workdays }: { end: RepeatEnd; weekStart: Weekday; day: IsoDate; workdays: Weekdays }): RepeatRule | undefined {
+function unitRule(
+  unit: string,
+  interval: number,
+  on: string | undefined,
+  { end, weekStart, day, workdays }: { end: RepeatEnd; weekStart: Weekday; day: IsoDate; workdays: Weekdays },
+): RepeatRule | undefined {
   switch (unit) {
     case 'day':
       return on === undefined ? { freq: 'daily', interval, end } : undefined;
@@ -112,11 +152,15 @@ function unitRule(unit: string, interval: number, on: string | undefined, { end,
       return days && { freq: 'weekly', interval, weekStart, days: nonEmpty(inWeekOrder(days, weekStart)), end };
     }
     case 'month': {
-      const monthly = on === undefined ? ({ kind: 'days', days: [dateParts(day).day] } as const) : monthlyOn(on, workdays);
+      const monthly =
+        on === undefined ? ({ kind: 'days', days: [dateParts(day).day] } as const) : monthlyOn(on, workdays);
       return monthly && { freq: 'monthly', interval, on: monthly, end };
     }
     default: {
-      const date = on === undefined ? { month: dateParts(day).m, on: { kind: 'day', day: dateParts(day).day } as const } : yearlyOn(on);
+      const date =
+        on === undefined
+          ? { month: dateParts(day).m, on: { kind: 'day', day: dateParts(day).day } as const }
+          : yearlyOn(on);
       return date && { freq: 'yearly', interval, ...date, end };
     }
   }
@@ -141,7 +185,14 @@ function weekdaysOf(text: string): Weekday[] | undefined {
   return days.every((d): d is Weekday => d !== undefined) ? days : undefined;
 }
 
-const ORDINAL_WORDS = new Map<string, Nth>([['first', 1], ['second', 2], ['third', 3], ['fourth', 4], ['fifth', 5], ['last', -1]]);
+const ORDINAL_WORDS = new Map<string, Nth>([
+  ['first', 1],
+  ['second', 2],
+  ['third', 3],
+  ['fourth', 4],
+  ['fifth', 5],
+  ['last', -1],
+]);
 const withoutThe = (text: string): string => text.replace(/^the /, '');
 
 /** A day of the month as typed: `1st`, `15`, `the 31st`; undefined when it isn't one. */
@@ -181,7 +232,9 @@ function monthlyOn(text: string, workdays: Weekdays): MonthlyOn | undefined {
     const item = withoutThe(t);
     return item === 'last day' ? -1 : monthDayOf(item);
   });
-  return days.every((d): d is number => d !== undefined) ? { kind: 'days', days: nonEmpty(inMonthOrder(days)) } : undefined;
+  return days.every((d): d is number => d !== undefined)
+    ? { kind: 'days', days: nonEmpty(inMonthOrder(days)) }
+    : undefined;
 }
 
 /** [CMD-59] A yearly rule's `on …`: `3 mar`, `mar 3`, `the 3rd of march`, a day the month can have; or `the 4th thu of nov` (ADR 210 decision 1). */
@@ -199,19 +252,22 @@ function yearlyOn(text: string): { month: number; on: YearlyOn } | undefined {
   const n = /^([a-z]+) (\S+)$/.exec(t);
   const monthFirst = n && { day: monthDayOf(n[2] as string), month: monthNamed(n[1] as string) };
   const date = dayFirst?.day !== undefined && dayFirst.month !== undefined ? dayFirst : monthFirst;
-  return date?.day !== undefined && date.month !== undefined && dayInMonth(date.month, date.day) ? { month: date.month, on: { kind: 'day', day: date.day } } : undefined;
+  return date?.day !== undefined && date.month !== undefined && dayInMonth(date.month, date.day)
+    ? { month: date.month, on: { kind: 'day', day: date.day } }
+    : undefined;
 }
 
 /** "1st", "2nd", "3rd", "11th", "22nd": the phrase's ordinal, and the builder's (R-428). */
 export function nthText(n: number): string {
   const teen = n % 100 >= 11 && n % 100 <= 13;
-  const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+  const suffix = teen ? 'th' : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th');
   return `${n}${suffix}`;
 }
 
 /** A weekday's short name in a phrase and the builder ("Mon"). */
 export const dayName = (d: Weekday): string => SHORT_WEEKDAY_NAMES[isoDayOf(d) - 1] as string;
-const every = (interval: number, unit: string): string => (interval === 1 ? `every ${unit}` : `every ${interval} ${unit}s`);
+const every = (interval: number, unit: string): string =>
+  interval === 1 ? `every ${unit}` : `every ${interval} ${unit}s`;
 
 /** [UI-103] [UI-104] [CMD-60] What a task's repeat is called wherever a sentence names it: "Repeats every Mon". */
 export const repeatsText = (phrase: string): string => `Repeats ${phrase}`;
@@ -226,7 +282,6 @@ export function formatRepeat(repeat: Repeat, workdays: Weekdays): string {
   if (repeat.anchor === 'due' || repeat.anchor === 'deadline') parts.push(`from ${repeat.anchor}`);
   return parts.join(' ');
 }
-
 
 const ordinal = (nth: Nth): string => (nth === -1 ? 'last' : nthText(nth));
 const monthName = (m: number): string => SHORT_MONTH_NAMES[m - 1] as string;
@@ -254,7 +309,9 @@ function monthlyText(on: MonthlyOn, workdays: Weekdays): string {
     case 'weekday':
       return `${ordinal(on.nth)} ${dayName(on.weekday)}`;
     case 'workday': // D168: named when they aren't the Workdays
-      return sameDays(on.days, workdays) ? `${ordinal(on.nth)} workday` : `${ordinal(on.nth)} of ${listText(on.days.map(dayName))}`;
+      return sameDays(on.days, workdays)
+        ? `${ordinal(on.nth)} workday`
+        : `${ordinal(on.nth)} of ${listText(on.days.map(dayName))}`;
     case 'days':
       return listText(inMonthOrder(on.days).map((d) => (d === -1 ? 'last day' : nthText(d))));
   }

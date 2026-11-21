@@ -36,28 +36,34 @@ let replaying = false;
  * (Enter saves, ↑ ↓ move a picker's choice), and ⌫ or Delete no handler took deletes. With no field by then, the key is
  * dropped ([CMD-28]).
  */
-export const typeAhead = (doc: Document, waitMs: number) => async (what: { text: string } | { press: FieldKeyAhead }, within: (dispatch: () => void) => Promise<void>): Promise<void> => {
-  const field = await fieldWithFocus(doc, waitMs);
-  if (!field) return;
-  // `execCommand` is deprecated but the one way to type into any focused field as the browser does (its input event, its undo), in Chromium and WebKit alike;
-  // B-160 (review F2 of 043eabb): inside `within`, so what its input event queues (the quick filter's narrowing) runs in this key's turn too
-  if ('text' in what) return within(() => void doc.execCommand('insertText', false, what.text));
-  const shift = what.press.startsWith('Shift+');
-  const key = shift ? what.press.slice('Shift+'.length) : what.press;
-  const press = new KeyboardEvent('keydown', { key, shiftKey: shift, bubbles: true, cancelable: true });
-  // B-160: what the field's handlers queue (the entry row's Enter: its new task) runs in this key's turn, before later keys
-  await within(() => {
-    replaying = true;
-    try {
-      field.dispatchEvent(press); // the field's own handlers first (review F5 of c045c61: ⌫ keeping what was recognised as text)
-    } finally {
-      replaying = false;
-    }
-  });
-  if (press.defaultPrevented) return;
-  if (key === 'Backspace') await within(() => void doc.execCommand('delete')); // a dispatched key does no editing of its own
-  else if (key === 'Delete') await within(() => void doc.execCommand('forwardDelete'));
-};
+export const typeAhead =
+  (doc: Document, waitMs: number) =>
+  async (
+    what: { text: string } | { press: FieldKeyAhead },
+    within: (dispatch: () => void) => Promise<void>,
+  ): Promise<void> => {
+    const field = await fieldWithFocus(doc, waitMs);
+    if (!field) return;
+    // `execCommand` is deprecated but the one way to type into any focused field as the browser does (its input event, its undo), in Chromium and WebKit alike;
+    // B-160 (review F2 of 043eabb): inside `within`, so what its input event queues (the quick filter's narrowing) runs in this key's turn too
+    if ('text' in what) return within(() => void doc.execCommand('insertText', false, what.text));
+    const shift = what.press.startsWith('Shift+');
+    const key = shift ? what.press.slice('Shift+'.length) : what.press;
+    const press = new KeyboardEvent('keydown', { key, shiftKey: shift, bubbles: true, cancelable: true });
+    // B-160: what the field's handlers queue (the entry row's Enter: its new task) runs in this key's turn, before later keys
+    await within(() => {
+      replaying = true;
+      try {
+        field.dispatchEvent(press); // the field's own handlers first (review F5 of c045c61: ⌫ keeping what was recognised as text)
+      } finally {
+        replaying = false;
+      }
+    });
+    if (press.defaultPrevented) return;
+    if (key === 'Backspace')
+      await within(() => void doc.execCommand('delete')); // a dispatched key does no editing of its own
+    else if (key === 'Delete') await within(() => void doc.execCommand('forwardDelete'));
+  };
 
 /**
  * Whether a press on `target` can be typed ahead: one on the list ([CMD-28]), where the focus is between a key that
@@ -72,7 +78,11 @@ export const typesAhead = (target: EventTarget | null): boolean => target instan
  */
 export function waitForField(
   press: { keys: string | null; typed: string | null; outcome: 'ran' | 'kept' | 'none' },
-  store: { state: KeyTurnState & { drag: unknown }; runKey: (keys: string, text?: string) => Promise<void>; showProblem: (error: unknown, id: string) => void } | null,
+  store: {
+    state: KeyTurnState & { drag: unknown };
+    runKey: (keys: string, text?: string) => Promise<void>;
+    showProblem: (error: unknown, id: string) => void;
+  } | null,
 ): boolean {
   if (!press.keys || !press.typed || !store || !typesAheadAtPress(press.outcome, store.state)) return false;
   store.runKey(press.keys, press.typed).catch((error: unknown) => store.showProblem(error, 'A key'));
@@ -87,9 +97,15 @@ export function waitForField(
  */
 export function waitBehindTyped(
   press: { keys: string | null; typed: string | null },
-  store: { typingAhead: () => boolean; runKey: (keys: string, text?: string, o?: { fromField?: boolean }) => Promise<void>; showProblem: (error: unknown, id: string) => void } | null,
+  store: {
+    typingAhead: () => boolean;
+    runKey: (keys: string, text?: string, o?: { fromField?: boolean }) => Promise<void>;
+    showProblem: (error: unknown, id: string) => void;
+  } | null,
 ): boolean {
   if (!press.keys || !store || replaying || !store.typingAhead()) return false;
-  store.runKey(press.keys, press.typed ?? undefined, { fromField: true }).catch((error: unknown) => store.showProblem(error, 'A key'));
+  store
+    .runKey(press.keys, press.typed ?? undefined, { fromField: true })
+    .catch((error: unknown) => store.showProblem(error, 'A key'));
   return true;
 }

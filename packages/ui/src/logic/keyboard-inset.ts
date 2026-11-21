@@ -25,13 +25,18 @@ export interface ShownBox {
 }
 
 /** [UI-88] How far iOS scrolled the visual viewport down to a field (`--shown-top`, I2), in whole pixels: 0 in a browser without one. */
-export const shownTop = (viewport: VisualBox | null | undefined): number => Math.max(0, Math.round(viewport?.offsetTop ?? 0));
+export const shownTop = (viewport: VisualBox | null | undefined): number =>
+  Math.max(0, Math.round(viewport?.offsetTop ?? 0));
 
 /**
  * [CMD-43] [UI-25] [UI-88] R-303: what is shown, from the placed popovers' one reading of it (`shownPadding`): below the
  * top inset and how far iOS scrolled, above the on-screen keyboard; the whole layout viewport in a story.
  */
-export const shownFrom = (padding: ShownPadding, layout: LayoutBox): ShownBox => ({ top: padding.top, bottom: layout.clientHeight - padding.bottom, width: layout.clientWidth });
+export const shownFrom = (padding: ShownPadding, layout: LayoutBox): ShownBox => ({
+  top: padding.top,
+  bottom: layout.clientHeight - padding.bottom,
+  width: layout.clientWidth,
+});
 
 /** What `followShown` listens on: an `EventTarget`'s add and remove. */
 export type Listened = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
@@ -42,7 +47,11 @@ export type Listened = Pick<EventTarget, 'addEventListener' | 'removeEventListen
  * but what `ignore` says (a list's own scroll). A browser without a visual viewport has only the window's. Returns the
  * cleanup, which removes every listener it added.
  */
-export function followShown(viewport: Listened | null | undefined, onMove: () => void, around?: { win: Listened; ignore: (target: EventTarget | null) => boolean }): () => void {
+export function followShown(
+  viewport: Listened | null | undefined,
+  onMove: () => void,
+  around?: { win: Listened; ignore: (target: EventTarget | null) => boolean },
+): () => void {
   const scrolled = (e: Event) => void (around?.ignore(e.target) || onMove());
   const heard: [Listened, 'resize' | 'scroll', (e: Event) => void, boolean][] = [];
   if (viewport) heard.push([viewport, 'resize', onMove, false], [viewport, 'scroll', onMove, false]);
@@ -61,7 +70,10 @@ export type ShownPadding = { top: number; bottom: number };
  * `.shown-area` (app.css: below the top inset, above the on-screen keyboard) whenever what is shown moves; a popover or
  * menu passes it to Reka as `collision-padding`, so it keeps inside and is placed again as the keyboard comes and goes.
  */
-export const shownPadding = (area: Pick<Element, 'getBoundingClientRect'>, layout: Pick<LayoutBox, 'clientHeight'>): ShownPadding => {
+export const shownPadding = (
+  area: Pick<Element, 'getBoundingClientRect'>,
+  layout: Pick<LayoutBox, 'clientHeight'>,
+): ShownPadding => {
   const r = area.getBoundingClientRect();
   return { top: Math.max(0, Math.round(r.top)), bottom: Math.max(0, Math.round(layout.clientHeight - r.bottom)) };
 };

@@ -42,7 +42,12 @@ export interface Runner {
 export type AroundJob = <T>(name: string, job: () => Promise<T>) => Promise<T>;
 
 /** A job in its turn: the busy signal shown while it runs long, `after` at its end, a failure `failed`'s. */
-async function runTimed<T, F>(o: Parameters<typeof createRunner>[0], job: () => T | Promise<T>, name: string, failed: (error: unknown) => F): Promise<T | F> {
+async function runTimed<T, F>(
+  o: Parameters<typeof createRunner>[0],
+  job: () => T | Promise<T>,
+  name: string,
+  failed: (error: unknown) => F,
+): Promise<T | F> {
   let shown = false;
   const show = (state: BusyState) => {
     shown = true;
@@ -72,7 +77,12 @@ async function runTimed<T, F>(o: Parameters<typeof createRunner>[0], job: () => 
  * turn, whether the job succeeded or failed (R-319: what follows from the state any job left, such as the selection's
  * summary); its own failure is the job's.
  */
-export function createRunner(o: { report: (error: unknown, job: string) => void; busy: BusyClock; around?: AroundJob; after?: () => Promise<void> | void }): Runner {
+export function createRunner(o: {
+  report: (error: unknown, job: string) => void;
+  busy: BusyClock;
+  around?: AroundJob;
+  after?: () => Promise<void> | void;
+}): Runner {
   let tail: Promise<unknown> = Promise.resolve();
   const caught = jobsWithin();
   /** `job` in the queue's order, timed from its turn; a failure is `failed`'s, inside the job's turn. */
@@ -90,13 +100,15 @@ export function createRunner(o: { report: (error: unknown, job: string) => void;
       const queued = runner.enqueue(job, name);
       if (!caught.holding()) tail = queued; // the chain holds it: nothing floats, and it never rejects; one `within` holds is no part of the chain (review F1 of 043eabb)
     },
-    enqueue: (job, name = 'a change') => inTurn(job, name, (error) => {
-      o.report(error, name);
-      return undefined;
-    }),
-    enqueueOrThrow: (job, name) => inTurn(job, name, (error): never => {
-      throw error;
-    }),
+    enqueue: (job, name = 'a change') =>
+      inTurn(job, name, (error) => {
+        o.report(error, name);
+        return undefined;
+      }),
+    enqueueOrThrow: (job, name) =>
+      inTurn(job, name, (error): never => {
+        throw error;
+      }),
     within: caught.within,
     async settled() {
       for (;;) {
@@ -129,7 +141,8 @@ function jobsWithin() {
           } catch (error) {
             try {
               resolve(failed(error));
-            } catch (rethrown) { // enqueueOrThrow's: the caller's
+            } catch (rethrown) {
+              // enqueueOrThrow's: the caller's
               reject(rethrown);
             }
           }
@@ -158,7 +171,11 @@ function jobsWithin() {
  * Posts `job` unless one posted through this is still waiting for its turn: so many calls in a row run it once, and a call
  * during the job posts another (R-481: the refresh's catch-up, the reminders' plan and recheck; review F2 of f8ad0af).
  */
-export function oneWaiting(post: (job: () => Promise<void>, name: string) => void, job: () => Promise<void>, name: string): () => void {
+export function oneWaiting(
+  post: (job: () => Promise<void>, name: string) => void,
+  job: () => Promise<void>,
+  name: string,
+): () => void {
   let waiting = false;
   return () => {
     if (waiting) return;
@@ -189,11 +206,21 @@ export type RunRest<K extends CommandId> = ArgsThen<K, Target>;
 /** Queues a command on its target (`run` in `state/commands.ts`). */
 export type QueueRun = <K extends CommandId>(id: K, ...rest: RunRest<K>) => Promise<void>;
 /** A command and what follows it in one job (`runThen`). */
-type QueueRunThen = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target?: Target) => Promise<void>;
+type QueueRunThen = <K extends CommandId>(
+  id: K,
+  args: ArgsFor<K>,
+  o: Omit<CommandJob, 'run' | 'problem'>,
+  target?: Target,
+) => Promise<void>;
 /** The same, inside the current job (`runThenNow`): for a form that decides its arguments at its turn. */
 export type JobRunThen = QueueRunThen;
 /** How `runNow` runs a command: its arguments and target; a form's (`rethrow`); the entry row's; what ran it. */
-export type RunHow<K extends CommandId> = { target: Target; rethrow?: boolean; entry?: NonNullable<AppState['entry']>; by?: RunBy } & ([K] extends [BareCommandId] ? { args?: ArgsFor<K> } : { args: ArgsFor<K> });
+export type RunHow<K extends CommandId> = {
+  target: Target;
+  rethrow?: boolean;
+  entry?: NonNullable<AppState['entry']>;
+  by?: RunBy;
+} & ([K] extends [BareCommandId] ? { args?: ArgsFor<K> } : { args: ArgsFor<K> });
 /** Runs a command inside the current job (`runNow`). */
 export type JobRun = <K extends CommandId>(id: K, how: RunHow<K>) => Promise<void>;
 /** What a command made (its `created` event). */

@@ -1,7 +1,13 @@
 import { exportData, type ExportFile } from '../../../packages/core/src/export';
 import { moveTasks } from '../../../packages/core/src/operations/tasks';
 import { seedLarge } from '../../../packages/core/src/seed';
-import { createTestCore, fixedClock, repeatStored, writtenElsewhere, type TestCore } from '../../../packages/core/src/testing';
+import {
+  createTestCore,
+  fixedClock,
+  repeatStored,
+  writtenElsewhere,
+  type TestCore,
+} from '../../../packages/core/src/testing';
 import { inTx } from '../../../packages/core/src/tx';
 
 /** The words that start the titles of `largeExport`'s recurring and plain tasks, which no other title holds. */
@@ -27,10 +33,12 @@ async function repeatsAndPlain(core: TestCore, n: number): Promise<void> {
           AND NOT EXISTS (SELECT 1 FROM task c WHERE c.parent_id = t.id) ORDER BY t.id LIMIT ?`,
     params: [2 * n],
   });
-  if (leaves.length < 2 * n) throw new Error(`the dataset has ${leaves.length} open leaves with a do date, not ${2 * n}`);
+  if (leaves.length < 2 * n)
+    throw new Error(`the dataset has ${leaves.length} open leaves with a do date, not ${2 * n}`);
   const [repeating, plain] = [leaves.slice(0, n).map((r) => r.id), leaves.slice(n).map((r) => r.id)];
   await inTx(core.ctx, (tx) => moveTasks(tx, core.ctx, { ids: [...repeating, ...plain], parent: null })); // top level: a narrowed list holds only them
   for (const id of repeating) await repeatStored(core, id, 'FREQ=DAILY');
-  const titled = (ids: string[], word: string) => ids.map((id, i) => ({ table: 'task' as const, id, values: { title: `${word} ${i}` } }));
+  const titled = (ids: string[], word: string) =>
+    ids.map((id, i) => ({ table: 'task' as const, id, values: { title: `${word} ${i}` } }));
   await writtenElsewhere(core, [...titled(repeating, REPEATING_WORD), ...titled(plain, PLAIN_WORD)]); // titles, not tags: the file's rows stay as many
 }

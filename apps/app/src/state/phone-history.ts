@@ -38,12 +38,17 @@ function backDepth(s: AppState): number {
 function menuSurface(s: AppState, menu: NonNullable<AppState['menu']>, taskShown: boolean): string | null {
   const list = s.screen === 'list' && (!s.phone || s.phoneBase === 'list') ? `list ${s.viewId}` : null;
   switch (menu) {
-    case 'task': return taskShown ? `task ${s.selection.join()}` : null;
+    case 'task':
+      return taskShown ? `task ${s.selection.join()}` : null;
     case 'list':
-    case 'row': return list; // a row's menu acts on the tasks selected ([UI-85]), not the row pressed: a task of them gone leaves it on the rest
-    case 'view': return !s.phone ? 'sidebar' : s.phoneBase === 'views' ? 'views' : null;
-    case 'trash': return s.screen === 'trash' ? 'trash' : null;
-    default: return menu satisfies never; // a new menu doesn't compile until it says what it stands on
+    case 'row':
+      return list; // a row's menu acts on the tasks selected ([UI-85]), not the row pressed: a task of them gone leaves it on the rest
+    case 'view':
+      return !s.phone ? 'sidebar' : s.phoneBase === 'views' ? 'views' : null;
+    case 'trash':
+      return s.screen === 'trash' ? 'trash' : null;
+    default:
+      return menu satisfies never; // a new menu doesn't compile until it says what it stands on
   }
 }
 
@@ -65,7 +70,13 @@ export interface BackDeps {
  * [UI-87] D67: keeps the browser's entries at what is open (`want`, counted by `backDepth`), and turns the person's own
  * moves through them (a swipe, the browser's buttons) into Back, once per entry gone back over, or a forward, in the queue.
  */
-function followHistory(d: { host: HistoryHost; post: Runner['post']; want: () => number; back: () => Promise<void> | void; forward: () => void }) {
+function followHistory(d: {
+  host: HistoryHost;
+  post: Runner['post'];
+  want: () => number;
+  back: () => Promise<void> | void;
+  forward: () => void;
+}) {
   let entries = d.host.depth(); // a reload keeps the browser's entries: start from where it is
   let waiting = false; // a `go` the browser hasn't answered yet
   let owed = 0; // backs the person made (a swipe, the browser's button) not yet run
@@ -84,11 +95,13 @@ function followHistory(d: { host: HistoryHost; post: Runner['post']; want: () =>
   d.host.onPop((depth) => {
     const went = entries - depth;
     entries = depth;
-    if (waiting || went === 0) { // our own `go` answered: what is open decides again
+    if (waiting || went === 0) {
+      // our own `go` answered: what is open decides again
       waiting = false;
       return syncHistory();
     }
-    if (went < 0) { // the browser went forward: one step at most is taken, the rest undone once it has run
+    if (went < 0) {
+      // the browser went forward: one step at most is taken, the rest undone once it has run
       owed++;
       return d.post(() => {
         owed--;
@@ -149,9 +162,12 @@ export function createBack(d: BackDeps) {
   // [UI-87] a menu's surface gone or become another while it was open (a sync removed the task or the view, the pane
   // closed or became another): the menu goes with it, whatever its component said or didn't as it went (review F1 of
   // bd4ca3e, F8 of 0e36e30, R-293). ContextMenu's own report on unmount stays, for its key layer.
-  watch(() => (state.menu ? [state.menu, menuSurface(state, state.menu, d.taskShown())] as const : null), (now, before) => {
-    if (now && before && now[0] === before[0] && now[1] !== before[1]) state.menu = null;
-  });
+  watch(
+    () => (state.menu ? ([state.menu, menuSurface(state, state.menu, d.taskShown())] as const) : null),
+    (now, before) => {
+      if (now && before && now[0] === before[0] && now[1] !== before[1]) state.menu = null;
+    },
+  );
   /** "‹" (`app.back`): back in the history, so it and the system's gestures are one path; with no entry of the app's to go back over, Back itself. */
   const goBack = (): Promise<void> | void => (history.canGoBack() ? d.host.go(-1) : back());
 

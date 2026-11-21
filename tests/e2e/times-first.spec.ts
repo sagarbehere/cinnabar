@@ -6,9 +6,12 @@ import type { row } from './support/rows';
 import { editViewByMenu, screenTitle, viewEditor } from './support/landmarks';
 import { queueIdle } from './support/queue';
 
-const sectionTitles = (page: Parameters<typeof row>[0]) => page.locator('[role=tree] [id$="-at-a-time"] .title').allTextContents();
+const sectionTitles = (page: Parameters<typeof row>[0]) =>
+  page.locator('[role=tree] [id$="-at-a-time"] .title').allTextContents();
 
-test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a time”, earliest first; a task completed there lingers in place; Latest first in the editor', async ({ page }) => {
+test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a time”, earliest first; a task completed there lingers in place; Latest first in the editor', async ({
+  page,
+}) => {
   await openApp(page, { linger: WATCHED_LINGER }); // R-311: a check made inside a linger runs on the watched one
   await page.keyboard.press(`${mod}+2`);
   await expect(screenTitle(page)).toHaveText('Today');
@@ -26,7 +29,9 @@ test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a t
   await page.locator('[role=tree] [id$="-at-a-time"]', { hasText: 'Standup' }).getByRole('checkbox').click();
   await queueIdle(page); // the list laid out again after the completion, inside its linger
   expect(await sectionTitles(page)).toEqual(['Standup', 'Lunch', 'See the dentist']);
-  await expect.poll(() => sectionTitles(page), { timeout: pastCountdown(WATCHED_LINGER) }).toEqual(['Lunch', 'See the dentist']); // gone once its linger ends
+  await expect
+    .poll(() => sectionTitles(page), { timeout: pastCountdown(WATCHED_LINGER) })
+    .toEqual(['Lunch', 'See the dentist']); // gone once its linger ends
 
   await editViewByMenu(page);
   const editor = viewEditor(page);
@@ -38,7 +43,9 @@ test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a t
   await expect.poll(() => sectionTitles(page)).toEqual(['See the dentist', 'Lunch']);
 });
 
-test('[VIEW-20] [CMD-19] review D3 of a5218e7: ⇧N on a task of the section makes its subtask in the tree (the entry row’s cases: entry.test.ts)', async ({ app: page }) => {
+test('[VIEW-20] [CMD-19] review D3 of a5218e7: ⇧N on a task of the section makes its subtask in the tree (the entry row’s cases: entry.test.ts)', async ({
+  app: page,
+}) => {
   await page.keyboard.press(`${mod}+2`);
   await expect(screenTitle(page)).toHaveText('Today');
   await page.keyboard.press('n');

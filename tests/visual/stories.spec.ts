@@ -16,8 +16,13 @@ const strict = new Set((process.env[STRICT_STORIES_ENV] ?? '').split(',').filter
 // R-323: a desktop-only entry that names no story is stale, and would hide a new story of that name from the phone.
 const stale = Object.keys(DESKTOP_ONLY).filter((title) => !index.stories.some((s) => s.title === title));
 if (stale.length) throw new Error(`tests/visual/phone.ts' DESKTOP_ONLY names no story: ${stale.join(', ')}`);
-const staleVariants = Object.entries(PHONE_VARIANTS).filter(([title, v]) => !index.stories.some((s) => s.title === title && s.variants.some((x) => v.only.test(x.title))));
-if (staleVariants.length) throw new Error(`tests/visual/phone.ts' PHONE_VARIANTS names no story or no variant of it: ${staleVariants.map(([t]) => t).join(', ')}`);
+const staleVariants = Object.entries(PHONE_VARIANTS).filter(
+  ([title, v]) => !index.stories.some((s) => s.title === title && s.variants.some((x) => v.only.test(x.title))),
+);
+if (staleVariants.length)
+  throw new Error(
+    `tests/visual/phone.ts' PHONE_VARIANTS names no story or no variant of it: ${staleVariants.map(([t]) => t).join(', ')}`,
+  );
 
 for (const story of index.stories) {
   for (const variant of story.variants) {
@@ -28,15 +33,26 @@ for (const story of index.stories) {
       test.skip(phone && own !== undefined && !own.only.test(variant.title), own?.why ?? '');
       // B-97: marked once the page is parsed, before its module scripts mount the story: at the script's start the parser
       // had not made the <html> it keeps, and the mark set there was lost (every phone baseline was the desktop's arrangement).
-      if (phone) await page.addInitScript((marks) => document.addEventListener('readystatechange', () => {
-        for (const [k, v] of Object.entries(marks)) document.documentElement.setAttribute(k, v);
-      }, { once: true }), PHONE_MARKS);
+      if (phone)
+        await page.addInitScript(
+          (marks) =>
+            document.addEventListener(
+              'readystatechange',
+              () => {
+                for (const [k, v] of Object.entries(marks)) document.documentElement.setAttribute(k, v);
+              },
+              { once: true },
+            ),
+          PHONE_MARKS,
+        );
       // The story's module is imported when the sandbox starts: wait for it to load and mount, so an
       // update never records a page before its story is drawn.
       await page.goto(`/__sandbox.html?storyId=${story.id}&variantId=${variant.id}`, { waitUntil: 'networkidle' });
       await page.locator('#app > *').first().waitFor({ state: 'attached' }); // mounted (a story may have no text)
       await page.evaluate(() => document.fonts.ready);
-      if (phone) for (const [k, v] of Object.entries(PHONE_MARKS)) await expect(page.locator('html'), 'the page in the phone\'s arrangement').toHaveAttribute(k, v);
+      if (phone)
+        for (const [k, v] of Object.entries(PHONE_MARKS))
+          await expect(page.locator('html'), "the page in the phone's arrangement").toHaveAttribute(k, v);
       // One restyle of the page before the picture, so it shows the settled layout whatever order the
       // stylesheets loaded in: Chromium leaves a native select's text 1px off until the next restyle
       // when the styles are in place at its first layout (measured when R-32 removed Tailwind).
@@ -46,7 +62,10 @@ for (const story of index.stories) {
         document.documentElement.style.removeProperty('--settled');
       });
       // No fixed wait (R-42): toHaveScreenshot takes screenshots until two in a row are the same.
-      await expect(page).toHaveScreenshot(phone ? `${variant.id}-phone.png` : `${variant.id}.png`, { fullPage: true, ...(strict.has(story.id) ? STRICT_COMPARISON : {}) });
+      await expect(page).toHaveScreenshot(phone ? `${variant.id}-phone.png` : `${variant.id}.png`, {
+        fullPage: true,
+        ...(strict.has(story.id) ? STRICT_COMPARISON : {}),
+      });
     });
   }
 }

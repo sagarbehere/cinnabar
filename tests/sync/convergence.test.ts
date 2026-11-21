@@ -21,9 +21,11 @@ let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 /** Every task's stored parent, deleted ones included: what the replicas must agree on (§4). */
-const parentsOf = async (t: TestCore) => Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, r.parent_id]));
+const parentsOf = async (t: TestCore) =>
+  Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, r.parent_id]));
 /** Every task's stored place, parent and key. */
-const placesOf = async (t: TestCore) => Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, [r.parent_id, r.order_key]]));
+const placesOf = async (t: TestCore) =>
+  Object.fromEntries((await storedRows(t, 'task')).map((r) => [r.id, [r.parent_id, r.order_key]]));
 
 describe('two replicas (the sync harness)', () => {
   it('[SYNC-06] a task made on one device appears on the other', async () => {
@@ -37,9 +39,13 @@ describe('two replicas (the sync harness)', () => {
     sync = await twoReplicas();
     const client = new WebSocket(sync.relay.url);
     // With this listener, ws leaves the refused request to us to end (no terminate(): it never opened).
-    const status = await new Promise<number | undefined>((resolve) => client.once('unexpected-response', (req, res) => (req.destroy(), resolve(res.statusCode))));
+    const status = await new Promise<number | undefined>((resolve) =>
+      client.once('unexpected-response', (req, res) => (req.destroy(), resolve(res.statusCode))),
+    );
     expect(status).toBe(400);
-    await expect(sync.settled()).rejects.toThrow(/The relay reported: relay: a connection refused with 400 .*invalid or missing ownerId in URL/); // the relay's own reason with it (B-84)
+    await expect(sync.settled()).rejects.toThrow(
+      /The relay reported: relay: a connection refused with 400 .*invalid or missing ownerId in URL/,
+    ); // the relay's own reason with it (B-84)
   });
 
   it('a frame the relay can’t handle fails settled(), not a later test (ADR 097)', async () => {
@@ -132,7 +138,8 @@ describe('two replicas (the sync harness)', () => {
     });
     expect(macRepair).toHaveLength(1);
     // [DATA-09] both sign the repair alike, so the two writes agree (ADR 087)
-    for (const device of [mac, phone]) expect((await storedRows(device, 'task', { id: macRepair[0]!.task }))[0]!.updated_by).toBe('repair');
+    for (const device of [mac, phone])
+      expect((await storedRows(device, 'task', { id: macRepair[0]!.task }))[0]!.updated_by).toBe('repair');
     expect(macRepair.map((r) => r.task)).toEqual(phoneRepair.map((r) => r.task));
 
     const tree = await parentsOf(mac);
@@ -170,7 +177,12 @@ describe('two replicas (the sync harness)', () => {
 
   it('[TREE-10] two loops, repaired on each replica on its own, converge to the same parents and keys (ADR 086)', async () => {
     const { mac, phone } = (sync = await twoReplicas());
-    const [a, b, c, d] = [await mac.task({ title: 'A' }), await mac.task({ title: 'B' }), await mac.task({ title: 'C' }), await mac.task({ title: 'D' })];
+    const [a, b, c, d] = [
+      await mac.task({ title: 'A' }),
+      await mac.task({ title: 'B' }),
+      await mac.task({ title: 'C' }),
+      await mac.task({ title: 'D' }),
+    ];
     await sync.settled();
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) => moveTasks(tx, mac.ctx, { ids: [a], parent: b }));

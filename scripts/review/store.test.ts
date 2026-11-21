@@ -3,14 +3,24 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { git } from '../lib/git';
-import { loadReview, logReview, pushBase, rangeHash, rangeMessages, rangePaths, readReviewLog, saveReview } from './store';
+import {
+  loadReview,
+  logReview,
+  pushBase,
+  rangeHash,
+  rangeMessages,
+  rangePaths,
+  readReviewLog,
+  saveReview,
+} from './store';
 import { fileDir } from '../../tests/setup/test-dir';
 
 // Throwaway repositories: a bare "origin" and a working clone with no hooks installed.
 const root = fileDir('review-store');
 const origin = join(root, 'origin.git');
 const work = join(root, 'work');
-const run = (cwd: string, ...args: string[]) => git(['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, raw: true });
+const run = (cwd: string, ...args: string[]) =>
+  git(['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, raw: true });
 const commit = (path: string, text: string, message: string) => {
   writeFileSync(join(work, path), text);
   run(work, 'add', '-A');
@@ -55,11 +65,24 @@ describe('what review:record and the pre-push hook look at (ADR 047)', () => {
   });
 
   it('keeps a review per diff in the git directory, and logs it for test:report', () => {
-    const review = { head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', verdict: 'clean' as const, summary: 's', findings: [] };
+    const review = {
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      verdict: 'clean' as const,
+      summary: 's',
+      findings: [],
+    };
     saveReview(work, 'abc', review);
     expect(loadReview(work, 'abc')).toMatchObject(review);
     expect(loadReview(work, 'def')).toBeNull();
-    logReview({ at: '2026-10-01T00:00:00Z', base: 'b', head: 'h', lines: 12, verdict: 'clean', findings: 0, blocking: 0 });
+    logReview({
+      at: '2026-10-01T00:00:00Z',
+      base: 'b',
+      head: 'h',
+      lines: 12,
+      verdict: 'clean',
+      findings: 0,
+      blocking: 0,
+    });
     expect(readReviewLog().at(-1)).toMatchObject({ lines: 12, verdict: 'clean' });
   });
 });

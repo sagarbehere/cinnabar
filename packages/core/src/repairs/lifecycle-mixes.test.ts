@@ -61,9 +61,20 @@ describe('a task row whose lifecycle columns disagree', () => {
   it('[DATA-37] the rows the repair finds (by SQL) are exactly those the settling rule changes, over every combination, and none reads differently after', async () => {
     const t = createTestCore();
     const all = [];
-    for (const isDeleted of [null, 0, 1] as const) for (const deleted_at of [null, T]) for (const purged_at of [null, P]) all.push({ id: await storedAs(t, { isDeleted, deleted_at, purged_at }), row: { isDeleted, deleted_at, purged_at } });
+    for (const isDeleted of [null, 0, 1] as const)
+      for (const deleted_at of [null, T])
+        for (const purged_at of [null, P])
+          all.push({
+            id: await storedAs(t, { isDeleted, deleted_at, purged_at }),
+            row: { isDeleted, deleted_at, purged_at },
+          });
     const settled = (await maintenance(t.ctx)).lifecycleMixes;
-    expect([...settled].sort()).toEqual(all.filter((a) => settledLifecycle(a.row, T) !== null).map((a) => a.id).sort());
+    expect([...settled].sort()).toEqual(
+      all
+        .filter((a) => settledLifecycle(a.row, T) !== null)
+        .map((a) => a.id)
+        .sort(),
+    );
     for (const a of all) {
       const [after] = await storedRows(t, 'task', { id: a.id });
       expect(lifecycleOf(after!), JSON.stringify(a.row)).toBe(lifecycleOf(a.row));

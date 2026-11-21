@@ -15,7 +15,9 @@ type Relays = ReturnType<typeof syncStateToRelaySyncStates>;
 
 /** Every connection is lost: since the last of them went (after a sleep, when it was replaced after waking). */
 function lostSince(relays: Relays): SyncStatus {
-  const lost = relays.flatMap(({ transport: { connection } }) => (connection.type === 'Disconnected' ? [connection.disconnectedAt] : []));
+  const lost = relays.flatMap(({ transport: { connection } }) =>
+    connection.type === 'Disconnected' ? [connection.disconnectedAt] : [],
+  );
   return { state: 'lost', since: Math.max(...lost) };
 }
 

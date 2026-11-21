@@ -1,6 +1,19 @@
 // [UI-23] The sync dialog (ADR 139): its pages, what each page's actions run, and the empty list's hint. Starting
 // and joining are commands (`sync.start`, `sync.join`), which call `ui` here; the checks and words are core's.
-import { connectionFor, heldTaskCount, joinText, JOIN_TEXT_COPIED, OWNER_ID_COPIED, PHRASE_COPIED, readSync, relayProblem, setRelay, setSyncPaused, SYNC_REMOVED, type TimeFormat } from '@cinnabar/core';
+import {
+  connectionFor,
+  heldTaskCount,
+  joinText,
+  JOIN_TEXT_COPIED,
+  OWNER_ID_COPIED,
+  PHRASE_COPIED,
+  readSync,
+  relayProblem,
+  setRelay,
+  setSyncPaused,
+  SYNC_REMOVED,
+  type TimeFormat,
+} from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import type { SyncPage } from '@cinnabar/ui/logic';
@@ -10,7 +23,6 @@ import type { AppState } from './app-state';
 import { createSyncStatus } from './sync-status';
 import { copyNow } from './copy-now';
 import type { OnRefresh } from './loading';
-
 
 /** What `copyNow` needs of sync's deps. */
 const copier = (d: SyncDeps) => ({ post: d.post, copy: d.account.copy, toast: d.toast });
@@ -74,11 +86,12 @@ export function createSync(d: SyncDeps) {
     choose: (way: 'sync' | 'join') => d.post(() => show(way === 'sync' ? 'relay' : 'join'), 'Choose how to sync'),
     back: () => d.post(back, 'Back'),
     /** [SYNC-19] *Continue* on the relay's page: the phrase next, or why the address isn't a relay. */
-    checkRelay: (relay: string) => d.post(() => {
-      const problem = relayProblem(relay);
-      if (problem) setError(problem);
-      else show('phrase');
-    }, 'Check the relay'),
+    checkRelay: (relay: string) =>
+      d.post(() => {
+        const problem = relayProblem(relay);
+        if (problem) setError(problem);
+        else show('phrase');
+      }, 'Check the relay'),
     start: (relay: string) => d.runThen('sync.start', { relay }, { field: setError }),
     join: (phrase: string, relay: string) => d.runThen('sync.join', { phrase, relay }, { field: setError }),
     copyPhrase: () => copyNow(copier(d), d.account.phrase, PHRASE_COPIED, 'Copy the recovery phrase'),
@@ -109,7 +122,13 @@ export function createSync(d: SyncDeps) {
     if (state.sync.relay === null) state.sync.holdsTasks = (await heldTaskCount(d.core)) > 0;
   }
 
-  const { shown } = createSyncStatus({ state, watch: d.account.watchSyncStatus, timeZone: () => d.core.clock.timeZone, timeFormat: d.timeFormat, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
+  const { shown } = createSyncStatus({
+    state,
+    watch: d.account.watchSyncStatus,
+    timeZone: () => d.core.clock.timeZone,
+    timeFormat: d.timeFormat,
+    ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}),
+  });
   d.onRefresh(reload); // [UI-23] the empty list's hint
   d.localState.onChange(() => d.post(follow, 'Follow this device’s sync')); // ADR 167
   return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode, follow };
@@ -124,13 +143,15 @@ function settingsActions(d: SyncDeps) {
     keepSyncing: () => d.post(() => void (d.state.sync.removeAsk = false), 'Keep syncing'),
     /** [UI-80] Add a device's steps: its UI state, queued after what was pressed before them (ADR 053). */
     // Each acts only on the page it was pressed on: an Esc queued before it may have closed the dialog (review F1 of 2ea35dd).
-    showCode: () => d.post(() => {
-      if (d.state.sync.addDevice === 'warning') d.state.sync.addDevice = 'code';
-    }, 'Show the code'),
-    toggleWords: () => d.post(() => {
-      const page = d.state.sync.addDevice;
-      if (page === 'code' || page === 'words') d.state.sync.addDevice = page === 'code' ? 'words' : 'code';
-    }, 'Show the words or the code'),
+    showCode: () =>
+      d.post(() => {
+        if (d.state.sync.addDevice === 'warning') d.state.sync.addDevice = 'code';
+      }, 'Show the code'),
+    toggleWords: () =>
+      d.post(() => {
+        const page = d.state.sync.addDevice;
+        if (page === 'code' || page === 'words') d.state.sync.addDevice = page === 'code' ? 'words' : 'code';
+      }, 'Show the words or the code'),
     closeAddDevice: () => d.post(() => void (d.state.sync.addDevice = null), 'Close Add a device'),
     /** [UI-77] *Copy* beside the owner id, and its key. */
     copyOwnerId: () => copyNow(copier(d), d.account.accountId, OWNER_ID_COPIED, 'Copy the owner id'),

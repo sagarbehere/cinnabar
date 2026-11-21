@@ -36,11 +36,12 @@ describe('the web build’s headers (ADR 147 decision 3)', () => {
     expect(webHeaders('dev')['Content-Security-Policy']).toBe(cspFor('dev'));
   });
 
-  it('[SYNC-18] [SYNC-22] the build never inlines a font as a `data:` URL, which `font-src \'self\'` refuses', () => {
+  it("[SYNC-18] [SYNC-22] the build never inlines a font as a `data:` URL, which `font-src 'self'` refuses", () => {
     const config = viteConfig({ command: 'build', mode: 'production' });
     const inline = 'then' in config ? undefined : config.build?.assetsInlineLimit;
     if (typeof inline !== 'function') throw new Error('assetsInlineLimit is not a function');
-    for (const font of ['a.woff2', 'b.woff', 'c.ttf', 'd.otf']) expect(inline(font, Buffer.alloc(10)), font).toBe(false);
+    for (const font of ['a.woff2', 'b.woff', 'c.ttf', 'd.otf'])
+      expect(inline(font, Buffer.alloc(10)), font).toBe(false);
     expect(inline('icon.svg', Buffer.alloc(10))).toBeUndefined(); // other small files: Vite's default
     expect(directives(cspFor('web')).get('font-src')).toEqual(["'self'"]);
   });

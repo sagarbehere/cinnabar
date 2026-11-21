@@ -1,7 +1,24 @@
 // fast-check generators of valid, normalized filter ASTs (test support; not exported from index.ts).
 import fc from 'fast-check';
-import { LIST_OPS, NAMED_REL_DATES, NAMED_REL_RANGES, normalize, type Condition, type Filter, type Literal, type Op } from './ast';
-import { BUILTIN_FIELDS, isTextType, OPS_BY_TYPE, propertyField, STATUS_VALUES, type FieldInfo, type FilterProperty } from './fields';
+import {
+  LIST_OPS,
+  NAMED_REL_DATES,
+  NAMED_REL_RANGES,
+  normalize,
+  type Condition,
+  type Filter,
+  type Literal,
+  type Op,
+} from './ast';
+import {
+  BUILTIN_FIELDS,
+  isTextType,
+  OPS_BY_TYPE,
+  propertyField,
+  STATUS_VALUES,
+  type FieldInfo,
+  type FilterProperty,
+} from './fields';
 import { PROPERTIES, TASK_TITLES } from './testing';
 
 const date = fc
@@ -31,9 +48,9 @@ const text = fc.oneof(
   fc.constantFrom('open', 'today', 'P2', '60m', 'a"b', 'c\\d', 'x & y', 'id:q', '2fa', '-', 'Straße', 'under:x'),
 );
 const tag = fc.oneof(fc.stringMatching(/^[a-z0-9_\-äö().:/]{1,8}$/), fc.constantFrom('deep work', 'a&b', 'x"y'));
-const time = fc.tuple(fc.integer({ min: 0, max: 23 }), fc.integer({ min: 0, max: 59 })).map(
-  ([h, m]) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
-);
+const time = fc
+  .tuple(fc.integer({ min: 0, max: 23 }), fc.integer({ min: 0, max: 59 }))
+  .map(([h, m]) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
 const number = fc.oneof(fc.integer({ min: -1000, max: 1000 }), fc.constantFrom(0.5, 2.25, 1000.125));
 
 function element(field: FieldInfo): fc.Arbitrary<Literal> {
@@ -75,7 +92,12 @@ function condition(field: FieldInfo): fc.Arbitrary<Condition> {
     }
     if ((field.type === 'date' || field.type === 'timestamp') && op !== 'contains') {
       const rel = NOW_OPS.includes(op) ? fc.oneof(relDate, relNow) : relDate;
-      return fc.oneof(date, rel.map((r) => ({ rel: r }))).map((value) => ({ ...base, value }));
+      return fc
+        .oneof(
+          date,
+          rel.map((r) => ({ rel: r })),
+        )
+        .map((value) => ({ ...base, value }));
     }
     if (op === 'contains' && isTextType(field.type)) {
       return text.map((value) => ({ ...base, value }));
@@ -85,11 +107,12 @@ function condition(field: FieldInfo): fc.Arbitrary<Condition> {
 }
 
 /** Generator of valid, normalized filters over the given properties and task ids. */
-export function makeFilterArb(properties: readonly FilterProperty[], taskIds: readonly string[], { sql = true } = {}): fc.Arbitrary<Filter> {
-  const fields: FieldInfo[] = [
-    ...BUILTIN_FIELDS,
-    ...properties.map(propertyField),
-  ];
+export function makeFilterArb(
+  properties: readonly FilterProperty[],
+  taskIds: readonly string[],
+  { sql = true } = {},
+): fc.Arbitrary<Filter> {
+  const fields: FieldInfo[] = [...BUILTIN_FIELDS, ...properties.map(propertyField)];
   const leaf: fc.Arbitrary<Filter> = fc.oneof(
     { weight: 8, arbitrary: fc.constantFrom(...fields).chain(condition) },
     {
@@ -98,7 +121,14 @@ export function makeFilterArb(properties: readonly FilterProperty[], taskIds: re
         .record({ under: fc.constantFrom(...taskIds, 'missing-id'), includeSelf: fc.boolean() })
         .map(({ under, includeSelf }) => (includeSelf ? { under, includeSelf: true } : { under })),
     },
-    ...(sql ? [{ weight: 1, arbitrary: fc.constantFrom('estimate < 60', "title = 'a\"b'", 'depth > 1').map((s) => ({ sql: s })) }] : []),
+    ...(sql
+      ? [
+          {
+            weight: 1,
+            arbitrary: fc.constantFrom('estimate < 60', "title = 'a\"b'", 'depth > 1').map((s) => ({ sql: s })),
+          },
+        ]
+      : []),
   );
   const tree = fc.letrec<{ node: Filter }>((tie) => ({
     node: fc.oneof(
@@ -116,4 +146,6 @@ export function makeFilterArb(properties: readonly FilterProperty[], taskIds: re
 export const filterArb: fc.Arbitrary<Filter> = makeFilterArb(PROPERTIES, Object.keys(TASK_TITLES));
 
 /** Filters without raw SQL (for the reference evaluator). */
-export const evaluableFilterArb: fc.Arbitrary<Filter> = makeFilterArb(PROPERTIES, Object.keys(TASK_TITLES), { sql: false });
+export const evaluableFilterArb: fc.Arbitrary<Filter> = makeFilterArb(PROPERTIES, Object.keys(TASK_TITLES), {
+  sql: false,
+});

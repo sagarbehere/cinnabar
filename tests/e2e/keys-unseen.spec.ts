@@ -35,7 +35,9 @@ test('[CMD-07] with no property for P (a new install), P does nothing and every 
   await keysWork(page);
 });
 
-test('[CMD-07] a value picker whose property is deleted on another device closes, and the keys work', async ({ page }) => {
+test('[CMD-07] a value picker whose property is deleted on another device closes, and the keys work', async ({
+  page,
+}) => {
   await page.goto(APP);
   await row(page, 'Send invoice').click();
   await page.keyboard.press('p');
@@ -48,7 +50,9 @@ test('[CMD-07] a value picker whose property is deleted on another device closes
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('[UI-69] a row edited while another device deletes its task: the edit ends, and the keys work', async ({ page }) => {
+test('[UI-69] a row edited while another device deletes its task: the edit ends, and the keys work', async ({
+  page,
+}) => {
   await page.goto(APP);
   await row(page, 'Send invoice').locator('.title').click();
   await page.keyboard.press('Enter');
@@ -60,7 +64,9 @@ test('[UI-69] a row edited while another device deletes its task: the edit ends,
 
 // [UI-53] OQ-21, review F1 of be2359a: notes typed in the pane while another device deletes the task: the pane goes and the
 // text is dropped (the task is in the Trash), as the row editor's is; no save is tried, so no error says the task is gone.
-test('[UI-53] notes typed in the pane while another device deletes the task: the pane goes, the text dropped, no error', async ({ page }) => {
+test('[UI-53] notes typed in the pane while another device deletes the task: the pane goes, the text dropped, no error', async ({
+  page,
+}) => {
   await page.goto(APP);
   await row(page, 'Send invoice').dblclick();
   const notes = taskPane(page).getByRole('textbox', { name: 'Notes' });
@@ -75,7 +81,9 @@ test('[UI-53] notes typed in the pane while another device deletes the task: the
 });
 
 // R-358: the same for a property's value typed in the pane: the pane's every field drops it, not the title and notes alone.
-test('[UI-53] a property value typed in the pane while another device deletes the task: the pane goes, the value dropped, no error', async ({ page }) => {
+test('[UI-53] a property value typed in the pane while another device deletes the task: the pane goes, the value dropped, no error', async ({
+  page,
+}) => {
   await page.goto(APP);
   await row(page, 'Send invoice').dblclick();
   const estimate = taskPane(page).getByRole('textbox', { name: 'Estimate' });

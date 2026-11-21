@@ -25,7 +25,9 @@ describe('Settings (ADR 112)', () => {
   it('[UI-74] [UI-65] ↓ in Settings → Tags resolves only once the next tag’s views are loaded', async () => {
     const { store, core, faults } = await createTestStore({ answersLater: true });
     await core.task({ title: 'Call the bank', tags: ['calls', 'errands'] });
-    await store.run('view.save', { view: { name: 'Errands', filter: { field: 'tags', op: 'contains', value: 'errands' } } });
+    await store.run('view.save', {
+      view: { name: 'Errands', filter: { field: 'tags', op: 'contains', value: 'errands' } },
+    });
     await store.idle();
 
     await store.openSettings('tags');
@@ -53,7 +55,10 @@ describe('Settings (ADR 112)', () => {
 
   it('[UI-58] [UI-74] after deleting the selected view, the one the panel shows next is the one the app holds as selected (R-107)', async () => {
     const { store } = await createTestStore();
-    for (const name of ['Errands', 'Calls']) await store.run('view.save', { view: { name, filter: { field: 'tags', op: 'contains', value: name.toLowerCase() } } });
+    for (const name of ['Errands', 'Calls'])
+      await store.run('view.save', {
+        view: { name, filter: { field: 'tags', op: 'contains', value: name.toLowerCase() } },
+      });
     await store.openSettings('views');
     const order = () => store.settings.views.value.flatMap((g) => g.views.map((v) => v.id));
     const errands = store.state.views.find((v) => v.name === 'Errands')!.id;
@@ -69,7 +74,10 @@ describe('Settings (ADR 112)', () => {
     const { store, core } = await createTestStore();
     const [today] = await storedRows(core, 'view', { id: builtinViewId(core.ctx, 'today') });
     const later = core.storage.idFromString('a later version’s built-in view');
-    await writtenElsewhere(core, 'view', later, { ...Object.fromEntries(Object.entries(today!).filter(([c]) => c in SCHEMA.view && c !== 'id')), name: 'Waiting' });
+    await writtenElsewhere(core, 'view', later, {
+      ...Object.fromEntries(Object.entries(today!).filter(([c]) => c in SCHEMA.view && c !== 'id')),
+      name: 'Waiting',
+    });
     await store.idle();
     await store.openSettings('views');
     const rows = store.settings.views.value.flatMap((g) => g.views);

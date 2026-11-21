@@ -19,5 +19,7 @@ defineExpose({ focus: () => control.value?.focus() });
 </script>
 
 <template>
-  <CommandButton ref="control" :command="command" class="bar-button bare-button" :icon="icon"><Icon name="chevron-left" class="bar-chevron" /><slot /></CommandButton>
+  <CommandButton ref="control" :command="command" class="bar-button bare-button" :icon="icon"
+    ><Icon name="chevron-left" class="bar-chevron" /><slot
+  /></CommandButton>
 </template>

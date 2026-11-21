@@ -6,7 +6,8 @@ export function readThemes(css: string): { light: Record<string, string>; dark: 
   const block = (selector: RegExp) => {
     const m = selector.exec(css);
     const vars: Record<string, string> = {};
-    for (const [, name, value] of (m?.[1] ?? '').matchAll(/--([\w-]+):\s*([^;]+);/g)) vars[name as string] = (value as string).trim();
+    for (const [, name, value] of (m?.[1] ?? '').matchAll(/--([\w-]+):\s*([^;]+);/g))
+      vars[name as string] = (value as string).trim();
     return vars;
   };
   const light = block(/:root\s*\{([^}]*)\}/);

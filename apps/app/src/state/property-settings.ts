@@ -2,7 +2,14 @@
 // type-change question ([PROP-09]) and a key takeover's question ([PROP-24]), and what its fields and
 // buttons run. The refresh reloads what it shows while it's open (ADR 057, R-11). The selection is the
 // property's id (§4 rule 5), so a rename, here or on another device, keeps it.
-import { allProperties, findProperty, previewTypeChange, propertyUsage, type PropertyDef, type Schema } from '@cinnabar/core';
+import {
+  allProperties,
+  findProperty,
+  previewTypeChange,
+  propertyUsage,
+  type PropertyDef,
+  type Schema,
+} from '@cinnabar/core';
 import { isSettingsField, type PropertyType, type PropId, type SettingsField } from '@cinnabar/filter';
 import { builtinPropertyRows, type PropertyUsageInfo, type TypePreview } from '@cinnabar/ui/logic';
 import type { SectionDeps } from '../runner';
@@ -28,7 +35,8 @@ interface PropertySettingsDeps extends SectionDeps {
 }
 
 /** The selected property's key, if it is still there. */
-export const selectedKey = (schema: Schema | null, id: PropId | null) => (schema && id ? findProperty(schema, id, { flagged: true, hidden: false })?.key ?? null : null);
+export const selectedKey = (schema: Schema | null, id: PropId | null) =>
+  schema && id ? (findProperty(schema, id, { flagged: true, hidden: false })?.key ?? null) : null;
 
 /** ADR 206: a built-in field's place in the cursor's list, apart from any property's id. */
 const BUILTIN_PREFIX = 'builtin:';
@@ -40,7 +48,11 @@ async function usageOf(d: Pick<PropertySettingsDeps, 'core'>, schema: Schema, id
 }
 
 /** What the panel's fields and buttons run. */
-function propertyActions(d: PropertySettingsDeps, select: (id: PropId) => Promise<void>, selectBuiltin: (field: SettingsField) => unknown) {
+function propertyActions(
+  d: PropertySettingsDeps,
+  select: (id: PropId) => Promise<void>,
+  selectBuiltin: (field: SettingsField) => unknown,
+) {
   const s = d.settings;
   const actions = {
     // A click: queued (ADR 055), so a pending command's follow-up can't override it ([CMD-47]).
@@ -52,10 +64,11 @@ function propertyActions(d: PropertySettingsDeps, select: (id: PropId) => Promis
     },
     cancelKeyTakeover: () => void (s.keyConfirm = null),
     // A read of storage: a job (ADR 127), so it reads the schema the commands before it left.
-    previewType: (id: PropId, type: PropertyType) => d.enqueue(async () => {
-      const schema = d.schema();
-      s.preview = schema ? await previewTypeChange(d.core, schema, id, type) : null;
-    }, 'Preview a type change'),
+    previewType: (id: PropId, type: PropertyType) =>
+      d.enqueue(async () => {
+        const schema = d.schema();
+        s.preview = schema ? await previewTypeChange(d.core, schema, id, type) : null;
+      }, 'Preview a type change'),
   };
   return actions;
 }
@@ -67,18 +80,34 @@ export function propertySettings(d: PropertySettingsDeps) {
     const schema = d.schema();
     const p = schema && findProperty(schema, id, { flagged: true, hidden: false }); // Settings lists flagged ones too ([PROP-22])
     if (!schema || !p) return;
-    Object.assign(s, { selectedProperty: p.id, selectedBuiltin: null, preview: null, keyError: null, keyConfirm: null });
+    Object.assign(s, {
+      selectedProperty: p.id,
+      selectedBuiltin: null,
+      preview: null,
+      keyError: null,
+      keyConfirm: null,
+    });
     s.usage = await usageOf(d, schema, id);
   }
 
   /** ADR 206: selects a built-in field, which opens its panel; no usage, no type question. */
-  const selectBuiltin = (field: SettingsField) => Object.assign(s, { selectedProperty: null, selectedBuiltin: field, usage: null, preview: null, keyError: null, keyConfirm: null });
+  const selectBuiltin = (field: SettingsField) =>
+    Object.assign(s, {
+      selectedProperty: null,
+      selectedBuiltin: field,
+      usage: null,
+      preview: null,
+      keyError: null,
+      keyConfirm: null,
+    });
 
   /** [PROP-19] [UI-74] The selected row: your properties by id, then the built-in fields by name (ADR 206). */
   const cursor = d.listCursor({
     items: () => {
       const schema = d.schema();
-      return schema ? [...allProperties(schema).map((p) => p.id), ...builtinPropertyRows().map((r) => `${BUILTIN_PREFIX}${r.id}`)] : [];
+      return schema
+        ? [...allProperties(schema).map((p) => p.id), ...builtinPropertyRows().map((r) => `${BUILTIN_PREFIX}${r.id}`)]
+        : [];
     },
     selected: () => s.selectedProperty ?? (s.selectedBuiltin === null ? null : `${BUILTIN_PREFIX}${s.selectedBuiltin}`),
     choose: async (id) => {

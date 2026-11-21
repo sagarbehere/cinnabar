@@ -15,7 +15,11 @@ export const APPLE_TOUCH_ICON = 'icons/180x180.png';
 export const WEB_ICON_SIZES = [180, 192, 512] as const;
 /** The browser tab's icon: the SVG `npm run gen` writes, and the PNG `npm run icons` makes from it for browsers without SVG favicons. */
 const FAVICON_PNG_SIZE = 32;
-export const FAVICON = { svg: 'icons/favicon.svg', pngSize: FAVICON_PNG_SIZE, png: `icons/${FAVICON_PNG_SIZE}x${FAVICON_PNG_SIZE}.png` } as const;
+export const FAVICON = {
+  svg: 'icons/favicon.svg',
+  pngSize: FAVICON_PNG_SIZE,
+  png: `icons/${FAVICON_PNG_SIZE}x${FAVICON_PNG_SIZE}.png`,
+} as const;
 
 export function webManifest(tokensCss: string) {
   const { light } = readThemes(tokensCss);

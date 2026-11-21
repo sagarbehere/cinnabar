@@ -28,14 +28,33 @@ const radios = useId(); // one radio group per editor, however many are on the p
 
 const defaultOptions = computed(() => props.chipOptions.filter((p) => p.byDefault));
 const defaultKeys = computed(() => defaultOptions.value.map((p) => p.key));
-const chosenOptions = computed(() => s.draft.chip_props.map((key) => findPropertyByKey({ properties: props.chipOptions }, key, { flagged: false }) ?? { key, name: key, byDefault: false }));
-const addable = computed(() => props.chipOptions.filter((p) => !s.draft.chip_props.includes(p.key)).map((p) => ({ pick: p.key, label: p.name })));
+const chosenOptions = computed(() =>
+  s.draft.chip_props.map(
+    (key) =>
+      findPropertyByKey({ properties: props.chipOptions }, key, { flagged: false }) ?? {
+        key,
+        name: key,
+        byDefault: false,
+      },
+  ),
+);
+const addable = computed(() =>
+  props.chipOptions.filter((p) => !s.draft.chip_props.includes(p.key)).map((p) => ({ pick: p.key, label: p.name })),
+);
 const adding = ref(false);
-useDismissOnPressOutside(() => adding.value, () => (adding.value = false)); // [UI-50] B-107: a press elsewhere only closes it
+useDismissOnPressOutside(
+  () => adding.value,
+  () => (adding.value = false),
+); // [UI-50] B-107: a press elsewhere only closes it
 const dragged = ref<string | null>(null);
 // [UI-86] a tooltip of keys alone: none while the glyphs are hidden
-const chipKeys = computed(() => (glyphs() ? `${hint('Move earlier', CHIP_KEYS.earlier)}, ${hint('later', CHIP_KEYS.later)}, ${hint('remove', CHIP_KEYS.remove)}` : undefined));
-const focusChip = (key: string | undefined) => nextTick(() => key && root.value?.querySelector<HTMLElement>(`[data-chip="${key}"]`)?.focus());
+const chipKeys = computed(() =>
+  glyphs()
+    ? `${hint('Move earlier', CHIP_KEYS.earlier)}, ${hint('later', CHIP_KEYS.later)}, ${hint('remove', CHIP_KEYS.remove)}`
+    : undefined,
+);
+const focusChip = (key: string | undefined) =>
+  nextTick(() => key && root.value?.querySelector<HTMLElement>(`[data-chip="${key}"]`)?.focus());
 function addChip(key: string) {
   e.addChip(key);
   adding.value = false;
@@ -52,32 +71,52 @@ function dropChip(onto: string) {
 const focusedChip = () => document.activeElement?.closest<HTMLElement>('[data-chip]')?.dataset.chip;
 const moveChip = (delta: number) => {
   const key = focusedChip();
-  return key === undefined ? undefined : async () => {
-    e.moveChip(key, { delta });
-    await focusChip(key);
-  };
+  return key === undefined
+    ? undefined
+    : async () => {
+        e.moveChip(key, { delta });
+        await focusChip(key);
+      };
 };
-useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
-  earlier: () => moveChip(-1),
-  later: () => moveChip(1),
-  remove: () => {
-    const key = focusedChip();
-    if (key === undefined) return undefined;
-    const i = s.draft.chip_props.indexOf(key);
-    return async () => {
-      e.removeChip(key);
-      await focusChip(s.draft.chip_props[Math.min(i, s.draft.chip_props.length - 1)]);
-    };
-  },
-}));
+useFieldKeys(
+  'field',
+  () => root.value,
+  bindKeys(CHIP_KEYS, {
+    earlier: () => moveChip(-1),
+    later: () => moveChip(1),
+    remove: () => {
+      const key = focusedChip();
+      if (key === undefined) return undefined;
+      const i = s.draft.chip_props.indexOf(key);
+      return async () => {
+        e.removeChip(key);
+        await focusChip(s.draft.chip_props[Math.min(i, s.draft.chip_props.length - 1)]);
+      };
+    },
+  }),
+);
 </script>
 
 <template>
   <section ref="root" aria-label="Show on each row">
     <div class="label section-label">Show on each row</div>
     <div class="chip-modes" role="radiogroup" aria-label="Chips">
-      <label class="check"><input type="radio" :name="radios" :checked="s.draft.chips === 'default'" @change="e.setChips('default', defaultKeys)" />Default chips</label>
-      <label class="check"><input type="radio" :name="radios" :checked="s.draft.chips === 'chosen'" @change="e.setChips('chosen', defaultKeys)" />Chosen for this view</label>
+      <label class="check"
+        ><input
+          type="radio"
+          :name="radios"
+          :checked="s.draft.chips === 'default'"
+          @change="e.setChips('default', defaultKeys)"
+        />Default chips</label
+      >
+      <label class="check"
+        ><input
+          type="radio"
+          :name="radios"
+          :checked="s.draft.chips === 'chosen'"
+          @change="e.setChips('chosen', defaultKeys)"
+        />Chosen for this view</label
+      >
     </div>
     <div v-if="s.draft.chips === 'default'" class="chip-list">
       <div class="pills">
@@ -104,17 +143,53 @@ useFieldKeys('field', () => root.value, bindKeys(CHIP_KEYS, {
         >
           <Icon name="grip" :size="12" class="grip" />{{ p.name }}
           <!-- [UI-21] B-93: a finger has neither a drag nor the Option-arrow keys; under one, each chip moves by its arrows -->
-          <button type="button" class="move bare-button press-box" :aria-label="`Move ${p.name} earlier`" :disabled="i === 0" @click="e.moveChip(p.key, { delta: -1 })"><Icon name="chevron-left" :size="12" /></button>
-          <button type="button" class="move bare-button press-box" :aria-label="`Move ${p.name} later`" :disabled="i === chosenOptions.length - 1" @click="e.moveChip(p.key, { delta: 1 })"><Icon name="chevron-right" :size="12" /></button>
-          <button type="button" class="x bare-button press-box" :aria-label="`Remove ${p.name}`" @click="e.removeChip(p.key)"><Icon name="close" :size="12" /></button>
+          <button
+            type="button"
+            class="move bare-button press-box"
+            :aria-label="`Move ${p.name} earlier`"
+            :disabled="i === 0"
+            @click="e.moveChip(p.key, { delta: -1 })"
+          >
+            <Icon name="chevron-left" :size="12" />
+          </button>
+          <button
+            type="button"
+            class="move bare-button press-box"
+            :aria-label="`Move ${p.name} later`"
+            :disabled="i === chosenOptions.length - 1"
+            @click="e.moveChip(p.key, { delta: 1 })"
+          >
+            <Icon name="chevron-right" :size="12" />
+          </button>
+          <button
+            type="button"
+            class="x bare-button press-box"
+            :aria-label="`Remove ${p.name}`"
+            @click="e.removeChip(p.key)"
+          >
+            <Icon name="close" :size="12" />
+          </button>
         </span>
       </span>
       <span v-else class="mute">No chips.</span>
       <PopoverRoot v-model:open="adding">
         <PopoverTrigger class="text-button add-button" :disabled="!addable.length">+ Add</PopoverTrigger>
         <PopoverPortal>
-          <PopoverContent class="popover pk-popover" align="start" :side-offset="6" :collision-padding="shown()" prioritize-position sticky="always">
-            <Combobox label="Add a chip" placeholder="Find a property" :items="addable" @pick="addChip" @escape="adding = false" />
+          <PopoverContent
+            class="popover pk-popover"
+            align="start"
+            :side-offset="6"
+            :collision-padding="shown()"
+            prioritize-position
+            sticky="always"
+          >
+            <Combobox
+              label="Add a chip"
+              placeholder="Find a property"
+              :items="addable"
+              @pick="addChip"
+              @escape="adding = false"
+            />
           </PopoverContent>
         </PopoverPortal>
       </PopoverRoot>

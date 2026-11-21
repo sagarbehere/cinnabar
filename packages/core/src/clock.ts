@@ -21,7 +21,14 @@ function wallClock(ms: number, timeZone: string): number {
   let f = formatters.get(timeZone);
   if (!f) {
     f = new Intl.DateTimeFormat('en-US', {
-      timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
     });
     formatters.set(timeZone, f);
   }
@@ -79,7 +86,8 @@ export const nextMinuteStart = (ms: number): number => minuteStart(ms) + MINUTE_
 export const minuteAfter = (instant: string): number => nextMinuteStart(Date.parse(instant));
 
 /** [UI-98] An instant's time of day as shown in a time zone, in the time format: the one way ui shows one (R-383). */
-export const formatInstantTime = (instant: string, timeZone: string, format: TimeFormat): string => formatTime(localTimeOfDay(instant, timeZone), format);
+export const formatInstantTime = (instant: string, timeZone: string, format: TimeFormat): string =>
+  formatTime(localTimeOfDay(instant, timeZone), format);
 
 /**
  * The instant (ISO 8601 UTC) at which a date starts in a time zone: its midnight, by `zonedInstant`'s rule (R-373): the earlier

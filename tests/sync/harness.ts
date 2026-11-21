@@ -6,7 +6,14 @@ import { maintenance } from '../../packages/core/src/maintenance';
 import { relayProblem } from '../../packages/core/src/relay';
 import type { Clock } from '../../packages/core/src/clock';
 import type { Schema } from '../../packages/core/src/query';
-import { addMockProperties, coreOn, fixedClock, storedRows, testClock, type TestCore } from '../../packages/core/src/testing';
+import {
+  addMockProperties,
+  coreOn,
+  fixedClock,
+  storedRows,
+  testClock,
+  type TestCore,
+} from '../../packages/core/src/testing';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { REPLICA_TEST_MS } from '../../scripts/lib/paths';
@@ -68,12 +75,20 @@ async function createReplicas(names: readonly string[], o: ReplicaOptions = {}):
   const connections: Record<string, { connect: () => void; stop?: () => void }> = {};
   for (const name of names) {
     const replica = await openEvoluNode({
-      appName: `sync-${name}`, dir: tmpdir(), memoryOnly: true, isolated: true,
+      appName: `sync-${name}`,
+      dir: tmpdir(),
+      memoryOnly: true,
+      isolated: true,
       ...(mnemonic ? { mnemonic } : {}),
-      faults: { onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)), onError: (e) => void errors.push(`${name}: ${JSON.stringify(e)}`) },
+      faults: {
+        onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)),
+        onError: (e) => void errors.push(`${name}: ${JSON.stringify(e)}`),
+      },
     });
     // As the app does once it has read the device's relay ([SYNC-15]), which relayProblem took.
-    const connection: { connect: () => void; stop?: () => void } = { connect: () => void (connection.stop = replica.syncThrough(relay.url)) };
+    const connection: { connect: () => void; stop?: () => void } = {
+      connect: () => void (connection.stop = replica.syncThrough(relay.url)),
+    };
     connection.connect();
     connections[name] = connection;
     opened.push(replica);
@@ -150,12 +165,16 @@ export const replicas = (names: readonly string[], o?: ReplicaOptions): Promise<
 export type TwoReplicas = Replicas & { mac: TestCore; phone: TestCore };
 
 export async function twoReplicas(o: { macClock?: Clock; phoneClock?: Clock } = {}): Promise<TwoReplicas> {
-  const sync = await createReplicas(['mac-studio', 'iphone'], { clocks: { ...(o.macClock ? { 'mac-studio': o.macClock } : {}), ...(o.phoneClock ? { iphone: o.phoneClock } : {}) } });
+  const sync = await createReplicas(['mac-studio', 'iphone'], {
+    clocks: { ...(o.macClock ? { 'mac-studio': o.macClock } : {}), ...(o.phoneClock ? { iphone: o.phoneClock } : {}) },
+  });
   return Object.assign(sync, { mac: sync.devices['mac-studio'] as TestCore, phone: sync.devices.iphone as TestCore });
 }
 
 /** The pair sharing the fixture's properties (made on the Mac) and "Plan trip", made there with `props`; settled (R-100). */
-export async function twoWithTrip(props: (schema: Schema) => Record<string, unknown> = () => ({})): Promise<TwoReplicas & { task: string }> {
+export async function twoWithTrip(
+  props: (schema: Schema) => Record<string, unknown> = () => ({}),
+): Promise<TwoReplicas & { task: string }> {
   const sync = await twoReplicas();
   await addMockProperties(sync.mac);
   const task = await sync.mac.task({ title: 'Plan trip', props: props(await sync.mac.schema()) });

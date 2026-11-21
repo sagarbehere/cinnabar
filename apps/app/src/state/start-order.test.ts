@@ -8,9 +8,10 @@ import { createTestStore } from './testing';
 function watchingReads(storage: StorageAdapter): { storage: StorageAdapter; reads: string[] } {
   const reads: string[] = [];
   const watched = new Proxy(storage, {
-    get: (target, name, receiver) => (name === 'query'
-      ? (q: Parameters<StorageAdapter['query']>[0]) => (reads.push(q.sql), target.query(q))
-      : Reflect.get(target, name, receiver)),
+    get: (target, name, receiver) =>
+      name === 'query'
+        ? (q: Parameters<StorageAdapter['query']>[0]) => (reads.push(q.sql), target.query(q))
+        : Reflect.get(target, name, receiver),
   });
   return { storage: watched, reads };
 }
@@ -24,7 +25,12 @@ describe('the list first (ADR 181)', () => {
     await writtenElsewhere(first.core, [{ table: 'task', id: String(task!.id), values: { status: 'cancelled' } }]); // only another version writes one
 
     const { storage, reads } = watchingReads(first.core.storage);
-    const again = await createTestStore({ storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock });
+    const again = await createTestStore({
+      storage,
+      newAccount: false,
+      device: first.core.ctx.device,
+      clock: first.core.ctx.clock,
+    });
     await again.store.idle();
     expect((await storedRows(first.core, 'task')).find((r) => r.id === task!.id)?.status).toBe('open'); // repaired, in the job after the start
     const outline = reads.findIndex((sql) => sql.includes('marked AS MATERIALIZED'));
@@ -44,12 +50,20 @@ describe('the list first (ADR 181)', () => {
     expect(Object.keys(store.state.counts).length).toBeGreaterThan(0);
   });
 
-  it('[TREE-09] the start\'s repairs still say what they repaired, in the job after it (review F6 of b574631)', async () => {
+  it("[TREE-09] the start's repairs still say what they repaired, in the job after it (review F6 of b574631)", async () => {
     const core = createTestCore(); // no store listens to it: its loop waits for a start
     await seedFixture(core.storage);
     const [a, b] = (await storedRows(core, 'task')).filter((r) => r.isDeleted !== 1).map((r) => String(r.id));
-    await writtenElsewhere(core, [{ table: 'task', id: a!, values: { parent_id: b! } }, { table: 'task', id: b!, values: { parent_id: a! } }]); // a loop, as two devices' moves can make
-    const again = await createTestStore({ storage: core.storage, newAccount: true, device: core.ctx.device, clock: core.ctx.clock });
+    await writtenElsewhere(core, [
+      { table: 'task', id: a!, values: { parent_id: b! } },
+      { table: 'task', id: b!, values: { parent_id: a! } },
+    ]); // a loop, as two devices' moves can make
+    const again = await createTestStore({
+      storage: core.storage,
+      newAccount: true,
+      device: core.ctx.device,
+      clock: core.ctx.clock,
+    });
     await again.store.idle();
     expect(again.store.state.toast?.message).toMatch(/^Moved “.*” to the top level/);
   });

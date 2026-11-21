@@ -21,7 +21,9 @@ async function swipe(page: Page, target: Locator, share: number) {
   await page.mouse.up();
 }
 
-test('@phone [UI-26] a swipe right completes the row’s task with its toast; left opens Move to… for it; a short one springs back and opens nothing', async ({ app: page }) => {
+test('@phone [UI-26] a swipe right completes the row’s task with its toast; left opens Move to… for it; a short one springs back and opens nothing', async ({
+  app: page,
+}) => {
   await swipe(page, row(page, 'Call electrician'), 0.25);
   await expect(details(page)).toBeHidden(); // its lift is no tap
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -39,7 +41,9 @@ test('@phone [UI-26] a swipe right completes the row’s task with its toast; le
   await expect(details(page)).toBeHidden();
 });
 
-test('@phone [UI-26] [UI-85] in the selection mode a swipe does nothing: no command, and the selection as it was', async ({ app: page }) => {
+test('@phone [UI-26] [UI-85] in the selection mode a swipe does nothing: no command, and the selection as it was', async ({
+  app: page,
+}) => {
   await startSelecting(page);
   await row(page, 'Send invoice').tap();
   await swipe(page, row(page, 'Call electrician'), 0.45);

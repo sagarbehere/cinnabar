@@ -44,11 +44,15 @@ describe('the list as drawn (ADR 166)', () => {
       [[task('A'), task('B'), task('C'), heading, task('D')], new Set(['B', 'C'])],
       [[task('A'), task('P'), heading, task('B'), task('P')], new Set()],
       [[task('A'), task('B', 2), task('C', 1), task('D', 2), task('E'), task('F', 2)], new Set(['C'])], // a depth skipped, then a shallower row
-      [[task('A'), ...Array.from({ length: 50 }, (_, i) => task(`T${i}`))], new Set(Array.from({ length: 50 }, (_, i) => `T${i}`))], // a flat list, all but the first moving
+      [
+        [task('A'), ...Array.from({ length: 50 }, (_, i) => task(`T${i}`))],
+        new Set(Array.from({ length: 50 }, (_, i) => `T${i}`)),
+      ], // a flat list, all but the first moving
     ];
     for (const [drawn, moving] of lists) {
       const above = drawnAboveAll(drawn, moving);
-      for (const r of drawn) if (r.kind === 'task') expect(above.get(r.id), r.id).toBe(drawnNeighbour(drawn, r.id, -1, moving));
+      for (const r of drawn)
+        if (r.kind === 'task') expect(above.get(r.id), r.id).toBe(drawnNeighbour(drawn, r.id, -1, moving));
     }
     expect(drawnAboveAll([task('A')], new Set()).get('gone')).toBeUndefined(); // one not drawn: none (the caller reads it as null)
   });

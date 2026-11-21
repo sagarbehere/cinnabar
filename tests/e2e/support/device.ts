@@ -17,21 +17,69 @@ import { SCHEMA } from '../../../packages/storage/src/schema';
  * (ADR 120). A title names a repeating task, not a done copy of it, which has its title too ([DATA-57]). Resolves once the app has refreshed, through the change signal alone (ADR 057). The one place
  * E2E tests write rows (ADR 049).
  */
-export async function syncedChange(page: Page, o: { title?: string; property?: string; setting?: string; tag?: string; value?: { title: string; property: string }; under?: string; values?: Row } = {}) {
+export async function syncedChange(
+  page: Page,
+  o: {
+    title?: string;
+    property?: string;
+    setting?: string;
+    tag?: string;
+    value?: { title: string; property: string };
+    under?: string;
+    values?: Row;
+  } = {},
+) {
   // The tables whose rows carry a signer, from the schema (ADR 120).
   const signers = Object.keys(SCHEMA).filter((table) => 'updated_by' in SCHEMA[table as keyof typeof SCHEMA]);
-  await withHooks(page, async (h, { title, property, setting, tag, value, under, values, signers }) => {
-    const todos = h.__cinnabar;
-    const storage = todos.core.storage;
-    const [table, column, name]: [TableName, string, string] = value ? ['task_prop', 'id', ''] : tag ? ['task_tag', 'tag', tag] : setting ? ['setting', 'key', setting] : property ? ['property_def', 'key', property] : ['task', 'title', title];
-    const [row] = value
-      ? await storage.query<{ id: string }>({ sql: 'SELECT tp.id FROM task_prop tp JOIN task t ON t.id = tp.task_id JOIN property_def p ON p.id = tp.property_id WHERE t.title = ? AND p.key = ?', params: [value.title, value.property] })
-      : await storage.query<{ id: string }>({ sql: `SELECT id FROM ${table} WHERE ${column} = ?${table === 'task' ? ' ORDER BY repeat_of IS NOT NULL' : ''}`, params: [name] }); // a title names a series before its done copies ([CMD-61])
-    const [parent] = under === null ? [] : await storage.query<{ id: string }>({ sql: 'SELECT id FROM task WHERE title = ?', params: [under] });
-    const signed = signers.includes(table) ? { updated_by: 'other-device' } : {};
-    await storage.mutate([{ type: 'update', table, id: row!.id, values: { ...signed, ...(parent ? { parent_id: parent.id } : (values ?? { notes: `synced ${Date.now()}` })) } }]);
-    await todos.idle(); // the refresh the change signal posted (ADR 057), never one started here
-  }, { title: o.title ?? 'Book dentist', property: o.property ?? null, setting: o.setting ?? null, tag: o.tag ?? null, value: o.value ?? null, under: o.under ?? null, values: o.values ?? null, signers });
+  await withHooks(
+    page,
+    async (h, { title, property, setting, tag, value, under, values, signers }) => {
+      const todos = h.__cinnabar;
+      const storage = todos.core.storage;
+      const [table, column, name]: [TableName, string, string] = value
+        ? ['task_prop', 'id', '']
+        : tag
+          ? ['task_tag', 'tag', tag]
+          : setting
+            ? ['setting', 'key', setting]
+            : property
+              ? ['property_def', 'key', property]
+              : ['task', 'title', title];
+      const [row] = value
+        ? await storage.query<{ id: string }>({
+            sql: 'SELECT tp.id FROM task_prop tp JOIN task t ON t.id = tp.task_id JOIN property_def p ON p.id = tp.property_id WHERE t.title = ? AND p.key = ?',
+            params: [value.title, value.property],
+          })
+        : await storage.query<{ id: string }>({
+            sql: `SELECT id FROM ${table} WHERE ${column} = ?${table === 'task' ? ' ORDER BY repeat_of IS NOT NULL' : ''}`,
+            params: [name],
+          }); // a title names a series before its done copies ([CMD-61])
+      const [parent] =
+        under === null
+          ? []
+          : await storage.query<{ id: string }>({ sql: 'SELECT id FROM task WHERE title = ?', params: [under] });
+      const signed = signers.includes(table) ? { updated_by: 'other-device' } : {};
+      await storage.mutate([
+        {
+          type: 'update',
+          table,
+          id: row!.id,
+          values: { ...signed, ...(parent ? { parent_id: parent.id } : (values ?? { notes: `synced ${Date.now()}` })) },
+        },
+      ]);
+      await todos.idle(); // the refresh the change signal posted (ADR 057), never one started here
+    },
+    {
+      title: o.title ?? 'Book dentist',
+      property: o.property ?? null,
+      setting: o.setting ?? null,
+      tag: o.tag ?? null,
+      value: o.value ?? null,
+      under: o.under ?? null,
+      values: o.values ?? null,
+      signers,
+    },
+  );
 }
 
 /** [UI-73] Raises a storage fault as the database would report it, or clears it (`null`): the dev hook in `dev.ts`. */
@@ -54,10 +102,29 @@ export async function storedTask(page: Page, title: string): Promise<StoredTask 
  * or a wrong number of arguments is refused. Evolu's build leaves out `pragma_function_list`
  * (OMIT_INTROSPECTION_PRAGMAS, @evolu/web 3.5); a refused query only rejects since Evolu 8.22.1 (#734).
  */
-export async function sqliteRefusedCalls(page: Page, calls: readonly { name: string; args: number }[]): Promise<string[]> {
-  return withHooks(page, async (h, all) => {
-    const tried = await Promise.allSettled(all.map(({ name, args }) =>
-      h.__cinnabar.core.storage.query({ sql: `SELECT ${name}(${Array(args).fill('NULL').join(', ')}) WHERE 0`, params: [] })));
-    return tried.flatMap((t, i) => (t.status === 'rejected' ? [`${all[i]!.name} with ${all[i]!.args}: ${String((t.reason as { error?: { message?: string } }).error?.message ?? t.reason)}`] : []));
-  }, calls);
+export async function sqliteRefusedCalls(
+  page: Page,
+  calls: readonly { name: string; args: number }[],
+): Promise<string[]> {
+  return withHooks(
+    page,
+    async (h, all) => {
+      const tried = await Promise.allSettled(
+        all.map(({ name, args }) =>
+          h.__cinnabar.core.storage.query({
+            sql: `SELECT ${name}(${Array(args).fill('NULL').join(', ')}) WHERE 0`,
+            params: [],
+          }),
+        ),
+      );
+      return tried.flatMap((t, i) =>
+        t.status === 'rejected'
+          ? [
+              `${all[i]!.name} with ${all[i]!.args}: ${String((t.reason as { error?: { message?: string } }).error?.message ?? t.reason)}`,
+            ]
+          : [],
+      );
+    },
+    calls,
+  );
 }

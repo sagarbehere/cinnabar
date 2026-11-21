@@ -1,13 +1,38 @@
 import { addDays, asPropKey, parseFilter } from '@cinnabar/filter';
 import { recurrenceText, type TimeFormat, DEFAULT_WORKDAYS, type Weekdays } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { chipTitle, chipTone, previewChipLine, quarterHourChoices, dateLook, paneDate, zonePlace, filterSummary, viewSummary, formatAgo, formatDeadline, formatDue, formatHeaderDate, formatPaneDate, propertyDatePaneValue, propertyPaneValue, rowChips, formatDeletedAt, formatStatusTime, type ChipProperty } from './format';
+import {
+  chipTitle,
+  chipTone,
+  previewChipLine,
+  quarterHourChoices,
+  dateLook,
+  paneDate,
+  zonePlace,
+  filterSummary,
+  viewSummary,
+  formatAgo,
+  formatDeadline,
+  formatDue,
+  formatHeaderDate,
+  formatPaneDate,
+  propertyDatePaneValue,
+  propertyPaneValue,
+  rowChips,
+  formatDeletedAt,
+  formatStatusTime,
+  type ChipProperty,
+} from './format';
 import { FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import { EDITOR_CONTEXT } from '../testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
 /** [UI-98] A viewer in UTC, 24-hour, unless a test says otherwise. */
-const VIEWER: { timeZone: string; timeFormat: TimeFormat; workdays: Weekdays } = { timeZone: 'UTC', timeFormat: '24h', workdays: DEFAULT_WORKDAYS };
+const VIEWER: { timeZone: string; timeFormat: TimeFormat; workdays: Weekdays } = {
+  timeZone: 'UTC',
+  timeFormat: '24h',
+  workdays: DEFAULT_WORKDAYS,
+};
 /** ADR 201: the dates as the default chips hold them, Due and Deadline (Do is off by default). */
 const DUE: ChipProperty = { key: 'due_date', name: 'Due date', builtin: 'date' };
 const DEADLINE: ChipProperty = { key: 'deadline', name: 'Deadline', builtin: 'date' };
@@ -24,7 +49,11 @@ describe('chips', () => {
     const on = (days: number) => formatDeadline(addDays(TODAY, days), TODAY, true);
     expect([on(0), on(6), on(7), on(-7)]).toEqual(['Sun', 'Sat', '4 Oct', '20 Sep']); // today a Sunday; a week on and one passed, as dates
     expect(on(100)).toBe('5 Jan 2027'); // another year's, with its year
-    const deadline = (phone: boolean) => rowChips({ status: 'open', deadline: addDays(TODAY, 4) }, { ...VIEWER, today: TODAY, chipProps: DATES, phone }).find((c) => c.kind === 'deadline')?.text;
+    const deadline = (phone: boolean) =>
+      rowChips(
+        { status: 'open', deadline: addDays(TODAY, 4) },
+        { ...VIEWER, today: TODAY, chipProps: DATES, phone },
+      ).find((c) => c.kind === 'deadline')?.text;
     expect([deadline(true), deadline(false)]).toEqual(['Thu', 'Thu 1 Oct']);
   });
 
@@ -40,7 +69,13 @@ describe('chips', () => {
 
   it('[UI-11] [UI-12] [UI-98] [DATA-48] a date’s time follows it in the time format, on the instant’s local day for the viewer', () => {
     // a fixed time as tasks_v reads it; set in UTC unless a zone and its instant are given
-    const fixed = (field: 'due' | 'deadline', date: string, time: string, zone = 'UTC', at = `${date}T${time}:00.000Z`) => {
+    const fixed = (
+      field: 'due' | 'deadline',
+      date: string,
+      time: string,
+      zone = 'UTC',
+      at = `${date}T${time}:00.000Z`,
+    ) => {
       const [d, prefix] = field === 'due' ? ['due_date', 'due'] : ['deadline', 'deadline'];
       return { status: 'open', [d]: date, [`${prefix}_time`]: time, [`${prefix}_zone`]: zone, [`${prefix}_at`]: at };
     };
@@ -53,16 +88,31 @@ describe('chips', () => {
     expect(text(fixed('deadline', '2026-10-03', '17:00'))).toEqual([['Sat 3 Oct 17:00', 'red']]);
     expect(text(fixed('deadline', '2026-10-03', '17:00'), { phone: true })).toEqual([['Sat 17:00', 'red']]); // [UI-27]
     // [DATA-48] 02:00 on Monday in Kolkata is Sunday 13:30 in Los Angeles: today there, and so not overdue
-    expect(text(fixed('due', '2026-09-28', '02:00', 'Asia/Kolkata', '2026-09-27T20:30:00.000Z'), { timeZone: 'America/Los_Angeles' })).toEqual([['Due 13:30', 'plain']]);
+    expect(
+      text(fixed('due', '2026-09-28', '02:00', 'Asia/Kolkata', '2026-09-27T20:30:00.000Z'), {
+        timeZone: 'America/Los_Angeles',
+      }),
+    ).toEqual([['Due 13:30', 'plain']]);
     // and 20:00 on Sunday in Los Angeles is already Monday in Kolkata: tomorrow there
-    expect(text(fixed('due', TODAY, '20:00', 'America/Los_Angeles', '2026-09-28T03:00:00.000Z'), { timeZone: 'Asia/Kolkata' })).toEqual([['Due Tomorrow 08:30', 'plain']]);
+    expect(
+      text(fixed('due', TODAY, '20:00', 'America/Los_Angeles', '2026-09-28T03:00:00.000Z'), {
+        timeZone: 'Asia/Kolkata',
+      }),
+    ).toEqual([['Due Tomorrow 08:30', 'plain']]);
     expect(text(fixed('due', '2026-09-26', '17:00'))).toEqual([['Due 26 Sep 17:00', 'red']]); // overdue by its day
   });
 
   it('[PROP-27] [UI-98] a date property’s chip: its day here, then its time in the time format; untimed, its date', () => {
     const review: ChipProperty = { key: asPropKey('review'), name: 'Review', type: 'date' };
-    const kolkata = { status: 'open', review: '2026-10-01', review__time: '02:00', review__zone: 'Asia/Kolkata', review__at: '2026-09-30T20:30:00.000Z' };
-    const text = (task: Record<string, unknown>, timeFormat: TimeFormat = '24h') => rowChips(task, { ...VIEWER, timeFormat, today: TODAY, chipProps: [review] }).map((c) => c.text);
+    const kolkata = {
+      status: 'open',
+      review: '2026-10-01',
+      review__time: '02:00',
+      review__zone: 'Asia/Kolkata',
+      review__at: '2026-09-30T20:30:00.000Z',
+    };
+    const text = (task: Record<string, unknown>, timeFormat: TimeFormat = '24h') =>
+      rowChips(task, { ...VIEWER, timeFormat, today: TODAY, chipProps: [review] }).map((c) => c.text);
     expect(text(kolkata)).toEqual(['2026-09-30 20:30']); // 02:00 on the 1st in Kolkata is 20:30 on the 30th in UTC
     expect(text(kolkata, '12h')).toEqual(['2026-09-30 8:30 pm']);
     expect(text({ status: 'open', review: '2026-10-01' })).toEqual(['2026-10-01']);
@@ -70,31 +120,83 @@ describe('chips', () => {
 
   it('[PROP-27] [UI-98] D149: in the panes a date property’s fixed time set at another wall clock has the zone line a deadline’s has (R-465)', () => {
     const review = { key: asPropKey('review'), name: 'Review', type: 'date' as const };
-    const kolkata = { status: 'open', review: '2026-10-01', review__time: '02:00', review__zone: 'Asia/Kolkata', review__at: '2026-09-30T20:30:00.000Z' };
-    expect(propertyPaneValue(kolkata, review, { ...VIEWER, timeFormat: '24h' })).toEqual({ display: '2026-09-30 20:30', elsewhere: 'Thu 02:00 in Kolkata' });
-    expect(propertyPaneValue(kolkata, review, { timeZone: 'Asia/Kolkata', timeFormat: '24h' })).toEqual({ display: '2026-10-01 02:00' }); // set here
-    expect(propertyPaneValue({ status: 'open', review: '2026-10-01' }, review, { ...VIEWER, timeFormat: '24h' })).toEqual({ display: '2026-10-01' }); // no time
-    expect(propertyDatePaneValue({ day: '2026-09-30', time: '20:30', elsewhere: { zone: 'Asia/Kolkata', day: '2026-10-01', time: '02:00' } }, '24h')).toEqual({ display: '2026-09-30 20:30', elsewhere: 'Thu 02:00 in Kolkata' }); // a selection's shared one
+    const kolkata = {
+      status: 'open',
+      review: '2026-10-01',
+      review__time: '02:00',
+      review__zone: 'Asia/Kolkata',
+      review__at: '2026-09-30T20:30:00.000Z',
+    };
+    expect(propertyPaneValue(kolkata, review, { ...VIEWER, timeFormat: '24h' })).toEqual({
+      display: '2026-09-30 20:30',
+      elsewhere: 'Thu 02:00 in Kolkata',
+    });
+    expect(propertyPaneValue(kolkata, review, { timeZone: 'Asia/Kolkata', timeFormat: '24h' })).toEqual({
+      display: '2026-10-01 02:00',
+    }); // set here
+    expect(
+      propertyPaneValue({ status: 'open', review: '2026-10-01' }, review, { ...VIEWER, timeFormat: '24h' }),
+    ).toEqual({ display: '2026-10-01' }); // no time
+    expect(
+      propertyDatePaneValue(
+        { day: '2026-09-30', time: '20:30', elsewhere: { zone: 'Asia/Kolkata', day: '2026-10-01', time: '02:00' } },
+        '24h',
+      ),
+    ).toEqual({ display: '2026-09-30 20:30', elsewhere: 'Thu 02:00 in Kolkata' }); // a selection's shared one
     expect(propertyDatePaneValue(null, '24h')).toEqual({ display: null });
-    expect(propertyPaneValue({ status: 'open', size: 3 }, { key: asPropKey('size'), name: 'Size', type: 'number' }, { ...VIEWER, timeFormat: '24h' })).toEqual({ display: '3' });
+    expect(
+      propertyPaneValue(
+        { status: 'open', size: 3 },
+        { key: asPropKey('size'), name: 'Size', type: 'number' },
+        { ...VIEWER, timeFormat: '24h' },
+      ),
+    ).toEqual({ display: '3' });
   });
 
   it('[UI-99] [UI-100] a due time today is red from the minute after it, by the minute; another day’s, and a deadline’s, aren’t moved by it', () => {
-    const due = (date: string, time: string) => rowChips({ status: 'open', due_date: date, due_time: time, due_zone: 'UTC', due_at: `${date}T${time}:00.000Z` }, { ...VIEWER, today: TODAY, chipProps: DATES })[0];
+    const due = (date: string, time: string) =>
+      rowChips(
+        { status: 'open', due_date: date, due_time: time, due_zone: 'UTC', due_at: `${date}T${time}:00.000Z` },
+        { ...VIEWER, today: TODAY, chipProps: DATES },
+      )[0];
     const chip = due(TODAY, '09:30');
     expect(chip).toMatchObject({ tone: 'plain', redFrom: Date.parse(`${TODAY}T09:31:00.000Z`) });
     if (!chip) throw new Error('no chip');
     expect(chipTone(chip, Date.parse(`${TODAY}T09:30:00.000Z`))).toBe('plain'); // at its minute
     expect(chipTone(chip, Date.parse(`${TODAY}T09:31:00.000Z`))).toBe('red'); // the minute after
     expect(due('2026-09-28', '09:30')).not.toHaveProperty('redFrom'); // tomorrow's: the new day decides
-    expect(rowChips({ status: 'open', due_date: TODAY }, { ...VIEWER, today: TODAY, chipProps: DATES })[0]).not.toHaveProperty('redFrom'); // untimed
+    expect(
+      rowChips({ status: 'open', due_date: TODAY }, { ...VIEWER, today: TODAY, chipProps: DATES })[0],
+    ).not.toHaveProperty('redFrom'); // untimed
   });
 
   it('[UI-98] D108: a pane shows a date’s time, and the wall clock where a fixed time was set when it differs', () => {
-    expect(paneDate({ day: TODAY, time: '09:30', elsewhere: null }, TODAY, '24h')).toEqual({ day: TODAY, text: 'Today 09:30' });
-    expect(paneDate({ day: '2026-10-02', time: null, elsewhere: null }, TODAY, '12h')).toEqual({ day: '2026-10-02', text: 'Fri 2 Oct' });
-    expect(paneDate({ day: '2026-10-02', time: '04:30', elsewhere: { zone: 'Asia/Kolkata', day: '2026-10-02', time: '17:00' } }, TODAY, '24h')).toEqual({ day: '2026-10-02', text: 'Fri 2 Oct 04:30', elsewhere: '17:00 in Kolkata' });
-    expect(paneDate({ day: '2026-10-02', time: '01:00', elsewhere: { zone: 'America/Los_Angeles', day: '2026-10-01', time: '16:00' } }, TODAY, '12h').elsewhere).toBe('Thu 4:00 pm in Los Angeles');
+    expect(paneDate({ day: TODAY, time: '09:30', elsewhere: null }, TODAY, '24h')).toEqual({
+      day: TODAY,
+      text: 'Today 09:30',
+    });
+    expect(paneDate({ day: '2026-10-02', time: null, elsewhere: null }, TODAY, '12h')).toEqual({
+      day: '2026-10-02',
+      text: 'Fri 2 Oct',
+    });
+    expect(
+      paneDate(
+        { day: '2026-10-02', time: '04:30', elsewhere: { zone: 'Asia/Kolkata', day: '2026-10-02', time: '17:00' } },
+        TODAY,
+        '24h',
+      ),
+    ).toEqual({ day: '2026-10-02', text: 'Fri 2 Oct 04:30', elsewhere: '17:00 in Kolkata' });
+    expect(
+      paneDate(
+        {
+          day: '2026-10-02',
+          time: '01:00',
+          elsewhere: { zone: 'America/Los_Angeles', day: '2026-10-01', time: '16:00' },
+        },
+        TODAY,
+        '12h',
+      ).elsewhere,
+    ).toBe('Thu 4:00 pm in Los Angeles');
     expect(zonePlace('America/Argentina/Buenos_Aires')).toBe('Buenos Aires');
     expect(zonePlace('UTC')).toBe('UTC');
   });
@@ -102,37 +204,58 @@ describe('chips', () => {
   it('[PROP-13] [UI-08] ADR 190: the notes chip, in the view’s chip order, is an icon on a task whose notes hold more than white space', () => {
     const notes: ChipProperty = { key: 'notes', name: 'Notes', builtin: 'icon' };
     const priority: ChipProperty = { key: asPropKey('priority'), name: 'Priority', type: 'number' };
-    const chips = (task: Record<string, unknown>) => rowChips({ status: 'open', priority: 2, ...task }, { ...VIEWER, today: TODAY, chipProps: [notes, priority] });
+    const chips = (task: Record<string, unknown>) =>
+      rowChips({ status: 'open', priority: 2, ...task }, { ...VIEWER, today: TODAY, chipProps: [notes, priority] });
     expect(chips({ notes: 'Call before 10' })).toEqual([
       { kind: 'builtin', text: '', tone: 'plain', icon: 'notes', label: 'Has notes' },
       { kind: 'prop', text: '2', tone: 'plain' },
     ]);
-    for (const empty of [null, undefined, '', '  \n ']) expect(chips({ notes: empty }).map((c) => c.kind)).toEqual(['prop']);
+    for (const empty of [null, undefined, '', '  \n '])
+      expect(chips({ notes: empty }).map((c) => c.kind)).toEqual(['prop']);
   });
 
   it('[UI-103] [UI-08] ADR 204: ↻, after Notes, says the repeat; muted when it can’t be read; on a done occurrence too', () => {
     const notes: ChipProperty = { key: 'notes', name: 'Notes', builtin: 'icon' };
     const repeats: ChipProperty = { key: 'repeats', name: 'Repeats', builtin: 'icon' };
-    const chips = (task: Record<string, unknown>) => rowChips({ status: 'open', ...task }, { ...VIEWER, today: TODAY, chipProps: [notes, repeats] });
+    const chips = (task: Record<string, unknown>) =>
+      rowChips({ status: 'open', ...task }, { ...VIEWER, today: TODAY, chipProps: [notes, repeats] });
     const recurrence = recurrenceText('FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE', 'schedule', 'do'); // as `recurrence` stores it
     expect(chips({ notes: 'Fill the can', recurrence })).toEqual([
       { kind: 'builtin', text: '', tone: 'plain', icon: 'notes', label: 'Has notes' },
       { kind: 'builtin', text: '', tone: 'plain', icon: 'repeat', label: 'Repeats every Mon and Wed' },
     ]);
-    expect(chips({ recurrence: '{"v":2}' })).toEqual([{ kind: 'builtin', text: '', tone: 'muted', icon: 'repeat', label: 'Repeat can’t be read' }]);
-    expect(chips({ status: 'done', repeat_of: 't1', repeat_date: '2026-09-20', copy_of: null })).toEqual([{ kind: 'builtin', text: '', tone: 'plain', icon: 'repeat', label: 'Done occurrence of a repeating task' }]);
+    expect(chips({ recurrence: '{"v":2}' })).toEqual([
+      { kind: 'builtin', text: '', tone: 'muted', icon: 'repeat', label: 'Repeat can’t be read' },
+    ]);
+    expect(chips({ status: 'done', repeat_of: 't1', repeat_date: '2026-09-20', copy_of: null })).toEqual([
+      { kind: 'builtin', text: '', tone: 'plain', icon: 'repeat', label: 'Done occurrence of a repeating task' },
+    ]);
     expect(chips({ recurrence: null })).toEqual([]);
   });
 
   it('[UI-10] the chip is the number of open tasks below, at all levels, and absent when none are open', () => {
-    expect(rowChips({ open_descendant_count: 19 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual([{ kind: 'open', text: '19', tone: 'plain', counts: { open: 19 }, label: '19 open subtasks, at all levels' }]);
-    expect(rowChips({ open_descendant_count: 1 }, { ...VIEWER, today: TODAY, chipProps: DATES })[0]?.label).toBe('1 open subtask, at all levels');
-    expect(rowChips({ open_descendant_count: 0, child_count: 3 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual([]); // all done: no chip
-    expect(rowChips({ child_count: 0, open_child_count: 0 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual([]);
+    expect(rowChips({ open_descendant_count: 19 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual([
+      { kind: 'open', text: '19', tone: 'plain', counts: { open: 19 }, label: '19 open subtasks, at all levels' },
+    ]);
+    expect(rowChips({ open_descendant_count: 1 }, { ...VIEWER, today: TODAY, chipProps: DATES })[0]?.label).toBe(
+      '1 open subtask, at all levels',
+    );
+    expect(
+      rowChips({ open_descendant_count: 0, child_count: 3 }, { ...VIEWER, today: TODAY, chipProps: DATES }),
+    ).toEqual([]); // all done: no chip
+    expect(rowChips({ child_count: 0, open_child_count: 0 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual(
+      [],
+    );
     // The label adds how many the view shows, only when that's fewer.
-    expect(rowChips({ open_descendant_count: 12 }, { ...VIEWER, today: TODAY, chipProps: DATES, shownBelow: 10 })[0]?.label).toBe('12 open subtasks, at all levels · 10 in this view');
-    expect(rowChips({ open_descendant_count: 12 }, { ...VIEWER, today: TODAY, chipProps: DATES, shownBelow: 12 })[0]?.label).toBe('12 open subtasks, at all levels');
-    expect(rowChips({ open_descendant_count: 12 }, { ...VIEWER, today: TODAY, chipProps: DATES, shownBelow: 10 })[0]?.text).toBe('12'); // the number itself never changes
+    expect(
+      rowChips({ open_descendant_count: 12 }, { ...VIEWER, today: TODAY, chipProps: DATES, shownBelow: 10 })[0]?.label,
+    ).toBe('12 open subtasks, at all levels · 10 in this view');
+    expect(
+      rowChips({ open_descendant_count: 12 }, { ...VIEWER, today: TODAY, chipProps: DATES, shownBelow: 12 })[0]?.label,
+    ).toBe('12 open subtasks, at all levels');
+    expect(
+      rowChips({ open_descendant_count: 12 }, { ...VIEWER, today: TODAY, chipProps: DATES, shownBelow: 10 })[0]?.text,
+    ).toBe('12'); // the number itself never changes
   });
 
   it('[UI-09] tags show as #tag in the accent color', () => {
@@ -144,36 +267,100 @@ describe('chips', () => {
 
   it('[UI-44] a value the task doesn’t hold itself is muted; without its own values, nothing is', () => {
     const task = { priority: fixtureOptionId('P1'), due_date: '2026-09-30', deadline: '2026-10-03' };
-    const chipProps: ChipProperty[] = [{ key: asPropKey('priority'), name: 'Priority', type: 'select', options: [{ id: fixtureOptionId('P1'), label: 'P1' }] }, ...DATES];
+    const chipProps: ChipProperty[] = [
+      {
+        key: asPropKey('priority'),
+        name: 'Priority',
+        type: 'select',
+        options: [{ id: fixtureOptionId('P1'), label: 'P1' }],
+      },
+      ...DATES,
+    ];
     const muted = (own?: Parameters<typeof rowChips>[1]['own']) =>
-      rowChips(task, { ...VIEWER, today: TODAY, chipProps, own }).map((c) => `${c.kind}${c.inherited ? ' inherited' : ''}`);
-    expect(muted({ tags: [], due_date: '2026-09-30', props: {} })).toEqual(['prop inherited', 'due', 'deadline inherited']);
-    expect(muted({ tags: [], deadline: '2026-10-03', props: { priority: fixtureOptionId('P1') } })).toEqual(['prop', 'due inherited', 'deadline']);
+      rowChips(task, { ...VIEWER, today: TODAY, chipProps, own }).map(
+        (c) => `${c.kind}${c.inherited ? ' inherited' : ''}`,
+      );
+    expect(muted({ tags: [], due_date: '2026-09-30', props: {} })).toEqual([
+      'prop inherited',
+      'due',
+      'deadline inherited',
+    ]);
+    expect(muted({ tags: [], deadline: '2026-10-03', props: { priority: fixtureOptionId('P1') } })).toEqual([
+      'prop',
+      'due inherited',
+      'deadline',
+    ]);
     expect(muted()).toEqual(['prop', 'due', 'deadline']);
   });
 
   it('[UI-08] chips come in order: overdue, open subtasks, tags, the view’s chips in its order, the dates among them (ADR 201)', () => {
     const task = {
-      status: 'open', do_date: '2026-09-24', open_descendant_count: 2, tags: ['vps'],
-      priority: fixtureOptionId('P1'), estimate: 60, due_date: '2026-09-30', deadline: '2026-10-03',
+      status: 'open',
+      do_date: '2026-09-24',
+      open_descendant_count: 2,
+      tags: ['vps'],
+      priority: fixtureOptionId('P1'),
+      estimate: 60,
+      due_date: '2026-09-30',
+      deadline: '2026-10-03',
     };
     const chipProps: ChipProperty[] = [
-      { key: asPropKey('priority'), name: 'Priority', type: 'select', options: [{ id: fixtureOptionId('P1'), label: 'P1' }] },
+      {
+        key: asPropKey('priority'),
+        name: 'Priority',
+        type: 'select',
+        options: [{ id: fixtureOptionId('P1'), label: 'P1' }],
+      },
       { key: asPropKey('estimate'), name: 'Estimate', type: 'duration' },
     ];
-    expect(rowChips(task, { ...VIEWER, today: TODAY, chipProps: [...chipProps, ...DATES] }).map((c) => [c.kind, c.text])).toEqual([
-      ['overdue', 'Overdue'], ['open', '2'], ['tag', '#vps'], ['prop', 'P1'], ['prop', '1h'], ['due', 'Due Wed'], ['deadline', 'Sat 3 Oct'],
+    expect(
+      rowChips(task, { ...VIEWER, today: TODAY, chipProps: [...chipProps, ...DATES] }).map((c) => [c.kind, c.text]),
+    ).toEqual([
+      ['overdue', 'Overdue'],
+      ['open', '2'],
+      ['tag', '#vps'],
+      ['prop', 'P1'],
+      ['prop', '1h'],
+      ['due', 'Due Wed'],
+      ['deadline', 'Sat 3 Oct'],
     ]);
-    const chosen: ChipProperty[] = [DEADLINE, { key: 'do_date', name: 'Do date', builtin: 'date' }, chipProps[0] as ChipProperty];
+    const chosen: ChipProperty[] = [
+      DEADLINE,
+      { key: 'do_date', name: 'Do date', builtin: 'date' },
+      chipProps[0] as ChipProperty,
+    ];
     expect(rowChips(task, { ...VIEWER, today: TODAY, chipProps: chosen }).map((c) => [c.kind, c.text])).toEqual([
-      ['overdue', 'Overdue'], ['open', '2'], ['tag', '#vps'], ['deadline', 'Sat 3 Oct'], ['do', 'Do 24 Sep'], ['prop', 'P1'],
+      ['overdue', 'Overdue'],
+      ['open', '2'],
+      ['tag', '#vps'],
+      ['deadline', 'Sat 3 Oct'],
+      ['do', 'Do 24 Sep'],
+      ['prop', 'P1'],
     ]);
-    expect(rowChips(task, { ...VIEWER, today: TODAY, chipProps: [] }).map((c) => c.kind)).toEqual(['overdue', 'open', 'tag']); // none chosen: no dates either
+    expect(rowChips(task, { ...VIEWER, today: TODAY, chipProps: [] }).map((c) => c.kind)).toEqual([
+      'overdue',
+      'open',
+      'tag',
+    ]); // none chosen: no dates either
   });
 
   it('[UI-21] the view editor’s preview line is the view’s chips that read as text, the dates among them; not the row’s own nor the notes icon', () => {
-    const task = { status: 'open', do_date: '2026-09-24', open_descendant_count: 2, tags: ['vps'], priority: fixtureOptionId('P1'), notes: 'x', due_date: '2026-09-30', deadline: '2026-10-03' };
-    const priority: ChipProperty = { key: asPropKey('priority'), name: 'Priority', type: 'select', options: [{ id: fixtureOptionId('P1'), label: 'P1' }] };
+    const task = {
+      status: 'open',
+      do_date: '2026-09-24',
+      open_descendant_count: 2,
+      tags: ['vps'],
+      priority: fixtureOptionId('P1'),
+      notes: 'x',
+      due_date: '2026-09-30',
+      deadline: '2026-10-03',
+    };
+    const priority: ChipProperty = {
+      key: asPropKey('priority'),
+      name: 'Priority',
+      type: 'select',
+      options: [{ id: fixtureOptionId('P1'), label: 'P1' }],
+    };
     const notes: ChipProperty = { key: 'notes', name: 'Notes', builtin: 'icon' };
     const line = (chipProps: ChipProperty[]) => previewChipLine(rowChips(task, { ...VIEWER, today: TODAY, chipProps }));
     expect(line([notes, priority, DUE, DEADLINE])).toBe('P1 · Due Wed · Sat 3 Oct');
@@ -183,7 +370,10 @@ describe('chips', () => {
 
   it('[UI-08] D114: the do date’s chip is worded as the due chip, its time as stored, and never red', () => {
     const DO: ChipProperty = { key: 'do_date', name: 'Do date', builtin: 'date' };
-    const doChip = (task: Record<string, unknown>, format: TimeFormat = '24h') => rowChips({ status: 'open', ...task }, { ...VIEWER, timeFormat: format, today: TODAY, chipProps: [DO] }).find((c) => c.kind === 'do');
+    const doChip = (task: Record<string, unknown>, format: TimeFormat = '24h') =>
+      rowChips({ status: 'open', ...task }, { ...VIEWER, timeFormat: format, today: TODAY, chipProps: [DO] }).find(
+        (c) => c.kind === 'do',
+      );
     expect(doChip({ do_date: TODAY })).toEqual({ kind: 'do', text: 'Do Today', tone: 'plain' });
     expect(doChip({ do_date: addDays(TODAY, 1) })?.text).toBe('Do Tomorrow');
     expect(doChip({ do_date: addDays(TODAY, -1) })?.text).toBe('Do 26 Sep'); // yesterday by its date: a heading says Yesterday, a chip doesn't ([VIEW-18])
@@ -197,20 +387,28 @@ describe('chips', () => {
   });
 
   it('[UI-08] [UI-12] the overdue chip and an overdue due date are red, by core’s judgement', () => {
-    const tones = (task: Record<string, unknown>) => rowChips(task, { ...VIEWER, today: TODAY, chipProps: DATES }).map((c) => `${c.kind} ${c.tone}`);
-    expect(tones({ status: 'open', do_date: '2026-09-20', due_date: '2026-09-20' })).toEqual(['overdue red', 'due red']);
+    const tones = (task: Record<string, unknown>) =>
+      rowChips(task, { ...VIEWER, today: TODAY, chipProps: DATES }).map((c) => `${c.kind} ${c.tone}`);
+    expect(tones({ status: 'open', do_date: '2026-09-20', due_date: '2026-09-20' })).toEqual([
+      'overdue red',
+      'due red',
+    ]);
     expect(tones({ status: 'done', do_date: '2026-09-20', due_date: TODAY })).toEqual(['due plain']);
   });
 
   it('[UI-75] a yes/no chip shows the property’s name when yes, and nothing when no (ADR 071)', () => {
     const chipProps: ChipProperty[] = [{ key: asPropKey('urgent'), name: 'Urgent', type: 'boolean' }];
-    const props = (urgent: unknown) => rowChips({ status: 'open', urgent }, { ...VIEWER, today: TODAY, chipProps }).filter((c) => c.kind === 'prop').map((c) => c.text);
+    const props = (urgent: unknown) =>
+      rowChips({ status: 'open', urgent }, { ...VIEWER, today: TODAY, chipProps })
+        .filter((c) => c.kind === 'prop')
+        .map((c) => c.text);
     expect(props(true)).toEqual(['Urgent']);
     expect(props(false)).toEqual([]);
   });
 
   it('[VIEW-10] open tasks with a do date before today are marked overdue', () => {
-    const overdue = (t: Record<string, unknown>) => rowChips(t, { ...VIEWER, today: TODAY, chipProps: DATES }).some((c) => c.kind === 'overdue');
+    const overdue = (t: Record<string, unknown>) =>
+      rowChips(t, { ...VIEWER, today: TODAY, chipProps: DATES }).some((c) => c.kind === 'overdue');
     expect(overdue({ status: 'open', do_date: '2026-09-24' })).toBe(true);
     expect(overdue({ status: 'open', do_date: TODAY })).toBe(false);
     expect(overdue({ status: 'done', do_date: '2026-09-24' })).toBe(false);
@@ -226,13 +424,21 @@ describe('filter pill', () => {
   });
 
   it('[VIEW-04] a date grouping reads by its label, never the column name (ADR 068)', () => {
-    expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'do_date' })).toBe('all tasks · by do date');
-    expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'due_date' })).toBe('all tasks · by due date');
-    expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'deadline' })).toBe('all tasks · by deadline');
+    expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'do_date' })).toBe(
+      'all tasks · by do date',
+    );
+    expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'due_date' })).toBe(
+      'all tasks · by due date',
+    );
+    expect(filterSummary({ all: [] }, { properties: [] }, { by: 'field', field: 'deadline' })).toBe(
+      'all tasks · by deadline',
+    );
   });
   it('[PROP-18] a view that needs repair shows its problem in place of its filter, which may not even format (ADR 098)', () => {
     const broken = { field: 'energy', op: 'eq' as const, value: 'x' };
-    expect(viewSummary('Unknown field "energy".', broken, { properties: [] }, null)).toBe('Needs repair: Unknown field "energy".');
+    expect(viewSummary('Unknown field "energy".', broken, { properties: [] }, null)).toBe(
+      'Needs repair: Unknown field "energy".',
+    );
     expect(viewSummary(undefined, { all: [] }, { properties: [] }, null)).toBe('all tasks');
   });
 });
@@ -285,11 +491,20 @@ describe('dates in the panes and the header (ADR 073)', () => {
 
 describe('a chip naming an option removed on another device', () => {
   it('[DATA-12] reads “Unknown option”, muted, and its tooltip says why (ADR 087)', () => {
-    const priority: ChipProperty = { key: asPropKey('priority'), name: 'Priority', type: 'select', options: [{ id: 'o-p1', label: 'P1' }] };
+    const priority: ChipProperty = {
+      key: asPropKey('priority'),
+      name: 'Priority',
+      type: 'select',
+      options: [{ id: 'o-p1', label: 'P1' }],
+    };
     const [chip] = rowChips({ priority: 'gone' }, { ...VIEWER, today: TODAY, chipProps: [priority] });
     expect(chip).toEqual({ kind: 'prop', text: 'Unknown option', tone: 'muted' });
     expect(chipTitle(chip!)).toBe('An option removed on another device');
-    expect(rowChips({ priority: 'o-p1' }, { ...VIEWER, today: TODAY, chipProps: [priority] })[0]).toEqual({ kind: 'prop', text: 'P1', tone: 'plain' });
+    expect(rowChips({ priority: 'o-p1' }, { ...VIEWER, today: TODAY, chipProps: [priority] })[0]).toEqual({
+      kind: 'prop',
+      text: 'P1',
+      tone: 'plain',
+    });
     expect(chipTitle({ tone: 'plain', inherited: true })).toBe('Inherited from a parent task');
     expect(chipTitle({ tone: 'plain' })).toBeUndefined();
   });
@@ -300,21 +515,31 @@ describe('one look and one name (R-159)', () => {
     expect(dateLook('do_date', FIXTURE_TODAY, FIXTURE_TODAY)).toEqual({ star: true, red: false });
     expect(dateLook('do_date', '2020-01-01', FIXTURE_TODAY)).toEqual({ star: false, red: false });
     expect(dateLook('deadline', FIXTURE_TODAY, FIXTURE_TODAY)).toEqual({ star: false, red: true });
-    expect(rowChips({ deadline: '2020-01-01' }, { ...VIEWER, today: FIXTURE_TODAY, chipProps: DATES }).find((c) => c.kind === 'deadline')?.tone).toBe('red');
+    expect(
+      rowChips({ deadline: '2020-01-01' }, { ...VIEWER, today: FIXTURE_TODAY, chipProps: DATES }).find(
+        (c) => c.kind === 'deadline',
+      )?.tone,
+    ).toBe('red');
   });
 
   it('[VIEW-18] the filter pill says "by" a grouping by its one name (core’s groupLabel)', () => {
     const r = parseFilter('open', { properties: [] });
     if (!r.ok) throw new Error('the filter reads');
     expect(filterSummary(r.filter, { properties: [] }, { by: 'field', field: 'due_date' })).toBe('open · by due date');
-    expect(filterSummary(r.filter, EDITOR_CONTEXT, { by: 'field', field: asPropKey('priority') })).toBe('open · by priority'); // ADR 212, [UI-45]
+    expect(filterSummary(r.filter, EDITOR_CONTEXT, { by: 'field', field: asPropKey('priority') })).toBe(
+      'open · by priority',
+    ); // ADR 212, [UI-45]
   });
 });
 
 describe('[UI-106] the morning time’s choices', () => {
   it('[UI-106] every quarter of an hour in the time format, and the stored time in its place when it is another', () => {
     const c = quarterHourChoices('09:00', '24h');
-    expect([c.length, c[0], c[37]]).toEqual([96, { value: '00:00', label: '00:00' }, { value: '09:15', label: '09:15' }]);
+    expect([c.length, c[0], c[37]]).toEqual([
+      96,
+      { value: '00:00', label: '00:00' },
+      { value: '09:15', label: '09:15' },
+    ]);
     expect(quarterHourChoices('09:00', '12h')[36]).toEqual({ value: '09:00', label: '9:00 am' });
     const odd = quarterHourChoices('07:10', '24h');
     expect([odd.length, odd[29]]).toEqual([97, { value: '07:10', label: '07:10' }]);

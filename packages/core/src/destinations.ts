@@ -22,7 +22,12 @@ export interface DestinationQuery {
 }
 
 /** [UI-42] Each task's destination; a view that needs repair is skipped ([PROP-18]). */
-export async function destinationsOf(ctx: CoreContext, schema: Schema, ids: readonly string[], q: DestinationQuery): Promise<Map<string, Destination>> {
+export async function destinationsOf(
+  ctx: CoreContext,
+  schema: Schema,
+  ids: readonly string[],
+  q: DestinationQuery,
+): Promise<Map<string, Destination>> {
   const out = new Map<string, Destination>();
   let left = [...ids];
   if (q.from && q.narrowed && !viewNeedsRepair(schema, q.from)) {

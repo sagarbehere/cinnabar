@@ -19,7 +19,8 @@ function commands(t: TestCore) {
   const undo = new UndoStack();
   const ctx = (selection: string[] = []): CommandContext => commandContext(t, { undo, selection }).ctx;
   const labels = () => events.flatMap((e) => (e.type === 'undoable' ? [e.label] : []));
-  const run = async <K extends CommandId>(id: K, args: CommandArgs[K], selection?: string[]) => events.push(...(await registry.run(id, ctx(selection), ...([args] as ArgsOf<K>))));
+  const run = async <K extends CommandId>(id: K, args: CommandArgs[K], selection?: string[]) =>
+    events.push(...(await registry.run(id, ctx(selection), ...([args] as ArgsOf<K>))));
   return { run, undo, labels };
 }
 
@@ -28,7 +29,9 @@ describe('what a tag may contain', () => {
     // What a tag may contain is filter's (`literals.test.ts`); here, that core refuses it.
     const t = createTestCore();
     const id = await t.task({ title: 'x' });
-    await expect(inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, id, 'deep work'))).rejects.toThrow('A tag can’t contain a space.');
+    await expect(inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, id, 'deep work'))).rejects.toThrow(
+      'A tag can’t contain a space.',
+    );
     await expect(inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, id, 'a&b'))).rejects.toThrow('A tag can’t contain “&”.');
     await expect(t.task({ title: 'y', tags: ['calls, email'] })).rejects.toThrow('A tag can’t contain “,”.');
     await inTx(t.ctx, (tx) => addTagTx(tx, t.ctx, id, '##Work'));
@@ -52,8 +55,15 @@ describe('the tag picker', () => {
   });
 
   it('[CMD-34] one word offers its tags and "Create" unless one is spelt so; Enter takes the first, so a prefix completes', () => {
-    expect(tagChoices('wor', TAGS)).toEqual({ kind: 'tags', tags: ['work', 'workshop', 'deep-work', 'homework', 'network'], create: 'wor' });
-    expect(tagChoices('#Work', TAGS)).toEqual({ kind: 'tags', tags: ['work', 'workshop', 'deep-work', 'homework', 'network'] });
+    expect(tagChoices('wor', TAGS)).toEqual({
+      kind: 'tags',
+      tags: ['work', 'workshop', 'deep-work', 'homework', 'network'],
+      create: 'wor',
+    });
+    expect(tagChoices('#Work', TAGS)).toEqual({
+      kind: 'tags',
+      tags: ['work', 'workshop', 'deep-work', 'homework', 'network'],
+    });
     expect(tagChoices('zzz', TAGS)).toEqual({ kind: 'tags', tags: [], create: 'zzz' });
     expect(tagChoices('', [...TAGS].reverse())).toEqual({ kind: 'tags', tags: TAGS });
     expect(tagChoices('a&b', TAGS)).toEqual({ kind: 'invalid', problem: '“&”' });
@@ -116,7 +126,9 @@ describe('Settings → Tags', () => {
     await t.task({ title: 'b', tags: ['work'] });
     const c = commands(t);
     // ADR 077 R10: the panel offered a plain rename, but #work exists by the time it runs (from sync).
-    await expect(c.run('tag.rename', { from: 'wrk', to: 'work', merge: false })).rejects.toThrow('#work exists now. Press Merge to merge into it.');
+    await expect(c.run('tag.rename', { from: 'wrk', to: 'work', merge: false })).rejects.toThrow(
+      '#work exists now. Press Merge to merge into it.',
+    );
     expect(await tagsOf(t.ctx, a)).toEqual(['wrk']);
     expect(c.undo.canUndo).toBe(false);
     await c.run('tag.rename', { from: 'wrk', to: 'work', merge: true });
@@ -127,7 +139,9 @@ describe('Settings → Tags', () => {
   it('[UI-65] a new name is checked ([DATA-38])', async () => {
     const t = createTestCore();
     const a = await t.task({ title: 'a', tags: ['work'] });
-    await expect(inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'work', to: 'my work' })))).rejects.toThrow('A tag can’t contain a space.');
+    await expect(
+      inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'work', to: 'my work' }))),
+    ).rejects.toThrow('A tag can’t contain a space.');
     expect(await tagsOf(t.ctx, a)).toEqual(['work']);
   });
 
@@ -151,7 +165,13 @@ describe('Settings → Tags', () => {
     const t = createTestCore();
     await seedNewAccount(t.ctx);
     const s = await t.schema();
-    const base = { sort: { kind: 'manual' as const }, group_by: null, chip_props: [], pinned: true, sidebar_group_id: null };
+    const base = {
+      sort: { kind: 'manual' as const },
+      group_by: null,
+      chip_props: [],
+      pinned: true,
+      sidebar_group_id: null,
+    };
     const f = (text: string): Filter => {
       const r = parseFilter(text, s.filter);
       if (!r.ok) throw new Error(r.error.message);
@@ -159,8 +179,18 @@ describe('Settings → Tags', () => {
     };
     await inTx(t.ctx, async (tx) => {
       await createView(tx, t.ctx, s, { ...base, name: 'Work', filter: f('#work & open'), drop_rules: [] });
-      await createView(tx, t.ctx, s, { ...base, name: 'Either', filter: f('tags has_any [calls, work]'), drop_rules: [] });
-      await createView(tx, t.ctx, s, { ...base, name: 'Filing', filter: f('open'), drop_rules: [{ field: 'tags', action: 'add', value: 'work' }] });
+      await createView(tx, t.ctx, s, {
+        ...base,
+        name: 'Either',
+        filter: f('tags has_any [calls, work]'),
+        drop_rules: [],
+      });
+      await createView(tx, t.ctx, s, {
+        ...base,
+        name: 'Filing',
+        filter: f('open'),
+        drop_rules: [{ field: 'tags', action: 'add', value: 'work' }],
+      });
       await createView(tx, t.ctx, s, { ...base, name: 'Titles', filter: f('title contains "work"'), drop_rules: [] });
     });
     expect((await viewsMentioningTag(t.ctx, 'work')).map((v) => v.name).sort()).toEqual(['Either', 'Filing', 'Work']);

@@ -6,10 +6,11 @@ import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
 import { screenTitle, settings, sidebar, toast, viewEditor } from './support/landmarks';
 
-
 async function pin(page: Page, title: string) {
   await pinAsView(page, title, 'Admin');
-  await sidebar(page).getByRole('button', { name: /^Today/ }).click();
+  await sidebar(page)
+    .getByRole('button', { name: /^Today/ })
+    .click();
 }
 
 async function openViews(page: Page) {
@@ -68,7 +69,9 @@ test.describe('Settings → Views', () => {
     await expect(item(page, 'Send invoice')).not.toContainText('not in sidebar');
   });
 
-  test('[UI-58] Edit view… and New view come back to Settings → Views; Delete asks once more, and Undo brings it back', async ({ app: page }) => {
+  test('[UI-58] Edit view… and New view come back to Settings → Views; Delete asks once more, and Undo brings it back', async ({
+    app: page,
+  }) => {
     await pin(page, 'Send invoice');
     await openViews(page);
     await item(page, 'Send invoice').click();
@@ -112,7 +115,9 @@ test.describe('Settings → Views', () => {
   });
 
   test('[UI-58] Reset restores a built-in view’s filter, after asking once more', async ({ app: page }) => {
-    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click();
+    await sidebar(page)
+      .getByRole('button', { name: /^Upcoming/ })
+      .click();
     await page.keyboard.press('/');
     const editor = viewEditor(page);
     await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & do > today & #work');
@@ -128,14 +133,18 @@ test.describe('Settings → Views', () => {
     await expect(page.getByTitle(/^Filter:/)).not.toHaveAttribute('title', /#work/);
   });
 
-  test('[VIEW-02] a built-in view can be deleted (its tasks stay) and Restore brings it back', async ({ app: page }) => {
+  test('[VIEW-02] a built-in view can be deleted (its tasks stay) and Restore brings it back', async ({
+    app: page,
+  }) => {
     const inboxLink = sidebar(page).getByRole('button', { name: /^Inbox/ });
     await inboxLink.click({ button: 'right' });
     await page.getByRole('menu', { name: 'View actions' }).getByRole('menuitem', { name: 'Delete view' }).click();
     await expect(inboxLink).toHaveCount(0);
     await expect(screenTitle(page)).not.toHaveText('Inbox'); // another view is shown
     // Its tasks aren't deleted: an Inbox capture still shows in Anytime.
-    await sidebar(page).getByRole('button', { name: /^Anytime/ }).click();
+    await sidebar(page)
+      .getByRole('button', { name: /^Anytime/ })
+      .click();
     await expect(row(page, 'Buy printer paper')).toBeVisible();
 
     await openViews(page);

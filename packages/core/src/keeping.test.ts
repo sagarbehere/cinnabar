@@ -18,8 +18,12 @@ describe('the words of each state', () => {
 
   it('[UI-40] protected: no button', () => {
     expect(keepWords('protected', true)).toEqual({
-      state: 'Protected', tone: 'ok', button: null,
-      notes: ['Your tasks are saved in this browser, on this device, and the browser won’t delete them to make room. They stay until you clear them yourself.'],
+      state: 'Protected',
+      tone: 'ok',
+      button: null,
+      notes: [
+        'Your tasks are saved in this browser, on this device, and the browser won’t delete them to make room. They stay until you clear them yourself.',
+      ],
     });
   });
 
@@ -27,7 +31,10 @@ describe('the words of each state', () => {
     const local = keepWords('refused', false);
     expect([local.state, local.button, local.notes.length]).toEqual(['The browser said no', 'Ask again', 2]);
     const syncing = keepWords('refused', true);
-    expect(syncing.notes).toEqual([...local.notes, 'Your synced tasks are also on your relay, so they come back when this device syncs again.']);
+    expect(syncing.notes).toEqual([
+      ...local.notes,
+      'Your synced tasks are also on your relay, so they come back when this device syncs again.',
+    ]);
   });
 });
 
@@ -46,8 +53,14 @@ describe('the command', () => {
     const t = await testCore();
     const { ctx, calls } = commandContext(t);
     const registry = createDefaultRegistry();
-    const offered = (c: Partial<CommandContext>) => registry.forPalette({ ...ctx, ...c }).some((x) => x.id === 'data.protect');
-    expect([offered({}), offered({ keepData: 'protected' }), offered({ keepData: 'unprotected' }), offered({ keepData: 'refused' })]).toEqual([false, false, true, true]);
+    const offered = (c: Partial<CommandContext>) =>
+      registry.forPalette({ ...ctx, ...c }).some((x) => x.id === 'data.protect');
+    expect([
+      offered({}),
+      offered({ keepData: 'protected' }),
+      offered({ keepData: 'unprotected' }),
+      offered({ keepData: 'refused' }),
+    ]).toEqual([false, false, true, true]);
     await registry.run('data.protect', { ...ctx, keepData: 'unprotected' }, undefined);
     expect(calls).toEqual(['protect']);
     expect(ctx.undo.canUndo).toBe(false);
@@ -66,7 +79,10 @@ describe('the note a join leaves', () => {
   });
 
   it('[UI-40] every window follows a join to the joined account and starts at once: one of them asks (R-304)', async () => {
-    for (const [o, asking] of [[{}, 1], [{ unlocked: true }, 3]] as const) {
+    for (const [o, asking] of [
+      [{}, 1],
+      [{ unlocked: true }, 3],
+    ] as const) {
       const local = windowsLocalState({}, o);
       await askToKeepOnOpen(local);
       const asked = await Promise.all([takeAskToKeep(local), takeAskToKeep(local), takeAskToKeep(local)]);

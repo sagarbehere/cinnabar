@@ -9,7 +9,14 @@ import { setPropertyTx } from './tasks';
 import { deleteTag, renameTag } from './operations/tags';
 import { changePropertyType, deleteProperty } from './operations/properties';
 import { emptyTrash, purgeTask, restoreTask } from './operations/trash';
-import { addMockProperties, countQueries, createTestCore, storedRows, type TestCore, writtenElsewhere } from './testing';
+import {
+  addMockProperties,
+  countQueries,
+  createTestCore,
+  storedRows,
+  type TestCore,
+  writtenElsewhere,
+} from './testing';
 import { propertyUsage } from './properties';
 import { tagUsage } from './tags';
 import { TASK_ROW_TABLES } from './tables';
@@ -86,7 +93,9 @@ describe('trash', () => {
     const set = await inTx(t.ctx, (tx) => purgeTask(tx, t.ctx, { id: plan }));
     expect(await column(t, flights, 'purged_at')).toMatch(/^2026-09-27T/);
     expect(await trashRows(t)).toEqual(['Other+0']);
-    await expect(inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: plan }))).rejects.toThrow('That task isn’t in the Trash.');
+    await expect(inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: plan }))).rejects.toThrow(
+      'That task isn’t in the Trash.',
+    );
     await revert(t.ctx, set); // Undo
     expect(await trashRows(t)).toEqual(['Other+0', 'Plan trip+3']);
     await inTx(t.ctx, (tx) => emptyTrash(tx, t.ctx));
@@ -102,7 +111,9 @@ describe('trash', () => {
     await inTx(t.ctx, async (tx) => {
       await addTagTx(tx, t.ctx, plan, 'travel');
       await setPropertyTx(tx, t.ctx, schema, plan, 'waiting_on', 'Sam');
-      await setPropertyTx(tx, t.ctx, schema, plan, 'context', [propertyByKey(schema, 'context', { flagged: false }).options[0]!.id]);
+      await setPropertyTx(tx, t.ctx, schema, plan, 'context', [
+        propertyByKey(schema, 'context', { flagged: false }).options[0]!.id,
+      ]);
     });
     await del(t, plan);
     await del(t, other);
@@ -135,7 +146,8 @@ describe('the lifecycle set (ADR 082)', () => {
     await del(t, (await tree(t)).plan); // a second branch, for Empty trash
     const emptied = await inTx(t.ctx, (tx) => emptyTrash(tx, t.ctx));
     expect(emptied.forward.length).toBe(4);
-    for (const op of emptied.forward) expect(op.values).toMatchObject({ isDeleted: 1, deleted_at: expect.any(String), purged_at: expect.any(String) });
+    for (const op of emptied.forward)
+      expect(op.values).toMatchObject({ isDeleted: 1, deleted_at: expect.any(String), purged_at: expect.any(String) });
   });
 
   it('[DATA-37] a task stored visible and purged at once reads as gone everywhere: no list, no Trash, no export, no sibling, no count', async () => {
@@ -150,7 +162,10 @@ describe('the lifecycle set (ADR 082)', () => {
     expect((await siblingsOf(new Tx(t.ctx), t.ctx, null)).map((s) => s.id).sort()).toEqual([plan, other].sort());
     expect((await loadSchema(t.ctx)).taskState?.(mixed).state).toBe('gone');
     expect((await tagUsage(t.ctx)).map((u) => u.tag)).not.toContain('errand'); // Settings → Tags (review F1)
-    expect((await propertyUsage(t.ctx, await t.schema(), propertyByKey(await t.schema(), 'estimate', { flagged: true }).id)).tasks).toBe(0);
+    expect(
+      (await propertyUsage(t.ctx, await t.schema(), propertyByKey(await t.schema(), 'estimate', { flagged: true }).id))
+        .tasks,
+    ).toBe(0);
   });
 });
 
@@ -160,30 +175,83 @@ describe('B-86: a branch, the Trash, a tag’s or a property’s tasks written w
     const t = createTestCore();
     await addMockProperties(t);
     const s = await t.schema();
-    const optionIdOf = (schema: typeof s, key: string, label: string) => propertyByKey(schema, key, { flagged: true }).options.find((o) => o.label === label)!.id;
+    const optionIdOf = (schema: typeof s, key: string, label: string) =>
+      propertyByKey(schema, key, { flagged: true }).options.find((o) => o.label === label)!.id;
     const root = await t.task({ title: 'Plan trip' });
     for (let i = 0; i < n; i++) {
       const sub = await t.task({ title: `Step ${i}`, parentId: root });
-      await inTx(t.ctx, async (tx) => { await addTagTx(tx, t.ctx, sub, 'errand'); await setPropertyTx(tx, t.ctx, s, sub, 'estimate', 30); await setPropertyTx(tx, t.ctx, s, sub, 'priority', optionIdOf(s, 'priority', 'P1')); });
+      await inTx(t.ctx, async (tx) => {
+        await addTagTx(tx, t.ctx, sub, 'errand');
+        await setPropertyTx(tx, t.ctx, s, sub, 'estimate', 30);
+        await setPropertyTx(tx, t.ctx, s, sub, 'priority', optionIdOf(s, 'priority', 'P1'));
+      });
     }
     return countQueries(t, () => op(t, root));
   }
-  const trashedFirst = async (t: TestCore, root: string) => { await del(t, root); };
+  const trashedFirst = async (t: TestCore, root: string) => {
+    await del(t, root);
+  };
   const changeType = async (t: TestCore, key: string, type: 'text' | 'select' | 'multi_select') => {
     const s = await t.schema();
-    return inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, s, { id: propertyByKey(s, key, { flagged: true }).id, type, convert: true })));
+    return inTx(
+      t.ctx,
+      async (tx) =>
+        void (await changePropertyType(tx, t.ctx, s, {
+          id: propertyByKey(s, key, { flagged: true }).id,
+          type,
+          convert: true,
+        })),
+    );
   };
   const cases: [string, (t: TestCore, root: string) => Promise<unknown>][] = [
     ['[TREE-13] Delete', (t, root) => del(t, root)],
-    ['[TREE-16] Restore', async (t, root) => { await trashedFirst(t, root); return inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: root })); }],
-    ['[TREE-17] Delete forever', async (t, root) => { await trashedFirst(t, root); return inTx(t.ctx, (tx) => purgeTask(tx, t.ctx, { id: root })); }],
-    ['[TREE-17] Empty trash', async (t, root) => { await trashedFirst(t, root); return inTx(t.ctx, (tx) => emptyTrash(tx, t.ctx)); }],
+    [
+      '[TREE-16] Restore',
+      async (t, root) => {
+        await trashedFirst(t, root);
+        return inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: root }));
+      },
+    ],
+    [
+      '[TREE-17] Delete forever',
+      async (t, root) => {
+        await trashedFirst(t, root);
+        return inTx(t.ctx, (tx) => purgeTask(tx, t.ctx, { id: root }));
+      },
+    ],
+    [
+      '[TREE-17] Empty trash',
+      async (t, root) => {
+        await trashedFirst(t, root);
+        return inTx(t.ctx, (tx) => emptyTrash(tx, t.ctx));
+      },
+    ],
     ['[UI-65] Delete a tag', (t) => inTx(t.ctx, (tx) => deleteTag(tx, t.ctx, { tag: 'errand' }))],
-    ['[UI-65] Rename a tag', (t) => inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'errand', to: 'chore' })))],
-    ['[PROP-12] Delete a property', async (t) => { const s = await t.schema(); return inTx(t.ctx, (tx) => deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id })); }],
+    [
+      '[UI-65] Rename a tag',
+      (t) => inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'errand', to: 'chore' }))),
+    ],
+    [
+      '[PROP-12] Delete a property',
+      async (t) => {
+        const s = await t.schema();
+        return inTx(t.ctx, (tx) =>
+          deleteProperty(tx, t.ctx, s, { id: propertyByKey(s, 'estimate', { flagged: true }).id }),
+        );
+      },
+    ],
     ['[PROP-09] B-88: a type change that converts', (t) => changeType(t, 'estimate', 'text')],
-    ['[PROP-08] [DATA-40] B-88: a select becoming a multi-select, its values as rows', (t) => changeType(t, 'priority', 'multi_select')],
-    ['[PROP-08] [DATA-40] B-88: a multi-select becoming a select again', async (t) => { await changeType(t, 'priority', 'multi_select'); return changeType(t, 'priority', 'select'); }],
+    [
+      '[PROP-08] [DATA-40] B-88: a select becoming a multi-select, its values as rows',
+      (t) => changeType(t, 'priority', 'multi_select'),
+    ],
+    [
+      '[PROP-08] [DATA-40] B-88: a multi-select becoming a select again',
+      async (t) => {
+        await changeType(t, 'priority', 'multi_select');
+        return changeType(t, 'priority', 'select');
+      },
+    ],
   ];
   it('[PROP-08] [DATA-40] R-349: a select becoming a multi-select leaves each task its option as a live row, read ahead as written', async () => {
     const t = createTestCore();
@@ -195,7 +263,9 @@ describe('B-86: a branch, the Trash, a tag’s or a property’s tasks written w
     await changeType(t, 'priority', 'multi_select');
     const live = (await storedRows(t, 'task_option')).filter((r) => !r.isDeleted).map((r) => [r.task_id, r.option_id]);
     expect(live.sort()).toEqual(ids.map((id) => [id, p1]).sort());
-    expect((await storedRows(t, 'task_prop')).filter((r) => ids.includes(r.task_id as string) && r.value !== null)).toEqual([]); // the value moved to its rows
+    expect(
+      (await storedRows(t, 'task_prop')).filter((r) => ids.includes(r.task_id as string) && r.value !== null),
+    ).toEqual([]); // the value moved to its rows
   });
 
   for (const [name, op] of cases) {

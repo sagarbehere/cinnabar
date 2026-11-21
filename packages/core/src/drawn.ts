@@ -6,7 +6,9 @@
  * A row of the list as drawn: a heading, which starts a group, or a task at its depth; `timed`, in the "At a time" section
  * ([VIEW-20]), where its time decides its place: such a row bounds the moves as a heading does, and moves by none of them.
  */
-export type DrawnRow = { readonly kind: 'group' | 'section' } | { readonly kind: 'task'; readonly id: string; readonly depth: number; readonly timed?: boolean | undefined };
+export type DrawnRow =
+  | { readonly kind: 'group' | 'section' }
+  | { readonly kind: 'task'; readonly id: string; readonly depth: number; readonly timed?: boolean | undefined };
 
 /** [VIEW-20] The tasks drawn first in the "At a time" section, in one pass: their time decides their place, so they move by their parent only. */
 export function drawnTimedAll(drawn: readonly DrawnRow[]): Set<string> {
@@ -41,7 +43,12 @@ export function drawnOrder(drawn: readonly DrawnRow[], ids: readonly string[]): 
  * shallower row and no heading or section row between (a heading starts a group, [VIEW-20]); null when there is none. Above is where indent puts
  * a task; either is the neighbour a move among siblings passes.
  */
-export function drawnNeighbour(drawn: readonly DrawnRow[], id: string, direction: -1 | 1, moving: ReadonlySet<string>): string | null {
+export function drawnNeighbour(
+  drawn: readonly DrawnRow[],
+  id: string,
+  direction: -1 | 1,
+  moving: ReadonlySet<string>,
+): string | null {
   const i = firstRows(drawn).get(id);
   const row = i === undefined ? undefined : drawn[i];
   if (i === undefined || row?.kind !== 'task' || row.timed) return null;

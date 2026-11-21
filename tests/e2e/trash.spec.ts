@@ -19,7 +19,9 @@ async function deleteTask(page: Page, title: string) {
 }
 
 test.describe('trash', () => {
-  test('[UI-62] [UI-63] [TREE-13] a deleted branch shows in the Trash once, with its subtasks and when; the badge counts it', async ({ app: page }) => {
+  test('[UI-62] [UI-63] [TREE-13] a deleted branch shows in the Trash once, with its subtasks and when; the badge counts it', async ({
+    app: page,
+  }) => {
     // The fixture's "Old idea" is already in the Trash (deleted through core, so with a date: ADR 050).
     await expect(trashIcon(page)).toHaveAccessibleName('Trash, 1 item');
     await expect(sidebar(page).locator('.badge')).toHaveText('1');
@@ -31,7 +33,11 @@ test.describe('trash', () => {
     await trashIcon(page).click();
     await expect(screenTitle(trash(page))).toHaveText('Trash');
     await expect(trash(page)).toContainText('3 items');
-    await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText(['Send invoice', 'Evolu spike', 'Old idea']); // newest first
+    await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText([
+      'Send invoice',
+      'Evolu spike',
+      'Old idea',
+    ]); // newest first
     await expect(trashRow(page, 'Evolu spike')).toContainText('Evolu spike and 7 subtasks');
     await expect(trashRow(page, 'Evolu spike').locator('.when')).toHaveText(/\d/);
     await expect(trashRow(page, 'Old idea').locator('.when')).toHaveText(/\d/);
@@ -47,20 +53,31 @@ test.describe('trash', () => {
     await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText(['Old idea']);
   });
 
-  test('[UI-63] the rows keep the focus and name the selected one as active, as ↓ and ↑ move (R-82)', async ({ app: page }) => {
+  test('[UI-63] the rows keep the focus and name the selected one as active, as ↓ and ↑ move (R-82)', async ({
+    app: page,
+  }) => {
     await deleteTask(page, 'Evolu spike');
     await deleteTask(page, 'Send invoice');
     await trashIcon(page).click();
     const list = trash(page).getByRole('listbox', { name: 'Deleted tasks' });
-    for (const [key, title] of [['ArrowDown', 'Send invoice'], ['ArrowDown', 'Evolu spike'], ['ArrowUp', 'Send invoice']] as const) {
+    for (const [key, title] of [
+      ['ArrowDown', 'Send invoice'],
+      ['ArrowDown', 'Evolu spike'],
+      ['ArrowUp', 'Send invoice'],
+    ] as const) {
       await page.keyboard.press(key);
       await expect(trashRow(page, title)).toHaveAttribute('aria-selected', 'true');
-      await expect(list).toHaveAttribute('aria-activedescendant', (await trashRow(page, title).getAttribute('id')) ?? 'no id');
+      await expect(list).toHaveAttribute(
+        'aria-activedescendant',
+        (await trashRow(page, title).getAttribute('id')) ?? 'no id',
+      );
     }
     await expect(list).toBeFocused();
   });
 
-  test('[CMD-32] [TREE-16] [TREE-17] ↓, R restores and ⌫ deletes forever, with Undo; Esc goes back', async ({ app: page }) => {
+  test('[CMD-32] [TREE-16] [TREE-17] ↓, R restores and ⌫ deletes forever, with Undo; Esc goes back', async ({
+    app: page,
+  }) => {
     await deleteTask(page, 'Evolu spike');
     await deleteTask(page, 'Send invoice');
     await trashIcon(page).click();
@@ -86,13 +103,18 @@ test.describe('trash', () => {
     await expect(row(page, 'Send invoice')).toBeVisible(); // back in its old place
   });
 
-  test('[UI-63] the row buttons and right-click menu restore and delete forever; Empty trash empties it', async ({ app: page }) => {
+  test('[UI-63] the row buttons and right-click menu restore and delete forever; Empty trash empties it', async ({
+    app: page,
+  }) => {
     await deleteTask(page, 'Evolu spike');
     await deleteTask(page, 'Send invoice');
     await trashIcon(page).click();
 
     await trashRow(page, 'Send invoice').hover();
-    await expect(trashRow(page, 'Send invoice').getByRole('button', { name: 'Restore' })).toHaveAttribute('title', `Restore (${k('R')})`);
+    await expect(trashRow(page, 'Send invoice').getByRole('button', { name: 'Restore' })).toHaveAttribute(
+      'title',
+      `Restore (${k('R')})`,
+    );
     await trashRow(page, 'Send invoice').getByRole('button', { name: 'Restore' }).click();
     await expect(trashRow(page, 'Send invoice')).toHaveCount(0);
 
@@ -115,7 +137,9 @@ test.describe('trash', () => {
     await expect(trashIcon(page)).toHaveAccessibleName('Trash');
   });
 
-  test('[UI-63] a right-click in the list but on no row opens nothing, and no menu appears once a row is selected (OQ-23)', async ({ app: page }) => {
+  test('[UI-63] a right-click in the list but on no row opens nothing, and no menu appears once a row is selected (OQ-23)', async ({
+    app: page,
+  }) => {
     await trashIcon(page).click();
     const list = trash(page).getByRole('listbox', { name: 'Deleted tasks' });
     const box = await list.boundingBox();
@@ -128,4 +152,3 @@ test.describe('trash', () => {
     await expect(trashRow(page, 'Old idea')).toHaveCount(0);
   });
 });
-

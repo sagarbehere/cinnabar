@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { movedOption, recoloredOption, relabelledOption, withNewOption, withoutOption } from './property-options';
 
-const opts = [{ id: 'a', label: 'P1', color: 'red' }, { id: 'b', label: 'P2' }, { id: 'c', label: 'P3' }];
+const opts = [
+  { id: 'a', label: 'P1', color: 'red' },
+  { id: 'b', label: 'P2' },
+  { id: 'c', label: 'P3' },
+];
 
 describe('editing a select’s options', () => {
   it('[PROP-02] move, relabel, recolour, add and remove keep the other options and their ids', () => {
@@ -18,7 +22,10 @@ describe('editing a select’s options', () => {
   });
 
   it('[PROP-02] a new option’s “Option N” is one no option has, so Add option never makes two alike (review F1 of 47fc8b8)', () => {
-    const left = [{ id: 'b', label: 'Option 2' }, { id: 'c', label: 'option  3' }]; // Option 1 removed
+    const left = [
+      { id: 'b', label: 'Option 2' },
+      { id: 'c', label: 'option  3' },
+    ]; // Option 1 removed
     expect(withNewOption(left).at(-1)).toEqual({ label: 'Option 4' });
   });
 });

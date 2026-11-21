@@ -9,6 +9,8 @@ export async function importFile(page: Page, file: unknown): Promise<void> {
   await settings.getByRole('button', { name: 'Data', exact: true }).click();
   const chooser = page.waitForEvent('filechooser');
   await settings.getByRole('button', { name: 'Import into an empty account: choose a file' }).click();
-  await (await chooser).setFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await (
+    await chooser
+  ).setFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
   await expect(toast(page)).toContainText('Imported', { timeout: 30_000 });
 }

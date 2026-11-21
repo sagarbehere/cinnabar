@@ -8,7 +8,11 @@ const rolesIn = (text: string) => [...text.matchAll(/(?<![:\w-])role="([a-z]+)"/
 
 describe('the roles the touch-target check knows', () => {
   it('[UI-32] every role a component uses is one a finger presses or one that holds or says something', () => {
-    const used = new Set(readSources(REPO_ROOT, ['packages/ui/src/components/**/*.vue', 'apps/app/src/**/*.vue']).flatMap((f) => rolesIn(f.content)));
+    const used = new Set(
+      readSources(REPO_ROOT, ['packages/ui/src/components/**/*.vue', 'apps/app/src/**/*.vue']).flatMap((f) =>
+        rolesIn(f.content),
+      ),
+    );
     const known = new Set([...PRESSED_ROLES, ...CONTAINER_ROLES]);
     expect([...used].filter((r) => !known.has(r)).sort()).toEqual([]);
     expect(used.size).toBeGreaterThan(10); // the scan read the components

@@ -3,8 +3,20 @@
 import type { Op } from './ast';
 
 export type FieldType =
-  | 'text' | 'long_text' | 'url' | 'number' | 'duration' | 'date' | 'time' | 'timestamp'
-  | 'boolean' | 'select' | 'multi_select' | 'tags' | 'status' | 'parent';
+  | 'text'
+  | 'long_text'
+  | 'url'
+  | 'number'
+  | 'duration'
+  | 'date'
+  | 'time'
+  | 'timestamp'
+  | 'boolean'
+  | 'select'
+  | 'multi_select'
+  | 'tags'
+  | 'status'
+  | 'parent';
 
 export interface SelectOption {
   id: string;
@@ -19,7 +31,17 @@ export type OptionColor = (typeof OPTION_COLORS)[number];
 export const optionColor = (stored: unknown): OptionColor => OPTION_COLORS.find((c) => c === stored) ?? 'mute';
 
 /** The types a custom property can have (`docs/spec/properties.md`, "Types"): the one list, which writes and imports check against. */
-export const PROPERTY_TYPES = ['text', 'long_text', 'url', 'number', 'duration', 'date', 'boolean', 'select', 'multi_select'] as const satisfies readonly FieldType[];
+export const PROPERTY_TYPES = [
+  'text',
+  'long_text',
+  'url',
+  'number',
+  'duration',
+  'date',
+  'boolean',
+  'select',
+  'multi_select',
+] as const satisfies readonly FieldType[];
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 
 /** Types whose value is free text: compared by words, typed in the value box as written (ADR 119). */
@@ -115,26 +137,238 @@ export interface FieldInfo {
 
 /** The built-in fields, the one list every other is derived from (R-01). */
 const CATALOGUE = [
-  { name: 'title', inSettings: true, alias: 'title', label: 'Title', shortLabel: 'Title', word: 'title', type: 'text', settable: false, sortRank: 4, patched: true },
-  { name: 'notes', inSettings: true, alias: 'notes', label: 'Notes', shortLabel: 'Notes', word: 'notes', type: 'long_text', settable: false, patched: true, chip: { byDefault: true, look: 'icon' } }, // ADR 190
-  { name: 'status', inSettings: true, alias: 'status', label: 'Status', shortLabel: 'Status', word: 'status', type: 'status', settable: true, sortRank: 5, patched: true },
-  { name: 'completed_at', alias: 'completed', label: 'Completed', shortLabel: 'Completed', word: 'completed', type: 'timestamp', settable: false, sortRank: 8 },
-  { name: 'do_date', inSettings: true, alias: 'do', label: 'Do date', shortLabel: 'Do date', word: 'do', type: 'date', settable: true, inherit: { byDefault: false }, sortRank: 1, quick: { aliases: ['do'] }, patched: true, chip: { byDefault: false, look: 'date' } }, // ADR 201
-  { name: 'do_time', alias: 'do_time', label: 'Do time', shortLabel: 'Time', word: 'time', type: 'time', settable: true, inBuilder: false, inRules: false, patched: true },
-  { name: 'due_date', inSettings: true, alias: 'due', label: 'Due date', shortLabel: 'Due', word: 'due', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 2, quick: { aliases: ['due'] }, patched: true, chip: { byDefault: true, look: 'date' } }, // ADR 201
-  { name: 'deadline', inSettings: true, alias: 'deadline', label: 'Deadline', shortLabel: 'Deadline', word: 'deadline', type: 'date', settable: true, inherit: { byDefault: true }, sortRank: 3, quick: { aliases: [] }, patched: true, chip: { byDefault: true, look: 'date' } }, // ADR 201
-  { name: 'tags', inSettings: true, alias: 'tags', label: 'Tags', shortLabel: 'Tags', word: 'tags', type: 'tags', settable: true, quick: { aliases: ['tag'] } },
-  { name: 'inbox', inSettings: true, alias: 'inbox', label: 'Inbox', shortLabel: 'Inbox', word: 'inbox', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-28]
-  { name: 'someday', inSettings: true, alias: 'someday', label: 'Someday', shortLabel: 'Someday', word: 'someday', type: 'boolean', settable: true, inherit: { byDefault: true }, quick: { aliases: [] } }, // [DATA-30]
-  { name: 'repeats', inSettings: true, alias: 'repeats', label: 'Repeats', shortLabel: 'Repeats', word: 'repeats', type: 'boolean', settable: false, quick: { aliases: ['repeat'], kind: 'repeat' }, chip: { byDefault: true, look: 'icon' } }, // [FILT-24] ADR 204 decision 15: read-only; [CMD-60] `/repeat` reads a phrase
-  { name: 'parent_id', alias: 'parent', label: 'Parent', shortLabel: 'Parent', word: 'parent', type: 'parent', settable: true, inBuilder: false, inRules: false },
-  { name: 'created_at', alias: 'created', label: 'Created', shortLabel: 'Created', word: 'created', type: 'timestamp', settable: false, sortRank: 6, stampedNow: true },
-  { name: 'updated_at', alias: 'updated', label: 'Updated', shortLabel: 'Updated', word: 'updated', type: 'timestamp', settable: false, sortRank: 7, stampedNow: true },
-  { name: 'created_by', alias: 'created_by', label: 'Created by', shortLabel: 'Created by', word: 'created by', type: 'text', settable: false, inBuilder: false },
-  { name: 'updated_by', alias: 'updated_by', label: 'Updated by', shortLabel: 'Updated by', word: 'updated by', type: 'text', settable: false, inBuilder: false },
-  { name: 'depth', alias: 'depth', label: 'Depth', shortLabel: 'Depth', word: 'depth', type: 'number', settable: false, inBuilder: false },
-  { name: 'child_count', alias: 'child_count', label: 'Subtasks', shortLabel: 'Subtasks', word: 'subtasks', type: 'number', settable: false },
-  { name: 'open_child_count', alias: 'open_child_count', label: 'Open subtasks', shortLabel: 'Open subtasks', word: 'open subtasks', type: 'number', settable: false, inBuilder: false },
+  {
+    name: 'title',
+    inSettings: true,
+    alias: 'title',
+    label: 'Title',
+    shortLabel: 'Title',
+    word: 'title',
+    type: 'text',
+    settable: false,
+    sortRank: 4,
+    patched: true,
+  },
+  {
+    name: 'notes',
+    inSettings: true,
+    alias: 'notes',
+    label: 'Notes',
+    shortLabel: 'Notes',
+    word: 'notes',
+    type: 'long_text',
+    settable: false,
+    patched: true,
+    chip: { byDefault: true, look: 'icon' },
+  }, // ADR 190
+  {
+    name: 'status',
+    inSettings: true,
+    alias: 'status',
+    label: 'Status',
+    shortLabel: 'Status',
+    word: 'status',
+    type: 'status',
+    settable: true,
+    sortRank: 5,
+    patched: true,
+  },
+  {
+    name: 'completed_at',
+    alias: 'completed',
+    label: 'Completed',
+    shortLabel: 'Completed',
+    word: 'completed',
+    type: 'timestamp',
+    settable: false,
+    sortRank: 8,
+  },
+  {
+    name: 'do_date',
+    inSettings: true,
+    alias: 'do',
+    label: 'Do date',
+    shortLabel: 'Do date',
+    word: 'do',
+    type: 'date',
+    settable: true,
+    inherit: { byDefault: false },
+    sortRank: 1,
+    quick: { aliases: ['do'] },
+    patched: true,
+    chip: { byDefault: false, look: 'date' },
+  }, // ADR 201
+  {
+    name: 'do_time',
+    alias: 'do_time',
+    label: 'Do time',
+    shortLabel: 'Time',
+    word: 'time',
+    type: 'time',
+    settable: true,
+    inBuilder: false,
+    inRules: false,
+    patched: true,
+  },
+  {
+    name: 'due_date',
+    inSettings: true,
+    alias: 'due',
+    label: 'Due date',
+    shortLabel: 'Due',
+    word: 'due',
+    type: 'date',
+    settable: true,
+    inherit: { byDefault: true },
+    sortRank: 2,
+    quick: { aliases: ['due'] },
+    patched: true,
+    chip: { byDefault: true, look: 'date' },
+  }, // ADR 201
+  {
+    name: 'deadline',
+    inSettings: true,
+    alias: 'deadline',
+    label: 'Deadline',
+    shortLabel: 'Deadline',
+    word: 'deadline',
+    type: 'date',
+    settable: true,
+    inherit: { byDefault: true },
+    sortRank: 3,
+    quick: { aliases: [] },
+    patched: true,
+    chip: { byDefault: true, look: 'date' },
+  }, // ADR 201
+  {
+    name: 'tags',
+    inSettings: true,
+    alias: 'tags',
+    label: 'Tags',
+    shortLabel: 'Tags',
+    word: 'tags',
+    type: 'tags',
+    settable: true,
+    quick: { aliases: ['tag'] },
+  },
+  {
+    name: 'inbox',
+    inSettings: true,
+    alias: 'inbox',
+    label: 'Inbox',
+    shortLabel: 'Inbox',
+    word: 'inbox',
+    type: 'boolean',
+    settable: true,
+    inherit: { byDefault: true },
+    quick: { aliases: [] },
+  }, // [DATA-28]
+  {
+    name: 'someday',
+    inSettings: true,
+    alias: 'someday',
+    label: 'Someday',
+    shortLabel: 'Someday',
+    word: 'someday',
+    type: 'boolean',
+    settable: true,
+    inherit: { byDefault: true },
+    quick: { aliases: [] },
+  }, // [DATA-30]
+  {
+    name: 'repeats',
+    inSettings: true,
+    alias: 'repeats',
+    label: 'Repeats',
+    shortLabel: 'Repeats',
+    word: 'repeats',
+    type: 'boolean',
+    settable: false,
+    quick: { aliases: ['repeat'], kind: 'repeat' },
+    chip: { byDefault: true, look: 'icon' },
+  }, // [FILT-24] ADR 204 decision 15: read-only; [CMD-60] `/repeat` reads a phrase
+  {
+    name: 'parent_id',
+    alias: 'parent',
+    label: 'Parent',
+    shortLabel: 'Parent',
+    word: 'parent',
+    type: 'parent',
+    settable: true,
+    inBuilder: false,
+    inRules: false,
+  },
+  {
+    name: 'created_at',
+    alias: 'created',
+    label: 'Created',
+    shortLabel: 'Created',
+    word: 'created',
+    type: 'timestamp',
+    settable: false,
+    sortRank: 6,
+    stampedNow: true,
+  },
+  {
+    name: 'updated_at',
+    alias: 'updated',
+    label: 'Updated',
+    shortLabel: 'Updated',
+    word: 'updated',
+    type: 'timestamp',
+    settable: false,
+    sortRank: 7,
+    stampedNow: true,
+  },
+  {
+    name: 'created_by',
+    alias: 'created_by',
+    label: 'Created by',
+    shortLabel: 'Created by',
+    word: 'created by',
+    type: 'text',
+    settable: false,
+    inBuilder: false,
+  },
+  {
+    name: 'updated_by',
+    alias: 'updated_by',
+    label: 'Updated by',
+    shortLabel: 'Updated by',
+    word: 'updated by',
+    type: 'text',
+    settable: false,
+    inBuilder: false,
+  },
+  {
+    name: 'depth',
+    alias: 'depth',
+    label: 'Depth',
+    shortLabel: 'Depth',
+    word: 'depth',
+    type: 'number',
+    settable: false,
+    inBuilder: false,
+  },
+  {
+    name: 'child_count',
+    alias: 'child_count',
+    label: 'Subtasks',
+    shortLabel: 'Subtasks',
+    word: 'subtasks',
+    type: 'number',
+    settable: false,
+  },
+  {
+    name: 'open_child_count',
+    alias: 'open_child_count',
+    label: 'Open subtasks',
+    shortLabel: 'Open subtasks',
+    word: 'open subtasks',
+    type: 'number',
+    settable: false,
+    inBuilder: false,
+  },
 ] as const satisfies readonly FieldInfo[];
 type Builtin = (typeof CATALOGUE)[number];
 
@@ -153,22 +387,30 @@ const named = <T extends string>(match: (f: Builtin) => boolean) => CATALOGUE.fi
 export const DATE_FIELDS: readonly DateField[] = named((f) => f.type === 'date');
 /** R-460: a built-in date's short word (`do`, `due`, `deadline`): its alias in a filter, the date a repeat names, a reminder's kind. */
 export type DateWord = Extract<Builtin, { type: 'date' }>['alias'];
-const DATE_ENTRIES = CATALOGUE.filter((f) => f.type === 'date').map((f) => [f.alias as DateWord, f.name as DateField] as const);
+const DATE_ENTRIES = CATALOGUE.filter((f) => f.type === 'date').map(
+  (f) => [f.alias as DateWord, f.name as DateField] as const,
+);
 /** The date words, in the catalogue's order (do, due, deadline). */
 export const DATE_WORDS: readonly DateWord[] = DATE_ENTRIES.map(([w]) => w);
 /** Each date word's field. */
-export const DATE_FIELD_OF_WORD: Readonly<Record<DateWord, DateField>> = Object.fromEntries(DATE_ENTRIES) as Record<DateWord, DateField>;
+export const DATE_FIELD_OF_WORD: Readonly<Record<DateWord, DateField>> = Object.fromEntries(DATE_ENTRIES) as Record<
+  DateWord,
+  DateField
+>;
 export const isDateWord = (w: unknown): w is DateWord => (DATE_WORDS as readonly unknown[]).includes(w);
 export const YES_NO_FIELDS: readonly YesNoField[] = named((f) => f.type === 'boolean');
 export const FLAG_FIELDS: readonly FlagField[] = named((f) => f.type === 'boolean' && f.settable);
 /** R-162: the built-in fields stored as text (a date, a time and a parent's id among them): a decoded task's text or null. */
 const TEXT_TYPES = ['text', 'long_text', 'date', 'time', 'timestamp', 'parent'] as const satisfies readonly FieldType[];
 export type TextStoredField = Extract<Builtin, { type: (typeof TEXT_TYPES)[number] }>['name'];
-export const TEXT_STORED_FIELDS: readonly TextStoredField[] = named((f) => (TEXT_TYPES as readonly FieldType[]).includes(f.type));
+export const TEXT_STORED_FIELDS: readonly TextStoredField[] = named((f) =>
+  (TEXT_TYPES as readonly FieldType[]).includes(f.type),
+);
 /** [PROP-04] The built-ins Settings → Properties lists, in the catalogue's order. */
 export type SettingsField = Extract<Builtin, { inSettings: true }>['name'];
 export const SETTINGS_FIELDS: readonly SettingsField[] = named((f) => 'inSettings' in f);
-export const isSettingsField = (name: string): name is SettingsField => (SETTINGS_FIELDS as readonly string[]).includes(name);
+export const isSettingsField = (name: string): name is SettingsField =>
+  (SETTINGS_FIELDS as readonly string[]).includes(name);
 /** [DATA-31] The built-in fields that can be inherited down a branch. */
 export const INHERITABLE_FIELDS: readonly InheritableField[] = named((f) => 'inherit' in f);
 /** [PROP-13] ADR 190: the built-in fields a row can show as a chip, with their catalogue entries. */
@@ -181,7 +423,9 @@ export const PATCHED_FIELDS: readonly PatchedField[] = named((f) => 'patched' in
 /** [UI-21] The built-ins the view editor's Builder offers. */
 export const BUILDER_FIELDS: readonly FieldInfo[] = CATALOGUE.filter((f) => !('inBuilder' in f));
 /** [UI-21] [VIEW-11] The built-ins a view can be sorted by, in the order they are offered. */
-export const SORT_FIELDS: readonly FieldInfo[] = CATALOGUE.flatMap((f) => ('sortRank' in f ? [f] : [])).sort((a, b) => a.sortRank - b.sortRank);
+export const SORT_FIELDS: readonly FieldInfo[] = CATALOGUE.flatMap((f) => ('sortRank' in f ? [f] : [])).sort(
+  (a, b) => a.sortRank - b.sortRank,
+);
 /** [DROP-06] The built-ins a view's rule may change: the settable ones, but those a rule leaves alone (ADR 076). */
 export const RULE_FIELDS: readonly FieldInfo[] = CATALOGUE.filter((f) => f.settable && !('inRules' in f));
 /** [CMD-37] A built-in quick entry sets: a date, the tags or a yes/no, with the words that name it after `/`. */
@@ -194,7 +438,8 @@ export const STAMPED_FIELDS: readonly string[] = named<StampedField>((f) => 'sta
 export const isDateField = (name: string): name is DateField => (DATE_FIELDS as readonly string[]).includes(name);
 export const isFlagField = (name: string): name is FlagField => (FLAG_FIELDS as readonly string[]).includes(name);
 /** [DATA-31] Whether `name` is a built-in field that can be inherited: by the catalogue's own list, never `in` (a prototype key isn't one, R-149). */
-export const isInheritableField = (name: string): name is InheritableField => (INHERITABLE_FIELDS as readonly string[]).includes(name);
+export const isInheritableField = (name: string): name is InheritableField =>
+  (INHERITABLE_FIELDS as readonly string[]).includes(name);
 /** [PROP-13] ADR 190: whether `name` is a built-in field a row can show as a chip (the catalogue's list, never `in`). */
 export const isChipField = (name: string): name is ChipField => CHIP_FIELDS.some((f) => f.name === name);
 
@@ -204,9 +449,37 @@ export type Status = (typeof STATUS_VALUES)[number];
 
 /** Words with a meaning in the text syntax. Property keys may not use them ([DATA-26]). */
 export const KEYWORDS = [
-  ...STATUS_VALUES, 'no', 'has', 'in', 'not', 'within', 'contains', 'has_any', 'has_all', 'has_none',
-  'true', 'false', 'today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_week', 'start_of_month',
-  'end_of_month', 'this_week', 'next_week', 'this_month', 'next', 'past', 'now', 'under', 'under_or_self', 'sql', 'id', 'inbox', 'someday',
+  ...STATUS_VALUES,
+  'no',
+  'has',
+  'in',
+  'not',
+  'within',
+  'contains',
+  'has_any',
+  'has_all',
+  'has_none',
+  'true',
+  'false',
+  'today',
+  'tomorrow',
+  'yesterday',
+  'start_of_week',
+  'end_of_week',
+  'start_of_month',
+  'end_of_month',
+  'this_week',
+  'next_week',
+  'this_month',
+  'next',
+  'past',
+  'now',
+  'under',
+  'under_or_self',
+  'sql',
+  'id',
+  'inbox',
+  'someday',
 ] as const;
 
 /** [DATA-31] The column of `tasks_v` with a field's or a property's own value (R-59). */
@@ -240,13 +513,19 @@ export const followerOf = (f: DateField): string => {
   return 'at' in g ? g.at : g.time;
 };
 /** [PROP-27] A date property's group in `tasks_v`, fixed like a deadline's (D122): its time, zone and instant, each with its `__own`. */
-export const propertyDateGroup = (key: string): { time: string; zone: string; at: string } => ({ time: `${key}__time`, zone: `${key}__zone`, at: `${key}__at` });
+export const propertyDateGroup = (key: string): { time: string; zone: string; at: string } => ({
+  time: `${key}__time`,
+  zone: `${key}__zone`,
+  at: `${key}__at`,
+});
 
 /**
  * [DATA-45] [PROP-27] The `tasks_v` columns of a date field's group: a built-in date's (`DATE_GROUPS`) or a date property's
  * (`propertyDateGroup`); undefined for any other field. The one lookup every reader of a date's time goes through.
  */
-export function dateGroupOf(field: Pick<FieldInfo, 'name' | 'type' | 'property'>): { time: string; zone?: string; at?: string } | undefined {
+export function dateGroupOf(
+  field: Pick<FieldInfo, 'name' | 'type' | 'property'>,
+): { time: string; zone?: string; at?: string } | undefined {
   if (isDateField(field.name)) return DATE_GROUPS[field.name];
   return field.type === 'date' && field.property ? propertyDateGroup(field.name) : undefined;
 }
@@ -260,15 +539,27 @@ export const instantColumnOf = (field: Pick<FieldInfo, 'name' | 'type' | 'proper
   return g && 'at' in g ? g.at : undefined;
 };
 /** [DATA-45] `tasks_v`'s columns of the date groups that no filter names as a field: each effective, and the task's own. */
-const DATE_GROUP_COLUMNS: readonly string[] = [...Object.values(DATE_GROUPS).flatMap((g: DateGroupColumns): string[] => ('at' in g ? [g.time, g.zone, g.at] : [])), ...DATE_FIELDS.map(followerOf)];
+const DATE_GROUP_COLUMNS: readonly string[] = [
+  ...Object.values(DATE_GROUPS).flatMap((g: DateGroupColumns): string[] => ('at' in g ? [g.time, g.zone, g.at] : [])),
+  ...DATE_FIELDS.map(followerOf),
+];
 
 /** [DATA-45] A series' count and a done copy's columns (ADR 200 decision 50). */
 const REPEAT_COLUMNS = ['repeat_done', 'repeat_of', 'repeat_date', 'copy_of'];
 
 /** `tasks_v`'s columns that no filter names as a field ([DATA-14], [DATA-16]). */
 const OTHER_COLUMNS = [
-  'id', 'order_key', 'recurrence', 'deleted_at', 'purged_at', 'creation_undone', 'root_id', 'ancestor_ids', 'is_leaf',
-  ...new Set(DATE_GROUP_COLUMNS.flatMap((c) => [c, ownColumn(c)]).filter((c) => c !== 'do_time')), ...REPEAT_COLUMNS,
+  'id',
+  'order_key',
+  'recurrence',
+  'deleted_at',
+  'purged_at',
+  'creation_undone',
+  'root_id',
+  'ancestor_ids',
+  'is_leaf',
+  ...new Set(DATE_GROUP_COLUMNS.flatMap((c) => [c, ownColumn(c)]).filter((c) => c !== 'do_time')),
+  ...REPEAT_COLUMNS,
 ];
 
 /**
@@ -276,7 +567,9 @@ const OTHER_COLUMNS = [
  * own values and sources ([DATA-31]), and what each flag's parent gives ([UI-44], ADR 151). Core's projection test checks it against the real projection.
  */
 export const TASKS_V_COLUMNS: ReadonlySet<string> = new Set([
-  ...OTHER_COLUMNS, ...BUILTIN_FIELDS.map((f) => f.name), ...INHERITABLE_FIELDS.flatMap((f) => [ownColumn(f), fromColumn(f)]),
+  ...OTHER_COLUMNS,
+  ...BUILTIN_FIELDS.map((f) => f.name),
+  ...INHERITABLE_FIELDS.flatMap((f) => [ownColumn(f), fromColumn(f)]),
   ...FLAG_FIELDS.flatMap((f) => [parentColumn(f), parentFromColumn(f)]), // [UI-44] ADR 151
 ]);
 
@@ -285,7 +578,10 @@ export const ROW_FIELDS: readonly string[] = ['open_descendant_count'];
 
 /** [DATA-26] Names a key may not take: the columns, the fields core adds, the text names, the keywords (`now` among them, ADR 035). */
 const RESERVED_NAMES: ReadonlySet<string> = new Set([
-  ...TASKS_V_COLUMNS, ...ROW_FIELDS, ...BUILTIN_FIELDS.map((f) => f.alias), ...KEYWORDS,
+  ...TASKS_V_COLUMNS,
+  ...ROW_FIELDS,
+  ...BUILTIN_FIELDS.map((f) => f.alias),
+  ...KEYWORDS,
 ]);
 
 /** [DATA-26] The prefixes kept for ADR 035's date columns. */
@@ -314,12 +610,22 @@ export interface SchemaContext {
 export const builtinField = (name: string): FieldInfo | undefined => BUILTIN_FIELDS.find((f) => f.name === name);
 
 /** A built-in field's name as people read it (ADR 068); an unknown name is shown as it is. */
-export const builtinName = (name: string, form: 'label' | 'shortLabel' | 'word' = 'label'): string => builtinField(name)?.[form] ?? name;
+export const builtinName = (name: string, form: 'label' | 'shortLabel' | 'word' = 'label'): string =>
+  builtinField(name)?.[form] ?? name;
 
 /** A custom property as a field: filters use its key; people read its name ([UI-21], ADR 068). */
 export function propertyField(p: FilterProperty): FieldInfo {
   const name = p.name ?? p.key;
-  return { name: p.key, alias: p.key, label: name, shortLabel: name, word: name, type: p.type, settable: true, property: p };
+  return {
+    name: p.key,
+    alias: p.key,
+    label: name,
+    shortLabel: name,
+    word: name,
+    type: p.type,
+    settable: true,
+    property: p,
+  };
 }
 
 export function findField(ctx: SchemaContext, ref: string): FieldInfo | undefined {
@@ -352,15 +658,28 @@ export const OPS_BY_TYPE: Readonly<Record<FieldType, readonly Op[]>> = {
 
 /** Every column of tasks_v for this schema: what raw SQL fragments may reference ([FILT-18]). */
 export function tasksViewColumns(ctx: SchemaContext): { columns: ReadonlySet<string>; json: ReadonlySet<string> } {
-  const columns = new Set([
-    ...TASKS_V_COLUMNS,
-    // [DATA-31] every property's own value and its source.
-    ...ctx.properties.flatMap((p) => [p.key, ownColumn(p.key), fromColumn(p.key), ...(p.type === 'select' ? [rankColumn(p.key)] : [])]),
-    // [PROP-27] a date property's time, zone and instant, each effective and its own (D122)
-    ...ctx.properties.filter((p) => p.type === 'date').flatMap((p) => Object.values(propertyDateGroup(p.key)).flatMap((c) => [c, ownColumn(c)])),
-  ].map((c) => c.toLowerCase()));
+  const columns = new Set(
+    [
+      ...TASKS_V_COLUMNS,
+      // [DATA-31] every property's own value and its source.
+      ...ctx.properties.flatMap((p) => [
+        p.key,
+        ownColumn(p.key),
+        fromColumn(p.key),
+        ...(p.type === 'select' ? [rankColumn(p.key)] : []),
+      ]),
+      // [PROP-27] a date property's time, zone and instant, each effective and its own (D122)
+      ...ctx.properties
+        .filter((p) => p.type === 'date')
+        .flatMap((p) => Object.values(propertyDateGroup(p.key)).flatMap((c) => [c, ownColumn(c)])),
+    ].map((c) => c.toLowerCase()),
+  );
   // ADR 094: the columns that always hold JSON (or nothing), the only ones a JSON function may read.
-  const json = new Set(['tags', 'ancestor_ids', ...ctx.properties.filter((p) => p.type === 'multi_select').flatMap((p) => [p.key, ownColumn(p.key)])]);
+  const json = new Set([
+    'tags',
+    'ancestor_ids',
+    ...ctx.properties.filter((p) => p.type === 'multi_select').flatMap((p) => [p.key, ownColumn(p.key)]),
+  ]);
   return { columns, json };
 }
 

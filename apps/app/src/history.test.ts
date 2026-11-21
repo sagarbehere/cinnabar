@@ -8,7 +8,13 @@ function fakeWindow(initial: unknown = null) {
   const moves: number[] = [];
   const listeners: ((e: { state: unknown }) => void)[] = [];
   const win = {
-    history: { get state() { return states.at(-1); }, pushState: (state: unknown) => void states.push(state), go: (delta: number) => void moves.push(delta) },
+    history: {
+      get state() {
+        return states.at(-1);
+      },
+      pushState: (state: unknown) => void states.push(state),
+      go: (delta: number) => void moves.push(delta),
+    },
     addEventListener: (_type: string, l: (e: { state: unknown }) => void) => void listeners.push(l),
   } as unknown as Pick<Window, 'history' | 'addEventListener'>;
   return { win, states, moves, pop: (state: unknown) => listeners.forEach((l) => l({ state })) };

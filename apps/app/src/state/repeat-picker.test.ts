@@ -7,9 +7,16 @@ import { describe, expect, it } from 'vitest';
 import { inboxWith, type TestStore } from './testing';
 
 type Store = TestStore['store'];
-type Shown = { title: string; search: (q: string) => PickerItem<PickValue>[]; preview: (q: string) => { lines: readonly string[]; muted: boolean } | null };
+type Shown = {
+  title: string;
+  search: (q: string) => PickerItem<PickValue>[];
+  preview: (q: string) => { lines: readonly string[]; muted: boolean } | null;
+};
 const shown = (store: Store) => store.pickerProps() as unknown as Shown;
-const rows = (store: Store, q = '') => shown(store).search(q).map((i) => ('pick' in i ? [i.label, i.hint ?? ''] : [`(${i.label})`, '']));
+const rows = (store: Store, q = '') =>
+  shown(store)
+    .search(q)
+    .map((i) => ('pick' in i ? [i.label, i.hint ?? ''] : [`(${i.label})`, '']));
 
 async function selectTasks(store: Store, ids: string[]) {
   await store.rowsInView(ids);
@@ -20,7 +27,9 @@ async function selectTasks(store: Store, ids: string[]) {
 describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
   it('[UI-102] while its tasks load it names none: the command’s title, no rows, no line (review F4 of 0ae67ff)', async () => {
     let held: Promise<void> | null = null;
-    const { store, ids } = await inboxWith(['Water plants'], { onStorage: (event) => (event === 'query' ? held ?? undefined : undefined) });
+    const { store, ids } = await inboxWith(['Water plants'], {
+      onStorage: (event) => (event === 'query' ? (held ?? undefined) : undefined),
+    });
     await selectTasks(store, ids);
     let release = () => {};
     held = new Promise<void>((r) => (release = r));
@@ -46,8 +55,16 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     await store.runKey('R');
     expect(shown(store).title).toBe('Repeat “Water plants”');
     expect(rows(store)).toEqual([
-      ['Every Sun', 'current'], ['Every day', ''], ['Every workday', ''], ['Every month on the 27th', ''], ['Every month on the 4th Sun', ''], ['Every year on 27 Sep', ''], ['Every year on the 4th Sun of Sep', ''], ['Custom…', 'any rule'],
-      ['Skip this one', 'next Sun 4 Oct'], ['Remove repeat', ''],
+      ['Every Sun', 'current'],
+      ['Every day', ''],
+      ['Every workday', ''],
+      ['Every month on the 27th', ''],
+      ['Every month on the 4th Sun', ''],
+      ['Every year on 27 Sep', ''],
+      ['Every year on the 4th Sun of Sep', ''],
+      ['Custom…', 'any rule'],
+      ['Skip this one', 'next Sun 4 Oct'],
+      ['Remove repeat', ''],
     ]);
     await store.onPick({ kind: 'keep-repeat' }); // the current one: closes, writing nothing
     expect(store.state.picker).toBeNull();
@@ -72,9 +89,18 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     const [id] = ids as [string];
     await selectTasks(store, [id]);
     await store.run('task.setRepeat');
-    expect(rows(store, 'every 2 weeks on tue')).toEqual([['Every 2 weeks on Tue', ''], ['Custom…', '']]);
-    expect(shown(store).preview('every 2 weeks on tue')).toEqual({ lines: ['Every 2 weeks on Tue · Tue 29 Sep, Tue 13 Oct, Tue 27 Oct', 'Do date moves to Tue 29 Sep'], muted: false });
-    expect(shown(store).preview('whenever')).toEqual({ lines: ['Not a repeat: try “every mon” or Custom…'], muted: true });
+    expect(rows(store, 'every 2 weeks on tue')).toEqual([
+      ['Every 2 weeks on Tue', ''],
+      ['Custom…', ''],
+    ]);
+    expect(shown(store).preview('every 2 weeks on tue')).toEqual({
+      lines: ['Every 2 weeks on Tue · Tue 29 Sep, Tue 13 Oct, Tue 27 Oct', 'Do date moves to Tue 29 Sep'],
+      muted: false,
+    });
+    expect(shown(store).preview('whenever')).toEqual({
+      lines: ['Not a repeat: try “every mon” or Custom…'],
+      muted: true,
+    });
     expect(rows(store, 'whenever')).toEqual([['Custom…', '']]); // the builder, on it
     await store.onPick({ kind: 'repeat', phrase: 'every 2 weeks on tue' });
     await store.idle();
@@ -90,7 +116,15 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     await selectTasks(store, ids);
     await store.run('task.setRepeat');
     expect(shown(store).title).toBe('Repeat 2 tasks');
-    expect(rows(store).map(([label]) => label)).toEqual(['Every day', 'Every workday', 'Every week', 'Every month', 'Every year', 'Custom…', 'Remove repeat']);
+    expect(rows(store).map(([label]) => label)).toEqual([
+      'Every day',
+      'Every workday',
+      'Every week',
+      'Every month',
+      'Every year',
+      'Custom…',
+      'Remove repeat',
+    ]);
   });
 });
 
@@ -107,11 +141,20 @@ describe('the repeat builder (ADR 204 decision 14)', () => {
     await store.onPick({ kind: 'custom-repeat', phrase: 'every 2 weeks on tue' });
     expect(store.state.picker).toBeNull();
     const b = store.repeatBuilder;
-    expect(props(b)).toMatchObject({ title: 'Custom repeat for “Water plants”', text: 'every 2 weeks on Tue', controls: { interval: 2, freq: 'weekly', weekDays: ['TU'] }, ready: true });
+    expect(props(b)).toMatchObject({
+      title: 'Custom repeat for “Water plants”',
+      text: 'every 2 weeks on Tue',
+      controls: { interval: 2, freq: 'weekly', weekDays: ['TU'] },
+      ready: true,
+    });
     b.setControls({ ...props(b).controls, weekDays: ['TU', 'FR'] });
     expect(props(b).text).toBe('every 2 weeks on Tue and Fri');
     b.setControls({ ...props(b).controls, weekDays: [] });
-    expect(props(b)).toMatchObject({ text: 'every 2 weeks on Tue and Fri', problem: 'Pick at least one day.', ready: false });
+    expect(props(b)).toMatchObject({
+      text: 'every 2 weeks on Tue and Fri',
+      problem: 'Pick at least one day.',
+      ready: false,
+    });
     b.setText('every month on the 31st');
     expect(props(b)).toMatchObject({ controls: { freq: 'monthly', monthDays: [31] }, problem: null, ready: true });
     expect(props(b).warnings.map((w) => w.text)).toEqual(['Months without a 31st are skipped.']);

@@ -26,7 +26,8 @@ async function offers(store: Store, id: string) {
 describe('the command runner (ADR 112)', () => {
   it('[CMD-08] Tab in the Inbox, drawn newest first, indents under the task drawn above, not the stored one (ADR 166)', async () => {
     const { store, core, ids } = await inboxWith(['A', 'B', 'C']);
-    for (const [i, id] of ids.entries()) await writtenElsewhere(core, 'task', id, { created_at: `${FIXTURE_TODAY}T0${i + 1}:00:00.000Z` }); // made one after another
+    for (const [i, id] of ids.entries())
+      await writtenElsewhere(core, 'task', id, { created_at: `${FIXTURE_TODAY}T0${i + 1}:00:00.000Z` }); // made one after another
     await store.idle();
     const drawn = store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : []));
     expect(drawn).toEqual([ids[2], ids[1], ids[0]]); // C, B, A: stored A, B, C
@@ -37,8 +38,15 @@ describe('the command runner (ADR 112)', () => {
 
   it('[CMD-28] B-58: characters pressed before the field a key before them opens go into it, in order, and run nothing; on the list they run as before', async () => {
     const typed: string[] = [];
-    const { store, core, ids } = await inboxSelected(['Plan trip'], { typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`) });
-    const pressed = [store.runKey('Mod+N'), store.runKey('X', 'x'), store.runKey('Shift+B', 'B'), store.runKey('Enter')]; // all queued before the entry row opens
+    const { store, core, ids } = await inboxSelected(['Plan trip'], {
+      typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`),
+    });
+    const pressed = [
+      store.runKey('Mod+N'),
+      store.runKey('X', 'x'),
+      store.runKey('Shift+B', 'B'),
+      store.runKey('Enter'),
+    ]; // all queued before the entry row opens
     await Promise.all(pressed);
     expect(store.state.entry).not.toBeNull();
     expect(typed).toEqual(['x', 'B', '[Enter]']); // B-95, D101: an Enter behind characters typed for the field acts there
@@ -51,16 +59,34 @@ describe('the command runner (ADR 112)', () => {
 
   it('[CMD-28] B-95, D101: Enter or ⌫ typed before a field opens, with no character for it before them, stays dropped; behind one, ⌫ acts there too; Tab never', async () => {
     const typed: string[] = [];
-    const { store } = await inboxSelected(['Plan trip'], { typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`) });
-    await Promise.all([store.runKey('Mod+N'), store.runKey('Enter'), store.runKey('Backspace'), store.runKey('a', 'a'), store.runKey('Backspace'), store.runKey('Tab'), store.runKey('b', 'b')]);
+    const { store } = await inboxSelected(['Plan trip'], {
+      typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`),
+    });
+    await Promise.all([
+      store.runKey('Mod+N'),
+      store.runKey('Enter'),
+      store.runKey('Backspace'),
+      store.runKey('a', 'a'),
+      store.runKey('Backspace'),
+      store.runKey('Tab'),
+      store.runKey('b', 'b'),
+    ]);
     expect(typed).toEqual(['a', '[Backspace]', 'b']);
     expect(store.typingAhead()).toBe(false); // nothing waits once they have run
   });
 
   it('[CMD-28] B-95, D101 (review F2 of c045c61): an Enter behind a key the burst dropped is dropped too, so it chooses nothing unseen; a new burst starts afresh', async () => {
     const typed: string[] = [];
-    const { store } = await inboxSelected(['Plan trip'], { typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`) });
-    await Promise.all([store.runKey('Mod+N'), store.runKey('a', 'a'), store.runKey('ArrowDown'), store.runKey('Tab'), store.runKey('Enter')]);
+    const { store } = await inboxSelected(['Plan trip'], {
+      typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`),
+    });
+    await Promise.all([
+      store.runKey('Mod+N'),
+      store.runKey('a', 'a'),
+      store.runKey('ArrowDown'),
+      store.runKey('Tab'),
+      store.runKey('Enter'),
+    ]);
     expect(typed).toEqual(['a', '[ArrowDown]']); // Tab dropped, so the Enter after it too
     await Promise.all([store.runKey('b', 'b'), store.runKey('Enter')]); // the entry row has the focus now: a new burst
     expect(typed).toEqual(['a', '[ArrowDown]', 'b', '[Enter]']);
@@ -88,7 +114,11 @@ describe('the command runner (ADR 112)', () => {
     await store.run('help.shortcuts');
     await store.runKey('X'); // the list's key: Help doesn't take it
     await store.runKey('N'); // nor this one, which needs no selection
-    expect([store.state.screen, store.state.entry, (await readTask(core, ids[0]!)).status]).toEqual(['help', null, 'open']);
+    expect([store.state.screen, store.state.entry, (await readTask(core, ids[0]!)).status]).toEqual([
+      'help',
+      null,
+      'open',
+    ]);
 
     await store.openSettings('general');
     await store.runKey('Mod+2'); // a key that works anywhere, for the list
@@ -130,7 +160,12 @@ describe('the command runner (ADR 112)', () => {
   it('[CMD-07] P is offered only once the property it sets is loaded', async () => {
     const { store } = await inboxSelected(['Plan trip']);
     expect(await offers(store, 'task.setPriority')).toBe(false);
-    await store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }] });
+    await store.run('property.create', {
+      key: 'priority',
+      name: 'Priority',
+      type: 'select',
+      options: [{ label: 'P1' }],
+    });
     expect(await offers(store, 'task.setPriority')).toBe(true);
   });
 
@@ -144,15 +179,25 @@ describe('the command runner (ADR 112)', () => {
 
   it('[EXP-01] Export saves the file, named for the app and the day', async () => {
     const files: { name: string; text: string }[] = [];
-    const { store } = await inboxSelected(['Plan trip'], { download: async (name, text) => (files.push({ name, text }), 'saved' as const) });
+    const { store } = await inboxSelected(['Plan trip'], {
+      download: async (name, text) => (files.push({ name, text }), 'saved' as const),
+    });
     await store.run('data.export');
-    expect(files.map((f) => f.name)).toEqual([expect.stringMatching(new RegExp(`^[a-z-]+-export-${FIXTURE_TODAY}\\.json$`))]);
+    expect(files.map((f) => f.name)).toEqual([
+      expect.stringMatching(new RegExp(`^[a-z-]+-export-${FIXTURE_TODAY}\\.json$`)),
+    ]);
     expect(JSON.parse(files[0]!.text)).toMatchObject({ tables: expect.any(Object) });
     expect(files[0]!.text).toContain('\n  "'); // indented, for people to read (the owner, 2026-11-08)
   });
 
   it('[UI-91] [EXP-01] “Exported all data” only once the file is saved: none when the dialog closed unsaved; a failed write says it couldn’t finish ([UI-73])', async () => {
-    const outcomes: (() => Promise<'saved' | 'closed'>)[] = [async () => 'closed', async () => 'saved', async () => { throw new Error('The disk is full.'); }];
+    const outcomes: (() => Promise<'saved' | 'closed'>)[] = [
+      async () => 'closed',
+      async () => 'saved',
+      async () => {
+        throw new Error('The disk is full.');
+      },
+    ];
     let next = 0;
     const { store } = await inboxSelected(['Plan trip'], { download: () => outcomes[next++]!() });
     const toastAfter = async () => {
@@ -170,7 +215,9 @@ describe('the command runner (ADR 112)', () => {
     await store.run('data.import', { text: 'not an export', mode: 'merge' });
     expect(store.state.toast?.message).toBe('This isn’t an export from this app (or it’s from a newer version).');
     const files: string[] = [];
-    const { store: source } = await inboxSelected(['Book train'], { download: async (_, text) => (files.push(text), 'saved' as const) });
+    const { store: source } = await inboxSelected(['Book train'], {
+      download: async (_, text) => (files.push(text), 'saved' as const),
+    });
     await source.run('data.export');
     await store.run('data.import', { text: files[0]!, mode: 'merge' });
     expect(store.state.toast?.message).toMatch(/^Merged: 1 added/);
@@ -178,7 +225,9 @@ describe('the command runner (ADR 112)', () => {
 
   it('[EXP-10] an import says what it does from its turn until it ends; another command says nothing (ADR 182)', async () => {
     const files: string[] = [];
-    const { store: source } = await inboxSelected(['Book train', 'Pack'], { download: async (_, text) => (files.push(text), 'saved' as const) });
+    const { store: source } = await inboxSelected(['Book train', 'Pack'], {
+      download: async (_, text) => (files.push(text), 'saved' as const),
+    });
     await source.run('data.export');
     const seen: (string | null)[] = [];
     let working = (): string | null => null; // the store's words, once it is built
@@ -232,7 +281,10 @@ describe('the command runner (ADR 112)', () => {
     store.select(ids[1]!, 'replace');
     await store.idle();
     await store.runControl('task.rename', { args: asChanged({ title: 'Plan the trip' }), tasks: [ids[0]!] }); // as the list runs it (ADR 164)
-    expect([(await readTask(core, ids[0]!)).title, (await readTask(core, ids[1]!)).title]).toEqual(['Plan the trip', 'Call mum']);
+    expect([(await readTask(core, ids[0]!)).title, (await readTask(core, ids[1]!)).title]).toEqual([
+      'Plan the trip',
+      'Call mum',
+    ]);
   });
 
   it('[TREE-11] completing a task with open subtasks asks; no answer does nothing, an answer completes the task asked about', async () => {
@@ -248,7 +300,12 @@ describe('the command runner (ADR 112)', () => {
     store.select(ids[1]!, 'replace'); // selected by the time the answer runs
     await store.idle();
     await store.answerAsk('all');
-    expect([store.state.ask, (await readTask(core, ids[0]!)).status, (await readTask(core, sub)).status, (await readTask(core, ids[1]!)).status]).toEqual([null, 'done', 'done', 'open']);
+    expect([
+      store.state.ask,
+      (await readTask(core, ids[0]!)).status,
+      (await readTask(core, sub)).status,
+      (await readTask(core, ids[1]!)).status,
+    ]).toEqual([null, 'done', 'done', 'open']);
   });
   it('[TREE-11] [DROP-01] a drop onto the Logbook asks the same question, and the answer drops the same tasks again (ADR 131)', async () => {
     const { store, core, ids } = await inboxSelected(['Plan trip', 'Call mum']);
@@ -261,7 +318,11 @@ describe('the command runner (ADR 112)', () => {
     store.select(ids[1]!, 'replace');
     await store.idle();
     await store.answerAsk('all');
-    expect([(await readTask(core, ids[0]!)).status, (await readTask(core, sub)).status, (await readTask(core, ids[1]!)).status]).toEqual(['done', 'done', 'open']);
+    expect([
+      (await readTask(core, ids[0]!)).status,
+      (await readTask(core, sub)).status,
+      (await readTask(core, ids[1]!)).status,
+    ]).toEqual(['done', 'done', 'open']);
     expect(store.state.toast?.message).toBe('status → done · out of the Inbox'); // the drop's toast ([DROP-09], [DROP-05]), not completing's: the drop ran again
   });
 });

@@ -24,7 +24,9 @@ export interface ThemeHost {
 
 /** Applies the kept preference now and whenever it or the system setting changes. */
 export async function startTheme(host: ThemeHost, local: LocalStore) {
-  const theme = await startDeviceValue(local, THEME, 'system', (preference) => host.setTheme(resolveTheme(preference, host.systemDark())));
+  const theme = await startDeviceValue(local, THEME, 'system', (preference) =>
+    host.setTheme(resolveTheme(preference, host.systemDark())),
+  );
   host.onSystemChange(() => host.setTheme(resolveTheme(theme.value, host.systemDark())));
   return theme;
 }

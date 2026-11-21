@@ -9,12 +9,18 @@ import { join } from 'node:path';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
 // Executable examples: ```filter-example blocks in docs/spec/filters.md.
-const examples = [...readFileSync(join(REPO_ROOT, 'docs/spec/filters.md'), 'utf8').matchAll(/```filter-example\n([\s\S]*?)```/g)].map((m) => {
+const examples = [
+  ...readFileSync(join(REPO_ROOT, 'docs/spec/filters.md'), 'utf8').matchAll(/```filter-example\n([\s\S]*?)```/g),
+].map((m) => {
   const lines = (m[1] ?? '').trim().split('\n');
   const arrow = lines.findIndex((l) => l.startsWith('→'));
   return {
     text: lines.slice(0, arrow).join('\n'),
-    expected: (lines[arrow] ?? '').replace('→', '').split(',').map((s) => s.trim()).filter((s) => s && s !== '(none)'),
+    expected: (lines[arrow] ?? '')
+      .replace('→', '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s && s !== '(none)'),
   };
 });
 

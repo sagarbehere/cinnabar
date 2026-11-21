@@ -4,7 +4,6 @@ import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { screenTitle, sidebar, propertySettings } from './support/landmarks';
 
-
 async function dragTo(page: Page, title: string, target: ReturnType<Page['getByRole']>) {
   const box = (await row(page, title).locator('.title').boundingBox())!;
   await page.mouse.move(box.x + 20, box.y + box.height / 2);
@@ -27,7 +26,9 @@ test.describe('inherited fields and rows', () => {
     await expect(taskPane(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Todo app');
   });
 
-  test('[UI-44] an inherited deadline shows muted on the subtask, and the detail pane names its source', async ({ app: page }) => {
+  test('[UI-44] an inherited deadline shows muted on the subtask, and the detail pane names its source', async ({
+    app: page,
+  }) => {
     const sql = row(page, 'Raw SQL WHERE through Kysely');
     await expect(sql.locator('.deadline.inherited')).toContainText('Sat 3 Oct');
     await expect(row(page, 'Evolu spike').locator('.deadline')).not.toHaveClass(/inherited/);

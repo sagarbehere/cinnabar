@@ -6,7 +6,10 @@ import { createTestCore, storedRows, type TestCore, writtenElsewhere } from './t
 
 /** Parents written as one synced change would bring them, bypassing core's own checks. */
 const syncedParents = (t: TestCore, parents: Record<string, string | null>) =>
-  writtenElsewhere(t, Object.entries(parents).map(([id, parent_id]) => ({ table: 'task' as const, id, values: { parent_id } })));
+  writtenElsewhere(
+    t,
+    Object.entries(parents).map(([id, parent_id]) => ({ table: 'task' as const, id, values: { parent_id } })),
+  );
 
 /** The top-level tasks' ids, in stored order (the position is a rule about rows, so `storedRows`). */
 const topLevel = async (t: TestCore) =>
@@ -18,7 +21,14 @@ const topLevel = async (t: TestCore) =>
 
 describe('cycle repair (ADR 086)', () => {
   it('finds each cycle once', () => {
-    const parentOf = new Map<string, string | null>([['a', 'b'], ['b', 'c'], ['c', 'a'], ['d', 'a'], ['e', null], ['f', 'f']]);
+    const parentOf = new Map<string, string | null>([
+      ['a', 'b'],
+      ['b', 'c'],
+      ['c', 'a'],
+      ['d', 'a'],
+      ['e', null],
+      ['f', 'f'],
+    ]);
     expect(findCycles(parentOf).map((c) => [...c].sort())).toEqual([['a', 'b', 'c'], ['f']]);
   });
 
@@ -65,8 +75,12 @@ describe('cycle repair (ADR 086)', () => {
 
   it('[TREE-09] the toast names the task, or every task one pass moved', () => {
     const repair = (title: string): CycleRepair => ({ cycle: [], task: title, title, from: null, inTrash: false });
-    expect(cycleRepairText([repair('Plan trip')])).toBe('Moved “Plan trip” to the top level to fix a conflict between devices.');
-    expect(cycleRepairText([repair('Plan trip'), repair('Pack')])).toBe('Moved 2 tasks to the top level to fix conflicts between devices: “Plan trip”, “Pack”.');
+    expect(cycleRepairText([repair('Plan trip')])).toBe(
+      'Moved “Plan trip” to the top level to fix a conflict between devices.',
+    );
+    expect(cycleRepairText([repair('Plan trip'), repair('Pack')])).toBe(
+      'Moved 2 tasks to the top level to fix conflicts between devices: “Plan trip”, “Pack”.',
+    );
   });
 
   // [TREE-10] runs on two Evolu replicas: tests/sync/convergence.test.ts (ADR 049).

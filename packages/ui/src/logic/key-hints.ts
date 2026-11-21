@@ -17,16 +17,21 @@ export const KEY_OF: InjectionKey<KeyOf> = Symbol('key of');
  * nothing while the glyphs are hidden ([UI-86], `shown` read each time, so a caller in a computed or a template follows it).
  * The store's `keyOf` is it, which the app provides as `KEY_OF`; the stories build their own.
  */
-export const keyOfFor = (commandKey: KeyOf, platform: KeyPlatform, shown: () => boolean): KeyOf => (id) => {
-  if (!shown()) return undefined;
-  return id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : commandKey(id);
-};
+export const keyOfFor =
+  (commandKey: KeyOf, platform: KeyPlatform, shown: () => boolean): KeyOf =>
+  (id) => {
+    if (!shown()) return undefined;
+    return id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : commandKey(id);
+  };
 
 /** [UI-86] A key in the registry's notation as this platform shows it, whatever the input: Help's pages, a reference to the keys. */
 export const KEY_NOTATION: InjectionKey<(keys: string) => string> = Symbol('key notation');
 
 /** [UI-86] The `KEY_NOTATION` the app and the stories provide: never gated (`keyOfFor` is, for every other hint). */
-export const helpKeysFor = (platform: KeyPlatform) => (keys: string): string => formatKeys(keys, platform);
+export const helpKeysFor =
+  (platform: KeyPlatform) =>
+  (keys: string): string =>
+    formatKeys(keys, platform);
 
 /** [UI-86] Whether key glyphs show now (`input-mode.ts`): for a hint made only of keys, which goes with them (R-281). */
 export const KEY_GLYPHS: InjectionKey<() => boolean> = Symbol('key glyphs');
@@ -40,7 +45,18 @@ export type InputPress =
   | { kind: 'key'; key: string; withModifier: boolean; composing: boolean; inTextField: boolean };
 
 /** Keys the browser can't name, or a modifier alone: no sign of a keyboard either way. */
-const NO_SIGN = new Set(['Unidentified', 'Process', 'Dead', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Fn']);
+const NO_SIGN = new Set([
+  'Unidentified',
+  'Process',
+  'Dead',
+  'Shift',
+  'Control',
+  'Alt',
+  'AltGraph',
+  'Meta',
+  'CapsLock',
+  'Fn',
+]);
 /** Besides a character, the keys an on-screen keyboard sends while typing. */
 const ON_SCREEN = new Set(['Enter', 'Backspace']);
 
@@ -90,7 +106,9 @@ export function useCommand() {
   return {
     // A page that provides no titles (a test mounting one component) shows the id, never a word of its own.
     titleOf: inject(TITLE_OF, (): TitleOf => (id) => id, true),
-    keyOf: inject(KEY_OF, () => undefined), run: inject(RUN_COMMAND, () => undefined), dangerOf: inject(DANGER_OF, () => false),
+    keyOf: inject(KEY_OF, () => undefined),
+    run: inject(RUN_COMMAND, () => undefined),
+    dangerOf: inject(DANGER_OF, () => false),
   };
 }
 
@@ -122,7 +140,13 @@ export function useKeyNotation() {
  * the keys. A page with no provider shows the notation. Signature `key-notation` holds it to its owners.
  */
 export function useHelpKeys() {
-  return inject(KEY_NOTATION, () => (keys: string): string => keys, true);
+  return inject(
+    KEY_NOTATION,
+    () =>
+      (keys: string): string =>
+        keys,
+    true,
+  );
 }
 
 /**

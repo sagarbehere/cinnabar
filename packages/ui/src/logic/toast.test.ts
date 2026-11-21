@@ -7,7 +7,12 @@ function setup(phone = false) {
   const timers = fakeTimers();
   const seen: (ToastState | null)[] = [];
   const history = { version: 0 };
-  const toasts = createToasts({ timers, version: () => history.version, phone: () => phone, changed: (t) => seen.push(t) });
+  const toasts = createToasts({
+    timers,
+    version: () => history.version,
+    phone: () => phone,
+    changed: (t) => seen.push(t),
+  });
   return { timers, toasts, seen, history };
 }
 

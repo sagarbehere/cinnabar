@@ -6,12 +6,16 @@ import { REPO_ROOT } from '../lib/paths';
 import { testDir } from '../../tests/setup/test-dir';
 
 /** A test as Playwright's JSON report holds it: its status, and each attempt's status, at 100 ms each. */
-const t = (status: string, results: string[]) => ({ projectName: 'chromium', status, results: results.map((r) => ({ status: r, duration: 100 })) });
+const t = (status: string, results: string[]) => ({
+  projectName: 'chromium',
+  status,
+  results: results.map((r) => ({ status: r, duration: 100 })),
+});
 /** A report of one spec file holding these specs. */
 const reportOf = (title: string, specs: readonly unknown[]) => JSON.stringify({ suites: [{ title, specs }] });
 
 // ADR 048, Q35: a test that failed and then passed on its retry is recorded as flaky, not passed.
-describe('the run log reads Playwright\'s report', () => {
+describe("the run log reads Playwright's report", () => {
   it('passed, failed (twice), flaky (failed then passed) and skipped; ids are file:line', () => {
     const report = reportOf('a.spec.ts', [
       { title: 'ok', file: 'a.spec.ts', line: 3, tests: [t('expected', ['passed'])] },

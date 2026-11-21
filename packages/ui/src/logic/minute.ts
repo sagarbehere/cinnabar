@@ -8,9 +8,17 @@ import { whileShown, type ShownLife, type Timers } from './timing';
  * [UI-100] The minute (epoch ms at its start): it moves at each minute's start while the page is shown, and at once as it
  * is shown again (`whileShown`). `now` is the clock's, in epoch ms.
  */
-export function createMinute(o: { timers: Timers; life: ShownLife; now: () => number }): { minute: Readonly<Ref<number>>; stop: () => void } {
+export function createMinute(o: { timers: Timers; life: ShownLife; now: () => number }): {
+  minute: Readonly<Ref<number>>;
+  stop: () => void;
+} {
   const minute = shallowRef(minuteStart(o.now()));
-  const ticks = whileShown({ timers: o.timers, life: o.life, everyMs: () => nextMinuteStart(o.now()) - o.now(), run: () => (minute.value = minuteStart(o.now())) });
+  const ticks = whileShown({
+    timers: o.timers,
+    life: o.life,
+    everyMs: () => nextMinuteStart(o.now()) - o.now(),
+    run: () => (minute.value = minuteStart(o.now())),
+  });
   return { minute, stop: ticks.stop };
 }
 

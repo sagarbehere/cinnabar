@@ -9,8 +9,18 @@ const timeOf = (at: number) => `t${at}`;
 
 describe('the wake log (ADR 208’s amendment)', () => {
   it('[UI-113] reads back what was written, oldest first, a line that isn’t an entry passed over', () => {
-    const written: WakeEntry[] = [{ at: 1, step: 'asked' }, { at: 2, step: 'synced', detail: '3.1' }];
-    const text = ['not json', shellLine(written[0]!), '{"at":"2","step":"woken"}', '{"at":3,"step":"nonsense"}', shellLine(written[1]!), ''].join('\n');
+    const written: WakeEntry[] = [
+      { at: 1, step: 'asked' },
+      { at: 2, step: 'synced', detail: '3.1' },
+    ];
+    const text = [
+      'not json',
+      shellLine(written[0]!),
+      '{"at":"2","step":"woken"}',
+      '{"at":3,"step":"nonsense"}',
+      shellLine(written[1]!),
+      '',
+    ].join('\n');
     expect(readWakeLog(text)).toEqual(written);
   });
 

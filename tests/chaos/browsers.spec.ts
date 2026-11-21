@@ -21,7 +21,24 @@ const AGREE_MS = 90_000;
 const POLL_MS = 500;
 
 /** What a person might press in the list: moves, edits, undo, and a new task or subtask now and then. */
-const KEYS = ['J', 'K', 'ArrowDown', 'ArrowUp', 'Shift+ArrowDown', 'X', 'Delete', 'Tab', 'Shift+Tab', 'E', `${mod}+z`, `Shift+${mod}+z`, `${mod}+ArrowDown`, `${mod}+1`, `${mod}+2`, `${mod}+3`];
+const KEYS = [
+  'J',
+  'K',
+  'ArrowDown',
+  'ArrowUp',
+  'Shift+ArrowDown',
+  'X',
+  'Delete',
+  'Tab',
+  'Shift+Tab',
+  'E',
+  `${mod}+z`,
+  `Shift+${mod}+z`,
+  `${mod}+ArrowDown`,
+  `${mod}+1`,
+  `${mod}+2`,
+  `${mod}+3`,
+];
 const NEW_TASK = [`${mod}+n`, 'Shift+N'];
 
 const pick = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]!;
@@ -66,7 +83,10 @@ test.afterEach(async () => {
   await relay?.close();
 });
 
-test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while both edit: both end with the same data', async ({ page: mac }) => { // the WebKit page (the config's one project) stands in for the Mac app; the Chromium page is opened here
+test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while both edit: both end with the same data', async ({
+  page: mac,
+}) => {
+  // the WebKit page (the config's one project) stands in for the Mac app; the Chromium page is opened here
   test.setTimeout((MINUTES + 5) * 60_000);
   relay = await startTestRelay();
   proxies = [await relayProxy(relay.url), await relayProxy(relay.url)];
@@ -89,7 +109,8 @@ test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while b
   for (let n = 0; Date.now() < end; n++) {
     const i = Math.floor(Math.random() * 2);
     if (Math.random() < TOGGLE) {
-      if (online[i]) proxies[i]!.cut(); else proxies[i]!.restore();
+      if (online[i]) proxies[i]!.cut();
+      else proxies[i]!.restore();
       online[i] = !online[i];
     }
     if (await randomAction(pages[i]!, n)) typed++;
@@ -99,13 +120,17 @@ test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while b
   // What is left is chance (a Delete takes a whole branch Tab built, an undo a creation), so how many remain proves
   // nothing; a task each page adds now, which both must hold, proves creating and syncing still work.
   // Through the command, as a key runs it: the random keys may have left a page anywhere (a picker, a field, the Trash).
-  for (const [i, p] of pages.entries()) await withHooks(p, (h, title) => h.__cinnabar.run('task.new', { title }), `Chaos end ${i}`);
+  for (const [i, p] of pages.entries())
+    await withHooks(p, (h, title) => h.__cinnabar.run('task.new', { title }), `Chaos end ${i}`);
   await agree(pages);
-  for (const p of pages) expect((await synced(p)).task?.map((t) => t.title)).toEqual(expect.arrayContaining(['Chaos end 0', 'Chaos end 1']));
+  for (const p of pages)
+    expect((await synced(p)).task?.map((t) => t.title)).toEqual(expect.arrayContaining(['Chaos end 0', 'Chaos end 1']));
   checkWeb();
 });
 
-test('[SYNC-24] a connection that dies without closing is replaced by Evolu itself, with no check of the app\'s, and syncs again (ADR 189)', async ({ page }) => {
+test("[SYNC-24] a connection that dies without closing is replaced by Evolu itself, with no check of the app's, and syncs again (ADR 189)", async ({
+  page,
+}) => {
   test.setTimeout(5 * 60_000);
   relay = await startTestRelay();
   proxies = [await relayProxy(relay.url)];

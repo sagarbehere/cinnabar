@@ -18,9 +18,18 @@ export interface FastPlan {
  */
 export function fastPlan(paths: readonly string[]): FastPlan {
   const docs = docsOnly(paths);
-  if (docs === 'spec') return { mode: 'docs', steps: [...DOCS_CHECKS, ...SPEC_STEPS], reasons: ['only docs changed, docs/spec among them: the unit tests too'] };
+  if (docs === 'spec')
+    return {
+      mode: 'docs',
+      steps: [...DOCS_CHECKS, ...SPEC_STEPS],
+      reasons: ['only docs changed, docs/spec among them: the unit tests too'],
+    };
   if (docs === 'docs') return { mode: 'docs', steps: [...DOCS_CHECKS], reasons: ['only docs changed'] };
-  return { mode: 'code', steps: ['verify:quick'], reasons: [paths.length ? `${paths.length} changed file(s) beyond docs` : 'no changed file to plan from'] };
+  return {
+    mode: 'code',
+    steps: ['verify:quick'],
+    reasons: [paths.length ? `${paths.length} changed file(s) beyond docs` : 'no changed file to plan from'],
+  };
 }
 
 /**
@@ -29,4 +38,6 @@ export function fastPlan(paths: readonly string[]): FastPlan {
  * file deleted, differs from what passed: review F1 of c9eba67); every other file is byte for byte what passed. With
  * none, every path changed since HEAD.
  */
-export const stillToTest = (sinceHead: readonly string[], differing: readonly string[] | null): string[] => [...(differing ?? sinceHead)];
+export const stillToTest = (sinceHead: readonly string[], differing: readonly string[] | null): string[] => [
+  ...(differing ?? sinceHead),
+];

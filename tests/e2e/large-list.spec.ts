@@ -22,7 +22,9 @@ async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
 }
 
 test.describe('scale', () => {
-  test('[UI-25] ADR 187 point 4: on the phone a task added from the sheet, placed rows down past the screen, is scrolled to, selected and ringed once the sheet closes', async ({ page }) => {
+  test('[UI-25] ADR 187 point 4: on the phone a task added from the sheet, placed rows down past the screen, is scrolled to, selected and ringed once the sheet closes', async ({
+    page,
+  }) => {
     await anytimeAt2000(page);
     await page.setViewportSize({ width: 393, height: 659 });
     await expect(page.locator('html')).toHaveAttribute('data-arrangement', 'phone');
@@ -39,22 +41,27 @@ test.describe('scale', () => {
     await expect(page.locator('.slot.just-made')).toHaveCount(0, { timeout: 5_000 });
   });
 
-
-  test('[UI-56] [UI-83] the iPhone check’s P3: the views screen over a long list draws no more of its rows (each measured 0 while hidden, about 900 were drawn at 10,000 tasks)', async ({ page }) => {
+  test('[UI-56] [UI-83] the iPhone check’s P3: the views screen over a long list draws no more of its rows (each measured 0 while hidden, about 900 were drawn at 10,000 tasks)', async ({
+    page,
+  }) => {
     await anytimeAt2000(page);
     await page.setViewportSize({ width: 393, height: 659 }); // the phone's arrangement: the views screen over the list
     await expect(page.locator('html')).toHaveAttribute('data-arrangement', 'phone');
     await page.evaluate(() => {
       const w = window as unknown as { mostRows: number };
       w.mostRows = 0;
-      new MutationObserver(() => void (w.mostRows = Math.max(w.mostRows, document.querySelectorAll('[role=treeitem]').length))).observe(document.body, { childList: true, subtree: true });
+      new MutationObserver(
+        () => void (w.mostRows = Math.max(w.mostRows, document.querySelectorAll('[role=treeitem]').length)),
+      ).observe(document.body, { childList: true, subtree: true });
     });
     await viewsBack(page).click();
     await expect(sidebar(page)).toBeVisible();
     await expect(page.getByRole('treeitem')).toHaveCount(0);
     await framesPass(page, 2); // the frames the extra rows would be drawn in (review F3 of 11e14ae)
     expect(await page.evaluate(() => (window as unknown as { mostRows: number }).mostRows)).toBeLessThan(80);
-    await sidebar(page).getByRole('button', { name: /^Anytime/ }).click(); // and back: a screenful again
+    await sidebar(page)
+      .getByRole('button', { name: /^Anytime/ })
+      .click(); // and back: a screenful again
     await expect(screenTitle(page)).toHaveText('Anytime');
     await expect.poll(() => page.getByRole('treeitem').count()).toBeGreaterThan(5);
     expect(await page.getByRole('treeitem').count()).toBeLessThan(80);
@@ -82,14 +89,18 @@ test.describe('scale', () => {
     await expect.poll(height).toBeGreaterThan(before * 1.25); // estimated at the old size, it would grow by a screenful's rows only
   });
 
-  test('[UI-24] a window narrowed into the phone’s arrangement makes the whole list taller, the rows not yet drawn included (R-261)', async ({ page }) => {
+  test('[UI-24] a window narrowed into the phone’s arrangement makes the whole list taller, the rows not yet drawn included (R-261)', async ({
+    page,
+  }) => {
     const height = await anytimeAt2000(page);
     const before = await height();
     await page.setViewportSize({ width: 500, height: 800 }); // under --phone-max-width: rows 43px become 52px
     await expect.poll(height).toBeGreaterThan(before * 1.15); // estimated at the desktop's row, it would grow by a screenful's rows only
   });
 
-  test('[UI-55] R-331: on the phone a task chosen in Quick find, near the end of the list, is scrolled into view', async ({ page }) => {
+  test('[UI-55] R-331: on the phone a task chosen in Quick find, near the end of the list, is scrolled into view', async ({
+    page,
+  }) => {
     await anytimeAt2000(page);
     await page.setViewportSize({ width: 393, height: 659 });
     await expect(page.locator('html')).toHaveAttribute('data-arrangement', 'phone');

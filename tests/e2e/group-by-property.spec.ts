@@ -22,41 +22,62 @@ async function byPriority(page: Page, o: { key?: string; title?: string; byTitle
 const todayByPriority = (page: Page) => byPriority(page);
 
 /** The heading a task's row is drawn under: the nearest heading above it in the list. */
-const headingOf = (page: Page, title: string) => page.locator('.heading .group-title, [role=treeitem] .title').evaluateAll((els, t) => {
-  let heading: string | null = null;
-  for (const el of els) {
-    if (el.classList.contains('group-title')) heading = el.textContent?.trim() ?? null;
-    else if (el.textContent?.trim() === t) return heading;
-  }
-  return 'not drawn';
-}, title);
+const headingOf = (page: Page, title: string) =>
+  page.locator('.heading .group-title, [role=treeitem] .title').evaluateAll((els, t) => {
+    let heading: string | null = null;
+    for (const el of els) {
+      if (el.classList.contains('group-title')) heading = el.textContent?.trim() ?? null;
+      else if (el.textContent?.trim() === t) return heading;
+    }
+    return 'not drawn';
+  }, title);
 
 /** The label of the group heading drawn last above the active row (`aria-activedescendant`). */
-const activeGroup = (page: Page) => page.evaluate(() => {
-  const id = document.querySelector('[role=tree]')?.getAttribute('aria-activedescendant');
-  const top = id ? document.getElementById(id)?.getBoundingClientRect().top : undefined;
-  if (top === undefined) return null;
-  const above = [...document.querySelectorAll('.heading .group-title')].filter((h) => h.getBoundingClientRect().top < top);
-  return above.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).at(-1)?.textContent?.trim() ?? null;
-});
+const activeGroup = (page: Page) =>
+  page.evaluate(() => {
+    const id = document.querySelector('[role=tree]')?.getAttribute('aria-activedescendant');
+    const top = id ? document.getElementById(id)?.getBoundingClientRect().top : undefined;
+    if (top === undefined) return null;
+    const above = [...document.querySelectorAll('.heading .group-title')].filter(
+      (h) => h.getBoundingClientRect().top < top,
+    );
+    return (
+      above
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+        .at(-1)
+        ?.textContent?.trim() ?? null
+    );
+  });
 
 // ADR 212: Today grouped by Priority. The fixture's Today holds P1 and P2 tasks and tasks with no priority, none at
 // P3 or P4 (Sun 27 Sep).
 test.describe('a view grouped by a choice property', () => {
-  test('[VIEW-18] [UI-21] [UI-43] grouped by Priority: a heading per option that has tasks, in option order, “No value” last', async ({ app: page }) => {
+  test('[VIEW-18] [UI-21] [UI-43] grouped by Priority: a heading per option that has tasks, in option order, “No value” last', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+2`);
     await expect(screenTitle(page)).toHaveText('Today');
     await editViewByMenu(page);
     const editor = viewEditor(page);
     const groupBy = editor.getByRole('combobox', { name: 'Group by' });
-    await expect(groupBy.getByRole('option')).toContainText(['None', 'Top-level task', 'Do date', 'Due date', 'Deadline', 'Priority', 'Energy']);
+    await expect(groupBy.getByRole('option')).toContainText([
+      'None',
+      'Top-level task',
+      'Do date',
+      'Due date',
+      'Deadline',
+      'Priority',
+      'Energy',
+    ]);
     await groupBy.selectOption({ label: 'Priority' });
     await editor.getByRole('button', { name: 'Save view' }).click();
     await expect(editor).toBeHidden();
     await expect(page.locator('.heading .group-title')).toHaveText(['P1', 'P2', 'No value']);
   });
 
-  test('[UI-21] [VIEW-18] ADR 212’s amendment, point 8: choosing Group: Priority draws the live preview under the list’s headings at once', async ({ app: page }) => {
+  test('[UI-21] [VIEW-18] ADR 212’s amendment, point 8: choosing Group: Priority draws the live preview under the list’s headings at once', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+2`);
     await expect(screenTitle(page)).toHaveText('Today');
     await editViewByMenu(page);
@@ -69,7 +90,9 @@ test.describe('a view grouped by a choice property', () => {
     await expect(page.locator('.heading .group-title').first()).toHaveText('P1'); // the list's first heading, as the preview's
   });
 
-  test('[VIEW-18] [UI-21] ADR 212’s amendment, point 10: the groups reversed with “No value” first, by the editor’s two choices', async ({ app: page }) => {
+  test('[VIEW-18] [UI-21] ADR 212’s amendment, point 10: the groups reversed with “No value” first, by the editor’s two choices', async ({
+    app: page,
+  }) => {
     await todayByPriority(page);
     const headings = () => page.locator('.heading .group-title').allTextContents();
     await expect.poll(async () => (await headings()).at(-1)).toBe('No value');
@@ -82,7 +105,9 @@ test.describe('a view grouped by a choice property', () => {
     await expect.poll(headings).toEqual(['No value', ...before.slice(0, -1).reverse()]);
   });
 
-  test('[UI-04] [VIEW-18] ADR 212’s amendment, point 11: the pill’s “by priority” opens Group this view by; Due date regroups at once, its toast names the view, and Undo puts it back; the palette reaches it too', async ({ app: page }) => {
+  test('[UI-04] [VIEW-18] ADR 212’s amendment, point 11: the pill’s “by priority” opens Group this view by; Due date regroups at once, its toast names the view, and Undo puts it back; the palette reaches it too', async ({
+    app: page,
+  }) => {
     await todayByPriority(page);
     await page.getByRole('button', { name: 'by priority' }).click();
     await pickerOpen(page, 'Group this view by');
@@ -100,7 +125,9 @@ test.describe('a view grouped by a choice property', () => {
     await expect(page.locator('.heading .group-title')).toHaveCount(0);
   });
 
-  test('[CMD-29] [VIEW-18] [UI-68] N on a P2 task makes a task in P2: its entry row is drawn there, its line says P2 first, and the task takes P2', async ({ app: page }) => {
+  test('[CMD-29] [VIEW-18] [UI-68] N on a P2 task makes a task in P2: its entry row is drawn there, its line says P2 first, and the task takes P2', async ({
+    app: page,
+  }) => {
     await todayByPriority(page);
     await row(page, 'Headless Node client on VPS').click();
     await page.keyboard.press('n');
@@ -114,7 +141,9 @@ test.describe('a view grouped by a choice property', () => {
     await expect.poll(() => headingOf(page, 'Write the relay notes')).toBe('P2');
   });
 
-  test('[TREE-06] [VIEW-18] a task dragged into P2’s rows takes P2, its toast says so, and Undo puts it back in P1', async ({ app: page }) => {
+  test('[TREE-06] [VIEW-18] a task dragged into P2’s rows takes P2, its toast says so, and Undo puts it back in P1', async ({
+    app: page,
+  }) => {
     await todayByPriority(page);
     expect(await headingOf(page, 'Renew car insurance')).toBe('P1');
     const box = (await row(page, 'Renew car insurance').locator('.title').boundingBox())!;
@@ -131,7 +160,9 @@ test.describe('a view grouped by a choice property', () => {
     await expect.poll(() => headingOf(page, 'Renew car insurance')).toBe('P1');
   });
 
-  test('[CMD-29] review F1 of 9f0b8a6: ⌘N in a view with no “No value” group makes a task with no priority, not the last group’s', async ({ app: page }) => {
+  test('[CMD-29] review F1 of 9f0b8a6: ⌘N in a view with no “No value” group makes a task with no priority, not the last group’s', async ({
+    app: page,
+  }) => {
     await byPriority(page, { key: '3', title: 'Upcoming' });
     await expect(page.locator('.heading .group-title')).not.toContainText(['No value']);
     await page.keyboard.press(`${mod}+n`);
@@ -151,7 +182,9 @@ test.describe('a view grouped by a choice property', () => {
     await expect.poll(() => headingOf(page, 'Another node task')).toBe('P2');
   });
 
-  test('[VIEW-18] [TREE-06] ADR 212 (a): while dragging every option’s heading is drawn; dropped on the empty P3, the task takes P3', async ({ app: page }) => {
+  test('[VIEW-18] [TREE-06] ADR 212 (a): while dragging every option’s heading is drawn; dropped on the empty P3, the task takes P3', async ({
+    app: page,
+  }) => {
     await todayByPriority(page); // P1, P2 and "No value": none at P3 or P4
     await expect(page.locator('.heading .group-title')).toHaveText(['P1', 'P2', 'No value']);
     const box = (await row(page, 'Renew car insurance').locator('.title').boundingBox())!;
@@ -159,7 +192,9 @@ test.describe('a view grouped by a choice property', () => {
     await page.mouse.down();
     await page.mouse.move(box.x + 30, box.y + box.height / 2 + 12, { steps: 3 });
     await expect(page.locator('.heading .group-title')).toHaveText(['P1', 'P2', 'P3', 'P4', 'No value']);
-    const heading = (await page.locator('.heading', { has: page.locator('.group-title', { hasText: /^P3$/ }) }).boundingBox())!;
+    const heading = (await page
+      .locator('.heading', { has: page.locator('.group-title', { hasText: /^P3$/ }) })
+      .boundingBox())!;
     await page.mouse.move(heading.x + 60, heading.y + heading.height / 2, { steps: 8 });
     await page.mouse.up();
     await expect(page.getByText('priority → P3')).toBeVisible();
@@ -167,7 +202,9 @@ test.describe('a view grouped by a choice property', () => {
     await expect(page.locator('.heading .group-title')).toHaveText(['P1', 'P2', 'P3', 'No value']); // P4 gone with the drag
   });
 
-  test('[UI-43] [UI-30] [CMD-55] ADR 212 (b): a heading shows its count and folds by a click; ⌥⇧↓ goes to the next group, ⌥⇧← folds it, a click opens it', async ({ app: page }) => {
+  test('[UI-43] [UI-30] [CMD-55] ADR 212 (b): a heading shows its count and folds by a click; ⌥⇧↓ goes to the next group, ⌥⇧← folds it, a click opens it', async ({
+    app: page,
+  }) => {
     await todayByPriority(page);
     const p1 = page.locator('.heading', { has: page.locator('.group-title', { hasText: /^P1$/ }) });
     await expect(p1.locator('.group-count')).toHaveText(/^· \d+$/);
@@ -185,19 +222,30 @@ test.describe('a view grouped by a choice property', () => {
     await page.keyboard.press('Alt+Shift+ArrowDown'); // Next group: P2's first task
     await expect.poll(() => activeGroup(page)).toBe('P2'); // the active row: a parent drawn in several groups is selected in each (B-172)
     await page.keyboard.press('Alt+Shift+ArrowLeft'); // Fold group: P2
-    await expect(page.locator('.heading', { has: page.locator('.group-title', { hasText: /^P2$/ }) }).getByRole('button')).toHaveAttribute('aria-expanded', 'false');
-    await page.locator('.heading', { has: page.locator('.group-title', { hasText: /^P2$/ }) }).getByRole('button').click(); // the heading opens it again
-    await expect(page.locator('.heading', { has: page.locator('.group-title', { hasText: /^P2$/ }) }).getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+    await expect(
+      page.locator('.heading', { has: page.locator('.group-title', { hasText: /^P2$/ }) }).getByRole('button'),
+    ).toHaveAttribute('aria-expanded', 'false');
+    await page
+      .locator('.heading', { has: page.locator('.group-title', { hasText: /^P2$/ }) })
+      .getByRole('button')
+      .click(); // the heading opens it again
+    await expect(
+      page.locator('.heading', { has: page.locator('.group-title', { hasText: /^P2$/ }) }).getByRole('button'),
+    ).toHaveAttribute('aria-expanded', 'true');
   });
 
-  test('[TREE-06] sorted by title, a task dropped on the P2 heading takes P2 and keeps its parent', async ({ app: page }) => {
+  test('[TREE-06] sorted by title, a task dropped on the P2 heading takes P2 and keeps its parent', async ({
+    app: page,
+  }) => {
     await byPriority(page, { byTitle: true });
     const level = await row(page, 'Renew car insurance').getAttribute('aria-level');
     const box = (await row(page, 'Renew car insurance').locator('.title').boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + 30, box.y + box.height / 2 + 12, { steps: 3 });
-    const heading = (await page.locator('.heading', { has: page.locator('.group-title', { hasText: /^P2$/ }) }).boundingBox())!;
+    const heading = (await page
+      .locator('.heading', { has: page.locator('.group-title', { hasText: /^P2$/ }) })
+      .boundingBox())!;
     await page.mouse.move(heading.x + 60, heading.y + heading.height / 2, { steps: 8 });
     await expect(page.getByText('only its value changes')).toBeVisible();
     await page.mouse.up();
@@ -206,4 +254,3 @@ test.describe('a view grouped by a choice property', () => {
     await expect(row(page, 'Renew car insurance')).toHaveAttribute('aria-level', level!);
   });
 });
-

@@ -22,13 +22,20 @@ export interface BlockMove {
  * the same new parent are one block, appended in their order, so B and C indented under A stay in order. Null when a
  * task has none above: the operation refuses the whole step, before anything moves.
  */
-export async function indentMoves(tx: Tx, ctx: CoreContext, block: readonly string[], drawn: readonly DrawnRow[] | undefined): Promise<BlockMove[] | null> {
+export async function indentMoves(
+  tx: Tx,
+  ctx: CoreContext,
+  block: readonly string[],
+  drawn: readonly DrawnRow[] | undefined,
+): Promise<BlockMove[] | null> {
   // [VIEW-20] A task in the "At a time" section is drawn by its time, not its place: it goes under the sibling above it in the tree.
   // Every task of the block counts as moving in the tree's order too (review N1 of e5399a9), and one pass finds them (N2, B-104).
   const timedIds = drawn ? drawnTimedAll(drawn) : new Set<string>();
   const timed = block.filter((id) => timedIds.has(id));
   const inTree = !drawn || timed.length ? await storedAbove(tx, ctx, block) : new Map<string, string | null>();
-  const above = drawn ? new Map([...(await drawnAbove(ctx, block, drawn)), ...timed.map((id) => [id, inTree.get(id) ?? null] as const)]) : inTree;
+  const above = drawn
+    ? new Map([...(await drawnAbove(ctx, block, drawn)), ...timed.map((id) => [id, inTree.get(id) ?? null] as const)])
+    : inTree;
   const moves: BlockMove[] = [];
   for (const id of block) {
     const parent = above.get(id) ?? null;
@@ -41,7 +48,11 @@ export async function indentMoves(tx: Tx, ctx: CoreContext, block: readonly stri
 }
 
 /** The task drawn above each, not one moving nor under one: a flat view can draw a subtask above its parent (review F1 of a15cb5f). */
-async function drawnAbove(ctx: CoreContext, block: readonly string[], drawn: readonly DrawnRow[]): Promise<Map<string, string | null>> {
+async function drawnAbove(
+  ctx: CoreContext,
+  block: readonly string[],
+  drawn: readonly DrawnRow[],
+): Promise<Map<string, string | null>> {
   return drawnAboveAll(drawn, new Set([...block, ...(await descendantsOfAll(ctx, block))]));
 }
 
@@ -76,6 +87,10 @@ export async function outdentMoves(tx: Tx, ctx: CoreContext, block: readonly str
     if (under) under.push(id);
     else children.set(parent, [id]);
   }
-  const grandparentOf = new Map((await liveRowsAheadTx(tx, ctx, [...children.keys()])).map((r) => [String(r.id), textOrNull(r.parent_id)]));
-  return [...children].reverse().map(([parent, ids]) => ({ ids, parent: grandparentOf.get(parent) ?? null, position: { after: parent } }));
+  const grandparentOf = new Map(
+    (await liveRowsAheadTx(tx, ctx, [...children.keys()])).map((r) => [String(r.id), textOrNull(r.parent_id)]),
+  );
+  return [...children]
+    .reverse()
+    .map(([parent, ids]) => ({ ids, parent: grandparentOf.get(parent) ?? null, position: { after: parent } }));
 }

@@ -1,47 +1,93 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { buildRows, chipsInGroup, domIdOfKey, groupOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView, withEntryRow } from './rows';
+import {
+  buildRows,
+  chipsInGroup,
+  domIdOfKey,
+  groupOfKey,
+  inTaskList,
+  shownAncestors,
+  taskOfKey,
+  tasksInView,
+  withEntryRow,
+} from './rows';
 import { addDays, asPropKey } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { Chip } from './format';
 
 const task = (id: string, depth: number, matched = true): OutlineItem => ({ id, depth, matched, dimmed: !matched });
-const TITLES: Record<string, string> = { app: 'Todo app', spike: 'Evolu spike', sql: 'Raw SQL', home: 'Home', call: 'Call', loose: 'Loose' };
+const TITLES: Record<string, string> = {
+  app: 'Todo app',
+  spike: 'Evolu spike',
+  sql: 'Raw SQL',
+  home: 'Home',
+  call: 'Call',
+  loose: 'Loose',
+};
 const base = { collapsed: new Set<string>(), titleOf: (id: string) => TITLES[id] ?? id, today: FIXTURE_TODAY };
 const show = (rows: ReturnType<typeof buildRows>) =>
-  rows.map((r) => (r.kind !== 'task' ? `# ${r.title}` : `${'  '.repeat(r.depth)}${r.id}${r.hasChildren ? (r.expanded ? ' ▾' : ' ▸') : ''}`));
+  rows.map((r) =>
+    r.kind !== 'task'
+      ? `# ${r.title}`
+      : `${'  '.repeat(r.depth)}${r.id}${r.hasChildren ? (r.expanded ? ' ▾' : ' ▸') : ''}`,
+  );
 
 describe('list rows', () => {
   const items: OutlineItem[] = [
-    task('loose', 0), task('app', 0, false), task('spike', 1), task('sql', 2),
-    task('home', 0, false), task('call', 1),
+    task('loose', 0),
+    task('app', 0, false),
+    task('spike', 1),
+    task('sql', 2),
+    task('home', 0, false),
+    task('call', 1),
   ];
 
   it('[UI-43] groups by top-level task: a non-matching top-level task leads its group as a normal row, not a heading', () => {
     const rows = buildRows(items, { ...base, groupBy: { by: 'root' } });
     expect(show(rows)).toEqual(['loose', 'app ▾', '  spike ▾', '    sql', 'home ▾', '  call']);
     expect(rows.filter((r) => r.kind !== 'task')).toEqual([]);
-    expect(rows.find((r) => r.kind === 'task' && r.id === 'app')).toMatchObject({ kind: 'task', item: { dimmed: true } });
+    expect(rows.find((r) => r.kind === 'task' && r.id === 'app')).toMatchObject({
+      kind: 'task',
+      item: { dimmed: true },
+    });
   });
 
   it('[VIEW-20] the “At a time” section comes first under its heading, flat with its parent’s hint, keyed apart; the rest as before', () => {
-    const timed: OutlineItem[] = [{ ...task('call', 0), breadcrumbIds: ['home'], timed: true }, { ...task('loose', 0), timed: true }];
-    const rows = buildRows([...timed, task('app', 0, false), task('spike', 1), task('home', 0, false), task('call', 1)], { ...base, groupBy: { by: 'root' } });
+    const timed: OutlineItem[] = [
+      { ...task('call', 0), breadcrumbIds: ['home'], timed: true },
+      { ...task('loose', 0), timed: true },
+    ];
+    const rows = buildRows(
+      [...timed, task('app', 0, false), task('spike', 1), task('home', 0, false), task('call', 1)],
+      { ...base, groupBy: { by: 'root' } },
+    );
     expect(show(rows)).toEqual(['# At a time', 'call', 'loose', 'app ▾', '  spike', 'home ▾', '  call']);
     expect(rows[1]).toMatchObject({ kind: 'task', key: '~call', parentTitle: 'Home', timed: true });
     expect(rows.filter((r) => r.kind === 'task' && r.id === 'call').map((r) => r.key)).toEqual(['~call', 'call']);
     expect(domIdOfKey('~call')).toBe('task-call-at-a-time');
-    expect(buildRows([task('loose', 0)], { ...base, groupBy: { by: 'root' } }).some((r) => r.kind !== 'task')).toBe(false); // none at a time: no heading
+    expect(buildRows([task('loose', 0)], { ...base, groupBy: { by: 'root' } }).some((r) => r.kind !== 'task')).toBe(
+      false,
+    ); // none at a time: no heading
   });
 
   it('[VIEW-20] R-400, D117: a parent collapsed below the section doesn’t hide its subtask from the section; below, it hides as before', () => {
-    const items: OutlineItem[] = [{ ...task('call', 0), breadcrumbIds: ['home'], timed: true }, task('home', 0, false), task('call', 1)];
+    const items: OutlineItem[] = [
+      { ...task('call', 0), breadcrumbIds: ['home'], timed: true },
+      task('home', 0, false),
+      task('call', 1),
+    ];
     const rows = buildRows(items, { ...base, groupBy: { by: 'root' }, collapsed: new Set(['home']) });
     expect(show(rows)).toEqual(['# At a time', 'call', 'home ▸']);
   });
 
   it('hides collapsed subtrees', () => {
-    expect(show(buildRows(items, { ...base, groupBy: { by: 'root' }, collapsed: new Set(['spike']) }))).toEqual(['loose', 'app ▾', '  spike ▸', 'home ▾', '  call']);
+    expect(show(buildRows(items, { ...base, groupBy: { by: 'root' }, collapsed: new Set(['spike']) }))).toEqual([
+      'loose',
+      'app ▾',
+      '  spike ▸',
+      'home ▾',
+      '  call',
+    ]);
   });
 
   it('without grouping keeps the tree as is', () => {
@@ -52,11 +98,24 @@ describe('list rows', () => {
     const at = (item: OutlineItem, groupValue: string | null): OutlineItem => ({ ...item, groupValue });
     const grouped = [
       at(task('loose', 0), null),
-      at(task('app', 0, false), '2026-09-28'), at(task('spike', 1), '2026-09-28'), at(task('sql', 2), '2026-09-28'),
-      at(task('app', 0, false), '2026-09-30'), at(task('call', 1), '2026-09-30'),
+      at(task('app', 0, false), '2026-09-28'),
+      at(task('spike', 1), '2026-09-28'),
+      at(task('sql', 2), '2026-09-28'),
+      at(task('app', 0, false), '2026-09-30'),
+      at(task('call', 1), '2026-09-30'),
     ];
     const rows = buildRows(grouped, { ...base, groupBy: { by: 'field', field: 'do_date' } });
-    expect(show(rows)).toEqual(['# No value', 'loose', '# Mon 28 Sep · Tomorrow', 'app ▾', '  spike ▾', '    sql', '# Wed 30 Sep', 'app ▾', '  call']);
+    expect(show(rows)).toEqual([
+      '# No value',
+      'loose',
+      '# Mon 28 Sep · Tomorrow',
+      'app ▾',
+      '  spike ▾',
+      '    sql',
+      '# Wed 30 Sep',
+      'app ▾',
+      '  call',
+    ]);
     const keys = rows.filter((r) => r.kind === 'task').map((r) => r.key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys.filter((k) => taskOfKey(k) === 'app')).toEqual(['app@2026-09-28', 'app@2026-09-30']);
@@ -67,25 +126,52 @@ describe('list rows', () => {
   it('[VIEW-18] a date group’s heading names yesterday, today and tomorrow after the day, as the chips do; no other day (the owner, 2026-11-14)', () => {
     const at = (id: string, groupValue: string): OutlineItem => ({ ...task(id, 0), groupValue });
     const days = [-1, 0, 1, 2].map((n) => addDays(FIXTURE_TODAY, n)); // Sat 26 to Tue 29 Sep
-    const rows = buildRows(days.map((d, i) => at(`t${i}`, d)), { ...base, groupBy: { by: 'field', field: 'due_date' } });
-    expect(rows.filter((r) => r.kind !== 'task').map((r) => r.title)).toEqual(['Sat 26 Sep · Yesterday', 'Sun 27 Sep · Today', 'Mon 28 Sep · Tomorrow', 'Tue 29 Sep']);
+    const rows = buildRows(
+      days.map((d, i) => at(`t${i}`, d)),
+      { ...base, groupBy: { by: 'field', field: 'due_date' } },
+    );
+    expect(rows.filter((r) => r.kind !== 'task').map((r) => r.title)).toEqual([
+      'Sat 26 Sep · Yesterday',
+      'Sun 27 Sep · Today',
+      'Mon 28 Sep · Tomorrow',
+      'Tue 29 Sep',
+    ]);
     const tomorrow = addDays(FIXTURE_TODAY, 1);
-    const nextDay = buildRows([at('t', tomorrow)], { ...base, today: tomorrow, groupBy: { by: 'field', field: 'do_date' } }); // the day turned
+    const nextDay = buildRows([at('t', tomorrow)], {
+      ...base,
+      today: tomorrow,
+      groupBy: { by: 'field', field: 'do_date' },
+    }); // the day turned
     expect(nextDay.find((r) => r.kind !== 'task')?.title).toBe('Mon 28 Sep · Today');
   });
 
   it('[VIEW-18] draws the groups in the order core gives them, never re-sorting (R-60)', () => {
     const at = (item: OutlineItem, groupValue: string | null): OutlineItem => ({ ...item, groupValue });
-    const rows = buildRows([at(task('call', 0), '2026-09-30'), at(task('loose', 0), null)], { ...base, groupBy: { by: 'field', field: 'do_date' } });
+    const rows = buildRows([at(task('call', 0), '2026-09-30'), at(task('loose', 0), null)], {
+      ...base,
+      groupBy: { by: 'field', field: 'do_date' },
+    });
     expect(show(rows)).toEqual(['# Wed 30 Sep', 'call', '# No value', 'loose']);
   });
 
   it('[CMD-29] [VIEW-18] B-169: an empty group asked for is drawn as its heading alone, among the others in their order: first, between, last; one that holds tasks once', () => {
     const at = (id: string, groupValue: string | null): OutlineItem => ({ ...task(id, 0), groupValue });
-    const groupOptions = [{ id: 'o-p1', label: 'P1' }, { id: 'o-p2', label: 'P2' }, { id: 'o-p3', label: 'P3' }];
+    const groupOptions = [
+      { id: 'o-p1', label: 'P1' },
+      { id: 'o-p2', label: 'P2' },
+      { id: 'o-p3', label: 'P3' },
+    ];
     const rank = ['o-p1', 'o-p2', 'o-p3', '']; // core's groupOrderOf for a property: its options, then none
     const order = (a: string, b: string) => rank.indexOf(a) - rank.indexOf(b);
-    const drawn = (values: string[]) => show(buildRows([at('call', 'o-p2')], { ...base, groupBy: { by: 'field', field: asPropKey('priority') }, groupOptions, emptyGroups: { values, order } }));
+    const drawn = (values: string[]) =>
+      show(
+        buildRows([at('call', 'o-p2')], {
+          ...base,
+          groupBy: { by: 'field', field: asPropKey('priority') },
+          groupOptions,
+          emptyGroups: { values, order },
+        }),
+      );
     expect(drawn(['o-p1'])).toEqual(['# P1', '# P2', 'call']);
     expect(drawn(['o-p3', ''])).toEqual(['# P2', 'call', '# P3', '# No value']);
     expect(drawn(['', 'o-p1', 'o-p3'])).toEqual(['# P1', '# P2', 'call', '# P3', '# No value']); // asked in any order
@@ -95,30 +181,58 @@ describe('list rows', () => {
 
   it('[VIEW-18] ADR 212: a choice property’s groups are headed by their option’s label; no value by “No value”', () => {
     const at = (id: string, groupValue: string | null): OutlineItem => ({ ...task(id, 0), groupValue });
-    const groupOptions = [{ id: 'o-p1', label: 'P1' }, { id: 'o-p2', label: 'P2' }];
-    const rows = buildRows([at('call', 'o-p1'), at('home', 'o-p2'), at('loose', null)], { ...base, groupBy: { by: 'field', field: asPropKey('priority') }, groupOptions });
+    const groupOptions = [
+      { id: 'o-p1', label: 'P1' },
+      { id: 'o-p2', label: 'P2' },
+    ];
+    const rows = buildRows([at('call', 'o-p1'), at('home', 'o-p2'), at('loose', null)], {
+      ...base,
+      groupBy: { by: 'field', field: asPropKey('priority') },
+      groupOptions,
+    });
     expect(show(rows)).toEqual(['# P1', 'call', '# P2', 'home', '# No value', 'loose']);
     expect(rows.flatMap((r) => (r.kind === 'group' ? [r.group] : []))).toEqual(['o-p1', 'o-p2', '']);
     expect(rows.filter((r) => r.kind === 'task').map((r) => r.key)).toEqual(['call@o-p1', 'home@o-p2', 'loose@']);
-    expect(['call@o-p1', 'loose@', 'call', '~call', 'call@times'].map(groupOfKey)).toEqual(['o-p1', '', undefined, undefined, 'times']); // the "At a time" section is no group (review F1 of fe2f84b); R-503: an option id `times` is a group like any
-    expect([domIdOfKey('~call'), domIdOfKey('call@o-p1'), domIdOfKey('call@times')]).toEqual(['task-call-at-a-time', 'task-call-in-o-p1', 'task-call-in-times']); // the section's row is its own element
+    expect(['call@o-p1', 'loose@', 'call', '~call', 'call@times'].map(groupOfKey)).toEqual([
+      'o-p1',
+      '',
+      undefined,
+      undefined,
+      'times',
+    ]); // the "At a time" section is no group (review F1 of fe2f84b); R-503: an option id `times` is a group like any
+    expect([domIdOfKey('~call'), domIdOfKey('call@o-p1'), domIdOfKey('call@times')]).toEqual([
+      'task-call-at-a-time',
+      'task-call-in-o-p1',
+      'task-call-in-times',
+    ]); // the section's row is its own element
   });
 
-  it('[FILT-15] a flat row with a parent carries the parent\'s title for the hint', () => {
-    const flat: OutlineItem[] = [{ ...task('sql', 0), breadcrumbIds: ['app', 'spike'] }, { ...task('loose', 0), breadcrumbIds: [] }];
+  it("[FILT-15] a flat row with a parent carries the parent's title for the hint", () => {
+    const flat: OutlineItem[] = [
+      { ...task('sql', 0), breadcrumbIds: ['app', 'spike'] },
+      { ...task('loose', 0), breadcrumbIds: [] },
+    ];
     const rows = buildRows(flat, { ...base, groupBy: null });
-    expect(rows.map((r) => (r.kind === 'task' ? [r.id, r.parentTitle] : null))).toEqual([['sql', 'Evolu spike'], ['loose', undefined]]);
+    expect(rows.map((r) => (r.kind === 'task' ? [r.id, r.parentTitle] : null))).toEqual([
+      ['sql', 'Evolu spike'],
+      ['loose', undefined],
+    ]);
   });
 
   it('[UI-29] the tasks in view are every task row shown, whether its data is loaded or not (ADR 183, review F3 of 107df03)', () => {
     const rows = buildRows([task('app', 0), task('spike', 1), task('home', 0)], { ...base, groupBy: null });
-    expect(tasksInView([...rows, { kind: 'entry', key: 'entry', depth: 0 }, undefined])).toEqual(['app', 'spike', 'home']); // the entry row and a row not built yet aside
+    expect(tasksInView([...rows, { kind: 'entry', key: 'entry', depth: 0 }, undefined])).toEqual([
+      'app',
+      'spike',
+      'home',
+    ]); // the entry row and a row not built yet aside
   });
 });
 
 describe('withEntryRow', () => {
   const rows = buildRows([task('app', 0), task('spike', 1), task('home', 0)], { ...base, groupBy: { by: 'root' } });
-  const keys = (anchorKey: string | null, phone = false) => withEntryRow(rows, { anchorKey, depth: 1 }, phone).map((r) => r.key);
+  const keys = (anchorKey: string | null, phone = false) =>
+    withEntryRow(rows, { anchorKey, depth: 1 }, phone).map((r) => r.key);
 
   it('[CMD-27] the entry row after its anchor, first with none, last when its anchor is no longer drawn', () => {
     expect(keys('spike')).toEqual(['app', 'spike', '__entry', 'home']);
@@ -135,14 +249,22 @@ describe('withEntryRow', () => {
 describe('inTaskList (R-256)', () => {
   it('[CMD-28] an element with TaskList’s tree around it is in it; one without, or none, isn’t', () => {
     const asked: string[] = [];
-    const el = (tree: boolean) => ({ closest: (selector: string) => (asked.push(selector), tree ? ({} as Element) : null) });
+    const el = (tree: boolean) => ({
+      closest: (selector: string) => (asked.push(selector), tree ? ({} as Element) : null),
+    });
     expect([inTaskList(el(true)), inTaskList(el(false)), inTaskList(null)]).toEqual([true, false, false]);
     expect(asked).toEqual(['[role=tree]', '[role=tree]']); // TaskList.vue's role="tree"
   });
 });
 
 describe('shownAncestors', () => {
-  const outline = [{ id: 'a', depth: 0 }, { id: 'b', depth: 1 }, { id: 'c', depth: 2 }, { id: 'd', depth: 1 }, { id: 'e', depth: 0 }];
+  const outline = [
+    { id: 'a', depth: 0 },
+    { id: 'b', depth: 1 },
+    { id: 'c', depth: 2 },
+    { id: 'd', depth: 1 },
+    { id: 'e', depth: 0 },
+  ];
   const of = (shown: string, ids: string) => Object.fromEntries(shownAncestors(outline, new Set(shown), [...ids]));
   it('[CMD-55] each task itself if shown, else its nearest ancestor shown, skipping earlier siblings and their subtasks; one walk for all', () => {
     expect(of('abcde', 'c')).toEqual({ c: 'c' });
@@ -153,12 +275,23 @@ describe('shownAncestors', () => {
 });
 
 describe('[UI-10] the open-subtasks chip in a group (ADR 212’s amendment, point 9)', () => {
-  const open: Chip = { kind: 'open', text: '7', tone: 'plain', counts: { open: 7, shown: 7 }, label: '7 open subtasks, at all levels' };
+  const open: Chip = {
+    kind: 'open',
+    text: '7',
+    tone: 'plain',
+    counts: { open: 7, shown: 7 },
+    label: '7 open subtasks, at all levels',
+  };
   const chips: Chip[] = [open, { kind: 'tag', text: '#home', tone: 'accent' }];
   it('[UI-10] keeps its number; its label adds how many this group draws below it; nothing changes outside a group', () => {
-    expect(chipsInGroup(chips, 1)).toEqual([{ ...open, label: '7 open subtasks, at all levels · 1 in this group' }, chips[1]]);
+    expect(chipsInGroup(chips, 1)).toEqual([
+      { ...open, label: '7 open subtasks, at all levels · 1 in this group' },
+      chips[1],
+    ]);
     expect(chipsInGroup(chips, undefined)).toBe(chips);
     const fewerInView: Chip[] = [{ ...open, counts: { open: 12, shown: 10 } }];
-    expect(chipsInGroup(fewerInView, 0)[0]?.label).toBe('12 open subtasks, at all levels · 10 in this view · 0 in this group');
+    expect(chipsInGroup(fewerInView, 0)[0]?.label).toBe(
+      '12 open subtasks, at all levels · 10 in this view · 0 in this group',
+    );
   });
 });

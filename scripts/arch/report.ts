@@ -14,11 +14,13 @@ import { scopedReview } from './periodic';
 
 /** The baseline's total at each commit that changed it, oldest first. */
 function history(repo: string): { date: string; total: number }[] {
-  return gitLines(['log', '--reverse', '--format=%H %cs', '--', 'scripts/arch/baseline.json'], { cwd: repo }).map((line) => {
-    const [sha, date] = line.split(' ') as [string, string];
-    const text = git(['show', `${sha}:scripts/arch/baseline.json`], { cwd: repo });
-    return { date, total: total(JSON.parse(text) as Counts) };
-  });
+  return gitLines(['log', '--reverse', '--format=%H %cs', '--', 'scripts/arch/baseline.json'], { cwd: repo }).map(
+    (line) => {
+      const [sha, date] = line.split(' ') as [string, string];
+      const text = git(['show', `${sha}:scripts/arch/baseline.json`], { cwd: repo });
+      return { date, total: total(JSON.parse(text) as Counts) };
+    },
+  );
 }
 
 /** ADR 047: what the reviews before a push cost and find, over the report window. */
@@ -36,9 +38,17 @@ export function architectureReport(repo: string, today: string): string[] {
   const baseline = JSON.parse(readFileSync(join(repo, 'scripts/arch/baseline.json'), 'utf8')) as Counts;
   const past = history(repo);
   const lines = ['Architecture (ADR 046)', `  ratchet baseline: ${describe(baseline)}`];
-  if (past.length > 1) lines.push(`  trend (all units together): ${past.slice(-6).map((p) => `${p.date} ${p.total}`).join(' → ')}`);
+  if (past.length > 1)
+    lines.push(
+      `  trend (all units together): ${past
+        .slice(-6)
+        .map((p) => `${p.date} ${p.total}`)
+        .join(' → ')}`,
+    );
   const byRule = exceptionsByRule(exceptionsOnly(repo));
-  lines.push(`  reasoned exceptions: ${byRule.length ? byRule.map((e) => `${e.rule} ${e.count}${e.mayBeWrong ? ' (rule may be wrong)' : ''}`).join(', ') : 'none'}`);
+  lines.push(
+    `  reasoned exceptions: ${byRule.length ? byRule.map((e) => `${e.rule} ${e.count}${e.mayBeWrong ? ' (rule may be wrong)' : ''}`).join(', ') : 'none'}`,
+  );
   lines.push(...reviewLines(today));
   lines.push(`  scoped review: ${scopedReview(repo).line}`);
   return lines;

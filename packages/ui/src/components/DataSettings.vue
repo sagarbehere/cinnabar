@@ -14,7 +14,11 @@ defineProps<{
 /** The two ways to import, each with a button that opens a file chooser. */
 const IMPORTS: ['merge' | 'empty', string, string][] = [
   ['merge', 'Import and merge', 'Adds what’s missing and updates only rows that are newer in the file.'],
-  ['empty', 'Import into an empty account', 'Only into an account without tasks. Restores everything as it was, ids and creation times included.'],
+  [
+    'empty',
+    'Import into an empty account',
+    'Only into an account without tasks. Restores everything as it was, ids and creation times included.',
+  ],
 ];
 const fileInputs: Partial<Record<'merge' | 'empty', HTMLInputElement | null>> = {};
 
@@ -32,16 +36,25 @@ async function onImport(e: Event, mode: 'merge' | 'empty') {
   <div class="panel">
     <div class="row">
       <span>Export</span>
-      <CommandButton command="data.export" label="Export all data as JSON" class="button">Export all data as JSON</CommandButton>
+      <CommandButton command="data.export" label="Export all data as JSON" class="button"
+        >Export all data as JSON</CommandButton
+      >
     </div>
     <p class="note">Everything, including what’s in the Trash. Works offline. Keep it as a backup.</p>
     <!-- The browser's own file inputs don't look or act like buttons: a real button opens the hidden input. -->
     <div v-for="[mode, label, note] in IMPORTS" :key="mode">
       <div class="row">
         <span>{{ label }}</span>
-        <button type="button" class="button" :aria-label="`${label}: choose a file`" @click="fileInputs[mode]?.click()">Choose file…</button>
+        <button type="button" class="button" :aria-label="`${label}: choose a file`" @click="fileInputs[mode]?.click()">
+          Choose file…
+        </button>
         <input
-          :ref="(el) => (fileInputs[mode] = el as HTMLInputElement | null)" type="file" accept="application/json,.json" class="file" :aria-label="label" tabindex="-1"
+          :ref="(el) => (fileInputs[mode] = el as HTMLInputElement | null)"
+          type="file"
+          accept="application/json,.json"
+          class="file"
+          :aria-label="label"
+          tabindex="-1"
           @change="onImport($event, mode)"
         />
       </div>
@@ -52,7 +65,9 @@ async function onImport(e: Event, mode: 'merge' | 'empty') {
         <span>{{ KEEP_TITLE }}</span>
         <span class="value">
           <span :class="`keep-${keep.tone}`">{{ keep.state }}</span>
-          <CommandButton v-if="keep.button" command="data.protect" :label="keep.button" class="button">{{ keep.button }}</CommandButton>
+          <CommandButton v-if="keep.button" command="data.protect" :label="keep.button" class="button">{{
+            keep.button
+          }}</CommandButton>
         </span>
       </div>
       <p v-for="n in keep.notes" :key="n" class="note">{{ n }}</p>

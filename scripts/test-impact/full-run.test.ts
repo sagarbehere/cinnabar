@@ -2,7 +2,19 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { testDir } from '../../tests/setup/test-dir';
-import { browserNeeds, FULL_RUN_PORTS, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mergeStepLogs, runStages, runStep, type TimedStep } from './full-run';
+import {
+  browserNeeds,
+  FULL_RUN_PORTS,
+  fullRunEnv,
+  fullRunReport,
+  INSTALL_LOCKFILES,
+  installNeeded,
+  lockHash,
+  mergeStepLogs,
+  runStages,
+  runStep,
+  type TimedStep,
+} from './full-run';
 import { res, run } from './test-records';
 import { STRICT_STORIES_ENV } from './strict-snapshots';
 import { WEBKIT_TRACE_ENV } from './trace-env';
@@ -12,7 +24,11 @@ const now = new Date('2026-10-01T11:00:00Z');
 
 describe('the full run’s rules (R-165)', () => {
   it('reinstalls only when a lockfile changed since the last install, or none is stamped: the root’s and infra/relay’s (ADR 162)', () => {
-    expect([installNeeded(null, 'h1'), installNeeded('h0', 'h1'), installNeeded('h1', 'h1')]).toEqual([true, true, false]);
+    expect([installNeeded(null, 'h1'), installNeeded('h0', 'h1'), installNeeded('h1', 'h1')]).toEqual([
+      true,
+      true,
+      false,
+    ]);
     expect(INSTALL_LOCKFILES).toEqual(['package-lock.json', 'infra/relay/package-lock.json']);
     const before = lockHash(['root lock', 'relay lock']);
     expect(lockHash(['root lock', 'relay lock'])).toBe(before);
@@ -29,23 +45,37 @@ describe('the full run’s rules (R-165)', () => {
   it('its steps’ environment: the built app, its own ports, the reports; WebKit traces only when the end-to-end tests run', () => {
     const files = { e2eJson: '/v/e2e.json', visualJson: '/v/visual.json' };
     expect(fullRunEnv({ steps: ['verify:quick', 'e2e', 'visual'], ...files })).toEqual({
-      E2E_BUILT: '1', [WEBKIT_TRACE_ENV]: '1', E2E_PORT: '1520', VISUAL_PORT: '4667', E2E_JSON: '/v/e2e.json', VISUAL_JSON: '/v/visual.json',
+      E2E_BUILT: '1',
+      [WEBKIT_TRACE_ENV]: '1',
+      E2E_PORT: '1520',
+      VISUAL_PORT: '4667',
+      E2E_JSON: '/v/e2e.json',
+      VISUAL_JSON: '/v/visual.json',
     });
     const docs = fullRunEnv({ steps: ['docs:check', 'test'], ...files, strict: ['src-stories-a-story-vue'] });
     expect([docs[WEBKIT_TRACE_ENV], docs[STRICT_STORIES_ENV]]).toEqual([undefined, undefined]);
     // ADR 103 (review F2 of c9eba67): the stories rendering a changed component, compared strictly when the snapshots run
-    expect(fullRunEnv({ steps: ['visual'], ...files, strict: ['src-stories-a-story-vue', 'src-stories-b-story-vue'] })[STRICT_STORIES_ENV]).toBe('src-stories-a-story-vue,src-stories-b-story-vue');
+    expect(
+      fullRunEnv({ steps: ['visual'], ...files, strict: ['src-stories-a-story-vue', 'src-stories-b-story-vue'] })[
+        STRICT_STORIES_ENV
+      ],
+    ).toBe('src-stories-a-story-vue,src-stories-b-story-vue');
     expect(fullRunEnv({ steps: ['visual'], ...files, strict: [] })[STRICT_STORIES_ENV]).toBeUndefined();
     // verify:fast's servers are on the defaults (and offline.spec.ts's on the e2e port + 20): the two runs never share one.
     const fast = [DEFAULT_PORTS.e2e, DEFAULT_PORTS.e2e + 20, DEFAULT_PORTS.visual];
-    for (const p of [FULL_RUN_PORTS.e2e, FULL_RUN_PORTS.e2e + 20, FULL_RUN_PORTS.visual]) expect(fast, String(p)).not.toContain(p);
+    for (const p of [FULL_RUN_PORTS.e2e, FULL_RUN_PORTS.e2e + 20, FULL_RUN_PORTS.visual])
+      expect(fast, String(p)).not.toContain(p);
   });
 
   it('reports both kinds of flaky test, each once, and no escapes: verify:fast chooses no end-to-end test (ADR 205)', () => {
     const fast = run({ tier: 'fast', at: '2026-10-01T09:00:00Z', mode: 'code' });
     const earlier = run({ at: '2026-09-30T10:00:00Z', results: [res('tests/e2e/a.spec.ts:5', 'passed', 'webkit')] });
     const full = run({
-      results: [res('tests/e2e/b.spec.ts:9', 'failed'), res('tests/e2e/a.spec.ts:5', 'failed', 'webkit'), res('tests/e2e/c.spec.ts:3', 'flaky')],
+      results: [
+        res('tests/e2e/b.spec.ts:9', 'failed'),
+        res('tests/e2e/a.spec.ts:5', 'failed', 'webkit'),
+        res('tests/e2e/c.spec.ts:3', 'flaky'),
+      ],
       failedSteps: ['e2e', 'visual'],
     });
     expect(fullRunReport(full, [res('tests/visual/s.spec.ts:1', 'flaky')], [earlier, fast], now)).toEqual([
@@ -65,10 +95,14 @@ describe('the full run’s rules (R-165)', () => {
   it('runs a plan stage by stage, lanes side by side, a lane’s steps in order, every step even after a failure (the owner, 2026-10-31)', async () => {
     const events: string[] = [];
     const gates = new Map<string, () => void>();
-    const run = (step: string) => new Promise<TimedStep>((done) => {
-      events.push(`start ${step}`);
-      gates.set(step, () => { events.push(`end ${step}`); done({ name: step, seconds: 1, ok: step !== 'b' }); });
-    });
+    const run = (step: string) =>
+      new Promise<TimedStep>((done) => {
+        events.push(`start ${step}`);
+        gates.set(step, () => {
+          events.push(`end ${step}`);
+          done({ name: step, seconds: 1, ok: step !== 'b' });
+        });
+      });
     const stages: string[] = [];
     const all = runStages([[['a'], ['b', 'c']], [['d']]], run, (s) => stages.push(s.map((x) => x.name).join()));
     await Promise.resolve();
@@ -93,7 +127,9 @@ describe('a step of the full run, and its log (R-314)', () => {
     const dir = testDir('full-run-step');
     const file = join(dir, 'step.log');
     const steps: TimedStep[] = [];
-    steps.push(await runStep('nothing', { cwd: dir, env: process.env, file, command: ['cinnabar-no-such-command', []] }));
+    steps.push(
+      await runStep('nothing', { cwd: dir, env: process.env, file, command: ['cinnabar-no-such-command', []] }),
+    );
     await new Promise((resolve) => setTimeout(resolve, 50)); // Node reports both 'error' and 'close': without the guard, the second would close the file again and throw here
     expect(steps.map((s) => [s.name, s.ok])).toEqual([['nothing', false]]);
     expect(readFileSync(file, 'utf8')).toMatch(/verify:commit: nothing didn't start: .*ENOENT/);
@@ -102,12 +138,19 @@ describe('a step of the full run, and its log (R-314)', () => {
   it('a failing command’s output reaches the log under its heading, in the plan’s order, and its file goes', async () => {
     const dir = testDir('full-run-log');
     const fileOf = (step: string) => join(dir, `${step}.log`);
-    const failing = await runStep('lint', { cwd: dir, env: process.env, file: fileOf('lint'), command: ['sh', ['-c', 'echo two problems; exit 3']] });
+    const failing = await runStep('lint', {
+      cwd: dir,
+      env: process.env,
+      file: fileOf('lint'),
+      command: ['sh', ['-c', 'echo two problems; exit 3']],
+    });
     writeFileSync(fileOf('test'), 'all passed\n');
     const log = join(dir, 'run.log');
     mergeStepLogs(log, [failing, { name: 'test', seconds: 4, ok: true }], fileOf);
     expect(failing.ok).toBe(false);
-    expect(readFileSync(log, 'utf8')).toMatch(/===== lint \(\d+ s, failed\) =====\ntwo problems\n\n===== test \(4 s, passed\) =====\nall passed\n$/);
+    expect(readFileSync(log, 'utf8')).toMatch(
+      /===== lint \(\d+ s, failed\) =====\ntwo problems\n\n===== test \(4 s, passed\) =====\nall passed\n$/,
+    );
     expect([existsSync(fileOf('lint')), existsSync(fileOf('test'))]).toEqual([false, false]);
   });
 });

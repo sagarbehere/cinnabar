@@ -13,6 +13,13 @@ pre-commit:
     lint-css:
       glob: '*.css'
       run: npx stylelint {staged_files} --allow-empty-input
+    format:
+      # ADR 215: Prettier formats what it covers (.prettierignore leaves the rest), rustfmt the Rust.
+      glob: '*.{ts,js,mjs,cjs,vue,css,json,jsonc}'
+      run: npx prettier --check --log-level warn --no-error-on-unmatched-pattern {staged_files}
+    format-rust:
+      glob: '*.rs'
+      run: cargo fmt --manifest-path apps/app/src-tauri/Cargo.toml --check
     spec-check:
       # Spec IDs ↔ tests. The spec-and-code diff rule needs the message, so it runs in commit-msg.
       run: npm run -s spec:check -- --no-diff

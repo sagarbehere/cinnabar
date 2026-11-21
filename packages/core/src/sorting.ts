@@ -12,7 +12,8 @@ export interface SortField {
  * [VIEW-11] A sort a view may have; `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks.
  * [VIEW-20] By hand, `times`: the tasks at a time today first, in that direction (ADR 203); absent, off.
  */
-export type ViewSort = { kind: 'manual'; times?: SortField['dir'] } | { kind: 'fields'; fields: SortField[]; subtasks?: boolean };
+export type ViewSort =
+  { kind: 'manual'; times?: SortField['dir'] } | { kind: 'fields'; fields: SortField[]; subtasks?: boolean };
 /** What a stored view holds: whatever sync or an import wrote. Read it through `sortingOf`. */
 export type StoredSort = unknown;
 
@@ -34,8 +35,18 @@ function readSort(stored: StoredSort): ViewSort | null {
     if (s.times === undefined) return MANUAL;
     return s.times === 'asc' || s.times === 'desc' ? { kind: 'manual', times: s.times } : null; // [VIEW-20]
   }
-  if (s.kind !== 'fields' || !Array.isArray(s.fields) || !s.fields.every(isSortField) || (s.subtasks !== undefined && typeof s.subtasks !== 'boolean')) return null;
-  return { kind: 'fields', fields: s.fields.map((f) => ({ field: f.field, dir: f.dir })), ...(s.subtasks === false ? { subtasks: false } : {}) };
+  if (
+    s.kind !== 'fields' ||
+    !Array.isArray(s.fields) ||
+    !s.fields.every(isSortField) ||
+    (s.subtasks !== undefined && typeof s.subtasks !== 'boolean')
+  )
+    return null;
+  return {
+    kind: 'fields',
+    fields: s.fields.map((f) => ({ field: f.field, dir: f.dir })),
+    ...(s.subtasks === false ? { subtasks: false } : {}),
+  };
 }
 
 /** [VIEW-11] A view's sort; manual when this version can't read it (Q45). */
@@ -46,10 +57,12 @@ export const sortingOf = (view: Sorted): ViewSort => readSort(view.sort) ?? MANU
  * view (a caller without a list, as the agent will be, works in the stored order). The move keys, drops, the drag and the
  * operations ask this one question (R-218, R-234).
  */
-export const ordersByHand = (view: Sorted | undefined): boolean => view === undefined || sortingOf(view).kind === 'manual';
+export const ordersByHand = (view: Sorted | undefined): boolean =>
+  view === undefined || sortingOf(view).kind === 'manual';
 
 /** [VIEW-20] ADR 203: the direction a view sorted by hand puts its tasks at a time first in, or none (off, or another sort). */
-export const timesFirst = (sort: ViewSort): SortField['dir'] | undefined => (sort.kind === 'manual' ? sort.times : undefined);
+export const timesFirst = (sort: ViewSort): SortField['dir'] | undefined =>
+  sort.kind === 'manual' ? sort.times : undefined;
 
 /** [VIEW-11] "Sort subtasks too": whether the fields order subtasks as well (on unless turned off; a manual sort orders nothing). */
 export const sortsSubtasks = (sort: ViewSort): boolean => sort.kind !== 'fields' || sort.subtasks !== false;

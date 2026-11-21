@@ -12,11 +12,25 @@ defineProps<{ repeat: RepeatRow }>();
 <template>
   <FieldRow label="Repeat">
     <div class="repeat">
-      <CommandButton v-if="repeat.picks" command="task.setRepeat" class="text-button field-value" :class="{ empty: repeat.empty }">{{ repeat.text }}</CommandButton>
-      <CommandButton v-else-if="repeat.series" command="task.openSeries" class="text-button field-value series">{{ repeat.text }}</CommandButton>
+      <CommandButton
+        v-if="repeat.picks"
+        command="task.setRepeat"
+        class="text-button field-value"
+        :class="{ empty: repeat.empty }"
+        >{{ repeat.text }}</CommandButton
+      >
+      <CommandButton v-else-if="repeat.series" command="task.openSeries" class="text-button field-value series">{{
+        repeat.text
+      }}</CommandButton>
       <span v-else class="field-value">{{ repeat.text }}</span>
       <span v-if="repeat.note" class="note">{{ repeat.note }}</span>
-      <CommandButton v-if="repeat.unreadable" v-slot="{ label }" command="task.removeRepeat" class="text-button remove">{{ label }}</CommandButton>
+      <CommandButton
+        v-if="repeat.unreadable"
+        v-slot="{ label }"
+        command="task.removeRepeat"
+        class="text-button remove"
+        >{{ label }}</CommandButton
+      >
     </div>
   </FieldRow>
 </template>

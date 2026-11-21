@@ -9,12 +9,33 @@ import { buildRows, type RowOptions } from './rows';
 // "Call" in the "At a time" section, drawn also in P3 (as context) and its value P1; "Solo" only in the section, its value P2.
 const options = ['p1', 'p2', 'p3'];
 const order = (a: string, b: string) => (a === '' ? 9 : options.indexOf(a)) - (b === '' ? 9 : options.indexOf(b));
-const base: RowOptions = { groupBy: { by: 'field', field: asPropKey('priority') }, groupOptions: options.map((id) => ({ id, label: id.toUpperCase() })), collapsed: new Set(), titleOf: (id) => id, today: FIXTURE_TODAY };
-const at = (id: string, groupValue: string, more: Partial<OutlineItem> = {}): OutlineItem => ({ id, depth: 0, matched: true, dimmed: false, groupValue, ...more });
-const rows = buildRows([
-  at('call', '', { timed: true, taskGroup: 'p1' }), at('solo', '', { timed: true, taskGroup: 'p2' }),
-  at('a', 'p1'), at('a1', 'p1', { depth: 1 }), at('call', 'p3', { dimmed: true, matched: false }), at('c', 'p3'), at('d', ''),
-], base);
+const base: RowOptions = {
+  groupBy: { by: 'field', field: asPropKey('priority') },
+  groupOptions: options.map((id) => ({ id, label: id.toUpperCase() })),
+  collapsed: new Set(),
+  titleOf: (id) => id,
+  today: FIXTURE_TODAY,
+};
+const at = (id: string, groupValue: string, more: Partial<OutlineItem> = {}): OutlineItem => ({
+  id,
+  depth: 0,
+  matched: true,
+  dimmed: false,
+  groupValue,
+  ...more,
+});
+const rows = buildRows(
+  [
+    at('call', '', { timed: true, taskGroup: 'p1' }),
+    at('solo', '', { timed: true, taskGroup: 'p2' }),
+    at('a', 'p1'),
+    at('a1', 'p1', { depth: 1 }),
+    at('call', 'p3', { dimmed: true, matched: false }),
+    at('c', 'p3'),
+    at('d', ''),
+  ],
+  base,
+);
 const keyFor = (id: string) => id; // no copy selected: the tree's
 
 describe('the entry row’s group (ADR 212, R-506)', () => {

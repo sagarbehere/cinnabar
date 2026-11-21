@@ -6,8 +6,12 @@ import { updateSelection } from './selection-update';
 
 /** [CMD-52] The palette's commands: a field, a value, and the words its title gives the value. */
 const PALETTE_FLAGS = [
-  ['task.inboxYes', 'inbox', true], ['task.inboxNo', 'inbox', false], ['task.inboxFollow', 'inbox', null],
-  ['task.somedayYes', 'someday', true], ['task.somedayNo', 'someday', false], ['task.somedayFollow', 'someday', null],
+  ['task.inboxYes', 'inbox', true],
+  ['task.inboxNo', 'inbox', false],
+  ['task.inboxFollow', 'inbox', null],
+  ['task.somedayYes', 'someday', true],
+  ['task.somedayNo', 'someday', false],
+  ['task.somedayFollow', 'someday', null],
 ] as const satisfies readonly (readonly [string, FlagField, boolean | null])[];
 const VALUE_WORDS = { true: 'yes', false: 'no', null: 'as parent' } as const;
 
@@ -15,7 +19,10 @@ const VALUE_WORDS = { true: 'yes', false: 'no', null: 'as parent' } as const;
  * [CMD-18] ADR 195: whether a selected task is in the Inbox by its field (its effective `inbox`, [DATA-31]), from the
  * rows loaded (`rowOf`): yes when one is, no when every one isn't, unknown (undefined) when one isn't loaded.
  */
-export function selectionInInbox(selection: readonly string[], rowOf: (id: string) => { inbox: boolean } | undefined): boolean | undefined {
+export function selectionInInbox(
+  selection: readonly string[],
+  rowOf: (id: string) => { inbox: boolean } | undefined,
+): boolean | undefined {
   let unknown = false;
   for (const id of selection) {
     const row = rowOf(id);
@@ -46,6 +53,12 @@ export function addFlagCommands(add: Add): void {
   });
   for (const [id, field, value] of PALETTE_FLAGS) {
     const title = `${builtinName(field)}: ${VALUE_WORDS[`${value}`]}`;
-    add({ id, lingers: true, title, when: hasSelection, run: (ctx) => updateSelection(ctx, title, { [field]: value }) });
+    add({
+      id,
+      lingers: true,
+      title,
+      when: hasSelection,
+      run: (ctx) => updateSelection(ctx, title, { [field]: value }),
+    });
   }
 }

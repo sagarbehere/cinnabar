@@ -15,13 +15,28 @@ const timed = <T>(work: () => T): [T, number] => {
 
 describe('list work at 10,000 rows, everything selected', () => {
   it('[UI-48] [UI-36] the selection follows half of them leaving the list', () => {
-    const [follow, ms] = timed(() => followRows(ids, ids.filter((_, i) => i % 2), ids, ids[0] ?? null));
+    const [follow, ms] = timed(() =>
+      followRows(
+        ids,
+        ids.filter((_, i) => i % 2),
+        ids,
+        ids[0] ?? null,
+      ),
+    );
     expect(ms).toBeLessThan(250); // a scan of the list per selected task: about 1.2 s on the Mac; sets: a few ms
     expect(follow?.selection).toHaveLength(5_000);
   });
 
   it('[UI-18] [UI-36] a drag of them all finds what it drags', () => {
-    const rows: ListRow[] = ids.map((id) => ({ kind: 'task', key: id, id, depth: 0, item: { id, depth: 0, dimmed: false } as OutlineItem, hasChildren: false, expanded: true }));
+    const rows: ListRow[] = ids.map((id) => ({
+      kind: 'task',
+      key: id,
+      id,
+      depth: 0,
+      item: { id, depth: 0, dimmed: false } as OutlineItem,
+      hasChildren: false,
+      expanded: true,
+    }));
     const [dragged, ms] = timed(() => draggedSubtree(rows, ids));
     expect(ms).toBeLessThan(25); // a scan of the dragged per row: about 60 ms on the Mac; a set: about 1 ms
     expect(dragged.size).toBe(10_000);

@@ -1,6 +1,16 @@
 // [DATA-46] [DATA-47] The one writer of a date's group (ADR 200 decision 2): a date with its time, and for a due date or a
 // deadline the zone and instant, built here and nowhere else, so a group is always written whole and consistent.
-import { addDays, builtinField, DATE_FIELDS, DATE_GROUPS, isIsoDate, isTimeOfDay, type DateField, type DateGroupColumns, type IsoDate } from '@cinnabar/filter';
+import {
+  addDays,
+  builtinField,
+  DATE_FIELDS,
+  DATE_GROUPS,
+  isIsoDate,
+  isTimeOfDay,
+  type DateField,
+  type DateGroupColumns,
+  type IsoDate,
+} from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { instantFits, isInstant, isKnownZone, localIsoDate, zonedInstant, type Clock } from './clock';
 
@@ -27,7 +37,8 @@ export function dateGroup(field: DateField, date: IsoDate | null, time: string |
 }
 
 /** [DATA-46] [PROP-27] The instant the group writer stores for a fixed time (a due date's, a deadline's, a date property's) with a time and zone kept: none in a zone this device doesn't know. */
-export const writtenInstant = (date: IsoDate, time: string, zone: string): string | null => (isKnownZone(zone) ? zonedInstant(date, time, zone) : null);
+export const writtenInstant = (date: IsoDate, time: string, zone: string): string | null =>
+  isKnownZone(zone) ? zonedInstant(date, time, zone) : null;
 
 /** A date's group as read from a stored row, as `tasks_v` reads the task's own ([DATA-43], [DATA-45], [DATA-50]). */
 export interface OwnGroup {
@@ -124,7 +135,8 @@ export interface DateEditValue {
   dateEdit: DateEdit;
 }
 export const dateEditValue = (dateEdit: DateEdit): DateEditValue => ({ dateEdit });
-export const isDateEditValue = (v: unknown): v is DateEditValue => typeof v === 'object' && v !== null && 'dateEdit' in v;
+export const isDateEditValue = (v: unknown): v is DateEditValue =>
+  typeof v === 'object' && v !== null && 'dateEdit' in v;
 
 /**
  * [DATA-46] [DATA-47] What an edit makes of a date's group as kept (`stored`), the rule for a task's dates and a date
@@ -134,7 +146,9 @@ export const isDateEditValue = (v: unknown): v is DateEditValue => typeof v === 
 function editedGroup(edit: DateEdit, stored: OwnGroup, clock: Pick<Clock, 'today' | 'timeZone'>): OwnGroup {
   const date = edit.date !== undefined ? edit.date : (stored.date ?? (edit.time ? clock.today() : null));
   if (date === null) return NO_GROUP;
-  return edit.time === undefined ? { date, time: stored.time, zone: stored.zone } : { date, time: edit.time, zone: edit.time === null ? null : clock.timeZone };
+  return edit.time === undefined
+    ? { date, time: stored.time, zone: stored.zone }
+    : { date, time: edit.time, zone: edit.time === null ? null : clock.timeZone };
 }
 
 /**
@@ -155,7 +169,8 @@ export function dateValue(date: IsoDate | null, time: string | null, zone: strin
 }
 
 /** The parts of a stored timed value of a date property, each as stored (unknown). */
-const partsOf = (v: unknown): Record<string, unknown> | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+const partsOf = (v: unknown): Record<string, unknown> | null =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
 /**
  * [PROP-27] [DATA-50] A date property's stored value read as its group, as `tasks_v` reads it: a date string, or a timed value
@@ -166,7 +181,8 @@ export function dateValueGroup(v: unknown): OwnGroup {
   const o = partsOf(v);
   if (!o || !isIsoDate(o.date)) return NO_GROUP;
   const { date, time, zone, at } = o;
-  const reads = isTimeOfDay(time) && typeof zone === 'string' && zone !== '' && isInstant(at) && instantFits(at, date, time);
+  const reads =
+    isTimeOfDay(time) && typeof zone === 'string' && zone !== '' && isInstant(at) && instantFits(at, date, time);
   return reads ? { date, time, zone } : { date, time: null, zone: null };
 }
 
@@ -182,11 +198,17 @@ function keptValueGroup(v: unknown): OwnGroup {
   const read = dateValueGroup(v);
   const o = partsOf(v);
   if (read.time !== null || !o || read.date === null) return read;
-  return isTimeOfDay(o.time) && typeof o.zone === 'string' && o.zone !== '' && !isInstant(o.at) ? { date: read.date, time: o.time, zone: o.zone } : read;
+  return isTimeOfDay(o.time) && typeof o.zone === 'string' && o.zone !== '' && !isInstant(o.at)
+    ? { date: read.date, time: o.time, zone: o.zone }
+    : read;
 }
 
 /** [PROP-27] D123: an edit of a date property's value on one task, from its own stored value (`own`, as read; none: undefined). */
-export function editedDateValue(edit: DateEdit, own: unknown, clock: Pick<Clock, 'today' | 'timeZone'>): DateValue | null {
+export function editedDateValue(
+  edit: DateEdit,
+  own: unknown,
+  clock: Pick<Clock, 'today' | 'timeZone'>,
+): DateValue | null {
   const next = editedGroup(edit, keptValueGroup(own), clock);
   return dateValue(next.date, next.time, next.zone);
 }
@@ -225,8 +247,10 @@ export function dateGroupProblems(row: Row): string[] {
     const word = builtinField(field)?.word ?? field;
     if (!isTimeOfDay(time)) return []; // its form is taskFieldProblem's
     if (!isIsoDate(row[field])) return [`The ${word} time needs its date.`];
-    if ('at' in g && (row[g.zone] === null || row[g.zone] === undefined || row[g.zone] === '')) return [`The ${word} time needs its zone.`];
-    if ('at' in g && !isKnownZone(row[g.zone])) return [`The ${word} time’s zone “${String(row[g.zone])}” isn’t one this app knows.`];
+    if ('at' in g && (row[g.zone] === null || row[g.zone] === undefined || row[g.zone] === ''))
+      return [`The ${word} time needs its zone.`];
+    if ('at' in g && !isKnownZone(row[g.zone]))
+      return [`The ${word} time’s zone “${String(row[g.zone])}” isn’t one this app knows.`];
     return [];
   });
 }

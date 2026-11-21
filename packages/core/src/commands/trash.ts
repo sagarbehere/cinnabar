@@ -39,11 +39,16 @@ export function addTrashAndHelp(add: Add): void {
     danger: true,
     screen: 'stays',
     title: 'Delete forever',
-    keys: [{ keys: 'Backspace', when: notEditing }, { keys: 'Delete', when: notEditing }],
+    keys: [
+      { keys: 'Backspace', when: notEditing },
+      { keys: 'Delete', when: notEditing },
+    ],
     when: (ctx) => trashed(ctx) !== null,
     run: async (ctx) => {
       const id = trashed(ctx) as string;
-      await undoable(ctx, `${named('Deleted', await titleOf(ctx, id))} forever`, (tx) => purgeTask(tx, ctx.core, { id })); // [TREE-17]
+      await undoable(ctx, `${named('Deleted', await titleOf(ctx, id))} forever`, (tx) =>
+        purgeTask(tx, ctx.core, { id }),
+      ); // [TREE-17]
     },
   });
   add({
@@ -60,12 +65,21 @@ export function addTrashAndHelp(add: Add): void {
 /** [UI-60] Help, the keyboard shortcuts and the filter syntax. */
 function addHelpCommands(add: Add): void {
   add(stays(uiCommand('help.open', 'Help', undefined, (ctx) => ui(ctx).openHelp()))); // [UI-60]
-  add(stays(uiCommand('help.shortcuts', 'Keyboard shortcuts', [{ keys: '?', when: notEditing }], (ctx) => ui(ctx).showShortcuts())));
-  add(stays(viewCommand({ id: 'help.filterSyntax', title: 'Filter syntax', run: (ctx) => ui(ctx).showFilterSyntax() }))); // [UI-60]
+  add(
+    stays(
+      uiCommand('help.shortcuts', 'Keyboard shortcuts', [{ keys: '?', when: notEditing }], (ctx) =>
+        ui(ctx).showShortcuts(),
+      ),
+    ),
+  );
+  add(
+    stays(viewCommand({ id: 'help.filterSyntax', title: 'Filter syntax', run: (ctx) => ui(ctx).showFilterSyntax() })),
+  ); // [UI-60]
 }
 
 /** [UI-63] How many rows the Trash holds: "3 items" (its header, and the sidebar's Trash button). */
 export const trashCountText = (rows: number): string => plural(rows, 'item', 'items');
 
 /** [UI-63] A deleted branch's subtasks, after its title: "and 4 subtasks", or nothing when it has none. */
-export const trashSubtasksText = (subtasks: number): string => (subtasks ? `and ${plural(subtasks, 'subtask', 'subtasks')}` : '');
+export const trashSubtasksText = (subtasks: number): string =>
+  subtasks ? `and ${plural(subtasks, 'subtask', 'subtasks')}` : '';

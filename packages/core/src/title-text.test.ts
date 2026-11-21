@@ -9,7 +9,9 @@ describe('a title named in text (B-109)', () => {
   });
 
   it('[CMD-30] a longer one is cut at the last word that fits, with “…”', () => {
-    expect(quotedTitle('Plan the quarterly offsite with the whole team in Lisbon')).toBe('“Plan the quarterly offsite…”');
+    expect(quotedTitle('Plan the quarterly offsite with the whole team in Lisbon')).toBe(
+      '“Plan the quarterly offsite…”',
+    );
     expect(quotedTitle('Plan the quarterly offsite with whole team')).toBe('“Plan the quarterly offsite…”'); // "with" would end at 31
     expect(quotedTitle('Plan the quarterly offsite wi team')).toBe('“Plan the quarterly offsite wi…”'); // a word ending at 30 fits
   });

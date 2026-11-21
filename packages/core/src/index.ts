@@ -10,7 +10,19 @@ export { bulkRepeatRow, repeatRow, repeatShown, UNREADABLE_REPEAT, type RepeatRo
 export { repeatSubjectsOf, type RepeatSubject } from './series-state';
 export { DEFAULT_WORKDAYS, isoDayOf, REPEAT_MAX, weekFrom, type Weekdays } from './repeat-rule';
 export { recurrenceText } from './recurrence';
-export { anchorChoices, NTH_CHOICES, builderStart, builderTitle, controlsFor, phraseOfControls, repeatOfControls, repeatWarnings, type AnchorChoice, type RepeatControls, type RepeatWarning } from './repeat-builder';
+export {
+  anchorChoices,
+  NTH_CHOICES,
+  builderStart,
+  builderTitle,
+  controlsFor,
+  phraseOfControls,
+  repeatOfControls,
+  repeatWarnings,
+  type AnchorChoice,
+  type RepeatControls,
+  type RepeatWarning,
+} from './repeat-builder';
 export { CUSTOM_REPEAT, type PlanContext } from './repeat-plan';
 export { currentRepeat, repeatLabel, repeatPreview, repeatSuggestions, repeatTitle, skipHint } from './repeat-choices';
 export { drawnTimedAll, type DrawnRow } from './drawn';
@@ -36,7 +48,11 @@ export {
   ROW_EDITOR_KEYS,
   type ScopedKey,
   type ScopedKeymap,
-  SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_SIZE_KEYS, REPEAT_BUILDER_KEYS,
+  SYNC_DIALOG_KEYS,
+  SYNC_SETTINGS_KEYS,
+  ADD_DEVICE_KEYS,
+  TEXT_SIZE_KEYS,
+  REPEAT_BUILDER_KEYS,
   TEXT_BOX_KEYS,
   TO_FIELDS_KEYS,
   VIEW_EDITOR_KEYS,
@@ -60,33 +76,134 @@ export {
 export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
 export { THEME } from './commands/theme';
 export { TEXT_SIZE, TEXT_SIZES } from './commands/text-size';
-export { completeSubtasksQuestion, completeTasksTitle, completeVerb, deleteTasksTitle, selectedTasksText, type SubtasksQuestion } from './commands/task-words';
+export {
+  completeSubtasksQuestion,
+  completeTasksTitle,
+  completeVerb,
+  deleteTasksTitle,
+  selectedTasksText,
+  type SubtasksQuestion,
+} from './commands/task-words';
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';
 export { dropPreviewText, EXPORT_DONE, toastFor } from './commands/toasts';
 export { toastWordsFor } from './commands/toast-words';
 export { type UndoEntry, UndoStack } from './commands/undo';
-export { type Clock, clockOnDay, dayOf, deviceClock, filterTime, instantMs, minuteStart, nextMinuteStart, DEFAULT_TIME_FORMAT, formatInstantTime, formatTime, localIsoDate, systemClock, zonedClock, TIME_FORMATS, type TimeFormat } from './clock';
+export {
+  type Clock,
+  clockOnDay,
+  dayOf,
+  deviceClock,
+  filterTime,
+  instantMs,
+  minuteStart,
+  nextMinuteStart,
+  DEFAULT_TIME_FORMAT,
+  formatInstantTime,
+  formatTime,
+  localIsoDate,
+  systemClock,
+  zonedClock,
+  TIME_FORMATS,
+  type TimeFormat,
+} from './clock';
 export { type CoreContext, CoreError } from './context';
 export { createContext } from './wiring';
 export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast } from './maintenance';
 export { taskFooterText, updatedByText } from './updated-by';
-export { DEVICE_LABEL, deviceLabel, isIos, isIosSafari, keyPlatform, platformName, type KeyPlatform, type PlatformName, renameDevice } from './device';
+export {
+  DEVICE_LABEL,
+  deviceLabel,
+  isIos,
+  isIosSafari,
+  keyPlatform,
+  platformName,
+  type KeyPlatform,
+  type PlatformName,
+  renameDevice,
+} from './device';
 export { connectionFor, readSync, relayProblem, setRelay, setSyncPaused, type SyncSetup } from './relay';
 export { carryDeviceState, LAST_VIEW } from './local-state';
-export { changedFold, foldOf, isFolded, isGroupFolded, keepFold, readFolds, VIEW_FOLDS, type FoldChange, type FoldMode, type Folds, type ViewFold } from './folds';
+export {
+  changedFold,
+  foldOf,
+  isFolded,
+  isGroupFolded,
+  keepFold,
+  readFolds,
+  VIEW_FOLDS,
+  type FoldChange,
+  type FoldMode,
+  type Folds,
+  type ViewFold,
+} from './folds';
 export { keepTyping, takeKeptTyping, type KeptTyping } from './typing';
 export { readLocal, updateLocal, writeLocal, type LocalValue } from './local-value';
-export { clickData, clickOutcome, NOTIFY, NOTIFY_WORDS, notifyState, notifySwitchOn, notifyWords, readClick, REMINDER_KEYS, reminderChanges, upcomingReminders, type NotifyPermission, type NotifyState, type Reminder, type Scheduled } from './reminders';
+export {
+  clickData,
+  clickOutcome,
+  NOTIFY,
+  NOTIFY_WORDS,
+  notifyState,
+  notifySwitchOn,
+  notifyWords,
+  readClick,
+  REMINDER_KEYS,
+  reminderChanges,
+  upcomingReminders,
+  type NotifyPermission,
+  type NotifyState,
+  type Reminder,
+  type Scheduled,
+} from './reminders';
 export { UPDATE_READY, type UpdateState } from './updates';
 export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
 export { ERASE_BOX, ERASE_HELD, eraseOffersExport, eraseQuestion } from './erasing';
-export { ADD_DEVICE_WARNING, addDeviceTypeText, heldTaskCount, joinFields, JOIN_PASTE_NOTE, JOIN_PHRASE_PLACEHOLDER, joinPlan, joinReplacesText, joinText, JOIN_HINT, JOIN_TEXT_COPIED, PHRASE_COPIED, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT, SCAN_UNAVAILABLE } from './account';
-export { OWNER_ID_COPIED, OWNER_ID_NOTE, REMOVE_SYNC_QUESTION, SYNC_REMOVED, syncShown, syncTitle, type SyncShown, type SyncTone } from './sync-status';
+export {
+  ADD_DEVICE_WARNING,
+  addDeviceTypeText,
+  heldTaskCount,
+  joinFields,
+  JOIN_PASTE_NOTE,
+  JOIN_PHRASE_PLACEHOLDER,
+  joinPlan,
+  joinReplacesText,
+  joinText,
+  JOIN_HINT,
+  JOIN_TEXT_COPIED,
+  PHRASE_COPIED,
+  PHRASE_WARNING,
+  readJoinText,
+  SCAN_FAILED,
+  SCAN_HINT,
+  SCAN_UNAVAILABLE,
+} from './account';
+export {
+  OWNER_ID_COPIED,
+  OWNER_ID_NOTE,
+  REMOVE_SYNC_QUESTION,
+  SYNC_REMOVED,
+  syncShown,
+  syncTitle,
+  type SyncShown,
+  type SyncTone,
+} from './sync-status';
 export { ownTimeOf, ownTimeZoneElsewhere, shownDate, type ShownDate, type ShownField } from './shown-date';
-export { isTimeAlone, parseDateInput, parseDateTimeInput, TIME_BOX_PROBLEM, timeBoxEdit, timeBoxPick, timeBoxZone, waitsForBox, withTimeBox, type DatePick, type TimeBoxEdit } from './dates';
+export {
+  isTimeAlone,
+  parseDateInput,
+  parseDateTimeInput,
+  TIME_BOX_PROBLEM,
+  timeBoxEdit,
+  timeBoxPick,
+  timeBoxZone,
+  waitsForBox,
+  withTimeBox,
+  type DatePick,
+  type TimeBoxEdit,
+} from './dates';
 export { exportData, exportFileName, type ExportFile } from './export';
 export { importingText } from './commands/import'; // [EXP-10] the import dialog's words, for its story
 export { displayOutline, drawnBranches, type HeldRows, type Outline, type OutlineItem, withHeld } from './display';
@@ -94,11 +211,42 @@ export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help'
 export { plural } from './plural';
 export { quotedTitle } from './title-text';
 export { isLiveTask } from './query';
-export { allProperties, decodedTasksOf, type DecodedTask, FLAGGED_KEY_TEXT, findProperty, findPropertyByKey, loadSchema, paletteTasks, type PropertyDef, queryTasks, type Schema, schemaAt } from './query';
-export { NO_TITLE_TEXT, parseQuickEntry, type QuickEntry, type QuickField, quickFields, quickMarker, REPEAT_FIELD, type QuickSpan, type QuickValues } from './quick-entry';
+export {
+  allProperties,
+  decodedTasksOf,
+  type DecodedTask,
+  FLAGGED_KEY_TEXT,
+  findProperty,
+  findPropertyByKey,
+  loadSchema,
+  paletteTasks,
+  type PropertyDef,
+  queryTasks,
+  type Schema,
+  schemaAt,
+} from './query';
+export {
+  NO_TITLE_TEXT,
+  parseQuickEntry,
+  type QuickEntry,
+  type QuickField,
+  quickFields,
+  quickMarker,
+  REPEAT_FIELD,
+  type QuickSpan,
+  type QuickValues,
+} from './quick-entry';
 export { type CompletionItem, completionItems, type ValueBox, valueBoxCompletion } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';
-export { followParentText, holdsOwn, inheritedFrom, inheritedLists, ownValues, parentFlags, type OwnValues } from './own-values';
+export {
+  followParentText,
+  holdsOwn,
+  inheritedFrom,
+  inheritedLists,
+  ownValues,
+  parentFlags,
+  type OwnValues,
+} from './own-values';
 export { rowEditTakesRepeat } from './recurrence';
 export { selectionSummary, type SelectionSummary } from './selection-summary';
 export { dueState, isOverdue } from './overdue';
@@ -114,18 +262,48 @@ export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-f
 export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProblem } from './problems';
 export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from './cleared-storage';
 export type { NativeOs } from './native-os';
-export { readWakeLog, syncSeconds, WAKE_SYNC_BUDGET_MS, WAKE_WORDS, wakeLine, type WakeEntry, type WakeStep } from './wake-log';
+export {
+  readWakeLog,
+  syncSeconds,
+  WAKE_SYNC_BUDGET_MS,
+  WAKE_WORDS,
+  wakeLine,
+  type WakeEntry,
+  type WakeStep,
+} from './wake-log';
 export { MAC_REMOVAL_AGAIN, MAC_REMOVAL_INTRO, MAC_REMOVAL_STEPS } from './removing-help';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';
 export { groupBy } from './group-by';
 export { previewTypeChange, propertyUsage } from './properties';
 export { NOTHING_LOADED, propertyForP } from './property-for-p';
-export { DURATION_EXAMPLE, fieldValueText, formatValue, namesUnknownOption, notAnOption, notAValue, notAValueNote, parseValue } from './values';
+export {
+  DURATION_EXAMPLE,
+  fieldValueText,
+  formatValue,
+  namesUnknownOption,
+  notAnOption,
+  notAValue,
+  notAValueNote,
+  parseValue,
+} from './values';
 export { tagChoices, tagUsage, type TagUsage, viewsMentioningTag } from './tags';
 export { type DropPlacement } from './tasks';
 export { listTrash, type TrashItem } from './trash';
 export { dateEditValue, isDateEditValue } from './date-group';
-export { BUILTIN_VIEWS, loadSidebarGroups, loadViews, NEW_VIEW, type View, type ViewInput, type ViewPatch, viewNeedsRepair, viewProblems, builtinSeedOf, offersNewTask, seedNewAccount } from './views';
+export {
+  BUILTIN_VIEWS,
+  loadSidebarGroups,
+  loadViews,
+  NEW_VIEW,
+  type View,
+  type ViewInput,
+  type ViewPatch,
+  viewNeedsRepair,
+  viewProblems,
+  builtinSeedOf,
+  offersNewTask,
+  seedNewAccount,
+} from './views';
 export { isDropTarget, matchingIds } from './into-view';
 export { newTaskPlace, type NewTaskPlace } from './new-task-in-view';
 export type { EntryGroupValue } from './group-drop';
@@ -149,9 +327,29 @@ export { taskCountText, viewCounts } from './view-counts';
 export { jumpNumber, SAVED_VIEWS, sidebarOrder, type ViewLayout, viewPlaceText, viewSections } from './sidebar-order';
 export { type EntryPlace, entryPlacement } from './placement';
 export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';
-export { type GroupBy, type GroupOrder, type GroupSchema, choiceProperty, fullGroupOrder, groupByWords, groupingOf, groupOrderOf, groupsByProperty, groupLabel, groupPropertyOf, listGroupingOf } from './grouping';
+export {
+  type GroupBy,
+  type GroupOrder,
+  type GroupSchema,
+  choiceProperty,
+  fullGroupOrder,
+  groupByWords,
+  groupingOf,
+  groupOrderOf,
+  groupsByProperty,
+  groupLabel,
+  groupPropertyOf,
+  listGroupingOf,
+} from './grouping';
 export { canonicalJson, sameJson } from './json';
-export { newTaskInputAt, previewNewTaskGroup, previewNewTaskRepeat, previewRowEditRepeat, repeatPlanInputs, type NewTaskAt } from './typed-tasks';
+export {
+  newTaskInputAt,
+  previewNewTaskGroup,
+  previewNewTaskRepeat,
+  previewRowEditRepeat,
+  repeatPlanInputs,
+  type NewTaskAt,
+} from './typed-tasks';
 export { repeatsText } from './repeat-phrase';
 export type { TypedRepeatPreview } from './typed-repeat';
 export { CHIP_TEXT, INHERITED_TEXT, SET_WITH_P_TEXT } from './commands/settings';

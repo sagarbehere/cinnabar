@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 /** [DATA-13] ADR 188: `id` collapsed in the view `today`, kept as a window keeps it. */
-const collapse = (local: Parameters<typeof keepFold>[0], id: string) => keepFold(local, 'today', { task: id, collapsed: true }, new Set());
+const collapse = (local: Parameters<typeof keepFold>[0], id: string) =>
+  keepFold(local, 'today', { task: id, collapsed: true }, new Set());
 /** What is kept collapsed in `today`. */
 const kept = async (local: Parameters<typeof readLocal>[0]) => (await readLocal(local, VIEW_FOLDS))?.today?.except;
 
@@ -23,7 +24,11 @@ describe('a kept value two windows of one account change at once, on Evolu (R-30
     const second = await open('local-lock', first.mnemonic); // another window of the same account
     await collapse(first.localState, 'seen');
     expect(await kept(second.localState)).toEqual(['seen']); // one database: each window reads the other’s
-    await Promise.all([collapse(first.localState, 'a'), collapse(second.localState, 'b'), collapse(first.localState, 'c')]);
+    await Promise.all([
+      collapse(first.localState, 'a'),
+      collapse(second.localState, 'b'),
+      collapse(first.localState, 'c'),
+    ]);
     expect(await kept(first.localState)).toEqual(['a', 'b', 'c', 'seen']);
   });
 
@@ -32,7 +37,9 @@ describe('a kept value two windows of one account change at once, on Evolu (R-30
     const second = await open('local-fresh', first.mnemonic);
     await collapse(first.localState, 'seen');
     expect(await kept(first.localState)).toEqual(['seen']); // the first window has loaded it
-    const writing = second.localState.oneAtATime(() => second.localState.set(VIEW_FOLDS.key, { today: { mode: 'expanded', except: ['seen', 'b'] } })); // holds the lock first
+    const writing = second.localState.oneAtATime(() =>
+      second.localState.set(VIEW_FOLDS.key, { today: { mode: 'expanded', except: ['seen', 'b'] } }),
+    ); // holds the lock first
     const read = updateLocal(first.localState, VIEW_FOLDS, (now) => ({ answer: now?.today?.except })); // waits for it
     await writing;
     expect(await read).toEqual(['seen', 'b']); // not the load from before the other window's write

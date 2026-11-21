@@ -24,11 +24,17 @@ export interface Reopened {
  */
 export async function reopenedSeries(ctx: CoreContext, rows: readonly Row[]): Promise<Reopened[]> {
   const seriesIds = [...new Set(rows.flatMap((row) => occurrenceSeries(row) ?? []))];
-  const found = await inChunks(seriesIds, (chunk, marks) => ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }));
-  const nextOf = new Map(found.flatMap((series) => {
-    const repeat = stillRepeats(series);
-    return repeat ? [[String(series.id), { next: ownGroupOf(ANCHOR_FIELD[repeat.anchor], series).date }] as const] : [];
-  }));
+  const found = await inChunks(seriesIds, (chunk, marks) =>
+    ctx.storage.query({ sql: `SELECT * FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`, params: chunk }),
+  );
+  const nextOf = new Map(
+    found.flatMap((series) => {
+      const repeat = stillRepeats(series);
+      return repeat
+        ? [[String(series.id), { next: ownGroupOf(ANCHOR_FIELD[repeat.anchor], series).date }] as const]
+        : [];
+    }),
+  );
   return rows.map((row) => {
     const id = occurrenceSeries(row);
     return { id: String(row.id), title: storedTitle(row.title), series: (id !== undefined && nextOf.get(id)) || null };

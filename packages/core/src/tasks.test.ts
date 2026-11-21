@@ -5,10 +5,32 @@ import { createProperty } from './operations/properties';
 import { completeTasks, dropTasks, indentTasks, moveAmongSiblings, moveTasks, outdentTasks } from './operations/tasks';
 import { inTx } from './tx';
 import { addTagTx, removeTagTx, setTagsTx, tagsOf } from './task-tags';
-import { completeTaskTx, completionQuestion, createTaskTx, reopenTaskTx, moveTaskTx, openBelowAll, planListDrop, setStatusesTx, setPropertyTx } from './tasks';
+import {
+  completeTaskTx,
+  completionQuestion,
+  createTaskTx,
+  reopenTaskTx,
+  moveTaskTx,
+  openBelowAll,
+  planListDrop,
+  setStatusesTx,
+  setPropertyTx,
+} from './tasks';
 import { deleteTaskTx, trashedBranch } from './trash';
 import { taskPropId, taskTagId } from './ids';
-import { addMockProperties, childTitles, liveTasks, optionId, readTask, renamedKey, runOp, storedRows, testCore, writtenElsewhere, updateTaskTx } from './testing';
+import {
+  addMockProperties,
+  childTitles,
+  liveTasks,
+  optionId,
+  readTask,
+  renamedKey,
+  runOp,
+  storedRows,
+  testCore,
+  writtenElsewhere,
+  updateTaskTx,
+} from './testing';
 import { revert } from './undo-rows';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
@@ -21,7 +43,9 @@ describe('task fields', () => {
     await expect(t.task({ title: '   ' })).rejects.toThrow('A task needs a title.');
     const id = await t.task({ title: '  Buy milk ' });
     expect((await row(t, id)).title).toBe('Buy milk');
-    await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { title: '' }))).rejects.toThrow('A task needs a title.');
+    await expect(inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { title: '' }))).rejects.toThrow(
+      'A task needs a title.',
+    );
   });
 
   it('[DATA-06] status is open or done', async () => {
@@ -29,7 +53,10 @@ describe('task fields', () => {
     const id = await t.task({ title: 'x' });
     expect((await row(t, id)).status).toBe('open');
     const s = await t.schema();
-    for (const status of ['paused', 'cancelled']) await expect(inTx(t.ctx, async (tx) => void (await createTaskTx(tx, t.ctx, s, { title: 'y', status })))).rejects.toThrow(/open or done/); // a status from outside (an import, R-343: no update writes one)
+    for (const status of ['paused', 'cancelled'])
+      await expect(
+        inTx(t.ctx, async (tx) => void (await createTaskTx(tx, t.ctx, s, { title: 'y', status }))),
+      ).rejects.toThrow(/open or done/); // a status from outside (an import, R-343: no update writes one)
     await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, id));
     expect((await row(t, id)).status).toBe('done');
   });
@@ -38,7 +65,10 @@ describe('task fields', () => {
     const t = await testCore();
     const s = await t.schema();
     let id = '';
-    await inTx(t.ctx, async (tx) => void (id = await createTaskTx(tx, t.ctx, s, { title: 'Done already', status: 'done' }))); // the test clock moves on at each read
+    await inTx(
+      t.ctx,
+      async (tx) => void (id = await createTaskTx(tx, t.ctx, s, { title: 'Done already', status: 'done' })),
+    ); // the test clock moves on at each read
     const stored = await row(t, id);
     expect(stored.completed_at).toBe(stored.created_at);
   });
@@ -66,8 +96,14 @@ describe('task fields', () => {
     await inTx(t.ctx, (tx) => setStatusesTx(tx, t.ctx, [open], 'open')); // already done: reopened; and an open one stays open
     const reopened = await readTask(t, open);
     await inTx(t.ctx, (tx) => setStatusesTx(tx, t.ctx, [open], 'open'));
-    expect([reopened.status, reopened.completed_at, (await readTask(t, open)).updated_at]).toEqual(['open', null, reopened.updated_at]);
-    await expect(inTx(t.ctx, (tx) => setStatusesTx(tx, t.ctx, [done, 'gone'], 'open'))).rejects.toThrow('That task doesn’t exist.');
+    expect([reopened.status, reopened.completed_at, (await readTask(t, open)).updated_at]).toEqual([
+      'open',
+      null,
+      reopened.updated_at,
+    ]);
+    await expect(inTx(t.ctx, (tx) => setStatusesTx(tx, t.ctx, [done, 'gone'], 'open'))).rejects.toThrow(
+      'That task doesn’t exist.',
+    );
     expect((await readTask(t, done)).status).toBe('done');
   });
 
@@ -82,7 +118,10 @@ describe('task fields', () => {
     ]);
     for (const id of [unset, newer]) {
       await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, id));
-      expect(await row(t, id)).toMatchObject({ status: 'done', completed_at: expect.stringMatching(/^2026-09-27T09:00:\d\d\.000Z$/) });
+      expect(await row(t, id)).toMatchObject({
+        status: 'done',
+        completed_at: expect.stringMatching(/^2026-09-27T09:00:\d\d\.000Z$/),
+      });
     }
   });
 
@@ -173,7 +212,8 @@ describe('custom properties', () => {
       });
     };
     await add('waiting_on');
-    for (const bad of ['Waiting', '9lives', 'with-dash', '']) await expect(add(bad)).rejects.toThrow(`“${bad}” can’t be a property key.`);
+    for (const bad of ['Waiting', '9lives', 'with-dash', ''])
+      await expect(add(bad)).rejects.toThrow(`“${bad}” can’t be a property key.`);
     await expect(add('waiting_on')).rejects.toThrow('A property with key "waiting_on" already exists.');
   });
 
@@ -181,7 +221,9 @@ describe('custom properties', () => {
     const t = await testCore();
     const s = await t.schema();
     for (const bad of ['title', 'status', 'do', 'parent', 'tags', 'open', 'under', 'priority__rank']) {
-      await expect(inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, s, { key: bad, name: bad, type: 'text' })))).rejects.toThrow(/can’t be a property key/);
+      await expect(
+        inTx(t.ctx, async (tx) => void (await createProperty(tx, t.ctx, s, { key: bad, name: bad, type: 'text' }))),
+      ).rejects.toThrow(/can’t be a property key/);
     }
   });
 
@@ -189,7 +231,12 @@ describe('custom properties', () => {
     const t = await testCore();
     await addMockProperties(t);
     const s = await t.schema();
-    expect(s.properties.find((p) => p.key === 'priority')!.options.map((o) => o.label)).toEqual(['P1', 'P2', 'P3', 'P4']);
+    expect(s.properties.find((p) => p.key === 'priority')!.options.map((o) => o.label)).toEqual([
+      'P1',
+      'P2',
+      'P3',
+      'P4',
+    ]);
     const p2 = optionId(s, 'priority', 'P2');
     const id = await t.task({ title: 'x', props: { priority: p2 } });
     expect((await row(t, id)).priority).toBe(p2);
@@ -233,7 +280,9 @@ describe('custom properties', () => {
   it('validates values by property type', async () => {
     const t = await testCore();
     await addMockProperties(t);
-    await expect(t.task({ title: 'x', props: { estimate: 1.5 } })).rejects.toThrow(/Estimate needs a duration such as 45m or 1h 30m/);
+    await expect(t.task({ title: 'x', props: { estimate: 1.5 } })).rejects.toThrow(
+      /Estimate needs a duration such as 45m or 1h 30m/,
+    );
     await expect(t.task({ title: 'x', props: { nope: 1 } })).rejects.toThrow(/no property "nope"/);
   });
 });
@@ -255,7 +304,9 @@ describe('hierarchy', () => {
     const child = await t.task({ title: 'child', parentId: a });
     const grandchild = await t.task({ title: 'grandchild', parentId: child });
     for (const target of [a, child, grandchild]) {
-      await expect(inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, a, { parent: target })))).rejects.toThrow('A task can’t be moved into its own subtree.');
+      await expect(
+        inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, a, { parent: target }))),
+      ).rejects.toThrow('A task can’t be moved into its own subtree.');
     }
   });
 
@@ -288,8 +339,34 @@ describe('hierarchy', () => {
     const flagged = t.storage.idFromString('tasks-test flagged');
     const shownId = shown < twin ? shown : twin;
     await writtenElsewhere(t, [
-      { table: 'property_def', id: twin, values: { key: 'urgent', name: 'Urgent too', type: 'boolean', inherited: 1, options: '[]', order_key: 'a1', show_as_chip: 0, isDeleted: 0 } },
-      { table: 'property_def', id: flagged, values: { key: 'title', name: 'Title flag', type: 'boolean', inherited: 1, options: '[]', order_key: 'a2', show_as_chip: 0, isDeleted: 0 } }, // [PROP-22] a reserved key
+      {
+        table: 'property_def',
+        id: twin,
+        values: {
+          key: 'urgent',
+          name: 'Urgent too',
+          type: 'boolean',
+          inherited: 1,
+          options: '[]',
+          order_key: 'a1',
+          show_as_chip: 0,
+          isDeleted: 0,
+        },
+      },
+      {
+        table: 'property_def',
+        id: flagged,
+        values: {
+          key: 'title',
+          name: 'Title flag',
+          type: 'boolean',
+          inherited: 1,
+          options: '[]',
+          order_key: 'a2',
+          show_as_chip: 0,
+          isDeleted: 0,
+        },
+      }, // [PROP-22] a reserved key
       { table: 'property_def', id: shown, values: { inherited: 1 } },
     ]);
     const parent = await t.task({ title: 'Parent' });
@@ -318,13 +395,23 @@ describe('hierarchy', () => {
     const c = await t.task({ title: 'C' });
     await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [b] }));
     expect(await children(t, a)).toEqual(['A1', 'B']);
-    expect((await queryTasks(t.ctx, await t.schema(), { filter: { under: a } })).map((r) => r.title).sort()).toEqual(['A1', 'B', 'B1']);
+    expect((await queryTasks(t.ctx, await t.schema(), { filter: { under: a } })).map((r) => r.title).sort()).toEqual([
+      'A1',
+      'B',
+      'B1',
+    ]);
     await inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [b] }));
     expect(await children(t, null)).toEqual(['A', 'B', 'C']);
-    await expect(inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow('There’s no task above to indent under.');
-    await expect(inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow('The task is already at the top level.');
+    await expect(inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow(
+      'There’s no task above to indent under.',
+    );
+    await expect(inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [a] }))).rejects.toThrow(
+      'The task is already at the top level.',
+    );
     // A selection with a top-level task among them: nothing moves (R-177).
-    await expect(inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [a1, c] }))).rejects.toThrow('The task is already at the top level.');
+    await expect(inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [a1, c] }))).rejects.toThrow(
+      'The task is already at the top level.',
+    );
     expect(await children(t, a)).toEqual(['A1']);
   });
 
@@ -350,7 +437,10 @@ describe('hierarchy', () => {
     const b = await t.task({ title: 'Pack', parentId: p });
     await t.task({ title: 'Done one', parentId: p, status: 'done' });
     const plan = { id: p, title: 'Plan trip' };
-    expect(await completionQuestion(t.ctx, [plan], [p])).toEqual({ tasks: [plan], openSubtasks: expect.arrayContaining([a, b]) });
+    expect(await completionQuestion(t.ctx, [plan], [p])).toEqual({
+      tasks: [plan],
+      openSubtasks: expect.arrayContaining([a, b]),
+    });
     expect((await completionQuestion(t.ctx, [plan], [p, a]))?.openSubtasks).toEqual([b]);
     expect(await completionQuestion(t.ctx, [plan], [p, a, b])).toBeUndefined(); // 'Done one' is no open subtask
   });
@@ -404,14 +494,18 @@ describe('hierarchy', () => {
 });
 
 /** Top-level tasks with these titles, in this order; their ids by title. */
-async function tops(t: Awaited<ReturnType<typeof testCore>>, titles: readonly string[]): Promise<Record<string, string>> {
+async function tops(
+  t: Awaited<ReturnType<typeof testCore>>,
+  titles: readonly string[],
+): Promise<Record<string, string>> {
   const ids: Record<string, string> = {};
   for (const title of titles) ids[title] = await t.task({ title });
   return ids;
 }
 
 /** The list's rows as drawn: top-level tasks by title, in the order given (ADR 166). */
-const drawnAs = (id: Record<string, string | undefined>, titles: readonly string[]): DrawnRow[] => titles.map((title) => ({ kind: 'task', id: id[title] as string, depth: 0 }));
+const drawnAs = (id: Record<string, string | undefined>, titles: readonly string[]): DrawnRow[] =>
+  titles.map((title) => ({ kind: 'task', id: id[title] as string, depth: 0 }));
 
 describe('the drawn order, in a view not sorted by hand (ADR 166, Q79, R-175)', () => {
   it('[CMD-08] in a list drawn newest first, indent puts a task under the one drawn above it, not the stored one', async () => {
@@ -419,13 +513,22 @@ describe('the drawn order, in a view not sorted by hand (ADR 166, Q79, R-175)', 
     const id = await tops(t, ['A', 'B', 'C']); // stored A, B, C; the Inbox draws C, B, A
     await inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id.B as string], drawn: drawnAs(id, ['C', 'B', 'A']) }));
     expect(await childTitles(t, id.C as string)).toEqual(['B']);
-    await expect(inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id.C as string], drawn: drawnAs(id, ['C', 'A']) }))).rejects.toThrow('There’s no task above to indent under.');
+    await expect(
+      inTx(t.ctx, (tx) => indentTasks(tx, t.ctx, { ids: [id.C as string], drawn: drawnAs(id, ['C', 'A']) })),
+    ).rejects.toThrow('There’s no task above to indent under.');
   });
 
   it('[CMD-09] ⌥↑ moves past the sibling drawn above, passing one the view hides', async () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'Hidden', 'B']);
-    await inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.B as string, direction: -1, view: undefined, drawn: drawnAs(id, ['A', 'B']) }));
+    await inTx(t.ctx, (tx) =>
+      moveAmongSiblings(tx, t.ctx, {
+        id: id.B as string,
+        direction: -1,
+        view: undefined,
+        drawn: drawnAs(id, ['A', 'B']),
+      }),
+    );
     expect(await childTitles(t, null)).toEqual(['B', 'A', 'Hidden']);
   });
 
@@ -448,10 +551,17 @@ describe('the drawn order, in a view not sorted by hand (ADR 166, Q79, R-175)', 
     const t = await testCore();
     const id = await tops(t, ['P', 'A', 'B', 'C']);
     const drawn = drawnAs(id, ['P', 'C', 'A', 'B']);
-    await inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [id.A as string, id.B as string, id.C as string], parent: id.P as string, drawn }));
+    await inTx(t.ctx, (tx) =>
+      moveTasks(tx, t.ctx, { ids: [id.A as string, id.B as string, id.C as string], parent: id.P as string, drawn }),
+    );
     expect(await childTitles(t, id.P as string)).toEqual(['C', 'A', 'B']);
-    const under: DrawnRow[] = [{ kind: 'task', id: id.P as string, depth: 0 }, ...['A', 'C', 'B'].map((title) => ({ kind: 'task' as const, id: id[title] as string, depth: 1 }))];
-    await inTx(t.ctx, (tx) => outdentTasks(tx, t.ctx, { ids: [id.B as string, id.A as string, id.C as string], drawn: under }));
+    const under: DrawnRow[] = [
+      { kind: 'task', id: id.P as string, depth: 0 },
+      ...['A', 'C', 'B'].map((title) => ({ kind: 'task' as const, id: id[title] as string, depth: 1 })),
+    ];
+    await inTx(t.ctx, (tx) =>
+      outdentTasks(tx, t.ctx, { ids: [id.B as string, id.A as string, id.C as string], drawn: under }),
+    );
     expect(await childTitles(t, null)).toEqual(['P', 'A', 'C', 'B']); // drawn A, C, B: stored C, A, B
   });
 });
@@ -494,18 +604,34 @@ describe('several tasks at once (OQ-20, ADR 081)', () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'B', 'C', 'S', 'T']);
     const abc = [id.C as string, id.A as string, id.B as string];
-    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: abc, target: id.T as string, placement: 'after', view: undefined })));
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (await dropTasks(tx, t.ctx, { ids: abc, target: id.T as string, placement: 'after', view: undefined })),
+    );
     expect(await childTitles(t, null)).toEqual(['S', 'T', 'A', 'B', 'C']);
-    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: abc, target: id.S as string, placement: 'before', view: undefined })));
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (await dropTasks(tx, t.ctx, { ids: abc, target: id.S as string, placement: 'before', view: undefined })),
+    );
     expect(await childTitles(t, null)).toEqual(['A', 'B', 'C', 'S', 'T']);
-    await expect(inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: abc, target: id.A as string, placement: 'before', view: undefined })))).rejects.toThrow('A task can’t be dropped onto itself.');
+    await expect(
+      inTx(
+        t.ctx,
+        async (tx) =>
+          void (await dropTasks(tx, t.ctx, { ids: abc, target: id.A as string, placement: 'before', view: undefined })),
+      ),
+    ).rejects.toThrow('A task can’t be dropped onto itself.');
   });
 
   it('[CMD-11] several tasks moved to a task become its last subtasks in order, each with a key of its own', async () => {
     const t = await testCore();
     const id = await tops(t, ['P', 'A', 'B', 'C']);
     await t.task({ title: 'p1', parentId: id.P as string });
-    await inTx(t.ctx, (tx) => moveTasks(tx, t.ctx, { ids: [id.B as string, id.C as string, id.A as string], parent: id.P as string }));
+    await inTx(t.ctx, (tx) =>
+      moveTasks(tx, t.ctx, { ids: [id.B as string, id.C as string, id.A as string], parent: id.P as string }),
+    );
     expect(await childTitles(t, id.P as string)).toEqual(['p1', 'A', 'B', 'C']);
     const keys = (await storedRows(t, 'task')).filter((r) => r.parent_id === id.P).map((r) => r.order_key);
     expect(new Set(keys).size).toBe(4); // before ADR 081 the three shared one key
@@ -513,7 +639,8 @@ describe('several tasks at once (OQ-20, ADR 081)', () => {
 });
 
 describe('moving among siblings ([CMD-09], ADR 081)', () => {
-  const move = (t: Awaited<ReturnType<typeof testCore>>, id: string, direction: -1 | 1) => inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id, direction, view: undefined }));
+  const move = (t: Awaited<ReturnType<typeof testCore>>, id: string, direction: -1 | 1) =>
+    inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id, direction, view: undefined }));
 
   it('[CMD-09] moves a task one place up or down; at either end it stays and nothing is written', async () => {
     const t = await testCore();
@@ -532,17 +659,43 @@ describe('moving among siblings ([CMD-09], ADR 081)', () => {
     const id = await tops(t, ['A', 'B', 'C']);
     await inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.C as string, direction: -1, view: undefined }));
     expect(await childTitles(t, null)).toEqual(['A', 'C', 'B']);
-    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: [id.A as string], target: id.B as string, placement: 'after', view: undefined })));
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (await dropTasks(tx, t.ctx, {
+          ids: [id.A as string],
+          target: id.B as string,
+          placement: 'after',
+          view: undefined,
+        })),
+    );
     expect(await childTitles(t, null)).toEqual(['C', 'B', 'A']);
     const byTitle = { sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } };
-    await inTx(t.ctx, async (tx) => void (await dropTasks(tx, t.ctx, { ids: [id.A as string], target: id.C as string, placement: 'before', view: byTitle })));
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (await dropTasks(tx, t.ctx, {
+          ids: [id.A as string],
+          target: id.C as string,
+          placement: 'before',
+          view: byTitle,
+        })),
+    );
     expect([await childTitles(t, null), await childTitles(t, id.C as string)]).toEqual([['C', 'B'], ['A']]); // [TREE-06] only the parent changes
   });
 
   it('[CMD-09] outside a view sorted by hand the operation refuses, and nothing is written (R-177)', async () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'B']);
-    await expect(inTx(t.ctx, (tx) => moveAmongSiblings(tx, t.ctx, { id: id.B as string, direction: -1, view: { sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } } }))).rejects.toThrow('Tasks move among their siblings only in a view sorted by hand.');
+    await expect(
+      inTx(t.ctx, (tx) =>
+        moveAmongSiblings(tx, t.ctx, {
+          id: id.B as string,
+          direction: -1,
+          view: { sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } },
+        }),
+      ),
+    ).rejects.toThrow('Tasks move among their siblings only in a view sorted by hand.');
     expect(await childTitles(t, null)).toEqual(['A', 'B']);
   });
 
@@ -554,13 +707,19 @@ describe('moving among siblings ([CMD-09], ADR 081)', () => {
     await move(t, p1, 1);
     expect(await childTitles(t, id.P as string)).toEqual(['p2', 'p1']);
     await move(t, p1, 1); // last under P: it doesn't leave its parent
-    expect([await childTitles(t, id.P as string), await childTitles(t, null)]).toEqual([['p2', 'p1'], ['P', 'Q']]);
+    expect([await childTitles(t, id.P as string), await childTitles(t, null)]).toEqual([
+      ['p2', 'p1'],
+      ['P', 'Q'],
+    ]);
   });
 
   it('[CMD-09] [TREE-05] moving down past one of two twins lands between them', async () => {
     const t = await testCore();
     const id = await tops(t, ['A', 'B', 'C']);
-    await writtenElsewhere(t, [{ table: 'task', id: id.B as string, values: { order_key: 'a5' } }, { table: 'task', id: id.C as string, values: { order_key: 'a5' } }]); // twins, as sync left them
+    await writtenElsewhere(t, [
+      { table: 'task', id: id.B as string, values: { order_key: 'a5' } },
+      { table: 'task', id: id.C as string, values: { order_key: 'a5' } },
+    ]); // twins, as sync left them
     const drawn = await childTitles(t, null); // A, then the twins by id
     await move(t, id.A as string, 1);
     expect(await childTitles(t, null)).toEqual([drawn[1], 'A', drawn[2]]);
@@ -574,10 +733,15 @@ describe('dragging in the list', () => {
     const b = await t.task({ title: 'b' });
     const c = await t.task({ title: 'c' });
     expect(await planListDrop(t.ctx, a, 'before', undefined)).toEqual({ parentId: null, position: { before: a } });
-    expect(await planListDrop(t.ctx, a, 'before', { sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } })).toEqual({ parentId: a, position: 'last' });
+    expect(
+      await planListDrop(t.ctx, a, 'before', { sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } }),
+    ).toEqual({ parentId: a, position: 'last' });
     expect(await planListDrop(t.ctx, b, 'inside', undefined)).toEqual({ parentId: b, position: 'last' });
     const plan = await planListDrop(t.ctx, a, 'before', undefined);
-    await inTx(t.ctx, async (tx) => void (await moveTaskTx(tx, t.ctx, c, { parent: plan.parentId, position: plan.position })));
+    await inTx(
+      t.ctx,
+      async (tx) => void (await moveTaskTx(tx, t.ctx, c, { parent: plan.parentId, position: plan.position })),
+    );
     expect((await liveTasks(t)).map((r) => r.title)).toEqual(['c', 'a', 'b']);
   });
 });

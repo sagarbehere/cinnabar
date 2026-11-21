@@ -22,8 +22,14 @@ const plan = fastPlan(input.paths);
 
 console.log(`verify:fast: ${plan.mode} (end-to-end tests, phone tests and snapshots run in the full run, ADR 205)`);
 for (const r of plan.reasons) console.log(`  · ${r}`);
-if (input.passed?.leftOut) console.log(`  · ${input.passed.leftOut} changed file(s) left out: their content passed at ${input.passed.tree.slice(0, 7)} (ADR 122)`);
-if (input.passedMissing) console.log(`  · the last pass's tree ${input.passedMissing.slice(0, 7)} is gone from git: planning from the whole diff (ADR 122)`);
+if (input.passed?.leftOut)
+  console.log(
+    `  · ${input.passed.leftOut} changed file(s) left out: their content passed at ${input.passed.tree.slice(0, 7)} (ADR 122)`,
+  );
+if (input.passedMissing)
+  console.log(
+    `  · the last pass's tree ${input.passedMissing.slice(0, 7)} is gone from git: planning from the whole diff (ADR 122)`,
+  );
 
 const failedSteps: string[] = [];
 for (const step of plan.steps) {
@@ -34,8 +40,22 @@ for (const step of plan.steps) {
 }
 
 const seconds = Math.round((Date.now() - started) / 1000);
-appendRun({ at: new Date().toISOString(), machine: hostname(), tier: 'fast', tree: input.tree, commit: input.head, mode: plan.mode, seconds, results: [], failedSteps, reasons: plan.reasons });
+appendRun({
+  at: new Date().toISOString(),
+  machine: hostname(),
+  tier: 'fast',
+  tree: input.tree,
+  commit: input.head,
+  mode: plan.mode,
+  seconds,
+  results: [],
+  failedSteps,
+  reasons: plan.reasons,
+});
 const passed = failedSteps.length === 0;
 console.log(`\nverify:fast: ${passed ? 'PASSED' : `FAILED (${failedSteps.join(', ')})`} in ${seconds} s`);
-if (passed) console.log('verify:fast: the full run (`npm run verify:commit`, in the background) comes after about every 6 units of product code, before a deploy and before the session ends (ADR 121, ADR 205).');
+if (passed)
+  console.log(
+    'verify:fast: the full run (`npm run verify:commit`, in the background) comes after about every 6 units of product code, before a deploy and before the session ends (ADR 121, ADR 205).',
+  );
 process.exit(passed ? 0 : 1);

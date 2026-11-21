@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from './testing';
-import { addDays, formatDayDate, formatShortDate, monthNamed, shortWeekday, SHORT_MONTH_NAMES, SHORT_WEEKDAY_NAMES, weekdayNamed } from './dates';
+import {
+  addDays,
+  formatDayDate,
+  formatShortDate,
+  monthNamed,
+  shortWeekday,
+  SHORT_MONTH_NAMES,
+  SHORT_WEEKDAY_NAMES,
+  weekdayNamed,
+} from './dates';
 
 describe('the names of weekdays and months', () => {
   it('[CMD-59] a weekday or month is read by its short or whole name, in any case', () => {

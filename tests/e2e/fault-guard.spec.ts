@@ -9,9 +9,12 @@ test.describe('the storage-fault guard', () => {
     await page.evaluate((prefix) => console.error(prefix, 'runtime', 'a fault for the guard’s own test'), FAULT_LOG);
   });
 
-  test.fail('a storage or sync error the page reports fails the test too, though it shows no banner', async ({ app: page }) => {
-    await page.evaluate((prefix) => console.error(prefix, 'an error for the guard’s own test'), ERROR_LOG);
-  });
+  test.fail(
+    'a storage or sync error the page reports fails the test too, though it shows no banner',
+    async ({ app: page }) => {
+      await page.evaluate((prefix) => console.error(prefix, 'an error for the guard’s own test'), ERROR_LOG);
+    },
+  );
 
   test('a fault the dev hook raised on purpose doesn’t', async ({ app: page }) => {
     await storageFault(page, 'runtime');

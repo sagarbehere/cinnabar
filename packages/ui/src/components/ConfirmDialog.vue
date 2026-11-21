@@ -3,7 +3,14 @@
 // picks the default one, or with none the focused answer; a letter picks its answer, Esc cancels. [UI-93] It may say
 // more under the question (`detail`) and offer *Export first* (`QUESTION_KEYS.exportFirst`, [EXP-01]'s export) before an
 // answer that removes data.
-import { AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle } from 'reka-ui';
+import {
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogOverlay,
+  AlertDialogPortal,
+  AlertDialogRoot,
+  AlertDialogTitle,
+} from 'reka-ui';
 import { computed, onMounted, ref } from 'vue';
 import { keyName, QUESTION_KEYS, type AnswerLetter } from '@cinnabar/core';
 import { useCommand, useKeyNotation, useKeyText, withKey } from '../logic/key-hints';
@@ -53,11 +60,16 @@ const { run } = useCommand();
 // Its keys are `QUESTION_KEYS`: as typed, Shift or not; with Mod, Ctrl or Alt none is its own.
 const answer = (choice: ConfirmChoice | undefined) => (choice ? () => emit('choose', choice.value) : undefined);
 useKeymap({
-  layer: 'dialog', modal: true, inFields: true,
+  layer: 'dialog',
+  modal: true,
+  inFields: true,
   run: bindKeys(QUESTION_KEYS, {
     cancel: () => () => emit('cancel'),
     // Another of its buttons moved to with Tab presses itself; else Enter is the default answer (review F1 of d1fe46b).
-    choose: () => (enterRunsDefault(document.activeElement?.closest('.cf-dialog'), defaultButton()) ? answer(props.choices.find((c) => c.default)) : undefined),
+    choose: () =>
+      enterRunsDefault(document.activeElement?.closest('.cf-dialog'), defaultButton())
+        ? answer(props.choices.find((c) => c.default))
+        : undefined,
     letter: (keys) => answer(props.choices.find((c) => c.key === keyName(keys))),
     exportFirst: () => (props.exportFirst ? () => run('data.export', {}) : undefined), // [EXP-01] ADR 164, as its button
   }),
@@ -69,13 +81,25 @@ useKeymap({
     <AlertDialogPortal>
       <AlertDialogOverlay class="modal-overlay" />
       <!-- Focus goes to the default answer, not (as reka would) to the first button, Cancel. -->
-      <AlertDialogContent class="cf-dialog modal-dialog" @escape-key-down.prevent @open-auto-focus.prevent="focusDefault">
+      <AlertDialogContent
+        class="cf-dialog modal-dialog"
+        @escape-key-down.prevent
+        @open-auto-focus.prevent="focusDefault"
+      >
         <AlertDialogTitle class="visually-hidden">{{ title }}</AlertDialogTitle>
         <AlertDialogDescription class="cf-message">{{ message }}</AlertDialogDescription>
         <p v-for="d in detail" :key="d" class="cf-detail">{{ d }}</p>
         <div class="modal-actions">
           <ExportFirstButton v-if="exportFirst" class="modal-actions-left" :keys="QUESTION_KEYS.exportFirst" />
-          <button ref="cancelButton" type="button" class="button dialog-button" :title="withKey(cancelLabel ?? 'Cancel', escape)" @click="emit('cancel')">{{ cancelLabel ?? 'Cancel' }} <kbd v-if="escape">{{ escape }}</kbd></button>
+          <button
+            ref="cancelButton"
+            type="button"
+            class="button dialog-button"
+            :title="withKey(cancelLabel ?? 'Cancel', escape)"
+            @click="emit('cancel')"
+          >
+            {{ cancelLabel ?? 'Cancel' }} <kbd v-if="escape">{{ escape }}</kbd>
+          </button>
           <button
             v-for="c in choices"
             :key="c.value"

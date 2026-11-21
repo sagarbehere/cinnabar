@@ -27,18 +27,39 @@ describe('revert and reapply (ADR 080)', () => {
     const set = await tx.commit([]);
     const out = await revert(t.ctx, set);
     await reapply(t.ctx, out.undone);
-    expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'Buy milk', isDeleted: 0, deleted_at: null, purged_at: null });
+    expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({
+      title: 'Buy milk',
+      isDeleted: 0,
+      deleted_at: null,
+      purged_at: null,
+    });
   });
 
   it('[CMD-17] redo keeps the lifecycle a created row was written with (an import of a task in the Trash)', async () => {
     const t = createTestCore();
     const id = t.storage.idFromString('tx trashed');
     const tx = new Tx(t.ctx);
-    tx.upsertKnown('task', id, { title: 'Old', status: 'open', order_key: 'a0', isDeleted: 1, deleted_at: '2026-09-01T10:00:00.000Z', purged_at: null }, undefined);
+    tx.upsertKnown(
+      'task',
+      id,
+      {
+        title: 'Old',
+        status: 'open',
+        order_key: 'a0',
+        isDeleted: 1,
+        deleted_at: '2026-09-01T10:00:00.000Z',
+        purged_at: null,
+      },
+      undefined,
+    );
     const set = await tx.commit([]);
     const out = await revert(t.ctx, set);
     await reapply(t.ctx, out.undone);
-    expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ isDeleted: 1, deleted_at: '2026-09-01T10:00:00.000Z', purged_at: null });
+    expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({
+      isDeleted: 1,
+      deleted_at: '2026-09-01T10:00:00.000Z',
+      purged_at: null,
+    });
   });
 
   it('[CMD-15] a created row of a table without a Trash is only marked deleted', async () => {
@@ -95,12 +116,25 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     // One step that makes a task and its subtask: an import does (ADR 063), with the rows it read.
     const made = new Tx(t.ctx);
     const [parent, child] = [t.storage.idFromString('undo trip'), t.storage.idFromString('undo flights')];
-    made.upsertKnown('task', parent, { title: 'Trip', status: 'open', parent_id: null, order_key: 'a0', isDeleted: 0 }, undefined);
-    made.upsertKnown('task', child, { title: 'Flights', status: 'open', parent_id: parent, order_key: 'a0', isDeleted: 0 }, undefined);
+    made.upsertKnown(
+      'task',
+      parent,
+      { title: 'Trip', status: 'open', parent_id: null, order_key: 'a0', isDeleted: 0 },
+      undefined,
+    );
+    made.upsertKnown(
+      'task',
+      child,
+      { title: 'Flights', status: 'open', parent_id: parent, order_key: 'a0', isDeleted: 0 },
+      undefined,
+    );
     const set = await made.commit([]);
     const later = await t.task({ title: 'Visa', parentId: parent }); // made since, by anyone
     expect((await revert(t.ctx, set)).kept.map((r) => r.id)).toEqual([parent]);
-    expect([(await readTask(t, parent)).title, (await storedRows(t, 'task', { id: child }))[0]?.purged_at]).toEqual(['Trip', expect.any(String)]);
+    expect([(await readTask(t, parent)).title, (await storedRows(t, 'task', { id: child }))[0]?.purged_at]).toEqual([
+      'Trip',
+      expect.any(String),
+    ]);
     expect((await readTask(t, later)).parent_id).toBe(parent);
   });
 
@@ -129,7 +163,10 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     await writtenElsewhere(t, 'task', a, { title: 'A from the phone' });
     const redone = await reapply(t.ctx, undone.undone);
     expect(redone.kept.map((r) => r.id)).toEqual([a]);
-    expect([(await readTask(t, a)).title, (await readTask(t, b)).title]).toEqual(['A from the phone', 'B from the phone']);
+    expect([(await readTask(t, a)).title, (await readTask(t, b)).title]).toEqual([
+      'A from the phone',
+      'B from the phone',
+    ]);
   });
 
   it('[CMD-46] a step that put back nothing leaves the stack: there is nothing to redo, and the next undo takes the step before', async () => {
@@ -137,12 +174,19 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const a = await t.task({ title: 'A' });
     const stack = new UndoStack();
     stack.push({ label: 'Rename', set: await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { title: 'A2' })) });
-    stack.push({ label: 'Set due date', set: await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { due_date: '2026-10-02' })) });
+    stack.push({
+      label: 'Set due date',
+      set: await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { due_date: '2026-10-02' })),
+    });
     await writtenElsewhere(t, 'task', a, { due_date: '2026-10-05' });
-    expect(await stack.undo(t.ctx)).toEqual({ label: 'Set due date', applied: false, kept: { tasks: 1, other: false } });
+    expect(await stack.undo(t.ctx)).toEqual({
+      label: 'Set due date',
+      applied: false,
+      kept: { tasks: 1, other: false },
+    });
     expect(stack.canRedo).toBe(false);
     expect(await stack.undo(t.ctx)).toEqual({ label: 'Rename', applied: true, kept: null });
-    expect((await readTask(t, a))).toMatchObject({ title: 'A', due_date: '2026-10-05' });
+    expect(await readTask(t, a)).toMatchObject({ title: 'A', due_date: '2026-10-05' });
   });
 
   it('[CMD-15] every change counts once, through `version` and the listener alike: a failed undo and a failed redo included, their steps being off the stack (R-288)', async () => {
@@ -153,7 +197,15 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const counts = () => [stack.version, heard];
     stack.push({ label: 'Rename', set: await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { title: 'A2' })) });
     expect(counts()).toEqual([1, 1]);
-    const failing = { ...t.ctx, storage: { ...t.storage, mutate: async () => { throw new Error('disk full'); } } };
+    const failing = {
+      ...t.ctx,
+      storage: {
+        ...t.storage,
+        mutate: async () => {
+          throw new Error('disk full');
+        },
+      },
+    };
     await expect(stack.undo(failing)).rejects.toThrow('disk full');
     expect([...counts(), stack.canUndo]).toEqual([2, 2, false]);
     stack.push({ label: 'Rename again', set: await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, a, { title: 'A3' })) });

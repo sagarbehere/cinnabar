@@ -2,7 +2,18 @@ import { NEW_VIEW, viewAsStored, type View } from '@cinnabar/core';
 import { formatFilter, type CompileContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import type { BuilderCondition } from './builder';
-import { canSave, changedFields, createViewEditor, draftAsView, draftOf, previewRows, previewMore, toViewInput, type RuleCheck, type ViewDraft } from './view-editor';
+import {
+  canSave,
+  changedFields,
+  createViewEditor,
+  draftAsView,
+  draftOf,
+  previewRows,
+  previewMore,
+  toViewInput,
+  type RuleCheck,
+  type ViewDraft,
+} from './view-editor';
 import { EDITOR_CONTEXT } from '../testing';
 
 const ctx = EDITOR_CONTEXT; // R-338
@@ -44,7 +55,11 @@ describe('the view editor’s session (ADR 099)', () => {
 
   it('[UI-67] an edit put back is no change, for a filter and a sort stored in another key order (R-129)', () => {
     // As an import, an older version or the agent can store them: the same values, keys in another order.
-    const stored: ViewDraft = { ...draft, filter: { value: 'work', op: 'contains', field: 'tags' } as never, sort: { fields: [{ dir: 'asc', field: 'due_date' }], kind: 'fields' } as never };
+    const stored: ViewDraft = {
+      ...draft,
+      filter: { value: 'work', op: 'contains', field: 'tags' } as never,
+      sort: { fields: [{ dir: 'asc', field: 'due_date' }], kind: 'fields' } as never,
+    };
     const e = open(stored);
     expect(e.hasChanges.value).toBe(false);
     e.setValue(firstCondition(e), 'workx');
@@ -184,9 +199,25 @@ describe('[UI-21] the live preview', () => {
 
   it('[UI-21] [VIEW-18] ADR 212’s amendment, points 8 and 14: every group’s heading, in the list’s order, with up to 3 of its rows', () => {
     const rows = [h('P1'), ...Array.from({ length: 10 }, (_, i) => t(i)), h('P2'), t(10), t(11), h('No value'), t(12)];
-    expect(previewRows(rows).map((r) => r.key)).toEqual(['h:P1', 't0', 't1', 't2', 'h:P2', 't10', 't11', 'h:No value', 't12']);
+    expect(previewRows(rows).map((r) => r.key)).toEqual([
+      'h:P1',
+      't0',
+      't1',
+      't2',
+      'h:P2',
+      't10',
+      't11',
+      'h:No value',
+      't12',
+    ]);
     expect(previewRows([h('P1'), h('P2'), t(1)]).map((r) => r.key)).toEqual(['h:P2', 't1']); // a heading with no task shown
-    const many = Array.from({ length: 8 }, (_, g) => [h(`G${g}`), t(g * 10), t(g * 10 + 1), t(g * 10 + 2), t(g * 10 + 3)]).flat();
+    const many = Array.from({ length: 8 }, (_, g) => [
+      h(`G${g}`),
+      t(g * 10),
+      t(g * 10 + 1),
+      t(g * 10 + 2),
+      t(g * 10 + 3),
+    ]).flat();
     expect(previewRows(many).filter((r) => r.kind === 'group')).toHaveLength(8); // past 12 tasks: every group still shown
   });
 
@@ -199,45 +230,94 @@ describe('[UI-21] the live preview', () => {
 
 describe('the draft and what Save stores (R-68)', () => {
   const stored: View = {
-    id: 'v1', name: 'Deep work', icon: 'star', color: null, filter: { field: 'title', op: 'contains', value: 'x' }, layout: 'list', layout_opts: { density: 'compact' },
-    sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] }, group_by: { by: 'field', field: 'do_date' }, hierarchy_mode: 'flat', chips: 'chosen', chip_props: ['priority'],
-    drop_rules: [], pinned: false, sidebar_group_id: 'g1', order_key: 'a0', is_builtin: false,
+    id: 'v1',
+    name: 'Deep work',
+    icon: 'star',
+    color: null,
+    filter: { field: 'title', op: 'contains', value: 'x' },
+    layout: 'list',
+    layout_opts: { density: 'compact' },
+    sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] },
+    group_by: { by: 'field', field: 'do_date' },
+    hierarchy_mode: 'flat',
+    chips: 'chosen',
+    chip_props: ['priority'],
+    drop_rules: [],
+    pinned: false,
+    sidebar_group_id: 'g1',
+    order_key: 'a0',
+    is_builtin: false,
   } as View;
 
   it('[UI-21] a view round-trips: every column the editor shows comes back as it was stored', () => {
     const input = toViewInput(draftOf(stored, EDITOR_CONTEXT));
     expect(input).toEqual({
-      name: stored.name, filter: stored.filter, sort: stored.sort, group_by: stored.group_by, hierarchy_mode: stored.hierarchy_mode, chips: stored.chips,
-      chip_props: stored.chip_props, drop_rules: stored.drop_rules, pinned: stored.pinned, layout_opts: stored.layout_opts, // [VIEW-21] its count's choice among them
+      name: stored.name,
+      filter: stored.filter,
+      sort: stored.sort,
+      group_by: stored.group_by,
+      hierarchy_mode: stored.hierarchy_mode,
+      chips: stored.chips,
+      chip_props: stored.chip_props,
+      drop_rules: stored.drop_rules,
+      pinned: stored.pinned,
+      layout_opts: stored.layout_opts, // [VIEW-21] its count's choice among them
     });
     expect(draftAsView(draftOf(stored, EDITOR_CONTEXT), stored)).toEqual(stored);
   });
 
-  it('[VIEW-21] shows the view\'s default until chosen; choosing writes `layout_opts.count` alone, and only when it changed', () => {
-    const e = createViewEditor(draftOf(stored, EDITOR_CONTEXT), () => EDITOR_CONTEXT, 'builder', { countByDefault: false });
+  it("[VIEW-21] shows the view's default until chosen; choosing writes `layout_opts.count` alone, and only when it changed", () => {
+    const e = createViewEditor(draftOf(stored, EDITOR_CONTEXT), () => EDITOR_CONTEXT, 'builder', {
+      countByDefault: false,
+    });
     expect(e.showsCount.value).toBe(false);
     e.setShowsCount(true);
-    expect([e.showsCount.value, changedFields(e.opened, e.validDraft.value!)]).toEqual([true, { layout_opts: { ...stored.layout_opts, count: true } }]);
-    expect(createViewEditor(draftOf(undefined, { properties: [] }), () => EDITOR_CONTEXT, 'builder', ON).showsCount.value).toBe(true); // the default given, core's (`countsByDefault`)
+    expect([e.showsCount.value, changedFields(e.opened, e.validDraft.value!)]).toEqual([
+      true,
+      { layout_opts: { ...stored.layout_opts, count: true } },
+    ]);
+    expect(
+      createViewEditor(draftOf(undefined, { properties: [] }), () => EDITOR_CONTEXT, 'builder', ON).showsCount.value,
+    ).toBe(true); // the default given, core's (`countsByDefault`)
   });
 
   it('[UI-21] [PROP-14] a new view’s draft starts from core’s defaults, the ones a write fills in', () => {
     const { name, ...rest } = viewAsStored(toViewInput(draftOf(undefined, { properties: [] })));
     expect(name).toBe('');
     const { filter, sort, group_by, hierarchy_mode, chips, chip_props, drop_rules, layout, layout_opts, pinned } = rest;
-    expect({ filter, sort, group_by, hierarchy_mode, chips, chip_props, drop_rules, layout, layout_opts, pinned }).toEqual({ ...NEW_VIEW });
+    expect({
+      filter,
+      sort,
+      group_by,
+      hierarchy_mode,
+      chips,
+      chip_props,
+      drop_rules,
+      layout,
+      layout_opts,
+      pinned,
+    }).toEqual({ ...NEW_VIEW });
   });
 });
 
 describe('what Save of an existing view sends (ADR 126)', () => {
-  const opened: ViewDraft = { ...draftOf(undefined, { properties: [] }), name: 'Deep work', filter: { field: 'title', op: 'contains', value: 'x' } };
+  const opened: ViewDraft = {
+    ...draftOf(undefined, { properties: [] }),
+    name: 'Deep work',
+    filter: { field: 'title', op: 'contains', value: 'x' },
+  };
   it('[UI-21] only the settings changed since the editor opened, compared by value', () => {
     expect(changedFields(opened, { ...opened })).toEqual({});
-    expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'y' } })).toEqual({ filter: { field: 'title', op: 'contains', value: 'y' } });
-    expect(changedFields(opened, { ...opened, name: 'Focus', chip_props: ['priority'] })).toEqual({ name: 'Focus', chip_props: ['priority'] });
+    expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'y' } })).toEqual({
+      filter: { field: 'title', op: 'contains', value: 'y' },
+    });
+    expect(changedFields(opened, { ...opened, name: 'Focus', chip_props: ['priority'] })).toEqual({
+      name: 'Focus',
+      chip_props: ['priority'],
+    });
     expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'x' } })).toEqual({}); // a new object, the same value
   });
-  it('[UI-21] only what the person changed: what saving repairs is core\'s, at the write (`updateView`, Q74)', () => {
+  it("[UI-21] only what the person changed: what saving repairs is core's, at the write (`updateView`, Q74)", () => {
     expect(changedFields(opened, { ...opened, name: 'Focus' })).toEqual({ name: 'Focus' });
   });
   it('[UI-21] the session keeps the draft it opened with', () => {
@@ -247,7 +327,13 @@ describe('what Save of an existing view sends (ADR 126)', () => {
 });
 
 describe('[DROP-08] what Save may store', () => {
-  const check = (blocking: boolean): RuleCheck => ({ inferred: [], alreadyMatches: false, problems: blocking ? ['A new task: …'] : [], blocking, status: blocking ? { tone: 'blocking', text: 'A new task: …' } : { tone: 'ok', text: '' } });
+  const check = (blocking: boolean): RuleCheck => ({
+    inferred: [],
+    alreadyMatches: false,
+    problems: blocking ? ['A new task: …'] : [],
+    blocking,
+    status: blocking ? { tone: 'blocking', text: 'A new task: …' } : { tone: 'ok', text: '' },
+  });
 
   it('[DROP-08] a named draft that reads, whose rules work, may be saved', () => {
     expect(canSave(open(), check(false))).toBe(true);
@@ -276,7 +362,15 @@ describe('[DROP-08] what Save may store', () => {
 
 describe('[UI-21] the preview’s count', () => {
   it('[UI-21] [UI-43] “more” counts the matches not listed; a dimmed context row isn’t one', () => {
-    const row = (id: string, context: boolean) => ({ kind: 'task' as const, key: id, id, title: id, depth: 0, context, meta: '' });
+    const row = (id: string, context: boolean) => ({
+      kind: 'task' as const,
+      key: id,
+      id,
+      title: id,
+      depth: 0,
+      context,
+      meta: '',
+    });
     expect(previewMore({ count: 14, rows: [row('a', true), row('b', false), row('c', false)] })).toBe(12);
     expect(previewMore({ count: 3, rows: [{ kind: 'heading', key: 'h:P1', title: 'P1' }, row('b', false)] })).toBe(2); // a heading is no task
     expect(previewMore({ count: 2, rows: [row('b', false), row('c', false)] })).toBe(0);

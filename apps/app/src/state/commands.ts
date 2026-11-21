@@ -3,8 +3,30 @@
 // [CMD-51]), a form's (ADR 053).
 import type { PropId } from '@cinnabar/filter';
 import {
-  EXPORT_DONE, exportFileName, isLiveTask, listGroupingOf, loadSchema, NOTHING_LOADED, repeatSelected, selectionInInbox, toastFor, toastWordsFor, viewBranch,
-  type ArgsFor, type ArgsOf, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type DrawnRow, type Schema, type UiActions, type UndoStack, type View,
+  EXPORT_DONE,
+  exportFileName,
+  isLiveTask,
+  listGroupingOf,
+  loadSchema,
+  NOTHING_LOADED,
+  repeatSelected,
+  selectionInInbox,
+  toastFor,
+  toastWordsFor,
+  viewBranch,
+  type ArgsFor,
+  type ArgsOf,
+  type CommandId,
+  type CommandContext,
+  type CommandEvent,
+  type CommandRegistry,
+  type CoreContext,
+  type DeviceActions,
+  type DrawnRow,
+  type Schema,
+  type UiActions,
+  type UndoStack,
+  type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
@@ -13,7 +35,15 @@ import type { ChangeTracker } from '../changes';
 import { keyTurn, type FieldKeyAhead } from '../escape';
 import { heldStepOf } from './held';
 import { shownScreen } from './phone-stack';
-import { commandJob, type CommandJob, type Created, type JobRun, type RunHow, type RunRest, type Runner } from '../runner';
+import {
+  commandJob,
+  type CommandJob,
+  type Created,
+  type JobRun,
+  type RunHow,
+  type RunRest,
+  type Runner,
+} from '../runner';
 import { listFirst, screenTakes } from '../screen-keys';
 import type { Saved } from '../download';
 import { onRows, pinTarget, type Target } from '../target';
@@ -26,8 +56,11 @@ import type { Watched } from './linger';
  * copy is reused only while no change has come since that refresh (a counter, §4 rule 5); otherwise,
  * as when a property was renamed on another device and its refresh waits behind this job, it is loaded.
  */
-export const currentSchema = (changes: Pick<ChangeTracker, 'upToDate'>, cached: Schema | null, load: () => Promise<Schema>): Promise<Schema> =>
-  (changes.upToDate() && cached ? Promise.resolve(cached) : load());
+export const currentSchema = (
+  changes: Pick<ChangeTracker, 'upToDate'>,
+  cached: Schema | null,
+  load: () => Promise<Schema>,
+): Promise<Schema> => (changes.upToDate() && cached ? Promise.resolve(cached) : load());
 
 export interface CommandDeps {
   state: AppState;
@@ -53,7 +86,10 @@ export interface CommandDeps {
    * [CMD-28] B-58: types a character, or acts by a key (B-95), in the field a key before it opened, once it has the focus
    * (`type-ahead.ts`); a key's dispatch goes through `within`, the runner's, so what it queues runs in its turn (B-160).
    */
-  typeAhead: (what: { text: string } | { press: FieldKeyAhead }, within: (dispatch: () => void) => Promise<void>) => Promise<void>;
+  typeAhead: (
+    what: { text: string } | { press: FieldKeyAhead },
+    within: (dispatch: () => void) => Promise<void>,
+  ) => Promise<void>;
   /** [CMD-50] Whether the side pane shows something. */
   paneShown: () => boolean;
   /** [CMD-51] Closes the screen in the list's place. */
@@ -94,9 +130,9 @@ export interface CommandsAbove {
 
 type Above = () => CommandsAbove;
 
-
 /** [UI-85] The view's list is the screen shown with nothing over it: the phone's pane is a screen over the list, the desktop's is beside it (review F3 of da621b1). */
-const listShown = (state: Pick<AppState, 'phone'>, shown: string, paneShown: () => boolean): boolean => shown === 'list' && !(state.phone && paneShown());
+const listShown = (state: Pick<AppState, 'phone'>, shown: string, paneShown: () => boolean): boolean =>
+  shown === 'list' && !(state.phone && paneShown());
 
 /** What a command acts on (ADR 055), and the context it gets from that target only. */
 function targets(d: CommandDeps, above: Above) {
@@ -105,7 +141,17 @@ function targets(d: CommandDeps, above: Above) {
    * What a command would act on now: called when a job is queued, or by a key at its turn (ADR 055). [UI-83] On the
    * phone's views screen, as under a screen, no selection or row: the list isn't shown (`shownScreen`, R-253).
    */
-  const now = (): Target => pinTarget({ screen: shownScreen(state, d.paneShown), selection: state.selection, activeId: state.activeId, trash: state.trash }, d.view.value, d.listRows.value);
+  const now = (): Target =>
+    pinTarget(
+      {
+        screen: shownScreen(state, d.paneShown),
+        selection: state.selection,
+        activeId: state.activeId,
+        trash: state.trash,
+      },
+      d.view.value,
+      d.listRows.value,
+    );
   /** The target of something that belongs to these rows (row keys or task ids). */
   const on = (keys: readonly string[]): Target => onRows(now(), keys, taskOfKey);
   const isEditing = () => state.editingId !== null || d.textFocused();
@@ -137,7 +183,11 @@ function targets(d: CommandDeps, above: Above) {
       ...(inbox === undefined ? {} : { inboxSelected: inbox }),
       ...groupedIn(t.view, d.schema.value), // [CMD-55] R-505
       ...heldStepIn(t.selection), // [CMD-61] the held row's step: *Undo completion* takes it back
-      repeatSelected: repeatSelected(t.selection, (id) => state.rows.get(id), (id) => d.schema.value !== null && isLiveTask(d.schema.value, id)), // [UI-103] the series, while live // [CMD-58] from the rows loaded, as the Inbox's
+      repeatSelected: repeatSelected(
+        t.selection,
+        (id) => state.rows.get(id),
+        (id) => d.schema.value !== null && isLiveTask(d.schema.value, id),
+      ), // [UI-103] the series, while live // [CMD-58] from the rows loaded, as the Inbox's
       listShown: listShown(state, shown, d.paneShown), // [UI-85]
       syncing: state.sync.relay !== null, // [UI-23]
       syncPaused: state.sync.paused, // [UI-78]
@@ -172,11 +222,17 @@ function madeShown(d: CommandDeps, above: Above) {
 
   /** After a task or view was created: open the view, or show and select the task (not one typed in the entry row, [CMD-27]). */
   async function showCreated(created: Created, fromEntry: boolean) {
-    switch (created.kind) { // R-140: by what the event says was made, not by whether the loaded views hold it yet
-      case 'view': return d.openView(created.id); // a new or pinned view
-      case 'task': return showTask(created, fromEntry);
-      case 'group': return undefined; // [VIEW-05] B-39: the pin that follows opens its view
-      default: return created satisfies never; // a new kind of thing made doesn't compile until it has its case
+    switch (
+      created.kind // R-140: by what the event says was made, not by whether the loaded views hold it yet
+    ) {
+      case 'view':
+        return d.openView(created.id); // a new or pinned view
+      case 'task':
+        return showTask(created, fromEntry);
+      case 'group':
+        return undefined; // [VIEW-05] B-39: the pin that follows opens its view
+      default:
+        return created satisfies never; // a new kind of thing made doesn't compile until it has its case
     }
   }
   async function showTask(created: Extract<CommandEvent, { type: 'created'; kind: 'task' }>, fromEntry: boolean) {
@@ -228,7 +284,8 @@ function running(d: CommandDeps, context: (t: Target) => CommandContext, above: 
       const before = d.undo.version; // not nextUndo: two commands in a row can share a label
       const events = await d.registry.run(id, context(target), ...([args] as ArgsOf<K>)); // `how.args` is typed by `RunHow<K>`, which TypeScript can't relate to `ArgsOf<K>`
       showEvents(events);
-      if (watched?.ids.length && state.viewId === viewBefore && d.undo.version !== before) await d.lingering.lingerIfLeft(watched, events); // [UI-46] [CMD-33] [CMD-61]
+      if (watched?.ids.length && state.viewId === viewBefore && d.undo.version !== before)
+        await d.lingering.lingerIfLeft(watched, events); // [UI-46] [CMD-33] [CMD-61]
       const created = createdOf(events);
       if (created?.kind === 'task' && how.entry) above().followCreated(created.id, how.entry); // [CMD-29] before the refresh draws the new row
       await d.changes.catchUp(); // ADR 057: the command's own write was signalled before it resolved
@@ -253,14 +310,20 @@ function endModeIfActed(d: Pick<CommandDeps, 'undo' | 'stopSelecting'>, target: 
 }
 
 /** What a command's events say it made, if anything. */
-const createdOf = (events: readonly CommandEvent[]): Created | undefined => events.find((e): e is Created => e.type === 'created');
+const createdOf = (events: readonly CommandEvent[]): Created | undefined =>
+  events.find((e): e is Created => e.type === 'created');
 
 /** [CMD-55] R-505: whether the open list draws group headings, its view's grouping as core reads it; absent without a view. */
 const groupedIn = (view: View | undefined, schema: Schema | null): { grouped?: boolean } =>
-  (view && schema ? { grouped: listGroupingOf(view, schema.filter) !== undefined } : {});
+  view && schema ? { grouped: listGroupingOf(view, schema.filter) !== undefined } : {};
 
 /** [CMD-28] A key press queued, resolved to a command at its turn; characters typed ahead for a field wait theirs. */
-function keyRunning(d: CommandDeps, above: Above, t: Pick<ReturnType<typeof targets>, 'now' | 'context'>, runNow: JobRun) {
+function keyRunning(
+  d: CommandDeps,
+  above: Above,
+  t: Pick<ReturnType<typeof targets>, 'now' | 'context'>,
+  runNow: JobRun,
+) {
   const { state } = d;
   const { now, context } = t;
   let typedWaiting = 0; // characters typed ahead, still waiting their turn (a field's, or shortcuts if none opens)
@@ -280,14 +343,26 @@ function keyRunning(d: CommandDeps, above: Above, t: Pick<ReturnType<typeof targ
     return d.enqueue(() => {
       if (text !== undefined) typedWaiting--;
       if (!afterTyped) burstDropped = false; // a burst starts
-      const turn = keyTurn(state, d.closeScreen, { keys, quickAtPress, quickNow: above().quickFocus(), afterTyped, afterDropped: burstDropped, ...o, ...(text === undefined ? {} : { text }) });
+      const turn = keyTurn(state, d.closeScreen, {
+        keys,
+        quickAtPress,
+        quickNow: above().quickFocus(),
+        afterTyped,
+        afterDropped: burstDropped,
+        ...o,
+        ...(text === undefined ? {} : { text }),
+      });
       if (turn === 'drop') {
         if (afterTyped) burstDropped = true;
         return undefined;
       }
       if (turn !== 'run') return d.typeAhead('type' in turn ? { text: turn.type } : turn, d.within); // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
-      const command = d.registry.commandForKeys(keys, context(target), screenTakes(shownScreen(state, d.paneShown), keys)); // [CMD-51] [UI-83]
+      const command = d.registry.commandForKeys(
+        keys,
+        context(target),
+        screenTakes(shownScreen(state, d.paneShown), keys),
+      ); // [CMD-51] [UI-83]
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;
     }, `Key ${keys}`);
   }
@@ -297,14 +372,27 @@ function keyRunning(d: CommandDeps, above: Above, t: Pick<ReturnType<typeof targ
 /** A command and what follows it in one job, for a form (ADR 053). */
 function formRunning(d: CommandDeps, now: () => Target, runNow: JobRun) {
   /** `runThen`'s command and what follows it, inside the current job: for a form that decides its arguments at its turn (R-147). */
-  const runThenNow = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
-    commandJob({ ...o, run: () => runNow(id, { args, target, rethrow: o.field !== undefined }), problem: (e) => d.problemOf(e, id) })();
+  const runThenNow = <K extends CommandId>(
+    id: K,
+    args: ArgsFor<K>,
+    o: Omit<CommandJob, 'run' | 'problem'>,
+    target = now(),
+  ): Promise<void> =>
+    commandJob({
+      ...o,
+      run: () => runNow(id, { args, target, rethrow: o.field !== undefined }),
+      problem: (e) => d.problemOf(e, id),
+    })();
   /**
    * ADR 053: a command and what follows it (`after`, on success) in one job, so no key runs between
    * them. With `field`, a form shows the command's error under its field (null when it ran), not a toast.
    */
-  const runThen = <K extends CommandId>(id: K, args: ArgsFor<K>, o: Omit<CommandJob, 'run' | 'problem'>, target = now()): Promise<void> =>
-    d.enqueue(() => runThenNow(id, args, o, target), id);
+  const runThen = <K extends CommandId>(
+    id: K,
+    args: ArgsFor<K>,
+    o: Omit<CommandJob, 'run' | 'problem'>,
+    target = now(),
+  ): Promise<void> => d.enqueue(() => runThenNow(id, args, o, target), id);
   return { runThen, runThenNow };
 }
 
@@ -345,5 +433,21 @@ export function createCommands(d: CommandDeps) {
   const commandsOn = (t: Target) => d.registry.available(context(t)).map((c) => c.id);
   /** [UI-57] [VIEW-17] The view commands available for the open view, nothing selected: the sidebar's menu (on the desktop) and the view's notice offer these. */
   const viewCommands = () => commandsOn({ ...now(), selection: [] });
-  return { now, on, context, run, runKey, typingAhead, runNow, runNowCreated, runThen, runThenNow, idle, answerAsk, connect, viewCommands, commandsOn };
+  return {
+    now,
+    on,
+    context,
+    run,
+    runKey,
+    typingAhead,
+    runNow,
+    runNowCreated,
+    runThen,
+    runThenNow,
+    idle,
+    answerAsk,
+    connect,
+    viewCommands,
+    commandsOn,
+  };
 }

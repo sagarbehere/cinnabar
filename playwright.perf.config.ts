@@ -16,5 +16,7 @@ export default defineConfig({
   globalSetup: './tests/setup/run-folder.ts',
   reporter: [['list']],
   use: { ...base.use, trace: 'off' },
-  projects: (base.projects ?? []).filter((p) => p.name === 'chromium' || p.name === 'webkit').map((p) => ({ ...p, use: { ...p.use, trace: 'off' } })),
+  projects: (base.projects ?? [])
+    .filter((p) => p.name === 'chromium' || p.name === 'webkit')
+    .map((p) => ({ ...p, use: { ...p.use, trace: 'off' } })),
 });

@@ -4,21 +4,36 @@ import { ABOVE_THE_SCREEN, closeAboveScreen, SCREEN_OVERLAY, typingOverlayOpen, 
 
 /** Nothing open over the list: the Inbox, one task selected. */
 const nothingOpen = (): KeyTurnState => ({
-  screen: 'list', editor: null, eraseAsk: false, textSizePanel: false, repeatBuilder: null, sync: { dialog: null, addDevice: null, removeAsk: false, relay: null }, ask: null, picker: null, editingId: null, entry: null,
-  detailOpen: false, helpPane: null, quick: null, selecting: false, selection: ['a'], anchor: 'a',
+  screen: 'list',
+  editor: null,
+  eraseAsk: false,
+  textSizePanel: false,
+  repeatBuilder: null,
+  sync: { dialog: null, addDevice: null, removeAsk: false, relay: null },
+  ask: null,
+  picker: null,
+  editingId: null,
+  entry: null,
+  detailOpen: false,
+  helpPane: null,
+  quick: null,
+  selecting: false,
+  selection: ['a'],
+  anchor: 'a',
 });
 
 /** How each overlay is open in the state, as the store opens it. A new overlay fails until it has one. */
 const OPENERS: Record<string, (s: KeyTurnState) => void> = {
-  'discard question': (s) => void (s.screen = 'editor', s.editor = { leaving: { kind: 'view', id: 'v' } }),
-  'erase question': (s) => void (s.screen = 'settings', s.eraseAsk = true),
-  'remove-sync question': (s) => void (s.screen = 'settings', s.sync.removeAsk = true),
-  'add a device': (s) => void (s.screen = 'settings', s.sync.relay = 'wss://relay.example', s.sync.addDevice = 'warning'), // drawn only while syncing
-  'sync dialog': (s) => void (s.screen = 'settings', s.sync.dialog = { page: 'choose', tasks: 0, error: null }),
-  'text size panel': (s) => void (s.screen = 'settings', s.textSizePanel = true),
+  'discard question': (s) => void ((s.screen = 'editor'), (s.editor = { leaving: { kind: 'view', id: 'v' } })),
+  'erase question': (s) => void ((s.screen = 'settings'), (s.eraseAsk = true)),
+  'remove-sync question': (s) => void ((s.screen = 'settings'), (s.sync.removeAsk = true)),
+  'add a device': (s) =>
+    void ((s.screen = 'settings'), (s.sync.relay = 'wss://relay.example'), (s.sync.addDevice = 'warning')), // drawn only while syncing
+  'sync dialog': (s) => void ((s.screen = 'settings'), (s.sync.dialog = { page: 'choose', tasks: 0, error: null })),
+  'text size panel': (s) => void ((s.screen = 'settings'), (s.textSizePanel = true)),
   question: (s) => void (s.ask = { tasks: 2 }),
   'repeat builder': (s) => void (s.repeatBuilder = { target: { selection: ['a'] }, subjects: [] }), // [UI-102] in the picker's place
-  picker: (s) => void (s.screen = 'settings', s.picker = { kind: 'palette' }),
+  picker: (s) => void ((s.screen = 'settings'), (s.picker = { kind: 'palette' })),
   screen: (s) => void (s.screen = 'settings'),
   'row editor': (s) => void (s.editingId = 'a'),
   'entry row': (s) => void (s.entry = { parent: null }),
@@ -36,7 +51,7 @@ const opened = (name: string): KeyTurnState => {
 };
 
 describe('the overlays over the list ([CMD-28], R-146)', () => {
-  it('[CMD-28] a dialog\'s held keys go to the dialog: App.vue holds them below its own layer', () => {
+  it("[CMD-28] a dialog's held keys go to the dialog: App.vue holds them below its own layer", () => {
     expect(OVERLAYS.filter((o) => o.holds === 'dialog').map((o) => o.name)).toEqual([]);
   });
 
@@ -52,22 +67,28 @@ describe('the overlays over the list ([CMD-28], R-146)', () => {
     expect(OVERLAYS.map((o) => o.name).filter((n) => !(n in OPENERS))).toEqual([]);
   });
 
-  it.each(OVERLAYS.map((o) => [o.name, o] as const))('[CMD-28] %s: a queued key typed before it opened is dropped, typed into it or run, as it says; a queued Esc closes it, not what is behind it', (_, overlay) => {
-    const s = opened(overlay.name);
-    expect(overlay.isOpen(s)).toBe(true);
-    const before = JSON.stringify(s);
-    expect(keyTurn(s, () => undefined, { keys: 'N', afterDropped: false, quickAtPress: 0, quickNow: 0 })).toBe(overlay.takesTyped ? 'drop' : 'run');
-    // B-58: the character it types goes into a field that opened since; a question drops it
-    expect(keyTurn(s, () => undefined, { keys: 'N', text: 'n', afterDropped: false, quickAtPress: 0, quickNow: 0 })).toEqual(!overlay.takesTyped ? 'run' : overlay.field ? { type: 'n' } : 'drop');
-    expect(JSON.stringify(s)).toBe(before); // a dropped key changes nothing
+  it.each(OVERLAYS.map((o) => [o.name, o] as const))(
+    '[CMD-28] %s: a queued key typed before it opened is dropped, typed into it or run, as it says; a queued Esc closes it, not what is behind it',
+    (_, overlay) => {
+      const s = opened(overlay.name);
+      expect(overlay.isOpen(s)).toBe(true);
+      const before = JSON.stringify(s);
+      expect(keyTurn(s, () => undefined, { keys: 'N', afterDropped: false, quickAtPress: 0, quickNow: 0 })).toBe(
+        overlay.takesTyped ? 'drop' : 'run',
+      );
+      // B-58: the character it types goes into a field that opened since; a question drops it
+      expect(
+        keyTurn(s, () => undefined, { keys: 'N', text: 'n', afterDropped: false, quickAtPress: 0, quickNow: 0 }),
+      ).toEqual(!overlay.takesTyped ? 'run' : overlay.field ? { type: 'n' } : 'drop');
+      expect(JSON.stringify(s)).toBe(before); // a dropped key changes nothing
 
-    const closed: string[] = [];
-    closeInnermost(s, () => (closed.push('screen'), (s.screen = 'list'))); // as `closeScreen` does
-    expect(overlay.isOpen(s)).toBe(false);
-    expect(closed).toEqual(overlay.name === 'screen' ? ['screen'] : []); // the screen behind a question or a picker stays
-    expect(s.selection).toEqual(overlay.name === 'selection mode' ? [] : ['a']); // [UI-85] leaving the mode empties it
-  });
-
+      const closed: string[] = [];
+      closeInnermost(s, () => (closed.push('screen'), (s.screen = 'list'))); // as `closeScreen` does
+      expect(overlay.isOpen(s)).toBe(false);
+      expect(closed).toEqual(overlay.name === 'screen' ? ['screen'] : []); // the screen behind a question or a picker stays
+      expect(s.selection).toEqual(overlay.name === 'selection mode' ? [] : ['a']); // [UI-85] leaving the mode empties it
+    },
+  );
 });
 
 describe('the repeat builder in Esc’s order (ADR 204 decision 14)', () => {
@@ -86,7 +107,10 @@ describe('the repeat builder in Esc’s order (ADR 204 decision 14)', () => {
     for (const o of ABOVE_THE_SCREEN) {
       const s = opened(o.name);
       closeAboveScreen(s, () => undefined);
-      expect(ABOVE_THE_SCREEN.filter((a) => a.isOpen(s)).map((a) => a.name), o.name).toEqual([]);
+      expect(
+        ABOVE_THE_SCREEN.filter((a) => a.isOpen(s)).map((a) => a.name),
+        o.name,
+      ).toEqual([]);
     }
     const list = { ...opened('entry row'), editingId: 'a', detailOpen: true };
     closeAboveScreen(list, () => undefined);

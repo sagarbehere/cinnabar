@@ -24,8 +24,13 @@ export function completeSubtasksQuestion(choice: CompletionChoice): SubtasksQues
   const subtasks = plural(choice.openSubtasks.length, 'open subtask', 'open subtasks');
   const asked = { title: 'Complete subtasks?', all: 'Complete all' };
   const [one, ...others] = choice.tasks;
-  if (one && !others.length) return { ...asked, message: `Complete ${quotedTitle(one.title)} and its ${subtasks}?`, only: 'Only this one' };
-  return { ...asked, message: `Complete ${plural(choice.tasks.length, 'task', 'tasks')} and their ${subtasks}?`, only: 'Only these' };
+  if (one && !others.length)
+    return { ...asked, message: `Complete ${quotedTitle(one.title)} and its ${subtasks}?`, only: 'Only this one' };
+  return {
+    ...asked,
+    message: `Complete ${plural(choice.tasks.length, 'task', 'tasks')} and their ${subtasks}?`,
+    only: 'Only these',
+  };
 }
 
 /** [UI-50] [UI-51] Deleting several selected tasks: "Delete 3 tasks". */
@@ -41,7 +46,8 @@ export const reopensAll = (tasks: readonly { status: string }[]): boolean => !ta
 export const completeVerb = (allDone: boolean): 'Complete' | 'Reopen' => (allDone ? 'Reopen' : 'Complete');
 
 /** [UI-51] The bulk pane's Complete button: "Complete 3 tasks", or "Reopen 3 tasks" when all are done. */
-export const completeTasksTitle = (tasks: number, allDone: boolean): string => `${completeVerb(allDone)} ${plural(tasks, 'task', 'tasks')}`;
+export const completeTasksTitle = (tasks: number, allDone: boolean): string =>
+  `${completeVerb(allDone)} ${plural(tasks, 'task', 'tasks')}`;
 
 /**
  * [CMD-33] [DATA-58] What a step completed, as its words name it: the completions of the tasks asked for (`selection`),
@@ -57,7 +63,11 @@ export function completedBy(set: ChangeSet, selection: readonly string[]): { ask
  * [CMD-33] [UI-104] "Completed “Plan trip”", "… and 4 subtasks", "Completed 3 tasks": what a completion's label says and
  * its toast starts with (R-417); a title not known reads "a task".
  */
-export function completedText(asked: readonly { id: string }[], others: number, titleOf: (id: string) => string | undefined): string {
+export function completedText(
+  asked: readonly { id: string }[],
+  others: number,
+  titleOf: (id: string) => string | undefined,
+): string {
   const [only] = asked;
   if (!only || asked.length !== 1) return `Completed ${plural(asked.length, 'task', 'tasks')}`;
   const title = titleOf(only.id);

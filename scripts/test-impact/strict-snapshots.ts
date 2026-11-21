@@ -25,7 +25,10 @@ export function vueImports(path: string, text: string): string[] {
   const dir = path.slice(0, path.lastIndexOf('/'));
   return [...text.matchAll(/from\s+['"]([^'"]+\.vue)['"]/g)].map((m) => {
     const spec = m[1] as string;
-    if (!spec.startsWith('.')) throw new Error(`strict snapshots: ${path} imports ${spec}, which isn't a relative path; follow it here (ADR 103)`);
+    if (!spec.startsWith('.'))
+      throw new Error(
+        `strict snapshots: ${path} imports ${spec}, which isn't a relative path; follow it here (ADR 103)`,
+      );
     return normalize(`${dir}/${spec}`);
   });
 }
@@ -67,7 +70,10 @@ export function componentsNoStoryDraws(files: ReadonlyMap<string, string>): stri
 
 /** A story file's Histoire id: `packages/ui/src/stories/ViewEditor.story.vue` → `src-stories-vieweditor-story-vue`. */
 export function storyId(path: string): string {
-  return path.replace(/^packages\/ui\//, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return path
+    .replace(/^packages\/ui\//, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-');
 }
 
 const COMPONENTS = 'packages/ui/src/components';
@@ -81,7 +87,11 @@ export const changedComponents = (paths: readonly string[]): string[] => paths.f
 export function storyAndComponentFiles(repo: string): Map<string, string> {
   // The stories as paths.ts names them (STORIES), within ui: the one package with stories (R-167).
   const globs = [`${COMPONENTS}/**/*.vue`, ...STORIES.map((g) => `packages/ui/${g}`)];
-  return new Map(readSources(repo, globs).filter((f) => f.path.endsWith('.vue')).map((f) => [f.path, f.content]));
+  return new Map(
+    readSources(repo, globs)
+      .filter((f) => f.path.endsWith('.vue'))
+      .map((f) => [f.path, f.content]),
+  );
 }
 
 /** ADR 103: the Histoire ids of the stories in `repo` to compare strictly when `paths` changed: those rendering a changed component. */
@@ -101,7 +111,10 @@ export const strictBase = (since: string | null, parent: string | null, sha: str
 
 /** [D159] The base for `sha` in `repo`, from this machine's run log. */
 export function strictBaseIn(repo: string, sha: string): string {
-  const { since } = fullRunPlanFor(sha, passedFullRuns(readRuns()), { isAncestor: (a) => isAncestor(a, sha, repo), pathsSince: (a) => changedPaths(a, sha, repo).map((c) => c.path) });
+  const { since } = fullRunPlanFor(sha, passedFullRuns(readRuns()), {
+    isAncestor: (a) => isAncestor(a, sha, repo),
+    pathsSince: (a) => changedPaths(a, sha, repo).map((c) => c.path),
+  });
   return strictBase(since, commitExists(`${sha}^`, repo) ? `${sha}^` : null, sha);
 }
 
@@ -112,7 +125,9 @@ export function strictBaseIn(repo: string, sha: string): string {
  */
 export function strictStories(repo: string): string[] {
   const head = git(['rev-parse', 'HEAD'], { cwd: repo });
-  const paths = new Set([...changesAgainstUpstream(repo), ...changedPaths(strictBaseIn(repo, head), head, repo)].map((c) => c.path));
+  const paths = new Set(
+    [...changesAgainstUpstream(repo), ...changedPaths(strictBaseIn(repo, head), head, repo)].map((c) => c.path),
+  );
   return strictStoriesFor([...paths], repo);
 }
 
@@ -123,7 +138,10 @@ export function strictStories(repo: string): string[] {
  * comparison it kept them stale (pattern K). `--update-snapshots=all` would rewrite noise as well
  * (measured: 5 of 97 pictures on an unchanged tree). `changedStories` is asked only when updating.
  */
-export function visualRun(argv: readonly string[], changedStories: () => string[]): { args: string[]; env: Record<string, string> } {
+export function visualRun(
+  argv: readonly string[],
+  changedStories: () => string[],
+): { args: string[]; env: Record<string, string> } {
   if (!argv.includes('--update')) return { args: [], env: {} };
   return { args: ['--update-snapshots'], env: { [STRICT_STORIES_ENV]: changedStories().join(',') } };
 }

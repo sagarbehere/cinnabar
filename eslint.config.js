@@ -15,13 +15,25 @@ const PLATFORM_IMPORTS = {
 };
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/dist-e2e/**', '**/target/**', 'docs/**', 'packages/*/src/generated/*.js'] },
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/dist-e2e/**',
+      '**/target/**',
+      'docs/**',
+      'packages/*/src/generated/*.js',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
   {
     files: ['**/*.vue'],
-    languageOptions: { parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.vue'] }, globals: globals.browser },
+    languageOptions: {
+      parserOptions: { parser: tseslint.parser, extraFileExtensions: ['.vue'] },
+      globals: globals.browser,
+    },
     rules: {
       'vue/multi-word-component-names': 'off',
       'vue/attributes-order': 'off',
@@ -35,7 +47,10 @@ export default tseslint.config(
       // twice; 67 such pairs in 40 files). Without prefer-inline the rule never compares `import type` with a value import.
       'import-x/no-duplicates': ['error', { 'prefer-inline': true }],
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }], // its fix agrees with the rule above
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
       // ADR 138 (review F3, F10 of 240f63db): a method signature's parameters are checked both ways, which let an untyped
       // run(command: string, args: unknown) accept a typed one; a property's are checked one way (the owner, 2026-10-18).
       '@typescript-eslint/method-signature-style': ['error', 'property'],
@@ -47,11 +62,25 @@ export default tseslint.config(
   },
   {
     // Tests and test support (`TEST_CODE`, ADR 123) may use the root devDependencies (vitest, fast-check, better-sqlite3).
-    files: [...TEST_CODE, ...TEST_FILES, 'scripts/**', '**/vite.config.ts', '**/histoire.config.ts', '**/playwright.config.ts'],
+    files: [
+      ...TEST_CODE,
+      ...TEST_FILES,
+      'scripts/**',
+      '**/vite.config.ts',
+      '**/histoire.config.ts',
+      '**/playwright.config.ts',
+    ],
     rules: {
       'import-x/no-extraneous-dependencies': [
         'error',
-        { devDependencies: true, packageDir: [import.meta.dirname, ...['filter', 'storage', 'core', 'ui'].map((p) => `${import.meta.dirname}/packages/${p}`), `${import.meta.dirname}/apps/app`] },
+        {
+          devDependencies: true,
+          packageDir: [
+            import.meta.dirname,
+            ...['filter', 'storage', 'core', 'ui'].map((p) => `${import.meta.dirname}/packages/${p}`),
+            `${import.meta.dirname}/apps/app`,
+          ],
+        },
       ],
     },
   },
@@ -65,13 +94,29 @@ export default tseslint.config(
     files: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'],
     ignores: ['packages/ui/src/logic/format.ts', ...TEST_FILES],
     rules: {
-      'no-restricted-imports': ['error', { paths: [{ name: '@cinnabar/core', importNames: ['formatTime', 'formatInstantTime'], message: 'Show a time through ui’s format.ts (formatTimeOfDay, formatDayDateTime), R-390.' }] }],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@cinnabar/core',
+              importNames: ['formatTime', 'formatInstantTime'],
+              message: 'Show a time through ui’s format.ts (formatTimeOfDay, formatDayDateTime), R-390.',
+            },
+          ],
+        },
+      ],
     },
   },
   {
     // ADR 159: the store builds each module after everything it calls; a lambda reaching one built later is refused.
     files: ['apps/app/src/store.ts', 'apps/app/src/store-*.ts'],
-    rules: { '@typescript-eslint/no-use-before-define': ['error', { variables: true, functions: false, classes: true, typedefs: false }] },
+    rules: {
+      '@typescript-eslint/no-use-before-define': [
+        'error',
+        { variables: true, functions: false, classes: true, typedefs: false },
+      ],
+    },
   },
   // ADR 215: Prettier lays the code out, so the rules about layout are off (last, so nothing turns them back on).
   prettier,

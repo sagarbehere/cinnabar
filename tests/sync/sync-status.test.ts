@@ -60,7 +60,8 @@ describe('the sync status of a real replica', () => {
     await coreOn(opened.adapter, { device: 'relay' }).task({ title: 'Sent to the relay' });
     const deadline = Date.now() + WAIT_MS;
     while ((sinceOf(seen.at(-1)) ?? 0) < edited) {
-      if (Date.now() > deadline) throw new Error(`no newer synced status within ${WAIT_MS} ms: ${JSON.stringify(seen)}`);
+      if (Date.now() > deadline)
+        throw new Error(`no newer synced status within ${WAIT_MS} ms: ${JSON.stringify(seen)}`);
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     }
     const gone = Date.now();
@@ -84,7 +85,13 @@ describe('the sync status of a real replica', () => {
   it('[UI-78] a change made while the connection is closed stays here, and reaches another device once it reopens (ADR 145)', async () => {
     relay = await startTestRelay();
     const { opened: paused, reaches } = await watched('paused');
-    other = await openEvoluNode({ appName: 'status-other', dir: tmpdir(), memoryOnly: true, isolated: true, mnemonic: paused.mnemonic });
+    other = await openEvoluNode({
+      appName: 'status-other',
+      dir: tmpdir(),
+      memoryOnly: true,
+      isolated: true,
+      mnemonic: paused.mnemonic,
+    });
     other.syncThrough(relay.url);
     const stop = paused.syncThrough(relay.url);
     await reaches('synced');
@@ -105,7 +112,9 @@ describe('the sync status of a real replica', () => {
 
   it('[UI-76] a relay that refuses the account reads as lost, like one that isn’t there (ADR 142)', async () => {
     refusing = createServer();
-    refusing.on('upgrade', (_request, socket) => socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'));
+    refusing.on('upgrade', (_request, socket) =>
+      socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'),
+    );
     await new Promise<void>((done) => refusing?.listen(0, '127.0.0.1', () => done()));
     const { opened, reaches } = await watched('refused');
     opened.syncThrough(`ws://127.0.0.1:${(refusing.address() as AddressInfo).port}`);

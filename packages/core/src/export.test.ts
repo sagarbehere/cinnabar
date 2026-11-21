@@ -10,7 +10,16 @@ import { setWeekStart } from './operations/settings';
 import { inTx } from './tx';
 import { addTagTx } from './task-tags';
 import { revert } from './undo-rows';
-import { commandContext, addMockProperties, createTestCore, liveTasks, optionId, storedRows, testClock, writtenElsewhere } from './testing';
+import {
+  commandContext,
+  addMockProperties,
+  createTestCore,
+  liveTasks,
+  optionId,
+  storedRows,
+  testClock,
+  writtenElsewhere,
+} from './testing';
 import { seedNewAccount, getView, viewInputOf } from './views';
 import { builtinViewId, taskPropId } from './ids';
 import { maintenance } from './maintenance';
@@ -22,14 +31,20 @@ const NOON = Date.parse(`${FIXTURE_TODAY}T12:00:00.000Z`);
 
 const registry = createDefaultRegistry();
 /** Imports through the `data.import` command, the one write path (ADR 063); resolves to what it reports. */
-async function importText(ctx: CoreContext, text: string, mode: 'empty' | 'merge', undo = new UndoStack()): Promise<ImportResult> {
+async function importText(
+  ctx: CoreContext,
+  text: string,
+  mode: 'empty' | 'merge',
+  undo = new UndoStack(),
+): Promise<ImportResult> {
   const events = await registry.run('data.import', commandContext({ ctx }, { undo }).ctx, { text, mode });
   const imported = events.find((e) => e.type === 'imported');
   if (imported?.type !== 'imported') throw new Error('the import reported nothing');
   return imported;
 }
 /** Imports `file` as the app hands it over: the file's text ([EXP-08], R-74). */
-const importData = (ctx: CoreContext, file: unknown, mode: 'empty' | 'merge', undo = new UndoStack()) => importText(ctx, JSON.stringify(file), mode, undo);
+const importData = (ctx: CoreContext, file: unknown, mode: 'empty' | 'merge', undo = new UndoStack()) =>
+  importText(ctx, JSON.stringify(file), mode, undo);
 const undoOn = (ctx: CoreContext, undo: UndoStack, id: 'edit.undo' | 'edit.redo') =>
   registry.run(id, commandContext({ ctx }, { undo }).ctx, undefined);
 const tasksIn = async (ctx: CoreContext) => (await queryTasks(ctx, await loadSchema(ctx))).map((r) => r.title).sort();
@@ -52,7 +67,16 @@ describe('export and import', () => {
     const t = await populated();
     const file = await exportData(t.ctx);
     expect(file).toMatchObject({ format: EXPORT_FORMAT, version: 1 });
-    expect(Object.keys(file.tables).sort()).toEqual(['property_def', 'setting', 'sidebar_group', 'task', 'task_option', 'task_prop', 'task_tag', 'view']);
+    expect(Object.keys(file.tables).sort()).toEqual([
+      'property_def',
+      'setting',
+      'sidebar_group',
+      'task',
+      'task_option',
+      'task_prop',
+      'task_tag',
+      'view',
+    ]);
     expect(file.tables.task?.map((r) => r.title).sort()).toEqual(['Child', 'Deleted one', 'Project']);
     expect(JSON.parse(JSON.stringify(file))).toEqual(file); // plain JSON
   });
@@ -74,9 +98,13 @@ describe('export and import', () => {
     const s = await target.schema();
     const child = (await queryTasks(target.ctx, s)).find((r) => r.title === 'Child')!;
     expect(child).toMatchObject({ estimate: 45, priority: optionId(s, 'priority', 'P1') });
-    await expect(importData(target.ctx, file, 'empty')).rejects.toThrow('This account already has tasks; use merge instead.');
+    await expect(importData(target.ctx, file, 'empty')).rejects.toThrow(
+      'This account already has tasks; use merge instead.',
+    );
     await expect(importData(target.ctx, { format: 'something-else' }, 'merge')).rejects.toThrow(/isn’t an export/);
-    await expect(importData(createTestCore().ctx, { ...file, format: 'codemastery-todos-export' }, 'empty')).rejects.toThrow(/isn’t an export/); // the name before ADR 029 (ADR 090)
+    await expect(
+      importData(createTestCore().ctx, { ...file, format: 'codemastery-todos-export' }, 'empty'),
+    ).rejects.toThrow(/isn’t an export/); // the name before ADR 029 (ADR 090)
   });
 
   it('[EXP-02] [DATA-35] an import keeps when each task was made; a task row without the time is refused (ADR 090)', async () => {
@@ -93,7 +121,10 @@ describe('export and import', () => {
       return (await queryTasks(target.ctx, await target.schema())).find((r) => r.title === 'Old task')!.created_at;
     };
     expect(await created(file)).toBe(made.created_at);
-    const without = { ...file, tables: { ...file.tables, task: file.tables.task!.map(({ created_at: _, ...r }) => r) } };
+    const without = {
+      ...file,
+      tables: { ...file.tables, task: file.tables.task!.map(({ created_at: _, ...r }) => r) },
+    };
     await expect(created(without)).rejects.toThrow('Task “Old task”: It has no creation time.');
   });
 
@@ -103,7 +134,12 @@ describe('export and import', () => {
     const inbox = builtinViewId(source.ctx, 'inbox');
     const s = await source.schema();
     const view = (await getView(source.ctx, inbox))!;
-    await inTx(source.ctx, (tx) => updateView(tx, source.ctx, s, { id: inbox, view: asChanged({ ...viewInputOf(view, s.filter), name: 'Capture' }) }));
+    await inTx(source.ctx, (tx) =>
+      updateView(tx, source.ctx, s, {
+        id: inbox,
+        view: asChanged({ ...viewInputOf(view, s.filter), name: 'Capture' }),
+      }),
+    );
     await source.task({ title: 'Old task' });
     const file = await exportData(source.ctx);
 
@@ -122,19 +158,25 @@ describe('export and import', () => {
     await seedNewAccount(target.ctx); // a new install's own views, replaced by the file's
     const result = await importData(target.ctx, file, 'empty');
     expect(result.updated).toBe(views);
-    expect(importToastText(result)).toBe(`Imported 2 tasks, ${views} views and ${FIXTURE_PROPERTIES.length} properties`);
+    expect(importToastText(result)).toBe(
+      `Imported 2 tasks, ${views} views and ${FIXTURE_PROPERTIES.length} properties`,
+    );
     // A merge of the same file changes nothing.
     const merge = await importData(target.ctx, file, 'merge');
     expect(importToastText(merge)).toBe(`Merged: 0 added, 0 updated, ${merge.skipped} already up to date`);
     // Kinds with none are left out, except tasks; one of a kind is singular.
     const r = { mode: 'empty' as const, inserted: 0, updated: 0, skipped: 0 };
     expect(importToastText({ ...r, counts: { tasks: 1, views: 0, properties: 0 } })).toBe('Imported 1 task');
-    expect(importToastText({ ...r, counts: { tasks: 0, views: 1, properties: 1 } })).toBe('Imported 0 tasks, 1 view and 1 property');
+    expect(importToastText({ ...r, counts: { tasks: 0, views: 1, properties: 1 } })).toBe(
+      'Imported 0 tasks, 1 view and 1 property',
+    );
   });
 
   it('[EXP-08] text that isn’t JSON is no export: refused in core’s words, and nothing is imported (R-74)', async () => {
     const target = createTestCore();
-    await expect(importText(target.ctx, '{"format": "cinnabar', 'merge')).rejects.toThrow('This isn’t an export from this app (or it’s from a newer version).');
+    await expect(importText(target.ctx, '{"format": "cinnabar', 'merge')).rejects.toThrow(
+      'This isn’t an export from this app (or it’s from a newer version).',
+    );
     expect(await liveTasks(target)).toEqual([]);
   });
 
@@ -143,7 +185,9 @@ describe('export and import', () => {
     const file = await exportData(source.ctx);
     const newer = { ...file, tables: { ...file.tables, task_link: [{ id: 'l1', from_id: 'a', to_id: 'b' }] } };
     const target = createTestCore();
-    await expect(importData(target.ctx, newer, 'empty')).rejects.toThrow('This file was exported by a newer version of Cinnabar (it has tables this version doesn’t know: task_link). Update the app, then import again.');
+    await expect(importData(target.ctx, newer, 'empty')).rejects.toThrow(
+      'This file was exported by a newer version of Cinnabar (it has tables this version doesn’t know: task_link). Update the app, then import again.',
+    );
     expect(await liveTasks(target)).toEqual([]);
   });
 
@@ -151,7 +195,9 @@ describe('export and import', () => {
     const file = await exportData((await populated()).ctx);
     for (const task of [{ id: 't' }, ['not a row'], null]) {
       const target = createTestCore();
-      await expect(importData(target.ctx, { ...file, tables: { ...file.tables, task: task as never } }, 'empty')).rejects.toThrow('This isn’t an export from this app (or it’s from a newer version).');
+      await expect(
+        importData(target.ctx, { ...file, tables: { ...file.tables, task: task as never } }, 'empty'),
+      ).rejects.toThrow('This isn’t an export from this app (or it’s from a newer version).');
       expect(await liveTasks(target)).toEqual([]);
     }
   });
@@ -160,9 +206,14 @@ describe('export and import', () => {
     const source = await populated();
     const file = await exportData(source.ctx);
     const task = file.tables.task![0]!;
-    const newer = { ...file, tables: { ...file.tables, task: [{ ...task, colour: 'red' }, ...file.tables.task!.slice(1)] } };
+    const newer = {
+      ...file,
+      tables: { ...file.tables, task: [{ ...task, colour: 'red' }, ...file.tables.task!.slice(1)] },
+    };
     const target = createTestCore();
-    await expect(importData(target.ctx, newer, 'empty')).rejects.toThrow('This file was exported by a newer version of Cinnabar (it has fields this version doesn’t know: task.colour). Update the app, then import again.');
+    await expect(importData(target.ctx, newer, 'empty')).rejects.toThrow(
+      'This file was exported by a newer version of Cinnabar (it has fields this version doesn’t know: task.colour). Update the app, then import again.',
+    );
     expect(await liveTasks(target)).toEqual([]);
   });
 
@@ -175,7 +226,9 @@ describe('export and import', () => {
     const titles = (await queryTasks(target.ctx, await target.schema())).map((r) => r.title).sort();
     expect(titles).toEqual(['Already here', 'Child', 'Project']);
     expect((await getTask(target.ctx, await target.schema(), mine))!.title).toBe('Already here');
-    expect((await exportData(target.ctx)).tables.task?.map((r) => r.id)).toEqual(expect.arrayContaining(file.tables.task!.map((r) => r.id)));
+    expect((await exportData(target.ctx)).tables.task?.map((r) => r.id)).toEqual(
+      expect.arrayContaining(file.tables.task!.map((r) => r.id)),
+    );
   });
 
   it('[EXP-02] [DATA-40] a file from before multi-select rows (lists in task_prop, no task_option table) is imported, then moved to rows', async () => {
@@ -188,19 +241,41 @@ describe('export and import', () => {
     const file = await exportData(source.ctx);
     // The older file: no task_option table, the list in the task's task_prop row.
     delete (file.tables as Record<string, unknown>).task_option;
-    file.tables.task_prop = [...(file.tables.task_prop ?? []), { id: taskPropId(source.ctx, task, p.id), task_id: task, property_id: p.id, value: JSON.stringify([phone, laptop]), isDeleted: 0 }];
+    file.tables.task_prop = [
+      ...(file.tables.task_prop ?? []),
+      {
+        id: taskPropId(source.ctx, task, p.id),
+        task_id: task,
+        property_id: p.id,
+        value: JSON.stringify([phone, laptop]),
+        isDeleted: 0,
+      },
+    ];
     const target = createTestCore();
     await importData(target.ctx, file, 'empty');
     await maintenance(target.ctx); // as the app runs it after the import's change
     const [row] = await queryTasks(target.ctx, await loadSchema(target.ctx), { ids: [task] });
     expect(row?.context).toEqual([laptop, phone]);
-    expect((await storedRows(target, 'task_option', { task_id: task })).filter((r) => r.isDeleted !== 1).map((r) => r.option_id).sort()).toEqual([laptop, phone].sort());
+    expect(
+      (await storedRows(target, 'task_option', { task_id: task }))
+        .filter((r) => r.isDeleted !== 1)
+        .map((r) => r.option_id)
+        .sort(),
+    ).toEqual([laptop, phone].sort());
     expect((await storedRows(target, 'task_prop', { task_id: task, property_id: p.id }))[0]?.value).toBeNull();
   });
 
   it('[EXP-04] export reads only the local database (works offline)', async () => {
     const t = await populated();
-    const offline = { ...t.ctx, storage: { ...t.storage, onChange: () => { throw new Error('no network'); } } };
+    const offline = {
+      ...t.ctx,
+      storage: {
+        ...t.storage,
+        onChange: () => {
+          throw new Error('no network');
+        },
+      },
+    };
     const file = await exportData(offline);
     expect(file.tables.task?.length).toBe(3);
   });
@@ -216,9 +291,19 @@ describe('export and import', () => {
     await writtenElsewhere(target, 'task', String(project.id), { title: 'Project (renamed later)' });
     const merge = await importData(target.ctx, file, 'merge');
     expect(merge.updated).toBe(0);
-    expect((await getTask(target.ctx, await target.schema(), String(project.id)))!.title).toBe('Project (renamed later)');
+    expect((await getTask(target.ctx, await target.schema(), String(project.id)))!.title).toBe(
+      'Project (renamed later)',
+    );
     // A newer exported row wins over an older local one.
-    const newer = { ...file, tables: { ...file.tables, task: file.tables.task!.map((r) => (r.id === project.id ? { ...r, title: 'From export', updatedAt: '2099-01-01T00:00:00.000Z' } : r)) } };
+    const newer = {
+      ...file,
+      tables: {
+        ...file.tables,
+        task: file.tables.task!.map((r) =>
+          r.id === project.id ? { ...r, title: 'From export', updatedAt: '2099-01-01T00:00:00.000Z' } : r,
+        ),
+      },
+    };
     expect((await importData(target.ctx, newer, 'merge')).updated).toBe(1);
     expect((await getTask(target.ctx, await target.schema(), String(project.id)))!.title).toBe('From export');
   });
@@ -235,7 +320,16 @@ describe('export and import', () => {
     expect(await tasksIn(target.ctx)).toEqual(['Child', 'Project']);
     await undoOn(target.ctx, undo, 'edit.undo');
     expect(await tasksIn(target.ctx)).toEqual([]);
-    const live = (f: typeof file) => Object.fromEntries(Object.entries(f.tables).map(([k, rows]) => [k, (rows ?? []).filter((r) => r.isDeleted !== 1).map((r) => r.id).sort()]));
+    const live = (f: typeof file) =>
+      Object.fromEntries(
+        Object.entries(f.tables).map(([k, rows]) => [
+          k,
+          (rows ?? [])
+            .filter((r) => r.isDeleted !== 1)
+            .map((r) => r.id)
+            .sort(),
+        ]),
+      );
     expect(live(await exportData(target.ctx))).toEqual(live(before)); // the built-in views it replaced are back
     await undoOn(target.ctx, undo, 'edit.redo');
     expect(await tasksIn(target.ctx)).toEqual(['Child', 'Project']);
@@ -248,8 +342,18 @@ describe('export and import', () => {
     const undo = new UndoStack();
     await importData(target.ctx, file, 'empty', undo);
     const project = String(file.tables.task!.find((r) => r.title === 'Project')!.id);
-    await registry.run('task.rename', commandContext(target, { undo, selection: [project] }).ctx, { title: 'Renamed here' });
-    const newer = { ...file, tables: { ...file.tables, task: file.tables.task!.map((r) => (r.id === project ? { ...r, title: 'From the file', updatedAt: '2099-01-01T00:00:00.000Z' } : r)) } };
+    await registry.run('task.rename', commandContext(target, { undo, selection: [project] }).ctx, {
+      title: 'Renamed here',
+    });
+    const newer = {
+      ...file,
+      tables: {
+        ...file.tables,
+        task: file.tables.task!.map((r) =>
+          r.id === project ? { ...r, title: 'From the file', updatedAt: '2099-01-01T00:00:00.000Z' } : r,
+        ),
+      },
+    };
     await importData(target.ctx, newer, 'merge', undo);
     const title = async () => (await getTask(target.ctx, await target.schema(), project))!.title;
     expect(await title()).toBe('From the file');
@@ -283,7 +387,9 @@ describe('export and import', () => {
     const again = await importData(target.ctx, file, 'merge', undo);
     expect(await tasksIn(target.ctx)).toEqual(['Child', 'Mine', 'Project']);
     expect(again.inserted).toBeGreaterThanOrEqual(2 + FIXTURE_PROPERTIES.length); // the tasks and the properties, missing again
-    expect((await loadSchema(target.ctx)).properties.map((p) => p.key).sort()).toEqual(FIXTURE_PROPERTIES.map((p) => p.key).sort());
+    expect((await loadSchema(target.ctx)).properties.map((p) => p.key).sort()).toEqual(
+      FIXTURE_PROPERTIES.map((p) => p.key).sort(),
+    );
     const marked = (await storedRows(target, 'task')).filter((r) => r.creation_undone === 1);
     expect(marked).toEqual([]);
     // That merge revived stored rows; undoing it removes them again, and a third merge brings them back (review F3).

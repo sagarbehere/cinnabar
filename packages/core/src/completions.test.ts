@@ -27,7 +27,10 @@ describe('the one writer of completions', () => {
   it('[DATA-58] R-461: a task created done is no completion: the step records none, the row is done with the step’s time', async () => {
     let id = '';
     const schema = await t.schema();
-    const set = await inTx(t.ctx, async (tx) => void (id = (await createTask(tx, t.ctx, schema, { title: 'Filed taxes', status: 'done' })).id));
+    const set = await inTx(
+      t.ctx,
+      async (tx) => void (id = (await createTask(tx, t.ctx, schema, { title: 'Filed taxes', status: 'done' })).id),
+    );
     expect(set.completions).toEqual([]);
     expect(await readTask(t, id)).toMatchObject({ status: 'done', completed_at: expect.any(String) });
   });
@@ -51,7 +54,10 @@ describe('the one writer of completions', () => {
     expect(during).toBe('nothing written');
     expect(set.completions).toEqual([{ id: a, outcome: 'done' }]);
     expect(statusWrites(set, a)).toBe(1);
-    expect(await readTask(t, a)).toMatchObject({ status: 'done', completed_at: expect.stringMatching(/^2026-09-27T\d\d:\d\d:\d\d\.\d{3}Z$/) });
+    expect(await readTask(t, a)).toMatchObject({
+      status: 'done',
+      completed_at: expect.stringMatching(/^2026-09-27T\d\d:\d\d:\d\d\.\d{3}Z$/),
+    });
     const [row] = await storedRows(t, 'task', { id: a });
     expect(row?.updated_by).toBe(t.ctx.device);
   });
@@ -76,14 +82,18 @@ describe('the one writer of completions', () => {
       await tx.update('task', a, { status: 'done', completed_at: '2026-09-27T08:00:00.000Z' });
       await setStatusesTx(tx, t.ctx, [a], 'done');
     });
-    await expect(step).rejects.toThrow('Couldn’t complete “Water plants”: this step already changed whether it’s done.');
+    await expect(step).rejects.toThrow(
+      'Couldn’t complete “Water plants”: this step already changed whether it’s done.',
+    );
     expect(await status(a)).toBe('open');
   });
 
   it('[DATA-58] a completion recorded that nothing wrote fails the step; one recorded without its row read ahead is refused', async () => {
     const a = await titled('Water plants');
     const forgetful: CoreContext = { ...t.ctx, writeCompletions: async () => [] };
-    await expect(inTx(forgetful, (tx) => setStatusesTx(tx, forgetful, [a], 'done'))).rejects.toThrow('The step recorded completions nothing wrote');
+    await expect(inTx(forgetful, (tx) => setStatusesTx(tx, forgetful, [a], 'done'))).rejects.toThrow(
+      'The step recorded completions nothing wrote',
+    );
     expect(await status(a)).toBe('open');
     expect(() => new Tx(t.ctx).complete(a)).toThrow('without its row read ahead');
   });
@@ -96,8 +106,14 @@ describe('completions in one step (D-01)', () => {
     const hotel = await titled('Book hotel', trip);
     await inTx(t.ctx, (tx) => setStatusesTx(tx, t.ctx, [hotel], 'done'));
     const s = await t.schema();
-    const set = await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [trip], subtasks: 'all' })));
-    expect(set.completions).toEqual([{ id: trip, outcome: 'done' }, { id: flights, outcome: 'done' }]);
+    const set = await inTx(
+      t.ctx,
+      async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [trip], subtasks: 'all' })),
+    );
+    expect(set.completions).toEqual([
+      { id: trip, outcome: 'done' },
+      { id: flights, outcome: 'done' },
+    ]);
     expect([await status(trip), await status(flights), await status(hotel)]).toEqual(['done', 'done', 'done']);
     expect(statusWrites(set, hotel)).toBe(0);
   });
@@ -106,7 +122,15 @@ describe('completions in one step (D-01)', () => {
     const trip = await titled('Plan trip');
     const flights = await titled('Book flights', trip);
     const s = await t.schema();
-    const set = await inTx(t.ctx, async (tx) => void (await moveToView(tx, t.ctx, s, { ids: [flights, trip], viewId: builtinViewId(t.ctx, 'logbook'), subtasks: 'all' })));
+    const set = await inTx(
+      t.ctx,
+      async (tx) =>
+        void (await moveToView(tx, t.ctx, s, {
+          ids: [flights, trip],
+          viewId: builtinViewId(t.ctx, 'logbook'),
+          subtasks: 'all',
+        })),
+    );
     expect(new Set(set.completions.map((c) => c.id))).toEqual(new Set([flights, trip]));
     expect(set.completions).toHaveLength(2);
     expect([statusWrites(set, flights), statusWrites(set, trip)]).toEqual([1, 1]);
@@ -118,9 +142,16 @@ describe('completions in one step (D-01)', () => {
     if (!r.ok) throw new Error(r.error.message);
     const s = await t.schema();
     let view = '';
-    await inTx(t.ctx, async (tx) => void (view = await createView(tx, t.ctx, s, { pinned: true, name: 'Done today', filter: r.filter })));
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (view = await createView(tx, t.ctx, s, { pinned: true, name: 'Done today', filter: r.filter })),
+    );
     const a = await titled('Pay rent');
-    const set = await inTx(t.ctx, async (tx) => void (await moveToView(tx, t.ctx, await t.schema(), { ids: [a], viewId: view })));
+    const set = await inTx(
+      t.ctx,
+      async (tx) => void (await moveToView(tx, t.ctx, await t.schema(), { ids: [a], viewId: view })),
+    );
     expect(set.completions).toEqual([{ id: a, outcome: 'done' }]);
     expect(await readTask(t, a)).toMatchObject({ status: 'done', due_date: FIXTURE_TODAY });
   });

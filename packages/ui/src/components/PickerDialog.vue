@@ -2,7 +2,15 @@
 // A keyboard-first picker ([CMD-13]): the shared combobox in a modal dialog. Esc closes it. The date,
 // tag, move and property pickers and the command palette use it.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import { TIME_BOX_PROBLEM, timeBoxEdit, timeBoxPick, timeBoxZone, waitsForBox, withTimeBox, type TimeBoxEdit } from '@cinnabar/core';
+import {
+  TIME_BOX_PROBLEM,
+  timeBoxEdit,
+  timeBoxPick,
+  timeBoxZone,
+  waitsForBox,
+  withTimeBox,
+  type TimeBoxEdit,
+} from '@cinnabar/core';
 import { pickerList, type PickerItem, type PickValue } from '../logic/picker';
 import { useToastHost } from '../logic/toast-host';
 import { computed, ref, watch } from 'vue';
@@ -36,7 +44,18 @@ const props = withDefaults(
     /** [UI-102] A line under the field saying what the text typed would do, in the accent tint; muted when it can't be picked. */
     preview?: ((query: string) => { lines: readonly string[]; muted: boolean } | null) | undefined;
   }>(),
-  { extra: () => [], search: undefined, multi: false, phone: false, limit: 50, initialQuery: '', calendar: undefined, timeBox: undefined, loading: false, preview: undefined },
+  {
+    extra: () => [],
+    search: undefined,
+    multi: false,
+    phone: false,
+    limit: 50,
+    initialQuery: '',
+    calendar: undefined,
+    timeBox: undefined,
+    loading: false,
+    preview: undefined,
+  },
 );
 const emit = defineEmits<{ pick: [value: PickValue]; close: [] }>();
 
@@ -47,7 +66,14 @@ watch(open, (o) => {
 });
 // The date typed in the box, if it parses: the calendar shows it.
 const dateOf = (i: PickerItem) => ('pick' in i && i.pick.kind === 'date' ? i.pick.date : null);
-const suggested = computed(() => (query.value.trim() ? (props.extra(query.value).map(dateOf).find((d) => d !== null) ?? null) : null));
+const suggested = computed(() =>
+  query.value.trim()
+    ? (props
+        .extra(query.value)
+        .map(dateOf)
+        .find((d) => d !== null) ?? null)
+    : null,
+);
 
 function onPick(value: PickValue) {
   // [CMD-57] A date picked while the time box doesn't read waits, so what was typed there isn't dropped unsaid.
@@ -60,7 +86,11 @@ function onPick(value: PickValue) {
 const boxText = ref(props.timeBox?.opened ?? '');
 const boxTried = ref(false);
 watch(boxText, () => (boxTried.value = false));
-const boxEdit = computed((): TimeBoxEdit => (props.timeBox && props.calendar ? timeBoxEdit(boxText.value, props.timeBox.opened, props.calendar.today, props.calendar.weekStart) : { reads: true }));
+const boxEdit = computed((): TimeBoxEdit =>
+  props.timeBox && props.calendar
+    ? timeBoxEdit(boxText.value, props.timeBox.opened, props.calendar.today, props.calendar.weekStart)
+    : { reads: true },
+);
 const boxProblem = computed(() => (boxTried.value && !boxEdit.value.reads ? TIME_BOX_PROBLEM : null));
 const boxField = ref<{ focus: () => void }>();
 function holdForBox() {
@@ -71,7 +101,9 @@ function holdForBox() {
 function setFromBox(edit: TimeBoxEdit) {
   if (!edit.reads) return holdForBox();
   // What Enter in the line would pick, once something is typed there (never the list's Today, which tops an empty line).
-  const top = query.value.trim() ? pickerList(props.items, query.value, { extra: props.extra, search: props.search, limit: props.limit })[0] : undefined;
+  const top = query.value.trim()
+    ? pickerList(props.items, query.value, { extra: props.extra, search: props.search, limit: props.limit })[0]
+    : undefined;
   const pick = timeBoxPick(top && 'pick' in top ? top.pick : null, edit);
   if (pick) emit('pick', pick);
   open.value = false;
@@ -84,7 +116,10 @@ const shownPreview = computed(() => props.preview?.(query.value) ?? null);
 const combobox = ref<{ pick: (value: PickValue) => void }>();
 /** [UI-88] D76: on the phone a picker that stays open after a pick hosts the toasts its picks make. */
 const toasts = ref<HTMLElement>();
-useToastHost(() => toasts.value, () => props.multi && props.phone);
+useToastHost(
+  () => toasts.value,
+  () => props.multi && props.phone,
+);
 </script>
 
 <template>
@@ -92,7 +127,8 @@ useToastHost(() => toasts.value, () => props.multi && props.phone);
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
       <DialogContent class="pk-dialog modal-dialog" :aria-describedby="undefined">
-        <DialogTitle class="visually-hidden">{{ title }}</DialogTitle><DialogDescription class="visually-hidden">{{ placeholder }}</DialogDescription>
+        <DialogTitle class="visually-hidden">{{ title }}</DialogTitle
+        ><DialogDescription class="visually-hidden">{{ placeholder }}</DialogDescription>
         <Combobox
           ref="combobox"
           v-model:query="query"
@@ -109,7 +145,13 @@ useToastHost(() => toasts.value, () => props.multi && props.phone);
         >
           <template #before><div ref="toasts" class="pk-toasts" /></template>
           <template #after-field>
-            <div v-if="shownPreview" class="pk-preview" :class="{ muted: shownPreview.muted }" role="status" aria-label="What it reads as">
+            <div
+              v-if="shownPreview"
+              class="pk-preview"
+              :class="{ muted: shownPreview.muted }"
+              role="status"
+              aria-label="What it reads as"
+            >
               <div v-for="line in shownPreview.lines" :key="line">{{ line }}</div>
             </div>
           </template>
@@ -121,7 +163,15 @@ useToastHost(() => toasts.value, () => props.multi && props.phone);
             :suggested="suggested"
             @pick="(v: string) => combobox?.pick({ kind: 'date', date: v })"
           />
-          <TimeBox v-if="calendar && timeBox" ref="boxField" v-model="boxText" :problem="boxProblem" :zone="timeBoxZone(boxEdit, timeBox.zone)" @set="setFromBox(boxEdit)" @no-time="noTime" />
+          <TimeBox
+            v-if="calendar && timeBox"
+            ref="boxField"
+            v-model="boxText"
+            :problem="boxProblem"
+            :zone="timeBoxZone(boxEdit, timeBox.zone)"
+            @set="setFromBox(boxEdit)"
+            @no-time="noTime"
+          />
         </Combobox>
       </DialogContent>
     </DialogPortal>

@@ -6,7 +6,18 @@
 // recorded, once. Imports, done copies, a series moving forward, repairs and a tag renamed or merged decide nothing
 // ([DATA-65]). A view keeps what it asks for, by one check on the task as the action leaves it (`viewDecisions`): what deciding
 // writes never takes a task out of the view it was put in; a raw SQL view, which can't be read on a task, keeps what its rules set.
-import { applyChanges, evaluateFilter, FLAG_FIELDS, hasRawSql, isIsoDate, ownColumn, type Change, type Filter, type FlagField, type TaskRow } from '@cinnabar/filter';
+import {
+  applyChanges,
+  evaluateFilter,
+  FLAG_FIELDS,
+  hasRawSql,
+  isIsoDate,
+  ownColumn,
+  type Change,
+  type Filter,
+  type FlagField,
+  type TaskRow,
+} from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { editedGroups } from './date-group';
@@ -41,7 +52,11 @@ const addsTag = (c: Change): boolean => c.field === 'tags' && c.action === 'add'
  * alone; its own do date cleared when the action sets Someday alone. A field the action `asked` for stays as asked; an
  * action setting both Someday and a do date keeps both.
  */
-export function decisionChanges(held: Held, changes: readonly Change[], o: { moved?: boolean; asked?: Iterable<string> } = {}): Change[] {
+export function decisionChanges(
+  held: Held,
+  changes: readonly Change[],
+  o: { moved?: boolean; asked?: Iterable<string> } = {},
+): Change[] {
   const asked = new Set(o.asked ?? []);
   const dated = changes.some(givesDoDate);
   const parked = changes.some(setsSomeday);
@@ -63,10 +78,15 @@ const setsOn = (c: Change): boolean => c.action === 'set' && c.value !== false &
  * a change isn't written when, with those kept before it, the task is in the view's `filter` without it and wouldn't be
  * with it. A raw SQL filter can't be read on a task: there the view asks for each field its rules (`rules`) turn on.
  */
-export function viewDecisions(schema: Schema, filter: Filter, d: { row: TaskRow; extra: readonly Change[]; rules: readonly Change[] }): Change[] {
+export function viewDecisions(
+  schema: Schema,
+  filter: Filter,
+  d: { row: TaskRow; extra: readonly Change[]; rules: readonly Change[] },
+): Change[] {
   const { row, extra, rules } = d;
   if (hasRawSql(filter)) return extra.filter((c) => !rules.some((r) => r.field === c.field && setsOn(r)));
-  const fits = (more: readonly Change[]) => evaluateFilter(filter, applyChanges(row, more, schema.invert), schema.invert);
+  const fits = (more: readonly Change[]) =>
+    evaluateFilter(filter, applyChanges(row, more, schema.invert), schema.invert);
   const kept: Change[] = [];
   for (const c of extra) if (!fits(kept) || fits([...kept, c])) kept.push(c);
   return kept;
@@ -78,16 +98,30 @@ export function viewDecisions(schema: Schema, filter: Filter, d: { row: TaskRow;
  * view asks for the value (`viewDecisions`). A rule's own `inbox → yes` the view doesn't ask for is a default, which yields:
  * on a task that was in the Inbox before it, Inbox no is written instead; on one that wasn't, nothing is.
  */
-export function decidedDrop(schema: Schema, filter: Filter, row: TaskRow, changes: readonly Change[]): readonly Change[] {
+export function decidedDrop(
+  schema: Schema,
+  filter: Filter,
+  row: TaskRow,
+  changes: readonly Change[],
+): readonly Change[] {
   const after = applyChanges(row, changes, schema.invert);
-  const before = applyChanges(row, changes.filter((c) => !(c.field === 'inbox' && setsOn(c))), schema.invert);
+  const before = applyChanges(
+    row,
+    changes.filter((c) => !(c.field === 'inbox' && setsOn(c))),
+    schema.invert,
+  );
   const date = changes.find((c) => c.field === DO_DATE);
   const dated = date ? date.action === 'set' : typeof row[ownColumn(DO_DATE)] === 'string';
-  const extra = decisionChanges({ inbox: after.inbox === true, someday: after.someday === true, dated }, changes, { moved: true });
+  const extra = decisionChanges({ inbox: after.inbox === true, someday: after.someday === true, dated }, changes, {
+    moved: true,
+  });
   const kept = viewDecisions(schema, filter, { row: after, extra, rules: changes });
   if (!kept.length) return changes;
   const decided = new Set(kept.map((c) => c.field));
-  return [...changes.filter((c) => !decided.has(c.field)), ...kept.filter((c) => c.field !== 'inbox' || before.inbox === true)];
+  return [
+    ...changes.filter((c) => !decided.has(c.field)),
+    ...kept.filter((c) => c.field !== 'inbox' || before.inbox === true),
+  ];
 }
 
 /**
@@ -95,19 +129,24 @@ export function decidedDrop(schema: Schema, filter: Filter, row: TaskRow, change
  * do date or move the one it has: a do date given (ADR 216's amendment, points 5 and 6). A series moving forward isn't one.
  */
 export const repeatDecision = (stored: Row, columns: Row): Change[] =>
-  typeof columns.do_date === 'string' && columns.do_date !== stored.do_date ? [{ field: DO_DATE, action: 'set', value: columns.do_date }] : [];
+  typeof columns.do_date === 'string' && columns.do_date !== stored.do_date
+    ? [{ field: DO_DATE, action: 'set', value: columns.do_date }]
+    : [];
 
 /**
  * [DATA-63] What typed or given values ask for themselves (ADR 216's amendment): `/inbox` or the agent's `inbox: true`, and
  * `/someday`, kept beside a do date given with it ([DATA-64]).
  */
-export const typedAsks = (typed: { inbox?: boolean | undefined; someday?: boolean | undefined } | undefined): DecidedField[] => [
+export const typedAsks = (
+  typed: { inbox?: boolean | undefined; someday?: boolean | undefined } | undefined,
+): DecidedField[] => [
   ...(typed?.inbox === true ? (['inbox'] as const) : []),
   ...(typed?.someday === true ? (['someday'] as const) : []),
 ];
 
 /** A yes/no column's change as a write gives it (1, 0, or null to inherit again). */
-const flagChange = (field: string, v: SqlValue): Change => (v === null ? { field, action: 'clear' } : { field, action: 'set', value: v === 1 });
+const flagChange = (field: string, v: SqlValue): Change =>
+  v === null ? { field, action: 'clear' } : { field, action: 'set', value: v === 1 };
 
 /**
  * [DATA-63] What a write of a task's own columns (`values`, as stored) changes, for the rule: the Inbox and Someday it
@@ -133,10 +172,12 @@ async function heldOf(ctx: CoreContext, ids: readonly string[]): Promise<Map<str
   const own = (column: string) => `CASE WHEN up.depth = 0 THEN t.${column} END`;
   const flag = (f: FlagField) => (inherited.has(f) ? `t.${f}` : own(f));
   const values = await inheritedValuesOf(ctx, ids, [flag('inbox'), flag('someday'), own('do_date')]);
-  return new Map(ids.map((id) => {
-    const [inbox, someday, date] = values.get(id) ?? [];
-    return [id, { inbox: inbox === 1, someday: someday === 1, dated: typeof date === 'string' && isIsoDate(date) }];
-  }));
+  return new Map(
+    ids.map((id) => {
+      const [inbox, someday, date] = values.get(id) ?? [];
+      return [id, { inbox: inbox === 1, someday: someday === 1, dated: typeof date === 'string' && isIsoDate(date) }];
+    }),
+  );
 }
 
 /** The columns the rule's changes write on a task: Inbox and Someday no, the do date cleared with its time ([DATA-46]). */
@@ -156,9 +197,15 @@ function columnsOf(extra: readonly Change[], ctx: CoreContext): Row {
  * decision, a move's [TREE-15], a drop's plan) stays as written, so nothing is written twice (ADR 157).
  */
 export async function writeDecisionsTx(tx: Tx, ctx: CoreContext): Promise<void> {
-  const decided = [...tx.deciding].filter(([id, d]) => !tx.writtenRow('task', id)?.created && d.changes.some((c) => givesDoDate(c) || setsSomeday(c) || addsTag(c)));
+  const decided = [...tx.deciding].filter(
+    ([id, d]) =>
+      !tx.writtenRow('task', id)?.created && d.changes.some((c) => givesDoDate(c) || setsSomeday(c) || addsTag(c)),
+  );
   if (!decided.length) return;
-  const held = await heldOf(ctx, decided.map(([id]) => id));
+  const held = await heldOf(
+    ctx,
+    decided.map(([id]) => id),
+  );
   for (const [id, { changes, asked }] of decided) {
     const written = tx.writtenRow('task', id)?.values ?? {};
     const extra = decisionChanges(held.get(id) as Held, changes, { asked }).filter((c) => !(c.field in written));

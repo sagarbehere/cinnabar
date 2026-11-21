@@ -68,7 +68,8 @@ export function dateParts(d: IsoDate): DateParts {
   return { y, m, day };
 }
 /** The date of year `y`, month `m` (1 to 12), day `day`. */
-export const isoDate = (y: number, m: number, day: number): IsoDate => `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+export const isoDate = (y: number, m: number, day: number): IsoDate =>
+  `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
 /** "3 Mar": a day and month as the app shows them ([UI-05]; a yearly repeat's day, [CMD-59]). */
 export const dayMonthText = (m: number, day: number): string => `${day} ${SHORT_MONTH_NAMES[m - 1] as string}`;
@@ -79,7 +80,8 @@ export function shortDateText(d: IsoDate, withYear: boolean): string {
 }
 
 /** [DATA-17] The days from `a` to `b` (negative when `b` is earlier). */
-export const daysBetween = (a: IsoDate, b: IsoDate): number => Math.round((toUtc(b).getTime() - toUtc(a).getTime()) / 86_400_000);
+export const daysBetween = (a: IsoDate, b: IsoDate): number =>
+  Math.round((toUtc(b).getTime() - toUtc(a).getTime()) / 86_400_000);
 
 /** [DATA-54] How many days month `m` (1 to 12) of year `y` has. */
 export const monthLength = (y: number, m: number): number => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -94,7 +96,20 @@ export const addDays = (d: IsoDate, n: number): IsoDate => {
 export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /** The months of the year, January first (shown in dates, and read and written in repeat phrases, [CMD-59]). */
-export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 /** "Mon", "Jan": the short names, as dates are shown and repeat phrases write them ([CMD-59]). */
 export const SHORT_WEEKDAY_NAMES = WEEKDAY_NAMES.map((n) => n.slice(0, 3));
@@ -122,7 +137,8 @@ const otherYear = (date: IsoDate, today: IsoDate): boolean => dateParts(date).y 
 /** "3 Oct", with the year when it isn't today's. */
 export const formatShortDate = (date: IsoDate, today: IsoDate): string => shortDateText(date, otherYear(date, today));
 /** "Sat 3 Oct", with the year when it isn't today's: the day a date is shown as, here so the app, ui and the agent share it (R-469). */
-export const formatDayDate = (date: IsoDate, today: IsoDate): string => `${shortWeekday(date)} ${formatShortDate(date, today)}`;
+export const formatDayDate = (date: IsoDate, today: IsoDate): string =>
+  `${shortWeekday(date)} ${formatShortDate(date, today)}`;
 
 export const startOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(d, -((weekday(d) - weekStart + 7) % 7));
 export const endOfWeek = (d: IsoDate, weekStart: number): IsoDate => addDays(startOfWeek(d, weekStart), 6);
@@ -140,13 +156,20 @@ export function resolveRelDate(rel: RelDate, ctx: Pick<TimeContext, 'today' | 'w
   const { today, weekStart } = ctx;
   if (typeof rel === 'object') return addDays(today, rel.offsetDays);
   switch (rel) {
-    case 'today': return today;
-    case 'tomorrow': return addDays(today, 1);
-    case 'yesterday': return addDays(today, -1);
-    case 'start_of_week': return startOfWeek(today, weekStart);
-    case 'end_of_week': return endOfWeek(today, weekStart);
-    case 'start_of_month': return startOfMonth(today);
-    case 'end_of_month': return endOfMonth(today);
+    case 'today':
+      return today;
+    case 'tomorrow':
+      return addDays(today, 1);
+    case 'yesterday':
+      return addDays(today, -1);
+    case 'start_of_week':
+      return startOfWeek(today, weekStart);
+    case 'end_of_week':
+      return endOfWeek(today, weekStart);
+    case 'start_of_month':
+      return startOfMonth(today);
+    case 'end_of_month':
+      return endOfMonth(today);
   }
 }
 
@@ -157,11 +180,13 @@ export function resolveRelRange(rel: DayRange, ctx: Pick<TimeContext, 'today' | 
     return 'nextDays' in rel ? [today, addDays(today, rel.nextDays)] : [addDays(today, -rel.pastDays), today];
   }
   switch (rel) {
-    case 'this_week': return [startOfWeek(today, weekStart), endOfWeek(today, weekStart)];
+    case 'this_week':
+      return [startOfWeek(today, weekStart), endOfWeek(today, weekStart)];
     case 'next_week': {
       const start = startOfNextWeek(today, weekStart);
       return [start, addDays(start, 6)];
     }
-    case 'this_month': return [startOfMonth(today), endOfMonth(today)];
+    case 'this_month':
+      return [startOfMonth(today), endOfMonth(today)];
   }
 }

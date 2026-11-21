@@ -6,7 +6,6 @@ import { isCode, isSpecTest, pathKind, type SourceFile } from '../lib/paths';
 import { arg } from '../lib/argv';
 import { FRONTMATTER, SPEC_ID, specFrontmatter } from '../lib/spec-ids';
 
-
 const BULLET_DEF = new RegExp(`^\\s*[-*]\\s+\\*\\*${SPEC_ID}\\*\\*`);
 const TABLE_DEF = new RegExp(`^\\s*\\|\\s*\\*\\*${SPEC_ID}\\*\\*\\s*\\|`);
 const ANY_REF = new RegExp(SPEC_ID, 'g');
@@ -64,7 +63,9 @@ export function parseSpecIds(files: SourceFile[], errors: string[]): SpecId[] {
       if (!def) {
         const shape = ANY_DEF_SHAPE.exec(text);
         if (shape && /^\s*([-*]|\|)/.test(text)) {
-          errors.push(`${file.path}:${line}: malformed spec ID **[${shape[1]}]** (expected a known area and two digits, or three from 100)`);
+          errors.push(
+            `${file.path}:${line}: malformed spec ID **[${shape[1]}]** (expected a known area and two digits, or three from 100)`,
+          );
         }
         return;
       }
@@ -125,7 +126,9 @@ export function checkSpec(
   for (const spec of ids) {
     const prior = known.get(spec.id);
     if (prior) {
-      report.errors.push(`${spec.file}:${spec.line}: duplicate spec ID ${spec.id} (first defined at ${prior.file}:${prior.line})`);
+      report.errors.push(
+        `${spec.file}:${spec.line}: duplicate spec ID ${spec.id} (first defined at ${prior.file}:${prior.line})`,
+      );
     } else {
       known.set(spec.id, spec);
     }
@@ -191,13 +194,16 @@ export function checkDiff(changed: string[], message: string, strict: boolean): 
     else report.warnings.push(message);
   }
   if (specChanged && !testChanged) problems.push('docs/spec changed but no test changed');
-  if (codeChanged && !specChanged && !adrChanged) problems.push('code (packages/ or apps/) changed without a docs/spec or docs/adr change');
+  if (codeChanged && !specChanged && !adrChanged)
+    problems.push('code (packages/ or apps/) changed without a docs/spec or docs/adr change');
   if (problems.length === 0) return report;
 
   if (WAIVER.test(message)) {
     report.info.push(`diff rule waived by no-spec-change: (${problems.join('; ')})`);
   } else if (strict) {
-    report.errors.push(...problems.map((p) => `${p}. Add a \`no-spec-change: <reason>\` line to the commit message if intended.`));
+    report.errors.push(
+      ...problems.map((p) => `${p}. Add a \`no-spec-change: <reason>\` line to the commit message if intended.`),
+    );
   } else {
     report.warnings.push(...problems);
   }

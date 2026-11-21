@@ -10,9 +10,14 @@ import { liftRow } from './support/touch';
 // (their unit tests); the drop is the mouse's (`drag.spec.ts`): this proves the wiring, with a finger's pointer events.
 
 const menu = (page: Page) => page.getByRole('menu', { name: 'Task actions' });
-const indentPx = (page: Page) => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[role=tree]')!).getPropertyValue('--indent')));
+const indentPx = (page: Page) =>
+  page.evaluate(() =>
+    parseFloat(getComputedStyle(document.querySelector('[role=tree]')!).getPropertyValue('--indent')),
+  );
 
-test('@phone [UI-18] [UI-26] a finger held on a row lifts it; moved right, it drags with the drop line and the hint, and nests under the task above it; Undo puts it back', async ({ app: page }) => {
+test('@phone [UI-18] [UI-26] a finger held on a row lifts it; moved right, it drags with the drop line and the hint, and nests under the task above it; Undo puts it back', async ({
+  app: page,
+}) => {
   const task = row(page, 'Renew car insurance');
   const level = Number(await task.getAttribute('aria-level'));
   const press = await liftRow(task);
@@ -31,7 +36,9 @@ test('@phone [UI-18] [UI-26] a finger held on a row lifts it; moved right, it dr
   await expect(task).toHaveAttribute('aria-level', String(level));
 });
 
-test('@phone [UI-19] off the list a finger’s drag offers no view: the hint says to drop on the list, and a drop there moves nothing', async ({ app: page }) => {
+test('@phone [UI-19] off the list a finger’s drag offers no view: the hint says to drop on the list, and a drop there moves nothing', async ({
+  app: page,
+}) => {
   const task = row(page, 'Call electrician');
   const level = await task.getAttribute('aria-level');
   const press = await liftRow(task);
@@ -43,7 +50,9 @@ test('@phone [UI-19] off the list a finger’s drag offers no view: the hint say
   await expect(menu(page)).toHaveCount(0);
 });
 
-test('@phone [UI-85] in the selection mode a row lifted and let go is selected as a tap does, with no menu', async ({ app: page }) => {
+test('@phone [UI-85] in the selection mode a row lifted and let go is selected as a tap does, with no menu', async ({
+  app: page,
+}) => {
   await startSelecting(page);
   const press = await liftRow(row(page, 'Send invoice'));
   await press.letGo();

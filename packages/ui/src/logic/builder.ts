@@ -2,8 +2,20 @@
 // and read by filter (ADR 119: `formatConditionValue`, `readConditionValue`, the grammar's own value
 // rules), so the Builder, Text and SQL tabs can't disagree.
 import {
-  findField, formatConditionValue, formatFilter, isAll, isAny, isCondition, LIST_OPS, normalize, OPS_BY_TYPE, readConditionValue,
-  type Condition, type Filter, type Op, type SchemaContext,
+  findField,
+  formatConditionValue,
+  formatFilter,
+  isAll,
+  isAny,
+  isCondition,
+  LIST_OPS,
+  normalize,
+  OPS_BY_TYPE,
+  readConditionValue,
+  type Condition,
+  type Filter,
+  type Op,
+  type SchemaContext,
 } from '@cinnabar/filter';
 import { ENTER_A_VALUE } from './editor';
 
@@ -71,7 +83,11 @@ function toItem(f: Filter, ctx: SchemaContext, nested: boolean): BuilderItem {
   if (isCondition(f)) return toCondition(f, ctx);
   if (!nested && (isAll(f) || isAny(f))) {
     const children = isAll(f) ? f.all : f.any;
-    return { kind: 'group', mode: isAll(f) ? 'all' : 'any', items: children.map((x) => toItem(x, ctx, true) as BuilderCondition | BuilderCustom) };
+    return {
+      kind: 'group',
+      mode: isAll(f) ? 'all' : 'any',
+      items: children.map((x) => toItem(x, ctx, true) as BuilderCondition | BuilderCustom),
+    };
   }
   return { kind: 'custom', text: formatFilter(f, ctx), node: f };
 }
@@ -91,7 +107,8 @@ export type BuilderResult = { ok: true; filter: Filter } | { ok: false; error: s
 function itemFilter(item: BuilderCondition | BuilderCustom, ctx: SchemaContext, path: number[]): BuilderResult {
   if (item.kind === 'custom') return { ok: true, filter: item.node };
   // A list may be empty (`in []`, written in the Text tab); one value may not.
-  if (!needsNoValue(item.op) && !LIST_OPS.includes(item.op) && !item.value.trim()) return { ok: false, error: ENTER_A_VALUE, path };
+  if (!needsNoValue(item.op) && !LIST_OPS.includes(item.op) && !item.value.trim())
+    return { ok: false, error: ENTER_A_VALUE, path };
   const r = readConditionValue(ctx, item.field, item.op, item.value);
   return r.ok ? { ok: true, filter: r.condition } : { ok: false, error: r.error, path };
 }

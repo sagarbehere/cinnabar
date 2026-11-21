@@ -6,7 +6,6 @@ import { createTestStore, inboxWith, jumpTo } from './testing';
 const shown = (items: readonly { label: string; keys?: string | undefined; separator?: boolean | undefined }[]) =>
   items.map((i) => [i.label, i.keys ?? null, i.separator === true]);
 
-
 describe('the right-click menus (R-26, ADR 112)', () => {
   it('[UI-50] [UI-61] [CMD-18] [CMD-58] a task row: New subtask, Move to…, Repeat…, Mark processed, Pin as view, then Delete task, each with its key', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip']);
@@ -15,7 +14,12 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.idle();
     expect(store.state.selection).toEqual(ids);
     expect(shown(store.contextMenu.value)).toEqual([
-      ['New subtask', '⇧N', false], ['Move to…', 'M', false], ['Repeat…', 'R', false], ['Mark processed', 'E', false], ['Pin as view', null, false], ['Delete task', '⌫', true],
+      ['New subtask', '⇧N', false],
+      ['Move to…', 'M', false],
+      ['Repeat…', 'R', false],
+      ['Mark processed', 'E', false],
+      ['Pin as view', null, false],
+      ['Delete task', '⌫', true],
     ]);
     expect(faults).toEqual([]);
   });
@@ -34,7 +38,12 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     store.onRowContext(ids[0]!);
     await store.idle();
     expect([...store.state.selection].sort()).toEqual([...ids].sort());
-    expect(shown(store.contextMenu.value)).toEqual([['Move to…', 'M', false], ['Repeat…', 'R', false], ['Mark processed', 'E', false], ['Delete 2 tasks', '⌫', true]]);
+    expect(shown(store.contextMenu.value)).toEqual([
+      ['Move to…', 'M', false],
+      ['Repeat…', 'R', false],
+      ['Mark processed', 'E', false],
+      ['Delete 2 tasks', '⌫', true],
+    ]);
   });
 
   it('[UI-50] [CMD-18] ADR 195: Mark processed only for a task in the Inbox by its field: not in All tasks for one that isn’t, there for one that is', async () => {
@@ -59,7 +68,10 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.run('view.jump.1');
     expect(store.testing.view.value?.name).toBe('Inbox');
     expect(shown(store.viewMenu.value)).toEqual([
-      ['Edit view…', null, false], ['Reset view to default', null, false], ['Unpin from sidebar', null, false], ['Delete view', null, true],
+      ['Edit view…', null, false],
+      ['Reset view to default', null, false],
+      ['Unpin from sidebar', null, false],
+      ['Delete view', null, true],
     ]);
   });
 
@@ -71,7 +83,11 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.onViewContext(own!.id);
     await store.idle();
     expect(store.testing.view.value?.id).toBe(own!.id);
-    expect(shown(store.viewMenu.value)).toEqual([['Edit view…', null, false], ['Unpin from sidebar', null, false], ['Delete view', null, true]]);
+    expect(shown(store.viewMenu.value)).toEqual([
+      ['Edit view…', null, false],
+      ['Unpin from sidebar', null, false],
+      ['Delete view', null, true],
+    ]);
   });
 
   it('[UI-57] [VIEW-02] with no view at all (every one deleted, none written into this account) the sidebar has no menu', async () => {
@@ -82,20 +98,27 @@ describe('the right-click menus (R-26, ADR 112)', () => {
 
   it('[UI-63] [CMD-32] a Trash row: Restore and Delete forever, with their keys', async () => {
     const { store } = await createTestStore();
-    expect(shown(store.trashCommands.value)).toEqual([['Restore', 'R', false], ['Delete forever', '⌫', false]]);
+    expect(shown(store.trashCommands.value)).toEqual([
+      ['Restore', 'R', false],
+      ['Delete forever', '⌫', false],
+    ]);
   });
 
   const phone = { arrangement: { phone: () => true, follow: () => undefined } };
 
   it('[UI-26] [UI-85] R-316, D96: an iPad under a finger, in the desktop’s arrangement: Select is offered, a row’s menu has the moves, and a trackpad attached ends the mode', async () => {
     let follow: (finger: boolean) => void = () => undefined;
-    const { store, core } = await createTestStore({ pointer: { finger: () => true, follow: (l) => void (follow = l) } });
+    const { store, core } = await createTestStore({
+      pointer: { finger: () => true, follow: (l) => void (follow = l) },
+    });
     await jumpTo(store, 'All tasks');
     const [a] = [await core.task({ title: 'Plan trip' }), await core.task({ title: 'Call mum' })];
     await store.idle();
     await store.onRowContext(a!);
     await store.idle();
-    expect(shown(store.contextMenu.value).map(([label]) => label)).toEqual(expect.arrayContaining(['Indent', 'Outdent']));
+    expect(shown(store.contextMenu.value).map(([label]) => label)).toEqual(
+      expect.arrayContaining(['Indent', 'Outdent']),
+    );
     expect(store.viewScreenMenu.value.map((i) => i.label)).toContain('Select');
     await store.run('detail.open'); // the pane beside the list, not over it as on the phone (review F3 of da621b1)
     expect(store.viewScreenMenu.value.map((i) => i.label)).toContain('Select');
@@ -126,10 +149,18 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.onViewContext(today.id);
     await store.idle();
     expect(store.testing.view.value?.name).toBe('Inbox'); // not opened
-    expect(shown(store.viewMenu.value).map(([label]) => label)).toEqual(['Edit view…', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
+    expect(shown(store.viewMenu.value).map(([label]) => label)).toEqual([
+      'Edit view…',
+      'Reset view to default',
+      'Unpin from sidebar',
+      'Delete view',
+    ]);
     await store.runViewMenu('view.unpin');
     await store.idle();
-    expect([store.state.views.find((v) => v.id === today.id)?.pinned, store.state.views.find((v) => v.name === 'Inbox')?.pinned]).toEqual([false, true]);
+    expect([
+      store.state.views.find((v) => v.id === today.id)?.pinned,
+      store.state.views.find((v) => v.name === 'Inbox')?.pinned,
+    ]).toEqual([false, true]);
     store.menuShown('view', false); // the menu closed: the next is for the view pressed then
     expect(store.state.menuView).toBeNull();
     expect(faults).toEqual([]);
@@ -153,7 +184,16 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.rowsInView(ids);
     store.onRowContext(ids[1]!);
     await store.idle();
-    expect(store.contextMenu.value.map((i) => i.label)).toEqual(['New subtask', 'Move to…', 'Repeat…', 'Indent', 'Outdent', 'Mark processed', 'Pin as view', 'Delete task']);
+    expect(store.contextMenu.value.map((i) => i.label)).toEqual([
+      'New subtask',
+      'Move to…',
+      'Repeat…',
+      'Indent',
+      'Outdent',
+      'Mark processed',
+      'Pin as view',
+      'Delete task',
+    ]);
     await store.run('view.jump.4'); // Anytime, sorted by hand
     store.onRowContext(ids[1]!);
     await store.idle();
@@ -167,17 +207,42 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     store.menuShown('list', true); // opened once: the one computed follows the history while it is open (`undo-history.ts`)
     const items = () => shown(store.viewScreenMenu.value);
     // Each item's label, and whether a separator comes before it: the list's commands, then the view's.
-    const listItems = [['Edit view…', false], ['Group by…', false], ['Quick filter', false], ['Select', false], ['Collapse all', true], ['Expand all', false]];
-    const viewItems = [['Reset view to default', true], ['Unpin from sidebar', false], ['Delete view', true]];
+    const listItems = [
+      ['Edit view…', false],
+      ['Group by…', false],
+      ['Quick filter', false],
+      ['Select', false],
+      ['Collapse all', true],
+      ['Expand all', false],
+    ];
+    const viewItems = [
+      ['Reset view to default', true],
+      ['Unpin from sidebar', false],
+      ['Delete view', true],
+    ];
     expect(items().map(([label, , separator]) => [label, separator])).toEqual([...listItems, ...viewItems]);
     await store.run('task.toggleComplete', undefined, store.on(ids));
-    expect(items().map(([label, , separator]) => [label, separator])).toEqual([...listItems, ['Undo', true], ...viewItems]);
+    expect(items().map(([label, , separator]) => [label, separator])).toEqual([
+      ...listItems,
+      ['Undo', true],
+      ...viewItems,
+    ]);
     await store.run('edit.undo');
-    expect(items().map(([label]) => label)).toEqual(['Edit view…', 'Group by…', 'Quick filter', 'Select', 'Collapse all', 'Expand all', 'Redo', 'Reset view to default', 'Unpin from sidebar', 'Delete view']);
+    expect(items().map(([label]) => label)).toEqual([
+      'Edit view…',
+      'Group by…',
+      'Quick filter',
+      'Select',
+      'Collapse all',
+      'Expand all',
+      'Redo',
+      'Reset view to default',
+      'Unpin from sidebar',
+      'Delete view',
+    ]);
     expect(store.state.menu).toBe('list'); // Back closes it first (`phone-history.ts`)
   });
 });
-
 
 describe('[UI-86] key glyphs after a touch (ADR 173 decision 7, D78)', () => {
   it('[UI-86] [UI-61] while the glyphs are hidden the menu, the palette and the sidebar show no keys; a key brings them back to what is drawn', async () => {
@@ -186,7 +251,14 @@ describe('[UI-86] key glyphs after a touch (ADR 173 decision 7, D78)', () => {
     await store.rowsInView(ids);
     store.onRowContext(ids[0]!);
     await store.idle();
-    expect(store.contextMenu.value.map((i) => i.keys)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+    expect(store.contextMenu.value.map((i) => i.keys)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
     expect(store.sidebar.value.builtin.map((v) => v.keys).filter(Boolean)).toEqual([]);
     expect(store.keyOf('keys:Mod+Enter')).toBeUndefined();
     glyphs.value = true; // a key pressed: the computed menu follows, with no new command

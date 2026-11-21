@@ -88,7 +88,10 @@ const timedRow = (r: ListRow | undefined): boolean => r?.kind === 'task' && r.ti
  * task of the "At a time" section is dragged (`ids`, the tasks picked up), nor drawn under the pointer or on either side of the
  * gap ('by time': only the parent changes). The one rule: core's write follows the placement this gives (`dropTasks`).
  */
-function siblingsHere(rows: readonly ListRow[], o: { gap: number; hovered: number; byHand: boolean; ids: ReadonlySet<string> }): ListDrop['siblings'] {
+function siblingsHere(
+  rows: readonly ListRow[],
+  o: { gap: number; hovered: number; byHand: boolean; ids: ReadonlySet<string> },
+): ListDrop['siblings'] {
   if (!o.byHand) return 'sorted';
   const near = [rows[o.hovered], rows[o.gap], rows[o.gap - 1]].some(timedRow);
   if (near) return 'by time';
@@ -103,13 +106,32 @@ function siblingsHere(rows: readonly ListRow[], o: { gap: number; hovered: numbe
  */
 export function listDropAt(
   rows: readonly ListRow[],
-  o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string>; ids: ReadonlySet<string>; /** a view grouped by a choice property */ headingDrops?: boolean },
+  o: {
+    gap: number;
+    hovered: number;
+    depth: number;
+    byHand: boolean;
+    dragged: ReadonlySet<string>;
+    ids: ReadonlySet<string>;
+    /** a view grouped by a choice property */ headingDrops?: boolean;
+  },
 ): ListDrop | null {
   // [TREE-06] ADR 212: sorted by fields, a group's heading takes a drop that only sets the value (the sort places the task);
   // point 13 (B-176): so does another group's row, where the drop would nest the task under it
-  const heading = o.headingDrops ? groupHeadingAt(rows, o.hovered) ?? (o.byHand ? undefined : otherGroupAt(rows, o.hovered, o.ids)) : undefined;
-  if (heading && !o.byHand) { // the line under the group's heading: it places nothing (review F3 of d32a9c0)
-    return { targetId: '', placement: 'inside', parentId: null, line: { index: heading.index + 1, depth: 0 }, siblings: 'sorted', group: heading.group, heading: { title: heading.title } };
+  const heading = o.headingDrops
+    ? (groupHeadingAt(rows, o.hovered) ?? (o.byHand ? undefined : otherGroupAt(rows, o.hovered, o.ids)))
+    : undefined;
+  if (heading && !o.byHand) {
+    // the line under the group's heading: it places nothing (review F3 of d32a9c0)
+    return {
+      targetId: '',
+      placement: 'inside',
+      parentId: null,
+      line: { index: heading.index + 1, depth: 0 },
+      siblings: 'sorted',
+      group: heading.group,
+      heading: { title: heading.title },
+    };
   }
   if (heading && isEmptyGroup(rows, o.hovered)) return emptyGroupDrop(rows, o, heading);
   // B-171: sorted by hand, aimed at a choice property's heading (either half), the drop lands at the top of that heading's group
@@ -119,24 +141,41 @@ export function listDropAt(
 }
 
 /** [VIEW-18] ADR 212 (a): a group heading drawn with no rows under it (while dragging): the next row is another heading, or none. */
-const isEmptyGroup = (rows: readonly ListRow[], index: number): boolean => rows[index + 1] === undefined || isHeading(rows[index + 1]);
+const isEmptyGroup = (rows: readonly ListRow[], index: number): boolean =>
+  rows[index + 1] === undefined || isHeading(rows[index + 1]);
 
 /**
  * [TREE-06] ADR 212 (a): a drop on an empty group's heading, sorted by hand: a top-level task placed after the top-level task
  * drawn above the heading, taking the heading's value; with none above, the value alone, as sorted by fields.
  */
-function emptyGroupDrop(rows: readonly ListRow[], o: Parameters<typeof dropAt>[1], heading: { group: string; title: string }): ListDrop {
+function emptyGroupDrop(
+  rows: readonly ListRow[],
+  o: Parameters<typeof dropAt>[1],
+  heading: { group: string; title: string },
+): ListDrop {
   const beside = dropAt(rows, { ...o, gap: o.hovered, depth: 0 });
   const line = { index: o.hovered + 1, depth: 0 };
   if (beside && beside.parentId === null) return { ...beside, line, group: heading.group };
-  return { targetId: '', placement: 'inside', parentId: null, line, siblings: 'sorted', group: heading.group, heading: { title: heading.title } };
+  return {
+    targetId: '',
+    placement: 'inside',
+    parentId: null,
+    line,
+    siblings: 'sorted',
+    group: heading.group,
+    heading: { title: heading.title },
+  };
 }
 
 /**
  * [TREE-06] ADR 212 point 13: the group of the task row at `index`, with its heading's title, when the dragged tasks (`ids`)
  * aren't drawn in that group; none for a row of their own group, the "At a time" section's, or no group.
  */
-function otherGroupAt(rows: readonly ListRow[], index: number, ids: ReadonlySet<string>): { group: string; title: string; index: number } | undefined {
+function otherGroupAt(
+  rows: readonly ListRow[],
+  index: number,
+  ids: ReadonlySet<string>,
+): { group: string; title: string; index: number } | undefined {
   const r = rows[index];
   if (r?.kind !== 'task') return undefined;
   const group = groupOfKey(r.key);
@@ -148,13 +187,24 @@ function otherGroupAt(rows: readonly ListRow[], index: number, ids: ReadonlySet<
 }
 
 /** [VIEW-18] The group heading drawn at `index` (a date's or a choice property's, not the "At a time" section's), if one is. */
-function groupHeadingAt(rows: readonly ListRow[], index: number): { group: string; title: string; index: number } | undefined {
+function groupHeadingAt(
+  rows: readonly ListRow[],
+  index: number,
+): { group: string; title: string; index: number } | undefined {
   const r = rows[index];
   return r?.kind === 'group' ? { group: r.group, title: r.title, index } : undefined;
 }
 
 function dropAt(
-  rows: readonly ListRow[], o: { gap: number; hovered: number; depth: number; byHand: boolean; dragged: ReadonlySet<string>; ids: ReadonlySet<string> },
+  rows: readonly ListRow[],
+  o: {
+    gap: number;
+    hovered: number;
+    depth: number;
+    byHand: boolean;
+    dragged: ReadonlySet<string>;
+    ids: ReadonlySet<string>;
+  },
 ): ListDrop | null {
   const list = slots(rows, o.dragged);
   const siblings = siblingsHere(rows, o);
@@ -163,7 +213,13 @@ function dropAt(
     const target = list[at];
     if (!target?.id) return null;
     const next = list[at + 1];
-    return { targetId: target.id, placement: 'inside', parentId: target.id, line: { index: next?.index ?? rows.length, depth: target.depth + 1 }, siblings };
+    return {
+      targetId: target.id,
+      placement: 'inside',
+      parentId: target.id,
+      line: { index: next?.index ?? rows.length, depth: target.depth + 1 },
+      siblings,
+    };
   }
   const belowAt = list.findIndex((s) => s.index >= o.gap);
   const aboveAt = belowAt === -1 ? list.length - 1 : belowAt - 1;
@@ -175,17 +231,25 @@ function dropAt(
   const depth = Math.max(min, Math.min(max, o.depth));
   const line = { index: below?.index ?? rows.length, depth };
 
-  if (below?.id && depth === below.depth) return { targetId: below.id, placement: 'before', parentId: parentOf(list, belowAt), line, siblings };
-  if (above?.id && depth === above.depth + 1) return { targetId: above.id, placement: 'inside', parentId: above.id, line, siblings };
+  if (below?.id && depth === below.depth)
+    return { targetId: below.id, placement: 'before', parentId: parentOf(list, belowAt), line, siblings };
+  if (above?.id && depth === above.depth + 1)
+    return { targetId: above.id, placement: 'inside', parentId: above.id, line, siblings };
   return afterSibling(rows, list, aboveAt, line);
 }
 
 /** [UI-18] A drop after the nearest task above the gap at the line's depth, in its parent; none past a shallower row or a section row. */
-function afterSibling(rows: readonly ListRow[], list: Slot[], aboveAt: number, line: ListDrop['line']): ListDrop | null {
+function afterSibling(
+  rows: readonly ListRow[],
+  list: Slot[],
+  aboveAt: number,
+  line: ListDrop['line'],
+): ListDrop | null {
   for (let i = aboveAt; i >= 0; i--) {
     const s = list[i] as Slot;
     if (timedRow(rows[s.index])) return null; // [VIEW-20] a sibling drawn by its time has no place to land after
-    if (s.depth === line.depth) return s.id ? { targetId: s.id, placement: 'after', parentId: parentOf(list, i), line, siblings: true } : null;
+    if (s.depth === line.depth)
+      return s.id ? { targetId: s.id, placement: 'after', parentId: parentOf(list, i), line, siblings: true } : null;
     if (s.depth < line.depth) break;
   }
   return null;

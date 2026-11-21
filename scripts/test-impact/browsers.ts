@@ -26,7 +26,10 @@ export function browsersFor(will: { e2e: boolean; visual: boolean }): Browser[] 
  * (it couldn't start, it crashed) counts as every browser failing, with what it said, so a broken check
  * never passes silently.
  */
-export function parseLaunches(browsers: readonly Browser[], out: { stdout: string; stderr: string; status: number | null }): Launch[] {
+export function parseLaunches(
+  browsers: readonly Browser[],
+  out: { stdout: string; stderr: string; status: number | null },
+): Launch[] {
   const last = out.stdout.trim().split('\n').at(-1) ?? '';
   try {
     const launches = JSON.parse(last) as Launch[];
@@ -34,14 +37,21 @@ export function parseLaunches(browsers: readonly Browser[], out: { stdout: strin
   } catch {
     // not the check's own output: reported below as a failure of every browser
   }
-  const said = `${out.stderr}\n${out.stdout}`.trim().split('\n').find((l) => l.trim()) ?? `exited with ${out.status}`;
+  const said =
+    `${out.stderr}\n${out.stdout}`
+      .trim()
+      .split('\n')
+      .find((l) => l.trim()) ?? `exited with ${out.status}`;
   return browsers.map((browser) => ({ browser, error: `the browser check failed: ${said.trim()}` }));
 }
 
 /** Launches `browsers` with the Playwright installed in `checkout`, through `scripts/check-browsers.ts` of `repo`. */
 export function checkBrowsers(repo: string, checkout: string, browsers: readonly Browser[]): Launch[] {
   if (browsers.length === 0) return [];
-  const r = spawnSync('npx', ['tsx', join(repo, 'scripts/check-browsers.ts'), checkout, ...browsers], { cwd: repo, encoding: 'utf8' });
+  const r = spawnSync('npx', ['tsx', join(repo, 'scripts/check-browsers.ts'), checkout, ...browsers], {
+    cwd: repo,
+    encoding: 'utf8',
+  });
   return parseLaunches(browsers, r);
 }
 
@@ -50,6 +60,8 @@ export function browserNote(launches: readonly Launch[], checkout: string): stri
   const failed = launches.filter((l) => l.error !== undefined);
   if (failed.length === 0) return null;
   const which = failed.map((l) => `${l.browser} (${l.error})`).join('; ');
-  return `Playwright’s browsers didn’t launch: ${which}. Run \`npx playwright install chromium webkit\` in ${checkout}. ` +
-    'The end-to-end tests and snapshots didn’t run, so there is no flaky or SLOWER analysis (ADR 067).';
+  return (
+    `Playwright’s browsers didn’t launch: ${which}. Run \`npx playwright install chromium webkit\` in ${checkout}. ` +
+    'The end-to-end tests and snapshots didn’t run, so there is no flaky or SLOWER analysis (ADR 067).'
+  );
 }

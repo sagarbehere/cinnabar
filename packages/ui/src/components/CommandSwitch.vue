@@ -16,7 +16,8 @@ const props = defineProps<{
 }>();
 
 const { run } = useCommand();
-const change = (checked: boolean) => run(checked ? props.on : props.off, props.view === undefined ? {} : { view: props.view });
+const change = (checked: boolean) =>
+  run(checked ? props.on : props.off, props.view === undefined ? {} : { view: props.view });
 </script>
 
 <template>

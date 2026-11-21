@@ -11,20 +11,25 @@ async function inboxWithPinned() {
   const t = await inboxWith(['Plan trip', 'Call mum']);
   const { ids } = t;
   await t.store.run('view.save', { view: { name: 'Raw', filter: { sql: "title LIKE 'P%'" } } });
-  await t.store.run('view.save', { view: { name: 'Calls', filter: { field: 'title', op: 'contains', value: 'call' } } });
+  await t.store.run('view.save', {
+    view: { name: 'Calls', filter: { field: 'title', op: 'contains', value: 'call' } },
+  });
   await t.store.run('task.pinAsView', { groupId: null }, t.store.on([ids[0]!]));
   await t.store.run('view.jump.1');
   await t.store.rowsInView(ids);
   return { ...t, ids };
 }
-const targetsByName = (store: Store) => Object.fromEntries(store.state.views.map((v) => [v.name, store.state.drag!.targets[v.id]]));
+const targetsByName = (store: Store) =>
+  Object.fromEntries(store.state.views.map((v) => [v.name, store.state.drag!.targets[v.id]]));
 
 describe('dragging in a view grouped by a choice property (ADR 212 (a))', () => {
   it('[VIEW-18] [TREE-06] every option’s heading is drawn while a task is dragged, and goes after; a drop on an empty one gives its value', async () => {
     const t = await inboxWith(['Plan trip', 'Call mum']);
     const priority = await priorityProperty(t);
     const [, p2, p3] = priority.options.map((o) => o.id);
-    await t.store.run('view.save', { view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key } } });
+    await t.store.run('view.save', {
+      view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key } },
+    });
     await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
     const [trip, mum] = t.ids as [string, string];
     await t.store.run('task.setProperty', { id: priority.id, value: p2! }, t.store.on([trip]));
@@ -56,7 +61,14 @@ describe('dragging in a grouped view sorted by a field (ADR 212 point 13, B-176)
     await t.store.run('task.setProperty', { id: priority.id, value: p2 }, t.store.on([project]));
     await t.store.run('task.setProperty', { id: priority.id, value: p1 }, t.store.on([pay]));
     await t.store.run('task.setProperty', { id: priority.id, value: p3 }, t.store.on([dev]));
-    await t.store.run('view.save', { view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key }, sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } } });
+    await t.store.run('view.save', {
+      view: {
+        name: 'By priority',
+        filter: { all: [] },
+        group_by: { by: 'field', field: priority.key },
+        sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] },
+      },
+    });
     await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
     await t.store.idle();
     await t.store.rowsInView([project, pay, dev]);
@@ -88,7 +100,10 @@ describe('dragging onto the sidebar (ADR 112)', () => {
     await store.idle();
     expect(store.state.drag!.ids).toEqual(ids); // both dragged
     expect(targetsByName(store)['Plan trip']).toEqual({ ok: false, text: '' }); // judged on Plan trip, onto its own view (no targets at all before)
-    expect(targetsByName(store).Today).toEqual({ ok: true, text: 'do → Sun 27 Sep · out of the Inbox (for each of 2 tasks)' });
+    expect(targetsByName(store).Today).toEqual({
+      ok: true,
+      text: 'do → Sun 27 Sep · out of the Inbox (for each of 2 tasks)',
+    });
   });
 
   it('[UI-19] [DROP-05] each view says what a drop there would change; one that can’t take tasks, or this task, fades', async () => {
@@ -117,7 +132,10 @@ describe('dragging onto the sidebar (ADR 112)', () => {
     await store.idle();
     store.startDrag(ids[1]!, 0, 0);
     await store.idle(); // what it drags is decided in its turn
-    expect(targetsByName(store).Today).toEqual({ ok: true, text: 'do → Sun 27 Sep · out of the Inbox (for each of 2 tasks)' });
+    expect(targetsByName(store).Today).toEqual({
+      ok: true,
+      text: 'do → Sun 27 Sep · out of the Inbox (for each of 2 tasks)',
+    });
     expect(targetsByName(store)['Plan trip']).toEqual({ ok: false, text: '' }); // judged on the first dragged in list order: Plan trip, onto its own view
   });
 });
@@ -194,7 +212,11 @@ describe('[UI-86] the drag’s hint after a touch (D78)', () => {
     store.startDrag(ids[1]!, 0, 0);
     await store.idle();
     const texts = () => store.dragView.value!.hint.map((h) => h.text);
-    expect(texts()).toEqual(['Drop on a view to make the task match it', 'faded views can’t infer a value', 'Esc cancels']);
+    expect(texts()).toEqual([
+      'Drop on a view to make the task match it',
+      'faded views can’t infer a value',
+      'Esc cancels',
+    ]);
     glyphs.value = false;
     expect(texts()).toEqual(['Drop on a view to make the task match it', 'faded views can’t infer a value']);
     store.cancelDrag();

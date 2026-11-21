@@ -71,5 +71,4 @@ const text = computed(() => paneText(props.field));
   font-size: var(--text-note);
   color: var(--mute);
 }
-
 </style>

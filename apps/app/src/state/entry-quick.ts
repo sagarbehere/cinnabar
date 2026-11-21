@@ -1,5 +1,11 @@
 // What the entry row's quick entry needs ([CMD-36]): the completion lists, and core's askers for a typed repeat and the group's option.
-import { newTaskInputAt, previewNewTaskGroup, previewNewTaskRepeat, previewRowEditRepeat, type NewTaskAt } from '@cinnabar/core';
+import {
+  newTaskInputAt,
+  previewNewTaskGroup,
+  previewNewTaskRepeat,
+  previewRowEditRepeat,
+  type NewTaskAt,
+} from '@cinnabar/core';
 import { entryGroupOf, type GroupValuer, type RepeatPreviewer } from '@cinnabar/ui/logic';
 import { computed, type ComputedRef } from 'vue';
 import { entryAt, type EntryDeps } from './entry-place';
@@ -39,9 +45,27 @@ function entryGroupValuer(d: EntryDeps, at: NewTaskAt, group: string | undefined
 export function quickEntryOf(d: EntryDeps, entryRow: ComputedRef<{ anchorKey: string | null } | null>) {
   const { state } = d;
   /** [CMD-60] The previewer for where the entry row is: a new one when Tab or ⇧Tab moves it, or a refresh lands, so the line is worked out again. */
-  const repeatPreview = computed(() => entryRepeatPreview(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, state.outline));
+  const repeatPreview = computed(() =>
+    entryRepeatPreview(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, state.outline),
+  );
 
   /** [CMD-29] The asker of the entry row's group's option: a new one when the row moves, its group changes or a refresh lands. */
-  const groupValue = computed(() => entryGroupValuer(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, entryGroupOf(state.entry, entryRow.value, d.listRows.value), state.outline));
-  return computed(() => ({ properties: d.schema.value?.properties ?? [], tags: d.tagNames.value, today: state.today, weekStart: d.weekStart.value, workdays: d.workdays.value, timeFormat: d.timeFormat.value, repeatPreview: repeatPreview.value, groupValue: groupValue.value }));
+  const groupValue = computed(() =>
+    entryGroupValuer(
+      d,
+      state.entry ? entryAt(state.entry) : { kind: 'top' },
+      entryGroupOf(state.entry, entryRow.value, d.listRows.value),
+      state.outline,
+    ),
+  );
+  return computed(() => ({
+    properties: d.schema.value?.properties ?? [],
+    tags: d.tagNames.value,
+    today: state.today,
+    weekStart: d.weekStart.value,
+    workdays: d.workdays.value,
+    timeFormat: d.timeFormat.value,
+    repeatPreview: repeatPreview.value,
+    groupValue: groupValue.value,
+  }));
 }

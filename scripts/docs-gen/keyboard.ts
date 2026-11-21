@@ -1,5 +1,12 @@
 // docs/generated/keyboard.md: the keymap, generated from the command registry ([CMD-05]).
-import { commandTitle, createDefaultRegistry, formatKeys, NOTHING_LOADED, type AnyCommand, type CommandRegistry } from '../../packages/core/src/index';
+import {
+  commandTitle,
+  createDefaultRegistry,
+  formatKeys,
+  NOTHING_LOADED,
+  type AnyCommand,
+  type CommandRegistry,
+} from '../../packages/core/src/index';
 
 /** A command's name without data: `P`'s reads "Set the property P sets" (ADR 108). */
 const title = (c: AnyCommand) => commandTitle(c, NOTHING_LOADED);
@@ -20,7 +27,7 @@ function generateKeyboardDoc(registry: CommandRegistry): string {
   const paletteOnly = keyless.filter((c) => c.palette !== false).map(named);
   const byScreen = keyless.filter((c) => c.palette === false).map(named); // [CMD-31]: the screen that asks for the input runs it
   return [
-    'Every command is in the ⌘K palette except those that need input it can\'t give ([CMD-31]), listed last. Some keys apply only when no text field is being edited',
+    "Every command is in the ⌘K palette except those that need input it can't give ([CMD-31]), listed last. Some keys apply only when no text field is being edited",
     '(for example `Tab` indents, `N` creates a task).',
     '',
     '| Command | macOS | Linux / Windows | Id |',

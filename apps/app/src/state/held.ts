@@ -12,7 +12,8 @@ export const heldIdsOf = (lingering: ReadonlyMap<string, Linger>): Set<string> =
   new Set(seriesHolds(lingering).flatMap(([, h]) => h.held.items.map((i) => i.id)));
 
 /** What `withHeld` places: each hold's rows and where. */
-export const heldRowsOf = (lingering: ReadonlyMap<string, Linger>): HeldRows[] => seriesHolds(lingering).map(([, h]) => h.held);
+export const heldRowsOf = (lingering: ReadonlyMap<string, Linger>): HeldRows[] =>
+  seriesHolds(lingering).map(([, h]) => h.held);
 
 /** The task rows the list draws for held rows, as they were drawn, those completed checked. */
 export const heldDataOf = (lingering: ReadonlyMap<string, Linger>): Map<string, DecodedTask> =>

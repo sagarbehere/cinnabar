@@ -46,7 +46,11 @@ export async function deleteDatabaseFiles(name: string, d: DeleteDatabaseDeps): 
     }
   };
   try {
-    return await d.locks.request(evoluLockName(name), { mode: 'exclusive', signal: AbortSignal.timeout(d.waitMs) }, remove);
+    return await d.locks.request(
+      evoluLockName(name),
+      { mode: 'exclusive', signal: AbortSignal.timeout(d.waitMs) },
+      remove,
+    );
   } catch (e) {
     if (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError')) return { reason: 'held' }; // the lock wasn't let go in time
     throw e;
@@ -66,6 +70,7 @@ async function removeDirectory(root: FileSystemDirectoryHandle, dir: string): Pr
 
 /** ADR 209: whether the origin's storage holds any database (a `.<name>` directory, as `deleteDatabaseFiles` reads it): an install's own storage. */
 export async function hasDatabaseFiles(root: () => Promise<FileSystemDirectoryHandle>): Promise<boolean> {
-  for await (const [name, handle] of (await root()).entries()) if (handle.kind === 'directory' && name.startsWith('.')) return true;
+  for await (const [name, handle] of (await root()).entries())
+    if (handle.kind === 'directory' && name.startsWith('.')) return true;
   return false;
 }

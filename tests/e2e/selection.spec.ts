@@ -60,7 +60,7 @@ test.describe('selection follows the list', () => {
     await expect(page.locator(`#${next}`)).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('[UI-48] a task opened from the palette that isn\'t in the view stays open', async ({ page }) => {
+  test("[UI-48] a task opened from the palette that isn't in the view stays open", async ({ page }) => {
     await open(page); // Today
     await page.keyboard.press(`${mod}+k`);
     await pickerOpen(page, 'Command palette');

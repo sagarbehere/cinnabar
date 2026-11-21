@@ -109,10 +109,13 @@ function clickWaits<E>(d: ClickIntentDeps<E>) {
       }, waitMs);
     },
     waitToNarrow(key: string) {
-      reduce = { key, timer: d.timers.set(() => {
-        reduce = null;
-        d.select(key, 'replace');
-      }, waitMs) };
+      reduce = {
+        key,
+        timer: d.timers.set(() => {
+          reduce = null;
+          d.select(key, 'replace');
+        }, waitMs),
+      };
     },
     /** A click on another row ends the narrowing wait: select just the waiting task now, then apply that click. */
     flushReduce() {
@@ -131,7 +134,14 @@ export function createClickIntent<E>(d: ClickIntentDeps<E>) {
 
   function wantsEdit(c: RowClick): boolean {
     const selection = d.selection();
-    return plainClick(c) && c.onTitle && presses.still(c.at) && !d.editing() && selection.length === 1 && selection[0] === d.taskOf(c.key);
+    return (
+      plainClick(c) &&
+      c.onTitle &&
+      presses.still(c.at) &&
+      !d.editing() &&
+      selection.length === 1 &&
+      selection[0] === d.taskOf(c.key)
+    );
   }
 
   return {
@@ -147,7 +157,8 @@ export function createClickIntent<E>(d: ClickIntentDeps<E>) {
       if (wantsEdit(c)) waits.waitToEdit(c.key);
       waits.flushReduce();
       const selection = d.selection();
-      if (plainClick(c) && selection.length > 1 && selection.includes(d.taskOf(c.key))) return waits.waitToNarrow(c.key);
+      if (plainClick(c) && selection.length > 1 && selection.includes(d.taskOf(c.key)))
+        return waits.waitToNarrow(c.key);
       d.select(c.key, c.shift ? 'extend' : c.toggle ? 'toggle' : 'replace');
     },
     doubleClick(key: string) {

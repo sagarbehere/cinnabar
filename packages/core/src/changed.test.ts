@@ -35,7 +35,11 @@ describe('Changed<T>: patches only a diff makes', () => {
     call('view.save', { id: 'v', view: { ...patch, ...changed } });
     // @ts-expect-error a Partial of one loses what made it
     call('view.save', { id: 'v', view: { ...changed } as Partial<Changed<ViewPatch>> });
-    expect([direct, call('view.save', { id: 'v', view: changed }), call('view.save', { view: { name: 'New', filter: { all: [] } } })]).toHaveLength(3);
+    expect([
+      direct,
+      call('view.save', { id: 'v', view: changed }),
+      call('view.save', { view: { name: 'New', filter: { all: [] } } }),
+    ]).toHaveLength(3);
   });
 
   it('a hand-built RowEdit doesn’t compile where the row editor’s save takes one; the title alone (the detail pane) does', () => {
@@ -62,7 +66,14 @@ describe('Changed<T>: patches only a diff makes', () => {
       return call('task.rename', asChanged<RowEdit>(t));
     };
     const plain: RowEdit = changed; // a changed edit is still an edit, for whatever reads one
-    expect([direct, plain, generic(edit), call('task.rename', changed), call('task.rename', { title: 'x' }), call('task.rename')]).toHaveLength(6);
+    expect([
+      direct,
+      plain,
+      generic(edit),
+      call('task.rename', changed),
+      call('task.rename', { title: 'x' }),
+      call('task.rename'),
+    ]).toHaveLength(6);
   });
 
   it('asChanged changes nothing at run time', () => {

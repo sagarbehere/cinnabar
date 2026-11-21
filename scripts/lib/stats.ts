@@ -13,4 +13,5 @@ export const REPORT_DAYS = 30;
 const DAY_MS = 86_400_000;
 
 /** The ISO instant `days` before `now`. */
-export const daysBefore = (now: Date, days: number = REPORT_DAYS): string => new Date(now.getTime() - days * DAY_MS).toISOString();
+export const daysBefore = (now: Date, days: number = REPORT_DAYS): string =>
+  new Date(now.getTime() - days * DAY_MS).toISOString();

@@ -2,8 +2,20 @@
 // and phrase line kept here, read through core's model (`repeat-builder.ts`), set by the same command as the picker's
 // phrases ([CMD-58]); *Back* returns to the picker. Its tasks are read again by the refresh while it is open (R-11).
 import {
-  anchorChoices, builderStart, builderTitle, controlsFor, phraseOfControls, repeatOfControls, repeatPreview, repeatSubjectsOf, repeatWarnings,
-  type CoreContext, type PlanContext, type RepeatControls, type Schema, type Weekdays,
+  anchorChoices,
+  builderStart,
+  builderTitle,
+  controlsFor,
+  phraseOfControls,
+  repeatOfControls,
+  repeatPreview,
+  repeatSubjectsOf,
+  repeatWarnings,
+  type CoreContext,
+  type PlanContext,
+  type RepeatControls,
+  type Schema,
+  type Weekdays,
 } from '@cinnabar/core';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { QueueRun } from '../runner';
@@ -57,9 +69,17 @@ export function createRepeatBuilder(d: RepeatBuilderDeps) {
     const made = repeatOfControls(b.controls, plan());
     const preview = repeatPreview(b.subjects, b.text, plan());
     return {
-      title: builderTitle(b.subjects), controls: b.controls, text: b.text, anchors: anchorChoices(b.subjects, b.controls.anchor), weekStart: d.weekStart.value, today: state.today,
-      problem: 'problem' in made ? made.problem : null, preview, warnings: repeatWarnings(b.controls, plan()),
-      ready: !('problem' in made) && preview?.reads === true, finger: state.finger,
+      title: builderTitle(b.subjects),
+      controls: b.controls,
+      text: b.text,
+      anchors: anchorChoices(b.subjects, b.controls.anchor),
+      weekStart: d.weekStart.value,
+      today: state.today,
+      problem: 'problem' in made ? made.problem : null,
+      preview,
+      warnings: repeatWarnings(b.controls, plan()),
+      ready: !('problem' in made) && preview?.reads === true,
+      finger: state.finger,
     };
   }
 

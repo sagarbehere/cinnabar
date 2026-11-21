@@ -6,7 +6,14 @@ import { arch, platform } from 'node:os';
 import type { Page } from '@playwright/test';
 import { EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport, PLAIN_WORD, REPEATING_WORD } from '../e2e/support/dataset';
-import { commandToIdle, doneCopies, flickThroughList, selectAllNarrowed, timedViewOpen, watchListLaidOut } from '../e2e/support/perf';
+import {
+  commandToIdle,
+  doneCopies,
+  flickThroughList,
+  selectAllNarrowed,
+  timedViewOpen,
+  watchListLaidOut,
+} from '../e2e/support/perf';
 import { importFile } from '../e2e/support/import';
 import { queueIdle } from '../e2e/support/queue';
 import { entryRow, filterBy } from '../e2e/support/entry';
@@ -24,10 +31,29 @@ const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
  * ([UI-36]), any view's up to 190, a completion to the list laid out 336–361 and to the queue's idle 603–635, a task
  * added in All tasks 462–482 (5–8 s before the iPhone check's P1), the start 460.
  */
-const BUDGET = { today: 300, anyView: 400, completeList: 700, complete: 1_300, add: 1_000, start: 1_000, settled: 2_000, import: 30_000, scrollFrame: 60, scrollFilled: 250 };
-const VIEWS = [['3', 'Upcoming'], ['4', 'Anytime'], ['5', 'Someday'], ['1', 'Inbox'], ['2', 'Today']] as const;
+const BUDGET = {
+  today: 300,
+  anyView: 400,
+  completeList: 700,
+  complete: 1_300,
+  add: 1_000,
+  start: 1_000,
+  settled: 2_000,
+  import: 30_000,
+  scrollFrame: 60,
+  scrollFilled: 250,
+};
+const VIEWS = [
+  ['3', 'Upcoming'],
+  ['4', 'Anytime'],
+  ['5', 'Someday'],
+  ['1', 'Inbox'],
+  ['2', 'Today'],
+] as const;
 
-test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({ page }, info) => {
+test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a completion, a start', async ({
+  page,
+}, info) => {
   // Its budgets are an M-series Mac's; elsewhere (the VPS) the import alone may outlast the import helper's wait.
   test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-36])');
   test.setTimeout(600_000);
@@ -114,7 +140,17 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
     startMs = await page.evaluate(() => (window as unknown as { firstRowAt?: number }).firstRowAt ?? null);
   }
 
-  const result = { browser: info.project.name, importMs, opens, scroll, completeListMs, completeMs, addMs, startMs, settledMs };
+  const result = {
+    browser: info.project.name,
+    importMs,
+    opens,
+    scroll,
+    completeListMs,
+    completeMs,
+    addMs,
+    startMs,
+    settledMs,
+  };
   const rounded = JSON.stringify(result, (_, v: unknown) => (typeof v === 'number' ? Math.round(v) : v));
   console.log(`perf (browser): ${rounded}`);
   expect.soft(opens.Today, '[UI-36] Today’s first open').toBeLessThan(BUDGET.today);
@@ -125,7 +161,8 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   expect.soft(completeListMs ?? Infinity, 'a completion, to the list laid out again').toBeLessThan(BUDGET.completeList);
   expect.soft(completeMs, 'a completion, to the queue idle (B-59 brings it to the bar)').toBeLessThan(BUDGET.complete);
   expect.soft(addMs, 'a task added in All tasks, to the queue idle (P1)').toBeLessThan(BUDGET.add);
-  if (!(await keepsNothing.isVisible())) { // only a browser that keeps no data has no start to time
+  if (!(await keepsNothing.isVisible())) {
+    // only a browser that keeps no data has no start to time
     expect(startMs, 'the probe saw the first row').not.toBeNull();
     expect.soft(startMs ?? Infinity, 'a start, to the first row').toBeLessThan(BUDGET.start);
     expect.soft(settledMs ?? Infinity, 'a start, to its repairs and counts done').toBeLessThan(BUDGET.settled);
@@ -149,7 +186,10 @@ async function todayBeforeTheMinute(page: Page, narrow?: string): Promise<void> 
   await page.addInitScript(() => {
     const w = window as unknown as { longTasks: number[] };
     w.longTasks = [];
-    if (PerformanceObserver.supportedEntryTypes.includes('longtask')) new PerformanceObserver((l) => l.getEntries().forEach((e) => w.longTasks.push(e.duration))).observe({ type: 'longtask' });
+    if (PerformanceObserver.supportedEntryTypes.includes('longtask'))
+      new PerformanceObserver((l) => l.getEntries().forEach((e) => w.longTasks.push(e.duration))).observe({
+        type: 'longtask',
+      });
   });
   await page.goto(EMPTY_APP);
   await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
@@ -159,7 +199,11 @@ async function todayBeforeTheMinute(page: Page, narrow?: string): Promise<void> 
   await expect(screenTitle(page)).toHaveText('Today');
   if (narrow) await filterBy(page, narrow);
   await queueIdle(page);
-  for (let now = await page.evaluate(() => Date.now()); now < PAST_FROM - 2_000; now = await page.evaluate(() => Date.now())) {
+  for (
+    let now = await page.evaluate(() => Date.now());
+    now < PAST_FROM - 2_000;
+    now = await page.evaluate(() => Date.now())
+  ) {
     await page.clock.runFor(Math.min(60_000, PAST_FROM - 2_000 - now));
     await queueIdle(page);
   }
@@ -173,10 +217,15 @@ async function pastTheMinute(page: Page): Promise<{ ms: number; longestTaskMs: n
   await queueIdle(page);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const ms = performance.now() - t;
-  return { ms, longestTaskMs: await page.evaluate(() => Math.max(0, ...(window as unknown as { longTasks: number[] }).longTasks)) };
+  return {
+    ms,
+    longestTaskMs: await page.evaluate(() => Math.max(0, ...(window as unknown as { longTasks: number[] }).longTasks)),
+  };
 }
 
-test('[UI-100] at 10,000 tasks, a minute’s tick in Today turns the chips due at the minute before red, within 200 ms', async ({ page }, info) => {
+test('[UI-100] at 10,000 tasks, a minute’s tick in Today turns the chips due at the minute before red, within 200 ms', async ({
+  page,
+}, info) => {
   test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-100])');
   test.setTimeout(300_000);
   await todayBeforeTheMinute(page);
@@ -185,13 +234,17 @@ test('[UI-100] at 10,000 tasks, a minute’s tick in Today turns the chips due a
   const { ms: tickMs, longestTaskMs } = await pastTheMinute(page);
   const redAfter = await red.count();
 
-  console.log(`perf (browser, the minute): ${JSON.stringify({ browser: info.project.name, tickMs: Math.round(tickMs), longestTaskMs: Math.round(longestTaskMs), redBefore, redAfter })}`);
+  console.log(
+    `perf (browser, the minute): ${JSON.stringify({ browser: info.project.name, tickMs: Math.round(tickMs), longestTaskMs: Math.round(longestTaskMs), redBefore, redAfter })}`,
+  );
   expect(redAfter, 'chips in view turned red at the minute').toBeGreaterThan(redBefore);
   expect.soft(tickMs, 'a minute’s tick, to its chips drawn').toBeLessThan(TICK_BUDGET_MS);
   expect.soft(longestTaskMs, 'a minute’s tick: its longest main-thread task (Chromium)').toBeLessThan(TICK_BUDGET_MS);
 });
 
-test('[UI-100] [FILT-22] at 10,000 tasks, a list naming now is read again at the minute: the tasks due at the minute before join it, drawn within 200 ms', async ({ page }, info) => {
+test('[UI-100] [FILT-22] at 10,000 tasks, a list naming now is read again at the minute: the tasks due at the minute before join it, drawn within 200 ms', async ({
+  page,
+}, info) => {
   test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-100])');
   test.setTimeout(300_000);
   await todayBeforeTheMinute(page, 'open & due < now'); // Today narrowed to what is past its time
@@ -199,7 +252,9 @@ test('[UI-100] [FILT-22] at 10,000 tasks, a list naming now is read again at the
   const { ms: requeryMs, longestTaskMs } = await pastTheMinute(page);
   const after = await listRowCount(page, 'Today');
 
-  console.log(`perf (browser, the minute's re-query): ${JSON.stringify({ browser: info.project.name, requeryMs: Math.round(requeryMs), longestTaskMs: Math.round(longestTaskMs), before, after })}`);
+  console.log(
+    `perf (browser, the minute's re-query): ${JSON.stringify({ browser: info.project.name, requeryMs: Math.round(requeryMs), longestTaskMs: Math.round(longestTaskMs), before, after })}`,
+  );
   expect(after, 'the tasks due at the minute before joined the list at the minute (R-405)').toBeGreaterThan(before);
   expect.soft(requeryMs, 'a minute’s re-query of a list naming now, to its rows drawn').toBeLessThan(TICK_BUDGET_MS);
   expect.soft(longestTaskMs, 'the re-query: its longest main-thread task (Chromium)').toBeLessThan(TICK_BUDGET_MS);
@@ -214,7 +269,9 @@ const AT_ONCE = 1_000;
  */
 const AT_ONCE_BUDGET_MS = 14_000;
 
-test('[DATA-17] [DATA-57] at 10,000 tasks, 1,000 recurring tasks completed at once beside 1,000 plain ones (ADR 200 decision 36)', async ({ page }, info) => {
+test('[DATA-17] [DATA-57] at 10,000 tasks, 1,000 recurring tasks completed at once beside 1,000 plain ones (ADR 200 decision 36)', async ({
+  page,
+}, info) => {
   test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-36])');
   test.setTimeout(600_000);
   const file = await largeExport(10_000, { repeating: AT_ONCE });
@@ -227,7 +284,10 @@ test('[DATA-17] [DATA-57] at 10,000 tasks, 1,000 recurring tasks completed at on
   await queueIdle(page);
 
   const ms: Record<string, number> = {};
-  for (const [kind, word] of [['plain', PLAIN_WORD], ['repeating', REPEATING_WORD]] as const) {
+  for (const [kind, word] of [
+    ['plain', PLAIN_WORD],
+    ['repeating', REPEATING_WORD],
+  ] as const) {
     await page.keyboard.press('f');
     expect(await selectAllNarrowed(page, word), `the ${kind} tasks selected`).toBe(AT_ONCE);
     ms[kind] = await commandToIdle(page, 'task.toggleComplete'); // X, to the queue idle
@@ -235,7 +295,11 @@ test('[DATA-17] [DATA-57] at 10,000 tasks, 1,000 recurring tasks completed at on
     await queueIdle(page);
   }
   const copies = await doneCopies(page);
-  console.log(`perf (browser, ${AT_ONCE} completed at once): ${JSON.stringify({ browser: info.project.name, plainMs: Math.round(ms.plain!), repeatingMs: Math.round(ms.repeating!), copies })}`);
+  console.log(
+    `perf (browser, ${AT_ONCE} completed at once): ${JSON.stringify({ browser: info.project.name, plainMs: Math.round(ms.plain!), repeatingMs: Math.round(ms.repeating!), copies })}`,
+  );
   expect(copies, 'one copy per recurring task completed').toBe(AT_ONCE);
-  expect.soft(ms.repeating!, `${AT_ONCE} recurring tasks completed at once, to the queue idle`).toBeLessThan(AT_ONCE_BUDGET_MS);
+  expect
+    .soft(ms.repeating!, `${AT_ONCE} recurring tasks completed at once, to the queue idle`)
+    .toBeLessThan(AT_ONCE_BUDGET_MS);
 });

@@ -14,7 +14,6 @@ const LOST_GRACE = lostGraceMs(500);
 
 const status = (page: Page, name: RegExp) => sidebar(page).getByRole('button', { name });
 
-
 /** Sync this account through `RELAY`, by keyboard: the dialog's first way, the relay, then the phrase's *Start syncing*. */
 async function syncThroughRelay(page: Page) {
   await palette(page, 'Set up sync');
@@ -29,14 +28,20 @@ test.describe('the sync status', () => {
   test.describe('with the lost connection’s wait shortened', () => {
     test.use({ hooks: { lostGrace: LOST_GRACE } });
 
-    test('[UI-76] [UI-77] local only; Sync status opens Settings → Sync; a relay out of reach says so, with the owner id to copy', async ({ keyboardOnlyEmpty: page, browserName }) => {
+    test('[UI-76] [UI-77] local only; Sync status opens Settings → Sync; a relay out of reach says so, with the owner id to copy', async ({
+      keyboardOnlyEmpty: page,
+      browserName,
+    }) => {
       // Playwright's WebKit can't be granted the clipboard; Chromium can, so it checks what was copied.
       if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
       await expect(status(page, /^Sync is off: this device keeps its data to itself\.$/)).toBeVisible();
       await expect(sidebar(page).getByText('Can’t reach relay')).toHaveCount(0);
 
       await palette(page, 'Sync status');
-      await expect(settings(page).getByRole('button', { name: 'Sync', exact: true })).toHaveAttribute('aria-current', 'page');
+      await expect(settings(page).getByRole('button', { name: 'Sync', exact: true })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
       await expect(settings(page).getByText('Sync is off')).toBeVisible();
 
       await syncThroughRelay(page);
@@ -44,18 +49,28 @@ test.describe('the sync status', () => {
       const lost = status(page, /^Can’t reach the relay since [\w ]*\d\d:\d\d, or it refused this account\.$/); // [UI-76] since when, a clock time (ADR 194), with its date here: `?today=` moves the day, not the engine's clock
       await expect(lost).toBeVisible({ timeout: pastLostGrace(LOST_GRACE) });
       await expect(lost).toHaveText('Can’t reach relay');
-      await expect(settings(page).getByText(/^Can’t reach the relay since [\w ]*\d\d:\d\d, or it refused this account\.$/)).toBeVisible();
-      await expect(settings(page).getByText('Check the relay’s address, and that its list of owners includes this account’s owner id.')).toBeVisible();
+      await expect(
+        settings(page).getByText(/^Can’t reach the relay since [\w ]*\d\d:\d\d, or it refused this account\.$/),
+      ).toBeVisible();
+      await expect(
+        settings(page).getByText(
+          'Check the relay’s address, and that its list of owners includes this account’s owner id.',
+        ),
+      ).toBeVisible();
 
       const ownerId = settings(page).getByText(/^[\w-]{22}$/);
       await expect(ownerId).toBeVisible();
       await page.keyboard.press(`${mod}+c`); // on Settings → Sync, with nothing selected
       await expect(toast(page)).toHaveText(/Owner id copied\./);
-      if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await ownerId.textContent());
+      if (browserName === 'chromium')
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await ownerId.textContent());
     });
   });
 
-  test('[UI-77] a click on Copy copies the owner id; with text selected, the key copies that instead (ADR 144)', async ({ app: page, browserName }) => {
+  test('[UI-77] a click on Copy copies the owner id; with text selected, the key copies that instead (ADR 144)', async ({
+    app: page,
+    browserName,
+  }) => {
     test.skip(browserName !== 'chromium', 'Playwright’s WebKit can’t be granted the clipboard to read it back');
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await syncThroughRelay(page);
@@ -70,15 +85,21 @@ test.describe('the sync status', () => {
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(RELAY);
   });
 
-  test('[UI-78] [UI-79] Pause sync and Resume sync; the pause outlasts a reload; Remove sync asks, Esc keeps syncing, R removes it and forgets the relay', async ({ keyboardOnlyEmpty: page, browserName }) => {
+  test('[UI-78] [UI-79] Pause sync and Resume sync; the pause outlasts a reload; Remove sync asks, Esc keeps syncing, R removes it and forgets the relay', async ({
+    keyboardOnlyEmpty: page,
+    browserName,
+  }) => {
     await syncThroughRelay(page);
     const syncOn = settings(page).getByRole('switch', { name: 'Sync on this device' });
     await expect(syncOn).toBeChecked();
 
     await palette(page, 'Pause sync');
     await expect(syncOn).not.toBeChecked();
-    await expect(status(page, /^Sync is paused: changes made here are sent when you resume\.$/)).toHaveText('Sync paused');
-    if (browserName === 'chromium') { // Playwright's WebKit gives the page no lasting storage (as sync-setup.spec.ts)
+    await expect(status(page, /^Sync is paused: changes made here are sent when you resume\.$/)).toHaveText(
+      'Sync paused',
+    );
+    if (browserName === 'chromium') {
+      // Playwright's WebKit gives the page no lasting storage (as sync-setup.spec.ts)
       await queueIdle(page); // written before the reload (the device name's FLAKY, 014ac68)
       await page.reload();
       await expect(page.getByRole('tree')).toBeFocused();
@@ -104,8 +125,14 @@ test.describe('the sync status', () => {
     await expect(status(page, /^Sync is off/)).toBeVisible();
   });
 
-  test('[UI-78] [DATA-13] a pause and a resume in one window: another window of the app follows them (ADR 167)', async ({ app: page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'Playwright’s WebKit gives the page no lasting storage, so two tabs don’t share a database');
+  test('[UI-78] [DATA-13] a pause and a resume in one window: another window of the app follows them (ADR 167)', async ({
+    app: page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName !== 'chromium',
+      'Playwright’s WebKit gives the page no lasting storage, so two tabs don’t share a database',
+    );
     await syncThroughRelay(page);
     const other = await page.context().newPage();
     await goToApp(other); // the same account: the phrase the first tab kept
@@ -119,7 +146,10 @@ test.describe('the sync status', () => {
     await other.close();
   });
 
-  test('@phone [UI-88] [UI-80] on the phone, Add a device’s Copy says so inside the sheet, which stands where the toasts stand (D76)', async ({ app: page, browserName }) => {
+  test('@phone [UI-88] [UI-80] on the phone, Add a device’s Copy says so inside the sheet, which stands where the toasts stand (D76)', async ({
+    app: page,
+    browserName,
+  }) => {
     if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await syncThroughRelay(page);
     await palette(page, 'Add a device');
@@ -131,7 +161,10 @@ test.describe('the sync status', () => {
     if (browserName === 'chromium') await expect(shown).toHaveText(/Copied: paste it into Join on the other device\./); // WebKit refuses the test's clipboard
   });
 
-  test('[UI-80] Add a device: the warning first; the code, then the words and back with W; Esc and Done close it', async ({ keyboardOnlyEmpty: page, browserName }) => {
+  test('[UI-80] Add a device: the warning first; the code, then the words and back with W; Esc and Done close it', async ({
+    keyboardOnlyEmpty: page,
+    browserName,
+  }) => {
     if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']); // Copy (ADR 149)
     await syncThroughRelay(page);
     await palette(page, 'Add a device');
@@ -147,7 +180,10 @@ test.describe('the sync status', () => {
     await expect(code.getByRole('img', { name: /QR code/ })).toBeVisible();
     await expect(code.getByText(`with the relay ${RELAY}.`)).toBeVisible();
     await page.keyboard.press('w');
-    const words = page.getByRole('dialog', { name: 'Your recovery phrase' }).getByRole('list', { name: 'Recovery phrase' }).getByRole('listitem');
+    const words = page
+      .getByRole('dialog', { name: 'Your recovery phrase' })
+      .getByRole('list', { name: 'Recovery phrase' })
+      .getByRole('listitem');
     await expect(words).toHaveCount(24);
     await page.keyboard.press(`${mod}+c`); // [UI-80] ADR 149: Copy, from the words page too
     await expect(toast(page)).toHaveText(/Copied: paste it into Join on the other device\./);
@@ -165,10 +201,14 @@ test.describe('the sync status', () => {
     await palette(page, 'Add a device');
     await page.keyboard.press('Enter'); // Show the code
     await page.getByRole('button', { name: 'Copy' }).click();
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^cinnabar-join:1\?relay=ws%3A%2F%2F127\.0\.0\.1%3A9&phrase=([a-z]+\+){23}[a-z]+$/);
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toMatch(/^cinnabar-join:1\?relay=ws%3A%2F%2F127\.0\.0\.1%3A9&phrase=([a-z]+\+){23}[a-z]+$/);
   });
 
-  test('[UI-80] a selection of the shown words holds only the words, which Join reads (ADR 149)', async ({ app: page }) => {
+  test('[UI-80] a selection of the shown words holds only the words, which Join reads (ADR 149)', async ({
+    app: page,
+  }) => {
     await syncThroughRelay(page);
     await palette(page, 'Add a device');
     await page.keyboard.press('Enter'); // Show the code

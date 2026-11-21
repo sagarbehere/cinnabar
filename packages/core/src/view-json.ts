@@ -4,7 +4,14 @@ import { isFilter, isRecord } from '@cinnabar/filter';
 import { parsedJson, unreadableText } from './json';
 
 /** A view's JSON columns, with the words a problem names each by. */
-const VIEW_JSON_WORDS = { filter: 'filter', layout_opts: 'layout options', sort: 'sort', group_by: 'grouping', chip_props: 'chips', drop_rules: 'drop rules' } as const;
+const VIEW_JSON_WORDS = {
+  filter: 'filter',
+  layout_opts: 'layout options',
+  sort: 'sort',
+  group_by: 'grouping',
+  chip_props: 'chips',
+  drop_rules: 'drop rules',
+} as const;
 export type ViewJsonColumn = keyof typeof VIEW_JSON_WORDS;
 export const VIEW_JSON_COLUMNS = Object.keys(VIEW_JSON_WORDS) as ViewJsonColumn[];
 
@@ -22,7 +29,8 @@ const VIEW_JSON_FORMS: Record<ViewJsonColumn, (v: unknown) => boolean> = {
   sort: () => true,
   group_by: () => true,
   chip_props: (v) => Array.isArray(v) && v.every((k) => typeof k === 'string'),
-  drop_rules: (v) => Array.isArray(v) && v.every((r) => isRecord(r) && typeof r.field === 'string' && typeof r.action === 'string'),
+  drop_rules: (v) =>
+    Array.isArray(v) && v.every((r) => isRecord(r) && typeof r.field === 'string' && typeof r.action === 'string'),
 };
 
 /**

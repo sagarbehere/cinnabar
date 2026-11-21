@@ -10,14 +10,17 @@ import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
 // `menuOpen` defaults to undefined, not false (Vue's reading of an omitted boolean): left out, the menu keeps its own state
-withDefaults(defineProps<{
-  closeLabel: string;
-  phone?: boolean | undefined;
-  /** [UI-84] The "⋯" menu's items, on the phone. */
-  menu?: readonly MenuItem[] | undefined;
-  /** [UI-87] Whether the store holds the "⋯" menu open (D67): Back closes it. */
-  menuOpen?: boolean | undefined;
-}>(), { phone: false, menu: undefined, menuOpen: undefined });
+withDefaults(
+  defineProps<{
+    closeLabel: string;
+    phone?: boolean | undefined;
+    /** [UI-84] The "⋯" menu's items, on the phone. */
+    menu?: readonly MenuItem[] | undefined;
+    /** [UI-87] Whether the store holds the "⋯" menu open (D67): Back closes it. */
+    menuOpen?: boolean | undefined;
+  }>(),
+  { phone: false, menu: undefined, menuOpen: undefined },
+);
 const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }>();
 </script>
 
@@ -25,8 +28,22 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   <div class="pane-header">
     <BarBack v-if="phone" command="app.back" icon />
     <slot />
-    <BarMore v-if="phone && menu" label="Task actions" :items="menu" :open="menuOpen" @toggled="(o) => emit('menu', o)" @command="(id) => emit('command', id)" />
-    <CommandButton v-if="!phone" command="pane.close" label="Close" class="bare-button press-box" :aria-label="closeLabel"><Icon name="close" :size="16" /></CommandButton>
+    <BarMore
+      v-if="phone && menu"
+      label="Task actions"
+      :items="menu"
+      :open="menuOpen"
+      @toggled="(o) => emit('menu', o)"
+      @command="(id) => emit('command', id)"
+    />
+    <CommandButton
+      v-if="!phone"
+      command="pane.close"
+      label="Close"
+      class="bare-button press-box"
+      :aria-label="closeLabel"
+      ><Icon name="close" :size="16"
+    /></CommandButton>
   </div>
 </template>
 

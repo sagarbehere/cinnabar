@@ -3,7 +3,11 @@
 import Pane from './Pane.vue';
 import PaneHeader from './PaneHeader.vue';
 
-defineProps<{ title: string; lead?: string | undefined; /** [UI-84] On the phone, a screen with "‹". */ phone?: boolean | undefined }>();
+defineProps<{
+  title: string;
+  lead?: string | undefined;
+  /** [UI-84] On the phone, a screen with "‹". */ phone?: boolean | undefined;
+}>();
 // [CMD-50] Its × closes the side pane only (ADR 101).
 </script>
 
@@ -19,7 +23,6 @@ defineProps<{ title: string; lead?: string | undefined; /** [UI-84] On the phone
 </template>
 
 <style scoped>
-
 .title {
   margin: 8px 0 4px;
 }

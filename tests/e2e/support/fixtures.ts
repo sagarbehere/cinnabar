@@ -21,13 +21,22 @@ export function watchForFaults(page: Page, ceilingsJudgedHere: () => boolean = (
   const over: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error' && m.text().startsWith(CEILING_LOG)) over.push(m.text());
-    if (m.type() === 'error' && [FAULT_LOG, ERROR_LOG].some((log) => m.text().startsWith(log)) && !m.text().includes(DEV_HOOK_FAULT)) faults.push(m.text());
+    if (
+      m.type() === 'error' &&
+      [FAULT_LOG, ERROR_LOG].some((log) => m.text().startsWith(log)) &&
+      !m.text().includes(DEV_HOOK_FAULT)
+    )
+      faults.push(m.text());
     if (m.text().includes('Content Security Policy')) refused.push(m.text());
   });
   return () => {
     expect(faults, 'the app reported a storage fault (the [UI-73] banner) or a storage or sync error').toEqual([]);
     expect(refused, 'the Content-Security-Policy refused something ([SYNC-22])').toEqual([]);
-    if (!ceilingsJudgedHere()) expect(over, 'a queued job made more storage queries, or drew more rows after it, than any job may (ADR 186)').toEqual([]);
+    if (!ceilingsJudgedHere())
+      expect(
+        over,
+        'a queued job made more storage queries, or drew more rows after it, than any job may (ADR 186)',
+      ).toEqual([]);
   };
 }
 
@@ -68,7 +77,17 @@ export interface AppHooks {
  * The one way to put the dev hooks in the URL (R-193).
  */
 export async function openApp(page: Page, o: AppHooks & { empty?: boolean } = {}): Promise<void> {
-  const hooks = ([['linger', o.linger], ['dblclick', o.dblclick], ['lostGrace', o.lostGrace], ['eraseWait', o.eraseWait]] as const).filter(([, ms]) => ms).map(([name, ms]) => `&${name}=${ms}`).join('');
+  const hooks = (
+    [
+      ['linger', o.linger],
+      ['dblclick', o.dblclick],
+      ['lostGrace', o.lostGrace],
+      ['eraseWait', o.eraseWait],
+    ] as const
+  )
+    .filter(([, ms]) => ms)
+    .map(([name, ms]) => `&${name}=${ms}`)
+    .join('');
   if (!o.empty) return goToApp(page, `${APP}${hooks}`);
   await page.goto(`${EMPTY_APP}${hooks}`);
   await expect(page.getByRole('tree')).toBeFocused(); // the list has the keys

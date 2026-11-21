@@ -5,11 +5,31 @@ import { DRAG_START_PX, LONG_PRESS_MS } from './timing';
 /** Timers a test runs by hand. */
 function fakeTimers() {
   let next: { fn: () => void; ms: number } | null = null;
-  return { timers: { set: (fn: () => void, ms: number) => ((next = { fn, ms }), next), clear: (h: unknown) => void (h === next && (next = null)) }, fire: () => { const n = next; next = null; n?.fn(); }, pending: () => next?.ms ?? null };
+  return {
+    timers: {
+      set: (fn: () => void, ms: number) => ((next = { fn, ms }), next),
+      clear: (h: unknown) => void (h === next && (next = null)),
+    },
+    fire: () => {
+      const n = next;
+      next = null;
+      n?.fn();
+    },
+    pending: () => next?.ms ?? null,
+  };
 }
 
 const row = {} as EventTarget;
-const touch = (x = 10, y = 10, more: Partial<Press> = {}): Press => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y, target: row, ...more });
+const touch = (x = 10, y = 10, more: Partial<Press> = {}): Press => ({
+  pointerId: 1,
+  pointerType: 'touch',
+  isPrimary: true,
+  button: 0,
+  clientX: x,
+  clientY: y,
+  target: row,
+  ...more,
+});
 
 describe('a long-press acts as a right-click (R-206)', () => {
   it('[UI-50] a touch or pen press held LONG_PRESS_MS sends the pressed element a right-click at its point', () => {
@@ -33,7 +53,12 @@ describe('a long-press acts as a right-click (R-206)', () => {
     press.down(touch(0, 0, { isPrimary: false }));
     expect(t.pending()).toBeNull();
     const native = () => ({ preventDefault: () => undefined, stopImmediatePropagation: () => undefined });
-    for (const end of [() => press.up({ pointerId: 1 }), () => press.move(touch(0, DRAG_START_PX)), () => press.native(native()), () => press.dispose()]) {
+    for (const end of [
+      () => press.up({ pointerId: 1 }),
+      () => press.move(touch(0, DRAG_START_PX)),
+      () => press.native(native()),
+      () => press.dispose(),
+    ]) {
       press.down(touch(0, 0));
       end();
       t.fire();
@@ -44,7 +69,7 @@ describe('a long-press acts as a right-click (R-206)', () => {
     expect(sent).toHaveLength(1);
   });
 
-  it('[UI-50] B-92: another pointer\'s move or lift (WebKit\'s mouse after a tap, at the tapped point) leaves the finger\'s press held', () => {
+  it("[UI-50] B-92: another pointer's move or lift (WebKit's mouse after a tap, at the tapped point) leaves the finger's press held", () => {
     const t = fakeTimers();
     const sent: unknown[] = [];
     const press = longPressAsRightClick(t.timers, () => void sent.push(1));
@@ -61,7 +86,7 @@ describe('a long-press acts as a right-click (R-206)', () => {
     press.up({ pointerId: 1 });
   });
 
-  it('[UI-50] the browser\'s own right-click after ours, while the press is held, reaches no caller, even one on the same element; after the lift it does (review F1 of 2730c1c and of 2130fce)', () => {
+  it("[UI-50] the browser's own right-click after ours, while the press is held, reaches no caller, even one on the same element; after the lift it does (review F1 of 2730c1c and of 2130fce)", () => {
     const t = fakeTimers();
     const element = new EventTarget(); // the trigger's own element, as the sidebar's nav is
     const heard: string[] = [];
@@ -83,7 +108,11 @@ describe('a finger’s hold lifts a row (ADR 191)', () => {
     const t = fakeTimers();
     const sent: unknown[] = [];
     const own = {} as EventTarget;
-    const press = longPressAsRightClick(t.timers, () => void sent.push(1), (e) => e.target === own);
+    const press = longPressAsRightClick(
+      t.timers,
+      () => void sent.push(1),
+      (e) => e.target === own,
+    );
     press.down(touch(0, 0, { target: own }));
     expect(t.pending()).toBeNull();
     press.down(touch(0, 0));
@@ -105,7 +134,10 @@ describe('a finger’s hold lifts a row (ADR 191)', () => {
   });
 
   it('[UI-26] a move past DRAG_START_PX before the lift, or the press’s end, gives way: nothing lifts after', () => {
-    for (const giveWay of [(h: ReturnType<typeof holdToLift>) => h.move({ x: 0, y: DRAG_START_PX }), (h: ReturnType<typeof holdToLift>) => void h.end()]) {
+    for (const giveWay of [
+      (h: ReturnType<typeof holdToLift>) => h.move({ x: 0, y: DRAG_START_PX }),
+      (h: ReturnType<typeof holdToLift>) => void h.end(),
+    ]) {
       const t = fakeTimers();
       const lifts: number[] = [];
       const hold = holdToLift(t.timers, { x: 0, y: 0 }, () => void lifts.push(1));

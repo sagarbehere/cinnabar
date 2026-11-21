@@ -41,10 +41,20 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
     <div v-if="order" class="field">
       <span />
       <span class="group-order">
-        <select :value="order.dir" class="form-control" aria-label="Group order" @change="e.setGroupOrder({ dir: selected($event) as 'asc' | 'desc' })">
+        <select
+          :value="order.dir"
+          class="form-control"
+          aria-label="Group order"
+          @change="e.setGroupOrder({ dir: selected($event) as 'asc' | 'desc' })"
+        >
           <option v-for="o in order.dirs" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
-        <select :value="order.empty" class="form-control" aria-label="No value" @change="e.setGroupOrder({ empty: selected($event) as 'first' | 'last' })">
+        <select
+          :value="order.empty"
+          class="form-control"
+          aria-label="No value"
+          @change="e.setGroupOrder({ empty: selected($event) as 'first' | 'last' })"
+        >
           <option v-for="o in order.empties" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
       </span>
@@ -56,31 +66,73 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
         <!-- [VIEW-20] ADR 203: by hand, the tasks at a time today first -->
         <span v-if="!sortFields.length" class="times">
           <label class="subtasks">
-            <input type="checkbox" :checked="timesFirst !== undefined" @change="e.setTimesFirst(takeCheckboxTap($event.target as HTMLInputElement, timesFirst !== undefined) ? 'asc' : undefined)" />
+            <input
+              type="checkbox"
+              :checked="timesFirst !== undefined"
+              @change="
+                e.setTimesFirst(
+                  takeCheckboxTap($event.target as HTMLInputElement, timesFirst !== undefined) ? 'asc' : undefined,
+                )
+              "
+            />
             Times first
           </label>
-          <select v-if="timesFirst" :value="timesFirst" class="form-control" aria-label="Times first order" @change="e.setTimesFirst(selected($event) as 'asc' | 'desc')">
+          <select
+            v-if="timesFirst"
+            :value="timesFirst"
+            class="form-control"
+            aria-label="Times first order"
+            @change="e.setTimesFirst(selected($event) as 'asc' | 'desc')"
+          >
             <option value="asc">Earliest first</option>
             <option value="desc">Latest first</option>
           </select>
         </span>
         <span v-for="(sort, i) in sortFields" :key="i" class="sort">
-          <select :value="sort.field" class="form-control" :aria-label="`Sort ${i + 1}`" @change="e.setSort(i, { field: selected($event) })">
+          <select
+            :value="sort.field"
+            class="form-control"
+            :aria-label="`Sort ${i + 1}`"
+            @change="e.setSort(i, { field: selected($event) })"
+          >
             <option v-for="f in SORT_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
           </select>
-          <button type="button" class="form-control press-box" :aria-label="`Sort ${i + 1} direction`" @click="e.setSort(i, { dir: sort.dir === 'asc' ? 'desc' : 'asc' })">{{ sort.dir === 'asc' ? '↑' : '↓' }}</button>
-          <button type="button" class="bare-button press-box x" :aria-label="`Remove sort ${i + 1}`" @click="e.removeSort(i)"><Icon name="close" :size="12" /></button>
+          <button
+            type="button"
+            class="form-control press-box"
+            :aria-label="`Sort ${i + 1} direction`"
+            @click="e.setSort(i, { dir: sort.dir === 'asc' ? 'desc' : 'asc' })"
+          >
+            {{ sort.dir === 'asc' ? '↑' : '↓' }}
+          </button>
+          <button
+            type="button"
+            class="bare-button press-box x"
+            :aria-label="`Remove sort ${i + 1}`"
+            @click="e.removeSort(i)"
+          >
+            <Icon name="close" :size="12" />
+          </button>
         </span>
         <button type="button" class="text-button add-button press-box" @click="e.addSort(SORT_FIELDS)">+ Sort</button>
         <label v-if="sortFields.length" class="subtasks">
-          <input type="checkbox" :checked="sortsSubtasks" @change="e.setSortsSubtasks(takeCheckboxTap($event.target as HTMLInputElement, sortsSubtasks))" />
+          <input
+            type="checkbox"
+            :checked="sortsSubtasks"
+            @change="e.setSortsSubtasks(takeCheckboxTap($event.target as HTMLInputElement, sortsSubtasks))"
+          />
           Sort subtasks too
         </label>
       </div>
     </div>
     <label class="field">
       <span>Hierarchy</span>
-      <select :value="s.draft.hierarchy_mode" class="form-control" aria-label="Hierarchy" @change="e.setHierarchy(selected($event) as 'context' | 'flat')">
+      <select
+        :value="s.draft.hierarchy_mode"
+        class="form-control"
+        aria-label="Hierarchy"
+        @change="e.setHierarchy(selected($event) as 'context' | 'flat')"
+      >
         <option value="context">Matches in context</option>
         <option value="flat">Flat list</option>
       </select>
@@ -89,7 +141,11 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
     <div class="field">
       <span aria-hidden="true" />
       <label class="subtasks">
-        <input type="checkbox" :checked="showsCount" @change="e.setShowsCount(takeCheckboxTap($event.target as HTMLInputElement, showsCount))" />
+        <input
+          type="checkbox"
+          :checked="showsCount"
+          @change="e.setShowsCount(takeCheckboxTap($event.target as HTMLInputElement, showsCount))"
+        />
         Show count in sidebar
       </label>
     </div>

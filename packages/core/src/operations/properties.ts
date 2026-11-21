@@ -1,7 +1,17 @@
 // Domain operations on properties, addressed by id (ADR 077). Each runs inside the caller's
 // transaction, so a command stays one undo step. The seed and the test core create properties
 // through `createProperty` too.
-import { asPropId, type PropId, builtinField, keyProblem, looseLabel, OPTION_COLORS, propertyTypeProblem, renameSqlKey, typeLabel } from '@cinnabar/filter';
+import {
+  asPropId,
+  type PropId,
+  builtinField,
+  keyProblem,
+  looseLabel,
+  OPTION_COLORS,
+  propertyTypeProblem,
+  renameSqlKey,
+  typeLabel,
+} from '@cinnabar/filter';
 import { sameJson } from '../json';
 import { storedGroupField } from '../grouping';
 import { sortingOf } from '../sorting';
@@ -13,7 +23,14 @@ import { convertValue, isSafeTypeChange, optionUsers, viewsTakingKey } from '../
 import { storedValues } from '../stored-values';
 import { readAheadTx } from '../chunks';
 import { findPropertyByKey, propertyById, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
-import { clearOptionRows, deleteOptionRows, optionRowsOf, readPropertyRowsTx, writeOptionRows, type PropertyRows } from '../task-options';
+import {
+  clearOptionRows,
+  deleteOptionRows,
+  optionRowsOf,
+  readPropertyRowsTx,
+  writeOptionRows,
+  type PropertyRows,
+} from '../task-options';
 import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
 import { mapFilterFields } from '../view-fields';
@@ -39,7 +56,11 @@ function propertyKeyProblem(key: string): string | null {
  * of exactly what it will store: creating and importing a definition (all of them, through
  * `propertyDefProblem`) and an edit (what it changes, R-94), which so never refuses a value it leaves alone.
  */
-function propertyPartsProblem(parts: { name?: string; type?: unknown; options?: readonly OptionPart[] }): string | null {
+function propertyPartsProblem(parts: {
+  name?: string;
+  type?: unknown;
+  options?: readonly OptionPart[];
+}): string | null {
   if (parts.name !== undefined && !parts.name.trim()) return 'A property needs a name.';
   if (parts.type !== undefined) {
     const problem = propertyTypeProblem(parts.type);
@@ -48,7 +69,9 @@ function propertyPartsProblem(parts: { name?: string; type?: unknown; options?: 
   if (parts.options?.some((o) => !o.label.trim())) return 'Every option needs a label.';
   // [DATA-12] A colour this version can't draw is refused when written; one already stored reads as muted (`optionColor`).
   const odd = parts.options?.find((o) => o.color && !OPTION_COLORS.some((c) => c === o.color)); // none ('' too, which the writers drop) is no colour
-  return odd ? `An option's colour must be one of ${OPTION_COLORS.join(', ')}; “${odd.label}” has “${String(odd.color)}”.` : null;
+  return odd
+    ? `An option's colour must be one of ${OPTION_COLORS.join(', ')}; “${odd.label}” has “${String(odd.color)}”.`
+    : null;
 }
 
 /**
@@ -73,14 +96,20 @@ type OptionPart = { label: string; color?: unknown };
  * `propertyPartsProblem` asks of the rest. Creating a property asks it, and an import of every property in
  * the file ([EXP-09], ADR 088); uniqueness of the key is the creation's ([DATA-39] repairs it after sync).
  */
-export function propertyDefProblem(def: { key: string; name: string; type: unknown; options: readonly OptionPart[] }): string | null {
+export function propertyDefProblem(def: {
+  key: string;
+  name: string;
+  type: unknown;
+  options: readonly OptionPart[];
+}): string | null {
   return propertyKeyProblem(def.key) ?? propertyPartsProblem(def);
 }
 
 function checkNewKey(schema: Schema, key: string): void {
   const problem = propertyKeyProblem(key); // [DATA-26]
   if (problem) throw new CoreError(problem);
-  if (findPropertyByKey(schema, key, { flagged: true })) throw new CoreError(`A property with key "${key}" already exists.`);
+  if (findPropertyByKey(schema, key, { flagged: true }))
+    throw new CoreError(`A property with key "${key}" already exists.`);
 }
 
 /** [DATA-11] [DATA-12] Creates a property after every other; returns its id. */
@@ -88,13 +117,25 @@ export async function createProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
   const problem = propertyDefProblem({ ...input, options: input.options ?? [] }) ?? optionLabelsProblem(input.options);
   if (problem) throw new CoreError(problem);
   checkNewKey(schema, input.key);
-  const options = (input.options ?? []).map((o) => ({ id: ctx.ids(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) })); // trimmed, as an edit stores it (R-507)
+  const options = (input.options ?? []).map((o) => ({
+    id: ctx.ids(),
+    label: o.label.trim(),
+    ...(o.color ? { color: o.color } : {}),
+  })); // trimmed, as an edit stores it (R-507)
   const id = asPropId(ctx.ids()); // a new property's id
-  await tx.insert('property_def', {
-    key: input.key, name: input.name.trim(), type: input.type, // trimmed, as an edit stores it (review F4 of 28e198b)
-    options: JSON.stringify(options), default_value: null,
-    show_as_chip: input.showAsChip ? 1 : 0, order_key: nextPropertyOrder(schema, id),
-  }, id);
+  await tx.insert(
+    'property_def',
+    {
+      key: input.key,
+      name: input.name.trim(),
+      type: input.type, // trimmed, as an edit stores it (review F4 of 28e198b)
+      options: JSON.stringify(options),
+      default_value: null,
+      show_as_chip: input.showAsChip ? 1 : 0,
+      order_key: nextPropertyOrder(schema, id),
+    },
+    id,
+  );
   return id;
 }
 
@@ -109,7 +150,12 @@ export type RenamedKey =
  * new key, they would start reading this property: unless `confirmed`, nothing is written and the
  * result names them, so the app asks and the agent can say so ([PROP-24], ADR 069).
  */
-export async function renamePropertyKey(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId; key: string; confirmed?: boolean | undefined }): Promise<RenamedKey> {
+export async function renamePropertyKey(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { id: PropId; key: string; confirmed?: boolean | undefined },
+): Promise<RenamedKey> {
   const p = propertyById(schema, input.id); // [PROP-22] a flagged key is renamed to fix it
   if (input.key === p.key) return { renamed: true };
   checkNewKey(schema, input.key);
@@ -130,18 +176,33 @@ export async function renamePropertyKey(tx: Tx, ctx: CoreContext, schema: Schema
  */
 async function renameKeyInViews(tx: Tx, ctx: CoreContext, oldKey: string, newKey: string): Promise<void> {
   const rename = (field: string) => (field === oldKey ? newKey : field);
-  for (const v of await loadStoredViews(ctx)) { // [PROP-28] as stored: the kept dates are only read
+  for (const v of await loadStoredViews(ctx)) {
+    // [PROP-28] as stored: the kept dates are only read
     const sort = sortingOf(v); // R-72: one this version can't read reads as manual, so it is kept as stored
     const grouped = storedGroupField(v.group_by); // any text, a grouping this version can't use too
     const next: Record<string, unknown> = {
       filter: mapFilterFields(v.filter, rename, (s) => renameSqlKey(s, oldKey, newKey)),
-      sort: sort.kind === 'fields' ? { ...sort, fields: sort.fields.map((s) => ({ ...s, field: rename(s.field) })) } : v.sort,
-      group_by: grouped === undefined ? v.group_by : { ...(v.group_by as Record<string, unknown>), field: rename(grouped) }, // its order kept (ADR 212's amendment, point 10)
+      sort:
+        sort.kind === 'fields'
+          ? { ...sort, fields: sort.fields.map((s) => ({ ...s, field: rename(s.field) })) }
+          : v.sort,
+      group_by:
+        grouped === undefined ? v.group_by : { ...(v.group_by as Record<string, unknown>), field: rename(grouped) }, // its order kept (ADR 212's amendment, point 10)
       chip_props: v.chip_props.map(rename),
       drop_rules: v.drop_rules.map((r) => ({ ...r, field: rename(r.field) })),
     };
-    const before: Record<string, unknown> = { filter: v.filter, sort: v.sort, group_by: v.group_by, chip_props: v.chip_props, drop_rules: v.drop_rules };
-    const changed = Object.fromEntries(Object.entries(next).filter(([k, val]) => !sameJson(val, before[k])).map(([k, val]) => [k, JSON.stringify(val)]));
+    const before: Record<string, unknown> = {
+      filter: v.filter,
+      sort: v.sort,
+      group_by: v.group_by,
+      chip_props: v.chip_props,
+      drop_rules: v.drop_rules,
+    };
+    const changed = Object.fromEntries(
+      Object.entries(next)
+        .filter(([k, val]) => !sameJson(val, before[k]))
+        .map(([k, val]) => [k, JSON.stringify(val)]),
+    );
     if (Object.keys(changed).length) await tx.update('view', v.id, changed);
   }
 }
@@ -156,22 +217,36 @@ export interface PropertyEdit {
 }
 
 /** [PROP-02] Relabelling or reordering options keeps their ids, so no task value changes. An option still set on a task can't be removed. */
-export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId; edit: PropertyEdit }): Promise<void> {
+export async function updateProperty(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { id: PropId; edit: PropertyEdit },
+): Promise<void> {
   const p = propertyById(schema, input.id);
   const { edit } = input;
   const values: Record<string, string | number> = {};
-  const options: SelectOptionDef[] | undefined = edit.options?.map((o) => ({ id: o.id ?? ctx.ids(), label: o.label.trim(), ...(o.color ? { color: o.color } : {}) }));
+  const options: SelectOptionDef[] | undefined = edit.options?.map((o) => ({
+    id: o.id ?? ctx.ids(),
+    label: o.label.trim(),
+    ...(o.color ? { color: o.color } : {}),
+  }));
   // [DATA-12] An option's colour kept as stored (another client's included) isn't this edit's to refuse: it checks the ones it changes (R-94).
   const storedColor = new Map(p.options.map((o) => [o.id, o.color]));
   const changed = options?.map((o) => (o.color === storedColor.get(o.id) ? { label: o.label } : o));
-  const problem = propertyPartsProblem({ ...(edit.name !== undefined ? { name: edit.name } : {}), ...(changed ? { options: changed } : {}) }) ?? optionLabelsProblem(options);
+  const problem =
+    propertyPartsProblem({
+      ...(edit.name !== undefined ? { name: edit.name } : {}),
+      ...(changed ? { options: changed } : {}),
+    }) ?? optionLabelsProblem(options);
   if (problem) throw new CoreError(problem);
   if (edit.name !== undefined) values.name = edit.name.trim();
   if (options) {
     const kept = new Set(options.map((o) => o.id));
     for (const removed of p.options.filter((o) => !kept.has(o.id))) {
       const users = await optionUsers(ctx, p, removed.id);
-      if (users > 0) throw new CoreError(`“${removed.label}” is set on ${plural(users, 'task', 'tasks')}; change those first.`);
+      if (users > 0)
+        throw new CoreError(`“${removed.label}” is set on ${plural(users, 'task', 'tasks')}; change those first.`);
     }
     values.options = JSON.stringify(options);
   }
@@ -186,17 +261,32 @@ export async function updateProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
  * moves between a multi-select's rows and a `task_prop` row as the type's form needs ([PROP-08]).
  */
 export async function changePropertyType(
-  tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId; type: PropertyDef['type']; convert?: boolean | undefined },
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { id: PropId; type: PropertyDef['type']; convert?: boolean | undefined },
 ): Promise<{ converted: number; orphaned: number }> {
   const p = propertyById(schema, input.id);
   const to = input.type;
   if (p.type === to) return { converted: 0, orphaned: 0 };
   const typeProblem = propertyTypeProblem(to);
   if (typeProblem) throw new CoreError(typeProblem);
-  if (!isSafeTypeChange(p.type, to) && input.convert !== true) throw new CoreError(`Changing ${p.name} from ${typeLabel(p.type, 'hint')} to ${typeLabel(to, 'hint')} needs “convert values”.`); // R-135: the types' words
-  const plans = (await storedValues(ctx, p)).map((r) => ({ ...r, next: convertValue(p, to, r.value, ctx.clock.timeZone) }));
-  const read = await readPropertyRowsTx(tx, ctx, p.id, plans.map((r) => ({ taskId: r.task, options: r.next === undefined ? [] : optionRowsOf(to, r.next) ?? [] }))); // B-88: the rows `writeInForm` will write
-  for (const r of plans) await writeInForm(tx, ctx, { taskId: r.task, propertyId: p.id, type: to, next: r.next, original: r.value, read });
+  if (!isSafeTypeChange(p.type, to) && input.convert !== true)
+    throw new CoreError(
+      `Changing ${p.name} from ${typeLabel(p.type, 'hint')} to ${typeLabel(to, 'hint')} needs “convert values”.`,
+    ); // R-135: the types' words
+  const plans = (await storedValues(ctx, p)).map((r) => ({
+    ...r,
+    next: convertValue(p, to, r.value, ctx.clock.timeZone),
+  }));
+  const read = await readPropertyRowsTx(
+    tx,
+    ctx,
+    p.id,
+    plans.map((r) => ({ taskId: r.task, options: r.next === undefined ? [] : (optionRowsOf(to, r.next) ?? []) })),
+  ); // B-88: the rows `writeInForm` will write
+  for (const r of plans)
+    await writeInForm(tx, ctx, { taskId: r.task, propertyId: p.id, type: to, next: r.next, original: r.value, read });
   const orphaned = plans.filter((r) => r.next === undefined).length;
   const converted = plans.length - orphaned;
   await tx.update('property_def', p.id, { type: to });
@@ -210,7 +300,16 @@ export async function changePropertyType(
  * been replaced too). The type change and the repair of a late value both write through it ([DATA-41]).
  */
 export async function writeInForm(
-  tx: Tx, ctx: CoreContext, c: { taskId: string; propertyId: PropId; type: PropertyDef['type']; next: unknown; original: unknown; read?: PropertyRows },
+  tx: Tx,
+  ctx: CoreContext,
+  c: {
+    taskId: string;
+    propertyId: PropId;
+    type: PropertyDef['type'];
+    next: unknown;
+    original: unknown;
+    read?: PropertyRows;
+  },
 ): Promise<void> {
   const slot = { taskId: c.taskId, propertyId: c.propertyId, read: c.read };
   const rows = c.next === undefined ? null : optionRowsOf(c.type, c.next); // a value that didn't convert is set aside, below
@@ -218,15 +317,27 @@ export async function writeInForm(
   await clearOptionRows(tx, ctx, slot);
   const value = c.next === undefined || c.next === null ? null : JSON.stringify(c.next);
   await tx.upsert('task_prop', taskPropId(ctx, c.taskId, c.propertyId), {
-    task_id: c.taskId, property_id: c.propertyId, value, ...(c.next === undefined ? { orphaned: JSON.stringify(c.original) } : {}), ...revived('task_prop'),
+    task_id: c.taskId,
+    property_id: c.propertyId,
+    value,
+    ...(c.next === undefined ? { orphaned: JSON.stringify(c.original) } : {}),
+    ...revived('task_prop'),
   });
 }
 
 /** [PROP-12] [PROP-16] Soft-deletes the property and clears its values. Views that use it are left for repair. */
 export async function deleteProperty(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: PropId }): Promise<void> {
   const p = propertyById(schema, input.id);
-  const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_prop WHERE property_id = ? AND ${notDeleted()}`, params: [p.id] });
-  await readAheadTx(tx, ctx, 'task_prop', rows.map((r) => r.id)); // B-86
+  const rows = await ctx.storage.query<{ id: string }>({
+    sql: `SELECT id FROM task_prop WHERE property_id = ? AND ${notDeleted()}`,
+    params: [p.id],
+  });
+  await readAheadTx(
+    tx,
+    ctx,
+    'task_prop',
+    rows.map((r) => r.id),
+  ); // B-86
   for (const r of rows) await tx.update('task_prop', r.id, deleted('task_prop'));
   await deleteOptionRows(tx, ctx, p.id); // [DATA-40]
   await tx.update('property_def', p.id, deleted('property_def'));

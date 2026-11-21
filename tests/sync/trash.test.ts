@@ -33,9 +33,10 @@ describe('the Trash on two replicas', () => {
     for (const task of [id, child]) {
       const state = await lifecycle(mac, task);
       expect(await lifecycle(phone, task)).toEqual(state);
-      const whole = state.isDeleted === 0
-        ? state.deleted_at === null && state.purged_at === null
-        : state.deleted_at !== null && state.purged_at !== null;
+      const whole =
+        state.isDeleted === 0
+          ? state.deleted_at === null && state.purged_at === null
+          : state.deleted_at !== null && state.purged_at !== null;
       expect(whole, JSON.stringify(state)).toBe(true);
     }
   });

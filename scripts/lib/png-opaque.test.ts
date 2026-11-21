@@ -18,7 +18,7 @@ function chunk(type: string, data: Buffer): Buffer {
 
 function chunks(png: Buffer): { type: string; data: Buffer; crcOk: boolean }[] {
   const found = [];
-  for (let at = 8; at < png.length; ) {
+  for (let at = 8; at < png.length;) {
     const length = png.readUInt32BE(at);
     const data = png.subarray(at + 8, at + 8 + length);
     const crcOk = crc32(png.subarray(at + 4, at + 8 + length)) === png.readUInt32BE(at + 8 + length);
@@ -43,7 +43,12 @@ function rgbaPng(width: number, pixels: number[][], extra: Buffer[] = [], filter
       const b = above[i]!;
       const c = i >= bpp ? above[i - bpp]! : 0;
       const p = a + b - c;
-      const paeth = Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c) ? a : Math.abs(p - b) <= Math.abs(p - c) ? b : c;
+      const paeth =
+        Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c)
+          ? a
+          : Math.abs(p - b) <= Math.abs(p - c)
+            ? b
+            : c;
       out[i + 1] = (row[i]! - [0, a, b, (a + b) >> 1, paeth][filter]! + 256) & 0xff;
     }
     return out;
@@ -52,7 +57,13 @@ function rgbaPng(width: number, pixels: number[][], extra: Buffer[] = [], filter
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
   header.set([8, 6, 0, 0, 0], 8);
-  return Buffer.concat([SIGNATURE, chunk('IHDR', header), ...extra, chunk('IDAT', deflateSync(Buffer.concat(raw))), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([
+    SIGNATURE,
+    chunk('IHDR', header),
+    ...extra,
+    chunk('IDAT', deflateSync(Buffer.concat(raw))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
 
 /** An RGB PNG written with filter 0 (as `opaquePng` writes it): its pixels. */
@@ -74,12 +85,18 @@ describe('B-154: the iOS icons written without an alpha channel', () => {
   // branch of each predictor is met, its ties too.
   const width = 8;
   let seed = 7;
-  const next = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) >> 8 & 0xff;
+  const next = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) >> 8) & 0xff;
   const colours = Array.from({ length: 160 }, () => [next() & 0xf0, next() & 0xf0, next() & 0xf0]); // coarse, so predictors tie
 
   it('keeps every pixel, whichever filter its row was written with, and the chunks it doesn’t touch', () => {
     const srgb = chunk('sRGB', Buffer.from([0]));
-    const out = opaquePng(rgbaPng(width, colours.map((c) => [...c, 255]), [srgb]));
+    const out = opaquePng(
+      rgbaPng(
+        width,
+        colours.map((c) => [...c, 255]),
+        [srgb],
+      ),
+    );
     const written = chunks(out);
     expect(out.subarray(0, 8)).toEqual(SIGNATURE);
     expect(written.map((c) => c.type)).toEqual(['IHDR', 'sRGB', 'IDAT', 'IEND']);
@@ -91,8 +108,15 @@ describe('B-154: the iOS icons written without an alpha channel', () => {
 
   it('breaks a Paeth tie between up and up-left as PNG does: up', () => {
     // Left 15, up 0, up-left 10: up and up-left are both 5 from the estimate 5; PNG takes up.
-    const pixels = [[10, 10, 10, 255], [0, 0, 0, 255], [15, 15, 15, 255], [200, 100, 50, 255]];
-    expect(rgbPixels(opaquePng(rgbaPng(2, pixels, [], (y) => (y === 1 ? 4 : 0))))).toEqual(pixels.map((p) => p.slice(0, 3)));
+    const pixels = [
+      [10, 10, 10, 255],
+      [0, 0, 0, 255],
+      [15, 15, 15, 255],
+      [200, 100, 50, 255],
+    ];
+    expect(rgbPixels(opaquePng(rgbaPng(2, pixels, [], (y) => (y === 1 ? 4 : 0))))).toEqual(
+      pixels.map((p) => p.slice(0, 3)),
+    );
   });
 
   it('refuses a pixel that isn’t opaque, rather than drop what it can’t see', () => {
@@ -102,7 +126,12 @@ describe('B-154: the iOS icons written without an alpha channel', () => {
   });
 
   it('leaves an RGB PNG as it is, and refuses a form it doesn’t read', () => {
-    const rgb = opaquePng(rgbaPng(width, colours.map((c) => [...c, 255])));
+    const rgb = opaquePng(
+      rgbaPng(
+        width,
+        colours.map((c) => [...c, 255]),
+      ),
+    );
     expect(opaquePng(rgb)).toBe(rgb);
     const sixteenBit = Buffer.from(rgbaPng(1, [[0, 0, 0, 255]]));
     sixteenBit[8 + 8 + 8] = 16; // IHDR's bit depth
@@ -119,12 +148,19 @@ describe('B-154: the iOS icons written without an alpha channel', () => {
     const appIcon = join(REPO_ROOT, 'apps/app/src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset');
     const pngs = readdirSync(appIcon).filter((f) => f.endsWith('.png'));
     expect(pngs.length).toBeGreaterThan(0);
-    for (const png of pngs) expect([png, chunks(readFileSync(join(appIcon, png))).find((c) => c.type === 'IHDR')!.data[9]]).toEqual([png, 2]);
+    for (const png of pngs)
+      expect([png, chunks(readFileSync(join(appIcon, png))).find((c) => c.type === 'IHDR')!.data[9]]).toEqual([png, 2]);
   });
 
   it('refuses a chunk whose meaning depends on the colour type (PLTE, tRNS, sBIT), rather than carry it to RGB', () => {
-    for (const [type, data] of [['PLTE', [0, 0, 0]], ['tRNS', [0, 0]], ['sBIT', [8, 8, 8, 8]]] as const) {
-      expect(() => opaquePng(rgbaPng(1, [[0, 0, 0, 255]], [chunk(type, Buffer.from(data))])), type).toThrow(`a ${type} chunk`);
+    for (const [type, data] of [
+      ['PLTE', [0, 0, 0]],
+      ['tRNS', [0, 0]],
+      ['sBIT', [8, 8, 8, 8]],
+    ] as const) {
+      expect(() => opaquePng(rgbaPng(1, [[0, 0, 0, 255]], [chunk(type, Buffer.from(data))])), type).toThrow(
+        `a ${type} chunk`,
+      );
     }
   });
 });

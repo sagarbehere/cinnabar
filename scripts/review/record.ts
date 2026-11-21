@@ -11,7 +11,6 @@ import { recordProblems, type ReviewResult } from './lib';
 import { logReview, pushBase, rangeHash, rangePaths, rangeSize, saveReview } from './store';
 import { REPO_ROOT as repo } from '../lib/paths';
 
-
 function main(): number {
   const file = process.argv[2];
   if (!file) {
@@ -33,8 +32,17 @@ function main(): number {
   const r = result as ReviewResult;
   const saved = saveReview(repo, rangeHash(repo, range), r);
   const blocking = r.findings.filter((f) => f.severity !== 'note').length;
-  logReview({ at: new Date().toISOString(), ...range, lines: rangeSize(repo, range), verdict: r.verdict, findings: r.findings.length, blocking });
-  console.log(`review:record: ${r.verdict}, ${r.findings.length} finding(s), ${blocking} to fix or defer. Saved for the unpushed work ${range.base.slice(0, 7)}..${range.head.slice(0, 7)} (${saved}).`);
+  logReview({
+    at: new Date().toISOString(),
+    ...range,
+    lines: rangeSize(repo, range),
+    verdict: r.verdict,
+    findings: r.findings.length,
+    blocking,
+  });
+  console.log(
+    `review:record: ${r.verdict}, ${r.findings.length} finding(s), ${blocking} to fix or defer. Saved for the unpushed work ${range.base.slice(0, 7)}..${range.head.slice(0, 7)} (${saved}).`,
+  );
   return 0;
 }
 

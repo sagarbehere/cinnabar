@@ -62,5 +62,12 @@ export const REVALIDATED_PATHS = ['/', '/index.html', MANIFEST_PATH, SERVICE_WOR
 export function headersFile(): string {
   const all = Object.entries(webHeaders()).map(([name, value]) => `  ${name}: ${value}`);
   const revalidated = REVALIDATED_PATHS.flatMap((path) => [path, '  Cache-Control: no-cache']);
-  return ['/*', ...all, IMMUTABLE_PATHS, '  Cache-Control: public, max-age=31536000, immutable', ...revalidated, ''].join('\n');
+  return [
+    '/*',
+    ...all,
+    IMMUTABLE_PATHS,
+    '  Cache-Control: public, max-age=31536000, immutable',
+    ...revalidated,
+    '',
+  ].join('\n');
 }

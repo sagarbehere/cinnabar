@@ -38,27 +38,43 @@ interface SidebarDrop {
 }
 
 // `menuOpen` defaults to undefined, not false: Vue reads an omitted boolean prop as false, which would close the menu (B-69)
-const props = withDefaults(defineProps<{
-  builtin: SidebarView[]; groups: SidebarGroup[]; activeId: string | null;
-  /** [UI-76] The sync status, as core words it. */
-  sync: SyncShown;
-  drop?: SidebarDrop | null | undefined;
-  /** [UI-57] The right-click menu for the view right-clicked last (a separator before an item if set). */
-  menu?: readonly MenuItem[] | undefined;
-  /** [UI-62] How many rows the Trash holds (its badge). */
-  trashCount?: number | undefined;
-  /** [UI-62] The screen open from the footer, if any: its icon is highlighted. */
-  screen?: 'help' | 'trash' | 'settings' | null | undefined;
-  /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the view's menu, as Back does; left out, the menu keeps its own state. */
-  menuOpen?: boolean | undefined;
-}>(), { drop: undefined, menu: undefined, trashCount: undefined, screen: undefined, menuOpen: undefined });
+const props = withDefaults(
+  defineProps<{
+    builtin: SidebarView[];
+    groups: SidebarGroup[];
+    activeId: string | null;
+    /** [UI-76] The sync status, as core words it. */
+    sync: SyncShown;
+    drop?: SidebarDrop | null | undefined;
+    /** [UI-57] The right-click menu for the view right-clicked last (a separator before an item if set). */
+    menu?: readonly MenuItem[] | undefined;
+    /** [UI-62] How many rows the Trash holds (its badge). */
+    trashCount?: number | undefined;
+    /** [UI-62] The screen open from the footer, if any: its icon is highlighted. */
+    screen?: 'help' | 'trash' | 'settings' | null | undefined;
+    /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the view's menu, as Back does; left out, the menu keeps its own state. */
+    menuOpen?: boolean | undefined;
+  }>(),
+  { drop: undefined, menu: undefined, trashCount: undefined, screen: undefined, menuOpen: undefined },
+);
 /** [UI-62] The Trash icon's name is its command's title, with its count (Q77). */
 const { titleOf } = useCommand();
 const badge = (n: number) => (n > 99 ? '99+' : String(n));
 const dropOf = (id: string) =>
-  !props.drop ? undefined : props.drop.overId === id && props.drop.targets[id] ? 'over' : props.drop.targets[id] ? 'target' : 'blocked';
+  !props.drop
+    ? undefined
+    : props.drop.overId === id && props.drop.targets[id]
+      ? 'over'
+      : props.drop.targets[id]
+        ? 'target'
+        : 'blocked';
 // [UI-61] [UI-62] Quick find, New view and the footer's icons run the command their tooltip names (ADR 101).
-const emit = defineEmits<{ select: [id: string]; context: [id: string]; command: [id: BareCommandId]; menu: [open: boolean] }>();
+const emit = defineEmits<{
+  select: [id: string];
+  context: [id: string];
+  command: [id: BareCommandId];
+  menu: [open: boolean];
+}>();
 
 // [UI-57] Only a right-click on a view opens the menu, and it opens that view first.
 function onContextMenu(e: MouseEvent) {
@@ -76,58 +92,80 @@ function onContextMenu(e: MouseEvent) {
       <span class="label">Quick find</span>
       <span class="keys">{{ keys }}</span>
     </CommandButton>
-    <ContextMenu label="View actions" :items="menu ?? []" :open="menuOpen" @select="(id) => emit('command', id)" @toggled="(o) => emit('menu', o)">
-    <nav class="views" @contextmenu.capture="onContextMenu">
-      <SidebarLink
-        v-for="v in builtin"
-        :key="v.id"
-        :name="v.name"
-        :icon="v.icon"
-        :tone="v.tone"
-        :filled="v.filled"
-        :count="v.count"
-        :repair-note="v.repairNote"
-        :active="v.id === activeId"
-        :view-id="v.id"
-        :keys="v.keys"
-        :drop="dropOf(v.id)"
-        @select="emit('select', v.id)"
-      />
-      <template v-for="g in groups" :key="g.id">
-        <div class="section section-label">{{ g.name }}</div>
+    <ContextMenu
+      label="View actions"
+      :items="menu ?? []"
+      :open="menuOpen"
+      @select="(id) => emit('command', id)"
+      @toggled="(o) => emit('menu', o)"
+    >
+      <nav class="views" @contextmenu.capture="onContextMenu">
         <SidebarLink
-          v-for="v in g.views"
+          v-for="v in builtin"
           :key="v.id"
           :name="v.name"
           :icon="v.icon"
           :tone="v.tone"
+          :filled="v.filled"
           :count="v.count"
           :repair-note="v.repairNote"
-          :finished="v.finished"
           :active="v.id === activeId"
           :view-id="v.id"
           :keys="v.keys"
           :drop="dropOf(v.id)"
           @select="emit('select', v.id)"
         />
-      </template>
-    </nav>
+        <template v-for="g in groups" :key="g.id">
+          <div class="section section-label">{{ g.name }}</div>
+          <SidebarLink
+            v-for="v in g.views"
+            :key="v.id"
+            :name="v.name"
+            :icon="v.icon"
+            :tone="v.tone"
+            :count="v.count"
+            :repair-note="v.repairNote"
+            :finished="v.finished"
+            :active="v.id === activeId"
+            :view-id="v.id"
+            :keys="v.keys"
+            :drop="dropOf(v.id)"
+            @select="emit('select', v.id)"
+          />
+        </template>
+      </nav>
     </ContextMenu>
     <div class="footer">
-      <CommandButton command="view.new" label="New view" class="new-view bare-button press-box"><Icon name="plus" :size="15" />New view</CommandButton>
+      <CommandButton command="view.new" label="New view" class="new-view bare-button press-box"
+        ><Icon name="plus" :size="15" />New view</CommandButton
+      >
       <div class="sync">
         <SyncStatus :sync="sync" class="sidebar-sync" /><!-- [UI-76] -->
         <span class="icons">
-          <CommandButton command="help.open" icon class="footer-icon bare-button press-box" :class="{ on: screen === 'help' }">
+          <CommandButton
+            command="help.open"
+            icon
+            class="footer-icon bare-button press-box"
+            :class="{ on: screen === 'help' }"
+          >
             <Icon name="help" :size="15" />
           </CommandButton>
           <CommandButton
-            command="trash.open" class="footer-icon bare-button press-box" :class="{ on: screen === 'trash' }" :aria-label="trashCount ? `${titleOf('trash.open')}, ${trashCountText(trashCount)}` : titleOf('trash.open')"
+            command="trash.open"
+            class="footer-icon bare-button press-box"
+            :class="{ on: screen === 'trash' }"
+            :aria-label="trashCount ? `${titleOf('trash.open')}, ${trashCountText(trashCount)}` : titleOf('trash.open')"
           >
             <Icon name="trash" :size="15" />
             <span v-if="trashCount" class="badge" aria-hidden="true">{{ badge(trashCount) }}</span>
           </CommandButton>
-          <CommandButton command="settings.open" label="Settings" icon class="footer-icon bare-button press-box" :class="{ on: screen === 'settings' }">
+          <CommandButton
+            command="settings.open"
+            label="Settings"
+            icon
+            class="footer-icon bare-button press-box"
+            :class="{ on: screen === 'settings' }"
+          >
             <Icon name="settings" :size="15" />
           </CommandButton>
         </span>
@@ -230,7 +268,8 @@ function onContextMenu(e: MouseEvent) {
 /* [UI-62] The Trash's count: small and grey, not an alert. */
 .badge {
   position: absolute;
-  top: calc(50% - 15.5px); /* by the icon's middle: on the desktop's 21px box 5px over its top and 7px past its edge, as it was; on a finger's 44px box still by the icon */
+  /* by the icon's middle: on the desktop's 21px box 5px over its top and 7px past its edge, as it was; on a finger's 44px box still by the icon */
+  top: calc(50% - 15.5px);
   right: calc(50% - 17.5px);
   min-width: 1lh;
   height: 1lh;

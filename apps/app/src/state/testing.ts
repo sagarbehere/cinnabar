@@ -20,7 +20,8 @@ export interface TestStore {
 }
 
 /** R-160: the key of the property Settings → Properties has selected (the store holds its id). */
-export const selectedKeyOf = (store: AppStore) => selectedKey(store.schema.value, store.state.settings.selectedProperty);
+export const selectedKeyOf = (store: AppStore) =>
+  selectedKey(store.schema.value, store.state.settings.selectedProperty);
 
 /** One task's pane as the side pane shows it, or null when it shows something else (R-86: tests read `pane`, as App.vue draws it). */
 export function detailShown({ pane }: AppStore) {
@@ -42,21 +43,26 @@ const NO_TEXT_SIZE_HOST = { setTextSize: () => undefined };
  */
 const answeringLater = (storage: StorageAdapter): StorageAdapter =>
   new Proxy(storage, {
-    get: (target, name, receiver) => (name === 'query'
-      ? async (q: Parameters<StorageAdapter['query']>[0]) => {
-        await new Promise((next) => setTimeout(next, 0));
-        return target.query(q);
-      }
-      : Reflect.get(target, name, receiver)),
+    get: (target, name, receiver) =>
+      name === 'query'
+        ? async (q: Parameters<StorageAdapter['query']>[0]) => {
+            await new Promise((next) => setTimeout(next, 0));
+            return target.query(q);
+          }
+        : Reflect.get(target, name, receiver),
   });
 
 /** A switch the test turns on to make the store's queries fail, as a storage failure would ([UI-73]). */
-export interface QueryFailure { on: boolean }
+export interface QueryFailure {
+  on: boolean;
+}
 const failingWhen = (storage: StorageAdapter, failure: QueryFailure): StorageAdapter =>
   new Proxy(storage, {
-    get: (target, name, receiver) => (name === 'query'
-      ? (q: Parameters<StorageAdapter['query']>[0]) => (failure.on ? Promise.reject(new Error('The test made this query fail.')) : target.query(q))
-      : Reflect.get(target, name, receiver)),
+    get: (target, name, receiver) =>
+      name === 'query'
+        ? (q: Parameters<StorageAdapter['query']>[0]) =>
+            failure.on ? Promise.reject(new Error('The test made this query fail.')) : target.query(q)
+        : Reflect.get(target, name, receiver),
   });
 
 /** Called before each query the store makes and after each write it makes, so a test can time a change from elsewhere against them (R-112). */
@@ -64,8 +70,13 @@ export type StorageEvents = (event: 'query' | 'wrote') => Promise<void> | void;
 const reporting = (storage: StorageAdapter, on: StorageEvents): StorageAdapter =>
   new Proxy(storage, {
     get: (target, name, receiver) => {
-      if (name === 'query') return async (q: Parameters<StorageAdapter['query']>[0]) => (await on('query'), target.query(q));
-      if (name === 'mutate') return async (ops: Parameters<StorageAdapter['mutate']>[0]) => { await target.mutate(ops); await on('wrote'); };
+      if (name === 'query')
+        return async (q: Parameters<StorageAdapter['query']>[0]) => (await on('query'), target.query(q));
+      if (name === 'mutate')
+        return async (ops: Parameters<StorageAdapter['mutate']>[0]) => {
+          await target.mutate(ops);
+          await on('wrote');
+        };
       return Reflect.get(target, name, receiver);
     },
   });
@@ -78,14 +89,20 @@ function testWindow() {
 }
 
 /** [UI-23] This device's account for a store under test: local-only, its sync, joins and copies recorded in `calls`. */
-export function testAccount(o: { relay?: string | null; paused?: boolean; join?: (phrase: string, relay: string) => Promise<void> } = {}) {
+export function testAccount(
+  o: { relay?: string | null; paused?: boolean; join?: (phrase: string, relay: string) => Promise<void> } = {},
+) {
   const calls: string[] = [];
   /** [UI-111] What the shell's mark was told, in order. */
   const marks: (string | null)[] = [];
   const listeners: ((status: SyncStatus) => void)[] = [];
   let connected = connectionFor(o.relay ? { relay: o.relay, paused: o.paused ?? false } : null); // as `openStorage` left it
   return {
-    phrase: 'test words', relay: o.relay ?? null, paused: o.paused ?? false, calls, marks,
+    phrase: 'test words',
+    relay: o.relay ?? null,
+    paused: o.paused ?? false,
+    calls,
+    marks,
     remember: async (relay: string | null) => void marks.push(relay),
     /** As the app's connection: only a change of relay connects or closes (ADR 167). */
     follow: (relay: string | null) => {
@@ -114,7 +131,9 @@ export const DESKTOP_BROWSER: BrowserFacts = { iosSafari: false, ios: false, ins
  * [UI-40] A browser for `keeping`: it keeps the data once `grant` is on (or `persisted`), and `asks` counts the asks.
  * `answer` holds an ask until the test settles it, as Firefox waits for the person.
  */
-export function testKeeping(o: { persisted?: boolean; grant?: boolean; denied?: boolean; held?: boolean; host?: BrowserFacts } = {}) {
+export function testKeeping(
+  o: { persisted?: boolean; grant?: boolean; denied?: boolean; held?: boolean; host?: BrowserFacts } = {},
+) {
   let persisted = o.persisted ?? false;
   const pending: ((granted: boolean) => void)[] = [];
   const browser = {
@@ -148,14 +167,23 @@ export function memoryHistory() {
       depths.splice(at + 1, Infinity, depth);
       at += 1;
     },
-    go: (delta) => queueMicrotask(() => {
-      if (at + delta < 0) return void (left = true);
-      at = Math.min(at + delta, depths.length - 1);
-      for (const l of listeners) l(depths[at] ?? 0);
-    }),
+    go: (delta) =>
+      queueMicrotask(() => {
+        if (at + delta < 0) return void (left = true);
+        at = Math.min(at + delta, depths.length - 1);
+        for (const l of listeners) l(depths[at] ?? 0);
+      }),
     onPop: (listener) => void listeners.push(listener),
   };
-  return { host, back: () => host.go(-1), forward: () => host.go(1), go: host.go, depth: host.depth, length: () => depths.length, left: () => left };
+  return {
+    host,
+    back: () => host.go(-1),
+    forward: () => host.go(1),
+    go: host.go,
+    depth: host.depth,
+    length: () => depths.length,
+    left: () => left,
+  };
 }
 
 /**
@@ -163,14 +191,35 @@ export function memoryHistory() {
  * replace the defaults. `answersLater`: the store's queries are answered a turn later (`answeringLater`);
  * `failing`: they fail while its switch is on (`failingWhen`); `onStorage`: told of each query and write (`reporting`).
  */
-export async function createTestStore(options: Partial<AppOptions> & { answersLater?: boolean; failing?: QueryFailure; onStorage?: StorageEvents } = {}): Promise<TestStore> {
+export async function createTestStore(
+  options: Partial<AppOptions> & { answersLater?: boolean; failing?: QueryFailure; onStorage?: StorageEvents } = {},
+): Promise<TestStore> {
   const { answersLater, failing, onStorage, ...replaced } = options;
   const core = await openTestCore({ clock: options.clock ?? fixedClock() });
   const faults: StorageFault[] = [];
   const localState = replaced.localState ?? createMemoryLocalState();
   const store = await createAppStore({
-    storage: [answersLater ? answeringLater : null, failing ? (s: StorageAdapter) => failingWhen(s, failing) : null, onStorage ? (s: StorageAdapter) => reporting(s, onStorage) : null].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage), localState, clock: core.ctx.clock, device: core.ctx.device, platform: 'mac',
-    theme: await startTheme(NO_THEME_HOST, localState), textSize: await startTextSize(NO_TEXT_SIZE_HOST, localState), account: testAccount(), keeping: null, notifier: null, wakes: null, updates: null, newAccount: true, onFault: (fault) => void faults.push(fault), textFocused: () => false, watchMinute: () => undefined, windows: testWindow(),
+    storage: [
+      answersLater ? answeringLater : null,
+      failing ? (s: StorageAdapter) => failingWhen(s, failing) : null,
+      onStorage ? (s: StorageAdapter) => reporting(s, onStorage) : null,
+    ].reduce((s, wrap) => (wrap ? wrap(s) : s), core.storage),
+    localState,
+    clock: core.ctx.clock,
+    device: core.ctx.device,
+    platform: 'mac',
+    theme: await startTheme(NO_THEME_HOST, localState),
+    textSize: await startTextSize(NO_TEXT_SIZE_HOST, localState),
+    account: testAccount(),
+    keeping: null,
+    notifier: null,
+    wakes: null,
+    updates: null,
+    newAccount: true,
+    onFault: (fault) => void faults.push(fault),
+    textFocused: () => false,
+    watchMinute: () => undefined,
+    windows: testWindow(),
     typeAhead: async () => undefined, // [CMD-28] a test of the type-ahead passes its own
     keyGlyphs: () => true, // [UI-86] a mouse and keys; a test of a touch passes its own
     arrangement: { phone: () => false, follow: () => undefined }, // the desktop's; a test of the phone passes its own
@@ -188,7 +237,10 @@ type StoreOptions = Parameters<typeof createTestStore>[0];
  * A store on the Inbox with these tasks, created in this order and refreshed (R-105); `task` adds
  * fields to each (tags, …). Returns their ids in the same order.
  */
-export async function inboxWith(titles: readonly string[], options: StoreOptions & { task?: Omit<Parameters<TestCore['task']>[0], 'title'> } = {}): Promise<TestStore & { ids: string[] }> {
+export async function inboxWith(
+  titles: readonly string[],
+  options: StoreOptions & { task?: Omit<Parameters<TestCore['task']>[0], 'title'> } = {},
+): Promise<TestStore & { ids: string[] }> {
   const { task, ...storeOptions } = options;
   const t = await createTestStore(storeOptions);
   await t.store.run('view.jump.1'); // the Inbox
@@ -200,7 +252,12 @@ export async function inboxWith(titles: readonly string[], options: StoreOptions
 
 /** A select property Priority with the options P1, P2 and P3, created as Settings does; returns it as the schema holds it. */
 export async function priorityProperty(t: TestStore) {
-  await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }, { label: 'P3' }] });
+  await t.store.run('property.create', {
+    key: 'priority',
+    name: 'Priority',
+    type: 'select',
+    options: [{ label: 'P1' }, { label: 'P2' }, { label: 'P3' }],
+  });
   const priority = (await t.core.schema()).properties.find((p) => p.key === 'priority')!;
   return { ...priority, options: priority.options! };
 }
@@ -230,4 +287,5 @@ export function jumpCommand(n: number) {
   return `view.jump.${jump}` as const;
 }
 /** Jumps to a built-in sidebar view by its name, with its ⌘ number. */
-export const jumpTo = (store: AppStore, name: string) => store.run(jumpCommand(store.sidebar.value.builtin.findIndex((v) => v.name === name) + 1));
+export const jumpTo = (store: AppStore, name: string) =>
+  store.run(jumpCommand(store.sidebar.value.builtin.findIndex((v) => v.name === name) + 1));

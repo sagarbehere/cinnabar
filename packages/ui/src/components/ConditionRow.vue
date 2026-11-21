@@ -10,7 +10,12 @@ import Icon from './Icon.vue';
 import ValueBox from './ValueBox.vue';
 
 const props = defineProps<{ item: BuilderCondition | BuilderCustom; ctx: SchemaContext; tags: readonly string[] }>();
-const emit = defineEmits<{ field: [c: BuilderCondition, field: string]; op: [c: BuilderCondition, op: Op]; value: [c: BuilderCondition, text: string]; remove: [] }>();
+const emit = defineEmits<{
+  field: [c: BuilderCondition, field: string];
+  op: [c: BuilderCondition, op: Op];
+  value: [c: BuilderCondition, text: string];
+  remove: [];
+}>();
 
 const FILTER_FIELDS = computed(() => filterFields(props.ctx));
 /** The condition, when the Builder can edit it (a narrowed copy the template's loops keep). */
@@ -19,18 +24,39 @@ const typeOf = (field: string) => findField(props.ctx, field)?.type ?? 'text';
 const isProperty = (field: string) => findField(props.ctx, field)?.property !== undefined; // R-215: filter's one lookup, as the field's type
 const needsValue = (op: Op) => op !== 'is_empty' && op !== 'not_empty';
 const valuePlaceholder = (c: BuilderCondition) =>
-  ({ date: 'today, this_week, next 7d…', tags: 'work, vps', select: 'P2', duration: '1h', number: '0', status: 'open' } as Record<string, string>)[typeOf(c.field)] ?? 'value';
+  (
+    ({
+      date: 'today, this_week, next 7d…',
+      tags: 'work, vps',
+      select: 'P2',
+      duration: '1h',
+      number: '0',
+      status: 'open',
+    }) as Record<string, string>
+  )[typeOf(c.field)] ?? 'value';
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 </script>
 
 <template>
   <div class="cond">
     <template v-if="condition">
-      <select :value="condition.field" class="form-control" aria-label="Field" @change="emit('field', condition, selected($event))">
+      <select
+        :value="condition.field"
+        class="form-control"
+        aria-label="Field"
+        @change="emit('field', condition, selected($event))"
+      >
         <option v-for="f in FILTER_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
       </select>
-      <select :value="condition.op" class="form-control" aria-label="Operator" @change="emit('op', condition, selected($event) as Op)">
-        <option v-for="op in opsFor(ctx, condition.field)" :key="op" :value="op">{{ opLabel(typeOf(condition.field), op) }}</option>
+      <select
+        :value="condition.op"
+        class="form-control"
+        aria-label="Operator"
+        @change="emit('op', condition, selected($event) as Op)"
+      >
+        <option v-for="op in opsFor(ctx, condition.field)" :key="op" :value="op">
+          {{ opLabel(typeOf(condition.field), op) }}
+        </option>
       </select>
       <ValueBox
         v-if="needsValue(condition.op)"
@@ -43,10 +69,16 @@ const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
         :placeholder="valuePlaceholder(condition)"
         @update:model-value="(text) => emit('value', condition!, text)"
       />
-      <span v-if="isProperty(condition.field)" class="kind">custom · {{ typeLabel(typeOf(condition.field), 'hint') }}</span>
+      <span v-if="isProperty(condition.field)" class="kind"
+        >custom · {{ typeLabel(typeOf(condition.field), 'hint') }}</span
+      >
     </template>
-    <code v-else-if="item.kind === 'custom'" class="custom">{{ isSql(item.node) ? 'custom SQL: ' : '' }}{{ item.text }}</code>
-    <button type="button" class="bare-button press-box remove" aria-label="Remove condition" @click="emit('remove')"><Icon name="close" :size="14" /></button>
+    <code v-else-if="item.kind === 'custom'" class="custom"
+      >{{ isSql(item.node) ? 'custom SQL: ' : '' }}{{ item.text }}</code
+    >
+    <button type="button" class="bare-button press-box remove" aria-label="Remove condition" @click="emit('remove')">
+      <Icon name="close" :size="14" />
+    </button>
   </div>
 </template>
 

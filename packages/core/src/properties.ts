@@ -10,7 +10,6 @@ import { allProperties, propertyById, type PropertyDef, type Schema } from './qu
 import { loadViews, type View } from './views';
 import { groupsByProperty, storedGroupField } from './grouping';
 
-
 // ---------------------------------------------------------------------------
 // Which views use a property
 
@@ -20,14 +19,17 @@ async function viewsUsing(ctx: CoreContext, key: string): Promise<View[]> {
 
 /** [PROP-11] What deleting a property would affect: the live tasks with a value (and per option), and the views that use it. */
 export async function propertyUsage(
-  ctx: CoreContext, schema: Schema, id: PropId,
+  ctx: CoreContext,
+  schema: Schema,
+  id: PropId,
 ): Promise<{ tasks: number; views: View[]; optionCounts: Record<string, number> }> {
   const p = propertyById(schema, id); // ADR 125
   const { key } = p;
   const values = await storedValues(ctx, p, { liveTasks: true });
   const optionCounts: Record<string, number> = {};
   for (const { value } of values) {
-    for (const id of Array.isArray(value) ? value : [value]) if (typeof id === 'string') optionCounts[id] = (optionCounts[id] ?? 0) + 1;
+    for (const id of Array.isArray(value) ? value : [value])
+      if (typeof id === 'string') optionCounts[id] = (optionCounts[id] ?? 0) + 1;
   }
   return { tasks: values.length, views: await viewsUsing(ctx, key), optionCounts };
 }
@@ -42,7 +44,8 @@ export async function newPropertyNames(ctx: CoreContext, schema: Schema): Promis
 }
 
 /** [PROP-24] The names of the views that use `key` (raw SQL included): what a property taking that key would revive (ADR 069). */
-export const viewsTakingKey = async (ctx: CoreContext, key: string): Promise<string[]> => (await viewsUsing(ctx, key)).map((v) => v.name);
+export const viewsTakingKey = async (ctx: CoreContext, key: string): Promise<string[]> =>
+  (await viewsUsing(ctx, key)).map((v) => v.name);
 
 /** [PROP-24] What the rename step says before taking a key views use: "3 views use `estimate` and will start using this property: …". */
 export const keyTakeoverText = (newKey: string, views: readonly string[]): string =>
@@ -52,7 +55,9 @@ export const keyTakeoverText = (newKey: string, views: readonly string[]): strin
 // Who uses an option (values read by `storedValues`, `stored-values.ts`)
 
 export async function optionUsers(ctx: CoreContext, p: PropertyDef, optionId: string): Promise<number> {
-  return (await storedValues(ctx, p)).filter(({ value }) => (Array.isArray(value) ? value.includes(optionId) : value === optionId)).length;
+  return (await storedValues(ctx, p)).filter(({ value }) =>
+    Array.isArray(value) ? value.includes(optionId) : value === optionId,
+  ).length;
 }
 
 // ---------------------------------------------------------------------------
@@ -60,18 +65,23 @@ export async function optionUsers(ctx: CoreContext, p: PropertyDef, optionId: st
 
 /** [PROP-08] The type changes allowed directly, each way, and whether values are stored alike after it (Q28: a multi-select stores a list). */
 const DIRECT_CHANGES: readonly { types: readonly [string, string]; storedAlike: boolean }[] = [
-  { types: ['text', 'long_text'], storedAlike: true }, { types: ['select', 'multi_select'], storedAlike: false }, { types: ['number', 'duration'], storedAlike: true },
+  { types: ['text', 'long_text'], storedAlike: true },
+  { types: ['select', 'multi_select'], storedAlike: false },
+  { types: ['number', 'duration'], storedAlike: true },
 ];
-const directChange = (from: string, to: string) => DIRECT_CHANGES.find(({ types: [a, b] }) => (from === a && to === b) || (from === b && to === a));
+const directChange = (from: string, to: string) =>
+  DIRECT_CHANGES.find(({ types: [a, b] }) => (from === a && to === b) || (from === b && to === a));
 export const isSafeTypeChange = (from: string, to: string) => from === to || directChange(from, to) !== undefined;
 /** [PROP-08] Whether values are stored exactly as before: raw SQL reading them means the same. */
 const storedAlike = (from: string, to: string) => from === to || directChange(from, to)?.storedAlike === true;
 
 /** [DATA-12] A value naming a removed option can't be read as a type without options: it is kept aside, never as the words "Unknown option" (ADR 087). */
-const losesOption = (p: PropertyDef, to: PropertyDef['type'], v: unknown) => namesUnknownOption(p, v) && !['select', 'multi_select'].includes(to);
+const losesOption = (p: PropertyDef, to: PropertyDef['type'], v: unknown) =>
+  namesUnknownOption(p, v) && !['select', 'multi_select'].includes(to);
 
 /** How one stored value becomes a value of the new type (undefined = fails). */
-export const convertValue = (p: PropertyDef, to: PropertyDef['type'], v: unknown, zone: string): unknown => (losesOption(p, to, v) ? undefined : convertKnown(p, to, v, zone));
+export const convertValue = (p: PropertyDef, to: PropertyDef['type'], v: unknown, zone: string): unknown =>
+  losesOption(p, to, v) ? undefined : convertKnown(p, to, v, zone);
 
 /** `zone`: the clock's, in which a date with a time is read ([PROP-15], [PROP-27]). */
 function convertKnown(p: PropertyDef, to: PropertyDef['type'], v: unknown, zone: string): unknown {
@@ -97,11 +107,19 @@ export async function previewTypeChange(ctx: CoreContext, schema: Schema, id: Pr
   const rows = await storedValues(ctx, p);
   const failures = rows.filter((r) => convertValue(p, to, r.value, ctx.clock.timeZone) === undefined).length;
   // [PROP-08] [PROP-09] When the stored form changes, views whose raw SQL reads the key may change meaning (N7).
-  const rawSqlViews = storedAlike(p.type, to) ? [] : (await loadViews(ctx)).filter((v) => sqlUsesKey(v, key)).map((v) => v.name);
-  const rawSql = rawSqlViews.length ? `${pluralForm(rawSqlViews.length, 'This view uses', 'These views use')} \`${key}\` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.` : null;
+  const rawSqlViews = storedAlike(p.type, to)
+    ? []
+    : (await loadViews(ctx)).filter((v) => sqlUsesKey(v, key)).map((v) => v.name);
+  const rawSql = rawSqlViews.length
+    ? `${pluralForm(rawSqlViews.length, 'This view uses', 'These views use')} \`${key}\` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.`
+    : null;
   // [VIEW-18] ADR 212: a property that stops being a choice can't group a view: those grouped by it will need repair
-  const groupedViews = !groupsByProperty(p) || groupsByProperty({ type: to }) ? [] : // review N2 of 7828c1a: only one that can group now and won't
-    (await loadViews(ctx)).filter((v) => storedGroupField(v.group_by) === key).map((v) => v.name);
-  const grouped = groupedViews.length ? `${pluralForm(groupedViews.length, 'This view is', 'These views are')} grouped by \`${key}\` and will need repair: ${groupedViews.join(', ')}.` : null;
+  const groupedViews =
+    !groupsByProperty(p) || groupsByProperty({ type: to })
+      ? [] // review N2 of 7828c1a: only one that can group now and won't
+      : (await loadViews(ctx)).filter((v) => storedGroupField(v.group_by) === key).map((v) => v.name);
+  const grouped = groupedViews.length
+    ? `${pluralForm(groupedViews.length, 'This view is', 'These views are')} grouped by \`${key}\` and will need repair: ${groupedViews.join(', ')}.`
+    : null;
   return { type: to, values: rows.length, failures, safe: isSafeTypeChange(p.type, to), rawSql, grouped };
 }

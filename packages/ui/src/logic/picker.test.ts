@@ -27,13 +27,19 @@ describe('what a combobox lists (R-26)', () => {
   it('[CMD-13] items worked out from the query come first; a search replaces the narrowing', () => {
     const extra = (q: string): PickerItem<string>[] => (q ? [{ pick: `x:${q}`, label: q }] : []);
     expect(pickerList(items, 'del', { limit: 50, extra }).map(pickOf)).toEqual(['x:del', 'd']);
-    const search = (q: string): PickerItem<string>[] => [{ pick: q, label: q }, { pick: 'z', label: 'z' }];
+    const search = (q: string): PickerItem<string>[] => [
+      { pick: q, label: q },
+      { pick: 'z', label: 'z' },
+    ];
     expect(pickerList(items, 'q', { limit: 1, search }).map(pickOf)).toEqual(['q']);
   });
 
   it('[CMD-13] groups the list where each group first appears', () => {
     const list = [items[2]!, items[0]!, items[3]!];
-    expect(pickerGroups(list)).toEqual([{ name: 'Commands', items: [items[2], items[3]] }, { name: 'Views', items: [items[0]] }]);
+    expect(pickerGroups(list)).toEqual([
+      { name: 'Commands', items: [items[2], items[3]] },
+      { name: 'Views', items: [items[0]] },
+    ]);
   });
 });
 

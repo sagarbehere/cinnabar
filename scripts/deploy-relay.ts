@@ -6,7 +6,14 @@
  */
 import { execFileSync } from 'node:child_process';
 import { appEvoluVersion, askRelay, deployProblem, deployState } from './lib/deploy-web';
-import { relayDeployArgs, relayEvoluPin, relaySteps, relayVersionCheck, serverCheck, serverCommand } from './lib/deploy-relay';
+import {
+  relayDeployArgs,
+  relayEvoluPin,
+  relaySteps,
+  relayVersionCheck,
+  serverCheck,
+  serverCommand,
+} from './lib/deploy-relay';
 import { REPO_ROOT } from './lib/paths';
 
 const args = relayDeployArgs(process.argv.slice(2));
@@ -25,7 +32,8 @@ if (!args.versionUrl) {
   console.log('deploy:relay: the public address not checked: name it with --relay wss://<host>.');
 } else {
   const answer = await askRelay(args.versionUrl);
-  if (!answer || 'problem' in answer) throw new Error(`deploy:relay: the public /version: ${answer?.problem ?? 'no answer'}`);
+  if (!answer || 'problem' in answer)
+    throw new Error(`deploy:relay: the public /version: ${answer?.problem ?? 'no answer'}`);
   const app = await appEvoluVersion();
   const check = relayVersionCheck({ deployed: relayEvoluPin(), app, answered: answer.version });
   if (!check.ok) throw new Error(`deploy:relay: ${check.text}`);

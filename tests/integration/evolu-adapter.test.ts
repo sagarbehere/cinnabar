@@ -39,7 +39,10 @@ beforeAll(async () => {
   } as typeof WebSocket;
   ({ adapter, localState, dispose } = await openEvoluNode({
     // A query failing at run time would wedge Evolu; FILT-18 keeps such queries out, so any error here is a bug.
-    appName: 'todos-test', dir: tmpdir(), memoryOnly: true, faults: { onFault: (f) => void (f && errors.push(f.detail)), onError: (e) => void errors.push(e) },
+    appName: 'todos-test',
+    dir: tmpdir(),
+    memoryOnly: true,
+    faults: { onFault: (f) => void (f && errors.push(f.detail)), onError: (e) => void errors.push(e) },
   }));
   ctx = coreOn(adapter, {}).ctx; // core's stamps come from the test clock; Evolu's own (createdAt, updatedAt) from the wall clock, as in the app
 });
@@ -49,16 +52,26 @@ afterAll(() => dispose()); // R-118
 describe('Evolu adapter', () => {
   it('[SYNC-15] passes transports explicitly: [] when it opens, never the default relay; the device’s relay names the owner', () => {
     const owner = createAppOwner(createOwnerSecret({ randomBytes: createRandomBytes() })).id;
-    expect(evoluTransport('wss://sync.example.com', owner)).toEqual({ type: 'WebSocket', url: `wss://sync.example.com/?ownerId=${owner}` });
+    expect(evoluTransport('wss://sync.example.com', owner)).toEqual({
+      type: 'WebSocket',
+      url: `wss://sync.example.com/?ownerId=${owner}`,
+    });
     // R-118: one opener sets them, and both platforms open through it.
     expect(readFileSync(join(REPO_ROOT, 'packages/storage/src/evolu/open.ts'), 'utf8')).toMatch(/transports: \[\],/); // opened local-only; synced through `syncThrough`
-    for (const platform of ['web', 'node']) expect(readFileSync(join(REPO_ROOT, `packages/storage/src/evolu/${platform}.ts`), 'utf8')).toMatch(/return openEvolu\(|=>\s*openEvolu\(/);
+    for (const platform of ['web', 'node'])
+      expect(readFileSync(join(REPO_ROOT, `packages/storage/src/evolu/${platform}.ts`), 'utf8')).toMatch(
+        /return openEvolu\(|=>\s*openEvolu\(/,
+      );
   });
 
   it('[SYNC-04] with no relay set, data is stored locally and no network connection is made', async () => {
     const id = adapter.createId();
-    await adapter.mutate([{ type: 'upsert', table: 'task', id, values: { title: 'offline', status: 'open', order_key: 'a0' } }]);
-    expect(await adapter.query({ sql: 'SELECT title FROM task WHERE id = ?', params: [id] })).toEqual([{ title: 'offline' }]);
+    await adapter.mutate([
+      { type: 'upsert', table: 'task', id, values: { title: 'offline', status: 'open', order_key: 'a0' } },
+    ]);
+    expect(await adapter.query({ sql: 'SELECT title FROM task WHERE id = ?', params: [id] })).toEqual([
+      { title: 'offline' },
+    ]);
     await new Promise((r) => setTimeout(r, 200));
     expect(sockets).toBe(0);
   });
@@ -101,8 +114,11 @@ describe('Evolu adapter', () => {
   });
 
   it('binds parameters but leaves "?" inside string literals alone', async () => {
-    expect(splitAtPlaceholders("SELECT ? AS a, 'what?' AS b, \"q?\" AS c -- ?\n, ? AS d")).toHaveLength(3);
-    const rows = await adapter.query<{ a: number; b: string; d: string }>({ sql: "SELECT ? AS a, 'what?' AS b, ? AS d", params: [7, 'x'] });
+    expect(splitAtPlaceholders('SELECT ? AS a, \'what?\' AS b, "q?" AS c -- ?\n, ? AS d')).toHaveLength(3);
+    const rows = await adapter.query<{ a: number; b: string; d: string }>({
+      sql: "SELECT ? AS a, 'what?' AS b, ? AS d",
+      params: [7, 'x'],
+    });
     expect(rows).toEqual([{ a: 7, b: 'what?', d: 'x' }]);
     expect(() => toEvoluQuery({ sql: 'SELECT ?', params: [] })).toThrow(/1 placeholders but 0 values/);
   });
@@ -113,7 +129,10 @@ describe('Evolu adapter', () => {
       { type: 'upsert', table: 'task', id: a, values: { title: 'batch a', status: 'open', order_key: 'a0' } },
       { type: 'upsert', table: 'task', id: b, values: { title: 'batch b', status: 'open', order_key: 'a1' } },
     ]);
-    const rows = await adapter.query({ sql: 'SELECT title FROM task WHERE id IN (?, ?) ORDER BY title', params: [a, b] });
+    const rows = await adapter.query({
+      sql: 'SELECT title FROM task WHERE id IN (?, ?) ORDER BY title',
+      params: [a, b],
+    });
     expect(rows).toEqual([{ title: 'batch a' }, { title: 'batch b' }]);
   });
 
@@ -127,13 +146,25 @@ describe('Evolu adapter', () => {
     schema = await loadSchema(ctx);
     let child = '';
     await inTx(ctx, async (tx) => {
-      child = (await createTask(tx, ctx, schema, { title: 'Evolu child', parentId: parent, do_date: FIXTURE_TODAY, tags: ['#Work'] })).id;
+      child = (
+        await createTask(tx, ctx, schema, {
+          title: 'Evolu child',
+          parentId: parent,
+          do_date: FIXTURE_TODAY,
+          tags: ['#Work'],
+        })
+      ).id;
     });
     expect(await getTask(ctx, schema, child)).toMatchObject({ depth: 1, root_id: parent, tags: ['work'] });
     expect(errors).toEqual([]);
     const today = await getView(ctx, builtinViewId(ctx, 'today'));
     const display = await displayFilter(ctx, await loadSchema(ctx), today.filter, 'context');
-    expect(display.items.map((i) => [i.task.title, i.dimmed])).toEqual(expect.arrayContaining([['Evolu project', true], ['Evolu child', false]]));
+    expect(display.items.map((i) => [i.task.title, i.dimmed])).toEqual(
+      expect.arrayContaining([
+        ['Evolu project', true],
+        ['Evolu child', false],
+      ]),
+    );
     const now = await loadSchema(ctx);
     await inTx(ctx, async (tx) => void (await completeTasks(tx, ctx, now, { ids: [parent], subtasks: 'all' })));
     expect((await getTask(ctx, await loadSchema(ctx), child))!.status).toBe('done');
@@ -142,7 +173,11 @@ describe('Evolu adapter', () => {
 
 describe('app bootstrap', () => {
   it('[SYNC-16] the app installs Evolu’s polyfills before any other Evolu code runs', () => {
-    const imports = [...readFileSync(join(REPO_ROOT, 'apps/app/src/main.ts'), 'utf8').matchAll(/^import\s+(?:[^'"]*from\s+)?'([^']+)'/gm)].map((m) => m[1]);
+    const imports = [
+      ...readFileSync(join(REPO_ROOT, 'apps/app/src/main.ts'), 'utf8').matchAll(
+        /^import\s+(?:[^'"]*from\s+)?'([^']+)'/gm,
+      ),
+    ].map((m) => m[1]);
     expect(imports[0]).toBe('./platform');
     expect(readFileSync(join(REPO_ROOT, 'apps/app/src/platform.ts'), 'utf8')).toMatch(/prepareEvoluPlatform\(window/);
     const node = readFileSync(join(REPO_ROOT, 'packages/storage/src/evolu/node.ts'), 'utf8');

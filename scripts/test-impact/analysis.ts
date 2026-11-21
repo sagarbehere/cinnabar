@@ -20,7 +20,8 @@ export function notStartedNote(results: readonly TestResult[]): string | null {
 }
 
 /** [ADR 054] Whether a `verify:fast` run tested this full run's code (the same tree) before it: a commit made without one is reported. */
-export const hadFastRun = (full: RunRecord, runs: readonly RunRecord[]): boolean => runs.some((r) => r.tier === 'fast' && r.tree === full.tree && r.at <= full.at);
+export const hadFastRun = (full: RunRecord, runs: readonly RunRecord[]): boolean =>
+  runs.some((r) => r.tier === 'fast' && r.tree === full.tree && r.at <= full.at);
 
 export interface Flaky {
   id: string;
@@ -97,7 +98,8 @@ export function slowerTests(full: RunRecord, earlier: readonly RunRecord[], fact
     const past = history.get(testKey(r)) ?? [];
     if (past.length < 3) continue;
     const usual = median(past);
-    if (r.duration > factor * usual && r.duration - usual > minMs) out.push({ id: r.id, title: r.title, project: r.project, duration: r.duration, usual });
+    if (r.duration > factor * usual && r.duration - usual > minMs)
+      out.push({ id: r.id, title: r.title, project: r.project, duration: r.duration, usual });
   }
   return out.sort((a, b) => b.duration - b.usual - (a.duration - a.usual));
 }
@@ -106,11 +108,17 @@ export function slowerTests(full: RunRecord, earlier: readonly RunRecord[], fact
  * The full runs that ran the end-to-end tests: not those of a docs-only commit (`mode: 'docs'`, ADR 048),
  * which run only the unit tests and record no end-to-end results. "The last full run" means the last of these.
  */
-export const endToEndRuns = (runs: readonly RunRecord[]): RunRecord[] => runs.filter((r) => r.tier === 'full' && r.mode !== 'docs');
+export const endToEndRuns = (runs: readonly RunRecord[]): RunRecord[] =>
+  runs.filter((r) => r.tier === 'full' && r.mode !== 'docs');
 
 /** The slowest tests of a run. */
 export const slowest = (run: RunRecord | undefined, n = 10): TestResult[] =>
-  run ? [...run.results].filter((r) => r.status !== 'skipped').sort((a, b) => b.duration - a.duration).slice(0, n) : [];
+  run
+    ? [...run.results]
+        .filter((r) => r.status !== 'skipped')
+        .sort((a, b) => b.duration - a.duration)
+        .slice(0, n)
+    : [];
 
 /**
  * What the background full run does when everything changed since a commit whose full run passed is
@@ -163,7 +171,8 @@ export const WRITES_PROBES: readonly string[] = ['test'];
  * checks side by side, then `WRITES_PROBES`.
  */
 export function fullRunSteps(plan: 'unit' | 'full', quickChecks: readonly string[]): { stages: Stages; mode?: 'docs' } {
-  const apart = (steps: readonly string[]) => [steps.filter((s) => !WRITES_PROBES.includes(s)), steps.filter((s) => WRITES_PROBES.includes(s))] as const;
+  const apart = (steps: readonly string[]) =>
+    [steps.filter((s) => !WRITES_PROBES.includes(s)), steps.filter((s) => WRITES_PROBES.includes(s))] as const;
   if (plan === 'unit') {
     const [checks, writers] = apart([...DOCS_CHECKS, ...SPEC_STEPS]);
     return { stages: [checks.map((s) => [s]), [writers]], mode: 'docs' };
@@ -178,21 +187,30 @@ export function fullRunSteps(plan: 'unit' | 'full', quickChecks: readonly string
  * The full run's failed steps as logged and printed: `browsers` first when they didn't launch (ADR 067),
  * then each failed step, marked flaky when only retries failed it (ADR 048, Q35).
  */
-export function fullRunFailures(r: { browsersFailed: boolean; failedSteps: readonly string[]; results: readonly TestResult[]; visualResults: readonly TestResult[] }): string[] {
+export function fullRunFailures(r: {
+  browsersFailed: boolean;
+  failedSteps: readonly string[];
+  results: readonly TestResult[];
+  visualResults: readonly TestResult[];
+}): string[] {
   const resultsOf = (step: string) => (step === 'e2e' ? r.results : step === 'visual' ? r.visualResults : []);
   return [...(r.browsersFailed ? ['browsers'] : []), ...r.failedSteps.map((step) => stepName(step, resultsOf(step)))];
 }
 
 /** [ADR 067] The full run's steps when a browser didn't launch: those that need none, and a failed `browsers` step. */
 export const withoutBrowserSteps = (stages: Stages): Stages =>
-  stages.map((stage) => stage.map((lane) => lane.filter((s) => !BROWSER_STEPS.includes(s))).filter((lane) => lane.length)).filter((stage) => stage.length);
+  stages
+    .map((stage) => stage.map((lane) => lane.filter((s) => !BROWSER_STEPS.includes(s))).filter((lane) => lane.length))
+    .filter((stage) => stage.length);
 
 /**
  * [ADR 048, Q35] A failed step's name: `e2e (flaky)` (or `visual (flaky)`) when its tests failed only
  * because some needed their retry, so a flake is never mistaken for a failure or an escape.
  */
 export function stepName(step: string, results: readonly TestResult[]): string {
-  return !results.some((r) => r.status === 'failed') && results.some((r) => r.status === 'flaky') ? `${step} (flaky)` : step;
+  return !results.some((r) => r.status === 'failed') && results.some((r) => r.status === 'flaky')
+    ? `${step} (flaky)`
+    : step;
 }
 
 /** [ADR 054] Whether a run (fast or full) passed on exactly this tree: the commit gate. */
@@ -205,7 +223,14 @@ export const passedOn = (runs: readonly RunRecord[], tree: string): boolean =>
  * (review F1 of 448b139); runs before ADR 205 recorded the map's commit, not HEAD, and their modes, so they never match.
  */
 export function lastPassedTree(runs: readonly RunRecord[], machine: string, head: string): string | null {
-  const passed = runs.filter((r) => r.tier === 'fast' && r.machine === machine && r.commit === head && r.failedSteps.length === 0 && r.mode === 'code');
+  const passed = runs.filter(
+    (r) =>
+      r.tier === 'fast' &&
+      r.machine === machine &&
+      r.commit === head &&
+      r.failedSteps.length === 0 &&
+      r.mode === 'code',
+  );
   return passed.length ? (passed[passed.length - 1] as RunRecord).tree : null;
 }
 
@@ -217,7 +242,11 @@ const PASSED_LOOKBACK = 20;
  * `PASSED_LOOKBACK` passed runs): nothing when that is `sha` itself or only docs changed since; the unit
  * tests and the docs checks when docs/spec is among them; else everything (R-90: out of verify-commit.ts).
  */
-export function fullRunPlanFor(sha: string, passed: readonly string[], git: { isAncestor: (a: string) => boolean; pathsSince: (a: string) => string[] }): { plan: 'skip' | 'unit' | 'full'; since: string | null } {
+export function fullRunPlanFor(
+  sha: string,
+  passed: readonly string[],
+  git: { isAncestor: (a: string) => boolean; pathsSince: (a: string) => string[] },
+): { plan: 'skip' | 'unit' | 'full'; since: string | null } {
   for (const ancestor of passed.slice(0, PASSED_LOOKBACK)) {
     if (!git.isAncestor(ancestor)) continue;
     return { plan: ancestor === sha ? 'skip' : fullRunPlan(git.pathsSince(ancestor)), since: ancestor };
@@ -227,7 +256,10 @@ export function fullRunPlanFor(sha: string, passed: readonly string[], git: { is
 
 /** The commits whose full run passed, newest first. */
 export const passedFullRuns = (runs: readonly RunRecord[]): string[] =>
-  [...runs].reverse().filter((r) => r.tier === 'full' && r.failedSteps.length === 0).map((r) => r.commit);
+  [...runs]
+    .reverse()
+    .filter((r) => r.tier === 'full' && r.failedSteps.length === 0)
+    .map((r) => r.commit);
 
 export interface FastTrend {
   mode: string;
@@ -248,19 +280,23 @@ export const SLOWER_TREND = 1.25;
 export function fastTrends(fast: readonly RunRecord[], now: Date): FastTrend[] {
   const since = daysBefore(now, RECENT_DAYS);
   const byMode = groupBy(fast, (r) => r.mode ?? '?');
-  return [...byMode].sort(([a], [b]) => a.localeCompare(b)).map(([mode, rs]) => {
-    const all = median(rs.map((r) => r.seconds));
-    const late = rs.filter((r) => r.at >= since).map((r) => r.seconds);
-    const recent = late.length >= MIN_RECENT_RUNS ? median(late) : null;
-    return { mode, runs: rs.length, median: all, recent, slower: recent !== null && recent > all * SLOWER_TREND };
-  });
+  return [...byMode]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([mode, rs]) => {
+      const all = median(rs.map((r) => r.seconds));
+      const late = rs.filter((r) => r.at >= since).map((r) => r.seconds);
+      const recent = late.length >= MIN_RECENT_RUNS ? median(late) : null;
+      return { mode, runs: rs.length, median: all, recent, slower: recent !== null && recent > all * SLOWER_TREND };
+    });
 }
 
 /** [R-191] What a full run's end-to-end tests cost, from each test's own time: how many ran, their sum and median (s). */
 export function e2eCost(run: RunRecord): { tests: number; summed: number; median: number } | null {
   // A test that never started reads 0 ms (ADR 070): it cost nothing and says nothing.
   const seconds = run.results.filter((r) => r.status !== 'skipped' && r.duration > 0).map((r) => r.duration / 1000);
-  return seconds.length ? { tests: seconds.length, summed: seconds.reduce((a, b) => a + b, 0), median: median(seconds) } : null;
+  return seconds.length
+    ? { tests: seconds.length, summed: seconds.reduce((a, b) => a + b, 0), median: median(seconds) }
+    : null;
 }
 
 /** [R-191] The runs compared at each end of a period. */
@@ -269,15 +305,39 @@ export const PERIOD_ENDS = 5;
  * [R-191] Each step's median seconds over the first and the last `PERIOD_ENDS` runs that timed it, in the order the steps last
  * ran; `overlap` when it has fewer than twice `PERIOD_ENDS` timed runs, so the two ends share some.
  */
-export function stepTrends(runs: readonly RunRecord[]): { name: string; runs: number; first: number; last: number; overlap: boolean }[] {
-  const byStep = groupBy(runs.flatMap((r) => r.steps ?? []), (s) => s.name, (s) => s.seconds);
-  return [...byStep].map(([name, seconds]) => ({ name, runs: seconds.length, first: median(seconds.slice(0, PERIOD_ENDS)), last: median(seconds.slice(-PERIOD_ENDS)), overlap: seconds.length < 2 * PERIOD_ENDS }));
+export function stepTrends(
+  runs: readonly RunRecord[],
+): { name: string; runs: number; first: number; last: number; overlap: boolean }[] {
+  const byStep = groupBy(
+    runs.flatMap((r) => r.steps ?? []),
+    (s) => s.name,
+    (s) => s.seconds,
+  );
+  return [...byStep].map(([name, seconds]) => ({
+    name,
+    runs: seconds.length,
+    first: median(seconds.slice(0, PERIOD_ENDS)),
+    last: median(seconds.slice(-PERIOD_ENDS)),
+    overlap: seconds.length < 2 * PERIOD_ENDS,
+  }));
 }
 
 /** [ADR 042] A tier's runs over the period: how many, their median, the last `PERIOD_ENDS` runs' against the first `PERIOD_ENDS`, how many failed (s). */
-export function tierSummary(rs: readonly RunRecord[]): { runs: number; median: number; recent: number; earliest: number; failed: number } {
+export function tierSummary(rs: readonly RunRecord[]): {
+  runs: number;
+  median: number;
+  recent: number;
+  earliest: number;
+  failed: number;
+} {
   const seconds = rs.map((r) => r.seconds);
-  return { runs: rs.length, median: median(seconds), recent: median(seconds.slice(-PERIOD_ENDS)), earliest: median(seconds.slice(0, PERIOD_ENDS)), failed: rs.filter((r) => r.failedSteps.length).length };
+  return {
+    runs: rs.length,
+    median: median(seconds),
+    recent: median(seconds.slice(-PERIOD_ENDS)),
+    earliest: median(seconds.slice(0, PERIOD_ENDS)),
+    failed: rs.filter((r) => r.failedSteps.length).length,
+  };
 }
 
 /** verify:fast's runs per kind (`code`, `docs`; before ADR 205, the chooser's `all`, `some`, `none`), most first. */
@@ -294,9 +354,14 @@ export const testCount = (run: RunRecord): number => new Set(run.results.map(tes
  * [ADR 045] For each machine with an end-to-end full run in `recent`, its last one in `runs` and the runs logged before
  * it, which its SLOWER tests are measured against.
  */
-export function lastFullPerMachine(recent: readonly RunRecord[], runs: readonly RunRecord[]): { machine: string; last: RunRecord; earlier: RunRecord[] }[] {
+export function lastFullPerMachine(
+  recent: readonly RunRecord[],
+  runs: readonly RunRecord[],
+): { machine: string; last: RunRecord; earlier: RunRecord[] }[] {
   return [...new Set(endToEndRuns(recent).map((r) => r.machine))].map((machine) => {
-    const last = endToEndRuns(runs).reverse().find((r) => r.machine === machine) as RunRecord;
+    const last = endToEndRuns(runs)
+      .reverse()
+      .find((r) => r.machine === machine) as RunRecord;
     return { machine, last, earlier: runs.slice(0, runs.indexOf(last)) };
   });
 }

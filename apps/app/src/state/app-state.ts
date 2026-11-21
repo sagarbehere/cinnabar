@@ -1,9 +1,44 @@
 // The app's shared state (ADR 112): one reactive object, made once by the store and passed to each state
 // module. Outside the store it is read-only (R-19): components change it through store actions and commands.
-import type { BusyState, DecodedTask, NotifyPermission, WakeEntry, HeldRows, UndoEntry, RepeatControls, RepeatSubject, CompleteAgain, SelectionSummary, EntryPlace, NewTaskPlace, Folds, ViewFold, KeepState, UpdateState, OutlineItem, WorkingText, SubtasksQuestion, TagUsage, TrashItem, View } from '@cinnabar/core';
+import type {
+  BusyState,
+  DecodedTask,
+  NotifyPermission,
+  WakeEntry,
+  HeldRows,
+  UndoEntry,
+  RepeatControls,
+  RepeatSubject,
+  CompleteAgain,
+  SelectionSummary,
+  EntryPlace,
+  NewTaskPlace,
+  Folds,
+  ViewFold,
+  KeepState,
+  UpdateState,
+  OutlineItem,
+  WorkingText,
+  SubtasksQuestion,
+  TagUsage,
+  TrashItem,
+  View,
+} from '@cinnabar/core';
 import type { DateField, Filter, PropId, SettingsField, Status } from '@cinnabar/filter';
 import type {
-  HelpPageKey, ListDrop, PreviewRow, PropertyUsageInfo, RowOwn, RuleCheck, SettingsPhoneScreen, SettingsSection, SyncPage, AddDevicePage, ToastState, TypePreview, ViewEditorSession,
+  HelpPageKey,
+  ListDrop,
+  PreviewRow,
+  PropertyUsageInfo,
+  RowOwn,
+  RuleCheck,
+  SettingsPhoneScreen,
+  SettingsSection,
+  SyncPage,
+  AddDevicePage,
+  ToastState,
+  TypePreview,
+  ViewEditorSession,
 } from '@cinnabar/ui/logic';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { reactive, type Raw } from 'vue';
@@ -18,7 +53,8 @@ export interface PickerTimeBox {
 }
 
 /** Where the pointer is during a drag: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */
-export type DragPoint = { viewId: string; x: number; y: number } | { gap: number; hovered: number; indent: number } | null;
+export type DragPoint =
+  { viewId: string; x: number; y: number } | { gap: number; hovered: number; indent: number } | null;
 
 export interface DragState {
   ids: string[];
@@ -48,8 +84,17 @@ type OpenPickerState =
   | { kind: Exclude<PickerKind, DateField | 'property-value'>; target: Target; property?: PropId; timeBox?: undefined };
 
 export type PickerKind =
-  | 'palette' | DateField | 'tags' | 'move' | 'property' | 'property-value'
-  | 'pin-group' | 'show-tag' | 'theme' | 'repeat' | 'group-by';
+  | 'palette'
+  | DateField
+  | 'tags'
+  | 'move'
+  | 'property'
+  | 'property-value'
+  | 'pin-group'
+  | 'show-tag'
+  | 'theme'
+  | 'repeat'
+  | 'group-by';
 
 /**
  * [UI-17] A task that stopped matching the view, kept in place until its countdown ends: `countdown`, created or edited
@@ -123,7 +168,8 @@ function phoneState(phone: boolean, finger: boolean) {
     /** R-316, D96: the main pointer is a finger (`windowPointer`): with `phone`, what a press means (`touchFirst`). */
     finger,
     /** [UI-83] ADR 172: the phone's arrangement (the window's size, `arrangement.ts`), and the bottom of its stack: the views screen, or a view's list over it (the app opens on the list). */
-    phone, phoneBase: 'list' as 'views' | 'list',
+    phone,
+    phoneBase: 'list' as 'views' | 'list',
     /**
      * [UI-87] D67, B-67: the menu open, so Back closes it first: a task's screen's "⋯" (`task`), a row's (`row`), the
      * sidebar's or the views screen's (`view`), a Trash row's (`trash`), a view's screen's "⋯" (`list`, D79); null: none.
@@ -163,7 +209,13 @@ export function createAppState(o: AppStateStart) {
      * [UI-59] The quick filter while it's open: the typed text, the filter it applies (the last one
      * that parsed), and a note on how the text was read. Never stored or synced.
      */
-    quick: null as null | { text: string; applied: Filter | null; note: string | null; why: string | null; focus: number },
+    quick: null as null | {
+      text: string;
+      applied: Filter | null;
+      note: string | null;
+      why: string | null;
+      focus: number;
+    },
     rows: new Map<string, DecodedTask>(),
     selection: [] as string[],
     /** R-319: the selection summed up from storage (`selection.ts`'s `summarize`), for the selection it was read for (`of`). */
@@ -189,7 +241,12 @@ export function createAppState(o: AppStateStart) {
     /** [UI-102] The tasks the repeat picker was opened for, as `tasks_v` reads them: what it suggests and previews from. */
     pickerRepeat: [] as Raw<readonly RepeatSubject[]>,
     /** [UI-102] The repeat builder, open in the picker's place: the tasks it acts on (read as `tasks_v` reads them), its controls and phrase line. */
-    repeatBuilder: null as null | { target: Target; subjects: Raw<readonly RepeatSubject[]>; controls: RepeatControls; text: string },
+    repeatBuilder: null as null | {
+      target: Target;
+      subjects: Raw<readonly RepeatSubject[]>;
+      controls: RepeatControls;
+      text: string;
+    },
     /** [UI-88] D87: the open picker's lists are still loading; a return pressed meanwhile waits for them (review F1 of 9ec6b09). */
     pickerLoading: false,
     pickerViews: [] as Raw<readonly Readonly<View>[]>,
@@ -211,7 +268,9 @@ export function createAppState(o: AppStateStart) {
      * `fallback` keeps it where it was drawn until the task it follows is in the list; if that task leaves, the row moves to its level (`entry.ts`).
      */
     entry: null as null | {
-      parent: string | null; place: EntryPlace; fallback: { key: string | null; depth: number } | null;
+      parent: string | null;
+      place: EntryPlace;
+      fallback: { key: string | null; depth: number } | null;
       /** The task entered just before on this level, else the one `N` opened the row below: what Tab nests under ([CMD-27], B-170). */
       previous?: string;
       /** [UI-90] The text it opens with, kept while the app was hidden (ADR 175). */
@@ -229,18 +288,33 @@ export function createAppState(o: AppStateStart) {
     trash: { items: [] as Raw<readonly Readonly<TrashItem>[]>, selected: null as string | null },
     editor: null as null | {
       /** The draft and its state, made per opening (ADR 099); the store reads it, never copies it. */
-      viewId: string | null; session: Raw<ViewEditorSession>; preview: { count: number; rows: PreviewRow[] } | null;
-      check: RuleCheck | null; error: string | null; key: number; returnTo?: 'settings';
+      viewId: string | null;
+      session: Raw<ViewEditorSession>;
+      preview: { count: number; rows: PreviewRow[] } | null;
+      check: RuleCheck | null;
+      error: string | null;
+      key: number;
+      returnTo?: 'settings';
       /** [UI-67] What waits for "Discard": a sidebar view, a key's screen or view, a footer icon's screen (ADR 102). */
       leaving?: LeaveTo | null;
     },
     settings: {
-      section: 'general' as SettingsSection, selectedViewId: null as string | null, selectedProperty: null as PropId | null, selectedBuiltin: null as SettingsField | null, usage: null as PropertyUsageInfo | null,
-      preview: null as TypePreview | null, keyError: null as string | null, keyConfirm: null as { id: PropId; newKey: string; text: string } | null,
+      section: 'general' as SettingsSection,
+      selectedViewId: null as string | null,
+      selectedProperty: null as PropId | null,
+      selectedBuiltin: null as SettingsField | null,
+      usage: null as PropertyUsageInfo | null,
+      preview: null as TypePreview | null,
+      keyError: null as string | null,
+      keyConfirm: null as { id: PropId; newKey: string; text: string } | null,
       /** [UI-65] Settings → Tags (its list is `state.tags`): the selected tag, the views that mention it, a rename error. */
-      selectedTag: null as string | null, tagViews: [] as string[], tagError: null as string | null,
+      selectedTag: null as string | null,
+      tagViews: [] as string[],
+      tagError: null as string | null,
       /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */
-      device: o.device, deviceError: null as string | null, deviceFocus: 0,
+      device: o.device,
+      deviceError: null as string | null,
+      deviceFocus: 0,
       /** [UI-87] D74: on the phone, which of Settings' screens is on top (the desktop shows `section` alone). */
       phoneScreen: 'sections' as SettingsPhoneScreen,
     },
@@ -265,7 +339,15 @@ export function createAppState(o: AppStateStart) {
      * [UI-76] The account's sync status as storage last reported it. [UI-78] Whether sync is paused here; [UI-79] the
      * question before removing sync, while it's open. [UI-80] Add a device's page, while it's open.
      */
-    sync: { relay: o.relay, paused: o.paused, holdsTasks: true, dialog: null as null | { page: SyncPage; tasks: number; error: string | null }, status: { state: 'none' } as SyncStatus, removeAsk: false, addDevice: null as AddDevicePage | null },
+    sync: {
+      relay: o.relay,
+      paused: o.paused,
+      holdsTasks: true,
+      dialog: null as null | { page: SyncPage; tasks: number; error: string | null },
+      status: { state: 'none' } as SyncStatus,
+      removeAsk: false,
+      addDevice: null as AddDevicePage | null,
+    },
     drag: null as null | DragState,
   });
 }

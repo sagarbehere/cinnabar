@@ -1,6 +1,20 @@
 // Task mutations. Each writes into a Tx so a command can combine several into one undo step.
 import { ordersByHand, type Sorted } from './sorting';
-import { builtinField, DATE_FIELDS, DATE_GROUPS, isDateField, isIsoDate, literalProblem, PATCHED_FIELDS, STATUS_VALUES, type DateField, type FlagField, type PatchedField, type PropId, type Status } from '@cinnabar/filter';
+import {
+  builtinField,
+  DATE_FIELDS,
+  DATE_GROUPS,
+  isDateField,
+  isIsoDate,
+  literalProblem,
+  PATCHED_FIELDS,
+  STATUS_VALUES,
+  type DateField,
+  type FlagField,
+  type PatchedField,
+  type PropId,
+  type Status,
+} from '@cinnabar/filter';
 import { dateGroup, editedGroups, isTimeField, TIME_FIELDS, type DateEdits, type TimeField } from './date-group';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
@@ -47,8 +61,12 @@ export interface NewTask extends TaskPatch {
  * each field, for every write and for an import ([EXP-09], ADR 088). `v` is the value as stored.
  */
 export function taskFieldProblem(field: PatchedField | TimeField, v: string | null): string | null {
-  if (isDateField(field)) return v !== null && !isIsoDate(v) ? `The ${dateName(field)} needs a date (YYYY-MM-DD).` : null;
-  if (isTimeField(field)) return v !== null && literalProblem('time', v) ? `The ${timeWord(field)} time needs ${literalProblem('time', v)}.` : null;
+  if (isDateField(field))
+    return v !== null && !isIsoDate(v) ? `The ${dateName(field)} needs a date (YYYY-MM-DD).` : null;
+  if (isTimeField(field))
+    return v !== null && literalProblem('time', v)
+      ? `The ${timeWord(field)} time needs ${literalProblem('time', v)}.`
+      : null;
   switch (field) {
     case 'title':
       return !v || !v.trim() ? 'A task needs a title.' : null;
@@ -60,7 +78,9 @@ export function taskFieldProblem(field: PatchedField | TimeField, v: string | nu
 }
 
 /** [EXP-09] Every task field `taskFieldProblem` checks, once each: a write's patch and an import ask it of these. */
-export const CHECKED_TASK_FIELDS: readonly (PatchedField | TimeField)[] = [...new Set<PatchedField | TimeField>([...PATCHED_FIELDS, ...TIME_FIELDS])];
+export const CHECKED_TASK_FIELDS: readonly (PatchedField | TimeField)[] = [
+  ...new Set<PatchedField | TimeField>([...PATCHED_FIELDS, ...TIME_FIELDS]),
+];
 
 /** A patch checked: its text columns as written, and its date and time edits ([DATA-46]); [DROP-13] a drop's copy's too. */
 export function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
@@ -101,10 +121,15 @@ const noDates = (): Row => Object.assign({}, ...DATE_FIELDS.map((f) => dateGroup
  * [DATA-58] a completion is recorded for the step's end (`tx.complete`, written by `writeCompletionsTx`), a reopening
  * written at once.
  */
-export const setStatusesTx = (tx: Tx, ctx: CoreContext, ids: readonly string[], status: Status): Promise<void> => statusesTx(tx, ctx, { ids, status });
+export const setStatusesTx = (tx: Tx, ctx: CoreContext, ids: readonly string[], status: Status): Promise<void> =>
+  statusesTx(tx, ctx, { ids, status });
 
 /** `setStatusesTx`, a completion carrying what a drop planned for it ([DROP-13], D135; R-418: through here, as every other). */
-async function statusesTx(tx: Tx, ctx: CoreContext, w: { ids: readonly string[]; status: Status; hint?: CompletionHint | undefined }): Promise<void> {
+async function statusesTx(
+  tx: Tx,
+  ctx: CoreContext,
+  w: { ids: readonly string[]; status: Status; hint?: CompletionHint | undefined },
+): Promise<void> {
   const { status, hint } = w;
   for (const row of await liveRowsAheadTx(tx, ctx, w.ids)) {
     if (statusOf(row.status) === status) continue;
@@ -128,7 +153,9 @@ export type TaskInsert = NewTask & { moreColumns?: MoreColumns | undefined };
  * the entry row opens (`newTaskPlace`; R-485).
  */
 export function newTaskGroups(input: TaskPatch, clock: Pick<Clock, 'today' | 'timeZone'>): Row {
-  const dates = Object.fromEntries([...DATE_FIELDS, ...TIME_FIELDS].flatMap((f) => (input[f] === undefined ? [] : [[f, input[f]]]))); // its dates alone: a plan's title may be a placeholder
+  const dates = Object.fromEntries(
+    [...DATE_FIELDS, ...TIME_FIELDS].flatMap((f) => (input[f] === undefined ? [] : [[f, input[f]]])),
+  ); // its dates alone: a plan's title may be a placeholder
   return editedGroups(validatePatch(dates).edits, null, clock);
 }
 
@@ -139,18 +166,25 @@ export function newTaskGroups(input: TaskPatch, clock: Pick<Clock, 'today' | 'ti
  * zone, on today's date when none is given, [DATA-47]) and what `moreColumns` adds. `createTaskTx` writes exactly
  * these, and a view's check reads the task it plans from them ([DATA-63], `plannedRow`).
  */
-export function newTaskColumns(input: TaskInsert, at: { clock: Pick<Clock, 'today' | 'timeZone'>; now: () => string }): Row {
+export function newTaskColumns(
+  input: TaskInsert,
+  at: { clock: Pick<Clock, 'today' | 'timeZone'>; now: () => string },
+): Row {
   const { title: _title, ...rest } = input; // a plan's title may be a placeholder: the insert checks and writes it
   const { fields } = validatePatch({ status: 'open', ...rest });
   // arch-exception(completion-write): a task created done isn't a completion ([DATA-58]): it records none, and a repeat set on it is refused ([DATA-53], `repeatPlan`)
   if (fields.status !== 'open') fields.completed_at = at.now();
   const groups = newTaskGroups(input, at.clock);
   return {
-    notes: null, ...noDates(), completed_at: null, recurrence: null,
+    notes: null,
+    ...noDates(),
+    completed_at: null,
+    recurrence: null,
     inbox: flagColumn(input.inbox),
     someday: flagColumn(input.someday),
     ...fields,
-    ...groups, ...input.moreColumns?.(null, groups),
+    ...groups,
+    ...input.moreColumns?.(null, groups),
   };
 }
 
@@ -160,23 +194,37 @@ export async function createTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, inp
   const tooDeep = parentId === null ? null : await depthProblem(ctx, parentId, null);
   if (tooDeep) throw new CoreError(tooDeep);
   // created done: completed at the step's one time, as its created_at
-  const columns = { ...validatePatch({ title: input.title }).fields, ...newTaskColumns(input, { clock: ctx.clock, now: () => tx.time() }) };
+  const columns = {
+    ...validatePatch({ title: input.title }).fields,
+    ...newTaskColumns(input, { clock: ctx.clock, now: () => tx.time() }),
+  };
   const id = ctx.ids();
-  tx.insert('task', {
-    parent_id: parentId,
-    order_key: await taskPositionKey(tx, ctx, { parent: parentId, position: input.position ?? 'last', id }),
-    ...columns,
-    created_at: tx.time(), // [DATA-35]; the step's time, as its completed_at (R-344)
-    created_by: ctx.device,
-  }, id);
+  tx.insert(
+    'task',
+    {
+      parent_id: parentId,
+      order_key: await taskPositionKey(tx, ctx, { parent: parentId, position: input.position ?? 'last', id }),
+      ...columns,
+      created_at: tx.time(), // [DATA-35]; the step's time, as its completed_at (R-344)
+      created_by: ctx.device,
+    },
+    id,
+  );
   for (const tag of input.tags ?? []) await addTagRowTx(tx, ctx, id, tag);
-  for (const [key, value] of Object.entries(input.props ?? {})) await setPropertyTx(tx, ctx, schema, id, key, value, { touch: false });
+  for (const [key, value] of Object.entries(input.props ?? {}))
+    await setPropertyTx(tx, ctx, schema, id, key, value, { touch: false });
   return id;
 }
 
 /** [DATA-20]–[DATA-22] one row per (task, property), addressed by the property's id; [DATA-40] a multi-select's options as rows. */
 export async function setPropertyTx(
-  tx: Tx, ctx: CoreContext, schema: Schema, taskId: string, key: string, value: unknown, o: { touch?: boolean; read?: PropertyRows | undefined } = {},
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  taskId: string,
+  key: string,
+  value: unknown,
+  o: { touch?: boolean; read?: PropertyRows | undefined } = {},
 ): Promise<void> {
   const property = propertyByKey(schema, key, { flagged: false }); // a key typed: valid keys only (ADR 125)
   await setPropertyValueTx(tx, ctx, { property, taskId, value, touch: o.touch !== false, read: o.read });
@@ -189,7 +237,13 @@ export async function setPropertyTx(
  * the rest of a row: a new task's (`createTaskTx`), a move's settled ones (`moveTaskTx`, `settledOver`) and a restored
  * task whose parent is gone (`restoreTask`, into the Inbox); each encodes a flag by `flagColumn` (R-355).
  */
-export async function updateTasksTx(tx: Tx, ctx: CoreContext, ids: readonly string[], patch: TaskUpdatePatch, flags: readonly (readonly [FlagField, boolean | null])[]): Promise<void> {
+export async function updateTasksTx(
+  tx: Tx,
+  ctx: CoreContext,
+  ids: readonly string[],
+  patch: TaskUpdatePatch,
+  flags: readonly (readonly [FlagField, boolean | null])[],
+): Promise<void> {
   const { fields, edits } = validatePatch(patch); // checked before anything is read or written
   const values: Row = { ...fields };
   for (const [field, value] of flags) values[field] = flagColumn(value);
@@ -211,8 +265,16 @@ type TaskUpdatePatch = Omit<TaskPatch, 'status'> & { moreColumns?: MoreColumns |
  * Under a new parent its inherited yes/no values are what [TREE-15] leaves, with `to.flags` laid over them, written
  * once with the move (ADR 157); it returns them (null: no new parent, nothing rebased).
  */
-export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { parent: string | null; position?: Position; flags?: SettledFlags }): Promise<SettledFlags | null> {
-  return (await moveTasksTx(tx, ctx, [id], { parent: to.parent, position: to.position, flags: () => to.flags })).get(id) ?? null;
+export async function moveTaskTx(
+  tx: Tx,
+  ctx: CoreContext,
+  id: string,
+  to: { parent: string | null; position?: Position; flags?: SettledFlags },
+): Promise<SettledFlags | null> {
+  return (
+    (await moveTasksTx(tx, ctx, [id], { parent: to.parent, position: to.position, flags: () => to.flags })).get(id) ??
+    null
+  );
 }
 
 /**
@@ -222,29 +284,55 @@ export async function moveTaskTx(tx: Tx, ctx: CoreContext, id: string, to: { par
  * Each task's flags written, by id (null: no new parent).
  */
 export async function moveTasksTx(
-  tx: Tx, ctx: CoreContext, ids: readonly string[],
-  to: { parent: string | null; position?: Position | undefined; flags?: ((id: string) => SettledFlags | undefined) | undefined },
+  tx: Tx,
+  ctx: CoreContext,
+  ids: readonly string[],
+  to: {
+    parent: string | null;
+    position?: Position | undefined;
+    flags?: ((id: string) => SettledFlags | undefined) | undefined;
+  },
 ): Promise<Map<string, SettledFlags | null>> {
   const { parent: parentId, position = 'last' } = to;
-  const rows = new Map((await liveRowsAheadTx(tx, ctx, parentId === null ? ids : [...ids, parentId])).map((r) => [String(r.id), r]));
+  const rows = new Map(
+    (await liveRowsAheadTx(tx, ctx, parentId === null ? ids : [...ids, parentId])).map((r) => [String(r.id), r]),
+  );
   const from = (id: string) => textOrNull(rows.get(id)?.parent_id); // as `liveTask` reads it (review F4 of 2d10899)
   if (parentId !== null) {
     if (ids.includes(parentId) || (await descendantsOfAll(ctx, ids)).includes(parentId)) {
       throw new CoreError('A task can’t be moved into its own subtree.');
     }
-    const tooDeep = await blockDepthProblem(ctx, parentId, ids.map((id) => ({ id, from: from(id) })));
+    const tooDeep = await blockDepthProblem(
+      ctx,
+      parentId,
+      ids.map((id) => ({ id, from: from(id) })),
+    );
     if (tooDeep) throw new CoreError(tooDeep);
   }
   const keys = await blockPositionKeys(tx, ctx, { parent: parentId, position, ids });
-  const rebased = await rebasedFlagsOf(ctx, ids.filter((id) => from(id) !== parentId), parentId);
+  const rebased = await rebasedFlagsOf(
+    ctx,
+    ids.filter((id) => from(id) !== parentId),
+    parentId,
+  );
   const settled = new Map([...rebased].map(([id, flags]) => [id, settledOver(flags, to.flags?.(id))]));
-  await readAheadTx(tx, ctx, 'task_prop', [...settled].flatMap(([id, flags]) => flags.props.map(([p]) => taskPropId(ctx, id, p))));
+  await readAheadTx(
+    tx,
+    ctx,
+    'task_prop',
+    [...settled].flatMap(([id, flags]) => flags.props.map(([p]) => taskPropId(ctx, id, p))),
+  );
   const out = new Map<string, SettledFlags | null>();
   for (const [i, id] of ids.entries()) {
     const flags = settled.get(id) ?? null;
     await tx.update('task', id, { parent_id: parentId, order_key: keys[i] as string, ...flags?.task });
     for (const [propertyId, value] of flags?.props ?? []) {
-      await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), { task_id: id, property_id: propertyId, value, ...revived('task_prop') });
+      await tx.upsert('task_prop', taskPropId(ctx, id, propertyId), {
+        task_id: id,
+        property_id: propertyId,
+        value,
+        ...revived('task_prop'),
+      });
     }
     out.set(id, flags && writtenFlags(flags));
   }
@@ -265,15 +353,29 @@ export interface CompletionChoice {
  * `completing` (the callers pass only the open ones) and the open subtasks below them that aren't among `chosen`; undefined when there are
  * none, so nothing needs asking.
  */
-export async function completionQuestion(ctx: CoreContext, completing: readonly { id: string; title: string }[], chosen: readonly string[]): Promise<CompletionChoice | undefined> {
+export async function completionQuestion(
+  ctx: CoreContext,
+  completing: readonly { id: string; title: string }[],
+  chosen: readonly string[],
+): Promise<CompletionChoice | undefined> {
   const among = new Set(chosen);
-  const below = (await openBelowAll(ctx, completing.map((t) => t.id))).filter((id) => !among.has(id));
+  const below = (
+    await openBelowAll(
+      ctx,
+      completing.map((t) => t.id),
+    )
+  ).filter((id) => !among.has(id));
   return below.length ? { tasks: [...completing], openSubtasks: below } : undefined;
 }
 
 /** [TREE-11] The open tasks below any of `ids`, at every level, each once: what completing them asks about; one walk per `IN_CHUNK` roots, not one per task (`open_below`, R-61; B-85). */
 export async function openBelowAll(ctx: CoreContext, ids: readonly string[]): Promise<string[]> {
-  const rows = await inChunks(ids, (chunk, marks) => ctx.storage.query<{ id: string }>({ sql: `WITH RECURSIVE ${openBelowCte(`id IN (${marks})`)} SELECT DISTINCT id FROM open_below`, params: chunk }));
+  const rows = await inChunks(ids, (chunk, marks) =>
+    ctx.storage.query<{ id: string }>({
+      sql: `WITH RECURSIVE ${openBelowCte(`id IN (${marks})`)} SELECT DISTINCT id FROM open_below`,
+      params: chunk,
+    }),
+  );
   return [...new Set(rows.map((r) => r.id))];
 }
 
@@ -282,15 +384,18 @@ export async function openBelowAll(ctx: CoreContext, ids: readonly string[]): Pr
  * named, each once (R-317: a walk per task reached a selected subtask twice). [TREE-12] Completing the last open child
  * never completes its parent.
  */
-export const completeTaskTx = (tx: Tx, ctx: CoreContext, id: string, hint?: CompletionHint): Promise<void> => statusesTx(tx, ctx, { ids: [id], status: 'done', hint }); // R-418
+export const completeTaskTx = (tx: Tx, ctx: CoreContext, id: string, hint?: CompletionHint): Promise<void> =>
+  statusesTx(tx, ctx, { ids: [id], status: 'done', hint }); // R-418
 
-export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string): Promise<void> => setStatusesTx(tx, ctx, [id], 'open');
+export const reopenTaskTx = (tx: Tx, ctx: CoreContext, id: string): Promise<void> =>
+  setStatusesTx(tx, ctx, [id], 'open');
 
 // ---------------------------------------------------------------------------
 // Property definitions ([DATA-11], [DATA-12]); their writes are operations (`operations/properties.ts`).
 
 /** The order key of a new property `id`: after every other (ADR 081). */
-export const nextPropertyOrder = (schema: Schema, id: PropId): string => appendKey(lastReadableKey(allProperties(schema).map((p) => p.order_key)), id); // Q44
+export const nextPropertyOrder = (schema: Schema, id: PropId): string =>
+  appendKey(lastReadableKey(allProperties(schema).map((p) => p.order_key)), id); // Q44
 
 /** Where a dragged task lands relative to a target row. */
 export type DropPlacement = 'before' | 'after' | 'inside';
@@ -301,7 +406,10 @@ export type DropPlacement = 'before' | 'after' | 'inside';
  * [TREE-03] Dropping into its own subtree is rejected by the move itself.
  */
 export async function planListDrop(
-  ctx: CoreContext, targetId: string, placement: DropPlacement, view: Sorted | undefined,
+  ctx: CoreContext,
+  targetId: string,
+  placement: DropPlacement,
+  view: Sorted | undefined,
 ): Promise<{ parentId: string | null; position: Position }> {
   if (!ordersByHand(view) || placement === 'inside') return { parentId: targetId, position: 'last' };
   const target = await liveTask(ctx, targetId);

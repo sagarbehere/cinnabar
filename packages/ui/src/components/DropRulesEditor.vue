@@ -9,14 +9,20 @@ import type { RuleCheck, ViewEditorSession } from '../logic/view-editor';
 import Icon from './Icon.vue';
 import ValueBox from './ValueBox.vue';
 
-const props = defineProps<{ session: ViewEditorSession; ctx: SchemaContext; tags: readonly string[]; check: RuleCheck | null }>();
+const props = defineProps<{
+  session: ViewEditorSession;
+  ctx: SchemaContext;
+  tags: readonly string[];
+  check: RuleCheck | null;
+}>();
 const e = props.session;
 const s = e.state;
 const { ruleError } = e;
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 const RULE_FIELDS = computed(() => ruleFields(props.ctx));
-const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(props.ctx, field);
+const ruleLabel = (field: string) =>
+  RULE_FIELDS.value.find((f) => f.name === field)?.label ?? fieldLabel(props.ctx, field);
 </script>
 
 <template>
@@ -31,10 +37,20 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
       </div>
     </template>
     <div v-for="(r, i) in s.rules" :key="`r${i}`" class="rule">
-      <select :value="r.field" class="form-control" aria-label="Rule field" @change="e.setRuleField(r, selected($event))">
+      <select
+        :value="r.field"
+        class="form-control"
+        aria-label="Rule field"
+        @change="e.setRuleField(r, selected($event))"
+      >
         <option v-for="f in RULE_FIELDS" :key="f.name" :value="f.name">{{ f.label }}</option>
       </select>
-      <select :value="r.action" class="form-control" aria-label="Rule action" @change="e.setRuleAction(r, selected($event) as DropAction)">
+      <select
+        :value="r.action"
+        class="form-control"
+        aria-label="Rule action"
+        @change="e.setRuleAction(r, selected($event) as DropAction)"
+      >
         <option v-for="a in ruleActions(e.ruleType(r.field))" :key="a" :value="a">{{ ruleActionLabel(a) }}</option>
       </select>
       <ValueBox
@@ -48,12 +64,21 @@ const ruleLabel = (field: string) => RULE_FIELDS.value.find((f) => f.name === fi
         @update:model-value="(text) => e.setRuleValue(r, text)"
       />
       <span class="tag yours">yours</span>
-      <button type="button" class="bare-button press-box x" aria-label="Remove rule" @click="e.removeRule(i)"><Icon name="close" :size="14" /></button>
+      <button type="button" class="bare-button press-box x" aria-label="Remove rule" @click="e.removeRule(i)">
+        <Icon name="close" :size="14" />
+      </button>
     </div>
     <button type="button" class="text-button add-button" @click="e.addRule()">+ Add rule</button>
     <div v-if="ruleError" class="err" role="alert">{{ ruleError.error }}</div>
     <template v-else-if="check">
-      <div v-if="check.status.tone !== 'ok'" :class="check.status.tone === 'blocking' ? 'err' : 'mute'" role="status" aria-label="Rule check">{{ check.status.text }}</div>
+      <div
+        v-if="check.status.tone !== 'ok'"
+        :class="check.status.tone === 'blocking' ? 'err' : 'mute'"
+        role="status"
+        aria-label="Rule check"
+      >
+        {{ check.status.text }}
+      </div>
       <div v-else class="ok" role="status" aria-label="Rule check">
         <Icon name="check" :size="14" />
         {{ check.status.text }}

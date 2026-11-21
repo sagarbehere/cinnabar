@@ -2,7 +2,15 @@
 // just put under it. It is `tasks_v`'s rule worked out in code over rows the schema reads anyway, as
 // `ancestorsOf` works out its ancestors: the nearest own value up a chain that reaches the top level, and
 // nothing in or below a loop or past MAX_DEPTH ([TREE-08]). A test holds the two equal.
-import { DATE_GROUPS, isDateField, isFlagField, isIsoDate, propertyDateGroup, type InheritableField, type PropId } from '@cinnabar/filter';
+import {
+  DATE_GROUPS,
+  isDateField,
+  isFlagField,
+  isIsoDate,
+  propertyDateGroup,
+  type InheritableField,
+  type PropId,
+} from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { dateValueGroup, ownGroupOf, propertyDate } from './date-group';
@@ -41,7 +49,12 @@ export interface InheritedUnder {
  */
 export async function inheritedUnderOf(
   ctx: CoreContext,
-  input: { live: readonly Row[]; ancestors: ReadonlyMap<string, readonly string[]>; inherited: readonly InheritableField[]; properties: readonly InheritedProperty[] },
+  input: {
+    live: readonly Row[];
+    ancestors: ReadonlyMap<string, readonly string[]>;
+    inherited: readonly InheritableField[];
+    properties: readonly InheritedProperty[];
+  },
 ): Promise<InheritedUnder> {
   const { own, instants, atOf } = await ownValuesOf(ctx, input);
   const flags = new Set(inheritedFieldNames(input, { flags: true }));
@@ -72,13 +85,24 @@ export async function inheritedUnderOf(
 async function ownValuesOf(
   ctx: CoreContext,
   input: { live: readonly Row[]; inherited: readonly InheritableField[]; properties: readonly InheritedProperty[] },
-): Promise<{ own: Map<string, ReadonlyMap<string, unknown>>; instants: Map<string, ReadonlyMap<string, string>>; atOf: Map<string, string> }> {
+): Promise<{
+  own: Map<string, ReadonlyMap<string, unknown>>;
+  instants: Map<string, ReadonlyMap<string, string>>;
+  atOf: Map<string, string>;
+}> {
   const { builtin, properties: props } = inheritedFieldsOf(input);
   const own = new Map<string, ReadonlyMap<string, unknown>>(); // field → task → own value
   for (const f of builtin) {
     // R-380: an own value as tasks_v reads it: a date that isn't one ([DATA-43]) is none, so the walk takes the ancestor's.
     const readable = (v: unknown) => v != null && (!isDateField(f) || isIsoDate(v));
-    own.set(f, new Map(input.live.flatMap((t) => (!readable(t[f]) ? [] : [[String(t.id), isFlagField(f) ? t[f] === 1 : (t[f] as SqlValue)]]))));
+    own.set(
+      f,
+      new Map(
+        input.live.flatMap((t) =>
+          !readable(t[f]) ? [] : [[String(t.id), isFlagField(f) ? t[f] === 1 : (t[f] as SqlValue)]],
+        ),
+      ),
+    );
   }
   // [DATA-48] Each inherited fixed date's instant, from the task its date comes from: where its group reads ([DATA-50]).
   const instants = new Map<string, ReadonlyMap<string, string>>(); // the date's field → task → instant
@@ -88,7 +112,10 @@ async function ownValuesOf(
     const g = DATE_GROUPS[f];
     if (!('at' in g)) continue;
     atOf.set(f, g.at);
-    instants.set(f, new Map(input.live.flatMap((t) => (ownGroupOf(f, t).time === null ? [] : [[String(t.id), t[g.at] as string]]))));
+    instants.set(
+      f,
+      new Map(input.live.flatMap((t) => (ownGroupOf(f, t).time === null ? [] : [[String(t.id), t[g.at] as string]]))),
+    );
   }
   for (const p of props) {
     const values = await storedValues(ctx, p, { liveTasks: true });
@@ -99,7 +126,14 @@ async function ownValuesOf(
     // [PROP-27] A date property passes its date, and its instant where its time reads, as tasks_v reads the value it carries.
     own.set(p.key, new Map(values.map((v) => [v.task, propertyDate(v.value)])));
     atOf.set(p.key, propertyDateGroup(p.key).at);
-    instants.set(p.key, new Map(values.flatMap((v) => (dateValueGroup(v.value).time === null ? [] : [[v.task, (v.value as { at: string }).at]]))));
+    instants.set(
+      p.key,
+      new Map(
+        values.flatMap((v) =>
+          dateValueGroup(v.value).time === null ? [] : [[v.task, (v.value as { at: string }).at]],
+        ),
+      ),
+    );
   }
   return { own, instants, atOf };
 }

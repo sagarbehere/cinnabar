@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { showsTags, type TagsShownState } from './tag-list';
 
-const closed: TagsShownState = { entry: null, editingId: null, picker: null, screen: 'list', settings: { section: 'tags' } };
+const closed: TagsShownState = {
+  entry: null,
+  editingId: null,
+  picker: null,
+  screen: 'list',
+  settings: { section: 'tags' },
+};
 
 describe('what shows the tag list (R-11)', () => {
   it('[CMD-43] [CMD-34] [CMD-35] [UI-65] the entry row, the row editor, the tag pickers and Settings → Tags each do', () => {

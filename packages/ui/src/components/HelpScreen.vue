@@ -7,7 +7,12 @@ import type { HelpPageKey } from '../logic/screens';
 import { computed } from 'vue';
 
 // [UI-71] Creating tasks first: it's what a new user needs first (ADR 041). [UI-112] Removing from this Mac last, in the Mac app only.
-const ALL_PAGES: [HelpPageKey, string][] = [['creating', 'Creating tasks'], ['syntax', 'Filter syntax'], ['keys', 'Keyboard shortcuts'], ['removing', 'Removing from this Mac']];
+const ALL_PAGES: [HelpPageKey, string][] = [
+  ['creating', 'Creating tasks'],
+  ['syntax', 'Filter syntax'],
+  ['keys', 'Keyboard shortcuts'],
+  ['removing', 'Removing from this Mac'],
+];
 
 const props = defineProps<{ page: HelpPageKey; removingHelp: boolean }>();
 const PAGES = computed(() => ALL_PAGES.filter(([k]) => k !== 'removing' || props.removingHelp));
@@ -22,13 +27,20 @@ const emit = defineEmits<{ page: [page: HelpPageKey] }>();
         <h1 class="title screen-title">{{ PAGES.find(([k]) => k === page)?.[1] }}</h1>
       </div>
       <!-- ADR 165: the command Esc runs, closing the innermost thing open: here, Help. -->
-      <CommandButton command="detail.close" label="Close help" icon class="close bare-button press-box"><Icon name="close" :size="18" /></CommandButton>
+      <CommandButton command="detail.close" label="Close help" icon class="close bare-button press-box"
+        ><Icon name="close" :size="18"
+      /></CommandButton>
     </header>
     <div class="body">
       <nav class="subnav" aria-label="Help pages">
         <button
-          v-for="[k, label] in PAGES" :key="k" type="button" class="subtab nav-tab" :class="{ on: k === page }"
-          :aria-current="k === page ? 'page' : undefined" @click="emit('page', k)"
+          v-for="[k, label] in PAGES"
+          :key="k"
+          type="button"
+          class="subtab nav-tab"
+          :class="{ on: k === page }"
+          :aria-current="k === page ? 'page' : undefined"
+          @click="emit('page', k)"
         >
           {{ label }}
         </button>

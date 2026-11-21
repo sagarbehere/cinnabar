@@ -37,7 +37,17 @@ export function gather(repo: string): Gathered {
   const tree = workingTree(repo);
   const sinceHead = changedPaths(head, tree, repo).map((c) => c.path);
   const passedTree = lastPassedTree(readRuns(), hostname(), head);
-  if (passedTree === null || !treeExists(passedTree, repo)) return { head, tree, paths: stillToTest(sinceHead, null), passed: null, passedMissing: passedTree };
-  const paths = stillToTest(sinceHead, changedPaths(passedTree, tree, repo).map((c) => c.path));
-  return { head, tree, paths, passed: { tree: passedTree, leftOut: sinceHead.filter((p) => !paths.includes(p)).length }, passedMissing: null };
+  if (passedTree === null || !treeExists(passedTree, repo))
+    return { head, tree, paths: stillToTest(sinceHead, null), passed: null, passedMissing: passedTree };
+  const paths = stillToTest(
+    sinceHead,
+    changedPaths(passedTree, tree, repo).map((c) => c.path),
+  );
+  return {
+    head,
+    tree,
+    paths,
+    passed: { tree: passedTree, leftOut: sinceHead.filter((p) => !paths.includes(p)).length },
+    passedMissing: null,
+  };
 }

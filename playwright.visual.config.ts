@@ -25,11 +25,17 @@ export default defineConfig({
   ...(process.env.VISUAL_JSON ? { reporter: [['list'], ['json', { outputFile: process.env.VISUAL_JSON }]] } : {}),
   use: { baseURL: `http://localhost:${port}` },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 } },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 },
+    },
     // ADR 174 decision 3, R-323: every story the phone shows, at an iPhone's width, in the phone's arrangement under a finger
     // (`tests/visual/stories.spec.ts` marks the page and leaves out the desktop's own stories). Chromium, as the desktop's,
     // so the two differ by the arrangement alone.
-    { name: PHONE_PROJECT, use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 } },
+    {
+      name: PHONE_PROJECT,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 },
+    },
   ],
   // Serves the build `npm run visual` (scripts/visual.ts) made just before: the stories are listed from
   // it when the tests are collected, so it must exist first, and it is built once (R-42).

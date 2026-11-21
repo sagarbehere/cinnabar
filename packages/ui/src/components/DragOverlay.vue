@@ -27,7 +27,8 @@ defineProps<{
   </div>
   <div class="hint" role="status" aria-label="Drop hint">
     <template v-for="(h, i) in hint" :key="i">
-      <span v-if="i && !h.joined" class="sep">·</span><strong v-if="h.strong">{{ h.text }}</strong><span v-else>{{ h.text }}</span>
+      <span v-if="i && !h.joined" class="sep">·</span><strong v-if="h.strong">{{ h.text }}</strong
+      ><span v-else>{{ h.text }}</span>
     </template>
   </div>
 </template>

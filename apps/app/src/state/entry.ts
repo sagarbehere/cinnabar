@@ -9,7 +9,8 @@ import { followList, showMade } from './entry-watches';
 import type { KeptEntry } from './typing';
 
 /** [CMD-55] ADR 212's amendment (b): the entry row's group unfolded, if it has one: the promise of that change kept on this device. */
-const unfoldedFor = (d: Pick<EntryDeps, 'unfoldGroup'>, e: { group?: string } | null) => (e?.group === undefined ? undefined : d.unfoldGroup(e.group));
+const unfoldedFor = (d: Pick<EntryDeps, 'unfoldGroup'>, e: { group?: string } | null) =>
+  e?.group === undefined ? undefined : d.unfoldGroup(e.group);
 
 /** [CMD-29] The entry row's parent drawn, as context if nothing below it matches (an empty pinned view; review F1 of 182e34d). */
 async function drawParent(d: Pick<EntryDeps, 'state' | 'listRows' | 'loadOutline'>) {
@@ -28,9 +29,15 @@ function aboveTheLevel(id: string, top: string | null, parentOf: (id: string) =>
  * or where a new top-level task goes in the view (⌘N: `top`, the parent its rules give); `open`, the parent to expand.
  * N on the view's parent, or a task above it, drawn as context, opens as ⌘N: below it is outside the view (review F2 of 182e34d).
  */
-function whereEntryOpens(kind: 'task' | 'below' | 'subtask', one: string | null, top: string | null, parentOf: (id: string) => string | null) {
+function whereEntryOpens(
+  kind: 'task' | 'below' | 'subtask',
+  one: string | null,
+  top: string | null,
+  parentOf: (id: string) => string | null,
+) {
   if (kind === 'subtask' && one) return { parent: one, place: 'first' as EntryPlace, open: one, tab: {} }; // [CMD-19] directly below the parent
-  if (kind === 'below' && one && !aboveTheLevel(one, top, parentOf)) return { parent: parentOf(one), place: { after: one } as EntryPlace, open: null, tab: tabUnder(one) };
+  if (kind === 'below' && one && !aboveTheLevel(one, top, parentOf))
+    return { parent: parentOf(one), place: { after: one } as EntryPlace, open: null, tab: tabUnder(one) };
   return { parent: top, place: 'last' as EntryPlace, open: top, tab: {} };
 }
 
@@ -39,13 +46,18 @@ function whereEntryOpens(kind: 'task' | 'below' | 'subtask', one: string | null,
  * that task's parent as it is now (another device may have moved it), as Enter below a task reads it ([CMD-22]); else
  * where it was kept, or the view's level ([CMD-29]).
  */
-function whereEntryReopens(place: EntryPlace, kept: { parent: string | null; previous?: string }, view: { top: string | null; drawn: (id: string) => boolean; parentOf: (id: string) => string | null }) {
+function whereEntryReopens(
+  place: EntryPlace,
+  kept: { parent: string | null; previous?: string },
+  view: { top: string | null; drawn: (id: string) => boolean; parentOf: (id: string) => string | null },
+) {
   const { top, drawn, parentOf } = view;
   const after = typeof place === 'object' && drawn(place.after) ? place.after : null;
   if (after) return { parent: parentOf(after), tab: tabUnder(after) };
   const parent = kept.parent ?? top;
   // B-170 review F1 of 107dcf7: a sorted level keeps no `after`; the task Tab nested under, if still drawn on this level
-  const previous = kept.previous !== undefined && drawn(kept.previous) && parentOf(kept.previous) === parent ? kept.previous : null;
+  const previous =
+    kept.previous !== undefined && drawn(kept.previous) && parentOf(kept.previous) === parent ? kept.previous : null;
   return { parent, tab: previous ? tabUnder(previous) : {} };
 }
 
@@ -86,7 +98,13 @@ export function createEntry(d: EntryDeps) {
     const one = selection.length === 1 ? (selection[0] as string) : null;
     const at = whereEntryOpens(kind, one, await level.read(), parentOf);
     const opened = at.open === null ? undefined : d.setExpanded(at.open, true);
-    state.entry = { parent: at.parent, place: placeFor(at.parent, at.place), fallback: null, ...at.tab, ...entryGroupAt(kind, one, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)) }; // [VIEW-18] ADR 212
+    state.entry = {
+      parent: at.parent,
+      place: placeFor(at.parent, at.place),
+      fallback: null,
+      ...at.tab,
+      ...entryGroupAt(kind, one, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)),
+    }; // [VIEW-18] ADR 212
     await Promise.all([opened, unfoldedFor(d, state.entry), d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
     await drawParent(d);
   }
@@ -98,9 +116,22 @@ export function createEntry(d: EntryDeps) {
   async function reopenEntry(keptParent: string | null, place: EntryPlace, { text, previous, group }: KeptEntry) {
     shown.opening();
     const top = await level.read();
-    const { parent, tab } = whereEntryReopens(place, { parent: keptParent, ...(previous ? { previous } : {}) }, { top, drawn: (id) => taskShown(d.listRows.value, id), parentOf });
+    const { parent, tab } = whereEntryReopens(
+      place,
+      { parent: keptParent, ...(previous ? { previous } : {}) },
+      { top, drawn: (id) => taskShown(d.listRows.value, id), parentOf },
+    );
     const opened = parent ? d.setExpanded(parent, true) : undefined;
-    state.entry = { parent, place: placeFor(parent, place), fallback: null, text, ...tab, ...(group !== undefined ? { group } : reopenedGroup(place, parent, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id))) }; // B-166: kept, else worked out (text kept by an older version)
+    state.entry = {
+      parent,
+      place: placeFor(parent, place),
+      fallback: null,
+      text,
+      ...tab,
+      ...(group !== undefined
+        ? { group }
+        : reopenedGroup(place, parent, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id))),
+    }; // B-166: kept, else worked out (text kept by an older version)
     await Promise.all([opened, unfoldedFor(d, state.entry), d.loadTags()]);
     await drawParent(d);
   }
@@ -114,7 +145,13 @@ export function createEntry(d: EntryDeps) {
     if (state.entry !== submitted) return;
     const p = state.entry.parent;
     const was = entryRow.value;
-    state.entry = { parent: p, place: placeFor(p, { after: created }), fallback: was ? { key: was.anchorKey, depth: was.depth } : null, previous: created, ...inGroupOf(state.entry) }; // B-166: its group, not the heading above it until the task is drawn
+    state.entry = {
+      parent: p,
+      place: placeFor(p, { after: created }),
+      fallback: was ? { key: was.anchorKey, depth: was.depth } : null,
+      previous: created,
+      ...inGroupOf(state.entry),
+    }; // B-166: its group, not the heading above it until the task is drawn
   }
 
   const quickEntry = quickEntryOf(d, entryRow);

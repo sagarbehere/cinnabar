@@ -13,15 +13,24 @@ afterEach(async () => {
   opened = undefined;
 });
 
-const task = (id: string, title: string) => ({ type: 'upsert' as const, table: 'task' as const, id, values: { title, status: 'open', order_key: 'a0' } });
+const task = (id: string, title: string) => ({
+  type: 'upsert' as const,
+  table: 'task' as const,
+  id,
+  values: { title, status: 'open', order_key: 'a0' },
+});
 
 describe('a write SQLite fails to store, on Evolu (R-141)', () => {
-  it('[UI-73] mutate rejects with StorageWriteError, the error goes to onError and isn\'t a fault by itself, and a write once SQLite recovers is stored', async () => {
+  it("[UI-73] mutate rejects with StorageWriteError, the error goes to onError and isn't a fault by itself, and a write once SQLite recovers is stored", async () => {
     let failing = false;
     const faults: (StorageFault | null)[] = [];
     const errors: unknown[] = [];
     opened = await openEvoluNode({
-      appName: 'write-failure-test', dir: tmpdir(), memoryOnly: true, isolated: true, failWrites: () => failing,
+      appName: 'write-failure-test',
+      dir: tmpdir(),
+      memoryOnly: true,
+      isolated: true,
+      failWrites: () => failing,
       faults: { onFault: (f) => void faults.push(f), onError: (e) => void errors.push(e) },
     });
     const { adapter } = opened;
@@ -37,13 +46,18 @@ describe('a write SQLite fails to store, on Evolu (R-141)', () => {
     failing = false;
     const kept = adapter.createId();
     await adapter.mutate([task(kept, 'kept')]);
-    expect(await adapter.query({ sql: 'SELECT id FROM task WHERE id IN (?, ?)', params: [lost, kept] })).toEqual([{ id: kept }]);
+    expect(await adapter.query({ sql: 'SELECT id FROM task WHERE id IN (?, ?)', params: [lost, kept] })).toEqual([
+      { id: kept },
+    ]);
   });
 
-  it('[UI-73] a write SQLite stores right after one it fails is kept, and isn\'t reported as failed: only the failed one rejects', async () => {
+  it("[UI-73] a write SQLite stores right after one it fails is kept, and isn't reported as failed: only the failed one rejects", async () => {
     let failNext = false;
     opened = await openEvoluNode({
-      appName: 'write-failure-test-2', dir: tmpdir(), memoryOnly: true, isolated: true,
+      appName: 'write-failure-test-2',
+      dir: tmpdir(),
+      memoryOnly: true,
+      isolated: true,
       failWrites: () => (failNext ? ((failNext = false), true) : false), // the next write statement fails, once
     });
     const { adapter } = opened;
@@ -56,7 +70,9 @@ describe('a write SQLite fails to store, on Evolu (R-141)', () => {
     const b = adapter.mutate([task(kept, 'kept')]); // issued while A's error is on its way
     await expect(a).rejects.toBeInstanceOf(StorageWriteError);
     await expect(b).resolves.toBeUndefined();
-    expect(await adapter.query({ sql: 'SELECT id FROM task WHERE id IN (?, ?)', params: [lost, kept] })).toEqual([{ id: kept }]);
+    expect(await adapter.query({ sql: 'SELECT id FROM task WHERE id IN (?, ?)', params: [lost, kept] })).toEqual([
+      { id: kept },
+    ]);
   });
 });
 
@@ -66,12 +82,17 @@ describe('a database Evolu refuses, on Evolu (B-31)', () => {
     const errors: unknown[] = [];
     const defects: unknown[] = [];
     opened = await openEvoluNode({
-      appName: 'refusal-test', dir: tmpdir(), memoryOnly: true, isolated: true,
+      appName: 'refusal-test',
+      dir: tmpdir(),
+      memoryOnly: true,
+      isolated: true,
       failWrites: () => true, // its schema can't be written, so its database worker fails while starting: Evolu refuses the database
       reportDefect: (d) => void defects.push(d),
       faults: { onFault: (f) => void faults.push(f), onError: (e) => void errors.push(e) },
     });
-    await expect(opened.adapter.mutate([task(opened.adapter.createId(), 'refused')])).rejects.toBeInstanceOf(StorageWriteError);
+    await expect(opened.adapter.mutate([task(opened.adapter.createId(), 'refused')])).rejects.toBeInstanceOf(
+      StorageWriteError,
+    );
     await expect.poll(() => defects.length).toBeGreaterThan(0);
     expect(faults).toEqual([{ kind: 'runtime', detail: expect.objectContaining({ type: 'UnknownError' }) }]);
     await expect.poll(() => errors).toContainEqual(faults[0]!.detail); // the error store gets it too, as an UnknownError: the console's, not a second banner

@@ -6,7 +6,8 @@ function setup() {
   let shifted = false;
   let trashOpen = false;
   const runner = controlRunner<string>({
-    run: async (command, ...[args, target]) => void ran.push(`${command} ${JSON.stringify(args)}${target ? ` on ${target}` : ''}`),
+    run: async (command, ...[args, target]) =>
+      void ran.push(`${command} ${JSON.stringify(args)}${target ? ` on ${target}` : ''}`),
     inTrash: () => trashOpen,
     list: { select: (row) => ran.push(`select ${row}`), target: (keys) => `row ${keys.join(',')}` },
     trash: { select: (row) => ran.push(`select trash ${row}`), target: (row) => `trash row ${row}` },
@@ -26,9 +27,12 @@ describe('a control runs its command (ADR 101)', () => {
     openTrash();
     await runner('trash.restore', { row: 'x' });
     expect(ran).toEqual([
-      'view.edit undefined', 'edit.undo {"version":3}',
-      'select a', 'tree.expand undefined on row a',
-      'select trash x', 'trash.restore undefined on trash row x',
+      'view.edit undefined',
+      'edit.undo {"version":3}',
+      'select a',
+      'tree.expand undefined on row a',
+      'select trash x',
+      'trash.restore undefined on trash row x',
     ]);
   });
 
@@ -43,7 +47,10 @@ describe('a control runs its command (ADR 101)', () => {
     const { ran, runner } = setup();
     await runner('task.setNotes', { args: { notes: 'n' }, tasks: ['t1'] });
     await runner('task.setFlag', { args: { field: 'inbox', value: true }, tasks: ['t1', 't2'] });
-    expect(ran).toEqual(['task.setNotes {"notes":"n"} on row t1', 'task.setFlag {"field":"inbox","value":true} on row t1,t2']);
+    expect(ran).toEqual([
+      'task.setNotes {"notes":"n"} on row t1',
+      'task.setFlag {"field":"inbox","value":true} on row t1,t2',
+    ]);
   });
 
   it('[CMD-33] a guarded click at the same spot right after a row left is ignored; elsewhere, or later, it runs', async () => {
@@ -55,7 +62,9 @@ describe('a control runs its command (ADR 101)', () => {
     shift(false);
     await runner('task.toggleComplete', { row: 'd', guardAt: { x: 10, y: 140 } }); // the same spot, but later
     expect(ran.filter((r) => !r.startsWith('select'))).toEqual([
-      'task.toggleComplete undefined on row a', 'task.toggleComplete undefined on row c', 'task.toggleComplete undefined on row d',
+      'task.toggleComplete undefined on row a',
+      'task.toggleComplete undefined on row c',
+      'task.toggleComplete undefined on row d',
     ]);
   });
 
@@ -64,6 +73,9 @@ describe('a control runs its command (ADR 101)', () => {
     await runner('task.toggleComplete', { row: 'a', guardAt: { x: 10, y: 100 } });
     shift(true);
     await runner('tree.collapse', { row: 'b' }); // the chevron, at the same spot
-    expect(ran.filter((r) => !r.startsWith('select'))).toEqual(['task.toggleComplete undefined on row a', 'tree.collapse undefined on row b']);
+    expect(ran.filter((r) => !r.startsWith('select'))).toEqual([
+      'task.toggleComplete undefined on row a',
+      'tree.collapse undefined on row b',
+    ]);
   });
 });

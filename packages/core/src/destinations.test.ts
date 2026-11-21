@@ -13,7 +13,8 @@ beforeEach(async () => {
 });
 const named = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
 /** Each destination as the row's "→ …" shows it (today is Sun 27 Sep 2026). */
-const shown = (m: Map<string, Destination>) => Object.fromEntries([...m].map(([id, d]) => [id, destinationText(d, t.ctx.clock)]));
+const shown = (m: Map<string, Destination>) =>
+  Object.fromEntries([...m].map(([id, d]) => [id, destinationText(d, t.ctx.clock)]));
 
 describe('[UI-42] where tasks that left a view went', () => {
   it('[UI-42] the first other view in sidebar order each matches, with its do date, or none', async () => {
@@ -29,7 +30,11 @@ describe('[UI-42] where tasks that left a view went', () => {
   it('[UI-42] never the view the task left', async () => {
     const later = await t.task({ title: 'Later', do_date: '2026-12-01' });
     const upcoming = await named('upcoming');
-    const found = await destinationsOf(t.ctx, await t.schema(), [later], { views: [upcoming], from: upcoming, narrowed: false });
+    const found = await destinationsOf(t.ctx, await t.schema(), [later], {
+      views: [upcoming],
+      from: upcoming,
+      narrowed: false,
+    });
     expect(shown(found)).toEqual({ [later]: 'no view' });
   });
 
@@ -43,8 +48,17 @@ describe('[UI-42] where tasks that left a view went', () => {
   it('[PROP-18] a view that needs repair is skipped', async () => {
     const later = await t.task({ title: 'Later', do_date: '2026-12-01' });
     const upcoming = await named('upcoming');
-    const broken = { ...upcoming, id: 'broken', name: 'Broken', filter: { all: [upcoming.filter, { field: 'gone', op: 'eq' as const, value: 'x' }] } };
-    const found = await destinationsOf(t.ctx, await t.schema(), [later], { views: [broken, upcoming], from: undefined, narrowed: false });
+    const broken = {
+      ...upcoming,
+      id: 'broken',
+      name: 'Broken',
+      filter: { all: [upcoming.filter, { field: 'gone', op: 'eq' as const, value: 'x' }] },
+    };
+    const found = await destinationsOf(t.ctx, await t.schema(), [later], {
+      views: [broken, upcoming],
+      from: undefined,
+      narrowed: false,
+    });
     expect(shown(found)).toEqual({ [later]: 'Upcoming · Tue 1 Dec' });
   });
 });
@@ -52,8 +66,14 @@ describe('[UI-42] where tasks that left a view went', () => {
 describe('[UI-42] the toast when a new task’s countdown ends', () => {
   it('[UI-42] names the destination as the row showed it', async () => {
     const later = await t.task({ title: 'Later', do_date: '2026-12-01' });
-    const found = await destinationsOf(t.ctx, await t.schema(), [later], { views, from: await named('inbox'), narrowed: false });
-    expect(addedToText(destinationText(found.get(later) ?? { kind: 'none' }, t.ctx.clock))).toBe('Added to Upcoming · Tue 1 Dec');
+    const found = await destinationsOf(t.ctx, await t.schema(), [later], {
+      views,
+      from: await named('inbox'),
+      narrowed: false,
+    });
+    expect(addedToText(destinationText(found.get(later) ?? { kind: 'none' }, t.ctx.clock))).toBe(
+      'Added to Upcoming · Tue 1 Dec',
+    );
     expect(addedToText(destinationText({ kind: 'none' }, t.ctx.clock))).toBe('Added to no view');
   });
 });

@@ -5,7 +5,9 @@ import { row } from './support/rows';
 import { SQL_FUNCTIONS } from '../../packages/filter/src/sql-functions';
 
 test.describe('raw SQL in a filter (ADR 094)', () => {
-  test('[FILT-11] SQL SQLite would refuse is refused in the editor, and changes made afterwards are saved', async ({ app: page }) => {
+  test('[FILT-11] SQL SQLite would refuse is refused in the editor, and changes made afterwards are saved', async ({
+    app: page,
+  }) => {
     await page.keyboard.press('/');
     const editor = page.getByRole('form');
     await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & sql:"title = 1 +"');
@@ -19,13 +21,22 @@ test.describe('raw SQL in a filter (ADR 094)', () => {
     await expect(row(page, 'Saved after the SQL')).toBeVisible(); // before ADR 094 the database stopped taking writes here
   });
 
-  test('[FILT-18] the app’s own SQLite has every function a fragment may call, with every number of arguments allowed', async ({ app: page }) => {
+  test('[FILT-18] the app’s own SQLite has every function a fragment may call, with every number of arguments allowed', async ({
+    app: page,
+  }) => {
     const calls = Object.entries(SQL_FUNCTIONS).flatMap(([name, fn]) =>
-      Array.from({ length: Math.min(fn.max, fn.min + 3) - fn.min + 1 }, (_, i) => ({ name, args: fn.min + i })));
+      Array.from({ length: Math.min(fn.max, fn.min + 3) - fn.min + 1 }, (_, i) => ({ name, args: fn.min + i })),
+    );
     expect(await sqliteRefusedCalls(page, calls)).toEqual([]);
     // The probe can fail: a function SQLite doesn't have, and one with too many arguments.
-    expect(await sqliteRefusedCalls(page, [{ name: 'no_such_function', args: 1 }, { name: 'hex', args: 2 }])).toEqual([
-      expect.stringMatching(/^no_such_function with 1: .*no such function/), expect.stringMatching(/^hex with 2: .*wrong number of arguments/),
+    expect(
+      await sqliteRefusedCalls(page, [
+        { name: 'no_such_function', args: 1 },
+        { name: 'hex', args: 2 },
+      ]),
+    ).toEqual([
+      expect.stringMatching(/^no_such_function with 1: .*no such function/),
+      expect.stringMatching(/^hex with 2: .*wrong number of arguments/),
     ]);
   });
 });

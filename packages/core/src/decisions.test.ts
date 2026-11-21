@@ -18,14 +18,25 @@ const OUT_OF_SOMEDAY: Change = { field: 'someday', action: 'set', value: false }
 const NO_DATE: Change = { field: 'do_date', action: 'clear' };
 
 describe('what a decision writes (ADR 216)', () => {
-  it.each([['a do date', DATE], ['a tag', TAG], ['Someday', SOMEDAY]] as const)('[DATA-63] %s takes a task in the Inbox out of it', (_, change) => {
+  it.each([
+    ['a do date', DATE],
+    ['a tag', TAG],
+    ['Someday', SOMEDAY],
+  ] as const)('[DATA-63] %s takes a task in the Inbox out of it', (_, change) => {
     expect(decisionChanges(held({ inbox: true }), [change])).toEqual([OUT_OF_INBOX]);
     expect(decisionChanges(held(), [change])).toEqual([]); // not in the Inbox: nothing
   });
 
   it('[DATA-63] what decides nothing: a date or a tag removed, a due date, Someday off, the Inbox set', () => {
-    const none: Change[] = [{ field: 'do_date', action: 'clear' }, { field: 'tags', action: 'remove', value: 'home' }, { field: 'due_date', action: 'set', value: FIXTURE_TODAY }, OUT_OF_SOMEDAY, OUT_OF_INBOX];
-    for (const c of none) expect(decisionChanges(held({ inbox: true, someday: true, dated: true }), [c]), c.field).toEqual([]);
+    const none: Change[] = [
+      { field: 'do_date', action: 'clear' },
+      { field: 'tags', action: 'remove', value: 'home' },
+      { field: 'due_date', action: 'set', value: FIXTURE_TODAY },
+      OUT_OF_SOMEDAY,
+      OUT_OF_INBOX,
+    ];
+    for (const c of none)
+      expect(decisionChanges(held({ inbox: true, someday: true, dated: true }), [c]), c.field).toEqual([]);
   });
 
   it('[DROP-05] [DATA-63] a move onto a view decides, though it changes nothing else', () => {
@@ -61,51 +72,85 @@ describe('what a view asks for: what its effective rules need to hold the task (
     if (!r.ok) throw new Error(r.error.message);
     return r.filter;
   };
-  const view = (schema: Schema, filter: string, drop_rules: DropRule[] = []) => ({ name: 'Mine', filter: filterOf(filter, schema), drop_rules });
+  const view = (schema: Schema, filter: string, drop_rules: DropRule[] = []) => ({
+    name: 'Mine',
+    filter: filterOf(filter, schema),
+    drop_rules,
+  });
 
   it('[DATA-64] [DROP-03] a Someday task dropped on a view of Someday tasks due or done today keeps Someday beside the rule’s do date', async () => {
     const { t, schema } = await setup();
     const id = await t.task({ title: 'a', someday: true, inbox: false });
-    const v = view(schema, 'open & someday & (do <= today | due <= today)', [{ field: 'do_date', action: 'set', value: { rel: 'today' } }]);
+    const v = view(schema, 'open & someday & (do <= today | due <= today)', [
+      { field: 'do_date', action: 'set', value: { rel: 'today' } },
+    ]);
     const plan = dropPreview(schema, v, await readTask(t, id));
-    expect(plan).toEqual({ ok: true, alreadyMatches: false, changes: [{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }] });
+    expect(plan).toEqual({
+      ok: true,
+      alreadyMatches: false,
+      changes: [{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }],
+    });
   });
 
   it('[DATA-63] [DROP-05] a rule’s inbox → yes that an `any` needs is asked for: a task not in the Inbox goes in, and isn’t said to leave it', async () => {
     const { t, schema } = await setup();
     const id = await t.task({ title: 'a', inbox: false });
     const v = view(schema, 'open & (inbox | #urgent)', [{ field: 'inbox', action: 'set', value: true }]);
-    expect(dropPreview(schema, v, await readTask(t, id))).toEqual({ ok: true, alreadyMatches: false, changes: [{ field: 'inbox', action: 'set', value: true }] });
+    expect(dropPreview(schema, v, await readTask(t, id))).toEqual({
+      ok: true,
+      alreadyMatches: false,
+      changes: [{ field: 'inbox', action: 'set', value: true }],
+    });
   });
 
   it('[DATA-63] a raw SQL filter can’t be read on a task: each field its rules turn on is asked for', async () => {
     const { t, schema } = await setup();
     const row = await readTask(t, await t.task({ title: 'a', inbox: true }));
     const asking = view(schema, 'sql:"1 = 1"', [{ field: 'inbox', action: 'set', value: true }]);
-    expect(dropPreview(schema, asking, row)).toMatchObject({ ok: true, changes: [{ field: 'inbox', action: 'set', value: true }] });
+    expect(dropPreview(schema, asking, row)).toMatchObject({
+      ok: true,
+      changes: [{ field: 'inbox', action: 'set', value: true }],
+    });
     const other = view(schema, 'sql:"1 = 1"', [{ field: 'tags', action: 'add', value: 'home' }]);
-    expect(dropPreview(schema, other, row)).toMatchObject({ ok: true, changes: [{ field: 'tags', action: 'add', value: 'home' }, OUT_OF_INBOX] });
+    expect(dropPreview(schema, other, row)).toMatchObject({
+      ok: true,
+      changes: [{ field: 'tags', action: 'add', value: 'home' }, OUT_OF_INBOX],
+    });
   });
 
   it('[DATA-63] [DROP-12] All tasks’ inbox → yes is a default: its filter holds every task without it, so the decision overrides it', async () => {
     const { t, schema } = await setup();
     const filterOfView = async (key: string) => (await getView(t.ctx, builtinViewId(t.ctx, key))).filter;
     const planned = { ...blankTaskRow(t.ctx), inbox: true }; // a new task as All tasks' rule leaves it
-    expect(viewDecisions(schema, await filterOfView('all'), { row: planned, extra: [OUT_OF_INBOX], rules: [] })).toEqual([OUT_OF_INBOX]);
-    expect(viewDecisions(schema, await filterOfView('inbox'), { row: planned, extra: [OUT_OF_INBOX], rules: [] })).toEqual([]); // the Inbox needs it
+    expect(
+      viewDecisions(schema, await filterOfView('all'), { row: planned, extra: [OUT_OF_INBOX], rules: [] }),
+    ).toEqual([OUT_OF_INBOX]);
+    expect(
+      viewDecisions(schema, await filterOfView('inbox'), { row: planned, extra: [OUT_OF_INBOX], rules: [] }),
+    ).toEqual([]); // the Inbox needs it
   });
 
   it('[DATA-63] a default inbox → yes on a task that wasn’t in the Inbox yields: nothing about the Inbox is written', async () => {
     const { t, schema } = await setup();
     const id = await t.task({ title: 'a', inbox: false });
     const v = view(schema, 'open & #work', [{ field: 'inbox', action: 'set', value: true }]);
-    expect(dropPreview(schema, v, await readTask(t, id))).toEqual({ ok: true, alreadyMatches: false, changes: [{ field: 'tags', action: 'add', value: 'work' }] });
+    expect(dropPreview(schema, v, await readTask(t, id))).toEqual({
+      ok: true,
+      alreadyMatches: false,
+      changes: [{ field: 'tags', action: 'add', value: 'work' }],
+    });
   });
 
   it('[DATA-63] [DATA-64] each decision is kept only while the task stays in the view: of two that together take it out, the first', async () => {
     const { t, schema } = await setup();
     const id = await t.task({ title: 'a', inbox: true, someday: true });
-    const v = view(schema, 'open & (inbox | someday) & do <= today', [{ field: 'do_date', action: 'set', value: { rel: 'today' } }]);
-    expect(dropPreview(schema, v, await readTask(t, id))).toEqual({ ok: true, alreadyMatches: false, changes: [DATE, OUT_OF_INBOX] });
+    const v = view(schema, 'open & (inbox | someday) & do <= today', [
+      { field: 'do_date', action: 'set', value: { rel: 'today' } },
+    ]);
+    expect(dropPreview(schema, v, await readTask(t, id))).toEqual({
+      ok: true,
+      alreadyMatches: false,
+      changes: [DATE, OUT_OF_INBOX],
+    });
   });
 });

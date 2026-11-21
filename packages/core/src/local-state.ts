@@ -14,13 +14,30 @@ import { TYPING } from './typing';
 /** [VIEW-02] The view last open in this account, on this device. */
 export const LAST_VIEW = localValue<string>('lastView', 'account', (v) => (typeof v === 'string' ? v : undefined));
 
-export const LOCAL_STATE: readonly LocalValue<unknown>[] = [SYNC, OLD_RELAY, OLD_PAUSED, DEVICE_LABEL, THEME, TEXT_SIZE, ASK_TO_KEEP, COLLAPSED, VIEW_FOLDS, LAST_VIEW, TYPING, NOTIFY, REMINDER_KEYS];
+export const LOCAL_STATE: readonly LocalValue<unknown>[] = [
+  SYNC,
+  OLD_RELAY,
+  OLD_PAUSED,
+  DEVICE_LABEL,
+  THEME,
+  TEXT_SIZE,
+  ASK_TO_KEEP,
+  COLLAPSED,
+  VIEW_FOLDS,
+  LAST_VIEW,
+  TYPING,
+  NOTIFY,
+  REMINDER_KEYS,
+];
 
 /** [UI-23] What is this device's rather than its account's: its name, theme and text size, which a join carries (ADR 140). */
 const DEVICE_STATE = LOCAL_STATE.filter((value) => value.scope === 'device');
 
 /** [UI-23] Carries this device's own values into the account `to` (ADR 160): each that reads here; none kept, `to`'s stays. */
-export async function carryDeviceState(from: Pick<LocalState, 'get'>, to: Pick<LocalState, 'set' | 'oneAtATime'>): Promise<void> {
+export async function carryDeviceState(
+  from: Pick<LocalState, 'get'>,
+  to: Pick<LocalState, 'set' | 'oneAtATime'>,
+): Promise<void> {
   for (const value of DEVICE_STATE) {
     const kept = await readLocal(from, value);
     if (kept !== undefined) await writeLocal(to, value, kept);

@@ -1,12 +1,29 @@
 <script setup lang="ts">
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
-import { defaultRangeExtractor, observeElementOffset, useVirtualizer, type Range, type VirtualizerOptions } from '@tanstack/vue-virtual';
+import {
+  defaultRangeExtractor,
+  observeElementOffset,
+  useVirtualizer,
+  type Range,
+  type VirtualizerOptions,
+} from '@tanstack/vue-virtual';
 import { drawnEstimates, isDrawn, rowEstimates, rowHeight, tokenPx, useRowProbe } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
 import { computed, ref, watch } from 'vue';
-import { chipsInGroup, domIdOfKey, headingRole, isHeading, taskOfKey, tasksInView, withEntryRow, type EntryRow, type ListRow, type RowData } from '../logic/rows';
+import {
+  chipsInGroup,
+  domIdOfKey,
+  headingRole,
+  isHeading,
+  taskOfKey,
+  tasksInView,
+  withEntryRow,
+  type EntryRow,
+  type ListRow,
+  type RowData,
+} from '../logic/rows';
 import { withKept } from '../logic/row-press';
 import { useRowGestures } from '../logic/row-gestures';
 import { hitAt, scrollSurface } from '../logic/list-surface';
@@ -26,57 +43,80 @@ import QuickAddSheet from './QuickAddSheet.vue';
 import TaskRow from './TaskRow.vue';
 
 // `menuOpen` defaults to undefined, not false: Vue reads an omitted boolean prop as false, which would close the menu (B-69)
-const props = withDefaults(defineProps<{
-  label: string;
-  rows: readonly ListRow[];
-  /** [UI-95] The open view's tasks are still being read: no rows, and no "Nothing here." yet. */
-  pending?: boolean;
-  /** Loaded row data by task id; rows without data show a placeholder until loaded. */
-  data: ReadonlyMap<string, RowData>;
-  selection: readonly string[];
-  /** The active row's key (a task id, or `<id>@<group>` in date groups). */
-  activeId: string | null;
-  editingId: string | null;
-  /** [UI-70] The task being edited: its own values and their tints. */
-  editOwn?: RowOwn | undefined;
-  /** [UI-90] The task being edited: the text its editor opens with, kept while the app was hidden (ADR 175). */
-  editText?: string | undefined;
-  /** [UI-17] Tasks that stopped matching during this visit, with their countdowns; [CMD-33] a completion's is drawn as its task is now. */
-  lingering: ReadonlyMap<string, { kind: 'countdown'; destination: string; startedAt: number | null } | { kind: 'completion' } | { kind: 'series' }>;
-  /** [CMD-61] The rows held after a repeating task's completion: not selected, pressed, swiped or given the row menu; their checkbox takes the step back. */
-  held?: ReadonlySet<string> | undefined;
-  /** How long a countdown lasts. */
-  lingerMs?: number | undefined;
-  /** [UI-25] ADR 187 point 4: the task the phone's sheet just made, ringed for `ms`. */
-  made?: { id: string; ms: number } | null | undefined;
-  /** [UI-55] [UI-69] How long a click waits for a second; DOUBLE_CLICK_MS unless a test shortens it. */
-  doubleClickMs?: number | undefined;
-  /**
-   * [UI-31] Don't outline the keyboard cursor's row (after a mouse click, until the next key).
-   * Phrased as "hide" because Vue reads an omitted boolean prop as false.
-   */
-  hideCursor?: boolean | undefined;
-  /** [UI-25] The phone's arrangement: the entry is a sheet over the screen, not a row in the list (D75). */
-  phone?: boolean | undefined;
-  /** [UI-66] The main pointer is a finger (a phone, an iPad): a row's tag chips are text, not links (B-78). */
-  finger?: boolean | undefined;
-  /** [UI-85] The selection mode: a tap on a row or its checkbox selects (D80). */
-  selecting?: boolean | undefined;
-  /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
-  entry?: ListEntry | null | undefined;
-  /** [CMD-36] What quick entry needs: the properties, existing tags, today and the week start. */
-  quick: QuickContext;
-  /** [UI-50] The right-click menu for the selection: commands with their keys (a separator before an item if set). */
-  menu?: readonly MenuItem[] | undefined;
-  /** [UI-18] While dragging: the rows being moved, the drop line and the new parent. */
-  drag?: { rows: ReadonlySet<string>; line: { index: number; depth: number } | null; newParentId: string | null } | null | undefined;
-  /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
-  menuOpen?: boolean | undefined;
-  /** [UI-50] [UI-83] B-149: a finger's lifted row let go: resolves once it is selected and, on the phone, painted so; its menu opens then. Left out, at once. */
-  beforeMenu?: ((key: string) => Promise<void>) | undefined;
-}>(), {
-  editOwn: undefined, editText: undefined, lingerMs: undefined, held: undefined, made: undefined, doubleClickMs: undefined, hideCursor: false, phone: false, finger: false, selecting: false, entry: undefined, menu: undefined, drag: undefined, menuOpen: undefined, beforeMenu: undefined,
-});
+const props = withDefaults(
+  defineProps<{
+    label: string;
+    rows: readonly ListRow[];
+    /** [UI-95] The open view's tasks are still being read: no rows, and no "Nothing here." yet. */
+    pending?: boolean;
+    /** Loaded row data by task id; rows without data show a placeholder until loaded. */
+    data: ReadonlyMap<string, RowData>;
+    selection: readonly string[];
+    /** The active row's key (a task id, or `<id>@<group>` in date groups). */
+    activeId: string | null;
+    editingId: string | null;
+    /** [UI-70] The task being edited: its own values and their tints. */
+    editOwn?: RowOwn | undefined;
+    /** [UI-90] The task being edited: the text its editor opens with, kept while the app was hidden (ADR 175). */
+    editText?: string | undefined;
+    /** [UI-17] Tasks that stopped matching during this visit, with their countdowns; [CMD-33] a completion's is drawn as its task is now. */
+    lingering: ReadonlyMap<
+      string,
+      { kind: 'countdown'; destination: string; startedAt: number | null } | { kind: 'completion' } | { kind: 'series' }
+    >;
+    /** [CMD-61] The rows held after a repeating task's completion: not selected, pressed, swiped or given the row menu; their checkbox takes the step back. */
+    held?: ReadonlySet<string> | undefined;
+    /** How long a countdown lasts. */
+    lingerMs?: number | undefined;
+    /** [UI-25] ADR 187 point 4: the task the phone's sheet just made, ringed for `ms`. */
+    made?: { id: string; ms: number } | null | undefined;
+    /** [UI-55] [UI-69] How long a click waits for a second; DOUBLE_CLICK_MS unless a test shortens it. */
+    doubleClickMs?: number | undefined;
+    /**
+     * [UI-31] Don't outline the keyboard cursor's row (after a mouse click, until the next key).
+     * Phrased as "hide" because Vue reads an omitted boolean prop as false.
+     */
+    hideCursor?: boolean | undefined;
+    /** [UI-25] The phone's arrangement: the entry is a sheet over the screen, not a row in the list (D75). */
+    phone?: boolean | undefined;
+    /** [UI-66] The main pointer is a finger (a phone, an iPad): a row's tag chips are text, not links (B-78). */
+    finger?: boolean | undefined;
+    /** [UI-85] The selection mode: a tap on a row or its checkbox selects (D80). */
+    selecting?: boolean | undefined;
+    /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
+    entry?: ListEntry | null | undefined;
+    /** [CMD-36] What quick entry needs: the properties, existing tags, today and the week start. */
+    quick: QuickContext;
+    /** [UI-50] The right-click menu for the selection: commands with their keys (a separator before an item if set). */
+    menu?: readonly MenuItem[] | undefined;
+    /** [UI-18] While dragging: the rows being moved, the drop line and the new parent. */
+    drag?:
+      | { rows: ReadonlySet<string>; line: { index: number; depth: number } | null; newParentId: string | null }
+      | null
+      | undefined;
+    /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the row's menu, as Back does; left out, the menu keeps its own state. */
+    menuOpen?: boolean | undefined;
+    /** [UI-50] [UI-83] B-149: a finger's lifted row let go: resolves once it is selected and, on the phone, painted so; its menu opens then. Left out, at once. */
+    beforeMenu?: ((key: string) => Promise<void>) | undefined;
+  }>(),
+  {
+    editOwn: undefined,
+    editText: undefined,
+    lingerMs: undefined,
+    held: undefined,
+    made: undefined,
+    doubleClickMs: undefined,
+    hideCursor: false,
+    phone: false,
+    finger: false,
+    selecting: false,
+    entry: undefined,
+    menu: undefined,
+    drag: undefined,
+    menuOpen: undefined,
+    beforeMenu: undefined,
+  },
+);
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
   select: [key: string, mode: 'replace' | 'extend' | 'toggle'];
@@ -121,13 +161,26 @@ const estimated = drawnEstimates();
 /** [UI-50] Whether the right-click menu is open: a press on the rows then starts no drag. */
 const menuHeld = ref(false);
 const { intent, press } = useRowGestures({
-  waitMs: props.doubleClickMs, selection: () => props.selection, editing: () => props.editingId !== null, menuOpen: () => menuHeld.value,
-  phone: () => !!props.phone, finger: () => !!props.finger, selecting: () => !!props.selecting, select: selectRow,
-  rename: (key) => run('task.rename', { tasks: [key] }), openPane: () => run('detail.open', {}), open: (key) => emit('open', key),
-  dragStart: (id, e) => emit('drag-start', id, e), swiped: (key, way) => run(SWIPE_COMMANDS[way], { row: key }),
+  waitMs: props.doubleClickMs,
+  selection: () => props.selection,
+  editing: () => props.editingId !== null,
+  menuOpen: () => menuHeld.value,
+  phone: () => !!props.phone,
+  finger: () => !!props.finger,
+  selecting: () => !!props.selecting,
+  select: selectRow,
+  rename: (key) => run('task.rename', { tasks: [key] }),
+  openPane: () => run('detail.open', {}),
+  open: (key) => emit('open', key),
+  dragStart: (id, e) => emit('drag-start', id, e),
+  swiped: (key, way) => run(SWIPE_COMMANDS[way], { row: key }),
   beforeMenu: (key) => (pointer.mark(key), props.beforeMenu?.(key)), // the row is under the finger: selecting it scrolls nothing (B-89)
 });
-useFieldKeys('field', () => tree.value, everyKey(() => (intent.cancelEdit(), false))); // any key cancels the row editor's wait, and goes on (ADR 102)
+useFieldKeys(
+  'field',
+  () => tree.value,
+  everyKey(() => (intent.cancelEdit(), false)),
+); // any key cancels the row editor's wait, and goes on (ADR 102)
 watch(() => props.selection.join('|'), intent.cancelEdit);
 /** A row chosen by the pointer (a click, a tap, a lifted row let go in the selection mode): selected, and marked as the pointer's (B-89). */
 function selectRow(key: string, mode: 'replace' | 'extend' | 'toggle') {
@@ -135,7 +188,8 @@ function selectRow(key: string, mode: 'replace' | 'extend' | 'toggle') {
   emit('select', key, mode);
 }
 // [UI-87] R-331: the offset only while shown: hidden, it reads 0, which TanStack's settling timer took after a scroll (Quick find, then Back).
-const shownOffset: VirtualizerOptions<HTMLElement, Element>['observeElementOffset'] = (v, cb) => observeElementOffset(v, (at, moving) => void (isDrawn(scroller.value) && cb(at, moving)));
+const shownOffset: VirtualizerOptions<HTMLElement, Element>['observeElementOffset'] = (v, cb) =>
+  observeElementOffset(v, (at, moving) => void (isDrawn(scroller.value) && cb(at, moving)));
 const virtualizer = useVirtualizer(
   computed(() => ({
     count: shownRows.value.length,
@@ -143,7 +197,11 @@ const virtualizer = useVirtualizer(
     estimateSize: (i: number) => (isHeading(shownRows.value[i]) ? estimated.heading : estimated.task),
     overscan: 12,
     getItemKey: (i: number) => shownRows.value[i]?.key ?? i,
-    rangeExtractor: (range: Range) => withKept(defaultRangeExtractor(range), press.underFinger.value === null ? -1 : shownRows.value.findIndex((r) => r.key === press.underFinger.value)), // ADR 191: the row under a finger stays drawn (R-466: "held" is [CMD-61]'s)
+    rangeExtractor: (range: Range) =>
+      withKept(
+        defaultRangeExtractor(range),
+        press.underFinger.value === null ? -1 : shownRows.value.findIndex((r) => r.key === press.underFinger.value),
+      ), // ADR 191: the row under a finger stays drawn (R-466: "held" is [CMD-61]'s)
     measureElement: rowHeight, // P3: a hidden list's rows keep their heights
     observeElementOffset: shownOffset,
   })),
@@ -161,22 +219,26 @@ const measure = (el: unknown) => {
   if (el instanceof Element) virtualizer.value.measureElement(el);
 };
 const items = computed(() => virtualizer.value.getVirtualItems());
-const rendered = computed(() => items.value.flatMap((v) => {
-  const row = shownRows.value[v.index];
-  return row ? [{ key: String(v.key), index: v.index, start: v.start, row }] : [];
-}));
+const rendered = computed(() =>
+  items.value.flatMap((v) => {
+    const row = shownRows.value[v.index];
+    return row ? [{ key: String(v.key), index: v.index, start: v.start, row }] : [];
+  }),
+);
 const selected = computed(() => new Set(props.selection));
 
 // ADR 183: the task rows in view (plus overscan), each time they change: the store loads those without data and
 // reloads only these on a refresh.
-watch(
-  items,
-  (visible) => emit('range', tasksInView(visible.map((v) => shownRows.value[v.index]))),
-  { immediate: true },
-);
+watch(items, (visible) => emit('range', tasksInView(visible.map((v) => shownRows.value[v.index]))), {
+  immediate: true,
+});
 
 /** [UI-55] R-331: the one way the list brings a row into view (`listRevealer`): the active row, the task just made, the entry row. */
-const revealer = listRevealer({ scroller: () => scroller.value, keys: () => shownRows.value, scrollToIndex: (i) => virtualizer.value.scrollToIndex(i, { align: 'auto' }) });
+const revealer = listRevealer({
+  scroller: () => scroller.value,
+  keys: () => shownRows.value,
+  scrollToIndex: (i) => virtualizer.value.scrollToIndex(i, { align: 'auto' }),
+});
 const reveal = revealer.reveal;
 /** [UI-55] The row a click, a right-click or a long-press made active: it is under the pointer, so its becoming active scrolls nothing (B-89). */
 const pointer = chosenByPointer();
@@ -185,12 +247,19 @@ const contextOn = (key: string) => {
   pointer.mark(key);
   emit('context', key);
 };
-watch(() => props.activeId, (id) => {
-  if (pointer.takes(id) || !id) revealer.forget(); // the pointer's row, where the person is; or none
-  else reveal(id);
-});
+watch(
+  () => props.activeId,
+  (id) => {
+    if (pointer.takes(id) || !id)
+      revealer.forget(); // the pointer's row, where the person is; or none
+    else reveal(id);
+  },
+);
 // [UI-25] The task the sheet just made is the active row already; it is revealed again once the sheet has closed.
-watch(() => props.made?.id && props.activeId, (id) => id && reveal(id));
+watch(
+  () => props.made?.id && props.activeId,
+  (id) => id && reveal(id),
+);
 
 const activeDescendant = computed(() => (props.activeId ? domIdOfKey(props.activeId) : undefined));
 
@@ -210,13 +279,21 @@ const selectedAt = (i: number) => {
 
 const onSelect = (key: string, e: MouseEvent) => {
   tree.value?.focus();
-  intent.click({ key, shift: e.shiftKey, toggle: e.metaKey || e.ctrlKey, onTitle: (e.target as HTMLElement).closest('.title') !== null, at: { x: e.clientX, y: e.clientY }, detail: e.detail });
+  intent.click({
+    key,
+    shift: e.shiftKey,
+    toggle: e.metaKey || e.ctrlKey,
+    onTitle: (e.target as HTMLElement).closest('.title') !== null,
+    at: { x: e.clientX, y: e.clientY },
+    detail: e.detail,
+  });
 };
 
 // ---------------------------------------------------------------- a press: a drag ([UI-18]), or on the phone a swipe ([UI-26])
 
 /** How far a row is drawn across by a swipe ([UI-26]). */
-const across = (r: ListRow | EntryRow) => (r.kind === 'task' && press.swipe.value?.key === r.key ? press.swipe.value.offset : 0);
+const across = (r: ListRow | EntryRow) =>
+  r.kind === 'task' && press.swipe.value?.key === r.key ? press.swipe.value.offset : 0;
 
 /** [UI-18] The gap and the row under a point, for a drag (`list-surface.ts`). */
 const hitTest = (x: number, y: number) => {
@@ -233,7 +310,9 @@ const lineTop = computed(() => {
 });
 const lingerOf = (id: string) => {
   const l = props.lingering.get(id);
-  return l?.kind === 'countdown' ? { destination: l.destination, startedAt: l.startedAt, durationMs: props.lingerMs ?? LINGER_MS } : undefined; // [CMD-33] no mark, no ring
+  return l?.kind === 'countdown'
+    ? { destination: l.destination, startedAt: l.startedAt, durationMs: props.lingerMs ?? LINGER_MS }
+    : undefined; // [CMD-33] no mark, no ring
 };
 const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : undefined);
 
@@ -241,7 +320,13 @@ const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : undefined
 
 /** [UI-25] The phone's sheet, which holds the entry there. */
 const sheet = ref<InstanceType<typeof QuickAddSheet>>();
-const { text: entryText, onParsed, task: entryTask, keepField: keepEntryField, submit: submitEntry } = useListEntry({
+const {
+  text: entryText,
+  onParsed,
+  task: entryTask,
+  keepField: keepEntryField,
+  submit: submitEntry,
+} = useListEntry({
   entry: () => props.entry,
   rowCount: () => props.rows.length,
   phone: () => !!props.phone,
@@ -270,95 +355,125 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
 <template>
   <div ref="scroller" class="scroller" :class="{ phone, finger }">
     <div ref="rowProbe" class="row-probe" aria-hidden="true" />
-    <ContextMenu label="Task actions" :items="menu ?? []" :open="menuOpen" :holds-own="press.holdsOwn" @select="(id) => emit('command', id)" @toggled="(o) => ((menuHeld = o), emit('menu', o))">
-    <div
-      ref="tree"
-      role="tree"
-      class="tree no-select"
-      :class="{ phone }"
-      tabindex="0"
-      :aria-label="label"
-      aria-multiselectable="true"
-      :aria-activedescendant="activeDescendant"
-      :style="{ height: `${virtualizer.getTotalSize()}px` }"
-      @contextmenu.capture="onTreeContextMenu"
-      @pointerdown="emit('pointer')"
-      @touchmove="press.touchMove"
+    <ContextMenu
+      label="Task actions"
+      :items="menu ?? []"
+      :open="menuOpen"
+      :holds-own="press.holdsOwn"
+      @select="(id) => emit('command', id)"
+      @toggled="(o) => ((menuHeld = o), emit('menu', o))"
     >
       <div
-        v-for="r in rendered"
-        :key="r.key"
-        class="slot"
-        :class="{
-          placeholder: r.row.kind === 'task' && drag?.rows.has(r.row.id),
-          lifted: press.lifted.value === r.key,
-          'new-parent': drag?.newParentId != null && rowIdOf(r.row) === drag.newParentId,
-          'just-made': r.row.kind === 'task' && r.row.id === made?.id,
-        }"
-        :data-index="r.index"
-        :ref="measure"
-        :style="{ transform: `translate(${across(r.row)}px, ${r.start}px)`, '--made-ms': made ? `${made.ms}ms` : undefined }"
-        @pointerdown="r.row.kind === 'task' && !held?.has(r.row.id) && press.down($event, r.row.key, r.row.id)"
-        @contextmenu="r.row.kind === 'task' && !held?.has(r.row.id) && contextOn(r.row.key)"
+        ref="tree"
+        role="tree"
+        class="tree no-select"
+        :class="{ phone }"
+        tabindex="0"
+        :aria-label="label"
+        aria-multiselectable="true"
+        :aria-activedescendant="activeDescendant"
+        :style="{ height: `${virtualizer.getTotalSize()}px` }"
+        @contextmenu.capture="onTreeContextMenu"
+        @pointerdown="emit('pointer')"
+        @touchmove="press.touchMove"
       >
-        <div v-if="isHeading(r.row)" v-bind="headingRole(r.row)" class="heading group-heading">
-          <GroupHeading v-if="r.row.kind === 'group'" :group="r.row.group" :title="r.row.title" :count="r.row.count" :folded="r.row.folded" />
-          <template v-else>{{ r.row.title }}</template>
+        <div
+          v-for="r in rendered"
+          :key="r.key"
+          class="slot"
+          :class="{
+            placeholder: r.row.kind === 'task' && drag?.rows.has(r.row.id),
+            lifted: press.lifted.value === r.key,
+            'new-parent': drag?.newParentId != null && rowIdOf(r.row) === drag.newParentId,
+            'just-made': r.row.kind === 'task' && r.row.id === made?.id,
+          }"
+          :data-index="r.index"
+          :ref="measure"
+          :style="{
+            transform: `translate(${across(r.row)}px, ${r.start}px)`,
+            '--made-ms': made ? `${made.ms}ms` : undefined,
+          }"
+          @pointerdown="r.row.kind === 'task' && !held?.has(r.row.id) && press.down($event, r.row.key, r.row.id)"
+          @contextmenu="r.row.kind === 'task' && !held?.has(r.row.id) && contextOn(r.row.key)"
+        >
+          <div v-if="isHeading(r.row)" v-bind="headingRole(r.row)" class="heading group-heading">
+            <GroupHeading
+              v-if="r.row.kind === 'group'"
+              :group="r.row.group"
+              :title="r.row.title"
+              :count="r.row.count"
+              :folded="r.row.folded"
+            />
+            <template v-else>{{ r.row.title }}</template>
+          </div>
+          <ListEntryRow
+            v-else-if="r.row.kind === 'entry'"
+            v-model="entryText"
+            :depth="r.row.depth"
+            :placeholder="entry?.placeholder"
+            :quick="quick"
+            :touch="finger"
+            :field-ref="keepEntryField"
+            @parsed="onParsed"
+          />
+          <TaskRow
+            v-else-if="r.row.kind === 'task'"
+            :id="r.row.id"
+            :dom-id="domIdOfKey(r.row.key)"
+            :parent-title="r.row.parentTitle"
+            :title="data.get(r.row.id)?.title"
+            :status="data.get(r.row.id)?.status ?? 'open'"
+            :depth="r.row.depth"
+            :chips="chipsInGroup(data.get(r.row.id)?.chips ?? [], r.row.item.shownInGroup)"
+            :has-children="r.row.hasChildren"
+            :expanded="r.row.expanded"
+            :selected="selected.has(r.row.id)"
+            :selecting="selecting"
+            :active="!hideCursor && activeId === r.row.key"
+            :join-above="selected.has(r.row.id) && selectedAt(r.index - 1)"
+            :join-below="selected.has(r.row.id) && selectedAt(r.index + 1)"
+            :editing="editingKey === r.row.key"
+            :own="editingKey === r.row.key ? editOwn : undefined"
+            :edit-text="editingKey === r.row.key ? editText : undefined"
+            :quick="quick"
+            :dimmed="r.row.item.dimmed"
+            :linger="lingerOf(r.row.id)"
+            :held="held?.has(r.row.id)"
+            :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
+            :plain-tags="touchFirst({ phone, finger })"
+            @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
+            @rename="(e: Changed<RowEdit>) => saveRowEdit(r.row, e)"
+            @cancel-rename="emit('end-rename')"
+            @open="r.row.kind === 'task' && intent.doubleClick(r.row.key)"
+          />
         </div>
-        <ListEntryRow
-          v-else-if="r.row.kind === 'entry'"
-          v-model="entryText"
-          :depth="r.row.depth"
-          :placeholder="entry?.placeholder"
-          :quick="quick"
-          :touch="finger"
-          :field-ref="keepEntryField"
-          @parsed="onParsed"
-        />
-        <TaskRow
-          v-else-if="r.row.kind === 'task'"
-          :id="r.row.id"
-          :dom-id="domIdOfKey(r.row.key)"
-          :parent-title="r.row.parentTitle"
-          :title="data.get(r.row.id)?.title"
-          :status="data.get(r.row.id)?.status ?? 'open'"
-          :depth="r.row.depth"
-          :chips="chipsInGroup(data.get(r.row.id)?.chips ?? [], r.row.item.shownInGroup)"
-          :has-children="r.row.hasChildren"
-          :expanded="r.row.expanded"
-          :selected="selected.has(r.row.id)"
-          :selecting="selecting"
-          :active="!hideCursor && activeId === r.row.key"
-          :join-above="selected.has(r.row.id) && selectedAt(r.index - 1)"
-          :join-below="selected.has(r.row.id) && selectedAt(r.index + 1)"
-          :editing="editingKey === r.row.key"
-          :own="editingKey === r.row.key ? editOwn : undefined"
-          :edit-text="editingKey === r.row.key ? editText : undefined"
-          :quick="quick"
-          :dimmed="r.row.item.dimmed"
-          :linger="lingerOf(r.row.id)"
-          :held="held?.has(r.row.id)"
-          :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
-          :plain-tags="touchFirst({ phone, finger })"
-          @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
-          @rename="(e: Changed<RowEdit>) => saveRowEdit(r.row, e)"
-          @cancel-rename="emit('end-rename')"
-          @open="r.row.kind === 'task' && intent.doubleClick(r.row.key)"
+        <div
+          v-if="drag?.line && lineTop !== null"
+          class="drop-line"
+          aria-hidden="true"
+          :style="{ top: `${lineTop - 1}px`, left: `calc(var(--row-check) + ${drag.line.depth} * var(--indent))` }"
         />
       </div>
-      <div
-        v-if="drag?.line && lineTop !== null"
-        class="drop-line"
-        aria-hidden="true"
-        :style="{ top: `${lineTop - 1}px`, left: `calc(var(--row-check) + ${drag.line.depth} * var(--indent))` }"
-      />
-    </div>
     </ContextMenu>
     <div v-if="rows.length === 0 && !pending" class="empty">Nothing here.</div>
     <slot name="after" />
     <!-- [UI-25] On the phone the entry is this sheet: the entry row's text, keys and ending, with Add and Add another -->
-    <QuickAddSheet v-if="phone && entry" ref="sheet" :title="entry.placeholder" :can-add="entryTask() !== null" @add="submitEntry">
-      <EntryField :ref="keepEntryField" v-model="entryText" :placeholder="entry.placeholder" :label="`${entry.placeholder} title`" v-bind="quick" touch @parsed="onParsed" />
+    <QuickAddSheet
+      v-if="phone && entry"
+      ref="sheet"
+      :title="entry.placeholder"
+      :can-add="entryTask() !== null"
+      @add="submitEntry"
+    >
+      <EntryField
+        :ref="keepEntryField"
+        v-model="entryText"
+        :placeholder="entry.placeholder"
+        :label="`${entry.placeholder} title`"
+        v-bind="quick"
+        touch
+        @parsed="onParsed"
+      />
     </QuickAddSheet>
   </div>
 </template>

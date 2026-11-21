@@ -18,7 +18,10 @@ export default {
     'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['deep', 'global', 'slotted'] }],
     // The standard config's kebab-case, and never a class that starts `ad-` or `ads-`: ad blockers' generic rules hide such
     // an element (Add a device's QR code and note were hidden in the owner's Firefox, 2026-10-31); name it in full (`add-device-…`).
-    'selector-class-pattern': ['^(?!ads?(-|$))([a-z][a-z0-9]*)(-[a-z0-9]+)*$', { message: (c) => `Class "${c}": kebab-case, and not starting "ad-" or "ads-" (ad blockers hide those)` }],
+    'selector-class-pattern': [
+      '^(?!ads?(-|$))([a-z][a-z0-9]*)(-[a-z0-9]+)*$',
+      { message: (c) => `Class "${c}": kebab-case, and not starting "ad-" or "ads-" (ad blockers hide those)` },
+    ],
     'declaration-property-value-allowed-list': {
       '/^border(-(top|bottom)-(left|right))?-radius$/': [role('radius'), '0', '50%', 'inherit'],
       'font-size': [role('text'), 'inherit', '100%'],
@@ -36,7 +39,12 @@ export default {
     {
       // ADR 172 decision 4, R-353: a component's layout follows its own width (a container query), never the app's arrangement
       files: ['packages/ui/src/components/**/*.{vue,css}'],
-      rules: { 'selector-disallowed-list': [['/data-arrangement/'], { message: 'A component lays out by its own width (@container), not the arrangement (ADR 172 decision 4)' }] },
+      rules: {
+        'selector-disallowed-list': [
+          ['/data-arrangement/'],
+          { message: 'A component lays out by its own width (@container), not the arrangement (ADR 172 decision 4)' },
+        ],
+      },
     },
     {
       files: ['packages/ui/tokens.css'],

@@ -24,7 +24,10 @@ export function inheritedFieldsOf<P extends InheritingProperty>(
 }
 
 /** [DATA-31] `inheritedFieldsOf`'s fields by name: a built-in's name, a property's key. */
-export function inheritedFieldNames(schema: { inherited: readonly InheritableField[]; properties: readonly InheritingProperty[] }, o: { flags?: boolean } = {}): string[] {
+export function inheritedFieldNames(
+  schema: { inherited: readonly InheritableField[]; properties: readonly InheritingProperty[] },
+  o: { flags?: boolean } = {},
+): string[] {
   const { builtin, properties } = inheritedFieldsOf(schema, o);
   return [...builtin, ...properties.map((p) => p.key)];
 }

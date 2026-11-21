@@ -38,7 +38,10 @@ test.describe('opening the row editor', () => {
     await title(page, 'Send invoice').click();
     await expect(editor(page)).toBeFocused();
     await expect(editor(page)).toHaveValue('Send invoice');
-    expect(await editor(page).evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])).toEqual([0, 'Send invoice'.length]);
+    expect(await editor(page).evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd])).toEqual([
+      0,
+      'Send invoice'.length,
+    ]);
     await page.keyboard.type('Send the invoice'); // typing replaces the title
     await page.keyboard.press('Enter');
     await expect(row(page, 'Send the invoice')).toBeVisible();
@@ -99,7 +102,9 @@ test.describe('opening the row editor', () => {
     await expect(editor(page)).toHaveCount(0);
   });
 
-  test('[UI-69] [UI-55] with several selected, a click selects just that one and doesn’t open the editor', async ({ page }) => {
+  test('[UI-69] [UI-55] with several selected, a click selects just that one and doesn’t open the editor', async ({
+    page,
+  }) => {
     await openApp(page, { dblclick: SHORT_DOUBLE_CLICK });
     await title(page, 'Pay property tax').click();
     await title(page, 'Send invoice').click({ modifiers: [mod] });
@@ -112,9 +117,19 @@ test.describe('opening the row editor', () => {
 });
 
 test.describe('the task’s own fields as tints', () => {
-  test('[UI-70] its own fields follow the title in order; inherited values and the chips aren’t shown', async ({ app: page }) => {
+  test('[UI-70] its own fields follow the title in order; inherited values and the chips aren’t shown', async ({
+    app: page,
+  }) => {
     await editWithEnter(page, 'Raw SQL WHERE through Kysely'); // its deadline comes from Evolu spike
-    await expect(own(page)).toHaveText(['#spike', '#sync', 'Sun 27 Sep', 'priority P1', 'energy high', 'estimate 1h', 'context Laptop']);
+    await expect(own(page)).toHaveText([
+      '#spike',
+      '#sync',
+      'Sun 27 Sep',
+      'priority P1',
+      'energy high',
+      'estimate 1h',
+      'context Laptop',
+    ]);
     await expect(row(page, 'Raw SQL').locator('.chips')).toHaveCount(0);
     await expect(summary(page)).toHaveCount(0); // nothing changed yet
     // The tints come after the text.
@@ -122,7 +137,9 @@ test.describe('the task’s own fields as tints', () => {
     expect((await own(page).first().boundingBox())!.x).toBeGreaterThanOrEqual(text.x + text.width - 1);
   });
 
-  test('[UI-70] [CMD-44] → reaches the tints, ⌫ removes one, Enter clears that field; one Undo brings it back', async ({ app: page }) => {
+  test('[UI-70] [CMD-44] → reaches the tints, ⌫ removes one, Enter clears that field; one Undo brings it back', async ({
+    app: page,
+  }) => {
     await editWithEnter(page, 'Pay property tax');
     await expect(own(page)).toHaveText(['#admin', 'Sun 27 Sep', 'due Wed 30 Sep']);
     await page.keyboard.press('ArrowRight'); // the title's selection collapses to its end
@@ -141,9 +158,13 @@ test.describe('the task’s own fields as tints', () => {
     await expect(summary(page)).toHaveText('Saves “Pay property tax” · Do Sun 27 Sep');
     await page.keyboard.press('Enter');
     await expect(editor(page)).toHaveCount(0);
-    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: FIXTURE_TODAY, due: null, tags: [] });
+    await expect
+      .poll(() => storedTask(page, 'Pay property tax'))
+      .toMatchObject({ do: FIXTURE_TODAY, due: null, tags: [] });
     await page.keyboard.press(`${mod}+z`);
-    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: FIXTURE_TODAY, due: '2026-09-30', tags: ['admin'] });
+    await expect
+      .poll(() => storedTask(page, 'Pay property tax'))
+      .toMatchObject({ do: FIXTURE_TODAY, due: '2026-09-30', tags: ['admin'] });
   });
 
   test('[UI-70] typing a key while a tint is highlighted goes back to the end of the text', async ({ app: page }) => {
@@ -165,7 +186,16 @@ test.describe('the task’s own fields as tints', () => {
     await expect(editor(page)).toBeFocused();
     await expect(editor(page)).toHaveValue('Pay property tax /Due date ');
     const list = page.getByRole('listbox');
-    await expect(list.getByRole('option')).toHaveText(['TodaySun 27 Sep', 'TomorrowMon 28 Sep', 'TueTue 29 Sep', 'WedWed 30 Sep', 'ThuThu 1 Oct', 'FriFri 2 Oct', 'SatSat 3 Oct', 'Next weekMon 28 Sep']); // as the date pickers' Next week (from a Sunday)
+    await expect(list.getByRole('option')).toHaveText([
+      'TodaySun 27 Sep',
+      'TomorrowMon 28 Sep',
+      'TueTue 29 Sep',
+      'WedWed 30 Sep',
+      'ThuThu 1 Oct',
+      'FriFri 2 Oct',
+      'SatSat 3 Oct',
+      'Next weekMon 28 Sep',
+    ]); // as the date pickers' Next week (from a Sunday)
     await expect(list.getByRole('option')).toHaveCount(8);
     await page.keyboard.type('fr');
     await expect(list.getByRole('option')).toHaveText(['FriFri 2 Oct']);
@@ -173,20 +203,28 @@ test.describe('the task’s own fields as tints', () => {
     await expect(editor(page)).toHaveValue('Pay property tax /Due date fri ');
     await expect(summary(page)).toHaveText('Saves “Pay property tax” · Do Sun 27 Sep · Due Fri 2 Oct · #admin');
     await page.keyboard.press('Enter');
-    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: FIXTURE_TODAY, due: '2026-10-02', tags: ['admin'] });
+    await expect
+      .poll(() => storedTask(page, 'Pay property tax'))
+      .toMatchObject({ do: FIXTURE_TODAY, due: '2026-10-02', tags: ['admin'] });
   });
 });
 
 test.describe('saving and cancelling', () => {
-  test('[CMD-44] a typed value replaces the field (its tint is struck through), a typed tag is added, as one undo step', async ({ app: page }) => {
+  test('[CMD-44] a typed value replaces the field (its tint is struck through), a typed tag is added, as one undo step', async ({
+    app: page,
+  }) => {
     await editWithEnter(page, 'Pay property tax');
     await page.keyboard.press('ArrowRight'); // the selected title collapses to its end
     await page.keyboard.type(' #money tomorrow');
     await expect(page.locator('.qe-tint:not(.qe-own-tint)')).toHaveText(['#money', 'tomorrow']);
     await expect(own(page).filter({ hasText: 'Sun 27 Sep' })).toHaveClass(/gone/);
-    await expect(summary(page)).toHaveText('Saves “Pay property tax” · Do Mon 28 Sep · Due Wed 30 Sep · #admin · #money');
+    await expect(summary(page)).toHaveText(
+      'Saves “Pay property tax” · Do Mon 28 Sep · Due Wed 30 Sep · #admin · #money',
+    );
     await page.keyboard.press('Enter');
-    await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: '2026-09-28', due: '2026-09-30', tags: ['admin', 'money'] });
+    await expect
+      .poll(() => storedTask(page, 'Pay property tax'))
+      .toMatchObject({ do: '2026-09-28', due: '2026-09-30', tags: ['admin', 'money'] });
     await expect(row(page, 'Pay property tax')).toContainText('→'); // it no longer belongs in Today: it lingers ([UI-46])
     await page.keyboard.press(`${mod}+z`);
     await expect.poll(() => storedTask(page, 'Pay property tax')).toMatchObject({ do: FIXTURE_TODAY, tags: ['admin'] });
@@ -205,7 +243,9 @@ test.describe('saving and cancelling', () => {
     await page.keyboard.type(' #travel '); // the space ends the word, closing the tag list ([CMD-43])
     await expect(page.locator('.qe-tint:not(.qe-own-tint)')).toHaveText(['#travel']);
     await page.keyboard.press('Enter');
-    await expect.poll(() => storedTask(page, 'Plan trip next week')).toMatchObject({ do: '2026-09-24', tags: ['travel'] });
+    await expect
+      .poll(() => storedTask(page, 'Plan trip next week'))
+      .toMatchObject({ do: '2026-09-24', tags: ['travel'] });
   });
 
   test('[CMD-44] Esc cancels the title, typed fields and removed tints alike', async ({ app: page }) => {
@@ -217,11 +257,17 @@ test.describe('saving and cancelling', () => {
     await page.keyboard.press('Escape');
     await expect(editor(page)).toHaveCount(0);
     await expect(row(page, 'Pay property tax')).toHaveAttribute('aria-selected', 'true'); // Esc only closed the editor
-    expect(await storedTask(page, 'Pay property tax')).toMatchObject({ do: FIXTURE_TODAY, due: '2026-09-30', tags: ['admin'] });
+    expect(await storedTask(page, 'Pay property tax')).toMatchObject({
+      do: FIXTURE_TODAY,
+      due: '2026-09-30',
+      tags: ['admin'],
+    });
     await expect(row(page, 'Pay property tax').locator('.chips')).toBeVisible();
   });
 
-  test('[CMD-44] a click elsewhere saves; without a title Enter does nothing and a click elsewhere cancels', async ({ app: page }) => {
+  test('[CMD-44] a click elsewhere saves; without a title Enter does nothing and a click elsewhere cancels', async ({
+    app: page,
+  }) => {
     await editWithEnter(page, 'Pay property tax');
     await page.keyboard.press('ArrowRight'); // the selected title collapses to its end
     await page.keyboard.type(' #money');
@@ -239,7 +285,9 @@ test.describe('saving and cancelling', () => {
     await expect(row(page, 'Pay property tax')).toBeVisible();
   });
 
-  test('[CMD-44] on a touch screen a tap on empty space, which moves no focus on iOS, saves; a press that scrolls keeps editing', async ({ app: page }) => {
+  test('[CMD-44] on a touch screen a tap on empty space, which moves no focus on iOS, saves; a press that scrolls keeps editing', async ({
+    app: page,
+  }) => {
     await editWithEnter(page, 'Pay property tax');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.type(' #money');

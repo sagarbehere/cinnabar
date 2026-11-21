@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-  cinnabar_lib::run();
+    cinnabar_lib::run();
 }

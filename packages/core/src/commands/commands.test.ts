@@ -3,7 +3,23 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CoreError } from '../context';
 import { getTask, propertyByKey } from '../query';
 import { SCHEMA } from '@cinnabar/storage';
-import { addMockProperties, childTitles, commandContext, liveTasks, optionId, propertyDef, taskByTitle, testCore, type TestCore, writtenElsewhere, runOp, propertyIdOf, storedRows, readTask, seedThenRepair } from '../testing';
+import {
+  addMockProperties,
+  childTitles,
+  commandContext,
+  liveTasks,
+  optionId,
+  propertyDef,
+  taskByTitle,
+  testCore,
+  type TestCore,
+  writtenElsewhere,
+  runOp,
+  propertyIdOf,
+  storedRows,
+  readTask,
+  seedThenRepair,
+} from '../testing';
 import { asPropKey, parseFilter, type Filter } from '@cinnabar/filter';
 import { parseQuickEntry } from '../quick-entry';
 import { seedNewAccount, getView, loadSidebarGroups, loadViews, viewNeedsRepair, type View } from '../views';
@@ -22,7 +38,8 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { createProperty } from '../operations/properties';
 import { asChanged } from '../changed';
 
-const byTitle = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.title).localeCompare(String(b.title));
+const byTitle = (a: Record<string, unknown>, b: Record<string, unknown>) =>
+  String(a.title).localeCompare(String(b.title));
 
 let t: TestCore;
 let ctx: CommandContext;
@@ -37,7 +54,8 @@ beforeEach(async () => {
   ({ ctx, calls: uiCalls } = commandContext(t));
 });
 
-const run = <K extends CommandId>(id: K, ...[args, over = {}]: ArgsThen<K, Partial<CommandContext>>) => registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>)); // `args` is typed by `ArgsThen`
+const run = <K extends CommandId>(id: K, ...[args, over = {}]: ArgsThen<K, Partial<CommandContext>>) =>
+  registry.run(id, { ...ctx, ...over }, ...([args] as ArgsOf<K>)); // `args` is typed by `ArgsThen`
 const title = async (id: string) => (await getTask(t.ctx, await t.schema(), id))?.title;
 const view = (key: string) => getView(t.ctx, builtinViewId(t.ctx, key));
 
@@ -85,8 +103,18 @@ const KEYMAP: [string, string[]][] = [
 describe('registry', () => {
   it('[CMD-01] every keymap action is a registered command, and the palette is built from the registry', () => {
     for (const [id] of KEYMAP) expect(registry.get(id), id).toBeDefined();
-    const everything = { ...ctx, selection: ['x'], view: { sort: { kind: 'manual' } } as View, trash: { selected: 'x' }, loaded: forP };
-    expect(registry.available(everything).map((c) => c.id)).toEqual(expect.arrayContaining(KEYMAP.map(([id]) => id).filter((id) => id !== 'edit.undo' && id !== 'edit.redo' && id !== 'task.setRepeat'))); // R is Restore while the Trash is open ([CMD-58])
+    const everything = {
+      ...ctx,
+      selection: ['x'],
+      view: { sort: { kind: 'manual' } } as View,
+      trash: { selected: 'x' },
+      loaded: forP,
+    };
+    expect(registry.available(everything).map((c) => c.id)).toEqual(
+      expect.arrayContaining(
+        KEYMAP.map(([id]) => id).filter((id) => id !== 'edit.undo' && id !== 'edit.redo' && id !== 'task.setRepeat'),
+      ),
+    ); // R is Restore while the Trash is open ([CMD-58])
     expect(registry.get('task.delete')).toBeDefined(); // actions without a default key are still commands
   });
 
@@ -99,11 +127,17 @@ describe('registry', () => {
   it('[CMD-04] registering a duplicate id fails', () => {
     const r = new CommandRegistry();
     r.register({ id: 'help.open', title: 'X', run: async () => {} });
-    expect(() => r.register({ id: 'help.open', title: 'X again', run: async () => {} })).toThrow('A command with id "help.open" is already registered.');
+    expect(() => r.register({ id: 'help.open', title: 'X again', run: async () => {} })).toThrow(
+      'A command with id "help.open" is already registered.',
+    );
   });
 
   it('[CMD-07] the default keymap binds the spec’s keys; Ctrl replaces ⌘ off macOS', () => {
-    for (const [id, keys] of KEYMAP) expect(registry.get(id)!.keys!.map((k) => k.keys), id).toEqual(keys);
+    for (const [id, keys] of KEYMAP)
+      expect(
+        registry.get(id)!.keys!.map((k) => k.keys),
+        id,
+      ).toEqual(keys);
     expect(formatKeys('Mod+K', 'mac')).toBe('⌘K');
     expect(formatKeys('Mod+K', 'other')).toBe('Ctrl+K');
     expect(formatKeys('Shift+Mod+Z', 'mac')).toBe('⇧⌘Z');
@@ -148,21 +182,43 @@ describe('registry', () => {
     const goes = (c: { screen?: string }) => c.screen === 'goes';
     expect(registry.commandForKeys('Mod+1', ctx, goes)?.id).toBe('view.jump.1');
     expect(registry.commandForKeys('Mod+K', ctx, goes)).toBeUndefined();
-    expect([registry.isBound('Mod+K'), registry.isBound('Mod+K', goes), registry.isBound('Mod+,', goes)]).toEqual([true, false, true]);
+    expect([registry.isBound('Mod+K'), registry.isBound('Mod+K', goes), registry.isBound('Mod+,', goes)]).toEqual([
+      true,
+      false,
+      true,
+    ]);
   });
 
   it('[CMD-31] the palette lists only commands that run as they are: no argument-taking ones, navigation keys or view jumps', async () => {
     const listed = (over: Partial<CommandContext>) => registry.forPalette({ ...ctx, ...over }).map((c) => c.id);
     const empty = listed({});
-    expect(empty).toEqual(expect.arrayContaining(['task.new', 'settings.open', 'view.new', 'data.export', 'help.shortcuts']));
-    for (const id of ['palette.open', 'view.jump.1', 'view.jump.9', 'selection.down', 'selection.extendUp', 'detail.close',
-      'settings.setInherited', 'settings.setWeekStart', 'view.save', 'task.dropOnTask', 'task.dropOnGroup', 'group.create',
-      'property.create', 'property.delete', 'data.import']) expect(empty, id).not.toContain(id);
+    expect(empty).toEqual(
+      expect.arrayContaining(['task.new', 'settings.open', 'view.new', 'data.export', 'help.shortcuts']),
+    );
+    for (const id of [
+      'palette.open',
+      'view.jump.1',
+      'view.jump.9',
+      'selection.down',
+      'selection.extendUp',
+      'detail.close',
+      'settings.setInherited',
+      'settings.setWeekStart',
+      'view.save',
+      'task.dropOnTask',
+      'task.dropOnGroup',
+      'group.create',
+      'property.create',
+      'property.delete',
+      'data.import',
+    ])
+      expect(empty, id).not.toContain(id);
     expect(listed({ selection: ['a'] })).not.toContain('tree.expand');
     // What it lists in any context comes from `paletteCommands`, which holds no command it never lists (ADR 186's sweep reads it).
     const all = registry.paletteCommands().map((c) => c.id);
     for (const over of [{}, { selection: ['a'] }]) for (const id of listed(over)) expect(all, id).toContain(id);
-    for (const id of ['palette.open', 'view.jump.1', 'settings.setWeekStart', 'data.import']) expect(all, id).not.toContain(id);
+    for (const id of ['palette.open', 'view.jump.1', 'settings.setWeekStart', 'data.import'])
+      expect(all, id).not.toContain(id);
 
     // Every listed command runs with no arguments, in every context the palette can be opened in.
     const a = await t.task({ title: 'a' });
@@ -177,8 +233,16 @@ describe('registry', () => {
         const task = await own.task({ title: 'a' });
         const v = await getView(own.ctx, builtinViewId(own.ctx, 'today'));
         // A refusal the app shows as a toast (CoreError, e.g. "no task above to indent under") is fine; a crash isn't.
-        const error = await registry.run(id, { ...fresh, ...(over.view ? { view: v } : {}), ...(over.selection ? { selection: [task] } : {}) }, undefined)
-          .then(() => undefined, (e: unknown) => e);
+        const error = await registry
+          .run(
+            id,
+            { ...fresh, ...(over.view ? { view: v } : {}), ...(over.selection ? { selection: [task] } : {}) },
+            undefined,
+          )
+          .then(
+            () => undefined,
+            (e: unknown) => e,
+          );
         if (error !== undefined) expect(error, id).toBeInstanceOf(CoreError);
       }
     }
@@ -199,7 +263,9 @@ describe('registry', () => {
   });
 
   it('[CMD-49] Change theme opens the Theme picker from the palette, and sets the theme with a choice, with no undo step', async () => {
-    expect(registry.forPalette(ctx).find((c) => c.id === 'settings.setTheme')).toMatchObject({ title: 'Change theme…' });
+    expect(registry.forPalette(ctx).find((c) => c.id === 'settings.setTheme')).toMatchObject({
+      title: 'Change theme…',
+    });
     expect(registry.get('settings.setTheme')?.keys).toBeUndefined();
     await run('settings.setTheme');
     await run('settings.setTheme', { theme: 'dark' });
@@ -238,7 +304,10 @@ describe('registry', () => {
   });
 
   it('[CMD-54] at 24px Larger text keeps it, and at 13px Smaller text does', async () => {
-    for (const [size, id] of [[24, 'settings.largerText'], [13, 'settings.smallerText']] as const) {
+    for (const [size, id] of [
+      [24, 'settings.largerText'],
+      [13, 'settings.smallerText'],
+    ] as const) {
       await registry.run(id, { ...ctx, device: { ...ctx.device!, textSize: () => size } }, undefined);
     }
     expect(uiCalls).toEqual([]);
@@ -246,7 +315,9 @@ describe('registry', () => {
 
   it('[CMD-49] R-143: a device’s own effect needs the device’s actions, the UI alone isn’t enough (the agent has neither)', async () => {
     const { device: _, ...uiOnly } = ctx;
-    await expect(registry.run('settings.setTheme', uiOnly, { theme: 'dark' })).rejects.toThrow('needs the app on a device');
+    await expect(registry.run('settings.setTheme', uiOnly, { theme: 'dark' })).rejects.toThrow(
+      'needs the app on a device',
+    );
     await registry.run('settings.setTheme', uiOnly, undefined); // the picker is the UI's
     expect(uiCalls).toEqual(['picker theme']);
   });
@@ -258,7 +329,9 @@ describe('registry', () => {
 
   it('[CMD-50] Close side pane is offered only while a pane is open, has no key, and closes only the pane', async () => {
     expect(registry.forPalette(ctx).map((c) => c.id)).not.toContain('pane.close');
-    expect(registry.forPalette({ ...ctx, pane: true }).find((c) => c.id === 'pane.close')).toMatchObject({ title: 'Close side pane' });
+    expect(registry.forPalette({ ...ctx, pane: true }).find((c) => c.id === 'pane.close')).toMatchObject({
+      title: 'Close side pane',
+    });
     expect(registry.get('pane.close')?.keys).toBeUndefined();
     await run('pane.close', undefined, { pane: true });
     expect(uiCalls).toEqual(['pane']);
@@ -279,7 +352,11 @@ describe('complete and reopen', () => {
     events.push(...(await run('task.toggleComplete', undefined, { selection: [a, b] })));
     events.push(...(await run('task.toggleComplete', { subtasks: 'only-this' }, { selection: [trip] })));
     expect(events.map((e) => (e as { label: string }).label)).toEqual([
-      'Completed “Plan trip” and 2 subtasks', 'Reopened “Plan trip”', 'Completed 2 tasks', 'Reopened 2 tasks', 'Completed “Plan trip”',
+      'Completed “Plan trip” and 2 subtasks',
+      'Reopened “Plan trip”',
+      'Completed 2 tasks',
+      'Reopened 2 tasks',
+      'Completed “Plan trip”',
     ]);
   });
 });
@@ -288,7 +365,9 @@ describe('renaming onto a key views still use (ADR 069)', () => {
   it('[CMD-44] a row edit that leaves the title alone keeps a title changed on another device, and its undo step is named for the task (ADR 126)', async () => {
     const x = await t.task({ title: 'Plan trip' });
     await writtenElsewhere(t, 'task', x, { title: 'Plan the trip' });
-    const events = await run('task.rename', asChanged({ values: { tags: [], do_date: '2026-10-05', props: {} } }), { selection: [x] });
+    const events = await run('task.rename', asChanged({ values: { tags: [], do_date: '2026-10-05', props: {} } }), {
+      selection: [x],
+    });
     expect(await readTask(t, x)).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-05' });
     expect(JSON.stringify(events)).toContain('Plan the trip');
   });
@@ -308,11 +387,18 @@ describe('renaming onto a key views still use (ADR 069)', () => {
 
   it('[PROP-24] the rename asks first, naming the views; confirmed, it renames and the views read this property', async () => {
     await addMockProperties(t);
-    const viewId = await runOp(t, createView, { pinned: true, name: 'Long ones', filter: { sql: 'estimate > 30' }, chip_props: [] });
+    const viewId = await runOp(t, createView, {
+      pinned: true,
+      name: 'Long ones',
+      filter: { sql: 'estimate > 30' },
+      chip_props: [],
+    });
     await run('property.delete', { id: await propertyIdOf(t, 'estimate') });
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, viewId))).toBe(true);
     await run('property.rename', { id: await propertyIdOf(t, 'energy'), newKey: 'estimate' });
-    expect(uiCalls).toEqual(['takeover estimate: 1 view uses `estimate` and will start using this property: Long ones.']);
+    expect(uiCalls).toEqual([
+      'takeover estimate: 1 view uses `estimate` and will start using this property: Long ones.',
+    ]);
     expect((await t.schema()).properties.map((p) => p.key)).toContain('energy'); // nothing renamed yet
     await run('property.rename', { id: await propertyIdOf(t, 'energy'), newKey: 'estimate', confirmed: true });
     expect((await t.schema()).properties.map((p) => p.key)).toContain('estimate');
@@ -329,12 +415,15 @@ describe('a new property (ADR 127 decision 4)', () => {
       const e = events.find((x) => x.type === 'property-created');
       return e?.type === 'property-created' ? schema.properties.find((p) => p.id === e.id) : undefined;
     });
-    expect(made.map((p) => [p?.key, p?.name])).toEqual([['property_1', 'Property 1'], ['property_2', 'Property 2']]);
+    expect(made.map((p) => [p?.key, p?.name])).toEqual([
+      ['property_1', 'Property 1'],
+      ['property_2', 'Property 2'],
+    ]);
   });
 });
 
 describe('completing a task with open subtasks (ADR 044)', () => {
-  it('[TREE-11] asks first, counting open subtasks once; plain tasks and reopening don\'t ask; with no UI, nothing completes without a choice', async () => {
+  it("[TREE-11] asks first, counting open subtasks once; plain tasks and reopening don't ask; with no UI, nothing completes without a choice", async () => {
     const trip = await t.task({ title: 'Plan trip' });
     const flights = await t.task({ title: 'Book flights', parentId: trip });
     await t.task({ title: 'Seats', parentId: flights });
@@ -361,7 +450,9 @@ describe('completing a task with open subtasks (ADR 044)', () => {
     await run('task.toggleComplete', undefined, { selection: [trip] }); // reopen
     const { ui: _, ...noUi } = ctx;
     // No UI and no choice: core needs the choice (ADR 077), so nothing is completed.
-    await expect(registry.run('task.toggleComplete', { ...noUi, selection: [trip] }, undefined)).rejects.toThrow('needs the app’s user interface');
+    await expect(registry.run('task.toggleComplete', { ...noUi, selection: [trip] }, undefined)).rejects.toThrow(
+      'needs the app’s user interface',
+    );
     expect([await status(trip), await status(flights)]).toEqual(['open', 'open']);
     expect(uiCalls).toHaveLength(2);
   });
@@ -400,7 +491,7 @@ describe('a view of a finished branch (ADR 044)', () => {
 });
 
 describe('trash commands', () => {
-  it('[CMD-32] Restore (R) and Delete forever (⌫) act on the Trash\'s selected row; Empty trash on all', async () => {
+  it("[CMD-32] Restore (R) and Delete forever (⌫) act on the Trash's selected row; Empty trash on all", async () => {
     const a = await t.task({ title: 'Plan trip' });
     const b = await t.task({ title: 'Old notes' });
     await run('task.delete', undefined, { selection: [a] });
@@ -413,7 +504,10 @@ describe('trash commands', () => {
     const events: unknown[] = [];
     events.push(...(await run('trash.restore', undefined, { trash: { selected: a } })));
     events.push(...(await run('trash.purge', undefined, { trash: { selected: b } })));
-    expect(events).toEqual([{ type: 'undoable', label: 'Restored “Plan trip”' }, { type: 'undoable', label: 'Deleted “Old notes” forever' }]);
+    expect(events).toEqual([
+      { type: 'undoable', label: 'Restored “Plan trip”' },
+      { type: 'undoable', label: 'Deleted “Old notes” forever' },
+    ]);
     expect(await title(a)).toBe('Plan trip');
     await run('task.delete', undefined, { selection: [a] });
     await run('trash.empty', undefined, { trash: { selected: null } });
@@ -427,7 +521,9 @@ describe('task commands', () => {
     await t.task({ title: 'Pack', parentId: trip });
     const logbook = builtinViewId(t.ctx, 'logbook');
     await run('task.moveTo', { view: logbook }, { selection: [trip] });
-    expect(uiCalls.at(-1)).toMatch(new RegExp(`^ask .*Plan trip.* / .* / again task\\.moveTo \\{"view":"${logbook}"\\}$`));
+    expect(uiCalls.at(-1)).toMatch(
+      new RegExp(`^ask .*Plan trip.* / .* / again task\\.moveTo \\{"view":"${logbook}"\\}$`),
+    );
     expect((await readTask(t, trip)).status).toBe('open'); // nothing written
     await run('task.moveTo', { view: logbook, subtasks: 'all' }, { selection: [trip] }); // the answer
     expect((await liveTasks(t)).map((r) => r.status)).toEqual(['done', 'done']);
@@ -446,20 +542,26 @@ describe('task commands', () => {
     await registry.run('task.moveUp', manual, undefined);
     expect((await liveTasks(t)).map((r) => r.id)).toEqual([b, a]);
     // R-72: a sort this version can't read is manual for the keys as for drops and the entry row.
-    expect(registry.available({ ...sorted, view: { ...sorted.view, sort: { kind: 'smart' } } }).map((c) => c.id)).toContain('task.moveUp');
+    expect(
+      registry.available({ ...sorted, view: { ...sorted.view, sort: { kind: 'smart' } } }).map((c) => c.id),
+    ).toContain('task.moveUp');
   });
 
   it('[CMD-10] new task in a view applies the view’s add rules', async () => {
     await run('task.new', { title: 'call mum' }, { view: await view('today') });
     await run('task.new', { title: 'someday maybe' }, { view: await view('someday') });
     const rows = (await liveTasks(t)).sort(byTitle).map((r) => [r.title, r.do_date__own, r.someday__own]);
-    expect(rows).toEqual([['call mum', FIXTURE_TODAY, null], ['someday maybe', null, true]]);
+    expect(rows).toEqual([
+      ['call mum', FIXTURE_TODAY, null],
+      ['someday maybe', null, true],
+    ]);
   });
 
   it('[CMD-42] typed fields win over the view’s add rules; the view’s other rules still apply', async () => {
     await addMockProperties(t);
     const schema = await t.schema();
-    const values = (text: string) => parseQuickEntry(text, { properties: schema.properties, today: FIXTURE_TODAY, weekStart: 1 });
+    const values = (text: string) =>
+      parseQuickEntry(text, { properties: schema.properties, today: FIXTURE_TODAY, weekStart: 1 });
     const typed = values('Call mum tomorrow #calls');
     await run('task.new', { title: typed.title, values: typed.values }, { view: await view('today') });
     let viewId = '';
@@ -474,8 +576,13 @@ describe('task commands', () => {
     await run('task.new', { title: inbox.title, values: inbox.values }, { view: await view('inbox') });
     const rows = (await liveTasks(t)).sort(byTitle);
     // [DATA-63] a tag typed in the Inbox is a decision: the task can't stay there
-    expect(rows.map((r) => [r.title, r.do_date__own, r.inbox__own])).toEqual([['Call mum', '2026-09-28', null], ['Fix gutter', null, null], ['Think', null, false]]);
-    const task = async (title: string) => getTask(t.ctx, await t.schema(), (rows.find((r) => r.title === title) as { id: string }).id);
+    expect(rows.map((r) => [r.title, r.do_date__own, r.inbox__own])).toEqual([
+      ['Call mum', '2026-09-28', null],
+      ['Fix gutter', null, null],
+      ['Think', null, false],
+    ]);
+    const task = async (title: string) =>
+      getTask(t.ctx, await t.schema(), (rows.find((r) => r.title === title) as { id: string }).id);
     expect((await task('Call mum'))?.tags).toEqual(['calls']);
     expect((await task('Fix gutter'))?.priority).toBe(optionId(schema, 'priority', 'P1'));
     expect([...((await task('Fix gutter'))?.tags ?? [])].sort()).toEqual(['home', 'work']);
@@ -485,28 +592,61 @@ describe('task commands', () => {
   it('[CMD-44] editing in the row saves the title and the field changes as one undo step', async () => {
     await addMockProperties(t);
     const schema = await t.schema();
-    const [laptop, phone, p1, p2] = [optionId(schema, 'context', 'Laptop'), optionId(schema, 'context', 'Phone'), optionId(schema, 'priority', 'P1'), optionId(schema, 'priority', 'P2')];
+    const [laptop, phone, p1, p2] = [
+      optionId(schema, 'context', 'Laptop'),
+      optionId(schema, 'context', 'Phone'),
+      optionId(schema, 'priority', 'P1'),
+      optionId(schema, 'priority', 'P2'),
+    ];
     const parent = await t.task({ title: 'Trip', someday: true });
     const a = await t.task({
-      title: 'Plan trip next week', parentId: parent, do_date: '2026-10-02', due_date: '2026-10-05', someday: false, tags: ['calls', 'home'],
+      title: 'Plan trip next week',
+      parentId: parent,
+      do_date: '2026-10-02',
+      due_date: '2026-10-05',
+      someday: false,
+      tags: ['calls', 'home'],
       props: { priority: p1, estimate: 60, context: [laptop] },
     });
     const before = await getTask(t.ctx, schema, a);
     const events: unknown[] = [];
-    events.push(...(await run('task.rename', asChanged({
-      title: 'Plan the trip',
-      values: { tags: ['travel'], do_date: '2026-10-03', props: { priority: p2, context: [phone] } },
-      clear: { tags: ['calls'], fields: ['due_date', 'someday', 'estimate'] },
-    }), { selection: [a] })));
+    events.push(
+      ...(await run(
+        'task.rename',
+        asChanged({
+          title: 'Plan the trip',
+          values: { tags: ['travel'], do_date: '2026-10-03', props: { priority: p2, context: [phone] } },
+          clear: { tags: ['calls'], fields: ['due_date', 'someday', 'estimate'] },
+        }),
+        { selection: [a] },
+      )),
+    );
     const after = await getTask(t.ctx, schema, a);
     // [DATA-64] its own Someday removed, it would follow its parent's yes: the date typed with it takes Someday away, as its own No
-    expect(after).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-03', due_date: null, someday__own: false, someday: false, priority: p2, estimate: null });
+    expect(after).toMatchObject({
+      title: 'Plan the trip',
+      do_date: '2026-10-03',
+      due_date: null,
+      someday__own: false,
+      someday: false,
+      priority: p2,
+      estimate: null,
+    });
     expect(after?.tags).toEqual(['home', 'travel']); // a typed tag is added, a removed one goes
     expect(after?.context).toEqual([laptop, phone]); // typed options are added to the task's own
     expect(events).toEqual([{ type: 'undoable', label: 'Edited “Plan the trip”' }]);
     await run('edit.undo'); // one step undoes all of it
     const undone = await getTask(t.ctx, schema, a);
-    expect(undone).toMatchObject({ title: before?.title, do_date: before?.do_date, due_date: before?.due_date, someday__own: false, priority: p1, estimate: 60, tags: ['calls', 'home'], context: [laptop] });
+    expect(undone).toMatchObject({
+      title: before?.title,
+      do_date: before?.do_date,
+      due_date: before?.due_date,
+      someday__own: false,
+      priority: p1,
+      estimate: 60,
+      tags: ['calls', 'home'],
+      context: [laptop],
+    });
   });
 
   it('[CMD-44] a title-only edit is a plain rename', async () => {
@@ -525,7 +665,11 @@ describe('task commands', () => {
     await t.task({ title: 'Pack', parentId: parent });
     await run('task.newBelow', { title: 'Book hotel' }, { selection: [a], view: await view('today') });
     const kids = (await liveTasks(t)).filter((r) => r.parent_id === parent).map((r) => [r.title, r.do_date__own]);
-    expect(kids).toEqual([['Book flights', null], ['Book hotel', FIXTURE_TODAY], ['Pack', null]]);
+    expect(kids).toEqual([
+      ['Book flights', null],
+      ['Book hotel', FIXTURE_TODAY],
+      ['Pack', null],
+    ]);
     // Without one selected task it is ⌘N: a top-level task in the view.
     await run('task.newBelow', { title: 'Loose end' }, { selection: [], view: await view('today') });
     expect((await taskByTitle(t, 'Loose end')).parent_id).toBeNull();
@@ -546,31 +690,105 @@ describe('task commands', () => {
   });
 
   it('[UI-46] every task command says whether a task it edits lingers (ADR 064)', () => {
-    const missing = registry.all().filter((c) => c.id.startsWith('task.') && c.lingers === undefined).map((c) => c.id);
+    const missing = registry
+      .all()
+      .filter((c) => c.id.startsWith('task.') && c.lingers === undefined)
+      .map((c) => c.id);
     expect(missing).toEqual([]);
     const lingers = (id: string, args?: unknown) => {
       const l = registry.get(id)?.lingers;
       return typeof l === 'function' ? l(args) : l;
     };
-    expect(['task.setDoDate', 'task.rename', 'task.setTags', 'task.indent'].map((id) => lingers(id))).toEqual([true, true, true, true]);
-    expect(['task.new', 'task.delete', 'task.pinAsView', 'task.undoCompletion'].map((id) => lingers(id))).toEqual([false, false, false, false]);
+    expect(['task.setDoDate', 'task.rename', 'task.setTags', 'task.indent'].map((id) => lingers(id))).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(['task.new', 'task.delete', 'task.pinAsView', 'task.undoCompletion'].map((id) => lingers(id))).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
     expect(lingers('task.toggleComplete')).toBe('completion'); // [CMD-33] ADR 192
     expect([lingers('task.moveTo', { task: 'p' }), lingers('task.moveTo', { view: 'v' })]).toEqual([true, false]);
   });
 
   it('[CMD-32] commands say where they act: on their own screen, elsewhere, or on the list (ADR 064)', () => {
-    const on = (screen: string | undefined) => registry.all().filter((c) => c.screen === screen).map((c) => c.id).sort();
-    expect(on('stays')).toEqual(['app.back', 'app.hideUpdate', 'app.update', 'data.erase', 'data.protect', 'detail.close', 'edit.redo', 'edit.undo', 'help.filterSyntax', 'help.open', 'help.shortcuts', 'palette.open', 'selection.done', 'selection.down', 'selection.nextGroup', 'selection.previousGroup', 'selection.start', 'selection.up', 'settings.largerText', 'settings.notifyOff', 'settings.notifyOn', 'settings.notifySettings', 'settings.setTheme', 'settings.smallerText', 'settings.textSize', 'sync.addDevice', 'sync.join', 'sync.pause', 'sync.remove', 'sync.resume', 'sync.start', 'trash.empty', 'trash.open', 'trash.purge', 'trash.restore']);
-    expect(on('goes')).toEqual(['settings.open', 'settings.renameDevice', 'sync.setUp', 'sync.status', ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`), 'view.showViews']);
+    const on = (screen: string | undefined) =>
+      registry
+        .all()
+        .filter((c) => c.screen === screen)
+        .map((c) => c.id)
+        .sort();
+    expect(on('stays')).toEqual([
+      'app.back',
+      'app.hideUpdate',
+      'app.update',
+      'data.erase',
+      'data.protect',
+      'detail.close',
+      'edit.redo',
+      'edit.undo',
+      'help.filterSyntax',
+      'help.open',
+      'help.shortcuts',
+      'palette.open',
+      'selection.done',
+      'selection.down',
+      'selection.nextGroup',
+      'selection.previousGroup',
+      'selection.start',
+      'selection.up',
+      'settings.largerText',
+      'settings.notifyOff',
+      'settings.notifyOn',
+      'settings.notifySettings',
+      'settings.setTheme',
+      'settings.smallerText',
+      'settings.textSize',
+      'sync.addDevice',
+      'sync.join',
+      'sync.pause',
+      'sync.remove',
+      'sync.resume',
+      'sync.start',
+      'trash.empty',
+      'trash.open',
+      'trash.purge',
+      'trash.restore',
+    ]);
+    expect(on('goes')).toEqual([
+      'settings.open',
+      'settings.renameDevice',
+      'sync.setUp',
+      'sync.status',
+      ...Array.from({ length: 9 }, (_, i) => `view.jump.${i + 1}`),
+      'view.showViews',
+    ]);
   });
 
   it('the commands that delete something say so, and a control running them looks destructive (ADR 104)', () => {
-    const danger = registry.all().filter((c) => c.danger).map((c) => c.id).sort();
-    expect(danger).toEqual(['data.erase', 'property.delete', 'sync.remove', 'tag.delete', 'task.delete', 'trash.empty', 'trash.purge', 'view.delete']); // sync.remove: it forgets the relay (ADR 145); data.erase: this device's data (ADR 176)
+    const danger = registry
+      .all()
+      .filter((c) => c.danger)
+      .map((c) => c.id)
+      .sort();
+    expect(danger).toEqual([
+      'data.erase',
+      'property.delete',
+      'sync.remove',
+      'tag.delete',
+      'task.delete',
+      'trash.empty',
+      'trash.purge',
+      'view.delete',
+    ]); // sync.remove: it forgets the relay (ADR 145); data.erase: this device's data (ADR 176)
     expect(danger.every((id) => registry.dangerOf(id)) && !registry.dangerOf('task.rename')).toBe(true);
   });
 
-  it('[CMD-07] [UI-61] each built-in date has its command and key, the table the panes\' date rows run (R-67)', () => {
+  it("[CMD-07] [UI-61] each built-in date has its command and key, the table the panes' date rows run (R-67)", () => {
     for (const [field, { command, keys }] of Object.entries(DATE_FIELD_COMMANDS)) {
       expect(registry.get(command)?.keys?.[0]?.keys, field).toBe(keys);
     }
@@ -613,8 +831,14 @@ describe('task commands', () => {
 
   it('[PROP-23] "Set with P" moves P and is one undo step, named for what it did', async () => {
     await addMockProperties(t);
-    const events = [...(await run('property.setP', { id: await propertyIdOf(t, 'energy'), on: true })), ...(await run('property.setP', { id: await propertyIdOf(t, 'energy'), on: false }))];
-    expect(events).toEqual([{ type: 'undoable', label: 'Set with P: Energy' }, { type: 'undoable', label: 'P unbound' }]);
+    const events = [
+      ...(await run('property.setP', { id: await propertyIdOf(t, 'energy'), on: true })),
+      ...(await run('property.setP', { id: await propertyIdOf(t, 'energy'), on: false })),
+    ];
+    expect(events).toEqual([
+      { type: 'undoable', label: 'Set with P: Energy' },
+      { type: 'undoable', label: 'P unbound' },
+    ]);
     expect(propertyForP(await t.schema())).toBeUndefined();
     await ctx.undo.undo(t.ctx);
     expect(propertyForP(await t.schema())?.key).toBe('energy');
@@ -622,7 +846,7 @@ describe('task commands', () => {
     expect(propertyForP(await t.schema())?.key).toBe('priority');
   });
 
-  it('[UI-61] a property field runs its command with the id alone, which opens that property\'s values (ADR 064, ADR 125)', async () => {
+  it("[UI-61] a property field runs its command with the id alone, which opens that property's values (ADR 064, ADR 125)", async () => {
     const a = await t.task({ title: 'a' });
     await addMockProperties(t);
     const estimate = await propertyIdOf(t, 'estimate');
@@ -632,7 +856,11 @@ describe('task commands', () => {
       ...(await run('task.setProperty', undefined, { selection: [a] })),
       ...(await run('task.setPriority', undefined, { selection: [a], loaded: forP })),
     ];
-    expect(uiCalls.slice(-3)).toEqual([`picker property ${estimate}`, 'picker property', `picker property ${priority}`]);
+    expect(uiCalls.slice(-3)).toEqual([
+      `picker property ${estimate}`,
+      'picker property',
+      `picker property ${priority}`,
+    ]);
     expect(events).toEqual([]); // nothing was written
   });
 
@@ -640,14 +868,21 @@ describe('task commands', () => {
     await addMockProperties(t);
     const s = await t.schema();
     const a = await t.task({ title: 'a', props: { context: [optionId(s, 'context', 'Laptop')] } });
-    await run('task.setProperty', { id: propertyByKey(s, 'context', { flagged: false }).id, value: null }, { selection: [a] });
+    await run(
+      'task.setProperty',
+      { id: propertyByKey(s, 'context', { flagged: false }).id, value: null },
+      { selection: [a] },
+    );
     expect((await readTask(t, a)).context).toBeNull();
   });
 
   it('a command resolves to the events it emitted, in order (ADR 061)', async () => {
     const events = await run('task.new', { title: 'Buy milk' });
     const milk = await taskByTitle(t, 'Buy milk');
-    expect(events).toEqual([{ type: 'undoable', label: 'New task “Buy milk”' }, { type: 'created', kind: 'task', id: milk.id }]);
+    expect(events).toEqual([
+      { type: 'undoable', label: 'New task “Buy milk”' },
+      { type: 'created', kind: 'task', id: milk.id },
+    ]);
     expect(await run('selection.down')).toEqual([]);
   });
 
@@ -671,7 +906,9 @@ describe('task commands', () => {
     expect(deleted).toEqual([{ type: 'undoable', label: 'Deleted “Plan the quarterly offsite…” and 1 subtask' }]); // tasks.ts' own quote, before B-109
     await run('edit.undo');
     const completed = await run('task.toggleComplete', { subtasks: 'all' }, { selection: [parent] });
-    expect(completed.filter((e) => (e as { type: string }).type === 'undoable')).toEqual([{ type: 'undoable', label: 'Completed “Plan the quarterly offsite…” and 1 subtask' }]);
+    expect(completed.filter((e) => (e as { type: string }).type === 'undoable')).toEqual([
+      { type: 'undoable', label: 'Completed “Plan the quarterly offsite…” and 1 subtask' },
+    ]);
   });
 
   it('[CMD-23] delete removes the selected tasks and their subtasks in one step, and the toast says what went', async () => {
@@ -710,7 +947,10 @@ describe('task commands', () => {
     const b = await t.task({ title: 'B' });
     await t.task({ title: 'B1', parentId: b });
     await t.task({ title: 'A1', parentId: a }); // made after B1: by order_key alone it would sit beside it
-    const a1x = await t.task({ title: 'A1x', parentId: (await moveToTargets({ ...ctx, selection: [] })).tasks.find((r) => r.title === 'A1')!.id });
+    const a1x = await t.task({
+      title: 'A1x',
+      parentId: (await moveToTargets({ ...ctx, selection: [] })).tasks.find((r) => r.title === 'A1')!.id,
+    });
     const done = await t.task({ title: 'Done parent' });
     await run('task.toggleComplete', undefined, { selection: [done] });
     await t.task({ title: 'Under done', parentId: done }); // added under it since, as on another device
@@ -724,7 +964,11 @@ describe('task commands', () => {
     const x = await t.task({ title: 'x' });
     await t.task({ title: 'x’s subtask', parentId: x }); // [TREE-03] its own subtree: not a place to move it (R-178)
     // Made as the app makes a view (pattern G): an id the stand-in accepted wasn't one Evolu would.
-    const deadlines = await runOp(t, createView, { pinned: true, name: 'Deadlines ≤ 7 days', filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter });
+    const deadlines = await runOp(t, createView, {
+      pinned: true,
+      name: 'Deadlines ≤ 7 days',
+      filter: { field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } } as Filter,
+    });
     const done = await t.task({ title: 'Done already' });
     await run('task.toggleComplete', undefined, { selection: [done] });
     const deleted = await t.task({ title: 'Deleted' });
@@ -739,7 +983,9 @@ describe('task commands', () => {
     expect((await getTask(t.ctx, await t.schema(), x))!.parent_id).toBe(project);
     await run('task.moveTo', { view: builtinViewId(t.ctx, 'today') }, { selection: [x] });
     expect((await getTask(t.ctx, await t.schema(), x))!.do_date).toBe(FIXTURE_TODAY);
-    await expect(run('task.moveTo', { view: deadlines }, { selection: [x] })).rejects.toThrow(/can’t be moved to “Deadlines ≤ 7 days”/);
+    await expect(run('task.moveTo', { view: deadlines }, { selection: [x] })).rejects.toThrow(
+      /can’t be moved to “Deadlines ≤ 7 days”/,
+    );
   });
 });
 
@@ -749,12 +995,16 @@ describe('view commands', () => {
     const created = events.find((e) => e.type === 'created') as { kind: string; id: string };
     expect(created.kind).toBe('view'); // R-140: the event says what was made
     expect((await getView(t.ctx, created.id)).pinned).toBe(true);
-    const unpinned = (await run('view.save', { view: { name: 'Later', filter: { all: [] }, pinned: false } })).find((e) => e.type === 'created') as { id: string };
+    const unpinned = (await run('view.save', { view: { name: 'Later', filter: { all: [] }, pinned: false } })).find(
+      (e) => e.type === 'created',
+    ) as { id: string };
     expect((await getView(t.ctx, unpinned.id)).pinned).toBe(false); // the new view's editor switched it off
     const task = await t.task({ title: 'Garden' });
     const pinned = await runOp(t, pinTaskAsView, { taskId: task, groupId: null });
     expect((await getView(t.ctx, pinned)).pinned).toBe(true);
-    const viaCommand = (await run('task.pinAsView', { groupId: null }, { selection: [task] })).find((e) => e.type === 'created');
+    const viaCommand = (await run('task.pinAsView', { groupId: null }, { selection: [task] })).find(
+      (e) => e.type === 'created',
+    );
     expect(viaCommand).toMatchObject({ kind: 'view' }); // R-140
   });
 
@@ -764,7 +1014,9 @@ describe('view commands', () => {
     expect(made).toMatchObject({ kind: 'group' });
     const groupId = (made as { id: string }).id;
     expect((await loadSidebarGroups(t.ctx)).map((g) => [g.id, g.name])).toEqual([[groupId, 'Home']]);
-    const pinned = (await run('task.pinAsView', { groupId }, { selection: [task] })).find((e) => e.type === 'created') as { id: string };
+    const pinned = (await run('task.pinAsView', { groupId }, { selection: [task] })).find(
+      (e) => e.type === 'created',
+    ) as { id: string };
     expect((await getView(t.ctx, pinned.id)).sidebar_group_id).toBe(groupId);
     await run('edit.undo');
     expect((await loadViews(t.ctx)).some((v) => v.id === pinned.id)).toBe(false);
@@ -781,9 +1033,13 @@ describe('view commands', () => {
     const ids = async (v: View) => registry.available({ ...ctx, view: v }).map((c) => c.id);
     expect(await ids(await view('today'))).toContain('view.reset');
     expect(await ids(await getView(t.ctx, later))).not.toContain('view.reset');
-    await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: later }))).rejects.toThrow('This view was made by a newer version, which can reset it.');
+    await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: later }))).rejects.toThrow(
+      'This view was made by a newer version, which can reset it.',
+    );
     const yours = await runOp(t, createView, { name: 'Yours', filter: { all: [] }, pinned: true });
-    await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: yours }))).rejects.toThrow('Only built-in views can be reset to their defaults.');
+    await expect(inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: yours }))).rejects.toThrow(
+      'Only built-in views can be reset to their defaults.',
+    );
   });
 
   it('[UI-04] [VIEW-18] ADR 212’s amendment, point 11: Group by… opens its menu; a choice regroups the view at once, a step named with the view; Undo; a grouping not allowed is refused', async () => {
@@ -807,14 +1063,18 @@ describe('view commands', () => {
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(true);
     await run('view.groupBy', { group_by: null }, await on()); // None, ticked as it reads, repairs it
     expect(viewNeedsRepair(await t.schema(), await getView(t.ctx, id))).toBe(false);
-    await expect(run('view.groupBy', { group_by: { by: 'field', field: asPropKey('title') } }, await on())).rejects.toThrow('Views can be grouped by top-level task, do date, due date, deadline or a choice property.');
+    await expect(
+      run('view.groupBy', { group_by: { by: 'field', field: asPropKey('title') } }, await on()),
+    ).rejects.toThrow('Views can be grouped by top-level task, do date, due date, deadline or a choice property.');
   });
 
   it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view, undoably', async () => {
     const task = await t.task({ title: 'Garden' });
     const id = await runOp(t, pinTaskAsView, { taskId: task, groupId: null });
     const ids = async (v: View) => registry.available({ ...ctx, view: v }).map((c) => c.id);
-    expect(await ids(await getView(t.ctx, id))).toEqual(expect.arrayContaining(['view.unpin', 'view.delete', 'view.edit']));
+    expect(await ids(await getView(t.ctx, id))).toEqual(
+      expect.arrayContaining(['view.unpin', 'view.delete', 'view.edit']),
+    );
     expect(await ids(await getView(t.ctx, id))).not.toContain('view.pin');
     await run('view.unpin', undefined, { view: await getView(t.ctx, id) });
     expect((await getView(t.ctx, id)).pinned).toBe(false);
@@ -829,7 +1089,9 @@ describe('view commands', () => {
   it('[VIEW-02] built-in views can be unpinned and deleted, with Undo; Restore brings them back as first made', async () => {
     const ids = async (v: View) => registry.available({ ...ctx, view: v }).map((c) => c.id);
     const today = await view('today');
-    expect(await ids(today)).toEqual(expect.arrayContaining(['view.edit', 'view.reset', 'view.unpin', 'view.delete', 'view.restoreBuiltins']));
+    expect(await ids(today)).toEqual(
+      expect.arrayContaining(['view.edit', 'view.reset', 'view.unpin', 'view.delete', 'view.restoreBuiltins']),
+    );
     await run('view.unpin', undefined, { view: today });
     expect((await view('today')).pinned).toBe(false);
     await run('view.pin', undefined, { view: await view('today') });
@@ -897,7 +1159,15 @@ describe('undo and redo', () => {
     await run('task.setDoDate', { date: '2026-09-28' }, { selection: [a] }); // the step below
     await run('task.rename', { title: 'second' }, { selection: [a] });
     const shown = ctx.undo.version; // a toast for "second"
-    const failing = { ...t.ctx, storage: { ...t.storage, mutate: async () => { throw new Error('disk full'); } } };
+    const failing = {
+      ...t.ctx,
+      storage: {
+        ...t.storage,
+        mutate: async () => {
+          throw new Error('disk full');
+        },
+      },
+    };
     await expect(run('edit.undo', { version: shown }, { core: failing })).rejects.toThrow('disk full');
     await run('edit.undo', { version: shown }); // the toast's Undo, pressed again
     expect((await readTask(t, a)).do_date).toBe('2026-09-28');
@@ -941,13 +1211,14 @@ describe('undo and redo', () => {
     expect(ctx.undo.canRedo).toBe(false);
     expect(registry.available(ctx).map((c) => c.id)).not.toContain('edit.redo');
   });
-
 });
-
 
 describe('a surface’s list of commands (B-36)', () => {
   it('[UI-57] offeredOf keeps the commands the registry offers, in the surface’s order, whatever order they are offered in', () => {
-    expect(offeredOf(['view.delete', 'view.unpin', 'view.edit'], ['view.edit', 'view.reset', 'view.unpin'])).toEqual(['view.edit', 'view.unpin']);
+    expect(offeredOf(['view.delete', 'view.unpin', 'view.edit'], ['view.edit', 'view.reset', 'view.unpin'])).toEqual([
+      'view.edit',
+      'view.unpin',
+    ]);
     expect(offeredOf([], ['view.edit'])).toEqual([]);
   });
 });
@@ -960,16 +1231,22 @@ describe('[CMD-56] R-321: a command on a selection holding a task deleted meanwh
       () => run('task.toggleComplete', undefined, { selection: [a, b] }),
       () => run('task.setTags', { add: ['work'] } as never, { selection: [a, b] }),
       () => run('task.moveTo', { view: builtinViewId(t.ctx, 'someday') }, { selection: [a, b] }),
-    ]) await expect(attempt()).rejects.toThrow('That task doesn’t exist.');
-    expect([(await readTask(t, a)).status, (await readTask(t, a)).tags, (await readTask(t, a)).someday]).toEqual(['open', [], false]);
+    ])
+      await expect(attempt()).rejects.toThrow('That task doesn’t exist.');
+    expect([(await readTask(t, a)).status, (await readTask(t, a)).tags, (await readTask(t, a)).someday]).toEqual([
+      'open',
+      [],
+      false,
+    ]);
   });
 
   it('[CMD-56] Reopen on a done task and one deleted meanwhile changes nothing and says so (review F1 of 28744da: it reopened the done one)', async () => {
     const [a, b] = [await t.task({ title: 'Plan trip' }), await t.task({ title: 'Call mum' })];
     await run('task.toggleComplete', undefined, { selection: [a] });
     await writtenElsewhere(t, 'task', b, { isDeleted: 1, deleted_at: '2026-09-27T10:00:00.000Z' });
-    await expect(run('task.toggleComplete', undefined, { selection: [a, b] })).rejects.toThrow('That task doesn’t exist.');
+    await expect(run('task.toggleComplete', undefined, { selection: [a, b] })).rejects.toThrow(
+      'That task doesn’t exist.',
+    );
     expect((await readTask(t, a)).status).toBe('done');
   });
 });
-

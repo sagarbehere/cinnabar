@@ -3,7 +3,17 @@
 import type { IconName, ViewTone } from '@cinnabar/ui/logic';
 
 /** The icons a stored view may name: the built-in views' and "Pin as view"'s `project` ([VIEW-05]). */
-const VIEW_ICONS: readonly IconName[] = ['inbox', 'star', 'calendar', 'layers', 'archive', 'check', 'list', 'project', 'filter'];
+const VIEW_ICONS: readonly IconName[] = [
+  'inbox',
+  'star',
+  'calendar',
+  'layers',
+  'archive',
+  'check',
+  'list',
+  'project',
+  'filter',
+];
 
 /** A view's icon from its stored name; a name the app doesn't draw (or none) shows the filter icon. */
 export const viewIcon = (stored: string | null): IconName => VIEW_ICONS.find((i) => i === stored) ?? 'filter';

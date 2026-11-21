@@ -8,94 +8,97 @@
 /// [SYNC-21] ADR 140: the Mac's Keychain item through `keyring`, macOS's default accessibility.
 #[cfg(target_os = "macos")]
 mod keychain_macos {
-  fn entry(service: &str, account: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(service, account).map_err(|e| e.to_string())
-  }
-
-  pub fn read(service: &str, account: &str) -> Result<Option<String>, String> {
-    match entry(service, account)?.get_password() {
-      Ok(phrase) => Ok(Some(phrase)),
-      Err(keyring::Error::NoEntry) => Ok(None),
-      Err(e) => Err(e.to_string()),
+    fn entry(service: &str, account: &str) -> Result<keyring::Entry, String> {
+        keyring::Entry::new(service, account).map_err(|e| e.to_string())
     }
-  }
 
-  pub fn keep(service: &str, account: &str, phrase: &str) -> Result<(), String> {
-    entry(service, account)?.set_password(phrase).map_err(|e| e.to_string())
-  }
-
-  pub fn forget(service: &str, account: &str) -> Result<(), String> {
-    match entry(service, account)?.delete_credential() {
-      Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-      Err(e) => Err(e.to_string()),
+    pub fn read(service: &str, account: &str) -> Result<Option<String>, String> {
+        match entry(service, account)?.get_password() {
+            Ok(phrase) => Ok(Some(phrase)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(e) => Err(e.to_string()),
+        }
     }
-  }
+
+    pub fn keep(service: &str, account: &str, phrase: &str) -> Result<(), String> {
+        entry(service, account)?.set_password(phrase).map_err(|e| e.to_string())
+    }
+
+    pub fn forget(service: &str, account: &str) -> Result<(), String> {
+        match entry(service, account)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
 }
 
 #[cfg(target_os = "ios")]
-mod keychain_ios;
-#[cfg(target_os = "ios")]
 mod background;
+#[cfg(target_os = "ios")]
+mod keychain_ios;
 
 #[cfg(apple)]
 mod shell_files;
 #[cfg(apple)]
 mod phrase {
-  #[cfg(target_os = "ios")]
-  use crate::keychain_ios as keychain;
-  #[cfg(target_os = "macos")]
-  use crate::keychain_macos as keychain;
+    #[cfg(target_os = "ios")]
+    use crate::keychain_ios as keychain;
+    #[cfg(target_os = "macos")]
+    use crate::keychain_macos as keychain;
 
-  /// The Keychain item: the app's bundle identifier as its service, and one name per origin of the webview,
-  /// since each origin has its own database (the built app's `tauri://localhost`, `tauri dev`'s server).
-  fn item(app: &tauri::AppHandle, origin: &str) -> (String, String) {
-    (app.config().identifier.clone(), format!("recovery-phrase {origin}"))
-  }
+    /// The Keychain item: the app's bundle identifier as its service, and one name per origin of the webview,
+    /// since each origin has its own database (the built app's `tauri://localhost`, `tauri dev`'s server).
+    fn item(app: &tauri::AppHandle, origin: &str) -> (String, String) {
+        (app.config().identifier.clone(), format!("recovery-phrase {origin}"))
+    }
 
-  /// The kept phrase, or none when the Keychain holds none; any other failure (access denied) is an error, never none.
-  #[tauri::command]
-  pub fn read_phrase(app: tauri::AppHandle, origin: String) -> Result<Option<String>, String> {
-    let (service, account) = item(&app, &origin);
-    keychain::read(&service, &account)
-  }
+    /// The kept phrase, or none when the Keychain holds none; any other failure (access denied) is an error, never none.
+    #[tauri::command]
+    pub fn read_phrase(app: tauri::AppHandle, origin: String) -> Result<Option<String>, String> {
+        let (service, account) = item(&app, &origin);
+        keychain::read(&service, &account)
+    }
 
-  #[tauri::command]
-  pub fn keep_phrase(app: tauri::AppHandle, origin: String, phrase: String) -> Result<(), String> {
-    let (service, account) = item(&app, &origin);
-    keychain::keep(&service, &account, &phrase)
-  }
+    #[tauri::command]
+    pub fn keep_phrase(app: tauri::AppHandle, origin: String, phrase: String) -> Result<(), String> {
+        let (service, account) = item(&app, &origin);
+        keychain::keep(&service, &account, &phrase)
+    }
 
-  /// [SYNC-21] ADR 209: a removed install's phrase forgotten, so this install starts as a first launch; none is fine.
-  #[tauri::command]
-  pub fn forget_phrase(app: tauri::AppHandle, origin: String) -> Result<(), String> {
-    let (service, account) = item(&app, &origin);
-    keychain::forget(&service, &account)
-  }
+    /// [SYNC-21] ADR 209: a removed install's phrase forgotten, so this install starts as a first launch; none is fine.
+    #[tauri::command]
+    pub fn forget_phrase(app: tauri::AppHandle, origin: String) -> Result<(), String> {
+        let (service, account) = item(&app, &origin);
+        keychain::forget(&service, &account)
+    }
 
-  /// [UI-111] ADR 211: the shell's mark, one file per origin in the app's data folder, outside the web view's storage:
-  /// iOS removes it with the app, never when it clears web data. Its text is core's (`shellMarkText`); the shell only keeps it.
-  fn mark_file(app: &tauri::AppHandle, origin: &str) -> Result<std::path::PathBuf, String> {
-    let name: String = origin.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
-    crate::shell_files::file(app, &format!("account-marks/{name}"))
-  }
+    /// [UI-111] ADR 211: the shell's mark, one file per origin in the app's data folder, outside the web view's storage:
+    /// iOS removes it with the app, never when it clears web data. Its text is core's (`shellMarkText`); the shell only keeps it.
+    fn mark_file(app: &tauri::AppHandle, origin: &str) -> Result<std::path::PathBuf, String> {
+        let name: String = origin
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+            .collect();
+        crate::shell_files::file(app, &format!("account-marks/{name}"))
+    }
 
-  /// The mark's text, or none when there is no mark; any other failure is an error, never none.
-  #[tauri::command]
-  pub fn read_mark(app: tauri::AppHandle, origin: String) -> Result<Option<String>, String> {
-    crate::shell_files::read_or_none(&mark_file(&app, &origin)?)
-  }
+    /// The mark's text, or none when there is no mark; any other failure is an error, never none.
+    #[tauri::command]
+    pub fn read_mark(app: tauri::AppHandle, origin: String) -> Result<Option<String>, String> {
+        crate::shell_files::read_or_none(&mark_file(&app, &origin)?)
+    }
 
-  /// Written whole or not at all.
-  #[tauri::command]
-  pub fn keep_mark(app: tauri::AppHandle, origin: String, text: String) -> Result<(), String> {
-    crate::shell_files::write_whole(&mark_file(&app, &origin)?, &text)
-  }
+    /// Written whole or not at all.
+    #[tauri::command]
+    pub fn keep_mark(app: tauri::AppHandle, origin: String, text: String) -> Result<(), String> {
+        crate::shell_files::write_whole(&mark_file(&app, &origin)?, &text)
+    }
 
-  /// Removed with the phrase it marks; none is fine.
-  #[tauri::command]
-  pub fn forget_mark(app: tauri::AppHandle, origin: String) -> Result<(), String> {
-    crate::shell_files::remove_or_none(&mark_file(&app, &origin)?)
-  }
+    /// Removed with the phrase it marks; none is fine.
+    #[tauri::command]
+    pub fn forget_mark(app: tauri::AppHandle, origin: String) -> Result<(), String> {
+        crate::shell_files::remove_or_none(&mark_file(&app, &origin)?)
+    }
 }
 
 /// [UI-91] The export, in the Mac app: macOS's Save dialog, the file's name filled in and Downloads at first; the file
@@ -104,27 +107,33 @@ mod phrase {
 #[cfg(target_os = "macos")]
 #[tauri::command]
 async fn save_export(app: tauri::AppHandle, name: String, text: String) -> Result<bool, String> {
-  use tauri::Manager;
-  use tauri_plugin_dialog::DialogExt;
-  let mut dialog = app.dialog().file().set_file_name(&name).add_filter("JSON", &["json"]);
-  if let Ok(downloads) = app.path().download_dir() {
-    dialog = dialog.set_directory(downloads); // where a browser would have put it; none known, macOS's own choice
-  }
-  let Some(chosen) = dialog.blocking_save_file() else { return Ok(false) };
-  let path = chosen.into_path().map_err(|e| e.to_string())?;
-  std::fs::write(&path, text).map_err(|e| e.to_string())?;
-  Ok(true)
+    use tauri::Manager;
+    use tauri_plugin_dialog::DialogExt;
+    let mut dialog = app.dialog().file().set_file_name(&name).add_filter("JSON", &["json"]);
+    if let Ok(downloads) = app.path().download_dir() {
+        dialog = dialog.set_directory(downloads); // where a browser would have put it; none known, macOS's own choice
+    }
+    let Some(chosen) = dialog.blocking_save_file() else {
+        return Ok(false);
+    };
+    let path = chosen.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(&path, text).map_err(|e| e.to_string())?;
+    Ok(true)
 }
 
 /// [UI-106] System Settings' Notifications pane, where a refusal is changed: its fixed address, opened by macOS's `open`.
 #[cfg(target_os = "macos")]
 #[tauri::command]
 fn open_notification_settings() -> Result<(), String> {
-  let status = std::process::Command::new("open")
-    .arg("x-apple.systempreferences:com.apple.Notifications-Settings.extension")
-    .status()
-    .map_err(|e| e.to_string())?;
-  if status.success() { Ok(()) } else { Err(format!("open exited with {status}")) }
+    let status = std::process::Command::new("open")
+        .arg("x-apple.systempreferences:com.apple.Notifications-Settings.extension")
+        .status()
+        .map_err(|e| e.to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("open exited with {status}"))
+    }
 }
 
 /// [UI-106] iOS: the app's page in Settings, whose first row is its notifications (D164: the notifications page itself,
@@ -132,16 +141,18 @@ fn open_notification_settings() -> Result<(), String> {
 #[cfg(target_os = "ios")]
 #[tauri::command]
 fn open_notification_settings(app: tauri::AppHandle) -> Result<(), String> {
-  use objc2_foundation::{NSDictionary, NSURL};
-  use objc2_ui_kit::{UIApplication, UIApplicationOpenSettingsURLString};
-  app
-    .run_on_main_thread(|| {
-      let main = objc2::MainThreadMarker::new().expect("run_on_main_thread runs on the main thread");
-      // SAFETY: a constant UIKit defines from iOS 8; the URL is UIKit's own, so it parses.
-      let url = NSURL::URLWithString(unsafe { UIApplicationOpenSettingsURLString }).expect("UIKit's settings URL parses");
-      // SAFETY: called on the main thread, with no options and no completion handler. Whether iOS opened it isn't
-      // observed: UIKit's own settings URL always opens, and the person sees the result (review F2 of 8f5dc39).
-      unsafe { UIApplication::sharedApplication(main).openURL_options_completionHandler(&url, &NSDictionary::new(), None) };
+    use objc2_foundation::{NSDictionary, NSURL};
+    use objc2_ui_kit::{UIApplication, UIApplicationOpenSettingsURLString};
+    app.run_on_main_thread(|| {
+        let main = objc2::MainThreadMarker::new().expect("run_on_main_thread runs on the main thread");
+        // SAFETY: a constant UIKit defines from iOS 8; the URL is UIKit's own, so it parses.
+        let url =
+            NSURL::URLWithString(unsafe { UIApplicationOpenSettingsURLString }).expect("UIKit's settings URL parses");
+        // SAFETY: called on the main thread, with no options and no completion handler. Whether iOS opened it isn't
+        // observed: UIKit's own settings URL always opens, and the person sees the result (review F2 of 8f5dc39).
+        unsafe {
+            UIApplication::sharedApplication(main).openURL_options_completionHandler(&url, &NSDictionary::new(), None)
+        };
     })
     .map_err(|e| e.to_string())
 }
@@ -150,15 +161,17 @@ fn open_notification_settings(app: tauri::AppHandle) -> Result<(), String> {
 /// installed web app's does, going back from a view to the views screen.
 #[cfg(target_os = "ios")]
 fn back_swipe(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-  use tauri::Manager;
-  let window = app.get_webview_window("main").ok_or("the app's one window, `main`, exists at setup")?;
-  window.with_webview(|webview| {
-    // SAFETY: on iOS, `inner` is the window's WKWebView (objc2-web-kit binds it only on macOS, so the message is sent by
-    // name), alive while the closure runs, which Tauri calls on the main thread; the setter takes a BOOL and returns nothing.
-    let view = unsafe { &*webview.inner().cast::<objc2::runtime::AnyObject>() };
-    let _: () = unsafe { objc2::msg_send![view, setAllowsBackForwardNavigationGestures: true] };
-  })?;
-  Ok(())
+    use tauri::Manager;
+    let window = app
+        .get_webview_window("main")
+        .ok_or("the app's one window, `main`, exists at setup")?;
+    window.with_webview(|webview| {
+        // SAFETY: on iOS, `inner` is the window's WKWebView (objc2-web-kit binds it only on macOS, so the message is sent by
+        // name), alive while the closure runs, which Tauri calls on the main thread; the setter takes a BOOL and returns nothing.
+        let view = unsafe { &*webview.inner().cast::<objc2::runtime::AnyObject>() };
+        let _: () = unsafe { objc2::msg_send![view, setAllowsBackForwardNavigationGestures: true] };
+    })?;
+    Ok(())
 }
 
 /// R-443 ADR 207 decision 2: what this build of the shell offers, so the web code never believes in a command or a
@@ -167,42 +180,62 @@ fn back_swipe(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ShellOffers {
-  os: &'static str,
-  phrase_store: bool,
-  notifier: bool,
-  /// [UI-108] ADR 208: iOS's background wakes (`background.rs`).
-  wakes: bool,
+    os: &'static str,
+    phrase_store: bool,
+    notifier: bool,
+    /// [UI-108] ADR 208: iOS's background wakes (`background.rs`).
+    wakes: bool,
 }
 
 #[tauri::command]
 fn shell_offers() -> ShellOffers {
-  ShellOffers { os: std::env::consts::OS, phrase_store: cfg!(apple), notifier: cfg!(apple), wakes: cfg!(target_os = "ios") }
+    ShellOffers {
+        os: std::env::consts::OS,
+        phrase_store: cfg!(apple),
+        notifier: cfg!(apple),
+        wakes: cfg!(target_os = "ios"),
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  let builder = tauri::Builder::default();
-  #[cfg(target_os = "ios")]
-  let builder = builder.setup(|app| {
-    back_swipe(app)?;
-    background::register(app) // [UI-108] ADR 208: inside `didFinishLaunching`, as iOS requires
-  });
-  #[cfg(apple)]
-  let builder = builder.plugin(tauri_plugin_notifications::init());
-  #[cfg(target_os = "macos")]
-  let builder = builder.plugin(tauri_plugin_dialog::init());
-  // R-494: one list, the commands both OSes take named once, each OS's own marked inside it.
-  #[cfg(apple)]
-  let builder = builder.invoke_handler(tauri::generate_handler![
-    shell_offers, phrase::read_phrase, phrase::keep_phrase, phrase::forget_phrase, phrase::read_mark, phrase::keep_mark, phrase::forget_mark, open_notification_settings,
-    #[cfg(target_os = "macos")] save_export,
-    #[cfg(target_os = "ios")] background::ask_wake,
-    #[cfg(target_os = "ios")] background::take_wake,
-    #[cfg(target_os = "ios")] background::wake_done,
-    #[cfg(target_os = "ios")] background::log_wake,
-    #[cfg(target_os = "ios")] background::read_wake_log,
-  ]);
-  #[cfg(not(apple))]
-  let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);
-  builder.run(tauri::generate_context!()).expect("error while running the app");
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "ios")]
+    let builder = builder.setup(|app| {
+        back_swipe(app)?;
+        background::register(app) // [UI-108] ADR 208: inside `didFinishLaunching`, as iOS requires
+    });
+    #[cfg(apple)]
+    let builder = builder.plugin(tauri_plugin_notifications::init());
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(tauri_plugin_dialog::init());
+    // R-494: one list, the commands both OSes take named once, each OS's own marked inside it.
+    #[cfg(apple)]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        shell_offers,
+        phrase::read_phrase,
+        phrase::keep_phrase,
+        phrase::forget_phrase,
+        phrase::read_mark,
+        phrase::keep_mark,
+        phrase::forget_mark,
+        open_notification_settings,
+        #[cfg(target_os = "macos")]
+        save_export,
+        #[cfg(target_os = "ios")]
+        background::ask_wake,
+        #[cfg(target_os = "ios")]
+        background::take_wake,
+        #[cfg(target_os = "ios")]
+        background::wake_done,
+        #[cfg(target_os = "ios")]
+        background::log_wake,
+        #[cfg(target_os = "ios")]
+        background::read_wake_log,
+    ]);
+    #[cfg(not(apple))]
+    let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);
+    builder
+        .run(tauri::generate_context!())
+        .expect("error while running the app");
 }

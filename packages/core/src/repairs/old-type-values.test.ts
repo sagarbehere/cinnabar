@@ -13,14 +13,23 @@ import { readTask, storedRows, testCore, type TestCore, runOp } from '../testing
 type Type = PropertyDef['type'];
 
 /** A property `f` of type `from` with options A and B (or `labels`), a task, the type changed to `to`, then `late` written with the old schema (none: the type change alone). */
-async function race(from: Type, to: Type, late: ((opt: (label: string) => string) => unknown) | null, before?: (opt: (label: string) => string) => unknown, labels = ['A', 'B']) {
+async function race(
+  from: Type,
+  to: Type,
+  late: ((opt: (label: string) => string) => unknown) | null,
+  before?: (opt: (label: string) => string) => unknown,
+  labels = ['A', 'B'],
+) {
   const t = await testCore();
   await runOp(t, createProperty, { key: 'f', name: 'F', type: from, options: labels.map((label) => ({ label })) });
   const old = await t.schema();
   const p = old.properties[0]!;
   const opt = (label: string) => p.options.find((o) => o.label === label)!.id;
   const task = await t.task({ title: 'Plan trip', ...(before ? { props: { f: before(opt) } } : {}) });
-  await inTx(t.ctx, async (tx) => void (await changePropertyType(tx, t.ctx, old, { id: p.id, type: to, convert: true })));
+  await inTx(
+    t.ctx,
+    async (tx) => void (await changePropertyType(tx, t.ctx, old, { id: p.id, type: to, convert: true })),
+  );
   if (late) await inTx(t.ctx, (tx) => setPropertyTx(tx, t.ctx, old, task, 'f', late(opt)));
   return { t, task, p, opt };
 }
@@ -30,7 +39,8 @@ const aside = async (t: TestCore, task: string, property: string) => {
   const [row] = await storedRows(t, 'task_prop', { task_id: task, property_id: property });
   return row?.orphaned == null ? null : (JSON.parse(String(row.orphaned)) as unknown);
 };
-const liveRows = async (t: TestCore, task: string) => (await storedRows(t, 'task_option', { task_id: task })).filter((r) => r.isDeleted !== 1).map((r) => r.option_id);
+const liveRows = async (t: TestCore, task: string) =>
+  (await storedRows(t, 'task_option', { task_id: task })).filter((r) => r.isDeleted !== 1).map((r) => r.option_id);
 
 describe('a value of an old type is finished as the type change would have finished it ([DATA-41])', () => {
   it('[DATA-41] select → multi-select: a late option becomes a list of one, in rows', async () => {
@@ -42,14 +52,24 @@ describe('a value of an old type is finished as the type change would have finis
   });
 
   it('[DATA-41] select → multi-select: a late option replaces the rows the type change made from the earlier one', async () => {
-    const { t, task, opt } = await race('select', 'multi_select', (o) => o('A'), (o) => o('B'));
+    const { t, task, opt } = await race(
+      'select',
+      'multi_select',
+      (o) => o('A'),
+      (o) => o('B'),
+    );
     expect(await shown(t, task)).toEqual([opt('B')]); // the rows hide the late value until the repair
     await maintenance(t.ctx);
     expect(await shown(t, task)).toEqual([opt('A')]);
   });
 
   it('[DATA-41] [PROP-10] a late value set aside replaces what the type change set aside: it had replaced that value too', async () => {
-    const { t, task, p } = await race('text', 'number', () => 'abc', () => 'twelve');
+    const { t, task, p } = await race(
+      'text',
+      'number',
+      () => 'abc',
+      () => 'twelve',
+    );
     expect(await aside(t, task, p.id)).toBe('twelve'); // the type change's
     await maintenance(t.ctx);
     expect(await aside(t, task, p.id)).toBe('abc');
@@ -74,8 +94,13 @@ describe('a value of an old type is finished as the type change would have finis
     const tiny = await race('number', 'text', () => 1e-7); // written out, as a type change writes it (R-130)
     const flag = await race('boolean', 'text', () => true);
     for (const r of [rows, option, number, tiny, flag]) await maintenance(r.t.ctx);
-    expect([await shown(rows.t, rows.task), await shown(option.t, option.task), await shown(number.t, number.task), await shown(tiny.t, tiny.task), await shown(flag.t, flag.task)])
-      .toEqual(['A, B', 'B', '5', '0.0000001', 'yes']);
+    expect([
+      await shown(rows.t, rows.task),
+      await shown(option.t, option.task),
+      await shown(number.t, number.task),
+      await shown(tiny.t, tiny.task),
+      await shown(flag.t, flag.task),
+    ]).toEqual(['A, B', 'B', '5', '0.0000001', 'yes']);
     expect(await liveRows(rows.t, rows.task)).toEqual([]);
   });
 
@@ -89,7 +114,11 @@ describe('a value of an old type is finished as the type change would have finis
   });
 
   it('[DATA-41] [PROP-10] text that doesn’t read as the new type is set aside, never shown as it', async () => {
-    for (const [to, late] of [['number', 'abc'], ['date', 'next spring'], ['boolean', 'hello']] as const) {
+    for (const [to, late] of [
+      ['number', 'abc'],
+      ['date', 'next spring'],
+      ['boolean', 'hello'],
+    ] as const) {
       const r = await race('text', to, () => late);
       await maintenance(r.t.ctx);
       expect(await aside(r.t, r.task, r.p.id)).toBe(late);
@@ -102,7 +131,11 @@ describe('a value of an old type is finished as the type change would have finis
     const flag = await race('text', 'boolean', () => 'yes');
     const label = await race('text', 'select', () => 'B');
     for (const r of [number, flag, label]) await maintenance(r.t.ctx);
-    expect([await shown(number.t, number.task), await shown(flag.t, flag.task), await shown(label.t, label.task)]).toEqual([12, true, label.opt('B')]);
+    expect([
+      await shown(number.t, number.task),
+      await shown(flag.t, flag.task),
+      await shown(label.t, label.task),
+    ]).toEqual([12, true, label.opt('B')]);
   });
 
   it('[DATA-41] [DATA-12] a select value naming no option stays as it is (ADR 087 decision 5); so does a value that fits', async () => {

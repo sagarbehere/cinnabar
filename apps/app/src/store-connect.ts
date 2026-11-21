@@ -35,32 +35,42 @@ function uiFor(b: StoreSections): (t: Target) => UiActions {
     ...b.sel.panes.actions,
     openPalette: () => pickers.openPicker('palette', t),
     // [UI-74] the list on screen; a Settings list's move is returned, so the queue waits and reports an error
-    moveSelection: (delta, extend) => (state.screen === 'trash' ? screens.moveInTrash(delta) : state.screen === 'settings' ? settings.cursors[state.settings.section]?.(delta) : selection.moveSelection(delta, extend)),
+    moveSelection: (delta, extend) =>
+      state.screen === 'trash'
+        ? screens.moveInTrash(delta)
+        : state.screen === 'settings'
+          ? settings.cursors[state.settings.section]?.(delta)
+          : selection.moveSelection(delta, extend),
     // [CMD-24] [CMD-28] Esc: the innermost thing open, else the selection (escape.ts)
     closeDetail: () => closeInnermost(state, screens.closeScreen),
-    selectAll: selection.selectAll, startSelecting: selection.startSelecting, stopSelecting: selection.stopSelecting, // [CMD-24] [UI-85]
+    selectAll: selection.selectAll,
+    startSelecting: selection.startSelecting,
+    stopSelecting: selection.stopSelecting, // [CMD-24] [UI-85]
     openQuickFilter: b.pick.quick.open,
     ...b.sel.folding.foldActions(t), // ← →, [CMD-55]
     startRename: () => b.edit.rowEditor.startRename(t.selection[0] ?? null), // [UI-69]
     // P (priority) arrives with a fixed property: go straight to its values.
     openPicker: (kind, property) => pickers.openFor(kind, t, property),
-    jumpToPinnedView: (n) => editor.leaveEditor(async () => {
-      const v = b.list.jumps.sidebarViews.value.inOrder[n - 1]; // [CMD-45]
-      if (v) await selection.openView(v.id);
-    }),
+    jumpToPinnedView: (n) =>
+      editor.leaveEditor(async () => {
+        const v = b.list.jumps.sidebarViews.value.inOrder[n - 1]; // [CMD-45]
+        if (v) await selection.openView(v.id);
+      }),
     showShortcuts: () => editor.leaveEditor(() => screens.openHelp('keys')), // [UI-60]
     openHelp: (page) => editor.leaveEditor(() => screens.openHelp(page)),
     openTrash: () => editor.leaveEditor(screens.openTrash),
     promptNewTask: (kind) => b.edit.entry.startEntry(kind, t.selection),
     ...editor.ui,
     pickSidebarGroup: () => pickers.openPicker('pin-group', t),
-    showTag: b.pick.quick.showTag, openTask: selection.openTask, // [UI-66] [UI-103]
+    showTag: b.pick.quick.showTag,
+    openTask: selection.openTask, // [UI-66] [UI-103]
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
     ...sync.ui, // [UI-23]
     ...erase.ui, // [UI-93]
     ...settings.ui, // [UI-22] [UI-94]
-    showViews: b.menu.phone.showViews, back: b.menu.phone.goBack, // [UI-83] [UI-87]
+    showViews: b.menu.phone.showViews,
+    back: b.menu.phone.goBack, // [UI-83] [UI-87]
   });
 }
 
@@ -69,11 +79,23 @@ export function connectAbove(o: AppOptions, b: StoreSections): void {
   const { state, core } = b.f;
   const { settings, sync, erase } = b.set;
   const { keeping, reminders, updates } = b.dev;
-  const device = deviceActions(o, { label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)), sync: sync.device, erase: erase.device, keep: keeping.ask, notify: reminders, updates: updates.device });
+  const device = deviceActions(o, {
+    label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
+    sync: sync.device,
+    erase: erase.device,
+    keep: keeping.ask,
+    notify: reminders,
+    updates: updates.device,
+  });
   // [UI-74] ↑ ↓ reach a Settings list; [UI-87] on the phone only on the list's own screen (review F3 of 8e79ece)
   b.cmd.connect({
-    ui: uiFor(b), device, propertyCreated: settings.propertyCreated,
-    settingsList: () => settings.cursors[state.settings.section] !== undefined && (!state.phone || state.settings.phoneScreen === 'section'),
-    quickFocus: b.pick.quick.focusRequests, followCreated: b.edit.entry.followCreated,
+    ui: uiFor(b),
+    device,
+    propertyCreated: settings.propertyCreated,
+    settingsList: () =>
+      settings.cursors[state.settings.section] !== undefined &&
+      (!state.phone || state.settings.phoneScreen === 'section'),
+    quickFocus: b.pick.quick.focusRequests,
+    followCreated: b.edit.entry.followCreated,
   });
 }

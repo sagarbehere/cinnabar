@@ -7,7 +7,31 @@ export class Refused extends Error {}
 
 export type Lexeme = { kind: 'num' | 'str' | 'name' | 'param' | 'op'; text: string; quoted?: boolean; value?: string };
 
-const OPERATORS = ['||', '<<', '>>', '<=', '>=', '==', '!=', '<>', '(', ')', ',', '.', '+', '-', '*', '/', '%', '&', '|', '~', '<', '>', '='];
+const OPERATORS = [
+  '||',
+  '<<',
+  '>>',
+  '<=',
+  '>=',
+  '==',
+  '!=',
+  '<>',
+  '(',
+  ')',
+  ',',
+  '.',
+  '+',
+  '-',
+  '*',
+  '/',
+  '%',
+  '&',
+  '|',
+  '~',
+  '<',
+  '>',
+  '=',
+];
 const NUMBER = /^(?:\d+(?:\.\d+)?|\.\d+)/;
 
 /** The other tokens' text, joined where they touch, as numbers and operators. */

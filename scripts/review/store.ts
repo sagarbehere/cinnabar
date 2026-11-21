@@ -31,7 +31,10 @@ export interface Range {
 }
 
 export function rangeHash(repo: string, r: Range): string {
-  const diff = git(['diff', '--binary', '--no-color', '--no-ext-diff', '--full-index', r.base, r.head], { cwd: repo, raw: true });
+  const diff = git(['diff', '--binary', '--no-color', '--no-ext-diff', '--full-index', r.base, r.head], {
+    cwd: repo,
+    raw: true,
+  });
   return createHash('sha256').update(diff).digest('hex');
 }
 

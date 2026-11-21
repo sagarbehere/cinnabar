@@ -4,7 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // macOS's notification centre as the plugin shows it from 0.5.0-rc.17: what it holds, by number, earlier runs' requests
 // too (B-157), and its answer about permission.
-const os = vi.hoisted(() => ({ held: new Map<number, { title: string; extra: unknown; at: Date }>(), refuses: new Set<number>(), granted: null as boolean | null, answer: 'granted', opened: [] as string[], clicked: null as null | ((n: { id: number; data?: Record<string, string> }) => void) }));
+const os = vi.hoisted(() => ({
+  held: new Map<number, { title: string; extra: unknown; at: Date }>(),
+  refuses: new Set<number>(),
+  granted: null as boolean | null,
+  answer: 'granted',
+  opened: [] as string[],
+  clicked: null as null | ((n: { id: number; data?: Record<string, string> }) => void),
+}));
 vi.mock('@choochmeque/tauri-plugin-notifications-api', () => ({
   isPermissionGranted: async () => os.granted,
   requestPermission: async () => os.answer,
@@ -15,7 +22,8 @@ vi.mock('@choochmeque/tauri-plugin-notifications-api', () => ({
     os.held.set(o.id, { title: o.title, extra: o.extra, at: o.schedule.at.date });
   },
   Schedule: { at: (date: Date) => ({ at: { date } }) },
-  onNotificationClicked: async (cb: (n: { id: number; data?: Record<string, string> }) => void) => void (os.clicked = cb),
+  onNotificationClicked: async (cb: (n: { id: number; data?: Record<string, string> }) => void) =>
+    void (os.clicked = cb),
 }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: async (command: string) => void os.opened.push(command) }));
 const { deviceNotifier } = await import('./tauri-notifier');
@@ -26,7 +34,12 @@ function tauriNotifier(localState: ReturnType<typeof createMemoryLocalState>) {
   return n;
 }
 
-const reminder = (title: string): Reminder => ({ at: '2026-11-17T08:00:00.000Z', title, body: 'Due at 09:00', opens: { kind: 'task', taskId: title, kinds: ['due'], occurrence: null } });
+const reminder = (title: string): Reminder => ({
+  at: '2026-11-17T08:00:00.000Z',
+  title,
+  body: 'Due at 09:00',
+  opens: { kind: 'task', taskId: title, kinds: ['due'], occurrence: null },
+});
 
 describe('[UI-108] the shell’s notifier (D147)', () => {
   it('[UI-107] none where the host offers none (a browser, or a shell built without the plugin)', () => {
@@ -54,9 +67,19 @@ describe('[UI-108] the shell’s notifier (D147)', () => {
   it('[UI-108] each reminder handed over at its instant, with its click’s data; the keys kept on this device say which each number is', async () => {
     const local = createMemoryLocalState();
     const n = tauriNotifier(local);
-    await n.schedule([{ id: 1, key: 'k1', reminder: reminder('A') }, { id: 2, key: 'k2', reminder: reminder('B') }]);
-    expect(os.held.get(1)).toEqual({ title: 'A', extra: { opens: JSON.stringify(reminder('A').opens) }, at: new Date('2026-11-17T08:00:00.000Z') });
-    expect(await n.held()).toEqual([{ id: 1, key: 'k1' }, { id: 2, key: 'k2' }]);
+    await n.schedule([
+      { id: 1, key: 'k1', reminder: reminder('A') },
+      { id: 2, key: 'k2', reminder: reminder('B') },
+    ]);
+    expect(os.held.get(1)).toEqual({
+      title: 'A',
+      extra: { opens: JSON.stringify(reminder('A').opens) },
+      at: new Date('2026-11-17T08:00:00.000Z'),
+    });
+    expect(await n.held()).toEqual([
+      { id: 1, key: 'k1' },
+      { id: 2, key: 'k2' },
+    ]);
     await n.cancel([1]);
     expect([await n.held(), await readLocal(local, REMINDER_KEYS)]).toEqual([[{ id: 2, key: 'k2' }], { 2: 'k2' }]);
   });
@@ -72,9 +95,15 @@ describe('[UI-108] the shell’s notifier (D147)', () => {
   it('[UI-108] what macOS holds is the truth: a number it no longer holds is gone, and one with no key kept reads as unwanted', async () => {
     const local = createMemoryLocalState();
     const n = tauriNotifier(local);
-    await n.schedule([{ id: 1, key: 'k1', reminder: reminder('A') }, { id: 2, key: 'k2', reminder: reminder('B') }]);
+    await n.schedule([
+      { id: 1, key: 'k1', reminder: reminder('A') },
+      { id: 2, key: 'k2', reminder: reminder('B') },
+    ]);
     os.held.delete(1); // delivered, or removed in Notification Centre
-    await updateLocal(local, REMINDER_KEYS, (kept) => ({ keep: Object.fromEntries(Object.entries(kept ?? {}).filter(([id]) => id !== '2')), answer: undefined })); // lost
+    await updateLocal(local, REMINDER_KEYS, (kept) => ({
+      keep: Object.fromEntries(Object.entries(kept ?? {}).filter(([id]) => id !== '2')),
+      answer: undefined,
+    })); // lost
     expect(await n.held()).toEqual([{ id: 2, key: '' }]);
   });
 
@@ -84,14 +113,23 @@ describe('[UI-108] the shell’s notifier (D147)', () => {
     const next = tauriNotifier(local); // the app quits and starts again
     expect(await next.held()).toEqual([1, 2, 3].map((id) => ({ id, key: `k${id}` })));
     await next.cancel([2, 3]);
-    expect([await next.held(), [...os.held.keys()], await readLocal(local, REMINDER_KEYS)]).toEqual([[{ id: 1, key: 'k1' }], [1], { 1: 'k1' }]);
+    expect([await next.held(), [...os.held.keys()], await readLocal(local, REMINDER_KEYS)]).toEqual([
+      [{ id: 1, key: 'k1' }],
+      [1],
+      { 1: 'k1' },
+    ]);
   });
 
   it('[UI-108] a reminder macOS refuses partway leaves those already handed over with their keys (R-462)', async () => {
     const local = createMemoryLocalState();
     const n = tauriNotifier(local);
     os.refuses.add(2);
-    await expect(n.schedule([{ id: 1, key: 'k1', reminder: reminder('A') }, { id: 2, key: 'k2', reminder: reminder('B') }])).rejects.toThrow('pastScheduledTime');
+    await expect(
+      n.schedule([
+        { id: 1, key: 'k1', reminder: reminder('A') },
+        { id: 2, key: 'k2', reminder: reminder('B') },
+      ]),
+    ).rejects.toThrow('pastScheduledTime');
     expect(await n.held()).toEqual([{ id: 1, key: 'k1' }]);
   });
 });

@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { parseFilter } from '@cinnabar/filter';
-import { addMockProperties, byPriorityView, commandContext, createTestCore, liveTasks, optionId, writtenElsewhere, type TestCore } from './testing';
+import {
+  addMockProperties,
+  byPriorityView,
+  commandContext,
+  createTestCore,
+  liveTasks,
+  optionId,
+  writtenElsewhere,
+  type TestCore,
+} from './testing';
 import type { QuickValues } from './quick-entry';
 import { newTaskPlace } from './new-task-in-view';
 import { passedDown } from './passed-down';
@@ -34,9 +43,20 @@ beforeEach(async () => {
 const priorityOf = async (id: string) => (await getTask(t.ctx, await t.schema(), id))?.priority ?? null;
 const ownPriority = async (id: string) => (await getTask(t.ctx, await t.schema(), id))?.priority__own ?? null;
 
-async function drop(ids: string[], targetId: string, placement: 'before' | 'after' | 'inside', group: string | undefined, view: View = byPriority) {
+async function drop(
+  ids: string[],
+  targetId: string,
+  placement: 'before' | 'after' | 'inside',
+  group: string | undefined,
+  view: View = byPriority,
+) {
   const { ctx } = commandContext(t, { view });
-  await registry.run('task.dropOnTask', ctx, { taskIds: ids, targetId, placement, ...(group === undefined ? {} : { group }) });
+  await registry.run('task.dropOnTask', ctx, {
+    taskIds: ids,
+    targetId,
+    placement,
+    ...(group === undefined ? {} : { group }),
+  });
   return ctx;
 }
 
@@ -120,10 +140,12 @@ describe('a drop into a choice property’s group', () => {
   it('[TREE-06] [DROP-11] B-165: a task dropped with a grandparent, the task between them not, reads what it will inherit through that task after the drop', async () => {
     const priority = s.properties.find((x) => x.key === 'priority')!;
     await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
-    for (const how of ['onGroup', 'onTask'] as const) { // a heading's drop and a drop among the group's rows (pattern J)
+    for (const how of ['onGroup', 'onTask'] as const) {
+      // a heading's drop and a drop among the group's rows (pattern J)
       const beside = await t.task({ title: `Beside ${how}` }); // the row a drop among the group's rows lands after
       const run = async (ids: string[], group: string) => {
-        if (how === 'onGroup') await registry.run('task.dropOnGroup', commandContext(t, { view: byPriority }).ctx, { taskIds: ids, group });
+        if (how === 'onGroup')
+          await registry.run('task.dropOnGroup', commandContext(t, { view: byPriority }).ctx, { taskIds: ids, group });
         else await drop(ids, beside, 'after', group);
       };
       // G with its own P1, M only inheriting it (not dropped), C only inheriting through M: onto P2, C keeps following M
@@ -146,7 +168,10 @@ describe('a drop into a choice property’s group', () => {
     const child = await t.task({ title: 'Child', parentId: parent, props: { priority: p('P1') } });
     const { ctx } = commandContext(t, { view: byPriority });
     await registry.run('task.dropOnGroup', ctx, { taskIds: [child], group: p('P3') });
-    expect([await priorityOf(child), (await getTask(t.ctx, await t.schema(), child))?.parent_id]).toEqual([p('P3'), parent]);
+    expect([await priorityOf(child), (await getTask(t.ctx, await t.schema(), child))?.parent_id]).toEqual([
+      p('P3'),
+      parent,
+    ]);
     expect(ctx.undo.nextUndo).toBe('priority → P3');
     const before = ctx.undo.version;
     await registry.run('task.dropOnGroup', ctx, { taskIds: [child], group: p('P3') }); // already there: no step at all
@@ -161,52 +186,89 @@ describe('a drop into a choice property’s group', () => {
     await writtenElsewhere(t, 'task', a, { parent_id: b }); // a loop the repair hasn't fixed yet
     const y = await t.task({ title: 'Y', parentId: a }); // in the loop's branch: it inherits nothing ([TREE-08])
     expect(await priorityOf(y)).toBeNull();
-    await registry.run('task.dropOnGroup', commandContext(t, { view: byPriority }).ctx, { taskIds: [y], group: p('P1') });
+    await registry.run('task.dropOnGroup', commandContext(t, { view: byPriority }).ctx, {
+      taskIds: [y],
+      group: p('P1'),
+    });
     expect([await priorityOf(y), await ownPriority(y)]).toEqual([p('P1'), p('P1')]);
   });
 
   it('[TREE-06] [DROP-11] [PROP-17] R-500: any drop, with or without ancestors, writes exactly the tasks that wouldn’t be in the group after the move, as tasks_v reads it', async () => {
     const options = ['P1', 'P2', 'P3'];
-    const tree = fc.array(fc.record({ parent: fc.nat(), own: fc.constantFrom(null, ...options) }), { minLength: 3, maxLength: 6 });
-    const drops = fc.record({ picks: fc.array(fc.nat(), { minLength: 1, maxLength: 4 }), target: fc.nat(), placement: fc.constantFrom('before', 'after', 'inside', 'heading'), group: fc.constantFrom('', ...options), inherited: fc.boolean() });
-    await fc.assert(fc.asyncProperty(tree, drops, async (nodes, d) => {
-      t = createTestCore();
-      await addMockProperties(t);
-      s = await t.schema();
-      const priority = s.properties.find((x) => x.key === 'priority')!;
-      if (d.inherited) await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
-      byPriority = await byPriorityView(t, s);
-      const ids: string[] = [];
-      const parentOf = new Map<string, string | null>();
-      for (const [i, n] of nodes.entries()) { // a parent among the tasks made before, or none
-        const parent = n.parent % (i + 1) === i ? null : ids[n.parent % (i + 1)]!;
-        ids.push(await t.task({ title: `T${i}`, ...(parent ? { parentId: parent } : {}), ...(n.own ? { props: { priority: p(n.own) } } : {}) }));
-        parentOf.set(ids[i]!, parent);
-      }
-      const picked = [...new Set(d.picks.map((i) => ids[i % ids.length]!))];
-      const below = (id: string, top: string): boolean => id === top || (parentOf.get(id) ? below(parentOf.get(id)!, top) : false);
-      const targets = ids.filter((id) => !picked.some((x) => below(id, x)));
-      if (d.placement !== 'heading' && !targets.length) return;
-      const group = d.group === '' ? '' : p(d.group);
-      const ownBefore = new Map(await Promise.all(picked.map(async (id) => [id, await ownPriority(id)] as const)));
-      if (d.placement === 'heading') await registry.run('task.dropOnGroup', commandContext(t, { view: byPriority }).ctx, { taskIds: picked, group });
-      else await drop(picked, targets[d.target % targets.length]!, d.placement, group);
-      const after = await t.schema();
-      for (const id of picked) {
-        const task = (await getTask(t.ctx, after, id))!;
-        const was = ownBefore.get(id) ?? null;
-        const passed = (await passedDown(t.ctx, after, task.parent_id ?? null))[priority.key] ?? null; // tasks_v's, after the drop
-        const needed = group === '' ? was !== null && passed === null : (was ?? passed) !== group;
-        expect(task.priority__own ?? null, `own value of T${ids.indexOf(id)}`).toBe(needed ? (group || null) : was);
-        if (group !== '') expect(task.priority ?? null, `T${ids.indexOf(id)} in the group`).toBe(group);
-      }
-    }), {
-      numRuns: 120,
-      examples: [[ // a parent with no own value moved under a P1 task, its child dropped with it into “No value”: the child would inherit P1 after
-        [{ parent: 0, own: 'P1' }, { parent: 1, own: null }, { parent: 0, own: null }, { parent: 0, own: null }, { parent: 1, own: 'P3' }],
-        { picks: [1, 4], target: 0, placement: 'inside', group: '', inherited: true },
-      ]],
+    const tree = fc.array(fc.record({ parent: fc.nat(), own: fc.constantFrom(null, ...options) }), {
+      minLength: 3,
+      maxLength: 6,
     });
+    const drops = fc.record({
+      picks: fc.array(fc.nat(), { minLength: 1, maxLength: 4 }),
+      target: fc.nat(),
+      placement: fc.constantFrom('before', 'after', 'inside', 'heading'),
+      group: fc.constantFrom('', ...options),
+      inherited: fc.boolean(),
+    });
+    await fc.assert(
+      fc.asyncProperty(tree, drops, async (nodes, d) => {
+        t = createTestCore();
+        await addMockProperties(t);
+        s = await t.schema();
+        const priority = s.properties.find((x) => x.key === 'priority')!;
+        if (d.inherited)
+          await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
+        byPriority = await byPriorityView(t, s);
+        const ids: string[] = [];
+        const parentOf = new Map<string, string | null>();
+        for (const [i, n] of nodes.entries()) {
+          // a parent among the tasks made before, or none
+          const parent = n.parent % (i + 1) === i ? null : ids[n.parent % (i + 1)]!;
+          ids.push(
+            await t.task({
+              title: `T${i}`,
+              ...(parent ? { parentId: parent } : {}),
+              ...(n.own ? { props: { priority: p(n.own) } } : {}),
+            }),
+          );
+          parentOf.set(ids[i]!, parent);
+        }
+        const picked = [...new Set(d.picks.map((i) => ids[i % ids.length]!))];
+        const below = (id: string, top: string): boolean =>
+          id === top || (parentOf.get(id) ? below(parentOf.get(id)!, top) : false);
+        const targets = ids.filter((id) => !picked.some((x) => below(id, x)));
+        if (d.placement !== 'heading' && !targets.length) return;
+        const group = d.group === '' ? '' : p(d.group);
+        const ownBefore = new Map(await Promise.all(picked.map(async (id) => [id, await ownPriority(id)] as const)));
+        if (d.placement === 'heading')
+          await registry.run('task.dropOnGroup', commandContext(t, { view: byPriority }).ctx, {
+            taskIds: picked,
+            group,
+          });
+        else await drop(picked, targets[d.target % targets.length]!, d.placement, group);
+        const after = await t.schema();
+        for (const id of picked) {
+          const task = (await getTask(t.ctx, after, id))!;
+          const was = ownBefore.get(id) ?? null;
+          const passed = (await passedDown(t.ctx, after, task.parent_id ?? null))[priority.key] ?? null; // tasks_v's, after the drop
+          const needed = group === '' ? was !== null && passed === null : (was ?? passed) !== group;
+          expect(task.priority__own ?? null, `own value of T${ids.indexOf(id)}`).toBe(needed ? group || null : was);
+          if (group !== '') expect(task.priority ?? null, `T${ids.indexOf(id)} in the group`).toBe(group);
+        }
+      }),
+      {
+        numRuns: 120,
+        examples: [
+          [
+            // a parent with no own value moved under a P1 task, its child dropped with it into “No value”: the child would inherit P1 after
+            [
+              { parent: 0, own: 'P1' },
+              { parent: 1, own: null },
+              { parent: 0, own: null },
+              { parent: 0, own: null },
+              { parent: 1, own: 'P3' },
+            ],
+            { picks: [1, 4], target: 0, placement: 'inside', group: '', inherited: true },
+          ],
+        ],
+      },
+    );
   });
 
   it('[VIEW-18] reads the group against the view: none in a date-grouped or ungrouped view, or for an option the property no longer has', async () => {
@@ -220,7 +282,11 @@ describe('a drop into a choice property’s group', () => {
 });
 
 describe('a new task made in a choice property’s group (ADR 212 decision 5)', () => {
-  const make = async (id: 'task.new' | 'task.newBelow' | 'task.newSubtask', args: { title: string; group?: string; values?: QuickValues }, selection: string[] = []) => {
+  const make = async (
+    id: 'task.new' | 'task.newBelow' | 'task.newSubtask',
+    args: { title: string; group?: string; values?: QuickValues },
+    selection: string[] = [],
+  ) => {
     const { ctx } = commandContext(t, { view: byPriority, selection });
     await registry.run(id, ctx, args);
     return (await liveTasks(t)).find((r) => r.title === args.title)!.id;
@@ -230,7 +296,11 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     const b = await t.task({ title: 'B', props: { priority: p('P2') } });
     expect(await priorityOf(await make('task.newBelow', { title: 'Below B', group: p('P2') }, [b]))).toBe(p('P2'));
     expect(await priorityOf(await make('task.new', { title: 'Top', group: '' }))).toBeNull();
-    const typed = await make('task.new', { title: 'Typed P1', group: p('P2'), values: { tags: [], props: { priority: p('P1') } } });
+    const typed = await make('task.new', {
+      title: 'Typed P1',
+      group: p('P2'),
+      values: { tags: [], props: { priority: p('P1') } },
+    });
     expect(await priorityOf(typed)).toBe(p('P1'));
   });
 
@@ -250,7 +320,16 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     let id = '';
     const under = parseFilter(`open & under:id:"${project}"`, s2.filter); // as a task's pinned view filters ([VIEW-05])
     if (!under.ok) throw new Error(under.error.message);
-    await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s2, { pinned: true, name: 'Project by priority', filter: under.filter, group_by: { by: 'field', field: priority.key } })));
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (id = await createView(tx, t.ctx, s2, {
+          pinned: true,
+          name: 'Project by priority',
+          filter: under.filter,
+          group_by: { by: 'field', field: priority.key },
+        })),
+    );
     const { ctx } = commandContext(t, { view: await getView(t.ctx, id) });
     await registry.run('task.new', ctx, { title: 'Step', group: p('P2') });
     const step = (await liveTasks(t)).find((r) => r.title === 'Step')!.id;
@@ -264,7 +343,10 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     const parent = await t.task({ title: 'Parent', props: { priority: p('P2') } });
     const loose = await t.task({ title: 'Loose' });
     const shown = async (group: string | undefined, at: NewTaskAt, view: View | null = byPriority) =>
-      previewNewTaskGroup(t.ctx, s2, { ...(await newTaskInputAt(t.ctx, s2, at, { title: '', group })), viewId: view?.id }); // as the entry row asks; null: outside a view
+      previewNewTaskGroup(t.ctx, s2, {
+        ...(await newTaskInputAt(t.ctx, s2, at, { title: '', group })),
+        viewId: view?.id,
+      }); // as the entry row asks; null: outside a view
     expect(await shown(p('P2'), { kind: 'below', after: loose })).toEqual({ key: priority.key, option: p('P2') });
     expect(await shown(p('P2'), { kind: 'top' })).toEqual({ key: priority.key, option: p('P2') });
     expect(await shown(p('P2'), { kind: 'subtask', parent })).toBeUndefined(); // it inherits P2 anyway
@@ -274,17 +356,30 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     expect(await shown('', { kind: 'top' })).toBeUndefined(); // "No value"
     expect(await shown(undefined, { kind: 'top' })).toBeUndefined();
     expect(await shown(p('P2'), { kind: 'top' }, null)).toBeUndefined();
-    const typed = await newTaskInputAt(t.ctx, s2, { kind: 'top' }, { title: '', group: p('P2'), values: { tags: [], props: { priority: p('P1') } } });
+    const typed = await newTaskInputAt(
+      t.ctx,
+      s2,
+      { kind: 'top' },
+      { title: '', group: p('P2'), values: { tags: [], props: { priority: p('P1') } } },
+    );
     expect(await previewNewTaskGroup(t.ctx, s2, { ...typed, viewId: byPriority.id })).toBeUndefined(); // a value typed wins
   });
 
   it('[CMD-29] [CMD-42] R-501, the owner 2026-11-21: the group’s option wins over the view’s add rule for that property, and the summary line says what is written', async () => {
     const s2 = await t.schema();
-    await inTx(t.ctx, (tx) => updateView(tx, t.ctx, s2, { id: byPriority.id, view: asChanged({ drop_rules: [{ field: 'priority', action: 'set', value: p('P2') }] }) }));
+    await inTx(t.ctx, (tx) =>
+      updateView(tx, t.ctx, s2, {
+        id: byPriority.id,
+        view: asChanged({ drop_rules: [{ field: 'priority', action: 'set', value: p('P2') }] }),
+      }),
+    );
     const ruled = await getView(t.ctx, byPriority.id);
     const x = await t.task({ title: 'X', props: { priority: p('P3') } });
     const input = await newTaskInputAt(t.ctx, s2, { kind: 'below', after: x }, { title: '', group: p('P3') });
-    expect(await previewNewTaskGroup(t.ctx, s2, { ...input, viewId: ruled.id })).toEqual({ key: 'priority', option: p('P3') });
+    expect(await previewNewTaskGroup(t.ctx, s2, { ...input, viewId: ruled.id })).toEqual({
+      key: 'priority',
+      option: p('P3'),
+    });
     for (const id of ['task.new', 'task.newBelow'] as const) {
       const { ctx } = commandContext(t, { view: ruled, selection: [x] });
       await registry.run(id, ctx, { title: `Made by ${id}`, group: p('P3') });
@@ -298,10 +393,22 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     const filter = parseFilter('repeats', s2.filter); // [FILT-24]: a view no new task can match
     if (!filter.ok) throw new Error(filter.error.message);
     let id = '';
-    await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s2, { pinned: true, name: 'Held', filter: filter.filter, group_by: { by: 'field', field: s2.properties.find((x) => x.key === 'priority')!.key } })));
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (id = await createView(tx, t.ctx, s2, {
+          pinned: true,
+          name: 'Held',
+          filter: filter.filter,
+          group_by: { by: 'field', field: s2.properties.find((x) => x.key === 'priority')!.key },
+        })),
+    );
     const held = await getView(t.ctx, id);
     const input = await newTaskInputAt(t.ctx, s2, { kind: 'top' }, { title: '', group: p('P1') });
-    expect(await previewNewTaskGroup(t.ctx, s2, { ...input, viewId: held.id })).toEqual({ key: 'priority', option: p('P1') });
+    expect(await previewNewTaskGroup(t.ctx, s2, { ...input, viewId: held.id })).toEqual({
+      key: 'priority',
+      option: p('P1'),
+    });
     const { ctx } = commandContext(t, { view: held });
     await registry.run('task.new', ctx, { title: 'Sent to Inbox', group: p('P1') });
     const made = (await liveTasks(t)).find((r) => r.title === 'Sent to Inbox')!;
@@ -316,7 +423,10 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     await writtenElsewhere(t, 'task', a, { parent_id: b }); // a loop the repair hasn't fixed yet
     const s2 = await t.schema();
     const input = await newTaskInputAt(t.ctx, s2, { kind: 'subtask', parent: a }, { title: '', group: p('P2') });
-    expect(await previewNewTaskGroup(t.ctx, s2, { ...input, viewId: byPriority.id })).toEqual({ key: 'priority', option: p('P2') });
+    expect(await previewNewTaskGroup(t.ctx, s2, { ...input, viewId: byPriority.id })).toEqual({
+      key: 'priority',
+      option: p('P2'),
+    });
     const sub = await make('task.newSubtask', { title: 'Sub', group: p('P2') }, [a]);
     expect([await priorityOf(sub), await ownPriority(sub)]).toEqual([p('P2'), p('P2')]);
   });
@@ -324,8 +434,15 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
   it('[CMD-29] [VIEW-18] a new top-level task’s entry row is drawn in the group the view’s rules give it, “No value” without one', async () => {
     expect(await newTaskPlace(t.ctx, await t.schema(), byPriority)).toEqual({ parent: null, group: '' });
     const s2 = await t.schema();
-    await inTx(t.ctx, (tx) => updateView(tx, t.ctx, s2, { id: byPriority.id, view: asChanged({ drop_rules: [{ field: 'priority', action: 'set', value: p('P1') }] }) }));
-    expect(await newTaskPlace(t.ctx, await t.schema(), await getView(t.ctx, byPriority.id))).toEqual({ parent: null, group: p('P1') });
+    await inTx(t.ctx, (tx) =>
+      updateView(tx, t.ctx, s2, {
+        id: byPriority.id,
+        view: asChanged({ drop_rules: [{ field: 'priority', action: 'set', value: p('P1') }] }),
+      }),
+    );
+    expect(await newTaskPlace(t.ctx, await t.schema(), await getView(t.ctx, byPriority.id))).toEqual({
+      parent: null,
+      group: p('P1'),
+    });
   });
 });
-

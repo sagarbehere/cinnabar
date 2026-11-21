@@ -1,9 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
 import { ENTRY_ROW_KEYS } from '@cinnabar/core';
-import { bindKeys, createKeyScopes, everyKey, holdScope, holdWhileShown, isTextField, keepsKeys, keyString, typedCharacter, type DeclaredKeys, type KeyLayer, type KeyPress, type KeyScope } from './keymap';
+import {
+  bindKeys,
+  createKeyScopes,
+  everyKey,
+  holdScope,
+  holdWhileShown,
+  isTextField,
+  keepsKeys,
+  keyString,
+  typedCharacter,
+  type DeclaredKeys,
+  type KeyLayer,
+  type KeyPress,
+  type KeyScope,
+} from './keymap';
 
-const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({ key, code: '', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods });
+const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({
+  key,
+  code: '',
+  metaKey: false,
+  ctrlKey: false,
+  shiftKey: false,
+  altKey: false,
+  ...mods,
+});
 
 /** A scope that records the keys it ran. */
 function scope(layer: KeyLayer, keys: string[], ran: string[], extra: Partial<KeyScope> = {}): KeyScope {
@@ -23,7 +45,9 @@ describe('[CMD-07] the registry’s notation of a key press', () => {
   });
 
   it('a lock or AltGraph alone is no key (review F2 of c15b57a)', () => {
-    expect(['CapsLock', 'AltGraph', 'NumLock', 'ScrollLock', 'FnLock', 'Super'].map((key) => keyString(press(key), 'mac'))).toEqual([null, null, null, null, null, null]);
+    expect(
+      ['CapsLock', 'AltGraph', 'NumLock', 'ScrollLock', 'FnLock', 'Super'].map((key) => keyString(press(key), 'mac')),
+    ).toEqual([null, null, null, null, null, null]);
   });
 
   it('a symbol carries its Shift; a letter names it; a modifier alone is no key', () => {
@@ -58,12 +82,23 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
   it('[CMD-28] a key whose work goes on after the press and fails is reported, not dropped (R-121)', async () => {
     const reported: unknown[] = [];
     const scopes = createKeyScopes((e) => reported.push(e));
-    scopes.push(scope('field', ['Enter'], [], { run: (k) => (k === 'Enter' ? () => Promise.reject(new Error('no room')) : undefined) }));
+    scopes.push(
+      scope('field', ['Enter'], [], {
+        run: (k) => (k === 'Enter' ? () => Promise.reject(new Error('no room')) : undefined),
+      }),
+    );
     expect(scopes.dispatch('Enter', { inField: false })).toBe('ran');
     await Promise.resolve();
     expect(reported).toEqual([new Error('no room')]);
     // Any thenable, not only a Promise.
-    scopes.push(scope('field', ['Tab'], [], { run: (k) => (k === 'Tab' ? () => ({ then: (_: unknown, fail: (e: unknown) => void) => fail(new Error('later')) }) : undefined) }));
+    scopes.push(
+      scope('field', ['Tab'], [], {
+        run: (k) =>
+          k === 'Tab'
+            ? () => ({ then: (_: unknown, fail: (e: unknown) => void) => fail(new Error('later')) })
+            : undefined,
+      }),
+    );
     scopes.dispatch('Tab', { inField: false });
     await Promise.resolve();
     await Promise.resolve();
@@ -73,8 +108,12 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
   it('[CMD-28] in one layer, the scope pushed last is the innermost', () => {
     const ran: string[] = [];
     const scopes = createKeyScopes(fail);
-    scopes.push(scope('field', ['ArrowDown'], ran, { run: (k) => (k === 'ArrowDown' ? () => ran.push('first') : undefined) }));
-    scopes.push(scope('field', ['ArrowDown'], ran, { run: (k) => (k === 'ArrowDown' ? () => ran.push('second') : undefined) }));
+    scopes.push(
+      scope('field', ['ArrowDown'], ran, { run: (k) => (k === 'ArrowDown' ? () => ran.push('first') : undefined) }),
+    );
+    scopes.push(
+      scope('field', ['ArrowDown'], ran, { run: (k) => (k === 'ArrowDown' ? () => ran.push('second') : undefined) }),
+    );
     scopes.dispatch('ArrowDown', { inField: false });
     expect(ran).toEqual(['second']);
   });
@@ -114,7 +153,11 @@ describe('[CMD-28] one dispatcher over a stack of scopes (ADR 102)', () => {
     const ran: string[] = [];
     const scopes = createKeyScopes(fail);
     scopes.push(scope('entry', ['Enter'], ran));
-    scopes.push({ layer: 'entry-field', inFields: true, run: (k) => (k === 'Enter' ? () => (ran.push('tint closed'), false) : undefined) });
+    scopes.push({
+      layer: 'entry-field',
+      inFields: true,
+      run: (k) => (k === 'Enter' ? () => (ran.push('tint closed'), false) : undefined),
+    });
     expect(scopes.dispatch('Enter', { inField: true })).toBe('none'); // nobody used it up
     expect(ran).toEqual(['tint closed']); // the entry scope doesn't take keys typed in a field
     scopes.push(scope('row-editor', ['Enter'], ran, { inFields: true }));
@@ -158,18 +201,30 @@ describe('[CMD-28] a text field, where typing isn’t a shortcut (ADR 102 decisi
   });
 
   it('is not a button, a list, any other element, or nothing', () => {
-    for (const tagName of ['BUTTON', 'DIV', 'UL', 'BODY', 'A']) expect(isTextField({ tagName, isContentEditable: false }), tagName).toBe(false);
+    for (const tagName of ['BUTTON', 'DIV', 'UL', 'BODY', 'A'])
+      expect(isTextField({ tagName, isContentEditable: false }), tagName).toBe(false);
     expect(isTextField(null)).toBe(false);
   });
 });
 
 describe('[CMD-28] the character a press types, carried into a field that opens after it (B-58)', () => {
-  const typed = (key: string, mods: Partial<KeyboardEvent> = {}) => typedCharacter({ key, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...mods });
+  const typed = (key: string, mods: Partial<KeyboardEvent> = {}) =>
+    typedCharacter({ key, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...mods });
 
   it('[CMD-28] a letter, a capital, a digit, a space, a sign or an emoji is a character; a key with Mod, Ctrl or Alt, a named key or a composition is not', () => {
     expect(['b', 'B', '7', ' ', '#', 'é', '🍎'].map((k) => typed(k))).toEqual(['b', 'B', '7', ' ', '#', 'é', '🍎']);
-    expect([typed('n', { metaKey: true }), typed('n', { ctrlKey: true }), typed('n', { altKey: true })]).toEqual([null, null, null]);
-    expect(['Enter', 'Tab', 'ArrowDown', 'Backspace', 'Escape'].map((k) => typed(k))).toEqual([null, null, null, null, null]);
+    expect([typed('n', { metaKey: true }), typed('n', { ctrlKey: true }), typed('n', { altKey: true })]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(['Enter', 'Tab', 'ArrowDown', 'Backspace', 'Escape'].map((k) => typed(k))).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
     expect(typed('a', { isComposing: true })).toBeNull();
   });
 });
@@ -202,15 +257,19 @@ describe('[CMD-28] a component’s keys come from a keymap declared in core (ADR
     const scope: DeclaredKeys = raw;
     expect(scope).toBe(raw);
     const none = () => undefined;
-    // @ts-expect-error `save` isn't one of the entry row's keys
-    expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, indent: none, outdent: none, stop: none, save: none })).toBeTypeOf('function');
+    expect(
+      // @ts-expect-error `save` isn't one of the entry row's keys
+      bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, indent: none, outdent: none, stop: none, save: none }),
+    ).toBeTypeOf('function');
     const unregistered = { a: { title: 'A', keys: ['A'] } } as const;
     // @ts-expect-error a keymap that isn't in SCOPED_KEYMAPS can't be bound (the sheet wouldn't show it)
     expect(bindKeys(unregistered, { a: none })).toBeTypeOf('function');
     // @ts-expect-error a scope held directly takes declared keys too (review F1 of acd645f)
     expect(() => holdScope(createKeyScopes(fail), { layer: 'field', run: raw }, () => false)).not.toThrow();
     // @ts-expect-error `stop` has no handler
-    expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, indent: none, outdent: none })).toBeTypeOf('function');
+    expect(bindKeys(ENTRY_ROW_KEYS, { finish: none, another: none, indent: none, outdent: none })).toBeTypeOf(
+      'function',
+    );
   });
 
   it('[CMD-28] holdWhileShown holds a modal scope only while it is drawn, and closes one open but not drawn (ADR 108)', async () => {
@@ -220,7 +279,16 @@ describe('[CMD-28] a component’s keys come from a keymap declared in core (ADR
     const open = ref(false);
     const shown = ref(false);
     let closed = 0;
-    effectScope().run(() => holdWhileShown(scopes, keepsKeys('picker'), { open: () => open.value, shown: () => shown.value, close: () => { closed++; open.value = false; } }));
+    effectScope().run(() =>
+      holdWhileShown(scopes, keepsKeys('picker'), {
+        open: () => open.value,
+        shown: () => shown.value,
+        close: () => {
+          closed++;
+          open.value = false;
+        },
+      }),
+    );
     open.value = true;
     shown.value = true;
     expect(scopes.dispatch('N', { inField: false })).toBe('kept'); // drawn: it has the keys

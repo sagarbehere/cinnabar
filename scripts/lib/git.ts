@@ -20,7 +20,11 @@ export function git(args: string[], options?: GitOptions): string;
 export function git(args: string[], options: GitOptions = {}): string | null {
   try {
     const out = execFileSync('git', args, {
-      cwd: options.cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, env: options.env && { ...process.env, ...options.env },
+      cwd: options.cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 256 * 1024 * 1024,
+      env: options.env && { ...process.env, ...options.env },
     });
     return options.raw ? out : out.trim();
   } catch (e) {
@@ -44,16 +48,19 @@ function gitAsks(args: string[], cwd: string): boolean {
 }
 
 /** Whether `rev` names a commit this repository holds (peeled: an unpeeled full sha "verifies" though absent). */
-export const commitExists = (rev: string, cwd = process.cwd()): boolean => gitAsks(['rev-parse', '--verify', '-q', `${rev}^{commit}`], cwd);
+export const commitExists = (rev: string, cwd = process.cwd()): boolean =>
+  gitAsks(['rev-parse', '--verify', '-q', `${rev}^{commit}`], cwd);
 
 /** Whether `rev` names a tree this repository holds. */
-export const treeExists = (rev: string, cwd = process.cwd()): boolean => gitAsks(['rev-parse', '--verify', '-q', `${rev}^{tree}`], cwd);
+export const treeExists = (rev: string, cwd = process.cwd()): boolean =>
+  gitAsks(['rev-parse', '--verify', '-q', `${rev}^{tree}`], cwd);
 
 /**
  * Whether commit `a` is `b` or an ancestor of it. An `a` git doesn't hold (a recorded commit since amended and
  * pruned, or a misspelt name) is not; a bad `b` or a broken repository throws.
  */
-export const isAncestor = (a: string, b: string, cwd = process.cwd()): boolean => commitExists(a, cwd) && gitAsks(['merge-base', '--is-ancestor', a, b], cwd);
+export const isAncestor = (a: string, b: string, cwd = process.cwd()): boolean =>
+  commitExists(a, cwd) && gitAsks(['merge-base', '--is-ancestor', a, b], cwd);
 
 /**
  * A file's text as `ref` holds it: null when `ref` names no commit (MERGE_HEAD with no merge going) or its tree has no such
@@ -66,7 +73,8 @@ export function fileAt(ref: string, path: string, cwd = process.cwd()): string |
 }
 
 /** Non-empty lines of a git answer. */
-export const gitLines = (args: string[], options?: GitOptions): string[] => git(args, options).split('\n').filter(Boolean);
+export const gitLines = (args: string[], options?: GitOptions): string[] =>
+  git(args, options).split('\n').filter(Boolean);
 
 /** A path that differs between two states, with git's status letter (`M`, `A`, `D`, `T`, `U`). */
 export interface Change {
@@ -84,7 +92,8 @@ const NAME_STATUS = ['--name-status', '--no-renames', '-z'];
 function parseNameStatus(out: string): Change[] {
   const fields = out.split('\0').filter(Boolean);
   const changes: Change[] = [];
-  for (let i = 0; i < fields.length; i += 2) changes.push({ status: fields[i] as string, path: fields[i + 1] as string });
+  for (let i = 0; i < fields.length; i += 2)
+    changes.push({ status: fields[i] as string, path: fields[i + 1] as string });
   return changes;
 }
 
@@ -101,7 +110,9 @@ export const commitPaths = (sha: string, cwd = process.cwd()): Change[] =>
 /** The working tree against `ref`, untracked files included (as `A`). */
 function changesAgainst(ref: string, cwd: string): Change[] {
   const tracked = parseNameStatus(git(['diff', ...NAME_STATUS, ref], { cwd, raw: true }));
-  const untracked = git(['ls-files', '--others', '--exclude-standard', '-z'], { cwd, raw: true }).split('\0').filter(Boolean);
+  const untracked = git(['ls-files', '--others', '--exclude-standard', '-z'], { cwd, raw: true })
+    .split('\0')
+    .filter(Boolean);
   return [...tracked, ...untracked.map((path) => ({ status: 'A', path }))];
 }
 

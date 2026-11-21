@@ -1,13 +1,38 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { E2E_ONLY_RULE, eslintThreads, FULL_RUN_ONLY, JSCPD_IGNORE, leftOutDirective, rulesLeftOut, SPEC_SIGNATURE_RULES, specOnlyCounts } from './collect';
-import { belowBaseline, increases, keepRules, overBy, parseBaseline, ratchet, summary, total, type Counts } from './baseline';
+import {
+  E2E_ONLY_RULE,
+  eslintThreads,
+  FULL_RUN_ONLY,
+  JSCPD_IGNORE,
+  leftOutDirective,
+  rulesLeftOut,
+  SPEC_SIGNATURE_RULES,
+  specOnlyCounts,
+} from './collect';
+import {
+  belowBaseline,
+  increases,
+  keepRules,
+  overBy,
+  parseBaseline,
+  ratchet,
+  summary,
+  total,
+  type Counts,
+} from './baseline';
 import { exceptionsByRule, scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, REKA_STYLE_PARTS, SIGNATURES, type Signature } from './signatures';
 import { REPO_ROOT } from '../lib/paths';
 
-const sig: Signature = { id: 'plural', pattern: /=== 1 \? '' : 's'/, scope: ['packages/*/src/**/*.ts'], allowed: ['packages/core/src/plural.ts'], owner: 'plural()' };
+const sig: Signature = {
+  id: 'plural',
+  pattern: /=== 1 \? '' : 's'/,
+  scope: ['packages/*/src/**/*.ts'],
+  allowed: ['packages/core/src/plural.ts'],
+  owner: 'plural()',
+};
 
 describe('the ratchet (ADR 046)', () => {
   it('ESLint lints on the cores but four, at least one (206 s on one thread, 66 s on ten, the same report)', () => {
@@ -25,7 +50,10 @@ describe('the ratchet (ADR 046)', () => {
   });
 
   it('only ever lowers the baseline, and drops entries that reach 0', () => {
-    const lowered = ratchet(baseline, { 'eslint/max-lines': { 'a.ts': 4, 'b.ts': 9 }, 'eslint/complexity': { 'c.ts': 2 } });
+    const lowered = ratchet(baseline, {
+      'eslint/max-lines': { 'a.ts': 4, 'b.ts': 9 },
+      'eslint/complexity': { 'c.ts': 2 },
+    });
     expect(lowered).toEqual({ 'eslint/max-lines': { 'a.ts': 4, 'b.ts': 3 } });
     expect(ratchet(baseline, {})).toEqual({});
     expect(total(baseline)).toBe(13);
@@ -56,7 +84,9 @@ describe('the ratchet (ADR 046)', () => {
     expect(left.sort()).toEqual(Object.keys(baseline).sort());
     const lower = keepRules({ [E2E_ONLY_RULE]: { 'docs/spec/ui.md': 2 } }, base, left);
     expect(ratchet(base, lower)).toEqual({ ...baseline, [E2E_ONLY_RULE]: { 'docs/spec/ui.md': 2 } });
-    expect(increases(base, keepRules({ [E2E_ONLY_RULE]: { 'docs/spec/ui.md': 4 } }, base, left))).toEqual([{ rule: E2E_ONLY_RULE, file: 'docs/spec/ui.md', baseline: 3, current: 4 }]);
+    expect(increases(base, keepRules({ [E2E_ONLY_RULE]: { 'docs/spec/ui.md': 4 } }, base, left))).toEqual([
+      { rule: E2E_ONLY_RULE, file: 'docs/spec/ui.md', baseline: 3, current: 4 },
+    ]);
     expect(rulesLeftOut(base, { fast: true, specOnly: false })).toEqual(FULL_RUN_ONLY);
     expect(rulesLeftOut(base, { fast: false, specOnly: false })).toEqual([]);
   });
@@ -66,20 +96,28 @@ describe('the ratchet (ADR 046)', () => {
     const rule = 'owner/desktop-app-wording';
     const base: Counts = { [rule]: { 'infra/relay/README.md': 1, 'docs/spec/sync-security.md': 2 } };
     const kept = keepRules({}, base, Object.keys(base));
-    expect(specOnlyCounts(kept, { [rule]: { 'docs/spec/ui.md': 1 } })[rule]).toEqual({ 'infra/relay/README.md': 1, 'docs/spec/ui.md': 1 });
-    expect(increases(base, specOnlyCounts(kept, { [rule]: { 'docs/spec/ui.md': 1 } }))).toEqual([{ rule, file: 'docs/spec/ui.md', baseline: 0, current: 1 }]);
+    expect(specOnlyCounts(kept, { [rule]: { 'docs/spec/ui.md': 1 } })[rule]).toEqual({
+      'infra/relay/README.md': 1,
+      'docs/spec/ui.md': 1,
+    });
+    expect(increases(base, specOnlyCounts(kept, { [rule]: { 'docs/spec/ui.md': 1 } }))).toEqual([
+      { rule, file: 'docs/spec/ui.md', baseline: 0, current: 1 },
+    ]);
     expect(specOnlyCounts(keepRules({}, {}, []), {})[rule]).toBeUndefined();
   });
 
   it('reasoned exceptions are tallied by rule, and three to one rule say it may be wrong (R-90, ADR 046 decision 8)', () => {
     const hit = (rule: string) => ({ rule, file: 'x.ts', line: 1 });
     expect(exceptionsByRule([hit('b'), hit('a'), hit('b'), hit('b')])).toEqual([
-      { rule: 'a', count: 1, mayBeWrong: false }, { rule: 'b', count: 3, mayBeWrong: true },
+      { rule: 'a', count: 1, mayBeWrong: false },
+      { rule: 'b', count: 3, mayBeWrong: true },
     ]);
   });
 
   it('keeps its three units apart: violations, how far over the size limits, duplicated lines', () => {
-    expect(summary({ 'owner/clock-now': { 'a.ts': 2 }, 'eslint/max-lines': { 'a.ts': 300 }, 'dup/jscpd': { 'a.ts': 40 } })).toEqual({ violations: 2, overLimits: 300, duplicatedLines: 40 });
+    expect(
+      summary({ 'owner/clock-now': { 'a.ts': 2 }, 'eslint/max-lines': { 'a.ts': 300 }, 'dup/jscpd': { 'a.ts': 40 } }),
+    ).toEqual({ violations: 2, overLimits: 300, duplicatedLines: 40 });
   });
 
   it('counts a size rule by how far it is over the limit', () => {
@@ -146,7 +184,20 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('look in core test files only for the suppression rules, storage, the command context, the fixture date, a stored repeat or a done copy by hand, stacked and detached doc comments, test names, temporary folders and copying group-bys (R-243)', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
-    expect(ids.sort()).toEqual(['command-context-by-hand', 'detached-doc-comment', 'done-copy-by-hand', 'exception-without-reason', 'fixture-date-literal', 'hand-written-recurrence', 'quadratic-group', 'stacked-doc-comment', 'suppression-without-reason', 'temp-dir-by-hand', 'test-name-apostrophe', 'test-storage']);
+    expect(ids.sort()).toEqual([
+      'command-context-by-hand',
+      'detached-doc-comment',
+      'done-copy-by-hand',
+      'exception-without-reason',
+      'fixture-date-literal',
+      'hand-written-recurrence',
+      'quadratic-group',
+      'stacked-doc-comment',
+      'suppression-without-reason',
+      'temp-dir-by-hand',
+      'test-name-apostrophe',
+      'test-storage',
+    ]);
   });
 
   it('a done copy written by hand: a row or rows from elsewhere, a storedAs, a mutate or an upsert naming repeat_of; a read or a row for a pure function passes (R-451, review F5 of dc50eb3)', () => {
@@ -156,7 +207,7 @@ describe('ownership signatures (ADR 046)', () => {
       "await writtenElsewhere(t, ids.map((id) => ({ table: 'task' as const, id, values: { status: 'done', repeat_of: s } })));",
       "await storedAs(t, { status: 'done', repeat_of: s });",
       "await t.storage.mutate([{ type: 'upsert', table: 'task', id, values: { repeat_of: s } }]);",
-      "expect(row).toMatchObject({ repeat_of: s });",
+      'expect(row).toMatchObject({ repeat_of: s });',
       "expect(chips({ status: 'done', repeat_of: 't1' })).toEqual([]);",
     ].join('\n');
     expect(scanFile('packages/core/src/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
@@ -176,36 +227,67 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('a list of command ids: two or more, one, or written `as const`; not a type indexed by an id (R-134)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'command-id-list');
-    const text = ["const ids = ['view.unpin', 'view.delete'];", "const ids = ['view.restoreTask' as const, 'view.delete'];", "const gone = ['view.delete'];", "const one = ['view.restoreTask' as const];",
-      "type Edit = CommandArgs['property.update']['edit'];", "run('view.delete', {});", "const ids = d.viewCommands();"].join('\n');
+    const text = [
+      "const ids = ['view.unpin', 'view.delete'];",
+      "const ids = ['view.restoreTask' as const, 'view.delete'];",
+      "const gone = ['view.delete'];",
+      "const one = ['view.restoreTask' as const];",
+      "type Edit = CommandArgs['property.update']['edit'];",
+      "run('view.delete', {});",
+      'const ids = d.viewCommands();',
+    ].join('\n');
     expect(scanFile('apps/app/src/state/chrome.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
   });
 
   it('a type’s stored name shown as it is, not its word: a hint, a label, a title, a template (R-135)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'type-word-list');
-    const text = ['{ label: p.name, hint: x.type }', '{ title: prop.type, value: 1 }', '<span>{{ p.type }}</span>', 'throw new CoreError(`from ${p.type} to ${to}`);', "hint: typeLabel(x.type, 'hint') }", "label: p.type === 'duration' ? a : b", '{{ b.typeText }}', '`${typeLabel(p.type)}`'].join('\n');
+    const text = [
+      '{ label: p.name, hint: x.type }',
+      '{ title: prop.type, value: 1 }',
+      '<span>{{ p.type }}</span>',
+      'throw new CoreError(`from ${p.type} to ${to}`);',
+      "hint: typeLabel(x.type, 'hint') }",
+      "label: p.type === 'duration' ? a : b",
+      '{{ b.typeText }}',
+      '`${typeLabel(p.type)}`',
+    ].join('\n');
     expect(scanFile('apps/app/src/state/pickers.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
   });
 
   it('a value’s words written again: the rule editor’s old forms, and the readers’ own outside core (R-133, Q71)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'value-words');
     const text = [
-      "const RULE_ERRORS = { number: 'Enter a number.' };", 'duration: `Enter a duration: ${DURATION_EXAMPLE}`,', 'error: `"${text}" is not an option of ${f.name}.`',
-      "return { text: 'Not yes or no' };", 'error: `“${t}” isn’t an option of ${f.label}`',
-      'error: notAValueNote(f.type)', 'error: notAnOption(text, f.label)', "error: 'Enter a value.'",
+      "const RULE_ERRORS = { number: 'Enter a number.' };",
+      'duration: `Enter a duration: ${DURATION_EXAMPLE}`,',
+      'error: `"${text}" is not an option of ${f.name}.`',
+      "return { text: 'Not yes or no' };",
+      'error: `“${t}” isn’t an option of ${f.label}`',
+      'error: notAValueNote(f.type)',
+      'error: notAnOption(text, f.label)',
+      "error: 'Enter a value.'",
     ].join('\n');
     expect(scanFile('packages/ui/src/logic/editor.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
   });
 
   it('a key written out to formatKeys, as a literal or a key constant, not the declared key (ADR 165)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'key-written-out');
-    const text = ["formatKeys('Escape', platform)", 'formatKeys(`Mod+${k}`, platform)', 'formatKeys(ESCAPE, d.platform)', 'formatKeys(DRAG_KEYS.cancel.keys[0], d.platform)', 'formatKeys(k.keys, platform)'].join('\n');
+    const text = [
+      "formatKeys('Escape', platform)",
+      'formatKeys(`Mod+${k}`, platform)',
+      'formatKeys(ESCAPE, d.platform)',
+      'formatKeys(DRAG_KEYS.cancel.keys[0], d.platform)',
+      'formatKeys(k.keys, platform)',
+    ].join('\n');
     expect(scanFile('apps/app/src/drag.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
   });
 
   it('the store’s test-only members, read in product code in either form (R-160)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'store-testing-in-product');
-    const text = ['const v = store.testing.view.value;', ':id="store!.testing.view.value?.id"', 'const t = store.state.testing;'].join('\n');
+    const text = [
+      'const v = store.testing.view.value;',
+      ':id="store!.testing.view.value?.id"',
+      'const t = store.state.testing;',
+    ].join('\n');
     expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
   });
 
@@ -219,8 +301,8 @@ describe('ownership signatures (ADR 046)', () => {
       "    rename: (n: string) => d.runThen('tag.rename', { n }, { field: (p) => (s.error = p) }),",
       "      await d.run('task.setProperty', { id, value }, p.target);",
       "  const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run('task.rename', edit, on([id]));", // R-213
-      "  const again = (id: CommandId, args: unknown) => run(id, args, asked.target);",
-      "  const now = (): Target => pinTarget(state, d.view.value, d.listRows.value);",
+      '  const again = (id: CommandId, args: unknown) => run(id, args, asked.target);',
+      '  const now = (): Target => pinTarget(state, d.view.value, d.listRows.value);',
       "  const week = (day: number) => runThen('settings.setWeekStart', { day }, {});",
       "  const label = (l: string) => runThen('settings.renameDevice', { l }, { field: (p) => (s.error = p) });", // its error under a field: that field's action
     ].join('\n');
@@ -247,9 +329,19 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('a script reads the repository from REPO_ROOT, a constant holding a relative path too (R-225, R-238)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'relative-path');
-    const relative = ["const BASELINE = 'tests/perf/baseline.json';", "if (!existsSync(BASELINE)) {", "const tokens = readFileSync('packages/ui/tokens.css', 'utf8');", "execFileSync('npx', ['vite'], { cwd: 'apps/app' });"].join('\n');
+    const relative = [
+      "const BASELINE = 'tests/perf/baseline.json';",
+      'if (!existsSync(BASELINE)) {',
+      "const tokens = readFileSync('packages/ui/tokens.css', 'utf8');",
+      "execFileSync('npx', ['vite'], { cwd: 'apps/app' });",
+    ].join('\n');
     expect(scanFile('scripts/example.ts', relative, sig).hits.map((h) => h.line)).toEqual([2, 3, 4]);
-    const rooted = ["const BASELINE = join(REPO_ROOT, 'tests/perf/baseline.json');", "if (!existsSync(BASELINE)) {", "const text = readFileSync(join(REPO_ROOT, 'docs/x.md'), 'utf8');", "for (const f of readdirSync(dir)) {"].join('\n');
+    const rooted = [
+      "const BASELINE = join(REPO_ROOT, 'tests/perf/baseline.json');",
+      'if (!existsSync(BASELINE)) {',
+      "const text = readFileSync(join(REPO_ROOT, 'docs/x.md'), 'utf8');",
+      'for (const f of readdirSync(dir)) {',
+    ].join('\n');
     expect(scanFile('scripts/example.ts', rooted, sig).hits).toEqual([]);
   });
 
@@ -259,7 +351,7 @@ describe('ownership signatures (ADR 046)', () => {
       "    run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: (ctx.view as View).id })),",
       "  add(onlyWhen((ctx) => ctx.view !== undefined, uiCommand('view.edit', 'Edit view…', undefined, (ctx) => ui(ctx).openViewEditor(ctx.view?.id ?? null))));",
       "  add(stays(onlyWhen((ctx) => ctx.view !== undefined && !!ctx.quick, uiCommand('x', 'X', undefined, run))));",
-      "      made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });",
+      '      made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });',
       "  add(viewCommand({ id: 'view.edit', title: 'Edit view…', run: (ctx) => ui(ctx).openViewEditor(ctx.view.id) }));",
     ].join('\n');
     expect(scanFile('packages/core/src/commands/views.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
@@ -333,7 +425,7 @@ describe('ownership signatures (ADR 046)', () => {
       "const literal = (s: string) => `'${s.replace(/'/g, \"''\")}'`;",
       "const sql = `WHERE property_id = '${id}'`;",
       "const sql = `WHEN '${o.id}' THEN 1`; const list = `IN ('${a}', '${b}')`;",
-      "const q = quoteIdent(key); const v = quoteLiteral(id); const msg = `Unknown field \"${name}\".`;",
+      'const q = quoteIdent(key); const v = quoteLiteral(id); const msg = `Unknown field "${name}".`;',
       "const sql = `SELECT r.id, '[]'${extra(rows)}`; const t = `It's ${n} tasks`;",
     ].join('\n');
     expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
@@ -371,14 +463,14 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/account-key.ts', text, sig).hits).toEqual([]);
   });
 
-  it('changed-brand: a save\'s patch made anywhere but the two diffs (ADR 138 decision 2)', () => {
+  it("changed-brand: a save's patch made anywhere but the two diffs (ADR 138 decision 2)", () => {
     const sig = SIGNATURES.filter((s) => s.id === 'changed-brand');
     const text = [
       "await run('view.save', { id, view: asChanged(draft) });",
       'const edits = drafts.map(asChanged);',
       'const view = draft as Changed<ViewPatch>;',
       'const edit = read<Changed<RowEdit>>(text);',
-      "return asChanged<RowEdit>({ title });",
+      'return asChanged<RowEdit>({ title });',
       "import { asChanged as mark, type Changed } from '@cinnabar/core';",
       'const make = asChanged;',
       'const view = <Changed<ViewPatch>>draft;',
@@ -400,7 +492,7 @@ describe('ownership signatures (ADR 046)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'prop-brand');
     const text = [
       'const p = propertyById(schema, asPropId(input.key));',
-      'await run(\'property.update\', { id: asPropKey(text), edit });',
+      "await run('property.update', { id: asPropKey(text), edit });",
       'const ids = rows.map(asPropId);',
       'const id = text as PropId;',
       'const p = await readSetting<PropId | typeof UNBOUND>(ctx, KEY);',
@@ -414,7 +506,9 @@ describe('ownership signatures (ADR 046)', () => {
       'const p = null as PropId;',
     ].join('\n');
     expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 13]);
-    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 13]);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 13,
+    ]);
     expect(scanFile('packages/core/src/query.ts', text, sig).hits).toEqual([]);
     expect(scanFile('packages/core/src/x.test.ts', text, sig).hits).toEqual([]);
   });
@@ -422,11 +516,11 @@ describe('ownership signatures (ADR 046)', () => {
   it('dev-hook-by-cast: a dev hook typed by a cast of its own, in the app or a test helper, but not through DevHooks (R-107)', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'dev-hook-by-cast');
     const text = [
-      "await page.evaluate(() => (window as unknown as { __holdQueue: () => Promise<void> }).__holdQueue());",
-      "(window as unknown as { __cinnabar: AppStore }).__cinnabar = store;",
-      "const w = window as unknown as { __mouse: string[] };",
-      "await withHooks(page, (h) => h.__holdQueue());",
-      "const devWindow = (): Partial<DevHooks> => window as unknown as Partial<DevHooks>;",
+      'await page.evaluate(() => (window as unknown as { __holdQueue: () => Promise<void> }).__holdQueue());',
+      '(window as unknown as { __cinnabar: AppStore }).__cinnabar = store;',
+      'const w = window as unknown as { __mouse: string[] };',
+      'await withHooks(page, (h) => h.__holdQueue());',
+      'const devWindow = (): Partial<DevHooks> => window as unknown as Partial<DevHooks>;',
     ].join('\n');
     expect(scanFile('tests/e2e/support/queue.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
     expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
@@ -477,7 +571,7 @@ describe('ownership signatures (ADR 046)', () => {
       "sql: `WITH RECURSIVE ${openBelowCte('id = ?')} SELECT id FROM open_below`,",
       'SELECT t.id FROM task t LEFT JOIN task p ON p.id = t.parent_id',
       'UNION SELECT a, b FROM x',
-      "sql: `WITH RECURSIVE sub(id) AS (SELECT id FROM task WHERE parent_id = ?",
+      'sql: `WITH RECURSIVE sub(id) AS (SELECT id FROM task WHERE parent_id = ?',
       'UNION SELECT t.id FROM task t JOIN sub ON t.parent_id = sub.id',
       'UNION ALL SELECT t.id, t.parent_id FROM up JOIN task t ON t.id = up.parent_id',
       'sql: `WITH RECURSIVE', // a walk laid out over the lines after it
@@ -490,7 +584,7 @@ describe('ownership signatures (ADR 046)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'hand-written-plural');
     const text = [
       "const label = `${plural(n, 'task', 'tasks')} selected`;",
-      'const count = `${shown} of ${plural(of, \'task\', \'tasks\')}`;',
+      "const count = `${shown} of ${plural(of, 'task', 'tasks')}`;",
       "return row.isDeleted === 1 ? 'trash' : 'live';",
       "const kind = j % 2 === 1 ? 'key' : 'text';",
       '<div v-if="moreCount" class="more">+ {{ moreCount }} more</div>',
@@ -502,7 +596,9 @@ describe('ownership signatures (ADR 046)', () => {
       '<h2>{{ count }} tasks selected</h2>',
       'warn(`Settled ${rows.length} task rows`);',
     ].join('\n');
-    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([7, 8, 9, 10, 11, 12]);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([
+      7, 8, 9, 10, 11, 12,
+    ]);
     expect(scanFile('packages/core/src/plural.ts', text, sig).hits).toEqual([]);
   });
 
@@ -580,7 +676,7 @@ describe('ownership signatures (ADR 046)', () => {
       'const DAYS = WEEKDAY_NAMES.map((d) => d.slice(0, 3));',
       'const WORDS = new Map(WEEKDAY_NAMES.flatMap((n, i) => [[n.toLowerCase(), i]]));',
       'const dayName = (d: Weekday): string => (WEEKDAY_NAMES[WEEKDAYS.indexOf(d)] as string).slice(0, 3);',
-      "const day = shortWeekday(date); const head = `${WEEKDAY_NAMES[i]}, ${d}`; const short = SHORT_WEEKDAY_NAMES[i]; const n = weekdayNamed(w);",
+      'const day = shortWeekday(date); const head = `${WEEKDAY_NAMES[i]}, ${d}`; const short = SHORT_WEEKDAY_NAMES[i]; const n = weekdayNamed(w);',
       'const t = `${SHORT_WEEKDAY_NAMES[i]} ${WEEKDAY_NAMES[j]} ${text.slice(1)}`; const ws = SHORT_WEEKDAY_NAMES.map((n) => n.toLowerCase());',
     ].join('\n');
     expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
@@ -629,8 +725,8 @@ describe('ownership signatures (ADR 046)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'key-or-danger-by-hand');
     const text = [
       "provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), p) : keyOf(id)));",
-      "app.provide(DANGER_OF, (id: string) => registry.get(id)?.danger === true);",
-      "provide(KEY_OF, keyOfFor((id) => store.keyOf(id), platform)); const red = registry.dangerOf(id); const d = { danger: true };",
+      'app.provide(DANGER_OF, (id: string) => registry.get(id)?.danger === true);',
+      'provide(KEY_OF, keyOfFor((id) => store.keyOf(id), platform)); const red = registry.dangerOf(id); const d = { danger: true };',
     ].join('\n');
     expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
     expect(scanFile('packages/ui/src/logic/key-hints.ts', text.split('\n')[0] as string, sig).hits).toEqual([]);
@@ -678,8 +774,18 @@ describe('ownership signatures (ADR 046)', () => {
   it('e2e-wait-literal: an end-to-end wait is named, never a number (R-14)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-wait-literal');
     const text = [
-      'await page.waitForTimeout(700);', 'await page.waitForTimeout( 1_600 );', 'await page.waitForTimeout(', '  700,', 'await new Promise((r) => setTimeout(r, 500));', // caught: 1, 2, 3, 5
-      'await page.waitForTimeout(pastDoubleClick());', 'await page.waitForTimeout(', '  pastDoubleClick(),', 'await page.waitForTimeout(LINGER * 2);', 'await page.waitForTimeout(scaledMs(SYNC_ATTEMPT_MS));', 'await expect(x).toHaveCount(0, { timeout: 5000 });', 'setTimeout(r, 0);', // let through
+      'await page.waitForTimeout(700);',
+      'await page.waitForTimeout( 1_600 );',
+      'await page.waitForTimeout(',
+      '  700,',
+      'await new Promise((r) => setTimeout(r, 500));', // caught: 1, 2, 3, 5
+      'await page.waitForTimeout(pastDoubleClick());',
+      'await page.waitForTimeout(',
+      '  pastDoubleClick(),',
+      'await page.waitForTimeout(LINGER * 2);',
+      'await page.waitForTimeout(scaledMs(SYNC_ATTEMPT_MS));',
+      'await expect(x).toHaveCount(0, { timeout: 5000 });',
+      'setTimeout(r, 0);', // let through
     ].join('\n');
     expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 5]);
     expect(signaturesFor('tests/e2e/support/timing.ts', sig)).toEqual([]);
@@ -688,8 +794,13 @@ describe('ownership signatures (ADR 046)', () => {
   it('command-context-by-hand: a test builds its command context with commandContext() (R-197)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'command-context-by-hand');
     const text = [
-      'const ctx = { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema };', 'const c = { core, undo, selection, editing: false, ui, loaded: NOTHING_LOADED };', 'const c = { core, editing: false, view: await getView(t.ctx, id), loaded: NOTHING_LOADED };', 'const c = { loaded: NOTHING_LOADED, ui: recorder, editing: false, core };', // caught
-      'const { ctx, calls } = commandContext(t, { undo });', 'const none = { ...on, loaded: NOTHING_LOADED };', 'expect(state.editing).toBe(false);', // let through
+      'const ctx = { core: t.ctx, undo, selection: [], editing: false, loaded: NOTHING_LOADED, schema };',
+      'const c = { core, undo, selection, editing: false, ui, loaded: NOTHING_LOADED };',
+      'const c = { core, editing: false, view: await getView(t.ctx, id), loaded: NOTHING_LOADED };',
+      'const c = { loaded: NOTHING_LOADED, ui: recorder, editing: false, core };', // caught
+      'const { ctx, calls } = commandContext(t, { undo });',
+      'const none = { ...on, loaded: NOTHING_LOADED };',
+      'expect(state.editing).toBe(false);', // let through
     ].join('\n');
     expect(scanFile('packages/core/src/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('tests/sync/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
@@ -699,8 +810,15 @@ describe('ownership signatures (ADR 046)', () => {
   it('e2e-app-url: a spec puts the dev hooks in the URL only through openApp (R-193)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-app-url');
     const text = [
-      'await page.goto(`${APP}&linger=${lingerMs(3000)}`);', 'await page.goto(`${EMPTY_APP}&lostGrace=500`);', "await page.goto(APP + '&dblclick=100');", "await page.goto('/?seed=fixture&today=2026-01-01');", "await page.goto('/?seed=large');", // caught
-      'await openApp(page, { linger: lingerMs(3000) });', 'await page.goto(APP);', 'await page.goto(`${ORIGIN}${EMPTY_APP}`);', "test('[DATA-03] with ?today=, a new task is created on that day', async () => {});", // let through
+      'await page.goto(`${APP}&linger=${lingerMs(3000)}`);',
+      'await page.goto(`${EMPTY_APP}&lostGrace=500`);',
+      "await page.goto(APP + '&dblclick=100');",
+      "await page.goto('/?seed=fixture&today=2026-01-01');",
+      "await page.goto('/?seed=large');", // caught
+      'await openApp(page, { linger: lingerMs(3000) });',
+      'await page.goto(APP);',
+      'await page.goto(`${ORIGIN}${EMPTY_APP}`);',
+      "test('[DATA-03] with ?today=, a new task is created on that day', async () => {});", // let through
     ].join('\n');
     expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
     expect(signaturesFor('tests/e2e/support/fixtures.ts', sig)).toEqual([]);
@@ -708,7 +826,8 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('E2E specs read through storedTask and write only through syncedChange (ADR 049)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-storage');
-    const text = "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');\nawait storage?.query({ sql: 'SELECT 1', params: [] });";
+    const text =
+      "await storage.query({ sql: 'SELECT 1', params: [] });\nawait storage.mutate([]);\nawait storedTask(page, 'x');\nawait storage?.query({ sql: 'SELECT 1', params: [] });";
     expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 4]);
     expect(signaturesFor('tests/e2e/support/device.ts', sig)).toEqual([]);
   });
@@ -738,7 +857,7 @@ describe('ownership signatures (ADR 046)', () => {
       "const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate' };",
       "return [item('task.moveTo'), item('task.delete')];",
       "if (id === 'task.delete') return;", // caught (ADR 134): one id compared
-      "const stays = cmd.id !== \"palette.open\";", // caught
+      'const stays = cmd.id !== "palette.open";', // caught
       "if ('edit.undo' == id) undo();", // caught: the id on the left
       "if (kind === 'task' || mode === 'view') return;", // an area alone, no command id: let through
       "if (key === 'tasks.x') return;", // no command area: let through
@@ -761,7 +880,9 @@ describe('ownership signatures (ADR 046)', () => {
       "return [...offeredOf(d.commandsOn(target), ['view.edit']), ...offeredOf(ids, ['edit.undo', 'edit.redo'])];",
       "const ids = offeredOf(ids, id === 'task.delete' ? ['view.edit'] : ['view.reset']);", // review N2 of bda4805: an id compared inside the order
     ].join('\n');
-    expect(scanFile('apps/app/src/state/menus.ts', offered, sig).hits.map((h) => h.line)).toEqual([4, 5, 6, 7, 8, 9, 10, 12]);
+    expect(scanFile('apps/app/src/state/menus.ts', offered, sig).hits.map((h) => h.line)).toEqual([
+      4, 5, 6, 7, 8, 9, 10, 12,
+    ]);
     // ADR 215: the same call broken over lines by the formatter is read as one; another list inside it is still caught.
     const broken = [
       '    const ids = offeredOf(',
@@ -790,8 +911,8 @@ describe('ownership signatures (ADR 046)', () => {
       "const labels = { do_date: 'Do date', due_date: 'Due' };",
       "if (f === 'do_date') return;",
       "const FIELD_COMMAND = { do_date: 'task.setDoDate', due_date: 'task.setDueDate' };",
-      "for (const f of DATE_FIELDS) out.push(builtinName(f));",
-      "// a do_date, due_date or deadline in prose",
+      'for (const f of DATE_FIELDS) out.push(builtinName(f));',
+      '// a do_date, due_date or deadline in prose',
       "  ['do_date', ['do'], 'date'], ['due_date', ['due'], 'date'],", // R-119: quick entry's old tuples
       "BUILTIN_FIELDS.filter((f) => f.settable && f.name !== 'parent_id' && f.name !== 'do_time')", // R-119: ruleFields' old exclusions
       "const NOT_FILTERED = ['do_time', 'parent_id', 'depth'];", // R-119: the editor's old list
@@ -801,7 +922,9 @@ describe('ownership signatures (ADR 046)', () => {
       "const ALIASES = [['inbox', 'in'], ['someday', 'later']];", // ADR 134: a list of tuples
       "const pair = ['parent_id', id];", // one field and a value: let through
     ].join('\n');
-    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 9, 10, 11, 12, 14, 15]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 9, 10, 11, 12, 14, 15,
+    ]);
     expect(scanFile('packages/filter/src/fields.ts', text, sig).hits).toEqual([]); // the owner
   });
 
@@ -810,15 +933,26 @@ describe('ownership signatures (ADR 046)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'builtin-field-list');
     const commonWords = ['title', 'notes', 'status', 'tags', 'depth']; // a DOM title, a tree's depth…: no list of fields
     const names = BUILTIN_FIELDS.map((f) => f.name);
-    const caught = names.filter((n) => scanFile('packages/core/src/x.ts', `const xs = ['${n}', '${n}'];`, sig).hits.length > 0);
+    const caught = names.filter(
+      (n) => scanFile('packages/core/src/x.ts', `const xs = ['${n}', '${n}'];`, sig).hits.length > 0,
+    );
     expect(caught).toEqual(names.filter((n) => !commonWords.includes(n)));
   });
 
   it('a key glyph written by hand in a story is flagged, as in a component (R-159)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'literal-key-glyph');
-    expect(scanFile('packages/ui/src/stories/ContextMenu.story.vue', "{ id: 'task.delete', label: 'Delete task', keys: '⌫' },", sig).hits).toHaveLength(1);
+    expect(
+      scanFile(
+        'packages/ui/src/stories/ContextMenu.story.vue',
+        "{ id: 'task.delete', label: 'Delete task', keys: '⌫' },",
+        sig,
+      ).hits,
+    ).toHaveLength(1);
     expect(scanFile('packages/ui/src/stories/menu-items.ts', "where: '⌘1' }", sig).hits).toHaveLength(1);
-    expect(scanFile('packages/ui/src/stories/ContextMenu.story.vue', "storyItem('task.delete', { separator: true })", sig).hits).toEqual([]);
+    expect(
+      scanFile('packages/ui/src/stories/ContextMenu.story.vue', "storyItem('task.delete', { separator: true })", sig)
+        .hits,
+    ).toEqual([]);
   });
 
   it('the common words count as a list of fields in a run of three, or beside a catalogue list; two alone don’t (R-159)', () => {
@@ -839,9 +973,13 @@ describe('ownership signatures (ADR 046)', () => {
       'load().catch(() => null);', // caught: no parameter
       'load().catch((e) => fallback);', // caught (ADR 134): a parameter never read
       'load().catch(e => []);', // caught
-      'load().catch(async (_e: unknown) => {', '  state.x = null;', '});', // caught (line 4): unread over lines
+      'load().catch(async (_e: unknown) => {',
+      '  state.x = null;',
+      '});', // caught (line 4): unread over lines
       'load().catch((e: unknown) => Promise.reject(problem(e)));', // the error passed on: let through
-      'load().catch((e: unknown) => {', '  if (alive) show(e);', '});', // read in a body over lines: let through
+      'load().catch((e: unknown) => {',
+      '  if (alive) show(e);',
+      '});', // read in a body over lines: let through
       'load().catch(report);', // a named handler: let through
       'load().catch((err) => log(errors));', // caught: `errors` isn't `err`
     ].join('\n');
@@ -852,9 +990,12 @@ describe('ownership signatures (ADR 046)', () => {
   it('instants are read and zones asked only in the Clock and the date formatters (R-04, ADR 134)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'clock-zone');
     const text = [
-      'const ms = Date.parse(task.completed_at);', 'const f = new Intl.DateTimeFormat(undefined, { weekday: "short" });', 'const off = d.getTimezoneOffset();', // caught
+      'const ms = Date.parse(task.completed_at);',
+      'const f = new Intl.DateTimeFormat(undefined, { weekday: "short" });',
+      'const off = d.getTimezoneOffset();', // caught
       'const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;', // caught
-      'const day = localIsoDate(now, ctx.clock.timeZone);', 'const n = Intl.NumberFormat();', // let through
+      'const day = localIsoDate(now, ctx.clock.timeZone);',
+      'const n = Intl.NumberFormat();', // let through
     ].join('\n');
     expect(scanFile('packages/core/src/tasks.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(signaturesFor('packages/core/src/clock.ts', sig)).toEqual([]);
@@ -872,8 +1013,13 @@ describe('ownership signatures (ADR 046)', () => {
   it('a hand-written SQL quote scanner is flagged outside the scanner and storage’s splitter (R-08)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'sql-tokeniser');
     const text = [
-      "if (ch === \"'\" || ch === '\"') {", "} else if (c !== '\"') {", "  case \"'\":", "if (s[i] === '\\'') i++;", // caught: any comparison with a quote
-      "const quote = \"'\";", "if (ch === '?') out += v;", "x === 'a' || y === 'b'", // let through: a quote as a value, other characters
+      'if (ch === "\'" || ch === \'"\') {',
+      "} else if (c !== '\"') {",
+      '  case "\'":',
+      "if (s[i] === '\\'') i++;", // caught: any comparison with a quote
+      'const quote = "\'";',
+      "if (ch === '?') out += v;",
+      "x === 'a' || y === 'b'", // let through: a quote as a value, other characters
     ].join('\n');
     expect(scanFile('packages/ui/src/logic/editor.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('packages/filter/src/sql.ts', text, sig).hits).toEqual([]);
@@ -882,14 +1028,24 @@ describe('ownership signatures (ADR 046)', () => {
   it('a row’s lifecycle columns are written and read only in lifecycle.ts, isDeleted on every table since R-84; their types and the storage schema are not flagged (ADR 082)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'lifecycle-write' || s.id === 'lifecycle-read');
     const text = [
-      "await tx.update('task', t, { purged_at: at });", "const back = { isDeleted: 0, deleted_at: null };", // caught: a partial write
-      "sql: 'SELECT id FROM task WHERE purged_at IS NULL'", "state: t.purged_at ? 'gone' : 'live',", // caught: a hand-made read
-      "sql: 'SELECT id FROM task t WHERE t.isDeleted IS NOT 1'", "rows.filter((r) => r.isDeleted !== 1)", "WHERE isDeleted = 1", // caught: a hand-made liveness test, on any table (review F2)
-      'const rows = query<{ id: string; deleted_at: string | null }>(q);', "sql: 'SELECT id, deleted_at FROM task'", "x.deleted_at === y.deleted_at", // let through
-      "if (c === 'isDeleted') v = 0;", 'const stored = query<{ id: string; isDeleted: number | null }>(q);', // let through: a column name, its type
-      "tx.update('view', id, { isDeleted: 1 });", "tx.upsert('task_tag', id, { task_id, tag, isDeleted: 0 });", // caught since R-84: `deleted` and `revived`
+      "await tx.update('task', t, { purged_at: at });",
+      'const back = { isDeleted: 0, deleted_at: null };', // caught: a partial write
+      "sql: 'SELECT id FROM task WHERE purged_at IS NULL'",
+      "state: t.purged_at ? 'gone' : 'live',", // caught: a hand-made read
+      "sql: 'SELECT id FROM task t WHERE t.isDeleted IS NOT 1'",
+      'rows.filter((r) => r.isDeleted !== 1)',
+      'WHERE isDeleted = 1', // caught: a hand-made liveness test, on any table (review F2)
+      'const rows = query<{ id: string; deleted_at: string | null }>(q);',
+      "sql: 'SELECT id, deleted_at FROM task'",
+      'x.deleted_at === y.deleted_at', // let through
+      "if (c === 'isDeleted') v = 0;",
+      'const stored = query<{ id: string; isDeleted: number | null }>(q);', // let through: a column name, its type
+      "tx.update('view', id, { isDeleted: 1 });",
+      "tx.upsert('task_tag', id, { task_id, tag, isDeleted: 0 });", // caught since R-84: `deleted` and `revived`
     ].join('\n');
-    expect(scanFile('packages/core/src/operations/trash.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 13, 14]);
+    expect(scanFile('packages/core/src/operations/trash.ts', text, sig).hits.map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 13, 14,
+    ]);
     expect(scanFile('packages/core/src/lifecycle.ts', text, sig).hits).toEqual([]);
     expect(scanFile('packages/storage/src/schema.ts', "    deleted_at: 'text',", sig).hits).toEqual([]);
   });
@@ -897,9 +1053,17 @@ describe('ownership signatures (ADR 046)', () => {
   it('a task’s status is compared in SQL only in status.ts; code comparing a read Status is not flagged (ADR 113)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'status-read');
     const text = [
-      "sql: `SELECT id FROM task WHERE status = 'open'`", "AND c.status = 'open') AS open_child_count", "sum(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END)", // caught
-      "WHERE t.status IS NOT 'done'", "WHERE status <> 'done'", "WHERE status IN ('open')", "WHERE status NOT IN ('open', 'done')", // caught
-      "return task.status === 'open' && x;", "if (fields.status !== 'open') a();", "const status: Status = 'open';", "${statusIs('open', 'c')}", // let through
+      "sql: `SELECT id FROM task WHERE status = 'open'`",
+      "AND c.status = 'open') AS open_child_count",
+      "sum(CASE WHEN t.status = 'done' THEN 1 ELSE 0 END)", // caught
+      "WHERE t.status IS NOT 'done'",
+      "WHERE status <> 'done'",
+      "WHERE status IN ('open')",
+      "WHERE status NOT IN ('open', 'done')", // caught
+      "return task.status === 'open' && x;",
+      "if (fields.status !== 'open') a();",
+      "const status: Status = 'open';",
+      "${statusIs('open', 'c')}", // let through
     ].join('\n');
     expect(scanFile('packages/core/src/query.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(scanFile('packages/core/src/status.ts', text, sig).hits).toEqual([]);
@@ -908,8 +1072,12 @@ describe('ownership signatures (ADR 046)', () => {
   it('a command’s key read by its id is flagged outside CommandButton; a written-out key or a key by variable is not (ADR 101)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'hint-with-command');
     const text = [
-      ":title=\"`New task (${store.keyOf('task.new')})`\"", '<span>{{ keyOf("trash.restore") }}</span>', "const k = keyOf( 'pane.close');", // caught
-      "provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : keyOf(id)));", "{{ keyOf(c.command) }}", "keyOf('keys:Escape')", // let through
+      ':title="`New task (${store.keyOf(\'task.new\')})`"',
+      '<span>{{ keyOf("trash.restore") }}</span>',
+      "const k = keyOf( 'pane.close');", // caught
+      "provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), platform) : keyOf(id)));",
+      '{{ keyOf(c.command) }}',
+      "keyOf('keys:Escape')", // let through
     ].join('\n');
     expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
     expect(scanFile('packages/ui/src/components/CommandButton.vue', text, sig).hits).toEqual([]);
@@ -918,20 +1086,38 @@ describe('ownership signatures (ADR 046)', () => {
   it('a key handled outside the scope stack is flagged; App.vue’s one listener, keyup and a scope are not (ADR 102)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'key-handler');
     const text = [
-      '<input @keydown="onKey" />', '<input @keydown.enter.prevent="save()" />', '<div v-on:keydown="onKey">', "window.addEventListener('keydown', onKey, { capture: true });", // caught
-      "onKeyStroke('Escape', close);", "useEventListener(window, 'keydown', onKey);", '<input @keypress="onKey" />', 'el.onkeydown = onKey;', // caught
-      "useEventListener(target(), 'keydown', onKey);", "h('input', { onKeydown: onKey })", // caught
-      '<input @keyup="syncCaret" />', "useFieldKeys('field', () => box.value, run);", "useKeymap(keepsKeys('dialog'));", "window.addEventListener('pointerdown', onPointer);", // let through
+      '<input @keydown="onKey" />',
+      '<input @keydown.enter.prevent="save()" />',
+      '<div v-on:keydown="onKey">',
+      "window.addEventListener('keydown', onKey, { capture: true });", // caught
+      "onKeyStroke('Escape', close);",
+      "useEventListener(window, 'keydown', onKey);",
+      '<input @keypress="onKey" />',
+      'el.onkeydown = onKey;', // caught
+      "useEventListener(target(), 'keydown', onKey);",
+      "h('input', { onKeydown: onKey })", // caught
+      '<input @keyup="syncCaret" />',
+      "useFieldKeys('field', () => box.value, run);",
+      "useKeymap(keepsKeys('dialog'));",
+      "window.addEventListener('pointerdown', onPointer);", // let through
     ].join('\n');
-    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    ]);
     expect(scanFile('apps/app/src/App.vue', text, sig).hits).toEqual([]);
   });
 
   it('a menu of the library’s parts outside ContextMenu.vue is flagged; using ContextMenu is not (R-26)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'menu-parts');
     const text = [
-      "import { ContextMenuContent, ContextMenuItem } from 'reka-ui';", '<ContextMenuRoot @update:open="open">', '<DropdownMenuContent class="m">', // caught
-      "import ContextMenu from './ContextMenu.vue';", '<ContextMenu label="Task actions" :items="menu">', '</ContextMenu>', 'function onTreeContextMenu(e: MouseEvent) {', '@contextmenu.capture="onContextMenu"', // let through
+      "import { ContextMenuContent, ContextMenuItem } from 'reka-ui';",
+      '<ContextMenuRoot @update:open="open">',
+      '<DropdownMenuContent class="m">', // caught
+      "import ContextMenu from './ContextMenu.vue';",
+      '<ContextMenu label="Task actions" :items="menu">',
+      '</ContextMenu>',
+      'function onTreeContextMenu(e: MouseEvent) {',
+      '@contextmenu.capture="onContextMenu"', // let through
     ].join('\n');
     expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
     expect(scanFile('packages/ui/src/components/ContextMenu.vue', text, sig).hits).toEqual([]);
@@ -940,8 +1126,19 @@ describe('ownership signatures (ADR 046)', () => {
   it('timer-literal: a timer’s delay is a named constant, on one line or closing a callback (R-14)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'timer-literal');
     const text = [
-      'setTimeout(() => URL.revokeObjectURL(url), 1000);', 'previewTimer = setTimeout(() => {', '  run();', '}, 120);', 'setInterval(tick, 60_000);', 'setTimeout(() => {', '}), 5);', // caught: 1, 4, 5, 7
-      'setTimeout(fn, DOUBLE_CLICK_MS);', 'setTimeout(() => {', '}, PREVIEW_DEBOUNCE_MS);', 'setTimeout(fn, 0);', 'setTimeout(() => store.focusMoved());', 'clearTimeout(previewTimer);', // let through
+      'setTimeout(() => URL.revokeObjectURL(url), 1000);',
+      'previewTimer = setTimeout(() => {',
+      '  run();',
+      '}, 120);',
+      'setInterval(tick, 60_000);',
+      'setTimeout(() => {',
+      '}), 5);', // caught: 1, 4, 5, 7
+      'setTimeout(fn, DOUBLE_CLICK_MS);',
+      'setTimeout(() => {',
+      '}, PREVIEW_DEBOUNCE_MS);',
+      'setTimeout(fn, 0);',
+      'setTimeout(() => store.focusMoved());',
+      'clearTimeout(previewTimer);', // let through
     ].join('\n');
     expect(scanFile('apps/app/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 4, 5, 7]);
     expect(scanFile('apps/app/src/y.ts', ['f({', '  x: 1,', '}, 2);'].join('\n'), sig).hits).toEqual([]); // a callback closing with a number, no timer
@@ -951,12 +1148,25 @@ describe('ownership signatures (ADR 046)', () => {
   it('[SYNC-18] [SYNC-22] reka-style-element: no reka part that adds a style element the policy refuses (review F3 of f309408)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'reka-style-element');
     const text = [
-      "import { ComboboxContent, ComboboxViewport } from 'reka-ui';", '  CalendarRoot, SelectViewport,', '      <ComboboxViewport class="pk-viewport">', '<scroll-area-viewport>',
-      "import { Viewport, DialogRoot } from 'reka-ui';", '<SplitterGroup direction="x">', '  Viewport,', '<viewport>', '  ScrollAreaViewport', // caught
-      "<!-- Not reka's own viewport part: it adds a style element -->", '<div class="pk-viewport" role="presentation">', "import { ComboboxContent, ComboboxItem } from 'reka-ui';",
-      '// the ComboboxViewport scrolls', 'const viewport = ref(null);', ' * reka\'s SelectViewport adds a style element, so it is refused', // let through
+      "import { ComboboxContent, ComboboxViewport } from 'reka-ui';",
+      '  CalendarRoot, SelectViewport,',
+      '      <ComboboxViewport class="pk-viewport">',
+      '<scroll-area-viewport>',
+      "import { Viewport, DialogRoot } from 'reka-ui';",
+      '<SplitterGroup direction="x">',
+      '  Viewport,',
+      '<viewport>',
+      '  ScrollAreaViewport', // caught
+      "<!-- Not reka's own viewport part: it adds a style element -->",
+      '<div class="pk-viewport" role="presentation">',
+      "import { ComboboxContent, ComboboxItem } from 'reka-ui';",
+      '// the ComboboxViewport scrolls',
+      'const viewport = ref(null);',
+      " * reka's SelectViewport adds a style element, so it is refused", // let through
     ].join('\n');
-    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9,
+    ]);
   });
 
   it('[SYNC-22] reka-style-element knows every reka part that adds a style element, read from reka itself (rule 4)', () => {
@@ -972,8 +1182,13 @@ describe('ownership signatures (ADR 046)', () => {
   it('switch-by-hand: an on/off switch is Switch.vue (R-26, review F1 of b0da65a)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'switch-by-hand');
     const text = [
-      '<input type="checkbox" role="switch" class="switch" />', '.switch:checked::after {', "import { SwitchRoot, SwitchThumb } from 'reka-ui';", // caught
-      "import Switch from './Switch.vue';", '<Switch :checked="on" label="Pin to sidebar" @change="pin" />', 'switch (kind) {', '<label class="pin">', // let through
+      '<input type="checkbox" role="switch" class="switch" />',
+      '.switch:checked::after {',
+      "import { SwitchRoot, SwitchThumb } from 'reka-ui';", // caught
+      "import Switch from './Switch.vue';",
+      '<Switch :checked="on" label="Pin to sidebar" @change="pin" />',
+      'switch (kind) {',
+      '<label class="pin">', // let through
     ].join('\n');
     expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
     expect(scanFile('packages/ui/src/components/Switch.vue', text, sig).hits).toEqual([]);
@@ -982,8 +1197,14 @@ describe('ownership signatures (ADR 046)', () => {
   it('danger-by-hand: a control’s destructive look comes from its command (ADR 104)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'danger-by-hand');
     const text = [
-      `<CommandButton command="task.delete" label="Delete tasks" class="action danger">`, `:class="{ danger: c.id === 'trash.purge' }"`, `<ConfirmButton class="danger" command="x" />`, // caught
-      `<button type="button" class="button danger" @click="emit('discard')">Discard</button>`, '<div class="danger">', '.act.danger {', `:class="{ danger: dangerOf(command) }"`, '<CommandButton command="task.delete" label="Delete tasks" class="action">', // let through
+      `<CommandButton command="task.delete" label="Delete tasks" class="action danger">`,
+      `:class="{ danger: c.id === 'trash.purge' }"`,
+      `<ConfirmButton class="danger" command="x" />`, // caught
+      `<button type="button" class="button danger" @click="emit('discard')">Discard</button>`,
+      '<div class="danger">',
+      '.act.danger {',
+      `:class="{ danger: dangerOf(command) }"`,
+      '<CommandButton command="task.delete" label="Delete tasks" class="action">', // let through
     ].join('\n');
     expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
     expect(scanFile('packages/ui/src/components/CommandButton.vue', text, sig).hits).toEqual([]);
@@ -992,15 +1213,26 @@ describe('ownership signatures (ADR 046)', () => {
   it('danger-by-hand sees a tag whose attributes span lines, and only inside a command control (review F1 of 180436a)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'danger-by-hand');
     const text = [
-      '<CommandButton', '  command="task.delete"', '  class="action danger"', '>', // caught (line 3)
-      '<button', '  type="button"', '  class="button danger"', '>', '<div class="danger">', // let through
+      '<CommandButton',
+      '  command="task.delete"',
+      '  class="action danger"',
+      '>', // caught (line 3)
+      '<button',
+      '  type="button"',
+      '  class="button danger"',
+      '>',
+      '<div class="danger">', // let through
     ].join('\n');
     expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual([3]);
   });
 
   it('command-id-list knows every area of command id the registry has (ADR 064 review F3)', async () => {
     const { createDefaultRegistry } = await import('../../packages/core/src/commands/defaults');
-    const areas = new Set(createDefaultRegistry().all().map((c) => c.id.split('.')[0]));
+    const areas = new Set(
+      createDefaultRegistry()
+        .all()
+        .map((c) => c.id.split('.')[0]),
+    );
     expect([...areas].filter((a) => !COMMAND_AREAS.includes(a as string))).toEqual([]);
   });
 
@@ -1033,7 +1265,19 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('code after a doc comment with only blank lines between is flagged: the comment lost its declaration (four times on 2026-10-17)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'detached-doc-comment');
-    const caught = ['const a = 1;', '/** [DATA-09] records who changed the task. */', '', 'export async function createTaskTx() {}', '', '/**', ' * Two lines.', ' */', '', '', 'const b = 2;'].join('\n');
+    const caught = [
+      'const a = 1;',
+      '/** [DATA-09] records who changed the task. */',
+      '',
+      'export async function createTaskTx() {}',
+      '',
+      '/**',
+      ' * Two lines.',
+      ' */',
+      '',
+      '',
+      'const b = 2;',
+    ].join('\n');
     expect(scanFile('packages/core/src/x.ts', caught, sig).hits.map((h) => h.line)).toEqual([4, 11]);
     const allowed = [
       ['/** A file header: the first thing in the file. */', '', 'import { x } from "y";'], // a file's header, then the code
@@ -1042,12 +1286,26 @@ describe('ownership signatures (ADR 046)', () => {
       ['/** Doc. */', 'const a = 1;', '', 'const b = 2;'], // the blank line is after the declaration
       ['const a = 1; /** inline */', '', 'const b = 2;'],
     ];
-    for (const lines of allowed) expect(scanFile('packages/core/src/x.ts', lines.join('\n'), sig).hits, lines.join(' | ')).toEqual([]);
+    for (const lines of allowed)
+      expect(scanFile('packages/core/src/x.ts', lines.join('\n'), sig).hits, lines.join(' | ')).toEqual([]);
   });
 
   it('a doc comment right after another is flagged: one has lost its declaration (found three times on 2026-10-02)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'stacked-doc-comment');
-    const text = ['/** A. */', '/** B. */', 'const b = 1;', '/**', ' * C.', ' */', '/** C2. */', 'const c = 1;', '  /** D. */', '  d: 1,', '  /** E. */', '  e: 2,'].join('\n');
+    const text = [
+      '/** A. */',
+      '/** B. */',
+      'const b = 1;',
+      '/**',
+      ' * C.',
+      ' */',
+      '/** C2. */',
+      'const c = 1;',
+      '  /** D. */',
+      '  d: 1,',
+      '  /** E. */',
+      '  e: 2,',
+    ].join('\n');
     expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([2, 7]);
     // What it must let through (review F8): other block comments before a doc comment.
     const allowed = [
@@ -1064,11 +1322,21 @@ describe('ownership signatures (ADR 046)', () => {
     // A doc comment that mentions a glob (generated/*) is still a doc comment (review F10).
     const glob = ['/**', ' * Reads generated/* and docs/spec/*.md.', ' */', '/** Next. */', 'const a = 1;'].join('\n');
     expect(scanFile('packages/core/src/x.ts', glob, sig).hits.map((h) => h.line)).toEqual([4]);
-    for (const lines of allowed) expect(scanFile('packages/ui/src/x.vue', lines.join('\n'), sig).hits, lines.join(' | ')).toEqual([]);
+    for (const lines of allowed)
+      expect(scanFile('packages/ui/src/x.vue', lines.join('\n'), sig).hits, lines.join(' | ')).toEqual([]);
     // An orphan with a blank line before the next doc comment is caught too (found 2026-10-11: a deleted function's comment left behind) …
-    expect(scanFile('packages/ui/src/x.ts', ['const a = 1;', '/** Orphan. */', '', '/** Next. */', 'const b = 2;'].join('\n'), sig).hits.map((h) => h.line)).toEqual([4]);
+    expect(
+      scanFile(
+        'packages/ui/src/x.ts',
+        ['const a = 1;', '/** Orphan. */', '', '/** Next. */', 'const b = 2;'].join('\n'),
+        sig,
+      ).hits.map((h) => h.line),
+    ).toEqual([4]);
     // … but a file's header, then a blank line, then the first declaration's doc comment is fine.
-    for (const header of [['/** The module. */', '', '/** First. */', 'const a = 1;'], ['', '/**', ' * The module.', ' */', '', '/** First. */', 'const a = 1;']]) {
+    for (const header of [
+      ['/** The module. */', '', '/** First. */', 'const a = 1;'],
+      ['', '/**', ' * The module.', ' */', '', '/** First. */', 'const a = 1;'],
+    ]) {
       expect(scanFile('scripts/lib/x.ts', header.join('\n'), sig).hits, header.join(' | ')).toEqual([]);
     }
   });
@@ -1078,21 +1346,36 @@ describe('ownership signatures (ADR 046)', () => {
     const text = [
       "const rows = await t.storage.query({ sql: 'SELECT 1', params: [] });", // caught
       "await t.storage.mutate([{ type: 'update', table: 'task', id, values: { parent_id } }]);", // caught
-      "await mac.storage?.mutate(ops);", // caught
+      'await mac.storage?.mutate(ops);', // caught
       'const row = await readTask(t, id);', // let through
       "await writtenElsewhere(t, 'task', id, { parent_id });", // let through
       'await a.mutate([insert(id)]);', // an adapter under another name: not seen (the named blind spot)
       "await inTx(t.ctx, (tx) => tx.update('task', id, { order_key: 'a5' }));", // caught (R-195): signed by this device
       "tx.insert('task', { title }, id);", // caught
       "await tx.upsert('task_tag', id, values); await tx.upsertKnown('task', id, values, row);", // caught
-      "await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { title }));", // let through: an operation
+      'await inTx(t.ctx, (tx) => updateTaskTx(tx, t.ctx, id, { title }));', // let through: an operation
       'const updated = ctx.update(x);', // let through
       "tx.touch('task', id);", // caught: it signs the row by this device too
     ].join('\n');
-    for (const file of ['packages/core/src/x.test.ts', 'apps/app/src/state/x.test.ts', 'tests/sync/x.test.ts', 'tests/sync/harness.ts']) {
-      expect(scanFile(file, text, sig).hits.map((h) => h.line), file).toEqual([1, 2, 3, 7, 8, 9, 12]);
+    for (const file of [
+      'packages/core/src/x.test.ts',
+      'apps/app/src/state/x.test.ts',
+      'tests/sync/x.test.ts',
+      'tests/sync/harness.ts',
+    ]) {
+      expect(
+        scanFile(file, text, sig).hits.map((h) => h.line),
+        file,
+      ).toEqual([1, 2, 3, 7, 8, 9, 12]);
     }
-    for (const file of ['packages/core/src/testing.ts', 'packages/core/src/tx.test.ts', 'packages/core/src/undo-rows.test.ts', 'tests/integration/x.test.ts', 'tests/e2e/x.spec.ts']) expect(scanFile(file, text, sig).hits, file).toEqual([]);
+    for (const file of [
+      'packages/core/src/testing.ts',
+      'packages/core/src/tx.test.ts',
+      'packages/core/src/undo-rows.test.ts',
+      'tests/integration/x.test.ts',
+      'tests/e2e/x.spec.ts',
+    ])
+      expect(scanFile(file, text, sig).hits, file).toEqual([]);
   });
 
   it('tests and stories take the fixture’s day from FIXTURE_TODAY, not a copy of it (R-103)', () => {
@@ -1104,10 +1387,24 @@ describe('ownership signatures (ADR 046)', () => {
       "await storedAs(t, { completed_at: '2026-09-27T08:00:00.000Z' });", // an instant on that day: let through
       'const today = FIXTURE_TODAY;', // let through
     ].join('\n');
-    for (const file of ['packages/core/src/x.test.ts', 'tests/e2e/x.spec.ts', 'tests/sync/harness.ts', 'apps/app/src/state/testing.ts', 'packages/ui/src/stories/X.story.vue']) {
-      expect(scanFile(file, text, sig).hits.map((h) => h.line), file).toEqual([1, 2, 3]);
+    for (const file of [
+      'packages/core/src/x.test.ts',
+      'tests/e2e/x.spec.ts',
+      'tests/sync/harness.ts',
+      'apps/app/src/state/testing.ts',
+      'packages/ui/src/stories/X.story.vue',
+    ]) {
+      expect(
+        scanFile(file, text, sig).hits.map((h) => h.line),
+        file,
+      ).toEqual([1, 2, 3]);
     }
-    for (const file of ['packages/filter/src/testing.ts', 'packages/core/src/clock.test.ts', 'packages/core/src/seed/fixture.ts']) expect(signaturesFor(file, sig), file).toEqual([]);
+    for (const file of [
+      'packages/filter/src/testing.ts',
+      'packages/core/src/clock.test.ts',
+      'packages/core/src/seed/fixture.ts',
+    ])
+      expect(signaturesFor(file, sig), file).toEqual([]);
   });
 
   it('every repair its modules export is guarded, from its first line, however its context is named (R-124)', () => {
@@ -1138,10 +1435,18 @@ describe('ownership signatures (ADR 046)', () => {
       'const option = p.options.find((o) => o.id === value);', // let through: an option, not a property
       'const view = views.find((v) => v.id === id);', // let through
     ].join('\n');
-    expect(scanFile('apps/app/src/state/pickers.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(scanFile('apps/app/src/state/pickers.ts', text, sig).hits.map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9,
+    ]);
     expect(signaturesFor('packages/core/src/query.ts', sig)).toEqual([]);
     // ui too (R-215); PropertySettings' display rows carry reasoned exceptions
-    expect(scanFile('packages/ui/src/components/ConditionRow.vue', 'const isProperty = (field: string) => props.ctx.properties.some((p) => p.key === field);', sig).hits).toHaveLength(1);
+    expect(
+      scanFile(
+        'packages/ui/src/components/ConditionRow.vue',
+        'const isProperty = (field: string) => props.ctx.properties.some((p) => p.key === field);',
+        sig,
+      ).hits,
+    ).toHaveLength(1);
   });
 
   it('whether an id names an option the property still has is values.ts’s (R-502, [DATA-12])', () => {
@@ -1165,7 +1470,7 @@ describe('ownership signatures (ADR 046)', () => {
     const text = [
       'const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);', // both sides
       'const changed = JSON.stringify(applied) !== JSON.stringify(q.applied);',
-      "const nothing = parsed.ok && JSON.stringify(parsed.filter) === '{\"all\":[]}';", // a literal text
+      'const nothing = parsed.ok && JSON.stringify(parsed.filter) === \'{"all":[]}\';', // a literal text
       'hasChanges: computed(() => openedJson !== JSON.stringify(current.value)),', // one side, on the right
       'filter: JSON.stringify(mapFilterFields(v.filter, rename)),', // let through: writing JSON
       'if (!sameJson(applied, q.applied)) reload();', // let through: the owner
@@ -1176,17 +1481,26 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('a property command takes an id, never a key (ADR 125, R-113)', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'property-command-by-key');
-    const text = ["add<{ key: string; edit: PropertyEdit }>({", "add<{ key?: string; on: boolean }>({", "add<{ id: string; newKey: string; confirmed?: boolean }>({"].join('\n');
+    const text = [
+      'add<{ key: string; edit: PropertyEdit }>({',
+      'add<{ key?: string; on: boolean }>({',
+      'add<{ id: string; newKey: string; confirmed?: boolean }>({',
+    ].join('\n');
     expect(scanFile('packages/core/src/commands/properties.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
     // R-127: every command file, the arguments' types too: a value is set on a picked property by its id (ADR 125 decision 5).
-    const args = ["type PropertyArgs = { key: string; value: unknown } | { key: string; toggle: string };", "type PropertyArgs = { id: PropId; value: unknown };"].join('\n');
+    const args = [
+      'type PropertyArgs = { key: string; value: unknown } | { key: string; toggle: string };',
+      'type PropertyArgs = { id: PropId; value: unknown };',
+    ].join('\n');
     expect(scanFile('packages/core/src/commands/args.ts', args, sig).hits.map((h) => h.line)).toEqual([1]);
     expect(signaturesFor('packages/core/src/commands/defaults.ts', sig)).toEqual(sig);
   });
 
   it('only screens.ts switches the screen (ADR 127, R-77)', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'screen-assignment');
-    const text = ["state.screen = 'settings';", "if (state.screen === 'list') go();", "d.showScreen('settings');"].join('\n');
+    const text = ["state.screen = 'settings';", "if (state.screen === 'list') go();", "d.showScreen('settings');"].join(
+      '\n',
+    );
     expect(scanFile('apps/app/src/state/settings.ts', text, sig).hits.map((h) => h.line)).toEqual([1]);
     expect(signaturesFor('apps/app/src/state/screens.ts', sig)).toEqual([]);
   });
@@ -1202,9 +1516,9 @@ describe('ownership signatures (ADR 046)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'filter-text-surgery');
     const text = [
       "if (c.op === 'within') return formatFilter(c, ctx).replace(new RegExp(`^${f.alias} in `), '');", // R-57's own line: caught
-      "const m = formatFilter(f, schema, { symbols: true }).match(/x/);", // caught
+      'const m = formatFilter(f, schema, { symbols: true }).match(/x/);', // caught
       "const pretty = formatFilter(filter, schema, { symbols: true }) || 'all tasks';", // used whole: let through
-      "const text = formatFilter(f, ctx);", // assigned first: not seen (the named blind spot)
+      'const text = formatFilter(f, ctx);', // assigned first: not seen (the named blind spot)
     ].join('\n');
     expect(scanFile('packages/ui/src/logic/builder.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
     expect(signaturesFor('packages/filter/src/format.ts', sig)).toEqual([]);
@@ -1213,25 +1527,29 @@ describe('ownership signatures (ADR 046)', () => {
   it('the platform is read in the e2e tests only by support/platform.ts: a spec, a helper and the chaos test are caught (R-138)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'e2e-platform');
     const line = "const mod = process.platform === 'darwin' ? 'Meta' : 'Control';";
-    for (const f of ['tests/e2e/keys.spec.ts', 'tests/e2e/support/keys.ts', 'tests/chaos/browsers.spec.ts']) expect(scanFile(f, line, sig).hits, f).toHaveLength(1);
+    for (const f of ['tests/e2e/keys.spec.ts', 'tests/e2e/support/keys.ts', 'tests/chaos/browsers.spec.ts'])
+      expect(scanFile(f, line, sig).hits, f).toHaveLength(1);
     expect(signaturesFor('tests/e2e/support/platform.ts', sig)).toEqual([]);
   });
 
   it('a yes/no git question and a test key have one owner each (R-166)', () => {
     const asks = SIGNATURES.filter((s) => s.id === 'git-question-outside-lib');
-    const text = "git(['merge-base', '--is-ancestor', a, b], { allowFail: true });\ngit(['cat-file', '-e', tree], { allowFail: true });\ngit(['rev-parse', '--verify', `${base}^{commit}`], { allowFail: true });\ngit(['rev-parse', '-q', '--verify', sha]);\ngit(['merge-base', a, b]);\nisAncestor(a, b);\ngit(['rev-parse', 'HEAD']);";
+    const text =
+      "git(['merge-base', '--is-ancestor', a, b], { allowFail: true });\ngit(['cat-file', '-e', tree], { allowFail: true });\ngit(['rev-parse', '--verify', `${base}^{commit}`], { allowFail: true });\ngit(['rev-parse', '-q', '--verify', sha]);\ngit(['merge-base', a, b]);\nisAncestor(a, b);\ngit(['rev-parse', 'HEAD']);";
     expect(scanFile('scripts/verify-commit.ts', text, asks).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(signaturesFor('scripts/lib/git.ts', asks)).toEqual([]);
     expect(signaturesFor('scripts/review/store.ts', asks)).toEqual([]); // reads the remote's sha
     const keys = SIGNATURES.filter((s) => s.id === 'test-key-by-hand');
-    const keyText = 'const k = `${r.project}|${r.id}`;\nconst k = `${t.projectName}|${id}`;\nconst k = `${project}|${id}`;\nconst k = testKey(r);\nconst t = `${run.tree}|${testKey(r)}`;';
+    const keyText =
+      'const k = `${r.project}|${r.id}`;\nconst k = `${t.projectName}|${id}`;\nconst k = `${project}|${id}`;\nconst k = testKey(r);\nconst t = `${run.tree}|${testKey(r)}`;';
     expect(scanFile('scripts/test-impact/analysis.ts', keyText, keys).hits.map((h) => h.line)).toEqual([1, 2, 3]);
     expect(signaturesFor('scripts/test-impact/runlog.ts', keys)).toEqual([]);
   });
 
   it('changed paths are read only through scripts/lib/git.ts, which names a rename’s old path (R-98)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'name-only-outside-lib');
-    const text = "git(['diff', '--name-only', a, b]);\ngit([\"diff-tree\", \"--name-only\", sha]);\ngit(['diff', '--name-status', a]);\n// --name-only, in a comment";
+    const text =
+      "git(['diff', '--name-only', a, b]);\ngit([\"diff-tree\", \"--name-only\", sha]);\ngit(['diff', '--name-status', a]);\n// --name-only, in a comment";
     expect(scanFile('scripts/review/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
     expect(signaturesFor('scripts/lib/git.ts', sig)).toEqual([]);
   });
@@ -1269,16 +1587,36 @@ describe('ownership signatures (ADR 046)', () => {
 
   it('repairs run only through maintenance() (ADR 057); their own modules define them', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'repair-outside-maintenance');
-    const text = ['await repairCycles(core);', 'await repairDuplicateKeys(core);', 'await repairOrphans(core);', 'await repairLifecycleMixes(core);', 'await repairOldTypeValues(core);', 'await maintenance(core); repairToast(r); repairNote(v);', 'const repairs = cycles;'].join('\n');
+    const text = [
+      'await repairCycles(core);',
+      'await repairDuplicateKeys(core);',
+      'await repairOrphans(core);',
+      'await repairLifecycleMixes(core);',
+      'await repairOldTypeValues(core);',
+      'await maintenance(core); repairToast(r); repairNote(v);',
+      'const repairs = cycles;',
+    ].join('\n');
     expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
-    for (const owner of ['packages/core/src/maintenance.ts', 'packages/core/src/cycles.ts', 'packages/core/src/repairs/keys.ts', 'packages/core/src/repairs/orphans.ts', 'packages/core/src/repairs/lifecycle-mixes.ts', 'packages/core/src/repairs/old-type-values.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
+    for (const owner of [
+      'packages/core/src/maintenance.ts',
+      'packages/core/src/cycles.ts',
+      'packages/core/src/repairs/keys.ts',
+      'packages/core/src/repairs/orphans.ts',
+      'packages/core/src/repairs/lifecycle-mixes.ts',
+      'packages/core/src/repairs/old-type-values.ts',
+    ])
+      expect(signaturesFor(owner, sig)).toEqual([]);
   });
 
   it('a task write is signed by `Tx`, never by its call site (R-85)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'hand-signed-write');
     const text = [
-      "await tx.update('task', id, { title, updated_by: ctx.device });", "const back = { ...revived('task'), updated_by: ctx.device };", "{ updated_by : 'repair' }", // caught
-      "await tx.touch('task', id);", "t.updated_by AS updated_by", "values[BOOKKEEPING] = ctx.device;", // let through
+      "await tx.update('task', id, { title, updated_by: ctx.device });",
+      "const back = { ...revived('task'), updated_by: ctx.device };",
+      "{ updated_by : 'repair' }", // caught
+      "await tx.touch('task', id);",
+      't.updated_by AS updated_by',
+      'values[BOOKKEEPING] = ctx.device;', // let through
     ].join('\n');
     expect(scanFile('packages/core/src/tasks.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
     expect(signaturesFor('packages/core/src/tx.ts', sig)).toEqual([]);
@@ -1295,12 +1633,17 @@ describe('ownership signatures (ADR 046)', () => {
     ].join('\n');
     expect(scanFile('packages/core/src/properties.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
     expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
-    for (const owner of ['packages/core/src/task-options.ts', 'packages/core/src/tasks-view.ts', 'packages/storage/src/adapter.ts']) expect(signaturesFor(owner, sig)).toEqual([]);
+    for (const owner of [
+      'packages/core/src/task-options.ts',
+      'packages/core/src/tasks-view.ts',
+      'packages/storage/src/adapter.ts',
+    ])
+      expect(signaturesFor(owner, sig)).toEqual([]);
   });
 
   it("count each tool's reasoned exceptions by the rule they set aside", () => {
     const text = [
-      '// eslint-disable-next-line max-params, complexity -- a callback signature we don\'t own',
+      "// eslint-disable-next-line max-params, complexity -- a callback signature we don't own",
       '/* stylelint-disable-next-line no-descending-specificity -- the hover state must win */',
       '// jscpd:ignore-start -- two parsers that only look alike',
       '// eslint-disable-next-line max-params',
@@ -1309,7 +1652,12 @@ describe('ownership signatures (ADR 046)', () => {
       '/* eslint-env node */',
     ].join('\n');
     expect(suppressions('a.ts', text).map((h) => `${h.line} ${h.rule}`)).toEqual([
-      '1 eslint/max-params', '1 eslint/complexity', '2 stylelint/no-descending-specificity', '3 dup/jscpd', '5 eslint/(every rule)', '6 eslint/max-lines',
+      '1 eslint/max-params',
+      '1 eslint/complexity',
+      '2 stylelint/no-descending-specificity',
+      '3 dup/jscpd',
+      '5 eslint/(every rule)',
+      '6 eslint/max-lines',
     ]);
   });
 
@@ -1323,7 +1671,11 @@ describe('ownership signatures (ADR 046)', () => {
       '/* eslint max-lines: ["error", { "max": 512 }] -- a file\'s own limit at its count */',
     ].join('\n');
     const rules = scanFile('scripts/x.ts', text, SIGNATURES).hits.map((h) => `${h.line} ${h.rule}`);
-    expect(rules).toEqual(['1 owner/suppression-without-reason', '3 owner/exception-without-reason', '5 owner/suppression-without-reason']);
+    expect(rules).toEqual([
+      '1 owner/suppression-without-reason',
+      '3 owner/exception-without-reason',
+      '5 owner/suppression-without-reason',
+    ]);
   });
 
   it('name an owner for every signature, and the owner path appears in docs/owners.md or is a test helper', async () => {
@@ -1332,7 +1684,11 @@ describe('ownership signatures (ADR 046)', () => {
     for (const s of SIGNATURES) {
       expect(s.owner.length).toBeGreaterThan(0);
       for (const path of s.allowed) {
-        const named = guide.includes(path) || guide.includes(path.replace(/^packages\/(\w+)\/src\//, '$1/')) || path.startsWith('scripts/') || path.startsWith('tests/');
+        const named =
+          guide.includes(path) ||
+          guide.includes(path.replace(/^packages\/(\w+)\/src\//, '$1/')) ||
+          path.startsWith('scripts/') ||
+          path.startsWith('tests/');
         expect(named, `${s.id}: ${path} isn't named in docs/owners.md`).toBe(true);
       }
     }
@@ -1340,58 +1696,109 @@ describe('ownership signatures (ADR 046)', () => {
 });
 
 describe('reviews of the code as a whole (ADR 046, ADR 170)', async () => {
-  const { lastReviewDate, newestReview, phaseExitProblem, productCommits, PRODUCT_COMMITS_PER_REVIEW, reportFindings, reviewedUpTo, scopedReview, scopedReviewState } = await import('./periodic');
+  const {
+    lastReviewDate,
+    newestReview,
+    phaseExitProblem,
+    productCommits,
+    PRODUCT_COMMITS_PER_REVIEW,
+    reportFindings,
+    reviewedUpTo,
+    scopedReview,
+    scopedReviewState,
+  } = await import('./periodic');
 
   it('lets a phase end only after an exit review dated on or after the day it began; a scoped review is no exit review', () => {
     expect(phaseExitProblem('2026-10-01', '2026-10-01')).toBeNull();
     expect(phaseExitProblem('2026-10-01', '2026-09-30')).toMatch(/dated 2026-10-01 or later/);
     expect(phaseExitProblem('2026-10-01', null)).toMatch(/the last is none/);
-    expect(lastReviewDate(['prompt.md', '2026-09-20-architecture-review.md', '2026-10-01-architecture-review.md', '2026-10-01-decisions.md', '2026-10-09-scoped-review.md'])).toBe('2026-10-01');
+    expect(
+      lastReviewDate([
+        'prompt.md',
+        '2026-09-20-architecture-review.md',
+        '2026-10-01-architecture-review.md',
+        '2026-10-01-decisions.md',
+        '2026-10-09-scoped-review.md',
+      ]),
+    ).toBe('2026-10-01');
     expect(lastReviewDate(['prompt.md'])).toBeNull();
   });
 
-  it('finds the newest review of either kind, a scoped one after an exit\'s of the same day, and the commit it reviewed up to', () => {
-    expect(newestReview(['2026-10-20-architecture-review.md', '2026-10-25-scoped-review.md', '2026-10-01-decisions.md', 'prompt.md'])).toBe('2026-10-25-scoped-review.md');
-    expect(newestReview(['2026-10-25-scoped-review.md', '2026-10-25-architecture-review.md'])).toBe('2026-10-25-scoped-review.md');
-    expect(newestReview(['2026-10-30-architecture-review.md', '2026-10-25-scoped-review.md'])).toBe('2026-10-30-architecture-review.md');
-    expect(newestReview(['2026-10-22-scoped-review.md', '2026-10-22-scoped-review-2.md', '2026-10-22-architecture-review.md'])).toBe('2026-10-22-scoped-review-2.md'); // R-239: a second the same day
-    expect(newestReview(['2026-10-22-scoped-review-10.md', '2026-10-22-scoped-review-2.md'])).toBe('2026-10-22-scoped-review-10.md');
+  it("finds the newest review of either kind, a scoped one after an exit's of the same day, and the commit it reviewed up to", () => {
+    expect(
+      newestReview([
+        '2026-10-20-architecture-review.md',
+        '2026-10-25-scoped-review.md',
+        '2026-10-01-decisions.md',
+        'prompt.md',
+      ]),
+    ).toBe('2026-10-25-scoped-review.md');
+    expect(newestReview(['2026-10-25-scoped-review.md', '2026-10-25-architecture-review.md'])).toBe(
+      '2026-10-25-scoped-review.md',
+    );
+    expect(newestReview(['2026-10-30-architecture-review.md', '2026-10-25-scoped-review.md'])).toBe(
+      '2026-10-30-architecture-review.md',
+    );
+    expect(
+      newestReview([
+        '2026-10-22-scoped-review.md',
+        '2026-10-22-scoped-review-2.md',
+        '2026-10-22-architecture-review.md',
+      ]),
+    ).toBe('2026-10-22-scoped-review-2.md'); // R-239: a second the same day
+    expect(newestReview(['2026-10-22-scoped-review-10.md', '2026-10-22-scoped-review-2.md'])).toBe(
+      '2026-10-22-scoped-review-10.md',
+    );
     expect(newestReview(['prompt.md', 'commit-review.md'])).toBeNull();
     expect(reviewedUpTo('# Scoped review\n\nReviewed up to: `0c71825e`.\n')).toBe('0c71825e');
     expect(reviewedUpTo('Reviewed up to: 49386129ab')).toBe('49386129ab');
     expect(reviewedUpTo('Line numbers refer to 0c71825e.')).toBeNull();
   });
 
-  it('counts the commits that change product code, but not a review\'s fixes or docs-only commits', () => {
-    expect(productCommits([
-      { subject: 'fix: the banner only for this window', paths: ['packages/storage/src/evolu/faults.ts'] },
-      { subject: 'fix: review F1-F4 of 49bbd5c (…)', paths: ['packages/storage/src/evolu/node.ts'] },
-      { subject: 'feat(ui)!: review mode for drafts', paths: ['packages/ui/src/logic/draft.ts'] }, // "review" as a word, not a review's fix
-      { subject: 'docs: the handoff', paths: ['docs/progress.md'] },
-      { subject: 'build: the review gate', paths: ['scripts/review/lib.ts'] }, // tooling, not product code (`isCode`)
-      { subject: 'docs: review note F1 of 51e5dfb (…)', paths: ['packages/core/src/commands/toasts.ts'] },
-      { subject: 'fix(steering): review notes N1–N3 of eb2191d: …', paths: ['packages/core/src/context.ts'] },
-      { subject: "fix: review 2's F1 of 3f75a9d (…)", paths: ['apps/app/src/store.ts'] },
-    ])).toBe(2);
+  it("counts the commits that change product code, but not a review's fixes or docs-only commits", () => {
+    expect(
+      productCommits([
+        { subject: 'fix: the banner only for this window', paths: ['packages/storage/src/evolu/faults.ts'] },
+        { subject: 'fix: review F1-F4 of 49bbd5c (…)', paths: ['packages/storage/src/evolu/node.ts'] },
+        { subject: 'feat(ui)!: review mode for drafts', paths: ['packages/ui/src/logic/draft.ts'] }, // "review" as a word, not a review's fix
+        { subject: 'docs: the handoff', paths: ['docs/progress.md'] },
+        { subject: 'build: the review gate', paths: ['scripts/review/lib.ts'] }, // tooling, not product code (`isCode`)
+        { subject: 'docs: review note F1 of 51e5dfb (…)', paths: ['packages/core/src/commands/toasts.ts'] },
+        { subject: 'fix(steering): review notes N1–N3 of eb2191d: …', paths: ['packages/core/src/context.ts'] },
+        { subject: "fix: review 2's F1 of 3f75a9d (…)", paths: ['apps/app/src/store.ts'] },
+      ]),
+    ).toBe(2);
   });
 
   it('leaves out a commit that fixes the last report’s own findings, by their ids as words (ADR 170, amended 2026-11-15)', () => {
-    const findings = reportFindings('# Scoped review\n\n#### R-477 Core still takes a day formatter\n- **Status:** open\n\n#### R-483 The panel’s boxes\nSee R-12.\n');
+    const findings = reportFindings(
+      '# Scoped review\n\n#### R-477 Core still takes a day formatter\n- **Status:** open\n\n#### R-483 The panel’s boxes\nSee R-12.\n',
+    );
     expect([...findings]).toEqual(['R-477', 'R-483']); // a finding named in a body isn't the report's
     const code = ['packages/core/src/reminders.ts'];
-    expect(productCommits([
-      { subject: 'refactor: R-477: core shows a day itself', paths: code },
-      { subject: 'refactor: R-481, R-483, R-484: the panel', paths: code }, // one of its ids is enough
-      { subject: 'fix: R-48 the old one', paths: code }, // not R-483
-      { subject: 'feat: R-500: something new', paths: code },
-      { subject: 'docs: R-477 noted', paths: ['docs/progress.md'] },
-    ], findings)).toBe(2);
+    expect(
+      productCommits(
+        [
+          { subject: 'refactor: R-477: core shows a day itself', paths: code },
+          { subject: 'refactor: R-481, R-483, R-484: the panel', paths: code }, // one of its ids is enough
+          { subject: 'fix: R-48 the old one', paths: code }, // not R-483
+          { subject: 'feat: R-500: something new', paths: code },
+          { subject: 'docs: R-477 noted', paths: ['docs/progress.md'] },
+        ],
+        findings,
+      ),
+    ).toBe(2);
   });
 
   it('is due at 6 product commits, and says what it is missing when the last report names no commit', () => {
     const last = { file: '2026-10-20-architecture-review.md', upTo: '0c71825e' };
-    expect(scopedReviewState(last, PRODUCT_COMMITS_PER_REVIEW - 1)).toEqual({ reminder: null, line: '5 product commit(s) since docs/reviews/2026-10-20-architecture-review.md (up to 0c71825e); a scoped review is due at 6 (ADR 170), and `npm run perf:sweep` with it (ADR 186)' });
-    expect(scopedReviewState(last, PRODUCT_COMMITS_PER_REVIEW).reminder).toMatch(/a scoped review is due: 6 product commit.*`npm run perf:sweep` alone, then/);
+    expect(scopedReviewState(last, PRODUCT_COMMITS_PER_REVIEW - 1)).toEqual({
+      reminder: null,
+      line: '5 product commit(s) since docs/reviews/2026-10-20-architecture-review.md (up to 0c71825e); a scoped review is due at 6 (ADR 170), and `npm run perf:sweep` with it (ADR 186)',
+    });
+    expect(scopedReviewState(last, PRODUCT_COMMITS_PER_REVIEW).reminder).toMatch(
+      /a scoped review is due: 6 product commit.*`npm run perf:sweep` alone, then/,
+    );
     expect(scopedReviewState({ ...last, upTo: null }, null).reminder).toMatch(/names no `Reviewed up to:` commit/);
     expect(scopedReviewState(last, null).reminder).toMatch(/isn't in this history/);
     expect(scopedReviewState(null, null).reminder).toMatch(/no review of the code as a whole/);
@@ -1420,7 +1827,9 @@ describe('reviews of the code as a whole (ADR 046, ADR 170)', async () => {
     commit('packages/core/src/a.ts', 'feat: a');
     commit('packages/core/src/a.ts', 'fix: review F1 of a');
     commit('packages/core/src/b.ts', 'feat: b');
-    expect(scopedReview(repo).line).toBe(`2 product commit(s) since docs/reviews/2026-10-01-architecture-review.md (up to ${base}); a scoped review is due at 6 (ADR 170), and \`npm run perf:sweep\` with it (ADR 186)`);
+    expect(scopedReview(repo).line).toBe(
+      `2 product commit(s) since docs/reviews/2026-10-01-architecture-review.md (up to ${base}); a scoped review is due at 6 (ADR 170), and \`npm run perf:sweep\` with it (ADR 186)`,
+    );
   });
 });
 
@@ -1428,21 +1837,33 @@ describe('what the baseline may hold (ADR 046)', async () => {
   const { freshRaises, maxCounts, raiseProblems, unjustifiedRaises } = await import('./allowance');
   const committedBaseline: Counts = { 'eslint/complexity': { 'store.ts': 10 } };
 
-  it('lets no count rise per rule and file, so an allowance can\'t be shifted to another file', () => {
+  it("lets no count rise per rule and file, so an allowance can't be shifted to another file", () => {
     expect(unjustifiedRaises({ 'eslint/complexity': { 'store.ts': 9 } }, committedBaseline, [])).toEqual([]);
-    expect(unjustifiedRaises({ 'eslint/complexity': { 'store.ts': 6, 'state/drag.ts': 4 } }, committedBaseline, [])[0]).toMatch(/state\/drag.ts: 4 .* 0 committed/);
-    expect(unjustifiedRaises({ 'eslint/no-empty': { 'a.ts': 1 } }, committedBaseline, [])[0]).toMatch(/eslint\/no-empty in a.ts: 1 .* 0 committed/);
+    expect(
+      unjustifiedRaises({ 'eslint/complexity': { 'store.ts': 6, 'state/drag.ts': 4 } }, committedBaseline, [])[0],
+    ).toMatch(/state\/drag.ts: 4 .* 0 committed/);
+    expect(unjustifiedRaises({ 'eslint/no-empty': { 'a.ts': 1 } }, committedBaseline, [])[0]).toMatch(
+      /eslint\/no-empty in a.ts: 1 .* 0 committed/,
+    );
   });
 
   it('allows a raise only when a new raise cites an accepted ADR that names the rule', () => {
-    expect(unjustifiedRaises({ 'eslint/no-empty': { 'a.ts': 1 } }, committedBaseline, [{ rule: 'eslint/no-empty', adr: '047', date: 'd' }])).toEqual([]);
+    expect(
+      unjustifiedRaises({ 'eslint/no-empty': { 'a.ts': 1 } }, committedBaseline, [
+        { rule: 'eslint/no-empty', adr: '047', date: 'd' },
+      ]),
+    ).toEqual([]);
     const raise = { rule: 'eslint/no-empty', adr: '047', date: 'd' };
     expect(raiseProblems(raise, null)).toEqual(["ADR 047 doesn't exist"]);
     expect(raiseProblems(raise, '- Status: proposed\nabout eslint/no-empty')).toEqual(["ADR 047 isn't accepted"]);
-    expect(raiseProblems(raise, '- Status: accepted (by owner)\nabout something else')).toEqual(["ADR 047 doesn't name eslint/no-empty"]);
+    expect(raiseProblems(raise, '- Status: accepted (by owner)\nabout something else')).toEqual([
+      "ADR 047 doesn't name eslint/no-empty",
+    ]);
     expect(raiseProblems(raise, '- Status: accepted (by owner)\nwe adopt eslint/no-empty')).toEqual([]);
     const lines = { rule: 'eslint/max-lines', adr: '047', date: 'd' };
-    expect(raiseProblems(lines, '- Status: accepted (by owner)\nwe raise `eslint/max-lines-per-function`')).toEqual(["ADR 047 doesn't name eslint/max-lines"]);
+    expect(raiseProblems(lines, '- Status: accepted (by owner)\nwe raise `eslint/max-lines-per-function`')).toEqual([
+      "ADR 047 doesn't name eslint/max-lines",
+    ]);
     expect(raiseProblems(lines, '- Status: accepted (by owner)\nwe raise `eslint/max-lines` for store.ts')).toEqual([]);
   });
 
@@ -1452,7 +1873,9 @@ describe('what the baseline may hold (ADR 046)', async () => {
 
   it('a baseline with conflict markers says how to resolve it; the raises checked are only the ones this change adds (R-165)', () => {
     expect(parseBaseline('{"r":{"a":1}}', 'x')).toEqual({ r: { a: 1 } });
-    expect(() => parseBaseline('{\n<<<<<<< HEAD\n', 'the committed baseline')).toThrow(/the committed baseline has merge-conflict markers.*arch:ratchet/);
+    expect(() => parseBaseline('{\n<<<<<<< HEAD\n', 'the committed baseline')).toThrow(
+      /the committed baseline has merge-conflict markers.*arch:ratchet/,
+    );
     const old = { rule: 'eslint/no-empty', adr: '047', date: '2026-10-01' };
     const added = { rule: 'eslint/complexity', adr: '160', date: '2026-10-20' };
     expect(freshRaises([old], [old, added])).toEqual([added]);
@@ -1465,5 +1888,4 @@ describe('what the baseline may hold (ADR 046)', async () => {
     expect(belowBaseline({ r: { a: 2 } }, { r: { a: 3 } })).toBe(false);
     expect(belowBaseline({ r: { a: 2 } }, {})).toBe(true); // a rule gone from a file
   });
-
 });

@@ -27,17 +27,33 @@ const { run } = useCommand();
     </div>
 
     <dl class="facts">
-      <dt>Name</dt><dd>{{ field.name }} <span class="why">can’t be renamed</span></dd>
-      <dt>Type</dt><dd>{{ field.typeText }} <span class="why">can’t be changed</span></dd>
-      <dt>In filters</dt><dd><code>{{ field.key }}</code></dd>
-      <template v-if="field.marker"><dt>In quick entry</dt><dd><code>{{ field.marker }}</code></dd></template>
+      <dt>Name</dt>
+      <dd>{{ field.name }} <span class="why">can’t be renamed</span></dd>
+      <dt>Type</dt>
+      <dd>{{ field.typeText }} <span class="why">can’t be changed</span></dd>
+      <dt>In filters</dt>
+      <dd>
+        <code>{{ field.key }}</code>
+      </dd>
+      <template v-if="field.marker"
+        ><dt>In quick entry</dt>
+        <dd>
+          <code>{{ field.marker }}</code>
+        </dd></template
+      >
     </dl>
 
     <template v-if="field.chip">
       <label class="toggle">
         <input
-          type="checkbox" :checked="chip" :aria-label="`${field.name}: ${CHIP_TEXT.toLowerCase()}`"
-          @change="run('settings.setBuiltinChip', { args: { field: field.chip, chip: takeCheckboxTap($event.target as HTMLInputElement, chip) } })"
+          type="checkbox"
+          :checked="chip"
+          :aria-label="`${field.name}: ${CHIP_TEXT.toLowerCase()}`"
+          @change="
+            run('settings.setBuiltinChip', {
+              args: { field: field.chip, chip: takeCheckboxTap($event.target as HTMLInputElement, chip) },
+            })
+          "
         />
         {{ CHIP_TEXT }}
       </label>
@@ -45,8 +61,14 @@ const { run } = useCommand();
     </template>
     <label v-if="field.field" class="toggle">
       <input
-        type="checkbox" :checked="inherited" :aria-label="`${field.name} ${INHERITED_TEXT.toLowerCase()}`"
-        @change="run('settings.setInherited', { args: { field: field.field, inherited: takeCheckboxTap($event.target as HTMLInputElement, inherited) } })"
+        type="checkbox"
+        :checked="inherited"
+        :aria-label="`${field.name} ${INHERITED_TEXT.toLowerCase()}`"
+        @change="
+          run('settings.setInherited', {
+            args: { field: field.field, inherited: takeCheckboxTap($event.target as HTMLInputElement, inherited) },
+          })
+        "
       />
       {{ INHERITED_TEXT }} (a subtask without its own value takes its parent’s)
     </label>
@@ -96,6 +118,4 @@ const { run } = useCommand();
 .facts code {
   font-family: var(--font-mono);
 }
-
-
 </style>

@@ -3,13 +3,33 @@
 // call since Evolu 8.24); the platform deps follow @evolu/react-native's in-process createEvoluDeps (ADR 014).
 import * as Evolu from '@evolu/common';
 import {
-  assertNonNullable, createBroadcastChannel, createConsole, createConsoleStoreOutput, createMessageChannel,
-  createMessagePort, createRun, createSharedWorker, createWebSocket, createWorker, waitForAbort,
-  type CreateSqliteDriver, type Name, type SharedWorkerSelf, type SqliteDriver,
+  assertNonNullable,
+  createBroadcastChannel,
+  createConsole,
+  createConsoleStoreOutput,
+  createMessageChannel,
+  createMessagePort,
+  createRun,
+  createSharedWorker,
+  createWebSocket,
+  createWorker,
+  waitForAbort,
+  type CreateSqliteDriver,
+  type Name,
+  type SharedWorkerSelf,
+  type SqliteDriver,
 } from '@evolu/common';
 import {
-  createEvoluDeps as createCommonEvoluDeps, initSharedWorker, startDbWorker,
-  type CreateDbWorker, type DbWorker, type DbWorkerInit, type DeleteDatabaseFiles, type EvoluDeps, type SharedWorker, type SharedWorkerInput,
+  createEvoluDeps as createCommonEvoluDeps,
+  initSharedWorker,
+  startDbWorker,
+  type CreateDbWorker,
+  type DbWorker,
+  type DbWorkerInit,
+  type DeleteDatabaseFiles,
+  type EvoluDeps,
+  type SharedWorker,
+  type SharedWorkerInput,
   type SharedWorkerOutput,
 } from '@evolu/common/local-first';
 import { createNodeJsSqliteDriver } from '@evolu/nodejs';
@@ -30,7 +50,8 @@ const readsOnly = (sql: string): boolean => /^\s*(select|with|pragma)\b/i.test(s
  */
 function failingWrites(driver: SqliteDriver, failWrites: () => boolean): SqliteDriver {
   const check = (sql: string) => {
-    if (!readsOnly(sql) && failWrites()) throw new Error('SQLITE_FULL: database or disk is full (a test made this write fail)');
+    if (!readsOnly(sql) && failWrites())
+      throw new Error('SQLITE_FULL: database or disk is full (a test made this write fail)');
   };
   return {
     ...driver,
@@ -50,14 +71,17 @@ const getDevicePersistence = () => Promise.resolve('Persisted' as const);
  * Evolu 8.26's `DeleteDatabaseFiles` in Node: the file `@evolu/nodejs` opens for `name` (`<dir>/<name>.db`, resolved as
  * it resolves it) and its journal; one that doesn't exist counts as deleted. A failure is Evolu's `UnknownError`.
  */
-export const deleteNodeDatabaseFiles = (dir: string): DeleteDatabaseFiles => (name) => () => {
-  try {
-    for (const suffix of ['.db', '.db-journal']) rmSync(resolve(`${join(dir, name)}${suffix}`), { force: true });
-    return Promise.resolve(Evolu.ok());
-  } catch (error) {
-    return Promise.resolve(Evolu.err(Evolu.createUnknownError(error)));
-  }
-};
+export const deleteNodeDatabaseFiles =
+  (dir: string): DeleteDatabaseFiles =>
+  (name) =>
+  () => {
+    try {
+      for (const suffix of ['.db', '.db-journal']) rmSync(resolve(`${join(dir, name)}${suffix}`), { force: true });
+      return Promise.resolve(Evolu.ok());
+    } catch (error) {
+      return Promise.resolve(Evolu.err(Evolu.createUnknownError(error)));
+    }
+  };
 
 /**
  * @evolu/nodejs's driver with its files in `dir` (it names `<name>.db` in the working directory), and `failWrites`. A file
@@ -81,12 +105,24 @@ let sharedDir: string | null = null;
  * The locks and broadcast channels of an instance: an isolated one's named apart, or the instances in this
  * process would find each other (Evolu: OtherBuildRunningError).
  */
-function namedApart(isolated: boolean): { lockManager: typeof navigator.locks; broadcastChannel: typeof createBroadcastChannel } {
+function namedApart(isolated: boolean): {
+  lockManager: typeof navigator.locks;
+  broadcastChannel: typeof createBroadcastChannel;
+} {
   const space = isolated ? `isolated-${Evolu.createId({ randomBytes: Evolu.createRandomBytes() })}:` : '';
   const lockManager: typeof navigator.locks = space
-    ? { request: ((name: string, ...rest: unknown[]) => (navigator.locks.request.bind(navigator.locks) as (...a: unknown[]) => unknown)(space + name, ...rest)) as typeof navigator.locks.request, query: () => navigator.locks.query() }
+    ? {
+        request: ((name: string, ...rest: unknown[]) =>
+          (navigator.locks.request.bind(navigator.locks) as (...a: unknown[]) => unknown)(
+            space + name,
+            ...rest,
+          )) as typeof navigator.locks.request,
+        query: () => navigator.locks.query(),
+      }
     : navigator.locks;
-  const broadcastChannel: typeof createBroadcastChannel = space ? (name) => createBroadcastChannel(space + name) : createBroadcastChannel;
+  const broadcastChannel: typeof createBroadcastChannel = space
+    ? (name) => createBroadcastChannel(space + name)
+    : createBroadcastChannel;
   return { lockManager, broadcastChannel };
 }
 
@@ -96,7 +132,10 @@ function namedApart(isolated: boolean): { lockManager: typeof navigator.locks; b
  * it gets its own, so it behaves as another device (the sync tests' replicas, ADR 049). Exported for a test that opens
  * databases through one set of deps that outlives them, as a window's does (`openEvoluWeb`).
  */
-export function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWrites?: () => boolean; reportDefect?: (defect: unknown) => void } = {}): EvoluDeps {
+export function createNodeEvoluDeps(
+  dir: string,
+  o: { isolated?: boolean; failWrites?: () => boolean; reportDefect?: (defect: unknown) => void } = {},
+): EvoluDeps {
   const { lockManager, broadcastChannel } = namedApart(o.isolated ?? false);
   const createWorkerRun = () => {
     const output = createConsoleStoreOutput();
@@ -136,7 +175,15 @@ export function createNodeEvoluDeps(dir: string, o: { isolated?: boolean; failWr
       });
     });
   }
-  return createCommonEvoluDeps({ createDbWorker, createBroadcastChannel: broadcastChannel, createMessageChannel, getDevicePersistence, lockManager, reloadApp: () => {}, sharedWorker });
+  return createCommonEvoluDeps({
+    createDbWorker,
+    createBroadcastChannel: broadcastChannel,
+    createMessageChannel,
+    getDevicePersistence,
+    lockManager,
+    reloadApp: () => {},
+    sharedWorker,
+  });
 }
 
 export interface OpenEvoluNodeOptions extends OpenEvoluOptions {
@@ -158,8 +205,19 @@ export function openEvoluNode(o: OpenEvoluNodeOptions): Promise<OpenedEvolu> {
   if (!o.isolated) {
     if (sharedDir === null) sharedDir = o.dir;
     else if (!o.memoryOnly && o.dir !== sharedDir) {
-      throw new Error(`openEvoluNode: a shared instance's database would go in ${sharedDir}, not ${o.dir}; open it isolated`);
+      throw new Error(
+        `openEvoluNode: a shared instance's database would go in ${sharedDir}, not ${o.dir}; open it isolated`,
+      );
     }
   }
-  return openEvolu(createRun(createNodeEvoluDeps(o.dir, { isolated: o.isolated ?? false, ...(o.failWrites ? { failWrites: o.failWrites } : {}), ...(o.reportDefect ? { reportDefect: o.reportDefect } : {}) })), o);
+  return openEvolu(
+    createRun(
+      createNodeEvoluDeps(o.dir, {
+        isolated: o.isolated ?? false,
+        ...(o.failWrites ? { failWrites: o.failWrites } : {}),
+        ...(o.reportDefect ? { reportDefect: o.reportDefect } : {}),
+      }),
+    ),
+    o,
+  );
 }

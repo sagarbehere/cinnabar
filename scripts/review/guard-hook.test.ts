@@ -11,8 +11,16 @@ let dir = '';
 beforeEach(() => void (dir = testDir('guard-hook')));
 
 const hook = (command: string) =>
-  spawnSync('node', [join(REPO_ROOT, 'scripts/review/guard-hook.mjs')], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), env: { ...process.env, TEST_IMPACT_DIR: dir }, encoding: 'utf8' });
-const holdLock = (pid: number) => writeFileSync(join(dir, 'full-run.lock'), JSON.stringify({ pid, commit: 'abc1234def', startedAt: new Date().toISOString() }));
+  spawnSync('node', [join(REPO_ROOT, 'scripts/review/guard-hook.mjs')], {
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+    env: { ...process.env, TEST_IMPACT_DIR: dir },
+    encoding: 'utf8',
+  });
+const holdLock = (pid: number) =>
+  writeFileSync(
+    join(dir, 'full-run.lock'),
+    JSON.stringify({ pid, commit: 'abc1234def', startedAt: new Date().toISOString() }),
+  );
 
 describe('the agent’s hook beside a full run (ADR 114)', () => {
   it('refuses a test tool while a live full run holds the lock, and lets other commands through', () => {
@@ -42,7 +50,12 @@ describe('the agent’s hook beside a full run (ADR 114)', () => {
 });
 
 describe('the agent’s hook and where the shell is (B-14)', () => {
-  const at = (command: string, cwd: string) => spawnSync('node', [join(REPO_ROOT, 'scripts/review/guard-hook.mjs')], { input: JSON.stringify({ tool_name: 'Bash', cwd, tool_input: { command } }), env: { ...process.env, TEST_IMPACT_DIR: dir }, encoding: 'utf8' });
+  const at = (command: string, cwd: string) =>
+    spawnSync('node', [join(REPO_ROOT, 'scripts/review/guard-hook.mjs')], {
+      input: JSON.stringify({ tool_name: 'Bash', cwd, tool_input: { command } }),
+      env: { ...process.env, TEST_IMPACT_DIR: dir },
+      encoding: 'utf8',
+    });
 
   it('refuses turning this repository’s hooks off, and lets another repository set its own', () => {
     expect(at('git config core.hooksPath _meta/hooks', process.cwd()).status).toBe(2);

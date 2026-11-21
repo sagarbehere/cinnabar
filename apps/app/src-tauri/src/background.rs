@@ -9,9 +9,9 @@
 
 use std::sync::Mutex;
 
+use objc2::msg_send;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Bool};
-use objc2::msg_send;
 use objc2_foundation::{NSDate, NSError, NSString};
 use tauri::Emitter;
 
@@ -25,8 +25,8 @@ const LOG_LIMIT: usize = 50;
 
 /// The task iOS handed over, until the page or iOS's expiry ends it; and whether the page has taken it.
 struct Pending {
-  task: Retained<AnyObject>,
-  taken: bool,
+    task: Retained<AnyObject>,
+    taken: bool,
 }
 // SAFETY: a BGTask is used only through its thread-safe `setTaskCompletedWithSuccess:`, under the mutex.
 unsafe impl Send for Pending {}
@@ -37,172 +37,189 @@ static LOG: Mutex<()> = Mutex::new(());
 
 /// A lock whose holder panicked still guards its value: the log and the task go on (one way for every lock here).
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-  m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 fn identifier(app: &tauri::AppHandle) -> String {
-  format!("{}.refresh", app.config().identifier)
+    format!("{}.refresh", app.config().identifier)
 }
 
 fn log_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
-  crate::shell_files::file(app, "wake-log.jsonl")
+    crate::shell_files::file(app, "wake-log.jsonl")
 }
 
 fn now_ms() -> u128 {
-  std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis())
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis())
 }
 
 /// Appends one entry in the shape core's `readWakeLog` reads, a step of core's `WAKE_STEPS`, keeping the last `LOG_LIMIT`
 /// (each held to core's by `tests/integration/wake-log-shell.test.ts`, R-493).
 fn append(app: &tauri::AppHandle, step: &str, detail: Option<&str>) -> Result<(), String> {
-  let _one_writer = lock(&LOG);
-  let file = log_file(app)?;
-  let entry = match detail {
-    Some(d) => serde_json::json!({ "at": now_ms() as u64, "step": step, "detail": d }),
-    None => serde_json::json!({ "at": now_ms() as u64, "step": step }),
-  };
-  let kept = crate::shell_files::read_or_none(&file)?.unwrap_or_default();
-  let mut lines: Vec<String> = kept.lines().map(str::to_owned).collect();
-  lines.push(entry.to_string());
-  let start = lines.len().saturating_sub(LOG_LIMIT);
-  let text: String = lines[start..].iter().map(|line| format!("{line}\n")).collect();
-  crate::shell_files::write_whole(&file, &text)
+    let _one_writer = lock(&LOG);
+    let file = log_file(app)?;
+    let entry = match detail {
+        Some(d) => serde_json::json!({ "at": now_ms() as u64, "step": step, "detail": d }),
+        None => serde_json::json!({ "at": now_ms() as u64, "step": step }),
+    };
+    let kept = crate::shell_files::read_or_none(&file)?.unwrap_or_default();
+    let mut lines: Vec<String> = kept.lines().map(str::to_owned).collect();
+    lines.push(entry.to_string());
+    let start = lines.len().saturating_sub(LOG_LIMIT);
+    let text: String = lines[start..].iter().map(|line| format!("{line}\n")).collect();
+    crate::shell_files::write_whole(&file, &text)
 }
 
 /// A step the shell can't report to anyone but the log: written, or printed if even the log fails (no window to show it:
 /// iOS may have woken the app with no page yet).
 fn note(app: &tauri::AppHandle, step: &str, detail: Option<&str>) {
-  if let Err(e) = append(app, step, detail) {
-    eprintln!("[UI-113] the wake log couldn't be written ({step}): {e}");
-  }
+    if let Err(e) = append(app, step, detail) {
+        eprintln!("[UI-113] the wake log couldn't be written ({step}): {e}");
+    }
 }
 
 /// Ends the kept task, if any, as done or not.
 fn complete(success: bool) -> bool {
-  let pending = lock(&PENDING).take();
-  pending.is_some_and(|p| {
-    end(&p.task, success);
-    true
-  })
+    let pending = lock(&PENDING).take();
+    pending.is_some_and(|p| {
+        end(&p.task, success);
+        true
+    })
 }
 
 /// Tells iOS a task is over. SAFETY of the message: BGTask.h's `setTaskCompletedWithSuccess:` takes a BOOL, returns
 /// nothing, and may be sent from any thread (review F1 of 17360f9: `setTaskCompleted:` doesn't exist).
 fn end(task: &AnyObject, success: bool) {
-  let _: () = unsafe { msg_send![task, setTaskCompletedWithSuccess: Bool::new(success)] };
+    let _: () = unsafe { msg_send![task, setTaskCompletedWithSuccess: Bool::new(success)] };
 }
 
 /// Registers the refresh task; called from `setup`, before launch ends.
 pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-  let handle = app.handle().clone();
-  let scheduler_class = AnyClass::get(c"BGTaskScheduler").ok_or("BackgroundTasks' BGTaskScheduler is linked")?;
-  let id = NSString::from_str(&identifier(&handle));
-  let handler = block2::RcBlock::new(move |task: *mut AnyObject| {
-    // SAFETY: iOS hands a live BGAppRefreshTask; retained here, it outlives the handler.
-    let Some(task) = (unsafe { Retained::retain(task) }) else { return };
-    note(&handle, "woken", None);
-    // The next wake asked for first, as Apple's pattern does: however this one ends, expiry included (review F2 of 17360f9).
-    if let Err(e) = ask(&handle) {
-      note(&handle, "failed", Some(&e));
-    }
-    let expired = handle.clone();
-    // Kept before its expiry is set, so an expiry finds it (review F5); a task still kept from before is ended first.
-    let replaced = lock(&PENDING).replace(Pending { task: task.clone(), taken: false });
-    if let Some(old) = replaced {
-      end(&old.task, false);
-      note(&handle, "failed", Some("a new wake came before the last one ended")); // review F4 of 0d8e080
-    }
-    let expiry = block2::RcBlock::new(move || {
-      if complete(false) {
-        note(&expired, "expired", None);
-      }
+    let handle = app.handle().clone();
+    let scheduler_class = AnyClass::get(c"BGTaskScheduler").ok_or("BackgroundTasks' BGTaskScheduler is linked")?;
+    let id = NSString::from_str(&identifier(&handle));
+    let handler = block2::RcBlock::new(move |task: *mut AnyObject| {
+        // SAFETY: iOS hands a live BGAppRefreshTask; retained here, it outlives the handler.
+        let Some(task) = (unsafe { Retained::retain(task) }) else {
+            return;
+        };
+        note(&handle, "woken", None);
+        // The next wake asked for first, as Apple's pattern does: however this one ends, expiry included (review F2 of 17360f9).
+        if let Err(e) = ask(&handle) {
+            note(&handle, "failed", Some(&e));
+        }
+        let expired = handle.clone();
+        // Kept before its expiry is set, so an expiry finds it (review F5); a task still kept from before is ended first.
+        let replaced = lock(&PENDING).replace(Pending {
+            task: task.clone(),
+            taken: false,
+        });
+        if let Some(old) = replaced {
+            end(&old.task, false);
+            note(&handle, "failed", Some("a new wake came before the last one ended")); // review F4 of 0d8e080
+        }
+        let expiry = block2::RcBlock::new(move || {
+            if complete(false) {
+                note(&expired, "expired", None);
+            }
+        });
+        // SAFETY: `setExpirationHandler:` takes a block, which the task copies.
+        let _: () = unsafe { msg_send![&*task, setExpirationHandler: &*expiry] };
+        if let Err(e) = handle.emit("background-wake", ()) {
+            note(&handle, "failed", Some(&e.to_string()));
+        }
     });
-    // SAFETY: `setExpirationHandler:` takes a block, which the task copies.
-    let _: () = unsafe { msg_send![&*task, setExpirationHandler: &*expiry] };
-    if let Err(e) = handle.emit("background-wake", ()) {
-      note(&handle, "failed", Some(&e.to_string()));
+    // SAFETY: `sharedScheduler` is a class method returning the singleton; registering takes the identifier, a nil queue
+    // (a background one of iOS's) and the handler block, and answers whether the identifier is in Info.plist.
+    let registered: Bool = unsafe {
+        let scheduler: *mut AnyObject = msg_send![scheduler_class, sharedScheduler];
+        msg_send![scheduler, registerForTaskWithIdentifier: &*id, usingQueue: std::ptr::null_mut::<AnyObject>(), launchHandler: &*handler]
+    };
+    if !registered.as_bool() {
+        // Logged, not returned: an error from `setup` stops the app's launch, and wakes are best effort (review F7 of 17360f9).
+        note(
+            app.handle(),
+            "failed",
+            Some(
+                "iOS refused the refresh task: its identifier isn't in Info.plist's BGTaskSchedulerPermittedIdentifiers",
+            ),
+        );
     }
-  });
-  // SAFETY: `sharedScheduler` is a class method returning the singleton; registering takes the identifier, a nil queue
-  // (a background one of iOS's) and the handler block, and answers whether the identifier is in Info.plist.
-  let registered: Bool = unsafe {
-    let scheduler: *mut AnyObject = msg_send![scheduler_class, sharedScheduler];
-    msg_send![scheduler, registerForTaskWithIdentifier: &*id, usingQueue: std::ptr::null_mut::<AnyObject>(), launchHandler: &*handler]
-  };
-  if !registered.as_bool() {
-    // Logged, not returned: an error from `setup` stops the app's launch, and wakes are best effort (review F7 of 17360f9).
-    note(app.handle(), "failed", Some("iOS refused the refresh task: its identifier isn't in Info.plist's BGTaskSchedulerPermittedIdentifiers"));
-  }
-  Ok(())
+    Ok(())
 }
 
 /// Asks iOS for a wake no earlier than an hour ahead; the answer is the log's ([UI-113]).
 fn ask(app: &tauri::AppHandle) -> Result<(), String> {
-  let class = AnyClass::get(c"BGAppRefreshTaskRequest").ok_or("BackgroundTasks' BGAppRefreshTaskRequest is linked")?;
-  let scheduler_class = AnyClass::get(c"BGTaskScheduler").ok_or("BackgroundTasks' BGTaskScheduler is linked")?;
-  let id = NSString::from_str(&identifier(app));
-  let date = NSDate::dateWithTimeIntervalSinceNow(EARLIEST_SECONDS);
-  let mut error: *mut NSError = std::ptr::null_mut();
-  // SAFETY: a request made with the registered identifier, its earliest date set, submitted to the shared scheduler,
-  // which writes an NSError on refusal.
-  // `submitTaskRequest:error:` is deprecated from iOS 27 for `submitTaskRequest:completionHandler:`, which exists only
-  // from iOS 27; the app runs from iOS 15 (review F6 of 17360f9).
-  let submitted: Bool = unsafe {
-    let request: *mut AnyObject = msg_send![class, alloc];
-    let request: *mut AnyObject = msg_send![request, initWithIdentifier: &*id];
-    let _: () = msg_send![request, setEarliestBeginDate: &*date];
-    let scheduler: *mut AnyObject = msg_send![scheduler_class, sharedScheduler];
-    let ok: Bool = msg_send![scheduler, submitTaskRequest: request, error: &mut error];
-    let _: () = msg_send![request, release];
-    ok
-  };
-  if submitted.as_bool() {
-    note(app, "asked", None);
-  } else {
-    // SAFETY: on refusal, `error` points at an autoreleased NSError.
-    let reason = unsafe { error.as_ref() }.map_or_else(|| "no reason given".to_owned(), |e| e.localizedDescription().to_string());
-    note(app, "refused", Some(&reason));
-  }
-  Ok(())
+    let class =
+        AnyClass::get(c"BGAppRefreshTaskRequest").ok_or("BackgroundTasks' BGAppRefreshTaskRequest is linked")?;
+    let scheduler_class = AnyClass::get(c"BGTaskScheduler").ok_or("BackgroundTasks' BGTaskScheduler is linked")?;
+    let id = NSString::from_str(&identifier(app));
+    let date = NSDate::dateWithTimeIntervalSinceNow(EARLIEST_SECONDS);
+    let mut error: *mut NSError = std::ptr::null_mut();
+    // SAFETY: a request made with the registered identifier, its earliest date set, submitted to the shared scheduler,
+    // which writes an NSError on refusal.
+    // `submitTaskRequest:error:` is deprecated from iOS 27 for `submitTaskRequest:completionHandler:`, which exists only
+    // from iOS 27; the app runs from iOS 15 (review F6 of 17360f9).
+    let submitted: Bool = unsafe {
+        let request: *mut AnyObject = msg_send![class, alloc];
+        let request: *mut AnyObject = msg_send![request, initWithIdentifier: &*id];
+        let _: () = msg_send![request, setEarliestBeginDate: &*date];
+        let scheduler: *mut AnyObject = msg_send![scheduler_class, sharedScheduler];
+        let ok: Bool = msg_send![scheduler, submitTaskRequest: request, error: &mut error];
+        let _: () = msg_send![request, release];
+        ok
+    };
+    if submitted.as_bool() {
+        note(app, "asked", None);
+    } else {
+        // SAFETY: on refusal, `error` points at an autoreleased NSError.
+        let reason = unsafe { error.as_ref() }.map_or_else(
+            || "no reason given".to_owned(),
+            |e| e.localizedDescription().to_string(),
+        );
+        note(app, "refused", Some(&reason));
+    }
+    Ok(())
 }
 
 /// [UI-108] The page goes to the background: a wake asked for.
 #[tauri::command]
 pub fn ask_wake(app: tauri::AppHandle) -> Result<(), String> {
-  ask(&app)
+    ask(&app)
 }
 
 /// Whether a wake waits for the page, which takes it now (once): the event's listener, or a page started by the wake.
 #[tauri::command]
 pub fn take_wake() -> bool {
-  let mut pending = lock(&PENDING);
-  match pending.as_mut() {
-    Some(p) if !p.taken => {
-      p.taken = true;
-      true
+    let mut pending = lock(&PENDING);
+    match pending.as_mut() {
+        Some(p) if !p.taken => {
+            p.taken = true;
+            true
+        }
+        _ => false,
     }
-    _ => false,
-  }
 }
 
 /// The page is done: iOS told, the log written, and the next wake asked for.
 #[tauri::command]
 pub fn wake_done(app: tauri::AppHandle, success: bool) -> Result<(), String> {
-  let asked = ask(&app); // before the task ends, after which iOS may suspend the app (review F2 of 17360f9)
-  if complete(success) {
-    note(&app, "done", None);
-  }
-  asked
+    let asked = ask(&app); // before the task ends, after which iOS may suspend the app (review F2 of 17360f9)
+    if complete(success) {
+        note(&app, "done", None);
+    }
+    asked
 }
 
 /// [UI-113] A step of the page's, written to the log.
 #[tauri::command]
 pub fn log_wake(app: tauri::AppHandle, step: String, detail: Option<String>) -> Result<(), String> {
-  append(&app, &step, detail.as_deref())
+    append(&app, &step, detail.as_deref())
 }
 
 /// [UI-113] The log's text, empty when nothing was written yet.
 #[tauri::command]
 pub fn read_wake_log(app: tauri::AppHandle) -> Result<String, String> {
-  Ok(crate::shell_files::read_or_none(&log_file(&app)?)?.unwrap_or_default())
+    Ok(crate::shell_files::read_or_none(&log_file(&app)?)?.unwrap_or_default())
 }

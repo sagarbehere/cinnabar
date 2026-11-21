@@ -100,17 +100,25 @@ export function useListEntry(host: ListEntryHost) {
   const box = () => host.sheet()?.el() ?? host.tree()?.querySelector('.entry');
   followPlace(host, text, { focus, forget });
   /** In the sheet, a key on one of its buttons is the button's own (D75): Enter presses it, Tab moves on. */
-  const inText = <T>(run: () => T) => () => (enterRunsDefault(box(), null) ? run : undefined);
+  const inText =
+    <T>(run: () => T) =>
+    () =>
+      enterRunsDefault(box(), null) ? run : undefined;
   /**
    * [CMD-27] The entry row's keys (ADR 102: the scope uses them up, so the same Enter never reaches the
    * list after the row has gone, where it would rename the selected task).
    */
-  useFieldKeys('entry', box, bindKeys(ENTRY_ROW_KEYS, {
-    finish: inText(() => submit(false)),
-    another: inText(() => submit(true)),
-    indent: inText(host.indent), outdent: inText(host.outdent),
-    stop: () => () => finish(null),
-  }));
+  useFieldKeys(
+    'entry',
+    box,
+    bindKeys(ENTRY_ROW_KEYS, {
+      finish: inText(() => submit(false)),
+      another: inText(() => submit(true)),
+      indent: inText(host.indent),
+      outdent: inText(host.outdent),
+      stop: () => () => finish(null),
+    }),
+  );
   // [UI-25] While the sheet is up, a key its field and buttons leave (Enter or Tab on a button) is theirs, never the list's
   // behind it, which would rename or indent the selected task: kept below the entry's own scope.
   useKeymap(keepsKeys('field'), () => host.phone() && !!host.entry());

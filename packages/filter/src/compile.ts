@@ -1,7 +1,28 @@
 // AST → parameterized WHERE clause over tasks_v ([FILT-08], [FILT-09], [FILT-10], [FILT-16]).
-import { isAll, isAny, isCondition, isNot, isSql, isUnder, movesWithNow, type Condition, type Filter, type Literal, type NamedRelDate } from './ast';
+import {
+  isAll,
+  isAny,
+  isCondition,
+  isNot,
+  isSql,
+  isUnder,
+  movesWithNow,
+  type Condition,
+  type Filter,
+  type Literal,
+  type NamedRelDate,
+} from './ast';
 import { resolveRelDate, type TimeContext } from './dates';
-import { findField, instantColumnOf, isMultiValue, isTextType, rankColumn, tasksViewColumns, type FieldInfo, type SchemaContext } from './fields';
+import {
+  findField,
+  instantColumnOf,
+  isMultiValue,
+  isTextType,
+  rankColumn,
+  tasksViewColumns,
+  type FieldInfo,
+  type SchemaContext,
+} from './fields';
 import { formSql, nowForms, nowInstant, nowTests, passesSql } from './now';
 import { dateBounds, optionRank, type Bounds } from './resolve';
 import { scanSql } from './sql';
@@ -144,7 +165,9 @@ function multiSql(c: Condition, field: FieldInfo, bind: Bind): string {
     case 'has_any':
       return values.length ? `EXISTS (SELECT 1 FROM ${each} WHERE value IN (${list()}))` : '0';
     case 'has_all':
-      return values.length ? `(${values.map((v) => `EXISTS (SELECT 1 FROM ${each} WHERE value = ${bind(v)})`).join(' AND ')})` : '1';
+      return values.length
+        ? `(${values.map((v) => `EXISTS (SELECT 1 FROM ${each} WHERE value = ${bind(v)})`).join(' AND ')})`
+        : '1';
     case 'has_none':
       return values.length ? `(NOT EXISTS (SELECT 1 FROM ${each} WHERE value IN (${list()})))` : '1';
     default:
@@ -166,15 +189,17 @@ function nowSql(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind)
 function dateSql(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): string {
   if (movesWithNow(c.value)) return nowSql(c, field, ctx, bind);
   const col = quoteIdent(field.name);
-  const within = (column: string, b: Bounds) => [
-    `${column} IS NOT NULL`,
-    ...(b.lo !== undefined ? [`${column} >= ${bind(b.lo)}`] : []),
-    ...(b.hi !== undefined ? [`${column} < ${bind(b.hi)}`] : []),
-  ].join(' AND ');
+  const within = (column: string, b: Bounds) =>
+    [
+      `${column} IS NOT NULL`,
+      ...(b.lo !== undefined ? [`${column} >= ${bind(b.lo)}`] : []),
+      ...(b.hi !== undefined ? [`${column} < ${bind(b.hi)}`] : []),
+    ].join(' AND ');
   const at = instantColumnOf(field);
   // [DATA-48] A fixed time's day is its instant's in the clock's zone: the instant against the day bounds' instants.
-  const inRange = at === undefined
-    ? `(${within(col, dateBounds(c, field, ctx))})`
-    : `(CASE WHEN ${quoteIdent(at)} IS NOT NULL THEN (${within(quoteIdent(at), dateBounds(c, { ...field, type: 'timestamp' }, ctx))}) ELSE (${within(col, dateBounds(c, field, ctx))}) END)`;
+  const inRange =
+    at === undefined
+      ? `(${within(col, dateBounds(c, field, ctx))})`
+      : `(CASE WHEN ${quoteIdent(at)} IS NOT NULL THEN (${within(quoteIdent(at), dateBounds(c, { ...field, type: 'timestamp' }, ctx))}) ELSE (${within(col, dateBounds(c, field, ctx))}) END)`;
   return c.op === 'neq' ? `(NOT ${inRange})` : inRange;
 }

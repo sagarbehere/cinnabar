@@ -8,7 +8,6 @@ export interface ToastState {
   undoVersion?: number;
 }
 
-
 /** What holds a toast in place: the pointer over it, keyboard focus inside it. */
 export type ToastHold = 'pointer' | 'focus';
 
@@ -16,7 +15,12 @@ export type ToastHold = 'pointer' | 'focus';
  * `version`: the undo history's version now (`UndoStack.version`), stamped on an Undo toast when shown. `phone`: whether
  * the phone's arrangement is shown now, where a toast stays `TOAST_PHONE_MS`, not `TOAST_MS` ([UI-72], ADR 192).
  */
-export function createToasts(o: { timers: Timers; version: () => number; phone: () => boolean; changed: (toast: ToastState | null) => void }) {
+export function createToasts(o: {
+  timers: Timers;
+  version: () => number;
+  phone: () => boolean;
+  changed: (toast: ToastState | null) => void;
+}) {
   let current: ToastState | null = null;
   let timer: unknown = null;
   const holds = new Set<ToastHold>();

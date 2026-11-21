@@ -23,7 +23,8 @@ describe('moves on two replicas', () => {
       await runOp(mac, moveToView, { ids: [id], viewId: builtinViewId(mac.ctx, 'today') });
       await runOp(phone, updateTask, { id, patch: { title: 'Plan the trip' } });
     });
-    for (const device of [mac, phone]) expect(await readTask(device, id)).toMatchObject({ title: 'Plan the trip', do_date: FIXTURE_TODAY });
+    for (const device of [mac, phone])
+      expect(await readTask(device, id)).toMatchObject({ title: 'Plan the trip', do_date: FIXTURE_TODAY });
   });
 
   it('[CMD-08] two neighbours indented at once on two devices: both agree on one tree, each under the task above it', async () => {
@@ -51,6 +52,7 @@ describe('moves on two replicas', () => {
       await inTx(mac.ctx, (tx) => outdentTasks(tx, mac.ctx, { ids: [b] }));
       await runOp(phone, updateTask, { id: b, patch: { title: 'B, renamed' } });
     });
-    for (const device of [mac, phone]) expect(await readTask(device, b)).toMatchObject({ parent_id: null, title: 'B, renamed' });
+    for (const device of [mac, phone])
+      expect(await readTask(device, b)).toMatchObject({ parent_id: null, title: 'B, renamed' });
   });
 });

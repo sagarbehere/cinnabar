@@ -9,7 +9,11 @@ import { type FieldType, type SelectOption, STATUS_VALUES } from './fields';
 const NOT_IN_TAG = /[\s,()&|!#[\]"]/;
 
 /** [DATA-08] "#Work" → "work": without the leading `#`s and spaces, trimmed, lower case; the same again when normalised twice. Empty when nothing is left. */
-export const normalizeTag = (tag: string): string => tag.replace(/^[#\s]+/, '').trim().toLowerCase();
+export const normalizeTag = (tag: string): string =>
+  tag
+    .replace(/^[#\s]+/, '')
+    .trim()
+    .toLowerCase();
 
 /** [DATA-38] What's wrong with a tag, or null: "a space", "“&”". The tag is normalised first ([DATA-08]), so a leading `#` is fine. */
 export function tagProblem(tag: string): string | null {
@@ -57,9 +61,19 @@ export const isTimeOfDay = (v: unknown): v is string => typeof v === 'string' &&
 
 /** What a value of each type needs, as the end of "<field> needs …". */
 const NEEDS: Partial<Record<FieldType, string>> = {
-  text: 'text', long_text: 'text', url: 'text', number: 'a number', duration: DURATION_NEEDS,
-  date: 'a date (YYYY-MM-DD)', timestamp: 'a date (YYYY-MM-DD)', time: 'a time (HH:MM)', boolean: 'yes or no',
-  select: 'one of its options', multi_select: 'one of its options', status: 'open or done', tags: 'a tag, lowercase, without a leading "#"',
+  text: 'text',
+  long_text: 'text',
+  url: 'text',
+  number: 'a number',
+  duration: DURATION_NEEDS,
+  date: 'a date (YYYY-MM-DD)',
+  timestamp: 'a date (YYYY-MM-DD)',
+  time: 'a time (HH:MM)',
+  boolean: 'yes or no',
+  select: 'one of its options',
+  multi_select: 'one of its options',
+  status: 'open or done',
+  tags: 'a tag, lowercase, without a leading "#"',
 };
 
 type Check = (v: unknown, options: readonly SelectOption[]) => boolean;
@@ -69,15 +83,20 @@ const isDate: Check = (v) => isIsoDate(v);
 
 /** Whether one stored element of a value of each type is valid ([FILT-17]; [DATA-12] options are stored by id). */
 const VALID: Record<FieldType, Check> = {
-  text: isText, long_text: isText, url: isText,
+  text: isText,
+  long_text: isText,
+  url: isText,
   number: (v) => typeof v === 'number' && Number.isFinite(v),
   duration: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0,
-  date: isDate, timestamp: isDate, time: isTimeOfDay,
+  date: isDate,
+  timestamp: isDate,
+  time: isTimeOfDay,
   boolean: (v) => typeof v === 'boolean',
   status: (v) => (STATUS_VALUES as readonly unknown[]).includes(v),
   // A stored tag is normalised; older tags with a space ([DATA-38] came later) are still tags.
   tags: (v) => typeof v === 'string' && v !== '' && normalizeTag(v) === v,
-  select: isOption, multi_select: isOption,
+  select: isOption,
+  multi_select: isOption,
   parent: () => false,
 };
 

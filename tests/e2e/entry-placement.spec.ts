@@ -19,12 +19,21 @@ type DrawnOrder = { __drawnOrder: () => string[] };
 
 /** The list as drawn, top to bottom: task titles, and ENTRY for the entry row. */
 async function drawn(page: Page): Promise<string[]> {
-  await page.evaluate(({ entry, input }) => {
-    (window as unknown as DrawnOrder).__drawnOrder = () =>
-      [...document.querySelectorAll('[role=tree] .slot')]
-        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
-        .map((el) => ([...el.querySelectorAll('[role=combobox]')].some((c) => new RegExp(input).test(c.getAttribute('aria-label') ?? '')) ? entry : el.querySelector('.title')?.textContent?.trim() ?? ''));
-  }, { entry: ENTRY, input: ENTRY_ROW_NAME });
+  await page.evaluate(
+    ({ entry, input }) => {
+      (window as unknown as DrawnOrder).__drawnOrder = () =>
+        [...document.querySelectorAll('[role=tree] .slot')]
+          .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+          .map((el) =>
+            [...el.querySelectorAll('[role=combobox]')].some((c) =>
+              new RegExp(input).test(c.getAttribute('aria-label') ?? ''),
+            )
+              ? entry
+              : (el.querySelector('.title')?.textContent?.trim() ?? ''),
+          );
+    },
+    { entry: ENTRY, input: ENTRY_ROW_NAME },
+  );
   return page.evaluate(() => (window as unknown as DrawnOrder).__drawnOrder());
 }
 
@@ -36,25 +45,28 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
   const before = await drawn(page);
   await page.keyboard.type(title);
   // Record the order on every frame from Enter on, to catch a flicker, not only the end state.
-  await page.evaluate(({ entry, t, ms, frames }) => {
-    const w = window as unknown as DrawnOrder & { __frames: number[]; __watching: boolean; __idle: boolean };
-    w.__frames = [];
-    w.__watching = true;
-    w.__idle = false;
-    const t0 = performance.now();
-    let last = '';
-    let steady = 0;
-    const tick = () => {
-      const order = w.__drawnOrder(); // put there by `drawn` just before
-      if (order.includes(t) && order.includes(entry)) w.__frames.push(order.indexOf(t) - order.indexOf(entry));
-      const key = order.join('|');
-      steady = w.__idle && order.includes(t) && key === last ? steady + 1 : 0;
-      last = key;
-      if (steady < frames && performance.now() - t0 < ms) requestAnimationFrame(tick);
-      else w.__watching = false;
-    };
-    requestAnimationFrame(tick);
-  }, { entry: ENTRY, t: title, ms: WATCH_MS, frames: STEADY_FRAMES });
+  await page.evaluate(
+    ({ entry, t, ms, frames }) => {
+      const w = window as unknown as DrawnOrder & { __frames: number[]; __watching: boolean; __idle: boolean };
+      w.__frames = [];
+      w.__watching = true;
+      w.__idle = false;
+      const t0 = performance.now();
+      let last = '';
+      let steady = 0;
+      const tick = () => {
+        const order = w.__drawnOrder(); // put there by `drawn` just before
+        if (order.includes(t) && order.includes(entry)) w.__frames.push(order.indexOf(t) - order.indexOf(entry));
+        const key = order.join('|');
+        steady = w.__idle && order.includes(t) && key === last ? steady + 1 : 0;
+        last = key;
+        if (steady < frames && performance.now() - t0 < ms) requestAnimationFrame(tick);
+        else w.__watching = false;
+      };
+      requestAnimationFrame(tick);
+    },
+    { entry: ENTRY, t: title, ms: WATCH_MS, frames: STEADY_FRAMES },
+  );
   await page.keyboard.press('Shift+Enter'); // add it and keep adding (ADR 026)
   await expect(row(page, title)).toBeVisible();
   await entryOpen(page);
@@ -63,19 +75,27 @@ async function enterInPlace(page: Page, title: string, { rowStays = false } = {}
   await page.waitForFunction(() => !(window as unknown as { __watching: boolean }).__watching);
   const frames = await page.evaluate(() => (window as unknown as { __frames: number[] }).__frames);
   // Manual levels: the task is always drawn above the entry row; sorted-first levels: always below.
-  expect(frames.every((d) => (rowStays ? d > 0 : d < 0)), `no frame draws "${title}" on the wrong side of the entry row`).toBe(true);
+  expect(
+    frames.every((d) => (rowStays ? d > 0 : d < 0)),
+    `no frame draws "${title}" on the wrong side of the entry row`,
+  ).toBe(true);
   const after = await drawn(page);
   const at = before.indexOf(ENTRY);
   if (rowStays) {
     expect(after[at], 'the entry row stays put').toBe(ENTRY);
     expect(after[at + 1], `"${title}" appears right below it`).toBe(title);
   } else expect(after[at], `"${title}" appears where the entry row was`).toBe(title);
-  expect(after.filter((x) => x !== title && x !== ENTRY), 'nothing else moved').toEqual(before.filter((x) => x !== ENTRY));
+  expect(
+    after.filter((x) => x !== title && x !== ENTRY),
+    'nothing else moved',
+  ).toEqual(before.filter((x) => x !== ENTRY));
   return after;
 }
 
 test.describe('where the entry row goes', () => {
-  test('[CMD-29] [CMD-19] ⇧N in a hand-ordered view: directly below the parent, then in typed order', async ({ app: page }) => {
+  test('[CMD-29] [CMD-19] ⇧N in a hand-ordered view: directly below the parent, then in typed order', async ({
+    app: page,
+  }) => {
     await row(page, 'Evolu spike').click();
     await page.keyboard.press('Shift+N');
     await entryOpen(page);
@@ -87,7 +107,9 @@ test.describe('where the entry row goes', () => {
     expect(after.slice(i + 1, i + 4)).toEqual(['Pick a sync library', 'Write the ADR', ENTRY]);
   });
 
-  test('[CMD-29] [VIEW-11] the Inbox: subtasks in typed order, no jumping ("Sort subtasks too" is off)', async ({ app: page }) => {
+  test('[CMD-29] [VIEW-11] the Inbox: subtasks in typed order, no jumping ("Sort subtasks too" is off)', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+1`);
     await expect(screenTitle(page)).toHaveText('Inbox');
     await row(page, 'Buy printer paper').click();
@@ -99,7 +121,9 @@ test.describe('where the entry row goes', () => {
     expect(after.slice(i + 1, i + 4)).toEqual(['Check the size', 'Order two reams', ENTRY]);
   });
 
-  test('[CMD-29] [CMD-19] ⇧N again on a parent that already has subtasks: the new one stays first', async ({ app: page }) => {
+  test('[CMD-29] [CMD-19] ⇧N again on a parent that already has subtasks: the new one stays first', async ({
+    app: page,
+  }) => {
     // The owner's case: subtasks made in the app get keys from "a0", and a task inserted before
     // "a0" gets "Zz…", which a case-blind comparison used to draw last.
     await page.keyboard.press(`${mod}+1`);
@@ -113,7 +137,9 @@ test.describe('where the entry row goes', () => {
     expect(after.slice(i + 1, i + 6)).toEqual(['Zero', ENTRY, 'One', 'Two', 'Three']);
   });
 
-  test('[CMD-29] [VIEW-11] with subtasks sorted newest first, the row stays at the top and each task appears there', async ({ app: page }) => {
+  test('[CMD-29] [VIEW-11] with subtasks sorted newest first, the row stays at the top and each task appears there', async ({
+    app: page,
+  }) => {
     await page.keyboard.press(`${mod}+1`);
     await expect(screenTitle(page)).toHaveText('Inbox');
     await editViewByMenu(page);

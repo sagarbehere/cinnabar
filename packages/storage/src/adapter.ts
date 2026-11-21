@@ -10,7 +10,8 @@ export interface SqlQuery {
   params: readonly unknown[];
 }
 
-export type TableName = 'task' | 'task_prop' | 'task_tag' | 'task_option' | 'property_def' | 'view' | 'sidebar_group' | 'setting';
+export type TableName =
+  'task' | 'task_prop' | 'task_tag' | 'task_option' | 'property_def' | 'view' | 'sidebar_group' | 'setting';
 
 /** A write: two kinds, as Evolu has (R-150). Core makes every id, so neither generates one. */
 export type MutationOp =
@@ -35,7 +36,12 @@ export class UnknownColumnError extends Error {
  * table, the row and how big it is, so a caller can name it.
  */
 export class ChangeTooBigError extends Error {
-  constructor(readonly table: string, readonly id: string, readonly bytes: number, readonly limit: number) {
+  constructor(
+    readonly table: string,
+    readonly id: string,
+    readonly bytes: number,
+    readonly limit: number,
+  ) {
     super(`${table}: storage can’t store a change of ${bytes} bytes (at most ${limit}, so it can sync)`);
     this.name = 'ChangeTooBigError';
   }

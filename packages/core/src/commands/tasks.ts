@@ -9,7 +9,18 @@ import { isDropTarget } from '../into-view';
 import { getView, loadViews, type View } from '../views';
 import { createSidebarGroup, pinTaskAsView } from '../operations/views';
 import { changeTags } from '../operations/task-lists';
-import { completeTasks, deleteTasks, dropTasks, indentTasks, moveAmongSiblings, moveTasks, moveToView, outdentTasks, reopenTasks, type Completed } from '../operations/tasks';
+import {
+  completeTasks,
+  deleteTasks,
+  dropTasks,
+  indentTasks,
+  moveAmongSiblings,
+  moveTasks,
+  moveToView,
+  outdentTasks,
+  reopenTasks,
+  type Completed,
+} from '../operations/tasks';
 import { descendantsOfAll, openTaskTitles } from '../query';
 import { updateSelection } from './selection-update';
 import type { CommandContext, RunContext } from './registry';
@@ -24,7 +35,9 @@ import { groupDropText } from './toasts';
 import { toastWordsFor } from './toast-words';
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
-export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id: string; title: string }[]; views: View[] }> {
+export async function moveToTargets(
+  ctx: CommandContext,
+): Promise<{ tasks: { id: string; title: string }[]; views: View[] }> {
   const schema = await ctx.schema();
   // [CMD-11] [TREE-03] Outside the selection's branches: a task can't move into its own subtree.
   const branches = new Set([...ctx.selection, ...(await descendantsOfAll(ctx.core, ctx.selection))]);
@@ -34,7 +47,9 @@ export async function moveToTargets(ctx: CommandContext): Promise<{ tasks: { id:
 }
 
 /** [CMD-07] [UI-61] The command that sets each built-in date and its key: the panes' date rows run it (R-67). */
-export const DATE_FIELD_COMMANDS: Readonly<Record<DateField, { command: 'task.setDoDate' | 'task.setDueDate' | 'task.setDeadline'; keys: string }>> = {
+export const DATE_FIELD_COMMANDS: Readonly<
+  Record<DateField, { command: 'task.setDoDate' | 'task.setDueDate' | 'task.setDeadline'; keys: string }>
+> = {
   do_date: { command: 'task.setDoDate', keys: 'D' },
   due_date: { command: 'task.setDueDate', keys: 'Shift+D' },
   deadline: { command: 'task.setDeadline', keys: 'Shift+L' },
@@ -57,19 +72,36 @@ export function addStructureCommands(add: Add): void {
     title: 'Outdent',
     keys: [{ keys: 'Mod+[' }, { keys: 'Shift+Tab', when: notEditing }],
     when: hasSelection,
-    run: (ctx) => undoable(ctx, 'Outdent', (tx) => outdentTasks(tx, ctx.core, { ids: ctx.selection, drawn: ctx.drawn })),
+    run: (ctx) =>
+      undoable(ctx, 'Outdent', (tx) => outdentTasks(tx, ctx.core, { ids: ctx.selection, drawn: ctx.drawn })),
   });
 
   for (const [id, title, keys, direction] of [
     ['task.moveUp', 'Move up among siblings', 'Alt+ArrowUp', -1],
     ['task.moveDown', 'Move down among siblings', 'Alt+ArrowDown', 1],
   ] as const) {
-    add(viewCommand({
-      // [CMD-09] A view sorted by hand, one task not in its "At a time" section ([VIEW-20]): offered only then; the operation refuses another sort itself.
-      id, title, keys: [{ keys }], when: (ctx) => ordersByHand(ctx.view) && ctx.selection.length === 1 && !(ctx.drawn && drawnTimedAll(ctx.drawn).has(ctx.selection[0] as string)),
-      lingers: true,
-      run: (ctx) => undoable(ctx, title, (tx) => moveAmongSiblings(tx, ctx.core, { id: ctx.selection[0] as string, direction, view: ctx.view, drawn: ctx.drawn })),
-    }));
+    add(
+      viewCommand({
+        // [CMD-09] A view sorted by hand, one task not in its "At a time" section ([VIEW-20]): offered only then; the operation refuses another sort itself.
+        id,
+        title,
+        keys: [{ keys }],
+        when: (ctx) =>
+          ordersByHand(ctx.view) &&
+          ctx.selection.length === 1 &&
+          !(ctx.drawn && drawnTimedAll(ctx.drawn).has(ctx.selection[0] as string)),
+        lingers: true,
+        run: (ctx) =>
+          undoable(ctx, title, (tx) =>
+            moveAmongSiblings(tx, ctx.core, {
+              id: ctx.selection[0] as string,
+              direction,
+              view: ctx.view,
+              drawn: ctx.drawn,
+            }),
+          ),
+      }),
+    );
   }
 }
 
@@ -93,11 +125,23 @@ function addToggleComplete(add: Add): void {
       const tasks = await liveTaskStates(ctx.core, ctx.selection);
       const titleOf = (id: string) => tasks.find((t) => t.id === id)?.title ?? ''; // as every reader reads it (R-219); asked for one task at most
       // [CMD-26] Complete the open ones if there are any (core leaves the done ones alone); reopen only when all are done.
-      if (reopensAll(tasks)) { // `liveTaskStates` refused a task gone, and the command needs a selection: never none
+      if (reopensAll(tasks)) {
+        // `liveTaskStates` refused a task gone, and the command needs a selection: never none
         const [only] = tasks;
-        const label = tasks.length === 1 && only ? named('Reopened', only.title) : `Reopened ${plural(tasks.length, 'task', 'tasks')}`;
+        const label =
+          tasks.length === 1 && only
+            ? named('Reopened', only.title)
+            : `Reopened ${plural(tasks.length, 'task', 'tasks')}`;
         // [UI-104] a done occurrence reopened says its series still repeats, and its date
-        return void (await undoableSeries(ctx, async (tx) => ({ step: 'reopened' as const, label, reopened: await reopenTasks(tx, ctx.core, { ids: tasks.map((t) => t.id) }) }), (s) => s.label));
+        return void (await undoableSeries(
+          ctx,
+          async (tx) => ({
+            step: 'reopened' as const,
+            label,
+            reopened: await reopenTasks(tx, ctx.core, { ids: tasks.map((t) => t.id) }),
+          }),
+          (s) => s.label,
+        ));
       }
       let done = { completed: [], subtasks: [] } as Completed; // set inside the transaction
       // [CMD-33] The toast names what happened: the task (and the open subtasks completed with it), or how many.
@@ -106,7 +150,12 @@ function addToggleComplete(add: Add): void {
         const { asked, others } = completedBy(set, ctx.selection);
         return asked.length ? completedText(asked, others.length, titleOf) : '';
       };
-      await undoable(ctx, label, async (tx) => void (done = await completeTasks(tx, ctx.core, schema, { ids: ctx.selection, subtasks: args?.subtasks })));
+      await undoable(
+        ctx,
+        label,
+        async (tx) =>
+          void (done = await completeTasks(tx, ctx.core, schema, { ids: ctx.selection, subtasks: args?.subtasks })),
+      );
       if ('needsChoice' in done) {
         // [TREE-11] Core needs the choice for open subtasks: the app asks (ADR 044), and the answer runs this again.
         return ui(ctx).askCompleteSubtasks(completeSubtasksQuestion(done.needsChoice));
@@ -126,12 +175,28 @@ function addMoveTo(add: Add): void {
     // [CMD-11] A task target reparents; a view target applies its drop rules.
     run: async (ctx, target) => {
       if (!target) return ui(ctx).openPicker('move');
-      if ('task' in target) return undoable(ctx, 'Move', (tx) => moveTasks(tx, ctx.core, { ids: ctx.selection, parent: target.task, drawn: ctx.drawn }));
+      if ('task' in target)
+        return undoable(ctx, 'Move', (tx) =>
+          moveTasks(tx, ctx.core, { ids: ctx.selection, parent: target.task, drawn: ctx.drawn }),
+        );
       const [schema, view] = await Promise.all([ctx.schema(), getView(ctx.core, target.view)]);
       let moved = { viewName: view.name, results: [] } as Awaited<ReturnType<typeof moveToView>>; // set inside the transaction
-      await undoable(ctx, `Move to ${view.name}`, async (tx) => void (moved = await moveToView(tx, ctx.core, schema, { ids: ctx.selection, viewId: view.id, subtasks: target.subtasks })));
+      await undoable(
+        ctx,
+        `Move to ${view.name}`,
+        async (tx) =>
+          void (moved = await moveToView(tx, ctx.core, schema, {
+            ids: ctx.selection,
+            viewId: view.id,
+            subtasks: target.subtasks,
+          })),
+      );
       // [TREE-11] A view whose rule completes them asks about their open subtasks, as completing does; the answer drops them again (ADR 131).
-      if ('needsChoice' in moved) return ui(ctx).askCompleteSubtasks({ ...completeSubtasksQuestion(moved.needsChoice), again: { command: 'task.moveTo', args: { view: view.id } } });
+      if ('needsChoice' in moved)
+        return ui(ctx).askCompleteSubtasks({
+          ...completeSubtasksQuestion(moved.needsChoice),
+          again: { command: 'task.moveTo', args: { view: view.id } },
+        });
       ctx.notify({ type: 'drop', ...moved }); // [DROP-09]
     },
   });
@@ -143,7 +208,10 @@ export function addDateAndTagCommands(add: Add): void {
     const { command: id, keys } = DATE_FIELD_COMMANDS[field];
     const title = `Set ${builtinName(field).toLowerCase()}`;
     add({
-      id, title, keys: [{ keys, when: notEditing }], when: hasSelection,
+      id,
+      title,
+      keys: [{ keys, when: notEditing }],
+      when: hasSelection,
       lingers: true,
       run: async (ctx, args) => {
         if (args === undefined) return ui(ctx).openPicker(field);
@@ -184,7 +252,10 @@ export function addNotesAndDeleteCommands(add: Add): void {
     danger: true,
     lingers: false,
     title: 'Delete task',
-    keys: [{ keys: 'Backspace', when: notEditing }, { keys: 'Delete', when: notEditing }],
+    keys: [
+      { keys: 'Backspace', when: notEditing },
+      { keys: 'Delete', when: notEditing },
+    ],
     when: hasSelection,
     // [CMD-23] One undo step; the toast names what went.
     run: async (ctx) => {
@@ -197,10 +268,14 @@ export function addNotesAndDeleteCommands(add: Add): void {
         return `Deleted ${what}${gone.subtasks ? ` and ${plural(gone.subtasks, 'subtask', 'subtasks')}` : ''}`;
       };
       // [UI-104] a series deleted says it no longer repeats
-      await undoableSeries(ctx, async (tx) => {
-        gone = await deleteTasks(tx, ctx.core, schema, { ids: ctx.selection });
-        return { step: 'deleted' as const, label: label(), deleted: gone.deleted.length, repeating: gone.repeating };
-      }, (s) => s.label);
+      await undoableSeries(
+        ctx,
+        async (tx) => {
+          gone = await deleteTasks(tx, ctx.core, schema, { ids: ctx.selection });
+          return { step: 'deleted' as const, label: label(), deleted: gone.deleted.length, repeating: gone.repeating };
+        },
+        (s) => s.label,
+      );
     },
   });
 }
@@ -226,7 +301,15 @@ function addPinCommands(add: Add): void {
       if (args === undefined) return ui(ctx).pickSidebarGroup();
       const schema = await ctx.schema();
       let id = '';
-      await undoable(ctx, 'Pin as view', async (tx) => void (id = await pinTaskAsView(tx, ctx.core, schema, { taskId: ctx.selection[0] as string, groupId: args.groupId })));
+      await undoable(
+        ctx,
+        'Pin as view',
+        async (tx) =>
+          void (id = await pinTaskAsView(tx, ctx.core, schema, {
+            taskId: ctx.selection[0] as string,
+            groupId: args.groupId,
+          })),
+      );
       ctx.notify({ type: 'created', kind: 'view', id });
     },
   });
@@ -255,10 +338,14 @@ function addDragCommands(add: Add): void {
       const into = groupDropOf(await ctx.schema(), ctx.view, group);
       if (!into) return;
       let set: string[] = [];
-      await undoable(ctx, () => (set.length ? groupStep(ctx, into) : 'Move'), async (tx) => {
-        set = await intoGroup(ctx.core, into, taskIds, { block: [], parent: null });
-        if (set.length) await writeGroupValue(tx, ctx.core, into, set);
-      });
+      await undoable(
+        ctx,
+        () => (set.length ? groupStep(ctx, into) : 'Move'),
+        async (tx) => {
+          set = await intoGroup(ctx.core, into, taskIds, { block: [], parent: null });
+          if (set.length) await writeGroupValue(tx, ctx.core, into, set);
+        },
+      );
     },
   });
   add({
@@ -270,9 +357,20 @@ function addDragCommands(add: Add): void {
       // [VIEW-18] ADR 212 decision 4: dropped into a choice property's group, the tasks take its value; the toast says so
       const into = group === undefined ? undefined : groupDropOf(await ctx.schema(), ctx.view, group);
       let set: string[] = [];
-      await undoable(ctx, () => (into && set.length ? groupStep(ctx, into) : 'Move'), async (tx) => {
-        set = await dropTasks(tx, ctx.core, { ids: taskIds, target: targetId, placement, view: ctx.view, drawn: ctx.drawn, into }); // [TREE-06]
-      });
+      await undoable(
+        ctx,
+        () => (into && set.length ? groupStep(ctx, into) : 'Move'),
+        async (tx) => {
+          set = await dropTasks(tx, ctx.core, {
+            ids: taskIds,
+            target: targetId,
+            placement,
+            view: ctx.view,
+            drawn: ctx.drawn,
+            into,
+          }); // [TREE-06]
+        },
+      );
     },
   });
 }

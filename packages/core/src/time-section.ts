@@ -17,4 +17,5 @@ export function sectionTime(doDate: Shown, due: Shown, today: IsoDate): string |
 }
 
 /** [VIEW-20] Two section times in the switch's direction (`HH:MM`, so their text orders them); 0 on a tie, which the tree's order breaks. */
-export const compareSectionTimes = (a: string, b: string, dir: SortField['dir']): number => ordinal(a, b) * (dir === 'desc' ? -1 : 1);
+export const compareSectionTimes = (a: string, b: string, dir: SortField['dir']): number =>
+  ordinal(a, b) * (dir === 'desc' ? -1 : 1);

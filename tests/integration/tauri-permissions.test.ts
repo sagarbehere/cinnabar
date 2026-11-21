@@ -15,7 +15,10 @@ function importedFunctions(): string[] {
   const source = read('apps/app/src/tauri-notifier.ts');
   const names = new RegExp(`import \\{([^}]+)\\} from '${PLUGIN}'`).exec(source)?.[1];
   if (names === undefined) throw new Error(`tauri-notifier.ts imports nothing from ${PLUGIN}`);
-  return names.split(',').map((name) => name.trim()).filter((name) => name && !name.startsWith('type '));
+  return names
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name && !name.startsWith('type '));
 }
 
 /** The permissions a function needs: one per command its body invokes, and a listener's registration. */
@@ -33,7 +36,9 @@ describe('[UI-108] the notification plugin’s permissions (D147, R-463)', () =>
     const require = createRequire(new URL('apps/app/package.json', root));
     const pluginJs = readFileSync(require.resolve(PLUGIN), 'utf8');
     const needed = new Set(importedFunctions().flatMap((name) => permissionsOf(name, pluginJs)));
-    const capability = JSON.parse(read('apps/app/src-tauri/capabilities/notifications.json')) as { permissions: string[] };
+    const capability = JSON.parse(read('apps/app/src-tauri/capabilities/notifications.json')) as {
+      permissions: string[];
+    };
     expect([...new Set(capability.permissions)].sort()).toEqual([...needed].sort());
     expect(needed).toContain('notifications:allow-get-pending'); // the list of what the OS holds, earlier runs' too (rc.17, B-157)
     expect(needed).not.toContain('notifications:allow-cancel-all'); // nothing withdraws all at a start since rc.17 (R-439, R-482)

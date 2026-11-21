@@ -12,7 +12,11 @@ defineProps<{ groups: readonly ShortcutGroup[] }>();
       <h3 class="section-label">{{ g.heading }}</h3>
       <div v-for="r in g.rows" :key="r.label" class="row">
         <span class="label">{{ r.label }}</span>
-        <span class="keys"><template v-for="(k, i) in r.keys" :key="k"><template v-if="i"> or </template><kbd>{{ k }}</kbd></template></span>
+        <span class="keys"
+          ><template v-for="(k, i) in r.keys" :key="k"
+            ><template v-if="i"> or </template><kbd>{{ k }}</kbd></template
+          ></span
+        >
       </div>
     </section>
   </HelpPage>

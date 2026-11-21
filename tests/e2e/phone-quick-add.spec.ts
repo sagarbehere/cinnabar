@@ -9,7 +9,9 @@ import { tapAsIOSDelivers } from './support/touch';
 // [UI-25] ADR 172, D75: on the phone the entry row is a sheet, opened by the floating +, by N and by New subtask. Its
 // text, keys and placement are the entry row's ([CMD-27]–[CMD-43]), tested there; this proves the sheet's own parts.
 
-test('@phone [UI-25] the floating + opens the sheet: a tap in the text places the caret, each part has its own Keep as text, Add another stays open and Add closes', async ({ app: page }) => {
+test('@phone [UI-25] the floating + opens the sheet: a tap in the text places the caret, each part has its own Keep as text, Add another stays open and Add closes', async ({
+  app: page,
+}) => {
   const sheet = quickAddSheet(page);
   const field = quickAddField(page);
   await openQuickAdd(page);
@@ -34,7 +36,10 @@ test('@phone [UI-25] the floating + opens the sheet: a tap in the text places th
   await page.keyboard.type('Call mum tomorrow #calls');
   const part = await sheet.locator('.qe-tint', { hasText: 'tomorrow' }).boundingBox(); // the tint drawn under the text
   await page.touchscreen.tap(part!.x + part!.width / 2, part!.y + part!.height / 2); // OQ-26 (a): on the part, the caret alone
-  await expect(sheet.getByRole('button', { name: /^Keep/ })).toHaveText(['Keep “tomorrow” as text', 'Keep “#calls” as text']);
+  await expect(sheet.getByRole('button', { name: /^Keep/ })).toHaveText([
+    'Keep “tomorrow” as text',
+    'Keep “#calls” as text',
+  ]);
   await sheet.getByRole('button', { name: 'Keep “tomorrow” as text' }).tap();
   await expect(sheet.getByText('“tomorrow” kept as text')).toBeVisible();
   await expect(field).toBeFocused(); // the keyboard stays up
@@ -51,7 +56,9 @@ test('@phone [UI-25] the floating + opens the sheet: a tap in the text places th
 
 // [UI-25] B-118: a finger's tap outside the sheet only closes it, as outside a menu (B-107). On the owner's iPhone the sheet
 // closed at the tap's lift, and the click iOS sent then reached the row under where the sheet had been: its screen opened.
-test('@phone [UI-25] a tap outside the sheet, on a row or its circle, only closes it: no screen opens, nothing completes', async ({ app: page }) => {
+test('@phone [UI-25] a tap outside the sheet, on a row or its circle, only closes it: no screen opens, nothing completes', async ({
+  app: page,
+}) => {
   for (const on of ['row', 'circle'] as const) {
     const other = row(page, 'Send invoice');
     const landed = await (on === 'circle' ? other.getByRole('checkbox') : other.locator('.title')).elementHandle(); // found before: the open sheet hides the rest from the accessibility tree
@@ -64,7 +71,9 @@ test('@phone [UI-25] a tap outside the sheet, on a row or its circle, only close
   }
 });
 
-test('@phone [UI-25] [CMD-43] a completion chosen in the sheet goes into the text, and the sheet stays (review F1 of 6f2a6ff)', async ({ app: page }) => {
+test('@phone [UI-25] [CMD-43] a completion chosen in the sheet goes into the text, and the sheet stays (review F1 of 6f2a6ff)', async ({
+  app: page,
+}) => {
   await openQuickAdd(page);
   await page.keyboard.type('Call mum #');
   const list = page.getByRole('listbox', { name: /^New (sub)?task title$/ });
@@ -76,7 +85,9 @@ test('@phone [UI-25] [CMD-43] a completion chosen in the sheet goes into the tex
   await expect(list).toBeHidden();
 });
 
-test('@phone [UI-25] [UI-87] New subtask on a task’s screen opens the same sheet; Back closes it, creating nothing', async ({ app: page }) => {
+test('@phone [UI-25] [UI-87] New subtask on a task’s screen opens the same sheet; Back closes it, creating nothing', async ({
+  app: page,
+}) => {
   const details = page.getByRole('complementary', { name: 'Task details' });
   await row(page, 'Send invoice').tap(); // [UI-84] a tap opens its screen
   await details.getByRole('button', { name: 'Task actions' }).tap();
@@ -98,21 +109,26 @@ test('@phone [UI-25] [UI-87] New subtask on a task’s screen opens the same she
 });
 
 // [UI-32] [UI-94] B-70: the sheet's controls a finger's size, at the smallest text size and the largest.
-for (const size of [13, 24]) test(`@phone [UI-25] [UI-32] [UI-94] the sheet’s controls are a finger’s size, the floating + too, at ${size}px`, async ({ app: page }) => {
-  await palette(page, 'Text size');
-  await page.keyboard.press(size === 13 ? 'Home' : 'End');
-  await page.keyboard.press('Enter');
-  await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
-  const plus = page.getByRole('button', { name: 'New task' }); // the floating +, the phone's one
-  const box = await plus.boundingBox();
-  expect([box?.width, box?.height]).toEqual([56, 56]);
-  await plus.tap();
-  await page.keyboard.type('Call mum tomorrow #calls');
-  await expect(quickAddSheet(page).getByRole('button', { name: /^Keep/ })).toHaveCount(2);
-  expect(await smallTargets(page, { within: '[role=dialog]', scroll: true })).toEqual({ small: [], unjudged: [] });
-});
+for (const size of [13, 24])
+  test(`@phone [UI-25] [UI-32] [UI-94] the sheet’s controls are a finger’s size, the floating + too, at ${size}px`, async ({
+    app: page,
+  }) => {
+    await palette(page, 'Text size');
+    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press('Enter');
+    await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
+    const plus = page.getByRole('button', { name: 'New task' }); // the floating +, the phone's one
+    const box = await plus.boundingBox();
+    expect([box?.width, box?.height]).toEqual([56, 56]);
+    await plus.tap();
+    await page.keyboard.type('Call mum tomorrow #calls');
+    await expect(quickAddSheet(page).getByRole('button', { name: /^Keep/ })).toHaveCount(2);
+    expect(await smallTargets(page, { within: '[role=dialog]', scroll: true })).toEqual({ small: [], unjudged: [] });
+  });
 
-test('@phone [UI-88] [UI-25] Add another’s toast shows in the sheet, its Undo a finger’s press that takes the task back; after Add a toast stands above the + (R-274)', async ({ app: page }) => {
+test('@phone [UI-88] [UI-25] Add another’s toast shows in the sheet, its Undo a finger’s press that takes the task back; after Add a toast stands above the + (R-274)', async ({
+  app: page,
+}) => {
   const sheet = quickAddSheet(page);
   await openQuickAdd(page);
   await page.keyboard.type('Buy milk');
@@ -136,7 +152,9 @@ test('@phone [UI-88] [UI-25] Add another’s toast shows in the sheet, its Undo 
   expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(plusBox!.y); // above the +, never over it
 });
 
-test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet closes: 2 s later it goes (review F2 of a6e72ff)', async ({ page }) => {
+test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet closes: 2 s later it goes (review F2 of a6e72ff)', async ({
+  page,
+}) => {
   await page.clock.install(); // the phone's 3 s on Playwright's clock
   await page.goto(APP);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
@@ -154,7 +172,9 @@ test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet 
   await expect(toast).toBeEmpty();
 });
 
-test('@phone [UI-25] [CMD-43] the completion list follows its field when the keyboard comes up while it is open (R-275)', async ({ app: page }) => {
+test('@phone [UI-25] [CMD-43] the completion list follows its field when the keyboard comes up while it is open (R-275)', async ({
+  app: page,
+}) => {
   await openQuickAdd(page);
   await page.keyboard.type('Call mum #');
   const list = page.getByRole('listbox', { name: /^New (sub)?task title$/ });
@@ -165,7 +185,10 @@ test('@phone [UI-25] [CMD-43] the completion list follows its field when the key
     const [l, f] = [await list.boundingBox(), await field.boundingBox()];
     return Math.round(l!.y + l!.height <= f!.y ? f!.y - (l!.y + l!.height) : l!.y - (f!.y + f!.height));
   };
-  const beside = async () => { const g = await gap(); return g >= 0 && g <= 4; }; // next to its field, not over it
+  const beside = async () => {
+    const g = await gap();
+    return g >= 0 && g <= 4;
+  }; // next to its field, not over it
   await expect.poll(beside).toBe(true);
   const fieldAt = (await field.boundingBox())!.y;
   // the keyboard comes up: the visual viewport says it resized, and the sheet stands on it (`--keyboard-inset`; set after
@@ -180,7 +203,9 @@ test('@phone [UI-25] [CMD-43] the completion list follows its field when the key
 
 // [UI-68] [UI-25] B-111: a long title wraps in the sheet, the field growing with it and its tints drawn on the right line;
 // a line break pasted is a space, and the completion list hangs under the word's own line.
-test('@phone [UI-68] [UI-25] a long title wraps onto more lines as it is typed, its tints with it; a pasted line break is a space', async ({ app: page }) => {
+test('@phone [UI-68] [UI-25] a long title wraps onto more lines as it is typed, its tints with it; a pasted line break is a space', async ({
+  app: page,
+}) => {
   const field = quickAddField(page);
   await openQuickAdd(page);
   const oneLine = (await field.boundingBox())!.height;

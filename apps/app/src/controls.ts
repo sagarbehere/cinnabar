@@ -31,7 +31,8 @@ export function controlRunner<T>(o: {
   // ADR 138: a control may leave out arguments its command needs (a prop can't be optional by command), so no type can
   // say `args` suit `command` here; `CommandButton`'s props check what it is given. The command then fails, and the
   // queue reports it like any failed command.
-  const run = <K extends CommandId>(command: K, args: CommandArgs[K] | undefined, target?: T) => o.run(command, ...([args, target] as unknown as ArgsThen<K, T>));
+  const run = <K extends CommandId>(command: K, args: CommandArgs[K] | undefined, target?: T) =>
+    o.run(command, ...([args, target] as unknown as ArgsThen<K, T>));
   return (command, { args, row, view, tasks, guardAt }) => {
     if (guardAt && guarded(guardAt)) return undefined;
     if (view !== undefined) {

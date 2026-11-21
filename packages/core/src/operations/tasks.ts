@@ -8,7 +8,20 @@ import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
 import { findPropertyByKey, getTask, propertyByKey, type Schema } from '../query';
 import type { RowEdit } from '../row-edit';
-import { CHECKED_TASK_FIELDS, moveTaskTx, completionQuestion, planListDrop, setStatusesTx, moveTasksTx, updateTasksTx, type CompletionChoice, type DropPlacement, type MoreColumns, type SubtaskChoice, type TaskPatch } from '../tasks';
+import {
+  CHECKED_TASK_FIELDS,
+  moveTaskTx,
+  completionQuestion,
+  planListDrop,
+  setStatusesTx,
+  moveTasksTx,
+  updateTasksTx,
+  type CompletionChoice,
+  type DropPlacement,
+  type MoreColumns,
+  type SubtaskChoice,
+  type TaskPatch,
+} from '../tasks';
 import { deleteBranchTx } from '../trash';
 import { liveRowsAheadTx, liveTask, liveTaskStates, liveTasks } from '../live-tasks';
 import { setTagsTx, tagsOfAll, writeTagsTx } from '../task-tags';
@@ -38,9 +51,25 @@ export type { CreateTask } from '../typed-tasks';
 
 /** The fields a task input may name: a new task's (`CreateTask`), and an update's (`TaskUpdate`). */
 // [DATA-46] The fields a task edit names (`CHECKED_TASK_FIELDS`: a date's time of day too, which the group writer turns into the group).
-const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...CHECKED_TASK_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'repeat', 'viewId', 'keepParent', 'group']);
+const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([
+  ...CHECKED_TASK_FIELDS,
+  ...FLAG_FIELDS,
+  'parentId',
+  'position',
+  'tags',
+  'props',
+  'repeat',
+  'viewId',
+  'keepParent',
+  'group',
+]);
 // arch-exception(builtin-field-list): built from the catalogue's lists; 'tags' and 'props' are the patch's own keys, not a list of fields
-const UPDATE_FIELDS: ReadonlySet<string> = new Set([...CHECKED_TASK_FIELDS.filter((f) => f !== 'status'), ...FLAG_FIELDS, 'tags', 'props']);
+const UPDATE_FIELDS: ReadonlySet<string> = new Set([
+  ...CHECKED_TASK_FIELDS.filter((f) => f !== 'status'),
+  ...FLAG_FIELDS,
+  'tags',
+  'props',
+]);
 
 /** [AGENT-10] [AGENT-12] One check of a task input's fields: one it doesn't know is refused before anything is written (ADR 129). */
 function refuseUnknownFields(input: object, known: ReadonlySet<string>, what: string): void {
@@ -66,7 +95,11 @@ export interface CreatedTask {
 export async function createTask(tx: Tx, ctx: CoreContext, schema: Schema, input: CreateTask): Promise<CreatedTask> {
   refuseUnknownFields(input, NEW_TASK_FIELDS, 'a new task can have'); // [AGENT-10] as an update refuses one (ADR 129)
   const planned = await plannedTask(ctx, schema, input);
-  return { ...(await makeNewTaskTx(tx, ctx, schema, planned)), changes: planned.changes, inboxInstead: planned.inboxInstead };
+  return {
+    ...(await makeNewTaskTx(tx, ctx, schema, planned)),
+    changes: planned.changes,
+    inboxInstead: planned.inboxInstead,
+  };
 }
 
 export type Completed =
@@ -80,9 +113,16 @@ export type Completed =
  * subtasks (not among `ids`) and `subtasks` isn't given, nothing is written and the result names
  * them: the app asks (ADR 044), the agent chooses ([AGENT-11], Q34). [TREE-12] Never completes a parent.
  */
-export async function completeTasks(tx: Tx, ctx: CoreContext, _schema: Schema, input: { ids: readonly string[]; subtasks?: SubtaskChoice | undefined }): Promise<Completed> {
+export async function completeTasks(
+  tx: Tx,
+  ctx: CoreContext,
+  _schema: Schema,
+  input: { ids: readonly string[]; subtasks?: SubtaskChoice | undefined },
+): Promise<Completed> {
   // B-85: the selection read once, its walk below once, its rows read ahead: queries per `IN_CHUNK`, not per task
-  const open = (await liveTaskStates(ctx, input.ids)).filter((t) => t.status === 'open').map((t) => ({ id: t.id, title: t.title }));
+  const open = (await liveTaskStates(ctx, input.ids))
+    .filter((t) => t.status === 'open')
+    .map((t) => ({ id: t.id, title: t.title }));
   const question = await completionQuestion(ctx, open, input.ids);
   if (question && input.subtasks === undefined) return { needsChoice: question };
   const subtasks = input.subtasks ?? 'only-this';
@@ -96,7 +136,12 @@ export async function completeTasks(tx: Tx, ctx: CoreContext, _schema: Schema, i
 /** Reopens the tasks; reopening never asks about subtasks ([TREE-11]). A task gone is refused, as `liveTask` words it. */
 export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[] }): Promise<Reopened[]> {
   const done = (await liveRowsAheadTx(tx, ctx, input.ids)).filter((row) => statusOf(row.status) !== 'open'); // a task gone is refused (R-321)
-  await setStatusesTx(tx, ctx, done.map((row) => String(row.id)), 'open');
+  await setStatusesTx(
+    tx,
+    ctx,
+    done.map((row) => String(row.id)),
+    'open',
+  );
   return reopenedSeries(ctx, done); // [UI-104] a done occurrence's series, which still repeats
 }
 
@@ -107,10 +152,20 @@ export async function reopenTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
  * keyed together (B-103; review F5 of 2d10899).
  */
 export async function moveTasks(
-  tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; parent: string | null; position?: Position | undefined; drawn?: readonly DrawnRow[] | undefined },
+  tx: Tx,
+  ctx: CoreContext,
+  input: {
+    ids: readonly string[];
+    parent: string | null;
+    position?: Position | undefined;
+    drawn?: readonly DrawnRow[] | undefined;
+  },
 ): Promise<void> {
   // the block keeps its order (ADR 081), checked and keyed together (B-103)
-  await moveTasksTx(tx, ctx, await movingBlock(ctx, input.ids, input.drawn), { parent: input.parent, position: input.position });
+  await moveTasksTx(tx, ctx, await movingBlock(ctx, input.ids, input.drawn), {
+    parent: input.parent,
+    position: input.position,
+  });
 }
 
 /**
@@ -120,8 +175,16 @@ export async function moveTasks(
  * the group's take it, in the same step (`intoGroup`). Returns the tasks whose value it set.
  */
 export async function dropTasks(
-  tx: Tx, ctx: CoreContext,
-  input: { ids: readonly string[]; target: string; placement: DropPlacement; view: Sorted | undefined; drawn?: readonly DrawnRow[] | undefined; into?: GroupDrop | undefined },
+  tx: Tx,
+  ctx: CoreContext,
+  input: {
+    ids: readonly string[];
+    target: string;
+    placement: DropPlacement;
+    view: Sorted | undefined;
+    drawn?: readonly DrawnRow[] | undefined;
+    into?: GroupDrop | undefined;
+  },
 ): Promise<string[]> {
   if (input.ids.includes(input.target)) throw new CoreError('A task can’t be dropped onto itself.');
   // [TREE-06] [VIEW-20] A task drawn in the "At a time" section is placed by its time: dropped, only its parent changes. Where it lands
@@ -130,7 +193,12 @@ export async function dropTasks(
   const timedIds = input.drawn ? drawnTimedAll(input.drawn) : new Set<string>(); // one pass (review N2 of e5399a9)
   const byTime = input.ids.some((id) => timedIds.has(id));
   const plan = await planListDrop(ctx, input.target, byTime ? 'inside' : input.placement, input.view);
-  const grouped = input.into && await intoGroup(ctx, input.into, input.ids, { block: await movingBlock(ctx, input.ids, input.drawn), parent: plan.parentId }); // read before the move
+  const grouped =
+    input.into &&
+    (await intoGroup(ctx, input.into, input.ids, {
+      block: await movingBlock(ctx, input.ids, input.drawn),
+      parent: plan.parentId,
+    })); // read before the move
   await moveTasks(tx, ctx, { ids: input.ids, parent: plan.parentId, position: plan.position, drawn: input.drawn });
   if (input.into && grouped?.length) await writeGroupValue(tx, ctx, input.into, grouped);
   return grouped ?? [];
@@ -142,14 +210,21 @@ export async function dropTasks(
  * orders siblings by hand (`ordersByHand`): elsewhere sibling order isn't what the list shows ([TREE-06]).
  */
 export async function moveAmongSiblings(
-  tx: Tx, ctx: CoreContext, input: { id: string; direction: -1 | 1; view: Sorted | undefined; drawn?: readonly DrawnRow[] | undefined },
+  tx: Tx,
+  ctx: CoreContext,
+  input: { id: string; direction: -1 | 1; view: Sorted | undefined; drawn?: readonly DrawnRow[] | undefined },
 ): Promise<void> {
   if (!ordersByHand(input.view)) throw new CoreError('Tasks move among their siblings only in a view sorted by hand.');
   const parent = (await liveTask(ctx, input.id)).parent_id;
   const sibs = await siblingsOf(tx, ctx, parent);
-  const neighbour = input.drawn ? drawnNeighbour(input.drawn, input.id, input.direction, new Set([input.id])) : sibs[sibs.findIndex((s) => s.id === input.id) + input.direction]?.id;
+  const neighbour = input.drawn
+    ? drawnNeighbour(input.drawn, input.id, input.direction, new Set([input.id]))
+    : sibs[sibs.findIndex((s) => s.id === input.id) + input.direction]?.id;
   if (!neighbour || !sibs.some((s) => s.id === neighbour)) return; // a flat view's neighbour may have another parent: not a sibling
-  await moveTaskTx(tx, ctx, input.id, { parent, position: input.direction === -1 ? { before: neighbour } : { after: neighbour } });
+  await moveTaskTx(tx, ctx, input.id, {
+    parent,
+    position: input.direction === -1 ? { before: neighbour } : { after: neighbour },
+  });
 }
 
 /**
@@ -157,7 +232,10 @@ export async function moveAmongSiblings(
  * take tasks is refused before anything is written ([DROP-07], [PROP-18]).
  */
 export async function moveToView(
-  tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; viewId: string; subtasks?: SubtaskChoice | undefined },
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { ids: readonly string[]; viewId: string; subtasks?: SubtaskChoice | undefined },
 ): Promise<{ viewName: string; results: ViewApplyResult[] } | { needsChoice: CompletionChoice }> {
   const view = await getView(ctx, input.viewId);
   if (!isDropTarget(ctx, schema, view)) throw new CoreError(`Tasks can’t be moved to “${view.name}”.`);
@@ -171,11 +249,18 @@ export async function moveToView(
  * among `ids` goes with that ancestor, not on its own. Returns the tasks deleted at the top and how
  * many subtasks went with them.
  */
-export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[] }): Promise<{ deleted: string[]; subtasks: number; repeating: number }> {
+export async function deleteTasks(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { ids: readonly string[] },
+): Promise<{ deleted: string[]; subtasks: number; repeating: number }> {
   // R-317: the tops from the stored rows, not the schema of the last refresh (sync may have moved one under another);
   // one `deleted_at` for the step, so a branch that overlaps another (a loop not yet repaired, a task below one, both
   // tops to `movingBlock`) writes the same value; a top an earlier branch took is no deletion of its own.
-  const repeats = new Set((await liveRowsAheadTx(tx, ctx, input.ids)).flatMap((row) => (stillRepeats(row) === null ? [] : [String(row.id)]))); // [UI-104] D140
+  const repeats = new Set(
+    (await liveRowsAheadTx(tx, ctx, input.ids)).flatMap((row) => (stillRepeats(row) === null ? [] : [String(row.id)])),
+  ); // [UI-104] D140
   const gone = new Set<string>();
   const deleted: string[] = [];
   for (const id of await movingBlock(ctx, input.ids)) {
@@ -190,14 +275,16 @@ export async function deleteTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
  * What `updateTask` may change: the title, notes, dates and do time, the own Inbox and Someday
  * values (null inherits again, [DATA-31]) and custom properties by key. Never `status` ([AGENT-12]).
  */
-export type TaskUpdate = Omit<TaskPatch, 'status'> & Partial<Record<FlagField, boolean | null>> & {
-  /** Custom property values by key; a multi-select's as `{ add, remove }` ([AGENT-16]). */
-  props?: Readonly<Record<string, unknown>>;
-  /** [AGENT-16] Tags added and removed, never a whole list; `null` clears them (ADR 129). */
-  tags?: ListDelta | null;
-};
+export type TaskUpdate = Omit<TaskPatch, 'status'> &
+  Partial<Record<FlagField, boolean | null>> & {
+    /** Custom property values by key; a multi-select's as `{ add, remove }` ([AGENT-16]). */
+    props?: Readonly<Record<string, unknown>>;
+    /** [AGENT-16] Tags added and removed, never a whole list; `null` clears them (ADR 129). */
+    tags?: ListDelta | null;
+  };
 
-const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> => f !== 'status' && (CHECKED_TASK_FIELDS as readonly string[]).includes(f);
+const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> =>
+  f !== 'status' && (CHECKED_TASK_FIELDS as readonly string[]).includes(f);
 
 /**
  * [AGENT-16] Every tag of the tasks removed (`tags: null`, ADR 129): the rows each holds here, as stored (review F2 of
@@ -205,7 +292,12 @@ const isPatchField = (f: string): f is Exclude<keyof TaskPatch, 'status'> => f !
  */
 async function clearTags(tx: Tx, ctx: CoreContext, ids: readonly string[]): Promise<void> {
   const held = await tagsOfAll(ctx, ids);
-  await readAheadTx(tx, ctx, 'task_tag', ids.flatMap((id) => (held.get(id) ?? []).map((tag) => taskTagId(ctx, id, tag))));
+  await readAheadTx(
+    tx,
+    ctx,
+    'task_tag',
+    ids.flatMap((id) => (held.get(id) ?? []).map((tag) => taskTagId(ctx, id, tag))),
+  );
   for (const id of ids) await writeTagsTx(tx, ctx, { taskId: id, from: held.get(id) ?? [], to: [] });
 }
 
@@ -214,7 +306,12 @@ async function clearTags(tx: Tx, ctx: CoreContext, ids: readonly string[]): Prom
  * through `reopenTasks`, so `status` is refused, as is any field it doesn't know. Empty notes are
  * stored as none.
  */
-export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; patch: TaskUpdate }): Promise<void> {
+export async function updateTask(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { id: string; patch: TaskUpdate },
+): Promise<void> {
   await updateTasks(tx, ctx, schema, { ids: [input.id], patch: input.patch });
 }
 
@@ -222,7 +319,12 @@ export async function updateTask(tx: Tx, ctx: CoreContext, schema: Schema, input
  * The same update on every task of `ids` (the selection's flags, [CMD-18], [CMD-52]): `updateTask`'s, with the tasks' rows
  * and their plain values' rows read in one query per `IN_CHUNK` (B-96: 28,861 queries on every task selected, B-85's class).
  */
-export async function updateTasks(tx: Tx, ctx: CoreContext, schema: Schema, input: { ids: readonly string[]; patch: TaskUpdate }): Promise<void> {
+export async function updateTasks(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { ids: readonly string[]; patch: TaskUpdate },
+): Promise<void> {
   const u = readUpdate(schema, input.patch); // everything checked before anything is written
   const ids = [...new Set(input.ids)];
   // Every task live before anything is written (R-321: its lists and values too, not only its own fields, [AGENT-04]).
@@ -238,7 +340,8 @@ export async function updateTasks(tx: Tx, ctx: CoreContext, schema: Schema, inpu
 /** An update's patch, read and checked: the task's own fields, its flags, plain values, and the list deltas (ADR 129). */
 function readUpdate(schema: Schema, update: TaskUpdate) {
   // The agent's patch is whatever it sent: `status` and unknown fields are refused here, not by the type.
-  if ((update as { status?: unknown }).status !== undefined) throw new CoreError('A task’s status changes by completing or reopening it.');
+  if ((update as { status?: unknown }).status !== undefined)
+    throw new CoreError('A task’s status changes by completing or reopening it.');
   refuseUnknownFields(update, UPDATE_FIELDS, 'a task update can change');
   const { props, tags, ...fields } = update;
   const patch: Omit<TaskPatch, 'status'> = {};
@@ -248,7 +351,9 @@ function readUpdate(schema: Schema, update: TaskUpdate) {
     if (isFlagField(f)) flags.push([f, v as boolean | null]);
     else if (isPatchField(f)) patch[f] = f === 'notes' && v === '' ? null : (v as string | null);
   }
-  const entries = Object.entries(props ?? {}).map(([key, value]) => [key, value, propertyByKey(schema, key, { flagged: false })] as const);
+  const entries = Object.entries(props ?? {}).map(
+    ([key, value]) => [key, value, propertyByKey(schema, key, { flagged: false })] as const,
+  );
   // [AGENT-16] `null` clears a list (the picker's Clear, ADR 129): the rows this device has go, one added elsewhere meanwhile stays.
   const isDelta = ([, value, p]: (typeof entries)[number]) => p.type === 'multi_select' && value !== null;
   return {
@@ -265,7 +370,12 @@ function readUpdate(schema: Schema, update: TaskUpdate) {
  * change. A removed tint clears its field (Inbox and Someday inherit again, from an own on or off);
  * [CMD-60] a repeat typed or removed is written in the edit's one update (ADR 157).
  */
-export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, input: { id: string; edit: Changed<RowEdit> }): Promise<void> {
+export async function editTaskInRow(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { id: string; edit: Changed<RowEdit> },
+): Promise<void> {
   const { id } = input;
   const task = await getTask(ctx, schema, id);
   if (!task) throw new CoreError('That task doesn’t exist.');
@@ -274,13 +384,20 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
   let moreColumns: MoreColumns | undefined;
   if (repeat === null) moreColumns = () => NO_REPEAT;
   else if (repeat) {
-    const [start, days, inherited] = await Promise.all([weekStart(ctx), workdays(ctx), passedDown(ctx, schema, task.parent_id ?? null)]); // R-430
+    const [start, days, inherited] = await Promise.all([
+      weekStart(ctx),
+      workdays(ctx),
+      passedDown(ctx, schema, task.parent_id ?? null),
+    ]); // R-430
     const plan = { clock: ctx.clock, weekStart: start, workdays: days };
-    moreColumns = (row, groups) => orRefuse(rowRepeat(plan, { title: task.title, row, groups, inherited, repeat })).columns;
+    moreColumns = (row, groups) =>
+      orRefuse(rowRepeat(plan, { title: task.title, row, groups, inherited, repeat })).columns;
   }
   await updateTasksTx(tx, ctx, [id], { ...patch, moreColumns }, changes.flags);
   // [DATA-63] The preview it saves decided already (`previewRowEdit`); a repeat's do date is decided at the step's end
-  const dated = repeat ? repeatDecision(tx.storedAhead('task', id) as Row, tx.writtenRow('task', id)?.values ?? {}) : [];
+  const dated = repeat
+    ? repeatDecision(tx.storedAhead('task', id) as Row, tx.writtenRow('task', id)?.values ?? {})
+    : [];
   tx.decide(id, dated, dated.length ? typedAsks(input.edit.values) : DECIDED_FIELDS);
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
   for (const [key, value] of changes.props) {
@@ -295,7 +412,11 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
  * its level that isn't moving, in its group (`drawn`, ADR 166); with no list (the agent), of the previous stored sibling.
  * B and C indented under A stay in order. Planned first, moved a block per new parent (`indentMoves`, B-104).
  */
-export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined }): Promise<void> {
+export async function indentTasks(
+  tx: Tx,
+  ctx: CoreContext,
+  input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined },
+): Promise<void> {
   const moves = await indentMoves(tx, ctx, await movingBlock(ctx, input.ids, input.drawn), input.drawn);
   if (!moves) throw new CoreError('There’s no task above to indent under.');
   for (const move of moves) await moveTasksTx(tx, ctx, move.ids, move);
@@ -305,7 +426,11 @@ export async function indentTasks(tx: Tx, ctx: CoreContext, input: { ids: readon
  * [CMD-08] Outdents the tasks as one block (ADR 081): each becomes a sibling of its parent, right after it, in the drawn
  * order (ADR 166). Planned first, moved a block per parent (`outdentMoves`, B-104).
  */
-export async function outdentTasks(tx: Tx, ctx: CoreContext, input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined }): Promise<void> {
+export async function outdentTasks(
+  tx: Tx,
+  ctx: CoreContext,
+  input: { ids: readonly string[]; drawn?: readonly DrawnRow[] | undefined },
+): Promise<void> {
   const moves = await outdentMoves(tx, ctx, await movingBlock(ctx, input.ids, input.drawn));
   if (!moves) throw new CoreError('The task is already at the top level.');
   for (const move of moves) await moveTasksTx(tx, ctx, move.ids, move);

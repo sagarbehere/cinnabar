@@ -1,5 +1,17 @@
 import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
-import { notifyWords, builtinViewId, clickData, NOTIFY, zonedClock, readLocal, writeLocal, type NativeOs, type NotifyPermission, type Reminder, type Scheduled } from '@cinnabar/core';
+import {
+  notifyWords,
+  builtinViewId,
+  clickData,
+  NOTIFY,
+  zonedClock,
+  readLocal,
+  writeLocal,
+  type NativeOs,
+  type NotifyPermission,
+  type Reminder,
+  type Scheduled,
+} from '@cinnabar/core';
 import { writtenElsewhere } from '@cinnabar/core/testing';
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -13,7 +25,13 @@ import { createTestStore, type TestStore } from './testing';
 
 /** A notifier as macOS would be: what it answers when asked, and what it holds. */
 function testNotifier(answer: NotifyPermission = 'granted', name: NativeOs = 'macOS') {
-  const os = { permission: 'prompt' as NotifyPermission, asks: 0, held: new Map<number, Scheduled & { reminder: Reminder }>(), calls: [] as string[], click: (_data: Record<string, unknown>) => undefined as void };
+  const os = {
+    permission: 'prompt' as NotifyPermission,
+    asks: 0,
+    held: new Map<number, Scheduled & { reminder: Reminder }>(),
+    calls: [] as string[],
+    click: (_data: Record<string, unknown>) => undefined as void,
+  };
   const notifier: Notifier = {
     os: name,
     permission: async () => os.permission,
@@ -42,8 +60,13 @@ function clickedNotifier(held: Record<string, unknown>): Notifier {
 }
 /** [UI-110] Where a click on a task's reminder leaves the app: on Today, the task selected and its detail open. */
 const expectOpenOnToday = (t: TestStore, id: string) =>
-  expect([t.store.state.viewId, t.store.state.selection, t.store.state.detailOpen]).toEqual([builtinViewId(t.core.ctx, 'today'), [id], true]);
-const shown = (os: ReturnType<typeof testNotifier>['os']) => [...os.held.values()].map((h) => [h.reminder.title, h.reminder.body]);
+  expect([t.store.state.viewId, t.store.state.selection, t.store.state.detailOpen]).toEqual([
+    builtinViewId(t.core.ctx, 'today'),
+    [id],
+    true,
+  ]);
+const shown = (os: ReturnType<typeof testNotifier>['os']) =>
+  [...os.held.values()].map((h) => [h.reminder.title, h.reminder.body]);
 
 describe('[UI-106] [UI-108] reminders on this device', () => {
   it('[UI-106] off until turned on, never asking at start; on asks macOS, keeps it on this device and plans; off withdraws them', async () => {
@@ -52,7 +75,12 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const t = await createTestStore({ notifier, localState });
     await t.core.task({ title: 'Pay rent', due_date: TOMORROW });
     await t.store.idle();
-    expect([os.asks, os.held.size, t.store.notifyShown.value, t.store.state.notify.permission]).toEqual([0, 0, { state: 'off', switchOn: false, full: false, words: notifyWords('macOS') }, null]); // off: macOS isn't asked at a refresh (review F1 of c18cad5)
+    expect([os.asks, os.held.size, t.store.notifyShown.value, t.store.state.notify.permission]).toEqual([
+      0,
+      0,
+      { state: 'off', switchOn: false, full: false, words: notifyWords('macOS') },
+      null,
+    ]); // off: macOS isn't asked at a refresh (review F1 of c18cad5)
 
     await t.store.run('settings.notifyOn');
     await t.store.idle();
@@ -66,7 +94,12 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
 
   it('[UI-106] with notifications off, a start withdraws what the OS still holds once, finishing a turning off that failed; later refreshes ask nothing (R-482, review F3 of 51bc871)', async () => {
     const { os, notifier } = testNotifier();
-    const left: Reminder = { at: `${TOMORROW}T08:00:00.000Z`, title: 'Left behind', body: 'Due at 09:00', opens: { kind: 'today', taskId: null } };
+    const left: Reminder = {
+      at: `${TOMORROW}T08:00:00.000Z`,
+      title: 'Left behind',
+      body: 'Due at 09:00',
+      opens: { kind: 'today', taskId: null },
+    };
     os.held.set(4, { id: 4, key: 'k4', reminder: left }); // turned off in a run whose withdrawal failed
     const t = await createTestStore({ notifier });
     await t.store.idle();
@@ -81,7 +114,12 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     os.permission = 'granted'; // allowed by an earlier run
     const localState = createMemoryLocalState();
     await writeLocal(localState, NOTIFY, true); // kept on by an earlier run
-    const left: Reminder = { at: `${TOMORROW}T08:00:00.000Z`, title: 'Left behind', body: 'Due at 09:00', opens: { kind: 'today', taskId: null } };
+    const left: Reminder = {
+      at: `${TOMORROW}T08:00:00.000Z`,
+      title: 'Left behind',
+      body: 'Due at 09:00',
+      opens: { kind: 'today', taskId: null },
+    };
     os.held.set(40, { id: 40, key: 'k40', reminder: left }); // the last run's, for a task since done
     const t = await createTestStore({ notifier, localState });
     await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
@@ -102,7 +140,11 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
     await t.store.run('settings.notifyOn');
     await t.store.idle();
-    expect([t.store.state.notify, await readLocal(localState, NOTIFY), os.held.size]).toEqual([{ on: true, permission: 'denied', full: false }, true, 0]);
+    expect([t.store.state.notify, await readLocal(localState, NOTIFY), os.held.size]).toEqual([
+      { on: true, permission: 'denied', full: false },
+      true,
+      0,
+    ]);
     expect(t.store.notifyShown.value).toMatchObject({ state: 'refused', switchOn: true });
     await t.store.run('settings.notifySettings');
     expect(os.calls).toEqual(['settings']);
@@ -120,7 +162,12 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await t.store.idle();
     await t.store.run('settings.notifyOff');
     await t.store.idle();
-    expect([await readLocal(localState, NOTIFY), t.store.notifyShown.value?.switchOn, t.store.notifyShown.value?.state, os.held.size]).toEqual([false, false, 'refused', 0]);
+    expect([
+      await readLocal(localState, NOTIFY),
+      t.store.notifyShown.value?.switchOn,
+      t.store.notifyShown.value?.state,
+      os.held.size,
+    ]).toEqual([false, false, 'refused', 0]);
   });
 
   it('[UI-106] an ask the OS gives no answer to keeps nothing: the OS allowing later doesn’t turn the switch on (review F3 of d035723)', async () => {
@@ -151,7 +198,12 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const ios = await createTestStore({ notifier: testNotifier('denied', 'iOS').notifier });
     await ios.store.run('settings.notifyOn');
     await ios.store.idle();
-    expect(ios.store.notifyShown.value).toEqual({ state: 'refused', switchOn: true, full: false, words: notifyWords('iOS') });
+    expect(ios.store.notifyShown.value).toEqual({
+      state: 'refused',
+      switchOn: true,
+      full: false,
+      words: notifyWords('iOS'),
+    });
     expect(notifyWords('iOS').refused).toBe(`iOS has notifications off for ${APP_DISPLAY_NAME}`);
     const mac = await createTestStore({ notifier: testNotifier().notifier });
     expect(mac.store.notifyShown.value?.words.line).toContain('which macOS keeps outside');
@@ -161,7 +213,12 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const { os, notifier } = testNotifier();
     const t = await createTestStore({ notifier });
     const pad = (n: number) => String(n).padStart(2, '0');
-    for (let i = 0; i < 61; i++) await t.core.task({ title: `T${i}`, do_date: TOMORROW, do_time: `${pad(10 + Math.floor(i / 6))}:${pad((i % 6) * 10)}` }); // review F1 of c55ab43: 10:00, 10:10, …
+    for (let i = 0; i < 61; i++)
+      await t.core.task({
+        title: `T${i}`,
+        do_date: TOMORROW,
+        do_time: `${pad(10 + Math.floor(i / 6))}:${pad((i % 6) * 10)}`,
+      }); // review F1 of c55ab43: 10:00, 10:10, …
     await t.store.run('settings.notifyOn');
     await t.store.idle();
     expect(t.store.state.notify.full).toBe(true);
@@ -195,12 +252,18 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const id = await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
     await t.store.run('settings.notifyOn');
     await t.store.idle();
-    expect(shown(os)).toEqual([['Today', 'Call (due)'], ['Call', 'Due at 15:00']]);
+    expect(shown(os)).toEqual([
+      ['Today', 'Call (due)'],
+      ['Call', 'Due at 15:00'],
+    ]);
     os.calls.length = 0;
     await writtenElsewhere(t.core, 'task', id, { title: 'Call the bank' }); // as from another device
     await t.store.idle();
     expect(os.calls).toEqual(['cancel 1,2', 'schedule 1,2']);
-    expect(shown(os)).toEqual([['Today', 'Call the bank (due)'], ['Call the bank', 'Due at 15:00']]);
+    expect(shown(os)).toEqual([
+      ['Today', 'Call the bank (due)'],
+      ['Call the bank', 'Due at 15:00'],
+    ]);
 
     os.calls.length = 0;
     const again = await createTestStore({ notifier, localState, storage: t.core.storage });
@@ -222,7 +285,10 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
   it('[UI-110] a click opens the app with the reminder’s task selected; one deleted since says so; the summary opens Today with its first named task', async () => {
     const { os, notifier } = testNotifier();
     const t = await createTestStore({ notifier });
-    const [call, rent] = [await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' }), await t.core.task({ title: 'Rent', due_date: TOMORROW })];
+    const [call, rent] = [
+      await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' }),
+      await t.core.task({ title: 'Rent', due_date: TOMORROW }),
+    ];
     await t.store.run('settings.notifyOn');
     await t.store.idle();
     const data = (title: string) => clickData([...os.held.values()].find((h) => h.reminder.title === title)!.reminder);
@@ -310,7 +376,14 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await first.store.idle();
     stop(); // the app ended while hidden
     const held = { opens: JSON.stringify({ kind: 'task', taskId: id, kinds: ['due'], occurrence: null }) };
-    const t = await createTestStore({ notifier: clickedNotifier(held), localState, storage: first.core.storage, newAccount: false, device: first.core.ctx.device, clock: first.core.ctx.clock });
+    const t = await createTestStore({
+      notifier: clickedNotifier(held),
+      localState,
+      storage: first.core.storage,
+      newAccount: false,
+      device: first.core.ctx.device,
+      clock: first.core.ctx.clock,
+    });
     await t.store.idle();
     expectOpenOnToday(t, id);
     expect(t.store.state.entry).toMatchObject({ text: 'Buy milk' });
@@ -353,7 +426,12 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const t = await createTestStore({ notifier, localState });
     await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
     await t.store.idle();
-    expect([t.store.notifyShown.value?.state, t.store.notifyShown.value?.switchOn, os.held.size, os.asks]).toEqual(['off', false, 0, 0]); // os.permission: 'prompt'
+    expect([t.store.notifyShown.value?.state, t.store.notifyShown.value?.switchOn, os.held.size, os.asks]).toEqual([
+      'off',
+      false,
+      0,
+      0,
+    ]); // os.permission: 'prompt'
     await t.store.run('settings.notifyOn');
     await t.store.idle();
     expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['on', 2, 1]); // tomorrow's summary and the 15:00 reminder
@@ -377,7 +455,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect(asked).toBe(3); // a later return reads again
   });
 
-  it('[UI-108] the clock jumping (a wake, the clock set) plans again at the minute\'s turn, with no change to any task (R-457, D156)', async () => {
+  it("[UI-108] the clock jumping (a wake, the clock set) plans again at the minute's turn, with no change to any task (R-457, D156)", async () => {
     const { os, notifier } = testNotifier();
     let at = `${FIXTURE_TODAY}T08:00:00.000Z`;
     let moved = (): void => undefined;

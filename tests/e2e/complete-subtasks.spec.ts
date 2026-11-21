@@ -12,12 +12,18 @@ const notice = (page: Page) => page.getByRole('region', { name: 'About this view
 const pin = (page: Page, title: string) => pinAsView(page, title, 'Projects');
 
 test.describe('completing a task with open subtasks (ADR 044)', () => {
-  test('[TREE-11] asks first: Esc cancels, O completes only the task, Enter completes them all', async ({ app: page }) => {
+  test('[TREE-11] asks first: Esc cancels, O completes only the task, Enter completes them all', async ({
+    app: page,
+  }) => {
     const spike = row(page, 'Evolu spike');
     await spike.getByRole('checkbox').click();
     await expect(dialog(page)).toContainText(/Complete “Evolu spike” and its \d+ open subtasks\?/);
     const n = Number((await dialog(page).textContent())!.match(/its (\d+) open/)![1]);
-    await expect(dialog(page).getByRole('button')).toHaveText([/Cancel\s*Esc/, /Only this one\s*O/, new RegExp(`Complete all\\s*${shownKeys('Enter')}`)]);
+    await expect(dialog(page).getByRole('button')).toHaveText([
+      /Cancel\s*Esc/,
+      /Only this one\s*O/,
+      new RegExp(`Complete all\\s*${shownKeys('Enter')}`),
+    ]);
     await page.keyboard.press('Escape');
     await expect(dialog(page)).toHaveCount(0);
     await expect(spike.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
@@ -43,7 +49,9 @@ test.describe('completing a task with open subtasks (ADR 044)', () => {
 });
 
 test.describe('a view of a finished branch (ADR 044)', () => {
-  test('[VIEW-17] when its task is done the view is muted with ✓, and opening it says so, with Unpin and Delete view', async ({ app: page }) => {
+  test('[VIEW-17] when its task is done the view is muted with ✓, and opening it says so, with Unpin and Delete view', async ({
+    app: page,
+  }) => {
     await pin(page, 'Evolu spike');
     const link = sidebar(page).getByRole('button', { name: /^Evolu spike/ });
     await expect(link).not.toHaveClass(/finished/);
@@ -63,7 +71,9 @@ test.describe('a view of a finished branch (ADR 044)', () => {
     await expect(link).toHaveCount(0);
   });
 
-  test('[VIEW-17] [PROP-12] in the Trash it offers Restore; deleted forever, the view needs repair', async ({ app: page }) => {
+  test('[VIEW-17] [PROP-12] in the Trash it offers Restore; deleted forever, the view needs repair', async ({
+    app: page,
+  }) => {
     await pin(page, 'Evolu spike');
     const link = sidebar(page).getByRole('button', { name: /^Evolu spike/ });
     await page.keyboard.press(`${mod}+2`); // Today
@@ -84,11 +94,16 @@ test.describe('a view of a finished branch (ADR 044)', () => {
     await expect(screenTitle(page)).toHaveText('Today'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'Evolu spike').click();
     await page.keyboard.press('Backspace');
-    await sidebar(page).getByRole('button', { name: /^Trash/ }).click();
+    await sidebar(page)
+      .getByRole('button', { name: /^Trash/ })
+      .click();
     await trash(page).getByRole('option').filter({ hasText: 'Evolu spike' }).click();
     await page.keyboard.press('Backspace'); // delete forever
     await expect(trash(page).getByRole('option').filter({ hasText: 'Evolu spike' })).toHaveCount(0);
-    await expect(link.locator('.repair')).toHaveAttribute('title', 'Needs repair: The task this view showed was deleted forever.');
+    await expect(link.locator('.repair')).toHaveAttribute(
+      'title',
+      'Needs repair: The task this view showed was deleted forever.',
+    );
 
     await link.click();
     await expect(notice(page)).toContainText('The task this view showed was deleted forever.');

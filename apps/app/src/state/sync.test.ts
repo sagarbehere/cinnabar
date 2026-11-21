@@ -11,7 +11,13 @@ async function dialogStore(o: Parameters<typeof testAccount>[0] = {}) {
   const account = testAccount(o);
   const localState = createMemoryLocalState(o.relay ? { sync: { relay: o.relay, paused: o.paused ?? false } } : {}); // as the account was opened from
   const t = await createTestStore({ account, localState });
-  return { ...t, account, localState, page: () => t.store.state.sync.dialog?.page ?? 'closed', error: () => t.store.state.sync.dialog?.error };
+  return {
+    ...t,
+    account,
+    localState,
+    page: () => t.store.state.sync.dialog?.page ?? 'closed',
+    error: () => t.store.state.sync.dialog?.error,
+  };
 }
 
 describe('the sync dialog (ADR 139)', () => {
@@ -47,7 +53,12 @@ describe('the sync dialog (ADR 139)', () => {
     expect(page()).toBe('phrase');
 
     await store.sync.actions.start(' wss://sync.example.com ');
-    expect([page(), store.state.sync.relay, await readSync(localState), account.calls]).toEqual(['closed', 'wss://sync.example.com', { relay: 'wss://sync.example.com', paused: false }, ['sync wss://sync.example.com']]);
+    expect([page(), store.state.sync.relay, await readSync(localState), account.calls]).toEqual([
+      'closed',
+      'wss://sync.example.com',
+      { relay: 'wss://sync.example.com', paused: false },
+      ['sync wss://sync.example.com'],
+    ]);
     await store.run('sync.setUp'); // a device that syncs doesn't set it up again
     expect([page(), store.state.toast?.message]).toEqual(['closed', 'Couldn’t finish “Set up sync…”.']);
   });
@@ -66,7 +77,11 @@ describe('the sync dialog (ADR 139)', () => {
     await store.sync.actions.join('some words', 'wss://sync.example.com');
     expect(account.calls).toEqual(['join some words wss://sync.example.com']);
 
-    const refusing = await dialogStore({ join: async () => { throw new CoreError('This device already uses that account.'); } });
+    const refusing = await dialogStore({
+      join: async () => {
+        throw new CoreError('This device already uses that account.');
+      },
+    });
     await refusing.store.run('sync.setUp');
     refusing.store.sync.actions.choose('join');
     await refusing.store.sync.actions.join('test words', 'wss://sync.example.com');
@@ -94,7 +109,12 @@ describe('the sync status (ADR 143)', () => {
     let newDay = (): void => undefined;
     const account = testAccount({ relay: 'wss://sync.example.com' });
     const localState = createMemoryLocalState({ sync: { relay: 'wss://sync.example.com', paused: false } });
-    const { store } = await createTestStore({ account, localState, clock: zonedClock('UTC', () => now), watchMinute: (f) => (newDay = f) });
+    const { store } = await createTestStore({
+      account,
+      localState,
+      clock: zonedClock('UTC', () => now),
+      watchMinute: (f) => (newDay = f),
+    });
     const shown = () => store.sync.shown.value;
     expect(shown()).toMatchObject({ tone: 'syncing', short: null }); // a relay, and nothing reported yet
     account.report({ state: 'synced', upToDateSince: Date.parse(`${FIXTURE_TODAY}T09:14:00.000Z`) });
@@ -107,12 +127,20 @@ describe('the sync status (ADR 143)', () => {
     account.report({ state: 'lost', since: Date.now() });
     expect(shown()).toMatchObject({ tone: 'syncing', short: null, upToDate: null });
     vi.advanceTimersByTime(5_000);
-    expect(shown()).toMatchObject({ tone: 'attention', short: 'Can’t reach relay', words: 'Can’t reach the relay since Sun 09:20, or it refused this account.' });
+    expect(shown()).toMatchObject({
+      tone: 'attention',
+      short: 'Can’t reach relay',
+      words: 'Can’t reach the relay since Sun 09:20, or it refused this account.',
+    });
   });
 
   it('[UI-76] local only while this device has no relay, whatever storage says', async () => {
     const { store, account } = await dialogStore();
-    for (const status of [{ state: 'none' }, { state: 'synced', upToDateSince: 0 }, { state: 'lost', since: 0 }] as const) {
+    for (const status of [
+      { state: 'none' },
+      { state: 'synced', upToDateSince: 0 },
+      { state: 'lost', since: 0 },
+    ] as const) {
       account.report(status);
       expect(store.sync.shown.value).toMatchObject({ tone: 'off', short: null });
     }
@@ -130,9 +158,18 @@ describe('pausing and removing sync (ADR 145)', () => {
   it('[UI-78] the switch pauses: the pause is kept, the connection closed, the status paused; on resumes through the relay', async () => {
     const { store, account, localState } = await dialogStore({ relay: 'wss://sync.example.com' });
     await store.runControl('sync.pause', {});
-    expect([store.state.sync.paused, await readSync(localState), account.calls, store.sync.shown.value.tone]).toEqual([true, { relay: 'wss://sync.example.com', paused: true }, ['disconnect'], 'paused']);
+    expect([store.state.sync.paused, await readSync(localState), account.calls, store.sync.shown.value.tone]).toEqual([
+      true,
+      { relay: 'wss://sync.example.com', paused: true },
+      ['disconnect'],
+      'paused',
+    ]);
     await store.runControl('sync.resume', {});
-    expect([store.state.sync.paused, await readSync(localState), account.calls]).toEqual([false, { relay: 'wss://sync.example.com', paused: false }, ['disconnect', 'sync wss://sync.example.com']]);
+    expect([store.state.sync.paused, await readSync(localState), account.calls]).toEqual([
+      false,
+      { relay: 'wss://sync.example.com', paused: false },
+      ['disconnect', 'sync wss://sync.example.com'],
+    ]);
   });
 
   it('[UI-78] a device that opens paused stays paused, and resumes from the palette', async () => {
@@ -148,12 +185,25 @@ describe('pausing and removing sync (ADR 145)', () => {
     expect(store.state.sync.removeAsk).toBe(true);
     store.sync.actions.keepSyncing();
     await store.idle();
-    expect([store.state.sync.removeAsk, store.state.sync.relay, account.calls]).toEqual([false, 'wss://sync.example.com', []]);
+    expect([store.state.sync.removeAsk, store.state.sync.relay, account.calls]).toEqual([
+      false,
+      'wss://sync.example.com',
+      [],
+    ]);
 
     await store.run('sync.remove');
     await store.sync.actions.removeSync();
-    expect([store.state.sync.removeAsk, store.state.sync.relay, store.state.sync.paused, await localState.get('sync')]).toEqual([false, null, false, null]);
-    expect([account.calls, store.state.toast?.message, store.sync.shown.value.tone]).toEqual([[], 'Removed sync from this device. Its data stays here.', 'off']); // paused: no connection to close
+    expect([
+      store.state.sync.removeAsk,
+      store.state.sync.relay,
+      store.state.sync.paused,
+      await localState.get('sync'),
+    ]).toEqual([false, null, false, null]);
+    expect([account.calls, store.state.toast?.message, store.sync.shown.value.tone]).toEqual([
+      [],
+      'Removed sync from this device. Its data stays here.',
+      'off',
+    ]); // paused: no connection to close
     await store.run('sync.setUp');
     expect(store.state.sync.dialog?.page).toBe('choose');
   });
@@ -195,14 +245,22 @@ describe('two windows on one device (ADR 167)', () => {
     const { one, other, otherCalls } = await twoWindows();
     await one.runControl('sync.pause', {});
     await other.idle();
-    expect([other.state.sync.paused, otherCalls, other.sync.shown.value.tone]).toEqual([true, ['disconnect'], 'paused']);
+    expect([other.state.sync.paused, otherCalls, other.sync.shown.value.tone]).toEqual([
+      true,
+      ['disconnect'],
+      'paused',
+    ]);
     await one.runControl('sync.resume', {});
     await other.idle();
     expect([other.state.sync.paused, otherCalls]).toEqual([false, ['disconnect', `sync ${RELAY}`]]);
     await one.run('sync.remove');
     await one.sync.actions.removeSync();
     await other.idle();
-    expect([other.state.sync.relay, otherCalls, other.sync.shown.value.tone]).toEqual([null, ['disconnect', `sync ${RELAY}`, 'disconnect'], 'off']);
+    expect([other.state.sync.relay, otherCalls, other.sync.shown.value.tone]).toEqual([
+      null,
+      ['disconnect', `sync ${RELAY}`, 'disconnect'],
+      'off',
+    ]);
   });
 
   it('[UI-78] [UI-79] a pause in one window that reads after the other removed sync writes nothing, and the window shows sync removed (R-229)', async () => {
@@ -211,11 +269,15 @@ describe('two windows on one device (ADR 167)', () => {
     const gate = new Promise<void>((resolve) => (open = resolve));
     let held = false;
     // The second window's reads wait at the gate once its pause has started: its job reads after the first window's removal
-    const gated = { ...localState, get: async (key: string) => (held ? (await gate, localState.get(key)) : localState.get(key)) };
+    const gated = {
+      ...localState,
+      get: async (key: string) => (held ? (await gate, localState.get(key)) : localState.get(key)),
+    };
     const host = { setTheme: () => undefined, systemDark: () => false, onSystemChange: () => () => undefined };
     const [a, b] = [testAccount({ relay: RELAY }), testAccount({ relay: RELAY })];
     const one = (await createTestStore({ account: a, localState, theme: await startTheme(host, localState) })).store;
-    const other = (await createTestStore({ account: b, localState: gated, theme: await startTheme(host, localState) })).store;
+    const other = (await createTestStore({ account: b, localState: gated, theme: await startTheme(host, localState) }))
+      .store;
     held = true;
     const pausing = other.runControl('sync.pause', {});
     await one.run('sync.remove');
@@ -238,7 +300,17 @@ describe('two windows on one device (ADR 167)', () => {
   it('[UI-94] [CMD-54] [DATA-13] a text size chosen in one window: the other draws at it', async () => {
     const localState = createMemoryLocalState();
     const drawn: number[][] = [[], []];
-    const [one, other] = await Promise.all(drawn.map(async (sizes) => (await createTestStore({ localState, textSize: await startTextSize({ setTextSize: (px) => void sizes.push(px) }, localState) })).store));
+    const [one, other] = await Promise.all(
+      drawn.map(
+        async (sizes) =>
+          (
+            await createTestStore({
+              localState,
+              textSize: await startTextSize({ setTextSize: (px) => void sizes.push(px) }, localState),
+            })
+          ).store,
+      ),
+    );
     await one!.run('settings.largerText');
     await other!.idle();
     expect(drawn.map((sizes) => sizes.at(-1))).toEqual([TEXT_SIZES.default + 1, TEXT_SIZES.default + 1]);
@@ -259,7 +331,12 @@ describe('adding a device (ADR 146)', () => {
     await store.run('sync.addDevice');
     expect(page()).toBe('warning');
     const a = store.sync.actions;
-    for (const [act, expected] of [[a.showCode, 'code'], [a.toggleWords, 'words'], [a.toggleWords, 'code'], [a.closeAddDevice, null]] as const) {
+    for (const [act, expected] of [
+      [a.showCode, 'code'],
+      [a.toggleWords, 'words'],
+      [a.toggleWords, 'code'],
+      [a.closeAddDevice, null],
+    ] as const) {
       act();
       await store.idle();
       expect(page()).toBe(expected);
@@ -306,7 +383,11 @@ describe('adding a device (ADR 146)', () => {
     await store.idle();
     a.back(); // Esc on the phrase page, then Enter, both still waiting
     await a.start('wss://sync.example.com'); // queued after Back, so it runs on the page Back left
-    expect([store.state.sync.dialog?.page, store.state.sync.relay, await readSync(localState)]).toEqual(['relay', null, null]);
+    expect([store.state.sync.dialog?.page, store.state.sync.relay, await readSync(localState)]).toEqual([
+      'relay',
+      null,
+      null,
+    ]);
 
     a.back();
     a.choose('join');

@@ -18,7 +18,8 @@ const dayText = (words: ToastWords, date: IsoDate): string => formatDayDate(date
 function completedSuffix(c: Completion, words: ToastWords): string {
   if (c.outcome === 'advanced') return ` · next ${dayText(words, c.next)}${c.skipped ? ` (${c.skipped} skipped)` : ''}`;
   if (c.outcome === 'ended') return ' · that was the last one';
-  if (c.outcome === 'inert') return ` · no ${builtinName(ANCHOR_FIELD[c.anchor]).toLowerCase()} of its own to repeat from`;
+  if (c.outcome === 'inert')
+    return ` · no ${builtinName(ANCHOR_FIELD[c.anchor]).toLowerCase()} of its own to repeat from`;
   return '';
 }
 
@@ -37,7 +38,9 @@ function completedToast(e: Extract<SeriesStep, { step: 'completed' }>, words: To
 function skippedToast(skipped: readonly Skipped[], words: ToastWords): string {
   const [only] = skipped;
   if (only && skipped.length === 1) {
-    return only.outcome === 'ended' ? `${quotedTitle(only.title)}: that was the last one; it no longer repeats` : `Skipped ${quotedTitle(only.title)} · next ${dayText(words, only.next)}`;
+    return only.outcome === 'ended'
+      ? `${quotedTitle(only.title)}: that was the last one; it no longer repeats`
+      : `Skipped ${quotedTitle(only.title)} · next ${dayText(words, only.next)}`;
   }
   const ended = skipped.filter((s) => s.outcome === 'ended').length;
   return `Skipped ${plural(skipped.length, 'task', 'tasks')}${ended ? ` · ${plural(ended, 'no longer repeats', 'no longer repeat')}` : ''}`;
@@ -50,12 +53,25 @@ function skippedToast(skipped: readonly Skipped[], words: ToastWords): string {
 function setToast(e: Extract<SeriesStep, { step: 'set' }>, words: ToastWords): CommandToast {
   const written = e.set.filter((s) => s.outcome === 'set');
   const [only] = e.set;
-  const all = phraseForAll(e.set.map((s) => s.phrase), e.typed);
+  const all = phraseForAll(
+    e.set.map((s) => s.phrase),
+    e.typed,
+  );
   const phrase = all.eachOwnDay ? `${all.phrase}, each on its own day` : all.phrase;
-  if (!written.length) return { message: only && e.set.length === 1 ? `Already repeats ${phrase}` : `${plural(e.set.length, 'task', 'tasks')} already repeat ${phrase}`, undo: false };
+  if (!written.length)
+    return {
+      message:
+        only && e.set.length === 1
+          ? `Already repeats ${phrase}`
+          : `${plural(e.set.length, 'task', 'tasks')} already repeat ${phrase}`,
+      undo: false,
+    };
   if (only?.outcome === 'set' && e.set.length === 1) {
     const field = builtinName(ANCHOR_FIELD[only.anchor], 'word');
-    return { message: `${repeatsText(phrase)} · ${field}${only.moved ? ' moved to' : ''} ${dayText(words, only.date)}`, undo: true };
+    return {
+      message: `${repeatsText(phrase)} · ${field}${only.moved ? ' moved to' : ''} ${dayText(words, only.date)}`,
+      undo: true,
+    };
   }
   const moved = written.filter((s) => s.outcome === 'set' && s.moved).length;
   const already = e.set.length - written.length;
@@ -70,7 +86,8 @@ function setToast(e: Extract<SeriesStep, { step: 'set' }>, words: ToastWords): C
 function reopenedToast(e: Extract<SeriesStep, { step: 'reopened' }>, words: ToastWords): string {
   const series = e.reopened.flatMap((r) => (r.series ? [r.series] : []));
   const [only] = series;
-  if (only && e.reopened.length === 1) return `${e.label} · it still repeats${only.next ? ` · next ${dayText(words, only.next)}` : ''}`;
+  if (only && e.reopened.length === 1)
+    return `${e.label} · it still repeats${only.next ? ` · next ${dayText(words, only.next)}` : ''}`;
   return `${e.label} · ${series.length} still ${series.length === 1 ? 'repeats' : 'repeat'}`;
 }
 
@@ -81,14 +98,25 @@ const deletedToast = (e: Extract<SeriesStep, { step: 'deleted' }>): string =>
 /** [UI-104] The toast of a step that moved a series. */
 export function seriesToast(e: SeriesStep, words: ToastWords): CommandToast {
   switch (e.step) {
-    case 'completed': return { message: completedToast(e, words), undo: true };
-    case 'skipped': return { message: skippedToast(e.skipped, words), undo: true };
-    case 'set': return setToast(e, words);
-    case 'reopened': return { message: reopenedToast(e, words), undo: true };
-    case 'deleted': return { message: deletedToast(e), undo: true };
+    case 'completed':
+      return { message: completedToast(e, words), undo: true };
+    case 'skipped':
+      return { message: skippedToast(e.skipped, words), undo: true };
+    case 'set':
+      return setToast(e, words);
+    case 'reopened':
+      return { message: reopenedToast(e, words), undo: true };
+    case 'deleted':
+      return { message: deletedToast(e), undo: true };
     case 'removed': {
       const [only] = e.removed;
-      return { message: only && e.removed.length === 1 ? `Removed the repeat of ${quotedTitle(only.title)}` : `Removed ${plural(e.removed.length, 'repeat', 'repeats')}`, undo: true };
+      return {
+        message:
+          only && e.removed.length === 1
+            ? `Removed the repeat of ${quotedTitle(only.title)}`
+            : `Removed ${plural(e.removed.length, 'repeat', 'repeats')}`,
+        undo: true,
+      };
     }
   }
 }

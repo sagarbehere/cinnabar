@@ -8,7 +8,11 @@
 // once its write is read back.
 
 /** What a tap on a checkbox asks for, with the box put back to what the app holds, mixed included. */
-export function takeCheckboxTap(el: { checked: boolean; indeterminate: boolean }, shown: boolean, mixed = false): boolean {
+export function takeCheckboxTap(
+  el: { checked: boolean; indeterminate: boolean },
+  shown: boolean,
+  mixed = false,
+): boolean {
   const wanted = el.checked;
   el.checked = shown;
   el.indeterminate = mixed;

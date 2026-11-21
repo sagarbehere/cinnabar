@@ -18,21 +18,48 @@ const tone = computed(() => (props.chip.redFrom === undefined ? props.chip.tone 
 
 <template>
   <!-- [UI-10] Open subtasks at all levels: a plain number; the full meaning is in the tooltip and for screen readers. -->
-  <span v-if="chip.kind === 'open'" class="count" :title="chip.label"><span aria-hidden="true">{{ chip.text }}</span><span class="visually-hidden">{{ chip.label }}</span></span>
+  <span v-if="chip.kind === 'open'" class="count" :title="chip.label"
+    ><span aria-hidden="true">{{ chip.text }}</span
+    ><span class="visually-hidden">{{ chip.label }}</span></span
+  >
   <span v-else-if="chip.kind === 'tag' && plain" class="tag">{{ chip.text }}</span>
   <!-- [UI-66] A link to the tag's tasks. The click stops here: it doesn't select the row or open the task. -->
   <button
-    v-else-if="chip.kind === 'tag'" type="button" tabindex="-1" class="tag text-button" :title="chip.label"
-    @click.stop="chip.tag !== undefined && run('tag.show', { args: { tag: chip.tag } })" @dblclick.stop
+    v-else-if="chip.kind === 'tag'"
+    type="button"
+    tabindex="-1"
+    class="tag text-button"
+    :title="chip.label"
+    @click.stop="chip.tag !== undefined && run('tag.show', { args: { tag: chip.tag } })"
+    @dblclick.stop
   >
     {{ chip.text }}
   </button>
-  <span v-else-if="chip.kind === 'deadline'" class="deadline" :class="{ red: chip.tone === 'red', inherited: chip.inherited }" :title="chipTitle(chip)">
+  <span
+    v-else-if="chip.kind === 'deadline'"
+    class="deadline"
+    :class="{ red: chip.tone === 'red', inherited: chip.inherited }"
+    :title="chipTitle(chip)"
+  >
     <Icon name="flag" :size="12" :stroke="2" />{{ chip.text }}
   </span>
   <!-- [PROP-13] ADR 190: a built-in field's chip is its icon alone; its words ("Has notes") are its tooltip and name -->
-  <span v-else-if="chip.kind === 'builtin' && chip.icon" class="icon-chip" :class="{ muted: chip.tone === 'muted' }" role="img" :title="chip.label" :aria-label="chip.label"><Icon :name="chip.icon" :size="13" /></span>
-  <span v-else class="chip" :class="{ red: tone === 'red', muted: tone === 'muted', inherited: chip.inherited }" :title="chipTitle(chip)">{{ chip.text }}</span>
+  <span
+    v-else-if="chip.kind === 'builtin' && chip.icon"
+    class="icon-chip"
+    :class="{ muted: chip.tone === 'muted' }"
+    role="img"
+    :title="chip.label"
+    :aria-label="chip.label"
+    ><Icon :name="chip.icon" :size="13"
+  /></span>
+  <span
+    v-else
+    class="chip"
+    :class="{ red: tone === 'red', muted: tone === 'muted', inherited: chip.inherited }"
+    :title="chipTitle(chip)"
+    >{{ chip.text }}</span
+  >
 </template>
 
 <style scoped>

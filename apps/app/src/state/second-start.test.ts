@@ -9,9 +9,10 @@ import { createTestStore } from './testing';
 function watchingWrites(storage: StorageAdapter): { storage: StorageAdapter; writes: unknown[] } {
   const writes: unknown[] = [];
   const watched = new Proxy(storage, {
-    get: (target, name, receiver) => (name === 'mutate'
-      ? (ops: Parameters<StorageAdapter['mutate']>[0]) => (writes.push(ops), target.mutate(ops))
-      : Reflect.get(target, name, receiver)),
+    get: (target, name, receiver) =>
+      name === 'mutate'
+        ? (ops: Parameters<StorageAdapter['mutate']>[0]) => (writes.push(ops), target.mutate(ops))
+        : Reflect.get(target, name, receiver),
   });
   return { storage: watched, writes };
 }
@@ -26,9 +27,23 @@ describe('nothing writes synced data at start-up or on refresh (docs/architectur
     let newDay = (): void => undefined;
     let day = first.core.ctx.clock.today();
     let now = `${day}T09:00:00.000Z`;
-    const again = await createTestStore({ storage, newAccount: false, device: first.core.ctx.device, clock: zonedClock('UTC', () => now), watchMinute: (f) => (newDay = f) });
+    const again = await createTestStore({
+      storage,
+      newAccount: false,
+      device: first.core.ctx.device,
+      clock: zonedClock('UTC', () => now),
+      watchMinute: (f) => (newDay = f),
+    });
     await again.store.idle();
-    for (const command of ['view.jump.1', 'view.jump.2', 'view.jump.3', 'trash.open', 'settings.open', 'help.open', 'view.jump.1'] as const) {
+    for (const command of [
+      'view.jump.1',
+      'view.jump.2',
+      'view.jump.3',
+      'trash.open',
+      'settings.open',
+      'help.open',
+      'view.jump.1',
+    ] as const) {
       await again.store.run(command);
       await again.store.idle();
     }

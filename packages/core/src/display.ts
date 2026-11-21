@@ -93,7 +93,6 @@ function shownBelow(matches: readonly OutlineRow[]): Record<string, number> {
   return out;
 }
 
-
 /**
  * `context`: matches appear under their ancestors; ancestors that don't match are dimmed and not
  * counted. `flat`: only matches, in the same tree order, each with a breadcrumb.
@@ -107,7 +106,8 @@ function layoutOutline(
   const matched = new Set(matches.map((m) => m.id));
   const lingering = options.lingering ?? new Set<string>();
   const shown = new Map<string, OutlineRow>();
-  const context = mode === 'context' && !options.grouping ? [...(options.context ?? [])].flatMap((id) => rowsById.get(id) ?? []) : [];
+  const context =
+    mode === 'context' && !options.grouping ? [...(options.context ?? [])].flatMap((id) => rowsById.get(id) ?? []) : [];
   for (const m of [...matches, ...context]) {
     shown.set(m.id, m);
     for (const a of m.ancestor_ids ?? []) {
@@ -119,7 +119,9 @@ function layoutOutline(
   const order = (a: Sortable, b: Sortable) => fieldOrder(a, b) || compareOrder(a, b);
   // [VIEW-11] With "Sort subtasks too" off, only the top level is sorted by the fields.
   const subtasksSorted = !options.sort || sortsSubtasks(options.sort);
-  const items: OutlineItem[] = inTreeOrder(shown.values(), (depth) => (depth === 0 || subtasksSorted ? order : compareOrder)).map(({ row, depth }) => {
+  const items: OutlineItem[] = inTreeOrder(shown.values(), (depth) =>
+    depth === 0 || subtasksSorted ? order : compareOrder,
+  ).map(({ row, depth }) => {
     const isMatch = matched.has(row.id);
     return { id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id) };
   });
@@ -128,7 +130,11 @@ function layoutOutline(
     const flat = items.filter((i) => i.matched || lingering.has(i.id));
     const position = new Map(flat.map((it, i) => [it.id, i]));
     if (options.sort?.kind === 'fields') {
-      flat.sort((a, b) => fieldOrder(rowsById.get(a.id) as Sortable, rowsById.get(b.id) as Sortable) || (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
+      flat.sort(
+        (a, b) =>
+          fieldOrder(rowsById.get(a.id) as Sortable, rowsById.get(b.id) as Sortable) ||
+          (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0),
+      );
     }
     return {
       count: matches.filter((m) => !lingering.has(m.id)).length,
@@ -142,20 +148,46 @@ function layoutOutline(
 }
 
 /** Lays out a view from one query: its matches, its lingering tasks and the ancestors context mode needs (B-51: only those leave the database). */
-export async function displayOutline(ctx: CoreContext, schema: Schema, filter: Filter, mode: 'context' | 'flat', options: LayoutOptions = {}): Promise<Outline> {
+export async function displayOutline(
+  ctx: CoreContext,
+  schema: Schema,
+  filter: Filter,
+  mode: 'context' | 'flat',
+  options: LayoutOptions = {},
+): Promise<Outline> {
   const times = options.sort ? timesFirst(options.sort) : undefined;
-  const sortFields = options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : times ? [...TIME_SECTION_FIELDS] : [];
+  const sortFields =
+    options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : times ? [...TIME_SECTION_FIELDS] : [];
   const lingering = options.lingering ?? new Set<string>();
-  const all = await queryOutlineMarked(ctx, schema, filter, { grouping: options.grouping, sortFields, kept: [...lingering, ...(options.context ?? [])], owned: times ? TIME_SECTION_FIELDS : [] });
+  const all = await queryOutlineMarked(ctx, schema, filter, {
+    grouping: options.grouping,
+    sortFields,
+    kept: [...lingering, ...(options.context ?? [])],
+    owned: times ? TIME_SECTION_FIELDS : [],
+  });
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   const below = shownBelow(all.filter((r) => r.matched));
   if (times) {
-    const section = timeSection(matches, rowsById, { today: ctx.clock.today() as IsoDate, dir: times, leaving: options.lingeringTimes ?? new Map(), grouped: !!options.grouping });
+    const section = timeSection(matches, rowsById, {
+      today: ctx.clock.today() as IsoDate,
+      dir: times,
+      leaving: options.lingeringTimes ?? new Map(),
+      grouped: !!options.grouping,
+    });
     if (section.length) {
       const inSection = new Set(section.map((i) => i.id));
-      const rest = layoutCounted(matches.filter((m) => !inSection.has(m.id)), rowsById, { mode, options, below });
-      return { ...rest, items: [...section, ...rest.items], count: rest.count + section.filter((i) => !lingering.has(i.id)).length, shownBelow: below }; // its groups' counts too
+      const rest = layoutCounted(
+        matches.filter((m) => !inSection.has(m.id)),
+        rowsById,
+        { mode, options, below },
+      );
+      return {
+        ...rest,
+        items: [...section, ...rest.items],
+        count: rest.count + section.filter((i) => !lingering.has(i.id)).length,
+        shownBelow: below,
+      }; // its groups' counts too
     }
   }
   return { ...layoutCounted(matches, rowsById, { mode, options, below }), shownBelow: below };
@@ -163,13 +195,18 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
 
 /** `layoutRest`, with each row's count in its group where a grouped view draws a tree ([UI-10], `countInGroups`). */
 function layoutCounted(
-  matches: Parameters<typeof layoutRest>[0], rowsById: Parameters<typeof layoutRest>[1], o: { mode: 'context' | 'flat'; options: LayoutOptions; below: Readonly<Record<string, number>> },
+  matches: Parameters<typeof layoutRest>[0],
+  rowsById: Parameters<typeof layoutRest>[1],
+  o: { mode: 'context' | 'flat'; options: LayoutOptions; below: Readonly<Record<string, number>> },
 ): Outline {
   const rest = layoutRest(matches, rowsById, o.mode, o.options);
   if (!o.options.grouping) return rest;
   const lingering = o.options.lingering ?? new Set<string>();
   // [UI-17] R-504: a task leaving is drawn, but no group counts it, as the view's count doesn't
-  const counted = groupBy(rest.items.filter((i) => i.matched && !lingering.has(i.id)), (i) => i.groupValue ?? '');
+  const counted = groupBy(
+    rest.items.filter((i) => i.matched && !lingering.has(i.id)),
+    (i) => i.groupValue ?? '',
+  );
   if (o.mode === 'context') countInGroups(rest.items, counted, rowsById, o.below);
   return { ...rest, groupCounts: Object.fromEntries([...counted].map(([g, items]) => [g, items.length])) };
 }
@@ -179,10 +216,15 @@ function layoutCounted(
  * `shownInGroup` where that is fewer than the view draws below it (a parent drawn in several groups, [FILT-14]).
  */
 function countInGroups(
-  items: OutlineItem[], counted: ReadonlyMap<string, readonly OutlineItem[]>, rowsById: ReadonlyMap<string, OutlineRow>, below: Readonly<Record<string, number>>,
+  items: OutlineItem[],
+  counted: ReadonlyMap<string, readonly OutlineItem[]>,
+  rowsById: ReadonlyMap<string, OutlineRow>,
+  below: Readonly<Record<string, number>>,
 ) {
   // R-504: `shownBelow`'s rule, applied to each group's matches (no task leaving), so a group never counts more than the view
-  const inGroup = new Map([...counted].map(([g, members]) => [g, shownBelow(members.flatMap((m) => rowsById.get(m.id) ?? []))]));
+  const inGroup = new Map(
+    [...counted].map(([g, members]) => [g, shownBelow(members.flatMap((m) => rowsById.get(m.id) ?? []))]),
+  );
   for (const item of items) {
     const n = inGroup.get(item.groupValue ?? '')?.[item.id] ?? 0;
     if (n < (below[item.id] ?? 0)) item.shownInGroup = n;
@@ -199,7 +241,8 @@ const TIME_SECTION_FIELDS = ['do_date', 'due_date'] as const satisfies readonly 
  * leaving that was drawn there (`leaving`, [UI-17], [CMD-33]) stays at the time it was drawn at, whatever it holds now.
  */
 function timeSection(
-  matches: readonly (Sortable & { matched: boolean; owned: boolean[]; group_value?: string | null })[], rowsById: ReadonlyMap<string, OutlineRow>,
+  matches: readonly (Sortable & { matched: boolean; owned: boolean[]; group_value?: string | null })[],
+  rowsById: ReadonlyMap<string, OutlineRow>,
   o: { today: IsoDate; dir: SortField['dir']; leaving: ReadonlyMap<string, string>; grouped: boolean },
 ): OutlineItem[] {
   const { today, dir } = o;
@@ -226,18 +269,37 @@ function timeSection(
     }
   }
   const treePosition = new Map(inTreeOrder(tree.values(), () => compareOrder).map(({ row }, i) => [row.id, i]));
-  timed.sort((a, b) => compareSectionTimes(a.time, b.time, dir) || (treePosition.get(a.row.id) ?? 0) - (treePosition.get(b.row.id) ?? 0));
-  return timed.map(({ row, time }) => ({ id: row.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...(row.ancestor_ids ?? [])].reverse(), timed: true, time, ...(o.grouped ? { taskGroup: row.group_value ?? null } : {}) }));
+  timed.sort(
+    (a, b) =>
+      compareSectionTimes(a.time, b.time, dir) || (treePosition.get(a.row.id) ?? 0) - (treePosition.get(b.row.id) ?? 0),
+  );
+  return timed.map(({ row, time }) => ({
+    id: row.id,
+    depth: 0,
+    matched: true,
+    dimmed: false,
+    breadcrumbIds: [...(row.ancestor_ids ?? [])].reverse(),
+    timed: true,
+    time,
+    ...(o.grouped ? { taskGroup: row.group_value ?? null } : {}),
+  }));
 }
 
 /** Lays out the matches outside the "At a time" section (all of them, without one), as a view without it does. */
-function layoutRest(matches: readonly (OutlineRow & { matched: boolean; group_value?: string | null })[], rowsById: ReadonlyMap<string, OutlineRow & { group_value?: string | null }>, mode: 'context' | 'flat', options: LayoutOptions): Outline {
+function layoutRest(
+  matches: readonly (OutlineRow & { matched: boolean; group_value?: string | null })[],
+  rowsById: ReadonlyMap<string, OutlineRow & { group_value?: string | null }>,
+  mode: 'context' | 'flat',
+  options: LayoutOptions,
+): Outline {
   if (mode === 'context' && options.grouping) return groupedContext(matches, rowsById, options);
   const outline = layoutOutline(matches, rowsById, mode, options);
   if (options.grouping) {
     const order = groupOrderOf(options.grouping);
     for (const item of outline.items) {
-      item.groupValue = options.lingeringGroups?.has(item.id) ? (options.lingeringGroups.get(item.id) ?? null) : (rowsById.get(item.id)?.group_value ?? null);
+      item.groupValue = options.lingeringGroups?.has(item.id)
+        ? (options.lingeringGroups.get(item.id) ?? null)
+        : (rowsById.get(item.id)?.group_value ?? null);
     }
     outline.items.sort((a, b) => order(a.groupValue, b.groupValue)); // stable: the layout's order within a group
   }
@@ -249,9 +311,16 @@ function layoutRest(matches: readonly (OutlineRow & { matched: boolean; group_va
  * a parent appears (dimmed) in every group holding matching subtasks of it. Items come in group
  * order, each with the group it's shown in.
  */
-function groupedContext(matches: readonly (OutlineRow & { group_value?: string | null })[], rowsById: ReadonlyMap<string, OutlineRow>, options: LayoutOptions): Outline {
+function groupedContext(
+  matches: readonly (OutlineRow & { group_value?: string | null })[],
+  rowsById: ReadonlyMap<string, OutlineRow>,
+  options: LayoutOptions,
+): Outline {
   const lingering = options.lingering ?? new Set<string>();
-  const groups = groupBy<OutlineRow & { group_value?: string | null }, string, OutlineRow>(matches, (m) => (options.lingeringGroups?.has(m.id) ? options.lingeringGroups.get(m.id) : m.group_value) ?? '');
+  const groups = groupBy<OutlineRow & { group_value?: string | null }, string, OutlineRow>(
+    matches,
+    (m) => (options.lingeringGroups?.has(m.id) ? options.lingeringGroups.get(m.id) : m.group_value) ?? '',
+  );
   const items: OutlineItem[] = [];
   const order = groupOrderOf(options.grouping);
   for (const [g, members] of [...groups].sort(([a], [b]) => order(a, b))) {
@@ -275,7 +344,11 @@ export interface HeldRows {
  * already): its row where it matches, and the rows below it, deeper; a task drawn inside another's is part of that one.
  * One pass, so a selection of every task costs the outline once.
  */
-export function drawnBranches(items: readonly OutlineItem[], ids: ReadonlySet<string>, heldIds: ReadonlySet<string>): Map<string, HeldRows> {
+export function drawnBranches(
+  items: readonly OutlineItem[],
+  ids: ReadonlySet<string>,
+  heldIds: ReadonlySet<string>,
+): Map<string, HeldRows> {
   const out = new Map<string, HeldRows>();
   let live = 0;
   let open: { depth: number; items: OutlineItem[] } | null = null;
@@ -322,18 +395,30 @@ export interface Display {
 }
 
 /** Loads full rows for some outline items (e.g. the visible window of a virtualized list). */
-export async function loadDisplayRows(ctx: CoreContext, schema: Schema, items: readonly OutlineItem[]): Promise<DisplayItem[]> {
+export async function loadDisplayRows(
+  ctx: CoreContext,
+  schema: Schema,
+  items: readonly OutlineItem[],
+): Promise<DisplayItem[]> {
   const ids = [...new Set(items.flatMap((i) => [i.id, ...(i.breadcrumbIds ?? [])]))];
   const rows = new Map((await queryTasks(ctx, schema, { ids })).map((r) => [r.id, r]));
   return items.flatMap((i) => {
     const task = rows.get(i.id);
     if (!task) return [];
-    return [{ ...i, task, ...(i.breadcrumbIds ? { breadcrumb: i.breadcrumbIds.map((a) => rows.get(a)?.title ?? '') } : {}) }];
+    return [
+      { ...i, task, ...(i.breadcrumbIds ? { breadcrumb: i.breadcrumbIds.map((a) => rows.get(a)?.title ?? '') } : {}) },
+    ];
   });
 }
 
 /** A whole view with full rows (for tests, the agent and small views). */
-export async function displayFilter(ctx: CoreContext, schema: Schema, filter: Filter, mode: 'context' | 'flat', options: LayoutOptions = {}): Promise<Display> {
+export async function displayFilter(
+  ctx: CoreContext,
+  schema: Schema,
+  filter: Filter,
+  mode: 'context' | 'flat',
+  options: LayoutOptions = {},
+): Promise<Display> {
   const outline = await displayOutline(ctx, schema, filter, mode, options);
   return { items: await loadDisplayRows(ctx, schema, outline.items), count: outline.count };
 }

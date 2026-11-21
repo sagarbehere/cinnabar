@@ -47,7 +47,11 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
   it('[PROP-19] [UI-74] ADR 206: ↓ goes from your last property to the built-in fields, which open their own panel; your last one deleted gives way to the first', async () => {
     const { store, core, faults } = await onZone();
     await store.run('selection.down');
-    expect([store.state.settings.selectedProperty, store.state.settings.selectedBuiltin, store.state.settings.usage]).toEqual([null, 'title', null]);
+    expect([
+      store.state.settings.selectedProperty,
+      store.state.settings.selectedBuiltin,
+      store.state.settings.usage,
+    ]).toEqual([null, 'title', null]);
     await store.run('selection.down');
     expect(store.state.settings.selectedBuiltin).toBe('notes');
     await store.settings.actions.selectBuiltin('deadline');

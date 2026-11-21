@@ -34,19 +34,29 @@ interface DetailTask {
   /** [UI-44] Values the task inherits, with the title of the task they come from. */
   inherited?: Partial<Record<DateField, string>> | undefined;
   /** [DATA-28], [DATA-30] Own and effective yes/no values, and where an inherited one comes from. */
-  flags?: Record<FlagField, { own: boolean | null; effective: boolean; from?: string | undefined; follow: string }> | undefined;
+  flags?:
+    | Record<FlagField, { own: boolean | null; effective: boolean; from?: string | undefined; follow: string }>
+    | undefined;
   /** [UI-103] The Repeat row, as core words it (`repeatRow`). */
   repeat?: RepeatRow | undefined;
 }
 
 // `menuOpen` defaults to undefined, not false, as PaneHeader's and ContextMenu's `open` (review F1 of d50771a)
-const props = withDefaults(defineProps<{
-  task: DetailTask; breadcrumb: string[]; properties: PropertyField[]; today: string;
-  /** [UI-84] On the phone, the task's screen: "‹" and its "⋯" menu (`menu`, open while `menuOpen`). */
-  phone?: boolean | undefined; menu?: readonly MenuItem[] | undefined; menuOpen?: boolean | undefined;
-  /** [UI-53] OQ-21: whether a task is still live (core's `isLiveTask`): text typed for one another device deleted is dropped, not saved. */
-  live: (id: string) => boolean;
-}>(), { phone: false, menu: undefined, menuOpen: undefined });
+const props = withDefaults(
+  defineProps<{
+    task: DetailTask;
+    breadcrumb: string[];
+    properties: PropertyField[];
+    today: string;
+    /** [UI-84] On the phone, the task's screen: "‹" and its "⋯" menu (`menu`, open while `menuOpen`). */
+    phone?: boolean | undefined;
+    menu?: readonly MenuItem[] | undefined;
+    menuOpen?: boolean | undefined;
+    /** [UI-53] OQ-21: whether a task is still live (core's `isLiveTask`): text typed for one another device deleted is dropped, not saved. */
+    live: (id: string) => boolean;
+  }>(),
+  { phone: false, menu: undefined, menuOpen: undefined },
+);
 const emit = defineEmits<{ 'edit-fields': []; command: [id: BareCommandId]; menu: [open: boolean] }>();
 // ADR 164: each field runs its command on the task it was typed for (ADR 055), whatever is selected by then.
 const { run } = useCommand();
@@ -55,23 +65,36 @@ const { run } = useCommand();
  * [UI-53] A refresh or a synced edit doesn't overwrite a field being typed in; ADR 055: what was typed is saved
  * to the task it was typed for, also when the pane moves to another task meanwhile (`useDraft`, R-79).
  */
-const fieldDraft = (field: 'title' | 'notes') => useDraft({
-  source: () => (field === 'title' ? props.task.title : props.task.notes ?? ''),
-  key: () => props.task.id,
-  live: props.live, // [UI-53] OQ-21: its task deleted on another device (the pane went with it): the text is dropped
-  save: (text, id) => {
-    void (field === 'title' ? run('task.rename', { args: { title: text }, tasks: [id] }) : run('task.setNotes', { args: { notes: text }, tasks: [id] })); // ADR 164
-  },
-});
+const fieldDraft = (field: 'title' | 'notes') =>
+  useDraft({
+    source: () => (field === 'title' ? props.task.title : (props.task.notes ?? '')),
+    key: () => props.task.id,
+    live: props.live, // [UI-53] OQ-21: its task deleted on another device (the pane went with it): the text is dropped
+    save: (text, id) => {
+      void (field === 'title'
+        ? run('task.rename', { args: { title: text }, tasks: [id] })
+        : run('task.setNotes', { args: { notes: text }, tasks: [id] })); // ADR 164
+    },
+  });
 const title = fieldDraft('title');
 const notes = fieldDraft('notes');
 const titleBox = ref<HTMLTextAreaElement>();
-useEnterKey(() => titleBox.value, () => title.save()); // the title is one line: Enter saves it
+useEnterKey(
+  () => titleBox.value,
+  () => title.save(),
+); // the title is one line: Enter saves it
 </script>
 
 <template>
   <Pane class="pane" label="Task details">
-    <PaneHeader close-label="Close details" :phone="phone" :menu="menu" :menu-open="menuOpen" @command="(id) => emit('command', id)" @menu="(o) => emit('menu', o)">
+    <PaneHeader
+      close-label="Close details"
+      :phone="phone"
+      :menu="menu"
+      :menu-open="menuOpen"
+      @command="(id) => emit('command', id)"
+      @menu="(o) => emit('menu', o)"
+    >
       <div class="crumbs">
         <template v-for="(c, i) in breadcrumb" :key="i">
           <Icon v-if="i > 0" name="chevron-right" :size="11" :stroke="2" /><span>{{ c }}</span>
@@ -101,17 +124,44 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
     />
 
     <div class="fields">
-      <DateFieldRow v-for="f in DATE_FIELDS" :key="f" :field="f" :value="task.dates[f]" :today="today" :from="task.inherited?.[f]" />
+      <DateFieldRow
+        v-for="f in DATE_FIELDS"
+        :key="f"
+        :field="f"
+        :value="task.dates[f]"
+        :today="today"
+        :from="task.inherited?.[f]"
+      />
       <RepeatFieldRow v-if="task.repeat" :repeat="task.repeat" />
-      <FieldRow v-for="f in (task.flags ? FLAG_FIELDS : [])" :key="f" :label="paneText(f).row">
-        <FlagSelect v-if="task.flags" :field="f" :own="task.flags[f].own" :follow="task.flags[f].follow" @set="(v) => run('task.setFlag', { args: { field: f, value: v }, tasks: [task.id] })" />
+      <FieldRow v-for="f in task.flags ? FLAG_FIELDS : []" :key="f" :label="paneText(f).row">
+        <FlagSelect
+          v-if="task.flags"
+          :field="f"
+          :own="task.flags[f].own"
+          :follow="task.flags[f].follow"
+          @set="(v) => run('task.setFlag', { args: { field: f, value: v }, tasks: [task.id] })"
+        />
         <InheritedFrom v-if="task.flags?.[f].own === null && task.flags[f].from" :name="task.flags[f].from" />
       </FieldRow>
       <FieldRow :label="paneText('tags').row">
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
         <span v-if="task.tags.length" class="tags">
-          <button v-for="t in task.tags" :key="t" type="button" class="text-button tag" :title="tagLinkTitle(t)" @click="run('tag.show', { args: { tag: t } })">#{{ t }}</button>
-          <CommandButton command="task.setTags" label="Add or remove tags" icon class="add-tag bare-button press-around">
+          <button
+            v-for="t in task.tags"
+            :key="t"
+            type="button"
+            class="text-button tag"
+            :title="tagLinkTitle(t)"
+            @click="run('tag.show', { args: { tag: t } })"
+          >
+            #{{ t }}
+          </button>
+          <CommandButton
+            command="task.setTags"
+            label="Add or remove tags"
+            icon
+            class="add-tag bare-button press-around"
+          >
             <Icon name="plus" :size="14" />
           </CommandButton>
         </span>
@@ -127,7 +177,12 @@ useEnterKey(() => titleBox.value, () => title.save()); // the title is one line:
     </div>
     <div class="fields">
       <FieldRow v-for="p in properties" :key="p.id" :label="p.name">
-        <PropertyEditor :field="p" :subject="[task.id]" :live="live" @set="(v, typedFor) => run('task.setProperty', { args: { id: p.id, value: v }, tasks: typedFor })" />
+        <PropertyEditor
+          :field="p"
+          :subject="[task.id]"
+          :live="live"
+          @set="(v, typedFor) => run('task.setProperty', { args: { id: p.id, value: v }, tasks: typedFor })"
+        />
       </FieldRow>
     </div>
 

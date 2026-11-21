@@ -30,20 +30,44 @@ export function uploadKeys(env: NodeJS.ProcessEnv): UploadKeys | { problem: stri
   const team = read('APPLE_DEVELOPMENT_TEAM');
   const keyId = read('APP_STORE_CONNECT_KEY_ID');
   const issuer = read('APP_STORE_CONNECT_ISSUER_ID');
-  const missing = [!team && 'APPLE_DEVELOPMENT_TEAM (the team id)', !keyId && 'APP_STORE_CONNECT_KEY_ID', !issuer && 'APP_STORE_CONNECT_ISSUER_ID'].filter(Boolean);
-  if (!team || !keyId || !issuer) return { problem: `Set ${missing.join(', ')} first (docs/runbooks.md, the iOS app).` };
+  const missing = [
+    !team && 'APPLE_DEVELOPMENT_TEAM (the team id)',
+    !keyId && 'APP_STORE_CONNECT_KEY_ID',
+    !issuer && 'APP_STORE_CONNECT_ISSUER_ID',
+  ].filter(Boolean);
+  if (!team || !keyId || !issuer)
+    return { problem: `Set ${missing.join(', ')} first (docs/runbooks.md, the iOS app).` };
   return { team, keyId, issuer };
 }
 
 /** `tauri ios build`'s arguments: a signed build for App Store Connect, with the build-time config (`iosReleaseConfig`). */
-export const iosBuildArgs = (config: object): string[] => ['tauri', 'ios', 'build', '--export-method', 'app-store-connect', '--ci', '--config', JSON.stringify(config)];
+export const iosBuildArgs = (config: object): string[] => [
+  'tauri',
+  'ios',
+  'build',
+  '--export-method',
+  'app-store-connect',
+  '--ci',
+  '--config',
+  JSON.stringify(config),
+];
 
 /** The one IPA a build left, or why there isn't one. */
 export function theIpa(files: readonly string[]): { ipa: string } | { problem: string } {
   const ipas = files.filter((f) => f.endsWith('.ipa'));
-  if (ipas.length !== 1) return { problem: `expected one IPA in ${IPA_DIR}, found ${ipas.length ? ipas.join(', ') : 'none'}` };
+  if (ipas.length !== 1)
+    return { problem: `expected one IPA in ${IPA_DIR}, found ${ipas.length ? ipas.join(', ') : 'none'}` };
   return { ipa: join(IPA_DIR, ipas[0] ?? '') };
 }
 
 /** altool's arguments: the IPA uploaded with the API key; it waits for App Store Connect to take it. */
-export const altoolArgs = (ipa: string, keys: UploadKeys): string[] => ['altool', '--upload-package', ipa, '--api-key', keys.keyId, '--api-issuer', keys.issuer, '--wait'];
+export const altoolArgs = (ipa: string, keys: UploadKeys): string[] => [
+  'altool',
+  '--upload-package',
+  ipa,
+  '--api-key',
+  keys.keyId,
+  '--api-issuer',
+  keys.issuer,
+  '--wait',
+];

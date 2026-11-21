@@ -8,7 +8,10 @@ package.json
 package-lock.json
 docs/
 apps/app/src-tauri/gen/
+apps/app/src-tauri/tauri*.conf.json
 packages/*/src/generated/
 packages/storage/src/schema.snapshot.json
 scripts/arch/baseline.json
 scripts/arch/raises.json
+# Tailwind's reset, kept as shipped (stylelint.config.js says why): its own spelling, not the formatter's.
+packages/ui/src/styles/reset.css

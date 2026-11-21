@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { assemble, markers, NO_TITLE_TEXT, parseQuickEntry, quickFields, quickMarker, quickTaskFields, type QuickEntryContext } from './quick-entry';
+import {
+  assemble,
+  markers,
+  NO_TITLE_TEXT,
+  parseQuickEntry,
+  quickFields,
+  quickMarker,
+  quickTaskFields,
+  type QuickEntryContext,
+} from './quick-entry';
 import { repeatPlanInputs } from './typed-tasks';
 import { endPieces } from './quick-end-pieces';
 import { scan } from './quick-scan';
@@ -15,7 +24,8 @@ const properties = fixtureDefs(
 );
 const today = '2026-09-30'; // a Wednesday
 const ctx: QuickEntryContext = { properties, today, weekStart: 1 };
-const parse = (text: string, literal?: QuickEntryContext['literal']) => parseQuickEntry(text, { ...ctx, ...(literal ? { literal } : {}) });
+const parse = (text: string, literal?: QuickEntryContext['literal']) =>
+  parseQuickEntry(text, { ...ctx, ...(literal ? { literal } : {}) });
 const tinted = (text: string) => parse(text).spans.map((s) => text.slice(s.start, s.end));
 
 describe('quick entry: title and fields', () => {
@@ -60,7 +70,8 @@ describe('quick entry: markers anywhere', () => {
     expect(builtins.length).toBeGreaterThan(0);
     for (const f of builtins) {
       const said = parse(`Plan ${quickMarker(f.key) ?? '(none)'} ${typed[f.kind] ?? ''}`.trim());
-      const held = f.kind === 'repeat' ? said.values.repeat : (said.values as unknown as Record<string, unknown>)[f.key]; // a repeat is held as typed ([CMD-60])
+      const held =
+        f.kind === 'repeat' ? said.values.repeat : (said.values as unknown as Record<string, unknown>)[f.key]; // a repeat is held as typed ([CMD-60])
       expect([f.key, held !== undefined]).toEqual([f.key, true]);
     }
     expect(quickMarker('title')).toBeUndefined(); // quick entry doesn't set it
@@ -92,7 +103,12 @@ describe('quick entry: words at the end', () => {
     const r = parse('Fix the gutter estimate 1 hour priority P1 tag home deadline October 15.');
     expect(r.title).toBe('Fix the gutter');
     expect(r.values).toEqual({ tags: ['home'], deadline: '2026-10-15', props: { priority: 'o-p1', estimate: 60 } });
-    expect(tinted('Fix the gutter estimate 1 hour priority P1 tag home deadline October 15.')).toEqual(['estimate 1 hour', 'priority P1', 'tag home', 'deadline October 15']);
+    expect(tinted('Fix the gutter estimate 1 hour priority P1 tag home deadline October 15.')).toEqual([
+      'estimate 1 hour',
+      'priority P1',
+      'tag home',
+      'deadline October 15',
+    ]);
     expect(parse('Sort photos someday').values.someday).toBe(true);
     expect(parse('Sort photos inbox').values.inbox).toBe(true);
     expect(parse('Chase invoice waiting on Ravi').values.props).toEqual({ waiting_on: 'Ravi' });
@@ -115,32 +131,63 @@ describe('quick entry: words at the end', () => {
     expect(parse('Ring Ravi PRIORITY p2,').values.props).toEqual({ priority: 'o-p2' });
   });
   it('[CMD-38] a written time right after a do date, due date or deadline is its time; a bare hour stays in the title; a time alone sets nothing', () => {
-    expect(parse('Call mum tomorrow 5pm')).toMatchObject({ title: 'Call mum', values: { do_date: '2026-10-01', do_time: '17:00' } });
-    expect(parse('Call mum fri at 9:30')).toMatchObject({ title: 'Call mum', values: { do_date: '2026-10-02', do_time: '09:30' } });
-    expect(parse('Call mum due fri 5 pm')).toMatchObject({ title: 'Call mum', values: { due_date: '2026-10-02', due_time: '17:00' } });
-    expect(parse('File taxes deadline oct 5 17:00')).toMatchObject({ title: 'File taxes', values: { deadline: '2026-10-05', deadline_time: '17:00' } });
-    expect(parse('Call mum /due fri noon #home')).toMatchObject({ title: 'Call mum', values: { due_date: '2026-10-02', due_time: '12:00', tags: ['home'] } });
+    expect(parse('Call mum tomorrow 5pm')).toMatchObject({
+      title: 'Call mum',
+      values: { do_date: '2026-10-01', do_time: '17:00' },
+    });
+    expect(parse('Call mum fri at 9:30')).toMatchObject({
+      title: 'Call mum',
+      values: { do_date: '2026-10-02', do_time: '09:30' },
+    });
+    expect(parse('Call mum due fri 5 pm')).toMatchObject({
+      title: 'Call mum',
+      values: { due_date: '2026-10-02', due_time: '17:00' },
+    });
+    expect(parse('File taxes deadline oct 5 17:00')).toMatchObject({
+      title: 'File taxes',
+      values: { deadline: '2026-10-05', deadline_time: '17:00' },
+    });
+    expect(parse('Call mum /due fri noon #home')).toMatchObject({
+      title: 'Call mum',
+      values: { due_date: '2026-10-02', due_time: '12:00', tags: ['home'] },
+    });
     // A bare hour isn't a time, so the reading stops there ([CMD-38]): the whole entry is the title.
-    expect(parse('Call mum tomorrow at 4')).toMatchObject({ title: 'Call mum tomorrow at 4', values: { tags: [], props: {} } });
+    expect(parse('Call mum tomorrow at 4')).toMatchObject({
+      title: 'Call mum tomorrow at 4',
+      values: { tags: [], props: {} },
+    });
     expect(parse('Call at 5pm')).toMatchObject({ title: 'Call at 5pm', values: { tags: [], props: {} } });
     expect(parse('Standup tomorrow 5pm #work').values).toMatchObject({ do_date: '2026-10-01', do_time: '17:00' });
     // A new task gets each time with its date.
-    expect(quickTaskFields(parse('Call mum due fri 5 pm').values)).toMatchObject({ due_date: '2026-10-02', due_time: '17:00' });
+    expect(quickTaskFields(parse('Call mum due fri 5 pm').values)).toMatchObject({
+      due_date: '2026-10-02',
+      due_time: '17:00',
+    });
   });
   it('[CMD-38] [CMD-21] R-389: quick entry reads a time as the picker’s line does, each written form; a built-in date followed by a time that can’t be stops the reading', () => {
     // the forms dates.test.ts reads as a time alone, after a date
     for (const [typed, time] of WRITTEN_TIMES) {
-      expect(parse(`Call fri ${typed}`), typed).toMatchObject({ title: 'Call', values: { do_date: '2026-10-02', do_time: time } });
+      expect(parse(`Call fri ${typed}`), typed).toMatchObject({
+        title: 'Call',
+        values: { do_date: '2026-10-02', do_time: time },
+      });
     }
-    for (const no of NOT_TIMES) expect(parse(`Call fri ${no}`), no).toMatchObject({ title: `Call fri ${no}`, values: { tags: [], props: {} } });
-    expect(parse('Dictated: call the bank fri 5 p.m.')).toMatchObject({ title: 'Dictated: call the bank', values: { do_date: '2026-10-02', do_time: '17:00' } });
+    for (const no of NOT_TIMES)
+      expect(parse(`Call fri ${no}`), no).toMatchObject({ title: `Call fri ${no}`, values: { tags: [], props: {} } });
+    expect(parse('Dictated: call the bank fri 5 p.m.')).toMatchObject({
+      title: 'Dictated: call the bank',
+      values: { do_date: '2026-10-02', do_time: '17:00' },
+    });
   });
   it('[CMD-38] [CMD-39] [PROP-27] a date property’s value takes the time after its date, after its marker and at the end alike', () => {
     const review = { review: dateEditValue({ date: '2026-10-02', time: '17:00' }) };
     expect(parse('Check roof /review fri 5pm')).toMatchObject({ title: 'Check roof', values: { props: review } });
     expect(parse('Check roof review fri 5pm')).toMatchObject({ title: 'Check roof', values: { props: review } });
     expect(parse('Check roof review fri 5pm').values).not.toHaveProperty('do_date');
-    expect(parse('Check roof review fri')).toMatchObject({ title: 'Check roof', values: { props: { review: '2026-10-02' } } });
+    expect(parse('Check roof review fri')).toMatchObject({
+      title: 'Check roof',
+      values: { props: { review: '2026-10-02' } },
+    });
   });
 });
 
@@ -166,8 +213,14 @@ describe('quick entry: values', () => {
 
 describe('quick entry: twice, kept as text', () => {
   it('[CMD-40] the rightmost counts; the other stays title text', () => {
-    expect(parse('Call mum tomorrow /do fri')).toMatchObject({ title: 'Call mum tomorrow', values: { do_date: '2026-10-02' } });
-    expect(parse('Call /do fri mum tomorrow')).toMatchObject({ title: 'Call /do fri mum', values: { do_date: '2026-10-01' } });
+    expect(parse('Call mum tomorrow /do fri')).toMatchObject({
+      title: 'Call mum tomorrow',
+      values: { do_date: '2026-10-02' },
+    });
+    expect(parse('Call /do fri mum tomorrow')).toMatchObject({
+      title: 'Call /do fri mum',
+      values: { do_date: '2026-10-01' },
+    });
     expect(parse('Fix /priority P1 priority P2').values.props).toEqual({ priority: 'o-p2' });
     expect(parse('Fix /priority P1 priority P2').title).toBe('Fix /priority P1');
   });
@@ -188,7 +241,16 @@ describe('quick entry: fields', () => {
   it('[CMD-43] built-ins first, then properties in Settings order', () => {
     const names = quickFields([...properties].reverse()).map((f) => f.name);
     expect(names.slice(0, 7)).toEqual(['Do date', 'Due date', 'Deadline', 'Tags', 'Inbox', 'Someday', 'Repeats']);
-    expect(names.slice(7)).toEqual(['Priority', 'Energy', 'Estimate', 'Context', 'Waiting on', 'Urgent', 'Points', 'Review']);
+    expect(names.slice(7)).toEqual([
+      'Priority',
+      'Energy',
+      'Estimate',
+      'Context',
+      'Waiting on',
+      'Urgent',
+      'Points',
+      'Review',
+    ]);
   });
 });
 
@@ -196,9 +258,14 @@ describe('the three stages (R-155)', () => {
   it('[CMD-37] [CMD-38] [CMD-40] markers anywhere; the words at the end, back to the first that isn’t one; then the result', () => {
     const s = scan('call mum #family /urgent tomorrow', ctx);
     const marked = markers(s);
-    expect(marked.map((m) => [m.i, m.j, m.field, m.value])).toEqual([[2, 3, 'tags', 'family'], [3, 4, 'urgent', true]]); // `/urgent tomorrow`: a yes/no takes yes or no
+    expect(marked.map((m) => [m.i, m.j, m.field, m.value])).toEqual([
+      [2, 3, 'tags', 'family'],
+      [3, 4, 'urgent', true],
+    ]); // `/urgent tomorrow`: a yes/no takes yes or no
     const { end, counted } = endPieces(s, marked);
-    expect(end.map((p) => [p.i, p.j, p.field, p.value])).toEqual([[4, 5, 'do_date', { date: '2026-10-01', time: null, dated: true }]]); // a built-in date's value is a typed date
+    expect(end.map((p) => [p.i, p.j, p.field, p.value])).toEqual([
+      [4, 5, 'do_date', { date: '2026-10-01', time: null, dated: true }],
+    ]); // a built-in date's value is a typed date
     expect(counted.size).toBe(3);
     expect(assemble(s, { marked, end, counted })).toEqual(parse('call mum #family /urgent tomorrow'));
     expect(assemble(s, { marked, end, counted }).title).toBe('call mum');
@@ -207,9 +274,19 @@ describe('the three stages (R-155)', () => {
 
 describe('what a typed repeat’s preview is worked out from (R-468)', () => {
   it('[UI-68] [CMD-60] the dates, times, flags and repeat typed and the tints removed; not the tags or properties; nothing without a repeat', () => {
-    const base = { tags: [], props: {}, repeat: { phrase: 'every mon', time: null }, do_date: '2026-11-16', do_time: '09:00', someday: true };
+    const base = {
+      tags: [],
+      props: {},
+      repeat: { phrase: 'every mon', time: null },
+      do_date: '2026-11-16',
+      do_time: '09:00',
+      someday: true,
+    };
     const inputs = repeatPlanInputs(base, undefined);
-    expect(inputs).toEqual({ values: { repeat: base.repeat, do_date: '2026-11-16', do_time: '09:00', someday: true }, clear: undefined });
+    expect(inputs).toEqual({
+      values: { repeat: base.repeat, do_date: '2026-11-16', do_time: '09:00', someday: true },
+      clear: undefined,
+    });
     expect(repeatPlanInputs({ ...base, tags: ['work'], props: { size: 3 } }, undefined)).toEqual(inputs); // the plan doesn't read them
     expect(repeatPlanInputs({ ...base, due_date: '2026-11-20' }, undefined)).not.toEqual(inputs);
     expect(repeatPlanInputs(base, { fields: ['do_date'] })).not.toEqual(inputs);

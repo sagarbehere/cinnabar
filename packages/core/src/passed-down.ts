@@ -10,12 +10,20 @@ import { decodedTasksOf, type Schema } from './query';
  * (`tasks_v`); nothing at the top level. The writers read it when they write; the planner has the schema's
  * `inheritedUnder`, the same rule (ADR 158).
  */
-export async function passedDown(ctx: CoreContext, schema: Schema, parentId: string | null): Promise<Record<string, unknown>> {
+export async function passedDown(
+  ctx: CoreContext,
+  schema: Schema,
+  parentId: string | null,
+): Promise<Record<string, unknown>> {
   return (await passedDownAll(ctx, schema, [parentId])).get(parentId) ?? {};
 }
 
 /** `passedDown` of each of `parentIds`, read in one scoped `tasks_v` query per `IN_CHUNK` (B-99), by parent; none for the top level. */
-export async function passedDownAll(ctx: CoreContext, schema: Schema, parentIds: readonly (string | null)[]): Promise<Map<string | null, Record<string, unknown>>> {
+export async function passedDownAll(
+  ctx: CoreContext,
+  schema: Schema,
+  parentIds: readonly (string | null)[],
+): Promise<Map<string | null, Record<string, unknown>>> {
   const ids = [...new Set(parentIds.filter((p): p is string => p !== null))];
   const out = new Map<string | null, Record<string, unknown>>();
   for (const parent of await decodedTasksOf(ctx, schema, ids)) {
@@ -23,7 +31,16 @@ export async function passedDownAll(ctx: CoreContext, schema: Schema, parentIds:
     const inherits = inheritChain(parent.id, parent.ancestor_ids).length > 0;
     // R-431: an inherited date comes whole, its time, zone and instant with it, as `tasks_v` carries it down
     const columns = (f: string) => (isDateField(f) ? [f, ...Object.values(DATE_GROUPS[f])] : [f]);
-    out.set(parent.id, inherits ? Object.fromEntries(inheritedFieldNames(schema).flatMap(columns).map((c) => [c, parent[c] ?? null])) : {});
+    out.set(
+      parent.id,
+      inherits
+        ? Object.fromEntries(
+            inheritedFieldNames(schema)
+              .flatMap(columns)
+              .map((c) => [c, parent[c] ?? null]),
+          )
+        : {},
+    );
   }
   return out;
 }

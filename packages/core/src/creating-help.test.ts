@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CREATING_HELP_EDITING, CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EXAMPLE, CREATING_HELP_INTRO, CREATING_HELP_VALUES, helpCodes, type ValueKind,
+  CREATING_HELP_EDITING,
+  CREATING_HELP_ENTRY,
+  CREATING_HELP_VIEW,
+  CREATING_HELP_EXAMPLE,
+  CREATING_HELP_INTRO,
+  CREATING_HELP_VALUES,
+  helpCodes,
+  type ValueKind,
 } from './creating-help';
 import { FILTER_HELP, FILTER_HELP_NOTES } from './filter-help';
 import { parseDuration, tagProblem, parseFilter } from '@cinnabar/filter';
@@ -8,12 +15,23 @@ import { parseDateTimePhrase } from './dates';
 import { parseQuickEntry } from './quick-entry';
 import { createDefaultRegistry } from './commands/defaults';
 import { inTx } from './tx';
-import { addMockProperties, commandContext, createTestCore, fixtureDefs, optionId, propertyDef, taskByTitle } from './testing';
+import {
+  addMockProperties,
+  commandContext,
+  createTestCore,
+  fixtureDefs,
+  optionId,
+  propertyDef,
+  taskByTitle,
+} from './testing';
 import { getView } from './views';
 import { createView } from './operations/views';
 
 // The fixture's properties, as the page's examples assume them, plus a yes/no and a number field.
-const properties = fixtureDefs(propertyDef('urgent', 'Urgent', 'boolean', [], 'b1'), propertyDef('points', 'Points', 'number', [], 'b2'));
+const properties = fixtureDefs(
+  propertyDef('urgent', 'Urgent', 'boolean', [], 'b1'),
+  propertyDef('points', 'Points', 'number', [], 'b2'),
+);
 const today = '2026-10-01';
 const read = (text: string) => parseQuickEntry(text, { properties, today, weekStart: 1 });
 
@@ -24,7 +42,8 @@ const accepts: Record<ValueKind, (code: string) => boolean> = {
   number: (c) => read(`Task /points ${c}`).values.props.points !== undefined,
   select: (c) => read(`Task /priority ${c}`).values.props.priority !== undefined,
   text: (c) => read(`Task /waiting on ${c}`).title === 'Task',
-  boolean: (c) => (c.startsWith('/') ? read(`Task ${c}`).values.props.urgent === true : read(`Task /urgent ${c}`).title === 'Task'),
+  boolean: (c) =>
+    c.startsWith('/') ? read(`Task ${c}`).values.props.urgent === true : read(`Task /urgent ${c}`).title === 'Task',
   tag: (c) => tagProblem(c) === null,
 };
 
@@ -34,7 +53,10 @@ describe('Help → Creating tasks', () => {
       for (const code of row.codes) {
         const q = read(`Task ${code}`);
         expect(q.title, code).toBe('Task');
-        expect(q.spans.every((s) => s.counts), code).toBe(true);
+        expect(
+          q.spans.every((s) => s.counts),
+          code,
+        ).toBe(true);
       }
     }
   });
@@ -44,21 +66,31 @@ describe('Help → Creating tasks', () => {
       const works = helpCodes(row.works);
       expect(works.length, row.label).toBeGreaterThan(0);
       for (const code of works) expect(accepts[row.kind](code), `${row.label}: ${code}`).toBe(true);
-      for (const code of helpCodes(row.doesnt)) expect(accepts[row.kind](code), `${row.label}, doesn’t: ${code}`).toBe(false);
+      for (const code of helpCodes(row.doesnt))
+        expect(accepts[row.kind](code), `${row.label}, doesn’t: ${code}`).toBe(false);
     }
   });
 
   it('[UI-71] the example at the top sets what it shows', () => {
-    expect(read(CREATING_HELP_EXAMPLE)).toMatchObject({ title: 'Call mum about the insurance', values: { tags: ['calls'], do_date: '2026-10-02', due_date: '2026-10-09' } });
+    expect(read(CREATING_HELP_EXAMPLE)).toMatchObject({
+      title: 'Call mum about the insurance',
+      values: { tags: ['calls'], do_date: '2026-10-02', due_date: '2026-10-09' },
+    });
   });
 
   it('[UI-71] [CMD-07] every key in Help’s text is in braces in the registry’s notation, which the page shows per platform (ADR 102 decision 5)', () => {
     const sections = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW, CREATING_HELP_EDITING, ...FILTER_HELP];
     const texts = [
-      CREATING_HELP_INTRO, ...FILTER_HELP_NOTES, ...CREATING_HELP_VALUES.flatMap((v) => [v.works, v.doesnt]),
+      CREATING_HELP_INTRO,
+      ...FILTER_HELP_NOTES,
+      ...CREATING_HELP_VALUES.flatMap((v) => [v.works, v.doesnt]),
       ...sections.flatMap((s) => [s.intro ?? '', ...s.rows.map((r) => r.meaning)]),
     ];
-    const outsideCode = (t: string) => t.split('`').filter((_, i) => i % 2 === 0).join(' ');
+    const outsideCode = (t: string) =>
+      t
+        .split('`')
+        .filter((_, i) => i % 2 === 0)
+        .join(' ');
     const braces = texts.flatMap((t) => outsideCode(t).match(/\{[^}]*\}?/g) ?? []);
     expect(braces.length).toBeGreaterThan(0);
     for (const b of braces) {
@@ -82,6 +114,9 @@ describe('Help → Creating tasks', () => {
     });
     const { ctx } = commandContext(t, { view: await getView(t.ctx, viewId) });
     await createDefaultRegistry().run('task.new', ctx, { title: 'Draft the plan' });
-    expect(await taskByTitle(t, 'Draft the plan')).toMatchObject({ tags: ['work'], priority: optionId(schema, 'priority', 'P1') });
+    expect(await taskByTitle(t, 'Draft the plan')).toMatchObject({
+      tags: ['work'],
+      priority: optionId(schema, 'priority', 'P1'),
+    });
   });
 });

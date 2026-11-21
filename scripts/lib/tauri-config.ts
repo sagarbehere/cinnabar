@@ -34,7 +34,9 @@ export const tauriConfig = () => ({
 /** The Mac's: its window's size, its bundles, its oldest macOS. */
 export const tauriMacosConfig = () => ({
   $schema: '../../../node_modules/@tauri-apps/cli/config.schema.json',
-  app: { windows: [{ title: APP_DISPLAY_NAME, width: 1280, height: 820, minWidth: 900, minHeight: 600, resizable: true }] },
+  app: {
+    windows: [{ title: APP_DISPLAY_NAME, width: 1280, height: 820, minWidth: 900, minHeight: 600, resizable: true }],
+  },
   bundle: {
     targets: ['app', 'dmg'],
     // [UI-108] ADR 200 decision 49 (amended by the owner, 2026-11-13): the oldest macOS the app is built for, the floor
@@ -61,8 +63,10 @@ const BUNDLE_ID_FORM = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
  * marketing version. `CINNABAR_BUNDLE_ID` names a fork's own bundle id, read here and nowhere else.
  */
 export function iosReleaseConfig(o: { commitCount: number; env?: NodeJS.ProcessEnv }) {
-  if (!Number.isSafeInteger(o.commitCount) || o.commitCount < 1) throw new Error(`a build number is a commit count, 1 or more, not ${o.commitCount}`);
+  if (!Number.isSafeInteger(o.commitCount) || o.commitCount < 1)
+    throw new Error(`a build number is a commit count, 1 or more, not ${o.commitCount}`);
   const id = (o.env ?? process.env).CINNABAR_BUNDLE_ID?.trim();
-  if (id && !BUNDLE_ID_FORM.test(id)) throw new Error(`CINNABAR_BUNDLE_ID is "${id}", not a bundle id (reverse-DNS: letters, digits, hyphens, dots)`);
+  if (id && !BUNDLE_ID_FORM.test(id))
+    throw new Error(`CINNABAR_BUNDLE_ID is "${id}", not a bundle id (reverse-DNS: letters, digits, hyphens, dots)`);
   return { ...(id ? { identifier: id } : {}), bundle: { iOS: { bundleVersion: String(o.commitCount) } } };
 }

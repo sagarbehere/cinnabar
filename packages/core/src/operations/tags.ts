@@ -19,7 +19,11 @@ export type RenamedTag =
  * result says so, so a merge is always chosen (ADR 077, R10). A tag only tasks in the Trash have is
  * merged without asking: nobody can see it, and Settings → Tags doesn't list it.
  */
-export async function renameTag(tx: Tx, ctx: CoreContext, input: { from: string; to: string; merge?: boolean | undefined }): Promise<RenamedTag> {
+export async function renameTag(
+  tx: Tx,
+  ctx: CoreContext,
+  input: { from: string; to: string; merge?: boolean | undefined },
+): Promise<RenamedTag> {
   const next = normalizeTagOrThrow(input.to);
   if (next === input.from) return { renamed: true };
   const into = (await tagUsage(ctx)).find((u) => u.tag === next);
@@ -47,5 +51,10 @@ export async function deleteTag(tx: Tx, ctx: CoreContext, input: { tag: string }
 /** B-86: the tasks and their rows for `tags`, read in one go before a step writes each (not two queries a task). */
 async function readAhead(tx: Tx, ctx: CoreContext, ids: readonly string[], tags: readonly string[]): Promise<void> {
   await readAheadTx(tx, ctx, 'task', ids);
-  await readAheadTx(tx, ctx, 'task_tag', tags.flatMap((tag) => ids.map((id) => taskTagId(ctx, id, tag))));
+  await readAheadTx(
+    tx,
+    ctx,
+    'task_tag',
+    tags.flatMap((tag) => ids.map((id) => taskTagId(ctx, id, tag))),
+  );
 }

@@ -22,7 +22,10 @@ const table = (name: string, columns: Readonly<Record<string, ColumnType>>) => (
  * holds local UI state as JSON by key.
  */
 export const EVOLU_SCHEMA = {
-  ...(Object.fromEntries(Object.entries(SCHEMA).map(([name, cols]) => [name, table(name, cols)])) as Record<TableName, ReturnType<typeof table>>),
+  ...(Object.fromEntries(Object.entries(SCHEMA).map(([name, cols]) => [name, table(name, cols)])) as Record<
+    TableName,
+    ReturnType<typeof table>
+  >),
   _ui: { id: Evolu.id('Ui'), value: Evolu.nullOr(Evolu.String) },
 };
 

@@ -37,13 +37,21 @@ export interface SelectionSummary {
 }
 
 /** A select's or multi-select's chosen options on one task. */
-const optionsOf = (value: unknown): readonly string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : typeof value === 'string' && value ? [value] : []);
+const optionsOf = (value: unknown): readonly string[] =>
+  Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === 'string')
+    : typeof value === 'string' && value
+      ? [value]
+      : [];
 
 /** One field over `tasks`. */
 function shared<T>(tasks: readonly DecodedTask[], valueOf: (t: DecodedTask) => T | null | undefined): Shared<T> {
   const [first] = tasks;
   const firstText = first ? canonicalJson(valueOf(first) ?? null) : '';
-  return { mixed: tasks.some((t) => canonicalJson(valueOf(t) ?? null) !== firstText), value: first ? (valueOf(first) ?? null) : null };
+  return {
+    mixed: tasks.some((t) => canonicalJson(valueOf(t) ?? null) !== firstText),
+    value: first ? (valueOf(first) ?? null) : null,
+  };
 }
 
 /** The values every one of `tasks` has. */
@@ -53,20 +61,37 @@ function inEvery(tasks: readonly DecodedTask[], valuesOf: (t: DecodedTask) => re
 }
 
 /** R-319: the selection `ids` summed up from storage, every task of it, however many (B-85: one query per `IN_CHUNK`). */
-export async function selectionSummary(ctx: CoreContext, schema: Schema, ids: readonly string[]): Promise<SelectionSummary> {
+export async function selectionSummary(
+  ctx: CoreContext,
+  schema: Schema,
+  ids: readonly string[],
+): Promise<SelectionSummary> {
   const asked = [...new Set(ids)];
   const byId = new Map((await decodedTasksOf(ctx, schema, asked)).map((t) => [t.id, t]));
-  const tasks = asked.flatMap((id) => { const t = byId.get(id); return t ? [t] : []; });
+  const tasks = asked.flatMap((id) => {
+    const t = byId.get(id);
+    return t ? [t] : [];
+  });
   const choices = schema.properties.filter((p) => p.type === 'select' || p.type === 'multi_select');
   return {
     ids: tasks.map((t) => t.id),
     allDone: tasks.length > 0 && reopensAll(tasks),
-    dates: Object.fromEntries(DATE_FIELDS.map((f) => [f, shared<ShownDate>(tasks, (t) => shownDate(t, f, ctx.clock.timeZone))])) as Record<DateField, Shared<ShownDate>>,
-    flags: Object.fromEntries(FLAG_FIELDS.map((f) => [f, shared<boolean>(tasks, (t) => ownValues(t, schema)[f])])) as Record<FlagField, Shared<boolean>>,
+    dates: Object.fromEntries(
+      DATE_FIELDS.map((f) => [f, shared<ShownDate>(tasks, (t) => shownDate(t, f, ctx.clock.timeZone))]),
+    ) as Record<DateField, Shared<ShownDate>>,
+    flags: Object.fromEntries(
+      FLAG_FIELDS.map((f) => [f, shared<boolean>(tasks, (t) => ownValues(t, schema)[f])]),
+    ) as Record<FlagField, Shared<boolean>>,
     tags: shared<readonly string[]>(tasks, (t) => t.tags),
     repeat: shared<string>(tasks, (t) => repeatText(t, schema.workdays)),
-    properties: Object.fromEntries(schema.properties.filter((p) => p.type !== 'date').map((p) => [p.key, shared<unknown>(tasks, (t) => t[p.key])])),
-    propertyDates: Object.fromEntries(schema.properties.filter((p) => p.type === 'date').map((p) => [p.key, shared<ShownDate>(tasks, (t) => shownDate(t, { property: p.key }, ctx.clock.timeZone))])),
+    properties: Object.fromEntries(
+      schema.properties.filter((p) => p.type !== 'date').map((p) => [p.key, shared<unknown>(tasks, (t) => t[p.key])]),
+    ),
+    propertyDates: Object.fromEntries(
+      schema.properties
+        .filter((p) => p.type === 'date')
+        .map((p) => [p.key, shared<ShownDate>(tasks, (t) => shownDate(t, { property: p.key }, ctx.clock.timeZone))]),
+    ),
     every: {
       tags: inEvery(tasks, (t) => t.tags),
       options: Object.fromEntries(choices.map((p) => [p.key, inEvery(tasks, (t) => optionsOf(t[p.key]))])),

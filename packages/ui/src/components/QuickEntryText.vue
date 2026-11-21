@@ -16,7 +16,9 @@ const pieces = computed(() => tintPieces(props.text, props.spans, props.anchor ?
 
 <template>
   <template v-for="p in pieces" :key="p.start">
-    <span v-if="p.anchor !== undefined" class="qe-plain">{{ p.text.slice(0, p.anchor) }}<span class="qe-anchor" />{{ p.text.slice(p.anchor) }}</span>
+    <span v-if="p.anchor !== undefined" class="qe-plain"
+      >{{ p.text.slice(0, p.anchor) }}<span class="qe-anchor" />{{ p.text.slice(p.anchor) }}</span
+    >
     <span v-else :class="p.tint ? 'qe-tint' : 'qe-plain'" :data-start="p.start">{{ p.text }}</span>
   </template>
 </template>

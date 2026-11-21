@@ -1,7 +1,22 @@
 // [PROP-15] [PROP-20] [PROP-21] [UI-13] [UI-75] The one value codec (R-02, ADR 071): text read as a value
 // of a property's type, and a value shown as text. Every place a value is typed or shown uses it: the panes,
 // the property picker, quick entry, the rule editor, converting values, the chips.
-import { findField, findOption, formatBoxList, formatDuration, formatNumber, formatYesNo, isIsoDate, isTimeOfDay, parseDuration, parseNumber, parseYesNo, readBoxList, type SchemaContext, type SelectOption } from '@cinnabar/filter';
+import {
+  findField,
+  findOption,
+  formatBoxList,
+  formatDuration,
+  formatNumber,
+  formatYesNo,
+  isIsoDate,
+  isTimeOfDay,
+  parseDuration,
+  parseNumber,
+  parseYesNo,
+  readBoxList,
+  type SchemaContext,
+  type SelectOption,
+} from '@cinnabar/filter';
 import { dateValue, dateValueGroup } from './date-group';
 import type { PropertyDef } from './query';
 
@@ -14,7 +29,9 @@ export const DURATION_EXAMPLE = '15m, 1h 30m…';
  */
 export function notAValue(type: PropertyDef['type']): { text: string; example?: string } {
   if (type === 'duration') return { text: 'Not a duration', example: DURATION_EXAMPLE };
-  return { text: type === 'number' ? 'Not a number' : type === 'boolean' ? 'Not yes or no' : 'Not a value it can hold' };
+  return {
+    text: type === 'number' ? 'Not a number' : type === 'boolean' ? 'Not yes or no' : 'Not a value it can hold',
+  };
 }
 
 /** [PROP-20] Q71: typed text that is no option of a select, the property by its name: "“High” isn't an option of Energy". */
@@ -35,14 +52,19 @@ const option = (options: readonly SelectOption[], s: string) => findOption(optio
 
 /** One reader per type ([PROP-20]): undefined when the text isn't a value of the type. */
 const READ: Record<string, Reader> = {
-  text: asText, long_text: asText, url: asText,
+  text: asText,
+  long_text: asText,
+  url: asText,
   number: (t) => parseNumber(t),
   duration: (t) => parseDuration(t),
   date: (t, _, zone) => (isIsoDate(t) ? t : timedDate(t, zone)),
   boolean: (t) => parseYesNo(t),
   select: (t, options) => option(options, t),
-  multi_select: (t, options) => { // B-121: a list as a box holds it, a label with a comma quoted ([UI-20])
-    const ids = readBoxList(t)?.filter((s) => s.trim()).map((s) => option(options, s));
+  multi_select: (t, options) => {
+    // B-121: a list as a box holds it, a label with a comma quoted ([UI-20])
+    const ids = readBoxList(t)
+      ?.filter((s) => s.trim())
+      .map((s) => option(options, s));
     return ids?.every(Boolean) ? ids : undefined;
   },
 };
@@ -50,7 +72,9 @@ const READ: Record<string, Reader> = {
 /** [PROP-15] [PROP-27] A date property's text form with a time, `YYYY-MM-DD HH:MM`, read in `zone` (the clock's); none without one. */
 function timedDate(t: string, zone: string | undefined): unknown {
   const [date, time, extra] = t.split(' ');
-  return zone !== undefined && extra === undefined && isIsoDate(date) && isTimeOfDay(time) ? (dateValue(date, time, zone) ?? undefined) : undefined;
+  return zone !== undefined && extra === undefined && isIsoDate(date) && isTimeOfDay(time)
+    ? (dateValue(date, time, zone) ?? undefined)
+    : undefined;
 }
 
 const TEXT_TYPES: readonly string[] = ['text', 'long_text', 'url'];
@@ -59,7 +83,8 @@ const TEXT_TYPES: readonly string[] = ['text', 'long_text', 'url'];
  * Text read as a value of `p`'s type: undefined when it isn't one. Text types keep what was typed; others are trimmed. Empty text is
  * the caller's (it clears). `zone`: the clock's, in which a date with a time ([PROP-15]'s text form) is read; without it, none is.
  */
-export const parseValue = (p: Typed, text: string, zone?: string): unknown => READ[p.type]?.(TEXT_TYPES.includes(p.type) ? text : text.trim(), p.options ?? [], zone);
+export const parseValue = (p: Typed, text: string, zone?: string): unknown =>
+  READ[p.type]?.(TEXT_TYPES.includes(p.type) ? text : text.trim(), p.options ?? [], zone);
 
 type Writer = (v: unknown, p: Typed & { name?: string | undefined }, style: 'text' | 'chip' | 'edit') => string | null;
 /** [DATA-12] What a value naming an option the property no longer has shows as (ADR 087 decision 5). */
@@ -92,7 +117,8 @@ const WRITE: Record<string, Writer> = {
   duration: (v) => formatDuration(Number(v)),
   number: (v) => (typeof v === 'number' ? formatNumber(v) : String(v)), // a stored value of another type is shown as it is
   boolean: (v, p, style) => (style === 'chip' ? (v === true ? (p.name ?? null) : null) : formatYesNo(v === true)),
-  date: (v) => { // [PROP-15] [PROP-27] D124: a time as set, `YYYY-MM-DD HH:MM`; a stored value of another form as it is
+  date: (v) => {
+    // [PROP-15] [PROP-27] D124: a time as set, `YYYY-MM-DD HH:MM`; a stored value of another form as it is
     if (typeof v === 'string') return v;
     const g = dateValueGroup(v);
     return g.date === null ? JSON.stringify(v) : g.time === null ? g.date : `${g.date} ${g.time}`;
@@ -104,7 +130,11 @@ const WRITE: Record<string, Writer> = {
  * yes/no); `chip` for a row's chip (nothing when empty, a yes/no's name when yes); `edit` for text read back:
  * a field being typed into ('' when empty) and converting values ([PROP-15]), a multi-select quoted as a box's list.
  */
-export function formatValue(p: Typed & { name?: string | undefined }, v: unknown, style: 'text' | 'chip' | 'edit' = 'text'): string | null {
+export function formatValue(
+  p: Typed & { name?: string | undefined },
+  v: unknown,
+  style: 'text' | 'chip' | 'edit' = 'text',
+): string | null {
   const empty = v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
   if (empty) return style === 'chip' ? null : '';
   const write = WRITE[p.type];

@@ -19,9 +19,13 @@ const box = useTemplateRef<HTMLInputElement>('box');
 const none = useTemplateRef<HTMLButtonElement>('none');
 const problemId = useId();
 // Enter (return on the phone) in the box sets the time, and on *No time* clears it, in the picker's layer (ADR 102).
-useFieldKeys('picker', () => box.value?.parentElement, bindKeys(TIME_BOX_KEYS, {
-  set: () => (document.activeElement === none.value ? () => emit('noTime') : () => emit('set')),
-}));
+useFieldKeys(
+  'picker',
+  () => box.value?.parentElement,
+  bindKeys(TIME_BOX_KEYS, {
+    set: () => (document.activeElement === none.value ? () => emit('noTime') : () => emit('set')),
+  }),
+);
 defineExpose({ focus: () => box.value?.focus() });
 </script>
 

@@ -31,7 +31,14 @@ function end() {
 </script>
 
 <template>
-  <input ref="box" v-model="draft.text.value" class="label" :aria-label="`Option ${place}`" @focus="draft.start()" @blur="end" />
+  <input
+    ref="box"
+    v-model="draft.text.value"
+    class="label"
+    :aria-label="`Option ${place}`"
+    @focus="draft.start()"
+    @blur="end"
+  />
 </template>
 
 <style scoped>

@@ -14,15 +14,22 @@ export interface OutsidePress<E> {
 }
 
 /** [CMD-43] Whether `el` is in an edit's completion list: the edit's own, though teleported to the body (B-118: the one answer). */
-export const inCompletionList = (el: { closest: (selector: string) => unknown }): boolean => el.closest('.qe-list') !== null;
+export const inCompletionList = (el: { closest: (selector: string) => unknown }): boolean =>
+  el.closest('.qe-list') !== null;
 
 /** Whether a press on `target` is outside: neither in the edit (`inside`) nor on its completion list. */
-export function pressedOutside<E extends { closest: (selector: string) => unknown }>(target: E | null, inside: (el: E) => boolean): boolean {
+export function pressedOutside<E extends { closest: (selector: string) => unknown }>(
+  target: E | null,
+  inside: (el: E) => boolean,
+): boolean {
   return target !== null && !inside(target) && !inCompletionList(target);
 }
 
 /** A press outside, from the document's events: a mouse's ends the edit as it goes down; a finger's or a pen's when it lifts, not when it scrolls. */
-export function outsidePresses<E extends { closest: (selector: string) => unknown }>(inside: (el: E) => boolean, ended: () => void) {
+export function outsidePresses<E extends { closest: (selector: string) => unknown }>(
+  inside: (el: E) => boolean,
+  ended: () => void,
+) {
   // R-351 (B-92's class): a touch or pen press outside, still down: only its pointer's lift or cancel ends it; WebKit sends a mouse's after a tap
   const lifting = ownPointer();
   return {
@@ -50,7 +57,8 @@ export function outsidePresses<E extends { closest: (selector: string) => unknow
 /** While `active` holds, a press anywhere but `inside` runs `ended`, before the press's own handlers (a click on another row then saves the edit before selecting that row). */
 export function usePressOutside(active: () => boolean, inside: (el: Element) => boolean, ended: () => void): void {
   const presses = outsidePresses(inside, ended);
-  const down = (e: PointerEvent) => presses.down({ pointerId: e.pointerId, pointerType: e.pointerType, target: e.target as Element | null }); // a pointer event's target is an element
+  const down = (e: PointerEvent) =>
+    presses.down({ pointerId: e.pointerId, pointerType: e.pointerType, target: e.target as Element | null }); // a pointer event's target is an element
   const listen = (on: boolean) => {
     if (on) {
       document.addEventListener('pointerdown', down, true);
@@ -62,10 +70,14 @@ export function usePressOutside(active: () => boolean, inside: (el: Element) => 
       document.removeEventListener('pointercancel', presses.cancel, true);
     }
   };
-  watch(active, (on) => {
-    presses.reset();
-    listen(on);
-  }, { immediate: true });
+  watch(
+    active,
+    (on) => {
+      presses.reset();
+      listen(on);
+    },
+    { immediate: true },
+  );
   onBeforeUnmount(() => listen(false));
 }
 
@@ -75,6 +87,10 @@ export function usePressOutside(active: () => boolean, inside: (el: Element) => 
  * only closes it, as outside a menu ([UI-50], B-107): the sheet is a layer itself, its completion list teleported.
  */
 export function useEntryPressOutside(open: () => boolean, phone: () => boolean, ended: () => void): void {
-  usePressOutside(() => open() && !phone(), (el) => el.closest('.entry') !== null, ended);
+  usePressOutside(
+    () => open() && !phone(),
+    (el) => el.closest('.entry') !== null,
+    ended,
+  );
   useDismissOnPressOutside(() => open() && phone(), ended, inCompletionList);
 }

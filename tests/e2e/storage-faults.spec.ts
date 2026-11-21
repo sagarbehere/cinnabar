@@ -15,7 +15,9 @@ const NEWER = `Your data needs a newer version of ${APP_NAME}.`;
 const alert = (page: Page, text: string) => page.getByRole('alert').filter({ hasText: text });
 
 test.describe('when storage fails', () => {
-  test('[UI-73] a storage error while running shows a banner; the list stays and still works', async ({ app: page }) => {
+  test('[UI-73] a storage error while running shows a banner; the list stays and still works', async ({
+    app: page,
+  }) => {
     await storageFault(page, 'runtime');
     await expect(alert(page, RUNTIME)).toBeVisible();
     await storageFault(page, null); // Evolu clearing its error doesn't hide it: it stays until restart
@@ -26,7 +28,9 @@ test.describe('when storage fails', () => {
     await expect(page.getByText(/Storage error|\{/)).toHaveCount(0); // no raw error on screen
   });
 
-  test('[UI-73] another version holding the data replaces the window until it closes; then the list is back', async ({ app: page }) => {
+  test('[UI-73] another version holding the data replaces the window until it closes; then the list is back', async ({
+    app: page,
+  }) => {
     await storageFault(page, 'other-version-open');
     await expect(alert(page, OTHER_VERSION)).toBeVisible();
     await expect(page.getByRole('treeitem')).toHaveCount(0);
@@ -46,7 +50,10 @@ test.describe('when storage fails', () => {
   // The storage-pressure check's (3) (docs/phases.md): a real write refused, not the dev hook's fault. Chromium alone can
   // shrink an origin's quota (DevTools' `Storage.overrideQuotaForOrigin`); the database's next write then fails as on a
   // full disk. Its own page, as the fault it raises is the point: the fixture's page would fail the test on it.
-  test('[UI-73] a write refused for lack of space shows the banner; what was saved stays, and after a reload with room the app saves again', async ({ browser, browserName }) => {
+  test('[UI-73] a write refused for lack of space shows the banner; what was saved stays, and after a reload with room the app saves again', async ({
+    browser,
+    browserName,
+  }) => {
     test.skip(browserName !== 'chromium', 'only Chromium lets a test shrink the storage quota');
     const context = await browser.newContext();
     const page = await context.newPage();

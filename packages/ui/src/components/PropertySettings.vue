@@ -21,7 +21,6 @@ import SettingsPanel from './SettingsPanel.vue';
 import Switch from './Switch.vue';
 import type { EditableProperty, PropertyUsageInfo, TypePreview } from '../logic/screens';
 
-
 // [PROP-04] Key, type and deletion are locked; [PROP-17] [PROP-13] its two settings are on its panel (ADR 206).
 const BUILTIN = builtinPropertyRows();
 /** [PROP-25] The type menu: every property type by its one name (Q52). */
@@ -57,7 +56,8 @@ const emit = defineEmits<{
 // ADR 164: the panel's changes run their commands, by the property's id (ADR 125); a rename keeps its store action, which puts its error under the key.
 const { run } = useCommand();
 /** Options without an id are new; core assigns one. */
-const update = (id: PropId, edit: CommandArgs['property.update']['edit']) => run('property.update', { args: { id, edit } });
+const update = (id: PropId, edit: CommandArgs['property.update']['edit']) =>
+  run('property.update', { args: { id, edit } });
 
 // arch-exception(property-lookup): Settings' display rows (`EditableProperty`, with usage and problems), not the schema's definitions (R-136)
 const selected = computed(() => props.properties.find((p) => p.id === props.selectedId) ?? null);
@@ -117,32 +117,63 @@ function onType(e: Event) {
       <!-- [PROP-19] Yours first, then the built-in fields, as in Settings → Views. -->
       <div class="section section-label">Yours</div>
       <SettingsItem v-for="p in properties" :key="p.id" :active="p.id === selectedId" @click="emit('select', p.id)">
-        <span>{{ p.name }}</span><span v-if="p.problem" class="error" role="img" :aria-label="FLAGGED_KEY_TEXT" :title="FLAGGED_KEY_TEXT">●</span><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
+        <span>{{ p.name }}</span
+        ><span v-if="p.problem" class="error" role="img" :aria-label="FLAGGED_KEY_TEXT" :title="FLAGGED_KEY_TEXT"
+          >●</span
+        ><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
       </SettingsItem>
-      <CommandButton command="property.create" class="new text-button action-link" :args="{ type: 'text' }"><Icon name="plus" :size="16" />New property</CommandButton>
+      <CommandButton command="property.create" class="new text-button action-link" :args="{ type: 'text' }"
+        ><Icon name="plus" :size="16" />New property</CommandButton
+      >
       <div class="section section-label">Built-in</div>
       <!-- ADR 206: a built-in row opens its panel; its name and type there say why they can't change -->
-      <SettingsItem v-for="b in BUILTIN" :key="b.id" :active="b.id === selectedBuiltin" @click="emit('select-builtin', b.id)">
-        <span>{{ b.name }}</span><span class="type">{{ b.typeText }}</span>
+      <SettingsItem
+        v-for="b in BUILTIN"
+        :key="b.id"
+        :active="b.id === selectedBuiltin"
+        @click="emit('select-builtin', b.id)"
+      >
+        <span>{{ b.name }}</span
+        ><span class="type">{{ b.typeText }}</span>
       </SettingsItem>
     </SettingsList>
 
     <SettingsPanel v-if="selected" label="Edit property" eyebrow="Edit property">
       <div class="head">
         <h2 class="title panel-title">{{ selected.name }}</h2>
-        <span v-if="usage" class="usage">Set on {{ plural(usage.tasks, 'task', 'tasks') }} · used in {{ plural(usage.views.length, 'view', 'views') }}</span>
+        <span v-if="usage" class="usage"
+          >Set on {{ plural(usage.tasks, 'task', 'tasks') }} · used in
+          {{ plural(usage.views.length, 'view', 'views') }}</span
+        >
       </div>
 
       <div class="fields">
-        <label class="field"><span>Name</span><input v-model="name.text.value" class="form-control" @focus="name.start()" @blur="name.end()" ref="nameBox" /></label>
+        <label class="field"
+          ><span>Name</span
+          ><input v-model="name.text.value" class="form-control" @focus="name.start()" @blur="name.end()" ref="nameBox"
+        /></label>
         <label class="field">
           <span>Key in filters</span>
-          <input v-model="key.text.value" class="mono form-control" @focus="key.start()" @blur="key.end()" ref="keyBox" />
+          <input
+            v-model="key.text.value"
+            class="mono form-control"
+            @focus="key.start()"
+            @blur="key.end()"
+            ref="keyBox"
+          />
           <small v-if="keyError" class="error">{{ keyError }}</small>
           <span v-if="keyConfirm" class="confirm" role="alert">
             {{ keyConfirm.text }}
-            <button type="button" class="button button-small button-primary" @click="emit('rename-confirm', keyConfirm.id, keyConfirm.newKey)">Rename anyway</button>
-            <button type="button" class="button button-small" @click="key.reset(), emit('rename-cancel')">Cancel</button>
+            <button
+              type="button"
+              class="button button-small button-primary"
+              @click="emit('rename-confirm', keyConfirm.id, keyConfirm.newKey)"
+            >
+              Rename anyway
+            </button>
+            <button type="button" class="button button-small" @click="(key.reset(), emit('rename-cancel'))">
+              Cancel
+            </button>
           </span>
           <small v-else-if="selected.problem" class="error">{{ FLAGGED_KEY_TEXT }}. {{ selected.problem }}</small>
         </label>
@@ -163,40 +194,93 @@ function onType(e: Event) {
         <p v-if="preview.rawSql">{{ preview.rawSql }}</p>
         <p v-if="preview.grouped">{{ preview.grouped }}</p>
         <div class="convert-actions">
-          <button type="button" class="button button-small button-primary" @click="run('property.changeType', { args: { id: selected.id, type: preview.type, convert: !preview.safe } })">{{ preview.safe ? 'Change type' : 'Convert values' }}</button>
-          <button type="button" class="button button-small" @click="emit('preview-type', selected.id, selected.type)">Cancel</button>
+          <button
+            type="button"
+            class="button button-small button-primary"
+            @click="
+              run('property.changeType', { args: { id: selected.id, type: preview.type, convert: !preview.safe } })
+            "
+          >
+            {{ preview.safe ? 'Change type' : 'Convert values' }}
+          </button>
+          <button type="button" class="button button-small" @click="emit('preview-type', selected.id, selected.type)">
+            Cancel
+          </button>
         </div>
       </div>
 
       <small v-if="selected.unreadable" class="error">{{ selected.unreadable }}</small>
       <template v-if="isSelect">
-        <p class="hint">Options, highest first. Order is what makes <code>{{ selected.key }} >= {{ selected.options[1]?.label ?? '…' }}</code> work.</p>
-        <PropertyOptions :property="selected.id" :options="selected.options" :counts="usage?.optionCounts" @edit="setOptions" @relabel="relabel" />
-        <button type="button" class="link text-button action-link" @click="setOptions(withNewOption)">+ Add option</button>
+        <p class="hint">
+          Options, highest first. Order is what makes
+          <code>{{ selected.key }} >= {{ selected.options[1]?.label ?? '…' }}</code> work.
+        </p>
+        <PropertyOptions
+          :property="selected.id"
+          :options="selected.options"
+          :counts="usage?.optionCounts"
+          @edit="setOptions"
+          @relabel="relabel"
+        />
+        <button type="button" class="link text-button action-link" @click="setOptions(withNewOption)">
+          + Add option
+        </button>
       </template>
 
       <label class="toggle">
-        <input type="checkbox" :checked="selected.show_as_chip" @change="update(selected.id, { showAsChip: takeCheckboxTap($event.target as HTMLInputElement, selected.show_as_chip) })" />
+        <input
+          type="checkbox"
+          :checked="selected.show_as_chip"
+          @change="
+            update(selected.id, {
+              showAsChip: takeCheckboxTap($event.target as HTMLInputElement, selected.show_as_chip),
+            })
+          "
+        />
         {{ CHIP_TEXT }}
       </label>
       <p class="note">{{ selected.chipNote }}</p>
       <label class="toggle">
-        <input type="checkbox" :checked="selected.inherited" @change="update(selected.id, { inherited: takeCheckboxTap($event.target as HTMLInputElement, selected.inherited) })" />
+        <input
+          type="checkbox"
+          :checked="selected.inherited"
+          @change="
+            update(selected.id, { inherited: takeCheckboxTap($event.target as HTMLInputElement, selected.inherited) })
+          "
+        />
         {{ INHERITED_TEXT }} (a subtask without its own value takes its parent’s)
       </label>
       <label v-if="!selected.problem" class="toggle">
-        <Switch :checked="selected.setWithP" :label="`Set ${selected.name} with P`" @change="run('property.setP', { args: { id: selected.id, on: $event } })" />
+        <Switch
+          :checked="selected.setWithP"
+          :label="`Set ${selected.name} with P`"
+          @change="run('property.setP', { args: { id: selected.id, on: $event } })"
+        />
         <span>{{ SET_WITH_P_TEXT }}</span>
       </label>
 
       <SettingsBox class="foot" title="Delete property">
-        <p v-if="usage">Clears it from {{ plural(usage.tasks, 'task', 'tasks') }}.<template v-if="usage.views.length"> The {{ plural(usage.views.length, 'view that uses', 'views that use') }} it ({{ usage.views.join(', ') }}) will be flagged for repair.</template></p>
-        <template #action><ConfirmButton command="property.delete" label="Delete…" :armed-label="`Delete ${selected.name}`" :subject="selected.id" :args="{ id: selected.id }" /></template>
+        <p v-if="usage">
+          Clears it from {{ plural(usage.tasks, 'task', 'tasks') }}.<template v-if="usage.views.length">
+            The {{ plural(usage.views.length, 'view that uses', 'views that use') }} it ({{ usage.views.join(', ') }})
+            will be flagged for repair.</template
+          >
+        </p>
+        <template #action
+          ><ConfirmButton
+            command="property.delete"
+            label="Delete…"
+            :armed-label="`Delete ${selected.name}`"
+            :subject="selected.id"
+            :args="{ id: selected.id }"
+        /></template>
       </SettingsBox>
     </SettingsPanel>
     <BuiltinFieldPanel
-      v-else-if="builtin" :field="builtin"
-      :inherited="!!builtin.field && (builtinInherited?.[builtin.field] ?? false)" :chip="!!builtin.chip && (builtinChips?.[builtin.chip] ?? false)"
+      v-else-if="builtin"
+      :field="builtin"
+      :inherited="!!builtin.field && (builtinInherited?.[builtin.field] ?? false)"
+      :chip="!!builtin.chip && (builtinChips?.[builtin.chip] ?? false)"
       :chip-note="(builtin.chip && builtinChipNotes?.[builtin.chip]) ?? ''"
     />
     <SettingsPanel v-else class="empty">Choose a property, or create one.</SettingsPanel>
@@ -253,7 +337,8 @@ function onType(e: Event) {
 
 .fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)); /* W3: a field never wider than its column (a type's longest option) */
+  /* W3: a field never wider than its column (a type's longest option) */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 

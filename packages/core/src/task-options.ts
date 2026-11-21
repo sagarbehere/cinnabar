@@ -35,15 +35,42 @@ export interface PropertyRows {
  * Not one per task: a property set on 5,000 tasks was some 15,000 queries, a Clear on 10,000 selected 22,017 (58 s).
  */
 export async function readPropertyRowsTx(
-  tx: Tx, ctx: CoreContext, propertyId: PropId, slots: readonly { taskId: string; options: readonly string[] }[],
+  tx: Tx,
+  ctx: CoreContext,
+  propertyId: PropId,
+  slots: readonly { taskId: string; options: readonly string[] }[],
 ): Promise<PropertyRows> {
   const tasks = [...new Set(slots.map((s) => s.taskId))];
-  const optionRows = await inChunks(tasks, (chunk, marks) => ctx.storage.query<Row>({ sql: `SELECT * FROM task_option WHERE property_id = ? AND task_id IN (${marks})`, params: [propertyId, ...chunk] }));
-  const propRows = await rowsWithIds(ctx, 'task_prop', tasks.map((t) => taskPropId(ctx, t, propertyId)));
+  const optionRows = await inChunks(tasks, (chunk, marks) =>
+    ctx.storage.query<Row>({
+      sql: `SELECT * FROM task_option WHERE property_id = ? AND task_id IN (${marks})`,
+      params: [propertyId, ...chunk],
+    }),
+  );
+  const propRows = await rowsWithIds(
+    ctx,
+    'task_prop',
+    tasks.map((t) => taskPropId(ctx, t, propertyId)),
+  );
   const props = new Map(propRows.map((r) => [String(r.id), r]));
-  tx.readAhead('task_option', [...optionRows.map((r) => String(r.id)), ...slots.flatMap((s) => s.options.map((o) => taskOptionId(ctx, s.taskId, propertyId, o)))], optionRows);
+  tx.readAhead(
+    'task_option',
+    [
+      ...optionRows.map((r) => String(r.id)),
+      ...slots.flatMap((s) => s.options.map((o) => taskOptionId(ctx, s.taskId, propertyId, o))),
+    ],
+    optionRows,
+  );
   tx.readAhead('task_prop', [...props.keys(), ...slots.map((s) => taskPropId(ctx, s.taskId, propertyId))], propRows);
-  return { options: groupBy(optionRows, (r) => String(r.task_id), (r) => r), props, planned: new Map(slots.map((s) => [s.taskId, s.options])) };
+  return {
+    options: groupBy(
+      optionRows,
+      (r) => String(r.task_id),
+      (r) => r,
+    ),
+    props,
+    planned: new Map(slots.map((s) => [s.taskId, s.options])),
+  };
 }
 
 /**
@@ -54,14 +81,25 @@ export async function readPropertyRowsTx(
 async function liveOptions(tx: Tx, ctx: CoreContext, s: Slot): Promise<Set<string>> {
   const stored: readonly Row[] = s.read
     ? (s.read.options.get(s.taskId) ?? [])
-    : await ctx.storage.query<Row>({ sql: 'SELECT id, option_id, isDeleted FROM task_option WHERE task_id = ? AND property_id = ?', params: [s.taskId, s.propertyId] });
+    : await ctx.storage.query<Row>({
+        sql: 'SELECT id, option_id, isDeleted FROM task_option WHERE task_id = ? AND property_id = ?',
+        params: [s.taskId, s.propertyId],
+      });
   const live = new Set<string>();
-  for (const r of stored) if (isLiveRow('task_option', { ...r, ...tx.writtenRow('task_option', String(r.id))?.values })) live.add(String(r.option_id));
+  for (const r of stored)
+    if (isLiveRow('task_option', { ...r, ...tx.writtenRow('task_option', String(r.id))?.values }))
+      live.add(String(r.option_id));
   // Rows this step made for the slot: with the rows read once, only those planned, row by row (not every row written, for every task: B-98)
   const made = s.read
-    ? (s.read.planned.get(s.taskId) ?? []).flatMap((o) => { const w = tx.writtenRow('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o)); return w ? [w] : []; })
-    : [...tx.written('task_option').values()].filter((w) => w.values.task_id === s.taskId && w.values.property_id === s.propertyId);
-  for (const { values, created } of made) if (created && isLiveRow('task_option', values)) live.add(String(values.option_id));
+    ? (s.read.planned.get(s.taskId) ?? []).flatMap((o) => {
+        const w = tx.writtenRow('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o));
+        return w ? [w] : [];
+      })
+    : [...tx.written('task_option').values()].filter(
+        (w) => w.values.task_id === s.taskId && w.values.property_id === s.propertyId,
+      );
+  for (const { values, created } of made)
+    if (created && isLiveRow('task_option', values)) live.add(String(values.option_id));
   return live;
 }
 
@@ -72,7 +110,11 @@ async function liveOptions(tx: Tx, ctx: CoreContext, s: Slot): Promise<Set<strin
  * change) cleared, so it can't come back.
  * Writes only what changes.
  */
-export async function writeOptionRows(tx: Tx, ctx: CoreContext, s: Slot & { options: readonly string[] }): Promise<void> {
+export async function writeOptionRows(
+  tx: Tx,
+  ctx: CoreContext,
+  s: Slot & { options: readonly string[] },
+): Promise<void> {
   await writeRows(tx, ctx, s);
   await clearPropValue(tx, ctx, s);
 }
@@ -89,15 +131,29 @@ export async function clearOptionRows(tx: Tx, ctx: CoreContext, s: Slot): Promis
 async function writeRows(tx: Tx, ctx: CoreContext, s: Slot & { options: readonly string[] }): Promise<void> {
   const next = new Set(s.options);
   const current = await liveOptions(tx, ctx, s);
-  const row = (option: string, lifecycle: Row) => ({ task_id: s.taskId, property_id: s.propertyId, option_id: option, ...lifecycle });
-  for (const o of next) if (!current.has(o)) await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, revived('task_option')));
-  for (const o of current) if (!next.has(o)) await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, deleted('task_option')));
+  const row = (option: string, lifecycle: Row) => ({
+    task_id: s.taskId,
+    property_id: s.propertyId,
+    option_id: option,
+    ...lifecycle,
+  });
+  for (const o of next)
+    if (!current.has(o))
+      await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, revived('task_option')));
+  for (const o of current)
+    if (!next.has(o))
+      await tx.upsert('task_option', taskOptionId(ctx, s.taskId, s.propertyId, o), row(o, deleted('task_option')));
 }
 
 /** Clears the value in the task's `task_prop` row for the property, if it holds one (a select's option, or a value in the wrong form). */
 async function clearPropValue(tx: Tx, ctx: CoreContext, s: Slot): Promise<void> {
   const id = taskPropId(ctx, s.taskId, s.propertyId);
-  const [stored] = s.read ? [s.read.props.get(id) as { value: string | null } | undefined] : await ctx.storage.query<{ value: string | null }>({ sql: 'SELECT value FROM task_prop WHERE id = ?', params: [id] });
+  const [stored] = s.read
+    ? [s.read.props.get(id) as { value: string | null } | undefined]
+    : await ctx.storage.query<{ value: string | null }>({
+        sql: 'SELECT value FROM task_prop WHERE id = ?',
+        params: [id],
+      });
   const written = tx.writtenRow('task_prop', id)?.values;
   const value = written && 'value' in written ? written.value : stored?.value;
   if (value != null) await tx.update('task_prop', id, { value: null });
@@ -109,22 +165,36 @@ async function clearPropValue(tx: Tx, ctx: CoreContext, s: Slot): Promise<void> 
  * narrows the rows by their `task_id` (the caller's SQL condition, such as live tasks only).
  */
 export async function optionLists(
-  ctx: CoreContext, p: { id: PropId; options: readonly { id: string }[] }, o: { where?: string } = {},
+  ctx: CoreContext,
+  p: { id: PropId; options: readonly { id: string }[] },
+  o: { where?: string } = {},
 ): Promise<Map<string, string[]>> {
   const rows = await ctx.storage.query<{ task_id: string; option_id: string }>({
     sql: `SELECT task_id, option_id FROM task_option WHERE property_id = ? AND ${notDeleted()} ${o.where ?? ''} ORDER BY task_id, option_id`,
     params: [p.id],
   });
   const rank = new Map(p.options.map((o, i) => [o.id, i]));
-  const out = groupBy(rows, (r) => r.task_id, (r) => r.option_id);
+  const out = groupBy(
+    rows,
+    (r) => r.task_id,
+    (r) => r.option_id,
+  );
   for (const list of out.values()) list.sort((a, b) => (rank.get(a) ?? rank.size) - (rank.get(b) ?? rank.size));
   return out;
 }
 
 /** [PROP-12] Deletes every row of the property's values, as deleting the property does. */
 export async function deleteOptionRows(tx: Tx, ctx: CoreContext, propertyId: PropId): Promise<void> {
-  const rows = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task_option WHERE property_id = ? AND ${notDeleted()} ORDER BY id`, params: [propertyId] });
-  await readAheadTx(tx, ctx, 'task_option', rows.map((r) => r.id)); // B-86
+  const rows = await ctx.storage.query<{ id: string }>({
+    sql: `SELECT id FROM task_option WHERE property_id = ? AND ${notDeleted()} ORDER BY id`,
+    params: [propertyId],
+  });
+  await readAheadTx(
+    tx,
+    ctx,
+    'task_option',
+    rows.map((r) => r.id),
+  ); // B-86
   for (const r of rows) await tx.update('task_option', r.id, deleted('task_option'));
 }
 

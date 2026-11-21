@@ -4,7 +4,11 @@ import type { JSHandle, Page } from '@playwright/test';
 import type { DevHooks } from '../../../apps/app/src/dev';
 
 /** Runs `fn` in the page on its dev hooks, with `arg` (serialisable), and returns what it returns. */
-export async function withHooks<R, A = undefined>(page: Page, fn: (hooks: DevHooks, arg: A) => R | Promise<R>, arg?: A): Promise<R> {
+export async function withHooks<R, A = undefined>(
+  page: Page,
+  fn: (hooks: DevHooks, arg: A) => R | Promise<R>,
+  arg?: A,
+): Promise<R> {
   const handle = (await page.evaluateHandle(() => window)) as unknown as JSHandle<DevHooks>;
   try {
     // Playwright passes the argument as `Unboxed<A>`, which is `A` for the plain values these helpers send (no handles);

@@ -9,8 +9,11 @@ describe('a toast’s words', () => {
     await seedFixture(t.storage); // Priority, Estimate (a duration), Urgent (a yes/no), …
     const schema = await t.schema();
     const words = toastWordsFor(t.ctx.clock, schema);
-    expect([words.valueText('priority', optionId(schema, 'priority', 'P1')), words.valueText('estimate', 90), words.valueText('urgent', true)])
-      .toEqual(['P1', '1h 30m', 'yes']);
+    expect([
+      words.valueText('priority', optionId(schema, 'priority', 'P1')),
+      words.valueText('estimate', 90),
+      words.valueText('urgent', true),
+    ]).toEqual(['P1', '1h 30m', 'yes']);
     expect([words.valueText('someday', true), words.valueText('inbox', false)]).toEqual(['yes', 'no']); // a built-in too (views.md: someday → yes)
     expect(words.valueText('gone', 1)).toBeUndefined();
     expect(toastWordsFor(t.ctx.clock, null).valueText('someday', false)).toBe('no'); // before the first load

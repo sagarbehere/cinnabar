@@ -28,7 +28,13 @@ describe('temporary folders (ADR 163)', () => {
     expect(runFolderPid('cinnabar-run-4242-AbC123')).toBe(4242);
     expect(runFolderPid('cinnabar-tier-lock-AbC123')).toBeNull();
     expect(runFolderPid('playwright_chromiumdev_profile-x')).toBeNull();
-    const folders = ['cinnabar-run-1-a', 'cinnabar-run-2-b', `cinnabar-run-${process.pid}-c`, 'cinnabar-probe-d', 'other'];
+    const folders = [
+      'cinnabar-run-1-a',
+      'cinnabar-run-2-b',
+      `cinnabar-run-${process.pid}-c`,
+      'cinnabar-probe-d',
+      'other',
+    ];
     expect(deadRunFolders(folders, (pid) => pid === 2)).toEqual(['cinnabar-run-1-a']);
     expect(isRunning(process.pid)).toBe(true);
     expect(isRunning(exitedPid())).toBe(false);
@@ -53,7 +59,9 @@ describe('temporary folders (ADR 163)', () => {
     mkdirSync(join(dir, 'playwright_chromiumdev_profile-x'));
     writeFileSync(join(dir, 'stray.txt'), 'x');
     for (const cache of ['tsx-501', 'node-compile-cache']) mkdirSync(join(dir, cache)); // tools' caches: not debris
-    expect(finish).toThrow(/left 2 in its temporary folder \(ADR 163\), removed now: playwright_chromiumdev_profile-x, stray\.txt$/);
+    expect(finish).toThrow(
+      /left 2 in its temporary folder \(ADR 163\), removed now: playwright_chromiumdev_profile-x, stray\.txt$/,
+    );
     expect(existsSync(dir)).toBe(false);
   });
 

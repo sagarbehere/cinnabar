@@ -98,7 +98,8 @@ describe('checkDiff', () => {
   });
 
   it('counts as a changed test only one whose spec IDs count: not a script’s test, not an end-to-end helper (R-167)', () => {
-    const warns = (other: string) => checkDiff(['docs/spec/views.md', other], '', false).warnings.includes('docs/spec changed but no test changed');
+    const warns = (other: string) =>
+      checkDiff(['docs/spec/views.md', other], '', false).warnings.includes('docs/spec changed but no test changed');
     expect(warns('scripts/arch/arch.test.ts')).toBe(true);
     expect(warns('tests/e2e/support/keys.ts')).toBe(true);
     expect(warns('packages/core/src/views.test.ts')).toBe(false);
@@ -130,7 +131,11 @@ describe('checkDiff', () => {
   });
 
   it('passes when spec, tests and code change together', () => {
-    const r = checkDiff(['docs/spec/views.md', 'packages/core/src/drop.ts', 'packages/core/src/drop.test.ts'], '', true);
+    const r = checkDiff(
+      ['docs/spec/views.md', 'packages/core/src/drop.ts', 'packages/core/src/drop.test.ts'],
+      '',
+      true,
+    );
     expect(r).toEqual({ errors: [], warnings: [], info: [] });
   });
 });
@@ -147,7 +152,15 @@ describe('checkCommits (CI, Q21: each commit by its own message)', () => {
   });
 
   it('a push whose commits each keep the rule passes', () => {
-    expect(checkCommits([{ sha: 'c1', changed: ['docs/spec/views.md', 'packages/core/src/x.ts', 'packages/core/src/x.test.ts'], message: 'feat' }]).errors).toEqual([]);
+    expect(
+      checkCommits([
+        {
+          sha: 'c1',
+          changed: ['docs/spec/views.md', 'packages/core/src/x.ts', 'packages/core/src/x.test.ts'],
+          message: 'feat',
+        },
+      ]).errors,
+    ).toEqual([]);
   });
 });
 
@@ -158,7 +171,9 @@ describe('which change spec:check judges (R-165)', () => {
     expect(diffMode(['x'], { CI: '1' })).toEqual({ kind: 'commits', base: 'HEAD~1' });
     expect(diffMode(['x'], { CI: '1', SPEC_CHECK_BASE: 'abc123' })).toEqual({ kind: 'commits', base: 'abc123' });
     expect(diffMode(['x'], { CI: '1', SPEC_CHECK_BASE: '' })).toEqual({ kind: 'commits', base: 'HEAD~1' });
-    expect(diffMode(['x'], { CI: '1', SPEC_CHECK_BASE: '0000000000000000000000000000000000000000' })).toEqual({ kind: 'none' }); // a new branch's push
+    expect(diffMode(['x'], { CI: '1', SPEC_CHECK_BASE: '0000000000000000000000000000000000000000' })).toEqual({
+      kind: 'none',
+    }); // a new branch's push
     expect(diffMode(['x', '--staged'], {})).toEqual({ kind: 'staged' });
     expect(diffMode(['x'], {})).toEqual({ kind: 'working' });
   });

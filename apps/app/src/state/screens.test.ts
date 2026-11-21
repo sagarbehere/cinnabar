@@ -20,8 +20,15 @@ describe('the screens in the list’s place (ADR 112)', () => {
     expect([store.state.detailOpen, store.state.entry === null]).toEqual([true, false]);
 
     await store.run('trash.open');
-    expect([store.state.screen, store.state.detailOpen, store.state.entry, store.state.trash.selected]).toEqual(['trash', false, null, null]);
-    expect(store.trashRows.value).toEqual([{ id: expect.any(String), title: 'Plan trip', subtasks: 0, when: 'Today 09:00' }]);
+    expect([store.state.screen, store.state.detailOpen, store.state.entry, store.state.trash.selected]).toEqual([
+      'trash',
+      false,
+      null,
+      null,
+    ]);
+    expect(store.trashRows.value).toEqual([
+      { id: expect.any(String), title: 'Plan trip', subtasks: 0, when: 'Today 09:00' },
+    ]);
     expect(faults).toEqual([]);
   });
 
@@ -68,7 +75,13 @@ describe('every screen ends what belongs to the list (Q49, ADR 127, R-77)', () =
       await store.run('task.setTags', undefined, store.on([ids[0]!])); // a picker
       Object.assign(store.state, { editingId: ids[0], detailOpen: true, helpPane: 'syntax' as const });
     };
-    const listOpen = () => ({ entry: store.state.entry, editingId: store.state.editingId, detailOpen: store.state.detailOpen, helpPane: store.state.helpPane, picker: store.state.picker });
+    const listOpen = () => ({
+      entry: store.state.entry,
+      editingId: store.state.editingId,
+      detailOpen: store.state.detailOpen,
+      helpPane: store.state.helpPane,
+      picker: store.state.picker,
+    });
     const opens: [string, () => Promise<unknown>][] = [
       ['settings', () => store.openSettings('general')],
       ['help', async () => store.openHelp()],
@@ -82,7 +95,13 @@ describe('every screen ends what belongs to the list (Q49, ADR 127, R-77)', () =
       await open();
       await store.idle();
       expect(store.state.screen, screen).toBe(screen);
-      expect(listOpen(), screen).toEqual({ entry: null, editingId: null, detailOpen: false, helpPane: null, picker: null });
+      expect(listOpen(), screen).toEqual({
+        entry: null,
+        editingId: null,
+        detailOpen: false,
+        helpPane: null,
+        picker: null,
+      });
       await store.closeScreen();
       await store.idle();
     }
@@ -96,7 +115,11 @@ describe('back from a screen (ADR 127, R-77)', () => {
     await store.openSettings('views');
     await store.runControl('view.edit', { view: store.state.views[1]!.id }); // Edit view… on a view that isn't open: it opens first ([UI-58])
     await store.idle();
-    expect([store.state.screen, store.state.viewId, store.state.editor?.viewId]).toEqual(['editor', store.state.views[1]!.id, store.state.views[1]!.id]);
+    expect([store.state.screen, store.state.viewId, store.state.editor?.viewId]).toEqual([
+      'editor',
+      store.state.views[1]!.id,
+      store.state.views[1]!.id,
+    ]);
     await store.closeScreen();
     expect([store.state.screen, store.state.settings.section]).toEqual(['settings', 'views']);
     const ids = [await core.task({ title: 'Old plan', inbox: true })];

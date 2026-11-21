@@ -16,7 +16,10 @@ const all = [
 <template>
   <Story title="Chip" group="rows">
     <Variant title="all kinds">
-      <ThemePair><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><Chip v-for="(c, i) in all" :key="i" :chip="c" /></div></ThemePair>
+      <ThemePair
+        ><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <Chip v-for="(c, i) in all" :key="i" :chip="c" /></div
+      ></ThemePair>
     </Variant>
   </Story>
 </template>

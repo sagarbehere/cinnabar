@@ -116,14 +116,26 @@ describe('[CMD-61] a repeating task completed is held', () => {
   it('[CMD-61] [TREE-06] review F1 of d32a9c0: in a grouped view sorted by a field, a held row in another group takes no value-only drop', async () => {
     const { store, core, ids } = await todayWith(['Water plants', 'Call mum'], 1);
     const [water, mum] = ids as [string, string];
-    await store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
+    await store.run('property.create', {
+      key: 'priority',
+      name: 'Priority',
+      type: 'select',
+      options: [{ label: 'P1' }, { label: 'P2' }],
+    });
     const priority = (await core.schema()).properties.find((p) => p.key === 'priority')!;
     const [p1, p2] = priority.options!.map((o) => o.id) as [string, string];
     await store.run('task.setProperty', { id: priority.id, value: p1 }, store.on([water]));
     await store.run('task.setProperty', { id: priority.id, value: p2 }, store.on([mum]));
     const open = parseFilter('open', (await core.schema()).filter); // so a completion leaves, and is held
     if (!open.ok) throw new Error(open.error.message);
-    await store.run('view.save', { view: { name: 'By priority', filter: open.filter, group_by: { by: 'field', field: priority.key }, sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } } });
+    await store.run('view.save', {
+      view: {
+        name: 'By priority',
+        filter: open.filter,
+        group_by: { by: 'field', field: priority.key },
+        sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] },
+      },
+    });
     await store.openFromSidebar(store.state.views.find((v) => v.name === 'By priority')!.id);
     await store.idle();
     await store.rowsInView(ids);

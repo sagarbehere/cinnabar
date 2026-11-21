@@ -1,16 +1,35 @@
 // The pickers (ADR 112): what each one lists, loaded when it opens and by the refresh while it is
 // open (R-11), and what a pick runs: the command its kind names, on the target it was opened for (ADR 055, ADR 064).
-import { DATE_FIELD_COMMANDS, dateEditValue, findProperty, moveToTargets, paletteTasks, parseValue, selectionSummary, type PropertyDef, type Schema } from '@cinnabar/core';
+import {
+  DATE_FIELD_COMMANDS,
+  dateEditValue,
+  findProperty,
+  moveToTargets,
+  paletteTasks,
+  parseValue,
+  selectionSummary,
+  type PropertyDef,
+  type Schema,
+} from '@cinnabar/core';
 import { isDateField, type DateField, type PropId } from '@cinnabar/filter';
 import type { PickValue } from '@cinnabar/ui/logic';
 import { markRaw } from 'vue';
 import type { Target } from '../target';
 import type { PickerKind } from './app-state';
-import { isDatePicker, pickerProps, propertyValueState, timeBoxAtOpening, type DatePick, type ListPicker, type OpenPicker, type PickerDeps, type PickOf } from './picker-props';
+import {
+  isDatePicker,
+  pickerProps,
+  propertyValueState,
+  timeBoxAtOpening,
+  type DatePick,
+  type ListPicker,
+  type OpenPicker,
+  type PickerDeps,
+  type PickOf,
+} from './picker-props';
 import { createRepeatBuilder } from './repeat-builder';
 import { loadRepeatSubjects, pickRepeat } from './repeat-picker';
 import { summaryFor } from './selection';
-
 
 /** [UI-47] [CMD-21] What a date picked runs with: a clear, a date with its time only if one was typed or changed (Q-N, [CMD-57]), or a time (or none) alone ([DATA-47]). */
 function datePickArgs(pick: DatePick): { date: string | null; time?: string | null } | { time: string | null } {
@@ -35,7 +54,8 @@ function palettePick(d: PickerDeps, pick: PickOf['palette'], target: Target) {
  * command opened it (`P`'s too: its property, or its key, could change while the picker is open; ADR 138, ADR 125).
  */
 async function pickPropertyValue(d: PickerDeps, p: OpenPicker, prop: PropertyDef, pick: PickOf['property-value']) {
-  if (pick.kind === 'option' && prop.type === 'multi_select') return d.run('task.setProperty', { id: prop.id, toggle: pick.id }, p.target); // [CMD-25]
+  if (pick.kind === 'option' && prop.type === 'multi_select')
+    return d.run('task.setProperty', { id: prop.id, toggle: pick.id }, p.target); // [CMD-25]
   const next = valueOf(prop, pick);
   if (next === undefined) return;
   if (prop.type !== 'multi_select') d.state.picker = null; // a multi-select's picker stays open, its Clear too
@@ -65,7 +85,8 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
       return d.enqueue(() => palettePick(d, pick, p.target), `Palette ${pick.kind}`);
     },
     // arch-exception(command-wrapper-action): a picker's handler (what its pick runs), not a store action a control could run itself
-    tags: (p, pick) => d.run('task.setTags', pick.kind === 'tag' ? { toggle: pick.tag } : { add: [...pick.tags] }, p.target), // [CMD-25] [CMD-34] for one task or several
+    tags: (p, pick) =>
+      d.run('task.setTags', pick.kind === 'tag' ? { toggle: pick.tag } : { add: [...pick.tags] }, p.target), // [CMD-25] [CMD-34] for one task or several
     property: (p, pick, s) => {
       state.picker = propertyValueState(d, p.target, findProperty(s, pick.id, { flagged: false, hidden: false }), s); // as the schema shows it now
     },
@@ -73,15 +94,28 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
       const prop = p.property && findProperty(s, p.property, { flagged: false, hidden: false });
       return prop ? pickPropertyValue(d, p, prop, pick) : undefined;
     },
-    'pin-group': (p, pick) => closing(() => (pick.kind === 'new-group' ? pinInNewGroup(d, p, pick.name) : d.run('task.pinAsView', { groupId: pick.id }, p.target))),
-    move: (p, to) => closing(() => d.run('task.moveTo', to.kind === 'view' ? { view: to.id } : to.kind === 'top' ? { task: null } : { task: to.id }, p.target)),
+    'pin-group': (p, pick) =>
+      closing(() =>
+        pick.kind === 'new-group'
+          ? pinInNewGroup(d, p, pick.name)
+          : d.run('task.pinAsView', { groupId: pick.id }, p.target),
+      ),
+    move: (p, to) =>
+      closing(() =>
+        d.run(
+          'task.moveTo',
+          to.kind === 'view' ? { view: to.id } : to.kind === 'top' ? { task: null } : { task: to.id },
+          p.target,
+        ),
+      ),
     'show-tag': (p, pick) => closing(() => d.run('tag.show', { tag: pick.tag }, p.target)), // [CMD-35]
     theme: (p, pick) => closing(() => d.run('settings.setTheme', { theme: pick.theme }, p.target)), // [CMD-49]
     'group-by': (p, pick) => closing(() => d.run('view.groupBy', { group_by: pick.group_by }, p.target)), // [UI-04] point 11
     repeat: (p, pick) => pickRepeat(d, p.target, pick, custom), // [CMD-58]
   };
   /** [UI-47] A date picked or cleared, on the field the picker sets. */
-  const datePick = (field: DateField, p: OpenPicker, pick: DatePick) => closing(() => d.run(DATE_FIELD_COMMANDS[field].command, datePickArgs(pick), p.target));
+  const datePick = (field: DateField, p: OpenPicker, pick: DatePick) =>
+    closing(() => d.run(DATE_FIELD_COMMANDS[field].command, datePickArgs(pick), p.target));
   const closing = (run: () => unknown) => {
     state.picker = null;
     return run();
@@ -96,11 +130,16 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
  */
 function valueOf(prop: PropertyDef, pick: PickOf['property-value']): unknown {
   switch (pick.kind) {
-    case 'clear': return null;
-    case 'option': return pick.id;
-    case 'date': return pick.time === undefined ? pick.date : dateEditValue({ date: pick.date, time: pick.time });
-    case 'time': return dateEditValue({ time: pick.time });
-    case 'set': return parseValue(prop, pick.text);
+    case 'clear':
+      return null;
+    case 'option':
+      return pick.id;
+    case 'date':
+      return pick.time === undefined ? pick.date : dateEditValue({ date: pick.date, time: pick.time });
+    case 'time':
+      return dateEditValue({ time: pick.time });
+    case 'set':
+      return parseValue(prop, pick.text);
   }
 }
 
@@ -116,8 +155,7 @@ function pickerLoads(d: PickerDeps) {
       const { tasks, views } = await moveToTargets(d.context(target));
       state.pickerTasks = markRaw(tasks);
       state.pickerViews = markRaw(views);
-    }
-    else if (kind === 'tags' || kind === 'property-value') await loadEvery(target);
+    } else if (kind === 'tags' || kind === 'property-value') await loadEvery(target);
     else if (kind === 'repeat' && d.schema.value) await loadRepeatSubjects(d, target, d.schema.value); // [UI-102]
   }
   /**
@@ -127,7 +165,10 @@ function pickerLoads(d: PickerDeps) {
    */
   async function loadEvery(target: Target) {
     const s = d.schema.value;
-    if (s) state.pickerEvery = markRaw((summaryFor(state, target.selection) ?? (await selectionSummary(d.core, s, target.selection))).every);
+    if (s)
+      state.pickerEvery = markRaw(
+        (summaryFor(state, target.selection) ?? (await selectionSummary(d.core, s, target.selection))).every,
+      );
   }
 
   return loadPickerLists;
@@ -153,7 +194,12 @@ export function createPickers(d: PickerDeps) {
       picker = { kind, target, timeBox: timeBoxAtOpening(d, kind, target.selection, s) };
     } else if (kind === 'property-value') {
       if (!s) throw new Error('A property’s picker was opened before the first refresh.'); // a date property's box is read now, as a date's
-      picker = propertyValueState(d, target, how.property === undefined ? undefined : findProperty(s, how.property, { flagged: false, hidden: false }), s);
+      picker = propertyValueState(
+        d,
+        target,
+        how.property === undefined ? undefined : findProperty(s, how.property, { flagged: false, hidden: false }),
+        s,
+      );
     } else picker = { kind, target };
     state.pickerTasks = [];
     state.pickerViews = [];
@@ -184,7 +230,9 @@ export function createPickers(d: PickerDeps) {
 
   /** A command's picker, whose kind names what its pick runs (ADR 064); a property's id goes straight to its values. */
   function openFor(kind: PickerKind, target: Target, property?: PropId) {
-    return kind === 'property' && property ? openPicker('property-value', target, { property }) : openPicker(kind, target);
+    return kind === 'property' && property
+      ? openPicker('property-value', target, { property })
+      : openPicker(kind, target);
   }
 
   d.onRefresh(async () => {

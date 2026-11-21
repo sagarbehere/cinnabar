@@ -30,7 +30,14 @@ onMounted(() => props.focusKey > 0 && focus());
 watch(() => props.focusKey, focus);
 
 // [UI-59] Its field's keys (ADR 102, `QUICK_FILTER_KEYS`): Esc closes it, ↓ goes down to the list.
-useFieldKeys('field', () => field.value, bindKeys(QUICK_FILTER_KEYS, { close: () => () => emit('close'), down: () => () => (emit('down'), run('selection.down', {})) }));
+useFieldKeys(
+  'field',
+  () => field.value,
+  bindKeys(QUICK_FILTER_KEYS, {
+    close: () => () => emit('close'),
+    down: () => () => (emit('down'), run('selection.down', {})),
+  }),
+);
 const hint = useKeyHint(); // [UI-61]
 </script>
 
@@ -51,8 +58,18 @@ const hint = useKeyHint(); // [UI-61]
       <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
       <CommandButton v-if="why" command="help.filterSyntax" class="text-button save">Syntax</CommandButton>
       <span class="count">{{ count }}</span>
-      <CommandButton v-slot="{ label }" command="view.saveQuickFilter" class="text-button save" :disabled="!canSave">{{ label }}</CommandButton>
-      <button type="button" class="close bare-button press-box" aria-label="Close quick filter" :title="hint('Close', QUICK_FILTER_KEYS.close)" @click="emit('close')"><Icon name="close" :size="15" /></button>
+      <CommandButton v-slot="{ label }" command="view.saveQuickFilter" class="text-button save" :disabled="!canSave">{{
+        label
+      }}</CommandButton>
+      <button
+        type="button"
+        class="close bare-button press-box"
+        aria-label="Close quick filter"
+        :title="hint('Close', QUICK_FILTER_KEYS.close)"
+        @click="emit('close')"
+      >
+        <Icon name="close" :size="15" />
+      </button>
     </div>
     <p v-if="note && why" class="why-text">{{ why }}</p>
   </div>

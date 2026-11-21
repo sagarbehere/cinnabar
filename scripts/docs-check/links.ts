@@ -15,20 +15,31 @@ export interface AdrDoc {
 
 /** The ADR numbers a header line of this kind names, but its own; none for a line that starts with "none". */
 function headerAdrs(text: string, kind: 'Amends' | 'Supersedes', own: string): string[] {
-  const lines = [...text.matchAll(new RegExp(`^- ${kind}: (.*)$`, 'gm'))].map((m) => m[1] as string).filter((l) => !/^none\b/i.test(l));
-  return [...new Set(lines.flatMap((l) => [...l.matchAll(/\bADR (\d{3})\b/g)].map((n) => n[1] as string)))].filter((n) => n !== own);
+  const lines = [...text.matchAll(new RegExp(`^- ${kind}: (.*)$`, 'gm'))]
+    .map((m) => m[1] as string)
+    .filter((l) => !/^none\b/i.test(l));
+  return [...new Set(lines.flatMap((l) => [...l.matchAll(/\bADR (\d{3})\b/g)].map((n) => n[1] as string)))].filter(
+    (n) => n !== own,
+  );
 }
 
 /** An ADR's file read for docs:check (`number` from its file name, `NNN-…`). */
 export function readAdr(number: string, text: string): AdrDoc {
   const status = /^- Status: (.*)$/m.exec(text)?.[1] ?? '';
-  return { number, status, amends: headerAdrs(text, 'Amends', number), supersedes: headerAdrs(text, 'Supersedes', number), text };
+  return {
+    number,
+    status,
+    amends: headerAdrs(text, 'Amends', number),
+    supersedes: headerAdrs(text, 'Supersedes', number),
+    text,
+  };
 }
 
 /** The Status column of the index's row for each ADR (docs/adr/README.md), by number. */
 export function indexStatuses(readme: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const m of readme.matchAll(/^\| \[(\d{3})\]\([^)]*\) \|.*\| ([^|]*) \|\s*$/gm)) out.set(m[1] as string, m[2] as string);
+  for (const m of readme.matchAll(/^\| \[(\d{3})\]\([^)]*\) \|.*\| ([^|]*) \|\s*$/gm))
+    out.set(m[1] as string, m[2] as string);
   return out;
 }
 
@@ -40,7 +51,10 @@ export function backLinkProblems(adrs: readonly AdrDoc[], index: ReadonlyMap<str
   const byNumber = new Map(adrs.map((a) => [a.number, a]));
   const problems: string[] = [];
   for (const a of adrs) {
-    for (const [n, superseding] of [...a.amends.map((x) => [x, false] as const), ...a.supersedes.map((x) => [x, true] as const)]) {
+    for (const [n, superseding] of [
+      ...a.amends.map((x) => [x, false] as const),
+      ...a.supersedes.map((x) => [x, true] as const),
+    ]) {
       const changed = byNumber.get(n);
       if (!changed) {
         problems.push(`ADR ${a.number} names ADR ${n} in its header, which doesn't exist`);
@@ -49,8 +63,10 @@ export function backLinkProblems(adrs: readonly AdrDoc[], index: ReadonlyMap<str
       const how = superseding ? 'supersedes' : 'changes';
       // A superseded ADR says so (review F3 of `b17f0d9`); an amendment may be worded as the writer likes.
       const linked = (text: string) => names(text, a.number) && (!superseding || /supersed/i.test(text));
-      if (!linked(changed.status)) problems.push(`ADR ${n}'s Status line doesn't name ADR ${a.number}, which ${how} it`);
-      if (!linked(index.get(n) ?? '')) problems.push(`the index's row for ADR ${n} doesn't name ADR ${a.number}, which ${how} it`);
+      if (!linked(changed.status))
+        problems.push(`ADR ${n}'s Status line doesn't name ADR ${a.number}, which ${how} it`);
+      if (!linked(index.get(n) ?? ''))
+        problems.push(`the index's row for ADR ${n} doesn't name ADR ${a.number}, which ${how} it`);
     }
   }
   return problems;
@@ -67,16 +83,25 @@ export function decisionProblems(adrs: readonly AdrDoc[]): string[] {
   return adrs.flatMap((a) =>
     amendedDecisions(a.text)
       .filter(({ adr, decision }) => byNumber.has(adr) && !hasDecision(byNumber.get(adr) as string, decision))
-      .map(({ adr, decision }) => `ADR ${a.number} names ADR ${adr} decision ${decision}, which ADR ${adr} doesn't have`));
+      .map(
+        ({ adr, decision }) => `ADR ${a.number} names ADR ${adr} decision ${decision}, which ADR ${adr} doesn't have`,
+      ),
+  );
 }
 
 /** Each (ADR, decision) an ADR's `Amends:` lines name. */
 function amendedDecisions(text: string): { adr: string; decision: string }[] {
-  const clauses = (text.match(/^- Amends: .*$/gm) ?? []).flatMap((line) => line.split(/(?=\bADR \d{3}\b)/)).map(clauseEnd);
+  const clauses = (text.match(/^- Amends: .*$/gm) ?? [])
+    .flatMap((line) => line.split(/(?=\bADR \d{3}\b)/))
+    .map(clauseEnd);
   return clauses.flatMap((clause) => {
     const adr = /^ADR (\d{3})/.exec(clause)?.[1];
     if (!adr) return [];
-    const lists = [...clause.matchAll(/(?<!replaced by )decisions? (\d+(?:\s*[–-]\s*\d+)?(?:\s*(?:,|and)\s*\d+(?:\s*[–-]\s*\d+)?)*)/g)];
+    const lists = [
+      ...clause.matchAll(
+        /(?<!replaced by )decisions? (\d+(?:\s*[–-]\s*\d+)?(?:\s*(?:,|and)\s*\d+(?:\s*[–-]\s*\d+)?)*)/g,
+      ),
+    ];
     return lists.flatMap((m) => decisionNumbers(m[1] as string)).map((decision) => ({ adr, decision }));
   });
 }
@@ -131,16 +156,30 @@ export function repoPaths(text: string): string[] {
  * documents checked whole (`wholeDocs`: the rest of the reading set, the reference documents (the owner map outside its rows), `docs/backlog.md`; ADR 134), which now
  * describe what the superseded process ADRs did, so their paths stay checked (review F5 of `c72d86a`).
  */
-export function checkedText(architecture: string, adrs: readonly AdrDoc[], whole: readonly { source: string; text: string }[] = []): { source: string; text: string }[] {
+export function checkedText(
+  architecture: string,
+  adrs: readonly AdrDoc[],
+  whole: readonly { source: string; text: string }[] = [],
+): { source: string; text: string }[] {
   // Accepted, however it is written ("**accepted (by owner …)**", "the guard is accepted"), and not superseded (review F1 of `b17f0d9`).
   const live = (status: string) => /\baccepted\b/i.test(status) && !/superseded by/i.test(status);
   const where = adrs
     .filter((a) => live(a.status))
-    .map((a) => ({ source: `ADR ${a.number}`, text: /## Where this lives\n([\s\S]*?)(?=\n## |$)/.exec(a.text)?.[1] ?? '' }));
+    .map((a) => ({
+      source: `ADR ${a.number}`,
+      text: /## Where this lives\n([\s\S]*?)(?=\n## |$)/.exec(a.text)?.[1] ?? '',
+    }));
   return [{ source: 'docs/architecture.md', text: architecture }, ...where, ...whole];
 }
 
 /** Every checked path that doesn't exist (`exists` asks the file system). */
-export function pathProblems(texts: readonly { source: string; text: string }[], exists: (path: string) => boolean): string[] {
-  return texts.flatMap(({ source, text }) => repoPaths(text).filter((p) => !exists(p)).map((p) => `${source} names \`${p}\`, which doesn't exist`));
+export function pathProblems(
+  texts: readonly { source: string; text: string }[],
+  exists: (path: string) => boolean,
+): string[] {
+  return texts.flatMap(({ source, text }) =>
+    repoPaths(text)
+      .filter((p) => !exists(p))
+      .map((p) => `${source} names \`${p}\`, which doesn't exist`),
+  );
 }

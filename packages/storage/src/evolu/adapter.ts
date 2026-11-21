@@ -28,7 +28,9 @@ export function toEvoluQuery(q: SqlQuery) {
     // arch-exception(hand-written-plural): a developer's error in storage, which can't import core's plural().
     throw new Error(`Query has ${parts.length - 1} placeholders but ${q.params.length} values.`);
   }
-  const pieces = parts.flatMap((part, i) => (i < q.params.length ? [kyselySql.raw(part), kyselySql.val(q.params[i])] : [kyselySql.raw(part)]));
+  const pieces = parts.flatMap((part, i) =>
+    i < q.params.length ? [kyselySql.raw(part), kyselySql.val(q.params[i])] : [kyselySql.raw(part)],
+  );
   // Kysely doesn't parenthesize a raw subquery, so wrap it.
   const body = kyselySql.join([kyselySql.raw('('), ...pieces, kyselySql.raw(')')], kyselySql.raw(''));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the subquery's columns are only known at run time
@@ -68,16 +70,19 @@ function pendingWrites(health: WriteHealth, barrier: () => Promise<unknown>) {
   const rejectAll = (of: Iterable<(error: StorageWriteError) => void>, cause: unknown) => {
     for (const reject of of) if (waiting.delete(reject)) reject(new StorageWriteError(cause));
   };
-  const stops = [health.errors.subscribe(() => {
-    const error = health.errors.get();
-    if (!error || waiting.size === 0) return;
-    const before = [...waiting];
-    const settled = () => rejectAll(before, health.errors.get() ?? error); // the latest: the write's own, if it came since
-    barrier().then(settled, settled);
-  }), health.refusal.subscribe(() => {
-    const refused = health.refusal.get();
-    if (refused) rejectAll([...waiting], refused);
-  })];
+  const stops = [
+    health.errors.subscribe(() => {
+      const error = health.errors.get();
+      if (!error || waiting.size === 0) return;
+      const before = [...waiting];
+      const settled = () => rejectAll(before, health.errors.get() ?? error); // the latest: the write's own, if it came since
+      barrier().then(settled, settled);
+    }),
+    health.refusal.subscribe(() => {
+      const refused = health.refusal.get();
+      if (refused) rejectAll([...waiting], refused);
+    }),
+  ];
   /** A write's promise: `issue` gets the callback that resolves it; it is rejected as above. */
   const written = <T>(issue: (done: (value: T) => void) => void): Promise<T> =>
     new Promise<T>((resolve, reject) => {
@@ -102,7 +107,12 @@ function pendingWrites(health: WriteHealth, barrier: () => Promise<unknown>) {
  * (loaded here, before any later write is answered) are the baseline; rows that can't be read are taken as a
  * change, so what follows reports the error. Returns how to stop.
  */
-function watchRows(evolu: EvoluInstance<EvoluSchema>, query: ReturnType<typeof toEvoluQuery>, seen: (rows: readonly Row[]) => unknown, listener: () => void): () => void {
+function watchRows(
+  evolu: EvoluInstance<EvoluSchema>,
+  query: ReturnType<typeof toEvoluQuery>,
+  seen: (rows: readonly Row[]) => unknown,
+  listener: () => void,
+): () => void {
   const unread = Symbol('unread');
   let last: unknown = unread;
   const unsubscribe = evolu.subscribeQuery(query)(() => {
@@ -112,7 +122,10 @@ function watchRows(evolu: EvoluInstance<EvoluSchema>, query: ReturnType<typeof t
     last = now;
     if (!first) listener();
   });
-  evolu.loadQuery(query).then((rows) => void (last === unread && (last = seen(rows as unknown as readonly Row[]))), () => listener());
+  evolu.loadQuery(query).then(
+    (rows) => void (last === unread && (last = seen(rows as unknown as readonly Row[]))),
+    () => listener(),
+  );
   return unsubscribe;
 }
 
@@ -120,7 +133,11 @@ function watchRows(evolu: EvoluInstance<EvoluSchema>, query: ReturnType<typeof t
  * The storage on `evolu`: its adapter, and what this device keeps (`localState`), whose writes and read-change-writes
  * take `locks`' lock named for the database (ADR 167, R-304), which every window of it on the device shares.
  */
-export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: WriteHealth, locks: Pick<Evolu.LockManagerDep['lockManager'], 'request'>): EvoluStorageMade {
+export function createEvoluStorage(
+  evolu: EvoluInstance<EvoluSchema>,
+  health: WriteHealth,
+  locks: Pick<Evolu.LockManagerDep['lockManager'], 'request'>,
+): EvoluStorageMade {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- values are validated by core before they get here
   const e = evolu as any;
   // A read through the same queue as the writes, answered after every write issued before it; a query of its own
@@ -128,7 +145,8 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
   let barriers = 0;
   const barrier = () => evolu.loadQuery(toEvoluQuery({ sql: 'SELECT ? AS n', params: [++barriers] }));
   const { written, stopListening } = pendingWrites(health, barrier);
-  const query = async <R extends Row>(q: SqlQuery): Promise<R[]> => [...(await evolu.loadQuery(toEvoluQuery(q)))] as unknown as R[];
+  const query = async <R extends Row>(q: SqlQuery): Promise<R[]> =>
+    [...(await evolu.loadQuery(toEvoluQuery(q)))] as unknown as R[];
 
   const adapter: StorageAdapter = {
     createId: () => Evolu.createId({ randomBytes }),
@@ -160,11 +178,20 @@ export function createEvoluStorage(evolu: EvoluInstance<EvoluSchema>, health: Wr
   let reads = 0;
   const localState: LocalState = {
     get: async (key) => {
-      const [row] = await query<{ value: string | null }>({ sql: 'SELECT value FROM _ui WHERE id = ? AND isDeleted IS NOT 1 AND ? > 0', params: [Evolu.createIdFromString(`ui:${key}`), ++reads] });
+      const [row] = await query<{ value: string | null }>({
+        sql: 'SELECT value FROM _ui WHERE id = ? AND isDeleted IS NOT 1 AND ? > 0',
+        params: [Evolu.createIdFromString(`ui:${key}`), ++reads],
+      });
       return row?.value == null ? undefined : (JSON.parse(row.value) as unknown);
     },
     set: (key, value) =>
-      written<void>((done) => e.upsert('_ui', { id: Evolu.createIdFromString(`ui:${key}`), value: JSON.stringify(value) }, { onComplete: () => done() })),
+      written<void>((done) =>
+        e.upsert(
+          '_ui',
+          { id: Evolu.createIdFromString(`ui:${key}`), value: JSON.stringify(value) },
+          { onComplete: () => done() },
+        ),
+      ),
     // ADR 167: after any window's write Evolu answers every window's subscribed queries afresh; the rows say whether a kept value changed.
     onChange: (listener) => watchRows(evolu, keptValues, (rows) => JSON.stringify(rows), listener),
     oneAtATime: (job) => locks.request(`${evolu.name}:local-state`, job),

@@ -1,7 +1,18 @@
 <script setup lang="ts">
 // What the app draws over its screens: the pickers, the questions, the repeat builder, the text size panel, the sync
 // dialogs, a drag's ghost, a long command's dialog ([EXP-10]) and the toasts. Each is the store's to open and close.
-import { AddDeviceDialog, ConfirmDialog, DragOverlay, PickerDialog, RepeatBuilder, SyncDialog, TextSizePanel, Toast, WorkingDialog, type browserCamera } from '@cinnabar/ui';
+import {
+  AddDeviceDialog,
+  ConfirmDialog,
+  DragOverlay,
+  PickerDialog,
+  RepeatBuilder,
+  SyncDialog,
+  TextSizePanel,
+  Toast,
+  WorkingDialog,
+  type browserCamera,
+} from '@cinnabar/ui';
 import { busyShown, REMOVE_SYNC_QUESTION } from '@cinnabar/core';
 import { computed } from 'vue';
 import type { AppStore } from './store';
@@ -39,7 +50,12 @@ const busy = computed(() => busyShown(props.store.state.busy, props.store.state.
     @cancel="store.answerAsk(null)"
   />
   <!-- [UI-93] Before erasing this device's data (ADR 176), and [UI-79] before removing sync (ADR 145): Cancel has the focus. -->
-  <ConfirmDialog v-if="store.state.eraseAsk" v-bind="store.erase.question.value" @choose="store.erase.actions.erase()" @cancel="store.erase.actions.cancel()" />
+  <ConfirmDialog
+    v-if="store.state.eraseAsk"
+    v-bind="store.erase.question.value"
+    @choose="store.erase.actions.erase()"
+    @cancel="store.erase.actions.cancel()"
+  />
   <ConfirmDialog
     v-if="store.state.sync.removeAsk"
     :title="REMOVE_SYNC_QUESTION.title"
@@ -56,23 +72,45 @@ const busy = computed(() => busyShown(props.store.state.busy, props.store.state.
     @submit="store.repeatBuilder.submit()"
     @back="store.repeatBuilder.back()"
   />
-  <TextSizePanel v-if="store.state.textSizePanel" :size="store.textSize.value" :chosen="store.textSizeChosen.value" @close="store.settings.actions.closeTextSize()" />
+  <TextSizePanel
+    v-if="store.state.textSizePanel"
+    :size="store.textSize.value"
+    :chosen="store.textSizeChosen.value"
+    @close="store.settings.actions.closeTextSize()"
+  />
   <AddDeviceDialog
     v-if="store.state.sync.addDevice && store.sync.deviceCode.value"
     :phone="store.state.phone"
-    :page="store.state.sync.addDevice" :text="store.sync.deviceCode.value" :phrase="store.sync.phrase" :relay="store.state.sync.relay ?? ''"
-    @show-code="store.sync.actions.showCode()" @toggle-words="store.sync.actions.toggleWords()" @close="store.sync.actions.closeAddDevice()"
+    :page="store.state.sync.addDevice"
+    :text="store.sync.deviceCode.value"
+    :phrase="store.sync.phrase"
+    :relay="store.state.sync.relay ?? ''"
+    @show-code="store.sync.actions.showCode()"
+    @toggle-words="store.sync.actions.toggleWords()"
+    @close="store.sync.actions.closeAddDevice()"
     @copy="store.sync.actions.copyJoinText()"
   />
   <SyncDialog
     v-if="store.state.sync.dialog"
     :phone="store.state.phone"
-    :page="store.state.sync.dialog.page" :phrase="store.sync.phrase" :tasks="store.state.sync.dialog.tasks" :error="store.state.sync.dialog.error" :camera="camera"
-    @choose="(way) => store.sync.actions.choose(way)" @back="store.sync.actions.back()" @continue="(relay) => store.sync.actions.checkRelay(relay)"
-    @start="(relay) => store.sync.actions.start(relay)" @join="(phrase, relay) => store.sync.actions.join(phrase, relay)"
+    :page="store.state.sync.dialog.page"
+    :phrase="store.sync.phrase"
+    :tasks="store.state.sync.dialog.tasks"
+    :error="store.state.sync.dialog.error"
+    :camera="camera"
+    @choose="(way) => store.sync.actions.choose(way)"
+    @back="store.sync.actions.back()"
+    @continue="(relay) => store.sync.actions.checkRelay(relay)"
+    @start="(relay) => store.sync.actions.start(relay)"
+    @join="(phrase, relay) => store.sync.actions.join(phrase, relay)"
     @copy="store.sync.actions.copyPhrase()"
   />
-  <DragOverlay v-if="store.dragView.value" :ghost="store.dragView.value.ghost" :callout="store.dragView.value.callout" :hint="store.dragView.value.hint" />
+  <DragOverlay
+    v-if="store.dragView.value"
+    :ghost="store.dragView.value.ghost"
+    :callout="store.dragView.value.callout"
+    :hint="store.dragView.value.hint"
+  />
   <!-- [EXP-10] ADR 182: a long command says what it does; it takes "Working…"'s place, and adds its 30 s words. -->
   <WorkingDialog v-if="busy.dialog" :text="busy.dialog.text" :note="busy.dialog.note" :long="busy.dialog.long" />
   <Toast

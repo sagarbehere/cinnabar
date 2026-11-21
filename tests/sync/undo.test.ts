@@ -8,7 +8,14 @@ import { lifecycleOf } from '../../packages/core/src/lifecycle';
 import { purgeTask } from '../../packages/core/src/operations/trash';
 import { inTx } from '../../packages/core/src/tx';
 import { deleteTaskTx, listTrash } from '../../packages/core/src/trash';
-import { commandContext, liveTasks, readTask, storedRows, type TestCore, updateTaskTx } from '../../packages/core/src/testing';
+import {
+  commandContext,
+  liveTasks,
+  readTask,
+  storedRows,
+  type TestCore,
+  updateTaskTx,
+} from '../../packages/core/src/testing';
 import { twoReplicas, type TwoReplicas } from './harness';
 
 // [CMD-15] [CMD-17] ADR 080: undo under sync, on real Evolu replicas through a relay (ADR 049).
@@ -48,13 +55,23 @@ describe('undo under sync', () => {
     const id = await mac.task({ title: 'Plan trip' });
     await sync.settled();
     const undo = new UndoStack();
-    undo.push({ label: 'Set due date', set: await inTx(mac.ctx, (tx) => updateTaskTx(tx, mac.ctx, id, { due_date: '2026-10-02' })) });
+    undo.push({
+      label: 'Set due date',
+      set: await inTx(mac.ctx, (tx) => updateTaskTx(tx, mac.ctx, id, { due_date: '2026-10-02' })),
+    });
     await sync.settled();
     await inTx(phone.ctx, (tx) => updateTaskTx(tx, phone.ctx, id, { due_date: '2026-10-05' }));
     await sync.settled();
-    expect(await undo.undo(mac.ctx)).toEqual({ label: 'Set due date', applied: false, kept: { tasks: 1, other: false } });
+    expect(await undo.undo(mac.ctx)).toEqual({
+      label: 'Set due date',
+      applied: false,
+      kept: { tasks: 1, other: false },
+    });
     await sync.settled();
-    expect([(await readTask(mac, id)).due_date, (await readTask(phone, id)).due_date]).toEqual(['2026-10-05', '2026-10-05']);
+    expect([(await readTask(mac, id)).due_date, (await readTask(phone, id)).due_date]).toEqual([
+      '2026-10-05',
+      '2026-10-05',
+    ]);
   });
 
   it('[CMD-15] [DATA-37] A deletes, B deletes it forever, A undoes: it stays deleted forever, never visible and purged at once', async () => {
@@ -85,7 +102,13 @@ describe('undo under sync', () => {
     await mac.task({ title: 'Plan trip' });
     const source = await exportData(mac.ctx);
     // The file's tasks are new to the account: their ids are fresh.
-    const file = { ...source, tables: { ...source.tables, task: (source.tables.task ?? []).map((r) => ({ ...r, id: phone.storage.createId(), title: 'From the file' })) } };
+    const file = {
+      ...source,
+      tables: {
+        ...source.tables,
+        task: (source.tables.task ?? []).map((r) => ({ ...r, id: phone.storage.createId(), title: 'From the file' })),
+      },
+    };
     const undo = new UndoStack();
     await run(mac, undo, 'data.import', { text: JSON.stringify(file), mode: 'merge' });
     await run(mac, undo, 'edit.undo');
@@ -94,6 +117,7 @@ describe('undo under sync', () => {
 
     await run(phone, new UndoStack(), 'data.import', { text: JSON.stringify(file), mode: 'merge' });
     await sync.settled();
-    for (const t of [mac, phone]) expect((await liveTasks(t)).map((r) => r.title).sort()).toEqual(['From the file', 'Plan trip']);
+    for (const t of [mac, phone])
+      expect((await liveTasks(t)).map((r) => r.title).sort()).toEqual(['From the file', 'Plan trip']);
   });
 });

@@ -8,7 +8,19 @@ import { doneCopyId, taskOptionId, taskPropId, taskTagId } from './ids';
 import { lifecycleOf } from './lifecycle';
 import { completeTasks, deleteTasks, updateTask, type TaskUpdate } from './operations/tasks';
 import { purgeTask } from './operations/trash';
-import { addMockProperties, childTitles, createTestCore, liveTasks, optionId, propertyIdOf, repeatStored, runOp, storedRows, writtenElsewhere, type TestCore } from './testing';
+import {
+  addMockProperties,
+  childTitles,
+  createTestCore,
+  liveTasks,
+  optionId,
+  propertyIdOf,
+  repeatStored,
+  runOp,
+  storedRows,
+  writtenElsewhere,
+  type TestCore,
+} from './testing';
 import { inTx } from './tx';
 import { seedNewAccount } from './views';
 
@@ -25,16 +37,44 @@ async function daily(input: Parameters<TestCore['task']>[0]): Promise<string> {
   await repeatStored(t, id, 'FREQ=DAILY');
   return id;
 }
-const complete = (...ids: string[]) => inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids })));
+const complete = (...ids: string[]) =>
+  inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids })));
 const edit = (id: string, patch: TaskUpdate) => runOp(t, updateTask, { id, patch });
 const stored = async (id: string): Promise<Row | undefined> => (await storedRows(t, 'task', { id }))[0];
 const copyOf = (id: string, date = FIXTURE_TODAY) => doneCopyId(t.ctx, id, date);
 /** [CMD-61] The outcome of completing today's occurrence of a daily series: it moves on to tomorrow, naming the occurrence and its copy. */
-const todayCompleted = (id: string) => ({ id, outcome: 'advanced', next: '2026-09-28', skipped: 0, occurrence: FIXTURE_TODAY, copy: copyOf(id) });
-const tagsOf = async (taskId: string) => (await storedRows(t, 'task_tag', { task_id: taskId })).filter((r) => r.isDeleted !== 1).map((r) => r.tag).sort();
+const todayCompleted = (id: string) => ({
+  id,
+  outcome: 'advanced',
+  next: '2026-09-28',
+  skipped: 0,
+  occurrence: FIXTURE_TODAY,
+  copy: copyOf(id),
+});
+const tagsOf = async (taskId: string) =>
+  (await storedRows(t, 'task_tag', { task_id: taskId }))
+    .filter((r) => r.isDeleted !== 1)
+    .map((r) => r.tag)
+    .sort();
 
 /** [DATA-57] The columns a copy sets itself (D132); every other column of the task is the occurrence's, as stored. */
-const SET_BY_THE_COPY = ['status', 'completed_at', 'created_at', 'created_by', 'updated_by', 'recurrence', 'repeat_done', 'repeat_of', 'repeat_date', 'copy_of', 'order_key', 'isDeleted', 'deleted_at', 'purged_at', 'creation_undone'];
+const SET_BY_THE_COPY = [
+  'status',
+  'completed_at',
+  'created_at',
+  'created_by',
+  'updated_by',
+  'recurrence',
+  'repeat_done',
+  'repeat_of',
+  'repeat_date',
+  'copy_of',
+  'order_key',
+  'isDeleted',
+  'deleted_at',
+  'purged_at',
+  'creation_undone',
+];
 
 describe('the done copy', () => {
   it('[DATA-57] [DATA-18] [CMD-61] completing a recurring task leaves a done copy of the occurrence, appended under its parent; the outcome stays advanced, naming the occurrence and its copy', async () => {
@@ -42,12 +82,29 @@ describe('the done copy', () => {
     await t.task({ title: 'Earlier', parentId: home });
     const schema = await t.schema();
     const [p1, phone] = [optionId(schema, 'priority', 'P1'), optionId(schema, 'context', 'Phone')];
-    const id = await daily({ title: 'Water plants', parentId: home, notes: 'The ferns too', tags: ['home'], props: { priority: p1, context: [phone] }, someday: true, due_date: '2026-09-29', due_time: '17:00' });
+    const id = await daily({
+      title: 'Water plants',
+      parentId: home,
+      notes: 'The ferns too',
+      tags: ['home'],
+      props: { priority: p1, context: [phone] },
+      someday: true,
+      due_date: '2026-09-29',
+      due_time: '17:00',
+    });
     const orphan = asPropId('a-property-gone'); // a value whose property no other device has any more, and an option the property lost
     const context = await propertyIdOf(t, 'context');
     await writtenElsewhere(t, [
-      { table: 'task_prop', id: taskPropId(t.ctx, id, orphan), values: { task_id: id, property_id: orphan, value: '"kept"' } },
-      { table: 'task_option', id: taskOptionId(t.ctx, id, context, 'o-gone'), values: { task_id: id, property_id: context, option_id: 'o-gone' } },
+      {
+        table: 'task_prop',
+        id: taskPropId(t.ctx, id, orphan),
+        values: { task_id: id, property_id: orphan, value: '"kept"' },
+      },
+      {
+        table: 'task_option',
+        id: taskOptionId(t.ctx, id, context, 'o-gone'),
+        values: { task_id: id, property_id: context, option_id: 'o-gone' },
+      },
     ]);
     const before = (await stored(id))!;
     const set = await complete(id);
@@ -55,18 +112,40 @@ describe('the done copy', () => {
     expect(set.completions).toEqual([todayCompleted(id)]); // [CMD-61] the occurrence and its copy, which the hold asks
     const copy = (await stored(copyOf(id)))!;
     expect(copy).toMatchObject({
-      title: 'Water plants', notes: 'The ferns too', status: 'done', someday: 1, parent_id: home,
-      do_date: FIXTURE_TODAY, due_date: '2026-09-29', due_time: '17:00', due_zone: 'UTC', due_at: '2026-09-29T17:00:00.000Z',
-      recurrence: null, repeat_done: null, repeat_of: id, repeat_date: FIXTURE_TODAY, copy_of: null,
-      isDeleted: 0, deleted_at: null, purged_at: null, creation_undone: null, created_by: t.ctx.device,
+      title: 'Water plants',
+      notes: 'The ferns too',
+      status: 'done',
+      someday: 1,
+      parent_id: home,
+      do_date: FIXTURE_TODAY,
+      due_date: '2026-09-29',
+      due_time: '17:00',
+      due_zone: 'UTC',
+      due_at: '2026-09-29T17:00:00.000Z',
+      recurrence: null,
+      repeat_done: null,
+      repeat_of: id,
+      repeat_date: FIXTURE_TODAY,
+      copy_of: null,
+      isDeleted: 0,
+      deleted_at: null,
+      purged_at: null,
+      creation_undone: null,
+      created_by: t.ctx.device,
     });
     expect(copy.created_at).toBe(copy.completed_at);
     expect(copy.completed_at).toMatch(/^2026-09-27T/);
-    for (const c of Object.keys(SCHEMA.task).filter((c) => !SET_BY_THE_COPY.includes(c))) expect(copy[c], c).toEqual(before[c]); // D132: a column added later is copied too
+    for (const c of Object.keys(SCHEMA.task).filter((c) => !SET_BY_THE_COPY.includes(c)))
+      expect(copy[c], c).toEqual(before[c]); // D132: a column added later is copied too
     expect(await childTitles(t, home)).toEqual(['Earlier', 'Water plants', 'Water plants']); // the live task, then its copy last
     expect(await tagsOf(copyOf(id))).toEqual(['home']);
     const values = (await storedRows(t, 'task_prop', { task_id: copyOf(id) })).map((r) => [r.property_id, r.value]);
-    expect(values).toEqual(expect.arrayContaining([[await propertyIdOf(t, 'priority'), JSON.stringify(p1)], [orphan, '"kept"']]));
+    expect(values).toEqual(
+      expect.arrayContaining([
+        [await propertyIdOf(t, 'priority'), JSON.stringify(p1)],
+        [orphan, '"kept"'],
+      ]),
+    );
     const options = (await storedRows(t, 'task_option', { task_id: copyOf(id) })).map((r) => r.option_id).sort();
     expect(options).toEqual([phone, 'o-gone'].sort());
   });
@@ -76,7 +155,12 @@ describe('the done copy', () => {
     const b = await daily({ title: 'Feed the cat' });
     await complete(a, b);
     const top = (await liveTasks(t)).filter((r) => r.parent_id === null).map((r) => [r.title, r.status]);
-    expect(top.slice(-4)).toEqual([['Water plants', 'open'], ['Feed the cat', 'open'], ['Water plants', 'done'], ['Feed the cat', 'done']]);
+    expect(top.slice(-4)).toEqual([
+      ['Water plants', 'open'],
+      ['Feed the cat', 'open'],
+      ['Water plants', 'done'],
+      ['Feed the cat', 'done'],
+    ]);
   });
 
   it('[DATA-57] a task completed as a plain one, or a series that has ended, leaves no copy', async () => {
@@ -96,7 +180,12 @@ describe('the done copy', () => {
     expect(await tagsOf(copyOf(id))).toEqual([]);
     expect((await stored(id))!.do_date).toBe(FIXTURE_TODAY);
     await undo.redo(t.ctx);
-    expect(await stored(copyOf(id))).toMatchObject({ status: 'done', isDeleted: 0, purged_at: null, creation_undone: null });
+    expect(await stored(copyOf(id))).toMatchObject({
+      status: 'done',
+      isDeleted: 0,
+      purged_at: null,
+      creation_undone: null,
+    });
     expect(await tagsOf(copyOf(id))).toEqual(['home']);
   });
 
@@ -108,7 +197,13 @@ describe('the done copy', () => {
     await writtenElsewhere(t, 'task_tag', taskTagId(t.ctx, copyOf(id), 'stray'), { task_id: copyOf(id), tag: 'stray' }); // tagged on another device meanwhile (review F1)
     await complete(id); // the same occurrence again: the task went back with the undo
     const copy = (await stored(copyOf(id)))!;
-    expect(copy).toMatchObject({ status: 'done', isDeleted: 0, deleted_at: null, purged_at: null, creation_undone: null });
+    expect(copy).toMatchObject({
+      status: 'done',
+      isDeleted: 0,
+      deleted_at: null,
+      purged_at: null,
+      creation_undone: null,
+    });
     expect(copy.created_at).toBe(copy.completed_at); // created again, by this step
     expect(await tagsOf(copyOf(id))).toEqual(['home']);
   });
@@ -123,13 +218,22 @@ describe('the done copy', () => {
     const set = await complete(id);
     expect(set.completions).toEqual([todayCompleted(id)]); // [CMD-61] the occurrence and its copy, which the hold asks
     const copy = (await stored(copyOf(id)))!;
-    expect(copy).toMatchObject({ title: 'Water the plants', status: 'done', parent_id: home, order_key: first.order_key, created_at: first.created_at });
+    expect(copy).toMatchObject({
+      title: 'Water the plants',
+      status: 'done',
+      parent_id: home,
+      order_key: first.order_key,
+      created_at: first.created_at,
+    });
     expect(String(copy.completed_at) > String(first.completed_at)).toBe(true);
     expect(await childTitles(t, home)).toEqual(['Water the plants', 'Water the plants', 'Later']);
     expect(await tagsOf(copyOf(id))).toEqual(['garden']); // the tag the occurrence lost is gone from the copy
   });
 
-  it.each([['in the Trash', 'trash'], ['deleted forever', 'gone']] as const)('[DATA-57] a copy %s is left alone, and the series still moves on', async (_, state) => {
+  it.each([
+    ['in the Trash', 'trash'],
+    ['deleted forever', 'gone'],
+  ] as const)('[DATA-57] a copy %s is left alone, and the series still moves on', async (_, state) => {
     const id = await daily({ title: 'Water plants', tags: ['home'] });
     await complete(id);
     await runOp(t, deleteTasks, { ids: [copyOf(id)] });

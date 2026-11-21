@@ -10,7 +10,9 @@ import { row } from './rows';
  */
 export async function filterBy(page: Page, text: string) {
   await page.keyboard.press('f');
-  await expect(page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' })).toBeFocused();
+  await expect(
+    page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' }),
+  ).toBeFocused();
   await page.keyboard.type(text);
 }
 
@@ -18,11 +20,13 @@ export async function filterBy(page: Page, text: string) {
 export const ENTRY_ROW_NAME = '^New (sub)?task title$';
 
 /** [CMD-27] The entry row for new tasks, by role and name (R-106); none while it is closed. */
-export const entryRow = (page: Page) => page.getByRole('tree').getByRole('combobox', { name: new RegExp(ENTRY_ROW_NAME) });
+export const entryRow = (page: Page) =>
+  page.getByRole('tree').getByRole('combobox', { name: new RegExp(ENTRY_ROW_NAME) });
 
 /** [UI-25] The phone's quick-add sheet, and its field (the entry row's). */
 export const quickAddSheet = (page: Page) => page.getByRole('dialog', { name: /^New (sub)?task$/ });
-export const quickAddField = (page: Page) => quickAddSheet(page).getByRole('combobox', { name: new RegExp(ENTRY_ROW_NAME) });
+export const quickAddField = (page: Page) =>
+  quickAddSheet(page).getByRole('combobox', { name: new RegExp(ENTRY_ROW_NAME) });
 
 /**
  * [UI-25] The phone's floating + tapped, once its sheet's field has the focus: on a phone the keyboard comes up only then,

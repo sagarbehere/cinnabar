@@ -91,7 +91,8 @@ describe('the entry row (ADR 112)', () => {
     store.select(trip, 'replace');
     await store.idle(); // a command's target is pinned when queued (ADR 055)
     await store.run('tree.collapse');
-    const kept = async () => ((await localState.get('viewFolds')) as Record<string, { except: string[] }>)[store.state.viewId]?.except; // [DATA-13] the Inbox's fold
+    const kept = async () =>
+      ((await localState.get('viewFolds')) as Record<string, { except: string[] }>)[store.state.viewId]?.except; // [DATA-13] the Inbox's fold
     expect(await kept()).toEqual([trip]);
 
     await store.run('task.newSubtask');
@@ -183,11 +184,18 @@ describe('the entry row (ADR 112)', () => {
     const { store, core } = await inboxStore();
     const apples = await core.task({ title: 'Apples', inbox: true });
     const pears = await core.task({ title: 'Pears', inbox: true });
-    await store.run('view.save', { view: { name: 'Fruit', filter: { field: 'title', op: 'contains', value: 's' }, sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } } });
+    await store.run('view.save', {
+      view: {
+        name: 'Fruit',
+        filter: { field: 'title', op: 'contains', value: 's' },
+        sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] },
+      },
+    });
     await store.openFromSidebar(store.state.views.find((v) => v.name === 'Fruit')!.id);
     await store.idle();
     await store.rowsInView([apples, pears]);
-    for (const on of [apples, pears]) { // twice (pattern J); the first fails without the fix (Pears is drawn above the row)
+    for (const on of [apples, pears]) {
+      // twice (pattern J); the first fails without the fix (Pears is drawn above the row)
       store.select(on, 'replace');
       await store.idle();
       await store.run('task.newBelow'); // N: the row at the end, where the sort puts a new task
@@ -206,7 +214,11 @@ describe('the entry row (ADR 112)', () => {
     expect(await childTitles(core, trip)).toEqual(['Pack', 'Book train', 'Tickets']);
     await store.run('edit.undo'); // the toast's Undo, in the phone's sheet
     expect(await childTitles(core, trip)).toEqual(['Pack', 'Tickets']);
-    expect(store.entryRow.value).toEqual({ anchorKey: store.listRows.value.at(-1)?.key, depth: 1, placeholder: 'New subtask' }); // drawn at the level's end
+    expect(store.entryRow.value).toEqual({
+      anchorKey: store.listRows.value.at(-1)?.key,
+      depth: 1,
+      placeholder: 'New subtask',
+    }); // drawn at the level's end
     await store.entry.outdent(); // straight after the undo (review F5 of bc3b71d)
     expect(store.state.entry?.parent).toBeNull();
     await store.entry.indent();
@@ -311,10 +323,17 @@ describe('the entry row (ADR 112)', () => {
     await shownTitles(store);
     await store.run('task.new');
     expect(store.entryRow.value).toEqual({ anchorKey: `h:${tomorrow}`, depth: 0, placeholder: 'New task' }); // B-169: Tomorrow's heading drawn with it, before the later group
-    expect(store.listRows.value.map((r) => r.key)).toEqual([`h:${tomorrow}`, `h:${addDays(store.state.today, 5)}`, keyOf(later)]);
+    expect(store.listRows.value.map((r) => r.key)).toEqual([
+      `h:${tomorrow}`,
+      `h:${addDays(store.state.today, 5)}`,
+      keyOf(later),
+    ]);
     await store.entry.end('Call mum');
     const mum = (await taskByTitle(core, 'Call mum')).id;
-    expect(store.state.outline.map((i) => [i.id, i.groupValue])).toEqual([[mum, tomorrow], [later, addDays(store.state.today, 5)]]);
+    expect(store.state.outline.map((i) => [i.id, i.groupValue])).toEqual([
+      [mum, tomorrow],
+      [later, addDays(store.state.today, 5)],
+    ]);
     await store.run('task.new');
     expect(store.entryRow.value?.anchorKey).toBe(keyOf(mum)); // the end of Tomorrow's group, not the list's
     await store.entry.end('Book train');
@@ -350,13 +369,17 @@ describe('[UI-25] ADR 187 point 4: the task the phone’s sheet made, shown once
   /** The Inbox with many tasks before, in the phone's arrangement, the sheet open for a new task. */
   async function sheetOpen(phone = true) {
     const memory = memoryHistory();
-    const t = await inboxWith(['First', 'Second', 'Third'], { arrangement: { phone: () => phone, follow: () => undefined }, history: memory.host });
+    const t = await inboxWith(['First', 'Second', 'Third'], {
+      arrangement: { phone: () => phone, follow: () => undefined },
+      history: memory.host,
+    });
     t.store.select(t.ids[0]!, 'replace');
     await t.store.run('task.new');
     expect(t.store.state.entry).not.toBeNull();
     return { ...t, memory };
   }
-  const titleOf = (store: TestStore['store'], id: string | undefined) => (id ? store.state.rows.get(id)?.title : undefined);
+  const titleOf = (store: TestStore['store'], id: string | undefined) =>
+    id ? store.state.rows.get(id)?.title : undefined;
 
   it('[UI-25] Add another, then Add: the list selects the last task made and rings it', async () => {
     const { store } = await sheetOpen();
@@ -408,12 +431,21 @@ describe('the entry row and the "At a time" section ([VIEW-20], ADR 203; review 
     await t.store.run('view.jump.2'); // Today
     const ids = new Map<string, string>();
     for (const k of tasks) {
-      const id = await t.core.task({ title: k.title, do_date: t.core.ctx.clock.today(), ...(k.time ? { do_time: k.time } : {}), ...(k.parent ? { parentId: ids.get(k.parent) as string } : {}) });
+      const id = await t.core.task({
+        title: k.title,
+        do_date: t.core.ctx.clock.today(),
+        ...(k.time ? { do_time: k.time } : {}),
+        ...(k.parent ? { parentId: ids.get(k.parent) as string } : {}),
+      });
       ids.set(k.title, id);
     }
     await t.store.idle();
     await t.store.rowsInView([...ids.values()]);
-    return { ...t, id: (title: string) => ids.get(title) as string, keys: () => t.store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : [])) };
+    return {
+      ...t,
+      id: (title: string) => ids.get(title) as string,
+      keys: () => t.store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : [])),
+    };
   }
   const pick = async (t: Awaited<ReturnType<typeof today>>, title: string) => {
     t.store.select(t.id(title), 'replace');
@@ -421,7 +453,10 @@ describe('the entry row and the "At a time" section ([VIEW-20], ADR 203; review 
   };
 
   it('[VIEW-20] [CMD-22] N after a section task with no row in the tree: right below its section row, at the top level; the new task is its next sibling', async () => {
-    const t = await today([{ title: 'Standup', time: '09:30' }, { title: 'Lunch', time: '12:00' }]);
+    const t = await today([
+      { title: 'Standup', time: '09:30' },
+      { title: 'Lunch', time: '12:00' },
+    ]);
     expect(t.keys()).toEqual([`~${t.id('Standup')}`, `~${t.id('Lunch')}`]);
     await pick(t, 'Standup');
     await t.store.run('task.newBelow');
@@ -431,7 +466,10 @@ describe('the entry row and the "At a time" section ([VIEW-20], ADR 203; review 
   });
 
   it('[VIEW-20] [CMD-22] N after a section task drawn in the tree too: after its subtree there, where the new task goes', async () => {
-    const t = await today([{ title: 'Plan', time: '09:00' }, { title: 'Book rooms', parent: 'Plan' }]); // its subtask draws it below, dimmed
+    const t = await today([
+      { title: 'Plan', time: '09:00' },
+      { title: 'Book rooms', parent: 'Plan' },
+    ]); // its subtask draws it below, dimmed
     await pick(t, 'Plan');
     await t.store.run('task.newBelow');
     expect(t.store.entryRow.value).toMatchObject({ anchorKey: t.id('Book rooms'), depth: 0 });
@@ -446,7 +484,10 @@ describe('the entry row and the "At a time" section ([VIEW-20], ADR 203; review 
   });
 
   it('[VIEW-20] [CMD-27] Tab stops at a section row the new task doesn’t follow: a new task at the list’s end isn’t nested under the latest time', async () => {
-    const t = await today([{ title: 'Standup', time: '09:30' }, { title: 'Lunch', time: '12:00' }]);
+    const t = await today([
+      { title: 'Standup', time: '09:30' },
+      { title: 'Lunch', time: '12:00' },
+    ]);
     await t.store.run('task.new');
     await t.store.entry.indent();
     expect(t.store.state.entry?.parent).toBeNull();
@@ -455,29 +496,53 @@ describe('the entry row and the "At a time" section ([VIEW-20], ADR 203; review 
 
 describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () => {
   /** A view grouped by Priority, times first, with these tasks (at a time today when given one); every row drawn. */
-  async function byPriority(tasks: readonly { title: string; priority?: 'P1' | 'P2' | 'P3'; parent?: string; time?: string }[]) {
+  async function byPriority(
+    tasks: readonly { title: string; priority?: 'P1' | 'P2' | 'P3'; parent?: string; time?: string }[],
+  ) {
     const t = await createTestStore();
     const priority = await priorityProperty(t);
     const { options } = priority;
     const p = (label: string) => options.find((o) => o.label === label)!.id;
-    await t.store.run('view.save', { view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key }, sort: { kind: 'manual', times: 'asc' } } });
+    await t.store.run('view.save', {
+      view: {
+        name: 'By priority',
+        filter: { all: [] },
+        group_by: { by: 'field', field: priority.key },
+        sort: { kind: 'manual', times: 'asc' },
+      },
+    });
     await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
     const ids = new Map<string, string>();
     for (const k of tasks) {
       const at = k.time ? { do_date: t.core.ctx.clock.today(), do_time: k.time } : {};
-      ids.set(k.title, await t.core.task({ title: k.title, ...at, ...(k.parent ? { parentId: ids.get(k.parent) as string } : {}), ...(k.priority ? { props: { priority: p(k.priority) } } : {}) }));
+      ids.set(
+        k.title,
+        await t.core.task({
+          title: k.title,
+          ...at,
+          ...(k.parent ? { parentId: ids.get(k.parent) as string } : {}),
+          ...(k.priority ? { props: { priority: p(k.priority) } } : {}),
+        }),
+      );
     }
     await t.store.idle();
     await t.store.rowsInView([...ids.values()]);
     const id = (title: string) => ids.get(title) as string;
-    const priorityOf = async (title: string) => (await readTask(t.core, (await taskByTitle(t.core, title)).id)).priority ?? null;
+    const priorityOf = async (title: string) =>
+      (await readTask(t.core, (await taskByTitle(t.core, title)).id)).priority ?? null;
     return { ...t, p, id, priorityOf };
   }
 
   it('[CMD-29] [VIEW-18] [VIEW-20] B-168: N on a task drawn only in the "At a time" section makes a task in that task’s group', async () => {
-    const t = await byPriority([{ title: 'Standup', priority: 'P2', time: '09:30' }, { title: 'Plan', priority: 'P1' }]);
-    expect(t.store.listRows.value.filter((r) => r.kind === 'task' && r.id === t.id('Standup')).map((r) => r.key)).toEqual([`~${t.id('Standup')}`]); // D117: no copy below
-    for (const run of ['task.newBelow', 'task.newSubtask'] as const) { // N, then ⇧N
+    const t = await byPriority([
+      { title: 'Standup', priority: 'P2', time: '09:30' },
+      { title: 'Plan', priority: 'P1' },
+    ]);
+    expect(
+      t.store.listRows.value.filter((r) => r.kind === 'task' && r.id === t.id('Standup')).map((r) => r.key),
+    ).toEqual([`~${t.id('Standup')}`]); // D117: no copy below
+    for (const run of ['task.newBelow', 'task.newSubtask'] as const) {
+      // N, then ⇧N
       t.store.select(t.id('Standup'), 'replace');
       await t.store.idle();
       await t.store.run(run);
@@ -488,9 +553,15 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
   });
 
   it('[CMD-29] ADR 212’s amendment, point 7: the summary line’s option is the one Enter writes; below a P1 task, P1', async () => {
-    const t = await byPriority([{ title: 'Plan', priority: 'P2' }, { title: 'Ship', priority: 'P1' }]);
+    const t = await byPriority([
+      { title: 'Plan', priority: 'P2' },
+      { title: 'Ship', priority: 'P1' },
+    ]);
     const shown = async () => (await t.store.quickEntry.value.groupValue?.ask({}))?.option;
-    for (const [below, option] of [['Plan', 'P2'], ['Ship', 'P1']] as const) {
+    for (const [below, option] of [
+      ['Plan', 'P2'],
+      ['Ship', 'P1'],
+    ] as const) {
       t.store.select(t.id(below), 'replace');
       await t.store.idle();
       await t.store.run('task.newBelow');
@@ -501,17 +572,27 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
   });
 
   it('[CMD-29] [VIEW-18] B-169: ⌘N where no task is under "No value" draws its heading with the row, where the group will be', async () => {
-    const t = await byPriority([{ title: 'Plan', priority: 'P2' }, { title: 'Ship', priority: 'P3' }]);
+    const t = await byPriority([
+      { title: 'Plan', priority: 'P2' },
+      { title: 'Ship', priority: 'P3' },
+    ]);
     expect(t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [r.title] : []))).toEqual(['P2', 'P3']);
     await t.store.run('task.new');
-    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [r.title] : []))).toEqual(['P2', 'P3', 'No value']);
+    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [r.title] : []))).toEqual([
+      'P2',
+      'P3',
+      'No value',
+    ]);
     expect(t.store.entryRow.value?.anchorKey).toBe('h:');
     await t.store.entry.end();
     expect(t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [r.title] : []))).toEqual(['P2', 'P3']); // gone with the row
   });
 
   it('[CMD-29] [VIEW-18] review F1 of cdae5a0: the task the row followed leaving moves the row to its level in its own group, drawn there, and its task takes it', async () => {
-    const t = await byPriority([{ title: 'Plan', priority: 'P2' }, { title: 'Ship', priority: 'P3' }]);
+    const t = await byPriority([
+      { title: 'Plan', priority: 'P2' },
+      { title: 'Ship', priority: 'P3' },
+    ]);
     t.store.select(t.id('Plan'), 'replace');
     await t.store.idle();
     await t.store.run('task.newBelow');
@@ -524,8 +605,14 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
   });
 
   it('[CMD-29] [VIEW-20] review F2 of cdae5a0: N on a section row whose task is drawn below too, in another group (as context): the group it is drawn below in', async () => {
-    const t = await byPriority([{ title: 'Plan', priority: 'P1', time: '09:00' }, { title: 'Book', priority: 'P2', parent: 'Plan' }]);
-    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'task' && r.id === t.id('Plan') ? [r.key] : []))).toEqual([`~${t.id('Plan')}`, `${t.id('Plan')}@${t.p('P2')}`]);
+    const t = await byPriority([
+      { title: 'Plan', priority: 'P1', time: '09:00' },
+      { title: 'Book', priority: 'P2', parent: 'Plan' },
+    ]);
+    expect(t.store.listRows.value.flatMap((r) => (r.kind === 'task' && r.id === t.id('Plan') ? [r.key] : []))).toEqual([
+      `~${t.id('Plan')}`,
+      `${t.id('Plan')}@${t.p('P2')}`,
+    ]);
     t.store.select(t.id('Plan'), 'replace');
     await t.store.idle();
     await t.store.run('task.newBelow'); // drawn after Plan's subtree in P2, where its task goes
@@ -534,7 +621,11 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
 
   /** Trip, with no priority, drawn dimmed in P1 and in P2 for its subtasks; ⇧N on its copy in P2 (its second). */
   async function underTripInP2() {
-    const t = await byPriority([{ title: 'Trip' }, { title: 'Pack', priority: 'P1', parent: 'Trip' }, { title: 'Book', priority: 'P2', parent: 'Trip' }]);
+    const t = await byPriority([
+      { title: 'Trip' },
+      { title: 'Pack', priority: 'P1', parent: 'Trip' },
+      { title: 'Book', priority: 'P2', parent: 'Trip' },
+    ]);
     t.store.select(`${t.id('Trip')}@${t.p('P2')}`, 'replace');
     await t.store.idle();
     await t.store.run('task.newSubtask');

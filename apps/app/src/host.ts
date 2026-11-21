@@ -36,13 +36,35 @@ export interface Host {
 
 const shellOs = (os: string): 'macos' | 'ios' | 'other' => (os === 'macos' || os === 'ios' ? os : 'other');
 /** The OS's name in the app's words (core's `NativeOs`), for a shell whose build offers a notifier or a keychain (`shell_offers` offers them only on macOS and iOS). */
-const NATIVE_OS = { macos: 'macOS', ios: 'iOS', other: null } as const satisfies Record<ReturnType<typeof shellOs>, NativeOs | null>;
+const NATIVE_OS = { macos: 'macOS', ios: 'iOS', other: null } as const satisfies Record<
+  ReturnType<typeof shellOs>,
+  NativeOs | null
+>;
 
 /** The host from the shell's answer (none in a browser) and what the browser offers. */
 export function hostOf(offers: ShellOffers | null, browser: { camera: boolean }): Host {
-  if (!offers) return { keychain: null, notifier: null, scanner: browser.camera, updates: true, keeping: true, wakes: false, saveDialog: false, removingHelp: false };
+  if (!offers)
+    return {
+      keychain: null,
+      notifier: null,
+      scanner: browser.camera,
+      updates: true,
+      keeping: true,
+      wakes: false,
+      saveDialog: false,
+      removingHelp: false,
+    };
   const os = shellOs(offers.os);
-  return { keychain: offers.phraseStore ? NATIVE_OS[os] : null, notifier: offers.notifier ? NATIVE_OS[os] : null, scanner: os === 'ios' && browser.camera, updates: false, keeping: false, wakes: offers.wakes, saveDialog: os === 'macos', removingHelp: os === 'macos' };
+  return {
+    keychain: offers.phraseStore ? NATIVE_OS[os] : null,
+    notifier: offers.notifier ? NATIVE_OS[os] : null,
+    scanner: os === 'ios' && browser.camera,
+    updates: false,
+    keeping: false,
+    wakes: offers.wakes,
+    saveDialog: os === 'macos',
+    removingHelp: os === 'macos',
+  };
 }
 
 /** This launch's host: asks the shell, if there is one. */
@@ -56,7 +78,14 @@ export async function resolveHost(nav: Pick<Navigator, 'mediaDevices'>): Promise
  * whatever the answer (whether iOS honours it for an app's web view is unknown); a failure goes to the console. A
  * browser asks only when [UI-40] says (`keep-data.ts`).
  */
-export function keepNativeStorage(host: Pick<Host, 'keeping'>, storage: Pick<StorageManager, 'persist'>, log: (...parts: unknown[]) => void): void {
+export function keepNativeStorage(
+  host: Pick<Host, 'keeping'>,
+  storage: Pick<StorageManager, 'persist'>,
+  log: (...parts: unknown[]) => void,
+): void {
   if (host.keeping) return;
-  storage.persist().then(() => undefined, (error: unknown) => log('asking to keep the data', error));
+  storage.persist().then(
+    () => undefined,
+    (error: unknown) => log('asking to keep the data', error),
+  );
 }

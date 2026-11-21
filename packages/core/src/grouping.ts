@@ -1,6 +1,15 @@
 // How a view is grouped ([VIEW-18], ADR 074, ADR 212): by nothing, by top-level task, by a built-in date, or by a choice
 // property (type `select`), stored as a date is, `{ by: 'field', field: <its key> }`, so the rename migration covers it.
-import { builtinName, DATE_FIELDS, isDateField, isRecord, ordinal, type DateField, type FilterProperty, type PropKey } from '@cinnabar/filter';
+import {
+  builtinName,
+  DATE_FIELDS,
+  isDateField,
+  isRecord,
+  ordinal,
+  type DateField,
+  type FilterProperty,
+  type PropKey,
+} from '@cinnabar/filter';
 import { listText } from './plural';
 import { findPropertyByKey } from './query';
 import { knownOptionIds } from './values';
@@ -40,10 +49,12 @@ export function groupLabel(g: NonNullable<GroupBy>, schema: GroupSchema): string
 }
 
 /** [VIEW-04] [UI-04] A grouping in the pill's words, "by priority", "by do date"; none ungrouped (the pill and the toast's words). */
-export const groupByWords = (g: GroupBy, schema: GroupSchema): string | null => (g === null ? null : `by ${groupLabel(g, schema).toLowerCase()}`);
+export const groupByWords = (g: GroupBy, schema: GroupSchema): string | null =>
+  g === null ? null : `by ${groupLabel(g, schema).toLowerCase()}`;
 
 /** [UI-04] ADR 212's amendment, point 11: the step a regrouping is, named with its view, since a view's grouping syncs: "Today: grouped by priority". */
-export const regroupedText = (view: string, g: GroupBy, schema: GroupSchema): string => `${view}: ${g === null ? 'not grouped' : `grouped ${groupByWords(g, schema)}`}`;
+export const regroupedText = (view: string, g: GroupBy, schema: GroupSchema): string =>
+  `${view}: ${g === null ? 'not grouped' : `grouped ${groupByWords(g, schema)}`}`;
 
 const named = ['Top-level task', ...DATE_FIELDS.map((f) => builtinName(f))].map((n) => n.toLowerCase());
 const GROUPING_PROBLEM = `Views can be grouped by ${listText([...named, 'a choice property'], 'or')}.`;
@@ -63,7 +74,10 @@ export function groupingOf(view: Grouped, schema: GroupSchema): GroupBy {
 function groupOrderIn(stored: StoredGroupBy): GroupOrder {
   if (!isRecord(stored)) return {};
   const { dir, empty } = stored;
-  return { ...(dir === 'asc' || dir === 'desc' ? { dir } : {}), ...(empty === 'first' || empty === 'last' ? { empty } : {}) };
+  return {
+    ...(dir === 'asc' || dir === 'desc' ? { dir } : {}),
+    ...(empty === 'first' || empty === 'last' ? { empty } : {}),
+  };
 }
 
 /** The field a stored grouping names, any text, whether or not a view may be grouped by it: what renaming a key and a view's fields read. */
@@ -78,7 +92,8 @@ export function groupPropertyOf(view: Grouped, schema: GroupSchema): FilterPrope
 }
 
 /** [VIEW-18] Why a view's grouping isn't allowed: nothing, or the one reason. */
-export const groupingProblems = (view: Grouped, schema: GroupSchema): string[] => (view.group_by !== null && groupingOf(view, schema) === null ? [GROUPING_PROBLEM] : []);
+export const groupingProblems = (view: Grouped, schema: GroupSchema): string[] =>
+  view.group_by !== null && groupingOf(view, schema) === null ? [GROUPING_PROBLEM] : [];
 
 /** The grouping a list lays out, or none (ungrouped, or by top-level task, which the tree itself draws). */
 export function listGroupingOf(view: Grouped, schema: GroupSchema): ListGrouping | undefined {
@@ -95,7 +110,9 @@ export function listGroupingOf(view: Grouped, schema: GroupSchema): ListGrouping
  * reversed (`dir`, its amendment's point 10); no value ('', or null) first for a date and last for a property unless
  * `empty` says otherwise, whichever the direction.
  */
-export function groupOrderOf(grouping: ListGrouping | undefined): (a: string | null | undefined, b: string | null | undefined) => number {
+export function groupOrderOf(
+  grouping: ListGrouping | undefined,
+): (a: string | null | undefined, b: string | null | undefined) => number {
   const byValue = valueOrder(grouping);
   const order = fullGroupOrder(grouping === undefined || 'date' in grouping ? 'date' : 'property', grouping ?? {});
   const sign = order.dir === 'desc' ? -1 : 1;
@@ -107,8 +124,10 @@ export function groupOrderOf(grouping: ListGrouping | undefined): (a: string | n
 }
 
 /** [VIEW-18] point 10: a grouping's order with its defaults filled in: ascending, "No value" first for a date and last for a property. */
-export const fullGroupOrder = (kind: 'date' | 'property', o: GroupOrder): Required<GroupOrder> =>
-  ({ dir: o.dir ?? 'asc', empty: o.empty ?? (kind === 'date' ? 'first' : 'last') });
+export const fullGroupOrder = (kind: 'date' | 'property', o: GroupOrder): Required<GroupOrder> => ({
+  dir: o.dir ?? 'asc',
+  empty: o.empty ?? (kind === 'date' ? 'first' : 'last'),
+});
 
 /** Two groups' values compared, ascending: days by date, options by their rank (one the property no longer has, last). */
 function valueOrder(grouping: ListGrouping | undefined): (a: string, b: string) => number {

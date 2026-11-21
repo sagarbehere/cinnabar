@@ -19,7 +19,12 @@ describe('repeat phrases', () => {
     // @ts-expect-error what a phrase reads has no do anchor (D126)
     const typed: TypedRepeat = { rule: { freq: 'daily', interval: 1, end: null }, from: 'schedule', anchor: 'do' };
     expect(typed).toBeDefined();
-    expect(formatRepeat({ rule: { freq: 'daily', interval: 1, end: null }, from: 'schedule', anchor: 'do' }, DEFAULT_WORKDAYS)).toBe('every day');
+    expect(
+      formatRepeat(
+        { rule: { freq: 'daily', interval: 1, end: null }, from: 'schedule', anchor: 'do' },
+        DEFAULT_WORKDAYS,
+      ),
+    ).toBe('every day');
   });
 
   it.each<[string, string, string]>([
@@ -29,12 +34,36 @@ describe('repeat phrases', () => {
     ['every weekday', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,TU,WE,TH,FR', 'every workday'],
     ['every workday', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,TU,WE,TH,FR', 'every workday'],
     ['every mon, tue, wed, thu and fri', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,TU,WE,TH,FR', 'every workday'],
-    ['every month on the last workday', 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', 'every month on the last workday'],
-    ['every month on the first weekday', 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1', 'every month on the 1st workday'],
-    ['every 3 months on the 2nd workday', 'FREQ=MONTHLY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=2', 'every 3 months on the 2nd workday'],
-    ['every month on the last of sun, mon, tue, wed and thu', 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,SU;BYSETPOS=-1', 'every month on the last of Mon, Tue, Wed, Thu and Sun'],
-    ['every year on the 4th thursday in november', 'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH', 'every year on the 4th Thu of Nov'],
-    ['every 2 years on the last mon of may', 'FREQ=YEARLY;INTERVAL=2;BYMONTH=5;BYDAY=-1MO', 'every 2 years on the last Mon of May'],
+    [
+      'every month on the last workday',
+      'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
+      'every month on the last workday',
+    ],
+    [
+      'every month on the first weekday',
+      'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1',
+      'every month on the 1st workday',
+    ],
+    [
+      'every 3 months on the 2nd workday',
+      'FREQ=MONTHLY;INTERVAL=3;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=2',
+      'every 3 months on the 2nd workday',
+    ],
+    [
+      'every month on the last of sun, mon, tue, wed and thu',
+      'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,SU;BYSETPOS=-1',
+      'every month on the last of Mon, Tue, Wed, Thu and Sun',
+    ],
+    [
+      'every year on the 4th thursday in november',
+      'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH',
+      'every year on the 4th Thu of Nov',
+    ],
+    [
+      'every 2 years on the last mon of may',
+      'FREQ=YEARLY;INTERVAL=2;BYMONTH=5;BYDAY=-1MO',
+      'every 2 years on the last Mon of May',
+    ],
     ['every mon', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO', 'every Mon'],
     ['every mon, wed and fri', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE,FR', 'every Mon, Wed and Fri'],
     ['every mon, wed, and fri', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE,FR', 'every Mon, Wed and Fri'],
@@ -43,7 +72,11 @@ describe('repeat phrases', () => {
     ['every week', 'FREQ=WEEKLY;WKST=MO;BYDAY=TU', 'every Tue'],
     ['every 2 weeks on tue', 'FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=TU', 'every 2 weeks on Tue'],
     ['every 2 weeks', 'FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=TU', 'every 2 weeks on Tue'],
-    ['every 2 weeks on mon, tue, wed, thu and fri', 'FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=MO,TU,WE,TH,FR', 'every 2 weeks on Mon, Tue, Wed, Thu and Fri'],
+    [
+      'every 2 weeks on mon, tue, wed, thu and fri',
+      'FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=MO,TU,WE,TH,FR',
+      'every 2 weeks on Mon, Tue, Wed, Thu and Fri',
+    ],
     ['every sun and wed', 'FREQ=WEEKLY;WKST=MO;BYDAY=WE,SU', 'every Wed and Sun'],
     ['every mon and mon', 'FREQ=WEEKLY;WKST=MO;BYDAY=MO', 'every Mon'],
     ['every month on the 1st', 'FREQ=MONTHLY;BYMONTHDAY=1', 'every month on the 1st'],
@@ -51,7 +84,11 @@ describe('repeat phrases', () => {
     ['every month on the last day and the 1st', 'FREQ=MONTHLY;BYMONTHDAY=1,-1', 'every month on the 1st and last day'],
     ['every month on the 2nd, 22nd and 23', 'FREQ=MONTHLY;BYMONTHDAY=2,22,23', 'every month on the 2nd, 22nd and 23rd'],
     ['every month on the 31st', 'FREQ=MONTHLY;BYMONTHDAY=31', 'every month on the 31st'],
-    ['every month on the 11th, 12th and 13th', 'FREQ=MONTHLY;BYMONTHDAY=11,12,13', 'every month on the 11th, 12th and 13th'],
+    [
+      'every month on the 11th, 12th and 13th',
+      'FREQ=MONTHLY;BYMONTHDAY=11,12,13',
+      'every month on the 11th, 12th and 13th',
+    ],
     ['every month on the last fri', 'FREQ=MONTHLY;BYDAY=-1FR', 'every month on the last Fri'],
     ['every month on the first saturday', 'FREQ=MONTHLY;BYDAY=1SA', 'every month on the 1st Sat'],
     ['every month on the 5th mon', 'FREQ=MONTHLY;BYDAY=5MO', 'every month on the 5th Mon'],
@@ -75,18 +112,35 @@ describe('repeat phrases', () => {
 
   it('[CMD-59] after done, the end and the date that repeats, in any order, are written in one', () => {
     const canonical = 'every 2 weeks on Mon and Thu after done until 31 Dec 2026 from due';
-    const expected = { rule: 'FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=MO,TH;UNTIL=20261231', from: 'completion', anchor: 'due', canonical };
+    const expected = {
+      rule: 'FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=MO,TH;UNTIL=20261231',
+      from: 'completion',
+      anchor: 'due',
+      canonical,
+    };
     expect(read('every 2 weeks on mon and thu after done until 31 dec from due')).toEqual(expected);
     expect(read('every 2 weeks on thu and mon from due until 31 dec after completion')).toEqual(expected);
     expect(read(canonical)).toEqual(expected);
-    expect(read('every mon from deadline 3 times')).toEqual({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO;COUNT=3', from: 'schedule', anchor: 'deadline', canonical: 'every Mon 3 times from deadline' });
-    expect(read('every day after done')).toEqual({ rule: 'FREQ=DAILY', from: 'completion', anchor: null, canonical: 'every day after done' });
+    expect(read('every mon from deadline 3 times')).toEqual({
+      rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO;COUNT=3',
+      from: 'schedule',
+      anchor: 'deadline',
+      canonical: 'every Mon 3 times from deadline',
+    });
+    expect(read('every day after done')).toEqual({
+      rule: 'FREQ=DAILY',
+      from: 'completion',
+      anchor: null,
+      canonical: 'every day after done',
+    });
   });
 
   it('[CMD-59] the week start orders the days and is the rule’s; an end without a year is the next on or after today', () => {
     const sunday: PhraseContext = { ...ctx, weekStart: 7 };
     expect(read('every wed and sun', sunday)).toEqual(plain('FREQ=WEEKLY;WKST=SU;BYDAY=SU,WE', 'every Sun and Wed'));
-    expect(read('every month on the 1st', sunday)).toEqual(plain('FREQ=MONTHLY;BYMONTHDAY=1', 'every month on the 1st'));
+    expect(read('every month on the 1st', sunday)).toEqual(
+      plain('FREQ=MONTHLY;BYMONTHDAY=1', 'every month on the 1st'),
+    );
     expect(read('every day until 31 dec', { ...ctx, today: '2027-01-05' })?.rule).toBe('FREQ=DAILY;UNTIL=20271231');
     expect(read('every day until 10 nov')?.rule).toBe('FREQ=DAILY;UNTIL=20261110');
     expect(read('every week', { ...ctx, day: '2026-11-15' })?.canonical).toBe('every Sun');
@@ -95,14 +149,53 @@ describe('repeat phrases', () => {
   });
 
   it.each([
-    '', 'every', 'daily', 'mon', 'every 0 days', 'every 1000 days', 'every 3', 'every -2 days', 'every 2.5 days',
-    'every mon and', 'every , mon', 'every mon on tue', 'every fortnight', 'every monday-friday', 'every week on',
-    'every month on', 'every month on the 32nd', 'every month on the 0th', 'every month on the last', 'every month on the 6th tue',
-    'every month on the 2nd tue and 3rd wed', 'every month on the 1st and last fri', 'every month on mon',
-    'every year on 30 feb', 'every year on 31 apr', 'every year on mar', 'every year on 3 mar and 4 apr',
-    'every day after done after done', 'every day until 31 dec 5 times', 'every day 5 times 6 times', 'every day from due from due',
-    'every day until', 'every day until never', 'every day until none', 'every day until 30 feb', 'every day 0 times', 'every day 1000 times',
-    'every day from do', 'every day from tomorrow', 'every day until 5pm', 'every day until noon', 'every day until 17:00', 'every day until fri 5pm', 'every day and', 'water plants every day', 'every day.', 'every day after',
+    '',
+    'every',
+    'daily',
+    'mon',
+    'every 0 days',
+    'every 1000 days',
+    'every 3',
+    'every -2 days',
+    'every 2.5 days',
+    'every mon and',
+    'every , mon',
+    'every mon on tue',
+    'every fortnight',
+    'every monday-friday',
+    'every week on',
+    'every month on',
+    'every month on the 32nd',
+    'every month on the 0th',
+    'every month on the last',
+    'every month on the 6th tue',
+    'every month on the 2nd tue and 3rd wed',
+    'every month on the 1st and last fri',
+    'every month on mon',
+    'every year on 30 feb',
+    'every year on 31 apr',
+    'every year on mar',
+    'every year on 3 mar and 4 apr',
+    'every day after done after done',
+    'every day until 31 dec 5 times',
+    'every day 5 times 6 times',
+    'every day from due from due',
+    'every day until',
+    'every day until never',
+    'every day until none',
+    'every day until 30 feb',
+    'every day 0 times',
+    'every day 1000 times',
+    'every day from do',
+    'every day from tomorrow',
+    'every day until 5pm',
+    'every day until noon',
+    'every day until 17:00',
+    'every day until fri 5pm',
+    'every day and',
+    'water plants every day',
+    'every day.',
+    'every day after',
   ])('[CMD-59] “%s” isn’t a repeat', (text) => {
     expect(parseRepeat(text, ctx)).toBeUndefined();
   });

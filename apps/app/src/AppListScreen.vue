@@ -1,7 +1,18 @@
 <script setup lang="ts">
 // A view's screen, wired to the store: its header, a notice, the quick filter, the task list with the desktop's
 // "New task" under it, and the selection mode's bar or the floating + ([UI-85], [UI-96]).
-import { CommandButton, FloatingAdd, Icon, JoinHint, QuickFilterBar, SelectionBar, TaskList, ViewHeader, ViewNotice, MADE_MARK_MS } from '@cinnabar/ui';
+import {
+  CommandButton,
+  FloatingAdd,
+  Icon,
+  JoinHint,
+  QuickFilterBar,
+  SelectionBar,
+  TaskList,
+  ViewHeader,
+  ViewNotice,
+  MADE_MARK_MS,
+} from '@cinnabar/ui';
 import { selectedTasksText } from '@cinnabar/core';
 import { ref } from 'vue';
 import type { AppStore } from './store';
@@ -22,18 +33,24 @@ defineExpose({ list: () => list.value });
     :title="store.header.value.title"
     :icon="store.header.value.icon"
     :tone="store.header.value.tone"
-    :filled="store.header.value.filled" :back="store.state.phone" :new-task="store.header.value.newTask === 'header'"
-    :date="store.header.value.date" :count="store.header.value.count"
-    :filter-summary="store.header.value.summary" :grouping="store.header.value.grouping" :problem="store.header.value.problem"
+    :filled="store.header.value.filled"
+    :back="store.state.phone"
+    :new-task="store.header.value.newTask === 'header'"
+    :date="store.header.value.date"
+    :count="store.header.value.count"
+    :filter-summary="store.header.value.summary"
+    :grouping="store.header.value.grouping"
+    :problem="store.header.value.problem"
     :selected="store.state.selection.length"
     :quick-on="store.state.quick !== null"
-    :menu="store.viewScreenMenu.value" :menu-open="store.state.menu === 'list'" :selecting="store.state.selecting" :sync="store.sync.shown.value"
-    @command="(id) => store.run(id)" @menu="(open) => store.menuShown('list', open)"
+    :menu="store.viewScreenMenu.value"
+    :menu-open="store.state.menu === 'list'"
+    :selecting="store.state.selecting"
+    :sync="store.sync.shown.value"
+    @command="(id) => store.run(id)"
+    @menu="(open) => store.menuShown('list', open)"
   />
-  <ViewNotice
-    v-if="store.viewNotice.value"
-    v-bind="store.viewNotice.value"
-  />
+  <ViewNotice v-if="store.viewNotice.value" v-bind="store.viewNotice.value" />
   <QuickFilterBar
     v-if="store.state.quick"
     :text="store.state.quick.text"
@@ -88,14 +105,20 @@ defineExpose({ list: () => list.value });
   >
     <template #after>
       <!-- the desktop's; the phone has its floating + -->
-      <CommandButton v-if="!store.state.phone" v-slot="{ label }" command="task.new" class="new-task"><Icon name="plus" :size="16" />{{ label }}</CommandButton>
+      <CommandButton v-if="!store.state.phone" v-slot="{ label }" command="task.new" class="new-task"
+        ><Icon name="plus" :size="16" />{{ label }}</CommandButton
+      >
       <!-- [UI-23] ADR 139 decision 5: while the account holds no tasks and this device doesn't sync. -->
       <JoinHint v-if="!store.state.sync.holdsTasks && !store.state.sync.relay" />
     </template>
   </TaskList>
   <!-- [UI-85] D96: the selection mode's bar, in the floating +'s place: across the bottom on the phone, at the bottom of the list's column elsewhere -->
   <SelectionBar
-    v-if="store.state.selecting" :text="selectedTasksText(store.state.selection.length)" :items="store.selectionBar.value" :none="store.state.selection.length === 0" :in-column="!store.state.phone"
+    v-if="store.state.selecting"
+    :text="selectedTasksText(store.state.selection.length)"
+    :items="store.selectionBar.value"
+    :none="store.state.selection.length === 0"
+    :in-column="!store.state.phone"
     @command="(id) => store.runSelectionBar(id)"
   />
   <!-- [UI-96] [UI-25] the floating + under a finger, at every size (on the phone the quick-add sheet) -->

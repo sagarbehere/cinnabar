@@ -51,21 +51,31 @@ const inBox = (el: Element | null, box: DOMRect | undefined): boolean => {
  * as a newer reveal does: the list calls it when the person moves it themselves (a pointer's choice, a finger, the
  * wheel), so nothing scrolls later unasked.
  */
-export function createRevealer(host: RevealHost): { reveal: (key: string, row?: () => Element | null) => void; shown: () => void; forget: () => void } {
+export function createRevealer(host: RevealHost): {
+  reveal: (key: string, row?: () => Element | null) => void;
+  shown: () => void;
+  forget: () => void;
+} {
   let owed: { key: string; row: () => Element | null } | null = null;
   let latest = 0;
   function reveal(key: string, row: () => Element | null = () => host.row(key)) {
     const mine = ++latest;
     owed = { key, row };
     if (!host.shown()) return;
-    keepInView({
-      row, box: host.box, scrollByPlace: () => host.scrollTo(key),
-      nextFrame: (run) => host.nextFrame(() => {
-        if (latest !== mine || !host.shown()) return; // a newer reveal, forgotten, or hidden (still owed)
-        if (inBox(row(), host.box())) owed = null;
-        run();
-      }),
-    }, REVEAL_FRAMES);
+    keepInView(
+      {
+        row,
+        box: host.box,
+        scrollByPlace: () => host.scrollTo(key),
+        nextFrame: (run) =>
+          host.nextFrame(() => {
+            if (latest !== mine || !host.shown()) return; // a newer reveal, forgotten, or hidden (still owed)
+            if (inBox(row(), host.box())) owed = null;
+            run();
+          }),
+      },
+      REVEAL_FRAMES,
+    );
   }
   return {
     reveal,
@@ -82,14 +92,19 @@ export function createRevealer(host: RevealHost): { reveal: (key: string, row?: 
  * its index among `keys` (counting the rows above it by their estimate), shown while the scroller has a box at all. The
  * person moving the list (the wheel, a finger, a pointer or a key on it, its scrollbar) forgets a row owed (review F1 of 6d99a9a).
  */
-export function listRevealer(o: { scroller: () => HTMLElement | undefined; keys: () => readonly { key: string }[]; scrollToIndex: (i: number) => void }) {
+export function listRevealer(o: {
+  scroller: () => HTMLElement | undefined;
+  keys: () => readonly { key: string }[];
+  scrollToIndex: (i: number) => void;
+}) {
   const heard = new WeakSet<HTMLElement>();
   const listen = () => {
     const el = o.scroller();
     if (!el || heard.has(el)) return;
     heard.add(el);
     // a key that scrolls it natively (PageDown, End, Space) too; a key that chooses a row reveals that row after (review F1 of 58de869)
-    for (const kind of ['wheel', 'touchstart', 'pointerdown', 'mousedown', 'keydown'] as const) el.addEventListener(kind, () => revealer.forget(), { passive: true });
+    for (const kind of ['wheel', 'touchstart', 'pointerdown', 'mousedown', 'keydown'] as const)
+      el.addEventListener(kind, () => revealer.forget(), { passive: true });
   };
   const revealer = createRevealer({
     row: (key) => document.getElementById(domIdOfKey(key)),
@@ -103,4 +118,3 @@ export function listRevealer(o: { scroller: () => HTMLElement | undefined; keys:
   });
   return { ...revealer, reveal: (key: string, row?: () => Element | null) => (listen(), revealer.reveal(key, row)) };
 }
-

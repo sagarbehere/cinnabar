@@ -16,7 +16,8 @@ export function dateBounds(c: Condition, field: FieldInfo, time: TimeContext): B
   const day = (): string => {
     const v = c.value;
     if (!isRelValue(v)) return v as string;
-    if (isRelNow(v.rel) || isRelRange(v.rel)) throw new Error('A day is needed here; now and spans are compared by nowTests.');
+    if (isRelNow(v.rel) || isRelRange(v.rel))
+      throw new Error('A day is needed here; now and spans are compared by nowTests.');
     return resolveRelDate(v.rel, time);
   };
   switch (c.op) {
@@ -35,7 +36,8 @@ export function dateBounds(c: Condition, field: FieldInfo, time: TimeContext): B
       return { lo: at(day()) };
     case 'within': {
       const v = c.value;
-      if (!isRelValue(v) || !isRelRange(v.rel) || isHourRange(v.rel)) throw new Error('"within" needs a range of days here');
+      if (!isRelValue(v) || !isRelRange(v.rel) || isHourRange(v.rel))
+        throw new Error('"within" needs a range of days here');
       const [start, end] = resolveRelRange(v.rel, time);
       return { lo: at(start), hi: at(addDays(end, 1)) };
     }

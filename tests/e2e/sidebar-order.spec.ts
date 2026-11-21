@@ -8,7 +8,9 @@ import { screenTitle, sidebar, viewEditor } from './support/landmarks';
 /** A sidebar view by its tooltip, "Name (⌘N)", so “Today” isn’t also “Today · #calls”. */
 const link = (page: Page, name: string) => sidebar(page).locator(`[title^="${name} ("]`);
 
-test('[CMD-45] ⌘8 opens the first view of the first group, made after a Saved view, and its tooltip says so', async ({ app: page }) => {
+test('[CMD-45] ⌘8 opens the first view of the first group, made after a Saved view, and its tooltip says so', async ({
+  app: page,
+}) => {
   // A view in Saved views, made first: the quick filter's "Save as view" puts it in no group.
   await filterBy(page, '#calls');
   await page.getByRole('search', { name: 'Quick filter' }).getByRole('button', { name: 'Save as view' }).click();

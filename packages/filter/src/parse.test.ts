@@ -15,7 +15,13 @@ describe('yes/no fields (ADR 071)', () => {
   it('[FILT-21] a yes/no reads like inbox: bare means yes, !field not yes; yes/no/true/false in any case', () => {
     expect(parse('billable')).toEqual({ field: 'billable', op: 'eq', value: true });
     expect(parse('!billable')).toEqual({ not: { field: 'billable', op: 'eq', value: true } });
-    for (const [text, value] of [['billable = yes', true], ['billable = YES', true], ['billable = no', false], ['billable = False', false], ['billable = true', true]] as const) {
+    for (const [text, value] of [
+      ['billable = yes', true],
+      ['billable = YES', true],
+      ['billable = no', false],
+      ['billable = False', false],
+      ['billable = true', true],
+    ] as const) {
       expect(parse(text), text).toEqual({ field: 'billable', op: 'eq', value });
     }
     expect(formatFilter(parse('billable = true'), schema)).toBe('billable');
@@ -23,14 +29,14 @@ describe('yes/no fields (ADR 071)', () => {
     expect(formatFilter(parse('inbox = false'), schema)).toBe('inbox = no');
   });
 
-  it('[FILT-17] [FILT-16] a yes/no is never empty, and a bare field that isn\'t yes/no needs a comparison', () => {
+  it("[FILT-17] [FILT-16] a yes/no is never empty, and a bare field that isn't yes/no needs a comparison", () => {
     const r = parseFilter('no billable', schema);
     expect(r.ok ? 'parsed' : r.error.message).toBe('A yes/no is never empty: use `!billable`.');
     const e = parseFilter('estimate', schema);
     expect(e.ok ? 'parsed' : e.error.message).toMatch(/estimate needs a comparison/);
   });
 
-  it('[PROP-21] yes and no are words for any field that isn\'t yes/no (a counterexample from the round-trip test)', () => {
+  it("[PROP-21] yes and no are words for any field that isn't yes/no (a counterexample from the round-trip test)", () => {
     expect(parse('created_by not in [No]')).toEqual({ field: 'created_by', op: 'nin', value: ['No'] });
     expect(parse('created_by = Yes')).toEqual({ field: 'created_by', op: 'eq', value: 'Yes' });
     expect(parse('title contains no')).toEqual({ field: 'title', op: 'contains', value: 'no' }); // review F1: contains too
@@ -41,7 +47,10 @@ describe('yes/no fields (ADR 071)', () => {
 describe('text syntax', () => {
   it('[FILT-04] parses every example in the spec', () => {
     expect(parse('do <= today & open')).toEqual({
-      all: [{ field: 'do_date', op: 'lte', value: { rel: 'today' } }, { field: 'status', op: 'eq', value: 'open' }],
+      all: [
+        { field: 'do_date', op: 'lte', value: { rel: 'today' } },
+        { field: 'status', op: 'eq', value: 'open' },
+      ],
     });
     expect(parse('do in this_week & open & (#work | #vps | priority >= P2)')).toEqual({
       all: [
@@ -59,31 +68,53 @@ describe('text syntax', () => {
     expect(parse('under:"Todo app" & !done')).toEqual({
       all: [{ under: 't1' }, { not: { field: 'status', op: 'eq', value: 'done' } }],
     });
-    expect(parse('deadline within next 7d')).toEqual({ field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } });
+    expect(parse('deadline within next 7d')).toEqual({
+      field: 'deadline',
+      op: 'within',
+      value: { rel: { nextDays: 7 } },
+    });
     expect(parse('estimate < 60m & energy = high')).toEqual({
-      all: [{ field: 'estimate', op: 'lt', value: 60 }, { field: 'energy', op: 'eq', value: 'o-high' }],
+      all: [
+        { field: 'estimate', op: 'lt', value: 60 },
+        { field: 'energy', op: 'eq', value: 'o-high' },
+      ],
     });
     expect(parse('no do & no parent            # Inbox')).toEqual({
-      all: [{ field: 'do_date', op: 'is_empty' }, { field: 'parent_id', op: 'is_empty' }],
+      all: [
+        { field: 'do_date', op: 'is_empty' },
+        { field: 'parent_id', op: 'is_empty' },
+      ],
     });
   });
 
   it('[FILT-04] formats the examples canonically', () => {
     const canon = (t: string) => formatFilter(parse(t), schema);
-    expect(canon('do in this_week & open & (#work | #vps | priority ≥ P2)')).toBe('do in this_week & open & (#work | #vps | priority >= P2)');
+    expect(canon('do in this_week & open & (#work | #vps | priority ≥ P2)')).toBe(
+      'do in this_week & open & (#work | #vps | priority >= P2)',
+    );
     expect(canon('no do & no parent            # Inbox')).toBe('no do & no parent');
     expect(canon('estimate < 60m & energy = high')).toBe('estimate < 1h & energy = high');
     expect(canon('')).toBe('');
   });
 
   it('[DATA-30] someday is a built-in boolean field; #someday stays an ordinary tag', () => {
-    expect(parse('open & someday')).toEqual({ all: [{ field: 'status', op: 'eq', value: 'open' }, { field: 'someday', op: 'eq', value: true }] });
+    expect(parse('open & someday')).toEqual({
+      all: [
+        { field: 'status', op: 'eq', value: 'open' },
+        { field: 'someday', op: 'eq', value: true },
+      ],
+    });
     expect(parse('#someday')).toEqual({ field: 'tags', op: 'contains', value: 'someday' });
     expect(formatFilter(parse('open & no do & !someday'), schema)).toBe('open & no do & !someday');
   });
 
   it('[DATA-28] inbox is a built-in boolean field: `inbox` and `!inbox`', () => {
-    expect(parse('open & inbox')).toEqual({ all: [{ field: 'status', op: 'eq', value: 'open' }, { field: 'inbox', op: 'eq', value: true }] });
+    expect(parse('open & inbox')).toEqual({
+      all: [
+        { field: 'status', op: 'eq', value: 'open' },
+        { field: 'inbox', op: 'eq', value: true },
+      ],
+    });
     expect(parse('!inbox')).toEqual({ not: { field: 'inbox', op: 'eq', value: true } });
     expect(parse('inbox = false')).toEqual({ field: 'inbox', op: 'eq', value: false });
     expect(formatFilter(parse('open & no do & !#someday & !inbox'), schema)).toBe('open & no do & !#someday & !inbox');
@@ -119,33 +150,49 @@ describe('validation', () => {
   it('[FILT-01] rejects unknown fields and accepts built-ins and property keys', () => {
     const r = parseFilter('mood = happy', schema);
     expect(!r.ok && r.error.message).toBe('Unknown field "mood".');
-    expect(validateFilter({ field: 'mood', op: 'eq', value: 'x' }, schema)).toEqual([{ message: 'Unknown field "mood".' }]);
+    expect(validateFilter({ field: 'mood', op: 'eq', value: 'x' }, schema)).toEqual([
+      { message: 'Unknown field "mood".' },
+    ]);
     expect(validateFilter({ field: 'do_date', op: 'is_empty' }, schema)).toEqual([]);
     expect(validateFilter({ field: 'estimate', op: 'lt', value: 30 }, schema)).toEqual([]);
   });
 
   it('[FILT-01] rejects properties that are not in the context (e.g. deleted)', () => {
     const noProps = { properties: [] };
-    expect(validateFilter({ field: 'priority', op: 'eq', value: 'o-p1' }, noProps)).toEqual([{ message: 'Unknown field "priority".' }]);
+    expect(validateFilter({ field: 'priority', op: 'eq', value: 'o-p1' }, noProps)).toEqual([
+      { message: 'Unknown field "priority".' },
+    ]);
   });
 
   it('[FILT-17] rejects operators that do not fit the field type', () => {
-    expect(validateFilter({ field: 'do_date', op: 'has_any', value: ['x'] }, schema)[0]?.message).toMatch(/can't be used with do/);
-    expect(validateFilter({ field: 'tags', op: 'lt', value: 'x' }, schema)[0]?.message).toMatch(/can't be used with tags/);
-    expect(validateFilter({ field: 'parent_id', op: 'eq', value: 't1' }, schema)[0]?.message).toMatch(/can't be used with parent/);
-    expect(validateFilter({ field: 'estimate', op: 'within', value: { rel: 'this_week' } }, schema)[0]?.message).toMatch(/can't be used/);
+    expect(validateFilter({ field: 'do_date', op: 'has_any', value: ['x'] }, schema)[0]?.message).toMatch(
+      /can't be used with do/,
+    );
+    expect(validateFilter({ field: 'tags', op: 'lt', value: 'x' }, schema)[0]?.message).toMatch(
+      /can't be used with tags/,
+    );
+    expect(validateFilter({ field: 'parent_id', op: 'eq', value: 't1' }, schema)[0]?.message).toMatch(
+      /can't be used with parent/,
+    );
+    expect(
+      validateFilter({ field: 'estimate', op: 'within', value: { rel: 'this_week' } }, schema)[0]?.message,
+    ).toMatch(/can't be used/);
     const r = parseFilter('title within this_week', schema);
     expect(r.ok).toBe(false);
   });
 
   it('[FILT-17] rejects values of the wrong shape', () => {
-    expect(validateFilter({ field: 'do_date', op: 'eq', value: '2026-02-30' }, schema)[0]?.message).toMatch(/needs a date/);
+    expect(validateFilter({ field: 'do_date', op: 'eq', value: '2026-02-30' }, schema)[0]?.message).toMatch(
+      /needs a date/,
+    );
     expect(validateFilter({ field: 'estimate', op: 'eq', value: 1.5 }, schema)[0]?.message).toMatch(/duration/);
     expect(validateFilter({ field: 'status', op: 'eq', value: 'paused' }, schema)[0]?.message).toMatch(/open or done/);
     expect(validateFilter({ field: 'tags', op: 'contains', value: 'Work' }, schema)[0]?.message).toMatch(/lowercase/);
     expect(validateFilter({ field: 'tags', op: 'contains', value: 'deep work' }, schema)).toEqual([]);
     expect(validateFilter({ field: 'tags', op: 'contains', value: '#work' }, schema)[0]?.message).toMatch(/leading/);
-    expect(validateFilter({ field: 'priority', op: 'eq', value: 'o-nope' }, schema)[0]?.message).toBe('priority needs one of its options.');
+    expect(validateFilter({ field: 'priority', op: 'eq', value: 'o-nope' }, schema)[0]?.message).toBe(
+      'priority needs one of its options.',
+    );
     expect(validateFilter({ any: [] }, schema)[0]?.message).toMatch(/at least one/);
   });
 });
@@ -156,7 +203,7 @@ describe('raw SQL fragments', () => {
       'estimate < 60',
       "title LIKE '%;%'", // a semicolon inside a string literal is fine
       "replace(title, 'a', 'b') = 'x'",
-      'EXISTS (SELECT 1 FROM json_each(tags) WHERE value = \'work\')',
+      "EXISTS (SELECT 1 FROM json_each(tags) WHERE value = 'work')",
       '"updated_at" > created_at',
       "do_date <= date(:today, '+3 days')", // [FILT-19] a named relative date
       "title = ':not_a_date'", // inside quotes it's just text
@@ -169,7 +216,7 @@ describe('raw SQL fragments', () => {
     const cases: [string, RegExp][] = [
       ['1; DROP TABLE task', /single expression/],
       ['1 = 1 OR (DELETE FROM task)', /DELETE/],
-      ['(SELECT 1) UNION SELECT load_extension(\'x\')', /LOAD_EXTENSION/],
+      ["(SELECT 1) UNION SELECT load_extension('x')", /LOAD_EXTENSION/],
       ['1 -- comment', /Comments/],
       ['1 /* x */', /Comments/],
       ['estimate < ?', /Parameters/],
@@ -202,17 +249,34 @@ describe('readBoxItems', () => {
 
   it('[UI-97] each item of a list box, where it is, read with the box grammar; none in an unfinished list', () => {
     expect(places('ho')).toEqual([[0, 2, false]]);
-    expect(places('work,  ho')).toEqual([[0, 4, false], [7, 9, false]]);
-    expect(places('work , ho')).toEqual([[0, 5, false], [7, 9, false]]); // `to` past the spaces before the comma
-    expect(places('"a, b", ho')).toEqual([[0, 6, true], [8, 10, false]]); // a comma inside quotes separates nothing
-    expect(places('work, "ho')).toEqual([[0, 4, false], [6, 9, false]]); // an unfinished quote reads as a word that starts with one
+    expect(places('work,  ho')).toEqual([
+      [0, 4, false],
+      [7, 9, false],
+    ]);
+    expect(places('work , ho')).toEqual([
+      [0, 5, false],
+      [7, 9, false],
+    ]); // `to` past the spaces before the comma
+    expect(places('"a, b", ho')).toEqual([
+      [0, 6, true],
+      [8, 10, false],
+    ]); // a comma inside quotes separates nothing
+    expect(places('work, "ho')).toEqual([
+      [0, 4, false],
+      [6, 9, false],
+    ]); // an unfinished quote reads as a word that starts with one
     expect(places('work, ')).toBeNull(); // nothing after the comma
     expect(places('')).toEqual([]);
   });
 
-  it('[UI-97] each item\'s value as the box reads it: a tag normalised, an option as its id, quoted or by id; undefined when it names none', () => {
+  it("[UI-97] each item's value as the box reads it: a tag normalised, an option as its id, quoted or by id; undefined when it names none", () => {
     expect(values('tags', '#Home, work')).toEqual(['home', 'work']);
-    expect(values('context', `"Laptop", id:"${fixtureOptionId('Phone')}", errand, Lap`)).toEqual([fixtureOptionId('Laptop'), fixtureOptionId('Phone'), fixtureOptionId('Errand'), undefined]);
+    expect(values('context', `"Laptop", id:"${fixtureOptionId('Phone')}", errand, Lap`)).toEqual([
+      fixtureOptionId('Laptop'),
+      fixtureOptionId('Phone'),
+      fixtureOptionId('Errand'),
+      undefined,
+    ]);
     expect(values('nope', 'a')).toBeNull();
   });
 });

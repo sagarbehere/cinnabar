@@ -13,10 +13,12 @@ export interface Arrangement {
 }
 
 /** [UI-24] Marks the root with the arrangement, for the tokens. */
-export const markRoot = (root: Pick<Element, 'setAttribute'>, phone: boolean): void => root.setAttribute('data-arrangement', phone ? 'phone' : 'desktop');
+export const markRoot = (root: Pick<Element, 'setAttribute'>, phone: boolean): void =>
+  root.setAttribute('data-arrangement', phone ? 'phone' : 'desktop');
 
 /** [UI-32] ADR 172's amendment (OQ-27): marks the root with the main pointer, so the finger's sizes follow it in either arrangement. */
-const markPointer = (root: Pick<Element, 'setAttribute'>, coarse: boolean): void => root.setAttribute('data-pointer', coarse ? 'coarse' : 'fine');
+const markPointer = (root: Pick<Element, 'setAttribute'>, coarse: boolean): void =>
+  root.setAttribute('data-pointer', coarse ? 'coarse' : 'fine');
 
 /** The main pointer is a finger (a phone, an iPad); a mouse or a trackpad is fine. */
 const COARSE_POINTER = '(pointer: coarse)';
@@ -63,7 +65,10 @@ export function windowPointer(win: Pick<Window, 'matchMedia'>, root: Element): P
     finger.value = e.matches;
     markPointer(root, e.matches);
   });
-  return { finger: () => finger.value, follow: (listener) => pointer.addEventListener('change', (e) => listener(e.matches)) };
+  return {
+    finger: () => finger.value,
+    follow: (listener) => pointer.addEventListener('change', (e) => listener(e.matches)),
+  };
 }
 
 /**
@@ -71,7 +76,9 @@ export function windowPointer(win: Pick<Window, 'matchMedia'>, root: Element): P
  * the page says; the root is marked (`data-hazed-top`), and the tokens leave the room there, held upright (`--top-haze`).
  * From the one reading of the platform (core's `platformName`) and of being installed (`browserFacts`), any browser's.
  */
-export const hazedTop = (platform: PlatformName, host: Pick<BrowserFacts, 'installed'>): boolean => platform === 'iPhone' && host.installed;
+export const hazedTop = (platform: PlatformName, host: Pick<BrowserFacts, 'installed'>): boolean =>
+  platform === 'iPhone' && host.installed;
 
 /** Marks the root when `hazedTop`. */
-export const markHazedTop = (root: Pick<Element, 'toggleAttribute'>, hazed: boolean): void => void root.toggleAttribute('data-hazed-top', hazed);
+export const markHazedTop = (root: Pick<Element, 'toggleAttribute'>, hazed: boolean): void =>
+  void root.toggleAttribute('data-hazed-top', hazed);

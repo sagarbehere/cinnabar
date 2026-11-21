@@ -1,6 +1,25 @@
 import fc from 'fast-check';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { oncePerRun, clockOnDay, dayOf, dayStartIn, deviceClock, formatTime, instantFits, isInstant, isKnownZone, localDayTime, localIsoDate, localTimeOfDay, minuteAfter, minuteStart, nextMinuteStart, zonedClock, zonedInstant, type Clock } from './clock';
+import {
+  oncePerRun,
+  clockOnDay,
+  dayOf,
+  dayStartIn,
+  deviceClock,
+  formatTime,
+  instantFits,
+  isInstant,
+  isKnownZone,
+  localDayTime,
+  localIsoDate,
+  localTimeOfDay,
+  minuteAfter,
+  minuteStart,
+  nextMinuteStart,
+  zonedClock,
+  zonedInstant,
+  type Clock,
+} from './clock';
 import type { CoreOptions } from './context';
 import { shownDate } from './shown-date';
 
@@ -34,7 +53,10 @@ describe('the clock (ADR 073)', () => {
     for (const zone of ['UTC', 'Asia/Kolkata', 'America/Los_Angeles', 'America/Santiago']) {
       for (const date of ['2026-03-08', '2026-09-06', '2026-11-01', '2026-12-31']) {
         expect(localIsoDate(dayStartIn(date, zone), zone), `${date} ${zone}`).toBe(date);
-        expect(localIsoDate(new Date(Date.parse(dayStartIn(date, zone)) - 1000).toISOString(), zone), `${date} ${zone}`).not.toBe(date);
+        expect(
+          localIsoDate(new Date(Date.parse(dayStartIn(date, zone)) - 1000).toISOString(), zone),
+          `${date} ${zone}`,
+        ).not.toBe(date);
       }
     }
   });
@@ -59,7 +81,10 @@ describe('the clock (ADR 073)', () => {
 
   it('[DATA-03] ?today= moves now to that day at the current time of day, still advancing', () => {
     let now = '2026-10-11T07:15:00.000Z'; // 12:45 in Kolkata
-    const day = clockOnDay('2026-09-27', zonedClock('Asia/Kolkata', () => now));
+    const day = clockOnDay(
+      '2026-09-27',
+      zonedClock('Asia/Kolkata', () => now),
+    );
     expect(day.today()).toBe('2026-09-27');
     expect(day.now()).toBe('2026-09-27T07:15:00.000Z');
     expect(localIsoDate(day.now(), day.timeZone)).toBe('2026-09-27');
@@ -72,27 +97,53 @@ describe('the device’s clock follows its zone (ADR 073 decision 10, Q90)', () 
   it('[DATA-03] a device whose zone changes while the app runs gets the new zone’s today, day start and zone, at once', () => {
     let zone = 'Asia/Kolkata';
     const now = '2026-09-26T20:00:00.000Z'; // 01:30 on the 27th in Kolkata, 13:00 on the 26th in Los Angeles
-    const clock = deviceClock(() => zone, () => now);
-    expect([clock.today(), clock.timeZone, clock.dayStart('2026-09-27')]).toEqual(['2026-09-27', 'Asia/Kolkata', '2026-09-26T18:30:00.000Z']);
+    const clock = deviceClock(
+      () => zone,
+      () => now,
+    );
+    expect([clock.today(), clock.timeZone, clock.dayStart('2026-09-27')]).toEqual([
+      '2026-09-27',
+      'Asia/Kolkata',
+      '2026-09-26T18:30:00.000Z',
+    ]);
     zone = 'America/Los_Angeles';
-    expect([clock.today(), clock.timeZone, clock.dayStart('2026-09-27')]).toEqual(['2026-09-26', 'America/Los_Angeles', '2026-09-27T07:00:00.000Z']);
+    expect([clock.today(), clock.timeZone, clock.dayStart('2026-09-27')]).toEqual([
+      '2026-09-26',
+      'America/Los_Angeles',
+      '2026-09-27T07:00:00.000Z',
+    ]);
   });
 
   it('[DATA-03] a clock moved to another day reads the zone through, never a copy', () => {
     let zone = 'Asia/Kolkata';
-    const day = clockOnDay('2026-09-27', deviceClock(() => zone, () => '2026-09-26T20:00:00.000Z'));
+    const day = clockOnDay(
+      '2026-09-27',
+      deviceClock(
+        () => zone,
+        () => '2026-09-26T20:00:00.000Z',
+      ),
+    );
     zone = 'UTC';
-    expect([day.timeZone, day.dayStart('2026-09-27'), day.today()]).toEqual(['UTC', '2026-09-27T00:00:00.000Z', '2026-09-27']);
+    expect([day.timeZone, day.dayStart('2026-09-27'), day.today()]).toEqual([
+      'UTC',
+      '2026-09-27T00:00:00.000Z',
+      '2026-09-27',
+    ]);
   });
 
   it('[DATA-03] a new day for the tick is a new date, or a new zone on the same date', () => {
     let zone = 'Europe/Berlin';
-    const clock = deviceClock(() => zone, () => '2026-09-27T10:00:00.000Z');
+    const clock = deviceClock(
+      () => zone,
+      () => '2026-09-27T10:00:00.000Z',
+    );
     const before = dayOf(clock);
     zone = 'Europe/Paris'; // the same date there
     expect(clock.today()).toBe('2026-09-27');
     expect(dayOf(clock)).not.toBe(before);
-    expect(dayOf(zonedClock('Asia/Kolkata', () => '2026-09-27T10:00:00.000Z'))).toBe(dayOf(zonedClock('Asia/Kolkata', () => '2026-09-27T11:00:00.000Z')));
+    expect(dayOf(zonedClock('Asia/Kolkata', () => '2026-09-27T10:00:00.000Z'))).toBe(
+      dayOf(zonedClock('Asia/Kolkata', () => '2026-09-27T11:00:00.000Z')),
+    );
   });
 });
 
@@ -104,7 +155,14 @@ describe('a context’s clock (ADR 128)', () => {
 
 describe('a time of day in a zone (ADR 200)', () => {
   it('[UI-98] a time shows 24-hour as stored, or 12-hour with am and pm; midnight and noon are 12', () => {
-    const cases = [['00:15', '12:15 am'], ['09:30', '9:30 am'], ['12:00', '12:00 pm'], ['13:05', '1:05 pm'], ['17:00', '5:00 pm'], ['23:59', '11:59 pm']];
+    const cases = [
+      ['00:15', '12:15 am'],
+      ['09:30', '9:30 am'],
+      ['12:00', '12:00 pm'],
+      ['13:05', '1:05 pm'],
+      ['17:00', '5:00 pm'],
+      ['23:59', '11:59 pm'],
+    ];
     for (const [hhmm, twelve] of cases) {
       expect(formatTime(hhmm as string, '24h')).toBe(hhmm);
       expect(formatTime(hhmm as string, '12h')).toBe(twelve);
@@ -129,10 +187,14 @@ describe('a time of day in a zone (ADR 200)', () => {
     expect(localDayTime(at, 'Pacific/Kiritimati')).toEqual(['2026-11-10', '16:30']);
     const zones = ['UTC', 'Asia/Kolkata', 'America/Los_Angeles', 'Pacific/Chatham', 'Australia/Lord_Howe'];
     fc.assert(
-      fc.property(fc.integer({ min: Date.parse('1990-01-01T00:00:00Z'), max: Date.parse('2030-12-31T23:59:59Z') }), fc.constantFrom(...zones), (ms, zone) => {
-        const instant = new Date(ms).toISOString();
-        expect(localDayTime(instant, zone)).toEqual([localIsoDate(instant, zone), localTimeOfDay(instant, zone)]);
-      }),
+      fc.property(
+        fc.integer({ min: Date.parse('1990-01-01T00:00:00Z'), max: Date.parse('2030-12-31T23:59:59Z') }),
+        fc.constantFrom(...zones),
+        (ms, zone) => {
+          const instant = new Date(ms).toISOString();
+          expect(localDayTime(instant, zone)).toEqual([localIsoDate(instant, zone), localTimeOfDay(instant, zone)]);
+        },
+      ),
     );
   });
 
@@ -168,8 +230,19 @@ describe('a time of day in a zone (ADR 200)', () => {
 
   it('[DATA-50] an instant is read only in toISOString()’s form, exactly', () => {
     expect(isInstant('2026-11-09T16:00:00.000Z')).toBe(true);
-    for (const v of ['2026-11-09T16:00:00Z', '2026-11-09 16:00:00.000Z', '2026-11-09T16:00:00.000+01:00', '2026-02-29T05:00:00.000Z',
-      '2026-11-09T24:00:00.000Z', '2026-11-09', '', 1_762_704_000_000, null, undefined]) expect(isInstant(v), String(v)).toBe(false);
+    for (const v of [
+      '2026-11-09T16:00:00Z',
+      '2026-11-09 16:00:00.000Z',
+      '2026-11-09T16:00:00.000+01:00',
+      '2026-02-29T05:00:00.000Z',
+      '2026-11-09T24:00:00.000Z',
+      '2026-11-09',
+      '',
+      1_762_704_000_000,
+      null,
+      undefined,
+    ])
+      expect(isInstant(v), String(v)).toBe(false);
   });
 
   it('[DATA-50] an instant fits its date and time from 14 hours before them, read as UTC, to 12 after', () => {
@@ -185,8 +258,21 @@ describe('a time of day in a zone (ADR 200)', () => {
 
   it('[DATA-50] a zone is known only when the platform knows it', () => {
     expect(isKnownZone('Europe/Stockholm')).toBe(true);
-    for (const z of ['UTC', 'Etc/UTC', 'Etc/GMT+12', 'Asia/Calcutta', 'America/Argentina/Buenos_Aires']) expect(isKnownZone(z), z).toBe(true);
-    for (const z of ['Mars/Olympus', '', 'not a zone', '+01:00', 'utc', 'europe/stockholm', 'EUROPE/STOCKHOLM', 'Europe/STOCKHOLM', 42, null]) expect(isKnownZone(z), String(z)).toBe(false);
+    for (const z of ['UTC', 'Etc/UTC', 'Etc/GMT+12', 'Asia/Calcutta', 'America/Argentina/Buenos_Aires'])
+      expect(isKnownZone(z), z).toBe(true);
+    for (const z of [
+      'Mars/Olympus',
+      '',
+      'not a zone',
+      '+01:00',
+      'utc',
+      'europe/stockholm',
+      'EUROPE/STOCKHOLM',
+      'Europe/STOCKHOLM',
+      42,
+      null,
+    ])
+      expect(isKnownZone(z), String(z)).toBe(false);
   });
 });
 
@@ -201,7 +287,10 @@ describe('a day’s start, by the one rule of a time in a zone (R-373)', () => {
       return;
     }
     expect(localIsoDate(start, zone), `${zone} ${date}: the start falls on the day`).toBe(date);
-    expect(localIsoDate(new Date(Date.parse(start) - 1000).toISOString(), zone), `${zone} ${date}: a second before is the day before`).not.toBe(date);
+    expect(
+      localIsoDate(new Date(Date.parse(start) - 1000).toISOString(), zone),
+      `${zone} ${date}: a second before is the day before`,
+    ).not.toBe(date);
   };
 
   it('[DATA-49] [DATA-03] a midnight that happens twice starts the day at the earlier, so no instant of the day falls before its start', () => {
@@ -214,17 +303,24 @@ describe('a day’s start, by the one rule of a time in a zone (R-373)', () => {
 
   it('[DATA-49] [DATA-03] in every zone the platform knows, on any day from 1990 to 2030, the day starts at its first instant', () => {
     const zones = Intl.supportedValuesOf('timeZone');
-    const day = fc.integer({ min: Date.UTC(1990, 0, 1) / 864e5, max: Date.UTC(2030, 11, 31) / 864e5 }).map((d) => new Date(d * 864e5).toISOString().slice(0, 10));
-    fc.assert(fc.property(fc.constantFrom(...zones), day, (zone, date) => startsTheDay(date, zone)), { numRuns: 3000 });
+    const day = fc
+      .integer({ min: Date.UTC(1990, 0, 1) / 864e5, max: Date.UTC(2030, 11, 31) / 864e5 })
+      .map((d) => new Date(d * 864e5).toISOString().slice(0, 10));
+    fc.assert(
+      fc.property(fc.constantFrom(...zones), day, (zone, date) => startsTheDay(date, zone)),
+      { numRuns: 3000 },
+    );
   });
 });
-
 
 describe('a costly reading, once per run of code', () => {
   it('[DATA-03] the sweep of 7114143: read once in a run of synchronous code, then afresh after it, so a zone change is still followed (ADR 073)', async () => {
     let zone = 'Europe/Stockholm';
     let reads = 0;
-    const read = oncePerRun(() => { reads++; return zone; });
+    const read = oncePerRun(() => {
+      reads++;
+      return zone;
+    });
     for (let i = 0; i < 1000; i++) expect(read()).toBe('Europe/Stockholm');
     expect(reads).toBe(1);
     zone = 'Asia/Kolkata';

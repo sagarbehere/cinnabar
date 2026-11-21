@@ -1,12 +1,45 @@
 // The view editor's screen (ADR 112): opening it on a session (ADR 099), the preview and the rule
 // check that follow its draft ([UI-21], [DROP-08]), saving, and leaving it ([UI-67]).
 import {
-  canonicalJson, chipChoices, countsByDefault, displayOutline, dropRuleSamples, listGroupingOf, queryTasks, viewChips, viewNeedsRepair, viewRuleCheck,
-  type CoreContext, type Schema, type UiActions, type View,
+  canonicalJson,
+  chipChoices,
+  countsByDefault,
+  displayOutline,
+  dropRuleSamples,
+  listGroupingOf,
+  queryTasks,
+  viewChips,
+  viewNeedsRepair,
+  viewRuleCheck,
+  type CoreContext,
+  type Schema,
+  type UiActions,
+  type View,
   type DecodedTask,
 } from '@cinnabar/core';
 import { isIsoDate } from '@cinnabar/filter';
-import { canSave, changedFields, changeRow, createViewEditor, draftAsView, draftOf, toViewInput, formatPaneDate, PREVIEW_DEBOUNCE_MS, previewChipLine, previewRows, buildRows, groupRowsOf, isHeading, rowChips, type EditorTab, type PreviewRow, type RuleCheck, type RuleRow, type ViewDraft } from '@cinnabar/ui/logic';
+import {
+  canSave,
+  changedFields,
+  changeRow,
+  createViewEditor,
+  draftAsView,
+  draftOf,
+  toViewInput,
+  formatPaneDate,
+  PREVIEW_DEBOUNCE_MS,
+  previewChipLine,
+  previewRows,
+  buildRows,
+  groupRowsOf,
+  isHeading,
+  rowChips,
+  type EditorTab,
+  type PreviewRow,
+  type RuleCheck,
+  type RuleRow,
+  type ViewDraft,
+} from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
 import type { JobRunThen, Runner } from '../runner';
 import { listFirst, type LeaveTo, type RunBy } from '../screen-keys';
@@ -42,9 +75,22 @@ async function previewOf(d: EditorDeps, s: Schema, draft: ViewDraft): Promise<No
   const { state, core } = d;
   const grouped = { group_by: draft.group_by }; // ADR 212's amendment, point 8: grouped as the list will be
   const grouping = listGroupingOf(grouped, s.filter);
-  const outline = await displayOutline(core, s, draft.filter, draft.hierarchy_mode, { sort: draft.sort, ...(grouping ? { grouping } : {}) });
-  const shown = previewRows(buildRows(outline.items, { ...groupRowsOf(grouped, s.filter), groupCounts: outline.groupCounts ?? {}, collapsed: new Set(), titleOf: () => '', today: state.today }));
-  const rows = new Map((await queryTasks(core, s, { ids: shown.flatMap((r) => (r.kind === 'task' ? [r.id] : [])) })).map((r) => [r.id, r]));
+  const outline = await displayOutline(core, s, draft.filter, draft.hierarchy_mode, {
+    sort: draft.sort,
+    ...(grouping ? { grouping } : {}),
+  });
+  const shown = previewRows(
+    buildRows(outline.items, {
+      ...groupRowsOf(grouped, s.filter),
+      groupCounts: outline.groupCounts ?? {},
+      collapsed: new Set(),
+      titleOf: () => '',
+      today: state.today,
+    }),
+  );
+  const rows = new Map(
+    (await queryTasks(core, s, { ids: shown.flatMap((r) => (r.kind === 'task' ? [r.id] : [])) })).map((r) => [r.id, r]),
+  );
   const chipProps = viewChips(draft, s.properties, s.builtinChips);
   return {
     count: outline.count,
@@ -52,8 +98,26 @@ async function previewOf(d: EditorDeps, s: Schema, draft: ViewDraft): Promise<No
       if (isHeading(line)) return { kind: 'heading', key: line.key, title: line.title };
       const { item } = line;
       const r = rows.get(item.id);
-      const meta = r ? previewChipLine(rowChips(r, { today: state.today, timeZone: core.clock.timeZone, timeFormat: s.timeFormat, workdays: s.workdays, chipProps })) : '';
-      return { kind: 'task', key: line.key, id: item.id, title: r?.title ?? '…', depth: line.depth, context: item.dimmed, meta: item.dimmed ? '' : meta };
+      const meta = r
+        ? previewChipLine(
+            rowChips(r, {
+              today: state.today,
+              timeZone: core.clock.timeZone,
+              timeFormat: s.timeFormat,
+              workdays: s.workdays,
+              chipProps,
+            }),
+          )
+        : '';
+      return {
+        kind: 'task',
+        key: line.key,
+        id: item.id,
+        title: r?.title ?? '…',
+        depth: line.depth,
+        context: item.dimmed,
+        meta: item.dimmed ? '' : meta,
+      };
     }),
   };
 }
@@ -65,7 +129,8 @@ function editorPreview(d: EditorDeps) {
 
   /** Inferred rules read as the list does: dates as Today or Sun 27 Sep, a parent by its title ([DROP-08]). */
   const friendly = (r: RuleRow): RuleRow => {
-    if (r.field === 'parent_id' && r.value) return { ...r, value: d.schema.value?.filter.tasks?.titleOf(r.value) ?? r.value };
+    if (r.field === 'parent_id' && r.value)
+      return { ...r, value: d.schema.value?.filter.tasks?.titleOf(r.value) ?? r.value };
     return isIsoDate(r.value) ? { ...r, value: formatPaneDate(r.value, state.today) } : r;
   };
 
@@ -126,24 +191,27 @@ function editorLeaving(d: EditorDeps) {
    * reminder's click; R-441): the view editor left first, asking about unsaved changes ([UI-67]), then the questions,
    * dialogs and pickers over it closed (`closeAboveScreen`), then a screen in the list's place, then `open`.
    */
-  const openFromOutside = (open: () => Promise<void>, by: RunBy): Promise<void> | void => leaveEditor(async () => {
-    closeAboveScreen(state, d.closeScreen); // a question, dialog or picker a click from the OS came over (review F2 of c18cad5)
-    if (listFirst(state.screen, undefined, by)) d.closeScreen(); // the editor has gone
-    await open();
-  });
+  const openFromOutside = (open: () => Promise<void>, by: RunBy): Promise<void> | void =>
+    leaveEditor(async () => {
+      closeAboveScreen(state, d.closeScreen); // a question, dialog or picker a click from the OS came over (review F2 of c18cad5)
+      if (listFirst(state.screen, undefined, by)) d.closeScreen(); // the editor has gone
+      await open();
+    });
 
   /** [UI-67] A view clicked in the sidebar: its list, in place of any open screen. */
-  const openFromSidebar = (id: string) => d.enqueue(() => openFromOutside(() => d.openView(id), 'sidebar'), 'Open the view'); // ADR 053: a key pressed after it acts on the new view
+  const openFromSidebar = (id: string) =>
+    d.enqueue(() => openFromOutside(() => d.openView(id), 'sidebar'), 'Open the view'); // ADR 053: a key pressed after it acts on the new view
 
   /** [UI-67] The editor's answer to "Discard your changes?". */
   const editorLeave = {
     stay: () => {
       if (state.editor) state.editor.leaving = null;
     },
-    discard: () => d.enqueue(async () => {
-      const go = state.editor?.leaving;
-      if (go) await leaveEditor(go, true);
-    }, 'Leave the editor'),
+    discard: () =>
+      d.enqueue(async () => {
+        const go = state.editor?.leaving;
+        if (go) await leaveEditor(go, true);
+      }, 'Leave the editor'),
   };
   /**
    * [UI-57] A right-click on a sidebar view opens it as a click does ([UI-67] included), and the menu then acts on it (Q50,
@@ -165,14 +233,32 @@ function editorOpening(d: EditorDeps, preview: ReturnType<typeof editorPreview>)
    * ADR 099: one session per opening, on `draft` (else the view's). `returnTo`: the editor was opened from
    * Settings → Views, so Save and Cancel go back there ([UI-58]).
    */
-  async function openViewEditor(viewId: string | null, o: { tab?: EditorTab; draft?: ViewDraft; returnTo?: 'settings' } = {}) {
+  async function openViewEditor(
+    viewId: string | null,
+    o: { tab?: EditorTab; draft?: ViewDraft; returnTo?: 'settings' } = {},
+  ) {
     const s = d.schema.value;
     if (!s) return;
     const v = viewId ? state.views.find((x) => x.id === viewId) : undefined;
     await Promise.all([preview.loadSamples(s), d.loadTags()]); // [UI-97] the existing tags, for the value boxes
     d.showScreen('editor'); // [CMD-51] what belongs to the list goes, as for every screen (Q49)
-    const session = markRaw(createViewEditor(o.draft ?? draftOf(v, s.filter), () => d.schema.value?.filter ?? s.filter, v && viewNeedsRepair(s, v) ? 'text' : o.tab, { stored: draftOf(v, s.filter), countByDefault: countsByDefault(d.core, v) })); // a view that needs repair opens on its text (ADR 098); [VIEW-21] its count's default
-    state.editor = { viewId: v?.id ?? null, session, preview: null, check: null, error: null, key: ++editorKey, ...(o.returnTo ? { returnTo: o.returnTo } : {}) };
+    const session = markRaw(
+      createViewEditor(
+        o.draft ?? draftOf(v, s.filter),
+        () => d.schema.value?.filter ?? s.filter,
+        v && viewNeedsRepair(s, v) ? 'text' : o.tab,
+        { stored: draftOf(v, s.filter), countByDefault: countsByDefault(d.core, v) },
+      ),
+    ); // a view that needs repair opens on its text (ADR 098); [VIEW-21] its count's default
+    state.editor = {
+      viewId: v?.id ?? null,
+      session,
+      preview: null,
+      check: null,
+      error: null,
+      key: ++editorKey,
+      ...(o.returnTo ? { returnTo: o.returnTo } : {}),
+    };
   }
   return openViewEditor;
 }
@@ -206,27 +292,32 @@ export function createEditor(d: EditorDeps) {
   // [DROP-08] [UI-21] The preview and the rule check follow the draft as Save would store it. Watched by its
   // content (and each new session): a refreshed schema recomputes `validDraft` without changing it, and the
   // refresh reruns them itself.
-  watch([() => state.editor?.session, () => canonicalJson(state.editor?.session.validDraft.value ?? null)], () => preview.editorChange(state.editor?.session.validDraft.value));
+  watch([() => state.editor?.session, () => canonicalJson(state.editor?.session.validDraft.value ?? null)], () =>
+    preview.editorChange(state.editor?.session.validDraft.value),
+  );
 
   /**
    * Save, as a job (R-147, ADR 126): what it sends is decided at its turn. A question or picker that opened over the
    * editor since the press ("Discard your changes…?" after a ⌘1) was what it was typed for: nothing is saved ([CMD-28]).
    */
-  const saveView = () => d.enqueue(async () => {
-    if (typingOverlayOpen(state)) return;
-    const ed = state.editor;
-    const draft = ed?.session.validDraft.value;
-    if (!ed || !draft || !canSave(ed.session, ed.check)) return; // [DROP-08] the button's rule, for every way to save
-    // ADR 126: an existing view gets what this editor changed; `updateView` adds what saving repairs, from the view as stored.
-    const args = ed.viewId ? { id: ed.viewId, view: changedFields(ed.session.opened, draft) } : { view: toViewInput(draft) };
-    await d.runThenNow('view.save', args, {
-      field: (problem) => (ed.error = problem),
-      after: async () => {
-        if (ed.returnTo === 'settings') state.settings.selectedViewId = ed.viewId ?? state.viewId; // a new view is the open one now
-        d.closeScreen();
-      },
-    });
-  }, 'view.save');
+  const saveView = () =>
+    d.enqueue(async () => {
+      if (typingOverlayOpen(state)) return;
+      const ed = state.editor;
+      const draft = ed?.session.validDraft.value;
+      if (!ed || !draft || !canSave(ed.session, ed.check)) return; // [DROP-08] the button's rule, for every way to save
+      // ADR 126: an existing view gets what this editor changed; `updateView` adds what saving repairs, from the view as stored.
+      const args = ed.viewId
+        ? { id: ed.viewId, view: changedFields(ed.session.opened, draft) }
+        : { view: toViewInput(draft) };
+      await d.runThenNow('view.save', args, {
+        field: (problem) => (ed.error = problem),
+        after: async () => {
+          if (ed.returnTo === 'settings') state.settings.selectedViewId = ed.viewId ?? state.viewId; // a new view is the open one now
+          d.closeScreen();
+        },
+      });
+    }, 'view.save');
 
   // ADR 099: a change from elsewhere reaches the preview and the rule check.
   d.onRefresh(() => {
@@ -239,7 +330,11 @@ export function createEditor(d: EditorDeps) {
   const ui = editorWaysIn(d, openViewEditor);
 
   return {
-    ...editorLeaving(d), openViewEditor, saveView, chipOptions, ui,
+    ...editorLeaving(d),
+    openViewEditor,
+    saveView,
+    chipOptions,
+    ui,
     editorSession: computed(() => state.editor?.session),
   };
 }

@@ -76,10 +76,14 @@ export function ancestorsOf(live: readonly { id: string; parent_id: string | nul
  * `id`'s ancestors, nearest first, by `tasks_v`'s rule: up to a task `isTop` says is top level, at most
  * MAX_DEPTH of them; undefined in or below a cycle, deeper, or where `parentOf` doesn't know a parent.
  */
-export function chainUp(id: string, parentOf: (id: string) => string | null | undefined, isTop: (id: string) => boolean): string[] | undefined {
+export function chainUp(
+  id: string,
+  parentOf: (id: string) => string | null | undefined,
+  isTop: (id: string) => boolean,
+): string[] | undefined {
   const chain: string[] = [];
   const seen = new Set([id]);
-  for (let at = id; !isTop(at); ) {
+  for (let at = id; !isTop(at);) {
     const p = parentOf(at);
     if (p == null || seen.has(p) || chain.length === MAX_DEPTH) return undefined;
     chain.push(p);
@@ -104,7 +108,11 @@ async function tasksAbove(ctx: CoreContext, id: string): Promise<number | null> 
  * `parentId` would leave a task in it more than MAX_DEPTH tasks down and deeper than it is now; else null. A reorder, or a
  * move up, is never refused, and a parent in a loop sync made is the repair's ([TREE-09]).
  */
-export async function depthProblem(ctx: CoreContext, parentId: string, moving: { id: string; from: string | null } | null): Promise<string | null> {
+export async function depthProblem(
+  ctx: CoreContext,
+  parentId: string,
+  moving: { id: string; from: string | null } | null,
+): Promise<string | null> {
   if (moving) return blockDepthProblem(ctx, parentId, [moving]);
   const above = await tasksAbove(ctx, parentId);
   return above !== null && MAX_DEPTH - above - 1 < 0 ? TOO_DEEP : null;
@@ -114,25 +122,36 @@ export async function depthProblem(ctx: CoreContext, parentId: string, moving: {
  * `depthProblem` for tasks moved under `parentId` together (B-103): the parent's depth read once, each old parent's once,
  * and the branches that would go deeper walked together, one query per `IN_CHUNK`, not three queries a task.
  */
-export async function blockDepthProblem(ctx: CoreContext, parentId: string, moving: readonly { id: string; from: string | null }[]): Promise<string | null> {
+export async function blockDepthProblem(
+  ctx: CoreContext,
+  parentId: string,
+  moving: readonly { id: string; from: string | null }[],
+): Promise<string | null> {
   const rest = moving.filter((m) => m.from !== parentId);
   if (!rest.length) return null;
   const above = await tasksAbove(ctx, parentId);
   if (above === null) return null;
   const nowOf = new Map<string | null, number | null>([[null, -1]]);
   for (const m of rest) if (!nowOf.has(m.from)) nowOf.set(m.from, await tasksAbove(ctx, m.from as string));
-  const deeper = rest.filter((m) => { const now = nowOf.get(m.from) ?? null; return now !== null && above > now; }).map((m) => m.id); // the others go no deeper than they are
+  const deeper = rest
+    .filter((m) => {
+      const now = nowOf.get(m.from) ?? null;
+      return now !== null && above > now;
+    })
+    .map((m) => m.id); // the others go no deeper than they are
   if (!deeper.length) return null;
   const room = MAX_DEPTH - above - 1; // how far below a moved task its branch may reach
   if (room < 0) return TOO_DEEP;
-  const heights = await inChunks(deeper, (chunk, marks) => ctx.storage.query<{ h: number | null }>({
-    sql: `WITH RECURSIVE down(id, depth, path) AS (
+  const heights = await inChunks(deeper, (chunk, marks) =>
+    ctx.storage.query<{ h: number | null }>({
+      sql: `WITH RECURSIVE down(id, depth, path) AS (
             SELECT id, 0, '/' || id || '/' FROM task WHERE id IN (${marks})
             UNION ALL SELECT c.id, d.depth + 1, d.path || c.id || '/' FROM down d JOIN task c ON c.parent_id = d.id
               WHERE ${taskIs('live', 'c')} AND instr(d.path, '/' || c.id || '/') = 0 AND d.depth <= ?)
           SELECT MAX(depth) AS h FROM down`,
-    params: [...chunk, room],
-  }));
+      params: [...chunk, room],
+    }),
+  );
   return heights.some((r) => (r.h ?? 0) > room) ? TOO_DEEP : null;
 }
 
@@ -169,7 +188,8 @@ export function tooDeep(tasks: readonly { id: string; parent_id: string | null }
  * fixed yet has no top, so it isn't reached ([TREE-08]). Walked with a stack: a branch MAX_DEPTH deep is no deep recursion.
  */
 export function inTreeOrder<R extends { id: string; parent_id: string | null }>(
-  rows: Iterable<R>, siblings: (depth: number) => (a: R, b: R) => number,
+  rows: Iterable<R>,
+  siblings: (depth: number) => (a: R, b: R) => number,
 ): { row: R; depth: number }[] {
   const all = [...rows];
   const ids = new Set(all.map((r) => r.id));

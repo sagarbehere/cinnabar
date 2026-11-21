@@ -12,7 +12,8 @@ import { twoReplicas, type TwoReplicas } from './harness';
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
-const properties = async (t: TestCore) => (await storedRows(t, 'property_def')).map((r) => [r.id, r.key, r.name, r.updated_by ?? null]).sort();
+const properties = async (t: TestCore) =>
+  (await storedRows(t, 'property_def')).map((r) => [r.id, r.key, r.name, r.updated_by ?? null]).sort();
 
 describe('two properties with one key, on two replicas', () => {
   it('[DATA-39] made offline on each device, repaired on each at once: both converge, every value kept', async () => {
@@ -48,7 +49,7 @@ describe('two properties with one key, on two replicas', () => {
   });
 });
 
-describe('a value set by the property\'s id while another device renames its key (R-127, ADR 125 decision 5)', () => {
+describe("a value set by the property's id while another device renames its key (R-127, ADR 125 decision 5)", () => {
   it('[PROP-06] [SYNC-02] the value lands on the property, which has the new key on both devices', async () => {
     const { mac, phone } = (sync = await twoReplicas());
     const zone = await runOp(mac, createProperty, { key: 'zone', name: 'Zone', type: 'text' });

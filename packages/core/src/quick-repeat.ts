@@ -17,10 +17,17 @@ const TIME_WORDS = 3;
  * Whether it reads doesn't depend on which days are workdays, so the default stands in; the rule is made with the account's
  * ([DATA-62]) when the task is (`repeatPlan`).
  */
-const reads = (s: Scan, phrase: string) => parseRepeat(phrase, { today: s.ctx.today, weekStart: s.ctx.weekStart, workdays: DEFAULT_WORKDAYS, day: s.ctx.today }) !== undefined;
+const reads = (s: Scan, phrase: string) =>
+  parseRepeat(phrase, {
+    today: s.ctx.today,
+    weekStart: s.ctx.weekStart,
+    workdays: DEFAULT_WORKDAYS,
+    day: s.ctx.today,
+  }) !== undefined;
 
 /** The text of tokens [i, j), commas inside it kept ("mon, wed and fri"), without the last one's full stop or comma. */
-const textOf = (s: Scan, i: number, j: number) => s.text.slice(tokenAt(s, i).start, tokenAt(s, j - 1).wordEnd).replace(/\s+/g, ' ');
+const textOf = (s: Scan, i: number, j: number) =>
+  s.text.slice(tokenAt(s, i).start, tokenAt(s, j - 1).wordEnd).replace(/\s+/g, ' ');
 
 /**
  * [CMD-60] The repeat in tokens [i, j): the phrase whole, or the phrase before a time at its end (a time [CMD-38] reads:
@@ -31,7 +38,14 @@ function repeatIn(s: Scan, i: number, j: number): NewRepeat | undefined {
   const whole = lead + textOf(s, i, j);
   if (reads(s, whole)) return { phrase: whole, time: null };
   for (let n = 1; n <= TIME_WORDS && j - n > i; n++) {
-    const time = parseDateTimeInput(s.tokens.slice(j - n, j).map((t) => t.word).join(' '), s.ctx.today, s.ctx.weekStart);
+    const time = parseDateTimeInput(
+      s.tokens
+        .slice(j - n, j)
+        .map((t) => t.word)
+        .join(' '),
+      s.ctx.today,
+      s.ctx.weekStart,
+    );
     const phrase = lead + textOf(s, i, j - n);
     if (time && isTimeAlone(time) && reads(s, phrase)) return { phrase, time: time.time };
   }
@@ -46,4 +60,5 @@ export function repeatPiece(s: Scan, i: number, stop: number): Piece | undefined
 }
 
 /** [CMD-37] [CMD-60] `/repeat`'s value: the longest phrase from `at.i` that reads, `every` optional. */
-export const readRepeatValue = (s: Scan, at: ReadAt): Read | undefined => tryLengths(at, REPEAT_WORDS, (n) => repeatIn(s, at.i, at.i + n));
+export const readRepeatValue = (s: Scan, at: ReadAt): Read | undefined =>
+  tryLengths(at, REPEAT_WORDS, (n) => repeatIn(s, at.i, at.i + n));

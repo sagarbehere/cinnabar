@@ -20,10 +20,12 @@ const read = (f: string) => readFileSync(join(REPO, f), 'utf8');
 const code = (f: string) => withoutComments(read(f));
 
 /** The longest fixed part of a string or template literal's body: what a test's expected text quotes. */
-const fixedPart = (body: string) => body.split(/\$\{[^}]*\}/).reduce((a, b) => (b.trim().length > a.length ? b.trim() : a), '');
+const fixedPart = (body: string) =>
+  body.split(/\$\{[^}]*\}/).reduce((a, b) => (b.trim().length > a.length ? b.trim() : a), '');
 /** A title named through `quotedTitle` (B-109) reads as the quote it opens: `A value on ${quotedTitle(…)}` is the label `A value on “`. */
 const opened = (body: string) => body.replace(/\$\{quotedTitle\(/g, '“${quotedTitle(');
-const literals = (text: string) => [...text.matchAll(/(['`])((?:\\.|(?!\1)[^\n])*)\1/g)].map((m) => fixedPart(opened(m[2] ?? '')));
+const literals = (text: string) =>
+  [...text.matchAll(/(['`])((?:\\.|(?!\1)[^\n])*)\1/g)].map((m) => fixedPart(opened(m[2] ?? '')));
 /** A fixed part without the quote marks and punctuation a template leaves around it (`”: It names no option.`). */
 const trimmed = (t: string) => t.replace(/^[^\p{L}]+/u, '');
 /**
@@ -36,13 +38,14 @@ const isLabel = (t: string) => t.endsWith('“');
 /** The file whose every sentence is a refusal: an import's checks of each row ([EXP-09]), a table of arrows and templates. */
 const IMPORT_CHECKS = 'packages/core/src/operations/import-checks.ts';
 
-/** The bodies of the write checks a file declares: a function's to its closing brace, a one-line arrow's line. */
+/** The bodies of the write checks a file declares: a function's to its closing brace, an arrow's to the `;` ending it. */
 function checkBodies(source: string): string[] {
   const lines = source.split('\n');
   return lines.flatMap((line, i) => {
     if (!/^(export )?(async )?(function|const) \w+Problems?\b/.test(line)) return [];
     let end = i;
     if (line.trimEnd().endsWith('{')) while (end < lines.length && !/^};?$/.test(lines[end] ?? '')) end++;
+    else while (end < lines.length && !(lines[end] ?? '').trimEnd().endsWith(';')) end++;
     return [lines.slice(i, end + 1).join('\n')];
   });
 }
@@ -52,7 +55,9 @@ function refusalTexts(): string[] {
   const texts = new Set<string>();
   for (const f of OPERATIONS) {
     const source = code(f);
-    for (const [, argument] of source.matchAll(/new CoreError\((.*)\);/g)) for (const t of literals(argument ?? '')) texts.add(t);
+    // a call the formatter broke over lines included: its arguments up to the `);` that ends the statement
+    for (const [, argument] of source.matchAll(/new CoreError\(([\s\S]*?)\);/g))
+      for (const t of literals(argument ?? '')) texts.add(t);
     if (f === IMPORT_CHECKS) for (const t of literals(source)) if (!isLabel(trimmed(t))) texts.add(t);
     for (const body of checkBodies(source)) for (const t of literals(body)) texts.add(t);
   }
@@ -70,13 +75,15 @@ const RULES: Record<string, string> = {
   'needs “convert values”.': 'PROP-09',
   'can’t be inherited.': 'DATA-31',
   'At least one day is a workday.': 'DATA-62',
-  'isn’t a weekday (MO to SU).': 'no rule: a day the agent or an import names that is no weekday; Settings offers only the seven',
+  'isn’t a weekday (MO to SU).':
+    'no rule: a day the agent or an import names that is no weekday; Settings offers only the seven',
   'can’t be a chip.': 'PROP-13',
   'Only a property with a valid key can be set with P.': 'PROP-23',
   'isn’t a field': 'AGENT-12',
   'A task can’t be dropped onto itself.': 'TREE-03',
   'Tasks can’t be moved to “': 'DROP-07',
-  'isn’t a multi-select property.': 'no rule: the agent names a property by id, and a pane offers this only for a multi-select',
+  'isn’t a multi-select property.':
+    'no rule: the agent names a property by id, and a pane offers this only for a multi-select',
   'with { add, remove }: a whole list would undo a change another device made meanwhile.': 'AGENT-16',
   'A task’s status changes by completing or reopening it.': 'AGENT-12',
   'That task doesn’t exist.': 'no rule: an id that names no live task, from a stale target or the agent',
@@ -104,19 +111,35 @@ const RULES: Record<string, string> = {
 };
 
 const SPEC = globSync('docs/spec/*.md', { cwd: REPO }).map(read).join('\n');
-const TESTS = globSync('{packages,apps,tests}/**/*.test.ts', { cwd: REPO, exclude: (f) => f === 'node_modules' }).map((f) => read(f).replace(/\\'/g, "'")); // an escaped quote in a test reads as the text's own
+const TESTS = globSync('{packages,apps,tests}/**/*.test.ts', { cwd: REPO, exclude: (f) => f === 'node_modules' }).map(
+  (f) => read(f).replace(/\\'/g, "'"),
+); // an escaped quote in a test reads as the text's own
 
 describe('every refusal of an operation is a spec rule (R-177)', () => {
   it('each refusal text has a rule, and no rule is left over', () => {
     const catalogue = refusalTexts();
-    expect(catalogue.filter((c) => !(c in RULES)), 'a refusal with no rule: name its spec ID in RULES (write the spec line first), or say why it is none').toEqual([]);
-    expect(Object.keys(RULES).filter((r) => !catalogue.includes(r)), 'a rule for a refusal no operation gives').toEqual([]);
+    expect(
+      catalogue.filter((c) => !(c in RULES)),
+      'a refusal with no rule: name its spec ID in RULES (write the spec line first), or say why it is none',
+    ).toEqual([]);
+    expect(
+      Object.keys(RULES).filter((r) => !catalogue.includes(r)),
+      'a rule for a refusal no operation gives',
+    ).toEqual([]);
   });
 
   it('each rule’s spec ID is in the spec, and a test naming it expects the refusal’s text', () => {
     const rules = Object.entries(RULES).filter(([, rule]) => !rule.startsWith('no rule: '));
-    expect(rules.filter(([, id]) => !SPEC.includes(`**[${id}]**`)).map(([c, id]) => `${c}: ${id}`), 'not a spec ID').toEqual([]);
-    expect(rules.filter(([text, id]) => !TESTS.some((t) => t.includes(text) && t.includes(`[${id}]`))).map(([c, id]) => `${c}: ${id}`), 'no test names the ID and expects the text').toEqual([]);
+    expect(
+      rules.filter(([, id]) => !SPEC.includes(`**[${id}]**`)).map(([c, id]) => `${c}: ${id}`),
+      'not a spec ID',
+    ).toEqual([]);
+    expect(
+      rules
+        .filter(([text, id]) => !TESTS.some((t) => t.includes(text) && t.includes(`[${id}]`)))
+        .map(([c, id]) => `${c}: ${id}`),
+      'no test names the ID and expects the text',
+    ).toEqual([]);
   });
 
   it('reads every form a refusal is written in: a string, a template, a ternary’s arms, a check’s returned text', () => {

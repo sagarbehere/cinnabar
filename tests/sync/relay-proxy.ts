@@ -27,7 +27,10 @@ export interface RelayProxy {
 }
 
 /** `refused`: a connection the relay answered with an HTTP status instead of opening, with what was asked. */
-export async function relayProxy(relayUrl: string, refused: (status: number, url: string) => void = () => {}): Promise<RelayProxy> {
+export async function relayProxy(
+  relayUrl: string,
+  refused: (status: number, url: string) => void = () => {},
+): Promise<RelayProxy> {
   const server = createServer();
   const wss = new WebSocketServer({ noServer: true });
   const open = new Set<WebSocket>();
@@ -52,7 +55,9 @@ export async function relayProxy(relayUrl: string, refused: (status: number, url
     upstream.once('unexpected-response', (req, res) => {
       open.delete(upstream);
       refused(res.statusCode ?? 0, request.url ?? '');
-      socket.end(`HTTP/1.1 ${res.statusCode ?? 502} ${res.statusMessage ?? ''}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+      socket.end(
+        `HTTP/1.1 ${res.statusCode ?? 502} ${res.statusMessage ?? ''}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
+      );
       req.destroy();
     });
     upstream.once('error', () => (open.delete(upstream), socket.destroy()));

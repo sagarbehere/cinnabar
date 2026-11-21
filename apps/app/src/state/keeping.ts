@@ -43,6 +43,8 @@ export function createKeeping(d: KeepingDeps) {
     if (asked || (keeping?.asksAtLaunch && state.keep !== 'protected')) ask();
   };
   /** Settings → Data's words for it (core's), or null where it doesn't apply. */
-  const shown = computed(() => (state.keep ? keepWords(state.keep, state.sync.relay !== null, keeping?.safariTab) : null));
+  const shown = computed(() =>
+    state.keep ? keepWords(state.keep, state.sync.relay !== null, keeping?.safariTab) : null,
+  );
   return { read, ask, start, shown };
 }

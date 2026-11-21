@@ -9,7 +9,13 @@ import { discardChangesQuestion, taskCountText, VIEW_EDITOR_KEYS } from '@cinnab
 import { formatFilter, type CompileContext, type SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { filterSql } from '../logic/editor';
-import { canSave as mayStore, previewMore, type PreviewRow, type RuleCheck, type ViewEditorSession } from '../logic/view-editor';
+import {
+  canSave as mayStore,
+  previewMore,
+  type PreviewRow,
+  type RuleCheck,
+  type ViewEditorSession,
+} from '../logic/view-editor';
 import ChipChooser from './ChipChooser.vue';
 import ConditionRow from './ConditionRow.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
@@ -51,7 +57,8 @@ const showSql = ref(false);
 const compiledSql = computed(() => filterSql(s.draft.filter, props.compile));
 const filterText = computed(() => formatFilter(s.draft.filter, props.ctx));
 
-const errorAt = (path: number[]) => (s.builderError && s.builderError.path.join('.') === path.join('.') ? s.builderError.error : null);
+const errorAt = (path: number[]) =>
+  s.builderError && s.builderError.path.join('.') === path.join('.') ? s.builderError.error : null;
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 const typed = (ev: Event) => (ev.target as HTMLInputElement | HTMLTextAreaElement).value;
 
@@ -65,7 +72,11 @@ const root = ref<HTMLElement>();
 // The editor's own keys (ADR 102): Mod+Enter saves (decision 7); Esc cancels. They work wherever the
 // focus is while the editor is shown ([CMD-51]): a click on a switch or a button leaves the focus on
 // the page in WebKit, the Mac app's engine. While the [UI-67] question is open, it holds every key (ADR 105).
-useKeymap({ layer: 'field', inFields: true, run: bindKeys(VIEW_EDITOR_KEYS, { save: () => save, cancel: () => () => emit('cancel') }) });
+useKeymap({
+  layer: 'field',
+  inFields: true,
+  run: bindKeys(VIEW_EDITOR_KEYS, { save: () => save, cancel: () => () => emit('cancel') }),
+});
 onMounted(async () => {
   await nextTick();
   root.value?.querySelector<HTMLElement>(s.tab === 'text' ? 'textarea' : '.name')?.focus();
@@ -82,7 +93,13 @@ const hint = useKeyHint(); // [UI-61]
           <div class="glyph"><Icon name="filter" :size="20" /></div>
           <div class="heading">
             <div class="eyebrow section-label">{{ mode === 'new' ? 'New view' : 'Edit view' }}</div>
-            <input :value="s.draft.name" class="name panel-title" @input="e.setName(typed($event))" aria-label="View name" placeholder="View name" />
+            <input
+              :value="s.draft.name"
+              class="name panel-title"
+              @input="e.setName(typed($event))"
+              aria-label="View name"
+              placeholder="View name"
+            />
           </div>
           <label class="pin toggle">
             <span>Pin to sidebar</span>
@@ -93,8 +110,16 @@ const hint = useKeyHint(); // [UI-61]
         <div class="tabbar">
           <div class="tabs segmented" role="tablist" aria-label="Filter editor">
             <button
-              v-for="[k, label] in ([['builder', 'Builder'], ['text', 'Text']] as const)"
-              :key="k" type="button" role="tab" :class="{ on: s.tab === k }" :aria-selected="s.tab === k" @click="e.selectTab(k)"
+              v-for="[k, label] in [
+                ['builder', 'Builder'],
+                ['text', 'Text'],
+              ] as const"
+              :key="k"
+              type="button"
+              role="tab"
+              :class="{ on: s.tab === k }"
+              :aria-selected="s.tab === k"
+              @click="e.selectTab(k)"
             >
               {{ label }}
             </button>
@@ -107,24 +132,65 @@ const hint = useKeyHint(); // [UI-61]
           <template v-if="s.tab === 'builder'">
             <div class="line">
               Show tasks matching
-              <select :value="s.builder.mode" class="form-control" aria-label="Match" @change="e.setMode(null, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
+              <select
+                :value="s.builder.mode"
+                class="form-control"
+                aria-label="Match"
+                @change="e.setMode(null, selected($event) as 'all' | 'any')"
+              >
+                <option value="all">all</option>
+                <option value="any">any</option>
+              </select>
               of:
             </div>
             <template v-for="(item, i) in s.builder.items" :key="i">
               <div v-if="item.kind === 'group'" class="group">
                 <div class="line">
-                  <select :value="item.mode" class="form-control" aria-label="Group match" @change="e.setMode(item, selected($event) as 'all' | 'any')"><option value="all">all</option><option value="any">any</option></select>
+                  <select
+                    :value="item.mode"
+                    class="form-control"
+                    aria-label="Group match"
+                    @change="e.setMode(item, selected($event) as 'all' | 'any')"
+                  >
+                    <option value="all">all</option>
+                    <option value="any">any</option>
+                  </select>
                   of:
-                  <button type="button" class="bare-button press-box x" aria-label="Remove group" @click="e.removeItem(i)"><Icon name="close" :size="14" /></button>
+                  <button
+                    type="button"
+                    class="bare-button press-box x"
+                    aria-label="Remove group"
+                    @click="e.removeItem(i)"
+                  >
+                    <Icon name="close" :size="14" />
+                  </button>
                 </div>
                 <template v-for="(c, j) in item.items" :key="j">
-                  <ConditionRow :item="c" :ctx="ctx" :tags="tags" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(j, item)" />
+                  <ConditionRow
+                    :item="c"
+                    :ctx="ctx"
+                    :tags="tags"
+                    @field="e.setField"
+                    @op="e.setOp"
+                    @value="e.setValue"
+                    @remove="e.removeItem(j, item)"
+                  />
                   <div v-if="errorAt([i, j])" class="err" role="alert">{{ errorAt([i, j]) }}</div>
                 </template>
-                <button type="button" class="text-button add-button" @click="e.addCondition(item)">+ Add condition</button>
+                <button type="button" class="text-button add-button" @click="e.addCondition(item)">
+                  + Add condition
+                </button>
               </div>
               <template v-else>
-                <ConditionRow :item="item" :ctx="ctx" :tags="tags" @field="e.setField" @op="e.setOp" @value="e.setValue" @remove="e.removeItem(i)" />
+                <ConditionRow
+                  :item="item"
+                  :ctx="ctx"
+                  :tags="tags"
+                  @field="e.setField"
+                  @op="e.setOp"
+                  @value="e.setValue"
+                  @remove="e.removeItem(i)"
+                />
                 <div v-if="errorAt([i])" class="err" role="alert">{{ errorAt([i]) }}</div>
               </template>
             </template>
@@ -135,13 +201,30 @@ const hint = useKeyHint(); // [UI-61]
           </template>
 
           <template v-else-if="s.tab === 'text'">
-            <textarea :value="s.text" class="code" rows="3" aria-label="Filter text" spellcheck="false" @input="e.setText(typed($event))" />
+            <textarea
+              :value="s.text"
+              class="code"
+              rows="3"
+              aria-label="Filter text"
+              spellcheck="false"
+              @input="e.setText(typed($event))"
+            />
             <div v-if="s.textError" class="err" role="alert">{{ s.textError }}</div>
             <!-- [UI-41] The compiled SQL, to read and copy from; raw SQL is written in the text as sql:"…". -->
-            <button type="button" class="text-button add-button show-sql" :aria-expanded="showSql ? 'true' : 'false'" @click="showSql = !showSql">{{ showSql ? 'Hide SQL' : 'Show SQL' }}</button>
+            <button
+              type="button"
+              class="text-button add-button show-sql"
+              :aria-expanded="showSql ? 'true' : 'false'"
+              @click="showSql = !showSql"
+            >
+              {{ showSql ? 'Hide SQL' : 'Show SQL' }}
+            </button>
             <template v-if="showSql">
               <pre class="code" aria-label="Compiled SQL">{{ compiledSql }}</pre>
-              <p class="note">The filter as SQL over tasks_v, with dates filled in as of today and now as of this minute; both are worked out again each time the view is shown.</p>
+              <p class="note">
+                The filter as SQL over tasks_v, with dates filled in as of today and now as of this minute; both are
+                worked out again each time the view is shown.
+              </p>
             </template>
           </template>
         </section>
@@ -163,12 +246,20 @@ const hint = useKeyHint(); // [UI-61]
 
       <aside class="side">
         <section class="preview" aria-label="Live preview">
-          <div class="preview-head"><span class="label section-label">Live preview</span><span class="mute">{{ preview ? taskCountText(preview.count) : '…' }}</span></div>
+          <div class="preview-head">
+            <span class="label section-label">Live preview</span
+            ><span class="mute">{{ preview ? taskCountText(preview.count) : '…' }}</span>
+          </div>
           <template v-if="preview">
             <template v-for="r in preview.rows" :key="r.key">
               <!-- [UI-21] ADR 212's amendment, point 8: the list's group headings, in its order -->
               <div v-if="r.kind === 'heading'" class="pheading group-heading">{{ r.title }}</div>
-              <div v-else class="prow" :class="{ context: r.context }" :style="{ paddingLeft: `calc(${r.depth} * var(--indent))` }">
+              <div
+                v-else
+                class="prow"
+                :class="{ context: r.context }"
+                :style="{ paddingLeft: `calc(${r.depth} * var(--indent))` }"
+              >
                 <span class="circle" />
                 <span class="ptitle">{{ r.title }}</span>
                 <span class="meta">{{ r.meta }}</span>
@@ -181,12 +272,27 @@ const hint = useKeyHint(); // [UI-61]
         <div v-if="error" class="err" role="alert">{{ error }}</div>
         <!-- [UI-67] A way out was asked for: ask before dropping the changes, over the editor (ADR 105). -->
         <ConfirmDialog
-          v-if="leaving != null" :title="discarding.title" :message="discarding.message" :cancel-label="discarding.stay"
-          :choices="[{ value: 'discard', label: discarding.discard, danger: true }]" @choose="emit('discard')" @cancel="emit('stay')"
+          v-if="leaving != null"
+          :title="discarding.title"
+          :message="discarding.message"
+          :cancel-label="discarding.stay"
+          :choices="[{ value: 'discard', label: discarding.discard, danger: true }]"
+          @choose="emit('discard')"
+          @cancel="emit('stay')"
         />
         <div class="actions">
-          <button type="button" class="button" :title="hint('Cancel', VIEW_EDITOR_KEYS.cancel)" @click="emit('cancel')">Cancel</button>
-          <button type="button" class="button button-primary" :disabled="!canSave" :title="hint('Save view', VIEW_EDITOR_KEYS.save)" @click="save">Save view</button>
+          <button type="button" class="button" :title="hint('Cancel', VIEW_EDITOR_KEYS.cancel)" @click="emit('cancel')">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="button button-primary"
+            :disabled="!canSave"
+            :title="hint('Save view', VIEW_EDITOR_KEYS.save)"
+            @click="save"
+          >
+            Save view
+          </button>
         </div>
       </aside>
     </div>

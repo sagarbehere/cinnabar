@@ -22,7 +22,11 @@ export interface EntryFieldKeyed {
   /** The completion list closed until the text changes. */
   dismissed: Ref<boolean>;
   completionOpen: () => boolean;
-  list: { move: (by: number) => void; highlighted: () => CompletionRow | undefined; take: (item: CompletionRow) => Promise<void> };
+  list: {
+    move: (by: number) => void;
+    highlighted: () => CompletionRow | undefined;
+    take: (item: CompletionRow) => Promise<void>;
+  };
   /** [CMD-41] A part recognised by the last edit, while the caret is still at its end. */
   fresh: () => Span | null;
   keepAsText: (span: Span) => void;

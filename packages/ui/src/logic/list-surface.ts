@@ -12,7 +12,12 @@ export interface Span {
  * The gap (above which row) and the row under a point, in the rows' indexes, for a list drawn in `box` with rows at
  * `spans`. Null beside the list; above or below its rows, the first or the last.
  */
-export function hitAt(box: Pick<Box, 'top' | 'left' | 'right'>, spans: readonly Span[], x: number, y: number): { gap: number; hovered: number } | null {
+export function hitAt(
+  box: Pick<Box, 'top' | 'left' | 'right'>,
+  spans: readonly Span[],
+  x: number,
+  y: number,
+): { gap: number; hovered: number } | null {
   if (x < box.left || x > box.right) return null;
   const offset = y - box.top;
   if (!spans.length) return { gap: 0, hovered: -1 };

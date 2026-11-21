@@ -13,13 +13,29 @@ import { removeRepeat, setRepeat, skipOccurrence } from '../../packages/core/src
 import { seedNewAccount } from '../../packages/core/src/views';
 import { pinTaskAsView } from '../../packages/core/src/operations/views';
 import { changeOption, changeTags, setPropertyValue } from '../../packages/core/src/operations/task-lists';
-import { completeTasks, deleteTasks, dropTasks, indentTasks, moveTasks, moveToView, outdentTasks, reopenTasks, updateTasks } from '../../packages/core/src/operations/tasks';
+import {
+  completeTasks,
+  deleteTasks,
+  dropTasks,
+  indentTasks,
+  moveTasks,
+  moveToView,
+  outdentTasks,
+  reopenTasks,
+  updateTasks,
+} from '../../packages/core/src/operations/tasks';
 
 /** A selection of a parent and one subtask; the parent has another open subtask, the subtask one of its own. */
-interface Branch { t: TestCore; parent: string; chosen: string; ids: string[] }
+interface Branch {
+  t: TestCore;
+  parent: string;
+  chosen: string;
+  ids: string[];
+}
 
 /** An operation that takes no schema, run in one step as a command runs it. */
-const step = <I>(t: TestCore, op: (tx: Tx, ctx: CoreContext, input: I) => Promise<unknown>, input: I) => inTx(t.ctx, async (tx) => void (await op(tx, t.ctx, input)));
+const step = <I>(t: TestCore, op: (tx: Tx, ctx: CoreContext, input: I) => Promise<unknown>, input: I) =>
+  inTx(t.ctx, async (tx) => void (await op(tx, t.ctx, input)));
 const property = async (t: TestCore, key: string) => propertyByKey(await t.schema(), key, { flagged: false });
 
 /** Each operation that takes a selection, run on it in every form it offers. */
@@ -34,8 +50,11 @@ const CASES: Readonly<Record<string, (b: Branch) => Promise<unknown>>> = {
     await step(t, reopenTasks, { ids });
   },
   deleteTasks: ({ t, ids }) => runOp(t, deleteTasks, { ids }),
-  skipOccurrence: async ({ t, ids }) => { // [DATA-61] both repeat, each from its own do date
-    await inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { do_date: FIXTURE_TODAY } }));
+  skipOccurrence: async ({ t, ids }) => {
+    // [DATA-61] both repeat, each from its own do date
+    await inTx(t.ctx, async (tx) =>
+      updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { do_date: FIXTURE_TODAY } }),
+    );
     for (const id of ids) await repeatStored(t, id, 'FREQ=DAILY');
     await step(t, skipOccurrence, { ids });
   },
@@ -53,14 +72,24 @@ const CASES: Readonly<Record<string, (b: Branch) => Promise<unknown>>> = {
     const priority = await property(t, 'priority');
     await runOp(t, setPropertyValue, { ids, id: priority.id, value: priority.options[1]!.id });
   },
-  updateTasks: async ({ t, ids }) => inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids, patch: { inbox: false, someday: null, props: { waiting_on: 'Sam' } } })),
+  updateTasks: async ({ t, ids }) =>
+    inTx(t.ctx, async (tx) =>
+      updateTasks(tx, t.ctx, await t.schema(), {
+        ids,
+        patch: { inbox: false, someday: null, props: { waiting_on: 'Sam' } },
+      }),
+    ),
   moveTasks: async ({ t, ids }) => step(t, moveTasks, { ids, parent: await t.task({ title: 'Elsewhere' }) }),
-  dropTasks: async ({ t, ids }) => step(t, dropTasks, { ids, target: await t.task({ title: 'Elsewhere' }), placement: 'inside', view: undefined }),
+  dropTasks: async ({ t, ids }) =>
+    step(t, dropTasks, { ids, target: await t.task({ title: 'Elsewhere' }), placement: 'inside', view: undefined }),
   moveToView: async ({ t, ids }) => {
     await runOp(t, moveToView, { ids, viewId: builtinViewId(t.ctx, 'logbook'), subtasks: 'all' }); // first: once done, the Logbook changes nothing
     await step(t, reopenTasks, { ids });
     await runOp(t, moveToView, { ids, viewId: builtinViewId(t.ctx, 'logbook'), subtasks: 'only-this' });
-    await runOp(t, moveToView, { ids, viewId: await runOp(t, pinTaskAsView, { taskId: await t.task({ title: 'Home' }), groupId: null }) });
+    await runOp(t, moveToView, {
+      ids,
+      viewId: await runOp(t, pinTaskAsView, { taskId: await t.task({ title: 'Home' }), groupId: null }),
+    });
   },
   indentTasks: async ({ t, ids, parent }) => {
     await t.task({ title: 'Before', position: { before: parent } });
@@ -88,7 +117,10 @@ const NO_SELECTION: Readonly<Record<string, string>> = {
 
 describe('operations over a selection that holds a task and its subtask (R-317)', () => {
   it('every operation that reads `ids` has a case here, or a reason it takes no selection', async () => {
-    const reading = (await coreOperations()).filter((o) => /\bids\b/.test(o.source)).map((o) => o.name).sort();
+    const reading = (await coreOperations())
+      .filter((o) => /\bids\b/.test(o.source))
+      .map((o) => o.name)
+      .sort();
     expect(reading.length).toBeGreaterThan(5);
     expect(reading.filter((n) => !(n in CASES) && !(n in NO_SELECTION))).toEqual([]);
     expect(Object.keys(CASES).filter((n) => !reading.includes(n))).toEqual([]); // a case for an operation gone or renamed

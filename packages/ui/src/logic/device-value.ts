@@ -25,7 +25,12 @@ export interface DeviceValue<T> {
 }
 
 /** Applies the kept value, or `fallback` when none is kept or what is kept doesn't read, now and on every change. */
-export async function startDeviceValue<T>(local: LocalStore, kept: LocalValue<T>, fallback: T, apply: (value: T) => void): Promise<DeviceValue<T>> {
+export async function startDeviceValue<T>(
+  local: LocalStore,
+  kept: LocalValue<T>,
+  fallback: T,
+  apply: (value: T) => void,
+): Promise<DeviceValue<T>> {
   const current = shallowRef<T>(fallback);
   const chosen = shallowRef(false);
   /** What is kept as its reader reads it (R-269: as another window and the next start see it), or none. */

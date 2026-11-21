@@ -25,7 +25,9 @@ export function valueProblem(p: Pick<PropertyDef, 'name' | 'type' | 'options'>, 
   if (multi && !Array.isArray(value)) return `${p.name} needs a list of its options.`;
   const timed = p.type === 'date' ? timedValueProblem(value) : undefined; // [PROP-27] a date with a time
   if (timed !== undefined) return timed === null ? null : `${p.name} needs ${timed}.`;
-  const problem = (multi ? (value as unknown[]) : [value]).map((v) => literalProblem(p.type, v, p.options)).find((x) => x !== null);
+  const problem = (multi ? (value as unknown[]) : [value])
+    .map((v) => literalProblem(p.type, v, p.options))
+    .find((x) => x !== null);
   return problem ? `${p.name} needs ${problem}.` : null;
 }
 
@@ -38,37 +40,61 @@ function encodePropertyValue(p: PropertyDef, value: unknown): SqlValue {
 
 /** [DATA-20]–[DATA-22] [DATA-40] A task's own value of the property, checked against its type; by the property itself (ADR 125 decision 5). */
 export async function setPropertyValueTx(
-  tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string; value: unknown; touch?: boolean; read?: PropertyRows | undefined },
+  tx: Tx,
+  ctx: CoreContext,
+  w: { property: PropertyDef; taskId: string; value: unknown; touch?: boolean; read?: PropertyRows | undefined },
 ): Promise<void> {
   const { property: p, taskId } = w;
   const own = isDateEdit(p, w.value) ? await ownValueTx(tx, ctx, { property: p, taskId }) : undefined;
   const { value: encoded, options: rows } = propertyWrite(p, w.value, own, ctx.clock);
   const before = tx.writes;
-  if (rows) await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: rows, read: w.read }); // `read`: a step over many tasks (B-98)
-  else await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), { task_id: taskId, property_id: p.id, value: encoded, ...revived('task_prop') });
+  if (rows)
+    await writeOptionRows(tx, ctx, { taskId, propertyId: p.id, options: rows, read: w.read }); // `read`: a step over many tasks (B-98)
+  else
+    await tx.upsert('task_prop', taskPropId(ctx, taskId, p.id), {
+      task_id: taskId,
+      property_id: p.id,
+      value: encoded,
+      ...revived('task_prop'),
+    });
   if (w.touch !== false) await signIfChanged(tx, taskId, before);
 }
 
 /** [PROP-27] D123: a value that edits a date property's date (a date alone, as a pick, a rule or a drop sets it, or an edit). */
-const isDateEdit = (p: PropertyDef, value: unknown): value is string | DateEditValue => p.type === 'date' && (typeof value === 'string' || isDateEditValue(value));
+const isDateEdit = (p: PropertyDef, value: unknown): value is string | DateEditValue =>
+  p.type === 'date' && (typeof value === 'string' || isDateEditValue(value));
 
 /**
  * [DATA-20]–[DATA-22] [DATA-40] [DROP-13] A value of property `p` in the form it is stored in: its JSON (null: none), checked
  * against the type, or a multi-select's options as rows (ADR 087); [PROP-27] D123 a date edit made into the value from the
  * task's own (`own`, as read): a date alone keeps its time and zone. Every writer of a value asks it, and a drop's copy (D135).
  */
-export function propertyWrite(p: PropertyDef, value: unknown, own: unknown, clock: Pick<Clock, 'today' | 'timeZone'>): { value: SqlValue; options: readonly string[] | null } {
-  const v = isDateEdit(p, value) && !(typeof value === 'string' && !isIsoDate(value)) // not a date: the write's check refuses it, as before
-    ? editedDateValue(typeof value === 'string' ? { date: value } : value.dateEdit, own, clock)
-    : value;
+export function propertyWrite(
+  p: PropertyDef,
+  value: unknown,
+  own: unknown,
+  clock: Pick<Clock, 'today' | 'timeZone'>,
+): { value: SqlValue; options: readonly string[] | null } {
+  const v =
+    isDateEdit(p, value) && !(typeof value === 'string' && !isIsoDate(value)) // not a date: the write's check refuses it, as before
+      ? editedDateValue(typeof value === 'string' ? { date: value } : value.dateEdit, own, clock)
+      : value;
   return { value: encodePropertyValue(p, v), options: optionRowsOf(p.type, v) };
 }
 
 /** [PROP-27] D123: the task's own value of property `p` as read (this step's write of it first): what a date edit is made from. */
-export async function ownValueTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; taskId: string }): Promise<unknown> {
+export async function ownValueTx(
+  tx: Tx,
+  ctx: CoreContext,
+  w: { property: PropertyDef; taskId: string },
+): Promise<unknown> {
   const id = taskPropId(ctx, w.taskId, w.property.id);
   const written = tx.writtenRow('task_prop', id)?.values;
-  const row = written && 'value' in written ? written : (tx.storedAhead('task_prop', id) ?? (await ctx.storage.query({ sql: 'SELECT * FROM task_prop WHERE id = ?', params: [id] }))[0]);
+  const row =
+    written && 'value' in written
+      ? written
+      : (tx.storedAhead('task_prop', id) ??
+        (await ctx.storage.query({ sql: 'SELECT * FROM task_prop WHERE id = ?', params: [id] }))[0]);
   const live = row !== undefined && (written === row || isLiveRow('task_prop', row));
   return live && typeof row.value === 'string' ? parsedJson(row.value)?.value : undefined;
 }
@@ -77,10 +103,28 @@ export async function ownValueTx(tx: Tx, ctx: CoreContext, w: { property: Proper
  * B-96: `setPropertyValueTx` on every live task of `ids`, the tasks' rows and the value's rows read together (B-98: a
  * multi-select's own rows too, as `readPropertyRowsTx` reads them); a task gone is refused before anything is written.
  */
-export async function setPropertyValuesTx(tx: Tx, ctx: CoreContext, w: { property: PropertyDef; ids: readonly string[]; value: unknown }): Promise<void> {
+export async function setPropertyValuesTx(
+  tx: Tx,
+  ctx: CoreContext,
+  w: { property: PropertyDef; ids: readonly string[]; value: unknown },
+): Promise<void> {
   const rows = await liveRowsAheadTx(tx, ctx, w.ids);
   const options = optionRowsOf(w.property.type, w.value);
-  const read = options ? await readPropertyRowsTx(tx, ctx, w.property.id, rows.map((r) => ({ taskId: String(r.id), options }))) : undefined;
-  if (!options) await readAheadTx(tx, ctx, 'task_prop', rows.map((r) => taskPropId(ctx, String(r.id), w.property.id)));
-  for (const row of rows) await setPropertyValueTx(tx, ctx, { property: w.property, taskId: String(row.id), value: w.value, read });
+  const read = options
+    ? await readPropertyRowsTx(
+        tx,
+        ctx,
+        w.property.id,
+        rows.map((r) => ({ taskId: String(r.id), options })),
+      )
+    : undefined;
+  if (!options)
+    await readAheadTx(
+      tx,
+      ctx,
+      'task_prop',
+      rows.map((r) => taskPropId(ctx, String(r.id), w.property.id)),
+    );
+  for (const row of rows)
+    await setPropertyValueTx(tx, ctx, { property: w.property, taskId: String(row.id), value: w.value, read });
 }

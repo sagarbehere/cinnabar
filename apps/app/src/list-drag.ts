@@ -13,7 +13,11 @@ export interface DragList {
 }
 
 /** The app's drag: `startDrag` from the list's `drag-start`, `cancelDrag` by a key (Esc); the list takes the focus back after a drop. */
-export function useListDrag(store: () => AppStore | null, list: () => DragList | undefined, focusList: () => Promise<void>) {
+export function useListDrag(
+  store: () => AppStore | null,
+  list: () => DragList | undefined,
+  focusList: () => Promise<void>,
+) {
   const drag = useDragPointer({
     moved,
     ended: async (drop) => {
@@ -35,7 +39,11 @@ export function useListDrag(store: () => AppStore | null, list: () => DragList |
     const link = el?.closest<HTMLElement>('[data-view-id]');
     if (link) {
       const box = link.getBoundingClientRect();
-      s.dragOver(e.clientX, e.clientY, { viewId: link.dataset.viewId!, x: box.right + CALLOUT_OFFSET.x, y: box.top + CALLOUT_OFFSET.y });
+      s.dragOver(e.clientX, e.clientY, {
+        viewId: link.dataset.viewId!,
+        x: box.right + CALLOUT_OFFSET.x,
+        y: box.top + CALLOUT_OFFSET.y,
+      });
       return;
     }
     const shown = list();

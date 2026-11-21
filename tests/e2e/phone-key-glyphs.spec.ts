@@ -7,11 +7,15 @@ import { liftAndLetGo } from './support/touch';
 // in a field doesn't count as a key. The rule's cases are `key-hints.test.ts`, what the store draws `menus.test.ts`: this
 // proves the window's listeners and an open dialog following them.
 
-test('@phone [UI-86] no glyphs before any input or after typing a title; a key brings them to an open dialog, a touch takes them away; Help keeps its keys', async ({ app: page }) => {
+test('@phone [UI-86] no glyphs before any input or after typing a title; a key brings them to an open dialog, a touch takes them away; Help keeps its keys', async ({
+  app: page,
+}) => {
   const quickFind = sidebar(page).getByRole('button', { name: /Quick find/ });
   await page.goBack(); // the views screen, with no press yet
   await expect(quickFind).toHaveText('Quick find'); // no ⌘K beside it
-  await sidebar(page).getByRole('button', { name: /^Inbox/ }).tap();
+  await sidebar(page)
+    .getByRole('button', { name: /^Inbox/ })
+    .tap();
 
   await openQuickAdd(page);
   await quickAddField(page).pressSequentially('Buy milk'); // an on-screen keyboard's keys, into a text field
@@ -19,7 +23,9 @@ test('@phone [UI-86] no glyphs before any input or after typing a title; a key b
   await expect(quickAddSheet(page)).toBeHidden();
   await page.goBack(); // the views screen, with no press since the typing
   await expect(quickFind).toHaveText('Quick find'); // typing a title brought no glyphs back
-  await sidebar(page).getByRole('button', { name: /^Inbox/ }).tap();
+  await sidebar(page)
+    .getByRole('button', { name: /^Inbox/ })
+    .tap();
   const menu = page.getByRole('menu', { name: 'Task actions' });
   await liftAndLetGo(page.getByRole('treeitem').first(), menu);
   await expect(menu.getByRole('menuitem', { name: /Delete task/ })).toHaveText('Delete task'); // no ⌫

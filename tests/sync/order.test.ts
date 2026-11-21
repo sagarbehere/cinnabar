@@ -40,7 +40,10 @@ describe('order keys under sync', () => {
     const a = await mac.task({ title: 'A' });
     const b = await mac.task({ title: 'B' });
     // twins, as two devices without ADR 081's suffix made them
-    await writtenElsewhere(mac, [{ table: 'task', id: a, values: { order_key: 'a5' } }, { table: 'task', id: b, values: { order_key: 'a5' } }]);
+    await writtenElsewhere(mac, [
+      { table: 'task', id: a, values: { order_key: 'a5' } },
+      { table: 'task', id: b, values: { order_key: 'a5' } },
+    ]);
     await sync.settled();
     const [first, later] = await childTitles(phone, null);
     const laterId = later === 'A' ? a : b;

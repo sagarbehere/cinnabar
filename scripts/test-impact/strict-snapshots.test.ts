@@ -3,7 +3,19 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { changedPaths, git } from '../lib/git';
 import { appendRun } from './runlog';
-import { changedComponents, componentsNoStoryDraws, STRICT_STORIES_ENV, storiesRendering, storyId, strictBase, strictBaseIn, strictStories, strictStoriesFor, visualRun, vueImports } from './strict-snapshots';
+import {
+  changedComponents,
+  componentsNoStoryDraws,
+  STRICT_STORIES_ENV,
+  storiesRendering,
+  storyId,
+  strictBase,
+  strictBaseIn,
+  strictStories,
+  strictStoriesFor,
+  visualRun,
+  vueImports,
+} from './strict-snapshots';
 import { testDir } from '../../tests/setup/test-dir';
 
 const C = 'packages/ui/src/components';
@@ -23,15 +35,22 @@ describe('ADR 116: the components no story draws ([UI-28]’s check, run on the 
       [`${C}/rows/Row.story.vue`, "import Row from './Row.vue';"], // a story beside its component draws itself, so it is never named
     ]);
     expect(componentsNoStoryDraws(files)).toEqual([`${C}/Hidden.vue`, `${C}/Orphan.vue`]);
-    expect(componentsNoStoryDraws(new Map([...files, [`${S}/Orphan.story.vue`, "import Orphan from '../components/Orphan.vue';"]]))).toEqual([]);
+    expect(
+      componentsNoStoryDraws(
+        new Map([...files, [`${S}/Orphan.story.vue`, "import Orphan from '../components/Orphan.vue';"]]),
+      ),
+    ).toEqual([]);
   });
 });
 
 describe('ADR 103: the stories compared strictly', () => {
   it('reads the .vue files a file imports by a relative path, from the repo root', () => {
     const text = [
-      "import ViewEditor from '../components/ViewEditor.vue';", "import Combobox from './Combobox.vue';", "import { ref } from 'vue';",
-      "import type { MenuItem } from '../logic/menu';", "import Icon, { type IconName } from \"./Icon.vue\";",
+      "import ViewEditor from '../components/ViewEditor.vue';",
+      "import Combobox from './Combobox.vue';",
+      "import { ref } from 'vue';",
+      "import type { MenuItem } from '../logic/menu';",
+      'import Icon, { type IconName } from "./Icon.vue";',
     ].join('\n');
     expect(vueImports(`${S}/X.story.vue`, text)).toEqual([`${C}/ViewEditor.vue`, `${S}/Combobox.vue`, `${S}/Icon.vue`]);
   });
@@ -46,17 +65,24 @@ describe('ADR 103: the stories compared strictly', () => {
       [`${C}/Chip.vue`, ''],
     ]);
     expect(storiesRendering([`${C}/Combobox.vue`], files)).toEqual([`${S}/ViewEditor.story.vue`]);
-    expect(storiesRendering([`${C}/Chip.vue`, `${C}/ChipChooser.vue`], files)).toEqual([`${S}/Chip.story.vue`, `${S}/ViewEditor.story.vue`]);
+    expect(storiesRendering([`${C}/Chip.vue`, `${C}/ChipChooser.vue`], files)).toEqual([
+      `${S}/Chip.story.vue`,
+      `${S}/ViewEditor.story.vue`,
+    ]);
     expect(storiesRendering([`${C}/Unused.vue`], files)).toEqual([]);
   });
 
   it('a story file’s Histoire id, and which changed paths are components', () => {
     expect(storyId(`${S}/ViewEditor.story.vue`)).toBe('src-stories-vieweditor-story-vue');
-    expect(changedComponents([`${C}/TaskList.vue`, `${C}/x.ts`, `${S}/TaskList.story.vue`, 'packages/ui/src/logic/menu.ts'])).toEqual([`${C}/TaskList.vue`]);
+    expect(
+      changedComponents([`${C}/TaskList.vue`, `${C}/x.ts`, `${S}/TaskList.story.vue`, 'packages/ui/src/logic/menu.ts']),
+    ).toEqual([`${C}/TaskList.vue`]);
   });
 
   it('a .vue import that isn’t a relative path throws rather than be missed (review F3 of 56c7099)', () => {
-    expect(() => vueImports(`${S}/X.story.vue`, "import Thing from '@cinnabar/ui/Thing.vue';")).toThrow(/isn't a relative path/);
+    expect(() => vueImports(`${S}/X.story.vue`, "import Thing from '@cinnabar/ui/Thing.vue';")).toThrow(
+      /isn't a relative path/,
+    );
   });
 
   it('strictStories reads a repo: changed and new components since the last push, committed or not, in folders too (review F2 of 56c7099; ADR 110 amended)', () => {
@@ -112,7 +138,16 @@ describe('ADR 103: the stories compared strictly', () => {
     git(['init', '-q'], { cwd: repo });
     const first = commit('base');
     expect(strictBaseIn(repo, first)).toBe(first); // no parent, no run: nothing before it
-    appendRun({ at: '2026-11-14T00:00:00Z', machine: 'mac', tier: 'full', tree: 't', commit: first, seconds: 1, results: [], failedSteps: [] });
+    appendRun({
+      at: '2026-11-14T00:00:00Z',
+      machine: 'mac',
+      tier: 'full',
+      tree: 't',
+      commit: first,
+      seconds: 1,
+      results: [],
+      failedSteps: [],
+    });
     write(`${C}/List.vue`, '<template><b /></template>');
     commit('a component changed');
     write('docs/notes.md', 'x');
@@ -120,7 +155,10 @@ describe('ADR 103: the stories compared strictly', () => {
     git(['branch', 'pushed'], { cwd: repo });
     git(['branch', '--set-upstream-to=pushed'], { cwd: repo }); // all of it pushed: nothing unpushed to compare
     expect(strictBaseIn(repo, head)).toBe(first); // the passing run, not the parent
-    const fullRuns = strictStoriesFor(changedPaths(strictBaseIn(repo, head), head, repo).map((c) => c.path), repo);
+    const fullRuns = strictStoriesFor(
+      changedPaths(strictBaseIn(repo, head), head, repo).map((c) => c.path),
+      repo,
+    );
     expect(fullRuns).toEqual(['src-stories-list-story-vue']);
     expect(strictStories(repo)).toEqual(fullRuns);
   });
@@ -137,6 +175,9 @@ describe('ADR 103: the stories compared strictly', () => {
       args: ['--update-snapshots'],
       env: { [STRICT_STORIES_ENV]: 'src-stories-switch-story-vue,src-stories-settingsscreen-story-vue' },
     });
-    expect(visualRun(['--update'], () => [])).toEqual({ args: ['--update-snapshots'], env: { [STRICT_STORIES_ENV]: '' } });
+    expect(visualRun(['--update'], () => [])).toEqual({
+      args: ['--update-snapshots'],
+      env: { [STRICT_STORIES_ENV]: '' },
+    });
   });
 });

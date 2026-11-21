@@ -12,9 +12,10 @@ import { screenTitle, screenTitleUnderMenu, sidebar, toast } from './support/lan
 const key = (keys: string) => shownKeys(keys).replace(/\+/g, '\\+');
 const menu = (page: Page) => page.getByRole('menu', { name: 'Task actions' });
 
-
 test.describe('right-click menu', () => {
-  test('[UI-50] [CMD-18] right-clicking a row selects it and offers New subtask, Move to…, Repeat…, Pin as view and Delete task, with their keys; Mark processed only for a task in the Inbox (ADR 195)', async ({ app: page }) => {
+  test('[UI-50] [CMD-18] right-clicking a row selects it and offers New subtask, Move to…, Repeat…, Pin as view and Delete task, with their keys; Mark processed only for a task in the Inbox (ADR 195)', async ({
+    app: page,
+  }) => {
     const task = row(page, 'Send invoice');
     await task.click({ button: 'right' });
     // (While the menu is open, the list is hidden from assistive tech, so check the row's class.)
@@ -26,7 +27,9 @@ test.describe('right-click menu', () => {
       /^Pin as view$/,
       new RegExp(`Delete task\\s*${key('Backspace')}`),
     ]);
-    await menu(page).getByRole('menuitem', { name: /New subtask/ }).click();
+    await menu(page)
+      .getByRole('menuitem', { name: /New subtask/ })
+      .click();
     await enterTasks(page, ['Attach receipt']); // [CMD-27] the entry row opens under it
     await expect(row(page, 'Attach receipt')).toHaveAttribute('aria-level', '3');
   });
@@ -41,12 +44,20 @@ test.describe('right-click menu', () => {
     await expect(sidebar(page).getByText('Pinned')).toBeVisible();
   });
 
-  test('[UI-50] inside a selection of several tasks the menu offers Move to… and Delete for all of them (Mark processed only with one in the Inbox, ADR 195)', async ({ app: page }) => {
+  test('[UI-50] inside a selection of several tasks the menu offers Move to… and Delete for all of them (Mark processed only with one in the Inbox, ADR 195)', async ({
+    app: page,
+  }) => {
     await row(page, 'Pay property tax').click();
     await row(page, 'Send invoice').click({ modifiers: ['Shift'] });
     await row(page, 'Send invoice').click({ button: 'right' });
-    await expect(menu(page).getByRole('menuitem')).toHaveText([/Move to…\s*M/, /Repeat…\s*R/, new RegExp(`Delete 2 tasks\\s*${key('Backspace')}`)]);
-    await menu(page).getByRole('menuitem', { name: /Move to/ }).click();
+    await expect(menu(page).getByRole('menuitem')).toHaveText([
+      /Move to…\s*M/,
+      /Repeat…\s*R/,
+      new RegExp(`Delete 2 tasks\\s*${key('Backspace')}`),
+    ]);
+    await menu(page)
+      .getByRole('menuitem', { name: /Move to/ })
+      .click();
     await pickerOpen(page, 'Move to…');
     await page.keyboard.type('Someday');
     await expect(page.getByRole('option', { name: 'Someday', exact: true })).toHaveAttribute('data-highlighted', '');
@@ -59,23 +70,31 @@ test.describe('right-click menu', () => {
     await row(page, 'Pay property tax').click();
     await row(page, 'Send invoice').click({ modifiers: ['Shift'] });
     await row(page, 'Send invoice').click({ button: 'right' });
-    await menu(page).getByRole('menuitem', { name: /Delete 2 tasks/ }).click();
+    await menu(page)
+      .getByRole('menuitem', { name: /Delete 2 tasks/ })
+      .click();
     await expect(toast(page)).toContainText('Deleted 2 tasks');
     await expect(row(page, 'Pay property tax')).toHaveCount(0);
   });
 
-  test('[UI-50] a long-press on a touch screen acts on the row pressed, with nothing selected or another row selected (R-206)', async ({ app: page }) => {
+  test('[UI-50] a long-press on a touch screen acts on the row pressed, with nothing selected or another row selected (R-206)', async ({
+    app: page,
+  }) => {
     await longPress(row(page, 'Send invoice'), menu(page)); // the list opens with nothing selected
     await expect(page.locator('.row.selected', { hasText: 'Send invoice' })).toBeVisible();
     await page.keyboard.press('Escape');
     await longPress(row(page, 'Call electrician'), menu(page)); // another row selected
     await expect(page.locator('.row.selected')).toHaveText([/Call electrician/]);
-    await menu(page).getByRole('menuitem', { name: /Delete task/ }).click();
+    await menu(page)
+      .getByRole('menuitem', { name: /Delete task/ })
+      .click();
     await expect(row(page, 'Call electrician')).toHaveCount(0);
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 
-  test('[UI-50] [UI-18] where the main pointer is a mouse, after a long-press opens the menu the same finger moving drags nothing (a new press: click-intent.test.ts)', async ({ app: page }) => {
+  test('[UI-50] [UI-18] where the main pointer is a mouse, after a long-press opens the menu the same finger moving drags nothing (a new press: click-intent.test.ts)', async ({
+    app: page,
+  }) => {
     const lift = await pressAndMove(row(page, 'Send invoice'), DRAG_START_PX * 4, menu(page));
     await expect(page.locator('body.dragging')).toHaveCount(0); // (a drag ends at the lift: look before it)
     await lift();
@@ -84,16 +103,22 @@ test.describe('right-click menu', () => {
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 
-  test('[UI-50] a press let go, one that turns into a scroll, and a long-press outside the rows open nothing (R-206)', async ({ app: page }) => {
+  test('[UI-50] a press let go, one that turns into a scroll, and a long-press outside the rows open nothing (R-206)', async ({
+    app: page,
+  }) => {
     await pressThat(row(page, 'Send invoice'), 'lets go');
     await pressThat(row(page, 'Send invoice'), 'scrolls');
-    await sidebar(page).getByRole('button', { name: /^Upcoming/ }).click(); // a list grouped by day: its headings are in the list, outside the rows
+    await sidebar(page)
+      .getByRole('button', { name: /^Upcoming/ })
+      .click(); // a list grouped by day: its headings are in the list, outside the rows
     await page.getByRole('treeitem').first().click(); // a row selected: the menu has items, so only the list's refusal keeps it shut
     await holdWhereNothingOpens(page.locator('[role=tree] .heading').first());
     await expect(menu(page)).toHaveCount(0);
   });
 
-  test('[UI-57] a long-press on a view in the sidebar opens that view and its menu, as a right-click does (R-206), selecting no text', async ({ app: page }) => {
+  test('[UI-57] a long-press on a view in the sidebar opens that view and its menu, as a right-click does (R-206), selecting no text', async ({
+    app: page,
+  }) => {
     const views = page.getByRole('menu', { name: 'View actions' });
     const upcoming = sidebar(page).getByRole('button', { name: /^Upcoming/ });
     // OQ-27: the press selects no text, so iPadOS's own text menu never comes over this one

@@ -21,7 +21,13 @@ export interface TagsShownState {
 interface TagListState extends TagsShownState {
   tags: TagUsage[];
   phone: boolean;
-  settings: { section: string; selectedTag: string | null; tagViews: string[]; tagError: string | null; phoneScreen: SettingsPhoneScreen };
+  settings: {
+    section: string;
+    selectedTag: string | null;
+    tagViews: string[];
+    tagError: string | null;
+    phoneScreen: SettingsPhoneScreen;
+  };
 }
 
 /** What the tag list reads from the store, and the entry points Settings → Tags runs through (ADR 053). */
@@ -35,15 +41,23 @@ const tagsScreen = (s: TagsShownState) => s.screen === 'settings' && s.settings.
 
 /** R-11 Whether anything open shows the tag list: completion in the entry row or the row editor ([CMD-43]), the tag pickers ([CMD-34], [CMD-35]), Settings → Tags ([UI-65]). */
 export const showsTags = (s: TagsShownState) =>
-  s.entry !== null || s.editingId !== null || s.picker?.kind === 'tags' || s.picker?.kind === 'show-tag' || tagsScreen(s);
+  s.entry !== null ||
+  s.editingId !== null ||
+  s.picker?.kind === 'tags' ||
+  s.picker?.kind === 'show-tag' ||
+  tagsScreen(s);
 
 export function tagList(d: TagListDeps) {
   const s = d.state.settings;
   /** [UI-74] The selected tag: kept while it exists, else the one that took its place; a renamed one followed, its panel kept on the phone ([UI-87]). */
-  const cursor = d.listCursor({ items: () => d.state.tags.map((t) => t.tag), selected: () => s.selectedTag, choose: (tag, followed) => {
-    Object.assign(s, { selectedTag: tag, tagError: null });
-    if (!followed) shownItemGone(d.state);
-  } });
+  const cursor = d.listCursor({
+    items: () => d.state.tags.map((t) => t.tag),
+    selected: () => s.selectedTag,
+    choose: (tag, followed) => {
+      Object.assign(s, { selectedTag: tag, tagError: null });
+      if (!followed) shownItemGone(d.state);
+    },
+  });
   /** [UI-65] Settles Settings → Tags on the tag list, and loads the views that mention the selected tag. */
   async function settle() {
     await cursor.settle();
@@ -63,23 +77,29 @@ export function tagList(d: TagListDeps) {
 
   const actions = {
     // A click: queued (ADR 055), so a pending rename's or delete's follow-up can't override it.
-    select: (tag: string) => d.post(async () => {
-      s.selectedTag = tag;
-      s.tagError = null;
-      await settle();
-    }, 'Select a tag'),
+    select: (tag: string) =>
+      d.post(async () => {
+        s.selectedTag = tag;
+        s.tagError = null;
+        await settle();
+      }, 'Select a tag'),
     rename: async (from: string, to: string, merge: boolean) => {
       const done = cursor.renaming(from, normalizeTag(to)); // R-277: the tag isn't gone, it has a new name
-      await d.runThen('tag.rename', { from, to, merge }, {
-        field: (problem) => (s.tagError = problem), after: () => (s.selectedTag = normalizeTag(to)),
-        always: async () => {
-          try {
-            await settle();
-          } finally {
-            done();
-          }
+      await d.runThen(
+        'tag.rename',
+        { from, to, merge },
+        {
+          field: (problem) => (s.tagError = problem),
+          after: () => (s.selectedTag = normalizeTag(to)),
+          always: async () => {
+            try {
+              await settle();
+            } finally {
+              done();
+            }
+          },
         },
-      });
+      );
     },
   };
   d.onRefresh(async () => {

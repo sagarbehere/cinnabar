@@ -40,17 +40,26 @@ const copyTitle = computed(() => withKey('Copy owner id', keyText(SYNC_SETTINGS_
         <span class="value"><SyncDot v-if="sync" :tone="sync.tone" />{{ sync?.words }}</span>
       </div>
       <p v-if="sync?.upToDate || sync?.hint" class="note">{{ [sync.upToDate, sync.hint].filter(Boolean).join(' ') }}</p>
-      <div class="row"><span>Relay</span><code class="relay">{{ relay }}</code></div>
+      <div class="row">
+        <span>Relay</span><code class="relay">{{ relay }}</code>
+      </div>
       <p class="note">This device syncs through it. Each device keeps its own relay.</p>
       <div class="row">
         <span>Owner id</span>
-        <span class="value"><code class="relay">{{ accountId }}</code><button type="button" class="button" :title="copyTitle" @click="emit('copy-owner-id')">Copy</button></span>
+        <span class="value"
+          ><code class="relay">{{ accountId }}</code
+          ><button type="button" class="button" :title="copyTitle" @click="emit('copy-owner-id')">Copy</button></span
+        >
       </div>
       <p class="note">{{ OWNER_ID_NOTE }}</p>
       <div class="boxes">
         <SettingsBox title="Add a device">
           <p>Shows a code your other device scans to join this account.</p>
-          <template #action><CommandButton v-slot="{ label }" command="sync.addDevice" class="button">{{ label }}</CommandButton></template>
+          <template #action
+            ><CommandButton v-slot="{ label }" command="sync.addDevice" class="button">{{
+              label
+            }}</CommandButton></template
+          >
         </SettingsBox>
         <SettingsBox title="Remove sync from this device">
           <p>Forgets the relay. This device keeps its data; to sync again, set up sync.</p>
@@ -63,7 +72,10 @@ const copyTitle = computed(() => withKey('Copy owner id', keyText(SYNC_SETTINGS_
         <span>Sync is off</span>
         <CommandButton v-slot="{ label }" command="sync.setUp" class="button">{{ label }}</CommandButton>
       </div>
-      <p class="note">This device keeps its data to itself. Sync this account to your other devices, or join an account you use on another device.</p>
+      <p class="note">
+        This device keeps its data to itself. Sync this account to your other devices, or join an account you use on
+        another device.
+      </p>
     </template>
   </div>
 </template>

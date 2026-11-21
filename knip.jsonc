@@ -4,18 +4,18 @@
     ".": {
       "entry": [
         "scripts/*.ts",
-        "tests/**/*.{spec,test}.ts", "scripts/**/*.test.ts",
+        "tests/**/*.{spec,test}.ts",
+        "scripts/**/*.test.ts",
         "playwright*.config.ts",
         "vitest.config.ts",
-        "eslint.config.js", "eslint.arch.config.js",
-        "stylelint.config.js", "stylelint.arch.config.js",
+        "eslint.config.js",
+        "eslint.arch.config.js",
+        "stylelint.config.js",
+        "stylelint.arch.config.js",
         // The Claude Code hook runs it by path (.claude/settings.json).
-        "scripts/review/guard-hook.mjs"
+        "scripts/review/guard-hook.mjs",
       ],
-      "project": [
-        "scripts/**/*.{ts,mjs}",
-        "tests/**/*.ts"
-      ]
+      "project": ["scripts/**/*.{ts,mjs}", "tests/**/*.ts"],
     },
     "packages/ui": {
       // ADR 116: the barrels (package.json's exports, entries by themselves) are not a public surface;
@@ -23,18 +23,11 @@
       "includeEntryExports": true,
       // Histoire loads these by name: the config's default, and the setup file's `setupVue3`.
       "ignoreIssues": { "histoire.config.ts": ["exports"], "src/stories/setup.ts": ["exports"] },
-      "entry": [
-        "src/stories/**/*.story.vue",
-        "histoire.config.ts",
-        "src/**/*.test.ts",
-        "src/stories/setup.ts"
-      ],
-      "project": [
-        "src/**/*.{ts,vue}"
-      ],
+      "entry": ["src/stories/**/*.story.vue", "histoire.config.ts", "src/**/*.test.ts", "src/stories/setup.ts"],
+      "project": ["src/**/*.{ts,vue}"],
       // The fonts are imported by src/styles/app.css, which knip doesn't read (Tailwind's knip plugin
       // did, until R-32 removed Tailwind, ADR 109).
-      "ignoreDependencies": ["@fontsource/instrument-sans", "@fontsource/jetbrains-mono", "@fontsource/newsreader"]
+      "ignoreDependencies": ["@fontsource/instrument-sans", "@fontsource/jetbrains-mono", "@fontsource/newsreader"],
     },
     "packages/core": {
       // ADR 117: as ui's (ADR 116), the barrels (package.json's exports) are not a public surface.
@@ -43,12 +36,8 @@
       // MCP_SERVER_NAME and AGENT_SYSTEM_USER (ADR 027): kept until then (the owner, Q57). knip
       // exempts by file only, so a later unused export in this file isn't counted either.
       "ignoreIssues": { "src/app-info.ts": ["exports"] },
-      "entry": [
-        "src/**/*.test.ts"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ]
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"],
     },
     "packages/filter": {
       // ADR 117: as core's.
@@ -56,40 +45,23 @@
       // The hand-written types of the Peggy-generated parser.js: knip credits an import of
       // './generated/parser' to the .js, so the .d.ts's exports look unused (parse.ts and raw.ts read them).
       "ignoreIssues": { "src/generated/parser.d.ts": ["exports", "types"] },
-      "entry": [
-        "src/**/*.test.ts"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ]
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"],
     },
     "packages/*": {
       // ADR 117: every package's barrels (package.json's exports: storage's adapter, its SQLite and
       // Evolu adapters, local state) are held like core's, a package added later included.
       "includeEntryExports": true,
-      "entry": [
-        "src/**/*.test.ts"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ]
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"],
     },
     "apps/app": {
-      "entry": [
-        "src/main.ts",
-        "vite.config.ts"
-      ],
-      "project": [
-        "src/**/*.{ts,vue}"
-      ]
-    }
+      "entry": ["src/main.ts", "vite.config.ts"],
+      "project": ["src/**/*.{ts,vue}"],
+    },
   },
   // jscpd runs through npx from scripts/arch/collect.ts, which knip can't see; stylelint loads postcss-html by name,
   // as the `.vue` override's customSyntax in stylelint.arch.config.js, which knip's stylelint plugin doesn't read;
   // the sync tests load @evolu/nodejs by path from infra/relay's own install, the relay that ships (ADR 162).
-  "ignoreDependencies": [
-    "jscpd",
-    "postcss-html",
-    "@evolu/nodejs"
-  ]
+  "ignoreDependencies": ["jscpd", "postcss-html", "@evolu/nodejs"],
 }

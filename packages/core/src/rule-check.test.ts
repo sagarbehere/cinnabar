@@ -39,7 +39,9 @@ describe('drop rule validation', () => {
     // A filter the rules can't satisfy is reported.
     const base = await getView(t.ctx, builtinViewId(t.ctx, 'inbox'));
     const broken: View = { ...base, filter: await parse(t, 'open & (#a | #b)'), drop_rules: [] };
-    expect(dropRuleProblems(t.ctx, s, broken, [done])).toEqual([expect.stringMatching(/A new task: Several ways to match/)]);
+    expect(dropRuleProblems(t.ctx, s, broken, [done])).toEqual([
+      expect.stringMatching(/A new task: Several ways to match/),
+    ]);
     const fixed: View = { ...broken, drop_rules: [{ field: 'tags', action: 'add', value: 'a' }] };
     expect(dropRuleProblems(t.ctx, s, fixed, [done, tagged])).toEqual([]);
     const wrong: View = { ...broken, drop_rules: [{ field: 'tags', action: 'add', value: 'c' }] };
@@ -61,13 +63,18 @@ describe('drop rule validation', () => {
     const v = await getView(t.ctx, id);
     const samples = await queryTasks(t.ctx, s, { ids: [top, pinned, kid, other] });
     expect(dropRuleProblems(t.ctx, s, v, samples)).toEqual([]);
-    expect(dropRuleProblems(t.ctx, s, { ...v, filter: { all: [await parse(t, 'open'), { under: pinned }] } }, samples)).toEqual([]);
+    expect(
+      dropRuleProblems(t.ctx, s, { ...v, filter: { all: [await parse(t, 'open'), { under: pinned }] } }, samples),
+    ).toEqual([]);
   });
 });
 
 describe('[DROP-08] the editor’s check of a view’s rules', () => {
-  const inboxLike = async (t: TestCore, filter: string, drop_rules: View['drop_rules'] = []): Promise<View> =>
-    ({ ...(await getView(t.ctx, builtinViewId(t.ctx, 'inbox'))), filter: await parse(t, filter), drop_rules });
+  const inboxLike = async (t: TestCore, filter: string, drop_rules: View['drop_rules'] = []): Promise<View> => ({
+    ...(await getView(t.ctx, builtinViewId(t.ctx, 'inbox'))),
+    filter: await parse(t, filter),
+    drop_rules,
+  });
 
   it('[DROP-08] a view a new task already matches, with no rules, has nothing to check', async () => {
     const t = createTestCore();
@@ -76,10 +83,19 @@ describe('[DROP-08] the editor’s check of a view’s rules', () => {
     const sqlish = { ...blankTaskRow(t.ctx), id: 'q', title: 'sql notes' };
     const v = await inboxLike(t, '!title contains "sql"');
     expect(dropRuleProblems(t.ctx, s, v, [sqlish])).not.toEqual([]); // a title can't be changed by a rule
-    expect(viewRuleCheck(t.ctx, s, v, [sqlish])).toMatchObject({ alreadyMatches: true, problems: [], blocking: false, status: { tone: 'ok', text: 'A new task already matches this view.' } });
+    expect(viewRuleCheck(t.ctx, s, v, [sqlish])).toMatchObject({
+      alreadyMatches: true,
+      problems: [],
+      blocking: false,
+      status: { tone: 'ok', text: 'A new task already matches this view.' },
+    });
     // A rule you wrote is checked, and its problems block Save.
     const ruled = await inboxLike(t, '!title contains "sql"', [{ field: 'tags', action: 'add', value: 'x' }]);
-    expect(viewRuleCheck(t.ctx, s, ruled, [sqlish])).toMatchObject({ problems: [expect.stringContaining('“sql notes”')], blocking: true, status: { tone: 'blocking', text: expect.stringContaining('“sql notes”') } });
+    expect(viewRuleCheck(t.ctx, s, ruled, [sqlish])).toMatchObject({
+      problems: [expect.stringContaining('“sql notes”')],
+      blocking: true,
+      status: { tone: 'blocking', text: expect.stringContaining('“sql notes”') },
+    });
   });
 
   it('[DROP-08] a view without rules that can’t place tasks shows why, without blocking Save', async () => {
@@ -88,10 +104,19 @@ describe('[DROP-08] the editor’s check of a view’s rules', () => {
     const s = await loadSchema(t.ctx);
     const broken = await inboxLike(t, 'open & (#a | #b)');
     expect(viewRuleCheck(t.ctx, s, broken, [])).toMatchObject({
-      inferred: null, problems: [expect.stringMatching(/Several ways to match/)], blocking: false,
-      status: { tone: 'note', text: 'Tasks can’t be added or dropped here (nothing can be inferred). Add a rule to make it a drop target.' },
+      inferred: null,
+      problems: [expect.stringMatching(/Several ways to match/)],
+      blocking: false,
+      status: {
+        tone: 'note',
+        text: 'Tasks can’t be added or dropped here (nothing can be inferred). Add a rule to make it a drop target.',
+      },
     });
     const fixed = await inboxLike(t, 'open & (#a | #b)', [{ field: 'tags', action: 'add', value: 'a' }]);
-    expect(viewRuleCheck(t.ctx, s, fixed, [])).toMatchObject({ problems: [], blocking: false, status: { tone: 'ok', text: 'A task changed by these rules will match this view.' } });
+    expect(viewRuleCheck(t.ctx, s, fixed, [])).toMatchObject({
+      problems: [],
+      blocking: false,
+      status: { tone: 'ok', text: 'A task changed by these rules will match this view.' },
+    });
   });
 });

@@ -10,7 +10,13 @@ export function besideGroup(rows: readonly ListRow[], g: string): TaskRow | unde
   let end = at + 1;
   while (end < rows.length && rows[end]?.kind !== 'group') end++;
   const below = rows.slice(end).find((r): r is TaskRow => r.kind === 'task');
-  return below ?? rows.slice(0, at).reverse().find((r): r is TaskRow => r.kind === 'task');
+  return (
+    below ??
+    rows
+      .slice(0, at)
+      .reverse()
+      .find((r): r is TaskRow => r.kind === 'task')
+  );
 }
 
 /**
@@ -20,8 +26,11 @@ export function besideGroup(rows: readonly ListRow[], g: string): TaskRow | unde
 export function firstOfGroup(rows: readonly ListRow[], active: string | null, direction: 1 | -1): TaskRow | undefined {
   const heads = rows.flatMap((r, i) => (r.kind === 'group' ? [i] : []));
   const at = active === null ? -1 : rows.findIndex((r) => r.kind === 'task' && r.key === active);
-  const own = at === -1 ? -1 : headingAbove(rows, at)?.index ?? -1; // the active row's group's heading
-  const order = direction === 1 ? heads.filter((h) => (at === -1 ? true : h > at)) : heads.filter((h) => h < (own === -1 ? (at === -1 ? rows.length : at) : own)).reverse();
+  const own = at === -1 ? -1 : (headingAbove(rows, at)?.index ?? -1); // the active row's group's heading
+  const order =
+    direction === 1
+      ? heads.filter((h) => (at === -1 ? true : h > at))
+      : heads.filter((h) => h < (own === -1 ? (at === -1 ? rows.length : at) : own)).reverse();
   for (const h of order) {
     const first = rows[h + 1];
     if (first?.kind === 'task') return first;

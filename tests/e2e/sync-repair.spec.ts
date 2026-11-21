@@ -5,24 +5,33 @@ import { row, taskPane } from './support/rows';
 import { toast } from './support/landmarks';
 
 test.describe('repairs after a synced change', () => {
-  test('[TREE-09] a loop that arrives from another device is repaired, and a toast says which task moved', async ({ app: page }) => {
+  test('[TREE-09] a loop that arrives from another device is repaired, and a toast says which task moved', async ({
+    app: page,
+  }) => {
     // Another device moved "Evolu spike" under its own grandchild: Evolu spike → iOS persistence test → Force-quit and reopen → Evolu spike.
     await syncedChange(page, { title: 'Evolu spike', under: 'Force-quit and reopen' });
-    await expect(toast(page)).toHaveText(/^Moved “(Evolu spike|iOS persistence test|Force-quit and reopen)” to the top level to fix a conflict between devices\.$/);
-    for (const title of ['Evolu spike', 'iOS persistence test', 'Force-quit and reopen']) await expect(row(page, title)).toBeVisible();
+    await expect(toast(page)).toHaveText(
+      /^Moved “(Evolu spike|iOS persistence test|Force-quit and reopen)” to the top level to fix a conflict between devices\.$/,
+    );
+    for (const title of ['Evolu spike', 'iOS persistence test', 'Force-quit and reopen'])
+      await expect(row(page, title)).toBeVisible();
   });
 
-  test('[DATA-09] [UI-05] the repaired task is signed by the repair, and its footer says it was fixed automatically (ADR 087)', async ({ app: page }) => {
+  test('[DATA-09] [UI-05] the repaired task is signed by the repair, and its footer says it was fixed automatically (ADR 087)', async ({
+    app: page,
+  }) => {
     await syncedChange(page, { title: 'Evolu spike', under: 'Force-quit and reopen' });
     await expect(toast(page)).toHaveText(/^Moved “.+” to the top level/);
-    const moved = /^Moved “(.+)” to the top level/.exec(await toast(page).textContent() ?? '');
+    const moved = /^Moved “(.+)” to the top level/.exec((await toast(page).textContent()) ?? '');
     expect(moved).not.toBeNull();
     await row(page, moved![1]!).click();
     await page.keyboard.press('Space');
     await expect(taskPane(page).locator('.footer')).toHaveText(/^Created .* · fixed automatically /);
   });
 
-  test('[DATA-12] [UI-86] a value whose option another device removed shows as “Unknown option”, muted, on the chip and in the pane, which says why (ADR 087)', async ({ app: page }) => {
+  test('[DATA-12] [UI-86] a value whose option another device removed shows as “Unknown option”, muted, on the chip and in the pane, which says why (ADR 087)', async ({
+    app: page,
+  }) => {
     await syncedChange(page, { property: 'priority', values: { options: '[]' } }); // another device removed every option
     // A select with no options once made every task query SQL SQLite refuses, which then stopped Evolu's writes (#734, fixed in 8.22.1): the refresh hung 10 s and the banner showed.
     await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toHaveCount(0);

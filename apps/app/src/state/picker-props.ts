@@ -1,7 +1,39 @@
 // What each picker shows (ADR 112): its title, its items and what typing adds, read from the picker as it was opened.
-import { DURATION_EXAMPLE, findProperty, groupingOf, isTimeAlone, ownTimeOf, ownTimeZoneElsewhere, parseDateInput, parseDateTimeInput, SAVED_VIEWS, type CommandContext, type CommandRegistry, type CoreContext, type DecodedTask, type PropertyDef, type Schema, type SelectionSummary, type ShownField, type TimeFormat, type Weekdays } from '@cinnabar/core';
+import {
+  DURATION_EXAMPLE,
+  findProperty,
+  groupingOf,
+  isTimeAlone,
+  ownTimeOf,
+  ownTimeZoneElsewhere,
+  parseDateInput,
+  parseDateTimeInput,
+  SAVED_VIEWS,
+  type CommandContext,
+  type CommandRegistry,
+  type CoreContext,
+  type DecodedTask,
+  type PropertyDef,
+  type Schema,
+  type SelectionSummary,
+  type ShownField,
+  type TimeFormat,
+  type Weekdays,
+} from '@cinnabar/core';
 import { builtinName, formatDayDate, isDateField, startOfNextWeek, typeLabel, type DateField } from '@cinnabar/filter';
-import { formatDayDateTime, formatTimeOfDay, groupOption, groupingOfOption, groupOptions, tagPickerItems, THEME_CHOICES, typedValueItems, type PickerItem, type PickValue, type ThemePreference } from '@cinnabar/ui/logic';
+import {
+  formatDayDateTime,
+  formatTimeOfDay,
+  groupOption,
+  groupingOfOption,
+  groupOptions,
+  tagPickerItems,
+  THEME_CHOICES,
+  typedValueItems,
+  type PickerItem,
+  type PickValue,
+  type ThemePreference,
+} from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { QueueRun, JobRun, JobRunCreated, Runner } from '../runner';
 import type { LeaveTo, RunBy } from '../screen-keys';
@@ -66,10 +98,19 @@ export type OpenPicker = NonNullable<AppState['picker']>;
  * [UI-47] A date picker's items, typed dates and calendar. `time`: the time format it shows a typed time in and the time its box
  * opens with ([CMD-57]: the one task's own, none for several), a built-in date's and a date property's alike ([PROP-27]).
  */
-function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: { format: TimeFormat; box: PickerTimeBox } }) {
+function datePicker(
+  d: PickerDeps,
+  title: string,
+  value: unknown,
+  o: { time: { format: TimeFormat; box: PickerTimeBox } },
+) {
   const today = d.state.today;
   const weekStart = d.weekStart.value;
-  const on = (date: string, time?: string): DatePick => ({ kind: 'date', date, ...(time === undefined ? {} : { time }) });
+  const on = (date: string, time?: string): DatePick => ({
+    kind: 'date',
+    date,
+    ...(time === undefined ? {} : { time }),
+  });
   const items: PickerItem<DatePick>[] = [
     { pick: on(today), label: 'Today', hint: formatDayDate(today, today) },
     { pick: on(parseDateInput('tomorrow', today, weekStart) as string), label: 'Tomorrow' },
@@ -82,26 +123,66 @@ function datePicker(d: PickerDeps, title: string, value: unknown, o: { time: { f
     if (!typed) return [];
     // [DATA-47] A time alone keeps each task's date (today's where it has none), as its hint says.
     // R-388, D109: "its own date": a task whose date is inherited has none of its own, and gets today's
-    if (isTimeAlone(typed)) return [{ pick: { kind: 'time', time: typed.time }, label: formatTimeOfDay(typed.time, o.time.format), hint: 'each task keeps its own date; one without gets today' }];
-    return [{ pick: on(typed.date, typed.time ?? undefined), label: formatDayDateTime(typed.date, typed.time, today, o.time.format), hint: q }];
+    if (isTimeAlone(typed))
+      return [
+        {
+          pick: { kind: 'time', time: typed.time },
+          label: formatTimeOfDay(typed.time, o.time.format),
+          hint: 'each task keeps its own date; one without gets today',
+        },
+      ];
+    return [
+      {
+        pick: on(typed.date, typed.time ?? undefined),
+        label: formatDayDateTime(typed.date, typed.time, today, o.time.format),
+        hint: q,
+      },
+    ];
   };
-  return { title, placeholder: 'tmrw, next fri, oct 5…', items, extra, calendar: { value: typeof value === 'string' ? value : null, today, weekStart }, timeBox: o.time.box };
+  return {
+    title,
+    placeholder: 'tmrw, next fri, oct 5…',
+    items,
+    extra,
+    calendar: { value: typeof value === 'string' ? value : null, today, weekStart },
+    timeBox: o.time.box,
+  };
 }
 
 /** [CMD-31] Commands that run as they are; views and tasks once something typed matches them. */
-function palettePicker(d: PickerDeps, p: OpenPicker): { title: string; placeholder: string; items: PickerItem<PickOf['palette']>[] } {
+function palettePicker(
+  d: PickerDeps,
+  p: OpenPicker,
+): { title: string; placeholder: string; items: PickerItem<PickOf['palette']>[] } {
   return {
-    title: 'Command palette', placeholder: 'Find tasks, views and commands',
+    title: 'Command palette',
+    placeholder: 'Find tasks, views and commands',
     items: [
       ...d.registry.forPalette(d.context(p.target)).map((c) => {
         const hint = d.keyOf(c.id);
-        return { pick: { kind: 'command' as const, id: c.id }, label: d.titleOf(c.id), group: 'Commands', ...(hint ? { hint } : {}) };
+        return {
+          pick: { kind: 'command' as const, id: c.id },
+          label: d.titleOf(c.id),
+          group: 'Commands',
+          ...(hint ? { hint } : {}),
+        };
       }),
       ...d.state.views.map((v) => {
         const keys = d.jumpKey(v.id);
-        return { pick: { kind: 'view' as const, id: v.id }, label: v.name, group: 'Views', searchOnly: true, ...(keys ? { hint: keys } : {}) };
+        return {
+          pick: { kind: 'view' as const, id: v.id },
+          label: v.name,
+          group: 'Views',
+          searchOnly: true,
+          ...(keys ? { hint: keys } : {}),
+        };
       }),
-      ...d.state.pickerTasks.map((t) => ({ pick: { kind: 'task' as const, id: t.id }, label: t.title, group: 'Tasks', searchOnly: true })),
+      ...d.state.pickerTasks.map((t) => ({
+        pick: { kind: 'task' as const, id: t.id },
+        label: t.title,
+        group: 'Tasks',
+        searchOnly: true,
+      })),
     ],
   };
 }
@@ -109,21 +190,31 @@ function palettePicker(d: PickerDeps, p: OpenPicker): { title: string; placehold
 function pinGroupPicker(d: PickerDeps) {
   const { groups } = d.state;
   return {
-    title: 'Pin as view', placeholder: 'Sidebar group, or a new group name',
-    items: [...groups.map((g) => ({ pick: { kind: 'group' as const, id: g.id }, label: g.name })), { pick: { kind: 'group', id: null }, label: `No group (${SAVED_VIEWS})` }] satisfies PickerItem<PickOf['pin-group']>[],
-    extra: (q: string): PickerItem<PickOf['pin-group']>[] => (q.trim() && !groups.some((g) => g.name.toLowerCase() === q.trim().toLowerCase())
-      ? [{ pick: { kind: 'new-group', name: q.trim() }, label: `New group “${q.trim()}”` }]
-      : []),
+    title: 'Pin as view',
+    placeholder: 'Sidebar group, or a new group name',
+    items: [
+      ...groups.map((g) => ({ pick: { kind: 'group' as const, id: g.id }, label: g.name })),
+      { pick: { kind: 'group', id: null }, label: `No group (${SAVED_VIEWS})` },
+    ] satisfies PickerItem<PickOf['pin-group']>[],
+    extra: (q: string): PickerItem<PickOf['pin-group']>[] =>
+      q.trim() && !groups.some((g) => g.name.toLowerCase() === q.trim().toLowerCase())
+        ? [{ pick: { kind: 'new-group', name: q.trim() }, label: `New group “${q.trim()}”` }]
+        : [],
   };
 }
 
 function movePicker(d: PickerDeps) {
   return {
-    title: 'Move to…', placeholder: 'A task to nest under, or a view',
+    title: 'Move to…',
+    placeholder: 'A task to nest under, or a view',
     items: [
       ...d.state.pickerViews.map((v) => ({ pick: { kind: 'view' as const, id: v.id }, label: v.name, group: 'Views' })),
       { pick: { kind: 'top' }, label: 'Top level (no parent)', group: 'Tasks' },
-      ...d.state.pickerTasks.map((t) => ({ pick: { kind: 'task' as const, id: t.id }, label: t.title, group: 'Tasks' })),
+      ...d.state.pickerTasks.map((t) => ({
+        pick: { kind: 'task' as const, id: t.id },
+        label: t.title,
+        group: 'Tasks',
+      })),
     ] satisfies PickerItem<PickOf['move']>[],
   };
 }
@@ -132,21 +223,47 @@ function movePicker(d: PickerDeps) {
 const everyOf = (d: PickerDeps): SelectionSummary['every'] => d.state.pickerEvery ?? { tags: new Set(), options: {} };
 
 /** A property's values for the tasks the picker was opened for; a date property's with the time box as it opened ([CMD-57]). */
-function propertyValuePicker(d: PickerDeps, prop: PropertyDef, o: { ids: readonly string[]; schema: Schema; box: PickerTimeBox | undefined }) {
+function propertyValuePicker(
+  d: PickerDeps,
+  prop: PropertyDef,
+  o: { ids: readonly string[]; schema: Schema; box: PickerTimeBox | undefined },
+) {
   const { ids, schema: s, box } = o;
   if (prop.type === 'select' || prop.type === 'multi_select') {
     // [CMD-25] Checked only when every selected task has it.
     const selected = everyOf(d).options[prop.key] ?? new Set<string>();
     return {
-      title: prop.name, placeholder: prop.name, multi: prop.type === 'multi_select',
-      items: [...prop.options.map((x) => ({ pick: { kind: 'option' as const, id: x.id }, label: x.label, checked: selected.has(x.id) })), { pick: { kind: 'clear' }, label: 'Clear' }] satisfies PickerItem<PickOf['property-value']>[],
+      title: prop.name,
+      placeholder: prop.name,
+      multi: prop.type === 'multi_select',
+      items: [
+        ...prop.options.map((x) => ({
+          pick: { kind: 'option' as const, id: x.id },
+          label: x.label,
+          checked: selected.has(x.id),
+        })),
+        { pick: { kind: 'clear' }, label: 'Clear' },
+      ] satisfies PickerItem<PickOf['property-value']>[],
     };
   }
-  if (prop.type === 'date') return datePicker(d, prop.name, d.oneTask(ids)?.[prop.key], { time: { format: s.timeFormat, box: box ?? { opened: '' } } });
+  if (prop.type === 'date')
+    return datePicker(d, prop.name, d.oneTask(ids)?.[prop.key], {
+      time: { format: s.timeFormat, box: box ?? { opened: '' } },
+    });
   // [PROP-21] Yes, No, Clear; no free text (ADR 071).
-  if (prop.type === 'boolean') return { title: prop.name, placeholder: prop.name, items: ['Yes', 'No', 'Clear'].map((l): PickerItem<PickOf['property-value']> => ({ pick: l === 'Clear' ? { kind: 'clear' } : { kind: 'set', text: l }, label: l })) };
+  if (prop.type === 'boolean')
+    return {
+      title: prop.name,
+      placeholder: prop.name,
+      items: ['Yes', 'No', 'Clear'].map((l): PickerItem<PickOf['property-value']> => ({
+        pick: l === 'Clear' ? { kind: 'clear' } : { kind: 'set', text: l },
+        label: l,
+      })),
+    };
   return {
-    title: prop.name, placeholder: prop.type === 'duration' ? DURATION_EXAMPLE : prop.name, items: [{ pick: { kind: 'clear' }, label: 'Clear' }] satisfies PickerItem<PickOf['property-value']>[],
+    title: prop.name,
+    placeholder: prop.type === 'duration' ? DURATION_EXAMPLE : prop.name,
+    items: [{ pick: { kind: 'clear' }, label: 'Clear' }] satisfies PickerItem<PickOf['property-value']>[],
     extra: (q: string): PickerItem<PickOf['property-value']>[] => typedValueItems(prop, q), // [PROP-20] [PROP-21]
   };
 }
@@ -167,7 +284,9 @@ export const isDatePicker = (p: OpenPicker): p is Extract<OpenPicker, { kind: Da
 
 /** [UI-47] [CMD-57] A built-in date's picker: what it edits, as stored (D110): the calendar on the task's date, the box as it opened. */
 function builtinDatePicker(d: PickerDeps, p: Extract<OpenPicker, { kind: DateField }>, s: Schema) {
-  return datePicker(d, builtinName(p.kind), d.oneTask(p.target.selection)?.[p.kind], { time: { format: s.timeFormat, box: p.timeBox } });
+  return datePicker(d, builtinName(p.kind), d.oneTask(p.target.selection)?.[p.kind], {
+    time: { format: s.timeFormat, box: p.timeBox },
+  });
 }
 
 /** What the open picker shows. */
@@ -180,14 +299,25 @@ export function pickerProps(d: PickerDeps) {
   if (isDatePicker(p)) return builtinDatePicker(d, p, s);
   if (isListPicker(kind)) return listPicker(d, kind, p, s);
   switch (kind) {
-    case 'pin-group': return pinGroupPicker(d);
-    case 'palette': return palettePicker(d, p);
-    case 'tags': { // [CMD-34] Existing tags first, best match first; several words at once.
+    case 'pin-group':
+      return pinGroupPicker(d);
+    case 'palette':
+      return palettePicker(d, p);
+    case 'tags': {
+      // [CMD-34] Existing tags first, best match first; several words at once.
       const current = everyOf(d).tags;
-      return { title: 'Tags', placeholder: 'Add or remove tags: work, home…', multi: true, items: [], search: (q: string) => tagPickerItems(q, d.tagNames.value, current) };
+      return {
+        title: 'Tags',
+        placeholder: 'Add or remove tags: work, home…',
+        multi: true,
+        items: [],
+        search: (q: string) => tagPickerItems(q, d.tagNames.value, current),
+      };
     }
-    case 'move': return movePicker(d);
-    case 'repeat': return repeatPicker(d, p.target); // [UI-102]
+    case 'move':
+      return movePicker(d);
+    case 'repeat':
+      return repeatPicker(d, p.target); // [UI-102]
     case 'property-value': {
       const prop = p.property && findProperty(s, p.property, { flagged: false, hidden: false });
       return prop ? propertyValuePicker(d, prop, { ids, schema: s, box: p.timeBox }) : null;
@@ -196,18 +326,43 @@ export function pickerProps(d: PickerDeps) {
 }
 
 const LIST_PICKERS = ['show-tag', 'theme', 'property', 'group-by'] as const;
-const isListPicker = (kind: PickerKind): kind is (typeof LIST_PICKERS)[number] => (LIST_PICKERS as readonly PickerKind[]).includes(kind);
+const isListPicker = (kind: PickerKind): kind is (typeof LIST_PICKERS)[number] =>
+  (LIST_PICKERS as readonly PickerKind[]).includes(kind);
 
 /** The pickers of a fixed list: a tag's tasks ([CMD-35]), the theme ([CMD-49]), a property, the view's grouping (ADR 212's amendment, point 11). */
 function listPicker(d: PickerDeps, kind: (typeof LIST_PICKERS)[number], p: OpenPicker, s: Schema) {
   switch (kind) {
     case 'property':
-      return { title: 'Set a property', placeholder: 'Property', items: s.properties.map((x): PickerItem<PickOf['property']> => ({ pick: { kind: 'property', id: x.id }, label: x.name, hint: typeLabel(x.type, 'hint') })) }; // R-135: the type's word, not its stored name
+      return {
+        title: 'Set a property',
+        placeholder: 'Property',
+        items: s.properties.map((x): PickerItem<PickOf['property']> => ({
+          pick: { kind: 'property', id: x.id },
+          label: x.name,
+          hint: typeLabel(x.type, 'hint'),
+        })),
+      }; // R-135: the type's word, not its stored name
     case 'show-tag':
-      return { title: 'Show tag…', placeholder: 'Tag', items: d.tagNames.value.map((t): PickerItem<PickOf['show-tag']> => ({ pick: { kind: 'tag', tag: t }, label: `#${t}` })) };
+      return {
+        title: 'Show tag…',
+        placeholder: 'Tag',
+        items: d.tagNames.value.map((t): PickerItem<PickOf['show-tag']> => ({
+          pick: { kind: 'tag', tag: t },
+          label: `#${t}`,
+        })),
+      };
     case 'theme':
-      return { title: 'Theme', placeholder: 'Theme', items: THEME_CHOICES.map((c): PickerItem<PickOf['theme']> => ({ pick: { kind: 'theme', theme: c.value }, label: c.label, checked: c.value === d.themePreference() })) };
-    case 'group-by': return groupByPicker(p, s);
+      return {
+        title: 'Theme',
+        placeholder: 'Theme',
+        items: THEME_CHOICES.map((c): PickerItem<PickOf['theme']> => ({
+          pick: { kind: 'theme', theme: c.value },
+          label: c.label,
+          checked: c.value === d.themePreference(),
+        })),
+      };
+    case 'group-by':
+      return groupByPicker(p, s);
   }
 }
 
@@ -219,13 +374,22 @@ function groupByPicker(p: OpenPicker, s: Schema) {
   const current = p.target.view ? groupingOf(p.target.view, s.filter) : null;
   const items = groupOptions(s.filter).map((o): PickerItem<PickOf['group-by']> => {
     const on = o.value === groupOption(current);
-    return { pick: { kind: 'grouping', group_by: on ? current : groupingOfOption(o.value, s.filter) }, label: o.label, checked: on };
+    return {
+      pick: { kind: 'grouping', group_by: on ? current : groupingOfOption(o.value, s.filter) },
+      label: o.label,
+      checked: on,
+    };
   });
   return { title: 'Group this view by', placeholder: 'Group by', items };
 }
 
 /** [CMD-57] [PROP-27] A property's value picker, opened: a date property's with its time box, read now (R-387). */
-export function propertyValueState(d: PickerDeps, target: Target, prop: PropertyDef | undefined, s: Schema): OpenPicker {
+export function propertyValueState(
+  d: PickerDeps,
+  target: Target,
+  prop: PropertyDef | undefined,
+  s: Schema,
+): OpenPicker {
   const timeBox = prop?.type === 'date' ? timeBoxAtOpening(d, { property: prop.key }, target.selection, s) : undefined;
   return { kind: 'property-value', target, ...(prop ? { property: prop.id } : {}), ...(timeBox ? { timeBox } : {}) };
 }

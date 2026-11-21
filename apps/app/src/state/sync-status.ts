@@ -6,12 +6,25 @@ import { formatStatusTime, timerNow, windowTimers } from '@cinnabar/ui/logic';
 import { computed, ref } from 'vue';
 import type { AppState } from './app-state';
 
-export function createSyncStatus(d: { state: AppState; watch: (listener: (status: SyncStatus) => void) => () => void; timeZone: () => string; timeFormat: () => TimeFormat; lostGraceMs?: number }) {
+export function createSyncStatus(d: {
+  state: AppState;
+  watch: (listener: (status: SyncStatus) => void) => () => void;
+  timeZone: () => string;
+  timeFormat: () => TimeFormat;
+  lostGraceMs?: number;
+}) {
   const now = ref(timerNow());
   const shown = computed(() => {
     const zone = d.timeZone(); // the device's as it is now (ADR 073 decision 10)
     const timeOf = (at: number) => formatStatusTime(at, d.state.today, zone, d.timeFormat()); // B-125: [UI-98]
-    return syncShown({ relay: d.state.sync.relay, paused: d.state.sync.paused, status: d.state.sync.status, now: now.value, timeOf, ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}) });
+    return syncShown({
+      relay: d.state.sync.relay,
+      paused: d.state.sync.paused,
+      status: d.state.sync.status,
+      now: now.value,
+      timeOf,
+      ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}),
+    });
   });
   let handle: unknown;
   /** Read again when the words change by time alone: a lost connection's wait ending. */

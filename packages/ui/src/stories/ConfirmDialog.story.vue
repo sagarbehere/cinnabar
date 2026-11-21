@@ -4,7 +4,10 @@ import ConfirmDialog, { type ConfirmChoice } from '../components/ConfirmDialog.v
 
 // [TREE-11] The dialog is a modal, so each theme is its own variant. Its words are core's, as the app's are.
 const one = completeSubtasksQuestion({ tasks: [{ id: 'a', title: 'Plan trip' }], openSubtasks: ['b', 'c', 'd', 'e'] });
-const several = completeSubtasksQuestion({ tasks: ['a', 'b', 'c'].map((id) => ({ id, title: id })), openSubtasks: ['d', 'e', 'f', 'g', 'h', 'i', 'j'] });
+const several = completeSubtasksQuestion({
+  tasks: ['a', 'b', 'c'].map((id) => ({ id, title: id })),
+  openSubtasks: ['d', 'e', 'f', 'g', 'h', 'i', 'j'],
+});
 const answers = (q: SubtasksQuestion): ConfirmChoice[] => [
   { value: 'only-this', label: q.only, key: 'O' },
   { value: 'all', label: q.all, default: true },
@@ -20,12 +23,44 @@ const setTheme = (theme: string) => document.documentElement.setAttribute('data-
 
 <template>
   <Story title="ConfirmDialog" group="pickers">
-    <Variant title="one task · light" :setup-app="() => setTheme('light')"><ConfirmDialog :title="one.title" :message="one.message" :choices="answers(one)" /></Variant>
-    <Variant title="one task · dark" :setup-app="() => setTheme('dark')"><ConfirmDialog :title="one.title" :message="one.message" :choices="answers(one)" /></Variant>
-    <Variant title="several · light" :setup-app="() => setTheme('light')"><ConfirmDialog :title="several.title" :message="several.message" :choices="answers(several)" /></Variant>
-    <Variant title="the view editor's question · light" :setup-app="() => setTheme('light')"><ConfirmDialog :title="discard.title" :message="discard.message" :cancel-label="discard.stay" :choices="discardChoices" /></Variant>
-    <Variant title="the view editor's question · dark" :setup-app="() => setTheme('dark')"><ConfirmDialog :title="discard.title" :message="discard.message" :cancel-label="discard.stay" :choices="discardChoices" /></Variant>
-    <Variant title="erasing this device's data · light" :setup-app="() => setTheme('light')"><ConfirmDialog :title="erase.message" :message="erase.message" :detail="erase.detail" :choices="eraseChoices" export-first /></Variant>
-    <Variant title="erasing this device's data · dark" :setup-app="() => setTheme('dark')"><ConfirmDialog :title="erase.message" :message="erase.message" :detail="erase.detail" :choices="eraseChoices" export-first /></Variant>
+    <Variant title="one task · light" :setup-app="() => setTheme('light')"
+      ><ConfirmDialog :title="one.title" :message="one.message" :choices="answers(one)"
+    /></Variant>
+    <Variant title="one task · dark" :setup-app="() => setTheme('dark')"
+      ><ConfirmDialog :title="one.title" :message="one.message" :choices="answers(one)"
+    /></Variant>
+    <Variant title="several · light" :setup-app="() => setTheme('light')"
+      ><ConfirmDialog :title="several.title" :message="several.message" :choices="answers(several)"
+    /></Variant>
+    <Variant title="the view editor's question · light" :setup-app="() => setTheme('light')"
+      ><ConfirmDialog
+        :title="discard.title"
+        :message="discard.message"
+        :cancel-label="discard.stay"
+        :choices="discardChoices"
+    /></Variant>
+    <Variant title="the view editor's question · dark" :setup-app="() => setTheme('dark')"
+      ><ConfirmDialog
+        :title="discard.title"
+        :message="discard.message"
+        :cancel-label="discard.stay"
+        :choices="discardChoices"
+    /></Variant>
+    <Variant title="erasing this device's data · light" :setup-app="() => setTheme('light')"
+      ><ConfirmDialog
+        :title="erase.message"
+        :message="erase.message"
+        :detail="erase.detail"
+        :choices="eraseChoices"
+        export-first
+    /></Variant>
+    <Variant title="erasing this device's data · dark" :setup-app="() => setTheme('dark')"
+      ><ConfirmDialog
+        :title="erase.message"
+        :message="erase.message"
+        :detail="erase.detail"
+        :choices="eraseChoices"
+        export-first
+    /></Variant>
   </Story>
 </template>

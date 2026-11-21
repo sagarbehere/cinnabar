@@ -1,6 +1,15 @@
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { deviceLabel, isIos, isIosSafari, keyPlatform, labelProblem, platformName, renameDevice, type PlatformName } from './device';
+import {
+  deviceLabel,
+  isIos,
+  isIosSafari,
+  keyPlatform,
+  labelProblem,
+  platformName,
+  renameDevice,
+  type PlatformName,
+} from './device';
 import { readTask, testCore } from './testing';
 
 /** A LocalState held in memory, as the app's is on one device. */
@@ -8,11 +17,14 @@ const memory = () => createMemoryLocalState();
 
 const UA = {
   mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)',
-  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+  iphone:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
   ipadOld: 'Mozilla/5.0 (iPad; CPU OS 12_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
-  windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+  windows:
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
   linux: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
-  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+  android:
+    'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
 };
 
 describe('the device label ([DATA-09], ADR 091)', () => {
@@ -30,17 +42,34 @@ describe('the device label ([DATA-09], ADR 091)', () => {
   it('[CMD-07] Apple’s keys on a Mac, an iPhone and an iPad (one in desktop mode too); Ctrl’s everywhere else (R-138)', () => {
     const names: PlatformName[] = ['Mac', 'iPhone', 'iPad', 'Windows', 'Android', 'Linux', 'Browser'];
     expect(names.filter(isIos)).toEqual(['iPhone', 'iPad']); // [UI-40] an iPhone or an iPad, whatever the browser
-    expect(names.map((n) => [n, keyPlatform(n)])).toEqual([['Mac', 'mac'], ['iPhone', 'mac'], ['iPad', 'mac'], ['Windows', 'other'], ['Android', 'other'], ['Linux', 'other'], ['Browser', 'other']]);
+    expect(names.map((n) => [n, keyPlatform(n)])).toEqual([
+      ['Mac', 'mac'],
+      ['iPhone', 'mac'],
+      ['iPad', 'mac'],
+      ['Windows', 'other'],
+      ['Android', 'other'],
+      ['Linux', 'other'],
+      ['Browser', 'other'],
+    ]);
     expect(keyPlatform(platformName(UA.mac, 5))).toBe('mac'); // an iPad that asks for the desktop site
   });
 
   it('[UI-40] Safari itself on an iPhone or iPad, an iPad asking for the desktop site too; not another iOS browser or a Mac (ADR 168, R-214)', () => {
-    const chrome = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0 Mobile/15E148 Safari/604.1';
-    const firefox = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/132.0 Mobile/15E148 Safari/605.1.15';
-    const edge = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) EdgiOS/130.0 Mobile/15E148 Safari/605.1.15';
+    const chrome =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0 Mobile/15E148 Safari/604.1';
+    const firefox =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/132.0 Mobile/15E148 Safari/605.1.15';
+    const edge =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) EdgiOS/130.0 Mobile/15E148 Safari/605.1.15';
     const safari = (ua: string, touch: number) => isIosSafari(platformName(ua, touch), ua);
     expect([safari(UA.iphone, 5), safari(UA.mac, 5), safari(UA.ipadOld, 5)]).toEqual([true, true, true]); // the Mac's UA with touch: an iPad's desktop site
-    expect([safari(chrome, 5), safari(firefox, 5), safari(edge, 5), safari(UA.mac, 0), safari(UA.android, 5)]).toEqual([false, false, false, false, false]);
+    expect([safari(chrome, 5), safari(firefox, 5), safari(edge, 5), safari(UA.mac, 0), safari(UA.android, 5)]).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 
   it('[DATA-09] a label is trimmed, 1–40 characters, and never repair or hermes in any case', () => {
@@ -51,7 +80,8 @@ describe('the device label ([DATA-09], ADR 091)', () => {
     expect(labelProblem('x'.repeat(41))).toBe('A device’s name has at most 40 characters.');
     expect(labelProblem('   ')).toBe('This device needs a name.');
     expect(labelProblem('')).toBe('This device needs a name.');
-    for (const reserved of ['repair', 'Repair', ' HERMES ', 'hermes']) expect(labelProblem(reserved)).toBe(`“${reserved.trim()}” is kept for the app’s own changes.`);
+    for (const reserved of ['repair', 'Repair', ' HERMES ', 'hermes'])
+      expect(labelProblem(reserved)).toBe(`“${reserved.trim()}” is kept for the app’s own changes.`);
   });
 
   it('[DATA-09] reading the label falls back to the platform and writes nothing', async () => {

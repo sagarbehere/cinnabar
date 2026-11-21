@@ -20,9 +20,14 @@ afterEach(async () => {
 async function slowRelay(): Promise<{ url: string; open: () => number }> {
   const wss = new WebSocketServer({ noServer: true });
   server = createServer();
-  server.on('upgrade', (request, socket: Socket, head) => setTimeout(() => wss.handleUpgrade(request, socket, head, () => {}), UPGRADE_DELAY_MS));
+  server.on('upgrade', (request, socket: Socket, head) =>
+    setTimeout(() => wss.handleUpgrade(request, socket, head, () => {}), UPGRADE_DELAY_MS),
+  );
   await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
-  return { url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}`, open: () => [...wss.clients].filter((c) => c.readyState === WebSocket.OPEN).length };
+  return {
+    url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    open: () => [...wss.clients].filter((c) => c.readyState === WebSocket.OPEN).length,
+  };
 }
 
 describe('the relay proxy (ADR 162, review F2 of b15cac8)', () => {
@@ -52,11 +57,12 @@ describe('the relay proxy (ADR 162, review F2 of b15cac8)', () => {
       await new Promise((resolve) => ws.once('open', resolve));
       return ws;
     };
-    const answered = (ws: WebSocket) => new Promise<boolean>((resolve) => {
-      ws.once('message', () => resolve(true));
-      setTimeout(() => resolve(false), 300);
-      ws.send('ping');
-    });
+    const answered = (ws: WebSocket) =>
+      new Promise<boolean>((resolve) => {
+        ws.once('message', () => resolve(true));
+        setTimeout(() => resolve(false), 300);
+        ws.send('ping');
+      });
     const first = await connect();
     expect(await answered(first)).toBe(true);
     proxy.stall();
@@ -78,7 +84,9 @@ describe('where the proxy reaches the test relay (2026-11-13)', () => {
     const { port } = relayLike.address() as AddressInfo;
     const other = answer('another test'); // macOS lets it bind the same port on 127.0.0.1, and it wins that address
     // Linux refuses that bind (the collision can't happen there): what is checked then is the relay's answer alone
-    const collides = await new Promise<boolean>((done) => other.once('error', () => done(false)).listen(port, '127.0.0.1', () => done(true)));
+    const collides = await new Promise<boolean>((done) =>
+      other.once('error', () => done(false)).listen(port, '127.0.0.1', () => done(true)),
+    );
     try {
       if (collides) expect(await (await fetch(`http://127.0.0.1:${port}/`)).text()).toBe('another test');
       expect(await (await fetch(relayUrlOf(port).replace('ws:', 'http:'))).text()).toBe('relay');
@@ -89,18 +97,36 @@ describe('where the proxy reaches the test relay (2026-11-13)', () => {
 });
 
 /** A test server's `listen` line binds `127.0.0.1` alone, or says why it listens everywhere (as the relay's stand-in does). */
-export const bindsLoopbackOnly = (line: string): boolean => line.includes("'127.0.0.1'") || line.includes('// listens-everywhere:');
+export const bindsLoopbackOnly = (line: string): boolean =>
+  line.includes("'127.0.0.1'") || line.includes('// listens-everywhere:');
 
 describe('every test server binds 127.0.0.1 alone, so [::1] reaches only the relay (review F1 of 5de4084)', () => {
   it('what the check catches and lets through', () => {
-    expect(["server.listen(0, '127.0.0.1', resolve)", "other.listen(port, '127.0.0.1', () => done(true))", 'relayLike.listen(0, () => done()); // listens-everywhere: why'].map(bindsLoopbackOnly)).toEqual([true, true, true]);
-    expect(['server.listen(0)', "server.listen(0, 'localhost')", "server.listen(0, '::1', ok)", 'server.listen(0, () => done())'].map(bindsLoopbackOnly)).toEqual([false, false, false, false]);
+    expect(
+      [
+        "server.listen(0, '127.0.0.1', resolve)",
+        "other.listen(port, '127.0.0.1', () => done(true))",
+        'relayLike.listen(0, () => done()); // listens-everywhere: why',
+      ].map(bindsLoopbackOnly),
+    ).toEqual([true, true, true]);
+    expect(
+      [
+        'server.listen(0)',
+        "server.listen(0, 'localhost')",
+        "server.listen(0, '::1', ok)",
+        'server.listen(0, () => done())',
+      ].map(bindsLoopbackOnly),
+    ).toEqual([false, false, false, false]);
   });
 
   it('each listen in tests/ binds 127.0.0.1, or says why not', () => {
     const lines = gitLines(['grep', '-n', '-F', '.listen(', '--', 'tests']);
     expect(lines.length).toBeGreaterThan(5); // the search finds them
-    const own = (l: string) => l.includes('bindsLoopbackOnly') || l.includes('gitLines('); // this check's examples and search
+    // This check's search, and its examples: a quoted item of this file, each on a line of its own once formatted.
+    const own = (l: string) =>
+      l.includes('bindsLoopbackOnly') ||
+      l.includes('gitLines(') ||
+      /^tests\/sync\/relay-proxy\.test\.ts:\d+:\s*['"]/.test(l);
     expect(lines.filter((l) => !own(l) && !bindsLoopbackOnly(l))).toEqual([]);
   });
 });

@@ -21,7 +21,16 @@ const emit = defineEmits<{ command: [id: K] }>();
   <div class="selection-bar" :class="{ 'in-column': inColumn }" role="group" aria-label="Selected tasks">
     <span class="count" role="status">{{ text }}</span>
     <span class="actions">
-      <button v-for="item in items" :key="item.id" type="button" class="text-button action" :disabled="none" @click="emit('command', item.id)">{{ item.label }}</button>
+      <button
+        v-for="item in items"
+        :key="item.id"
+        type="button"
+        class="text-button action"
+        :disabled="none"
+        @click="emit('command', item.id)"
+      >
+        {{ item.label }}
+      </button>
     </span>
   </div>
 </template>

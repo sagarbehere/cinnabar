@@ -5,15 +5,32 @@
 // From 0.5.0-rc.17 the plugin lists what the OS holds, earlier runs' requests too (upstream PR 407, B-157: rc.16 listed only
 // what this process scheduled, so each run began by withdrawing all, R-439, R-482). A fired reminder's key stays kept until
 // its number is handed out again (`reminderChanges` takes the lowest free), so the kept keys stay as many as the plan's.
-import { clickData, readLocal, REMINDER_KEYS, updateLocal, type NativeOs, type NotifyPermission, type Scheduled } from '@cinnabar/core';
+import {
+  clickData,
+  readLocal,
+  REMINDER_KEYS,
+  updateLocal,
+  type NativeOs,
+  type NotifyPermission,
+  type Scheduled,
+} from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { cancel, isPermissionGranted, onNotificationClicked, pending, requestPermission, Schedule, sendNotification } from '@choochmeque/tauri-plugin-notifications-api';
+import {
+  cancel,
+  isPermissionGranted,
+  onNotificationClicked,
+  pending,
+  requestPermission,
+  Schedule,
+  sendNotification,
+} from '@choochmeque/tauri-plugin-notifications-api';
 import { invoke } from '@tauri-apps/api/core';
 import type { Host } from './host';
 import type { Notifier } from './notifier';
 
 /** This device's notifier: the shell's, where the host offers one (R-443); none in a browser ([UI-107]). */
-export const deviceNotifier = (host: Pick<Host, 'notifier'>, localState: LocalState): Notifier | null => (host.notifier ? tauriNotifier(localState, host.notifier) : null);
+export const deviceNotifier = (host: Pick<Host, 'notifier'>, localState: LocalState): Notifier | null =>
+  host.notifier ? tauriNotifier(localState, host.notifier) : null;
 
 function tauriNotifier(localState: LocalState, os: NativeOs): Notifier {
   /** The kept keys, changed under the windows' lock (`updateLocal`). */
@@ -39,8 +56,14 @@ function tauriNotifier(localState: LocalState, os: NativeOs): Notifier {
       // number never reached the OS is never listed, and its number is handed out again.
       await keep((keys) => ({ ...keys, ...Object.fromEntries(items.map((i) => [String(i.id), i.key])) }));
       for (const { id, reminder } of items) {
-        // arch-exception(clock-new-date): the plugin takes a Date; this is the planner's instant, never the host's clock
-        await sendNotification({ id, title: reminder.title, body: reminder.body, schedule: Schedule.at(new Date(reminder.at)), extra: clickData(reminder) });
+        await sendNotification({
+          id,
+          title: reminder.title,
+          body: reminder.body,
+          // arch-exception(clock-new-date): the plugin takes a Date; this is the planner's instant, never the host's clock
+          schedule: Schedule.at(new Date(reminder.at)),
+          extra: clickData(reminder),
+        });
       }
     },
     cancel: async (ids) => {

@@ -9,8 +9,13 @@ describe('command arguments', () => {
   it('a command is registered with the arguments its entry names: `run` taking others doesn’t compile (review F3, F6)', () => {
     const added: string[] = [];
     const add: Add = (c) => void added.push(c.id);
-    // @ts-expect-error task.setNotes's entry is { notes }, not { note }
-    add({ id: 'task.setNotes', title: 'Edit notes', palette: false, run: async (_ctx, args: { note: number }) => void args });
+    add({
+      id: 'task.setNotes',
+      title: 'Edit notes',
+      palette: false,
+      // @ts-expect-error task.setNotes's entry is { notes }, not { note }
+      run: async (_ctx, args: { note: number }) => void args,
+    });
     // @ts-expect-error a command that needs its arguments has no key (a key passes none)
     add({ id: 'task.setNotes', title: 'Edit notes', palette: false, keys: [{ keys: 'N' }], run: async () => {} });
     expect(added).toEqual(['task.setNotes', 'task.setNotes']); // run all the same: the types are the check
@@ -18,7 +23,10 @@ describe('command arguments', () => {
 
   it('an id no command has, or arguments of the wrong shape, don’t compile; a command that runs without may leave them out', () => {
     const r = createDefaultRegistry();
-    const call = <K extends CommandId>(id: K, ...args: ArgsOf<K>) => () => r.run(id, {} as CommandContext, ...args); // built, never run
+    const call =
+      <K extends CommandId>(id: K, ...args: ArgsOf<K>) =>
+      () =>
+        r.run(id, {} as CommandContext, ...args); // built, never run
     // @ts-expect-error no command has this id
     call('task.nope');
     // @ts-expect-error task.setNotes takes { notes }

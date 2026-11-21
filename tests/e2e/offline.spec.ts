@@ -28,9 +28,25 @@ test.beforeAll(async ({ browserName }) => {
   test.setTimeout(240_000);
   out = tempDir('web');
   outDir = out.path;
-  execFileSync('npx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir'], { cwd: join(REPO_ROOT, 'apps/app'), stdio: 'ignore', env: { ...process.env, NODE_ENV: 'production' } });
-  server = spawn('npx', ['vite', 'preview', '--outDir', outDir, '--port', String(PORT), '--strictPort'], { cwd: join(REPO_ROOT, 'apps/app'), stdio: 'ignore' });
-  await expect.poll(() => fetch(ORIGIN).then((r) => r.ok, () => false), { timeout: 30_000 }).toBe(true);
+  execFileSync('npx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir'], {
+    cwd: join(REPO_ROOT, 'apps/app'),
+    stdio: 'ignore',
+    env: { ...process.env, NODE_ENV: 'production' },
+  });
+  server = spawn('npx', ['vite', 'preview', '--outDir', outDir, '--port', String(PORT), '--strictPort'], {
+    cwd: join(REPO_ROOT, 'apps/app'),
+    stdio: 'ignore',
+  });
+  await expect
+    .poll(
+      () =>
+        fetch(ORIGIN).then(
+          (r) => r.ok,
+          () => false,
+        ),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
 });
 
 test.afterAll(() => {
@@ -38,7 +54,11 @@ test.afterAll(() => {
   out?.[Symbol.dispose]();
 });
 
-test('[UI-39] the web build installs as an app and launches offline after the first visit', async ({ page, context, browserName }) => {
+test('[UI-39] the web build installs as an app and launches offline after the first visit', async ({
+  page,
+  context,
+  browserName,
+}) => {
   test.skip(browserName !== 'chromium', 'one build, served once: Chromium');
   await page.goto(`${ORIGIN}${EMPTY_APP}`);
   await expect(sidebar(page)).toBeVisible();
@@ -46,12 +66,23 @@ test('[UI-39] the web build installs as an app and launches offline after the fi
 
   // The manifest names the app by its display name, and the page has its icon and theme colours.
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
-  const manifest = (await (await page.request.get(`${ORIGIN}/${manifestHref?.replace(/^\//, '')}`)).json()) as { name: string; short_name: string; display: string; icons: { sizes: string }[] };
-  expect([manifest.name, manifest.short_name, manifest.display]).toEqual([APP_DISPLAY_NAME, APP_DISPLAY_NAME, 'standalone']);
+  const manifest = (await (await page.request.get(`${ORIGIN}/${manifestHref?.replace(/^\//, '')}`)).json()) as {
+    name: string;
+    short_name: string;
+    display: string;
+    icons: { sizes: string }[];
+  };
+  expect([manifest.name, manifest.short_name, manifest.display]).toEqual([
+    APP_DISPLAY_NAME,
+    APP_DISPLAY_NAME,
+    'standalone',
+  ]);
   expect(manifest.icons.map((i) => i.sizes)).toEqual(['192x192', '512x512']);
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
   await expect(page.locator('link[rel="icon"]')).toHaveCount(2); // the favicon, an SVG and its PNG, both served
-  for (const href of await page.locator('link[rel="icon"]').evaluateAll((links) => links.map((l) => l.getAttribute('href')))) {
+  for (const href of await page
+    .locator('link[rel="icon"]')
+    .evaluateAll((links) => links.map((l) => l.getAttribute('href')))) {
     expect((await page.request.get(`${ORIGIN}${href}`)).ok(), `${href}`).toBe(true);
   }
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
@@ -70,8 +101,10 @@ test('[UI-39] the web build installs as an app and launches offline after the fi
   await context.setOffline(false);
 });
 
-
-test('[UI-81] a new version waits: the banner pushes the window down; × hides it; Reload to update runs the new one', async ({ page, browserName }) => {
+test('[UI-81] a new version waits: the banner pushes the window down; × hides it; Reload to update runs the new one', async ({
+  page,
+  browserName,
+}) => {
   test.skip(browserName !== 'chromium', 'one build, served once: Chromium');
   await page.goto(`${ORIGIN}${EMPTY_APP}`);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
@@ -84,7 +117,9 @@ test('[UI-81] a new version waits: the banner pushes the window down; × hides i
   appendFileSync(join(outDir, 'sw.js'), '\n// the next version\n');
   await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.update()));
   await expect(banner).toBeVisible();
-  expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting?.state))).toBe('installed'); // it waits
+  expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting?.state))).toBe(
+    'installed',
+  ); // it waits
   const [bannerBox, sidebarBox] = [await banner.boundingBox(), await sidebar(page).boundingBox()];
   expect(sidebarBox!.y).toBeGreaterThanOrEqual(bannerBox!.y + bannerBox!.height); // pushed down, nothing covered
 
@@ -92,20 +127,39 @@ test('[UI-81] a new version waits: the banner pushes the window down; × hides i
   await expect(banner).toHaveCount(0);
 
   // A newer version while that one waits replaces it: Reload hands over to the newest.
-  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => void ((window as unknown as { first: unknown }).first = r?.waiting)));
+  await page.evaluate(() =>
+    navigator.serviceWorker
+      .getRegistration()
+      .then((r) => void ((window as unknown as { first: unknown }).first = r?.waiting)),
+  );
   appendFileSync(join(outDir, 'sw.js'), '\n// the version after\n');
   await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.update()));
-  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting?.state === 'installed' && r.waiting !== (window as unknown as { first: unknown }).first))).toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        navigator.serviceWorker
+          .getRegistration()
+          .then(
+            (r) => r?.waiting?.state === 'installed' && r.waiting !== (window as unknown as { first: unknown }).first,
+          ),
+      ),
+    )
+    .toBe(true);
 
   const reloaded = page.waitForEvent('load'); // before the command: the reload may finish first
   await palette(page, 'Reload to update');
   await reloaded;
   await expect(sidebar(page)).toBeVisible();
   await expect(banner).toHaveCount(0);
-  expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting ?? null))).toBeNull(); // the new one runs
+  expect(
+    await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r?.waiting ?? null)),
+  ).toBeNull(); // the new one runs
 });
 
-test('[UI-81] on a first visit, which no worker controls, a new version doesn’t wait: Reload to update just reloads onto it', async ({ page, browserName }) => {
+test('[UI-81] on a first visit, which no worker controls, a new version doesn’t wait: Reload to update just reloads onto it', async ({
+  page,
+  browserName,
+}) => {
   test.skip(browserName !== 'chromium', 'one build, served once: Chromium');
   await page.goto(`${ORIGIN}${EMPTY_APP}`);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));

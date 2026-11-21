@@ -41,7 +41,11 @@ function comparedColumns(values: Row): string[] {
 /** The rows as stored now, by `table:id`. */
 async function storedNow(ctx: CoreContext, rows: readonly RowChange[]): Promise<Map<string, Row>> {
   const out = new Map<string, Row>();
-  for (const [table, ids] of groupBy(rows, (r) => r.table, (r) => r.id)) {
+  for (const [table, ids] of groupBy(
+    rows,
+    (r) => r.table,
+    (r) => r.id,
+  )) {
     for (const row of await rowsWithIds(ctx, table, ids)) out.set(`${table}:${String(row.id)}`, row);
   }
   return out;
@@ -50,7 +54,13 @@ async function storedNow(ctx: CoreContext, rows: readonly RowChange[]): Promise<
 /** Whether `stored` still holds, in every compared column, what `expected` says (columns it doesn't name: as in `original`). */
 function unchanged(ctx: CoreContext, r: RowChange, stored: Row | undefined, expected: Row): boolean {
   if (!stored) return false;
-  return comparedColumns(expected).every((c) => sameValue({ storage: ctx.storage, table: r.table, column: c }, stored[c], c in expected ? expected[c] : (r.original[c] ?? null)));
+  return comparedColumns(expected).every((c) =>
+    sameValue(
+      { storage: ctx.storage, table: r.table, column: c },
+      stored[c],
+      c in expected ? expected[c] : (r.original[c] ?? null),
+    ),
+  );
 }
 
 /**
@@ -62,11 +72,13 @@ function unchanged(ctx: CoreContext, r: RowChange, stored: Row | undefined, expe
 async function createdTasksToRemove(ctx: CoreContext, candidates: readonly string[]): Promise<Set<string>> {
   const removing = new Set(candidates);
   if (!removing.size) return removing;
-  const children = await inChunks(candidates, (chunk, marks) => ctx.storage.query<{ id: string; parent_id: string }>({
-    sql: `SELECT id, parent_id FROM task WHERE parent_id IN (${marks}) AND ${taskIs('live')}`,
-    params: chunk,
-  }));
-  for (let changed = true; changed; ) {
+  const children = await inChunks(candidates, (chunk, marks) =>
+    ctx.storage.query<{ id: string; parent_id: string }>({
+      sql: `SELECT id, parent_id FROM task WHERE parent_id IN (${marks}) AND ${taskIs('live')}`,
+      params: chunk,
+    }),
+  );
+  for (let changed = true; changed;) {
     changed = false;
     for (const c of children) {
       if (removing.has(c.parent_id) && !removing.has(c.id)) {
@@ -99,7 +111,10 @@ function only(set: ChangeSet, rows: readonly RowChange[]): ChangeSet {
 export async function revert(ctx: CoreContext, set: ChangeSet): Promise<UndoOutcome> {
   const now = await storedNow(ctx, set.rows);
   const fits = (r: RowChange) => unchanged(ctx, r, now.get(keyOf(r)), r.after);
-  const removing = await createdTasksToRemove(ctx, set.rows.filter((r) => r.created && r.table === 'task' && fits(r)).map((r) => r.id));
+  const removing = await createdTasksToRemove(
+    ctx,
+    set.rows.filter((r) => r.created && r.table === 'task' && fits(r)).map((r) => r.id),
+  );
   const at = ctx.clock.now();
   const applied: RowChange[] = [];
   const kept: RowChange[] = [];
@@ -124,7 +139,10 @@ export async function revert(ctx: CoreContext, set: ChangeSet): Promise<UndoOutc
  * step's values again (a created row live again under them), signed by this device; the rest are kept.
  */
 export async function reapply(ctx: CoreContext, undone: readonly UndoneRow[]): Promise<RedoOutcome> {
-  const now = await storedNow(ctx, undone.map((u) => u.change));
+  const now = await storedNow(
+    ctx,
+    undone.map((u) => u.change),
+  );
   const applied: RowChange[] = [];
   const kept: RowChange[] = [];
   const ops: MutationOp[] = [];

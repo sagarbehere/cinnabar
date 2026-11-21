@@ -15,7 +15,10 @@ const RULE_SAMPLES = 20;
 
 /** [DROP-08] The tasks the editor checks a view's rules against: up to `RULE_SAMPLES` open tasks (the lowest ids). */
 export async function dropRuleSamples(ctx: CoreContext, schema: Schema): Promise<DecodedTask[]> {
-  const ids = await ctx.storage.query<{ id: string }>({ sql: `SELECT id FROM task WHERE ${taskIs('live')} AND ${statusIs('open')} ORDER BY id LIMIT ${RULE_SAMPLES}`, params: [] });
+  const ids = await ctx.storage.query<{ id: string }>({
+    sql: `SELECT id FROM task WHERE ${taskIs('live')} AND ${statusIs('open')} ORDER BY id LIMIT ${RULE_SAMPLES}`,
+    params: [],
+  });
   return queryTasks(ctx, schema, { ids: ids.map((r) => r.id) });
 }
 
@@ -23,7 +26,12 @@ export async function dropRuleSamples(ctx: CoreContext, schema: Schema): Promise
  * [DROP-08] The effective rules must make a blank task, and each sample task, match the filter.
  * Returns one problem per failing task (empty when the rules work).
  */
-export function dropRuleProblems(ctx: CoreContext, schema: Schema, view: View, samples: readonly TitledRow[]): string[] {
+export function dropRuleProblems(
+  ctx: CoreContext,
+  schema: Schema,
+  view: View,
+  samples: readonly TitledRow[],
+): string[] {
   if (hasRawSql(view.filter)) return [];
   // A branch's own task, and the tasks above it, can't move into the branch: the tree keeps them
   // out, whatever the rules say.
@@ -56,13 +64,29 @@ export interface ViewRuleCheck {
 function checkStatus(c: Omit<ViewRuleCheck, 'status'>): ViewRuleCheck['status'] {
   if (c.blocking) return { tone: 'blocking', text: c.problems[0] as string };
   if (c.problems.length) {
-    return { tone: 'note', text: c.inferred === null ? 'Tasks can’t be added or dropped here (nothing can be inferred). Add a rule to make it a drop target.' : c.problems[0] as string };
+    return {
+      tone: 'note',
+      text:
+        c.inferred === null
+          ? 'Tasks can’t be added or dropped here (nothing can be inferred). Add a rule to make it a drop target.'
+          : (c.problems[0] as string),
+    };
   }
-  return { tone: 'ok', text: c.alreadyMatches ? 'A new task already matches this view.' : 'A task changed by these rules will match this view.' };
+  return {
+    tone: 'ok',
+    text: c.alreadyMatches
+      ? 'A new task already matches this view.'
+      : 'A task changed by these rules will match this view.',
+  };
 }
 
 /** [DROP-08] The check of `view`'s rules against a blank task and `samples` (`dropRuleSamples`). */
-export function viewRuleCheck(ctx: CoreContext, schema: Schema, view: View, samples: readonly TitledRow[]): ViewRuleCheck {
+export function viewRuleCheck(
+  ctx: CoreContext,
+  schema: Schema,
+  view: View,
+  samples: readonly TitledRow[],
+): ViewRuleCheck {
   const { inferred, alreadyMatches } = newTaskRules(schema, view, blankTaskRow(ctx));
   const ruled = view.drop_rules.length > 0;
   // A view a new task already matches needs no rules: until you write one there is nothing to check.
@@ -80,4 +104,3 @@ export async function blockingRuleProblem(ctx: CoreContext, schema: Schema, view
   const check = viewRuleCheck(ctx, schema, view, await dropRuleSamples(ctx, schema));
   return check.blocking ? (check.problems[0] ?? null) : null;
 }
-

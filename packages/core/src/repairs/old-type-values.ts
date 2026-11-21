@@ -37,9 +37,11 @@ const label = (p: PropertyDef, v: unknown) => p.options.find((o) => o.id === v)?
  */
 function fits(p: PropertyDef, v: unknown): boolean {
   if (p.type === 'date' && timedValueProblem(v) === null) return true; // [PROP-27] a date with a time
-  const one = (x: unknown) => (p.type === 'select' || p.type === 'multi_select'
-    ? typeof x === 'string' && (label(p, x) !== undefined || parseValue({ type: 'select', options: p.options }, x) === undefined)
-    : literalProblem(p.type, x, p.options) === null && label(p, x) === undefined);
+  const one = (x: unknown) =>
+    p.type === 'select' || p.type === 'multi_select'
+      ? typeof x === 'string' &&
+        (label(p, x) !== undefined || parseValue({ type: 'select', options: p.options }, x) === undefined)
+      : literalProblem(p.type, x, p.options) === null && label(p, x) === undefined;
   return p.type === 'multi_select' ? Array.isArray(v) && v.every(one) : !Array.isArray(v) && one(v);
 }
 
@@ -88,7 +90,8 @@ async function lateValues(ctx: CoreContext, p: PropertyDef): Promise<Late[]> {
     sql: `SELECT task_id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL ORDER BY task_id`,
     params: [p.id],
   });
-  const stored = rows.flatMap((r) => { // [DATA-15] one that isn't JSON is no old type's value: left as it is (ADR 124 decision 5)
+  const stored = rows.flatMap((r) => {
+    // [DATA-15] one that isn't JSON is no old type's value: left as it is (ADR 124 decision 5)
     const read = parsedJson(r.value);
     return read ? [{ task: r.task_id, value: read.value }] : [];
   });
@@ -106,7 +109,8 @@ async function lateValues(ctx: CoreContext, p: PropertyDef): Promise<Late[]> {
 export async function repairOldTypeValues(ctx: CoreContext): Promise<OldTypeRepair[]> {
   // Every live property, flagged keys too; a duplicate key's twin waits for `repairDuplicateKeys`, earlier in the pass.
   const found: [PropertyDef, Late][] = [];
-  for (const p of (await loadProperties(ctx)).sort((a, b) => ordinal(a.id, b.id))) for (const late of await lateValues(ctx, p)) found.push([p, late]);
+  for (const p of (await loadProperties(ctx)).sort((a, b) => ordinal(a.id, b.id)))
+    for (const late of await lateValues(ctx, p)) found.push([p, late]);
   if (!found.length) return [];
   const repairs: OldTypeRepair[] = [];
   await inTx(ctx, async (tx) => {

@@ -8,7 +8,23 @@
  */
 import { architectureReport } from './arch/report';
 import { daysBefore, REPORT_DAYS } from './lib/stats';
-import { e2eCost, endToEndRuns, fastModes, fastTrends, hadFastRun, lastFullPerMachine, PERIOD_ENDS, SLOWER_TREND, flakyTests, notStartedNote, slowerTests, slowest, stepTrends, testCount, tierSummary } from './test-impact/analysis';
+import {
+  e2eCost,
+  endToEndRuns,
+  fastModes,
+  fastTrends,
+  hadFastRun,
+  lastFullPerMachine,
+  PERIOD_ENDS,
+  SLOWER_TREND,
+  flakyTests,
+  notStartedNote,
+  slowerTests,
+  slowest,
+  stepTrends,
+  testCount,
+  tierSummary,
+} from './test-impact/analysis';
 import { SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { readRuns, type RunRecord } from './test-impact/runlog';
 import { REPO_ROOT as repo } from './lib/paths';
@@ -28,14 +44,24 @@ for (const tier of ['fast', 'full'] as const) {
     continue;
   }
   const t = tierSummary(rs);
-  lines.push(`${tier}: ${t.runs} runs, median ${fmt(t.median)}, recent median ${fmt(t.recent)} vs earliest ${fmt(t.earliest)}; ${t.failed} failed`);
+  lines.push(
+    `${tier}: ${t.runs} runs, median ${fmt(t.median)}, recent median ${fmt(t.recent)} vs earliest ${fmt(t.earliest)}; ${t.failed} failed`,
+  );
   if (tier === 'fast') {
     // ADR 122: no fixed budget; each kind of choice against its own median, the last week against the period.
     for (const t of fastTrends(rs, new Date())) {
       const recent = t.recent === null ? 'too few runs in the last week' : `last week ${fmt(t.recent)}`;
-      lines.push(`  ${t.mode}: ${t.runs} runs, median ${fmt(t.median)}, ${recent}${t.slower ? ` — SLOWER (over ${SLOWER_TREND}× the median): look at what changed` : ''}`);
+      lines.push(
+        `  ${t.mode}: ${t.runs} runs, median ${fmt(t.median)}, ${recent}${t.slower ? ` — SLOWER (over ${SLOWER_TREND}× the median): look at what changed` : ''}`,
+      );
     }
-    lines.push(`  by kind: ${fastModes(rs).map(([m, n]) => `${m} ${n}`).join(', ')} (\`all\`, \`some\`, \`none\`: the chooser's, before ADR 205); no end-to-end test runs here (ADR 205)`);
+    lines.push(
+      `  by kind: ${fastModes(rs)
+        .map(([m, n]) => `${m} ${n}`)
+        .join(
+          ', ',
+        )} (\`all\`, \`some\`, \`none\`: the chooser's, before ADR 205); no end-to-end test runs here (ADR 205)`,
+    );
   } else {
     const last = rs[rs.length - 1] as RunRecord;
     const count = testCount(last);
@@ -43,32 +69,49 @@ for (const tier of ['fast', 'full'] as const) {
     // R-191: each test's own time, not the run's wall time over the test count (which mixed in every other step).
     const cost = (r: RunRecord) => {
       const c = e2eCost(r);
-      return c ? `${c.tests} ran, ${fmt(Math.round(c.summed))} summed, median ${c.median.toFixed(1)} s each` : 'none ran';
+      return c
+        ? `${c.tests} ran, ${fmt(Math.round(c.summed))} summed, median ${c.median.toFixed(1)} s each`
+        : 'none ran';
     };
-    lines.push(`  docs-only full runs (unit tests only): ${recent.filter((r) => r.tier === 'full').length - rs.length}`);
+    lines.push(
+      `  docs-only full runs (unit tests only): ${recent.filter((r) => r.tier === 'full').length - rs.length}`,
+    );
     lines.push(`  end-to-end tests: ${count} now, ${firstCount} at the start of the period (no total budget)`);
     lines.push(`  their cost: now ${cost(last)}; at the start ${cost(rs[0] as RunRecord)}`);
     const steps = stepTrends(rs);
-    lines.push(steps.length ? `  steps (median of the first and last ${PERIOD_ENDS} timed runs): ${steps.map((s) => `${s.name} ${fmt(s.first)} → ${fmt(s.last)}${s.overlap ? ` (few timed runs yet: ${s.runs}; the ends overlap)` : ''}`).join(', ')}` : '  steps: not timed yet (full runs time each step since R-191)');
+    lines.push(
+      steps.length
+        ? `  steps (median of the first and last ${PERIOD_ENDS} timed runs): ${steps.map((s) => `${s.name} ${fmt(s.first)} → ${fmt(s.last)}${s.overlap ? ` (few timed runs yet: ${s.runs}; the ends overlap)` : ''}`).join(', ')}`
+        : '  steps: not timed yet (full runs time each step since R-191)',
+    );
   }
 }
 
-lines.push('', `Commits without a verify:fast run: ${recent.filter((r) => r.tier === 'full' && !hadFastRun(r, runs)).length}`);
+lines.push(
+  '',
+  `Commits without a verify:fast run: ${recent.filter((r) => r.tier === 'full' && !hadFastRun(r, runs)).length}`,
+);
 
 const flaky = flakyTests(runs, new Date(), days);
 lines.push('', 'Flaky tests (C): failed and passed on the same code');
 if (!flaky.length) lines.push('  none');
-for (const f of flaky) lines.push(`  ${f.id} (${f.project}) “${f.title}”: ${f.failures}×, last ${f.lastSeen.slice(0, 10)}`);
+for (const f of flaky)
+  lines.push(`  ${f.id} (${f.project}) “${f.title}”: ${f.failures}×, last ${f.lastSeen.slice(0, 10)}`);
 const notStarted = notStartedNote(recent.flatMap((r) => r.results));
 if (notStarted) lines.push(`Note: ${notStarted}`);
 
 // ADR 045: tests that got slower, in the last full run on each machine.
-lines.push('', `Slower than usual (E): over ${SLOWER_FACTOR}× and ${SLOWER_MIN_MS / 1000} s longer, last full run per machine`);
+lines.push(
+  '',
+  `Slower than usual (E): over ${SLOWER_FACTOR}× and ${SLOWER_MIN_MS / 1000} s longer, last full run per machine`,
+);
 let slowerCount = 0;
 for (const { machine, last, earlier } of lastFullPerMachine(recent, runs)) {
   for (const s of slowerTests(last, earlier, SLOWER_FACTOR, SLOWER_MIN_MS)) {
     slowerCount++;
-    lines.push(`  ${machine} ${last.commit.slice(0, 7)} ${s.id} (${s.project}) “${s.title}”: ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s`);
+    lines.push(
+      `  ${machine} ${last.commit.slice(0, 7)} ${s.id} (${s.project}) “${s.title}”: ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s`,
+    );
   }
 }
 if (!slowerCount) lines.push('  none');

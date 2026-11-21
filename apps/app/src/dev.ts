@@ -1,7 +1,17 @@
 // Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date,
 // ?seed=fixture|large fills an empty database through core (ADR 050), ?linger, ?dblclick and ?lostGrace shorten waits, and
 // `window.__reads` lets end-to-end tests read what was stored through core (ADR 049).
-import { clockOnDay, exportData, loadSchema, ownValues, queryTasks, systemClock, type Clock, type CoreContext, type ExportFile } from '@cinnabar/core';
+import {
+  clockOnDay,
+  exportData,
+  loadSchema,
+  ownValues,
+  queryTasks,
+  systemClock,
+  type Clock,
+  type CoreContext,
+  type ExportFile,
+} from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { CEILING_LOG, DEV_HOOK_FAULT } from './fault-log';
@@ -50,14 +60,21 @@ export function devClock(): Clock {
  * `?dblclick=100`, the wait for a second click ([UI-55], [UI-69]); `?lostGrace=500`, how long a lost connection reads
  * as syncing ([UI-76]); `?eraseWait=500`, how long an erase waits for the old database to be let go ([CMD-53]).
  */
-export function devTimings(): { lingerMs?: number; doubleClickMs?: number; lostGraceMs?: number; eraseWaitMs?: number } {
+export function devTimings(): {
+  lingerMs?: number;
+  doubleClickMs?: number;
+  lostGraceMs?: number;
+  eraseWaitMs?: number;
+} {
   const of = (name: string) => (import.meta.env.DEV ? Number(new URLSearchParams(location.search).get(name)) : 0);
   const linger = of('linger');
   const dblclick = of('dblclick');
   const lostGrace = of('lostGrace');
   const eraseWait = of('eraseWait');
   return {
-    ...(linger > 0 ? { lingerMs: linger } : {}), ...(dblclick > 0 ? { doubleClickMs: dblclick } : {}), ...(lostGrace > 0 ? { lostGraceMs: lostGrace } : {}),
+    ...(linger > 0 ? { lingerMs: linger } : {}),
+    ...(dblclick > 0 ? { doubleClickMs: dblclick } : {}),
+    ...(lostGrace > 0 ? { lostGraceMs: lostGrace } : {}),
     ...(eraseWait > 0 ? { eraseWaitMs: eraseWait } : {}),
   };
 }
@@ -89,12 +106,17 @@ export function exposeFaultHook(onFault: (fault: StorageFault | null) => void): 
 export function exposeQueueHold(post: (job: () => Promise<void>, name: string) => void): void {
   if (!import.meta.env.DEV) return;
   const w = devWindow();
-  w.__holdQueue = () => new Promise<void>((held) => {
-    post(() => new Promise<void>((release) => {
-      w.__releaseQueue = release;
-      held();
-    }), 'Held by a test');
-  });
+  w.__holdQueue = () =>
+    new Promise<void>((held) => {
+      post(
+        () =>
+          new Promise<void>((release) => {
+            w.__releaseQueue = release;
+            held();
+          }),
+        'Held by a test',
+      );
+    });
 }
 
 /** A task's own stored fields, as an end-to-end test checks them after an edit. */
@@ -125,7 +147,15 @@ export function exposeTestReads(core: CoreContext): void {
     if (!r) return null;
     const own = ownValues(r, schema);
     const times = { do: own.do_time ?? null, due: own.due_time ?? null, deadline: own.deadline_time ?? null };
-    return { do: own.do_date ?? null, due: own.due_date ?? null, deadline: own.deadline ?? null, someday: own.someday ?? null, tags: own.tags, props: own.props, times };
+    return {
+      do: own.do_date ?? null,
+      due: own.due_date ?? null,
+      deadline: own.deadline ?? null,
+      someday: own.someday ?? null,
+      tags: own.tags,
+      props: own.props,
+      times,
+    };
   };
   devWindow().__reads = { storedTask, synced: async () => (await exportData(core)).tables };
 }
@@ -146,11 +176,27 @@ function rowsIn(nodes: NodeList): number {
  * and the runner's `aroundJob` that writes a job over `JOB_CEILINGS` to the console (`CEILING_LOG`), where the
  * end-to-end fixture fails the test on it. A production build gets `storage` as it was and no `aroundJob`.
  */
-export function jobCeilings(storage: StorageAdapter, frame: (then: () => void) => void): { storage: StorageAdapter; aroundJob?: AroundJob } {
+export function jobCeilings(
+  storage: StorageAdapter,
+  frame: (then: () => void) => void,
+): { storage: StorageAdapter; aroundJob?: AroundJob } {
   if (!import.meta.env.DEV) return { storage };
-  const costs = jobCosts({ ceilings: JOB_CEILINGS, frame, over: (name, cost) => logRaw(CEILING_LOG, name, JSON.stringify(cost)) });
-  new MutationObserver((changes) => changes.forEach((c) => costs.drew(rowsIn(c.addedNodes)))).observe(document.body, { childList: true, subtree: true });
-  // arch-exception(storage-outside-core): counts core's queries as they pass to storage; it runs none of its own
-  const counted: StorageAdapter = { ...storage, query: (q) => { costs.query(); return storage.query(q); } };
+  const costs = jobCosts({
+    ceilings: JOB_CEILINGS,
+    frame,
+    over: (name, cost) => logRaw(CEILING_LOG, name, JSON.stringify(cost)),
+  });
+  new MutationObserver((changes) => changes.forEach((c) => costs.drew(rowsIn(c.addedNodes)))).observe(document.body, {
+    childList: true,
+    subtree: true,
+  });
+  const counted: StorageAdapter = {
+    ...storage,
+    query: (q) => {
+      costs.query();
+      // arch-exception(storage-outside-core): counts core's queries as they pass to storage; it runs none of its own
+      return storage.query(q);
+    },
+  };
   return { storage: counted, aroundJob: costs.around };
 }

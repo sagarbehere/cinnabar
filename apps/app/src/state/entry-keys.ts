@@ -4,7 +4,11 @@ import { entryGroupOf, inGroupOf, type ListRow } from '@cinnabar/ui/logic';
 import { entryAt, type EntryDeps, type entryPlace, type EntryRow } from './entry-place';
 
 /** Tab's task to nest under: the task just entered on this level (below the row in a newest-first level), else the one above. */
-function taskAbove(entry: EntryRow, at: { anchorKey: string | null; depth: number }, rows: readonly ListRow[]): string | null {
+function taskAbove(
+  entry: EntryRow,
+  at: { anchorKey: string | null; depth: number },
+  rows: readonly ListRow[],
+): string | null {
   const above = entry.previous ?? null;
   for (let j = above ? -1 : rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
     const r = rows[j];
@@ -42,7 +46,8 @@ export function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>, to
         const group = entryGroupOf(e, entryRow.value, listRows.value);
         const extra = { ...typed, ...(group === undefined ? {} : { group }) };
         if (at.kind === 'below') return d.runNow('task.newBelow', pin([at.after], { title: t, ...extra }));
-        if (at.kind === 'subtask') return d.runNow('task.newSubtask', pin([at.parent], { title: t, position: at.position, ...extra }));
+        if (at.kind === 'subtask')
+          return d.runNow('task.newSubtask', pin([at.parent], { title: t, position: at.position, ...extra }));
         return d.runNow('task.new', pin([], { title: t, position: at.position, ...extra }));
       }, 'task.new');
     },
@@ -68,7 +73,13 @@ export function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>, to
         const parent = e?.parent ?? null; // the row's level, also when the task it follows has gone
         if (!e || parent === null || parent === top()) return; // [CMD-29] no further out than the view's new tasks go
         const grand = parentOf(parent);
-        state.entry = { parent: grand, place: placeFor(grand, { after: parent }), fallback: null, previous: parent, ...inGroupOf(e) };
+        state.entry = {
+          parent: grand,
+          place: placeFor(grand, { after: parent }),
+          fallback: null,
+          previous: parent,
+          ...inGroupOf(e),
+        };
       }, 'Outdent the new task');
     },
     /**

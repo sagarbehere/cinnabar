@@ -75,13 +75,17 @@ export function startTestRun(): () => void {
   const outer = tmpdir();
   // Another user's (a shared /tmp) isn't ours to remove; a platform without user ids has only ours.
   const mine = (f: string) => process.getuid === undefined || statSync(join(outer, f)).uid === process.getuid();
-  for (const f of deadRunFolders(readdirSync(outer)).filter(mine)) rmSync(join(outer, f), { recursive: true, force: true });
+  for (const f of deadRunFolders(readdirSync(outer)).filter(mine))
+    rmSync(join(outer, f), { recursive: true, force: true });
   const dir = mkdtempSync(join(outer, `cinnabar-run-${process.pid}-`));
   const restore = redirectTemp(dir);
   return () => {
     restore();
-    const left = readdirSync(dir).filter((f) => !TOOL_CACHES.some((c) => c.test(f))).sort();
+    const left = readdirSync(dir)
+      .filter((f) => !TOOL_CACHES.some((c) => c.test(f)))
+      .sort();
     rmSync(dir, { recursive: true, force: true });
-    if (left.length) throw new Error(`The run left ${left.length} in its temporary folder (ADR 163), removed now: ${left.join(', ')}`);
+    if (left.length)
+      throw new Error(`The run left ${left.length} in its temporary folder (ADR 163), removed now: ${left.join(', ')}`);
   };
 }

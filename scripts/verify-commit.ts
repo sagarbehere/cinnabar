@@ -20,10 +20,29 @@ import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { scopedReview } from './arch/periodic';
 import { changedPaths, git, isAncestor } from './lib/git';
-import { fullRunPlanFor, fullRunSteps, passedFullRuns, fullRunFailures, scriptSteps, slowerTests, stepsOf, withoutBrowserSteps } from './test-impact/analysis';
+import {
+  fullRunPlanFor,
+  fullRunSteps,
+  passedFullRuns,
+  fullRunFailures,
+  scriptSteps,
+  slowerTests,
+  stepsOf,
+  withoutBrowserSteps,
+} from './test-impact/analysis';
 import { inWebKit } from './test-impact/phone';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
-import { browserNeeds, fullRunEnv, fullRunReport, INSTALL_LOCKFILES, installNeeded, lockHash, mergeStepLogs, runStages, runStep } from './test-impact/full-run';
+import {
+  browserNeeds,
+  fullRunEnv,
+  fullRunReport,
+  INSTALL_LOCKFILES,
+  installNeeded,
+  lockHash,
+  mergeStepLogs,
+  runStages,
+  runStep,
+} from './test-impact/full-run';
 import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { appendRun, readRuns, resultsFromFile, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
@@ -44,15 +63,23 @@ const { plan, since } = fullRunPlanFor(sha, passedFullRuns(readRuns()), {
   pathsSince: (a) => changedPaths(a, sha, here).map((c) => c.path),
 });
 if (plan === 'skip') {
-  console.log(`verify:commit: ${sha.slice(0, 7)}: nothing to run (${since === sha ? 'already passed' : `only docs changed since ${since?.slice(0, 7)}, whose full run passed`})`);
+  console.log(
+    `verify:commit: ${sha.slice(0, 7)}: nothing to run (${since === sha ? 'already passed' : `only docs changed since ${since?.slice(0, 7)}, whose full run passed`})`,
+  );
   process.exit(0);
 }
-if (plan === 'unit') console.log(`verify:commit: only docs changed since ${since?.slice(0, 7)}, docs/spec among them: the unit tests and the spec and docs checks`);
+if (plan === 'unit')
+  console.log(
+    `verify:commit: only docs changed since ${since?.slice(0, 7)}, docs/spec among them: the unit tests and the spec and docs checks`,
+  );
 
 // ADR 065: one full run at a time, and `verify:fast` waits while one runs.
 await acquireFullRunLock(sha);
 // ADR 092: test processes of either checkout already running now, named beside the timing; never stopped.
-const strays = strayTestProcesses(execFileSync('ps', ['-axo', 'pid=,etime=,command='], { encoding: 'utf8' }), [here, dir]);
+const strays = strayTestProcesses(execFileSync('ps', ['-axo', 'pid=,etime=,command='], { encoding: 'utf8' }), [
+  here,
+  dir,
+]);
 
 if (!existsSync(join(dir, '.git'))) git(['clone', '-q', here, dir]);
 // Fetch from this checkout, so a commit that isn't pushed yet can be verified too.
@@ -83,13 +110,23 @@ if (browserProblem) console.log(`verify:commit: ${browserProblem}`);
 const stages = browserProblem ? withoutBrowserSteps(run.stages) : run.stages;
 // ADR 103, D159: the stories rendering a component changed since the last passing run (or in this commit, with none)
 // compared strictly; `visual -- --update` counts from the same base (`strictBase`), so it rewrites what fails here.
-const strict = strictStoriesFor(changedPaths(strictBaseIn(here, sha), sha, here).map((c) => c.path), dir);
-if (strict.length) console.log(`verify:commit: snapshots compared strictly (a component they render changed, ADR 103): ${strict.join(', ')}`);
+const strict = strictStoriesFor(
+  changedPaths(strictBaseIn(here, sha), sha, here).map((c) => c.path),
+  dir,
+);
+if (strict.length)
+  console.log(
+    `verify:commit: snapshots compared strictly (a component they render changed, ADR 103): ${strict.join(', ')}`,
+  );
 const env = { ...process.env, ...fullRunEnv({ steps: stepsOf(stages), e2eJson: json, visualJson, strict }) };
 // R-191: each step timed, so the run's growth can be told apart by step. Each step writes to its own file, added to
 // the log when its stage ends, so steps side by side never interleave there.
 const stepLog = (step: string) => join(dir, outputs.stepLog(step));
-const timed = await runStages(stages, (step) => runStep(step, { cwd: dir, env, file: stepLog(step) }), (stage) => mergeStepLogs(log, stage, stepLog));
+const timed = await runStages(
+  stages,
+  (step) => runStep(step, { cwd: dir, env, file: stepLog(step) }),
+  (stage) => mergeStepLogs(log, stage, stepLog),
+);
 const failedSteps = timed.filter((s) => !s.ok).map((s) => s.name);
 const outcome = (name: string) => ({ passed: timed.some((s) => s.name === name && s.ok) });
 const results = resultsFromFile(json, outcome('e2e'));
@@ -99,14 +136,24 @@ const stepNames = fullRunFailures({ browsersFailed: browserProblem !== null, fai
 const seconds = Math.round((Date.now() - started) / 1000);
 const minutes = (seconds / 60).toFixed(1);
 const passed = stepNames.length === 0;
-console.log(`verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${stepNames.join(', ')})`} in ${minutes} min`);
+console.log(
+  `verify:commit: ${sha.slice(0, 7)} ${passed ? 'PASSED' : `FAILED (${stepNames.join(', ')})`} in ${minutes} min`,
+);
 const strayLine = strayNote(strays);
 if (strayLine) console.log(`verify:commit: ${strayLine}`);
 
 // ADR 042: log the run, then look for flaky tests (C) and, ADR 045, tests that got slower (E).
 const record: RunRecord = {
-  at: new Date().toISOString(), machine: hostname(), tier: 'full', tree: git(['rev-parse', `${sha}^{tree}`], { cwd: dir }), commit: sha,
-  ...(run.mode ? { mode: run.mode } : {}), seconds, steps: timed.map(({ name, seconds: s }) => ({ name, seconds: s })), results, failedSteps: stepNames,
+  at: new Date().toISOString(),
+  machine: hostname(),
+  tier: 'full',
+  tree: git(['rev-parse', `${sha}^{tree}`], { cwd: dir }),
+  commit: sha,
+  ...(run.mode ? { mode: run.mode } : {}),
+  seconds,
+  steps: timed.map(({ name, seconds: s }) => ({ name, seconds: s })),
+  results,
+  failedSteps: stepNames,
 };
 const runs = readRuns();
 appendRun(record);
@@ -115,20 +162,31 @@ if (!browserProblem) {
   for (const line of fullRunReport(record, visualResults, runs, new Date())) console.log(`verify:commit: ${line}`);
   const slower = slowerTests(record, runs, SLOWER_FACTOR, SLOWER_MIN_MS);
   for (const s of slower) {
-    console.log(`verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`);
+    console.log(
+      `verify:commit: SLOWER: ${s.id} (${s.project}) “${s.title}” took ${(s.duration / 1000).toFixed(1)} s, usually ${(s.usual / 1000).toFixed(1)} s.`,
+    );
   }
   // ADR 066: WebKit's own faults during the run slow whatever runs next; say so, so a SLOWER line isn't taken for a regression.
-  const faults = faultNote(webkitFaultsBetween(faultReports(), started, Date.now()), slower.some((s) => inWebKit(s.project)));
+  const faults = faultNote(
+    webkitFaultsBetween(faultReports(), started, Date.now()),
+    slower.some((s) => inWebKit(s.project)),
+  );
   if (faults) console.log(`verify:commit: ${faults}`);
   // ADR 078: keep the SLOWER WebKit tests' traces (the rest go with the next run's results), and say what recording them cost.
   const traces = tracesFromFile(json);
   const keptDir = join(dir, outputs.traces);
-  for (const k of keepTraces(traces, slower.filter((s) => inWebKit(s.project)), keptDir, sha)) {
+  for (const k of keepTraces(
+    traces,
+    slower.filter((s) => inWebKit(s.project)),
+    keptDir,
+    sha,
+  )) {
     console.log(`verify:commit: trace of ${k.id} (${k.project}): ${k.path ?? 'none was recorded'}`);
   }
   pruneTraces(keptDir);
   const cost = traceCost(traces);
-  if (cost.files) console.log(`verify:commit: WebKit traces: ${cost.files} recorded, ${(cost.bytes / 1e6).toFixed(0)} MB`);
+  if (cost.files)
+    console.log(`verify:commit: WebKit traces: ${cost.files} recorded, ${(cost.bytes / 1e6).toFixed(0)} MB`);
 }
 const reviewDue = scopedReview(here).reminder;
 if (reviewDue) console.log(`verify:commit: REVIEW DUE: ${reviewDue}`);

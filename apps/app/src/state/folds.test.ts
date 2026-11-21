@@ -9,7 +9,10 @@ import { inboxWith } from './testing';
 /** The Inbox: "Plan trip" > "Pack" > "Buy adapter", and "Call mum"; the rows as the list shows them. */
 async function inbox(o: { phone?: boolean } = {}) {
   const localState = createMemoryLocalState();
-  const t = await inboxWith(['Call mum'], { localState, ...(o.phone ? { arrangement: { phone: () => true, follow: () => undefined } } : {}) });
+  const t = await inboxWith(['Call mum'], {
+    localState,
+    ...(o.phone ? { arrangement: { phone: () => true, follow: () => undefined } } : {}),
+  });
   const trip = await t.core.task({ title: 'Plan trip', inbox: true });
   const pack = await t.core.task({ title: 'Pack', parentId: trip });
   const adapter = await t.core.task({ title: 'Buy adapter', parentId: pack });
@@ -41,7 +44,9 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     await store.run('tree.expand');
     expect(await shown()).toEqual(['Call mum', 'Plan trip', 'Pack']); // Pack stays collapsed
     const inboxId = store.state.viewId;
-    expect(await localState.get('viewFolds')).toEqual({ [inboxId]: { mode: 'collapsed', except: [trip], groupMode: 'collapsed', groups: [] } });
+    expect(await localState.get('viewFolds')).toEqual({
+      [inboxId]: { mode: 'collapsed', except: [trip], groupMode: 'collapsed', groups: [] },
+    });
     await store.run('view.jump.7'); // All tasks
     expect(isFolded(foldOf(store.state.folds, store.state.viewId), pack)).toBe(false);
   });
@@ -102,11 +107,17 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     async function upcoming(o: { phone?: boolean } = {}) {
       const t = await inbox(o);
       const days = [1, 2, 5].map((n) => addDays(t.store.state.today, n));
-      for (const [id, day] of [[t.ids[0]!, days[0]!], [t.trip, days[1]!], [t.pack, days[2]!]] as const) await t.store.run('task.setDoDate', { date: day }, t.store.on([id]));
+      for (const [id, day] of [
+        [t.ids[0]!, days[0]!],
+        [t.trip, days[1]!],
+        [t.pack, days[2]!],
+      ] as const)
+        await t.store.run('task.setDoDate', { date: day }, t.store.on([id]));
       await t.store.run('view.jump.3');
       await t.store.idle();
       await t.shown();
-      const headings = () => t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [`${r.group}${r.folded ? ' folded' : ''}`] : []));
+      const headings = () =>
+        t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [`${r.group}${r.folded ? ' folded' : ''}`] : []));
       return { ...t, days, headings, viewId: t.store.state.viewId };
     }
 
@@ -127,11 +138,19 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     it('[UI-43] [UI-17] R-504 (review F2 of 39b30c5): a task completed out of its group still draws while it leaves, and its heading’s count drops at once, as the view’s', async () => {
       const { store, ids, days } = await upcoming();
       const counts = () => store.listRows.value.flatMap((r) => (r.kind === 'group' ? [[r.group, r.count]] : []));
-      expect(counts()).toEqual([[days[0], 1], [days[1], 1], [days[2], 1]]);
+      expect(counts()).toEqual([
+        [days[0], 1],
+        [days[1], 1],
+        [days[2], 1],
+      ]);
       await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
       await store.idle();
       expect(store.listRows.value.some((r) => r.kind === 'task' && r.id === ids[0])).toBe(true); // [UI-17] still drawn
-      expect(counts()).toEqual([[days[0], 0], [days[1], 1], [days[2], 1]]);
+      expect(counts()).toEqual([
+        [days[0], 0],
+        [days[1], 1],
+        [days[2], 1],
+      ]);
       expect(store.state.count).toBe(2);
     });
 
@@ -139,11 +158,20 @@ describe('Collapse all and Expand all (ADR 188)', () => {
       const { store, core, viewId } = await upcoming();
       const offered = async () => {
         await store.run('palette.open');
-        const ids = store.pickerProps()!.items.flatMap((i) => ('pick' in i && i.pick.kind === 'command' ? [i.pick.id] : []));
+        const ids = store
+          .pickerProps()!
+          .items.flatMap((i) => ('pick' in i && i.pick.kind === 'command' ? [i.pick.id] : []));
         store.closePicker();
-        return ['view.foldGroup', 'view.unfoldGroup', 'selection.nextGroup', 'selection.previousGroup'].filter((id) => ids.includes(id as never));
+        return ['view.foldGroup', 'view.unfoldGroup', 'selection.nextGroup', 'selection.previousGroup'].filter((id) =>
+          ids.includes(id as never),
+        );
       };
-      expect(await offered()).toEqual(['view.foldGroup', 'view.unfoldGroup', 'selection.nextGroup', 'selection.previousGroup']);
+      expect(await offered()).toEqual([
+        'view.foldGroup',
+        'view.unfoldGroup',
+        'selection.nextGroup',
+        'selection.previousGroup',
+      ]);
       await writtenElsewhere(core, 'view', viewId!, { group_by: JSON.stringify({ by: 'field', field: 'title' }) }); // a grouping core reads as none
       await store.idle();
       expect(store.listRows.value.some((r) => r.kind === 'group')).toBe(false);
@@ -210,7 +238,10 @@ describe('Collapse all and Expand all (ADR 188)', () => {
 
   it('[CMD-55] [UI-85] on the phone the selection mode stays on through Collapse all, what it picked mapped to the parents shown (R-287)', async () => {
     const localState = createMemoryLocalState();
-    const t = await inboxWith(['Call mum'], { localState, arrangement: { phone: () => true, follow: () => undefined } });
+    const t = await inboxWith(['Call mum'], {
+      localState,
+      arrangement: { phone: () => true, follow: () => undefined },
+    });
     const trip = await t.core.task({ title: 'Plan trip', inbox: true });
     const pack = await t.core.task({ title: 'Pack', parentId: trip });
     await t.store.idle();

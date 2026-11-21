@@ -18,7 +18,9 @@ async function plumberDueAtHalfPast(page: Page) {
 }
 
 test.describe('today', () => {
-  test('[DATA-03] with ?today=, a new task is created on that day, so “created = today” finds it (ADR 073)', async ({ app: page }) => {
+  test('[DATA-03] with ?today=, a new task is created on that day, so “created = today” finds it (ADR 073)', async ({
+    app: page,
+  }) => {
     await enterTasks(page, ['Water the plants'], 'n'); // the fixture's today is Sun 27 Sep 2026, not the real date
     await filterBy(page, 'created = today');
     await expect(row(page, 'Water the plants')).toBeVisible();
@@ -40,7 +42,9 @@ test.describe('today', () => {
     await expect(subtitle).toContainText('Monday, 28 September');
   });
 
-  test('[UI-99] [UI-100] a due time today turns its chip red at the minute after it, with no change to the data', async ({ page }) => {
+  test('[UI-99] [UI-100] a due time today turns its chip red at the minute after it, with no change to the data', async ({
+    page,
+  }) => {
     await plumberDueAtHalfPast(page);
     const chip = row(page, 'Pay the plumber').locator('.chip', { hasText: 'Due 09:30' });
     await expect(chip).toBeVisible();
@@ -53,7 +57,9 @@ test.describe('today', () => {
     await expect(chip).toHaveClass(/red/);
   });
 
-  test('[UI-100] [FILT-22] a list filtered by now follows the minute: a task due at 09:30 joins “due < now” at 09:31', async ({ page }) => {
+  test('[UI-100] [FILT-22] a list filtered by now follows the minute: a task due at 09:30 joins “due < now” at 09:31', async ({
+    page,
+  }) => {
     await plumberDueAtHalfPast(page);
     const task = row(page, 'Pay the plumber');
     await expect(task).toBeVisible();

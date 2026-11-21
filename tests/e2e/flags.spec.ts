@@ -10,7 +10,6 @@ import { pastCountdown, SHORT_LINGER } from './support/timing';
 // ([UI-50], [CMD-18]); the choice to follow the parent names what it gives ([UI-44]).
 const LINGER = SHORT_LINGER;
 
-
 async function inbox(page: Page) {
   await openApp(page, { linger: LINGER });
   await page.keyboard.press(`${mod}+1`);
@@ -20,7 +19,9 @@ async function inbox(page: Page) {
 }
 
 test.describe('Inbox and Someday for several tasks', () => {
-  test('[CMD-52] by keyboard: ⌘A, then “Inbox: no” in ⌘K takes them all out of the Inbox; ⌘Z brings them back', async ({ page }) => {
+  test('[CMD-52] by keyboard: ⌘A, then “Inbox: no” in ⌘K takes them all out of the Inbox; ⌘Z brings them back', async ({
+    page,
+  }) => {
     await inbox(page);
     await page.getByRole('tree').focus();
     await page.keyboard.press(`${mod}+a`);
@@ -31,7 +32,9 @@ test.describe('Inbox and Someday for several tasks', () => {
     await expect(row(page, 'Buy printer paper')).toBeVisible();
   });
 
-  test('[UI-51] the pane for several tasks has Inbox and Someday menus; choosing No takes them out', async ({ page }) => {
+  test('[UI-51] the pane for several tasks has Inbox and Someday menus; choosing No takes them out', async ({
+    page,
+  }) => {
     await inbox(page);
     await row(page, 'Buy printer paper').click();
     await row(page, 'Look into standing desks').click({ modifiers: ['Shift'] });

@@ -22,7 +22,10 @@ export function createMemoryLocalState(initial: Record<string, unknown> = {}): L
     // One job at a time among the windows sharing this state, in the order asked, as a Web Lock grants them.
     oneAtATime: (job) => {
       const run = last.then(job, job);
-      last = run.then(() => undefined, () => undefined); // ordering only: the next job waits for this one however it ends, and its caller hears how through `run`
+      last = run.then(
+        () => undefined,
+        () => undefined,
+      ); // ordering only: the next job waits for this one however it ends, and its caller hears how through `run`
       return run;
     },
   };

@@ -5,7 +5,13 @@ import ThemePair from './ThemePair.vue';
 
 <template>
   <Story title="FilterPill" group="list">
-    <Variant title="short"><ThemePair><FilterPill summary="open · #someday · by project" /></ThemePair></Variant>
-    <Variant title="long (truncated)"><ThemePair><FilterPill summary="do in this_week · open · (#work | #vps | priority ≥ P2) · deadline within next 7d" /></ThemePair></Variant>
+    <Variant title="short"
+      ><ThemePair><FilterPill summary="open · #someday · by project" /></ThemePair
+    ></Variant>
+    <Variant title="long (truncated)"
+      ><ThemePair
+        ><FilterPill
+          summary="do in this_week · open · (#work | #vps | priority ≥ P2) · deadline within next 7d" /></ThemePair
+    ></Variant>
   </Story>
 </template>

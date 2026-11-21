@@ -38,9 +38,14 @@ function toDefault() {
 }
 
 useKeymap({
-  layer: 'dialog', modal: true, inFields: true,
+  layer: 'dialog',
+  modal: true,
+  inFields: true,
   // Enter is Done, but on another button (*Default*, reached by Tab) that button's own (review F3 of 9bd4345)
-  run: bindKeys(TEXT_SIZE_KEYS, { done: () => (enterRunsDefault(content.value?.$el, doneButton.value) ? () => emit('close') : undefined), close: () => () => emit('close') }),
+  run: bindKeys(TEXT_SIZE_KEYS, {
+    done: () => (enterRunsDefault(content.value?.$el, doneButton.value) ? () => emit('close') : undefined),
+    close: () => () => emit('close'),
+  }),
 });
 
 const keyText = useKeyText();
@@ -51,15 +56,31 @@ const enter = computed(() => keyText(TEXT_SIZE_KEYS.done)); // [UI-86] goes afte
   <DialogRoot :open="true">
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
-      <DialogContent ref="content" class="ts-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus="focusSlider">
+      <DialogContent
+        ref="content"
+        class="ts-dialog modal-dialog"
+        tabindex="-1"
+        @escape-key-down.prevent
+        @interact-outside.prevent
+        @open-auto-focus="focusSlider"
+      >
         <DialogTitle class="modal-title">Text size</DialogTitle>
-        <DialogDescription class="visually-hidden">The size of a task’s title on this device; the app’s other text follows it.</DialogDescription>
+        <DialogDescription class="visually-hidden"
+          >The size of a task’s title on this device; the app’s other text follows it.</DialogDescription
+        >
 
         <div class="ts-slider">
           <span class="ts-small" aria-hidden="true">A</span>
           <input
-            ref="slider" type="range" class="ts-range" aria-label="Text size" :aria-valuetext="textSizeText(size)"
-            :min="TEXT_SIZES.min" :max="TEXT_SIZES.max" step="1" :value="size"
+            ref="slider"
+            type="range"
+            class="ts-range"
+            aria-label="Text size"
+            :aria-valuetext="textSizeText(size)"
+            :min="TEXT_SIZES.min"
+            :max="TEXT_SIZES.max"
+            step="1"
+            :value="size"
             @input="setSize(Number(($event.target as HTMLInputElement).value))"
             @touchmove.stop
           />
@@ -69,8 +90,18 @@ const enter = computed(() => keyText(TEXT_SIZE_KEYS.done)); // [UI-86] goes afte
         <p class="ts-sample">Call the electrician about the inverter</p>
 
         <div class="modal-actions">
-          <button type="button" class="button dialog-button modal-actions-left" :disabled="!chosen" @click="toDefault">Default</button>
-          <button ref="doneButton" type="button" class="button dialog-button button-primary" :title="withKey('Done', enter)" @click="emit('close')">Done <kbd v-if="enter">{{ enter }}</kbd></button>
+          <button type="button" class="button dialog-button modal-actions-left" :disabled="!chosen" @click="toDefault">
+            Default
+          </button>
+          <button
+            ref="doneButton"
+            type="button"
+            class="button dialog-button button-primary"
+            :title="withKey('Done', enter)"
+            @click="emit('close')"
+          >
+            Done <kbd v-if="enter">{{ enter }}</kbd>
+          </button>
         </div>
       </DialogContent>
     </DialogPortal>
@@ -117,5 +148,4 @@ const enter = computed(() => keyText(TEXT_SIZE_KEYS.done)); // [UI-86] goes afte
   border-radius: var(--radius-control);
   font-size: var(--text-body);
 }
-
 </style>

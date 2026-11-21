@@ -30,7 +30,8 @@ defineProps<{ sync: SyncShown }>();
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: var(--press-min); /* [UI-32] a finger's press under one (`.press-box`'s, which this rule would override); its words still shrink to it */
+  /* [UI-32] a finger's press under one (`.press-box`'s, which this rule would override); its words still shrink to it */
+  min-width: var(--press-min);
   padding: 4px;
   border-radius: var(--radius-control);
   font: inherit;

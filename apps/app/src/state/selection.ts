@@ -54,13 +54,20 @@ function keyIn(state: Pick<AppState, 'activeId'>, keys: readonly string[], idOrK
  * [UI-85] In the selection mode only a toggle (a tap) changes the selection: every other select moves the
  * cursor alone, so the bar never acts on a task nobody chose (R-287: a key, a task made, the reconcile).
  */
-export function selectIn(state: AppState, keys: readonly string[], idOrKey: string, mode: 'replace' | 'extend' | 'toggle') {
+export function selectIn(
+  state: AppState,
+  keys: readonly string[],
+  idOrKey: string,
+  mode: 'replace' | 'extend' | 'toggle',
+) {
   const key = keyIn(state, keys, idOrKey);
   state.activeId = key;
   if (state.selecting && mode !== 'toggle') return;
   const id = taskOfKey(key);
-  if (mode === 'toggle') state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
-  else if (mode === 'extend' && state.anchor) state.selection = [...new Set(extendRange(keys, state.anchor, key).map(taskOfKey))];
+  if (mode === 'toggle')
+    state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
+  else if (mode === 'extend' && state.anchor)
+    state.selection = [...new Set(extendRange(keys, state.anchor, key).map(taskOfKey))];
   else {
     state.selection = [id];
     state.anchor = key;
@@ -86,7 +93,10 @@ export function selectNothing(s: { selecting: boolean; selection: readonly strin
 }
 
 /** [UI-50] What a right-click on a row does, and a finger's lifted row let go before its menu opens (B-149). */
-function rowContext(d: Pick<SelectionDeps, 'state' | 'post' | 'enqueue' | 'painted'>, selectNow: (key: string, mode: 'replace' | 'toggle') => void) {
+function rowContext(
+  d: Pick<SelectionDeps, 'state' | 'post' | 'enqueue' | 'painted'>,
+  selectNow: (key: string, mode: 'replace' | 'toggle') => void,
+) {
   const { state } = d;
   /**
    * [UI-50] A right-click selects the row, unless it's already part of the selection.
@@ -131,9 +141,12 @@ function selectionMode(d: SelectionDeps) {
   }
   const stopSelecting = () => selectNothing(state);
   // [UI-85] D96: the views screen, or leaving both the phone's arrangement and a finger, ends it (another view does, in `openView`)
-  watch(() => touchFirst(state) && !(state.phone && state.phoneBase !== 'list'), (offered) => {
-    if (!offered && state.selecting) stopSelecting();
-  });
+  watch(
+    () => touchFirst(state) && !(state.phone && state.phoneBase !== 'list'),
+    (offered) => {
+      if (!offered && state.selecting) stopSelecting();
+    },
+  );
   return { startSelecting, stopSelecting };
 }
 
@@ -164,13 +177,15 @@ function selectionSummed(d: SelectionDeps) {
 export function createSelection(d: SelectionDeps) {
   const { state, navigable } = d;
   const keyFor = (idOrKey: string): string => keyIn(state, navigable.value, idOrKey);
-  const selectNow = (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => selectIn(state, navigable.value, idOrKey, mode);
+  const selectNow = (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') =>
+    selectIn(state, navigable.value, idOrKey, mode);
 
   /**
    * ADR 055: a click that selects joins the queue, so keys and clicks apply in the order they were
    * made, and a job queued before it keeps acting on what was selected then.
    */
-  const select = (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') => d.post(() => selectNow(idOrKey, mode), 'Select');
+  const select = (idOrKey: string, mode: 'replace' | 'extend' | 'toggle') =>
+    d.post(() => selectNow(idOrKey, mode), 'Select');
   /**
    * Selects a task alone and opens its detail pane, at once (inside a job): a row's double-click, the palette's pick (R-77).
    * [UI-85] Opening one task ends the selection mode first (R-287, D81).
@@ -225,5 +240,22 @@ export function createSelection(d: SelectionDeps) {
 
   const allSelectedDone = selectionSummed(d);
 
-  return { keyFor, selectNow, openTaskNow, openTask, select, openRow, onRowContext, rowMenuReady, moveSelection, selectAll, startSelecting, stopSelecting, openView, oneTask, detailTask, allSelectedDone };
+  return {
+    keyFor,
+    selectNow,
+    openTaskNow,
+    openTask,
+    select,
+    openRow,
+    onRowContext,
+    rowMenuReady,
+    moveSelection,
+    selectAll,
+    startSelecting,
+    stopSelecting,
+    openView,
+    oneTask,
+    detailTask,
+    allSelectedDone,
+  };
 }

@@ -21,7 +21,13 @@ afterEach(() => new Promise<void>((done) => (server ? server.close(() => done())
 const VERSION: EvoluVersion = { protocol: 1, evolu: '8.23.2' };
 const options = (check: GateOptions['check'], more: Partial<GateOptions> = {}) => {
   const logged: string[] = [];
-  const o: GateOptions = { check, version: VERSION, log: (message, error) => void logged.push(`${message}: ${(error as Error).message}`), ungated: () => void logged.push('ungated'), ...more };
+  const o: GateOptions = {
+    check,
+    version: VERSION,
+    log: (message, error) => void logged.push(`${message}: ${(error as Error).message}`),
+    ungated: () => void logged.push('ungated'),
+    ...more,
+  };
   return { o, logged };
 };
 
@@ -43,29 +49,37 @@ async function relayLike(admitted: string, more: Partial<GateOptions> = {}) {
   await new Promise<void>((done) => server?.listen(0, '127.0.0.1', () => done()));
   const port = (server.address() as AddressInfo).port;
   /** The raw bytes the server sends to a WebSocket upgrade of `path`, read until it ends the connection. */
-  const upgrade = (path: string) => new Promise<{ text: string; ended: boolean }>((resolve, reject) => {
-    const socket = connect(port, '127.0.0.1', () => {
-      socket.write(`GET ${path} HTTP/1.1\r\nHost: relay\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`);
+  const upgrade = (path: string) =>
+    new Promise<{ text: string; ended: boolean }>((resolve, reject) => {
+      const socket = connect(port, '127.0.0.1', () => {
+        socket.write(
+          `GET ${path} HTTP/1.1\r\nHost: relay\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`,
+        );
+      });
+      let text = '';
+      socket.on('data', (chunk) => (text += String(chunk)));
+      socket.on('end', () => resolve({ text, ended: true })); // the server's FIN: a graceful end, not a reset
+      socket.on('error', reject);
     });
-    let text = '';
-    socket.on('data', (chunk) => (text += String(chunk)));
-    socket.on('end', () => resolve({ text, ended: true })); // the server's FIN: a graceful end, not a reset
-    socket.on('error', reject);
-  });
   return { reached, upgrade, logged, port };
 }
 
 describe('the relay’s refusals (B-15)', () => {
   it('[SYNC-20] an owner not listed gets a complete 401, ended gracefully, and never reaches the relay’s handler', async () => {
     const t = await relayLike(ownerId());
-    expect(await t.upgrade(`/?ownerId=${ownerId()}`)).toEqual({ text: 'HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n', ended: true });
+    expect(await t.upgrade(`/?ownerId=${ownerId()}`)).toEqual({
+      text: 'HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n',
+      ended: true,
+    });
     expect(t.reached).toEqual([]);
   });
 
   it('[SYNC-20] no owner id, or one that doesn’t read, gets a complete 400', async () => {
     const t = await relayLike(ownerId());
     for (const path of ['/', '/?ownerId=x', '/?other=1']) {
-      expect((await t.upgrade(path)).text).toBe('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+      expect((await t.upgrade(path)).text).toBe(
+        'HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n',
+      );
     }
     expect(t.reached).toEqual([]);
   });
@@ -83,11 +97,15 @@ describe('the relay’s refusals (B-15)', () => {
       gateEveryServer(options(() => 401).o);
       expect(createServer).not.toBe(original); // the named import sees the gated one (`syncBuiltinESMExports`)
       server = createServer();
-      server.on('upgrade', () => { throw new Error('reached the relay’s handler'); });
+      server.on('upgrade', () => {
+        throw new Error('reached the relay’s handler');
+      });
       await new Promise<void>((done) => server?.listen(0, '127.0.0.1', () => done()));
       const port = (server.address() as AddressInfo).port;
       const text = await new Promise<string>((resolve) => {
-        const socket = connect(port, '127.0.0.1', () => socket.write('GET / HTTP/1.1\r\nHost: relay\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n'));
+        const socket = connect(port, '127.0.0.1', () =>
+          socket.write('GET / HTTP/1.1\r\nHost: relay\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n'),
+        );
         let got = '';
         socket.on('data', (chunk) => (got += String(chunk)));
         socket.on('end', () => resolve(got));
@@ -103,7 +121,9 @@ describe('the relay’s refusals (B-15)', () => {
     const t = await relayLike(ownerId());
     await new Promise<void>((done) => {
       const socket = connect(t.port, '127.0.0.1', () => {
-        socket.write(`GET /?ownerId=${ownerId()} HTTP/1.1\r\nHost: relay\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`);
+        socket.write(
+          `GET /?ownerId=${ownerId()} HTTP/1.1\r\nHost: relay\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`,
+        );
         socket.resetAndDestroy(); // an RST at once: the server's write meets a reset socket
         done();
       });
@@ -115,12 +135,16 @@ describe('the relay’s refusals (B-15)', () => {
     const held = async (refusedSocketMs: number) => {
       const t = await relayLike(ownerId(), { refusedSocketMs });
       const socket = connect({ port: t.port, host: '127.0.0.1', allowHalfOpen: true }, () => {
-        socket.write(`GET /?ownerId=${ownerId()} HTTP/1.1\r\nHost: relay\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`);
+        socket.write(
+          `GET /?ownerId=${ownerId()} HTTP/1.1\r\nHost: relay\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`,
+        );
       });
       socket.resume(); // it reads the answer, and keeps its own side open (half-open)
       await new Promise((done) => socket.once('end', done));
       await new Promise((done) => setTimeout(done, 200));
-      const open = await new Promise<number>((resolve, reject) => server?.getConnections((e, n) => (e ? reject(e) : resolve(n))));
+      const open = await new Promise<number>((resolve, reject) =>
+        server?.getConnections((e, n) => (e ? reject(e) : resolve(n))),
+      );
       socket.destroy();
       await new Promise<void>((done) => (server ? server.close(() => done()) : done()));
       server = undefined;
@@ -141,7 +165,11 @@ describe('the relay’s refusals (B-15)', () => {
     const t = await relayLike(ownerId());
     const origin = `http://127.0.0.1:${t.port}`;
     const got = await fetch(`${origin}/version`);
-    expect([got.status, got.headers.get('content-type'), got.headers.get('cache-control')]).toEqual([200, 'application/json', 'no-store']);
+    expect([got.status, got.headers.get('content-type'), got.headers.get('cache-control')]).toEqual([
+      200,
+      'application/json',
+      'no-store',
+    ]);
     expect(await got.json()).toEqual(VERSION);
     const head = await fetch(`${origin}/version?x=1`, { method: 'HEAD' });
     expect([head.status, await head.text()]).toEqual([200, '']);
@@ -151,8 +179,19 @@ describe('the relay’s refusals (B-15)', () => {
   });
 
   it('[SYNC-23] the relay’s version is the protocol it is given (its own @evolu/common’s, relay.ts) and the version its package.json pins', () => {
-    const pinned = (JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as { dependencies: Record<string, string> }).dependencies['@evolu/common'];
-    expect(evoluVersion(JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as { dependencies: Record<string, string> }, protocolVersion)).toEqual({ protocol: protocolVersion, evolu: pinned });
+    const pinned = (
+      JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as {
+        dependencies: Record<string, string>;
+      }
+    ).dependencies['@evolu/common'];
+    expect(
+      evoluVersion(
+        JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as {
+          dependencies: Record<string, string>;
+        },
+        protocolVersion,
+      ),
+    ).toEqual({ protocol: protocolVersion, evolu: pinned });
     expect(Number.isInteger(protocolVersion) && protocolVersion >= 1).toBe(true);
     expect(() => evoluVersion({ dependencies: {} }, protocolVersion)).toThrow(/no @evolu\/common/);
   });

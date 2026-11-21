@@ -22,7 +22,14 @@ export function successor(before: readonly string[], after: readonly string[], g
   const i = before.indexOf(gone);
   if (i === -1) return null;
   const now = new Set(after);
-  return before.slice(i + 1).find((x) => now.has(x)) ?? before.slice(0, i).reverse().find((x) => now.has(x)) ?? null;
+  return (
+    before.slice(i + 1).find((x) => now.has(x)) ??
+    before
+      .slice(0, i)
+      .reverse()
+      .find((x) => now.has(x)) ??
+    null
+  );
 }
 
 /**
@@ -36,12 +43,18 @@ export function reconcile(before: readonly string[], after: readonly string[], s
 }
 
 /** [UI-74] A Settings list's selection: as `reconcile`, but never nothing while the list has items, so it opens on its first. */
-export const reconcileOrFirst = (before: readonly string[], after: readonly string[], selected: string | null): string | null =>
-  reconcile(before, after, selected) ?? after[0] ?? null;
+export const reconcileOrFirst = (
+  before: readonly string[],
+  after: readonly string[],
+  selected: string | null,
+): string | null => reconcile(before, after, selected) ?? after[0] ?? null;
 
 /** [UI-74] The items from `anchor` to `to`, in list order: a `⇧↑ ⇧↓` extension. Without an anchor, `to` alone. */
 export function extendRange(items: readonly string[], anchor: string | null, to: string): string[] {
-  const [a, b] = [anchor === null ? -1 : items.indexOf(anchor), items.indexOf(to)].sort((x, y) => x - y) as [number, number];
+  const [a, b] = [anchor === null ? -1 : items.indexOf(anchor), items.indexOf(to)].sort((x, y) => x - y) as [
+    number,
+    number,
+  ];
   return a >= 0 ? items.slice(a, b + 1) : [to];
 }
 
@@ -60,7 +73,12 @@ export type ListFollow = null | {
  * Tasks that weren't in the list (opened from the palette) are left alone. `before` and `after` are
  * the list's row keys.
  */
-export function followRows(before: readonly string[], after: readonly string[], selection: readonly string[], cursor: string | null): ListFollow {
+export function followRows(
+  before: readonly string[],
+  after: readonly string[],
+  selection: readonly string[],
+  cursor: string | null,
+): ListFollow {
   const now = new Set(after);
   const tasksNow = new Set(after.map(taskOfKey));
   const tasksBefore = new Set(before.map(taskOfKey)); // P1: sets, never a scan of the list for each task selected
@@ -68,7 +86,11 @@ export function followRows(before: readonly string[], after: readonly string[], 
   const cursorGone = cursor !== null && !now.has(cursor) && before.includes(cursor);
   if (!leaving.size && !cursorGone) return null;
   const kept = selection.filter((id) => !leaving.has(id));
-  const follow = (c: 'keep' | { to: string | null; select: boolean }) => ({ selection: kept, closeDetail: leaving.size > 0, cursor: c });
+  const follow = (c: 'keep' | { to: string | null; select: boolean }) => ({
+    selection: kept,
+    closeDetail: leaving.size > 0,
+    cursor: c,
+  });
   // The cursor's task is still in the list, in another row (e.g. it moved to another date group).
   const same = cursorGone ? after.find((k) => taskOfKey(k) === taskOfKey(cursor)) : undefined;
   if (same) return follow({ to: same, select: false });
@@ -109,7 +131,10 @@ export function listCursor(l: CursorList) {
     settle: () => {
       const [before, after, selected] = [shown, l.items(), l.selected()];
       shown = after;
-      const renamed = selected !== null && !after.includes(selected) ? renames.find((r) => r.from === selected && after.includes(r.to)) : undefined;
+      const renamed =
+        selected !== null && !after.includes(selected)
+          ? renames.find((r) => r.from === selected && after.includes(r.to))
+          : undefined;
       if (renamed) return to(renamed.to, true);
       return to(reconcileOrFirst(before, after, selected));
     },

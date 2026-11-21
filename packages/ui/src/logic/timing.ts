@@ -97,7 +97,10 @@ export interface Timers {
 }
 
 /** The browser's timers, for the app; tests pass fake ones. */
-export const windowTimers: Timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
+export const windowTimers: Timers = {
+  set: (fn, ms) => setTimeout(fn, ms),
+  clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+};
 
 /** [UI-50] R-206: how long a touch or pen press is held before it acts as a right-click (iOS's own long-press is about this). */
 export const LONG_PRESS_MS = 500;
@@ -131,7 +134,9 @@ export interface ShownLife {
  * wait again; none while it is hidden (the timer stops). Shown again, it runs at once. Starting doesn't run it. Its jobs:
  * the update check ([UI-81]) and the minute ([UI-100]), whose turn notices a new day ([DATA-03]). Returns how to stop.
  */
-export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number | (() => number); run: () => void }): { stop: () => void } {
+export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number | (() => number); run: () => void }): {
+  stop: () => void;
+} {
   const every = typeof o.everyMs === 'number' ? () => o.everyMs as number : o.everyMs;
   let handle: unknown = null;
   let stopped = false;

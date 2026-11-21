@@ -1,7 +1,18 @@
 // [UI-106] [UI-108] Reminders on this device (ADR 200 decisions 44 and 46): the switch, kept on this device only, the
 // OS's permission, and the plan handed to the OS after the start and after each refresh (a new day, a change of zone
 // and a change from sync all refresh). In a browser there is no notifier ([UI-107]), and nothing here runs.
-import { builtinViewId, clickOutcome, NOTIFY, notifyState, readClick, readLocal, reminderChanges, upcomingReminders, writeLocal, type Schema } from '@cinnabar/core';
+import {
+  builtinViewId,
+  clickOutcome,
+  NOTIFY,
+  notifyState,
+  readClick,
+  readLocal,
+  reminderChanges,
+  upcomingReminders,
+  writeLocal,
+  type Schema,
+} from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import type { Ref } from 'vue';
 import type { Notifier } from '../notifier';
@@ -98,14 +109,15 @@ export function createReminders(d: RemindersDeps) {
     if (!notifier) return;
     if (!on) return d.post(turnOff, 'Turn notifications off');
     notifier.ask().then(
-      (permission) => d.post(async () => {
-        state.notify.permission = permission;
-        // review F3 of d035723: no answer (the ask dismissed) keeps nothing: kept on, the switch would read off (D148) and
-        // turn itself on when the OS later allowed, which the owner ruled out
-        if (permission === 'prompt') return;
-        await writeLocal(d.localState, NOTIFY, true);
-        await plan();
-      }, 'Turn notifications on'),
+      (permission) =>
+        d.post(async () => {
+          state.notify.permission = permission;
+          // review F3 of d035723: no answer (the ask dismissed) keeps nothing: kept on, the switch would read off (D148) and
+          // turn itself on when the OS later allowed, which the owner ruled out
+          if (permission === 'prompt') return;
+          await writeLocal(d.localState, NOTIFY, true);
+          await plan();
+        }, 'Turn notifications on'),
       (error: unknown) => d.showProblem(error, 'Ask to allow notifications'),
     );
   };
@@ -126,19 +138,20 @@ export function createReminders(d: RemindersDeps) {
 function clickListener(d: RemindersDeps): () => void {
   const { notifier } = d;
   /** [UI-110] A click, in a job: what it opens as the tasks are now (core's `clickOutcome`); data that doesn't read opens nothing more than the app. */
-  const clicked = (data: Readonly<Record<string, unknown>>) => d.post(async () => {
-    const opens = readClick(data);
-    const s = d.schema.value;
-    if (!opens || !s) return;
-    const outcome = await clickOutcome(d.core, s, opens);
-    if (outcome.say) d.toast(outcome.say);
-    if (!outcome.today && !outcome.select) return;
-    const { today, select } = outcome;
-    await d.openFromOutside(async () => {
-      if (today) await d.openView(builtinViewId(d.core, 'today'));
-      if (select) await d.openTask(select);
-    }, 'outside'); // [UI-110] "as choosing it in quick find does" (D153)
-  }, 'Open what the reminder names');
+  const clicked = (data: Readonly<Record<string, unknown>>) =>
+    d.post(async () => {
+      const opens = readClick(data);
+      const s = d.schema.value;
+      if (!opens || !s) return;
+      const outcome = await clickOutcome(d.core, s, opens);
+      if (outcome.say) d.toast(outcome.say);
+      if (!outcome.today && !outcome.select) return;
+      const { today, select } = outcome;
+      await d.openFromOutside(async () => {
+        if (today) await d.openView(builtinViewId(d.core, 'today'));
+        if (select) await d.openTask(select);
+      }, 'outside'); // [UI-110] "as choosing it in quick find does" (D153)
+    }, 'Open what the reminder names');
   /**
    * [UI-110] Listens for clicks, called once, by the start, after its job and the restore of kept text are queued (review F1
    * of 8e5abda; R-442, D151): the plugin then hands over a click that launched the app, whose job opens its task last.

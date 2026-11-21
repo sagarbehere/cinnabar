@@ -6,9 +6,30 @@
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 // [UI-68] B-111: a new task's text wraps (a textarea, its mirror wrapping alike), growing to four lines, then scrolling;
 // the row editor's stays one line, its tints after it.
-import { FIELD_TINT_KEYS, parseQuickEntry, type PropertyDef, type QuickEntry, type TimeFormat, type Weekdays } from '@cinnabar/core';
+import {
+  FIELD_TINT_KEYS,
+  parseQuickEntry,
+  type PropertyDef,
+  type QuickEntry,
+  type TimeFormat,
+  type Weekdays,
+} from '@cinnabar/core';
 import { computed, nextTick, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, keptZones, followKept, quickSummary, previewOwnEdit, rowEditOf, rowEditTitle, type GroupValuer, type KeptPart, type OwnTint, type RepeatPreviewer, type RowOwn } from '../logic/quick-entry';
+import {
+  clearOf,
+  completionAt,
+  keptZones,
+  followKept,
+  quickSummary,
+  previewOwnEdit,
+  rowEditOf,
+  rowEditTitle,
+  type GroupValuer,
+  type KeptPart,
+  type OwnTint,
+  type RepeatPreviewer,
+  type RowOwn,
+} from '../logic/quick-entry';
 import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
 import { useEntryAnswers } from '../logic/entry-answers';
 import { useEntryFieldKeys } from '../logic/entry-field-keys';
@@ -67,14 +88,27 @@ const uid = useId(); // one per field: the ids of its list, items, summary and o
 /** The parts kept as text ([CMD-41], `KeptPart`). */
 const literal = ref<KeptPart[]>([]);
 if (props.saved) {
-  for (const m of props.saved.matchAll(/\S+/g)) literal.value.push({ start: m.index, end: m.index + m[0].length, text: m[0], saved: true });
+  for (const m of props.saved.matchAll(/\S+/g))
+    literal.value.push({ start: m.index, end: m.index + m[0].length, text: m[0], saved: true });
 }
 
-const parsed = computed(() => parseQuickEntry(props.modelValue, { properties: props.properties, today: props.today, weekStart: props.weekStart, literal: literal.value, noRepeat: props.own?.noRepeat }));
+const parsed = computed(() =>
+  parseQuickEntry(props.modelValue, {
+    properties: props.properties,
+    today: props.today,
+    weekStart: props.weekStart,
+    literal: literal.value,
+    noRepeat: props.own?.noRepeat,
+  }),
+);
 watch(parsed, (q) => emit('parsed', q), { immediate: true });
-watch(() => props.modelValue, (now, was) => {
-  literal.value = now === '' ? [] : followKept(literal.value, was ?? '', now);
-}, { flush: 'sync' });
+watch(
+  () => props.modelValue,
+  (now, was) => {
+    literal.value = now === '' ? [] : followKept(literal.value, was ?? '', now);
+  },
+  { flush: 'sync' },
+);
 
 const kept = computed(() => literal.value.filter((l) => !l.saved).map((l) => l.text));
 
@@ -88,17 +122,34 @@ const ownLeft = ref<OwnTint[]>([...(props.own?.tints ?? [])]);
 /** The highlighted tint (→ from the end of the text), or -1: the caret is in the text. */
 const ownAt = ref(-1);
 /** [CMD-44] What Enter will save, by core's rule, and which tints a typed value replaces. */
-const preview = computed(() => previewOwnEdit(props.own, { values: parsed.value.values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) }, props.properties));
+const preview = computed(() =>
+  previewOwnEdit(
+    props.own,
+    { values: parsed.value.values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) },
+    props.properties,
+  ),
+);
 /**
  * [CMD-44] What Enter saves from the row editor (`rowEditOf`), worked out once: the summary line says "changed"
  * exactly when it is a save, and TaskRow's Enter reads it (R-70). Null outside the row editor.
  */
-const rowEdit = computed(() => (props.saved === undefined ? null : rowEditOf({
-  saved: props.saved, draft: props.modelValue,
-  parsed: { title: parsed.value.title, values: parsed.value.values, typed: parsed.value.spans.some((x) => x.counts) },
-  clear: clearOf(props.own?.tints ?? [], ownLeft.value),
-})));
-const superseded = computed(() => new Set(ownLeft.value.filter((t) => preview.value.replaced.has(t.field)).map((t) => t.id)));
+const rowEdit = computed(() =>
+  props.saved === undefined
+    ? null
+    : rowEditOf({
+        saved: props.saved,
+        draft: props.modelValue,
+        parsed: {
+          title: parsed.value.title,
+          values: parsed.value.values,
+          typed: parsed.value.spans.some((x) => x.counts),
+        },
+        clear: clearOf(props.own?.tints ?? [], ownLeft.value),
+      }),
+);
+const superseded = computed(
+  () => new Set(ownLeft.value.filter((t) => preview.value.replaced.has(t.field)).map((t) => t.id)),
+);
 function removeOwn(i: number) {
   ownLeft.value = ownLeft.value.filter((_, k) => k !== i);
   if (ownAt.value >= 0) ownAt.value = ownLeft.value.length ? Math.min(i, ownLeft.value.length - 1) : -1;
@@ -142,11 +193,28 @@ const { repeatAnswer, groupAnswer, refused } = useEntryAnswers({
 });
 
 const summary = computed(() => {
-  if (props.saved === undefined) return quickSummary(parsed.value, props.properties, { today: props.today, timeFormat: props.timeFormat, repeat: repeatAnswer.value, group: groupAnswer.value }, kept.value);
+  if (props.saved === undefined)
+    return quickSummary(
+      parsed.value,
+      props.properties,
+      { today: props.today, timeFormat: props.timeFormat, repeat: repeatAnswer.value, group: groupAnswer.value },
+      kept.value,
+    );
   const q = parsed.value;
   const title = rowEditTitle({ saved: props.saved, draft: props.modelValue, parsed: q });
-  const when = { today: props.today, timeFormat: props.timeFormat, zones: keptZones(props.own, preview.value.ownTimes), repeat: repeatAnswer.value }; // R-391
-  return quickSummary({ ...q, title, values: preview.value.values }, props.properties, when, kept.value, rowEdit.value !== null);
+  const when = {
+    today: props.today,
+    timeFormat: props.timeFormat,
+    zones: keptZones(props.own, preview.value.ownTimes),
+    repeat: repeatAnswer.value,
+  }; // R-391
+  return quickSummary(
+    { ...q, title, values: preview.value.values },
+    props.properties,
+    when,
+    kept.value,
+    rowEdit.value !== null,
+  );
 });
 const ownAnnouncement = computed(() => {
   const t = ownLeft.value[ownAt.value];
@@ -160,7 +228,10 @@ watch(parsed, (q, was) => {
   fresh = q.spans.find((s) => s.counts && !old.has(`${s.start}:${s.end}`)) ?? null;
 });
 function keepAsText(span: { start: number; end: number }) {
-  literal.value = [...literal.value, { start: span.start, end: span.end, text: props.modelValue.slice(span.start, span.end) }];
+  literal.value = [
+    ...literal.value,
+    { start: span.start, end: span.end, text: props.modelValue.slice(span.start, span.end) },
+  ];
   fresh = null;
 }
 /** [UI-25] *Keep as text* pressed: the focus goes back to the text, so the keyboard stays up. */
@@ -169,16 +240,32 @@ function keepTapped(span: { start: number; end: number }) {
   input.value?.focus();
 }
 /** [UI-25] On touch, the parts read now, each with its own *Keep as text*. */
-const keepable = computed(() => (props.touch ? parsed.value.spans.filter((s) => s.counts).map((s) => ({ ...s, text: props.modelValue.slice(s.start, s.end) })) : []));
+const keepable = computed(() =>
+  props.touch
+    ? parsed.value.spans.filter((s) => s.counts).map((s) => ({ ...s, text: props.modelValue.slice(s.start, s.end) }))
+    : [],
+);
 
 // ---------------------------------------------------------------- completion ([CMD-43])
 
 const dismissed = ref(false);
 const completion = computed<Completions | null>(() => {
   if (dismissed.value || ownAt.value >= 0) return null;
-  return completionAt(props.modelValue, caret.value, props.properties, props.tags, { today: props.today, weekStart: props.weekStart, workdays: props.workdays, noRepeat: props.own?.noRepeat });
+  return completionAt(props.modelValue, caret.value, props.properties, props.tags, {
+    today: props.today,
+    weekStart: props.weekStart,
+    workdays: props.workdays,
+    noRepeat: props.own?.noRepeat,
+  });
 });
-const { active, list, position: listPos, move: moveActive, highlighted, take: choose } = useCompletionList({
+const {
+  active,
+  list,
+  position: listPos,
+  move: moveActive,
+  highlighted,
+  take: choose,
+} = useCompletionList({
   listId: `${uid}-list`,
   completion: () => completion.value,
   input: () => input.value,
@@ -189,7 +276,10 @@ const { active, list, position: listPos, move: moveActive, highlighted, take: ch
     const el = input.value;
     const field = el?.getBoundingClientRect();
     if (!anchor || !el || !field) return null;
-    return { left: anchor.left, row: wraps ? wordLine(anchor, field, parseFloat(getComputedStyle(el).paddingTop)) : field };
+    return {
+      left: anchor.left,
+      row: wraps ? wordLine(anchor, field, parseFloat(getComputedStyle(el).paddingTop)) : field,
+    };
   },
   moves: () => scroll.value,
   startAt: 0, // Enter takes the first
@@ -262,46 +352,61 @@ function onClick(e: MouseEvent) {
 
 const summaryId = `${uid}-summary`;
 const ownId = `${uid}-own`;
-const describedBy = computed(() => [props.describedBy, summary.value ? summaryId : undefined, editing && ownLeft.value.length ? ownId : undefined].filter(Boolean).join(' ') || undefined);
+const describedBy = computed(
+  () =>
+    [props.describedBy, summary.value ? summaryId : undefined, editing && ownLeft.value.length ? ownId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined,
+);
 
-defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.focus(), input.value?.select(), syncCaret()), parsed, rowEdit, refused });
+defineExpose({
+  focus: () => input.value?.focus(),
+  select: () => (input.value?.focus(), input.value?.select(), syncCaret()),
+  parsed,
+  rowEdit,
+  refused,
+});
 </script>
 
 <template>
   <div class="qe">
     <div class="qe-line" @pointerdown="onLinePointer">
-<div class="qe-box" :class="{ wraps }" :style="editing && textWidth !== null ? { flex: '0 1 auto', width: `${textWidth}px` } : undefined">
-      <div class="qe-mirror" aria-hidden="true">
-        <div ref="mirror" class="qe-mirror-text" :style="{ transform: `translate(${-scroll}px, ${-scrollTop}px)` }">
-          <QuickEntryText :text="modelValue" :spans="parsed.spans" :anchor="completion?.start ?? null" />
+      <div
+        class="qe-box"
+        :class="{ wraps }"
+        :style="editing && textWidth !== null ? { flex: '0 1 auto', width: `${textWidth}px` } : undefined"
+      >
+        <div class="qe-mirror" aria-hidden="true">
+          <div ref="mirror" class="qe-mirror-text" :style="{ transform: `translate(${-scroll}px, ${-scrollTop}px)` }">
+            <QuickEntryText :text="modelValue" :spans="parsed.spans" :anchor="completion?.start ?? null" />
+          </div>
         </div>
+        <component
+          :is="wraps ? 'textarea' : 'input'"
+          ref="input"
+          class="qe-input entry-input selectable"
+          :rows="wraps ? 1 : undefined"
+          :value="modelValue"
+          :placeholder="placeholder"
+          :aria-label="label"
+          :aria-describedby="describedBy"
+          role="combobox"
+          aria-autocomplete="list"
+          :aria-expanded="completion ? 'true' : 'false'"
+          :aria-controls="completion ? `${uid}-list` : undefined"
+          :aria-activedescendant="completion ? completionItemId(`${uid}-list`, active) : undefined"
+          :title="hovering ? 'Click to keep as text' : undefined"
+          spellcheck="false"
+          @input="onInput"
+          @keyup="syncCaret"
+          @click="onClick"
+          @select="syncCaret"
+          @scroll="syncCaret"
+          @mousemove="hovering = !touch && tintAt($event) !== null"
+          @mouseleave="hovering = false"
+          @blur="ownAt = -1"
+        />
       </div>
-      <component
-        :is="wraps ? 'textarea' : 'input'"
-        ref="input"
-        class="qe-input entry-input selectable"
-        :rows="wraps ? 1 : undefined"
-        :value="modelValue"
-        :placeholder="placeholder"
-        :aria-label="label"
-        :aria-describedby="describedBy"
-        role="combobox"
-        aria-autocomplete="list"
-        :aria-expanded="completion ? 'true' : 'false'"
-        :aria-controls="completion ? `${uid}-list` : undefined"
-        :aria-activedescendant="completion ? completionItemId(`${uid}-list`, active) : undefined"
-        :title="hovering ? 'Click to keep as text' : undefined"
-        spellcheck="false"
-        @input="onInput"
-        @keyup="syncCaret"
-        @click="onClick"
-        @select="syncCaret"
-        @scroll="syncCaret"
-        @mousemove="hovering = !touch && tintAt($event) !== null"
-        @mouseleave="hovering = false"
-        @blur="ownAt = -1"
-      />
-    </div>
       <!-- [UI-70] The task's own fields. Pressing on one doesn't take the focus from the text: a mouse's press is held
            back, not a finger's, whose tap a held-back press would cancel in WebKit (review F1 of 6f2a6ff). -->
       <span v-if="ownLeft.length" class="qe-own" aria-hidden="true" @mousedown.prevent>
@@ -312,14 +417,19 @@ defineExpose({ focus: () => input.value?.focus(), select: () => (input.value?.fo
           :class="{ on: i === ownAt, gone: superseded.has(t.id) }"
           title="Click to change"
           @click="editOwn(i)"
-        >{{ t.label }}</span>
+          >{{ t.label }}</span
+        >
       </span>
-      <span v-if="editing" :id="ownId" class="visually-hidden">{{ ownLeft.length ? `Fields: ${ownLeft.map((t) => t.label).join(', ')}. Right arrow at the end reaches them.` : '' }}</span>
+      <span v-if="editing" :id="ownId" class="visually-hidden">{{
+        ownLeft.length ? `Fields: ${ownLeft.map((t) => t.label).join(', ')}. Right arrow at the end reaches them.` : ''
+      }}</span>
       <span v-if="editing" class="visually-hidden" aria-live="polite">{{ ownAnnouncement }}</span>
-</div>
+    </div>
     <QuickEntrySummary v-if="summary" :id="summaryId" :summary="summary" :editing="editing" />
     <div v-if="keepable.length" class="qe-keep">
-      <button v-for="s in keepable" :key="s.start" type="button" class="button button-small" @click="keepTapped(s)">Keep “{{ s.text }}” as text</button>
+      <button v-for="s in keepable" :key="s.start" type="button" class="button button-small" @click="keepTapped(s)">
+        Keep “{{ s.text }}” as text
+      </button>
     </div>
     <CompletionList
       v-if="completion"

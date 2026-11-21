@@ -10,7 +10,11 @@ const setUp = (theme: string, size: number) => {
 
 <template>
   <Story title="TextSizePanel" group="settings">
-    <Variant title="the default, 17px · light" :setup-app="() => setUp('light', 17)"><TextSizePanel :size="17" :chosen="false" /></Variant>
-    <Variant title="the largest, 24px · dark" :setup-app="() => setUp('dark', 24)"><TextSizePanel :size="24" :chosen="true" /></Variant>
+    <Variant title="the default, 17px · light" :setup-app="() => setUp('light', 17)"
+      ><TextSizePanel :size="17" :chosen="false"
+    /></Variant>
+    <Variant title="the largest, 24px · dark" :setup-app="() => setUp('dark', 24)"
+      ><TextSizePanel :size="24" :chosen="true"
+    /></Variant>
   </Story>
 </template>

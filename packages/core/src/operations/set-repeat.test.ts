@@ -3,7 +3,15 @@
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createTestCore, repeatStored, runOp, storedRepeat, storedRows, writtenElsewhere, type TestCore } from '../testing';
+import {
+  createTestCore,
+  repeatStored,
+  runOp,
+  storedRepeat,
+  storedRows,
+  writtenElsewhere,
+  type TestCore,
+} from '../testing';
 import { builtinViewId } from '../ids';
 import { parseQuickEntry, quickTaskFields } from '../quick-entry';
 import { seedNewAccount } from '../views';
@@ -32,20 +40,31 @@ const ruleOf = (id: string) => storedRepeat(t, id);
 async function typed(text: string, o: { view?: string; parentId?: string } = {}): Promise<string> {
   const q = parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 });
   const viewId = o.view === undefined ? undefined : builtinViewId(t.ctx, o.view);
-  return (await runOp(t, createTask, { title: q.title, ...quickTaskFields(q.values), viewId, ...(o.parentId ? { parentId: o.parentId } : {}) })).id;
+  return (
+    await runOp(t, createTask, {
+      title: q.title,
+      ...quickTaskFields(q.values),
+      viewId,
+      ...(o.parentId ? { parentId: o.parentId } : {}),
+    })
+  ).id;
 }
 
 describe('setting a repeat', () => {
   it('[DATA-53] the anchor moves to the first day the rule allows, the other own dates with it; the repeat and a count of 0 written', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-03', due_date: '2026-10-10' }); // a Saturday
-    expect(await set('every mon', id)).toEqual([{ id, phrase: 'every Mon', outcome: 'set', anchor: 'do', date: '2026-10-05', moved: true }]);
+    expect(await set('every mon', id)).toEqual([
+      { id, phrase: 'every Mon', outcome: 'set', anchor: 'do', date: '2026-10-05', moved: true },
+    ]);
     expect(await stored(id)).toMatchObject({ do_date: '2026-10-05', due_date: '2026-10-12', repeat_done: 0 });
     expect(await ruleOf(id)).toEqual({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO', from: 'schedule', anchor: 'do' });
   });
 
   it('[DATA-53] a date the rule allows stays; an interval counts from the first occurrence', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-05' });
-    expect(await set('every mon', id)).toEqual([{ id, phrase: 'every Mon', outcome: 'set', anchor: 'do', date: '2026-10-05', moved: false }]);
+    expect(await set('every mon', id)).toEqual([
+      { id, phrase: 'every Mon', outcome: 'set', anchor: 'do', date: '2026-10-05', moved: false },
+    ]);
     const other = await t.task({ title: 'Review', do_date: '2026-10-03' });
     expect(await set('every 2 weeks on tue', other)).toMatchObject([{ date: '2026-10-06' }]); // then 20 Oct, not 13 Oct
     await complete(other);
@@ -69,9 +88,13 @@ describe('setting a repeat', () => {
 
   it('[DATA-53] the anchor: the date named, else the first own date, else an inherited one; a named date missing gets the first occurrence', async () => {
     const due = await t.task({ title: 'Pay rent', due_date: '2026-10-01' });
-    expect(await set('every month on the 1st', due)).toMatchObject([{ anchor: 'due', date: '2026-10-01', moved: false }]);
+    expect(await set('every month on the 1st', due)).toMatchObject([
+      { anchor: 'due', date: '2026-10-01', moved: false },
+    ]);
     const named = await t.task({ title: 'File taxes', do_date: '2026-10-03' });
-    expect(await set('every month on the 1st from deadline', named)).toMatchObject([{ anchor: 'deadline', date: '2026-10-01', moved: false }]); // set, not moved: it had none
+    expect(await set('every month on the 1st from deadline', named)).toMatchObject([
+      { anchor: 'deadline', date: '2026-10-01', moved: false },
+    ]); // set, not moved: it had none
     expect(await stored(named)).toMatchObject({ do_date: '2026-10-03', deadline: '2026-10-01' }); // the do date stays: the anchor had none
   });
 
@@ -80,7 +103,12 @@ describe('setting a repeat', () => {
     const child = await t.task({ title: 'Pack', parentId: parent });
     const before = await stored(parent);
     expect(await set('every day', child)).toMatchObject([{ anchor: 'due', date: '2026-10-01', moved: false }]);
-    expect(await stored(child)).toMatchObject({ due_date: '2026-10-01', due_time: '09:30', due_zone: before.due_zone, due_at: before.due_at });
+    expect(await stored(child)).toMatchObject({
+      due_date: '2026-10-01',
+      due_time: '09:30',
+      due_zone: before.due_zone,
+      due_at: before.due_at,
+    });
   });
 
   it('[DATA-53] a time whose instant is missing (the repair’s case) is kept when its date moves', async () => {
@@ -94,7 +122,10 @@ describe('setting a repeat', () => {
     const mon = await t.task({ title: 'A', do_date: '2026-09-28' });
     const wed = await t.task({ title: 'B', do_date: '2026-09-30' });
     await set('every week', mon, wed);
-    expect([(await ruleOf(mon))?.rule, (await ruleOf(wed))?.rule]).toEqual(['FREQ=WEEKLY;WKST=MO;BYDAY=MO', 'FREQ=WEEKLY;WKST=MO;BYDAY=WE']);
+    expect([(await ruleOf(mon))?.rule, (await ruleOf(wed))?.rule]).toEqual([
+      'FREQ=WEEKLY;WKST=MO;BYDAY=MO',
+      'FREQ=WEEKLY;WKST=MO;BYDAY=WE',
+    ]);
     const both = await t.task({ title: 'C', do_date: '2026-10-03', due_date: '2026-10-20' });
     await set('every month from due', both);
     expect(await ruleOf(both)).toEqual({ rule: 'FREQ=MONTHLY;BYMONTHDAY=20', from: 'schedule', anchor: 'due' });
@@ -132,7 +163,9 @@ describe('setting a repeat', () => {
     await complete(other);
     await expect(set('every mon', other, done)).rejects.toThrow('“File taxes” is done'); // the first asked (review F3 of ac2b45f)
     await expect(set('every blue moon', open)).rejects.toThrow('Not a repeat: try “every mon” or Custom…');
-    await expect(set('every mon until 1 oct', open)).rejects.toThrow('“every Mon until 1 Oct 2026” ends before its first date.');
+    await expect(set('every mon until 1 oct', open)).rejects.toThrow(
+      '“every Mon until 1 Oct 2026” ends before its first date.',
+    );
     const gone = await t.task({ title: 'Old' });
     await runOp(t, deleteTasks, { ids: [gone] });
     await expect(set('every mon', gone)).rejects.toThrow('That task doesn’t exist.');
@@ -170,20 +203,30 @@ describe('a new task with a repeat', () => {
     const call = await typed('Call mum every mon 5pm');
     expect(await stored(call)).toMatchObject({ do_date: '2026-09-28', do_time: '17:00' });
     const rent = await typed('Pay rent every month on the 1st from due at 9:00');
-    expect(await stored(rent)).toMatchObject({ due_date: '2026-10-01', due_time: '09:00', due_zone: t.ctx.clock.timeZone });
+    expect(await stored(rent)).toMatchObject({
+      due_date: '2026-10-01',
+      due_time: '09:00',
+      due_zone: t.ctx.clock.timeZone,
+    });
     expect((await stored(rent)).due_at).toEqual(expect.any(String));
   });
 
   it('[CMD-60] [DATA-53] a subtask repeats from the date it inherits, written as its own, whole', async () => {
     const parent = await t.task({ title: 'Taxes', due_date: '2026-10-09', due_time: '12:00' }); // a Friday
     const id = await typed('Collect receipts every week', { parentId: parent });
-    expect(await stored(id)).toMatchObject({ due_date: '2026-10-09', due_time: '12:00', due_zone: t.ctx.clock.timeZone });
+    expect(await stored(id)).toMatchObject({
+      due_date: '2026-10-09',
+      due_time: '12:00',
+      due_zone: t.ctx.clock.timeZone,
+    });
     expect(await ruleOf(id)).toMatchObject({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=FR', anchor: 'due' });
   });
 
   it('[CMD-60] [DATA-53] a phrase the write refuses refuses the step: no task is made', async () => {
     const before = (await storedRows(t, 'task')).length;
-    await expect(typed('Water plants every mon until 1 sep 2026')).rejects.toThrow('“every Mon until 1 Sep 2026” ends before its first date.');
+    await expect(typed('Water plants every mon until 1 sep 2026')).rejects.toThrow(
+      '“every Mon until 1 Sep 2026” ends before its first date.',
+    );
     expect((await storedRows(t, 'task')).length).toBe(before);
   });
 });
@@ -191,7 +234,8 @@ describe('a new task with a repeat', () => {
 // [CMD-60] [CMD-44] A row edit's repeat (ADR 204 decisions 1 and 19): set over the task's dates after the edit, in its one update.
 describe('a row edit’s repeat', () => {
   const edit = (id: string, e: RowEdit) => runOp(t, editTaskInRow, { id, edit: asChanged(e) });
-  const typedIn = (text: string) => parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 }).values;
+  const typedIn = (text: string) =>
+    parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 }).values;
 
   it('[CMD-60] [CMD-44] a repeat typed sets it over the dates the edit gives, in the same step as them', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-03' });
@@ -212,16 +256,20 @@ describe('a row edit’s repeat', () => {
 
   it('[CMD-60] [DATA-53] a phrase the write refuses refuses the edit: nothing is written', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-03' });
-    await expect(edit(id, { title: 'Water the plants', values: typedIn('every mon until 1 sep 2026') })).rejects.toThrow('ends before its first date.');
+    await expect(
+      edit(id, { title: 'Water the plants', values: typedIn('every mon until 1 sep 2026') }),
+    ).rejects.toThrow('ends before its first date.');
     expect(await stored(id)).toMatchObject({ title: 'Water plants', do_date: '2026-10-03', recurrence: null });
   });
 
   it('[CMD-60] [DATA-53] a row edit typing a repeat on a task done meanwhile (completed elsewhere while the row was open) is refused: nothing written', async () => {
     const id = await t.task({ title: 'Course', do_date: '2026-09-21' });
-    expect(rowEditTakesRepeat((await stored(id)))).toBe(true);
+    expect(rowEditTakesRepeat(await stored(id))).toBe(true);
     await complete(id);
-    expect(rowEditTakesRepeat((await stored(id)))).toBe(false); // the row editor's `noRepeat` reads the same rule (`rowOwn`)
-    await expect(edit(id, { values: typedIn('every mon') })).rejects.toThrow('“Course” is done: reopen it to repeat it.');
+    expect(rowEditTakesRepeat(await stored(id))).toBe(false); // the row editor's `noRepeat` reads the same rule (`rowOwn`)
+    await expect(edit(id, { values: typedIn('every mon') })).rejects.toThrow(
+      '“Course” is done: reopen it to repeat it.',
+    );
     expect(await stored(id)).toMatchObject({ status: 'done', do_date: '2026-09-21', recurrence: null });
   });
 
@@ -250,8 +298,13 @@ describe('a row edit’s repeat', () => {
     expect((await own()).repeat).toEqual({ phrase: 'every Mon', time: null });
     const done = await t.task({ title: 'Course', status: 'done', do_date: '2026-09-21' });
     await repeatStored(t, done, 'FREQ=WEEKLY;WKST=MO;BYDAY=MO');
-    expect(ownValues((await getTask(t.ctx, await t.schema(), done)) as DecodedTask, await t.schema()).repeat).toBeUndefined();
-    expect(parseQuickEntry('Water plants every mon', { properties: [], today: FIXTURE_TODAY, weekStart: 1, noRepeat: true }).values.repeat).toBeUndefined();
+    expect(
+      ownValues((await getTask(t.ctx, await t.schema(), done)) as DecodedTask, await t.schema()).repeat,
+    ).toBeUndefined();
+    expect(
+      parseQuickEntry('Water plants every mon', { properties: [], today: FIXTURE_TODAY, weekStart: 1, noRepeat: true })
+        .values.repeat,
+    ).toBeUndefined();
   });
 });
 
@@ -262,29 +315,48 @@ describe('what a typed repeat will do, before Enter', () => {
   it('[UI-68] [CMD-60] a new task’s: the phrase as shown and the dates as the write sets them, in the view it is made in', async () => {
     const today = builtinViewId(t.ctx, 'today');
     const input = { title: 'Pay bills', ...quickTaskFields(values('due fri every week 9:00')), viewId: today };
-    expect(await previewNewTaskRepeat(t.ctx, await t.schema(), input)).toEqual({ ok: true, value: { phrase: 'every Fri from due', dates: { due_date: { date: '2026-10-02', time: '09:00' } } } });
+    expect(await previewNewTaskRepeat(t.ctx, await t.schema(), input)).toEqual({
+      ok: true,
+      value: { phrase: 'every Fri from due', dates: { due_date: { date: '2026-10-02', time: '09:00' } } },
+    });
     const id = (await runOp(t, createTask, input)).id;
     expect(await stored(id)).toMatchObject({ due_date: '2026-10-02', due_time: '09:00' });
     const moved = { title: 'Water plants', ...quickTaskFields(values('every mon')), viewId: today };
-    expect(await previewNewTaskRepeat(t.ctx, await t.schema(), moved)).toEqual({ ok: true, value: { phrase: 'every Mon', dates: { do_date: { date: '2026-09-28', time: null } } } });
+    expect(await previewNewTaskRepeat(t.ctx, await t.schema(), moved)).toEqual({
+      ok: true,
+      value: { phrase: 'every Mon', dates: { do_date: { date: '2026-09-28', time: null } } },
+    });
     expect(await previewNewTaskRepeat(t.ctx, await t.schema(), { title: 'Plain' })).toBeNull();
   });
 
   it('[UI-68] [DATA-50] R-434: the dates are read as `tasks_v` reads a group: a fixed time whose instant is missing shows no time', () => {
-    expect(previewDates({ due_date: '2026-10-02', due_time: '09:00', due_zone: 'Europe/London', due_at: null })).toEqual({ due_date: { date: '2026-10-02', time: null } });
-    expect(previewDates({ do_date: '2026-10-02', do_time: '09:00' })).toEqual({ do_date: { date: '2026-10-02', time: '09:00' } });
+    expect(
+      previewDates({ due_date: '2026-10-02', due_time: '09:00', due_zone: 'Europe/London', due_at: null }),
+    ).toEqual({ due_date: { date: '2026-10-02', time: null } });
+    expect(previewDates({ do_date: '2026-10-02', do_time: '09:00' })).toEqual({
+      do_date: { date: '2026-10-02', time: '09:00' },
+    });
   });
 
   it('[UI-68] [CMD-60] a refusal: its words, as the write would refuse', async () => {
     const input = { title: 'Water plants', ...quickTaskFields(values('every mon until 1 sep 2026')) };
-    expect(await previewNewTaskRepeat(t.ctx, await t.schema(), input)).toEqual({ ok: false, problem: '“every Mon until 1 Sep 2026” ends before its first date.' });
+    expect(await previewNewTaskRepeat(t.ctx, await t.schema(), input)).toEqual({
+      ok: false,
+      problem: '“every Mon until 1 Sep 2026” ends before its first date.',
+    });
   });
 
   it('[UI-70] [CMD-60] a row edit’s: over the task’s dates after the edit, as `editTaskInRow` writes them', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-03', due_date: '2026-10-10' });
     const e: RowEdit = { values: values('sat every mon') };
     const preview = await previewRowEditRepeat(t.ctx, await t.schema(), { id, edit: e });
-    expect(preview).toEqual({ ok: true, value: { phrase: 'every Mon', dates: { do_date: { date: '2026-10-05', time: null }, due_date: { date: '2026-10-12', time: null } } } });
+    expect(preview).toEqual({
+      ok: true,
+      value: {
+        phrase: 'every Mon',
+        dates: { do_date: { date: '2026-10-05', time: null }, due_date: { date: '2026-10-12', time: null } },
+      },
+    });
     await runOp(t, editTaskInRow, { id, edit: asChanged(e) });
     expect(await stored(id)).toMatchObject({ do_date: '2026-10-05', due_date: '2026-10-12' });
     expect(await previewRowEditRepeat(t.ctx, await t.schema(), { id, edit: { title: 'Water the plants' } })).toBeNull();

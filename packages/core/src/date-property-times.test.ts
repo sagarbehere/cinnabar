@@ -2,7 +2,14 @@ import { applyChanges, evaluateFilter, invertFilter, parseFilter, type Filter, t
 import type { Row } from '@cinnabar/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
-import { dateEditValue, dateValue, dateValueGroup, editedDateValue, timedValueProblem, unknownZoneProblem } from './date-group';
+import {
+  dateEditValue,
+  dateValue,
+  dateValueGroup,
+  editedDateValue,
+  timedValueProblem,
+  unknownZoneProblem,
+} from './date-group';
 import { taskPropId } from './ids';
 import { maintenance } from './maintenance';
 import { changePropertyType, createProperty, updateProperty } from './operations/properties';
@@ -29,12 +36,17 @@ beforeEach(async () => {
 /** A task holding `value` of Review as stored, written as another device would. */
 async function holding(title: string, value: unknown, values: Row = {}): Promise<string> {
   const id = await t.task({ title, ...values });
-  await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, id, review), { task_id: id, property_id: review, value: JSON.stringify(value), isDeleted: 0 });
+  await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, id, review), {
+    task_id: id,
+    property_id: review,
+    value: JSON.stringify(value),
+    isDeleted: 0,
+  });
   return id;
 }
 const storedValue = async (id: string) => {
   const row = (await storedRows(t, 'task_prop')).find((r) => r.id === taskPropId(t.ctx, id, review));
-  return row && typeof row.value === 'string' ? JSON.parse(row.value) as unknown : null;
+  return row && typeof row.value === 'string' ? (JSON.parse(row.value) as unknown) : null;
 };
 const rowOf = async (id: string) => (await liveTasks(t)).find((r) => r.id === id)!;
 const set = (ids: string[], value: unknown) => runOp(t, setPropertyValue, { ids, id: review, value });
@@ -42,9 +54,16 @@ const at = (date: string, time: string, zone = HERE) => zonedInstant(date, time,
 
 describe('a date property’s time (ADR 200 decision 16)', () => {
   it('[UI-51] [PROP-27] D149: the several-tasks pane sums a date property as its dates: shared day, time and zone; another time is Mixed (R-465)', async () => {
-    const [a, b, c] = [await holding('a', dateValue('2026-11-09', '23:30', LA)), await holding('b', dateValue('2026-11-09', '23:30', LA)), await holding('c', dateValue('2026-11-09', '22:00', LA))];
+    const [a, b, c] = [
+      await holding('a', dateValue('2026-11-09', '23:30', LA)),
+      await holding('b', dateValue('2026-11-09', '23:30', LA)),
+      await holding('c', dateValue('2026-11-09', '22:00', LA)),
+    ];
     const sum = async (ids: string[]) => (await selectionSummary(t.ctx, await t.schema(), ids)).propertyDates.review;
-    expect(await sum([a, b])).toEqual({ mixed: false, value: { day: '2026-11-10', time: '08:30', elsewhere: { zone: LA, day: '2026-11-09', time: '23:30' } } });
+    expect(await sum([a, b])).toEqual({
+      mixed: false,
+      value: { day: '2026-11-10', time: '08:30', elsewhere: { zone: LA, day: '2026-11-09', time: '23:30' } },
+    });
     expect((await sum([a, c]))?.mixed).toBe(true); // the same date, another time
     expect((await selectionSummary(t.ctx, await t.schema(), [a])).properties.review).toBeUndefined(); // a date property only as a date
   });
@@ -54,15 +73,30 @@ describe('a date property’s time (ADR 200 decision 16)', () => {
     await set([a], dateEditValue({ time: '17:00' }));
     expect(await storedValue(a)).toEqual({ date: TODAY, time: '17:00', zone: HERE, at: at(TODAY, '17:00') });
     expect(await rowOf(a)).toMatchObject({
-      review: TODAY, review__time: '17:00', review__zone: HERE, review__at: at(TODAY, '17:00'),
-      review__own: TODAY, review__time__own: '17:00', review__zone__own: HERE, review__at__own: at(TODAY, '17:00'), review__from: a,
+      review: TODAY,
+      review__time: '17:00',
+      review__zone: HERE,
+      review__at: at(TODAY, '17:00'),
+      review__own: TODAY,
+      review__time__own: '17:00',
+      review__zone__own: HERE,
+      review__at__own: at(TODAY, '17:00'),
+      review__from: a,
     });
   });
 
   it('[PROP-27] [DATA-46] a date alone keeps each task’s own time and zone; a time cleared leaves the date; the date cleared, all', async () => {
-    const [la, plain] = [await holding('la', dateValue('2026-11-09', '23:30', LA)), await holding('plain', '2026-11-01')];
+    const [la, plain] = [
+      await holding('la', dateValue('2026-11-09', '23:30', LA)),
+      await holding('plain', '2026-11-01'),
+    ];
     await set([la, plain], '2026-11-20');
-    expect(await storedValue(la)).toEqual({ date: '2026-11-20', time: '23:30', zone: LA, at: at('2026-11-20', '23:30', LA) });
+    expect(await storedValue(la)).toEqual({
+      date: '2026-11-20',
+      time: '23:30',
+      zone: LA,
+      at: at('2026-11-20', '23:30', LA),
+    });
     expect(await storedValue(plain)).toBe('2026-11-20');
     await set([la], dateEditValue({ time: null }));
     expect(await storedValue(la)).toBe('2026-11-20');
@@ -76,14 +110,28 @@ describe('a date property’s time (ADR 200 decision 16)', () => {
     await set([mars], '2026-11-12');
     expect(await storedValue(mars)).toEqual({ date: '2026-11-12', time: '17:00', zone: 'Mars/Olympus' });
     expect(await rowOf(mars)).toMatchObject({ review: '2026-11-12', review__time: null, review__at: null });
-    expect(editedDateValue({ date: '2026-11-13' }, { date: '2026-11-12', time: '17:00', zone: HERE }, t.ctx.clock)).toEqual(dateValue('2026-11-13', '17:00', HERE));
+    expect(
+      editedDateValue({ date: '2026-11-13' }, { date: '2026-11-12', time: '17:00', zone: HERE }, t.ctx.clock),
+    ).toEqual(dateValue('2026-11-13', '17:00', HERE));
   });
 
   it('[PROP-27] [DATA-50] a stored value is read tolerantly: a time that doesn’t read is the date alone; a value with no date is none', async () => {
     const values: [string, unknown, Row][] = [
-      ['unfit', { date: '2026-11-12', time: '17:00', zone: HERE, at: '2026-11-01T02:30:00.000Z' }, { review: '2026-11-12', review__at: null }],
-      ['no instant', { date: '2026-11-12', time: '17:00', zone: HERE }, { review: '2026-11-12', review__at: null, review__time: null }],
-      ['bad time', { date: '2026-11-12', time: '25:00', zone: HERE, at: at('2026-11-12', '17:00') }, { review: '2026-11-12', review__time: null }],
+      [
+        'unfit',
+        { date: '2026-11-12', time: '17:00', zone: HERE, at: '2026-11-01T02:30:00.000Z' },
+        { review: '2026-11-12', review__at: null },
+      ],
+      [
+        'no instant',
+        { date: '2026-11-12', time: '17:00', zone: HERE },
+        { review: '2026-11-12', review__at: null, review__time: null },
+      ],
+      [
+        'bad time',
+        { date: '2026-11-12', time: '25:00', zone: HERE, at: at('2026-11-12', '17:00') },
+        { review: '2026-11-12', review__time: null },
+      ],
       ['no date', { time: '17:00', zone: HERE }, { review: null, review__at: null }],
       ['a number date', { date: 5 }, { review: null }],
       ['a list', ['2026-11-12'], { review: null }],
@@ -106,8 +154,17 @@ describe('a date property’s time (ADR 200 decision 16)', () => {
       if (!r.ok) throw new Error(r.error.message);
       const filter: Filter = r.filter;
       const rows = await queryOutlineMarked(t.ctx, s, filter);
-      const bySql = (await liveTasks(t)).filter((x) => rows.some((m) => m.id === x.id && m.matched)).map((x) => x.title).sort();
-      expect((await liveTasks(t)).filter((x) => evaluateFilter(filter, x, s.compile)).map((x) => x.title).sort(), text).toEqual(bySql);
+      const bySql = (await liveTasks(t))
+        .filter((x) => rows.some((m) => m.id === x.id && m.matched))
+        .map((x) => x.title)
+        .sort();
+      expect(
+        (await liveTasks(t))
+          .filter((x) => evaluateFilter(filter, x, s.compile))
+          .map((x) => x.title)
+          .sort(),
+        text,
+      ).toEqual(bySql);
       return bySql;
     };
     expect(await matching('review = today')).toEqual(['la evening', 'later']);
@@ -125,8 +182,18 @@ describe('a date property’s time (ADR 200 decision 16)', () => {
     const rows = await queryOutlineMarked(t.ctx, s, { field: 'review', op: 'not_empty' }, { sortFields: ['review'] });
     const titles = new Map((await liveTasks(t)).map((x) => [x.id, x.title]));
     const values = new Map(rows.map((r) => [titles.get(r.id) ?? '', r.sort_values[0] ?? null]));
-    expect(Object.fromEntries(values)).toEqual({ untimed: { day: TODAY, time: null }, five: { day: TODAY, time: '17:00' }, la: { day: TODAY, time: '08:30' }, tomorrow: { day: '2026-11-11', time: null } });
-    expect([...values.keys()].sort((a, b) => compareSortValues(values.get(a)!, values.get(b)!, 'asc'))).toEqual(['la', 'five', 'untimed', 'tomorrow']);
+    expect(Object.fromEntries(values)).toEqual({
+      untimed: { day: TODAY, time: null },
+      five: { day: TODAY, time: '17:00' },
+      la: { day: TODAY, time: '08:30' },
+      tomorrow: { day: '2026-11-11', time: null },
+    });
+    expect([...values.keys()].sort((a, b) => compareSortValues(values.get(a)!, values.get(b)!, 'asc'))).toEqual([
+      'la',
+      'five',
+      'untimed',
+      'tomorrow',
+    ]);
   });
 
   it('[PROP-27] [DATA-31] an inherited value comes down whole: its time with its date, hidden by a subtask’s own untimed date', async () => {
@@ -134,7 +201,13 @@ describe('a date property’s time (ADR 200 decision 16)', () => {
     const parent = await holding('parent', dateValue(TODAY, '17:00', HERE));
     const follows = await t.task({ title: 'follows', parentId: parent });
     const own = await holding('own', '2026-11-12', { parentId: parent });
-    expect(await rowOf(follows)).toMatchObject({ review: TODAY, review__time: '17:00', review__at: at(TODAY, '17:00'), review__at__own: null, review__from: parent });
+    expect(await rowOf(follows)).toMatchObject({
+      review: TODAY,
+      review__time: '17:00',
+      review__at: at(TODAY, '17:00'),
+      review__at__own: null,
+      review__from: parent,
+    });
     expect(await rowOf(own)).toMatchObject({ review: '2026-11-12', review__time: null, review__at: null });
   });
 
@@ -167,11 +240,21 @@ describe('a date property’s time (ADR 200 decision 16)', () => {
     const here = await holding('here', dateValue('2026-11-09', '20:00', HERE));
     const s = await t.schema();
     const rows = Object.fromEntries((await liveTasks(t)).map((r) => [r.id, r]));
-    const filterOf = (text: string) => { const r = parseFilter(text, s.filter); if (!r.ok) throw new Error(r.error.message); return r.filter; };
-    expect(s.invert.inheritedUnder(parent)).toMatchObject({ review: '2026-11-09', review__at: at('2026-11-09', '23:30', LA) });
+    const filterOf = (text: string) => {
+      const r = parseFilter(text, s.filter);
+      if (!r.ok) throw new Error(r.error.message);
+      return r.filter;
+    };
+    expect(s.invert.inheritedUnder(parent)).toMatchObject({
+      review: '2026-11-09',
+      review__at: at('2026-11-09', '23:30', LA),
+    });
     const moved = applyChanges(rows[loose] as never, [{ field: 'parent_id', action: 'set', value: parent }], s.invert);
     expect(evaluateFilter(filterOf('review = today'), moved, s.compile)).toBe(true);
-    expect(invertFilter(filterOf('review = today'), rows[here] as never, s.invert)).toEqual({ ok: true, changes: [{ field: 'review', action: 'set', value: TODAY }] });
+    expect(invertFilter(filterOf('review = today'), rows[here] as never, s.invert)).toEqual({
+      ok: true,
+      changes: [{ field: 'review', action: 'set', value: TODAY }],
+    });
     const planned = applyChanges(rows[here] as never, [{ field: 'review', action: 'set', value: TODAY }], s.invert);
     expect(planned).toMatchObject({ review: TODAY, review__at: at(TODAY, '20:00') });
   });

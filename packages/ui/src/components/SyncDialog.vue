@@ -4,7 +4,18 @@
 // the pages and runs the commands, and holds the error a page shows. The drafts are this dialog's own.
 import { useToastHost } from '../logic/toast-host';
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
-import { joinFields, JOIN_PASTE_NOTE, JOIN_PHRASE_PLACEHOLDER, joinReplacesText, PHRASE_WARNING, readJoinText, SCAN_FAILED, SCAN_HINT, SCAN_UNAVAILABLE, SYNC_DIALOG_KEYS } from '@cinnabar/core';
+import {
+  joinFields,
+  JOIN_PASTE_NOTE,
+  JOIN_PHRASE_PLACEHOLDER,
+  joinReplacesText,
+  PHRASE_WARNING,
+  readJoinText,
+  SCAN_FAILED,
+  SCAN_HINT,
+  SCAN_UNAVAILABLE,
+  SYNC_DIALOG_KEYS,
+} from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
@@ -38,12 +49,27 @@ const emit = defineEmits<{
 }>();
 /** [UI-88] D76: on the phone the sheet hosts the toasts its *Copy* makes, which would stand behind it. */
 const toasts = ref<HTMLElement>();
-useToastHost(() => toasts.value, () => props.phone === true);
+useToastHost(
+  () => toasts.value,
+  () => props.phone === true,
+);
 const { run } = useCommand();
 
 const WAYS = [
-  { way: 'sync', title: 'Sync this account', note: 'Keep what’s on this device and sync it to your other devices through a relay.', icon: 'sync', key: SYNC_DIALOG_KEYS.first },
-  { way: 'join', title: 'Join an account I use on another device', note: 'Open that account here with its recovery phrase. This device’s own account is replaced.', icon: 'devices', key: SYNC_DIALOG_KEYS.second },
+  {
+    way: 'sync',
+    title: 'Sync this account',
+    note: 'Keep what’s on this device and sync it to your other devices through a relay.',
+    icon: 'sync',
+    key: SYNC_DIALOG_KEYS.first,
+  },
+  {
+    way: 'join',
+    title: 'Join an account I use on another device',
+    note: 'Open that account here with its recovery phrase. This device’s own account is replaced.',
+    icon: 'devices',
+    key: SYNC_DIALOG_KEYS.second,
+  },
 ] as const;
 const highlighted = ref<'sync' | 'join'>('sync');
 const relay = ref('');
@@ -83,13 +109,21 @@ function scanWords(end: Exclude<ScanEnd, 'stopped' | { read: string }>): string 
 }
 /** [UI-23] A copied *Add a device* code pasted (or typed) into either field fills both, so the page shows what *Join* will use. */
 function split(edited: 'phrase' | 'relay') {
-  ({ phrase: typedPhrase.value, relay: relay.value } = joinFields({ phrase: typedPhrase.value, relay: relay.value }, edited));
+  ({ phrase: typedPhrase.value, relay: relay.value } = joinFields(
+    { phrase: typedPhrase.value, relay: relay.value },
+    edited,
+  ));
 }
 const stopScan = () => scanning.value?.stop();
 onBeforeUnmount(stopScan);
 watch(() => props.page, stopScan);
 
-const TITLES: Record<SyncPage, string> = { choose: 'Set up sync', relay: 'Sync this account', phrase: 'Your recovery phrase', join: 'Join an account' };
+const TITLES: Record<SyncPage, string> = {
+  choose: 'Set up sync',
+  relay: 'Sync this account',
+  phrase: 'Your recovery phrase',
+  join: 'Join an account',
+};
 const STEPS: Partial<Record<SyncPage, string>> = { relay: '1 of 2', phrase: '2 of 2' };
 
 /** The page's main action: Enter, and its filled button. */
@@ -104,10 +138,13 @@ const on = (page: SyncPage, act: () => unknown) => () => (props.page === page ? 
 // Its keys (ADR 102): a modal scope, so none reaches the screen behind it; a page's keys only on that page, so
 // a digit or an arrow typed in a field is the field's.
 useKeymap({
-  layer: 'dialog', modal: true, inFields: true,
+  layer: 'dialog',
+  modal: true,
+  inFields: true,
   run: bindKeys(SYNC_DIALOG_KEYS, {
     // a way's row or another button: its own Enter; while scanning, Enter does nothing (no Join behind the camera, review F1 of da3f013)
-    next: () => (!enterRunsDefault(content.value?.$el, mainButton.value) ? undefined : scanning.value ? () => undefined : next), // a focused button keeps its Enter, Cancel too
+    next: () =>
+      !enterRunsDefault(content.value?.$el, mainButton.value) ? undefined : scanning.value ? () => undefined : next, // a focused button keeps its Enter, Cancel too
     back: () => () => (scanning.value ? stopScan() : emit('back')), // [UI-23] while scanning, Esc stops the camera
     down: on('choose', () => (highlighted.value = 'join')),
     up: on('choose', () => (highlighted.value = 'sync')),
@@ -123,48 +160,86 @@ const keyText = useKeyText();
 const enter = computed(() => keyText(SYNC_DIALOG_KEYS.next));
 const escape = computed(() => keyText(SYNC_DIALOG_KEYS.back));
 const backLabel = computed(() => (props.page === 'choose' || scanning.value ? 'Cancel' : 'Back'));
-const mainLabel = computed(() => ({ choose: 'Continue', relay: 'Continue', phrase: 'Start syncing', join: replaces.value ? 'Join and replace' : 'Join' })[props.page]);
+const mainLabel = computed(
+  () =>
+    ({
+      choose: 'Continue',
+      relay: 'Continue',
+      phrase: 'Start syncing',
+      join: replaces.value ? 'Join and replace' : 'Join',
+    })[props.page],
+);
 
 // Each page's field has the focus when it opens; the first page, the dialog itself (its rows answer ↑ ↓).
 const content = ref<{ $el: HTMLElement }>();
 const mainButton = ref<HTMLButtonElement>();
 const relayField = ref<HTMLInputElement>();
 const phraseField = ref<HTMLTextAreaElement>();
-watch(() => props.page, async (page) => {
-  await nextTick();
-  if (page === 'relay') relayField.value?.focus();
-  else if (page === 'join') phraseField.value?.focus();
-  else content.value?.$el.focus();
-}, { immediate: true });
+watch(
+  () => props.page,
+  async (page) => {
+    await nextTick();
+    if (page === 'relay') relayField.value?.focus();
+    else if (page === 'join') phraseField.value?.focus();
+    else content.value?.$el.focus();
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
   <DialogRoot :open="true">
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
-      <DialogContent ref="content" class="sd-dialog modal-dialog" tabindex="-1" @escape-key-down.prevent @interact-outside.prevent @open-auto-focus.prevent>
+      <DialogContent
+        ref="content"
+        class="sd-dialog modal-dialog"
+        tabindex="-1"
+        @escape-key-down.prevent
+        @interact-outside.prevent
+        @open-auto-focus.prevent
+      >
         <div ref="toasts" class="sd-toasts" />
         <div class="sd-head">
           <DialogTitle class="modal-title">{{ TITLES[page] }}</DialogTitle>
           <span v-if="STEPS[page]" class="sd-step">{{ STEPS[page] }}</span>
         </div>
-        <DialogDescription class="visually-hidden">Set up sync: sync this account, or join one you use on another device.</DialogDescription>
+        <DialogDescription class="visually-hidden"
+          >Set up sync: sync this account, or join one you use on another device.</DialogDescription
+        >
 
         <div v-if="page === 'choose'" role="radiogroup" aria-label="How to sync">
           <button
-            v-for="w in WAYS" :key="w.way" type="button" role="radio" class="sd-way" :class="{ on: highlighted === w.way }" :aria-checked="highlighted === w.way"
+            v-for="w in WAYS"
+            :key="w.way"
+            type="button"
+            role="radio"
+            class="sd-way"
+            :class="{ on: highlighted === w.way }"
+            :aria-checked="highlighted === w.way"
             :title="withKey(w.title, keyText(w.key))"
             @click="emit('choose', w.way)"
           >
             <Icon :name="w.icon" :size="18" class="sd-glyph" />
-            <span class="sd-way-text"><b>{{ w.title }}</b><span>{{ w.note }}</span></span>
+            <span class="sd-way-text"
+              ><b>{{ w.title }}</b
+              ><span>{{ w.note }}</span></span
+            >
             <kbd v-if="keyText(w.key)">{{ keyText(w.key) }}</kbd>
           </button>
         </div>
 
         <template v-else-if="page === 'relay'">
           <label class="sd-label" for="sd-relay">Relay</label>
-          <input id="sd-relay" ref="relayField" v-model="relay" class="sd-field form-control" placeholder="wss://sync.example.com" spellcheck="false" autocomplete="off" />
+          <input
+            id="sd-relay"
+            ref="relayField"
+            v-model="relay"
+            class="sd-field form-control"
+            placeholder="wss://sync.example.com"
+            spellcheck="false"
+            autocomplete="off"
+          />
           <p class="sd-note">The server your devices sync through. It only ever holds encrypted data.</p>
         </template>
 
@@ -179,12 +254,31 @@ watch(() => props.page, async (page) => {
         </div>
 
         <template v-else>
-          <button v-if="camera" type="button" class="button button-small sd-scan-button" @click="startScan">Scan the code</button>
+          <button v-if="camera" type="button" class="button button-small sd-scan-button" @click="startScan">
+            Scan the code
+          </button>
           <DialogNote v-if="scanProblem" tone="info">{{ scanProblem }}</DialogNote>
           <label class="sd-label" for="sd-phrase">Recovery phrase</label>
-          <textarea id="sd-phrase" ref="phraseField" v-model="typedPhrase" class="sd-field form-control sd-words" :placeholder="JOIN_PHRASE_PLACEHOLDER" spellcheck="false" autocomplete="off" @input="split('phrase')" />
+          <textarea
+            id="sd-phrase"
+            ref="phraseField"
+            v-model="typedPhrase"
+            class="sd-field form-control sd-words"
+            :placeholder="JOIN_PHRASE_PLACEHOLDER"
+            spellcheck="false"
+            autocomplete="off"
+            @input="split('phrase')"
+          />
           <label class="sd-label sd-gap" for="sd-join-relay">Relay</label>
-          <input id="sd-join-relay" v-model="relay" class="sd-field form-control" placeholder="wss://sync.example.com" spellcheck="false" autocomplete="off" @input="split('relay')" />
+          <input
+            id="sd-join-relay"
+            v-model="relay"
+            class="sd-field form-control"
+            placeholder="wss://sync.example.com"
+            spellcheck="false"
+            autocomplete="off"
+            @input="split('relay')"
+          />
           <p class="sd-note">{{ JOIN_PASTE_NOTE }}</p>
           <DialogNote v-if="replaces" tone="info">{{ joinReplacesText(tasks) }}</DialogNote>
         </template>
@@ -192,10 +286,39 @@ watch(() => props.page, async (page) => {
         <p v-if="error" class="sd-error" role="alert">{{ error }}</p>
 
         <div class="modal-actions">
-          <button v-if="page === 'phrase'" type="button" class="button dialog-button modal-actions-left" :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))" @click="emit('copy')">Copy <kbd v-if="keyText(SYNC_DIALOG_KEYS.copy)">{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd></button>
-          <ExportFirstButton v-if="page === 'join' && replaces" class="modal-actions-left" :keys="SYNC_DIALOG_KEYS.exportFirst" />
-          <button type="button" class="button dialog-button" :title="withKey(backLabel, escape)" @click="scanning ? stopScan() : emit('back')">{{ backLabel }} <kbd v-if="escape">{{ escape }}</kbd></button>
-          <button v-if="!scanning" ref="mainButton" type="button" class="button dialog-button" :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'" :title="withKey(mainLabel, enter)" @click="next">{{ mainLabel }} <kbd v-if="enter">{{ enter }}</kbd></button>
+          <button
+            v-if="page === 'phrase'"
+            type="button"
+            class="button dialog-button modal-actions-left"
+            :title="withKey('Copy', keyText(SYNC_DIALOG_KEYS.copy))"
+            @click="emit('copy')"
+          >
+            Copy <kbd v-if="keyText(SYNC_DIALOG_KEYS.copy)">{{ keyText(SYNC_DIALOG_KEYS.copy) }}</kbd>
+          </button>
+          <ExportFirstButton
+            v-if="page === 'join' && replaces"
+            class="modal-actions-left"
+            :keys="SYNC_DIALOG_KEYS.exportFirst"
+          />
+          <button
+            type="button"
+            class="button dialog-button"
+            :title="withKey(backLabel, escape)"
+            @click="scanning ? stopScan() : emit('back')"
+          >
+            {{ backLabel }} <kbd v-if="escape">{{ escape }}</kbd>
+          </button>
+          <button
+            v-if="!scanning"
+            ref="mainButton"
+            type="button"
+            class="button dialog-button"
+            :class="page === 'join' && replaces ? 'button-danger' : 'button-primary'"
+            :title="withKey(mainLabel, enter)"
+            @click="next"
+          >
+            {{ mainLabel }} <kbd v-if="enter">{{ enter }}</kbd>
+          </button>
         </div>
       </DialogContent>
     </DialogPortal>
@@ -203,7 +326,6 @@ watch(() => props.page, async (page) => {
 </template>
 
 <style scoped>
-
 .sd-head {
   display: flex;
   align-items: baseline;
@@ -314,7 +436,6 @@ watch(() => props.page, async (page) => {
   font-size: var(--text-note);
   color: var(--red);
 }
-
 
 .sd-toasts:has(.toast) {
   margin-bottom: 12px;

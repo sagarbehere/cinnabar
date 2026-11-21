@@ -42,7 +42,8 @@
   --shade: #1d1c1a;
   --toast: var(--shade);
   --toast-ink: #fbfaf7;
-  --toast-ring: color-mix(in srgb, var(--toast-ink) 30%, transparent); /* [UI-92] the track of Working…'s ring, on the toast's pill: its ink, faint (R-354: follows the ink) */
+  /* [UI-92] the track of Working…'s ring, on the toast's pill: its ink, faint (R-354: follows the ink) */
+  --toast-ring: color-mix(in srgb, var(--toast-ink) 30%, transparent);
   --scrim: color-mix(in srgb, var(--shade) 18%, transparent);
   --qr-dark: #000; /* [UI-80] a QR code is dark on light in both themes: readers need it */
   --qr-light: #fff;
@@ -57,14 +58,16 @@
    */
   --title-size: 17;
   --title-scale: calc(var(--title-size) / 15);
-  --icon-scale: calc(var(--title-size) / 17); /* [UI-94] the icons were drawn at the default title, 17px (`TEXT_SIZES.default`): unchanged there */
+  /* [UI-94] the icons were drawn at the default title, 17px (`TEXT_SIZES.default`): unchanged there */
+  --icon-scale: calc(var(--title-size) / 17);
   --row-h: round(38px * var(--title-scale), 1px);
   --row-pad: 12px; /* a task row's padding on either side, before its indent */
   --row-gap: 10px; /* the gap between a task row's cells: its chevron's, its checkbox's, its title */
   --row-gutter: 16px; /* a task row's chevron's cell */
   --row-box: 18px; /* a task row's checkbox's cell, the checkbox centred in it */
   --check-size: 18px; /* a task's checkbox */
-  --row-check: calc(var(--row-pad) + var(--row-gutter) + var(--row-gap) + (var(--row-box) - var(--check-size)) / 2); /* where a top-level row's checkbox starts (the drop line and a group's heading start there) */
+  /* where a top-level row's checkbox starts (the drop line and a group's heading start there) */
+  --row-check: calc(var(--row-pad) + var(--row-gutter) + var(--row-gap) + (var(--row-box) - var(--check-size)) / 2);
   --control-h: 36px; /* a plain button (R-157, Q78) */
   --control-h-small: 30px; /* a button in a dense row: the Trash's, Settings → Properties' */
   --control-h-dialog: 32px; /* a dialog's button, its key beside its label (R-220) */
@@ -73,13 +76,17 @@
   --sidebar-w: 248px; /* [UI-03] */
   --fab-size: 56px; /* [UI-25] the phone's floating +, the mock's */
   --fab-gap: 16px; /* [UI-25] its room from the screen's edges */
-  --fab-room: calc(var(--fab-size) + 2 * var(--fab-gap)); /* [UI-25] [UI-88] the room the + takes above the bottom: the list's end and a toast keep clear of it */
+  /* [UI-25] [UI-88] the room the + takes above the bottom: the list's end and a toast keep clear of it */
+  --fab-room: calc(var(--fab-size) + 2 * var(--fab-gap));
   --toast-gap: 32px; /* [UI-88] a toast's room above the bottom (the phone's: above the +) */
   --toast-side: 16px; /* B-97: a toast's least room beside it, before its words wrap */
   --hit-min: 44px; /* [UI-32] the least a finger presses, on the phone and wherever the main pointer is a finger: a control's press area, if not its drawing */
-  --bar-chevron: round(var(--text-heading) * 1.6, 1px); /* [UI-84] the phone bar's back chevron: its stroke as tall as the bar's capitals (L2) */
-  --row-h-phone: max(round(46px * var(--title-scale), 1px), var(--hit-min)); /* [UI-24] a row on the phone; [UI-32] never under a finger's press (R-259) */
-  --indent-phone: round(16px * var(--title-scale), 1px); /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */
+  /* [UI-84] the phone bar's back chevron: its stroke as tall as the bar's capitals (L2) */
+  --bar-chevron: round(var(--text-heading) * 1.6, 1px);
+  /* [UI-24] a row on the phone; [UI-32] never under a finger's press (R-259) */
+  --row-h-phone: max(round(46px * var(--title-scale), 1px), var(--hit-min));
+  /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */
+  --indent-phone: round(16px * var(--title-scale), 1px);
 
   /* [UI-24] [UI-32] B-70, D79: a row's lead on the phone and under a finger, so its chevron's press area (--row-pad, the gutter, half the gap: 45px)
      and its checkbox's (half the gap, the cell, the gap: 45px) are each over --hit-min, neither over the other */
@@ -111,10 +118,13 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --keyboard-inset: 0px;
-  --shown-top-edge: calc(var(--shown-top) + var(--safe-top)); /* [UI-88] R-303: what is shown starts here, below the top inset (its haze) and how far iOS scrolled */
-  --shown-h: calc(100dvh - var(--shown-top-edge) - var(--keyboard-inset)); /* [UI-88] K1: the height of what is shown, above the keyboard: a sheet's, a dialog's, a placed popover's most */
+  /* [UI-88] R-303: what is shown starts here, below the top inset (its haze) and how far iOS scrolled */
+  --shown-top-edge: calc(var(--shown-top) + var(--safe-top));
+  /* [UI-88] K1: the height of what is shown, above the keyboard: a sheet's, a dialog's, a placed popover's most */
+  --shown-h: calc(100dvh - var(--shown-top-edge) - var(--keyboard-inset));
   --shown-top: 0px; /* [UI-88] how far iOS scrolled the visual viewport down to a field (`apps/app/src/keyboard.ts`): a sheet keeps below it (I2) */
-  --screen-bottom: max(var(--safe-bottom), var(--keyboard-inset)); /* [UI-88] what a fixed element at the bottom stands on: the keyboard while it is up, else the home indicator */
+  /* [UI-88] what a fixed element at the bottom stands on: the keyboard while it is up, else the home indicator */
+  --screen-bottom: max(var(--safe-bottom), var(--keyboard-inset));
   --settings-list-w: 262px; /* a Settings section's list, beside its panel ([UI-58], [PROP-19]) */
   --editor-side-w: 440px; /* the view editor's side column ([UI-21]); ViewEditor.vue's 1000px container query, below which it goes under the filter, is worked out from it (D88) */
 
@@ -149,13 +159,16 @@
   --text-field-phrase: var(--type-4); /* [UI-23] the recovery phrase's field, in the mono font */
   --entry-line: 1.35; /* [UI-68] B-111: the entry's line height, its wrapped lines and its mirror's alike */
   --entry-max-lines: 4; /* [UI-68] B-111: the entry grows to this many lines, then scrolls */
-  --entry-pad-y: max(2px, calc((var(--press-min) - var(--entry-line) * 1em) / 2)); /* [UI-68] B-111: one line centred in a finger's press (em: the field's own text size) */
-  --entry-max-h: calc(var(--entry-max-lines) * var(--entry-line) * 1em + 2 * var(--entry-pad-y)); /* [UI-68] B-111: four lines and the padding */
+  /* [UI-68] B-111: one line centred in a finger's press (em: the field's own text size) */
+  --entry-pad-y: max(2px, calc((var(--press-min) - var(--entry-line) * 1em) / 2));
+  /* [UI-68] B-111: four lines and the padding */
+  --entry-max-h: calc(var(--entry-max-lines) * var(--entry-line) * 1em + 2 * var(--entry-pad-y));
   --text-menu: var(--type-4); /* a right-click menu's items */
   --text-ui: var(--type-5); /* controls, the sidebar's links, toasts (a field: --text-field-ui) */
   --text-body: var(--type-6); /* the page's text: task titles, list items (a field: --text-field) */
   --text-heading: var(--type-7); /* a group's heading in the task list */
-  --text-bar-title: var(--type-8); /* [UI-24] ADR 193: a view's name in the phone's bar (24px at the default text size) */
+  /* [UI-24] ADR 193: a view's name in the phone's bar (24px at the default text size) */
+  --text-bar-title: var(--type-8);
   --text-pane-title: var(--type-9); /* a side pane's title ([UI-05] 26px) */
   --text-panel-title: var(--type-10); /* a Settings panel's title, the view editor's name */
   --text-screen-title: var(--type-12); /* a screen's title ([UI-04] 38px; 36px on the phone, [UI-24]) */
@@ -314,6 +327,7 @@
   --shade: #000;
   --toast: #3a3833; /* lifted off the page, still dark */
   --toast-ink: #ece9e3;
-  --toast-ring: color-mix(in srgb, var(--toast-ink) 30%, transparent); /* declared again: a frame marked dark below the root (a story's) resolves it from its own ink */
+  /* declared again: a frame marked dark below the root (a story's) resolves it from its own ink */
+  --toast-ring: color-mix(in srgb, var(--toast-ink) 30%, transparent);
   --scrim: color-mix(in srgb, var(--shade) 50%, transparent);
 }

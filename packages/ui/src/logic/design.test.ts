@@ -16,10 +16,12 @@ import { isTestFile, readSources, REPO_ROOT } from '../../../../scripts/lib/path
  * ui's and the app's modules and components, stories and test helpers included (no colour or timing outside the tokens
  * and timing.ts anywhere), test files aside (D11: the path classes' one owner).
  */
-const productSources = () => readSources(REPO_ROOT, ['packages/ui/src/**/*.{ts,vue}', 'apps/app/src/**/*.{ts,vue}']).filter((f) => !isTestFile(f.path));
+const productSources = () =>
+  readSources(REPO_ROOT, ['packages/ui/src/**/*.{ts,vue}', 'apps/app/src/**/*.{ts,vue}']).filter(
+    (f) => !isTestFile(f.path),
+  );
 
 const tokens = readThemes(readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8'));
-
 
 /** The raw colours in a file's text, its `<style>` blocks left out of a `.vue` file (stylelint checks those, R-123). */
 function rawColours(text: string, file: string): string[] {
@@ -37,30 +39,51 @@ describe('design tokens', () => {
           if ((fg === 'acc' || fg === 'red') && (bg === 'chip' || bg === 'nav-sel')) continue; // never combined in the design
           // Muted text on the selected sidebar item is 4.36:1 in light mode, so that item's count uses ink (ui.md → Deviations).
           if (fg === 'mute' && bg === 'nav-sel') continue;
-          expect(contrastRatio(tokens[theme][fg]!, tokens[theme][bg]!), `${theme}: ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+          expect(
+            contrastRatio(tokens[theme][fg]!, tokens[theme][bg]!),
+            `${theme}: ${fg} on ${bg}`,
+          ).toBeGreaterThanOrEqual(4.5);
         }
       }
-      expect(contrastRatio(tokens[theme].acc!, tokens[theme]['acc-soft']!), `${theme}: acc on acc-soft`).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(tokens[theme].acc!, tokens[theme]['acc-soft']!),
+        `${theme}: acc on acc-soft`,
+      ).toBeGreaterThanOrEqual(4.5);
     }
   });
 
   it('[UI-02] [UI-72] a toast’s pill, a backdrop and the drag’s shadows are dark in both themes, and text on the pill is its own ink; never the text colour or the page’s, which turn over in the dark theme', () => {
     for (const theme of ['light', 'dark'] as const) {
       const t = tokens[theme];
-      const value = (name: string) => { const v = token(t, name); return /^var\(--([\w-]+)\)$/.exec(v)?.[1] ? token(t, /^var\(--([\w-]+)\)$/.exec(v)![1]!) : v; };
-      expect(contrastRatio(value('toast-ink'), value('toast')), `${theme}: toast-ink on toast`).toBeGreaterThanOrEqual(4.5);
+      const value = (name: string) => {
+        const v = token(t, name);
+        return /^var\(--([\w-]+)\)$/.exec(v)?.[1] ? token(t, /^var\(--([\w-]+)\)$/.exec(v)![1]!) : v;
+      };
+      expect(contrastRatio(value('toast-ink'), value('toast')), `${theme}: toast-ink on toast`).toBeGreaterThanOrEqual(
+        4.5,
+      );
       expect(luminance(value('toast')), `${theme}: the pill is a dark surface`).toBeLessThan(0.05);
       expect(luminance(value('shade')), `${theme}: backdrops and shadows are dark`).toBeLessThan(0.05);
     }
-    const css = readSources(REPO_ROOT, ['packages/ui/**/*.{vue,css}', 'apps/app/src/**/*.{vue,css}']).filter((f) => !isTestFile(f.path));
+    const css = readSources(REPO_ROOT, ['packages/ui/**/*.{vue,css}', 'apps/app/src/**/*.{vue,css}']).filter(
+      (f) => !isTestFile(f.path),
+    );
     // the text colour as a surface, a backdrop or a shadow: light in the dark theme
-    const inked = css.flatMap((f) => [...f.content.matchAll(/(?:background(?:-color)?|box-shadow|--shadow-[\w-]+):[^;]*var\(--ink\)[^;]*;/g)].map((m) => `${f.path}: ${m[0]}`));
+    const inked = css.flatMap((f) =>
+      [...f.content.matchAll(/(?:background(?:-color)?|box-shadow|--shadow-[\w-]+):[^;]*var\(--ink\)[^;]*;/g)].map(
+        (m) => `${f.path}: ${m[0]}`,
+      ),
+    );
     expect(inked).toEqual([]);
     // text on the pill, in its rule or a rule under it: the pill's ink, never a page colour (review F1 of 14f8f065)
     const onPill = css.flatMap((f) => {
-      const rules = [...f.content.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ selector: m[1]!.trim(), body: m[2]! }));
+      const rules = [...f.content.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({
+        selector: m[1]!.trim(),
+        body: m[2]!,
+      }));
       const pills = rules.filter((r) => /background:\s*var\(--toast\)/.test(r.body)).map((r) => r.selector);
-      return rules.filter((r) => pills.some((p) => r.selector === p || r.selector.startsWith(`${p} `)))
+      return rules
+        .filter((r) => pills.some((p) => r.selector === p || r.selector.startsWith(`${p} `)))
         .flatMap((r) => [...r.body.matchAll(/(?:^|[;\s])color:\s*([^;]+);/g)].map((m) => m[1]!.trim()))
         .filter((c) => !c.includes('var(--toast-ink)') && c !== 'inherit')
         .map((c) => `${f.path}: ${c}`);
@@ -69,17 +92,31 @@ describe('design tokens', () => {
   });
 
   it('[CMD-28] [UI-72] the layers stack in the order keys go: a modal above a toast, above a popover (ADR 132, Q56)', () => {
-    const order = ['popover', 'toast', 'overlay', 'dialog', 'banner', 'drag', 'drag-callout'].map((l) => Number(tokens.light[`layer-${l}`]));
-    expect(order.every((z, i) => Number.isInteger(z) && (i === 0 || z > (order[i - 1] as number))), order.join(' < ')).toBe(true);
+    const order = ['popover', 'toast', 'overlay', 'dialog', 'banner', 'drag', 'drag-callout'].map((l) =>
+      Number(tokens.light[`layer-${l}`]),
+    );
+    expect(
+      order.every((z, i) => Number.isInteger(z) && (i === 0 || z > (order[i - 1] as number))),
+      order.join(' < '),
+    ).toBe(true);
     // Each part is on its layer (review F1 of 8304346): the toast, and both modals' backdrop and surface.
-    const layersOf = (file: string) => [...readFileSync(new URL(`../components/${file}`, import.meta.url), 'utf8').matchAll(/z-index:\s*var\(--layer-([a-z-]+)\)/g)].map((m) => m[1]);
+    const layersOf = (file: string) =>
+      [
+        ...readFileSync(new URL(`../components/${file}`, import.meta.url), 'utf8').matchAll(
+          /z-index:\s*var\(--layer-([a-z-]+)\)/g,
+        ),
+      ].map((m) => m[1]);
     expect(layersOf('Toast.vue')).toEqual(['toast']);
     const css = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
-    const layerOfClass = (name: string) => new RegExp(`^\\.${name} \\{[^}]*z-index:\\s*var\\(--layer-([a-z-]+)\\)`, 'm').exec(css)?.[1];
+    const layerOfClass = (name: string) =>
+      new RegExp(`^\\.${name} \\{[^}]*z-index:\\s*var\\(--layer-([a-z-]+)\\)`, 'm').exec(css)?.[1];
     expect([layerOfClass('modal-overlay'), layerOfClass('modal-dialog')]).toEqual(['overlay', 'dialog']);
     for (const file of ['ConfirmDialog.vue', 'PickerDialog.vue']) {
       const text = readFileSync(new URL(`../components/${file}`, import.meta.url), 'utf8');
-      expect([text.includes('class="modal-overlay"'), /class="[^"]*\bmodal-dialog\b/.test(text), layersOf(file)], file).toEqual([true, true, []]);
+      expect(
+        [text.includes('class="modal-overlay"'), /class="[^"]*\bmodal-dialog\b/.test(text), layersOf(file)],
+        file,
+      ).toEqual([true, true, []]);
     }
   });
 
@@ -101,24 +138,37 @@ describe('design tokens', () => {
     const rules = (css: string) =>
       [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
         selector: (m[1] as string).trim(),
-        decls: new Set((m[2] as string).split(';').map((d) => d.trim().replace(/\s+/g, ' ')).filter(Boolean)),
+        decls: new Set(
+          (m[2] as string)
+            .split(';')
+            .map((d) => d.trim().replace(/\s+/g, ' '))
+            .filter(Boolean),
+        ),
       }));
     const copies = (shared: string, component: string) => {
       const looks = rules(shared).filter((r) => r.decls.size >= 3);
-      return rules(component).flatMap((r) => looks.filter((l) => [...l.decls].every((d) => r.decls.has(d))).map((l) => `${r.selector} repeats ${l.selector}`));
+      return rules(component).flatMap((r) =>
+        looks
+          .filter((l) => [...l.decls].every((d) => r.decls.has(d)))
+          .map((l) => `${r.selector} repeats ${l.selector}`),
+      );
     };
     // The guard itself: a copy is caught, a rule with only some of the look is not.
     const sample = '.look { color: red; font-weight: 600; letter-spacing: 1px; }';
-    expect(copies(sample, '.mine { margin: 0; color: red; font-weight: 600; letter-spacing: 1px; }')).toEqual(['.mine repeats .look']);
+    expect(copies(sample, '.mine { margin: 0; color: red; font-weight: 600; letter-spacing: 1px; }')).toEqual([
+      '.mine repeats .look',
+    ]);
     expect(copies(sample, '.mine { color: red; font-weight: 600; }')).toEqual([]);
 
     const app = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
     const dir = new URL('../components/', import.meta.url);
-    const found = readdirSync(dir).filter((f) => f.endsWith('.vue')).flatMap((f) => {
-      const text = readFileSync(new URL(f, dir), 'utf8');
-      const style = [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
-      return copies(app, style).map((c) => `${f}: ${c}`);
-    });
+    const found = readdirSync(dir)
+      .filter((f) => f.endsWith('.vue'))
+      .flatMap((f) => {
+        const text = readFileSync(new URL(f, dir), 'utf8');
+        const style = [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+        return copies(app, style).map((c) => `${f}: ${c}`);
+      });
     expect(found).toEqual([]);
   });
 
@@ -137,7 +187,11 @@ describe('design tokens', () => {
     const dir = new URL('../components', import.meta.url).pathname;
     const widths = readdirSync(dir)
       .filter((name) => name.endsWith('.vue'))
-      .flatMap((name) => [...readFileSync(join(dir, name), 'utf8').matchAll(/@container list \(width < (\d+)px\)/g)].map((m) => `${name}: ${m[1]}`));
+      .flatMap((name) =>
+        [...readFileSync(join(dir, name), 'utf8').matchAll(/@container list \(width < (\d+)px\)/g)].map(
+          (m) => `${name}: ${m[1]}`,
+        ),
+      );
     expect(widths.length, 'TaskList and TaskRow both narrow').toBeGreaterThanOrEqual(2);
     expect(widths.filter((w) => !w.endsWith(': 560'))).toEqual([]);
   });
@@ -155,23 +209,41 @@ describe('design tokens', () => {
     // A container query can't read a CSS variable, so each rule writes the width; every rule on one container must agree.
     // Read from every component, not a list: DropRulesEditor's 560px on the editor slipped past a list of two files (R-352).
     const queries = readSources(REPO_ROOT, ['packages/ui/src/components/**/*.vue']).flatMap((f) =>
-      [...f.content.matchAll(/@container ([a-z-]+) \(width < (\d+)px\)/g)].map((m) => ({ name: m[1]!, width: m[2]!, file: f.path })));
+      [...f.content.matchAll(/@container ([a-z-]+) \(width < (\d+)px\)/g)].map((m) => ({
+        name: m[1]!,
+        width: m[2]!,
+        file: f.path,
+      })),
+    );
     // One file may narrow a container in steps (the view editor's 1000px and 600px); several files narrowing one container must agree.
-    const byName = [...groupBy(queries, (q) => q.name)].map(([name, qs]) => ({ name, widths: new Set(qs.map((q) => q.width)), files: new Set(qs.map((q) => q.file)) }));
-    expect(byName.filter((n) => n.files.size > 1 && n.widths.size > 1).map((n) => `${n.name}: ${[...n.widths].join(', ')}`)).toEqual([]);
+    const byName = [...groupBy(queries, (q) => q.name)].map(([name, qs]) => ({
+      name,
+      widths: new Set(qs.map((q) => q.width)),
+      files: new Set(qs.map((q) => q.file)),
+    }));
+    expect(
+      byName.filter((n) => n.files.size > 1 && n.widths.size > 1).map((n) => `${n.name}: ${[...n.widths].join(', ')}`),
+    ).toEqual([]);
     expect([...(byName.find((n) => n.name === 'editor-main')?.widths ?? [])]).toEqual(['720']);
-    expect(queries.filter((q) => q.name === 'editor-main').length, 'ViewEditor, ViewLayout and DropRulesEditor narrow on it').toBeGreaterThanOrEqual(3);
+    expect(
+      queries.filter((q) => q.name === 'editor-main').length,
+      'ViewEditor, ViewLayout and DropRulesEditor narrow on it',
+    ).toBeGreaterThanOrEqual(3);
   });
 
   it('[UI-88] what is shown is one reading: the sheet, the iPad’s dialog and `.shown-area` read its two tokens, and only the token adds the two tops (R-303)', () => {
     const app = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
     expect(tokens.light['shown-top-edge']).toBe('calc(var(--shown-top) + var(--safe-top))');
     expect(tokens.light['shown-h']).toContain('var(--shown-top-edge)');
-    const rule = (selector: string) => new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(app)?.[1] ?? '';
+    const rule = (selector: string) =>
+      new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(app)?.[1] ?? '';
     expect(rule("[data-arrangement='phone'] .modal-dialog")).toMatch(/max-height: calc\(var\(--shown-h\)/);
-    expect(rule("[data-arrangement='desktop'][data-keyboard] .modal-dialog")).toMatch(/top: calc\(var\(--shown-top-edge\)[^;]*;\s*max-height: calc\(var\(--shown-h\)/);
+    expect(rule("[data-arrangement='desktop'][data-keyboard] .modal-dialog")).toMatch(
+      /top: calc\(var\(--shown-top-edge\)[^;]*;\s*max-height: calc\(var\(--shown-h\)/,
+    );
     expect(rule('.shown-area')).toMatch(/top: var\(--shown-top-edge\);[^}]*height: var\(--shown-h\);/); // the sheet's base too (review F2 of f418c92)
-    const readers = readSources(REPO_ROOT, ['packages/ui/**/*.{ts,vue,css}', 'apps/app/src/**/*.{ts,vue,css}']).filter((f) => !isTestFile(f.path))
+    const readers = readSources(REPO_ROOT, ['packages/ui/**/*.{ts,vue,css}', 'apps/app/src/**/*.{ts,vue,css}'])
+      .filter((f) => !isTestFile(f.path))
       .flatMap((f) => [...f.content.matchAll(/var\(--shown-top\)/g)].map(() => f.path));
     expect(readers).toEqual(['packages/ui/tokens.css']); // `--shown-top-edge`'s alone
   });
@@ -197,30 +269,57 @@ describe('design tokens', () => {
 
   it('[UI-01] the scan finds a raw colour in a module or a template, and leaves style blocks to stylelint (R-123)', () => {
     expect(rawColours("export const ACCENT = '#ff6600';", 'x.ts')).toEqual(['#ff6600']);
-    expect(rawColours('<template><span :style="{ color: \'rgba(0, 0, 0, 0.5)\' }" /></template>\n<style scoped>\n.a { color: #fff; }\n</style>', 'x.vue')).toEqual(['rgba(']);
+    expect(
+      rawColours(
+        '<template><span :style="{ color: \'rgba(0, 0, 0, 0.5)\' }" /></template>\n<style scoped>\n.a { color: #fff; }\n</style>',
+        'x.vue',
+      ),
+    ).toEqual(['rgba(']);
     expect(rawColours('<template><a href="#top" /></template>', 'x.vue')).toEqual([]);
   });
 
   it('[UI-01] [UI-32] every size and radius role is a step of the scale (a field’s on the phone with its floor), and the type steps are whole pixels, ascending (ADR 111)', () => {
-    const declared = [...readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8').matchAll(/^\s*--([a-z0-9-]+):\s*([^;]+);/gm)].map((m) => [m[1]!, m[2]!.trim()] as const);
+    const declared = [
+      ...readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8').matchAll(
+        /^\s*--([a-z0-9-]+):\s*([^;]+);/gm,
+      ),
+    ].map((m) => [m[1]!, m[2]!.trim()] as const);
     const roles = (prefix: string) => declared.filter(([name]) => name.startsWith(prefix));
     expect(roles('text-').length).toBeGreaterThan(0);
     // [UI-32] the one other form: a step with the phone's floor, `max(<step>, var(--field-text-min))`, on a field's role only (R-260)
     const floored = /^max\(var\(--type-\d+\), var\(--field-text-min\)\)$/;
-    expect(roles('text-').filter(([name, value]) => !/^var\(--type-\d+\)$/.test(value) && !(name.startsWith('text-field') && floored.test(value)))).toEqual([]);
+    expect(
+      roles('text-').filter(
+        ([name, value]) =>
+          !/^var\(--type-\d+\)$/.test(value) && !(name.startsWith('text-field') && floored.test(value)),
+      ),
+    ).toEqual([]);
     expect(roles('radius-').length).toBeGreaterThan(0);
     expect(roles('radius-').filter(([, value]) => !/^var\(--round-(\d+|pill)\)$/.test(value))).toEqual([]);
-    const steps = roles('type-').sort(([a], [b]) => Number(a.slice(5)) - Number(b.slice(5))).map(([, value]) => value);
+    const steps = roles('type-')
+      .sort(([a], [b]) => Number(a.slice(5)) - Number(b.slice(5)))
+      .map(([, value]) => value);
     // [UI-94] ADR 184: each a whole pixel size scaled by the text size, rounded to whole pixels
     const scaled = /^round\((\d+)px \* var\(--title-scale\), 1px\)$/;
-    expect(steps.every((value) => scaled.test(value)), steps.join(' ')).toBe(true);
+    expect(
+      steps.every((value) => scaled.test(value)),
+      steps.join(' '),
+    ).toBe(true);
     const px = steps.map((value) => Number(scaled.exec(value)?.[1]));
     expect(px).toEqual([...px].sort((a, b) => a - b));
   });
 
   it('[UI-94] the text size the stories draw at is core’s default, and the scale is drawn from a title’s 15px (ADR 184, D69)', () => {
-    expect([tokens.light['title-size'], tokens.light['title-scale'], tokens.light['type-6'], tokens.light['text-body']]).toEqual([
-      String(TEXT_SIZES.default), 'calc(var(--title-size) / 15)', 'round(15px * var(--title-scale), 1px)', 'var(--type-6)',
+    expect([
+      tokens.light['title-size'],
+      tokens.light['title-scale'],
+      tokens.light['type-6'],
+      tokens.light['text-body'],
+    ]).toEqual([
+      String(TEXT_SIZES.default),
+      'calc(var(--title-size) / 15)',
+      'round(15px * var(--title-scale), 1px)',
+      'var(--type-6)',
     ]);
     // the icons were drawn at the default title: they scale from it, so they look as drawn until the size is changed
     expect(tokens.light['icon-scale']).toBe(`calc(var(--title-size) / ${TEXT_SIZES.default})`);
@@ -235,7 +334,11 @@ describe('theme', () => {
     let dark = false;
     const listeners: (() => void)[] = [];
     const applied: string[] = [];
-    const host: ThemeHost = { setTheme: (t) => applied.push(t), systemDark: () => dark, onSystemChange: (l) => (listeners.push(l), () => {}) };
+    const host: ThemeHost = {
+      setTheme: (t) => applied.push(t),
+      systemDark: () => dark,
+      onSystemChange: (l) => (listeners.push(l), () => {}),
+    };
     const local = createMemoryLocalState();
     const theme = await startTheme(host, local);
     dark = true;
@@ -249,7 +352,11 @@ describe('theme', () => {
   });
 
   it('[UI-22] its preference is the one copy, and what reads it follows a change (R-11)', async () => {
-    const host: ThemeHost = { setTheme: () => undefined, systemDark: () => false, onSystemChange: () => () => undefined };
+    const host: ThemeHost = {
+      setTheme: () => undefined,
+      systemDark: () => false,
+      onSystemChange: () => () => undefined,
+    };
     const theme = await startTheme(host, createMemoryLocalState());
     const shown = computed(() => theme.value); // what Settings shows
     expect(shown.value).toBe('system');
@@ -259,7 +366,11 @@ describe('theme', () => {
 
   it('[UI-02] [DATA-13] follows a preference another window of the device kept, without writing it again (ADR 167)', async () => {
     const applied: string[] = [];
-    const host: ThemeHost = { setTheme: (t) => applied.push(t), systemDark: () => false, onSystemChange: () => () => undefined };
+    const host: ThemeHost = {
+      setTheme: (t) => applied.push(t),
+      systemDark: () => false,
+      onSystemChange: () => () => undefined,
+    };
     const local = createMemoryLocalState();
     const [one, other] = [await startTheme(host, local), await startTheme(host, local)];
     let writes = 0;
@@ -279,7 +390,11 @@ describe('text size', () => {
     await size.set(21);
     expect([shown.value, await local.get(TEXT_SIZE.key)]).toEqual([21, 21]);
     await size.set(null);
-    expect([shown.value, await readLocal(local, TEXT_SIZE), applied]).toEqual([TEXT_SIZES.default, undefined, [TEXT_SIZES.default, 21, TEXT_SIZES.default]]);
+    expect([shown.value, await readLocal(local, TEXT_SIZE), applied]).toEqual([
+      TEXT_SIZES.default,
+      undefined,
+      [TEXT_SIZES.default, 21, TEXT_SIZES.default],
+    ]);
   });
 
   it('[UI-94] a size kept is shown as every reader reads it, so this window and the others agree (R-269)', async () => {
@@ -289,7 +404,11 @@ describe('text size', () => {
     const [one, other] = [await startTextSize(host, local), await startTextSize(host, local)];
     await one.set(30);
     await other.follow();
-    expect([one.value, other.value, applied.slice(2)]).toEqual([TEXT_SIZES.max, TEXT_SIZES.max, [TEXT_SIZES.max, TEXT_SIZES.max]]);
+    expect([one.value, other.value, applied.slice(2)]).toEqual([
+      TEXT_SIZES.max,
+      TEXT_SIZES.max,
+      [TEXT_SIZES.max, TEXT_SIZES.max],
+    ]);
   });
 
   it('[UI-94] a size is chosen while one is kept, the default’s own size included, and Default forgets it (R-270, D73)', async () => {
@@ -301,14 +420,20 @@ describe('text size', () => {
     expect([chosen.value, size.value]).toEqual([true, TEXT_SIZES.default]);
     await size.set(null);
     expect([chosen.value, await readLocal(local, TEXT_SIZE)]).toEqual([false, undefined]);
-    const other = await startTextSize({ setTextSize: () => undefined }, createMemoryLocalState({ textSize: TEXT_SIZES.default }));
+    const other = await startTextSize(
+      { setTextSize: () => undefined },
+      createMemoryLocalState({ textSize: TEXT_SIZES.default }),
+    );
     expect(other.chosen).toBe(true);
   });
 
   it('[UI-94] a size that can’t be kept isn’t shown: the window keeps showing what is kept (R-263)', async () => {
     const applied: number[] = [];
     const local = createMemoryLocalState({ textSize: 20 });
-    const size = await startTextSize({ setTextSize: (px) => void applied.push(px) }, { ...local, set: () => Promise.reject(new Error('full')) });
+    const size = await startTextSize(
+      { setTextSize: (px) => void applied.push(px) },
+      { ...local, set: () => Promise.reject(new Error('full')) },
+    );
     await expect(size.set(22)).rejects.toThrow('full');
     expect([size.value, applied]).toEqual([20, [20]]);
   });

@@ -24,7 +24,11 @@ export interface GroupDrop {
  * The group a drop lands in, read against the view: its choice property and the group's option ('' is "No value"); none
  * when the view isn't grouped by one, or the group is an option the property no longer has (changed meanwhile).
  */
-export function groupDropOf(schema: Schema, view: { group_by: unknown } | undefined, group: string | undefined): GroupDrop | undefined {
+export function groupDropOf(
+  schema: Schema,
+  view: { group_by: unknown } | undefined,
+  group: string | undefined,
+): GroupDrop | undefined {
   if (!view || group === undefined) return undefined;
   const grouped = groupPropertyOf(view, schema.filter);
   if (!grouped) return undefined;
@@ -42,7 +46,12 @@ export function groupDropOf(schema: Schema, view: { group_by: unknown } | undefi
  * R-500: what a parent passes down is `tasks_v`'s rule (`inheritChain` over `chainUp`, [TREE-08]'s cut with it) on the
  * tree as the move leaves it, with the own values decided here, ancestors first.
  */
-export async function intoGroup(ctx: CoreContext, into: GroupDrop, ids: readonly string[], move: { block: readonly string[]; parent: string | null }): Promise<string[]> {
+export async function intoGroup(
+  ctx: CoreContext,
+  into: GroupDrop,
+  ids: readonly string[],
+  move: { block: readonly string[]; parent: string | null },
+): Promise<string[]> {
   const { key, inherited } = into.property;
   const rows = await queryTasks(ctx, into.schema, { ids });
   const moved = new Set(move.block);
@@ -50,10 +59,12 @@ export async function intoGroup(ctx: CoreContext, into: GroupDrop, ids: readonly
   const stored = new Map(rows.map((r) => [r.id, r]));
   if (inherited) for (const r of await storedAbove(ctx, into.schema, rows.map(parentOf), stored)) stored.set(r.id, r);
   // The tree after the move: a moved task's parent is the drop's; a task not read is past a cut ([TREE-08]), so its chain is none.
-  const parentAfter = (id: string) => (moved.has(id) ? move.parent : stored.has(id) ? (stored.get(id)?.parent_id ?? null) : undefined);
+  const parentAfter = (id: string) =>
+    moved.has(id) ? move.parent : stored.has(id) ? (stored.get(id)?.parent_id ?? null) : undefined;
   // Top level: no parent after the move; or, for a task the move leaves where it is, a stored chain of none, `tasks_v`'s own
   // answer to `ancestorsOf`'s rule (a parent that isn't live), which a row read here can't tell by itself (review F2 of e548a94).
-  const isTop = (id: string) => parentAfter(id) === null || (!moved.has(id) && stored.get(id)?.ancestor_ids?.length === 0);
+  const isTop = (id: string) =>
+    parentAfter(id) === null || (!moved.has(id) && stored.get(id)?.ancestor_ids?.length === 0);
   const ownAfter = new Map<string, unknown>(); // the own values the drop leaves, decided ancestors first (review F3 of fe2f84b)
   const ownOf = (id: string): unknown => (ownAfter.has(id) ? ownAfter.get(id) : ownOfStored(stored.get(id)));
   const ownOfStored = (r: DecodedTask | undefined) => (r === undefined ? null : ownValueOf(r, key));
@@ -76,7 +87,12 @@ export async function intoGroup(ctx: CoreContext, into: GroupDrop, ids: readonly
  * B-165: the tasks a drop's tasks will sit under, and all their stored ancestors, but those `known` already: two reads,
  * the parents', then their ancestors'.
  */
-async function storedAbove(ctx: CoreContext, schema: Schema, parents: readonly (string | null)[], known: ReadonlyMap<string, DecodedTask>): Promise<DecodedTask[]> {
+async function storedAbove(
+  ctx: CoreContext,
+  schema: Schema,
+  parents: readonly (string | null)[],
+  known: ReadonlyMap<string, DecodedTask>,
+): Promise<DecodedTask[]> {
   const ids = [...new Set(parents.filter((p): p is string => p !== null && !known.has(p)))];
   const first = ids.length ? await queryTasks(ctx, schema, { ids }) : [];
   const read = new Set([...ids, ...known.keys()]);
@@ -109,7 +125,12 @@ export interface EntryGroupValue {
  * new task's plan (`plannedTask`), which applies it after the view's rules (`withGroupOption`); the summary line asks the
  * same plan (`previewNewTaskGroup`, R-501).
  */
-export function entryGroupOption(schema: Schema, view: View | undefined, group: string | undefined, typed: QuickValues['props'] | undefined): EntryGroupValue | undefined {
+export function entryGroupOption(
+  schema: Schema,
+  view: View | undefined,
+  group: string | undefined,
+  typed: QuickValues['props'] | undefined,
+): EntryGroupValue | undefined {
   const into = groupDropOf(schema, view, group);
   if (!into || into.value === null || typed?.[into.property.key] !== undefined) return undefined;
   return { key: into.property.key, option: into.value };
@@ -120,7 +141,11 @@ export function entryGroupOption(schema: Schema, view: View | undefined, group: 
  * 2026-11-21: the task lands in the group it was typed in); none of its own where it would inherit that option anyway
  * (`passed`, what its parent passes down, `passedDown`: an own value would stop it following its parent, amendment point 7).
  */
-export function withGroupOption(props: Record<string, unknown>, gv: EntryGroupValue | undefined, passed: Readonly<Record<string, unknown>>): Record<string, unknown> {
+export function withGroupOption(
+  props: Record<string, unknown>,
+  gv: EntryGroupValue | undefined,
+  passed: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
   if (!gv) return props;
   const { [gv.key]: _rule, ...rest } = props;
   return passed[gv.key] === gv.option ? rest : { ...rest, [gv.key]: gv.option };

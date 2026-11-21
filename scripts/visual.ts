@@ -22,5 +22,10 @@ if (process.env.CI || process.platform !== 'darwin') {
 // Always rebuild: a stale build would compare old stories and pass.
 execFileSync('npm', ['run', 'story:build', '-w', '@cinnabar/ui'], { cwd: REPO_ROOT, stdio: 'inherit' });
 const run = visualRun(process.argv, () => strictStories(REPO_ROOT)); // R-225: the repository's, whatever the working directory
-for (const [name, stories] of Object.entries(run.env)) console.log(`visual: compared strictly (${name}): ${stories || 'none, no component changed'}`);
-execFileSync('npx', ['playwright', 'test', '--config', 'playwright.visual.config.ts', ...run.args], { cwd: REPO_ROOT, stdio: 'inherit', env: { ...process.env, ...run.env } });
+for (const [name, stories] of Object.entries(run.env))
+  console.log(`visual: compared strictly (${name}): ${stories || 'none, no component changed'}`);
+execFileSync('npx', ['playwright', 'test', '--config', 'playwright.visual.config.ts', ...run.args], {
+  cwd: REPO_ROOT,
+  stdio: 'inherit',
+  env: { ...process.env, ...run.env },
+});

@@ -17,7 +17,9 @@ export async function createAppStore(o: AppOptions) {
   const sel = selectionSection(o, { f, list }, offersNow); // the panes' `offersNow`, below the commands
   const cmd = commandSection(o, { f, list, sel });
   /** [UI-103] R-425: whether the registry offers a command on what is selected now, as the palette and the menus ask it: the panes' Repeat row. */
-  function offersNow(id: CommandId): boolean { return cmd.commandsOn(cmd.now()).includes(id); }
+  function offersNow(id: CommandId): boolean {
+    return cmd.commandsOn(cmd.now()).includes(id);
+  }
   const below = { f, list, sel, cmd };
   const edit = entrySection(below);
   const menu = menuSection(o, { ...below, edit });

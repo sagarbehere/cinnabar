@@ -20,7 +20,9 @@ async function sundayWeekPicker(page: Page) {
 }
 
 test.describe('date picker calendar', () => {
-  test('[UI-47] [CMD-14] a typed date shows in the calendar; Tab, arrows and Enter pick a day', async ({ keyboardOnly: page }) => {
+  test('[UI-47] [CMD-14] a typed date shows in the calendar; Tab, arrows and Enter pick a day', async ({
+    keyboardOnly: page,
+  }) => {
     await page.keyboard.press('ArrowDown'); // the first task in Today (fixture date Sun 27 Sep 2026)
     await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
     const title = String(await activeTitle(page));
@@ -66,7 +68,9 @@ test.describe('date picker calendar', () => {
     await expect(taskPane(page)).toContainText('Wed 11 Nov');
   });
 
-  test('[CMD-21] [UI-98] a time typed with the date is kept: the choice shows it, the task holds it, its chip and pane show it', async ({ keyboardOnly: page }) => {
+  test('[CMD-21] [UI-98] a time typed with the date is kept: the choice shows it, the task holds it, its chip and pane show it', async ({
+    keyboardOnly: page,
+  }) => {
     await page.keyboard.press('ArrowDown');
     await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
     const title = String(await activeTitle(page));
@@ -83,7 +87,9 @@ test.describe('date picker calendar', () => {
     await expect(taskPane(page)).toContainText('Fri 2 Oct 17:00'); // and its pane
   });
 
-  test('[CMD-57] [UI-47] the time box by keyboard: the line’s date and time, a bare hour alone, the time shown when it opens again, a pick held while it isn’t a time, and No time', async ({ keyboardOnly: page }) => {
+  test('[CMD-57] [UI-47] the time box by keyboard: the line’s date and time, a bare hour alone, the time shown when it opens again, a pick held while it isn’t a time, and No time', async ({
+    keyboardOnly: page,
+  }) => {
     await page.keyboard.press('ArrowDown');
     await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
     const title = String(await activeTitle(page));
@@ -136,7 +142,9 @@ test.describe('date picker calendar', () => {
     expect((await storedTask(page, title))?.times.due).toBeNull();
   });
 
-  test('@phone [CMD-57] the time box in the phone’s sheet: tapped, a time typed and return set it, the date kept', async ({ app: page }) => {
+  test('@phone [CMD-57] the time box in the phone’s sheet: tapped, a time typed and return set it, the date kept', async ({
+    app: page,
+  }) => {
     await page.keyboard.press('Meta+3'); // Upcoming
     await row(page, 'Service the water purifier').tap(); // do date Wed 30 Sep
     await page.keyboard.press('d');
@@ -169,7 +177,9 @@ test.describe('date picker calendar', () => {
     await expect(page.getByRole('dialog').locator('.dp-weekday').first()).toHaveText('Sun');
   });
 
-  test('[UI-47] [DATA-27] a week start changed on another device moves the open calendar’s first day (R-11)', async ({ app: page }) => {
+  test('[UI-47] [DATA-27] a week start changed on another device moves the open calendar’s first day (R-11)', async ({
+    app: page,
+  }) => {
     await sundayWeekPicker(page); // the week start writes the setting's row
     const first = page.getByRole('dialog').locator('.dp-weekday').first();
     await expect(first).toHaveText('Sun');
@@ -177,9 +187,14 @@ test.describe('date picker calendar', () => {
     await expect(first).toHaveText('Sat');
   });
 
-  test('[UI-47] [CMD-21] Next week is the first day of next week by the week start (ADR 072)', async ({ app: page }) => {
+  test('[UI-47] [CMD-21] Next week is the first day of next week by the week start (ADR 072)', async ({
+    app: page,
+  }) => {
     await sundayWeekPicker(page); // fixture date Sun 27 Sep 2026: next week starts Sun 4 Oct, not Mon 28 Sep
-    await page.getByRole('dialog').getByRole('option', { name: /^Next week/ }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('option', { name: /^Next week/ })
+      .click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.keyboard.press('Space');
     await expect(taskPane(page)).toContainText('Sun 4 Oct');

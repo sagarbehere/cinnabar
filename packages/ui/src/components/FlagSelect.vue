@@ -11,7 +11,8 @@ const text = computed(() => paneText(props.field));
 
 const CHOICES = { yes: true, no: false, inherit: null } as const;
 type Choice = keyof typeof CHOICES;
-const current = (): Choice | 'mixed' => (props.mixed ? 'mixed' : props.own === null ? 'inherit' : props.own ? 'yes' : 'no');
+const current = (): Choice | 'mixed' =>
+  props.mixed ? 'mixed' : props.own === null ? 'inherit' : props.own ? 'yes' : 'no';
 /** The menu's own choice, read back through its choices (no cast of the value itself). */
 function onChange(e: Event) {
   const value = (e.target as HTMLSelectElement).value;

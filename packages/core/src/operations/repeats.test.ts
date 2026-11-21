@@ -17,20 +17,30 @@ beforeEach(async () => {
   await seedNewAccount(t.ctx);
 });
 
-async function series(rule = 'FREQ=DAILY', o: { do_date?: string; from?: string; done?: number; parentId?: string } = {}): Promise<string> {
-  const id = await t.task({ title: 'Water plants', do_date: o.do_date ?? FIXTURE_TODAY, ...(o.parentId ? { parentId: o.parentId } : {}) });
+async function series(
+  rule = 'FREQ=DAILY',
+  o: { do_date?: string; from?: string; done?: number; parentId?: string } = {},
+): Promise<string> {
+  const id = await t.task({
+    title: 'Water plants',
+    do_date: o.do_date ?? FIXTURE_TODAY,
+    ...(o.parentId ? { parentId: o.parentId } : {}),
+  });
   await repeatStored(t, id, rule, o);
   return id;
 }
 const stored = async (id: string): Promise<Row | undefined> => (await storedRows(t, 'task', { id }))[0];
 const copies = async () => (await storedRows(t, 'task')).filter((r) => r.repeat_of !== null);
-const skip = (...ids: string[]) => runOp(t, (tx, ctx, _s, input: { ids: string[] }) => skipOccurrence(tx, ctx, input), { ids });
+const skip = (...ids: string[]) =>
+  runOp(t, (tx, ctx, _s, input: { ids: string[] }) => skipOccurrence(tx, ctx, input), { ids });
 const complete = (...ids: string[]) => runOp(t, completeTasks, { ids, subtasks: 'only-this' });
 
 describe('skipping an occurrence', () => {
   it('[DATA-61] moves the task to its next occurrence, counted as skipped, with no copy', async () => {
     const id = await series('FREQ=DAILY', { do_date: '2026-09-25', done: 2 });
-    expect(await skip(id)).toEqual([{ id, title: 'Water plants', outcome: 'skipped', next: FIXTURE_TODAY, skipped: 1 }]); // the 26th passed over too
+    expect(await skip(id)).toEqual([
+      { id, title: 'Water plants', outcome: 'skipped', next: FIXTURE_TODAY, skipped: 1 },
+    ]); // the 26th passed over too
     expect(await stored(id)).toMatchObject({ status: 'open', do_date: FIXTURE_TODAY, repeat_done: 4 });
     expect(await copies()).toEqual([]);
   });
@@ -43,7 +53,12 @@ describe('skipping an occurrence', () => {
   it('[DATA-61] on the last occurrence it ends the series: the repeat removed, the task left as it is', async () => {
     const id = await series('FREQ=DAILY;COUNT=2', { done: 1 });
     expect(await skip(id)).toEqual([{ id, title: 'Water plants', outcome: 'ended' }]);
-    expect(await stored(id)).toMatchObject({ status: 'open', do_date: FIXTURE_TODAY, recurrence: null, repeat_done: null });
+    expect(await stored(id)).toMatchObject({
+      status: 'open',
+      do_date: FIXTURE_TODAY,
+      recurrence: null,
+      repeat_done: null,
+    });
   });
 
   it('[DATA-61] its subtasks are left as they are', async () => {
@@ -82,7 +97,9 @@ describe('removing a repeat', () => {
 
   it('[DATA-61] none of the tasks has a repeat: refused, naming the first, nothing written', async () => {
     const plain = await t.task({ title: 'Plain' });
-    await expect(inTx(t.ctx, async (tx) => void (await removeRepeat(tx, t.ctx, { ids: [plain] })))).rejects.toThrow('“Plain” has no repeat to remove.');
+    await expect(inTx(t.ctx, async (tx) => void (await removeRepeat(tx, t.ctx, { ids: [plain] })))).rejects.toThrow(
+      '“Plain” has no repeat to remove.',
+    );
   });
 });
 

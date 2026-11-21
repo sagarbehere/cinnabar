@@ -72,7 +72,11 @@ export const FIXTURE_DEVICE = 'mac-studio';
 export async function createFixtureProperties(ctx: CoreContext): Promise<void> {
   for (const p of FIXTURE_PROPERTIES) {
     const s = await loadSchema(ctx);
-    await inTx(ctx, async (tx) => void (await createProperty(tx, ctx, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) })));
+    await inTx(
+      ctx,
+      async (tx) =>
+        void (await createProperty(tx, ctx, s, { ...p, options: (p.options ?? []).map((label) => ({ label })) })),
+    );
   }
 }
 
@@ -93,7 +97,13 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
   let at = SEED_START;
   // arch-exception(clock-new-date): this is a Clock (the seed's settable one), so it is where instants are made; `at` is a fixed counter, never the wall time
   const clock = { ...zonedClock('UTC', () => new Date(at).toISOString()), today: () => FIXTURE_TODAY };
-  const base = createContext({ storage, device: FIXTURE_DEVICE, clock, ids: () => seedRowId(storage, dataset, n++), logger: { warn: () => {} } });
+  const base = createContext({
+    storage,
+    device: FIXTURE_DEVICE,
+    clock,
+    ids: () => seedRowId(storage, dataset, n++),
+    logger: { warn: () => {} },
+  });
   const byName = new Map<string, string>();
   const byId = new Map<string, string>();
   let schema: Schema | null = null;
@@ -116,9 +126,16 @@ export function createSeeder(storage: StorageAdapter, dataset: string): Seeder {
       const ctx: CoreContext = { ...base, device: t.by ?? FIXTURE_DEVICE };
       const s = schema ?? (schema = await loadSchema(base));
       const input: NewTask = {
-        title: t.title, parentId: t.parent ? idOf(t.parent) : null, do_date: t.do ?? null, due_date: t.due ?? null, ...(t.dueTime ? { due_time: t.dueTime } : {}), deadline: t.deadline ?? null,
-        tags: t.tags ?? [], props: Object.fromEntries(Object.entries(t.props ?? {}).map(([k, v]) => [k, seedValue(dataset, s, k, v)])),
-        ...(t.inbox ? { inbox: true } : {}), ...(t.someday ? { someday: true } : {}),
+        title: t.title,
+        parentId: t.parent ? idOf(t.parent) : null,
+        do_date: t.do ?? null,
+        due_date: t.due ?? null,
+        ...(t.dueTime ? { due_time: t.dueTime } : {}),
+        deadline: t.deadline ?? null,
+        tags: t.tags ?? [],
+        props: Object.fromEntries(Object.entries(t.props ?? {}).map(([k, v]) => [k, seedValue(dataset, s, k, v)])),
+        ...(t.inbox ? { inbox: true } : {}),
+        ...(t.someday ? { someday: true } : {}),
       };
       let id = '';
       await inTx(ctx, async (tx) => void (id = await createTaskTx(tx, ctx, s, input)));

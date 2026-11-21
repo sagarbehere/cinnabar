@@ -3,11 +3,21 @@
 // `--shown-top`, so a sheet is never taller than what is shown and its field stays in sight (the iPhone check's I2)
 // (`packages/ui/src/styles/app.css`); and, while it is up, marks the root (`data-keyboard`), so a dialog in the desktop's
 // arrangement (an iPad) moves to the top of what is shown (the iPad check's K1).
-import { followShown, keyboardInset, SHOWN_PADDING, shownPadding, shownTop, type Listened, type ShownPadding } from '@cinnabar/ui/logic';
+import {
+  followShown,
+  keyboardInset,
+  SHOWN_PADDING,
+  shownPadding,
+  shownTop,
+  type Listened,
+  type ShownPadding,
+} from '@cinnabar/ui/logic';
 import { provide, ref, watch, type Ref } from 'vue';
 
 type Viewport = Pick<VisualViewport, 'height' | 'offsetTop'> & Listened;
-type Root = Pick<HTMLElement, 'clientHeight' | 'clientWidth' | 'toggleAttribute'> & { style: Pick<CSSStyleDeclaration, 'setProperty'> };
+type Root = Pick<HTMLElement, 'clientHeight' | 'clientWidth' | 'toggleAttribute'> & {
+  style: Pick<CSSStyleDeclaration, 'setProperty'>;
+};
 
 /**
  * Keeps `--keyboard-inset` and `--shown-top` on `root` (the document element, whose height is the layout viewport's) as
@@ -31,7 +41,10 @@ export function followKeyboard(viewport: Viewport | null, root: Root, onShown: (
  * at each `measure`, which `followKeyboard` calls as what is shown moves; provided to the placed popovers (`SHOWN_PADDING`),
  * so it is called in the app's setup.
  */
-export function shownRoom(root: Pick<HTMLElement, 'clientHeight'>): { area: Ref<HTMLElement | undefined>; measure: () => void } {
+export function shownRoom(root: Pick<HTMLElement, 'clientHeight'>): {
+  area: Ref<HTMLElement | undefined>;
+  measure: () => void;
+} {
   const area = ref<HTMLElement>();
   const padding = ref<ShownPadding>({ top: 0, bottom: 0 });
   const measure = () => void (area.value && (padding.value = shownPadding(area.value, root)));

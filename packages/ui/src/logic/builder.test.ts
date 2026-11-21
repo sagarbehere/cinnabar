@@ -35,7 +35,9 @@ describe('view editor builder', () => {
       { kind: 'condition', field: 'do_date', op: 'within', value: 'this_week' },
       { kind: 'condition', field: 'status', op: 'eq', value: 'open' },
       {
-        kind: 'group', mode: 'any', items: [
+        kind: 'group',
+        mode: 'any',
+        items: [
           { kind: 'condition', field: 'tags', op: 'contains', value: 'work' },
           { kind: 'condition', field: 'tags', op: 'contains', value: 'vps' },
           { kind: 'condition', field: 'priority', op: 'gte', value: 'P2' },
@@ -49,19 +51,54 @@ describe('view editor builder', () => {
   });
 
   it('[UI-20] reads typed values through filter (ADR 119): no quoting to type, a comma only between list items', () => {
-    const read = (c: Omit<BuilderCondition, 'kind'>) => fromBuilder({ mode: 'all', items: [{ kind: 'condition', ...c }] }, ctx);
-    expect(read({ field: 'tags', op: 'has_any', value: '#work, deep work' })).toEqual({ ok: true, filter: { field: 'tags', op: 'has_any', value: ['work', 'deep work'] } });
-    expect(read({ field: 'do_date', op: 'within', value: 'next 7d' })).toEqual({ ok: true, filter: { field: 'do_date', op: 'within', value: { rel: { nextDays: 7 } } } });
-    expect(read({ field: 'do_date', op: 'eq', value: 'today+3d' })).toEqual({ ok: true, filter: { field: 'do_date', op: 'eq', value: { rel: { offsetDays: 3 } } } });
-    expect(read({ field: 'do_date', op: 'is_empty', value: '' })).toEqual({ ok: true, filter: { field: 'do_date', op: 'is_empty' } });
-    expect(read({ field: 'estimate', op: 'lt', value: '1h 30m' })).toEqual({ ok: true, filter: { field: 'estimate', op: 'lt', value: 90 } });
-    expect(read({ field: 'priority', op: 'in', value: 'P1, P2' })).toEqual({ ok: true, filter: { field: 'priority', op: 'in', value: ['o-p1', 'o-p2'] } });
+    const read = (c: Omit<BuilderCondition, 'kind'>) =>
+      fromBuilder({ mode: 'all', items: [{ kind: 'condition', ...c }] }, ctx);
+    expect(read({ field: 'tags', op: 'has_any', value: '#work, deep work' })).toEqual({
+      ok: true,
+      filter: { field: 'tags', op: 'has_any', value: ['work', 'deep work'] },
+    });
+    expect(read({ field: 'do_date', op: 'within', value: 'next 7d' })).toEqual({
+      ok: true,
+      filter: { field: 'do_date', op: 'within', value: { rel: { nextDays: 7 } } },
+    });
+    expect(read({ field: 'do_date', op: 'eq', value: 'today+3d' })).toEqual({
+      ok: true,
+      filter: { field: 'do_date', op: 'eq', value: { rel: { offsetDays: 3 } } },
+    });
+    expect(read({ field: 'do_date', op: 'is_empty', value: '' })).toEqual({
+      ok: true,
+      filter: { field: 'do_date', op: 'is_empty' },
+    });
+    expect(read({ field: 'estimate', op: 'lt', value: '1h 30m' })).toEqual({
+      ok: true,
+      filter: { field: 'estimate', op: 'lt', value: 90 },
+    });
+    expect(read({ field: 'priority', op: 'in', value: 'P1, P2' })).toEqual({
+      ok: true,
+      filter: { field: 'priority', op: 'in', value: ['o-p1', 'o-p2'] },
+    });
     // R-57's bugs: a value with = or <, a backslash and a space, a comma inside one list item.
-    expect(read({ field: 'waiting_on', op: 'eq', value: 'a=b' })).toEqual({ ok: true, filter: { field: 'waiting_on', op: 'eq', value: 'a=b' } });
-    expect(read({ field: 'waiting_on', op: 'contains', value: 'a<b' })).toEqual({ ok: true, filter: { field: 'waiting_on', op: 'contains', value: 'a<b' } });
-    expect(read({ field: 'waiting_on', op: 'eq', value: 'C:\\dir name' })).toEqual({ ok: true, filter: { field: 'waiting_on', op: 'eq', value: 'C:\\dir name' } });
-    expect(read({ field: 'tags', op: 'has_any', value: '"a, b", c' })).toEqual({ ok: true, filter: { field: 'tags', op: 'has_any', value: ['a, b', 'c'] } });
-    expect(read({ field: 'estimate', op: 'lt', value: 'soon' })).toEqual({ ok: false, error: expect.stringMatching(/needs a duration/), path: [0] });
+    expect(read({ field: 'waiting_on', op: 'eq', value: 'a=b' })).toEqual({
+      ok: true,
+      filter: { field: 'waiting_on', op: 'eq', value: 'a=b' },
+    });
+    expect(read({ field: 'waiting_on', op: 'contains', value: 'a<b' })).toEqual({
+      ok: true,
+      filter: { field: 'waiting_on', op: 'contains', value: 'a<b' },
+    });
+    expect(read({ field: 'waiting_on', op: 'eq', value: 'C:\\dir name' })).toEqual({
+      ok: true,
+      filter: { field: 'waiting_on', op: 'eq', value: 'C:\\dir name' },
+    });
+    expect(read({ field: 'tags', op: 'has_any', value: '"a, b", c' })).toEqual({
+      ok: true,
+      filter: { field: 'tags', op: 'has_any', value: ['a, b', 'c'] },
+    });
+    expect(read({ field: 'estimate', op: 'lt', value: 'soon' })).toEqual({
+      ok: false,
+      error: expect.stringMatching(/needs a duration/),
+      path: [0],
+    });
   });
 
   it('[UI-20] the Inbox, a bare yes/no condition, edits in the Builder and saves unchanged (R-57)', () => {
@@ -83,6 +120,10 @@ describe('view editor builder', () => {
     const group = model.items[1]!;
     if (group.kind !== 'group') throw new Error();
     group.items[0] = { kind: 'condition', field: 'priority', op: 'gte', value: 'P9' };
-    expect(fromBuilder(model, ctx)).toEqual({ ok: false, error: expect.stringMatching(/"P9" is not an option/), path: [1, 0] });
+    expect(fromBuilder(model, ctx)).toEqual({
+      ok: false,
+      error: expect.stringMatching(/"P9" is not an option/),
+      path: [1, 0],
+    });
   });
 });

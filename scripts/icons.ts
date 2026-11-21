@@ -16,17 +16,20 @@ import { opaquePng } from './lib/png-opaque';
 import { tempDir } from './lib/temp-dir';
 import { FAVICON, WEB_ICON_SIZES } from './lib/web-manifest';
 
-const tauri = (args: string[]) => execFileSync('npx', ['tauri', 'icon', ...args], { cwd: join(REPO_ROOT, 'apps/app'), stdio: 'inherit' });
+const tauri = (args: string[]) =>
+  execFileSync('npx', ['tauri', 'icon', ...args], { cwd: join(REPO_ROOT, 'apps/app'), stdio: 'inherit' });
 
 tauri(['icon/app-icon-mac.svg', '--output', 'src-tauri/icons']);
 // It makes Android's and iOS's too, and a size the Tauri config doesn't name: iOS's come from the square icon, below.
-for (const extra of ['android', 'ios', '64x64.png']) rmSync(join(REPO_ROOT, `apps/app/src-tauri/icons/${extra}`), { recursive: true, force: true });
+for (const extra of ['android', 'ios', '64x64.png'])
+  rmSync(join(REPO_ROOT, `apps/app/src-tauri/icons/${extra}`), { recursive: true, force: true });
 {
   using made = tempDir('icons');
   tauri(['icon/app-icon-square.svg', '--output', made.path]);
   const appIcon = join(REPO_ROOT, 'apps/app/src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset');
   // The names its Contents.json lists.
-  for (const png of readdirSync(join(made.path, 'ios'))) writeFileSync(join(appIcon, png), opaquePng(readFileSync(join(made.path, 'ios', png))));
+  for (const png of readdirSync(join(made.path, 'ios')))
+    writeFileSync(join(appIcon, png), opaquePng(readFileSync(join(made.path, 'ios', png))));
 }
 tauri(['icon/app-icon-square.svg', '--output', 'public/icons', '--png', WEB_ICON_SIZES.join(',')]);
 // The PNG takes the light theme's red: `tauri icon` warns that it skips the SVG's dark-scheme style.

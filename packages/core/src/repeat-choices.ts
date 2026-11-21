@@ -61,7 +61,13 @@ export function suggestionsOn(day: IsoDate, week: { weekStart: number; workdays:
     phrase({ freq: 'monthly', interval: 1, on: { kind: 'days', days: [p.monthDay] }, end }),
     phrase({ freq: 'monthly', interval: 1, on: { kind: 'weekday', nth: p.nth, weekday: p.weekday }, end }),
     phrase({ freq: 'yearly', interval: 1, month: p.month, on: { kind: 'day', day: p.day }, end }),
-    phrase({ freq: 'yearly', interval: 1, month: p.month, on: { kind: 'weekday', nth: p.nth, weekday: p.weekday }, end }),
+    phrase({
+      freq: 'yearly',
+      interval: 1,
+      month: p.month,
+      on: { kind: 'weekday', nth: p.nth, weekday: p.weekday },
+      end,
+    }),
     ...(place === undefined ? [] : [phrase({ freq: 'monthly', interval: 1, on: nthAmong(place, week.workdays), end })]),
   ];
   return [...new Set(all)]; // review F2 of 23b7af7: one Workday makes `every workday` its weekday's phrase too
@@ -89,7 +95,9 @@ export type RepeatPreview = { reads: true; label: string; lines: string[] } | { 
 /** [UI-102] The picker's title: "Repeat “Water plants”", "Repeat 3 tasks". */
 export function repeatTitle(subjects: readonly RepeatSubject[]): string {
   const [only] = subjects;
-  return only && subjects.length === 1 ? `Repeat ${quotedTitle(only.title)}` : `Repeat ${plural(subjects.length, 'task', 'tasks')}`;
+  return only && subjects.length === 1
+    ? `Repeat ${quotedTitle(only.title)}`
+    : `Repeat ${plural(subjects.length, 'task', 'tasks')}`;
 }
 
 type SetPlan = Extract<RepeatPlan, { ok: true; same: false }>;
@@ -97,9 +105,10 @@ type SetPlan = Extract<RepeatPlan, { ok: true; same: false }>;
 /** "Every 2 weeks on Tue · Tue 17 Nov, Tue 1 Dec, Tue 15 Dec"; after done, the first and how the rest are counted. */
 function datesLine(plan: SetPlan, day: (d: IsoDate) => string, workdays: Weekdays): string {
   const { repeat } = plan;
-  const dates = repeat.from === 'schedule'
-    ? plan.occurrences.map(day).join(', ')
-    : `${day(plan.first)}, then ${phraseOf({ ...repeat.rule, end: null }, workdays)} after each completion`;
+  const dates =
+    repeat.from === 'schedule'
+      ? plan.occurrences.map(day).join(', ')
+      : `${day(plan.first)}, then ${phraseOf({ ...repeat.rule, end: null }, workdays)} after each completion`;
   return `${repeatLabel(formatRepeat(repeat, workdays))} · ${dates}`;
 }
 
@@ -115,7 +124,11 @@ function moveLine(plan: SetPlan, day: (d: IsoDate) => string): string | undefine
  * the date it moves; several, the phrase (or what was typed, "each on its own day", when it gives them different rules) and
  * how many dates move; the first task refused, its words, muted. Null with nothing typed.
  */
-export function repeatPreview(subjects: readonly RepeatSubject[], phrase: string, ctx: PlanContext): RepeatPreview | null {
+export function repeatPreview(
+  subjects: readonly RepeatSubject[],
+  phrase: string,
+  ctx: PlanContext,
+): RepeatPreview | null {
   if (!phrase.trim()) return null;
   const day = (d: IsoDate) => dayText(ctx, d);
   const plans = subjects.map((s) => repeatPlan(s, phrase, ctx));
@@ -129,7 +142,10 @@ export function repeatPreview(subjects: readonly RepeatSubject[], phrase: string
     const move = moveLine(only, day);
     return { reads: true, label, lines: [datesLine(only, day, ctx.workdays), ...(move ? [move] : [])] };
   }
-  const all = phraseForAll(ok.map((p) => formatRepeat(p.repeat, ctx.workdays)), phrase);
+  const all = phraseForAll(
+    ok.map((p) => formatRepeat(p.repeat, ctx.workdays)),
+    phrase,
+  );
   const label = repeatLabel(all.phrase);
   const head = all.eachOwnDay ? `${label} · each on its own day` : label;
   const moved = ok.filter((p): p is SetPlan => !p.same && datesMove(p)).length;

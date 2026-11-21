@@ -1,8 +1,29 @@
 // [UI-60] Help → Keyboard shortcuts: every key, grouped, built from the command registry and the keys
 // each scope declares (`keymaps.ts`, ADR 102 decision 6, P4), so it can't go stale.
 import {
-  CALENDAR_KEYS, TIME_BOX_KEYS, CHIP_KEYS, COMPLETION_KEYS, VALUE_BOX_KEYS, DEVICE_NAME_KEYS, DRAG_KEYS, ENTRY_ROW_KEYS, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, PICKER_KEYS,
-  QUESTION_KEYS, QUICK_FILTER_KEYS, ROW_EDITOR_KEYS, SYNC_DIALOG_KEYS, SYNC_SETTINGS_KEYS, ADD_DEVICE_KEYS, TEXT_BOX_KEYS, TEXT_SIZE_KEYS, REPEAT_BUILDER_KEYS, TO_FIELDS_KEYS, VIEW_EDITOR_KEYS, type Keymap,
+  CALENDAR_KEYS,
+  TIME_BOX_KEYS,
+  CHIP_KEYS,
+  COMPLETION_KEYS,
+  VALUE_BOX_KEYS,
+  DEVICE_NAME_KEYS,
+  DRAG_KEYS,
+  ENTRY_ROW_KEYS,
+  FIELD_TINT_KEYS,
+  KEEP_TEXT_KEYS,
+  PICKER_KEYS,
+  QUESTION_KEYS,
+  QUICK_FILTER_KEYS,
+  ROW_EDITOR_KEYS,
+  SYNC_DIALOG_KEYS,
+  SYNC_SETTINGS_KEYS,
+  ADD_DEVICE_KEYS,
+  TEXT_BOX_KEYS,
+  TEXT_SIZE_KEYS,
+  REPEAT_BUILDER_KEYS,
+  TO_FIELDS_KEYS,
+  VIEW_EDITOR_KEYS,
+  type Keymap,
 } from './keymaps';
 import type { LoadedProperties } from '../property-for-p';
 import { commandTitle, formatKeys, hasWhatItNeeds, type AnyCommand, type CommandRegistry } from './registry';
@@ -31,7 +52,27 @@ const SETTINGS_LISTS = 'settings.lists';
 export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly Place[]])[] = [
   ['Anywhere', ['palette.open', 'settings.open', 'edit.undo', 'edit.redo', 'help.shortcuts', JUMPS]],
   ['Views', ['view.quickFilter', 'view.editFilter', QUICK_FILTER_KEYS]],
-  ['Moving around', ['selection.down', 'selection.up', 'selection.extendDown', 'selection.extendUp', 'selection.all', 'tree.expand', 'tree.collapse', 'view.expandAll', 'view.collapseAll', 'view.unfoldGroup', 'view.foldGroup', 'selection.nextGroup', 'selection.previousGroup', 'detail.open', 'detail.close', SETTINGS_LISTS]],
+  [
+    'Moving around',
+    [
+      'selection.down',
+      'selection.up',
+      'selection.extendDown',
+      'selection.extendUp',
+      'selection.all',
+      'tree.expand',
+      'tree.collapse',
+      'view.expandAll',
+      'view.collapseAll',
+      'view.unfoldGroup',
+      'view.foldGroup',
+      'selection.nextGroup',
+      'selection.previousGroup',
+      'detail.open',
+      'detail.close',
+      SETTINGS_LISTS,
+    ],
+  ],
   ['Creating', ['task.new', 'task.newBelow', 'task.newSubtask', ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS]],
   ['Changing tasks', [REST_OF_TASKS, DRAG_KEYS]],
   ['Editing a task in its row', [ROW_EDITOR_KEYS, TO_FIELDS_KEYS, FIELD_TINT_KEYS]],
@@ -47,7 +88,11 @@ export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly
   ['In the Trash', ['trash.restore', 'trash.purge']], // [CMD-32]
 ];
 
-export function shortcutSheet(registry: CommandRegistry, platform: KeyPlatform, loaded: LoadedProperties): ShortcutGroup[] {
+export function shortcutSheet(
+  registry: CommandRegistry,
+  platform: KeyPlatform,
+  loaded: LoadedProperties,
+): ShortcutGroup[] {
   const withKeys = registry.all().filter((c) => c.keys?.length && hasWhatItNeeds(c, loaded)); // ADR 108: `P` only with its property
   const title = (c: AnyCommand) => commandTitle(c, loaded);
   const show = (keys: readonly string[]) => keys.map((k) => formatKeys(k, platform));
@@ -58,7 +103,8 @@ export function shortcutSheet(registry: CommandRegistry, platform: KeyPlatform, 
 
   const rowsOf = (place: Place): ShortcutRow[] => {
     if (typeof place !== 'string') return Object.values(place).map((k) => ({ label: k.title, keys: show(k.keys) }));
-    if (place === REST_OF_TASKS) return rest.filter((c) => c.id.startsWith('task.')).map((c) => ({ label: title(c), keys: keysOf(c) }));
+    if (place === REST_OF_TASKS)
+      return rest.filter((c) => c.id.startsWith('task.')).map((c) => ({ label: title(c), keys: keysOf(c) }));
     if (place === SETTINGS_LISTS) {
       const keys = [...keysOf(registry.get('selection.down')), ...keysOf(registry.get('selection.up'))];
       return keys.length ? [{ label: 'In Settings → Views, Tags and Properties: next · previous', keys }] : [];
@@ -67,7 +113,14 @@ export function shortcutSheet(registry: CommandRegistry, platform: KeyPlatform, 
       const jumps = withKeys.filter((c) => c.id.startsWith(`${JUMPS}.`));
       const first = jumps[0]?.keys?.[0];
       const last = jumps.at(-1)?.keys?.[0];
-      return first && last ? [{ label: `Jump to pinned view 1–${jumps.length}`, keys: [`${formatKeys(first.keys, platform)} … ${formatKeys(last.keys, platform)}`] }] : [];
+      return first && last
+        ? [
+            {
+              label: `Jump to pinned view 1–${jumps.length}`,
+              keys: [`${formatKeys(first.keys, platform)} … ${formatKeys(last.keys, platform)}`],
+            },
+          ]
+        : [];
     }
     const c = withKeys.find((x) => x.id === place);
     return c ? [{ label: title(c), keys: keysOf(c) }] : [];

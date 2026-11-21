@@ -13,7 +13,11 @@ describe('a stored status neither open nor done', () => {
     expect(report.statuses).toEqual([a, b].sort());
     for (const id of [a, b]) {
       const [row] = await storedRows(t, 'task', { id });
-      expect({ status: row!.status, completed_at: row!.completed_at, updated_by: row!.updated_by }).toEqual({ status: 'open', completed_at: null, updated_by: 'repair' });
+      expect({ status: row!.status, completed_at: row!.completed_at, updated_by: row!.updated_by }).toEqual({
+        status: 'open',
+        completed_at: null,
+        updated_by: 'repair',
+      });
     }
     expect(repairToast(report)).toBeNull();
     expect((await maintenance(t.ctx)).statuses).toEqual([]);

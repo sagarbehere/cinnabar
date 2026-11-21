@@ -10,7 +10,11 @@ describe('the sync dot’s shapes (ADR 143, Q83)', () => {
       syncShown({ relay, paused: false, status: { state: 'syncing' }, now: 0, timeOf: String }),
       syncShown({ relay, paused: false, status: { state: 'synced', upToDateSince: 0 }, now: 0, timeOf: String }),
     ];
-    expect(shownAs.map((s) => [s.tone, s.short])).toEqual([['off', null], ['syncing', null], ['synced', null]]);
+    expect(shownAs.map((s) => [s.tone, s.short])).toEqual([
+      ['off', null],
+      ['syncing', null],
+      ['synced', null],
+    ]);
     const shapes = shownAs.map((s) => SYNC_DOT_SHAPE[s.tone]);
     expect(new Set(shapes).size).toBe(shapes.length);
     expect(SYNC_DOT_SHAPE.syncing).toBe('ring-dot'); // Q83: a ring with a dot in it, not animated

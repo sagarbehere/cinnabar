@@ -1,9 +1,32 @@
 // Validation of a filter AST against the user's properties ([FILT-01], [FILT-11], [FILT-17]).
 import {
-  isAll, isAny, isCondition, isNot, isRelDate, isRelNow, isRelRange, isRelValue, isSql, isUnder, LIST_OPS, SQL_PARAM_NAMES,
-  type Condition, type Filter, type Literal, type RelNow, type Value,
+  isAll,
+  isAny,
+  isCondition,
+  isNot,
+  isRelDate,
+  isRelNow,
+  isRelRange,
+  isRelValue,
+  isSql,
+  isUnder,
+  LIST_OPS,
+  SQL_PARAM_NAMES,
+  type Condition,
+  type Filter,
+  type Literal,
+  type RelNow,
+  type Value,
 } from './ast';
-import { findField, isMultiValue, OPS_BY_TYPE, tasksViewColumns, typeLabel, type FieldInfo, type SchemaContext } from './fields';
+import {
+  findField,
+  isMultiValue,
+  OPS_BY_TYPE,
+  tasksViewColumns,
+  typeLabel,
+  type FieldInfo,
+  type SchemaContext,
+} from './fields';
 import { literalProblem } from './literals';
 import { scanSql, type SqlToken } from './sql';
 import { sqlGrammarProblem, type SqlColumns } from './sql-grammar';
@@ -52,7 +75,9 @@ function valueProblem(field: FieldInfo, op: Condition['op'], value: Value | unde
   if (value === undefined) return `"${op}" on ${field.alias} needs a value.`;
 
   if (op === 'within') {
-    return isRelValue(value) && isRelRange(value.rel) && rangeOk(value.rel) ? null : `"within" needs a range such as this_week, next 7d or next 3h.`;
+    return isRelValue(value) && isRelRange(value.rel) && rangeOk(value.rel)
+      ? null
+      : `"within" needs a range such as this_week, next 7d or next 3h.`;
   }
   if (LIST_OPS.includes(op)) {
     if (!Array.isArray(value)) return `"${op}" needs a list.`;
@@ -82,16 +107,23 @@ const rangeOk = (rel: Exclude<Value, Literal | Literal[]>['rel']) =>
   ('pastHours' in rel && hoursOk(rel.pastHours));
 
 /** A relative value: a date or timestamp's, a single date or now ([FILT-22]), a range going with "within". */
-function relProblem(field: FieldInfo, op: Condition['op'], rel: Exclude<Value, Literal | Literal[]>['rel']): string | null {
+function relProblem(
+  field: FieldInfo,
+  op: Condition['op'],
+  rel: Exclude<Value, Literal | Literal[]>['rel'],
+): string | null {
   if (field.type !== 'date' && field.type !== 'timestamp') return `${field.alias} doesn't take relative dates.`;
   if (isRelRange(rel)) return `Use "within" for ranges.`;
   if (isRelNow(rel)) return nowProblem(field, op, rel);
-  return isRelDate(rel) ? null : `${field.alias} needs a date (YYYY-MM-DD) or a relative date such as today or today+3d.`;
+  return isRelDate(rel)
+    ? null
+    : `${field.alias} needs a date (YYYY-MM-DD) or a relative date such as today or today+3d.`;
 }
 
 /** [FILT-22] `now` is compared by =, !=, <, <=, >, >=, at most ten years away. */
 function nowProblem(field: FieldInfo, op: Condition['op'], rel: RelNow): string | null {
-  if (!['eq', 'neq', 'lt', 'lte', 'gt', 'gte'].includes(op)) return `${field.alias} is compared with now by =, !=, <, <=, > or >=.`;
+  if (!['eq', 'neq', 'lt', 'lte', 'gt', 'gte'].includes(op))
+    return `${field.alias} is compared with now by =, !=, <, <=, > or >=.`;
   return rel === 'now' || Math.abs(rel.nowMinutes) <= MAX_NOW_MINUTES ? null : 'Now can be moved by at most ten years.';
 }
 
@@ -107,9 +139,28 @@ function elementProblem(field: FieldInfo, v: Literal): string | null {
 // [FILT-11] Raw SQL fragments: one read-only expression.
 
 const FORBIDDEN_KEYWORDS = new Set([
-  'insert', 'update', 'delete', 'upsert', 'drop', 'create', 'alter', 'attach', 'detach', 'pragma',
-  'vacuum', 'reindex', 'analyze', 'begin', 'commit', 'rollback', 'savepoint', 'release', 'transaction',
-  'load_extension', 'returning', 'into',
+  'insert',
+  'update',
+  'delete',
+  'upsert',
+  'drop',
+  'create',
+  'alter',
+  'attach',
+  'detach',
+  'pragma',
+  'vacuum',
+  'reindex',
+  'analyze',
+  'begin',
+  'commit',
+  'rollback',
+  'savepoint',
+  'release',
+  'transaction',
+  'load_extension',
+  'returning',
+  'into',
 ]);
 
 /** What a token says about the fragment as a whole: a problem, or nothing. */

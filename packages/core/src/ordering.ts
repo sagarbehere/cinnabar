@@ -21,7 +21,8 @@ export interface Ordered {
 }
 
 /** [TREE-05] Drawn order: by key, then by id for twins. */
-export const compareOrder = (a: Ordered, b: Ordered): number => ordinal(a.order_key, b.order_key) || ordinal(a.id, b.id);
+export const compareOrder = (a: Ordered, b: Ordered): number =>
+  ordinal(a.order_key, b.order_key) || ordinal(a.id, b.id);
 
 /** The library's digits (base 62, in character order). */
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -68,10 +69,12 @@ export function orderKeyProblem(key: string): string | null {
 }
 
 /** [TREE-05] A stored key to build beside, or null when it is missing or can't be read: either way, as if absent (Q44, ADR 124). */
-export const readableKey = (key: unknown): string | null => (typeof key === 'string' && orderKeyProblem(key) === null ? key : null);
+export const readableKey = (key: unknown): string | null =>
+  typeof key === 'string' && orderKeyProblem(key) === null ? key : null;
 
 /** [TREE-05] The last of `keys` (in drawn order) that can be read: what a new row is appended after (Q44). */
-export const lastReadableKey = (keys: readonly unknown[]): string | null => keys.map(readableKey).findLast((k) => k !== null) ?? null;
+export const lastReadableKey = (keys: readonly unknown[]): string | null =>
+  keys.map(readableKey).findLast((k) => k !== null) ?? null;
 
 /** A key after `last` (null when there is nothing yet), for the row `id`. */
 export const appendKey = (last: string | null, id: string): string => keyBetween(last, null, id);
@@ -84,7 +87,11 @@ export const seedKeys = (n: number): string[] => generateNKeysBetween(null, null
  * stored siblings with the transaction's own task writes laid over them, so a task moved or created
  * earlier in the same step is seen where it went (ADR 081).
  */
-export async function siblingsOf(tx: Tx, ctx: Pick<CoreContext, 'storage'>, parentId: string | null): Promise<Ordered[]> {
+export async function siblingsOf(
+  tx: Tx,
+  ctx: Pick<CoreContext, 'storage'>,
+  parentId: string | null,
+): Promise<Ordered[]> {
   return (await siblingsOfEach(tx, ctx, [parentId])).get(parentId) ?? [];
 }
 
@@ -94,23 +101,41 @@ const ORDER_COLUMNS = 'id, parent_id, order_key, isDeleted, purged_at';
  * [TREE-05] `siblingsOf` for each of `parents`, read together (ADR 200 decision 36): the top level's children in one query,
  * the others' in one query per `IN_CHUNK` of parents, the step's own rows from elsewhere likewise, never one read a parent.
  */
-export async function siblingsOfEach(tx: Tx, ctx: Pick<CoreContext, 'storage'>, parents: readonly (string | null)[]): Promise<Map<string | null, Ordered[]>> {
+export async function siblingsOfEach(
+  tx: Tx,
+  ctx: Pick<CoreContext, 'storage'>,
+  parents: readonly (string | null)[],
+): Promise<Map<string | null, Ordered[]>> {
   const wanted = new Set(parents);
   const written = tx.written('task');
   const under = [...wanted].filter((p): p is string => p !== null);
   const stored = [
-    ...(wanted.has(null) ? await ctx.storage.query({ sql: `SELECT ${ORDER_COLUMNS} FROM task WHERE ${taskIs('live')} AND parent_id IS NULL`, params: [] }) : []),
-    ...(await inChunks(under, (chunk, marks) => ctx.storage.query({ sql: `SELECT ${ORDER_COLUMNS} FROM task WHERE ${taskIs('live')} AND parent_id IN (${marks})`, params: chunk }))),
+    ...(wanted.has(null)
+      ? await ctx.storage.query({
+          sql: `SELECT ${ORDER_COLUMNS} FROM task WHERE ${taskIs('live')} AND parent_id IS NULL`,
+          params: [],
+        })
+      : []),
+    ...(await inChunks(under, (chunk, marks) =>
+      ctx.storage.query({
+        sql: `SELECT ${ORDER_COLUMNS} FROM task WHERE ${taskIs('live')} AND parent_id IN (${marks})`,
+        params: chunk,
+      }),
+    )),
   ];
   const rows = new Map<string, Record<string, unknown>>(stored.map((r) => [String(r.id), r]));
   // Rows this step changed that weren't siblings when stored may have become siblings now.
   const elsewhere = [...written.entries()].filter(([id, w]) => !w.created && !rows.has(id)).map(([id]) => id);
-  for (const r of await inChunks(elsewhere, (chunk, marks) => ctx.storage.query({ sql: `SELECT ${ORDER_COLUMNS} FROM task WHERE id IN (${marks})`, params: chunk }))) rows.set(String(r.id), r);
+  for (const r of await inChunks(elsewhere, (chunk, marks) =>
+    ctx.storage.query({ sql: `SELECT ${ORDER_COLUMNS} FROM task WHERE id IN (${marks})`, params: chunk }),
+  ))
+    rows.set(String(r.id), r);
   for (const [id, w] of written) rows.set(id, { ...rows.get(id), ...w.values, id });
   const out = new Map<string | null, Ordered[]>([...wanted].map((p) => [p, []]));
   for (const r of rows.values()) {
     const sibs = out.get(typeof r.parent_id === 'string' ? r.parent_id : null);
-    if (sibs && lifecycleOf(r) === 'live' && r.order_key != null) sibs.push({ id: String(r.id), order_key: String(r.order_key) });
+    if (sibs && lifecycleOf(r) === 'live' && r.order_key != null)
+      sibs.push({ id: String(r.id), order_key: String(r.order_key) });
   }
   for (const sibs of out.values()) sibs.sort(compareOrder);
   return out;
@@ -136,7 +161,11 @@ export async function taskPositionKey(tx: Tx, ctx: CoreContext, place: TaskPlace
  * B-103: keys for `ids`, in their order, placed together at `position` among `parent`'s children, the siblings read once
  * (the block's own left out): `taskPositionKey` for each after the one before, without a read of the siblings a task.
  */
-export async function blockPositionKeys(tx: Tx, ctx: Pick<CoreContext, 'storage'>, place: { parent: string | null; position: Position; ids: readonly string[] }): Promise<string[]> {
+export async function blockPositionKeys(
+  tx: Tx,
+  ctx: Pick<CoreContext, 'storage'>,
+  place: { parent: string | null; position: Position; ids: readonly string[] },
+): Promise<string[]> {
   return keysAmong(tx, ctx, await siblingsOf(tx, ctx, place.parent), place);
 }
 
@@ -144,15 +173,26 @@ export async function blockPositionKeys(tx: Tx, ctx: Pick<CoreContext, 'storage'
  * ADR 200 decision 36: `blockPositionKeys` for several blocks, one under each parent (the map's key), all at `position`, every
  * parent's children read together (`siblingsOfEach`); the keys by id.
  */
-export async function blocksPositionKeys(tx: Tx, ctx: Pick<CoreContext, 'storage'>, blocks: ReadonlyMap<string | null, readonly string[]>, position: Position): Promise<Map<string, string>> {
+export async function blocksPositionKeys(
+  tx: Tx,
+  ctx: Pick<CoreContext, 'storage'>,
+  blocks: ReadonlyMap<string | null, readonly string[]>,
+  position: Position,
+): Promise<Map<string, string>> {
   const sibsOf = await siblingsOfEach(tx, ctx, [...blocks.keys()]);
   const keys = new Map<string, string>();
-  for (const [parent, ids] of blocks) (await keysAmong(tx, ctx, sibsOf.get(parent) ?? [], { position, ids })).forEach((k, i) => keys.set(ids[i]!, k));
+  for (const [parent, ids] of blocks)
+    (await keysAmong(tx, ctx, sibsOf.get(parent) ?? [], { position, ids })).forEach((k, i) => keys.set(ids[i]!, k));
   return keys;
 }
 
 /** The keys of a block at its place among `siblings` (as `siblingsOf` reads them; the block's own left out here). */
-async function keysAmong(tx: Tx, ctx: Pick<CoreContext, 'storage'>, siblings: readonly Ordered[], place: { position: Position; ids: readonly string[] }): Promise<string[]> {
+async function keysAmong(
+  tx: Tx,
+  ctx: Pick<CoreContext, 'storage'>,
+  siblings: readonly Ordered[],
+  place: { position: Position; ids: readonly string[] },
+): Promise<string[]> {
   const moving = new Set(place.ids);
   const sibs = siblings.filter((s) => !moving.has(s.id));
   const at = insertionIndex(sibs, place.position);
@@ -168,7 +208,12 @@ async function keysAmong(tx: Tx, ctx: Pick<CoreContext, 'storage'>, siblings: re
  * next larger one, in their drawn order, and returns the first. A re-key writes `order_key` (and
  * `updated_by`), not `parent_id`: it isn't a move, and writing the parent again would undo a move another device made meanwhile.
  */
-async function rekeyTwins(tx: Tx, ctx: Pick<CoreContext, 'storage'>, sibs: readonly Ordered[], at: number): Promise<string> {
+async function rekeyTwins(
+  tx: Tx,
+  ctx: Pick<CoreContext, 'storage'>,
+  sibs: readonly Ordered[],
+  at: number,
+): Promise<string> {
   const twin = (sibs[at] as Ordered).order_key;
   let end = at;
   while (sibs[end]?.order_key === twin) end++;
@@ -196,7 +241,11 @@ function insertionIndex(sibs: readonly Ordered[], position: Position): number {
  * the order the list draws them (`drawn`, ADR 166), those it doesn't draw after; with no list (the agent), in tree order.
  * A selected subtask of a selected task moves with it ([TREE-02]).
  */
-export async function movingBlock(ctx: CoreContext, ids: readonly string[], drawn?: readonly DrawnRow[]): Promise<string[]> {
+export async function movingBlock(
+  ctx: CoreContext,
+  ids: readonly string[],
+  drawn?: readonly DrawnRow[],
+): Promise<string[]> {
   if (ids.length === 0) return [];
   const rows = await ctx.storage.query<{ id: string; parent_id: string | null; order_key: string; top: number }>({
     sql: `WITH RECURSIVE ${walkUp('up', `SELECT id AS start, id FROM task WHERE id IN (${ids.map(() => '?').join(', ')})`, taskIs('live', 't'))}
@@ -206,8 +255,16 @@ export async function movingBlock(ctx: CoreContext, ids: readonly string[], draw
   const byId = new Map(rows.map((r) => [r.id, r]));
   // Root to task, by tasks_v's rule: a task in or below a cycle sync made, or too deep, has no ancestors ([TREE-08]).
   const chainOf = (id: string): Ordered[] => {
-    const up = chainUp(id, (at) => byId.get(at)?.parent_id, (at) => byId.get(at)?.top === 1) ?? [];
-    return [...up].reverse().concat(id).map((a) => byId.get(a) as Ordered);
+    const up =
+      chainUp(
+        id,
+        (at) => byId.get(at)?.parent_id,
+        (at) => byId.get(at)?.top === 1,
+      ) ?? [];
+    return [...up]
+      .reverse()
+      .concat(id)
+      .map((a) => byId.get(a) as Ordered);
   };
   const selected = new Set(ids);
   const chains = [...selected].filter((id) => byId.has(id)).map(chainOf);

@@ -4,7 +4,14 @@
 import { repeatPlanInputs, type EntryGroupValue, type QuickEntry, type TypedRepeatPreview } from '@cinnabar/core';
 import { computed, ref, watch, type Ref } from 'vue';
 import { latestAnswer } from './latest-answer';
-import { clearOf, repeatRefused, type GroupValuer, type OwnTint, type RepeatPreviewer, type RowOwn } from './quick-entry';
+import {
+  clearOf,
+  repeatRefused,
+  type GroupValuer,
+  type OwnTint,
+  type RepeatPreviewer,
+  type RowOwn,
+} from './quick-entry';
 
 /** What the field's questions read. */
 export interface EntryAsked {
@@ -29,11 +36,22 @@ export function useEntryAnswers(a: EntryAsked) {
     return inputs && { key: JSON.stringify(inputs), title, values, clear };
   });
   const askRepeat = latestAnswer<TypedRepeatPreview | null>();
-  watch([() => repeatAsk.value?.key ?? null, a.repeatPreview], () => { // a new previewer: the entry row moved (Tab)
-    const typed = repeatAsk.value;
-    const previewer = a.repeatPreview();
-    return askRepeat(async () => (typed && previewer ? previewer({ title: typed.title, values: typed.values, clear: typed.clear, id: a.own()?.id }) : null), (answer) => (repeatAnswer.value = answer));
-  }, { immediate: true });
+  watch(
+    [() => repeatAsk.value?.key ?? null, a.repeatPreview],
+    () => {
+      // a new previewer: the entry row moved (Tab)
+      const typed = repeatAsk.value;
+      const previewer = a.repeatPreview();
+      return askRepeat(
+        async () =>
+          typed && previewer
+            ? previewer({ title: typed.title, values: typed.values, clear: typed.clear, id: a.own()?.id })
+            : null,
+        (answer) => (repeatAnswer.value = answer),
+      );
+    },
+    { immediate: true },
+  );
   /** [CMD-60] Enter saves nothing while the summary shows a repeat the write would refuse. */
   const refused = computed(() => repeatRefused(a.parsed.value, repeatAnswer.value));
 
@@ -42,12 +60,19 @@ export function useEntryAnswers(a: EntryAsked) {
   const groupAnswer = ref<EntryGroupValue | undefined>(undefined);
   const askGroup = latestAnswer<EntryGroupValue | undefined>();
   const typedKeys = computed(() => Object.keys(a.parsed.value.values.props).sort().join('\n'));
-  watch([a.groupValue, typedKeys], ([valuer, keys], was) => {
-    // a refresh's valuer for the same place keeps the line until it answers; a move or a change typed doesn't
-    if (was && (keys !== was[1] || valuer?.place !== was[0]?.place)) groupAnswer.value = undefined;
-    const typed = a.parsed.value.values.props;
-    return askGroup(async () => (valuer && a.saved() === undefined ? valuer.ask(typed) : undefined), (answer) => (groupAnswer.value = answer));
-  }, { immediate: true });
+  watch(
+    [a.groupValue, typedKeys],
+    ([valuer, keys], was) => {
+      // a refresh's valuer for the same place keeps the line until it answers; a move or a change typed doesn't
+      if (was && (keys !== was[1] || valuer?.place !== was[0]?.place)) groupAnswer.value = undefined;
+      const typed = a.parsed.value.values.props;
+      return askGroup(
+        async () => (valuer && a.saved() === undefined ? valuer.ask(typed) : undefined),
+        (answer) => (groupAnswer.value = answer),
+      );
+    },
+    { immediate: true },
+  );
 
   return { repeatAnswer, groupAnswer, refused };
 }

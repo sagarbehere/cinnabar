@@ -14,12 +14,14 @@ export interface RowEdit {
   /** The new title, only when the person changed it: left out, the stored title stays (ADR 126). */
   title?: string | undefined;
   values?: QuickValues | undefined;
-  clear?: {
-    /** Tags removed. */
-    tags?: readonly string[] | undefined;
-    /** `do_date`, `due_date`, `deadline`, `inbox`, `someday`, `repeats`, or a property's key. */
-    fields?: readonly string[] | undefined;
-  } | undefined;
+  clear?:
+    | {
+        /** Tags removed. */
+        tags?: readonly string[] | undefined;
+        /** `do_date`, `due_date`, `deadline`, `inbox`, `someday`, `repeats`, or a property's key. */
+        fields?: readonly string[] | undefined;
+      }
+    | undefined;
 }
 
 export interface RowEditPreview {
@@ -44,7 +46,10 @@ export interface RowValues {
 }
 
 /** [CMD-44] [DATA-46] A date's time after the edit: one typed with it; else the task's own, kept with the date or a date typed alone (Q-N); none once cleared. */
-function keptTime(f: DateField, o: { own: OwnValues; typed: QuickValues; had: string | undefined }): { time: string; own: boolean } | undefined {
+function keptTime(
+  f: DateField,
+  o: { own: OwnValues; typed: QuickValues; had: string | undefined },
+): { time: string; own: boolean } | undefined {
   const t = DATE_GROUPS[f].time;
   const typed = o.typed[f] && o.typed[t];
   if (typed) return { time: typed, own: false };
@@ -85,7 +90,12 @@ function previewRepeat(own: OwnValues, typed: QuickValues, cleared: ReadonlySet<
  * task shows, its own options or else the inherited ones (ADR 084), less any option the property no
  * longer has, which the pick replaces ([DATA-12], ADR 087).
  */
-function previewProps(row: RowValues & { properties: readonly PropertyDef[] }, typed: QuickValues, cleared: ReadonlySet<string>, out: PreviewOut) {
+function previewProps(
+  row: RowValues & { properties: readonly PropertyDef[] },
+  typed: QuickValues,
+  cleared: ReadonlySet<string>,
+  out: PreviewOut,
+) {
   const { own, inherited } = row;
   for (const key of new Set([...Object.keys(own.props), ...Object.keys(typed.props)])) {
     const had = cleared.has(key) ? undefined : own.props[key];
@@ -114,7 +124,11 @@ export function previewRowEdit(row: RowValues, edit: Edit, properties: readonly 
   const typed = edit.values ?? { tags: [], props: {} };
   const cleared = new Set(edit.clear?.fields ?? []);
   const dropped = new Set(edit.clear?.tags ?? []);
-  const out: PreviewOut = { values: { tags: own.tags.filter((t) => !dropped.has(t)), props: {} } as QuickValues, replaced: new Set(), ownTimes: new Set() };
+  const out: PreviewOut = {
+    values: { tags: own.tags.filter((t) => !dropped.has(t)), props: {} } as QuickValues,
+    replaced: new Set(),
+    ownTimes: new Set(),
+  };
   for (const tag of typed.tags) if (!out.values.tags.includes(tag)) out.values.tags.push(tag);
   previewBuiltins(own, typed, cleared, out);
   previewRepeat(own, typed, cleared, out);
@@ -130,12 +144,20 @@ export function previewRowEdit(row: RowValues, edit: Edit, properties: readonly 
 function previewDecision(row: RowValues, typed: QuickValues, out: PreviewOut) {
   const { own } = row;
   const changes: Change[] = [
-    ...(typed.do_date && typed.do_date !== own.do_date ? [{ field: 'do_date', action: 'set', value: typed.do_date } as const] : []),
-    ...typed.tags.filter((t) => !own.tags.includes(t)).map((value): Change => ({ field: 'tags', action: 'add', value })),
+    ...(typed.do_date && typed.do_date !== own.do_date
+      ? [{ field: 'do_date', action: 'set', value: typed.do_date } as const]
+      : []),
+    ...typed.tags
+      .filter((t) => !own.tags.includes(t))
+      .map((value): Change => ({ field: 'tags', action: 'add', value })),
     ...(typed.someday ? [{ field: 'someday', action: 'set', value: true } as const] : []),
   ];
   const v = out.values;
-  const held = { inbox: (v.inbox ?? row.parent?.inbox) === true, someday: (v.someday ?? row.parent?.someday) === true, dated: v.do_date !== undefined };
+  const held = {
+    inbox: (v.inbox ?? row.parent?.inbox) === true,
+    someday: (v.someday ?? row.parent?.someday) === true,
+    dated: v.do_date !== undefined,
+  };
   for (const c of decisionChanges(held, changes, { asked: typed.inbox ? ['inbox'] : [] })) {
     if (c.field === 'inbox') v.inbox = false;
     else if (c.field === 'someday') v.someday = false;

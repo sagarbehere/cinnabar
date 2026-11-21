@@ -8,7 +8,10 @@ defineProps<{ title: string; grow?: boolean }>();
 <template>
   <div class="box-room">
     <div class="settings-box">
-      <div :class="{ grow }"><strong>{{ title }}</strong><slot /></div>
+      <div :class="{ grow }">
+        <strong>{{ title }}</strong
+        ><slot />
+      </div>
       <div class="action"><slot name="action" /></div>
     </div>
   </div>

@@ -20,8 +20,21 @@ export interface Condition {
 type FieldRef = string;
 
 export type Op =
-  | 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte' | 'in' | 'nin' | 'contains'
-  | 'has_any' | 'has_all' | 'has_none' | 'is_empty' | 'not_empty' | 'within';
+  | 'eq'
+  | 'neq'
+  | 'lt'
+  | 'lte'
+  | 'gt'
+  | 'gte'
+  | 'in'
+  | 'nin'
+  | 'contains'
+  | 'has_any'
+  | 'has_all'
+  | 'has_none'
+  | 'is_empty'
+  | 'not_empty'
+  | 'within';
 
 /** The operators whose value is a list. */
 export const LIST_OPS: readonly Op[] = ['in', 'nin', 'has_any', 'has_all', 'has_none'];
@@ -30,13 +43,20 @@ export type Literal = string | number | boolean;
 export type Value = Literal | Literal[] | { rel: RelDate | RelRange | RelNow };
 
 export const NAMED_REL_DATES = [
-  'today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_week', 'start_of_month', 'end_of_month',
+  'today',
+  'tomorrow',
+  'yesterday',
+  'start_of_week',
+  'end_of_week',
+  'start_of_month',
+  'end_of_month',
 ] as const;
 export type NamedRelDate = (typeof NAMED_REL_DATES)[number];
 export type RelDate = NamedRelDate | { offsetDays: number };
 /** A relative date a stored value may hold: a named one, or a whole number of days from today. */
 export const isRelDate = (rel: unknown): rel is RelDate =>
-  (NAMED_REL_DATES as readonly unknown[]).includes(rel) || (oneKey(rel, ['offsetDays']) && Number.isInteger((rel as { offsetDays: unknown }).offsetDays));
+  (NAMED_REL_DATES as readonly unknown[]).includes(rel) ||
+  (oneKey(rel, ['offsetDays']) && Number.isInteger((rel as { offsetDays: unknown }).offsetDays));
 
 export const NAMED_REL_RANGES = ['this_week', 'next_week', 'this_month'] as const;
 type NamedRelRange = (typeof NAMED_REL_RANGES)[number];
@@ -48,9 +68,11 @@ export type DayRange = Exclude<RelRange, HourRange>;
 /** [FILT-22] `now`, or now moved by a whole number of minutes (`now+3h` is 180, `now-30m` is -30). */
 export type RelNow = 'now' | { nowMinutes: number };
 /** A `now` a stored value may hold. */
-export const isRelNow = (rel: unknown): rel is RelNow => rel === 'now' || (oneKey(rel, ['nowMinutes']) && Number.isInteger((rel as { nowMinutes: unknown }).nowMinutes));
+export const isRelNow = (rel: unknown): rel is RelNow =>
+  rel === 'now' || (oneKey(rel, ['nowMinutes']) && Number.isInteger((rel as { nowMinutes: unknown }).nowMinutes));
 /** [FILT-22] A span of hours from now (`next 3h`, `past 3h`), not of days. */
-export const isHourRange = (rel: RelRange): rel is HourRange => typeof rel === 'object' && ('nextHours' in rel || 'pastHours' in rel);
+export const isHourRange = (rel: RelRange): rel is HourRange =>
+  typeof rel === 'object' && ('nextHours' in rel || 'pastHours' in rel);
 
 export const isAll = (f: Filter): f is { all: Filter[] } => 'all' in f;
 export const isAny = (f: Filter): f is { any: Filter[] } => 'any' in f;
@@ -61,8 +83,21 @@ export const isCondition = (f: Filter): f is Condition => 'field' in f;
 
 /** Every operator, once: the type holds it to the `Op` union, so an operator added there is added here too. */
 const OP_SET = {
-  eq: true, neq: true, lt: true, lte: true, gt: true, gte: true, in: true, nin: true, contains: true,
-  has_any: true, has_all: true, has_none: true, is_empty: true, not_empty: true, within: true,
+  eq: true,
+  neq: true,
+  lt: true,
+  lte: true,
+  gt: true,
+  gte: true,
+  in: true,
+  nin: true,
+  contains: true,
+  has_any: true,
+  has_all: true,
+  has_none: true,
+  is_empty: true,
+  not_empty: true,
+  within: true,
 } as const satisfies Record<Op, true>;
 const OPS: readonly string[] = Object.keys(OP_SET);
 /**
@@ -76,10 +111,14 @@ const oneKey = (v: unknown, keys: readonly string[]): boolean => {
 };
 
 /** A JSON object (not an array): what a stored shape's reader asks first. */
-export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isLiteral = (v: unknown): v is Literal => typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
+export const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isLiteral = (v: unknown): v is Literal =>
+  typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
 const isValue = (v: unknown): v is Value =>
-  isLiteral(v) || (Array.isArray(v) && v.every(isLiteral)) || (isRecord(v) && (typeof v.rel === 'string' || isRecord(v.rel)));
+  isLiteral(v) ||
+  (Array.isArray(v) && v.every(isLiteral)) ||
+  (isRecord(v) && (typeof v.rel === 'string' || isRecord(v.rel)));
 const isCount = (v: unknown, n: number) => isRecord(v) && Object.keys(v).length === n;
 
 /**
@@ -90,8 +129,14 @@ export function isFilter(v: unknown): v is Filter {
   if (!isRecord(v)) return false;
   const one = ONE_KEY_FORMS.find(([key]) => key in v);
   if (one) return isCount(v, 1) && one[1](v[one[0]]);
-  if ('under' in v) return typeof v.under === 'string' && (v.includeSelf === undefined || typeof v.includeSelf === 'boolean');
-  return typeof v.field === 'string' && typeof v.op === 'string' && OPS.includes(v.op) && (v.value === undefined || isValue(v.value));
+  if ('under' in v)
+    return typeof v.under === 'string' && (v.includeSelf === undefined || typeof v.includeSelf === 'boolean');
+  return (
+    typeof v.field === 'string' &&
+    typeof v.op === 'string' &&
+    OPS.includes(v.op) &&
+    (v.value === undefined || isValue(v.value))
+  );
 }
 /** The forms that are one key: a group, a negation, raw SQL. */
 const ONE_KEY_FORMS: readonly (readonly [string, (v: unknown) => boolean])[] = [
@@ -142,7 +187,6 @@ export const movesWithNow = (v: Value | undefined): boolean =>
 
 /** [FILT-19] The parameters a raw SQL fragment may use: the named relative dates, and `:now` ([FILT-22]). */
 export const SQL_PARAM_NAMES = [...NAMED_REL_DATES, 'now'] as const;
-
 
 /**
  * Canonical shape: nested groups of the same kind are flattened, one-element groups are

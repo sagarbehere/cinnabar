@@ -14,8 +14,23 @@ export function addNotifyCommands(add: Add): void {
   });
   // [UI-106] Settings → Notifications' switch: this device only (local, so no undo step); on, the app asks the OS first.
   // Not in the palette: a browser has no notifications of its own to turn on ([UI-107]); Settings shows the switch where they are.
-  add({ ...stays(uiCommand('settings.notifyOn', 'Turn notifications on', undefined, (ctx) => device(ctx).setNotify(true))), palette: false });
-  add({ ...stays(uiCommand('settings.notifyOff', 'Turn notifications off', undefined, (ctx) => device(ctx).setNotify(false))), palette: false });
+  add({
+    ...stays(uiCommand('settings.notifyOn', 'Turn notifications on', undefined, (ctx) => device(ctx).setNotify(true))),
+    palette: false,
+  });
+  add({
+    ...stays(
+      uiCommand('settings.notifyOff', 'Turn notifications off', undefined, (ctx) => device(ctx).setNotify(false)),
+    ),
+    palette: false,
+  });
   // [UI-106] Settings → Notifications' link when the OS has notifications off for the app: System Settings on the Mac, Settings on iOS.
-  add({ ...stays(uiCommand('settings.notifySettings', 'Open notification settings', undefined, (ctx) => device(ctx).openNotifySettings())), palette: false });
+  add({
+    ...stays(
+      uiCommand('settings.notifySettings', 'Open notification settings', undefined, (ctx) =>
+        device(ctx).openNotifySettings(),
+      ),
+    ),
+    palette: false,
+  });
 }

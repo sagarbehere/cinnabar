@@ -18,7 +18,20 @@ function rng(seed: number) {
   };
 }
 
-const TAGS = ['work', 'home', 'calls', 'admin', 'vps', 'sync', 'errand', 'reading', 'someday', 'health', 'money', 'garden'];
+const TAGS = [
+  'work',
+  'home',
+  'calls',
+  'admin',
+  'vps',
+  'sync',
+  'errand',
+  'reading',
+  'someday',
+  'health',
+  'money',
+  'garden',
+];
 /** The first tasks are top level; later ones attach below an earlier task with room. */
 const ROOTS = 60;
 
@@ -29,7 +42,10 @@ export interface LargeOptions {
 }
 
 type Random = () => number;
-const pickFrom = (random: Random) => <T>(xs: readonly T[]) => xs[Math.floor(random() * xs.length)] as T;
+const pickFrom =
+  (random: Random) =>
+  <T>(xs: readonly T[]) =>
+    xs[Math.floor(random() * xs.length)] as T;
 
 /** An earlier task with room below it, or null (top level): the first tasks are all top level. */
 function pickParent(random: Random, i: number, depthOf: readonly number[], maxDepth: number): number | null {
@@ -79,10 +95,17 @@ function randomTask(random: Random, i: number, parent: number | null): SeedTask 
   const doOffset = random() < 0.6 ? Math.floor(random() * 60) - 30 : null;
   const doDate = doOffset === null ? undefined : addDays(FIXTURE_TODAY, doOffset);
   const deadline = random() < 0.1 ? doDate : undefined;
-  const tags = [...new Set(Array.from({ length: random() < 0.3 ? 1 + Math.floor(random() * 2) : 0 }, () => pick(TAGS)))];
+  const tags = [
+    ...new Set(Array.from({ length: random() < 0.3 ? 1 + Math.floor(random() * 2) : 0 }, () => pick(TAGS))),
+  ];
   return {
-    name: `t${i}`, title: `Task ${i}`, ...(parent === null ? {} : { parent: `t${parent}` }),
-    ...(doDate ? { do: doDate } : {}), ...(deadline ? { deadline } : {}), tags, props: randomProps(random),
+    name: `t${i}`,
+    title: `Task ${i}`,
+    ...(parent === null ? {} : { parent: `t${parent}` }),
+    ...(doDate ? { do: doDate } : {}),
+    ...(deadline ? { deadline } : {}),
+    tags,
+    props: randomProps(random),
     ...(done ? { completedAt: '2026-09-20T10:00:00.000Z' } : {}),
   };
 }

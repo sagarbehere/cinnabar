@@ -12,7 +12,11 @@ import { byMouse, ownPointer } from './press-kind';
 
 export interface RowPressDeps {
   /** The list's press tracker (`createClickIntent`): a press that may become a drag. */
-  intent: { press: (id: string | null, at: Point) => boolean; move: (at: Point, e: PointerEvent) => boolean; release: () => void };
+  intent: {
+    press: (id: string | null, at: Point) => boolean;
+    move: (at: Point, e: PointerEvent) => boolean;
+    release: () => void;
+  };
   phone: () => boolean;
   /** [UI-32] Whether the main pointer is a finger: a finger's press on a row then lifts it, as on the phone (ADR 191). */
   finger: () => boolean;
@@ -40,11 +44,13 @@ type Swiping = { key: string; tracker: ReturnType<typeof rowSwipe>; inert: boole
 type Hold = { key: string; target: EventTarget; at: Point; stage: ReturnType<typeof holdToLift> };
 
 /** Whether a press lifts its row: a finger's (or a pen's) primary press, on the phone or under a finger (D96: a mouse's drags at once). */
-const liftsFor = (d: Pick<RowPressDeps, 'phone' | 'finger'>) => (e: Pick<PointerEvent, 'pointerType' | 'isPrimary' | 'button'>) =>
-  (d.phone() || d.finger()) && !byMouse(e) && e.isPrimary && e.button === 0;
+const liftsFor =
+  (d: Pick<RowPressDeps, 'phone' | 'finger'>) => (e: Pick<PointerEvent, 'pointerType' | 'isPrimary' | 'button'>) =>
+    (d.phone() || d.finger()) && !byMouse(e) && e.isPrimary && e.button === 0;
 
 /** R-316, D96: a mouse's or a trackpad's press on the desktop drags at once (on an iPad too), away from the row's controls; another's scrolls (`touch-action`). */
-const mayDrag = (e: PointerEvent) => e.button === 0 && byMouse(e) && !(e.target as HTMLElement).closest('button, input, [role=checkbox]');
+const mayDrag = (e: PointerEvent) =>
+  e.button === 0 && byMouse(e) && !(e.target as HTMLElement).closest('button, input, [role=checkbox]');
 
 /**
  * What a press's lift does: a lifted row let go opens its menu, or in the selection mode is a tap ([UI-85]); a swipe far
@@ -93,7 +99,12 @@ function rowUnderFinger(win: LiftHost['win']) {
 }
 
 /** ADR 191: a finger's press held from its point, lifting at `lifted` (null: nothing pressed to send a menu to). */
-function holdFrom(timers: LiftHost['timers'], e: PointerEvent, key: string, lifted: (from: Point) => void): Hold | null {
+function holdFrom(
+  timers: LiftHost['timers'],
+  e: PointerEvent,
+  key: string,
+  lifted: (from: Point) => void,
+): Hold | null {
   if (!e.target) return null;
   const from = { key, target: e.target, at: at(e) };
   return { ...from, stage: holdToLift(timers, from.at, () => lifted(from.at)) };
@@ -110,8 +121,16 @@ function swipeAt(s: Swiping, to: Point, menuOpen: boolean) {
  * intent's mark of where it went down ([UI-69]: a click there may open the row editor), a mouse's that may drag; a
  * finger's drags only once lifted (null), and another's that can't drag is nothing to follow (false).
  */
-function startPress(d: RowPressDeps & PressHost, e: PointerEvent, row: { key: string; id: string }, finger: boolean): Swiping | null | false {
-  if (d.phone()) return e.isPrimary && e.button === 0 ? { key: row.key, tracker: rowSwipe(at(e), d.widthOf(e)), inert: d.selecting() } : false;
+function startPress(
+  d: RowPressDeps & PressHost,
+  e: PointerEvent,
+  row: { key: string; id: string },
+  finger: boolean,
+): Swiping | null | false {
+  if (d.phone())
+    return e.isPrimary && e.button === 0
+      ? { key: row.key, tracker: rowSwipe(at(e), d.widthOf(e)), inert: d.selecting() }
+      : false;
   const draggable = !finger && mayDrag(e);
   return d.intent.press(draggable ? row.id : null, at(e)) || finger ? null : false;
 }
@@ -121,7 +140,10 @@ function startPress(d: RowPressDeps & PressHost, e: PointerEvent, row: { key: st
  * press's own pointer only: R-351 (B-92's class), another's move, lift or cancel (WebKit's mouse after a tap) is no part of
  * this press. `hold` starts hearing them from a press's pointer, `forget` stops.
  */
-function pressListeners(win: LiftHost['win'], on: Record<'pointermove' | 'pointerup' | 'pointercancel', (e: Event) => void>) {
+function pressListeners(
+  win: LiftHost['win'],
+  on: Record<'pointermove' | 'pointerup' | 'pointercancel', (e: Event) => void>,
+) {
   const pointer = ownPointer();
   const each = Object.entries(on).map(([type, fn]) => [type, (e: Event) => void (pointer.owns(e) && fn(e))] as const);
   return {
@@ -191,13 +213,27 @@ export function createRowPress(d: RowPressDeps & PressHost) {
   }
 
   /** [UI-50] A press on a task row that lifts it, and opens the menu on its lift: the menu's own long-press leaves it alone (`ContextMenu`'s `holdsOwn`). */
-  const holdsOwn = (e: Press) => lifts(e) && (e.target as Partial<Element> | null)?.closest?.('[role=treeitem]') != null;
-  return { down, swipe, lifted, underFinger: finger.key, touchMove: finger.touchMove, holdsOwn, dispose: () => (release(), finger.end(), swallow.stop()) };
+  const holdsOwn = (e: Press) =>
+    lifts(e) && (e.target as Partial<Element> | null)?.closest?.('[role=treeitem]') != null;
+  return {
+    down,
+    swipe,
+    lifted,
+    underFinger: finger.key,
+    touchMove: finger.touchMove,
+    holdsOwn,
+    dispose: () => (release(), finger.end(), swallow.stop()),
+  };
 }
 
 /** The list's row press, on the window: ended when the list goes. */
 export function useRowPress(d: RowPressDeps) {
-  const press = createRowPress({ ...d, win: window, timers: windowTimers, widthOf: (e) => (e.currentTarget as HTMLElement).getBoundingClientRect().width });
+  const press = createRowPress({
+    ...d,
+    win: window,
+    timers: windowTimers,
+    widthOf: (e) => (e.currentTarget as HTMLElement).getBoundingClientRect().width,
+  });
   onBeforeUnmount(press.dispose);
   return press;
 }

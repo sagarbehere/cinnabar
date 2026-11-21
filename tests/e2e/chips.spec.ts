@@ -6,10 +6,13 @@ import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { screenTitle, sidebar, viewEditor, editViewByMenu, viewsBack, propertySettings } from './support/landmarks';
 
-const chipTexts = (page: Parameters<typeof row>[0], title: string) => row(page, title).locator('.chip').allTextContents();
+const chipTexts = (page: Parameters<typeof row>[0], title: string) =>
+  row(page, title).locator('.chip').allTextContents();
 
 test.describe('row chips', () => {
-  test('[PROP-13] [UI-08] ADR 190: a task with notes shows the notes chip, on by default; Settings → Properties’ Notes “chip” turns it off', async ({ app: page }) => {
+  test('[PROP-13] [UI-08] ADR 190: a task with notes shows the notes chip, on by default; Settings → Properties’ Notes “chip” turns it off', async ({
+    app: page,
+  }) => {
     const hasNotes = row(page, 'Send invoice').getByRole('img', { name: 'Has notes' });
     await expect(hasNotes).toHaveCount(0);
     await row(page, 'Send invoice').dblclick();
@@ -27,7 +30,9 @@ test.describe('row chips', () => {
     await expect(hasNotes).toHaveCount(0);
   });
 
-  test('[UI-103] [PROP-13] ADR 204: a task given a repeat shows ↻, named by its repeat; Settings → Properties’ Repeats “chip” turns it off', async ({ app: page }) => {
+  test('[UI-103] [PROP-13] ADR 204: a task given a repeat shows ↻, named by its repeat; Settings → Properties’ Repeats “chip” turns it off', async ({
+    app: page,
+  }) => {
     const task = 'Call electrician about the inverter';
     const shown = row(page, task).getByRole('img', { name: 'Repeats every Mon' });
     await page.keyboard.press(`${mod}+7`); // All tasks: the task stays in view as its date moves
@@ -46,7 +51,9 @@ test.describe('row chips', () => {
     await expect(shown).toHaveCount(0);
   });
 
-  test('[PROP-13] [UI-08] ADR 201: the dates are chips you choose; by keyboard, Do date’s “chip” on and Due date’s off, and the rows follow', async ({ app: page }) => {
+  test('[PROP-13] [UI-08] ADR 201: the dates are chips you choose; by keyboard, Do date’s “chip” on and Due date’s off, and the rows follow', async ({
+    app: page,
+  }) => {
     const texts = () => chipTexts(page, 'Pay property tax'); // due 30 Sep
     await expect.poll(texts).toEqual(expect.arrayContaining([expect.stringMatching(/^Due /)]));
     expect(await texts()).not.toEqual(expect.arrayContaining([expect.stringMatching(/^Do /)])); // Do is off by default
@@ -65,7 +72,9 @@ test.describe('row chips', () => {
     expect(await texts()).not.toEqual(expect.arrayContaining([expect.stringMatching(/^Due /)]));
   });
 
-  test('[PROP-13] a property made a default chip on another device shows at once in a new view, on the default chips', async ({ app: page }) => {
+  test('[PROP-13] a property made a default chip on another device shows at once in a new view, on the default chips', async ({
+    app: page,
+  }) => {
     // A new view (it used to copy the default chips when created, so a property marked later never showed).
     await newViewByText(page, 'Sync work', '#sync');
     await expect(screenTitle(page)).toHaveText('Sync work');
@@ -75,7 +84,9 @@ test.describe('row chips', () => {
     await expect.poll(() => chipTexts(page, 'Raw SQL')).toContain('high');
   });
 
-  test('[UI-50] [UI-21] B-107: a click outside the chips’ + Add popover only closes it: the radio under the click stays as it was', async ({ app: page }) => {
+  test('[UI-50] [UI-21] B-107: a click outside the chips’ + Add popover only closes it: the radio under the click stays as it was', async ({
+    app: page,
+  }) => {
     await page.getByRole('button', { name: /^Today/ }).click();
     await editViewByMenu(page);
     const chips = viewEditor(page).getByRole('region', { name: 'Show on each row' });
@@ -90,7 +101,9 @@ test.describe('row chips', () => {
     await expect(chips.getByRole('radio', { name: 'Chosen for this view' })).toBeChecked();
   });
 
-  test('[UI-21] [PROP-14] by keyboard: choose the view’s own chips, add one, move it, remove one; the rows follow', async ({ app: page }) => {
+  test('[UI-21] [PROP-14] by keyboard: choose the view’s own chips, add one, move it, remove one; the rows follow', async ({
+    app: page,
+  }) => {
     await page.getByRole('button', { name: /^Today/ }).click();
     await editViewByMenu(page);
     const editor = viewEditor(page);
@@ -125,7 +138,9 @@ test.describe('row chips', () => {
     expect(texts).not.toContain('1h');
   });
 
-  test('@phone [UI-21] B-93: under a finger, which has no drag nor ⌥← ⌥→, a chip moves by its arrows', async ({ app: page }) => {
+  test('@phone [UI-21] B-93: under a finger, which has no drag nor ⌥← ⌥→, a chip moves by its arrows', async ({
+    app: page,
+  }) => {
     await viewsBack(page).tap();
     await sidebar(page).getByRole('button', { name: 'New view' }).tap();
     const chips = page.getByRole('region', { name: 'Show on each row' });

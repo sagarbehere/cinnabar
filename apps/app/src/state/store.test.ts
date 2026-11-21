@@ -10,9 +10,11 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 function failingWrites(core: TestCore) {
   const failing = { on: false };
   const storage = new Proxy(core.storage, {
-    get: (target, name, receiver) => (name === 'mutate'
-      ? (ops: Parameters<typeof target.mutate>[0]) => (failing.on ? Promise.reject(new StorageWriteError({ type: 'UnknownError' })) : target.mutate(ops))
-      : Reflect.get(target, name, receiver)),
+    get: (target, name, receiver) =>
+      name === 'mutate'
+        ? (ops: Parameters<typeof target.mutate>[0]) =>
+            failing.on ? Promise.reject(new StorageWriteError({ type: 'UnknownError' })) : target.mutate(ops)
+        : Reflect.get(target, name, receiver),
   });
   return { storage, failing };
 }
@@ -47,12 +49,22 @@ describe('the whole store in Vitest (ADR 112)', () => {
     const before = await core.task({ title: 'Made before', inbox: true });
     let during = '';
     // Start-up asks the browser whether it keeps the data; another device's change lands meanwhile.
-    const keeping = { safariTab: false, asksAtLaunch: false, ask: async () => 'unprotected' as const, read: async () => {
-      during = await core.task({ title: 'Synced during start', inbox: true });
-      await new Promise((next) => setTimeout(next, 0));
-      return 'unprotected' as const;
-    } };
-    const { store, faults } = await createTestStore({ storage: core.storage, clock: core.ctx.clock, device: core.ctx.device, keeping });
+    const keeping = {
+      safariTab: false,
+      asksAtLaunch: false,
+      ask: async () => 'unprotected' as const,
+      read: async () => {
+        during = await core.task({ title: 'Synced during start', inbox: true });
+        await new Promise((next) => setTimeout(next, 0));
+        return 'unprotected' as const;
+      },
+    };
+    const { store, faults } = await createTestStore({
+      storage: core.storage,
+      clock: core.ctx.clock,
+      device: core.ctx.device,
+      keeping,
+    });
     await store.idle();
     expect(store.state.toast).toBeNull();
     await store.run('view.jump.1'); // the Inbox
@@ -86,10 +98,13 @@ describe('the whole store in Vitest (ADR 112)', () => {
     expect(store.state.toast).toBeNull();
   });
 
-  it('[DATA-03] a new day, noticed at the minute\'s turn (R-453), refreshes the store to the clock\'s new today', async () => {
+  it("[DATA-03] a new day, noticed at the minute's turn (R-453), refreshes the store to the clock's new today", async () => {
     let now = `${FIXTURE_TODAY}T09:00:00.000Z`;
     let newDay = (): void => undefined;
-    const { store, faults } = await createTestStore({ clock: zonedClock('UTC', () => now), watchMinute: (f) => (newDay = f) });
+    const { store, faults } = await createTestStore({
+      clock: zonedClock('UTC', () => now),
+      watchMinute: (f) => (newDay = f),
+    });
     expect(store.state.today).toBe(FIXTURE_TODAY);
 
     now = '2026-09-28T09:00:00.000Z';
@@ -140,7 +155,11 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
     const typed = store.quick.type('#calls');
     expect(store.state.quick?.text).toBe('#calls'); // the field's own text, at once: a re-render keeps what was typed
     await typed;
-    await atItsTurn(() => store.quick.type('#errands'), () => JSON.stringify(store.state.quick?.applied), JSON.stringify({ field: 'tags', op: 'contains', value: 'errands' }));
+    await atItsTurn(
+      () => store.quick.type('#errands'),
+      () => JSON.stringify(store.state.quick?.applied),
+      JSON.stringify({ field: 'tags', op: 'contains', value: 'errands' }),
+    );
     await atItsTurn(() => store.run('view.saveQuickFilter'), screen, 'editor'); // "Save as view"
     expect(faults).toEqual([]);
   });
@@ -171,9 +190,8 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
   });
 });
 
-
-describe('the minute\'s turn (R-453, D156)', () => {
-  it('[DATA-03] [UI-100] one tick: across midnight the list\'s today and the schema\'s agree at once; the clock jumping (a wake, the clock set) refreshes too', async () => {
+describe("the minute's turn (R-453, D156)", () => {
+  it("[DATA-03] [UI-100] one tick: across midnight the list's today and the schema's agree at once; the clock jumping (a wake, the clock set) refreshes too", async () => {
     let at = `${FIXTURE_TODAY}T23:59:00.000Z`;
     let moved = (): void => undefined;
     const clock = zonedClock('UTC', () => at);
@@ -190,10 +208,16 @@ describe('the minute\'s turn (R-453, D156)', () => {
     expect([store.state.views === views, faults]).toEqual([false, []]); // views read again: a refresh, not only the minute
   });
 
-  it('[DATA-03] a change of the device\'s zone is a new day at the minute\'s turn, the date the same (ADR 073 decision 10)', async () => {
+  it("[DATA-03] a change of the device's zone is a new day at the minute's turn, the date the same (ADR 073 decision 10)", async () => {
     let zone = 'Europe/Berlin';
     let moved = (): void => undefined;
-    const { store, faults } = await createTestStore({ clock: deviceClock(() => zone, () => `${FIXTURE_TODAY}T10:00:00.000Z`), watchMinute: (f) => (moved = f) });
+    const { store, faults } = await createTestStore({
+      clock: deviceClock(
+        () => zone,
+        () => `${FIXTURE_TODAY}T10:00:00.000Z`,
+      ),
+      watchMinute: (f) => (moved = f),
+    });
     await store.idle();
     const views = store.state.views;
     zone = 'Europe/Paris';

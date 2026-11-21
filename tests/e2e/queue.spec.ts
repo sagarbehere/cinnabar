@@ -8,12 +8,17 @@ import { entryRow } from './support/entry';
 import { BUSY_TEXT } from '../../packages/core/src/busy';
 import { BANNER_TEXT } from '../../packages/core/src/problems';
 
-test('[CMD-47] a key pressed right after switching views from the sidebar acts on the new view', async ({ app: page }) => {
-  for (const name of ['Anytime', 'Today', 'Anytime']) { // twice, both ways (pattern J)
+test('[CMD-47] a key pressed right after switching views from the sidebar acts on the new view', async ({
+  app: page,
+}) => {
+  for (const name of ['Anytime', 'Today', 'Anytime']) {
+    // twice, both ways (pattern J)
     // The click and the key in one task, as a fast typist's events arrive: the key must wait for the
     // switch, whose query hasn't finished yet.
     await page.evaluate((view) => {
-      const button = [...document.querySelectorAll<HTMLElement>('[aria-label=Views] button')].find((b) => b.textContent?.trim().startsWith(view));
+      const button = [...document.querySelectorAll<HTMLElement>('[aria-label=Views] button')].find((b) =>
+        b.textContent?.trim().startsWith(view),
+      );
       button?.click();
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     }, name);
@@ -29,10 +34,16 @@ test('[CMD-47] a key pressed right after switching views from the sidebar acts o
 // [CMD-44] ADR 055: an edit or a click's command applies to the task it was made on, and a key to the
 // selection the input before it left, even when a click changes the selection before it runs.
 test.describe('pinned targets, with the queue held as a slow write would hold it', () => {
-  test('[CMD-44] notes typed in the pane are saved to their task when another row is clicked meanwhile', async ({ app: page }) => {
+  test('[CMD-44] notes typed in the pane are saved to their task when another row is clicked meanwhile', async ({
+    app: page,
+  }) => {
     const notes = taskPane(page).getByRole('textbox', { name: 'Notes' });
     const title = taskPane(page).getByRole('textbox', { name: 'Title' });
-    for (const [task, other, text] of [['Send invoice', 'Call electrician about the inverter', 'Attach the timesheet'], ['Call electrician about the inverter', 'Send invoice', 'Ask about the warranty']] as const) { // twice (pattern J)
+    for (const [task, other, text] of [
+      ['Send invoice', 'Call electrician about the inverter', 'Attach the timesheet'],
+      ['Call electrician about the inverter', 'Send invoice', 'Ask about the warranty'],
+    ] as const) {
+      // twice (pattern J)
       await row(page, task).dblclick();
       await expect(title).toHaveValue(task);
       await notes.click();
@@ -48,10 +59,16 @@ test.describe('pinned targets, with the queue held as a slow write would hold it
     }
   });
 
-  test('[CMD-44] text being typed stays with its task when a queued key moves the pane to another task', async ({ app: page }) => {
+  test('[CMD-44] text being typed stays with its task when a queued key moves the pane to another task', async ({
+    app: page,
+  }) => {
     const notes = taskPane(page).getByRole('textbox', { name: 'Notes' });
     const title = taskPane(page).getByRole('textbox', { name: 'Title' });
-    for (const [task, text] of [['Send invoice', 'Attach the timesheet'], ['Call electrician about the inverter', 'Ask about the warranty']] as const) { // twice (pattern J)
+    for (const [task, text] of [
+      ['Send invoice', 'Attach the timesheet'],
+      ['Call electrician about the inverter', 'Ask about the warranty'],
+    ] as const) {
+      // twice (pattern J)
       await row(page, task).dblclick();
       await expect(title).toHaveValue(task);
       await page.getByRole('tree').focus(); // the key goes to the list, not a field
@@ -68,10 +85,16 @@ test.describe('pinned targets, with the queue held as a slow write would hold it
     }
   });
 
-  test('[CMD-44] a property being typed stays with its task when a queued key moves the pane to another task', async ({ app: page }) => {
+  test('[CMD-44] a property being typed stays with its task when a queued key moves the pane to another task', async ({
+    app: page,
+  }) => {
     const waiting = taskPane(page).getByRole('textbox', { name: 'Waiting on' });
     const title = taskPane(page).getByRole('textbox', { name: 'Title' });
-    for (const [task, text] of [['Send invoice', 'Accounts'], ['Call electrician about the inverter', 'The landlord']] as const) { // twice (pattern J)
+    for (const [task, text] of [
+      ['Send invoice', 'Accounts'],
+      ['Call electrician about the inverter', 'The landlord'],
+    ] as const) {
+      // twice (pattern J)
       await row(page, task).dblclick();
       await expect(title).toHaveValue(task);
       await page.getByRole('tree').focus(); // the key goes to the list, not a field
@@ -88,7 +111,9 @@ test.describe('pinned targets, with the queue held as a slow write would hold it
     }
   });
 
-  test('[CMD-44] [CMD-47] a key pressed before a click acts on what was selected when it was pressed', async ({ app: page }) => {
+  test('[CMD-44] [CMD-47] a key pressed before a click acts on what was selected when it was pressed', async ({
+    app: page,
+  }) => {
     await row(page, 'Send invoice').click();
     await holdQueue(page);
     await page.keyboard.press('x');
@@ -98,7 +123,9 @@ test.describe('pinned targets, with the queue held as a slow write would hold it
     await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
   });
 
-  test('[CMD-44] a row’s checkbox completes that row when another row is clicked before it runs', async ({ app: page }) => {
+  test('[CMD-44] a row’s checkbox completes that row when another row is clicked before it runs', async ({
+    app: page,
+  }) => {
     await holdQueue(page);
     await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
     await row(page, 'Send invoice').click();
@@ -112,7 +139,8 @@ test.describe('pinned targets, with the queue held as a slow write would hold it
 // flaky [CMD-27] test, 2026-10-12: Enter, `n` and Esc in quick succession left the new entry row open).
 test.describe('an Esc queued behind the key that opens something', () => {
   test('[CMD-28] [CMD-47] closes the entry row a queued N opens', async ({ app: page }) => {
-    for (let i = 0; i < 2; i++) { // twice (pattern J)
+    for (let i = 0; i < 2; i++) {
+      // twice (pattern J)
       await holdQueue(page);
       await page.keyboard.press('n');
       await page.keyboard.press('Escape');
@@ -122,9 +150,17 @@ test.describe('an Esc queued behind the key that opens something', () => {
     }
   });
 
-  test('[CMD-27] [CMD-28] [CMD-47] B-160: Enter then Esc keep the typed task, typed in the open row or typed ahead before it opens, behind a slow write', async ({ app: page }) => {
+  test('[CMD-27] [CMD-28] [CMD-47] B-160: Enter then Esc keep the typed task, typed in the open row or typed ahead before it opens, behind a slow write', async ({
+    app: page,
+  }) => {
     // typed ahead: N, the title, Enter and Esc all wait; the Enter acts in the row at its turn (B-95), its task made before the Esc
-    for (const [title, ahead] of [['Oil the hinges', true], ['Call the glazier', true], ['Order the gate hinges', false], ['Ring the locksmith', false]] as const) { // each twice (pattern J)
+    for (const [title, ahead] of [
+      ['Oil the hinges', true],
+      ['Call the glazier', true],
+      ['Order the gate hinges', false],
+      ['Ring the locksmith', false],
+    ] as const) {
+      // each twice (pattern J)
       if (ahead) await holdQueue(page);
       await page.keyboard.press('n');
       if (!ahead) await expect(entryRow(page)).toBeFocused();
@@ -141,7 +177,8 @@ test.describe('an Esc queued behind the key that opens something', () => {
 
   test('[CMD-28] [CMD-47] closes the Help or Settings screen a queued key opens', async ({ app: page }) => {
     const view = await screenTitle(page).textContent();
-    for (const key of ['?', `${mod}+,`]) { // Help, then Settings
+    for (const key of ['?', `${mod}+,`]) {
+      // Help, then Settings
       await holdQueue(page);
       await page.keyboard.press(key);
       await page.keyboard.press('Escape');
@@ -152,15 +189,17 @@ test.describe('an Esc queued behind the key that opens something', () => {
   });
 });
 
-
 // [CMD-28] Keys typed right after `F`, before the quick filter's field has the focus, are no shortcuts
 // (the flaky [UI-46] test, 2026-10-12: the letters of "do <= today" ran on the selected task under load).
 // `⌘2` stands for them: like every key, it does nothing while the field has the focus, and unlike the
 // letters it doesn't depend on whether the field took the focus before its turn.
-test('[CMD-28] [CMD-47] keys queued behind the F that opens the quick filter don’t run on the list', async ({ app: page }) => {
+test('[CMD-28] [CMD-47] keys queued behind the F that opens the quick filter don’t run on the list', async ({
+  app: page,
+}) => {
   const heading = screenTitle(page);
   const view = await heading.textContent();
-  for (let i = 0; i < 2; i++) { // twice (pattern J)
+  for (let i = 0; i < 2; i++) {
+    // twice (pattern J)
     await holdQueue(page);
     await page.keyboard.press('f');
     await page.keyboard.press(`${mod}+2`); // Today, were it a shortcut
@@ -173,9 +212,15 @@ test('[CMD-28] [CMD-47] keys queued behind the F that opens the quick filter don
 });
 
 // [UI-92] ADR 177: a slow job says the app is working and holds the keys behind it; no storage banner.
-test('[UI-92] [CMD-47] a job slower than a second shows "Working…", holds the key pressed meanwhile, and raises no banner', async ({ app: page }) => {
+test('[UI-92] [CMD-47] a job slower than a second shows "Working…", holds the key pressed meanwhile, and raises no banner', async ({
+  app: page,
+}) => {
   const heading = screenTitle(page);
-  for (const [key, view] of [[`${mod}+3`, 'Upcoming'], [`${mod}+4`, 'Anytime']] as const) { // twice (pattern J)
+  for (const [key, view] of [
+    [`${mod}+3`, 'Upcoming'],
+    [`${mod}+4`, 'Anytime'],
+  ] as const) {
+    // twice (pattern J)
     await holdQueue(page);
     await page.keyboard.press(key);
     await expect(busyNotice(page)).toHaveText(BUSY_TEXT.working);
@@ -189,9 +234,14 @@ test('[UI-92] [CMD-47] a job slower than a second shows "Working…", holds the 
 });
 
 // [UI-92] the owner, 2026-11-02: a change to thousands of tasks takes seconds; a turning ring says the app hasn't hung.
-test('[UI-92] "Working…" has a ring beside it that turns, and stands still when the device asks for reduced motion', async ({ app: page }) => {
+test('[UI-92] "Working…" has a ring beside it that turns, and stands still when the device asks for reduced motion', async ({
+  app: page,
+}) => {
   const ring = busyNotice(page).locator('[aria-hidden="true"]');
-  for (const [motion, turns] of [['no-preference', true], ['reduce', false]] as const) {
+  for (const [motion, turns] of [
+    ['no-preference', true],
+    ['reduce', false],
+  ] as const) {
     await page.emulateMedia({ reducedMotion: motion });
     await holdQueue(page);
     await page.keyboard.press(`${mod}+3`);
@@ -207,7 +257,9 @@ test('[UI-92] "Working…" has a ring beside it that turns, and stands still whe
 });
 
 // [CMD-28] B-58 (D63): a fast typist's title, typed while the key that opens the entry row still waits its turn.
-test('[CMD-28] [CMD-47] N and a title typed while the queue is busy: every letter lands in the entry row, none runs on the list', async ({ keyboardOnly: page }) => {
+test('[CMD-28] [CMD-47] N and a title typed while the queue is busy: every letter lands in the entry row, none runs on the list', async ({
+  keyboardOnly: page,
+}) => {
   await row(page, 'Send invoice').waitFor();
   await holdQueue(page); // as the start's later jobs hold it at 10,000 tasks (ADR 181)
   await page.keyboard.press('n');
@@ -221,7 +273,9 @@ test('[CMD-28] [CMD-47] N and a title typed while the queue is busy: every lette
 });
 
 // [CMD-28] B-95 (D101): the row editor opens and takes the focus while letters typed before it still wait their turn.
-test('[CMD-28] [CMD-47] Enter, a new title and Enter typed at once: the editor saves the title as typed, in order, and no letter runs on the list', async ({ keyboardOnly: page }) => {
+test('[CMD-28] [CMD-47] Enter, a new title and Enter typed at once: the editor saves the title as typed, in order, and no letter runs on the list', async ({
+  keyboardOnly: page,
+}) => {
   await row(page, 'Send invoice').waitFor();
   await page.keyboard.press('ArrowDown'); // a task selected, the Enter's
   await queueIdle(page);
@@ -243,7 +297,9 @@ test('[CMD-28] [CMD-47] Enter, a new title and Enter typed at once: the editor s
   await expect(row(page, before)).toBeHidden(); // renamed, not a second task
 });
 
-test('[CMD-28] [CMD-47] ⌘K and a command’s name typed while the queue is busy: the palette opens with every letter', async ({ keyboardOnly: page }) => {
+test('[CMD-28] [CMD-47] ⌘K and a command’s name typed while the queue is busy: the palette opens with every letter', async ({
+  keyboardOnly: page,
+}) => {
   await row(page, 'Send invoice').waitFor();
   await holdQueue(page);
   await page.keyboard.press(`${mod}+k`);

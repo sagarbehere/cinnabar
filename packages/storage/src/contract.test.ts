@@ -24,25 +24,45 @@ it('every member of the contract is required, so both adapters have it (ADR 086)
 
 const ADAPTERS: [string, () => Promise<StorageAdapter>][] = [
   ['SQLite stand-in', async () => createSqliteAdapter()],
-  ['Evolu', async () => {
-    const opened = await openEvoluNode({ appName: 'contract', dir: tmpdir(), memoryOnly: true });
-    onTestFinished(opened.dispose); // R-118: each test's database is closed after it
-    return opened.adapter;
-  }],
+  [
+    'Evolu',
+    async () => {
+      const opened = await openEvoluNode({ appName: 'contract', dir: tmpdir(), memoryOnly: true });
+      onTestFinished(opened.dispose); // R-118: each test's database is closed after it
+      return opened.adapter;
+    },
+  ],
 ];
 
 const tick = () => new Promise((r) => setTimeout(r, 5)); // so updatedAt can differ from createdAt
 const read = async (a: StorageAdapter, id: string): Promise<Row | undefined> =>
-  (await a.query({ sql: 'SELECT title, status, notes, isDeleted, createdAt, updatedAt FROM task WHERE id = ?', params: [id] }))[0];
+  (
+    await a.query({
+      sql: 'SELECT title, status, notes, isDeleted, createdAt, updatedAt FROM task WHERE id = ?',
+      params: [id],
+    })
+  )[0];
 /** A new task row, as core creates one: an upsert of an id it made. */
-const create = (id: string, values: Row = {}): MutationOp => ({ type: 'upsert', table: 'task', id, values: { title: id, status: 'open', ...values } });
+const create = (id: string, values: Row = {}): MutationOp => ({
+  type: 'upsert',
+  table: 'task',
+  id,
+  values: { title: id, status: 'open', ...values },
+});
 
 describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
   it('an upsert of a new id stores the given columns; createdAt is set, updatedAt and isDeleted are not', async () => {
     const a = await open();
     const id = a.createId();
     await a.mutate([create(id)]);
-    expect(await read(a, id)).toMatchObject({ title: id, status: 'open', notes: null, isDeleted: null, updatedAt: null, createdAt: expect.any(String) });
+    expect(await read(a, id)).toMatchObject({
+      title: id,
+      status: 'open',
+      notes: null,
+      isDeleted: null,
+      updatedAt: null,
+      createdAt: expect.any(String),
+    });
   });
 
   it('an update writes only the given columns, keeps createdAt and sets updatedAt', async () => {
@@ -62,7 +82,12 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     const id = a.createId();
     await a.mutate([{ type: 'update', table: 'task', id, values: { title: 'ghost' } }]);
-    expect(await read(a, id)).toMatchObject({ title: 'ghost', status: null, createdAt: expect.any(String), updatedAt: null });
+    expect(await read(a, id)).toMatchObject({
+      title: 'ghost',
+      status: null,
+      createdAt: expect.any(String),
+      updatedAt: null,
+    });
   });
 
   it('an upsert of an id that exists updates the given columns only', async () => {
@@ -91,7 +116,9 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     const ok = a.createId();
     const bad = a.createId();
-    await expect(a.mutate([create(ok), { type: 'update', table: 'task', id: bad, values: { titel: 'typo' } }])).rejects.toThrow(/Unknown column task\.titel/);
+    await expect(
+      a.mutate([create(ok), { type: 'update', table: 'task', id: bad, values: { titel: 'typo' } }]),
+    ).rejects.toThrow(/Unknown column task\.titel/);
     expect(await read(a, ok)).toBeUndefined();
   });
 
@@ -99,7 +126,9 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     const ok = a.createId();
     for (const value of [true, Number.NaN, { x: 1 }, undefined]) {
-      await expect(a.mutate([create(ok), { type: 'update', table: 'task', id: ok, values: { notes: value as never } }])).rejects.toThrow(/can’t store/);
+      await expect(
+        a.mutate([create(ok), { type: 'update', table: 'task', id: ok, values: { notes: value as never } }]),
+      ).rejects.toThrow(/can’t store/);
     }
     expect(await read(a, ok)).toBeUndefined();
   });
@@ -120,14 +149,25 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const a = await open();
     for (const [table, columns] of Object.entries(SCHEMA) as [TableName, Record<string, unknown>][]) {
       const values = Object.fromEntries(Object.keys(columns).map((c) => [c, null]));
-      await expect(a.mutate([{ type: 'upsert', table, id: a.createId(), values: { ...values, isDeleted: 0 } }]), table).resolves.toBeUndefined();
+      await expect(
+        a.mutate([{ type: 'upsert', table, id: a.createId(), values: { ...values, isDeleted: 0 } }]),
+        table,
+      ).resolves.toBeUndefined();
     }
   });
 
   it('unknown columns are reported before bad values, all of them ([EXP-08] can name them)', async () => {
     const a = await open();
-    const op: MutationOp = { type: 'upsert', table: 'task', id: a.createId(), values: { colour: true as never, size: 1 } };
-    await expect(a.mutate([op])).rejects.toMatchObject({ name: 'UnknownColumnError', columns: ['task.colour', 'task.size'] });
+    const op: MutationOp = {
+      type: 'upsert',
+      table: 'task',
+      id: a.createId(),
+      values: { colour: true as never, size: 1 },
+    };
+    await expect(a.mutate([op])).rejects.toMatchObject({
+      name: 'UnknownColumnError',
+      columns: ['task.colour', 'task.size'],
+    });
   });
 
   it('ids are in Evolu’s format, and ids from the same string are the same on every adapter ([DATA-21], [DATA-25])', async () => {
@@ -143,7 +183,9 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     await a.query({ sql: 'SELECT 1', params: [] }); // answered after the adapter read its baseline
     const id = a.createId();
     await a.mutate([create(id)]).then(() => fired.push('resolved'));
-    await a.mutate([{ type: 'update', table: 'task', id, values: { title: 'renamed' } }]).then(() => fired.push('resolved'));
+    await a
+      .mutate([{ type: 'update', table: 'task', id, values: { title: 'renamed' } }])
+      .then(() => fired.push('resolved'));
     await a.mutate([]);
     expect(fired).toEqual(['change', 'resolved', 'change', 'resolved']);
     stop();

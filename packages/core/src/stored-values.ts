@@ -19,16 +19,23 @@ export interface StoredValue {
  * reads it.
  */
 export async function storedValues(
-  ctx: CoreContext, p: { id: PropId; type: string; options: readonly { id: string }[] }, o: { liveTasks?: boolean } = {},
+  ctx: CoreContext,
+  p: { id: PropId; type: string; options: readonly { id: string }[] },
+  o: { liveTasks?: boolean } = {},
 ): Promise<StoredValue[]> {
   const live = o.liveTasks ? `AND task_id IN (SELECT id FROM task WHERE ${taskIs('live')})` : '';
-  const props = (await ctx.storage.query<{ task_id: string; value: string }>({
-    sql: `SELECT task_id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL ${live} ORDER BY task_id, id`,
-    params: [p.id],
-  })).flatMap((r) => { // [DATA-15] a value that isn't JSON reads as not set (ADR 124 decision 5)
-    const read = parsedJson(r.value);
-    return read ? [{ task: r.task_id, value: read.value }] : [];
-  }).filter((v, i, all) => i === 0 || all[i - 1]!.task !== v.task); // R-246: one per task, the lowest id's, as `tasks_v` reads it
+  const props = (
+    await ctx.storage.query<{ task_id: string; value: string }>({
+      sql: `SELECT task_id, value FROM task_prop WHERE property_id = ? AND ${notDeleted()} AND value IS NOT NULL ${live} ORDER BY task_id, id`,
+      params: [p.id],
+    })
+  )
+    .flatMap((r) => {
+      // [DATA-15] a value that isn't JSON reads as not set (ADR 124 decision 5)
+      const read = parsedJson(r.value);
+      return read ? [{ task: r.task_id, value: read.value }] : [];
+    })
+    .filter((v, i, all) => i === 0 || all[i - 1]!.task !== v.task); // R-246: one per task, the lowest id's, as `tasks_v` reads it
   if (p.type !== 'multi_select') return props;
   return [...(await optionLists(ctx, p, { where: live }))].map(([task, value]) => ({ task, value }));
 }

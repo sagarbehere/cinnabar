@@ -2,8 +2,25 @@
 // and keys ([UI-74]), and what its panels' fields and buttons run. Settings → Properties is
 // `property-settings.ts`; the tag list, which more than Settings shows, is `tag-list.ts`, passed in.
 import { builtinName, type PropId, INHERITABLE_FIELDS } from '@cinnabar/filter';
-import { allProperties, builtinSeedOf, chipDefaultNote, groupingOf, propertyForP, viewPlaceText, viewProblems, viewSections, type Schema, type View } from '@cinnabar/core';
-import { viewSummary, type EditableProperty, type SettingsSection, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
+import {
+  allProperties,
+  builtinSeedOf,
+  chipDefaultNote,
+  groupingOf,
+  propertyForP,
+  viewPlaceText,
+  viewProblems,
+  viewSections,
+  type Schema,
+  type View,
+} from '@cinnabar/core';
+import {
+  viewSummary,
+  type EditableProperty,
+  type SettingsSection,
+  type SettingsView,
+  type SettingsViewGroup,
+} from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { propertySettings } from './property-settings';
 import { shownItemGone } from './settings-panel';
@@ -43,7 +60,13 @@ function viewsPanel(d: SettingsDeps) {
     const { builtin, sections } = viewSections(state.views, state.groups);
     // Where a view sits: its sidebar group and ⌘ number, or a built-in one's ⌘ number (ADR 068).
     const row = (v: View, place: Parameters<typeof viewPlaceText>[0]): SettingsView => ({
-      id: v.id, name: v.name, summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v, s.filter)), builtin: v.is_builtin, known: builtinSeedOf(d.core, v.id) !== undefined, pinned: v.pinned, where: viewPlaceText(place, d.jumpKey(v.id)),
+      id: v.id,
+      name: v.name,
+      summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v, s.filter)),
+      builtin: v.is_builtin,
+      known: builtinSeedOf(d.core, v.id) !== undefined,
+      pinned: v.pinned,
+      where: viewPlaceText(place, d.jumpKey(v.id)),
     });
     return [
       ...sections.map((x) => ({ name: x.name, views: x.views.map((v) => row(v, x)) })),
@@ -51,10 +74,14 @@ function viewsPanel(d: SettingsDeps) {
     ];
   });
   /** [UI-74] The selected view. */
-  const cursor = d.listCursor({ items: () => settingsViews.value.flatMap((g) => g.views.map((v) => v.id)), selected: () => state.settings.selectedViewId, choose: (id) => {
-    state.settings.selectedViewId = id;
-    shownItemGone(state);
-  } });
+  const cursor = d.listCursor({
+    items: () => settingsViews.value.flatMap((g) => g.views.map((v) => v.id)),
+    selected: () => state.settings.selectedViewId,
+    choose: (id) => {
+      state.settings.selectedViewId = id;
+      shownItemGone(state);
+    },
+  });
   // ADR 164: its New view, Edit view… and the pin switch run their commands (`view.new`, `view.edit`, `view.pin`/`view.unpin`).
   return { settingsViews, cursor };
 }
@@ -77,21 +104,45 @@ function propertiesPanel(d: SettingsDeps) {
   const editableProperties = computed<EditableProperty[]>(() => {
     const s = d.schema();
     return (s ? allProperties(s) : []).map((p): EditableProperty => ({
-      id: p.id, key: p.key, name: p.name, type: p.type, show_as_chip: p.show_as_chip, chipNote: chipDefaultNote(p, chosenChipViews.value), inherited: p.inherited, setWithP: !!s && propertyForP(s)?.id === p.id, ...(p.problem ? { problem: p.problem } : {}), ...(p.unreadable ? { unreadable: p.unreadable } : {}),
+      id: p.id,
+      key: p.key,
+      name: p.name,
+      type: p.type,
+      show_as_chip: p.show_as_chip,
+      chipNote: chipDefaultNote(p, chosenChipViews.value),
+      inherited: p.inherited,
+      setWithP: !!s && propertyForP(s)?.id === p.id,
+      ...(p.problem ? { problem: p.problem } : {}),
+      ...(p.unreadable ? { unreadable: p.unreadable } : {}),
       options: p.options.map((x) => ({ id: x.id, label: x.label, ...(x.color ? { color: x.color } : {}) })),
     }));
   });
   /** Which built-in fields are inherited. */
-  const builtinInherited = computed(() => Object.fromEntries(INHERITABLE_FIELDS.map((f) => [f, d.schema()?.inherited.includes(f) ?? false])));
-  const builtinChips = computed(() => Object.fromEntries((d.schema()?.builtinChips ?? []).map((c) => [c.key, c.show_as_chip]))); // [PROP-13] ADR 190
+  const builtinInherited = computed(() =>
+    Object.fromEntries(INHERITABLE_FIELDS.map((f) => [f, d.schema()?.inherited.includes(f) ?? false])),
+  );
+  const builtinChips = computed(() =>
+    Object.fromEntries((d.schema()?.builtinChips ?? []).map((c) => [c.key, c.show_as_chip])),
+  ); // [PROP-13] ADR 190
   /** [PROP-13] ADR 206: the sentence under a built-in field's chip box, as a property's. */
-  const builtinChipNotes = computed(() => Object.fromEntries((d.schema()?.builtinChips ?? []).map((c) => [c.key, chipDefaultNote({ name: builtinName(c.key), show_as_chip: c.show_as_chip }, chosenChipViews.value)])));
+  const builtinChipNotes = computed(() =>
+    Object.fromEntries(
+      (d.schema()?.builtinChips ?? []).map((c) => [
+        c.key,
+        chipDefaultNote({ name: builtinName(c.key), show_as_chip: c.show_as_chip }, chosenChipViews.value),
+      ]),
+    ),
+  );
   const panel = propertySettings({ ...d, settings: d.state.settings, shownItemGone: () => shownItemGone(d.state) });
   return { editableProperties, builtinInherited, builtinChips, builtinChipNotes, panel };
 }
 
 /** Opening Settings at a section, and what the open section shows read again. */
-function settingsOpening(d: SettingsDeps, views: ReturnType<typeof viewsPanel>, properties: ReturnType<typeof propertiesPanel>) {
+function settingsOpening(
+  d: SettingsDeps,
+  views: ReturnType<typeof viewsPanel>,
+  properties: ReturnType<typeof propertiesPanel>,
+) {
   const { state } = d;
   /** Settings, at `section`; with none, General, which the phone shows under the list of sections ([UI-87], D74). */
   async function open(asked?: SettingsSection, focus?: 'device-name') {
@@ -127,16 +178,26 @@ function panelActions(d: SettingsDeps, properties: ReturnType<typeof propertiesP
    * [UI-87] A click on a Settings list's item: it selects it, then, on the phone, shows its panel's screen over the
    * list, in the queue after the selection (D74). ↑ ↓ only select.
    */
-  const opensPanel = <A extends unknown[]>(select: (...a: A) => void) => (...a: A) => {
-    select(...a);
-    d.post(() => showPanel(d), 'Show the panel');
-  };
+  const opensPanel =
+    <A extends unknown[]>(select: (...a: A) => void) =>
+    (...a: A) => {
+      select(...a);
+      d.post(() => showPanel(d), 'Show the panel');
+    };
 
   const actions = {
     ...properties.panel.actions,
     select: opensPanel(properties.panel.actions.select),
     selectBuiltin: opensPanel(properties.panel.actions.selectBuiltin), // ADR 206: as a property's, on the phone its panel's screen
-    deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem), after: () => (state.settings.deviceError = null) }),
+    deviceName: (label: string) =>
+      d.runThen(
+        'settings.renameDevice',
+        { label },
+        {
+          field: (problem) => (state.settings.deviceError = problem),
+          after: () => (state.settings.deviceError = null),
+        },
+      ),
     deviceNameReset: () => void (state.settings.deviceError = null),
     closeTextSize: () => d.post(() => void (state.textSizePanel = false), 'Close the text size panel'), // [UI-94]
   };
@@ -153,18 +214,26 @@ export function createSettings(d: SettingsDeps) {
 
   /** [UI-74] ↑ ↓ in each Settings list: resolves once the newly selected item's panel has loaded. */
   const cursors: Partial<Record<SettingsSection, (delta: number) => Promise<void>>> = {
-    views: async (delta) => void (await views.cursor.move(delta)), tags: d.tags.move, properties: async (delta) => void (await properties.panel.move(delta)),
+    views: async (delta) => void (await views.cursor.move(delta)),
+    tags: d.tags.move,
+    properties: async (delta) => void (await properties.panel.move(delta)),
   };
 
   const { opensPanel, actions } = panelActions(d, properties);
 
   return {
-    open, cursors, actions, settingsViews: views.settingsViews,
+    open,
+    cursors,
+    actions,
+    settingsViews: views.settingsViews,
     ui: {
       openSettings: (section?: SettingsSection, focus?: 'device-name') => d.leaveEditor(() => open(section, focus)),
       openTextSize: () => void (state.textSizePanel = true), // [UI-94] over the screen it was opened on
     },
-    editableProperties: properties.editableProperties, builtinInherited: properties.builtinInherited, builtinChips: properties.builtinChips, builtinChipNotes: properties.builtinChipNotes,
+    editableProperties: properties.editableProperties,
+    builtinInherited: properties.builtinInherited,
+    builtinChips: properties.builtinChips,
+    builtinChipNotes: properties.builtinChipNotes,
     /** Inside a job: [PROP-03] a property just made is selected while Settings → Properties shows (`property-created`, ADR 127). */
     propertyCreated: async (id: PropId) => {
       if (state.screen !== 'settings' || state.settings.section !== 'properties') return;

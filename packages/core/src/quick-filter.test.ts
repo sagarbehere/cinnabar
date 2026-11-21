@@ -12,11 +12,19 @@ describe('quick filter', () => {
     const s = await loadSchema(t.ctx);
     expect(readQuickFilter('', s.filter)).toEqual({ kind: 'empty' });
     expect(readQuickFilter('  ', s.filter)).toEqual({ kind: 'empty' });
-    expect(readQuickFilter('#work', s.filter)).toEqual({ kind: 'filter', filter: { field: 'tags', op: 'contains', value: 'work' } });
+    expect(readQuickFilter('#work', s.filter)).toEqual({
+      kind: 'filter',
+      filter: { field: 'tags', op: 'contains', value: 'work' },
+    });
     expect(readQuickFilter('open', s.filter)).toMatchObject({ kind: 'filter' });
-    expect(readQuickFilter(' call mum ', s.filter)).toEqual({ kind: 'title', filter: { field: 'title', op: 'contains', value: 'call mum' }, words: 'call mum' });
+    expect(readQuickFilter(' call mum ', s.filter)).toEqual({
+      kind: 'title',
+      filter: { field: 'title', op: 'contains', value: 'call mum' },
+      words: 'call mum',
+    });
     expect(readQuickFilter('today', s.filter)).toMatchObject({ kind: 'title', words: 'today' });
-    for (const half of ['do <', 'mum & open', '#', '(open', 'title contains "a']) expect(readQuickFilter(half, s.filter), half).toMatchObject({ kind: 'incomplete' });
+    for (const half of ['do <', 'mum & open', '#', '(open', 'title contains "a'])
+      expect(readQuickFilter(half, s.filter), half).toMatchObject({ kind: 'incomplete' });
   });
 
   it('[UI-59] a title search ignores case', async () => {
@@ -48,7 +56,13 @@ describe('what the quick filter makes (R-137)', () => {
     const typed = { field: 'tags', op: 'contains', value: 'calls' } as const;
     expect(narrowed(today.filter, null)).toEqual(today.filter);
     expect(narrowed(today.filter, typed)).toEqual({ all: [today.filter, typed] });
-    expect(savedQuickView(today, { text: '  #calls ', applied: typed })).toEqual({ from: today, name: 'Today · #calls', filter: { all: [today.filter, typed] }, drop_rules: [], pinned: true });
+    expect(savedQuickView(today, { text: '  #calls ', applied: typed })).toEqual({
+      from: today,
+      name: 'Today · #calls',
+      filter: { all: [today.filter, typed] },
+      drop_rules: [],
+      pinned: true,
+    });
   });
 
   it('[UI-66] a tag’s tasks are the tag as the quick filter holds it, normalised as the parser does', async () => {
@@ -64,10 +78,21 @@ describe('what the quick filter makes (R-137)', () => {
     const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
     const registry = createDefaultRegistry();
     const { ctx, calls } = commandContext(t);
-    const offered = (over: object) => registry.forPalette({ ...ctx, view: today, ...over }).some((c) => c.id === 'view.saveQuickFilter');
+    const offered = (over: object) =>
+      registry.forPalette({ ...ctx, view: today, ...over }).some((c) => c.id === 'view.saveQuickFilter');
     const typed = { field: 'tags', op: 'contains', value: 'calls' } as const;
-    expect([offered({}), offered({ quick: { text: 'cal', applied: null } }), offered({ quick: { text: '#calls', applied: typed } })]).toEqual([false, false, true]);
-    await registry.run('view.saveQuickFilter', { ...ctx, view: today, quick: { text: '#calls', applied: typed } }, undefined);
-    expect(calls).toEqual([`new view Today · #calls ${JSON.stringify({ all: [today.filter, typed] })} from ${today.id}`]);
+    expect([
+      offered({}),
+      offered({ quick: { text: 'cal', applied: null } }),
+      offered({ quick: { text: '#calls', applied: typed } }),
+    ]).toEqual([false, false, true]);
+    await registry.run(
+      'view.saveQuickFilter',
+      { ...ctx, view: today, quick: { text: '#calls', applied: typed } },
+      undefined,
+    );
+    expect(calls).toEqual([
+      `new view Today · #calls ${JSON.stringify({ all: [today.filter, typed] })} from ${today.id}`,
+    ]);
   });
 });

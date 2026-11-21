@@ -6,8 +6,6 @@ import { entryOpen, entryRow } from './support/entry';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 
-
-
 const summary = (page: Page) => page.locator('.qe-summary');
 const tints = (page: Page) => page.locator('.qe-tint');
 const list = (page: Page) => page.getByRole('listbox');
@@ -17,21 +15,31 @@ async function newTask(page: Page) {
   return entryOpen(page);
 }
 
-test('[CMD-36] [UI-68] recognised parts are tinted, the line under the row says what Enter creates, and Enter creates it', async ({ app: page }) => {
+test('[CMD-36] [UI-68] recognised parts are tinted, the line under the row says what Enter creates, and Enter creates it', async ({
+  app: page,
+}) => {
   await newTask(page);
   await page.keyboard.type('Call mum about the insurance #calls tomorrow due fri');
   await expect(tints(page)).toHaveText(['#calls', 'tomorrow', 'due fri']);
-  await expect(summary(page)).toHaveText('Creates “Call mum about the insurance” · Do Mon 28 Sep · Due Fri 2 Oct · #calls');
+  await expect(summary(page)).toHaveText(
+    'Creates “Call mum about the insurance” · Do Mon 28 Sep · Due Fri 2 Oct · #calls',
+  );
   await page.keyboard.press('Enter');
   await expect(row(page, 'Call mum about the insurance')).toBeVisible();
-  await expect.poll(() => storedTask(page, 'Call mum about the insurance')).toMatchObject({ do: '2026-09-28', due: '2026-10-02', tags: ['calls'] });
+  await expect
+    .poll(() => storedTask(page, 'Call mum about the insurance'))
+    .toMatchObject({ do: '2026-09-28', due: '2026-10-02', tags: ['calls'] });
 });
 
-test('[CMD-38] [CMD-39] words at the end, as dictated, set properties; the full stop is ignored', async ({ app: page }) => {
+test('[CMD-38] [CMD-39] words at the end, as dictated, set properties; the full stop is ignored', async ({
+  app: page,
+}) => {
   await newTask(page);
   await page.keyboard.type('Fix the gutter estimate 1 hour priority P1 tag home deadline October 15.');
   await expect(tints(page)).toHaveText(['estimate 1 hour', 'priority P1', 'tag home', 'deadline October 15']);
-  await expect(summary(page)).toHaveText('Creates “Fix the gutter” · Deadline Thu 15 Oct · #home · Priority P1 · Estimate 1h');
+  await expect(summary(page)).toHaveText(
+    'Creates “Fix the gutter” · Deadline Thu 15 Oct · #home · Priority P1 · Estimate 1h',
+  );
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await storedTask(page, 'Fix the gutter'))?.tags).toEqual(['home']);
   const t = await storedTask(page, 'Fix the gutter');
@@ -39,13 +47,17 @@ test('[CMD-38] [CMD-39] words at the end, as dictated, set properties; the full 
   expect(t?.props).toHaveProperty('priority');
 });
 
-test('[CMD-38] [UI-98] a time right after a date is its time: tinted with it, shown in the line, and kept', async ({ app: page }) => {
+test('[CMD-38] [UI-98] a time right after a date is its time: tinted with it, shown in the line, and kept', async ({
+  app: page,
+}) => {
   await newTask(page);
   await page.keyboard.type('Call the bank tomorrow 5pm due fri 9:30am');
   await expect(tints(page)).toHaveText(['tomorrow 5pm', 'due fri 9:30am']);
   await expect(summary(page)).toHaveText('Creates “Call the bank” · Do Mon 28 Sep 17:00 · Due Fri 2 Oct 09:30');
   await page.keyboard.press('Enter');
-  await expect.poll(async () => (await storedTask(page, 'Call the bank'))?.times).toEqual({ do: '17:00', due: '09:30', deadline: null });
+  await expect
+    .poll(async () => (await storedTask(page, 'Call the bank'))?.times)
+    .toEqual({ do: '17:00', due: '09:30', deadline: null });
   expect(await storedTask(page, 'Call the bank')).toMatchObject({ do: '2026-09-28', due: '2026-10-02' });
 });
 
@@ -58,7 +70,9 @@ test('[CMD-36] with nothing left for the title, Enter creates nothing and the li
   await expect(input).toHaveValue('#calls tomorrow');
 });
 
-test('[CMD-41] Backspace right after a part was recognised keeps it as text; so does clicking its tint', async ({ app: page }) => {
+test('[CMD-41] Backspace right after a part was recognised keeps it as text; so does clicking its tint', async ({
+  app: page,
+}) => {
   const input = await newTask(page);
   await page.keyboard.type('Pay rent for May');
   await expect(tints(page)).toHaveText(['May']);
@@ -81,12 +95,24 @@ test('[CMD-41] Backspace right after a part was recognised keeps it as text; so 
   await expect(summary(page)).toHaveText('Creates “Pay rent for May tomorrow” · “tomorrow” kept as text');
 });
 
-test('[CMD-43] "/" opens the field menu, then the value list; the list takes Enter, Tab, arrows and Esc', async ({ app: page }) => {
+test('[CMD-43] "/" opens the field menu, then the value list; the list takes Enter, Tab, arrows and Esc', async ({
+  app: page,
+}) => {
   const input = await newTask(page);
   await page.keyboard.type('Fix the gutter /');
   await expect(list(page).getByRole('option')).toHaveText([
-    'Do datedate', 'Due datedate', 'Deadlinedate', 'Tagstags', 'Inboxyes', 'Somedayyes', 'Repeatsrepeat', // [CMD-60]
-    'Priorityselect', 'Energyselect', 'Estimateduration', 'Contextmulti-select', 'Waiting ontext', // the first 12
+    'Do datedate',
+    'Due datedate',
+    'Deadlinedate',
+    'Tagstags',
+    'Inboxyes',
+    'Somedayyes',
+    'Repeatsrepeat', // [CMD-60]
+    'Priorityselect',
+    'Energyselect',
+    'Estimateduration',
+    'Contextmulti-select',
+    'Waiting ontext', // the first 12
   ]);
   await expect(list(page)).toContainText('Your properties');
   await page.keyboard.type('pr');
@@ -107,12 +133,16 @@ test('[CMD-43] "/" opens the field menu, then the value list; the list takes Ent
   await expect(input).toBeFocused();
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Enter');
-  await expect.poll(async () => Object.keys((await storedTask(page, 'Fix the gutter'))?.props ?? {})).toEqual(['priority']);
+  await expect
+    .poll(async () => Object.keys((await storedTask(page, 'Fix the gutter'))?.props ?? {}))
+    .toEqual(['priority']);
   await expect(entryRow(page)).toHaveCount(0);
   await expect(row(page, 'Fix the gutter')).toHaveAttribute('aria-level', '1'); // Tab didn't indent
 });
 
-test('[CMD-43] the pointer over an option the list\'s edge cuts makes it the one Enter takes, scrolling nothing (B-89\'s class)', async ({ app: page }) => {
+test("[CMD-43] the pointer over an option the list's edge cuts makes it the one Enter takes, scrolling nothing (B-89's class)", async ({
+  app: page,
+}) => {
   await newTask(page);
   await page.keyboard.type('Fix the gutter /');
   const options = list(page).getByRole('option');
@@ -145,7 +175,9 @@ test('[CMD-43] "#" completes existing tags; picking one keeps the entry open', a
   await expect.poll(async () => (await storedTask(page, 'Ring the plumber'))?.tags).toEqual(['calls']);
 });
 
-test('[UI-68] the list opens under the word being completed, or above the row when there is more room there', async ({ app: page }) => {
+test('[UI-68] the list opens under the word being completed, or above the row when there is more room there', async ({
+  app: page,
+}) => {
   const box = async (l: ReturnType<Page['locator']>) => {
     const b = await l.boundingBox();
     if (!b) throw new Error('not drawn');
@@ -178,7 +210,9 @@ test('[UI-68] the list opens under the word being completed, or above the row wh
   expect(high.shown.x).toBeCloseTo(high.word.x, 0);
 });
 
-test('[CMD-42] [UI-42] a typed date wins over Today’s rule, and the task is marked with where it went', async ({ app: page }) => {
+test('[CMD-42] [UI-42] a typed date wins over Today’s rule, and the task is marked with where it went', async ({
+  app: page,
+}) => {
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
   await newTask(page);
   await page.keyboard.type('Book the car service next fri');
@@ -199,10 +233,13 @@ test('[CMD-36] typed fast, Enter straight after the text creates the task with i
 
 // [UI-68] B-111 (review F1 of 733c9e6): the entry row wraps a long title on the desktop too, its hint beside it, up to
 // four lines, then scrolls; Shift+Enter and Enter make the task as on one line.
-test('[UI-68] [CMD-27] a long title wraps in the entry row, up to four lines, then scrolls; Shift+Enter and Enter make it', async ({ app: page }) => {
+test('[UI-68] [CMD-27] a long title wraps in the entry row, up to four lines, then scrolls; Shift+Enter and Enter make it', async ({
+  app: page,
+}) => {
   const field = await newTask(page);
   const oneLine = (await field.boundingBox())!.height;
-  const words = 'Plan the quarterly offsite with the whole team in Lisbon and book the venue, the flights and a dinner for everyone';
+  const words =
+    'Plan the quarterly offsite with the whole team in Lisbon and book the venue, the flights and a dinner for everyone';
   await page.keyboard.type(words);
   const twoLines = (await field.boundingBox())!.height;
   expect(twoLines).toBeGreaterThan(oneLine * 1.5);

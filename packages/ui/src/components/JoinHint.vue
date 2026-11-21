@@ -7,7 +7,11 @@ import CommandButton from './CommandButton.vue';
 
 <template>
   <p class="join-hint">
-    {{ JOIN_HINT.before }}<CommandButton command="sync.setUp" :label="JOIN_HINT.link" class="text-button">{{ JOIN_HINT.link }}</CommandButton>{{ JOIN_HINT.after }}
+    {{ JOIN_HINT.before
+    }}<CommandButton command="sync.setUp" :label="JOIN_HINT.link" class="text-button">{{
+      JOIN_HINT.link
+    }}</CommandButton
+    >{{ JOIN_HINT.after }}
   </p>
 </template>
 

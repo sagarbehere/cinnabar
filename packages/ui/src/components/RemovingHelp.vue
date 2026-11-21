@@ -12,7 +12,9 @@ import HelpText from './HelpText.vue';
       <li v-for="s in MAC_REMOVAL_STEPS" :key="s.text">
         <HelpText :text="s.text" />
         <ul v-if="s.paths" class="paths">
-          <li v-for="p in s.paths" :key="p"><code class="help-code">{{ p }}</code></li>
+          <li v-for="p in s.paths" :key="p">
+            <code class="help-code">{{ p }}</code>
+          </li>
         </ul>
       </li>
     </ol>

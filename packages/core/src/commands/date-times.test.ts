@@ -25,16 +25,38 @@ describe('a date picked with a time (ADR 200)', () => {
     await run('task.setDueDate', { date: '2026-10-02', time: '17:00' }, { selection: [id] });
     await run('task.setDoDate', { date: '2026-10-01', time: '09:30' }, { selection: [id] });
     expect(await readTask(t, id)).toMatchObject({
-      due_date: '2026-10-02', due_time: '17:00', due_zone: 'UTC', due_at: '2026-10-02T17:00:00.000Z', do_date: '2026-10-01', do_time: '09:30',
+      due_date: '2026-10-02',
+      due_time: '17:00',
+      due_zone: 'UTC',
+      due_at: '2026-10-02T17:00:00.000Z',
+      do_date: '2026-10-01',
+      do_time: '09:30',
     });
   });
 
   it('[CMD-21] [DATA-46] a date sent alone keeps the task’s own time and the zone it was set in (Q-N); a clear clears the group', async () => {
     const id = t.storage.idFromString('date-times travelled');
-    const set = { due_date: '2026-10-02', due_time: '08:00', due_zone: 'Asia/Kolkata', due_at: zonedInstant('2026-10-02', '08:00', 'Asia/Kolkata') };
-    await writtenElsewhere(t, 'task', id, { title: 'Call home', status: 'open', order_key: 'a0', parent_id: null, isDeleted: 0, ...set });
+    const set = {
+      due_date: '2026-10-02',
+      due_time: '08:00',
+      due_zone: 'Asia/Kolkata',
+      due_at: zonedInstant('2026-10-02', '08:00', 'Asia/Kolkata'),
+    };
+    await writtenElsewhere(t, 'task', id, {
+      title: 'Call home',
+      status: 'open',
+      order_key: 'a0',
+      parent_id: null,
+      isDeleted: 0,
+      ...set,
+    });
     await run('task.setDueDate', { date: '2026-10-05' }, { selection: [id] });
-    expect(await readTask(t, id)).toMatchObject({ due_date: '2026-10-05', due_time: '08:00', due_zone: 'Asia/Kolkata', due_at: zonedInstant('2026-10-05', '08:00', 'Asia/Kolkata') });
+    expect(await readTask(t, id)).toMatchObject({
+      due_date: '2026-10-05',
+      due_time: '08:00',
+      due_zone: 'Asia/Kolkata',
+      due_at: zonedInstant('2026-10-05', '08:00', 'Asia/Kolkata'),
+    });
     await run('task.setDueDate', { date: null }, { selection: [id] });
     expect(await readTask(t, id)).toMatchObject({ due_date: null, due_time: null, due_zone: null, due_at: null });
   });
@@ -54,7 +76,14 @@ describe('a date picked with a time (ADR 200)', () => {
     await run('task.setDoDate', { date: '2026-10-01', time: '08:00' }, { selection: [timed] });
     await run('task.setDueDate', { time: null }, { selection: [timed, undated] });
     await run('task.setDoDate', { time: null }, { selection: [timed] });
-    expect(await readTask(t, timed)).toMatchObject({ due_date: '2026-10-02', due_time: null, due_zone: null, due_at: null, do_date: '2026-10-01', do_time: null });
+    expect(await readTask(t, timed)).toMatchObject({
+      due_date: '2026-10-02',
+      due_time: null,
+      due_zone: null,
+      due_at: null,
+      do_date: '2026-10-01',
+      do_time: null,
+    });
     expect(await readTask(t, undated)).toMatchObject({ due_date: null, due_time: null });
   });
 });
