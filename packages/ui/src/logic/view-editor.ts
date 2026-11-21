@@ -10,22 +10,27 @@ import { filterTextProblem, groupingOfOption, ruleFromRow, ruleRow, type RuleRow
 
 /** [UI-21] How many of the matching tasks the live preview lists (it counts them all). */
 const PREVIEW_ROWS = 12;
+/** [UI-21] ADR 212 point 14: in a grouped view, how many of each group's rows it lists. */
+const PREVIEW_PER_GROUP = 3;
 
 /**
  * [UI-21] ADR 212's amendment, point 8: what the live preview draws of the list's rows (`buildRows`, as the list lays them
- * out): the first `PREVIEW_ROWS` tasks, each group's heading above its first one shown, so the headings and their order are
- * the list's.
+ * out), so the headings and their order are the list's: ungrouped, the first `PREVIEW_ROWS` tasks; grouped, every heading
+ * that has a row, each with its first `PREVIEW_PER_GROUP` (point 14, B-178: the first 12 could show one group only).
  */
 export function previewRows<R extends { kind: string }>(rows: readonly R[]): R[] {
+  const grouped = rows.some((r) => r.kind === 'group');
   const out: R[] = [];
   let tasks = 0;
   let heading: R | undefined;
   for (const r of rows) {
-    if (tasks === PREVIEW_ROWS) break;
+    if (!grouped && tasks === PREVIEW_ROWS) break;
     if (r.kind !== 'task') { // a heading: a group's or the "At a time" section's
       heading = r;
+      if (grouped) tasks = 0;
       continue;
     }
+    if (grouped && tasks === PREVIEW_PER_GROUP) continue;
     if (heading) out.push(heading);
     heading = undefined;
     out.push(r);

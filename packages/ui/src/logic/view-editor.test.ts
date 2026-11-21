@@ -174,7 +174,7 @@ describe('[VIEW-18] the groups’ order in the editor (ADR 212’s amendment, po
 
 describe('[UI-21] the live preview', () => {
   const t = (n: number) => ({ kind: 'task', key: `t${n}` });
-  const h = (title: string) => ({ kind: 'heading', key: `h:${title}` });
+  const h = (title: string) => ({ kind: 'group', key: `h:${title}` });
 
   it('[UI-21] lists the first 12 matching tasks', () => {
     const rows = Array.from({ length: 15 }, (_, i) => t(i));
@@ -182,10 +182,18 @@ describe('[UI-21] the live preview', () => {
     expect(previewRows([t(1), t(2)])).toEqual([t(1), t(2)]);
   });
 
-  it('[UI-21] [VIEW-18] ADR 212’s amendment, point 8: the list’s headings above their tasks; none left after the 12th task', () => {
+  it('[UI-21] [VIEW-18] ADR 212’s amendment, points 8 and 14: every group’s heading, in the list’s order, with up to 3 of its rows', () => {
     const rows = [h('P1'), ...Array.from({ length: 10 }, (_, i) => t(i)), h('P2'), t(10), t(11), h('No value'), t(12)];
-    expect(previewRows(rows).map((r) => r.key)).toEqual(['h:P1', ...Array.from({ length: 10 }, (_, i) => `t${i}`), 'h:P2', 't10', 't11']);
+    expect(previewRows(rows).map((r) => r.key)).toEqual(['h:P1', 't0', 't1', 't2', 'h:P2', 't10', 't11', 'h:No value', 't12']);
     expect(previewRows([h('P1'), h('P2'), t(1)]).map((r) => r.key)).toEqual(['h:P2', 't1']); // a heading with no task shown
+    const many = Array.from({ length: 8 }, (_, g) => [h(`G${g}`), t(g * 10), t(g * 10 + 1), t(g * 10 + 2), t(g * 10 + 3)]).flat();
+    expect(previewRows(many).filter((r) => r.kind === 'group')).toHaveLength(8); // past 12 tasks: every group still shown
+  });
+
+  it('[UI-21] [VIEW-20] ungrouped, the "At a time" section’s heading above its tasks, the first 12 in all', () => {
+    const section = { kind: 'section', key: '~heading' };
+    const rows = [section, t(0), t(1), ...Array.from({ length: 12 }, (_, i) => t(i + 2))];
+    expect(previewRows(rows).map((r) => r.key)).toEqual(['~heading', ...Array.from({ length: 12 }, (_, i) => `t${i}`)]);
   });
 });
 

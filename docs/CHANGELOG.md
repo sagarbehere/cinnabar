@@ -109,6 +109,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- In a view grouped by a priority (or another choice property) and sorted by a field, dropping a task on another priority's rows now only changes its priority, as dropping it on that priority's heading does: the task stays where it was in its project instead of becoming a subtask of the row it landed on.
+- *Unfold group* (⌥⇧→) now unfolds the nearest folded group above the selected task, so ⌥⇧← then ⌥⇧→ puts the list back as it was.
+- The view editor's preview of a grouped view shows every group's heading, each with up to 3 of its tasks, instead of the first 12 tasks, which could all be in one group.
 - Deleting the Mac app (or clearing its data) and installing it again now starts a new, empty account, as a first launch does: the old recovery phrase left in the Keychain is forgotten. Your old account comes back by joining it, as any new device does (Settings → Sync), from another device's code or its recovery phrase. Updating the app keeps your account, as before (ADR 209).
 - A change to every task at once (setting Someday or Inbox on 10,000 tasks, emptying a full Trash) finishes sooner: in our measurements 13–53 % sooner, from Evolu's faster writes (`@evolu/common` 8.27.2, `@evolu/web` 3.7.1).
 - A view grouped by a date (Upcoming, or any view grouped by do date, due date or deadline) names yesterday, today and tomorrow in their headings: "Sat 14 Nov · Today", "Sun 15 Nov · Tomorrow", "Fri 13 Nov · Yesterday", as the date chips already say today and tomorrow.
