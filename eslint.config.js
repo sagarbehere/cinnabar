@@ -75,4 +75,7 @@ export default tseslint.config(
   },
   // ADR 215: Prettier lays the code out, so the rules about layout are off (last, so nothing turns them back on).
   prettier,
+  // ...except this one, which catches a bug rather than a layout: a line that runs on into the next as one expression.
+  // Safe beside Prettier, which keeps semicolons.
+  { rules: { 'no-unexpected-multiline': 'error' } },
 );

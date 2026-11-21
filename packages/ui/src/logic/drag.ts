@@ -1,7 +1,7 @@
 // Where a dragged task lands in the list ([UI-18], [TREE-06]). Pure: the list gives the gap under
 // the pointer and the depth the pointer asks for; this picks the target and placement.
 import { drawnTimedAll, type DropPlacement } from '@cinnabar/core';
-import { groupAbove, groupOfKey, isHeading, type ListRow } from './rows';
+import { groupAbove, groupOfKey, headingAbove, isHeading, type ListRow } from './rows';
 
 /** [UI-18] Where the ghost sits from the pointer: right of it and above, so the pointer stays on the row under it. */
 export const GHOST_OFFSET = { x: 12, y: -20 };
@@ -143,11 +143,8 @@ function otherGroupAt(rows: readonly ListRow[], index: number, ids: ReadonlySet<
   if (group === undefined) return undefined;
   const theirs = rows.some((x) => x.kind === 'task' && ids.has(x.id) && groupOfKey(x.key) === group);
   if (theirs) return undefined;
-  for (let i = index - 1; i >= 0; i--) {
-    const h = rows[i];
-    if (h?.kind === 'group') return { group: h.group, title: h.title, index: i };
-  }
-  return undefined;
+  const above = headingAbove(rows, index);
+  return above && { group: above.row.group, title: above.row.title, index: above.index };
 }
 
 /** [VIEW-18] The group heading drawn at `index` (a date's or a choice property's, not the "At a time" section's), if one is. */
