@@ -4,8 +4,8 @@
 // is written: a drop's and a new task's plans ask it directly, so a drop's toast lists what it writes; an edit's and a
 // tag's writers record what they changed (`Tx.decide`), and the step's end writes what it decides for every task
 // recorded, once. Imports, done copies, a series moving forward, repairs and a tag renamed or merged decide nothing
-// ([DATA-65]). A view keeps what it asks for, by one check on the task as the action leaves it (`viewDecisions`): an action
-// never takes a task out of the view it was put in; a raw SQL view, which can't be read on a task, keeps what its rules set.
+// ([DATA-65]). A view keeps what it asks for, by one check on the task as the action leaves it (`viewDecisions`): what deciding
+// writes never takes a task out of the view it was put in; a raw SQL view, which can't be read on a task, keeps what its rules set.
 import { applyChanges, evaluateFilter, FLAG_FIELDS, hasRawSql, isIsoDate, ownColumn, type Change, type Filter, type FlagField, type TaskRow } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';

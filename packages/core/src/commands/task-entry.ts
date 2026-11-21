@@ -38,8 +38,12 @@ async function newTask(ctx: RunContext, label: string, input: CreateTask) {
   ctx.notify({ type: 'created', kind: 'task', id, ...(note === undefined ? {} : { note }) });
 }
 
-/** [CMD-20] Where a new task the open view couldn't hold went: the first other view, in sidebar order, that shows it ([UI-42]). */
+/**
+ * [CMD-20] Where a new task the open view couldn't hold went: the Inbox, unless it was created processed ([DATA-63]); then
+ * the first other view, in sidebar order, that shows it ([UI-42]).
+ */
 async function wentTo(ctx: RunContext, schema: Schema, id: string): Promise<string> {
+  if ((await getTask(ctx.core, schema, id))?.inbox === true) return 'Inbox';
   const views = sidebarOrder(await loadViews(ctx.core), await loadSidebarGroups(ctx.core)).inOrder;
   const went = (await destinationsOf(ctx.core, schema, [id], { views, from: ctx.view, narrowed: false })).get(id);
   return went?.kind === 'view' ? went.view.name : 'no view';

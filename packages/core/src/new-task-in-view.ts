@@ -1,7 +1,9 @@
 // A task created in a view ([CMD-10]): where it lands, the changes the view's add rules make, and its values and
 // typed repeat planned over them, written in its one insert.
 import { applyChanges, DATE_FIELDS, FLAG_FIELDS, type Change, type TaskRow } from '@cinnabar/filter';
+import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
+import { isDateEditValue } from './date-group';
 import { blankTaskRow, newTaskPlan } from './drop-rules';
 import { decisionChanges, repeatDecision, typedAsks, viewDecisions, type Held } from './decisions';
 import { withGroupOption, type EntryGroupValue } from './group-drop';
@@ -110,11 +112,10 @@ export interface NewTaskWith {
 export async function planNewTask(ctx: CoreContext, schema: Schema, w: NewTaskWith): Promise<{ values: NewTask; repeat?: Planned<PlannedRepeat> }> {
   const { repeat, ...typed } = w.input;
   const { values, passed } = await newTaskValues(ctx, schema, typed, w);
-  if (!repeat) return { values: await decidedNewTask(ctx, schema, { typed, values, passed, w }) };
+  if (!repeat) return { values: await decidedNewTask(ctx, schema, { typed, values, passed, w, columns: {} }) };
   const planned = await newTaskRepeat(ctx, { typed, values, repeat, passed });
-  // [DATA-63] a repeat that dates the anchor of a task with no do date gives it one (ADR 216's amendment, point 5)
-  const dated = planned.ok ? repeatDecision({ do_date: values.do_date ?? null }, typedRepeatColumns(newTaskGroups(values, ctx.clock), planned.value, ctx.clock)) : [];
-  return { values: await decidedNewTask(ctx, schema, { typed, values, passed, w, dated }), repeat: planned };
+  const columns = planned.ok ? typedRepeatColumns(newTaskGroups(values, ctx.clock), planned.value, ctx.clock) : {}; // as its insert writes them
+  return { values: await decidedNewTask(ctx, schema, { typed, values, passed, w, columns }), repeat: planned };
 }
 
 /**
@@ -146,32 +147,38 @@ async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, w
 
 /**
  * [DATA-63] [DATA-64] A new task's values with what deciding about it writes over them: its own Inbox or Someday no, its
- * do date cleared, from the view's changes, what was typed and a repeat's do date (`dated`), but what the typed values ask
- * for and what the view does (`viewDecisions`), judged on the task as created: the view's rules, then what was typed and a repeat's date.
+ * do date cleared, from the view's changes, what was typed and a do date its repeat gives (`columns`, the repeat's as
+ * written: ADR 216's amendment, point 5), but what the typed values ask for and what the view does (`viewDecisions`),
+ * judged on the task as it will be written (`plannedRow`).
  */
 async function decidedNewTask(
-  ctx: CoreContext, schema: Schema, d: { typed: NewTask; values: NewTask; passed: Readonly<Record<string, unknown>>; w: Omit<NewTaskWith, 'input'>; dated?: readonly Change[] },
+  ctx: CoreContext, schema: Schema, d: { typed: NewTask; values: NewTask; passed: Readonly<Record<string, unknown>>; w: Omit<NewTaskWith, 'input'>; columns: Row },
 ): Promise<NewTask> {
-  const { typed, values, w } = d;
+  const { typed, values, w, columns } = d;
   const changes = [...(w.defaults ?? []), ...w.changes];
-  const extra = decisionChanges(heldNew(values, d.passed), [...changes, ...typedChanges(typed), ...(d.dated ?? [])], { asked: typedAsks(typed) });
+  const dated = repeatDecision({ do_date: values.do_date ?? null }, columns);
+  const extra = decisionChanges(heldNew(values, d.passed), [...changes, ...typedChanges(typed), ...dated], { asked: typedAsks(typed) });
   if (!w.view) return decidedValues(values, extra);
-  const row = applyChanges(await newTaskBlank(ctx, schema, typed), [...w.changes, ...valueChanges(typed), ...(d.dated ?? [])], schema.invert); // [CMD-42] typed after the rules, then a repeat's date
+  const row = await plannedRow(ctx, schema, values, columns);
   return decidedValues(values, viewDecisions(schema, w.view.filter, { row, extra, rules: w.changes }));
 }
 
 /**
- * A new task's typed values as changes to a blank one, as the view's filter will read them: its dates, flags, tags and
- * properties (a date property's edit, worked out only when written, left out).
+ * A new task as the view's filter will read it once written: a blank task under its parent, with what that passes down,
+ * then the values planned for it (the view's rules, what was typed, [CMD-29] its entry row's group's option) and its
+ * repeat's dates (`columns`), the same values its insert writes.
  */
-function valueChanges(typed: NewTask): Change[] {
-  const set = (field: string, value: unknown): Change[] => (value === undefined || value === null || typeof value === 'object' ? [] : [{ field, action: 'set', value } as Change]);
-  const props = Object.entries(typed.props ?? {}).flatMap(([field, v]) => (Array.isArray(v) ? v.map((value): Change => ({ field, action: 'add', value })) : set(field, v)));
-  return [
-    ...[...DATE_FIELDS, ...FLAG_FIELDS].flatMap((f) => set(f, typed[f])),
-    ...(typed.tags ?? []).map((value): Change => ({ field: 'tags', action: 'add', value })),
-    ...props,
+async function plannedRow(ctx: CoreContext, schema: Schema, values: NewTask, columns: Row): Promise<TaskRow> {
+  const set = (field: string, value: unknown): Change[] => (value === undefined || value === null ? [] : [{ field, action: 'set', value } as Change]);
+  const prop = ([field, v]: [string, unknown]): Change[] =>
+    Array.isArray(v) ? v.map((value): Change => ({ field, action: 'add', value })) : set(field, isDateEditValue(v) ? v.dateEdit.date : v); // a date property: its date
+  const changes = [
+    ...DATE_FIELDS.flatMap((f) => set(f, columns[f] ?? values[f])),
+    ...FLAG_FIELDS.flatMap((f) => set(f, values[f])),
+    ...(values.tags ?? []).map((value): Change => ({ field: 'tags', action: 'add', value })),
+    ...Object.entries(values.props ?? {}).flatMap(prop),
   ];
+  return applyChanges(await newTaskBlank(ctx, schema, { title: values.title, parentId: values.parentId ?? null }), changes, schema.invert);
 }
 
 /** A new task's values with the decision's changes (`kept`) written over them. */

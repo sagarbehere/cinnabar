@@ -6,14 +6,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from '../query';
 import { inTx } from '../tx';
 import { setPropertyTx } from '../tasks';
-import { addMockProperties, commandContext, createTestCore, readTask, repeatStored, type TestCore, runOp, propertyIdOf } from '../testing';
+import { addMockProperties, commandContext, createTestCore, optionId, readTask, repeatStored, type TestCore, runOp, propertyIdOf } from '../testing';
 import { blankTaskRow, planViewRules, type DropRule } from '../drop-rules';
 import { applyChangesTx } from '../into-view';
 import { seedNewAccount, getView } from '../views';
 import { builtinViewId } from '../ids';
 import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent } from './registry';
-import { createView } from '../operations/views';
+import { createView, setViewPinned } from '../operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { parseQuickEntry, type QuickValues } from '../quick-entry';
 import { renameTag } from '../operations/tags';
@@ -199,6 +199,9 @@ describe('leaving the Inbox through fields', () => {
     await run('task.new', { title: 'Typed', values: typed('call the plumber #home') }, { view: byTitle });
     expect(lastCreated().note).toBe('Added to Anytime: Mentions the bank can’t hold new tasks');
     expect(await get(lastCreated().id)).toMatchObject({ inbox: false, tags: ['home'] });
+    await inTx(t.ctx, (tx) => setViewPinned(tx, t.ctx, { id: builtinViewId(t.ctx, 'inbox'), pinned: false })); // [VIEW-16]
+    await run('task.new', { title: 'Typed', values: typed('call the plumber') }, { view: byTitle });
+    expect(lastCreated().note).toBe('Added to Inbox: Mentions the bank can’t hold new tasks'); // left in the Inbox: it says so
   });
 
   it('[CMD-60] [CMD-20] a new task’s note ends in the repeat it was made with: after its label, or after the words saying where it went', async () => {
@@ -333,6 +336,25 @@ describe('what a view asks for of a task as created (ADR 216’s amendment, poin
     const id = lastCreated().id;
     expect(await get(id)).toMatchObject({ inbox: true, tags: ['home'] });
     expect((await queryTasks(t.ctx, await loadSchema(t.ctx), { filter: view.filter })).map((r) => r.id)).toContain(id);
+  });
+});
+
+describe('the check reads the task as it will be written (ADR 216’s amendment, point 7)', () => {
+  it('[DATA-63] [CMD-29] a priority from the entry row’s group counts as one typed: `inbox | priority = P1` lets the tag process it either way', async () => {
+    await addMockProperties(t);
+    const schema = await t.schema();
+    const p1 = optionId(schema, 'priority', 'P1');
+    const filter = parseFilter('open & (inbox | priority = P1)', schema.filter);
+    if (!filter.ok) throw new Error(filter.error.message);
+    const view = await getView(t.ctx, await runOp(t, createView, {
+      pinned: true, name: 'Urgent', filter: filter.filter, drop_rules: [{ field: 'inbox', action: 'set', value: true }],
+      group_by: { by: 'field', field: schema.properties.find((x) => x.key === 'priority')!.key },
+    }));
+    await run('task.new', { title: 'x', values: typed('x #home'), group: p1 }, { view });
+    const fromGroup = lastCreated().id;
+    await run('task.new', { title: 'y', values: { ...typed('y #home'), props: { priority: p1 } } }, { view });
+    const typedP1 = lastCreated().id;
+    for (const id of [fromGroup, typedP1]) expect(await get(id)).toMatchObject({ inbox: false, priority: p1, tags: ['home'] });
   });
 });
 
