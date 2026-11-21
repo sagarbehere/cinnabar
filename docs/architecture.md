@@ -63,7 +63,7 @@ Every device writes independently; Evolu merges column by column, the later writ
 
 ## 6. Guard rails
 
-What runs and when, and the size limits, are in `docs/process.md` (its checks table). `arch:check` counts every rule per file against `scripts/arch/baseline.json`; a count may only fall.
+What runs and when, and the size limits, are in `docs/process.md` (its checks table). The layout is the formatter's (Prettier, rustfmt; ADR 215): `npm run format`, never by hand. `arch:check` counts every rule per file against `scripts/arch/baseline.json`; a count may only fall.
 
 ## 7. Exceptions
 
