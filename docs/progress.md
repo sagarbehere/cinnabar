@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, deploys in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in.
 
-_Last updated: 2026-11-21, the hundred-and-twelfth session._
+_Last updated: 2026-11-22, the hundred-and-thirteenth session._
 
 ## Where we are
 
@@ -16,17 +16,19 @@ _Last updated: 2026-11-21, the hundred-and-twelfth session._
 
 ## Next
 
-**The architecture review of 2026-11-13** (`docs/reviews/2026-11-13-architecture-review.md`): 37 of 38 done (each Status line says so).
-**Deployed:** web and TestFlight build 1879 at d410e9b, 2026-11-19 (native edge swipes D172, ADR 208's background wakes with the wake log [UI-113], the export's toast after the save [UI-91]); the Mac app e3a4820, 2026-11-15 (not rebuilt since: ADR 211, the Save dialog wait for it); the relay on Evolu 8.27.2. Since: ac1afb1 (the phone sheets' *Copy* toasts, [UI-88]) and ADR 212 (grouping by a choice property; the Mac app rebuilt in the same batch first, ADR 212's Sync impact), pushed, not deployed (the next batch, by the build rule in `docs/runbooks.md` → TestFlight). Since: the 2026-11-20 scoped review's R-500–R-510 and ADR 212's points 12–14 (OQ-32), pushed, not deployed. Next numbers: D176, B-181, R-511, OQ-35, ADR 217 (ADR 216 accepted, to build: a decision takes a task out of the Inbox and Someday; proposed: ADR 213, push wakes for the iOS app, after the exit and only if the wake log shows refresh too rare; ADR 214, sealed reminders for the web app, the owner to choose; ADR 215, a formatter and plain comments).
-**Full runs:** 63168af (R-500–R-510, ADR 212 points 12–14) passed, 2026-11-21, 9.5 min, snapshots strict. 2b490f9's before it failed under load 132 (finzytrack beside it): unit tests timing out (all passed alone), one FLAKY (edit-in-row, 3/3 alone), and docs:check (progress named a build path, fixed). None owed.
-1. **The next scoped review** (ADR 170) when `npm run test:report` counts 6 product commits since 2026-11-20's (3 on 2026-11-21), with `npm run perf:sweep` (ADR 186).
-1a. **ADR 208's wakes on the owner's iPhone:** the first wake came 2026-11-21 08:24, about 42 h after the first request, and the whole chain ran (ADR 208's *As built*); Xcode's on-demand wake isn't needed. Still to see: a reminder added on another device arriving with the app in the background, and how often iOS wakes once it learns the use. Record each log the owner pastes in *As built*.
-2. **At the Mac, the owner's:** rebuild and open the Mac app (ADR 211's mark and persist, the Save dialog [UI-91]: *Export* opens it, Downloads first); the cleared-storage screen's buttons tapped once on the Simulator (`docs/runbooks.md`).
-3. **Small, with the next code change:** review note F1 of 4a6fc9f (`toast-host.ts`'s header lines 4–5 run past 120 columns: rewrap).
-3a. **ADR 212**: built whole, the amendment of 2026-11-21 too (points 12–14: ⌥⇧→ unfolds the nearest folded group above, B-175; sorted by fields, a drop on another group's rows sets the value alone, B-176; the preview's groups, B-178's first half). Left from the third user test: B-177, B-178's second half (the *Group by* menu opening on "None"), B-179, B-180; smaller B-161–B-164, B-172–B-174.
-4. **Phase 7** (ADR 207, its *As built* has every unit's state; ADR 208, 209, 211 built): what remains is the owner's week on the native apps (the phase's exit, Q125) and the hand checks in `docs/runbooks.md`; B-158 (a reload's white page once on the iPad) to watch. Then B-156, B-152 (the Trash test's FLAKY), and an unidentified unit test that failed once in `verify:fast` on 2026-11-19 and passed on rerun.
-- **The notifications plugin's 0.5.0-rc.17** is in (51bc871 and its review fixes; ADR 200's note): a release iOS build links and the Mac app is built at 795e639 (2026-11-20, the debug bundle in Tauri's target folder, not yet opened); still owed before the next batch is deployed: and by hand on the Mac and the iPhone a reminder scheduled, the app quit and opened again (nothing handed over twice), then fired and clicked. Watch Evolu #757 (B-102). **Phase 8**, the agent, after Phase 7 (ADR 196; B-141, B-142).
-- `caffeinate -dims` at a start; `uptime` before timings and full runs (finzytrack's work loads the same Mac: a timing-only failure is rerun alone first).
+**Deployed:** web and TestFlight 1879 at d410e9b (2026-11-19); the Mac app e3a4820 (2026-11-15); the relay on Evolu 8.27.2. Pushed since, not deployed: ADR 212, ADR 216 (a decision takes a task out of the Inbox for good; do date and Someday exclude each other; the website's *The Inbox and Someday* page), ADR 215's units 1–7 (Prettier and rustfmt, the check on), the wake log's measured lines ([UI-113]). Next numbers: D176, B-181, R-516, OQ-35, ADR 217.
+**Full runs:** e6f7e8d failed: the entry hint's lost space (fixed, b763502, with a guard test) and two stale snapshot baselines the format made strict (JoinHint: before text size; TextSizePanel 17px: before the slider's height changed, d5c7551; `npm run visual -- --update` with a `visual-change:` line). Owed: a full run on the last commit, at a load under ~10 (finzytrack).
+1. **ADR 215's second half:** decisions 4–6 (the comment rule as a lint rule, the mechanical removal of review/backlog numbers, then the prose per package), 7 (a fresh agent's read again). Its *As built* has units 1–7. Note N1 of 9b6fc7a: a `setTimeout` whose block callback ends `},` with the delay after (no instance): a backlog line.
+1a. **ADR 208's wakes:** two in about three days, the second cut short (*As built*). The log now says how long after the wake the app took it and whether it had to load, and what sync was doing at 20 s: with the next TestFlight build. Record each log the owner pastes.
+1b. **ADR 213 (push wakes) and 214 (sealed reminders):** proposed, the owner to choose; 213's gate is the wake log's week.
+1c. **The Mac app for the owner's wife:** his Developer ID certificate is in his login keychain; a signed, notarized `.dmg` only when he says development pauses.
+2. **At the Mac, the owner's:** rebuild and open the Mac app (ADR 211, the Save dialog [UI-91]); the cleared-storage screen's buttons on the Simulator (`docs/runbooks.md`).
+3. **Small, with the next code change:** `toast-host.ts`'s header lines 4–5 past 120 columns (rewrap); `syncAtBudget`'s doc comment still names its removed `since` (review F3 of b763502); the template-whitespace guard would flag a line break between a `v-if` element and its `v-else` in text (F2, no instance).
+3a. **ADR 212** left from the third user test: B-177, B-178's second half, B-179, B-180; smaller B-161–B-164, B-172–B-174.
+4. **Phase 7** (ADR 207's *As built*): the owner's week on the native apps (Q125) and the hand checks in `docs/runbooks.md`; B-158 to watch; then B-156, B-152.
+- `format:check` needs `cargo`/`rustfmt` on the PATH wherever `verify:fast` runs: check the VPS.
+- The scoped review (ADR 170) when `npm run test:report` counts 6 product commits since 2026-11-21's; `npm run perf:sweep` alone first.
+- `caffeinate -dims` at a start; `uptime` before timings and full runs (a timing-only failure is rerun alone first).
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
