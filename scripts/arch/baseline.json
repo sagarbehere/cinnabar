@@ -28,7 +28,6 @@
     "packages/ui/src/components/ViewEditor.vue": 1
   },
   "stylelint/no-descending-specificity": {
-    "packages/ui/src/components/TaskList.vue": 3,
     "packages/ui/src/components/TaskRow.vue": 2
   },
   "stylelint/no-duplicate-selectors": {

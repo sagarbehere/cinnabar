@@ -3,6 +3,7 @@
 // measures 0, and a list of 0px rows holds hundreds in a screen: at 10,000 tasks about 900 were rendered and torn down
 // in one go, a second or two on the main thread as the views screen came (2 s in Chromium at 2× throttle).
 import { measureElement, type Virtualizer } from '@tanstack/vue-virtual';
+import { onBeforeUnmount, onMounted, type Ref } from 'vue';
 
 /**
  * [UI-87] Whether an element is drawn: on the phone a screen under another stays mounted, hidden, and every size it reads
@@ -38,4 +39,22 @@ export function rowEstimates(estimated: { task: number; heading: number }, next:
   if (estimated.task === next.task && estimated.heading === next.heading) return false;
   Object.assign(estimated, next);
   return true;
+}
+
+/** A length token in px, as drawn (`tokens.css`). */
+export const tokenPx = (name: string, el?: HTMLElement) => parseFloat(getComputedStyle(el ?? document.documentElement).getPropertyValue(name));
+
+/** The virtualizer's first guess at a row's height, before it measures it: the tokens the rows are drawn with. */
+export const drawnEstimates = () => ({ task: tokenPx('--row-h'), heading: tokenPx('--heading-h') });
+
+/**
+ * R-261: whatever changes `--row-h` (the text size, [UI-94]; the phone's arrangement, [UI-24]; a finger's sizes, [UI-32])
+ * changes every row's height: a hidden probe drawn at it tells the list (`resized`), while the probe is drawn.
+ */
+export function useRowProbe(probe: Readonly<Ref<HTMLElement | undefined>>, resized: () => void): void {
+  const size = new ResizeObserver(() => {
+    if (isDrawn(probe.value)) resized(); // P3: hidden (a screen over it on the phone: the views screen, a task's), nothing changed size
+  });
+  onMounted(() => probe.value && size.observe(probe.value));
+  onBeforeUnmount(() => size.disconnect());
 }

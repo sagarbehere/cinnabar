@@ -1,0 +1,53 @@
+<script setup lang="ts">
+// [UI-106] [UI-107] Settings → Notifications: the switch in a native app, its words naming its OS; the browser's words
+// instead; the morning summary's time everywhere; and on iOS the log of background wakes ([UI-113]).
+import { NOTIFY_WORDS, WAKE_WORDS, type NotifyState, type notifyWords, type TimeFormat } from '@cinnabar/core';
+import { quarterHourChoices } from '../logic/format';
+import { useCommand } from '../logic/key-hints';
+import CommandButton from './CommandButton.vue';
+import CommandSwitch from './CommandSwitch.vue';
+import WakeLog from './WakeLog.vue';
+
+defineProps<{
+  /** This device's notifications: the switch, what the OS says, its words naming that OS, whether the plan is full; null in a browser. */
+  notify: { state: NotifyState; switchOn: boolean; full: boolean; words: ReturnType<typeof notifyWords> } | null;
+  /** The morning summary's time, `HH:MM`, on every device. */
+  morningTime: string;
+  timeFormat: TimeFormat;
+  /** [UI-113] The wake log's lines, newest first, on iOS; null elsewhere. */
+  wakes?: readonly string[] | null | undefined;
+}>();
+const emit = defineEmits<{ 'copy-wakes': [] }>();
+// ADR 164: the select runs its command with what was chosen.
+const { run } = useCommand();
+</script>
+
+<template>
+  <div class="panel">
+    <template v-if="notify">
+      <div class="row">
+        <span>Notify on this device</span>
+        <CommandSwitch :checked="notify.switchOn" label="Notify on this device" on="settings.notifyOn" off="settings.notifyOff" />
+      </div>
+      <p v-if="notify.state === 'refused'" class="note error" role="status">
+        {{ notify.words.refused }} <CommandButton v-slot="{ label }" command="settings.notifySettings" class="button">{{ label }}</CommandButton>
+      </p>
+      <p class="note">{{ notify.words.line }}</p>
+    </template>
+    <p v-else class="note">{{ NOTIFY_WORDS.browser }}</p>
+    <label class="row">
+      <span>Morning summary at</span>
+      <select class="form-control" :value="morningTime" aria-label="Morning summary at" @change="run('settings.setMorningTime', { args: { time: ($event.target as HTMLSelectElement).value } })">
+        <option v-for="t in quarterHourChoices(morningTime, timeFormat)" :key="t.value" :value="t.value">{{ t.label }}</option>
+      </select>
+    </label>
+    <p class="note">On every device.</p>
+    <p v-if="notify?.state === 'on' && notify.full" class="note">{{ NOTIFY_WORDS.full }}</p>
+    <template v-if="wakes">
+      <p class="note">{{ WAKE_WORDS.line }}</p>
+      <WakeLog :lines="wakes" @copy="emit('copy-wakes')" />
+    </template>
+  </div>
+</template>
+
+<style scoped src="./settings-rows.css"></style>

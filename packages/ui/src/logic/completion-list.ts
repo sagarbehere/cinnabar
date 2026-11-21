@@ -4,7 +4,7 @@
 // EntryField, a view editor's ValueBox) keeps what it decides: what is offered, where the list hangs, its keys.
 import { valueBoxCompletion, type ValueBox } from '@cinnabar/core';
 import type { SchemaContext } from '@cinnabar/filter';
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, ref, watch, type Ref } from 'vue';
 import { followShown, shownFrom, useShownPadding } from './keyboard-inset';
 import { LIST_MAX_HEIGHT, listPlacement } from './list-placement';
 
@@ -60,25 +60,8 @@ export interface CompletionBox {
   syncCaret: () => void;
 }
 
-/** [CMD-43] [UI-97] A box's completion list: the highlight (`active`), where the list goes (`position`), moving and taking. */
-export function useCompletionList(box: CompletionBox) {
-  const active = ref<number>(box.startAt);
-  /**
-   * The highlighted item kept in sight as a key moves it or the list changes; never as the pointer moves it, under the
-   * pointer already (B-89's class). Revealed on the key path, not by `chosenByPointer` as the task list and the Trash do:
-   * every change of the highlight is the box's own, so the paths that reveal are known here (R-346).
-   */
-  const reveals = ref(0);
-  watch(reveals, async () => {
-    await nextTick();
-    document.getElementById(completionItemId(box.listId, active.value))?.scrollIntoView({ block: 'nearest' });
-  });
-  watch(() => box.completion()?.items.map((i) => i.id).join('|'), () => {
-    active.value = box.startAt;
-    reveals.value++;
-  });
-
-  const list = ref<{ el: HTMLElement | null } | null>(null);
+/** Where a box's list goes: under what it completes, placed again as what is shown moves. */
+function listPosition(box: CompletionBox, list: Ref<{ el: HTMLElement | null } | null>) {
   const position = ref({ left: 0, top: 0, maxHeight: LIST_MAX_HEIGHT });
   /**
    * R-275: while the list is open, the visual viewport moving (the keyboard opening or closing, iOS scrolling to the box)
@@ -104,6 +87,29 @@ export function useCompletionList(box: CompletionBox) {
       contentHeight: list.value?.el?.scrollHeight,
     });
   }, { flush: 'post' });
+  return position;
+}
+
+/** [CMD-43] [UI-97] A box's completion list: the highlight (`active`), where the list goes (`position`), moving and taking. */
+export function useCompletionList(box: CompletionBox) {
+  const active = ref<number>(box.startAt);
+  /**
+   * The highlighted item kept in sight as a key moves it or the list changes; never as the pointer moves it, under the
+   * pointer already (B-89's class). Revealed on the key path, not by `chosenByPointer` as the task list and the Trash do:
+   * every change of the highlight is the box's own, so the paths that reveal are known here (R-346).
+   */
+  const reveals = ref(0);
+  watch(reveals, async () => {
+    await nextTick();
+    document.getElementById(completionItemId(box.listId, active.value))?.scrollIntoView({ block: 'nearest' });
+  });
+  watch(() => box.completion()?.items.map((i) => i.id).join('|'), () => {
+    active.value = box.startAt;
+    reveals.value++;
+  });
+
+  const list = ref<{ el: HTMLElement | null } | null>(null);
+  const position = listPosition(box, list);
 
   /** ↓ or ↑: the next or previous item, round the ends; from none, the first or the last. */
   const move = (by: number) => {

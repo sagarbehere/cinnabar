@@ -3,17 +3,17 @@
 import { takeCheckboxTap } from '../logic/checkbox-tap';
 import { computed, ref } from 'vue';
 import { CHIP_TEXT, FLAGGED_KEY_TEXT, INHERITED_TEXT, plural, SET_WITH_P_TEXT, type CommandArgs } from '@cinnabar/core';
-import { optionColor, PROPERTY_TYPES, typeLabel, type PropId, type PropertyType, type SettingsField } from '@cinnabar/filter';
+import { PROPERTY_TYPES, typeLabel, type PropId, type PropertyType, type SettingsField } from '@cinnabar/filter';
 import { builtinPropertyRows } from '../logic/fields';
 import { useDraft } from '../logic/draft';
 import { useCommand } from '../logic/key-hints';
 import { useEnterKey } from '../logic/keymap';
-import { movedOption, recoloredOption, relabelledOption, withNewOption, withoutOption, type OptionDraft } from '../logic/property-options';
+import { relabelledOption, withNewOption, type OptionDraft } from '../logic/property-options';
 import CommandButton from './CommandButton.vue';
 import BuiltinFieldPanel from './BuiltinFieldPanel.vue';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
-import OptionLabelField from './OptionLabelField.vue';
+import PropertyOptions from './PropertyOptions.vue';
 import SettingsBox from './SettingsBox.vue';
 import SettingsItem from './SettingsItem.vue';
 import SettingsList from './SettingsList.vue';
@@ -171,18 +171,7 @@ function onType(e: Event) {
       <small v-if="selected.unreadable" class="error">{{ selected.unreadable }}</small>
       <template v-if="isSelect">
         <p class="hint">Options, highest first. Order is what makes <code>{{ selected.key }} >= {{ selected.options[1]?.label ?? '…' }}</code> work.</p>
-        <ol class="options">
-          <li v-for="(o, i) in selected.options" :key="o.id" class="option">
-            <span class="order">
-              <button type="button" class="bare-button press-box" :aria-label="`Move ${o.label} up`" :disabled="i === 0" @click="setOptions((list) => movedOption(list, i, -1))"><Icon name="chevron-up" :size="13" /></button>
-              <button type="button" class="bare-button press-box" :aria-label="`Move ${o.label} down`" :disabled="i === selected.options.length - 1" @click="setOptions((list) => movedOption(list, i, 1))"><Icon name="chevron-down" :size="13" /></button>
-            </span>
-            <button type="button" class="dot press-box" :class="optionColor(o.color)" :aria-label="`Colour of ${o.label}`" @click="setOptions((list) => recoloredOption(list, i))" />
-            <OptionLabelField :label="o.label" :property="selected.id" :option="o.id" :place="i + 1" @relabel="relabel" />
-            <span class="count">{{ plural(usage?.optionCounts[o.id] ?? 0, 'task', 'tasks') }}</span>
-            <button type="button" class="remove bare-button press-box" :aria-label="`Remove ${o.label}`" :disabled="(usage?.optionCounts[o.id] ?? 0) > 0" @click="setOptions((list) => withoutOption(list, i))"><Icon name="close" :size="14" /></button>
-          </li>
-        </ol>
+        <PropertyOptions :property="selected.id" :options="selected.options" :counts="usage?.optionCounts" @edit="setOptions" @relabel="relabel" />
         <button type="button" class="link text-button action-link" @click="setOptions(withNewOption)">+ Add option</button>
       </template>
 
@@ -318,101 +307,6 @@ function onType(e: Event) {
   color: var(--ink);
 }
 
-.options {
-  container: options / inline-size;
-  margin: -8px 0 0;
-  padding: 4px 8px;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-box);
-  background: var(--pane);
-}
-
-.option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: var(--option-row-h);
-  border-bottom: 1px solid var(--line);
-}
-
-.option:last-child {
-  border-bottom: 0;
-}
-
-.order {
-  display: flex;
-  flex-direction: column;
-}
-
-.order button,
-.remove {
-  padding: 0; /* [UI-32] a finger's press under one: `.press-box` */
-}
-
-.order button:disabled,
-.remove:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.dot {
-  display: flex; /* [UI-32] a finger's press under one, the dot in its middle: `.press-box` */
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.dot::after {
-  content: '';
-  width: var(--swatch);
-  height: var(--swatch);
-  border-radius: 50%;
-  background: var(--dot);
-}
-
-.dot.red { --dot: var(--red); }
-.dot.star { --dot: var(--star); }
-.dot.acc { --dot: var(--acc); }
-.dot.ok { --dot: var(--ok); }
-.dot.mute { --dot: var(--line); }
-
-/* [UI-87] [UI-32] Narrow, as on the phone: an option's label and count on one line, its colour, order and Remove under
-   them, each a finger's size there (D74) */
-@container options (width < 480px) {
-  .option {
-    display: grid;
-    grid-template-areas: 'label label label count' 'dot order . remove';
-    grid-template-columns: auto auto 1fr auto;
-    align-items: center;
-    gap: 2px 10px;
-    height: auto;
-    padding: 6px 0;
-  }
-
-  .option > .label {
-    grid-area: label;
-  }
-
-  .option > .count {
-    grid-area: count;
-  }
-
-  .option > .dot {
-    grid-area: dot;
-  }
-
-  .option > .remove {
-    grid-area: remove;
-  }
-
-  .order {
-    grid-area: order;
-    flex-direction: row;
-  }
-}
-
 /* [UI-87] Narrow, as on the phone: the usage under the title; the name, the key and the type one under another */
 @container props (width < 560px) {
   .head {
@@ -424,12 +318,6 @@ function onType(e: Event) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-.count {
-  font-size: var(--text-note);
-  color: var(--mute);
-}
-
 
 .foot {
   margin-top: auto; /* at the panel's foot, as Views' and Tags' boxes */

@@ -6,14 +6,14 @@
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 // [UI-68] B-111: a new task's text wraps (a textarea, its mirror wrapping alike), growing to four lines, then scrolling;
 // the row editor's stays one line, its tints after it.
-import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, repeatPlanInputs, type EntryGroupValue, type PropertyDef, type QuickEntry, type TimeFormat, type TypedRepeatPreview, type Weekdays } from '@cinnabar/core';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, keptZones, followKept, quickSummary, repeatRefused, previewOwnEdit, rowEditOf, rowEditTitle, type GroupValuer, type KeptPart, type OwnTint, type RepeatPreviewer, type RowOwn } from '../logic/quick-entry';
+import { FIELD_TINT_KEYS, parseQuickEntry, type PropertyDef, type QuickEntry, type TimeFormat, type Weekdays } from '@cinnabar/core';
+import { computed, nextTick, ref, useId, watch } from 'vue';
+import { clearOf, completionAt, keptZones, followKept, quickSummary, previewOwnEdit, rowEditOf, rowEditTitle, type GroupValuer, type KeptPart, type OwnTint, type RepeatPreviewer, type RowOwn } from '../logic/quick-entry';
 import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
-import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
+import { useEntryAnswers } from '../logic/entry-answers';
+import { useEntryFieldKeys } from '../logic/entry-field-keys';
 import { oneLine } from '../logic/one-line';
-import { latestAnswer } from '../logic/latest-answer';
-import { widthWatcher } from '../logic/row-height';
+import { useFieldSize } from '../logic/field-size';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import CompletionList from './CompletionList.vue';
 import QuickEntryText from './QuickEntryText.vue';
@@ -128,69 +128,18 @@ function onLinePointer(e: PointerEvent) {
   ownAt.value = -1;
   caretToEnd();
 }
-/** The editable text's width, so the tints follow it ([UI-70]). */
-const textWidth = ref<number | null>(null);
-function measure() {
-  if (editing) textWidth.value = mirror.value ? mirror.value.scrollWidth + 2 : null;
-}
-/** [UI-68] B-111: the wrapping field as tall as its text, up to its four lines (its CSS `max-height`), then scrolling. */
-function grow() {
-  const el = input.value;
-  if (!wraps || !el) return;
-  el.style.height = 'auto';
-  el.style.height = `${el.scrollHeight}px`;
-  scrollTop.value = el.scrollTop; // a shorter field may have scrolled; the caret is the person's to move, never read here
-}
-/**
- * The field's width changed (a phone turned, a pane opened, a layout that came late): its text wraps anew. Only the width
- * is followed, so the height `grow` sets doesn't call it again; and whenever fonts finish loading, which may wrap differently
- * (review F2 of 733c9e6).
- */
-const widthWatch = widthWatcher(grow);
-onMounted(() => {
-  measure();
-  grow();
-  if (!wraps || !input.value) return;
-  widthWatch.observe(input.value);
-  document.fonts.addEventListener('loadingdone', grow);
-});
-onBeforeUnmount(() => {
-  widthWatch.disconnect();
-  document.fonts.removeEventListener('loadingdone', grow);
-});
-watch(() => props.modelValue, () => (measure(), grow()), { flush: 'post' }); // after the text is drawn
+/** The editable text's width, so the tints follow it ([UI-70]); a new task's field as tall as its text (`field-size.ts`). */
+const textWidth = useFieldSize({ input, mirror, text: () => props.modelValue, editing, wraps, scrollTop });
 
-// [UI-68] [CMD-60] What a typed repeat will do, asked of core when what its plan reads changes (core's `repeatPlanInputs`; where
-// the row is, which the app's previewer holds), not at every keystroke; the last answer stays shown meanwhile, and an answer to
-// older text is dropped (`latestAnswer`, R-468).
-const repeatAnswer = ref<TypedRepeatPreview | null | undefined>(undefined);
-const repeatAsk = computed(() => {
-  const { values, title } = parsed.value;
-  const clear = clearOf(props.own?.tints ?? [], ownLeft.value);
-  const inputs = repeatPlanInputs(values, clear);
-  return inputs && { key: JSON.stringify(inputs), title, values, clear };
+// [UI-68] [CMD-60] [CMD-29] What a typed repeat will do, and the option the entry row's group gives the new task (`entry-answers.ts`).
+const { repeatAnswer, groupAnswer, refused } = useEntryAnswers({
+  parsed,
+  own: () => props.own,
+  ownLeft,
+  repeatPreview: () => props.repeatPreview,
+  groupValue: () => props.groupValue,
+  saved: () => props.saved,
 });
-const askRepeat = latestAnswer<TypedRepeatPreview | null>();
-watch([() => repeatAsk.value?.key ?? null, () => props.repeatPreview], () => { // a new previewer: the entry row moved (Tab)
-  const typed = repeatAsk.value;
-  const previewer = props.repeatPreview;
-  return askRepeat(async () => (typed && previewer ? previewer({ title: typed.title, values: typed.values, clear: typed.clear, id: props.own?.id }) : null), (answer) => (repeatAnswer.value = answer));
-}, { immediate: true });
-/** [CMD-60] Enter saves nothing while the summary shows a repeat the write would refuse. */
-const refused = computed(() => repeatRefused(parsed.value, repeatAnswer.value));
-
-// [CMD-29] ADR 212's amendment, point 7: the option the entry row's group gives the new task, asked when the row moves (a new
-// valuer for another place), a refresh lands, or the properties typed change (core's plan says none once its property is typed: review F2 of
-// 157cb34); after a change typed, none is shown until the answer. A row edit asks nothing.
-const groupAnswer = ref<EntryGroupValue | undefined>(undefined);
-const askGroup = latestAnswer<EntryGroupValue | undefined>();
-const typedKeys = computed(() => Object.keys(parsed.value.values.props).sort().join('\n'));
-watch([() => props.groupValue, typedKeys], ([valuer, keys], was) => {
-  // a refresh's valuer for the same place keeps the line until it answers (review note of 57346fc); a move or a change typed doesn't
-  if (was && (keys !== was[1] || valuer?.place !== was[0]?.place)) groupAnswer.value = undefined;
-  const typed = parsed.value.values.props;
-  return askGroup(async () => (valuer && props.saved === undefined ? valuer.ask(typed) : undefined), (answer) => (groupAnswer.value = answer));
-}, { immediate: true });
 
 const summary = computed(() => {
   if (props.saved === undefined) return quickSummary(parsed.value, props.properties, { today: props.today, timeFormat: props.timeFormat, repeat: repeatAnswer.value, group: groupAnswer.value }, kept.value);
@@ -278,63 +227,20 @@ async function onInput(e: Event) {
   await nextTick();
   syncCaret();
 }
-/** [UI-70] While a tint is highlighted (`FIELD_TINT_KEYS`): Right and Left move, Backspace or Delete remove it. */
-const tintKeys = bindKeys(FIELD_TINT_KEYS, {
-  next: () => () => (ownAt.value = Math.min(ownAt.value + 1, ownLeft.value.length - 1)),
-  previous: () => () => {
-    ownAt.value -= 1;
-    if (ownAt.value < 0) caretToEnd();
-  },
-  remove: () => () => removeOwn(ownAt.value),
+// [CMD-41] [CMD-43] [UI-70] The field's own keys (`entry-field-keys.ts`).
+useEntryFieldKeys({
+  input: () => input.value,
+  text: () => props.modelValue,
+  ownAt,
+  ownCount: () => ownLeft.value.length,
+  removeOwn,
+  caretToEnd,
+  dismissed,
+  completionOpen: () => completion.value !== null,
+  list: { move: moveActive, highlighted, take: choose },
+  fresh: () => fresh,
+  keepAsText,
 });
-/**
- * [UI-70] Any other key with a tint highlighted closes it: Enter, Esc and Tab go on to save, cancel or leave as usual (not
- * to a completion list at the end of the text); the rest go back to the end of the text and on to it.
- */
-const closeTint = everyKey((keys) => {
-  const name = keyName(keys);
-  ownAt.value = -1;
-  if (name === 'Enter' || name === ESCAPE || name === 'Tab') dismissed.value = true;
-  else caretToEnd();
-  const then = fieldKeys(keys); // the same press, now in the text: a completion list there takes it
-  return then ? then() : false;
-});
-/** The caret at the end of the text, with the task's own fields after it. */
-const beforeTints = () => {
-  const el = input.value;
-  return ownLeft.value.length > 0 && el?.selectionStart === props.modelValue.length && el.selectionEnd === props.modelValue.length;
-};
-/** [UI-70] Past the end of the text: the tints (even with a completion list open). */
-const toFieldKeys = bindKeys(TO_FIELDS_KEYS, {
-  reach: () => (beforeTints() ? () => (ownAt.value = 0) : undefined),
-  removeFirst: () => (beforeTints() ? () => removeOwn(0) : undefined),
-});
-/** [CMD-43] The completion list's keys, while it is open. */
-const take = () => () => {
-  const item = highlighted();
-  return item ? choose(item) : undefined; // the dispatcher reports a failure after the press (R-121)
-};
-const completionKeys = bindKeys(COMPLETION_KEYS, {
-  next: () => () => moveActive(1),
-  previous: () => () => moveActive(-1),
-  take,
-  takeTab: take,
-  close: () => () => (dismissed.value = true),
-});
-/** [CMD-41] Backspace right after a part was read keeps it as text. */
-const keepTextKeys = bindKeys(KEEP_TEXT_KEYS, {
-  keep: () => {
-    const f = fresh;
-    const el = input.value;
-    return f && el?.selectionStart === f.end && el.selectionEnd === f.end ? () => keepAsText(f) : undefined;
-  },
-});
-const onTint = firstOf(tintKeys, closeTint);
-const inListText = firstOf(toFieldKeys, completionKeys);
-const inText = firstOf(toFieldKeys, keepTextKeys);
-/** [CMD-41] [CMD-43] [UI-70] The field's own keys (ADR 102): the tints, the completion list, Backspace right after a part was read. */
-const fieldKeys = chooseKeys(() => (ownAt.value >= 0 ? onTint : completion.value ? inListText : inText));
-useFieldKeys('entry-field', () => input.value, fieldKeys);
 /** [CMD-41] The tinted part under the pointer, if any. */
 function tintAt(e: MouseEvent) {
   const els = mirror.value?.querySelectorAll<HTMLElement>('.qe-tint') ?? [];

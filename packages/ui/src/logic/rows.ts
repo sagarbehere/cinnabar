@@ -79,6 +79,17 @@ export const rowKey = (id: string, group?: string) => (group === undefined ? id 
 /** [CMD-27] The entry row the list draws among the tasks while creating one. */
 export type EntryRow = { kind: 'entry'; key: string; depth: number };
 /**
+ * The rows as drawn: the list's rows plus the entry row while creating tasks ([CMD-27]), after its anchor's row (none:
+ * first; an anchor no longer drawn: last), but on the phone, where the entry is a sheet ([UI-25]).
+ */
+export function withEntryRow(rows: readonly ListRow[], entry: { anchorKey: string | null; depth: number } | null | undefined, phone: boolean): (ListRow | EntryRow)[] {
+  const shown: (ListRow | EntryRow)[] = [...rows];
+  if (!entry || phone) return shown;
+  const at = entry.anchorKey === null ? 0 : rows.findIndex((r) => r.key === entry.anchorKey) + 1;
+  shown.splice(at > 0 ? at : entry.anchorKey === null ? 0 : shown.length, 0, { kind: 'entry', key: '__entry', depth: entry.depth });
+  return shown;
+}
+/**
  * [UI-29] ADR 183: the tasks of the rows in view, loaded or not: the store loads those without data and reloads only
  * these on a refresh, so a row in view whose data is cached must be named too.
  */

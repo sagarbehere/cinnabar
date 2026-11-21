@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { buildRows, chipsInGroup, domIdOfKey, groupOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView } from './rows';
+import { buildRows, chipsInGroup, domIdOfKey, groupOfKey, inTaskList, shownAncestors, taskOfKey, tasksInView, withEntryRow } from './rows';
 import { addDays, asPropKey } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { Chip } from './format';
@@ -113,6 +113,22 @@ describe('list rows', () => {
   it('[UI-29] the tasks in view are every task row shown, whether its data is loaded or not (ADR 183, review F3 of 107df03)', () => {
     const rows = buildRows([task('app', 0), task('spike', 1), task('home', 0)], { ...base, groupBy: null });
     expect(tasksInView([...rows, { kind: 'entry', key: 'entry', depth: 0 }, undefined])).toEqual(['app', 'spike', 'home']); // the entry row and a row not built yet aside
+  });
+});
+
+describe('withEntryRow', () => {
+  const rows = buildRows([task('app', 0), task('spike', 1), task('home', 0)], { ...base, groupBy: { by: 'root' } });
+  const keys = (anchorKey: string | null, phone = false) => withEntryRow(rows, { anchorKey, depth: 1 }, phone).map((r) => r.key);
+
+  it('[CMD-27] the entry row after its anchor, first with none, last when its anchor is no longer drawn', () => {
+    expect(keys('spike')).toEqual(['app', 'spike', '__entry', 'home']);
+    expect(keys(null)).toEqual(['__entry', 'app', 'spike', 'home']);
+    expect(keys('gone')).toEqual(['app', 'spike', 'home', '__entry']);
+    expect(withEntryRow(rows, null, false).map((r) => r.key)).toEqual(['app', 'spike', 'home']);
+  });
+
+  it('[UI-25] on the phone the entry is a sheet, not a row', () => {
+    expect(keys('spike', true)).toEqual(['app', 'spike', 'home']);
   });
 });
 

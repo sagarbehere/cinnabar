@@ -1,13 +1,12 @@
 <script setup lang="ts">
-/* eslint max-lines: ["error", { "max": 512, "skipBlankLines": true, "skipComments": true }] -- the shell every screen is wired in, one prop a line: 512 counted lines against the app's 500 once the cleared storage's question moved out (R-495); a limit at the count, not a disable, so a line more fails and is judged again (a small overrun gets a reasoned exception, not a split: the owner, 2026-10-31) */
 import {
-  AddDeviceDialog, AppShell, BulkPane, ClearedStorage, CommandButton, ConfirmDialog, CreatingTasksHelp, FatalMessage, WorkingDialog, DetailPane, DragOverlay, FilterSyntaxHelp, HelpPane, HelpScreen, Icon, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, PickerDialog, PropertySettings, JoinHint, QuickFilterBar, RemovingHelp, SettingsScreen, SelectionBar, ShortcutsHelp, Sidebar, FloatingAdd, SyncDialog, TaskList, TextSizePanel, RepeatBuilder, Toast, UpdateBanner, ViewEditor, ViewHeader, ViewNotice,
-  bindKeys, browserCamera, createMinute, MINUTE, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, createKeyScopes, holdScope, holdWhileShown, isTextField, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS, MADE_MARK_MS,
+  AppShell, BulkPane, ClearedStorage, CreatingTasksHelp, FatalMessage, DetailPane, FilterSyntaxHelp, HelpPane, HelpScreen, TrashScreen, helpKeysFor, KEY_GLYPHS, KEY_NOTATION, KEY_OF, DANGER_OF, TITLE_OF, RemovingHelp, ShortcutsHelp, Sidebar, UpdateBanner, ViewEditor,
+  bindKeys, browserCamera, createMinute, MINUTE, windowPainted, windowTimers, browserTextSizeHost, browserThemeHost, createKeyScopes, holdScope, holdWhileShown, isTextField, taskShown, keepsKeys, KEY_SCOPES, keyString, provideToastHost, registryKeys, RUN_COMMAND, startTextSize, startTheme, typedCharacter, TYPE_AHEAD_WAIT_MS,
 } from '@cinnabar/ui';
-import { BANNER_TEXT, busyShown, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, instantMs, keyPlatform, platformName, REMOVE_SYNC_QUESTION, selectedTasksText, UPDATE_READY } from '@cinnabar/core';
+import { BANNER_TEXT, deviceLabel, DRAG_KEYS, FATAL_RELOADS, FATAL_TEXT, FILTER_HELP, FILTER_HELP_NOTES, instantMs, keyPlatform, platformName, UPDATE_READY } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { devClock, devSeed, devTimings, exposeFaultHook, jobCeilings, exposeQueueHold, exposeStore, exposeTestReads } from './dev';
 import { afterFault, logRaw, NO_PROBLEMS, reasonOf, withFatal, type Problems } from './errors';
 import { devicePhrases } from './account-key';
@@ -15,14 +14,15 @@ import { createClearedQuestion } from './cleared-question';
 import { deviceNotifier } from './tauri-notifier';
 import { deviceWakes } from './tauri-wakes';
 import { browserFacts, browserKeeping } from './keep-data';
-import { BUILD } from './build-info';
-import { versionText } from '@cinnabar/core/app-info';
 import type { AppUpdates } from './service-worker';
 import type { Host } from './host';
 import { browserEraseSignal, openStorage, syncAccount } from './storage';
 import { typingOverlayOpen, OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
 import { useListDrag } from './list-drag';
+import AppDialogs from './AppDialogs.vue';
+import AppListScreen from './AppListScreen.vue';
+import AppSettings from './AppSettings.vue';
 import type { PageLife } from './page-life';
 import { download, saveFile, shellSaveDialog } from './download';
 import { typeAhead, typesAhead, waitBehindTyped, waitForField } from './type-ahead';
@@ -34,10 +34,6 @@ import { followKeyboard, shownRoom } from './keyboard';
 /** [UI-81] The service worker's new versions (`main.ts`); null in a native app. */
 const props = defineProps<{ host: Host; updates: AppUpdates | null; life: PageLife }>();
 const store = shallowRef<AppStore | null>(null);
-/** [UI-102] The repeat builder as drawn, worked out once a render (its line reads every task it acts on). */
-const repeatBuilder = computed(() => store.value?.repeatBuilder.props() ?? null);
-/** [UI-92] [EXP-10] What slow work shows: the toasts' line, or a long command's dialog (core's `busyShown`). */
-const busy = computed(() => (store.value ? busyShown(store.value.state.busy, store.value.state.working) : {}));
 /** [UI-73] No database to use, or a storage error while running (ADR 052). */
 const problems = ref<Problems>(NO_PROBLEMS);
 function onFault(fault: StorageFault | null) {
@@ -47,7 +43,9 @@ function onFault(fault: StorageFault | null) {
 const { shown: cleared, ask: askCleared } = createClearedQuestion(); // [UI-111] ADR 211: asked while the start waits for its answer
 /** The browser gave no persistent storage (e.g. a private window): data lives only in memory. */
 const volatile = ref(false);
-const list = ref<InstanceType<typeof TaskList>>();
+const listScreen = ref<InstanceType<typeof AppListScreen>>();
+/** The view's task list, while its screen is shown. */
+const list = () => listScreen.value?.list();
 const trash = ref<InstanceType<typeof TrashScreen>>();
 // R-138, R-214: the browser read once; the device's name, its keys and the Safari tab ([UI-40]) all come from it.
 const userAgent = navigator.userAgent;
@@ -82,7 +80,7 @@ const focusList = async () => {
   if (!s || typingOverlayOpen(s.state) || isTextField(document.activeElement)) return; // R-266: something else has the keys (a dialog, a picker, a field in a pane)
   const shown = s.shown.value;
   if (shown === 'trash') trash.value?.focus(); // [CMD-32] its keys go to it
-  else if (shown === 'list') list.value?.focus(); // [UI-83] not the list under the phone's views screen (R-253)
+  else if (shown === 'list') list()?.focus(); // [UI-83] not the list under the phone's views screen (R-253)
 };
 
 // [CMD-28] ADR 102: the scopes that have the keyboard, innermost first by layer. Besides these, a
@@ -138,37 +136,45 @@ onMounted(async () => {
     const opened = await openStorage(onFault, phrases, askCleared); // [UI-111] a cleared storage asks first
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
-    const theme = await startTheme(browserThemeHost(document, window), opened.localState);
-    const textSize = await startTextSize(browserTextSizeHost(document), opened.localState); // [UI-94]
-    followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
-    const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
-    store.value = await createAppStore({
-      account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload, signal: browserEraseSignal(), show: (fatal) => (problems.value = withFatal(problems.value, fatal)), eraseWaitMs: devTimings().eraseWaitMs }), // [UI-23] [CMD-53]
-      updates: props.updates, // [UI-81]
-      keeping: !props.host.keeping || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
-      notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
-      wakes: deviceWakes(props.host), // [UI-108] [UI-113] ADR 208
-      ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), saveDialog: props.host.saveDialog ? shellSaveDialog : undefined, download }), onFault,
-      textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchMinute: (moved) => void watch(minute.minute, moved), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
-    });
+    store.value = await startStore(opened, phrases);
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
     exposeTestReads(store.value.core);
-    props.life.onHidden(store.value.pageHidden); // [UI-90] ADR 175: drafts saved, text not yet saved kept
-    props.life.onHidden(store.value.pageHiddenForWakes); // [UI-108] ADR 208: a wake asked for as the app goes to the background
-    props.life.onShown(store.value.pageShown);
-    props.life.onShown(onWindowFocus); // [UI-106] R-457: an app brought back (iOS returns from Settings as a page shown, not a focus)
-    window.addEventListener('keydown', onFieldKey, { capture: true });
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('focus', onWindowFocus); // [UI-106] back from the OS's settings: what it says now
-    document.addEventListener('focusin', onFocusMoved); // [UI-17] a text field taking or losing the focus pauses or restarts a countdown
-    document.addEventListener('focusout', onFocusMoved);
+    followPage(store.value);
     await focusList();
   } catch (e) {
     logRaw('opening failed', e);
     problems.value = withFatal(problems.value, { kind: 'cannot-open', reason: reasonOf(e) });
   }
 });
+/** The store, once the storage is open: this device's theme, text size and name read first. */
+async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phrases: ReturnType<typeof devicePhrases>) {
+  const theme = await startTheme(browserThemeHost(document, window), opened.localState);
+  const textSize = await startTextSize(browserTextSizeHost(document), opened.localState); // [UI-94]
+  followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
+  const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
+  return createAppStore({
+    account: syncAccount(opened, phrases, { copy: (text) => navigator.clipboard.writeText(text), reload, signal: browserEraseSignal(), show: (fatal) => (problems.value = withFatal(problems.value, fatal)), eraseWaitMs: devTimings().eraseWaitMs }), // [UI-23] [CMD-53]
+    updates: props.updates, // [UI-81]
+    keeping: !props.host.keeping || !opened.lastingStorage ? null : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
+    notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
+    wakes: deviceWakes(props.host), // [UI-108] [UI-113] ADR 208
+    ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)), localState: opened.localState, newAccount: opened.created, clock, device, platform, theme, textSize, download: saveFile({ finger: pointer.finger, share: () => ('share' in navigator ? navigator : undefined), saveDialog: props.host.saveDialog ? shellSaveDialog : undefined, download }), onFault,
+    textFocused: () => isTextField(document.activeElement), keyGlyphs: keyGlyphs.shown, typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), arrangement: windowArrangement(window, document.documentElement), pointer, history: windowHistory(window), painted: windowPainted(window, props.life.shown, windowTimers), timings: devTimings(), watchMinute: (moved) => void watch(minute.minute, moved), windows: { id: props.life.window, open: props.life.openWindows }, exposeQueue: exposeQueueHold,
+  });
+}
+/** What the app follows of the page and the window once its store is up (the window's listeners go in `onBeforeUnmount`). */
+function followPage(s: AppStore) {
+  props.life.onHidden(s.pageHidden); // [UI-90] ADR 175: drafts saved, text not yet saved kept
+  props.life.onHidden(s.pageHiddenForWakes); // [UI-108] ADR 208: a wake asked for as the app goes to the background
+  props.life.onShown(s.pageShown);
+  props.life.onShown(onWindowFocus); // [UI-106] R-457: an app brought back (iOS returns from Settings as a page shown, not a focus)
+  window.addEventListener('keydown', onFieldKey, { capture: true });
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('focus', onWindowFocus); // [UI-106] back from the OS's settings: what it says now
+  document.addEventListener('focusin', onFocusMoved); // [UI-17] a text field taking or losing the focus pauses or restarts a countdown
+  document.addEventListener('focusout', onFocusMoved);
+}
 onBeforeUnmount(() => {
   minute.stop();
   window.removeEventListener('keydown', onFieldKey, { capture: true });
@@ -200,7 +206,7 @@ const closeScreen = () => store.value?.closeScreen(); // queued (ADR 127): the l
 
 // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
 
-const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.value, focusList);
+const { startDrag, cancelDrag } = useListDrag(() => store.value, list, focusList);
 
 </script>
 
@@ -252,63 +258,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       @save="store.saveView()"
       @cancel="closeScreen"
     />
-    <SettingsScreen
-      v-else-if="store.state.screen === 'settings'"
-      :section="store.state.settings.section"
-      :phone-screen="store.state.phone ? store.state.settings.phoneScreen : null"
-      :week-start="store.weekStart.value"
-      :workdays="store.workdays.value"
-      :time-format="store.timeFormat.value"
-      :morning-time="store.morningTime.value"
-      :notify="store.notifyShown.value"
-      :wakes="store.wakeLines.value"
-      @copy-wakes="store.copyWakeLog()"
-      :theme="store.themePreference.value"
-      :text-size="store.textSize.value"
-      :device-name="store.state.settings.device"
-      :device-error="store.state.settings.deviceError"
-      :device-focus="store.state.settings.deviceFocus"
-      @device-name="(n) => store!.settings.actions.deviceName(n)"
-      @device-name-reset="store.settings.actions.deviceNameReset()"
-      @section="(k) => store!.openSettings(k)"
-      :keep="store.settings.keep.value"
-      :version="versionText(BUILD)"
-      :views="store.settings.views.value"
-      :selected-view-id="store.state.settings.selectedViewId"
-      @view-select="(id) => store!.settings.selectView(id)"
-      :tags="store.state.tags"
-      :selected-tag="store.state.settings.selectedTag"
-      :tag-views="store.state.settings.tagViews"
-      :tag-error="store.state.settings.tagError"
-      :relay="store.state.sync.relay"
-      :sync="store.sync.shown.value"
-      :account-id="store.sync.accountId"
-      @copy-owner-id="store.sync.actions.copyOwnerId()"
-      :paused="store.state.sync.paused"
-      @tag-select="(t) => store!.settings.tagActions.select(t)"
-      @tag-rename="(f, t, m) => store!.settings.tagActions.rename(f, t, m)"
-    >
-      <template #properties>
-        <PropertySettings
-          :properties="store.settings.editableProperties.value"
-          :selected-id="store.state.settings.selectedProperty"
-          :selected-builtin="store.state.settings.selectedBuiltin"
-          :builtin-chip-notes="store.settings.builtinChipNotes.value"
-          :usage="store.state.settings.usage"
-          :preview="store.state.settings.preview"
-          :key-error="store.state.settings.keyError"
-          :key-confirm="store.state.settings.keyConfirm"
-          :builtin-inherited="store.settings.builtinInherited.value"
-          :builtin-chips="store.settings.builtinChips.value"
-          @select="(id) => store!.settings.actions.select(id)"
-          @select-builtin="(f) => store!.settings.actions.selectBuiltin(f)"
-          @rename="(id, n) => store!.settings.actions.rename(id, n)"
-          @rename-confirm="(id, n) => store!.settings.actions.rename(id, n, true)"
-          @rename-cancel="store!.settings.actions.cancelKeyTakeover()"
-          @preview-type="(id, t) => store!.settings.actions.previewType(id, t)"
-        />
-      </template>
-    </SettingsScreen>
+    <AppSettings v-else-if="store.state.screen === 'settings'" :store="store" />
     <HelpScreen v-else-if="store.state.screen === 'help'" :page="store.state.helpPage" :removing-help="host.removingHelp" @page="(k) => store!.openHelp(k)">
       <CreatingTasksHelp v-if="store.state.helpPage === 'creating'" :today="store.state.today" :week-start="store.weekStart.value" :time-format="store.timeFormat.value" />
       <FilterSyntaxHelp v-else-if="store.state.helpPage === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
@@ -326,91 +276,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
       @select="(id) => store!.trashActions.select(id)"
       :before-menu="(id) => store!.trashActions.menuReady(id)"
     />
-    <template v-else>
-    <ViewHeader
-      v-if="store.header.value"
-      :title="store.header.value.title"
-      :icon="store.header.value.icon"
-      :tone="store.header.value.tone"
-      :filled="store.header.value.filled" :back="store.state.phone" :new-task="store.header.value.newTask === 'header'"
-      :date="store.header.value.date" :count="store.header.value.count"
-      :filter-summary="store.header.value.summary" :grouping="store.header.value.grouping" :problem="store.header.value.problem"
-      :selected="store.state.selection.length"
-      :quick-on="store.state.quick !== null"
-      :menu="store.viewScreenMenu.value" :menu-open="store.state.menu === 'list'" :selecting="store.state.selecting" :sync="store.sync.shown.value"
-      @command="(id) => store!.run(id)" @menu="(open) => store!.menuShown('list', open)"
-    />
-    <ViewNotice
-      v-if="store.viewNotice.value"
-      v-bind="store.viewNotice.value"
-    />
-    <QuickFilterBar
-      v-if="store.state.quick"
-      :text="store.state.quick.text"
-      :count="store.countText.value"
-      :note="store.state.quick.note"
-      :why="store.state.quick.why"
-      :can-save="store.state.quick.applied !== null"
-      :focus-key="store.state.quick.focus"
-      @input="(t) => store!.quick.type(t)"
-      @close="store.quick.close()"
-      @down="list?.focus()"
-    />
-    <TaskList
-      ref="list"
-      :label="store.header.value?.title ?? 'Tasks'"
-      :rows="store.listRows.value"
-      :pending="store.listPending.value"
-      :data="store.rowData.value"
-      :selection="store.state.selection"
-      :active-id="store.state.activeId"
-      :editing-id="store.state.editingId"
-      :edit-own="store.editOwn.value"
-      :edit-text="store.state.editText"
-      :lingering="store.state.lingering"
-      :held="store.heldIds.value"
-      :linger-ms="store.lingerMs"
-      :made="store.state.made ? { id: store.state.made, ms: MADE_MARK_MS } : null"
-      :double-click-ms="store.doubleClickMs"
-      :drag="store.dragView.value?.list"
-      @select="(id, mode) => store!.select(id, mode)"
-      @end-rename="store.endRename()"
-      @open="(id) => store!.openRow(id)"
-      @range="(ids) => store!.rowsInView(ids)"
-      @drag-start="startDrag"
-      :menu="store.contextMenu.value"
-      :hide-cursor="!store.state.showCursor"
-      @pointer="store.cursorShown(false)"
-      :phone="store.state.phone"
-      :finger="store.state.finger"
-      :selecting="store.state.selecting"
-      :entry="store.entryRow.value"
-      :quick="store.quickEntry.value"
-      @entry-submit="(title, values) => store!.entry.submit(title, values)"
-      @entry-indent="store.entry.indent()"
-      @entry-outdent="store.entry.outdent()"
-      @entry-end="(title, values) => store!.entry.end(title, values)"
-      @context="(key) => store!.onRowContext(key)"
-      :before-menu="(key) => store!.rowMenuReady(key)"
-      @command="(id) => store!.run(id)"
-      :menu-open="store.state.menu === 'row'"
-      @menu="(open) => store!.menuShown('row', open)"
-    >
-      <template #after>
-        <!-- the desktop's; the phone has its floating + (review F3 of 6f2a6ff) -->
-        <CommandButton v-if="!store.state.phone" v-slot="{ label }" command="task.new" class="new-task"><Icon name="plus" :size="16" />{{ label }}</CommandButton>
-        <!-- [UI-23] ADR 139 decision 5: while the account holds no tasks and this device doesn't sync. -->
-        <JoinHint v-if="!store.state.sync.holdsTasks && !store.state.sync.relay" />
-      </template>
-    </TaskList>
-    <!-- [UI-85] D96: the selection mode's bar, in the floating +'s place: across the bottom on the phone, at the bottom of the list's column elsewhere (review F1 of 6726dcc) -->
-    <SelectionBar
-      v-if="store.state.selecting" :text="selectedTasksText(store.state.selection.length)" :items="store.selectionBar.value" :none="store.state.selection.length === 0" :in-column="!store.state.phone"
-      @command="(id) => store!.runSelectionBar(id)"
-    />
-    <!-- [UI-96] [UI-25] the floating + under a finger, at every size (on the phone the quick-add sheet) -->
-    <FloatingAdd v-if="store.header.value?.newTask === 'floating'" :in-column="!store.state.phone" />
-    </template>
+    <AppListScreen v-else ref="listScreen" :store="store" @drag-start="startDrag" />
 
     <template #detail>
       <BulkPane
@@ -447,70 +313,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
   </AppShell>
   </div>
 
-  <template v-if="store && store.state.picker && store.pickerProps()">
-    <PickerDialog
-      :key="`${store.state.picker.kind}:${store.state.picker.property ?? ''}`"
-      v-bind="store.pickerProps()!"
-      :phone="store.state.phone"
-      @pick="(v) => store!.onPick(v)"
-      @close="store.closePicker()"
-    />
-  </template>
-  <ConfirmDialog
-    v-if="store?.state.ask"
-    :title="store.state.ask.title"
-    :message="store.state.ask.message"
-    :choices="[
-      { value: 'only-this', label: store.state.ask.only, key: 'O' },
-      { value: 'all', label: store.state.ask.all, default: true },
-    ]"
-    @choose="(v) => store!.answerAsk(v as 'all' | 'only-this')"
-    @cancel="store!.answerAsk(null)"
-  />
-  <!-- [UI-93] Before erasing this device's data (ADR 176), and [UI-79] before removing sync (ADR 145): Cancel has the focus. -->
-  <ConfirmDialog v-if="store?.state.eraseAsk" v-bind="store.erase.question.value" @choose="store!.erase.actions.erase()" @cancel="store!.erase.actions.cancel()" />
-  <ConfirmDialog
-    v-if="store?.state.sync.removeAsk"
-    :title="REMOVE_SYNC_QUESTION.title"
-    :message="REMOVE_SYNC_QUESTION.message"
-    :choices="[{ value: 'remove', label: REMOVE_SYNC_QUESTION.remove, key: 'R', danger: true }]"
-    @choose="store!.sync.actions.removeSync()"
-    @cancel="store!.sync.actions.keepSyncing()"
-  />
-  <RepeatBuilder
-    v-if="store && repeatBuilder"
-    v-bind="repeatBuilder"
-    @controls="(c) => store!.repeatBuilder.setControls(c)"
-    @text="(t) => store!.repeatBuilder.setText(t)"
-    @submit="store!.repeatBuilder.submit()"
-    @back="store!.repeatBuilder.back()"
-  />
-  <TextSizePanel v-if="store?.state.textSizePanel" :size="store.textSize.value" :chosen="store.textSizeChosen.value" @close="store!.settings.actions.closeTextSize()" />
-  <AddDeviceDialog
-    v-if="store?.state.sync.addDevice && store.sync.deviceCode.value"
-    :phone="store.state.phone"
-    :page="store.state.sync.addDevice" :text="store.sync.deviceCode.value" :phrase="store.sync.phrase" :relay="store.state.sync.relay ?? ''"
-    @show-code="store!.sync.actions.showCode()" @toggle-words="store!.sync.actions.toggleWords()" @close="store!.sync.actions.closeAddDevice()"
-    @copy="store!.sync.actions.copyJoinText()"
-  />
-  <SyncDialog
-    v-if="store?.state.sync.dialog"
-    :phone="store.state.phone"
-    :page="store.state.sync.dialog.page" :phrase="store.sync.phrase" :tasks="store.state.sync.dialog.tasks" :error="store.state.sync.dialog.error" :camera="camera"
-    @choose="(way) => store!.sync.actions.choose(way)" @back="store!.sync.actions.back()" @continue="(relay) => store!.sync.actions.checkRelay(relay)"
-    @start="(relay) => store!.sync.actions.start(relay)" @join="(phrase, relay) => store!.sync.actions.join(phrase, relay)"
-    @copy="store!.sync.actions.copyPhrase()"
-  />
-  <DragOverlay v-if="store?.dragView.value" :ghost="store.dragView.value.ghost" :callout="store.dragView.value.callout" :hint="store.dragView.value.hint" />
-  <!-- [EXP-10] ADR 182: a long command says what it does; it takes "Working…"'s place, and adds its 30 s words. -->
-  <WorkingDialog v-if="busy.dialog" :text="busy.dialog.text" :note="busy.dialog.note" :long="busy.dialog.long" />
-  <Toast
-    v-if="store"
-    :message="store.state.toast?.message"
-    :undo-version="store.state.toast?.undoVersion"
-    :busy="busy.toast"
-    @hold="store.toastHold"
-  />
+  <AppDialogs v-if="store" :store="store" :camera="camera" />
 </template>
 
 <style scoped>
@@ -547,20 +350,5 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, () => list.valu
   background: var(--red);
   color: var(--bg);
   font-size: var(--text-note);
-}
-
-.new-task {
-  display: flex;
-  align-items: center;
-  gap: var(--row-gap);
-  min-height: var(--row-h);
-  margin-top: 6px;
-  padding: 0 0 0 var(--row-check);
-  border: 0;
-  background: none;
-  color: var(--mute);
-  font: inherit;
-  font-size: var(--text-ui);
-  cursor: pointer;
 }
 </style>

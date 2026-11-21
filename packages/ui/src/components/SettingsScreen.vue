@@ -2,37 +2,29 @@
 // Settings: General ([UI-22]), Notifications ([UI-106], [UI-107]), Views ([UI-58]), Properties ([PROP-03], [PROP-04]), Tags ([UI-65]), Data (export/import, erasing: [UI-93]) and Sync ([UI-23], [UI-77]). Only
 // preferences: Help and the Trash have their own screens (ADR 033). On the phone ([UI-87], D74) its screens stack: the
 // list of sections, a section, and a list's item over its list, each with "‹" (`app.back`) at the top left.
-import { WAKE_WORDS, DEVICE_NAME_KEYS, ERASE_BOX, isoDayOf, weekFrom, type Weekdays, KEEP_TITLE, NOTIFY_WORDS, OWNER_ID_NOTE, type notifyWords, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type NotifyState, type SyncShown, type TimeFormat } from '@cinnabar/core';
+import { DEVICE_NAME_KEYS, isoDayOf, weekFrom, type Weekdays, type notifyWords, SYNC_SETTINGS_KEYS, TIME_FORMATS, type KeepWords, type NotifyState, type SyncShown, type TimeFormat } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
-import { useCommand, useKeyText, withKey } from '../logic/key-hints';
+import { useCommand } from '../logic/key-hints';
 import { bindKeys, isTextField, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import { textSizeText } from '../logic/text-size';
-import { quarterHourChoices } from '../logic/format';
 import { SETTINGS_PART, type SettingsPart } from '../logic/settings-part';
 import BarBack from './BarBack.vue';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
-import SettingsBox from './SettingsBox.vue';
-import CommandSwitch from './CommandSwitch.vue';
-import WakeLog from './WakeLog.vue';
-import SyncDot from './SyncDot.vue';
+import DataSettings from './DataSettings.vue';
+import NotificationSettings from './NotificationSettings.vue';
+import SyncSettings from './SyncSettings.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
 import { settingsScreensUnder, settingsScreenUnder, type SettingsPhoneScreen, type SettingsSection, type SettingsViewGroup } from '../logic/screens';
 
 const SECTIONS: [SettingsSection, string][] = [['general', 'General'], ['notifications', 'Notifications'], ['views', 'Views'], ['properties', 'Properties'], ['tags', 'Tags'], ['data', 'Data'], ['sync', 'Sync']];
 
-/** The two ways to import, each with a button that opens a file chooser. */
-const IMPORTS: ['merge' | 'empty', string, string][] = [
-  ['merge', 'Import and merge', 'Adds what’s missing and updates only rows that are newer in the file.'],
-  ['empty', 'Import into an empty account', 'Only into an account without tasks. Restores everything as it was, ids and creation times included.'],
-];
 /** [UI-98] The time format's choices as Settings names them. */
 const TIME_FORMAT_NAMES: Record<TimeFormat, string> = { '24h': '24-hour', '12h': '12-hour' };
-const fileInputs: Partial<Record<'merge' | 'empty', HTMLInputElement | null>> = {};
 
 const props = defineProps<{
   section: SettingsSection;
@@ -116,17 +108,8 @@ watch(() => props.phoneScreen, async (now, was) => {
   else if (now === 'sections') root.value?.querySelector<HTMLElement>(`.section-row[data-section="${props.section}"]`)?.focus();
 });
 
-// ADR 164: the selects and the file choosers run their commands with what was chosen.
+// ADR 164: the selects run their commands with what was chosen.
 const { run } = useCommand();
-async function onImport(e: Event, mode: 'merge' | 'empty') {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (file) run('data.import', { args: { text: await file.text(), mode } }); // [EXP-08] core reads it
-}
-const keyText = useKeyText();
-/** [UI-61] [UI-77] *Copy*'s tooltip, with its key. */
-const copyTitle = computed(() => withKey('Copy owner id', keyText(SYNC_SETTINGS_KEYS.copyOwnerId))); // [UI-86] follows the glyphs
 
 // [UI-77] Its key (Mod+C) copies the owner id on Settings → Sync, while no text is selected (then it copies that, as anywhere).
 // The copy starts in the key's own handler: a browser allows it only while the key or click is being handled.
@@ -263,32 +246,11 @@ function onTheme(e: Event) {
         </div>
       </div>
 
-      <!-- [UI-106] [UI-107] the switch in a native app, its words naming its OS; the browser's words instead; the morning time everywhere -->
-      <div v-else-if="section === 'notifications'" class="panel">
-        <template v-if="notify">
-          <div class="row">
-            <span>Notify on this device</span>
-            <CommandSwitch :checked="notify.switchOn" label="Notify on this device" on="settings.notifyOn" off="settings.notifyOff" />
-          </div>
-          <p v-if="notify.state === 'refused'" class="note error" role="status">
-            {{ notify.words.refused }} <CommandButton v-slot="{ label }" command="settings.notifySettings" class="button">{{ label }}</CommandButton>
-          </p>
-          <p class="note">{{ notify.words.line }}</p>
-        </template>
-        <p v-else class="note">{{ NOTIFY_WORDS.browser }}</p>
-        <label class="row">
-          <span>Morning summary at</span>
-          <select class="form-control" :value="morningTime" aria-label="Morning summary at" @change="run('settings.setMorningTime', { args: { time: ($event.target as HTMLSelectElement).value } })">
-            <option v-for="t in quarterHourChoices(morningTime, timeFormat)" :key="t.value" :value="t.value">{{ t.label }}</option>
-          </select>
-        </label>
-        <p class="note">On every device.</p>
-        <p v-if="notify?.state === 'on' && notify.full" class="note">{{ NOTIFY_WORDS.full }}</p>
-        <template v-if="wakes">
-          <p class="note">{{ WAKE_WORDS.line }}</p>
-          <WakeLog :lines="wakes" @copy="emit('copy-wakes')" />
-        </template>
-      </div>
+      <NotificationSettings
+        v-else-if="section === 'notifications'"
+        :notify="notify" :morning-time="morningTime" :time-format="timeFormat" :wakes="wakes"
+        @copy-wakes="emit('copy-wakes')"
+      />
 
       <ViewSettings
         v-else-if="section === 'views'"
@@ -302,84 +264,18 @@ function onTheme(e: Event) {
         @select="(t) => emit('tag-select', t)" @rename="(f, t, m) => emit('tag-rename', f, t, m)"
       />
 
-      <div v-else-if="section === 'data'" class="panel">
-        <div class="row">
-          <span>Export</span>
-          <CommandButton command="data.export" label="Export all data as JSON" class="button">Export all data as JSON</CommandButton>
-        </div>
-        <p class="note">Everything, including what’s in the Trash. Works offline. Keep it as a backup.</p>
-        <!-- The browser's own file inputs don't look or act like buttons: a real button opens the hidden input. -->
-        <div v-for="[mode, label, note] in IMPORTS" :key="mode">
-          <div class="row">
-            <span>{{ label }}</span>
-            <button type="button" class="button" :aria-label="`${label}: choose a file`" @click="fileInputs[mode]?.click()">Choose file…</button>
-            <input
-              :ref="(el) => (fileInputs[mode] = el as HTMLInputElement | null)" type="file" accept="application/json,.json" class="file" :aria-label="label" tabindex="-1"
-              @change="onImport($event, mode)"
-            />
-          </div>
-          <p v-if="note" class="note">{{ note }}</p>
-        </div>
-        <template v-if="keep">
-          <div class="row">
-            <span>{{ KEEP_TITLE }}</span>
-            <span class="value">
-              <span :class="`keep-${keep.tone}`">{{ keep.state }}</span>
-              <CommandButton v-if="keep.button" command="data.protect" :label="keep.button" class="button">{{ keep.button }}</CommandButton>
-            </span>
-          </div>
-          <p v-for="n in keep.notes" :key="n" class="note">{{ n }}</p>
-        </template>
-        <!-- [UI-93] ADR 176: last in Data; Tab reaches it, as Remove sync…; it asks first. -->
-        <div class="boxes">
-          <SettingsBox :title="ERASE_BOX.title">
-            <p>{{ ERASE_BOX.text }}</p>
-            <template #action><CommandButton command="data.erase" class="button">Erase…</CommandButton></template>
-          </SettingsBox>
-        </div>
-      </div>
+      <DataSettings v-else-if="section === 'data'" :keep="keep" />
 
-      <div v-else-if="section === 'sync'" class="panel">
-        <template v-if="relay">
-          <div class="row">
-            <span>Sync on this device</span>
-            <CommandSwitch :checked="!paused" label="Sync on this device" on="sync.resume" off="sync.pause" />
-          </div>
-          <div class="row">
-            <span>Status</span>
-            <span class="value"><SyncDot v-if="sync" :tone="sync.tone" />{{ sync?.words }}</span>
-          </div>
-          <p v-if="sync?.upToDate || sync?.hint" class="note">{{ [sync.upToDate, sync.hint].filter(Boolean).join(' ') }}</p>
-          <div class="row"><span>Relay</span><code class="relay">{{ relay }}</code></div>
-          <p class="note">This device syncs through it. Each device keeps its own relay.</p>
-          <div class="row">
-            <span>Owner id</span>
-            <span class="value"><code class="relay">{{ accountId }}</code><button type="button" class="button" :title="copyTitle" @click="emit('copy-owner-id')">Copy</button></span>
-          </div>
-          <p class="note">{{ OWNER_ID_NOTE }}</p>
-          <div class="boxes">
-            <SettingsBox title="Add a device">
-              <p>Shows a code your other device scans to join this account.</p>
-              <template #action><CommandButton v-slot="{ label }" command="sync.addDevice" class="button">{{ label }}</CommandButton></template>
-            </SettingsBox>
-            <SettingsBox title="Remove sync from this device">
-              <p>Forgets the relay. This device keeps its data; to sync again, set up sync.</p>
-              <template #action><CommandButton command="sync.remove" class="button">Remove sync…</CommandButton></template>
-            </SettingsBox>
-          </div>
-        </template>
-        <template v-else>
-          <div class="row">
-            <span>Sync is off</span>
-            <CommandButton v-slot="{ label }" command="sync.setUp" class="button">{{ label }}</CommandButton>
-          </div>
-          <p class="note">This device keeps its data to itself. Sync this account to your other devices, or join an account you use on another device.</p>
-        </template>
-      </div>
+      <SyncSettings
+        v-else-if="section === 'sync'"
+        :relay="relay" :sync="sync" :account-id="accountId" :paused="paused"
+        @copy-owner-id="emit('copy-owner-id')"
+      />
     </div>
   </div>
 </template>
 
+<style scoped src="./settings-rows.css"></style>
 <style scoped>
 .settings {
   display: flex;
@@ -426,56 +322,7 @@ function onTheme(e: Event) {
   padding-top: 16px;
 }
 
-.panel {
-  max-width: var(--settings-page-w);
-  padding: 16px 40px;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: var(--settings-row-min-h);
-  border-bottom: 1px solid var(--line);
-  font-size: var(--text-body);
-}
-
-.row select,
-.name {
-  --field-h: 34px;
-
-  padding: 0 12px;
-  background: var(--pane);
-  font-size: var(--text-field); /* [UI-32] its row's size, floored on the phone */
-  cursor: pointer;
-}
-
-.file {
-  display: none;
-}
-
-.boxes {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.value {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .text-size {
-  color: var(--mute);
-}
-
-.keep-ok {
-  color: var(--ok);
-}
-
-.keep-mute {
   color: var(--mute);
 }
 
@@ -485,25 +332,9 @@ function onTheme(e: Event) {
   font-size: var(--text-note);
 }
 
-.relay {
-  font-family: var(--font-mono);
-  font-size: var(--text-note);
-}
-
 .name {
   width: var(--settings-name-w);
   cursor: text;
-}
-
-.note {
-  margin: 6px 0 18px;
-  font-size: var(--text-note);
-  color: var(--mute);
-}
-
-.note.error {
-  margin-bottom: 0;
-  color: var(--red);
 }
 
 /* [UI-87] The phone's bar and title, as a view's list has them ([UI-24]) */

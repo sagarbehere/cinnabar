@@ -89,7 +89,7 @@ describe('design tokens', () => {
   });
 
   it('[DATA-12] every option colour is drawn: Settings → Properties has a dot for each, and no other (R-66)', () => {
-    const css = readFileSync(new URL('../components/PropertySettings.vue', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../components/PropertyOptions.vue', import.meta.url), 'utf8');
     expect([...css.matchAll(/^\.dot\.([a-z]+) \{/gm)].map((m) => m[1]).sort()).toEqual([...OPTION_COLORS].sort());
   });
 

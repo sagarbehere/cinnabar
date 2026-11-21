@@ -116,12 +116,23 @@ function startPress(d: RowPressDeps & PressHost, e: PointerEvent, row: { key: st
   return d.intent.press(draggable ? row.id : null, at(e)) || finger ? null : false;
 }
 
-/** A press's moves, lift and cancel on the window (R-205: a touch scroll ends the press in pointercancel), heard or no longer. */
+/**
+ * A press's moves, lift and cancel on the window (R-205: a touch scroll ends the press in pointercancel), heard from the
+ * press's own pointer only: R-351 (B-92's class), another's move, lift or cancel (WebKit's mouse after a tap) is no part of
+ * this press. `hold` starts hearing them from a press's pointer, `forget` stops.
+ */
 function pressListeners(win: LiftHost['win'], on: Record<'pointermove' | 'pointerup' | 'pointercancel', (e: Event) => void>) {
-  const each = Object.entries(on);
+  const pointer = ownPointer();
+  const each = Object.entries(on).map(([type, fn]) => [type, (e: Event) => void (pointer.owns(e) && fn(e))] as const);
   return {
-    add: () => each.forEach(([type, fn]) => win.addEventListener(type, fn)),
-    remove: () => each.forEach(([type, fn]) => win.removeEventListener(type, fn)),
+    hold: (e: PointerEvent) => {
+      pointer.hold(e);
+      each.forEach(([type, fn]) => win.addEventListener(type, fn));
+    },
+    forget: () => {
+      pointer.forget();
+      each.forEach(([type, fn]) => win.removeEventListener(type, fn));
+    },
   };
 }
 
@@ -134,11 +145,8 @@ export function createRowPress(d: RowPressDeps & PressHost) {
   let swiping: Swiping | null = null;
   let hold: Hold | null = null;
   const swallow = liftClickSwallower(d);
-  /** R-351 (B-92's class): the pressing pointer; another's move, lift or cancel (WebKit's mouse after a tap) is no part of this press. */
-  const pointer = ownPointer();
-  const ours = (e: Event) => pointer.owns(e);
   const lifts = liftsFor(d);
-  const listeners = pressListeners(d.win, { pointermove: move, pointerup: up, pointercancel: cancel });
+  const listeners = pressListeners(d.win, { pointermove: move, pointerup: up, pointercancel: release });
 
   /** A primary press on a row: on the desktop a mouse's away from its controls; on the phone, or a finger's, anywhere on it. */
   function down(e: PointerEvent, key: string, id: string) {
@@ -147,8 +155,7 @@ export function createRowPress(d: RowPressDeps & PressHost) {
     if (started === false) return;
     swiping = started;
     if (finger) hold = holdFrom(d.timers, e, key, (from) => lift(e, key, id, from));
-    pointer.hold(e);
-    listeners.add();
+    listeners.hold(e);
   }
   /** ADR 191: held still, the row lifts: the press is no swipe now, and moved past DRAG_START_PX it drags. */
   function lift(pressed: PointerEvent, key: string, id: string, from: Point) {
@@ -158,7 +165,6 @@ export function createRowPress(d: RowPressDeps & PressHost) {
     d.intent.press(id, from);
   }
   function move(e: Event) {
-    if (!ours(e)) return;
     const p = e as PointerEvent;
     hold?.stage.move(at(p));
     if (!swiping) {
@@ -167,26 +173,21 @@ export function createRowPress(d: RowPressDeps & PressHost) {
     }
     swipe.value = swipeAt(swiping, at(p), d.menuOpen());
   }
-  function up(e: Event) {
-    if (!ours(e)) return;
+  function up() {
     const done = swiping;
     const raised = hold?.stage.isLifted() ? hold : null;
     release();
     liftOutcome(d, swallow, raised, done);
   }
-  function cancel(e: Event) {
-    if (ours(e)) release();
-  }
   /** The press ends, or a drag takes it: no swipe and no lift from it now (a lift's outcome is `up`'s). */
   function release() {
-    pointer.forget();
     swiping = null;
     swipe.value = null;
     hold?.stage.end();
     hold = null;
     lifted.value = null;
     d.intent.release();
-    listeners.remove();
+    listeners.forget();
   }
 
   /** [UI-50] A press on a task row that lifts it, and opens the menu on its lift: the menu's own long-press leaves it alone (`ContextMenu`'s `holdsOwn`). */

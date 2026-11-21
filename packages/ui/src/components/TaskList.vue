@@ -2,31 +2,29 @@
 // The task list: a virtualized ([UI-29]) ARIA tree ([UI-30]). The tree element keeps focus and
 // points aria-activedescendant at the active row; keys are handled by the command registry.
 import { defaultRangeExtractor, observeElementOffset, useVirtualizer, type Range, type VirtualizerOptions } from '@tanstack/vue-virtual';
-import { isDrawn, rowEstimates, rowHeight } from '../logic/row-height';
+import { drawnEstimates, isDrawn, rowEstimates, rowHeight, tokenPx, useRowProbe } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue';
-import { chipsInGroup, domIdOfKey, headingRole, isHeading, taskOfKey, tasksInView, type EntryRow, type ListRow, type RowData } from '../logic/rows';
+import { computed, ref, watch } from 'vue';
+import { chipsInGroup, domIdOfKey, headingRole, isHeading, taskOfKey, tasksInView, withEntryRow, type EntryRow, type ListRow, type RowData } from '../logic/rows';
 import { withKept } from '../logic/row-press';
 import { useRowGestures } from '../logic/row-gestures';
 import { hitAt, scrollSurface } from '../logic/list-surface';
 import { SWIPE_COMMANDS } from '../logic/swipe';
-import { useEntryPressOutside } from '../logic/press-outside';
-import { shareTyped } from '../logic/typed';
+import { useListEntry, type ListEntry } from '../logic/list-entry';
 import { LINGER_MS } from '../logic/timing';
-import { useCommand, useKeyGlyphs, useKeyText } from '../logic/key-hints';
-import { bindKeys, enterRunsDefault, everyKey, keepsKeys, useFieldKeys, useKeymap } from '../logic/keymap';
+import { useCommand } from '../logic/key-hints';
+import { everyKey, useFieldKeys } from '../logic/keymap';
 import type { MenuItem } from '../logic/menu';
-import { entryTaskOf, type QuickContext, type RowOwn } from '../logic/quick-entry';
-import { ENTRY_ROW_KEYS, touchFirst, type BareCommandId, type Changed, type QuickEntry, type QuickValues, type RowEdit } from '@cinnabar/core';
+import type { QuickContext, RowOwn } from '../logic/quick-entry';
+import { touchFirst, type BareCommandId, type Changed, type QuickValues, type RowEdit } from '@cinnabar/core';
 import ContextMenu from './ContextMenu.vue';
 import EntryField from './EntryField.vue';
 import GroupHeading from './GroupHeading.vue';
+import ListEntryRow from './ListEntryRow.vue';
 import QuickAddSheet from './QuickAddSheet.vue';
 import TaskRow from './TaskRow.vue';
 
-const keyText = useKeyText(); // [UI-52] the entry row's hint, its keys as this platform shows them
-const glyphs = useKeyGlyphs(); // [UI-86] the hint is keys alone, so it goes with them
 // `menuOpen` defaults to undefined, not false: Vue reads an omitted boolean prop as false, which would close the menu (B-69)
 const props = withDefaults(defineProps<{
   label: string;
@@ -65,7 +63,7 @@ const props = withDefaults(defineProps<{
   /** [UI-85] The selection mode: a tap on a row or its checkbox selects (D80). */
   selecting?: boolean | undefined;
   /** [CMD-27] [UI-52] The entry row: after which row key (null: first), at what indent. */
-  entry?: { anchorKey: string | null; depth: number; placeholder: string; /** [UI-90] The text it opens with, kept while the app was hidden. */ text?: string } | null | undefined;
+  entry?: ListEntry | null | undefined;
   /** [CMD-36] What quick entry needs: the properties, existing tags, today and the week start. */
   quick: QuickContext;
   /** [UI-50] The right-click menu for the selection: commands with their keys (a separator before an item if set). */
@@ -112,22 +110,13 @@ function saveRowEdit(row: ListRow | EntryRow, edit: Changed<RowEdit>) {
   emit('end-rename');
 }
 
-/** The rows as drawn: the list's rows plus the entry row while creating tasks ([CMD-27]), but on the phone, where it is a sheet ([UI-25]). */
-const shownRows = computed<(ListRow | EntryRow)[]>(() => {
-  const e = props.entry;
-  if (!e || props.phone) return [...props.rows];
-  const at = e.anchorKey === null ? 0 : props.rows.findIndex((r) => r.key === e.anchorKey) + 1;
-  const rows: (ListRow | EntryRow)[] = [...props.rows];
-  rows.splice(at > 0 ? at : e.anchorKey === null ? 0 : rows.length, 0, { kind: 'entry', key: '__entry', depth: e.depth });
-  return rows;
-});
+/** The rows as drawn, with the entry row while creating tasks (`withEntryRow`). */
+const shownRows = computed(() => withEntryRow(props.rows, props.entry, !!props.phone));
 
 const scroller = ref<HTMLElement>();
 const tree = ref<HTMLElement>();
-/** A length token in px, as drawn (`tokens.css`). */
-const tokenPx = (name: string, el?: HTMLElement) => parseFloat(getComputedStyle(el ?? document.documentElement).getPropertyValue(name));
-/** The virtualizer's first guess at a row's height, before it measures it: the tokens the rows are drawn with. */
-const estimated = { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') };
+/** The virtualizer's first guess at a row's height, before it measures it. */
+const estimated = drawnEstimates();
 // [UI-55] [UI-69] [UI-18] What a press and a click on a row mean: `row-gestures.ts` (the click intent and the press).
 /** [UI-50] Whether the right-click menu is open: a press on the rows then starts no drag. */
 const menuHeld = ref(false);
@@ -159,20 +148,14 @@ const virtualizer = useVirtualizer(
     observeElementOffset: shownOffset,
   })),
 );
-/**
- * R-261: whatever changes `--row-h` (the text size, [UI-94]; the phone's arrangement, [UI-24]; a finger's sizes, [UI-32]) changes every row's
- * height: a hidden probe drawn at it tells the list, which takes the new guesses and drops the heights measured before.
- */
+/** R-261: a hidden probe drawn at a row's height tells the list when the rows' sizes change (`useRowProbe`). */
 const rowProbe = ref<HTMLElement>();
-const rowSize = new ResizeObserver(() => {
-  if (!isDrawn(rowProbe.value)) return; // P3: hidden (a screen over it on the phone: the views screen, a task's), nothing changed size
+useRowProbe(rowProbe, () => {
   // [UI-87] B-116: shown again with the same sizes, the heights measured stay: dropped, the rows above the scroll took
   // their guesses, and the list moved (two rows down, on the owner's iPhone, after the views screen)
-  if (rowEstimates(estimated, { task: tokenPx('--row-h'), heading: tokenPx('--heading-h') })) virtualizer.value.measure();
+  if (rowEstimates(estimated, drawnEstimates())) virtualizer.value.measure();
   revealer.shown(); // R-331: a row chosen, not yet seen in view (hidden meanwhile), and the person hasn't moved the list since
 });
-onMounted(() => rowProbe.value && rowSize.observe(rowProbe.value));
-onBeforeUnmount(() => rowSize.disconnect());
 /** [UI-56] Rows are as tall as their wrapped titles: measure each one as it renders. */
 const measure = (el: unknown) => {
   if (el instanceof Element) virtualizer.value.measureElement(el);
@@ -256,94 +239,22 @@ const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : undefined
 
 // ---------------------------------------------------------------- the entry row ([CMD-27], [UI-52])
 
-const entryText = ref('');
-onBeforeUnmount(shareTyped('entry', () => entryText.value)); // [UI-90] kept if the app is hidden mid-entry (empty while no entry is open)
-/** [CMD-36] The entry row's text as quick entry reads it. */
-const entryParsed = shallowRef<QuickEntry | null>(null);
-const onParsed = (q: QuickEntry) => (entryParsed.value = q);
-/** What Enter creates: the title and fields, or null when there is nothing it may create: no title left, or [CMD-60] a repeat the write would refuse (R-435). */
-const entryTask = () => (entryField.value?.refused ? null : entryTaskOf(entryParsed.value, entryText.value));
 /** [UI-25] The phone's sheet, which holds the entry there. */
 const sheet = ref<InstanceType<typeof QuickAddSheet>>();
-/** Where the entry is drawn: the sheet on the phone, else its row in the list. */
-const entryBox = () => sheet.value?.el() ?? tree.value?.querySelector('.entry');
-/** The entry's field, in its row or the sheet (one at a time): asked for the focus, not found by its markup (review F1 of cfab4ba). */
-// A function ref, as the row is drawn in the virtual list's loop.
-const entryField = shallowRef<InstanceType<typeof EntryField> | null>(null);
-/**
- * Whether the entry's text is still to take the focus: the row scrolled to may not be drawn yet (in a long list the
- * virtualizer draws it a frame after the scroll), so the field takes it as it is drawn.
- */
-let focusOwed = false;
-const keepEntryField = (field: unknown) => {
-  entryField.value = field as InstanceType<typeof EntryField> | null;
-  if (focusOwed && field) queueMicrotask(focusEntry); // its ref is set before its row is in the page: after the whole patch
-};
-/** Gives the entry's text the focus, wherever it is drawn; owed until it is drawn. */
-function focusEntry() {
-  focusOwed = !entryField.value;
-  entryField.value?.focus();
-}
-/** Keep the entry row focused and in view as it moves (after each new task, Tab, Shift+Tab). */
-watch(
-  () => (props.entry ? `${props.entry.anchorKey}|${props.entry.depth}|${props.rows.length}` : null),
-  async (placed, was) => {
-    if (placed === null) {
-      entryText.value = '';
-      focusOwed = false;
-      return;
-    }
-    if (was === null || was === undefined) entryText.value = props.entry?.text ?? ''; // [UI-90] opened: with the text kept, if any
-    await nextTick();
-    const at = shownRows.value.find((r) => r.kind === 'entry');
-    if (at) reveal(at.key, () => scroller.value?.querySelector('.entry') ?? null);
-    await nextTick();
-    focusEntry();
-  },
-  { immediate: true, flush: 'post' },
-);
-/** In the sheet, a key on one of its buttons is the button's own (D75, review F4 of 6f2a6ff): Enter presses it, Tab moves on. */
-const inText = <T>(run: () => T) => () => (enterRunsDefault(entryBox(), null) ? run : undefined);
-/**
- * [CMD-27] The entry row's keys (ADR 102: the scope uses them up, so the same Enter never reaches the
- * list after the row has gone, where it would rename the selected task).
- */
-useFieldKeys('entry', entryBox, bindKeys(ENTRY_ROW_KEYS, {
-  finish: inText(() => submitEntry(false)),
-  another: inText(() => submitEntry(true)),
-  indent: inText(() => emit('entry-indent')), outdent: inText(() => emit('entry-outdent')),
-  stop: () => () => finishEntry(null),
-}));
-// [UI-25] While the sheet is up, a key its field and buttons leave (Enter or Tab on a button) is theirs, never the list's
-// behind it, which would rename or indent the selected task (review F1 of 66e33f7): kept below the entry's own scope.
-useKeymap(keepsKeys('field'), () => !!props.phone && !!props.entry);
-function submitEntry(another: boolean) {
-  const task = entryTask();
-  // [CMD-36] [CMD-60] Text with nothing left for a title, or a refused repeat, creates nothing; the summary line says why.
-  if (entryText.value.trim() && !task) return;
-  // ADR 026: Enter creates the task and finishes (`finishEntry` empties the row); Shift+Enter creates it and opens the next row.
-  if (!task || !another) return finishEntry(task);
-  entryText.value = '';
-  emit('entry-submit', task.title, task.values);
-  focusEntry(); // [UI-25] the next title, from the sheet's button too, where no row is added to refocus it
-}
-/**
- * Ends the entry (keeping a typed title as a task). The list takes the focus back at once, so a key
- * pressed right after lands on the list, not in the row that is about to go.
- */
-function finishEntry(task: { title: string; values: QuickValues } | null) {
-  entryText.value = '';
-  tree.value?.focus();
-  emit('entry-end', task?.title ?? '', task?.values);
-}
-/** A click outside the entry row ends the entry, keeping a typed title. */
-function endEntryOutside() {
-  const task = entryTask();
-  entryText.value = '';
-  emit('entry-end', task?.title ?? '', task?.values);
-}
-const entryOpen = () => props.entry !== null && props.entry !== undefined;
-useEntryPressOutside(entryOpen, () => !!props.phone, endEntryOutside);
+const { text: entryText, onParsed, task: entryTask, keepField: keepEntryField, submit: submitEntry } = useListEntry({
+  entry: () => props.entry,
+  rowCount: () => props.rows.length,
+  phone: () => !!props.phone,
+  tree: () => tree.value,
+  scroller: () => scroller.value,
+  sheet: () => sheet.value,
+  rowKey: () => shownRows.value.find((r) => r.kind === 'entry')?.key,
+  reveal,
+  submit: (title, values) => emit('entry-submit', title, values),
+  indent: () => emit('entry-indent'),
+  outdent: () => emit('entry-outdent'),
+  end: (title, values) => emit('entry-end', title, values),
+});
 
 // [UI-50] Only a right-click on a task row opens the menu; elsewhere in the list nothing opens.
 function onTreeContextMenu(e: MouseEvent) {
@@ -354,10 +265,6 @@ function onTreeContextMenu(e: MouseEvent) {
 }
 
 defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSurface(() => scroller.value) }); // [UI-18] ADR 191: scrolled at its edges by a drag
-/** The entry row's hint's id, for its `aria-describedby` (one list, but never a fixed id). */
-const entryHintId = useId();
-/** [UI-52] Once there's a title to save; [UI-86] its keys alone, so not while the glyphs are hidden. */
-const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
 </script>
 
 <template>
@@ -398,22 +305,16 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
           <GroupHeading v-if="r.row.kind === 'group'" :group="r.row.group" :title="r.row.title" :count="r.row.count" :folded="r.row.folded" />
           <template v-else>{{ r.row.title }}</template>
         </div>
-        <div v-else-if="r.row.kind === 'entry'" class="entry" :style="{ paddingLeft: `calc(var(--row-pad) + ${r.row.depth} * var(--indent))` }">
-          <span class="entry-gutter" />
-          <span class="entry-circle" aria-hidden="true" />
-          <EntryField
-            :ref="keepEntryField"
-            v-model="entryText"
-            :placeholder="entry?.placeholder"
-            :label="`${entry?.placeholder ?? 'New task'} title`"
-            :described-by="entryHintShown ? entryHintId : undefined"
-            v-bind="quick"
-            :touch="finger"
-            @parsed="onParsed"
-          />
-          <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
-          <span v-if="entryHintShown" :id="entryHintId" class="entry-hint"><b>{{ keyText(ENTRY_ROW_KEYS.finish) }}</b> done <span class="sep">·</span> <b>{{ keyText(ENTRY_ROW_KEYS.another) }}</b> add another</span>
-        </div>
+        <ListEntryRow
+          v-else-if="r.row.kind === 'entry'"
+          v-model="entryText"
+          :depth="r.row.depth"
+          :placeholder="entry?.placeholder"
+          :quick="quick"
+          :touch="finger"
+          :field-ref="keepEntryField"
+          @parsed="onParsed"
+        />
         <TaskRow
           v-else-if="r.row.kind === 'task'"
           :id="r.row.id"
@@ -554,62 +455,6 @@ const entryHintShown = computed(() => !!entryText.value.trim() && glyphs());
   box-sizing: border-box;
   padding: 0 var(--row-pad) 6px var(--row-check);
   font-size: var(--text-heading);
-}
-
-.entry {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--row-gap);
-  min-height: var(--row-h);
-  padding-right: var(--row-pad);
-}
-
-/* [UI-68] Level with the text's line, above the summary line. */
-.entry > .entry-gutter,
-.entry > .entry-hint {
-  margin-top: calc((var(--row-h) - 1.5 * var(--text-hint)) / 2); /* the hint's line (its line-height, below) */
-}
-
-/* A row's checkbox, centred in a row's `--row-box` cell as TaskRow's is (review F4 of 2e42b08). */
-.entry > .entry-circle {
-  margin: calc((var(--row-h) - var(--check-size)) / 2) calc((var(--row-box) - var(--check-size)) / 2) 0;
-}
-
-.entry-hint {
-  line-height: 1.5; /* 18px at its 12px; it scales with the text (R-333) */
-  flex-shrink: 0;
-  font-size: var(--text-hint);
-  color: var(--mute);
-  white-space: nowrap;
-}
-
-.entry-hint b {
-  font-weight: 500;
-}
-
-.entry-hint .sep {
-  margin: 0 4px;
-}
-
-/* [UI-52] A narrow list keeps the whole row for the title. */
-@container list (width < 560px) {
-  .entry-hint {
-    display: none;
-  }
-}
-
-.entry-gutter {
-  width: var(--row-gutter);
-  flex-shrink: 0;
-}
-
-.entry-circle {
-  width: var(--check-size);
-  height: var(--check-size);
-  flex-shrink: 0;
-  box-sizing: border-box;
-  border: 1.5px dashed var(--mute);
-  border-radius: 50%;
 }
 
 .empty {

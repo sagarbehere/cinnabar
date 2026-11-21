@@ -35,7 +35,7 @@ export default {
     { files: ['**/*.vue'], customSyntax: 'postcss-html' },
     {
       // ADR 172 decision 4, R-353: a component's layout follows its own width (a container query), never the app's arrangement
-      files: ['packages/ui/src/components/**/*.vue'],
+      files: ['packages/ui/src/components/**/*.{vue,css}'],
       rules: { 'selector-disallowed-list': [['/data-arrangement/'], { message: 'A component lays out by its own width (@container), not the arrangement (ADR 172 decision 4)' }] },
     },
     {

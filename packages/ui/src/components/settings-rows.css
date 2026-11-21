@@ -1,0 +1,49 @@
+/* The rows of a Settings section's panel (General, Notifications, Data, Sync): a label and its control on a line, a note
+   under it, and the boxes that end a section. Each panel's component takes these as its scoped styles. */
+.panel {
+  max-width: var(--settings-page-w);
+  padding: 16px 40px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--settings-row-min-h);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-body);
+}
+
+.row select,
+.name {
+  --field-h: 34px;
+
+  padding: 0 12px;
+  background: var(--pane);
+  font-size: var(--text-field); /* [UI-32] its row's size, floored on the phone */
+  cursor: pointer;
+}
+
+.boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.note {
+  margin: 6px 0 18px;
+  font-size: var(--text-note);
+  color: var(--mute);
+}
+
+.note.error {
+  margin-bottom: 0;
+  color: var(--red);
+}
