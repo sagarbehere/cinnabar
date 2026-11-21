@@ -108,8 +108,8 @@ export function listDropAt(
   // [TREE-06] ADR 212: sorted by fields, a group's heading takes a drop that only sets the value (the sort places the task);
   // point 13 (B-176): so does another group's row, where the drop would nest the task under it
   const heading = o.headingDrops ? groupHeadingAt(rows, o.hovered) ?? (o.byHand ? undefined : otherGroupAt(rows, o.hovered, o.ids)) : undefined;
-  if (heading && !o.byHand) {
-    return { targetId: '', placement: 'inside', parentId: null, line: { index: o.hovered + 1, depth: 0 }, siblings: 'sorted', group: heading.group, heading: { title: heading.title } };
+  if (heading && !o.byHand) { // the line under the group's heading: it places nothing (review F3 of d32a9c0)
+    return { targetId: '', placement: 'inside', parentId: null, line: { index: heading.index + 1, depth: 0 }, siblings: 'sorted', group: heading.group, heading: { title: heading.title } };
   }
   if (heading && isEmptyGroup(rows, o.hovered)) return emptyGroupDrop(rows, o, heading);
   // B-171: sorted by hand, aimed at a choice property's heading (either half), the drop lands at the top of that heading's group
@@ -136,7 +136,7 @@ function emptyGroupDrop(rows: readonly ListRow[], o: Parameters<typeof dropAt>[1
  * [TREE-06] ADR 212 point 13: the group of the task row at `index`, with its heading's title, when the dragged tasks (`ids`)
  * aren't drawn in that group; none for a row of their own group, the "At a time" section's, or no group.
  */
-function otherGroupAt(rows: readonly ListRow[], index: number, ids: ReadonlySet<string>): { group: string; title: string } | undefined {
+function otherGroupAt(rows: readonly ListRow[], index: number, ids: ReadonlySet<string>): { group: string; title: string; index: number } | undefined {
   const r = rows[index];
   if (r?.kind !== 'task') return undefined;
   const group = groupOfKey(r.key);
@@ -145,15 +145,15 @@ function otherGroupAt(rows: readonly ListRow[], index: number, ids: ReadonlySet<
   if (theirs) return undefined;
   for (let i = index - 1; i >= 0; i--) {
     const h = rows[i];
-    if (h?.kind === 'group') return { group: h.group, title: h.title };
+    if (h?.kind === 'group') return { group: h.group, title: h.title, index: i };
   }
   return undefined;
 }
 
 /** [VIEW-18] The group heading drawn at `index` (a date's or a choice property's, not the "At a time" section's), if one is. */
-function groupHeadingAt(rows: readonly ListRow[], index: number): { group: string; title: string } | undefined {
+function groupHeadingAt(rows: readonly ListRow[], index: number): { group: string; title: string; index: number } | undefined {
   const r = rows[index];
-  return r?.kind === 'group' ? { group: r.group, title: r.title } : undefined;
+  return r?.kind === 'group' ? { group: r.group, title: r.title, index } : undefined;
 }
 
 function dropAt(

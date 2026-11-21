@@ -101,8 +101,10 @@ function overAt(d: DragDeps, drag: DragState, x: number, target: DragPoint): Dra
     headingDrops: headingDrops(d), // [TREE-06] ADR 212: a choice property's heading takes a drop
   });
   if (!drop) return null;
-  const held = d.held(); // [CMD-61] a held row is inert: no drop beside it, nor into it
-  return held.has(drop.targetId) || (drop.parentId !== null && held.has(drop.parentId)) ? null : { kind: 'list', drop };
+  const held = d.held(); // [CMD-61] a held row is inert: no drop beside it, nor into it, nor its value taken (review F1 of d32a9c0)
+  const over = d.listRows()[target.hovered];
+  const onHeld = drop.heading !== undefined && over?.kind === 'task' && held.has(over.id); // a value-only drop names no task
+  return onHeld || held.has(drop.targetId) || (drop.parentId !== null && held.has(drop.parentId)) ? null : { kind: 'list', drop };
 }
 
 /** The pointer moved: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */

@@ -47,6 +47,36 @@ describe('dragging in a view grouped by a choice property (ADR 212 (a))', () => 
   });
 });
 
+describe('dragging in a grouped view sorted by a field (ADR 212 point 13, B-176)', () => {
+  it('[TREE-06] [VIEW-18] a drop on another priority’s row sets that priority alone: the task keeps its parent, the hint says so', async () => {
+    const t = await inboxWith(['Project', 'Pay property tax', 'Dev task']);
+    await t.store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }, { label: 'P3' }] });
+    const priority = (await t.core.schema()).properties.find((p) => p.key === 'priority')!;
+    const [p1, p2, p3] = priority.options!.map((o) => o.id) as [string, string, string];
+    const [project, pay, dev] = t.ids as [string, string, string];
+    await t.store.run('task.indent', undefined, t.store.on([pay])); // under Project
+    await t.store.run('task.setProperty', { id: priority.id, value: p2 }, t.store.on([project]));
+    await t.store.run('task.setProperty', { id: priority.id, value: p1 }, t.store.on([pay]));
+    await t.store.run('task.setProperty', { id: priority.id, value: p3 }, t.store.on([dev]));
+    await t.store.run('view.save', { view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key }, sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } } });
+    await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
+    await t.store.idle();
+    await t.store.rowsInView([project, pay, dev]);
+    expect((await readTask(t.core, pay)).parent_id).toBe(project);
+    t.store.select(pay, 'replace');
+    await t.store.idle();
+    t.store.startDrag(pay, 0, 0);
+    await t.store.idle();
+    const devAt = t.store.listRows.value.findIndex((r) => r.kind === 'task' && r.id === dev);
+    t.store.dragOver(0, 0, { gap: devAt, hovered: devAt, indent: 20 });
+    expect(t.store.dragView.value!.hint.map((h) => h.text).join(' ')).toContain('only its value changes');
+    await t.store.endDrag();
+    await t.store.idle();
+    const after = await readTask(t.core, pay);
+    expect([after.priority, after.parent_id]).toEqual([p3, project]); // not nested under Dev task
+  });
+});
+
 describe('dragging onto the sidebar (ADR 112)', () => {
   it('[UI-19] review F1 of 1508bd9: with the selection’s first task scrolled away, the views still judge it, loaded for the drag', async () => {
     const { store, core, ids } = await inboxWithPinned();

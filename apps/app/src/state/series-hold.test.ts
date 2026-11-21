@@ -1,6 +1,6 @@
 // [CMD-61] ADR 204 decisions 21–25: the hold after completing a repeating task, through the store, as the list draws it.
 import { readTask, repeatStored, testClock, writtenElsewhere } from '@cinnabar/core/testing';
-import { addDays } from '@cinnabar/filter';
+import { addDays, parseFilter } from '@cinnabar/filter';
 import { COMPLETE_LINGER_MS } from '@cinnabar/ui/logic';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestStore, type TestStore } from './testing';
@@ -110,6 +110,31 @@ describe('[CMD-61] a repeating task completed is held', () => {
     store.dragOver(20, 0, { gap: 1, hovered: 0, indent: 20 }); // one level in, below the held row: into it
     expect(store.state.drag?.over).toBeNull();
     store.dragOver(0, 0, { gap: 0, hovered: 0, indent: 20 }); // above it, beside it
+    expect(store.state.drag?.over).toBeNull();
+  });
+
+  it('[CMD-61] [TREE-06] review F1 of d32a9c0: in a grouped view sorted by a field, a held row in another group takes no value-only drop', async () => {
+    const { store, core, ids } = await todayWith(['Water plants', 'Call mum'], 1);
+    const [water, mum] = ids as [string, string];
+    await store.run('property.create', { key: 'priority', name: 'Priority', type: 'select', options: [{ label: 'P1' }, { label: 'P2' }] });
+    const priority = (await core.schema()).properties.find((p) => p.key === 'priority')!;
+    const [p1, p2] = priority.options!.map((o) => o.id) as [string, string];
+    await store.run('task.setProperty', { id: priority.id, value: p1 }, store.on([water]));
+    await store.run('task.setProperty', { id: priority.id, value: p2 }, store.on([mum]));
+    const open = parseFilter('open', (await core.schema()).filter); // so a completion leaves, and is held
+    if (!open.ok) throw new Error(open.error.message);
+    await store.run('view.save', { view: { name: 'By priority', filter: open.filter, group_by: { by: 'field', field: priority.key }, sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] } } });
+    await store.openFromSidebar(store.state.views.find((v) => v.name === 'By priority')!.id);
+    await store.idle();
+    await store.rowsInView(ids);
+    await store.run('task.toggleComplete', undefined, store.on([water]));
+    await store.idle();
+    store.startDrag(mum, 0, 0);
+    await store.idle();
+    const waterAt = store.listRows.value.findIndex((r) => r.kind === 'task' && r.id === water);
+    expect(kinds(store)).toEqual([[water, 'series']]); // held, still drawn
+    expect(waterAt).toBeGreaterThan(-1);
+    store.dragOver(0, 0, { gap: waterAt, hovered: waterAt, indent: 20 });
     expect(store.state.drag?.over).toBeNull();
   });
 });
