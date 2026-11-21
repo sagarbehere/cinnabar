@@ -272,6 +272,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 ## OQ-33 Is a repeat that gives a task its first do date a decision (ADR 216)?
 
-- Status: open
+- Status: resolved (by owner, 2026-11-21, in conversation: "Yes, a repeat processes it")
 - Raised: 2026-11-21, building ADR 216. Setting a repeat on a task with no date of its own gives its anchor one (`setRepeat`, a typed repeat on a new task; [DATA-53]). ADR 216 lists a do date given "whichever way", and a series moving forward as no decision ([DATA-65]); it doesn't name a repeat's first date. As built, it isn't one: the task keeps its Inbox flag (`[FILT-24] [CMD-20] [CMD-60]` in `packages/core/src/commands/inbox.test.ts` expects it, and `setRepeat` is classified so in `tests/integration/decision-operations.test.ts`).
 - Options: (a) as built: a repeat is a decision about recurrence, not a do date; (b) a repeat that writes the anchor's do date processes the task, as a do date given does. Recommendation: (b), since the task then shows in Today or Upcoming like any dated one, and staying flagged reads as unprocessed there (the owner's complaint that led to ADR 216).
+- Resolution: (b). A repeat that gives a task its do date is a decision: it processes an Inbox task and, by itself, takes it out of Someday, as any do date given does. ADR 216's amendment, point 5.
