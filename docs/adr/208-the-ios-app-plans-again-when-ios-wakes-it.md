@@ -1,6 +1,6 @@
 # 208. The iOS app plans again when iOS wakes it in the background (best effort), after a spike
 
-- Status: **accepted (by owner, 2026-11-16, in conversation: "I accept ADR 208 and the recommendations for Q133 to Q135")**; decision 2 amended (by owner, 2026-11-19, in conversation: "write the amendment, which I'm accepting already based on your description"): the spike on the owner's iPhone through TestFlight, with a wake log, instead of the iPad from Xcode
+- Status: **accepted (by owner, 2026-11-16, in conversation: "I accept ADR 208 and the recommendations for Q133 to Q135")**; decision 2 amended (by owner, 2026-11-19, in conversation: "write the amendment, which I'm accepting already based on your description"): the spike on the owner's iPhone through TestFlight, with a wake log, instead of the iPad from Xcode; decision 5 to be amended by ADR 213 (proposed, 2026-11-21: a content-free push from the relay)
 - Date: 2026-11-15
 - Amends: ADR 207 decision 3 (the phrase's Keychain item readable after the first unlock, Q135), decision 4 (a phone opened rarely reminds less) and decision 9 (a unit added after unit 3)
 
