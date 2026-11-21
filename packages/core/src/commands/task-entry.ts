@@ -1,7 +1,10 @@
 // The task commands that make a task, from the entry row, or edit one in its row and save it ([CMD-44]). `createDefaultRegistry` adds each group where the palette lists it.
 import type { QuickValues } from '../quick-entry';
 import { createTask, editTaskInRow, type CreateTask, type CreatedTask } from '../operations/tasks';
-import { getTask } from '../query';
+import { destinationsOf } from '../destinations';
+import { getTask, type Schema } from '../query';
+import { sidebarOrder } from '../sidebar-order';
+import { loadSidebarGroups, loadViews } from '../views';
 import { repeatsText } from '../repeat-phrase';
 import { newTaskInputAt } from '../typed-tasks';
 import type { RowSave } from './args';
@@ -30,9 +33,16 @@ async function newTask(ctx: RunContext, label: string, input: CreateTask) {
     made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });
   });
   const { id, inboxInstead, repeat } = made as CreatedTask;
-  const inbox = inboxInstead ? `Added to Inbox: ${ctx.view?.name} can’t hold new tasks` : undefined; // [CMD-20]
-  const note = repeat === undefined ? inbox : `${inbox ?? step} · ${repeatsText(repeat)}`; // [CMD-60] the note ends in its repeat
+  const instead = inboxInstead ? `Added to ${await wentTo(ctx, schema, id)}: ${ctx.view?.name} can’t hold new tasks` : undefined; // [CMD-20]
+  const note = repeat === undefined ? instead : `${instead ?? step} · ${repeatsText(repeat)}`; // [CMD-60] the note ends in its repeat
   ctx.notify({ type: 'created', kind: 'task', id, ...(note === undefined ? {} : { note }) });
+}
+
+/** [CMD-20] Where a new task the open view couldn't hold went: the first other view, in sidebar order, that shows it ([UI-42]). */
+async function wentTo(ctx: RunContext, schema: Schema, id: string): Promise<string> {
+  const views = sidebarOrder(await loadViews(ctx.core), await loadSidebarGroups(ctx.core)).inOrder;
+  const went = (await destinationsOf(ctx.core, schema, [id], { views, from: ctx.view, narrowed: false })).get(id);
+  return went?.kind === 'view' ? went.view.name : 'no view';
 }
 
 /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. [VIEW-18] ADR 212 decision 5: `group`, the entry row's. */

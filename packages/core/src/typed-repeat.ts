@@ -2,7 +2,7 @@
 // dates the task will have, in the same write as them: a new task's (those typed, the view's rules', what it inherits), in
 // its one insert (`createTaskTx`'s `moreColumns`); a row edit's (the task's dates after the edit), in the edit's one
 // update (`updateTasksTx`'s `moreColumns`).
-import { DATE_FIELDS, DATE_GROUPS, type DateField, type IsoDate } from '@cinnabar/filter';
+import { DATE_FIELDS, DATE_GROUPS, type DateField, type FlagField, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import type { CoreContext } from './context';
@@ -83,8 +83,11 @@ export function rowRepeat(
   return { ok: true, value: { columns, phrase } };
 }
 
-/** [UI-68] [UI-70] [CMD-60] What a typed repeat will do, as the summary line says it: its phrase as shown and each date as it will be, or the refusal. */
-export type TypedRepeatPreview = Planned<{ phrase: string; dates: Partial<Record<DateField, { date: IsoDate; time: string | null }>> }>;
+/**
+ * [UI-68] [UI-70] [CMD-60] What a typed repeat will do, as the summary line says it: its phrase as shown, each date as it
+ * will be, and [DATA-63] the own Inbox and Someday its do date turns off (`off`, a row edit's), or the refusal.
+ */
+export type TypedRepeatPreview = Planned<{ phrase: string; dates: Partial<Record<DateField, { date: IsoDate; time: string | null }>>; off?: readonly FlagField[] }>;
 
 /** [UI-68] The dates a write's groups hold (`groups`, the columns it writes), by field, read as `tasks_v` reads them, for the summary. */
 export function previewDates(groups: Row): Partial<Record<DateField, { date: IsoDate; time: string | null }>> {

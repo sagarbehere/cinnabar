@@ -44,7 +44,7 @@ export async function setRepeat(tx: Tx, ctx: CoreContext, schema: Schema, input:
     }
     const columns = repeatColumns(row, plan, ctx.clock);
     await tx.update('task', id, columns);
-    tx.decide(id, repeatDecision(row, columns)); // [DATA-63] its first do date, on a task with none of its own, is a decision
+    tx.decide(id, repeatDecision(row, columns)); // [DATA-63] a do date it gives or moves is a decision
     out.push({ id, phrase, outcome: 'set', anchor: plan.repeat.anchor, date: plan.first, moved: datesMove(plan) });
   }
   return out;

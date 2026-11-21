@@ -279,7 +279,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
     moreColumns = (row, groups) => orRefuse(rowRepeat(plan, { title: task.title, row, groups, inherited, repeat })).columns;
   }
   await updateTasksTx(tx, ctx, [id], { ...patch, moreColumns }, changes.flags);
-  // [DATA-63] The preview it saves decided already (`previewRowEdit`); a repeat's first do date is decided at the step's end
+  // [DATA-63] The preview it saves decided already (`previewRowEdit`); a repeat's do date is decided at the step's end
   const dated = repeat ? repeatDecision(tx.storedAhead('task', id) as Row, tx.writtenRow('task', id)?.values ?? {}) : [];
   tx.decide(id, dated, dated.length ? typedAsks(input.edit.values) : DECIDED_FIELDS);
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);

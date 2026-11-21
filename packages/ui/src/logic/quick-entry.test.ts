@@ -147,6 +147,18 @@ describe('a repeat in the summary (ADR 204 decision 19)', () => {
     expect(saved({ fields: ['repeats'] })).toEqual(['Tue 29 Sep']);
   });
 
+  it('[UI-70] [DATA-63] a kept Someday the typed repeat’s do date turns off isn’t listed, as saving turns it off', () => {
+    const own = { tags: [], props: {}, someday: true };
+    const edited = parseQuickEntry('every mon', { properties: [], today: FIXTURE_TODAY, weekStart: 1 });
+    const values = previewRowEdit({ own, inherited: {} }, { values: edited.values }, []).values;
+    const shown = (off?: readonly ('inbox' | 'someday')[]) => {
+      const repeat = { ok: true as const, value: { phrase: 'every Mon', dates: { do_date: { date: '2026-09-28', time: null } }, ...(off ? { off } : {}) } };
+      return quickSummary({ ...edited, title: 'Water plants', values }, [], { today: FIXTURE_TODAY, timeFormat: '24h', repeat }, [], true)?.parts.map((p) => p.value);
+    };
+    expect(shown()).toEqual(['Mon 28 Sep', 'Repeats every Mon', 'Someday']);
+    expect(shown(['someday'])).toEqual(['Mon 28 Sep', 'Repeats every Mon']);
+  });
+
   it('[UI-68] [CMD-60] a refusal: its words in the repeat’s place, muted, and Enter refuses', () => {
     const refused = { ok: false as const, problem: '“every Mon until 1 Sep 2026” ends before its first date.' };
     expect(parts(refused)).toEqual(['Do|Sat 3 Oct|field', '|“every Mon until 1 Sep 2026” ends before its first date.|problem', '|#home|tag']);

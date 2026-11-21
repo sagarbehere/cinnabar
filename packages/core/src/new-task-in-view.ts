@@ -146,9 +146,8 @@ async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, w
 
 /**
  * [DATA-63] [DATA-64] A new task's values with what deciding about it writes over them: its own Inbox or Someday no, its
- * do date cleared, from the view's changes, what was typed and a repeat's first do date (`dated`), but what the typed
- * values ask for and what the view does: judged on a blank task as the view's rules leave it, so a value typed doesn't
- * count ("buy milk #errand" typed in the Inbox stays there).
+ * do date cleared, from the view's changes, what was typed and a repeat's do date (`dated`), but what the typed values ask
+ * for and what the view does (`viewDecisions`), judged on the task as created: the view's rules, then what was typed and a repeat's date.
  */
 async function decidedNewTask(
   ctx: CoreContext, schema: Schema, d: { typed: NewTask; values: NewTask; passed: Readonly<Record<string, unknown>>; w: Omit<NewTaskWith, 'input'>; dated?: readonly Change[] },
@@ -157,8 +156,22 @@ async function decidedNewTask(
   const changes = [...(w.defaults ?? []), ...w.changes];
   const extra = decisionChanges(heldNew(values, d.passed), [...changes, ...typedChanges(typed), ...(d.dated ?? [])], { asked: typedAsks(typed) });
   if (!w.view) return decidedValues(values, extra);
-  const planned = applyChanges(await newTaskBlank(ctx, schema, typed), w.changes, schema.invert);
-  return decidedValues(values, viewDecisions(schema, w.view.filter, { planned, extra, rules: w.changes }));
+  const row = applyChanges(await newTaskBlank(ctx, schema, typed), [...w.changes, ...valueChanges(typed), ...(d.dated ?? [])], schema.invert); // [CMD-42] typed after the rules, then a repeat's date
+  return decidedValues(values, viewDecisions(schema, w.view.filter, { row, extra, rules: w.changes }));
+}
+
+/**
+ * A new task's typed values as changes to a blank one, as the view's filter will read them: its dates, flags, tags and
+ * properties (a date property's edit, worked out only when written, left out).
+ */
+function valueChanges(typed: NewTask): Change[] {
+  const set = (field: string, value: unknown): Change[] => (value === undefined || value === null || typeof value === 'object' ? [] : [{ field, action: 'set', value } as Change]);
+  const props = Object.entries(typed.props ?? {}).flatMap(([field, v]) => (Array.isArray(v) ? v.map((value): Change => ({ field, action: 'add', value })) : set(field, v)));
+  return [
+    ...[...DATE_FIELDS, ...FLAG_FIELDS].flatMap((f) => set(f, typed[f])),
+    ...(typed.tags ?? []).map((value): Change => ({ field: 'tags', action: 'add', value })),
+    ...props,
+  ];
 }
 
 /** A new task's values with the decision's changes (`kept`) written over them. */

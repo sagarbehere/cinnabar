@@ -91,8 +91,8 @@ describe('what a view asks for: what its effective rules need to hold the task (
     const { t, schema } = await setup();
     const filterOfView = async (key: string) => (await getView(t.ctx, builtinViewId(t.ctx, key))).filter;
     const planned = { ...blankTaskRow(t.ctx), inbox: true }; // a new task as All tasks' rule leaves it
-    expect(viewDecisions(schema, await filterOfView('all'), { planned, extra: [OUT_OF_INBOX], rules: [] })).toEqual([OUT_OF_INBOX]);
-    expect(viewDecisions(schema, await filterOfView('inbox'), { planned, extra: [OUT_OF_INBOX], rules: [] })).toEqual([]); // the Inbox needs it
+    expect(viewDecisions(schema, await filterOfView('all'), { row: planned, extra: [OUT_OF_INBOX], rules: [] })).toEqual([OUT_OF_INBOX]);
+    expect(viewDecisions(schema, await filterOfView('inbox'), { row: planned, extra: [OUT_OF_INBOX], rules: [] })).toEqual([]); // the Inbox needs it
   });
 
   it('[DATA-63] a default inbox → yes on a task that wasn’t in the Inbox yields: nothing about the Inbox is written', async () => {

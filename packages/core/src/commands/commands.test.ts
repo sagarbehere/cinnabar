@@ -473,7 +473,8 @@ describe('task commands', () => {
     const inbox = values('Think #idea');
     await run('task.new', { title: inbox.title, values: inbox.values }, { view: await view('inbox') });
     const rows = (await liveTasks(t)).sort(byTitle);
-    expect(rows.map((r) => [r.title, r.do_date__own, r.inbox__own])).toEqual([['Call mum', '2026-09-28', null], ['Fix gutter', null, null], ['Think', null, true]]);
+    // [DATA-63] a tag typed in the Inbox is a decision: the task can't stay there
+    expect(rows.map((r) => [r.title, r.do_date__own, r.inbox__own])).toEqual([['Call mum', '2026-09-28', null], ['Fix gutter', null, null], ['Think', null, false]]);
     const task = async (title: string) => getTask(t.ctx, await t.schema(), (rows.find((r) => r.title === title) as { id: string }).id);
     expect((await task('Call mum'))?.tags).toEqual(['calls']);
     expect((await task('Fix gutter'))?.priority).toBe(optionId(schema, 'priority', 'P1'));

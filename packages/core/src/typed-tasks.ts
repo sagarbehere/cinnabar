@@ -1,7 +1,8 @@
 // [CMD-36] [CMD-44] [CMD-60] What quick entry types becomes a write: a new task (`createTask`'s plan) and an edit in the
 // row (`editTaskInRow`'s parts), each with its repeat; and the previews of that repeat the summary line shows ([UI-68], [UI-70]),
 // worked out by the plan the write follows (docs/architecture.md §2: a preview of a write calls the function the write uses).
-import type { Change } from '@cinnabar/filter';
+import { isFlagField, type Change } from '@cinnabar/filter';
+import { decisionChanges, repeatDecision, typedAsks } from './decisions';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { editedGroups, TIME_FIELDS } from './date-group';
@@ -128,14 +129,15 @@ export async function previewNewTaskGroup(ctx: CoreContext, schema: Schema, inpu
 /** [CMD-44] What a row edit writes, worked out once for the write and the preview: the task, its own values after, and the patch. */
 export function rowEditParts(schema: Schema, task: DecodedTask, edit: RowEdit) {
   const own = ownValues(task, schema);
-  const parent = parentFlags(task); // [DATA-63] what the task shows without its own Inbox and Someday
-  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema), parent: { inbox: parent.inbox.value, someday: parent.someday.value } }, edit, schema.properties).values;
+  const flags = parentFlags(task); // [DATA-63] what the task shows without its own Inbox and Someday
+  const parent = { inbox: flags.inbox.value, someday: flags.someday.value };
+  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema), parent }, edit, schema.properties).values;
   const changes = changedOwnValues(own, next);
   // Review F1 of 99a015a: a time typed is sent even when its text is the stored one, so it is written in this device's zone ([DATA-46], D110)
   const typed = Object.fromEntries(TIME_FIELDS.flatMap((f) => (edit.values?.[f] !== undefined && next[f] === edit.values[f] ? [[f, next[f]]] : [])));
   const patch: TaskPatch = { ...(edit.title !== undefined ? { title: edit.title } : {}), ...changes.dates, ...typed }; // ADR 126: only a title the person changed
   const repeat = edit.values?.repeat ?? (own.repeat && !next.repeat ? null : undefined); // [CMD-60] typed, or its tint removed
-  return { next, changes, patch, repeat };
+  return { next, changes, patch, repeat, parent };
 }
 
 /**
@@ -145,12 +147,17 @@ export function rowEditParts(schema: Schema, task: DecodedTask, edit: RowEdit) {
 export async function previewRowEditRepeat(ctx: CoreContext, schema: Schema, input: { id: string; edit: RowEdit }): Promise<TypedRepeatPreview | null> {
   const [task, row] = await Promise.all([getTask(ctx, schema, input.id), liveTaskOrNull(ctx, input.id)]);
   if (!task || !row) return null; // gone while the row was open: the save says so
-  const { patch, repeat } = rowEditParts(schema, task, input.edit);
+  const { patch, repeat, next, changes, parent } = rowEditParts(schema, task, input.edit);
   if (!repeat) return null;
   const groups = editedGroups(validatePatch(patch).edits, row as Row, ctx.clock);
   const inherited = await passedDown(ctx, schema, task.parent_id ?? null); // R-430: what tasks_v will read for a date the edit removes
   const planned = rowRepeat({ clock: ctx.clock, weekStart: await weekStart(ctx), workdays: await workdays(ctx) }, { title: task.title, row: row as Row, groups, inherited, repeat });
   if (!planned.ok) return planned;
   const after: Row = { ...(row as Row), ...groups, ...planned.value.columns };
-  return { ok: true, value: { phrase: planned.value.phrase, dates: previewDates(after) } };
+  // [DATA-63] its do date's decision, as the step's end writes it: on the flags the edit leaves as they were
+  const held = { inbox: (next.inbox ?? parent.inbox) === true, someday: (next.someday ?? parent.someday) === true, dated: true };
+  const written = new Set(changes.flags.map(([f]) => f));
+  const decided = decisionChanges(held, repeatDecision(row as Row, after), { asked: typedAsks(input.edit.values) });
+  const off = decided.flatMap((c) => (isFlagField(c.field) && !written.has(c.field) ? [c.field] : []));
+  return { ok: true, value: { phrase: planned.value.phrase, dates: previewDates(after), ...(off.length ? { off } : {}) } };
 }

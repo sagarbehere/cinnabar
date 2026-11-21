@@ -31,7 +31,8 @@ function builtinParts(v: QuickValues, when: SummaryWhen): SummaryPart[] {
     const value = formatDayDateTime(d, time, when.today, when.timeFormat) + (zone ? ` ${inZone(zone)}` : '');
     return [{ label: capitalised(builtinName(f, 'word')), value, kind: 'field' }];
   });
-  const flags = FLAG_FIELDS.filter((f) => v[f]).map((f): SummaryPart => ({ value: builtinName(f), kind: 'field' }));
+  const off = new Set(repeat?.ok ? (repeat.value.off ?? []) : []); // [DATA-63] what the repeat's do date turns off, as saving does
+  const flags = FLAG_FIELDS.filter((f) => v[f] && !off.has(f)).map((f): SummaryPart => ({ value: builtinName(f), kind: 'field' }));
   // while core works an answer out, and for a row edit's kept repeat (core is asked only of one typed), the repeat as written
   const repeats: SummaryPart[] = repeat ? [repeat.ok ? { value: repeatsText(repeat.value.phrase), kind: 'field' } : { value: repeat.problem, kind: 'problem' }]
     : v.repeat ? [{ value: repeatsText(v.repeat.phrase), kind: 'field' }] : [];
