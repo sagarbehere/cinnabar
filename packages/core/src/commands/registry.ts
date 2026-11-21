@@ -206,6 +206,11 @@ export interface CommandContext {
    * (a selected task not loaded, or no list: the agent).
    */
   inboxSelected?: boolean;
+  /**
+   * [CMD-55] ADR 212's amendment (b): whether the open list draws group headings, its view's grouping as core reads it with
+   * the schema (`listGroupingOf`, R-505: a grouping by a key it can't read is none); absent without a list.
+   */
+  grouped?: boolean;
   /** [CMD-58] What the selected tasks hold that the repeat commands ask (`repeatSelected`); absent without a list (the agent). */
   repeatSelected?: RepeatSelected;
   /** [CMD-61] The step a held row came from, when the one task acted on is held (its undo handle); absent otherwise and without a list (the agent). */

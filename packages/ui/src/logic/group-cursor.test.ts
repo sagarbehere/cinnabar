@@ -14,8 +14,8 @@ const rows = (folded: readonly string[] = []): ListRow[] =>
 const key = (r: ListRow | undefined) => (r?.kind === 'task' ? r.key : undefined);
 
 describe('moving by groups (ADR 212’s amendment (b))', () => {
-  it('[UI-43] [CMD-55] a group’s heading counts its matches, not a dimmed parent; folded, its rows aren’t drawn and its heading and count stay', () => {
-    const drawn = buildRows([at('parent', 'p1', false), at('a', 'p1'), at('b', 'p1'), at('c', 'p2')], { ...base, groupFolded: (g) => g === 'p1' });
+  it('[UI-43] [CMD-55] a group’s heading shows core’s count; folded, its rows aren’t drawn and its heading and count stay', () => {
+    const drawn = buildRows([at('parent', 'p1', false), at('a', 'p1'), at('b', 'p1'), at('c', 'p2')], { ...base, groupFolded: (g) => g === 'p1', groupCounts: { p1: 2, p2: 1 } }); // core's counts (R-504)
     expect(drawn.map((r) => (r.kind === 'group' ? `# ${r.title} · ${r.count}${r.folded ? ' (folded)' : ''}` : r.kind === 'task' ? r.id : r.title))).toEqual(['# P1 · 2 (folded)', '# P2 · 1', 'c']);
   });
 

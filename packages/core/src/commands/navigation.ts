@@ -2,7 +2,6 @@
 // tree's keys, the list's own commands and the pinned views' numbers (R-155).
 import { goes, hasList, hasSelection, keyOnly, notEditing, onlyWhen, viewCommand, stays, ui, uiCommand, type Add } from './kit';
 import { touchFirst, type CommandContext } from './registry';
-import { storedGroupField } from '../grouping';
 
 /** [CMD-02] ⌘1–⌘9: the pinned views' numbers, each a command `view.jump.<n>`. */
 export const JUMP_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
@@ -43,8 +42,8 @@ export function addTreeKeys(add: Add): void {
   add(stays(onlyWhen(hasGroups, uiCommand('selection.previousGroup', 'Previous group', [{ keys: 'Shift+Alt+ArrowUp', when: notEditing }], (ctx) => ui(ctx).toGroup(-1)))));
 }
 
-/** [CMD-55] ADR 212's amendment (b): a list whose view is grouped by a date or a choice property (as stored), so it has group headings. */
-const hasGroups = (ctx: CommandContext): boolean => hasList(ctx) && ctx.view !== undefined && storedGroupField(ctx.view.group_by) !== undefined;
+/** [CMD-55] ADR 212's amendment (b): a list whose view is grouped by a date or a choice property as core reads it, so it has group headings. */
+const hasGroups = (ctx: CommandContext): boolean => hasList(ctx) && ctx.grouped === true;
 
 /** [CMD-24] [UI-59] Select all, the view's filter, the quick filter. */
 export function addListCommands(add: Add): void {

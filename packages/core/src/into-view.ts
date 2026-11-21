@@ -6,7 +6,6 @@ import { CoreError, type CoreContext } from './context';
 import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
 import { inheritedFieldNames } from './inherited-fields';
 import { changedOwnValues, ownValues, type OwnValues } from './own-values';
-import { isKnownOption } from './values';
 import { decodedTasksOf, findPropertyByKey, getTask, propertyByKey, tasksViewFor, type DecodedTask, type Schema } from './query';
 import { optionRowsOf, readPropertyRowsTx, type PropertyRows } from './task-options';
 import { afterRules, parentAfter } from './rule-changes';
@@ -23,7 +22,7 @@ import type { CopyEdits, Tx } from './tx';
 import type { Row } from '@cinnabar/storage/adapter';
 import { repeatingCompletionsTx } from './completions';
 import { editedGroups } from './date-group';
-import { groupFieldOf, groupPropertyOf } from './grouping';
+import { listGroupingOf } from './grouping';
 import { shownDate } from './shown-date';
 import { readAheadTx } from './chunks';
 import { groupBy } from './group-by';
@@ -59,14 +58,14 @@ export async function newTaskPlace(ctx: CoreContext, schema: Schema, view: View)
   if (!isDropTarget(ctx, schema, view)) return { parent: null };
   const changes = await newTaskChanges(ctx, schema, { view, task: { title: '' } });
   const parent = parentAfter(changes, null);
-  const property = groupPropertyOf(view, schema.filter);
-  if (property) { // [VIEW-18] ADR 212: the option its rules set (a view's own add rule, say), as `createTask` writes it
-    const set = (await planNewTask(ctx, schema, { input: { title: '' }, changes })).values.props?.[property.key];
-    return { parent, group: typeof set === 'string' && isKnownOption(property, set) ? set : '' };
-  }
-  const field = groupFieldOf(view);
-  if (field === undefined) return { parent };
+  const grouping = listGroupingOf(view, schema.filter); // R-505: one reading of the grouping, the list's
+  if (!grouping) return { parent };
   const { values } = await planNewTask(ctx, schema, { input: { title: '' }, changes });
+  if ('property' in grouping) { // [VIEW-18] ADR 212: the option its rules set (a view's own add rule, say), as `createTask` writes it
+    const set = values.props?.[grouping.property];
+    return { parent, group: typeof set === 'string' && grouping.options.includes(set) ? set : '' }; // `knownOptionIds`, [DATA-12]
+  }
+  const field = grouping.date;
   // [DATA-31] as tasks_v reads it: its own date if set, else what its parent passes down
   const own = shownDate(newTaskGroups(values, ctx.clock), field, ctx.clock.timeZone);
   const day = own ?? shownDate(await passedDown(ctx, schema, values.parentId ?? null), field, ctx.clock.timeZone);

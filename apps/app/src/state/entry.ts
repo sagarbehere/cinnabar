@@ -1,7 +1,7 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
 import { entryPlacement, groupOrderOf, listGroupingOf, newTaskInputAt, newTaskPlace, previewNewTaskGroup, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
-import { groupAbove, groupOfKey, MADE_MARK_MS, rowKey, taskShown, type GroupValuer, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
+import { entryAnchorIn, entryGroupAt, entryGroupOf, inGroupOf, MADE_MARK_MS, reopenedGroup, rowKey, taskGroupIn, taskShown, type GroupValuer, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
@@ -42,66 +42,6 @@ export interface EntryDeps {
   /** Reads the open view's outline again: the entry row's parent then drawn, as context if need be (`loading.ts`). */
   loadOutline: () => Promise<void>;
 }
-
-/**
- * [CMD-29] [VIEW-18] The row a new top-level task's entry row follows in a grouped view, the task landing in `group`
- * (a date's day, or a choice property's option, ADR 212): the group's heading (`first`) or its last row; a group not
- * drawn yet, where it will be drawn (after the groups before it in core's `groupOrderOf`), its heading coming with the task.
- */
-function inGroup(rows: readonly ListRow[], group: string, place: EntryPlace, groupOrder: (a: string, b: string) => number): string | null {
-  let before: string | null = null; // the last row of the groups that come before it
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i] as ListRow;
-    if (row.kind === 'group') {
-      const order = groupOrder(row.group, group);
-      if (order > 0) return before;
-      if (order === 0 && place === 'first') return row.key;
-    }
-    before = row.key;
-  }
-  return before;
-}
-
-/** [VIEW-18] ADR 212: the group an entry row opens in: a new top-level task's landing group; one below or under the selected task, that row's. */
-function entryGroupAt(kind: 'task' | 'below' | 'subtask', one: string | null, landing: string | undefined, groupOf: (id: string) => string | undefined): { group?: string } {
-  const group = one === null || kind === 'task' ? landing : groupOf(one);
-  return group === undefined ? {} : { group };
-}
-
-/** [VIEW-18] ADR 212 (review F2 of fe2f84b): a reopened entry row's group: the task it follows', else its parent's, else the landing group. */
-function reopenedGroup(place: EntryPlace, parent: string | null, landing: string | undefined, groupOf: (id: string) => string | undefined): { group?: string } {
-  const near = typeof place === 'object' ? place.after : parent;
-  return entryGroupAt(near === null ? 'task' : 'below', near, landing, groupOf);
-}
-
-/**
- * [VIEW-18] ADR 212: the group task `id` is drawn in: its selected copy's (`keyFor`), or, drawn in the "At a time" section
- * (no group, review F1 of fe2f84b), its copy in the tree's; with none drawn there (D117), the group its value puts it in
- * (core's `taskGroup`, B-168; '' for none, as a key's).
- */
-function taskGroupIn(rows: readonly ListRow[], keyFor: (id: string) => string, id: string): string | undefined {
-  const drawn = groupOfKey(keyFor(id)) ?? groupOfKey(rows.find((r) => r.kind === 'task' && r.id === id && !r.timed)?.key ?? id);
-  if (drawn !== undefined) return drawn;
-  const own = rows.find((r) => r.kind === 'task' && r.id === id && r.timed);
-  const value = own?.kind === 'task' ? own.item.taskGroup : undefined;
-  return value === undefined ? undefined : value ?? '';
-}
-
-/** [VIEW-18] ADR 212: an entry row's group, kept as it moves level (Tab, ⇧Tab). */
-const inGroupOf = (e: { group?: string } | null): { group?: string } => (e?.group === undefined ? {} : { group: e.group });
-
-/** [VIEW-18] ADR 212: the group the entry row is drawn in (after the row `anchorKey`), as a drop line reads its own (`groupAbove`). */
-function drawnGroup(row: { anchorKey: string | null } | null, rows: readonly ListRow[]): string | undefined {
-  if (!row) return undefined;
-  return groupAbove(rows, row.anchorKey === null ? 0 : rows.findIndex((r) => r.key === row.anchorKey) + 1);
-}
-
-/**
- * [VIEW-18] [CMD-29] ADR 212 decision 5: the group whose option the entry row's task takes: the one it was opened in, else the
- * one it is drawn in. Enter's write and the summary line's asker both read it (review F1 of 4db2ef0).
- */
-const entryGroupOf = (e: { group?: string } | null, row: { anchorKey: string | null } | null, rows: readonly ListRow[]): string | undefined =>
-  e?.group ?? (e ? drawnGroup(row, rows) : undefined);
 
 /** [CMD-55] ADR 212's amendment (b): the entry row's group unfolded, if it has one: the promise of that change kept on this device. */
 const unfoldedFor = (d: Pick<EntryDeps, 'unfoldGroup'>, e: { group?: string } | null) => (e?.group === undefined ? undefined : d.unfoldGroup(e.group));
@@ -175,7 +115,7 @@ function entryPlace(d: EntryDeps, group: () => string | undefined) {
     if (typeof e.place === 'object') return afterTask(e, rows, e.place.after);
     if (e.parent !== null) return underParent(e, rows, e.parent);
     const landing = e.group ?? group(); // review F1 of cdae5a0: the row's own group, kept when the task it followed or its parent left
-    if (landing !== undefined) return at(inGroup(rows, landing, e.place, groupOrderOf(listGrouping())), 0); // [VIEW-18] Upcoming's tomorrow, say; ADR 212 a priority's
+    if (landing !== undefined) return at(entryAnchorIn(rows, landing, e.place, groupOrderOf(listGrouping())), 0); // [VIEW-18] Upcoming's tomorrow, say; ADR 212 a priority's
     return e.place === 'first' ? at(null, 0) : at(rows.at(-1)?.key ?? null, 0);
   }
 

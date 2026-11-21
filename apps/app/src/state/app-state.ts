@@ -154,6 +154,8 @@ export function createAppState(o: AppStateStart) {
     outlineView: '',
     /** [UI-10] For each task, the open tasks below it that the view matches. */
     shownBelow: {} as Record<string, number>,
+    /** [UI-43] Each group's count in a grouped view, as core counts it (`Outline.groupCounts`, R-504). */
+    groupCounts: {} as Record<string, number>,
     count: 0,
     /** [UI-60] A help page in the right-hand pane (the detail pane's place), or null. */
     helpPane: null as null | 'syntax',

@@ -3,8 +3,8 @@
 // [CMD-51]), a form's (ADR 053).
 import type { PropId } from '@cinnabar/filter';
 import {
-  EXPORT_DONE, exportFileName, isLiveTask, loadSchema, NOTHING_LOADED, repeatSelected, selectionInInbox, toastFor, viewBranch,
-  type ArgsFor, type ArgsOf, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type DrawnRow, type Schema, type UiActions, type UndoStack, type View, toastWordsFor 
+  EXPORT_DONE, exportFileName, isLiveTask, listGroupingOf, loadSchema, NOTHING_LOADED, repeatSelected, selectionInInbox, toastFor, toastWordsFor, viewBranch,
+  type ArgsFor, type ArgsOf, type CommandId, type CommandContext, type CommandEvent, type CommandRegistry, type CoreContext, type DeviceActions, type DrawnRow, type Schema, type UiActions, type UndoStack, type View,
 } from '@cinnabar/core';
 import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
@@ -135,6 +135,7 @@ function targets(d: CommandDeps, above: Above) {
       finger: state.finger, // R-316, D96
       selecting: state.selecting, // [UI-85]
       ...(inbox === undefined ? {} : { inboxSelected: inbox }),
+      ...groupedIn(t.view, d.schema.value), // [CMD-55] R-505
       ...heldStepIn(t.selection), // [CMD-61] the held row's step: *Undo completion* takes it back
       repeatSelected: repeatSelected(t.selection, (id) => state.rows.get(id), (id) => d.schema.value !== null && isLiveTask(d.schema.value, id)), // [UI-103] the series, while live // [CMD-58] from the rows loaded, as the Inbox's
       listShown: listShown(state, shown, d.paneShown), // [UI-85]
@@ -245,6 +246,10 @@ function endModeIfActed(d: Pick<CommandDeps, 'undo' | 'stopSelecting'>, target: 
 
 /** What a command's events say it made, if anything. */
 const createdOf = (events: readonly CommandEvent[]): Created | undefined => events.find((e): e is Created => e.type === 'created');
+
+/** [CMD-55] R-505: whether the open list draws group headings, its view's grouping as core reads it; absent without a view. */
+const groupedIn = (view: View | undefined, schema: Schema | null): { grouped?: boolean } =>
+  (view && schema ? { grouped: listGroupingOf(view, schema.filter) !== undefined } : {});
 
 export function createCommands(d: CommandDeps) {
   const { state } = d;

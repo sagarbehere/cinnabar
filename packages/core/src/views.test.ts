@@ -3,7 +3,7 @@ import { formatFilter, parseFilter, MATCH_ALL, BUILTIN_FIELDS, isChipField } fro
 import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
 import { blankTaskRow, planViewRules } from './drop-rules';
-import { groupFieldOf, groupingOf, listGroupingOf, type GroupBy } from './grouping';
+import { groupingOf, listGroupingOf, type GroupBy } from './grouping';
 import { loadSchema, queryOutlineMarked, queryTasks } from './query';
 import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
@@ -434,7 +434,7 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     expect(viewProblems(s, stored)).toEqual([NOT_ALLOWED]);
     expect(viewNeedsRepair(s, stored)).toBe(true);
     expect(groupingOf(stored, s.filter)).toBeNull();
-    expect(groupFieldOf(stored)).toBeUndefined();
+    expect(listGroupingOf(stored, s.filter)).toBeUndefined();
   });
 
   it('[VIEW-18] ADR 212: a view grouped by a choice property is made and saved; with the property deleted it needs repair, and a save writes it ungrouped', async () => {
@@ -492,11 +492,11 @@ describe('[VIEW-18] what a view may be grouped by', () => {
   it('[VIEW-18] top-level task and the built-in dates are allowed', async () => {
     const s = await t.schema();
     expect(groupingOf(await builtin('today'), s.filter)).toEqual({ by: 'root' });
-    expect(groupFieldOf(await builtin('upcoming'))).toBe('do_date');
+    expect(listGroupingOf(await builtin('upcoming'), s.filter)).toMatchObject({ date: 'do_date' });
     for (const field of ['do_date', 'due_date', 'deadline'] as const) {
       let id = '';
       await inTx(t.ctx, async (tx) => void (id = await createView(tx, t.ctx, s, { pinned: true, name: field, filter: { all: [] }, group_by: { by: 'field', field } })));
-      expect(groupFieldOf(await getView(t.ctx, id))).toBe(field);
+      expect(listGroupingOf(await getView(t.ctx, id), s.filter)).toMatchObject({ date: field });
     }
   });
 });

@@ -58,6 +58,7 @@ function outlineLoader(d: LoadingDeps) {
       ...emptyHeadingsOf(state, d.view.value, d.schema.value), // [CMD-29] B-169, [VIEW-18] ADR 212 (a): empty groups' headings
       collapsed: { has: (id: string) => isFolded(openFold.value, id) }, // [CMD-55] the open view's fold: one lookup a row
       groupFolded: (value) => isGroupFolded(openFold.value, value), // [CMD-55] ADR 212's amendment (b): its groups' too
+      groupCounts: state.groupCounts, // [UI-43] core's (R-504)
       titleOf: (id) => state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…',
       today: state.today,
     }),
@@ -102,6 +103,7 @@ function outlineLoader(d: LoadingDeps) {
     if (was.some((id) => !now.has(id))) rowLeftAt = timerNow(); // [CMD-33] a row left this view's list
     state.count = outline.count;
     state.shownBelow = outline.shownBelow ?? {}; // [UI-10] for the open-subtasks chip's label
+    state.groupCounts = outline.groupCounts ?? {}; // [UI-43] the headings' counts, R-504
     followList(state, before, navigable.value);
   }
 

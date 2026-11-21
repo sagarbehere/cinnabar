@@ -78,6 +78,11 @@ export interface Outline {
   count: number;
   /** [UI-10] For each task, how many open tasks below it (at any level) the view matches. */
   shownBelow?: Record<string, number>;
+  /**
+   * [UI-43] ADR 212's amendment (b): in a grouped view, how many tasks each group holds ('' "No value"), its matches only,
+   * no dimmed parent and no task leaving, as `count` ([UI-04]; R-504: counted once, here).
+   */
+  groupCounts?: Record<string, number>;
 }
 
 /** [UI-10] Counts, for every ancestor, the open matching tasks below it. */
@@ -149,7 +154,7 @@ export async function displayOutline(ctx: CoreContext, schema: Schema, filter: F
     if (section.length) {
       const inSection = new Set(section.map((i) => i.id));
       const rest = layoutCounted(matches.filter((m) => !inSection.has(m.id)), rowsById, { mode, options, below });
-      return { items: [...section, ...rest.items], count: rest.count + section.filter((i) => !lingering.has(i.id)).length, shownBelow: below };
+      return { ...rest, items: [...section, ...rest.items], count: rest.count + section.filter((i) => !lingering.has(i.id)).length, shownBelow: below }; // its groups' counts too
     }
   }
   return { ...layoutCounted(matches, rowsById, { mode, options, below }), shownBelow: below };
@@ -160,24 +165,25 @@ function layoutCounted(
   matches: Parameters<typeof layoutRest>[0], rowsById: Parameters<typeof layoutRest>[1], o: { mode: 'context' | 'flat'; options: LayoutOptions; below: Readonly<Record<string, number>> },
 ): Outline {
   const rest = layoutRest(matches, rowsById, o.mode, o.options);
-  if (o.mode === 'context' && o.options.grouping) countInGroups(rest.items, rowsById, o.below);
-  return rest;
+  if (!o.options.grouping) return rest;
+  const lingering = o.options.lingering ?? new Set<string>();
+  // [UI-17] R-504: a task leaving is drawn, but no group counts it, as the view's count doesn't
+  const counted = groupBy(rest.items.filter((i) => i.matched && !lingering.has(i.id)), (i) => i.groupValue ?? '');
+  if (o.mode === 'context') countInGroups(rest.items, counted, rowsById, o.below);
+  return { ...rest, groupCounts: Object.fromEntries([...counted].map(([g, items]) => [g, items.length])) };
 }
 
 /**
  * [UI-10] ADR 212's amendment, point 9 (A5): each row's open matching tasks drawn below it in its own group, kept as
  * `shownInGroup` where that is fewer than the view draws below it (a parent drawn in several groups, [FILT-14]).
  */
-function countInGroups(items: OutlineItem[], rowsById: ReadonlyMap<string, OutlineRow>, below: Readonly<Record<string, number>>) {
-  const inGroup = new Map<string, number>();
-  const at = (group: string | null | undefined, id: string) => `${group ?? ''}\u0000${id}`;
+function countInGroups(
+  items: OutlineItem[], counted: ReadonlyMap<string, readonly OutlineItem[]>, rowsById: ReadonlyMap<string, OutlineRow>, below: Readonly<Record<string, number>>,
+) {
+  // R-504: `shownBelow`'s rule, applied to each group's matches (no task leaving), so a group never counts more than the view
+  const inGroup = new Map([...counted].map(([g, members]) => [g, shownBelow(members.flatMap((m) => rowsById.get(m.id) ?? []))]));
   for (const item of items) {
-    const row = rowsById.get(item.id);
-    if (!item.matched || row?.status !== 'open') continue;
-    for (const a of row.ancestor_ids ?? []) inGroup.set(at(item.groupValue, a), (inGroup.get(at(item.groupValue, a)) ?? 0) + 1);
-  }
-  for (const item of items) {
-    const n = inGroup.get(at(item.groupValue, item.id)) ?? 0;
+    const n = inGroup.get(item.groupValue ?? '')?.[item.id] ?? 0;
     if (n < (below[item.id] ?? 0)) item.shownInGroup = n;
   }
 }

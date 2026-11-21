@@ -165,6 +165,29 @@ describe('hierarchy display', () => {
     expect(d.items.filter((i) => i.timed).map((i) => [i.task.title, i.shownInGroup])).toEqual([['Call at ten', undefined]]); // the section's path counted the rest
   });
 
+  it('[UI-43] [UI-10] [UI-17] R-504: a task leaving counts in no group, nor in a parent’s “in this group”, as the view’s count leaves it out', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const p = (label: string) => optionId(s, 'priority', label);
+    const project = await t.task({ title: 'Project', props: { priority: p('P3') } });
+    await t.task({ title: 'Urgent bit', parentId: project, props: { priority: p('P1') } });
+    const leaving = await t.task({ title: 'Done just now', parentId: project, status: 'done', props: { priority: p('P1') } });
+    await t.task({ title: 'Loose P1', props: { priority: p('P1') } });
+    const grouping = listGroupingOf({ group_by: { by: 'field', field: 'priority' } }, s.filter)!;
+    const open = parseFilter('open', s.filter);
+    if (!open.ok) throw new Error(open.error.message);
+    for (const mode of ['context', 'flat'] as const) {
+      const d = await displayOutline(t.ctx, s, open.filter, mode, { grouping, lingering: new Set([leaving]) });
+      expect(d.items.some((i) => i.id === leaving), mode).toBe(true); // still drawn while it leaves
+      expect([d.count, d.groupCounts], mode).toEqual([3, { [p('P1')]: 2, [p('P3')]: 1 }]);
+    }
+    await t.task({ title: 'Call at ten', do_date: FIXTURE_TODAY, do_time: '10:00', props: { priority: p('P1') } }); // drawn in the "At a time" section, which counts in no group
+    const d = await displayOutline(t.ctx, s, open.filter, 'context', { grouping, lingering: new Set([leaving]), sort: { kind: 'manual', times: 'asc' } }); // with the section's path
+    expect(d.groupCounts).toEqual({ [p('P1')]: 2, [p('P3')]: 1 });
+    expect(d.items.filter((i) => i.id === project).map((i) => i.shownInGroup)).toEqual([undefined, 0]); // P1: 1 below, as the view; P3: none there
+  });
+
   it('[VIEW-18] [FILT-15] a flat view grouped by a date comes in group order, no value first, tree order within a group (R-60)', async () => {
     const { t, schema } = await setup();
     const open = parseFilter('open', schema.filter);

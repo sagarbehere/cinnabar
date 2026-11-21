@@ -45,6 +45,8 @@ export interface RowOptions {
    * others by `order` (core's `groupOrderOf`).
    */
   emptyGroups?: { values: readonly string[]; order: (a: string, b: string) => number };
+  /** [UI-43] Each group's count, as core counts it (`Outline.groupCounts`, R-504: no task leaving); a group not in it holds none. */
+  groupCounts?: Readonly<Record<string, number>>;
   /** [CMD-55] ADR 212's amendment (b): whether a group is folded in the open view (core's `isGroupFolded`): its rows aren't drawn. */
   groupFolded?: (value: string) => boolean;
   /** Tasks whose subtree is collapsed (local-only UI state). */
@@ -170,8 +172,8 @@ function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   // Items come in group order, each group in tree order (core's displayOutline, [VIEW-18]); in context mode a group's parents come with it ([FILT-14]).
   const rows: ListRow[] = [];
   const groups = groupBy(items, (item) => item.groupValue ?? '');
-  const heading = (value: string, members: readonly OutlineItem[] = []): Extract<ListRow, { kind: 'group' }> => ({
-    kind: 'group', key: `h:${value}`, title: groupHeading(value, o), group: value, count: members.filter((m) => m.matched).length, folded: o.groupFolded?.(value) ?? false,
+  const heading = (value: string): Extract<ListRow, { kind: 'group' }> => ({
+    kind: 'group', key: `h:${value}`, title: groupHeading(value, o), group: value, count: o.groupCounts?.[value] ?? 0, folded: o.groupFolded?.(value) ?? false,
   });
   const { values = [], order = () => 0 } = o.emptyGroups ?? {};
   const empty = values.filter((v) => !groups.has(v)).sort(order);
@@ -181,7 +183,7 @@ function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   };
   for (const [value, members] of groups) {
     emptyBefore(value);
-    const head = heading(value, members);
+    const head = heading(value);
     rows.push(head, ...(head.folded ? [] : treeRows(members, o, false, value)));
   }
   emptyBefore(null);

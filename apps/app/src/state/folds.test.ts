@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { foldOf, isFolded, isGroupFolded, readFolds } from '@cinnabar/core';
 import { addDays } from '@cinnabar/filter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
+import { writtenElsewhere } from '@cinnabar/core/testing';
 import { inboxWith } from './testing';
 
 /** The Inbox: "Plan trip" > "Pack" > "Buy adapter", and "Call mum"; the rows as the list shows them. */
@@ -121,6 +122,21 @@ describe('Collapse all and Expand all (ADR 188)', () => {
       await store.idle();
       await store.run('view.unfoldGroup', { group: days[1]! }); // its heading clicked
       expect(headings()).toEqual(days);
+    });
+
+    it('[CMD-55] [VIEW-18] R-505: a view grouped by a key core can’t read draws no headings, and its group commands aren’t offered', async () => {
+      const { store, core, viewId } = await upcoming();
+      const offered = async () => {
+        await store.run('palette.open');
+        const ids = store.pickerProps()!.items.flatMap((i) => ('pick' in i && i.pick.kind === 'command' ? [i.pick.id] : []));
+        store.closePicker();
+        return ['view.foldGroup', 'view.unfoldGroup', 'selection.nextGroup', 'selection.previousGroup'].filter((id) => ids.includes(id as never));
+      };
+      expect(await offered()).toEqual(['view.foldGroup', 'view.unfoldGroup', 'selection.nextGroup', 'selection.previousGroup']);
+      await writtenElsewhere(core, 'view', viewId!, { group_by: JSON.stringify({ by: 'field', field: 'title' }) }); // a grouping core reads as none
+      await store.idle();
+      expect(store.listRows.value.some((r) => r.kind === 'group')).toBe(false);
+      expect(await offered()).toEqual([]);
     });
 
     it('[CMD-55] ⌥⇧↓ and ⌥⇧↑ select the next and previous group’s first task, passing a folded one', async () => {

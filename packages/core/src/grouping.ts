@@ -71,12 +71,6 @@ export function storedGroupField(stored: StoredGroupBy): string | undefined {
   return isRecord(stored) && stored.by === 'field' && typeof stored.field === 'string' ? stored.field : undefined;
 }
 
-/** The date a view is grouped by, if any. */
-export function groupFieldOf(view: Grouped): DateField | undefined {
-  const field = storedGroupField(view.group_by);
-  return field !== undefined && isDateField(field) ? field : undefined;
-}
-
 /** [VIEW-18] ADR 212: the choice property a view is grouped by, if it is grouped by one: its options head the groups. */
 export function groupPropertyOf(view: Grouped, schema: GroupSchema): FilterProperty | undefined {
   const g = groupingOf(view, schema);

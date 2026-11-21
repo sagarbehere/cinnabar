@@ -62,7 +62,7 @@ function editorPreview(d: EditorDeps) {
     const grouped = { group_by: draft.group_by }; // ADR 212's amendment, point 8: grouped as the list will be
     const grouping = listGroupingOf(grouped, s.filter);
     const outline = await displayOutline(core, s, draft.filter, draft.hierarchy_mode, { sort: draft.sort, ...(grouping ? { grouping } : {}) });
-    const shown = previewRows(buildRows(outline.items, { ...groupRowsOf(grouped, s.filter), collapsed: new Set(), titleOf: () => '', today: state.today }));
+    const shown = previewRows(buildRows(outline.items, { ...groupRowsOf(grouped, s.filter), groupCounts: outline.groupCounts ?? {}, collapsed: new Set(), titleOf: () => '', today: state.today }));
     const rows = new Map((await queryTasks(core, s, { ids: shown.flatMap((r) => (r.kind === 'task' ? [r.id] : [])) })).map((r) => [r.id, r]));
     const chipProps = viewChips(draft, s.properties, s.builtinChips);
     if (run !== previewRun || state.editor !== ed) return;
