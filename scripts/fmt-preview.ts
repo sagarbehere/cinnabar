@@ -8,7 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readdirSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { git } from './lib/git';
+import { changesAgainstHead, git } from './lib/git';
 import { REPO_ROOT as repo } from './lib/paths';
 import { tempDir } from './lib/temp-dir';
 
@@ -19,13 +19,16 @@ function lines(out: string): string[] {
   return out.split('\n').filter(Boolean);
 }
 
-/** The copy gets this checkout's uncommitted state: changed and new files copied, deleted ones removed. */
+/** The copy gets this checkout's uncommitted state, staged or not (against HEAD): changed and new files copied, deleted ones removed. */
 function overlay(copy: string): void {
-  for (const file of lines(git(['ls-files', '--modified', '--others', '--exclude-standard'], { cwd: repo }))) {
-    mkdirSync(dirname(join(copy, file)), { recursive: true });
-    copyFileSync(join(repo, file), join(copy, file));
+  for (const { status, path } of changesAgainstHead(repo)) {
+    if (status === 'D') {
+      rmSync(join(copy, path), { force: true });
+      continue;
+    }
+    mkdirSync(dirname(join(copy, path)), { recursive: true });
+    copyFileSync(join(repo, path), join(copy, path));
   }
-  for (const file of lines(git(['ls-files', '--deleted'], { cwd: repo }))) rmSync(join(copy, file), { force: true });
 }
 
 /** node_modules for the copy: every package linked to this checkout's install, the workspace's to the copy's own folders. */
