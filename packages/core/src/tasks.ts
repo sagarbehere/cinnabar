@@ -18,6 +18,7 @@ import type { PropertyRows } from './task-options';
 import type { CompletionHint, Tx } from './tx';
 import type { Clock } from './clock';
 import { statusOf } from './status';
+import { writtenChanges } from './decisions';
 
 /**
  * What `updateTasksTx` writes: the task's own text columns (filter's `PATCHED_FIELDS`), and edits of its dates and times,
@@ -177,10 +178,12 @@ export async function updateTasksTx(tx: Tx, ctx: CoreContext, ids: readonly stri
   const values: Row = { ...fields };
   for (const [field, value] of flags) values[field] = flagColumn(value);
   const rows = await liveRowsAheadTx(tx, ctx, ids);
+  const asked = flags.some(([f, v]) => f === 'inbox' && v === true) ? ['inbox'] : []; // [DATA-63] *Inbox: yes*, the agent's `inbox: true`
   if (!Object.keys(values).length && !Object.keys(edits).length && !patch.moreColumns) return;
   for (const row of rows) {
     const groups = editedGroups(edits, row, ctx.clock); // [DATA-46] each task's groups from its own row: a date alone keeps that task's time and zone
     await tx.update('task', String(row.id), { ...values, ...groups, ...patch.moreColumns?.(row, groups) });
+    tx.decide(String(row.id), writtenChanges(row, { ...values, ...groups }), asked); // [DATA-63] for the step's end
   }
 }
 

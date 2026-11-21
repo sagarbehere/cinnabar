@@ -5,6 +5,7 @@ import {
   type Change, type FieldInfo, type FieldType, type Filter, type Literal, type RelDate, type SchemaContext, type TaskRow,
 } from '@cinnabar/filter';
 import type { CoreContext } from './context';
+import { requiredOf, ruleDecisions, withDecisions } from './decisions';
 import type { Schema } from './query';
 
 export type DropAction = 'set' | 'set_if_empty' | 'add' | 'remove' | 'clear';
@@ -120,8 +121,20 @@ export function planViewRules(schema: Schema, view: RuledView, row: TaskRow, mat
   return { ok: true, alreadyMatches: false, changes };
 }
 
+/**
+ * [DROP-01] [DROP-05] What a drop or *Move to…* onto the view does to `row`: its effective rules, and what the decision a
+ * move is makes of them ([DATA-63], ADR 216): a task in the Inbox leaves it, even one the view already matches, unless the
+ * view's filter requires the Inbox; a do date or Someday its rules set alone takes the other away.
+ */
+export function planDrop(schema: Schema, view: RuledView, row: TaskRow, matches: boolean): RulePlan {
+  const plan = planViewRules(schema, view, row, matches);
+  if (!plan.ok) return plan;
+  const extra = ruleDecisions(schema, row, plan.changes, { moved: true, asked: requiredOf(schema, view.filter, row) });
+  return extra.length ? { ok: true, alreadyMatches: false, changes: withDecisions(plan.changes, extra) } : plan;
+}
+
 /** [DROP-01] What dropping `row` on the view does, judged on the row as loaded (a drag's preview). */
-export const dropPreview = (schema: Schema, view: RuledView, row: TaskRow): RulePlan => planViewRules(schema, view, row, rowMatches(schema, view, row));
+export const dropPreview = (schema: Schema, view: RuledView, row: TaskRow): RulePlan => planDrop(schema, view, row, rowMatches(schema, view, row));
 
 /**
  * What a new task `row` gets in the view: the full plan, or [DROP-12] the explicit rules alone when

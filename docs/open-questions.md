@@ -269,3 +269,9 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - (b) **A drop on another group's rows in a view sorted by a field** (B-176). Options: as now, it nests under the row (decision 4); it sets the value alone, as a drop on the heading does, the task keeping its parent; or the hint and toast only say "Moved under …". Recommendation: the value alone: a sort places the task anyway, and nesting by accident moved it out of its project.
 - (c) **The preview** (B-178): every heading with up to 3 rows each, rather than the first 12 tasks. Recommendation: yes, since the preview is there to show the grouping and its order.
 
+
+## OQ-33 Is a repeat that gives a task its first do date a decision (ADR 216)?
+
+- Status: open
+- Raised: 2026-11-21, building ADR 216. Setting a repeat on a task with no date of its own gives its anchor one (`setRepeat`, a typed repeat on a new task; [DATA-53]). ADR 216 lists a do date given "whichever way", and a series moving forward as no decision ([DATA-65]); it doesn't name a repeat's first date. As built, it isn't one: the task keeps its Inbox flag (`[FILT-24] [CMD-20] [CMD-60]` in `packages/core/src/commands/inbox.test.ts` expects it, and `setRepeat` is classified so in `tests/integration/decision-operations.test.ts`).
+- Options: (a) as built: a repeat is a decision about recurrence, not a do date; (b) a repeat that writes the anchor's do date processes the task, as a do date given does. Recommendation: (b), since the task then shows in Today or Upcoming like any dated one, and staying flagged reads as unprocessed there (the owner's complaint that led to ADR 216).

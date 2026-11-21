@@ -17,9 +17,9 @@ describe('ownValues', () => {
     const parent = await t.task({ title: 'Trip', due_date: '2026-10-05', inbox: true });
     const id = await t.task({ title: 'Pack', parentId: parent, do_date: '2026-10-02', someday: false, tags: ['home'], props: { priority: p1, context: [laptop], urgent: false } });
     const task = await readTask(t, id);
-    expect(task).toMatchObject({ due_date: '2026-10-05', inbox: true }); // inherited, so not its own
+    expect(task).toMatchObject({ due_date: '2026-10-05', inbox: false }); // its due date inherited; [DATA-63] created with a do date, so processed
     expect(ownValues(task, schema)).toEqual({
-      tags: ['home'], do_date: '2026-10-02', someday: false, props: { priority: p1, context: [laptop], urgent: false },
+      tags: ['home'], do_date: '2026-10-02', someday: false, inbox: false, props: { priority: p1, context: [laptop], urgent: false },
     });
   });
 
@@ -34,9 +34,9 @@ describe('ownValues', () => {
     const schema = await t.schema();
     const p1 = optionId(schema, 'priority', 'P1');
     const top = await t.task({ title: 'Trip', deadline: '2026-10-20', props: { priority: p1 } });
-    const parent = await t.task({ title: 'Bags', parentId: top, due_date: '2026-10-05', someday: true });
+    const parent = await t.task({ title: 'Bags', parentId: top, due_date: '2026-10-05', someday: true, inbox: true }); // asked for with Someday ([DATA-63]), so held, and its own
     const id = await t.task({ title: 'Pack', parentId: parent, someday: false });
-    expect(inheritedFrom(await readTask(t, id), schema)).toEqual({ fields: { deadline: top, due_date: parent, inbox: top }, props: { priority: top } }); // a top-level task is made in the Inbox
+    expect(inheritedFrom(await readTask(t, id), schema)).toEqual({ fields: { deadline: top, due_date: parent, inbox: parent }, props: { priority: top } });
     expect(inheritedFrom(await readTask(t, top), schema)).toEqual({ fields: {}, props: {} });
   });
 
@@ -54,14 +54,14 @@ describe('ownValues', () => {
 describe('what following the parent gives (ADR 151)', () => {
   it('[UI-44] the nearest ancestor’s value and its id, also while the task holds its own; none for a top-level task', async () => {
     const t = await testCore();
-    const trip = await t.task({ title: 'Trip', someday: true });
+    const trip = await t.task({ title: 'Trip', someday: true, inbox: true }); // [DATA-63] the Inbox asked for with Someday stays
     const pack = await t.task({ title: 'Pack', parentId: trip, someday: false }); // holds its own No
     const socks = await t.task({ title: 'Socks', parentId: pack }); // follows Pack, which holds No
     const tickets = await t.task({ title: 'Tickets', parentId: trip, inbox: true });
     expect(parentFlags(await readTask(t, trip))).toEqual({ inbox: { value: false }, someday: { value: false } });
     expect(parentFlags(await readTask(t, pack)).someday).toEqual({ value: true, from: trip }); // its own No aside
     expect(parentFlags(await readTask(t, socks)).someday).toEqual({ value: false, from: pack });
-    expect(parentFlags(await readTask(t, tickets))).toEqual({ inbox: { value: true, from: trip }, someday: { value: true, from: trip } }); // Trip was made in the Inbox
+    expect(parentFlags(await readTask(t, tickets))).toEqual({ inbox: { value: true, from: trip }, someday: { value: true, from: trip } });
   });
 
   it('[UI-44] a flag not inherited (its setting off) has nothing to follow: no, from nowhere, though an ancestor holds yes', async () => {

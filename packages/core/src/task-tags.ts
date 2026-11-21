@@ -1,6 +1,6 @@
 // A task's tags written and read: one row per tag ([DATA-24]), each checked as every writer stores it.
 // Tags as a set (ranking, usage, renaming) are `tags.ts` and `operations/tags.ts`.
-import { normalizeTag, tagProblem } from '@cinnabar/filter';
+import { normalizeTag, tagProblem, type Change } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import { inChunks } from './chunks';
 import { groupBy } from './group-by';
@@ -42,10 +42,14 @@ export async function signIfChanged(tx: Tx, taskId: string, before: number): Pro
   if (tx.writes > before) await tx.touch('task', taskId);
 }
 
-/** Adds `tag` to the task and signs it when that wrote a row. */
+/** [DATA-63] A tag added to a task by a decision about it, for the step's end (a rename or merge adds rows, deciding nothing). */
+const ADDED: readonly Change[] = [{ field: 'tags', action: 'add', value: '' }];
+
+/** Adds `tag` to the task and signs it when that wrote a row; [DATA-63] a tag added is a decision. */
 export async function addTagTx(tx: Tx, ctx: CoreContext, taskId: string, tag: string): Promise<void> {
   const before = tx.writes;
   await addTagRowTx(tx, ctx, taskId, tag);
+  if (tx.writes > before) tx.decide(taskId, ADDED);
   await signIfChanged(tx, taskId, before);
 }
 
@@ -84,12 +88,13 @@ export async function tagsOfAll(ctx: CoreContext, ids: readonly string[]): Promi
   return groupBy(rows, (r) => r.task_id, (r) => r.tag);
 }
 
-/** A task's tag rows taken from `from` (what it holds, as read) to `to`: only the rows that differ are written, and the task signed when one is. */
+/** A task's tag rows taken from `from` (what it holds, as read) to `to`: only the rows that differ are written, and the task signed when one is; [DATA-63] a tag added is a decision. */
 export async function writeTagsTx(tx: Tx, ctx: CoreContext, w: { taskId: string; from: readonly string[]; to: readonly string[] }): Promise<void> {
   const next = new Set(w.to.map(normalizeTagOrThrow));
   const current = new Set(w.from);
   const before = tx.writes;
   for (const t of next) if (!current.has(t)) await addTagRowTx(tx, ctx, w.taskId, t);
+  if (tx.writes > before) tx.decide(w.taskId, ADDED); // [DATA-63] a tag added is a decision
   for (const t of current) if (!next.has(t)) await removeTagRowTx(tx, ctx, w.taskId, t);
   await signIfChanged(tx, w.taskId, before);
 }

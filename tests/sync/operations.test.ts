@@ -3,7 +3,8 @@
 import { join } from 'node:path';
 import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isTestCode, REPO_ROOT } from '../../scripts/lib/paths';
+import { REPO_ROOT } from '../../scripts/lib/paths';
+import { coreOperations } from '../integration/core-operations';
 
 const REPO = REPO_ROOT;
 /** This file, whose own text names every operation. */
@@ -33,16 +34,7 @@ function concurrentBlocks(source: string): string[] {
   return blocks;
 }
 
-/** An operation writes through a `Tx`, so it is async; the modules' plain exports are checks (`propertyDefProblem`, …). */
-async function operations(): Promise<string[]> {
-  const files = globSync('packages/core/src/operations/*.ts', { cwd: REPO }).filter((f) => !isTestCode(f)).sort();
-  const names: string[] = [];
-  for (const f of files) {
-    const mod = (await import(join(REPO, f))) as Record<string, unknown>;
-    for (const [name, value] of Object.entries(mod)) if (typeof value === 'function' && value.constructor.name === 'AsyncFunction') names.push(name);
-  }
-  return names.sort();
-}
+const operations = async (): Promise<string[]> => (await coreOperations()).map((o) => o.name).sort();
 
 const driven = (names: readonly string[]): Set<string> => {
   const text = globSync('tests/sync/*.test.ts', { cwd: REPO }).filter((f) => f !== SELF).flatMap((f) => concurrentBlocks(readFileSync(join(REPO, f), 'utf8'))).join('\n');

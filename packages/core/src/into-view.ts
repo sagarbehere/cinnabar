@@ -7,7 +7,8 @@ import { CoreError, type CoreContext } from './context';
 import { readAheadTx } from './chunks';
 import { repeatingCompletionsTx } from './completions';
 import { editedGroups } from './date-group';
-import { blankTaskRow, newTaskPlan, planViewRules } from './drop-rules';
+import { blankTaskRow, newTaskPlan, planDrop } from './drop-rules';
+import { DECIDED_FIELDS, ruleDecisions, withDecisions } from './decisions';
 import { groupBy } from './group-by';
 import { taskPropId, taskTagId } from './ids';
 import { liveRowsAheadTx, NO_SUCH_TASK } from './live-tasks';
@@ -56,7 +57,9 @@ export async function matchingIds(ctx: CoreContext, schema: Schema, filter: Filt
 export async function applyChangesTx(tx: Tx, ctx: CoreContext, schema: Schema, input: { taskId: string; changes: readonly Change[] }): Promise<void> {
   const row = await getTask(ctx, schema, input.taskId);
   if (!row) throw new CoreError(NO_SUCH_TASK);
-  await applyChangesToRowTx(tx, ctx, schema, { row, changes: input.changes, passed: await passedDown(ctx, schema, parentAfter(input.changes, row.parent_id)) });
+  const changes = withDecisions(input.changes, ruleDecisions(schema, row, input.changes)); // [DATA-63] as a drop's plan decides
+  tx.decide(row.id, [], DECIDED_FIELDS);
+  await applyChangesToRowTx(tx, ctx, schema, { row, changes, passed: await passedDown(ctx, schema, parentAfter(changes, row.parent_id)) });
 }
 
 /**
@@ -156,7 +159,7 @@ export async function applyViewToTasksTx(
   // R-321: `moveToView`, the one caller, has refused a task that isn't live, so each is read here
   const plans = taskIds.flatMap((taskId) => {
     const row = byId.get(taskId);
-    return row ? [{ taskId, row, plan: planViewRules(schema, view, row, matching.has(taskId)) }] : [];
+    return row ? [{ taskId, row, plan: planDrop(schema, view, row, matching.has(taskId)) }] : [];
   });
   // The question, unless "only these" was chosen: then nothing below is written, and it needn't be read (review F3 of d6abfbe).
   const choice = input.subtasks === 'only-this' ? undefined : await completionChoice(ctx, plans, taskIds);
@@ -175,6 +178,7 @@ export async function applyViewToTasksTx(
   // gets nothing of its own: its rules' changes go to its done copy
   const repeating = await repeatingDropsTx(tx, ctx, planned, input.subtasks === 'all' ? (choice?.openSubtasks ?? []) : []);
   const own = planned.filter((p) => !repeating.has(p.row.id));
+  for (const w of writes) tx.decide(w.taskId, [], DECIDED_FIELDS); // [DATA-63] their plans decided already (`planDrop`)
   const moved = await moveInBlocksTx(tx, ctx, own); // B-103
   for (const p of own) await finishChangesTx(tx, ctx, schema, { planned: p, written: moved.get(p.row.id) ?? null, reads });
   for (const p of planned) if (repeating.has(p.row.id)) await completeTaskTx(tx, ctx, p.row.id, { copy: await copyEditsTx(tx, ctx, schema, p) });
@@ -186,7 +190,7 @@ export async function applyViewToTasksTx(
 }
 
 /** What a drop did to one task, for its toast: the changes its rules made, or why it already matched or failed. */
-function applyResult(view: View, taskId: string, plan: ReturnType<typeof planViewRules>, changesOf: (taskId: string, changes: Change[]) => Change[]): ViewApplyResult {
+function applyResult(view: View, taskId: string, plan: ReturnType<typeof planDrop>, changesOf: (taskId: string, changes: Change[]) => Change[]): ViewApplyResult {
   if (!plan.ok) return { taskId, outcome: 'failed', changes: [], message: plan.reason };
   if (plan.alreadyMatches) return { taskId, outcome: 'already', changes: [], message: `Already in ${view.name}` };
   return { taskId, outcome: 'changed', changes: changesOf(taskId, plan.changes) };
@@ -254,7 +258,7 @@ async function readOwnRowsAheadTx(
  * its rules complete, the dropped tasks chosen; none when nothing needs asking.
  */
 async function completionChoice(
-  ctx: CoreContext, plans: readonly { taskId: string; row: DecodedTask; plan: ReturnType<typeof planViewRules> }[], taskIds: readonly string[],
+  ctx: CoreContext, plans: readonly { taskId: string; row: DecodedTask; plan: ReturnType<typeof planDrop> }[], taskIds: readonly string[],
 ): Promise<CompletionChoice | undefined> {
   const completes = (p: (typeof plans)[number]): boolean => p.row.status === 'open' && p.plan.ok && !p.plan.alreadyMatches
     && p.plan.changes.some((c) => c.field === 'status' && c.action === 'set' && c.value === 'done');

@@ -78,7 +78,7 @@ describe('the side pane (ADR 112)', () => {
     expect(d.task.footer).toBe(`Created 27 Sep · ${updatedByText(core.ctx.device)} just now`); // the created date in the clock's zone
     expect(d.task.inherited).toEqual({ deadline: 'Trip' });
     expect(d.task.flags.someday).toEqual({ own: null, effective: true, from: 'Trip', follow: 'As parent (yes)' });
-    expect(d.task.flags.inbox).toMatchObject({ own: null, effective: true, from: 'Trip' }); // Trip was made in the Inbox
+    expect(d.task.flags.inbox).toMatchObject({ own: null, effective: false }); // [DATA-63] Trip was made with a tag and Someday, so processed
     expect(d.breadcrumb).toEqual(['Trip']);
     const seat = await core.task({ title: 'Pick a seat', parentId: train });
     await store.idle();
@@ -154,7 +154,7 @@ describe('the side pane (ADR 112)', () => {
     // [UI-51] ADR 151: Inbox and Someday, each task's own setting: shared, or Mixed; following the parent names no value.
     expect(b.flags).toEqual([
       { field: 'inbox', own: null, mixed: false, follow: 'As parent' },
-      { field: 'someday', own: null, mixed: false, follow: 'As parent' },
+      { field: 'someday', own: null, mixed: true, follow: 'As parent' }, // [DATA-64] Book hotel, made with a do date in Someday, holds its own No
     ]);
     await store.run('task.setFlag', { field: 'someday', value: false }, store.on([hotel]));
     await store.rowsInView([hotel]);

@@ -1,11 +1,9 @@
 // R-317: every core operation that reads a selection (`ids`) is run on one that holds a task and one of its subtasks,
 // with an open subtask not selected, and must neither throw nor write a row twice (ADR 157 refuses that write). The list
 // is the operations' own: a new operation whose source names `ids` fails here until it has a case or a reason.
-import { globSync } from 'node:fs';
-import { join } from 'node:path';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { describe, expect, it } from 'vitest';
-import { isTestCode, REPO_ROOT } from '../../scripts/lib/paths';
+import { coreOperations } from './core-operations';
 import type { CoreContext } from '../../packages/core/src/context';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { propertyByKey } from '../../packages/core/src/query';
@@ -88,19 +86,9 @@ const NO_SELECTION: Readonly<Record<string, string>> = {
   restoreBuiltinViews: 'the built-in views; `ids` are theirs',
 };
 
-async function operations(): Promise<{ name: string; source: string }[]> {
-  const files = globSync('packages/core/src/operations/*.ts', { cwd: REPO_ROOT }).filter((f) => !isTestCode(f)).sort();
-  const out: { name: string; source: string }[] = [];
-  for (const f of files) {
-    const mod = (await import(join(REPO_ROOT, f))) as Record<string, unknown>;
-    for (const [name, value] of Object.entries(mod)) if (typeof value === 'function' && value.constructor.name === 'AsyncFunction') out.push({ name, source: String(value) });
-  }
-  return out;
-}
-
 describe('operations over a selection that holds a task and its subtask (R-317)', () => {
   it('every operation that reads `ids` has a case here, or a reason it takes no selection', async () => {
-    const reading = (await operations()).filter((o) => /\bids\b/.test(o.source)).map((o) => o.name).sort();
+    const reading = (await coreOperations()).filter((o) => /\bids\b/.test(o.source)).map((o) => o.name).sort();
     expect(reading.length).toBeGreaterThan(5);
     expect(reading.filter((n) => !(n in CASES) && !(n in NO_SELECTION))).toEqual([]);
     expect(Object.keys(CASES).filter((n) => !reading.includes(n))).toEqual([]); // a case for an operation gone or renamed

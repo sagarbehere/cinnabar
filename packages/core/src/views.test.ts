@@ -140,7 +140,7 @@ describe('drop and add rules', () => {
   it('[DROP-01] drop, add-while-open and Move to… use the same rules', async () => {
     const thisWeek = weekView();
     // Drop / Move to…: applyViewToTasksTx; add: newTaskChanges (`createdInView`). Both plan through planViewRules.
-    const dropped = await t.task({ title: 'dropped' });
+    const dropped = await t.task({ title: 'dropped', inbox: false }); // out of the Inbox, as a new task here: a drop would take it out ([DROP-05])
     const { results } = await drop(thisWeek, [dropped]);
     const added = await createdInView(t, thisWeek, { title: 'added' });
     expect(results[0]!.changes).toEqual([{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }]);
@@ -258,7 +258,7 @@ describe('drop and add rules', () => {
     const { results, set } = await drop(await builtin('today'), [a, b, c]);
     expect(results.map((r) => [r.outcome, r.changes])).toEqual([
       ['changed', [{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }]],
-      ['changed', [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: FIXTURE_TODAY }]],
+      ['changed', [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: FIXTURE_TODAY }, { field: 'inbox', action: 'set', value: false }]], // [DATA-63] made in the Inbox
       ['already', []],
     ]);
     await revert(t.ctx, set);

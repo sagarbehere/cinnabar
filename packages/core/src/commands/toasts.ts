@@ -26,6 +26,7 @@ function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words
 function describeChange(c: Change, words: ToastWords): string {
   const field = builtinName(c.field, 'word'); // a property by its key: toasts have no schema
   if (c.field === 'inbox') return c.action === 'set' && c.value === true ? 'into the Inbox' : 'out of the Inbox';
+  if (c.field === 'someday' && c.action === 'set' && c.value === false) return 'out of Someday'; // [DATA-64] ADR 216's amendment
   if (c.action === 'clear') return c.field === 'parent_id' ? 'moved to top level' : `${field} cleared`;
   const sign = c.action === 'add' ? '+' : '−';
   if (c.field === 'tags') return `${sign}#${c.value}`;

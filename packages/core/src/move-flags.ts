@@ -50,7 +50,7 @@ async function inheritedFlags(ctx: CoreContext): Promise<{ builtin: InheritableF
  * (R-09d). One walk per `IN_CHUNK` tasks for every field (B-104: a walk per task and field, 1,365 queries for 331 tasks
  * dropped on the top level).
  */
-async function inheritedValuesOf(ctx: CoreContext, ids: readonly string[], owns: readonly string[]): Promise<Map<string, SqlValue[]>> {
+export async function inheritedValuesOf(ctx: CoreContext, ids: readonly string[], owns: readonly string[]): Promise<Map<string, SqlValue[]>> {
   const rows = await inChunks(ids, (chunk, marks) => ctx.storage.query<Record<string, SqlValue>>({
     sql: `WITH RECURSIVE ${walkUp('up', `SELECT id AS start, id FROM task WHERE id IN (${marks})`, taskIs('live', 't'))},
             rooted AS (SELECT DISTINCT u.start FROM up u JOIN task r ON r.id = u.id WHERE ${topLevel('r')})

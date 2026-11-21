@@ -121,6 +121,47 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: LINGER / 2 });
   });
 
+  test('[VIEW-12] [DROP-05] [DATA-63] [DATA-64] an Inbox task moved to Anytime or to Today leaves the Inbox for good; a Someday task moved to Today leaves Someday', async ({ page }) => {
+    await open(page);
+    const moveTo = async (title: string, view: string) => {
+      await row(page, title).click();
+      await page.keyboard.press('m');
+      await pickerOpen(page, 'Move to…');
+      await page.keyboard.type(view);
+      await page.keyboard.press('Enter');
+    };
+    await page.keyboard.press(`${mod}+1`);
+    await expect(screenTitle(page)).toHaveText('Inbox');
+    await moveTo('Buy printer paper', 'Anytime'); // it matched Anytime already: the move processes it
+    await expect(page.getByText('out of the Inbox')).toBeVisible(); // the toast ([DROP-09])
+    await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
+    await newTask(page, 'Call the plumber');
+    await moveTo('Call the plumber', 'Today');
+    await expect(row(page, 'Call the plumber')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
+
+    await page.keyboard.press(`${mod}+2`);
+    await expect(screenTitle(page)).toHaveText('Today');
+    await row(page, 'Call the plumber').click();
+    await page.keyboard.press('d');
+    await pickerOpen(page, 'Do date');
+    await page.getByRole('option', { name: /Clear/ }).click(); // its date removed: it doesn't come back to the Inbox
+    await expect(row(page, 'Call the plumber')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
+    await page.keyboard.press(`${mod}+1`);
+    await expect(screenTitle(page)).toHaveText('Inbox');
+    for (const title of ['Buy printer paper', 'Call the plumber']) await expect(row(page, title)).toHaveCount(0);
+    await page.keyboard.press(`${mod}+4`);
+    await expect(screenTitle(page)).toHaveText('Anytime');
+    for (const title of ['Buy printer paper', 'Call the plumber']) await expect(row(page, title)).toBeVisible();
+
+    await page.keyboard.press(`${mod}+5`);
+    await expect(screenTitle(page)).toHaveText('Someday');
+    await moveTo('Learn Rust properly', 'Today');
+    await expect(page.getByText(/out of Someday/)).toBeVisible();
+    await expect(row(page, 'Learn Rust properly')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
+    await page.keyboard.press(`${mod}+2`);
+    await expect(row(page, 'Learn Rust properly')).toBeVisible();
+  });
+
   test('[UI-17] the countdown pauses while a text field has the focus with the task selected, and restarts when it leaves', async ({ page }) => {
     await openApp(page, { linger: WATCHED }); // its checks run inside the countdown (R-311)
     const task = row(page, 'Call electrician about the inverter');

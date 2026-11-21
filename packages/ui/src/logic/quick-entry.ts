@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, type EntryGroupValue, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, rowEditTakesRepeat, REPEAT_FIELD, repeatsText, type TypedRepeatPreview, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat, type Weekdays } from '@cinnabar/core';
+import { asChanged, completionItems, type EntryGroupValue, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, parentFlags, previewRowEdit, quickFields, rowEditTakesRepeat, REPEAT_FIELD, repeatsText, type TypedRepeatPreview, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat, type Weekdays } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, formatDayDate, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { dateValueText, formatDayDateTime, inZone } from './format';
@@ -240,7 +240,16 @@ export interface RowOwn {
   noRepeat: boolean;
   /** The task's id, for what a typed repeat will do (`RepeatPreviewer`). */
   id: string;
+  /** [DATA-63] What following the parent gives its Inbox and Someday, for what a decision typed writes (core's `previewRowEdit`). */
+  parent: { inbox: boolean; someday: boolean };
 }
+
+/**
+ * [UI-70] Core's `previewRowEdit` of the task open in the row (`own`): what Enter will save, from its own values, what it
+ * inherits and what its parent gives ([DATA-63]).
+ */
+export const previewOwnEdit = (own: RowOwn | undefined, edit: Parameters<typeof previewRowEdit>[1], properties: readonly PropertyDef[]) =>
+  previewRowEdit({ own: own?.values ?? { tags: [], props: {} }, inherited: own?.inherited ?? {}, parent: own?.parent }, edit, properties);
 
 /** [UI-98] R-391: the zones the row edit keeps: an own time core's preview keeps (`ownTimes`) stays in the zone it was set in; one typed is this device's. */
 export const keptZones = (own: RowOwn | undefined, ownTimes: ReadonlySet<DateField>): Partial<Record<DateField, string>> =>
@@ -254,7 +263,11 @@ const ownZones = (task: TaskRow, timeZone: string): Partial<Record<DateField, st
 export function rowOwn(task: TaskRow, schema: Pick<Schema, 'properties' | 'timeFormat' | 'workdays'>, o: { today: string; timeZone: string }): RowOwn {
   const values = ownValues(task, schema);
   const zones = ownZones(task, o.timeZone);
-  return { values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones, noRepeat: !rowEditTakesRepeat(task), id: task.id };
+  const parent = parentFlags(task);
+  return {
+    values, inherited: inheritedLists(task, schema), tints: ownTints(values, schema.properties, { today: o.today, format: schema.timeFormat, zones }), zones, noRepeat: !rowEditTakesRepeat(task), id: task.id,
+    parent: { inbox: parent.inbox.value, someday: parent.someday.value },
+  };
 }
 
 /** [CMD-44] The title a row edit keeps: the saved one while its words are unchanged, else the typed title (R-70's owner). */

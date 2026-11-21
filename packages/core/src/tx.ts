@@ -11,7 +11,7 @@
 // so a second plan for them that differs from the first is a write the check sees.
 // [DATA-58] Completions aren't written by the operation that asks for them: it records them (`complete`), and the
 // context's one writer of completions writes them at the step's end, seeing the whole step (ADR 200 decision 26).
-import { DATE_FIELDS, DATE_GROUPS, type IsoDate } from '@cinnabar/filter';
+import { DATE_FIELDS, DATE_GROUPS, type Change, type IsoDate } from '@cinnabar/filter';
 import { isSigned } from './tables';
 import type { MutationOp, Row, SqlValue, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
@@ -42,6 +42,12 @@ export interface CopyEdits {
   parent?: string | null;
 }
 
+/** [DATA-63] What a step's operations changed on one task, and the fields they asked for themselves (ADR 216's amendment). */
+export interface Decided {
+  changes: readonly Change[];
+  asked: readonly string[];
+}
+
 /** [DROP-13] What a drop planned for a completion before writing: a plain one, or a done copy with its edits (D135). */
 export type CompletionHint = { plain: true } | { copy: CopyEdits };
 
@@ -58,6 +64,8 @@ export interface StepContext {
   ids: () => string;
   /** [DATA-58] Writes every completion `tx` recorded, once each, by `ctx`'s clock, and says what it did with each. */
   writeCompletions: (tx: Tx, ctx: StepContext) => Promise<readonly Completion[]>;
+  /** [DATA-63] Writes what the decisions `tx` recorded call for, once each task, after the completions (ADR 216). */
+  writeDecisions: (tx: Tx) => Promise<void>;
 }
 
 /** One row a command touched: whether it created it, what it left there, and what was there before. */
@@ -160,6 +168,8 @@ export class Tx {
   private readonly toComplete = new Set<string>();
   /** [DROP-13] What a drop planned for a completion it recorded, by task. */
   private readonly hints = new Map<string, CompletionHint>();
+  /** [DATA-63] What the step's operations changed on each task, and the fields they asked for, as the rule of decisions reads them, by task. */
+  private readonly decisions = new Map<string, Decided>();
 
   /** The step's one time (`time`), read from the clock once. */
   private at: string | undefined;
@@ -185,6 +195,22 @@ export class Tx {
   /** [DATA-58] The tasks whose completion the step recorded, in the order first recorded: the writer of completions' list. */
   get completing(): readonly string[] {
     return [...this.toComplete];
+  }
+
+  /**
+   * [DATA-63] Records what an operation of the step changed on task `id` (`changes`), and the fields it asked for itself
+   * (`asked`: a view whose filter requires them), for the writer of decisions at the step's end (ADR 216). Recorded twice,
+   * both add up.
+   */
+  decide(id: string, changes: readonly Change[], asked: readonly string[] = []): void {
+    if (!changes.length && !asked.length) return;
+    const was = this.decisions.get(id);
+    this.decisions.set(id, { changes: [...(was?.changes ?? []), ...changes], asked: [...(was?.asked ?? []), ...asked] });
+  }
+
+  /** [DATA-63] What the step's operations recorded, by task, in the order first recorded: the writer of decisions' list. */
+  get deciding(): ReadonlyMap<string, Decided> {
+    return this.decisions;
   }
 
   /** R-317, B-85: the step's one time: every stamp it writes (a completion's `completed_at`) is the same, however many rows. */
@@ -363,8 +389,8 @@ export class Tx {
 }
 
 /**
- * Runs `fn` in a transaction, then the writer of completions over what it recorded ([DATA-58]), and commits it as one
- * change set. A recorded completion the writer didn't write fails the step (E-08).
+ * Runs `fn` in a transaction, then the writer of completions over what it recorded ([DATA-58]) and the writer of
+ * decisions ([DATA-63]), and commits it as one change set. A recorded completion the writer didn't write fails the step (E-08).
  */
 export async function inTx(ctx: StepContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {
   const tx = new Tx(ctx);
@@ -373,5 +399,6 @@ export async function inTx(ctx: StepContext, fn: (tx: Tx) => Promise<void>): Pro
   const written = new Set(completions.map((c) => c.id));
   const unwritten = tx.completing.filter((id) => !written.has(id));
   if (unwritten.length) throw new Error(`The step recorded completions nothing wrote: ${unwritten.join(', ')} (ADR 200 decision 26).`);
+  if (tx.deciding.size) await ctx.writeDecisions(tx); // after the completions: a column they wrote stands
   return tx.commit(completions);
 }

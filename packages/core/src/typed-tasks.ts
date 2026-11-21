@@ -6,9 +6,9 @@ import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { editedGroups, TIME_FIELDS } from './date-group';
 import { isDropTarget } from './into-view';
-import { newTaskChanges, planNewTask } from './new-task-in-view';
+import { newTaskChanges, planNewTask, type NewTaskWith } from './new-task-in-view';
 import { passedDown } from './passed-down';
-import { changedOwnValues, inheritedLists, ownValues } from './own-values';
+import { changedOwnValues, inheritedLists, ownValues, parentFlags } from './own-values';
 import { getTask, type DecodedTask, type Schema } from './query';
 import { quickTaskFields, type QuickValues } from './quick-entry';
 import { previewRowEdit, type RowEdit } from './row-edit';
@@ -28,21 +28,24 @@ export interface CreateTask extends NewTaskInput {
   group?: string | undefined;
 }
 
+/** [VIEW-13] A top-level task created outside a view goes to the Inbox, unless what it is created with says otherwise. */
+const INTO_INBOX: Change = { field: 'inbox', action: 'set', value: true };
+
 /**
  * [VIEW-13] [CMD-10] [CMD-20] What `createTask` makes from its input: in a view that can take tasks, the input and the view's
  * add rules' changes (a subtask keeps its parent); otherwise a top-level task goes to the Inbox, unless the input says
  * `inbox: false` (`inboxInstead` when a view was asked for), and a subtask inherits from its parent.
  */
-export async function plannedTask(ctx: CoreContext, schema: Schema, input: CreateTask): Promise<{ input: NewTaskInput; changes: Change[]; inboxInstead: boolean; group?: EntryGroupValue }> {
+export async function plannedTask(ctx: CoreContext, schema: Schema, input: CreateTask): Promise<NewTaskWith & { changes: Change[]; inboxInstead: boolean }> {
   const { viewId, keepParent, group, ...task } = input;
   const view = viewId === undefined ? undefined : await getView(ctx, viewId);
   // [CMD-29] applied after the rules (`planNewTask`); in a view that can't hold tasks too, as a typed value is (review F1 of 157cb34)
   const option = entryGroupOption(schema, view, group, task.props);
   const given = option ? { group: option } : {};
-  if (view && isDropTarget(ctx, schema, view)) return { input: task, changes: await newTaskChanges(ctx, schema, { view, task, keepParent: keepParent === true }), inboxInstead: false, ...given };
+  if (view && isDropTarget(ctx, schema, view)) return { input: task, changes: await newTaskChanges(ctx, schema, { view, task, keepParent: keepParent === true }), view, inboxInstead: false, ...given };
   const topLevel = (task.parentId ?? null) === null;
-  // [DATA-31] typed options add to what it inherits
-  return { input: topLevel ? { ...task, inbox: task.inbox ?? true } : task, changes: [], inboxInstead: view !== undefined && topLevel, ...given };
+  // [DATA-31] typed options add to what it inherits; [DATA-63] the Inbox is a default, which a decision typed with it overrides
+  return { input: task, changes: [], defaults: topLevel && task.inbox === undefined ? [INTO_INBOX] : [], inboxInstead: view !== undefined && topLevel, ...given };
 }
 
 /**
@@ -125,7 +128,8 @@ export async function previewNewTaskGroup(ctx: CoreContext, schema: Schema, inpu
 /** [CMD-44] What a row edit writes, worked out once for the write and the preview: the task, its own values after, and the patch. */
 export function rowEditParts(schema: Schema, task: DecodedTask, edit: RowEdit) {
   const own = ownValues(task, schema);
-  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema) }, edit, schema.properties).values;
+  const parent = parentFlags(task); // [DATA-63] what the task shows without its own Inbox and Someday
+  const next = previewRowEdit({ own, inherited: inheritedLists(task, schema), parent: { inbox: parent.inbox.value, someday: parent.someday.value } }, edit, schema.properties).values;
   const changes = changedOwnValues(own, next);
   // Review F1 of 99a015a: a time typed is sent even when its text is the stored one, so it is written in this device's zone ([DATA-46], D110)
   const typed = Object.fromEntries(TIME_FIELDS.flatMap((f) => (edit.values?.[f] !== undefined && next[f] === edit.values[f] ? [[f, next[f]]] : [])));

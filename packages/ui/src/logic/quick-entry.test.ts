@@ -175,7 +175,7 @@ describe('a time in the summary (ADR 200)', () => {
 
 describe('the row editor’s line for a time set elsewhere (R-391)', () => {
   it('[UI-98] [CMD-44] D110: the line names the zone where the save keeps the own time, and not where a time is typed', () => {
-    const own: RowOwn = { values: { tags: [], props: {}, deadline: '2026-10-02', deadline_time: '02:00' }, inherited: {}, tints: [], zones: { deadline: 'Asia/Kolkata' }, noRepeat: false, id: 't1' };
+    const own: RowOwn = { values: { tags: [], props: {}, deadline: '2026-10-02', deadline_time: '02:00' }, inherited: {}, tints: [], zones: { deadline: 'Asia/Kolkata' }, noRepeat: false, id: 't1', parent: { inbox: false, someday: false } };
     const line = (text: string) => {
       const q = parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 });
       const { values, ownTimes } = previewRowEdit({ own: own.values, inherited: {} }, { values: q.values }, []);

@@ -6,9 +6,9 @@
 // fields are tints after the text, reached with ArrowRight and removed with Backspace or Delete.
 // [UI-68] B-111: a new task's text wraps (a textarea, its mirror wrapping alike), growing to four lines, then scrolling;
 // the row editor's stays one line, its tints after it.
-import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, previewRowEdit, repeatPlanInputs, type EntryGroupValue, type PropertyDef, type QuickEntry, type TimeFormat, type TypedRepeatPreview, type Weekdays } from '@cinnabar/core';
+import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, parseQuickEntry, TO_FIELDS_KEYS, repeatPlanInputs, type EntryGroupValue, type PropertyDef, type QuickEntry, type TimeFormat, type TypedRepeatPreview, type Weekdays } from '@cinnabar/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { clearOf, completionAt, keptZones, followKept, quickSummary, repeatRefused, rowEditOf, rowEditTitle, type GroupValuer, type KeptPart, type OwnTint, type RepeatPreviewer, type RowOwn } from '../logic/quick-entry';
+import { clearOf, completionAt, keptZones, followKept, quickSummary, repeatRefused, previewOwnEdit, rowEditOf, rowEditTitle, type GroupValuer, type KeptPart, type OwnTint, type RepeatPreviewer, type RowOwn } from '../logic/quick-entry';
 import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
 import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from '../logic/keymap';
 import { oneLine } from '../logic/one-line';
@@ -88,7 +88,7 @@ const ownLeft = ref<OwnTint[]>([...(props.own?.tints ?? [])]);
 /** The highlighted tint (→ from the end of the text), or -1: the caret is in the text. */
 const ownAt = ref(-1);
 /** [CMD-44] What Enter will save, by core's rule, and which tints a typed value replaces. */
-const preview = computed(() => previewRowEdit({ own: props.own?.values ?? { tags: [], props: {} }, inherited: props.own?.inherited ?? {} }, { values: parsed.value.values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) }, props.properties));
+const preview = computed(() => previewOwnEdit(props.own, { values: parsed.value.values, clear: clearOf(props.own?.tints ?? [], ownLeft.value) }, props.properties));
 /**
  * [CMD-44] What Enter saves from the row editor (`rowEditOf`), worked out once: the summary line says "changed"
  * exactly when it is a save, and TaskRow's Enter reads it (R-70). Null outside the row editor.

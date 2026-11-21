@@ -498,7 +498,8 @@ describe('task commands', () => {
       clear: { tags: ['calls'], fields: ['due_date', 'someday', 'estimate'] },
     }), { selection: [a] })));
     const after = await getTask(t.ctx, schema, a);
-    expect(after).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-03', due_date: null, someday__own: null, someday: true, priority: p2, estimate: null });
+    // [DATA-64] its own Someday removed, it would follow its parent's yes: the date typed with it takes Someday away, as its own No
+    expect(after).toMatchObject({ title: 'Plan the trip', do_date: '2026-10-03', due_date: null, someday__own: false, someday: false, priority: p2, estimate: null });
     expect(after?.tags).toEqual(['home', 'travel']); // a typed tag is added, a removed one goes
     expect(after?.context).toEqual([laptop, phone]); // typed options are added to the task's own
     expect(events).toEqual([{ type: 'undoable', label: 'Edited “Plan the trip”' }]);

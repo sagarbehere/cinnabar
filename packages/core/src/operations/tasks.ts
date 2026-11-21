@@ -22,6 +22,7 @@ import { indentMoves, outdentMoves } from '../indent-moves';
 import type { Tx } from '../tx';
 import { applyViewToTasksTx, isDropTarget, type ViewApplyResult } from '../into-view';
 import { makeNewTaskTx } from '../new-task-in-view';
+import { DECIDED_FIELDS } from '../decisions';
 import { passedDown } from '../passed-down';
 import { plannedTask, rowEditParts, type CreateTask } from '../typed-tasks';
 import { orRefuse, rowRepeat } from '../typed-repeat';
@@ -277,6 +278,7 @@ export async function editTaskInRow(tx: Tx, ctx: CoreContext, schema: Schema, in
     moreColumns = (row, groups) => orRefuse(rowRepeat(plan, { title: task.title, row, groups, inherited, repeat })).columns;
   }
   await updateTasksTx(tx, ctx, [id], { ...patch, moreColumns }, changes.flags);
+  tx.decide(id, [], DECIDED_FIELDS); // [DATA-63] the preview it saves decided already (`previewRowEdit`)
   if (changes.tags.add.length || changes.tags.remove.length) await setTagsTx(tx, ctx, id, next.tags);
   for (const [key, value] of changes.props) {
     // A typed key that names no property (renamed by sync while the row was open) is left out, as before (ADR 125 decision 2).

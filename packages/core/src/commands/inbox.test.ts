@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from '../query';
 import { inTx } from '../tx';
 import { setPropertyTx } from '../tasks';
-import { addMockProperties, commandContext, createTestCore, readTask, type TestCore, runOp, propertyIdOf } from '../testing';
+import { addMockProperties, commandContext, createTestCore, readTask, repeatStored, type TestCore, runOp, propertyIdOf } from '../testing';
 import { blankTaskRow, planViewRules } from '../drop-rules';
 import { applyChangesTx } from '../into-view';
 import { seedNewAccount, getView } from '../views';
@@ -15,7 +15,13 @@ import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent } from './registry';
 import { createView } from '../operations/views';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import { parseQuickEntry } from '../quick-entry';
+import { parseQuickEntry, type QuickValues } from '../quick-entry';
+import { renameTag } from '../operations/tags';
+import { skipOccurrence } from '../operations/repeats';
+import { createTask } from '../operations/tasks';
+import { dropChangesText } from './toasts';
+import { asChanged } from '../changed';
+import type { RowEdit } from '../row-edit';
 
 let t: TestCore;
 let ctx: CommandContext;
@@ -112,7 +118,7 @@ describe('inherited fields', () => {
 });
 
 describe('leaving the Inbox through fields', () => {
-  it('[VIEW-12] a do date, a tag or Someday takes a task out; removing them brings it back; E files it for good', async () => {
+  it('[VIEW-12] [DATA-63] a do date, a tag or Someday takes a task out for good; removing them leaves it processed; E files it too', async () => {
     const a = await newIn('inbox', 'a');
     const b = await newIn('inbox', 'b');
     const c = await newIn('inbox', 'c');
@@ -121,21 +127,26 @@ describe('leaving the Inbox through fields', () => {
     await run('task.setTags', { add: ['work'] }, { selection: [b] });
     await run('task.moveTo', { view: (await view('someday')).id }, { selection: [c] });
     await run('task.markProcessed', undefined, { selection: [d] });
-    for (const id of [a, b, c, d]) expect(await inInbox(id)).toBe(false);
-    expect((await members('anytime')).has(b)).toBe(true); // tagged, still undated
+    for (const id of [a, b, c, d]) expect(await get(id)).toMatchObject({ inbox: false, inbox__own: false });
     await run('task.setTags', { toggle: 'work' }, { selection: [b] });
-    expect(await inInbox(b)).toBe(true); // nothing decided about it after all
-    // A due date or a deadline doesn't take it out.
+    await run('task.setDoDate', { date: null }, { selection: [a] });
+    expect([await inInbox(a), await inInbox(b)]).toEqual([false, false]); // decided about: they stay out, in Anytime
+    expect([(await members('anytime')).has(a), (await members('anytime')).has(b)]).toEqual([true, true]);
+    // A due date or a deadline decides nothing.
     const e = await newIn('inbox', 'e');
     await run('task.setDueDate', { date: '2026-09-30' }, { selection: [e] });
     expect(await inInbox(e)).toBe(true);
   });
 
-  it('[VIEW-12] dragging an Inbox task to Anytime doesn’t file it (it already matches)', async () => {
+  it('[VIEW-12] [DROP-05] dragging an Inbox task to Anytime processes it, though it already matches; Undo puts it back', async () => {
     const a = await newIn('inbox', 'a');
     await run('task.moveTo', { view: (await view('anytime')).id }, { selection: [a] });
-    expect((events.at(-1) as Extract<CommandEvent, { type: 'drop' }>).results[0]?.outcome).toBe('already');
+    expect((events.at(-1) as Extract<CommandEvent, { type: 'drop' }>).results[0]).toMatchObject({ outcome: 'changed', changes: [{ field: 'inbox', action: 'set', value: false }] });
+    expect(await inInbox(a)).toBe(false);
+    await run('edit.undo');
     expect(await inInbox(a)).toBe(true);
+    await run('task.moveTo', { view: (await view('inbox')).id }, { selection: [a] }); // among the Inbox's own tasks: nothing
+    expect((events.at(-1) as Extract<CommandEvent, { type: 'drop' }>).results[0]?.outcome).toBe('already');
   });
 
   it('[TREE-15] filing under a task outside the Inbox takes it out; to the top level it keeps what it had; dates stay', async () => {
@@ -223,5 +234,101 @@ describe('leaving the Inbox through fields', () => {
   it('[DROP-03] Today: the explicit do → today settles the "any", and status → open is still inferred', async () => {
     const plan = planViewRules(await t.schema(), await view('today'), { ...blankTaskRow(t.ctx), status: 'done' }, false);
     expect(plan).toEqual({ ok: true, alreadyMatches: false, changes: [{ field: 'status', action: 'set', value: 'open' }, { field: 'do_date', action: 'set', value: FIXTURE_TODAY }] });
+  });
+});
+
+// ADR 216 as amended, by entry point: what a decision about a task does to its Inbox and Someday, and what isn't a
+// decision. The rule's own cases are `decisions.test.ts`; every operation is classified in tests/integration/decision-operations.test.ts.
+const lastDrop = () => events.filter((e) => e.type === 'drop').at(-1) as Extract<CommandEvent, { type: 'drop' }>;
+const typed = (text: string): QuickValues => parseQuickEntry(text, { properties: [], today: FIXTURE_TODAY, weekStart: 1 }).values;
+/** A task typed in a view's entry row (or with no view open), as `task.new` sends it. */
+const newTyped = async (key: string | null, text: string) => {
+  await run('task.new', { title: 'Typed', values: typed(text) }, key ? { view: await view(key) } : {});
+  return lastCreated().id;
+};
+const ownView = async (filter: string) => getView(t.ctx, await runOp(t, createView, { pinned: true, name: filter, filter: parseText(filter) }));
+const words = { titleOf: () => undefined, valueText: () => undefined };
+
+describe('a decision takes a task out of the Inbox for good (ADR 216)', () => {
+  it('[DATA-63] [VIEW-13] a task typed with a date or a tag is created processed; one typed bare is in the Inbox', async () => {
+    expect(await get(await newTyped(null, 'pay rent fri'))).toMatchObject({ inbox: false, inbox__own: false });
+    expect(await get(await newTyped('all', 'pay rent #home'))).toMatchObject({ inbox: false }); // All tasks' inbox → yes is a default
+    expect(await get(await newTyped(null, 'a thought'))).toMatchObject({ inbox: true, inbox__own: true });
+  });
+
+  it('[DATA-63] an Inbox asked for with the decision stays: /inbox typed, the agent’s inbox: true, the Inbox’s own entry row', async () => {
+    expect(await get(await newTyped(null, 'call mum tomorrow /inbox'))).toMatchObject({ inbox: true, do_date: '2026-09-28' });
+    const agent = await runOp(t, createTask, { title: 'Agent', do_date: FIXTURE_TODAY, inbox: true });
+    expect(await get(agent.id)).toMatchObject({ inbox: true });
+    const errand = await newTyped('inbox', 'buy milk #errand');
+    expect(await get(errand)).toMatchObject({ inbox: true, tags: ['errand'] });
+    await run('task.setTags', { toggle: 'errand' }, { selection: [errand] });
+    expect(await get(errand)).toMatchObject({ inbox: true }); // back in the Inbox, as the amendment says
+  });
+
+  it('[DATA-63] [CMD-52] the palette, the pickers and the row edit decide; Undo puts the task back', async () => {
+    const a = await t.task({ title: 'a' });
+    await run('task.somedayYes', undefined, { selection: [a] });
+    expect(await get(a)).toMatchObject({ inbox: false, someday: true });
+    await run('edit.undo');
+    expect(await get(a)).toMatchObject({ inbox: true, someday: false });
+    await run('task.rename', asChanged<RowEdit>({ values: typed('#calls') }), { selection: [a] });
+    expect(await get(a)).toMatchObject({ inbox: false, tags: ['calls'] });
+  });
+
+  it('[VIEW-14] [DATA-63] a parent given a do date takes its following subtasks out with it; one holding its own yes stays', async () => {
+    const parent = await t.task({ title: 'Trip' });
+    const follows = await t.task({ title: 'Visa', parentId: parent });
+    const own = await t.task({ title: 'Pack', parentId: parent, inbox: true });
+    await run('task.setDoDate', { date: '2026-10-01' }, { selection: [parent] });
+    expect([(await get(parent)).inbox, (await get(follows)).inbox, (await get(own)).inbox]).toEqual([false, false, true]);
+    expect(await get(follows)).toMatchObject({ inbox__own: null }); // the parent's own value only
+  });
+
+  it('[DROP-05] [DATA-63] a drop onto a view processes, but where the view’s filter requires the Inbox; All tasks requires nothing', async () => {
+    const a = await t.task({ title: 'a' });
+    await run('task.moveTo', { view: (await view('all')).id }, { selection: [a] });
+    expect(lastDrop().results[0]).toMatchObject({ outcome: 'changed', changes: [{ field: 'inbox', action: 'set', value: false }] });
+    const work = await ownView('inbox & #work');
+    const b = await t.task({ title: 'b' });
+    await run('task.moveTo', { view: work.id }, { selection: [b] });
+    expect(await get(b)).toMatchObject({ inbox: true, tags: ['work'] });
+  });
+});
+
+describe('a do date and Someday exclude each other (ADR 216 decision 3)', () => {
+  it('[DATA-64] [DROP-09] a Someday task dropped on Today leaves Someday, and the toast says so', async () => {
+    const a = await t.task({ title: 'a', someday: true, inbox: false });
+    await run('task.moveTo', { view: (await view('today')).id }, { selection: [a] });
+    expect(await get(a)).toMatchObject({ someday: false, someday__own: false, do_date: FIXTURE_TODAY });
+    expect(dropChangesText(lastDrop().results[0]!.changes, { ...words, clock: t.ctx.clock })).toBe('do → Sun 27 Sep · out of Someday');
+  });
+
+  it('[DATA-64] Someday set on a dated task clears its own do date with its time; a do date given takes Someday away', async () => {
+    const dated = await t.task({ title: 'a', do_date: '2026-10-01', do_time: '09:00' });
+    await run('task.somedayYes', undefined, { selection: [dated] });
+    expect(await get(dated)).toMatchObject({ someday: true, do_date: null, do_time: null });
+    await run('task.setDoDate', { date: '2026-10-02' }, { selection: [dated] });
+    expect(await get(dated)).toMatchObject({ someday: false, do_date: '2026-10-02' });
+  });
+
+  it('[DATA-64] both asked for in one action are both kept; a Someday parent keeps its dated subtasks’ dates', async () => {
+    expect(await get(await newTyped(null, 'read it tomorrow /someday'))).toMatchObject({ someday: true, do_date: '2026-09-28' });
+    const parent = await t.task({ title: 'Trip', do_date: '2026-10-01' });
+    const sub = await t.task({ title: 'Visa', parentId: parent, do_date: '2026-10-03' });
+    await run('task.somedayYes', undefined, { selection: [parent] });
+    expect([(await get(parent)).do_date, (await get(sub)).do_date, (await get(sub)).someday]).toEqual([null, '2026-10-03', true]);
+  });
+});
+
+describe('what isn’t a decision (ADR 216 decision 4)', () => {
+  it('[DATA-65] a tag renamed or merged, and a series moving forward, leave a task’s flag as it is', async () => {
+    const tagged = await t.task({ title: 'a', tags: ['home'], inbox: true }); // the Inbox asked for: held beside its tag
+    await inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'home', to: 'house' })));
+    expect(await get(tagged)).toMatchObject({ inbox: true, tags: ['house'] });
+    const series = await t.task({ title: 'b', do_date: FIXTURE_TODAY, inbox: true, someday: true });
+    await repeatStored(t, series, 'FREQ=DAILY');
+    await inTx(t.ctx, async (tx) => void (await skipOccurrence(tx, t.ctx, { ids: [series] })));
+    expect(await get(series)).toMatchObject({ inbox: true, someday: true, do_date: '2026-09-28' });
   });
 });

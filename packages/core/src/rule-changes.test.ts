@@ -6,6 +6,7 @@ import { createProperty, updateProperty } from './operations/properties';
 import { propertyByKey } from './query';
 import { addMockProperties, createTestCore, optionId, readTask, runOp, writtenElsewhere } from './testing';
 import { applyChangesTx } from './into-view';
+import { ruleDecisions, withDecisions } from './decisions';
 
 // [DROP-01] The rules' one interpreter in core (R-56): what a drop writes is what filter's prediction says.
 
@@ -42,7 +43,7 @@ describe('a drop writes what the rules predict (R-56)', () => {
     await fc.assert(fc.asyncProperty(start, fc.array(change, { maxLength: 6 }), async (init, changes) => {
       const id = await t.task({ title: 'Task', tags: init.tags, ...(init.do_date ? { do_date: init.do_date } : {}), props: init.context.length ? { context: init.context } : {} });
       const before = await readTask(t, id);
-      const predicted = applyChanges(before, changes, (await t.schema()).invert);
+      const predicted = applyChanges(before, withDecisions(changes, ruleDecisions(s, before, changes)), s.invert); // [DATA-63] [DATA-64] with what the decision writes
       await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, s, { taskId: id, changes: changes }));
       const after = await readTask(t, id);
       // A cleared multi-select reads as none; the prediction's empty list says the same.
@@ -116,7 +117,8 @@ describe('a drop that moves the task writes what the rules predict (R-171, ADR 1
         props: { ...(init.context ? { context: [init.context] } : {}), ...(init.blocked === undefined ? {} : { blocked: init.blocked }) },
       });
       const s = await t.schema();
-      const predicted = applyChanges(await readTask(t, id), changes, s.invert);
+      const before = await readTask(t, id);
+      const predicted = applyChanges(before, withDecisions(changes, ruleDecisions(s, before, changes)), s.invert); // [DATA-63] with what the decision writes
       await inTx(t.ctx, (tx) => applyChangesTx(tx, t.ctx, s, { taskId: id, changes }));
       expect(shown(await readTask(t, id))).toEqual(shown(predicted));
     }), { numRuns: 150, examples });

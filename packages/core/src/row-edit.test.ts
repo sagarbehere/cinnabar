@@ -42,10 +42,10 @@ describe('previewRowEdit', () => {
     expect(kept({ clear: { tags: [], fields: ['due_date'] } })).toEqual([]); // cleared
   });
 
-  it('[CMD-44] a typed value replaces its field; tags and multi-select options add up', () => {
+  it('[CMD-44] [DATA-64] a typed value replaces its field; tags and multi-select options add up; a do date typed alone takes Someday away', () => {
     const preview = previewRowEdit({ own, inherited: {} }, { values: { tags: ['work'], do_date: '2026-10-01', props: { context: [fixtureOptionId('Phone')] } } }, []);
     expect(preview.values).toEqual({
-      tags: ['calls', 'home', 'work'], do_date: '2026-10-01', deadline: '2026-10-06', someday: true,
+      tags: ['calls', 'home', 'work'], do_date: '2026-10-01', deadline: '2026-10-06', someday: false,
       props: { priority: fixtureOptionId('P1'), context: [fixtureOptionId('Laptop'), fixtureOptionId('Phone')], urgent: false },
     });
     expect([...preview.replaced]).toEqual(['do_date']);

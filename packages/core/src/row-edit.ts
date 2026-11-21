@@ -1,7 +1,8 @@
 // [CMD-44] [UI-70] Editing a task in its row (ADR 075, move 1): one rule for what Enter saves. The
 // row's summary shows `previewRowEdit`, and the operation `editTaskInRow` (`operations/tasks.ts`) writes what it gives,
 // so the two can't differ: `operations/tasks.test.ts` reads each kind of date edit back against its preview (R-386).
-import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type DateField } from '@cinnabar/filter';
+import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type Change, type DateField, type FlagField } from '@cinnabar/filter';
+import { decisionChanges } from './decisions';
 import type { OwnValues } from './own-values';
 import { findPropertyByKey, type PropertyDef } from './query';
 import type { QuickValues } from './quick-entry';
@@ -38,6 +39,8 @@ type Edit = Pick<RowEdit, 'values' | 'clear'>;
 export interface RowValues {
   own: OwnValues;
   inherited: Readonly<Record<string, readonly unknown[]>>;
+  /** [DATA-63] What following the parent gives its Inbox and Someday (`parentFlags`): what the task shows without its own. */
+  parent?: Partial<Record<FlagField, boolean>> | undefined;
 }
 
 /** [CMD-44] [DATA-46] A date's time after the edit: one typed with it; else the task's own, kept with the date or a date typed alone (Q-N); none once cleared. */
@@ -116,5 +119,29 @@ export function previewRowEdit(row: RowValues, edit: Edit, properties: readonly 
   previewBuiltins(own, typed, cleared, out);
   previewRepeat(own, typed, cleared, out);
   previewProps({ ...row, properties }, typed, cleared, out);
+  previewDecision(row, typed, out);
   return out;
+}
+
+/**
+ * [DATA-63] [DATA-64] What the edit decides about the task (ADR 216): a do date or a tag typed, or Someday, takes it out of
+ * the Inbox; a do date alone takes Someday away, and Someday alone the do date, with its time. `/inbox` typed is asked for.
+ */
+function previewDecision(row: RowValues, typed: QuickValues, out: PreviewOut) {
+  const { own } = row;
+  const changes: Change[] = [
+    ...(typed.do_date && typed.do_date !== own.do_date ? [{ field: 'do_date', action: 'set', value: typed.do_date } as const] : []),
+    ...typed.tags.filter((t) => !own.tags.includes(t)).map((value): Change => ({ field: 'tags', action: 'add', value })),
+    ...(typed.someday ? [{ field: 'someday', action: 'set', value: true } as const] : []),
+  ];
+  const v = out.values;
+  const held = { inbox: (v.inbox ?? row.parent?.inbox) === true, someday: (v.someday ?? row.parent?.someday) === true, dated: v.do_date !== undefined };
+  for (const c of decisionChanges(held, changes, { asked: typed.inbox ? ['inbox'] : [] })) {
+    if (c.field === 'inbox') v.inbox = false;
+    else if (c.field === 'someday') v.someday = false;
+    else {
+      delete v.do_date;
+      delete v.do_time;
+    }
+  }
 }
