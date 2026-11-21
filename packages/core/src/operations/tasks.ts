@@ -34,7 +34,7 @@ export type { CreateTask } from '../typed-tasks';
 
 /** The fields a task input may name: a new task's (`CreateTask`), and an update's (`TaskUpdate`). */
 // [DATA-46] The fields a task edit names (`CHECKED_TASK_FIELDS`: a date's time of day too, which the group writer turns into the group).
-const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...CHECKED_TASK_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'repeat', 'viewId', 'keepParent']);
+const NEW_TASK_FIELDS: ReadonlySet<string> = new Set([...CHECKED_TASK_FIELDS, ...FLAG_FIELDS, 'parentId', 'position', 'tags', 'props', 'repeat', 'viewId', 'keepParent', 'group']);
 // arch-exception(builtin-field-list): built from the catalogue's lists; 'tags' and 'props' are the patch's own keys, not a list of fields
 const UPDATE_FIELDS: ReadonlySet<string> = new Set([...CHECKED_TASK_FIELDS.filter((f) => f !== 'status'), ...FLAG_FIELDS, 'tags', 'props']);
 

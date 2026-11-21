@@ -14,12 +14,15 @@ import { liveTaskOrNull, newTaskGroups, validatePatch, type TaskPatch } from './
 import { typedRepeatColumns, previewDates, rowRepeat, type NewTaskInput, type TypedRepeatPreview } from './typed-repeat';
 import { weekStart, workdays } from './settings';
 import { getView } from './views';
+import { entryGroupOption, type EntryGroupValue } from './group-drop';
 
 export interface CreateTask extends NewTaskInput {
   /** The view the task is created in: its add rules fill the task in when it can take tasks ([CMD-10], [DROP-07]). */
   viewId?: string | undefined;
   /** [CMD-22] Keep `parentId` even when the view's rules would choose a parent (a task created below another). */
   keepParent?: boolean | undefined;
+  /** [CMD-29] [VIEW-18] The group the entry row is drawn in, in a view grouped by a choice property: its option ('' "No value"). */
+  group?: string | undefined;
 }
 
 /**
@@ -27,10 +30,14 @@ export interface CreateTask extends NewTaskInput {
  * add rules' changes (a subtask keeps its parent); otherwise a top-level task goes to the Inbox, unless the input says
  * `inbox: false` (`inboxInstead` when a view was asked for), and a subtask inherits from its parent.
  */
-export async function plannedTask(ctx: CoreContext, schema: Schema, input: CreateTask): Promise<{ input: NewTaskInput; changes: Change[]; inboxInstead: boolean }> {
-  const { viewId, keepParent, ...task } = input;
+export async function plannedTask(ctx: CoreContext, schema: Schema, input: CreateTask): Promise<{ input: NewTaskInput; changes: Change[]; inboxInstead: boolean; group?: EntryGroupValue }> {
+  const { viewId, keepParent, group, ...task } = input;
   const view = viewId === undefined ? undefined : await getView(ctx, viewId);
-  if (view && isDropTarget(ctx, schema, view)) return { input: task, changes: await newTaskChanges(ctx, schema, { view, task, keepParent: keepParent === true }), inboxInstead: false };
+  if (view && isDropTarget(ctx, schema, view)) {
+    const changes = await newTaskChanges(ctx, schema, { view, task, keepParent: keepParent === true });
+    const option = entryGroupOption(schema, view, group, task.props); // [CMD-29] applied after the rules (`planNewTask`)
+    return { input: task, changes, inboxInstead: false, ...(option ? { group: option } : {}) };
+  }
   const topLevel = (task.parentId ?? null) === null;
   // [DATA-31] typed options add to what it inherits
   return { input: topLevel ? { ...task, inbox: task.inbox ?? true } : task, changes: [], inboxInstead: view !== undefined && topLevel };
@@ -41,8 +48,18 @@ export async function plannedTask(ctx: CoreContext, schema: Schema, input: Creat
  * send it and the summary line previews it: the title, the fields typed, under `parentId`; `below` (a task at this level, below
  * one) keeps that parent over the view's rules. The view and the position are the caller's.
  */
-function entryTaskInput(o: { title: string; values?: QuickValues | undefined; parentId?: string | null; below?: boolean }): CreateTask {
-  return { title: o.title, ...quickTaskFields(o.values), ...(o.parentId !== undefined ? { parentId: o.parentId } : {}), ...(o.below ? { keepParent: true } : {}) };
+function entryTaskInput(o: EntryTyped & { parentId?: string | null; below?: boolean }): CreateTask {
+  return {
+    title: o.title, ...quickTaskFields(o.values), ...(o.parentId !== undefined ? { parentId: o.parentId } : {}), ...(o.below ? { keepParent: true } : {}),
+    ...(o.group !== undefined ? { group: o.group } : {}),
+  };
+}
+
+/** What the entry row sends: its title, the values typed, and [CMD-29] the group it is drawn in. */
+interface EntryTyped {
+  title: string;
+  values?: QuickValues | undefined;
+  group?: string | undefined;
 }
 
 /**
@@ -72,7 +89,7 @@ export type NewTaskAt = { kind: 'top' } | { kind: 'below'; after: string } | { k
  * place, and so what the summary line previews: below a task, under its parent as stored when this runs, read here once
  * for both, so a move by another device before the refresh can't make them plan for different parents.
  */
-export async function newTaskInputAt(ctx: CoreContext, schema: Schema, at: NewTaskAt, o: { title: string; values?: QuickValues | undefined }): Promise<CreateTask> {
+export async function newTaskInputAt(ctx: CoreContext, schema: Schema, at: NewTaskAt, o: EntryTyped): Promise<CreateTask> {
   if (at.kind === 'top') return entryTaskInput(o);
   if (at.kind === 'subtask') return entryTaskInput({ ...o, parentId: at.parent });
   const sibling = await getTask(ctx, schema, at.after);
@@ -90,6 +107,17 @@ export async function previewNewTaskRepeat(ctx: CoreContext, schema: Schema, inp
   if (!repeat?.ok) return repeat ?? null;
   const typed = newTaskGroups(planned.input, ctx.clock);
   return { ok: true, value: { phrase: repeat.value.phrase, dates: previewDates({ ...typed, ...typedRepeatColumns(typed, repeat.value, ctx.clock) }) } };
+}
+
+/**
+ * [UI-68] [CMD-29] ADR 212's amendment, point 7: the option the new task takes from its entry row's group, as `createTask`
+ * would plan it (R-501: the plan's, so the line can't say another), for the summary line; none where it takes none.
+ */
+export async function previewNewTaskGroup(ctx: CoreContext, schema: Schema, input: CreateTask): Promise<EntryGroupValue | undefined> {
+  const planned = await plannedTask(ctx, schema, input);
+  if (!planned.group) return undefined;
+  const { values } = await planNewTask(ctx, schema, planned);
+  return values.props?.[planned.group.key] === planned.group.option ? planned.group : undefined;
 }
 
 /** [CMD-44] What a row edit writes, worked out once for the write and the preview: the task, its own values after, and the patch. */

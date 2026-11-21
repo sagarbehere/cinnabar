@@ -1,9 +1,7 @@
 // [VIEW-18] ADR 212 decision 4: in a view grouped by a choice property, a drop into a group sets the dropped tasks' own
 // value of that property to the group's ("No value": cleared), one step with the move, so a task lands where it was put.
 import { groupPropertyOf } from './grouping';
-import { getTask, propertyById, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
-import { newTaskPlace } from './into-view';
-import type { NewTaskAt } from './typed-tasks';
+import { propertyById, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
 import type { View } from './views';
 import type { PropKey } from '@cinnabar/filter';
 import { inheritChain } from './inherited-under';
@@ -112,32 +110,24 @@ export interface EntryGroupValue {
 }
 
 /**
- * [VIEW-18] [CMD-29] ADR 212 decision 5 and its amendment's point 7: the option a task made from an entry row drawn in
- * `group`, at `at`, takes when no value of the property is typed: none under "No value", in a view not grouped by a choice
- * property, or when it would inherit that option from its parent anyway (an own value would stop it following its parent).
- * The entry row's summary line shows it ([UI-68]) and the new task's command writes it (`withEntryGroupValue`).
+ * [VIEW-18] [CMD-29] ADR 212 decision 5: the option a task made from an entry row drawn in `group` takes, when no value of
+ * the property is typed (`typed`, by key): none under "No value", or in a view not grouped by a choice property. Read by the
+ * new task's plan (`plannedTask`), which applies it after the view's rules (`withGroupOption`); the summary line asks the
+ * same plan (`previewNewTaskGroup`, R-501).
  */
-export async function entryGroupValue(
-  ctx: CoreContext, schema: Schema, w: { view: View | undefined; group: string | undefined; at: NewTaskAt },
-): Promise<EntryGroupValue | undefined> {
-  const into = groupDropOf(schema, w.view, w.group);
-  if (!into || into.value === null) return undefined;
-  const gv = { key: into.property.key, option: into.value };
-  if (!into.property.inherited) return gv;
-  const parentId = await newTaskParent(ctx, schema, w.view, w.at);
-  const parent = parentId === null ? undefined : await getTask(ctx, schema, parentId);
-  return parent && (parent as Record<string, unknown>)[gv.key] === gv.option ? undefined : gv;
+export function entryGroupOption(schema: Schema, view: View | undefined, group: string | undefined, typed: QuickValues['props'] | undefined): EntryGroupValue | undefined {
+  const into = groupDropOf(schema, view, group);
+  if (!into || into.value === null || typed?.[into.property.key] !== undefined) return undefined;
+  return { key: into.property.key, option: into.value };
 }
 
-/** The parent a new task made at `at` gets: a top-level task's, the one its view's rules give it (a task's pinned view: that task; review F5 of 9f0b8a6). */
-async function newTaskParent(ctx: CoreContext, schema: Schema, view: View | undefined, at: NewTaskAt): Promise<string | null> {
-  if (at.kind === 'subtask') return at.parent;
-  if (at.kind === 'below') return (await getTask(ctx, schema, at.after))?.parent_id ?? null;
-  return view ? (await newTaskPlace(ctx, schema, view)).parent : null;
-}
-
-/** [CMD-29] What was typed, with the group's option unless a value of its property was typed (the typed one wins). */
-export function withEntryGroupValue(values: QuickValues | undefined, gv: EntryGroupValue | undefined): QuickValues | undefined {
-  if (!gv || values?.props[gv.key] !== undefined) return values;
-  return { tags: [], ...values, props: { ...values?.props, [gv.key]: gv.option } };
+/**
+ * [CMD-29] A new task's own property values with its group's option, over a view's rule for that property (the owner,
+ * 2026-11-21: the task lands in the group it was typed in); none of its own where it would inherit that option anyway
+ * (`passed`, what its parent passes down, `passedDown`: an own value would stop it following its parent, amendment point 7).
+ */
+export function withGroupOption(props: Record<string, unknown>, gv: EntryGroupValue | undefined, passed: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  if (!gv) return props;
+  const { [gv.key]: _rule, ...rest } = props;
+  return passed[gv.key] === gv.option ? rest : { ...rest, [gv.key]: gv.option };
 }

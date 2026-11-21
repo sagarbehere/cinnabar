@@ -138,7 +138,7 @@ export {
   seedNewAccount,
 } from './views';
 export { isDropTarget, matchingIds, newTaskPlace, type NewTaskPlace } from './into-view';
-export { entryGroupValue, withEntryGroupValue, type EntryGroupValue } from './group-drop';
+export type { EntryGroupValue } from './group-drop';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';
 export { countsByDefault, savesRules, showsCount, viewAsStored } from './views';
@@ -161,7 +161,7 @@ export { type EntryPlace, entryPlacement } from './placement';
 export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';
 export { type GroupBy, type GroupOrder, type GroupSchema, fullGroupOrder, groupByWords, groupingOf, groupOrderOf, groupsByProperty, groupLabel, groupPropertyOf, listGroupingOf } from './grouping';
 export { canonicalJson, sameJson } from './json';
-export { newTaskInputAt, previewNewTaskRepeat, previewRowEditRepeat, repeatPlanInputs, type NewTaskAt } from './typed-tasks';
+export { newTaskInputAt, previewNewTaskGroup, previewNewTaskRepeat, previewRowEditRepeat, repeatPlanInputs, type NewTaskAt } from './typed-tasks';
 export { repeatsText } from './repeat-phrase';
 export type { TypedRepeatPreview } from './typed-repeat';
 export { CHIP_TEXT, INHERITED_TEXT, SET_WITH_P_TEXT } from './commands/settings';

@@ -26,6 +26,7 @@ import { groupFieldOf, groupPropertyOf } from './grouping';
 import { shownDate } from './shown-date';
 import { readAheadTx } from './chunks';
 import { groupBy } from './group-by';
+import { withGroupOption, type EntryGroupValue } from './group-drop';
 import { taskPropId, taskTagId } from './ids';
 import { viewBranch } from './view-branch';
 import { viewNeedsRepair, type View } from './views';
@@ -367,9 +368,11 @@ export async function makeNewTaskTx(tx: Tx, ctx: CoreContext, schema: Schema, w:
 }
 
 /** A new task's values after the view's `changes` ([DROP-01]), and [CMD-60] its typed repeat planned over them, or the refusal. */
-export async function planNewTask(ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[] }): Promise<{ values: NewTask; repeat?: Planned<PlannedRepeat> }> {
+export async function planNewTask(
+  ctx: CoreContext, schema: Schema, w: { input: NewTaskInput; changes: readonly Change[]; group?: EntryGroupValue | undefined },
+): Promise<{ values: NewTask; repeat?: Planned<PlannedRepeat> }> {
   const { repeat, ...typed } = w.input;
-  const values = await newTaskValues(ctx, schema, typed, w.changes);
+  const values = await newTaskValues(ctx, schema, typed, w);
   if (!repeat) return { values };
   return { values, repeat: await newTaskRepeat(ctx, { typed, values, repeat, passed: await passedDown(ctx, schema, values.parentId ?? null) }) };
 }
@@ -398,23 +401,27 @@ async function passedDownAll(ctx: CoreContext, schema: Schema, parentIds: readon
 }
 
 /**
- * [CMD-42] [DATA-31] A new task's values: what was typed, then its view's rules (none outside a view). A typed
+ * [CMD-42] [DATA-31] A new task's values: what was typed, then its view's rules (none outside a view), then [CMD-29] its
+ * entry row's group's option (`group`, `withGroupOption`). A typed
  * multi-select option adds to what the task would show where it ends up, as an added option does on every
  * path (ADR 084, ADR 158); a cleared list keeps the tags typed.
  */
-async function newTaskValues(ctx: CoreContext, schema: Schema, input: NewTask, changes: readonly Change[]): Promise<NewTask> {
+async function newTaskValues(
+  ctx: CoreContext, schema: Schema, input: NewTask, { changes, group }: { changes: readonly Change[]; group?: EntryGroupValue | undefined },
+): Promise<NewTask> {
   const parentId = parentAfter(changes, input.parentId ?? null);
   const isList = (key: string) => findPropertyByKey(schema, key, { flagged: false })?.type === 'multi_select';
   const typed = Object.entries(input.props ?? {});
   const adds = typed.filter(([k]) => isList(k)).flatMap(([field, v]) => (v as string[] | null ?? []).map((value): Change => ({ field, action: 'add', value })));
   const own: OwnValues = { tags: [...(input.tags ?? [])], props: Object.fromEntries(typed.filter(([k]) => !isList(k))) };
-  const next = afterRules({ own, parentId, shown: { id: '(new task)', status: 'open' } }, [...changes, ...adds], schema, await passedDown(ctx, schema, parentId));
+  const passed = await passedDown(ctx, schema, parentId);
+  const next = afterRules({ own, parentId, shown: { id: '(new task)', status: 'open' } }, [...changes, ...adds], schema, passed);
   const flags = Object.fromEntries(FLAG_FIELDS.flatMap((f) => (next.own[f] === undefined ? [] : [[f, next.own[f]]])));
   const dates = Object.fromEntries(DATE_FIELDS.flatMap((f) => (next.own[f] === undefined ? [] : [[f, next.own[f]]])));
   return {
     ...input, ...dates, ...flags, ...next.fields,
     ...(next.parent !== undefined ? { parentId: next.parent } : {}),
     tags: [...new Set([...(input.tags ?? []), ...next.own.tags])],
-    props: next.own.props,
+    props: withGroupOption(next.own.props, group, passed), // [CMD-29] the entry row's group, after the rules
   };
 }

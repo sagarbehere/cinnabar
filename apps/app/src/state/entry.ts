@@ -1,6 +1,6 @@
 // The entry row (ADR 112): where it is drawn, where its task will go ([CMD-29]), and its keys:
 // Enter, Tab, ⇧Tab and ending it ([CMD-27], [UI-52]).
-import { entryGroupValue, entryPlacement, groupOrderOf, listGroupingOf, newTaskInputAt, newTaskPlace, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
+import { entryPlacement, groupOrderOf, listGroupingOf, newTaskInputAt, newTaskPlace, previewNewTaskGroup, previewNewTaskRepeat, previewRowEditRepeat, type CoreContext, type EntryPlace, type NewTaskAt, type QuickValues, type Schema, type View } from '@cinnabar/core';
 import { groupAbove, groupOfKey, MADE_MARK_MS, rowKey, taskShown, type GroupValuer, type ListRow, type RepeatPreviewer, type Timers } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
@@ -286,14 +286,16 @@ function entryRepeatPreview(d: EntryDeps, at: NewTaskAt, _shown: unknown): Repea
 }
 
 /**
- * [CMD-29] ADR 212's amendment, point 7: the option the entry row's group gives its new task, as its command works it out
- * (`entryGroupValue`), for the summary line. `_shown` isn't read: a refresh makes a new valuer, so it is asked again (a
+ * [CMD-29] ADR 212's amendment, point 7: the option the entry row's group gives its new task, as its command's plan works it
+ * out (`previewNewTaskGroup` over the input `newTaskInputAt` makes, R-501), for the summary line. `_shown` isn't read: a refresh makes a new valuer, so it is asked again (a
  * parent's value changed meanwhile), as `entryRepeatPreview`'s.
  */
 function entryGroupValuer(d: EntryDeps, at: NewTaskAt, group: string | undefined, _shown: unknown): GroupValuer {
   return async () => {
     const schema = d.schema.value;
-    return schema ? entryGroupValue(d.core, schema, { view: d.view.value, group, at }) : undefined;
+    if (!schema) return undefined;
+    const input = await newTaskInputAt(d.core, schema, at, { title: '', group }); // as its command sends it, nothing typed
+    return previewNewTaskGroup(d.core, schema, { ...input, viewId: d.view.value?.id });
   };
 }
 

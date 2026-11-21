@@ -12,7 +12,7 @@ import {
 } from '../operations/tasks';
 import { descendantsOfAll, getTask, openTaskTitles } from '../query';
 import type { QuickValues } from '../quick-entry';
-import { newTaskInputAt, type NewTaskAt } from '../typed-tasks';
+import { newTaskInputAt } from '../typed-tasks';
 import type { RowSave } from './args';
 import { updateSelection } from './selection-update';
 import type { CommandContext, RunContext } from './registry';
@@ -23,7 +23,7 @@ import type { ChangeSet } from '../tx';
 import { undoable, undoableSeries } from './undoable';
 import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
-import { groupDropOf, groupDropText, intoGroup, entryGroupValue, withEntryGroupValue, writeGroupValue } from '../group-drop';
+import { groupDropOf, groupDropText, intoGroup, writeGroupValue } from '../group-drop';
 
 
 /**
@@ -69,18 +69,15 @@ export function addNewTaskCommands(add: Add): void {
     const note = repeat === undefined ? inbox : `${inbox ?? step} · ${repeatsText(repeat)}`; // [CMD-60] the note ends in its repeat
     ctx.notify({ type: 'created', kind: 'task', id, ...(note === undefined ? {} : { note }) });
   }
-  /** [VIEW-18] ADR 212 decision 5: what was typed, with the option of the group the entry row is drawn in (`entryGroupValue`). */
-  const typedIn = async (ctx: RunContext, args: { values?: QuickValues; group?: string }, at: NewTaskAt) =>
-    withEntryGroupValue(args.values, await entryGroupValue(ctx.core, await ctx.schema(), { view: ctx.view, group: args.group, at }));
-  /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. */
-  const newTopLevel = async (ctx: RunContext, title: string, position?: 'first' | 'last', values?: QuickValues) =>
-    newTask(ctx, 'New task', { ...(await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'top' }, { title, values })), ...(position ? { position } : {}) });
+  /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. [VIEW-18] ADR 212 decision 5: `group`, the entry row's. */
+  const newTopLevel = async (ctx: RunContext, typed: { title: string; values?: QuickValues | undefined; group?: string | undefined }, position?: 'first' | 'last') =>
+    newTask(ctx, 'New task', { ...(await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'top' }, typed)), ...(position ? { position } : {}) });
   add({
     id: 'task.new',
     lingers: false,
     title: 'New task',
     keys: [{ keys: 'Mod+N' }],
-    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, args.title, args.position, await typedIn(ctx, args, { kind: 'top' })) : ui(ctx).promptNewTask('task')),
+    run: async (ctx, args) => (args?.title ? newTopLevel(ctx, { title: args.title, values: args.values, group: args.group }, args.position) : ui(ctx).promptNewTask('task')),
   });
   add({
     id: 'task.newBelow',
@@ -91,9 +88,9 @@ export function addNewTaskCommands(add: Add): void {
     run: async (ctx, args) => {
       const one = ctx.selection.length === 1 ? (ctx.selection[0] as string) : null;
       if (!args?.title) return ui(ctx).promptNewTask(one ? 'below' : 'task');
-      if (!one) return newTopLevel(ctx, args.title, undefined, await typedIn(ctx, args, { kind: 'top' }));
-      const at = { kind: 'below', after: one } as const;
-      const input = await newTaskInputAt(ctx.core, await ctx.schema(), at, { title: args.title, values: await typedIn(ctx, args, at) });
+      const typed = { title: args.title, values: args.values, group: args.group };
+      if (!one) return newTopLevel(ctx, typed);
+      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'below', after: one }, typed);
       return newTask(ctx, 'New task', { ...input, position: { after: one } });
     },
   });
@@ -107,7 +104,7 @@ export function addNewTaskCommands(add: Add): void {
       if (!args?.title) return ui(ctx).promptNewTask('subtask');
       // [CMD-19] The parent's first subtask unless told otherwise ([CMD-29]).
       const parent = ctx.selection[0] as string;
-      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'subtask', parent }, { title: args.title, values: await typedIn(ctx, args, { kind: 'subtask', parent }) });
+      const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'subtask', parent }, { title: args.title, values: args.values, group: args.group });
       return newTask(ctx, 'New subtask', { ...input, position: args.position ?? 'first' });
     },
   });

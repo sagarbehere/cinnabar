@@ -1,6 +1,6 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
-import { asChanged, completionItems, withEntryGroupValue, type EntryGroupValue, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, rowEditTakesRepeat, REPEAT_FIELD, repeatsText, type TypedRepeatPreview, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat, type Weekdays } from '@cinnabar/core';
+import { asChanged, completionItems, type EntryGroupValue, isDateEditValue, ownTimeZoneElsewhere, NO_TITLE_TEXT, formatValue, inheritedLists, ownValues, quickFields, rowEditTakesRepeat, REPEAT_FIELD, repeatsText, type TypedRepeatPreview, type Changed, type CompletionItem, type OwnValues, type Schema, type PropertyDef, type QuickEntry, type QuickField, type QuickSpan, type QuickValues, type RowEdit, type TimeFormat, type Weekdays } from '@cinnabar/core';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, formatDayDate, typeLabel, type DateField, type TaskRow } from '@cinnabar/filter';
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { dateValueText, formatDayDateTime, inZone } from './format';
@@ -55,7 +55,7 @@ export interface QuickSummary {
 export type SummaryWhen = Pick<QuickContext, 'today' | 'timeFormat'> & {
   zones?: Partial<Record<DateField, string>> | undefined;
   repeat?: TypedRepeatPreview | null | undefined;
-  /** [CMD-29] The option the entry row's group gives a new task when none of its property is typed (core's `entryGroupValue`). */
+  /** [CMD-29] The option the entry row's group gives a new task when none of its property is typed (core's `previewNewTaskGroup`). */
   group?: EntryGroupValue | undefined;
 };
 
@@ -73,13 +73,18 @@ export function quickSummary(
   q: QuickEntry, properties: readonly PropertyDef[], when: SummaryWhen, kept: readonly string[], changed = false,
 ): QuickSummary | null {
   const typed = q.spans.some((s) => s.counts) || kept.length > 0;
-  const v = withEntryGroupValue(q.values, when.group) ?? q.values; // [CMD-29] as the new task's command adds it
+  const v = withGroupShown(q.values, when.group); // [CMD-29] said as a typed value is
   if (!changed && !typed && v === q.values) return null;
   const parts: SummaryPart[] = [];
   parts.push(...builtinParts(v, when));
   parts.push(...propertyParts(v, properties, when));
   for (const k of kept) parts.push({ value: `“${k}” kept as text`, kind: 'kept' });
   return { title: changed || typed || q.title !== '' ? q.title : null, parts };
+}
+
+/** [UI-68] [CMD-29] The values the line says: what was typed, with the group's option where none of its property is typed (that shows instead). */
+function withGroupShown(values: QuickValues, gv: EntryGroupValue | undefined): QuickValues {
+  return !gv || values.props[gv.key] !== undefined ? values : { ...values, props: { ...values.props, [gv.key]: gv.option } };
 }
 
 /** [UI-68] The properties' parts, in Settings order: "Priority P1", "Estimate 1h". */
@@ -142,7 +147,7 @@ export interface QuickContext {
   timeFormat: TimeFormat;
   /** [CMD-60] What a typed repeat will do, for the summary line; none: the summary leaves it out. */
   repeatPreview?: RepeatPreviewer | undefined;
-  /** [CMD-29] The option the entry row's group gives its new task (core's `entryGroupValue`), for the summary line; a new one when the row moves. */
+  /** [CMD-29] The option the entry row's group gives its new task (core's `previewNewTaskGroup`), for the summary line; a new one when the row moves. */
   groupValue?: GroupValuer | undefined;
 }
 /** [CMD-29] Asks core for the option the entry row's group gives a new task where the row is now. */
