@@ -27,7 +27,6 @@ _Last updated: 2026-11-22, the hundred-and-thirteenth session._
 3a. **ADR 212** left from the third user test: B-177, B-178's second half, B-179, B-180; smaller B-161–B-164, B-172–B-174.
 4. **Phase 7** (ADR 207's *As built*): the owner's week on the native apps (Q125) and the hand checks in `docs/runbooks.md`; B-158 to watch; then B-156, B-152.
 - `format:check` needs `cargo`/`rustfmt` on the PATH wherever `verify:fast` runs: check the VPS.
-- **The scoped review of 2026-11-22** (R-516–R-518, up to b5a61d4): R-516 (debt: a yes/no field written again counts as a decision) first, then R-517 and R-518 (minor) together.
 - `caffeinate -dims` at a start. A budget missed under load is the runner's to retry (ADR 217); an UNMEASURED one is measured again on a quiet machine.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).

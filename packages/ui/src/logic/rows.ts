@@ -112,8 +112,8 @@ export function withEntryRow(
   shown.splice(at, 0, { kind: 'entry', key: '__entry', depth: entry.depth });
   return shown;
 }
-/** [VIEW-20] Whether a drawn row is a task of the "At a set time" section. */
-const isTimed = (r: ListRow | EntryRow | undefined): boolean => r?.kind === 'task' && r.timed === true;
+/** [VIEW-20] Whether a drawn row is a task of the "At a set time" section: drawn by its time, not its place. */
+export const isTimed = (r: ListRow | EntryRow | undefined): boolean => r?.kind === 'task' && r.timed === true;
 /**
  * [UI-29] ADR 183: the tasks of the rows in view, loaded or not: the store loads those without data and reloads only
  * these on a refresh, so a row in view whose data is cached must be named too.

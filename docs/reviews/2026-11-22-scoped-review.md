@@ -64,7 +64,7 @@ Read first:
 - **Guard:**
   - a `decisions.test.ts` case: `writtenChanges` of a flag equal to the stored one gives no change;
   - an operation test: `updateTasks` with `someday: true` on a task with its own Someday and a do date keeps the date.
-- **Status:** open
+- **Status:** done (a4f2468, review fixes 26ae295, 3f23536, 5f21a41): one check of a value held as its own, `decidingOf` in `decisions.ts`, for `writtenChanges`, `decidedDrop` and the row editor's `previewDecision`; a held Someday or do date still asked for, so one action naming both keeps both; tests on each path.
 
 #### R-517 The [CMD-20] toast decides "went to the Inbox" from the flag, not from the Inbox view, so an explicit `/inbox` with a tag or a date says "Added to Inbox" for a task the Inbox doesn't show; and it writes "no view" again beside `destinationText`
 - **Severity:** minor
@@ -82,7 +82,7 @@ Read first:
   - add an `inbox.test.ts` case: `/inbox #home` typed in a view that can't hold new tasks gives "Added to Anytime: …", and the plain case stays "Added to Inbox" with the Inbox unpinned.
 - **Spec or ADR:** [CMD-20] could say the toast names the Inbox only when the Inbox shows the task. That is one clause, matching point 6.
 - **Guard:** that test.
-- **Status:** open
+- **Status:** done (the commit naming R-517 and R-518): `wentTo` asks the Inbox view first, pinned or not, then the sidebar's views, through `destinationsOf`; the name through `destinationName`, beside `destinationText`; [CMD-20]'s clause and the `/inbox #home` case.
 
 #### R-518 "Is this row a task of the 'At a set time' section" is written twice in ui logic: Today's headings added `isTimed` beside drag's `timedRow`, which R-398 kept as the one row test
 - **Severity:** minor
@@ -94,4 +94,4 @@ Read first:
 - **Steps:** export it from `rows.ts`, drop `timedRow`, and run the existing tests (`rows.test.ts`, `drag.test.ts`) unchanged.
 - **Spec or ADR:** none.
 - **Guard:** a reviewer item. jscpd doesn't see a one-line predicate (R-398 said so too).
-- **Status:** open
+- **Status:** done (the commit naming R-517 and R-518): `isTimed` exported from `rows.ts`, used by `drag.ts` (two uses) and `apps/app/src/state/entry-place.ts`, a third copy the sweep found.

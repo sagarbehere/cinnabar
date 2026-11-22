@@ -256,6 +256,10 @@ describe('leaving the Inbox through fields', () => {
     await inTx(t.ctx, (tx) => setViewPinned(tx, t.ctx, { id: builtinViewId(t.ctx, 'inbox'), pinned: false })); // [VIEW-16]
     await run('task.new', { title: 'Typed', values: typed('call the plumber') }, { view: byTitle });
     expect(lastCreated().note).toBe('Added to Inbox: Mentions the bank can’t hold new tasks'); // left in the Inbox: it says so
+    // an explicit Inbox beside a tag keeps the flag, but the Inbox doesn't show it: the toast names where it shows
+    await run('task.new', { title: 'Typed', values: typed('call the plumber /inbox #home') }, { view: byTitle });
+    expect(await get(lastCreated().id)).toMatchObject({ inbox: true, tags: ['home'] });
+    expect(lastCreated().note).toBe('Added to Anytime: Mentions the bank can’t hold new tasks');
   });
 
   it('[CMD-60] [CMD-20] a new task’s note ends in the repeat it was made with: after its label, or after the words saying where it went', async () => {

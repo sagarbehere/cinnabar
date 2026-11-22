@@ -9,7 +9,7 @@ import {
   type Schema,
   type View,
 } from '@cinnabar/core';
-import { entryAnchorIn, rowKey, type ListRow, type Timers } from '@cinnabar/ui/logic';
+import { entryAnchorIn, isTimed, rowKey, type ListRow, type Timers } from '@cinnabar/ui/logic';
 import { computed, type ComputedRef, type ShallowRef } from 'vue';
 import type { JobRun, Runner } from '../runner';
 import type { Target } from '../target';
@@ -105,10 +105,7 @@ export function entryPlace(d: EntryDeps, group: () => string | undefined) {
   function afterTask(e: EntryRow, rows: readonly ListRow[], after: string) {
     const drawnAt = rowOf(after, e.group);
     const drawn = rows[drawnAt];
-    const own =
-      drawn?.kind === 'task' && drawn.timed
-        ? rows.findIndex((r) => r.kind === 'task' && r.id === after && !r.timed)
-        : -1;
+    const own = isTimed(drawn) ? rows.findIndex((r) => r.kind === 'task' && r.id === after && !r.timed) : -1;
     const i = own === -1 ? drawnAt : own;
     const row = rows[i];
     return row?.kind === 'task' ? at(rows[subtreeEnd(rows, i)]?.key ?? null, row.depth) : fallback(e, rows);

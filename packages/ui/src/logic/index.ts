@@ -62,6 +62,7 @@ export {
   groupOfKey,
   inTaskList,
   isHeading,
+  isTimed,
   rowKey,
   shownAncestors,
   taskOfKey,

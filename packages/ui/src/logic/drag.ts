@@ -1,7 +1,7 @@
 // Where a dragged task lands in the list ([UI-18], [TREE-06]). Pure: the list gives the gap under
 // the pointer and the depth the pointer asks for; this picks the target and placement.
 import { drawnTimedAll, type DropPlacement } from '@cinnabar/core';
-import { groupAbove, groupOfKey, headingAbove, isHeading, type ListRow } from './rows';
+import { groupAbove, groupOfKey, headingAbove, isHeading, isTimed, type ListRow } from './rows';
 
 /** [UI-18] Where the ghost sits from the pointer: right of it and above, so the pointer stays on the row under it. */
 export const GHOST_OFFSET = { x: 12, y: -20 };
@@ -80,9 +80,6 @@ function parentOf(list: Slot[], at: number): string | null {
   return null;
 }
 
-/** [VIEW-20] A row of the "At a set time" section: drawn by its time, not its place. */
-const timedRow = (r: ListRow | undefined): boolean => r?.kind === 'task' && r.timed === true;
-
 /**
  * [TREE-06] [VIEW-20] Whether a drop here may land between siblings: the view orders them by hand ('sorted' when not), and no
  * task of the "At a set time" section is dragged (`ids`, the tasks picked up), nor drawn under the pointer or on either side of the
@@ -93,7 +90,7 @@ function siblingsHere(
   o: { gap: number; hovered: number; byHand: boolean; ids: ReadonlySet<string> },
 ): ListDrop['siblings'] {
   if (!o.byHand) return 'sorted';
-  const near = [rows[o.hovered], rows[o.gap], rows[o.gap - 1]].some(timedRow);
+  const near = [rows[o.hovered], rows[o.gap], rows[o.gap - 1]].some(isTimed);
   if (near) return 'by time';
   const inSection = drawnTimedAll(rows); // R-398: core's one answer to "drawn in the section"
   return [...o.ids].some((id) => inSection.has(id)) ? 'by time' : true;
@@ -247,7 +244,7 @@ function afterSibling(
 ): ListDrop | null {
   for (let i = aboveAt; i >= 0; i--) {
     const s = list[i] as Slot;
-    if (timedRow(rows[s.index])) return null; // [VIEW-20] a sibling drawn by its time has no place to land after
+    if (isTimed(rows[s.index])) return null; // [VIEW-20] a sibling drawn by its time has no place to land after
     if (s.depth === line.depth)
       return s.id ? { targetId: s.id, placement: 'after', parentId: parentOf(list, i), line, siblings: true } : null;
     if (s.depth < line.depth) break;

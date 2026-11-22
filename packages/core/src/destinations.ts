@@ -52,9 +52,16 @@ export async function destinationsOf(
  * The date as of the clock's today.
  */
 export function destinationText(d: Destination, clock: Pick<Clock, 'today'>): string {
+  return d.kind === 'view' && d.doDate
+    ? `${d.view.name} · ${formatDayDate(d.doDate, clock.today())}`
+    : destinationName(d);
+}
+
+/** [UI-42] [CMD-20] A destination without its date: the view's name, "hidden by the quick filter" or "no view". */
+export function destinationName(d: Destination): string {
   if (d.kind === 'quick') return 'hidden by the quick filter';
   if (d.kind === 'none') return 'no view';
-  return d.doDate ? `${d.view.name} · ${formatDayDate(d.doDate, clock.today())}` : d.view.name;
+  return d.view.name;
 }
 
 /** [UI-42] The toast when a new task's countdown ends, from its `destinationText`: "Added to Upcoming · Tue 29 Sep". */

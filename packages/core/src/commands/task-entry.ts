@@ -1,7 +1,8 @@
 // The task commands that make a task, from the entry row, or edit one in its row and save it ([CMD-44]). `createDefaultRegistry` adds each group where the palette lists it.
 import type { QuickValues } from '../quick-entry';
 import { createTask, editTaskInRow, type CreateTask, type CreatedTask } from '../operations/tasks';
-import { destinationsOf } from '../destinations';
+import { destinationName, destinationsOf } from '../destinations';
+import { builtinViewId } from '../ids';
 import { getTask, type Schema } from '../query';
 import { sidebarOrder } from '../sidebar-order';
 import { loadSidebarGroups, loadViews } from '../views';
@@ -42,14 +43,18 @@ async function newTask(ctx: RunContext, label: string, input: CreateTask) {
 }
 
 /**
- * [CMD-20] Where a new task the open view couldn't hold went: the Inbox, unless it was created processed ([DATA-63]); then
- * the first other view, in sidebar order, that shows it ([UI-42]).
+ * [CMD-20] Where a new task the open view couldn't hold went: the Inbox when the Inbox shows it, pinned or not ([VIEW-16]);
+ * else the first other view, in sidebar order, that shows it ([UI-42]).
  */
 async function wentTo(ctx: RunContext, schema: Schema, id: string): Promise<string> {
-  if ((await getTask(ctx.core, schema, id))?.inbox === true) return 'Inbox';
-  const views = sidebarOrder(await loadViews(ctx.core), await loadSidebarGroups(ctx.core)).inOrder;
+  const saved = await loadViews(ctx.core);
+  const inboxId = builtinViewId(ctx.core, 'inbox');
+  const views = [
+    ...saved.filter((v) => v.id === inboxId),
+    ...sidebarOrder(saved, await loadSidebarGroups(ctx.core)).inOrder.filter((v) => v.id !== inboxId),
+  ];
   const went = (await destinationsOf(ctx.core, schema, [id], { views, from: ctx.view, narrowed: false })).get(id);
-  return went?.kind === 'view' ? went.view.name : 'no view';
+  return destinationName(went ?? { kind: 'none' });
 }
 
 /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. [VIEW-18] ADR 212 decision 5: `group`, the entry row's. */
