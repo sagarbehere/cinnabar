@@ -1,47 +1,58 @@
 # 219. The Mac app updates itself
 
-- Status: **proposed** (the owner asked whether Tauri's auto-updates are worth building before launch, 2026-11-22, in conversation)
+- Status: **proposed** (the owner asked whether Tauri's auto-updates are worth building before launch, 2026-11-22, in conversation). Revised the same day after an independent review against the `tauri-plugin-updater` 2.13.3 source, the Tauri CLI, the config generation and the signing set-up; each finding folded in below.
 - Date: 2026-11-22
 
 ## Context
 
-At launch the Mac app is a signed, notarized `.dmg` downloaded from the website (the owner, 2026-11-22). The iPhone and iPad app updates through the App Store, and the web app takes a new version on its next open ([UI-81]). Nothing updates the Mac app: a person keeps the version they downloaded until they think to download another. The website says nothing about it, since nothing is decided.
+At launch the Mac app is a signed, notarized `.dmg` downloaded from the website (the owner, 2026-11-22). The iPhone and iPad app updates through the App Store, and the web app takes a new version on its next open ([UI-81]). Nothing updates the Mac app: a person keeps the version they downloaded until they think to download another.
 
-Tauri's updater plugin (`tauri-plugin-updater`, with `tauri-plugin-process` for the restart) does this for an app distributed outside a store:
-- The app fetches a small JSON file from an address set at build time. It names the newest version, its notes, and, per platform, a download address and a signature.
-- The build makes an update bundle beside the `.dmg` (on macOS, the `.app` as a `.tar.gz`) and signs it with an updater key, a key pair separate from Apple's. The app carries the public key and refuses a bundle whose signature doesn't verify, so a download from anywhere else can't install. The bundle is also signed with the Developer ID and notarized, as the `.dmg` is.
-- The app downloads the bundle, replaces itself, and starts the new version when it restarts.
+Tauri's updater plugin does this for an app outside a store. The app fetches a JSON file (`latest.json`: version, notes, date, and per platform a download address and a signature) from an address in its config; the release build makes an update bundle (on macOS the `.app` as a `.tar.gz`) and signs it with an updater key, a key pair separate from Apple's; the app carries the public key and refuses a bundle whose signature doesn't verify; installing swaps the `.app` on disk.
+
+What the review found the plan must also face:
+- **The repository is private today**, so its releases can't be read by an installed app; the website rules say it goes public before the launch.
+- **There is no signed, notarized release build yet**: the Mac app is built `--debug` and signed locally (ADR 154); the notarized `.dmg` was left until development pauses.
+- **Every build is version 0.1.0**, written by hand in `scripts/lib/tauri-config.ts` and `Cargo.toml`.
+- **The generated Tauri configs are committed** and checked against their source (`gen:check`), so a value from the environment can't be written into them; and the CLI refuses a build with an updater public key but no private key, and the plugin refuses to start without a public key.
+- **`latest.json` isn't signed**: only the bundle is. Without more, a release with a high version number and an old, genuinely signed bundle would downgrade every copy.
+- **An app run from the `.dmg` itself, or from Downloads while still quarantined (translocated), can't replace itself**; one in an `/Applications` the user can't write asks for an administrator's password.
+- **An update reaches every copy within hours.** ADR 209 F6 names the risk this makes real: a release whose Tauri or WebKit upgrade moved where the webview keeps its data would make every Mac forget its recovery phrase and start a new account.
+- **The Keychain is fine across updates**: a Developer ID–signed app's Keychain item is tied to its bundle id and team, so updates and renewed certificates read it without a prompt. The exception: the owner's Mac, whose item was made by the locally signed builds, prompts once at the first Developer ID build.
 
 ## Decision
 
-1. **The Mac app checks for a new version** when it starts and every 6 hours while it runs, through the updater plugin, and only when the build was given an update address (decision 5); a build without one (a developer's) never checks.
-2. **It downloads in the background and asks before restarting.** Once the new version is downloaded and verified, the app shows the notice the web app shows for its updates ([UI-81]): "A new version is ready" with *Restart to update*, and *Hide the update notice*. It never restarts by itself: a restart in the middle of typing loses nothing ([UI-90]), but it still surprises. A check that fails (offline, the address down) says nothing and tries again at the next check; a bundle that fails its signature is discarded and logged.
-3. **Settings → General** shows the app's version and *Check for updates*, which checks at once and says "Up to date" or offers the restart. The palette has *Check for updates* too.
-4. **Releases live on the public repository's GitHub Releases**: each release holds the `.dmg` (for a first install, which the website links to), the update bundle and its signature, and `latest.json`, which the app reads from the repository's "latest release" address. No server of ours, and the website's download link can point at the same latest release.
-5. **Nothing in the code names the owner's addresses or keys** (Cinnabar is open source, for anyone to run): the update address and the updater's public key come from the build's environment (`CINNABAR_UPDATE_URL`, `CINNABAR_UPDATER_PUBKEY`), as the Apple signing identity does (ADR 154), and the private key signs only on the release machine (`TAURI_SIGNING_PRIVATE_KEY`). Someone building their own copy points it at their own releases and key, or leaves it out.
-6. **One release command**, `npm run release:mac`: builds the app with the update address and key, signs and notarizes the `.dmg` and the bundle, signs the bundle with the updater key, writes `latest.json`, and creates the GitHub release with all four (through `gh`). It refuses a version that isn't newer than the latest release, and a tree that isn't committed and pushed. The steps and where the keys live go in `docs/runbooks.md`.
-7. **The updater's private key is kept like the Developer ID certificate**: in the login keychain and the owner's password manager. If it is lost, installed apps can't update and need one manual download of a build carrying a new public key; the runbook says so.
-8. **Later platforms** (Windows, Linux) use the same plugin and the same `latest.json`, one entry per platform. iOS never does (the App Store).
+1. **Preconditions.** The repository is public before the first Mac release. The update address built into the app is on the project's own domain and redirects to where the files live, so the host can change without stranding installed copies.
+2. **First, a release build**: signed with the Developer ID, the `.app` notarized and stapled by `tauri build` (the existing App Store Connect API key), the `.dmg` notarized and stapled on its own (`notarytool`, `stapler`, checked with `spctl`), and tried on a clean Mac account. ADR 154 is amended: local signing for development builds only.
+3. **One version.** The version lives in `packages/core/src/app-info.ts` beside the name; the configs, Cargo and Settings read it; a release is a committed "release x.y.z" commit. iOS's marketing version moves with it.
+4. **The updater only in a release build.** A tested `macReleaseConfig(env)` in `scripts/lib/tauri-config.ts` (as `iosReleaseConfig` is) adds `bundle.createUpdaterArtifacts`, `plugins.updater` (`pubkey` from `CINNABAR_UPDATER_PUBKEY`, `endpoints` from `CINNABAR_UPDATE_URL`, `requireSignedVersion: true`) and the version, passed to the release build alone through `tauri build --config`, never written by `npm run gen`. The app registers the plugin only when its config has an updater section, so a development build or anyone's own build never checks, and its Settings say "This copy doesn't update itself". Nothing in the code names the owner's addresses or keys.
+5. **Signed versions, no downgrades.** `requireSignedVersion` from the first release (the bundle's signature carries its version); `allowDowngrades` never set. A bad release is fixed only by releasing a higher version. The notes are shown as plain text.
+6. **In the app, from Rust.** The check, the download and the install run in the shell, behind three app commands (check, the held update's state, install and restart); the page gets no updater or process permission, as with the export's Save dialog. `AppHandle::restart()` restarts.
+7. **When it checks and installs.** At launch, every 6 hours, and when the Mac wakes or the window takes the focus if a check is due. A newer version found is downloaded and verified at once, and held. It is installed when the person chooses *Restart to update*, or when the app quits normally (so the next launch is the new version, as on the web), unless installing would need an administrator's password, which only *Restart to update* asks for.
+8. **What the person sees.** The notice the web app shows ([UI-81], its "never in a native app" changed): "A new version is ready", *Restart to update*, *What's new* (the release's page), *Hide the update notice*. Settings → General: the version, *Check for updates* ("Up to date", "Downloading…", or the restart offer), *What's new*. States: up to date, downloading, ready, failed with its reason (offline or the address down: quiet, tried again at the next check), and "Move Cinnabar to Applications to get updates" when the app runs from the disk image or a translocated copy (told by its path).
+9. **One release command**, `npm run release:mac`: refuses as the deploys do (`main`, committed, pushed, a passed full run or `--without-full-run "<reason>"`: the refusals shared with `deploy-web.ts` and `testflight.ts`, not written again), and a version not newer than the latest release; builds with `macReleaseConfig`; notarizes and staples the `.dmg`; signs the bundle with the updater key; writes `latest.json` (the signature inline); creates the GitHub release as a draft, uploads the `.dmg` and the bundle, and publishes, so "latest" never points at missing files. The repository and the address come from the environment or `gh`.
+10. **A release gate for the data.** Before a release goes out, the hand check in `docs/runbooks.md` passes and is recorded: install the previous release, add tasks with sync off, update to the candidate, and find the same account and tasks with no Keychain prompt. The release command refuses a version without that record. The sync impact below depends on it.
+11. **The keys.** The updater's private key is a password-protected file; the key and its password are kept as two items in the login keychain and the owner's password manager. If the key is lost, installed copies can't update and need one manual download. To change keys, a release signed with the old key carries the new public key, and every copy moves over with no download.
+12. **Architectures**: open (below). `latest.json` names each platform it serves; an unnamed one never updates.
 
 ## Where this lives
 
-The Tauri shell (`apps/app/src-tauri`: the plugins, the capability, the build's environment), the app's update notice (the owner of [UI-81]'s notice, extended to a native update), Settings → General ([UI-22]), a command in `packages/core/src/commands` for *Check for updates*, `scripts/` (the release command, its rules in a tested module), `docs/runbooks.md` (the release and the keys), the website's Quick start and FAQ (how the Mac app updates). Spec: [UI-81] gains the Mac app's update; a new rule for the check and Settings' version line.
+The Tauri shell (`apps/app/src-tauri`: the plugin behind the config check, the three commands, install at quit), `scripts/lib/tauri-config.ts` (`macReleaseConfig`, tested), `packages/core/src/app-info.ts` (the version), the app's update notice and Settings → General ([UI-81], [UI-22]), a *Check for updates* command in `packages/core/src/commands`, `scripts/` (the release command, its rules in a tested module beside the shared deploy refusals), `docs/runbooks.md` (the release, the gate, the keys), ADR 154's amendment, and the website (how the Mac app updates).
 
 ## Sync impact
 
-None: an update replaces the app, not the data. The new version opens the same database; a version that changes the stored data already goes through the start's migration path.
+None, provided the webview's storage stays where it was: an update replaces the app, not its data, and the new version opens the same database through the start's usual path. Decision 10 checks that for every release.
 
 ## Consequences
 
-- A Mac user gets new versions without visiting the website; a fix reaches them within hours of a release.
-- Each release needs the release command run on the Mac with both keys at hand; a release can no longer be "rebuild and send the file".
-- About 2–3 units: the plugin, the check and notice, Settings and the command; then the release command and the runbook.
+- A Mac user gets new versions without visiting the website, within hours of a release.
+- Each release needs the release command on the Mac with the Developer ID, the API key and the updater key at hand, and the data check of decision 10.
+- About 5–6 units and two hand checks: the release build; the version and the config; the updater in the shell; the notice, Settings and the command; the release command; the runbook. A real update from one release to the next can only be tried with two releases.
 
 ## Open for the owner
 
-- How often to check (decision 1: every 6 hours), and whether to download at once or only when asked.
-- GitHub Releases (decision 4) or the website's own host for `latest.json` and the files.
+- **Architectures**: Apple Silicon only, or a universal build (Apple Silicon and Intel, about twice the size).
+- **The update address**: on the website's domain (a redirect to the GitHub release), or a host of its own.
 
 ## Revisit if
 
-The Mac app moves to the Mac App Store, or the repository stops being public (the releases' address would need another host).
+The Mac app moves to the Mac App Store, or the repository stays private (the files would need another host).
