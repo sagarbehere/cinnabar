@@ -33,6 +33,7 @@ What the review found the plan must also face:
 10. **A release gate for the data.** Before a release goes out, the hand check in `docs/runbooks.md` passes and is recorded: install the previous release, add tasks with sync off, update to the candidate, and find the same account and tasks with no Keychain prompt. The release command refuses a version without that record. The sync impact below depends on it.
 11. **The keys.** The updater's private key is a password-protected file; the key and its password are kept as two items in the login keychain and the owner's password manager. If the key is lost, installed copies can't update and need one manual download. To change keys, a release signed with the old key carries the new public key, and every copy moves over with no download.
 12. **Architectures**: open (below). `latest.json` names each platform it serves; an unnamed one never updates.
+13. **Later platforms, one format each** (the owner, 2026-11-22: keep the release burden minimal). Windows and Linux use the same plugin, key and `latest.json`, one entry per platform. Each ships a single format that updates itself: on Linux, an AppImage only (an AppImage needs FUSE, which a few minimal distributions lack: the download page says how to add it); on Windows, one installer (NSIS), not both NSIS and MSI. `.deb` and `.rpm` packages are not released: the repository's README says how to build them from source (`tauri build --bundles deb,rpm`), and that such a build doesn't update itself. iOS never uses the updater (the App Store).
 
 ## Where this lives
 
