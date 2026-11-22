@@ -1161,3 +1161,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** the built-in views keep their seeded order (*Move view up* and *down* refused or disabled on them); or they form a section of their own and move within it, as a group's views do.
 - **Picked:** a section of their own: `moveView` moves a built-in view among the built-in views, never out of them ([DATA-66]).
 - **Why:** the sidebar, ⌘1–9 and Settings → Views draw the built-in views as one block, and a person who uses Today more than the Inbox wants it first; it costs nothing beyond the one rule every section already follows, and a disabled *Move view up* on Today would read as a bug. Built-in views still never go into a group (ADR 218's *Revisit if*).
+
+## D177 — `next 0d` once a span of N days covers N days (ADR 220, 2026-11-22)
+
+- **Question:** the owner chose that `next Nd` covers N days, today included (ADR 220). Today `next 0d` and `past 0d` are allowed and mean today alone; under the new counting they cover no day. What happens to them, typed and stored?
+- **Options:** keep 0 meaning today (two ways to write one span, and a rule that counts N days except at 0); read 0 as an empty span (a saved view shows nothing, without a word); refuse 0 when typed or saved, and read a stored 0 as needing repair, as any stored filter this version refuses.
+- **Picked:** refused when typed or saved ("A span needs at least 1 day: `next 1d` is today."), as `next 0h` already is; a stored 0 reads as needing repair with that reason.
+- **Why:** one counting with no exception, the same as the hour spans; a view saved with `next 0d` says what is wrong and how to fix it instead of quietly showing nothing. `next 0d` is rare (none in the built-in views or the fixtures).
