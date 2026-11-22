@@ -15,6 +15,7 @@ export const WAKE_STEPS = [
   'refused',
   'woken',
   'heard',
+  'sync',
   'synced',
   'unsynced',
   'local',
@@ -42,19 +43,40 @@ export const WAKE_LOG_LIMIT = 50;
 /** [UI-108] How long a wake waits for sync before it plans with what it has, within iOS's 30 seconds. */
 export const WAKE_SYNC_BUDGET_MS = 20_000;
 
+/**
+ * [UI-113] ADR 208's second amendment: iOS gives a wake at most about this long. A wait that finds more time gone by the
+ * clock was frozen with the app after iOS ended the wake: it writes nothing in the wake's name.
+ */
+export const WAKE_MAX_MS = 30_000;
+
 const STEPS: Record<WakeStep, (detail: string) => string> = {
   asked: () => 'Asked iOS for a background wake',
   refused: (d) => `iOS refused a background wake: ${d}`,
   woken: () => `iOS woke ${APP_DISPLAY_NAME} in the background`,
   heard: () => 'The app took the wake',
+  sync: (d) => syncLine(d),
   synced: (d) => `Up to date with the relay after ${d}\u00a0s`, // a number and its unit never apart
   unsynced: (d) => `Not up to date after ${WAKE_SYNC_BUDGET_MS / 1000}\u00a0s${d ? `: ${d}` : ''}`,
   local: () => 'Not syncing, so nothing to wait for',
   planned: () => 'Reminders planned',
   done: () => 'Told iOS the wake is done',
-  expired: () => 'iOS ended the wake before it was done',
+  expired: (d) =>
+    d ? `iOS ended the wake after ${d}\u00a0s, before it was done` : 'iOS ended the wake before it was done',
   failed: (d) => `The wake failed: ${d}`,
 };
+
+/** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */
+const SYNC_SEPARATOR = '\t';
+
+/** [UI-113] ADR 208's second amendment: a change of sync's status during a wake, kept as its words and its time. */
+export const syncStepDetail = (words: string, ms: number): string => `${syncSeconds(ms)}${SYNC_SEPARATOR}${words}`;
+
+/** "Sync: still syncing, at 2.1 s"; a detail without its seconds (another writer's) reads as its words alone. */
+function syncLine(detail: string): string {
+  const at = detail.indexOf(SYNC_SEPARATOR);
+  if (at === -1) return `Sync: ${detail}`;
+  return `Sync: ${detail.slice(at + 1)}, at ${detail.slice(0, at)}\u00a0s`;
+}
 
 const isStep = (v: unknown): v is WakeStep => typeof v === 'string' && Object.hasOwn(STEPS, v);
 

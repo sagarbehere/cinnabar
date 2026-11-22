@@ -7,11 +7,11 @@ import type { Host } from './host';
 
 /** What the page asks of the shell about wakes. */
 export interface WakeShell {
-  /** Asks iOS for a wake, no earlier than an hour ahead; the shell logs iOS's answer. */
+  /** Asks iOS for a wake, 15 minutes ahead at the earliest, unless one is pending; the shell logs iOS's answer. */
   ask: () => Promise<void>;
   /** Whether a wake waits for the page, which takes it now (true once per wake). */
   take: () => Promise<boolean>;
-  /** Tells iOS the wake is over, and asks for the next. */
+  /** Tells iOS the wake is over (the next was asked for as it began). */
   done: (success: boolean) => Promise<void>;
   log: (step: WakeStep, detail?: string) => Promise<void>;
   /** The log's text, as the shell keeps it (core's `readWakeLog` reads it). */
@@ -20,6 +20,8 @@ export interface WakeShell {
   upMs: () => number;
   /** Calls `listener` when iOS wakes the app while the page runs. */
   onWake: (listener: () => void) => Promise<void>;
+  /** ADR 208's second amendment: calls `listener` when iOS has ended a wake before the page said it was done. */
+  onEnded: (listener: () => void) => Promise<void>;
 }
 
 const tauriWakes = (): WakeShell => ({
@@ -30,6 +32,7 @@ const tauriWakes = (): WakeShell => ({
   read: () => invoke<string>('read_wake_log'),
   upMs: () => performance.now(),
   onWake: async (listener) => void (await listen('background-wake', listener)),
+  onEnded: async (listener) => void (await listen('background-wake-ended', listener)),
 });
 
 /** This device's wakes: the shell's, where the host offers them (R-443); none elsewhere. */

@@ -5,6 +5,8 @@ import {
   connectionFor,
   readWakeLog,
   syncAtBudget,
+  syncStepDetail,
+  WAKE_MAX_MS,
   WAKE_SYNC_BUDGET_MS,
   WAKE_WORDS,
   syncSeconds,
@@ -37,45 +39,57 @@ export interface WakesDeps {
   timeOf: (at: number) => string;
 }
 
-type SyncWait = { step: 'synced'; ms: number } | { step: 'unsynced'; doing: string } | { step: 'local' };
+/** `over`: iOS ended the wake, or the wait resumed after it must have (ADR 208's second amendment): nothing more is written. */
+type SyncWait =
+  { step: 'synced'; ms: number } | { step: 'unsynced'; doing: string } | { step: 'local' } | { step: 'over' };
 
 /**
- * Resolves once sync is up to date after `since` (a round completed since the wake began), or the budget ran out;
- * at once when this device doesn't sync or is paused.
+ * Resolves once sync is up to date after `since` (a round completed since the wake began), or the budget ran out, or
+ * the wake is over (`over`: iOS's expiry, or the clock past `WAKE_MAX_MS` when a frozen wait runs on); at once when this
+ * device doesn't sync or is paused. [UI-113] Each change of sync's words meanwhile is logged with its time (`progress`).
  */
 function waitForSync(
   d: Pick<WakesDeps, 'sync' | 'watchSyncStatus' | 'now' | 'timers'>,
   since: number,
+  o: { progress: (words: string, ms: number) => void; onOver: (over: () => void) => void },
 ): Promise<SyncWait> {
   if (connectionFor(d.sync()) === null) return Promise.resolve({ step: 'local' });
   return new Promise((resolve) => {
     let stop: (() => void) | null = null;
     let ended = false;
     let last: SyncStatus | null = null;
+    let said: string | null = null;
     const end = (wait: SyncWait) => {
       if (ended) return;
       ended = true;
       d.timers.clear(timer);
       stop?.();
-      resolve(wait);
+      resolve(d.now() - since > WAKE_MAX_MS ? { step: 'over' } : wait); // by the clock: a timer frozen with the app proves nothing
     };
     const timer = d.timers.set(() => end({ step: 'unsynced', doing: syncAtBudget(last) }), WAKE_SYNC_BUDGET_MS);
+    o.onOver(() => end({ step: 'over' }));
     stop = d.watchSyncStatus((status) => {
       last = status;
-      if (status.state === 'synced' && status.upToDateSince >= since) end({ step: 'synced', ms: d.now() - since });
+      if (status.state === 'synced' && status.upToDateSince >= since)
+        return end({ step: 'synced', ms: d.now() - since });
+      const words = syncAtBudget(status);
+      if (words !== said && !ended) o.progress(words, d.now() - since);
+      said = words;
     });
     if (ended) stop(); // the status was already up to date when watched
   });
 }
 
 /** [UI-113] The wait's line: the seconds sync took, what it was doing when the budget ran out, or that nothing syncs. */
-function logWait(shell: WakeShell, wait: SyncWait): Promise<void> {
+function logWait(shell: WakeShell, wait: Exclude<SyncWait, { step: 'over' }>): Promise<void> {
   if (wait.step === 'synced') return shell.log('synced', syncSeconds(wait.ms));
   return wait.step === 'unsynced' ? shell.log('unsynced', wait.doing) : shell.log('local');
 }
 
 export function createWakes(d: WakesDeps) {
   const { shell } = d;
+  /** The wait under way ends when iOS ends the wake (the shell's `background-wake-ended`). */
+  let over: (() => void) | null = null;
 
   /** A wake, if one waits for the page: each step logged; any failure logged and iOS told, never thrown (no one is there to see it). */
   async function handle(): Promise<void> {
@@ -84,7 +98,14 @@ export function createWakes(d: WakesDeps) {
     try {
       // The page's age: beside the shell's `woken`, it shows whether iOS had to start the app for this wake.
       await shell.log('heard', syncSeconds(shell.upMs()));
-      const wait = await waitForSync(d, since);
+      const wait = await waitForSync(d, since, {
+        // [UI-113] written as it happens, so what sync did before iOS ended the wake is in the log
+        progress: (words, ms) =>
+          void shell.log('sync', syncStepDetail(words, ms)).catch((e: unknown) => logRaw('the wake log', e)),
+        onOver: (end) => (over = end),
+      });
+      over = null;
+      if (wait.step === 'over') return; // iOS ended it (its line is the shell's): nothing in its name now; the next start plans
       await logWait(shell, wait);
       await d.enqueueOrThrow(d.plan, 'Plan reminders as iOS woke the app');
       await shell.log('planned');
@@ -103,6 +124,7 @@ export function createWakes(d: WakesDeps) {
     start: (): void => {
       if (!shell) return;
       shell.onWake(run).then(run, (e: unknown) => logRaw('listening for background wakes', e));
+      shell.onEnded(() => over?.()).catch((e: unknown) => logRaw('listening for background wakes', e));
     },
     /** The page goes to the background: a wake asked for (the shell logs iOS's answer). */
     hidden: (): void => {

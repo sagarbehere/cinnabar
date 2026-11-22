@@ -269,6 +269,8 @@ export {
   syncAtBudget,
   syncSeconds,
   WAKE_SYNC_BUDGET_MS,
+  WAKE_MAX_MS,
+  syncStepDetail,
   WAKE_WORDS,
   wakeLines,
   type WakeEntry,

@@ -14,6 +14,7 @@ function setUp(o: { taken?: boolean; relay?: string | null; paused?: boolean; pl
   const done: boolean[] = [];
   let pending = o.taken ?? true;
   let wake: (() => void) | null = null;
+  let ended: (() => void) | null = null;
   let kept = '';
   const shell: WakeShell = {
     ask: async () => void logged.push('ask'),
@@ -27,6 +28,7 @@ function setUp(o: { taken?: boolean; relay?: string | null; paused?: boolean; pl
     read: async () => kept,
     upMs: () => 4210,
     onWake: async (listener) => void (wake = listener),
+    onEnded: async (listener) => void (ended = listener),
   };
   const listeners: ((s: SyncStatus) => void)[] = [];
   let timer: (() => void) | null = null;
@@ -66,6 +68,7 @@ function setUp(o: { taken?: boolean; relay?: string | null; paused?: boolean; pl
     advance: (ms: number) => void (clock += ms),
     status: (s: SyncStatus) => listeners.forEach((l) => l(s)),
     expireBudget: () => timer?.(),
+    iosEnds: () => ended?.(),
     wakeAgain: () => {
       pending = true;
       wake?.();
@@ -84,7 +87,13 @@ describe('a background wake (ADR 208)', () => {
     t.status({ state: 'synced', upToDateSince: 4000 });
     await t.settle();
     expect([t.logged, t.plans, t.done, t.listeners.length]).toEqual([
-      ['heard 4.2', 'synced 3.1', 'planned'],
+      [
+        'heard 4.2',
+        'sync 0.0\tstill syncing',
+        'sync 0.0\tconnected, but no exchange since the wake',
+        'synced 3.1',
+        'planned',
+      ], // [UI-113] ADR 208's second amendment: sync's steps with their times
       ['planned'],
       [true],
       0,
@@ -98,7 +107,7 @@ describe('a background wake (ADR 208)', () => {
     t.expireBudget();
     await t.settle();
     expect([t.logged, t.plans, t.done, t.listeners.length]).toEqual([
-      ['heard 4.2', 'unsynced still syncing', 'planned'],
+      ['heard 4.2', 'sync 0.0\tstill syncing', 'unsynced still syncing', 'planned'],
       ['planned'],
       [true],
       0,
@@ -112,7 +121,39 @@ describe('a background wake (ADR 208)', () => {
     t.status({ state: 'lost', since: 900 });
     t.expireBudget();
     await t.settle();
-    expect(t.logged).toEqual(['heard 4.2', 'unsynced the connection was lost', 'planned']);
+    expect(t.logged).toEqual([
+      'heard 4.2',
+      'sync 0.0\tstill syncing',
+      'sync 0.0\tthe connection was lost',
+      'unsynced the connection was lost',
+      'planned',
+    ]);
+  });
+
+  it('[UI-113] ADR 208’s second amendment: when iOS ends the wake first, the page writes nothing more in its name and plans nothing', async () => {
+    const t = setUp();
+    t.wakes.start();
+    await t.settle();
+    t.advance(1200);
+    t.status({ state: 'lost', since: 2000 });
+    t.iosEnds(); // the shell logged its own line, with the seconds iOS gave
+    t.expireBudget(); // a timer that would have fired: already cleared
+    await t.settle();
+    expect([t.logged, t.plans, t.done]).toEqual([
+      ['heard 4.2', 'sync 0.0\tstill syncing', 'sync 1.2\tthe connection was lost'],
+      [],
+      [],
+    ]);
+  });
+
+  it('[UI-113] a wait frozen with the app runs on later, by the clock past iOS’s most: no late "Not up to date" line, no plan', async () => {
+    const t = setUp();
+    t.wakes.start();
+    await t.settle();
+    t.advance(70 * 60_000); // iOS suspended the app; it runs again 70 minutes on, before the expiry's event reaches the page
+    t.expireBudget();
+    await t.settle();
+    expect([t.logged, t.plans, t.done]).toEqual([['heard 4.2', 'sync 0.0\tstill syncing'], [], []]);
   });
 
   it('[UI-108] a device that doesn’t sync, or is paused, waits for nothing', async () => {

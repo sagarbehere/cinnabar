@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
-import { readWakeLog, syncAtBudget, syncSeconds, WAKE_LOG_LIMIT, wakeLines, type WakeEntry } from './wake-log';
+import {
+  readWakeLog,
+  syncAtBudget,
+  syncSeconds,
+  syncStepDetail,
+  WAKE_LOG_LIMIT,
+  wakeLines,
+  type WakeEntry,
+} from './wake-log';
 
 /** An entry as the shell writes it (`background.rs`'s `append`): one JSON line. */
 const shellLine = (entry: WakeEntry): string => JSON.stringify(entry);
@@ -46,6 +54,20 @@ describe('the wake log (ADR 208’s amendment)', () => {
       't4 · Up to date with the relay after 3.1\u00a0s',
       't5 · Not up to date after 20\u00a0s',
       't6 · iOS ended the wake before it was done',
+    ]);
+  });
+
+  it('[UI-113] ADR 208’s second amendment: how long iOS gave a wake it ended, and sync’s steps with their times; lines kept from before read as they did', () => {
+    expect([
+      wakeLine({ at: 1, step: 'expired', detail: '12.0' }, timeOf),
+      wakeLine({ at: 2, step: 'sync', detail: syncStepDetail('still syncing', 2140) }, timeOf),
+      wakeLine({ at: 3, step: 'sync', detail: 'the connection was lost' }, timeOf), // without its seconds
+      wakeLine({ at: 4, step: 'expired' }, timeOf),
+    ]).toEqual([
+      't1 · iOS ended the wake after 12.0\u00a0s, before it was done',
+      't2 · Sync: still syncing, at 2.1\u00a0s',
+      't3 · Sync: the connection was lost',
+      't4 · iOS ended the wake before it was done',
     ]);
   });
 
