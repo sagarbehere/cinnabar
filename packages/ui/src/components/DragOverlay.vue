@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // What floats while a task is dragged ([UI-18], [UI-19]): the ghost under the pointer, the
-// "Drop to apply" callout beside a sidebar view, and the hint pill at the bottom.
+// "Drop to apply" callout beside a sidebar view, and the hint pill at the bottom. [UI-115] A view's or a sidebar group's
+// drag in the sidebar: its ghost `bare` (no task's circle) and its hint.
 import type { Chip as ChipData } from '../logic/format';
 import Chip from './Chip.vue';
 
 defineProps<{
-  ghost: { title: string; chips: readonly ChipData[]; count: number; x: number; y: number };
+  ghost: { title: string; chips: readonly ChipData[]; count: number; x: number; y: number; bare?: boolean };
   callout?: { text: string; x: number; y: number } | null | undefined;
   /** Hint pill parts, separated by dots; `strong` is emphasised, `joined` follows the previous part without a dot. */
   hint: { text: string; strong?: boolean; joined?: boolean }[];
@@ -15,7 +16,7 @@ defineProps<{
 <template>
   <div class="overlay" aria-hidden="true">
     <div class="ghost" :style="{ transform: `translate(${ghost.x}px, ${ghost.y}px)` }">
-      <span class="circle" />
+      <span v-if="!ghost.bare" class="circle" />
       <span class="title">{{ ghost.title }}</span>
       <span v-if="ghost.count > 1" class="more">+{{ ghost.count - 1 }}</span>
       <span class="chips"><Chip v-for="(c, i) in ghost.chips" :key="i" :chip="c" /></span>

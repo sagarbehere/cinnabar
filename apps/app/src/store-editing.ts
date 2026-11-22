@@ -4,6 +4,7 @@ import { SAME_SPOT_PX, listCursor, windowTimers } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { controlRunner } from './controls';
 import { dragView as drawDrag, type DragDeps } from './drag';
+import { sidebarDragControls } from './sidebar-drag';
 import type { AppState } from './state/app-state';
 import { createChrome } from './state/chrome';
 import { createEditor } from './state/editor';
@@ -190,6 +191,8 @@ export function dragSection(o: AppOptions, b: Below) {
     unfoldGroup: b.sel.folding.unfoldGroup,
   };
   const dragView = computed(() => drawDrag(drag));
+  const sidebar = sidebarDragControls({ state, keyOf, keyGlyphs: o.keyGlyphs, run: b.cmd.run }); // [UI-115]
+  const sidebarDragView = computed(sidebar.sidebarDragView);
   const runControl = controlsFor(state, {
     run: b.cmd.run,
     justShifted: loading.justShifted,
@@ -198,7 +201,7 @@ export function dragSection(o: AppOptions, b: Below) {
     trashSelect: b.list.screens.trashActions.select,
     now: b.cmd.now,
   });
-  return { drag, dragView, runControl };
+  return { drag, dragView, sidebar, sidebarDragView, runControl };
 }
 
 export type DragSection = ReturnType<typeof dragSection>;

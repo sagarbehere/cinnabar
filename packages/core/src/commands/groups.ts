@@ -11,6 +11,7 @@ import {
 import { plural } from '../plural';
 import { loadSidebarGroups, loadStoredViews } from '../views';
 import { groupViews, movePlace, SAVED_VIEWS, viewGroupOf, type Arranged } from '../sidebar-order';
+import { sidebarDrop } from '../sidebar-drop';
 import type { CommandContext } from './registry';
 import { ui, viewCommand, type Add } from './kit';
 import { undoable } from './undoable';
@@ -19,7 +20,12 @@ export function addGroupCommands(add: Add): void {
   addGroupEditCommands(add);
   addGroupMoveCommands(add);
   addViewPlaceCommands(add);
+  addSidebarDropCommands(add);
 }
+
+/** [CMD-62] "Moved “Garden” to Home": a view's step when it changes section (null: Saved views). */
+const movedToText = (view: string, group: string | null, groups: readonly { id: string; name: string }[]): string =>
+  `Moved “${view}” to ${group === null ? SAVED_VIEWS : groups.find((g) => g.id === group)?.name}`; // none: the move refuses it
 
 /** [CMD-62] "Deleted sidebar group “Areas” · 3 views moved to Saved views": the step's name, with the views it held. */
 const deletedGroupText = (name: string, views: number): string =>
@@ -116,11 +122,49 @@ function addViewPlaceCommands(add: Add): void {
         const { group } = args;
         const groups = await loadSidebarGroups(ctx.core);
         if (viewGroupOf(ctx.view, groups) === group) return; // the one ticked: nothing to write, no step (as Group by…'s)
-        const named = groups.find((g) => g.id === group)?.name; // none: the move refuses it
-        await undoable(ctx, `Moved “${ctx.view.name}” to ${group === null ? SAVED_VIEWS : named}`, (tx) =>
+        await undoable(ctx, movedToText(ctx.view.name, group, groups), (tx) =>
           moveViewToGroup(tx, ctx.core, { id: ctx.view.id, group }),
         );
       },
     }),
   );
+}
+
+/**
+ * [UI-115] A view, or a group, dropped in the sidebar: the place `sidebarDrop` decides from the sidebar as the target loaded
+ * it, run as [CMD-62]'s moves are and named as they are; a drop that takes nothing or changes nothing records no step.
+ */
+function addSidebarDropCommands(add: Add): void {
+  add(
+    viewCommand({
+      id: 'view.dropInSidebar',
+      title: 'Drop view in the sidebar',
+      palette: false, // [CMD-31] dragging: no input the palette can give
+      run: async (ctx, { spot }) => {
+        const move = ctx.arrangement ? sidebarDrop(ctx.arrangement, { view: ctx.view.id }, spot) : null;
+        if (move?.kind === 'view')
+          await undoable(ctx, `Moved “${ctx.view.name}” ${move.dir}`, (tx) =>
+            moveView(tx, ctx.core, { id: ctx.view.id, position: move.position }),
+          );
+        else if (move?.kind === 'viewTo')
+          await undoable(ctx, movedToText(ctx.view.name, move.group, ctx.arrangement?.groups ?? []), (tx) =>
+            moveViewToGroup(tx, ctx.core, { id: ctx.view.id, group: move.group, position: move.position }),
+          );
+      },
+    }),
+  );
+  add({
+    id: 'group.dropInSidebar',
+    title: 'Drop sidebar group in the sidebar',
+    palette: false,
+    when: (ctx) => ctx.group !== undefined,
+    run: async (ctx, { spot }) => {
+      const group = ctx.group as NonNullable<CommandContext['group']>; // `when` holds
+      const move = ctx.arrangement ? sidebarDrop(ctx.arrangement, { group: group.id }, spot) : null;
+      if (move?.kind !== 'group') return; // a group's drop moves a group, or nothing
+      await undoable(ctx, `Moved sidebar group “${group.name}” ${move.dir}`, (tx) =>
+        moveSidebarGroup(tx, ctx.core, { id: group.id, position: move.position }),
+      );
+    },
+  });
 }

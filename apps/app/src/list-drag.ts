@@ -1,7 +1,16 @@
 // [UI-18] [UI-19] A drag of tasks as the pointer moves it, once a row's press has become one: over a sidebar view (its
 // link's box) or over the list (its gap and row), the list scrolled at its edges meanwhile (ADR 191), then dropped or
-// cancelled. What a drag moves and where it drops are the store's (`drag.ts`); its pointer's, `drag-pointer.ts`.
-import { CALLOUT_OFFSET, inTaskList, useDragPointer, type Box } from '@cinnabar/ui/logic';
+// cancelled. [UI-115] A view's or a sidebar group's drag in the sidebar likewise. What a drag moves and where it drops are
+// the store's (`drag.ts`, `sidebar-drag.ts`); its pointer's, `drag-pointer.ts`.
+import type { Arranged } from '@cinnabar/core';
+import {
+  CALLOUT_OFFSET,
+  inTaskList,
+  sidebarSpotAt,
+  useDragPointer,
+  type Box,
+  type DrawnPart,
+} from '@cinnabar/ui/logic';
 import type { AppStore } from './store';
 
 /** What a drag reads of the task list (`TaskList.vue`'s exposed parts). */
@@ -57,5 +66,55 @@ export function useListDrag(
       drag.start(e);
     },
     cancelDrag: () => drag.end(false),
+  };
+}
+
+/** What a drag in the sidebar reads of it (`Sidebar.vue`'s exposed parts): the views' box and scroll. */
+export interface DragSidebar {
+  box: () => Box | null;
+  scrollBy: (dy: number) => boolean;
+}
+
+/** [UI-115] The sidebar's parts as drawn (`data-sidebar-part`), each with its views' and heading's boxes. */
+function drawnParts(): DrawnPart[] {
+  return [...document.querySelectorAll<HTMLElement>('[data-sidebar-part]')].map((part) => ({
+    section: part.dataset.sidebarPart ?? '',
+    box: part.getBoundingClientRect(),
+    items: [...part.querySelectorAll<HTMLElement>('[data-view-id], [data-heading]')].map((el) => ({
+      on: el.dataset.viewId !== undefined ? { view: el.dataset.viewId } : { heading: el.dataset.heading || null },
+      box: el.getBoundingClientRect(),
+    })),
+  }));
+}
+
+/**
+ * [UI-115] A view's or a group's drag in the sidebar, from the sidebar's `drag-start`, as the pointer moves it: over the
+ * views (their box), the spot nearest the pointer; elsewhere, none. `cancel` by a key (Esc).
+ */
+export function useSidebarDrag(store: () => AppStore | null, sidebar: () => DragSidebar | undefined) {
+  const drag = useDragPointer({
+    moved: (e) => {
+      const s = store();
+      if (!s?.state.sidebarDrag) return;
+      const box = sidebar()?.box();
+      const inside =
+        box && e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+      s.sidebarDragOver(e.clientX, e.clientY, inside ? sidebarSpotAt(drawnParts(), e.clientY) : null);
+    },
+    ended: async (drop) => {
+      const s = store();
+      if (!s) return;
+      if (!drop) return s.cancelSidebarDrag();
+      await s.endSidebarDrag();
+    },
+    failed: (error) => store()?.showProblem(error, 'Drop'),
+    list: { box: () => sidebar()?.box() ?? null, scrollBy: (dy) => sidebar()?.scrollBy(dy) ?? false }, // scrolled at its edges
+  });
+  return {
+    startSidebarDrag(item: Arranged, e: PointerEvent) {
+      store()!.startSidebarDrag(item, e.clientX, e.clientY);
+      drag.start(e);
+    },
+    cancelSidebarDrag: () => drag.end(false),
   };
 }

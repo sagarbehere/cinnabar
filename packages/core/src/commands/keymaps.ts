@@ -217,9 +217,9 @@ export const VALUE_BOX_KEYS = {
   close: { title: 'In a value box’s list: close it', keys: [ESCAPE] },
 } as const satisfies Keymap;
 
-/** [UI-19] While a task is dragged. */
+/** [UI-19] [UI-115] While a task is dragged, or a view or a sidebar group in the sidebar. */
 export const DRAG_KEYS = {
-  cancel: { title: 'While dragging a task: cancel', keys: [ESCAPE] },
+  cancel: { title: 'While dragging: cancel', keys: [ESCAPE] },
 } as const satisfies Keymap;
 
 /** Every declared keymap, by name: the shortcut sheet places each once, and only these can be bound (`ScopedKeymap`; tests check both). */

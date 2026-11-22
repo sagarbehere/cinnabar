@@ -8,6 +8,7 @@ import type { PropertyDef } from '../query';
 import type { QuickValues } from '../quick-entry';
 import type { Weekday } from '../repeat-rule';
 import type { RowEdit } from '../row-edit';
+import type { SidebarSpot } from '../sidebar-drop';
 import type { DropPlacement, SubtaskChoice } from '../tasks';
 import type { ViewInput, ViewPatch } from '../views';
 import type { ThemePreference } from './theme';
@@ -139,6 +140,9 @@ export interface CommandArgs {
   'view.moveDown': undefined;
   /** [CMD-62] None opens the sidebar-group picker; a group (null: "Saved views") moves the view there, last. */
   'view.moveToGroup': { group: string | null } | undefined;
+  /** [UI-115] A view, or a sidebar group, dropped on a spot of the sidebar: the place `sidebarDrop` decides. */
+  'view.dropInSidebar': { spot: SidebarSpot };
+  'group.dropInSidebar': { spot: SidebarSpot };
   /** [TREE-06] ADR 212: dropped on a choice property's group heading: the value only. */
   'task.dropOnGroup': { taskIds: string[]; group: string };
   'task.dropOnTask': {

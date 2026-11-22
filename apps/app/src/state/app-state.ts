@@ -23,6 +23,9 @@ import type {
   TagUsage,
   TrashItem,
   View,
+  Arranged,
+  SidebarMove,
+  SidebarSpot,
 } from '@cinnabar/core';
 import type { DateField, Filter, PropId, SettingsField, Status } from '@cinnabar/filter';
 import type {
@@ -55,6 +58,18 @@ export interface PickerTimeBox {
 /** Where the pointer is during a drag: over a sidebar view (its link's box), over the list (gap and row), or elsewhere. */
 export type DragPoint =
   { viewId: string; x: number; y: number } | { gap: number; hovered: number; indent: number } | null;
+
+/** [UI-115] A view's or a group's drag in the sidebar: what it drags, where the pointer is, and the move a drop there makes. */
+export interface SidebarDragState {
+  item: Arranged;
+  name: string;
+  x: number;
+  y: number;
+  /** What the pointer is over, and its section's part of the sidebar (`data-sidebar-part`); null off the views. */
+  over: { spot: SidebarSpot; section: string } | null;
+  /** The move a drop now makes (`sidebarDrop`); null: none. */
+  move: SidebarMove | null;
+}
 
 export interface DragState {
   ids: string[];
@@ -356,6 +371,8 @@ export function createAppState(o: AppStateStart) {
       addDevice: null as AddDevicePage | null,
     },
     drag: null as null | DragState,
+    /** [UI-115] A view or a sidebar group being dragged in the sidebar (`sidebar-drag.ts`). */
+    sidebarDrag: null as null | SidebarDragState,
   });
 }
 

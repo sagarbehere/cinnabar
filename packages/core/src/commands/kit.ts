@@ -69,13 +69,14 @@ const viewOpen = <T extends CommandContext>(ctx: T): ctx is OnView<T> => ctx.vie
  * A command offered only while a view is open, whose `when` and `run` see that view as there (R-228): none reads
  * `ctx.view` unchecked. The registry runs a command only when its `when` holds, so `run` always has the view.
  */
-export function viewCommand<K extends CommandId>(
-  c: Omit<Command<CommandArgs[K]>, 'id' | 'when' | 'run'> & {
+export function viewCommand<K extends CommandId, R extends Omit<Command<CommandArgs[K]>, 'id' | 'when' | 'run'>>(
+  c: R & {
     id: K;
     when?: (ctx: OnView<CommandContext>) => boolean;
     run: (ctx: OnView<RunContext>, args: CommandArgs[K]) => void | Promise<void>;
   },
-): Command<CommandArgs[K]> & { id: K } {
+): Omit<R, 'when' | 'run'> & Pick<Command<CommandArgs[K]>, 'when' | 'run'> & { id: K } {
+  // its fields as given (an argument-taking command's `palette: false`, [CMD-31]), with `when` and `run` over the view
   const { when, run, ...rest } = c;
   return {
     ...rest,

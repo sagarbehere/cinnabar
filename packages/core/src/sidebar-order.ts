@@ -31,7 +31,7 @@ export interface ViewLayout<V> {
 export function viewSections<V extends Placed>(
   views: readonly V[],
   groups: readonly Group[],
-  o: { emptyGroups?: boolean } = {},
+  o: { emptyGroups?: boolean; emptySaved?: boolean } = {},
 ): ViewLayout<V> {
   const sorted = [...views].sort(compareOrder);
   const builtin = sorted.filter((v) => v.is_builtin);
@@ -41,7 +41,9 @@ export function viewSections<V extends Placed>(
     .sort(compareOrder)
     .map((g) => ({ group: g.id, name: g.name, views: inGroup(g.id) }));
   sections.push({ group: null, name: SAVED_VIEWS, views: inGroup(null) });
-  const shown = sections.filter((s) => s.views.length > 0 || (o.emptyGroups === true && s.group !== null));
+  const shown = sections.filter(
+    (s) => s.views.length > 0 || (s.group === null ? o.emptySaved === true : o.emptyGroups === true),
+  );
   return { builtin, sections: shown, inOrder: [...builtin, ...shown.flatMap((s) => s.views)] };
 }
 
@@ -74,11 +76,20 @@ export function viewGroupProblem(
   return group === null || groups.some((g) => g.id === group) ? null : 'That sidebar group doesn’t exist.';
 }
 
-/** [CMD-45] The sidebar: the pinned views, laid out as it shows them ([VIEW-16]). */
-export function sidebarOrder<V extends Placed>(views: readonly V[], groups: readonly Group[]): ViewLayout<V> {
+/**
+ * [CMD-45] The sidebar: the pinned views, laid out as it shows them ([VIEW-16]). [UI-115] While one of your views is
+ * `dragged`, every group's heading shows, and Saved views', each taking a drop.
+ */
+export function sidebarOrder<V extends Placed>(
+  views: readonly V[],
+  groups: readonly Group[],
+  dragged?: Arranged,
+): ViewLayout<V> {
+  const yours = dragged !== undefined && 'view' in dragged && views.some((v) => v.id === dragged.view && !v.is_builtin);
   return viewSections(
     views.filter((v) => v.pinned),
     groups,
+    yours ? { emptyGroups: true, emptySaved: true } : {},
   );
 }
 

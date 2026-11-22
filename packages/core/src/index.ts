@@ -338,7 +338,9 @@ export {
   viewGroupOf,
   jumpRangeText,
   movePlace,
+  type Arranged,
 } from './sidebar-order';
+export { sidebarDrop, type SidebarMove, type SidebarSpot } from './sidebar-drop';
 export { type EntryPlace, entryPlacement } from './placement';
 export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';
 export {

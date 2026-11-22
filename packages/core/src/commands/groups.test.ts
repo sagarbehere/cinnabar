@@ -164,3 +164,34 @@ describe('[CMD-62] the commands', () => {
     expect(empty.ctx.undo.nextUndo).toBe('Deleted sidebar group “Work”');
   });
 });
+
+describe('[UI-115] a drop in the sidebar', () => {
+  it('runs the move the drop’s place makes, one step named as the moves are; a place that changes nothing records none', async () => {
+    const t = await account();
+    const [home, work] = [await sidebarGroup(t, 'Home'), await sidebarGroup(t, 'Work')];
+    const [errands, garden] = [await sidebarView(t, 'Errands', home), await sidebarView(t, 'Garden', home)];
+    const standup = await sidebarView(t, 'Standup', work);
+    const spot = (view: string, upper: boolean) => ({ on: { view }, upper, sectionUpper: upper });
+    const up = await run(t, { view: garden }, 'view.dropInSidebar', { spot: spot(errands, true) });
+    expect(up.ctx.undo.nextUndo).toBe('Moved “Garden” up');
+    const to = await run(t, { view: errands }, 'view.dropInSidebar', { spot: spot(standup, true) });
+    expect(to.ctx.undo.nextUndo).toBe('Moved “Errands” to Work');
+    expect(await names(t)).toEqual([
+      ['Home', ['Garden']],
+      ['Work', ['Errands', 'Standup']],
+    ]);
+    const group = await run(t, { group: home }, 'group.dropInSidebar', { spot: spot(standup, false) });
+    expect(group.ctx.undo.nextUndo).toBe('Moved sidebar group “Home” down');
+    expect((await loadSidebarGroups(t.ctx)).map((g) => g.name)).toEqual(['Work', 'Home']);
+    const out = await run(t, { view: garden }, 'view.dropInSidebar', {
+      spot: { on: { heading: null }, upper: true, sectionUpper: true },
+    });
+    expect(out.ctx.undo.nextUndo).toBe('Moved “Garden” to Saved views');
+    // Home is empty now, so hidden: no group's drop counts it
+    expect(
+      (await run(t, { group: work }, 'group.dropInSidebar', { spot: spot(standup, false) })).ctx.undo.nextUndo,
+    ).toBeUndefined();
+    const none = await run(t, { view: standup }, 'view.dropInSidebar', { spot: spot(standup, true) });
+    expect(none.ctx.undo.nextUndo).toBeUndefined();
+  });
+});

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 // [UI-03] 248px: Quick find, built-in views, user sidebar groups, then "New view", sync status ([UI-76]) and the
 // Help, Trash and Settings icons ([UI-62]). Only the views scroll.
-import { type BareCommandId, type SyncShown, trashCountText } from '@cinnabar/core';
+import { type Arranged, type BareCommandId, type SyncShown, trashCountText } from '@cinnabar/core';
+import { onBeforeUnmount, ref } from 'vue';
 import { useCommand } from '../logic/key-hints';
+import { scrollSurface } from '../logic/list-surface';
+import { createSidebarPress, SIDEBAR_SECTION, type SidebarMark } from '../logic/sidebar-drag';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
@@ -55,8 +58,20 @@ const props = withDefaults(
     screen?: 'help' | 'trash' | 'settings' | null | undefined;
     /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the view's menu, as Back does; left out, the menu keeps its own state. */
     menuOpen?: boolean | undefined;
+    /** [UI-115] Whether a view or a group's heading drags (on a computer: not the phone's arrangement, nor under a finger). */
+    drags?: boolean | undefined;
+    /** [UI-115] While a view or a group is dragged: where its drop would land. */
+    arrange?: SidebarMark | null | undefined;
   }>(),
-  { drop: undefined, menu: undefined, trashCount: undefined, screen: undefined, menuOpen: undefined },
+  {
+    drop: undefined,
+    menu: undefined,
+    trashCount: undefined,
+    screen: undefined,
+    menuOpen: undefined,
+    drags: undefined,
+    arrange: undefined,
+  },
 );
 /** [UI-62] The Trash icon's name is its command's title, with its count (Q77). */
 const { titleOf } = useCommand();
@@ -77,7 +92,27 @@ const emit = defineEmits<{
   'group-context': [id: string];
   command: [id: BareCommandId];
   menu: [open: boolean];
+  /** [UI-115] A press on a view or a group's heading moved far enough to drag it. */
+  'drag-start': [item: Arranged, e: PointerEvent];
 }>();
+
+// [UI-115] A mouse's press that moves far enough drags the view or the heading; the views scroll at their edges meanwhile.
+const press = createSidebarPress({
+  drags: () => props.drags === true,
+  started: (item, e) => emit('drag-start', item, e),
+  win: window,
+});
+onBeforeUnmount(press.dispose);
+const nav = ref<HTMLElement>();
+defineExpose(scrollSurface(() => nav.value));
+/** [UI-115] The mark's line at a view's edge or a section's (`key`), or the heading outlined (`headingOn`). */
+function lineAt(key: 'view' | 'section', id: string): string | undefined {
+  const m = props.arrange;
+  if (!m || 'heading' in m) return undefined;
+  const [kind, at] = 'view' in m ? ['view', m.view] : ['section', m.section];
+  return kind === key && at === id ? `line-${m.edge}` : undefined;
+}
+const headingOn = (id: string | null) => !!props.arrange && 'heading' in props.arrange && props.arrange.heading === id;
 
 // [UI-57] [UI-114] Only a right-click on a view (which opens that view first) or on a sidebar group's heading opens the menu.
 function onContextMenu(e: MouseEvent) {
@@ -104,27 +139,49 @@ function onContextMenu(e: MouseEvent) {
       @select="(id) => emit('command', id)"
       @toggled="(o) => emit('menu', o)"
     >
-      <nav class="views" @contextmenu.capture="onContextMenu">
-        <SidebarLink
-          v-for="v in builtin"
-          :key="v.id"
-          :name="v.name"
-          :icon="v.icon"
-          :tone="v.tone"
-          :filled="v.filled"
-          :count="v.count"
-          :repair-note="v.repairNote"
-          :active="v.id === activeId"
-          :view-id="v.id"
-          :keys="v.keys"
-          :drop="dropOf(v.id)"
-          @select="emit('select', v.id)"
-        />
-        <template v-for="g in groups" :key="g.id ?? g.name">
-          <div v-if="g.id !== null" class="section section-label group-heading" :data-group-id="g.id" :title="g.name">
+      <nav ref="nav" class="views" @contextmenu.capture="onContextMenu" @pointerdown="press.down">
+        <div
+          class="part"
+          :class="lineAt('section', SIDEBAR_SECTION.builtin)"
+          :data-sidebar-part="SIDEBAR_SECTION.builtin"
+        >
+          <SidebarLink
+            v-for="v in builtin"
+            :key="v.id"
+            :name="v.name"
+            :icon="v.icon"
+            :tone="v.tone"
+            :filled="v.filled"
+            :count="v.count"
+            :repair-note="v.repairNote"
+            :active="v.id === activeId"
+            :view-id="v.id"
+            :keys="v.keys"
+            :drop="dropOf(v.id)"
+            :class="lineAt('view', v.id)"
+            @select="emit('select', v.id)"
+          />
+        </div>
+        <div
+          v-for="g in groups"
+          :key="g.id ?? g.name"
+          class="part"
+          :class="lineAt('section', g.id ?? SIDEBAR_SECTION.saved)"
+          :data-sidebar-part="g.id ?? SIDEBAR_SECTION.saved"
+        >
+          <div
+            v-if="g.id !== null"
+            class="section section-label group-heading"
+            :class="{ 'drop-on': headingOn(g.id) }"
+            :data-group-id="g.id"
+            :data-heading="g.id"
+            :title="g.name"
+          >
             {{ g.name }}
           </div>
-          <div v-else class="section section-label">{{ g.name }}</div>
+          <div v-else class="section section-label" :class="{ 'drop-on': headingOn(null) }" data-heading="">
+            {{ g.name }}
+          </div>
           <SidebarLink
             v-for="v in g.views"
             :key="v.id"
@@ -138,9 +195,10 @@ function onContextMenu(e: MouseEvent) {
             :view-id="v.id"
             :keys="v.keys"
             :drop="dropOf(v.id)"
+            :class="lineAt('view', v.id)"
             @select="emit('select', v.id)"
           />
-        </template>
+        </div>
       </nav>
     </ContextMenu>
     <div class="footer">
@@ -229,6 +287,44 @@ function onContextMenu(e: MouseEvent) {
 
 .section {
   padding: 20px 10px 6px;
+}
+
+/* [UI-115] A section's part (its heading and its views), drawn as before; a drag's drop line at its edge, or at a view's. */
+.part {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.part.line-top::before,
+.part.line-bottom::after,
+.views :deep(.link.line-top)::before,
+.views :deep(.link.line-bottom)::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: var(--drop-line);
+  background: var(--acc);
+  pointer-events: none;
+}
+
+.part.line-top::before,
+.views :deep(.link.line-top)::before {
+  top: calc(var(--drop-line) * -1);
+}
+
+.part.line-bottom::after,
+.views :deep(.link.line-bottom)::after {
+  bottom: calc(var(--drop-line) * -1);
+}
+
+.section.drop-on {
+  outline: var(--drop-line) solid var(--acc);
+  outline-offset: calc(var(--drop-line) * -1);
+  border-radius: var(--radius-control);
+  color: var(--ink);
 }
 
 /* [UI-114] A sidebar group's heading: its menu by a right-click; its name cut with an ellipsis (set in capitals, it runs wide). */

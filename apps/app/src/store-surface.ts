@@ -188,6 +188,11 @@ function restSurface(o: AppOptions, b: StoreSections) {
     doubleClickMs: o.timings?.doubleClickMs,
     dragView: b.drag.dragView,
     ...dragControls(b.drag.drag),
+    sidebarDragView: b.drag.sidebarDragView, // [UI-115]
+    startSidebarDrag: b.drag.sidebar.startSidebarDrag,
+    sidebarDragOver: b.drag.sidebar.sidebarDragOver,
+    endSidebarDrag: b.drag.sidebar.endSidebarDrag,
+    cancelSidebarDrag: b.drag.sidebar.cancelSidebarDrag,
   };
 }
 

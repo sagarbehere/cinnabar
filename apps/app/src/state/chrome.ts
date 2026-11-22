@@ -94,8 +94,12 @@ function sidebarOf(d: ChromeDeps, builtinKey: (id: string) => string | undefined
 }
 
 /** [CMD-45] The views as the sidebar shows them, top to bottom (⌘1–9 count them), and [UI-61] a view's ⌘1–9 key, as its tooltip, the palette and Settings show it. */
-export function sidebarJumps(state: Pick<AppState, 'views' | 'groups'>, keyOf: (id: string) => string | undefined) {
-  const sidebarViews = computed(() => sidebarOrder(state.views, state.groups));
+export function sidebarJumps(
+  state: Pick<AppState, 'views' | 'groups' | 'sidebarDrag'>,
+  keyOf: (id: string) => string | undefined,
+) {
+  // [UI-115] while one of your views is dragged, empty groups' headings and Saved views' show too (no view, so no number moves)
+  const sidebarViews = computed(() => sidebarOrder(state.views, state.groups, state.sidebarDrag?.item));
   const jumpKey = (id: string) => {
     const n = jumpNumber(sidebarViews.value, id);
     return n ? keyOf(`view.jump.${n}`) : undefined;

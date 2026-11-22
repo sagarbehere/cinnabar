@@ -82,7 +82,7 @@ import type { Host } from './host';
 import { browserEraseSignal, openStorage, syncAccount } from './storage';
 import { typingOverlayOpen, OVERLAYS } from './state/overlays';
 import { createAppStore, type AppStore } from './store';
-import { useListDrag } from './list-drag';
+import { useListDrag, useSidebarDrag } from './list-drag';
 import AppDialogs from './AppDialogs.vue';
 import AppListScreen from './AppListScreen.vue';
 import AppSettings from './AppSettings.vue';
@@ -157,8 +157,16 @@ const scopes = createKeyScopes((error) => store.value?.showProblem(error, 'A key
 provide(KEY_SCOPES, scopes);
 holdScope(
   scopes,
-  { layer: 'drag', modal: true, inFields: true, run: bindKeys(DRAG_KEYS, { cancel: () => () => cancelDrag() }) },
-  () => !!store.value?.state.drag,
+  {
+    layer: 'drag',
+    modal: true,
+    inFields: true,
+    // [UI-115] a view's or a group's drag in the sidebar too, whichever is under way
+    run: bindKeys(DRAG_KEYS, {
+      cancel: () => () => (store.value?.state.sidebarDrag ? cancelSidebarDrag() : cancelDrag()),
+    }),
+  },
+  () => !!store.value?.state.drag || !!store.value?.state.sidebarDrag,
 );
 // [CMD-28] Every question and dialog, from the one list of overlays (R-146), on a layer below its component's own.
 for (const o of OVERLAYS)
@@ -327,6 +335,11 @@ const closeScreen = () => store.value?.closeScreen(); // queued (ADR 127): the l
 // ---------------------------------------------------------------- dragging ([UI-18], [UI-19])
 
 const { startDrag, cancelDrag } = useListDrag(() => store.value, list, focusList);
+const sidebar = ref<InstanceType<typeof Sidebar>>();
+const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
+  () => store.value,
+  () => sidebar.value,
+); // [UI-115]
 </script>
 
 <template>
@@ -355,11 +368,15 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, list, focusList
     <AppShell :phone-top="store.phoneTop.value">
       <template #sidebar>
         <Sidebar
+          ref="sidebar"
           :builtin="store.sidebar.value.builtin"
           :groups="store.sidebar.value.groups"
           :active-id="store.sidebar.value.activeId"
           :sync="store.sync.shown.value"
           :drop="store.dragView.value?.sidebar"
+          :drags="!store.state.phone && !store.state.finger"
+          :arrange="store.sidebarDragView.value?.mark"
+          @drag-start="startSidebarDrag"
           @select="(id) => store!.openFromSidebar(id)"
           :trash-count="store.state.trash.items.length"
           :screen="store.sidebar.value.screen"

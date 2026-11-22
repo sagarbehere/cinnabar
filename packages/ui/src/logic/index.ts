@@ -3,6 +3,7 @@
 // beside the components. It lists only what the app imports (ADR 116): code inside ui imports the
 // module itself, and knip (`includeEntryExports`) counts a name here that nothing uses.
 export { CALLOUT_OFFSET, draggedSubtree, GHOST_OFFSET, listDropAt, type ListDrop } from './drag';
+export { sidebarMark, sidebarSpotAt, type DrawnPart } from './sidebar-drag';
 export { useDragPointer } from './drag-pointer';
 export type { Box } from './edge-scroll';
 export { changeRow, groupOption, groupingOfOption, groupOptions, type RuleRow } from './editor';

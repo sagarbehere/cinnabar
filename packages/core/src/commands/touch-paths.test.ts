@@ -58,6 +58,10 @@ const NOT_ON_THE_PHONE: Record<string, string> = {
   'view.jump.8': 'a key (Mod+8); a tap on the views screen opens a view ([UI-83])',
   'view.jump.9': 'a key (Mod+9); a tap on the views screen opens a view ([UI-83])',
   'task.dropOnGroup': "the drag's own, a finger's too: a row held lifts, then drops on a group heading (ADR 212)",
+  'view.dropInSidebar':
+    "a computer's drag in the sidebar ([UI-115]); on the phone, the view's long-press menu and Settings → Views move it ([UI-57], [UI-58])",
+  'group.dropInSidebar':
+    "a computer's drag of a heading ([UI-115]); on the phone, the heading's long-press menu and Settings → Views move it ([UI-114], [UI-58])",
   'task.dropOnTask':
     "the drag's own, a finger's too: a row held lifts, then drags ([UI-26], ADR 191); its results are also the row menu's commands",
 };

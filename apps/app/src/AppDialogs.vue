@@ -111,6 +111,11 @@ const busy = computed(() => busyShown(props.store.state.busy, props.store.state.
     :callout="store.dragView.value.callout"
     :hint="store.dragView.value.hint"
   />
+  <DragOverlay
+    v-else-if="store.sidebarDragView.value"
+    :ghost="store.sidebarDragView.value.ghost"
+    :hint="store.sidebarDragView.value.hint"
+  /><!-- [UI-115] -->
   <!-- [EXP-10] ADR 182: a long command says what it does; it takes "Working…"'s place, and adds its 30 s words. -->
   <WorkingDialog v-if="busy.dialog" :text="busy.dialog.text" :note="busy.dialog.note" :long="busy.dialog.long" />
   <Toast

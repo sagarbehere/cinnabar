@@ -11,6 +11,10 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'task.dropOnTask': 'dragging; by keyboard, Move to… (M), indent and outdent, ⌥↑ ⌥↓',
   'task.dropOnGroup':
     'dragging onto a group heading; by keyboard, P (or the property’s picker) sets the value (ADR 212)',
+  'view.dropInSidebar':
+    'dragging in the sidebar ([UI-115]); by keyboard, Move view up / down and Move view to sidebar group… (the palette, Settings → Views’ ⌥↑ ⌥↓)',
+  'group.dropInSidebar':
+    'dragging a heading in the sidebar ([UI-115]); by keyboard, Move sidebar group up / down (the palette, Settings → Views’ ⌥↑ ⌥↓)',
   'tag.rename': 'Settings → Tags',
   'tag.delete': 'Settings → Tags',
   'settings.setInherited': 'Settings → Properties, "Inherited by subtasks"',
