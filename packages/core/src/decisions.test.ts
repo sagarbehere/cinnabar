@@ -2,7 +2,7 @@
 import { parseFilter, type Change } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { decisionChanges, typedAsks, viewDecisions, type Held } from './decisions';
+import { decisionChanges, typedAsks, viewDecisions, writtenChanges, type Held } from './decisions';
 import { blankTaskRow, dropPreview, type DropRule } from './drop-rules';
 import type { Schema } from './query';
 import { builtinViewId } from './ids';
@@ -55,6 +55,17 @@ describe('what a decision writes (ADR 216)', () => {
     expect(decisionChanges(held({ dated: true }), [SOMEDAY], { asked: ['do_date'] })).toEqual([]);
   });
 
+  it('[DATA-64] a value a task already holds as its own, written again, is no change', () => {
+    const row = { someday: 1, inbox: null, do_date: '2026-10-01' };
+    expect(writtenChanges(row, { someday: 1, inbox: null, do_date: '2026-10-01' })).toEqual([]);
+    expect(writtenChanges(row, { someday: 0, inbox: 1, do_date: null })).toEqual([
+      { field: 'inbox', action: 'set', value: true },
+      OUT_OF_SOMEDAY,
+      NO_DATE,
+    ]);
+    expect(writtenChanges({ do_date: null }, { do_date: FIXTURE_TODAY })).toEqual([DATE]);
+  });
+
   it('[DATA-63] /inbox and /someday typed, and the agent’s inbox: true, are asked for', () => {
     expect(typedAsks({ inbox: true, someday: true })).toEqual(['inbox', 'someday']);
     expect(typedAsks(undefined)).toEqual([]);
@@ -76,6 +87,19 @@ describe('what a view asks for: what its effective rules need to hold the task (
     name: 'Mine',
     filter: filterOf(filter, schema),
     drop_rules,
+  });
+
+  it('[DATA-64] a drop whose rule sets a Someday the task already holds as its own keeps its do date', async () => {
+    const { t, schema } = await setup();
+    const id = await t.task({ title: 'a', someday: true, do_date: '2026-10-01', inbox: false });
+    const v = view(schema, 'someday & #work', [{ field: 'someday', action: 'set', value: true }]);
+    expect(dropPreview(schema, v, await readTask(t, id))).toMatchObject({
+      ok: true,
+      changes: [
+        { field: 'tags', action: 'add', value: 'work' },
+        { field: 'someday', action: 'set', value: true },
+      ],
+    });
   });
 
   it('[DATA-64] [DROP-03] a Someday task dropped on a view of Someday tasks due or done today keeps Someday beside the rule’s do date', async () => {

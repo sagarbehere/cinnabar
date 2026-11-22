@@ -112,7 +112,16 @@ export function decidedDrop(
   );
   const date = changes.find((c) => c.field === DO_DATE);
   const dated = date ? date.action === 'set' : typeof row[ownColumn(DO_DATE)] === 'string';
-  const extra = decisionChanges({ inbox: after.inbox === true, someday: after.someday === true, dated }, changes, {
+  // [DATA-64] a yes/no value the task already holds as its own decides nothing, as in `writtenChanges`
+  const deciding = changes.filter(
+    (c) =>
+      !(
+        (FLAG_FIELDS as readonly string[]).includes(c.field) &&
+        c.action === 'set' &&
+        row[ownColumn(c.field)] === c.value
+      ),
+  );
+  const extra = decisionChanges({ inbox: after.inbox === true, someday: after.someday === true, dated }, deciding, {
     moved: true,
   });
   const kept = viewDecisions(schema, filter, { row: after, extra, rules: changes });
@@ -150,15 +159,16 @@ const flagChange = (field: string, v: SqlValue): Change =>
 
 /**
  * [DATA-63] What a write of a task's own columns (`values`, as stored) changes, for the rule: the Inbox and Someday it
- * names, and its do date. A do date counts only when it differs from the stored `row`: a date written again decides nothing.
+ * names, and its do date. A value the task already holds as its own (the stored `row`) decides nothing: *Someday: yes*
+ * over a task already in Someday leaves its do date alone ([DATA-64]).
  */
 export function writtenChanges(row: Row, values: Row): Change[] {
   const out: Change[] = [];
-  for (const f of FLAG_FIELDS) if (f in values) out.push(flagChange(f, values[f] ?? null));
-  if ('do_date' in values) {
+  const changed = (f: string) => f in values && (values[f] ?? null) !== (row[f] ?? null);
+  for (const f of FLAG_FIELDS) if (changed(f)) out.push(flagChange(f, values[f] ?? null));
+  if (changed('do_date')) {
     const v = values.do_date ?? null;
-    if (v === null) out.push({ field: 'do_date', action: 'clear' });
-    else if (v !== row.do_date) out.push({ field: 'do_date', action: 'set', value: v });
+    out.push(v === null ? { field: 'do_date', action: 'clear' } : { field: 'do_date', action: 'set', value: v });
   }
   return out;
 }

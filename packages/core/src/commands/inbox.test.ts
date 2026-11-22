@@ -604,6 +604,12 @@ describe('a do date and Someday exclude each other (ADR 216 decision 3)', () => 
 });
 
 describe('what isn’t a decision (ADR 216 decision 4)', () => {
+  it('[DATA-64] a value written again decides nothing: Someday: yes on a task already in Someday keeps its do date and Inbox', async () => {
+    const both = await t.task({ title: 'a', do_date: '2026-10-01', someday: true, inbox: true });
+    await run('task.somedayYes', undefined, { selection: [both] });
+    expect(await get(both)).toMatchObject({ someday: true, do_date: '2026-10-01', inbox: true });
+  });
+
   it('[DATA-65] a tag renamed or merged, and a series moving forward, leave a task’s flag as it is', async () => {
     const tagged = await t.task({ title: 'a', tags: ['home'], inbox: true }); // the Inbox asked for: held beside its tag
     await inTx(t.ctx, async (tx) => void (await renameTag(tx, t.ctx, { from: 'home', to: 'house' })));
