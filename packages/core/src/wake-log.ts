@@ -152,4 +152,5 @@ export const WAKE_WORDS = {
   heading: 'Background wakes',
   none: 'No wakes yet.',
   copied: 'Background wakes copied.',
+  cleared: 'Background wakes cleared.',
 } as const;

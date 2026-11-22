@@ -17,7 +17,7 @@ defineProps<{
   /** [UI-113] The wake log's lines, newest first, on iOS; null elsewhere. */
   wakes?: readonly string[] | null | undefined;
 }>();
-const emit = defineEmits<{ 'copy-wakes': [] }>();
+const emit = defineEmits<{ 'copy-wakes': []; 'clear-wakes': [] }>();
 // ADR 164: the select runs its command with what was chosen.
 const { run } = useCommand();
 </script>
@@ -58,7 +58,7 @@ const { run } = useCommand();
     <p v-if="notify?.state === 'on' && notify.full" class="note">{{ NOTIFY_WORDS.full }}</p>
     <template v-if="wakes">
       <p class="note">{{ WAKE_WORDS.line }}</p>
-      <WakeLog :lines="wakes" @copy="emit('copy-wakes')" />
+      <WakeLog :lines="wakes" @copy="emit('copy-wakes')" @clear="emit('clear-wakes')" />
     </template>
   </div>
 </template>

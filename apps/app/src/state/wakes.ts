@@ -153,6 +153,14 @@ export function createWakes(d: WakesDeps) {
     },
     /** [UI-113] The lines Settings shows, newest first; null without wakes. */
     lines: (): string[] | null => (shell ? wakeLines(d.state.wakeLog ?? [], d.timeOf).reverse() : null),
+    /** [UI-113] *Clear*, in its turn: the log emptied on this device, shown empty at once, and said. */
+    clear: () =>
+      d.post(async () => {
+        if (!shell) return;
+        await shell.clear();
+        d.state.wakeLog = [];
+        d.toast(WAKE_WORDS.cleared);
+      }, 'Clear the background wakes'),
     /**
      * [UI-113] *Copy*, at its click: the log as shown (read when the section opened), oldest first, started while the
      * click is handled (iOS allows the clipboard only then, ADR 144), then said in turn, as sync's copies are.

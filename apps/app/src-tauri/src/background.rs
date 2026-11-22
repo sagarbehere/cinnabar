@@ -254,6 +254,13 @@ pub fn log_wake(app: tauri::AppHandle, step: String, detail: Option<String>) -> 
     append(&app, &step, detail.as_deref())
 }
 
+/// [UI-113] *Clear*: the log emptied, on this device (ADR 208's second amendment: the owner clears it before a test).
+#[tauri::command]
+pub fn clear_wake_log(app: tauri::AppHandle) -> Result<(), String> {
+    let _one_writer = lock(&LOG);
+    crate::shell_files::write_whole(&log_file(&app)?, "")
+}
+
 /// [UI-113] The log's text, empty when nothing was written yet.
 #[tauri::command]
 pub fn read_wake_log(app: tauri::AppHandle) -> Result<String, String> {

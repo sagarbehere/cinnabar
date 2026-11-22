@@ -37,6 +37,7 @@ function setUp(
       if (step === 'heard' && o.endsAtHeard) ended?.(); // iOS's expiry while the page writes its first line
     },
     read: async () => kept,
+    clear: async () => void (kept = ''),
     upMs: () => 4210,
     onWake: async (listener) => void (wake = listener),
     onEnded: async (listener) => void (ended = listener),
@@ -226,5 +227,16 @@ describe('a background wake (ADR 208)', () => {
       't1 · Asked iOS for a background wake',
       [WAKE_WORDS.copied],
     ]);
+  });
+
+  it('[UI-113] Clear empties the log on this device, shows it empty at once, and says so', async () => {
+    const t = setUp();
+    t.keep('{"at":1,"step":"asked"}');
+    await t.wakes.read();
+    t.wakes.clear();
+    await t.settle();
+    expect([t.wakes.lines(), t.toasts]).toEqual([[], [WAKE_WORDS.cleared]]);
+    await t.wakes.read(); // as the section opens again: the shell's file is empty too
+    expect(t.wakes.lines()).toEqual([]);
   });
 });

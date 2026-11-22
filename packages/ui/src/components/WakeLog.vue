@@ -1,17 +1,20 @@
 <script setup lang="ts">
 // [UI-113] Settings → Notifications' *Background wakes*, on iOS (ADR 208's amendment): what this device's last wakes did,
-// newest first, and *Copy*, which the parent starts at the click (iOS allows the clipboard only then).
+// newest first, *Copy*, which the parent starts at the click (iOS allows the clipboard only then), and *Clear*.
 import { WAKE_WORDS } from '@cinnabar/core';
 
 defineProps<{ lines: readonly string[] }>();
-const emit = defineEmits<{ copy: [] }>();
+const emit = defineEmits<{ copy: []; clear: [] }>();
 </script>
 
 <template>
   <section class="wake-log" aria-labelledby="wake-log-heading">
     <div class="row">
       <h3 id="wake-log-heading" class="section-label">{{ WAKE_WORDS.heading }}</h3>
-      <button v-if="lines.length" type="button" class="button button-small" @click="emit('copy')">Copy</button>
+      <span v-if="lines.length" class="buttons">
+        <button type="button" class="button button-small" @click="emit('copy')">Copy</button>
+        <button type="button" class="button button-small" @click="emit('clear')">Clear</button>
+      </span>
     </div>
     <ol v-if="lines.length" class="lines">
       <li v-for="(line, i) in lines" :key="i" class="note">{{ line }}</li>
@@ -25,6 +28,11 @@ const emit = defineEmits<{ copy: [] }>();
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
 }
 
 .lines {

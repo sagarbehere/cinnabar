@@ -20,6 +20,7 @@ defineProps<{ store: AppStore }>();
     :notify="store.notifyShown.value"
     :wakes="store.wakeLines.value"
     @copy-wakes="store.copyWakeLog()"
+    @clear-wakes="store.clearWakeLog()"
     :theme="store.themePreference.value"
     :text-size="store.textSize.value"
     :device-name="store.state.settings.device"

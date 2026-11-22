@@ -99,8 +99,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
-  /** [UI-113] *Copy* under *Background wakes*. */
+  /** [UI-113] *Copy* and *Clear* under *Background wakes*. */
   'copy-wakes': [];
+  'clear-wakes': [];
   'device-name': [name: string];
   'device-name-reset': [];
   'views-select': [id: string];
@@ -350,6 +351,7 @@ function onTheme(e: Event) {
         :time-format="timeFormat"
         :wakes="wakes"
         @copy-wakes="emit('copy-wakes')"
+        @clear-wakes="emit('clear-wakes')"
       />
 
       <ViewSettings
