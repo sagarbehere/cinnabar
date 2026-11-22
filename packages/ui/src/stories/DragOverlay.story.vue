@@ -11,7 +11,7 @@ const builtin = [
 ];
 const groups = [
   {
-    id: 'saved',
+    id: null, // Saved views: a heading with no menu ([UI-114])
     name: 'Saved views',
     views: [
       { id: 'deadlines', name: 'Deadlines ≤ 7 days', icon: 'filter' as const, count: 4 },
