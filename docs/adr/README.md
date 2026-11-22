@@ -221,8 +221,9 @@
 | [217](217-time-limits-judged-by-the-machine-s-load.md) | Test time limits: a wait catches a hang, a budget is judged only on a quiet machine | accepted |
 | [218](218-arranging-the-sidebar-groups-and-the-order-of-views.md) | Arranging the sidebar: groups, and the order of views | accepted |
 | [219](219-the-mac-app-updates-itself.md) | The Mac app updates itself | accepted |
-| [220](220-a-span-of-n-days-covers-n-days.md) | A span of N days covers N days, today included | accepted |
-| [221](221-calendar-periods-in-the-filter-language.md) | Calendar periods in the filter language | proposed |
+| [220](220-a-span-of-n-days-covers-n-days.md) | A span of N days covers N days, today included | superseded by 222 |
+| [221](221-calendar-periods-in-the-filter-language.md) | Calendar periods in the filter language | accepted |
+| [222](222-a-day-span-ends-on-the-day-today-plus-n-names.md) | A day span runs from today to the day `today+Nd` names | accepted |
 
 ## Rules
 

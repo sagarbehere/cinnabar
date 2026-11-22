@@ -1,6 +1,6 @@
 # 220. A span of N days covers N days, today included
 
-- Status: **accepted (by owner, 2026-11-22, in conversation: took the filter review's recommendation "`next 7d` covers 7 days, today included, as Todoist does")**; `next 0d` by the owner's delegation (D177)
+- Status: **accepted (by owner, 2026-11-22, in conversation: took the filter review's recommendation "`next 7d` covers 7 days, today included, as Todoist does")**; `next 0d` by the owner's delegation (D177); **superseded by ADR 222** the same day, before any of it was built
 - Date: 2026-11-22
 
 ## Context

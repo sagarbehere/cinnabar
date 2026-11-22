@@ -1164,6 +1164,8 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 ## D177 — `next 0d` once a span of N days covers N days (ADR 220, 2026-11-22)
 
+- **Moot:** ADR 222 superseded ADR 220 the same day; `next 0d` stays today.
+
 - **Question:** the owner chose that `next Nd` covers N days, today included (ADR 220). Today `next 0d` and `past 0d` are allowed and mean today alone; under the new counting they cover no day. What happens to them, typed and stored?
 - **Options:** keep 0 meaning today (two ways to write one span, and a rule that counts N days except at 0); read 0 as an empty span (a saved view shows nothing, without a word); refuse 0 when typed or saved, and read a stored 0 as needing repair, as any stored filter this version refuses.
 - **Picked:** refused when typed or saved ("A span needs at least 1 day: `next 1d` is today."), as `next 0h` already is; a stored 0 reads as needing repair with that reason.
