@@ -1,4 +1,4 @@
-// [VIEW-20] ADR 203 (⌥↑ ⌥↓, indent and drops: core's and ui's unit tests): Today puts its tasks at a time today first, in a section of their own; the view editor turns it the other way.
+// [VIEW-20] ADR 203 (⌥↑ ⌥↓, indent and drops: core's and ui's unit tests): Today puts its tasks at a set time today first, in a section of their own; the view editor turns it the other way.
 import { expect, openApp, test } from './support/fixtures';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
 import { mod } from './support/keys';
@@ -9,7 +9,7 @@ import { queueIdle } from './support/queue';
 const sectionTitles = (page: Parameters<typeof row>[0]) =>
   page.locator('[role=tree] [id$="-at-a-time"] .title').allTextContents();
 
-test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a set time”, earliest first, the rest under “Any time”; a task completed there lingers in place; Latest first in the editor', async ({
+test('[VIEW-20] [CMD-33] Today: tasks at a set time today come first under “At a set time”, earliest first, the rest under “Any time”; a task completed there lingers in place; Latest first in the editor', async ({
   page,
 }) => {
   await openApp(page, { linger: WATCHED_LINGER }); // R-311: a check made inside a linger runs on the watched one

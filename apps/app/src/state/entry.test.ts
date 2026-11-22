@@ -425,7 +425,7 @@ describe('[UI-25] ADR 187 point 4: the task the phone’s sheet made, shown once
 });
 
 describe('the entry row and the "At a set time" section ([VIEW-20], ADR 203; review E1 of 9b0fdb4)', () => {
-  /** Today (times first, earliest first), with these tasks made, each at a time today unless given none; the rows drawn. */
+  /** Today (times first, earliest first), with these tasks made, each at a set time today unless given none; the rows drawn. */
   async function today(tasks: readonly { title: string; time?: string; parent?: string }[]) {
     const t = await createTestStore();
     await t.store.run('view.jump.2'); // Today
@@ -495,7 +495,7 @@ describe('the entry row and the "At a set time" section ([VIEW-20], ADR 203; rev
 });
 
 describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () => {
-  /** A view grouped by Priority, times first, with these tasks (at a time today when given one); every row drawn. */
+  /** A view grouped by Priority, times first, with these tasks (at a set time today when given one); every row drawn. */
   async function byPriority(
     tasks: readonly { title: string; priority?: 'P1' | 'P2' | 'P3'; parent?: string; time?: string }[],
   ) {

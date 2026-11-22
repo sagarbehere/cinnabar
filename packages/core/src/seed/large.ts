@@ -78,7 +78,7 @@ export const LARGE_DUE_MINUTE = `${FIXTURE_TODAY}T09:30:00.000Z`;
 
 /**
  * [UI-100] A due date with a time on some tasks: 3 % due today, 3 % on their do date (or today); with their subtasks, which
- * inherit it, about a fifth of the tasks are due today at a time. From a random sequence of its own, so every other value is the one the dataset gave before times (the perf numbers stay comparable).
+ * inherit it, about a fifth of the tasks are due today at a set time. From a random sequence of its own, so every other value is the one the dataset gave before times (the perf numbers stay comparable).
  */
 function randomDue(random: Random, doDate: string | undefined): Pick<SeedTask, 'due' | 'dueTime'> {
   const draw = random();

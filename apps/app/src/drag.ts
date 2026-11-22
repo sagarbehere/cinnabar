@@ -215,7 +215,7 @@ function dragHint(d: DragDeps, over: DragState['over']) {
         over.drop.siblings === 'sorted'
           ? 'this view is sorted, so only the parent changes'
           : over.drop.siblings === 'by time'
-            ? 'a task at a time is placed by its time, so only the parent changes'
+            ? 'a task at a set time is placed by its time, so only the parent changes'
             : 'move left or right to change depth',
     }, // [TREE-06] [VIEW-20]
     ...(d.keyGlyphs()

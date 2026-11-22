@@ -101,14 +101,19 @@ export function withEntryRow(
 ): (ListRow | EntryRow)[] {
   const shown: (ListRow | EntryRow)[] = [...rows];
   if (!entry || phone) return shown;
-  const at = entry.anchorKey === null ? 0 : rows.findIndex((r) => r.key === entry.anchorKey) + 1;
-  shown.splice(at > 0 ? at : entry.anchorKey === null ? 0 : shown.length, 0, {
-    kind: 'entry',
-    key: '__entry',
-    depth: entry.depth,
-  });
+  const found = entry.anchorKey === null ? 0 : rows.findIndex((r) => r.key === entry.anchorKey) + 1;
+  let at = found > 0 ? found : entry.anchorKey === null ? 0 : shown.length;
+  // [VIEW-20] Right after the section's last row, at the top level, the entry makes a task of the rest: it is drawn under the
+  // rest's heading, which shows for it while the rest has no row yet, so it never reads as part of the section.
+  if (entry.depth === 0 && isTimed(shown[at - 1]) && !isTimed(shown[at])) {
+    if (shown[at]?.key !== REST_HEADING.key) shown.splice(at, 0, REST_HEADING);
+    at++;
+  }
+  shown.splice(at, 0, { kind: 'entry', key: '__entry', depth: entry.depth });
   return shown;
 }
+/** [VIEW-20] Whether a drawn row is a task of the "At a set time" section. */
+const isTimed = (r: ListRow | EntryRow | undefined): boolean => r?.kind === 'task' && r.timed === true;
 /**
  * [UI-29] ADR 183: the tasks of the rows in view, loaded or not: the store loads those without data and reloads only
  * these on a refresh, so a row in view whose data is cached must be named too.

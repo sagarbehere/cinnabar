@@ -63,7 +63,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
       <span>Sort</span>
       <div class="sorts">
         <span v-if="!sortFields.length" class="mute">Manual</span>
-        <!-- [VIEW-20] ADR 203: by hand, the tasks at a time today first -->
+        <!-- [VIEW-20] ADR 203: by hand, the tasks at a set time today first -->
         <span v-if="!sortFields.length" class="times">
           <label class="subtasks">
             <input

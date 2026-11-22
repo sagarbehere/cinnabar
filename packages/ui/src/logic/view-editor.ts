@@ -55,19 +55,19 @@ export function previewRows<R extends { kind: string }>(rows: readonly R[]): R[]
   const grouped = rows.some((r) => r.kind === 'group');
   const out: R[] = [];
   let tasks = 0;
-  let heading: R | undefined;
+  let headings: R[] = []; // drawn above the next task shown: the rest's heading and a group's can come together ([VIEW-20])
   for (const r of rows) {
     if (!grouped && tasks === PREVIEW_ROWS) break;
     if (r.kind !== 'task') {
       // a heading: a group's, the "At a set time" section's or the rest's below it
-      heading = r;
+      if (r.kind === 'group') headings = headings.filter((h) => h.kind !== 'group'); // a group with no task shown isn't drawn
+      headings.push(r);
       if (grouped) tasks = 0;
       continue;
     }
     if (grouped && tasks === PREVIEW_PER_GROUP) continue;
-    if (heading) out.push(heading);
-    heading = undefined;
-    out.push(r);
+    out.push(...headings, r);
+    headings = [];
     tasks++;
   }
   return out;
@@ -254,7 +254,7 @@ function displayEdits(s: EditorState, ctx: Ctx, countByDefault: boolean) {
   return {
     sortFields: computed(sortFields),
     sortsSubtasks: computed(sortsSubtasks),
-    /** [VIEW-20] A view sorted by hand: its tasks at a time today first, in this direction, or not (ADR 203). */
+    /** [VIEW-20] A view sorted by hand: its tasks at a set time today first, in this direction, or not (ADR 203). */
     timesFirst: computed(() => timesFirst(s.draft.sort)),
     setName: (name: string) => void (s.draft.name = name),
     setPinned: (pinned: boolean) => void (s.draft.pinned = pinned),

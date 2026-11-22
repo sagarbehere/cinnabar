@@ -236,7 +236,7 @@ function countInGroups(
 const TIME_SECTION_FIELDS = ['do_date', 'due_date'] as const satisfies readonly DateField[];
 
 /**
- * [VIEW-20] ADR 203: the open matches at a time today of their own (D116), flat, by their time in `dir`, equal times in the tree's order, each
+ * [VIEW-20] ADR 203: the open matches at a set time today of their own (D116), flat, by their time in `dir`, equal times in the tree's order, each
  * with its ancestors as the "↳" hint. Read from the sort values the query gave for do and due (`sortReader`, [DATA-48]). A task
  * leaving that was drawn there (`leaving`, [UI-17], [CMD-33]) stays at the time it was drawn at, whatever it holds now.
  */

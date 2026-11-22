@@ -11,7 +11,7 @@ import { sortingOf, sortProblems } from './sorting';
 import { fixedClock, liveTasks, testCore, writtenElsewhere, type ElsewhereWrite, type TestCore } from './testing';
 import { sectionTime } from './time-section';
 
-// [VIEW-20] ADR 203: in a view sorted by hand with "Times first", the open matches at a time today of their own come first,
+// [VIEW-20] ADR 203: in a view sorted by hand with "Times first", the open matches at a set time today of their own come first,
 // flat, by their time in the switch's direction; nothing is written for it.
 
 const TODAY = '2026-11-09';
@@ -53,7 +53,7 @@ async function layout(times: 'asc' | 'desc' | undefined, filter = 'open') {
 }
 
 describe('times first in a view sorted by hand (ADR 203)', () => {
-  it('[VIEW-20] the tasks at a time today come first, by their time, earliest first or latest; equal times in the tree’s order; the rest as by hand', async () => {
+  it('[VIEW-20] the tasks at a set time today come first, by their time, earliest first or latest; equal times in the tree’s order; the rest as by hand', async () => {
     await writtenElsewhere(t, [
       task('untimed today', 'a0', { do_date: TODAY }),
       task('do 14:00', 'a1', { do_date: TODAY, do_time: '14:00' }),
@@ -82,7 +82,7 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
       'untimed today',
       'tomorrow 07:00',
       'deadline 06:00',
-      'done 07:00', // a deadline's time, another day's, a done task's: not at a time
+      'done 07:00', // a deadline's time, another day's, a done task's: not at a set time
     ]);
     expect((await layout('desc', '')).rows.slice(0, 4)).toEqual([
       '@do 14:00',
@@ -94,7 +94,7 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
     expect((await layout('asc', '')).outline.count).toBe(8);
   });
 
-  it('[VIEW-20] D116: a task at a time of its own is shown there once, with its parent’s hint; a subtask inheriting the time is not, and shows below under it, dimmed', async () => {
+  it('[VIEW-20] D116: a task at a set time of its own is shown there once, with its parent’s hint; a subtask inheriting the time is not, and shows below under it, dimmed', async () => {
     await writtenElsewhere(t, [
       task('parent', 'a0', { ...due(TODAY, '17:00') }),
       task('child', 'a0', { parent_id: id('parent') }), // inherits the due time (due is inherited by default)

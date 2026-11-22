@@ -77,7 +77,7 @@ describe('list rows', () => {
     expect(domIdOfKey('~call')).toBe('task-call-at-a-time');
     expect(buildRows([task('loose', 0)], { ...base, groupBy: { by: 'root' } }).some((r) => r.kind !== 'task')).toBe(
       false,
-    ); // none at a time: no heading
+    ); // none at a set time: no heading
   });
 
   it('[VIEW-20] R-400, D117: a parent collapsed below the section doesn’t hide its subtask from the section; below, it hides as before', () => {
@@ -280,6 +280,18 @@ describe('withEntryRow', () => {
 
   it('[UI-25] on the phone the entry is a sheet, not a row', () => {
     expect(keys('spike', true)).toEqual(['app', 'spike', 'home']);
+  });
+
+  it('[VIEW-20] after the section’s last row, the entry row is drawn under the rest’s heading, shown for it while the rest has no row', () => {
+    const timed: OutlineItem = { ...task('call', 0), timed: true };
+    const at = (items: OutlineItem[], anchorKey: string | null, depth = 0) =>
+      withEntryRow(buildRows(items, { ...base, groupBy: null }), { anchorKey, depth }, false).map((r) => r.key);
+    expect(at([timed], '~call')).toEqual(['~heading', '~call', '~rest', '__entry']); // nothing below yet
+    expect(at([timed], 'gone')).toEqual(['~heading', '~call', '~rest', '__entry']); // its anchor gone: last, still in the rest
+    expect(at([timed, task('loose', 0)], '~call')).toEqual(['~heading', '~call', '~rest', '__entry', 'loose']); // under the heading drawn
+    expect(at([timed, { ...task('app', 0), timed: true }], '~call')).toEqual(['~heading', '~call', '__entry', '~app']); // between two section rows: as before
+    expect(at([timed], '~call', 1)).toEqual(['~heading', '~call', '__entry']); // a subtask's: under its task, as before
+    expect(at([timed], null)).toEqual(['__entry', '~heading', '~call']); // first: as before
   });
 });
 

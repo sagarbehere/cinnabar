@@ -10,7 +10,7 @@ export interface SortField {
 
 /**
  * [VIEW-11] A sort a view may have; `subtasks: false` ("Sort subtasks too" off): the fields order only top-level tasks.
- * [VIEW-20] By hand, `times`: the tasks at a time today first, in that direction (ADR 203); absent, off.
+ * [VIEW-20] By hand, `times`: the tasks at a set time today first, in that direction (ADR 203); absent, off.
  */
 export type ViewSort =
   { kind: 'manual'; times?: SortField['dir'] } | { kind: 'fields'; fields: SortField[]; subtasks?: boolean };
@@ -60,7 +60,7 @@ export const sortingOf = (view: Sorted): ViewSort => readSort(view.sort) ?? MANU
 export const ordersByHand = (view: Sorted | undefined): boolean =>
   view === undefined || sortingOf(view).kind === 'manual';
 
-/** [VIEW-20] ADR 203: the direction a view sorted by hand puts its tasks at a time first in, or none (off, or another sort). */
+/** [VIEW-20] ADR 203: the direction a view sorted by hand puts its tasks at a set time first in, or none (off, or another sort). */
 export const timesFirst = (sort: ViewSort): SortField['dir'] | undefined =>
   sort.kind === 'manual' ? sort.times : undefined;
 

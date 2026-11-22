@@ -233,6 +233,17 @@ describe('[UI-21] the live preview', () => {
     const full = [{ kind: 'section', key: '~heading' }, ...Array.from({ length: 12 }, (_, i) => t(i))];
     expect(previewRows([...full, { kind: 'section', key: '~rest' }, t(12)]).map((r) => r.key)).not.toContain('~rest'); // past 12: not drawn
   });
+
+  it('[UI-21] [VIEW-20] grouped, the rest’s heading and the first group’s both show above that group’s first task', () => {
+    const rows = [
+      { kind: 'section', key: '~heading' },
+      t(0),
+      { kind: 'section', key: '~rest' },
+      { kind: 'group', key: 'h:p1' },
+      t(1),
+    ];
+    expect(previewRows(rows).map((r) => r.key)).toEqual(['~heading', 't0', '~rest', 'h:p1', 't1']);
+  });
 });
 
 describe('the draft and what Save stores (R-68)', () => {
