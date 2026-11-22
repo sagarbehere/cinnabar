@@ -8,6 +8,8 @@ import { flakyTests, hadFastRun, notStartedNote } from './analysis';
 import { testKey, type RunRecord, type TestResult } from './runlog';
 import { WEBKIT_TRACE_ENV } from './trace-env';
 import { STRICT_STORIES_ENV } from './strict-snapshots';
+import { fullRunTimeoutFactor, LOAD_ENV } from '../lib/load-limits';
+import { judgedByLoad, verdictPassed, type LoadJudgeDeps, type LoadVerdict } from './load-judge';
 
 /** The full run's own servers' ports (the app, the stories), beside `verify:fast`'s, so both can run at once. */
 export const FULL_RUN_PORTS = { e2e: 1520, visual: 4667 } as const;
@@ -31,7 +33,8 @@ export const browserNeeds = (steps: readonly string[]): { e2e: boolean; visual: 
 /**
  * The environment the full run adds to every step: the end-to-end tests against the built app (`E2E_BUILT`), a trace
  * of every WebKit test when they run (ADR 078), the stories compared strictly when the snapshots run (`strict`: those
- * rendering a component changed since the last passing run, ADR 103, ADR 205), its own ports, and where the reports go.
+ * rendering a component changed since the last passing run, ADR 103, ADR 205), its own ports, where the reports go, and
+ * the factor that stretches the tests' timeouts (ADR 217).
  */
 export function fullRunEnv(r: {
   steps: readonly string[];
@@ -41,6 +44,8 @@ export function fullRunEnv(r: {
 }): Record<string, string> {
   return {
     E2E_BUILT: '1',
+    // ADR 217: a wait in a correctness test only catches a hang, so the full run stretches every timeout.
+    [LOAD_ENV.timeoutFactor]: String(fullRunTimeoutFactor()),
     ...(r.steps.includes('visual') && r.strict?.length ? { [STRICT_STORIES_ENV]: r.strict.join(',') } : {}),
     ...(r.steps.includes('e2e') ? { [WEBKIT_TRACE_ENV]: '1' } : {}),
     E2E_PORT: String(FULL_RUN_PORTS.e2e),
@@ -82,6 +87,8 @@ export interface TimedStep {
   name: string;
   seconds: number;
   ok: boolean;
+  /** For a performance budget's step, how the machine's load judged it (ADR 217). */
+  verdict?: LoadVerdict;
 }
 
 /**
@@ -108,6 +115,29 @@ export const runStep = (
       .on('error', (e) => finish(false, e.message))
       .on('close', (code) => finish(code === 0));
   });
+
+/**
+ * [ADR 217] A performance budget's step, judged by the machine's load: a failure under load runs again once the machine
+ * is quiet, the retry's output added to the step's file after the first try's. Its time is both tries', not the wait.
+ */
+export async function runJudgedStep(
+  step: string,
+  o: { cwd: string; env: NodeJS.ProcessEnv; file: string },
+  judge: LoadJudgeDeps,
+): Promise<TimedStep> {
+  let seconds = 0;
+  const verdict = await judgedByLoad(async (retry) => {
+    const file = retry ? `${o.file}.retry` : o.file;
+    const tried = await runStep(step, { ...o, file });
+    seconds += tried.seconds;
+    if (retry) {
+      appendFileSync(o.file, `\nverify:commit: ${step} run again on a quiet machine:\n${readFileSync(file, 'utf8')}`);
+      rmSync(file);
+    }
+    return tried.ok;
+  }, judge);
+  return { name: step, seconds, ok: verdictPassed(verdict), verdict };
+}
 
 /** R-314: a stage's steps' files, each added to `log` under its heading in the plan's order, then removed, so steps side by side never interleave there. */
 export function mergeStepLogs(log: string, stage: readonly TimedStep[], fileOf: (step: string) => string): void {

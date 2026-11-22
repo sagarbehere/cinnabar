@@ -23,6 +23,7 @@ import { changedPaths, git, isAncestor } from './lib/git';
 import {
   fullRunPlanFor,
   fullRunSteps,
+  BUDGET_STEPS,
   passedFullRuns,
   fullRunFailures,
   scriptSteps,
@@ -40,9 +41,11 @@ import {
   installNeeded,
   lockHash,
   mergeStepLogs,
+  runJudgedStep,
   runStages,
   runStep,
 } from './test-impact/full-run';
+import { judgedStepName, machineJudge, verdictNote } from './test-impact/load-judge';
 import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { appendRun, readRuns, resultsFromFile, type RunRecord } from './test-impact/runlog';
 import { faultNote, reportNames as faultReports, webkitFaultsBetween } from './test-impact/environment';
@@ -122,12 +125,25 @@ const env = { ...process.env, ...fullRunEnv({ steps: stepsOf(stages), e2eJson: j
 // R-191: each step timed, so the run's growth can be told apart by step. Each step writes to its own file, added to
 // the log when its stage ends, so steps side by side never interleave there.
 const stepLog = (step: string) => join(dir, outputs.stepLog(step));
+// ADR 217: a performance budget missed under load runs again once the machine is quiet, never failing on the load.
+const judge = machineJudge((load) =>
+  console.log(
+    `verify:commit: a budget failed at a load of ${load.toFixed(1)}; the machine is quiet now, so it runs again`,
+  ),
+);
 const timed = await runStages(
   stages,
-  (step) => runStep(step, { cwd: dir, env, file: stepLog(step) }),
+  (step) =>
+    BUDGET_STEPS.includes(step)
+      ? runJudgedStep(step, { cwd: dir, env, file: stepLog(step) }, judge)
+      : runStep(step, { cwd: dir, env, file: stepLog(step) }),
   (stage) => mergeStepLogs(log, stage, stepLog),
 );
-const failedSteps = timed.filter((s) => !s.ok).map((s) => s.name);
+for (const s of timed) {
+  const note = s.verdict && verdictNote(s.name, s.verdict, judge.busy);
+  if (note) console.log(`verify:commit: ${note}`);
+}
+const failedSteps = timed.filter((s) => !s.ok).map((s) => (s.verdict ? judgedStepName(s.name, s.verdict) : s.name));
 const outcome = (name: string) => ({ passed: timed.some((s) => s.name === name && s.ok) });
 const results = resultsFromFile(json, outcome('e2e'));
 const visualResults = resultsFromFile(visualJson, outcome('visual'), VISUAL_DIR);

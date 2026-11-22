@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { E2E_DIR } from './scripts/lib/paths';
+import { scaledTimeout } from './scripts/lib/load-limits';
 import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
 import { DEFAULT_PORTS, servesBuiltApp, slowMachine } from './tests/e2e/support/server';
 import { hostUserAgent } from './tests/e2e/support/platform';
@@ -27,7 +28,10 @@ const url = `http://localhost:${port}`;
 export default defineConfig({
   testDir: E2E_DIR,
   fullyParallel: true,
-  ...(slow ? { timeout: 90_000, expect: { timeout: 15_000 } } : {}),
+  // Playwright's own defaults (30 s, 5 s), longer on a slow machine; ADR 217: the full run stretches them
+  // (`TIMEOUT_FACTOR`), as a timeout only catches a hang.
+  timeout: scaledTimeout(slow ? 90_000 : 30_000),
+  expect: { timeout: scaledTimeout(slow ? 15_000 : 5_000) },
   // At the default (half the cores, 7 here) Chromium and WebKit together can starve WebKit of
   // animation frames when the machine is busy, and clicks then time out waiting for "stable".
   // Four is ~12 s slower and hasn't stalled. The built app (the full run, beside Evolu's tests and the snapshots) takes

@@ -100,6 +100,15 @@ for (const f of flaky)
 const notStarted = notStartedNote(recent.flatMap((r) => r.results));
 if (notStarted) lines.push(`Note: ${notStarted}`);
 
+// ADR 217: budgets the machine's load left unmeasured, each to be measured again on a quiet machine.
+lines.push('', 'Budgets left unmeasured by the load (ADR 217)');
+const unmeasured = recent.flatMap((r) =>
+  r.failedSteps
+    .filter((f) => f.includes('(unmeasured'))
+    .map((f) => `  ${r.commit.slice(0, 7)} ${r.at.slice(0, 10)} ${f}`),
+);
+lines.push(...(unmeasured.length ? unmeasured : ['  none']));
+
 // ADR 045: tests that got slower, in the last full run on each machine.
 lines.push(
   '',

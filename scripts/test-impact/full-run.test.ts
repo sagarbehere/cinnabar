@@ -1,3 +1,4 @@
+import { fullRunTimeoutFactor } from '../lib/load-limits';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -46,6 +47,8 @@ describe('the full run’s rules (R-165)', () => {
     const files = { e2eJson: '/v/e2e.json', visualJson: '/v/visual.json' };
     expect(fullRunEnv({ steps: ['verify:quick', 'e2e', 'visual'], ...files })).toEqual({
       E2E_BUILT: '1',
+      // ADR 217: the factor the run's own environment gives, 5 unless it was started with another
+      TIMEOUT_FACTOR: String(fullRunTimeoutFactor()),
       [WEBKIT_TRACE_ENV]: '1',
       E2E_PORT: '1520',
       VISUAL_PORT: '4667',

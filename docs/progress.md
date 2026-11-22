@@ -16,7 +16,7 @@ _Last updated: 2026-11-22, the hundred-and-thirteenth session._
 
 ## Next
 
-**Deployed:** web and TestFlight build 2021 at 1df2e3d (2026-11-22: ADR 212, ADR 216, the wake log's measured lines, ADR 215's formatting); the Mac app at b8fd550 (2026-11-22, the owner's signed rebuild); the relay on Evolu 8.27.2. Next numbers: D176, B-182, R-516, OQ-35, ADR 218. Pushed since, not deployed: Today's two headings and the ↳'s place (e844207).
+**Deployed:** web and TestFlight build 2021 at 1df2e3d (2026-11-22: ADR 212, ADR 216, the wake log's measured lines, ADR 215's formatting); the Mac app at b8fd550 (2026-11-22, the owner's signed rebuild); the relay on Evolu 8.27.2. Next numbers: D176, B-182, R-519, OQ-35, ADR 218. Pushed since, not deployed: Today's two headings and the ↳'s place (e844207).
 **Full runs:** e844207 (Today's headings "At a set time" and "Any time", the ↳ before the title) passed all but `test:perf`'s [UI-37] filter re-query, 520 ms against 50 at a load of 40 (finzytrack); it passed alone 3/3, so none owed. Snapshots strict for the changed stories, all passed. The [UI-17] countdown tests' SLOWER lines are false (they wait out the countdown; `test:report`'s "usually 2.5 s" is a report bug to look at).
 1. **ADR 215's second half, as amended 2026-11-22:** the comment rule (no review, hash, backlog, question or delegation numbers; spec ids and ADRs uncapped) as a lint rule with the mechanical removal, each reason a removed id carried written in; then one targeted pass over the write paths, sync and the queue; then the fresh read, re-briefed on architecture and correctness (amendment point 5). Note N1 of 9b6fc7a: a `setTimeout` whose block callback ends `},` with the delay after (no instance): a backlog line.
 1a. **ADR 208's wakes:** two in about three days, the second cut short (*As built*). The log now says how long after the wake the app took it and whether it had to load, and what sync was doing at 20 s: with the next TestFlight build. Record each log the owner pastes.
@@ -27,8 +27,8 @@ _Last updated: 2026-11-22, the hundred-and-thirteenth session._
 3a. **ADR 212** left from the third user test: B-177, B-178's second half, B-179, B-180; smaller B-161–B-164, B-172–B-174.
 4. **Phase 7** (ADR 207's *As built*): the owner's week on the native apps (Q125) and the hand checks in `docs/runbooks.md`; B-158 to watch; then B-156, B-152.
 - `format:check` needs `cargo`/`rustfmt` on the PATH wherever `verify:fast` runs: check the VPS.
-- **The scoped review (ADR 170) is due** (7 product commits since 2026-11-21's, up to 9c2a53c): `npm run perf:sweep` alone first, then `docs/reviews/prompt.md`'s *Scoped review*.
-- `caffeinate -dims` at a start; `uptime` before timings and full runs (a timing-only failure is rerun alone first).
+- **The scoped review of 2026-11-22** (R-516–R-518, up to b5a61d4): R-516 (debt: a yes/no field written again counts as a decision) first, then R-517 and R-518 (minor) together.
+- `caffeinate -dims` at a start. A budget missed under load is the runner's to retry (ADR 217); an UNMEASURED one is measured again on a quiet machine.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 

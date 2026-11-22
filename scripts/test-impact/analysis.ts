@@ -163,6 +163,9 @@ export function scriptSteps(script: string): string[] {
  */
 export const WRITES_PROBES: readonly string[] = ['test'];
 
+/** [ADR 217] The full run's performance budgets: steps judged by the machine's load (`judgedByLoad`). */
+export const BUDGET_STEPS: readonly string[] = ['test:perf', 'perf:browser'];
+
 /**
  * [ADR 048, ADR 051] The full run's plan (`quickChecks`: `verify:quick`'s steps, `scriptSteps` of its script), and how
  * its record is marked. A full plan: every quick check side by side, but `WRITES_PROBES`;
@@ -179,7 +182,7 @@ export function fullRunSteps(plan: 'unit' | 'full', quickChecks: readonly string
   }
   const [checks, writers] = apart(quickChecks);
   return {
-    stages: [checks.map((s) => [s]), [['e2e'], [...writers, 'test:evolu', 'visual']], [['test:perf', 'perf:browser']]],
+    stages: [checks.map((s) => [s]), [['e2e'], [...writers, 'test:evolu', 'visual']], [[...BUDGET_STEPS]]],
   };
 }
 

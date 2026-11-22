@@ -1,13 +1,8 @@
 import { globSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
-import {
-  CHAOS_TEST_GLOBS,
-  PERF_TEST_GLOBS,
-  REPLICA_TEST_MS,
-  SYNC_TEST_GLOBS,
-  UNIT_TEST_GLOBS,
-} from './scripts/lib/paths';
+import { CHAOS_TEST_GLOBS, PERF_TEST_GLOBS, SYNC_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
 import { slowMachine } from './tests/e2e/support/server';
+import { replicaTimeoutMs, scaledTimeout } from './scripts/lib/load-limits';
 
 // ADR 049, decision 3 (Q60): every test file that opens a core with `await testCore(` runs a second time with the
 // core on Evolu (TEST_ADAPTER=evolu), the performance budget's files aside (ADR 051), as `npm run test:evolu` in the full run only. Derived, so no list to forget.
@@ -52,7 +47,7 @@ export default defineConfig({
         },
       },
       // R-369: replicas through a relay, with a replica's time wherever the file is, whatever it imports.
-      { extends: true, test: { name: 'sync', include: SYNC_TEST_GLOBS, testTimeout: REPLICA_TEST_MS } },
+      { extends: true, test: { name: 'sync', include: SYNC_TEST_GLOBS, testTimeout: replicaTimeoutMs() } },
       // ADR 051: a time budget measured beside other tests measures the load, so it runs alone (`npm run test:perf`).
       { extends: true, test: { name: 'perf', include: PERF_TEST_GLOBS } },
       // Every test opens Evolu replicas (`REPLICA_TEST_MS`). A property test on storage passes its own (`PROPERTY_ON_STORAGE_MS`, R-312).
@@ -62,7 +57,7 @@ export default defineConfig({
           name: 'evolu',
           include: ON_BOTH_ADAPTERS,
           env: { TEST_ADAPTER: 'evolu' },
-          testTimeout: REPLICA_TEST_MS,
+          testTimeout: replicaTimeoutMs(),
         },
       },
       // ADR 156: Evolu replicas through a relay for a while, so with the Evolu tests in the full run; long alone (`npm run test:chaos`).
@@ -75,6 +70,8 @@ export default defineConfig({
     // On a slow machine (E2E_SLOW_MACHINE, set on the VPS; see playwright.config.ts) all test files
     // running in parallel on 4 shared CPUs pushed a test that takes under 1 s alone past the 5 s
     // default (the large-dataset check in tests/integration/fixture.test.ts).
-    ...(slowMachine() ? { testTimeout: REPLICA_TEST_MS } : {}),
+    // ADR 217: a test's timeout only catches a hang; the full run stretches it (`TIMEOUT_FACTOR`), so a busy machine
+    // doesn't fail a test that is merely slow.
+    testTimeout: slowMachine() ? replicaTimeoutMs() : scaledTimeout(5_000),
   },
 });

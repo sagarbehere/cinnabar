@@ -16,11 +16,11 @@ import {
 } from '../../packages/core/src/testing';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
-import { REPLICA_TEST_MS } from '../../scripts/lib/paths';
+import { replicaTimeoutMs } from '../../scripts/lib/load-limits';
 import { startTestRelay, type TestRelay } from './relay';
 
 /** How long `settled()` waits for the replicas to agree: under the test's timeout (`REPLICA_TEST_MS`, the `sync` project's), so a non-convergence names itself ("replicas didn't converge") rather than "Test timed out" (R-337, B-65). It returns as soon as they agree. */
-const SETTLE_MS = REPLICA_TEST_MS - 5_000;
+const SETTLE_MS = replicaTimeoutMs() - 5_000;
 
 export interface Replicas {
   /** One core per device, by the name given (also its device label). */

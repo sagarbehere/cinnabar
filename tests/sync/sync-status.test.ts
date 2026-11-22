@@ -7,13 +7,13 @@ import { coreOn } from '../../packages/core/src/testing';
 import type { SyncStatus } from '../../packages/storage/src/adapter';
 import { openEvoluNode } from '../../packages/storage/src/evolu/node';
 import type { OpenedEvolu } from '../../packages/storage/src/evolu/open';
-import { REPLICA_TEST_MS } from '../../scripts/lib/paths';
+import { replicaTimeoutMs } from '../../scripts/lib/load-limits';
 import { startTestRelay, type TestRelay } from './relay';
 
 // [UI-76] ADR 143: the status a real Evolu replica reports, through a real relay, one that's gone, and one that refuses.
 
 const POLL_MS = 20;
-const WAIT_MS = REPLICA_TEST_MS - 5_000; // under the test's timeout, so a status never reached names itself (R-369)
+const WAIT_MS = replicaTimeoutMs() - 5_000; // under the test's timeout, so a status never reached names itself (R-369)
 /** Longer than a connected replica takes to receive a change through the test relay (the harness's own quiet window is 100 ms). */
 const QUIET_MS = 500;
 let relay: TestRelay | undefined;
