@@ -45,14 +45,16 @@ import { repeatPicker, type RepeatPick } from './repeat-picker';
 
 /** R-161: what each picker's items pick (`PickValue`'s kinds); its builder lists only these, and its pick reads only these. */
 type Kinds<K extends PickValue['kind']> = Extract<PickValue, { kind: K }>;
+/** [VIEW-05] [CMD-62] The sidebar-group picker's kinds, for Pin as view and Move view to sidebar group alike. */
+type GroupPick = Kinds<'group' | 'new-group'>;
 export type DatePick = Kinds<'date' | 'time' | 'clear'>;
 /** The pickers that list items (a date picker's are dates). */
 export type ListPicker = Exclude<PickerKind, DateField>;
 export interface PickOf {
   palette: Kinds<'command' | 'view' | 'task'>;
   move: Kinds<'view' | 'task' | 'top'>;
-  'pin-group': Kinds<'group' | 'new-group'>;
-  'move-group': Kinds<'group' | 'new-group'>;
+  'pin-group': GroupPick;
+  'move-group': GroupPick;
   tags: Kinds<'tag' | 'add-tags'>;
   'show-tag': Kinds<'tag'>;
   theme: Kinds<'theme'>;
@@ -202,8 +204,8 @@ function sidebarGroupPicker(d: PickerDeps, p: OpenPicker, purpose: 'pin-group' |
     items: [
       ...groups.map((g) => ({ pick: { kind: 'group' as const, id: g.id }, label: g.name, checked: own === g.id })),
       { pick: { kind: 'group', id: null }, label: `No group (${SAVED_VIEWS})`, checked: own === null },
-    ] satisfies PickerItem<PickOf['pin-group']>[],
-    extra: (q: string): PickerItem<PickOf['pin-group']>[] =>
+    ] satisfies PickerItem<GroupPick>[],
+    extra: (q: string): PickerItem<GroupPick>[] =>
       q.trim() && !groups.some((g) => g.name.toLowerCase() === q.trim().toLowerCase())
         ? [{ pick: { kind: 'new-group', name: q.trim() }, label: `New group “${q.trim()}”` }]
         : [],

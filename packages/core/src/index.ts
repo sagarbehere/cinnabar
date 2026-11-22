@@ -326,6 +326,7 @@ export {
 } from './drop-rules';
 export { taskCountText, viewCounts } from './view-counts';
 export {
+  commandGroup,
   jumpNumber,
   SAVED_VIEWS,
   sidebarOrder,

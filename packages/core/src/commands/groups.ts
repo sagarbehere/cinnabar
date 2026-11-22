@@ -9,7 +9,7 @@ import {
 } from '../operations/views';
 import { plural } from '../plural';
 import { loadSidebarGroups, loadStoredViews } from '../views';
-import { groupViews, movePlace, SAVED_VIEWS, viewGroupProblem, type Arranged } from '../sidebar-order';
+import { groupViews, movePlace, SAVED_VIEWS, viewGroupOf, type Arranged } from '../sidebar-order';
 import type { CommandContext } from './registry';
 import { ui, viewCommand, type Add } from './kit';
 import { undoable } from './undoable';
@@ -95,11 +95,13 @@ function addViewPlaceCommands(add: Add): void {
     viewCommand({
       id: 'view.moveToGroup',
       title: 'Move view to sidebar group…',
-      when: (ctx) => viewGroupProblem(ctx.view, null, []) === null, // [DATA-66] not a built-in view
+      when: (ctx) => !ctx.view.is_builtin, // [DATA-66] a built-in view is in no group
       run: async (ctx, args) => {
         if (args === undefined) return ui(ctx).pickSidebarGroup('move');
         const { group } = args;
-        const named = (await loadSidebarGroups(ctx.core)).find((g) => g.id === group)?.name; // none: the move refuses it
+        const groups = await loadSidebarGroups(ctx.core);
+        if (viewGroupOf(ctx.view, groups) === group) return; // the one ticked: nothing to write, no step (as Group by…'s)
+        const named = groups.find((g) => g.id === group)?.name; // none: the move refuses it
         await undoable(ctx, `Moved “${ctx.view.name}” to ${group === null ? SAVED_VIEWS : named}`, (tx) =>
           moveViewToGroup(tx, ctx.core, { id: ctx.view.id, group }),
         );

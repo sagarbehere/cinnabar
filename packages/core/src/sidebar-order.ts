@@ -114,6 +114,18 @@ export function movePlace(a: Arrangement, item: Arranged, dir: 'up' | 'down'): P
   return dir === 'up' ? { before: next.id } : { after: next.id };
 }
 
+/**
+ * [CMD-62] ADR 218 decision 9: the sidebar group a command acts on, as loaded: the one its target names (a heading's menu,
+ * Settings → Views' selection), else its view's (`viewGroupOf`); none once gone, nor for a built-in view or one in Saved views.
+ */
+export function commandGroup<G extends Group>(
+  target: { group: string | undefined; view: Placed | undefined },
+  groups: readonly G[],
+): G | undefined {
+  const id = target.group ?? (target.view ? viewGroupOf(target.view, groups) : null);
+  return groups.find((g) => g.id === id);
+}
+
 /** [CMD-62] The group a view is shown in, as the palette's group commands take it: none for a built-in view or one in Saved views. */
 export const viewGroupOf = (view: Placed, groups: readonly Group[]): string | null =>
   view.is_builtin ? null : shownGroup(view, new Set(groups.map((g) => g.id)));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { builtinViewId } from '../ids';
-import { movePlace, settingsLayout, viewGroupOf, type Arrangement } from '../sidebar-order';
+import { commandGroup, movePlace, settingsLayout, type Arrangement } from '../sidebar-order';
 import { commandContext, createTestCore, sidebarGroup, sidebarView, type TestCore } from '../testing';
 import { getView, loadSidebarGroups, loadViews, seedNewAccount } from '../views';
 import type { ArgsOf, CommandId } from './args';
@@ -20,8 +20,7 @@ async function account(): Promise<TestCore> {
 async function on(t: TestCore, o: { view?: string; group?: string; in?: Arrangement['in'] }) {
   const [views, groups] = [await loadViews(t.ctx), await loadSidebarGroups(t.ctx)];
   const v = o.view === undefined ? undefined : views.find((x) => x.id === o.view);
-  const id = o.group ?? (v ? viewGroupOf(v, groups) : null);
-  const g = groups.find((x) => x.id === id);
+  const g = commandGroup({ group: o.group, view: v }, groups); // as the app's context finds it
   const over: Partial<CommandContext> = {
     ...(v ? { view: v } : {}),
     ...(g ? { group: { id: g.id, name: g.name } } : {}),
@@ -71,6 +70,21 @@ describe('[CMD-62] where Move up and Move down put a view or a group', () => {
   });
 });
 
+describe('[CMD-62] the group a command acts on', () => {
+  it('the one its target names, else its view’s; none once gone, nor for a built-in view or one in Saved views', async () => {
+    const t = await account();
+    const [home, work] = [await sidebarGroup(t, 'Home'), await sidebarGroup(t, 'Work')];
+    const [errands, loose] = [await sidebarView(t, 'Errands', home), await sidebarView(t, 'Loose')];
+    const [views, groups] = [await loadViews(t.ctx), await loadSidebarGroups(t.ctx)];
+    const v = (id: string) => views.find((x) => x.id === id);
+    expect(commandGroup({ group: work, view: v(errands) }, groups)?.name).toBe('Work');
+    expect(commandGroup({ group: undefined, view: v(errands) }, groups)?.name).toBe('Home');
+    expect(commandGroup({ group: undefined, view: v(loose) }, groups)).toBeUndefined();
+    expect(commandGroup({ group: undefined, view: v(builtinViewId(t.ctx, 'today')) }, groups)).toBeUndefined();
+    expect(commandGroup({ group: 'gone', view: undefined }, groups)).toBeUndefined();
+  });
+});
+
 describe('[CMD-62] the commands', () => {
   it('Move view up and down: offered within its group, not at its ends; each one step, named', async () => {
     const t = await account();
@@ -97,6 +111,8 @@ describe('[CMD-62] the commands', () => {
       ['Home', []],
       ['Work', ['Standup', 'Errands']],
     ]);
+    const same = await run(t, { view: errands }, 'view.moveToGroup', { group: work }); // the ticked one
+    expect(same.ctx.undo.nextUndo).toBeUndefined();
     const out = await run(t, { view: errands }, 'view.moveToGroup', { group: null });
     expect(out.ctx.undo.nextUndo).toBe('Moved “Errands” to Saved views');
     expect((await getView(t.ctx, errands)).sidebar_group_id).toBeNull();

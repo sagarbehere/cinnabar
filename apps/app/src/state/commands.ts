@@ -10,7 +10,7 @@ import {
   loadSchema,
   NOTHING_LOADED,
   repeatSelected,
-  viewGroupOf,
+  commandGroup,
   selectionInInbox,
   toastFor,
   toastWordsFor,
@@ -143,8 +143,7 @@ function arrangingOn(
   t: Target,
   state: Pick<AppState, 'views' | 'groups'>,
 ): Pick<CommandContext, 'view' | 'group' | 'arrangement'> {
-  const id = t.group ?? (t.view ? viewGroupOf(t.view, state.groups) : null);
-  const group = state.groups.find((g) => g.id === id);
+  const group = commandGroup(t, state.groups);
   return {
     ...(t.view ? { view: t.view } : {}),
     ...(group ? { group: { id: group.id, name: group.name } } : {}),
