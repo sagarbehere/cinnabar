@@ -35,6 +35,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Carried notes
 
+- **B-186** (note F1 of the review of 5ac4975) If iOS's expiry event reaches the page before `take_wake`'s answer is handled, the page has no running wake yet and drops the event, so that wake may still write a line after the shell's "expired". Rare (the expiry comes seconds after the take); fix if a wake log shows it: the shell could refuse `take_wake` for a wake already ended, or the page could ask the shell whether its wake is still kept before each line.
 - **B-185** (note N1 of the review of 9b6fc7a) The timer-literal signature would miss a `setTimeout` whose block callback ends `},` with the delay on the next line; no instance today. Look when the signature is next touched.
 - **B-177** (third user test, items 5, 6, 12, 14) Words: a drop that changes the value and the parent names one ("Priority → P2", or "Move"); the drag hint names the structure, never the value ("→ P2"); a selected task drawn in two groups is tinted in both; "· 0 in this group" reads oddly ("none in this group"?). With B-172.
 - **B-178** (third user test, item 11; item 10, the preview's groups, done: ADR 212 point 14) The *Group this view by* menu (every picker, [CMD-13]: Enter picks the top) opens on "None", so Enter ungroups: open on the ticked item, a [CMD-13] change for single-pick lists.
