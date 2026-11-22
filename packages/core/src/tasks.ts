@@ -253,7 +253,8 @@ export async function updateTasksTx(
   for (const row of rows) {
     const groups = editedGroups(edits, row, ctx.clock); // [DATA-46] each task's groups from its own row: a date alone keeps that task's time and zone
     await tx.update('task', String(row.id), { ...values, ...groups, ...patch.moreColumns?.(row, groups) });
-    tx.decide(String(row.id), writtenChanges(row, { ...values, ...groups }), asked); // [DATA-63] for the step's end
+    const written = writtenChanges(row, { ...values, ...groups }); // [DATA-63] for the step's end
+    tx.decide(String(row.id), written.changes, [...asked, ...written.asked]);
   }
 }
 

@@ -112,10 +112,15 @@ export function decidedDrop(
   );
   const date = changes.find((c) => c.field === DO_DATE);
   const dated = date ? date.action === 'set' : typeof row[ownColumn(DO_DATE)] === 'string';
-  const deciding = changes.filter((c) => !heldAsOwn(c, (f) => row[ownColumn(f)])); // [DATA-64]
-  const extra = decisionChanges({ inbox: after.inbox === true, someday: after.someday === true, dated }, deciding, {
-    moved: true,
-  });
+  const deciding = decidingOf(changes, (f) => row[ownColumn(f)]); // [DATA-64]
+  const extra = decisionChanges(
+    { inbox: after.inbox === true, someday: after.someday === true, dated },
+    deciding.changes,
+    {
+      moved: true,
+      asked: deciding.asked,
+    },
+  );
   const kept = viewDecisions(schema, filter, { row: after, extra, rules: changes });
   if (!kept.length) return changes;
   const decided = new Set(kept.map((c) => c.field));
@@ -154,25 +159,44 @@ const plain = (v: unknown): unknown => (v === 1 ? true : v === 0 ? false : (v ??
 
 /**
  * [DATA-64] Whether `c` sets or clears an Inbox, Someday or do date to what the task already holds as its own (`own`, the
- * field's own value, stored or decoded): a value the task already holds decides nothing, on every path that decides.
+ * field's own value, stored or decoded).
  */
-export function heldAsOwn(c: Change, own: (field: string) => unknown): boolean {
+function heldAsOwn(c: Change, own: (field: string) => unknown): boolean {
   if (!(DECIDED_FIELDS as readonly string[]).includes(c.field)) return false;
   if (c.action === 'clear') return plain(own(c.field)) === null;
   return c.action === 'set' && plain(own(c.field)) === plain(c.value);
 }
 
+/** An action's changes as the rule takes them: those that decide, and the fields it asks for though the task holds them. */
+export interface Deciding {
+  changes: Change[];
+  asked: DecidedField[];
+}
+
 /**
- * [DATA-63] What a write of a task's own columns (`values`, as stored) changes, for the rule: the Inbox and Someday it
- * names, and its do date, each only where it differs from what the stored `row` holds (`heldAsOwn`).
+ * [DATA-64] An action's `changes` against what the task holds as its own (`own`), on every path that decides: a value the
+ * task already holds decides nothing, but the action still asks for it, so one action naming both a Someday and a do date
+ * keeps both, whichever the task held before.
  */
-export function writtenChanges(row: Row, values: Row): Change[] {
+export function decidingOf(changes: readonly Change[], own: (field: string) => unknown): Deciding {
+  const held = changes.filter((c) => heldAsOwn(c, own));
+  return {
+    changes: changes.filter((c) => !held.includes(c)),
+    asked: held.filter(setsOn).map((c) => c.field as DecidedField),
+  };
+}
+
+/**
+ * [DATA-63] What a write of a task's own columns (`values`, as stored) decides, for the rule: the Inbox and Someday it
+ * names, and its do date, against what the stored `row` holds (`decidingOf`).
+ */
+export function writtenChanges(row: Row, values: Row): Deciding {
   const named: Change[] = FLAG_FIELDS.filter((f) => f in values).map((f) => flagChange(f, values[f] ?? null));
   if ('do_date' in values) {
     const v = values.do_date ?? null;
     named.push(v === null ? { field: 'do_date', action: 'clear' } : { field: 'do_date', action: 'set', value: v });
   }
-  return named.filter((c) => !heldAsOwn(c, (f) => row[f]));
+  return decidingOf(named, (f) => row[f]);
 }
 
 /**

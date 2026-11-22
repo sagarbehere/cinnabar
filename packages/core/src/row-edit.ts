@@ -2,7 +2,7 @@
 // row's summary shows `previewRowEdit`, and the operation `editTaskInRow` (`operations/tasks.ts`) writes what it gives,
 // so the two can't differ: `operations/tasks.test.ts` reads each kind of date edit back against its preview (R-386).
 import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type Change, type DateField, type FlagField } from '@cinnabar/filter';
-import { decisionChanges, heldAsOwn } from './decisions';
+import { decidingOf, decisionChanges } from './decisions';
 import type { OwnValues } from './own-values';
 import { findPropertyByKey, type PropertyDef } from './query';
 import type { QuickValues } from './quick-entry';
@@ -143,20 +143,24 @@ export function previewRowEdit(row: RowValues, edit: Edit, properties: readonly 
  */
 function previewDecision(row: RowValues, typed: QuickValues, out: PreviewOut) {
   const { own } = row;
-  const changes: Change[] = [
-    ...(typed.do_date ? [{ field: 'do_date', action: 'set', value: typed.do_date } as const] : []),
-    ...typed.tags
-      .filter((t) => !own.tags.includes(t))
-      .map((value): Change => ({ field: 'tags', action: 'add', value })),
-    ...(typed.someday ? [{ field: 'someday', action: 'set', value: true } as const] : []),
-  ].filter((c) => !heldAsOwn(c, (f) => own[f as keyof OwnValues])); // [DATA-64] a value it holds decides nothing
+  const deciding = decidingOf(
+    [
+      ...(typed.do_date ? [{ field: 'do_date', action: 'set', value: typed.do_date } as const] : []),
+      ...typed.tags
+        .filter((t) => !own.tags.includes(t))
+        .map((value): Change => ({ field: 'tags', action: 'add', value })),
+      ...(typed.someday ? [{ field: 'someday', action: 'set', value: true } as const] : []),
+    ],
+    (f) => own[f as keyof OwnValues],
+  ); // [DATA-64] a value it holds decides nothing, though asked for
   const v = out.values;
   const held = {
     inbox: (v.inbox ?? row.parent?.inbox) === true,
     someday: (v.someday ?? row.parent?.someday) === true,
     dated: v.do_date !== undefined,
   };
-  for (const c of decisionChanges(held, changes, { asked: typed.inbox ? ['inbox'] : [] })) {
+  const asked = [...(typed.inbox ? ['inbox'] : []), ...deciding.asked];
+  for (const c of decisionChanges(held, deciding.changes, { asked })) {
     if (c.field === 'inbox') v.inbox = false;
     else if (c.field === 'someday') v.someday = false;
     else {

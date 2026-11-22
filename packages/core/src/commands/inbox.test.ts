@@ -30,7 +30,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { parseQuickEntry, type QuickValues } from '../quick-entry';
 import { renameTag } from '../operations/tags';
 import { setRepeat, skipOccurrence } from '../operations/repeats';
-import { createTask } from '../operations/tasks';
+import { createTask, updateTasks } from '../operations/tasks';
 import { dropChangesText } from './toasts';
 import { previewRowEditRepeat } from '../typed-tasks';
 import { asChanged } from '../changed';
@@ -611,6 +611,29 @@ describe('what isn’t a decision (ADR 216 decision 4)', () => {
     // the row editor, /someday typed on it: the same
     await run('task.rename', asChanged<RowEdit>({ values: typed('/someday') }), { selection: [both] });
     expect(await get(both)).toMatchObject({ someday: true, do_date: '2026-10-01', inbox: true });
+  });
+
+  it('[DATA-64] one action asking for both keeps both, though the task already held one of them', async () => {
+    const edit = async (id: string, text: string) =>
+      run('task.rename', asChanged<RowEdit>({ values: typed(text) }), { selection: [id] });
+    const update = async (id: string, patch: { someday: boolean; do_date: string }) =>
+      inTx(t.ctx, async (tx) => updateTasks(tx, t.ctx, await t.schema(), { ids: [id], patch }));
+    const parked = () => t.task({ title: 'a', someday: true, do_date: '2026-10-01', inbox: false });
+    const dated = () => t.task({ title: 'b', do_date: FIXTURE_TODAY, inbox: false });
+    // the row editor: Someday held, a new date; a date held, Someday new
+    const a = await parked();
+    await edit(a, '/someday tomorrow');
+    expect(await get(a)).toMatchObject({ someday: true, do_date: '2026-09-28' });
+    const b = await dated();
+    await edit(b, '/someday today');
+    expect(await get(b)).toMatchObject({ someday: true, do_date: FIXTURE_TODAY });
+    // an update (the agent, the palette's fields): the same
+    const c = await parked();
+    await update(c, { someday: true, do_date: '2026-10-05' });
+    expect(await get(c)).toMatchObject({ someday: true, do_date: '2026-10-05' });
+    const d = await dated();
+    await update(d, { someday: true, do_date: FIXTURE_TODAY });
+    expect(await get(d)).toMatchObject({ someday: true, do_date: FIXTURE_TODAY });
   });
 
   it('[DATA-65] a tag renamed or merged, and a series moving forward, leave a task’s flag as it is', async () => {

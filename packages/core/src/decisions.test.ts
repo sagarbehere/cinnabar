@@ -57,13 +57,16 @@ describe('what a decision writes (ADR 216)', () => {
 
   it('[DATA-64] a value a task already holds as its own, written again, is no change', () => {
     const row = { someday: 1, inbox: null, do_date: '2026-10-01' };
-    expect(writtenChanges(row, { someday: 1, inbox: null, do_date: '2026-10-01' })).toEqual([]);
-    expect(writtenChanges(row, { someday: 0, inbox: 1, do_date: null })).toEqual([
+    expect(writtenChanges(row, { someday: 1, inbox: null, do_date: '2026-10-01' })).toEqual({
+      changes: [],
+      asked: ['someday', 'do_date'], // held, but named: still asked for
+    });
+    expect(writtenChanges(row, { someday: 0, inbox: 1, do_date: null }).changes).toEqual([
       { field: 'inbox', action: 'set', value: true },
       OUT_OF_SOMEDAY,
       NO_DATE,
     ]);
-    expect(writtenChanges({ do_date: null }, { do_date: FIXTURE_TODAY })).toEqual([DATE]);
+    expect(writtenChanges({ do_date: null }, { do_date: FIXTURE_TODAY })).toEqual({ changes: [DATE], asked: [] });
   });
 
   it('[DATA-63] /inbox and /someday typed, and the agent’s inbox: true, are asked for', () => {
@@ -87,6 +90,22 @@ describe('what a view asks for: what its effective rules need to hold the task (
     name: 'Mine',
     filter: filterOf(filter, schema),
     drop_rules,
+  });
+
+  it('[DATA-64] a drop whose rules ask for both keeps both, though the task already held one of them', async () => {
+    const { t, schema } = await setup();
+    const v = view(schema, '#work', [
+      { field: 'someday', action: 'set', value: true },
+      { field: 'do_date', action: 'set', value: { rel: 'today' } },
+    ]);
+    for (const held of [{ do_date: FIXTURE_TODAY }, { someday: true, do_date: '2026-10-01' }]) {
+      const id = await t.task({ title: 'a', inbox: false, ...held });
+      const plan = dropPreview(schema, v, await readTask(t, id));
+      expect(plan.ok && plan.changes.filter((c) => c.field !== 'tags'), JSON.stringify(held)).toEqual([
+        { field: 'someday', action: 'set', value: true },
+        { field: 'do_date', action: 'set', value: FIXTURE_TODAY },
+      ]);
+    }
   });
 
   it('[DATA-64] a drop whose rule gives the do date the task already holds as its own keeps its Someday', async () => {
