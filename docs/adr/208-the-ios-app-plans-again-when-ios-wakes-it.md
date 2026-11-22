@@ -1,6 +1,6 @@
 # 208. The iOS app plans again when iOS wakes it in the background (best effort), after a spike
 
-- Status: **accepted (by owner, 2026-11-16, in conversation: "I accept ADR 208 and the recommendations for Q133 to Q135")**; decision 2 amended (by owner, 2026-11-19, in conversation: "write the amendment, which I'm accepting already based on your description"): the spike on the owner's iPhone through TestFlight, with a wake log, instead of the iPad from Xcode; decision 5 to be amended by ADR 213 (proposed, 2026-11-21: a content-free push from the relay)
+- Status: **accepted (by owner, 2026-11-16, in conversation: "I accept ADR 208 and the recommendations for Q133 to Q135")**; decision 2 amended (by owner, 2026-11-19, in conversation: "write the amendment, which I'm accepting already based on your description"): the spike on the owner's iPhone through TestFlight, with a wake log, instead of the iPad from Xcode; decision 5 to be amended by ADR 213 (proposed, 2026-11-21: a content-free push from the relay); **a second amendment proposed 2026-11-22** (wakes not pushed back; the wake log timed by the shell's clock, below)
 - Date: 2026-11-15
 - Amends: ADR 207 decision 3 (the phrase's Keychain item readable after the first unlock, Q135), decision 4 (a phone opened rarely reminds less) and decision 9 (a unit added after unit 3)
 
@@ -31,6 +31,26 @@ The owner, on the road with the iPhone and TestFlight build 1867, asked why the 
    - the shell, when it asks iOS for a wake as the app goes to the background (accepted, or iOS's refusal: shown at once, so the owner can check within a minute that the request is made), and when iOS hands it the task (before any page code runs, so a wake whose page never ran still shows);
    - the page, when it hears the wake, when sync has brought the account up to date (or the budget ran out first), when the plan is made, and when it tells iOS it is done; and iOS's expiry, if it comes first.
    Settings → Notifications on iOS shows the last entries under *Background wakes*, newest first, with *Copy* to paste them elsewhere. A wake log with the shell's line and none of the page's says the web view didn't run while woken; no wake at all after a day of use says iOS didn't grant one (it learns from use, so a new install may wait). After the week, a later decision keeps, hides or drops the log.
+
+## Amendment (proposed, 2026-11-22): wakes not pushed back, and a wake timed by the shell's clock
+
+**Why.** The log the owner pasted on 2026-11-22 (build 2021) shows two wakes in about 36 hours, both cut short by iOS within the minute they began, and reveals two faults of our own:
+- *The "20 s" was never 20 seconds.* The page's budget is a timer in the web view. When iOS ends a wake it suspends the app, and the timer with it: "Not up to date after 20 s: still syncing" was written at 14:42 for a wake iOS ended at 13:32, when the app next ran, with sync's status as it froze. So the log says nothing true about how long iOS gave or how far sync got.
+- *We push our own wakes back.* The app asks for a wake "no earlier than an hour ahead" each time it goes to the background (15 to 20 times a day in the pasted log), and iOS keeps only the latest request, so each use moves the earliest wake another hour away.
+
+Neither says yet why sync was slow in those wakes (a dead connection after hours suspended, little CPU, a day's changes to fetch): this amendment makes the next wakes tell us, and stops postponing them. Starting sync's reconnect at once on a wake, and push wakes (ADR 213), wait for what the log then shows.
+
+**Decisions** (each changes decision 1 or the first amendment's log):
+7. **A wake is asked for only when none is pending.** As the app goes to the background, the shell asks iOS for its pending requests (`getPendingTaskRequestsWithCompletionHandler:`) and submits one only when there is none; as a wake starts it still asks for the next at once (Apple's pattern). "Asked iOS for a background wake" is logged only when a request is submitted, so the log keeps the wakes instead of the askings.
+8. **The earliest time is 15 minutes ahead**, not an hour: iOS still chooses when, from use; asking earlier lets it choose sooner.
+9. **The wake is timed by the shell, which runs when the page doesn't.** iOS's expiry is logged with the seconds since iOS woke the app: "iOS ended the wake after 12 s, before it was done". The page's lines in a wake carry the seconds since the wake began, by the clock, never by a timer that may have been frozen.
+10. **Sync's progress is logged as it happens, during a wake:** each change of the sync status while the page waits in the words the "Not up to date" line uses now ("Sync: still syncing, at 2.1 s", "Sync: the connection was lost, at 6.0 s"; the states the sync status has: not connected, syncing, a change skipped, up to date, lost, failed), so whatever happened before iOS ended the wake is already written.
+11. **No line after the wake is over.** When iOS has ended the wake, the page, running on later, writes no "Not up to date" line and plans nothing in the wake's name (the next start or refresh plans, as [UI-108] says). Within a wake still running, the budget stays (20 s by the clock), then the plan, as now: "Not up to date after 20 s: <what sync was doing>".
+12. **Kept lines read as they did** (lines written before this, without seconds).
+
+**Spec:** [UI-108] (asked only when none is pending, 15 minutes ahead), [UI-113] (the expiry's seconds, sync's lines, no line after the wake).
+
+**Where this lives:** the shell's `background.rs` (`ask` checks the pending requests; the expiry's seconds from the `woken` time it keeps with the task; selectors checked against the SDK's headers as now); the page's `apps/app/src/state/wakes.ts` (the status lines, the wake's end told by the shell's expiry event); core's `wake-log.ts` (the new steps and words). **Sync impact:** none. **Measured by:** the next TestFlight build on the owner's iPhone, over the following days.
 
 ## The owner's answers (2026-11-16)
 
