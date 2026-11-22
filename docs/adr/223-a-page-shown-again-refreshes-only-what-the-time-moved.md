@@ -1,0 +1,42 @@
+# 223. A page shown again the same day refreshes only what the time moved; slow jobs measured on the iPhone
+
+- Status: proposed
+- Date: 2026-11-22
+- Amends: D156 and R-453's minute's turn ([DATA-03], [UI-100], [UI-108]): a clock jump within a day no longer refreshes everything
+
+## Context
+
+The owner, 2026-11-22: on the iPhone's native app, unlocking the phone after the screen has been off for more than about 2 minutes often shows "Working…" ([UI-92]) for many seconds, and taps made meanwhile act only after it goes. It doesn't happen every time (once not after 10 minutes off).
+
+What the code does: shown again, the page runs the minute's turn at once (`whileShown`). The turn (`minuteTurn`, `apps/app/src/state/loading.ts`) takes a gap of more than `CLOCK_JUMP_MS` (2 minutes) for a wake or a clock set, and refreshes everything:
+- the schema, every view and sidebar group;
+- the open list's outline and its rows;
+- every refresh step (the Trash, the selection, the reminders' plan);
+- every view's count.
+
+Sync reconnects at the same moment, and changes from other devices queue a second refresh. Taps wait their turn behind these jobs, by design ([CMD-47], ADR 053). The randomness fits a cost that depends on iOS: after a while locked, iOS may have slowed or partly freed the web view and its database worker, so a refresh's many first queries run cold; other times it hasn't, and the same refresh is quick.
+
+Why the turn refreshes everything (D156, R-453): a jump means the reminders must be planned again, as the OS holds each one as a span from when it was planned. That needs the plan, not the rest: a gap within the same day changes only what depends on `now` (lists and counts whose filters name it, [FILT-22]), and data changed elsewhere arrives through sync's own change events (`onChange`, §3), which refresh as they always do.
+
+## Decision
+
+1. **A gap within the same day refreshes only what the time moved.** The minute's turn, finding the clock jumped but the day (date and zone) unchanged, does what each minute does (`minuteMoved`: the open list and the counts whose filters name `now`), and posts the reminders' plan (D156). A new day, or a zone change, still refreshes everything. Sync's changes refresh as before.
+2. **Slow jobs are measured on the iPhone**, to see whether this was the cause or what else is. On iOS, each job that shows "Working…" (over a second) writes a line to the diagnostic log the wake log already is, with its name, its total and its slowest steps: "Busy 4.2 s: The minute (the outline 2.1 s, the counts 1.2 s)". Settings' section is renamed *Diagnostics* while it holds both; it and its buttons come off Settings before the launch with the wake log (ADR 208 decision 13).
+3. **Taps keep waiting their turn** ([CMD-47]): what changes is how much runs before them.
+
+## Where this lives
+
+`apps/app/src/state/loading.ts` (`minuteTurn`: the plan posted on a jump within the day, `minuteMoved` otherwise as now); the reminders' plan job (`apps/app/src/state/reminders.ts`). The measure: the queue's runner (`apps/app/src/runner.ts`, where "Working…" starts), the refresh's steps timed, the line through the wake shell's `log` (a new step in core's `wake-log.ts`, its words there). Spec: [DATA-03] and [UI-100] (what a jump within a day refreshes), [UI-108] (the plan on a jump, unchanged in effect), [UI-113] (the busy lines, the section's name).
+
+## Sync impact
+
+None: reads only.
+
+## Consequences
+
+- Most unlocks do a minute's work instead of a full refresh; how much that removes, the busy lines say.
+- If the lines show the cost is sync's catch-up or the cold database rather than the refresh, a later decision addresses that (sync's changes applied without a full reload, or the first query warmed).
+
+## Revisit if
+
+A busy line shows a slow job this doesn't touch.

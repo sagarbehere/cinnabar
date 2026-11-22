@@ -35,6 +35,7 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Carried notes
 
+- **B-187** (small, with the next code change near them) `toast-host.ts`'s header lines 4–5 past 120 columns (rewrap); `syncAtBudget`'s doc comment still names its removed `since`; the template-whitespace guard would flag a line break between a `v-if` element and its `v-else` in text.
 - **B-186** (note F1 of the review of 5ac4975) If iOS's expiry event reaches the page before `take_wake`'s answer is handled, the page has no running wake yet and drops the event, so that wake may still write a line after the shell's "expired". Rare (the expiry comes seconds after the take); fix if a wake log shows it: the shell could refuse `take_wake` for a wake already ended, or the page could ask the shell whether its wake is still kept before each line.
 - **B-185** (note N1 of the review of 9b6fc7a) The timer-literal signature would miss a `setTimeout` whose block callback ends `},` with the delay on the next line; no instance today. Look when the signature is next touched.
 - **B-177** (third user test, items 5, 6, 12, 14) Words: a drop that changes the value and the parent names one ("Priority → P2", or "Move"); the drag hint names the structure, never the value ("→ P2"); a selected task drawn in two groups is tinted in both; "· 0 in this group" reads oddly ("none in this group"?). With B-172.

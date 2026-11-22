@@ -224,6 +224,7 @@
 | [220](220-a-span-of-n-days-covers-n-days.md) | A span of N days covers N days, today included | superseded by 222 |
 | [221](221-calendar-periods-in-the-filter-language.md) | Calendar periods in the filter language | accepted |
 | [222](222-a-day-span-ends-on-the-day-today-plus-n-names.md) | A day span runs from today to the day `today+Nd` names | accepted |
+| [223](223-a-page-shown-again-refreshes-only-what-the-time-moved.md) | A page shown again the same day refreshes only what the time moved; slow jobs measured on the iPhone | proposed |
 
 ## Rules
 
