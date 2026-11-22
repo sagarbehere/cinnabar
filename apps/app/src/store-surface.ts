@@ -144,7 +144,7 @@ function settingsSurface(b: StoreSections) {
   return {
     actions: settings.actions,
     views: settings.settingsViews,
-    selectView: settings.selectView,
+    selectViewsItem: settings.selectViewsItem,
     tagActions: { ...tags.actions, select: settings.opensPanel(tags.actions.select) },
     keep: b.dev.keeping.shown,
     editableProperties: settings.editableProperties,

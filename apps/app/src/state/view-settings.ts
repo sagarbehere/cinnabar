@@ -34,11 +34,10 @@ const movesOf = (a: Arrangement, item: Parameters<typeof movePlace>[1]) => ({
   down: movePlace(a, item, 'down') !== null,
 });
 
-/** [UI-58] Settings → Views: its list, its selection, and the group fields' actions. */
-export function viewsPanel(d: ViewsPanelDeps) {
+/** [UI-58] The list: yours by sidebar group, an empty group too, then Saved views, then the built-in ones, as the sidebar orders them ([CMD-45]). */
+function settingsViewsOf(d: ViewsPanelDeps) {
   const { state } = d;
-  /** Yours by sidebar group, an empty group too, then Saved views, then the built-in ones, as the sidebar orders them ([CMD-45]). */
-  const settingsViews = computed<SettingsViewGroup[]>(() => {
+  return computed<SettingsViewGroup[]>(() => {
     const s = d.schema();
     if (!s) return [];
     const { builtin, sections } = settingsLayout(state.views, state.groups);
@@ -66,18 +65,13 @@ export function viewsPanel(d: ViewsPanelDeps) {
       { id: null, name: 'Built-in', builtin: true, views: builtin.map(row), moves: { up: false, down: false } },
     ];
   });
-  /** [UI-74] The list's items in order: each group, then its views; Saved views is a heading, not an item. */
-  const items = () =>
-    settingsViews.value.flatMap((g) => [...(g.id === null ? [] : [g.id]), ...g.views.map((v) => v.id)]);
-  const cursor = d.listCursor({
-    items,
-    selected: () => state.settings.selectedViewsItem,
-    choose: (id) => {
-      state.settings.selectedViewsItem = id;
-      shownItemGone(state);
-    },
-  });
+}
 
+/** [UI-58] [DATA-44] The group fields: the panel's name field, *New sidebar group*'s, and the focus a command asks for. */
+function groupFields(d: ViewsPanelDeps, select: (id: string) => void, settle: () => Promise<unknown>) {
+  const { state } = d;
+  /** Whether the group being made came from *New sidebar group*'s field: only then is it selected (not one the picker made). */
+  let fromField = false;
   const field = { field: (problem: string | null) => (state.settings.groupError = problem) };
   const actions = {
     /** [DATA-44] The group panel's name field: Enter renames the group. */
@@ -86,14 +80,47 @@ export function viewsPanel(d: ViewsPanelDeps) {
       return target && d.runThen('group.rename', { name }, field, target); // none once the group is gone (another device)
     },
     /** [DATA-44] *New sidebar group*'s field: Enter makes the group, which is then selected (`groupCreated`). */
-    createGroup: (name: string) => d.runThen('group.create', { name }, field),
-    groupErrorReset: () => void (state.settings.groupError = null),
+    createGroup: (name: string) => {
+      fromField = true;
+      return d.runThen('group.create', { name }, { ...field, always: () => (fromField = false) });
+    },
+    /** [CMD-62] A name field asked for has taken the focus: the request is spent, so a later panel or opening doesn't take it again. */
+    groupFocusTaken: () => void (state.settings.groupFocus = { id: null, n: 0 }),
   };
-  /** Inside a job: a group just made is selected while Settings → Views shows ([UI-58]), its name field no longer asked for. */
+  /** Inside a job: a group just made from the field is selected while Settings → Views shows ([UI-58]). */
   const groupCreated = async (id: string) => {
-    if (state.screen !== 'settings' || state.settings.section !== 'views') return;
-    state.settings.selectedViewsItem = id;
-    await cursor.settle();
+    if (!fromField || state.screen !== 'settings' || state.settings.section !== 'views') return;
+    select(id);
+    await settle();
   };
-  return { settingsViews, cursor, actions, groupCreated };
+  return { actions, groupCreated };
+}
+
+/** [UI-58] Settings → Views: its list, its selection, and the group fields' actions. */
+export function viewsPanel(d: ViewsPanelDeps) {
+  const { state } = d;
+  const settingsViews = settingsViewsOf(d);
+  /** [UI-74] The list's items in order: each group, then its views; Saved views is a heading, not an item. */
+  const items = () =>
+    settingsViews.value.flatMap((g) => [...(g.id === null ? [] : [g.id]), ...g.views.map((v) => v.id)]);
+  /** [UI-74] Selects a view or a group: a name refused for the one before is no longer shown (as Settings → Tags'). */
+  const select = (id: string | null) => {
+    state.settings.selectedViewsItem = id;
+    state.settings.groupError = null;
+  };
+  const cursor = d.listCursor({
+    items,
+    selected: () => state.settings.selectedViewsItem,
+    choose: (id) => {
+      select(id);
+      shownItemGone(state);
+    },
+  });
+  const { actions, groupCreated } = groupFields(d, select, () => cursor.settle());
+  /** Settings → Views opened: no name refused yet, and no field asked for unless the opening asks after this. */
+  const opened = () => {
+    state.settings.groupError = null;
+    state.settings.groupFocus = { id: null, n: 0 };
+  };
+  return { settingsViews, cursor, actions, groupCreated, select, opened };
 }

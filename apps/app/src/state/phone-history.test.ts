@@ -153,7 +153,7 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     await settle();
     expect([store.state.settings.selectedViewsItem === first, ...shown()]).toEqual([false, 'settings', 'section', 3]);
     const view = store.state.views[1]!.id;
-    store.settings.selectView(view); // a tap on it
+    store.settings.selectViewsItem(view); // a tap on it
     await settle();
     expect([store.state.settings.selectedViewsItem, ...shown()]).toEqual([view, 'settings', 'panel', 4]);
     await store.testing.openViewEditor(view, { returnTo: 'settings' });
@@ -179,7 +179,7 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     await store.openSettings('views');
     await settle();
     const view = store.state.views[1]!.id;
-    store.settings.selectView(view);
+    store.settings.selectViewsItem(view);
     await settle();
     expect([store.state.settings.phoneScreen, history.depth()]).toEqual(['panel', 4]);
     await store.runControl('view.delete', { view }); // its Delete…
@@ -241,7 +241,7 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     await settle();
     const first = store.state.settings.selectedViewsItem;
     const selected = () => [store.state.settings.selectedViewsItem === first, store.state.settings.phoneScreen];
-    store.settings.selectView(first!);
+    store.settings.selectViewsItem(first!);
     await settle();
     await store.runKey('ArrowDown'); // on its screen
     await settle();

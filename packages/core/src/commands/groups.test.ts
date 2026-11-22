@@ -133,6 +133,8 @@ describe('[CMD-62] the commands', () => {
     expect(asked.calls).toEqual([`edit-group:${home}`]);
     const renamed = await run(t, { group: home }, 'group.rename', { name: ' Areas ' });
     expect(renamed.ctx.undo.nextUndo).toBe('Renamed sidebar group “Home” to “Areas”');
+    const same = await run(t, { group: home }, 'group.rename', { name: 'Areas ' }); // the name it has, spaces aside
+    expect(same.ctx.undo.nextUndo).toBeUndefined();
     expect(await offered(t, { view: loose })).not.toContain('group.rename');
     const made = await run(t, {}, 'group.create', undefined); // the palette's: Settings → Views' new group field
     expect(made.calls).toEqual(['edit-group:new']);

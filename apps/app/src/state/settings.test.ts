@@ -63,7 +63,7 @@ describe('Settings (ADR 112)', () => {
     const order = () => store.settings.views.value.flatMap((g) => g.views.map((v) => v.id));
     const errands = store.state.views.find((v) => v.name === 'Errands')!.id;
     const next = order()[order().indexOf(errands) + 1];
-    await store.settings.selectView(errands);
+    await store.settings.selectViewsItem(errands);
     await store.runControl('view.delete', { view: errands });
     await store.idle();
     expect(order()).not.toContain(errands);
@@ -107,7 +107,7 @@ describe('Settings (ADR 112)', () => {
     const errands = store.state.views.find((v) => v.name === 'Errands')!.id;
     await store.runControl('view.moveToGroup', { view: errands, args: { group: home } });
     await store.openSettings('views');
-    await store.settings.selectView(home);
+    await store.settings.selectViewsItem(home);
     await store.runControl('group.delete', { group: home });
     await store.idle();
     expect(store.state.groups).toEqual([]);
@@ -144,6 +144,41 @@ describe('Settings (ADR 112)', () => {
     await store.run('group.create');
     await store.idle();
     expect(store.state.settings.groupFocus).toMatchObject({ id: null });
+  });
+
+  it('[UI-58] [CMD-62] a group made from a view’s group picker leaves the view selected; a name refused is forgotten on another item or a new opening; a field asked for is asked once (review of a4e93b2)', async () => {
+    const { store } = await createTestStore();
+    await store.run('view.save', { view: { name: 'Errands', filter: { all: [] } } });
+    const errands = store.state.views.find((v) => v.name === 'Errands')!.id;
+    await store.openSettings('views');
+    await store.settings.selectViewsItem(errands);
+    await store.runControl('view.moveToGroup', { view: errands }); // its group button: the picker
+    await store.onPick({ kind: 'new-group', name: 'Home' });
+    await store.idle();
+    const home = store.state.groups.find((g) => g.name === 'Home')!.id;
+    expect(store.state.views.find((v) => v.id === errands)?.sidebar_group_id).toBe(home);
+    expect(store.state.settings.selectedViewsItem).toBe(errands); // the moved item stays selected (ADR 218 decision 4)
+
+    await store.settings.actions.renameGroup(home, ' ');
+    await store.idle();
+    expect(store.state.settings.groupError).toBe('A group needs a name.');
+    await store.settings.selectViewsItem(errands);
+    await store.idle();
+    expect(store.state.settings.groupError).toBeNull();
+    await store.settings.actions.createGroup('');
+    await store.idle();
+    await store.openSettings('views');
+    expect(store.state.settings.groupError).toBeNull();
+
+    await store.run('group.create'); // the palette's: the new group's field, asked for
+    await store.idle();
+    expect(store.state.settings.groupFocus).toMatchObject({ id: null, n: 1 });
+    store.settings.actions.groupFocusTaken();
+    expect(store.state.settings.groupFocus.n).toBe(0);
+    await store.run('group.create');
+    await store.idle();
+    await store.openSettings('views'); // opened again, not asked for
+    expect(store.state.settings.groupFocus.n).toBe(0);
   });
 
   it('[VIEW-02] Settings → Views offers Reset, and Restore in Delete’s words, only for a built-in this version knows (R-176)', async () => {

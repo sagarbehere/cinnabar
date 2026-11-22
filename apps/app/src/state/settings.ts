@@ -100,7 +100,10 @@ function settingsOpening(
     state.settings.section = section;
     state.settings.phoneScreen = asked === undefined ? 'sections' : 'section';
     if (section === 'properties') await properties.panel.reload(); // [UI-74] the one selected last, else the first
-    if (section === 'views') await views.cursor.settle();
+    if (section === 'views') {
+      views.opened(); // [UI-58] no group name refused yet, no field asked for
+      await views.cursor.settle();
+    }
     if (section === 'tags') {
       state.settings.tagError = null;
       await d.tags.load();
@@ -185,11 +188,11 @@ export function createSettings(d: SettingsDeps) {
         d.leaveEditor(async () => {
           await open('views');
           if (id !== null) {
-            state.settings.selectedViewsItem = id;
+            views.select(id);
             await views.cursor.settle();
             await showPanel(d);
           }
-          state.settings.groupFocus = { id, n: state.settings.groupFocus.n + 1 };
+          state.settings.groupFocus = { id, n: state.settings.groupFocus.n + 1 }; // taken once (`groupFocusTaken`)
         }),
       openTextSize: () => void (state.textSizePanel = true), // [UI-94] over the screen it was opened on
     },
@@ -205,7 +208,7 @@ export function createSettings(d: SettingsDeps) {
     },
     groupCreated: views.groupCreated, // [UI-58]
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
-    selectView: opensPanel((id: string) => d.post(() => void (state.settings.selectedViewsItem = id), 'Select a view')),
+    selectViewsItem: opensPanel((id: string) => d.post(() => views.select(id), 'Select a view or a sidebar group')),
     opensPanel,
   };
 }

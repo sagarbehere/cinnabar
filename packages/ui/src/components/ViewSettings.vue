@@ -27,6 +27,8 @@ const emit = defineEmits<{
   select: [id: string];
   'rename-group': [id: string, name: string];
   'create-group': [name: string];
+  /** A name field asked for (`groupFocus`) has the focus: the request is spent. */
+  'group-focused': [];
 }>();
 const { titleOf } = useCommand();
 
@@ -58,13 +60,19 @@ watch(
   () => props.selectedId,
   () => (newName.value = ''),
 );
-const renameFocus = computed(() => (props.groupFocus && props.groupFocus.id !== null ? props.groupFocus.n : 0));
+/** The request for the selected group's name field, if it is for that group. */
+const renameFocus = computed(() =>
+  props.groupFocus && props.groupFocus.id !== null && props.groupFocus.id === selectedGroup.value?.id
+    ? props.groupFocus.n
+    : 0,
+);
 watch(
   () => props.groupFocus?.n,
   async () => {
     if (props.groupFocus?.id !== null || !props.groupFocus.n) return;
     await nextTick();
     newField.value?.focus();
+    emit('group-focused');
   },
   { immediate: true },
 );
@@ -219,6 +227,7 @@ watch(
       :error="typedIn === 'rename' ? (groupError ?? null) : null"
       :focus="renameFocus"
       @rename="rename"
+      @focused="emit('group-focused')"
     />
   </div>
 </template>

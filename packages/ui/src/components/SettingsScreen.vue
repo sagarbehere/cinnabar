@@ -103,9 +103,10 @@ const emit = defineEmits<{
   'copy-wakes': [];
   'device-name': [name: string];
   'device-name-reset': [];
-  'view-select': [id: string];
+  'views-select': [id: string];
   'group-rename': [id: string, name: string];
   'group-create': [name: string];
+  'group-focused': [];
   'tag-select': [tag: string];
   'tag-rename': [from: string, to: string, merge: boolean];
   /** [UI-77] *Copy* beside the owner id, or its key (`SYNC_SETTINGS_KEYS`). */
@@ -356,9 +357,10 @@ function onTheme(e: Event) {
         :selected-id="selectedViewsItem ?? null"
         :group-error="groupError"
         :group-focus="groupFocus"
-        @select="(id) => emit('view-select', id)"
+        @select="(id) => emit('views-select', id)"
         @rename-group="(id, name) => emit('group-rename', id, name)"
         @create-group="(name) => emit('group-create', name)"
+        @group-focused="emit('group-focused')"
       />
 
       <TagSettings

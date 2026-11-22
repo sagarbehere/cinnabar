@@ -333,7 +333,7 @@ const tags: SettingsTag[] = [
       </ThemePair>
     </Variant>
     <Variant title="views: one of yours selected">
-      <ThemePair width="1100px" height="720px">
+      <ThemePair width="1100px" height="900px">
         <SettingsScreen
           section="views"
           :week-start="1"
@@ -350,7 +350,7 @@ const tags: SettingsTag[] = [
       </ThemePair>
     </Variant>
     <Variant title="views: a built-in view selected">
-      <ThemePair width="1100px" height="720px">
+      <ThemePair width="1100px" height="900px">
         <SettingsScreen
           section="views"
           :week-start="1"
@@ -654,7 +654,7 @@ const tags: SettingsTag[] = [
       </ThemePair>
     </Variant>
     <Variant title="views: a sidebar group selected (ADR 218)">
-      <ThemePair width="1100px" height="720px">
+      <ThemePair width="1100px" height="900px">
         <SettingsScreen
           section="views"
           :week-start="1"
@@ -671,7 +671,7 @@ const tags: SettingsTag[] = [
       </ThemePair>
     </Variant>
     <Variant title="views: an empty sidebar group, its name refused (ADR 218)">
-      <ThemePair width="1100px" height="720px">
+      <ThemePair width="1100px" height="900px">
         <SettingsScreen
           section="views"
           :week-start="1"
