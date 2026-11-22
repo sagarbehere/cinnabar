@@ -91,7 +91,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     const n = store.sidebar.value.builtin.length + 1;
     expect(saved(store)).toEqual([
       {
-        group: 'saved',
+        group: null, // Saved views
         id: pinned,
         name: 'Plan trip',
         icon: expect.any(String),

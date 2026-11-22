@@ -879,9 +879,12 @@ describe('ownership signatures (ADR 046)', () => {
       "return offeredOf(ids, ['view.edit']).concat(['task.indent', 'task.outdent']);",
       "return [...offeredOf(d.commandsOn(target), ['view.edit']), ...offeredOf(ids, ['edit.undo', 'edit.redo'])];",
       "const ids = offeredOf(ids, id === 'task.delete' ? ['view.edit'] : ['view.reset']);", // review N2 of bda4805: an id compared inside the order
+      // ADR 218: `shownOf`, a surface's commands always shown (disabled where not offered), is read as `offeredOf` is
+      "return shownOf(ids, ['view.moveUp', 'view.moveDown']).map(item);",
+      "if (shownOf([id], ['group.moveUp', 'group.moveDown']).length) return;",
     ].join('\n');
     expect(scanFile('apps/app/src/state/menus.ts', offered, sig).hits.map((h) => h.line)).toEqual([
-      4, 5, 6, 7, 8, 9, 10, 12,
+      4, 5, 6, 7, 8, 9, 10, 12, 14,
     ]);
     // ADR 215: the same call broken over lines by the formatter is read as one; another list inside it is still caught.
     const broken = [

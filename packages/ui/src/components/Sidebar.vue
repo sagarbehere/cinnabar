@@ -26,7 +26,8 @@ interface SidebarView {
   keys?: string | undefined;
 }
 interface SidebarGroup {
-  id: string;
+  /** The sidebar group's id; null for Saved views, a heading with no menu ([UI-114]). */
+  id: string | null;
   name: string;
   views: SidebarView[];
 }
@@ -72,14 +73,18 @@ const dropOf = (id: string) =>
 const emit = defineEmits<{
   select: [id: string];
   context: [id: string];
+  /** [UI-114] A right-click (a long-press) on a sidebar group's heading. */
+  'group-context': [id: string];
   command: [id: BareCommandId];
   menu: [open: boolean];
 }>();
 
-// [UI-57] Only a right-click on a view opens the menu, and it opens that view first.
+// [UI-57] [UI-114] Only a right-click on a view (which opens that view first) or on a sidebar group's heading opens the menu.
 function onContextMenu(e: MouseEvent) {
   const id = (e.target as HTMLElement).closest<HTMLElement>('[data-view-id]')?.dataset.viewId;
   if (id) return emit('context', id);
+  const group = (e.target as HTMLElement).closest<HTMLElement>('[data-group-id]')?.dataset.groupId;
+  if (group) return emit('group-context', group); // [UI-114] its menu, nothing opened
   e.preventDefault();
   e.stopPropagation();
 }
@@ -115,8 +120,11 @@ function onContextMenu(e: MouseEvent) {
           :drop="dropOf(v.id)"
           @select="emit('select', v.id)"
         />
-        <template v-for="g in groups" :key="g.id">
-          <div class="section section-label">{{ g.name }}</div>
+        <template v-for="g in groups" :key="g.id ?? g.name">
+          <div v-if="g.id !== null" class="section section-label group-heading" :data-group-id="g.id" :title="g.name">
+            {{ g.name }}
+          </div>
+          <div v-else class="section section-label">{{ g.name }}</div>
           <SidebarLink
             v-for="v in g.views"
             :key="v.id"
@@ -221,6 +229,20 @@ function onContextMenu(e: MouseEvent) {
 
 .section {
   padding: 20px 10px 6px;
+}
+
+/* [UI-114] A sidebar group's heading: its menu by a right-click; its name cut with an ellipsis (set in capitals, it runs wide). */
+.group-heading {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: context-menu;
+}
+
+@media (hover: hover) {
+  .group-heading:hover {
+    color: var(--ink);
+  }
 }
 
 .footer {

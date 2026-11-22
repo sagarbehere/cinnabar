@@ -174,7 +174,7 @@ export function createBack(d: BackDeps) {
   /** [UI-87] D67, B-67: a menu opened or closed by its component; Back closes it through `state.menu`. */
   function menuShown(menu: NonNullable<AppState['menu']>, open: boolean) {
     state.menu = open ? menu : state.menu === menu ? null : state.menu;
-    if (!open && menu === 'view') state.menuView = null; // [UI-83] the next is for the view pressed then
+    if (!open && menu === 'view') [state.menuView, state.menuGroup] = [null, null]; // [UI-83] [UI-114] the next is for what is pressed then
   }
 
   return { goBack, menuShown };

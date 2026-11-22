@@ -54,6 +54,7 @@ function menuSurface(b: StoreSections) {
     rowMenuReady: b.sel.selection.rowMenuReady,
     viewMenu: menus.viewMenu,
     runViewMenu: menus.runViewMenu,
+    onGroupContext: menus.onGroupContext, // [UI-114]
     taskScreenMenu: menus.taskScreenMenu,
     viewScreenMenu: menus.viewScreenMenu,
     selectionBar: menus.selectionBar,

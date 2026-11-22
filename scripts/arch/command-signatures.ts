@@ -32,7 +32,8 @@ const COMMAND_ID = `(?:${COMMAND_AREAS.join('|')})\\.`;
 /**
  * `command-id-list`: a list of command ids or one id compared (behaviour keyed by a command's id). A list written as
  * `offeredOf(available, [...])`'s order is a surface's commands to show, filtered by the registry's availability
- * (B-36): let through (`notOfferedOf`).
+ * (B-36), and `shownOf(available, [...])`'s the commands a surface always shows, disabled where not offered (ADR 218):
+ * let through (`notOfferedOf`).
  */
 const COMMAND_ID_LIST = new RegExp(
   [
@@ -61,14 +62,14 @@ function notOfferedOf(lines: readonly string[], i: number): boolean {
  */
 function offeredOfCallAround(lines: readonly string[], i: number): string | null {
   const call = brokenLines(lines).find(
-    (b) => b.start < i && i <= b.end && /\bofferedOf\($/.test((lines[b.start] as string).trimEnd()),
+    (b) => b.start < i && i <= b.end && /\b(?:offeredOf|shownOf)\($/.test((lines[b.start] as string).trimEnd()),
   );
-  return call ? call.text.slice(call.text.search(/\bofferedOf\(/)) : null;
+  return call ? call.text.slice(call.text.search(/\b(?:offeredOf|shownOf)\(/)) : null;
 }
 
 /** `line` with the list literals of each `offeredOf(available, order)` call's `order` emptied, when `available` holds no list or quoted text. */
 function withoutOfferedOrders(line: string): string {
-  const call = /\bofferedOf\(/g;
+  const call = /\b(?:offeredOf|shownOf)\(/g;
   let out = '';
   let from = 0;
   for (let m = call.exec(line); m; m = call.exec(line)) {

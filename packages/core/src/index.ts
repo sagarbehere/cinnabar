@@ -66,6 +66,7 @@ export {
   CommandRegistry,
   commandTitle,
   offeredOf,
+  shownOf,
   ESCAPE,
   formatKeys,
   keyName,

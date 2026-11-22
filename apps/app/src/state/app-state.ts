@@ -178,6 +178,8 @@ function phoneState(phone: boolean, finger: boolean) {
     menu: null as 'task' | 'row' | 'view' | 'trash' | 'list' | null,
     /** [UI-83] D77: on the views screen, the view a long-press opened the menu for, without opening it; null: the open view's. */
     menuView: null as string | null,
+    /** [UI-114] The sidebar group whose heading's menu is open (a right-click or a long-press on it); null: the menu is a view's. */
+    menuGroup: null as string | null,
     /** [UI-85] D80, D96: on the phone or under a finger, the selection mode: a tap on a row selects it, the bar acts on the selection. */
     selecting: false,
   };

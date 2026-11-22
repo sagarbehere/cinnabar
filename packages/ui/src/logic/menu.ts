@@ -11,6 +11,8 @@ export interface MenuItem {
   keys?: string | undefined;
   /** A separator before it. */
   separator?: boolean | undefined;
+  /** Shown, but not runnable now (ADR 218: *Move … up* at the top of its list). */
+  disabled?: boolean | undefined;
 }
 
 /** [UI-50] [UI-57] [UI-63] A menu's item for a command: its title (or `label`) and its key as shown, from the registry. */

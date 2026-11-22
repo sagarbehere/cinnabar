@@ -218,6 +218,7 @@ function editorLeaving(d: EditorDeps) {
    * ADR 127). [UI-83] D77: on the phone's views screen a long-press opens the menu for the view pressed, without opening it.
    */
   function onViewContext(id: string) {
+    state.menuGroup = null; // [UI-114] the menu is this view's
     if (state.phone) return void (state.menuView = id);
     return id !== state.viewId || state.screen !== 'list' ? openFromSidebar(id) : undefined;
   }

@@ -7,10 +7,11 @@ import {
   completeVerb,
   deleteTasksTitle,
   offeredOf,
+  shownOf,
 } from '@cinnabar/core';
 import { menuItemFor, type MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
-import { viewTarget, type Target } from '../target';
+import { onGroup, viewTarget, type Target } from '../target';
 import type { AppState } from './app-state';
 
 export interface MenuDeps {
@@ -125,8 +126,47 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
   return { contextMenu, taskScreenMenu, selectionBar, runSelectionBar, trashCommands };
 }
 
+/** A group of a menu's items, set apart from those before it by a separator (when there are any). */
+const after = (before: readonly MenuItem[], group: readonly MenuItem[]): MenuItem[] => [
+  ...before,
+  ...group.map((item, i) => (i === 0 && before.length > 0 ? { ...item, separator: true } : item)),
+];
+
+/** [UI-57] [UI-114] Items always in a menu (`shownOf`), disabled where the registry doesn't offer them now (*Move … up* at the top). */
+const shownOrDisabled = (menuItem: ItemOf, shown: readonly { id: BareCommandId; offered: boolean }[]): MenuItem[] =>
+  shown.map(({ id, offered }) => ({ ...menuItem(id), ...(offered ? {} : { disabled: true }) }));
+
+/** [UI-114] A sidebar group's heading's menu: opened by a right-click or a long-press on it; its items, run on that group. */
+function groupMenus(d: MenuDeps, menuItem: ItemOf) {
+  /** Its items: Rename…, Move up, Move down (disabled at the ends), then Delete; none once the group is gone. */
+  function menu(id: string): MenuItem[] {
+    const target = onGroup(d.state.groups, id, 'sidebar');
+    if (!target) return []; // gone (another device deleted it): the menu closes
+    const ids = d.commandsOn(target);
+    return after(
+      [
+        ...offeredOf(ids, ['group.rename']).map((c) => menuItem(c)),
+        ...shownOrDisabled(menuItem, shownOf(ids, ['group.moveUp', 'group.moveDown'])),
+      ],
+      offeredOf(ids, ['group.delete']).map((c) => menuItem(c)),
+    );
+  }
+  /** An item picked, on the group pressed; nothing once it is gone. */
+  function run(group: string, id: BareCommandId) {
+    const target = onGroup(d.state.groups, group, 'sidebar');
+    return target ? d.run(id, undefined, target) : undefined;
+  }
+  /** A right-click or a long-press on the heading: its menu, nothing opened. */
+  const onContext = (id: string) => {
+    d.state.menuView = null;
+    d.state.menuGroup = id;
+  };
+  return { menu, run, onContext };
+}
+
 /** A view's menus: the sidebar's and a view's screen's "⋯". */
 function viewMenus(d: MenuDeps, menuItem: ItemOf) {
+  const groups = groupMenus(d, menuItem);
   /** [UI-57] A view's commands among `ids` after Edit view…, in the menus' order: Reset, Unpin, then Delete after a separator. The sidebar's menu and a view's screen's "⋯" (D79). */
   function viewChanges(ids: readonly CommandId[]): MenuItem[] {
     return [
@@ -134,12 +174,6 @@ function viewMenus(d: MenuDeps, menuItem: ItemOf) {
       ...offeredOf(ids, ['view.delete']).map((id) => menuItem(id, undefined, true)),
     ];
   }
-
-  /** A group of a menu's items, set apart from those before it by a separator (when there are any). */
-  const after = (before: readonly MenuItem[], group: readonly MenuItem[]): MenuItem[] => [
-    ...before,
-    ...group.map((item, i) => (i === 0 && before.length > 0 ? { ...item, separator: true } : item)),
-  ];
 
   /** [UI-83] D77: what the sidebar's menu acts on: on the views screen the view pressed (gone: nothing), else the open view (none: the target as it is). */
   const viewMenuTarget = (): Target | null | undefined =>
@@ -151,11 +185,18 @@ function viewMenus(d: MenuDeps, menuItem: ItemOf) {
    * yet, so the menu would act on the one behind the question (OQ-23).
    */
   const viewMenu = computed(() => {
+    if (d.state.menuGroup !== null) return groups.menu(d.state.menuGroup);
     if (d.state.editor?.leaving) return [];
     const pressed = viewMenuTarget();
     if (pressed === undefined) return []; // [UI-83] the view pressed has gone (a sync deleted it): the menu closes
+    if (!(pressed ?? d.now()).view) return []; // no view at all: nothing to offer
     const ids = pressed ? d.commandsOn(pressed) : d.viewCommands();
-    return [...offeredOf(ids, ['view.edit']).map((id) => menuItem(id)), ...viewChanges(ids)];
+    return [
+      ...offeredOf(ids, ['view.edit', 'view.reset', 'view.moveToGroup']).map((id) => menuItem(id)), // [UI-57] ADR 218 decision 6
+      ...shownOrDisabled(menuItem, shownOf(ids, ['view.moveUp', 'view.moveDown'])), // at the ends of its group: shown, disabled
+      ...offeredOf(ids, ['view.unpin']).map((id) => menuItem(id)),
+      ...offeredOf(ids, ['view.delete']).map((id) => menuItem(id, undefined, true)),
+    ];
   });
 
   /**
@@ -175,11 +216,12 @@ function viewMenus(d: MenuDeps, menuItem: ItemOf) {
 
   /** [UI-57] [UI-83] D77: a sidebar menu's item, on the view it was opened for; nothing once that view has gone. */
   function runViewMenu(id: BareCommandId) {
+    if (d.state.menuGroup !== null) return groups.run(d.state.menuGroup, id); // [UI-114] the heading pressed
     const pressed = viewMenuTarget();
     if (pressed !== undefined) return d.run(id, undefined, pressed ?? d.now());
   }
 
-  return { viewMenu, runViewMenu, viewScreenMenu };
+  return { viewMenu, runViewMenu, viewScreenMenu, onGroupContext: groups.onContext };
 }
 
 export function createMenus(d: MenuDeps) {

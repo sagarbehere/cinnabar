@@ -5,6 +5,9 @@ import { createTestStore, inboxWith, jumpTo } from './testing';
 /** A menu as the person sees it: each item's words, key and separator. */
 const shown = (items: readonly { label: string; keys?: string | undefined; separator?: boolean | undefined }[]) =>
   items.map((i) => [i.label, i.keys ?? null, i.separator === true]);
+/** [UI-57] [UI-114] Each item's words, and whether it is disabled. */
+const offered = (items: readonly { label: string; disabled?: boolean | undefined }[]) =>
+  items.map((i) => [i.label, i.disabled === true]);
 
 describe('the right-click menus (R-26, ADR 112)', () => {
   it('[UI-50] [UI-61] [CMD-18] [CMD-58] a task row: New subtask, Move to…, Repeat…, Mark processed, Pin as view, then Delete task, each with its key', async () => {
@@ -63,16 +66,19 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
-  it('[UI-57] a built-in view: Edit view…, Reset view to default, Unpin from sidebar, then Delete view', async () => {
+  it('[UI-57] a built-in view: Edit view…, Reset view to default, Move view up and down (up disabled for the first), Unpin from sidebar, then Delete view', async () => {
     const { store } = await createTestStore();
     await store.run('view.jump.1');
     expect(store.testing.view.value?.name).toBe('Inbox');
     expect(shown(store.viewMenu.value)).toEqual([
       ['Edit view…', null, false],
       ['Reset view to default', null, false],
+      ['Move view up', null, false],
+      ['Move view down', null, false],
       ['Unpin from sidebar', null, false],
       ['Delete view', null, true],
     ]);
+    expect(offered(store.viewMenu.value).filter(([, off]) => off)).toEqual([['Move view up', true]]); // the first built-in view
   });
 
   it('[UI-57] your own view, opened by its right-click: no Reset', async () => {
@@ -83,11 +89,47 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.onViewContext(own!.id);
     await store.idle();
     expect(store.testing.view.value?.id).toBe(own!.id);
-    expect(shown(store.viewMenu.value)).toEqual([
-      ['Edit view…', null, false],
-      ['Unpin from sidebar', null, false],
-      ['Delete view', null, true],
+    expect(offered(store.viewMenu.value)).toEqual([
+      ['Edit view…', false],
+      ['Move view to sidebar group…', false], // [UI-57] ADR 218: your view's
+      ['Move view up', true], // the only one in Saved views
+      ['Move view down', true],
+      ['Unpin from sidebar', false],
+      ['Delete view', false],
     ]);
+    expect(store.viewScreenMenu.value.map((i) => i.label)).not.toContain('Move view up'); // not in the view's "⋯" ([UI-04])
+  });
+
+  it('[UI-114] a right-click on a sidebar group’s heading: its menu, nothing opened; Move up disabled for the first group; its items run on it', async () => {
+    const { store, faults } = await createTestStore();
+    for (const name of ['Home', 'Work']) await store.run('group.create', { name });
+    const [home, work] = store.state.groups.map((g) => g.id) as [string, string];
+    for (const [name, group] of [
+      ['Errands', home],
+      ['Standup', work],
+    ] as const) {
+      await store.run('view.save', { view: { name, filter: { all: [] } } });
+      const view = store.state.views.find((v) => v.name === name)!.id;
+      await store.runControl('view.moveToGroup', { view, args: { group } }); // the sidebar shows a group with views
+    }
+    await store.run('view.jump.1');
+    store.onGroupContext(home);
+    expect(store.testing.view.value?.name).toBe('Inbox'); // not opened
+    expect(shown(store.viewMenu.value)).toEqual([
+      ['Rename sidebar group…', null, false],
+      ['Move sidebar group up', null, false],
+      ['Move sidebar group down', null, false],
+      ['Delete sidebar group', null, true],
+    ]);
+    expect(offered(store.viewMenu.value).filter(([, off]) => off)).toEqual([['Move sidebar group up', true]]);
+    await store.runViewMenu('group.moveDown');
+    await store.idle();
+    expect(store.state.groups.map((g) => g.id)).toEqual([work, home]);
+    store.menuShown('view', false); // closed: the next menu is for what is pressed then
+    expect(store.state.menuGroup).toBeNull();
+    await store.onViewContext(store.state.views.find((v) => v.name === 'Today')!.id);
+    expect(store.viewMenu.value.map((i) => i.label)).toContain('Edit view…'); // a view's again
+    expect(faults).toEqual([]);
   });
 
   it('[UI-57] [VIEW-02] with no view at all (every one deleted, none written into this account) the sidebar has no menu', async () => {
@@ -152,6 +194,8 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(shown(store.viewMenu.value).map(([label]) => label)).toEqual([
       'Edit view…',
       'Reset view to default',
+      'Move view up',
+      'Move view down',
       'Unpin from sidebar',
       'Delete view',
     ]);

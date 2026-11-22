@@ -367,6 +367,7 @@ const { startDrag, cancelDrag } = useListDrag(() => store.value, list, focusList
           :menu-open="store.state.menu === 'view'"
           @menu="(open) => store!.menuShown('view', open)"
           @context="(id) => store!.onViewContext(id)"
+          @group-context="(id) => store!.onGroupContext(id)"
           @command="(id) => store!.runViewMenu(id)"
         />
       </template>

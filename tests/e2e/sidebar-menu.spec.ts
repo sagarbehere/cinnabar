@@ -28,6 +28,8 @@ test.describe('sidebar menu', () => {
     await expect(menu(page).getByRole('menuitem')).toHaveText([
       'Edit view…',
       'Reset view to default',
+      'Move view up',
+      'Move view down',
       'Unpin from sidebar',
       'Delete view',
     ]);
@@ -42,7 +44,14 @@ test.describe('sidebar menu', () => {
     const link = sidebar(page).getByRole('button', { name: /^Send invoice/ });
     await link.click({ button: 'right' });
     await expect(screenTitleUnderMenu(page)).toHaveText('Send invoice');
-    await expect(menu(page).getByRole('menuitem')).toHaveText(['Edit view…', 'Unpin from sidebar', 'Delete view']);
+    await expect(menu(page).getByRole('menuitem')).toHaveText([
+      'Edit view…',
+      'Move view to sidebar group…',
+      'Move view up',
+      'Move view down',
+      'Unpin from sidebar',
+      'Delete view',
+    ]);
     await menu(page).getByRole('menuitem', { name: 'Unpin from sidebar' }).click();
     await expect(link).toHaveCount(0);
     await expect(sidebar(page).getByText('Pinned')).toHaveCount(0); // an empty group isn't shown
@@ -64,11 +73,19 @@ test.describe('sidebar menu', () => {
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 
-  test('[UI-57] right-clicking the sidebar outside a view opens nothing; Esc closes the menu', async ({
+  test('[UI-57] [UI-114] right-clicking the sidebar outside a view or a group’s heading opens nothing; Esc closes the menu', async ({
     app: page,
   }) => {
-    await pinSendInvoice(page);
-    await sidebar(page).getByText('Pinned').click({ button: 'right' });
+    await sidebar(page)
+      .getByRole('button', { name: /^All tasks/ })
+      .click();
+    await row(page, 'Send invoice').click({ button: 'right' });
+    await page.getByRole('menu', { name: 'Task actions' }).getByRole('menuitem', { name: 'Pin as view' }).click();
+    await pickerOpen(page, 'Pin as view');
+    await page.keyboard.type('Saved'); // "New group “Saved”" first, then "No group (Saved views)"
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter'); // in Saved views: a heading with no menu
+    await sidebar(page).getByText('Saved views').click({ button: 'right' });
     await expect(menu(page)).toHaveCount(0);
     await sidebar(page)
       .getByRole('button', { name: /^Today/ })
@@ -110,8 +127,40 @@ test.describe('sidebar menu', () => {
     await expect(menu(page).getByRole('menuitem')).toHaveText([
       'Edit view…',
       'Reset view to default',
+      'Move view up',
+      'Move view down',
       'Unpin from sidebar',
       'Delete view',
     ]);
+  });
+
+  test('[UI-114] [CMD-62] a sidebar group’s heading: a right-click opens its menu, the first group’s Move up disabled; Move down and Delete act on it; Undo brings it back', async ({
+    app: page,
+  }) => {
+    await pinSendInvoice(page); // in "Pinned"
+    await sidebar(page)
+      .getByRole('button', { name: /^All tasks/ })
+      .click();
+    await pinAsView(page, 'Pay property tax', 'Home');
+    const headings = sidebar(page).locator('[data-group-id]');
+    await expect(headings).toHaveText(['Pinned', 'Home']);
+    await headings.first().click({ button: 'right' });
+    await expect(menu(page).getByRole('menuitem')).toHaveText([
+      'Rename sidebar group…',
+      'Move sidebar group up',
+      'Move sidebar group down',
+      'Delete sidebar group',
+    ]);
+    await expect(menu(page).getByRole('menuitem', { name: 'Move sidebar group up' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await menu(page).getByRole('menuitem', { name: 'Move sidebar group down' }).click();
+    await expect(headings).toHaveText(['Home', 'Pinned']);
+    await headings.last().click({ button: 'right' });
+    await menu(page).getByRole('menuitem', { name: 'Delete sidebar group' }).click();
+    await expect(headings).toHaveText(['Home']); // its view now under Saved views
+    await page.keyboard.press(`${mod}+z`);
+    await expect(headings).toHaveText(['Home', 'Pinned']);
   });
 });

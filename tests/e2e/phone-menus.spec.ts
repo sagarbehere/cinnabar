@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { palette } from './support/entry';
+import { palette, pinAsView } from './support/entry';
 import { sidebar, toast, viewEditor, viewsBack } from './support/landmarks';
 import { queueIdle } from './support/queue';
 import { smallTargets } from './support/phone';
@@ -23,6 +23,8 @@ test('@phone [UI-83] [UI-87] a long-press on a view opens its menu without openi
   await expect(viewMenu(page).getByRole('menuitem')).toHaveText([
     /Edit view…/,
     /Reset view to default/,
+    /Move view up/,
+    /Move view down/,
     /Unpin from sidebar/,
     /Delete view/,
   ]);
@@ -35,6 +37,25 @@ test('@phone [UI-83] [UI-87] a long-press on a view opens its menu without openi
     .tap();
   await expect(views.getByRole('button', { name: /^Someday/ })).toHaveCount(0);
   await expect(views.getByRole('button', { name: /^Inbox/ })).toBeVisible(); // the open view kept its place
+});
+
+test('@phone [UI-114] [UI-83] a long-press on a sidebar group’s heading opens its menu; Rename sidebar group… opens its name field in Settings', async ({
+  app: page,
+}) => {
+  await pinAsView(page, 'Send invoice', 'Admin');
+  await viewsBack(page).tap();
+  const heading = sidebar(page).locator('[data-group-id]');
+  await longPress(heading, viewMenu(page));
+  await expect(viewMenu(page).getByRole('menuitem')).toHaveText([
+    /Rename sidebar group…/,
+    /Move sidebar group up/,
+    /Move sidebar group down/,
+    /Delete sidebar group/,
+  ]);
+  await viewMenu(page)
+    .getByRole('menuitem', { name: /Rename sidebar group…/ })
+    .tap();
+  await expect(page.getByRole('textbox', { name: 'Sidebar group name' })).toBeFocused();
 });
 
 test('@phone [UI-26] [UI-87] a long-press on a row opens its menu with Indent and Outdent after Move to…; Back closes it, and Indent nests the row', async ({

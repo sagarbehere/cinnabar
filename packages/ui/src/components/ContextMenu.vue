@@ -123,7 +123,11 @@ const DismissedOnPressOutside = defineComponent(() => {
       >
         <template v-for="item in items" :key="item.id">
           <ContextMenuSeparator v-if="item.separator" class="cm-separator" />
-          <ContextMenuItem class="cm-item list-item" @select="emit('select', item.id)">
+          <ContextMenuItem
+            class="cm-item list-item"
+            :disabled="item.disabled === true"
+            @select="emit('select', item.id)"
+          >
             <span>{{ item.label }}</span
             ><span v-if="item.keys" class="cm-keys">{{ item.keys }}</span>
           </ContextMenuItem>
@@ -152,6 +156,10 @@ const DismissedOnPressOutside = defineComponent(() => {
   padding: 0 10px;
   cursor: default;
   outline: none;
+}
+
+.cm-item[data-disabled] {
+  color: var(--mute);
 }
 
 .cm-keys {

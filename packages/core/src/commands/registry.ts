@@ -317,6 +317,15 @@ export const commandTitle = (c: AnyCommand, loaded: LoadedProperties): string =>
 export const offeredOf = <Id extends CommandId>(available: readonly CommandId[], order: readonly Id[]): Id[] =>
   order.filter((id) => available.includes(id));
 
+/**
+ * [UI-57] [UI-114] ADR 218: the commands of `order` a surface always shows, in that order, each with whether `available`
+ * (the registry's answer) offers it now: a menu disables one it doesn't (*Move … up* at the top), where `offeredOf` leaves it out.
+ */
+export const shownOf = <Id extends CommandId>(
+  available: readonly CommandId[],
+  order: readonly Id[],
+): { id: Id; offered: boolean }[] => order.map((id) => ({ id, offered: available.includes(id) }));
+
 /** Whether a command is offered right now: its data exists and its `when` holds. */
 const offered = (c: AnyCommand, ctx: CommandContext): boolean =>
   hasWhatItNeeds(c, ctx.loaded) && (c.when?.(ctx) ?? true);

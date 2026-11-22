@@ -141,7 +141,7 @@ test('@phone [UI-87] by keyboard, a Settings screen that comes up takes the focu
   await expect(settings(page).getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
   const list = settings(page).getByRole('navigation', { name: 'Views', exact: true });
   await page.keyboard.press('Tab');
-  await expect(list.getByRole('button').first()).toBeFocused(); // Tab goes on into the screen
+  await expect(list.getByRole('textbox', { name: 'New sidebar group' })).toBeFocused(); // Tab goes on into the screen: with none of your views yet, its first control ([UI-58])
   await list.getByRole('button', { name: 'Today' }).focus();
   await page.keyboard.press('Enter');
   await expect(settings(page).getByRole('button', { name: 'Views', exact: true })).toBeFocused();

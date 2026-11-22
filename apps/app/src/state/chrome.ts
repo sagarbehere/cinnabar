@@ -85,7 +85,7 @@ function sidebarOf(d: ChromeDeps, builtinKey: (id: string) => string | undefined
     };
     return {
       builtin: builtin.map(builtinEntry),
-      groups: sections.map((x) => ({ id: x.group ?? 'saved', name: x.name, views: x.views.map(entry) })),
+      groups: sections.map((x) => ({ id: x.group, name: x.name, views: x.views.map(entry) })), // null: Saved views, no group
       // The open view is marked unless the Trash or Help is in the list's place (R-69: worked out here, not in App.vue).
       activeId: state.screen === 'trash' || state.screen === 'help' ? null : state.viewId,
       screen: FOOTER_SCREENS.find((x) => x === state.screen) ?? null,
