@@ -181,6 +181,46 @@ describe('Settings (ADR 112)', () => {
     expect(store.state.settings.groupFocus.n).toBe(0);
   });
 
+  it('[UI-58] [CMD-62] ⌥↑ ⌥↓ move the selected item, a group among groups or a view in its group; it stays selected; at an end nothing moves', async () => {
+    const { store } = await createTestStore();
+    for (const name of ['Home', 'Work']) await store.run('group.create', { name });
+    const [home, work] = store.state.groups.map((g) => g.id) as [string, string];
+    for (const name of ['Errands', 'Garden']) await store.run('view.save', { view: { name, filter: { all: [] } } });
+    const [errands, garden] = ['Errands', 'Garden'].map((n) => store.state.views.find((v) => v.name === n)!.id) as [
+      string,
+      string,
+    ];
+    for (const id of [errands, garden]) await store.runControl('view.moveToGroup', { view: id, args: { group: home } });
+    await store.openSettings('views');
+    const yours = () =>
+      store.settings.views.value.filter((g) => g.id !== null).map((g) => [g.name, g.views.map((v) => v.name)]);
+
+    await store.settings.selectViewsItem(work);
+    await store.settings.actions.moveItem('up');
+    await store.idle();
+    expect(yours()).toEqual([
+      ['Work', []],
+      ['Home', ['Errands', 'Garden']],
+    ]);
+    expect(store.state.settings.selectedViewsItem).toBe(work);
+    await store.settings.actions.moveItem('up'); // the first: nothing, so no step
+    await store.idle();
+    await store.run('edit.undo'); // the one step there was
+    expect(yours()).toEqual([
+      ['Home', ['Errands', 'Garden']],
+      ['Work', []],
+    ]);
+
+    await store.settings.selectViewsItem(garden);
+    await store.settings.actions.moveItem('up');
+    await store.idle();
+    expect(yours()).toEqual([
+      ['Home', ['Garden', 'Errands']],
+      ['Work', []],
+    ]);
+    expect(store.state.settings.selectedViewsItem).toBe(garden);
+  });
+
   it('[VIEW-02] Settings → Views offers Reset, and Restore in Delete’s words, only for a built-in this version knows (R-176)', async () => {
     const { store, core } = await createTestStore();
     const [today] = await storedRows(core, 'view', { id: builtinViewId(core.ctx, 'today') });

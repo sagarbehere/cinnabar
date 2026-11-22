@@ -65,6 +65,7 @@ export function settingsSection(
     post: queue.post,
     run,
     runThen,
+    runNow: b.cmd.runNow,
     enqueue: queue.enqueue,
     listCursor,
     jumpKey: b.list.jumps.jumpKey,

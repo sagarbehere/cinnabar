@@ -107,6 +107,7 @@ const emit = defineEmits<{
   'group-rename': [id: string, name: string];
   'group-create': [name: string];
   'group-focused': [];
+  'views-move': [dir: 'up' | 'down'];
   'tag-select': [tag: string];
   'tag-rename': [from: string, to: string, merge: boolean];
   /** [UI-77] *Copy* beside the owner id, or its key (`SYNC_SETTINGS_KEYS`). */
@@ -361,6 +362,7 @@ function onTheme(e: Event) {
         @rename-group="(id, name) => emit('group-rename', id, name)"
         @create-group="(name) => emit('group-create', name)"
         @group-focused="emit('group-focused')"
+        @move="(dir) => emit('views-move', dir)"
       />
 
       <TagSettings

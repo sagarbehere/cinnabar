@@ -2,7 +2,9 @@
 // [UI-58] Settings → Views: a list of every view and a panel for the selected one, like
 // Settings → Properties ([PROP-19]).
 import { computed, nextTick, ref, watch } from 'vue';
+import { VIEW_SETTINGS_KEYS } from '@cinnabar/core';
 import { useCommand } from '../logic/key-hints';
+import { bindKeys, isTextField, useKeymap } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
@@ -29,7 +31,13 @@ const emit = defineEmits<{
   'create-group': [name: string];
   /** A name field asked for (`groupFocus`) has the focus: the request is spent. */
   'group-focused': [];
+  /** [UI-58] `VIEW_SETTINGS_KEYS`: the selected view or group, up or down. */
+  move: [dir: 'up' | 'down'];
 }>();
+// [UI-58] ADR 218 decision 4: `VIEW_SETTINGS_KEYS` move the selected item, as they move a task; in a text field they stay the field's.
+const moveBy = (dir: 'up' | 'down') => () =>
+  isTextField(document.activeElement) ? undefined : () => emit('move', dir);
+useKeymap({ layer: 'screen', run: bindKeys(VIEW_SETTINGS_KEYS, { moveUp: moveBy('up'), moveDown: moveBy('down') }) });
 const { titleOf } = useCommand();
 
 const yours = computed(() => props.views.filter((g) => !g.builtin));

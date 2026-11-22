@@ -17,6 +17,7 @@ import {
   ROW_EDITOR_KEYS,
   SYNC_DIALOG_KEYS,
   SYNC_SETTINGS_KEYS,
+  VIEW_SETTINGS_KEYS,
   ADD_DEVICE_KEYS,
   TEXT_BOX_KEYS,
   TEXT_SIZE_KEYS,
@@ -71,6 +72,7 @@ export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly
       'detail.open',
       'detail.close',
       SETTINGS_LISTS,
+      VIEW_SETTINGS_KEYS, // [UI-58] ADR 218 decision 4
     ],
   ],
   ['Creating', ['task.new', 'task.newBelow', 'task.newSubtask', ENTRY_ROW_KEYS, COMPLETION_KEYS, KEEP_TEXT_KEYS]],

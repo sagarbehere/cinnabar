@@ -187,6 +187,28 @@ test('[UI-58] [CMD-62] [DATA-67] a sidebar group made, renamed, filled and delet
   await expect(list(page).locator('.group-row')).toHaveText(['Admin', `Home${shownKeys('Mod+8')}`]);
 });
 
+test('[UI-58] [CMD-62] ⌥↑ ⌥↓ move the selected view in Settings → Views; the palette’s New sidebar group focuses its field once', async ({
+  app: page,
+}) => {
+  await pin(page, 'Send invoice');
+  await pin(page, 'Pay property tax');
+  await page.keyboard.press(`${mod}+k`);
+  await page.keyboard.type('New sidebar group');
+  await page.keyboard.press('Enter');
+  const field = list(page).getByRole('textbox', { name: 'New sidebar group' });
+  await expect(field).toBeFocused(); // asked for
+
+  await item(page, 'Pay property tax').click();
+  await page.keyboard.press('Alt+ArrowUp');
+  await expect(list(page).locator('.in-group')).toHaveText([/^Pay property tax/, /^Send invoice/]);
+  await expect(item(page, 'Pay property tax')).toHaveAttribute('aria-current', 'true'); // it stays selected
+  await page.keyboard.press('ArrowDown');
+  await expect(item(page, 'Send invoice')).toHaveAttribute('aria-current', 'true');
+  await expect(field).not.toBeFocused(); // the request was spent: ↑ ↓ stay the list's
+  await page.keyboard.press(`${mod}+z`);
+  await expect(list(page).locator('.in-group')).toHaveText([/^Send invoice/, /^Pay property tax/]);
+});
+
 test('[UI-64] the Settings tabs stay in place whichever section is open', async ({ app: page }) => {
   await page.keyboard.press(`${mod}+,`);
   await expect(screenTitle(settings(page))).toHaveText('Settings');

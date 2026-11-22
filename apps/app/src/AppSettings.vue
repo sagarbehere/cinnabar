@@ -38,6 +38,7 @@ defineProps<{ store: AppStore }>();
     @group-rename="(id, name) => store.settings.actions.renameGroup(id, name)"
     @group-create="(name) => store.settings.actions.createGroup(name)"
     @group-focused="store.settings.actions.groupFocusTaken()"
+    @views-move="(dir) => store.settings.actions.moveItem(dir)"
     :tags="store.state.tags"
     :selected-tag="store.state.settings.selectedTag"
     :tag-views="store.state.settings.tagViews"

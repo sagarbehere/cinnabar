@@ -193,6 +193,12 @@ export const SYNC_SETTINGS_KEYS = {
   copyOwnerId: { title: 'Settings → Sync: copy the owner id', keys: ['Mod+C'] },
 } as const satisfies Keymap;
 
+/** [UI-58] [CMD-62] ADR 218 decision 4: Settings → Views moves the selected view or sidebar group, as ⌥↑ ⌥↓ move a task ([CMD-09]). */
+export const VIEW_SETTINGS_KEYS = {
+  moveUp: { title: 'Settings → Views: move the selected view or sidebar group up · down', keys: ['Alt+ArrowUp'] },
+  moveDown: { title: 'Settings → Views: move the selected view or sidebar group up · down', keys: ['Alt+ArrowDown'] },
+} as const satisfies Keymap;
+
 /**
  * [UI-97] ADR 198: a view editor value box's list of tags or options. Nothing is highlighted until ↓ or ↑ moves into it;
  * Enter and Tab take the highlighted one, without modifiers, so ⌘⏎ still saves the view ([CMD-51]).
@@ -236,6 +242,7 @@ export const SCOPED_KEYMAPS = {
   DEVICE_NAME_KEYS,
   SYNC_DIALOG_KEYS,
   SYNC_SETTINGS_KEYS,
+  VIEW_SETTINGS_KEYS,
   ADD_DEVICE_KEYS,
   TEXT_SIZE_KEYS,
   REPEAT_BUILDER_KEYS,

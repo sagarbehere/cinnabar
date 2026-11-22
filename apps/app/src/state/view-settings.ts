@@ -14,9 +14,9 @@ import {
 } from '@cinnabar/core';
 import { viewSummary, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
-import { onGroup } from '../target';
+import { onGroup, viewTarget } from '../target';
 import { shownItemGone } from './settings-panel';
-import type { SectionDeps } from '../runner';
+import type { JobRun, SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 
 /** What Settings → Views reads and runs through (`SettingsDeps` gives it). */
@@ -26,6 +26,8 @@ export interface ViewsPanelDeps extends SectionDeps {
   /** A view's ⌘ number as shown ([CMD-45]), and a sidebar group's views' ("⌘5–7", [UI-58]). */
   jumpKey: (id: string) => string | undefined;
   jumpRange: (ids: readonly string[]) => string | undefined;
+  /** A command run inside the current job (ADR 053): ⌥↑ ⌥↓ act on the item selected at their turn. */
+  runNow: JobRun;
 }
 
 /** [CMD-62] Whether *Move … up* and *down* are offered for an item, in Settings' list. */
@@ -116,7 +118,31 @@ export function viewsPanel(d: ViewsPanelDeps) {
       shownItemGone(state);
     },
   });
-  const { actions, groupCreated } = groupFields(d, select, () => cursor.settle());
+  const { actions: fieldActions, groupCreated } = groupFields(d, select, () => cursor.settle());
+  /**
+   * [UI-58] ADR 218 decision 4: ⌥↑ ⌥↓ move the selected item, a group among groups or a view in its section, by the commands
+   * its buttons run, on it as Settings arranges it; at an end, nothing. It stays selected (its id doesn't change).
+   */
+  const moveItem = (dir: 'up' | 'down') => d.post(() => moveNow(dir), 'Move the selected view or sidebar group');
+  /** Inside a job: the move, on the item selected now (a click queued before the key has selected its item by then). */
+  const moveNow = (dir: 'up' | 'down') => {
+    const id = state.settings.selectedViewsItem;
+    const group = settingsViews.value.find((g) => g.id !== null && g.id === id);
+    const view = settingsViews.value.flatMap((g) => g.views).find((v) => v.id === id);
+    const item = group ?? view;
+    if (id === null || !item?.moves[dir]) return undefined;
+    const target = group ? onGroup(state.groups, id, 'settings') : viewTarget(state.views, id, 'settings');
+    if (!target) return undefined;
+    const command = group
+      ? dir === 'up'
+        ? 'group.moveUp'
+        : 'group.moveDown'
+      : dir === 'up'
+        ? 'view.moveUp'
+        : 'view.moveDown';
+    return d.runNow(command, { target });
+  };
+  const actions = { ...fieldActions, moveItem };
   /** Settings → Views opened: no name refused yet, and no field asked for unless the opening asks after this. */
   const opened = () => {
     state.settings.groupError = null;
