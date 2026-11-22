@@ -1,11 +1,11 @@
 // [UI-115] ADR 218 decision 7: a view or a sidebar group dragged in the sidebar, on a computer. A mouse's or a trackpad's
 // press on a view or on a group's heading becomes a drag once it moves `DRAG_START_PX` (a shorter one stays a click), and
 // where a drop would land is marked; the drop's place is core's (`sidebarDrop`), the drag's pointer `drag-pointer.ts`'s.
-import type { Arranged, SidebarSpot } from '@cinnabar/core';
+import type { Arranged, SidebarMove, SidebarSpot } from '@cinnabar/core';
 import { movedPast, type Point } from './timing';
 import { byMouse, ownPointer } from './press-kind';
 
-/** The `data-section` of the sidebar's parts: the built-in views, Saved views, else a group's id. */
+/** The `data-sidebar-part` of the sidebar's parts: the built-in views, Saved views, else a group's id. */
 export const SIDEBAR_SECTION = { builtin: 'builtin', saved: 'saved' } as const;
 
 type Edge = 'top' | 'bottom';
@@ -13,18 +13,19 @@ type Edge = 'top' | 'bottom';
 export type SidebarMark = { view: string; edge: Edge } | { heading: string | null } | { section: string; edge: Edge };
 
 /**
- * [UI-115] The mark for a drop of `item` on `spot`, in the part of the sidebar named `section`, once core says it moves
- * something: a view goes at a view's edge, or on a heading; a group at its section's edge (after the built-in views, before
- * Saved views).
+ * [UI-115] The mark for the move core decided (`sidebarDrop`): a view goes at a view's edge, or last in a section (its
+ * heading outlined); a group at a group's edge, first (after the built-in views) or last (before Saved views).
  */
-export function sidebarMark(item: Arranged, spot: SidebarSpot, section: string): SidebarMark {
-  if ('view' in item)
-    return 'view' in spot.on
-      ? { view: spot.on.view, edge: spot.upper ? 'top' : 'bottom' }
-      : { heading: spot.on.heading };
-  if (section === SIDEBAR_SECTION.builtin) return { section, edge: 'bottom' };
-  if (section === SIDEBAR_SECTION.saved) return { section, edge: 'top' };
-  return { section, edge: spot.sectionUpper ? 'top' : 'bottom' };
+export function sidebarMark(move: SidebarMove): SidebarMark {
+  const p = move.position;
+  if (move.kind !== 'group') {
+    if (typeof p === 'object')
+      return 'before' in p ? { view: p.before, edge: 'top' } : { view: p.after, edge: 'bottom' };
+    return { heading: move.group }; // 'last' in that section ('first' no drop of a view makes)
+  }
+  if (p === 'first') return { section: SIDEBAR_SECTION.builtin, edge: 'bottom' };
+  if (p === 'last') return { section: SIDEBAR_SECTION.saved, edge: 'top' };
+  return 'before' in p ? { section: p.before, edge: 'top' } : { section: p.after, edge: 'bottom' };
 }
 
 /** What a press in the sidebar would drag: the view under it, or the group whose heading it is on; none elsewhere. */
@@ -77,9 +78,8 @@ export function createSidebarPress(d: SidebarPressDeps) {
 }
 
 type Span = Pick<DOMRect, 'top' | 'bottom'>;
-/** A part of the sidebar as drawn: its `data-section`, its box, and its views' and heading's boxes. */
+/** A part of the sidebar as drawn (its `data-sidebar-part`): its box, and its views' and heading's boxes. */
 export interface DrawnPart {
-  section: string;
   box: Span;
   items: { on: SidebarSpot['on']; box: Span }[];
 }
@@ -91,13 +91,10 @@ function nearest<T extends { box: Span }>(list: readonly T[], y: number): T | un
 }
 const upperHalf = (b: Span, y: number) => y < (b.top + b.bottom) / 2;
 
-/** [UI-115] What a drag at height `y` over the sidebar's views is over: the part and the item nearest it, and the halves. */
-export function sidebarSpotAt(parts: readonly DrawnPart[], y: number): { spot: SidebarSpot; section: string } | null {
+/** [UI-115] What a drag at height `y` over the sidebar's views is over: the item nearest it, in the part nearest it, and the halves. */
+export function sidebarSpotAt(parts: readonly DrawnPart[], y: number): SidebarSpot | null {
   const part = nearest(parts, y);
   const item = part && nearest(part.items, y);
   if (!part || !item) return null;
-  return {
-    spot: { on: item.on, upper: upperHalf(item.box, y), sectionUpper: upperHalf(part.box, y) },
-    section: part.section,
-  };
+  return { on: item.on, upper: upperHalf(item.box, y), sectionUpper: upperHalf(part.box, y) };
 }

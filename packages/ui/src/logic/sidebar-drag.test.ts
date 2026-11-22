@@ -66,57 +66,45 @@ describe('[UI-115] a press in the sidebar', () => {
 });
 
 describe('[UI-115] what a drag over the sidebar is over', () => {
+  const at = (top: number, bottom: number) => ({ top, bottom });
   const parts: DrawnPart[] = [
     {
-      section: SIDEBAR_SECTION.builtin,
-      box: { top: 0, bottom: 60 },
+      box: at(0, 60),
       items: [
-        { on: { view: 'today' }, box: { top: 0, bottom: 30 } },
-        { on: { view: 'inbox' }, box: { top: 32, bottom: 60 } },
+        { on: { view: 'today' }, box: at(0, 30) },
+        { on: { view: 'inbox' }, box: at(32, 60) },
       ],
     },
     {
-      section: 'g',
-      box: { top: 62, bottom: 162 },
+      box: at(62, 162),
       items: [
-        { on: { heading: 'g' }, box: { top: 62, bottom: 100 } },
-        { on: { view: 'a' }, box: { top: 102, bottom: 130 } },
-        { on: { view: 'b' }, box: { top: 132, bottom: 162 } },
+        { on: { heading: 'g' }, box: at(62, 100) },
+        { on: { view: 'a' }, box: at(102, 130) },
+        { on: { view: 'b' }, box: at(132, 162) },
       ],
     },
   ];
   it('the item nearest the pointer (a gap is its neighbour’s), its halves and its section’s', () => {
-    expect(sidebarSpotAt(parts, 115)).toEqual({
-      spot: { on: { view: 'a' }, upper: true, sectionUpper: false },
-      section: 'g',
-    });
-    expect(sidebarSpotAt(parts, 31)?.spot.on).toEqual({ view: 'today' });
-    expect(sidebarSpotAt(parts, 61)?.section).toBe(SIDEBAR_SECTION.builtin);
-    expect(sidebarSpotAt(parts, 70)).toEqual({
-      spot: { on: { heading: 'g' }, upper: true, sectionUpper: true },
-      section: 'g',
-    });
+    expect(sidebarSpotAt(parts, 115)).toEqual({ on: { view: 'a' }, upper: true, sectionUpper: false });
+    expect(sidebarSpotAt(parts, 31)?.on).toEqual({ view: 'today' });
+    expect(sidebarSpotAt(parts, 61)?.on).toEqual({ view: 'inbox' });
+    expect(sidebarSpotAt(parts, 70)).toEqual({ on: { heading: 'g' }, upper: true, sectionUpper: true });
     expect(sidebarSpotAt([], 10)).toBeNull();
   });
 
-  it('marks a view’s drop at a view’s edge or on a heading; a group’s at its section’s edge', () => {
-    const spot = (o: { view?: string; heading?: string | null }, upper: boolean, sectionUpper: boolean) => ({
-      on: o.view ? { view: o.view } : { heading: o.heading ?? null },
-      upper,
-      sectionUpper,
-    });
-    expect(sidebarMark({ view: 'x' }, spot({ view: 'a' }, false, true), 'g')).toEqual({ view: 'a', edge: 'bottom' });
-    expect(sidebarMark({ view: 'x' }, spot({ heading: null }, true, true), SIDEBAR_SECTION.saved)).toEqual({
-      heading: null,
-    });
-    expect(sidebarMark({ group: 'h' }, spot({ view: 'a' }, false, true), 'g')).toEqual({ section: 'g', edge: 'top' });
-    expect(sidebarMark({ group: 'h' }, spot({ view: 'today' }, true, true), SIDEBAR_SECTION.builtin)).toEqual({
-      section: SIDEBAR_SECTION.builtin,
+  it('marks where core’s move puts it: a view at a view’s edge or on its section’s heading; a group at a section’s edge', () => {
+    const view = { kind: 'view', id: 'x', group: 'g', dir: 'up' } as const;
+    expect(sidebarMark({ ...view, position: { before: 'a' } })).toEqual({ view: 'a', edge: 'top' });
+    expect(sidebarMark({ kind: 'viewTo', id: 'x', group: 'h', position: { after: 'b' } })).toEqual({
+      view: 'b',
       edge: 'bottom',
     });
-    expect(sidebarMark({ group: 'h' }, spot({ heading: null }, false, false), SIDEBAR_SECTION.saved)).toEqual({
-      section: SIDEBAR_SECTION.saved,
-      edge: 'top',
-    });
+    expect(sidebarMark({ ...view, position: 'last' })).toEqual({ heading: 'g' });
+    expect(sidebarMark({ kind: 'viewTo', id: 'x', group: null, position: 'last' })).toEqual({ heading: null });
+    const group = { kind: 'group', id: 'h', dir: 'up' } as const;
+    expect(sidebarMark({ ...group, position: { before: 'g' } })).toEqual({ section: 'g', edge: 'top' });
+    expect(sidebarMark({ ...group, position: { after: 'g' } })).toEqual({ section: 'g', edge: 'bottom' });
+    expect(sidebarMark({ ...group, position: 'first' })).toEqual({ section: SIDEBAR_SECTION.builtin, edge: 'bottom' });
+    expect(sidebarMark({ ...group, position: 'last' })).toEqual({ section: SIDEBAR_SECTION.saved, edge: 'top' });
   });
 });

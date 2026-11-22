@@ -25,11 +25,11 @@ function start(d: SidebarDragDeps, item: Arranged, x: number, y: number): void {
   d.state.sidebarDrag = { item, name, x, y, over: null, move: null };
 }
 
-/** The pointer moved: over a spot of the views (its section's part named), or off them. */
+/** The pointer moved: over a spot of the views, or off them. */
 function over(d: SidebarDragDeps, x: number, y: number, at: SidebarDragState['over']): void {
   const drag = d.state.sidebarDrag;
   if (!drag) return;
-  const move = at ? sidebarDrop(d.state, drag.item, at.spot) : null;
+  const move = at ? sidebarDrop(d.state, drag.item, at) : null;
   Object.assign(drag, { x, y, over: at, move });
 }
 
@@ -39,7 +39,7 @@ function end(d: SidebarDragDeps): Promise<void> {
   d.state.sidebarDrag = null;
   if (!drag?.move || !drag.over) return Promise.resolve();
   const { item } = drag;
-  const args = { spot: drag.over.spot };
+  const args = { spot: drag.over };
   const target =
     'view' in item ? viewTarget(d.state.views, item.view, 'sidebar') : onGroup(d.state.groups, item.group, 'sidebar');
   if (!target) return Promise.resolve(); // gone meanwhile
@@ -65,7 +65,7 @@ function view(d: SidebarDragDeps) {
       { text: 'view' in drag.item ? 'Drop between views to move it' : 'Drop between groups to move it' },
       ...cancels,
     ],
-    mark: drag.move && drag.over ? sidebarMark(drag.item, drag.over.spot, drag.over.section) : null,
+    mark: drag.move ? sidebarMark(drag.move) : null, // [UI-115] where core's move puts it (review F4 of eab814b)
   };
 }
 

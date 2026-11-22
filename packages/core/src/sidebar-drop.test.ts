@@ -38,6 +38,7 @@ describe('[UI-115] a view dropped in the sidebar', () => {
     expect(sidebarDrop(a, { view: cellar }, onView(errands, true))).toEqual({
       kind: 'view',
       id: cellar,
+      group: home,
       position: { before: errands },
       dir: 'up',
     });

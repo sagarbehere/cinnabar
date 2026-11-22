@@ -5,7 +5,7 @@ import { type Arranged, type BareCommandId, type SyncShown, trashCountText } fro
 import { onBeforeUnmount, ref } from 'vue';
 import { useCommand } from '../logic/key-hints';
 import { scrollSurface } from '../logic/list-surface';
-import { createSidebarPress, SIDEBAR_SECTION, type SidebarMark } from '../logic/sidebar-drag';
+import { createSidebarPress, SIDEBAR_SECTION, type DrawnPart, type SidebarMark } from '../logic/sidebar-drag';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
@@ -104,7 +104,17 @@ const press = createSidebarPress({
 });
 onBeforeUnmount(press.dispose);
 const nav = ref<HTMLElement>();
-defineExpose(scrollSurface(() => nav.value));
+/** [UI-115] Its parts as drawn, each with its views' and heading's boxes: what a drag over it is over (`sidebarSpotAt`). */
+function parts(): DrawnPart[] {
+  return [...(nav.value?.querySelectorAll<HTMLElement>('[data-sidebar-part]') ?? [])].map((part) => ({
+    box: part.getBoundingClientRect(),
+    items: [...part.querySelectorAll<HTMLElement>('[data-view-id], [data-heading]')].map((el) => ({
+      on: el.dataset.viewId !== undefined ? { view: el.dataset.viewId } : { heading: el.dataset.heading || null },
+      box: el.getBoundingClientRect(),
+    })),
+  }));
+}
+defineExpose({ ...scrollSurface(() => nav.value), parts }); // review F3 of eab814b: as the task list exposes `hitTest`
 /** [UI-115] The mark's line at a view's edge or a section's (`key`), or the heading outlined (`headingOn`). */
 function lineAt(key: 'view' | 'section', id: string): string | undefined {
   const m = props.arrange;
@@ -312,12 +322,12 @@ function onContextMenu(e: MouseEvent) {
 
 .part.line-top::before,
 .views :deep(.link.line-top)::before {
-  top: calc(var(--drop-line) * -1);
+  top: 0; /* inside its box: the first view's would be cut off at the top of the scrolled views (review F2 of eab814b) */
 }
 
 .part.line-bottom::after,
 .views :deep(.link.line-bottom)::after {
-  bottom: calc(var(--drop-line) * -1);
+  bottom: 0;
 }
 
 .section.drop-on {

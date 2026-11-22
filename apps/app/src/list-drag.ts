@@ -69,22 +69,11 @@ export function useListDrag(
   };
 }
 
-/** What a drag in the sidebar reads of it (`Sidebar.vue`'s exposed parts): the views' box and scroll. */
+/** What a drag in the sidebar reads of it (`Sidebar.vue`'s exposed parts): the views' box, scroll and parts as drawn. */
 export interface DragSidebar {
   box: () => Box | null;
   scrollBy: (dy: number) => boolean;
-}
-
-/** [UI-115] The sidebar's parts as drawn (`data-sidebar-part`), each with its views' and heading's boxes. */
-function drawnParts(): DrawnPart[] {
-  return [...document.querySelectorAll<HTMLElement>('[data-sidebar-part]')].map((part) => ({
-    section: part.dataset.sidebarPart ?? '',
-    box: part.getBoundingClientRect(),
-    items: [...part.querySelectorAll<HTMLElement>('[data-view-id], [data-heading]')].map((el) => ({
-      on: el.dataset.viewId !== undefined ? { view: el.dataset.viewId } : { heading: el.dataset.heading || null },
-      box: el.getBoundingClientRect(),
-    })),
-  }));
+  parts: () => DrawnPart[];
 }
 
 /**
@@ -96,10 +85,11 @@ export function useSidebarDrag(store: () => AppStore | null, sidebar: () => Drag
     moved: (e) => {
       const s = store();
       if (!s?.state.sidebarDrag) return;
-      const box = sidebar()?.box();
+      const shown = sidebar();
+      const box = shown?.box();
       const inside =
         box && e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
-      s.sidebarDragOver(e.clientX, e.clientY, inside ? sidebarSpotAt(drawnParts(), e.clientY) : null);
+      s.sidebarDragOver(e.clientX, e.clientY, inside && shown ? sidebarSpotAt(shown.parts(), e.clientY) : null);
     },
     ended: async (drop) => {
       const s = store();

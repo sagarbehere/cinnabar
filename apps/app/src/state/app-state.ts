@@ -65,8 +65,8 @@ export interface SidebarDragState {
   name: string;
   x: number;
   y: number;
-  /** What the pointer is over, and its section's part of the sidebar (`data-sidebar-part`); null off the views. */
-  over: { spot: SidebarSpot; section: string } | null;
+  /** What the pointer is over; null off the views. */
+  over: SidebarSpot | null;
   /** The move a drop now makes (`sidebarDrop`); null: none. */
   move: SidebarMove | null;
 }

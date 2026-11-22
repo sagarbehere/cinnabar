@@ -57,6 +57,7 @@ import {
   keyPlatform,
   platformName,
   UPDATE_READY,
+  touchFirst,
 } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
@@ -374,7 +375,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
           :active-id="store.sidebar.value.activeId"
           :sync="store.sync.shown.value"
           :drop="store.dragView.value?.sidebar"
-          :drags="!store.state.phone && !store.state.finger"
+          :drags="!touchFirst(store.state)"
           :arrange="store.sidebarDragView.value?.mark"
           @drag-start="startSidebarDrag"
           @select="(id) => store!.openFromSidebar(id)"

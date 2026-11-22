@@ -14,9 +14,12 @@ export interface SidebarSpot {
   sectionUpper: boolean;
 }
 
-/** A drop's move: a view within its section, a view to another section (null: Saved views), or a group among the groups. */
+/**
+ * A drop's move: a view within its section, a view to another section (`group` null: Saved views; a built-in view's is
+ * null too), or a group among the groups.
+ */
 export type SidebarMove =
-  | { kind: 'view'; id: string; position: Position; dir: 'up' | 'down' }
+  | { kind: 'view'; id: string; group: string | null; position: Position; dir: 'up' | 'down' }
   | { kind: 'viewTo'; id: string; group: string | null; position: Position }
   | { kind: 'group'; id: string; position: Position; dir: 'up' | 'down' };
 
@@ -62,7 +65,7 @@ function viewDrop(laid: Laid, id: string, spot: SidebarSpot): SidebarMove | null
   const position: Position = 'view' in on ? (spot.upper ? { before: on.view } : { after: on.view }) : 'last';
   if (to !== from) return { kind: 'viewTo', id, group: to.group, position };
   const dir = shifted(from.ids, id, position);
-  return dir ? { kind: 'view', id, position, dir } : null;
+  return dir ? { kind: 'view', id, group: from.group, position, dir } : null;
 }
 
 function groupDrop(laid: Laid, id: string, spot: SidebarSpot): SidebarMove | null {
