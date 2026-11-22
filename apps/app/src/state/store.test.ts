@@ -191,7 +191,7 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
 });
 
 describe("the minute's turn (R-453, D156)", () => {
-  it("[DATA-03] [UI-100] one tick: across midnight the list's today and the schema's agree at once; the clock jumping (a wake, the clock set) refreshes too", async () => {
+  it("[DATA-03] [UI-100] one tick: across midnight the list's today and the schema's agree at once; the clock jumping within the day (a wake, the clock set) moves the minute and refreshes nothing else (ADR 223)", async () => {
     let at = `${FIXTURE_TODAY}T23:59:00.000Z`;
     let moved = (): void => undefined;
     const clock = zonedClock('UTC', () => at);
@@ -202,10 +202,12 @@ describe("the minute's turn (R-453, D156)", () => {
     await store.idle();
     expect([store.state.today, store.schema.value?.compile.today]).toEqual(['2026-09-28', '2026-09-28']);
     const views = store.state.views;
+    const schema = store.schema.value;
     at = '2026-09-28T03:00:00.000Z'; // three hours on: a wake
     moved();
     await store.idle();
-    expect([store.state.views === views, faults]).toEqual([false, []]); // views read again: a refresh, not only the minute
+    expect([store.state.views === views, store.schema.value === schema, faults]).toEqual([true, false, []]); // the minute moved (`schemaAt`); views not read again
+    expect(store.schema.value?.compile.now).toBe(Date.parse(at));
   });
 
   it("[DATA-03] a change of the device's zone is a new day at the minute's turn, the date the same (ADR 073 decision 10)", async () => {

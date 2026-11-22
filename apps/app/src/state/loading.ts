@@ -58,10 +58,15 @@ export interface LoadingDeps {
   view: ComputedRef<View | undefined>;
   clock: Clock;
   localState: LocalState;
+  /** ADR 223: a step of the job running now, timed for a slow job's line (the runner's `timed`). */
+  timed: <T>(label: string, step: () => Promise<T>) => Promise<T>;
 }
 
-/** ADR 057, ADR 159: a step of the one refresh, added by the module whose data it loads. */
-export type OnRefresh = (step: () => Promise<void> | void) => void;
+/** ADR 057, ADR 159: a step of the one refresh, added by the module whose data it loads; `label` names it in a slow job's line (ADR 223). */
+export type OnRefresh = (label: string, step: () => Promise<void> | void) => void;
+
+/** [UI-108] ADR 223: what a jump of the clock within the day runs besides the minute (the reminders' plan posted). */
+export type OnJump = (step: () => void) => void;
 
 /** [UI-48] After the list changed: the selection and cursor follow the rows that left (`followRows`); `now` is what it draws. */
 function followList(state: AppState, before: readonly string[], now: readonly string[]) {
@@ -251,8 +256,12 @@ function emptyHeadingsOf(state: Pick<AppState, 'entry' | 'drag'>, v: View | unde
   return values.length ? { emptyGroups: { values, order: groupOrderOf(grouping) } } : {};
 }
 
-/** The minute's tick: the lists naming now read again, or everything refreshed after a new day or a jump of the clock. */
-function minuteTicks(d: LoadingDeps, outline: ReturnType<typeof outlineLoader>, refresh: () => Promise<void>) {
+/** The minute's tick: the lists naming now read again, or everything refreshed after a new day (ADR 223: not a jump within it). */
+function minuteTicks(
+  d: LoadingDeps,
+  outline: ReturnType<typeof outlineLoader>,
+  o: { refresh: () => Promise<void>; jumped: () => void },
+) {
   const { state } = d;
   /**
    * [UI-100] [FILT-22] The minute moved (a job, ADR 159): the schema reads now as this minute (`schemaAt`), and the open list
@@ -264,16 +273,19 @@ function minuteTicks(d: LoadingDeps, outline: ReturnType<typeof outlineLoader>, 
     if (!s) return; // the start failed
     d.schema.value = schemaAt(s, d.clock);
     const v = d.view.value;
-    if (v && namesNow(outline.shownFilter(v))) await outline.loadOutline();
+    if (v && namesNow(outline.shownFilter(v))) await d.timed('the outline', outline.loadOutline);
     const moving = state.views.filter((x) => namesNow(x.filter));
-    if (moving.length) state.counts = { ...state.counts, ...(await viewCounts(d.core, d.schema.value, moving)) };
+    if (!moving.length) return;
+    const moved = d.schema.value;
+    state.counts = { ...state.counts, ...(await d.timed('the counts', () => viewCounts(d.core, moved, moving))) };
   }
 
   /**
    * [DATA-03] [UI-100] [UI-108] The minute's turn, the one clock tick (R-453, D156; ADR 073 decision 10 as amended): a new
-   * day (its date or zone), or the clock moved other than by about a minute since the last turn (a wake, the clock set,
-   * the page shown after a while hidden, or a turn held in the queue that long), refreshes everything, the reminders'
-   * plan with it; else the minute moves.
+   * day (its date or zone) refreshes everything, the reminders' plan with it; else the minute moves, and, the clock moved
+   * other than by about a minute since the last turn (a wake, the clock set, the page shown after a while hidden, or a
+   * turn held in the queue that long), the reminders are planned again (ADR 223: data changed elsewhere meanwhile comes
+   * through sync's own changes, so nothing else is read again).
    */
   let seen = { day: dayOf(d.clock), at: instantMs(d.clock.now()) };
   async function minuteTurn(): Promise<void> {
@@ -281,7 +293,9 @@ function minuteTicks(d: LoadingDeps, outline: ReturnType<typeof outlineLoader>, 
     const jumped = now.at < seen.at || now.at - seen.at > CLOCK_JUMP_MS;
     const newDay = now.day !== seen.day;
     seen = now;
-    return newDay || jumped ? refresh() : minuteMoved();
+    if (newDay) return o.refresh();
+    await minuteMoved();
+    if (jumped) o.jumped();
   }
   return { minuteMoved, minuteTurn };
 }
@@ -317,29 +331,31 @@ export function createLoading(d: LoadingDeps) {
   }
 
   /** ADR 159: what the modules above show of loaded data, each their own step, in the order they were built. */
-  const steps: (() => Promise<void> | void)[] = [];
-  const onRefresh: OnRefresh = (step) => void steps.push(step);
+  const steps: { label: string; step: () => Promise<void> | void }[] = [];
+  const onRefresh: OnRefresh = (label, step) => void steps.push({ label, step });
+  const jumpSteps: (() => void)[] = [];
+  const onJump: OnJump = (step) => void jumpSteps.push(step);
 
   /** The refresh but its counts: what the list and the modules above show. The start's job (ADR 181 decision 4). */
   async function showList(): Promise<void> {
     state.today = d.clock.today();
-    d.schema.value = await loadSchema(d.core);
-    state.views = await loadViews(d.core);
-    state.groups = await loadSidebarGroups(d.core);
+    d.schema.value = await d.timed('the schema', () => loadSchema(d.core));
+    state.views = await d.timed('the views', () => loadViews(d.core));
+    state.groups = await d.timed('the sidebar groups', () => loadSidebarGroups(d.core));
     await settleView();
-    await outline.loadOutline();
-    await reloadRows();
-    for (const step of steps) await step();
+    await d.timed('the outline', outline.loadOutline);
+    await d.timed('the rows', reloadRows);
+    for (const { label, step } of steps) await d.timed(label, async () => step());
   }
 
   /** Every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12). */
   async function countViews(): Promise<void> {
     const s = d.schema.value;
     if (!s) return; // the start failed: no views to count
-    state.counts = await viewCounts(d.core, s, state.views);
+    state.counts = await d.timed('the counts', () => viewCounts(d.core, s, state.views));
   }
 
-  const { minuteMoved, minuteTurn } = minuteTicks(d, outline, refresh);
+  const { minuteMoved, minuteTurn } = minuteTicks(d, outline, { refresh, jumped: () => jumpSteps.forEach((j) => j()) });
 
   /** ADR 057: the one refresh. Always inside a job (ADR 159), so none runs beside another. */
   async function refresh(): Promise<void> {
@@ -347,5 +363,5 @@ export function createLoading(d: LoadingDeps) {
     await countViews(); // ADR 181: after the list, so it is drawn first
   }
 
-  return { ...outline, ...rows, refresh, showList, countViews, minuteMoved, minuteTurn, onRefresh };
+  return { ...outline, ...rows, refresh, showList, countViews, minuteMoved, minuteTurn, onRefresh, onJump };
 }

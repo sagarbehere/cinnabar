@@ -17,7 +17,15 @@ import type { AppOptions } from './store-options';
 /** The list, the Trash, the sidebar (`state/loading.ts`, `state/screens.ts`, `state/chrome.ts`). */
 export function listSection(o: AppOptions, f: StoreFoundation) {
   const { state, core, schema, view, queue } = f;
-  const loading = createLoading({ state, core, schema, view, clock: o.clock, localState: o.localState });
+  const loading = createLoading({
+    state,
+    core,
+    schema,
+    view,
+    clock: o.clock,
+    localState: o.localState,
+    timed: queue.timed,
+  });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
   const screens = createScreens({
     state,

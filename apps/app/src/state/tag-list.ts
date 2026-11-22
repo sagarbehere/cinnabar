@@ -102,7 +102,7 @@ export function tagList(d: TagListDeps) {
       );
     },
   };
-  d.onRefresh(async () => {
+  d.onRefresh('the tags', async () => {
     if (showsTags(d.state)) await load(); // R-11
   });
   return { load, move, actions };

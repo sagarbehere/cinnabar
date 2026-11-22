@@ -311,7 +311,7 @@ export function createLingering(d: LingeringDeps) {
   );
 
   const leaving = leavingTasks(d, countdowns.stop);
-  d.onRefresh(leaving.pruneLingering); // [UI-17]
+  d.onRefresh('the tasks lingering', leaving.pruneLingering); // [UI-17]
   return {
     lingerMs,
     lingerIfElsewhere: leaving.lingerIfElsewhere,

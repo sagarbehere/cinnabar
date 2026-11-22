@@ -94,7 +94,7 @@ export function createRepeatBuilder(d: RepeatBuilderDeps) {
   /** *Back* (Esc): the picker again ([CMD-28]: the builder first, then the picker). */
   const back = () => builderBack(state);
 
-  d.onRefresh(async () => {
+  d.onRefresh('the repeat builder', async () => {
     const b = state.repeatBuilder;
     const s = d.schema.value;
     if (b && s) b.subjects = markRaw(await repeatSubjectsOf(d.core, s, b.target.selection)); // R-424

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
 import {
+  busyDetail,
   readWakeLog,
   syncAtBudget,
   syncSeconds,
@@ -68,6 +69,26 @@ describe('the wake log (ADR 208’s amendment)', () => {
       't2 · Sync: still syncing, at 2.1\u00a0s',
       't3 · Sync: the connection was lost',
       't4 · iOS ended the wake before it was done',
+    ]);
+  });
+
+  it('[UI-113] ADR 223: a slow job, its three slowest steps of a tenth of a second or more, slowest first', () => {
+    const steps = new Map([
+      ['the schema', 40],
+      ['the counts', 1_240],
+      ['the outline', 2_110],
+      ['the Trash', 300],
+      ['the rows', 300],
+    ]);
+    expect([
+      wakeLine({ at: 1, step: 'busy', detail: busyDetail('The minute', 4_210, steps) }, timeOf),
+      wakeLine(
+        { at: 2, step: 'busy', detail: busyDetail('task.complete', 1_050, new Map([['the rows', 99]])) },
+        timeOf,
+      ),
+    ]).toEqual([
+      't1 · Busy 4.2\u00a0s: The minute (the outline 2.1\u00a0s, the counts 1.2\u00a0s, the Trash 0.3\u00a0s)', // a tie by its label
+      't2 · Busy 1.1\u00a0s: task.complete',
     ]);
   });
 

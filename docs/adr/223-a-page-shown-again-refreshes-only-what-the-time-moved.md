@@ -1,6 +1,6 @@
 # 223. A page shown again the same day refreshes only what the time moved; slow jobs measured on the iPhone
 
-- Status: proposed
+- Status: accepted (by owner, 2026-11-22, in conversation: "Accept as written")
 - Date: 2026-11-22
 - Amends: D156 and R-453's minute's turn ([DATA-03], [UI-100], [UI-108]): a clock jump within a day no longer refreshes everything
 
@@ -40,3 +40,9 @@ None: reads only.
 ## Revisit if
 
 A busy line shows a slow job this doesn't touch.
+
+## As built
+
+- `minuteTurn` (`apps/app/src/state/loading.ts`): a new day refreshes; otherwise the minute moves (`minuteMoved`) and, the clock having jumped, the steps of `onJump` run: the reminders' plan posted (`reminders.ts`). Tests: `store.test.ts` (the views not read again, the minute moved), `reminders.test.ts` (the plan made again).
+- The measure: the runner's `timed(label, step)` adds a step's time to the job running now; `slow` (only on iOS, `slowJobsOf` in `apps/app/src/state/wakes.ts`) hears each job that showed "Working…" as it ends, and writes core's `busyDetail` as a `busy` entry of the wake log. Timed: the refresh's reads (the schema, the views, the sidebar groups, the outline, the rows, the counts) and each module's refresh step, now named where it is added (`onRefresh(label, step)`), and the minute's outline and counts. A line names the three slowest steps of a tenth of a second or more.
+- The section's heading, *Diagnostics*; its toasts "Diagnostics copied." and "Diagnostics cleared."; with nothing kept, "Nothing logged yet."

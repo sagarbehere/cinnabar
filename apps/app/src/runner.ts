@@ -15,6 +15,19 @@ export interface BusyClock {
   show: (state: BusyState) => void;
 }
 
+/** ADR 223: a job that showed [UI-92]'s busy signal, as it ended: its name, how long it took, and its timed steps' totals. */
+interface SlowJob {
+  name: string;
+  ms: number;
+  steps: ReadonlyMap<string, number>;
+}
+
+/** ADR 223: where a slow job is told (the iOS app's diagnostic log), and the clock it is measured by. */
+export interface SlowJobs {
+  now: () => number;
+  report: (job: SlowJob) => void;
+}
+
 export interface Runner {
   /**
    * Runs `job` after every job queued before it; `name` is what a report says (a command's id or a
@@ -36,6 +49,11 @@ export interface Runner {
    * it (an Enter's new task before a later Esc closes the row), not behind them.
    */
   within: (dispatch: () => void) => Promise<void>;
+  /**
+   * ADR 223: runs `step` as part of the job running now, its time added to that job's `label` for a slow job's report
+   * (`SlowJobs`); without one, or outside a job, it just runs it.
+   */
+  timed: <T>(label: string, step: () => Promise<T>) => Promise<T>;
 }
 
 /** ADR 186 decision 2 (dev builds only, `jobCeilings` in `dev.ts`): runs each job in its turn, `name` its report's. */
@@ -43,7 +61,7 @@ export type AroundJob = <T>(name: string, job: () => Promise<T>) => Promise<T>;
 
 /** A job in its turn: the busy signal shown while it runs long, `after` at its end, a failure `failed`'s. */
 async function runTimed<T, F>(
-  o: Parameters<typeof createRunner>[0],
+  o: Parameters<typeof createRunner>[0] & { steps: StepsNow },
   job: () => T | Promise<T>,
   name: string,
   failed: (error: unknown) => F,
@@ -53,6 +71,9 @@ async function runTimed<T, F>(
     shown = true;
     o.busy.show(state);
   };
+  const steps = new Map<string, number>();
+  const started = o.slow?.now();
+  o.steps.current = steps;
   const timers = [setTimeout(() => show('working'), o.busy.afterMs), setTimeout(() => show('long'), o.busy.longMs)];
   try {
     const whole = async () => {
@@ -67,8 +88,15 @@ async function runTimed<T, F>(
     return failed(error);
   } finally {
     timers.forEach(clearTimeout);
+    o.steps.current = null;
     if (shown) o.busy.show('idle');
+    if (shown && o.slow && started !== undefined) o.slow.report({ name, ms: o.slow.now() - started, steps });
   }
+}
+
+/** ADR 223: the job running now's timed steps (one job runs at a time); null between jobs. */
+interface StepsNow {
+  current: Map<string, number> | null;
 }
 
 /**
@@ -82,12 +110,14 @@ export function createRunner(o: {
   busy: BusyClock;
   around?: AroundJob;
   after?: () => Promise<void> | void;
+  slow?: SlowJobs;
 }): Runner {
   let tail: Promise<unknown> = Promise.resolve();
   const caught = jobsWithin();
+  const steps: StepsNow = { current: null };
   /** `job` in the queue's order, timed from its turn; a failure is `failed`'s, inside the job's turn. */
   function inTurn<T, F>(job: () => T | Promise<T>, name: string, failed: (error: unknown) => F): Promise<T | F> {
-    const run = () => runTimed(o, job, name, failed);
+    const run = () => runTimed({ ...o, steps }, job, name, failed);
     const held = caught.hold(job, failed);
     if (held) return held;
     const result = tail.then(run);
@@ -110,6 +140,17 @@ export function createRunner(o: {
         throw error;
       }),
     within: caught.within,
+    async timed(label, step) {
+      const into = steps.current;
+      const clock = o.slow;
+      if (!into || !clock) return step();
+      const from = clock.now();
+      try {
+        return await step();
+      } finally {
+        into.set(label, (into.get(label) ?? 0) + clock.now() - from);
+      }
+    },
     async settled() {
       for (;;) {
         const seen = tail;

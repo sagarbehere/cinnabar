@@ -239,6 +239,36 @@ describe('the serial queue (ADR 053)', () => {
     expect(shown).toEqual(['working', 'long', 'idle']);
   });
 
+  it('[UI-113] ADR 223: a job that showed "Working…" is reported as it ends, with its timed steps; a quick one, and a step outside a job, are not', async () => {
+    const slowJobs: { name: string; ms: number; steps: [string, number][] }[] = [];
+    const runner = createRunner({
+      report: vi.fn(),
+      busy: noBusy,
+      slow: { now: () => Date.now(), report: (j) => slowJobs.push({ ...j, steps: [...j.steps] }) },
+    });
+    expect(await runner.timed('outside', async () => 'ran')).toBe('ran');
+    const quick = runner.enqueue(() => runner.timed('the rows', () => later(500, 'quick', [])), 'Quick');
+    await vi.advanceTimersByTimeAsync(500);
+    await quick;
+    const slow = runner.enqueue(async () => {
+      await runner.timed('the outline', () => later(1_500, 'a', []));
+      await runner.timed('the counts', () => later(300, 'b', []));
+      await runner.timed('the outline', () => later(200, 'c', [])); // a label twice: its total
+    }, 'The minute');
+    await vi.advanceTimersByTimeAsync(2_000);
+    await slow;
+    expect(slowJobs).toEqual([
+      {
+        name: 'The minute',
+        ms: 2_000,
+        steps: [
+          ['the outline', 1_700],
+          ['the counts', 300],
+        ],
+      },
+    ]);
+  });
+
   it("[UI-92] a job's time counts from its own turn, not from when it was queued: two jobs of 0.9 s each show nothing", async () => {
     const shown: string[] = [];
     const { enqueue } = createRunner({ report: vi.fn(), busy: { ...noBusy, show: (s) => shown.push(s) } });

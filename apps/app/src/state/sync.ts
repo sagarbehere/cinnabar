@@ -129,7 +129,7 @@ export function createSync(d: SyncDeps) {
     timeFormat: d.timeFormat,
     ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}),
   });
-  d.onRefresh(reload); // [UI-23] the empty list's hint
+  d.onRefresh('the sync status', reload); // [UI-23] the empty list's hint
   d.localState.onChange(() => d.post(follow, 'Follow this device’s sync')); // ADR 167
   return { actions, ui, device, phrase: d.account.phrase, accountId: d.account.accountId, shown, deviceCode, follow };
 }

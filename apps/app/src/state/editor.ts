@@ -321,7 +321,7 @@ export function createEditor(d: EditorDeps) {
     }, 'view.save');
 
   // ADR 099: a change from elsewhere reaches the preview and the rule check.
-  d.onRefresh(() => {
+  d.onRefresh('the view editor', () => {
     if (state.screen === 'editor') preview.editorChange(state.editor?.session.validDraft.value);
   });
 

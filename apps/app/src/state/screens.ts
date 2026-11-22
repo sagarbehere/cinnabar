@@ -88,7 +88,7 @@ function trashScreen(d: ScreenDeps, showScreen: (screen: 'trash') => void) {
 
   const trashActions = trashActionsOf(d);
 
-  d.onRefresh(loadTrash); // [UI-63]
+  d.onRefresh('the Trash', loadTrash); // [UI-63]
   return { openTrash, moveInTrash, trashRows, trashActions };
 }
 

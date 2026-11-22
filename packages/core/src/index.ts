@@ -265,6 +265,7 @@ export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProbl
 export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from './cleared-storage';
 export type { NativeOs } from './native-os';
 export {
+  busyDetail,
   readWakeLog,
   syncAtBudget,
   syncSeconds,

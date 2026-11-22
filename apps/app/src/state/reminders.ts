@@ -19,7 +19,7 @@ import type { Notifier } from '../notifier';
 import { oneWaiting, type SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import type { RunBy } from '../screen-keys';
-import type { OnRefresh } from './loading';
+import type { OnJump, OnRefresh } from './loading';
 
 export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   state: AppState;
@@ -27,6 +27,8 @@ export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   notifier: Notifier | null;
   localState: LocalState;
   onRefresh: OnRefresh;
+  /** [UI-108] ADR 223: a jump of the clock within the day. */
+  onJump: OnJump;
   /** [UI-110] What a click opens: a view, a task (loaded, then selected alone with its details), and what it says. */
   openView: (id: string) => Promise<void>;
   openTask: (id: string) => Promise<void>;
@@ -129,7 +131,8 @@ export function createReminders(d: RemindersDeps) {
    * posted by the refresh: an OS that fails it fails that job alone, never the start or the list (R-440); one waits at most.
    */
   const postPlan = oneWaiting(d.post, plan, 'Plan reminders');
-  d.onRefresh(() => void (notifier && postPlan()));
+  d.onRefresh('the reminders posted', () => void (notifier && postPlan()));
+  d.onJump(() => void (notifier && postPlan())); // ADR 223: a jump within the day plans again, refreshing nothing else
   const recheck = rechecker(d, shown);
   return { plan, shown, listen, recheck, setNotify, openSettings: async () => notifier?.openSettings() };
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [UI-113] Settings → Notifications' *Background wakes*, on iOS (ADR 208's amendment): what this device's last wakes did,
+// [UI-113] Settings → Notifications' *Diagnostics*, on iOS (ADR 208's amendment, ADR 223): what this device's last wakes and slow jobs did,
 // newest first, *Copy*, which the parent starts at the click (iOS allows the clipboard only then), and *Clear*.
 import { WAKE_WORDS } from '@cinnabar/core';
 

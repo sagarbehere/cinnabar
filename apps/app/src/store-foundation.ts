@@ -17,6 +17,7 @@ import { computed, shallowRef, type ShallowRef } from 'vue';
 import { logRaw, problemReporter } from './errors';
 import { createRunner } from './runner';
 import { createAppState, type AppState } from './state/app-state';
+import { slowJobsOf } from './state/wakes';
 import { TrackedUndoStack } from './state/undo-history';
 import type { AppOptions } from './store-options';
 
@@ -48,7 +49,7 @@ function settingsOf(schema: ShallowRef<Schema | null>) {
  * of every job, once it exists (the selection's `settleSummary`).
  */
 function storeQueue(
-  o: Pick<AppOptions, 'aroundJob' | 'onFault'>,
+  o: Pick<AppOptions, 'aroundJob' | 'onFault' | 'wakes'>,
   state: AppState,
   toast: (error: unknown, job: string) => void,
 ) {
@@ -57,6 +58,7 @@ function storeQueue(
     after: () => afterJob(),
     busy: { afterMs: BUSY_AFTER_MS, longMs: BUSY_LONG_MS, show: (busy) => (state.busy = busy) },
     ...(o.aroundJob ? { around: o.aroundJob } : {}), // ADR 186: dev builds' ceilings
+    ...slowJobsOf(o.wakes),
     // [UI-73] a write storage reports failed (Q72): the banner, not a toast
     report: (error, job) =>
       error instanceof StorageWriteError ? o.onFault({ kind: 'runtime', detail: error }) : toast(error, job),

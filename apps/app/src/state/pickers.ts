@@ -246,7 +246,7 @@ export function createPickers(d: PickerDeps) {
       : openPicker(kind, target);
   }
 
-  d.onRefresh(async () => {
+  d.onRefresh('the picker', async () => {
     if (state.picker) await loadPickerLists(state.picker.kind, state.picker.target);
   });
   /** The open picker's props, and whether its lists are still loading (D87). */

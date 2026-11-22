@@ -2,6 +2,7 @@
 // account up to date (at most `WAKE_SYNC_BUDGET_MS`), plans the reminders in a job, and tells iOS it is done, writing each
 // step to the wake log; and the log as Settings → Notifications shows and copies it.
 import {
+  busyDetail,
   connectionFor,
   readWakeLog,
   syncAtBudget,
@@ -14,9 +15,9 @@ import {
   type SyncSetup,
 } from '@cinnabar/core';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
-import type { Timers } from '@cinnabar/ui/logic';
+import { timerNow, type Timers } from '@cinnabar/ui/logic';
 import { logRaw, reasonOf } from '../errors';
-import type { Runner, SectionDeps } from '../runner';
+import type { Runner, SectionDeps, SlowJobs } from '../runner';
 import type { WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
 import { copyNow } from './copy-now';
@@ -180,6 +181,23 @@ export function createWakes(d: WakesDeps) {
      * click is handled (iOS allows the clipboard only then, ADR 144), then said in turn, as sync's copies are.
      */
     copy: () =>
-      copyNow(d, wakeLines(d.state.wakeLog ?? [], d.timeOf).join('\n'), WAKE_WORDS.copied, 'Copy the background wakes'),
+      copyNow(d, wakeLines(d.state.wakeLog ?? [], d.timeOf).join('\n'), WAKE_WORDS.copied, 'Copy the diagnostics'),
+  };
+}
+
+/**
+ * [UI-113] ADR 223: on iOS, each job that showed "Working…" writes a line to the diagnostic log, the wake log, as it
+ * ends: the runner's `slow`; nothing elsewhere. A failed write is logged, as a wake's progress line is.
+ */
+export function slowJobsOf(shell: WakeShell | null): { slow?: SlowJobs } {
+  if (!shell) return {};
+  return {
+    slow: {
+      now: timerNow,
+      report: (job) =>
+        void shell
+          .log('busy', busyDetail(job.name, job.ms, job.steps))
+          .catch((e: unknown) => logRaw('the diagnostic log', e)),
+    },
   };
 }

@@ -165,7 +165,7 @@ export function createSettings(d: SettingsDeps) {
   const properties = propertiesPanel(d);
 
   const { open, reload } = settingsOpening(d, views, properties);
-  d.onRefresh(reload); // R-11 [UI-74]
+  d.onRefresh('Settings', reload); // R-11 [UI-74]
 
   /** [UI-74] ↑ ↓ in each Settings list: resolves once the newly selected item's panel has loaded. */
   const cursors: Partial<Record<SettingsSection, (delta: number) => Promise<void>>> = {

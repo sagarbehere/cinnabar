@@ -99,7 +99,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
-  /** [UI-113] *Copy* and *Clear* under *Background wakes*. */
+  /** [UI-113] *Copy* and *Clear* under *Diagnostics* (ADR 223). */
   'copy-wakes': [];
   'clear-wakes': [];
   'device-name': [name: string];

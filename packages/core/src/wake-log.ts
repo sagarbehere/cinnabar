@@ -1,6 +1,7 @@
 // [UI-113] The wake log (ADR 208's amendment): what this device's background wakes did, one entry per step, each layer
-// writing its own, kept on this device by the shell as JSON lines. Its words, its tolerant reader, and Q133's line.
-import { isRecord } from '@cinnabar/filter';
+// writing its own, kept on this device by the shell as JSON lines; and the slow jobs' lines (ADR 223), which the same log
+// keeps. Its words, its tolerant reader, and Q133's line.
+import { isRecord, ordinal } from '@cinnabar/filter';
 import { APP_DISPLAY_NAME } from './app-info';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { parsedJson } from './json';
@@ -23,6 +24,7 @@ export const WAKE_STEPS = [
   'done',
   'expired',
   'failed',
+  'busy',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -33,7 +35,8 @@ export interface WakeEntry {
   /**
    * `synced`: the seconds it took; `refused`, `failed`: the reason; `heard`: the page's age in seconds when it took the
    * wake (`wakeLines` reads it beside the shell's `woken`); `unsynced`: what sync was doing then (`syncAtBudget`); `sync`: sync's
-   * words with the seconds since the page took the wake (`syncStepDetail`); `expired`: the seconds since iOS woke the app.
+   * words with the seconds since the page took the wake (`syncStepDetail`); `expired`: the seconds since iOS woke the app;
+   * `busy`: a slow job's line after "Busy" (`busyDetail`), in a wake or not (ADR 223).
    */
   detail?: string;
 }
@@ -64,7 +67,25 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   expired: (d) =>
     d ? `iOS ended the wake after ${d}\u00a0s, before it was done` : 'iOS ended the wake before it was done',
   failed: (d) => `The wake failed: ${d}`,
+  busy: (d) => `Busy ${d}`,
 };
+
+/** ADR 223: a step shorter than this isn't named in a slow job's line; at most `BUSY_STEPS` are, slowest first. */
+const BUSY_STEP_MS = 100;
+const BUSY_STEPS = 3;
+
+/**
+ * [UI-113] ADR 223: a job that showed "Working…", as its `busy` entry keeps it: "4.2 s: The minute (the outline 2.1 s,
+ * the counts 1.2 s)", its timed steps' totals (`steps`, by label) of a tenth of a second or more, the slowest three.
+ */
+export function busyDetail(name: string, ms: number, steps: ReadonlyMap<string, number>): string {
+  const named = [...steps]
+    .filter(([, took]) => took >= BUSY_STEP_MS)
+    .sort((a, b) => b[1] - a[1] || ordinal(a[0], b[0]))
+    .slice(0, BUSY_STEPS)
+    .map(([label, took]) => `${label} ${syncSeconds(took)}\u00a0s`);
+  return `${syncSeconds(ms)}\u00a0s: ${name}${named.length ? ` (${named.join(', ')})` : ''}`;
+}
 
 /** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */
 const SYNC_SEPARATOR = '\t';
@@ -149,8 +170,8 @@ export const syncSeconds = (ms: number): string => (Math.round(ms / 100) / 10).t
 export const WAKE_WORDS = {
   /** [UI-106] Q133, D173. */
   line: `Reminders added on other devices reach this device when iOS lets ${APP_DISPLAY_NAME} refresh in the background, or when you open it.`,
-  heading: 'Background wakes',
-  none: 'No wakes yet.',
-  copied: 'Background wakes copied.',
-  cleared: 'Background wakes cleared.',
+  heading: 'Diagnostics',
+  none: 'Nothing logged yet.',
+  copied: 'Diagnostics copied.',
+  cleared: 'Diagnostics cleared.',
 } as const;

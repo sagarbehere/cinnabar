@@ -29,6 +29,7 @@ export function deviceSection(
     post: queue.post,
     schema,
     onRefresh: b.list.loading.onRefresh,
+    onJump: b.list.loading.onJump,
     leaveEditor: editor.leaveEditor,
     openFromOutside: editor.openFromOutside,
     openView: selection.openView,

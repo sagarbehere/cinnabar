@@ -4,7 +4,7 @@ import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import type { WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
-import { createWakes } from './wakes';
+import { createWakes, slowJobsOf } from './wakes';
 
 // [UI-108] [UI-113] ADR 208: a background wake as the page runs it, against a fake shell, sync and timers.
 
@@ -84,6 +84,7 @@ function setUp(
   const settle = () => new Promise((r) => setTimeout(r));
   return {
     wakes,
+    shell,
     logged,
     done,
     plans,
@@ -291,5 +292,13 @@ describe('a background wake (ADR 208)', () => {
     expect([t.wakes.lines(), t.toasts]).toEqual([[], [WAKE_WORDS.cleared]]);
     await t.wakes.read(); // as the section opens again: the shell's file is empty too
     expect(t.wakes.lines()).toEqual([]);
+  });
+
+  it('[UI-113] ADR 223: a slow job writes its busy line to the log; without a shell there is no measure', async () => {
+    const t = setUp();
+    const { slow } = slowJobsOf(t.shell);
+    slow?.report({ name: 'The minute', ms: 4_210, steps: new Map([['the outline', 2_110]]) });
+    await t.settle();
+    expect([t.logged, slowJobsOf(null)]).toEqual([['busy 4.2\u00a0s: The minute (the outline 2.1\u00a0s)'], {}]);
   });
 });
