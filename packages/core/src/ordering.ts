@@ -11,7 +11,7 @@ import { chainUp, topLevel, walkUp } from './tree';
 import type { Tx } from './tx';
 import { inChunks } from './chunks';
 
-/** Where a task goes among its siblings. */
+/** Where a row goes among its siblings: a task among a parent's children, a view in its section, a group among groups. */
 export type Position = 'first' | 'last' | { before: string } | { after: string };
 
 /** Anything ordered: a row with its key and id. */
@@ -55,10 +55,12 @@ export function keyBetween(prev: string | null, next: string | null, id: string)
 }
 
 /**
- * [TREE-05] [EXP-09] Why a stored key can't be used to make a key beside it, or null: the library is the judge,
- * as a neighbour on either side (Q44). Sync, an import or another version can store anything (§4 rule 3).
+ * [TREE-05] [EXP-09] Why a stored key can't be used to make a key beside it, or null: a key of the library's digits only,
+ * which the library takes as a neighbour on either side (Q44). Sync, an import or another version can store anything (§4 rule 3).
  */
 export function orderKeyProblem(key: string): string | null {
+  // The library checks a key's head, not its tail: a character outside its digits ("a  ") passes, and keys made beside it don't
+  if ([...key].some((c) => !DIGITS.includes(c))) return `Its order key “${key}” can’t be read.`;
   try {
     generateKeyBetween(key, null);
     generateKeyBetween(null, key);
@@ -166,7 +168,7 @@ export async function blockPositionKeys(
   ctx: Pick<CoreContext, 'storage'>,
   place: { parent: string | null; position: Position; ids: readonly string[] },
 ): Promise<string[]> {
-  return keysAmong(tx, ctx, await siblingsOf(tx, ctx, place.parent), place);
+  return keysAmong(tx, 'task', await siblingsOf(tx, ctx, place.parent), place);
 }
 
 /**
@@ -182,14 +184,20 @@ export async function blocksPositionKeys(
   const sibsOf = await siblingsOfEach(tx, ctx, [...blocks.keys()]);
   const keys = new Map<string, string>();
   for (const [parent, ids] of blocks)
-    (await keysAmong(tx, ctx, sibsOf.get(parent) ?? [], { position, ids })).forEach((k, i) => keys.set(ids[i]!, k));
+    (await keysAmong(tx, 'task', sibsOf.get(parent) ?? [], { position, ids })).forEach((k, i) => keys.set(ids[i]!, k));
   return keys;
 }
 
-/** The keys of a block at its place among `siblings` (as `siblingsOf` reads them; the block's own left out here). */
+/** The ordered tables: a task among its parent's children, a view in its section, a sidebar group among groups (ADR 218). */
+export type OrderedTable = 'task' | 'view' | 'sidebar_group';
+
+/**
+ * [TREE-05] [DATA-66] The keys of a block at its place among `siblings` of `table`, in drawn order (as `siblingsOf` reads
+ * a task's, `viewSiblings` a view's; the block's own left out here): the one maker of a key between neighbours.
+ */
 async function keysAmong(
   tx: Tx,
-  ctx: Pick<CoreContext, 'storage'>,
+  table: OrderedTable,
   siblings: readonly Ordered[],
   place: { position: Position; ids: readonly string[] },
 ): Promise<string[]> {
@@ -199,21 +207,26 @@ async function keysAmong(
   // Q44: a neighbour whose key doesn't read counts as missing: the key is made between the readable ones around it.
   let prev = lastReadableKey(sibs.slice(0, at).map((s) => s.order_key));
   const next = readableKey(sibs.slice(at).find((s) => readableKey(s.order_key) !== null)?.order_key);
-  const upper = prev !== null && prev === next ? await rekeyTwins(tx, ctx, sibs, at) : next;
+  const upper = prev !== null && prev === next ? await rekeyTwins(tx, table, sibs, at) : next;
   return place.ids.map((id) => (prev = keyBetween(prev, upper, id)));
 }
+
+/** [DATA-66] The key of the row `id` of `table` at `position` among `siblings`: `keysAmong` for one row. */
+export const keyAmong = async (
+  tx: Tx,
+  table: OrderedTable,
+  siblings: readonly Ordered[],
+  place: { id: string; position: Position },
+): Promise<string> =>
+  (await keysAmong(tx, table, siblings, { position: place.position, ids: [place.id] }))[0] as string; // one id, one key
 
 /**
  * Gives the twins from `sibs[at]` on (the siblings sharing its key) new keys between that key and the
  * next larger one, in their drawn order, and returns the first. A re-key writes `order_key` (and
- * `updated_by`), not `parent_id`: it isn't a move, and writing the parent again would undo a move another device made meanwhile.
+ * `updated_by`), not `parent_id` (nor a view's `sidebar_group_id`): it isn't a move, and writing the parent again would undo a
+ * move another device made meanwhile.
  */
-async function rekeyTwins(
-  tx: Tx,
-  ctx: Pick<CoreContext, 'storage'>,
-  sibs: readonly Ordered[],
-  at: number,
-): Promise<string> {
+async function rekeyTwins(tx: Tx, table: OrderedTable, sibs: readonly Ordered[], at: number): Promise<string> {
   const twin = (sibs[at] as Ordered).order_key;
   let end = at;
   while (sibs[end]?.order_key === twin) end++;
@@ -221,18 +234,18 @@ async function rekeyTwins(
   const keys: string[] = [];
   for (const t of sibs.slice(at, end)) {
     keys.push(keyBetween(keys.at(-1) ?? twin, upper, t.id));
-    await tx.update('task', t.id, { order_key: keys.at(-1) as string }, { replan: true }); // the block move may place it later in this step (ADR 157)
+    await tx.update(table, t.id, { order_key: keys.at(-1) as string }, { replan: true }); // the block move may place it later in this step (ADR 157)
   }
   return keys[0] as string;
 }
 
-/** Where `position` falls among `sibs`: the index the new task takes. */
+/** Where `position` falls among `sibs`: the index the new row takes. */
 function insertionIndex(sibs: readonly Ordered[], position: Position): number {
   if (position === 'last') return sibs.length;
   if (position === 'first') return 0;
   const anchor = 'before' in position ? position.before : position.after;
   const i = sibs.findIndex((s) => s.id === anchor);
-  if (i === -1) throw new CoreError('That position refers to a task that isn’t a sibling.');
+  if (i === -1) throw new CoreError('That position refers to something that isn’t beside it.');
   return 'before' in position ? i : i + 1;
 }
 

@@ -178,11 +178,14 @@ export const NEW_VIEW = {
   pinned: true,
 } as const;
 
-/** [ADR 126] What an edit of a view sends: only the fields it changed. */
-export type ViewPatch = Partial<ViewInput>;
+/** What an edit of a view may change: all its input but its group, which is the sidebar's ([DATA-66], ADR 218 decision 11). */
+export type ViewEdit = Omit<ViewInput, 'sidebar_group_id'>;
 
-/** A stored view as the input that would store it again: what an edit's patch is laid over (ADR 126). */
-export const viewInputOf = (v: View, schema: GroupSchema): ViewInput => ({
+/** [ADR 126] What an edit of a view sends: only the fields it changed. */
+export type ViewPatch = Partial<ViewEdit>;
+
+/** A stored view as the input that would store it again, but its group: what an edit's patch is laid over (ADR 126). */
+export const viewInputOf = (v: View, schema: GroupSchema): ViewEdit => ({
   name: v.name,
   filter: v.filter,
   icon: v.icon,
@@ -194,7 +197,6 @@ export const viewInputOf = (v: View, schema: GroupSchema): ViewInput => ({
   drop_rules: v.drop_rules as DropRule[],
   layout: v.layout,
   layout_opts: v.layout_opts,
-  sidebar_group_id: v.sidebar_group_id,
   pinned: v.pinned,
 });
 

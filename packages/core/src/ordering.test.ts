@@ -206,6 +206,20 @@ describe('a key the library can’t read (Q44, ADR 124)', () => {
     expect(lastReadableKey(['a0', 'a1', 'zz~'])).toBe('a1');
   });
 
+  it('[TREE-05] a key the library passes but with a character outside its digits ("a  ") can’t be read: keys made beside it broke', () => {
+    for (const bad of ['a  ', 'T        ', 'a0 x', 'a0é']) expect(orderKeyProblem(bad), bad).toMatch(/can’t be read/);
+    // Whatever is stored, a key it passes takes keys on either side that are readable and in order.
+    fc.assert(
+      fc.property(fc.oneof(fc.string(), fc.string({ unit: fc.constantFrom(...'aZ0Az '.split('')) })), (k) => {
+        if (!isValidKey(k)) return;
+        const [below, above] = [keyBetween(null, k, 'x'), keyBetween(k, null, 'x')];
+        expect([below, above].every(isValidKey)).toBe(true);
+        expect(below < k && k < above).toBe(true);
+      }),
+      { numRuns: 500 },
+    );
+  });
+
   it('[TREE-05] a sibling whose key doesn’t read counts as missing: a task still goes first, last and beside the others, and the key is kept', async () => {
     const t = await testCore();
     const parent = await t.task({ title: 'Trip' });

@@ -31,18 +31,43 @@ export interface ViewLayout<V> {
 export function viewSections<V extends Placed>(views: readonly V[], groups: readonly Group[]): ViewLayout<V> {
   const sorted = [...views].sort(compareOrder);
   const builtin = sorted.filter((v) => v.is_builtin);
-  const yours = sorted.filter((v) => !v.is_builtin);
   const known = new Set(groups.map((g) => g.id));
+  const inGroup = (group: string | null) => sorted.filter((v) => !v.is_builtin && shownGroup(v, known) === group);
   const sections: ViewSection<V>[] = [...groups]
     .sort(compareOrder)
-    .map((g) => ({ group: g.id, name: g.name, views: yours.filter((v) => v.sidebar_group_id === g.id) }));
-  sections.push({
-    group: null,
-    name: SAVED_VIEWS,
-    views: yours.filter((v) => v.sidebar_group_id === null || !known.has(v.sidebar_group_id)),
-  });
+    .map((g) => ({ group: g.id, name: g.name, views: inGroup(g.id) }));
+  sections.push({ group: null, name: SAVED_VIEWS, views: inGroup(null) });
   const shown = sections.filter((s) => s.views.length > 0);
   return { builtin, sections: shown, inOrder: [...builtin, ...shown.flatMap((s) => s.views)] };
+}
+
+/** [DATA-66] The group a view of yours is shown in: its group while that is live (in `known`), else null, "Saved views". */
+const shownGroup = (v: Pick<View, 'sidebar_group_id'>, known: ReadonlySet<string>): string | null =>
+  v.sidebar_group_id !== null && known.has(v.sidebar_group_id) ? v.sidebar_group_id : null;
+
+/** [DATA-66] Your views shown in `group` (null: "Saved views"), in drawn order: where a view moved to that group goes among. */
+export function groupViews<V extends Placed>(views: readonly V[], groups: readonly Group[], group: string | null): V[] {
+  const known = new Set(groups.map((g) => g.id));
+  return views.filter((v) => !v.is_builtin && shownGroup(v, known) === group).sort(compareOrder);
+}
+
+/** [DATA-66] The views of `view`'s section, itself included, in drawn order: the built-in views, or those of its group. */
+export const sectionViews = <V extends Placed>(views: readonly V[], groups: readonly Group[], view: Placed): V[] =>
+  view.is_builtin
+    ? views.filter((v) => v.is_builtin).sort(compareOrder)
+    : groupViews(views, groups, shownGroup(view, new Set(groups.map((g) => g.id))));
+
+/**
+ * [DATA-66] Why `view` can't be put in `group` (null: "Saved views") among the live `groups`, or null: a built-in view is in
+ * no group, and a group deleted or unknown takes nothing. What sync or an import stores anyway reads as [DATA-66] says.
+ */
+export function viewGroupProblem(
+  view: Pick<View, 'is_builtin'>,
+  group: string | null,
+  groups: readonly Pick<Group, 'id'>[],
+): string | null {
+  if (view.is_builtin) return 'A built-in view stays with the built-in views.';
+  return group === null || groups.some((g) => g.id === group) ? null : 'That sidebar group doesn’t exist.';
 }
 
 /** [CMD-45] The sidebar: the pinned views, laid out as it shows them ([VIEW-16]). */

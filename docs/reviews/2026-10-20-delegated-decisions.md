@@ -1154,3 +1154,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** "Needs a title · Priority P2"; the value alone, "Priority P2"; a lead such as "New task · Priority P2".
 - **Picked:** the value alone; once anything is typed the line is the usual one ("Creates “…” · Priority P2", or "Needs a title · #home · Priority P2" when only parts are typed).
 - **Why:** nothing has been typed, so nothing is missing yet; the value is the one piece of news, and the usual lead returns as soon as there is a title or a part to speak of.
+
+## D176 — reordering the built-in views (ADR 218, 2026-11-22)
+
+- **Question:** ADR 218 lets a view move up and down "within its group" and keeps built-in views out of groups, but doesn't say whether the built-in views can be reordered among themselves.
+- **Options:** the built-in views keep their seeded order (*Move view up* and *down* refused or disabled on them); or they form a section of their own and move within it, as a group's views do.
+- **Picked:** a section of their own: `moveView` moves a built-in view among the built-in views, never out of them ([DATA-66]).
+- **Why:** the sidebar, ⌘1–9 and Settings → Views draw the built-in views as one block, and a person who uses Today more than the Inbox wants it first; it costs nothing beyond the one rule every section already follows, and a disabled *Move view up* on Today would read as a bug. Built-in views still never go into a group (ADR 218's *Revisit if*).

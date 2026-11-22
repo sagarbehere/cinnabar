@@ -6,7 +6,8 @@ import type { Changed } from '../changed';
 import { CoreError, type CoreContext } from '../context';
 import { deleted, notDeleted } from '../lifecycle';
 import { liveTask } from '../live-tasks';
-import { seedKeys } from '../ordering';
+import { compareOrder, keyAmong, seedKeys, type Position } from '../ordering';
+import { groupViews, sectionViews, viewGroupProblem } from '../sidebar-order';
 import type { Schema } from '../query';
 import { groupingProblems, type GroupBy } from '../grouping';
 import type { Tx } from '../tx';
@@ -23,6 +24,8 @@ import {
   type View,
   type ViewPatch,
   nextSidebarGroupOrder,
+  loadSidebarGroups,
+  loadStoredViews,
   viewAsStored,
   nextViewOrder,
   seedSettings,
@@ -150,7 +153,6 @@ export async function updateView(
     ...namedColumns(merged, patch),
     ...(savesChips ? { chip_props: JSON.stringify(merged.chip_props) } : {}), // [PROP-28] the list as read (with the kept dates), now marked
     ...(patch.icon !== undefined ? { icon: patch.icon } : {}),
-    ...(patch.sidebar_group_id !== undefined ? { sidebar_group_id: patch.sidebar_group_id } : {}),
     ...(patch.pinned !== undefined ? { pinned: patch.pinned ? 1 : 0 } : {}),
   });
   if (savesChips) await markChipDatesTx(tx, ctx, id); // [PROP-28] a date removed here stays removed
@@ -234,6 +236,64 @@ export async function createSidebarGroup(tx: Tx, ctx: CoreContext, input: { name
   if (problem) throw new CoreError(problem);
   const id = ctx.ids();
   return tx.insert('sidebar_group', { name: input.name.trim(), order_key: await nextSidebarGroupOrder(ctx, id) }, id);
+}
+
+/** The live sidebar groups in drawn order, after checking `id` is one of them ([DATA-66]: a deleted or unknown group is refused). */
+async function groupsWith(ctx: CoreContext, id: string) {
+  const groups = (await loadSidebarGroups(ctx)).sort(compareOrder);
+  if (!groups.some((g) => g.id === id)) throw new CoreError('That sidebar group doesn’t exist.');
+  return groups;
+}
+
+/** [DATA-44] Renames a sidebar group, its name checked as a new group's: its name alone is written. */
+export async function renameSidebarGroup(tx: Tx, ctx: CoreContext, input: { id: string; name: string }): Promise<void> {
+  const problem = groupNameProblem(input.name);
+  if (problem) throw new CoreError(problem);
+  await groupsWith(ctx, input.id);
+  await tx.update('sidebar_group', input.id, { name: input.name.trim() });
+}
+
+/** [DATA-67] Deletes a sidebar group's row, and only it: its views read as in "Saved views" until an undo brings it back. */
+export async function deleteSidebarGroup(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
+  await groupsWith(ctx, input.id);
+  await tx.update('sidebar_group', input.id, deleted('sidebar_group'));
+}
+
+/** [DATA-66] Moves a sidebar group among the groups, to `position` (by a neighbour the person sees): its key alone is written. */
+export async function moveSidebarGroup(
+  tx: Tx,
+  ctx: CoreContext,
+  input: { id: string; position: Position },
+): Promise<void> {
+  const groups = await groupsWith(ctx, input.id);
+  await tx.update('sidebar_group', input.id, {
+    order_key: await keyAmong(tx, 'sidebar_group', groups, input),
+  });
+}
+
+/** [DATA-66] Moves a view within its section (the built-in views, or its group), to `position`: its key alone is written. */
+export async function moveView(tx: Tx, ctx: CoreContext, input: { id: string; position: Position }): Promise<void> {
+  const view = await getView(ctx, input.id);
+  const among = sectionViews(await loadStoredViews(ctx), await loadSidebarGroups(ctx), view);
+  await tx.update('view', input.id, { order_key: await keyAmong(tx, 'view', among, input) });
+}
+
+/**
+ * [DATA-66] Moves a view of yours to a sidebar group (null: "Saved views"), last there unless `position` names a place: its
+ * group and its key, written together. The one writer of a view's group once it is made (`createView` writes the first).
+ */
+export async function moveViewToGroup(
+  tx: Tx,
+  ctx: CoreContext,
+  input: { id: string; group: string | null; position?: Position },
+): Promise<void> {
+  const view = await getView(ctx, input.id);
+  const groups = (await loadSidebarGroups(ctx)).sort(compareOrder);
+  const problem = viewGroupProblem(view, input.group, groups);
+  if (problem) throw new CoreError(problem);
+  const among = groupViews(await loadStoredViews(ctx), groups, input.group);
+  const order_key = await keyAmong(tx, 'view', among, { id: input.id, position: input.position ?? 'last' });
+  await tx.update('view', input.id, { sidebar_group_id: input.group, order_key });
 }
 
 /** [VIEW-05] "Pin as view": a view of the open tasks in the task's subtree, named after it, in the chosen group, pinned. */

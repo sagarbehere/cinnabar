@@ -6,8 +6,10 @@ import { FIXED_FIELDS } from './date-group';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { taskOptionId, taskPropId, taskTagId } from './ids';
-import { createSidebarGroup, createView, pinTaskAsView } from './operations/views';
+import { builtinViewId, taskOptionId, taskPropId, taskTagId } from './ids';
+import { createSidebarGroup, createView, moveSidebarGroup, pinTaskAsView } from './operations/views';
+import { orderKeyProblem } from './ordering';
+import { viewSections } from './sidebar-order';
 import { createProperty } from './operations/properties';
 import { loadProperties, loadSchema, paletteTasks, queryTasks, readOptions } from './query';
 import { maintenance } from './maintenance';
@@ -18,7 +20,7 @@ import { readLocal, writeLocal } from './local-value';
 import { readRecurrence, recurrenceText, repeatDoneOf } from './recurrence';
 import { inTx } from './tx';
 import { addMockProperties, createTestCore, runOp, storedAs, writtenElsewhere, type TestCore } from './testing';
-import { loadSidebarGroups, loadViews, viewNeedsRepair } from './views';
+import { loadSidebarGroups, loadViews, seedNewAccount, viewNeedsRepair } from './views';
 import { readViewJson, type ViewJsonColumn } from './view-json';
 import { isTestCode } from '../../../scripts/lib/paths'; // D11: the path classes' one owner
 
@@ -353,6 +355,43 @@ const STORED: Record<string, Entry> = {
   'view.layout_opts': viewColumn('layout_opts'),
   'view.chip_props': viewColumn('chip_props'),
   'view.drop_rules': viewColumn('drop_rules'),
+  // [DATA-66] ADR 218 decision 14: a group id no live group has reads as in Saved views; on a built-in view, any group reads as built-in
+  'view.sidebar_group_id': {
+    checks: ['viewGroupProblem'],
+    refused: fc.oneof(fc.string(), fc.constant(null)), // on your view as it is; on a built-in view, null stands for a live group's id
+    store: async (t, v) => {
+      const yours = await runOp(t, createView, { name: 'Deep work', filter: { all: [] }, pinned: true });
+      let live = '';
+      await inTx(t.ctx, async (tx) => void (live = await createSidebarGroup(tx, t.ctx, { name: 'Work' })));
+      await seedNewAccount(t.ctx);
+      const builtin = builtinViewId(t.ctx, 'today');
+      await writtenElsewhere(t, [
+        { table: 'view', id: yours, values: { sidebar_group_id: v } },
+        { table: 'view', id: builtin, values: { sidebar_group_id: v ?? live } },
+      ]);
+      return (r) => {
+        const laid = viewSections(r.views, r.groups);
+        expect(laid.builtin.map((x) => x.id)).toContain(builtin);
+        expect(laid.sections.find((x) => x.group === null)?.views.map((x) => x.id)).toContain(yours);
+      };
+    },
+  },
+  'sidebar_group.order_key': {
+    checks: ['orderKeyProblem'],
+    refused: fc.oneof(fc.string(), fc.constant(null)),
+    store: async (t, key) => {
+      const ids: string[] = [];
+      for (const name of ['Home', 'Work'])
+        await inTx(t.ctx, async (tx) => void ids.push(await createSidebarGroup(tx, t.ctx, { name })));
+      await writtenElsewhere(t, 'sidebar_group', ids[0]!, { order_key: key });
+      // a key beside it is made as if it were missing (Q44): a move of the other group past it still writes a readable key
+      await inTx(t.ctx, (tx) => moveSidebarGroup(tx, t.ctx, { id: ids[1]!, position: 'first' }));
+      return (r) => {
+        expect(r.groups.map((g) => g.id).sort()).toEqual([...ids].sort());
+        expect(orderKeyProblem(r.groups.find((g) => g.id === ids[1])!.order_key)).toBeNull();
+      };
+    },
+  },
   'sidebar_group.name': {
     checks: ['groupNameProblem'],
     refused: blank,

@@ -108,6 +108,7 @@ const RULES: Record<string, string> = {
   'A view needs a name.': 'VIEW-19',
   'Only the list layout is available for now; board and calendar come later.': 'VIEW-07',
   'A group needs a name.': 'DATA-44',
+  'That sidebar group doesn’t exist.': 'DATA-66',
 };
 
 const SPEC = globSync('docs/spec/*.md', { cwd: REPO }).map(read).join('\n');
