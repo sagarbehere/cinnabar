@@ -42,7 +42,7 @@ export interface WakeEntry {
 }
 
 /** At most this many entries are kept and shown (the shell trims the file to it: its `LOG_LIMIT`, held to this by the same test). */
-export const WAKE_LOG_LIMIT = 50;
+export const WAKE_LOG_LIMIT = 200; // ADR 223: room for the busy lines beside a week's wakes (review F4 of 694b478)
 
 /** [UI-108] How long a wake waits for sync before it plans with what it has, within iOS's 30 seconds. */
 export const WAKE_SYNC_BUDGET_MS = 20_000;

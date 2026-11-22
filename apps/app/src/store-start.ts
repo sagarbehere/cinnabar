@@ -85,7 +85,7 @@ async function startUp(
 ) {
   const started = d.enqueueOrThrow(startJob(o, d), 'Open the account');
   followDevice(o, d); // ADR 167: its name, theme and text size as another window gives them; sync's own module follows its value
-  o.watchMinute(() => d.post(d.minuteTurn, 'The minute')); // [UI-100] what names now follows the minute; [DATA-03] a new day, a wake or the clock set refreshes (R-453)
+  o.watchMinute(() => d.post(d.minuteTurn, 'The minute')); // [UI-100] what names now follows the minute; [DATA-03] a new day refreshes; a wake or the clock set within the day plans the reminders again (R-453, ADR 223)
   o.exposeQueue?.(d.post);
   d.updates.listen();
   await started;

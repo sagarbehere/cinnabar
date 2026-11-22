@@ -118,7 +118,8 @@ export const UPDATE_CHECK_MS = 15 * 60_000;
 
 /**
  * [DATA-03] [UI-108] R-453, D156: how far the clock may move between two of the minute's turns before the app takes it
- * for a wake, a clock set, or a page shown after a while hidden, and refreshes as at a new day.
+ * for a wake, a clock set, or a page shown after a while hidden, and plans the reminders again (ADR 223: within the day
+ * nothing else is refreshed; a new day refreshes everything).
  */
 export const CLOCK_JUMP_MS = 2 * 60_000;
 

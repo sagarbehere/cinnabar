@@ -21,7 +21,7 @@ unsafe extern "C" {}
 /// Asked no earlier than this ahead (iOS decides the real time; ADR 208's second amendment: 15 minutes, not an hour).
 const EARLIEST_SECONDS: f64 = 900.0;
 /// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT` (`tests/integration/wake-log-shell.test.ts`, R-493).
-const LOG_LIMIT: usize = 50;
+const LOG_LIMIT: usize = 200;
 
 /// The task iOS handed over, until the page or iOS's expiry ends it; whether the page has taken it; and when iOS woke the
 /// app for it, by the shell's clock, which runs when the page's timers are frozen (ADR 208's second amendment).
