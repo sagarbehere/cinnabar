@@ -193,7 +193,7 @@ export type OrderedTable = 'task' | 'view' | 'sidebar_group';
 
 /**
  * [TREE-05] [DATA-66] The keys of a block at its place among `siblings` of `table`, in drawn order (as `siblingsOf` reads
- * a task's, `viewSiblings` a view's; the block's own left out here): the one maker of a key between neighbours.
+ * a task's, `sectionViews` and `groupViews` a view's; the block's own left out here): the one maker of a key between neighbours.
  */
 async function keysAmong(
   tx: Tx,

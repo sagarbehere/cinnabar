@@ -82,7 +82,7 @@ describe('arranging the sidebar under sync', () => {
     ]);
   });
 
-  it('[DATA-66] two devices moving one view: each column’s later write wins, and the mix is still a place both show alike', async () => {
+  it('[DATA-66] two devices moving one view to different groups: the later move wins, its group and its key together, alike on both', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
     await seedThenRepair(mac.ctx, { created: true });
@@ -104,6 +104,27 @@ describe('arranging the sidebar under sync', () => {
     expect([home, work]).toContain(onMac.sidebar_group_id);
     expect(orderKeyProblem(onMac.order_key)).toBeNull();
     expect(await layout(mac)).toEqual(await layout(phone));
+  });
+
+  it('[DATA-66] a view moved to another group on one device and back into its own on the other: the later move wins whole, never a key meant for one group in the other', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await seedThenRepair(mac.ctx, { created: true });
+    const [home, work] = [await group(mac, 'Home'), await group(mac, 'Work')];
+    const errands = await view(mac, 'Errands', home);
+    const garden = await view(mac, 'Garden', home);
+    await view(mac, 'Standup', work);
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => moveViewToGroup(tx, mac.ctx, { id: garden, group: work }));
+      await inTx(phone.ctx, (tx) =>
+        moveViewToGroup(tx, phone.ctx, { id: garden, group: home, position: { before: errands } }),
+      );
+    });
+    await bothShow([
+      ['Home', ['Garden', 'Errands']],
+      ['Work', ['Standup']],
+    ]);
   });
 
   it('[DATA-66] [TREE-05] two devices moving different rows to the same spot get different keys: one order on both', async () => {

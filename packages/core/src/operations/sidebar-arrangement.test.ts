@@ -199,6 +199,17 @@ describe('[DATA-66] moving a view to a sidebar group', () => {
     expect((await getView(t.ctx, loose)).sidebar_group_id).toBeNull();
   });
 
+  it('a move into the group it is already in writes its group with its key, so the later device’s move wins whole', async () => {
+    const t = await account();
+    const home = await group(t, 'Home');
+    const [errands, garden] = [await view(t, 'Errands', home), await view(t, 'Garden', home)];
+    const set = await run(t, (tx) =>
+      moveViewToGroup(tx, t.ctx, { id: garden, group: home, position: { before: errands } }),
+    );
+    expect(writes(set)).toEqual([['view', garden, ['order_key', 'sidebar_group_id']]]);
+    expect(await layout(t)).toEqual([['Home', ['Garden', 'Errands']]]);
+  });
+
   it('refuses a built-in view, and a group deleted or unknown', async () => {
     const t = await account();
     const home = await group(t, 'Home');

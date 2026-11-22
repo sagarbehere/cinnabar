@@ -84,12 +84,13 @@ const GROUPS_OF_A_DATE = DATE_FIELDS.map((f) => [f, ...Object.values(DATE_GROUPS
 
 /**
  * Columns that move together (`docs/architecture.md` §4 rule 6): a task's lifecycle, its completion,
- * its place, each date group, a series' rule and count, a copy's identity. A write that changes one writes the group as given; undo compares the group (ADR 084).
+ * its place, a view's group and place, each date group, a series' rule and count, a copy's identity. A write that changes one writes the group as given; undo compares the group (ADR 084).
  */
 export const COLUMN_GROUPS: readonly (readonly string[])[] = [
   ['isDeleted', 'deleted_at', 'purged_at', CREATION_UNDONE],
   ['status', 'completed_at'],
   ['parent_id', 'order_key'],
+  ['sidebar_group_id', 'order_key'], // [DATA-66] a view moved to a group: the later device's group and place win together
   // [DATA-45] ADR 200 decision 52: each date group, a series' rule and count, and a done copy's identity
   ...GROUPS_OF_A_DATE,
   ['recurrence', 'repeat_done'],
