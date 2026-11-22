@@ -21,7 +21,7 @@ What the review found the plan must also face:
 
 ## Decision
 
-1. **Preconditions.** The repository is public before the first Mac release. The update address built into the app is on the project's own domain and redirects to where the files live, so the host can change without stranding installed copies.
+1. **Preconditions.** The repository is public before the first Mac release. The update address built into the app is on the website's domain and redirects to the GitHub release's files (the owner, 2026-11-22), so the host can change without stranding installed copies.
 2. **First, a release build**: signed with the Developer ID, the `.app` notarized and stapled by `tauri build` (the existing App Store Connect API key), the `.dmg` notarized and stapled on its own (`notarytool`, `stapler`, checked with `spctl`), and tried on a clean Mac account. ADR 154 is amended: local signing for development builds only.
 3. **One version.** The version lives in `packages/core/src/app-info.ts` beside the name; the configs, Cargo and Settings read it; a release is a committed "release x.y.z" commit. iOS's marketing version moves with it.
 4. **The updater only in a release build.** A tested `macReleaseConfig(env)` in `scripts/lib/tauri-config.ts` (as `iosReleaseConfig` is) adds `bundle.createUpdaterArtifacts`, `plugins.updater` (`pubkey` from `CINNABAR_UPDATER_PUBKEY`, `endpoints` from `CINNABAR_UPDATE_URL`, `requireSignedVersion: true`) and the version, passed to the release build alone through `tauri build --config`, never written by `npm run gen`. The app registers the plugin only when its config has an updater section, so a development build or anyone's own build never checks, and its Settings say "This copy doesn't update itself". Nothing in the code names the owner's addresses or keys.
@@ -32,7 +32,7 @@ What the review found the plan must also face:
 9. **One release command**, `npm run release:mac`: refuses as the deploys do (`main`, committed, pushed, a passed full run or `--without-full-run "<reason>"`: the refusals shared with `deploy-web.ts` and `testflight.ts`, not written again), and a version not newer than the latest release; builds with `macReleaseConfig`; notarizes and staples the `.dmg`; signs the bundle with the updater key; writes `latest.json` (the signature inline); creates the GitHub release as a draft, uploads the `.dmg` and the bundle, and publishes, so "latest" never points at missing files. The repository and the address come from the environment or `gh`.
 10. **A release gate for the data.** Before a release goes out, the hand check in `docs/runbooks.md` passes and is recorded: install the previous release, add tasks with sync off, update to the candidate, and find the same account and tasks with no Keychain prompt. The release command refuses a version without that record. The sync impact below depends on it.
 11. **The keys.** The updater's private key is a password-protected file; the key and its password are kept as two items in the login keychain and the owner's password manager. If the key is lost, installed copies can't update and need one manual download. To change keys, a release signed with the old key carries the new public key, and every copy moves over with no download.
-12. **Architectures**: open (below). `latest.json` names each platform it serves; an unnamed one never updates.
+12. **Apple Silicon only** (the owner, 2026-11-22): the release is built for `aarch64-apple-darwin`, and `latest.json` names `darwin-aarch64` alone; an Intel Mac isn't offered the app. Revisit if someone on an Intel Mac needs it.
 13. **Later platforms, one format each** (the owner, 2026-11-22: keep the release burden minimal). Windows and Linux use the same plugin, key and `latest.json`, one entry per platform. Each ships a single format that updates itself: on Linux, an AppImage only (an AppImage needs FUSE, which a few minimal distributions lack: the download page says how to add it); on Windows, one installer (NSIS), not both NSIS and MSI. `.deb` and `.rpm` packages are not released: the repository's README says how to build them from source (`tauri build --bundles deb,rpm`), and that such a build doesn't update itself. iOS never uses the updater (the App Store).
 
 ## Where this lives
@@ -48,11 +48,6 @@ None, provided the webview's storage stays where it was: an update replaces the 
 - A Mac user gets new versions without visiting the website, within hours of a release.
 - Each release needs the release command on the Mac with the Developer ID, the API key and the updater key at hand, and the data check of decision 10.
 - About 5–6 units and two hand checks: the release build; the version and the config; the updater in the shell; the notice, Settings and the command; the release command; the runbook. A real update from one release to the next can only be tried with two releases.
-
-## Open for the owner
-
-- **Architectures**: Apple Silicon only, or a universal build (Apple Silicon and Intel, about twice the size).
-- **The update address**: on the website's domain (a redirect to the GitHub release), or a host of its own.
 
 ## Revisit if
 
