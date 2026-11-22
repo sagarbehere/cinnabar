@@ -43,6 +43,16 @@ None.
 
 The rule refuses a reference a reader needs (widen it then, by a reasoned exception); or the second read still finds the comments hard to follow.
 
+## Amendment (2026-11-22): the readers are agents; the second half narrowed
+
+Accepted (by owner, 2026-11-22, in conversation: "I agree", to the points below as put to him). The owner set the measure: Cinnabar is developed by AI agents, and no person is expected to read the whole codebase; what he cares about is correctness and sound architecture and design (one write path per job, no copied owners), with readable code an asset beside it. Every agent session is still a cold reader, so a comment must say why at the place an agent could break it; the polish of the prose matters less.
+
+1. **Decision 4, narrowed.** Comments and test titles name no review findings, commit hashes, or backlog, review, question or delegation numbers (`R-`, `B-`, `D`, `Q`, `OQ-`). Spec ids and ADRs stay, as many as a comment needs: they are an agent's links from the code to its rule. The one-reference cap is dropped.
+2. **Decision 5's lint rule** refuses only what point 1 names. Item 9 of the reviewer's checklist gains it as written.
+3. **Decision 6's first pass** stays, with one condition: where a reference is the only reason a comment gives ("see R-123"), the reason is written in, or the ADR or spec id that holds it; a comment is never left without its why.
+4. **Decision 6's second pass is dropped** as a sweep. A comment is rewritten when its code is touched (the reviewer's item 9), plus one targeted pass where an unstated reason is likeliest to be broken: the write paths, sync and the queue.
+5. **Decision 7 is re-briefed:** the fresh agent's read grades what the owner cares about: a second write path or copied owner, a layer that leaks, an invariant not stated where code could break it, whether a cold agent can find where a feature goes; and it judges decision 8's items (prop drilling into `App.vue` and `TaskList.vue`, the relay's patch of `http.createServer`, raw SQL in filters) as architecture questions.
+
 ## As built
 
 - **Unit 1, the tooling** (2026-11-21): Prettier 3.9.10 and `eslint-config-prettier` 10.1.8, pinned; `.prettierrc.json`, `.prettierignore` (Markdown, HTML, YAML, `docs/`, `package.json` and the files tools write are left alone), `rustfmt.toml`; `eslint-config-prettier` last in `eslint.config.js`, which drops the hand-picked layout rules it covers; `npm run format`; `npm run fmt:preview`, which formats a scratch worktree of the checkout and reports only the counts formatting raises (arch:check there before and after, compared with each other). The check isn't on yet (decision 3).
