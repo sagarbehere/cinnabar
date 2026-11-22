@@ -211,14 +211,29 @@ describe('Settings (ADR 112)', () => {
       ['Work', []],
     ]);
 
-    await store.settings.selectViewsItem(garden);
-    await store.settings.actions.moveItem('up');
+    // A click and the key at once: the click's selection is queued, and the key's job reads the item at its turn.
+    store.settings.selectViewsItem(garden);
+    store.settings.actions.moveItem('up');
     await store.idle();
     expect(yours()).toEqual([
       ['Home', ['Garden', 'Errands']],
       ['Work', []],
     ]);
     expect(store.state.settings.selectedViewsItem).toBe(garden);
+    store.settings.actions.moveItem('down');
+    await store.idle();
+    expect(yours()).toEqual([
+      ['Home', ['Errands', 'Garden']],
+      ['Work', []],
+    ]);
+    store.settings.selectViewsItem(home);
+    store.settings.actions.moveItem('down');
+    await store.idle();
+    expect(yours()).toEqual([
+      ['Work', []],
+      ['Home', ['Errands', 'Garden']],
+    ]);
+    expect(store.state.settings.selectedViewsItem).toBe(home);
   });
 
   it('[VIEW-02] Settings → Views offers Reset, and Restore in Delete’s words, only for a built-in this version knows (R-176)', async () => {

@@ -61,16 +61,20 @@ test('@phone [UI-87] [UI-58] a sidebar group is made by the New sidebar group fi
   await section(page, 'Views').tap();
   const list = settings(page).getByRole('navigation', { name: 'Views', exact: true });
   const groupPanel = settings(page).getByRole('region', { name: 'Sidebar group' });
-  await list.getByRole('textbox', { name: 'New sidebar group' }).fill('Home');
-  await page.keyboard.press('Enter');
-  await expect(list.locator('.group-row')).toHaveText(['Home']);
-  await list.locator('.group-row').tap();
-  await expect(groupPanel.getByRole('heading', { name: 'Home' })).toBeVisible();
+  for (const name of ['Home', 'Work']) {
+    await list.getByRole('textbox', { name: 'New sidebar group' }).fill(name);
+    await page.keyboard.press('Enter');
+    await expect(list.locator('.group-row', { hasText: name })).toHaveAttribute('aria-current', 'true'); // made and selected, the list kept
+  }
+  await expect(list.locator('.group-row')).toHaveText(['Home', 'Work']);
+  await list.locator('.group-row', { hasText: 'Home' }).tap();
   await expect(list).toBeHidden(); // the panel alone, over its list
-  await expect(groupPanel.getByRole('button', { name: 'Move sidebar group up' })).toBeDisabled(); // the only one
+  await expect(groupPanel.getByRole('button', { name: 'Move sidebar group up' })).toBeDisabled(); // the first
+  await groupPanel.getByRole('button', { name: 'Move sidebar group down' }).tap();
+  await expect(groupPanel.getByRole('button', { name: 'Move sidebar group up' })).toBeEnabled(); // now the second
   await groupPanel.getByRole('button', { name: 'Delete sidebar group' }).tap();
   await expect(list).toBeVisible(); // [UI-74] the group went: the list again
-  await expect(list.locator('.group-row')).toHaveCount(0);
+  await expect(list.locator('.group-row')).toHaveText(['Work']);
 });
 
 test('@phone [UI-87] Esc closes Settings from any of its screens, as on the desktop; a section asked for opens at it', async ({
