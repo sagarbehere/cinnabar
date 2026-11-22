@@ -70,6 +70,7 @@ export function settingsSection(
     listCursor,
     jumpKey: b.list.jumps.jumpKey,
     jumpRange: b.list.jumps.jumpRange,
+    commandsOn: b.cmd.commandsOn, // [CMD-62] R-521
     tags: { load: b.edit.tags.load, move: b.edit.tags.move },
     readKeeping: b.dev.keeping.read,
     readNotify: b.dev.readNotify,

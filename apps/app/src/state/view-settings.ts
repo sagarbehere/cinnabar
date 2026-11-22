@@ -3,18 +3,17 @@
 import {
   builtinSeedOf,
   groupingOf,
-  movePlace,
   SAVED_VIEWS,
   settingsLayout,
   viewGroupOf,
   viewProblems,
-  type Arrangement,
+  type CommandId,
   type Schema,
   type View,
 } from '@cinnabar/core';
 import { viewSummary, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
-import { onGroup, viewTarget } from '../target';
+import { onGroup, viewTarget, type Target } from '../target';
 import { shownItemGone } from './settings-panel';
 import type { JobRun, SectionDeps } from '../runner';
 import type { AppState } from './app-state';
@@ -28,22 +27,31 @@ export interface ViewsPanelDeps extends SectionDeps {
   jumpRange: (ids: readonly string[]) => string | undefined;
   /** A command run inside the current job (ADR 053): ⌥↑ ⌥↓ act on the item selected at their turn. */
   runNow: JobRun;
+  /** [CMD-62] R-521: the commands the registry offers on a target, as the menus ask it (`menus.ts`). */
+  commandsOn: (t: Target) => readonly CommandId[];
 }
 
-/** [CMD-62] Whether *Move … up* and *down* are offered for an item, in Settings' list. */
-const movesOf = (a: Arrangement, item: Parameters<typeof movePlace>[1]) => ({
-  up: movePlace(a, item, 'up') !== null,
-  down: movePlace(a, item, 'down') !== null,
-});
+/** [CMD-62] The commands that move a view, or a group, up and down. */
+const MOVES = {
+  view: { up: 'view.moveUp', down: 'view.moveDown' },
+  group: { up: 'group.moveUp', down: 'group.moveDown' },
+} as const;
+
+/** [CMD-62] R-521: whether *Move … up* and *down* are offered for an item in Settings' list: the registry's answer, as a menu's. */
+function movesOf(d: Pick<ViewsPanelDeps, 'commandsOn'>, target: Target | undefined, kind: keyof typeof MOVES) {
+  const on = target ? d.commandsOn(target) : [];
+  return { up: on.includes(MOVES[kind].up), down: on.includes(MOVES[kind].down) };
+}
 
 /** [UI-58] The list: yours by sidebar group, an empty group too, then Saved views, then the built-in ones, as the sidebar orders them ([CMD-45]). */
-function settingsViewsOf(d: ViewsPanelDeps) {
+export function settingsViewsOf(
+  d: Pick<ViewsPanelDeps, 'state' | 'schema' | 'core' | 'jumpKey' | 'jumpRange' | 'commandsOn'>,
+) {
   const { state } = d;
   return computed<SettingsViewGroup[]>(() => {
     const s = d.schema();
     if (!s) return [];
     const { builtin, sections } = settingsLayout(state.views, state.groups);
-    const arrangement: Arrangement = { in: 'settings', views: state.views, groups: state.groups };
     const groupName = (v: View) => state.groups.find((g) => g.id === viewGroupOf(v, state.groups))?.name ?? SAVED_VIEWS;
     const row = (v: View): SettingsView => ({
       id: v.id,
@@ -54,7 +62,7 @@ function settingsViewsOf(d: ViewsPanelDeps) {
       pinned: v.pinned,
       key: d.jumpKey(v.id),
       ...(v.is_builtin ? {} : { group: groupName(v) }),
-      moves: movesOf(arrangement, { view: v.id }),
+      moves: movesOf(d, viewTarget(state.views, v.id, 'settings'), 'view'),
     });
     return [
       ...sections.map((x) => ({
@@ -62,7 +70,10 @@ function settingsViewsOf(d: ViewsPanelDeps) {
         name: x.name,
         views: x.views.map(row),
         jumps: d.jumpRange(x.views.map((v) => v.id)),
-        moves: x.group === null ? { up: false, down: false } : movesOf(arrangement, { group: x.group }),
+        moves:
+          x.group === null
+            ? { up: false, down: false }
+            : movesOf(d, onGroup(state.groups, x.group, 'settings'), 'group'),
       })),
       { id: null, name: 'Built-in', builtin: true, views: builtin.map(row), moves: { up: false, down: false } },
     ];
@@ -127,19 +138,12 @@ export function viewsPanel(d: ViewsPanelDeps) {
   /** Inside a job: the move, on the item selected now (a click queued before the key has selected its item by then). */
   const moveNow = (dir: 'up' | 'down') => {
     const id = state.settings.selectedViewsItem;
-    const group = settingsViews.value.find((g) => g.id !== null && g.id === id);
-    const view = settingsViews.value.flatMap((g) => g.views).find((v) => v.id === id);
-    const item = group ?? view;
-    if (id === null || !item?.moves[dir]) return undefined;
+    if (id === null) return undefined;
+    const group = state.groups.some((g) => g.id === id);
     const target = group ? onGroup(state.groups, id, 'settings') : viewTarget(state.views, id, 'settings');
-    if (!target) return undefined;
-    const command = group
-      ? dir === 'up'
-        ? 'group.moveUp'
-        : 'group.moveDown'
-      : dir === 'up'
-        ? 'view.moveUp'
-        : 'view.moveDown';
+    const command = MOVES[group ? 'group' : 'view'][dir];
+    // at an end the registry doesn't offer it (R-521: its `when` decides, as for the buttons); nothing moves
+    if (!target || !d.commandsOn(target).includes(command)) return undefined;
     return d.runNow(command, { target });
   };
   const actions = { ...fieldActions, moveItem };

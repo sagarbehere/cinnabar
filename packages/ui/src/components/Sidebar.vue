@@ -5,7 +5,13 @@ import { type Arranged, type BareCommandId, type SyncShown, trashCountText } fro
 import { onBeforeUnmount, ref } from 'vue';
 import { useCommand } from '../logic/key-hints';
 import { scrollSurface } from '../logic/list-surface';
-import { createSidebarPress, SIDEBAR_SECTION, type DrawnPart, type SidebarMark } from '../logic/sidebar-drag';
+import {
+  createSidebarPress,
+  pressedItem,
+  SIDEBAR_SECTION,
+  type DrawnPart,
+  type SidebarMark,
+} from '../logic/sidebar-drag';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
@@ -126,10 +132,9 @@ const headingOn = (id: string | null) => !!props.arrange && 'heading' in props.a
 
 // [UI-57] [UI-114] Only a right-click on a view (which opens that view first) or on a sidebar group's heading opens the menu.
 function onContextMenu(e: MouseEvent) {
-  const id = (e.target as HTMLElement).closest<HTMLElement>('[data-view-id]')?.dataset.viewId;
-  if (id) return emit('context', id);
-  const group = (e.target as HTMLElement).closest<HTMLElement>('[data-group-id]')?.dataset.groupId;
-  if (group) return emit('group-context', group); // [UI-114] its menu, nothing opened
+  const item = pressedItem(e.target as Element | null); // what a press here is on, as the drag reads it (R-520)
+  if (item && 'view' in item) return emit('context', item.view);
+  if (item) return emit('group-context', item.group); // [UI-114] its menu, nothing opened
   e.preventDefault();
   e.stopPropagation();
 }

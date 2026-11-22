@@ -66,7 +66,7 @@ Read first:
 - **Steps:** export the two pieces, rebuild `createSidebarPress` on them, and keep `sidebar-drag.test.ts`'s cases unchanged. A press by another pointer and a short press that stays a click must still behave as they do now.
 - **Spec or ADR:** none.
 - **Guard:** a reviewer item. jscpd doesn't see a 30-line idiom written with other names.
-- **Status:** open
+- **Status:** done (the commit naming R-519–R-522): `pressListeners` and `dragThreshold` in `press-kind.ts`; the row's press (`pressTracker`, `createRowPress`) and `createSidebarPress` built on them.
 
 #### R-520 Two small pieces of the sidebar drag repeat what already exists: the hint's "Esc cancels", and what a press in the sidebar is on
 - **Severity:** minor
@@ -83,7 +83,7 @@ Read first:
 - **Steps:** both are moves of existing lines. `drag.test.ts`, `sidebar-drag.test.ts` and `menus.test.ts` pass unchanged.
 - **Spec or ADR:** none.
 - **Guard:** a reviewer item. Neither is long enough for jscpd.
-- **Status:** open
+- **Status:** done (the same commit): `cancelHint` in `drag.ts`, both drags' hints; `Sidebar.vue`'s right-click asks `pressedItem`.
 
 #### R-521 Settings → Views decides for itself whether *Move … up* and *down* are offered, and whether a rename changes anything, beside the registry, which decides both for the menus
 - **Severity:** minor (they agree today, both ending in `movePlace` and the same trim; they would part with the next condition added to a command's `when`)
@@ -107,7 +107,7 @@ Read first:
   The cases in `settings.test.ts` and `settings-views.spec.ts` stay as they are.
 - **Spec or ADR:** none. [UI-58] and [CMD-62] already say "not offered at its ends".
 - **Guard:** a `settings.test.ts` case where a command's `when` refuses for a reason other than an end. A stub registry whose `view.moveUp` is never offered must leave Settings' button disabled. It fails while Settings computes the answer itself.
-- **Status:** open
+- **Status:** done (the same commit): Settings' moves and ⌥↑ ⌥↓ ask the registry (`commandsOn`, as the menus); `renamesGroup` in core, for `group.rename` and the group panel; the guard, a `settings.test.ts` case on a registry that refuses.
 
 #### R-522 *Pin as view* into a sidebar group doesn't ask `viewGroupProblem`, so a pick made after another device deleted the group pins silently into "Saved views", where the same pick in *Move view to sidebar group…* is refused
 - **Severity:** minor (no data is lost: the view reads as [DATA-67] says. But one check of "may this view go in this group" is bypassed by the other writer of a view's group: lesson 7)
@@ -123,4 +123,4 @@ Read first:
   - add an operation test: `pinTaskAsView` into a deleted group is refused with "That sidebar group doesn't exist.", and into `null` it still pins into Saved views.
 - **Spec or ADR:** [VIEW-05] or [DATA-66] gains a clause: pinning into a group that is deleted or unknown is refused, as moving into one is.
 - **Guard:** that operation test.
-- **Status:** open
+- **Status:** done (the same commit): `createView` asks `viewGroupProblem`; [DATA-66]'s clause; `pinTaskAsView` into a deleted group refused, in `sidebar-arrangement.test.ts`.

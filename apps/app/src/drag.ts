@@ -186,10 +186,16 @@ function cancelDrag(d: DragDeps): void {
 const headingDropWords = (d: DragDeps): string =>
   ordersByHand(d.view()) ? 'only its value changes' : 'only its value changes; the sort places it';
 
+/**
+ * [UI-19] [UI-115] A drag's hint's last part, any drag's (R-520): its cancel key, declared once, through the one formatter
+ * ([CMD-07], ADR 165, R-281); [UI-86] none after a touch.
+ */
+export const cancelHint = (d: Pick<DragDeps, 'keyOf' | 'keyGlyphs'>): { text: string }[] =>
+  d.keyGlyphs() ? [{ text: `${d.keyOf(`keys:${DRAG_KEYS.cancel.keys[0]}`) ?? ''} cancels` }] : [];
+
 function dragHint(d: DragDeps, over: DragState['over']) {
   const key = (id: string) => d.keyOf(id) ?? '';
-  // [CMD-07] the declared key, through the one formatter (ADR 165, R-281); [UI-86] none after a touch
-  const cancels = d.keyGlyphs() ? [{ text: `${key(`keys:${DRAG_KEYS.cancel.keys[0]}`)} cancels` }] : [];
+  const cancels = cancelHint(d);
   if (over?.kind !== 'list') {
     // [UI-19] ADR 191: the phone's views are a screen of their own, so no view takes a drop there
     if (d.state.phone) return [{ text: 'Drop on the list to move the task' }, ...cancels];

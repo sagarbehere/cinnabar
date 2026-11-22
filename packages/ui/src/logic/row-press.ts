@@ -8,7 +8,7 @@ import { holdToLift, type Press } from './long-press';
 import { rowSwipe, type SwipeWay } from './swipe';
 import { windowTimers, type Point } from './timing';
 import { liftClickSwallower, type LiftHost } from './lift-click';
-import { byMouse, ownPointer } from './press-kind';
+import { byMouse, ownPointer, pressListeners } from './press-kind';
 
 export interface RowPressDeps {
   /** The list's press tracker (`createClickIntent`): a press that may become a drag. */
@@ -133,29 +133,6 @@ function startPress(
       : false;
   const draggable = !finger && mayDrag(e);
   return d.intent.press(draggable ? row.id : null, at(e)) || finger ? null : false;
-}
-
-/**
- * A press's moves, lift and cancel on the window (R-205: a touch scroll ends the press in pointercancel), heard from the
- * press's own pointer only: R-351 (B-92's class), another's move, lift or cancel (WebKit's mouse after a tap) is no part of
- * this press. `hold` starts hearing them from a press's pointer, `forget` stops.
- */
-function pressListeners(
-  win: LiftHost['win'],
-  on: Record<'pointermove' | 'pointerup' | 'pointercancel', (e: Event) => void>,
-) {
-  const pointer = ownPointer();
-  const each = Object.entries(on).map(([type, fn]) => [type, (e: Event) => void (pointer.owns(e) && fn(e))] as const);
-  return {
-    hold: (e: PointerEvent) => {
-      pointer.hold(e);
-      each.forEach(([type, fn]) => win.addEventListener(type, fn));
-    },
-    forget: () => {
-      pointer.forget();
-      each.forEach(([type, fn]) => win.removeEventListener(type, fn));
-    },
-  };
 }
 
 export function createRowPress(d: RowPressDeps & PressHost) {

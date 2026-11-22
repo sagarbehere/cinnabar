@@ -7,7 +7,14 @@ import { createTestCore, sidebarGroup, sidebarView, storedRows, writtenElsewhere
 import { BOOKKEEPING, inTx, type ChangeSet, type Tx } from '../tx';
 import { listTrash } from '../trash';
 import { getView, loadSidebarGroups, loadViews, seedNewAccount, type ViewPatch } from '../views';
-import { deleteSidebarGroup, moveSidebarGroup, moveView, moveViewToGroup, renameSidebarGroup } from './views';
+import {
+  deleteSidebarGroup,
+  moveSidebarGroup,
+  moveView,
+  moveViewToGroup,
+  pinTaskAsView,
+  renameSidebarGroup,
+} from './views';
 
 // [DATA-44] [DATA-66] [DATA-67] ADR 218: arranging the sidebar, the operations.
 
@@ -201,6 +208,22 @@ describe('[DATA-66] moving a view to a sidebar group', () => {
     await expect(run(t, (tx) => moveViewToGroup(tx, t.ctx, { id: loose, group: home }))).rejects.toThrow(
       'That sidebar group doesn’t exist.',
     );
+  });
+
+  it('[VIEW-05] R-522: Pin as view into a group deleted meanwhile is refused as the move is, and makes no view; into none, Saved views', async () => {
+    const t = await account();
+    const home = await sidebarGroup(t, 'Home');
+    const task = await t.task({ title: 'Garden' });
+    await run(t, (tx) => deleteSidebarGroup(tx, t.ctx, { id: home })); // on another device, the picker open here
+    const s = await t.schema();
+    const before = (await loadViews(t.ctx)).length;
+    for (const groupId of [home, 'no-such-group'])
+      await expect(
+        run(t, (tx) => pinTaskAsView(tx, t.ctx, s, { taskId: task, groupId }).then(() => undefined)),
+      ).rejects.toThrow('That sidebar group doesn’t exist.');
+    expect(await loadViews(t.ctx)).toHaveLength(before);
+    await run(t, (tx) => pinTaskAsView(tx, t.ctx, s, { taskId: task, groupId: null }).then(() => undefined));
+    expect(await layout(t)).toEqual([['Saved views', ['Garden']]]);
   });
 
   it('an edit of a view never writes its group: ViewPatch has no sidebar_group_id', () => {

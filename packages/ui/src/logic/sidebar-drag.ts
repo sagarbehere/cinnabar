@@ -2,8 +2,7 @@
 // press on a view or on a group's heading becomes a drag once it moves `DRAG_START_PX` (a shorter one stays a click), and
 // where a drop would land is marked; the drop's place is core's (`sidebarDrop`), the drag's pointer `drag-pointer.ts`'s.
 import type { Arranged, SidebarMove, SidebarSpot } from '@cinnabar/core';
-import { movedPast, type Point } from './timing';
-import { byMouse, ownPointer } from './press-kind';
+import { byMouse, dragThreshold, pressListeners } from './press-kind';
 
 /** The `data-sidebar-part` of the sidebar's parts: the built-in views, Saved views, else a group's id. */
 export const SIDEBAR_SECTION = { builtin: 'builtin', saved: 'saved' } as const;
@@ -44,35 +43,34 @@ export interface SidebarPressDeps {
   win: Pick<Window, 'addEventListener' | 'removeEventListener'>;
 }
 
-/** [UI-115] A press on the sidebar that may become a drag: the window's moves are watched until it moves far enough or ends. */
+/**
+ * [UI-115] A press on the sidebar that may become a drag, built from the task row's pieces (R-519): the window's moves heard
+ * from the press's own pointer (`pressListeners`) until it moves far enough (`dragThreshold`) or ends.
+ */
 export function createSidebarPress(d: SidebarPressDeps) {
-  let pressed: { item: Arranged; at: Point } | null = null;
-  const pointer = ownPointer(); // R-357: another pointer's moves and lift are no part of the press
-  const end = (e: Event) => (pointer.owns(e) ? stop() : undefined);
-  const stop = () => {
-    pressed = null;
-    pointer.forget();
-    d.win.removeEventListener('pointermove', move);
-    d.win.removeEventListener('pointerup', end);
-    d.win.removeEventListener('pointercancel', end);
-  };
-  function move(e: Event) {
-    const p = e as PointerEvent;
-    if (!pressed || !pointer.owns(p) || !movedPast(pressed.at, { x: p.clientX, y: p.clientY })) return;
-    const { item } = pressed;
-    stop();
-    d.started(item, p);
+  const drag = dragThreshold<Arranged>();
+  const listeners = pressListeners(d.win, {
+    pointermove: (e) => {
+      const p = e as PointerEvent;
+      const item = drag.move({ x: p.clientX, y: p.clientY });
+      if (item === null) return;
+      stop();
+      d.started(item, p);
+    },
+    pointerup: () => stop(),
+    pointercancel: () => stop(),
+  });
+  function stop() {
+    drag.release();
+    listeners.forget();
   }
   function down(e: PointerEvent) {
     if (!d.drags() || !byMouse(e) || e.button !== 0) return;
     const item = pressedItem(e.target as Element | null);
     if (!item) return;
     stop(); // a press left over (its lift outside the window)
-    pressed = { item, at: { x: e.clientX, y: e.clientY } };
-    pointer.hold(e);
-    d.win.addEventListener('pointermove', move);
-    d.win.addEventListener('pointerup', end);
-    d.win.addEventListener('pointercancel', end);
+    drag.press(item, { x: e.clientX, y: e.clientY });
+    listeners.hold(e);
   }
   return { down, dispose: stop };
 }

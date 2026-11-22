@@ -333,11 +333,10 @@ export {
   settingsLayout,
   SAVED_VIEWS,
   sidebarOrder,
-  type Arrangement,
   type ViewLayout,
   viewGroupOf,
   jumpRangeText,
-  movePlace,
+  renamesGroup,
   type Arranged,
 } from './sidebar-order';
 export { sidebarDrop, type SidebarMove, type SidebarSpot } from './sidebar-drop';

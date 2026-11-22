@@ -1,8 +1,9 @@
 // [UI-115] ADR 218 decision 7: a view or a sidebar group dragged in the sidebar, on a computer. Where its drop goes is core's
 // (`sidebarDrop`, which the drop's command asks again at its turn); this holds the drag's state and draws its ghost and hint.
-import { DRAG_KEYS, sidebarDrop, type Arranged, type SidebarSpot, type View } from '@cinnabar/core';
+import { sidebarDrop, type Arranged, type SidebarSpot, type View } from '@cinnabar/core';
 import { GHOST_OFFSET, sidebarMark } from '@cinnabar/ui/logic';
 import type { AppState, SidebarDragState } from './state/app-state';
+import { cancelHint } from './drag';
 import { onGroup, viewTarget, type Target } from './target';
 
 export interface SidebarDragDeps {
@@ -50,8 +51,7 @@ function end(d: SidebarDragDeps): Promise<void> {
 function view(d: SidebarDragDeps) {
   const drag = d.state.sidebarDrag;
   if (!drag) return null;
-  // [CMD-07] the declared key, through the one formatter, as a task's drag says it; [UI-86] none after a touch
-  const cancels = d.keyGlyphs() ? [{ text: `${d.keyOf(`keys:${DRAG_KEYS.cancel.keys[0]}`) ?? ''} cancels` }] : [];
+  const cancels = cancelHint(d); // as a task's drag says it
   return {
     ghost: {
       title: drag.name,

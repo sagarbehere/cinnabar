@@ -11,6 +11,7 @@ import { largeExport } from '../e2e/support/dataset';
 import { DRAWING_AFTER_IDLE_MS } from '../e2e/support/timing';
 import {
   doneOccurrence,
+  middleGroupView,
   overTheList,
   paletteItems,
   repeatSelection,
@@ -18,7 +19,6 @@ import {
   runToIdle,
   selectFirstInTrash,
   selectFirstOrNone,
-  middleGroupView,
   typeQuickFilter,
   type SweepStep,
   undoVersion,

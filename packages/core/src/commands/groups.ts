@@ -10,7 +10,7 @@ import {
 } from '../operations/views';
 import { plural } from '../plural';
 import { loadSidebarGroups, loadStoredViews } from '../views';
-import { groupViews, movePlace, SAVED_VIEWS, viewGroupOf, type Arranged } from '../sidebar-order';
+import { groupViews, movePlace, renamesGroup, SAVED_VIEWS, viewGroupOf, type Arranged } from '../sidebar-order';
 import { sidebarDrop } from '../sidebar-drop';
 import type { CommandContext } from './registry';
 import { ui, viewCommand, type Add } from './kit';
@@ -56,7 +56,7 @@ function addGroupEditCommands(add: Add): void {
     run: async (ctx, args) => {
       const group = ctx.group as NonNullable<CommandContext['group']>; // `when` holds
       if (args === undefined) return ui(ctx).editSidebarGroup(group.id); // [UI-58] its panel's name field
-      if (args.name.trim() === group.name) return; // the name it has: nothing to write, no step
+      if (!renamesGroup(args.name, group.name)) return; // the name it has: nothing to write, no step
       await undoable(ctx, `Renamed sidebar group “${group.name}” to “${args.name.trim()}”`, (tx) =>
         renameSidebarGroup(tx, ctx.core, { id: group.id, name: args.name }),
       );

@@ -3,6 +3,7 @@
 // events; a touch long-press is `long-press.ts`'s, which gives way at the same `movedPast` (R-206, R-301). Its waits run on
 // injected timers. [UI-84] [UI-85] In the phone's arrangement a tap opens the task, or in the selection mode adds it to
 // the selection or takes it out: no wait, no row editor (ADR 173 decisions 1 and 4).
+import { dragThreshold } from './press-kind';
 import { DOUBLE_CLICK_MS, movedPast, type Point, type Timers } from './timing';
 
 /** How a click selects: just this task, a range to it from the anchor, or this one added or taken out. */
@@ -52,33 +53,30 @@ const plainClick = (c: Pick<RowClick, 'shift' | 'toggle'>): boolean => !c.shift 
 /** [UI-18] A press on a row, which becomes a drag once it moves `DRAG_START_PX`; and where the last press went down. */
 function pressTracker<E>(d: Pick<ClickIntentDeps<E>, 'dragStart' | 'menuOpen'>, cancelEdit: () => void) {
   let pressedAt: Point | null = null;
-  let pressed: { id: string; at: Point } | null = null;
+  const drag = dragThreshold<string>(); // R-519: the sidebar's press drags by the same rule
   return {
     /** Whether a click at `at` is where the last press went down: a click that ends a drag doesn't open the editor. */
     still: (at: Point) => !pressedAt || !movedPast(pressedAt, at),
     /** A press on a row; `id` is its task when the press may become a drag, else null. Returns whether it may. (A new press while a menu is open never reaches a row: `layer-dismiss.ts`, B-107.) */
     press(id: string | null, at: Point): boolean {
       pressedAt = at;
-      pressed = id === null ? null : { id, at };
-      return pressed !== null;
+      drag.press(id, at);
+      return id !== null;
     },
     /**
      * The pointer moved while pressed: past `DRAG_START_PX` the press is a drag. Returns whether it started one.
      * [UI-50] While the menu is open (a long-press opened it), the press ends instead: it drags nothing after.
      */
     move(at: Point, event: E): boolean {
-      if (pressed && d.menuOpen()) pressed = null;
-      if (!pressed || !movedPast(pressed.at, at)) return false;
-      const { id } = pressed;
-      pressed = null;
+      if (drag.held() && d.menuOpen()) drag.release();
+      const id = drag.move(at);
+      if (id === null) return false;
       cancelEdit();
       d.dragStart(id, event);
       return true;
     },
     /** The press ended, lifted or cancelled (R-205: a touch scroll ends in `pointercancel`): no drag from it. */
-    release() {
-      pressed = null;
-    },
+    release: drag.release,
   };
 }
 

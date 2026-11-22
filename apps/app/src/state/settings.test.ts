@@ -1,8 +1,10 @@
-import { builtinViewId } from '@cinnabar/core';
+import { builtinViewId, type CommandId } from '@cinnabar/core';
 import { storedRows, writtenElsewhere } from '@cinnabar/core/testing';
 import { SCHEMA } from '@cinnabar/storage';
 import { describe, expect, it } from 'vitest';
 import { createTestStore, jumpCommand, selectedKeyOf } from './testing';
+import type { AppState } from './app-state';
+import { settingsViewsOf } from './view-settings';
 
 describe('Settings (ADR 112)', () => {
   it('[UI-74] [PROP-19] [PROP-11] ↓ in Settings → Properties resolves only once the next property’s panel has loaded', async () => {
@@ -97,6 +99,28 @@ describe('Settings (ADR 112)', () => {
     }
     expect(walked).toEqual([loose, empty, saved]); // past the heading
     expect(store.settings.views.value.find((g) => g.id === empty)?.moves).toEqual({ up: true, down: false });
+  });
+
+  it('[UI-58] [CMD-62] R-521: whether Move up and down are offered is the registry’s answer, whatever its reason, not Settings’ own', async () => {
+    const { store, core } = await createTestStore();
+    for (const name of ['Home', 'Work']) await store.run('group.create', { name });
+    const views = (offered: readonly CommandId[]) =>
+      settingsViewsOf({
+        state: store.state as AppState, // read only here: the list is computed from it
+        schema: () => store.schema.value,
+        core: core.ctx,
+        jumpKey: () => undefined,
+        jumpRange: () => undefined,
+        commandsOn: () => offered,
+      }).value;
+    const moves = (offered: readonly CommandId[]) => views(offered).map((g) => [g.name, g.moves]);
+    // Home could move down by its place; a registry that refuses it for any reason leaves it unoffered here too
+    expect(moves([])).toContainEqual(['Home', { up: false, down: false }]);
+    expect(moves(['group.moveDown'])).toContainEqual(['Home', { up: false, down: true }]);
+    expect(store.settings.views.value.map((g) => [g.name, g.moves])).toContainEqual([
+      'Home',
+      { up: false, down: true },
+    ]); // the store's own registry
   });
 
   it('[UI-58] [UI-74] [DATA-67] deleting the selected group selects its first view, now under Saved views; Undo brings both back', async () => {

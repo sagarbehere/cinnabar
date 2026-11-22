@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-58] ADR 218 decision 2: a sidebar group's panel in Settings → Views: its name (Enter renames it, [DATA-44]), how many
 // views it holds, Move up and down, and Delete, which asks nothing ([DATA-67]); an empty group's says how to fill it.
-import { plural } from '@cinnabar/core';
+import { plural, renamesGroup } from '@cinnabar/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useCommand } from '../logic/key-hints';
 import { useDraft } from '../logic/draft';
@@ -23,8 +23,8 @@ const { titleOf } = useCommand();
 // The field starts with the name; choosing another group starts it again, dropping what was typed (`useDraft`, R-79).
 const draft = useDraft({ source: () => props.group.name, key: () => props.group.id });
 const field = ref<HTMLInputElement | null>(null);
-/** [CMD-62] The name typed, as it would be stored: the same as now (spaces aside) renames nothing. */
-const unchanged = computed(() => draft.text.value.trim() === props.group.name);
+/** [CMD-62] The name typed renames nothing when it is the name it has, spaces aside: the command's own rule (R-521). */
+const unchanged = computed(() => !renamesGroup(draft.text.value, props.group.name));
 function rename() {
   if (!unchanged.value) emit('rename', draft.text.value);
 }

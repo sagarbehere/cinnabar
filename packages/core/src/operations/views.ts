@@ -104,6 +104,11 @@ export async function createView(
 ): Promise<string> {
   checkView(schema, input);
   await checkRules(ctx, schema, viewAsStored(input));
+  // [DATA-66] R-522: the one check of a view's group, as moving one asks it (a group deleted on another device meanwhile)
+  const group = input.sidebar_group_id ?? null;
+  const groupProblem =
+    group === null ? null : viewGroupProblem({ is_builtin: false }, group, await loadSidebarGroups(ctx));
+  if (groupProblem) throw new CoreError(groupProblem);
   const id = ctx.ids();
   tx.insert(
     'view',
@@ -112,7 +117,7 @@ export async function createView(
       icon: input.icon ?? null,
       color: null,
       pinned: input.pinned ? 1 : 0,
-      sidebar_group_id: input.sidebar_group_id ?? null,
+      sidebar_group_id: group,
       order_key: await nextViewOrder(ctx, id),
       is_builtin: 0,
     },
