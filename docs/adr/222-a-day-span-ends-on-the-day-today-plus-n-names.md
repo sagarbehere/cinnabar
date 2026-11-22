@@ -31,3 +31,7 @@ None.
 ## Revisit if
 
 People keep reading `next 7d` as seven days.
+
+## As built
+
+[FILT-25] in `docs/spec/filters.md`; its test at `resolveRelRange`'s edges (`packages/filter/src/dates.test.ts`: N of 0, 1, 7 and 30, each the day `today±Nd` names); Help's sentence in `packages/core/src/filter-help.ts`. The code is unchanged.

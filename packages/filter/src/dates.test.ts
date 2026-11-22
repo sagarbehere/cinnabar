@@ -5,6 +5,8 @@ import {
   formatDayDate,
   formatShortDate,
   monthNamed,
+  resolveRelDate,
+  resolveRelRange,
   shortWeekday,
   SHORT_MONTH_NAMES,
   SHORT_WEEKDAY_NAMES,
@@ -39,5 +41,19 @@ describe('a date as the app shows it (R-469)', () => {
   it('[UI-05] the day date is the short weekday and the short date', () => {
     expect(formatDayDate(addDays(FIXTURE_TODAY, 6), FIXTURE_TODAY)).toBe('Sat 3 Oct');
     expect(formatDayDate(addDays(FIXTURE_TODAY, 99), FIXTURE_TODAY)).toBe('Mon 4 Jan 2027');
+  });
+});
+
+describe('spans of days from today (ADR 222)', () => {
+  const ctx = { today: FIXTURE_TODAY, weekStart: 1 };
+  it('[FILT-25] next Nd is today through the day today+Nd names; past Nd the day today-Nd names through today; 0 is today', () => {
+    for (const n of [0, 1, 7, 30]) {
+      expect(resolveRelRange({ nextDays: n }, ctx)).toEqual([FIXTURE_TODAY, resolveRelDate({ offsetDays: n }, ctx)]);
+      expect(resolveRelRange({ pastDays: n }, ctx)).toEqual([resolveRelDate({ offsetDays: -n }, ctx), FIXTURE_TODAY]);
+    }
+    expect([resolveRelRange({ nextDays: 0 }, ctx), resolveRelRange({ nextDays: 7 }, ctx)]).toEqual([
+      [FIXTURE_TODAY, FIXTURE_TODAY],
+      [FIXTURE_TODAY, '2026-10-04'],
+    ]);
   });
 });

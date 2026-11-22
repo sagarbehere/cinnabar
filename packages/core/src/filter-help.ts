@@ -51,7 +51,8 @@ export const FILTER_HELP: readonly HelpSection[] = [
       },
       {
         codes: ['next 7d', 'past 7d'],
-        meaning: 'Spans, with `within`: `deadline within next 7d`',
+        meaning:
+          'Spans, with `within`: `deadline within next 7d` is today through the day `today+7d` names; `past 7d` the day `today-7d` names through today',
         check: 'deadline within {}',
       },
       { codes: ['no do', 'has due'], meaning: 'Empty, or set' },
