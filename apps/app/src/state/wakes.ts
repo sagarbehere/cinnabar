@@ -41,6 +41,8 @@ export interface WakesDeps {
 
 /** One wake as the page runs it: whether iOS has ended it, and how to end its wait then (review F3 of 1ede575: per wake). */
 interface Wake {
+  /** The shell's id for it (`take_wake`). */
+  id: number;
   over: boolean;
   end: (() => void) | null;
 }
@@ -103,8 +105,9 @@ type Running = { current: Wake | null };
 async function handleWake(d: WakesDeps, shell: WakeShell, running: Running): Promise<void> {
   const id = await shell.take();
   if (id === null) return;
-  const wake: Wake = { over: false, end: null };
-  running.current = wake; // a newer wake replaces it; the shell ended the older task
+  const wake: Wake = { id, over: false, end: null };
+  wakeEnded(running, running.current?.id); // the shell ended the older wake's task: it writes nothing more (review N2 of 4655e59)
+  running.current = wake;
   const since = d.now();
   const done = (success: boolean) => shell.done(id, success);
   try {
@@ -120,22 +123,23 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running): Pro
     // when only the clock said so (review F4 of 1ede575)
     if (wait.step === 'over') return await done(false);
     await logWait(shell, wait);
+    if (wake.over) return; // iOS ended it as the line was written: no plan in its name
     await d.enqueueOrThrow(d.plan, 'Plan reminders as iOS woke the app');
     if (wake.over) return; // review F2 of eea2497: iOS ended it during the plan: no line after the shell's
     await shell.log('planned');
     await done(true);
   } catch (error) {
     logRaw('a background wake', error); // the console, and the wake log below, which the owner reads ([UI-113])
-    await shell.log('failed', reasonOf(error)).catch((e: unknown) => logRaw('the wake log', e));
+    if (!wake.over) await shell.log('failed', reasonOf(error)).catch((e: unknown) => logRaw('the wake log', e));
     await done(false);
   } finally {
     if (running.current === wake) running.current = null; // never a newer wake's
   }
 }
 
-/** iOS has ended the wake running now: its wait ends, and nothing more is written in its name. */
-function wakeEnded(running: Running): void {
-  if (!running.current) return;
+/** iOS has ended wake `id` (or the shell replaced it): if it is the one running, its wait ends and nothing more is written in its name. */
+function wakeEnded(running: Running, id: number | undefined): void {
+  if (!running.current || running.current.id !== id) return;
   running.current.over = true;
   running.current.end?.();
 }
@@ -157,7 +161,7 @@ export function createWakes(d: WakesDeps) {
     start: (): void => {
       if (!shell) return;
       shell.onWake(run).then(run, (e: unknown) => logRaw('listening for background wakes', e));
-      shell.onEnded(() => wakeEnded(running)).catch((e: unknown) => logRaw('listening for background wakes', e));
+      shell.onEnded((id) => wakeEnded(running, id)).catch((e: unknown) => logRaw('listening for background wakes', e));
     },
     /** The page goes to the background: a wake asked for (the shell logs iOS's answer). */
     hidden: (): void => {

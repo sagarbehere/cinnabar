@@ -142,7 +142,8 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let expiry = block2::RcBlock::new(move || {
             if let Some(pending) = take(id) {
                 note(&expired, "expired", Some(&seconds(pending.woken)));
-                if let Err(e) = expired.emit("background-wake-ended", ()) {
+                // named, so the page ends only that wake (review N1 of 4655e59)
+                if let Err(e) = expired.emit("background-wake-ended", id) {
                     note(&expired, "failed", Some(&e.to_string()));
                 }
                 end(&pending.task, false); // last

@@ -22,8 +22,8 @@ export interface WakeShell {
   upMs: () => number;
   /** Calls `listener` when iOS wakes the app while the page runs. */
   onWake: (listener: () => void) => Promise<void>;
-  /** ADR 208's second amendment: calls `listener` when iOS has ended a wake before the page said it was done. */
-  onEnded: (listener: () => void) => Promise<void>;
+  /** ADR 208's second amendment: calls `listener` with a wake's id when iOS has ended it before the page said it was done. */
+  onEnded: (listener: (id: number) => void) => Promise<void>;
 }
 
 const tauriWakes = (): WakeShell => ({
@@ -35,7 +35,7 @@ const tauriWakes = (): WakeShell => ({
   clear: () => invoke<void>('clear_wake_log'),
   upMs: () => performance.now(),
   onWake: async (listener) => void (await listen('background-wake', listener)),
-  onEnded: async (listener) => void (await listen('background-wake-ended', listener)),
+  onEnded: async (listener) => void (await listen<number>('background-wake-ended', (e) => listener(e.payload))),
 });
 
 /** This device's wakes: the shell's, where the host offers them (R-443); none elsewhere. */

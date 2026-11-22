@@ -22,7 +22,7 @@ function setUp(
   const done: boolean[] = [];
   let pending = o.taken ?? true;
   let wake: (() => void) | null = null;
-  let ended: (() => void) | null = null;
+  let ended: ((id: number) => void) | null = null;
   let kept = '';
   /** As the shell keeps it: the wake whose task it holds, by id (`background.rs`'s `Pending`), and the last id given. */
   let task: number | null = null;
@@ -53,10 +53,11 @@ function setUp(
   };
   const listeners: ((s: SyncStatus) => void)[] = [];
   const timers = new Set<() => void>();
-  /** iOS's expiry: the shell ends the task it keeps, then (`told`) the page hears of it, or doesn't yet (frozen). */
+  /** iOS's expiry: the shell ends the task it keeps, then (`told`) the page hears of it by its id, or doesn't yet (frozen). */
   const iosEnds = (told = true) => {
+    const id = task;
     task = null;
-    if (told) ended?.();
+    if (told && id !== null) ended?.(id);
   };
   const plans: string[] = [];
   const toasts: string[] = [];
@@ -95,6 +96,8 @@ function setUp(
     status: (s: SyncStatus) => listeners.forEach((l) => l(s)),
     expireBudget: () => [...timers].forEach((fire) => fire()),
     iosEnds,
+    /** The shell's `background-wake-ended` for wake `id`, reaching the page late (as a frozen page runs on). */
+    endedLate: (id: number) => ended?.(id),
     wakeAgain: () => {
       pending = true;
       wake?.();
@@ -234,9 +237,22 @@ describe('a background wake (ADR 208)', () => {
     t.advance(60 * 60_000);
     t.wakeAgain(); // iOS starts wake 2, which runs the frozen page again
     await t.settle();
+    t.endedLate(1); // wake 1's event, delivered now: it ends wake 1, never wake 2 (review N1 of 4655e59)
     t.expireBudget(); // wake 1's timer (past iOS's most: over) and wake 2's (its budget)
     await t.settle();
     expect([t.plans, t.done]).toEqual([['planned'], [true]]); // wake 2 planned and was told done; wake 1 ended nothing
+  });
+
+  it('[UI-113] review N2 of 4655e59: a wake the shell replaced with a newer one writes nothing more, and plans once', async () => {
+    const t = setUp();
+    t.wakes.start();
+    await t.settle(); // wake 1 waits for sync
+    t.wakeAgain(); // iOS starts wake 2 before wake 1 ended: the shell ends wake 1's task
+    await t.settle();
+    t.advance(1000);
+    t.status({ state: 'synced', upToDateSince: 1500 });
+    await t.settle();
+    expect([t.logged.filter((l) => l.startsWith('synced')).length, t.plans, t.done]).toEqual([1, ['planned'], [true]]);
   });
 
   it('[UI-108] review F2 of eea2497: iOS ending the wake during the plan leaves no "Reminders planned" after its line', async () => {
