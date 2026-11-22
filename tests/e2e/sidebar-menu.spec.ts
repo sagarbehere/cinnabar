@@ -79,6 +79,7 @@ test.describe('sidebar menu', () => {
     await sidebar(page)
       .getByRole('button', { name: /^All tasks/ })
       .click();
+    await queueIdle(page); // Today shows the same row: a right-click before All tasks' list replaces it can land on the row going (FLAKY in b2ede6f's full run)
     await row(page, 'Send invoice').click({ button: 'right' });
     await page.getByRole('menu', { name: 'Task actions' }).getByRole('menuitem', { name: 'Pin as view' }).click();
     await pickerOpen(page, 'Pin as view');
