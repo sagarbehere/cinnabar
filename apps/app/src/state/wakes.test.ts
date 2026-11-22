@@ -8,7 +8,15 @@ import { createWakes } from './wakes';
 
 // [UI-108] [UI-113] ADR 208: a background wake as the page runs it, against a fake shell, sync and timers.
 
-function setUp(o: { taken?: boolean; relay?: string | null; paused?: boolean; plan?: () => Promise<void> } = {}) {
+function setUp(
+  o: {
+    taken?: boolean;
+    relay?: string | null;
+    paused?: boolean;
+    plan?: () => Promise<void>;
+    endsAtHeard?: boolean;
+  } = {},
+) {
   let clock = 1000;
   const logged: string[] = [];
   const done: boolean[] = [];
@@ -24,7 +32,10 @@ function setUp(o: { taken?: boolean; relay?: string | null; paused?: boolean; pl
       return was;
     },
     done: async (success) => void done.push(success),
-    log: async (step: WakeStep, detail?: string) => void logged.push(detail === undefined ? step : `${step} ${detail}`),
+    log: async (step: WakeStep, detail?: string) => {
+      logged.push(detail === undefined ? step : `${step} ${detail}`);
+      if (step === 'heard' && o.endsAtHeard) ended?.(); // iOS's expiry while the page writes its first line
+    },
     read: async () => kept,
     upMs: () => 4210,
     onWake: async (listener) => void (wake = listener),
@@ -142,7 +153,7 @@ describe('a background wake (ADR 208)', () => {
     expect([t.logged, t.plans, t.done]).toEqual([
       ['heard 4.2', 'sync 0.0\tstill syncing', 'sync 1.2\tthe connection was lost'],
       [],
-      [],
+      [false], // nothing when iOS's expiry already ended the task (the shell's `take` finds none)
     ]);
   });
 
@@ -153,7 +164,14 @@ describe('a background wake (ADR 208)', () => {
     t.advance(70 * 60_000); // iOS suspended the app; it runs again 70 minutes on, before the expiry's event reaches the page
     t.expireBudget();
     await t.settle();
-    expect([t.logged, t.plans, t.done]).toEqual([['heard 4.2', 'sync 0.0\tstill syncing'], [], []]);
+    expect([t.logged, t.plans, t.done]).toEqual([['heard 4.2', 'sync 0.0\tstill syncing'], [], [false]]); // review F4 of 1ede575: a task still kept is ended
+  });
+
+  it('[UI-113] review F3 of 1ede575: iOS ending the wake before the wait began (as the page wrote its first line) still ends it', async () => {
+    const t = setUp({ endsAtHeard: true });
+    t.wakes.start();
+    await t.settle();
+    expect([t.logged, t.plans, t.done]).toEqual([['heard 4.2'], [], [false]]);
   });
 
   it('[UI-108] a device that doesn’t sync, or is paused, waits for nothing', async () => {

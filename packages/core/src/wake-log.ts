@@ -32,7 +32,8 @@ export interface WakeEntry {
   step: WakeStep;
   /**
    * `synced`: the seconds it took; `refused`, `failed`: the reason; `heard`: the page's age in seconds when it took the
-   * wake (`wakeLines` reads it beside the shell's `woken`); `unsynced`: what sync was doing then (`syncAtBudget`).
+   * wake (`wakeLines` reads it beside the shell's `woken`); `unsynced`: what sync was doing then (`syncAtBudget`); `sync`: sync's
+   * words with the seconds since the page took the wake (`syncStepDetail`); `expired`: the seconds since iOS woke the app.
    */
   detail?: string;
 }

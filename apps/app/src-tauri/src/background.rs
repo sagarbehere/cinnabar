@@ -81,11 +81,10 @@ fn note(app: &tauri::AppHandle, step: &str, detail: Option<&str>) {
     }
 }
 
-/// Ends the kept task, if any, as done or not; when iOS woke the app for it.
-fn complete(success: bool) -> Option<std::time::Instant> {
-    let pending = lock(&PENDING).take()?;
-    end(&pending.task, success);
-    Some(pending.woken)
+/// Takes the kept task, if any, out of `PENDING`; the caller writes what it must, then ends it last (review F2 of 1ede575: once
+/// every task is complete iOS may suspend the app, before a later line or event).
+fn take() -> Option<Pending> {
+    lock(&PENDING).take()
 }
 
 /// [UI-113] Seconds as the log keeps them: one decimal (core's `syncSeconds`).
@@ -110,8 +109,12 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             return;
         };
         note(&handle, "woken", None);
-        // The next wake asked for first, as Apple's pattern does: however this one ends, expiry included (review F2 of 17360f9).
-        ask_if_none(&handle);
+        // The next wake asked for first and at once, as Apple's pattern does: however this one ends, expiry included (review F2
+        // of 17360f9). Not through `ask_if_none`: this wake's own request may still count as pending, and its answer comes later
+        // (review F1 of 1ede575); iOS has just consumed the request that woke it, so asking pushes nothing back.
+        if let Err(e) = ask(&handle) {
+            note(&handle, "failed", Some(&e));
+        }
         let expired = handle.clone();
         // Kept before its expiry is set, so an expiry finds it (review F5); a task still kept from before is ended first.
         let replaced = lock(&PENDING).replace(Pending {
@@ -125,11 +128,12 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
         // [UI-113] iOS ended it first: how long it gave, by this clock; and the page told, so it writes nothing in the wake's name later.
         let expiry = block2::RcBlock::new(move || {
-            if let Some(woken) = complete(false) {
-                note(&expired, "expired", Some(&seconds(woken)));
+            if let Some(pending) = take() {
+                note(&expired, "expired", Some(&seconds(pending.woken)));
                 if let Err(e) = expired.emit("background-wake-ended", ()) {
                     note(&expired, "failed", Some(&e.to_string()));
                 }
+                end(&pending.task, false); // last
             }
         });
         // SAFETY: `setExpirationHandler:` takes a block, which the task copies.
@@ -157,8 +161,8 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// [UI-108] ADR 208's second amendment: a wake asked for only when none is pending, so asking again (each time the app goes
-/// to the background) never pushes a waiting one back. iOS answers on its own queue; a failure is the log's.
+/// [UI-108] ADR 208's second amendment: as the app goes to the background, a wake asked for only when none is pending, so
+/// asking again never pushes a waiting one back. iOS answers on its own queue; a failure is the log's.
 fn ask_if_none(app: &tauri::AppHandle) {
     let Some(scheduler_class) = AnyClass::get(c"BGTaskScheduler") else {
         return note(app, "failed", Some("BackgroundTasks' BGTaskScheduler is linked"));
@@ -238,8 +242,9 @@ pub fn take_wake() -> bool {
 /// amendment: asking again here, after iOS has one pending, would only push it back).
 #[tauri::command]
 pub fn wake_done(app: tauri::AppHandle, success: bool) {
-    if complete(success).is_some() {
+    if let Some(pending) = take() {
         note(&app, "done", None);
+        end(&pending.task, success); // last (review F2 of 1ede575)
     }
 }
 
