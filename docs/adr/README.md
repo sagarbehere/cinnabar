@@ -219,6 +219,8 @@
 | [215](215-a-formatter-and-comments-that-explain-the-code.md) | A formatter, and comments that explain the code rather than its history | accepted |
 | [216](216-a-decision-takes-a-task-out-of-the-inbox-and-someday.md) | A decision about a task takes it out of the Inbox for good; a do date and Someday exclude each other | accepted |
 | [217](217-time-limits-judged-by-the-machine-s-load.md) | Test time limits: a wait catches a hang, a budget is judged only on a quiet machine | accepted |
+| [218](218-arranging-the-sidebar-groups-and-the-order-of-views.md) | Arranging the sidebar: groups, and the order of views | proposed |
+| [219](219-the-mac-app-updates-itself.md) | The Mac app updates itself | proposed |
 
 ## Rules
 
