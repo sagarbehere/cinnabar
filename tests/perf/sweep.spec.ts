@@ -18,6 +18,7 @@ import {
   runToIdle,
   selectFirstInTrash,
   selectFirstOrNone,
+  middleGroupView,
   typeQuickFilter,
   type SweepStep,
   undoVersion,
@@ -217,6 +218,13 @@ const CONTEXTS: {
       await runCommands(page, ['view.quickFilter']);
       await typeQuickFilter(page, 'Task 1');
       await page.getByRole('tree').focus();
+    },
+  },
+  {
+    on: 'a view of yours in the middle sidebar group', // [CMD-62] ADR 218: the group commands are offered only for a view in a group, up and down only between two
+    setUp: async (page) => {
+      await toAllTasks(page, false);
+      await middleGroupView(page);
     },
   },
   {

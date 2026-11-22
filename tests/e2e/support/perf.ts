@@ -148,6 +148,25 @@ export const runCommands = (
     ids,
   );
 
+/**
+ * [CMD-62] ADR 218: three sidebar groups, each holding a view of its own (made once; a second call finds them), and the
+ * middle group's view open: where the palette offers the group commands, *Move sidebar group up* and *down* both.
+ */
+export const middleGroupView = (page: Page): Promise<void> =>
+  withHooks(page, async (h) => {
+    const s = h.__cinnabar;
+    for (const name of ['Sweep A', 'Sweep B', 'Sweep C']) {
+      if (!s.state.groups.some((g) => g.name === name)) await s.run('group.create', { name });
+      await s.idle();
+      const group = s.state.groups.find((g) => g.name === name)!.id;
+      if (!s.state.views.some((v) => v.name === `${name} view`))
+        await s.run('view.save', { view: { name: `${name} view`, filter: { all: [] }, sidebar_group_id: group } });
+      await s.idle();
+    }
+    await s.openFromSidebar(s.state.views.find((v) => v.name === 'Sweep B view')!.id);
+    await s.idle();
+  });
+
 /** [UI-59] Types `text` into the quick filter's field (open), and waits for the queue. */
 export const typeQuickFilter = (page: Page, text: string): Promise<void> =>
   withHooks(
