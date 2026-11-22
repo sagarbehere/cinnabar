@@ -30,7 +30,7 @@ import { inTx } from '../tx';
 import { listTrash } from '../trash';
 import { createDefaultRegistry } from './defaults';
 import { DATE_FIELD_COMMANDS, moveToTargets } from './tasks';
-import { CommandRegistry, commandTitle, formatKeys, offeredOf, type CommandContext } from './registry';
+import { CommandRegistry, commandTitle, formatKeys, offeredOf, shownOf, type CommandContext } from './registry';
 import { UndoStack } from './undo';
 import { createView, pinTaskAsView, resetView } from '../operations/views';
 import { NOTHING_LOADED, propertyForP } from '../property-for-p';
@@ -1220,6 +1220,14 @@ describe('a surface’s list of commands (B-36)', () => {
       'view.unpin',
     ]);
     expect(offeredOf([], ['view.edit'])).toEqual([]);
+  });
+
+  it('[UI-57] [UI-114] shownOf keeps every command of the surface’s order, each with whether the registry offers it now (ADR 218)', () => {
+    expect(shownOf(['view.moveDown', 'view.edit'], ['view.moveUp', 'view.moveDown'])).toEqual([
+      { id: 'view.moveUp', offered: false },
+      { id: 'view.moveDown', offered: true },
+    ]);
+    expect(shownOf([], [])).toEqual([]);
   });
 });
 

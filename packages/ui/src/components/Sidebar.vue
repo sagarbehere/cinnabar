@@ -236,7 +236,7 @@ function onContextMenu(e: MouseEvent) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: context-menu;
+  cursor: pointer;
 }
 
 @media (hover: hover) {

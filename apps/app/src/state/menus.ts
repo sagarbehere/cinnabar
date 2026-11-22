@@ -167,10 +167,15 @@ function groupMenus(d: MenuDeps, menuItem: ItemOf) {
 /** A view's menus: the sidebar's and a view's screen's "⋯". */
 function viewMenus(d: MenuDeps, menuItem: ItemOf) {
   const groups = groupMenus(d, menuItem);
-  /** [UI-57] A view's commands among `ids` after Edit view…, in the menus' order: Reset, Unpin, then Delete after a separator. The sidebar's menu and a view's screen's "⋯" (D79). */
-  function viewChanges(ids: readonly CommandId[]): MenuItem[] {
+  /**
+   * [UI-57] A view's commands among `ids` after Edit view…, in the menus' order: Reset, then `moves` (the sidebar's: ADR 218
+   * decision 6, never the "⋯"), Unpin, then Delete after a separator. The sidebar's menu and a view's screen's "⋯" (D79).
+   */
+  function viewChanges(ids: readonly CommandId[], moves: readonly MenuItem[] = []): MenuItem[] {
     return [
-      ...offeredOf(ids, ['view.reset', 'view.unpin']).map((id) => menuItem(id)),
+      ...offeredOf(ids, ['view.reset']).map((id) => menuItem(id)),
+      ...moves,
+      ...offeredOf(ids, ['view.unpin']).map((id) => menuItem(id)),
       ...offeredOf(ids, ['view.delete']).map((id) => menuItem(id, undefined, true)),
     ];
   }
@@ -191,12 +196,11 @@ function viewMenus(d: MenuDeps, menuItem: ItemOf) {
     if (pressed === undefined) return []; // [UI-83] the view pressed has gone (a sync deleted it): the menu closes
     if (!(pressed ?? d.now()).view) return []; // no view at all: nothing to offer
     const ids = pressed ? d.commandsOn(pressed) : d.viewCommands();
-    return [
-      ...offeredOf(ids, ['view.edit', 'view.reset', 'view.moveToGroup']).map((id) => menuItem(id)), // [UI-57] ADR 218 decision 6
-      ...shownOrDisabled(menuItem, shownOf(ids, ['view.moveUp', 'view.moveDown'])), // at the ends of its group: shown, disabled
-      ...offeredOf(ids, ['view.unpin']).map((id) => menuItem(id)),
-      ...offeredOf(ids, ['view.delete']).map((id) => menuItem(id, undefined, true)),
+    const moves = [
+      ...offeredOf(ids, ['view.moveToGroup']).map((id) => menuItem(id)), // [UI-57] ADR 218 decision 6: your view's
+      ...shownOrDisabled(menuItem, shownOf(ids, ['view.moveUp', 'view.moveDown'])), // at the ends of its group: disabled
     ];
+    return [...offeredOf(ids, ['view.edit']).map((id) => menuItem(id)), ...viewChanges(ids, moves)];
   });
 
   /**

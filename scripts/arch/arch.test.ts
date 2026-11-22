@@ -900,6 +900,10 @@ describe('ownership signatures (ADR 046)', () => {
       '      ids,',
       "      ['view.edit', 'view.reset'],",
       '    );',
+      '    const shown = shownOf(', // ADR 218: shownOf's, broken over lines, read as offeredOf's
+      '      d.commandsOn(target),',
+      "      ['group.moveUp', 'group.moveDown'],",
+      '    );',
     ].join('\n');
     expect(scanFile('apps/app/src/state/menus.ts', broken, sig).hits.map((h) => h.line)).toEqual([6, 7, 9]);
     expect(signaturesFor('packages/core/src/commands/registry.ts', sig)).toEqual([]);

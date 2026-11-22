@@ -47,7 +47,7 @@ const COMMAND_ID_LIST = new RegExp(
 
 /**
  * Whether a `command-id-list` match is a hit: what the line holds once the list literals in the `order` of each
- * `offeredOf(available, order)` call are taken out (B-36). Only those lists are let through, and only when `available`
+ * `offeredOf(available, order)` or `shownOf(available, order)` call are taken out (B-36, ADR 218). Only those lists are let through, and only when `available`
  * is the registry's answer (`ids`, `d.commandsOn(d.now())`), holding no list and no quoted id: the rest of the line, the
  * rest of the order included (an id compared to pick a list), is checked as any line is.
  */
@@ -56,7 +56,7 @@ function notOfferedOf(lines: readonly string[], i: number): boolean {
 }
 
 /**
- * The `offeredOf(…)` call line `i` is an argument of, read as one line from `offeredOf(` on, when the formatter broke
+ * The `offeredOf(…)` or `shownOf(…)` call line `i` is an argument of, read as one line from its name on, when the formatter broke
  * it over lines (`brokenLines`); null when line `i` is in none. What comes before the call on its first line is checked
  * on that line.
  */
@@ -67,7 +67,7 @@ function offeredOfCallAround(lines: readonly string[], i: number): string | null
   return call ? call.text.slice(call.text.search(/\b(?:offeredOf|shownOf)\(/)) : null;
 }
 
-/** `line` with the list literals of each `offeredOf(available, order)` call's `order` emptied, when `available` holds no list or quoted text. */
+/** `line` with the list literals of each `offeredOf(available, order)` or `shownOf(…)` call's `order` emptied, when `available` holds no list or quoted text. */
 function withoutOfferedOrders(line: string): string {
   const call = /\b(?:offeredOf|shownOf)\(/g;
   let out = '';
