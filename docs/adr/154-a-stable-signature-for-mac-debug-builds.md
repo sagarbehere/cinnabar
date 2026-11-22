@@ -1,6 +1,6 @@
 # 154. A stable signature for the Mac app's debug builds
 
-- Status: **accepted (by owner, 2026-10-19, in conversation)**: B-25; of two (the agent creates the certificate with `openssl` and `security`; the owner creates it in Keychain Access), the first
+- Status: **accepted (by owner, 2026-10-19, in conversation)**: B-25; of two (the agent creates the certificate with `openssl` and `security`; the owner creates it in Keychain Access), the first; amended by ADR 219 (local signing for development builds only)
 - Date: 2026-10-19
 
 ## Context

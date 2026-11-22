@@ -1,7 +1,8 @@
 # 218. Arranging the sidebar: groups, and the order of views
 
-- Status: **proposed** (the owner asked for sidebar groups to be manageable before launch, 2026-11-22, in conversation; B-182). Revised the same day after three independent reviews (UX and UI, the implementation against the code), each finding folded in below.
+- Status: **accepted (by owner, 2026-11-22, in conversation: "I'm accepting the ADRs as written")**; asked for by the owner before launch (B-182), revised the same day after three independent reviews (UX and UI, the implementation against the code), each finding folded in below.
 - Date: 2026-11-22
+- Amends: ADR 068 decisions 1 and 6–7 (Settings → Views' list gains its sidebar groups as items, and its cursor moves over them)
 
 ## Context
 
@@ -27,7 +28,7 @@ What exists, and what the reviews found in the code:
 - P5. Where a thing moves is decided in core from the list the person sees, never in the UI (§2).
 
 **Settings → Views (the place that shows everything).**
-1. **The list** (amends ADR 068 decisions 1 and 6–7, [UI-58]): under "Yours", each group is a selectable row above its views, an empty group included ("No views yet"), each group row showing its views' ⌘ numbers ("⌘5–7"). "Saved views" is a heading the cursor skips, styled as a heading, not as a group. *New view* and *New sidebar group* end the "Yours" part. The selection is a view or a group; the tab opens on its first item, which may now be a group. When a selected group is deleted, the selection moves as [UI-74] says: to the next item in the list as it was (the group's first view, now under "Saved views").
+1. **The list** ([UI-58]): under "Yours", each group is a selectable row above its views, an empty group included ("No views yet"), each group row showing its views' ⌘ numbers ("⌘5–7"). "Saved views" is a heading the cursor skips, styled as a heading, not as a group. *New view* and *New sidebar group* end the "Yours" part. The selection is a view or a group; the tab opens on its first item, which may now be a group. When a selected group is deleted, the selection moves as [UI-74] says: to the next item in the list as it was (the group's first view, now under "Saved views").
 2. **A group's panel**: "Sidebar group", its name (a field, as Settings → Tags' Rename box, [UI-65]: Enter renames, [DATA-44]'s check), how many views it holds, *Move up* and *Move down* (disabled at the ends), and *Delete sidebar group* with the note "Its views move to Saved views." An empty group's panel says how to fill it: "No views yet. Choose this group for a view here, or use *Move to sidebar group…* on a view in the sidebar."
 3. **A view's panel**: its "In sidebar" block becomes the switch, then its group (the filterable pin-group picker, generalised: the groups in order, "No group (Saved views)", "New group “x”"), replacing today's words "in the “Home” group", then its ⌘ number, then *Move up* and *Move down* within its group (disabled at the ends; hidden while the view isn't in the sidebar). For a view not in the sidebar, the group still shows and can be changed: it is where *Pin to sidebar* puts it back ([VIEW-16]).
 4. **Keys**: in Settings → Views, `⌥↑` `⌥↓` move the selected item, a group among groups or a view within its group, as they move a task ([CMD-09]); `↑ ↓` and `J K` keep moving the cursor ([UI-74]); the moved item stays selected.

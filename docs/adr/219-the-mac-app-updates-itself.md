@@ -1,7 +1,8 @@
 # 219. The Mac app updates itself
 
-- Status: **proposed** (the owner asked whether Tauri's auto-updates are worth building before launch, 2026-11-22, in conversation). Revised the same day after an independent review against the `tauri-plugin-updater` 2.13.3 source, the Tauri CLI, the config generation and the signing set-up; each finding folded in below.
+- Status: **accepted (by owner, 2026-11-22, in conversation: "I'm accepting the ADRs as written")**; asked about by the owner before launch, revised the same day after an independent review against the `tauri-plugin-updater` 2.13.3 source, the Tauri CLI, the config generation and the signing set-up; each finding folded in below.
 - Date: 2026-11-22
+- Amends: ADR 154 (local signing for development builds only; releases are signed with the Developer ID)
 
 ## Context
 

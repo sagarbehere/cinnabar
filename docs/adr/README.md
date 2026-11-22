@@ -69,7 +69,7 @@
 | [065](065-test-tiers-lock-and-review-pause.md) | The test tiers never run at once on a machine; the periodic review waits for the last one's findings | accepted; amended by 085; superseded by 134; decision 3 by 170 |
 | [066](066-webkit-faults-explain-slower-tests.md) | The full run says when WebKit logged its own faults, so a SLOWER WebKit test explains itself | accepted; amended by 078; superseded by 134 |
 | [067](067-tiers-check-browsers-first.md) | Both test tiers check that Playwright's browsers launch before their end-to-end steps | accepted; superseded by 134 |
-| [068](068-ui-rules-after-the-architecture-review.md) | UI rules settled after the architecture review: field names, panes, ⌘ numbers, the new-task preview, list selection | accepted; amended by 102 |
+| [068](068-ui-rules-after-the-architecture-review.md) | UI rules settled after the architecture review: field names, panes, ⌘ numbers, the new-task preview, list selection | accepted; amended by 102; amended by 218 |
 | [069](069-property-keys-reserved-names-and-raw-sql.md) | Property keys: reserved names, a key the app now uses, and renames inside raw SQL | accepted; amended by 127 |
 | [070](070-review-head-and-tests-that-never-started.md) | A review is recorded only for the commit it read; a test that never started isn't counted | accepted; superseded by 134 |
 | [071](071-values-written-and-read-the-same-way.md) | Values are written and read the same way everywhere: yes/no, durations, one codec | accepted |
@@ -155,7 +155,7 @@
 | [151](151-flags-for-several-tasks.md) | Inbox and Someday for several tasks; "As parent" says what the parent gives; flags in the palette and the menu | accepted; amended by 195 |
 | [152](152-deleting-from-the-relay.md) | Deleting an account's data from the relay: how, and when | proposed (deferred) |
 | [153](153-one-evolu-protocol-across-the-running-copies.md) | One Evolu protocol across the running relay and apps | accepted |
-| [154](154-a-stable-signature-for-mac-debug-builds.md) | A stable signature for the Mac app's debug builds | accepted |
+| [154](154-a-stable-signature-for-mac-debug-builds.md) | A stable signature for the Mac app's debug builds | accepted; amended by 219 |
 | [155](155-ci-off-phase-4s-exit-the-mac-app-stays.md) | CI stays manual, out of Phase 4's exit; the Mac app stays | accepted |
 | [156](156-the-chaos-tests-and-the-idle-check.md) | The chaos tests on core and in the browsers; the idle check by hand | accepted |
 | [157](157-one-write-per-value-in-a-step.md) | One write per value in a step, enforced by `Tx` | accepted |
@@ -219,8 +219,8 @@
 | [215](215-a-formatter-and-comments-that-explain-the-code.md) | A formatter, and comments that explain the code rather than its history | accepted |
 | [216](216-a-decision-takes-a-task-out-of-the-inbox-and-someday.md) | A decision about a task takes it out of the Inbox for good; a do date and Someday exclude each other | accepted |
 | [217](217-time-limits-judged-by-the-machine-s-load.md) | Test time limits: a wait catches a hang, a budget is judged only on a quiet machine | accepted |
-| [218](218-arranging-the-sidebar-groups-and-the-order-of-views.md) | Arranging the sidebar: groups, and the order of views | proposed |
-| [219](219-the-mac-app-updates-itself.md) | The Mac app updates itself | proposed |
+| [218](218-arranging-the-sidebar-groups-and-the-order-of-views.md) | Arranging the sidebar: groups, and the order of views | accepted |
+| [219](219-the-mac-app-updates-itself.md) | The Mac app updates itself | accepted |
 
 ## Rules
 
