@@ -89,6 +89,14 @@ describe('what a view asks for: what its effective rules need to hold the task (
     drop_rules,
   });
 
+  it('[DATA-64] a drop whose rule gives the do date the task already holds as its own keeps its Someday', async () => {
+    const { t, schema } = await setup();
+    const id = await t.task({ title: 'a', someday: true, do_date: FIXTURE_TODAY, inbox: false });
+    const v = view(schema, '#work & do <= today', [{ field: 'do_date', action: 'set', value: { rel: 'today' } }]);
+    const plan = dropPreview(schema, v, await readTask(t, id));
+    expect(plan.ok && plan.changes.some((c) => c.field === 'someday')).toBe(false);
+  });
+
   it('[DATA-64] a drop whose rule sets a Someday the task already holds as its own keeps its do date', async () => {
     const { t, schema } = await setup();
     const id = await t.task({ title: 'a', someday: true, do_date: '2026-10-01', inbox: false });

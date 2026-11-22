@@ -608,6 +608,9 @@ describe('what isn’t a decision (ADR 216 decision 4)', () => {
     const both = await t.task({ title: 'a', do_date: '2026-10-01', someday: true, inbox: true });
     await run('task.somedayYes', undefined, { selection: [both] });
     expect(await get(both)).toMatchObject({ someday: true, do_date: '2026-10-01', inbox: true });
+    // the row editor, /someday typed on it: the same
+    await run('task.rename', asChanged<RowEdit>({ values: typed('/someday') }), { selection: [both] });
+    expect(await get(both)).toMatchObject({ someday: true, do_date: '2026-10-01', inbox: true });
   });
 
   it('[DATA-65] a tag renamed or merged, and a series moving forward, leave a task’s flag as it is', async () => {

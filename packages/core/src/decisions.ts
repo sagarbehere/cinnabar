@@ -112,15 +112,7 @@ export function decidedDrop(
   );
   const date = changes.find((c) => c.field === DO_DATE);
   const dated = date ? date.action === 'set' : typeof row[ownColumn(DO_DATE)] === 'string';
-  // [DATA-64] a yes/no value the task already holds as its own decides nothing, as in `writtenChanges`
-  const deciding = changes.filter(
-    (c) =>
-      !(
-        (FLAG_FIELDS as readonly string[]).includes(c.field) &&
-        c.action === 'set' &&
-        row[ownColumn(c.field)] === c.value
-      ),
-  );
+  const deciding = changes.filter((c) => !heldAsOwn(c, (f) => row[ownColumn(f)])); // [DATA-64]
   const extra = decisionChanges({ inbox: after.inbox === true, someday: after.someday === true, dated }, deciding, {
     moved: true,
   });
@@ -157,20 +149,30 @@ export const typedAsks = (
 const flagChange = (field: string, v: SqlValue): Change =>
   v === null ? { field, action: 'clear' } : { field, action: 'set', value: v === 1 };
 
+/** A field's own value in one form whichever way it is read: a stored 1 or 0 as yes or no, nothing as null. */
+const plain = (v: unknown): unknown => (v === 1 ? true : v === 0 ? false : (v ?? null));
+
+/**
+ * [DATA-64] Whether `c` sets or clears an Inbox, Someday or do date to what the task already holds as its own (`own`, the
+ * field's own value, stored or decoded): a value the task already holds decides nothing, on every path that decides.
+ */
+export function heldAsOwn(c: Change, own: (field: string) => unknown): boolean {
+  if (!(DECIDED_FIELDS as readonly string[]).includes(c.field)) return false;
+  if (c.action === 'clear') return plain(own(c.field)) === null;
+  return c.action === 'set' && plain(own(c.field)) === plain(c.value);
+}
+
 /**
  * [DATA-63] What a write of a task's own columns (`values`, as stored) changes, for the rule: the Inbox and Someday it
- * names, and its do date. A value the task already holds as its own (the stored `row`) decides nothing: *Someday: yes*
- * over a task already in Someday leaves its do date alone ([DATA-64]).
+ * names, and its do date, each only where it differs from what the stored `row` holds (`heldAsOwn`).
  */
 export function writtenChanges(row: Row, values: Row): Change[] {
-  const out: Change[] = [];
-  const changed = (f: string) => f in values && (values[f] ?? null) !== (row[f] ?? null);
-  for (const f of FLAG_FIELDS) if (changed(f)) out.push(flagChange(f, values[f] ?? null));
-  if (changed('do_date')) {
+  const named: Change[] = FLAG_FIELDS.filter((f) => f in values).map((f) => flagChange(f, values[f] ?? null));
+  if ('do_date' in values) {
     const v = values.do_date ?? null;
-    out.push(v === null ? { field: 'do_date', action: 'clear' } : { field: 'do_date', action: 'set', value: v });
+    named.push(v === null ? { field: 'do_date', action: 'clear' } : { field: 'do_date', action: 'set', value: v });
   }
-  return out;
+  return named.filter((c) => !heldAsOwn(c, (f) => row[f]));
 }
 
 /**
