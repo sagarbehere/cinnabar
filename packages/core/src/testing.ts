@@ -498,6 +498,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
       void calls.push(`new view ${start.name} ${JSON.stringify(start.filter)} from ${start.from.id}`),
     openSettings: (s, focus) => void calls.push(`settings ${s ?? ''}${focus ? ` ${focus}` : ''}`),
     pickSidebarGroup: (purpose) => void calls.push(`group:${purpose}`),
+    editSidebarGroup: (id) => void calls.push(`edit-group:${id ?? 'new'}`),
     selectAll: () => void calls.push('select all'),
     startSelecting: () => void calls.push('start selecting'),
     stopSelecting: () => void calls.push('stop selecting'),

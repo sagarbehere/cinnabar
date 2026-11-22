@@ -1,34 +1,19 @@
 // Settings ([UI-22], [UI-58], [PROP-03], [PROP-04], [UI-65]; ADR 112): opening it, each list's selection
 // and keys ([UI-74]), and what its panels' fields and buttons run. Settings → Properties is
-// `property-settings.ts`; the tag list, which more than Settings shows, is `tag-list.ts`, passed in.
+// `property-settings.ts`, Settings → Views `view-settings.ts`; the tag list, which more than Settings shows, is
+// `tag-list.ts`, passed in.
 import { builtinName, type PropId, INHERITABLE_FIELDS } from '@cinnabar/filter';
-import {
-  allProperties,
-  builtinSeedOf,
-  chipDefaultNote,
-  groupingOf,
-  propertyForP,
-  viewPlaceText,
-  viewProblems,
-  viewSections,
-  type Schema,
-  type View,
-} from '@cinnabar/core';
-import {
-  viewSummary,
-  type EditableProperty,
-  type SettingsSection,
-  type SettingsView,
-  type SettingsViewGroup,
-} from '@cinnabar/ui/logic';
+import { allProperties, chipDefaultNote, propertyForP, type Schema } from '@cinnabar/core';
+import { type EditableProperty, type SettingsSection } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { propertySettings } from './property-settings';
+import { viewsPanel, type ViewsPanelDeps } from './view-settings';
 import { shownItemGone } from './settings-panel';
 import type { SectionDeps } from '../runner';
 import type { AppState } from './app-state';
 import type { OnRefresh } from './loading';
 
-export interface SettingsDeps extends SectionDeps {
+export interface SettingsDeps extends SectionDeps, ViewsPanelDeps {
   /** ADR 159: adds this module's step to the one refresh. */
   onRefresh: OnRefresh;
   state: AppState;
@@ -36,8 +21,6 @@ export interface SettingsDeps extends SectionDeps {
   /** [CMD-51] A screen in the list's place (`screens.ts`, ADR 127). */
   showScreen: (screen: 'settings') => void;
   enqueue: (job: () => Promise<void>, name: string) => Promise<void>;
-  /** A view's ⌘ number as shown ([CMD-45]). */
-  jumpKey: (id: string) => string | undefined;
   /** [UI-40] Reads whether the browser keeps the data, for Settings → Data. */
   readKeeping: () => Promise<void>;
   /** [UI-106] Reads the switch and what the OS says now, for Settings → Notifications, and plans as they allow. */
@@ -48,42 +31,6 @@ export interface SettingsDeps extends SectionDeps {
   tags: { load: () => Promise<void>; move: (delta: number) => Promise<void> };
   /** [UI-67] Leaves the view editor first (asking about its changes), then runs `then`. */
   leaveEditor: (then: () => Promise<void>) => Promise<void> | void;
-}
-
-/** [UI-58] Settings → Views: every view, its selection, and what its buttons run. */
-function viewsPanel(d: SettingsDeps) {
-  const { state } = d;
-  /** Yours by sidebar group, pinned or not, then the built-in ones, laid out as the sidebar is ([CMD-45]). */
-  const settingsViews = computed<SettingsViewGroup[]>(() => {
-    const s = d.schema();
-    if (!s) return [];
-    const { builtin, sections } = viewSections(state.views, state.groups);
-    // Where a view sits: its sidebar group and ⌘ number, or a built-in one's ⌘ number (ADR 068).
-    const row = (v: View, place: Parameters<typeof viewPlaceText>[0]): SettingsView => ({
-      id: v.id,
-      name: v.name,
-      summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v, s.filter)),
-      builtin: v.is_builtin,
-      known: builtinSeedOf(d.core, v.id) !== undefined,
-      pinned: v.pinned,
-      where: viewPlaceText(place, d.jumpKey(v.id)),
-    });
-    return [
-      ...sections.map((x) => ({ name: x.name, views: x.views.map((v) => row(v, x)) })),
-      { name: 'Built-in', builtin: true, views: builtin.map((v) => row(v, 'builtin')) },
-    ];
-  });
-  /** [UI-74] The selected view. */
-  const cursor = d.listCursor({
-    items: () => settingsViews.value.flatMap((g) => g.views.map((v) => v.id)),
-    selected: () => state.settings.selectedViewId,
-    choose: (id) => {
-      state.settings.selectedViewId = id;
-      shownItemGone(state);
-    },
-  });
-  // ADR 164: its New view, Edit view… and the pin switch run their commands (`view.new`, `view.edit`, `view.pin`/`view.unpin`).
-  return { settingsViews, cursor };
 }
 
 /**
@@ -172,7 +119,11 @@ function settingsOpening(
 }
 
 /** What the panels' fields and buttons run. */
-function panelActions(d: SettingsDeps, properties: ReturnType<typeof propertiesPanel>) {
+function panelActions(
+  d: SettingsDeps,
+  properties: ReturnType<typeof propertiesPanel>,
+  views: ReturnType<typeof viewsPanel>,
+) {
   const { state } = d;
   /**
    * [UI-87] A click on a Settings list's item: it selects it, then, on the phone, shows its panel's screen over the
@@ -187,6 +138,7 @@ function panelActions(d: SettingsDeps, properties: ReturnType<typeof propertiesP
 
   const actions = {
     ...properties.panel.actions,
+    ...views.actions,
     select: opensPanel(properties.panel.actions.select),
     selectBuiltin: opensPanel(properties.panel.actions.selectBuiltin), // ADR 206: as a property's, on the phone its panel's screen
     deviceName: (label: string) =>
@@ -219,7 +171,7 @@ export function createSettings(d: SettingsDeps) {
     properties: async (delta) => void (await properties.panel.move(delta)),
   };
 
-  const { opensPanel, actions } = panelActions(d, properties);
+  const { opensPanel, actions } = panelActions(d, properties, views);
 
   return {
     open,
@@ -228,6 +180,17 @@ export function createSettings(d: SettingsDeps) {
     settingsViews: views.settingsViews,
     ui: {
       openSettings: (section?: SettingsSection, focus?: 'device-name') => d.leaveEditor(() => open(section, focus)),
+      // [UI-58] [CMD-62] a group's name field (null: the new group's), focused, in Settings → Views
+      editSidebarGroup: (id: string | null) =>
+        d.leaveEditor(async () => {
+          await open('views');
+          if (id !== null) {
+            state.settings.selectedViewsItem = id;
+            await views.cursor.settle();
+            await showPanel(d);
+          }
+          state.settings.groupFocus = { id, n: state.settings.groupFocus.n + 1 };
+        }),
       openTextSize: () => void (state.textSizePanel = true), // [UI-94] over the screen it was opened on
     },
     editableProperties: properties.editableProperties,
@@ -240,8 +203,9 @@ export function createSettings(d: SettingsDeps) {
       await properties.panel.select(id);
       await showPanel(d); // [UI-87] its panel, to name it
     },
+    groupCreated: views.groupCreated, // [UI-58]
     // Clicks in Settings' lists are queued (ADR 055): a pending rename's or delete's follow-up can't override them.
-    selectView: opensPanel((id: string) => d.post(() => void (state.settings.selectedViewId = id), 'Select a view')),
+    selectView: opensPanel((id: string) => d.post(() => void (state.settings.selectedViewsItem = id), 'Select a view')),
     opensPanel,
   };
 }

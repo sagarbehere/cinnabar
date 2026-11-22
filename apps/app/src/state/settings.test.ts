@@ -2,7 +2,7 @@ import { builtinViewId } from '@cinnabar/core';
 import { storedRows, writtenElsewhere } from '@cinnabar/core/testing';
 import { SCHEMA } from '@cinnabar/storage';
 import { describe, expect, it } from 'vitest';
-import { createTestStore, selectedKeyOf } from './testing';
+import { createTestStore, jumpCommand, selectedKeyOf } from './testing';
 
 describe('Settings (ADR 112)', () => {
   it('[UI-74] [PROP-19] [PROP-11] ↓ in Settings → Properties resolves only once the next property’s panel has loaded', async () => {
@@ -44,13 +44,13 @@ describe('Settings (ADR 112)', () => {
     const { store } = await createTestStore();
     await store.openSettings('views');
     const ids = store.settings.views.value.flatMap((g) => g.views.map((v) => v.id));
-    expect(store.state.settings.selectedViewId).toBe(ids[0]);
+    expect(store.state.settings.selectedViewsItem).toBe(ids[0]);
 
     await store.run('selection.down');
-    expect(store.state.settings.selectedViewId).toBe(ids[1]);
+    expect(store.state.settings.selectedViewsItem).toBe(ids[1]);
     await store.run('selection.up');
     await store.run('selection.up');
-    expect(store.state.settings.selectedViewId).toBe(ids[0]);
+    expect(store.state.settings.selectedViewsItem).toBe(ids[0]);
   });
 
   it('[UI-58] [UI-74] after deleting the selected view, the one the panel shows next is the one the app holds as selected (R-107)', async () => {
@@ -67,7 +67,83 @@ describe('Settings (ADR 112)', () => {
     await store.runControl('view.delete', { view: errands });
     await store.idle();
     expect(order()).not.toContain(errands);
-    expect(store.state.settings.selectedViewId).toBe(next);
+    expect(store.state.settings.selectedViewsItem).toBe(next);
+  });
+
+  it('[UI-58] [UI-74] ADR 218: each sidebar group is an item above its views, an empty one too; Saved views is a heading the cursor passes over', async () => {
+    const { store } = await createTestStore();
+    await store.run('group.create', { name: 'Home' });
+    await store.run('group.create', { name: 'Empty' });
+    const home = store.state.groups.find((g) => g.name === 'Home')!.id;
+    const empty = store.state.groups.find((g) => g.name === 'Empty')!.id;
+    await store.run('view.save', { view: { name: 'Loose', filter: { all: [] } } });
+    const loose = store.state.views.find((v) => v.name === 'Loose')!.id;
+    await store.runControl('view.moveToGroup', { view: loose, args: { group: home } });
+    await store.run('view.save', { view: { name: 'Saved', filter: { all: [] } } });
+    await store.openSettings('views');
+    const yours = store.settings.views.value.filter((g) => !g.builtin);
+    expect(yours.map((g) => [g.id, g.name, g.views.map((v) => v.name)])).toEqual([
+      [home, 'Home', ['Loose']],
+      [empty, 'Empty', []],
+      [null, 'Saved views', ['Saved']],
+    ]);
+    expect(yours[0]!.jumps).toMatch(/8$/); // its view's ⌘ number
+    expect(store.state.settings.selectedViewsItem).toBe(home); // the tab opens on its first item, a group
+    const saved = store.state.views.find((v) => v.name === 'Saved')!.id;
+    const walked = [];
+    for (let i = 0; i < 3; i++) {
+      await store.run('selection.down');
+      walked.push(store.state.settings.selectedViewsItem);
+    }
+    expect(walked).toEqual([loose, empty, saved]); // past the heading
+    expect(store.settings.views.value.find((g) => g.id === empty)?.moves).toEqual({ up: true, down: false });
+  });
+
+  it('[UI-58] [UI-74] [DATA-67] deleting the selected group selects its first view, now under Saved views; Undo brings both back', async () => {
+    const { store } = await createTestStore();
+    await store.run('group.create', { name: 'Home' });
+    const home = store.state.groups[0]!.id;
+    await store.run('view.save', { view: { name: 'Errands', filter: { all: [] } } });
+    const errands = store.state.views.find((v) => v.name === 'Errands')!.id;
+    await store.runControl('view.moveToGroup', { view: errands, args: { group: home } });
+    await store.openSettings('views');
+    await store.settings.selectView(home);
+    await store.runControl('group.delete', { group: home });
+    await store.idle();
+    expect(store.state.groups).toEqual([]);
+    expect(store.state.settings.selectedViewsItem).toBe(errands);
+    await store.run('edit.undo');
+    expect(store.settings.views.value[0]!.views.map((v) => v.id)).toEqual([errands]);
+  });
+
+  it('[UI-58] [DATA-44] [CMD-62] the new group field makes a group and selects it; an empty name is refused there; Rename… opens the group’s name field', async () => {
+    const { store } = await createTestStore();
+    await store.openSettings('views');
+    await store.settings.actions.createGroup('  ');
+    await store.idle();
+    expect(store.state.settings.groupError).toBe('A group needs a name.');
+    await store.settings.actions.createGroup('Areas');
+    await store.idle();
+    const areas = store.state.groups.find((g) => g.name === 'Areas')!.id;
+    expect([store.state.settings.selectedViewsItem, store.state.settings.groupError]).toEqual([areas, null]);
+    await store.settings.actions.renameGroup(areas, 'Home');
+    await store.idle();
+    expect(store.state.groups.map((g) => g.name)).toEqual(['Home']);
+    await store.run('view.save', { view: { name: 'Errands', filter: { all: [] } } });
+    const errands = store.state.views.find((v) => v.name === 'Errands')!.id;
+    await store.runControl('view.moveToGroup', { view: errands, args: { group: areas } });
+    await store.run(jumpCommand(store.sidebar.value.builtin.length + 1)); // Errands open, the first after the built-in views
+    await store.run('group.rename'); // the palette's: on the open view's group
+    await store.idle();
+    expect([store.state.screen, store.state.settings.section, store.state.settings.selectedViewsItem]).toEqual([
+      'settings',
+      'views',
+      areas,
+    ]);
+    expect(store.state.settings.groupFocus).toMatchObject({ id: areas });
+    await store.run('group.create');
+    await store.idle();
+    expect(store.state.settings.groupFocus).toMatchObject({ id: null });
   });
 
   it('[VIEW-02] Settings → Views offers Reset, and Restore in Delete’s words, only for a built-in this version knows (R-176)', async () => {

@@ -11,7 +11,7 @@ type Placed = Pick<View, 'id' | 'order_key' | 'is_builtin' | 'sidebar_group_id' 
 type Group = Pick<SidebarGroupRow, 'id' | 'name' | 'order_key'>;
 
 /** A heading and its views; `group` is null for Saved views. */
-export interface ViewSection<V> {
+interface ViewSection<V> {
   group: string | null;
   name: string;
   views: V[];
@@ -137,14 +137,16 @@ export function jumpNumber(sidebar: ViewLayout<Pick<View, 'id'>>, id: string): n
 }
 
 /**
- * [UI-58] Where a view sits, for Settings → Views: "in the “Home” group · ⌘8", "in Saved views";
- * a built-in view only by its key ("⌘3"), or nothing. `key` is the view's ⌘ number as shown.
+ * [UI-58] A sidebar group's ⌘ numbers in Settings → Views, from its views' numbers in order (`jumpNumber`): "⌘5–7", "⌘5" for
+ * one, none when none has one; `key` shows a number as its key does (the one formatter).
  */
-export function viewPlaceText(
-  place: 'builtin' | Pick<ViewSection<unknown>, 'group' | 'name'>,
-  key: string | undefined,
+export function jumpRangeText(
+  numbers: readonly (number | undefined)[],
+  key: (n: number) => string | undefined,
 ): string | undefined {
-  if (place === 'builtin') return key;
-  const where = place.group === null ? `in ${place.name}` : `in the “${place.name}” group`;
-  return key ? `${where} · ${key}` : where;
+  const shown = numbers.filter((n): n is number => n !== undefined);
+  const [first, last] = [shown[0], shown.at(-1)];
+  if (first === undefined || last === undefined) return undefined;
+  const k = key(first);
+  return k !== undefined && last !== first ? `${k}–${last}` : k;
 }

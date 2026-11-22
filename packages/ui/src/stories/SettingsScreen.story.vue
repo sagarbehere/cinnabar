@@ -55,7 +55,10 @@ const properties: EditableProperty[] = [
 const usage = { tasks: 7, views: ['This week'], optionCounts: { p1: 4, p2: 2, p3: 0 } };
 const views: SettingsViewGroup[] = [
   {
+    id: 'g1',
     name: 'Projects',
+    jumps: `${storyKey('view.jump.8')}`,
+    moves: { up: false, down: true },
     views: [
       {
         id: 'a',
@@ -64,7 +67,9 @@ const views: SettingsViewGroup[] = [
         builtin: false,
         known: false,
         pinned: true,
-        where: 'in the “Projects” group',
+        key: storyKey('view.jump.8'),
+        group: 'Projects',
+        moves: { up: false, down: true },
       },
       {
         id: 'b',
@@ -73,12 +78,16 @@ const views: SettingsViewGroup[] = [
         builtin: false,
         known: false,
         pinned: false,
-        where: 'in the “Projects” group',
+        group: 'Projects',
+        moves: { up: true, down: false },
       },
     ],
   },
+  { id: 'g2', name: 'Someday projects', moves: { up: true, down: false }, views: [] },
   {
+    id: null,
     name: 'Saved views',
+    moves: { up: false, down: false },
     views: [
       {
         id: 'c',
@@ -87,13 +96,17 @@ const views: SettingsViewGroup[] = [
         builtin: false,
         known: false,
         pinned: true,
-        where: 'in the “Saved views” group',
+        key: storyKey('view.jump.9'),
+        group: 'Saved views',
+        moves: { up: false, down: false },
       },
     ],
   },
   {
+    id: null,
     name: 'Built-in',
     builtin: true,
+    moves: { up: false, down: false },
     views: [
       {
         id: 'i',
@@ -102,7 +115,8 @@ const views: SettingsViewGroup[] = [
         builtin: true,
         known: true,
         pinned: true,
-        where: storyKey('view.jump.1'),
+        key: storyKey('view.jump.1'),
+        moves: { up: false, down: true },
       },
       {
         id: 't',
@@ -111,7 +125,8 @@ const views: SettingsViewGroup[] = [
         builtin: true,
         known: true,
         pinned: true,
-        where: storyKey('view.jump.2'),
+        key: storyKey('view.jump.2'),
+        moves: { up: true, down: true },
       },
       {
         id: 'u',
@@ -120,9 +135,18 @@ const views: SettingsViewGroup[] = [
         builtin: true,
         known: true,
         pinned: true,
-        where: storyKey('view.jump.3'),
+        key: storyKey('view.jump.3'),
+        moves: { up: true, down: true },
       },
-      { id: 'l', name: 'Logbook', summary: 'done', builtin: true, known: true, pinned: false },
+      {
+        id: 'l',
+        name: 'Logbook',
+        summary: 'done',
+        builtin: true,
+        known: true,
+        pinned: false,
+        moves: { up: false, down: false },
+      },
     ],
   },
 ];
@@ -321,7 +345,7 @@ const tags: SettingsTag[] = [
           :text-size="17"
           device-name="Mac"
           :views="views"
-          selected-view-id="a"
+          selected-views-item="a"
         />
       </ThemePair>
     </Variant>
@@ -338,7 +362,7 @@ const tags: SettingsTag[] = [
           :text-size="17"
           device-name="Mac"
           :views="views"
-          selected-view-id="t"
+          selected-views-item="t"
         />
       </ThemePair>
     </Variant>
@@ -550,7 +574,7 @@ const tags: SettingsTag[] = [
           :text-size="17"
           device-name="iPhone"
           :views="views"
-          selected-view-id="a"
+          selected-views-item="a"
       /></ThemePair>
     </Variant>
     <Variant title="notifications: the Mac app, on">
@@ -627,6 +651,41 @@ const tags: SettingsTag[] = [
             />
           </template>
         </SettingsScreen>
+      </ThemePair>
+    </Variant>
+    <Variant title="views: a sidebar group selected (ADR 218)">
+      <ThemePair width="1100px" height="720px">
+        <SettingsScreen
+          section="views"
+          :week-start="1"
+          :workdays="DEFAULT_WORKDAYS"
+          time-format="24h"
+          morning-time="09:00"
+          :notify="null"
+          theme="system"
+          :text-size="17"
+          device-name="Mac"
+          :views="views"
+          selected-views-item="g1"
+        />
+      </ThemePair>
+    </Variant>
+    <Variant title="views: an empty sidebar group, its name refused (ADR 218)">
+      <ThemePair width="1100px" height="720px">
+        <SettingsScreen
+          section="views"
+          :week-start="1"
+          :workdays="DEFAULT_WORKDAYS"
+          time-format="24h"
+          morning-time="09:00"
+          :notify="null"
+          theme="system"
+          :text-size="17"
+          device-name="Mac"
+          :views="views"
+          selected-views-item="g2"
+          group-error="A group needs a name."
+        />
       </ThemePair>
     </Variant>
   </Story>

@@ -102,6 +102,8 @@ export interface UiActions {
   openTextSize: () => void | Promise<void>;
   /** [UI-93] Ask before erasing this device's data. */
   askErase: () => void | Promise<void>;
+  /** [UI-58] [CMD-62] Settings → Views with a sidebar group's name field focused: that group's, or (null) a new one's. */
+  editSidebarGroup: (id: string | null) => void | Promise<void>;
   /** [VIEW-05] [CMD-62] Choose a sidebar group: for "Pin as view" (`pin`), or to move the target's view to (`move`). */
   pickSidebarGroup: (purpose: 'pin' | 'move') => void | Promise<void>;
   /** [UI-63] Open the Trash. */
@@ -190,8 +192,8 @@ export interface CommandContext {
   /** The view being shown, if any. */
   view?: View;
   /**
-   * [CMD-62] ADR 218 decision 9: the sidebar group acted on, as loaded: the one its heading's menu or Settings → Views' selection
-   * names, else the open view's (`viewGroupOf`); none for a built-in view or one in Saved views.
+   * [CMD-62] ADR 218 decision 9: the sidebar group acted on, as loaded (`commandGroup`): the one its heading's menu or Settings →
+   * Views' selection names, else the open view's; none for a built-in view or one in Saved views.
    */
   group?: { id: string; name: string };
   /** [CMD-62] The list the person arranges in, where *Move … up* and *down* count neighbours; absent without one (the agent). */

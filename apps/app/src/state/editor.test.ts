@@ -142,7 +142,7 @@ describe('the view editor (ADR 112)', () => {
     await store.testing.openViewEditor(inbox.id, { returnTo: 'settings' });
     store.editorSession.value!.setName('Capture');
     await store.saveView();
-    expect([store.state.screen, store.state.settings.section, store.state.settings.selectedViewId]).toEqual([
+    expect([store.state.screen, store.state.settings.section, store.state.settings.selectedViewsItem]).toEqual([
       'settings',
       'views',
       inbox.id,

@@ -18,6 +18,8 @@ const props = defineProps<{
   row?: string | undefined;
   /** The view it acts on, as if that view were open (Settings → Views, ADR 164). */
   view?: string | undefined;
+  /** [CMD-62] The sidebar group it acts on (Settings → Views' group panel). */
+  group?: string | undefined;
   /** [CMD-33] The list checkbox's guard (the app ignores a same-spot click right after a row left). */
   guard?: boolean | undefined;
   /** When the command's key doesn't do what this click does (its key runs it without `args`). */
@@ -38,6 +40,7 @@ function click(e: MouseEvent) {
     ...(props.args === undefined ? {} : { args: props.args }),
     ...(props.row === undefined ? {} : { row: props.row }),
     ...(props.view === undefined ? {} : { view: props.view }),
+    ...(props.group === undefined ? {} : { group: props.group }),
     ...(props.guard ? { guardAt: downAt } : {}),
   });
 }

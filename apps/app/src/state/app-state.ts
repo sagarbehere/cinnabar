@@ -301,7 +301,7 @@ export function createAppState(o: AppStateStart) {
     },
     settings: {
       section: 'general' as SettingsSection,
-      selectedViewId: null as string | null,
+      selectedViewsItem: null as string | null,
       selectedProperty: null as PropId | null,
       selectedBuiltin: null as SettingsField | null,
       usage: null as PropertyUsageInfo | null,
@@ -312,6 +312,10 @@ export function createAppState(o: AppStateStart) {
       selectedTag: null as string | null,
       tagViews: [] as string[],
       tagError: null as string | null,
+      /** [UI-58] Why the last group name typed in Settings → Views was refused ([DATA-44]). */
+      groupError: null as string | null,
+      /** [UI-58] [CMD-62] A request to focus a group's name field (null: the new group's): `n` counts requests. */
+      groupFocus: { id: null as string | null, n: 0 },
       /** [UI-22] [CMD-48] This device's name, why a typed one wasn't kept, and a request to focus its field (rises with each; 0 for none). */
       device: o.device,
       deviceError: null as string | null,

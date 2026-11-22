@@ -75,8 +75,11 @@ const props = defineProps<{
   deviceError?: string | null | undefined;
   deviceFocus?: number | undefined;
   views?: SettingsViewGroup[] | undefined;
-  /** [UI-58] The view selected in the Views section. */
-  selectedViewId?: string | null | undefined;
+  /** [UI-58] The item selected in the Views section: a view or a sidebar group. */
+  selectedViewsItem?: string | null | undefined;
+  /** [UI-58] [DATA-44] A group name refused, and a request to focus a group's name field (ADR 218). */
+  groupError?: string | null | undefined;
+  groupFocus?: { id: string | null; n: number } | undefined;
   /** [UI-65] Settings → Tags. */
   tags?: readonly SettingsTag[] | undefined;
   selectedTag?: string | null | undefined;
@@ -101,6 +104,8 @@ const emit = defineEmits<{
   'device-name': [name: string];
   'device-name-reset': [];
   'view-select': [id: string];
+  'group-rename': [id: string, name: string];
+  'group-create': [name: string];
   'tag-select': [tag: string];
   'tag-rename': [from: string, to: string, merge: boolean];
   /** [UI-77] *Copy* beside the owner id, or its key (`SYNC_SETTINGS_KEYS`). */
@@ -348,8 +353,12 @@ function onTheme(e: Event) {
       <ViewSettings
         v-else-if="section === 'views'"
         :views="views ?? []"
-        :selected-id="selectedViewId ?? null"
+        :selected-id="selectedViewsItem ?? null"
+        :group-error="groupError"
+        :group-focus="groupFocus"
         @select="(id) => emit('view-select', id)"
+        @rename-group="(id, name) => emit('group-rename', id, name)"
+        @create-group="(name) => emit('group-create', name)"
       />
 
       <TagSettings

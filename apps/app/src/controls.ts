@@ -16,6 +16,8 @@ export function controlRunner<T>(o: {
   trash: { select: (row: string) => unknown; target: (row: string) => T };
   /** The target that is a view, as if it were open; none when that view is gone. */
   view: (id: string) => T | undefined;
+  /** [CMD-62] The target that is a sidebar group; none when it is gone. */
+  group: (id: string) => T | undefined;
   /** [CMD-33] A row left the list within `CLICK_GUARD_MS`. */
   justShifted: () => boolean;
   /** `SAME_SPOT_PX`. */
@@ -33,12 +35,10 @@ export function controlRunner<T>(o: {
   // queue reports it like any failed command.
   const run = <K extends CommandId>(command: K, args: CommandArgs[K] | undefined, target?: T) =>
     o.run(command, ...([args, target] as unknown as ArgsThen<K, T>));
-  return (command, { args, row, view, tasks, guardAt }) => {
+  return (command, { args, row, view, group, tasks, guardAt }) => {
     if (guardAt && guarded(guardAt)) return undefined;
-    if (view !== undefined) {
-      const target = o.view(view);
-      return target === undefined ? undefined : run(command, args, target);
-    }
+    const named = view !== undefined ? o.view(view) : group !== undefined ? o.group(group) : null;
+    if (named !== null) return named === undefined ? undefined : run(command, args, named); // gone: nothing runs
     if (tasks !== undefined) return run(command, args, o.list.target(tasks)); // ADR 164: those tasks, not the selection
     if (row === undefined) return run(command, args);
     if (o.inTrash()) {

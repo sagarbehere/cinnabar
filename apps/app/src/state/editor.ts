@@ -313,7 +313,7 @@ export function createEditor(d: EditorDeps) {
       await d.runThenNow('view.save', args, {
         field: (problem) => (ed.error = problem),
         after: async () => {
-          if (ed.returnTo === 'settings') state.settings.selectedViewId = ed.viewId ?? state.viewId; // a new view is the open one now
+          if (ed.returnTo === 'settings') state.settings.selectedViewsItem = ed.viewId ?? state.viewId; // a new view is the open one now
           d.closeScreen();
         },
       });

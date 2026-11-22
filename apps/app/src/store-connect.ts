@@ -92,6 +92,7 @@ export function connectAbove(o: AppOptions, b: StoreSections): void {
     ui: uiFor(b),
     device,
     propertyCreated: settings.propertyCreated,
+    groupCreated: settings.groupCreated,
     settingsList: () =>
       settings.cursors[state.settings.section] !== undefined &&
       (!state.phone || state.settings.phoneScreen === 'section'),

@@ -207,7 +207,6 @@ describe('registry', () => {
       'view.save',
       'task.dropOnTask',
       'task.dropOnGroup',
-      'group.create',
       'property.create',
       'property.delete',
       'data.import',

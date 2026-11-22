@@ -12,6 +12,7 @@ import {
   groupByWords,
   groupingOf,
   jumpNumber,
+  jumpRangeText,
   needsRepairText,
   sidebarOrder,
   taskCountText,
@@ -99,7 +100,13 @@ export function sidebarJumps(state: Pick<AppState, 'views' | 'groups'>, keyOf: (
     const n = jumpNumber(sidebarViews.value, id);
     return n ? keyOf(`view.jump.${n}`) : undefined;
   };
-  return { sidebarViews, jumpKey };
+  /** [UI-58] A sidebar group's ⌘ numbers, from its views': "⌘5–7". */
+  const jumpRange = (ids: readonly string[]) =>
+    jumpRangeText(
+      ids.map((id) => jumpNumber(sidebarViews.value, id)),
+      (n) => keyOf(`view.jump.${n}`),
+    );
+  return { sidebarViews, jumpKey, jumpRange };
 }
 
 export function createChrome(d: ChromeDeps) {

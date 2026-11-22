@@ -71,6 +71,16 @@ export function onView(view: View, arranging: Target['arranging']): Target {
   return { selection: [], active: null, view, group: undefined, drawn: undefined, trash: undefined, arranging };
 }
 
+/** [CMD-62] A sidebar group as a command's target (its heading's menu, Settings → Views' selection); none once it is gone. */
+export function onGroup(
+  groups: readonly { id: string }[],
+  id: string,
+  arranging: Target['arranging'],
+): Target | undefined {
+  if (!groups.some((g) => g.id === id)) return undefined;
+  return { selection: [], active: null, view: undefined, group: id, drawn: undefined, trash: undefined, arranging };
+}
+
 /** [UI-57] [UI-58] ADR 104: a view in the sidebar's menu or Settings as a command's target, as if it were open; none once it is gone. */
 export function viewTarget(views: readonly View[], viewId: string, arranging: Target['arranging']): Target | undefined {
   const v = views.find((x) => x.id === viewId);

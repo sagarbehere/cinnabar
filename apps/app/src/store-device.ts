@@ -68,6 +68,7 @@ export function settingsSection(
     enqueue: queue.enqueue,
     listCursor,
     jumpKey: b.list.jumps.jumpKey,
+    jumpRange: b.list.jumps.jumpRange,
     tags: { load: b.edit.tags.load, move: b.edit.tags.move },
     readKeeping: b.dev.keeping.read,
     readNotify: b.dev.readNotify,

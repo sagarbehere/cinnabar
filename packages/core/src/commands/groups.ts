@@ -1,4 +1,4 @@
-// [CMD-62] ADR 218: arranging the sidebar. The sidebar groups' commands (made, moved, deleted) and a view's place
+// [CMD-62] ADR 218: arranging the sidebar. The sidebar groups' commands (made, renamed, moved, deleted) and a view's place
 // (moved up or down in its section, or to a group), each on the group or view its target names, one undo step, named.
 import {
   createSidebarGroup,
@@ -6,6 +6,7 @@ import {
   moveSidebarGroup,
   moveView,
   moveViewToGroup,
+  renameSidebarGroup,
 } from '../operations/views';
 import { plural } from '../plural';
 import { loadSidebarGroups, loadStoredViews } from '../views';
@@ -28,17 +29,30 @@ const deletedGroupText = (name: string, views: number): string =>
 const placeOf = (ctx: CommandContext, item: Arranged, dir: 'up' | 'down') =>
   ctx.arrangement ? movePlace(ctx.arrangement, item, dir) : null;
 
-/** [DATA-44] [DATA-67] A group made (Pin as view's new group, B-39) or deleted. */
+/** [DATA-44] [DATA-67] A group made (Pin as view's new group, B-39), renamed or deleted. */
 function addGroupEditCommands(add: Add): void {
   add({
     id: 'group.create',
     title: 'New sidebar group',
-    palette: false,
-    // [VIEW-05] [DATA-44] B-39: Pin as view's new group is made here, then pinned into by its id
-    run: async (ctx, { name }) => {
+    // [VIEW-05] [DATA-44] B-39: Pin as view's new group is made here, then pinned into by its id; from the palette, its field
+    run: async (ctx, args) => {
+      if (args === undefined) return ui(ctx).editSidebarGroup(null);
+      const { name } = args;
       let id = '';
       await undoable(ctx, 'New group', async (tx) => void (id = await createSidebarGroup(tx, ctx.core, { name })));
       ctx.notify({ type: 'created', kind: 'group', id });
+    },
+  });
+  add({
+    id: 'group.rename',
+    title: 'Rename sidebar group…',
+    when: (ctx) => ctx.group !== undefined,
+    run: async (ctx, args) => {
+      const group = ctx.group as NonNullable<CommandContext['group']>; // `when` holds
+      if (args === undefined) return ui(ctx).editSidebarGroup(group.id); // [UI-58] its panel's name field
+      await undoable(ctx, `Renamed sidebar group “${group.name}” to “${args.name.trim()}”`, (tx) =>
+        renameSidebarGroup(tx, ctx.core, { id: group.id, name: args.name }),
+      );
     },
   });
   add({

@@ -129,9 +129,16 @@ describe('[CMD-62] the commands', () => {
     expect(await offered(t, { view: errands })).not.toContain('group.moveUp');
     for (const v of [loose, builtinViewId(t.ctx, 'today')])
       expect(await offered(t, { view: v })).not.toContain('group.delete');
+    const asked = await run(t, { view: errands }, 'group.rename', undefined); // the palette's: its panel's field
+    expect(asked.calls).toEqual([`edit-group:${home}`]);
+    const renamed = await run(t, { group: home }, 'group.rename', { name: ' Areas ' });
+    expect(renamed.ctx.undo.nextUndo).toBe('Renamed sidebar group “Home” to “Areas”');
+    expect(await offered(t, { view: loose })).not.toContain('group.rename');
+    const made = await run(t, {}, 'group.create', undefined); // the palette's: Settings → Views' new group field
+    expect(made.calls).toEqual(['edit-group:new']);
     const c = await run(t, { group: work }, 'group.moveUp');
     expect(c.ctx.undo.nextUndo).toBe('Moved sidebar group “Work” up');
-    expect((await loadSidebarGroups(t.ctx)).map((g) => g.name)).toEqual(['Work', 'Home']);
+    expect((await loadSidebarGroups(t.ctx)).map((g) => g.name)).toEqual(['Work', 'Areas']);
   });
 
   it('Delete sidebar group asks nothing, names how many views went to Saved views, and Undo brings them back in it ([DATA-67])', async () => {

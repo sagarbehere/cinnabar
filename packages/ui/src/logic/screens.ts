@@ -34,12 +34,22 @@ export interface SettingsView {
   /** [VIEW-02] A built-in this version knows: it can be reset, and Restore brings it back (`builtinSeedOf`, R-176). */
   known: boolean;
   pinned: boolean;
-  /** Where it sits in the sidebar: "in the “Projects” group", or its jump key as shown (Mod+2). */
-  where?: string | undefined;
+  /** [CMD-45] Its ⌘ number as shown, when it has one. */
+  key?: string | undefined;
+  /** [CMD-62] Your view's sidebar group, by name ("Saved views" for none); none for a built-in view. */
+  group?: string | undefined;
+  /** [CMD-62] Whether *Move view up* and *down* are offered for it, in Settings' list. */
+  moves: { up: boolean; down: boolean };
 }
 /** Each sidebar group of your views, then the built-in ones. */
 export interface SettingsViewGroup {
+  /** [UI-58] The sidebar group's id: an item of the list; null for Saved views and the built-in views, headings only. */
+  id: string | null;
   name: string;
+  /** [UI-58] Its views' ⌘ numbers ("⌘5–7"), when they have any. */
+  jumps?: string | undefined;
+  /** [CMD-62] Whether *Move sidebar group up* and *down* are offered for it. */
+  moves: { up: boolean; down: boolean };
   /** The built-in views' group. */
   builtin?: boolean | undefined;
   views: SettingsView[];

@@ -328,12 +328,14 @@ export { taskCountText, viewCounts } from './view-counts';
 export {
   commandGroup,
   jumpNumber,
+  settingsLayout,
   SAVED_VIEWS,
   sidebarOrder,
+  type Arrangement,
   type ViewLayout,
   viewGroupOf,
-  viewPlaceText,
-  viewSections,
+  jumpRangeText,
+  movePlace,
 } from './sidebar-order';
 export { type EntryPlace, entryPlacement } from './placement';
 export { addedToText, type Destination, destinationsOf, destinationText } from './destinations';

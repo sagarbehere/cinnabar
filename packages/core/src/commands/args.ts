@@ -127,7 +127,10 @@ export interface CommandArgs {
   'view.unpin': undefined;
   'view.pin': undefined;
   'task.pinAsView': { groupId: string | null } | undefined;
-  'group.create': { name: string };
+  /** [CMD-62] None opens Settings → Views' new group field ([UI-58]); a name makes the group. */
+  'group.create': { name: string } | undefined;
+  /** [CMD-62] None opens the group's panel, its name field focused ([UI-58]); a name renames it. */
+  'group.rename': { name: string } | undefined;
   /** [CMD-62] ADR 218: arranging the sidebar, on the group or view the target names. */
   'group.moveUp': undefined;
   'group.moveDown': undefined;

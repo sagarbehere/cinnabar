@@ -12,6 +12,7 @@ function setup() {
     list: { select: (row) => ran.push(`select ${row}`), target: (keys) => `row ${keys.join(',')}` },
     trash: { select: (row) => ran.push(`select trash ${row}`), target: (row) => `trash row ${row}` },
     view: (id) => (id === 'gone' ? undefined : `view ${id}`),
+    group: (id) => (id === 'gone' ? undefined : `group ${id}`),
     justShifted: () => shifted,
     sameSpotPx: 6,
   });
@@ -41,6 +42,13 @@ describe('a control runs its command (ADR 101)', () => {
     await runner('view.delete', { view: 'v1' });
     await runner('view.reset', { view: 'gone' });
     expect(ran).toEqual(['view.delete undefined on view v1']);
+  });
+
+  it('[CMD-62] with a sidebar group, runs on that group, selecting nothing; a group gone runs nothing', async () => {
+    const { ran, runner } = setup();
+    await runner('group.delete', { group: 'g1' });
+    await runner('group.moveUp', { group: 'gone' });
+    expect(ran).toEqual(['group.delete undefined on group g1']);
   });
 
   it('[UI-53] with tasks, runs on those tasks, selecting nothing: a pane’s field saves to the tasks it was typed for (ADR 164, ADR 055)', async () => {

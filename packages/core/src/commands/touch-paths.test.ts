@@ -37,7 +37,6 @@ const ON_A_PHONE_CONTROL: Record<string, string> = {
   'sync.start': "Settings → Sync: Set up sync's sheet ([UI-77], [UI-88])",
   'sync.join': "Settings → Sync: Join's sheet ([UI-23], [UI-88])",
   'data.import': 'Settings → Data: Import ([UI-87])',
-  'group.create': 'Pin as view\'s picker, from a row\'s long-press menu: "New group" ([VIEW-05], B-39)',
   'task.undoCompletion': "a held row's checkbox, in the selection mode too ([CMD-61])",
 };
 

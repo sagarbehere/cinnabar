@@ -17,7 +17,7 @@ import { tagList } from './state/tag-list';
 import type { StoreFoundation } from './store-foundation';
 import type { CommandSection, ListSection, SelectionSection } from './store-list';
 import type { AppOptions } from './store-options';
-import { onTrashRow, viewTarget, type Target } from './target';
+import { onGroup, onTrashRow, viewTarget, type Target } from './target';
 
 type Below = { f: StoreFoundation; list: ListSection; sel: SelectionSection; cmd: CommandSection };
 
@@ -223,5 +223,6 @@ function controlsFor(
     list: { select: (row) => d.select(row, 'replace'), target: d.on }, // a row's tasks, or a control's (ADR 164)
     trash: { select: d.trashSelect, target: (row) => onTrashRow(d.now(), row) },
     view: (id) => viewTarget(state.views, id, 'settings'), // [UI-58] ADR 104
+    group: (id) => onGroup(state.groups, id, 'settings'), // [UI-58] [CMD-62]
   });
 }

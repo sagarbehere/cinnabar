@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { setViewPinned } from './operations/views';
-import { jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections } from './sidebar-order';
+import { jumpNumber, jumpRangeText, SAVED_VIEWS, settingsLayout, sidebarOrder, viewSections } from './sidebar-order';
 import { inTx } from './tx';
 import { createTestCore, sidebarGroup, sidebarView, type TestCore } from './testing';
 import { builtinViewId } from './ids';
@@ -86,12 +86,20 @@ describe('[CMD-45] the sidebar’s order and ⌘1–9', () => {
   });
 });
 
-describe('[UI-58] where a view sits, in Settings → Views', () => {
-  it('your view: its group, then its ⌘ number when it has one; a built-in view: its number only', () => {
-    expect(viewPlaceText({ group: 'g1', name: 'Home' }, '⌘8')).toBe('in the “Home” group · ⌘8');
-    expect(viewPlaceText({ group: null, name: SAVED_VIEWS }, '⌘8')).toBe('in Saved views · ⌘8');
-    expect(viewPlaceText({ group: 'g1', name: 'Home' }, undefined)).toBe('in the “Home” group');
-    expect(viewPlaceText('builtin', '⌘3')).toBe('⌘3');
-    expect(viewPlaceText('builtin', undefined)).toBeUndefined();
+describe('[UI-58] a sidebar group’s ⌘ numbers, in Settings → Views', () => {
+  it('the first and the last of its views’ numbers; one alone; none when none has one', () => {
+    const key = (n: number) => `⌘${n}`;
+    expect(jumpRangeText([5, 6, 7], key)).toBe('⌘5–7');
+    expect(jumpRangeText([9, undefined], key)).toBe('⌘9');
+    expect(jumpRangeText([undefined], key)).toBeUndefined();
+    expect(jumpRangeText([], key)).toBeUndefined();
+  });
+
+  it('Settings lays out every group, an empty one too; the sidebar hides it', async () => {
+    const t = await account();
+    const empty = await sidebarGroup(t, 'Empty');
+    const [views, groups] = [await loadViews(t.ctx), await loadSidebarGroups(t.ctx)];
+    expect(settingsLayout(views, groups).sections.map((x) => [x.group, x.views.length])).toEqual([[empty, 0]]);
+    expect(sidebarOrder(views, groups).sections).toEqual([]);
   });
 });

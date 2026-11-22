@@ -34,7 +34,7 @@ test.describe('Settings → Views', () => {
     await pin(page, 'Pay property tax');
     await openViews(page);
     await expect(list(page).locator('.section')).toHaveText(['Yours', 'Built-in']); // like Properties ([PROP-19])
-    await expect(list(page).locator('.sub')).toHaveText(['Admin']); // each sidebar group under Yours
+    await expect(list(page).locator('.group-row')).toHaveText([`Admin${shownKeys('Mod+8')}–9`]); // each sidebar group an item, its ⌘ numbers (ADR 218)
     await expect(list(page)).not.toContainText('open · under'); // names only: the filter is in the panel
     await expect(list(page)).not.toContainText('Views you make appear here');
 
@@ -45,7 +45,8 @@ test.describe('Settings → Views', () => {
     await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Send invoice');
     await expect(panel(page)).toContainText('Your view');
     await expect(panel(page)).toContainText('open · under:"Send invoice"');
-    await expect(panel(page)).toContainText(`in the “Admin” group · ${shownKeys('Mod+8')}`); // its group and its ⌘ number ([CMD-45], ADR 068)
+    await expect(panel(page)).toContainText(shownKeys('Mod+8')); // its ⌘ number ([CMD-45], ADR 068)
+    await expect(panel(page).getByRole('button', { name: /^Move view to sidebar group…: Admin/ })).toHaveText('Admin'); // its group (ADR 218)
     await expect(panel(page).getByText('Reset view')).toHaveCount(0); // only built-in views reset
 
     // ↓ moves the selection; a built-in view shows its ⌘ number and can be reset ([VIEW-02]).
@@ -153,6 +154,37 @@ test.describe('Settings → Views', () => {
     await expect(item(page, 'Inbox')).toBeVisible();
     await expect(inboxLink).toBeVisible();
   });
+});
+
+test('[UI-58] [CMD-62] [DATA-67] a sidebar group made, renamed, filled and deleted in Settings → Views; Undo brings it back', async ({
+  app: page,
+}) => {
+  await pin(page, 'Send invoice');
+  await openViews(page);
+  const groupPanel = settings(page).getByRole('region', { name: 'Sidebar group' });
+  await list(page).getByRole('textbox', { name: 'New sidebar group' }).fill('Areas');
+  await page.keyboard.press('Enter');
+  await expect(groupPanel.getByRole('heading', { level: 2 })).toHaveText('Areas'); // made, and selected
+  await expect(groupPanel).toContainText('No views yet.');
+  await groupPanel.getByRole('textbox', { name: 'Sidebar group name' }).fill('Home');
+  await page.keyboard.press('Enter');
+  await expect(groupPanel.getByRole('heading', { level: 2 })).toHaveText('Home');
+
+  await item(page, 'Send invoice').click();
+  await panel(page)
+    .getByRole('button', { name: /^Move view to sidebar group…/ })
+    .click();
+  await page.keyboard.type('Home');
+  await page.keyboard.press('Enter');
+  await expect(list(page).locator('.group-row')).toHaveText(['Admin', `Home${shownKeys('Mod+8')}`]);
+
+  await item(page, 'Home').click();
+  await groupPanel.getByRole('button', { name: 'Delete sidebar group' }).click(); // asks nothing
+  await expect(list(page).locator('.group-row')).toHaveText(['Admin']);
+  await expect(list(page).locator('.sub')).toHaveText(['Saved views']);
+  await expect(item(page, 'Send invoice')).toHaveAttribute('aria-current', 'true'); // [UI-74] the next item: its first view
+  await page.keyboard.press(`${mod}+z`);
+  await expect(list(page).locator('.group-row')).toHaveText(['Admin', `Home${shownKeys('Mod+8')}`]);
 });
 
 test('[UI-64] the Settings tabs stay in place whichever section is open', async ({ app: page }) => {

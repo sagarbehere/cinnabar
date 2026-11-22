@@ -121,6 +121,8 @@ export interface CommandsAbove {
   device: DeviceActions;
   /** [PROP-03] A property was made (`property.create`): Settings → Properties selects it (ADR 127). */
   propertyCreated: (id: PropId) => Promise<void>;
+  /** [UI-58] A sidebar group was made (`group.create`): Settings → Views selects it while it shows. */
+  groupCreated: (id: string) => Promise<void>;
   /** [UI-74] Whether the open Settings section is a list with a cursor. */
   settingsList: () => boolean;
   /** [CMD-28] How many times `F` opened or refocused the quick filter. */
@@ -247,7 +249,7 @@ function madeShown(d: CommandDeps, above: Above) {
       case 'task':
         return showTask(created, fromEntry);
       case 'group':
-        return undefined; // [VIEW-05] B-39: the pin that follows opens its view
+        return above().groupCreated(created.id); // [UI-58] selected in Settings → Views; [VIEW-05] B-39: else the pin that follows opens its view
       default:
         return created satisfies never; // a new kind of thing made doesn't compile until it has its case
     }

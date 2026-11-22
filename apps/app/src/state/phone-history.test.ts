@@ -148,14 +148,14 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     await store.openSettings('views');
     await settle();
     expect(shown()).toEqual(['settings', 'section', 3]);
-    const first = store.state.settings.selectedViewId;
+    const first = store.state.settings.selectedViewsItem;
     await store.runKey('ArrowDown'); // [UI-74] ↑ ↓ select, and open nothing
     await settle();
-    expect([store.state.settings.selectedViewId === first, ...shown()]).toEqual([false, 'settings', 'section', 3]);
+    expect([store.state.settings.selectedViewsItem === first, ...shown()]).toEqual([false, 'settings', 'section', 3]);
     const view = store.state.views[1]!.id;
     store.settings.selectView(view); // a tap on it
     await settle();
-    expect([store.state.settings.selectedViewId, ...shown()]).toEqual([view, 'settings', 'panel', 4]);
+    expect([store.state.settings.selectedViewsItem, ...shown()]).toEqual([view, 'settings', 'panel', 4]);
     await store.testing.openViewEditor(view, { returnTo: 'settings' });
     await settle();
     expect(shown()).toEqual(['editor', 'panel', 5]);
@@ -184,11 +184,11 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect([store.state.settings.phoneScreen, history.depth()]).toEqual(['panel', 4]);
     await store.runControl('view.delete', { view }); // its Delete…
     await settle();
-    expect([store.state.settings.selectedViewId === view, store.state.settings.phoneScreen, history.depth()]).toEqual([
-      false,
-      'section',
-      3,
-    ]);
+    expect([
+      store.state.settings.selectedViewsItem === view,
+      store.state.settings.phoneScreen,
+      history.depth(),
+    ]).toEqual([false, 'section', 3]);
     await store.openSettings('tags');
     await settle();
     store.settings.tagActions.select('calls');
@@ -239,8 +239,8 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     const { store, settle } = await backStore();
     await store.openSettings('views');
     await settle();
-    const first = store.state.settings.selectedViewId;
-    const selected = () => [store.state.settings.selectedViewId === first, store.state.settings.phoneScreen];
+    const first = store.state.settings.selectedViewsItem;
+    const selected = () => [store.state.settings.selectedViewsItem === first, store.state.settings.phoneScreen];
     store.settings.selectView(first!);
     await settle();
     await store.runKey('ArrowDown'); // on its screen
