@@ -29,7 +29,12 @@ struct Pending {
     task: Retained<AnyObject>,
     taken: bool,
     woken: std::time::Instant,
+    /// Which wake it is: the page's `done` names it, so a wake's page never ends a later wake's task (review F1 of eea2497).
+    id: u64,
 }
+
+/// The last wake's id; each wake iOS starts takes the next.
+static WAKES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 // SAFETY: a BGTask is used only through its thread-safe `setTaskCompletedWithSuccess:`, under the mutex.
 unsafe impl Send for Pending {}
 
@@ -83,8 +88,13 @@ fn note(app: &tauri::AppHandle, step: &str, detail: Option<&str>) {
 
 /// Takes the kept task, if any, out of `PENDING`; the caller writes what it must, then ends it last (review F2 of 1ede575: once
 /// every task is complete iOS may suspend the app, before a later line or event).
-fn take() -> Option<Pending> {
-    lock(&PENDING).take()
+fn take(id: u64) -> Option<Pending> {
+    let mut pending = lock(&PENDING);
+    if pending.as_ref().is_some_and(|p| p.id == id) {
+        pending.take()
+    } else {
+        None
+    }
 }
 
 /// [UI-113] Seconds as the log keeps them: one decimal (core's `syncSeconds`).
@@ -117,10 +127,12 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
         let expired = handle.clone();
         // Kept before its expiry is set, so an expiry finds it (review F5); a task still kept from before is ended first.
+        let id = WAKES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         let replaced = lock(&PENDING).replace(Pending {
             task: task.clone(),
             taken: false,
             woken: std::time::Instant::now(),
+            id,
         });
         if let Some(old) = replaced {
             end(&old.task, false);
@@ -128,7 +140,7 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
         // [UI-113] iOS ended it first: how long it gave, by this clock; and the page told, so it writes nothing in the wake's name later.
         let expiry = block2::RcBlock::new(move || {
-            if let Some(pending) = take() {
+            if let Some(pending) = take(id) {
                 note(&expired, "expired", Some(&seconds(pending.woken)));
                 if let Err(e) = expired.emit("background-wake-ended", ()) {
                     note(&expired, "failed", Some(&e.to_string()));
@@ -225,24 +237,25 @@ pub fn ask_wake(app: tauri::AppHandle) {
     ask_if_none(&app);
 }
 
-/// Whether a wake waits for the page, which takes it now (once): the event's listener, or a page started by the wake.
+/// The wake waiting for the page, which takes it now (once), by its id; none: no wake waits. The event's listener, or a page
+/// started by the wake.
 #[tauri::command]
-pub fn take_wake() -> bool {
+pub fn take_wake() -> Option<u64> {
     let mut pending = lock(&PENDING);
     match pending.as_mut() {
         Some(p) if !p.taken => {
             p.taken = true;
-            true
+            Some(p.id)
         }
-        _ => false,
+        _ => None,
     }
 }
 
 /// The page is done: iOS told and the log written. The next wake was asked for as this one began (ADR 208's second
 /// amendment: asking again here, after iOS has one pending, would only push it back).
 #[tauri::command]
-pub fn wake_done(app: tauri::AppHandle, success: bool) {
-    if let Some(pending) = take() {
+pub fn wake_done(app: tauri::AppHandle, id: u64, success: bool) {
+    if let Some(pending) = take(id) {
         note(&app, "done", None);
         end(&pending.task, success); // last (review F2 of 1ede575)
     }

@@ -9,10 +9,10 @@ import type { Host } from './host';
 export interface WakeShell {
   /** Asks iOS for a wake, 15 minutes ahead at the earliest, unless one is pending; the shell logs iOS's answer. */
   ask: () => Promise<void>;
-  /** Whether a wake waits for the page, which takes it now (true once per wake). */
-  take: () => Promise<boolean>;
-  /** Tells iOS the wake is over (the next was asked for as it began). */
-  done: (success: boolean) => Promise<void>;
+  /** The wake waiting for the page, which takes it now (once per wake), by its id; null: none waits. */
+  take: () => Promise<number | null>;
+  /** Tells iOS the wake `id` is over (the next was asked for as it began); nothing when it is no longer the one kept. */
+  done: (id: number, success: boolean) => Promise<void>;
   log: (step: WakeStep, detail?: string) => Promise<void>;
   /** The log's text, as the shell keeps it (core's `readWakeLog` reads it). */
   read: () => Promise<string>;
@@ -28,8 +28,8 @@ export interface WakeShell {
 
 const tauriWakes = (): WakeShell => ({
   ask: () => invoke<void>('ask_wake'),
-  take: () => invoke<boolean>('take_wake'),
-  done: (success) => invoke<void>('wake_done', { success }),
+  take: () => invoke<number | null>('take_wake'),
+  done: (id, success) => invoke<void>('wake_done', { id, success }),
   log: (step, detail) => invoke<void>('log_wake', { step, detail: detail ?? null }),
   read: () => invoke<string>('read_wake_log'),
   clear: () => invoke<void>('clear_wake_log'),

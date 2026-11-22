@@ -93,55 +93,71 @@ function logWait(shell: WakeShell, wait: Exclude<SyncWait, { step: 'over' }>): P
   return wait.step === 'unsynced' ? shell.log('unsynced', wait.doing) : shell.log('local');
 }
 
+/** The wake the page runs now, which iOS's expiry ends (the shell's `background-wake-ended`); null between wakes. */
+type Running = { current: Wake | null };
+
+/**
+ * A wake, if one waits for the page: each step logged; any failure logged and iOS told, never thrown (no one is there to
+ * see it). `done` names this wake, so it never ends a later one's task (review F1 of eea2497); nothing when iOS ended it.
+ */
+async function handleWake(d: WakesDeps, shell: WakeShell, running: Running): Promise<void> {
+  const id = await shell.take();
+  if (id === null) return;
+  const wake: Wake = { over: false, end: null };
+  running.current = wake; // a newer wake replaces it; the shell ended the older task
+  const since = d.now();
+  const done = (success: boolean) => shell.done(id, success);
+  try {
+    // The page's age: beside the shell's `woken`, it shows whether iOS had to start the app for this wake.
+    await shell.log('heard', syncSeconds(shell.upMs()));
+    const wait = await waitForSync(d, since, {
+      // [UI-113] written as it happens, so what sync did before iOS ended the wake is in the log
+      progress: (words, ms) =>
+        void shell.log('sync', syncStepDetail(words, ms)).catch((e: unknown) => logRaw('the wake log', e)),
+      wake,
+    });
+    // iOS ended it (its line is the shell's): nothing in its name now, the next start plans; `done` ends a task still kept
+    // when only the clock said so (review F4 of 1ede575)
+    if (wait.step === 'over') return await done(false);
+    await logWait(shell, wait);
+    await d.enqueueOrThrow(d.plan, 'Plan reminders as iOS woke the app');
+    if (wake.over) return; // review F2 of eea2497: iOS ended it during the plan: no line after the shell's
+    await shell.log('planned');
+    await done(true);
+  } catch (error) {
+    logRaw('a background wake', error); // the console, and the wake log below, which the owner reads ([UI-113])
+    await shell.log('failed', reasonOf(error)).catch((e: unknown) => logRaw('the wake log', e));
+    await done(false);
+  } finally {
+    if (running.current === wake) running.current = null; // never a newer wake's
+  }
+}
+
+/** iOS has ended the wake running now: its wait ends, and nothing more is written in its name. */
+function wakeEnded(running: Running): void {
+  if (!running.current) return;
+  running.current.over = true;
+  running.current.end?.();
+}
+
+/** [UI-113] *Clear*'s job: the log emptied on this device, shown empty at once, and said. */
+async function clearLog(d: WakesDeps, shell: WakeShell): Promise<void> {
+  await shell.clear();
+  d.state.wakeLog = [];
+  d.toast(WAKE_WORDS.cleared);
+}
+
 export function createWakes(d: WakesDeps) {
   const { shell } = d;
-  /** The wake under way, which iOS's expiry ends (the shell's `background-wake-ended`); null between wakes. */
-  let current: Wake | null = null;
-
-  /** A wake, if one waits for the page: each step logged; any failure logged and iOS told, never thrown (no one is there to see it). */
-  async function handle(): Promise<void> {
-    if (!shell || !(await shell.take())) return;
-    const wake: Wake = { over: false, end: null };
-    current = wake; // a newer wake replaces it; the shell ended the older task
-    const since = d.now();
-    try {
-      // The page's age: beside the shell's `woken`, it shows whether iOS had to start the app for this wake.
-      await shell.log('heard', syncSeconds(shell.upMs()));
-      const wait = await waitForSync(d, since, {
-        // [UI-113] written as it happens, so what sync did before iOS ended the wake is in the log
-        progress: (words, ms) =>
-          void shell.log('sync', syncStepDetail(words, ms)).catch((e: unknown) => logRaw('the wake log', e)),
-        wake,
-      });
-      if (current === wake) current = null; // never a newer wake's
-      // iOS ended it (its line is the shell's): nothing in its name now, the next start plans; `done` ends a task still kept
-      // when only the clock said so (review F4 of 1ede575), and is nothing when iOS's expiry already did
-      if (wait.step === 'over') return await shell.done(false);
-      await logWait(shell, wait);
-      await d.enqueueOrThrow(d.plan, 'Plan reminders as iOS woke the app');
-      await shell.log('planned');
-      await shell.done(true);
-    } catch (error) {
-      logRaw('a background wake', error); // the console, and the wake log below, which the owner reads ([UI-113])
-      await shell.log('failed', reasonOf(error)).catch((e: unknown) => logRaw('the wake log', e));
-      await shell.done(false);
-    }
-  }
-
-  const run = () => void handle().catch((e: unknown) => logRaw('a background wake', e));
+  const running: Running = { current: null };
+  const run = () => void (shell && handleWake(d, shell, running).catch((e: unknown) => logRaw('a background wake', e)));
 
   return {
     /** After the start: wakes from now on, and one that launched the app before the page listened; a failure to listen is logged, never stops the app (B-145). */
     start: (): void => {
       if (!shell) return;
       shell.onWake(run).then(run, (e: unknown) => logRaw('listening for background wakes', e));
-      shell
-        .onEnded(() => {
-          if (!current) return;
-          current.over = true;
-          current.end?.();
-        })
-        .catch((e: unknown) => logRaw('listening for background wakes', e));
+      shell.onEnded(() => wakeEnded(running)).catch((e: unknown) => logRaw('listening for background wakes', e));
     },
     /** The page goes to the background: a wake asked for (the shell logs iOS's answer). */
     hidden: (): void => {
@@ -153,14 +169,8 @@ export function createWakes(d: WakesDeps) {
     },
     /** [UI-113] The lines Settings shows, newest first; null without wakes. */
     lines: (): string[] | null => (shell ? wakeLines(d.state.wakeLog ?? [], d.timeOf).reverse() : null),
-    /** [UI-113] *Clear*, in its turn: the log emptied on this device, shown empty at once, and said. */
-    clear: () =>
-      d.post(async () => {
-        if (!shell) return;
-        await shell.clear();
-        d.state.wakeLog = [];
-        d.toast(WAKE_WORDS.cleared);
-      }, 'Clear the background wakes'),
+    /** [UI-113] *Clear*, in its turn. */
+    clear: () => d.post(() => (shell ? clearLog(d, shell) : undefined), 'Clear the background wakes'),
     /**
      * [UI-113] *Copy*, at its click: the log as shown (read when the section opened), oldest first, started while the
      * click is handled (iOS allows the clipboard only then, ADR 144), then said in turn, as sync's copies are.

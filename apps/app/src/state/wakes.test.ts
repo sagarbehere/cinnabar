@@ -24,17 +24,26 @@ function setUp(
   let wake: (() => void) | null = null;
   let ended: (() => void) | null = null;
   let kept = '';
+  /** As the shell keeps it: the wake whose task it holds, by id (`background.rs`'s `Pending`), and the last id given. */
+  let task: number | null = null;
+  let lastId = 0;
   const shell: WakeShell = {
     ask: async () => void logged.push('ask'),
     take: async () => {
-      const was = pending;
+      if (!pending) return null;
       pending = false;
-      return was;
+      task = ++lastId;
+      return task;
     },
-    done: async (success) => void done.push(success),
+    // the shell ends only the task it keeps, and only for its own wake (review F1 of eea2497)
+    done: async (id, success) => {
+      if (id !== task) return;
+      task = null;
+      done.push(success);
+    },
     log: async (step: WakeStep, detail?: string) => {
       logged.push(detail === undefined ? step : `${step} ${detail}`);
-      if (step === 'heard' && o.endsAtHeard) ended?.(); // iOS's expiry while the page writes its first line
+      if (step === 'heard' && o.endsAtHeard) iosEnds(); // iOS's expiry while the page writes its first line
     },
     read: async () => kept,
     clear: async () => void (kept = ''),
@@ -43,7 +52,12 @@ function setUp(
     onEnded: async (listener) => void (ended = listener),
   };
   const listeners: ((s: SyncStatus) => void)[] = [];
-  let timer: (() => void) | null = null;
+  const timers = new Set<() => void>();
+  /** iOS's expiry: the shell ends the task it keeps, then (`told`) the page hears of it, or doesn't yet (frozen). */
+  const iosEnds = (told = true) => {
+    task = null;
+    if (told) ended?.();
+  };
   const plans: string[] = [];
   const toasts: string[] = [];
   const copied: string[] = [];
@@ -61,7 +75,7 @@ function setUp(
       return () => void listeners.splice(listeners.indexOf(listener), 1);
     },
     now: () => clock,
-    timers: { set: (fn) => (timer = fn), clear: () => (timer = null) },
+    timers: { set: (fn) => (timers.add(fn), fn), clear: (h) => void timers.delete(h as () => void) },
     copy: async (text) => void copied.push(text),
     toast: (m) => void toasts.push(m),
     timeOf: (at) => `t${at}`,
@@ -79,8 +93,8 @@ function setUp(
     listeners,
     advance: (ms: number) => void (clock += ms),
     status: (s: SyncStatus) => listeners.forEach((l) => l(s)),
-    expireBudget: () => timer?.(),
-    iosEnds: () => ended?.(),
+    expireBudget: () => [...timers].forEach((fire) => fire()),
+    iosEnds,
     wakeAgain: () => {
       pending = true;
       wake?.();
@@ -154,7 +168,7 @@ describe('a background wake (ADR 208)', () => {
     expect([t.logged, t.plans, t.done]).toEqual([
       ['heard 4.2', 'sync 0.0\tstill syncing', 'sync 1.2\tthe connection was lost'],
       [],
-      [false], // nothing when iOS's expiry already ended the task (the shell's `take` finds none)
+      [], // iOS's expiry already ended the task: the page's `done` ends nothing
     ]);
   });
 
@@ -172,7 +186,7 @@ describe('a background wake (ADR 208)', () => {
     const t = setUp({ endsAtHeard: true });
     t.wakes.start();
     await t.settle();
-    expect([t.logged, t.plans, t.done]).toEqual([['heard 4.2'], [], [false]]);
+    expect([t.logged, t.plans, t.done]).toEqual([['heard 4.2'], [], []]);
   });
 
   it('[UI-108] a device that doesn’t sync, or is paused, waits for nothing', async () => {
@@ -210,6 +224,29 @@ describe('a background wake (ADR 208)', () => {
     const t = setUp();
     t.wakes.hidden();
     expect(t.logged).toEqual(['ask']);
+  });
+
+  it('[UI-108] review F1 of eea2497: a wake frozen past its end, run on by the next wake, ends nothing of the next one’s', async () => {
+    const t = setUp();
+    t.wakes.start();
+    await t.settle(); // wake 1 waits for sync
+    t.iosEnds(false); // iOS ends wake 1 and suspends the app before the page hears of it
+    t.advance(60 * 60_000);
+    t.wakeAgain(); // iOS starts wake 2, which runs the frozen page again
+    await t.settle();
+    t.expireBudget(); // wake 1's timer (past iOS's most: over) and wake 2's (its budget)
+    await t.settle();
+    expect([t.plans, t.done]).toEqual([['planned'], [true]]); // wake 2 planned and was told done; wake 1 ended nothing
+  });
+
+  it('[UI-108] review F2 of eea2497: iOS ending the wake during the plan leaves no "Reminders planned" after its line', async () => {
+    let t: ReturnType<typeof setUp> | null = null;
+    t = setUp({ plan: async () => t?.iosEnds() });
+    t.wakes.start();
+    await t.settle();
+    t.expireBudget();
+    await t.settle();
+    expect([t.logged.at(-1), t.done]).toEqual(['unsynced still syncing', []]);
   });
 
   it('[UI-113] Settings shows the log newest first; Copy copies it oldest first and says so', async () => {
