@@ -1,4 +1,4 @@
-// [VIEW-20] ADR 203: which tasks a view sorted by hand with "Times first" shows in its "At a time" section, and in what order.
+// [VIEW-20] ADR 203: which tasks a view sorted by hand with "Times first" shows in its "At a set time" section, and in what order.
 // The one rule: the layout (`displayOutline`) asks it, and the moves ask the rows it drew.
 import { ordinal, type IsoDate } from '@cinnabar/filter';
 import type { DayTime } from './shown-date';

@@ -13,7 +13,7 @@ import {
 } from '@cinnabar/filter';
 import { isKnownZone, localDayTime } from './clock';
 
-/** [DATA-48] A date's day and its time of day there (`HH:MM`, or none): what a sort, the "At a time" section and a chip read of it (R-399). */
+/** [DATA-48] A date's day and its time of day there (`HH:MM`, or none): what a sort, the "At a set time" section and a chip read of it (R-399). */
 export interface DayTime {
   day: IsoDate;
   time: string | null;
@@ -55,7 +55,7 @@ export function shownDate(
   }
   const at = row[g.at];
   if (typeof at !== 'string') return { day: date, time: null, elsewhere: null };
-  const [day, time] = localDayTime(at, timeZone); // the day sorts, groups and the "At a time" section use (R-395), read once with the time
+  const [day, time] = localDayTime(at, timeZone); // the day sorts, groups and the "At a set time" section use (R-395), read once with the time
   const zone = row[g.zone];
   if (!isKnownZone(zone) || zone === timeZone) return { day, time, elsewhere: null };
   const [thereDay, thereTime] = localDayTime(at, zone);

@@ -2,7 +2,7 @@
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { DEFAULT_WORKDAYS, type OutlineItem } from '@cinnabar/core';
 import TaskList from '../components/TaskList.vue';
-import type { ListRow, RowData } from '../logic/rows';
+import { buildRows, type ListRow, type RowData } from '../logic/rows';
 import ThemePair from './ThemePair.vue';
 import { chips, phoneChips } from './sample';
 
@@ -86,6 +86,21 @@ const grouped: ListRow[] = [
   },
 ];
 const phoneData = dataWith(phoneChips);
+/** [VIEW-20] Times first, as Today draws it: the "At a set time" section, each row's "↳" after its checkbox, then the rest under its heading. */
+const timesFirst = buildRows(
+  [
+    item('invoice', 0, { timed: true, breadcrumbIds: ['fin'] }),
+    item('sql', 0, { timed: true, breadcrumbIds: ['app', 'spike'] }),
+    item('app', 0, { matched: false, dimmed: true }),
+    item('spike', 1),
+  ],
+  {
+    groupBy: { by: 'root' },
+    collapsed: new Set(),
+    titleOf: (id) => data.get(id)?.title ?? id,
+    today: FIXTURE_TODAY,
+  },
+);
 </script>
 
 <template>
@@ -196,6 +211,22 @@ const phoneData = dataWith(phoneChips);
             :data="data"
             :selection="['sql']"
             active-id="sql@p1"
+            :editing-id="null"
+            :lingering="new Map()"
+          />
+        </div>
+      </ThemePair>
+    </Variant>
+    <Variant title="times first: “At a set time”, then “Any time”">
+      <ThemePair width="720px" height="300px">
+        <div style="display: flex; flex-direction: column; height: 100%">
+          <TaskList
+            :quick="quick"
+            label="Today"
+            :rows="timesFirst"
+            :data="data"
+            :selection="[]"
+            :active-id="null"
             :editing-id="null"
             :lingering="new Map()"
           />

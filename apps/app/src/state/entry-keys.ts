@@ -13,7 +13,7 @@ function taskAbove(
   for (let j = above ? -1 : rows.findIndex((r) => r.key === at.anchorKey); j >= 0; j--) {
     const r = rows[j];
     if (r?.kind !== 'task') break; // a date heading: nothing above in this group
-    // [VIEW-20] a row of the "At a time" section is drawn by its time: only the task the new one follows takes it (its next sibling)
+    // [VIEW-20] a row of the "At a set time" section is drawn by its time: only the task the new one follows takes it (its next sibling)
     if (r.timed && !(typeof entry.place === 'object' && entry.place.after === r.id)) break;
     if (r.depth < at.depth) break;
     if (r.depth === at.depth) return r.id;

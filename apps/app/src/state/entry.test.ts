@@ -424,7 +424,7 @@ describe('[UI-25] ADR 187 point 4: the task the phone’s sheet made, shown once
   });
 });
 
-describe('the entry row and the "At a time" section ([VIEW-20], ADR 203; review E1 of 9b0fdb4)', () => {
+describe('the entry row and the "At a set time" section ([VIEW-20], ADR 203; review E1 of 9b0fdb4)', () => {
   /** Today (times first, earliest first), with these tasks made, each at a time today unless given none; the rows drawn. */
   async function today(tasks: readonly { title: string; time?: string; parent?: string }[]) {
     const t = await createTestStore();
@@ -533,7 +533,7 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
     return { ...t, p, id, priorityOf };
   }
 
-  it('[CMD-29] [VIEW-18] [VIEW-20] B-168: N on a task drawn only in the "At a time" section makes a task in that task’s group', async () => {
+  it('[CMD-29] [VIEW-18] [VIEW-20] B-168: N on a task drawn only in the "At a set time" section makes a task in that task’s group', async () => {
     const t = await byPriority([
       { title: 'Standup', priority: 'P2', time: '09:30' },
       { title: 'Plan', priority: 'P1' },

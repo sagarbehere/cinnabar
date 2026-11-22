@@ -68,7 +68,7 @@ export async function queryOutlineMarked(
   (OutlineRow & { matched: boolean; group_value?: string | null; sort_values: SortValue[]; owned: boolean[] })[]
 > {
   const { grouping, sortFields = [], kept = [], owned = [] } = o;
-  // [VIEW-20] D116: whether each of `owned` is the task's own (not inherited), for the "At a time" section.
+  // [VIEW-20] D116: whether each of `owned` is the task's own (not inherited), for the "At a set time" section.
   const ownedColumns = owned.map((f, i) => `, (${quoteIdent(fromColumn(f))} = id) AS o${i}`).join('');
   const compiled = compileFilter(filter, schema.compile);
   // [DATA-48] [UI-101] A date with a fixed time is grouped and sorted by its local day, a built-in date by its time too.

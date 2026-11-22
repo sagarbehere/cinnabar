@@ -5,6 +5,7 @@ import {
   chipsInGroup,
   domIdOfKey,
   groupOfKey,
+  headingAbove,
   inTaskList,
   shownAncestors,
   taskOfKey,
@@ -52,7 +53,7 @@ describe('list rows', () => {
     });
   });
 
-  it('[VIEW-20] the “At a time” section comes first under its heading, flat with its parent’s hint, keyed apart; the rest as before', () => {
+  it('[VIEW-20] the “At a set time” section comes first under its heading, flat with its parent’s hint, keyed apart; the rest as before', () => {
     const timed: OutlineItem[] = [
       { ...task('call', 0), breadcrumbIds: ['home'], timed: true },
       { ...task('loose', 0), timed: true },
@@ -61,7 +62,16 @@ describe('list rows', () => {
       [...timed, task('app', 0, false), task('spike', 1), task('home', 0, false), task('call', 1)],
       { ...base, groupBy: { by: 'root' } },
     );
-    expect(show(rows)).toEqual(['# At a time', 'call', 'loose', 'app ▾', '  spike', 'home ▾', '  call']);
+    expect(show(rows)).toEqual([
+      '# At a set time',
+      'call',
+      'loose',
+      '# Any time',
+      'app ▾',
+      '  spike',
+      'home ▾',
+      '  call',
+    ]);
     expect(rows[1]).toMatchObject({ kind: 'task', key: '~call', parentTitle: 'Home', timed: true });
     expect(rows.filter((r) => r.kind === 'task' && r.id === 'call').map((r) => r.key)).toEqual(['~call', 'call']);
     expect(domIdOfKey('~call')).toBe('task-call-at-a-time');
@@ -77,7 +87,34 @@ describe('list rows', () => {
       task('call', 1),
     ];
     const rows = buildRows(items, { ...base, groupBy: { by: 'root' }, collapsed: new Set(['home']) });
-    expect(show(rows)).toEqual(['# At a time', 'call', 'home ▸']);
+    expect(show(rows)).toEqual(['# At a set time', 'call', '# Any time', 'home ▸']);
+  });
+
+  it('[VIEW-20] the rest below the section has a heading of its own, “Any time”, keyed apart; none without the section or with no rest', () => {
+    const timed: OutlineItem = { ...task('call', 0), timed: true };
+    const rest = [task('loose', 0), task('app', 0)];
+    const rows = buildRows([timed, ...rest], { ...base, groupBy: { by: 'root' } });
+    expect(show(rows)).toEqual(['# At a set time', 'call', '# Any time', 'loose', 'app']);
+    expect(rows[2]).toEqual({ kind: 'section', key: '~rest', title: 'Any time' }); // no group heading's `h:<value>`, no row's key
+    expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
+    expect(show(buildRows([timed], { ...base, groupBy: null }))).toEqual(['# At a set time', 'call']); // nothing below: no heading for it
+    expect(show(buildRows(rest, { ...base, groupBy: null }))).toEqual(['loose', 'app']); // no section: neither heading
+  });
+
+  it('[VIEW-20] grouped by a date, the rest’s heading sits above the groups’ headings, which head their rows as before', () => {
+    const at = (item: OutlineItem, groupValue: string | null): OutlineItem => ({ ...item, groupValue });
+    const rows = buildRows([{ ...task('call', 0), timed: true }, at(task('loose', 0), FIXTURE_TODAY)], {
+      ...base,
+      groupBy: { by: 'field', field: asPropKey('do_date') },
+    });
+    expect(rows.map((r) => `${r.kind} ${r.key}`)).toEqual([
+      'section ~heading',
+      'task ~call',
+      'section ~rest',
+      `group h:${FIXTURE_TODAY}`,
+      `task loose@${FIXTURE_TODAY}`,
+    ]);
+    expect(headingAbove(rows, 4)?.row.group).toBe(FIXTURE_TODAY); // the group's heading is nearer than the rest's
   });
 
   it('hides collapsed subtrees', () => {
@@ -199,7 +236,7 @@ describe('list rows', () => {
       undefined,
       undefined,
       'times',
-    ]); // the "At a time" section is no group (review F1 of fe2f84b); R-503: an option id `times` is a group like any
+    ]); // the "At a set time" section is no group (review F1 of fe2f84b); R-503: an option id `times` is a group like any
     expect([domIdOfKey('~call'), domIdOfKey('call@o-p1'), domIdOfKey('call@times')]).toEqual([
       'task-call-at-a-time',
       'task-call-in-o-p1',

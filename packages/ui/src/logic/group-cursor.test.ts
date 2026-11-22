@@ -50,11 +50,18 @@ describe('moving by groups (ADR 212’s amendment (b))', () => {
     ).toEqual(['# P1 · 2 (folded)', '# P2 · 1', 'c']);
   });
 
-  it('[UI-30] point 6: a group’s heading is a heading at level 2; the “At a time” section’s is presentation', () => {
+  it('[UI-30] point 6: a group’s heading is a heading at level 2; the “At a set time” section’s, and the rest’s below it, are presentation', () => {
     const drawn = buildRows([{ ...at('dentist', 'p1'), timed: true }, at('a', 'p1')], base); // as the list builds them (R-503)
     const role = (kind: 'group' | 'section') => drawn.flatMap((r) => (r.kind === kind ? [headingRole(r)] : []));
     expect(role('group')).toEqual([{ role: 'heading', 'aria-level': 2 }]);
-    expect(role('section')).toEqual([{ role: 'presentation' }]);
+    expect(role('section')).toEqual([{ role: 'presentation' }, { role: 'presentation' }]);
+  });
+
+  it('[CMD-55] [VIEW-20] the rest’s heading below the section is no group: next group from the section goes to the first group’s first task', () => {
+    const drawn = buildRows([{ ...at('dentist', 'p1'), timed: true }, at('a', 'p1'), at('c', 'p2')], base);
+    expect(key(firstOfGroup(drawn, '~dentist', 1))).toBe('a@p1');
+    expect(key(firstOfGroup(drawn, 'a@p1', 1))).toBe('c@p2');
+    expect(firstOfGroup(drawn, 'a@p1', -1)).toBeUndefined(); // no group above P1's
   });
 
   it('[CMD-55] the task beside a folded group: the first drawn below it, else the last above', () => {

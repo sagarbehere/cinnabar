@@ -166,7 +166,7 @@ describe('hierarchy display', () => {
     expect(ungrouped.items.some((i) => i.shownInGroup !== undefined)).toBe(false);
   });
 
-  it('[UI-10] point 9 grouped by a choice property, with the "At a time" section first: P1 and P2 count apart, a matching parent with none in its group says 0 (review F2 of 68f696f)', async () => {
+  it('[UI-10] point 9 grouped by a choice property, with the "At a set time" section first: P1 and P2 count apart, a matching parent with none in its group says 0 (review F2 of 68f696f)', async () => {
     const t = createTestCore();
     await addMockProperties(t);
     const s = await t.schema();
@@ -175,7 +175,7 @@ describe('hierarchy display', () => {
     await t.task({ title: 'Urgent bit', parentId: project, props: { priority: p('P1') } });
     await t.task({ title: 'Soon bit', parentId: project, props: { priority: p('P2') } });
     await t.task({ title: 'Other soon bit', parentId: project, props: { priority: p('P2') } });
-    await t.task({ title: 'Call at ten', do_date: FIXTURE_TODAY, do_time: '10:00' }); // the "At a time" section
+    await t.task({ title: 'Call at ten', do_date: FIXTURE_TODAY, do_time: '10:00' }); // the "At a set time" section
     const grouping = listGroupingOf({ group_by: { by: 'field', field: 'priority' } }, s.filter)!;
     const open = parseFilter('open', s.filter);
     if (!open.ok) throw new Error(open.error.message);
@@ -220,7 +220,7 @@ describe('hierarchy display', () => {
       ).toBe(true); // still drawn while it leaves
       expect([d.count, d.groupCounts], mode).toEqual([3, { [p('P1')]: 2, [p('P3')]: 1 }]);
     }
-    await t.task({ title: 'Call at ten', do_date: FIXTURE_TODAY, do_time: '10:00', props: { priority: p('P1') } }); // drawn in the "At a time" section, which counts in no group
+    await t.task({ title: 'Call at ten', do_date: FIXTURE_TODAY, do_time: '10:00', props: { priority: p('P1') } }); // drawn in the "At a set time" section, which counts in no group
     const d = await displayOutline(t.ctx, s, open.filter, 'context', {
       grouping,
       lingering: new Set([leaving]),

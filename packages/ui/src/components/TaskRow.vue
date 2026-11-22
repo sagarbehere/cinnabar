@@ -150,7 +150,6 @@ usePressOutside(
     <span class="gutter cell">
       <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" :row="id" />
     </span>
-    <span v-if="parentTitle" class="sub-hint cell" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
     <span class="box cell"
       ><Checkbox
         :status="status"
@@ -160,6 +159,8 @@ usePressOutside(
         :inert="selecting"
         :held="held"
     /></span>
+    <!-- [FILT-15] After the checkbox, so the checkboxes line up down the list. -->
+    <span v-if="parentTitle" class="sub-hint cell" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
     <!-- [UI-56] The title and what follows it; in a narrow list the chips wrap under the title. -->
     <span class="body">
       <!-- Clicks inside the editor edit text; they don't select, open or drag the row. -->

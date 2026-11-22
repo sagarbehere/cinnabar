@@ -170,7 +170,7 @@ export async function moveTasks(
 
 /**
  * [TREE-06] [CMD-08] Drops the tasks before, after or inside the target, as one block in tree order;
- * where the view's sort isn't manual, or a task of the "At a time" section is dropped, only inside (ADR 081, [VIEW-20]).
+ * where the view's sort isn't manual, or a task of the "At a set time" section is dropped, only inside (ADR 081, [VIEW-20]).
  * [VIEW-18] ADR 212 decision 4: `into`, a group of a view grouped by a choice property: the dropped tasks whose value isn't
  * the group's take it, in the same step (`intoGroup`). Returns the tasks whose value it set.
  */
@@ -187,7 +187,7 @@ export async function dropTasks(
   },
 ): Promise<string[]> {
   if (input.ids.includes(input.target)) throw new CoreError('A task can’t be dropped onto itself.');
-  // [TREE-06] [VIEW-20] A task drawn in the "At a time" section is placed by its time: dropped, only its parent changes. Where it lands
+  // [TREE-06] [VIEW-20] A task drawn in the "At a set time" section is placed by its time: dropped, only its parent changes. Where it lands
   // beside one is the drop line's (ui's `listDropAt`), which places nothing between section rows; the target may be a section
   // task's own row in the tree, where a sibling may land (review D1 of a5218e7: one rule, not two).
   const timedIds = input.drawn ? drawnTimedAll(input.drawn) : new Set<string>(); // one pass (review N2 of e5399a9)

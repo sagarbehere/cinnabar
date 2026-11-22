@@ -79,8 +79,9 @@ describe('drag to re-nest', () => {
   });
 });
 
-describe('a drop and the "At a time" section ([VIEW-20], ADR 203)', () => {
-  // the section, then the tree: "standup" drawn again under "evolu" (as context of a match below it)
+describe('a drop and the "At a set time" section ([VIEW-20], ADR 203)', () => {
+  // the section's heading, its two rows, the rest's heading, then the tree: "standup" drawn again under "evolu" (as
+  // context of a match below it)
   const withSection = buildRows(
     [
       item('dentist', 0, { timed: true }),
@@ -103,34 +104,47 @@ describe('a drop and the "At a time" section ([VIEW-20], ADR 203)', () => {
     });
 
   it('[TREE-06] [VIEW-20] a section task dragged, or a drop on a section row or on either side of one, only changes the parent, saying why', () => {
-    expect(drop(4, 3, 0, ['dentist'])).toMatchObject({
+    expect(drop(5, 4, 0, ['dentist'])).toMatchObject({
       targetId: 'evolu',
       placement: 'inside',
       parentId: 'evolu',
       siblings: 'by time',
     }); // dragged from the section
     expect(drop(2, 2, 0, ['call'])).toMatchObject({ targetId: 'standup', placement: 'inside', siblings: 'by time' }); // between two section rows
-    expect(drop(3, 3, 0, ['call'])).toMatchObject({ targetId: 'evolu', placement: 'inside', siblings: 'by time' }); // just below the section
+    expect(drop(3, 2, 0, ['call'])).toMatchObject({ targetId: 'standup', placement: 'inside', siblings: 'by time' }); // just below the section
+    expect(drop(3, 3, 0, ['call'])).toBeNull(); // on the rest's heading, above its middle: beside the section, no task under the pointer
+  });
+
+  it('[TREE-06] [VIEW-20] below the rest’s heading, a drop is among the rest’s rows, never into the section', () => {
+    expect(withSection[3]).toMatchObject({ kind: 'section', title: 'Any time' });
+    expect(drop(4, 4, 0, ['call'])).toMatchObject({
+      targetId: 'evolu',
+      placement: 'before',
+      parentId: null,
+      siblings: true,
+    }); // the gap under the heading: above the rest's first row, at the top level
+    expect(drop(4, 3, 0, ['call'])).toMatchObject({ targetId: 'evolu', placement: 'before', siblings: true }); // the heading's lower half
+    expect(drop(4, 4, 0, ['call'])).not.toHaveProperty('group');
   });
 
   it('[TREE-06] review D1, D6 of a5218e7: below the section, siblings as before, beside a section task’s own tree row too, and a parent dragged with one in its subtree', () => {
-    expect(drop(6, 6, 0, ['sql'])).toMatchObject({
+    expect(drop(7, 7, 0, ['sql'])).toMatchObject({
       targetId: 'call',
       placement: 'before',
       parentId: null,
       siblings: true,
     });
-    expect(drop(4, 4, 1, ['call'])).toMatchObject({
+    expect(drop(5, 5, 1, ['call'])).toMatchObject({
       targetId: 'standup',
       placement: 'before',
       parentId: 'evolu',
       siblings: true,
     }); // before its tree row
-    expect(drop(6, 6, 0, ['evolu'])).toMatchObject({ targetId: 'call', placement: 'before', siblings: true }); // "standup" is in its subtree, not picked up
+    expect(drop(7, 7, 0, ['evolu'])).toMatchObject({ targetId: 'call', placement: 'before', siblings: true }); // "standup" is in its subtree, not picked up
     expect(
       listDropAt(withSection, {
-        gap: 3,
-        hovered: 3,
+        gap: 4,
+        hovered: 4,
         depth: 0,
         byHand: false,
         dragged: new Set(['call']),
@@ -270,7 +284,7 @@ describe('a drop in a grouped list (ADR 212)', () => {
     expect(aimed(3, 3, false)).toMatchObject({ group: 'o-p1' }); // a date heading: unchanged (ADR 212: date groups take no value)
   });
 
-  it('[TREE-06] an ungrouped list, or under the “At a time” section, carries no group', () => {
+  it('[TREE-06] an ungrouped list, or under the “At a set time” section, carries no group', () => {
     expect(at(6, 3)).not.toHaveProperty('group');
     expect(groupAbove(buildRows([item('x', 0, { timed: true })], byPriority), 2)).toBeUndefined();
   });

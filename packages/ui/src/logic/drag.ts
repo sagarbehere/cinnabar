@@ -80,12 +80,12 @@ function parentOf(list: Slot[], at: number): string | null {
   return null;
 }
 
-/** [VIEW-20] A row of the "At a time" section: drawn by its time, not its place. */
+/** [VIEW-20] A row of the "At a set time" section: drawn by its time, not its place. */
 const timedRow = (r: ListRow | undefined): boolean => r?.kind === 'task' && r.timed === true;
 
 /**
  * [TREE-06] [VIEW-20] Whether a drop here may land between siblings: the view orders them by hand ('sorted' when not), and no
- * task of the "At a time" section is dragged (`ids`, the tasks picked up), nor drawn under the pointer or on either side of the
+ * task of the "At a set time" section is dragged (`ids`, the tasks picked up), nor drawn under the pointer or on either side of the
  * gap ('by time': only the parent changes). The one rule: core's write follows the placement this gives (`dropTasks`).
  */
 function siblingsHere(
@@ -169,7 +169,7 @@ function emptyGroupDrop(
 
 /**
  * [TREE-06] ADR 212 point 13: the group of the task row at `index`, with its heading's title, when the dragged tasks (`ids`)
- * aren't drawn in that group; none for a row of their own group, the "At a time" section's, or no group.
+ * aren't drawn in that group; none for a row of their own group, the "At a set time" section's, or no group.
  */
 function otherGroupAt(
   rows: readonly ListRow[],
@@ -186,7 +186,7 @@ function otherGroupAt(
   return above && { group: above.row.group, title: above.row.title, index: above.index };
 }
 
-/** [VIEW-18] The group heading drawn at `index` (a date's or a choice property's, not the "At a time" section's), if one is. */
+/** [VIEW-18] The group heading drawn at `index` (a date's or a choice property's, not the "At a set time" section's), if one is. */
 function groupHeadingAt(
   rows: readonly ListRow[],
   index: number,

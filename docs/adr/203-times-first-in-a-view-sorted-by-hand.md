@@ -18,6 +18,13 @@ Today is sorted by hand and grouped by top-level task, so [UI-101]'s "timed befo
 6. **Nothing new is stored but the switch.** The section is worked out each time the list is laid out (core's `displayOutline`), from the same values a date sort reads (`sortReader`), so devices can't disagree about it and it writes nothing.
 7. **The time on its row** shows as the chips the view shows do: a due time on the due chip; a do time only if the view shows Do date's chip (ADR 201). No chip setting is overridden.
 
+## Amendment (2026-11-22): the headings' words, and a heading for the rest
+
+**Accepted (by owner, 2026-11-22, in conversation)**: the owner saw three tasks with only a date sitting under "At a time" in Today, and decided:
+1. The section's heading reads **"At a set time"**.
+2. The rest of the view below it gets a heading of its own, **"Any time"**, so untimed tasks no longer read as part of the section; in Today the view's title supplies "today" (a first thought, "Any time today" when every task there is dated by today, was dropped the same day for the plain words). It is drawn only while the section is and the rest has rows, worked out as the list is laid out (nothing written), as the section is; its words live with the section's (`packages/ui/src/logic/rows.ts`).
+3. The "↳" of a row with a parent ([FILT-15]) sits between its checkbox and its title, so the checkboxes line up down the list.
+
 ## Consequences
 
 - A task in the section shows there even under a collapsed parent (D117): collapse folds the tree, not the times.

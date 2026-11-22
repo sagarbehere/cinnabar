@@ -147,7 +147,7 @@ function markLeft(
 ) {
   const { kind, statuses, destinations, stop } = o;
   const groupOf = new Map(state.outline.map((i) => [i.id, i.groupValue] as const)); // where it's drawn now
-  const timeOf = new Map(state.outline.flatMap((i) => (i.time !== undefined ? [[i.id, i.time] as const] : []))); // [VIEW-20] in the "At a time" section
+  const timeOf = new Map(state.outline.flatMap((i) => (i.time !== undefined ? [[i.id, i.time] as const] : []))); // [VIEW-20] in the "At a set time" section
   for (const id of left) {
     stop(id); // [CMD-33] a countdown that was running gives way
     const group = groupOf.get(id);

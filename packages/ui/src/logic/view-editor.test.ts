@@ -221,10 +221,17 @@ describe('[UI-21] the live preview', () => {
     expect(previewRows(many).filter((r) => r.kind === 'group')).toHaveLength(8); // past 12 tasks: every group still shown
   });
 
-  it('[UI-21] [VIEW-20] ungrouped, the "At a time" section’s heading above its tasks, the first 12 in all', () => {
+  it('[UI-21] [VIEW-20] ungrouped, the "At a set time" section’s heading above its tasks, the first 12 in all', () => {
     const section = { kind: 'section', key: '~heading' };
     const rows = [section, t(0), t(1), ...Array.from({ length: 12 }, (_, i) => t(i + 2))];
     expect(previewRows(rows).map((r) => r.key)).toEqual(['~heading', ...Array.from({ length: 12 }, (_, i) => `t${i}`)]);
+  });
+
+  it('[UI-21] [VIEW-20] the rest’s heading below the section shows above the rest’s first task, among the first 12', () => {
+    const rows = [{ kind: 'section', key: '~heading' }, t(0), { kind: 'section', key: '~rest' }, t(1), t(2)];
+    expect(previewRows(rows).map((r) => r.key)).toEqual(['~heading', 't0', '~rest', 't1', 't2']);
+    const full = [{ kind: 'section', key: '~heading' }, ...Array.from({ length: 12 }, (_, i) => t(i))];
+    expect(previewRows([...full, { kind: 'section', key: '~rest' }, t(12)]).map((r) => r.key)).not.toContain('~rest'); // past 12: not drawn
   });
 });
 

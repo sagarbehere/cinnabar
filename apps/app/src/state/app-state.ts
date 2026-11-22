@@ -139,7 +139,7 @@ interface LingerTimes {
   startedAt: number | null;
   /** [UI-17] The date group it was drawn in when it started to leave, so it stays in place. */
   group?: string | null;
-  /** [VIEW-20] The time it was drawn at in the "At a time" section when it started to leave, so it stays there. */
+  /** [VIEW-20] The time it was drawn at in the "At a set time" section when it started to leave, so it stays there. */
   time?: string;
   /** [CMD-33] Its status when it started to leave. */
   status: Status;

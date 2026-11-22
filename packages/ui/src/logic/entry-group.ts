@@ -1,5 +1,5 @@
 // [CMD-29] [VIEW-18] ADR 212: the entry row's group, read from the rows as drawn (`buildRows`): where a new task's row goes in
-// a grouped list, the group it opens in, after a reopen, beside an "At a time" row, and the one its task takes (R-506: ui
+// a grouped list, the group it opens in, after a reopen, beside an "At a set time" row, and the one its task takes (R-506: ui
 // logic's, beside the drop line's `groupAbove`; the app's entry state only keeps and wires it).
 import type { EntryPlace } from '@cinnabar/core';
 import { groupAbove, groupOfKey, type ListRow } from './rows';
@@ -51,7 +51,7 @@ export function reopenedGroup(
 }
 
 /**
- * [VIEW-18] ADR 212: the group task `id` is drawn in: its selected copy's (`keyFor`), or, drawn in the "At a time" section
+ * [VIEW-18] ADR 212: the group task `id` is drawn in: its selected copy's (`keyFor`), or, drawn in the "At a set time" section
  * (no group, review F1 of fe2f84b), its copy in the tree's; with none drawn there (D117), the group its value puts it in
  * (core's `taskGroup`, B-168; '' for none, as a key's).
  */

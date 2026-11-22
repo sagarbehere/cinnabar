@@ -70,7 +70,7 @@ function randomProps(random: Random): Record<string, unknown> {
 
 /**
  * [UI-100] The times a timed due date takes: half at the minute the tick's measurement turns red (`LARGE_DUE_MINUTE`), the
- * earliest, so Today's "At a time" section ([VIEW-20], earliest first) draws them first, in view.
+ * earliest, so Today's "At a set time" section ([VIEW-20], earliest first) draws them first, in view.
  */
 const DUE_TIMES = ['09:30', '09:30', '09:30', '18:30', '12:15', '17:45'];
 /** [UI-100] The instant (the seed's zone, UTC) of the large dataset's most common due time today: at the minute after it, its chips turn red. */

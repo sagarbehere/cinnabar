@@ -16,7 +16,7 @@ export type ListRow =
       count: number;
       folded: boolean;
     }
-  /** [VIEW-20] The "At a time" section's heading: no group. */
+  /** [VIEW-20] The "At a set time" section's heading, or the rest's below it ("Any time"): no group. */
   | { kind: 'section'; key: string; title: string }
   | {
       kind: 'task';
@@ -28,11 +28,11 @@ export type ListRow =
       expanded: boolean;
       /** [FILT-15] Flat mode: the parent's title, for the "↳" hint. */
       parentTitle?: string;
-      /** [VIEW-20] In the "At a time" section: its time decides its place (core's `DrawnRow`). */
+      /** [VIEW-20] In the "At a set time" section: its time decides its place (core's `DrawnRow`). */
       timed?: true;
     };
 
-/** A heading row of either kind: a group's or the "At a time" section's. */
+/** A heading row of either kind: a group's, or the "At a set time" section's or the rest's below it. */
 export type HeadingRow = Extract<ListRow, { kind: 'group' | 'section' }>;
 /** Whether a drawn row is a heading of either kind (an entry row or a task's isn't). */
 export const isHeading = (r: { kind: string } | undefined): r is HeadingRow =>
@@ -119,7 +119,7 @@ export const tasksInView = (rows: readonly (ListRow | EntryRow | undefined)[]): 
 export const taskShown = (rows: readonly (ListRow | EntryRow | undefined)[], id: string): boolean =>
   rows.some((r) => r?.kind === 'task' && r.id === id);
 /**
- * [VIEW-20] R-503: a row of the "At a time" section is keyed `~<task id>`, a form no group's key has (`<id>@<group>`, whatever
+ * [VIEW-20] R-503: a row of the "At a set time" section is keyed `~<task id>`, a form no group's key has (`<id>@<group>`, whatever
  * text an imported option id holds), and no id core makes starts with `~` (base64url).
  */
 const SECTION_KEY_MARK = '~';
@@ -128,7 +128,7 @@ const inSection = (key: string) => key.startsWith(SECTION_KEY_MARK);
 /** The task a row key stands for. */
 export const taskOfKey = (key: string): string =>
   inSection(key) ? key.slice(SECTION_KEY_MARK.length) : (key.split('@')[0] as string);
-/** [VIEW-18] The group a row key's row is drawn in (`<task id>@<group>`); none in an ungrouped list, or for a row of the "At a time" section, which is no group. */
+/** [VIEW-18] The group a row key's row is drawn in (`<task id>@<group>`); none in an ungrouped list, or for a row of the "At a set time" section, which is no group. */
 export const groupOfKey = (key: string): string | undefined =>
   !inSection(key) && key.includes('@') ? key.slice(key.indexOf('@') + 1) : undefined;
 /** The DOM id of a row, for aria-activedescendant: a task's drawn in a group, or in the section, is another element than its tree row. */
@@ -147,13 +147,19 @@ export function buildRows(items: readonly OutlineItem[], o: RowOptions): ListRow
   const section = items.filter((i) => i.timed);
   const rest = section.length ? items.filter((i) => !i.timed) : items;
   const below = o.groupBy?.by === 'field' ? groupedRows(rest, o) : treeRows(rest, o, o.groupBy?.by === 'root');
-  return section.length ? [...timeSectionRows(section, o), ...below] : below;
+  if (!section.length) return below;
+  return [...timeSectionRows(section, o), ...(below.length ? [REST_HEADING, ...below] : [])];
 }
 
-/** [VIEW-20] The heading the "At a time" section is drawn under. */
-const TIME_SECTION_TITLE = 'At a time';
+/** [VIEW-20] The heading the "At a set time" section is drawn under. */
+const TIME_SECTION_TITLE = 'At a set time';
 
-/** [VIEW-20] The "At a time" section: its heading, then each task flat with its parent's "↳" hint, keyed apart from its other rows. */
+/** [VIEW-20] The heading of the rest of the view below the section, so it doesn't read as part of it. */
+const REST_TITLE = 'Any time';
+/** `~rest`: apart from the section's heading and from every row. */
+const REST_HEADING: ListRow = { kind: 'section', key: sectionKey('rest'), title: REST_TITLE };
+
+/** [VIEW-20] The "At a set time" section: its heading, then each task flat with its parent's "↳" hint, keyed apart from its other rows. */
 function timeSectionRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
   return [
     { kind: 'section', key: sectionKey('heading'), title: TIME_SECTION_TITLE }, // `~heading`: no group heading's `h:<value>`
@@ -207,8 +213,8 @@ function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean,
 
 /**
  * [UI-30] ADR 212's amendment (b) point 6: a group's heading (a date's or a choice property's) is a heading one level
- * under the view's title (its `h1`), so a screen reader's list of headings jumps between groups; the "At a time" section's is
- * presentation, as before.
+ * under the view's title (its `h1`), so a screen reader's list of headings jumps between groups; the "At a set time" section's,
+ * and the rest's below it, are presentation, as before.
  */
 export const headingRole = (r: HeadingRow): { role: 'heading'; 'aria-level': 2 } | { role: 'presentation' } =>
   r.kind === 'group' ? { role: 'heading', 'aria-level': 2 } : { role: 'presentation' };
@@ -249,8 +255,8 @@ function groupedRows(items: readonly OutlineItem[], o: RowOptions): ListRow[] {
 }
 
 /**
- * The nearest group heading drawn above `rows[index]`, with its index: none outside a group, or under the "At a time"
- * section's heading, which ends the search.
+ * The nearest group heading drawn above `rows[index]`, with its index: none outside a group, or under the "At a set time"
+ * section's heading or the rest's, which end the search.
  */
 export function headingAbove(
   rows: readonly ListRow[],

@@ -59,7 +59,7 @@ export function previewRows<R extends { kind: string }>(rows: readonly R[]): R[]
   for (const r of rows) {
     if (!grouped && tasks === PREVIEW_ROWS) break;
     if (r.kind !== 'task') {
-      // a heading: a group's or the "At a time" section's
+      // a heading: a group's, the "At a set time" section's or the rest's below it
       heading = r;
       if (grouped) tasks = 0;
       continue;

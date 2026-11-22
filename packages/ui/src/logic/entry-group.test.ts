@@ -6,7 +6,7 @@ import { entryAnchorIn, entryGroupAt, entryGroupOf, reopenedGroup, taskGroupIn }
 import { buildRows, type RowOptions } from './rows';
 
 // R-506: the entry row's group, read from rows built as the list builds them. P1: a (its subtask a1); P3: c; "No value": d;
-// "Call" in the "At a time" section, drawn also in P3 (as context) and its value P1; "Solo" only in the section, its value P2.
+// "Call" in the "At a set time" section, drawn also in P3 (as context) and its value P1; "Solo" only in the section, its value P2.
 const options = ['p1', 'p2', 'p3'];
 const order = (a: string, b: string) => (a === '' ? 9 : options.indexOf(a)) - (b === '' ? 9 : options.indexOf(b));
 const base: RowOptions = {

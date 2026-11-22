@@ -71,5 +71,14 @@ test.describe('hierarchy in date-grouped views', () => {
     await expect(invoice.locator('.sub-hint')).toHaveAttribute('title', 'Subtask of Finances');
     await expect(invoice).toHaveAttribute('aria-description', 'Subtask of Finances');
     await expect(invoice).not.toContainText('Finances'); // no breadcrumb text
+    // between the checkbox and the title, so its checkbox lines up with a row's that has none
+    const box = async (r: typeof invoice, part: string) => (await r.locator(part).first().boundingBox())!;
+    const [check, hint, title] = [
+      await box(invoice, '.box'),
+      await box(invoice, '.sub-hint'),
+      await box(invoice, '.title'),
+    ];
+    expect(hint.x).toBeGreaterThanOrEqual(check.x + check.width);
+    expect(title.x).toBeGreaterThanOrEqual(hint.x + hint.width);
   });
 });

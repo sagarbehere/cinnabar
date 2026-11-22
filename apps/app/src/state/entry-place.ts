@@ -98,7 +98,7 @@ export function entryPlace(d: EntryDeps, group: () => string | undefined) {
   const parentOf = (id: string) => state.rows.get(id)?.parent_id ?? null;
 
   /**
-   * [CMD-22] Right after a task: at the end of its subtree, at its depth. [VIEW-20] After a task of the "At a time" section, drawn by
+   * [CMD-22] Right after a task: at the end of its subtree, at its depth. [VIEW-20] After a task of the "At a set time" section, drawn by
    * its time: after its own row in the tree when that is drawn, where the new task goes; else right below its section row, which
    * draws no subtree (review D3 of a5218e7).
    */

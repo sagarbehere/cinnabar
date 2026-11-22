@@ -3,14 +3,14 @@
 // app's rows (`ListRow`) are these as they are.
 
 /**
- * A row of the list as drawn: a heading, which starts a group, or a task at its depth; `timed`, in the "At a time" section
+ * A row of the list as drawn: a heading, which starts a group, or a task at its depth; `timed`, in the "At a set time" section
  * ([VIEW-20]), where its time decides its place: such a row bounds the moves as a heading does, and moves by none of them.
  */
 export type DrawnRow =
   | { readonly kind: 'group' | 'section' }
   | { readonly kind: 'task'; readonly id: string; readonly depth: number; readonly timed?: boolean | undefined };
 
-/** [VIEW-20] The tasks drawn first in the "At a time" section, in one pass: their time decides their place, so they move by their parent only. */
+/** [VIEW-20] The tasks drawn first in the "At a set time" section, in one pass: their time decides their place, so they move by their parent only. */
 export function drawnTimedAll(drawn: readonly DrawnRow[]): Set<string> {
   const seen = new Set<string>();
   const timed = new Set<string>();

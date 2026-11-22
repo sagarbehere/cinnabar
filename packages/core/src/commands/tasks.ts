@@ -82,7 +82,7 @@ export function addStructureCommands(add: Add): void {
   ] as const) {
     add(
       viewCommand({
-        // [CMD-09] A view sorted by hand, one task not in its "At a time" section ([VIEW-20]): offered only then; the operation refuses another sort itself.
+        // [CMD-09] A view sorted by hand, one task not in its "At a set time" section ([VIEW-20]): offered only then; the operation refuses another sort itself.
         id,
         title,
         keys: [{ keys }],

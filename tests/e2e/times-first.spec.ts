@@ -9,7 +9,7 @@ import { queueIdle } from './support/queue';
 const sectionTitles = (page: Parameters<typeof row>[0]) =>
   page.locator('[role=tree] [id$="-at-a-time"] .title').allTextContents();
 
-test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a time”, earliest first; a task completed there lingers in place; Latest first in the editor', async ({
+test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a set time”, earliest first, the rest under “Any time”; a task completed there lingers in place; Latest first in the editor', async ({
   page,
 }) => {
   await openApp(page, { linger: WATCHED_LINGER }); // R-311: a check made inside a linger runs on the watched one
@@ -22,7 +22,7 @@ test('[VIEW-20] [CMD-33] Today: tasks at a time today come first under “At a t
     await queueIdle(page);
   }
   await page.keyboard.press('Escape');
-  await expect(page.locator('[role=tree] .heading').first()).toHaveText('At a time');
+  await expect(page.locator('[role=tree] .heading')).toHaveText(['At a set time', 'Any time']);
   await expect.poll(() => sectionTitles(page)).toEqual(['Standup', 'Lunch', 'See the dentist']);
 
   // [CMD-33] [UI-17] review N3 of e5399a9: a task completed in the section stays there, in place, while it lingers

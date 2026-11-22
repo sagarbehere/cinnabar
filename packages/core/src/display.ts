@@ -24,12 +24,12 @@ export interface OutlineItem {
   breadcrumbIds?: string[];
   /** With LayoutOptions.grouping: the group the row is shown in (in context mode, an ancestor's group is its subtask's). */
   groupValue?: string | null;
-  /** [VIEW-20] Shown in the "At a time" section (ADR 203), flat, with `breadcrumbIds`: its time decides its place. */
+  /** [VIEW-20] Shown in the "At a set time" section (ADR 203), flat, with `breadcrumbIds`: its time decides its place. */
   timed?: true;
   /** [VIEW-20] The time it is shown at there (`HH:MM`), which a task leaving keeps ([UI-17], [CMD-33]: `LayoutOptions.lingeringTimes`). */
   time?: string;
   /**
-   * [VIEW-18] B-168: shown in the "At a time" section of a grouped view, the group its task is in by its value, though the
+   * [VIEW-18] B-168: shown in the "At a set time" section of a grouped view, the group its task is in by its value, though the
    * section draws it in none (and the tree may not draw it, D117): the group a task made beside it lands in ([CMD-29]).
    */
   taskGroup?: string | null;
@@ -45,7 +45,7 @@ export interface LayoutOptions {
   lingering?: ReadonlySet<string>;
   /** [UI-17] The date group each leaving task was drawn in, so it stays in place (its own date may have changed). */
   lingeringGroups?: ReadonlyMap<string, string | null>;
-  /** [VIEW-20] [UI-17] [CMD-33] The time each leaving task was drawn at in the "At a time" section, so it stays there, in place. */
+  /** [VIEW-20] [UI-17] [CMD-33] The time each leaving task was drawn at in the "At a set time" section, so it stays there, in place. */
   lingeringTimes?: ReadonlyMap<string, string>;
   /** [VIEW-18] What the list is grouped by (`listGroupingOf`): each task's group read with it, the groups in its order. */
   grouping?: ListGrouping;
@@ -231,7 +231,7 @@ function countInGroups(
   }
 }
 
-/** [VIEW-20] The fields whose shown day and time decide a task's place in the "At a time" section: do and due, its own (D116). */
+/** [VIEW-20] The fields whose shown day and time decide a task's place in the "At a set time" section: do and due, its own (D116). */
 // arch-exception(builtin-field-list): ADR 203 decision 2 names these two (an appointment's dates; a deadline is a limit), no catalogue property
 const TIME_SECTION_FIELDS = ['do_date', 'due_date'] as const satisfies readonly DateField[];
 
@@ -285,7 +285,7 @@ function timeSection(
   }));
 }
 
-/** Lays out the matches outside the "At a time" section (all of them, without one), as a view without it does. */
+/** Lays out the matches outside the "At a set time" section (all of them, without one), as a view without it does. */
 function layoutRest(
   matches: readonly (OutlineRow & { matched: boolean; group_value?: string | null })[],
   rowsById: ReadonlyMap<string, OutlineRow & { group_value?: string | null }>,

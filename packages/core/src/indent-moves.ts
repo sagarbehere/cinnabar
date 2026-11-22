@@ -28,7 +28,7 @@ export async function indentMoves(
   block: readonly string[],
   drawn: readonly DrawnRow[] | undefined,
 ): Promise<BlockMove[] | null> {
-  // [VIEW-20] A task in the "At a time" section is drawn by its time, not its place: it goes under the sibling above it in the tree.
+  // [VIEW-20] A task in the "At a set time" section is drawn by its time, not its place: it goes under the sibling above it in the tree.
   // Every task of the block counts as moving in the tree's order too (review N1 of e5399a9), and one pass finds them (N2, B-104).
   const timedIds = drawn ? drawnTimedAll(drawn) : new Set<string>();
   const timed = block.filter((id) => timedIds.has(id));
