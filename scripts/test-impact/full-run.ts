@@ -7,6 +7,7 @@ import { REPORT_DAYS } from '../lib/stats';
 import { flakyTests, hadFastRun, notStartedNote } from './analysis';
 import { testKey, type RunRecord, type TestResult } from './runlog';
 import { WEBKIT_TRACE_ENV } from './trace-env';
+import { BROWSER_STEPS } from './browsers';
 import { STRICT_STORIES_ENV } from './strict-snapshots';
 import { fullRunTimeoutFactor, LOAD_ENV } from '../lib/load-limits';
 import { judgedByLoad, verdictPassed, type LoadJudgeDeps, type LoadVerdict } from './load-judge';
@@ -36,16 +37,19 @@ export const browserNeeds = (steps: readonly string[]): { e2e: boolean; visual: 
  * rendering a component changed since the last passing run, ADR 103, ADR 205), its own ports, where the reports go, and
  * the factor that stretches the tests' timeouts (ADR 217).
  */
-export function fullRunEnv(r: {
-  steps: readonly string[];
-  e2eJson: string;
-  visualJson: string;
-  strict?: readonly string[];
-}): Record<string, string> {
+export function fullRunEnv(
+  r: {
+    steps: readonly string[];
+    e2eJson: string;
+    visualJson: string;
+    strict?: readonly string[];
+  },
+  env: Record<string, string | undefined> = process.env,
+): Record<string, string> {
   return {
     E2E_BUILT: '1',
     // ADR 217: a wait in a correctness test only catches a hang, so the full run stretches every timeout.
-    [LOAD_ENV.timeoutFactor]: String(fullRunTimeoutFactor()),
+    [LOAD_ENV.timeoutFactor]: String(fullRunTimeoutFactor(env)),
     ...(r.steps.includes('visual') && r.strict?.length ? { [STRICT_STORIES_ENV]: r.strict.join(',') } : {}),
     ...(r.steps.includes('e2e') ? { [WEBKIT_TRACE_ENV]: '1' } : {}),
     E2E_PORT: String(FULL_RUN_PORTS.e2e),
@@ -116,19 +120,25 @@ export const runStep = (
       .on('close', (code) => finish(code === 0));
   });
 
+type Command = readonly [string, readonly string[]];
+
+/** [ADR 217] What a budget's step adds for its retry: a Playwright step runs only the tests that failed. */
+export const retryOf = (step: string): string[] => (BROWSER_STEPS.includes(step) ? ['--', '--last-failed'] : []);
+
 /**
  * [ADR 217] A performance budget's step, judged by the machine's load: a failure under load runs again once the machine
  * is quiet, the retry's output added to the step's file after the first try's. Its time is both tries', not the wait.
  */
 export async function runJudgedStep(
   step: string,
-  o: { cwd: string; env: NodeJS.ProcessEnv; file: string },
+  o: { cwd: string; env: NodeJS.ProcessEnv; file: string; commands?: { first: Command; retry: Command } },
   judge: LoadJudgeDeps,
 ): Promise<TimedStep> {
+  const commands = o.commands ?? { first: ['npm', ['run', step]], retry: ['npm', ['run', step, ...retryOf(step)]] };
   let seconds = 0;
   const verdict = await judgedByLoad(async (retry) => {
     const file = retry ? `${o.file}.retry` : o.file;
-    const tried = await runStep(step, { ...o, file });
+    const tried = await runStep(step, { ...o, file, command: retry ? commands.retry : commands.first });
     seconds += tried.seconds;
     if (retry) {
       appendFileSync(o.file, `\nverify:commit: ${step} run again on a quiet machine:\n${readFileSync(file, 'utf8')}`);

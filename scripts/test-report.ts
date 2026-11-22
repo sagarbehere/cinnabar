@@ -6,6 +6,7 @@
  * tests run only in the full run (ADR 205).
  * The end-of-session summary quotes it (mechanism D).
  */
+import { isUnmeasured } from './test-impact/load-judge';
 import { architectureReport } from './arch/report';
 import { daysBefore, REPORT_DAYS } from './lib/stats';
 import {
@@ -103,9 +104,7 @@ if (notStarted) lines.push(`Note: ${notStarted}`);
 // ADR 217: budgets the machine's load left unmeasured, each to be measured again on a quiet machine.
 lines.push('', 'Budgets left unmeasured by the load (ADR 217)');
 const unmeasured = recent.flatMap((r) =>
-  r.failedSteps
-    .filter((f) => f.includes('(unmeasured'))
-    .map((f) => `  ${r.commit.slice(0, 7)} ${r.at.slice(0, 10)} ${f}`),
+  r.failedSteps.filter(isUnmeasured).map((f) => `  ${r.commit.slice(0, 7)} ${r.at.slice(0, 10)} ${f}`),
 );
 lines.push(...(unmeasured.length ? unmeasured : ['  none']));
 

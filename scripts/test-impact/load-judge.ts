@@ -83,9 +83,18 @@ export async function judgedByLoad(
 /** Whether a verdict lets the run pass. */
 export const verdictPassed = (v: LoadVerdict): boolean => v.kind === 'passed' || v.kind === 'passed-on-retry';
 
+/** What marks a step's name as unmeasured among a run's failures, which `test:report` looks for. */
+const UNMEASURED_MARK = '(unmeasured';
+
 /** How a step judged by the load is named among a run's failures: `<step> (unmeasured, load 23)` when it never ran quiet. */
 export const judgedStepName = (step: string, v: LoadVerdict): string =>
-  v.kind === 'unmeasured' ? `${step} (unmeasured, load ${v.load.toFixed(0)})` : step;
+  v.kind === 'unmeasured' ? `${step} ${UNMEASURED_MARK}, load ${v.load.toFixed(0)})` : step;
+
+/** Whether a failed step's name, as a run logged it, is a budget left unmeasured. */
+export const isUnmeasured = (failedStep: string): boolean => failedStep.includes(UNMEASURED_MARK);
+
+/** A judged command's exit code: 0 when it passed, 1 when it failed on a quiet machine, 2 when left unmeasured. */
+export const exitCodeOf = (v: LoadVerdict): number => (verdictPassed(v) ? 0 : v.kind === 'unmeasured' ? 2 : 1);
 
 /** One line saying what the judging did, or null when the first try passed. */
 export function verdictNote(step: string, v: LoadVerdict, busy: number): string | null {

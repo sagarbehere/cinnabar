@@ -1,4 +1,3 @@
-import { fullRunTimeoutFactor } from '../lib/load-limits';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -13,6 +12,8 @@ import {
   lockHash,
   mergeStepLogs,
   runStages,
+  retryOf,
+  runJudgedStep,
   runStep,
   type TimedStep,
 } from './full-run';
@@ -45,10 +46,9 @@ describe('the full run’s rules (R-165)', () => {
 
   it('its steps’ environment: the built app, its own ports, the reports; WebKit traces only when the end-to-end tests run', () => {
     const files = { e2eJson: '/v/e2e.json', visualJson: '/v/visual.json' };
-    expect(fullRunEnv({ steps: ['verify:quick', 'e2e', 'visual'], ...files })).toEqual({
+    expect(fullRunEnv({ steps: ['verify:quick', 'e2e', 'visual'], ...files }, {})).toEqual({
       E2E_BUILT: '1',
-      // ADR 217: the factor the run's own environment gives, 5 unless it was started with another
-      TIMEOUT_FACTOR: String(fullRunTimeoutFactor()),
+      TIMEOUT_FACTOR: '5', // ADR 217: the default; a full run started with TIMEOUT_FACTOR passes its own
       [WEBKIT_TRACE_ENV]: '1',
       E2E_PORT: '1520',
       VISUAL_PORT: '4667',
@@ -155,5 +155,42 @@ describe('a step of the full run, and its log (R-314)', () => {
       /===== lint \(\d+ s, failed\) =====\ntwo problems\n\n===== test \(4 s, passed\) =====\nall passed\n$/,
     );
     expect([existsSync(fileOf('lint')), existsSync(fileOf('test'))]).toEqual([false, false]);
+  });
+});
+
+describe('a budget’s step judged by the load (ADR 217)', () => {
+  it('a failure under load runs the retry command, its output after the first try’s, and passes', async () => {
+    const dir = testDir('full-run-judged');
+    const file = join(dir, 'test-perf.log');
+    let reads = 0;
+    const judge = {
+      load: () => (reads++ === 0 ? 20 : 3), // busy as the first try starts, quiet from then
+      busy: 7,
+      waitMs: 60_000,
+      pollMs: 5,
+      sleep: (ms: number) => new Promise<void>((done) => setTimeout(done, ms)),
+      now: () => Date.now(),
+    };
+    const shell = (script: string): readonly [string, readonly string[]] => ['sh', ['-c', script]];
+    const step = await runJudgedStep(
+      'test:perf',
+      {
+        cwd: dir,
+        env: process.env,
+        file,
+        commands: { first: shell('echo over budget; exit 1'), retry: shell('echo within') },
+      },
+      judge,
+    );
+    expect(step).toMatchObject({ name: 'test:perf', ok: true, verdict: { kind: 'passed-on-retry', load: 20 } });
+    expect(readFileSync(file, 'utf8')).toBe(
+      'over budget\n\nverify:commit: test:perf run again on a quiet machine:\nwithin\n',
+    );
+    expect(existsSync(join(dir, 'test-perf.log.retry'))).toBe(false);
+  });
+
+  it('a Playwright step’s retry runs only the tests that failed; another runs whole', () => {
+    expect(retryOf('perf:browser')).toEqual(['--', '--last-failed']);
+    expect(retryOf('test:perf')).toEqual([]);
   });
 });

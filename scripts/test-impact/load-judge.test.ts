@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { judgedByLoad, judgedStepName, retryArgs, verdictNote, verdictPassed, type LoadJudgeDeps } from './load-judge';
+import {
+  exitCodeOf,
+  isUnmeasured,
+  judgedByLoad,
+  judgedStepName,
+  retryArgs,
+  verdictNote,
+  verdictPassed,
+  type LoadJudgeDeps,
+} from './load-judge';
 
 const BUSY = 7;
 const QUIET = 3;
@@ -117,5 +126,15 @@ describe('ADR 217: a budget judged by the load', () => {
       '--last-failed',
     ]);
     expect(retryArgs(['vitest', 'run'])).toEqual(['vitest', 'run']);
+  });
+
+  it('marks an unmeasured step so the report finds it, and exits by verdict', () => {
+    expect(isUnmeasured(judgedStepName('perf:browser', { kind: 'unmeasured', load: 20 }))).toBe(true);
+    expect(isUnmeasured('perf:browser')).toBe(false);
+    expect(isUnmeasured('e2e (flaky)')).toBe(false);
+    expect(exitCodeOf({ kind: 'passed' })).toBe(0);
+    expect(exitCodeOf({ kind: 'passed-on-retry', load: 20 })).toBe(0);
+    expect(exitCodeOf({ kind: 'failed', load: 3 })).toBe(1);
+    expect(exitCodeOf({ kind: 'unmeasured', load: 20 })).toBe(2);
   });
 });

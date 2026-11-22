@@ -6,7 +6,7 @@
  * ran quiet (unmeasured). The settings, and the variables that tune them, are in `scripts/lib/load-limits.ts`.
  */
 import { spawn } from 'node:child_process';
-import { judgedByLoad, machineJudge, retryArgs, verdictNote, verdictPassed } from './test-impact/load-judge';
+import { exitCodeOf, judgedByLoad, machineJudge, retryArgs, verdictNote } from './test-impact/load-judge';
 
 const [command, ...args] = process.argv.slice(2);
 if (!command) throw new Error('judged-by-load: name the command to run');
@@ -27,4 +27,4 @@ const judge = machineJudge((load) =>
 const verdict = await judgedByLoad((retry) => run(retry ? retryArgs(args) : args), judge);
 const note = verdictNote(command, verdict, judge.busy);
 if (note) console.log(`judged-by-load: ${note}`);
-process.exit(verdictPassed(verdict) ? 0 : verdict.kind === 'unmeasured' ? 2 : 1);
+process.exit(exitCodeOf(verdict));

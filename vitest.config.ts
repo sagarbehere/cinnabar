@@ -73,5 +73,6 @@ export default defineConfig({
     // ADR 217: a test's timeout only catches a hang; the full run stretches it (`TIMEOUT_FACTOR`), so a busy machine
     // doesn't fail a test that is merely slow.
     testTimeout: slowMachine() ? replicaTimeoutMs() : scaledTimeout(5_000),
+    hookTimeout: scaledTimeout(10_000), // vitest's default, stretched alike
   },
 });
