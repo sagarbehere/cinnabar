@@ -10,6 +10,7 @@ import {
   loadSchema,
   NOTHING_LOADED,
   repeatSelected,
+  viewGroupOf,
   selectionInInbox,
   toastFor,
   toastWordsFor,
@@ -134,6 +135,23 @@ type Above = () => CommandsAbove;
 const listShown = (state: Pick<AppState, 'phone'>, shown: string, paneShown: () => boolean): boolean =>
   shown === 'list' && !(state.phone && paneShown());
 
+/**
+ * The target's view, and ([CMD-62] ADR 218 decision 9) the sidebar group a command acts on (the target's, else its view's, as
+ * loaded: none once gone) and the list it arranges in, the sidebar's or Settings → Views', over the views and groups loaded.
+ */
+function arrangingOn(
+  t: Target,
+  state: Pick<AppState, 'views' | 'groups'>,
+): Pick<CommandContext, 'view' | 'group' | 'arrangement'> {
+  const id = t.group ?? (t.view ? viewGroupOf(t.view, state.groups) : null);
+  const group = state.groups.find((g) => g.id === id);
+  return {
+    ...(t.view ? { view: t.view } : {}),
+    ...(group ? { group: { id: group.id, name: group.name } } : {}),
+    arrangement: { in: t.arranging, views: state.views, groups: state.groups },
+  };
+}
+
 /** What a command acts on (ADR 055), and the context it gets from that target only. */
 function targets(d: CommandDeps, above: Above) {
   const { state } = d;
@@ -172,7 +190,7 @@ function targets(d: CommandDeps, above: Above) {
       undo: d.undo,
       selection: t.selection, // [CMD-32] none while the Trash is open: the list's selection isn't what it acts on
       ...(t.drawn ? { drawn: t.drawn } : {}), // [CMD-08] ADR 166: none without the list, so core takes the stored order
-      ...(t.view ? { view: t.view } : {}),
+      ...arrangingOn(t, state), // its view, group and list
       ...(branch ? { branch } : {}),
       editing: isEditing(),
       pane: d.paneShown(), // [CMD-50]

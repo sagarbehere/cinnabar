@@ -91,6 +91,7 @@ export type PickerKind =
   | 'property'
   | 'property-value'
   | 'pin-group'
+  | 'move-group'
   | 'show-tag'
   | 'theme'
   | 'repeat'

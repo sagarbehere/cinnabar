@@ -128,6 +128,14 @@ export interface CommandArgs {
   'view.pin': undefined;
   'task.pinAsView': { groupId: string | null } | undefined;
   'group.create': { name: string };
+  /** [CMD-62] ADR 218: arranging the sidebar, on the group or view the target names. */
+  'group.moveUp': undefined;
+  'group.moveDown': undefined;
+  'group.delete': undefined;
+  'view.moveUp': undefined;
+  'view.moveDown': undefined;
+  /** [CMD-62] None opens the sidebar-group picker; a group (null: "Saved views") moves the view there, last. */
+  'view.moveToGroup': { group: string | null } | undefined;
   /** [TREE-06] ADR 212: dropped on a choice property's group heading: the value only. */
   'task.dropOnGroup': { taskIds: string[]; group: string };
   'task.dropOnTask': {

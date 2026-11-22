@@ -7,7 +7,7 @@ import { ordersByHand } from '../sorting';
 import { drawnTimedAll } from '../drawn';
 import { isDropTarget } from '../into-view';
 import { getView, loadViews, type View } from '../views';
-import { createSidebarGroup, pinTaskAsView } from '../operations/views';
+import { pinTaskAsView } from '../operations/views';
 import { changeTags } from '../operations/task-lists';
 import {
   completeTasks,
@@ -290,7 +290,7 @@ export function addPinAndDragCommands(add: Add): void {
   addDragCommands(add);
 }
 
-/** Pin as view, and the sidebar group it can make first. */
+/** Pin as view (the group it can make first is `group.create`, in `groups.ts`). */
 function addPinCommands(add: Add): void {
   add({
     id: 'task.pinAsView',
@@ -298,7 +298,7 @@ function addPinCommands(add: Add): void {
     title: 'Pin as view',
     when: (ctx) => ctx.selection.length === 1,
     run: async (ctx, args) => {
-      if (args === undefined) return ui(ctx).pickSidebarGroup();
+      if (args === undefined) return ui(ctx).pickSidebarGroup('pin');
       const schema = await ctx.schema();
       let id = '';
       await undoable(
@@ -311,17 +311,6 @@ function addPinCommands(add: Add): void {
           })),
       );
       ctx.notify({ type: 'created', kind: 'view', id });
-    },
-  });
-  add({
-    id: 'group.create',
-    title: 'New sidebar group',
-    palette: false,
-    // [VIEW-05] [DATA-44] B-39: Pin as view's new group is made here, then pinned into by its id
-    run: async (ctx, { name }) => {
-      let id = '';
-      await undoable(ctx, 'New group', async (tx) => void (id = await createSidebarGroup(tx, ctx.core, { name })));
-      ctx.notify({ type: 'created', kind: 'group', id });
     },
   });
 }

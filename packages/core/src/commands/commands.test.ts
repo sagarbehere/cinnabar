@@ -777,6 +777,7 @@ describe('task commands', () => {
       .sort();
     expect(danger).toEqual([
       'data.erase',
+      'group.delete',
       'property.delete',
       'sync.remove',
       'tag.delete',
@@ -784,7 +785,7 @@ describe('task commands', () => {
       'trash.empty',
       'trash.purge',
       'view.delete',
-    ]); // sync.remove: it forgets the relay (ADR 145); data.erase: this device's data (ADR 176)
+    ]); // sync.remove: it forgets the relay (ADR 145); data.erase: this device's data (ADR 176); group.delete: a sidebar group (ADR 218)
     expect(danger.every((id) => registry.dangerOf(id)) && !registry.dangerOf('task.rename')).toBe(true);
   });
 

@@ -9,6 +9,7 @@ import {
   parseDateInput,
   parseDateTimeInput,
   SAVED_VIEWS,
+  viewGroupOf,
   type CommandContext,
   type CommandRegistry,
   type CoreContext,
@@ -51,6 +52,7 @@ export interface PickOf {
   palette: Kinds<'command' | 'view' | 'task'>;
   move: Kinds<'view' | 'task' | 'top'>;
   'pin-group': Kinds<'group' | 'new-group'>;
+  'move-group': Kinds<'group' | 'new-group'>;
   tags: Kinds<'tag' | 'add-tags'>;
   'show-tag': Kinds<'tag'>;
   theme: Kinds<'theme'>;
@@ -187,14 +189,19 @@ function palettePicker(
   };
 }
 
-function pinGroupPicker(d: PickerDeps) {
+/**
+ * [VIEW-05] [CMD-62] The sidebar-group picker, for *Pin as view* or for moving the target's view to a group: the groups in
+ * order, Saved views, and a new group for a name typed that none has; moving, the view's own group ticked.
+ */
+function sidebarGroupPicker(d: PickerDeps, p: OpenPicker, purpose: 'pin-group' | 'move-group') {
   const { groups } = d.state;
+  const own = purpose === 'move-group' && p.target.view ? viewGroupOf(p.target.view, groups) : undefined;
   return {
-    title: 'Pin as view',
+    title: purpose === 'pin-group' ? 'Pin as view' : 'Move view to sidebar group',
     placeholder: 'Sidebar group, or a new group name',
     items: [
-      ...groups.map((g) => ({ pick: { kind: 'group' as const, id: g.id }, label: g.name })),
-      { pick: { kind: 'group', id: null }, label: `No group (${SAVED_VIEWS})` },
+      ...groups.map((g) => ({ pick: { kind: 'group' as const, id: g.id }, label: g.name, checked: own === g.id })),
+      { pick: { kind: 'group', id: null }, label: `No group (${SAVED_VIEWS})`, checked: own === null },
     ] satisfies PickerItem<PickOf['pin-group']>[],
     extra: (q: string): PickerItem<PickOf['pin-group']>[] =>
       q.trim() && !groups.some((g) => g.name.toLowerCase() === q.trim().toLowerCase())
@@ -300,7 +307,8 @@ export function pickerProps(d: PickerDeps) {
   if (isListPicker(kind)) return listPicker(d, kind, p, s);
   switch (kind) {
     case 'pin-group':
-      return pinGroupPicker(d);
+    case 'move-group':
+      return sidebarGroupPicker(d, p, kind);
     case 'palette':
       return palettePicker(d, p);
     case 'tags': {

@@ -222,6 +222,6 @@ function controlsFor(
     sameSpotPx: SAME_SPOT_PX,
     list: { select: (row) => d.select(row, 'replace'), target: d.on }, // a row's tasks, or a control's (ADR 164)
     trash: { select: d.trashSelect, target: (row) => onTrashRow(d.now(), row) },
-    view: (id) => viewTarget(state.views, id), // [UI-58] ADR 104
+    view: (id) => viewTarget(state.views, id, 'settings'), // [UI-58] ADR 104
   });
 }

@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { UndoStack } from '../../packages/core/src/commands/undo';
 import {
-  createSidebarGroup,
-  createView,
   deleteSidebarGroup,
   moveSidebarGroup,
   moveView,
@@ -11,7 +9,7 @@ import {
 } from '../../packages/core/src/operations/views';
 import { orderKeyProblem } from '../../packages/core/src/ordering';
 import { viewSections } from '../../packages/core/src/sidebar-order';
-import { runOp, seedThenRepair, type TestCore } from '../../packages/core/src/testing';
+import { seedThenRepair, sidebarGroup, sidebarView, type TestCore } from '../../packages/core/src/testing';
 import { inTx } from '../../packages/core/src/tx';
 import { getView, loadSidebarGroups, loadViews } from '../../packages/core/src/views';
 import { twoReplicas, type TwoReplicas } from './harness';
@@ -21,13 +19,6 @@ import { twoReplicas, type TwoReplicas } from './harness';
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
-async function group(t: TestCore, name: string): Promise<string> {
-  let id = '';
-  await inTx(t.ctx, async (tx) => void (id = await createSidebarGroup(tx, t.ctx, { name })));
-  return id;
-}
-const view = (t: TestCore, name: string, group: string | null = null) =>
-  runOp(t, createView, { name, filter: { all: [] }, sidebar_group_id: group, pinned: true });
 /** Each section of the layout of every view, by name: what Settings → Views and the sidebar draw. */
 async function layout(t: TestCore): Promise<[string, string[]][]> {
   const all = viewSections(await loadViews(t.ctx), await loadSidebarGroups(t.ctx));
@@ -42,9 +33,9 @@ describe('arranging the sidebar under sync', () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
     await seedThenRepair(mac.ctx, { created: true });
-    const home = await group(mac, 'Home');
-    await view(mac, 'Errands', home);
-    await view(mac, 'Loose');
+    const home = await sidebarGroup(mac, 'Home');
+    await sidebarView(mac, 'Errands', home);
+    await sidebarView(mac, 'Loose');
     await sync.settled();
     const loose = (await loadViews(phone.ctx)).find((v) => v.name === 'Loose')!.id;
     const undo = new UndoStack();
@@ -62,9 +53,9 @@ describe('arranging the sidebar under sync', () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
     await seedThenRepair(mac.ctx, { created: true });
-    const [home, work] = [await group(mac, 'Home'), await group(mac, 'Work')];
-    await view(mac, 'Errands', home);
-    await view(mac, 'Standup', work);
+    const [home, work] = [await sidebarGroup(mac, 'Home'), await sidebarGroup(mac, 'Work')];
+    await sidebarView(mac, 'Errands', home);
+    await sidebarView(mac, 'Standup', work);
     await sync.settled();
     const undo = new UndoStack();
     await sync.concurrently(async () => {
@@ -86,10 +77,10 @@ describe('arranging the sidebar under sync', () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
     await seedThenRepair(mac.ctx, { created: true });
-    const [home, work] = [await group(mac, 'Home'), await group(mac, 'Work')];
-    const errands = await view(mac, 'Errands', home);
-    const standup = await view(mac, 'Standup', work);
-    const loose = await view(mac, 'Loose');
+    const [home, work] = [await sidebarGroup(mac, 'Home'), await sidebarGroup(mac, 'Work')];
+    const errands = await sidebarView(mac, 'Errands', home);
+    const standup = await sidebarView(mac, 'Standup', work);
+    const loose = await sidebarView(mac, 'Loose');
     await sync.settled();
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) =>
@@ -110,10 +101,10 @@ describe('arranging the sidebar under sync', () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
     await seedThenRepair(mac.ctx, { created: true });
-    const [home, work] = [await group(mac, 'Home'), await group(mac, 'Work')];
-    const errands = await view(mac, 'Errands', home);
-    const garden = await view(mac, 'Garden', home);
-    await view(mac, 'Standup', work);
+    const [home, work] = [await sidebarGroup(mac, 'Home'), await sidebarGroup(mac, 'Work')];
+    const errands = await sidebarView(mac, 'Errands', home);
+    const garden = await sidebarView(mac, 'Garden', home);
+    await sidebarView(mac, 'Standup', work);
     await sync.settled();
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) => moveViewToGroup(tx, mac.ctx, { id: garden, group: work }));
@@ -131,8 +122,8 @@ describe('arranging the sidebar under sync', () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
     await seedThenRepair(mac.ctx, { created: true });
-    const [a, b, c] = [await group(mac, 'A'), await group(mac, 'B'), await group(mac, 'C')];
-    const [x, y, z] = [await view(mac, 'X'), await view(mac, 'Y'), await view(mac, 'Z')];
+    const [a, b, c] = [await sidebarGroup(mac, 'A'), await sidebarGroup(mac, 'B'), await sidebarGroup(mac, 'C')];
+    const [x, y, z] = [await sidebarView(mac, 'X'), await sidebarView(mac, 'Y'), await sidebarView(mac, 'Z')];
     await sync.settled();
     await sync.concurrently(async () => {
       await inTx(mac.ctx, (tx) => moveSidebarGroup(tx, mac.ctx, { id: b, position: { before: a } }));

@@ -62,12 +62,17 @@ async function pickPropertyValue(d: PickerDeps, p: OpenPicker, prop: PropertyDef
   await d.run('task.setProperty', { id: prop.id, value: next }, p.target);
 }
 
-/** [VIEW-05] B-39: a new group typed in Pin as view's picker: *New sidebar group* makes it, then the task's view is pinned there, in one job (two undo steps). */
-function pinInNewGroup(d: PickerDeps, p: OpenPicker, name: string) {
+/**
+ * [VIEW-05] [CMD-62] B-39: a new group typed in the sidebar-group picker: *New sidebar group* makes it, then the task's view
+ * is pinned there or the target's view moved there, in one job (two undo steps).
+ */
+function inNewGroup(d: PickerDeps, p: OpenPicker, name: string, purpose: 'pin-group' | 'move-group') {
   return d.enqueue(async () => {
     const made = await d.runNowCreated('group.create', { args: { name }, target: p.target });
-    if (made?.kind === 'group') await d.runNow('task.pinAsView', { args: { groupId: made.id }, target: p.target });
-  }, 'Pin as view in a new group');
+    if (made?.kind !== 'group') return;
+    if (purpose === 'pin-group') await d.runNow('task.pinAsView', { args: { groupId: made.id }, target: p.target });
+    else await d.runNow('view.moveToGroup', { args: { group: made.id }, target: p.target });
+  }, 'A sidebar group made, then used');
 }
 
 /** What a pick in each picker runs. */
@@ -97,8 +102,14 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
     'pin-group': (p, pick) =>
       closing(() =>
         pick.kind === 'new-group'
-          ? pinInNewGroup(d, p, pick.name)
+          ? inNewGroup(d, p, pick.name, 'pin-group')
           : d.run('task.pinAsView', { groupId: pick.id }, p.target),
+      ),
+    'move-group': (p, pick) =>
+      closing(() =>
+        pick.kind === 'new-group'
+          ? inNewGroup(d, p, pick.name, 'move-group')
+          : d.run('view.moveToGroup', { group: pick.id }, p.target),
       ),
     move: (p, to) =>
       closing(() =>

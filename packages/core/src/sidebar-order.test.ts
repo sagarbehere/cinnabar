@@ -1,27 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createSidebarGroup, createView, setViewPinned } from './operations/views';
+import { setViewPinned } from './operations/views';
 import { jumpNumber, SAVED_VIEWS, sidebarOrder, viewPlaceText, viewSections } from './sidebar-order';
 import { inTx } from './tx';
-import { createTestCore, type TestCore } from './testing';
+import { createTestCore, sidebarGroup, sidebarView, type TestCore } from './testing';
 import { builtinViewId } from './ids';
 import { loadSidebarGroups, loadViews, seedNewAccount } from './views';
-
-/** A view of your own, made as the app makes one, in `group` (or Saved views). */
-async function view(t: TestCore, name: string, group: string | null = null, pinned = true): Promise<string> {
-  const s = await t.schema();
-  let id = '';
-  await inTx(
-    t.ctx,
-    async (tx) =>
-      void (id = await createView(tx, t.ctx, s, { name, filter: { all: [] }, sidebar_group_id: group, pinned })),
-  );
-  return id;
-}
-async function group(t: TestCore, name: string): Promise<string> {
-  let id = '';
-  await inTx(t.ctx, async (tx) => void (id = await createSidebarGroup(tx, t.ctx, { name })));
-  return id;
-}
 
 async function account(): Promise<TestCore> {
   const t = createTestCore();
@@ -39,11 +22,11 @@ async function sidebar(t: TestCore) {
 describe('[CMD-45] the sidebar’s order and ⌘1–9', () => {
   it('a view made later, in an earlier group, comes first and gets the lower number', async () => {
     const t = await account();
-    const home = await group(t, 'Home');
-    const errands = await view(t, 'Errands', home);
-    const work = await group(t, 'Work');
-    const standup = await view(t, 'Standup', work);
-    const garden = await view(t, 'Garden', home);
+    const home = await sidebarGroup(t, 'Home');
+    const errands = await sidebarView(t, 'Errands', home);
+    const work = await sidebarGroup(t, 'Work');
+    const standup = await sidebarView(t, 'Standup', work);
+    const garden = await sidebarView(t, 'Garden', home);
     const s = await sidebar(t);
     expect(s.names.slice(7)).toEqual(['Errands', 'Garden', 'Standup']);
     expect([s.number(errands), s.number(garden), s.number(standup)]).toEqual([8, 9, undefined]);
@@ -52,9 +35,9 @@ describe('[CMD-45] the sidebar’s order and ⌘1–9', () => {
 
   it('built-in views first, Saved views last, whenever they were made', async () => {
     const t = await account();
-    const loose = await view(t, 'Loose');
-    const home = await group(t, 'Home');
-    await view(t, 'Errands', home);
+    const loose = await sidebarView(t, 'Loose');
+    const home = await sidebarGroup(t, 'Home');
+    await sidebarView(t, 'Errands', home);
     const s = await sidebar(t);
     expect(s.names).toEqual([
       'Inbox',
@@ -76,7 +59,7 @@ describe('[CMD-45] the sidebar’s order and ⌘1–9', () => {
 
   it('a view not in the sidebar, built-in or yours, has no number, and the ones after it move up', async () => {
     const t = await account();
-    const hidden = await view(t, 'Hidden', null, false);
+    const hidden = await sidebarView(t, 'Hidden', null, false);
     await inTx(t.ctx, (tx) => setViewPinned(tx, t.ctx, { id: builtinViewId(t.ctx, 'upcoming'), pinned: false }));
     const s = await sidebar(t);
     expect(s.number(builtinViewId(t.ctx, 'upcoming'))).toBeUndefined();
@@ -86,18 +69,18 @@ describe('[CMD-45] the sidebar’s order and ⌘1–9', () => {
 
   it('only the first nine get a number', async () => {
     const t = await account();
-    const eighth = await view(t, 'Eighth');
-    const ninth = await view(t, 'Ninth');
-    const tenth = await view(t, 'Tenth');
+    const eighth = await sidebarView(t, 'Eighth');
+    const ninth = await sidebarView(t, 'Ninth');
+    const tenth = await sidebarView(t, 'Tenth');
     const s = await sidebar(t);
     expect([s.number(eighth), s.number(ninth), s.number(tenth)]).toEqual([8, 9, undefined]);
   });
 
   it('[UI-58] Settings → Views lays out every view, in the sidebar or not, the same way', async () => {
     const t = await account();
-    const home = await group(t, 'Home');
-    await view(t, 'Hidden', home, false);
-    await view(t, 'Errands', home);
+    const home = await sidebarGroup(t, 'Home');
+    await sidebarView(t, 'Hidden', home, false);
+    await sidebarView(t, 'Errands', home);
     const all = viewSections(await loadViews(t.ctx), await loadSidebarGroups(t.ctx));
     expect(all.sections.map((x) => [x.name, x.views.map((v) => v.name)])).toEqual([['Home', ['Hidden', 'Errands']]]);
   });

@@ -1,7 +1,7 @@
 // The order views are shown in (R-12, ADR 068 decision 1): built-in views, then each sidebar group in
 // its order with its views in theirs, then "Saved views". The sidebar, ⌘1–9 ([CMD-45]), their tooltips,
 // the palette, where a task went ([UI-42]) and Settings → Views ([UI-58]) all read it from here.
-import { compareOrder } from './ordering';
+import { compareOrder, type Position } from './ordering';
 import type { SidebarGroupRow, View } from './views';
 
 /** The section of views in no sidebar group, or in a group that is gone. */
@@ -28,7 +28,11 @@ export interface ViewLayout<V> {
  * `views` laid out in the sidebar's order, whichever views they are (Settings → Views lays out all of
  * them, pinned or not). A section with none of `views` is left out; Saved views comes last.
  */
-export function viewSections<V extends Placed>(views: readonly V[], groups: readonly Group[]): ViewLayout<V> {
+export function viewSections<V extends Placed>(
+  views: readonly V[],
+  groups: readonly Group[],
+  o: { emptyGroups?: boolean } = {},
+): ViewLayout<V> {
   const sorted = [...views].sort(compareOrder);
   const builtin = sorted.filter((v) => v.is_builtin);
   const known = new Set(groups.map((g) => g.id));
@@ -37,7 +41,7 @@ export function viewSections<V extends Placed>(views: readonly V[], groups: read
     .sort(compareOrder)
     .map((g) => ({ group: g.id, name: g.name, views: inGroup(g.id) }));
   sections.push({ group: null, name: SAVED_VIEWS, views: inGroup(null) });
-  const shown = sections.filter((s) => s.views.length > 0);
+  const shown = sections.filter((s) => s.views.length > 0 || (o.emptyGroups === true && s.group !== null));
   return { builtin, sections: shown, inOrder: [...builtin, ...shown.flatMap((s) => s.views)] };
 }
 
@@ -77,6 +81,42 @@ export function sidebarOrder<V extends Placed>(views: readonly V[], groups: read
     groups,
   );
 }
+
+/** [UI-58] ADR 218 decision 13: Settings → Views' layout: every view, and every group, an empty one too (the sidebar hides those). */
+export const settingsLayout = <V extends Placed>(views: readonly V[], groups: readonly Group[]): ViewLayout<V> =>
+  viewSections(views, groups, { emptyGroups: true });
+
+/** [CMD-62] The list the person arranges in: the sidebar, or Settings → Views; its views and groups as loaded. */
+export interface Arrangement {
+  in: 'sidebar' | 'settings';
+  views: readonly Placed[];
+  groups: readonly Group[];
+}
+
+/** What is moved: a view, or a sidebar group. */
+export type Arranged = { view: string } | { group: string };
+
+/**
+ * [CMD-62] [DATA-66] Where *Move … up* or *down* puts `item` in the list the person sees: before the one above it, or after
+ * the one below, within its section (a group among the groups shown); null at an end, or when the list doesn't show it.
+ */
+export function movePlace(a: Arrangement, item: Arranged, dir: 'up' | 'down'): Position | null {
+  const laid = a.in === 'sidebar' ? sidebarOrder(a.views, a.groups) : settingsLayout(a.views, a.groups);
+  const among: readonly { id: string }[] =
+    'group' in item
+      ? laid.sections.filter((s) => s.group !== null).map((s) => ({ id: s.group as string }))
+      : ([laid.builtin, ...laid.sections.map((s) => s.views)].find((list) => list.some((v) => v.id === item.view)) ??
+        []);
+  const id = 'group' in item ? item.group : item.view;
+  const at = among.findIndex((x) => x.id === id);
+  const next = at === -1 ? undefined : among[dir === 'up' ? at - 1 : at + 1];
+  if (!next) return null;
+  return dir === 'up' ? { before: next.id } : { after: next.id };
+}
+
+/** [CMD-62] The group a view is shown in, as the palette's group commands take it: none for a built-in view or one in Saved views. */
+export const viewGroupOf = (view: Placed, groups: readonly Group[]): string | null =>
+  view.is_builtin ? null : shownGroup(view, new Set(groups.map((g) => g.id)));
 
 /** [CMD-45] A view's ⌘ number in the sidebar (1–9), or none: past the ninth, or not in the sidebar. */
 export function jumpNumber(sidebar: ViewLayout<Pick<View, 'id'>>, id: string): number | undefined {

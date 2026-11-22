@@ -10,6 +10,10 @@ export interface Target {
   /** The active row's key ([FILT-14]: a task can have a row in several date groups), or a task id. */
   readonly active: string | null;
   readonly view: View | undefined;
+  /** [CMD-62] ADR 218 decision 9: the sidebar group a menu or Settings → Views names; undefined, the view's own group is meant. */
+  readonly group: string | undefined;
+  /** [CMD-62] Where *Move … up* and *down* count neighbours: the sidebar, or Settings → Views' list. */
+  readonly arranging: 'sidebar' | 'settings';
   /** [CMD-08] The list's rows as drawn (ADR 166), pinned by reference: the computed array is replaced, never changed; undefined without the list. */
   readonly drawn: readonly DrawnRow[] | undefined;
   /** [CMD-32] Present while the Trash is open: its selected row. */
@@ -43,6 +47,8 @@ export function pinTarget(live: LiveSelection, view: View | undefined, drawn: re
     drawn: live.screen === 'list' ? drawn : undefined,
     active: live.activeId,
     view,
+    group: undefined, // the open view's own
+    arranging: 'sidebar', // [CMD-62] the palette's: the sidebar's neighbours
     trash: inTrash ? { selected: live.trash.selected } : undefined,
   };
 }
@@ -60,13 +66,13 @@ export function onTrashRow(base: Target, id: string): Target {
   return { ...base, selection: [], trash: { selected: id } };
 }
 
-/** The target of a view's own action (pin, reset, delete): that view, and no tasks. */
-export function onView(view: View): Target {
-  return { selection: [], active: null, view, drawn: undefined, trash: undefined };
+/** The target of a view's own action (pin, reset, delete): that view, and no tasks, arranged in the sidebar or Settings ([CMD-62]). */
+export function onView(view: View, arranging: Target['arranging']): Target {
+  return { selection: [], active: null, view, group: undefined, drawn: undefined, trash: undefined, arranging };
 }
 
-/** [UI-58] ADR 104: a view in Settings as a command's target, as if it were open; none once it is gone. */
-export function viewTarget(views: readonly View[], viewId: string): Target | undefined {
+/** [UI-57] [UI-58] ADR 104: a view in the sidebar's menu or Settings as a command's target, as if it were open; none once it is gone. */
+export function viewTarget(views: readonly View[], viewId: string, arranging: Target['arranging']): Target | undefined {
   const v = views.find((x) => x.id === viewId);
-  return v && onView(v);
+  return v && onView(v, arranging);
 }

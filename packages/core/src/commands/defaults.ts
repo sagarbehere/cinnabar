@@ -21,6 +21,7 @@ import { addPropertyValueCommands } from './property-values';
 import { addRepeatCommands } from './repeats';
 import { addTrashAndHelp } from './trash';
 import { addViewCommands } from './views';
+import { addGroupCommands } from './groups';
 
 export function createDefaultRegistry(): CommandRegistry {
   const r = new CommandRegistry();
@@ -47,6 +48,7 @@ export function createDefaultRegistry(): CommandRegistry {
   addFlagCommands(add); // [CMD-18] [CMD-52] Inbox and Someday (ADR 151)
   addJumpKeys(add);
   addViewCommands(add); // [VIEW-05]
+  addGroupCommands(add); // [CMD-62]
   addPinAndDragCommands(add);
   addTagCommands(add);
   addSettingsCommands(add);

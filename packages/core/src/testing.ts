@@ -34,7 +34,7 @@ import { UndoStack } from './commands/undo';
 import { NOTHING_LOADED } from './property-for-p';
 import { maintenance, type MaintenanceReport } from './maintenance';
 import { getView, seedNewAccount, type View } from './views';
-import { createView } from './operations/views';
+import { createSidebarGroup, createView } from './operations/views';
 import { createProperty, renamePropertyKey, updateProperty } from './operations/properties';
 import { makeNewTaskTx, newTaskChanges } from './new-task-in-view';
 import type { NewTaskInput } from './typed-repeat';
@@ -497,7 +497,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     openNewView: (start) =>
       void calls.push(`new view ${start.name} ${JSON.stringify(start.filter)} from ${start.from.id}`),
     openSettings: (s, focus) => void calls.push(`settings ${s ?? ''}${focus ? ` ${focus}` : ''}`),
-    pickSidebarGroup: () => void calls.push('group'),
+    pickSidebarGroup: (purpose) => void calls.push(`group:${purpose}`),
     selectAll: () => void calls.push('select all'),
     startSelecting: () => void calls.push('start selecting'),
     stopSelecting: () => void calls.push('stop selecting'),
@@ -589,3 +589,27 @@ export const WRITTEN_TIMES: readonly (readonly [text: string, time: string])[] =
   ['noon', '12:00'],
 ];
 export const NOT_TIMES: readonly string[] = ['25:00', '13pm', 'at 4', '5', 'midnight'];
+
+/** [DATA-66] A sidebar group, made as *New sidebar group* makes one; its id. */
+export async function sidebarGroup(t: Pick<TestCore, 'ctx'>, name: string): Promise<string> {
+  let id = '';
+  await inTx(t.ctx, async (tx) => void (id = await createSidebarGroup(tx, t.ctx, { name })));
+  return id;
+}
+
+/** [DATA-66] A view of your own, made as the app makes one, in `group` (or Saved views), in the sidebar unless `pinned` says not; its id. */
+export async function sidebarView(
+  t: Pick<TestCore, 'ctx' | 'schema'>,
+  name: string,
+  group: string | null = null,
+  pinned = true,
+): Promise<string> {
+  const s = await t.schema();
+  let id = '';
+  await inTx(
+    t.ctx,
+    async (tx) =>
+      void (id = await createView(tx, t.ctx, s, { name, filter: { all: [] }, sidebar_group_id: group, pinned })),
+  );
+  return id;
+}

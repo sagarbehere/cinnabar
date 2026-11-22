@@ -8,6 +8,7 @@ import type { Schema } from '../query';
 import type { ExportFile, ImportResult } from '../export';
 import type { ViewApplyResult } from '../into-view';
 import type { View } from '../views';
+import type { Arrangement } from '../sidebar-order';
 import type { Completion } from '../tx';
 import type { RepeatRemoved, RepeatSet, Skipped } from '../operations/repeats';
 import type { Reopened } from '../reopened-series';
@@ -101,8 +102,8 @@ export interface UiActions {
   openTextSize: () => void | Promise<void>;
   /** [UI-93] Ask before erasing this device's data. */
   askErase: () => void | Promise<void>;
-  /** Choose the sidebar group for "Pin as view". */
-  pickSidebarGroup: () => void | Promise<void>;
+  /** [VIEW-05] [CMD-62] Choose a sidebar group: for "Pin as view" (`pin`), or to move the target's view to (`move`). */
+  pickSidebarGroup: (purpose: 'pin' | 'move') => void | Promise<void>;
   /** [UI-63] Open the Trash. */
   openTrash: () => void | Promise<void>;
   /**
@@ -188,6 +189,13 @@ export interface CommandContext {
   selection: readonly string[];
   /** The view being shown, if any. */
   view?: View;
+  /**
+   * [CMD-62] ADR 218 decision 9: the sidebar group acted on, as loaded: the one its heading's menu or Settings → Views' selection
+   * names, else the open view's (`viewGroupOf`); none for a built-in view or one in Saved views.
+   */
+  group?: { id: string; name: string };
+  /** [CMD-62] The list the person arranges in, where *Move … up* and *down* count neighbours; absent without one (the agent). */
+  arrangement?: Arrangement;
   /** [CMD-08] [CMD-11] [TREE-06] The list's rows as drawn when the job was queued (ADR 166); none without a list (the agent). */
   drawn?: readonly DrawnRow[];
   /** Whether a text field is being edited. */

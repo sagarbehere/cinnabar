@@ -143,7 +143,7 @@ function viewMenus(d: MenuDeps, menuItem: ItemOf) {
 
   /** [UI-83] D77: what the sidebar's menu acts on: on the views screen the view pressed (gone: nothing), else the open view (none: the target as it is). */
   const viewMenuTarget = (): Target | null | undefined =>
-    d.state.menuView === null ? null : viewTarget(d.state.views, d.state.menuView);
+    d.state.menuView === null ? null : viewTarget(d.state.views, d.state.menuView, 'sidebar');
 
   /**
    * [UI-57] The sidebar's menu for the open view, or on the phone the view pressed ([UI-83], D77): the view commands available for it. None while the view

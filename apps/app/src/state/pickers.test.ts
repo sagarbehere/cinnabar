@@ -2,7 +2,7 @@ import { childTitles, propertyIdOf, readTask, writtenElsewhere } from '@cinnabar
 import type { PickerItem, PickValue } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import { isProxy } from 'vue';
-import { createTestStore, inboxWith, jumpTo, type TestStore } from './testing';
+import { createTestStore, inboxWith, jumpCommand, jumpTo, type TestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 type Store = TestStore['store'];
@@ -481,5 +481,25 @@ describe('the pickers (ADR 112)', () => {
     expect(store.state.groups.map((g) => g.name)).toEqual(['Home']);
     await store.run('edit.undo');
     expect(store.state.groups).toEqual([]);
+  });
+  it('[CMD-62] Move view to sidebar group… opens the same picker on the open view, its own group ticked; a new group typed is made, then the view moved into it', async () => {
+    const { store, ids } = await travelInbox(['Plan trip']);
+    await store.run('group.create', { name: 'Home' });
+    await selectTasks(store, [ids[0]!]);
+    await store.run('task.pinAsView', { groupId: store.state.groups[0]!.id });
+    await store.idle();
+    await store.run(jumpCommand(store.sidebar.value.builtin.length + 1)); // the first view after the built-in ones
+    await store.run('view.moveToGroup');
+    const props = store.pickerProps()!;
+    expect(props.title).toBe('Move view to sidebar group');
+    expect(props.items.map((i) => [i.label, 'checked' in i && i.checked])).toEqual([
+      ['Home', true],
+      ['No group (Saved views)', false],
+    ]);
+    await store.onPick({ kind: 'new-group', name: 'Areas' });
+    await store.idle();
+    expect(store.sidebar.value.groups.find((g) => g.name === 'Areas')?.views.map((v) => v.name)).toEqual(['Plan trip']);
+    await store.run('edit.undo');
+    expect(store.sidebar.value.groups.find((g) => g.name === 'Home')?.views.map((v) => v.name)).toEqual(['Plan trip']);
   });
 });

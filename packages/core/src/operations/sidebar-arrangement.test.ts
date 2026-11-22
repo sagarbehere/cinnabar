@@ -3,19 +3,11 @@ import { UndoStack } from '../commands/undo';
 import { compareOrder } from '../ordering';
 import { builtinViewId } from '../ids';
 import { jumpNumber, sidebarOrder, viewSections } from '../sidebar-order';
-import { createTestCore, storedRows, writtenElsewhere, type TestCore } from '../testing';
+import { createTestCore, sidebarGroup, sidebarView, storedRows, writtenElsewhere, type TestCore } from '../testing';
 import { BOOKKEEPING, inTx, type ChangeSet, type Tx } from '../tx';
 import { listTrash } from '../trash';
 import { getView, loadSidebarGroups, loadViews, seedNewAccount, type ViewPatch } from '../views';
-import {
-  createSidebarGroup,
-  createView,
-  deleteSidebarGroup,
-  moveSidebarGroup,
-  moveView,
-  moveViewToGroup,
-  renameSidebarGroup,
-} from './views';
+import { deleteSidebarGroup, moveSidebarGroup, moveView, moveViewToGroup, renameSidebarGroup } from './views';
 
 // [DATA-44] [DATA-66] [DATA-67] ADR 218: arranging the sidebar, the operations.
 
@@ -25,21 +17,6 @@ async function account(): Promise<TestCore> {
   return t;
 }
 const run = (t: TestCore, f: (tx: Tx) => Promise<void>) => inTx(t.ctx, f);
-async function group(t: TestCore, name: string): Promise<string> {
-  let id = '';
-  await run(t, async (tx) => void (id = await createSidebarGroup(tx, t.ctx, { name })));
-  return id;
-}
-async function view(t: TestCore, name: string, group: string | null = null, pinned = true): Promise<string> {
-  const s = await t.schema();
-  let id = '';
-  await run(
-    t,
-    async (tx) =>
-      void (id = await createView(tx, t.ctx, s, { name, filter: { all: [] }, sidebar_group_id: group, pinned })),
-  );
-  return id;
-}
 /** Each section of Settings → Views' layout (every view, the sidebar's order), by name. */
 async function layout(t: TestCore): Promise<[string, string[]][]> {
   const all = viewSections(await loadViews(t.ctx), await loadSidebarGroups(t.ctx));
@@ -59,7 +36,7 @@ const groupNames = async (t: TestCore) => (await loadSidebarGroups(t.ctx)).map((
 describe('[DATA-44] renaming a sidebar group', () => {
   it('writes its name, trimmed, and nothing else', async () => {
     const t = await account();
-    const home = await group(t, 'Home');
+    const home = await sidebarGroup(t, 'Home');
     const before = (await storedRows(t, 'sidebar_group')).find((r) => r.id === home);
     const set = await run(t, (tx) => renameSidebarGroup(tx, t.ctx, { id: home, name: '  Areas ' }));
     expect(writes(set)).toEqual([['sidebar_group', home, ['name']]]);
@@ -69,7 +46,7 @@ describe('[DATA-44] renaming a sidebar group', () => {
 
   it('refuses an empty name, as making one does, and a group that is gone', async () => {
     const t = await account();
-    const home = await group(t, 'Home');
+    const home = await sidebarGroup(t, 'Home');
     await expect(run(t, (tx) => renameSidebarGroup(tx, t.ctx, { id: home, name: '  ' }))).rejects.toThrow(
       'A group needs a name.',
     );
@@ -83,7 +60,7 @@ describe('[DATA-44] renaming a sidebar group', () => {
 describe('[DATA-66] moving a sidebar group', () => {
   it('takes the place before or after a neighbour, writing its key alone; the others keep theirs', async () => {
     const t = await account();
-    const [a, b, c] = [await group(t, 'A'), await group(t, 'B'), await group(t, 'C')];
+    const [a, b, c] = [await sidebarGroup(t, 'A'), await sidebarGroup(t, 'B'), await sidebarGroup(t, 'C')];
     const keys = async () => new Map((await storedRows(t, 'sidebar_group')).map((r) => [r.id, r.order_key]));
     const before = await keys();
     await run(t, (tx) => moveSidebarGroup(tx, t.ctx, { id: c, position: { before: a } }));
@@ -97,7 +74,7 @@ describe('[DATA-66] moving a sidebar group', () => {
 
   it('[TREE-05] between two groups with one key, the later twin is re-keyed first, so the move lands between them', async () => {
     const t = await account();
-    const [a, b, c] = [await group(t, 'A'), await group(t, 'B'), await group(t, 'C')];
+    const [a, b, c] = [await sidebarGroup(t, 'A'), await sidebarGroup(t, 'B'), await sidebarGroup(t, 'C')];
     await writtenElsewhere(t, 'sidebar_group', b, { order_key: 'a0' });
     await writtenElsewhere(t, 'sidebar_group', a, { order_key: 'a0' });
     const [first, second] = [a, b].sort(); // twins are drawn by id
@@ -108,7 +85,7 @@ describe('[DATA-66] moving a sidebar group', () => {
 
   it('refuses a group that is gone, and a neighbour that is no group', async () => {
     const t = await account();
-    const [a, b] = [await group(t, 'A'), await group(t, 'B')];
+    const [a, b] = [await sidebarGroup(t, 'A'), await sidebarGroup(t, 'B')];
     await expect(
       run(t, (tx) => moveSidebarGroup(tx, t.ctx, { id: a, position: { after: builtinViewId(t.ctx, 'today') } })),
     ).rejects.toThrow('That position refers to something that isn’t beside it.');
@@ -122,11 +99,11 @@ describe('[DATA-66] moving a sidebar group', () => {
 describe('[DATA-66] moving a view within its section', () => {
   it('a view of a group moves among that group’s views, those not in the sidebar counted; ⌘ numbers follow ([CMD-45])', async () => {
     const t = await account();
-    const home = await group(t, 'Home');
+    const home = await sidebarGroup(t, 'Home');
     const [errands, hidden, garden] = [
-      await view(t, 'Errands', home),
-      await view(t, 'Hidden', home, false),
-      await view(t, 'Garden', home),
+      await sidebarView(t, 'Errands', home),
+      await sidebarView(t, 'Hidden', home, false),
+      await sidebarView(t, 'Garden', home),
     ];
     // The sidebar shows Errands, Garden: Garden up, before Errands, as the sidebar names it.
     await run(t, (tx) => moveView(tx, t.ctx, { id: garden, position: { before: errands } }));
@@ -139,9 +116,9 @@ describe('[DATA-66] moving a view within its section', () => {
 
   it('writes only its key: not its group, even when that group is gone (it stays in Saved views, and comes back with it)', async () => {
     const t = await account();
-    const home = await group(t, 'Home');
-    const errands = await view(t, 'Errands', home);
-    const loose = await view(t, 'Loose');
+    const home = await sidebarGroup(t, 'Home');
+    const errands = await sidebarView(t, 'Errands', home);
+    const loose = await sidebarView(t, 'Loose');
     await run(t, (tx) => deleteSidebarGroup(tx, t.ctx, { id: home }));
     const set = await run(t, (tx) => moveView(tx, t.ctx, { id: errands, position: { after: loose } }));
     expect(writes(set)).toEqual([['view', errands, ['order_key']]]);
@@ -159,9 +136,9 @@ describe('[DATA-66] moving a view within its section', () => {
 
   it('refuses a neighbour in another section: a move up or down never leaves it', async () => {
     const t = await account();
-    const home = await group(t, 'Home');
-    const errands = await view(t, 'Errands', home);
-    const loose = await view(t, 'Loose');
+    const home = await sidebarGroup(t, 'Home');
+    const errands = await sidebarView(t, 'Errands', home);
+    const loose = await sidebarView(t, 'Loose');
     await expect(run(t, (tx) => moveView(tx, t.ctx, { id: loose, position: { before: errands } }))).rejects.toThrow(
       'That position refers to something that isn’t beside it.',
     );
@@ -174,11 +151,11 @@ describe('[DATA-66] moving a view within its section', () => {
 describe('[DATA-66] moving a view to a sidebar group', () => {
   it('writes its group and its key together, last in that group, or at the place named', async () => {
     const t = await account();
-    const [home, work] = [await group(t, 'Home'), await group(t, 'Work')];
+    const [home, work] = [await sidebarGroup(t, 'Home'), await sidebarGroup(t, 'Work')];
     const [errands, standup, loose] = [
-      await view(t, 'Errands', home),
-      await view(t, 'Standup', work),
-      await view(t, 'Loose'),
+      await sidebarView(t, 'Errands', home),
+      await sidebarView(t, 'Standup', work),
+      await sidebarView(t, 'Loose'),
     ];
     const set = await run(t, (tx) => moveViewToGroup(tx, t.ctx, { id: loose, group: home }));
     expect(writes(set)).toEqual([['view', loose, ['order_key', 'sidebar_group_id']]]);
@@ -201,8 +178,8 @@ describe('[DATA-66] moving a view to a sidebar group', () => {
 
   it('a move into the group it is already in writes its group with its key, so the later device’s move wins whole', async () => {
     const t = await account();
-    const home = await group(t, 'Home');
-    const [errands, garden] = [await view(t, 'Errands', home), await view(t, 'Garden', home)];
+    const home = await sidebarGroup(t, 'Home');
+    const [errands, garden] = [await sidebarView(t, 'Errands', home), await sidebarView(t, 'Garden', home)];
     const set = await run(t, (tx) =>
       moveViewToGroup(tx, t.ctx, { id: garden, group: home, position: { before: errands } }),
     );
@@ -212,8 +189,8 @@ describe('[DATA-66] moving a view to a sidebar group', () => {
 
   it('refuses a built-in view, and a group deleted or unknown', async () => {
     const t = await account();
-    const home = await group(t, 'Home');
-    const loose = await view(t, 'Loose');
+    const home = await sidebarGroup(t, 'Home');
+    const loose = await sidebarView(t, 'Loose');
     await expect(
       run(t, (tx) => moveViewToGroup(tx, t.ctx, { id: builtinViewId(t.ctx, 'today'), group: home })),
     ).rejects.toThrow('A built-in view stays with the built-in views.');
@@ -236,8 +213,12 @@ describe('[DATA-66] moving a view to a sidebar group', () => {
 describe('[DATA-67] deleting a sidebar group', () => {
   it('deletes its row alone; its views read as in Saved views, and Undo brings the group back with them in it', async () => {
     const t = await account();
-    const [home, work] = [await group(t, 'Home'), await group(t, 'Work')];
-    const [errands] = [await view(t, 'Errands', home), await view(t, 'Standup', work), await view(t, 'Loose')];
+    const [home, work] = [await sidebarGroup(t, 'Home'), await sidebarGroup(t, 'Work')];
+    const [errands] = [
+      await sidebarView(t, 'Errands', home),
+      await sidebarView(t, 'Standup', work),
+      await sidebarView(t, 'Loose'),
+    ];
     const undo = new UndoStack();
     const set = await run(t, (tx) => deleteSidebarGroup(tx, t.ctx, { id: home }));
     undo.push({ label: 'Deleted sidebar group “Home”', set });

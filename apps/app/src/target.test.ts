@@ -24,7 +24,15 @@ describe('pinned targets (ADR 055)', () => {
     state.selection.push('c');
     state.selection.splice(0, 1);
     state.activeId = 'c';
-    expect(t).toEqual({ selection: ['a', 'b'], active: 'b', view, drawn, trash: undefined });
+    expect(t).toEqual({
+      selection: ['a', 'b'],
+      active: 'b',
+      view,
+      group: undefined,
+      arranging: 'sidebar',
+      drawn,
+      trash: undefined,
+    });
     expect(t.drawn).toBe(drawn); // [CMD-08] the rows as drawn, by reference (ADR 166)
   });
 
@@ -60,6 +68,14 @@ describe('pinned targets (ADR 055)', () => {
   });
 
   it('a view’s own action names that view and no tasks', () => {
-    expect(onView(view)).toEqual({ selection: [], active: null, view, drawn: undefined, trash: undefined });
+    expect(onView(view, 'settings')).toEqual({
+      selection: [],
+      active: null,
+      view,
+      group: undefined,
+      drawn: undefined,
+      trash: undefined,
+      arranging: 'settings',
+    });
   });
 });

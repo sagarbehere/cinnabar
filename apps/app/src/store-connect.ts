@@ -61,7 +61,7 @@ function uiFor(b: StoreSections): (t: Target) => UiActions {
     openTrash: () => editor.leaveEditor(screens.openTrash),
     promptNewTask: (kind) => b.edit.entry.startEntry(kind, t.selection),
     ...editor.ui,
-    pickSidebarGroup: () => pickers.openPicker('pin-group', t),
+    pickSidebarGroup: (purpose) => pickers.openPicker(purpose === 'pin' ? 'pin-group' : 'move-group', t), // [VIEW-05] [CMD-62]
     showTag: b.pick.quick.showTag,
     openTask: selection.openTask, // [UI-66] [UI-103]
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),

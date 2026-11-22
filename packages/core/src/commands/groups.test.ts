@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { builtinViewId } from '../ids';
+import { movePlace, settingsLayout, viewGroupOf, type Arrangement } from '../sidebar-order';
+import { commandContext, createTestCore, sidebarGroup, sidebarView, type TestCore } from '../testing';
+import { getView, loadSidebarGroups, loadViews, seedNewAccount } from '../views';
+import type { ArgsOf, CommandId } from './args';
+import { createDefaultRegistry } from './defaults';
+import type { CommandContext } from './registry';
+
+// [CMD-62] ADR 218: the commands that arrange the sidebar, on the group or view their target names.
+
+const registry = createDefaultRegistry();
+
+async function account(): Promise<TestCore> {
+  const t = createTestCore();
+  await seedNewAccount(t.ctx);
+  return t;
+}
+/** A command's context as the app makes it: the target's view and group, the list arranged in, over what is loaded. */
+async function on(t: TestCore, o: { view?: string; group?: string; in?: Arrangement['in'] }) {
+  const [views, groups] = [await loadViews(t.ctx), await loadSidebarGroups(t.ctx)];
+  const v = o.view === undefined ? undefined : views.find((x) => x.id === o.view);
+  const id = o.group ?? (v ? viewGroupOf(v, groups) : null);
+  const g = groups.find((x) => x.id === id);
+  const over: Partial<CommandContext> = {
+    ...(v ? { view: v } : {}),
+    ...(g ? { group: { id: g.id, name: g.name } } : {}),
+    arrangement: { in: o.in ?? 'sidebar', views, groups },
+  };
+  return commandContext(t, over);
+}
+const offered = async (t: TestCore, o: Parameters<typeof on>[1]) =>
+  registry.available((await on(t, o)).ctx).map((c) => c.id);
+async function run<K extends CommandId>(t: TestCore, o: Parameters<typeof on>[1], id: K, ...args: ArgsOf<K>) {
+  const c = await on(t, o);
+  await registry.run(id, c.ctx, ...args);
+  return c;
+}
+async function names(t: TestCore): Promise<[string, string[]][]> {
+  const laid = settingsLayout(await loadViews(t.ctx), await loadSidebarGroups(t.ctx));
+  return laid.sections.map((s) => [s.name, s.views.map((v) => v.name)]);
+}
+
+describe('[CMD-62] where Move up and Move down put a view or a group', () => {
+  it('counts neighbours in the list arranged in: the sidebar skips views not in it and hides empty groups; Settings counts both', async () => {
+    const t = await account();
+    const [home, empty, work] = [
+      await sidebarGroup(t, 'Home'),
+      await sidebarGroup(t, 'Empty'),
+      await sidebarGroup(t, 'Work'),
+    ];
+    const [errands, hidden, garden] = [
+      await sidebarView(t, 'Errands', home),
+      await sidebarView(t, 'Hidden', home, false),
+      await sidebarView(t, 'Garden', home),
+    ];
+    await sidebarView(t, 'Standup', work);
+    const a = (o: Arrangement['in']): Arrangement => ({ in: o, views: [], groups: [] });
+    const [views, groups] = [await loadViews(t.ctx), await loadSidebarGroups(t.ctx)];
+    const sidebar = { ...a('sidebar'), views, groups };
+    const settings = { ...a('settings'), views, groups };
+    expect(movePlace(sidebar, { view: garden }, 'up')).toEqual({ before: errands });
+    expect(movePlace(settings, { view: garden }, 'up')).toEqual({ before: hidden });
+    expect(movePlace(sidebar, { view: hidden }, 'up')).toBeNull(); // not in the sidebar
+    expect(movePlace(sidebar, { view: errands }, 'up')).toBeNull(); // the first of its group
+    expect(movePlace(sidebar, { group: work }, 'up')).toEqual({ before: home });
+    expect(movePlace(settings, { group: work }, 'up')).toEqual({ before: empty });
+    expect(movePlace(sidebar, { group: work }, 'down')).toBeNull();
+    const today = builtinViewId(t.ctx, 'today');
+    expect(movePlace(sidebar, { view: today }, 'up')).toEqual({ before: builtinViewId(t.ctx, 'inbox') });
+  });
+});
+
+describe('[CMD-62] the commands', () => {
+  it('Move view up and down: offered within its group, not at its ends; each one step, named', async () => {
+    const t = await account();
+    const home = await sidebarGroup(t, 'Home');
+    const [errands, garden] = [await sidebarView(t, 'Errands', home), await sidebarView(t, 'Garden', home)];
+    expect(await offered(t, { view: errands })).not.toContain('view.moveUp');
+    expect(await offered(t, { view: errands })).toContain('view.moveDown');
+    expect(await offered(t, { view: garden })).not.toContain('view.moveDown');
+    const c = await run(t, { view: garden }, 'view.moveUp');
+    expect(await names(t)).toEqual([['Home', ['Garden', 'Errands']]]);
+    expect(c.ctx.undo.nextUndo).toBe('Moved “Garden” up');
+  });
+
+  it('Move view to sidebar group…: the picker without a group; a group moves it last there; Saved views takes it out; never a built-in view', async () => {
+    const t = await account();
+    const [home, work] = [await sidebarGroup(t, 'Home'), await sidebarGroup(t, 'Work')];
+    const errands = await sidebarView(t, 'Errands', home);
+    await sidebarView(t, 'Standup', work);
+    const picked = await run(t, { view: errands }, 'view.moveToGroup', undefined);
+    expect(picked.calls).toEqual(['group:move']);
+    const moved = await run(t, { view: errands }, 'view.moveToGroup', { group: work });
+    expect(moved.ctx.undo.nextUndo).toBe('Moved “Errands” to Work');
+    expect(await names(t)).toEqual([
+      ['Home', []],
+      ['Work', ['Standup', 'Errands']],
+    ]);
+    const out = await run(t, { view: errands }, 'view.moveToGroup', { group: null });
+    expect(out.ctx.undo.nextUndo).toBe('Moved “Errands” to Saved views');
+    expect((await getView(t.ctx, errands)).sidebar_group_id).toBeNull();
+    expect(await offered(t, { view: builtinViewId(t.ctx, 'today') })).not.toContain('view.moveToGroup');
+  });
+
+  it('the group commands act on the target’s group, else the open view’s; none for a view in Saved views or a built-in one', async () => {
+    const t = await account();
+    const [home, work] = [await sidebarGroup(t, 'Home'), await sidebarGroup(t, 'Work')];
+    const errands = await sidebarView(t, 'Errands', home);
+    await sidebarView(t, 'Standup', work);
+    const loose = await sidebarView(t, 'Loose');
+    expect(await offered(t, { view: errands })).toEqual(expect.arrayContaining(['group.delete', 'group.moveDown']));
+    expect(await offered(t, { view: errands })).not.toContain('group.moveUp');
+    for (const v of [loose, builtinViewId(t.ctx, 'today')])
+      expect(await offered(t, { view: v })).not.toContain('group.delete');
+    const c = await run(t, { group: work }, 'group.moveUp');
+    expect(c.ctx.undo.nextUndo).toBe('Moved sidebar group “Work” up');
+    expect((await loadSidebarGroups(t.ctx)).map((g) => g.name)).toEqual(['Work', 'Home']);
+  });
+
+  it('Delete sidebar group asks nothing, names how many views went to Saved views, and Undo brings them back in it ([DATA-67])', async () => {
+    const t = await account();
+    const [home, work] = [await sidebarGroup(t, 'Home'), await sidebarGroup(t, 'Work')];
+    await sidebarView(t, 'Errands', home);
+    await sidebarView(t, 'Hidden', home, false);
+    const c = await run(t, { group: home }, 'group.delete');
+    expect(c.calls).toEqual([]);
+    expect(c.ctx.undo.nextUndo).toBe('Deleted sidebar group “Home” · 2 views moved to Saved views');
+    expect(await names(t)).toEqual([
+      ['Work', []],
+      ['Saved views', ['Errands', 'Hidden']],
+    ]);
+    await registry.run('edit.undo', c.ctx);
+    expect(await names(t)).toEqual([
+      ['Home', ['Errands', 'Hidden']],
+      ['Work', []],
+    ]);
+    const empty = await run(t, { group: work }, 'group.delete');
+    expect(empty.ctx.undo.nextUndo).toBe('Deleted sidebar group “Work”');
+  });
+});

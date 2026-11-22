@@ -1,0 +1,109 @@
+// [CMD-62] ADR 218: arranging the sidebar. The sidebar groups' commands (made, moved, deleted) and a view's place
+// (moved up or down in its section, or to a group), each on the group or view its target names, one undo step, named.
+import {
+  createSidebarGroup,
+  deleteSidebarGroup,
+  moveSidebarGroup,
+  moveView,
+  moveViewToGroup,
+} from '../operations/views';
+import { plural } from '../plural';
+import { loadSidebarGroups, loadStoredViews } from '../views';
+import { groupViews, movePlace, SAVED_VIEWS, viewGroupProblem, type Arranged } from '../sidebar-order';
+import type { CommandContext } from './registry';
+import { ui, viewCommand, type Add } from './kit';
+import { undoable } from './undoable';
+
+export function addGroupCommands(add: Add): void {
+  addGroupEditCommands(add);
+  addGroupMoveCommands(add);
+  addViewPlaceCommands(add);
+}
+
+/** [CMD-62] "Deleted sidebar group “Areas” · 3 views moved to Saved views": the step's name, with the views it held. */
+const deletedGroupText = (name: string, views: number): string =>
+  `Deleted sidebar group “${name}”${views ? ` · ${plural(views, 'view', 'views')} moved to ${SAVED_VIEWS}` : ''}`;
+
+/** [CMD-62] A view's place up or down, or a group's, in the list the person arranges in; null at an end or without one. */
+const placeOf = (ctx: CommandContext, item: Arranged, dir: 'up' | 'down') =>
+  ctx.arrangement ? movePlace(ctx.arrangement, item, dir) : null;
+
+/** [DATA-44] [DATA-67] A group made (Pin as view's new group, B-39) or deleted. */
+function addGroupEditCommands(add: Add): void {
+  add({
+    id: 'group.create',
+    title: 'New sidebar group',
+    palette: false,
+    // [VIEW-05] [DATA-44] B-39: Pin as view's new group is made here, then pinned into by its id
+    run: async (ctx, { name }) => {
+      let id = '';
+      await undoable(ctx, 'New group', async (tx) => void (id = await createSidebarGroup(tx, ctx.core, { name })));
+      ctx.notify({ type: 'created', kind: 'group', id });
+    },
+  });
+  add({
+    id: 'group.delete',
+    title: 'Delete sidebar group',
+    danger: true,
+    when: (ctx) => ctx.group !== undefined,
+    run: async (ctx) => {
+      const group = ctx.group as NonNullable<CommandContext['group']>;
+      const held = groupViews(await loadStoredViews(ctx.core), await loadSidebarGroups(ctx.core), group.id).length;
+      await undoable(ctx, deletedGroupText(group.name, held), (tx) =>
+        deleteSidebarGroup(tx, ctx.core, { id: group.id }),
+      );
+    },
+  });
+}
+
+/** [CMD-62] A group up or down among the groups the person sees. */
+function addGroupMoveCommands(add: Add): void {
+  for (const dir of ['up', 'down'] as const)
+    add({
+      id: dir === 'up' ? 'group.moveUp' : 'group.moveDown',
+      title: `Move sidebar group ${dir}`,
+      when: (ctx) => ctx.group !== undefined && placeOf(ctx, { group: ctx.group.id }, dir) !== null,
+      run: async (ctx) => {
+        const group = ctx.group as NonNullable<CommandContext['group']>;
+        const position = placeOf(ctx, { group: group.id }, dir);
+        if (!position) return; // `when` holds
+        await undoable(ctx, `Moved sidebar group “${group.name}” ${dir}`, (tx) =>
+          moveSidebarGroup(tx, ctx.core, { id: group.id, position }),
+        );
+      },
+    });
+}
+
+/** [CMD-62] A view up or down in its section, or to a sidebar group (the picker without one). */
+function addViewPlaceCommands(add: Add): void {
+  for (const dir of ['up', 'down'] as const)
+    add(
+      viewCommand({
+        id: dir === 'up' ? 'view.moveUp' : 'view.moveDown',
+        title: `Move view ${dir}`,
+        when: (ctx) => placeOf(ctx, { view: ctx.view.id }, dir) !== null,
+        run: async (ctx) => {
+          const position = placeOf(ctx, { view: ctx.view.id }, dir);
+          if (!position) return; // `when` holds
+          await undoable(ctx, `Moved “${ctx.view.name}” ${dir}`, (tx) =>
+            moveView(tx, ctx.core, { id: ctx.view.id, position }),
+          );
+        },
+      }),
+    );
+  add(
+    viewCommand({
+      id: 'view.moveToGroup',
+      title: 'Move view to sidebar group…',
+      when: (ctx) => viewGroupProblem(ctx.view, null, []) === null, // [DATA-66] not a built-in view
+      run: async (ctx, args) => {
+        if (args === undefined) return ui(ctx).pickSidebarGroup('move');
+        const { group } = args;
+        const named = (await loadSidebarGroups(ctx.core)).find((g) => g.id === group)?.name; // none: the move refuses it
+        await undoable(ctx, `Moved “${ctx.view.name}” to ${group === null ? SAVED_VIEWS : named}`, (tx) =>
+          moveViewToGroup(tx, ctx.core, { id: ctx.view.id, group }),
+        );
+      },
+    }),
+  );
+}
