@@ -175,14 +175,16 @@ export interface Deciding {
 
 /**
  * [DATA-64] An action's `changes` against what the task holds as its own (`own`), on every path that decides: a value the
- * task already holds decides nothing, but the action still asks for it, so one action naming both a Someday and a do date
- * keeps both, whichever the task held before.
+ * task already holds decides nothing, but the action still asks for a Someday or a do date it names, so one action naming
+ * both keeps both, whichever the task held before.
  */
 export function decidingOf(changes: readonly Change[], own: (field: string) => unknown): Deciding {
   const held = changes.filter((c) => heldAsOwn(c, own));
   return {
     changes: changes.filter((c) => !held.includes(c)),
-    asked: held.filter(setsOn).map((c) => c.field as DecidedField),
+    // Someday and a do date exclude each other, so a held one is still asked for; a held Inbox isn't: a view's rule
+    // `inbox → yes` its filter doesn't need still yields to the decision a move is ([DROP-05])
+    asked: held.filter((c) => c.field !== 'inbox' && setsOn(c)).map((c) => c.field as DecidedField),
   };
 }
 

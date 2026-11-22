@@ -192,6 +192,17 @@ describe('what a view asks for: what its effective rules need to hold the task (
     });
   });
 
+  it('[DATA-63] [DROP-05] a default inbox → yes on a task already in the Inbox yields: the move takes it out', async () => {
+    const { t, schema } = await setup();
+    const id = await t.task({ title: 'a', inbox: true });
+    const v = view(schema, 'open & #work', [{ field: 'inbox', action: 'set', value: true }]);
+    expect(dropPreview(schema, v, await readTask(t, id))).toEqual({
+      ok: true,
+      alreadyMatches: false,
+      changes: [{ field: 'tags', action: 'add', value: 'work' }, OUT_OF_INBOX],
+    });
+  });
+
   it('[DATA-63] [DATA-64] each decision is kept only while the task stays in the view: of two that together take it out, the first', async () => {
     const { t, schema } = await setup();
     const id = await t.task({ title: 'a', inbox: true, someday: true });
