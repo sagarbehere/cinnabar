@@ -66,14 +66,29 @@ const COMPARE_WORDS: Record<'date' | 'time' | 'select' | 'other', Record<Compare
   select: { eq: 'is', neq: 'is not', lt: 'is lower than', lte: 'is at most', gt: 'is higher than', gte: 'is at least' },
   other: { eq: 'is', neq: 'is not', lt: 'is less than', lte: 'is at most', gt: 'is more than', gte: 'is at least' },
 };
-const compareKind = (type: FieldType): keyof typeof COMPARE_WORDS =>
-  type === 'date' || type === 'timestamp' ? 'date' : type === 'time' || type === 'select' ? type : 'other';
+/** Which words a field type's comparisons take: every type named, so a new one doesn't compile without (review F2 of 4e988ec). */
+const COMPARE_KIND: Record<FieldType, keyof typeof COMPARE_WORDS> = {
+  text: 'other',
+  long_text: 'other',
+  url: 'other',
+  number: 'other',
+  duration: 'other',
+  date: 'date',
+  time: 'time',
+  timestamp: 'date',
+  boolean: 'other',
+  select: 'select',
+  multi_select: 'other',
+  tags: 'other',
+  status: 'other',
+  parent: 'other',
+};
 
 /** Human wording for an operator on a field type (as in the mock: "is within", "is at least"); a time reads as a date does: "is before 09:00". */
 export function opLabel(type: FieldType, op: Op): string {
   const multi = type === 'tags' || type === 'multi_select';
   const labels: Record<Op, string> = {
-    ...COMPARE_WORDS[compareKind(type)],
+    ...COMPARE_WORDS[COMPARE_KIND[type]],
     in: 'is one of',
     nin: 'is none of',
     contains: multi ? 'has' : 'contains',

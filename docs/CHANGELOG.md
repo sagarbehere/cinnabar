@@ -223,7 +223,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
-- The view editor's Builder words a condition on the do time as a time (“Do time is before 09:00”, not “is less than”), and its value box suggests a time.
+- The view editor's Builder words a condition on the do time as a time (“Do time is before 09:00”, not “is less than”), and its value box suggests a time; on completed, created and updated it suggests dates (`today`, `this week`) as on the other dates.
 - Keys pressed while a command was still finishing could lose a ⌘Z: pressing ⌘K, typing, Esc and ⌘Z quickly opened the palette late, and the ⌘Z, landing in it just before the Esc closed it, did nothing. It now undoes, as it would had the palette closed at once.
 - A choice option named like one of the new date words (`this year`, `last month`, `start of year`, or a range such as `fri..mon`) is now written in quotes in a view's filter, so the view still reads back and saves; before, such a filter could no longer be saved from its own text. Property keys can no longer be one of those date words (`this_year`, `last_month` …) or `last`: a property that already has one shows in Settings → Properties to be given a new key.
 - In the iPhone and iPad app, Settings → Notifications → *Diagnostics* now names everything a slow job waited on (each database read and write, and each call to iOS's notifications, with how many), and says when the app was hidden during it, as iOS freezes it then.

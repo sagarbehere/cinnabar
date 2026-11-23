@@ -1,4 +1,4 @@
-import { parseFilter } from '@cinnabar/filter';
+import { BUILTIN_FIELDS, parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { FILTER_HELP, FILTER_HELP_NOTES } from './filter-help';
 import { loadSchema } from './query';
@@ -29,7 +29,9 @@ describe('Help → Filter syntax', () => {
       }
     }
     // R-528: every code in the pitfalls, read from the page: a filter that works, or one named here as no filter on its own
-    const notFilters = new Set(['priority', 'estimate', 'waiting_on', '<=', '≤', '>=', '≥', 'sql:"…"']);
+    const keys = ['priority', 'estimate', 'waiting_on']; // property keys, named as such
+    expect(keys.filter((k) => !s.filter.properties.some((p) => p.key === k))).toEqual([]);
+    const notFilters = new Set([...keys, '<=', '≤', '>=', '≥', 'sql:"…"']);
     const noteCodes = FILTER_HELP_NOTES.flatMap((note) => codesIn(note)).filter((code) => !notFilters.has(code));
     expect(noteCodes).toContain('under:"Home"');
     for (const text of noteCodes) {
@@ -41,12 +43,13 @@ describe('Help → Filter syntax', () => {
     expect(readQuickFilter('P1', s.filter).kind).toBe('title');
   });
 
-  it('[UI-60] R-528: every date field the Dates intro names, read from the page, compares with today', async () => {
+  it('[UI-60] R-528: the Dates intro names every date field there is, read from the page, and each compares with today', async () => {
     const t = createTestCore();
     const s = await loadSchema(t.ctx);
     const intro = FILTER_HELP.find((section) => section.heading === 'Dates')?.intro ?? '';
     const fields = codesIn(intro.slice(0, intro.indexOf('Compare')));
-    expect(fields).toContain('updated');
+    const dated = BUILTIN_FIELDS.filter((f) => f.type === 'date' || f.type === 'timestamp').map((f) => f.alias);
+    expect([...fields].sort()).toEqual([...dated].sort());
     for (const field of fields) {
       const r = parseFilter(`${field} <= today`, s.filter);
       expect(r.ok ? 'ok' : r.error.message, field).toBe('ok');
