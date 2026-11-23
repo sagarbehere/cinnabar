@@ -40,6 +40,8 @@ export interface ResumeTraceDeps {
   mono: () => number;
   /** Calls `tick` every `ms` until stopped. */
   every: (ms: number, tick: () => void) => () => void;
+  /** Resolves after `ms`: how long the trace waits for the shell's word on the device. */
+  wait: (ms: number) => Promise<void>;
   /** Each hop, sent now: resolves when answered, with the instant the other side had it, when it says. */
   hops: Record<TraceHop, () => Promise<number | undefined>>;
   /** What Evolu did at or after an instant, oldest first (storage's `evoluEventsSince`). */
@@ -141,7 +143,7 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
     // the device's state, or none after a while: the trace is written whatever the shell does
     const device = Promise.race([
       d.device().catch((e: unknown) => (d.report(e), null)),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), DEVICE_WAIT_MS)),
+      d.wait(DEVICE_WAIT_MS).then(() => null),
     ]);
     let [lastTick, lastSample, pausedMs] = [shownAt, shownAt, 0];
     const s = sampler(d, shownAt, () => pausedMs);
@@ -192,6 +194,7 @@ function pageLife(win: Window, life: Pick<AppPageLife, 'onShown' | 'onHidden'>, 
  */
 function echoHops(): Pick<ResumeTraceDeps['hops'], 'worker' | 'workerPort' | 'workerTimer'> {
   let made: { worker: Worker; port: MessagePort } | null = null;
+  let broken = false; // a worker that couldn't be made: its hops never answer, its failure reported once
   let next = 0;
   const waiting = new Map<number, (had: number) => void>();
   const answered = (e: MessageEvent<{ id: number; had: number }>) => {
@@ -210,9 +213,15 @@ function echoHops(): Pick<ResumeTraceDeps['hops'], 'worker' | 'workerPort' | 'wo
   };
   const ask = (post: (e: ReturnType<typeof echo>, m: unknown) => void, timer: boolean) => () =>
     new Promise<number | undefined>((resolve) => {
+      if (broken) return; // counted as never answered
       const id = ++next;
+      try {
+        post(echo(), { id, timer });
+      } catch (e) {
+        broken = true;
+        throw e; // the hop's failure, reported once
+      }
       waiting.set(id, resolve);
-      post(echo(), { id, timer }); // a worker that can't be made throws here: the hop's failure, reported
     });
   return {
     worker: ask((e, m) => e.worker.postMessage(m), false),
@@ -247,6 +256,7 @@ export function deviceResumeProbe(
     now: timerNow,
     mono: () => performance.now(),
     every: windowEvery,
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     hops: { database: opened.ping, ...echoHops(), ...pageHops() },
     eventsSince: evoluEventsSince,
     life: pageLife(window, life, timerNow),

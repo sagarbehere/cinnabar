@@ -6,7 +6,7 @@ import { resumeTrace, TRACE_MAX_MS } from './resume-probe';
 /** A trace on a clock the test moves: each hop answers after the delay its function gives, the other side halfway. */
 function traceOn(
   delay: (hop: TraceHop, at: number) => number | null,
-  o: { events?: { at: number; name: string }[]; deviceMs?: number } = {},
+  o: { events?: { at: number; name: string }[]; deviceMs?: number | null } = {},
 ) {
   let now = 1_000_000;
   let tick: (() => void) | null = null;
@@ -33,12 +33,15 @@ function traceOn(
     hops,
     eventsSince: (at) => (o.events ?? []).filter((e) => e.at >= at),
     life: { hiddenAt: () => 1_000_000 - 180_000, since: () => [{ at: 1_000_000 - 5, name: 'visible' }] },
+    wait: (ms) => new Promise<void>((resolve) => void due.push({ at: now + ms, answer: () => resolve() })),
     device: () =>
       new Promise<string>((resolve) =>
-        due.push({
-          at: now + (o.deviceMs ?? 0),
-          answer: () => resolve('Low Power Mode off, thermal state nominal, protected data available'),
-        }),
+        o.deviceMs === null
+          ? undefined
+          : due.push({
+              at: now + (o.deviceMs ?? 0),
+              answer: () => resolve('Low Power Mode off, thermal state nominal, protected data available'),
+            }),
       ),
     log: async (step, detail) => void logged.push({ step, detail }),
     report: (e) => void reported.push(e),
@@ -100,5 +103,16 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
       /^A worker’s port: 1 samples, worst no answer, still slow at the end; slow: \+0\.0 no answer$/,
     );
     expect(t.logged.filter((l) => l.detail.startsWith('Traced'))).toHaveLength(1);
+  });
+
+  it('[UI-113] a shell that never says the device’s state: the trace is written without it, and the next showing traced', async () => {
+    const t = traceOn((hop, at) => (hop === 'database' && at < 2_000 ? 2_000 : 1), { deviceMs: null });
+    t.shown();
+    await t.run(10_000);
+    const head = t.logged.find((l) => l.detail.startsWith('Traced'));
+    expect(head?.detail).toMatch(/against the monotonic one$/); // no device clause
+    t.shown(); // `running` went back: a new trace starts
+    await t.run(10_000);
+    expect(t.logged.filter((l) => l.detail.startsWith('Traced')).length).toBeGreaterThanOrEqual(1);
   });
 });
