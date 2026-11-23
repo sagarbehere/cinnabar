@@ -8,7 +8,7 @@ import { holdToLift, type Press } from './long-press';
 import { rowSwipe, type SwipeWay } from './swipe';
 import { windowTimers, type Point } from './timing';
 import { liftClickSwallower, type LiftHost } from './lift-click';
-import { byMouse, ownPointer, pressListeners } from './press-kind';
+import { byMouse, pressListeners } from './press-kind';
 
 export interface RowPressDeps {
   /** The list's press tracker (`createClickIntent`): a press that may become a drag. */
@@ -77,21 +77,16 @@ function liftOutcome(d: RowPressDeps, swallow: { start: () => void }, raised: Ho
  */
 function rowUnderFinger(win: LiftHost['win']) {
   const key = shallowRef<string | null>(null);
-  const by = ownPointer();
-  const letGo = (e: Event) => void (by.owns(e) && end());
+  const lift = pressListeners(win, { pointerup: () => end(), pointercancel: () => end() }); // its own pointer only (R-525)
   function end() {
     key.value = null;
-    by.forget();
-    win.removeEventListener('pointerup', letGo);
-    win.removeEventListener('pointercancel', letGo);
+    lift.forget();
   }
   return {
     key,
     hold(row: string, pressed: PointerEvent) {
       key.value = row;
-      by.hold(pressed);
-      win.addEventListener('pointerup', letGo);
-      win.addEventListener('pointercancel', letGo);
+      lift.hold(pressed);
     },
     end,
     touchMove: (e: Event) => void (key.value !== null && e.cancelable && e.preventDefault()),

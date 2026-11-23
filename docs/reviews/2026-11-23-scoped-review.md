@@ -117,7 +117,7 @@ Read first:
   3. `drag-pointer.test.ts` and `row-press.test.ts` stay unchanged: another pointer's move, lift or cancel must still leave the press alone.
 - **Spec or ADR:** none.
 - **Guard:** a reviewer item (jscpd doesn't see the idiom under other names). Or a signature that flags `ownPointer()` beside a window `addEventListener('pointerup'` outside `press-kind.ts`.
-- **Status:** open
+- **Status:** done (the commit naming R-525–R-527): `pressListeners` takes the events given and `addEventListener`'s options; `createDragPointer`, `rowUnderFinger` and, beyond the finding, `dismissOnPressOutside` (its capture listeners) built on it. `long-press.ts` and `press-outside.ts` keep `ownPointer`: they are handed events, they add no window listener of their own per press.
 
 #### R-526 [VIEW-07] says a view is a list and promises no other layout, but core's `Layout` type still names `board` and `calendar`, and the reader casts any stored text to it
 - **Severity:** minor
@@ -137,7 +137,7 @@ Read first:
   3. Let the compiler find any branch on another layout. None is expected.
 - **Spec or ADR:** none.
 - **Guard:** the type.
-- **Status:** open
+- **Status:** done (the same commit): `Layout` is `'list'`; `View.layout` and `ViewInput.layout` are the stored text (`textOrNull`), which `viewShapeProblem` alone decides on.
 
 #### R-527 *Clear*'s job is still named for the section's old heading, "Clear the background wakes", where 694b478 renamed *Copy*'s with the heading to "the diagnostics"
 - **Severity:** minor (a rename applied to one of its two instances; the name is what a failure's toast and the log's busy line show)
@@ -150,4 +150,4 @@ Read first:
 - **Steps:** rename the string. No test names it.
 - **Spec or ADR:** none.
 - **Guard:** a reviewer item (lesson 12: a rename's every match read).
-- **Status:** open
+- **Status:** done (the same commit): "Clear the diagnostics".

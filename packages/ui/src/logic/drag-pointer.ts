@@ -4,7 +4,7 @@
 import { onBeforeUnmount } from 'vue';
 import { liftClickSwallower, type LiftHost } from './lift-click';
 import { windowTimers } from './timing';
-import { ownPointer } from './press-kind';
+import { pressListeners } from './press-kind';
 import { edgeScroll, type EdgeScrollDeps, type Frames } from './edge-scroll';
 
 export interface DragPointerDeps {
@@ -26,22 +26,20 @@ export function createDragPointer(d: DragPointerDeps & LiftHost) {
   /** The pointer's last move: the list scrolled under it moves the drag again there. */
   let last: PointerEvent | null = null;
   const edge = edgeScroll({ ...d.list, frames: d.frames, moved: () => last && d.moved(last) });
-  /** R-357: the pointer that started the drag; another's move, lift or cancel (WebKit's mouse while a finger drags) is no part of it. */
-  const pointer = ownPointer();
   const move = (e: Event) => {
-    if (!pointer.owns(e)) return;
     last = e as PointerEvent;
     d.moved(last);
     edge.follow({ x: last.clientX, y: last.clientY });
   };
-  const drop = (e: Event) => (pointer.owns(e) ? end(true) : undefined); // `end` reports its own failure (`failed`)
-  const cancel = (e: Event) => (pointer.owns(e) ? end(false) : undefined);
+  /** R-357: heard from the pointer that started the drag only; another's move, lift or cancel (WebKit's mouse while a finger drags) is no part of it (R-525). */
+  const listeners = pressListeners(d.win, {
+    pointermove: move,
+    pointerup: () => void end(true), // `end` reports its own failure (`failed`)
+    pointercancel: () => void end(false),
+  });
 
   function start(e: PointerEvent) {
-    pointer.hold(e);
-    d.win.addEventListener('pointermove', move);
-    d.win.addEventListener('pointerup', drop);
-    d.win.addEventListener('pointercancel', cancel);
+    listeners.hold(e);
     d.dragging(true);
     move(e);
   }
@@ -55,10 +53,7 @@ export function createDragPointer(d: DragPointerDeps & LiftHost) {
   function unlisten() {
     edge.stop();
     last = null;
-    pointer.forget();
-    d.win.removeEventListener('pointermove', move);
-    d.win.removeEventListener('pointerup', drop);
-    d.win.removeEventListener('pointercancel', cancel);
+    listeners.forget();
   }
   return { start, end, dispose: () => (unlisten(), swallow.stop()) };
 }

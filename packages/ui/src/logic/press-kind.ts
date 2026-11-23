@@ -32,22 +32,25 @@ export function ownPointer() {
 /**
  * A press's moves, lift and cancel on the window (R-205: a touch scroll ends the press in pointercancel), heard from the
  * press's own pointer only: R-351 (B-92's class), another's move, lift or cancel (WebKit's mouse after a tap) is no part of
- * this press. `hold` starts hearing them from a press's pointer, `forget` stops.
+ * this press. `hold` starts hearing them from a press's pointer, `forget` stops. Only the events given are heard (R-525:
+ * the lifted row hears its lift and cancel alone); `options` as `addEventListener` takes them (a layer's dismissal hears
+ * them first, `capture`).
  */
 export function pressListeners(
   win: Pick<Window, 'addEventListener' | 'removeEventListener'>,
-  on: Record<'pointermove' | 'pointerup' | 'pointercancel', (e: Event) => void>,
+  on: Partial<Record<'pointermove' | 'pointerup' | 'pointercancel', (e: Event) => void>>,
+  options?: { capture: boolean },
 ) {
   const pointer = ownPointer();
-  const each = Object.entries(on).map(([type, fn]) => [type, (e: Event) => void (pointer.owns(e) && fn(e))] as const);
+  const each = Object.entries(on).map(([type, fn]) => [type, (e: Event) => void (pointer.owns(e) && fn?.(e))] as const);
   return {
-    hold: (e: PointerEvent) => {
+    hold: (e: Pointered) => {
       pointer.hold(e);
-      each.forEach(([type, fn]) => win.addEventListener(type, fn));
+      each.forEach(([type, fn]) => win.addEventListener(type, fn, options));
     },
     forget: () => {
       pointer.forget();
-      each.forEach(([type, fn]) => win.removeEventListener(type, fn));
+      each.forEach(([type, fn]) => win.removeEventListener(type, fn, options));
     },
   };
 }

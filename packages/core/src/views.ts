@@ -15,7 +15,7 @@ import { builtinViewId } from './ids';
 import { notDeleted, revived } from './lifecycle';
 import { viewsWithChipDates } from './settings';
 import { ruleProblems, type DropRule } from './drop-rules';
-import { findPropertyByKey, type Schema } from './query';
+import { findPropertyByKey, textOrNull, type Schema } from './query';
 import { readViewJson, unreadableColumnText, type ViewJsonColumn } from './view-json';
 import { groupingOf, groupingProblems, type GroupBy, type GroupSchema, type StoredGroupBy } from './grouping';
 import { appendKey, lastReadableKey, seedKeys } from './ordering';
@@ -24,7 +24,8 @@ import { chipsModeOf, type ChipsMode } from './view-chips';
 import { settingsFields, viewFields } from './view-fields';
 import { branchNoticeText, viewBranch } from './view-branch';
 
-type Layout = 'list' | 'board' | 'calendar';
+/** [VIEW-07] How a view is shown: a list, the only layout; a later one widens this with its control (R-526). */
+type Layout = 'list';
 
 export interface View {
   id: string;
@@ -32,7 +33,8 @@ export interface View {
   icon: string | null;
   color: string | null;
   filter: Filter;
-  layout: Layout;
+  /** [VIEW-07] As stored (sync and import store anything, lesson 6): `viewShapeProblem` alone decides what it may be (R-526). */
+  layout: string;
   layout_opts: Record<string, unknown>;
   /** [VIEW-11] As stored: read it through `sortingOf` (R-72). */
   sort: StoredSort;
@@ -264,7 +266,7 @@ function decodeView(r: Row): View {
     icon: (r.icon as string | null) ?? null,
     color: (r.color as string | null) ?? null,
     filter: json<Filter>('filter', MATCH_ALL),
-    layout: (r.layout as Layout | null) ?? NEW_VIEW.layout, // a column a write always sets: missing only in a row older than it
+    layout: textOrNull(r.layout) ?? NEW_VIEW.layout, // a column a write always sets: missing only in a row older than it
     layout_opts: json<Record<string, unknown>>('layout_opts', NEW_VIEW.layout_opts),
     sort: json<StoredSort>('sort', NEW_VIEW.sort),
     group_by: json<StoredGroupBy>('group_by', NEW_VIEW.group_by),
@@ -345,7 +347,8 @@ export interface ViewInput {
   chips?: ChipsMode;
   chip_props?: string[];
   drop_rules?: DropRule[];
-  layout?: Layout;
+  /** [VIEW-07] Checked at the write by `viewShapeProblem` (only `list`), as an import or an older view may name another. */
+  layout?: string;
   layout_opts?: Record<string, unknown>;
   sidebar_group_id?: string | null;
   pinned?: boolean;

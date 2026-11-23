@@ -5,7 +5,7 @@
 import { onBeforeUnmount, watch } from 'vue';
 import { liftClickSwallower, type LiftHost } from './lift-click';
 import { windowTimers } from './timing';
-import { ownPointer } from './press-kind';
+import { pressListeners } from './press-kind';
 
 /** The parts of a pointer event the check reads; `target` as `closest` sees it. */
 export interface LayerPress<E> {
@@ -28,22 +28,21 @@ export function dismissOnPressOutside<E extends { closest: (selector: string) =>
 ) {
   const inside = (el: E) => el.closest(LAYER) !== null || (d.inside?.(el) ?? false);
   const swallow = liftClickSwallower(d);
-  const lifting = ownPointer();
   const capture = { capture: true }; // the object form: Node's EventTarget (the tests' window) matches no boolean `true` on removal
-  const up = (e: Event) => {
-    if (!lifting.owns(e)) return;
-    e.stopPropagation();
-    forget();
-    swallow.start();
-  };
-  const cancel = (e: Event) => {
-    if (lifting.owns(e)) forget();
-  };
-  function forget() {
-    lifting.forget();
-    d.win.removeEventListener('pointerup', up, capture);
-    d.win.removeEventListener('pointercancel', cancel, capture);
-  }
+  // the press's own lift and cancel only (R-525), heard after the layer has gone, so not tied to its being open
+  const lifting = pressListeners(
+    d.win,
+    {
+      pointerup: (e) => {
+        e.stopPropagation();
+        forget();
+        swallow.start();
+      },
+      pointercancel: () => forget(),
+    },
+    capture,
+  );
+  const forget = () => lifting.forget();
   return {
     /** A press anywhere while the layer is open. */
     down(e: LayerPress<E>) {
@@ -51,8 +50,6 @@ export function dismissOnPressOutside<E extends { closest: (selector: string) =>
       e.stopPropagation();
       forget();
       lifting.hold(e);
-      d.win.addEventListener('pointerup', up, capture); // heard after the layer has gone, so not tied to its being open
-      d.win.addEventListener('pointercancel', cancel, capture);
       d.close();
     },
     dispose() {
