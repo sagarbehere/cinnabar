@@ -8,7 +8,7 @@ import { instantMs } from './clock';
 import { parsedJson } from './json';
 import { problemWords } from './sync-status';
 import { plural } from './plural';
-import { PLANNED_DAYS, type ReminderPlan } from './reminders';
+import { isMorning, PLANNED_DAYS, type ReminderPlan } from './reminders';
 
 /**
  * The steps of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`, `failed`) or the page's (the rest).
@@ -75,19 +75,28 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   plan: () => 'Planned reminders', // worded with the next summary's time by `planWords`
 };
 
-/** [UI-113] ADR 223's amendment: a plan that changed what the OS holds, as its `plan` entry keeps it: timed reminders, summaries, the next summary's instant. */
+/**
+ * [UI-113] ADR 223's amendment: a plan that changed what the OS holds, as its `plan` entry keeps it: timed reminders,
+ * summaries (Today's notices among them), the next one's instant, and `off` while this device's switch is (ADR 225).
+ */
 export function planDetail(plan: ReminderPlan): string {
-  const summaries = plan.reminders.filter((r) => r.opens.kind === 'today');
-  return [plan.reminders.length - summaries.length, summaries.length, summaries[0]?.at ?? ''].join(SYNC_SEPARATOR);
+  const summaries = plan.reminders.filter(isMorning);
+  const off = plan.morningOff ? [MORNING_OFF] : [];
+  return [plan.reminders.length - summaries.length, summaries.length, summaries[0]?.at ?? '', ...off].join(
+    SYNC_SEPARATOR,
+  );
 }
+const MORNING_OFF = 'off';
 
 /**
  * [UI-113] "Planned 12 reminders and 2 morning summaries, the next at Tue 09:00", or "Planned 12 reminders; no morning
- * summary in the next 7 days": so a summary that never comes shows whether it was ever planned (the owner, 2026-11-23).
+ * summary in the next 7 days": so a summary that never comes shows whether it was ever planned (the owner, 2026-11-23);
+ * "Planned 12 reminders; morning summary off on this device" (ADR 225 decision 6).
  */
 function planWords(detail: string, timeOf: (at: number) => string): string {
-  const [timed = '', count = '', next = ''] = detail.split(SYNC_SEPARATOR);
+  const [timed = '', count = '', next = '', off = ''] = detail.split(SYNC_SEPARATOR);
   const reminders = plural(Number(timed), 'reminder', 'reminders');
+  if (off === MORNING_OFF) return `Planned ${reminders}; morning summary off on this device`;
   const n = Number(count);
   if (!Number.isFinite(n) || !next) return `Planned ${reminders}; no morning summary in the next ${PLANNED_DAYS} days`;
   return `Planned ${reminders} and ${plural(n, 'morning summary', 'morning summaries')}, the next at ${timeOf(instantMs(next))}`;

@@ -164,6 +164,8 @@ export interface CommandArgs {
   'settings.setMorningTime': { time: string };
   'settings.notifyOn': undefined;
   'settings.notifyOff': undefined;
+  'settings.morningSummaryOn': undefined;
+  'settings.morningSummaryOff': undefined;
   'settings.notifySettings': undefined;
   'settings.setTheme': { theme: ThemePreference } | undefined;
   'settings.textSize': { size: number | null } | undefined;

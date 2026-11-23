@@ -24,6 +24,23 @@ export function addNotifyCommands(add: Add): void {
     ),
     palette: false,
   });
+  // [UI-106] ADR 225: *Morning summary*, this device's switch (local, so no undo step); not in the palette, as the switch above.
+  add({
+    ...stays(
+      uiCommand('settings.morningSummaryOn', 'Turn morning summary on', undefined, (ctx) =>
+        device(ctx).setMorningSummary(true),
+      ),
+    ),
+    palette: false,
+  });
+  add({
+    ...stays(
+      uiCommand('settings.morningSummaryOff', 'Turn morning summary off', undefined, (ctx) =>
+        device(ctx).setMorningSummary(false),
+      ),
+    ),
+    palette: false,
+  });
   // [UI-106] Settings → Notifications' link when the OS has notifications off for the app: System Settings on the Mac, Settings on iOS.
   add({
     ...stays(

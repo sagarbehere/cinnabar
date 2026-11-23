@@ -34,6 +34,7 @@ export function deviceSection(
     openFromOutside: editor.openFromOutside,
     openView: selection.openView,
     openTask: selection.openTask,
+    editView: async (id) => void (await editor.ui.openViewEditor(id)),
     showProblem: b.f.problems.showProblem,
     toast: (m) => toasts.show(m),
     enqueueOrThrow: queue.enqueueOrThrow,
@@ -176,13 +177,18 @@ export function deviceActions(
     sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>;
     erase: Pick<DeviceActions, 'eraseData'>;
     keep: DeviceActions['protectData'];
-    notify: { setNotify: DeviceActions['setNotify']; openSettings: DeviceActions['openNotifySettings'] };
+    notify: {
+      setNotify: DeviceActions['setNotify'];
+      setMorningSummary: DeviceActions['setMorningSummary'];
+      openSettings: DeviceActions['openNotifySettings'];
+    };
     updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'>;
   },
 ): DeviceActions {
   return {
     renameDevice: d.label,
     setNotify: d.notify.setNotify,
+    setMorningSummary: d.notify.setMorningSummary,
     openNotifySettings: d.notify.openSettings,
     setTheme: (theme) => o.theme.set(theme),
     textSize: () => o.textSize.value,

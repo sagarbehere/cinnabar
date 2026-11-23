@@ -3,6 +3,7 @@ import {
   notifyWords,
   builtinViewId,
   clickData,
+  MORNING_SUMMARY,
   NOTIFY,
   zonedClock,
   readLocal,
@@ -90,14 +91,14 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([os.asks, os.held.size, t.store.notifyShown.value, t.store.state.notify.permission]).toEqual([
       0,
       0,
-      { state: 'off', switchOn: false, full: false, words: notifyWords('macOS') },
+      { state: 'off', switchOn: false, full: false, morning: true, words: notifyWords('macOS') },
       null,
     ]); // off: macOS isn't asked at a refresh (review F1 of c18cad5)
 
     await t.store.run('settings.notifyOn');
     await t.store.idle();
     expect([os.asks, await readLocal(localState, NOTIFY), t.store.state.notify.on]).toEqual([1, true, true]);
-    expect(shown(os)).toEqual([['Today', 'Pay rent (due)']]);
+    expect(shown(os)).toEqual([['Today', 'Pay rent (due)'], ...Array(6).fill(['Today', 'Pay rent (overdue)'])]); // ADR 225: Today's list each morning
 
     await t.store.run('settings.notifyOff');
     await t.store.idle();
@@ -153,7 +154,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await t.store.run('settings.notifyOn');
     await t.store.idle();
     expect([t.store.state.notify, await readLocal(localState, NOTIFY), os.held.size]).toEqual([
-      { on: true, permission: 'denied', full: false },
+      { on: true, permission: 'denied', full: false, morning: true },
       true,
       0,
     ]);
@@ -163,7 +164,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     os.permission = 'granted'; // allowed in System Settings
     t.store.recheckNotify(); // back in the app
     await t.store.idle();
-    expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['on', 2, 1]); // tomorrow's summary and the 15:00 reminder; asked once
+    expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['on', 8, 1]); // 7 summaries (tomorrow's, then overdue) and the 15:00 reminder; asked once
   });
 
   it('[UI-106] turned off while refused: kept off, every reminder withdrawn, the refusal still said (review F1 of d035723)', async () => {
@@ -214,6 +215,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
       state: 'refused',
       switchOn: true,
       full: false,
+      morning: true,
       words: notifyWords('iOS'),
     });
     expect(notifyWords('iOS').refused).toBe(`iOS has notifications off for ${APP_DISPLAY_NAME}`);
@@ -254,7 +256,8 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     os.permission = 'granted';
     t.store.recheckNotify();
     await t.store.idle();
-    expect([t.store.state.notify.permission, shown(os)]).toEqual(['granted', [['Call', 'Due at 15:00']]]); // allowed again: planned at once (review F1 of 7651317)
+    expect(t.store.state.notify.permission).toBe('granted');
+    expect(shown(os)).toContainEqual(['Call', 'Due at 15:00']); // allowed again: planned at once (review F1 of 7651317)
   });
 
   it('[UI-108] after each change it plans again, handing macOS only what differs; on at the next start, it plans without asking', async () => {
@@ -264,15 +267,16 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const id = await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
     await t.store.run('settings.notifyOn');
     await t.store.idle();
-    expect(shown(os)).toEqual([
+    expect(shown(os).slice(0, 3)).toEqual([
       ['Today', 'Call (due)'],
       ['Call', 'Due at 15:00'],
+      ['Today', 'Call (overdue)'],
     ]);
     os.calls.length = 0;
     await writtenElsewhere(t.core, 'task', id, { title: 'Call the bank' }); // as from another device
     await t.store.idle();
-    expect(os.calls).toEqual(['cancel 1,2', 'schedule 1,2']);
-    expect(shown(os)).toEqual([
+    expect(os.calls).toEqual(['cancel 1,2,3,4,5,6,7,8', 'schedule 1,2,3,4,5,6,7,8']);
+    expect(shown(os).slice(0, 2)).toEqual([
       ['Today', 'Call the bank (due)'],
       ['Call the bank', 'Due at 15:00'],
     ]);
@@ -291,7 +295,12 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await t.store.idle();
     await t.store.run('settings.setMorningTime', { time: '07:30' });
     await t.store.idle();
-    expect([...os.held.values()].map((h) => h.reminder.at)).toEqual([`${TOMORROW}T07:30:00.000Z`]);
+    const ats = [...os.held.values()].map((h) => h.reminder.at);
+    expect([ats[0], ats.length, new Set(ats.map((a) => a.slice(10)))]).toEqual([
+      `${TOMORROW}T07:30:00.000Z`,
+      7,
+      new Set(['T07:30:00.000Z']),
+    ]);
   });
 
   it('[UI-110] a click opens the app with the reminder’s task selected; one deleted since says so; the summary opens Today with its first named task', async () => {
@@ -316,6 +325,54 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect(t.store.state.toast?.message).toBe('That task is deleted');
     os.click({ opens: 'left by another version' }); // opens nothing more than the app
     await t.store.idle();
+    expect(t.faults).toEqual([]);
+  });
+
+  it('[UI-106] ADR 225: *Morning summary* off withdraws this device’s summaries and keeps its other reminders; on again plans them; kept on this device', async () => {
+    const { os, notifier } = testNotifier();
+    const localState = createMemoryLocalState();
+    const t = await createTestStore({ notifier, localState });
+    await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00' });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    const titles = () => new Set(shown(os).map(([title]) => title));
+    expect([titles(), t.store.notifyShown.value?.morning]).toEqual([new Set(['Today', 'Call']), true]);
+    await t.store.run('settings.morningSummaryOff');
+    await t.store.idle();
+    expect([shown(os), await readLocal(localState, MORNING_SUMMARY), t.store.notifyShown.value?.morning]).toEqual([
+      [['Call', 'Due at 15:00']],
+      false,
+      false,
+    ]);
+    const again = await createTestStore({ notifier, localState, storage: t.core.storage });
+    await again.store.idle();
+    expect(shown(os)).toEqual([['Call', 'Due at 15:00']]); // the next start keeps it off
+    await again.store.run('settings.morningSummaryOn');
+    await again.store.idle();
+    expect(titles()).toEqual(new Set(['Today', 'Call']));
+  });
+
+  it('[UI-105] [UI-110] ADR 225: a Today that needs repair sends its notice each morning instead; a click on it opens Today’s editor', async () => {
+    const { os, notifier } = testNotifier();
+    const t = await createTestStore({ notifier });
+    const today = builtinViewId(t.core.ctx, 'today');
+    await writtenElsewhere(t.core, 'view', today, {
+      filter: JSON.stringify({ field: 'estimate', op: 'gt', value: 3 }),
+    });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    const notices = [...os.held.values()].filter((h) => h.reminder.opens.kind === 'todayProblem');
+    expect([notices.length, notices[0]?.reminder.body]).toEqual([
+      7,
+      `Today’s filter needs repair: open ${APP_DISPLAY_NAME} to fix it.`,
+    ]);
+    os.click(clickData(notices[0]!.reminder));
+    await t.store.idle();
+    expect([t.store.state.viewId, t.store.state.screen, t.store.state.editor?.viewId]).toEqual([
+      today,
+      'editor',
+      today,
+    ]);
     expect(t.faults).toEqual([]);
   });
 
@@ -446,7 +503,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     ]); // os.permission: 'prompt'
     await t.store.run('settings.notifyOn');
     await t.store.idle();
-    expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['on', 2, 1]); // tomorrow's summary and the 15:00 reminder
+    expect([t.store.notifyShown.value?.state, os.held.size, os.asks]).toEqual(['on', 8, 1]); // 7 summaries and the 15:00 reminder
   });
 
   it('[UI-106] the window back while notifications are off and Settings → Notifications isn’t shown asks macOS nothing (note F1 of 81ac982)', async () => {
@@ -477,7 +534,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await t.store.idle();
     const plans = () => logged.filter((l) => l.startsWith('plan '));
     expect(plans()).toHaveLength(1);
-    expect(plans()[0]).toMatch(/^plan 1\t1\t\d{4}-/); // one timed reminder, one summary (tomorrow's), its instant
+    expect(plans()[0]).toMatch(/^plan 1\t7\t\d{4}-/); // one timed reminder, 7 summaries (tomorrow's first), its instant
     await t.store.run('view.jump.2'); // a refresh: the same plan, nothing to change
     await t.store.idle();
     expect(plans()).toHaveLength(1);

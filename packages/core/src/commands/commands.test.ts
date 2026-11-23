@@ -741,6 +741,8 @@ describe('task commands', () => {
       'selection.start',
       'selection.up',
       'settings.largerText',
+      'settings.morningSummaryOff',
+      'settings.morningSummaryOn',
       'settings.notifyOff',
       'settings.notifyOn',
       'settings.notifySettings',

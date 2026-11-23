@@ -4,6 +4,8 @@
 import {
   builtinViewId,
   clickOutcome,
+  MORNING_SUMMARY,
+  morningSummaryOn,
   NOTIFY,
   notifyState,
   readClick,
@@ -33,6 +35,8 @@ export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   /** [UI-110] What a click opens: a view, a task (loaded, then selected alone with its details), and what it says. */
   openView: (id: string) => Promise<void>;
   openTask: (id: string) => Promise<void>;
+  /** [UI-110] ADR 225: Today's notice opens Today's editor while it needs repair. */
+  editView: (id: string) => Promise<void>;
   /** [CMD-51] Inside a job: what a click opens, opened as the palette's pick is: the editor, then a screen, left first (R-441). */
   openFromOutside: (open: () => Promise<void>, by: RunBy) => Promise<void> | void;
   toast: (message: string) => void;
@@ -49,21 +53,25 @@ async function withdraw(n: Notifier, state: AppState): Promise<void> {
   if (held.length) await n.cancel(held.map((h) => h.id));
 }
 
-export function createReminders(d: RemindersDeps) {
-  const { state, notifier } = d;
-
-  /**
-   * Inside a job, notifications off: once a run, everything the OS holds for this app withdrawn, so a turning off whose
-   * withdrawal failed is finished at the next start (R-482, review F3 of 51bc871); its other refreshes ask the OS nothing
-   * (review F1 of c18cad5), a failure here included.
-   */
+/**
+ * Inside a job, notifications off: once a run, everything the OS holds for this app withdrawn, so a turning off whose
+ * withdrawal failed is finished at the next start (R-482, review F3 of 51bc871); its other refreshes ask the OS nothing
+ * (review F1 of c18cad5), a failure here included.
+ */
+function onceARun(state: AppState): (n: Notifier) => Promise<void> {
   let offTried = false;
-  async function withdrawOnce(n: Notifier): Promise<void> {
+  return async (n) => {
     state.notify.full = false;
     if (offTried) return;
     offTried = true;
     await withdraw(n, state);
-  }
+  };
+}
+
+export function createReminders(d: RemindersDeps) {
+  const { state, notifier } = d;
+
+  const withdrawOnce = onceARun(state);
 
   /**
    * Inside a job: the switch as kept (another window may have changed it); on, what the OS says now and, allowed, the plan
@@ -75,10 +83,11 @@ export function createReminders(d: RemindersDeps) {
     const s = d.schema.value;
     if (!notifier || !s) return;
     state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
+    state.notify.morning = morningSummaryOn(await readLocal(d.localState, MORNING_SUMMARY)); // ADR 225, read with the switch above
     if (!state.notify.on) return withdrawOnce(notifier);
     state.notify.permission = await notifier.permission();
     if (notifyState(state.notify.on, state.notify.permission) !== 'on') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full; R-456
-    const planned = await upcomingReminders(d.core, s);
+    const planned = await upcomingReminders(d.core, s, { morning: state.notify.morning });
     const changes = reminderChanges(await notifier.held(), planned);
     if (changes.cancel.length) await notifier.cancel(changes.cancel);
     if (changes.schedule.length) await notifier.schedule(changes.schedule);
@@ -128,6 +137,7 @@ export function createReminders(d: RemindersDeps) {
     );
   };
 
+  const setMorningSummary = morningSwitch(d, plan);
   const listen = clickListener(d);
 
   /**
@@ -138,7 +148,29 @@ export function createReminders(d: RemindersDeps) {
   d.onRefresh('the reminders posted', () => void (notifier && postPlan()));
   d.onJump(() => void (notifier && postPlan())); // ADR 223: a jump within the day plans again, refreshing nothing else
   const recheck = rechecker(d, shown);
-  return { plan, shown, listen, recheck, setNotify, openSettings: async () => notifier?.openSettings() };
+  return {
+    plan,
+    shown,
+    listen,
+    recheck,
+    setNotify,
+    setMorningSummary,
+    openSettings: async () => notifier?.openSettings(),
+  };
+}
+
+/** [UI-106] ADR 225: *Morning summary*, kept on this device, then the plan again in the same job (none planned while notifications are off). */
+function morningSwitch(d: RemindersDeps, plan: () => Promise<void>): (on: boolean) => void {
+  return (on) => {
+    if (!d.notifier) return;
+    d.post(
+      async () => {
+        await writeLocal(d.localState, MORNING_SUMMARY, on);
+        await plan();
+      },
+      on ? 'Turn morning summary on' : 'Turn morning summary off',
+    );
+  };
 }
 
 /** [UI-110] A reminder's click: what it opens, in a job, once the start listens (`listen`). */
@@ -153,9 +185,11 @@ function clickListener(d: RemindersDeps): () => void {
       const outcome = await clickOutcome(d.core, s, opens);
       if (outcome.say) d.toast(outcome.say);
       if (!outcome.today && !outcome.select) return;
-      const { today, select } = outcome;
+      const { today, edit, select } = outcome;
+      const todayId = builtinViewId(d.core, 'today');
       await d.openFromOutside(async () => {
-        if (today) await d.openView(builtinViewId(d.core, 'today'));
+        if (today) await d.openView(todayId);
+        if (edit) await d.editView(todayId); // [UI-110] ADR 225: Today's notice while Today needs repair
         if (select) await d.openTask(select);
       }, 'outside'); // [UI-110] "as choosing it in quick find does" (D153)
     }, 'Open what the reminder names');

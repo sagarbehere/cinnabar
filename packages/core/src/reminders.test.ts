@@ -19,6 +19,7 @@ import {
   type ReminderOpens,
   type ReminderTask,
 } from './reminders';
+import type { Mornings, TodayTask } from './morning-summary';
 import { DEFAULT_MORNING_TIME, MORNING_TIME_SETTING, morningTime, setSettingTx, settingProblem } from './settings';
 import { settingId } from './ids';
 import { createTestCore, fixedClock, repeatStored, writtenElsewhere } from './testing';
@@ -42,6 +43,17 @@ const task = (id: string, title: string, dates: ReminderTask['dates']): Reminder
   occurrence: null,
 });
 const words = (r: Reminder) => [r.at, r.title, r.body];
+const ON = { morning: true };
+/** No morning planned (the switch off): for what the timed reminders do alone. */
+const OFF: Mornings = { kind: 'off' };
+/** A task on a morning's Today, its dates as `{ day, time }`. */
+const tt = (id: string, title: string, dates: TodayTask['dates'] = {}): TodayTask => ({ id, title, dates });
+/** Each day's Today, as `todayMornings` reads it. */
+const todays = (byDay: Record<string, TodayTask[]>): Mornings => ({
+  kind: 'today',
+  days: new Map(Object.entries(byDay)),
+});
+const due = (day: string, time: string | null = null) => ({ due: { day, time } });
 
 describe('[UI-105] what reminds, and what a reminder says', () => {
   it('[UI-105] a do, due or deadline time reminds at its instant, titled by the task, the kind and time in the body, in the time format', () => {
@@ -50,7 +62,7 @@ describe('[UI-105] what reminds, and what a reminder says', () => {
       task('b', 'Send invoice', { due: { date: DAY, at: at(DAY, '14:00') } }),
       task('c', 'File taxes', { deadline: { date: '2026-11-17', at: at('2026-11-17', '17:00') } }),
     ];
-    const timed = (m: PlanMoment) => planReminders(tasks, m).reminders.filter((r) => r.opens.kind === 'task');
+    const timed = (m: PlanMoment) => planReminders(tasks, OFF, m).reminders.filter((r) => r.opens.kind === 'task');
     expect(timed(moment()).map(words)).toEqual([
       [at(DAY, '09:30'), 'Water plants', 'Do at 09:30'],
       [at(DAY, '14:00'), 'Send invoice', 'Due at 14:00'],
@@ -73,7 +85,7 @@ describe('[UI-105] what reminds, and what a reminder says', () => {
         deadline: { date: DAY, at: five },
       }),
     ];
-    const timed = planReminders(tasks, moment()).reminders.filter((r) => r.opens.kind === 'task');
+    const timed = planReminders(tasks, OFF, moment()).reminders.filter((r) => r.opens.kind === 'task');
     expect(timed.map((r) => [r.title, r.body, r.opens])).toEqual([
       [
         'Rent',
@@ -95,7 +107,7 @@ describe('[UI-105] what reminds, and what a reminder says', () => {
       task('edge', 'Just in', { do: { date: '2026-11-23', at: at('2026-11-23', '08:00') } }), // exactly 7 days
       task('none', '', { do: { date: DAY, at: at(DAY, '10:00') } }),
     ];
-    expect(planReminders(tasks, moment()).reminders.map((r) => [r.title, r.body])).toEqual([
+    expect(planReminders(tasks, OFF, moment()).reminders.map((r) => [r.title, r.body])).toEqual([
       ['', 'Do at 10:00'],
       ['Just in', 'Do at 08:00'],
     ]);
@@ -103,101 +115,114 @@ describe('[UI-105] what reminds, and what a reminder says', () => {
 });
 
 describe('[UI-105] the morning summary', () => {
-  const summaries = (tasks: ReminderTask[], m = moment()) =>
-    planReminders(tasks, m).reminders.filter((r) => r.opens.kind === 'today');
+  const summaries = (mornings: Mornings, m = moment(), tasks: ReminderTask[] = []) =>
+    planReminders(tasks, mornings, m).reminders.filter((r) => r.opens.kind !== 'task');
 
-  it('[UI-105] one at the morning time on a day due dates or deadlines fall on, timed or not: the first three, timed first by time, then by title, then how many more', () => {
-    const tasks = [
-      task('a', 'Zebra', { due: { date: DAY, at: null } }),
-      task('b', 'Apple', { due: { date: DAY, at: null } }),
-      task('c', 'Pay rent', { deadline: { date: DAY, at: at(DAY, '11:00') } }),
-      task('d', 'Send invoice', { due: { date: DAY, at: at(DAY, '10:00') } }),
-      task('e', 'Mango', { deadline: { date: DAY, at: null } }),
+  it('[UI-105] one at the morning time listing that morning’s Today: the first three, timed first by time, then by title, then how many more', () => {
+    const today = [
+      tt('a', 'Zebra', due(DAY)),
+      tt('b', 'Apple', due(DAY)),
+      tt('c', 'Pay rent', { deadline: { day: DAY, time: '11:00' } }),
+      tt('d', 'Send invoice', due(DAY, '10:00')),
+      tt('e', 'Mango', { deadline: { day: DAY, time: null } }),
     ];
-    const [today] = summaries(tasks);
-    expect(words(today!)).toEqual([
+    const [first] = summaries(todays({ [DAY]: today }));
+    expect(words(first!)).toEqual([
       at(DAY, '09:00'),
       'Today',
       'Send invoice (due), Pay rent (deadline), Apple (due) and 2 more',
     ]);
-    expect(today!.opens).toEqual({ kind: 'today', taskId: 'd' });
+    expect(first!.opens).toEqual({ kind: 'today', taskId: 'd' });
   });
 
-  it('[UI-105] a task with both on that day says both; three or fewer are all named; a day with none sends none; a do date alone makes none', () => {
-    const tasks = [
-      task('a', 'Rent', { due: { date: DAY, at: null }, deadline: { date: DAY, at: null } }),
-      task('b', 'Plants', { do: { date: '2026-11-17', at: null } }),
-    ];
-    expect(summaries(tasks).map((r) => r.body)).toEqual(['Rent (due and deadline)']);
-    const three = ['A', 'B', 'C'].map((t) => task(t, t, { due: { date: DAY, at: null } }));
-    expect(summaries(three).map((r) => r.body)).toEqual(['A (due), B (due) and C (due)']);
+  it('[UI-105] each with its kinds that day, or “overdue” for a date before it, or none; three or fewer all named; an empty Today sends none', () => {
+    const next = '2026-11-17';
+    const plan = summaries(
+      todays({
+        [DAY]: [
+          tt('a', 'Rent', { due: { day: DAY, time: null }, deadline: { day: DAY, time: null } }),
+          tt('b', 'Call mum', { do: { day: DAY, time: null }, due: { day: '2026-11-20', time: null } }),
+          tt('c', 'Pay rent', { deadline: { day: '2026-11-14', time: null } }),
+        ],
+        [next]: [tt('d', 'Notes')], // a Today narrowed to a tag: no date of its own
+        '2026-11-18': [],
+      }),
+    );
+    expect(plan.map((r) => [r.at, r.body])).toEqual([
+      [at(DAY, '09:00'), 'Call mum (do), Pay rent (overdue) and Rent (due and deadline)'],
+      [at(next, '09:00'), 'Notes'],
+    ]);
   });
 
-  it('[UI-105] an untitled task is counted, never named; overdue ones aren’t in it; a timed due date reminds at its time too', () => {
-    const tasks = [
-      task('a', '', { due: { date: DAY, at: null } }),
-      task('b', 'Old', { due: { date: '2026-11-15', at: null } }),
-      task('c', 'Call', { due: { date: DAY, at: at(DAY, '15:00') } }),
-    ];
-    const plan = planReminders(tasks, moment());
+  it('[UI-105] an untitled task is counted, never named; a timed date reminds at its time too', () => {
+    const timed = [task('c', 'Call', { due: { date: DAY, at: at(DAY, '15:00') } })];
+    const plan = planReminders(timed, todays({ [DAY]: [tt('a', ''), tt('c', 'Call', due(DAY, '15:00'))] }), moment());
     expect(plan.reminders.map((r) => [r.title, r.body])).toEqual([
       ['Today', 'Call (due) and 1 more'],
       ['Call', 'Due at 15:00'],
     ]);
-    expect(summaries([task('a', '', { due: { date: DAY, at: null } })]).map((r) => [r.body, r.opens])).toEqual([
+    expect(summaries(todays({ [DAY]: [tt('a', '')] })).map((r) => [r.body, r.opens])).toEqual([
       ['1 task', { kind: 'today', taskId: null }],
     ]);
   });
 
-  it('[UI-105] [DATA-48] a fixed time is in the summary of the viewer’s day of its instant, not the day it was set on', () => {
-    // Due 23:30 on the 16th in New York is 05:30 on the 17th in Stockholm.
-    const late = task('a', 'Late call', { due: { date: DAY, at: at(DAY, '23:30', 'America/New_York') } });
-    expect(summaries([late]).map((r) => r.at)).toEqual([at('2026-11-17', '09:00')]);
-  });
-
   it('[UI-105] today’s summary is planned only while its morning time is still ahead', () => {
-    const due = [
-      task('a', 'A', { due: { date: DAY, at: null } }),
-      task('b', 'B', { due: { date: '2026-11-17', at: null } }),
-    ];
-    expect(summaries(due, moment({ now: `${DAY}T08:30:00.000Z` })).map((r) => r.at)).toEqual([
+    const mornings = todays({ [DAY]: [tt('a', 'A')], '2026-11-17': [tt('b', 'B')] });
+    expect(summaries(mornings, moment({ now: `${DAY}T08:30:00.000Z` })).map((r) => r.at)).toEqual([
       at('2026-11-17', '09:00'),
     ]); // 09:30 here
-    expect(summaries(due, moment({ morning: '10:00', now: `${DAY}T08:30:00.000Z` })).map((r) => r.at)).toEqual([
+    expect(summaries(mornings, moment({ morning: '10:00', now: `${DAY}T08:30:00.000Z` })).map((r) => r.at)).toEqual([
       at(DAY, '10:00'),
       at('2026-11-17', '10:00'),
     ]);
+  });
+
+  it('[UI-105] a Today that can’t be read sends, each morning, a notice saying why instead; [UI-106] the switch off, no morning at all', () => {
+    const repair = summaries({ kind: 'problem', problem: 'needsRepair' });
+    expect(repair).toHaveLength(7);
+    expect(repair.map((r) => r.at)).toContain(at('2026-11-17', '09:00'));
+    expect(new Set(repair.map((r) => JSON.stringify([r.title, r.body, r.opens])))).toEqual(
+      new Set([
+        JSON.stringify(['Today', 'Today’s filter needs repair: open Cinnabar to fix it.', { kind: 'todayProblem' }]),
+      ]),
+    );
+    expect(summaries({ kind: 'problem', problem: 'missing' })[0]?.body).toBe(
+      'There is no Today view: the morning summary lists it.',
+    );
+    const off = planReminders([task('a', 'A', { do: { date: DAY, at: at(DAY, '12:00') } })], OFF, moment());
+    expect([off.reminders.map((r) => r.title), off.morningOff]).toEqual([['A'], true]);
+    expect(planReminders([], todays({}), moment()).morningOff).toBe(false);
   });
 });
 
 describe('[UI-108] the planner', () => {
   it('[UI-108] the 7 summaries come first, then the earliest timed reminders, up to 60 in all; full when timed ones are left out', () => {
-    const days = Array.from({ length: 7 }, (_, i) => `2026-11-${String(16 + i)}`);
-    const dated = days.map((d, i) => task(`d${i}`, `Due ${d}`, { due: { date: d, at: null } }));
+    const days = Array.from({ length: 8 }, (_, i) => `2026-11-${String(16 + i)}`);
+    const mornings = todays(Object.fromEntries(days.map((d, i) => [d, [tt(`d${i}`, `Due ${d}`, due(d))]])));
     const timed = Array.from({ length: 60 }, (_, i) =>
       task(`t${String(i).padStart(2, '0')}`, `T${i}`, {
         do: { date: '2026-11-17', at: at('2026-11-17', `10:${String(i).padStart(2, '0')}`) },
       }),
     );
-    const plan = planReminders([...dated, ...timed], moment());
+    const plan = planReminders(timed, mornings, moment());
     expect(plan.reminders).toHaveLength(PLANNED_AT_MOST);
     expect(plan.reminders.filter((r) => r.opens.kind === 'today')).toHaveLength(7);
     expect(plan.reminders.filter((r) => r.opens.kind === 'task').map((r) => r.title)).toEqual(
       timed.slice(0, 53).map((t) => t.title),
     );
     expect(plan.full).toBe(true);
-    expect(planReminders([...dated, ...timed.slice(0, 53)], moment()).full).toBe(false);
+    expect(planReminders(timed.slice(0, 53), mornings, moment()).full).toBe(false);
   });
 
   it('[UI-108] the reminders are in time order, and the same tasks at the same moment plan the same reminders on any device', () => {
     const tasks = [
       task('b', 'B', { do: { date: DAY, at: at(DAY, '12:00') } }),
       task('a', 'A', { do: { date: DAY, at: at(DAY, '12:00') } }),
-      task('c', 'C', { due: { date: DAY, at: null } }),
     ];
-    const plan = planReminders(tasks, moment());
+    const mornings = todays({ [DAY]: [tt('c', 'C', due(DAY))] });
+    const plan = planReminders(tasks, mornings, moment());
     expect(plan.reminders.map((r) => r.title)).toEqual(['Today', 'A', 'B']);
-    expect(planReminders([...tasks].reverse(), moment())).toEqual(plan);
+    expect(planReminders([...tasks].reverse(), mornings, moment())).toEqual(plan);
   });
 });
 
@@ -205,10 +230,12 @@ describe('[UI-108] [DATA-49] a change of the clocks within the 7 days', () => {
   it('[UI-108] [DATA-49] across the end of summer time, the summary and a floating do time keep their time of day; a fixed time keeps its instant', () => {
     // Stockholm leaves summer time at 03:00 on Sunday 25 October 2026: 09:00 is 07:00 UTC before, 08:00 UTC after.
     const m = moment({ now: '2026-10-23T05:00:00.000Z' });
-    const due = task('a', 'Rent', { due: { date: '2026-10-26', at: null } });
     const plants = task('b', 'Plants', { do: { date: '2026-10-26', at: at('2026-10-26', '09:30') } });
     const call = task('c', 'Call', { due: { date: '2026-10-26', at: '2026-10-26T08:30:00.000Z' } });
-    const plan = planReminders([due, plants, call], m).reminders;
+    const mornings = todays({
+      '2026-10-26': [tt('a', 'Rent', due('2026-10-26')), tt('c', 'Call', due('2026-10-26', '09:30'))],
+    });
+    const plan = planReminders([plants, call], mornings, m).reminders;
     expect(plan.map((r) => [r.at, r.title, r.body])).toEqual([
       ['2026-10-26T08:00:00.000Z', 'Today', 'Call (due) and Rent (due)'],
       ['2026-10-26T08:30:00.000Z', 'Plants', 'Do at 09:30'],
@@ -257,20 +284,19 @@ describe('[UI-105] [UI-108] the tasks that may remind, as stored', () => {
     const id = await t.task({ title: 'Standup', do_date: DAY, do_time: '17:00' });
     await repeatStored(t, id, 'FREQ=DAILY');
     await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [id] })));
-    const plan = await upcomingReminders(t.ctx, await t.schema());
+    const plan = await upcomingReminders(t.ctx, await t.schema(), ON);
     expect(plan.reminders.filter((r) => r.opens.taskId === id).map((r) => r.at)[0]).toBe(at('2026-11-17', '17:00'));
   });
 
   it('[UI-106] [UI-108] the plan reads the synced morning time (09:00 when never set or not a time) and time format', async () => {
     const t = t0();
-    const s = await t.schema();
+    await seedNewAccount(t.ctx);
     await t.task({ title: 'Rent', due_date: '2026-11-17' });
     expect(await morningTime(t.ctx)).toBe(DEFAULT_MORNING_TIME);
-    expect((await upcomingReminders(t.ctx, s)).reminders.map((r) => r.at)).toEqual([at('2026-11-17', '09:00')]);
+    const first = async () => (await upcomingReminders(t.ctx, await t.schema(), ON)).reminders[0]?.at;
+    expect(await first()).toBe(at('2026-11-17', '09:00'));
     await inTx(t.ctx, (tx) => setSettingTx(tx, t.ctx, MORNING_TIME_SETTING, '07:15'));
-    expect((await upcomingReminders(t.ctx, await t.schema())).reminders.map((r) => r.at)).toEqual([
-      at('2026-11-17', '07:15'),
-    ]);
+    expect(await first()).toBe(at('2026-11-17', '07:15'));
     expect(settingProblem(MORNING_TIME_SETTING, '7:15')).toBe('The morning summary’s time is a time of day, HH:MM.');
     await writtenElsewhere(t, 'setting', settingId(t.ctx, MORNING_TIME_SETTING), {
       key: MORNING_TIME_SETTING,
@@ -321,7 +347,7 @@ describe('[UI-108] the scheduler’s changes', () => {
     const soon = { ...r('soon'), at: new Date(Date.parse(now) + SCHEDULE_LEAD_MS).toISOString() }; // arch-exception(clock-new-date): an instant worked out from a fixed now
     const held = { ...r('held'), at: soon.at };
     expect(
-      planReminders([task('s', 'soon', { do: { date: DAY, at: soon.at } })], moment({ now })).reminders.map(
+      planReminders([task('s', 'soon', { do: { date: DAY, at: soon.at } })], OFF, moment({ now })).reminders.map(
         (x) => x.title,
       ),
     ).toEqual(['soon']); // still planned
@@ -348,6 +374,7 @@ describe('[UI-110] a click', () => {
       kind: 'today',
       taskId: null,
     });
+    expect(readClick({ opens: JSON.stringify({ kind: 'todayProblem' }) })).toEqual({ kind: 'todayProblem' });
     for (const bad of [
       {},
       { opens: 'not json' },
@@ -369,31 +396,39 @@ describe('[UI-110] a click', () => {
     ];
     await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [gone] })));
     await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [done] })));
-    expect(await clickOutcome(t.ctx, s, open(kept))).toEqual({ today: false, select: kept, say: null });
+    expect(await clickOutcome(t.ctx, s, open(kept))).toEqual({ today: false, edit: false, select: kept, say: null });
     expect(await clickOutcome(t.ctx, s, open(gone))).toEqual({
       today: false,
+      edit: false,
       select: null,
       say: 'That task is deleted',
     });
-    expect(await clickOutcome(t.ctx, s, open(done))).toEqual({ today: false, select: null, say: 'That task is done' });
+    expect(await clickOutcome(t.ctx, s, open(done))).toEqual({
+      today: false,
+      edit: false,
+      select: null,
+      say: 'That task is done',
+    });
   });
 
   it('[UI-110] an occurrence completed since (here or elsewhere): the task selected, and its next date said', async () => {
     const t = createTestCore({ clock });
     const id = await t.task({ title: 'Standup', do_date: DAY, do_time: '17:00' });
     await repeatStored(t, id, 'FREQ=DAILY');
-    const [planned] = (await upcomingReminders(t.ctx, await t.schema())).reminders.filter(
+    const [planned] = (await upcomingReminders(t.ctx, await t.schema(), ON)).reminders.filter(
       (r) => r.opens.kind === 'task',
     );
     expect(planned!.opens).toEqual(open(id, DAY));
     expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens)).toEqual({
       today: false,
+      edit: false,
       select: id,
       say: null,
     }); // not yet completed
     await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids: [id] })));
     expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens)).toEqual({
       today: false,
+      edit: false,
       select: id,
       say: 'Already completed · next Tue 17 Nov',
     });
@@ -406,23 +441,30 @@ describe('[UI-110] a click', () => {
     await seedNewAccount(t.ctx);
     const s = await t.schema();
     const later = await t.task({ title: 'Next week', do_date: '2026-11-23', do_time: '09:00' });
-    expect(await clickOutcome(t.ctx, s, open(listed))).toEqual({ today: true, select: listed, say: null });
-    expect(await clickOutcome(t.ctx, s, open(later))).toEqual({ today: false, select: later, say: null });
+    expect(await clickOutcome(t.ctx, s, open(listed))).toEqual({ today: true, edit: false, select: listed, say: null });
+    expect(await clickOutcome(t.ctx, s, open(later))).toEqual({ today: false, edit: false, select: later, say: null });
   });
 
   it('[UI-110] the morning summary opens Today with its first named task selected; with that task gone, nothing selected and nothing said', async () => {
     const t = createTestCore({ clock });
     const s = await t.schema();
     const id = await t.task({ title: 'Rent', due_date: DAY });
-    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id })).toEqual({ today: true, select: id, say: null });
+    expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id })).toEqual({
+      today: true,
+      edit: false,
+      select: id,
+      say: null,
+    });
     await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [id] })));
     expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id })).toEqual({
       today: true,
+      edit: false,
       select: null,
       say: null,
     });
     expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: null })).toEqual({
       today: true,
+      edit: false,
       select: null,
       say: null,
     });

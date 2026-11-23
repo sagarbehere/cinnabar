@@ -344,8 +344,8 @@ export function createAppState(o: AppStateStart) {
     ask: null as null | (SubtasksQuestion & { again?: CompleteAgain; target: Target }),
     /** [UI-81] A new version of the web app waits: the banner shows, or × hid it until the next launch; null otherwise. */
     update: null as UpdateState | null,
-    /** [UI-106] [UI-108] Notifications on this device (where the host offers a notifier): the switch, what the OS says, and whether the plan is full. */
-    notify: { on: false, permission: null as NotifyPermission | null, full: false },
+    /** [UI-106] [UI-108] Notifications on this device (where the host offers a notifier): the switch, what the OS says, whether the plan is full, and the *Morning summary* switch (ADR 225). */
+    notify: { on: false, permission: null as NotifyPermission | null, full: false, morning: true },
     /** [UI-113] The wake log as last read (Settings → Notifications, on iOS); null until then. */
     wakeLog: null as WakeEntry[] | null,
     /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in a native app. */

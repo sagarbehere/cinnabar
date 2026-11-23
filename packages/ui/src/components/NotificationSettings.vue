@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // [UI-106] [UI-107] Settings → Notifications: the switch in a native app, its words naming its OS; the browser's words
-// instead; the morning summary's time everywhere; and on iOS the log of background wakes ([UI-113]).
+// instead; this device's *Morning summary* switch in a native app (ADR 225), the morning summary's time everywhere; and on iOS the log of background wakes ([UI-113]).
 import { NOTIFY_WORDS, WAKE_WORDS, type NotifyState, type notifyWords, type TimeFormat } from '@cinnabar/core';
 import { quarterHourChoices } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
@@ -10,7 +10,14 @@ import WakeLog from './WakeLog.vue';
 
 defineProps<{
   /** This device's notifications: the switch, what the OS says, its words naming that OS, whether the plan is full; null in a browser. */
-  notify: { state: NotifyState; switchOn: boolean; full: boolean; words: ReturnType<typeof notifyWords> } | null;
+  notify: {
+    state: NotifyState;
+    switchOn: boolean;
+    full: boolean;
+    /** [UI-106] ADR 225: this device's *Morning summary* switch. */
+    morning: boolean;
+    words: ReturnType<typeof notifyWords>;
+  } | null;
   /** The morning summary's time, `HH:MM`, on every device. */
   morningTime: string;
   timeFormat: TimeFormat;
@@ -41,6 +48,15 @@ const { run } = useCommand();
       <p class="note">{{ notify.words.line }}</p>
     </template>
     <p v-else class="note">{{ NOTIFY_WORDS.browser }}</p>
+    <div v-if="notify" class="row">
+      <span>Morning summary</span>
+      <CommandSwitch
+        :checked="notify.morning"
+        label="Morning summary"
+        on="settings.morningSummaryOn"
+        off="settings.morningSummaryOff"
+      />
+    </div>
     <label class="row">
       <span>Morning summary at</span>
       <select

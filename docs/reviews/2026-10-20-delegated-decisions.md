@@ -1184,3 +1184,18 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** bound only the new units; bound every form at ten years, as `now` is ([FILT-22], D121).
 - **Picked:** every form, ten years (3660 days, 522 weeks, 120 months, 10 years); a stored view past it reads as needing repair with "A date can be moved by at most ten years."
 - **Why:** an offset past the calendar's end made the date code throw (`today+99999999d`: "Invalid time value", checked 2026-11-23), so the old forms had a silent crash, not a freedom; one limit for every unit, the one `now` already has; no view in the fixtures or built-ins comes near it.
+
+## D180 — a summary's kinds for a task Today lists without a date that day (ADR 225 decision 3, 2026-11-23)
+
+- **Question:** ADR 225 lists Today's tasks in the summary "each with its kinds that day … and overdue for a date before that day", but doesn't say what a task with a date that day and another before it says, nor one Today lists with no date at all (a Today narrowed to a tag).
+- **Options:** the kinds that day and "overdue" beside them ("Send invoice (due and overdue)"); the kinds that day, else "overdue" when a date is before it, else nothing.
+- **Picked:** the kinds that day; when none falls that day, "overdue" for a date before it; with neither, the title alone ("Notes").
+- **Why:** "due and overdue" reads as a contradiction; a task due today is today's whatever else it missed; a title alone is what a Today of undated tasks lists.
+
+## D181 — how each morning's Today is read (ADR 225 decision 2, 2026-11-23)
+
+- **Question:** ADR 225 (and the owner's request) said one query, each day's tasks chosen from it by `evaluateFilter`, and raw SQL a query per day, within the planner's 200 ms at 10,000 tasks. Built so, the plan took 455 ms (1,425 ms in raw SQL) on the loaded Mac: Today matches about 4,000 of the 10,000 tasks every day (overdue ones), and judging them in JavaScript per day, with their whole rows read, was most of it.
+- **Options:** keep the ADR's mechanism and raise the budget; one query whose columns say, for each day, whether a task matches (the filter compiled with that day as today, as `viewCounts` counts several views), only a task's id, title and dates leaving the database.
+- **Picked:** the one query with a column per day, raw SQL included (no query per day); each task's dates read once for all the days. 105 ms (raw SQL 90 ms) at 10,000 tasks.
+- **Why:** the budget is the owner's (OQ-28); SQL already judges Today for the list itself (`compileFilter`, §3's one way), so the summary and the list use the same compiler, and raw SQL needs no second path. Decision 2's substance stands: Today's own stored filter, one definition, raw SQL supported.
+

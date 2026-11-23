@@ -64,7 +64,14 @@ const props = defineProps<{
   /** [UI-106] The morning summary's time, `HH:MM`, on every device. */
   morningTime: string;
   /** [UI-106] This device's notifications: the switch, what the OS says, its words naming that OS, whether the plan is full; null in a browser ([UI-107]). */
-  notify: { state: NotifyState; switchOn: boolean; full: boolean; words: ReturnType<typeof notifyWords> } | null;
+  notify: {
+    state: NotifyState;
+    switchOn: boolean;
+    full: boolean;
+    /** [UI-106] ADR 225: this device's *Morning summary* switch. */
+    morning: boolean;
+    words: ReturnType<typeof notifyWords>;
+  } | null;
   /** [UI-113] The wake log's lines, newest first, on iOS; null elsewhere. */
   wakes?: readonly string[] | null;
   theme: ThemePreference;

@@ -116,27 +116,35 @@ describe('the wake log (ADR 208’s amendment)', () => {
     ]);
   });
 
-  it('[UI-113] a plan that changed: its reminders, its morning summaries and the next one’s time, or that none is planned', () => {
+  it('[UI-113] a plan that changed: its reminders, its morning summaries (Today’s notices among them) and the next one’s time, that none is planned, or that the switch is off', () => {
     const at = (iso: string) => ({ at: iso, title: 't', body: 'b' });
     const plan = {
       now: '2026-11-23T08:00:00.000Z',
       full: false,
+      morningOff: false,
       reminders: [
         { ...at('2026-11-24T08:00:00.000Z'), opens: { kind: 'today' as const, taskId: null } },
         {
           ...at('2026-11-24T10:00:00.000Z'),
           opens: { kind: 'task' as const, taskId: 'a', kinds: ['due' as const], occurrence: null },
         },
-        { ...at('2026-11-25T08:00:00.000Z'), opens: { kind: 'today' as const, taskId: 'a' } },
+        { ...at('2026-11-25T08:00:00.000Z'), opens: { kind: 'todayProblem' as const } },
       ],
     };
     const time = (ms: number) => `T${new Date(ms).toISOString().slice(11, 16)}`;
     expect([
       wakeLine({ at: 1, step: 'plan', detail: planDetail(plan) }, time),
       wakeLine({ at: 2, step: 'plan', detail: planDetail({ ...plan, reminders: [plan.reminders[1]!] }) }, time),
+      wakeLine(
+        { at: 3, step: 'plan', detail: planDetail({ ...plan, morningOff: true, reminders: [plan.reminders[1]!] }) },
+        time,
+      ),
+      wakeLine({ at: 4, step: 'plan', detail: '1\t2\t2026-11-24T08:00:00.000Z' }, time), // a line kept before ADR 225
     ]).toEqual([
       'T00:00 · Planned 1 reminder and 2 morning summaries, the next at T08:00',
       'T00:00 · Planned 1 reminder; no morning summary in the next 7 days',
+      'T00:00 · Planned 1 reminder; morning summary off on this device',
+      'T00:00 · Planned 1 reminder and 2 morning summaries, the next at T08:00',
     ]);
   });
 

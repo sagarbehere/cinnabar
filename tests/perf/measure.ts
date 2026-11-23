@@ -14,7 +14,7 @@ import { builtinViewId } from '../../packages/core/src/ids';
 import { seedLarge } from '../../packages/core/src/seed';
 import { upcomingReminders } from '../../packages/core/src/reminders';
 import { median } from '../../scripts/lib/stats';
-import { createTestCore, fixedClock, openTestCore } from '../../packages/core/src/testing';
+import { createTestCore, fixedClock, openTestCore, writtenElsewhere } from '../../packages/core/src/testing';
 
 export interface PerfResult {
   tasks: number;
@@ -31,6 +31,8 @@ export interface PerfResult {
   /** [UI-108] Median ms to plan the next 7 days' reminders, and how many it planned. */
   planReminders: number;
   planned: number;
+  /** [UI-108] ADR 225: the same with Today's filter in raw SQL (D181: the same one query). */
+  planRemindersRawSql: number;
 }
 
 async function time(runs: number, fn: () => Promise<unknown>): Promise<number> {
@@ -45,7 +47,8 @@ async function time(runs: number, fn: () => Promise<unknown>): Promise<number> {
 }
 
 export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfResult> {
-  const { ctx, storage } = createTestCore({ device: 'bench', clock: fixedClock() });
+  const t = createTestCore({ device: 'bench', clock: fixedClock() });
+  const { ctx, storage } = t;
   const { deepest } = await seedLarge(storage, { tasks });
   await seedNewAccount(ctx);
   const schema = await loadSchema(ctx);
@@ -61,8 +64,15 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
   let planned = 0;
   const planRemindersMs = await time(
     runs,
-    async () => void (planned = (await upcomingReminders(ctx, schema)).reminders.length),
+    async () => void (planned = (await upcomingReminders(ctx, schema, { morning: true })).reminders.length),
   );
+  // ADR 225 (D181): Today's filter as raw SQL, judged by SQL in the same query as any other
+  await writtenElsewhere(t, 'view', today.id, {
+    filter: JSON.stringify({
+      sql: "status = 'open' AND (do_date <= :today OR due_date <= :today OR deadline <= :today)",
+    }),
+  });
+  const planRemindersRawSql = await time(runs, () => upcomingReminders(ctx, schema, { morning: true }));
 
   // Typing a filter one character at a time; each prefix that parses re-queries.
   const typed = 'open & priority >= P2 & estimate < 60m & #work';
@@ -101,6 +111,7 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
     selectionClear,
     planReminders: planRemindersMs,
     planned,
+    planRemindersRawSql,
   };
 }
 

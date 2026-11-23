@@ -35,7 +35,8 @@ describe('performance budget (10,000 tasks, depth 8)', () => {
     expect(result.filterRequery).toBeLessThan(50);
   });
 
-  // ADR 200 decision 46 (E-21): ADR 186's 200 ms; 45 ms in Node on the Mac (2026-11-13), 769 dated tasks read, the plan full.
+  // ADR 200 decision 46 (E-21): ADR 186's 200 ms; 45 ms in Node on the Mac (2026-11-13), 769 dated tasks read, the plan full;
+  // 105 ms with ADR 225's Today for 8 mornings (about 4,000 tasks a day, 2026-11-23), 90 ms with it in raw SQL.
   it.runIf(onAppleSilicon)(
     '[UI-108] planning the next 7 days’ reminders takes under 200 ms, and fills the plan',
     () => {
@@ -43,6 +44,10 @@ describe('performance budget (10,000 tasks, depth 8)', () => {
       expect(result.planned).toBe(60);
     },
   );
+  // ADR 225 decision 2 (D181): a Today in raw SQL is read in the same one query, within the same budget.
+  it.runIf(onAppleSilicon)('[UI-108] planning with Today’s filter in raw SQL takes under 200 ms too', () => {
+    expect(result.planRemindersRawSql).toBeLessThan(200);
+  });
 });
 
 describe('growth with the list (ADR 186)', () => {

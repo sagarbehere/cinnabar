@@ -26,6 +26,7 @@ import { builtinViewId, doneCopyId } from './ids';
 import { matchingIds } from './into-view';
 import { findView, viewNeedsRepair } from './views';
 import { statusIs } from './status';
+import { todayMornings, type Mornings, type TodayProblem, type TodayTask } from './morning-summary';
 import type { NativeOs } from './native-os';
 
 /** [UI-106] *Notify on this device*: kept on this device only, off until turned on there; a device's own, which a join carries (ADR 140). */
@@ -113,10 +114,17 @@ export interface ReminderTask {
   occurrence: IsoDate | null;
 }
 
-/** [UI-110] What a click on a reminder opens: its task (with the kinds and instant it reminded of), or Today with the summary's first named task. */
+/**
+ * [UI-110] What a click on a reminder opens: its task (with the kinds and instant it reminded of), Today with the summary's
+ * first named task, or, for Today's notice ([UI-105]), what Today's state is when clicked (ADR 225).
+ */
 export type ReminderOpens =
   | { kind: 'task'; taskId: string; kinds: readonly ReminderKind[]; occurrence: IsoDate | null }
-  | { kind: 'today'; taskId: string | null };
+  | { kind: 'today'; taskId: string | null }
+  | { kind: 'todayProblem'; taskId?: undefined };
+
+/** [UI-108] [UI-113] A morning's reminder: a summary or Today's notice in its place (ADR 225). */
+export const isMorning = (r: Reminder): boolean => r.opens.kind !== 'task';
 
 /** [UI-105] One notification as planned: when (an instant), its title and body, and what a click opens. */
 export interface Reminder {
@@ -130,6 +138,8 @@ export interface Reminder {
 export interface ReminderPlan {
   reminders: Reminder[];
   full: boolean;
+  /** [UI-113] ADR 225: this device's *Morning summary* switch was off, so no morning was planned. */
+  morningOff: boolean;
   /** The plan's now, from which `reminderChanges` hands over only what is far enough ahead (`SCHEDULE_LEAD_MS`). */
   now: string;
 }
@@ -169,46 +179,63 @@ function timedOf(t: ReminderTask, m: PlanMoment, from: number, end: number): Rem
   }));
 }
 
-/** The day a task's own date falls on for the viewer: a timed one's local day of its instant ([DATA-48]), else its date. */
-const dayOf = (d: OwnDate, timeZone: string): IsoDate => (d.at ? localIsoDate(d.at, timeZone) : d.date);
-
-/** [UI-105] One task in a day's summary: its kinds that day and, timed, its earliest instant that day (for the order). */
+/** [UI-105] One task in a day's summary: its kinds that day, or "overdue", and, timed, its earliest time that day (for the order). */
 interface SummaryItem {
-  task: ReminderTask;
-  kinds: ReminderKind[];
-  first: number | null;
+  task: TodayTask;
+  kinds: string[];
+  first: string | null;
 }
 
 /** [UI-105] The summary's order: timed first by time, then by title (`ordinal`), then id, so every device names the same three. */
 const summaryOrder = (a: SummaryItem, b: SummaryItem): number =>
-  (a.first ?? Infinity) - (b.first ?? Infinity) || ordinal(a.task.title, b.task.title) || ordinal(a.task.id, b.task.id);
+  ordinal(a.first ?? '~', b.first ?? '~') || ordinal(a.task.title, b.task.title) || ordinal(a.task.id, b.task.id);
 
-/** [UI-105] The morning summary of `day`, at the morning time, or null on a day no due date or deadline falls on. */
-function summaryOf(tasks: readonly ReminderTask[], day: IsoDate, m: PlanMoment): Reminder | null {
-  const items: SummaryItem[] = [];
-  for (const task of tasks) {
-    const kinds = (['due', 'deadline'] as const).filter((k) => {
-      const d = task.dates[k];
-      return d !== undefined && dayOf(d, m.timeZone) === day;
-    });
-    if (!kinds.length) continue;
-    const times = kinds.flatMap((k) => (task.dates[k]?.at ? [instantMs(task.dates[k].at)] : []));
-    items.push({ task, kinds, first: times.length ? Math.min(...times) : null });
-  }
-  if (!items.length) return null;
-  items.sort(summaryOrder);
+/** [UI-105] A task's kinds on `day` (do, due, deadline), else "overdue" for a date before it, else none; and its earliest time that day. */
+function summaryItem(task: TodayTask, day: IsoDate): SummaryItem {
+  const that = REMINDER_KINDS.filter((k) => task.dates[k]?.day === day);
+  const times = that.flatMap((k) => task.dates[k]?.time ?? []).sort(ordinal);
+  const overdue = !that.length && REMINDER_KINDS.some((k) => (task.dates[k]?.day ?? day) < day);
+  return { task, kinds: overdue ? ['overdue'] : that, first: times[0] ?? null };
+}
+
+/** [UI-105] A morning's notification: at the morning time of `day` in this device's zone, titled "Today". */
+const morningOf = (day: IsoDate, m: PlanMoment, body: string, opens: ReminderOpens): Reminder => ({
+  // arch-exception(date-group-write): the morning time read as this device's instant that day, to plan (decision 46); nothing written
+  at: zonedInstant(day, m.morning, m.timeZone),
+  title: 'Today',
+  body,
+  opens,
+});
+
+/** [UI-105] The morning summary of `day` from that morning's Today, or null when it would be empty. */
+function summaryOf(tasks: readonly TodayTask[], day: IsoDate, m: PlanMoment): Reminder | null {
+  if (!tasks.length) return null;
+  const items = tasks.map((t) => summaryItem(t, day)).sort(summaryOrder);
   const named = items.filter((i) => i.task.title !== '').slice(0, SUMMARY_NAMES); // [UI-105] an untitled task is counted, never named (D145)
   const more = items.length - named.length;
-  const names = named.map((i) => `${i.task.title} (${listText(i.kinds)})`);
+  const names = named.map((i) => (i.kinds.length ? `${i.task.title} (${listText(i.kinds)})` : i.task.title));
   const body = !names.length ? plural(more, 'task', 'tasks') : listText(more ? [...names, `${more} more`] : names);
-  return {
-    // arch-exception(date-group-write): the morning time read as this device's instant that day, to plan (decision 46); nothing written
-    at: zonedInstant(day, m.morning, m.timeZone),
-    title: 'Today',
-    body,
-    opens: { kind: 'today', taskId: named[0]?.task.id ?? null },
-  };
+  return morningOf(day, m, body, { kind: 'today', taskId: named[0]?.task.id ?? null });
 }
+
+/** [UI-105] ADR 225 decision 2: what Today's notice says in place of the summary when Today can't be read. */
+const TODAY_PROBLEM_WORDS: Record<TodayProblem, string> = {
+  needsRepair: `Today’s filter needs repair: open ${APP_DISPLAY_NAME} to fix it.`,
+  missing: 'There is no Today view: the morning summary lists it.',
+};
+
+/** [UI-105] Each morning's reminder of the days from `today`: its summary, or Today's notice; none while the switch is off. */
+function morningsOf(mornings: Mornings, today: IsoDate, m: PlanMoment): (Reminder | null)[] {
+  const days = morningDays(today);
+  if (mornings.kind === 'off') return [];
+  if (mornings.kind === 'problem')
+    return days.map((day) => morningOf(day, m, TODAY_PROBLEM_WORDS[mornings.problem], { kind: 'todayProblem' }));
+  return days.map((day) => summaryOf(mornings.days.get(day) ?? [], day, m));
+}
+
+/** [UI-108] The days whose morning may fall in the planner's 7 days: today and the 7 after it. */
+const morningDays = (today: IsoDate): IsoDate[] =>
+  Array.from({ length: PLANNED_DAYS + 1 }, (_, i) => addDays(today, i));
 
 const byTime = (a: Reminder, b: Reminder): number => instantMs(a.at) - instantMs(b.at);
 /** The task a reminder names, for a stable order of reminders at the same instant. */
@@ -218,18 +245,23 @@ const taskOf = (r: Reminder): string => r.opens.taskId ?? '';
  * [UI-108] The reminders of the 7 days from now: the morning summaries first (at most 7), then the earliest timed reminders,
  * up to `PLANNED_AT_MOST` in all; `full` when timed ones were left out. Pure: the tasks and the moment are given.
  */
-export function planReminders(tasks: readonly ReminderTask[], m: PlanMoment): ReminderPlan {
+export function planReminders(tasks: readonly ReminderTask[], mornings: Mornings, m: PlanMoment): ReminderPlan {
   const now = instantMs(m.now);
   const end = now + PLANNED_DAYS * DAY_MS;
   const today = localIsoDate(m.now, m.timeZone);
-  const summaries = Array.from({ length: PLANNED_DAYS + 1 }, (_, i) => summaryOf(tasks, addDays(today, i), m))
+  const summaries = morningsOf(mornings, today, m)
     .filter((r): r is Reminder => r !== null && instantMs(r.at) > now && instantMs(r.at) <= end)
     .slice(0, PLANNED_DAYS);
   const timed = tasks
     .flatMap((t) => timedOf(t, m, now, end))
     .sort((a, b) => byTime(a, b) || ordinal(taskOf(a), taskOf(b)));
   const room = PLANNED_AT_MOST - summaries.length;
-  return { reminders: [...summaries, ...timed.slice(0, room)].sort(byTime), full: timed.length > room, now: m.now };
+  return {
+    reminders: [...summaries, ...timed.slice(0, room)].sort(byTime),
+    full: timed.length > room,
+    morningOff: mornings.kind === 'off',
+    now: m.now,
+  };
 }
 
 /** A task's own date `kind` as read by `tasks_v` (only when it reads, [DATA-43], [DATA-50]); a do time made an instant in `timeZone`. */
@@ -278,10 +310,20 @@ export async function reminderTasks(ctx: CoreContext, schema: Schema): Promise<R
     });
 }
 
-/** [UI-108] This device's plan now: the tasks that may remind, the synced morning time and time format (the schema's), the clock's now and zone. */
-export async function upcomingReminders(ctx: CoreContext, schema: Schema): Promise<ReminderPlan> {
+/**
+ * [UI-108] This device's plan now: the tasks that may remind, each morning's Today unless this device's *Morning summary*
+ * is off (`morning`, ADR 225), the synced morning time and time format (the schema's), the clock's now and zone.
+ */
+export async function upcomingReminders(
+  ctx: CoreContext,
+  schema: Schema,
+  o: { morning: boolean },
+): Promise<ReminderPlan> {
   const tasks = await reminderTasks(ctx, schema);
-  return planReminders(tasks, {
+  const mornings: Mornings = o.morning
+    ? await todayMornings(ctx, schema, morningDays(ctx.clock.today()), schema.morningTime)
+    : { kind: 'off' };
+  return planReminders(tasks, mornings, {
     now: ctx.clock.now(),
     timeZone: ctx.clock.timeZone,
     morning: schema.morningTime,
@@ -344,6 +386,7 @@ export function readClick(data: Readonly<Record<string, unknown>>): ReminderOpen
   if (typeof parsed !== 'object' || parsed === null) return null;
   const o = parsed as Record<string, unknown>;
   if (o.kind === 'today') return isIdOrNull(o.taskId) ? { kind: 'today', taskId: o.taskId } : null;
+  if (o.kind === 'todayProblem') return { kind: 'todayProblem' };
   return o.kind === 'task' ? taskOpens(o) : null;
 }
 
@@ -356,9 +399,10 @@ function taskOpens(o: Record<string, unknown>): ReminderOpens | null {
   return { kind: 'task', taskId, kinds, occurrence };
 }
 
-/** [UI-110] What a click does: open Today or not, the task to select (none), and what it says (nothing). */
+/** [UI-110] What a click does: open Today or not, its editor or not, the task to select (none), and what it says (nothing). */
 export interface ClickOutcome {
   today: boolean;
+  edit: boolean;
   select: string | null;
   say: string | null;
 }
@@ -369,14 +413,29 @@ export interface ClickOutcome {
  * morning summary, Today, with the first task it named selected while that task is open and live.
  */
 export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: ReminderOpens): Promise<ClickOutcome> {
+  if (opens.kind === 'todayProblem') return todayProblemOutcome(ctx, schema);
   const [task] = opens.taskId ? await decodedTasksOf(ctx, schema, [opens.taskId]) : [];
-  if (opens.kind === 'today') return { today: true, select: task?.status === 'open' ? task.id : null, say: null };
-  if (!task) return { today: false, select: null, say: CLICK_WORDS.deleted };
-  if (task.status === 'done') return { today: false, select: null, say: CLICK_WORDS.done };
+  const none = { edit: false, select: null };
+  if (opens.kind === 'today')
+    return { today: true, edit: false, select: task?.status === 'open' ? task.id : null, say: null };
+  if (!task) return { today: false, ...none, say: CLICK_WORDS.deleted };
+  if (task.status === 'done') return { today: false, ...none, say: CLICK_WORDS.done };
   return {
+    edit: false,
     today: await todayLists(ctx, schema, task.id),
     select: task.id,
     say: await completedSince(ctx, schema, task, opens.occurrence),
+  };
+}
+
+/** [UI-110] ADR 225: Today's notice, as Today is when clicked: its editor while it needs repair, Today once repaired, none without it. */
+async function todayProblemOutcome(ctx: CoreContext, schema: Schema): Promise<ClickOutcome> {
+  const today = await findView(ctx, builtinViewId(ctx, 'today'));
+  return {
+    today: today !== undefined,
+    edit: today !== undefined && viewNeedsRepair(schema, today),
+    select: null,
+    say: null,
   };
 }
 

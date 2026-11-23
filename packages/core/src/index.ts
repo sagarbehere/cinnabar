@@ -161,6 +161,7 @@ export {
   type ReminderPlan,
   type Scheduled,
 } from './reminders';
+export { MORNING_SUMMARY, morningSummaryOn } from './morning-summary';
 export { UPDATE_READY, type UpdateState } from './updates';
 export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
 export { ERASE_BOX, ERASE_HELD, eraseOffersExport, eraseQuestion } from './erasing';

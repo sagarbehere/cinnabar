@@ -118,6 +118,7 @@ function deviceSurface(o: AppOptions, b: Started) {
             state: notifyState(state.notify.on, state.notify.permission),
             switchOn: notifySwitchOn(state.notify.on, state.notify.permission),
             full: state.notify.full,
+            morning: state.notify.morning,
             words: notifyWords(o.notifier.os),
           }
         : null,

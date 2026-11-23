@@ -140,6 +140,8 @@ export interface DeviceActions {
   hideUpdate: () => void | Promise<void>;
   /** [UI-106] Notifications on this device, or off: on asks the OS first, and stays off when it refuses. */
   setNotify: (on: boolean) => void | Promise<void>;
+  /** [UI-106] ADR 225: this device's *Morning summary* switch. */
+  setMorningSummary: (on: boolean) => void | Promise<void>;
   /** [UI-106] Open the OS's notification settings, where a refusal is changed (System Settings on the Mac; the app's page in Settings on iOS). */
   openNotifySettings: () => void | Promise<void>;
   /** [CMD-49] Set this device's theme. */

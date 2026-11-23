@@ -7,6 +7,7 @@ import { DEVICE_LABEL } from './device';
 import { ASK_TO_KEEP } from './keeping';
 import { COLLAPSED, VIEW_FOLDS } from './folds';
 import { localValue, readLocal, writeLocal, type LocalValue } from './local-value';
+import { MORNING_SUMMARY } from './morning-summary';
 import { OLD_PAUSED, OLD_RELAY, SYNC } from './relay';
 import { NOTIFY, REMINDER_KEYS } from './reminders';
 import { TYPING } from './typing';
@@ -27,6 +28,7 @@ export const LOCAL_STATE: readonly LocalValue<unknown>[] = [
   LAST_VIEW,
   TYPING,
   NOTIFY,
+  MORNING_SUMMARY,
   REMINDER_KEYS,
 ];
 
