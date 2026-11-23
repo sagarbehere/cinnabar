@@ -30,7 +30,7 @@ const props = withDefaults(
     multi?: boolean;
     /** Maximum items shown in each group ([CMD-31]). */
     limit?: number;
-    /** [UI-88] D87: the items are still loading: Enter waits for them, then picks the top match. */
+    /** [UI-88] D87: the items are still loading: Enter waits for them, then picks the item the list starts on. */
     loading?: boolean;
   }>(),
   { extra: () => [], search: undefined, multi: false, limit: 50, loading: false },
@@ -70,7 +70,7 @@ watch(
   () =>
     nextTick(() => {
       highlightStart();
-      const before = highlights;
+      const before = highlights; // after ours: a move after it is the person's
       requestAnimationFrame(() => {
         if (highlights - before < 2) highlightStart();
       });
@@ -80,24 +80,24 @@ watch(
 
 const input = ref<{ $el: HTMLInputElement }>();
 // Its text box's keys (ADR 102), in the picker's layer: Esc leaves; Enter with nothing highlighted
-// (typed faster than the list updated) picks the top match ([CMD-13]), else Reka picks the highlighted.
+// (typed faster than the list updated) picks the item the list starts on ([CMD-13]), else Reka picks the highlighted.
 useFieldKeys(
   'picker',
   () => input.value?.$el,
   bindKeys(PICKER_KEYS, {
     close: () => () => emit('escape'),
     pick: () => {
-      if (props.loading) return () => void (enterHeld = true); // D87: the top match once the list is in, not a command before it
-      const top = startRow();
+      if (props.loading) return () => void (enterHeld = true); // D87: the start item once the list is in, not a command before it
+      const start = startRow();
       const highlighted = root.value?.highlightedElement; // may be an item the list no longer shows
-      if (!top || !('pick' in top) || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted')))
+      if (!start || !('pick' in start) || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted')))
         return undefined;
-      return () => choose(top.pick);
+      return () => choose(start.pick);
     },
   }),
 );
 
-/** [UI-88] D87: a return pressed while the items loaded picks the top match of the list loaded (review F1 of 9ec6b09). */
+/** [UI-88] D87: a return pressed while the items loaded picks the item the loaded list starts on. */
 let enterHeld = false;
 watch(
   () => props.loading,
@@ -105,8 +105,8 @@ watch(
     if (loading || !enterHeld) return;
     enterHeld = false;
     await nextTick(); // `shown` from the items loaded
-    const top = startRow();
-    if (top && 'pick' in top) await choose(top.pick);
+    const start = startRow();
+    if (start && 'pick' in start) await choose(start.pick);
   },
 );
 

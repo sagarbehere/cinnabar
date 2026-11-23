@@ -126,6 +126,12 @@ test.describe('a view grouped by a choice property', () => {
     await expect(page.getByRole('button', { name: 'by priority' })).toBeVisible();
     await palette(page, 'Group by');
     await pickerOpen(page, 'Group this view by');
+    await page.keyboard.press('ArrowDown'); // at once: the list's second highlight a frame later must not undo it
+    await expect(options.filter({ hasText: 'Priority' })).not.toHaveAttribute('data-highlighted', '');
+    await expect(page.locator('[role="option"][data-highlighted]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await palette(page, 'Group by');
+    await pickerOpen(page, 'Group this view by');
     await options.filter({ hasText: 'None' }).click();
     await expect(toast(page)).toContainText('Today: not grouped');
     await expect(page.locator('.heading .group-title')).toHaveCount(0);
