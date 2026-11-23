@@ -7,6 +7,7 @@ import {
   FULL_RUN_ONLY,
   JSCPD_IGNORE,
   leftOutDirective,
+  rootCodeFiles,
   rulesLeftOut,
   SPEC_SIGNATURE_RULES,
   specOnlyCounts,
@@ -37,6 +38,13 @@ const sig: Signature = {
 describe('the ratchet (ADR 046)', () => {
   it('ESLint lints on the cores but four, at least one (206 s on one thread, 66 s on ten, the same report)', () => {
     expect([1, 4, 5, 8, 14].map(eslintThreads)).toEqual([1, 1, 1, 4, 10]);
+  });
+
+  it('ESLint also reads the code files at the root: every form of config, not docs or data', () => {
+    const names = ['eslint.config.js', '.dependency-cruiser.cjs', '.dependency-cruiser.arch.mjs', 'vitest.config.ts'];
+    expect(rootCodeFiles([...names, 'package.json', 'README.md', 'apps', '.prettierrc.json'])).toEqual(
+      [...names].sort(),
+    );
   });
 
   const baseline: Counts = { 'eslint/max-lines': { 'a.ts': 10, 'b.ts': 3 } };
@@ -1867,6 +1875,10 @@ describe('what the baseline may hold (ADR 046)', async () => {
       "ADR 047 doesn't name eslint/no-empty",
     ]);
     expect(raiseProblems(raise, '- Status: accepted (by owner)\nwe adopt eslint/no-empty')).toEqual([]);
+    expect(raiseProblems(raise, '- Status: **accepted (by owner)**\nwe adopt eslint/no-empty')).toEqual([]); // the bold form
+    expect(raiseProblems(raise, '- Status: **proposed**\nwe adopt eslint/no-empty')).toEqual([
+      "ADR 047 isn't accepted",
+    ]);
     const lines = { rule: 'eslint/max-lines', adr: '047', date: 'd' };
     expect(raiseProblems(lines, '- Status: accepted (by owner)\nwe raise `eslint/max-lines-per-function`')).toEqual([
       "ADR 047 doesn't name eslint/max-lines",

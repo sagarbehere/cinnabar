@@ -5,6 +5,7 @@ import globals from 'globals';
 import pluginVue from 'eslint-plugin-vue';
 import prettier from 'eslint-config-prettier/flat';
 import { TEST_CODE, TEST_FILES, TESTS_DIR } from './scripts/lib/paths.ts';
+import { historyReferenceRule } from './scripts/arch/history-refs.ts';
 
 const PLATFORM_IMPORTS = {
   patterns: [
@@ -15,6 +16,8 @@ const PLATFORM_IMPORTS = {
 };
 
 export default tseslint.config(
+  // ADR 215: the comment rule, known here so a reasoned exception to it reads in every lint; `eslint.arch.config.js` turns it on
+  { plugins: { cinnabar: { rules: { 'history-reference': historyReferenceRule } } } },
   {
     ignores: [
       '**/node_modules/**',

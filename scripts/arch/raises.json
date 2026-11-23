@@ -8,5 +8,10 @@
     "rule": "stylelint/declaration-property-unit-allowed-list",
     "adr": "172",
     "date": "2026-10-22"
+  },
+  {
+    "rule": "eslint/cinnabar/history-reference",
+    "adr": "215",
+    "date": "2026-11-23"
   }
 ]

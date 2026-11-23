@@ -63,7 +63,7 @@ Every device writes independently; Evolu merges column by column, the later writ
 
 ## 6. Guard rails
 
-What runs and when, and the size limits, are in `docs/process.md` (its checks table). The layout is the formatter's (Prettier, rustfmt; ADR 215): `npm run format`, never by hand. `arch:check` counts every rule per file against `scripts/arch/baseline.json`; a count may only fall.
+What runs and when, and the size limits, are in `docs/process.md` (its checks table). The layout is the formatter's (Prettier, rustfmt; ADR 215): `npm run format`, never by hand. `arch:check` counts every rule per file against `scripts/arch/baseline.json`; a count may only fall. A comment or test title says what the code does and why, for a reader who hasn't seen the docs; it may name the spec ids and ADRs it implements, never review findings, commit hashes, or backlog, question or delegation numbers (`R-`, `B-`, `D`, `Q`, `OQ-`): those are history, kept in git, the ADRs and the backlog (ADR 215; `cinnabar/history-reference`, counted per file, so a comment touched loses its references and keeps its reason; Rust, CSS and Vue templates are the reviewer's).
 
 ## 7. Exceptions
 

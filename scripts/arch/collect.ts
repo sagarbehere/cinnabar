@@ -6,7 +6,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { add, overBy, type Counts } from './baseline';
 import { isSpecTest, readPaths, readSources, specTestPaths, TESTS_TS } from '../lib/paths';
@@ -56,6 +56,10 @@ const json = <T>(text: string): T => JSON.parse(text.slice(text.search(/[[{]/)))
  */
 export const eslintThreads = (cores: number): number => Math.max(1, cores - 4);
 
+/** The code files at the repository's root (its tool configs), which ESLint reads beside the four directories. */
+export const rootCodeFiles = (names: readonly string[]): string[] =>
+  names.filter((n) => /\.[cm]?[jt]s$/.test(n)).sort();
+
 function eslint(repo: string, counts: Counts): void {
   const report = json<{ filePath: string; messages: { ruleId: string | null; message: string }[] }[]>(
     tool(repo, [
@@ -70,6 +74,7 @@ function eslint(repo: string, counts: Counts): void {
       'packages',
       'scripts',
       'tests',
+      ...rootCodeFiles(readdirSync(repo)), // the configs: the comment rule (ADR 215) reads them; no other rule matches them
     ]),
   );
   for (const f of report) {

@@ -40,7 +40,8 @@ export function unjustifiedRaises(onDisk: Counts, committed: Counts, newRaises: 
 export function raiseProblems(raise: Raise, adrText: string | null): string[] {
   if (adrText === null) return [`ADR ${raise.adr} doesn't exist`];
   const problems: string[] = [];
-  if (!/^- Status: accepted/m.test(adrText)) problems.push(`ADR ${raise.adr} isn't accepted`);
+  // both forms the ADRs use: `- Status: accepted …` and `- Status: **accepted …**`
+  if (!/^- Status: (?:\*\*)?accepted/m.test(adrText)) problems.push(`ADR ${raise.adr} isn't accepted`);
   const named = new RegExp(`(^|[\\s\`'"(])${raise.rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[\\s\`'"),.;:])`, 'm');
   if (!named.test(adrText)) problems.push(`ADR ${raise.adr} doesn't name ${raise.rule}`);
   return problems;

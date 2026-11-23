@@ -25,6 +25,11 @@ const NOT_TESTS = TEST_CODE;
 
 const config = tseslint.config(
   ...base,
+  // ADR 215 (amended 2026-11-23): a comment or test title explains the code, not its history; a ratchet, counted per file (the plugin is eslint.config.js's)
+  {
+    files: ['**/*.{ts,vue,js,mjs,cjs}'],
+    rules: { 'cinnabar/history-reference': 'error' },
+  },
   {
     files: [...PRODUCT, 'scripts/**/*.ts'],
     ignores: NOT_TESTS,
