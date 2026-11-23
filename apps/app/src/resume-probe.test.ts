@@ -6,7 +6,7 @@ import { resumeTrace, TRACE_MAX_MS } from './resume-probe';
 /** A trace on a clock the test moves: each hop answers after the delay its function gives, the other side halfway. */
 function traceOn(
   delay: (hop: TraceHop, at: number) => number | null,
-  o: { events?: { at: number; name: string }[] } = {},
+  o: { events?: { at: number; name: string }[]; deviceMs?: number } = {},
 ) {
   let now = 1_000_000;
   let tick: (() => void) | null = null;
@@ -33,13 +33,19 @@ function traceOn(
     hops,
     eventsSince: (at) => (o.events ?? []).filter((e) => e.at >= at),
     life: { hiddenAt: () => 1_000_000 - 180_000, since: () => [{ at: 1_000_000 - 5, name: 'visible' }] },
-    device: async () => 'Low Power Mode off, thermal state nominal, protected data available',
+    device: () =>
+      new Promise<string>((resolve) =>
+        due.push({
+          at: now + (o.deviceMs ?? 0),
+          answer: () => resolve('Low Power Mode off, thermal state nominal, protected data available'),
+        }),
+      ),
     log: async (step, detail) => void logged.push({ step, detail }),
     report: (e) => void reported.push(e),
   });
   /** Moves the clock in steps of a quarter of the page's tick (an answer due now measures under the slow mark), answering what is due and letting the trace see it. */
   async function run(ms: number) {
-    for (let t = 0; t < ms && tick; t += 25) {
+    for (let t = 0; t < ms; t += 25) {
       now += 25;
       for (const d of due.filter((x) => x.at <= now)) {
         due.splice(due.indexOf(d), 1);
@@ -82,11 +88,12 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     expect([t.running(), t.logged]).toEqual([false, []]);
   });
 
-  it('[UI-113] a hop never answered stops the trace at 30 s, named as no answer; a second showing meanwhile adds nothing', async () => {
-    const t = traceOn((hop) => (hop === 'workerPort' ? null : 1));
+  it('[UI-113] a hop never answered stops the trace at 30 s, named as no answer, its late answer ignored; a second showing meanwhile adds nothing', async () => {
+    // answered only after the trace has ended, while the shell is still saying the device's state
+    const t = traceOn((hop) => (hop === 'workerPort' ? TRACE_MAX_MS + 500 : 1), { deviceMs: TRACE_MAX_MS + 1_000 });
     t.shown();
     t.shown();
-    await t.run(TRACE_MAX_MS + 1_000);
+    await t.run(TRACE_MAX_MS + 3_000);
     expect(t.running()).toBe(false);
     const port = t.logged.find((l) => l.detail.startsWith('A worker’s port'));
     expect(port?.detail).toMatch(

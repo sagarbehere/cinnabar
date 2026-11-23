@@ -291,9 +291,13 @@ pub async fn device_state(app: tauri::AppHandle) -> Result<String, String> {
         let _ = tx.send(read_device_state()); // the receiver waits below; a send can only fail if it has gone
     })
     .map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || rx.recv().map_err(|e| e.to_string()))
-        .await
-        .map_err(|e| e.to_string())?
+    // a main thread that doesn't get to it in time (a stall is what is being measured) answers as unknown
+    tauri::async_runtime::spawn_blocking(move || {
+        rx.recv_timeout(std::time::Duration::from_secs(2))
+            .unwrap_or_else(|_| "the device's state unknown: the main thread didn't answer within 2 s".into())
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 fn read_device_state() -> String {

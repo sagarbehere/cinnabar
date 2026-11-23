@@ -1,5 +1,5 @@
 // [UI-113] ADR 223's second amendment and ADR 224 decision 1: on iOS, the first seconds after the page is shown again,
-// traced. Every hop is sampled on its own every quarter second (the database, a worker's message, a port to it, its
+// traced. Every hop is sampled on its own every 0.3 s (the database, a worker's message, a port to it, its
 // timer, the page's own timer and port), beside Evolu's events, the page's life and the device's state, until every hop
 // has been fast for two seconds or thirty have passed. When any hop took a second or more, the log gets the `shown` line
 // (the first database sample, as the second amendment wrote it) and the trace's lines, so a slow unlock says which hop
@@ -21,8 +21,10 @@ import type { PageLife as AppPageLife } from './page-life';
 import type { WakeShell } from './tauri-wakes';
 
 /** How often each hop is sampled; how long all must be fast to stop; the longest a trace runs (ADR 224 decision 1). */
-const TRACE_EVERY_MS = 250;
+const TRACE_EVERY_MS = 300; // three of the page's 100 ms ticks
 const TRACE_SETTLED_MS = 2_000;
+/** How long the trace waits for the shell's word on the device before writing without it. */
+const DEVICE_WAIT_MS = 3_000;
 export const TRACE_MAX_MS = 30_000;
 
 /** The page's life as the trace reads it: when it was last hidden, and what changed (shown, hidden, focus, network). */
@@ -66,11 +68,13 @@ function sampler(d: ResumeTraceDeps, shownAt: number, pausedMs: () => number) {
   const samples = Object.fromEntries(TRACE_HOPS.map((hop) => [hop, []])) as unknown as Record<TraceHop, TraceSample[]>;
   const waiting = new Map<TraceHop, number>();
   let first: FirstDatabase | null = null;
+  let closed = false;
   const send = (hop: TraceHop) => {
     const sent = d.now();
     waiting.set(hop, sent);
     d.hops[hop]().then(
       (had) => {
+        if (closed) return; // counted as never answered already
         const ms = d.now() - sent;
         const ran = had === undefined ? undefined : Math.max(0, had - sent);
         waiting.delete(hop);
@@ -84,7 +88,7 @@ function sampler(d: ResumeTraceDeps, shownAt: number, pausedMs: () => number) {
           };
       },
       (e: unknown) => {
-        waiting.delete(hop);
+        if (!closed) waiting.delete(hop);
         d.report(e);
       },
     );
@@ -95,6 +99,7 @@ function sampler(d: ResumeTraceDeps, shownAt: number, pausedMs: () => number) {
     waiting: () => waiting.size,
     /** At the end: what is still unanswered counts as never answered. */
     close: () => {
+      closed = true;
       for (const [hop, sent] of waiting) samples[hop].push({ at: sent - shownAt, ms: Infinity });
     },
     first: () => first,
@@ -133,7 +138,11 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
     const shownAt = d.now();
     const offsetAtShown = shownAt - d.mono();
     const hiddenAt = d.life.hiddenAt();
-    const device = d.device().catch((e: unknown) => (d.report(e), null));
+    // the device's state, or none after a while: the trace is written whatever the shell does
+    const device = Promise.race([
+      d.device().catch((e: unknown) => (d.report(e), null)),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), DEVICE_WAIT_MS)),
+    ]);
     let [lastTick, lastSample, pausedMs] = [shownAt, shownAt, 0];
     const s = sampler(d, shownAt, () => pausedMs);
     s.sendAll(); // the first at once: the moment shown is the one that matters
@@ -141,7 +150,10 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
       const at = d.now();
       pausedMs = Math.max(pausedMs, at - lastTick - PAUSE_TICK_MS);
       lastTick = at;
-      if (at - lastSample >= TRACE_EVERY_MS) [lastSample] = [at, s.sendAll()];
+      if (at - lastSample >= TRACE_EVERY_MS) {
+        lastSample = at;
+        s.sendAll();
+      }
       if (at - shownAt < TRACE_MAX_MS && !settled(s.samples, s.waiting(), at - shownAt)) return;
       stop();
       s.close();
@@ -174,29 +186,38 @@ function pageLife(win: Window, life: Pick<AppPageLife, 'onShown' | 'onHidden'>, 
   return { hiddenAt: () => hiddenAt, since: (at) => changes.filter((c) => c.at >= at) };
 }
 
-/** The echo worker's hops: a message to it, one through a port given to it, and one it answers after its own timer. */
+/**
+ * The echo worker's hops: a message to it, one through a port given to it, and one it answers after its own timer. The
+ * worker is made at the first trace, not at the start: one that can't be made fails its hops, reported, not the app.
+ */
 function echoHops(): Pick<ResumeTraceDeps['hops'], 'worker' | 'workerPort' | 'workerTimer'> {
-  const worker = new Worker(new URL('./echo-worker.ts', import.meta.url), { type: 'module' });
-  const channel = new MessageChannel();
-  worker.postMessage({ port: channel.port2 }, [channel.port2]);
+  let made: { worker: Worker; port: MessagePort } | null = null;
   let next = 0;
   const waiting = new Map<number, (had: number) => void>();
   const answered = (e: MessageEvent<{ id: number; had: number }>) => {
     waiting.get(e.data.id)?.(e.data.had);
     waiting.delete(e.data.id);
   };
-  worker.onmessage = answered;
-  channel.port1.onmessage = answered;
-  const ask = (post: (m: unknown) => void, timer: boolean) => () =>
+  const echo = () => {
+    if (made) return made;
+    const worker = new Worker(new URL('./echo-worker.ts', import.meta.url), { type: 'module' });
+    const channel = new MessageChannel();
+    worker.postMessage({ port: channel.port2 }, [channel.port2]);
+    worker.onmessage = answered;
+    channel.port1.onmessage = answered;
+    made = { worker, port: channel.port1 };
+    return made;
+  };
+  const ask = (post: (e: ReturnType<typeof echo>, m: unknown) => void, timer: boolean) => () =>
     new Promise<number | undefined>((resolve) => {
       const id = ++next;
       waiting.set(id, resolve);
-      post({ id, timer });
+      post(echo(), { id, timer }); // a worker that can't be made throws here: the hop's failure, reported
     });
   return {
-    worker: ask((m) => worker.postMessage(m), false),
-    workerPort: ask((m) => channel.port1.postMessage(m), false),
-    workerTimer: ask((m) => worker.postMessage(m), true),
+    worker: ask((e, m) => e.worker.postMessage(m), false),
+    workerPort: ask((e, m) => e.port.postMessage(m), false),
+    workerTimer: ask((e, m) => e.worker.postMessage(m), true),
   };
 }
 
