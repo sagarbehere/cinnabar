@@ -1177,3 +1177,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** as written (a view merely saved again on an updated device, its words unchanged, reads as needing repair on the owner's Mac app until it is rebuilt); or days keep their stored forms (`{ offsetDays }`, `{ nextDays }`, `{ pastDays }`), and only the new units take new ones (`{ offset, unit: 'w'|'m'|'y' }`, `{ next|past, unit: 'w'|'m'|'y' }`), so one form per meaning and nothing that reads today stops reading; a day's name numbered 0–6 or 1–7.
 - **Picked:** days keep their forms, the new units and spans their own; a day's name `{ weekday: 1–7, which: 'coming' | 'next_week' | 'last' }`, 1 = Monday, as the week start counts (`next_week` after the owner's amendment of decision 3, 2026-11-23).
 - **Why:** P5 asks only that a view keep its period; rewriting a form an older device reads gains nothing and breaks that device for a view nobody changed. One numbering of weekdays in the code leaves no off-by-one between the filter and the settings.
+
+## D179 — how far a relative date may reach (ADR 221, 2026-11-23)
+
+- **Question:** review F3 of a1852af: unit 1 bounds every date and span from today at ten years, the old forms (`today+Nd`, `next Nd`, `past Nd`) included, which had no bound; no decision said so.
+- **Options:** bound only the new units; bound every form at ten years, as `now` is ([FILT-22], D121).
+- **Picked:** every form, ten years (3660 days, 522 weeks, 120 months, 10 years); a stored view past it reads as needing repair with "A date can be moved by at most ten years."
+- **Why:** an offset past the calendar's end made the date code throw (`today+99999999d`: "Invalid time value", checked 2026-11-23), so the old forms had a silent crash, not a freedom; one limit for every unit, the one `now` already has; no view in the fixtures or built-ins comes near it.

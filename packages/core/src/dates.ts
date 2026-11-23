@@ -1,15 +1,6 @@
 // [CMD-14] [CMD-21] Natural-language dates ("tmrw", "next fri", "oct 5"), for the date pickers and
 // quick entry ([CMD-39]).
-import {
-  addDays,
-  dateParts,
-  isIsoDate,
-  isoDate,
-  namedWeekday,
-  startOfNextWeek,
-  startOfWeek,
-  weekdayNamed,
-} from '@cinnabar/filter';
+import { addDays, dateParts, isIsoDate, isoDate, namedWeekday, startOfNextWeek, startOfWeek } from '@cinnabar/filter';
 import { casual } from 'chrono-node';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -149,7 +140,7 @@ function readDate(t: string, today: string, weekStart: number): ReadDate | undef
   // [CMD-21] All or nothing: every word chrono didn't read must be a filler word.
   const rest = `${input.slice(0, r.index)} ${input.slice(r.index + r.text.length)}`;
   if (rest.split(/[\s,.]+/).some((w) => w && !FILLER.has(w))) return undefined;
-  const week = weekDate(r.text, today, weekStart);
+  const week = weekDate(r, today, weekStart);
   return {
     date: week ?? dayRead(r, today),
     ...timeOf(r),
@@ -178,13 +169,16 @@ const TIME_WRITTEN = /\d(:\d{2}|\s*[ap]\.?m\b)|\bnoon\b/;
  * 072); [FILT-26] "next fri" and "last fri" are the filter's own reading of them (`namedWeekday`: that day in next week by
  * the week start; the last one before today), so the same words name the same day in both places (ADR 221 decision 3).
  */
-function weekDate(read: string, today: string, weekStart: number): string | undefined {
-  const [, which, word] = /^(next|last) (\w+)\b/.exec(read) ?? [];
-  if (!which || !word) return undefined;
-  if (word === 'week')
+function weekDate(r: Parsed, today: string, weekStart: number): string | undefined {
+  const which = /^(next|last) /.exec(r.text)?.[1];
+  if (!which) return undefined;
+  if (/^(next|last) week\b/.test(r.text))
     return which === 'next' ? startOfNextWeek(today, weekStart) : addDays(startOfWeek(today, weekStart), -7);
-  const day = weekdayNamed(word);
-  return day === undefined ? undefined : namedWeekday(today, day, which === 'next' ? 'next_week' : 'last', weekStart);
+  // review F1 of a1852af: the day chrono read, whatever its spelling (`thurs`), so none falls back to chrono's own reading
+  const weekdayRead = r.start.isCertain('weekday') && !r.start.isCertain('day') ? r.start.get('weekday') : null;
+  if (weekdayRead === null || weekdayRead === undefined) return undefined;
+  const day = weekdayRead === 0 ? 7 : weekdayRead; // chrono counts from Sunday = 0; the app from Monday = 1
+  return namedWeekday(today, day, which === 'next' ? 'next_week' : 'last', weekStart);
 }
 
 const PAST = /\b(last|ago|previous|past)\b/;

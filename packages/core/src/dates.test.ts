@@ -135,7 +135,7 @@ describe('date input', () => {
   });
 
   it('[CMD-21] [FILT-26] "next fri" and "last fri" name the day the filter names, every day of a week and every week start (ADR 221)', () => {
-    const names = ['mon', 'tuesday', 'wed', 'thu', 'friday', 'sat', 'sun'];
+    const names = ['mon', 'tuesday', 'wed', 'thurs', 'friday', 'sat', 'sun']; // `thurs`: a spelling only chrono reads (review F1 of a1852af)
     for (const weekStart of [1, 6, 7])
       for (let i = 0; i < 7; i += 1) {
         const today = addDays('2026-09-28', i);
@@ -151,6 +151,8 @@ describe('date input', () => {
         });
       }
     expect(parseDateInput('next fri', '2026-10-03', 1)).toBe('2026-10-09'); // a Saturday: the Friday of next week
+    for (const spelling of ['thu', 'thur', 'thurs', 'thursday', 'Thurs'])
+      expect(parseDateInput(`next ${spelling}`, '2026-11-22', 7), spelling).toBe('2026-12-03'); // weeks from Sunday
   });
 
   it('[CMD-21] "next week" and "last week" start on the week start, as the filter’s next_week does (ADR 072)', () => {

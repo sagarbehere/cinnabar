@@ -339,7 +339,7 @@ describe('calendar words (ADR 221)', () => {
     for (const text of [
       'do = today+11y',
       'do = today+121m',
-      'do in next 531w',
+      'do in next 523w',
       'do = today+3661d',
       'do in past 3661d',
     ]) {

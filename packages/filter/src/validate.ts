@@ -97,7 +97,7 @@ const MAX_NOW_MINUTES = 10 * 366 * 24 * 60;
 const hoursOk = (n: number) => Number.isInteger(n) && n >= 1 && n * 60 <= MAX_NOW_MINUTES;
 
 /** [FILT-26] How far from today a date or a span may reach, either way, in each unit: ten years, as `now` ([FILT-22]). */
-const MAX_UNITS: Record<DateUnit, number> = { d: 10 * 366, w: 10 * 53, m: 10 * 12, y: 10 };
+const MAX_UNITS: Record<DateUnit, number> = { d: 10 * 366, w: Math.floor((10 * 366) / 7), m: 10 * 12, y: 10 };
 const unitsOk = (n: number, unit: DateUnit) => Number.isInteger(n) && Math.abs(n) <= MAX_UNITS[unit];
 /** [FILT-26] What a date moved too far says. */
 const TOO_FAR = 'A date can be moved by at most ten years.';
