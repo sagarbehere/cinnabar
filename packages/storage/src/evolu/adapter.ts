@@ -40,6 +40,12 @@ export function toEvoluQuery(q: SqlQuery) {
 export interface EvoluStorage {
   adapter: StorageAdapter;
   localState: LocalState;
+  /**
+   * [UI-113] ADR 223's second amendment: a query that reads nothing, through the same queue as every other, answered with
+   * the instant (milliseconds since the epoch) the database worker ran it, by the worker's clock: how long a read waits
+   * before it runs, measured.
+   */
+  ping: () => Promise<number>;
 }
 
 /** What `createEvoluStorage` makes: the storage, and how to stop listening to the window's stores (`WriteHealth`) once the database closes. */
@@ -197,5 +203,14 @@ export function createEvoluStorage(
     oneAtATime: (job) => locks.request(`${evolu.name}:local-state`, job),
   };
 
-  return { adapter, localState, stopListening };
+  // Each ping a query of its own, as Evolu answers a repeated one from its last load without running it.
+  let pings = 0;
+  const ping = async (): Promise<number> => {
+    const [row] = await query<{ t: number }>({
+      sql: "SELECT unixepoch('subsec') * 1000 AS t, ? AS n",
+      params: [++pings],
+    });
+    return Number(row?.t);
+  };
+  return { adapter, localState, ping, stopListening };
 }

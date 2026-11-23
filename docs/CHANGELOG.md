@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- In the iPhone and iPad app (TestFlight), Settings → Notifications → *Diagnostics* also says, when the app is shown again and its database took a second or more to answer, where the time went: waiting for the database worker, the app itself paused, or the sync work going on then.
 - The view editor's Builder offers every field a filter can name: the do time, the parent ("is empty" for top-level tasks), depth, open subtasks, and which device made or last changed a task, beside the ones it had.
 - A filter that doesn't read now says what to write when it uses another app's words: `p1` ("compare your priority property, such as priority = P1"), `no date`, `@home` ("Tags are written with #"), `overdue`, `not done`, `and`/`or`, a list in round brackets, or `today` alone. A misspelt field gets a suggestion: "Unknown field "priorty". Did you mean priority?"
 - Filters don't mind case: `Open`, `TODAY`, `Has due`, `Priority >= P2` and `do in This Week` read as their lowercase forms, and `title = "buy milk"` finds "Buy milk" (text `=`, `!=`, `in` and `not in` now ignore case, as `contains` did). Only the letters A to Z are folded for now, so "Über" and "über" still differ; Help says so.

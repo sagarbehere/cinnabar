@@ -167,3 +167,9 @@ export const ERASE_RETRY_MS = 50;
 
 /** [CMD-28] B-58 (D63): how long a character typed for a field a key before it opens waits for that field to take the focus. */
 export const TYPE_AHEAD_WAIT_MS = 500;
+
+/**
+ * [UI-113] ADR 223's second amendment: while a probe of the database runs as the page is shown again, a tick this often;
+ * a longer gap between ticks is the page itself paused (frozen, or its thread busy), not the database waiting.
+ */
+export const PAUSE_TICK_MS = 100;

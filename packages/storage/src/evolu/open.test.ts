@@ -7,6 +7,17 @@ import { createNodeEvoluDeps, openEvoluNode } from './node';
 import { isRecoveryPhrase, openEvolu } from './open';
 
 describe('opening Evolu', () => {
+  it('[UI-113] a ping answers with the instant the database ran it, by the clock, each time afresh', async () => {
+    const opened = await openEvoluNode({ appName: 'ping', dir: tmpdir(), memoryOnly: true });
+    onTestFinished(opened.dispose);
+    const before = Date.now();
+    const first = await opened.ping();
+    const second = await opened.ping();
+    expect(first).toBeGreaterThanOrEqual(before - 1);
+    expect(first).toBeLessThanOrEqual(Date.now() + 1);
+    expect(second).toBeGreaterThanOrEqual(first); // a query of its own, run again, not answered from the first
+  });
+
   it('[UI-73] says whether the data lasts once the database closes: not in memory, yes in a file', async () => {
     const inMemory = await openEvoluNode({ appName: 'lasting-memory', dir: tmpdir(), memoryOnly: true });
     onTestFinished(inMemory.dispose);

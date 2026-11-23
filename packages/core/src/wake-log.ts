@@ -29,6 +29,7 @@ export const WAKE_STEPS = [
   'failed',
   'busy',
   'plan',
+  'shown',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -40,7 +41,8 @@ export interface WakeEntry {
    * `synced`: the seconds it took; `refused`, `failed`: the reason; `heard`: the page's age in seconds when it took the
    * wake (`wakeLines` reads it beside the shell's `woken`); `unsynced`: what sync was doing then (`syncAtBudget`); `sync`: sync's
    * words with the seconds since the page took the wake (`syncStepDetail`); `expired`: the seconds since iOS woke the app;
-   * `busy`: a slow job's line after "Busy" (`busyDetail`), in a wake or not (ADR 223).
+   * `busy`: a slow job's line after "Busy" (`busyDetail`), in a wake or not (ADR 223); `shown`: the page shown again, as
+   * its probe of the database measured it (`shownDetail`, ADR 223's second amendment).
    */
   detail?: string;
 }
@@ -73,6 +75,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   failed: (d) => `The wake failed: ${d}`,
   busy: (d) => `Busy ${d}`,
   plan: () => 'Planned reminders', // worded with the next summary's time by `planWords`
+  shown: (d) => `Shown again: the database answered after ${d}`,
 };
 
 /**
@@ -127,6 +130,35 @@ export function busyDetail(job: BusyJob): string {
     .map(([label, took]) => `${label} ${syncSeconds(took.ms)}\u00a0s${took.count > 1 ? ` ×${took.count}` : ''}`);
   const hidden = job.hiddenMs >= BUSY_STEP_MS ? `, ${syncSeconds(job.hiddenMs)}\u00a0s of it hidden` : '';
   return `${syncSeconds(job.ms)}\u00a0s${hidden}: ${job.name}${named.length ? ` (${named.join(', ')})` : ''}`;
+}
+
+/**
+ * [UI-113] ADR 223's second amendment: the page shown again, as a probe of the database measured it: how long its answer
+ * took (`answeredMs`), how long the database worker took to run it (`ranMs`, by the worker's clock), the longest the page
+ * itself was paused meanwhile (`pausedMs`), and what Evolu did meanwhile, in order (`events`).
+ */
+export interface ShownProbe {
+  answeredMs: number;
+  ranMs: number;
+  pausedMs: number;
+  events: readonly string[];
+}
+
+/** ADR 223's second amendment: a probe answered sooner than this isn't written: nothing waited. */
+export const SHOWN_PROBE_MS = 1_000;
+
+/**
+ * [UI-113] A `shown` entry's detail: "5.1 s (run after 5.0 s; the page paused 0.0 s at most); Evolu meanwhile:
+ * transportClose, transportOpen, requestApplySyncMessage ×3", each of Evolu's events once, in the order it first came,
+ * with its count when more than one; "Evolu logged nothing meanwhile" when it didn't.
+ */
+export function shownDetail(p: ShownProbe): string {
+  const counts = new Map<string, number>();
+  for (const e of p.events) counts.set(e, (counts.get(e) ?? 0) + 1);
+  const named = [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name));
+  const evolu = named.length ? `Evolu meanwhile: ${named.join(', ')}` : 'Evolu logged nothing meanwhile';
+  const s = (ms: number) => `${syncSeconds(ms)}\u00a0s`;
+  return `${s(p.answeredMs)} (run after ${s(p.ranMs)}; the page paused ${s(p.pausedMs)} at most); ${evolu}`;
 }
 
 /** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */

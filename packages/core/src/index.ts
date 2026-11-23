@@ -270,6 +270,8 @@ export {
   busyDetail,
   planDetail,
   readWakeLog,
+  shownDetail,
+  SHOWN_PROBE_MS,
   syncAtBudget,
   syncSeconds,
   WAKE_SYNC_BUDGET_MS,

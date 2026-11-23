@@ -4,6 +4,7 @@ import {
   busyDetail,
   planDetail,
   readWakeLog,
+  shownDetail,
   syncAtBudget,
   syncSeconds,
   syncStepDetail,
@@ -20,6 +21,22 @@ const timeOf = (at: number) => `t${at}`;
 const wakeLine = (entry: WakeEntry, timeOf: (at: number) => string) => wakeLines([entry], timeOf)[0];
 
 describe('the wake log (ADR 208’s amendment)', () => {
+  it('[UI-113] the page shown again: how long the database took, when its worker ran the probe, the page’s pause, and what Evolu did, each event once with its count', () => {
+    const detail = shownDetail({
+      answeredMs: 5_120,
+      ranMs: 5_010,
+      pausedMs: 30,
+      events: ['transportClose', 'transportOpen', 'requestApplySyncMessage', 'requestApplySyncMessage'],
+    });
+    expect(wakeLine({ at: 1, step: 'shown', detail }, timeOf)).toBe(
+      't1 · Shown again: the database answered after 5.1\u00a0s (run after 5.0\u00a0s; the page paused 0.0\u00a0s at most); Evolu meanwhile: transportClose, transportOpen, requestApplySyncMessage ×2',
+    );
+    expect(shownDetail({ answeredMs: 1_200, ranMs: 100, pausedMs: 1_100, events: [] })).toContain(
+      'Evolu logged nothing meanwhile',
+    );
+    expect(readWakeLog(shellLine({ at: 2, step: 'shown', detail }))).toEqual([{ at: 2, step: 'shown', detail }]); // the reader keeps it
+  });
+
   it('[UI-113] reads back what was written, oldest first, a line that isn’t an entry passed over', () => {
     const written: WakeEntry[] = [
       { at: 1, step: 'asked' },

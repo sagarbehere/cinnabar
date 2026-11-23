@@ -90,6 +90,7 @@ import AppSettings from './AppSettings.vue';
 import type { PageLife } from './page-life';
 import { download, saveFile, shellSaveDialog } from './download';
 import { typeAhead, typesAhead, waitBehindTyped, waitForField } from './type-ahead';
+import { deviceResumeProbe } from './resume-probe';
 import { hazedTop, markHazedTop, windowArrangement, windowPointer } from './arrangement';
 import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
@@ -249,6 +250,9 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
   const textSize = await startTextSize(browserTextSizeHost(document), opened.localState); // [UI-94]
   followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
   const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
+  const wakes = deviceWakes(props.host);
+  const probe = deviceResumeProbe(opened, wakes); // [UI-113] ADR 223's second amendment: the database probed as the page is shown again
+  if (probe) props.life.onShown(probe);
   return createAppStore({
     account: syncAccount(opened, phrases, {
       copy: (text) => navigator.clipboard.writeText(text),
@@ -263,7 +267,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
         ? null
         : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
     notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
-    wakes: deviceWakes(props.host), // [UI-108] [UI-113] ADR 208
+    wakes, // [UI-108] [UI-113] ADR 208
     storage: opened.adapter,
     ...jobCeilings((then) => requestAnimationFrame(then)), // ADR 186, ADR 226: a listener on the store's measure
     localState: opened.localState,

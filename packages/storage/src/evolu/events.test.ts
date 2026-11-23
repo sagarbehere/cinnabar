@@ -1,0 +1,39 @@
+import type { ConsoleEntry } from '@evolu/common';
+import { describe, expect, it } from 'vitest';
+import { eventName, eventRing, ringOutput } from './events';
+
+const entry = (method: ConsoleEntry['method'], args: unknown[], path: string[] = ['shared']): ConsoleEntry => ({
+  method,
+  path,
+  args,
+});
+
+describe('[UI-113] what Evolu did lately', () => {
+  it('[UI-113] an entry is named by its message, else by where it came from', () => {
+    expect(eventName(entry('debug', ['transportOpen', { url: 'wss://x' }]))).toBe('transportOpen');
+    expect(eventName(entry('debug', [{ gap: 5 }], ['shared', 'sync']))).toBe('shared/sync');
+    expect(eventName(entry('warn', [], []))).toBe('warn');
+  });
+
+  it('[UI-113] the ring keeps the newest, and gives those since an instant, oldest first', () => {
+    const ring = eventRing(3);
+    for (const [at, name] of [
+      [1, 'a'],
+      [2, 'b'],
+      [3, 'c'],
+      [4, 'd'],
+    ] as const)
+      ring.add({ at, name });
+    expect(ring.since(0).map((e) => e.name)).toEqual(['b', 'c', 'd']);
+    expect(ring.since(3).map((e) => e.name)).toEqual(['c', 'd']);
+  });
+
+  it('[UI-113] every entry goes into the ring; only what the browser console showed before still goes there', () => {
+    const ring = eventRing();
+    const shown: string[] = [];
+    const out = ringOutput(ring, { write: (e) => void shown.push(eventName(e)) }, () => 7);
+    for (const m of ['trace', 'debug', 'log', 'info', 'warn', 'error'] as const) out.write(entry(m, [m]));
+    expect(ring.since(7).map((e) => e.name)).toEqual(['trace', 'debug', 'log', 'info', 'warn', 'error']);
+    expect(shown).toEqual(['log', 'info', 'warn', 'error']);
+  });
+});
