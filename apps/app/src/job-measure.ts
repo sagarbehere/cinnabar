@@ -124,3 +124,15 @@ export function measuredNotifier(notifier: Notifier | null, measure: JobMeasure)
     cancel: (ids) => measure.timed(`${os}: cancel ${reminders(ids.length)}`, () => notifier.cancel(ids)),
   };
 }
+
+/** The store's surface with the page hidden and shown also told to the measure, as iOS freezes a hidden app's job. */
+export function heardHiding<S extends { pageHidden: () => void; pageShown: () => void }>(
+  surface: S,
+  measure: JobMeasure,
+): S {
+  return {
+    ...surface,
+    pageHidden: () => (measure.hidden(), surface.pageHidden()),
+    pageShown: () => (measure.shown(), surface.pageShown()),
+  };
+}

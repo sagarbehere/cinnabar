@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LocalState, StorageAdapter } from '@cinnabar/storage/adapter';
 import {
+  heardHiding,
   jobMeasure,
   measuredLocalState,
   measuredNotifier,
@@ -102,5 +103,20 @@ describe('the job measure (ADR 223)', () => {
       "this device's values, one window at a time",
     ]);
     expect(measuredLocalState(local, NO_MEASURE)).toBe(local);
+  });
+
+  it('[UI-113] the store’s page hidden and shown reach the measure first, then the store’s own (review F1 of 045a1e1)', () => {
+    const t = clocked();
+    const calls: string[] = [];
+    const surface = heardHiding(
+      { pageHidden: () => void calls.push('hidden'), pageShown: () => void calls.push('shown'), other: 1 },
+      t.measure,
+    );
+    t.measure.begin();
+    surface.pageHidden();
+    t.pass(5_000);
+    surface.pageShown();
+    t.measure.end('Keep what is typed', true);
+    expect([calls, surface.other, t.jobs[0]?.hiddenMs]).toEqual([['hidden', 'shown'], 1, 5_000]);
   });
 });

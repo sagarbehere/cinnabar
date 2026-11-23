@@ -9,7 +9,7 @@ import { commandSection, listSection, selectionSection } from './store-list';
 import type { AppOptions } from './store-options';
 import { startStore } from './store-start';
 import { storeSurface } from './store-surface';
-import { measuredLocalState, measuredNotifier, measuredStorage } from './job-measure';
+import { heardHiding, measuredLocalState, measuredNotifier, measuredStorage } from './job-measure';
 import { measureOf } from './state/wakes';
 
 export async function createAppStore(given: AppOptions) {
@@ -41,13 +41,7 @@ export async function createAppStore(given: AppOptions) {
   connectAbove(o, sections);
   // ADR 159 decision 4: start-up is the queue's first job.
   const typing = await startStore(o, sections);
-  const surface = storeSurface(o, { ...sections, typing });
-  return {
-    ...surface,
-    // ADR 223: the measure hears the page hidden and shown, as iOS freezes a hidden app's job
-    pageHidden: () => (measure.hidden(), surface.pageHidden()),
-    pageShown: () => (measure.shown(), surface.pageShown()),
-  };
+  return heardHiding(storeSurface(o, { ...sections, typing }), measure); // ADR 223
 }
 
 export type AppStore = Awaited<ReturnType<typeof createAppStore>>;
