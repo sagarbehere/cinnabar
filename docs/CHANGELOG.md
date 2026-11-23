@@ -227,7 +227,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
-- An option set only on tasks in the Trash can now be removed in Settings → Properties, as its count of tasks (0) suggested; restored, such a task shows no value for it, as it would after another device removed the option.
+- An option set only on tasks in the Trash can now be removed in Settings → Properties, as its count of tasks (0) suggested; restored, such a task keeps its value, shown as an unknown option, as after another device removed the option.
 - On a phone, a dragged task no longer runs off the right edge of the screen: it moves left to stay on screen, its title cut short if need be, and a long drop hint wraps onto a second line instead of running off both sides.
 - In Settings → Properties, an option set on tasks can't be removed, and its disabled × now says why when you point at it, and pressing it (or tapping it on a phone) says so too: "“P1” is set on 3 tasks; change those first." A property's key in a warning (a rename onto a key views use, a type change that views' raw SQL or grouping depend on) is shown as code, not between backticks.
 - The view editor's Builder words a condition on the do time as a time (“Do time is before 09:00”, not “is less than”), and its value box suggests a time; on completed, created and updated it suggests dates (`today`, `this week`) as on the other dates.
