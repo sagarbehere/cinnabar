@@ -1,6 +1,7 @@
 import type { ConsoleEntry } from '@evolu/common';
 import { describe, expect, it } from 'vitest';
 import { eventName, eventRing, ringOutput } from './events';
+import { requestTrace, TRACE_NAMES } from './request-trace';
 
 const entry = (method: ConsoleEntry['method'], args: unknown[], path: string[] = ['shared']): ConsoleEntry => ({
   method,
@@ -31,7 +32,7 @@ describe('[UI-113] what Evolu did lately', () => {
   it('[UI-113] the workers’ entries go into the ring, not the page’s own (its queries and answers); only what the browser console showed before still goes there', () => {
     const ring = eventRing();
     const shown: string[] = [];
-    const out = ringOutput(ring, { write: (e) => void shown.push(eventName(e)) }, () => 7);
+    const out = ringOutput(ring, { write: (e) => void shown.push(eventName(e)) }, () => 7, requestTrace());
     for (const m of ['trace', 'debug', 'log', 'info', 'warn', 'error'] as const) out.write(entry(m, [m]));
     out.write(entry('debug', ['queryBatch'], ['cinnabar', 'Evolu'])); // the page's own: the app's reads
     out.write(entry('debug', ['transportOpen'], ['cinnabar', 'SharedWorker']));
@@ -45,5 +46,15 @@ describe('[UI-113] what Evolu did lately', () => {
       'transportOpen',
     ]);
     expect(shown).toEqual(['log', 'info', 'warn', 'error']);
+  });
+
+  it('[UI-113] the iOS build’s entries of each request go to their own ring, never among the events', () => {
+    const ring = eventRing();
+    const requests = requestTrace();
+    const out = ringOutput(ring, { write: () => {} }, () => 7, requests);
+    out.write(entry('debug', [TRACE_NAMES.sent, { attempt: 'a', kind: 'Read/Query', queuedAt: 1, sentAt: 2 }]));
+    out.write(entry('debug', ['transportOpen']));
+    expect(ring.since(0).map((e) => e.name)).toEqual(['transportOpen']);
+    expect(requests.since(0)).toHaveLength(1);
   });
 });

@@ -275,6 +275,8 @@ export {
   TRACE_FAST_MS,
   TRACE_HOPS,
   traceLines,
+  requestsLine,
+  type TracedRequest,
   type TraceHop,
   type TraceSample,
   syncAtBudget,

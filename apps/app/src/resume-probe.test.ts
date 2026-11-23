@@ -1,12 +1,12 @@
 // [UI-113] ADR 224 decision 1: the trace of the first seconds after the page is shown again, on a fake clock.
 import { describe, expect, it } from 'vitest';
-import { TRACE_HOPS, type TraceHop, type WakeStep } from '@cinnabar/core';
+import { TRACE_HOPS, type TraceHop, type TracedRequest, type WakeStep } from '@cinnabar/core';
 import { resumeTrace, TRACE_MAX_MS } from './resume-probe';
 
 /** A trace on a clock the test moves: each hop answers after the delay its function gives, the other side halfway. */
 function traceOn(
   delay: (hop: TraceHop, at: number) => number | null,
-  o: { events?: { at: number; name: string }[]; deviceMs?: number | null } = {},
+  o: { events?: { at: number; name: string }[]; deviceMs?: number | null; requests?: TracedRequest[] } = {},
 ) {
   let now = 1_000_000;
   let tick: (() => void) | null = null;
@@ -32,6 +32,7 @@ function traceOn(
     },
     hops,
     eventsSince: (at) => (o.events ?? []).filter((e) => e.at >= at),
+    requestsSince: (at) => (o.requests ?? []).filter((r) => r.answeredAt === null || r.answeredAt >= at),
     life: { hiddenAt: () => 1_000_000 - 180_000, since: () => [{ at: 1_000_000 - 5, name: 'visible' }] },
     wait: (ms) => new Promise<void>((resolve) => void due.push({ at: now + ms, answer: () => resolve() })),
     device: () =>
@@ -115,5 +116,24 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     t.shown(); // `running` went back: a new trace starts
     await t.run(10_000);
     expect(t.logged.filter((l) => l.detail.startsWith('Traced'))).toHaveLength(2); // the second showing traced too
+  });
+
+  it('[UI-113] ADR 224’s amendment: the last line, the database’s requests answered since the page was hidden or not yet', async () => {
+    const hiddenAt = 1_000_000 - 180_000;
+    const request = (queuedAt: number, answeredAt: number | null): TracedRequest => ({
+      kind: 'Write/Mutate',
+      queuedAt,
+      sentAt: queuedAt,
+      answeredAt,
+      ran: null,
+    });
+    const t = traceOn((hop, at) => (hop === 'database' && at < 2_000 ? 2_000 : 1), {
+      requests: [request(hiddenAt - 9_000, hiddenAt - 8_000), request(hiddenAt - 10, 1_000_000 + 2_000)],
+    });
+    t.shown();
+    await t.run(10_000);
+    expect(t.logged.at(-1)?.detail).toMatch(
+      /^The database’s requests: 1 from hidden to \+\d+\.\d\u00a0s; slow: \u2212180\.0 a write: waited 0\u00a0ms, ran 182010\u00a0ms$/,
+    );
   });
 });

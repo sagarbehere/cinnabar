@@ -6,6 +6,7 @@ import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { headersFile, MANIFEST_PATH, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
 import { buildFacts } from '../../scripts/lib/build-info';
 import { devHosts } from '../../scripts/lib/dev-hosts';
+import { evoluTrace } from '../../scripts/lib/evolu-trace';
 import { redirectTemp, tempDir, type TempDir } from '../../scripts/lib/temp-dir';
 import { headTags, webManifest } from '../../scripts/lib/web-manifest';
 
@@ -79,10 +80,16 @@ const hostHeaders = (): Plugin => ({
   },
 });
 
+/**
+ * [UI-113] ADR 224's amendment of 2026-11-23: the iOS build (Tauri names the platform it builds for) measures each
+ * request of Evolu's database queue, in the page's bundle and the workers'; no other build does.
+ */
+const iosOnly = (): Plugin[] => (process.env.TAURI_ENV_PLATFORM === 'ios' ? [evoluTrace()] : []);
+
 export default defineConfig(({ command }) => ({
   // [UI-82] Which build this is (ADR 150): the commit's date and hash, read when building; none on the development server.
   define: { __APP_BUILD__: JSON.stringify(command === 'build' ? buildFacts() : null) },
-  plugins: [vue(), appName(), hostHeaders(), webApp(), workboxTemp()],
+  plugins: [vue(), appName(), hostHeaders(), webApp(), workboxTemp(), ...iosOnly()],
   clearScreen: false,
   // Tauri expects a fixed port in development. allowedHosts: the host names a machine serves the dev build under
   // besides localhost (`CINNABAR_DEV_HOSTS`, R-189); Vite otherwise refuses them. Development only.
@@ -102,5 +109,5 @@ export default defineConfig(({ command }) => ({
   // Vite bug workaround from Evolu's examples: keep the SQLite WASM module out of pre-bundling.
   // and keep @evolu/web unbundled so its worker URLs resolve in dev.
   optimizeDeps: { exclude: ['@evolu/sqlite-wasm', '@evolu/web'] },
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: iosOnly },
 }));

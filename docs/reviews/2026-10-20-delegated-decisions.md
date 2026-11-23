@@ -1214,3 +1214,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** from the `ChangeSet`, through `describeChange` (ADR 229 decision 1); a built-in field by its name as Settings shows it ("Due date"), a property by its name; "3 tasks: …" for several; "Moved" for a reorder alone; a change of time alone left as it is (B-194), and the tints out of scope.
 - **Why:** words from what was written make two paths to one change read the same by construction, and say which way a toggle went; the name a person sees, not the key, is "the person's words"; the time format isn't known to the toasts yet, so time words would be wrong for a 12-hour setting.
 
+
+## D184 — how ADR 224's phone build changes Evolu for its measure (2026-11-23)
+
+- **Question:** the owner said yes to Evolu changed for diagnostics only; how the change is carried.
+- **Options:** a patched copy of Evolu's files (`patch-package` and a `postinstall` step, a new tool and an install script to approve); a fork; a Vite plugin of ours that inserts the timing into Evolu's files as the iOS build bundles them.
+- **Picked:** the Vite plugin (`scripts/lib/evolu-trace.ts`), applied when `TAURI_ENV_PLATFORM` is `ios`, to the page's and the workers' bundles; each insertion at a line of Evolu's that must occur exactly once, which a test checks against the installed Evolu, so an upgrade that moves one fails the test, never the build silently.
+- **Why:** no new tool or install script (rule 11), nothing changed in `node_modules`, the web and Mac builds untouched, and the change removed at the launch by deleting one plugin.

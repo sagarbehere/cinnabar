@@ -5,16 +5,18 @@
 // (the first database sample, as the second amendment wrote it) and the trace's lines, so a slow unlock says which hop
 // waited, when, and in what steps.
 import {
+  requestsLine,
   SHOWN_PROBE_MS,
   shownDetail,
   TRACE_FAST_MS,
   TRACE_HOPS,
   traceLines,
   type TraceHop,
+  type TracedRequest,
   type TraceSample,
   type WakeStep,
 } from '@cinnabar/core';
-import { evoluEventsSince } from '@cinnabar/storage/evolu/web';
+import { evoluEventsSince, evoluRequestsSince } from '@cinnabar/storage/evolu/web';
 import { PAUSE_TICK_MS, timerNow, windowEvery } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
 import type { PageLife as AppPageLife } from './page-life';
@@ -46,6 +48,8 @@ export interface ResumeTraceDeps {
   hops: Record<TraceHop, () => Promise<number | undefined>>;
   /** What Evolu did at or after an instant, oldest first (storage's `evoluEventsSince`). */
   eventsSince: (at: number) => readonly { at: number; name: string }[];
+  /** ADR 224's amendment of 2026-11-23: the database's requests answered at or after an instant, or not yet (storage's `evoluRequestsSince`). */
+  requestsSince: (at: number) => readonly TracedRequest[];
   life: PageLife;
   /** The device's state in words, from the shell. */
   device: () => Promise<string>;
@@ -128,6 +132,8 @@ async function writeTrace(
     events: relative(d.eventsSince(t.shownAt)),
     hops: s.samples,
   });
+  // ADR 224's amendment of 2026-11-23: every request the database's queue answered since the page was hidden, or not yet
+  lines.push(requestsLine(d.requestsSince(t.hiddenAt ?? t.shownAt), t));
   for (const line of lines) await d.log('trace', line);
 }
 
@@ -259,6 +265,7 @@ export function deviceResumeProbe(
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     hops: { database: opened.ping, ...echoHops(), ...pageHops() },
     eventsSince: evoluEventsSince,
+    requestsSince: evoluRequestsSince,
     life: pageLife(window, life, timerNow),
     device: wakes.deviceState,
     log: (step, detail) => wakes.log(step, detail),

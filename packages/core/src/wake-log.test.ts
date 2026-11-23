@@ -6,6 +6,8 @@ import {
   readWakeLog,
   shownDetail,
   traceLines,
+  requestsLine,
+  type TracedRequest,
   syncAtBudget,
   syncSeconds,
   syncStepDetail,
@@ -247,6 +249,68 @@ describe('the wake log (ADR 208’s amendment)', () => {
     ]);
     expect(wakeLine({ at: 5, step: 'unsynced', detail: 'still syncing' }, timeOf)).toBe(
       't5 · Not up to date after 20\u00a0s: still syncing',
+    );
+  });
+});
+
+describe('[UI-113] the trace’s line of the database’s requests (ADR 224’s amendment of 2026-11-23)', () => {
+  const shownAt = 1_000_000;
+  const files = (
+    fileMs: number,
+    fileOps: number,
+    slowest: { op: string; ms: number } | null,
+    retries: number[] = [],
+  ) => ({
+    startedAt: 0,
+    endedAt: 0,
+    fileOps,
+    fileMs,
+    slowest,
+    retries,
+  });
+  const at = (s: number) => shownAt + s * 1000;
+  const request = (
+    kind: string,
+    queued: number,
+    sent: number,
+    answered: number | null,
+    ran: TracedRequest['ran'] = null,
+  ) => ({
+    kind,
+    queuedAt: at(queued),
+    sentAt: at(sent),
+    answeredAt: answered === null ? null : at(answered),
+    ran,
+  });
+
+  it('[UI-113] the slow ones by wait and run, in the order queued; the one in flight as the page was hidden before zero; one unanswered named so', () => {
+    const line = requestsLine(
+      [
+        request('Write/Mutate', -211.4, -211.4, 7.013, files(7_010, 23, { op: 'write', ms: 7_008 })),
+        request('Read/Query', 0.3, 7.013, 7.014),
+        request('Read/Query', 1, 1, 1.002), // fast: counted, not named
+        request('CreateSyncMessages', 0.8, 7.014, 15.026, files(12, 40, { op: 'read', ms: 3 })),
+        request('ApplySyncMessage', 15.3, 15.3, null),
+      ],
+      { shownAt, end: at(30) },
+    );
+    expect(line).toBe(
+      'The database’s requests: 5 from hidden to +30.0\u00a0s, 1 unanswered; slow: ' +
+        '\u2212211.4 a write: waited 0\u00a0ms, ran 218413\u00a0ms (files 7010\u00a0ms in 23, slowest write 7008\u00a0ms); ' +
+        '+0.3 a read: waited 6713\u00a0ms, ran 1\u00a0ms; ' +
+        '+0.8 making a sync message: waited 6214\u00a0ms, ran 8012\u00a0ms (files 12\u00a0ms in 40, slowest read 3\u00a0ms); ' +
+        '+15.3 applying a sync message: waited 0\u00a0ms, no answer',
+    );
+  });
+
+  it('[UI-113] none slow, and the file pool’s retries when there were any; a kind it doesn’t know in Evolu’s words', () => {
+    expect(
+      requestsLine([request('Read/DeleteOwner', 1, 1, 1.01, files(1, 2, null, [50, 100]))], { shownAt, end: at(2) }),
+    ).toBe(
+      'The database’s requests: 1 from hidden to +2.0\u00a0s; none slow; the file pool retried its opening 2 times (50\u00a0ms, 100\u00a0ms)',
+    );
+    expect(requestsLine([request('Read/DeleteOwner', 1, 1, 1.2)], { shownAt, end: at(2) })).toContain(
+      'slow: +1.0 Read/DeleteOwner: waited 0\u00a0ms, ran 200\u00a0ms',
     );
   });
 });

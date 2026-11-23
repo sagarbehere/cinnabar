@@ -257,6 +257,72 @@ export function traceLines(t: ResumeTrace): string[] {
   ];
 }
 
+/**
+ * [UI-113] ADR 224's amendment of 2026-11-23: one request through Evolu's database queue, as the iOS build measures it
+ * (storage's `DatabaseRequest`): the workers' own wall-clock times, in milliseconds.
+ */
+export interface TracedRequest {
+  kind: string;
+  queuedAt: number;
+  sentAt: number;
+  answeredAt: number | null;
+  ran: {
+    startedAt: number;
+    endedAt: number;
+    fileOps: number;
+    fileMs: number;
+    slowest: { op: string; ms: number } | null;
+    retries: readonly number[];
+  } | null;
+}
+
+/** Evolu's words for a request, as the line says them. */
+const REQUEST_WORDS: Record<string, string> = {
+  'Read/Query': 'a read',
+  'Read/Export': 'an export',
+  'Write/Mutate': 'a write',
+  CreateSyncMessages: 'making a sync message',
+  ApplySyncMessage: 'applying a sync message',
+};
+/** At most this many slow requests are named, the slowest by wait and run, in the order queued. */
+const TRACE_REQUESTS = 12;
+
+/** "+0.8" or "−211.4": seconds from the page shown again, before it negative. */
+const signedOffset = (ms: number) => (ms < 0 ? `\u2212${syncSeconds(-ms)}` : offset(ms));
+
+function requestText(r: TracedRequest, shownAt: number): string {
+  const what = REQUEST_WORDS[r.kind] ?? r.kind;
+  const waited = millis(r.sentAt - r.queuedAt);
+  const ran = r.answeredAt === null ? 'no answer' : `ran ${millis(r.answeredAt - r.sentAt)}`;
+  const files = r.ran
+    ? ` (files ${millis(r.ran.fileMs)} in ${r.ran.fileOps}${r.ran.slowest ? `, slowest ${r.ran.slowest.op} ${millis(r.ran.slowest.ms)}` : ''})`
+    : '';
+  return `${signedOffset(r.queuedAt - shownAt)} ${what}: waited ${waited}, ${ran}${files}`;
+}
+
+/**
+ * [UI-113] ADR 224's amendment of 2026-11-23: the trace's line of the database's requests answered after the page was hidden
+ * or not yet answered at `end`: how many, the slowest (by wait and run, a request with no answer slowest of all), each queued
+ * at a time from the page shown again (negative: before it, so the one in flight as it was hidden shows as such), how long it
+ * waited and ran and its file time; then the file pool's retries of its opening, when there were any.
+ */
+export function requestsLine(requests: readonly TracedRequest[], t: { shownAt: number; end: number }): string {
+  const cost = (r: TracedRequest) => (r.answeredAt === null ? Infinity : r.answeredAt - r.queuedAt);
+  const slow = requests
+    .filter((r) => cost(r) >= TRACE_SLOW_MS)
+    .sort((a, b) => cost(b) - cost(a))
+    .slice(0, TRACE_REQUESTS)
+    .sort((a, b) => a.queuedAt - b.queuedAt);
+  const open = requests.filter((r) => r.answeredAt === null).length;
+  const retries = requests.flatMap((r) => r.ran?.retries ?? []);
+  const head = `The database’s requests: ${requests.length} from hidden to ${signedOffset(t.end - t.shownAt)}\u00a0s${open ? `, ${open} unanswered` : ''}`;
+  const named = slow.length ? `; slow: ${slow.map((r) => requestText(r, t.shownAt)).join('; ')}` : '; none slow';
+  const pool = retries.length
+    ? `; the file pool retried its opening ${retries.length} times (${retries.map(millis).join(', ')})`
+    : '';
+  return `${head}${named}${pool}`;
+}
+
 /** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */
 const SYNC_SEPARATOR = '\t';
 
