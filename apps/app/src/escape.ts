@@ -2,7 +2,7 @@
 // before it opened after it was pressed (ADR 055: keys resolve at their turn); else the selection ([CMD-24]).
 // And what any key queued that way does: one typed for a field that opened before its turn is no shortcut (`keyTurn`).
 import { ESCAPE } from '@cinnabar/core';
-import { innermost, typingOverlay, typingOverlayOpen, type OverlayState } from './state/overlays';
+import { innermost, typingOverlay, typingOverlayOpen, type Overlay, type OverlayState } from './state/overlays';
 import { selectNothing } from './state/selection';
 
 /** The part of the store's state Esc reads and clears. */
@@ -56,7 +56,8 @@ export type KeyTurn = 'run' | 'drop' | { type: string } | { press: FieldKeyAhead
  * editor, the entry row), it was typed for that: an Esc closes the innermost thing; a character (`text`) goes into
  * it when it is a field, not a question (B-58, D63); behind characters typed for it (`afterTyped`), Enter and ⌫ act in
  * that field (B-95, D101), but an Enter behind a key the burst dropped (`afterDropped`, which the runner keeps) is dropped; anything else is dropped. A key pressed in a field (`fromField`) goes to the field that
- * has the focus at its turn, as one, whatever is open (B-95). Likewise for the quick filter's field
+ * has the focus at its turn, as one, whatever is open (B-95); but one pressed in an overlay's field (`pressedIn`) that a key
+ * before it closed (an Esc, a picker's Enter) acts on what is open at its turn, as it would had that field closed at once (B-192). Likewise for the quick filter's field
  * when the filter was opened or refocused after the key was pressed (`quickAtPress` and `quickNow`: the count of those
  * requests then and now, which never restarts), Esc aside. The filter stays open while the list is used, so a key
  * pressed after its field took the focus and left it runs as usual.
@@ -69,7 +70,8 @@ export function keyTurn(
     text?: string;
     afterTyped?: boolean;
     afterDropped: boolean;
-    fromField?: boolean;
+    /** Pressed in a field: the overlay that field belongs to, if any (a picker, the row editor, the entry row), as at the press. */
+    fromField?: { pressedIn: Overlay | undefined };
     quickAtPress: number;
     quickNow: number;
   },
@@ -80,7 +82,8 @@ export function keyTurn(
     return key.keys === ESCAPE || !typedFor.field ? 'drop' : forField(key, key.afterTyped === true);
   }
   // B-95 (review F1 of c045c61): a key pressed in a field (the quick filter's, a pane's) is the field's, never a shortcut
-  if (key.fromField && key.keys !== ESCAPE) return forField(key, true);
+  const fieldGone = key.fromField?.pressedIn !== undefined && !key.fromField.pressedIn.isOpen(s); // B-192: a key before it closed it
+  if (key.fromField && !fieldGone && key.keys !== ESCAPE) return forField(key, true);
   if (!s.quick || key.quickNow === key.quickAtPress || key.keys === ESCAPE) return 'run';
   return key.text === undefined ? 'drop' : { type: key.text };
 }

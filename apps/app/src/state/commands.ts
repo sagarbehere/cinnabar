@@ -35,6 +35,7 @@ import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
 import { keyTurn, type FieldKeyAhead } from '../escape';
 import { heldStepOf } from './held';
+import { typingOverlay } from './overlays';
 import { shownScreen } from './phone-stack';
 import {
   commandJob,
@@ -358,6 +359,7 @@ function keyRunning(
   function runKey(keys: string, text?: string, o: { fromField?: boolean } = {}): Promise<void> {
     const quickAtPress = above().quickFocus(); // the quick filter's field as this key was pressed
     const afterTyped = typedWaiting > 0; // B-95: behind characters typed ahead for a field
+    const fromField = o.fromField ? { pressedIn: typingOverlay(state) } : undefined; // B-192: the field's overlay as pressed
     if (text !== undefined) typedWaiting++;
     return d.enqueue(() => {
       if (text !== undefined) typedWaiting--;
@@ -368,7 +370,7 @@ function keyRunning(
         quickNow: above().quickFocus(),
         afterTyped,
         afterDropped: burstDropped,
-        ...o,
+        ...(fromField ? { fromField } : {}),
         ...(text === undefined ? {} : { text }),
       });
       if (turn === 'drop') {

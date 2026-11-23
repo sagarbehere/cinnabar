@@ -4,7 +4,6 @@ import { expect, test } from './support/fixtures';
 import { storedTask } from './support/device';
 import { entryOpen, palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
-import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
 import { pickerSays, screenTitle, settings, toast } from './support/landmarks';
 
@@ -39,9 +38,9 @@ test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it woul
   await page.keyboard.type('Skip this one');
   await expect(page.getByRole('option', { name: 'Skip this one' })).toHaveCount(0); // nothing left to skip
   await page.keyboard.press('Escape');
-  await page.keyboard.press(`${mod}+z`); // the removal undone: it repeats again
-  await queueIdle(page); // the undo and its refresh done: at load 40 they outlasted the expect's wait (FLAKY in the full run of bb409a7)
-  // the change signal can arrive after the queue is idle (FLAKY again in the full run of 1fd13fc, load 40): its row says it repeats once reloaded
+  // the removal undone: it repeats again; under load ⌘K, the typing and Esc wait behind Remove repeat's job, and ⌘Z is
+  // pressed in the palette once it opens: the Esc before it closes the palette, so ⌘Z still undoes (B-192)
+  await page.keyboard.press(`${mod}+z`);
   await expect(row(page, TASK).getByRole('img', { name: /^Repeats every Mon/ })).toBeVisible();
   await page.keyboard.press(`${mod}+k`);
   await page.keyboard.type('Skip this one');

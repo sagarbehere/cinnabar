@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { closeInnermost, keyTurn, typesAheadAtPress, type EscState, type KeyTurnState } from './escape';
+import { typingOverlay } from './state/overlays';
 
 const closedDialogs = () => ({
   editor: null,
@@ -87,7 +88,7 @@ describe('what a key queued behind one that opens a field does at its turn ([CMD
 
   it('[CMD-28] B-95 (review F1–F3 of c045c61): a key pressed in a field is the field’s at its turn, never a shortcut; behind typed characters a picker’s ↓ and the entry row’s ⇧Enter act there', () => {
     const quick = list({ quick: { focus: 1 } }); // the quick filter: no overlay, its field has the focus
-    const fromField = { fromField: true, afterDropped: false, quickAtPress: 1, quickNow: 1 };
+    const fromField = { fromField: { pressedIn: undefined }, afterDropped: false, quickAtPress: 1, quickNow: 1 };
     expect(keyTurn(quick, () => undefined, { keys: 'x', text: 'x', ...fromField })).toEqual({ type: 'x' });
     expect(keyTurn(quick, () => undefined, { keys: 'Backspace', ...fromField })).toEqual({ press: 'Backspace' });
     expect(keyTurn(quick, () => undefined, { keys: 'Tab', ...fromField })).toBe('drop');
@@ -110,6 +111,17 @@ describe('what a key queued behind one that opens a field does at its turn ([CMD
       ).toBe('drop');
     expect(keyTurn(picker, () => undefined, { keys: 'Backspace', ...afterDrop })).toEqual({ press: 'Backspace' });
     expect(keyTurn(quick, () => undefined, { keys: 'Enter', ...fromField, afterDropped: true })).toBe('drop');
+  });
+
+  it('[CMD-28] B-192: a key pressed in a picker’s field that a key before it closed acts on what is open at its turn; while the field is open it is still the field’s', () => {
+    const palette = list({ picker: { kind: 'palette' } as KeyTurnState['picker'] });
+    const pressedIn = typingOverlay(palette); // as at the press: the palette had opened at ⌘K's turn
+    const undo = { keys: 'Mod+Z', fromField: { pressedIn }, afterDropped: false, quickAtPress: 0, quickNow: 0 };
+    expect(keyTurn(palette, () => undefined, undo)).toBe('drop'); // the palette still open: no shortcut
+    expect(keyTurn(list(), () => undefined, undo)).toBe('run'); // an Esc before it closed the palette: ⌘Z undoes
+    expect(keyTurn(list(), () => undefined, { ...undo, keys: 'x', text: 'x' })).toBe('run'); // as had the field closed at once
+    const quick = list({ quick: { focus: 1 } }); // a field no overlay holds stays the field's (B-95)
+    expect(keyTurn(quick, () => undefined, { ...undo, fromField: { pressedIn: undefined } })).toBe('drop');
   });
 
   it('[CMD-28] a key pressed while the filter was open, queued behind its close and a reopening F, is no shortcut either', () => {

@@ -92,6 +92,25 @@ describe('the command runner (ADR 112)', () => {
     expect(typed).toEqual(['a', '[ArrowDown]', 'b', '[Enter]']);
   });
 
+  it('[CMD-28] B-192: ⌘K, a word and Esc pressed while a job runs, then ⌘Z pressed in the palette once it opened: the Esc closes it and ⌘Z undoes', async () => {
+    let pressedInPalette = false;
+    let undo: Promise<void> | undefined;
+    const { store, core, ids } = await inboxSelected(['Plan trip'], {
+      typeAhead: async () => {
+        // the character's turn, behind ⌘K's: the palette is open and has the focus, and ⌘Z is pressed in its field, behind the Esc
+        pressedInPalette = store.state.picker?.kind === 'palette';
+        undo = store.runKey('Mod+Z', undefined, { fromField: true });
+      },
+    });
+    await store.runKey('X', 'x'); // completed: a step to undo
+    expect((await readTask(core, ids[0]!)).status).toBe('done');
+    await Promise.all([store.runKey('Mod+K'), store.runKey('S', 'S'), store.runKey('Escape')]);
+    await undo; // the ⌘Z, queued behind them
+    expect(pressedInPalette).toBe(true);
+    expect(store.state.picker).toBeNull();
+    expect((await readTask(core, ids[0]!)).status).toBe('open');
+  });
+
   it('[CMD-28] a key isn’t a shortcut while a text field has the focus, or while the row editor is open', async () => {
     let focused = false;
     const { store, core, ids } = await inboxSelected(['Plan trip'], { textFocused: () => focused });
