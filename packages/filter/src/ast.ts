@@ -92,8 +92,12 @@ export const NAMED_REL_RANGES = [
 type NamedRelRange = (typeof NAMED_REL_RANGES)[number];
 /** [FILT-26] A span of weeks, months or years from today: `next 2w` is today through `today+2w` (ADR 222's counting). */
 export type UnitRange = { next: number; unit: LongUnit } | { past: number; unit: LongUnit };
+/** [FILT-26] A range's end: a date (`YYYY-MM-DD`) or a relative date. */
+export type RangeEnd = string | RelDate;
+/** [FILT-26] ADR 221 decision 6: `A..B`, every day from A to B, both included. */
+export type DateRange = { from: RangeEnd; to: RangeEnd };
 /** [FILT-22] `next 3h` and `past 3h` are spans of hours from now; `next 7d` and `past 7d` spans of days from today ([FILT-25]). */
-export type RelRange = NamedRelRange | { nextDays: number } | { pastDays: number } | UnitRange | HourRange;
+export type RelRange = NamedRelRange | { nextDays: number } | { pastDays: number } | UnitRange | DateRange | HourRange;
 export type HourRange = { nextHours: number } | { pastHours: number };
 /** A span of days, resolved against today (`resolveRelRange`). */
 export type DayRange = Exclude<RelRange, HourRange>;
@@ -153,6 +157,12 @@ const isLongUnit = (u: unknown): u is LongUnit => (LONG_UNITS as readonly unknow
 const isUnitRange = (rel: unknown): rel is UnitRange =>
   (keysAre(rel, ['next', 'unit']) && Number.isInteger(rel.next) && isLongUnit(rel.unit)) ||
   (keysAre(rel, ['past', 'unit']) && Number.isInteger(rel.past) && isLongUnit(rel.unit));
+
+/** [FILT-26] A stored range's end: text (whether it names a real date is `validateFilter`'s), or a relative date. */
+const isRangeEnd = (v: unknown): v is RangeEnd => typeof v === 'string' || isRelDate(v);
+/** [FILT-26] A stored `A..B`: both ends readable. Whether it ends before it starts is `validateFilter`'s question. */
+export const isDateRange = (rel: unknown): rel is DateRange =>
+  keysAre(rel, ['from', 'to']) && isRangeEnd(rel.from) && isRangeEnd(rel.to);
 
 /** A JSON object (not an array): what a stored shape's reader asks first. */
 export const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -222,7 +232,7 @@ export const isRelValue = (v: Value | undefined): v is { rel: RelDate | RelRange
 export const isRelRange = (rel: RelDate | RelRange | RelNow): rel is RelRange =>
   typeof rel === 'string'
     ? (NAMED_REL_RANGES as readonly string[]).includes(rel)
-    : oneKey(rel, RANGE_KEYS) || isUnitRange(rel);
+    : oneKey(rel, RANGE_KEYS) || isUnitRange(rel) || isDateRange(rel);
 
 /** R-403: the keys a stored span may have, one of them alone: two would be read by each reader as another. */
 const RANGE_KEYS = ['nextDays', 'pastDays', 'nextHours', 'pastHours'];

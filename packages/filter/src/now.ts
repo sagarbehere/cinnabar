@@ -29,7 +29,9 @@ const minuteText = (instant: string): string => instant.slice(0, 16);
 
 /** A comparison of a value, as text, with a bound by an operator, or with a half-open span `[lo, hi)`. */
 export type NowTest =
-  { op: Extract<Op, 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte'>; v: string } | { op: 'span'; lo: string; hi: string };
+  | { op: Extract<Op, 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte'>; v: string }
+  | { op: 'span'; lo: string; hi: string }
+  | { op: 'outside'; lo: string; hi: string };
 
 /**
  * The test for each form a date's value can take: an instant (a fixed time, a timestamp), a floating date and time
@@ -62,9 +64,35 @@ export function nowTests(c: Condition, time: TimeContext): NowTests {
       day: { op: c.op, v: day(t) },
     };
   }
-  if (c.op !== 'within' || !isRelRange(v.rel) || !isHourRange(v.rel))
-    throw new Error('A span from now needs "within", as in due within next 3h.');
-  return spanTests(v.rel, time, day);
+  if (!isRelRange(v.rel) || !isHourRange(v.rel)) throw new Error('A condition on now needs now or a span of hours.');
+  const tests = spanTests(v.rel, time, day);
+  return { instant: compared(c.op, tests.instant), local: compared(c.op, tests.local), day: compared(c.op, tests.day) };
+}
+
+/**
+ * [FILT-27] ADR 221 decision 5: a span `[lo, hi)` against an operator: in it (`within`, `=`), outside it (`!=`), before its
+ * start (`<`), before its end (`<=`: on or before its last moment), from its end (`>`), from its start (`>=`).
+ */
+function compared(op: Op, span: NowTest): NowTest {
+  if (span.op !== 'span') throw new Error('A span is needed here.');
+  const { lo, hi } = span;
+  switch (op) {
+    case 'within':
+    case 'eq':
+      return span;
+    case 'neq':
+      return { op: 'outside', lo, hi };
+    case 'lt':
+      return { op: 'lt', v: lo };
+    case 'lte':
+      return { op: 'lt', v: hi };
+    case 'gt':
+      return { op: 'gte', v: hi };
+    case 'gte':
+      return { op: 'gte', v: lo };
+    default:
+      throw new Error(`"${op}" can't compare with a span of hours.`);
+  }
 }
 
 /** [FILT-22] [FILT-23] The tests of a span of hours from now: half-open, each form's ends worked out from its two instants. */
@@ -88,6 +116,8 @@ export function passes(t: NowTest, value: string): boolean {
   switch (t.op) {
     case 'span':
       return value >= t.lo && value < t.hi;
+    case 'outside':
+      return value < t.lo || value >= t.hi;
     case 'eq':
       return value === t.v;
     case 'neq':
@@ -107,9 +137,9 @@ const SQL_OPS = { eq: '=', neq: '!=', lt: '<', lte: '<=', gt: '>', gte: '>=' } a
 
 /** `t` as SQL over the text expression `expr`, its bounds bound (`bind`). */
 export function passesSql(t: NowTest, expr: string, bind: (v: unknown) => string): string {
-  return t.op === 'span'
-    ? `(${expr} >= ${bind(t.lo)} AND ${expr} < ${bind(t.hi)})`
-    : `(${expr} ${SQL_OPS[t.op]} ${bind(t.v)})`;
+  if (t.op === 'span') return `(${expr} >= ${bind(t.lo)} AND ${expr} < ${bind(t.hi)})`;
+  if (t.op === 'outside') return `(${expr} < ${bind(t.lo)} OR ${expr} >= ${bind(t.hi)})`;
+  return `(${expr} ${SQL_OPS[t.op]} ${bind(t.v)})`;
 }
 
 /** One form a field's value can take on a row: the columns it reads (all set), joined by a space, and the test it takes. */

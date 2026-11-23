@@ -79,6 +79,15 @@ export const FILTER_HELP: readonly HelpSection[] = [
         check: 'deadline within {}',
       },
       {
+        codes: ['due <= this week', 'do > next month'],
+        meaning: 'A span against a comparison is its days: `<=` by its last day, `>` after it, `<` before it',
+      }, // [FILT-27]
+      {
+        codes: ['2026-10-01..2026-10-31', 'today..fri'],
+        meaning: 'Ranges, both ends included: `do in today..fri`',
+        check: 'do in {}',
+      }, // [FILT-26]
+      {
         codes: ['due < now'],
         meaning: 'Past its due time, to the minute; a date without a time has passed once its day has ended',
       }, // [FILT-22] [FILT-23]

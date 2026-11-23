@@ -217,7 +217,10 @@ describe('view editor SQL tab and rules', () => {
   it('[DROP-08] a date rule takes a real date or a relative one, read as filter reads it (ADR 119); nothing else', () => {
     // Q71: core's check of a rule's value says why, the field by its label; a range is no date for a rule (review F1 of ef46c2d).
     for (const value of ['2026-02-31', 'soon', 'next 7d', 'this_week']) {
-      expect(readConditionValue(ctx, 'do_date', 'eq', value).ok, value).toBe(false);
+      // [FILT-27] a span after = is a filter's (its days), never a rule's one date
+      expect(readConditionValue(ctx, 'do_date', 'eq', value).ok, value).toBe(
+        value === 'next 7d' || value === 'this_week',
+      );
       expect(ruleFromRow(ctx, { field: 'do_date', action: 'set', value }), value).toEqual({
         ok: false,
         error: 'Do date needs a date (YYYY-MM-DD) or a relative date.',

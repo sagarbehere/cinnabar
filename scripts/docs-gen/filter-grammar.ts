@@ -30,6 +30,7 @@ const EXAMPLES = [
   'do in this week & open & (#work | #vps | priority >= P2)',
   'due <= fri & completed in last month',
   'do = today+2w | deadline within next 1m',
+  'due <= this week & completed in 2026-10-01..today',
   'under:"Todo app" & !done',
   'deadline within next 7d',
   'estimate < 60m & energy = high',

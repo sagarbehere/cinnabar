@@ -332,3 +332,33 @@ describe('now in a filter (ADR 200 decision 11)', () => {
     expect(namesNow({ sql: "title = ':now'" })).toBe(false);
   });
 });
+
+describe('a span against a comparison (ADR 221 decision 5)', () => {
+  it('[FILT-27] a span of days is the days it covers: < before its first, <= by its last, > after its last, >= from its first', () => {
+    // this week, from Monday, is 21–27 Sep: today (d, a–c) and yesterday (e) are in it, tomorrow (f) after it
+    expect(matches('due < this week')).toEqual([]);
+    expect(matches('due <= this week')).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(matches('due > this week')).toEqual(['f']);
+    expect(matches('due >= this week')).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    expect(matches('due = this week')).toEqual(matches('due in this week'));
+    expect(matches('due != this week & has due')).toEqual(['f']);
+    expect(matches('due != this week')).toContain('z'); // [FILT-16] an empty date matches only !=
+    expect(matches('due <= next 1d & due > past 0d')).toEqual(['f']);
+  });
+
+  it('[FILT-27] [FILT-26] a range A..B is every day from A to B, compared the same way', () => {
+    expect(matches(`due in ${day(-1)}..${day(0)}`)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(matches('due in yesterday..today')).toEqual(matches(`due in ${day(-1)}..${day(0)}`));
+    expect(matches('due < today..tomorrow')).toEqual(['e']);
+    expect(matches('due > yesterday..today')).toEqual(['f']);
+    expect(matches('due in tomorrow..today')).toEqual([]); // a relative end before its start that day: nothing
+  });
+
+  it('[FILT-27] [FILT-22] a span of hours compares by its instants: < before now, <= before its end, > from its end, >= from now', () => {
+    expect(matches('due < next 3h')).toEqual(matches('due < now'));
+    expect(matches('due <= next 3h')).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(matches('due > next 3h')).toEqual(['f']);
+    expect(matches('due >= next 3h')).toEqual(['b', 'c', 'd', 'f']);
+    expect(matches('due != next 3h & has due')).toEqual(['a', 'e', 'f']);
+  });
+});

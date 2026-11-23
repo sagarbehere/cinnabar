@@ -75,7 +75,7 @@ OpAndValue
   / ("has_any" !WordChar) _ value:List { return { op: 'has_any', value }; }
   / ("has_all" !WordChar) _ value:List { return { op: 'has_all', value }; }
   / ("has_none" !WordChar) _ value:List { return { op: 'has_none', value }; }
-  / op:CmpOp _ value:Value { return { op, value }; }
+  / op:CmpOp _ value:(Range / Value) { return { op, value }; } // [FILT-27] a span compared as its days
 
 CmpOp
   = ("<=" / "≤") { return 'lte'; }
@@ -113,11 +113,11 @@ RelNow
 
 // [FILT-26] ADR 221: days as before (offsetDays, D178); weeks, months and years as { offset, unit }.
 RelDate
-  = "today" sign:[+-] n:Int "d" !WordChar { return { offsetDays: sign === '-' ? -n : n }; }
-  / "today" sign:[+-] n:Int unit:[wmy] !WordChar { return { offset: sign === '-' ? -n : n, unit }; }
-  / name:((@"today" !WordChar) / (@"tomorrow" !WordChar) / (@"yesterday" !WordChar)) { return name; }
+  = "today" sign:[+-] n:Int "d" End { return { offsetDays: sign === '-' ? -n : n }; }
+  / "today" sign:[+-] n:Int unit:[wmy] End { return { offset: sign === '-' ? -n : n, unit }; }
+  / name:((@"today" End) / (@"tomorrow" End) / (@"yesterday" End)) { return name; }
   / edge:("start" / "end") Of period:Period { return `${edge}_of_${period}`; }
-  / which:(("next" !WordChar) { return 'next_week'; } / ("last" !WordChar) { return 'last'; }) __ day:DayName { return { weekday: day, which }; }
+  / which:(("next" End) { return 'next_week'; } / ("last" End) { return 'last'; }) __ day:DayName { return { weekday: day, which }; }
   / day:DayName { return { weekday: day, which: 'coming' }; }
 
 // "start of week", and the underscore forms written before (ADR 221 P2: still read, written with spaces).
@@ -126,14 +126,24 @@ Of
   / "_of_"
 
 Period
-  = p:$("week" / "month" / "year") !WordChar { return p; }
+  = p:$("week" / "month" / "year") End { return p; }
 
 // [FILT-26] A day's name, short or whole, in any case: 1 = Monday … 7 = Sunday.
 DayName
-  = n:(("monday"i / "mon"i) { return 1; } / ("tuesday"i / "tue"i) { return 2; } / ("wednesday"i / "wed"i) { return 3; } / ("thursday"i / "thu"i) { return 4; } / ("friday"i / "fri"i) { return 5; } / ("saturday"i / "sat"i) { return 6; } / ("sunday"i / "sun"i) { return 7; }) !WordChar { return n; }
+  = n:(("monday"i / "mon"i) { return 1; } / ("tuesday"i / "tue"i) { return 2; } / ("wednesday"i / "wed"i) { return 3; } / ("thursday"i / "thu"i) { return 4; } / ("friday"i / "fri"i) { return 5; } / ("saturday"i / "sat"i) { return 6; } / ("sunday"i / "sun"i) { return 7; }) End { return n; }
+
+// [FILT-26] A range's end may meet its "..": `today..fri`.
+End
+  = &".." / !WordChar
+
+// [FILT-26] ADR 221 decision 6: from one date to another, both included; either end a date or a relative date.
+RangeEnd
+  = d:$([0-9][0-9][0-9][0-9] "-" [0-9][0-9] "-" [0-9][0-9]) End { return d; }
+  / RelDate
 
 Range
-  = which:$("this" / "next" / "last") (__ / "_") period:Period { return { kind: 'range', rel: `${which}_${period}` }; }
+  = from:RangeEnd ".." to:RangeEnd !WordChar { return { kind: 'range', rel: { from, to } }; }
+  / which:$("this" / "next" / "last") (__ / "_") period:Period { return { kind: 'range', rel: `${which}_${period}` }; }
   / ("next" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { nextDays: n } }; }
   / ("past" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { pastDays: n } }; }
   / ("next" !WordChar) __ n:Int unit:[wmy] !WordChar { return { kind: 'range', rel: { next: n, unit } }; } // [FILT-26]

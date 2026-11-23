@@ -3,6 +3,7 @@ import {
   isAll,
   isAny,
   isCondition,
+  isDateRange,
   isNot,
   isRelNow,
   isRelRange,
@@ -11,16 +12,18 @@ import {
   isUnder,
   normalize,
   type Condition,
+  type DateRange,
   type Filter,
   type Literal,
   type Op,
   type RelDate,
   type RelNow,
+  type RangeEnd,
   type RelRange,
   type Value,
   type WeekdayDate,
 } from './ast';
-import { SHORT_WEEKDAY_NAMES, weekdayNamed } from './dates';
+import { isIsoDate, SHORT_WEEKDAY_NAMES, weekdayNamed } from './dates';
 import { formatDuration } from './durations';
 import { formatNumber, formatYesNo, isTagWord } from './literals';
 import { findField, isTextType, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
@@ -103,7 +106,7 @@ function written(c: Condition, name: string, val: () => string, symbols: boolean
   if (op === 'within') {
     const rel = isRelValue(c.value) ? (c.value.rel as RelRange) : null;
     if (!rel) throw new Error('"within" needs a range');
-    return typeof rel === 'string' ? `${name} in ${namedWords(rel)}` : `${name} within ${range(rel)}`;
+    return typeof rel === 'string' || isDateRange(rel) ? `${name} in ${spanText(rel)}` : `${name} within ${range(rel)}`;
   }
   return `${name} ${OP_WORDS[op][symbols ? 1 : 0]} ${val()}`;
 }
@@ -111,7 +114,7 @@ function written(c: Condition, name: string, val: () => string, symbols: boolean
 function value(v: Value | undefined, field: FieldInfo): string {
   if (v === undefined) throw new Error(`Missing value for ${field.alias}`);
   if (Array.isArray(v)) return `[${v.map((x) => literal(x, field)).join(', ')}]`;
-  if (isRelValue(v)) return isRelNow(v.rel) ? relNow(v.rel) : relDate(v.rel as RelDate);
+  if (isRelValue(v)) return isRelNow(v.rel) ? relNow(v.rel) : isRelRange(v.rel) ? spanText(v.rel) : relDate(v.rel);
   return literal(v, field);
 }
 
@@ -137,7 +140,7 @@ export function formatConditionValue(c: Condition, ctx: SchemaContext): string {
   if (isRelValue(c.value)) {
     const { rel } = c.value;
     if (isRelNow(rel)) return relNow(rel);
-    return c.op === 'within' && isRelRange(rel) && typeof rel !== 'string' ? range(rel) : relDate(rel as RelDate);
+    return isRelRange(rel) ? spanText(rel) : relDate(rel);
   }
   if (Array.isArray(c.value)) return formatBoxList(c.value.map((v) => boxLiteral(v, field)));
   return boxLiteral(c.value, field);
@@ -186,7 +189,18 @@ const relDate = (rel: RelDate) =>
         ? offsetText(rel.offset, rel.unit)
         : dayText(rel);
 
-const range = (rel: Exclude<RelRange, string>) =>
+/** [FILT-26] A range's end: a date as written, or a relative date's words. */
+const endText = (e: RangeEnd) => (typeof e === 'string' && isIsoDate(e) ? e : relDate(e as RelDate));
+
+/** [FILT-26] [FILT-27] A span as written wherever it stands: `this week`, `next 7d`, `2026-10-01..fri`. */
+const spanText = (rel: RelRange): string =>
+  typeof rel === 'string'
+    ? namedWords(rel)
+    : isDateRange(rel)
+      ? `${endText(rel.from)}..${endText(rel.to)}`
+      : range(rel);
+
+const range = (rel: Exclude<RelRange, string | DateRange>) =>
   'nextDays' in rel
     ? `next ${rel.nextDays}d`
     : 'pastDays' in rel

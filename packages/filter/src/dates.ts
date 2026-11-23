@@ -1,5 +1,5 @@
 // Relative dates are resolved against a caller-supplied local "today" ([DATA-03], [FILT-02], [FILT-09]).
-import type { DateUnit, DayRange, RelDate, WeekdayWhich } from './ast';
+import type { DateUnit, DayRange, RangeEnd, RelDate, WeekdayWhich } from './ast';
 
 export type IsoDate = string; // YYYY-MM-DD, a floating local date
 
@@ -229,7 +229,9 @@ export function resolveRelRange(rel: DayRange, ctx: Pick<TimeContext, 'today' | 
     if ('nextDays' in rel) return [today, addDays(today, rel.nextDays)];
     if ('pastDays' in rel) return [addDays(today, -rel.pastDays), today];
     if ('next' in rel) return [today, addUnits(today, rel.next, rel.unit)]; // [FILT-26] ADR 222's counting
-    return [addUnits(today, -rel.past, rel.unit), today];
+    if ('past' in rel) return [addUnits(today, -rel.past, rel.unit), today];
+    const end = (e: RangeEnd) => (typeof e === 'string' && isIsoDate(e) ? e : resolveRelDate(e as RelDate, ctx)); // [FILT-26] A..B
+    return [end(rel.from), end(rel.to)];
   }
   const week = (n: number): [IsoDate, IsoDate] => {
     const start = addDays(startOfWeek(today, weekStart), 7 * n);

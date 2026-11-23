@@ -3,6 +3,7 @@ import {
   isAll,
   isAny,
   isCondition,
+  isDateRange,
   isNot,
   isRelDate,
   isRelNow,
@@ -13,12 +14,16 @@ import {
   LIST_OPS,
   SQL_PARAM_NAMES,
   type Condition,
+  type DateRange,
   type DateUnit,
   type Filter,
   type Literal,
+  type RelDate,
   type RelNow,
+  type RelRange,
   type Value,
 } from './ast';
+import { isIsoDate } from './dates';
 import {
   findField,
   isMultiValue,
@@ -113,37 +118,54 @@ function spanCount(rel: Rel): [unknown, DateUnit] | null {
   return 'past' in rel ? [rel.past, rel.unit] : null;
 }
 
-const countOk = ([n, unit]: [unknown, DateUnit]) => typeof n === 'number' && n >= 0 && unitsOk(n, unit);
-
-const rangeOk = (rel: Rel) => {
-  if (typeof rel === 'string') return true;
-  const count = spanCount(rel);
-  if (count) return countOk(count);
-  return ('nextHours' in rel && hoursOk(rel.nextHours)) || ('pastHours' in rel && hoursOk(rel.pastHours));
-};
-
 const WITHIN_NEEDS = `"within" needs a range such as this week, next 7d or next 3h.`;
 
-/** `within`'s value: a span, whole and near enough; a count past ten years says so ([FILT-26]). */
-function withinProblem(value: Value): string | null {
-  if (!isRelValue(value) || !isRelRange(value.rel)) return WITHIN_NEEDS;
-  if (rangeOk(value.rel)) return null;
-  const count = spanCount(value.rel);
-  return count && Number.isInteger(count[0]) && (count[0] as number) > 0 ? TOO_FAR : WITHIN_NEEDS;
+/** [FILT-26] A count of days, weeks, months or years: whole, not negative, within ten years. */
+function countProblem([n, unit]: [unknown, DateUnit]): string | null {
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) return WITHIN_NEEDS;
+  return unitsOk(n, unit) ? null : TOO_FAR;
 }
 
-/** A relative value: a date or timestamp's, a single date or now ([FILT-22]), a range going with "within". */
-function relProblem(
-  field: FieldInfo,
-  op: Condition['op'],
-  rel: Exclude<Value, Literal | Literal[]>['rel'],
-): string | null {
+/** [FILT-26] A relative date (a value, or a range's end) moved too far from today. */
+function relDateProblem(rel: RelDate): string | null {
+  if (typeof rel !== 'object') return null;
+  if ('offsetDays' in rel) return unitsOk(rel.offsetDays, 'd') ? null : TOO_FAR;
+  return 'offset' in rel && !unitsOk(rel.offset, rel.unit) ? TOO_FAR : null;
+}
+
+/** [FILT-26] A range `A..B`: each end near enough; written as two dates, the second on or after the first. */
+function dateRangeProblem(rel: DateRange): string | null {
+  for (const end of [rel.from, rel.to]) {
+    if (typeof end === 'string' && !isRelDate(end) && !isIsoDate(end)) return `${end} is not a date.`; // a shape, not a day (2026-02-31)
+    const p = typeof end === 'string' ? null : relDateProblem(end);
+    if (p) return p;
+  }
+  return isIsoDate(rel.from) && isIsoDate(rel.to) && rel.from > rel.to ? 'A range ends on or after it starts.' : null;
+}
+
+/** [FILT-25] [FILT-26] [FILT-22] A span, whatever operator takes it: its count, its ends, its hours. */
+function spanProblem(rel: RelRange): string | null {
+  if (typeof rel === 'string') return null;
+  const count = spanCount(rel);
+  if (count) return countProblem(count);
+  if (isDateRange(rel)) return dateRangeProblem(rel);
+  return ('nextHours' in rel && hoursOk(rel.nextHours)) || ('pastHours' in rel && hoursOk(rel.pastHours))
+    ? null
+    : WITHIN_NEEDS;
+}
+
+/** `within`'s value: a span ([FILT-25], [FILT-26], [FILT-22]). */
+function withinProblem(value: Value): string | null {
+  return isRelValue(value) && isRelRange(value.rel) ? spanProblem(value.rel) : WITHIN_NEEDS;
+}
+
+/** A relative value: a date or timestamp's, a single date or now ([FILT-22]), or a span its days ([FILT-27]). */
+function relProblem(field: FieldInfo, op: Condition['op'], rel: Rel): string | null {
   if (field.type !== 'date' && field.type !== 'timestamp') return `${field.alias} doesn't take relative dates.`;
-  if (isRelRange(rel)) return `Use "within" for ranges.`;
+  if (isRelRange(rel)) return spanProblem(rel); // [FILT-27] ADR 221 decision 5: compared as the days it covers
   if (isRelNow(rel)) return nowProblem(field, op, rel);
   if (!isRelDate(rel)) return `${field.alias} needs a date (YYYY-MM-DD) or a relative date such as today or today+3d.`;
-  if (typeof rel === 'object' && 'offsetDays' in rel && !unitsOk(rel.offsetDays, 'd')) return TOO_FAR;
-  return typeof rel === 'object' && 'offset' in rel && !unitsOk(rel.offset, rel.unit) ? TOO_FAR : null;
+  return relDateProblem(rel);
 }
 
 /** [FILT-22] `now` is compared by =, !=, <, <=, >, >=, at most ten years away. */

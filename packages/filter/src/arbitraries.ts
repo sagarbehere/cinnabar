@@ -21,6 +21,7 @@ import {
   type FieldInfo,
   type FilterProperty,
 } from './fields';
+import { addDays } from './dates';
 import { PROPERTIES, TASK_TITLES } from './testing';
 
 const date = fc
@@ -38,6 +39,8 @@ const relRange = fc.oneof(
   fc.integer({ min: 0, max: 400 }).map((pastDays) => ({ pastDays })),
   fc.record({ next: fc.integer({ min: 0, max: 10 }), unit: fc.constantFrom(...LONG_UNITS) }), // [FILT-26]
   fc.record({ past: fc.integer({ min: 0, max: 10 }), unit: fc.constantFrom(...LONG_UNITS) }),
+  fc.tuple(date, fc.integer({ min: 0, max: 60 })).map(([from, n]) => ({ from, to: addDays(from, n) })), // [FILT-26] A..B
+  fc.record({ from: relDate, to: relDate }),
   fc.integer({ min: 1, max: 72 }).map((nextHours) => ({ nextHours })), // [FILT-22]
   fc.integer({ min: 1, max: 72 }).map((pastHours) => ({ pastHours })),
 );
@@ -97,7 +100,7 @@ function condition(field: FieldInfo): fc.Arbitrary<Condition> {
       return fc.array(element(field), { maxLength: 3 }).map((value) => ({ ...base, value }));
     }
     if ((field.type === 'date' || field.type === 'timestamp') && op !== 'contains') {
-      const rel = NOW_OPS.includes(op) ? fc.oneof(relDate, relNow) : relDate;
+      const rel = NOW_OPS.includes(op) ? fc.oneof(relDate, relNow, relRange) : relDate; // [FILT-27] a span compared
       return fc
         .oneof(
           date,

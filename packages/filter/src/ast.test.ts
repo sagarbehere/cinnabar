@@ -91,14 +91,12 @@ describe('relative dates', () => {
       expect(isRelDate(bad), JSON.stringify(bad)).toBe(false);
   });
 
-  it('[FILT-09] a filter with an unknown relative date says so; a range still points to "within"', () => {
+  it('[FILT-09] [FILT-27] a filter with an unknown relative date says so; a span compared is the days it covers', () => {
     const cond = (rel: unknown) => ({ field: 'do_date', op: 'eq', value: { rel } }) as never;
     expect(validateFilter(cond('someday'), { properties: [] }).map((i) => i.message)).toEqual([
       'do needs a date (YYYY-MM-DD) or a relative date such as today or today+3d.',
     ]);
-    expect(validateFilter(cond('this_week'), { properties: [] }).map((i) => i.message)).toEqual([
-      'Use "within" for ranges.',
-    ]);
+    expect(validateFilter(cond('this_week'), { properties: [] })).toEqual([]);
     expect(validateFilter(cond('today'), { properties: [] })).toEqual([]);
   });
 });

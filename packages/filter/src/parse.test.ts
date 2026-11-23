@@ -349,3 +349,39 @@ describe('calendar words (ADR 221)', () => {
     expect(parseFilter('do = today+10y', schema).ok).toBe(true);
   });
 });
+
+describe('spans compared, and ranges (ADR 221 decisions 5 and 6)', () => {
+  it('[FILT-27] [FILT-26] a span after a comparison and a range A..B read as stored, and are written back as typed', () => {
+    expect(parse('due <= this week')).toEqual({ field: 'due_date', op: 'lte', value: { rel: 'this_week' } });
+    expect(parse('do in 2026-10-01..2026-10-31')).toEqual({
+      field: 'do_date',
+      op: 'within',
+      value: { rel: { from: '2026-10-01', to: '2026-10-31' } },
+    });
+    expect(parse('due < start of month..today')).toEqual({
+      field: 'due_date',
+      op: 'lt',
+      value: { rel: { from: 'start_of_month', to: 'today' } },
+    });
+    for (const [typed, written] of [
+      ['due <= this_week', 'due <= this week'],
+      ['do within today..fri', 'do in today..fri'],
+      ['do = last mon..next fri', 'do = last mon..next fri'],
+      ['completed >= 2026-01-01..today-3d', 'completed >= 2026-01-01..today-3d'],
+      ['due > next 3h', 'due > next 3h'],
+    ] as const)
+      expect(formatFilter(parse(typed), schema), typed).toBe(written);
+  });
+
+  it('[FILT-26] a range written as two dates ends on or after it starts; its ends reach at most ten years', () => {
+    const problem = (text: string) => {
+      const r = parseFilter(text, schema);
+      return r.ok ? null : r.error.message;
+    };
+    expect(problem('do in 2026-10-31..2026-10-01')).toBe('A range ends on or after it starts.');
+    expect(problem('do in today..today+11y')).toBe('A date can be moved by at most ten years.');
+    expect(problem('do in 2026-10-01..2026-10-01')).toBeNull();
+    expect(problem('do in 2026-02-31..2026-03-02')).toBe('2026-02-31 is not a date.');
+    expect(problem('estimate <= this week')).not.toBeNull(); // not a date
+  });
+});

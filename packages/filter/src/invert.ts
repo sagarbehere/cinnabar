@@ -6,6 +6,8 @@ import {
   isCondition,
   isNot,
   isRelNow,
+  isDateRange,
+  isHourRange,
   isRelRange,
   isRelValue,
   isUnder,
@@ -157,7 +159,7 @@ function leaf(c: NegatedCondition, row: TaskRow, ctx: InvertContext): Change[] {
     case 'is_empty':
       return [{ field: name, action: 'clear' }]; // [INV-12]
     case 'eq':
-      return [{ field: name, action: 'set', value: concrete(c as Condition, field, ctx) }]; // [INV-04]
+      return [{ field: name, action: 'set', value: eqValue(c, field, ctx) }]; // [INV-04]
     case 'in': {
       const values = c.value as Literal[];
       return values.length === 1
@@ -207,10 +209,25 @@ function listChanges(c: NegatedCondition, row: TaskRow, field: FieldInfo): Chang
   }
 }
 
-/** [INV-09] [INV-10] [INV-15] [INV-28] A date in a named period: today when it is in it, else its first day; none when it is over. */
+/** [INV-04] The value `=` sets; [INV-29] `= this week` is `in this week` (ADR 221 decision 5). */
+const eqValue = (c: NegatedCondition, field: FieldInfo, ctx: InvertContext): Literal =>
+  isSpan(c.value) ? periodDate(c, field, ctx) : concrete(c as Condition, field, ctx);
+
+/** Whether a value is a span ([FILT-27]: a comparison's value may be one). */
+const isSpan = (v: Condition['value']): boolean => isRelValue(v) && isRelRange(v.rel);
+
+/**
+ * [INV-09] [INV-10] [INV-15] [INV-28] A date in a named period or a range `A..B` ([INV-29]): today when it is in it, else
+ * its first day; none when it is over.
+ */
 function periodDate(c: NegatedCondition, field: FieldInfo, ctx: InvertContext): Literal {
   const v = c.value;
-  if (field.type !== 'date' || !isRelValue(v) || !isRelRange(v.rel) || typeof v.rel !== 'string') {
+  if (
+    field.type !== 'date' ||
+    !isRelValue(v) ||
+    !isRelRange(v.rel) ||
+    !(typeof v.rel === 'string' || isDateRange(v.rel))
+  ) {
     return fail('This range has no natural date; add an explicit rule.'); // [INV-15]
   }
   const [start, end] = resolveRelRange(v.rel, ctx);
@@ -221,7 +238,12 @@ function periodDate(c: NegatedCondition, field: FieldInfo, ctx: InvertContext): 
 function concrete(c: Condition, field: FieldInfo, ctx: InvertContext): Literal {
   const v = c.value;
   if (isRelValue(v)) {
-    if (isRelRange(v.rel)) return fail('A range has no single value.');
+    if (isRelRange(v.rel)) {
+      // [INV-19] [INV-29] an inclusive bound against a span of days is its edge: `<= this week` its last day, `>= …` its first
+      if (isHourRange(v.rel) || (c.op !== 'lte' && c.op !== 'gte')) return fail('A range has no single value.');
+      const [first, last] = resolveRelRange(v.rel, ctx);
+      return c.op === 'lte' ? last : first;
+    }
     if (isRelNow(v.rel)) return fail('Now moves, so no value keeps matching it; add an explicit rule.'); // [INV-27] D119: lt, gt, neq and spans fail before, as any range
     return resolveRelDate(v.rel, ctx);
   }

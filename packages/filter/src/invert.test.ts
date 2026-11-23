@@ -174,6 +174,23 @@ describe('invert', () => {
     });
   });
 
+  it('[INV-29] an inclusive bound against a span is its edge; = a period or a range is in it', () => {
+    expect(inv({ field: 'do_date', op: 'lte', value: { rel: 'this_week' } })).toEqual({
+      ok: true,
+      changes: [{ field: 'do_date', action: 'set', value: FIXTURE_TODAY }], // Sunday: this week's last day
+    });
+    expect(inv({ field: 'do_date', op: 'gte', value: { rel: 'next_month' } })).toEqual({
+      ok: true,
+      changes: [{ field: 'do_date', action: 'set', value: '2026-10-01' }],
+    });
+    expect(inv({ field: 'do_date', op: 'eq', value: { rel: { from: '2026-10-05', to: '2026-10-09' } } })).toEqual({
+      ok: true,
+      changes: [{ field: 'do_date', action: 'set', value: '2026-10-05' }],
+    });
+    expect(inv({ field: 'do_date', op: 'eq', value: { rel: 'last_week' } })).toEqual(uninvertible(/period is over/));
+    expect(inv({ field: 'do_date', op: 'lt', value: { rel: 'this_week' } })).toEqual(uninvertible(/./));
+  });
+
   it('[INV-15] a range without a natural point is uninvertible', () => {
     expect(inv({ field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } })).toEqual(
       uninvertible(/no natural date/),
