@@ -229,6 +229,7 @@
 | [225](225-the-morning-summary-is-todays-list.md) | The morning summary is Today's list as it will stand that morning, with a switch on each device | accepted; built (decision 2 as built, D181) |
 | [226](226-diagnostics-user-timing-and-an-inspectable-testflight-web-view.md) | Diagnostics: each job's steps as User Timing, and the TestFlight build's web view inspectable from Safari | accepted; built |
 | [227](227-one-case-rule-in-filters.md) | One case rule in filters | accepted (not built) |
+| [228](228-a-view-s-icon-chosen-by-the-person.md) | A view's icon, chosen by the person | proposed |
 
 ## Rules
 
