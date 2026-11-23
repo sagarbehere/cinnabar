@@ -1,3 +1,4 @@
+import { keyTakeoverText } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { codeSpan } from './code-span';
 
@@ -7,6 +8,14 @@ describe('codeSpan', () => {
       before: 'These views use ',
       code: 'energy',
       after: ' in raw SQL and may need checking: Calm `ones`, {keys:Enter}.',
+    });
+  });
+
+  it('[PROP-24] on core’s own sentence: the key is code, view names with a backtick or braces stay as typed', () => {
+    expect(codeSpan(keyTakeoverText('estimate', ['Calm `ones`', '{keys:Enter}']))).toEqual({
+      before: '2 views use ',
+      code: 'estimate',
+      after: ' and will start using this property: Calm `ones`, {keys:Enter}.',
     });
   });
 

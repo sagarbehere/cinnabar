@@ -1,21 +1,50 @@
 <script setup lang="ts">
 // What floats while a task is dragged ([UI-18], [UI-19]): the ghost under the pointer, the
 // "Drop to apply" callout beside a sidebar view, and the hint pill at the bottom. [UI-115] A view's or a sidebar group's
-// drag in the sidebar: its ghost `bare` (no task's circle) and its hint.
+// drag in the sidebar: its ghost `bare` (no task's circle) and its hint. Both stay inside the window ([UI-18]): the
+// ghost moved left near the right edge (`ghostLeft`), the hint wrapping.
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { ghostLeft } from '../logic/drag';
 import type { Chip as ChipData } from '../logic/format';
 import Chip from './Chip.vue';
 
-defineProps<{
+const props = defineProps<{
   ghost: { title: string; chips: readonly ChipData[]; count: number; x: number; y: number; bare?: boolean };
   callout?: { text: string; x: number; y: number } | null | undefined;
   /** Hint pill parts, separated by dots; `strong` is emphasised, `joined` follows the previous part without a dot. */
   hint: { text: string; strong?: boolean; joined?: boolean }[];
 }>();
+
+const box = ref<HTMLElement | null>(null);
+/** The ghost's drawn width and the window's, and the edge kept from its sides (`--overlay-edge`). */
+const size = ref({ ghost: 0, window: 0, edge: 0 });
+const measure = () => {
+  const el = box.value;
+  if (el)
+    size.value = {
+      ghost: el.offsetWidth,
+      window: document.documentElement.clientWidth,
+      edge: parseFloat(getComputedStyle(el).getPropertyValue('--overlay-edge')),
+    };
+};
+let resized: ResizeObserver | undefined;
+onMounted(() => {
+  resized = new ResizeObserver(measure); // its title or chips change its width; the window's, its cap
+  if (box.value) resized.observe(box.value);
+  window.addEventListener('resize', measure);
+});
+onBeforeUnmount(() => {
+  resized?.disconnect();
+  window.removeEventListener('resize', measure);
+});
+const left = computed(() =>
+  size.value.window ? ghostLeft(props.ghost.x, size.value.ghost, size.value.window, size.value.edge) : props.ghost.x,
+);
 </script>
 
 <template>
   <div class="overlay" aria-hidden="true">
-    <div class="ghost" :style="{ transform: `translate(${ghost.x}px, ${ghost.y}px)` }">
+    <div ref="box" class="ghost" :style="{ transform: `translate(${left}px, ${ghost.y}px)` }">
       <span v-if="!ghost.bare" class="circle" />
       <span class="title">{{ ghost.title }}</span>
       <span v-if="ghost.count > 1" class="more">+{{ ghost.count - 1 }}</span>
@@ -49,7 +78,7 @@ defineProps<{
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: var(--ghost-max-w);
+  max-width: min(var(--ghost-max-w), 100vw - 2 * var(--overlay-edge));
   height: var(--ghost-h);
   padding: 0 16px;
   border: 1px solid var(--line);
@@ -82,6 +111,7 @@ defineProps<{
 
 .chips {
   display: flex;
+  flex-shrink: 0;
   gap: 6px;
   margin-left: 12px;
 }
@@ -109,14 +139,18 @@ defineProps<{
   left: 50%;
   z-index: var(--layer-drag-callout);
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 10px;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--overlay-edge));
   transform: translateX(-50%);
   padding: 10px 22px;
   border-radius: var(--radius-pill);
   background: var(--toast);
   color: color-mix(in srgb, var(--toast-ink) 70%, var(--toast));
   font-size: var(--text-ui);
-  white-space: nowrap;
+  text-align: center;
   pointer-events: none;
 }
 

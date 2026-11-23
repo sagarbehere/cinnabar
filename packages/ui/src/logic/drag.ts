@@ -5,6 +5,12 @@ import { groupAbove, groupOfKey, headingAbove, isHeading, isTimed, type ListRow 
 
 /** [UI-18] Where the ghost sits from the pointer: right of it and above, so the pointer stays on the row under it. */
 export const GHOST_OFFSET = { x: 12, y: -20 };
+/**
+ * [UI-18] Where the ghost's left edge goes, `width` wide, wanting `x`: there, unless it would cross the window's right
+ * edge less `edge`; then left of it, but never past the left edge's `edge` (its width is capped in CSS to fit between).
+ */
+export const ghostLeft = (x: number, width: number, window: number, edge: number): number =>
+  Math.max(edge, Math.min(x, window - edge - width));
 /** [UI-19] Where the callout over a sidebar view sits from that view's right edge and top. */
 export const CALLOUT_OFFSET = { x: 16, y: -6 };
 

@@ -36,6 +36,22 @@ test('@phone [UI-18] [UI-26] a finger held on a row lifts it; moved right, it dr
   await expect(task).toHaveAttribute('aria-level', String(level));
 });
 
+test('@phone [UI-18] near the right edge the ghost and the hint stay inside the screen', async ({ app: page }) => {
+  const task = row(page, 'Renew car insurance');
+  const press = await liftRow(task);
+  const box = (await task.boundingBox())!;
+  const width = page.viewportSize()!.width;
+  await press.moveTo({ x: width - 10, y: box.y + box.height / 2 + 40 }); // over the list, at the screen's right edge
+  await expect(dropHint(page)).toBeVisible();
+  const inside = async (what: string) => {
+    const r = (await page.locator(what).boundingBox())!;
+    return r.x >= 0 && r.x + r.width <= width;
+  };
+  await expect.poll(() => inside('.ghost')).toBe(true);
+  expect(await inside('.hint')).toBe(true);
+  await press.letGo();
+});
+
 test('@phone [UI-19] off the list a finger’s drag offers no view: the hint says to drop on the list, and a drop there moves nothing', async ({
   app: page,
 }) => {
