@@ -55,6 +55,7 @@ const NOW_OPS: readonly Op[] = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'];
 const text = fc.oneof(
   fc.string({ maxLength: 12 }),
   fc.constantFrom('open', 'today', 'P2', '60m', 'a"b', 'c\\d', 'x & y', 'id:q', '2fa', '-', 'Straße', 'under:x'),
+  fc.constantFrom('Today', 'NOW', 'Open', 'Tomorrow', 'Fri', '60M', 'Yes', 'In'), // [FILT-29] keywords in another case (review F4 of 35b6edb)
 );
 const tag = fc.oneof(fc.stringMatching(/^[a-z0-9_\-äö().:/]{1,8}$/), fc.constantFrom('deep work', 'a&b', 'x"y'));
 const time = fc

@@ -1,6 +1,6 @@
 // Text → AST ([FILT-04], [FILT-07]). The generated parser yields a raw tree; names and values are
 // resolved here against the user's properties and tasks, then the result is normalized and validated.
-import { isRecord, LIST_OPS, normalize, type Condition, type Filter, type Literal, type Op, type Value } from './ast';
+import { LIST_OPS, normalize, type Condition, type Filter, type Literal, type Op, type Value } from './ast';
 import {
   parse as peggyParse,
   SyntaxError as PeggySyntaxError,
@@ -225,20 +225,14 @@ function resolveFlag(name: string, ctx: SchemaContext, loc: PeggyLocation): Filt
 }
 
 /**
- * [PROP-21] yes/no words are values only for a yes/no field; for any other field they are the words typed. [FILT-26] So is
- * a day's name alone (`mon`, an option's label) for a field that isn't a date.
+ * [PROP-21] yes/no words are values only for a yes/no field; for any other field they are the words typed. [FILT-26]
+ * [FILT-29] So is a relative date of one word (a day's name, `today`, `Tomorrow`, `Now`: an option's label, any case) for
+ * a field whose values are words (review F1 of 35b6edb).
  */
 const asTyped = (raw: RawValue, field: FieldInfo): RawValue => {
   if (raw.kind === 'bool' && field.type !== 'boolean') return { kind: 'word', v: raw.text };
-  const dated = field.type === 'date' || field.type === 'timestamp';
-  if (
-    raw.kind === 'rel' &&
-    !dated &&
-    raw.text !== undefined &&
-    isRecord(raw.rel) &&
-    'weekday' in raw.rel &&
-    raw.rel.which === 'coming'
-  )
+  const worded = WORD_TYPES.includes(field.type) || isTextType(field.type); // its values are words: an option, a tag, text
+  if (raw.kind === 'rel' && worded && raw.text !== undefined && /^[A-Za-z]+$/.test(raw.text))
     return { kind: 'word', v: raw.text };
   return raw;
 };
@@ -303,7 +297,7 @@ function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Li
     case 'boolean':
       return raw.kind === 'bool' ? raw.v : fail('yes or no');
     case 'status': {
-      const v = raw.kind === 'word' || raw.kind === 'string' ? raw.v : '';
+      const v = raw.kind === 'word' || raw.kind === 'string' ? raw.v.toLowerCase() : ''; // [FILT-29] any case (review F3 of 35b6edb)
       return (STATUS_VALUES as readonly string[]).includes(v) ? v : fail('open or done');
     }
     case 'tags':

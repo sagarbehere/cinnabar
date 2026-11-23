@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NAMED_REL_DATES, NAMED_REL_RANGES } from './ast';
 import { WEEKDAY_NAMES, weekdayNamed } from './dates';
-import { tasksViewColumns } from './fields';
+import { asPropId, asPropKey, tasksViewColumns } from './fields';
 import { formatBoxList, formatFilter } from './format';
 import { parseFilter, readBoxItems, readBoxList } from './parse';
 import { fixtureOptionId, schema } from './testing';
@@ -302,10 +302,35 @@ describe('calendar words (ADR 221)', () => {
         'title contains "x" & stage not in [done] & tags has_any [work]',
       ],
       ['Done | UNDER:"Todo app" | Urgent', 'done | under:"Todo app" | urgent'],
+      ['estimate < 60M | estimate >= 1H30M', 'estimate < 60m | estimate >= 1h30m'],
+      ['status = Open | status in [Open, DONE]', 'status = open | status in [open, done]'],
     ] as const) {
       expect(parse(typed), typed).toEqual(parse(lower));
       expect(formatFilter(parse(typed), schema), typed).toBe(formatFilter(parse(lower), schema));
     }
+  });
+
+  it('[FILT-29] a one-word relative date in any case is the word typed for an option, a tag or text (review F1 of 35b6edb)', () => {
+    const when = {
+      ...schema,
+      properties: [
+        ...schema.properties,
+        {
+          ...schema.properties[0]!,
+          id: asPropId('p-when'),
+          key: asPropKey('when'),
+          type: 'select' as const,
+          options: ['Now', 'Today', 'Tomorrow'].map((label) => ({ id: `o-w-${label}`, label })),
+        },
+      ],
+    };
+    const read = (text: string) => {
+      const r = parseFilter(text, when);
+      return r.ok ? r.filter : r.error.message;
+    };
+    expect(read('when = Today')).toEqual({ field: 'when', op: 'eq', value: 'o-w-Today' });
+    expect(read('when in [Now, tomorrow]')).toEqual({ field: 'when', op: 'in', value: ['o-w-Now', 'o-w-Tomorrow'] });
+    expect(read('estimate < now')).toMatch(/doesn't take relative dates/);
   });
 
   it('[FILT-26] periods, edges, day names and units read as their stored forms, and are written back with spaces', () => {

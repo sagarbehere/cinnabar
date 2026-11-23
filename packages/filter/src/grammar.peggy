@@ -100,9 +100,9 @@ Value
   / "id:"i s:String { return { kind: 'id', v: s }; }
   / d:$([0-9][0-9][0-9][0-9] "-" [0-9][0-9] "-" [0-9][0-9]) !WordChar { return { kind: 'date', v: d }; }
   / t:$([0-9][0-9] ":" [0-9][0-9]) !WordChar { return { kind: 'time', v: t }; }
-  / d:Duration { return { kind: 'duration', text: d }; }
+  / d:Duration { return { kind: 'duration', text: d.toLowerCase() }; } // [FILT-29] 60M, 1H30M (review F2 of 35b6edb)
   / n:Number { return { kind: 'number', v: n }; }
-  / r:RelNow { return { kind: 'rel', rel: r }; }
+  / r:RelNow { return { kind: 'rel', rel: r, text: text() }; }
   / r:RelDate { return { kind: 'rel', rel: r, text: text() }; }
   / "'" s:$[^'\n]* "'" !WordChar { return { kind: 'squote', v: s }; } // [FILT-28] read only to be refused with its double-quoted form
   / t:$(("true"i / "yes"i) !WordChar) { return { kind: 'bool', v: true, text: t }; } // [PROP-21] [FILT-21]
@@ -111,8 +111,8 @@ Value
 
 // [FILT-20] The shapes only: 2h, 1h30m, 1h 30m, 1h30, 45m. parse.ts gets the minutes from parseDuration.
 Duration
-  = $(Int "h" (" "+ Int "m" / Int "m"?)? !WordChar)
-  / $(Int "m" !WordChar)
+  = $(Int "h"i (" "+ Int "m"i / Int "m"i?)? !WordChar)
+  / $(Int "m"i !WordChar)
 
 // [FILT-22] now, or now moved by whole hours or minutes: now+3h is 180 minutes, now-30m is -30 (0 - n: never -0).
 RelNow
