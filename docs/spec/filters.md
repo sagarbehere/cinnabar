@@ -37,7 +37,7 @@ type RelNow   = 'now' | { nowMinutes: number };      // now, now+3h (180), now-3
 
 ## Text syntax
 
-its own small language, close to Todoist's in look (`&`, `|`, `!`, `#tag`) but not in its words (another app's words get a hint, [FILT-30]), parsed with Peggy. The grammar and its examples are generated into `docs/generated/filter-grammar.md`.
+The filter text syntax is a small language of its own, close to Todoist's in look (`&`, `|`, `!`, `#tag`) but not in its words (another app's words get a hint, [FILT-30]), parsed with Peggy. The grammar and its examples are generated into `docs/generated/filter-grammar.md`.
 
 ```text
 do <= today & open
