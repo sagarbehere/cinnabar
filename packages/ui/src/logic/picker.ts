@@ -37,7 +37,7 @@ interface ItemLook {
 /** An item that picks `pick`. */
 interface PickerChoice<V> extends ItemLook {
   pick: V;
-  /** Shown checked (for multi-pick lists such as tags). */
+  /** Shown checked: the values a multi-pick list holds (tags), or a single-pick list's current one ([CMD-13]: highlighted as it opens). */
   checked?: boolean;
 }
 /** Shown but can't be picked (e.g. why the typed text can't be a tag, [CMD-34]). */
@@ -90,4 +90,14 @@ export function pickerGroups<V>(list: readonly PickerItem<V>[]): { name: string;
     else out.push({ name, items: [item] });
   }
   return out;
+}
+
+/**
+ * [CMD-13] The item a list highlights: as a single-pick list opens (nothing typed), its ticked item, so Enter keeps the
+ * current value; else none here, and the combobox highlights the top match. Its key (`itemKey`).
+ */
+export function openingItem<V>(shown: readonly PickerItem<V>[], query: string, multi: boolean): string | undefined {
+  if (multi || query !== '') return undefined;
+  const ticked = shown.find((i) => 'pick' in i && i.checked === true);
+  return ticked ? itemKey(ticked) : undefined;
 }

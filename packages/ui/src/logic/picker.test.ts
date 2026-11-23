@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemKey, pickerGroups, pickerList, type PickerItem } from './picker';
+import { itemKey, openingItem, pickerGroups, pickerList, type PickerItem } from './picker';
 
 const items: PickerItem<string>[] = [
   { pick: 'a', label: 'Anytime', group: 'Views' },
@@ -50,5 +50,21 @@ describe('a picker item’s pick (R-161)', () => {
     expect(itemKey(date)).not.toBe(itemKey({ pick: { kind: 'date', date: '2026-09-29' }, label: 'Tomorrow' })); // two picks, two keys
     expect(itemKey(note)).not.toBe(itemKey(date));
     expect(pickerList([date, note], '', { limit: 50 })).toEqual([date, note]);
+  });
+});
+
+describe('[CMD-13] the item a list starts on', () => {
+  const options: PickerItem<string>[] = [
+    { pick: 'none', label: 'None' },
+    { pick: 'priority', label: 'Priority', checked: true },
+    { pick: 'stage', label: 'Stage' },
+  ];
+  it('[CMD-13] a single-pick list opens on its current value, so Enter keeps it', () => {
+    expect(openingItem(options, '', false)).toBe(itemKey(options[1]!));
+  });
+  it('[CMD-13] once something is typed, a multi-pick list, or none ticked: the top match (none named here)', () => {
+    expect(openingItem(options, 'st', false)).toBeUndefined();
+    expect(openingItem(options, '', true)).toBeUndefined();
+    expect(openingItem([options[0]!, options[2]!], '', false)).toBeUndefined();
   });
 });

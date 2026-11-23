@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="V">
 // The one combobox (R-26, docs/owners.md "Comboboxes"): a text box over a list, fully operable
-// by keyboard ([CMD-13]). Type to narrow, ↑/↓ to move, Enter to pick the highlighted item (the top one
-// when nothing is), Esc to leave. Its container (a dialog, a popover) decides where it shows.
+// by keyboard ([CMD-13]). Type to narrow, ↑/↓ to move, Enter to pick the highlighted item (the one it opened on
+// when nothing is: a single-pick list's current value, else the top), Esc to leave. Its container (a dialog, a popover) decides where it shows.
 import {
   ComboboxContent,
   ComboboxEmpty,
@@ -13,7 +13,7 @@ import {
 } from 'reka-ui';
 import { PICKER_KEYS } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
-import { itemKey, pickerGroups, pickerList, type PickerItem } from '../logic/picker';
+import { itemKey, openingItem, pickerGroups, pickerList, type PickerItem } from '../logic/picker';
 import { computed, nextTick, ref, watch } from 'vue';
 import Icon from './Icon.vue';
 
@@ -44,21 +44,35 @@ const shown = computed(() =>
 );
 const groups = computed(() => pickerGroups(shown.value));
 
-// Enter always picks the top match: re-highlight the first item whenever the list changes, and
-// again a frame later, since under load the items may register after the first attempt. B-135: not
-// when the highlight moved since (a ↓ pressed within that frame): Reka says each move (`highlight`),
-// ours included, so a second one after ours is the person's.
-const root = ref<{ highlightFirstItem?: () => void; highlightedElement?: HTMLElement }>();
-const highlightFirst = () => root.value?.highlightFirstItem?.();
+// [CMD-13] Enter picks the item the list starts on (a single-pick list's current value as it opens, else the top
+// match): highlight it whenever the list changes, and again a frame later, since under load the items may register
+// after the first attempt. B-135: not when the highlight moved since (a ↓ pressed within that frame): Reka says each
+// move (`highlight`), ours included, so a second one after ours is the person's.
+const root = ref<{
+  highlightFirstItem?: () => void;
+  highlightItem?: (value: string) => void;
+  highlightedElement?: HTMLElement;
+}>();
+const startKey = () => openingItem(shown.value, query.value, props.multi);
+/** The item Enter takes when nothing is highlighted: the one the list starts on. */
+const startRow = () => {
+  const key = startKey();
+  return (key === undefined ? undefined : shown.value.find((i) => itemKey(i) === key)) ?? shown.value[0];
+};
+const highlightStart = () => {
+  const key = startKey();
+  if (key === undefined) root.value?.highlightFirstItem?.();
+  else root.value?.highlightItem?.(key);
+};
 let highlights = 0;
 watch(
   shown,
   () =>
     nextTick(() => {
-      highlightFirst();
+      highlightStart();
       const before = highlights;
       requestAnimationFrame(() => {
-        if (highlights - before < 2) highlightFirst();
+        if (highlights - before < 2) highlightStart();
       });
     }),
   { immediate: true, flush: 'post' },
@@ -74,7 +88,7 @@ useFieldKeys(
     close: () => () => emit('escape'),
     pick: () => {
       if (props.loading) return () => void (enterHeld = true); // D87: the top match once the list is in, not a command before it
-      const top = shown.value[0];
+      const top = startRow();
       const highlighted = root.value?.highlightedElement; // may be an item the list no longer shows
       if (!top || !('pick' in top) || (highlighted?.isConnected && highlighted.hasAttribute('data-highlighted')))
         return undefined;
@@ -91,7 +105,7 @@ watch(
     if (loading || !enterHeld) return;
     enterHeld = false;
     await nextTick(); // `shown` from the items loaded
-    const top = shown.value[0];
+    const top = startRow();
     if (top && 'pick' in top) await choose(top.pick);
   },
 );

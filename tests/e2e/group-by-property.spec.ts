@@ -105,7 +105,7 @@ test.describe('a view grouped by a choice property', () => {
     await expect.poll(headings).toEqual(['No value', ...before.slice(0, -1).reverse()]);
   });
 
-  test('[UI-04] [VIEW-18] ADR 212’s amendment, point 11: the pill’s “by priority” opens Group this view by; Due date regroups at once, its toast names the view, and Undo puts it back; the palette reaches it too', async ({
+  test('[UI-04] [VIEW-18] [CMD-13] ADR 212’s amendment, point 11: the pill’s “by priority” opens Group this view by; Due date regroups at once, its toast names the view, and Undo puts it back; the palette reaches it too, opening on the current grouping', async ({
     app: page,
   }) => {
     await todayByPriority(page);
@@ -117,6 +117,12 @@ test.describe('a view grouped by a choice property', () => {
     await expect(toast(page)).toContainText('Today: grouped by due date');
     await expect(page.getByRole('button', { name: 'by due date' })).toBeVisible();
     await toast(page).getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByRole('button', { name: 'by priority' })).toBeVisible();
+    await palette(page, 'Group by');
+    await pickerOpen(page, 'Group this view by');
+    // [CMD-13] it opens on the current grouping, so Enter keeps it rather than ungrouping
+    await expect(options.filter({ hasText: 'Priority' })).toHaveAttribute('data-highlighted', '');
+    await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'by priority' })).toBeVisible();
     await palette(page, 'Group by');
     await pickerOpen(page, 'Group this view by');
