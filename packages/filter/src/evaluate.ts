@@ -12,7 +12,7 @@ import {
   type Filter,
   type Literal,
 } from './ast';
-import type { CompileContext } from './compile';
+import { comparesRank, foldsCase, type CompileContext, type FoldedOp } from './compile';
 import {
   findField,
   instantColumnOf,
@@ -83,14 +83,9 @@ function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext)
 
   if (field.type === 'date' || field.type === 'timestamp') return dateLeaf(c, field, row, ctx);
 
-  if (field.type === 'select' && ['lt', 'lte', 'gt', 'gte'].includes(c.op)) {
-    const rank = row[rankColumn(field.name)];
-    if (isEmptyValue(rank)) return false;
-    const r = optionRank(field, c.value as Literal);
-    const x = rank as number;
-    return c.op === 'gte' ? x <= r : c.op === 'gt' ? x < r : c.op === 'lte' ? x >= r : x > r;
-  }
+  if (comparesRank(field, c.op)) return rankLeaf(c, field, row);
 
+  if (foldsCase(field, c.op)) return foldedTextLeaf(c.op as FoldedOp, raw, c.value);
   const v = norm(raw);
   const target = norm(c.value);
   switch (c.op) {
@@ -115,6 +110,24 @@ function leaf(c: Condition, field: FieldInfo, row: TaskRow, ctx: CompileContext)
     default:
       throw new Error(`"${c.op}" is not valid for ${field.alias}`);
   }
+}
+
+/** [FILT-03] A select's options compared by their order, as `compile.ts`'s `rankSql`: highest first. */
+function rankLeaf(c: Condition, field: FieldInfo, row: TaskRow): boolean {
+  const rank = row[rankColumn(field.name)];
+  if (isEmptyValue(rank)) return false;
+  const r = optionRank(field, c.value as Literal);
+  const x = rank as number;
+  return c.op === 'gte' ? x <= r : c.op === 'gt' ? x < r : c.op === 'lte' ? x >= r : x > r;
+}
+
+/** [FILT-29] ADR 227: a text field's =, !=, in and not in, ignoring case A–Z only, as the compiler's `lower()`. */
+function foldedTextLeaf(op: FoldedOp, raw: unknown, value: unknown): boolean {
+  const fold = (x: unknown) => (typeof x === 'string' ? asciiLower(x) : x);
+  const v = isEmptyValue(raw) ? null : fold(raw);
+  const targets = (Array.isArray(value) ? value : [value]).map(fold);
+  const found = v !== null && targets.includes(v);
+  return op === 'eq' || op === 'in' ? found : !found;
 }
 
 /** [FILT-22] [FILT-23] A condition on now, as `compile.ts`'s `nowSql` reads it: the first form of the value that is set, against its test. */

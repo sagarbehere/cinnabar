@@ -2,7 +2,7 @@
   "eslint/complexity": {
     "packages/core/src/properties.ts": 1,
     "packages/filter/src/compile.ts": 7,
-    "packages/filter/src/evaluate.ts": 27,
+    "packages/filter/src/evaluate.ts": 23,
     "packages/filter/src/invert.ts": 2,
     "packages/filter/src/parse.ts": 17,
     "packages/storage/src/evolu/sql-parts.ts": 4,

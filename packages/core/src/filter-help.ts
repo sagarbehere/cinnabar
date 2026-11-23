@@ -118,7 +118,12 @@ export const FILTER_HELP: readonly HelpSection[] = [
   {
     heading: 'Titles',
     rows: [
-      { codes: ['title contains "invoice"'], meaning: 'Ignores case' },
+      { codes: ['title contains "invoice"'], meaning: 'Text anywhere in the title' },
+      {
+        codes: ['title = "buy milk"', 'Open', 'Priority >= P2'],
+        meaning:
+          'Case doesn’t matter: in words like `open` and field names, and in text (for A to Z only: “Über” and “über” differ)',
+      },
       { codes: ['invoice'], meaning: 'Plain words do the same, in the quick filter only', check: 'words' },
     ],
   },

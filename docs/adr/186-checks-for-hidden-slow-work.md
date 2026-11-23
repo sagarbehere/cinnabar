@@ -1,6 +1,6 @@
 # 186. Checks for hidden slow work: a reviewer item, per-action ceilings, 1,000 against 10,000, and a sweep at 10,000
 
-- Status: accepted (by owner, 2026-10-31, in conversation: the four checks, split by cost, and when the sweep runs; the numbers by owner's delegation, 2026-10-20, D92)
+- Status: accepted (by owner, 2026-10-31, in conversation: the four checks, split by cost, and when the sweep runs; the numbers by owner's delegation, 2026-10-20, D92); its wiring amended by ADR 226 (the ceilings a listener on the one measure)
 - Date: 2026-11-01
 
 ## Context

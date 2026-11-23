@@ -19,7 +19,7 @@ Two cost recorders already charge each job with what it waited on (R-524): ADR 1
 
 ## Where this lives
 
-`apps/app/src/job-measure.ts` (listeners, the User Timing listener), `apps/app/src/job-ceilings.ts` (the ceiling as a listener), `apps/app/src/runner.ts` (one hook), `apps/app/src/dev.ts`, `apps/app/src/store.ts`; the shell's `apps/app/src-tauri/src/lib.rs` (`inspectable`), `Cargo.toml`'s feature; `scripts/lib/testflight.ts` (`iosBuildArgs`).
+`apps/app/src/job-measure.ts` (listeners, the User Timing timeline), `apps/app/src/job-ceilings.ts` (the ceiling as a listener), `apps/app/src/runner.ts` (one hook), `apps/app/src/dev.ts`, `apps/app/src/store.ts`; the shell's `apps/app/src-tauri/src/lib.rs` (`inspectable`), `Cargo.toml`'s feature; `scripts/lib/testflight.ts` (`iosBuildArgs`).
 
 ## Sync impact
 

@@ -187,7 +187,7 @@
 | [183](183-a-refresh-reloads-only-the-rows-in-view.md) | A refresh reloads only the rows in view | accepted |
 | [184](184-text-size.md) | Text size: a setting per device, and larger text by default | accepted |
 | [185](185-sync-liveness.md) | Sync notices a dead connection: a sync check when shown, online and every 5 minutes; "synced" from the relay's last answer | decisions 1, 4 superseded by 189; decision 3 superseded by 194 |
-| [186](186-checks-for-hidden-slow-work.md) | Checks for hidden slow work: a reviewer item, per-action ceilings, 1,000 against 10,000, and a sweep at 10,000 | accepted |
+| [186](186-checks-for-hidden-slow-work.md) | Checks for hidden slow work: a reviewer item, per-action ceilings, 1,000 against 10,000, and a sweep at 10,000 | accepted; wiring amended by 226 |
 | [187](187-a-new-task-always-within-reach.md) | A new task always within reach, and seen once made: the floating + on touch, *New task* in the view's header with a mouse | accepted |
 | [188](188-collapse-all-and-a-view-menu-on-the-desktop.md) | Collapse all and expand all, kept per view; the desktop's view menu; the drop rules beside the filter | accepted |
 | [189](189-evolu-notices-a-dead-connection.md) | Evolu notices a dead connection; the app checks only when shown (supersedes 185's decisions 1 and 4) | accepted; decision 2 superseded by 194 |
@@ -228,6 +228,7 @@
 | [224](224-the-os-reminder-calls-run-outside-the-queue.md) | The calls to the OS's notification centre run outside the queue, so a slow answer never holds a tap | proposed |
 | [225](225-the-morning-summary-is-todays-list.md) | The morning summary is Today's list as it will stand that morning, with a switch on each device | accepted; built (decision 2 as built, D181) |
 | [226](226-diagnostics-user-timing-and-an-inspectable-testflight-web-view.md) | Diagnostics: each job's steps as User Timing, and the TestFlight build's web view inspectable from Safari | accepted; built |
+| [227](227-one-case-rule-in-filters.md) | One case rule in filters | accepted (not built) |
 
 ## Rules
 

@@ -10,6 +10,7 @@ import {
   type Condition,
   type Filter,
   type Literal,
+  type Op,
   type NamedRelDate,
 } from './ast';
 import { resolveRelDate, type TimeContext } from './dates';
@@ -123,13 +124,9 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
     return dateSql(c, field, ctx, bind);
   }
 
-  if (field.type === 'select' && ['lt', 'lte', 'gt', 'gte'].includes(c.op)) {
-    // Options are listed highest first: "priority >= P2" means rank <= rank(P2) ([FILT-03]).
-    const rank = quoteIdent(rankColumn(field.name));
-    const r = bind(optionRank(field, c.value as Literal));
-    const op = { gte: '<=', gt: '<', lte: '>=', lt: '>' }[c.op as 'lt' | 'lte' | 'gt' | 'gte'];
-    return `(${rank} IS NOT NULL AND ${rank} ${op} ${r})`;
-  }
+  if (comparesRank(field, c.op)) return rankSql(c, field, bind);
+
+  if (foldsCase(field, c.op)) return foldedTextSql({ ...c, op: c.op as FoldedOp }, col, bind);
 
   switch (c.op) {
     case 'eq':
@@ -153,6 +150,38 @@ function leaf(c: Condition, field: FieldInfo, ctx: CompileContext, bind: Bind): 
     default:
       throw new Error(`"${c.op}" is not valid for ${field.alias}`);
   }
+}
+
+/** [FILT-03] Whether a condition compares a select's options by their order (`<`, `<=`, `>`, `>=`). */
+export const comparesRank = (field: Pick<FieldInfo, 'type'>, op: Op): boolean =>
+  field.type === 'select' && ['lt', 'lte', 'gt', 'gte'].includes(op);
+
+/** [FILT-03] Options are listed highest first: "priority >= P2" means rank <= rank(P2). */
+function rankSql(c: Condition, field: FieldInfo, bind: Bind): string {
+  const rank = quoteIdent(rankColumn(field.name));
+  const r = bind(optionRank(field, c.value as Literal));
+  const op = { gte: '<=', gt: '<', lte: '>=', lt: '>' }[c.op as 'lt' | 'lte' | 'gt' | 'gte'];
+  return `(${rank} IS NOT NULL AND ${rank} ${op} ${r})`;
+}
+
+/** [FILT-29] ADR 227: the text comparisons that ignore case, A–Z only (SQLite's `lower()`; Unicode later, decision 4). */
+export type FoldedOp = 'eq' | 'neq' | 'in' | 'nin';
+const FOLDED_SQL: Record<FoldedOp, (folded: string, list: string, col: string) => string> = {
+  eq: (f, l) => `(${f} = ${l})`,
+  neq: (f, l) => `(${f} IS NOT ${l})`,
+  in: (f, l) => (l ? `(${f} IN (${l}))` : '0'),
+  nin: (f, l, col) => (l ? `(${col} IS NULL OR ${f} NOT IN (${l}))` : '1'),
+};
+
+/** [FILT-29] Whether a condition compares text ignoring case: a text field's `=`, `!=`, `in` or `not in`. */
+export const foldsCase = (field: Pick<FieldInfo, 'type'>, op: Op): boolean =>
+  isTextType(field.type) && Object.hasOwn(FOLDED_SQL, op);
+
+/** [FILT-29] A text field's `=`, `!=`, `in` or `not in`, case folded on both sides. */
+function foldedTextSql(c: Condition & { op: FoldedOp }, col: string, bind: Bind): string {
+  const values = Array.isArray(c.value) ? (c.value as Literal[]) : [c.value as Literal];
+  const list = values.map((v) => `lower(${bind(v)})`).join(', ');
+  return FOLDED_SQL[c.op](`lower(${col})`, list, col);
 }
 
 /** A condition on a list (tags, a multi-select): whether it holds a value, any, all or none of a list. */

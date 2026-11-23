@@ -286,6 +286,28 @@ describe('readBoxItems', () => {
 describe('calendar words (ADR 221)', () => {
   const rel = (text: string) => (parse(`do = ${text}`) as { value: unknown }).value;
   const span = (text: string) => (parse(`do in ${text}`) as { value: unknown }).value;
+  it('[FILT-29] the language’s own words and field names read in any case, and are written back lowercase', () => {
+    for (const [typed, lower] of [
+      ['OPEN & Do <= TODAY', 'open & do <= today'],
+      ['Has Due | No Parent', 'has due | no parent'],
+      ['Priority >= P2 & Estimate < 60m', 'priority >= P2 & estimate < 60m'],
+      ['do IN This Week | due WITHIN Next 3D', 'do in this week | due within next 3d'],
+      [
+        'due <= Start Of Month | do = Today+2W | do = FRI | do = Next Mon',
+        'due <= start of month | do = today+2w | do = fri | do = next mon',
+      ],
+      ['due < NOW+3H | completed IN Last Year', 'due < now+3h | completed in last year'],
+      [
+        'title CONTAINS "x" & stage NOT IN [done] & tags HAS_ANY [work]',
+        'title contains "x" & stage not in [done] & tags has_any [work]',
+      ],
+      ['Done | UNDER:"Todo app" | Urgent', 'done | under:"Todo app" | urgent'],
+    ] as const) {
+      expect(parse(typed), typed).toEqual(parse(lower));
+      expect(formatFilter(parse(typed), schema), typed).toBe(formatFilter(parse(lower), schema));
+    }
+  });
+
   it('[FILT-26] periods, edges, day names and units read as their stored forms, and are written back with spaces', () => {
     expect([
       span('last week'),

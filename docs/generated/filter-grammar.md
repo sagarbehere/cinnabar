@@ -97,11 +97,11 @@ Follows
 Condition
   = "#" tag:TagName { return { type: 'tag', tag, loc: location() }; }
   / "#" [ \t]+ w:$TagChar* { error(`A tag is written without a space after #${w ? `: #${w}` : ''}. A # and a space start a comment.`); }
-  / "under_or_self:" ref:TaskRef { return { type: 'under', ref, includeSelf: true, loc: location() }; }
-  / "under:" ref:TaskRef { return { type: 'under', ref, includeSelf: false, loc: location() }; }
-  / "sql:" sql:String { return { type: 'sql', sql, loc: location() }; }
-  / "no" __ field:FieldName { return { type: 'empty', field, negate: false, loc: location() }; }
-  / "has" __ field:FieldName { return { type: 'empty', field, negate: true, loc: location() }; }
+  / "under_or_self:"i ref:TaskRef { return { type: 'under', ref, includeSelf: true, loc: location() }; }
+  / "under:"i ref:TaskRef { return { type: 'under', ref, includeSelf: false, loc: location() }; }
+  / "sql:"i sql:String { return { type: 'sql', sql, loc: location() }; }
+  / "no"i __ field:FieldName { return { type: 'empty', field, negate: false, loc: location() }; }
+  / "has"i __ field:FieldName { return { type: 'empty', field, negate: true, loc: location() }; }
   / Comparison
   / value:StatusWord { return { type: 'status', value, loc: location() }; }
   / field:FieldName { return { type: 'flag', field, loc: location() }; } // [FILT-21] a bare yes/no field: parse.ts checks the type
@@ -110,13 +110,13 @@ Comparison
   = field:FieldName _ rest:OpAndValue { return { type: 'cond', field, ...rest, loc: location() }; }
 
 OpAndValue
-  = ("not" !WordChar) __ ("in" !WordChar) _ value:List { return { op: 'nin', value }; }
-  / ("in" !WordChar) _ value:List { return { op: 'in', value }; }
-  / (("in" !WordChar) / ("within" !WordChar)) _ value:Range { return { op: 'within', value }; }
-  / ("contains" !WordChar) _ value:Value { return { op: 'contains', value }; }
-  / ("has_any" !WordChar) _ value:List { return { op: 'has_any', value }; }
-  / ("has_all" !WordChar) _ value:List { return { op: 'has_all', value }; }
-  / ("has_none" !WordChar) _ value:List { return { op: 'has_none', value }; }
+  = ("not"i !WordChar) __ ("in"i !WordChar) _ value:List { return { op: 'nin', value }; }
+  / ("in"i !WordChar) _ value:List { return { op: 'in', value }; }
+  / (("in"i !WordChar) / ("within"i !WordChar)) _ value:Range { return { op: 'within', value }; }
+  / ("contains"i !WordChar) _ value:Value { return { op: 'contains', value }; }
+  / ("has_any"i !WordChar) _ value:List { return { op: 'has_any', value }; }
+  / ("has_all"i !WordChar) _ value:List { return { op: 'has_all', value }; }
+  / ("has_none"i !WordChar) _ value:List { return { op: 'has_none', value }; }
   / op:CmpOp _ value:(Range / Value) { return { op, value }; } // [FILT-27] a span compared as its days
 
 CmpOp
@@ -132,7 +132,7 @@ List
 
 Value
   = s:String { return { kind: 'string', v: s }; }
-  / "id:" s:String { return { kind: 'id', v: s }; }
+  / "id:"i s:String { return { kind: 'id', v: s }; }
   / d:$([0-9][0-9][0-9][0-9] "-" [0-9][0-9] "-" [0-9][0-9]) !WordChar { return { kind: 'date', v: d }; }
   / t:$([0-9][0-9] ":" [0-9][0-9]) !WordChar { return { kind: 'time', v: t }; }
   / d:Duration { return { kind: 'duration', text: d }; }
@@ -151,25 +151,29 @@ Duration
 
 // [FILT-22] now, or now moved by whole hours or minutes: now+3h is 180 minutes, now-30m is -30 (0 - n: never -0).
 RelNow
-  = "now" sign:[+-] n:Int u:[hm] !WordChar { const m = u === 'h' ? n * 60 : n; return { nowMinutes: sign === '-' ? 0 - m : m }; }
-  / "now" !WordChar { return 'now'; }
+  = "now"i sign:[+-] n:Int u:[hmHM] !WordChar { const m = u.toLowerCase() === 'h' ? n * 60 : n; return { nowMinutes: sign === '-' ? 0 - m : m }; }
+  / "now"i !WordChar { return 'now'; }
 
 // [FILT-26] ADR 221: days as before (offsetDays, D178); weeks, months and years as { offset, unit }.
 RelDate
-  = "today" sign:[+-] n:Int "d" End { return { offsetDays: sign === '-' ? -n : n }; }
-  / "today" sign:[+-] n:Int unit:[wmy] End { return { offset: sign === '-' ? -n : n, unit }; }
-  / name:((@"today" End) / (@"tomorrow" End) / (@"yesterday" End)) { return name; }
-  / edge:("start" / "end") Of period:Period { return `${edge}_of_${period}`; }
-  / which:(("next" End) { return 'next_week'; } / ("last" End) { return 'last'; }) __ day:DayName { return { weekday: day, which }; }
+  = "today"i sign:[+-] n:Int "d"i End { return { offsetDays: sign === '-' ? -n : n }; }
+  / "today"i sign:[+-] n:Int unit:Unit End { return { offset: sign === '-' ? -n : n, unit }; }
+  / name:((@"today"i End) / (@"tomorrow"i End) / (@"yesterday"i End)) { return name.toLowerCase(); }
+  / edge:("start"i / "end"i) Of period:Period { return `${edge.toLowerCase()}_of_${period}`; }
+  / which:(("next"i End) { return 'next_week'; } / ("last"i End) { return 'last'; }) __ day:DayName { return { weekday: day, which }; }
   / day:DayName { return { weekday: day, which: 'coming' }; }
+
+// [FILT-29] ADR 227: a unit in any case, read lowercase.
+Unit
+  = u:[wmyWMY] { return u.toLowerCase(); }
 
 // "start of week", and the underscore forms written before (ADR 221 P2: still read, written with spaces).
 Of
-  = __ "of" __
-  / "_of_"
+  = __ "of"i __
+  / "_of_"i
 
 Period
-  = p:$("week" / "month" / "year") End { return p; }
+  = p:$("week"i / "month"i / "year"i) End { return p.toLowerCase(); }
 
 // [FILT-26] A day's name, short or whole, in any case: 1 = Monday … 7 = Sunday.
 DayName
@@ -186,24 +190,24 @@ RangeEnd
 
 Range
   = from:RangeEnd ".." to:RangeEnd !WordChar { return { kind: 'range', rel: { from, to } }; }
-  / which:$("this" / "next" / "last") (__ / "_") period:Period { return { kind: 'range', rel: `${which}_${period}` }; }
-  / ("next" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { nextDays: n } }; }
-  / ("past" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { pastDays: n } }; }
-  / ("next" !WordChar) __ n:Int unit:[wmy] !WordChar { return { kind: 'range', rel: { next: n, unit } }; } // [FILT-26]
-  / ("past" !WordChar) __ n:Int unit:[wmy] !WordChar { return { kind: 'range', rel: { past: n, unit } }; }
-  / ("next" !WordChar) __ n:Int "h" !WordChar { return { kind: 'range', rel: { nextHours: n } }; } // [FILT-22]
-  / ("past" !WordChar) __ n:Int "h" !WordChar { return { kind: 'range', rel: { pastHours: n } }; }
+  / which:$("this"i / "next"i / "last"i) (__ / "_") period:Period { return { kind: 'range', rel: `${which.toLowerCase()}_${period}` }; }
+  / ("next"i !WordChar) __ n:Int "d"i !WordChar { return { kind: 'range', rel: { nextDays: n } }; }
+  / ("past"i !WordChar) __ n:Int "d"i !WordChar { return { kind: 'range', rel: { pastDays: n } }; }
+  / ("next"i !WordChar) __ n:Int unit:Unit !WordChar { return { kind: 'range', rel: { next: n, unit } }; } // [FILT-26]
+  / ("past"i !WordChar) __ n:Int unit:Unit !WordChar { return { kind: 'range', rel: { past: n, unit } }; }
+  / ("next"i !WordChar) __ n:Int "h"i !WordChar { return { kind: 'range', rel: { nextHours: n } }; } // [FILT-22]
+  / ("past"i !WordChar) __ n:Int "h"i !WordChar { return { kind: 'range', rel: { pastHours: n } }; }
 
 StatusWord
-  = v:$("open" / "done") !WordChar { return v; }
+  = v:$("open"i / "done"i) !WordChar { return v.toLowerCase(); }
 
 TaskRef
-  = "id:" s:String { return { id: s }; }
+  = "id:"i s:String { return { id: s }; }
   / s:String { return { title: s }; }
   / "'" s:$[^'\n]* "'" { error(`Text goes in double quotes: "${s}".`); } // [FILT-28] review F8 of 50b30a5
 
 FieldName "field name"
-  = name:$([a-z_] [a-z0-9_]*) !WordChar { return name; }
+  = name:$([a-zA-Z_] [a-zA-Z0-9_]*) !WordChar { return name.toLowerCase(); } // [FILT-29] ADR 227: any case; keys are lowercase ([DATA-26])
 
 TagName "tag"
   = $TagChar+

@@ -128,6 +128,25 @@ beforeAll(() => {
 });
 
 describe('SQL compilation', () => {
+  it('[FILT-29] text =, !=, in and not in ignore case, A to Z only, as the evaluator does; ß and other letters keep their case', () => {
+    const title = (op: Filter) => [
+      query(op),
+      ROWS.filter((r) => evaluateFilter(op, r, ctx))
+        .map((r) => r.id)
+        .sort(),
+    ];
+    for (const [f, ids] of [
+      [{ field: 'title', op: 'eq', value: 'todo APP' }, ['t1']],
+      [{ field: 'title', op: 'in', value: ['TODO app', 'evolu SPIKE'] }, ['t1', 't5']],
+      [{ field: 'title', op: 'eq', value: 'STRASSE' }, []], // folding isn't Unicode's (ADR 227 decision 4)
+      [{ field: 'title', op: 'eq', value: 'straße' }, ['t8']],
+    ] as [Filter, string[]][])
+      expect(title(f), JSON.stringify(f)).toEqual([ids, ids]);
+    const notTodo = title({ field: 'title', op: 'neq', value: 'TODO APP' });
+    expect([notTodo[0]?.includes('t1'), notTodo[1]?.includes('t1')]).toEqual([false, false]);
+    expect(title({ field: 'title', op: 'nin', value: ['todo app'] })[0]).not.toContain('t1');
+  });
+
   it('[FILT-08] binds user values as parameters, never splicing them into SQL', () => {
     const evil = "x'); DROP TABLE tasks_v; --";
     const { sql, params } = compileFilter({ field: 'title', op: 'eq', value: evil }, ctx);
