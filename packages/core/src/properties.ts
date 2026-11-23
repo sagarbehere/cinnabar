@@ -54,6 +54,10 @@ export const keyTakeoverText = (newKey: string, views: readonly string[]): strin
 // ---------------------------------------------------------------------------
 // Who uses an option (values read by `storedValues`, `stored-values.ts`)
 
+/** [PROP-26] Why an option tasks hold can't be removed: "“P1” is set on 3 tasks; change those first." The refusal, and the disabled ×'s reason. */
+export const optionInUseText = (label: string, users: number): string =>
+  `“${label}” is set on ${plural(users, 'task', 'tasks')}; change those first.`;
+
 export async function optionUsers(ctx: CoreContext, p: PropertyDef, optionId: string): Promise<number> {
   return (await storedValues(ctx, p)).filter(({ value }) =>
     Array.isArray(value) ? value.includes(optionId) : value === optionId,

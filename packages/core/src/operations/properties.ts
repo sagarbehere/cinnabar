@@ -17,9 +17,8 @@ import { storedGroupField } from '../grouping';
 import { sortingOf } from '../sorting';
 import { CoreError, type CoreContext } from '../context';
 import { deleted, notDeleted, revived } from '../lifecycle';
-import { plural } from '../plural';
 import { taskPropId } from '../ids';
-import { convertValue, isSafeTypeChange, optionUsers, viewsTakingKey } from '../properties';
+import { convertValue, isSafeTypeChange, optionInUseText, optionUsers, viewsTakingKey } from '../properties';
 import { storedValues } from '../stored-values';
 import { readAheadTx } from '../chunks';
 import { findPropertyByKey, propertyById, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
@@ -245,8 +244,7 @@ export async function updateProperty(
     const kept = new Set(options.map((o) => o.id));
     for (const removed of p.options.filter((o) => !kept.has(o.id))) {
       const users = await optionUsers(ctx, p, removed.id);
-      if (users > 0)
-        throw new CoreError(`“${removed.label}” is set on ${plural(users, 'task', 'tasks')}; change those first.`);
+      if (users > 0) throw new CoreError(optionInUseText(removed.label, users));
     }
     values.options = JSON.stringify(options);
   }

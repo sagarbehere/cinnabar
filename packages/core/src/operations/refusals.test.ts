@@ -7,7 +7,7 @@ import { isTestCode } from '../../../../scripts/lib/paths';
 
 // R-177: every refusal of an operation is a rule the spec states. The catalogue is derived from the operations
 // themselves, comments left out: each text a `new CoreError(…)` gives (a string, a template's longest fixed part, either
-// arm of a ternary), each text a write check of theirs returns (`…Problem`, `…Problems`, exported or not), and every
+// arm of a ternary, or the literals of a `…Text` function of core's it calls), each text a write check of theirs returns (`…Problem`, `…Problems`, exported or not), and every
 // sentence of the import's checks (`import-checks.ts`, a table rather than functions). A check
 // the operations ask of another module (`keyProblem`, `propertyTypeProblem`, `settingProblem`, `viewProblems`) is that
 // module's rule, held by stored-readers.test.ts and its own spec ID (D22). RULES names the spec ID of each text, or why
@@ -38,11 +38,12 @@ const isLabel = (t: string) => t.endsWith('“');
 /** The file whose every sentence is a refusal: an import's checks of each row ([EXP-09]), a table of arrows and templates. */
 const IMPORT_CHECKS = 'packages/core/src/operations/import-checks.ts';
 
-/** The bodies of the write checks a file declares: a function's to its closing brace, an arrow's to the `;` ending it. */
-function checkBodies(source: string): string[] {
+/** The bodies of the functions a file declares under `name`: a function's to its closing brace, an arrow's to the `;` ending it. */
+function bodies(source: string, name: string): string[] {
   const lines = source.split('\n');
+  const declares = new RegExp(`^(export )?(async )?(function|const) ${name}\\b`);
   return lines.flatMap((line, i) => {
-    if (!/^(export )?(async )?(function|const) \w+Problems?\b/.test(line)) return [];
+    if (!declares.test(line)) return [];
     let end = i;
     if (line.trimEnd().endsWith('{')) while (end < lines.length && !/^};?$/.test(lines[end] ?? '')) end++;
     else while (end < lines.length && !(lines[end] ?? '').trimEnd().endsWith(';')) end++;
@@ -50,16 +51,26 @@ function checkBodies(source: string): string[] {
   });
 }
 
+/** The sources of core's modules outside the operations, where a refusal's sentence may be kept beside its state's owner. */
+const CORE = globSync('packages/core/src/*.ts', { cwd: REPO })
+  .filter((f) => !isTestCode(f))
+  .map(code);
+
 /** Every refusal text of the operations, by its fixed part. */
 function refusalTexts(): string[] {
   const texts = new Set<string>();
   for (const f of OPERATIONS) {
     const source = code(f);
     // a call the formatter broke over lines included: its arguments up to the `);` that ends the statement
-    for (const [, argument] of source.matchAll(/new CoreError\(([\s\S]*?)\);/g))
+    for (const [, argument] of source.matchAll(/new CoreError\(([\s\S]*?)\);/g)) {
       for (const t of literals(argument ?? '')) texts.add(t);
+      // a sentence a `…Text` function of core's makes (one the UI shows too, [PROP-26]): that function's literals
+      for (const [, made] of (argument ?? '').matchAll(/\b(\w+Text)\(/g))
+        for (const body of [source, ...CORE].flatMap((s) => bodies(s, made ?? '')))
+          for (const t of literals(body)) texts.add(t);
+    }
     if (f === IMPORT_CHECKS) for (const t of literals(source)) if (!isLabel(trimmed(t))) texts.add(t);
-    for (const body of checkBodies(source)) for (const t of literals(body)) texts.add(t);
+    for (const body of bodies(source, '\\w+Problems?')) for (const t of literals(body)) texts.add(t);
   }
   return [...texts].map(trimmed).filter(isText).sort();
 }
@@ -143,10 +154,10 @@ describe('every refusal of an operation is a spec rule (R-177)', () => {
     ).toEqual([]);
   });
 
-  it('reads every form a refusal is written in: a string, a template, a ternary’s arms, a check’s returned text', () => {
+  it('reads every form a refusal is written in: a string, a template, a ternary’s arms, a check’s returned text, a text function’s', () => {
     const texts = refusalTexts();
     expect(texts).toContain('That task doesn’t exist.'); // a string
-    expect(texts).toContain('change those first.'); // a template's longest fixed part
+    expect(texts).toContain('change those first.'); // a template's longest fixed part, in a `…Text` function of core's
     expect(texts).toContain('This view was made by a newer version, which can reset it.'); // a ternary's arms
     expect(texts).toContain('Only built-in views can be reset to their defaults.');
     expect(texts).toContain('Every option needs a label.'); // returned by a check the module keeps to itself

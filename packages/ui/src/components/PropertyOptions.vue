@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // [PROP-02] A select property's options in Settings → Properties, highest first: each one's order, colour, label, how
-// many tasks use it, and Remove (only while none does). Each change goes to the panel as an edit of the option list.
-import { plural } from '@cinnabar/core';
+// many tasks use it, and Remove (only while none does, [PROP-26]: else disabled, saying why). Each change goes to the
+// panel as an edit of the option list.
+import { optionInUseText, plural } from '@cinnabar/core';
 import { optionColor, type PropId } from '@cinnabar/filter';
 import { movedOption, recoloredOption, withoutOption, type OptionDraft } from '../logic/property-options';
 import type { EditableProperty } from '../logic/screens';
 import Icon from './Icon.vue';
 import OptionLabelField from './OptionLabelField.vue';
 
-defineProps<{
+const props = defineProps<{
   property: PropId;
   options: EditableProperty['options'];
   /** How many tasks use each option, by its id. */
@@ -20,6 +21,7 @@ const emit = defineEmits<{
   /** A label typed for an option, on the property and option it was typed for. */
   relabel: [propertyId: PropId, optionId: string, label: string];
 }>();
+const users = (option: string): number => props.counts?.[option] ?? 0;
 </script>
 
 <template>
@@ -59,12 +61,13 @@ const emit = defineEmits<{
         :place="i + 1"
         @relabel="(p, id, label) => emit('relabel', p, id, label)"
       />
-      <span class="count">{{ plural(counts?.[o.id] ?? 0, 'task', 'tasks') }}</span>
+      <span class="count">{{ plural(users(o.id), 'task', 'tasks') }}</span>
       <button
         type="button"
         class="remove bare-button press-box"
         :aria-label="`Remove ${o.label}`"
-        :disabled="(counts?.[o.id] ?? 0) > 0"
+        :title="users(o.id) > 0 ? optionInUseText(o.label, users(o.id)) : undefined"
+        :disabled="users(o.id) > 0"
         @click="emit('edit', (list) => withoutOption(list, i))"
       >
         <Icon name="close" :size="14" />

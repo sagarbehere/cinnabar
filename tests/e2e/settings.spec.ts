@@ -10,6 +10,7 @@ import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { row } from './support/rows';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { NOTIFY_WORDS } from '../../packages/core/src/reminders';
+import { optionInUseText } from '../../packages/core/src/properties';
 import { settings, toast, WORKING_DIALOG, workingDialog, propertySettings } from './support/landmarks';
 
 /** Settings → Properties, after deleting Estimate (whose key then stays in any view that used it). */
@@ -254,6 +255,37 @@ test.describe('settings', () => {
     await expect(list.getByRole('button', { name: /Energy level/ })).toHaveCount(0);
   });
 
+  test('[PROP-26] an option tasks hold can’t be removed, and its disabled × says why; one no task holds can', async ({
+    app: page,
+  }) => {
+    await page.keyboard.press(`${mod}+,`);
+    const { edit } = await propertySettings(page, /Priority/);
+    const p1 = edit.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Remove P1' }) });
+    const held = Number((await p1.locator('.count').textContent())?.match(/\d+/)?.[0]);
+    expect(held).toBeGreaterThan(0);
+    const remove = p1.getByRole('button', { name: 'Remove P1' });
+    await expect(remove).toBeDisabled();
+    await expect(remove).toHaveAttribute('title', optionInUseText('P1', held));
+    await expect(remove).toHaveAccessibleDescription(optionInUseText('P1', held));
+    await edit.getByRole('button', { name: /Add option/ }).click();
+    const added = edit.getByRole('button', { name: /^Remove Option \d+$/ });
+    await expect(added).toBeEnabled();
+    await expect(added).not.toHaveAttribute('title');
+  });
+
+  test('[PROP-08] a type change names the views whose raw SQL uses the key, the key shown as code', async ({
+    app: page,
+  }) => {
+    const editor = await newViewByText(page, 'Calm ones', 'sql:"energy is not null"');
+    await expect(editor).toBeHidden();
+    await page.keyboard.press(`${mod}+,`);
+    const { edit } = await propertySettings(page, /Energy/);
+    await edit.getByRole('combobox', { name: 'Type' }).selectOption('number');
+    const warning = edit.getByRole('alert');
+    await expect(warning).toContainText('This view uses energy in raw SQL and may need checking: Calm ones.');
+    await expect(warning.locator('code')).toHaveText('energy');
+  });
+
   test('[PROP-23] [CMD-07] "Set with P", by keyboard, moves P to that property and names P after it; off leaves P unbound (ADR 108)', async ({
     app: page,
   }) => {
@@ -307,7 +339,7 @@ test.describe('settings', () => {
     await expect(screen).not.toContainText('The app now uses this key');
   });
 
-  test('[PROP-24] renaming onto a key a view still uses names the view first; Rename anyway takes it (ADR 069)', async ({
+  test('[PROP-24] renaming onto a key a view still uses names the view first, the key as code; Rename anyway takes it (ADR 069)', async ({
     app: page,
   }) => {
     const editor = await newViewByText(page, 'Long ones', 'sql:"estimate > 30"');
@@ -319,7 +351,8 @@ test.describe('settings', () => {
     const key = edit.getByRole('textbox', { name: 'Key in filters' });
     await key.fill('estimate');
     await key.press('Enter');
-    await expect(edit).toContainText('1 view uses `estimate` and will start using this property: Long ones.');
+    await expect(edit).toContainText('1 view uses estimate and will start using this property: Long ones.');
+    await expect(edit.getByRole('alert').locator('code')).toHaveText('estimate'); // the key as code, not between backticks
     await edit.getByRole('button', { name: 'Cancel' }).click(); // Cancel: nothing renamed, the key field back as it was
     await expect(edit).not.toContainText('will start using this property');
     await expect(key).toHaveValue('energy');

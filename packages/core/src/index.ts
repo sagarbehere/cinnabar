@@ -285,7 +285,7 @@ export {
 export { MAC_REMOVAL_AGAIN, MAC_REMOVAL_INTRO, MAC_REMOVAL_STEPS } from './removing-help';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';
 export { groupBy } from './group-by';
-export { previewTypeChange, propertyUsage } from './properties';
+export { optionInUseText, previewTypeChange, propertyUsage } from './properties';
 export { NOTHING_LOADED, propertyForP } from './property-for-p';
 export {
   DURATION_EXAMPLE,
