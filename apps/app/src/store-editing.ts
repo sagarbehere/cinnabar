@@ -112,9 +112,6 @@ export function menuSection(o: AppOptions, b: Below & { edit: EntrySection }) {
       post: queue.post,
       closeScreen: screens.closeScreen,
       afterClose: screens.afterClose,
-      // [UI-87] a forward brings a screen back as it opens: the Trash reads its rows, Help shows the page it was left on
-      reopen: (screen) =>
-        screen === 'trash' ? screens.openTrash() : screen === 'help' ? screens.openHelp() : screens.showScreen(screen),
       leaveEditor: editor.leaveEditor,
       taskShown: () => panes.pane.value?.kind === 'detail',
     },

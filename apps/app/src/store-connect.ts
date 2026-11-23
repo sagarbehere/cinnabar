@@ -87,6 +87,14 @@ export function connectAbove(o: AppOptions, b: StoreSections): void {
     notify: reminders,
     updates: updates.device,
   });
+  // [UI-87] what a forward reopens: Settings as it opens, on the section it was left on; the Trash and Help as they open
+  b.menu.phone.connectReopen((screen, section) =>
+    screen === 'settings'
+      ? settings.open(section)
+      : screen === 'trash'
+        ? b.list.screens.openTrash()
+        : b.list.screens.openHelp(),
+  );
   // [UI-74] ↑ ↓ reach a Settings list; [UI-87] on the phone only on the list's own screen (review F3 of 8e79ece)
   b.cmd.connect({
     ui: uiFor(b),

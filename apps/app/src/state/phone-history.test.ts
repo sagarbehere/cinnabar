@@ -105,6 +105,49 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect([store.phoneTop.value, history.depth()]).toEqual(['detail', 2]);
   });
 
+  it('[UI-87] forward brings back the Trash with its rows read, Help on its page, Help’s pane, and a view’s list', async () => {
+    const { store, history, settle } = await backStore();
+    await store.run('task.new', { title: 'Plan trip' });
+    await store.run('task.delete');
+    await store.run('trash.open');
+    await settle();
+    history.back();
+    await settle();
+    expect(store.state.screen).toBe('list');
+    history.forward();
+    await settle();
+    expect([store.state.screen, store.state.trash.items.map((i) => i.title)]).toEqual(['trash', ['Plan trip']]);
+
+    await store.runKey('Escape');
+    await store.openHelp('keys');
+    await settle();
+    history.back();
+    await settle();
+    history.forward();
+    await settle();
+    expect([store.state.screen, store.state.helpPage]).toEqual(['help', 'keys']);
+
+    await store.runKey('Escape');
+    await store.run('help.filterSyntax');
+    await settle();
+    expect(store.state.helpPane).toBe('syntax');
+    history.back();
+    await settle();
+    expect(store.state.helpPane).toBeNull();
+    history.forward();
+    await settle();
+    expect(store.state.helpPane).toBe('syntax');
+
+    await store.runKey('Escape');
+    await settle();
+    history.back(); // the view's list, back to the views screen
+    await settle();
+    expect(store.phoneTop.value).toBe('views');
+    history.forward();
+    await settle();
+    expect(store.phoneTop.value).toBe('main');
+  });
+
   it('[UI-87] a forward after something else opened or changed, or into a menu or the view editor, is undone', async () => {
     const { store, history, settle } = await backStore();
     const shown = () => [store.state.screen, store.state.settings.phoneScreen, history.depth()];

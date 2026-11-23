@@ -7,7 +7,7 @@ import type { Runner } from '../runner';
 import type { LeaveTo } from '../screen-keys';
 import type { AppState } from './app-state';
 import { innermost, OVERLAYS, SCREEN_OVERLAY } from './overlays';
-import { settingsScreensUnder, settingsScreenUnder } from '@cinnabar/ui/logic';
+import { settingsScreensUnder, settingsScreenUnder, type SettingsSection } from '@cinnabar/ui/logic';
 
 /** The browser's history as the store sees it (`history.ts`): the store reads no `window`. */
 export interface HistoryHost {
@@ -59,8 +59,6 @@ export interface BackDeps {
   closeScreen: () => void;
   /** Where closing the open screen goes, once it has gone (`screens.ts`). */
   afterClose: () => () => void;
-  /** [UI-87] A screen a forward brings back, opened as it opens (`screens.ts`: the Trash reads its rows). */
-  reopen: (screen: 'settings' | 'trash' | 'help') => Promise<void> | void;
   /** [UI-67] Leaves the view editor, asking first when it has changes. */
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
   showViews: () => void;
@@ -109,10 +107,10 @@ function followHistory(d: {
       // the browser went forward: one step at most is taken, the rest undone once it has run
       owed++;
       return d.post(async () => {
-        owed--;
         try {
           await d.forward();
         } finally {
+          owed--; // only now: what it reopens may pass through other states first (Settings opening on a section)
           syncHistory();
         }
       }, 'Forward');
@@ -136,11 +134,17 @@ function followHistory(d: {
 }
 
 /**
+ * [UI-87] A screen a forward brings back, opened as it opens: Settings on a section, which reads what it shows (the
+ * notifications' permission, the tags), the Trash reading its rows, Help on its page. Built after Back: connected (ADR 159).
+ */
+export type Reopen = (screen: 'settings' | 'trash' | 'help', section?: SettingsSection) => Promise<void> | void;
+
+/**
  * [UI-87] What a forward (iOS's swipe from the right edge, the browser's forward) brings back: what the person's Backs
  * closed, newest last, each with what was open just after it (`openKey`), so a forward finding anything else open (opened,
  * closed or changed since) undoes itself and forgets the rest, as a browser's forward entries go (the owner, 2026-11-23).
  */
-function forwardMemory(state: AppState, reopen: BackDeps['reopen']) {
+function forwardMemory(state: AppState, reopen: () => Reopen) {
   const ahead: { left: string; restore: (() => Promise<void> | void) | null }[] = [];
   /** What is open, as Back and forward see it. */
   const openKey = () =>
@@ -148,7 +152,9 @@ function forwardMemory(state: AppState, reopen: BackDeps['reopen']) {
       state.phoneBase,
       state.viewId,
       state.screen,
+      state.settings.section,
       state.settings.phoneScreen,
+      state.helpPage,
       state.selection,
       state.menu,
       OVERLAYS.filter((o) => o.isOpen(state)).map((o) => o.name),
@@ -166,11 +172,12 @@ function forwardMemory(state: AppState, reopen: BackDeps['reopen']) {
     const shown = settings.phoneScreen;
     const screen = state.screen;
     if (open === SCREEN_OVERLAY) {
-      if (screen === 'settings' && settingsScreenUnder(shown)) return () => void (settings.phoneScreen = shown);
-      if (screen !== 'settings' && screen !== 'trash' && screen !== 'help') return null; // the view editor
+      if (screen === 'trash' || screen === 'help') return () => reopen()(screen);
+      if (screen !== 'settings') return null; // the view editor
+      const { section } = settings; // the one it was on, closed from its sections too: a forward goes on into it
       return async () => {
-        await reopen(screen);
-        settings.phoneScreen = shown; // the screen of Settings it was left on: its sections, when it closed
+        await reopen()('settings', section);
+        settings.phoneScreen = shown; // its sections, a section, or an item's panel over the section opened afresh
       };
     }
     if (open?.name === 'detail pane') return () => void (state.detailOpen = true); // the task is still the one selected: `openKey`
@@ -204,7 +211,11 @@ function forwardMemory(state: AppState, reopen: BackDeps['reopen']) {
 
 export function createBack(d: BackDeps) {
   const { state } = d;
-  const memory = forwardMemory(state, d.reopen);
+  let reopen: Reopen | undefined;
+  const memory = forwardMemory(state, () => {
+    if (!reopen) throw new Error('A forward ran before the store was built.');
+    return reopen;
+  });
 
   /**
    * [UI-87] Back, at its turn: the "⋯" menu, else the innermost thing open in Esc's order ([CMD-28]), the view editor
@@ -249,5 +260,7 @@ export function createBack(d: BackDeps) {
     if (!open && menu === 'view') [state.menuView, state.menuGroup] = [null, null]; // [UI-83] [UI-114] the next is for what is pressed then
   }
 
-  return { goBack, menuShown };
+  /** ADR 159: Settings, the Trash and Help, once they are built: what a forward reopens them with. */
+  const connectReopen = (r: Reopen) => void (reopen = r);
+  return { goBack, menuShown, connectReopen };
 }
