@@ -33,6 +33,8 @@ export interface PerfResult {
   planned: number;
   /** [UI-108] ADR 225: the same with Today's filter in raw SQL (D181: the same one query). */
   planRemindersRawSql: number;
+  /** Its morning summaries: 7, so the raw-SQL Today was read and judged (review F5 of ea1e4c4). */
+  rawSqlSummaries: number;
 }
 
 async function time(runs: number, fn: () => Promise<unknown>): Promise<number> {
@@ -73,6 +75,9 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
     }),
   });
   const planRemindersRawSql = await time(runs, () => upcomingReminders(ctx, schema, { morning: true }));
+  const rawSqlSummaries = (await upcomingReminders(ctx, schema, { morning: true })).reminders.filter(
+    (r) => r.opens.kind === 'today',
+  ).length;
 
   // Typing a filter one character at a time; each prefix that parses re-queries.
   const typed = 'open & priority >= P2 & estimate < 60m & #work';
@@ -112,6 +117,7 @@ export async function measure({ tasks = 10_000, runs = 15 } = {}): Promise<PerfR
     planReminders: planRemindersMs,
     planned,
     planRemindersRawSql,
+    rawSqlSummaries,
   };
 }
 

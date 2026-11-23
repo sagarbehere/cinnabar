@@ -248,23 +248,26 @@ describe('[UI-105] [UI-108] the tasks that may remind, as stored', () => {
   const clock = fixedClock(DAY, ZONE); // now 09:00 here (R-472)
   const t0 = () => createTestCore({ clock });
 
-  it('[UI-105] open tasks with dates of their own; not done ones, ones in the Trash or in Someday (inherited too), nor a date a subtask inherits', async () => {
+  it('[UI-105] open tasks with times of their own (review F6 of ea1e4c4: an untimed date reminds only in the summary); not done ones, ones in the Trash or in Someday (inherited too), nor a date a subtask inherits', async () => {
     const t = t0();
     const s = await t.schema();
     const make = (input: Parameters<typeof t.task>[0]) => t.task(input);
-    const open = await make({ title: 'Open', due_date: DAY });
-    const done = await make({ title: 'Done', due_date: DAY });
-    const trashed = await make({ title: 'Trashed', due_date: DAY });
-    await make({ title: 'Someday', due_date: DAY, someday: true });
+    const open = await make({ title: 'Open', due_date: DAY, due_time: '18:00' });
+    const done = await make({ title: 'Done', due_date: DAY, due_time: '18:00' });
+    const trashed = await make({ title: 'Trashed', due_date: DAY, due_time: '18:00' });
+    await make({ title: 'Someday', due_date: DAY, due_time: '18:00', someday: true });
     const parked = await make({ title: 'Parked', someday: true });
-    await make({ title: 'Under someday', due_date: DAY, parentId: parked });
-    const parent = await make({ title: 'Parent', due_date: '2026-11-17' });
+    await make({ title: 'Under someday', due_date: DAY, due_time: '18:00', parentId: parked });
+    const parent = await make({ title: 'Parent', due_date: '2026-11-17', due_time: '18:00' });
     await make({ title: 'Inherits', parentId: parent });
-    await make({ title: 'Far', due_date: '2026-12-20' });
+    await make({ title: 'Far', due_date: '2026-12-20', due_time: '18:00' });
+    await make({ title: 'Untimed', due_date: DAY });
     await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [done] })));
     await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [trashed] })));
     expect((await reminderTasks(t.ctx, s)).map((r) => r.title).sort()).toEqual(['Open', 'Parent']);
-    expect((await reminderTasks(t.ctx, s)).find((r) => r.id === open)?.dates).toEqual({ due: { date: DAY, at: null } });
+    expect((await reminderTasks(t.ctx, s)).find((r) => r.id === open)?.dates).toEqual({
+      due: { date: DAY, at: at(DAY, '18:00') },
+    });
   });
 
   it('[UI-105] a floating do time becomes an instant in the device’s zone; a fixed time keeps its instant; one that doesn’t read is a date alone', async () => {

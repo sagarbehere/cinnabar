@@ -7,6 +7,7 @@ import { readLocal, writeLocal } from './local-value';
 import { MORNING_SUMMARY, morningSummaryOn, todayMornings } from './morning-summary';
 import { deleteView } from './operations/views';
 import { completeTasks } from './operations/tasks';
+import { queryTasks } from './query';
 import { clickOutcome, upcomingReminders } from './reminders';
 import { createTestCore, fixedClock, writtenElsewhere, type TestCore } from './testing';
 import { inTx } from './tx';
@@ -51,7 +52,7 @@ describe('[UI-105] each morning’s Today, read from the Today view’s own filt
     });
   });
 
-  it('[UI-105] a Today narrowed to a tag gives a summary of that tag; one in raw SQL reads the same, a query per day', async () => {
+  it('[UI-105] a Today narrowed to a tag gives a summary of that tag; one in raw SQL reads the same, in the same one query; raw SQL’s value counts as WHERE reads it, any number but 0', async () => {
     const t = await seeded();
     await t.task({ title: 'Report', do_date: NEXT, tags: ['work'] });
     await t.task({ title: 'Plants', do_date: DAY });
@@ -61,6 +62,11 @@ describe('[UI-105] each morning’s Today, read from the Today view’s own filt
       filter: JSON.stringify({ sql: "status = 'open' AND do_date <= :today" }),
     });
     expect(await titlesByDay(t, [DAY, NEXT])).toEqual({ [DAY]: ['Plants'], [NEXT]: ['Plants', 'Report'] });
+    await t.task({ title: 'Taxes' });
+    const counted = { sql: 'length(title) - 6' }; // review F1 of ea1e4c4: not a yes or no, as the list's WHERE reads it
+    await writtenElsewhere(t, 'view', builtinViewId(t.ctx, 'today'), { filter: JSON.stringify(counted) });
+    const listed = (await queryTasks(t.ctx, await t.schema(), { filter: counted })).map((x) => x.title);
+    expect([listed, await titlesByDay(t, [DAY])]).toEqual([['Taxes'], { [DAY]: ['Taxes'] }]);
   });
 
   it('[UI-105] a filter naming now reads the morning time of that day as now', async () => {

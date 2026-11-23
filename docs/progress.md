@@ -16,7 +16,7 @@ _Last updated: 2026-11-23, the hundred-and-seventeenth session (its end)._
 
 ## Next
 
-**Deployed:** web and TestFlight build 2090 at 90b9ebe; the Mac app at b8fd550; the relay on Evolu 8.27.2. Next numbers: D182, B-191, R-528, OQ-35, ADR 226. Everything pushed is deployed but the Mac app.
+**Deployed:** web and TestFlight build 2090 at 90b9ebe; the Mac app at b8fd550; the relay on Evolu 8.27.2. Next numbers: D182, B-192, R-528, OQ-35, ADR 226. Everything pushed is deployed but the Mac app.
 **Full runs:** 361d4b4's passed but for one e2e test that still expected the removed *Board · later* (fixed after, alone on both browsers, the pin-point rule). **A scoped review and `perf:sweep` are overdue** (about 20 product commits since b819ba1a): first next session.
 1. **Background wakes (ADR 208, amended twice):** from 2026-11-22's clear to 2026-11-23 08:45 the log held no wake line: no wake in a day (no refusal; one ask pending). Keep collecting; then sync at once on a wake, or push wakes (ADR 213), before the launch. **Remind the owner: the site's sidebar docs (686fba6) before it goes live.**
 1x. **Slow unlocks (ADR 223, amended):** build 2090 names everything a slow job waits on (database, this device's values, each iOS call, the time hidden) and each changed plan. The owner sends *Diagnostics* after the next slow unlock; then decide ADR 224 (proposed: the OS's calls out of the queue). B-189 (a test-store hang with a notifier after hiding: product or test?) first if the lines point at the queue.

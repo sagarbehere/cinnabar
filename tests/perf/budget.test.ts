@@ -46,7 +46,7 @@ describe('performance budget (10,000 tasks, depth 8)', () => {
   );
   // ADR 225 decision 2 (D181): a Today in raw SQL is read in the same one query, within the same budget.
   it.runIf(onAppleSilicon)('[UI-108] planning with Today’s filter in raw SQL takes under 200 ms too', () => {
-    expect(result.planRemindersRawSql).toBeLessThan(200);
+    expect([result.planRemindersRawSql < 200, result.rawSqlSummaries]).toEqual([true, 7]);
   });
 });
 

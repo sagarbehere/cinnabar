@@ -277,8 +277,8 @@ function ownDate(t: DecodedTask, kind: ReminderKind, timeZone: string): OwnDate 
 }
 
 /**
- * [UI-105] The tasks that may remind in the planner's days: open, live, not in Someday (inherited included), with a date of
- * their own near them. A cheap pass on `task` finds them (a day either side covers a fixed time's local day); `tasks_v`,
+ * [UI-105] The tasks that may remind at a time in the planner's days: open, live, not in Someday (inherited included), with a
+ * timed date of their own near them (an untimed one is only in the summary, `morning-summary.ts`). A cheap pass on `task` finds them (a day either side covers a fixed time's local day); `tasks_v`,
  * built for those alone, reads their own dates and Someday as every reader does.
  */
 export async function reminderTasks(ctx: CoreContext, schema: Schema): Promise<ReminderTask[]> {
@@ -286,7 +286,8 @@ export async function reminderTasks(ctx: CoreContext, schema: Schema): Promise<R
   const range = [addDays(today, -1), addDays(today, PLANNED_DAYS + 1)];
   const near = await ctx.storage.query<{ id: string }>({
     sql: `SELECT id FROM task WHERE ${taskIs('live')} AND ${statusIs('open')}
-      AND ((do_time IS NOT NULL AND do_date BETWEEN ? AND ?) OR due_date BETWEEN ? AND ? OR deadline BETWEEN ? AND ?)`,
+      AND ((do_time IS NOT NULL AND do_date BETWEEN ? AND ?) OR (due_time IS NOT NULL AND due_date BETWEEN ? AND ?)
+        OR (deadline_time IS NOT NULL AND deadline BETWEEN ? AND ?))`, // only a timed date reminds of its own (review F6 of ea1e4c4)
     params: [...range, ...range, ...range],
   });
   const zone = ctx.clock.timeZone;

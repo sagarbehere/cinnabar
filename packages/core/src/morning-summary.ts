@@ -74,8 +74,8 @@ const todayTask = (row: Row, timeZone: string): TodayTask => ({
 /**
  * [UI-108] ADR 225 decision 2 (as built, D181): in one query, the tasks `filter` matches on any of `times`, each with a
  * column per day saying whether it matches that day, as `viewCounts` counts several filters at once: SQL judges every day,
- * raw SQL included, and only a few columns of the matching tasks leave the database (155 ms at 10,000 tasks as rows judged in
- * JavaScript per day, 2026-11-23; see `tests/perf`).
+ * raw SQL included, and only a few columns of the matching tasks leave the database (105 ms for the whole plan at 10,000 tasks, against
+ * 455 ms judged in JavaScript per day, D181; `tests/perf`).
  */
 async function rowsByDay(
   ctx: CoreContext,
@@ -84,7 +84,7 @@ async function rowsByDay(
   times: readonly CompileContext[],
 ): Promise<Row[]> {
   const compiled = times.map((t) => compileFilter(filter, t));
-  const flags = compiled.map((c, i) => `(${c.sql}) AS d${i}`).join(', ');
+  const flags = compiled.map((c, i) => `((${c.sql}) IS TRUE) AS d${i}`).join(', '); // review F1 of ea1e4c4: raw SQL's value is any number, as WHERE reads it
   return ctx.storage.query({
     sql: `${withTasksView(ctx, schema)} SELECT * FROM (SELECT ${COLUMNS.map(quoteIdent).join(', ')}, ${flags} FROM tasks_v)
  WHERE ${compiled.map((_, i) => `d${i}`).join(' OR ')}`,

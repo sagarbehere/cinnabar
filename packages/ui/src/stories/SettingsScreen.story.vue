@@ -578,7 +578,7 @@ const tags: SettingsTag[] = [
       /></ThemePair>
     </Variant>
     <Variant title="notifications: the Mac app, on">
-      <ThemePair width="900px" height="420px">
+      <ThemePair width="900px" height="470px">
         <SettingsScreen
           section="notifications"
           :week-start="1"
@@ -593,7 +593,7 @@ const tags: SettingsTag[] = [
       </ThemePair>
     </Variant>
     <Variant title="notifications: refused by macOS, 12-hour">
-      <ThemePair width="900px" height="460px">
+      <ThemePair width="900px" height="510px">
         <SettingsScreen
           section="notifications"
           :week-start="1"
