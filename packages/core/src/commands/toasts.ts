@@ -1,8 +1,9 @@
 // The toast a command's events call for, worded here (ADR 061): one decision, by kind, whatever
 // order the events arrived in. Dates are filter's day text (`formatDayDate`, as of the words' clock, R-477); task
 // titles and option labels the caller shows.
-import { formatDayDate, isIsoDate, type Change } from '@cinnabar/filter';
+import { BUILTIN_FIELDS, formatDayDate, isIsoDate, ordinal, type Change } from '@cinnabar/filter';
 import type { RulePlan } from '../drop-rules';
+import type { ViewApplyResult } from '../into-view';
 import type { GroupDrop } from '../group-drop';
 import { importToastText } from '../export';
 import { plural } from '../plural';
@@ -13,7 +14,7 @@ import type { CommandToast, ToastWords } from './toast-words';
 export type { CommandToast, ToastWords } from './toast-words';
 import { quotedTitle } from '../title-text';
 
-/** A change that sets a value: "do → Sun 27 Sep", "priority → P1", "moved under “Todo app”". */
+/** A change that sets a value: "Do date → Sun 27 Sep", "Priority → P1", "moved under “Todo app”". */
 function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words: ToastWords): string {
   if (c.field === 'parent_id') {
     const title = words.titleOf(String(c.value));
@@ -29,7 +30,7 @@ function describeChange(c: Change, words: ToastWords): string {
   const field = words.nameOf(c.field); // ADR 229: by the name people see, a property's or a built-in field's
   if (c.field === 'inbox') return c.action === 'set' && c.value === true ? 'into the Inbox' : 'out of the Inbox';
   if (c.field === 'someday' && c.action === 'set' && c.value === false) return 'out of Someday'; // [DATA-64] ADR 216's amendment
-  if (c.action === 'clear') return c.field === 'parent_id' ? 'moved to top level' : `${field} cleared`;
+  if (c.action === 'clear') return c.field === 'parent_id' ? 'moved to the top level' : `${field} cleared`;
   const sign = c.action === 'add' ? '+' : '−';
   if (c.field === 'tags') return `${sign}#${c.value}`;
   if (c.action === 'set') return describeSet(c, field, words);
@@ -39,9 +40,23 @@ function describeChange(c: Change, words: ToastWords): string {
 /** ADR 229: a message starts with a capital, whatever its first change's words ("into the Inbox"). */
 export const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+/**
+ * ADR 229: one order for every list of changes, whoever made it (a drop's plan, a step's rows): the built-in fields in the
+ * catalogue's order, then the properties by key, the place last ("Priority → P2 · moved under “Todo app”").
+ */
+const rank = (field: string): number => {
+  if (field === 'parent_id') return Number.MAX_SAFE_INTEGER;
+  const builtin = BUILTIN_FIELDS.findIndex((f) => f.name === field);
+  return builtin >= 0 ? builtin : BUILTIN_FIELDS.length;
+};
+const inOrder = (changes: readonly Change[]): Change[] =>
+  [...changes].sort((a, b) => rank(a.field) - rank(b.field) || ordinal(a.field, b.field));
+
 /** [DROP-09] What a drop changed, e.g. "Do date → Sun 27 Sep · Deadline → Sun 4 Oct" (the toast and the drag callout). */
 export function dropChangesText(changes: readonly Change[], words: ToastWords): string {
-  return changes.map((c) => describeChange(c, words)).join(' · ');
+  return inOrder(changes)
+    .map((c) => describeChange(c, words))
+    .join(' · ');
 }
 
 /**
@@ -72,16 +87,23 @@ export function dropPreviewText(
   );
 }
 
+/** [DROP-09] What a drop on a view changed, by its plan: one task's changes, or how many moved; null when none did. */
+export function dropChangedText(
+  e: { viewName: string; results: readonly ViewApplyResult[] },
+  words: ToastWords,
+): string | null {
+  const changed = e.results.filter((r) => r.outcome === 'changed');
+  if (changed.length === 1) return sentence(dropChangesText(changed[0]!.changes, words));
+  return changed.length > 1 ? `${plural(changed.length, 'task', 'tasks')} moved to ${e.viewName}` : null;
+}
+
 /**
- * [DROP-09] One task changed: what changed; several: how many moved; none: why not (no Undo). ADR 229: what changed is the
- * step's label when it has one (`stepLabel`, the same words its undo shows).
+ * [DROP-09] Changed: the step's label (ADR 229: its words, `stepLabel`, the same its undo shows), else what changed; none:
+ * why not (no Undo).
  */
 function dropToast(e: Extract<CommandEvent, { type: 'drop' }>, words: ToastWords, label?: string): CommandToast {
-  const changed = e.results.filter((r) => r.outcome === 'changed');
-  if (changed.length && label !== undefined) return { message: label, undo: true };
-  if (changed.length === 1) return { message: sentence(dropChangesText(changed[0]!.changes, words)), undo: true };
-  if (changed.length > 1)
-    return { message: `${plural(changed.length, 'task', 'tasks')} moved to ${e.viewName}`, undo: true };
+  const changed = dropChangedText(e, words);
+  if (changed !== null) return { message: label ?? changed, undo: true };
   const failed = e.results.find((r) => r.outcome === 'failed');
   return { message: failed?.message ?? `Already in ${e.viewName}`, undo: false };
 }

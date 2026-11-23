@@ -8,7 +8,7 @@ import ThemePair from './ThemePair.vue';
   <Story title="Toast" group="feedback">
     <Variant title="drop with undo">
       <ThemePair width="560px" height="200px"
-        ><Toast message="do → Sun 27 Sep · deadline → Sun 4 Oct" :undo-version="1"
+        ><Toast message="Do date → Sun 27 Sep · Deadline → Sun 4 Oct" :undo-version="1"
       /></ThemePair>
     </Variant>
     <Variant title="message only">

@@ -38,7 +38,7 @@ describe('the toast for a command (ADR 061)', () => {
         words,
       ),
     ).toBe(
-      'Do date → Mon 28 Sep · Deadline → Sun 4 Oct · −#someday · moved under “Todo app” · Priority → P1 · Status → open',
+      'Status → open · Do date → Mon 28 Sep · Deadline → Sun 4 Oct · −#someday · Priority → P1 · moved under “Todo app”', // ADR 229: the catalogue's order, properties, the place last,
     );
     expect(
       dropChangesText([{ field: 'parent_id', action: 'set', value: 'gone' }], { ...words, titleOf: () => undefined }),

@@ -19,7 +19,7 @@ import { undoable } from './undoable';
 interface TaskChanges {
   changes: Change[];
   reordered: boolean;
-  /** A change these words don't name (a title, a time alone, a status): the step keeps its command's own words. */
+  /** A change these words don't name (a title, a time alone, a date property's time): the step keeps its command's own words. */
   unnamed: boolean;
 }
 
@@ -154,25 +154,21 @@ function stepChangesText(set: ChangeSet, ids: readonly string[], words: ToastWor
   const seen = new Map<string, Change>();
   for (const c of byTask.flatMap((t) => t.changes)) seen.set(JSON.stringify(c), c);
   const changes = [...seen.values()];
-  const ordered = [
-    ...changes.filter((c) => c.field !== 'parent_id'),
-    ...changes.filter((c) => c.field === 'parent_id'),
-  ];
-  const text = ordered.length ? dropChangesText(ordered, words) : 'moved';
+  const text = changes.length ? dropChangesText(changes, words) : 'moved'; // in the one order every list of changes has
   return sentence(byTask.length > 1 ? `${plural(byTask.length, 'task', 'tasks')}: ${text}` : text);
 }
 
 /**
- * ADR 229: a step's label from what it wrote on `ids`, in these words, else `fallback` (the command's own): worked out
- * once the step ran, as `undoable` takes it. The words' schema is read before the step, as names don't change in one.
+ * ADR 229: a step's label from what it wrote on `ids`, in these words, else `fallback` (the command's own, or its words
+ * worked out from what the step found): worked out once the step ran, as `undoable` takes it. The words' schema is read before the step, as names don't change in one.
  */
 export async function stepLabel(
   ctx: RunContext,
   ids: readonly string[],
-  fallback: string,
+  fallback: string | ((words: ToastWords) => string),
 ): Promise<(set: ChangeSet) => string> {
   const words = toastWordsFor(ctx.core.clock, await ctx.schema());
-  return (set) => stepChangesText(set, ids, words) ?? fallback;
+  return (set) => stepChangesText(set, ids, words) ?? (typeof fallback === 'string' ? fallback : fallback(words));
 }
 
 /** The value of `field` each of `ids` holds now, its own or passed down. */

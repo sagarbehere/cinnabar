@@ -76,6 +76,29 @@ describe('ADR 229 decision 3: the hint says beforehand what the toast will say',
     expect(hint().join(' ')).not.toContain('Priority');
     t.store.cancelDrag();
   });
+  it('[UI-19] [PROP-17] the hint asks the drop’s rule with the task as loaded: one inheriting P1, dropped at the top level into “No value”, is cleared (under its parent it keeps P1: group-drop.test)', async () => {
+    const t = await inboxWith(['Parent', 'Kid', 'Other']);
+    const priority = await priorityProperty(t);
+    const p1 = priority.options[0]!.id;
+    await t.store.run('property.update', { id: priority.id, edit: { inherited: true } });
+    const [parent, kid, other] = t.ids as [string, string, string];
+    await t.store.run('task.setProperty', { id: priority.id, value: p1 }, t.store.on([parent]));
+    await t.store.run('task.indent', undefined, t.store.on([kid])); // under Parent: inherits P1
+    await t.store.run('view.save', {
+      view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key } },
+    });
+    await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
+    await t.store.idle();
+    await t.store.rowsInView([parent, kid, other]);
+    t.store.select(kid, 'replace');
+    await t.store.idle();
+    t.store.startDrag(kid, 0, 0);
+    await t.store.idle();
+    const at = (id: string) => t.store.listRows.value.findIndex((r) => r.kind === 'task' && r.id === id);
+    t.store.dragOver(0, 0, { gap: at(other), hovered: at(other), indent: 20 }); // into “No value”, at the top level
+    expect(t.store.dragView.value!.hint.map((h) => h.text)).toContain('Priority cleared');
+    t.store.cancelDrag();
+  });
 });
 
 describe('dragging in a grouped view sorted by a field (ADR 212 point 13, B-176)', () => {

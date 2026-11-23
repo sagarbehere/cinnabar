@@ -32,6 +32,7 @@ import { undoable, undoableSeries } from './undoable';
 import { quotedTitle } from '../title-text';
 import { groupDropOf, intoGroup, writeGroupValue } from '../group-drop';
 import { sayingStep, stepLabel } from './step-words';
+import { dropChangedText } from './toasts';
 import { toastWordsFor } from './toast-words';
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
@@ -189,7 +190,10 @@ function addMoveTo(add: Add): void {
       let moved = { viewName: view.name, results: [] } as Awaited<ReturnType<typeof moveToView>>; // set inside the transaction
       await undoable(
         ctx,
-        await stepLabel(ctx, ctx.selection, `Move to ${view.name}`), // ADR 229: its toast's words, so its undo says the same
+        // ADR 229: its toast's words, so its undo says the same; what its plan changed when these words can't say it
+        await stepLabel(ctx, ctx.selection, (words) =>
+          'results' in moved ? (dropChangedText(moved, words) ?? `Move to ${view.name}`) : `Move to ${view.name}`,
+        ),
         async (tx) =>
           void (moved = await moveToView(tx, ctx.core, schema, {
             ids: ctx.selection,

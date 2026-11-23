@@ -17,7 +17,7 @@ import type { Schema } from '../query';
 import type { View } from '../views';
 import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent } from './registry';
-import { toastFor } from './toasts';
+import { dropPreviewText, toastFor } from './toasts';
 import { toastWordsFor } from './toast-words';
 
 // ADR 229: a change reads the same before, after, and whichever way it was made. Each step's words come from what it
@@ -105,6 +105,16 @@ describe('ADR 229: one wording for a change of a task value, from what the step 
     const { step, events } = await run('task.moveTo', { view: id }, { selection: [a] });
     expect(step).toBe('Due date → Sun 27 Sep');
     expect(toastFor(events, toastWordsFor({ today: () => FIXTURE_TODAY }, s))?.message).toBe(step);
+    const plan = events.find((e) => e.type === 'drop');
+    const changes = plan?.type === 'drop' ? plan.results[0]!.changes : [];
+    expect(
+      dropPreviewText(
+        { ok: true, alreadyMatches: false, changes },
+        'Soon',
+        1,
+        toastWordsFor({ today: () => FIXTURE_TODAY }, s),
+      ),
+    ).toBe(step); // its callout said the same
   });
 });
 

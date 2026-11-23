@@ -5,6 +5,7 @@ import {
   appendKey,
   blocksPositionKeys,
   compareOrder,
+  keyAmong,
   keyBetween,
   lastReadableKey,
   movingBlock,
@@ -108,6 +109,23 @@ async function withKeys(t: TestCore, keys: readonly [title: string, key: string]
   );
   return ids;
 }
+
+describe('a row already in its place keeps its key (ADR 229 decision 4)', () => {
+  it('[TREE-06] [DATA-66] a task, a view or a sidebar group asked to go where it is, either side of the gap, keeps its key; elsewhere, a new one', async () => {
+    const t = await testCore();
+    const rows = [
+      { id: 'a', order_key: 'a0' },
+      { id: 'b', order_key: 'a1' },
+      { id: 'c', order_key: 'a2' },
+    ];
+    for (const table of ['task', 'view', 'sidebar_group'] as const) {
+      const at = (position: { before: string } | { after: string }) =>
+        keyAmong(new Tx(t.ctx), table, rows, { id: 'b', position });
+      expect([await at({ after: 'a' }), await at({ before: 'c' })]).toEqual(['a1', 'a1']);
+      expect(await at({ after: 'c' })).not.toBe('a1');
+    }
+  });
+});
 
 describe('twins (Q26)', () => {
   it('[TREE-05] an insert between two siblings with the same key lands between them', async () => {
