@@ -1199,3 +1199,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** the one query with a column per day, raw SQL included (no query per day); each task's dates read once for all the days. 105 ms (raw SQL 90 ms) at 10,000 tasks.
 - **Why:** the budget is the owner's (OQ-28); SQL already judges Today for the list itself (`compileFilter`, §3's one way), so the summary and the list use the same compiler, and raw SQL needs no second path. Decision 2's substance stands: Today's own stored filter, one definition, raw SQL supported.
 
+## D182 — what a filter that doesn't read says about another app's words (ADR 227's neighbour, item 1y (e), 2026-11-23)
+
+- **Question:** the filter review (item 1y (e), every recommendation taken by the owner, 2026-11-22) asked for messages for other apps' words and a "did you mean"; which words, what each says, and how near a typo must be.
+- **Options:** rewrite each form silently into this language's (Todoist compatibility); refuse it with what to write instead; leave the parser's raw message.
+- **Picked:** refuse with what to write instead ([FILT-30]): `p1`–`p4`, `no date`, `@tag`, `overdue`, `not done`/`not open`, `and`/`or`, `in (…)`, a bare `today`/`tomorrow`; only when the filter doesn't read, never inside quotes; and, for an unknown field, the one name at most two edits away (insert, delete, change, swap), none on a tie.
+- **Why:** one way to write each thing keeps saved views and Help simple, and teaches the language at the moment it is needed; rewriting would make two spellings stored as one and hide the language. Two edits catch the review's typos (`priorty`, `todya`) without guessing wildly.
+

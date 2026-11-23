@@ -11,6 +11,7 @@ import { findField, isTextType, STATUS_VALUES, type FieldInfo, type SchemaContex
 import type { RawNode, RawValue } from './raw';
 import { DURATION_NEEDS, parseDuration } from './durations';
 import { findOption, normalizeTag } from './literals';
+import { foreignHint, nearestField } from './hints';
 import { validateFilter } from './validate';
 
 /** [FILT-20] A duration value's minutes: a duration's shape, or a bare number of minutes. */
@@ -31,10 +32,16 @@ class ResolveError extends Error {
   constructor(
     message: string,
     readonly loc?: PeggyLocation,
+    /** [FILT-30] A name the language doesn't know: another app's word may be why. */
+    readonly unknown = false,
   ) {
     super(message);
   }
 }
+
+/** [FILT-30] Another app's word in the text, outside quotes, said instead of `message`; else `message`. */
+const hinted = (text: string, ctx: SchemaContext, message: string): string =>
+  foreignHint(text.replace(/"(?:[^"\\]|\\.)*"/g, '""'), ctx) ?? message;
 
 export function parseFilter(text: string, ctx: SchemaContext): ParseResult {
   let raw: RawNode;
@@ -43,7 +50,7 @@ export function parseFilter(text: string, ctx: SchemaContext): ParseResult {
   } catch (e) {
     const err = e as { message: string; location?: PeggyLocation };
     const start = err.location?.start ?? { offset: 0, line: 1, column: 1 };
-    return { ok: false, error: { message: err.message, ...start } };
+    return { ok: false, error: { message: hinted(text, ctx, err.message), ...start } };
   }
   let filter: Filter;
   try {
@@ -51,7 +58,7 @@ export function parseFilter(text: string, ctx: SchemaContext): ParseResult {
   } catch (e) {
     if (!(e instanceof ResolveError)) throw e;
     const start = e.loc?.start ?? { offset: 0, line: 1, column: 1 };
-    return { ok: false, error: { message: e.message, ...start } };
+    return { ok: false, error: { message: e.unknown ? hinted(text, ctx, e.message) : e.message, ...start } };
   }
   const issues = validateFilter(filter, ctx);
   if (issues.length > 0) return { ok: false, error: { message: issues[0]!.message, offset: 0, line: 1, column: 1 } };
@@ -238,7 +245,10 @@ const asTyped = (raw: RawValue, field: FieldInfo): RawValue => {
 
 function fieldOrThrow(name: string, ctx: SchemaContext, loc: PeggyLocation): FieldInfo {
   const field = findField(ctx, name);
-  if (!field) throw new ResolveError(`Unknown field "${name}".`, loc);
+  if (!field) {
+    const near = nearestField(name, ctx); // [FILT-30]
+    throw new ResolveError(`Unknown field "${name}".${near ? ` Did you mean ${near}?` : ''}`, loc, true);
+  }
   return field;
 }
 
