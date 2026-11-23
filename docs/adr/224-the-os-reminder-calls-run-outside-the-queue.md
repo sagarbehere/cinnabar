@@ -1,33 +1,48 @@
-# 224. The calls to the OS's notification centre run outside the queue, so a slow answer never holds a tap
+# 224. A wake's slow database: find which hop waits, then fix it there
 
-- Status: proposed (the owner to accept, once ADR 223's complete measure has shown where the time goes)
+- Status: proposed (rewritten 2026-11-23, after build 2125's `shown` line: the OS's calls, this ADR's first hypothesis, were not it; the owner asked for the cause found, not routed around)
 - Date: 2026-11-23
-- Amends: ADR 200 decision 46's planner as R-440 placed it (the plan a job of its own); [UI-106], [UI-108]
+- Amends: ADR 223 (a third measure beside its second amendment's probe)
 
 ## Context
 
-Build 2080 on the owner's iPhone, 2026-11-23, unlocked with the app open: "Working…" for many seconds, the app unusable, and the diagnostic log's line `08:45 · Busy 15.1 s: Plan reminders as notifications are allowed now`. That job is the page shown again with notifications on (R-457's recheck, `reminders.ts`'s `shown`): it asks the OS for the permission, reads the tasks to plan, asks the OS what it holds, and cancels and schedules what differs. It runs in the one queue (ADR 053), so every tap waits behind it ([CMD-47]).
+On the owner's iPhone, unlocking after a few minutes with Cinnabar on screen often shows "Working…" for many seconds ([UI-92]); taps wait behind it. What the measures have shown:
 
-ADR 223's first measure didn't time its steps; its amendment (2026-11-23) times every call to the OS and every database query, so the next build's line says which part took the 15 seconds. The hypothesis: the OS's calls right after an unlock, while iOS is still waking the app, and perhaps scheduling up to 60 reminders. The minute's turn, which reads the database at the same moment, didn't show as slow.
+- Build 2090 (ADR 223's first amendment): the first job after an unlock, planning reminders, took 12.1 s: two reads of this device's values, about 5 s each, and 2.0 s for three other reads. No call to iOS was slow, so this ADR's first form (taking the OS's calls out of the queue) treated the wrong thing.
+- Build 2125 (the second amendment's probe), 21:52: "Shown again: the database answered after 4.0 s (run after 4.0 s; the page paused 0.0 s at most); Evolu meanwhile: transportReplaced", then "Busy 15.1 s: Plan reminders … (this device's values 15.0 s ×2)".
 
-The class is B-145's (no call to the OS awaited in the start or a refresh), one level up: a call to the OS awaited inside any queued job holds every tap behind it, however rare its slowness.
+Read by the second amendment's rule 3: the database worker ran the probe 4 s after the page sent it, the page itself not paused. The one Evolu event between, `transportReplaced` by its "Sleep" rule (Evolu's `Shared.js`, a liveness check at least 5 s late), says the worker's own timers were suspended: iOS resumed the page and the workers separately. The two reads of this device's values are plain primary-key reads of the local `_ui` table, through the same queue; 15 s for two, after the worker was awake, is not SQLite.
+
+A read of Evolu 8.27.2's code (2026-11-23) on what holds a query:
+- A query makes four MessagePort hops: the page to Evolu's coordinating worker (on iOS a plain Worker standing in for a SharedWorker, `@evolu/web`'s `Worker.js`), that worker to the database worker and back (`@evolu/common`'s `Shared.js`, one queue, one request at a time), the database worker running each synchronously (`Db.js`).
+- Sync's work is cheap and announced: making a sync message is one SQL call; applying one is bounded by the frame and yields between frames; every step logs an event (`transportOpen`, `requestCreateSyncMessages`, `requestApplySyncMessage`). None was logged in the probe's 4 s, so the queue wasn't held by sync then.
+- Nothing on a query's path waits a fixed time; the OPFS pool's retries run only when a database worker opens it (which logs `leaderAcquired`, not seen).
+- WebKit delivers a MessagePort's messages through its Network Process, an asynchronous round trip even between threads of one process (`WebMessagePortChannelProvider.cpp`'s `takeAllMessagesForPort`); a plain `Worker.postMessage` and the page's timers don't. The Network Process is suspended with the app while the phone is locked and resumed on its own; it also carries the WebSocket and OPFS.
+
+The most likely cause (moderate confidence): **after an unlock, each MessagePort hop waits on WebKit's Network Process**, so every query costs seconds until it has caught up, whatever the query. It fits the page not paused, trivial reads slow one after another (the cost is per hop, not per statement) and the randomness (how long iOS kept the process suspended). It fits less well the probe's quick way back (run at 4.0 s, answered at 4.0 s) while later reads stayed slow: the stall would have to come and go, or grow once the WebSocket reconnected.
 
 ## Decision (proposed)
 
-1. **The plan splits at the OS.** Inside the queue, as now, only what reads the app's state: the switch, the tasks to plan (`upcomingReminders`), and the plan's result for Settings (`full`). Outside it, in an order of its own (one chain, `oneWaiting`'s rule: one waiting at most), the OS's part: the permission, what it holds, the cancels and the schedules (`reminderChanges` decides them from the plan and what is held, as now).
-2. **What the OS says comes back into the queue** as a small job that only sets state (the permission and `full` for Settings), so Settings' words follow it as they do now.
-3. **The order stays safe:** a plan made later always wins (each OS exchange carries the plan it was made from; one that finds a newer plan made meanwhile stops), so a slow exchange never overwrites a newer one.
-4. Taps no longer wait on the OS; "Working…" shows only for the app's own work.
+1. **Measure which hop waits, in the next diagnostics build** (iOS only, in *Diagnostics*, off before the launch as ADR 208 decision 13 says), beside the second amendment's probe, as the page is shown again:
+   - an echo through a bare `MessageChannel` to a trivial worker and back, and an echo through that worker's own `postMessage`, each timed: the channel slow and `postMessage` quick is WebKit's port delivery, not Evolu;
+   - every database read a Busy job times carries the probe's stamp (the worker's clock as it ran it), so its line says, per read, how long until the worker ran it and how long back;
+   - Evolu's events during the whole Busy job, not only the probe's window.
+   Written to the `shown` and Busy lines ([UI-113]) only when a second or more.
+2. **Then the fix where the time is:**
+   - WebKit's port delivery: Evolu's one-tab path without MessageChannels (the page to the worker by `postMessage`, the database worker nested in it, or the two as one), asked of Evolu upstream with the measured lines; Cinnabar carries a patch only with the owner's yes.
+   - Evolu's queue after all: the work the events name, made smaller or reads given their turn, also Evolu's.
+   - Neither: what the per-read times show.
+3. **Not now:** holding this device's values in memory so the reminders' job reads none after an unlock (they change only through `localState.onChange`). It would shorten this one job, not the cause, which every other read after an unlock also meets; the owner asked for the cause. Revisit if the cause is WebKit's and upstream can't change it soon.
 
 ## Sync impact
 
-None: the plan writes nothing synced ([UI-108]).
+None: diagnostics only; nothing written, synced or read from other devices changes.
 
 ## Consequences
 
-- An unlock's recheck costs the queue a database read, not a round trip to iOS.
-- A second order (the OS's chain) beside the queue: its rule is decision 3's, tested with a slow fake notifier.
+- One diagnostics build, then the decision 2 branch its lines pick, written as an amendment here.
+- Taps still wait behind a slow job until then ([CMD-47]).
 
 ## Revisit if
 
-The measure shows the time is the database's or the plan's own, not the OS's: then this ADR is moot and the next step is there.
+The echoes are quick and the stamped reads run late with Evolu's sync events between them: the cause is Evolu's queue, and decision 2's second branch applies.

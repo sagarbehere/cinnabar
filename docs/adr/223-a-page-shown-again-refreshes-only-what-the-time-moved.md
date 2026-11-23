@@ -1,6 +1,6 @@
 # 223. A page shown again the same day refreshes only what the time moved; slow jobs measured on the iPhone
 
-- Status: accepted (by owner, 2026-11-22, in conversation: "Accept as written"); decision 2 amended by the owner, 2026-11-23, in conversation (the measure made complete: "Hopefully these diagnostics will be comprehensive enough to locate the issue", then "Okay"); its measure amended by ADR 226 (User Timing, one recorder); a probe of the database as the page is shown again, by the owner, 2026-11-23, in conversation (the second amendment: "Yes, build it", then "Go ahead with the diagnostics build")
+- Status: accepted (by owner, 2026-11-22, in conversation: "Accept as written"); decision 2 amended by the owner, 2026-11-23, in conversation (the measure made complete: "Hopefully these diagnostics will be comprehensive enough to locate the issue", then "Okay"); its measure amended by ADR 226 (User Timing, one recorder); a probe of the database as the page is shown again, by the owner, 2026-11-23, in conversation (the second amendment: "Yes, build it", then "Go ahead with the diagnostics build"); amended by ADR 224 (proposed: a third measure, which hop waits)
 - Date: 2026-11-22
 - Amends: D156 and R-453's minute's turn ([DATA-03], [UI-100], [UI-108]): a clock jump within a day no longer refreshes everything
 
@@ -61,4 +61,6 @@ Accepted (by owner, 2026-11-23, in conversation: "Yes, build it after we finish 
 2. **What Evolu did meanwhile:** Evolu's own log at debug level, through its public `console` option, its workers' events kept in memory in a ring of the newest 300 (iOS only, `keepEvoluEvents` before the first open; what its default output showed still goes to the browser's console), named in the `shown` line once each with its count. Not the page's own logging, which names every query and answer, the app's own reads and the probe's among them. An event is stamped as it reaches the page, so one a worker logged while the page was frozen counts as "meanwhile"; a resume busy enough to log more than 300 loses its earliest from the line.
 3. **Reading it:** run long after it was sent, with Evolu's sync events between, is the queue; run long after with no worker events between and no pause, the worker held up (WebKit); a long pause, the page frozen or busy; run at once and answered late, the way back.
 4. Like the rest of *Diagnostics*, off before the launch (ADR 208 decision 13).
+
+Build 2125's line (2026-11-23, 21:52), "run after 4.0 s; the page paused 0.0 s at most; Evolu meanwhile: transportReplaced", is read in ADR 224 (rewritten), which proposes the next measure.
 
