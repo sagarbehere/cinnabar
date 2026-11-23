@@ -18,7 +18,7 @@ import { sortingOf } from '../sorting';
 import { CoreError, type CoreContext } from '../context';
 import { deleted, notDeleted, revived } from '../lifecycle';
 import { taskPropId } from '../ids';
-import { convertValue, isSafeTypeChange, optionInUseText, optionUsers, viewsTakingKey } from '../properties';
+import { convertValue, isSafeTypeChange, optionCounts, optionInUseText, viewsTakingKey } from '../properties';
 import { storedValues } from '../stored-values';
 import { readAheadTx } from '../chunks';
 import { findPropertyByKey, propertyById, type PropertyDef, type Schema, type SelectOptionDef } from '../query';
@@ -215,6 +215,15 @@ export interface PropertyEdit {
   inherited?: boolean;
 }
 
+/** [PROP-26] Refuses an edit that removes an option live tasks hold (`optionCounts`), naming the first such option. */
+async function refuseOptionsInUse(ctx: CoreContext, p: PropertyDef, options: readonly { id: string }[]): Promise<void> {
+  const kept = new Set(options.map((o) => o.id));
+  const removed = p.options.filter((o) => !kept.has(o.id));
+  const counts = removed.length ? await optionCounts(ctx, p) : {};
+  const first = removed.find((o) => (counts[o.id] ?? 0) > 0);
+  if (first) throw new CoreError(optionInUseText(first.label, counts[first.id] ?? 0));
+}
+
 /** [PROP-02] Relabelling or reordering options keeps their ids, so no task value changes. An option still set on a task can't be removed. */
 export async function updateProperty(
   tx: Tx,
@@ -241,11 +250,7 @@ export async function updateProperty(
   if (problem) throw new CoreError(problem);
   if (edit.name !== undefined) values.name = edit.name.trim();
   if (options) {
-    const kept = new Set(options.map((o) => o.id));
-    for (const removed of p.options.filter((o) => !kept.has(o.id))) {
-      const users = await optionUsers(ctx, p, removed.id);
-      if (users > 0) throw new CoreError(optionInUseText(removed.label, users));
-    }
+    await refuseOptionsInUse(ctx, p, options);
     values.options = JSON.stringify(options);
   }
   if (edit.showAsChip !== undefined) values.show_as_chip = edit.showAsChip ? 1 : 0;

@@ -5,7 +5,7 @@ import { maintenance } from './maintenance';
 import { changePropertyType, deleteProperty, updateProperty } from './operations/properties';
 import { changeOption } from './operations/task-lists';
 import { ownValues } from './own-values';
-import { optionUsers, propertyUsage } from './properties';
+import { optionCounts, propertyUsage } from './properties';
 import { propertyByKey, type Schema } from './query';
 import { inTx } from './tx';
 import { deleteTaskTx } from './trash';
@@ -169,17 +169,25 @@ describe('a value in a multi-select’s task_prop row is in the wrong form ([DAT
 });
 
 describe('the readers of stored values ([PROP-11], [PROP-02])', () => {
-  it('[PROP-11] [PROP-02] usage and option users count the tasks whose rows hold an option', async () => {
-    const { t, s, p, laptop, phone } = await setUp();
+  it('[PROP-11] [PROP-26] usage, the option counts and the refusal read one count: live tasks, never the Trash', async () => {
+    const { t, s, p, laptop, phone, errand } = await setUp();
     await t.task({ title: 'Rows', props: { context: [laptop, phone] } });
     const trashed = await t.task({ title: 'Trashed', props: { context: [phone] } });
     await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, trashed));
     const usage = await propertyUsage(t.ctx, s, propertyByKey(s, 'context', { flagged: true }).id);
     expect([usage.tasks, usage.optionCounts]).toEqual([1, { [laptop]: 1, [phone]: 1 }]);
-    expect([await optionUsers(t.ctx, p, laptop), await optionUsers(t.ctx, p, phone)]).toEqual([1, 2]); // in the Trash too
+    expect(await optionCounts(t.ctx, p)).toEqual(usage.optionCounts); // the one count: the Trashed task's Phone isn't in it
     const options = p.options.filter((o) => o.id !== phone);
     await expect(inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: p.id, edit: { options } }))).rejects.toThrow(
-      /set on 2 tasks/,
+      'set on 1 task;',
+    );
+    // [PROP-26] an option only a task in the Trash holds can go: restored, that task reads it as [DATA-12] says
+    const gone = await t.task({ title: 'Gone', props: { context: [errand] } });
+    await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, gone));
+    const withoutErrand = p.options.filter((o) => o.id !== errand);
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: p.id, edit: { options: withoutErrand } }));
+    expect(propertyByKey(await t.schema(), 'context', { flagged: true }).options.map((o) => o.id)).not.toContain(
+      errand,
     );
   });
 });

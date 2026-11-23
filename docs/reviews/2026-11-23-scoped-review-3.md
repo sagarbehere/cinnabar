@@ -56,7 +56,7 @@ Read first:
 - **Spec or ADR:** a [PROP-26] clause saying whether a task in the Trash holds an option, and the count's words if it does.
 - **Guard:** the type. One function returns the per-option users that both the usage and the refusal read, so there is no second count to drift. Add a test with a trashed holder.
 - **Open question:** does a task in the Trash keep an option from being removed? Today the refusal says yes and the Settings row says no.
-- **Status:** open
+- **Status:** done (the commit naming R-531): the owner, 2026-11-23: a task in the Trash holds no option. `optionCounts` (core, live tasks) is the one count; `propertyUsage`'s `optionCounts` and the refusal read it, `optionUsers` gone; [PROP-26] says so; task-options.test removes an option only a trashed task holds.
 
 #### R-532 Keeping a floating thing inside the window is written twice, with two ways of knowing its sizes: `ghostLeft` reads a token, `listPlacement` keeps copies of a token and of the same 8 px edge
 - **Severity:** minor (one job, two patterns. Sizes outside `tokens.css` go against the fixed point "No … sizes … outside `packages/ui/tokens.css`".)

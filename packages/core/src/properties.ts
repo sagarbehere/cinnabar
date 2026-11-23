@@ -26,12 +26,7 @@ export async function propertyUsage(
   const p = propertyById(schema, id); // ADR 125
   const { key } = p;
   const values = await storedValues(ctx, p, { liveTasks: true });
-  const optionCounts: Record<string, number> = {};
-  for (const { value } of values) {
-    for (const id of Array.isArray(value) ? value : [value])
-      if (typeof id === 'string') optionCounts[id] = (optionCounts[id] ?? 0) + 1;
-  }
-  return { tasks: values.length, views: await viewsUsing(ctx, key), optionCounts };
+  return { tasks: values.length, views: await viewsUsing(ctx, key), optionCounts: countsByOption(values) };
 }
 
 /** [PROP-24] A new property's key and name, `property_N` / "Property N": no property has the key and no view uses it, so creating revives nothing. */
@@ -58,11 +53,22 @@ export const keyTakeoverText = (newKey: string, views: readonly string[]): strin
 export const optionInUseText = (label: string, users: number): string =>
   `“${label}” is set on ${plural(users, 'task', 'tasks')}; change those first.`;
 
-export async function optionUsers(ctx: CoreContext, p: PropertyDef, optionId: string): Promise<number> {
-  return (await storedValues(ctx, p)).filter(({ value }) =>
-    Array.isArray(value) ? value.includes(optionId) : value === optionId,
-  ).length;
+/** How many of the tasks whose values these are hold each option, by its id. */
+function countsByOption(values: readonly { value: unknown }[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const { value } of values)
+    for (const id of Array.isArray(value) ? value : [value])
+      if (typeof id === 'string') counts[id] = (counts[id] ?? 0) + 1;
+  return counts;
 }
+
+/**
+ * [PROP-26] How many live tasks hold each option of `p`: what the Settings row counts, its × says, and the refusal reads.
+ * A task in the Trash holds none (the owner, 2026-11-23): restored, its value is an option the property no longer has
+ * ([DATA-12]), as when another device removed it.
+ */
+export const optionCounts = async (ctx: CoreContext, p: PropertyDef): Promise<Record<string, number>> =>
+  countsByOption(await storedValues(ctx, p, { liveTasks: true }));
 
 // ---------------------------------------------------------------------------
 // Type change ([PROP-08]–[PROP-10], [PROP-15])
