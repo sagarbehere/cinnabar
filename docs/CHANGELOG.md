@@ -214,6 +214,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Removed
+- The view editor no longer shows *Show as* with Board and Calendar marked "later": views are lists, and a new layout will bring its own control when it comes.
 - Support for data and files from before this version (ADR 090): tags of more than one word made before tags were one word, Trash rows from before the Trash recorded times ("Deleted earlier"), the old inherited-fields setting, multi-select values stored in the old form, the retired "This week" view, and export files from before the rename or before tasks recorded when they were made. A database from an earlier version should be started again.
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 

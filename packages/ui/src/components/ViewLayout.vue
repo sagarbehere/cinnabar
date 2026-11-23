@@ -23,14 +23,6 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 <template>
   <section aria-label="Layout">
     <div class="label section-label">Layout</div>
-    <div class="field">
-      <span>Show as</span>
-      <div class="segmented">
-        <button type="button" class="on" aria-pressed="true">List</button>
-        <button type="button" disabled>Board · later</button>
-        <button type="button" disabled>Calendar · later</button>
-      </div>
-    </div>
     <label class="field">
       <span>Group by</span>
       <select :value="groupValue" class="form-control" aria-label="Group by" @change="e.setGroup(selected($event))">
