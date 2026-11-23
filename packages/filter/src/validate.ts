@@ -120,9 +120,12 @@ function spanCount(rel: Rel): [unknown, DateUnit] | null {
 
 const WITHIN_NEEDS = `"within" needs a range such as this week, next 7d or next 3h.`;
 
+/** A span's count that isn't one, whatever operator took it (review F2 of 05ad27a: not only `within` does). */
+const SPAN_NEEDS = 'A span needs a whole number, such as next 7d, next 2w or next 3h (at least 1h).';
+
 /** [FILT-26] A count of days, weeks, months or years: whole, not negative, within ten years. */
 function countProblem([n, unit]: [unknown, DateUnit]): string | null {
-  if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) return WITHIN_NEEDS;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) return SPAN_NEEDS;
   return unitsOk(n, unit) ? null : TOO_FAR;
 }
 
@@ -149,9 +152,9 @@ function spanProblem(rel: RelRange): string | null {
   const count = spanCount(rel);
   if (count) return countProblem(count);
   if (isDateRange(rel)) return dateRangeProblem(rel);
-  return ('nextHours' in rel && hoursOk(rel.nextHours)) || ('pastHours' in rel && hoursOk(rel.pastHours))
-    ? null
-    : WITHIN_NEEDS;
+  const hours = 'nextHours' in rel ? rel.nextHours : 'pastHours' in rel ? rel.pastHours : null;
+  if (typeof hours === 'number' && hoursOk(hours)) return null;
+  return typeof hours === 'number' && Number.isInteger(hours) && hours > 1 ? TOO_FAR : SPAN_NEEDS; // [FILT-22] past ten years
 }
 
 /** `within`'s value: a span ([FILT-25], [FILT-26], [FILT-22]). */

@@ -268,9 +268,10 @@ describe('now in a filter (ADR 200 decision 11)', () => {
       return r.ok ? null : r.error.message;
     };
     expect(error('estimate < now')).toMatch(/doesn't take relative dates/);
-    expect(error('due within next 0h')).toMatch(/needs a range/);
+    expect(error('due within next 0h')).toMatch(/A span needs a whole number/);
+    expect(error('due <= next 0h')).toMatch(/A span needs a whole number/); // whatever operator takes it (review F2 of 05ad27a)
     expect(error('due < now+99999999h')).toMatch(/at most ten years/);
-    expect(error('due within next 87841h')).toMatch(/needs a range/);
+    expect(error('due within next 87841h')).toMatch(/at most ten years/);
     expect(error('due within next 87840h')).toBeNull();
   });
 

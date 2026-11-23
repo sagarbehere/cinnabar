@@ -24,8 +24,8 @@ type RelDate  = 'today'|'tomorrow'|'yesterday'|'start_of_week'|'end_of_week'|'st
 type RelRange = 'this_week'|'next_week'|'last_week'|'this_month'|'next_month'|'last_month'|'this_year'|'next_year'|'last_year'
              | { nextDays: number }|{ pastDays: number }|{ next: number; unit: 'w'|'m'|'y' }|{ past: number; unit: 'w'|'m'|'y' }
              | { from: RangeEnd; to: RangeEnd }                                             // 2026-10-01..2026-10-31, today..fri
-type RangeEnd = string | RelDate;                                                            // a date (YYYY-MM-DD) or a relative date
              | { nextHours: number }|{ pastHours: number };
+type RangeEnd = string | RelDate;                                                            // a date (YYYY-MM-DD) or a relative date
 type RelNow   = 'now' | { nowMinutes: number };      // now, now+3h (180), now-30m (-30)
 ```
 

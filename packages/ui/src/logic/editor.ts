@@ -165,10 +165,11 @@ export function ruleFromRow(ctx: SchemaContext, row: RuleRow): RuleParse {
     case 'date':
     case 'status': {
       // ADR 119: read as filter reads a date or a status (its validator refuses 2026-02-31, R-02). Text it refuses goes to core's
-      // own check of a rule's value, whose words name the field by its label (Q71; a rule sets one date, so a range is no date).
+      // own check of a rule's value, whose words name the field by its label (Q71). A span reads as a filter's value after `=`
+      // ([FILT-27]) and reaches core's check too, which refuses it: a rule sets one date, so a range is no date.
       const read = readConditionValue(ctx, f.name, 'eq', text);
       return read.ok
-        ? rule(read.condition.value as Literal | { rel: RelDate })
+        ? rule(read.condition.value as Literal | { rel: RelDate }) // a span among them: `ruleProblem` refuses it
         : checked(ctx, { field: f.name, action: row.action, value: text });
     }
     case 'select':

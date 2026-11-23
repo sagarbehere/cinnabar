@@ -240,7 +240,8 @@ function concrete(c: Condition, field: FieldInfo, ctx: InvertContext): Literal {
   if (isRelValue(v)) {
     if (isRelRange(v.rel)) {
       // [INV-19] [INV-29] an inclusive bound against a span of days is its edge: `<= this week` its last day, `>= …` its first
-      if (isHourRange(v.rel) || (c.op !== 'lte' && c.op !== 'gte')) return fail('A range has no single value.');
+      // (only `<=` and `>=` reach here with a span: `=` goes to `periodDate`, the rest fail before)
+      if (isHourRange(v.rel)) return fail('A range has no single value.');
       const [first, last] = resolveRelRange(v.rel, ctx);
       return c.op === 'lte' ? last : first;
     }

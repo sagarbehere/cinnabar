@@ -22,7 +22,7 @@ Start
   = _ e:Or? _ { return e ?? { type: 'and', items: [] }; }
 
 // ADR 119: the view editor's value box, read by parse.ts's readConditionValue. One value as the
-// filter text writes it (a range for "within"), or a list's items: a quoted string, else the text up
+// filter text writes it (a span, for "within" or a comparison), or a list's items: a quoted string, else the text up
 // to the next comma.
 BoxValue
   = Blank v:(Range / Value) Blank { return v; }
