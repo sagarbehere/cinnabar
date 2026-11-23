@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, deploys in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in.
 
-_Last updated: 2026-11-23, the hundred-and-nineteenth session (its end)._
+_Last updated: 2026-11-23, the hundred-and-twentieth session._
 
 ## Where we are
 
@@ -16,10 +16,10 @@ _Last updated: 2026-11-23, the hundred-and-nineteenth session (its end)._
 
 ## Next
 
-**Deployed:** web and TestFlight build 2125 at b3316c2; the Mac app at 1d9a87d; the relay on Evolu 8.27.2. Next numbers: D183, B-194, R-531, OQ-35, ADR 229. Everything pushed is deployed but the Mac app.
-**Full runs:** d18b948's passed; nothing due (the scoped review of dd61b806..b3490460 is done, R-528–R-530 fixed).
+**Deployed:** web and TestFlight build 2125 at b3316c2; the Mac app at 1d9a87d; the relay on Evolu 8.27.2. Next numbers: D184, B-195, R-536, OQ-35, ADR 230. **Pushed, not deployed:** ADR 229's words, the forward swipe (D67's second amendment), R-531, the Settings × and keys (to 6d7fd70).
+**Full runs:** 3762b2e's passed but for the Toast story's snapshot, re-recorded in 6d7fd70 (`npm run visual` passed); nothing due. Scoped review 3 (to ce0ea96): R-531 done; R-532–R-535 open, minor, one unit.
 1. **Background wakes (ADR 208):** no wake in a day on 2026-11-23; keep collecting, then sync at once on a wake or push wakes (ADR 213) before the launch. **Remind the owner: the site's sidebar docs before it goes live.**
-1x. **Slow unlocks:** build 2090's lines (2026-11-23 17:44): 12.1 s after a 3-minute lock, two 5 s reads of this device's values, no iOS call; the owner wants the cause found, not routed around. Build 2125 writes a `shown` line at each slow showing (ADR 223's second amendment): when the database worker ran a probe, the page's pause, Evolu's workers' events. Read it, then fix the cause; ADR 224 to be rewritten (the iOS calls were not it), the re-plan on every unlock to ask iOS only.
+1x. **Slow unlocks: ADR 224 rewritten, proposed, for the owner to accept.** Build 2125's line (21:52): the worker ran the probe 4.0 s late, the page not paused, only `transportReplaced` (Sleep) between; then two `_ui` reads 15 s. Not iOS's calls, not sync work (none logged); likeliest WebKit's MessagePort delivery via its Network Process. On acceptance: the diagnostics build (two echoes, stamped reads, Evolu's events per Busy job), then the fix where it shows.
 1z. **ADR 225 built** (build 2102): the owner checks the next morning's summary on the iPhone and the Mac.
 1w. **ADR 226 in TestFlight build 2118** (User Timing on every job and step; the web view inspectable from Safari, iOS 16.4+; `setInspectable` is in the binary): the owner records Safari → Develop → the iPhone → Cinnabar → Timelines through a slow unlock. Off at the launch (decision 4).
 1v. **The website** (`~/experiments/cinnabar-website`): the owner's reviews of 2026-11-23 are in and pushed; every screenshot made by script (`demo-shots.mjs`, `account-shots.mjs`).
@@ -31,7 +31,7 @@ _Last updated: 2026-11-23, the hundred-and-nineteenth session (its end)._
 1f. **Before the launch:** *Diagnostics* off Settings, or reachable only from a hidden command (ADR 208 decision 13).
 1e. **The website:** the owner sets up Cloudflare Email Routing for support@; at the launch: What's new's version and date, screenshots, download and App Store links; B-183 before the privacy page is final.
 2. **At the Mac, the owner's:** the cleared-storage screen's buttons on the Simulator (`docs/runbooks.md`).
-3a. **The third user test's leftovers** (B-178 done): **first, pop `git stash` "B-164/B-179 in progress"**: core's `optionInUseText` ([PROP-26]) for the disabled ×'s tooltip (not yet wired into `PropertyOptions.vue`), and `HelpText` for the backticked keys in `PropertySettings.vue` and `ConfirmDialog.vue`; then B-179's phone half. Then the drop and toast words (B-161, B-172, B-177: one principle first), B-180; B-162, B-163 the owner to say; B-173, B-174.
+3a. **The third user test's leftovers:** B-180; B-162 (with B-172's and B-177's tints, which copies of a task in several groups are marked) and B-163 the owner to say; B-173, B-174. With R-532–R-535: the note of review 8 on d1cbba6 (task-options.test restores the trashed task and reads its [DATA-12] value).
 4. **Phase 7** (ADR 207's *As built*): the owner's week on the native apps (Q125) and the hand checks in `docs/runbooks.md`; B-158 to watch; then B-152.
 - `format:check` needs `cargo`/`rustfmt` on the PATH wherever `verify:fast` runs: check the VPS.
 - `caffeinate -dims` at a start. A budget missed under load is the runner's to retry (ADR 217); an UNMEASURED one is measured again on a quiet machine.
