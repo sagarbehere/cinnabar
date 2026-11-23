@@ -1,6 +1,6 @@
 # 228. A view's icon, chosen by the person
 
-- Status: proposed (the owner asked for it, 2026-11-23, in conversation: "Write the ADR as proposed. No need for color.. icons only")
+- Status: accepted (by owner, 2026-11-23, in conversation: "I'm accepting adr 228. Let's make sure the icons have the same style as existing ones"; decision 7 records that)
 - Date: 2026-11-23
 
 ## Context
@@ -20,6 +20,8 @@ Most of it is already built. Every view stores an icon (`view.icon`, a synced te
 4. **Built-in views can change theirs too.** *Reset view to default* ([VIEW-01]) puts back its own icon with the rest; *Restore built-in views* brings a deleted one back with its own.
 5. **What shows it:** everywhere a view's icon is drawn today, which `viewIcon` feeds: the sidebar, the view's header, quick find and the palette's views, the phone's views screen, *Move to…*. Nothing new to draw elsewhere.
 6. **Stored as now:** the icon's name in `view.icon`, one scalar written whole (§4 rule 2: one value, its last writer wins). A name this build doesn't know (written by a newer build) shows the filter icon and is kept as stored; the picker then opens with no row ticked, and choosing one writes it. Export and import carry it as they already do.
+
+7. **One style with the icons there are** (the owner, 2026-11-23): every added icon is a Lucide outline icon, drawn through `Icon.vue` as the nine are, so it takes the same stroke width (1.75), size and colour from there; no filled icon, emoji or second icon set. The picker shows each at the size the sidebar draws it, so what is chosen is what is seen. A test holds every name in `VIEW_ICONS` to a Lucide component in `Icon.vue`'s map.
 
 ## Sync impact
 
