@@ -28,12 +28,22 @@ describe('[UI-113] what Evolu did lately', () => {
     expect(ring.since(3).map((e) => e.name)).toEqual(['c', 'd']);
   });
 
-  it('[UI-113] every entry goes into the ring; only what the browser console showed before still goes there', () => {
+  it('[UI-113] the workers’ entries go into the ring, not the page’s own (its queries and answers); only what the browser console showed before still goes there', () => {
     const ring = eventRing();
     const shown: string[] = [];
     const out = ringOutput(ring, { write: (e) => void shown.push(eventName(e)) }, () => 7);
     for (const m of ['trace', 'debug', 'log', 'info', 'warn', 'error'] as const) out.write(entry(m, [m]));
-    expect(ring.since(7).map((e) => e.name)).toEqual(['trace', 'debug', 'log', 'info', 'warn', 'error']);
+    out.write(entry('debug', ['queryBatch'], ['cinnabar', 'Evolu'])); // the page's own: the app's reads
+    out.write(entry('debug', ['transportOpen'], ['cinnabar', 'SharedWorker']));
+    expect(ring.since(7).map((e) => e.name)).toEqual([
+      'trace',
+      'debug',
+      'log',
+      'info',
+      'warn',
+      'error',
+      'transportOpen',
+    ]);
     expect(shown).toEqual(['log', 'info', 'warn', 'error']);
   });
 });

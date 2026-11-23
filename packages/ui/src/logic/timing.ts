@@ -102,6 +102,12 @@ export const windowTimers: Timers = {
   clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
 };
 
+/** The browser's interval: `tick` every `ms`, until the function it hands back is called. */
+export const windowEvery = (ms: number, tick: () => void): (() => void) => {
+  const id = setInterval(tick, ms);
+  return () => clearInterval(id);
+};
+
 /** [UI-50] R-206: how long a touch or pen press is held before it acts as a right-click (iOS's own long-press is about this). */
 export const LONG_PRESS_MS = 500;
 /** The longest delay a browser's timer takes (2³¹ − 1 ms): a longer one fires at once. Reka's own long-press is set to it, so it never fires. */

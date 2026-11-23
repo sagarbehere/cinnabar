@@ -1,11 +1,11 @@
 // [UI-113] ADR 223's second amendment: on iOS, as the page is shown again, one probe of the database: how long a read
 // waited before the database worker ran it (the worker's own clock), how long its answer took to come back, whether
-// the page itself was paused meanwhile (a tick that came late), and what Evolu did meanwhile, written to the diagnostic
-// log when the answer took a second or more. A read waiting after an unlock (5 s each, the owner's iPhone, 2026-11-23)
-// may wait behind Evolu's sync work in its one queue, or on WebKit resuming the worker: the line tells which.
+// the page itself was paused meanwhile (a tick that came late: frozen, or its thread busy), and what Evolu's workers did
+// meanwhile, written to the diagnostic log when the answer took a second or more. A read slow after an unlock may wait
+// behind Evolu's sync work in its one queue, or on WebKit resuming the worker: the line tells which.
 import { SHOWN_PROBE_MS, shownDetail } from '@cinnabar/core';
 import { evoluEventsSince } from '@cinnabar/storage/evolu/web';
-import { PAUSE_TICK_MS, timerNow } from '@cinnabar/ui/logic';
+import { PAUSE_TICK_MS, timerNow, windowEvery } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
 import type { WakeShell } from './tauri-wakes';
 
@@ -55,12 +55,6 @@ export function resumeProbe(d: ResumeProbeDeps): () => void {
       });
   };
 }
-
-/** The window's interval, stopped by the function it hands back. */
-const windowEvery = (ms: number, tick: () => void): (() => void) => {
-  const id = setInterval(tick, ms);
-  return () => clearInterval(id);
-};
 
 /** [UI-113] The device's probe: on iOS (where the diagnostic log is), the database opened's `ping`; elsewhere none. */
 export function deviceResumeProbe(

@@ -117,6 +117,7 @@ export {
   timerNow,
   UPDATE_CHECK_MS,
   whileShown,
+  windowEvery,
   windowTimers,
   type ShownLife,
   type Timers,
