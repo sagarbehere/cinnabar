@@ -12,7 +12,7 @@ import {
   type Filter,
   type IsoDate,
 } from '@cinnabar/filter';
-import { instantMs, zonedInstant } from './clock';
+import { instantMs } from './clock';
 import type { CoreContext } from './context';
 import { builtinViewId } from './ids';
 import { localValue } from './local-value';
@@ -38,17 +38,24 @@ export interface TodayTask {
 /** [UI-105] Why Today can't be read: it needs repair ([PROP-12]), or there is none (deleted, or not yet synced here). */
 export type TodayProblem = 'needsRepair' | 'missing';
 
-/** [UI-105] What the mornings bring: each day's Today, or why Today can't be read; `off` while this device's switch is. */
+/** [UI-105] A morning the planner plans for: its day, and its morning time on that day as this device's instant (`plannedMornings`). */
+export interface Morning {
+  day: IsoDate;
+  at: string;
+}
+
+/** [UI-105] What the mornings bring: each morning with its Today, or why Today can't be read; `off` while this device's switch is. */
 export type Mornings =
   | { kind: 'off' }
   | { kind: 'problem'; problem: TodayProblem }
-  | { kind: 'today'; days: ReadonlyMap<IsoDate, readonly TodayTask[]> };
+  | { kind: 'today'; mornings: readonly { morning: Morning; tasks: readonly TodayTask[] }[] };
 
-/** The moment a morning's Today is read at: that day as today, the morning time as now, the rest as the schema's. */
-function morningContext(schema: Schema, day: IsoDate, morning: string, timeZone: string): CompileContext {
-  // arch-exception(date-group-write): the morning time read as this device's instant that day, to plan; nothing written
-  return { ...schema.compile, today: day, now: instantMs(zonedInstant(day, morning, timeZone)) };
-}
+/** The moment a morning's Today is read at: that day as today, its morning's instant as now, the rest as the schema's. */
+const morningContext = (schema: Schema, m: Morning): CompileContext => ({
+  ...schema.compile,
+  today: m.day,
+  now: instantMs(m.at),
+});
 
 /** The columns a morning's task is read by: its id, title and dates as Today reads them (`shownDate`'s). */
 const COLUMNS = [
@@ -93,15 +100,10 @@ async function rowsByDay(
 }
 
 /**
- * [UI-105] Today's tasks on each of `days`, each with that day as today and `morning` (`HH:MM`) as now, read from the
+ * [UI-105] Today's tasks on each of `mornings`, each with its day as today and its instant as now, read from the
  * Today view's own filter as the tasks stand; or why it can't be read (checked before its query, §3).
  */
-export async function todayMornings(
-  ctx: CoreContext,
-  schema: Schema,
-  days: readonly IsoDate[],
-  morning: string,
-): Promise<Mornings> {
+export async function todayMornings(ctx: CoreContext, schema: Schema, mornings: readonly Morning[]): Promise<Mornings> {
   const today = await findView(ctx, builtinViewId(ctx, 'today'));
   if (!today) return { kind: 'problem', problem: 'missing' };
   if (viewNeedsRepair(schema, today)) return { kind: 'problem', problem: 'needsRepair' };
@@ -110,11 +112,14 @@ export async function todayMornings(
     ctx,
     schema,
     today.filter,
-    days.map((day) => morningContext(schema, day, morning, zone)),
+    mornings.map((m) => morningContext(schema, m)),
   );
   const tasks = rows.map((r) => ({ row: r, task: todayTask(r, zone) })); // each task's dates read once, for every day
   return {
     kind: 'today',
-    days: new Map(days.map((day, i) => [day, tasks.filter((x) => x.row[`d${i}`] === 1).map((x) => x.task)])),
+    mornings: mornings.map((morning, i) => ({
+      morning,
+      tasks: tasks.filter((x) => x.row[`d${i}`] === 1).map((x) => x.task),
+    })),
   };
 }

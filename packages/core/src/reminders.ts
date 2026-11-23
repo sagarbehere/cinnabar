@@ -26,7 +26,7 @@ import { builtinViewId, doneCopyId } from './ids';
 import { matchingIds } from './into-view';
 import { findView, viewNeedsRepair } from './views';
 import { statusIs } from './status';
-import { todayMornings, type Mornings, type TodayProblem, type TodayTask } from './morning-summary';
+import { todayMornings, type Morning, type Mornings, type TodayProblem, type TodayTask } from './morning-summary';
 import type { NativeOs } from './native-os';
 
 /** [UI-106] *Notify on this device*: kept on this device only, off until turned on there; a device's own, which a join carries (ADR 140). */
@@ -198,24 +198,24 @@ function summaryItem(task: TodayTask, day: IsoDate): SummaryItem {
   return { task, kinds: overdue ? ['overdue'] : that, first: times[0] ?? null };
 }
 
-/** [UI-105] A morning's notification: at the morning time of `day` in this device's zone, titled "Today". */
-const morningOf = (day: IsoDate, m: PlanMoment, body: string, opens: ReminderOpens): Reminder => ({
-  // arch-exception(date-group-write): the morning time read as this device's instant that day, to plan (decision 46); nothing written
-  at: zonedInstant(day, m.morning, m.timeZone),
+/** [UI-105] A morning's notification: at its morning's instant, titled "Today". */
+const morningOf = (morning: Morning, body: string, opens: ReminderOpens): Reminder => ({
+  at: morning.at,
   title: 'Today',
   body,
   opens,
 });
 
-/** [UI-105] The morning summary of `day` from that morning's Today, or null when it would be empty. */
-function summaryOf(tasks: readonly TodayTask[], day: IsoDate, m: PlanMoment): Reminder | null {
+/** [UI-105] A morning's summary from that morning's Today, or null when it would be empty. */
+function summaryOf(tasks: readonly TodayTask[], morning: Morning): Reminder | null {
+  const day = morning.day;
   if (!tasks.length) return null;
   const items = tasks.map((t) => summaryItem(t, day)).sort(summaryOrder);
   const named = items.filter((i) => i.task.title !== '').slice(0, SUMMARY_NAMES); // [UI-105] an untitled task is counted, never named (D145)
   const more = items.length - named.length;
   const names = named.map((i) => (i.kinds.length ? `${i.task.title} (${listText(i.kinds)})` : i.task.title));
   const body = !names.length ? plural(more, 'task', 'tasks') : listText(more ? [...names, `${more} more`] : names);
-  return morningOf(day, m, body, { kind: 'today', taskId: named[0]?.task.id ?? null });
+  return morningOf(morning, body, { kind: 'today', taskId: named[0]?.task.id ?? null });
 }
 
 /** [UI-105] ADR 225 decision 2: what Today's notice says in place of the summary when Today can't be read. */
@@ -224,18 +224,28 @@ const TODAY_PROBLEM_WORDS: Record<TodayProblem, string> = {
   missing: 'There is no Today view: the morning summary lists it.',
 };
 
-/** [UI-105] Each morning's reminder of the days from `today`: its summary, or Today's notice; none while the switch is off. */
-function morningsOf(mornings: Mornings, today: IsoDate, m: PlanMoment): (Reminder | null)[] {
-  const days = morningDays(today);
+/** [UI-105] Each morning's reminder: its summary, or Today's notice on each planned morning; none while the switch is off. */
+function morningsOf(mornings: Mornings, m: PlanMoment): (Reminder | null)[] {
   if (mornings.kind === 'off') return [];
   if (mornings.kind === 'problem')
-    return days.map((day) => morningOf(day, m, TODAY_PROBLEM_WORDS[mornings.problem], { kind: 'todayProblem' }));
-  return days.map((day) => summaryOf(mornings.days.get(day) ?? [], day, m));
+    return plannedMornings(m).map((morning) =>
+      morningOf(morning, TODAY_PROBLEM_WORDS[mornings.problem], { kind: 'todayProblem' }),
+    );
+  return mornings.mornings.map((x) => summaryOf(x.tasks, x.morning));
 }
 
-/** [UI-108] The days whose morning may fall in the planner's 7 days: today and the 7 after it. */
-const morningDays = (today: IsoDate): IsoDate[] =>
-  Array.from({ length: PLANNED_DAYS + 1 }, (_, i) => addDays(today, i));
+/**
+ * [UI-108] The mornings that may fall in the planner's 7 days: today (in the moment's zone) and the 7 after it, each at
+ * the morning time; worked out once, here, for the Today read for them and for the plan (R-530).
+ */
+export function plannedMornings(m: PlanMoment): Morning[] {
+  const today = localIsoDate(m.now, m.timeZone);
+  return Array.from({ length: PLANNED_DAYS + 1 }, (_, i) => {
+    const day = addDays(today, i);
+    // arch-exception(date-group-write): the morning time read as this device's instant that day, to plan (decision 46); nothing written
+    return { day, at: zonedInstant(day, m.morning, m.timeZone) };
+  });
+}
 
 const byTime = (a: Reminder, b: Reminder): number => instantMs(a.at) - instantMs(b.at);
 /** The task a reminder names, for a stable order of reminders at the same instant. */
@@ -248,8 +258,7 @@ const taskOf = (r: Reminder): string => r.opens.taskId ?? '';
 export function planReminders(tasks: readonly ReminderTask[], mornings: Mornings, m: PlanMoment): ReminderPlan {
   const now = instantMs(m.now);
   const end = now + PLANNED_DAYS * DAY_MS;
-  const today = localIsoDate(m.now, m.timeZone);
-  const summaries = morningsOf(mornings, today, m)
+  const summaries = morningsOf(mornings, m)
     .filter((r): r is Reminder => r !== null && instantMs(r.at) > now && instantMs(r.at) <= end)
     .slice(0, PLANNED_DAYS);
   const timed = tasks
@@ -321,15 +330,14 @@ export async function upcomingReminders(
   o: { morning: boolean },
 ): Promise<ReminderPlan> {
   const tasks = await reminderTasks(ctx, schema);
-  const mornings: Mornings = o.morning
-    ? await todayMornings(ctx, schema, morningDays(ctx.clock.today()), schema.morningTime)
-    : { kind: 'off' };
-  return planReminders(tasks, mornings, {
+  const moment: PlanMoment = {
     now: ctx.clock.now(),
     timeZone: ctx.clock.timeZone,
     morning: schema.morningTime,
     format: schema.timeFormat,
-  });
+  };
+  const mornings: Mornings = o.morning ? await todayMornings(ctx, schema, plannedMornings(moment)) : { kind: 'off' };
+  return planReminders(tasks, mornings, moment);
 }
 
 /** [UI-108] A reminder's identity for the scheduler: everything it shows and does, so a change of any of it replaces it. */

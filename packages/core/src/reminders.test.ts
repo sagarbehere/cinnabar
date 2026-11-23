@@ -7,6 +7,7 @@ import {
   notifyState,
   notifySwitchOn,
   planReminders,
+  plannedMornings,
   PLANNED_AT_MOST,
   SCHEDULE_LEAD_MS,
   readClick,
@@ -48,10 +49,10 @@ const ON = { morning: true };
 const OFF: Mornings = { kind: 'off' };
 /** A task on a morning's Today, its dates as `{ day, time }`. */
 const tt = (id: string, title: string, dates: TodayTask['dates'] = {}): TodayTask => ({ id, title, dates });
-/** Each day's Today, as `todayMornings` reads it. */
-const todays = (byDay: Record<string, TodayTask[]>): Mornings => ({
+/** Each day's Today, as `todayMornings` reads it for mornings at `morning`. */
+const todays = (byDay: Record<string, TodayTask[]>, morning = '09:00'): Mornings => ({
   kind: 'today',
-  days: new Map(Object.entries(byDay)),
+  mornings: Object.entries(byDay).map(([day, tasks]) => ({ morning: { day, at: at(day, morning) }, tasks })),
 });
 const due = (day: string, time: string | null = null) => ({ due: { day, time } });
 
@@ -166,12 +167,21 @@ describe('[UI-105] the morning summary', () => {
     ]);
   });
 
+  it('[UI-105] R-530: the mornings planned, once: today in the device’s zone and the 7 days after, each at the morning time there', () => {
+    const late = moment({ now: '2026-11-16T23:30:00.000Z', morning: '07:15' }); // already the 17th in Stockholm
+    const mornings = plannedMornings(late);
+    expect(mornings).toHaveLength(8);
+    expect(mornings[0]).toEqual({ day: '2026-11-17', at: at('2026-11-17', '07:15') });
+    expect(mornings.at(-1)).toEqual({ day: '2026-11-24', at: at('2026-11-24', '07:15') });
+  });
+
   it('[UI-105] today’s summary is planned only while its morning time is still ahead', () => {
     const mornings = todays({ [DAY]: [tt('a', 'A')], '2026-11-17': [tt('b', 'B')] });
     expect(summaries(mornings, moment({ now: `${DAY}T08:30:00.000Z` })).map((r) => r.at)).toEqual([
       at('2026-11-17', '09:00'),
     ]); // 09:30 here
-    expect(summaries(mornings, moment({ morning: '10:00', now: `${DAY}T08:30:00.000Z` })).map((r) => r.at)).toEqual([
+    const atTen = todays({ [DAY]: [tt('a', 'A')], '2026-11-17': [tt('b', 'B')] }, '10:00');
+    expect(summaries(atTen, moment({ morning: '10:00', now: `${DAY}T08:30:00.000Z` })).map((r) => r.at)).toEqual([
       at(DAY, '10:00'),
       at('2026-11-17', '10:00'),
     ]);

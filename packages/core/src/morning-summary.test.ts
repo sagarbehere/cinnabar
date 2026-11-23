@@ -25,9 +25,10 @@ async function seeded(): Promise<TestCore> {
   return t;
 }
 async function titlesByDay(t: TestCore, days: readonly string[], morning = '09:00') {
-  const m = await todayMornings(t.ctx, await t.schema(), days, morning);
+  const mornings = days.map((day) => ({ day, at: zonedInstant(day, morning, ZONE) }));
+  const m = await todayMornings(t.ctx, await t.schema(), mornings);
   if (m.kind !== 'today') return m;
-  return Object.fromEntries([...m.days].map(([day, tasks]) => [day, tasks.map((x) => x.title).sort()]));
+  return Object.fromEntries(m.mornings.map((x) => [x.morning.day, x.tasks.map((task) => task.title).sort()]));
 }
 /** Today's stored filter replaced by `text`, as the view editor would save it (or another device). */
 async function todayFilter(t: TestCore, text: string): Promise<void> {
@@ -98,13 +99,19 @@ describe('[UI-105] each morning’s Today, read from the Today view’s own filt
     const today = builtinViewId(t.ctx, 'today');
     await writtenElsewhere(t, 'view', today, { filter: JSON.stringify({ field: 'estimate', op: 'gt', value: 3 }) });
     const s = await t.schema();
-    expect(await todayMornings(t.ctx, s, [DAY], '09:00')).toEqual({ kind: 'problem', problem: 'needsRepair' });
+    expect(await todayMornings(t.ctx, s, [{ day: DAY, at: zonedInstant(DAY, '09:00', ZONE) }])).toEqual({
+      kind: 'problem',
+      problem: 'needsRepair',
+    });
     const notice = { kind: 'todayProblem' } as const;
     expect(await clickOutcome(t.ctx, s, notice)).toEqual({ today: true, edit: true, select: null, say: null });
     await todayFilter(t, 'open');
     expect(await clickOutcome(t.ctx, s, notice)).toEqual({ today: true, edit: false, select: null, say: null });
     await inTx(t.ctx, (tx) => deleteView(tx, t.ctx, { id: today }));
-    expect(await todayMornings(t.ctx, s, [DAY], '09:00')).toEqual({ kind: 'problem', problem: 'missing' });
+    expect(await todayMornings(t.ctx, s, [{ day: DAY, at: zonedInstant(DAY, '09:00', ZONE) }])).toEqual({
+      kind: 'problem',
+      problem: 'missing',
+    });
     expect(await clickOutcome(t.ctx, s, notice)).toEqual({ today: false, edit: false, select: null, say: null });
   });
 });
