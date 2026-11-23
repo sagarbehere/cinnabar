@@ -158,4 +158,13 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     ]);
     expect(t.renewed()).toBe(1);
   });
+
+  it('[UI-113] ADR 224’s amendment: a hop of half a second, short of “Working…”, is traced', async () => {
+    const t = traceOn((hop, at) => (hop === 'agedWorker' && at < 1_000 ? 500 : 1));
+    t.shown();
+    await t.run(10_000);
+    expect(t.logged.find((l) => l.detail.startsWith('A worker made at the start: its message'))?.detail).toMatch(
+      /worst 500\u00a0ms/,
+    );
+  });
 });

@@ -8,6 +8,7 @@ import {
   readWakeLog,
   stageLines,
   syncAtBudget,
+  TRACE_JOB_MS,
   syncStepDetail,
   WAKE_MAX_MS,
   WAKE_SYNC_BUDGET_MS,
@@ -192,7 +193,8 @@ export function createWakes(d: WakesDeps) {
 
 /**
  * [UI-113] ADR 223: on iOS, each job that showed "Working…" written to the diagnostic log, the wake log, as it ends (a
- * listener on the measure, ADR 226); none elsewhere. ADR 224's amendment: then every stage's measure over the job's span,
+ * listener on the measure, ADR 226), and any job of `TRACE_JOB_MS` or more; none elsewhere. ADR 224's amendment: then every
+ * stage's measure over the job's span,
  * gathered from the page and Evolu's workers (a view opened, a task added, slow). A failed write is logged, as a wake's
  * progress line is.
  */
@@ -213,7 +215,8 @@ export function slowJobLogger(
   };
   return {
     ended: (job) => {
-      if (job.slow) write(job, timerNow()).catch((e: unknown) => logRaw('the diagnostic log', e));
+      if (job.slow || job.ms >= TRACE_JOB_MS)
+        write(job, timerNow()).catch((e: unknown) => logRaw('the diagnostic log', e));
     },
   };
 }

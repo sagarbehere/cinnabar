@@ -156,8 +156,14 @@ export interface ShownProbe {
   events: readonly string[];
 }
 
-/** ADR 223's second amendment: a probe answered sooner than this isn't written: nothing waited. */
-export const SHOWN_PROBE_MS = 1_000;
+/**
+ * ADR 223's second amendment: a probe answered sooner than this isn't written: nothing waited. ADR 224's amendment: low
+ * enough that a delay a person notices, short of a second, is traced too.
+ */
+export const SHOWN_PROBE_MS = 300;
+
+/** ADR 224's amendment: on iOS, a job this long or longer is written with its stages' lines, "Working…" shown or not. */
+export const TRACE_JOB_MS = 400;
 
 /**
  * [UI-113] A `shown` entry's detail: "5.1 s (run after 5.0 s; the page paused 0.0 s at most); Evolu meanwhile:

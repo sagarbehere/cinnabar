@@ -272,6 +272,7 @@ export {
   readWakeLog,
   shownDetail,
   SHOWN_PROBE_MS,
+  TRACE_JOB_MS,
   TRACE_FAST_MS,
   TRACE_HOPS,
   traceLines,

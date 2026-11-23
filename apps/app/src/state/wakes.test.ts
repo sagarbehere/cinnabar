@@ -343,4 +343,14 @@ describe('a background wake (ADR 208)', () => {
     ]);
     expect(span![1] - span![0]).toBeGreaterThanOrEqual(0);
   });
+
+  it('[UI-113] ADR 224’s amendment: a job of 0.4 s or more is written though it showed no “Working…”; a shorter one isn’t', async () => {
+    const t = setUp();
+    const listener = slowJobLogger(t.shell)!;
+    const job = (ms: number) => ({ name: `Open the view ${ms}`, ms, hiddenMs: 0, steps: new Map(), slow: false });
+    listener.ended(job(399));
+    listener.ended(job(600));
+    await t.settle();
+    expect(t.logged).toEqual(['busy 0.6\u00a0s: Open the view 600']);
+  });
 });

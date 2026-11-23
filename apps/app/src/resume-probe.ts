@@ -1,7 +1,7 @@
 // [UI-113] ADR 223's second amendment and ADR 224 decision 1: on iOS, the first seconds after the page is shown again,
 // traced. Every hop is sampled on its own every 0.3 s (the database, a worker's message, a port to it, its
 // timer, the page's own timer and port), beside Evolu's events, the page's life and the device's state, until every hop
-// has been fast for two seconds or thirty have passed. When any hop took a second or more, the log gets the `shown` line
+// has been fast for two seconds or thirty have passed. When any hop took `SHOWN_PROBE_MS` or more, the log gets the `shown` line
 // (the first database sample, as the second amendment wrote it) and the trace's lines, so a slow unlock says which hop
 // waited, when, and in what steps.
 import {
@@ -120,7 +120,7 @@ function sampler(d: ResumeTraceDeps, shownAt: number, pausedMs: () => number) {
   };
 }
 
-/** The trace written, when any hop took a second or more: the `shown` line, then `traceLines`' lines. */
+/** The trace written, when any hop took `SHOWN_PROBE_MS` or more: the `shown` line, then `traceLines`' lines. */
 async function writeTrace(
   d: ResumeTraceDeps,
   t: { shownAt: number; end: number; hiddenAt: number | null; driftMs: number; device: string | null },

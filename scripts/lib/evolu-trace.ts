@@ -29,7 +29,7 @@ const FILES = global('cinnabar.fileTrace');
 
 /** How often each context's event loop ticks, and the gap reported; a delivery and a lock reported from these. */
 const TICK_MS = 250;
-const GAP_MS = 750;
+const GAP_MS = 400;
 const LATE_DELIVERY_MS = 100;
 const LATE_LOCK_MS = 50;
 const KEPT = 5_000;
