@@ -46,9 +46,7 @@ import { blockingRuleProblem } from '../rule-check';
  */
 export function viewShapeProblem(v: { name: string; layout?: string | undefined }): string | null {
   if (!v.name.trim()) return 'A view needs a name.';
-  return (v.layout ?? NEW_VIEW.layout) === 'list'
-    ? null
-    : 'Only the list layout is available for now; board and calendar come later.';
+  return (v.layout ?? NEW_VIEW.layout) === 'list' ? null : 'A view is shown as a list; this one names another layout.';
 }
 
 /** What a sidebar group's name needs, or null: for creating one and for an import ([EXP-09]). */

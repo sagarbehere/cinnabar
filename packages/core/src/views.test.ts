@@ -222,9 +222,7 @@ describe('built-in views', () => {
     expect(viewShapeProblem({ name: 'A' })).toBeNull();
     expect(viewShapeProblem({ name: 'A', layout: 'list' })).toBeNull();
     for (const layout of ['board', 'calendar', 'gantt'])
-      expect(viewShapeProblem({ name: 'A', layout })).toBe(
-        'Only the list layout is available for now; board and calendar come later.',
-      );
+      expect(viewShapeProblem({ name: 'A', layout })).toBe('A view is shown as a list; this one names another layout.');
   });
 });
 
@@ -502,7 +500,7 @@ describe('views', () => {
             layout_opts: { column_prop: 'status' },
           })),
       ),
-    ).rejects.toThrow(/Only the list layout/);
+    ).rejects.toThrow(/A view is shown as a list/);
     await seedNewAccount(t.ctx);
     const today = await getView(t.ctx, builtinViewId(t.ctx, 'today'));
     await expect(
@@ -516,7 +514,7 @@ describe('views', () => {
           }),
         }),
       ),
-    ).rejects.toThrow(/Only the list layout/);
+    ).rejects.toThrow(/A view is shown as a list/);
   });
 
   it('[VIEW-11] a view’s sort orders siblings (context) or all matches (flat); empty values last', async () => {

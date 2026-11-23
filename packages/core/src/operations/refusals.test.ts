@@ -106,7 +106,7 @@ const RULES: Record<string, string> = {
   'Two options can’t both be called “': 'PROP-02',
   "An option's colour must be one of": 'DATA-12',
   'A view needs a name.': 'VIEW-19',
-  'Only the list layout is available for now; board and calendar come later.': 'VIEW-07',
+  'A view is shown as a list; this one names another layout.': 'VIEW-07',
   'A group needs a name.': 'DATA-44',
   'That sidebar group doesn’t exist.': 'DATA-66',
 };

@@ -233,7 +233,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     [
       '[VIEW-07] a view that isn’t a list',
       (f) => void ((f.tables.view as Row[]).find((r) => r.name === 'Work')!.layout = 'board'),
-      'View “Work”: Only the list layout is available for now; board and calendar come later.',
+      'View “Work”: A view is shown as a list; this one names another layout.',
     ],
     [
       'a value under an id this app doesn’t give it (R-248)',

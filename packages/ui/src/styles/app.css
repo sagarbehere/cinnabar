@@ -54,7 +54,7 @@
   color: var(--mute);
 }
 
-/* A segmented control (R-158): the view editor's Builder · Text tabs and its Layout's "Show as". Its buttons are
+/* A segmented control (R-158): the view editor's Builder · Text tabs and the repeat builder's choices. Its buttons are
    its children; `.on` is the chosen one. */
 .segmented {
   display: flex;
