@@ -186,3 +186,17 @@ describe('which raw SQL fragments SQLite will run (ADR 094)', () => {
     for (const p of ['', 'a', '$.', '$[a]', '$[-1]', '$..a', ' $']) expect(isJsonPath(p), p).toBe(false);
   });
 });
+
+describe('a subquery over tasks_v (the filter review, 2026-11-22)', () => {
+  it('[FILT-28] a column without its table in the WHERE of a subquery over tasks_v is refused, with the names to use', () => {
+    expect(check('EXISTS (SELECT 1 FROM tasks_v c WHERE c.parent_id = id)')).toBe(
+      "In a subquery over tasks_v, name “id” by its table: c.id for the subquery's task, tasks_v.id for the task being tested.",
+    );
+    expect(check('EXISTS (SELECT 1 FROM tasks_v WHERE parent_id = 1)')).toMatch(
+      /give its tasks_v a name, as in FROM tasks_v c/,
+    );
+    expect(check("EXISTS (SELECT 1 FROM tasks_v c WHERE c.parent_id = tasks_v.id AND c.status = 'open')")).toBeNull();
+    expect(check('id IN (SELECT parent_id FROM tasks_v AS p WHERE p.depth > 0)')).toBeNull(); // its columns: the subquery's own
+    expect(check("EXISTS (SELECT 1 FROM json_each(tags) WHERE value LIKE 'call%')")).toBeNull();
+  });
+});

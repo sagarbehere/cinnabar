@@ -385,3 +385,38 @@ describe('spans compared, and ranges (ADR 221 decisions 5 and 6)', () => {
     expect(problem('estimate <= this week')).not.toBeNull(); // not a date
   });
 });
+
+describe('silent traps refused (the filter review, 2026-11-22)', () => {
+  const problem = (text: string) => {
+    const r = parseFilter(text, schema);
+    return r.ok ? null : r.error;
+  };
+  it('[FILT-28] `#work*` is no wildcard: refused with both meanings; the tag itself written by its field', () => {
+    expect(problem('#work*')?.message).toBe(
+      '`*` isn\'t a wildcard in #work*: for tags that start with work, use sql: (Help → Filter syntax); for the tag “work*” itself, write tags contains "work*".',
+    );
+    expect(parse('tags contains "work*"')).toEqual({ field: 'tags', op: 'contains', value: 'work*' });
+    expect(formatFilter(parse('tags contains "work*"'), schema)).toBe('tags contains work*');
+  });
+
+  it("[FILT-28] text in single quotes is refused with its double-quoted form; a word beginning with ' is written quoted", () => {
+    expect(problem("title = 'Call'")?.message).toBe('Text goes in double quotes: "Call".');
+    expect(problem("title contains 'call mum'")?.message).toBe('Text goes in double quotes: "call mum".');
+    expect(problem("stage in ['x, done]")?.message).toBe('Text goes in double quotes: "x".');
+    expect(formatFilter({ field: 'title', op: 'eq', value: "'x" }, schema)).toBe('title = "\'x"');
+  });
+
+  it('[FILT-28] a # and a space where a condition must follow is refused at its place; a comment elsewhere reads', () => {
+    expect(problem('open & # calls')).toEqual({
+      message: 'A tag is written without a space: #calls. A # and a space start a comment.',
+      offset: 7,
+      line: 1,
+      column: 8,
+    });
+    expect(problem('# my week\nopen')).toBeNull(); // a first line's comment
+    expect(problem('(open | !# x)')?.offset).toBe(9);
+    expect(problem('title = "a & # b"')).toBeNull(); // inside quotes
+    expect(problem('no do & no parent   # undated, top level')).toBeNull();
+    expect(problem('open\n& #calls  # a comment\n& no do')).toBeNull();
+  });
+});

@@ -113,6 +113,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- Filters that looked right but matched nothing now say what to write instead: `#work*` (`*` isn't a wildcard), text in single quotes (`title = 'Call'`), a tag typed with a space after `#` (`open & # calls`, which started a comment), and a column without its table in a SQL subquery over tasks_v. Typing a date word alone in the quick filter (`today`) still searches titles, and the bar now says how to filter by the date (`do = today`).
 - In a date picker, quick entry and repeat phrases, "next fri" (any day's name, however spelled) is that day in next week by your week start, as in filters; with a week start other than Monday it could name a different Friday before.
 - A filter's date can reach at most ten years from today (`today+3660d`, `next 120m`); a larger offset used to make the list fail to load.
 - Help → Filter syntax now says which days a span covers: `next 7d` is today through the day `today+7d` names, and `past 7d` the day `today-7d` names through today. What the filters match is unchanged.

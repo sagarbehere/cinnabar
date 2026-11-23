@@ -77,7 +77,14 @@ function condition(c: Condition, ctx: Ctx): string {
   if (!field) return written(c, c.field, () => '?', ctx.symbols);
   if (field.type === 'status' && c.op === 'eq' && typeof c.value === 'string') return c.value;
   if (field.type === 'boolean' && c.op === 'eq' && c.value === true) return field.alias; // [FILT-21]
-  if (field.type === 'tags' && c.op === 'contains' && typeof c.value === 'string' && isTagWord(c.value))
+  // [FILT-28] a tag with `*` in it is written by its field: `#work*` is refused as a wildcard that isn't one
+  if (
+    field.type === 'tags' &&
+    c.op === 'contains' &&
+    typeof c.value === 'string' &&
+    isTagWord(c.value) &&
+    !c.value.includes('*')
+  )
     return `#${c.value}`;
   return written(c, field.alias, () => value(c.value, field), ctx.symbols);
 }
@@ -221,7 +228,7 @@ const relNow = (rel: RelNow) => {
 };
 
 const WORD_RE = /^[^ \t\r\n()&|!#,[\]"=<>≤≥≠]+$/;
-const LOOKS_SPECIAL = /^(-?\d|today[+-]|now[+-]|id:)/;
+const LOOKS_SPECIAL = /^(-?\d|today[+-]|now[+-]|id:|')/; // [FILT-28] a word that begins with ' reads as text in the wrong quotes
 
 /** A bare word when it would parse back as the same word, otherwise a quoted string. */
 function word(s: string): string {

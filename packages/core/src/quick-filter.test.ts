@@ -21,10 +21,21 @@ describe('quick filter', () => {
       kind: 'title',
       filter: { field: 'title', op: 'contains', value: 'call mum' },
       words: 'call mum',
+      date: false,
     });
     expect(readQuickFilter('today', s.filter)).toMatchObject({ kind: 'title', words: 'today' });
     for (const half of ['do <', 'mum & open', '#', '(open', 'title contains "a'])
       expect(readQuickFilter(half, s.filter), half).toMatchObject({ kind: 'incomplete' });
+  });
+
+  it('[UI-59] [FILT-28] words that alone name a date search titles, and the note says how to filter by the date', async () => {
+    const t = await testCore();
+    const s = await loadSchema(t.ctx);
+    for (const words of ['today', 'fri', 'this week'])
+      expect(quickFilterNote(readQuickFilter(words, s.filter)), words).toBe(
+        `Titles containing “${words}”; for the do date, type do = ${words}`,
+      );
+    expect(quickFilterNote(readQuickFilter('call mum', s.filter))).toBe('Titles containing “call mum”');
   });
 
   it('[UI-59] a title search ignores case', async () => {

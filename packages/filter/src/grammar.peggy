@@ -39,22 +39,28 @@ BoxItem
   = s:String { return { kind: 'string', v: s, from: location().start.offset, to: location().end.offset }; }
   / t:$[^,]+ { return { kind: 'word', v: t.trim(), from: location().start.offset, to: location().end.offset }; }
 
+// [FILT-28] After `|`, `&`, `!` or `(` a condition must follow: a `#` and a space there is a tag typed with a space, not a
+// comment (`Follows` takes no comment).
 Or
-  = head:And tail:(_ "|" _ @And)* { return tail.length ? { type: 'or', items: [head, ...tail] } : head; }
+  = head:And tail:(_ "|" Follows @And)* { return tail.length ? { type: 'or', items: [head, ...tail] } : head; }
 
 And
-  = head:Unary tail:(_ "&" _ @Unary)* { return tail.length ? { type: 'and', items: [head, ...tail] } : head; }
+  = head:Unary tail:(_ "&" Follows @Unary)* { return tail.length ? { type: 'and', items: [head, ...tail] } : head; }
 
 Unary
-  = "!" _ item:Unary { return { type: 'not', item }; }
+  = "!" Follows item:Unary { return { type: 'not', item }; }
   / Primary
 
 Primary
-  = "(" _ e:Or? _ ")" { return e ?? { type: 'and', items: [] }; }
+  = "(" Follows e:Or? _ ")" { return e ?? { type: 'and', items: [] }; }
   / Condition
+
+Follows
+  = [ \t\r\n]*
 
 Condition
   = "#" tag:TagName { return { type: 'tag', tag, loc: location() }; }
+  / "#" [ \t] { error('A tag is written without a space: #calls. A # and a space start a comment.'); }
   / "under_or_self:" ref:TaskRef { return { type: 'under', ref, includeSelf: true, loc: location() }; }
   / "under:" ref:TaskRef { return { type: 'under', ref, includeSelf: false, loc: location() }; }
   / "sql:" sql:String { return { type: 'sql', sql, loc: location() }; }
@@ -97,6 +103,7 @@ Value
   / n:Number { return { kind: 'number', v: n }; }
   / r:RelNow { return { kind: 'rel', rel: r }; }
   / r:RelDate { return { kind: 'rel', rel: r, text: text() }; }
+  / "'" s:$[^'\n]* "'" !WordChar { return { kind: 'squote', v: s }; } // [FILT-28] read only to be refused with its double-quoted form
   / t:$(("true"i / "yes"i) !WordChar) { return { kind: 'bool', v: true, text: t }; } // [PROP-21] [FILT-21]
   / t:$(("false"i / "no"i) !WordChar) { return { kind: 'bool', v: false, text: t }; }
   / w:$WordChar+ { return { kind: 'word', v: w }; }

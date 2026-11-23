@@ -33,6 +33,17 @@ describe('tags', () => {
         const ok = tagProblem(t) === null;
         const r = parseFilter(`#${t}`, noProps);
         const back = r.ok ? formatFilter(r.filter, noProps) : null;
+        // [FILT-28] a tag with `*` is valid, refused as `#t*` (no wildcard) and written by its field
+        if (ok && t.includes('*')) {
+          const written = formatFilter({ field: 'tags', op: 'contains', value: t }, noProps);
+          const again = parseFilter(written, noProps);
+          expect([r.ok, written.startsWith('tags contains '), again.ok && again.filter]).toEqual([
+            false,
+            true,
+            { field: 'tags', op: 'contains', value: t },
+          ]);
+          return;
+        }
         expect(ok, JSON.stringify(t)).toBe(r.ok && back === `#${t}`);
       }),
       { numRuns: 500 },

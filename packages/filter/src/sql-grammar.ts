@@ -72,7 +72,8 @@ class Parser extends ExpressionParser {
     this.at++;
     const top = this.scopes[0] as Scope;
     let scope: Scope;
-    if (l.text === 'tasks_v') scope = { columns: top.columns, json: top.json, qualifiers: new Set(['tasks_v']) };
+    if (l.text === 'tasks_v')
+      scope = { columns: top.columns, json: top.json, qualifiers: new Set(['tasks_v']), tasks: true }; // [FILT-28]
     else if (SQL_TABLE_FUNCTIONS.has(l.text) && this.take('(')) {
       const args = this.list();
       this.expect(')');
@@ -93,7 +94,11 @@ class Parser extends ExpressionParser {
   /** WHERE, GROUP BY, HAVING, ORDER BY, LIMIT; GROUP BY only after a FROM. True when ORDER BY has an aggregate and no GROUP BY. */
   private clauses(hasFrom: boolean): boolean {
     const before = this.ownAggregates;
-    if (this.take('where')) this.expr();
+    if (this.take('where')) {
+      this.inWhere.push(this.scopes.length - 1); // [FILT-28]
+      this.expr();
+      this.inWhere.pop();
+    }
     const grouped = hasFrom && this.take('group');
     if (grouped) {
       this.expect('by');

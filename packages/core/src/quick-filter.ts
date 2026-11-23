@@ -1,12 +1,19 @@
 // [UI-59] Reading what is typed into the quick filter (ADR 030).
-import { isAll, normalizeTag, parseFilter, type Filter, type SchemaContext } from '@cinnabar/filter';
+import {
+  isAll,
+  normalizeTag,
+  parseFilter,
+  readConditionValue,
+  type Filter,
+  type SchemaContext,
+} from '@cinnabar/filter';
 import { NEW_VIEW, type View } from './views';
 
 export type QuickFilterReading =
   | { kind: 'empty' }
   | { kind: 'filter'; filter: Filter }
-  /** Plain words: a case-insensitive title search. */
-  | { kind: 'title'; filter: Filter; words: string }
+  /** Plain words: a case-insensitive title search; `date` when the words alone name a date or a span ([FILT-28]). */
+  | { kind: 'title'; filter: Filter; words: string; date: boolean }
   /** Looks like a filter but doesn't parse yet: keep showing the last one that did. */
   | { kind: 'incomplete'; error: string };
 
@@ -21,13 +28,24 @@ export function readQuickFilter(text: string, ctx: SchemaContext): QuickFilterRe
   const nothing = parsed.ok && isAll(parsed.filter) && parsed.filter.all.length === 0;
   if (parsed.ok && !nothing) return { kind: 'filter', filter: parsed.filter };
   if (!parsed.ok && !FILTER_SYMBOLS.test(trimmed))
-    return { kind: 'title', filter: { field: 'title', op: 'contains', value: trimmed }, words: trimmed };
+    return {
+      kind: 'title',
+      filter: { field: 'title', op: 'contains', value: trimmed },
+      words: trimmed,
+      date: readConditionValue(ctx, 'do_date', 'eq', trimmed).ok, // `today`, `fri`, `this week`: a value, not a filter
+    };
   return { kind: 'incomplete', error: parsed.ok ? 'Type a tag name after #.' : parsed.error.message };
 }
 
-/** [UI-59] What the bar says about the typed text: "Titles containing “call mum”", "Not a filter yet", or nothing. */
+/**
+ * [UI-59] What the bar says about the typed text: "Titles containing “call mum”", "Not a filter yet", or nothing; [FILT-28]
+ * words that name a date say how to filter by it: "Titles containing “today”; for the do date, type do = today".
+ */
 export function quickFilterNote(r: QuickFilterReading): string | null {
-  if (r.kind === 'title') return `Titles containing “${r.words}”`;
+  if (r.kind === 'title')
+    return r.date
+      ? `Titles containing “${r.words}”; for the do date, type do = ${r.words}`
+      : `Titles containing “${r.words}”`;
   return r.kind === 'incomplete' ? 'Not a filter yet' : null;
 }
 

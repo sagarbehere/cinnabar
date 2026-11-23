@@ -33,6 +33,19 @@ export interface Scope {
   columns: ReadonlySet<string>;
   qualifiers: ReadonlySet<string>;
   json: ReadonlySet<string>;
+  /** [FILT-28] A second `tasks_v` in a subquery: in its WHERE, its columns are named by their table, as they shadow the task tested. */
+  tasks?: true;
+}
+
+/**
+ * [FILT-28] A column without its table in the WHERE of a subquery over `tasks_v` is the subquery's own task, never the one tested,
+ * which silently compares a task with itself (`… FROM tasks_v c WHERE c.parent_id = id`): refused, with the names to use.
+ */
+function unqualifiedInSubquery(name: string, scope: Scope): string {
+  const alias = [...scope.qualifiers][0];
+  return alias === undefined || alias === 'tasks_v'
+    ? `In a subquery over tasks_v, give its tasks_v a name, as in FROM tasks_v c, then name “${name}” by its table: c.${name} for the subquery's task, tasks_v.${name} for the task being tested.`
+    : `In a subquery over tasks_v, name “${name}” by its table: ${alias}.${name} for the subquery's task, tasks_v.${name} for the task being tested.`;
 }
 
 const COLLATIONS = new Set(['nocase', 'binary', 'rtrim']);
@@ -45,6 +58,8 @@ export abstract class ExpressionParser {
   protected aggregates = false;
   /** Aggregates the (SELECT …) being read has accepted so far; a nested one puts it back as it was. */
   protected ownAggregates = 0;
+  /** [FILT-28] The scopes (by depth) whose WHERE is being read. */
+  protected readonly inWhere: number[] = [];
   /** The scope depth of each column read while an aggregate's arguments are parsed. */
   private reads: number[] | null = null;
 
@@ -263,6 +278,7 @@ export abstract class ExpressionParser {
         if (qualifier !== null) break;
         continue;
       }
+      this.refuseShadowed(qualifier, name, depth);
       this.reads?.push(depth);
       return { kind: 'col', json: scope.json.has(name) };
     }
@@ -270,6 +286,12 @@ export abstract class ExpressionParser {
     if (qualifier === null && !anywhere)
       throw new Refused(`Unknown column "${name}"; fragments can use the columns of tasks_v.`);
     throw new Refused(`There is no column “${qualifier === null ? name : `${qualifier}.${name}`}” here.`);
+  }
+  /** [FILT-28] A column without its table in the WHERE of a subquery over tasks_v: refused, as it is never the task tested. */
+  private refuseShadowed(qualifier: string | null, name: string, depth: number): void {
+    const scope = this.scopes[depth] as Scope;
+    if (qualifier === null && scope.tasks && this.inWhere.includes(depth))
+      throw new Refused(unqualifiedInSubquery(name, scope));
   }
   private columnName(): string {
     const l = this.peek();

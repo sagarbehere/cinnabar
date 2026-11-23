@@ -5,6 +5,7 @@ import type { Op, RelDate, RelNow, RelRange } from './ast';
 export type RawValue =
   | { kind: 'string'; v: string }
   | { kind: 'word'; v: string }
+  | { kind: 'squote'; v: string } // [FILT-28] 'text' in single quotes: refused
   | { kind: 'id'; v: string }
   | { kind: 'number'; v: number }
   | { kind: 'duration'; text: string }

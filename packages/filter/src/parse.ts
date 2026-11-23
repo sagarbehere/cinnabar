@@ -58,6 +58,13 @@ export function parseFilter(text: string, ctx: SchemaContext): ParseResult {
   return { ok: true, filter };
 }
 
+/** [FILT-28] A value typed in single quotes is a word with the quotes in it: refused, with the double-quoted form. */
+function singleQuoted(raw: RawValue, loc: PeggyLocation): void {
+  if (raw.kind === 'list') return raw.items.forEach((item) => singleQuoted(item, loc));
+  if (raw.kind === 'squote' || (raw.kind === 'word' && raw.v.startsWith("'")))
+    throw new ResolveError(`Text goes in double quotes: "${raw.v.replace(/^'|'$/g, '')}".`, loc);
+}
+
 export type ConditionValueResult = { ok: true; condition: Condition } | { ok: false; error: string };
 
 /** Values the box takes as a word, as typed: an option's label, a tag, a status. */
@@ -171,6 +178,7 @@ function resolve(node: RawNode, ctx: SchemaContext): Filter {
     case 'flag':
       return resolveFlag(node.field, ctx, node.loc);
     case 'tag':
+      if (node.tag.includes('*')) throw new ResolveError(wildcardTag(node.tag), node.loc); // [FILT-28]
       return { field: 'tags', op: 'contains', value: normalizeTag(node.tag) };
     case 'sql':
       return { sql: node.sql };
@@ -183,10 +191,17 @@ function resolve(node: RawNode, ctx: SchemaContext): Filter {
       return { field: field.name, op: node.negate ? 'not_empty' : 'is_empty' };
     }
     case 'cond': {
+      singleQuoted(node.value, node.loc); // [FILT-28] typed text only: a value box has no quotes
       const field = fieldOrThrow(node.field, ctx, node.loc);
       return { field: field.name, op: node.op, value: resolveValue(node.value, field, node.op, node.loc) };
     }
   }
+}
+
+/** [FILT-28] `#work*`: `*` is no wildcard; what to write for either meaning. */
+function wildcardTag(tag: string): string {
+  const stem = normalizeTag(tag).replace(/\*+$/, '');
+  return `\`*\` isn't a wildcard in #${tag}: for tags that start with ${stem}, use sql: (Help → Filter syntax); for the tag “${normalizeTag(tag)}” itself, write tags contains "${normalizeTag(tag)}".`;
 }
 
 /** [FILT-21] A bare yes/no field means "is yes", like inbox and someday ([DATA-28], [DATA-30]). */
