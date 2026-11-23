@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { parseAst } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { TRACE_NAMES } from '../../packages/storage/src/evolu/request-trace';
-import { EVOLU_TRACE, insertionsFor, insertTrace } from './evolu-trace';
+import { EVOLU_TRACE, insertionsFor, insertTrace, undeclaredAt } from './evolu-trace';
 
 /** An installed file of Evolu's, by the end of its path. */
 const installed = (end: string) => readFileSync(new URL(`../../node_modules/${end}`, import.meta.url), 'utf8');
@@ -30,11 +30,37 @@ describe('ADR 224’s amendment of 2026-11-23: the iOS build’s measure inserte
   });
 
   it('a line missing, or there twice, fails naming it', () => {
-    const one = [{ at: 'queue.push(entry);', with: 'x' }];
+    const one = [{ at: 'queue.push(entry);', with: 'x', uses: [] }];
     expect(() => insertTrace('nothing', one, 'Shared.js')).toThrow(
       /Shared\.js has 0 of the line it measures at: queue\.push/,
     );
     expect(() => insertTrace('queue.push(entry);queue.push(entry);', one, 'Shared.js')).toThrow(/has 2 of/);
+  });
+
+  it('a name the inserted text uses must be declared around its line: a parameter, a destructured local, an outer const or an import; not a sibling’s, a later function’s or a global', () => {
+    const code = `import { sleep } from "x";
+const console = make();
+function other() { const hidden = 1; }
+export const tenant = ({ deps: { run } }, [first], ...rest) => {
+  const { attemptId, entry: renamed = 0 } = input;
+  for (const item of list) {
+    MARK;
+  }
+};`;
+    const at = code.indexOf('MARK');
+    expect(
+      undeclaredAt(code, at, ['sleep', 'console', 'run', 'first', 'rest', 'attemptId', 'renamed', 'item']),
+    ).toEqual([]);
+    expect(undeclaredAt(code, at, ['hidden', 'entry', 'deps', 'input', 'self'])).toEqual([
+      'hidden',
+      'entry',
+      'deps',
+      'input',
+      'self',
+    ]);
+    expect(() => insertTrace(code, [{ at: '    MARK;', with: 'x', uses: ['message'] }], 'Shared.js')).toThrow(
+      /Shared\.js declares no message at: MARK;/,
+    );
   });
 
   it('the database worker’s file operations counted until a request takes them, its slowest named; the pool’s retries kept until then', () => {
