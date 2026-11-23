@@ -16,10 +16,10 @@ _Last updated: 2026-11-23, the hundred-and-nineteenth session._
 
 ## Next
 
-**Deployed:** web and TestFlight build 2118 at d16bbb5; the Mac app at b8fd550; the relay on Evolu 8.27.2. Next numbers: D183, B-193, R-531, OQ-35, ADR 229. Everything pushed is deployed but the Mac app.
+**Deployed:** web and TestFlight build 2125 at b3316c2; the Mac app at 1d9a87d; the relay on Evolu 8.27.2. Next numbers: D183, B-193, R-531, OQ-35, ADR 229. Everything pushed is deployed but the Mac app.
 **Full runs:** d16bbb5's passed (no FLAKY). B-192 was a dropped ⌘Z, not a missed refresh (fixed, [CMD-28]); the scoped review of dd61b806..b3490460 is done (`docs/reviews/2026-11-23-scoped-review-2.md`, R-528–R-530 fixed; perf:sweep passed).
 1. **Background wakes (ADR 208, amended twice):** from 2026-11-22's clear to 2026-11-23 08:45 the log held no wake line: no wake in a day (no refusal; one ask pending). Keep collecting; then sync at once on a wake, or push wakes (ADR 213), before the launch. **Remind the owner: the site's sidebar docs (686fba6) before it goes live.**
-1x. **Slow unlocks (ADR 223, amended):** build 2090 names everything a slow job waits on (database, this device's values, each iOS call, the time hidden) and each changed plan. The owner sends *Diagnostics* after the next slow unlock; then decide ADR 224 (proposed: the OS's calls out of the queue). B-189 (a test-store hang with a notifier after hiding: product or test?) first if the lines point at the queue.
+1x. **Slow unlocks:** build 2090's lines (2026-11-23 17:44): 12.1 s after a 3-minute lock, two 5 s reads of this device's values, no iOS call; the owner wants the cause found, not routed around. Build 2125 writes a `shown` line at each slow showing (ADR 223's second amendment): when the database worker ran a probe, the page's pause, Evolu's workers' events. Read it, then fix the cause; ADR 224 to be rewritten (the iOS calls were not it), the re-plan on every unlock to ask iOS only.
 1z. **ADR 225 built** (build 2102): the owner checks the next morning's summary on the iPhone and the Mac.
 1w. **ADR 226 in TestFlight build 2118** (User Timing on every job and step; the web view inspectable from Safari, iOS 16.4+; `setInspectable` is in the binary): the owner records Safari → Develop → the iPhone → Cinnabar → Timelines through a slow unlock. Off at the launch (decision 4).
 1v. **The website** (`~/experiments/cinnabar-website`): the owner's reviews of 2026-11-23 are in and pushed; every screenshot made by script (`demo-shots.mjs`, `account-shots.mjs`).
