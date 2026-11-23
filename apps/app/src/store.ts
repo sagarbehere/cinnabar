@@ -9,12 +9,13 @@ import { commandSection, listSection, selectionSection } from './store-list';
 import type { AppOptions } from './store-options';
 import { startStore } from './store-start';
 import { storeSurface } from './store-surface';
-import { heardHiding, measuredLocalState, measuredNotifier, measuredStorage } from './job-measure';
-import { measureOf } from './state/wakes';
+import { heardHiding, measuredLocalState, measuredNotifier, measuredStorage, measureFor } from './job-measure';
+import { slowJobLogger } from './state/wakes';
 
 export async function createAppStore(given: AppOptions) {
-  // ADR 223: on iOS, what each job waits on is measured: the storage and the notifier every module is handed, timed
-  const measure = measureOf(given.wakes);
+  // ADR 223, ADR 226: what each job waits on, measured where something listens (a slow job's line on iOS, a dev build's
+  // ceilings): the storage, this device's values and the notifier every module is handed, timed
+  const measure = measureFor([slowJobLogger(given.wakes), given.jobCosts]);
   const o: AppOptions = {
     ...given,
     storage: measuredStorage(given.storage, measure),

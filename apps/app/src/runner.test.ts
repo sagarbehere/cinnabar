@@ -242,7 +242,10 @@ describe('the serial queue (ADR 053)', () => {
 
   it('[UI-113] ADR 223: a job that showed "Working…" is reported as it ends, with what it waited on; a quick one, and a step outside a job, are not', async () => {
     const slowJobs: SlowJob[] = [];
-    const measure = jobMeasure({ now: () => Date.now(), report: (j) => slowJobs.push(j) });
+    const measure = jobMeasure({
+      now: () => Date.now(),
+      listeners: [{ ended: ({ slow, ...j }) => void (slow && slowJobs.push(j)) }],
+    });
     const runner = createRunner({ report: vi.fn(), busy: noBusy, measure });
     expect(await runner.timed('outside', async () => 'ran')).toBe('ran');
     const quick = runner.enqueue(() => runner.timed('the rows', () => later(500, 'quick', [])), 'Quick');
@@ -322,21 +325,14 @@ describe('the serial queue (ADR 053)', () => {
     expect(report).toHaveBeenCalledWith(expect.any(Error), 'Show the list');
   });
 
-  it("ADR 186: `around` runs each job in its turn with its name, and its result and failure are the job's", async () => {
+  it("ADR 226: the measure's listeners hear each job begin and end in its turn, with its name, a failed one too", async () => {
     const seen: string[] = [];
     const report = vi.fn();
-    const { enqueue, enqueueOrThrow } = createRunner({
-      report,
-      busy: noBusy,
-      around: async (name, job) => {
-        seen.push(`${name} starts`);
-        try {
-          return await job();
-        } finally {
-          seen.push(`${name} ends`);
-        }
-      },
+    const measure = jobMeasure({
+      now: () => Date.now(),
+      listeners: [{ begun: () => void seen.push('begins'), ended: ({ name }) => void seen.push(`${name} ends`) }],
     });
+    const { enqueue, enqueueOrThrow } = createRunner({ report, busy: noBusy, measure });
     const first = enqueue(() => later(5, 'one', seen), 'First');
     const failed = enqueue(() => {
       throw new Error('boom');
@@ -344,15 +340,7 @@ describe('the serial queue (ADR 053)', () => {
     const third = enqueueOrThrow(() => 3, 'Third');
     await vi.advanceTimersByTimeAsync(10);
     expect([await first, await failed, await third]).toEqual(['one', undefined, 3]);
-    expect(seen).toEqual([
-      'First starts',
-      'one',
-      'First ends',
-      'Second starts',
-      'Second ends',
-      'Third starts',
-      'Third ends',
-    ]);
+    expect(seen).toEqual(['begins', 'one', 'First ends', 'begins', 'Second ends', 'begins', 'Third ends']);
     expect(report).toHaveBeenCalledWith(expect.any(Error), 'Second');
   });
 });

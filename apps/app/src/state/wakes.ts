@@ -17,9 +17,9 @@ import {
   type SyncSetup,
 } from '@cinnabar/core';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
-import { timerNow, type Timers } from '@cinnabar/ui/logic';
+import type { Timers } from '@cinnabar/ui/logic';
 import { logRaw, reasonOf } from '../errors';
-import { jobMeasure, NO_MEASURE, type JobMeasure } from '../job-measure';
+import type { JobListener } from '../job-measure';
 import type { Runner, SectionDeps } from '../runner';
 import type { WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
@@ -189,15 +189,15 @@ export function createWakes(d: WakesDeps) {
 }
 
 /**
- * [UI-113] ADR 223: on iOS, what each job waits on (`jobMeasure`), each job that showed "Working…" written to the
- * diagnostic log, the wake log, as it ends; nothing measured elsewhere. A failed write is logged, as a wake's progress line is.
+ * [UI-113] ADR 223: on iOS, each job that showed "Working…" written to the diagnostic log, the wake log, as it ends (a
+ * listener on the measure, ADR 226); none elsewhere. A failed write is logged, as a wake's progress line is.
  */
-export function measureOf(shell: WakeShell | null): JobMeasure {
-  if (!shell) return NO_MEASURE;
-  return jobMeasure({
-    now: timerNow,
-    report: (job) => void shell.log('busy', busyDetail(job)).catch((e: unknown) => logRaw('the diagnostic log', e)),
-  });
+export function slowJobLogger(shell: WakeShell | null): JobListener | undefined {
+  if (!shell) return undefined;
+  return {
+    ended: (job) =>
+      void (job.slow && shell.log('busy', busyDetail(job)).catch((e: unknown) => logRaw('the diagnostic log', e))),
+  };
 }
 
 /** [UI-113] ADR 223's amendment: on iOS, each plan that changed what the OS holds, written to the diagnostic log. */

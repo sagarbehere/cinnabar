@@ -51,3 +51,8 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 # [UI-108] ADR 208: the background task's handlers (`src/background.rs`); the version objc2 already builds.
 block2 = "0.6"
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "UIApplication", "UIResponder"] }
+
+[features]
+# ADR 226 decision 3: the web view readable from Safari on a trusted Mac (WebKit's public `isInspectable`, `src/lib.rs`);
+# `npm run testflight` builds with it until the launch (decision 4), no other build does.
+inspectable = []

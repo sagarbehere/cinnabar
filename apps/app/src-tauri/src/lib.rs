@@ -174,6 +174,28 @@ fn back_swipe(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// ADR 226 decision 3: in a TestFlight build (the `inspectable` feature, `npm run testflight`), the web view readable from
+/// Safari's Develop menu on a Mac the device trusts, by WebKit's public `isInspectable` (iOS 16.4 and later; earlier,
+/// nothing). Not Tauri's `devtools`, which in a release build also sets a private preference App Store review refuses.
+#[cfg(all(target_os = "ios", feature = "inspectable"))]
+fn inspectable(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    use tauri::Manager;
+    let window = app
+        .get_webview_window("main")
+        .ok_or("the app's one window, `main`, exists at setup")?;
+    window.with_webview(|webview| {
+        // SAFETY: as `back_swipe`'s: `inner` is the window's live WKWebView, on the main thread; `respondsToSelector:`
+        // tells an iOS before 16.4, which has no such setter, and the setter takes a BOOL and returns nothing.
+        let view = unsafe { &*webview.inner().cast::<objc2::runtime::AnyObject>() };
+        let setter = objc2::sel!(setInspectable:);
+        let offers: bool = unsafe { objc2::msg_send![view, respondsToSelector: setter] };
+        if offers {
+            let _: () = unsafe { objc2::msg_send![view, setInspectable: true] };
+        }
+    })?;
+    Ok(())
+}
+
 /// R-443 ADR 207 decision 2: what this build of the shell offers, so the web code never believes in a command or a
 /// plugin this build lacks: what `cfg(apple)` compiles in (the Keychain's commands, the notifications plugin).
 /// The web code's one reader is `apps/app/src/host.ts`.
@@ -203,6 +225,8 @@ pub fn run() {
     #[cfg(target_os = "ios")]
     let builder = builder.setup(|app| {
         back_swipe(app)?;
+        #[cfg(feature = "inspectable")]
+        inspectable(app)?; // ADR 226: TestFlight builds only
         background::register(app) // [UI-108] ADR 208: inside `didFinishLaunching`, as iOS requires
     });
     #[cfg(apple)]

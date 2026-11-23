@@ -6,7 +6,9 @@ import {
   measuredLocalState,
   measuredNotifier,
   measuredStorage,
+  measureFor,
   NO_MEASURE,
+  type JobListener,
   type SlowJob,
 } from './job-measure';
 import type { Notifier } from './notifier';
@@ -16,8 +18,14 @@ import type { Notifier } from './notifier';
 function clocked() {
   let at = 0;
   const jobs: SlowJob[] = [];
-  const measure = jobMeasure({ now: () => at, report: (j) => jobs.push(j) });
-  return { measure, jobs, pass: (ms: number) => void (at += ms) };
+  const drawn: [string, number, number][] = [];
+  let cleared = 0;
+  const measure = jobMeasure({
+    now: () => at,
+    listeners: [{ ended: ({ slow, ...j }) => void (slow && jobs.push(j)) }],
+    timeline: { measure: (name, start, end) => void drawn.push([name, start, end]), clear: () => void cleared++ },
+  });
+  return { measure, jobs, drawn, cleared: () => cleared, pass: (ms: number) => void (at += ms) };
 }
 
 describe('the job measure (ADR 223)', () => {
@@ -34,6 +42,49 @@ describe('the job measure (ADR 223)', () => {
     expect(t.jobs.map((j) => ({ ...j, steps: [...j.steps] }))).toEqual([
       { name: 'Plan reminders', ms: 1_500, hiddenMs: 0, steps: [['iOS: permission', { ms: 1_500, count: 1 }]] },
     ]);
+  });
+
+  it('ADR 226: each step and job is drawn on the timeline as it ends, the entries cleared once the job has ended; a step outside a job is not', async () => {
+    const t = clocked();
+    await t.measure.timed('outside', async () => t.pass(5));
+    t.measure.begin();
+    await t.measure.timed('the database', async () => t.pass(40));
+    await t.measure.timed('iOS: schedule 2 reminders', async () => t.pass(60));
+    t.pass(10);
+    t.measure.end('Plan reminders', false);
+    expect([t.drawn, t.cleared()]).toEqual([
+      [
+        ['the database', 5, 45],
+        ['iOS: schedule 2 reminders', 45, 105],
+        ['job: Plan reminders', 5, 115],
+      ],
+      1,
+    ]);
+  });
+
+  it('ADR 226: every listener hears every job begin and end, quick or slow; with none, `measureFor` measures nothing', () => {
+    const heard: string[] = [];
+    const listener = (tag: string): JobListener => ({
+      begun: () => void heard.push(`${tag} begun`),
+      ended: (j) => void heard.push(`${tag} ${j.name} ${j.slow ? 'slow' : 'quick'}`),
+    });
+    const measure = jobMeasure({ now: () => 0, listeners: [listener('a'), listener('b')] });
+    measure.begin();
+    measure.end('One', false);
+    measure.begin();
+    measure.end('Two', true);
+    expect(heard).toEqual([
+      'a begun',
+      'b begun',
+      'a One quick',
+      'b One quick',
+      'a begun',
+      'b begun',
+      'a Two slow',
+      'b Two slow',
+    ]);
+    expect(measureFor([undefined, undefined])).toBe(NO_MEASURE);
+    expect(measureFor([listener('c')])).not.toBe(NO_MEASURE);
   });
 
   it('[UI-113] a job during which the app was hidden says how much of its time that was', () => {

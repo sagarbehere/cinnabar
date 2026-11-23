@@ -49,7 +49,7 @@ function settingsOf(schema: ShallowRef<Schema | null>) {
  * of every job, once it exists (the selection's `settleSummary`).
  */
 function storeQueue(
-  o: Pick<AppOptions, 'aroundJob' | 'onFault'>,
+  o: Pick<AppOptions, 'onFault'>,
   measure: JobMeasure,
   state: AppState,
   toast: (error: unknown, job: string) => void,
@@ -58,7 +58,6 @@ function storeQueue(
   const runner = createRunner({
     after: () => afterJob(),
     busy: { afterMs: BUSY_AFTER_MS, longMs: BUSY_LONG_MS, show: (busy) => (state.busy = busy) },
-    ...(o.aroundJob ? { around: o.aroundJob } : {}), // ADR 186: dev builds' ceilings
     measure, // ADR 223: what each job waits on, for a slow job's line
     // [UI-73] a write storage reports failed (Q72): the banner, not a toast
     report: (error, job) =>

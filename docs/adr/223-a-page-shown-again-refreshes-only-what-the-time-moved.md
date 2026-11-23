@@ -1,6 +1,6 @@
 # 223. A page shown again the same day refreshes only what the time moved; slow jobs measured on the iPhone
 
-- Status: accepted (by owner, 2026-11-22, in conversation: "Accept as written"); decision 2 amended by the owner, 2026-11-23, in conversation (the measure made complete: "Hopefully these diagnostics will be comprehensive enough to locate the issue", then "Okay")
+- Status: accepted (by owner, 2026-11-22, in conversation: "Accept as written"); decision 2 amended by the owner, 2026-11-23, in conversation (the measure made complete: "Hopefully these diagnostics will be comprehensive enough to locate the issue", then "Okay"); its measure amended by ADR 226 (User Timing, one recorder)
 - Date: 2026-11-22
 - Amends: D156 and R-453's minute's turn ([DATA-03], [UI-100], [UI-108]): a clock jump within a day no longer refreshes everything
 

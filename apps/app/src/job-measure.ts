@@ -1,7 +1,8 @@
-// [UI-113] ADR 223 (its amendment of 2026-11-23): what each queued job waited on, for a slow job's line in the diagnostic
-// log. The runner says when a job begins and ends; everything a job waits on that can be slow (a step of the refresh, a
+// [UI-113] ADR 223 (its amendment of 2026-11-23), ADR 226: what each queued job waited on, the one recorder of a job's
+// cost. The runner says when a job begins and ends; everything a job waits on that can be slow (a step of the refresh, a
 // database query or write, a call to the OS's notification centre) is timed through `timed`, under its label; the page's
-// hiding is noted, as iOS freezes a hidden app with its job.
+// hiding is noted, as iOS freezes a hidden app with its job. Its listeners hear every job: a slow one's line in the
+// diagnostic log (iOS), the ceilings (dev builds, ADR 186); and each job and step is a User Timing entry.
 import { plural } from '@cinnabar/core';
 import type { LocalState, StorageAdapter } from '@cinnabar/storage/adapter';
 import type { Notifier } from './notifier';
@@ -12,7 +13,7 @@ interface StepTime {
   count: number;
 }
 
-/** A job that showed [UI-92]'s busy signal, as it ended. */
+/** A job as it ended: its name, its time, how much of it the app was hidden, what it waited on. */
 export interface SlowJob {
   name: string;
   ms: number;
@@ -20,6 +21,28 @@ export interface SlowJob {
   hiddenMs: number;
   steps: ReadonlyMap<string, StepTime>;
 }
+
+/** ADR 226: a job as its listeners hear it: as it begins, and as it ends (`slow`: it showed [UI-92]'s busy signal). */
+export interface JobListener {
+  begun?: () => void;
+  ended: (job: SlowJob & { slow: boolean }) => void;
+}
+
+/** The label a database query is timed under: what ADR 186's ceiling counts. */
+export const DATABASE_STEP = 'the database';
+
+/** ADR 226 decision 1: where each job and step is drawn, on the page's own timeline (`performance`'s User Timing). */
+export interface Timeline {
+  measure: (name: string, start: number, end: number) => void;
+  /** Every entry made, once the job has ended: they were drawn as made, and would otherwise grow. */
+  clear: () => void;
+}
+
+/** The page's User Timing, on `performance.now()`'s clock, which the measure then reads. */
+const PAGE_TIMELINE: Timeline = {
+  measure: (name, start, end) => void performance.measure(name, { start, end }),
+  clear: () => performance.clearMeasures(),
+};
 
 export interface JobMeasure {
   /** Runs `step`, its time added to `label` in the job running now; outside a job, just runs it. */
@@ -33,7 +56,7 @@ export interface JobMeasure {
   shown: () => void;
 }
 
-/** No measure: where nothing reads the lines (every host but iOS). */
+/** No measure: where nothing listens (a production build in a browser or on the Mac). */
 export const NO_MEASURE: JobMeasure = {
   timed: (_label, step) => step(),
   begin: () => undefined,
@@ -42,8 +65,15 @@ export const NO_MEASURE: JobMeasure = {
   shown: () => undefined,
 };
 
-/** The measure, `report` hearing each slow job; `now` the clock in milliseconds. */
-export function jobMeasure(o: { now: () => number; report: (job: SlowJob) => void }): JobMeasure {
+/**
+ * The measure: `listeners` hear every job as it begins and ends, `timeline` (if any) gets each job and step; `now` the
+ * clock in milliseconds (the timeline's, when there is one).
+ */
+export function jobMeasure(o: {
+  now: () => number;
+  listeners: readonly JobListener[];
+  timeline?: Timeline;
+}): JobMeasure {
   let steps: Map<string, StepTime> | null = null;
   let started = 0;
   let hiddenAt: number | null = null;
@@ -59,19 +89,27 @@ export function jobMeasure(o: { now: () => number; report: (job: SlowJob) => voi
       try {
         return await step();
       } finally {
+        const to = o.now();
         const had = into.get(label) ?? { ms: 0, count: 0 };
-        into.set(label, { ms: had.ms + o.now() - from, count: had.count + 1 });
+        into.set(label, { ms: had.ms + to - from, count: had.count + 1 });
+        o.timeline?.measure(label, from, to);
       }
     },
     begin() {
       steps = new Map();
       started = o.now();
       hiddenAtStart = hiddenSoFar();
+      o.listeners.forEach((l) => l.begun?.());
     },
     end(name, slow) {
       const done = steps;
       steps = null;
-      if (slow && done) o.report({ name, ms: o.now() - started, hiddenMs: hiddenSoFar() - hiddenAtStart, steps: done });
+      if (!done) return;
+      const to = o.now();
+      o.timeline?.measure(`job: ${name}`, started, to);
+      o.timeline?.clear();
+      const job = { name, ms: to - started, hiddenMs: hiddenSoFar() - hiddenAtStart, steps: done, slow };
+      o.listeners.forEach((l) => l.ended(job));
     },
     hidden() {
       hiddenAt ??= o.now();
@@ -84,13 +122,25 @@ export function jobMeasure(o: { now: () => number; report: (job: SlowJob) => voi
   };
 }
 
+/**
+ * ADR 226 decision 2: the store's one measure, for every listener given (a slow job's line on iOS, the ceilings in a dev
+ * build), each job and step also on the page's timeline; with no listener, nothing is measured (`NO_MEASURE`).
+ */
+export function measureFor(
+  listeners: readonly (JobListener | undefined)[],
+  timeline: Timeline = PAGE_TIMELINE,
+): JobMeasure {
+  const heard = listeners.filter((l): l is JobListener => l !== undefined);
+  return heard.length ? jobMeasure({ now: () => performance.now(), listeners: heard, timeline }) : NO_MEASURE;
+}
+
 /** The store's storage, each query and write timed in the job that makes it ("the database", "writing"). */
 export function measuredStorage(storage: StorageAdapter, measure: JobMeasure): StorageAdapter {
   if (measure === NO_MEASURE) return storage;
   return {
     ...storage,
     // arch-exception(storage-outside-core): times core's queries as they pass to storage; it runs none of its own
-    query: (q) => measure.timed('the database', () => storage.query(q)),
+    query: (q) => measure.timed(DATABASE_STEP, () => storage.query(q)),
     // arch-exception(storage-outside-core): times core's writes as they pass to storage; it makes none of its own
     mutate: (ops) => measure.timed('writing', () => storage.mutate(ops)),
   };

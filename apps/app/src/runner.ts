@@ -41,9 +41,6 @@ export interface Runner {
   timed: JobMeasure['timed'];
 }
 
-/** ADR 186 decision 2 (dev builds only, `jobCeilings` in `dev.ts`): runs each job in its turn, `name` its report's. */
-export type AroundJob = <T>(name: string, job: () => Promise<T>) => Promise<T>;
-
 /** A job in its turn: the busy signal shown while it runs long, `after` at its end, a failure `failed`'s. */
 async function runTimed<T, F>(
   o: Parameters<typeof createRunner>[0],
@@ -60,14 +57,11 @@ async function runTimed<T, F>(
   measure.begin();
   const timers = [setTimeout(() => show('working'), o.busy.afterMs), setTimeout(() => show('long'), o.busy.longMs)];
   try {
-    const whole = async () => {
-      try {
-        return await job();
-      } finally {
-        await o.after?.(); // a job that failed may have changed state before it threw
-      }
-    };
-    return await (o.around ? o.around(name, whole) : whole());
+    try {
+      return await job();
+    } finally {
+      await o.after?.(); // a job that failed may have changed state before it threw
+    }
   } catch (error) {
     return failed(error);
   } finally {
@@ -86,9 +80,8 @@ async function runTimed<T, F>(
 export function createRunner(o: {
   report: (error: unknown, job: string) => void;
   busy: BusyClock;
-  around?: AroundJob;
   after?: () => Promise<void> | void;
-  /** ADR 223: what each job waits on, for a slow job's line; none: nothing measured. */
+  /** ADR 223, ADR 226: what each job waits on, for its listeners (a slow job's line, the ceilings); none: nothing measured. */
   measure?: JobMeasure;
 }): Runner {
   let tail: Promise<unknown> = Promise.resolve();

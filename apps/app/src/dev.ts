@@ -17,7 +17,7 @@ import type { StorageFault } from '@cinnabar/storage/adapter';
 import { CEILING_LOG, DEV_HOOK_FAULT } from './fault-log';
 import { logRaw } from './errors';
 import { JOB_CEILINGS, jobCosts } from './job-ceilings';
-import type { AroundJob } from './runner';
+import type { JobListener } from './job-measure';
 import type { AppStore } from './store';
 
 /**
@@ -172,15 +172,12 @@ function rowsIn(nodes: NodeList): number {
 }
 
 /**
- * ADR 186 decision 2 (dev builds only): `storage` with its queries counted, list rows counted as the page draws them,
- * and the runner's `aroundJob` that writes a job over `JOB_CEILINGS` to the console (`CEILING_LOG`), where the
- * end-to-end fixture fails the test on it. A production build gets `storage` as it was and no `aroundJob`.
+ * ADR 186 decision 2 (dev builds only): list rows counted as the page draws them, and the measure's listener that writes
+ * a job over `JOB_CEILINGS` to the console (`CEILING_LOG`), where the end-to-end fixture fails the test on it; its
+ * queries are the measure's count (ADR 226). A production build gets no listener.
  */
-export function jobCeilings(
-  storage: StorageAdapter,
-  frame: (then: () => void) => void,
-): { storage: StorageAdapter; aroundJob?: AroundJob } {
-  if (!import.meta.env.DEV) return { storage };
+export function jobCeilings(frame: (then: () => void) => void): { jobCosts?: JobListener } {
+  if (!import.meta.env.DEV) return {};
   const costs = jobCosts({
     ceilings: JOB_CEILINGS,
     frame,
@@ -190,13 +187,5 @@ export function jobCeilings(
     childList: true,
     subtree: true,
   });
-  const counted: StorageAdapter = {
-    ...storage,
-    query: (q) => {
-      costs.query();
-      // arch-exception(storage-outside-core): counts core's queries as they pass to storage; it runs none of its own
-      return storage.query(q);
-    },
-  };
-  return { storage: counted, aroundJob: costs.around };
+  return { jobCosts: costs.listener };
 }

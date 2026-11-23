@@ -4,8 +4,11 @@ import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import type { WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
-import { NO_MEASURE } from '../job-measure';
-import { createWakes, measureOf } from './wakes';
+import { measureFor, NO_MEASURE, type Timeline } from '../job-measure';
+import { createWakes, slowJobLogger } from './wakes';
+
+/** A timeline that draws nothing: the measure's lines alone are under test. */
+const NO_TIMELINE: Timeline = { measure: () => undefined, clear: () => undefined };
 
 // [UI-108] [UI-113] ADR 208: a background wake as the page runs it, against a fake shell, sync and timers.
 
@@ -295,15 +298,18 @@ describe('a background wake (ADR 208)', () => {
     expect(t.wakes.lines()).toEqual([]);
   });
 
-  it('[UI-113] ADR 223: a slow job writes its busy line to the log; without a shell nothing is measured', async () => {
+  it('[UI-113] ADR 223: a slow job writes its busy line to the log, a quick one none; without a shell, and nothing else listening, nothing is measured (ADR 226)', async () => {
     const t = setUp();
-    const measure = measureOf(t.shell);
+    const measure = measureFor([slowJobLogger(t.shell)], NO_TIMELINE);
+    measure.begin();
+    await measure.timed('the outline', async () => undefined);
+    measure.end('Quick', false);
     measure.begin();
     await measure.timed('the outline', async () => undefined);
     measure.end('The minute', true);
     await t.settle();
     expect(t.logged).toHaveLength(1);
     expect(t.logged[0]).toMatch(/^busy \d+\.\d\u00a0s: The minute$/); // a step under a tenth of a second isn't named
-    expect(measureOf(null)).toBe(NO_MEASURE);
+    expect(measureFor([slowJobLogger(null)])).toBe(NO_MEASURE);
   });
 });

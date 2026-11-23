@@ -8,7 +8,7 @@ import type { Arrangement, Pointer } from './arrangement';
 import type { Saved } from './download';
 import type { DataKeeping } from './keep-data';
 import type { Notifier } from './notifier';
-import type { AroundJob } from './runner';
+import type { JobListener } from './job-measure';
 import type { AppUpdates } from './service-worker';
 import type { CommandDeps } from './state/commands';
 import type { HistoryHost } from './state/phone-history';
@@ -68,6 +68,6 @@ export interface AppOptions {
   windows: TypingDeps['windows'];
   /** Dev only: lets an end-to-end test hold the queue (`exposeQueueHold`, ADR 055); injected, as the store reads no `window` (ADR 112). */
   exposeQueue?: (post: (job: () => Promise<void>, name: string) => void) => void;
-  /** Dev only: each job's queries and rows against its ceilings (`jobCeilings`, ADR 186). */
-  aroundJob?: AroundJob;
+  /** Dev only: each job's queries and rows against its ceilings (`jobCeilings`, ADR 186), a listener on the measure (ADR 226). */
+  jobCosts?: JobListener;
 }

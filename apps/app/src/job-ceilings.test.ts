@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { jobCosts, QUERIES_GROW_WITH_INPUT, type JobCost } from './job-ceilings';
+import { DATABASE_STEP, jobMeasure } from './job-measure';
 
 /** Frames run when `next()` says, as a page draws them. */
 function frames() {
@@ -23,14 +24,25 @@ describe('the per-job ceilings (ADR 186 decision 2)', () => {
       frame: f.frame,
       over: (name, cost) => over.push([name, cost]),
     });
-    return { f, over, costs };
+    const measure = jobMeasure({ now: () => 0, listeners: [costs.listener] });
+    /** A job as the runner runs it: the measure's begin and end around it, a failure the job's. */
+    const around = async (name: string, job: () => Promise<void>) => {
+      measure.begin();
+      try {
+        await job();
+      } finally {
+        measure.end(name, false);
+      }
+    };
+    const query = () => measure.timed(DATABASE_STEP, async () => undefined);
+    return { f, over, costs: { ...costs, around, query } };
   };
 
   it('charges a job its queries and the rows drawn until two frames after it, and reports one over either ceiling', async () => {
     const { f, over, costs } = setup();
     await costs.around('Within', async () => {
-      costs.query();
-      costs.query();
+      await costs.query();
+      await costs.query();
       costs.drew(1);
     });
     costs.drew(2); // drawn after it, before its frames
@@ -38,9 +50,9 @@ describe('the per-job ceilings (ADR 186 decision 2)', () => {
     f.next();
     expect(over).toEqual([]);
     await costs.around('Queries', async () => {
-      costs.query();
-      costs.query();
-      costs.query();
+      await costs.query();
+      await costs.query();
+      await costs.query();
     });
     f.next();
     f.next();
@@ -58,7 +70,7 @@ describe('the per-job ceilings (ADR 186 decision 2)', () => {
     const { f, over, costs } = setup();
     expect(Object.keys(QUERIES_GROW_WITH_INPUT)).toEqual(['data.import']);
     await costs.around('data.import', async () => {
-      for (let i = 0; i < 9; i++) costs.query();
+      for (let i = 0; i < 9; i++) await costs.query();
     });
     f.next();
     f.next();
@@ -69,7 +81,7 @@ describe('the per-job ceilings (ADR 186 decision 2)', () => {
     f.next();
     expect(over).toEqual([['data.import', { queries: 0, rows: 4 }]]);
     await costs.around('constructor', async () => {
-      for (let i = 0; i < 3; i++) costs.query();
+      for (let i = 0; i < 3; i++) await costs.query();
     }); // a name an object inherits is no exception
     f.next();
     f.next();
@@ -80,13 +92,13 @@ describe('the per-job ceilings (ADR 186 decision 2)', () => {
     const { f, over, costs } = setup();
     await expect(
       costs.around('Failed', async () => {
-        costs.query();
-        costs.query();
-        costs.query();
+        await costs.query();
+        await costs.query();
+        await costs.query();
         throw new Error('boom');
       }),
     ).rejects.toThrow('boom');
-    costs.query(); // after it: not its
+    await costs.query(); // after it: not its
     f.next();
     f.next();
     expect(over).toEqual([['Failed', { queries: 3, rows: 0 }]]);

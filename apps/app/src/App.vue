@@ -264,7 +264,8 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
         : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
     notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
     wakes: deviceWakes(props.host), // [UI-108] [UI-113] ADR 208
-    ...jobCeilings(opened.adapter, (then) => requestAnimationFrame(then)),
+    storage: opened.adapter,
+    ...jobCeilings((then) => requestAnimationFrame(then)), // ADR 186, ADR 226: a listener on the store's measure
     localState: opened.localState,
     newAccount: opened.created,
     clock,

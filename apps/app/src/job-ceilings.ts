@@ -1,6 +1,6 @@
 // ADR 186 decision 2: the most a queued job may cost, and what each job costs. Dev builds wire it (`jobCeilings`,
 // `dev.ts`); the end-to-end fixture fails a test on a job over either ceiling, as on a storage fault.
-import type { AroundJob } from './runner';
+import { DATABASE_STEP, type JobListener } from './job-measure';
 
 /**
  * The most a queued job may cost, the same at any list size (D92): the storage queries it makes, and the rows drawn
@@ -25,31 +25,26 @@ export interface JobCost {
 }
 
 /**
- * Counts each job's cost: `query()` once per storage query, `drew(n)` for rows drawn; `around` charges a job what was
- * counted from its start (the rows until two `frame`s after it ends, as they are drawn after it), and calls `over`
- * with a job that cost more than `ceilings`. Work outside the queue meanwhile is charged to the job: the ceilings
- * have room for it.
+ * Judges each job's cost, a listener on the measure (ADR 226): its database queries as the measure counted them
+ * (`DATABASE_STEP`), and the rows drawn (`drew(n)`) from its start until two `frame`s after it ends, as they are drawn
+ * after it; `over` hears a job that cost more than `ceilings`. Work outside the queue meanwhile is charged to the job:
+ * the ceilings have room for it.
  */
 export function jobCosts(o: {
   ceilings: JobCost;
   frame: (then: () => void) => void;
   over: (name: string, cost: JobCost) => void;
-}): {
-  query: () => void;
-  drew: (rows: number) => void;
-  around: AroundJob;
-} {
-  let queries = 0;
+}): { drew: (rows: number) => void; listener: JobListener } {
   let rows = 0;
-  const around: AroundJob = async (name, job) => {
-    const from = { queries, rows };
-    try {
-      return await job();
-    } finally {
-      const made = queries - from.queries;
+  let from = 0;
+  const listener: JobListener = {
+    begun: () => void (from = rows),
+    ended: ({ name, steps }) => {
+      const queries = steps.get(DATABASE_STEP)?.count ?? 0;
+      const start = from;
       o.frame(() =>
         o.frame(() => {
-          const cost = { queries: made, rows: rows - from.rows };
+          const cost = { queries, rows: rows - start };
           if (
             (cost.queries > o.ceilings.queries && !Object.hasOwn(QUERIES_GROW_WITH_INPUT, name)) ||
             cost.rows > o.ceilings.rows
@@ -57,7 +52,7 @@ export function jobCosts(o: {
             o.over(name, cost);
         }),
       );
-    }
+    },
   };
-  return { query: () => void (queries += 1), drew: (n) => void (rows += n), around };
+  return { drew: (n) => void (rows += n), listener };
 }

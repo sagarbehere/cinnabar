@@ -94,7 +94,7 @@ Read first:
   `runner.test.ts`'s ADR 186 and ADR 223 cases and the e2e fixture's `CEILING_LOG` check stay as they are.
 - **Spec or ADR:** none. ADR 186 and ADR 223 each say what is measured, not how.
 - **Guard:** the `storage-outside-core` signature's reasoned exceptions fall from three to one wrapper. A reviewer item for a fourth.
-- **Status:** open
+- **Status:** done (the commit naming R-524, ADR 226 decision 2): `jobMeasure` takes listeners (`JobListener`, every job begun and ended) and a `Timeline`; the slow job's line (`slowJobLogger`) and the ceilings (`jobCosts`'s `listener`, its queries `DATABASE_STEP`'s count) are listeners; `measureFor` makes the one measure where something listens; the runner's `around`, `AroundJob` and `dev.ts`'s counted storage are gone; one owner row.
 
 #### R-525 R-519 is half fixed: the task drag's pointer and the finger's lifted row still listen on the window for their own pointer by hand, beside `pressListeners`, which was made for exactly that
 - **Severity:** minor (earlier R-519; the same class, B-92's and R-357's, still with three hand-written copies)
