@@ -1,6 +1,6 @@
 # 212. Views group by a choice property, such as priority
 
-- Status: **accepted (by owner, 2026-11-19, in conversation)**: OQ-30's four points by their recommendations (decisions 1, 2, 4, 5), then the rest as written ("Yes", with the headings, empty groups hidden, the sort inside each group, the keyboard path, what is left out, and the Mac app rebuilt in the same batch first); to be built during Phase 7's week of use; **amended 2026-11-20 (OQ-31): accepted (by owner, 2026-11-20, in conversation)**, its details A1–A7 answered and the whole accepted as written
+- Status: **accepted (by owner, 2026-11-19, in conversation)**: OQ-30's four points by their recommendations (decisions 1, 2, 4, 5), then the rest as written ("Yes", with the headings, empty groups hidden, the sort inside each group, the keyboard path, what is left out, and the Mac app rebuilt in the same batch first); to be built during Phase 7's week of use; **amended 2026-11-20 (OQ-31): accepted (by owner, 2026-11-20, in conversation)**, its details A1–A7 answered and the whole accepted as written; amended 2026-11-23 by the owner (decisions 15–17: a task in several groups, a grouping gone)
 - Date: 2026-11-19
 - Amends: ADR 074 (decision 1, a view's groupings; decision 5, "grouping by a property is not designed yet"), ADR 008 (the view model's grouping)
 
@@ -109,3 +109,12 @@ The second independent user test (what a person coming from Todoist expects) fou
 ## Revisit if
 
 A multi-choice property or tags are wanted as groups (a task in several), date groups should take a drop's value too, or a Board layout is built.
+
+## Amendment, 2026-11-23: a task drawn in several groups, and a grouping gone
+
+*Accepted (by owner, 2026-11-23, in conversation: "Agreed", to the three below as recommended).* One rule: a mark or a fold acts on the row seen, and nothing goes from the list without a word.
+
+15. **A fold is the copy's** (B-162). In a grouped view, folding a task drawn in several groups (a dimmed parent in each group of its matching subtasks) folds that copy alone; its other copies stay as they were. *Collapse all* and *Expand all* still act on every row; an ungrouped view is unchanged. Folds stay this device's ([DATA-13]).
+16. **The tint is the row you are on** (B-177, B-172). A selected task drawn in several groups is tinted only where the cursor is (the copy tapped, clicked or reached by the arrows); during a drag, only the row under the pointer is lit. Commands still act on the task, so a change shows in every copy.
+17. **A grouping gone shows the tasks ungrouped** (B-163). A view that needs repair only for its grouping (its property deleted, or no longer a choice) lists its tasks ungrouped, with a notice: "Grouped by Priority, which was deleted: shown ungrouped." and *Group by…* to choose another or none. Nothing is written until the person chooses ([§4 rule 4]); a view whose filter names a gone property still needs repair as before ([PROP-12]).
+

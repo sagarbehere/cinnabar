@@ -31,7 +31,7 @@ _Last updated: 2026-11-23, the hundred-and-twentieth session._
 1f. **Before the launch:** *Diagnostics* off Settings, or reachable only from a hidden command (ADR 208 decision 13).
 1e. **The website:** the owner sets up Cloudflare Email Routing for support@; at the launch: What's new's version and date, screenshots, download and App Store links; B-183 before the privacy page is final.
 2. **At the Mac, the owner's:** the cleared-storage screen's buttons on the Simulator (`docs/runbooks.md`).
-3a. **The third user test's leftovers:** B-180; B-162 (with B-172's and B-177's tints, which copies of a task in several groups are marked) and B-163 the owner to say; B-173, B-174. With R-532–R-535: the note of review 8 on d1cbba6 (task-options.test restores the trashed task and reads its [DATA-12] value).
+3a. **The third user test's leftovers:** after ADR 228, ADR 212's amendment of 2026-11-23 (accepted): decision 15 (B-162, a fold is the copy's), 16 (B-177, B-172, the tint is the cursor's row), 17 (B-163, a grouping gone shows ungrouped), a unit each, spec first; then B-180, B-173, B-174; R-532–R-535 with the note of review 8 on d1cbba6 (task-options.test restores the trashed task and reads its [DATA-12] value).
 4. **Phase 7** (ADR 207's *As built*): the owner's week on the native apps (Q125) and the hand checks in `docs/runbooks.md`; B-158 to watch; then B-152.
 - `format:check` needs `cargo`/`rustfmt` on the PATH wherever `verify:fast` runs: check the VPS.
 - `caffeinate -dims` at a start. A budget missed under load is the runner's to retry (ADR 217); an UNMEASURED one is measured again on a quiet machine.

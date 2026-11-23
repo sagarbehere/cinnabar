@@ -213,7 +213,7 @@
 | [209](209-a-reinstalled-native-app-starts-as-a-fresh-install.md) | A reinstalled native app starts as a fresh install: a phrase left in the keychain is forgotten | accepted; amended by 211 |
 | [210](210-yearly-weekdays-workdays-and-the-workdays-setting.md) | A year's numbered weekday, a month's numbered workday, and the Workdays setting | accepted |
 | [211](211-no-storage-pressure-test-two-safeguards-instead.md) | No storage-pressure test on iOS; two safeguards instead | accepted |
-| [212](212-views-group-by-a-choice-property.md) | Views group by a choice property, such as priority | accepted |
+| [212](212-views-group-by-a-choice-property.md) | Views group by a choice property, such as priority | accepted; amended 2026-11-23 (15–17, not built) |
 | [213](213-the-relay-wakes-the-ios-app-with-a-content-free-push.md) | The relay wakes the iOS app with a content-free push when the account changes | proposed |
 | [214](214-sealed-reminders-the-relay-sends-web-reminders-it-cannot-read.md) | Sealed reminders: the relay sends the web app's reminders at their time, unable to read them | proposed |
 | [215](215-a-formatter-and-comments-that-explain-the-code.md) | A formatter, and comments that explain the code rather than its history | accepted |
