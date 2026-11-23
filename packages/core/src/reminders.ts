@@ -90,7 +90,7 @@ export const notifySwitchOn = (on: boolean, permission: NotifyPermission | null)
  */
 export const SCHEDULE_LEAD_MS = 5_000;
 /** [UI-108] How far ahead the planner looks, in days; a morning summary for each of them at most. */
-const PLANNED_DAYS = 7;
+export const PLANNED_DAYS = 7;
 const DAY_MS = 86_400_000;
 /** [UI-105] How many tasks the morning summary names before "and N more". */
 const SUMMARY_NAMES = 3;

@@ -9,7 +9,7 @@ import { createReminders } from './state/reminders';
 import { createSettings } from './state/settings';
 import { createSync } from './state/sync';
 import { createUpdates } from './state/updates';
-import { createWakes, type WakesDeps } from './state/wakes';
+import { createWakes, planNoter, type WakesDeps } from './state/wakes';
 import type { EntrySection, MenuSection } from './store-editing';
 import type { StoreFoundation } from './store-foundation';
 import type { ListSection, SelectionSection, CommandSection } from './store-list';
@@ -100,6 +100,9 @@ export function settingsSection(
 
 export type SettingsSection = ReturnType<typeof settingsSection>;
 
+/** An optional dependency given only when there is one (`exactOptionalPropertyTypes`). */
+const withPlanned = (planned: ReturnType<typeof planNoter>) => (planned ? { planned } : {});
+
 /** This device's own parts: keeping the data in a browser ([UI-40]), reminders ([UI-106], [UI-108]) and updates ([UI-81]). */
 function deviceParts(
   o: Pick<AppOptions, 'keeping' | 'notifier' | 'updates' | 'localState' | 'wakes' | 'account' | 'clock'>,
@@ -110,7 +113,12 @@ function deviceParts(
   },
 ) {
   const { leaveEditor, enqueueOrThrow, timeFormat, ...shared } = d;
-  const reminders = createReminders({ ...shared, notifier: o.notifier, localState: o.localState });
+  const reminders = createReminders({
+    ...shared,
+    notifier: o.notifier,
+    localState: o.localState,
+    ...withPlanned(planNoter(o.wakes)), // [UI-113] the plan's line, on iOS
+  });
   const wakes = wakesFor(o, {
     state: d.state,
     enqueueOrThrow,

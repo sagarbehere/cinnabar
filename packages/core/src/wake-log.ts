@@ -4,8 +4,11 @@
 import { isRecord, ordinal } from '@cinnabar/filter';
 import { APP_DISPLAY_NAME } from './app-info';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
+import { instantMs } from './clock';
 import { parsedJson } from './json';
 import { problemWords } from './sync-status';
+import { plural } from './plural';
+import { PLANNED_DAYS, type ReminderPlan } from './reminders';
 
 /**
  * The steps of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`, `failed`) or the page's (the rest).
@@ -25,6 +28,7 @@ export const WAKE_STEPS = [
   'expired',
   'failed',
   'busy',
+  'plan',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -68,7 +72,26 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
     d ? `iOS ended the wake after ${d}\u00a0s, before it was done` : 'iOS ended the wake before it was done',
   failed: (d) => `The wake failed: ${d}`,
   busy: (d) => `Busy ${d}`,
+  plan: () => 'Planned reminders', // worded with the next summary's time by `planWords`
 };
+
+/** [UI-113] ADR 223's amendment: a plan that changed what the OS holds, as its `plan` entry keeps it: timed reminders, summaries, the next summary's instant. */
+export function planDetail(plan: ReminderPlan): string {
+  const summaries = plan.reminders.filter((r) => r.opens.kind === 'today');
+  return [plan.reminders.length - summaries.length, summaries.length, summaries[0]?.at ?? ''].join(SYNC_SEPARATOR);
+}
+
+/**
+ * [UI-113] "Planned 12 reminders and 2 morning summaries, the next at Tue 09:00", or "Planned 12 reminders; no morning
+ * summary in the next 7 days": so a summary that never comes shows whether it was ever planned (the owner, 2026-11-23).
+ */
+function planWords(detail: string, timeOf: (at: number) => string): string {
+  const [timed = '', count = '', next = ''] = detail.split(SYNC_SEPARATOR);
+  const reminders = plural(Number(timed), 'reminder', 'reminders');
+  const n = Number(count);
+  if (!Number.isFinite(n) || !next) return `Planned ${reminders}; no morning summary in the next ${PLANNED_DAYS} days`;
+  return `Planned ${reminders} and ${plural(n, 'morning summary', 'morning summaries')}, the next at ${timeOf(instantMs(next))}`;
+}
 
 /** ADR 223: a step shorter than this isn't named in a slow job's line; at most `BUSY_STEPS` are, slowest first. */
 const BUSY_STEP_MS = 100;
@@ -144,7 +167,12 @@ export function wakeLines(entries: readonly WakeEntry[], timeOf: (at: number) =>
   return entries.map((entry) => {
     if (entry.step === 'woken') wokenAt = entry.at;
     const near = wokenAt !== null && entry.at - wokenAt <= SAME_WAKE_MS ? wokenAt : null;
-    const words = entry.step === 'heard' ? heardWords(entry, near) : STEPS[entry.step](entry.detail ?? '');
+    const words =
+      entry.step === 'heard'
+        ? heardWords(entry, near)
+        : entry.step === 'plan' && entry.detail !== undefined
+          ? planWords(entry.detail, timeOf)
+          : STEPS[entry.step](entry.detail ?? '');
     return `${timeOf(entry.at)} · ${words}`;
   });
 }

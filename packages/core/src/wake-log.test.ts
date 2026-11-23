@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
 import {
   busyDetail,
+  planDetail,
   readWakeLog,
   syncAtBudget,
   syncSeconds,
@@ -112,6 +113,30 @@ describe('the wake log (ADR 208’s amendment)', () => {
       't1 · Busy 4.2\u00a0s: The minute (the outline 2.1\u00a0s, the database 1.9\u00a0s ×14, iOS: schedule 12 reminders 1.2\u00a0s, the Trash 0.3\u00a0s, the rows 0.3\u00a0s)', // a tie by its label
       't2 · Busy 1288.9\u00a0s, 1280.2\u00a0s of it hidden: Keep what is typed (writing 1288.8\u00a0s)',
       't3 · Busy 1.1\u00a0s: task.complete',
+    ]);
+  });
+
+  it('[UI-113] a plan that changed: its reminders, its morning summaries and the next one’s time, or that none is planned', () => {
+    const at = (iso: string) => ({ at: iso, title: 't', body: 'b' });
+    const plan = {
+      now: '2026-11-23T08:00:00.000Z',
+      full: false,
+      reminders: [
+        { ...at('2026-11-24T08:00:00.000Z'), opens: { kind: 'today' as const, taskId: null } },
+        {
+          ...at('2026-11-24T10:00:00.000Z'),
+          opens: { kind: 'task' as const, taskId: 'a', kinds: ['due' as const], occurrence: null },
+        },
+        { ...at('2026-11-25T08:00:00.000Z'), opens: { kind: 'today' as const, taskId: 'a' } },
+      ],
+    };
+    const time = (ms: number) => `T${new Date(ms).toISOString().slice(11, 16)}`;
+    expect([
+      wakeLine({ at: 1, step: 'plan', detail: planDetail(plan) }, time),
+      wakeLine({ at: 2, step: 'plan', detail: planDetail({ ...plan, reminders: [plan.reminders[1]!] }) }, time),
+    ]).toEqual([
+      'T00:00 · Planned 1 reminder and 2 morning summaries, the next at T08:00',
+      'T00:00 · Planned 1 reminder; no morning summary in the next 7 days',
     ]);
   });
 

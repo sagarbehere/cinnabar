@@ -4,6 +4,7 @@
 import {
   busyDetail,
   connectionFor,
+  planDetail,
   readWakeLog,
   syncAtBudget,
   syncStepDetail,
@@ -12,6 +13,7 @@ import {
   WAKE_WORDS,
   syncSeconds,
   wakeLines,
+  type ReminderPlan,
   type SyncSetup,
 } from '@cinnabar/core';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
@@ -196,4 +198,10 @@ export function measureOf(shell: WakeShell | null): JobMeasure {
     now: timerNow,
     report: (job) => void shell.log('busy', busyDetail(job)).catch((e: unknown) => logRaw('the diagnostic log', e)),
   });
+}
+
+/** [UI-113] ADR 223's amendment: on iOS, each plan that changed what the OS holds, written to the diagnostic log. */
+export function planNoter(shell: WakeShell | null): ((plan: ReminderPlan) => void) | undefined {
+  if (!shell) return undefined;
+  return (plan) => void shell.log('plan', planDetail(plan)).catch((e: unknown) => logRaw('the diagnostic log', e));
 }

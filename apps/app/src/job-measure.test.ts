@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { StorageAdapter } from '@cinnabar/storage/adapter';
-import { jobMeasure, measuredNotifier, measuredStorage, NO_MEASURE, type SlowJob } from './job-measure';
+import type { LocalState, StorageAdapter } from '@cinnabar/storage/adapter';
+import {
+  jobMeasure,
+  measuredLocalState,
+  measuredNotifier,
+  measuredStorage,
+  NO_MEASURE,
+  type SlowJob,
+} from './job-measure';
 import type { Notifier } from './notifier';
 
 // [UI-113] ADR 223's amendment (2026-11-23): what a job waits on, wherever it waits, and how long the app was hidden.
@@ -74,5 +81,26 @@ describe('the job measure (ADR 223)', () => {
     ]);
     expect(measuredStorage(storage, NO_MEASURE)).toBe(storage);
     expect(measuredNotifier(notifier, NO_MEASURE)).toBe(notifier);
+  });
+
+  it('[UI-113] this device’s values are timed too: a read, a write, a turn one window at a time (review F1 of 9c9fb93)', async () => {
+    const t = clocked();
+    const local = {
+      get: async () => (t.pass(800), true),
+      set: async () => void t.pass(300),
+      onChange: () => () => undefined,
+      oneAtATime: async <T>(job: () => Promise<T>) => job(),
+    } as unknown as LocalState;
+    const m = measuredLocalState(local, t.measure);
+    t.measure.begin();
+    await m.get('notify');
+    await m.oneAtATime(() => m.set('kept', 1));
+    t.measure.end('Keep what is typed', true);
+    expect([...(t.jobs[0]?.steps.keys() ?? [])]).toEqual([
+      "this device's values",
+      'keeping on this device',
+      "this device's values, one window at a time",
+    ]);
+    expect(measuredLocalState(local, NO_MEASURE)).toBe(local);
   });
 });

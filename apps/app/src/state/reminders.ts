@@ -11,6 +11,7 @@ import {
   reminderChanges,
   upcomingReminders,
   writeLocal,
+  type ReminderPlan,
   type Schema,
 } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
@@ -37,6 +38,8 @@ export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   toast: (message: string) => void;
   /** [UI-73] An error outside any job, toasted at once (R-470). */
   showProblem: (error: unknown, job: string) => void;
+  /** [UI-113] ADR 223's amendment: a plan that changed what the OS holds, for the diagnostic log (iOS only). */
+  planned?: (plan: ReminderPlan) => void;
 }
 
 /** Inside a job: nothing planned, and every reminder the OS holds for this app withdrawn ([UI-106]). */
@@ -79,6 +82,7 @@ export function createReminders(d: RemindersDeps) {
     const changes = reminderChanges(await notifier.held(), planned);
     if (changes.cancel.length) await notifier.cancel(changes.cancel);
     if (changes.schedule.length) await notifier.schedule(changes.schedule);
+    if (changes.cancel.length || changes.schedule.length) d.planned?.(planned);
     state.notify.full = planned.full;
   }
 

@@ -158,6 +158,7 @@ export {
   type NotifyPermission,
   type NotifyState,
   type Reminder,
+  type ReminderPlan,
   type Scheduled,
 } from './reminders';
 export { UPDATE_READY, type UpdateState } from './updates';
@@ -266,6 +267,7 @@ export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from
 export type { NativeOs } from './native-os';
 export {
   busyDetail,
+  planDetail,
   readWakeLog,
   syncAtBudget,
   syncSeconds,

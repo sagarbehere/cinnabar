@@ -3,7 +3,7 @@
 // database query or write, a call to the OS's notification centre) is timed through `timed`, under its label; the page's
 // hiding is noted, as iOS freezes a hidden app with its job.
 import { plural } from '@cinnabar/core';
-import type { StorageAdapter } from '@cinnabar/storage/adapter';
+import type { LocalState, StorageAdapter } from '@cinnabar/storage/adapter';
 import type { Notifier } from './notifier';
 
 /** How long a label's steps took in a job, and how many there were. */
@@ -93,6 +93,21 @@ export function measuredStorage(storage: StorageAdapter, measure: JobMeasure): S
     query: (q) => measure.timed('the database', () => storage.query(q)),
     // arch-exception(storage-outside-core): times core's writes as they pass to storage; it makes none of its own
     mutate: (ops) => measure.timed('writing', () => storage.mutate(ops)),
+  };
+}
+
+/**
+ * The store's device-local values ([DATA-13]: the switches, kept text), each read and write timed in the job that makes it
+ * ("this device's values", "keeping on this device"), and a turn of `oneAtATime` with what it runs ("this device's values,
+ * one window at a time"): review F1 of 9c9fb93, as the reminders' job begins with such a read.
+ */
+export function measuredLocalState(local: LocalState, measure: JobMeasure): LocalState {
+  if (measure === NO_MEASURE) return local;
+  return {
+    ...local,
+    get: (key) => measure.timed("this device's values", () => local.get(key)),
+    set: (key, value) => measure.timed('keeping on this device', () => local.set(key, value)),
+    oneAtATime: (job) => measure.timed("this device's values, one window at a time", () => local.oneAtATime(job)),
   };
 }
 

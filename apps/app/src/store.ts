@@ -9,7 +9,7 @@ import { commandSection, listSection, selectionSection } from './store-list';
 import type { AppOptions } from './store-options';
 import { startStore } from './store-start';
 import { storeSurface } from './store-surface';
-import { measuredNotifier, measuredStorage } from './job-measure';
+import { measuredLocalState, measuredNotifier, measuredStorage } from './job-measure';
 import { measureOf } from './state/wakes';
 
 export async function createAppStore(given: AppOptions) {
@@ -18,6 +18,7 @@ export async function createAppStore(given: AppOptions) {
   const o: AppOptions = {
     ...given,
     storage: measuredStorage(given.storage, measure),
+    localState: measuredLocalState(given.localState, measure),
     notifier: measuredNotifier(given.notifier, measure),
   };
   // ADR 159: each module after everything it calls, so nothing reads or runs before it is built.

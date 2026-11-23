@@ -19,9 +19,21 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { shareTyped } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import type { Notifier } from '../notifier';
+import type { WakeShell } from '../tauri-wakes';
 import { createTestStore, type TestStore } from './testing';
 
 // [UI-106] [UI-108] Reminders on this device: the switch, macOS's answer, and the plan handed to it.
+
+/** [UI-113] A shell with no wake waiting, keeping what the page logs as `step detail`. */
+const loggingShell = (logged: string[]): WakeShell =>
+  ({
+    take: async () => null,
+    ask: async () => undefined,
+    log: async (step: string, detail?: string) => void logged.push(`${step} ${detail ?? ''}`),
+    read: async () => '',
+    onWake: async () => undefined,
+    onEnded: async () => undefined,
+  }) as unknown as WakeShell;
 
 /** A notifier as macOS would be: what it answers when asked, and what it holds. */
 function testNotifier(answer: NotifyPermission = 'granted', name: NativeOs = 'macOS') {
@@ -453,6 +465,40 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     t.store.recheckNotify();
     await t.store.idle();
     expect(asked).toBe(3); // a later return reads again
+  });
+
+  it('[UI-113] on iOS, each plan that changes what the OS holds writes one line to the diagnostic log, the measure on; a plan with nothing to change, none', async () => {
+    const { notifier } = testNotifier('granted', 'iOS');
+    const logged: string[] = [];
+    const shell = loggingShell(logged);
+    const t = await createTestStore({ notifier, wakes: shell });
+    await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '10:00' });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    const plans = () => logged.filter((l) => l.startsWith('plan '));
+    expect(plans()).toHaveLength(1);
+    expect(plans()[0]).toMatch(/^plan 1\t1\t\d{4}-/); // one timed reminder, one summary (tomorrow's), its instant
+    await t.store.run('view.jump.2'); // a refresh: the same plan, nothing to change
+    await t.store.idle();
+    expect(plans()).toHaveLength(1);
+  });
+
+  it('[UI-113] on iOS the store hands every module the measured storage, values and notifier: a slow job names its slow call (review F2 of 9c9fb93)', async () => {
+    const { notifier } = testNotifier('granted', 'iOS');
+    const slow: Notifier = {
+      ...notifier,
+      permission: () => new Promise((resolve) => setTimeout(() => void resolve(notifier.permission()), 1_200)),
+    };
+    const logged: string[] = [];
+    const shell = loggingShell(logged);
+    const t = await createTestStore({ notifier: slow, wakes: shell });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    const busy = logged.filter((l) => l.startsWith('busy '));
+    expect(
+      busy.some((l) => /iOS: permission 1\.\d\u00a0s/.test(l) && l.includes('Turn notifications on')),
+      busy.join('\n'),
+    ).toBe(true);
   });
 
   it("[UI-108] the clock jumping (a wake, the clock set) plans again at the minute's turn, with no change to any task (R-457, D156)", async () => {
