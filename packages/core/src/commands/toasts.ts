@@ -45,8 +45,8 @@ export function dropChangesText(changes: readonly Change[], words: ToastWords): 
 }
 
 /**
- * [TREE-06] ADR 212 decision 4: a drop into a group's step, its toast with Undo, in [DROP-09]'s words, as the change it
- * writes: "priority → P2", "priority cleared" (R-508: one wording with a drop on a view and the drag's callout).
+ * [TREE-06] ADR 229 decision 3: the value a drop into a group gives, in [UI-72]'s words, "Priority → P2", "Priority cleared":
+ * the drag's hint, as the step's toast will say it (`stepLabel`).
  */
 export function groupDropText(into: Pick<GroupDrop, 'property' | 'value'>, words: ToastWords): string {
   const field = into.property.key;
@@ -72,9 +72,13 @@ export function dropPreviewText(
   );
 }
 
-/** [DROP-09] One task changed: what changed; several: how many moved; none: why not (no Undo). */
-function dropToast(e: Extract<CommandEvent, { type: 'drop' }>, words: ToastWords): CommandToast {
+/**
+ * [DROP-09] One task changed: what changed; several: how many moved; none: why not (no Undo). ADR 229: what changed is the
+ * step's label when it has one (`stepLabel`, the same words its undo shows).
+ */
+function dropToast(e: Extract<CommandEvent, { type: 'drop' }>, words: ToastWords, label?: string): CommandToast {
   const changed = e.results.filter((r) => r.outcome === 'changed');
+  if (changed.length && label !== undefined) return { message: label, undo: true };
   if (changed.length === 1) return { message: sentence(dropChangesText(changed[0]!.changes, words)), undo: true };
   if (changed.length > 1)
     return { message: `${plural(changed.length, 'task', 'tasks')} moved to ${e.viewName}`, undo: true };
@@ -84,8 +88,8 @@ function dropToast(e: Extract<CommandEvent, { type: 'drop' }>, words: ToastWords
 
 /**
  * [CMD-46] What an undo or redo that kept rows changed since says, after the step's label (which may
- * hold a title in quotes of its own): "Set due date: undone, except 1 task that changed since.", or
- * "Set due date: can’t be undone, it changed since." when it put back nothing.
+ * hold a title in quotes of its own): "Due date → Fri 27 Nov: undone, except 1 task that changed since.", or
+ * "Due date → Fri 27 Nov: can’t be undone, it changed since." when it put back nothing.
  */
 function keptText(e: Extract<CommandEvent, { type: 'kept' }>): string {
   const [done, cant] = e.step === 'undo' ? ['undone', 'can’t be undone'] : ['redone', 'can’t be redone'];
@@ -112,7 +116,7 @@ export function toastFor(events: readonly CommandEvent[], words: ToastWords): Co
   const series = of('series'); // ADR 204 decision 20: before the drop's words, whose changes went to the copy (B-133)
   if (series) return seriesToast(series, words);
   const drop = of('drop');
-  if (drop) return dropToast(drop, words);
+  if (drop) return dropToast(drop, words, of('undoable')?.label);
   const unchanged = of('unchanged');
   if (unchanged) return { message: unchanged.message, undo: false };
   const undoable = of('undoable');

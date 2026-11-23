@@ -157,7 +157,7 @@
     "packages/core/src/commands/tasks.ts": 7,
     "packages/core/src/commands/toast-words.ts": 3,
     "packages/core/src/commands/toasts.test.ts": 3,
-    "packages/core/src/commands/toasts.ts": 5,
+    "packages/core/src/commands/toasts.ts": 4,
     "packages/core/src/commands/touch-paths.test.ts": 2,
     "packages/core/src/commands/trash.ts": 2,
     "packages/core/src/commands/undo.ts": 3,

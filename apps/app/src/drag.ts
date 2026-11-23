@@ -3,6 +3,7 @@
 import {
   groupDropOf,
   groupDropText,
+  groupValueAfter,
   groupPropertyOf,
   DRAG_KEYS,
   toastWordsFor,
@@ -19,9 +20,9 @@ import {
 import {
   draggedSubtree,
   GHOST_OFFSET,
-  groupOfKey,
   listDropAt,
   taskOfKey,
+  type ListDrop,
   type ListRow,
   type RowData,
 } from '@cinnabar/ui/logic';
@@ -90,13 +91,11 @@ function dropTargets(d: DragDeps, ids: string[]): Record<string, { ok: boolean; 
  * starts it has ended the entry row ([CMD-27]).
  */
 function startDrag(d: DragDeps, id: string, x: number, y: number): void {
-  // its own row: a dimmed parent's copies are drawn in its subtasks' groups too
-  const origin = d.listRows().find((r) => r.kind === 'task' && r.id === id && !r.item.dimmed);
+  const origin = d.listRows().find((r) => r.kind === 'task' && r.id === id);
   d.state.drag = {
     ids: [id],
     rows: draggedSubtree(d.listRows(), [id]),
     originDepth: origin?.kind === 'task' ? origin.depth : 0,
-    originGroup: origin && groupOfKey(origin.key),
     startX: x,
     x,
     y,
@@ -206,15 +205,21 @@ export const cancelHint = (d: Pick<DragDeps, 'keyOf' | 'keyGlyphs'>): { text: st
   d.keyGlyphs() ? [{ text: `${d.keyOf(`keys:${DRAG_KEYS.cancel.keys[0]}`) ?? ''} cancels` }] : [];
 
 /**
- * [VIEW-18] ADR 229 decision 3: dropped between the rows of a group the pressed task isn't drawn in, the value it takes, in
- * the toast's words ("Priority → P2"); nothing in its own group, or ungrouped.
+ * [VIEW-18] ADR 229 decision 3: dropped between a group's rows, the value the first dragged task will hold, in the toast's
+ * words ("Priority → P2"), by the rule the drop writes by (`groupValueAfter`: its own, or what its new parent passes
+ * down); nothing when it keeps its value, or ungrouped.
  */
-function valueHint(d: DragDeps, group: string | undefined): { text: string }[] {
+function valueHint(d: DragDeps, drop: ListDrop): { text: string }[] {
   const s = d.schema();
-  const from = d.state.drag?.originGroup;
-  if (!s || group === undefined || from === undefined || group === from) return [];
-  const into = groupDropOf(s, d.view(), group);
-  return into ? [{ text: groupDropText(into, toastWordsFor(d.core.clock, s)) }] : [];
+  const task = d.state.rows.get(d.state.drag?.ids[0] ?? '');
+  const into = s && drop.group !== undefined ? groupDropOf(s, d.view(), drop.group) : undefined;
+  if (!s || !task || !into) return [];
+  const parent = drop.parentId === null ? null : (d.state.rows.get(drop.parentId) ?? null);
+  const after = groupValueAfter(into, task, parent) ?? null;
+  if (after === (task[into.property.key] ?? null)) return [];
+  return [
+    { text: groupDropText({ property: into.property, value: after as string | null }, toastWordsFor(d.core.clock, s)) },
+  ]; // an option id, or none
 }
 
 function dragHint(d: DragDeps, over: DragState['over']) {
@@ -240,7 +245,7 @@ function dragHint(d: DragDeps, over: DragState['over']) {
   return [
     { text: over.drop.parentId ? 'Nest under' : 'Move to the top level' },
     ...(parentTitle ? [{ text: quotedTitle(parentTitle), strong: true, joined: true }] : []), // [CMD-30] R-362: quoted and cut, as every text names a task
-    ...valueHint(d, over.drop.group), // ADR 229 decision 3: what the toast will say of the value
+    ...valueHint(d, over.drop), // ADR 229 decision 3: what the toast will say of the value
     {
       text:
         over.drop.siblings === 'sorted'

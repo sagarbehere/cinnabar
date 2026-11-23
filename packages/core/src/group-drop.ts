@@ -109,6 +109,21 @@ function decide(target: string | null, own: unknown, passed: unknown): boolean {
   return target === null ? own !== null && passed === null : (own ?? passed) !== target;
 }
 
+/**
+ * [TREE-06] ADR 229 decision 3: the value `task` will have after a drop into `into` under `parent` (null: top level), by the
+ * rule `intoGroup` writes by (`decide`): what the drag's hint says beforehand. The parent's value is what it holds now.
+ */
+export function groupValueAfter(
+  into: Pick<GroupDrop, 'property' | 'value'>,
+  task: DecodedTask,
+  parent: DecodedTask | null,
+): unknown {
+  const { key, inherited } = into.property;
+  const own = ownValueOf(task, key);
+  const passed = inherited && parent ? (parent[key] ?? null) : null;
+  return decide(into.value, own, passed) ? (into.value ?? passed) : (own ?? passed);
+}
+
 /** Writes the group's value on `ids`: their own value set, or cleared for "No value". */
 export const writeGroupValue = (tx: Tx, ctx: CoreContext, into: GroupDrop, ids: readonly string[]): Promise<void> =>
   setPropertyValuesTx(tx, ctx, { property: into.property, ids, value: into.value });

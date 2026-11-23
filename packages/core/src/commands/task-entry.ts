@@ -37,7 +37,7 @@ async function newTask(ctx: RunContext, input: CreateTask) {
   await undoable(
     ctx,
     (set) => {
-      const row = set.rows.find((r) => r.table === 'task' && r.created);
+      const row = set.rows.find((r) => r.table === 'task' && r.id === made?.id); // the task made, not one made with it
       step = named(row?.after.parent_id ? 'New subtask' : 'New task', input.title);
       return step;
     },

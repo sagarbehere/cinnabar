@@ -8,6 +8,8 @@ import { BOOKKEEPING, type ChangeSet, type RowChange, type Tx } from '../tx';
 import { parsedJson } from '../json';
 import { isLiveRow } from '../lifecycle';
 import { TASK_ROW_TABLES } from '../tables';
+import { dateValueGroup } from '../date-group';
+import { queryTasks } from '../query';
 import { dropChangesText, sentence } from './toasts';
 import { toastWordsFor, type ToastWords } from './toast-words';
 import type { RunContext } from './registry';
@@ -26,10 +28,11 @@ const BESIDE = new Set<string>([
   BOOKKEEPING,
   'order_key',
   ...DATE_FIELDS.flatMap((f) => Object.values(DATE_GROUPS[f]) as string[]),
+  'completed_at', // a status's (`COLUMN_GROUPS`)
 ]);
 const FLAGS = new Set<string>(FLAG_FIELDS);
-/** A task's columns these words name: its dates, its flags and its parent. */
-const NAMED = new Set<string>([...DATE_FIELDS, ...FLAG_FIELDS, 'parent_id']);
+/** A task's columns these words name: its dates, its flags, its status (a drop on the Logbook) and its parent. */
+const NAMED = new Set<string>([...DATE_FIELDS, ...FLAG_FIELDS, 'parent_id', 'status']);
 
 const differs = (r: RowChange, column: string) => (r.after[column] ?? null) !== (r.original[column] ?? null);
 const liveAfter = (r: RowChange) => isLiveRow(r.table, { ...r.original, ...r.after });
@@ -74,7 +77,9 @@ function propRow(r: RowChange, field: string): Change | 'unnamed' | null {
   const raw = liveAfter(r) ? column(r, 'value') : null;
   const value = typeof raw === 'string' ? parsedJson(raw)?.value : null;
   if (value === null || value === undefined) return { field, action: 'clear' };
-  return isLiteral(value) ? { field, action: 'set', value } : 'unnamed'; // a date property's: its command's words
+  if (isLiteral(value)) return { field, action: 'set', value };
+  const day = dateValueGroup(value); // a date property's: its day, as a built-in date's; with a time, its command's words
+  return day.date !== null && day.time === null ? { field, action: 'set', value: day.date } : 'unnamed';
 }
 
 /** A row of a task's values as the change it made: none, or 'unnamed' for one these words can't say. */
@@ -108,13 +113,43 @@ function changesByTask(set: ChangeSet, ids: ReadonlySet<string>, words: ToastWor
   return out;
 }
 
+/** ADR 229: a field's value each task holds before and after a step, its own or one passed down ([PROP-17]). */
+interface HeldValues {
+  field: string;
+  before: ReadonlyMap<string, unknown>;
+  after: ReadonlyMap<string, unknown>;
+}
+
+/**
+ * A drop into a group says the value each task holds after it, not only what it wrote (a value a new parent passes down
+ * changes it too, and a value written but still passed down the same doesn't): `held`'s field replaces the rows' words.
+ */
+function withHeld(byTask: Map<string, TaskChanges>, held: HeldValues | undefined): Map<string, TaskChanges> {
+  if (!held) return byTask;
+  for (const [id, after] of held.after) {
+    const t = byTask.get(id) ?? { changes: [], reordered: false, unnamed: false };
+    t.changes = t.changes.filter((c) => c.field !== held.field);
+    const value = after ?? null;
+    if (value !== (held.before.get(id) ?? null))
+      t.changes.unshift(
+        value === null
+          ? { field: held.field, action: 'clear' }
+          : { field: held.field, action: 'set', value: value as Literal }, // a choice's option id: the only field a group drop holds
+      );
+    byTask.set(id, t);
+  }
+  return byTask;
+}
+
 /**
  * ADR 229: the step's words for what it changed on `ids`: each value change once, the place last ("moved under “X”"),
  * "Moved" for a reorder alone, "3 tasks: …" for several; null when it changed nothing on them, or something these
  * words don't name (the command's own label then).
  */
-function stepChangesText(set: ChangeSet, ids: readonly string[], words: ToastWords): string | null {
-  const byTask = [...changesByTask(set, new Set(ids), words).values()].filter((t) => t.changes.length || t.reordered);
+function stepChangesText(set: ChangeSet, ids: readonly string[], words: ToastWords, held?: HeldValues): string | null {
+  const byTask = [...withHeld(changesByTask(set, new Set(ids), words), held).values()].filter(
+    (t) => t.changes.length || t.reordered,
+  );
   if (!byTask.length || byTask.some((t) => t.unnamed)) return null;
   const seen = new Map<string, Change>();
   for (const c of byTask.flatMap((t) => t.changes)) seen.set(JSON.stringify(c), c);
@@ -140,6 +175,12 @@ export async function stepLabel(
   return (set) => stepChangesText(set, ids, words) ?? fallback;
 }
 
+/** The value of `field` each of `ids` holds now, its own or passed down. */
+async function heldNow(ctx: RunContext, ids: readonly string[], field: string): Promise<Map<string, unknown>> {
+  const rows = await queryTasks(ctx.core, await ctx.schema(), { ids });
+  return new Map(rows.map((r) => [r.id, r[field] ?? null]));
+}
+
 /**
  * ADR 229: a step that says what it changed on `ids` (`stepLabel`), and, when it changed nothing, `words.unchanged`
  * without Undo (decision 4: a drop that seems not to have taken).
@@ -147,16 +188,20 @@ export async function stepLabel(
 export async function sayingStep(
   ctx: RunContext,
   ids: readonly string[],
-  words: { fallback: string; unchanged: string },
+  words: { fallback: string; unchanged: string; held?: string | undefined },
   fn: (tx: Tx) => Promise<void>,
 ): Promise<void> {
-  const label = await stepLabel(ctx, ids, words.fallback);
+  const toast = toastWordsFor(ctx.core.clock, await ctx.schema());
+  const field = words.held;
+  const before = field === undefined ? undefined : await heldNow(ctx, ids, field);
   let wrote = false;
   await undoable(
     ctx,
-    (set) => {
+    async (set) => {
       wrote = set.forward.length > 0;
-      return label(set);
+      const held =
+        field === undefined || !before ? undefined : { field, before, after: await heldNow(ctx, ids, field) };
+      return stepChangesText(set, ids, toast, held) ?? words.fallback;
     },
     fn,
   );

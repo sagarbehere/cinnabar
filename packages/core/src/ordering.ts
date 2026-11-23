@@ -204,11 +204,29 @@ async function keysAmong(
   const moving = new Set(place.ids);
   const sibs = siblings.filter((s) => !moving.has(s.id));
   const at = insertionIndex(sibs, place.position);
+  const kept = keptKeys(siblings, sibs, at, place.ids);
+  if (kept) return kept;
   // Q44: a neighbour whose key doesn't read counts as missing: the key is made between the readable ones around it.
   let prev = lastReadableKey(sibs.slice(0, at).map((s) => s.order_key));
   const next = readableKey(sibs.slice(at).find((s) => readableKey(s.order_key) !== null)?.order_key);
   const upper = prev !== null && prev === next ? await rekeyTwins(tx, table, sibs, at) : next;
   return place.ids.map((id) => (prev = keyBetween(prev, upper, id)));
+}
+
+/**
+ * [TREE-06] ADR 229 decision 4: a block already where it is asked to go, in that order, keeps its keys, so a move there
+ * writes nothing (named "before" the next row or "after" the one above alike); null when it isn't there.
+ */
+function keptKeys(
+  siblings: readonly Ordered[],
+  sibs: readonly Ordered[],
+  at: number,
+  ids: readonly string[],
+): string[] | null {
+  const asked = [...sibs.slice(0, at).map((s) => s.id), ...ids, ...sibs.slice(at).map((s) => s.id)];
+  if (asked.length !== siblings.length || siblings.some((s, i) => s.id !== asked[i])) return null;
+  const keyOf = new Map(siblings.map((s) => [s.id, s.order_key]));
+  return ids.map((id) => keyOf.get(id) as string); // every id is among the siblings: `asked` is their order
 }
 
 /** [DATA-66] The key of the row `id` of `table` at `position` among `siblings`: `keysAmong` for one row. */

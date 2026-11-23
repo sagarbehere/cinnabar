@@ -45,13 +45,14 @@ describe('the toast for a command (ADR 061)', () => {
     ).toBe('moved under a task'); // no title: words, unquoted (review F1 of bab4cd5)
   });
 
-  it('[DROP-09] one task changed: what changed, with Undo; several: how many moved; none: why not, without Undo', () => {
-    const label = { type: 'undoable' as const, label: 'Move to Today' };
-    expect(toastFor([label, drop(['changed'])], words)).toEqual({ message: `Do date → Sun 27 Sep`, undo: true });
+  it('[DROP-09] changed: the step’s label, its undo’s words too (ADR 229); without one, what changed or how many moved; none: why not, without Undo', () => {
+    const label = { type: 'undoable' as const, label: '2 tasks: Do date → Sun 27 Sep' };
     expect(toastFor([label, drop(['changed', 'changed', 'already'])], words)).toEqual({
-      message: '2 tasks moved to Today',
+      message: '2 tasks: Do date → Sun 27 Sep',
       undo: true,
     });
+    expect(toastFor([drop(['changed'])], words)).toEqual({ message: `Do date → Sun 27 Sep`, undo: true });
+    expect(toastFor([drop(['changed', 'changed'])], words)).toEqual({ message: '2 tasks moved to Today', undo: true });
     expect(toastFor([drop(['already'])], words)).toEqual({ message: 'Already in Today', undo: false });
     expect(toastFor([drop(['failed'], 'Today can’t hold it')], words)).toEqual({
       message: 'Today can’t hold it',

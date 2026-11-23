@@ -36,7 +36,7 @@ const drop = { targets: { inbox: true, today: true, anytime: true, deadlines: fa
               x: 200,
               y: 110,
             }"
-            :callout="{ text: 'do → Today', x: 264, y: 104 }"
+            :callout="{ text: 'Do date → Today', x: 264, y: 104 }"
             :hint="[
               { text: 'Drop on a view to make the task match it' },
               { text: 'faded views can’t infer a value' },

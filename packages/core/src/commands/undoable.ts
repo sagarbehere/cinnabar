@@ -13,16 +13,16 @@ function recorded(ctx: RunContext, label: string, set: ChangeSet): UndoEntry | u
 
 /**
  * Runs a transaction over the selection and records it as one undo step ([CMD-16]). `label` may be worked out from
- * the step once it ran: what its end did ([DATA-58]: a completion's toast reads `set.completions`, E-01), or what the
- * work found (an import's counts).
+ * the step once it ran: what its end did ([DATA-58]: a completion's toast reads `set.completions`, E-01), what the
+ * work found (an import's counts), or what the tasks hold now (ADR 229: a value passed down by a new parent).
  */
 export async function undoable(
   ctx: RunContext,
-  label: string | ((set: ChangeSet) => string),
+  label: string | ((set: ChangeSet) => string | Promise<string>),
   fn: (tx: Tx) => Promise<void>,
 ): Promise<void> {
   const set = await inTx(ctx.core, fn);
-  const handle = recorded(ctx, typeof label === 'string' ? label : label(set), set);
+  const handle = recorded(ctx, typeof label === 'string' ? label : await label(set), set);
   if (!handle) return;
   // [UI-104] ADR 204 decision 20: from here, so every command that completes says how a series moved (a drop too: B-133);
   // [CMD-61] with the step's handle, which the hold follows

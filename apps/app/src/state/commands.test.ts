@@ -342,7 +342,7 @@ describe('the command runner (ADR 112)', () => {
       (await readTask(core, sub)).status,
       (await readTask(core, ids[1]!)).status,
     ]).toEqual(['done', 'done', 'open']);
-    expect(store.state.toast?.message).toBe('Status → done · out of the Inbox'); // the drop's toast ([DROP-09], [DROP-05]), not completing's: the drop ran again
+    expect(store.state.toast?.message).toBe('Out of the Inbox · Status → done'); // the drop's toast ([DROP-09], [DROP-05]), not completing's: the drop ran again
   });
 });
 

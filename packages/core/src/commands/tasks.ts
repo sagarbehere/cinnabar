@@ -64,7 +64,10 @@ export function addStructureCommands(add: Add): void {
     // [CMD-12] Tab only when no text field is being edited.
     keys: [{ keys: 'Mod+]' }, { keys: 'Tab', when: notEditing }],
     when: hasSelection,
-    run: (ctx) => undoable(ctx, 'Indent', (tx) => indentTasks(tx, ctx.core, { ids: ctx.selection, drawn: ctx.drawn })),
+    run: async (ctx) =>
+      undoable(ctx, await stepLabel(ctx, ctx.selection, 'Indent'), (tx) =>
+        indentTasks(tx, ctx.core, { ids: ctx.selection, drawn: ctx.drawn }),
+      ), // ADR 229: "Moved under “Plan trip”", as a drag there says
   });
   add({
     id: 'task.outdent',
@@ -72,8 +75,10 @@ export function addStructureCommands(add: Add): void {
     title: 'Outdent',
     keys: [{ keys: 'Mod+[' }, { keys: 'Shift+Tab', when: notEditing }],
     when: hasSelection,
-    run: (ctx) =>
-      undoable(ctx, 'Outdent', (tx) => outdentTasks(tx, ctx.core, { ids: ctx.selection, drawn: ctx.drawn })),
+    run: async (ctx) =>
+      undoable(ctx, await stepLabel(ctx, ctx.selection, 'Outdent'), (tx) =>
+        outdentTasks(tx, ctx.core, { ids: ctx.selection, drawn: ctx.drawn }),
+      ),
   });
 
   for (const [id, title, keys, direction] of [
@@ -91,8 +96,9 @@ export function addStructureCommands(add: Add): void {
           ctx.selection.length === 1 &&
           !(ctx.drawn && drawnTimedAll(ctx.drawn).has(ctx.selection[0] as string)),
         lingers: true,
-        run: (ctx) =>
-          undoable(ctx, title, (tx) =>
+        run: async (ctx) =>
+          undoable(ctx, await stepLabel(ctx, ctx.selection, title), (tx) =>
+            // ADR 229: "Moved", as a reorder by drag says
             moveAmongSiblings(tx, ctx.core, {
               id: ctx.selection[0] as string,
               direction,
@@ -176,14 +182,14 @@ function addMoveTo(add: Add): void {
     run: async (ctx, target) => {
       if (!target) return ui(ctx).openPicker('move');
       if ('task' in target)
-        return undoable(ctx, 'Move', (tx) =>
+        return undoable(ctx, await stepLabel(ctx, ctx.selection, 'Moved'), (tx) =>
           moveTasks(tx, ctx.core, { ids: ctx.selection, parent: target.task, drawn: ctx.drawn }),
-        );
+        ); // ADR 229: as a drag under that task says
       const [schema, view] = await Promise.all([ctx.schema(), getView(ctx.core, target.view)]);
       let moved = { viewName: view.name, results: [] } as Awaited<ReturnType<typeof moveToView>>; // set inside the transaction
       await undoable(
         ctx,
-        `Move to ${view.name}`,
+        await stepLabel(ctx, ctx.selection, `Move to ${view.name}`), // ADR 229: its toast's words, so its undo says the same
         async (tx) =>
           void (moved = await moveToView(tx, ctx.core, schema, {
             ids: ctx.selection,
@@ -233,7 +239,7 @@ export function addDateAndTagCommands(add: Add): void {
       // [CMD-34] several typed at once are added, never removed; [CMD-25] a toggle across several (`changeTags`).
       await undoable(ctx, await stepLabel(ctx, ctx.selection, 'Set tags'), (tx) =>
         changeTags(tx, ctx.core, { ids: ctx.selection, ...args }),
-      ); // ADR 229: "+#work", "−#home
+      ); // ADR 229: "+#work", "−#home"
     },
   });
 }
@@ -331,7 +337,7 @@ function addDragCommands(add: Add): void {
       await sayingStep(
         ctx,
         taskIds,
-        { fallback: 'Moved', unchanged: `Already in ${heading}: nothing changed.` },
+        { fallback: 'Moved', unchanged: `Already in ${heading}: nothing changed.`, held: into.property.key },
         async (tx) => {
           const set = await intoGroup(ctx.core, into, taskIds, { block: [], parent: null });
           if (set.length) await writeGroupValue(tx, ctx.core, into, set);
@@ -351,7 +357,7 @@ function addDragCommands(add: Add): void {
       await sayingStep(
         ctx,
         taskIds,
-        { fallback: 'Moved', unchanged: 'Already there: nothing changed.' },
+        { fallback: 'Moved', unchanged: 'Already there: nothing changed.', held: into?.property.key },
         async (tx) => {
           await dropTasks(tx, ctx.core, {
             ids: taskIds,

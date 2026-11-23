@@ -21,7 +21,7 @@ import { updateProperty } from './operations/properties';
 import { getView, type View } from './views';
 import { getTask, type Schema } from './query';
 import { inTx } from './tx';
-import { groupDropOf } from './group-drop';
+import { groupDropOf, groupValueAfter } from './group-drop';
 import { newTaskInputAt, previewNewTaskGroup, type NewTaskAt } from './typed-tasks';
 
 // [VIEW-18] [TREE-06] ADR 212 decision 4: in a view grouped by a choice property, a drop into another group's rows sets the
@@ -445,5 +445,20 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
       parent: null,
       group: p('P1'),
     });
+  });
+});
+
+describe('groupValueAfter: what the drag’s hint says a drop will leave (ADR 229 decision 3)', () => {
+  it('[TREE-06] [PROP-17] its own value, the group’s, or what its new parent passes down when nothing can hold another', async () => {
+    const priority = s.properties.find((x) => x.key === 'priority')!;
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
+    const s2 = await t.schema();
+    const p1 = await t.task({ title: 'P1', props: { priority: p('P1') } });
+    const kid = await t.task({ title: 'Kid', parentId: p1 });
+    const [task, parent] = await Promise.all([getTask(t.ctx, s2, kid), getTask(t.ctx, s2, p1)]);
+    const into = (value: string | null) => groupDropOf(s2, byPriority, value ?? '')!;
+    expect(groupValueAfter(into(p('P2')), task!, parent!)).toBe(p('P2')); // takes the group's
+    expect(groupValueAfter(into(null), task!, parent!)).toBe(p('P1')); // "No value" can't hold it under P1
+    expect(groupValueAfter(into(null), task!, null)).toBeNull(); // at the top level it can
   });
 });

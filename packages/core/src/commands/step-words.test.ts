@@ -1,10 +1,24 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { parseFilter } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import { addMockProperties, byPriorityView, commandContext, createTestCore, optionId, type TestCore } from '../testing';
+import {
+  addMockProperties,
+  byPriorityView,
+  commandContext,
+  createTestCore,
+  optionId,
+  runOp,
+  type TestCore,
+} from '../testing';
+import { createProperty, updateProperty } from '../operations/properties';
+import { createView } from '../operations/views';
+import { inTx } from '../tx';
 import type { Schema } from '../query';
 import type { View } from '../views';
 import { createDefaultRegistry } from './defaults';
 import type { CommandContext, CommandEvent } from './registry';
+import { toastFor } from './toasts';
+import { toastWordsFor } from './toast-words';
 
 // ADR 229: a change reads the same before, after, and whichever way it was made. Each step's words come from what it
 // wrote (`stepChangesText`), so these drive the commands and read the step they recorded, or the event they sent.
@@ -64,6 +78,34 @@ describe('ADR 229: one wording for a change of a task value, from what the step 
     expect((await run('task.setDueDate', { time: '17:00' }, { selection: [a] })).step).toBe('Set due date');
     expect((await run('task.setDueDate', { date: null }, { selection: [a] })).step).toBe('Due date cleared');
   });
+  it('[PROP-27] a date property’s day is worded as a built-in date’s; with a time, the command’s own words', async () => {
+    await runOp(t, createProperty, { key: 'review', name: 'Review', type: 'date' });
+    s = await t.schema();
+    const a = await t.task({ title: 'A' });
+    const set = (value: unknown) => run('task.setProperty', { id: propertyId('review'), value }, { selection: [a] });
+    expect((await set(FIXTURE_TODAY)).step).toBe('Review → Sun 27 Sep');
+    expect((await set({ dateEdit: { date: FIXTURE_TODAY, time: '17:00' } })).step).toBe('Set Review');
+  });
+
+  it('[CMD-11] [CMD-12] M onto a task, and Indent, say the move as a drag there does', async () => {
+    const plan = await t.task({ title: 'Plan trip', inbox: false });
+    const a = await t.task({ title: 'A', inbox: false });
+    expect((await run('task.moveTo', { task: plan }, { selection: [a] })).step).toBe('Moved under “Plan trip”');
+    const b = await t.task({ title: 'B', inbox: false });
+    expect((await run('task.indent', undefined, { selection: [b] })).step).toMatch(/^Moved under “/);
+    expect((await run('task.moveUp', undefined, { selection: [b], view: byPriority })).step).toBe('Moved'); // a reorder, as a drag's
+  });
+
+  it('[DROP-09] a drop on a view: its toast and its undo say the same words', async () => {
+    const parsed = parseFilter('due = today', s.filter);
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    const { filter } = parsed;
+    const id = await runOp(t, createView, { pinned: true, name: 'Soon', filter, drop_rules: [] }); // its rule inferred: due → today
+    const a = await t.task({ title: 'A', inbox: false });
+    const { step, events } = await run('task.moveTo', { view: id }, { selection: [a] });
+    expect(step).toBe('Due date → Sun 27 Sep');
+    expect(toastFor(events, toastWordsFor({ today: () => FIXTURE_TODAY }, s))?.message).toBe(step);
+  });
 });
 
 describe('ADR 229: a drop names everything it changed, and says so when it changed nothing', () => {
@@ -78,6 +120,32 @@ describe('ADR 229: a drop names everything it changed, and says so when it chang
     const parent = await t.task({ title: 'Todo app', props: { priority: p('P2') } });
     const a = await t.task({ title: 'A', props: { priority: p('P1') }, inbox: false });
     expect((await drop([a], parent, 'inside', p('P2'))).step).toBe('Priority → P2 · moved under “Todo app”');
+  });
+
+  it('[TREE-06] [PROP-17] a value passed down by the new parent is said too; one still passed down the same isn’t', async () => {
+    const priority = s.properties.find((x) => x.key === 'priority')!;
+    await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
+    const p1 = await t.task({ title: 'P1 parent', props: { priority: p('P1') }, inbox: false });
+    const p2 = await t.task({ title: 'P2 parent', props: { priority: p('P2') }, inbox: false });
+    const kid = await t.task({ title: 'Kid', parentId: p1 });
+    expect((await drop([kid], p2, 'inside', p('P2'))).step).toBe('Priority → P2 · moved under “P2 parent”');
+    const sib = await t.task({ title: 'Sib', parentId: p2 });
+    // into "No value" under its P2 parent: nothing can hold it there, it keeps P2, so only the place is said
+    expect((await drop([kid], sib, 'after', '')).step).toBe('Moved');
+  });
+
+  it('[TREE-06] a drop to where a task already is writes nothing, whichever side of the gap it names', async () => {
+    const a = await t.task({ title: 'A', props: { priority: p('P1') }, inbox: false });
+    const b = await t.task({ title: 'B', props: { priority: p('P1') }, inbox: false });
+    const c = await t.task({ title: 'C', props: { priority: p('P1') }, inbox: false });
+    for (const [target, placement] of [
+      [a, 'after'],
+      [c, 'before'],
+    ] as const) {
+      const r = await drop([b], target, placement, p('P1'));
+      expect(r.step).toBeUndefined();
+      expect(r.events).toContainEqual({ type: 'unchanged', message: 'Already there: nothing changed.' });
+    }
   });
 
   it('[TREE-06] a drop that changes nothing says so, without Undo; one that only reorders says Moved', async () => {
