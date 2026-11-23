@@ -16,10 +16,10 @@ _Last updated: 2026-11-23, the hundred-and-twentieth session._
 
 ## Next
 
-**Deployed:** web and TestFlight build 2125 at b3316c2; the Mac app at 1d9a87d; the relay on Evolu 8.27.2. Next numbers: D184, B-195, R-536, OQ-35, ADR 230. **Pushed, not deployed:** ADR 229's words, the forward swipe (D67's second amendment), R-531, the Settings × and keys (to 6d7fd70).
+**Deployed:** TestFlight build 2146 at 8ff0e37 (the unlock trace); web at b3316c2 (the owner deploys 8ff0e37); the Mac app at 1d9a87d; the relay on Evolu 8.27.2. Next numbers: D184, B-195, R-536, OQ-35, ADR 230.
 **Full runs:** 3762b2e's passed but for the Toast story's snapshot, re-recorded in 6d7fd70 (`npm run visual` passed); nothing due. Scoped review 3 (to ce0ea96): R-531 done; R-532–R-535 open, minor, one unit.
 1. **Background wakes (ADR 208):** no wake in a day on 2026-11-23; keep collecting, then sync at once on a wake or push wakes (ADR 213) before the launch. **Remind the owner: the site's sidebar docs before it goes live.**
-1x. **Slow unlocks: ADR 224 rewritten, proposed, for the owner to accept.** Build 2125's line (21:52): the worker ran the probe 4.0 s late, the page not paused, only `transportReplaced` (Sleep) between; then two `_ui` reads 15 s. Not iOS's calls, not sync work (none logged); likeliest WebKit's MessagePort delivery via its Network Process. On acceptance: the diagnostics build (two echoes, stamped reads, Evolu's events per Busy job), then the fix where it shows.
+1x. **Slow unlocks: ADR 224 accepted, its trace in TestFlight build 2146.** Build 2125: the worker ran probes 4.0 s and 7.0 s late, the page unpaused; `_ui` reads 15 s and 23 s; every wait a whole number of seconds (likeliest WebKit: timers aligned or port delivery after a resume). Read 2146's trace lines (a summary, six hops to the ms, Evolu's and the page's events with times, Low Power/thermal/data protection), then ADR 224 decision 2's fix where the time is.
 1z. **ADR 225 built** (build 2102): the owner checks the next morning's summary on the iPhone and the Mac.
 1w. **ADR 226 in TestFlight build 2118** (User Timing on every job and step; the web view inspectable from Safari, iOS 16.4+; `setInspectable` is in the binary): the owner records Safari → Develop → the iPhone → Cinnabar → Timelines through a slow unlock. Off at the launch (decision 4).
 1v. **The website** (`~/experiments/cinnabar-website`): the owner's reviews of 2026-11-23 are in and pushed; every screenshot made by script (`demo-shots.mjs`, `account-shots.mjs`).
