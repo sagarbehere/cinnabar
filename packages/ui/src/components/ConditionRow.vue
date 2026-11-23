@@ -4,7 +4,7 @@
 // a group, and lays the row out (`.cond`).
 import { findField, isSql, LIST_OPS, typeLabel, type Op, type SchemaContext } from '@cinnabar/filter';
 import { computed } from 'vue';
-import { opLabel, opsFor, type BuilderCondition, type BuilderCustom } from '../logic/builder';
+import { opLabel, opsFor, valuePlaceholder, type BuilderCondition, type BuilderCustom } from '../logic/builder';
 import { filterFields } from '../logic/editor';
 import Icon from './Icon.vue';
 import ValueBox from './ValueBox.vue';
@@ -23,17 +23,6 @@ const condition = computed(() => (props.item.kind === 'condition' ? props.item :
 const typeOf = (field: string) => findField(props.ctx, field)?.type ?? 'text';
 const isProperty = (field: string) => findField(props.ctx, field)?.property !== undefined; // R-215: filter's one lookup, as the field's type
 const needsValue = (op: Op) => op !== 'is_empty' && op !== 'not_empty';
-const valuePlaceholder = (c: BuilderCondition) =>
-  (
-    ({
-      date: 'today, fri, this week, next 7d…',
-      tags: 'work, vps',
-      select: 'P2',
-      duration: '1h',
-      number: '0',
-      status: 'open',
-    }) as Record<string, string>
-  )[typeOf(c.field)] ?? 'value';
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 </script>
 
@@ -66,7 +55,7 @@ const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
         :schema="ctx"
         :tags="tags"
         label="Value"
-        :placeholder="valuePlaceholder(condition)"
+        :placeholder="valuePlaceholder(typeOf(condition.field))"
         @update:model-value="(text) => emit('value', condition!, text)"
       />
       <span v-if="isProperty(condition.field)" class="kind"

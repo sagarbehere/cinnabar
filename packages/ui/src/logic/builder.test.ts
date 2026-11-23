@@ -1,7 +1,7 @@
 import { FIXTURE_FILTER_PROPERTIES, schema } from '@cinnabar/filter/testing';
 import { parseFilter, type SchemaContext } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { fromBuilder, opLabel, toBuilder, type BuilderCondition } from './builder';
+import { fromBuilder, opLabel, toBuilder, valuePlaceholder, type BuilderCondition } from './builder';
 
 const ctx: SchemaContext = { ...schema, properties: FIXTURE_FILTER_PROPERTIES }; // R-338: the fixture's, as the app makes them
 const parse = (text: string) => {
@@ -48,6 +48,18 @@ describe('view editor builder', () => {
     expect(opLabel('date', 'within')).toBe('is within');
     expect(opLabel('select', 'gte')).toBe('is at least');
     expect(opLabel('tags', 'has_any')).toBe('has any of');
+  });
+
+  it('[UI-20] R-529: the do time reads as a time, before and after; its box shows a time', () => {
+    expect((['eq', 'lt', 'lte', 'gt', 'gte'] as const).map((op) => opLabel('time', op))).toEqual([
+      'is at',
+      'is before',
+      'is at or before',
+      'is after',
+      'is at or after',
+    ]);
+    expect(valuePlaceholder('time')).toBe('09:00');
+    expect(opLabel('number', 'lt')).toBe('is less than');
   });
 
   it('[UI-20] reads typed values through filter (ADR 119): no quoting to type, a comma only between list items', () => {

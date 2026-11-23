@@ -5,12 +5,16 @@ import { loadSchema } from './query';
 import { readQuickFilter } from './quick-filter';
 import { addMockProperties, createTestCore } from './testing';
 
+/** The codes in a line of Help's text: what it writes in backticks. */
+const codesIn = (text: string): string[] => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
+
 describe('Help → Filter syntax', () => {
   it('[UI-60] every code on the page works as the page says (with the usual properties)', async () => {
     const t = createTestCore();
     await addMockProperties(t);
     await t.task({ title: 'Todo app' }); // under:"Todo app" needs the task
     await t.task({ title: 'Home office' });
+    await t.task({ title: 'Home' }); // the notes' under:"Home"
     const s = await loadSchema(t.ctx);
     for (const section of FILTER_HELP) {
       for (const row of section.rows) {
@@ -24,8 +28,11 @@ describe('Help → Filter syntax', () => {
         }
       }
     }
-    // The pitfalls' own examples work too.
-    for (const text of ['title contains "open"', 'under:"Home office"', 'priority = P1', 'do ≤ today', 'do <= today']) {
+    // R-528: every code in the pitfalls, read from the page: a filter that works, or one named here as no filter on its own
+    const notFilters = new Set(['priority', 'estimate', 'waiting_on', '<=', '≤', '>=', '≥', 'sql:"…"']);
+    const noteCodes = FILTER_HELP_NOTES.flatMap((note) => codesIn(note)).filter((code) => !notFilters.has(code));
+    expect(noteCodes).toContain('under:"Home"');
+    for (const text of noteCodes) {
       const r = parseFilter(text, s.filter);
       expect(r.ok ? 'ok' : r.error.message, text).toBe('ok');
     }
@@ -34,10 +41,13 @@ describe('Help → Filter syntax', () => {
     expect(readQuickFilter('P1', s.filter).kind).toBe('title');
   });
 
-  it('[UI-60] the date fields named in the intro exist', async () => {
+  it('[UI-60] R-528: every date field the Dates intro names, read from the page, compares with today', async () => {
     const t = createTestCore();
     const s = await loadSchema(t.ctx);
-    for (const field of ['do', 'due', 'deadline', 'completed', 'created']) {
+    const intro = FILTER_HELP.find((section) => section.heading === 'Dates')?.intro ?? '';
+    const fields = codesIn(intro.slice(0, intro.indexOf('Compare')));
+    expect(fields).toContain('updated');
+    for (const field of fields) {
       const r = parseFilter(`${field} <= today`, s.filter);
       expect(r.ok ? 'ok' : r.error.message, field).toBe('ok');
     }

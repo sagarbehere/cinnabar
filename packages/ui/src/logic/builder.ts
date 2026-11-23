@@ -13,6 +13,7 @@ import {
   OPS_BY_TYPE,
   readConditionValue,
   type Condition,
+  type FieldType,
   type Filter,
   type Op,
   type SchemaContext,
@@ -43,18 +44,36 @@ export interface BuilderModel {
   items: BuilderItem[];
 }
 
-/** Human wording for an operator on a field type (as in the mock: "is within", "is at least"). */
-export function opLabel(type: string, op: Op): string {
-  const date = type === 'date' || type === 'timestamp';
-  const select = type === 'select';
+type CompareOp = 'eq' | 'neq' | 'lt' | 'lte' | 'gt' | 'gte';
+/** How a comparison reads, by the kind of value compared. */
+const COMPARE_WORDS: Record<'date' | 'time' | 'select' | 'other', Record<CompareOp, string>> = {
+  date: {
+    eq: 'is on',
+    neq: 'is not on',
+    lt: 'is before',
+    lte: 'is on or before',
+    gt: 'is after',
+    gte: 'is on or after',
+  },
+  time: {
+    eq: 'is at',
+    neq: 'is not at',
+    lt: 'is before',
+    lte: 'is at or before',
+    gt: 'is after',
+    gte: 'is at or after',
+  },
+  select: { eq: 'is', neq: 'is not', lt: 'is lower than', lte: 'is at most', gt: 'is higher than', gte: 'is at least' },
+  other: { eq: 'is', neq: 'is not', lt: 'is less than', lte: 'is at most', gt: 'is more than', gte: 'is at least' },
+};
+const compareKind = (type: FieldType): keyof typeof COMPARE_WORDS =>
+  type === 'date' || type === 'timestamp' ? 'date' : type === 'time' || type === 'select' ? type : 'other';
+
+/** Human wording for an operator on a field type (as in the mock: "is within", "is at least"); a time reads as a date does: "is before 09:00". */
+export function opLabel(type: FieldType, op: Op): string {
   const multi = type === 'tags' || type === 'multi_select';
   const labels: Record<Op, string> = {
-    eq: date ? 'is on' : 'is',
-    neq: date ? 'is not on' : 'is not',
-    lt: date ? 'is before' : select ? 'is lower than' : 'is less than',
-    lte: date ? 'is on or before' : select ? 'is at most' : 'is at most',
-    gt: date ? 'is after' : select ? 'is higher than' : 'is more than',
-    gte: date ? 'is on or after' : select ? 'is at least' : 'is at least',
+    ...COMPARE_WORDS[compareKind(type)],
     in: 'is one of',
     nin: 'is none of',
     contains: multi ? 'has' : 'contains',
@@ -67,6 +86,25 @@ export function opLabel(type: string, op: Op): string {
   };
   return labels[op];
 }
+
+/** What a condition's value box shows before anything is typed, by its field's type (R-529: every type, so a new one can't fall through). */
+const VALUE_PLACEHOLDERS: Record<FieldType, string> = {
+  text: 'value',
+  long_text: 'value',
+  url: 'value',
+  number: '0',
+  duration: '1h',
+  date: 'today, fri, this week, next 7d…',
+  time: '09:00',
+  timestamp: 'today, fri, this week, next 7d…',
+  boolean: 'value',
+  select: 'P2',
+  multi_select: 'value',
+  tags: 'work, vps',
+  status: 'open',
+  parent: 'value',
+};
+export const valuePlaceholder = (type: FieldType): string => VALUE_PLACEHOLDERS[type];
 
 export const opsFor = (ctx: SchemaContext, field: string): readonly Op[] => {
   const f = findField(ctx, field);
