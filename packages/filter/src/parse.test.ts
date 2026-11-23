@@ -331,6 +331,7 @@ describe('calendar words (ADR 221)', () => {
     expect(read('when = Today')).toEqual({ field: 'when', op: 'eq', value: 'o-w-Today' });
     expect(read('when in [Now, tomorrow]')).toEqual({ field: 'when', op: 'in', value: ['o-w-Now', 'o-w-Tomorrow'] });
     expect(read('estimate < now')).toMatch(/doesn't take relative dates/);
+    expect(read('title contains 60M')).toEqual({ field: 'title', op: 'contains', value: '60M' }); // review F3 of 4b141ee
   });
 
   it('[FILT-26] periods, edges, day names and units read as their stored forms, and are written back with spaces', () => {

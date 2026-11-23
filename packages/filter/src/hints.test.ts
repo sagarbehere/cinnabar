@@ -15,6 +15,7 @@ describe('[FILT-30] what to write instead of another app’s words', () => {
       [
         'p1',
         'today | overdue',
+        'open & overdue',
         'no date',
         '@home & open',
         'not done',
@@ -25,6 +26,7 @@ describe('[FILT-30] what to write instead of another app’s words', () => {
       ].map(message),
     ).toEqual([
       "p1 is Todoist's: compare your priority property, such as priority = P1.",
+      "For today's tasks, write do <= today (or due, deadline).", // the first error is today's
       'For overdue tasks, write open & (due < today | deadline < today).',
       'For tasks with no date, write no do & no due & no deadline.',
       'Tags are written with #: #home.',
@@ -36,9 +38,14 @@ describe('[FILT-30] what to write instead of another app’s words', () => {
     ]);
   });
 
-  it('[FILT-30] words inside quotes are text, never taken for another app’s; a filter that reads is untouched; the position stays', () => {
+  it('[FILT-30] a hint is said only where the error is: the unknown name itself, or the text at the parser’s error (review F1 of 4b141ee)', () => {
     expect(message('title = "p1 and @home" & bogus')).toBe('Unknown field "bogus".');
     expect(message('title contains "not done" | title = "overdue"')).toBe('parsed');
+    expect(message('deu < today')).toBe('Unknown field "deu". Did you mean due?');
+    expect(message('open & due < today & tittle = x')).toBe('Unknown field "tittle". Did you mean title?');
+    expect(message('do <= today &')).toMatch(/^Expected/); // the parser's own: the value today is right
+    expect(message('open # p1 and @home\n& bogus')).toBe('Unknown field "bogus".'); // a comment's words
+    expect(message('#work and')).toBe('Write & for and, | for or.');
     const r = parseFilter('open & @home', schema);
     expect(!r.ok && r.error).toMatchObject({ offset: 7, column: 8 });
   });

@@ -135,7 +135,7 @@ Value
   / "id:"i s:String { return { kind: 'id', v: s }; }
   / d:$([0-9][0-9][0-9][0-9] "-" [0-9][0-9] "-" [0-9][0-9]) !WordChar { return { kind: 'date', v: d }; }
   / t:$([0-9][0-9] ":" [0-9][0-9]) !WordChar { return { kind: 'time', v: t }; }
-  / d:Duration { return { kind: 'duration', text: d.toLowerCase() }; } // [FILT-29] 60M, 1H30M (review F2 of 35b6edb)
+  / d:Duration { return { kind: 'duration', text: d }; } // [FILT-29] 60M, 1H30M too (review F2 of 35b6edb), as typed
   / n:Number { return { kind: 'number', v: n }; }
   / r:RelNow { return { kind: 'rel', rel: r, text: text() }; }
   / r:RelDate { return { kind: 'rel', rel: r, text: text() }; }

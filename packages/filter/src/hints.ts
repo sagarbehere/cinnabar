@@ -1,43 +1,34 @@
-// [FILT-30] What to write instead, when a filter that doesn't read uses another app's words (Todoist's `p1`, `no date`,
-// `@home`, `overdue`; `and`, `or`, `not done`, a list in round brackets), or names a field nearly like one that exists
-// ("Did you mean priority?"). The filter review of 2026-11-22, item 1y (e); D182.
+// [FILT-30] What to write instead, where a filter stops reading because of another app's words (Todoist's `p1`,
+// `no date`, `@home`, `overdue`; `and`, `or`, `not done`, a list in round brackets), or names a field nearly like one
+// that exists ("Did you mean priority?"). Each hint is tied to where the error is (review F1 of 4b141ee): the name the
+// language doesn't know, or the text at the parser's error. The filter review of 2026-11-22, item 1y (e); D182.
 import { BUILTIN_FIELDS, type SchemaContext } from './fields';
-
-/** One of another app's forms, found in the text, and what to write in this language. */
-interface Foreign {
-  form: RegExp;
-  hint: (m: RegExpMatchArray, ctx: SchemaContext) => string;
-}
 
 /** Todoist's priority: which property this account's `P` sets is core's (`propertyForP`), so the hint gives an example. */
 const priorityHint = (n: string): string =>
   `p${n} is Todoist's: compare your priority property, such as priority = P${n}.`;
 
-/** In the order they are looked for: the first found is the one said. */
-const FOREIGN: readonly Foreign[] = [
-  { form: /(?:^|[(!&|])\s*p([1-4])(?!\w)/, hint: (m) => priorityHint(m[1] ?? '1') }, // where a condition goes, not a value (P1)
-  { form: /\bno\s+dates?\b/i, hint: () => 'For tasks with no date, write no do & no due & no deadline.' },
-  { form: /(?:^|[\s(!&|])@([^\s()&|!#,[\]"]+)/, hint: (m) => `Tags are written with #: #${m[1] ?? ''}.` },
-  { form: /\boverdue\b/i, hint: () => 'For overdue tasks, write open & (due < today | deadline < today).' },
-  {
-    form: /\bnot\s+(done|open)\b/i,
-    hint: (m) => `Write !${(m[1] ?? 'done').toLowerCase()} for not ${m[1] ?? 'done'}.`,
-  },
-  { form: /\s(and|or)\s/i, hint: () => 'Write & for and, | for or.' },
-  { form: /\b(?:not\s+)?in\s*\(/i, hint: () => 'A list goes in square brackets: priority in [P1, P2].' },
-  {
-    form: /(?:^|[\s(!&|])(today|tomorrow)\s*(?:$|[)&|])/i,
-    hint: (m) =>
-      `For ${(m[1] ?? 'today').toLowerCase()}'s tasks, write do <= ${(m[1] ?? 'today').toLowerCase()} (or due, deadline).`,
-  },
-];
+/** [FILT-30] Another app's word, written where a field goes, and what to write instead; null for any other name. */
+export function unknownNameHint(name: string): string | null {
+  const p = /^p([1-4])$/.exec(name);
+  if (p) return priorityHint(p[1] ?? '1');
+  if (name === 'date' || name === 'dates') return 'For tasks with no date, write no do & no due & no deadline.';
+  if (name === 'overdue') return 'For overdue tasks, write open & (due < today | deadline < today).';
+  if (name === 'today' || name === 'tomorrow') return `For ${name}'s tasks, write do <= ${name} (or due, deadline).`;
+  return null;
+}
 
-/** [FILT-30] The hint for another app's form in `text`, or null when none is there. */
-export function foreignHint(text: string, ctx: SchemaContext): string | null {
-  for (const f of FOREIGN) {
-    const m = text.match(f.form);
-    if (m) return f.hint(m, ctx);
-  }
+/** [FILT-30] Another app's form at the parser's error (`offset` in `text`), and what to write instead; null when none is. */
+export function syntaxHint(text: string, offset: number): string | null {
+  const before = text.slice(0, offset);
+  const at = text.slice(offset);
+  const tag = /^@([^\s()&|!#,[\]"]+)/.exec(at);
+  if (tag) return `Tags are written with #: #${tag[1] ?? ''}.`;
+  if (/^(and|or)(?![\w])/i.test(at)) return 'Write & for and, | for or.';
+  if (/^\(/.test(at) && /\bin\s*$/i.test(before)) return 'A list goes in square brackets: priority in [P1, P2].';
+  const not = /^(done|open)(?![\w])/i.exec(at);
+  if (not && /\bnot\s+$/i.test(before))
+    return `Write !${(not[1] ?? 'done').toLowerCase()} for not ${not[1] ?? 'done'}.`;
   return null;
 }
 

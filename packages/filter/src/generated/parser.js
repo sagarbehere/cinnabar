@@ -406,7 +406,7 @@ function peg$parse(input, options) {
   function peg$f35(s) {    return { kind: 'id', v: s };  }
   function peg$f36(d) {    return { kind: 'date', v: d };  }
   function peg$f37(t) {    return { kind: 'time', v: t };  }
-  function peg$f38(d) {    return { kind: 'duration', text: d.toLowerCase() };  }
+  function peg$f38(d) {    return { kind: 'duration', text: d };  }
   function peg$f39(n) {    return { kind: 'number', v: n };  }
   function peg$f40(r) {    return { kind: 'rel', rel: r, text: text() };  }
   function peg$f41(r) {    return { kind: 'rel', rel: r, text: text() };  }
