@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
-import { jobMeasure, type SlowJob } from './job-measure';
+import { DATABASE_STEP, jobMeasure, type SlowJob } from './job-measure';
 import { commandJob, createRunner, oneWaiting } from './runner';
 
 const later = (ms: number, value: string, log: string[]) =>
@@ -342,6 +342,27 @@ describe('the serial queue (ADR 053)', () => {
     expect([await first, await failed, await third]).toEqual(['one', undefined, 3]);
     expect(seen).toEqual(['begins', 'one', 'First ends', 'begins', 'Second ends', 'begins', 'Third ends']);
     expect(report).toHaveBeenCalledWith(expect.any(Error), 'Second');
+  });
+});
+
+describe('the measure through the runner (ADR 226)', () => {
+  it('ADR 186: a job is charged the queries its `after` makes, and a failed job its own (review F4 of d8f2833)', async () => {
+    const counts: [string, number][] = [];
+    const measure = jobMeasure({
+      now: () => Date.now(),
+      listeners: [{ ended: ({ name, steps }) => void counts.push([name, steps.get(DATABASE_STEP)?.count ?? 0]) }],
+    });
+    const query = () => measure.timed(DATABASE_STEP, async () => undefined);
+    const runner = createRunner({ report: vi.fn(), busy: noBusy, measure, after: query });
+    await runner.enqueue(query, 'One');
+    await runner.enqueue(async () => {
+      await query();
+      throw new Error('boom');
+    }, 'Failed');
+    expect(counts).toEqual([
+      ['One', 2],
+      ['Failed', 2],
+    ]);
   });
 });
 

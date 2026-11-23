@@ -23,7 +23,11 @@ function clocked() {
   const measure = jobMeasure({
     now: () => at,
     listeners: [{ ended: ({ slow, ...j }) => void (slow && jobs.push(j)) }],
-    timeline: { measure: (name, start, end) => void drawn.push([name, start, end]), clear: () => void cleared++ },
+    timeline: {
+      now: () => at + 1_000, // the page's own clock, another origin than the wall clock's
+      measure: (name, start, end) => void drawn.push([name, start, end]),
+      clear: () => void cleared++,
+    },
   });
   return { measure, jobs, drawn, cleared: () => cleared, pass: (ms: number) => void (at += ms) };
 }
@@ -54,9 +58,9 @@ describe('the job measure (ADR 223)', () => {
     t.measure.end('Plan reminders', false);
     expect([t.drawn, t.cleared()]).toEqual([
       [
-        ['the database', 5, 45],
-        ['iOS: schedule 2 reminders', 45, 105],
-        ['job: Plan reminders', 5, 115],
+        ['the database', 1_005, 1_045],
+        ['iOS: schedule 2 reminders', 1_045, 1_105],
+        ['job: Plan reminders', 1_005, 1_115],
       ],
       1,
     ]);
@@ -85,6 +89,17 @@ describe('the job measure (ADR 223)', () => {
     ]);
     expect(measureFor([undefined, undefined])).toBe(NO_MEASURE);
     expect(measureFor([listener('c')])).not.toBe(NO_MEASURE);
+  });
+
+  it('ADR 186: a step is counted in the job it starts in, even when it ends after the job (review F3 of d8f2833)', async () => {
+    const t = clocked();
+    let finish: () => void = () => undefined;
+    t.measure.begin();
+    const pending = t.measure.timed('the database', () => new Promise<void>((resolve) => (finish = resolve)));
+    t.measure.end('Short', true);
+    finish();
+    await pending;
+    expect(t.jobs.map((j) => j.steps.get('the database')?.count)).toEqual([1]);
   });
 
   it('[UI-113] a job during which the app was hidden says how much of its time that was', () => {
@@ -150,8 +165,8 @@ describe('the job measure (ADR 223)', () => {
     t.measure.end('Keep what is typed', true);
     expect([...(t.jobs[0]?.steps.keys() ?? [])]).toEqual([
       "this device's values",
+      "this device's values, one window at a time", // entered as it starts, around the write it runs
       'keeping on this device',
-      "this device's values, one window at a time",
     ]);
     expect(measuredLocalState(local, NO_MEASURE)).toBe(local);
   });

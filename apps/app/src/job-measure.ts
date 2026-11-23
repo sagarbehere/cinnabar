@@ -4,6 +4,7 @@
 // hiding is noted, as iOS freezes a hidden app with its job. Its listeners hear every job: a slow one's line in the
 // diagnostic log (iOS), the ceilings (dev builds, ADR 186); and each job and step is a User Timing entry.
 import { plural } from '@cinnabar/core';
+import { timerNow } from '@cinnabar/ui/logic';
 import type { LocalState, StorageAdapter } from '@cinnabar/storage/adapter';
 import type { Notifier } from './notifier';
 
@@ -31,15 +32,20 @@ export interface JobListener {
 /** The label a database query is timed under: what ADR 186's ceiling counts. */
 export const DATABASE_STEP = 'the database';
 
-/** ADR 226 decision 1: where each job and step is drawn, on the page's own timeline (`performance`'s User Timing). */
+/**
+ * ADR 226 decision 1: where each job and step is drawn, on the page's own timeline (`performance`'s User Timing), by its
+ * own clock (`now`): the measure's sums keep the wall clock, which runs on while the device sleeps (review F2 of d8f2833).
+ */
 export interface Timeline {
+  now: () => number;
   measure: (name: string, start: number, end: number) => void;
   /** Every entry made, once the job has ended: they were drawn as made, and would otherwise grow. */
   clear: () => void;
 }
 
-/** The page's User Timing, on `performance.now()`'s clock, which the measure then reads. */
+/** The page's User Timing, on `performance.now()`'s clock. */
 const PAGE_TIMELINE: Timeline = {
+  now: () => performance.now(),
   measure: (name, start, end) => void performance.measure(name, { start, end }),
   clear: () => performance.clearMeasures(),
 };
@@ -67,7 +73,7 @@ export const NO_MEASURE: JobMeasure = {
 
 /**
  * The measure: `listeners` hear every job as it begins and ends, `timeline` (if any) gets each job and step; `now` the
- * clock in milliseconds (the timeline's, when there is one).
+ * wall clock in milliseconds, what the sums and the hidden time are counted in.
  */
 export function jobMeasure(o: {
   now: () => number;
@@ -76,6 +82,7 @@ export function jobMeasure(o: {
 }): JobMeasure {
   let steps: Map<string, StepTime> | null = null;
   let started = 0;
+  let drawnStart = 0;
   let hiddenAt: number | null = null;
   let hiddenTotal = 0;
   /** All the time the app has been hidden, up to now. */
@@ -86,18 +93,22 @@ export function jobMeasure(o: {
       const into = steps;
       if (!into) return step();
       const from = o.now();
+      const drawnFrom = o.timeline?.now() ?? 0;
+      const before = into.get(label) ?? { ms: 0, count: 0 };
+      into.set(label, { ms: before.ms, count: before.count + 1 }); // counted as it starts, in the job it starts in (review F3 of d8f2833)
       try {
         return await step();
       } finally {
         const to = o.now();
         const had = into.get(label) ?? { ms: 0, count: 0 };
-        into.set(label, { ms: had.ms + to - from, count: had.count + 1 });
-        o.timeline?.measure(label, from, to);
+        into.set(label, { ms: had.ms + to - from, count: had.count });
+        o.timeline?.measure(label, drawnFrom, o.timeline.now());
       }
     },
     begin() {
       steps = new Map();
       started = o.now();
+      drawnStart = o.timeline?.now() ?? 0;
       hiddenAtStart = hiddenSoFar();
       o.listeners.forEach((l) => l.begun?.());
     },
@@ -106,7 +117,7 @@ export function jobMeasure(o: {
       steps = null;
       if (!done) return;
       const to = o.now();
-      o.timeline?.measure(`job: ${name}`, started, to);
+      o.timeline?.measure(`job: ${name}`, drawnStart, o.timeline.now());
       o.timeline?.clear();
       const job = { name, ms: to - started, hiddenMs: hiddenSoFar() - hiddenAtStart, steps: done, slow };
       o.listeners.forEach((l) => l.ended(job));
@@ -131,7 +142,7 @@ export function measureFor(
   timeline: Timeline = PAGE_TIMELINE,
 ): JobMeasure {
   const heard = listeners.filter((l): l is JobListener => l !== undefined);
-  return heard.length ? jobMeasure({ now: () => performance.now(), listeners: heard, timeline }) : NO_MEASURE;
+  return heard.length ? jobMeasure({ now: timerNow, listeners: heard, timeline }) : NO_MEASURE;
 }
 
 /** The store's storage, each query and write timed in the job that makes it ("the database", "writing"). */

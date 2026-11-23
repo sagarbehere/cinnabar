@@ -8,7 +8,7 @@ import { measureFor, NO_MEASURE, type Timeline } from '../job-measure';
 import { createWakes, slowJobLogger } from './wakes';
 
 /** A timeline that draws nothing: the measure's lines alone are under test. */
-const NO_TIMELINE: Timeline = { measure: () => undefined, clear: () => undefined };
+const NO_TIMELINE: Timeline = { now: () => 0, measure: () => undefined, clear: () => undefined };
 
 // [UI-108] [UI-113] ADR 208: a background wake as the page runs it, against a fake shell, sync and timers.
 
