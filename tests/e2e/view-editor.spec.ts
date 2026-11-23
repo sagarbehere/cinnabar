@@ -79,9 +79,8 @@ test.describe('view editor', () => {
         .evaluateAll((els) => els.map((e) => (e as HTMLSelectElement).value));
     await expect.poll(fields).toEqual(expect.arrayContaining(['status', 'do_date']));
 
-    // Sections: layout (board and calendar later), display, rules, preview.
-    await expect(editor.getByRole('button', { name: 'Board · later' })).toBeDisabled();
-    await expect(editor.getByRole('button', { name: 'Calendar · later' })).toBeDisabled();
+    // Sections: layout (a list, with no choice of a layout still to come: [UI-21], [VIEW-07]), display, rules, preview.
+    await expect(editor.getByRole('button', { name: /Board|Calendar/ })).toHaveCount(0);
     await expect(editor.getByRole('combobox', { name: 'Hierarchy' })).toBeVisible();
     // Custom properties are in the sort list by name (the key is what's stored).
     await editor.getByRole('button', { name: '+ Sort' }).click();
