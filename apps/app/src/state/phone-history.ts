@@ -59,6 +59,8 @@ export interface BackDeps {
   closeScreen: () => void;
   /** Where closing the open screen goes, once it has gone (`screens.ts`). */
   afterClose: () => () => void;
+  /** [UI-87] A screen a forward brings back, opened as it opens (`screens.ts`: the Trash reads its rows). */
+  reopen: (screen: 'settings' | 'trash' | 'help') => Promise<void> | void;
   /** [UI-67] Leaves the view editor, asking first when it has changes. */
   leaveEditor: (go: LeaveTo) => Promise<void> | void;
   showViews: () => void;
@@ -75,7 +77,9 @@ function followHistory(d: {
   post: Runner['post'];
   want: () => number;
   back: () => Promise<void> | void;
-  forward: () => void;
+  forward: () => Promise<void> | void;
+  /** An entry pushed for something opened: what a forward could bring back is gone, as a browser's forward entries are. */
+  pushed: () => void;
 }) {
   let entries = d.host.depth(); // a reload keeps the browser's entries: start from where it is
   let waiting = false; // a `go` the browser hasn't answered yet
@@ -85,6 +89,7 @@ function followHistory(d: {
   function syncHistory() {
     if (waiting || owed > 0) return;
     const want = d.want();
+    if (entries < want) d.pushed();
     while (entries < want) d.host.push(++entries);
     if (want < entries) {
       waiting = true;
@@ -103,10 +108,10 @@ function followHistory(d: {
     if (went < 0) {
       // the browser went forward: one step at most is taken, the rest undone once it has run
       owed++;
-      return d.post(() => {
+      return d.post(async () => {
         owed--;
         try {
-          d.forward();
+          await d.forward();
         } finally {
           syncHistory();
         }
@@ -130,15 +135,83 @@ function followHistory(d: {
   return { canGoBack: () => entries > 0 && !waiting };
 }
 
+/**
+ * [UI-87] What a forward (iOS's swipe from the right edge, the browser's forward) brings back: what the person's Backs
+ * closed, newest last, each with what was open just after it (`openKey`), so a forward finding anything else open (opened,
+ * closed or changed since) undoes itself and forgets the rest, as a browser's forward entries go (the owner, 2026-11-23).
+ */
+function forwardMemory(state: AppState, reopen: BackDeps['reopen']) {
+  const ahead: { left: string; restore: (() => Promise<void> | void) | null }[] = [];
+  /** What is open, as Back and forward see it. */
+  const openKey = () =>
+    JSON.stringify([
+      state.phoneBase,
+      state.viewId,
+      state.screen,
+      state.settings.phoneScreen,
+      state.selection,
+      state.menu,
+      OVERLAYS.filter((o) => o.isOpen(state)).map((o) => o.name),
+    ]);
+
+  /**
+   * How a forward brings back what Back is about to close: a Settings screen, a task's screen, Help, the Trash, a view's
+   * list; null for what it never does (a menu, the view editor, whose Back may have discarded or asked, a question, a
+   * picker, a field, the selection mode).
+   */
+  function reopener(): (() => Promise<void> | void) | null {
+    if (state.menu) return null;
+    const open = innermost(state);
+    const { settings } = state;
+    const shown = settings.phoneScreen;
+    const screen = state.screen;
+    if (open === SCREEN_OVERLAY) {
+      if (screen === 'settings' && settingsScreenUnder(shown)) return () => void (settings.phoneScreen = shown);
+      if (screen !== 'settings' && screen !== 'trash' && screen !== 'help') return null; // the view editor
+      return async () => {
+        await reopen(screen);
+        settings.phoneScreen = shown; // the screen of Settings it was left on: its sections, when it closed
+      };
+    }
+    if (open?.name === 'detail pane') return () => void (state.detailOpen = true); // the task is still the one selected: `openKey`
+    if (open?.name === "Help's pane") {
+      const pane = state.helpPane;
+      return () => void (state.helpPane = pane);
+    }
+    return !open && state.phoneBase === 'list' ? () => void (state.phoneBase = 'list') : null;
+  }
+
+  return {
+    /** Runs a Back, remembering what it closed. */
+    async after(back: () => Promise<void> | void): Promise<void> {
+      const restore = reopener();
+      await back();
+      ahead.push({ left: openKey(), restore });
+    },
+    /**
+     * A forward: what the last Back closed, as it was, while nothing changed since; else, on the views screen with nothing
+     * open, the list of the view it shows as open (after Show views too, which isn't a Back); else nothing (undone).
+     */
+    async forward(): Promise<void> {
+      const next = ahead.pop();
+      if (next?.restore && next.left === openKey()) return next.restore();
+      ahead.length = 0;
+      if (state.phone && state.phoneBase === 'views' && backDepth(state) === 0) state.phoneBase = 'list';
+    },
+    forget: () => void (ahead.length = 0),
+  };
+}
+
 export function createBack(d: BackDeps) {
   const { state } = d;
+  const memory = forwardMemory(state, d.reopen);
 
   /**
    * [UI-87] Back, at its turn: the "⋯" menu, else the innermost thing open in Esc's order ([CMD-28]), the view editor
    * asking first when it has changes ([UI-67]), Settings one of its screens at a time (D74); with nothing open, a view's
    * list goes back to the views screen.
    */
-  function back(): Promise<void> | void {
+  function backOnce(): Promise<void> | void {
     if (state.menu) return void (state.menu = null);
     const open = innermost(state);
     if (open === SCREEN_OVERLAY && state.screen === 'editor') return d.leaveEditor(d.afterClose());
@@ -148,17 +221,16 @@ export function createBack(d: BackDeps) {
     if (open) return closeInnermost(state, d.closeScreen);
     if (state.phoneBase === 'list') d.showViews();
   }
+  const back = () => memory.after(backOnce);
 
-  /**
-   * [UI-87] B-108: the browser's forward (iOS's swipe from the right edge) on the views screen, nothing open, brings back
-   * the list of the view it shows as open, the one Back left; a forward into anything else Back closed is undone, since
-   * what is open decides the entries.
-   */
-  function forward() {
-    if (state.phone && state.phoneBase === 'views' && backDepth(state) === 0) state.phoneBase = 'list';
-  }
-
-  const history = followHistory({ host: d.host, post: d.post, want: () => backDepth(state), back, forward });
+  const history = followHistory({
+    host: d.host,
+    post: d.post,
+    want: () => backDepth(state),
+    back,
+    forward: memory.forward,
+    pushed: memory.forget,
+  });
   // [UI-87] a menu's surface gone or become another while it was open (a sync removed the task or the view, the pane
   // closed or became another): the menu goes with it, whatever its component said or didn't as it went (review F1 of
   // bd4ca3e, F8 of 0e36e30, R-293). ContextMenu's own report on unmount stays, for its key layer.

@@ -56,7 +56,7 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect([store.phoneTop.value, history.depth()]).toEqual(['views', 0]);
   });
 
-  it('[UI-87] B-108: the browser’s forward on the views screen brings back the view’s list Back left; one into anything else is undone', async () => {
+  it('[UI-87] the browser’s forward on the views screen brings back the view’s list, after Show views too; into what Show views closed, undone', async () => {
     const { store, history, settle } = await backStore();
     await store.run('settings.open');
     await settle();
@@ -70,16 +70,80 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     history.forward(); // into Settings, which Show views closed: undone, what is open decides
     await settle();
     expect([store.phoneTop.value, store.state.screen, history.depth()]).toEqual(['main', 'list', 1]);
+  });
+
+  it('[UI-87] forward brings back what Back closed, a screen at a time: Settings’ screens, Settings, a task’s screen', async () => {
+    const { store, history, settle } = await backStore();
+    const shown = () => [store.state.screen, store.state.settings.phoneScreen, history.depth()];
+    await store.run('settings.open');
+    await store.openSettings('views');
+    await settle();
+    expect(shown()).toEqual(['settings', 'section', 3]);
+    history.back(); // the owner's iPhone: Settings → a section, swiped back to the sections
+    history.back(); // and Settings closed
+    await settle();
+    expect(shown()).toEqual(['list', 'sections', 1]);
+    history.forward(); // iOS's swipe from the right edge
+    await settle();
+    expect(shown()).toEqual(['settings', 'sections', 2]);
+    history.forward();
+    await settle();
+    expect(shown()).toEqual(['settings', 'section', 3]); // the section it was on
+    history.forward(); // nothing further ahead: undone
+    await settle();
+    expect(shown()).toEqual(['settings', 'section', 3]);
+
+    await store.runKey('Escape');
+    await store.run('task.new', { title: 'Plan trip' });
+    await store.run('detail.open');
+    await settle();
+    history.back();
+    await settle();
+    expect([store.phoneTop.value, history.depth()]).toEqual(['main', 1]);
+    history.forward(); // the task's screen, for the task still selected
+    await settle();
+    expect([store.phoneTop.value, history.depth()]).toEqual(['detail', 2]);
+  });
+
+  it('[UI-87] a forward after something else opened or changed, or into a menu or the view editor, is undone', async () => {
+    const { store, history, settle } = await backStore();
+    const shown = () => [store.state.screen, store.state.settings.phoneScreen, history.depth()];
+    await store.run('settings.open');
+    await store.openSettings('views');
+    await settle();
+    history.back();
+    await settle();
+    await store.runKey('Escape'); // Settings closed another way: what Back left is no longer open
+    await settle();
+    history.forward();
+    await settle();
+    expect(shown()).toEqual(['list', 'sections', 1]);
 
     await store.run('task.new', { title: 'Plan trip' });
     await store.run('detail.open');
     await settle();
-    history.back(); // the task's screen closed
+    history.back();
     await settle();
-    expect([store.phoneTop.value, history.depth()]).toEqual(['main', 1]);
-    history.forward(); // the task's screen isn't reopened
+    await store.run('settings.open'); // something else opened: the task's screen is no longer ahead
     await settle();
-    expect([store.phoneTop.value, history.depth()]).toEqual(['main', 1]);
+    history.back();
+    await settle();
+    history.forward(); // Settings, which Back closed: back again
+    await settle();
+    expect(store.state.screen).toBe('settings');
+    history.forward(); // nothing more: the task's screen went when Settings was opened
+    await settle();
+    expect([store.state.screen, store.phoneTop.value]).toEqual(['settings', 'main']);
+
+    await store.runKey('Escape');
+    const view = store.state.views[1]!.id;
+    await store.testing.openViewEditor(view);
+    await settle();
+    history.back(); // the view editor closed
+    await settle();
+    history.forward(); // never brought back: its Back may have discarded or asked
+    await settle();
+    expect(store.state.screen).toBe('list');
   });
 
   it('[UI-84] [UI-87] “‹” is Back through the history: the same path as the swipe', async () => {

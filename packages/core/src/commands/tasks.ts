@@ -192,6 +192,7 @@ function addMoveTo(add: Add): void {
         ctx,
         // ADR 229: its toast's words, so its undo says the same; what its plan changed when these words can't say it
         await stepLabel(ctx, ctx.selection, (words) =>
+          // `moved` may be a question (a view that completes tasks asks first), which names no change
           'results' in moved ? (dropChangedText(moved, words) ?? `Move to ${view.name}`) : `Move to ${view.name}`,
         ),
         async (tx) =>

@@ -101,9 +101,9 @@ describe('ADR 229: one wording for a change of a task value, from what the step 
     if (!parsed.ok) throw new Error(parsed.error.message);
     const { filter } = parsed;
     const id = await runOp(t, createView, { pinned: true, name: 'Soon', filter, drop_rules: [] }); // its rule inferred: due → today
-    const a = await t.task({ title: 'A', inbox: false });
+    const a = await t.task({ title: 'A' }); // in the Inbox: the drop dates it and takes it out, two changes in one order
     const { step, events } = await run('task.moveTo', { view: id }, { selection: [a] });
-    expect(step).toBe('Due date → Sun 27 Sep');
+    expect(step).toBe('Due date → Sun 27 Sep · out of the Inbox');
     expect(toastFor(events, toastWordsFor({ today: () => FIXTURE_TODAY }, s))?.message).toBe(step);
     const plan = events.find((e) => e.type === 'drop');
     const changes = plan?.type === 'drop' ? plan.results[0]!.changes : [];
