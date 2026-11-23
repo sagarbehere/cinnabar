@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { parseAst } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { TRACE_NAMES } from '../../packages/storage/src/evolu/request-trace';
+import { TRACE_CHANNEL, TRACE_NAMES } from '../../packages/storage/src/evolu/request-trace';
 import { EVOLU_TRACE, insertionsFor, insertTrace, undeclaredAt } from './evolu-trace';
 
 /** An installed file of Evolu's, by the end of its path. */
@@ -94,5 +94,121 @@ export const tenant = ({ deps: { run } }, [first], ...rest) => {
     expect([h.read(), h.write(), h.read()]).toEqual([1, 2, 1]);
     expect(files.take()).toEqual({ fileOps: 3, fileMs: 46, slowest: { op: 'write', ms: 40 }, retries: [50] });
     expect(files.take()).toEqual({ fileOps: 0, fileMs: 0, slowest: null, retries: [] });
+  });
+
+  describe('the runtime each context runs', () => {
+    const WORKER = '@evolu/web/dist/src/Worker.js';
+    const [runtime, stamp, , receipt] = EVOLU_TRACE[WORKER]!;
+    const code = runtime!.with.slice(0, runtime!.with.indexOf('var __addDisposableResource'));
+    /** A context to run it in: a fake clock, timer, locks and broadcast channel; a worker's when `path` is given. */
+    function context(path?: string) {
+      let now = 1_000;
+      let tick: (() => void) | null = null;
+      const posted: unknown[] = [];
+      let onChannel: ((e: { data: unknown }) => void) | null = null;
+      const granted: (() => void)[] = [];
+      const g: Record<string, unknown> = {
+        Date: { now: () => now },
+        setInterval: (f: () => void) => void (tick = f),
+        navigator: {
+          locks: {
+            // granted when the test says, as a lock another holds would be
+            request: (_name: string, callback: (lock: unknown) => unknown) =>
+              new Promise((resolve) => granted.push(() => resolve(callback('lock')))),
+          },
+        },
+        BroadcastChannel: class {
+          constructor(readonly name: string) {}
+          set onmessage(f: (e: { data: unknown }) => void) {
+            onChannel = f;
+          }
+          postMessage(m: unknown) {
+            posted.push(m);
+          }
+        },
+        ...(path ? { WorkerGlobalScope: class {}, self: { location: { pathname: path } } } : {}),
+      };
+      runInNewContext(code, g);
+      const ring = runInNewContext('globalThis[Symbol.for("cinnabar.traceRing")]', g) as {
+        name: string;
+        detail: unknown;
+      }[];
+      return {
+        g,
+        ring,
+        posted,
+        granted,
+        advance: (ms: number) => {
+          now += ms;
+          tick?.();
+        },
+        ask: (m: unknown) => onChannel?.({ data: m }),
+      };
+    }
+
+    it('names its context; records a gap of 750 ms or more in its ticks, with when it ended; a worker answers a collection with its ring', () => {
+      const page = context();
+      expect(runInNewContext('globalThis[Symbol.for("cinnabar.traceContext")]', page.g)).toBe('page');
+      const db = context('/assets/Db.worker-abc.js');
+      expect(runInNewContext('globalThis[Symbol.for("cinnabar.traceContext")]', db.g)).toBe('database');
+      expect(
+        runInNewContext('globalThis[Symbol.for("cinnabar.traceContext")]', context('/assets/Shared.worker-x.js').g),
+      ).toBe('coordinator');
+      db.advance(250);
+      db.advance(7_000);
+      expect(db.ring).toEqual([{ name: TRACE_NAMES.gap, detail: { in: 'database', at: 8_250, ms: 7_000 } }]);
+      db.ask({ collect: 3 });
+      expect(db.posted).toEqual([{ answer: 3, context: 'database', entries: db.ring }]);
+      expect(page.posted).toEqual([]); // the page reads its own ring
+      expect(TRACE_CHANNEL).toBe('cinnabar:trace');
+    });
+
+    it('times every lock it asks for: one granted 50 ms or later recorded, with its name and context; the callback’s answer returned', async () => {
+      const c = context();
+      const locks = (
+        c.g.navigator as { locks: { request: (n: string, f: (l: unknown) => unknown) => Promise<unknown> } }
+      ).locks;
+      const quick = locks.request('quick', (l) => `ran with ${String(l)}`);
+      c.granted.shift()!();
+      expect(await quick).toBe('ran with lock');
+      const held = locks.request('cinnabar:local-state', () => 'done');
+      c.advance(1_000);
+      c.granted.shift()!();
+      expect(await held).toBe('done');
+      expect(c.ring.filter((r) => r.name === TRACE_NAMES.lock)).toEqual([
+        {
+          name: TRACE_NAMES.lock,
+          detail: { name: 'cinnabar:local-state', in: 'page', requestedAt: 1_000, grantedAt: 2_000 },
+        },
+      ]);
+    });
+
+    it('a post stamps its message; a receipt records one delivered 100 ms or more after its stamp, in its context', () => {
+      const c = context('/assets/Shared.worker-x.js');
+      const [head] = stamp!.at.split('\n');
+      const post = runInNewContext(
+        `(() => { const native = { postMessage: (m) => sent.push(m) }; const disposables = { disposed: false }; const transfer = null;
+          return (message) => { ${stamp!.with.slice(head!.length)}\n                    native.postMessage(message); }; })()`,
+        Object.assign(c.g, { sent: [] as unknown[] }),
+      ) as (m: Record<string, unknown>) => void;
+      const message: Record<string, unknown> = { type: 'Query' };
+      post(message);
+      expect(message.cinnabarPostedAt).toBe(1_000);
+      const handler = runInNewContext(
+        `(() => { const native = {}; ${receipt!.with}\n }; return native.onmessage; })()`,
+        c.g,
+      ) as (e: { data: unknown }) => void;
+      c.advance(50);
+      handler({ data: { type: 'Query', cinnabarPostedAt: 1_000 } }); // 50 ms: not late
+      c.advance(10_000);
+      handler({ data: { type: 'Request', cinnabarPostedAt: 1_000 } });
+      handler({ data: { type: 'Unstamped' } });
+      expect(c.ring.filter((r) => r.name === TRACE_NAMES.delivered)).toEqual([
+        {
+          name: TRACE_NAMES.delivered,
+          detail: { message: 'Request', to: 'coordinator', postedAt: 1_000, receivedAt: 11_050 },
+        },
+      ]);
+    });
   });
 });

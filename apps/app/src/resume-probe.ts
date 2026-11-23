@@ -5,19 +5,19 @@
 // (the first database sample, as the second amendment wrote it) and the trace's lines, so a slow unlock says which hop
 // waited, when, and in what steps.
 import {
-  requestsLine,
   SHOWN_PROBE_MS,
   shownDetail,
+  stageLines,
   TRACE_FAST_MS,
   TRACE_HOPS,
   traceLines,
   type TraceHop,
-  type TracedRequest,
+  type TracedStages,
   type TraceSample,
   type WakeStep,
 } from '@cinnabar/core';
-import { evoluEventsSince, evoluRequestsSince } from '@cinnabar/storage/evolu/web';
-import { PAUSE_TICK_MS, timerNow, windowEvery } from '@cinnabar/ui/logic';
+import { collectTrace, evoluEventsSince } from '@cinnabar/storage/evolu/web';
+import { PAUSE_TICK_MS, TRACE_COLLECT_MS, timerNow, windowEvery } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
 import type { PageLife as AppPageLife } from './page-life';
 import type { WakeShell } from './tauri-wakes';
@@ -35,6 +35,12 @@ interface PageLife {
   since: (at: number) => readonly { at: number; name: string }[];
 }
 
+/** ADR 224's amendment: what the measure gathered, and which workers' entries didn't come in time. */
+export interface CollectedStages {
+  between: (from: number, to: number) => TracedStages;
+  missing: readonly string[];
+}
+
 export interface ResumeTraceDeps {
   /** The wall clock in milliseconds (the database worker's and the echo worker's are the same). */
   now: () => number;
@@ -48,8 +54,10 @@ export interface ResumeTraceDeps {
   hops: Record<TraceHop, () => Promise<number | undefined>>;
   /** What Evolu did at or after an instant, oldest first (storage's `evoluEventsSince`). */
   eventsSince: (at: number) => readonly { at: number; name: string }[];
-  /** ADR 224's amendment of 2026-11-23: the database's requests answered at or after an instant, or not yet (storage's `evoluRequestsSince`). */
-  requestsSince: (at: number) => readonly TracedRequest[];
+  /** ADR 224's amendment: every stage's measure, gathered from the page and Evolu's workers (storage's `collectTrace`). */
+  collect: () => Promise<CollectedStages>;
+  /** ADR 224's amendment: a trace starts: the worker made for each trace is made anew. */
+  renew: () => void;
   life: PageLife;
   /** The device's state in words, from the shell. */
   device: () => Promise<string>;
@@ -132,8 +140,17 @@ async function writeTrace(
     events: relative(d.eventsSince(t.shownAt)),
     hops: s.samples,
   });
-  // ADR 224's amendment of 2026-11-23: every request the database's queue answered since the page was hidden, or not yet
-  lines.push(requestsLine(d.requestsSince(t.hiddenAt ?? t.shownAt), t));
+  // ADR 224's amendment: every stage since the page was hidden, gathered from the page and Evolu's workers
+  const c = await d.collect();
+  const since = t.hiddenAt === null ? 'shown' : 'hidden';
+  lines.push(
+    ...stageLines(c.between(t.hiddenAt ?? t.shownAt, t.end), {
+      origin: t.shownAt,
+      end: t.end,
+      since,
+      missing: c.missing,
+    }),
+  );
   for (const line of lines) await d.log('trace', line);
 }
 
@@ -143,6 +160,7 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
   return () => {
     if (running) return;
     running = true;
+    d.renew();
     const shownAt = d.now();
     const offsetAtShown = shownAt - d.mono();
     const hiddenAt = d.life.hiddenAt();
@@ -194,47 +212,84 @@ function pageLife(win: Window, life: Pick<AppPageLife, 'onShown' | 'onHidden'>, 
   return { hiddenAt: () => hiddenAt, since: (at) => changes.filter((c) => c.at >= at) };
 }
 
+/** A worker that only answers (`echo-worker.ts`), with a port given to it. */
+function echoWorker(answered: (e: MessageEvent<{ id: number; had: number }>) => void) {
+  const worker = new Worker(new URL('./echo-worker.ts', import.meta.url), { type: 'module' });
+  const channel = new MessageChannel();
+  worker.postMessage({ port: channel.port2 }, [channel.port2]);
+  worker.onmessage = answered;
+  channel.port1.onmessage = answered;
+  return { worker, port: channel.port1 };
+}
+type Echo = ReturnType<typeof echoWorker>;
+
 /**
- * The echo worker's hops: a message to it, one through a port given to it, and one it answers after its own timer. The
- * worker is made at the first trace, not at the start: one that can't be made fails its hops, reported, not the app.
+ * The test workers' hops (ADR 224's amendment): one made for each trace (its message, a port given to it, its timer); one
+ * made at the start, as old as Evolu's workers and frozen with them (its message, its timer); and two made at the start,
+ * the first asking the second through a port passed between them, as Evolu's coordinator asks its database worker. A worker
+ * that can't be made fails its hops, reported once, never the app.
  */
-function echoHops(): Pick<ResumeTraceDeps['hops'], 'worker' | 'workerPort' | 'workerTimer'> {
-  let made: { worker: Worker; port: MessagePort } | null = null;
-  let broken = false; // a worker that couldn't be made: its hops never answer, its failure reported once
+function echoHops(): { hops: Pick<ResumeTraceDeps['hops'], EchoHop>; renew: () => void } {
   let next = 0;
   const waiting = new Map<number, (had: number) => void>();
   const answered = (e: MessageEvent<{ id: number; had: number }>) => {
     waiting.get(e.data.id)?.(e.data.had);
     waiting.delete(e.data.id);
   };
-  const echo = () => {
-    if (made) return made;
-    const worker = new Worker(new URL('./echo-worker.ts', import.meta.url), { type: 'module' });
-    const channel = new MessageChannel();
-    worker.postMessage({ port: channel.port2 }, [channel.port2]);
-    worker.onmessage = answered;
-    channel.port1.onmessage = answered;
-    made = { worker, port: channel.port1 };
-    return made;
+  /** A worker made now, or its failure kept to report as its hop's. */
+  const made = (make: () => Echo): (() => Echo) => {
+    try {
+      const echo = make();
+      return () => echo;
+    } catch (e) {
+      return () => {
+        throw e;
+      };
+    }
   };
-  const ask = (post: (e: ReturnType<typeof echo>, m: unknown) => void, timer: boolean) => () =>
-    new Promise<number | undefined>((resolve) => {
-      if (broken) return; // counted as never answered
-      const id = ++next;
-      try {
-        post(echo(), { id, timer });
-      } catch (e) {
-        broken = true;
-        throw e; // the hop's failure, reported once
-      }
-      waiting.set(id, resolve);
-    });
+  const aged = made(() => echoWorker(answered));
+  const paired = made(() => {
+    const first = echoWorker(answered);
+    const second = new Worker(new URL('./echo-worker.ts', import.meta.url), { type: 'module' });
+    const link = new MessageChannel();
+    first.worker.postMessage({ pair: link.port1 }, [link.port1]);
+    second.postMessage({ pairOf: link.port2 }, [link.port2]);
+    return first;
+  });
+  let fresh: Echo | null = null;
+  const broken = new Set<() => Echo>(); // a worker that couldn't be made: its hops never answer, its failure reported once
+  const ask =
+    (target: () => Echo, post: (e: Echo, m: unknown) => void, m: Record<string, unknown> = {}) =>
+    () =>
+      new Promise<number | undefined>((resolve) => {
+        if (broken.has(target)) return; // counted as never answered
+        const id = ++next;
+        try {
+          post(target(), { ...m, id });
+        } catch (e) {
+          broken.add(target);
+          throw e; // the hop's failure, reported once
+        }
+        waiting.set(id, resolve);
+      });
+  const freshOne = () => (fresh ??= echoWorker(answered));
+  const message = (e: Echo, m: unknown) => e.worker.postMessage(m);
   return {
-    worker: ask((e, m) => e.worker.postMessage(m), false),
-    workerPort: ask((e, m) => e.port.postMessage(m), false),
-    workerTimer: ask((e, m) => e.worker.postMessage(m), true),
+    hops: {
+      worker: ask(freshOne, message),
+      workerPort: ask(freshOne, (e, m) => e.port.postMessage(m)),
+      workerTimer: ask(freshOne, message, { timer: true }),
+      agedWorker: ask(aged, message),
+      agedWorkerTimer: ask(aged, message, { timer: true }),
+      pairPort: ask(paired, message, { via: 'pair' }),
+    },
+    renew: () => {
+      fresh?.worker.terminate();
+      fresh = null;
+    },
   };
 }
+type EchoHop = 'worker' | 'workerPort' | 'workerTimer' | 'agedWorker' | 'agedWorkerTimer' | 'pairPort';
 
 /** The page's own hops: a `setTimeout(0)`, and a message through a port to itself. */
 function pageHops(): Pick<ResumeTraceDeps['hops'], 'pageTimer' | 'pagePort'> {
@@ -258,14 +313,16 @@ export function deviceResumeProbe(
   life: Pick<AppPageLife, 'onShown' | 'onHidden'>,
 ): (() => void) | null {
   if (!wakes) return null;
+  const echo = echoHops(); // the workers made at the start are made now, as the app starts
   return resumeTrace({
     now: timerNow,
     mono: () => performance.now(),
     every: windowEvery,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    hops: { database: opened.ping, ...echoHops(), ...pageHops() },
+    hops: { database: opened.ping, ...echo.hops, ...pageHops() },
     eventsSince: evoluEventsSince,
-    requestsSince: evoluRequestsSince,
+    collect: () => collectTrace(TRACE_COLLECT_MS),
+    renew: echo.renew,
     life: pageLife(window, life, timerNow),
     device: wakes.deviceState,
     log: (step, detail) => wakes.log(step, detail),

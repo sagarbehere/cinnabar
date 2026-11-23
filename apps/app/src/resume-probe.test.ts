@@ -1,18 +1,20 @@
 // [UI-113] ADR 224 decision 1: the trace of the first seconds after the page is shown again, on a fake clock.
 import { describe, expect, it } from 'vitest';
-import { TRACE_HOPS, type TraceHop, type TracedRequest, type WakeStep } from '@cinnabar/core';
+import { TRACE_HOPS, type TraceHop, type TracedStages, type WakeStep } from '@cinnabar/core';
 import { resumeTrace, TRACE_MAX_MS } from './resume-probe';
 
 /** A trace on a clock the test moves: each hop answers after the delay its function gives, the other side halfway. */
 function traceOn(
   delay: (hop: TraceHop, at: number) => number | null,
-  o: { events?: { at: number; name: string }[]; deviceMs?: number | null; requests?: TracedRequest[] } = {},
+  o: { events?: { at: number; name: string }[]; deviceMs?: number | null; stages?: TracedStages } = {},
 ) {
   let now = 1_000_000;
   let tick: (() => void) | null = null;
   const due: { at: number; answer: () => void }[] = [];
   const logged: { step: WakeStep; detail: string }[] = [];
   const reported: unknown[] = [];
+  let renewed = 0;
+  let collectedFrom: number | null = null;
   const hops = Object.fromEntries(
     TRACE_HOPS.map((hop) => [
       hop,
@@ -32,7 +34,14 @@ function traceOn(
     },
     hops,
     eventsSince: (at) => (o.events ?? []).filter((e) => e.at >= at),
-    requestsSince: (at) => (o.requests ?? []).filter((r) => r.answeredAt === null || r.answeredAt >= at),
+    collect: async () => ({
+      between: (from) => {
+        collectedFrom = from;
+        return o.stages ?? { requests: [], deliveries: [], gaps: [], locks: [] };
+      },
+      missing: [],
+    }),
+    renew: () => void renewed++,
     life: { hiddenAt: () => 1_000_000 - 180_000, since: () => [{ at: 1_000_000 - 5, name: 'visible' }] },
     wait: (ms) => new Promise<void>((resolve) => void due.push({ at: now + ms, answer: () => resolve() })),
     device: () =>
@@ -61,7 +70,15 @@ function traceOn(
       for (let i = 0; i < 20; i++) await Promise.resolve();
     }
   }
-  return { shown, run, logged, reported, running: () => tick !== null };
+  return {
+    shown,
+    run,
+    logged,
+    reported,
+    running: () => tick !== null,
+    renewed: () => renewed,
+    from: () => collectedFrom,
+  };
 }
 
 describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
@@ -80,7 +97,9 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     expect(lines.find((l) => l.startsWith('trace: The database'))).toMatch(
       /worst 4000\u00a0ms, fast from \+4\.\d\u00a0s; slow: \+0\.0 4000\u00a0ms \(had it after 2000\u00a0ms\)/,
     );
-    expect(lines.find((l) => l.startsWith('trace: A worker’s timer'))).toMatch(/fast throughout/);
+    expect(lines.find((l) => l.startsWith('trace: A worker made for this trace: its timer'))).toMatch(
+      /fast throughout/,
+    );
     expect(lines).toContain('trace: Evolu: +3.0 transportReplaced');
     expect(lines).toContain('trace: The page: +0.0 visible');
   });
@@ -99,9 +118,9 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     t.shown();
     await t.run(TRACE_MAX_MS + 3_000);
     expect(t.running()).toBe(false);
-    const port = t.logged.find((l) => l.detail.startsWith('A worker’s port'));
+    const port = t.logged.find((l) => l.detail.startsWith('A worker made for this trace: its port'));
     expect(port?.detail).toMatch(
-      /^A worker’s port: 1 samples, worst no answer, still slow at the end; slow: \+0\.0 no answer$/,
+      /^A worker made for this trace: its port: 1 samples, worst no answer, still slow at the end; slow: \+0\.0 no answer$/,
     );
     expect(t.logged.filter((l) => l.detail.startsWith('Traced'))).toHaveLength(1);
   });
@@ -118,22 +137,25 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     expect(t.logged.filter((l) => l.detail.startsWith('Traced'))).toHaveLength(2); // the second showing traced too
   });
 
-  it('[UI-113] ADR 224’s amendment: the last line, the database’s requests answered since the page was hidden or not yet', async () => {
+  it('[UI-113] ADR 224’s amendment: the trace ends with every stage’s lines since the page was hidden; each trace makes its worker anew', async () => {
     const hiddenAt = 1_000_000 - 180_000;
-    const request = (queuedAt: number, answeredAt: number | null): TracedRequest => ({
-      kind: 'Write/Mutate',
-      queuedAt,
-      sentAt: queuedAt,
-      answeredAt,
-      ran: null,
-    });
     const t = traceOn((hop, at) => (hop === 'database' && at < 2_000 ? 2_000 : 1), {
-      requests: [request(hiddenAt - 9_000, hiddenAt - 8_000), request(hiddenAt - 10, 1_000_000 + 2_000)],
+      stages: {
+        requests: [],
+        deliveries: [{ message: 'Query', to: 'coordinator', postedAt: 1_000_000, receivedAt: 1_000_000 + 2_000 }],
+        gaps: [],
+        locks: [],
+      },
     });
     t.shown();
     await t.run(10_000);
-    expect(t.logged.at(-1)?.detail).toMatch(
-      /^The database’s requests: 1 from hidden to \+\d+\.\d\u00a0s; slow: \u2212180\.0 a write: waited 0\u00a0ms, ran 182010\u00a0ms$/,
-    );
+    expect(t.from()).toBe(hiddenAt);
+    expect(t.logged.slice(-4).map((l) => l.detail)).toEqual([
+      expect.stringMatching(/^The database’s requests: 0 from hidden to \+\d+\.\d\u00a0s; none slow$/),
+      'Evolu’s messages delivered late: +0.0 Query to the coordinator 2000\u00a0ms',
+      'Threads not running: none',
+      'Locks granted late: none',
+    ]);
+    expect(t.renewed()).toBe(1);
   });
 });

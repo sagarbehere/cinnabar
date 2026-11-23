@@ -6,6 +6,7 @@ import {
   connectionFor,
   planDetail,
   readWakeLog,
+  stageLines,
   syncAtBudget,
   syncStepDetail,
   WAKE_MAX_MS,
@@ -21,6 +22,7 @@ import { timerNow, type Timers } from '@cinnabar/ui/logic';
 import { logRaw, reasonOf } from '../errors';
 import type { JobListener } from '../job-measure';
 import type { Runner, SectionDeps } from '../runner';
+import type { CollectedStages } from '../resume-probe';
 import type { WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
 import { copyNow } from './copy-now';
@@ -190,18 +192,28 @@ export function createWakes(d: WakesDeps) {
 
 /**
  * [UI-113] ADR 223: on iOS, each job that showed "Working…" written to the diagnostic log, the wake log, as it ends (a
- * listener on the measure, ADR 226); none elsewhere. A failed write is logged, as a wake's progress line is.
+ * listener on the measure, ADR 226); none elsewhere. ADR 224's amendment: then every stage's measure over the job's span,
+ * gathered from the page and Evolu's workers (a view opened, a task added, slow). A failed write is logged, as a wake's
+ * progress line is.
  */
 export function slowJobLogger(
   shell: WakeShell | null,
   eventsSince: (at: number) => readonly { name: string }[] = () => [],
+  collect?: () => Promise<CollectedStages>,
 ): JobListener | undefined {
   if (!shell) return undefined;
+  const write = async (job: Parameters<JobListener['ended']>[0], end: number) => {
+    const start = end - job.ms;
+    const events = eventsSince(start).map((e) => e.name); // ADR 224 decision 1: what Evolu did during it
+    await shell.log('busy', busyDetail({ ...job, events }));
+    if (!collect) return;
+    const c = await collect();
+    const lines = stageLines(c.between(start, end), { origin: start, end, since: 'its start', missing: c.missing });
+    for (const line of lines) await shell.log('trace', line);
+  };
   return {
     ended: (job) => {
-      if (!job.slow) return;
-      const events = eventsSince(timerNow() - job.ms).map((e) => e.name); // ADR 224 decision 1: what Evolu did during it
-      void shell.log('busy', busyDetail({ ...job, events })).catch((e: unknown) => logRaw('the diagnostic log', e));
+      if (job.slow) write(job, timerNow()).catch((e: unknown) => logRaw('the diagnostic log', e));
     },
   };
 }

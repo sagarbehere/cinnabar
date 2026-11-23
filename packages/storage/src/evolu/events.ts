@@ -3,7 +3,6 @@
 // Evolu was doing then. Only where the app asks for it (iOS, `keepEvoluEvents`): Evolu's debug log costs a little on
 // every sync message.
 import type { ConsoleEntry, ConsoleOutput } from '@evolu/common';
-import type { requestTrace } from './request-trace';
 
 /** One thing Evolu logged: when it reached the page (milliseconds since the epoch), and its name. */
 export interface EvoluEvent {
@@ -40,20 +39,16 @@ const PAGE_PATH = 'Evolu';
  * Evolu's console output while events are kept: what its workers log into the ring (the page's own logging, its every
  * query and answer, would name the app's own reads, the probe's among them), stamped as it reaches the page; and what
  * Evolu's default output shows (its level, `log`, and above) still to the browser's console, so a warning or an error
- * is never hidden by the ring. The iOS build's entries of each request of the database's go to `requests` instead (ADR 224's
- * amendment of 2026-11-23).
+ * is never hidden by the ring.
  */
 export function ringOutput(
   ring: Pick<ReturnType<typeof eventRing>, 'add'>,
   shown: ConsoleOutput,
   now: () => number,
-  requests: Pick<ReturnType<typeof requestTrace>, 'add'>,
 ): ConsoleOutput {
   return {
     write: (entry, formatter) => {
-      const name = eventName(entry);
-      // ADR 224's amendment: the iOS build's measure of each request goes to its own ring, not among the events
-      if (entry.path.at(-1) !== PAGE_PATH && !requests.add(name, entry.args[1])) ring.add({ at: now(), name });
+      if (entry.path.at(-1) !== PAGE_PATH) ring.add({ at: now(), name: eventName(entry) });
       if (entry.method !== 'debug' && entry.method !== 'trace') shown.write(entry, formatter);
     },
   };

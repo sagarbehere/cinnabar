@@ -313,4 +313,34 @@ describe('a background wake (ADR 208)', () => {
     expect(t.logged[0]).toMatch(/^busy \d+\.\d\u00a0s: The minute$/); // a step under a tenth of a second isn't named
     expect(measureFor([slowJobLogger(null)])).toBe(NO_MEASURE);
   });
+
+  it('[UI-113] ADR 224’s amendment: a slow job’s busy line, then every stage’s lines over its span', async () => {
+    const t = setUp();
+    let span: [number, number] | null = null;
+    const collect = async () => ({
+      between: (from: number, to: number) => {
+        span = [from, to];
+        return {
+          requests: [],
+          deliveries: [],
+          gaps: [],
+          locks: [{ name: 'local-state', in: 'page', requestedAt: from + 100, grantedAt: from + 1_100 }],
+        };
+      },
+      missing: ['database'],
+    });
+    const measure = measureFor([slowJobLogger(t.shell, () => [], collect)], NO_TIMELINE);
+    measure.begin();
+    measure.end('Open the view', true);
+    await t.settle();
+    expect(t.logged[0]).toMatch(/^busy \d+\.\d\u00a0s: Open the view$/);
+    expect(t.logged.slice(1)).toEqual([
+      expect.stringMatching(/^trace The database’s requests: 0 from its start to \+\d+\.\d\u00a0s; none slow$/),
+      'trace Evolu’s messages delivered late: none',
+      'trace Threads not running: none',
+      'trace Locks granted late: +0.1 local-state for the page after 1000\u00a0ms',
+      'trace Not collected: the database worker didn’t answer in time',
+    ]);
+    expect(span![1] - span![0]).toBeGreaterThanOrEqual(0);
+  });
 });

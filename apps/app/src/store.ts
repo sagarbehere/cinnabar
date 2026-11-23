@@ -11,12 +11,16 @@ import { startStore } from './store-start';
 import { storeSurface } from './store-surface';
 import { heardHiding, measuredLocalState, measuredNotifier, measuredStorage, measureFor } from './job-measure';
 import { slowJobLogger } from './state/wakes';
-import { evoluEventsSince } from '@cinnabar/storage/evolu/web';
+import { collectTrace, evoluEventsSince } from '@cinnabar/storage/evolu/web';
+import { TRACE_COLLECT_MS } from '@cinnabar/ui/logic';
 
 export async function createAppStore(given: AppOptions) {
   // ADR 223, ADR 226: what each job waits on, measured where something listens (a slow job's line on iOS, a dev build's
   // ceilings): the storage, this device's values and the notifier every module is handed, timed
-  const measure = measureFor([slowJobLogger(given.wakes, evoluEventsSince), given.jobCosts]);
+  const measure = measureFor([
+    slowJobLogger(given.wakes, evoluEventsSince, () => collectTrace(TRACE_COLLECT_MS)),
+    given.jobCosts,
+  ]);
   const o: AppOptions = {
     ...given,
     storage: measuredStorage(given.storage, measure),

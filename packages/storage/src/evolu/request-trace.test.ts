@@ -5,59 +5,75 @@ import { requestTrace, TRACE_NAMES } from './request-trace';
 const sent = (t: ReturnType<typeof requestTrace>, attempt: string, kind: string, queuedAt: number, sentAt: number) =>
   t.add(TRACE_NAMES.sent, { attempt, kind, queuedAt, sentAt });
 
-describe('[UI-113] each request of the database’s, as the iOS build measures it (ADR 224’s amendment of 2026-11-23)', () => {
-  it('[UI-113] a request is its queue’s times joined with the database worker’s, by attempt', () => {
+describe('[UI-113] the iOS build’s measure of every stage, as collected (ADR 224’s amendment)', () => {
+  it('[UI-113] a request is its queue’s times joined with the database worker’s and its answer’s receipt, by attempt', () => {
     const t = requestTrace();
     sent(t, 'a', 'Write/Mutate', 100, 101);
     t.add(TRACE_NAMES.ran, {
       attempt: 'a',
-      startedAt: 102,
-      endedAt: 7_102,
+      startedAt: 7_101,
+      endedAt: 7_104,
       fileOps: 23,
-      fileMs: 7_000,
-      slowest: { op: 'write', ms: 6_990 },
+      fileMs: 2,
+      slowest: { op: 'write', ms: 1 },
       retries: [50, 100],
     });
-    t.add(TRACE_NAMES.answered, { attempt: 'a', answeredAt: 7_103 });
-    expect(t.since(0)).toEqual([
+    t.add(TRACE_NAMES.answered, { attempt: 'a', answeredAt: 7_106 });
+    expect(t.between(0, 10_000).requests).toEqual([
       {
         kind: 'Write/Mutate',
         queuedAt: 100,
         sentAt: 101,
-        answeredAt: 7_103,
+        answeredAt: 7_106,
         ran: {
-          startedAt: 102,
-          endedAt: 7_102,
+          startedAt: 7_101,
+          endedAt: 7_104,
           fileOps: 23,
-          fileMs: 7_000,
-          slowest: { op: 'write', ms: 6_990 },
+          fileMs: 2,
+          slowest: { op: 'write', ms: 1 },
           retries: [50, 100],
         },
       },
     ]);
   });
 
-  it('[UI-113] one still running is kept with what is known; one answered before the instant is left out; sent order', () => {
+  it('[UI-113] within a span: a request answered in it or not yet, queued before its end; the others left out; sent order', () => {
     const t = requestTrace();
     sent(t, 'late', 'ApplySyncMessage', 30, 40);
     sent(t, 'old', 'Read/Query', 1, 2);
     t.add(TRACE_NAMES.answered, { attempt: 'old', answeredAt: 5 });
     sent(t, 'new', 'Read/Query', 20, 21);
     t.add(TRACE_NAMES.answered, { attempt: 'new', answeredAt: 25 });
-    expect(t.since(10).map((r) => [r.kind, r.answeredAt, r.ran])).toEqual([
-      ['Read/Query', 25, null],
-      ['ApplySyncMessage', null, null],
+    sent(t, 'after', 'Read/Query', 90, 91);
+    expect(t.between(10, 50).requests.map((r) => [r.kind, r.answeredAt])).toEqual([
+      ['Read/Query', 25],
+      ['ApplySyncMessage', null],
     ]);
   });
 
-  it('[UI-113] an entry it can’t read is left out, and any other name is not its own', () => {
+  it('[UI-113] late deliveries, gaps and late locks, each that ended within the span', () => {
     const t = requestTrace();
-    expect(t.add('transportOpen', {})).toBe(false);
-    expect(t.add(TRACE_NAMES.sent, 'not an object')).toBe(true);
-    expect(t.add(TRACE_NAMES.sent, { attempt: 'x', kind: 'Read/Query' })).toBe(true); // no times
-    expect(t.add(TRACE_NAMES.ran, { attempt: 'x', startedAt: 'soon' })).toBe(true);
-    expect(t.add(TRACE_NAMES.answered, { answeredAt: 4 })).toBe(true); // no attempt
-    expect(t.since(0)).toEqual([]);
+    t.add(TRACE_NAMES.delivered, { message: 'Query', to: 'coordinator', postedAt: 0, receivedAt: 10_000 });
+    t.add(TRACE_NAMES.delivered, { message: 'Request', to: 'database', postedAt: 0, receivedAt: 90_000 });
+    t.add(TRACE_NAMES.gap, { in: 'page', at: 5, ms: 533_000 });
+    t.add(TRACE_NAMES.lock, { name: 'cinnabar:local-state', in: 'page', requestedAt: 100, grantedAt: 1_100 });
+    expect(t.between(0, 20_000)).toEqual({
+      requests: [],
+      deliveries: [{ message: 'Query', to: 'coordinator', postedAt: 0, receivedAt: 10_000 }],
+      gaps: [{ in: 'page', at: 5, ms: 533_000 }],
+      locks: [{ name: 'cinnabar:local-state', in: 'page', requestedAt: 100, grantedAt: 1_100 }],
+    });
+  });
+
+  it('[UI-113] an entry it can’t read, or of a name not its own, is left out', () => {
+    const t = requestTrace();
+    t.add('transportOpen', {});
+    t.add(TRACE_NAMES.sent, 'not an object');
+    t.add(TRACE_NAMES.sent, { attempt: 'x', kind: 'Read/Query' }); // no times
+    t.add(TRACE_NAMES.ran, { attempt: 'x', startedAt: 'soon', endedAt: 2 });
+    t.add(TRACE_NAMES.answered, { answeredAt: 4 }); // no attempt
+    t.add(TRACE_NAMES.gap, { in: 'page', at: 5 }); // no length
+    expect(t.between(0, 100)).toEqual({ requests: [], deliveries: [], gaps: [], locks: [] });
   });
 
   it('[UI-113] the ring keeps the newest entries', () => {
@@ -65,6 +81,6 @@ describe('[UI-113] each request of the database’s, as the iOS build measures i
     sent(t, 'a', 'Read/Query', 1, 1);
     sent(t, 'b', 'Read/Query', 2, 2);
     sent(t, 'c', 'Read/Query', 3, 3);
-    expect(t.since(0).map((r) => r.queuedAt)).toEqual([2, 3]);
+    expect(t.between(0, 100).requests.map((r) => r.queuedAt)).toEqual([2, 3]);
   });
 });

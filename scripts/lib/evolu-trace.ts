@@ -1,10 +1,12 @@
-// [UI-113] ADR 224's amendment of 2026-11-23: the iOS build's measure of Evolu's database queue, inserted into Evolu's
-// files as that build bundles them (the page's bundle and the workers'), never into `node_modules` and never in another build.
-// Each insertion goes at a line of Evolu's that must occur exactly once in its file: the build fails, and the test before it,
-// if an upgrade of Evolu moves one, so the measure never goes missing silently. What is logged is read by storage's
-// `request-trace.ts`, under its names. It goes with *Diagnostics* at the launch (ADR 224 decision 1).
+// [UI-113] ADR 224's amendment: the iOS build's measure of every stage a database request passes, and of what can hold any
+// job, inserted into Evolu's files as that build bundles them (the page's bundle and the workers'), never into
+// `node_modules` and never in another build. Each insertion goes at a line of Evolu's that must occur exactly once in its
+// file, and every name of Evolu's it uses must be declared around that line: the build fails, and the test before it, if an
+// upgrade of Evolu moves or renames one, so the measure never breaks Evolu or goes missing silently. Each context records
+// into its own ring and posts nothing until the page asks (storage's `request-trace.ts`, under its names and keys). It goes
+// with *Diagnostics* at the launch (ADR 224 decision 1).
 import { parseAst, type Plugin } from 'vite';
-import { TRACE_NAMES } from '../../packages/storage/src/evolu/request-trace';
+import { TRACE_CHANNEL, TRACE_KEYS, TRACE_NAMES } from '../../packages/storage/src/evolu/request-trace';
 
 /**
  * One insertion: the line of Evolu's it goes at, the text that replaces that line, and the names of Evolu's that text uses,
@@ -14,10 +16,69 @@ interface Insertion {
   at: string;
   with: string;
   uses: readonly string[];
+  /** Where in `at` the inserted text runs, for that check; by default where `at`'s first statement starts. */
+  scopeAt?: number;
 }
 
+const global = (key: string) => `globalThis[Symbol.for("${key}")]`;
+/** The context's recorder, as inserted code calls it: nothing where the runtime isn't installed. */
+const record = (name: string, detail: string) => `${global(TRACE_KEYS.record)}?.("${name}", ${detail});`;
+
 /** The global the database worker's file operations are counted on, shared by the code inserted in its modules. */
-const FILES = 'globalThis[Symbol.for("cinnabar.fileTrace")]';
+const FILES = global('cinnabar.fileTrace');
+
+/** How often each context's event loop ticks, and the gap reported; a delivery and a lock reported from these. */
+const TICK_MS = 250;
+const GAP_MS = 750;
+const LATE_DELIVERY_MS = 100;
+const LATE_LOCK_MS = 50;
+const KEPT = 5_000;
+
+/**
+ * Each context's runtime, once (the page, the coordinating worker and the database worker each load `Worker.js`): its name,
+ * its ring and recorder; its event loop ticking, a gap of `GAP_MS` or more recorded with when it ended (the wall clock, so a
+ * freeze shows); every lock it asks for timed, one granted `LATE_LOCK_MS` or later recorded; and, in a worker, its ring
+ * sent when the page asks on the channel.
+ */
+const RUNTIME = `
+if (!${global(TRACE_KEYS.record)}) {
+  const path = typeof WorkerGlobalScope === "undefined" ? "" : self.location.pathname;
+  const context = path === "" ? "page" : /Db\\.worker/.test(path) ? "database" : /Shared\\.worker/.test(path) ? "coordinator" : "worker";
+  const ring = [];
+  const keep = (name, detail) => {
+    ring.push({ name, detail });
+    if (ring.length > ${KEPT}) ring.splice(0, ring.length - ${KEPT});
+  };
+  ${global(TRACE_KEYS.record)} = keep;
+  ${global(TRACE_KEYS.ring)} = ring;
+  ${global(TRACE_KEYS.context)} = context;
+  if (context !== "page") {
+    const channel = new BroadcastChannel("${TRACE_CHANNEL}");
+    channel.onmessage = (e) => {
+      if (e.data && e.data.collect !== undefined) channel.postMessage({ answer: e.data.collect, context, entries: ring.slice() });
+    };
+  }
+  let last = Date.now();
+  setInterval(() => {
+    const now = Date.now();
+    if (now - last >= ${GAP_MS}) keep("${TRACE_NAMES.gap}", { in: context, at: now, ms: now - last });
+    last = now;
+  }, ${TICK_MS});
+  const locks = globalThis.navigator?.locks;
+  if (locks) {
+    const request = locks.request.bind(locks);
+    locks.request = (name, ...rest) => {
+      const requestedAt = Date.now();
+      const callback = rest.pop();
+      return request(name, ...rest, (lock) => {
+        const grantedAt = Date.now();
+        if (grantedAt - requestedAt >= ${LATE_LOCK_MS}) keep("${TRACE_NAMES.lock}", { name: String(name), in: context, requestedAt, grantedAt });
+        return callback(lock);
+      });
+    };
+  }
+}
+`;
 
 /**
  * The database worker's file operations, counted from its start: each sync access handle's read, write, flush, truncate,
@@ -57,9 +118,53 @@ const FILE_COUNTER = `
 }
 `;
 
+/** A post of Evolu's (a port's, or the one-tab worker's own) that stamps its message as posted. */
+const stamped = (at: string): Insertion => {
+  const [head, ...rest] = at.split('\n');
+  const indent = rest[0]!.match(/^ */)![0];
+  return {
+    at,
+    with: [
+      head,
+      `${indent}if (message !== null && typeof message === "object" && Object.isExtensible(message)) message.cinnabarPostedAt = Date.now();`,
+      ...rest,
+    ].join('\n'),
+    uses: ['message'],
+    scopeAt: head!.length + 1 + indent.length, // inside the function the first line opens
+  };
+};
+
+/** A receipt of Evolu's (a port's, or the one-tab worker's own): a stamped message delivered late recorded where it ran. */
+const timed = (at: string): Insertion => {
+  const indent = `${at.match(/^ */)![0]}    `;
+  return {
+    at,
+    with: `${at}
+${indent}const cinnabarPostedAt = event.data?.cinnabarPostedAt;
+${indent}const cinnabarReceivedAt = Date.now();
+${indent}if (typeof cinnabarPostedAt === "number" && cinnabarReceivedAt - cinnabarPostedAt >= ${LATE_DELIVERY_MS})
+${indent}    ${record(TRACE_NAMES.delivered, `{ message: String(event.data.type), to: ${global(TRACE_KEYS.context)} ?? "?", postedAt: cinnabarPostedAt, receivedAt: cinnabarReceivedAt }`)}`,
+    uses: ['event'],
+    scopeAt: at.length - 1, // the function's body, which the line opens
+  };
+};
+
 /** The insertions, by the end of each file's path in `node_modules`. */
 export const EVOLU_TRACE: Record<string, Insertion[]> = {
-  // The coordinating worker's queue: when each request was queued, sent to the database worker, and answered.
+  // Every context: the runtime; and every message of Evolu's stamped as posted (through a port, or the one-tab worker's own),
+  // one delivered late recorded where it ran.
+  '@evolu/web/dist/src/Worker.js': [
+    {
+      at: 'var __addDisposableResource = (this && this.__addDisposableResource) || function (env, value, async) {',
+      with: `${RUNTIME}var __addDisposableResource = (this && this.__addDisposableResource) || function (env, value, async) {`,
+      uses: [],
+    },
+    stamped('        postMessage: (message, transfer) => {\n            if (transfer == null)'),
+    stamped('            postMessage: (message, transfer) => {\n                if (disposables.disposed)'),
+    timed('                native.onmessage = (event) => {'),
+    timed('        nativeSelf.onmessage = (event) => {'),
+  ],
+  // The coordinating worker's queue: when each request was queued and sent to the database worker, and when its answer came.
   '@evolu/common/dist/src/local-first/Shared.js': [
     {
       at: '            queue.push(entry);',
@@ -69,25 +174,25 @@ export const EVOLU_TRACE: Record<string, Insertion[]> = {
     {
       at: '            dbWorker.activeDispatch = { entry, attemptId };',
       with: `            dbWorker.activeDispatch = { entry, attemptId };
-            console.debug("${TRACE_NAMES.sent}", { attempt: attemptId, kind: entry.type === "Read" || entry.type === "Write" ? entry.type + "/" + entry.request?.message?.type : entry.type, queuedAt: entry.cinnabarQueuedAt, sentAt: Date.now() });`,
-      uses: ['console', 'entry', 'attemptId'],
+            ${record(TRACE_NAMES.sent, '{ attempt: attemptId, kind: entry.type === "Read" || entry.type === "Write" ? entry.type + "/" + entry.request?.message?.type : entry.type, queuedAt: entry.cinnabarQueuedAt, sentAt: Date.now() }')}`,
+      uses: ['entry', 'attemptId'],
     },
     {
-      at: '                        const head = queue.shift();',
-      with: `                        console.debug("${TRACE_NAMES.answered}", { attempt: message.attemptId, answeredAt: Date.now() });
-                        const head = queue.shift();`,
-      uses: ['console', 'message', 'queue'],
+      at: '                    case "OnQueuedResponse": {',
+      with: `                    case "OnQueuedResponse": {
+                        ${record(TRACE_NAMES.answered, '{ attempt: message.attemptId, answeredAt: Date.now() }')}`,
+      uses: ['message'],
     },
   ],
-  // The database worker: when it started and ended each request, and the file operations it made meanwhile.
+  // The database worker: when it received and ended each request, and the file operations it made meanwhile.
   '@evolu/common/dist/src/local-first/Db.js': [
     {
       at: '                        const postQueuedResponse = (response) => {',
       with: `                        const cinnabarStartedAt = Date.now();
                         ${FILES}?.reset();
                         const postQueuedResponse = (response) => {
-                            deps.console.debug("${TRACE_NAMES.ran}", { attempt: attemptId, startedAt: cinnabarStartedAt, endedAt: Date.now(), ...${FILES}?.take() });`,
-      uses: ['deps', 'attemptId'],
+                            ${record(TRACE_NAMES.ran, `{ attempt: attemptId, startedAt: cinnabarStartedAt, endedAt: Date.now(), ...${FILES}?.take() }`)}`,
+      uses: ['attemptId'],
     },
   ],
   '@evolu/web/dist/src/local-first/Db.worker.js': [
@@ -192,7 +297,7 @@ export function insertTrace(code: string, insertions: readonly Insertion[], file
   for (const i of insertions) {
     const count = out.split(i.at).length - 1;
     if (count !== 1) throw new Error(`evolu-trace: ${file} has ${count} of the line it measures at: ${i.at.trim()}`);
-    const missing = undeclaredAt(out, out.indexOf(i.at) + i.at.length - i.at.trimStart().length, i.uses);
+    const missing = undeclaredAt(out, out.indexOf(i.at) + (i.scopeAt ?? i.at.length - i.at.trimStart().length), i.uses);
     if (missing.length) throw new Error(`evolu-trace: ${file} declares no ${missing.join(', ')} at: ${i.at.trim()}`);
     out = out.replace(i.at, () => i.with);
   }

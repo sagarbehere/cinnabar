@@ -2,7 +2,7 @@
 import { createConsole, createNativeConsoleOutput } from '@evolu/common';
 import { createEvoluDeps, createRun } from '@evolu/web';
 import { eventRing, ringOutput, type EvoluEvent } from './events';
-import { requestTrace, type DatabaseRequest } from './request-trace';
+import { requestTrace, TRACE_CHANNEL, TRACE_KEYS, TRACE_WORKERS, type Stages } from './request-trace';
 import { deleteDatabaseFiles, type DeleteDatabaseDeps, type DeleteRefusal } from './delete';
 import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
 
@@ -21,8 +21,6 @@ let windowDeps: ReturnType<typeof createEvoluDeps> | null = null;
 
 /** [UI-113] ADR 223's second amendment: Evolu's events, kept once `keepEvoluEvents` was called before the first open. */
 const events = eventRing();
-/** [UI-113] ADR 224's amendment of 2026-11-23: each request of the database's, as the iOS build measures it. */
-const requests = requestTrace();
 let keepingEvents = false;
 
 /** [UI-113] Keeps what Evolu does from now on (its debug log, `events.ts`); called before the window opens its first database. */
@@ -33,15 +31,54 @@ export const keepEvoluEvents = (): void => {
 /** [UI-113] What Evolu did at or after an instant (milliseconds since the epoch), oldest first; none unless kept. */
 export const evoluEventsSince = (at: number): EvoluEvent[] => events.since(at);
 
-/** [UI-113] The database's requests answered at or after an instant, or still unanswered; none but in the iOS build. */
-export const evoluRequestsSince = (at: number): DatabaseRequest[] => requests.since(at);
-export type { DatabaseRequest } from './request-trace';
+/** [UI-113] ADR 224's amendment: what the iOS build's measure collected, and which workers didn't answer in time. */
+export interface CollectedTrace {
+  /** Its entries between two instants; empty in a build without the measure. */
+  between: (from: number, to: number) => Stages;
+  /** The contexts whose entries are missing: "page" in a build without the measure, a worker that didn't answer in time. */
+  missing: readonly string[];
+}
+
+let collections = 0;
+
+/**
+ * [UI-113] ADR 224's amendment: the measure's entries, gathered only when a slow line is written: the page's own ring read
+ * here, each Evolu worker's asked for on the channel and taken as it answers, for at most `waitMs`.
+ */
+export async function collectTrace(waitMs: number): Promise<CollectedTrace> {
+  const trace = requestTrace();
+  const ring = (globalThis as Record<symbol, unknown>)[Symbol.for(TRACE_KEYS.ring)];
+  if (!Array.isArray(ring)) return { between: trace.between, missing: ['page'] };
+  const take = (entries: unknown) => {
+    for (const e of Array.isArray(entries) ? (entries as { name?: unknown; detail?: unknown }[]) : [])
+      if (typeof e?.name === 'string') trace.add(e.name, e.detail);
+  };
+  take(ring);
+  const id = ++collections;
+  const answered = new Set<string>();
+  const channel = new BroadcastChannel(TRACE_CHANNEL);
+  await new Promise<void>((done) => {
+    const timer = setTimeout(done, waitMs);
+    channel.onmessage = (m: MessageEvent<{ answer?: unknown; context?: unknown; entries?: unknown }>) => {
+      if (m.data.answer !== id || typeof m.data.context !== 'string') return;
+      answered.add(m.data.context);
+      take(m.data.entries);
+      if (TRACE_WORKERS.every((w) => answered.has(w))) {
+        clearTimeout(timer);
+        done();
+      }
+    };
+    channel.postMessage({ collect: id });
+  });
+  channel.close();
+  return { between: trace.between, missing: TRACE_WORKERS.filter((w) => !answered.has(w)) };
+}
 
 const windowConsole = () =>
   createConsole({
     level: 'debug',
     // arch-exception(clock-now): storage has no clock of its own to take; the events are stamped by the wall clock the database worker's `ping` answers in
-    output: ringOutput(events, createNativeConsoleOutput(), () => Date.now(), requests),
+    output: ringOutput(events, createNativeConsoleOutput(), () => Date.now()),
   });
 
 /**

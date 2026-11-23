@@ -170,15 +170,31 @@ export function shownDetail(p: ShownProbe): string {
   return `${s(p.answeredMs)} (run after ${s(p.ranMs)}; the page paused ${s(p.pausedMs)} at most); ${evolu}`;
 }
 
-/** [UI-113] ADR 224 decision 1: the hops the trace times, each on its own, in the order its lines name them. */
-export const TRACE_HOPS = ['database', 'worker', 'workerPort', 'workerTimer', 'pageTimer', 'pagePort'] as const;
+/**
+ * [UI-113] ADR 224 decision 1: the hops the trace times, each on its own, in the order its lines name them; a worker made
+ * for each trace, one made at the start, and two made at the start joined by a port (ADR 224's amendment).
+ */
+export const TRACE_HOPS = [
+  'database',
+  'worker',
+  'workerPort',
+  'workerTimer',
+  'agedWorker',
+  'agedWorkerTimer',
+  'pairPort',
+  'pageTimer',
+  'pagePort',
+] as const;
 export type TraceHop = (typeof TRACE_HOPS)[number];
 
 const HOP_WORDS: Record<TraceHop, string> = {
   database: 'The database',
-  worker: 'A worker’s message',
-  workerPort: 'A worker’s port',
-  workerTimer: 'A worker’s timer',
+  worker: 'A worker made for this trace: its message',
+  workerPort: 'A worker made for this trace: its port',
+  workerTimer: 'A worker made for this trace: its timer',
+  agedWorker: 'A worker made at the start: its message', // ADR 224's amendment: as old as Evolu's, frozen with them
+  agedWorkerTimer: 'A worker made at the start: its timer',
+  pairPort: 'Two workers made at the start, through a port passed between them', // Evolu's route to its database worker
   pageTimer: 'The page’s timer',
   pagePort: 'The page’s port',
 };
@@ -258,8 +274,8 @@ export function traceLines(t: ResumeTrace): string[] {
 }
 
 /**
- * [UI-113] ADR 224's amendment of 2026-11-23: one request through Evolu's database queue, as the iOS build measures it
- * (storage's `DatabaseRequest`): the workers' own wall-clock times, in milliseconds.
+ * [UI-113] ADR 224's amendment: one request through Evolu's database queue, as the iOS build measures it (storage's
+ * `DatabaseRequest`): the workers' own wall-clock times, in milliseconds; `answeredAt` as the coordinator received the answer.
  */
 export interface TracedRequest {
   kind: string;
@@ -276,6 +292,17 @@ export interface TracedRequest {
   } | null;
 }
 
+/** [UI-113] ADR 224's amendment: what the iOS build's measure collected over a span (storage's `Stages`). */
+export interface TracedStages {
+  requests: readonly TracedRequest[];
+  /** Evolu's messages delivered late: their type, the context reached, when posted and when handled. */
+  deliveries: readonly { message: string; to: string; postedAt: number; receivedAt: number }[];
+  /** A context's event loop stalled for `ms`, until `at`. */
+  gaps: readonly { in: string; at: number; ms: number }[];
+  /** A lock granted late. */
+  locks: readonly { name: string; in: string; requestedAt: number; grantedAt: number }[];
+}
+
 /** Evolu's words for a request, as the line says them. */
 const REQUEST_WORDS: Record<string, string> = {
   'Read/Query': 'a read',
@@ -284,43 +311,95 @@ const REQUEST_WORDS: Record<string, string> = {
   CreateSyncMessages: 'making a sync message',
   ApplySyncMessage: 'applying a sync message',
 };
-/** At most this many slow requests are named, the slowest by wait and run, in the order queued. */
-const TRACE_REQUESTS = 12;
+/** The contexts' names, as the lines say them. */
+const CONTEXT_WORDS: Record<string, string> = {
+  page: 'the page',
+  coordinator: 'the coordinator',
+  database: 'the database worker',
+};
+const contextWords = (c: string) => CONTEXT_WORDS[c] ?? c;
+/** At most this many of each line's items are named, the slowest, in the order they came. */
+const TRACE_ITEMS = 12;
 
-/** "+0.8" or "−211.4": seconds from the page shown again, before it negative. */
-const signedOffset = (ms: number) => (ms < 0 ? `\u2212${syncSeconds(-ms)}` : offset(ms));
+/** "+0.8" or "−211.4": seconds from the line's origin, before it negative. */
+const signedOffset = (ms: number) => (ms < 0 ? `−${syncSeconds(-ms)}` : offset(ms));
 
-function requestText(r: TracedRequest, shownAt: number): string {
+/** The slowest `TRACE_ITEMS` of a list by `cost`, in the order of `at`. */
+const slowest = <T>(items: readonly T[], cost: (x: T) => number, at: (x: T) => number) =>
+  [...items]
+    .sort((a, b) => cost(b) - cost(a))
+    .slice(0, TRACE_ITEMS)
+    .sort((a, b) => at(a) - at(b));
+
+function requestText(r: TracedRequest, origin: number): string {
   const what = REQUEST_WORDS[r.kind] ?? r.kind;
-  const waited = millis(r.sentAt - r.queuedAt);
-  const ran = r.answeredAt === null ? 'no answer' : `ran ${millis(r.answeredAt - r.sentAt)}`;
-  const files = r.ran
-    ? ` (files ${millis(r.ran.fileMs)} in ${r.ran.fileOps}${r.ran.slowest ? `, slowest ${r.ran.slowest.op} ${millis(r.ran.slowest.ms)}` : ''})`
-    : '';
-  return `${signedOffset(r.queuedAt - shownAt)} ${what}: waited ${waited}, ${ran}${files}`;
+  const head = `${signedOffset(r.queuedAt - origin)} ${what}: waited ${millis(r.sentAt - r.queuedAt)}`;
+  if (!r.ran)
+    return `${head}, ${r.answeredAt === null ? 'not run yet' : `answered after ${millis(r.answeredAt - r.sentAt)}`}`;
+  const files = `files ${millis(r.ran.fileMs)} in ${r.ran.fileOps}${r.ran.slowest ? `, slowest ${r.ran.slowest.op} ${millis(r.ran.slowest.ms)}` : ''}`;
+  const back = r.answeredAt === null ? 'no answer back' : `back ${millis(r.answeredAt - r.ran.endedAt)}`;
+  return `${head}, to the database worker ${millis(r.ran.startedAt - r.sentAt)}, ran ${millis(r.ran.endedAt - r.ran.startedAt)} (${files}), ${back}`;
 }
 
 /**
- * [UI-113] ADR 224's amendment of 2026-11-23: the trace's line of the database's requests answered after the page was hidden
- * or not yet answered at `end`: how many, the slowest (by wait and run, a request with no answer slowest of all), each queued
- * at a time from the page shown again (negative: before it, so the one in flight as it was hidden shows as such), how long it
- * waited and ran and its file time; then the file pool's retries of its opening, when there were any.
+ * [UI-113] ADR 224's amendment: the measure's lines over a span, from `origin` (the page shown again, or a slow job's
+ * start; `since` names it): the database's requests answered in it or not yet, the slowest by their whole time, each with
+ * every stage's (waited in the queue, to the database worker, ran with its file time, back to the coordinator); Evolu's
+ * messages delivered late; each thread's gaps (frozen while hidden, or busy), each with when it ran again; locks granted late; the file pool's retries; and which workers' entries
+ * didn't come.
  */
-export function requestsLine(requests: readonly TracedRequest[], t: { shownAt: number; end: number }): string {
+export function stageLines(
+  s: TracedStages,
+  t: { origin: number; end: number; since: string; missing: readonly string[] },
+): string[] {
   const cost = (r: TracedRequest) => (r.answeredAt === null ? Infinity : r.answeredAt - r.queuedAt);
-  const slow = requests
-    .filter((r) => cost(r) >= TRACE_SLOW_MS)
-    .sort((a, b) => cost(b) - cost(a))
-    .slice(0, TRACE_REQUESTS)
-    .sort((a, b) => a.queuedAt - b.queuedAt);
-  const open = requests.filter((r) => r.answeredAt === null).length;
-  const retries = requests.flatMap((r) => r.ran?.retries ?? []);
-  const head = `The database’s requests: ${requests.length} from hidden to ${signedOffset(t.end - t.shownAt)}\u00a0s${open ? `, ${open} unanswered` : ''}`;
-  const named = slow.length ? `; slow: ${slow.map((r) => requestText(r, t.shownAt)).join('; ')}` : '; none slow';
-  const pool = retries.length
-    ? `; the file pool retried its opening ${retries.length} times (${retries.map(millis).join(', ')})`
-    : '';
-  return `${head}${named}${pool}`;
+  const slow = slowest(
+    s.requests.filter((r) => cost(r) >= TRACE_SLOW_MS),
+    cost,
+    (r) => r.queuedAt,
+  );
+  const open = s.requests.filter((r) => r.answeredAt === null).length;
+  const retries = s.requests.flatMap((r) => r.ran?.retries ?? []);
+  const at = (ms: number) => signedOffset(ms - t.origin);
+  const listed = (head: string, items: readonly string[]) => `${head}: ${items.length ? items.join('; ') : 'none'}`;
+  const lines = [
+    `The database’s requests: ${s.requests.length} from ${t.since} to ${at(t.end)}\u00a0s${open ? `, ${open} unanswered` : ''}; ${
+      slow.length ? `slow: ${slow.map((r) => requestText(r, t.origin)).join('; ')}` : 'none slow'
+    }${retries.length ? `; the file pool retried its opening ${retries.length} times (${retries.map(millis).join(', ')})` : ''}`,
+    listed(
+      'Evolu’s messages delivered late',
+      slowest(
+        s.deliveries,
+        (d) => d.receivedAt - d.postedAt,
+        (d) => d.postedAt,
+      ).map((d) => `${at(d.postedAt)} ${d.message} to ${contextWords(d.to)} ${millis(d.receivedAt - d.postedAt)}`),
+    ),
+    listed(
+      'Threads not running',
+      slowest(
+        s.gaps,
+        (g) => g.ms,
+        (g) => g.at,
+      ).map((g) => `${contextWords(g.in)} ${millis(g.ms)} until ${at(g.at)}`),
+    ),
+    listed(
+      'Locks granted late',
+      slowest(
+        s.locks,
+        (l) => l.grantedAt - l.requestedAt,
+        (l) => l.requestedAt,
+      ).map(
+        (l) => `${at(l.requestedAt)} ${l.name} for ${contextWords(l.in)} after ${millis(l.grantedAt - l.requestedAt)}`,
+      ),
+    ),
+  ];
+  if (t.missing.length)
+    lines.push(
+      t.missing.includes('page')
+        ? 'The measure isn’t in this build'
+        : `Not collected: ${t.missing.map(contextWords).join(' and ')} didn’t answer in time`,
+    );
+  return lines;
 }
 
 /** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */

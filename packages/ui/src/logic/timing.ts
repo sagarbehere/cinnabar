@@ -179,3 +179,9 @@ export const TYPE_AHEAD_WAIT_MS = 500;
  * a longer gap between ticks is the page itself paused (frozen, or its thread busy), not the database waiting.
  */
 export const PAUSE_TICK_MS = 100;
+
+/**
+ * [UI-113] ADR 224's amendment: how long a slow line waits for Evolu's workers to send what they recorded, before it is
+ * written with what came (a worker that doesn't answer in time is named so): long enough for a worker slow after a freeze.
+ */
+export const TRACE_COLLECT_MS = 15_000;
