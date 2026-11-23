@@ -36,6 +36,8 @@ const words: ToastWords = {
   clock: { today: () => FIXTURE_TODAY },
   titleOf: () => undefined,
   valueText: () => undefined,
+  nameOf: (f: string) => f,
+  keyOf: () => undefined,
 };
 const day = (n: number) => formatDayDate(addDays(FIXTURE_TODAY, n), FIXTURE_TODAY);
 const toast = (events: readonly CommandEvent[]) => toastFor(events, words);

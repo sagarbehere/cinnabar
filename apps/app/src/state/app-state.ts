@@ -75,6 +75,8 @@ export interface DragState {
   ids: string[];
   rows: Set<string>;
   originDepth: number;
+  /** [VIEW-18] ADR 229: the group the pressed task's own row is drawn in (none ungrouped): a drop into another names the value. */
+  originGroup?: string | undefined;
   startX: number;
   x: number;
   y: number;

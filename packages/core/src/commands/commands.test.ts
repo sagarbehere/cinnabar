@@ -1181,7 +1181,7 @@ describe('undo and redo', () => {
     const v0 = ctx.undo.version;
     await run('task.setDoDate', { date: '2026-09-28' }, { selection: [a] });
     const v1 = ctx.undo.version;
-    await run('task.setDoDate', { date: '2026-09-28' }, { selection: [b] }); // same label, "Set do date"
+    await run('task.setDoDate', { date: '2026-09-28' }, { selection: [b] }); // the same label, "Do date → Mon 28 Sep"
     const v2 = ctx.undo.version;
     await run('edit.undo');
     expect([v1 > v0, v2 > v1, ctx.undo.version > v2]).toEqual([true, true, true]);

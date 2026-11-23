@@ -373,8 +373,9 @@ export interface OpenCounts {
  * draws when fewer ("· 10 in this view"), then how many the row's group draws when fewer than the view ("· 1 in this group").
  */
 export function openChipLabel(c: OpenCounts): string {
-  const shown = c.shown !== undefined && c.shown < c.open ? ` · ${c.shown} in this view` : '';
-  const inGroup = c.inGroup === undefined ? '' : ` · ${c.inGroup} in this group`; // core keeps it only when fewer than the view's
+  const count = (n: number) => (n === 0 ? 'none' : String(n)); // ADR 229 decision 6: "· none in this group"
+  const shown = c.shown !== undefined && c.shown < c.open ? ` · ${count(c.shown)} in this view` : '';
+  const inGroup = c.inGroup === undefined ? '' : ` · ${count(c.inGroup)} in this group`; // core keeps it only when fewer than the view's
   return `${plural(c.open, 'open subtask', 'open subtasks')}, at all levels${shown}${inGroup}`;
 }
 

@@ -1206,3 +1206,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** refuse with what to write instead ([FILT-30]): `p1`–`p4`, `no date`, `@tag`, `overdue`, `not done`/`not open`, `and`/`or`, `in (…)`, a bare `today`/`tomorrow`; only when the filter doesn't read, never inside quotes; and, for an unknown field, the one name at most two edits away (insert, delete, change, swap), none on a tie.
 - **Why:** one way to write each thing keeps saved views and Help simple, and teaches the language at the moment it is needed; rewriting would make two spellings stored as one and hide the language. Two edits catch the review's typos (`priorty`, `todya`) without guessing wildly.
 
+## D183 — the details of ADR 229's words (2026-11-23)
+
+- **Question:** the owner accepted the principle (a change reads the same before, after and whichever way) and its five cases; how a built-in field is named, several tasks, a reorder, where the words come from, and what is left out.
+- **Options:** word each command's label by hand from its arguments; word every value change from the step's `ChangeSet` through the drop toasts' describer.
+- **Picked:** from the `ChangeSet`, through `describeChange` (ADR 229 decision 1); a built-in field by its name as Settings shows it ("Due date"), a property by its name; "3 tasks: …" for several; "Moved" for a reorder alone; a change of time alone left as it is (B-194), and the tints out of scope.
+- **Why:** words from what was written make two paths to one change read the same by construction, and say which way a toggle went; the name a person sees, not the key, is "the person's words"; the time format isn't known to the toasts yet, so time words would be wrong for a 12-hour setting.
+

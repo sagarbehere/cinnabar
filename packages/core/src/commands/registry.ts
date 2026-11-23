@@ -175,6 +175,8 @@ export type CommandEvent =
   /** [CMD-46] An undo or redo that kept rows changed since. */
   | { type: 'kept'; step: 'undo' | 'redo'; label: string; applied: boolean; tasks: number; other: boolean }
   | { type: 'drop'; viewName: string; results: ViewApplyResult[] }
+  /** ADR 229 decision 4: a step that changed nothing, and what it says so (no Undo). */
+  | { type: 'unchanged'; message: string }
   /** [UI-104] ADR 204 decision 20: a step that moved a series, and how (`SeriesStep`). */
   | ({ type: 'series' } & SeriesStep)
   /** R-140: what was made says what it is: a task (shown and selected; its note says where it went) or a view (opened). */

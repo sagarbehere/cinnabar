@@ -51,6 +51,33 @@ describe('dragging in a view grouped by a choice property (ADR 212 (a))', () => 
   });
 });
 
+describe('ADR 229 decision 3: the hint says beforehand what the toast will say', () => {
+  it('[UI-19] [TREE-06] between the rows of another priority’s group, the hint names the value the task takes; in its own, none', async () => {
+    const t = await inboxWith(['Plan trip', 'Call mum']);
+    const priority = await priorityProperty(t);
+    const p2 = priority.options[1]!.id;
+    await t.store.run('view.save', {
+      view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key } },
+    });
+    await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
+    const [trip, mum] = t.ids as [string, string];
+    await t.store.run('task.setProperty', { id: priority.id, value: p2 }, t.store.on([trip]));
+    await t.store.idle();
+    await t.store.rowsInView([trip, mum]);
+    t.store.select(mum, 'replace');
+    await t.store.idle();
+    t.store.startDrag(mum, 0, 0);
+    await t.store.idle();
+    const hint = () => t.store.dragView.value!.hint.map((h) => h.text);
+    const at = (id: string) => t.store.listRows.value.findIndex((r) => r.kind === 'task' && r.id === id);
+    t.store.dragOver(0, 0, { gap: at(trip), hovered: at(trip), indent: 20 }); // above Plan trip, in P2's rows
+    expect(hint()).toContain('Priority → P2');
+    t.store.dragOver(0, 0, { gap: at(mum) + 1, hovered: at(mum), indent: 20 }); // below itself, in its own group
+    expect(hint().join(' ')).not.toContain('Priority');
+    t.store.cancelDrag();
+  });
+});
+
 describe('dragging in a grouped view sorted by a field (ADR 212 point 13, B-176)', () => {
   it('[TREE-06] [VIEW-18] a drop on another priority’s row sets that priority alone: the task keeps its parent, the hint says so', async () => {
     const t = await inboxWith(['Project', 'Pay property tax', 'Dev task']);
@@ -102,7 +129,7 @@ describe('dragging onto the sidebar (ADR 112)', () => {
     expect(targetsByName(store)['Plan trip']).toEqual({ ok: false, text: '' }); // judged on Plan trip, onto its own view (no targets at all before)
     expect(targetsByName(store).Today).toEqual({
       ok: true,
-      text: 'do → Sun 27 Sep · out of the Inbox (for each of 2 tasks)',
+      text: 'Do date → Sun 27 Sep · out of the Inbox (for each of 2 tasks)',
     });
   });
 
@@ -112,8 +139,8 @@ describe('dragging onto the sidebar (ADR 112)', () => {
     await store.idle(); // what it drags is decided in its turn
     expect(targetsByName(store)).toMatchObject({
       Inbox: { ok: true, text: 'Already in Inbox: nothing changes.' },
-      Today: { ok: true, text: 'do → Sun 27 Sep · out of the Inbox' }, // [DROP-05] an Inbox task dropped on a view leaves the Inbox
-      Logbook: { ok: true, text: 'status → done · out of the Inbox' },
+      Today: { ok: true, text: 'Do date → Sun 27 Sep · out of the Inbox' }, // [DROP-05] an Inbox task dropped on a view leaves the Inbox
+      Logbook: { ok: true, text: 'Status → done · out of the Inbox' },
       'Plan trip': { ok: true },
       Raw: { ok: false, text: '' }, // [DROP-07] not a drop target
       Calls: { ok: false, text: '' }, // [DROP-07] not a drop target, though this task already matches it
@@ -134,7 +161,7 @@ describe('dragging onto the sidebar (ADR 112)', () => {
     await store.idle(); // what it drags is decided in its turn
     expect(targetsByName(store).Today).toEqual({
       ok: true,
-      text: 'do → Sun 27 Sep · out of the Inbox (for each of 2 tasks)',
+      text: 'Do date → Sun 27 Sep · out of the Inbox (for each of 2 tasks)',
     });
     expect(targetsByName(store)['Plan trip']).toEqual({ ok: false, text: '' }); // judged on the first dragged in list order: Plan trip, onto its own view
   });

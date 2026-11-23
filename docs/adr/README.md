@@ -230,6 +230,7 @@
 | [226](226-diagnostics-user-timing-and-an-inspectable-testflight-web-view.md) | Diagnostics: each job's steps as User Timing, and the TestFlight build's web view inspectable from Safari | accepted; built |
 | [227](227-one-case-rule-in-filters.md) | One case rule in filters | accepted (not built) |
 | [228](228-a-view-s-icon-chosen-by-the-person.md) | A view's icon, chosen by the person | proposed |
+| [229](229-a-change-reads-the-same-before-after-and-whichever-way.md) | A change reads the same before, after, and whichever way it was made | accepted (the principle by owner; details D183) |
 
 ## Rules
 

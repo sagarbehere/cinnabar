@@ -1,7 +1,7 @@
 // The toast a command's events call for, worded here (ADR 061): one decision, by kind, whatever
 // order the events arrived in. Dates are filter's day text (`formatDayDate`, as of the words' clock, R-477); task
 // titles and option labels the caller shows.
-import { builtinName, formatDayDate, isIsoDate, type Change } from '@cinnabar/filter';
+import { formatDayDate, isIsoDate, type Change } from '@cinnabar/filter';
 import type { RulePlan } from '../drop-rules';
 import type { GroupDrop } from '../group-drop';
 import { importToastText } from '../export';
@@ -26,7 +26,7 @@ function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words
 }
 
 function describeChange(c: Change, words: ToastWords): string {
-  const field = builtinName(c.field, 'word'); // a property by its key: toasts have no schema
+  const field = words.nameOf(c.field); // ADR 229: by the name people see, a property's or a built-in field's
   if (c.field === 'inbox') return c.action === 'set' && c.value === true ? 'into the Inbox' : 'out of the Inbox';
   if (c.field === 'someday' && c.action === 'set' && c.value === false) return 'out of Someday'; // [DATA-64] ADR 216's amendment
   if (c.action === 'clear') return c.field === 'parent_id' ? 'moved to top level' : `${field} cleared`;
@@ -36,7 +36,10 @@ function describeChange(c: Change, words: ToastWords): string {
   return `${field} ${sign}${words.valueText(c.field, c.value) ?? c.value}`;
 }
 
-/** [DROP-09] What a drop changed, e.g. "do → Sun 27 Sep · deadline → Sun 4 Oct" (the toast and the drag callout). */
+/** ADR 229: a message starts with a capital, whatever its first change's words ("into the Inbox"). */
+export const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** [DROP-09] What a drop changed, e.g. "Do date → Sun 27 Sep · Deadline → Sun 4 Oct" (the toast and the drag callout). */
 export function dropChangesText(changes: readonly Change[], words: ToastWords): string {
   return changes.map((c) => describeChange(c, words)).join(' · ');
 }
@@ -64,13 +67,15 @@ export function dropPreviewText(
   words: ToastWords,
 ): string {
   if (plan.alreadyMatches) return `Already in ${viewName}: nothing changes.`;
-  return `${dropChangesText(plan.changes, words)}${tasks > 1 ? ` (for each of ${plural(tasks, 'task', 'tasks')})` : ''}`;
+  return sentence(
+    `${dropChangesText(plan.changes, words)}${tasks > 1 ? ` (for each of ${plural(tasks, 'task', 'tasks')})` : ''}`,
+  );
 }
 
 /** [DROP-09] One task changed: what changed; several: how many moved; none: why not (no Undo). */
 function dropToast(e: Extract<CommandEvent, { type: 'drop' }>, words: ToastWords): CommandToast {
   const changed = e.results.filter((r) => r.outcome === 'changed');
-  if (changed.length === 1) return { message: dropChangesText(changed[0]!.changes, words), undo: true };
+  if (changed.length === 1) return { message: sentence(dropChangesText(changed[0]!.changes, words)), undo: true };
   if (changed.length > 1)
     return { message: `${plural(changed.length, 'task', 'tasks')} moved to ${e.viewName}`, undo: true };
   const failed = e.results.find((r) => r.outcome === 'failed');
@@ -108,6 +113,8 @@ export function toastFor(events: readonly CommandEvent[], words: ToastWords): Co
   if (series) return seriesToast(series, words);
   const drop = of('drop');
   if (drop) return dropToast(drop, words);
+  const unchanged = of('unchanged');
+  if (unchanged) return { message: unchanged.message, undo: false };
   const undoable = of('undoable');
   if (undoable) return { message: undoable.label, undo: true };
   const imported = of('imported');

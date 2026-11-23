@@ -30,6 +30,8 @@ const words: ToastWords = {
   clock: { today: () => FIXTURE_TODAY },
   titleOf: (id) => titles.get(id),
   valueText: () => undefined,
+  nameOf: (f: string) => f,
+  keyOf: () => undefined,
 };
 async function task(title: string, values: Omit<Parameters<TestCore['task']>[0], 'title'> = {}): Promise<string> {
   const id = await t.task({ ...values, title });

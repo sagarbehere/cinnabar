@@ -154,7 +154,7 @@
     "packages/core/src/commands/settings.ts": 4,
     "packages/core/src/commands/task-words.test.ts": 1,
     "packages/core/src/commands/task-words.ts": 3,
-    "packages/core/src/commands/tasks.ts": 8,
+    "packages/core/src/commands/tasks.ts": 7,
     "packages/core/src/commands/toast-words.ts": 3,
     "packages/core/src/commands/toasts.test.ts": 3,
     "packages/core/src/commands/toasts.ts": 5,

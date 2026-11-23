@@ -340,7 +340,7 @@ describe('[UI-10] the open-subtasks chip in a group (ADR 212’s amendment, poin
     expect(chipsInGroup(chips, undefined)).toBe(chips);
     const fewerInView: Chip[] = [{ ...open, counts: { open: 12, shown: 10 } }];
     expect(chipsInGroup(fewerInView, 0)[0]?.label).toBe(
-      '12 open subtasks, at all levels · 10 in this view · 0 in this group',
+      '12 open subtasks, at all levels · 10 in this view · none in this group',
     );
   });
 });

@@ -1,7 +1,7 @@
 // The Inbox, Someday and inherited fields (ADR 019, ADR 020): how tasks enter and leave views
 // through their fields, how branches follow their parent, and how new tasks are placed.
 import type { ArgsOf, ArgsThen, CommandId } from './args';
-import { parseFilter } from '@cinnabar/filter';
+import { builtinName, parseFilter } from '@cinnabar/filter';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from '../query';
 import { inTx } from '../tx';
@@ -344,7 +344,7 @@ const newTyped = async (key: string | null, text: string) => {
 };
 const ownView = async (filter: string, drop_rules: DropRule[] = []) =>
   getView(t.ctx, await runOp(t, createView, { pinned: true, name: filter, filter: parseText(filter), drop_rules }));
-const words = { titleOf: () => undefined, valueText: () => undefined };
+const words = { titleOf: () => undefined, valueText: () => undefined, nameOf: builtinName, keyOf: () => undefined };
 
 describe('a decision takes a task out of the Inbox for good (ADR 216)', () => {
   it('[DATA-63] [VIEW-13] a task typed with a date or a tag is created processed; one typed bare is in the Inbox', async () => {
@@ -411,7 +411,7 @@ describe('what a view asks for (ADR 216 decision 1)', () => {
     await run('task.moveTo', { view: (await view('today')).id }, { selection: [a] });
     expect(await get(a)).toMatchObject({ inbox: false, inbox__own: false, do_date: FIXTURE_TODAY });
     expect(dropChangesText(lastDrop().results[0]!.changes, { ...words, clock: t.ctx.clock })).toBe(
-      'do → Sun 27 Sep · out of the Inbox',
+      'Do date → Sun 27 Sep · out of the Inbox',
     );
   });
 
@@ -579,7 +579,7 @@ describe('a do date and Someday exclude each other (ADR 216 decision 3)', () => 
     await run('task.moveTo', { view: (await view('today')).id }, { selection: [a] });
     expect(await get(a)).toMatchObject({ someday: false, someday__own: false, do_date: FIXTURE_TODAY });
     expect(dropChangesText(lastDrop().results[0]!.changes, { ...words, clock: t.ctx.clock })).toBe(
-      'do → Sun 27 Sep · out of Someday',
+      'Do date → Sun 27 Sep · out of Someday',
     );
   });
 

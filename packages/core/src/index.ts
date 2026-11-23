@@ -89,7 +89,7 @@ export {
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';
-export { dropPreviewText, EXPORT_DONE, toastFor } from './commands/toasts';
+export { dropPreviewText, EXPORT_DONE, groupDropText, toastFor } from './commands/toasts';
 export { toastWordsFor } from './commands/toast-words';
 export { type UndoEntry, UndoStack } from './commands/undo';
 export {
@@ -317,7 +317,7 @@ export {
 } from './views';
 export { isDropTarget, matchingIds } from './into-view';
 export { newTaskPlace, type NewTaskPlace } from './new-task-in-view';
-export type { EntryGroupValue } from './group-drop';
+export { groupDropOf, type EntryGroupValue } from './group-drop';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';
 export { countsByDefault, savesRules, showsCount, viewAsStored } from './views';

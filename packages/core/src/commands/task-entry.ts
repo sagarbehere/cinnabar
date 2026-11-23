@@ -26,14 +26,25 @@ async function saveRowEdit(ctx: RunContext, id: string, edit: RowSave): Promise<
   await undoable(ctx, named('Edited', title), (tx) => editTaskInRow(tx, ctx.core, schema, { id, edit }));
 }
 
-/** Creates a task in the open view through core's operation (ADR 077), which holds every rule about it. */
-async function newTask(ctx: RunContext, label: string, input: CreateTask) {
+/**
+ * Creates a task in the open view through core's operation (ADR 077), which holds every rule about it. ADR 229 decision 5:
+ * its step says "New subtask" when the task has a parent, else "New task", whichever command made it.
+ */
+async function newTask(ctx: RunContext, input: CreateTask) {
   const schema = await ctx.schema();
   let made: CreatedTask | undefined;
-  const step = named(label, input.title);
-  await undoable(ctx, step, async (tx) => {
-    made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });
-  });
+  let step = '';
+  await undoable(
+    ctx,
+    (set) => {
+      const row = set.rows.find((r) => r.table === 'task' && r.created);
+      step = named(row?.after.parent_id ? 'New subtask' : 'New task', input.title);
+      return step;
+    },
+    async (tx) => {
+      made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });
+    },
+  );
   const { id, inboxInstead, repeat } = made as CreatedTask;
   const instead = inboxInstead
     ? `Added to ${await wentTo(ctx, schema, id)}: ${ctx.view?.name} can’t hold new tasks`
@@ -63,7 +74,7 @@ const newTopLevel = async (
   typed: { title: string; values?: QuickValues | undefined; group?: string | undefined },
   position?: 'first' | 'last',
 ) =>
-  newTask(ctx, 'New task', {
+  newTask(ctx, {
     ...(await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'top' }, typed)),
     ...(position ? { position } : {}),
   });
@@ -92,7 +103,7 @@ export function addNewTaskCommands(add: Add): void {
       const typed = { title: args.title, values: args.values, group: args.group };
       if (!one) return newTopLevel(ctx, typed);
       const input = await newTaskInputAt(ctx.core, await ctx.schema(), { kind: 'below', after: one }, typed);
-      return newTask(ctx, 'New task', { ...input, position: { after: one } });
+      return newTask(ctx, { ...input, position: { after: one } });
     },
   });
   add({
@@ -111,7 +122,7 @@ export function addNewTaskCommands(add: Add): void {
         { kind: 'subtask', parent },
         { title: args.title, values: args.values, group: args.group },
       );
-      return newTask(ctx, 'New subtask', { ...input, position: args.position ?? 'first' });
+      return newTask(ctx, { ...input, position: args.position ?? 'first' });
     },
   });
 }

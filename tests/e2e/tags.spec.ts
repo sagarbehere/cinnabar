@@ -119,8 +119,9 @@ test.describe('showing a tag’s tasks', () => {
       .click();
     await pickerOpen(page, 'Tags');
     await page.getByRole('dialog').getByRole('option').first().click();
-    await expect(page.getByText('Set tags')).toBeVisible(); // at the page's bottom, under the picker's backdrop (Q56 (a))
-    await expect(page.getByRole('dialog').getByText('Set tags')).toHaveCount(0);
+    const said = /^[+−]#\S+$/; // [UI-72] ADR 229: which tag, and which way ("+#errand")
+    await expect(page.getByText(said)).toBeVisible(); // at the page's bottom, under the picker's backdrop (Q56 (a))
+    await expect(page.getByRole('dialog').getByText(said)).toHaveCount(0);
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 

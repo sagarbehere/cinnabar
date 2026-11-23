@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dropChangesText, dropPreviewText, toastFor, type ToastWords } from './toasts';
+import { builtinName } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 // The toast a command's events call for (ADR 061).
@@ -8,6 +9,8 @@ const words: ToastWords = {
   clock: { today: () => FIXTURE_TODAY },
   titleOf: () => 'Todo app',
   valueText: (field, v) => (field === 'priority' && v === 'o1' ? 'P1' : undefined),
+  nameOf: (f) => (f === 'priority' ? 'Priority' : builtinName(f)),
+  keyOf: () => undefined,
 };
 const drop = (outcomes: ('changed' | 'already' | 'failed')[], message?: string) => ({
   type: 'drop' as const,
@@ -35,7 +38,7 @@ describe('the toast for a command (ADR 061)', () => {
         words,
       ),
     ).toBe(
-      'do → Mon 28 Sep · deadline → Sun 4 Oct · −#someday · moved under “Todo app” · priority → P1 · status → open',
+      'Do date → Mon 28 Sep · Deadline → Sun 4 Oct · −#someday · moved under “Todo app” · Priority → P1 · Status → open',
     );
     expect(
       dropChangesText([{ field: 'parent_id', action: 'set', value: 'gone' }], { ...words, titleOf: () => undefined }),
@@ -44,7 +47,7 @@ describe('the toast for a command (ADR 061)', () => {
 
   it('[DROP-09] one task changed: what changed, with Undo; several: how many moved; none: why not, without Undo', () => {
     const label = { type: 'undoable' as const, label: 'Move to Today' };
-    expect(toastFor([label, drop(['changed'])], words)).toEqual({ message: `do → Sun 27 Sep`, undo: true });
+    expect(toastFor([label, drop(['changed'])], words)).toEqual({ message: `Do date → Sun 27 Sep`, undo: true });
     expect(toastFor([label, drop(['changed', 'changed', 'already'])], words)).toEqual({
       message: '2 tasks moved to Today',
       undo: true,
@@ -134,9 +137,11 @@ describe('what a drag shows over a view', () => {
     );
   });
   it('[DROP-09] what would change, for each task when several are dragged', () => {
-    expect(dropPreviewText({ ok: true, alreadyMatches: false, changes }, 'Today', 1, words)).toBe(`do → Sun 27 Sep`);
+    expect(dropPreviewText({ ok: true, alreadyMatches: false, changes }, 'Today', 1, words)).toBe(
+      `Do date → Sun 27 Sep`,
+    );
     expect(dropPreviewText({ ok: true, alreadyMatches: false, changes }, 'Today', 3, words)).toBe(
-      `do → Sun 27 Sep (for each of 3 tasks)`,
+      `Do date → Sun 27 Sep (for each of 3 tasks)`,
     );
   });
 });

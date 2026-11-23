@@ -1,0 +1,164 @@
+// ADR 229: what a step changed on the tasks it acted on, read from what it wrote (its `ChangeSet`), in the one wording
+// every change of a task's value has (`describeChange`): "Priority → P1", "Due date cleared", "+#work",
+// "Priority → P2 · moved under “Todo app”", "3 tasks: Priority → P1". Two paths that make the same change read the same,
+// and a toggle says which way it went.
+import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type Change, type Literal } from '@cinnabar/filter';
+import { plural } from '../plural';
+import { BOOKKEEPING, type ChangeSet, type RowChange, type Tx } from '../tx';
+import { parsedJson } from '../json';
+import { isLiveRow } from '../lifecycle';
+import { TASK_ROW_TABLES } from '../tables';
+import { dropChangesText, sentence } from './toasts';
+import { toastWordsFor, type ToastWords } from './toast-words';
+import type { RunContext } from './registry';
+import { undoable } from './undoable';
+
+/** What one task's rows say it changed: its value changes, and whether it moved among its siblings alone. */
+interface TaskChanges {
+  changes: Change[];
+  reordered: boolean;
+  /** A change these words don't name (a title, a time alone, a status): the step keeps its command's own words. */
+  unnamed: boolean;
+}
+
+/** Columns a value change writes beside it, never a change of their own: a date's time, zone and instant; bookkeeping. */
+const BESIDE = new Set<string>([
+  BOOKKEEPING,
+  'order_key',
+  ...DATE_FIELDS.flatMap((f) => Object.values(DATE_GROUPS[f]) as string[]),
+]);
+const FLAGS = new Set<string>(FLAG_FIELDS);
+/** A task's columns these words name: its dates, its flags and its parent. */
+const NAMED = new Set<string>([...DATE_FIELDS, ...FLAG_FIELDS, 'parent_id']);
+
+const differs = (r: RowChange, column: string) => (r.after[column] ?? null) !== (r.original[column] ?? null);
+const liveAfter = (r: RowChange) => isLiveRow(r.table, { ...r.original, ...r.after });
+const liveBefore = (r: RowChange) => !r.created && isLiveRow(r.table, r.original);
+/** A column as the step left it: what it wrote, else what was there (a row's ids, which a write doesn't repeat). */
+const column = (r: RowChange, name: string) => (name in r.after ? r.after[name] : r.original[name]);
+const isLiteral = (v: unknown): v is Literal => ['string', 'number', 'boolean'].includes(typeof v);
+
+/** A column of a task's row as the change it made; null for one that only follows another (or a flag following the parent). */
+function taskColumn(r: RowChange, c: string): Change | 'unnamed' | null {
+  if (BESIDE.has(c) || !differs(r, c)) return null;
+  const value = r.after[c] ?? null;
+  if (FLAGS.has(c) && value === null) return null; // made to follow the parent again, as a task moved under one is: part of the move
+  if (!NAMED.has(c)) return 'unnamed';
+  if (value === null) return { field: c, action: 'clear' };
+  return { field: c, action: 'set', value: FLAGS.has(c) ? value === 1 : value };
+}
+
+/** A date whose time changed while its day didn't: the words don't know the time format, so the command's own words. */
+const timeAlone = (r: RowChange) =>
+  DATE_FIELDS.some((f) => !differs(r, f) && Object.values(DATE_GROUPS[f]).some((t) => t in r.after && differs(r, t)));
+
+function taskRow(r: RowChange, into: TaskChanges): void {
+  for (const c of Object.keys(r.after)) {
+    const change = taskColumn(r, c);
+    if (change === 'unnamed') into.unnamed = true;
+    else if (change) into.changes.push(change);
+  }
+  if (differs(r, 'order_key') && !differs(r, 'parent_id')) into.reordered = true;
+  if (timeAlone(r)) into.unnamed = true;
+}
+
+/** A row that holds one of a list (a tag, a multi-select's option): added when it came alive, removed when it went. */
+function listRow(r: RowChange, field: string, value: string): Change | null {
+  if (liveAfter(r) === liveBefore(r)) return null;
+  return { field, action: liveAfter(r) ? 'add' : 'remove', value };
+}
+
+/** A property's own value as the step left it: cleared, or one piece (an option, a number, text, yes/no). */
+function propRow(r: RowChange, field: string): Change | 'unnamed' | null {
+  if (liveAfter(r) === liveBefore(r) && !differs(r, 'value')) return null;
+  const raw = liveAfter(r) ? column(r, 'value') : null;
+  const value = typeof raw === 'string' ? parsedJson(raw)?.value : null;
+  if (value === null || value === undefined) return { field, action: 'clear' };
+  return isLiteral(value) ? { field, action: 'set', value } : 'unnamed'; // a date property's: its command's words
+}
+
+/** A row of a task's values as the change it made: none, or 'unnamed' for one these words can't say. */
+function valueRow(r: RowChange, words: ToastWords): Change | 'unnamed' | null {
+  if (r.table === 'task_tag') return listRow(r, 'tags', String(column(r, 'tag') ?? ''));
+  const field = words.keyOf(String(column(r, 'property_id')));
+  if (field === undefined) return 'unnamed';
+  if (r.table === 'task_prop') return propRow(r, field);
+  return listRow(r, field, String(column(r, 'option_id') ?? '')); // a multi-select's option
+}
+
+const VALUE_TABLES = new Set<string>(TASK_ROW_TABLES);
+
+/** Each of `ids`' changes in the step, by task. */
+function changesByTask(set: ChangeSet, ids: ReadonlySet<string>, words: ToastWords): Map<string, TaskChanges> {
+  const out = new Map<string, TaskChanges>();
+  const of = (id: string) => {
+    if (!out.has(id)) out.set(id, { changes: [], reordered: false, unnamed: false });
+    return out.get(id) as TaskChanges;
+  };
+  for (const r of set.rows) {
+    const task = r.table === 'task' ? r.id : String(column(r, 'task_id'));
+    if (!ids.has(task)) continue;
+    if (r.table === 'task') taskRow(r, of(task));
+    else {
+      const c = VALUE_TABLES.has(r.table) ? valueRow(r, words) : 'unnamed';
+      if (c === 'unnamed') of(task).unnamed = true;
+      else if (c) of(task).changes.push(c);
+    }
+  }
+  return out;
+}
+
+/**
+ * ADR 229: the step's words for what it changed on `ids`: each value change once, the place last ("moved under “X”"),
+ * "Moved" for a reorder alone, "3 tasks: …" for several; null when it changed nothing on them, or something these
+ * words don't name (the command's own label then).
+ */
+function stepChangesText(set: ChangeSet, ids: readonly string[], words: ToastWords): string | null {
+  const byTask = [...changesByTask(set, new Set(ids), words).values()].filter((t) => t.changes.length || t.reordered);
+  if (!byTask.length || byTask.some((t) => t.unnamed)) return null;
+  const seen = new Map<string, Change>();
+  for (const c of byTask.flatMap((t) => t.changes)) seen.set(JSON.stringify(c), c);
+  const changes = [...seen.values()];
+  const ordered = [
+    ...changes.filter((c) => c.field !== 'parent_id'),
+    ...changes.filter((c) => c.field === 'parent_id'),
+  ];
+  const text = ordered.length ? dropChangesText(ordered, words) : 'moved';
+  return sentence(byTask.length > 1 ? `${plural(byTask.length, 'task', 'tasks')}: ${text}` : text);
+}
+
+/**
+ * ADR 229: a step's label from what it wrote on `ids`, in these words, else `fallback` (the command's own): worked out
+ * once the step ran, as `undoable` takes it. The words' schema is read before the step, as names don't change in one.
+ */
+export async function stepLabel(
+  ctx: RunContext,
+  ids: readonly string[],
+  fallback: string,
+): Promise<(set: ChangeSet) => string> {
+  const words = toastWordsFor(ctx.core.clock, await ctx.schema());
+  return (set) => stepChangesText(set, ids, words) ?? fallback;
+}
+
+/**
+ * ADR 229: a step that says what it changed on `ids` (`stepLabel`), and, when it changed nothing, `words.unchanged`
+ * without Undo (decision 4: a drop that seems not to have taken).
+ */
+export async function sayingStep(
+  ctx: RunContext,
+  ids: readonly string[],
+  words: { fallback: string; unchanged: string },
+  fn: (tx: Tx) => Promise<void>,
+): Promise<void> {
+  const label = await stepLabel(ctx, ids, words.fallback);
+  let wrote = false;
+  await undoable(
+    ctx,
+    (set) => {
+      wrote = set.forward.length > 0;
+      return label(set);
+    },
+    fn,
+  );
+  if (!wrote) ctx.notify({ type: 'unchanged', message: words.unchanged });
+}

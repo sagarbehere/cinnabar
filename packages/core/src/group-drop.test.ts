@@ -66,20 +66,20 @@ describe('a drop into a choice property’s group', () => {
     const b = await t.task({ title: 'B', props: { priority: p('P2') } });
     const ctx = await drop([a], b, 'after', p('P2'));
     expect(await priorityOf(a)).toBe(p('P2'));
-    expect(ctx.undo.nextUndo).toBe('priority → P2');
+    expect(ctx.undo.nextUndo).toBe('Priority → P2');
     await ctx.undo.undo(t.ctx); // [DROP-10] one step
     expect(await priorityOf(a)).toBe(p('P1'));
   });
 
-  it('[TREE-06] into “No value” clears its own value; within its own group, or with no group, no value changes and the step is a Move', async () => {
+  it('[TREE-06] into “No value” clears its own value; within its own group, or with no group, no value changes and the step says Moved (ADR 229)', async () => {
     const a = await t.task({ title: 'A', props: { priority: p('P1') } });
     const b = await t.task({ title: 'B' });
-    expect((await drop([a], b, 'after', '')).undo.nextUndo).toBe('priority cleared');
+    expect((await drop([a], b, 'after', '')).undo.nextUndo).toBe('Priority cleared');
     expect(await priorityOf(a)).toBeNull();
     const c = await t.task({ title: 'C', props: { priority: p('P3') } });
     const d = await t.task({ title: 'D', props: { priority: p('P3') } });
-    expect((await drop([c], d, 'after', p('P3'))).undo.nextUndo).toBe('Move');
-    expect((await drop([c], d, 'before', undefined)).undo.nextUndo).toBe('Move');
+    expect((await drop([c], d, 'after', p('P3'))).undo.nextUndo).toBe('Moved'); // ADR 229: a reorder alone
+    expect((await drop([c], d, 'before', undefined)).undo.nextUndo).toBe('Moved');
     expect(await priorityOf(c)).toBe(p('P3'));
   });
 
@@ -101,23 +101,24 @@ describe('a drop into a choice property’s group', () => {
     expect([await ownPriority(child), await priorityOf(child)]).toEqual([p('P2'), p('P2')]);
   });
 
-  it('[TREE-06] review F3 of 9f0b8a6: decided from the value after the move; a drop that changes no value is a Move', async () => {
+  it('[TREE-06] review F3 of 9f0b8a6: decided from the value after the move; a drop that changes no value names only the place', async () => {
     const priority = s.properties.find((x) => x.key === 'priority')!;
     // an own P2 moved under another P2 parent, within P2: nothing written
     const p2a = await t.task({ title: 'P2 a', props: { priority: p('P2') } });
     const p2b = await t.task({ title: 'P2 b', props: { priority: p('P2') } });
     const own = await t.task({ title: 'Own P2', props: { priority: p('P2') } });
-    expect((await drop([own], p2a, 'inside', p('P2'))).undo.nextUndo).toBe('Move');
+    // ADR 229 decision 2: no value changed, so only the place (its Inbox now its parent's: part of the move)
+    expect((await drop([own], p2a, 'inside', p('P2'))).undo.nextUndo).toBe('Moved under “P2 a”');
     await inTx(t.ctx, (tx) => updateProperty(tx, t.ctx, s, { id: priority.id, edit: { inherited: true } }));
     // inheriting P2, moved under another P2 parent: no own value, so it keeps following its parent
     const follows = await t.task({ title: 'Follows', parentId: p2a });
-    expect((await drop([follows], p2b, 'inside', p('P2'))).undo.nextUndo).toBe('Move');
+    expect((await drop([follows], p2b, 'inside', p('P2'))).undo.nextUndo).toBe('Moved under “P2 b”');
     expect([await priorityOf(follows), await ownPriority(follows)]).toEqual([p('P2'), null]);
     // inheriting P1, dropped into “No value” under the same parent: nothing can hold it there; nothing written
     const p1 = await t.task({ title: 'P1 parent', props: { priority: p('P1') } });
     const kid = await t.task({ title: 'Kid', parentId: p1 });
     const sib = await t.task({ title: 'Sib', parentId: p1 });
-    expect((await drop([kid], sib, 'after', '')).undo.nextUndo).toBe('Move');
+    expect((await drop([kid], sib, 'after', '')).undo.nextUndo).toBe('Moved');
     expect(await priorityOf(kid)).toBe(p('P1'));
   });
 
@@ -172,7 +173,7 @@ describe('a drop into a choice property’s group', () => {
       p('P3'),
       parent,
     ]);
-    expect(ctx.undo.nextUndo).toBe('priority → P3');
+    expect(ctx.undo.nextUndo).toBe('Priority → P3');
     const before = ctx.undo.version;
     await registry.run('task.dropOnGroup', ctx, { taskIds: [child], group: p('P3') }); // already there: no step at all
     expect(ctx.undo.version).toBe(before);

@@ -23,15 +23,15 @@ import {
 } from '../operations/tasks';
 import { descendantsOfAll, openTaskTitles } from '../query';
 import { updateSelection } from './selection-update';
-import type { CommandContext, RunContext } from './registry';
+import type { CommandContext } from './registry';
 import { hasSelection, named, notEditing, ui, viewCommand, type Add } from './kit';
 import { completedBy, completedText, completeSubtasksQuestion, reopensAll } from './task-words';
 import { liveTaskStates } from '../live-tasks';
 import type { ChangeSet } from '../tx';
 import { undoable, undoableSeries } from './undoable';
 import { quotedTitle } from '../title-text';
-import { groupDropOf, intoGroup, writeGroupValue, type GroupDrop } from '../group-drop';
-import { groupDropText } from './toasts';
+import { groupDropOf, intoGroup, writeGroupValue } from '../group-drop';
+import { sayingStep, stepLabel } from './step-words';
 import { toastWordsFor } from './toast-words';
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
@@ -231,7 +231,9 @@ export function addDateAndTagCommands(add: Add): void {
     run: async (ctx, args) => {
       if (args === undefined) return ui(ctx).openPicker('tags');
       // [CMD-34] several typed at once are added, never removed; [CMD-25] a toggle across several (`changeTags`).
-      await undoable(ctx, 'Set tags', (tx) => changeTags(tx, ctx.core, { ids: ctx.selection, ...args }));
+      await undoable(ctx, await stepLabel(ctx, ctx.selection, 'Set tags'), (tx) =>
+        changeTags(tx, ctx.core, { ids: ctx.selection, ...args }),
+      ); // ADR 229: "+#work", "−#home
     },
   });
 }
@@ -280,10 +282,6 @@ export function addNotesAndDeleteCommands(add: Add): void {
   });
 }
 
-/** [TREE-06] ADR 212 decision 4: a drop into a group's step name, in [DROP-09]'s words (`groupDropText`, R-508). */
-const groupStep = (ctx: RunContext, into: GroupDrop): string =>
-  groupDropText(into, toastWordsFor(ctx.core.clock, into.schema));
-
 /** Pin as view, a sidebar group, and a task dragged onto another ([TREE-06]). */
 export function addPinAndDragCommands(add: Add): void {
   addPinCommands(add);
@@ -326,15 +324,19 @@ function addDragCommands(add: Add): void {
     run: async (ctx, { taskIds, group }) => {
       const into = groupDropOf(await ctx.schema(), ctx.view, group);
       if (!into) return;
-      let set: string[] = [];
-      await undoable(
+      const heading =
+        into.value === null
+          ? 'No value'
+          : (toastWordsFor(ctx.core.clock, into.schema).valueText(into.property.key, into.value) ?? into.value);
+      await sayingStep(
         ctx,
-        () => (set.length ? groupStep(ctx, into) : 'Move'),
+        taskIds,
+        { fallback: 'Moved', unchanged: `Already in ${heading}: nothing changed.` },
         async (tx) => {
-          set = await intoGroup(ctx.core, into, taskIds, { block: [], parent: null });
+          const set = await intoGroup(ctx.core, into, taskIds, { block: [], parent: null });
           if (set.length) await writeGroupValue(tx, ctx.core, into, set);
         },
-      );
+      ); // ADR 229 decisions 1 and 4
     },
   });
   add({
@@ -345,21 +347,22 @@ function addDragCommands(add: Add): void {
     run: async (ctx, { taskIds, targetId, placement, group }) => {
       // [VIEW-18] ADR 212 decision 4: dropped into a choice property's group, the tasks take its value; the toast says so
       const into = group === undefined ? undefined : groupDropOf(await ctx.schema(), ctx.view, group);
-      let set: string[] = [];
-      await undoable(
+      // ADR 229: the value, then the place ("Priority → P2 · moved under “Todo app”"), "Moved" for a reorder alone
+      await sayingStep(
         ctx,
-        () => (into && set.length ? groupStep(ctx, into) : 'Move'),
+        taskIds,
+        { fallback: 'Moved', unchanged: 'Already there: nothing changed.' },
         async (tx) => {
-          set = await dropTasks(tx, ctx.core, {
+          await dropTasks(tx, ctx.core, {
             ids: taskIds,
             target: targetId,
             placement,
             view: ctx.view,
             drawn: ctx.drawn,
             into,
-          }); // [TREE-06]
+          });
         },
-      );
+      ); // [TREE-06]
     },
   });
 }

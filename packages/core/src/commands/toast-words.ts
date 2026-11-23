@@ -1,6 +1,7 @@
 // What a toast is, and what its words need from the caller (ADR 061): read by every module that words one.
 import type { Clock } from '../clock';
-import type { Schema } from '../query';
+import { findProperty, findPropertyByKey, type Schema } from '../query';
+import { builtinName } from '@cinnabar/filter';
 import { fieldValueText } from '../values';
 
 /** What the words need from the caller: whose today their dates count from, and how titles and values are shown. */
@@ -10,6 +11,10 @@ export interface ToastWords {
   titleOf: (id: string) => string | undefined;
   /** A field's value as the value codec writes it (`fieldValueText`: an option's label, `1h 30m`, yes/no; [PROP-20]); none for a field it doesn't know. */
   valueText: (field: string, value: unknown) => string | undefined;
+  /** ADR 229: a field by the name people see: a property's name, a built-in field's as Settings shows it ("Due date"). */
+  nameOf: (field: string) => string;
+  /** ADR 229: a property's key by its id, as a step's rows name it (none: a property this schema doesn't hold). */
+  keyOf: (propertyId: string) => string | undefined;
 }
 
 /**
@@ -20,6 +25,11 @@ export const toastWordsFor = (clock: Pick<Clock, 'today'>, schema: Schema | null
   clock,
   titleOf: (id) => schema?.filter.tasks?.titleOf(id),
   valueText: (field, value) => fieldValueText(schema?.filter ?? { properties: [] }, field, value),
+  nameOf: (field) => {
+    const p = schema && findPropertyByKey(schema, field, { flagged: true });
+    return p ? p.name : builtinName(field);
+  },
+  keyOf: (id) => (schema ? findProperty(schema, id, { flagged: true, hidden: true })?.key : undefined),
 });
 
 export interface CommandToast {
