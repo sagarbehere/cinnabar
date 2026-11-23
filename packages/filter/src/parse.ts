@@ -192,7 +192,7 @@ function resolve(node: RawNode, ctx: SchemaContext): Filter {
       return node.includeSelf ? { under: id, includeSelf: true } : { under: id };
     }
     case 'empty': {
-      const field = fieldOrThrow(node.field, ctx, node.loc);
+      const field = fieldOrThrow(node.field, ctx, node.loc, !node.negate); // [FILT-30] `no date`'s hint only after `no`
       return { field: field.name, op: node.negate ? 'not_empty' : 'is_empty' };
     }
     case 'cond': {
@@ -236,12 +236,12 @@ const asTyped = (raw: RawValue, field: FieldInfo): RawValue => {
   return raw;
 };
 
-function fieldOrThrow(name: string, ctx: SchemaContext, loc: PeggyLocation): FieldInfo {
+function fieldOrThrow(name: string, ctx: SchemaContext, loc: PeggyLocation, afterNo = false): FieldInfo {
   const field = findField(ctx, name);
   if (!field) {
     const near = nearestField(name, ctx); // [FILT-30]: another app's word, else the nearest field
     throw new ResolveError(
-      unknownNameHint(name) ?? `Unknown field "${name}".${near ? ` Did you mean ${near}?` : ''}`,
+      unknownNameHint(name, afterNo) ?? `Unknown field "${name}".${near ? ` Did you mean ${near}?` : ''}`,
       loc,
     );
   }

@@ -8,11 +8,12 @@ import { BUILTIN_FIELDS, type SchemaContext } from './fields';
 const priorityHint = (n: string): string =>
   `p${n} is Todoist's: compare your priority property, such as priority = P${n}.`;
 
-/** [FILT-30] Another app's word, written where a field goes, and what to write instead; null for any other name. */
-export function unknownNameHint(name: string): string | null {
+/** [FILT-30] Another app's word, written where a field goes (`afterNo`: after `no`), and what to write instead; null for any other name. */
+export function unknownNameHint(name: string, afterNo: boolean): string | null {
   const p = /^p([1-4])$/.exec(name);
   if (p) return priorityHint(p[1] ?? '1');
-  if (name === 'date' || name === 'dates') return 'For tasks with no date, write no do & no due & no deadline.';
+  if (afterNo && (name === 'date' || name === 'dates'))
+    return 'For tasks with no date, write no do & no due & no deadline.';
   if (name === 'overdue') return 'For overdue tasks, write open & (due < today | deadline < today).';
   if (name === 'today' || name === 'tomorrow') return `For ${name}'s tasks, write do <= ${name} (or due, deadline).`;
   return null;

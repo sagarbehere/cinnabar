@@ -46,6 +46,10 @@ describe('[FILT-30] what to write instead of another app’s words', () => {
     expect(message('do <= today &')).toMatch(/^Expected/); // the parser's own: the value today is right
     expect(message('open # p1 and @home\n& bogus')).toBe('Unknown field "bogus".'); // a comment's words
     expect(message('#work and')).toBe('Write & for and, | for or.');
+    expect([message('date < today'), message('has date')]).toEqual([
+      'Unknown field "date". Did you mean due?',
+      'Unknown field "date". Did you mean due?',
+    ]); // review F1 of c08b595: only `no date`
     const r = parseFilter('open & @home', schema);
     expect(!r.ok && r.error).toMatchObject({ offset: 7, column: 8 });
   });
