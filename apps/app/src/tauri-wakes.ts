@@ -24,6 +24,8 @@ export interface WakeShell {
   onWake: (listener: () => void) => Promise<void>;
   /** ADR 208's second amendment: calls `listener` with a wake's id when iOS has ended it before the page said it was done. */
   onEnded: (listener: (id: number) => void) => Promise<void>;
+  /** [UI-113] ADR 224 decision 1: Low Power Mode, the thermal state and data protection's, in the log's words. */
+  deviceState: () => Promise<string>;
 }
 
 const tauriWakes = (): WakeShell => ({
@@ -36,6 +38,7 @@ const tauriWakes = (): WakeShell => ({
   upMs: () => performance.now(),
   onWake: async (listener) => void (await listen('background-wake', listener)),
   onEnded: async (listener) => void (await listen<number>('background-wake-ended', (e) => listener(e.payload))),
+  deviceState: () => invoke<string>('device_state'),
 });
 
 /** This device's wakes: the shell's, where the host offers them (R-443); none elsewhere. */

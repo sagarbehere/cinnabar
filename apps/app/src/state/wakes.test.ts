@@ -32,6 +32,7 @@ function setUp(
   let task: number | null = null;
   let lastId = 0;
   const shell: WakeShell = {
+    deviceState: async () => 'Low Power Mode off, thermal state nominal, protected data available',
     ask: async () => void logged.push('ask'),
     take: async () => {
       if (!pending) return null;

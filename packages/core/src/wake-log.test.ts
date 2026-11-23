@@ -5,6 +5,7 @@ import {
   planDetail,
   readWakeLog,
   shownDetail,
+  traceLines,
   syncAtBudget,
   syncSeconds,
   syncStepDetail,
@@ -35,6 +36,41 @@ describe('the wake log (ADR 208’s amendment)', () => {
       'Evolu logged nothing meanwhile',
     );
     expect(readWakeLog(shellLine({ at: 2, step: 'shown', detail }))).toEqual([{ at: 2, step: 'shown', detail }]); // the reader keeps it
+  });
+
+  it('[UI-113] ADR 224: the trace’s lines: what was traced, each hop’s slowest samples to the millisecond, Evolu and the page with their times', () => {
+    const none = { worker: [], workerPort: [], workerTimer: [], pageTimer: [], pagePort: [] };
+    const lines = traceLines({
+      hiddenMs: 182_400,
+      tracedMs: 9_310,
+      driftMs: 0,
+      device: 'Low Power Mode off, thermal state nominal, protected data available',
+      life: [{ at: 0, name: 'visible' }],
+      events: [{ at: 3_100, name: 'transportReplaced' }],
+      hops: {
+        ...none,
+        database: [
+          { at: 0, ms: 7_012, ran: 7_003 },
+          { at: 7_300, ms: 4 },
+        ],
+        workerPort: [{ at: 0, ms: Infinity }],
+      },
+    });
+    expect(lines).toEqual([
+      'Traced 9.3\u00a0s after the page was shown again, hidden 182.4\u00a0s; the wall clock moved 0\u00a0ms against the monotonic one; Low Power Mode off, thermal state nominal, protected data available',
+      'The database: 2 samples, worst 7012\u00a0ms, fast from +7.3\u00a0s; slow: +0.0 7012\u00a0ms (had it after 7003\u00a0ms)',
+      'A worker’s message: not sampled',
+      'A worker’s port: 1 samples, worst no answer, still slow at the end; slow: +0.0 no answer',
+      'A worker’s timer: not sampled',
+      'The page’s timer: not sampled',
+      'The page’s port: not sampled',
+      'Evolu: +3.1 transportReplaced',
+      'The page: +0.0 visible',
+    ]);
+    expect(wakeLine({ at: 1, step: 'trace', detail: lines[0]! }, timeOf)).toBe(`t1 · ${lines[0]}`); // worded as written
+    expect(
+      busyDetail({ name: 'Plan', ms: 15_100, hiddenMs: 0, steps: new Map(), events: ['transportOpen', 'x', 'x'] }),
+    ).toBe('15.1\u00a0s: Plan; Evolu meanwhile: transportOpen, x ×2');
   });
 
   it('[UI-113] reads back what was written, oldest first, a line that isn’t an entry passed over', () => {

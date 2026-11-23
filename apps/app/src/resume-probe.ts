@@ -1,73 +1,236 @@
-// [UI-113] ADR 223's second amendment: on iOS, as the page is shown again, one probe of the database: how long a read
-// waited before the database worker ran it (the worker's own clock), how long its answer took to come back, whether
-// the page itself was paused meanwhile (a tick that came late: frozen, or its thread busy), and what Evolu's workers did
-// meanwhile, written to the diagnostic log when the answer took a second or more. A read slow after an unlock may wait
-// behind Evolu's sync work in its one queue, or on WebKit resuming the worker: the line tells which.
-import { SHOWN_PROBE_MS, shownDetail } from '@cinnabar/core';
+// [UI-113] ADR 223's second amendment and ADR 224 decision 1: on iOS, the first seconds after the page is shown again,
+// traced. Every hop is sampled on its own every quarter second (the database, a worker's message, a port to it, its
+// timer, the page's own timer and port), beside Evolu's events, the page's life and the device's state, until every hop
+// has been fast for two seconds or thirty have passed. When any hop took a second or more, the log gets the `shown` line
+// (the first database sample, as the second amendment wrote it) and the trace's lines, so a slow unlock says which hop
+// waited, when, and in what steps.
+import {
+  SHOWN_PROBE_MS,
+  shownDetail,
+  TRACE_FAST_MS,
+  TRACE_HOPS,
+  traceLines,
+  type TraceHop,
+  type TraceSample,
+  type WakeStep,
+} from '@cinnabar/core';
 import { evoluEventsSince } from '@cinnabar/storage/evolu/web';
 import { PAUSE_TICK_MS, timerNow, windowEvery } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
+import type { PageLife as AppPageLife } from './page-life';
 import type { WakeShell } from './tauri-wakes';
 
-export interface ResumeProbeDeps {
-  /** The database worker's instant for a query that reads nothing (storage's `ping`). */
-  ping: () => Promise<number>;
-  /** Milliseconds since the epoch: the worker's clock is the same. */
+/** How often each hop is sampled; how long all must be fast to stop; the longest a trace runs (ADR 224 decision 1). */
+const TRACE_EVERY_MS = 250;
+const TRACE_SETTLED_MS = 2_000;
+export const TRACE_MAX_MS = 30_000;
+
+/** The page's life as the trace reads it: when it was last hidden, and what changed (shown, hidden, focus, network). */
+interface PageLife {
+  hiddenAt: () => number | null;
+  since: (at: number) => readonly { at: number; name: string }[];
+}
+
+export interface ResumeTraceDeps {
+  /** The wall clock in milliseconds (the database worker's and the echo worker's are the same). */
   now: () => number;
+  /** The monotonic clock: the wall clock's drift against it says a clock stepped. */
+  mono: () => number;
   /** Calls `tick` every `ms` until stopped. */
   every: (ms: number, tick: () => void) => () => void;
+  /** Each hop, sent now: resolves when answered, with the instant the other side had it, when it says. */
+  hops: Record<TraceHop, () => Promise<number | undefined>>;
   /** What Evolu did at or after an instant, oldest first (storage's `evoluEventsSince`). */
-  eventsSince: (at: number) => readonly { name: string }[];
-  /** Writes the line's detail to the diagnostic log (the shell's `shown` step). */
-  log: (detail: string) => Promise<void>;
+  eventsSince: (at: number) => readonly { at: number; name: string }[];
+  life: PageLife;
+  /** The device's state in words, from the shell. */
+  device: () => Promise<string>;
+  log: (step: WakeStep, detail: string) => Promise<void>;
   /** A probe or a write that failed, logged as the diagnostic log's own failures are. */
   report: (error: unknown) => void;
 }
 
-/** What the page shown again runs: one probe at a time (a second shown while one runs adds nothing). */
-export function resumeProbe(d: ResumeProbeDeps): () => void {
+/** Whether every hop has been answered within `TRACE_FAST_MS` for the last `TRACE_SETTLED_MS`, none still waiting. */
+function settled(samples: Record<TraceHop, TraceSample[]>, waiting: number, elapsed: number): boolean {
+  if (waiting || elapsed < TRACE_SETTLED_MS) return false;
+  return TRACE_HOPS.every((hop) => {
+    const recent = samples[hop].filter((s) => s.at >= elapsed - TRACE_SETTLED_MS);
+    return recent.length > 0 && recent.every((s) => s.ms < TRACE_FAST_MS);
+  });
+}
+
+type FirstDatabase = { answeredMs: number; ranMs: number; pausedMs: number; events: string[] };
+
+/** Each hop sent again once answered, its samples kept from `shownAt`; the database's first as the `shown` line's. */
+function sampler(d: ResumeTraceDeps, shownAt: number, pausedMs: () => number) {
+  const samples = Object.fromEntries(TRACE_HOPS.map((hop) => [hop, []])) as unknown as Record<TraceHop, TraceSample[]>;
+  const waiting = new Map<TraceHop, number>();
+  let first: FirstDatabase | null = null;
+  const send = (hop: TraceHop) => {
+    const sent = d.now();
+    waiting.set(hop, sent);
+    d.hops[hop]().then(
+      (had) => {
+        const ms = d.now() - sent;
+        const ran = had === undefined ? undefined : Math.max(0, had - sent);
+        waiting.delete(hop);
+        samples[hop].push({ at: sent - shownAt, ms, ran });
+        if (hop === 'database' && !first)
+          first = {
+            answeredMs: ms,
+            ranMs: ran ?? 0,
+            pausedMs: pausedMs(),
+            events: d.eventsSince(sent).map((e) => e.name),
+          };
+      },
+      (e: unknown) => {
+        waiting.delete(hop);
+        d.report(e);
+      },
+    );
+  };
+  return {
+    samples,
+    sendAll: () => TRACE_HOPS.forEach((hop) => !waiting.has(hop) && send(hop)),
+    waiting: () => waiting.size,
+    /** At the end: what is still unanswered counts as never answered. */
+    close: () => {
+      for (const [hop, sent] of waiting) samples[hop].push({ at: sent - shownAt, ms: Infinity });
+    },
+    first: () => first,
+  };
+}
+
+/** The trace written, when any hop took a second or more: the `shown` line, then `traceLines`' lines. */
+async function writeTrace(
+  d: ResumeTraceDeps,
+  t: { shownAt: number; end: number; hiddenAt: number | null; driftMs: number; device: string | null },
+  s: ReturnType<typeof sampler>,
+): Promise<void> {
+  if (!TRACE_HOPS.some((hop) => s.samples[hop].some((x) => x.ms >= SHOWN_PROBE_MS))) return;
+  const first = s.first();
+  if (first) await d.log('shown', shownDetail(first));
+  const relative = (list: readonly { at: number; name: string }[]) =>
+    list.filter((e) => e.at <= t.end).map((e) => ({ at: e.at - t.shownAt, name: e.name }));
+  const lines = traceLines({
+    hiddenMs: t.hiddenAt === null ? null : Math.max(0, t.shownAt - t.hiddenAt),
+    tracedMs: t.end - t.shownAt,
+    driftMs: t.driftMs,
+    device: t.device,
+    life: relative(d.life.since(t.shownAt - TRACE_EVERY_MS)), // the showing's own change comes just before it
+    events: relative(d.eventsSince(t.shownAt)),
+    hops: s.samples,
+  });
+  for (const line of lines) await d.log('trace', line);
+}
+
+/** What the page shown again runs: one trace at a time (a second showing while one runs adds nothing). */
+export function resumeTrace(d: ResumeTraceDeps): () => void {
   let running = false;
   return () => {
     if (running) return;
     running = true;
-    const sentAt = d.now();
-    let lastTick = sentAt;
-    let pausedMs = 0;
-    const tick = () => {
+    const shownAt = d.now();
+    const offsetAtShown = shownAt - d.mono();
+    const hiddenAt = d.life.hiddenAt();
+    const device = d.device().catch((e: unknown) => (d.report(e), null));
+    let [lastTick, lastSample, pausedMs] = [shownAt, shownAt, 0];
+    const s = sampler(d, shownAt, () => pausedMs);
+    s.sendAll(); // the first at once: the moment shown is the one that matters
+    const stop = d.every(PAUSE_TICK_MS, () => {
       const at = d.now();
       pausedMs = Math.max(pausedMs, at - lastTick - PAUSE_TICK_MS);
       lastTick = at;
-    };
-    const stop = d.every(PAUSE_TICK_MS, tick);
-    d.ping()
-      .then(async (ranAt) => {
-        tick(); // a pause that ends with the answer counts too
-        stop();
-        const answeredMs = d.now() - sentAt;
-        if (answeredMs < SHOWN_PROBE_MS) return;
-        const events = d.eventsSince(sentAt).map((e) => e.name);
-        await d.log(shownDetail({ answeredMs, ranMs: Math.max(0, ranAt - sentAt), pausedMs, events }));
-      })
-      .catch(d.report)
-      .finally(() => {
-        stop();
-        running = false;
-      });
+      if (at - lastSample >= TRACE_EVERY_MS) [lastSample] = [at, s.sendAll()];
+      if (at - shownAt < TRACE_MAX_MS && !settled(s.samples, s.waiting(), at - shownAt)) return;
+      stop();
+      s.close();
+      const t = { shownAt, end: at, hiddenAt, driftMs: at - d.mono() - offsetAtShown };
+      void device
+        .then((dev) => writeTrace(d, { ...t, device: dev }, s))
+        .catch(d.report)
+        .finally(() => (running = false));
+    });
   };
 }
 
-/** [UI-113] The device's probe: on iOS (where the diagnostic log is), the database opened's `ping`; elsewhere none. */
+/**
+ * [UI-113] The page's life, kept from the start: when it was last hidden and shown (the page's own owner of those,
+ * `page-life.ts`), and its focus and the network's state, each with its time.
+ */
+function pageLife(win: Window, life: Pick<AppPageLife, 'onShown' | 'onHidden'>, now: () => number): PageLife {
+  const changes: { at: number; name: string }[] = [];
+  let hiddenAt: number | null = null;
+  const note = (name: string) => {
+    changes.push({ at: now(), name });
+    if (changes.length > 100) changes.shift();
+  };
+  life.onHidden(() => {
+    hiddenAt = now();
+    note('hidden');
+  });
+  life.onShown(() => note('shown'));
+  for (const name of ['focus', 'blur', 'online', 'offline'] as const) win.addEventListener(name, () => note(name));
+  return { hiddenAt: () => hiddenAt, since: (at) => changes.filter((c) => c.at >= at) };
+}
+
+/** The echo worker's hops: a message to it, one through a port given to it, and one it answers after its own timer. */
+function echoHops(): Pick<ResumeTraceDeps['hops'], 'worker' | 'workerPort' | 'workerTimer'> {
+  const worker = new Worker(new URL('./echo-worker.ts', import.meta.url), { type: 'module' });
+  const channel = new MessageChannel();
+  worker.postMessage({ port: channel.port2 }, [channel.port2]);
+  let next = 0;
+  const waiting = new Map<number, (had: number) => void>();
+  const answered = (e: MessageEvent<{ id: number; had: number }>) => {
+    waiting.get(e.data.id)?.(e.data.had);
+    waiting.delete(e.data.id);
+  };
+  worker.onmessage = answered;
+  channel.port1.onmessage = answered;
+  const ask = (post: (m: unknown) => void, timer: boolean) => () =>
+    new Promise<number | undefined>((resolve) => {
+      const id = ++next;
+      waiting.set(id, resolve);
+      post({ id, timer });
+    });
+  return {
+    worker: ask((m) => worker.postMessage(m), false),
+    workerPort: ask((m) => channel.port1.postMessage(m), false),
+    workerTimer: ask((m) => worker.postMessage(m), true),
+  };
+}
+
+/** The page's own hops: a `setTimeout(0)`, and a message through a port to itself. */
+function pageHops(): Pick<ResumeTraceDeps['hops'], 'pageTimer' | 'pagePort'> {
+  const channel = new MessageChannel();
+  const waiting: (() => void)[] = [];
+  channel.port2.onmessage = () => waiting.shift()?.();
+  return {
+    pageTimer: () => new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 0)),
+    pagePort: () =>
+      new Promise<undefined>((resolve) => {
+        waiting.push(() => resolve(undefined));
+        channel.port1.postMessage(null);
+      }),
+  };
+}
+
+/** [UI-113] The device's trace: on iOS (where the diagnostic log is), over the database opened; elsewhere none. */
 export function deviceResumeProbe(
   opened: { ping: () => Promise<number> },
   wakes: WakeShell | null,
+  life: Pick<AppPageLife, 'onShown' | 'onHidden'>,
 ): (() => void) | null {
   if (!wakes) return null;
-  return resumeProbe({
-    ping: opened.ping,
+  return resumeTrace({
     now: timerNow,
+    mono: () => performance.now(),
     every: windowEvery,
+    hops: { database: opened.ping, ...echoHops(), ...pageHops() },
     eventsSince: evoluEventsSince,
-    log: (detail) => wakes.log('shown', detail),
+    life: pageLife(window, life, timerNow),
+    device: wakes.deviceState,
+    log: (step, detail) => wakes.log(step, detail),
     report: (e) => logRaw('the diagnostic log', e),
   });
 }

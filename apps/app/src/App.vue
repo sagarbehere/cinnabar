@@ -251,7 +251,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
   followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
   const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
   const wakes = deviceWakes(props.host);
-  const probe = deviceResumeProbe(opened, wakes); // [UI-113] ADR 223's second amendment: the database probed as the page is shown again
+  const probe = deviceResumeProbe(opened, wakes, props.life); // [UI-113] ADR 224: the first seconds after the page is shown again, traced
   if (probe) props.life.onShown(probe);
   return createAppStore({
     account: syncAccount(opened, phrases, {

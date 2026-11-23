@@ -258,6 +258,8 @@ pub fn run() {
         background::read_wake_log,
         #[cfg(target_os = "ios")]
         background::clear_wake_log,
+        #[cfg(target_os = "ios")]
+        background::device_state,
     ]);
     #[cfg(not(apple))]
     let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);

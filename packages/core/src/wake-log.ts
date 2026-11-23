@@ -30,6 +30,7 @@ export const WAKE_STEPS = [
   'busy',
   'plan',
   'shown',
+  'trace',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -76,6 +77,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   busy: (d) => `Busy ${d}`,
   plan: () => 'Planned reminders', // worded with the next summary's time by `planWords`
   shown: (d) => `Shown again: the database answered after ${d}`,
+  trace: (d) => d, // worded as written (`traceLines`)
 };
 
 /**
@@ -115,6 +117,15 @@ export interface BusyJob {
   ms: number;
   hiddenMs: number;
   steps: ReadonlyMap<string, { ms: number; count: number }>;
+  /** ADR 224 decision 1: what Evolu logged during the job, in order (none where its events aren't kept). */
+  events?: readonly string[];
+}
+
+/** Evolu's events, each once in the order it first came, with its count when more than one. */
+function eventCounts(events: readonly string[]): string {
+  const counts = new Map<string, number>();
+  for (const e of events) counts.set(e, (counts.get(e) ?? 0) + 1);
+  return [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(', ');
 }
 
 /**
@@ -129,7 +140,8 @@ export function busyDetail(job: BusyJob): string {
     .slice(0, BUSY_STEPS)
     .map(([label, took]) => `${label} ${syncSeconds(took.ms)}\u00a0s${took.count > 1 ? ` ×${took.count}` : ''}`);
   const hidden = job.hiddenMs >= BUSY_STEP_MS ? `, ${syncSeconds(job.hiddenMs)}\u00a0s of it hidden` : '';
-  return `${syncSeconds(job.ms)}\u00a0s${hidden}: ${job.name}${named.length ? ` (${named.join(', ')})` : ''}`;
+  const evolu = job.events?.length ? `; Evolu meanwhile: ${eventCounts(job.events)}` : '';
+  return `${syncSeconds(job.ms)}\u00a0s${hidden}: ${job.name}${named.length ? ` (${named.join(', ')})` : ''}${evolu}`;
 }
 
 /**
@@ -153,12 +165,96 @@ export const SHOWN_PROBE_MS = 1_000;
  * with its count when more than one; "Evolu logged nothing meanwhile" when it didn't.
  */
 export function shownDetail(p: ShownProbe): string {
-  const counts = new Map<string, number>();
-  for (const e of p.events) counts.set(e, (counts.get(e) ?? 0) + 1);
-  const named = [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name));
-  const evolu = named.length ? `Evolu meanwhile: ${named.join(', ')}` : 'Evolu logged nothing meanwhile';
+  const evolu = p.events.length ? `Evolu meanwhile: ${eventCounts(p.events)}` : 'Evolu logged nothing meanwhile';
   const s = (ms: number) => `${syncSeconds(ms)}\u00a0s`;
   return `${s(p.answeredMs)} (run after ${s(p.ranMs)}; the page paused ${s(p.pausedMs)} at most); ${evolu}`;
+}
+
+/** [UI-113] ADR 224 decision 1: the hops the trace times, each on its own, in the order its lines name them. */
+export const TRACE_HOPS = ['database', 'worker', 'workerPort', 'workerTimer', 'pageTimer', 'pagePort'] as const;
+export type TraceHop = (typeof TRACE_HOPS)[number];
+
+const HOP_WORDS: Record<TraceHop, string> = {
+  database: 'The database',
+  worker: 'A worker’s message',
+  workerPort: 'A worker’s port',
+  workerTimer: 'A worker’s timer',
+  pageTimer: 'The page’s timer',
+  pagePort: 'The page’s port',
+};
+
+/**
+ * One sample of a hop: sent `at` milliseconds after the page was shown, answered `ms` later (`Infinity` while unanswered
+ * at the trace's end); `ran`: when the other side had it (the database worker ran it, the worker received it), after `at`.
+ */
+export interface TraceSample {
+  at: number;
+  ms: number;
+  ran?: number | undefined;
+}
+
+/** [UI-113] ADR 224 decision 1: the first seconds after the page was shown again, every hop on its own. */
+export interface ResumeTrace {
+  /** How long the page had been hidden; null when it wasn't seen hidden. */
+  hiddenMs: number | null;
+  tracedMs: number;
+  /** The wall clock's step against the monotonic one over the trace. */
+  driftMs: number;
+  /** The device's state, as the shell read it; null where it can't. */
+  device: string | null;
+  life: readonly { at: number; name: string }[];
+  events: readonly { at: number; name: string }[];
+  hops: Readonly<Record<TraceHop, readonly TraceSample[]>>;
+}
+
+/** A sample at least this slow is named in its hop's line; a hop answered within `TRACE_FAST_MS` counts as caught up. */
+const TRACE_SLOW_MS = 50;
+export const TRACE_FAST_MS = 100;
+/** At most this many of a hop's slow samples are named, the slowest, in the order sent; at most `TRACE_EVENTS` events. */
+const TRACE_SAMPLES = 12;
+const TRACE_EVENTS = 40;
+
+const offset = (ms: number) => `+${syncSeconds(ms)}`;
+const millis = (ms: number) => (Number.isFinite(ms) ? `${Math.round(ms)}\u00a0ms` : 'no answer');
+
+function hopLine(hop: TraceHop, samples: readonly TraceSample[]): string {
+  if (!samples.length) return `${HOP_WORDS[hop]}: not sampled`;
+  const worst = Math.max(...samples.map((s) => s.ms));
+  const lastSlow = samples.findLastIndex((s) => s.ms >= TRACE_FAST_MS);
+  const caughtUp =
+    lastSlow < 0
+      ? 'fast throughout'
+      : lastSlow + 1 < samples.length
+        ? `fast from ${offset(samples[lastSlow + 1]!.at)}\u00a0s`
+        : 'still slow at the end';
+  const slow = samples
+    .filter((s) => s.ms >= TRACE_SLOW_MS)
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, TRACE_SAMPLES)
+    .sort((a, b) => a.at - b.at)
+    .map((s) => `${offset(s.at)} ${millis(s.ms)}${s.ran === undefined ? '' : ` (had it after ${millis(s.ran)})`}`);
+  return `${HOP_WORDS[hop]}: ${samples.length} samples, worst ${millis(worst)}, ${caughtUp}${slow.length ? `; slow: ${slow.join(', ')}` : ''}`;
+}
+
+/**
+ * [UI-113] ADR 224 decision 1: the trace as the diagnostic log's lines: what was traced, then each hop's samples (its
+ * slowest, each sent at "+1.2" seconds after the page was shown, to the millisecond), Evolu's events and the page's life
+ * with their times.
+ */
+export function traceLines(t: ResumeTrace): string[] {
+  const hidden = t.hiddenMs === null ? 'hidden for an unknown time' : `hidden ${syncSeconds(t.hiddenMs)}\u00a0s`;
+  const head = `Traced ${syncSeconds(t.tracedMs)}\u00a0s after the page was shown again, ${hidden}; the wall clock moved ${millis(t.driftMs)} against the monotonic one${t.device ? `; ${t.device}` : ''}`;
+  const at = (list: readonly { at: number; name: string }[]) =>
+    list
+      .slice(0, TRACE_EVENTS)
+      .map((e) => `${offset(e.at)} ${e.name}`)
+      .join(', ');
+  return [
+    head,
+    ...TRACE_HOPS.map((hop) => hopLine(hop, t.hops[hop])),
+    `Evolu: ${t.events.length ? at(t.events) : 'nothing logged'}`,
+    `The page: ${t.life.length ? at(t.life) : 'nothing changed'}`,
+  ];
 }
 
 /** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */

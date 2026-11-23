@@ -1,88 +1,97 @@
+// [UI-113] ADR 224 decision 1: the trace of the first seconds after the page is shown again, on a fake clock.
 import { describe, expect, it } from 'vitest';
-import { resumeProbe, type ResumeProbeDeps } from './resume-probe';
+import { TRACE_HOPS, type TraceHop, type WakeStep } from '@cinnabar/core';
+import { resumeTrace, TRACE_MAX_MS } from './resume-probe';
 
-/** A probe whose clock, ticks and answer the test moves by hand. */
-function harness(events: string[] = []) {
-  let now = 1_000;
-  let answer: (ranAt: number) => void = () => undefined;
-  let refuse: (e: unknown) => void = () => undefined;
-  let ticking: (() => void) | null = null;
-  const lines: string[] = [];
-  const failures: unknown[] = [];
-  const pings: number[] = [];
-  const d: ResumeProbeDeps = {
-    ping: () => {
-      pings.push(now);
-      return new Promise((resolve, reject) => ((answer = resolve), (refuse = reject)));
-    },
+/** A trace on a clock the test moves: each hop answers after the delay its function gives, the other side halfway. */
+function traceOn(
+  delay: (hop: TraceHop, at: number) => number | null,
+  o: { events?: { at: number; name: string }[] } = {},
+) {
+  let now = 1_000_000;
+  let tick: (() => void) | null = null;
+  const due: { at: number; answer: () => void }[] = [];
+  const logged: { step: WakeStep; detail: string }[] = [];
+  const reported: unknown[] = [];
+  const hops = Object.fromEntries(
+    TRACE_HOPS.map((hop) => [
+      hop,
+      () =>
+        new Promise<number | undefined>((resolve) => {
+          const ms = delay(hop, now - 1_000_000);
+          if (ms !== null) due.push({ at: now + ms, answer: () => resolve(now - ms / 2) });
+        }),
+    ]),
+  ) as Record<TraceHop, () => Promise<number | undefined>>;
+  const shown = resumeTrace({
     now: () => now,
-    every: (_ms, tick) => {
-      ticking = tick;
-      return () => void (ticking = null);
+    mono: () => now - 1_000_000,
+    every: (_ms, t) => {
+      tick = t;
+      return () => void (tick = null);
     },
-    eventsSince: (at) => (at <= now ? events.map((name) => ({ name })) : []),
-    log: async (detail) => void lines.push(detail),
-    report: (e) => void failures.push(e),
-  };
-  const settle = () => new Promise((r) => setTimeout(r, 0));
-  return {
-    shown: resumeProbe(d),
-    advance: (ms: number, tick = true) => {
-      now += ms;
-      if (tick) ticking?.();
-    },
-    fail: async (e: unknown) => {
-      refuse(e);
-      await settle();
-    },
-    answer: async (ranAfterMs: number) => {
-      answer(1_000 + ranAfterMs);
-      await settle();
-    },
-    lines,
-    failures,
-    pings,
-    ticking: () => ticking !== null,
-  };
+    hops,
+    eventsSince: (at) => (o.events ?? []).filter((e) => e.at >= at),
+    life: { hiddenAt: () => 1_000_000 - 180_000, since: () => [{ at: 1_000_000 - 5, name: 'visible' }] },
+    device: async () => 'Low Power Mode off, thermal state nominal, protected data available',
+    log: async (step, detail) => void logged.push({ step, detail }),
+    report: (e) => void reported.push(e),
+  });
+  /** Moves the clock in steps of a quarter of the page's tick (an answer due now measures under the slow mark), answering what is due and letting the trace see it. */
+  async function run(ms: number) {
+    for (let t = 0; t < ms && tick; t += 25) {
+      now += 25;
+      for (const d of due.filter((x) => x.at <= now)) {
+        due.splice(due.indexOf(d), 1);
+        d.answer();
+      }
+      await Promise.resolve();
+      await Promise.resolve();
+      tick?.();
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    }
+  }
+  return { shown, run, logged, reported, running: () => tick !== null };
 }
 
-describe('[UI-113] the page shown again: a probe of the database', () => {
-  it('[UI-113] an answer that took a second or more is written: when the worker ran it, the page’s longest pause, and Evolu’s events', async () => {
-    const h = harness(['transportOpen', 'requestApplySyncMessage', 'requestApplySyncMessage']);
-    h.shown();
-    for (let i = 0; i < 50; i++) h.advance(100); // the page ticking on time: 5 s
-    h.advance(100);
-    await h.answer(4_900);
-    expect(h.lines).toEqual([
-      '5.1 s (run after 4.9 s; the page paused 0.0 s at most); Evolu meanwhile: transportOpen, requestApplySyncMessage ×2',
-    ]);
-    expect(h.ticking()).toBe(false); // the ticks stop with the answer
+describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
+  it('[UI-113] a database slow for 4 s at first: the shown line, then each hop’s samples, Evolu’s events and the page’s life', async () => {
+    const t = traceOn((hop, at) => (hop === 'database' && at < 4_000 ? 4_000 - at : 1), {
+      events: [{ at: 1_000_000 + 3_000, name: 'transportReplaced' }],
+    });
+    t.shown();
+    await t.run(10_000);
+    expect(t.running()).toBe(false); // every hop fast for 2 s: done
+    const lines = t.logged.map((l) => `${l.step}: ${l.detail}`);
+    expect(lines[0]).toMatch(/^shown: 4\.0\u00a0s \(run after 2\.0\u00a0s; .*Evolu meanwhile: transportReplaced$/);
+    expect(lines[1]).toMatch(
+      /^trace: Traced \d+\.\d\u00a0s after the page was shown again, hidden 180\.0\u00a0s; .*protected data available$/,
+    );
+    expect(lines.find((l) => l.startsWith('trace: The database'))).toMatch(
+      /worst 4000\u00a0ms, fast from \+4\.\d\u00a0s; slow: \+0\.0 4000\u00a0ms \(had it after 2000\u00a0ms\)/,
+    );
+    expect(lines.find((l) => l.startsWith('trace: A worker’s timer'))).toMatch(/fast throughout/);
+    expect(lines).toContain('trace: Evolu: +3.0 transportReplaced');
+    expect(lines).toContain('trace: The page: +0.0 visible');
   });
 
-  it('[UI-113] a page frozen meanwhile shows as its pause, the gap between ticks beyond one tick', async () => {
-    const h = harness();
-    h.shown();
-    h.advance(100);
-    h.advance(3_100); // no tick for 3 s: the page frozen
-    h.advance(100);
-    await h.answer(3_200);
-    expect(h.lines[0]).toContain('the page paused 3.0 s at most');
+  it('[UI-113] every hop fast writes nothing, and stops after 2 s', async () => {
+    const t = traceOn(() => 1);
+    t.shown();
+    await t.run(5_000);
+    expect([t.running(), t.logged]).toEqual([false, []]);
   });
 
-  it('[UI-113] a quick answer writes nothing; a second shown while one runs makes no second probe; a failure is reported', async () => {
-    const h = harness();
-    h.shown();
-    h.shown();
-    expect(h.pings).toHaveLength(1);
-    h.advance(300);
-    await h.answer(200);
-    expect(h.lines).toEqual([]);
-    h.shown(); // the first done: a new one runs
-    expect(h.pings).toHaveLength(2);
-    const broken = new Error('the database closed');
-    await h.fail(broken);
-    expect([h.failures, h.ticking()]).toEqual([[broken], false]);
-    h.shown(); // and after a failure, a new one runs too
-    expect(h.pings).toHaveLength(3);
+  it('[UI-113] a hop never answered stops the trace at 30 s, named as no answer; a second showing meanwhile adds nothing', async () => {
+    const t = traceOn((hop) => (hop === 'workerPort' ? null : 1));
+    t.shown();
+    t.shown();
+    await t.run(TRACE_MAX_MS + 1_000);
+    expect(t.running()).toBe(false);
+    const port = t.logged.find((l) => l.detail.startsWith('A worker’s port'));
+    expect(port?.detail).toMatch(
+      /^A worker’s port: 1 samples, worst no answer, still slow at the end; slow: \+0\.0 no answer$/,
+    );
+    expect(t.logged.filter((l) => l.detail.startsWith('Traced'))).toHaveLength(1);
   });
 });

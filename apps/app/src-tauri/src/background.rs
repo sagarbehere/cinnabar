@@ -280,3 +280,46 @@ pub fn clear_wake_log(app: tauri::AppHandle) -> Result<(), String> {
 pub fn read_wake_log(app: tauri::AppHandle) -> Result<String, String> {
     Ok(crate::shell_files::read_or_none(&log_file(&app)?)?.unwrap_or_default())
 }
+
+/// [UI-113] ADR 224 decision 1: the device as the page is shown again, in words for the diagnostic log: Low Power Mode,
+/// the thermal state, and whether iOS's data protection still holds the app's files (storage waiting on a file locked
+/// until the device unlocks would wait for it). UIKit's answer is read on the main thread, as it must be.
+#[tauri::command]
+pub async fn device_state(app: tauri::AppHandle) -> Result<String, String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        let _ = tx.send(read_device_state()); // the receiver waits below; a send can only fail if it has gone
+    })
+    .map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || rx.recv().map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn read_device_state() -> String {
+    use objc2::runtime::{AnyClass, AnyObject, Bool};
+    // SAFETY: NSProcessInfo and UIApplication are always registered in an iOS app; the messages are their documented
+    // getters (`processInfo`, `isLowPowerModeEnabled`, `thermalState`, `sharedApplication`, `isProtectedDataAvailable`),
+    // each returning the type it is read as; UIApplication's is read on the main thread (`run_on_main_thread` above).
+    unsafe {
+        let info_class = AnyClass::get(c"NSProcessInfo").expect("NSProcessInfo exists on iOS");
+        let info: *mut AnyObject = objc2::msg_send![info_class, processInfo];
+        let low_power: Bool = objc2::msg_send![info, isLowPowerModeEnabled];
+        let thermal: isize = objc2::msg_send![info, thermalState];
+        let app_class = AnyClass::get(c"UIApplication").expect("UIApplication exists on iOS");
+        let application: *mut AnyObject = objc2::msg_send![app_class, sharedApplication];
+        let protected: Bool = objc2::msg_send![application, isProtectedDataAvailable];
+        let thermal = match thermal {
+            0 => "nominal",
+            1 => "fair",
+            2 => "serious",
+            3 => "critical",
+            _ => "unknown",
+        };
+        format!(
+            "Low Power Mode {}, thermal state {thermal}, protected data {}",
+            if low_power.as_bool() { "on" } else { "off" },
+            if protected.as_bool() { "available" } else { "locked" }
+        )
+    }
+}

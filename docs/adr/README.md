@@ -224,8 +224,8 @@
 | [220](220-a-span-of-n-days-covers-n-days.md) | A span of N days covers N days, today included | superseded by 222 |
 | [221](221-calendar-periods-in-the-filter-language.md) | Calendar periods in the filter language | accepted |
 | [222](222-a-day-span-ends-on-the-day-today-plus-n-names.md) | A day span runs from today to the day `today+Nd` names | accepted |
-| [223](223-a-page-shown-again-refreshes-only-what-the-time-moved.md) | A page shown again the same day refreshes only what the time moved; slow jobs measured on the iPhone | accepted; decision 2 amended 2026-11-23; its measure amended by 226; amended by ADR 224 (proposed) |
-| [224](224-the-os-reminder-calls-run-outside-the-queue.md) | A wake's slow database: find which hop waits, then fix it there | proposed (rewritten 2026-11-23) |
+| [223](223-a-page-shown-again-refreshes-only-what-the-time-moved.md) | A page shown again the same day refreshes only what the time moved; slow jobs measured on the iPhone | accepted; decision 2 amended 2026-11-23; its measure amended by 226; amended by ADR 224 (the trace) |
+| [224](224-the-os-reminder-calls-run-outside-the-queue.md) | A wake's slow database: find which hop waits, then fix it there | accepted (rewritten 2026-11-23; decision 1 built as the trace) |
 | [225](225-the-morning-summary-is-todays-list.md) | The morning summary is Today's list as it will stand that morning, with a switch on each device | accepted; built (decision 2 as built, D181) |
 | [226](226-diagnostics-user-timing-and-an-inspectable-testflight-web-view.md) | Diagnostics: each job's steps as User Timing, and the TestFlight build's web view inspectable from Safari | accepted; built |
 | [227](227-one-case-rule-in-filters.md) | One case rule in filters | accepted (not built) |

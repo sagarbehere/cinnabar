@@ -17,7 +17,7 @@ import {
   type SyncSetup,
 } from '@cinnabar/core';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
-import type { Timers } from '@cinnabar/ui/logic';
+import { timerNow, type Timers } from '@cinnabar/ui/logic';
 import { logRaw, reasonOf } from '../errors';
 import type { JobListener } from '../job-measure';
 import type { Runner, SectionDeps } from '../runner';
@@ -192,11 +192,17 @@ export function createWakes(d: WakesDeps) {
  * [UI-113] ADR 223: on iOS, each job that showed "Working…" written to the diagnostic log, the wake log, as it ends (a
  * listener on the measure, ADR 226); none elsewhere. A failed write is logged, as a wake's progress line is.
  */
-export function slowJobLogger(shell: WakeShell | null): JobListener | undefined {
+export function slowJobLogger(
+  shell: WakeShell | null,
+  eventsSince: (at: number) => readonly { name: string }[] = () => [],
+): JobListener | undefined {
   if (!shell) return undefined;
   return {
-    ended: (job) =>
-      void (job.slow && shell.log('busy', busyDetail(job)).catch((e: unknown) => logRaw('the diagnostic log', e))),
+    ended: (job) => {
+      if (!job.slow) return;
+      const events = eventsSince(timerNow() - job.ms).map((e) => e.name); // ADR 224 decision 1: what Evolu did during it
+      void shell.log('busy', busyDetail({ ...job, events })).catch((e: unknown) => logRaw('the diagnostic log', e));
+    },
   };
 }
 

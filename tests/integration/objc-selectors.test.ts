@@ -69,6 +69,12 @@ export function declaredSelectors(headers: string): Set<string> {
     if (!name) continue;
     out.add(name);
     out.add(`set${name[0]!.toUpperCase()}${name.slice(1)}:`);
+    // a getter or setter named in the attributes (`getter=isLowPowerModeEnabled`): the selector sent is that one
+    const attributes = m[1] ?? '';
+    const getter = /\bgetter\s*=\s*(\w+)/.exec(attributes)?.[1];
+    const setter = /\bsetter\s*=\s*(\w+:)/.exec(attributes)?.[1];
+    if (getter) out.add(getter);
+    if (setter) out.add(setter);
   }
   return out;
 }
@@ -95,6 +101,7 @@ describe('Objective-C messages sent by name (review F1 of 17360f9)', () => {
       '+ (BGTaskScheduler *)sharedScheduler;',
       '@property (nullable, strong) void (^expirationHandler)(void);',
       '@property (nonatomic) BOOL allowsBackForwardNavigationGestures API_AVAILABLE(ios(9.0));',
+      '@property (readonly, getter=isLowPowerModeEnabled) BOOL lowPowerModeEnabled API_AVAILABLE(ios(9.0));',
     ].join('\n');
     const declared = declaredSelectors(header);
     const has = (s: string) => declared.has(s);
@@ -105,6 +112,7 @@ describe('Objective-C messages sent by name (review F1 of 17360f9)', () => {
         'sharedScheduler',
         'setExpirationHandler:',
         'setAllowsBackForwardNavigationGestures:',
+        'isLowPowerModeEnabled', // a getter named in the attributes
       ].filter((s) => !has(s)),
     ).toEqual([]);
     // a part dropped or swapped, a name only in a comment, and the bug that started it

@@ -1,6 +1,6 @@
 # 224. A wake's slow database: find which hop waits, then fix it there
 
-- Status: proposed (rewritten 2026-11-23, after build 2125's `shown` line: the OS's calls, this ADR's first hypothesis, were not it; the owner asked for the cause found, not routed around)
+- Status: accepted (by owner, 2026-11-23, in conversation: "Go ahead and build that diagnostic version and push it. We need to get to the bottom of this. Think what else might be useful to log"; decision 1 as widened then, so one build records everything a slow unlock could hang on); rewritten 2026-11-23 after build 2125's `shown` lines (the OS's calls, its first hypothesis, were not it)
 - Date: 2026-11-23
 - Amends: ADR 223 (a third measure beside its second amendment's probe)
 
@@ -27,11 +27,13 @@ The most likely cause (moderate confidence): **after an unlock, each MessagePort
 
 ## Decision (proposed)
 
-1. **Measure which hop waits, in the next diagnostics build** (iOS only, in *Diagnostics*, off before the launch as ADR 208 decision 13 says), beside the second amendment's probe, as the page is shown again:
-   - an echo through a bare `MessageChannel` to a trivial worker and back, an echo through that worker's own `postMessage`, and a `setTimeout(0)` inside that worker, each timed: the channel slow and `postMessage` quick is WebKit's port delivery, not Evolu; the worker's `setTimeout(0)` taking up to a second is its timers aligned, the whole-second steps;
-   - every database read a Busy job times carries the probe's stamp (the worker's clock as it ran it), so its line says, per read, how long until the worker ran it and how long back;
-   - Evolu's events during the whole Busy job, not only the probe's window.
-   Written to the `shown` and Busy lines ([UI-113]) only when a second or more, these times to the millisecond, so a whole-second step shows as one.
+1. **Record the first 30 seconds after the page is shown again, every hop on its own, in one build** (iOS only, in *Diagnostics*, off before the launch as ADR 208 decision 13 says), so this is the last measure before the fix (the owner: "let's not overlook anything else that obviously needs to be logged"). From the moment the page is shown until 30 s later, or until every probe has answered within 100 ms for 2 s:
+   - **each hop, sampled every 250 ms:** the database probe (the second amendment's `ping`: until the worker ran it, and back); a test worker's own `postMessage` there and back, with the instant the worker received it; an echo through a `MessageChannel` port to that worker; a `setTimeout(0)` inside that worker; and in the page itself, a `setTimeout(0)` and an echo through a port to itself;
+   - **Evolu's events with their times**, each named with when it came, from the moment shown;
+   - **the page's life:** how long it was hidden, and when visibility, focus, `pageshow` and the network's online state changed; the wall clock against the monotonic one (`Date.now()` against `performance.now()`), whose drift says a clock stepped;
+   - **the device, read natively when shown:** Low Power Mode, the thermal state, and whether iOS's data protection still holds files (`isProtectedDataAvailable`), as storage waiting on a file locked until the device unlocks would wait in steps;
+   - **the slow jobs:** a Busy line names Evolu's events during its job too.
+   Written to the log ([UI-113]) when any hop took a second or more: a summary line, then a line per hop with its slowest samples, each with when it was sent and how long it took, to the millisecond, so whole-second steps show as such.
 2. **Then the fix where the time is:**
    - WebKit's port delivery: Evolu's one-tab path without MessageChannels (the page to the worker by `postMessage`, the database worker nested in it, or the two as one), asked of Evolu upstream with the measured lines; Cinnabar carries a patch only with the owner's yes.
    - Evolu's queue after all: the work the events name, made smaller or reads given their turn, also Evolu's.
