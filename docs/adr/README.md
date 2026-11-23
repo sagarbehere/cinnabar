@@ -201,7 +201,7 @@
 | [197](197-agpl-with-an-app-store-exception.md) | AGPL-3.0 with an App Store exception | accepted |
 | [198](198-value-boxes-suggest-tags-and-options.md) | The view editor's value boxes suggest tags and options as you type | accepted |
 | [199](199-recurrence-before-the-agent.md) | Times of day, recurrence and notifications (Phase 6) and a native iOS and iPadOS build (7) before the agent (8) | accepted; amended by 202 and 207 |
-| [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted; amended by 204; decisions 20 and 39 by 210; decision 45 by 214 if accepted |
+| [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted; amended by 204; decisions 20 and 39 by 210; decision 45 by 214 if accepted; decision 46's planner by 224 if accepted |
 | [201](201-date-chips-you-choose.md) | Do date, Due date and Deadline as chips you choose | accepted; amended by ADR 206 (their chip boxes on the panel) |
 | [202](202-phase-6-delivered-unit-by-unit.md) | Phase 6 delivered to the owner's devices unit by unit; Phase 5's exit a rolling week | accepted; amended by 205 |
 | [203](203-times-first-in-a-view-sorted-by-hand.md) | Times first in a view sorted by hand | accepted |
@@ -224,7 +224,8 @@
 | [220](220-a-span-of-n-days-covers-n-days.md) | A span of N days covers N days, today included | superseded by 222 |
 | [221](221-calendar-periods-in-the-filter-language.md) | Calendar periods in the filter language | accepted |
 | [222](222-a-day-span-ends-on-the-day-today-plus-n-names.md) | A day span runs from today to the day `today+Nd` names | accepted |
-| [223](223-a-page-shown-again-refreshes-only-what-the-time-moved.md) | A page shown again the same day refreshes only what the time moved; slow jobs measured on the iPhone | proposed |
+| [223](223-a-page-shown-again-refreshes-only-what-the-time-moved.md) | A page shown again the same day refreshes only what the time moved; slow jobs measured on the iPhone | accepted; decision 2 amended 2026-11-23 |
+| [224](224-the-os-reminder-calls-run-outside-the-queue.md) | The calls to the OS's notification centre run outside the queue, so a slow answer never holds a tap | proposed |
 
 ## Rules
 

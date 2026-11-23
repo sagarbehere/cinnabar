@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
+import { jobMeasure, type SlowJob } from './job-measure';
 import { commandJob, createRunner, oneWaiting } from './runner';
 
 const later = (ms: number, value: string, log: string[]) =>
@@ -239,13 +240,10 @@ describe('the serial queue (ADR 053)', () => {
     expect(shown).toEqual(['working', 'long', 'idle']);
   });
 
-  it('[UI-113] ADR 223: a job that showed "Working…" is reported as it ends, with its timed steps; a quick one, and a step outside a job, are not', async () => {
-    const slowJobs: { name: string; ms: number; steps: [string, number][] }[] = [];
-    const runner = createRunner({
-      report: vi.fn(),
-      busy: noBusy,
-      slow: { now: () => Date.now(), report: (j) => slowJobs.push({ ...j, steps: [...j.steps] }) },
-    });
+  it('[UI-113] ADR 223: a job that showed "Working…" is reported as it ends, with what it waited on; a quick one, and a step outside a job, are not', async () => {
+    const slowJobs: SlowJob[] = [];
+    const measure = jobMeasure({ now: () => Date.now(), report: (j) => slowJobs.push(j) });
+    const runner = createRunner({ report: vi.fn(), busy: noBusy, measure });
     expect(await runner.timed('outside', async () => 'ran')).toBe('ran');
     const quick = runner.enqueue(() => runner.timed('the rows', () => later(500, 'quick', [])), 'Quick');
     await vi.advanceTimersByTimeAsync(500);
@@ -253,17 +251,18 @@ describe('the serial queue (ADR 053)', () => {
     const slow = runner.enqueue(async () => {
       await runner.timed('the outline', () => later(1_500, 'a', []));
       await runner.timed('the counts', () => later(300, 'b', []));
-      await runner.timed('the outline', () => later(200, 'c', [])); // a label twice: its total
+      await runner.timed('the outline', () => later(200, 'c', [])); // a label twice: its total and count
     }, 'The minute');
     await vi.advanceTimersByTimeAsync(2_000);
     await slow;
-    expect(slowJobs).toEqual([
+    expect(slowJobs.map((j) => ({ ...j, steps: [...j.steps] }))).toEqual([
       {
         name: 'The minute',
         ms: 2_000,
+        hiddenMs: 0,
         steps: [
-          ['the outline', 1_700],
-          ['the counts', 300],
+          ['the outline', { ms: 1_700, count: 2 }],
+          ['the counts', { ms: 300, count: 1 }],
         ],
       },
     ]);

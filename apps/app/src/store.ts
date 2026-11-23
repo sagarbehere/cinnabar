@@ -9,10 +9,19 @@ import { commandSection, listSection, selectionSection } from './store-list';
 import type { AppOptions } from './store-options';
 import { startStore } from './store-start';
 import { storeSurface } from './store-surface';
+import { measuredNotifier, measuredStorage } from './job-measure';
+import { measureOf } from './state/wakes';
 
-export async function createAppStore(o: AppOptions) {
+export async function createAppStore(given: AppOptions) {
+  // ADR 223: on iOS, what each job waits on is measured: the storage and the notifier every module is handed, timed
+  const measure = measureOf(given.wakes);
+  const o: AppOptions = {
+    ...given,
+    storage: measuredStorage(given.storage, measure),
+    notifier: measuredNotifier(given.notifier, measure),
+  };
   // ADR 159: each module after everything it calls, so nothing reads or runs before it is built.
-  const f = await storeFoundation(o);
+  const f = await storeFoundation(o, measure);
   const list = listSection(o, f);
   const sel = selectionSection(o, { f, list }, offersNow); // the panes' `offersNow`, below the commands
   const cmd = commandSection(o, { f, list, sel });
@@ -31,7 +40,13 @@ export async function createAppStore(o: AppOptions) {
   connectAbove(o, sections);
   // ADR 159 decision 4: start-up is the queue's first job.
   const typing = await startStore(o, sections);
-  return storeSurface(o, { ...sections, typing });
+  const surface = storeSurface(o, { ...sections, typing });
+  return {
+    ...surface,
+    // ADR 223: the measure hears the page hidden and shown, as iOS freezes a hidden app's job
+    pageHidden: () => (measure.hidden(), surface.pageHidden()),
+    pageShown: () => (measure.shown(), surface.pageShown()),
+  };
 }
 
 export type AppStore = Awaited<ReturnType<typeof createAppStore>>;

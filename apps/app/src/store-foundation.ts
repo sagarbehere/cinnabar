@@ -15,9 +15,9 @@ import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers, keyOfFor } from '@cinnabar/ui/logic';
 import { computed, shallowRef, type ShallowRef } from 'vue';
 import { logRaw, problemReporter } from './errors';
+import type { JobMeasure } from './job-measure';
 import { createRunner } from './runner';
 import { createAppState, type AppState } from './state/app-state';
-import { slowJobsOf } from './state/wakes';
 import { TrackedUndoStack } from './state/undo-history';
 import type { AppOptions } from './store-options';
 
@@ -49,7 +49,8 @@ function settingsOf(schema: ShallowRef<Schema | null>) {
  * of every job, once it exists (the selection's `settleSummary`).
  */
 function storeQueue(
-  o: Pick<AppOptions, 'aroundJob' | 'onFault' | 'wakes'>,
+  o: Pick<AppOptions, 'aroundJob' | 'onFault'>,
+  measure: JobMeasure,
   state: AppState,
   toast: (error: unknown, job: string) => void,
 ) {
@@ -58,7 +59,7 @@ function storeQueue(
     after: () => afterJob(),
     busy: { afterMs: BUSY_AFTER_MS, longMs: BUSY_LONG_MS, show: (busy) => (state.busy = busy) },
     ...(o.aroundJob ? { around: o.aroundJob } : {}), // ADR 186: dev builds' ceilings
-    ...slowJobsOf(o.wakes),
+    measure, // ADR 223: what each job waits on, for a slow job's line
     // [UI-73] a write storage reports failed (Q72): the banner, not a toast
     report: (error, job) =>
       error instanceof StorageWriteError ? o.onFault({ kind: 'runtime', detail: error }) : toast(error, job),
@@ -67,7 +68,7 @@ function storeQueue(
 }
 
 /** The first layer: what every module reads, and the queue every job goes through. */
-export async function storeFoundation(o: AppOptions) {
+export async function storeFoundation(o: AppOptions, measure: JobMeasure) {
   const core = createContext({ storage: o.storage, device: o.device, clock: o.clock });
   const registry = createDefaultRegistry();
   const undo = new TrackedUndoStack(); // [CMD-15] its availability followed by the views (`undo-history.ts`)
@@ -104,7 +105,7 @@ export async function storeFoundation(o: AppOptions) {
   }; // [TREE-09] ADR 086: the repairing device says so
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
   const problems = problemReporter({ titleOf, log: logRaw, show: (text) => toasts.show(text) });
-  const queue = storeQueue(o, state, (error, job) => toasts.show(problems.problemOf(error, job)));
+  const queue = storeQueue(o, measure, state, (error, job) => toasts.show(problems.problemOf(error, job)));
   return {
     core,
     registry,

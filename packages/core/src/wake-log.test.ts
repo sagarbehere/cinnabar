@@ -72,23 +72,46 @@ describe('the wake log (ADR 208’s amendment)', () => {
     ]);
   });
 
-  it('[UI-113] ADR 223: a slow job, its three slowest steps of a tenth of a second or more, slowest first', () => {
+  it('[UI-113] ADR 223: a slow job, the five slowest things it waited on of a tenth of a second or more, with counts; the time hidden', () => {
     const steps = new Map([
-      ['the schema', 40],
-      ['the counts', 1_240],
-      ['the outline', 2_110],
-      ['the Trash', 300],
-      ['the rows', 300],
+      ['the schema', { ms: 40, count: 1 }],
+      ['the database', { ms: 1_900, count: 14 }],
+      ['the outline', { ms: 2_110, count: 1 }],
+      ['iOS: schedule 12 reminders', { ms: 1_240, count: 1 }],
+      ['the Trash', { ms: 300, count: 1 }],
+      ['the rows', { ms: 300, count: 1 }],
+      ['the counts', { ms: 200, count: 2 }],
     ]);
     expect([
-      wakeLine({ at: 1, step: 'busy', detail: busyDetail('The minute', 4_210, steps) }, timeOf),
       wakeLine(
-        { at: 2, step: 'busy', detail: busyDetail('task.complete', 1_050, new Map([['the rows', 99]])) },
+        { at: 1, step: 'busy', detail: busyDetail({ name: 'The minute', ms: 4_210, hiddenMs: 0, steps }) },
+        timeOf,
+      ),
+      wakeLine(
+        {
+          at: 2,
+          step: 'busy',
+          detail: busyDetail({
+            name: 'Keep what is typed',
+            ms: 1_288_900,
+            hiddenMs: 1_280_200,
+            steps: new Map([['writing', { ms: 1_288_800, count: 1 }]]),
+          }),
+        },
+        timeOf,
+      ),
+      wakeLine(
+        {
+          at: 3,
+          step: 'busy',
+          detail: busyDetail({ name: 'task.complete', ms: 1_050, hiddenMs: 0, steps: new Map() }),
+        },
         timeOf,
       ),
     ]).toEqual([
-      't1 · Busy 4.2\u00a0s: The minute (the outline 2.1\u00a0s, the counts 1.2\u00a0s, the Trash 0.3\u00a0s)', // a tie by its label
-      't2 · Busy 1.1\u00a0s: task.complete',
+      't1 · Busy 4.2\u00a0s: The minute (the outline 2.1\u00a0s, the database 1.9\u00a0s ×14, iOS: schedule 12 reminders 1.2\u00a0s, the Trash 0.3\u00a0s, the rows 0.3\u00a0s)', // a tie by its label
+      't2 · Busy 1288.9\u00a0s, 1280.2\u00a0s of it hidden: Keep what is typed (writing 1288.8\u00a0s)',
+      't3 · Busy 1.1\u00a0s: task.complete',
     ]);
   });
 

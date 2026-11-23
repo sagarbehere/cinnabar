@@ -4,7 +4,8 @@ import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import type { WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
-import { createWakes, slowJobsOf } from './wakes';
+import { NO_MEASURE } from '../job-measure';
+import { createWakes, measureOf } from './wakes';
 
 // [UI-108] [UI-113] ADR 208: a background wake as the page runs it, against a fake shell, sync and timers.
 
@@ -294,11 +295,15 @@ describe('a background wake (ADR 208)', () => {
     expect(t.wakes.lines()).toEqual([]);
   });
 
-  it('[UI-113] ADR 223: a slow job writes its busy line to the log; without a shell there is no measure', async () => {
+  it('[UI-113] ADR 223: a slow job writes its busy line to the log; without a shell nothing is measured', async () => {
     const t = setUp();
-    const { slow } = slowJobsOf(t.shell);
-    slow?.report({ name: 'The minute', ms: 4_210, steps: new Map([['the outline', 2_110]]) });
+    const measure = measureOf(t.shell);
+    measure.begin();
+    await measure.timed('the outline', async () => undefined);
+    measure.end('The minute', true);
     await t.settle();
-    expect([t.logged, slowJobsOf(null)]).toEqual([['busy 4.2\u00a0s: The minute (the outline 2.1\u00a0s)'], {}]);
+    expect(t.logged).toHaveLength(1);
+    expect(t.logged[0]).toMatch(/^busy \d+\.\d\u00a0s: The minute$/); // a step under a tenth of a second isn't named
+    expect(measureOf(null)).toBe(NO_MEASURE);
   });
 });

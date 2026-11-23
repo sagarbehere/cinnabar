@@ -16,7 +16,7 @@ _Last updated: 2026-11-22, the hundred-and-sixteenth session (its end)._
 
 ## Next
 
-**Deployed:** web and TestFlight build 2080 at 5d8cbe8; the Mac app at b8fd550; the relay on Evolu 8.27.2. Next numbers: D180, B-189, R-523, OQ-35, ADR 224. Everything pushed is deployed but the Mac app.
+**Deployed:** web and TestFlight build 2080 at 5d8cbe8; the Mac app at b8fd550; the relay on Evolu 8.27.2. Next numbers: D180, B-189, R-523, OQ-35, ADR 225. Everything pushed is deployed but the Mac app.
 **Full runs:** 5d8cbe8's passed (10.4 min); later code since.
 1. **Background wakes (ADR 208's second amendment), in build 2071:** on the owner's iPhone since 2026-11-22, the log cleared then; the owner sends it in a few days. Then decide: sync started at once on a wake, or push wakes (ADR 213) before the launch. The website's sidebar docs (686fba6): **remind the owner to review them before the site goes live.**
 1x. **ADR 223, proposed (the owner to accept):** "Working…" for seconds after unlocking the iPhone: refresh less on a clock jump within a day; log slow jobs on iOS.

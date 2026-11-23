@@ -72,19 +72,29 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
 
 /** ADR 223: a step shorter than this isn't named in a slow job's line; at most `BUSY_STEPS` are, slowest first. */
 const BUSY_STEP_MS = 100;
-const BUSY_STEPS = 3;
+const BUSY_STEPS = 5;
+
+/** [UI-113] ADR 223: a job that showed "Working…": its name, its time, how much of it the app was hidden, what it waited on. */
+export interface BusyJob {
+  name: string;
+  ms: number;
+  hiddenMs: number;
+  steps: ReadonlyMap<string, { ms: number; count: number }>;
+}
 
 /**
- * [UI-113] ADR 223: a job that showed "Working…", as its `busy` entry keeps it: "4.2 s: The minute (the outline 2.1 s,
- * the counts 1.2 s)", its timed steps' totals (`steps`, by label) of a tenth of a second or more, the slowest three.
+ * [UI-113] ADR 223 and its amendment: a slow job as its `busy` entry keeps it: "4.2 s: The minute (the outline 2.1 s, the
+ * database 1.9 s ×14)", the five slowest of what it waited on (a tenth of a second or more), each with its count when
+ * more than one; "1288.9 s, 1280.2 s of it hidden: …" when the app was hidden during it, as iOS freezes it then.
  */
-export function busyDetail(name: string, ms: number, steps: ReadonlyMap<string, number>): string {
-  const named = [...steps]
-    .filter(([, took]) => took >= BUSY_STEP_MS)
-    .sort((a, b) => b[1] - a[1] || ordinal(a[0], b[0]))
+export function busyDetail(job: BusyJob): string {
+  const named = [...job.steps]
+    .filter(([, took]) => took.ms >= BUSY_STEP_MS)
+    .sort((a, b) => b[1].ms - a[1].ms || ordinal(a[0], b[0]))
     .slice(0, BUSY_STEPS)
-    .map(([label, took]) => `${label} ${syncSeconds(took)}\u00a0s`);
-  return `${syncSeconds(ms)}\u00a0s: ${name}${named.length ? ` (${named.join(', ')})` : ''}`;
+    .map(([label, took]) => `${label} ${syncSeconds(took.ms)}\u00a0s${took.count > 1 ? ` ×${took.count}` : ''}`);
+  const hidden = job.hiddenMs >= BUSY_STEP_MS ? `, ${syncSeconds(job.hiddenMs)}\u00a0s of it hidden` : '';
+  return `${syncSeconds(job.ms)}\u00a0s${hidden}: ${job.name}${named.length ? ` (${named.join(', ')})` : ''}`;
 }
 
 /** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */

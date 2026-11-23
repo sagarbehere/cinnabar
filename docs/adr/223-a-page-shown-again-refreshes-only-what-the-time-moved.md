@@ -1,6 +1,6 @@
 # 223. A page shown again the same day refreshes only what the time moved; slow jobs measured on the iPhone
 
-- Status: accepted (by owner, 2026-11-22, in conversation: "Accept as written")
+- Status: accepted (by owner, 2026-11-22, in conversation: "Accept as written"); decision 2 amended by the owner, 2026-11-23, in conversation (the measure made complete: "Hopefully these diagnostics will be comprehensive enough to locate the issue", then "Okay")
 - Date: 2026-11-22
 - Amends: D156 and R-453's minute's turn ([DATA-03], [UI-100], [UI-108]): a clock jump within a day no longer refreshes everything
 
@@ -46,3 +46,9 @@ A busy line shows a slow job this doesn't touch.
 - `minuteTurn` (`apps/app/src/state/loading.ts`): a new day refreshes; otherwise the minute moves (`minuteMoved`) and, the clock having jumped, the steps of `onJump` run: the reminders' plan posted (`reminders.ts`). Tests: `store.test.ts` (the views not read again, the minute moved), `reminders.test.ts` (the plan made again).
 - The measure: the runner's `timed(label, step)` adds a step's time to the job running now; `slow` (only on iOS, `slowJobsOf` in `apps/app/src/state/wakes.ts`) hears each job that showed "Working…" as it ends, and writes core's `busyDetail` as a `busy` entry of the wake log. Timed: the refresh's reads (the schema, the views, the sidebar groups, the outline, the rows, the counts) and each module's refresh step, now named where it is added (`onRefresh(label, step)`), and the minute's outline and counts. A line names the three slowest steps of a tenth of a second or more.
 - The section's heading, *Diagnostics*; its toasts "Diagnostics copied." and "Diagnostics cleared."; with nothing kept, "Nothing logged yet."
+
+## Amendment (2026-11-23): the measure, complete
+
+Build 2080's first lines, from the owner's iPhone (2026-11-23): `08:45 · Busy 15.1 s: Plan reminders as notifications are allowed now`, the job that held the taps after an unlock, with no steps named, as only the refresh's and the minute's steps were timed; and `08:22 · Busy 1288.9 s: Keep what is typed`, a save started as the app was hidden and finished when it was shown again, iOS having frozen it in between. No line for the minute: decision 1 did its part.
+
+Decision 2 is amended so a line names what any job waited on, whatever the job: every database query and write and every call to the OS's notification centre is timed wherever it is made (`apps/app/src/job-measure.ts`: the storage and the notifier handed to the store are measured), beside the refresh's and the minute's steps; a line names the five slowest, with how many times each ran, and the reminders each cancel and schedule call carried; a job during which the app was hidden says for how long. Taking the OS's calls out of the queue, should they prove the cause, is ADR 224's (proposed).

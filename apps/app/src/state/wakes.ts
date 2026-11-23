@@ -17,7 +17,8 @@ import {
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { timerNow, type Timers } from '@cinnabar/ui/logic';
 import { logRaw, reasonOf } from '../errors';
-import type { Runner, SectionDeps, SlowJobs } from '../runner';
+import { jobMeasure, NO_MEASURE, type JobMeasure } from '../job-measure';
+import type { Runner, SectionDeps } from '../runner';
 import type { WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
 import { copyNow } from './copy-now';
@@ -186,18 +187,13 @@ export function createWakes(d: WakesDeps) {
 }
 
 /**
- * [UI-113] ADR 223: on iOS, each job that showed "Working…" writes a line to the diagnostic log, the wake log, as it
- * ends: the runner's `slow`; nothing elsewhere. A failed write is logged, as a wake's progress line is.
+ * [UI-113] ADR 223: on iOS, what each job waits on (`jobMeasure`), each job that showed "Working…" written to the
+ * diagnostic log, the wake log, as it ends; nothing measured elsewhere. A failed write is logged, as a wake's progress line is.
  */
-export function slowJobsOf(shell: WakeShell | null): { slow?: SlowJobs } {
-  if (!shell) return {};
-  return {
-    slow: {
-      now: timerNow,
-      report: (job) =>
-        void shell
-          .log('busy', busyDetail(job.name, job.ms, job.steps))
-          .catch((e: unknown) => logRaw('the diagnostic log', e)),
-    },
-  };
+export function measureOf(shell: WakeShell | null): JobMeasure {
+  if (!shell) return NO_MEASURE;
+  return jobMeasure({
+    now: timerNow,
+    report: (job) => void shell.log('busy', busyDetail(job)).catch((e: unknown) => logRaw('the diagnostic log', e)),
+  });
 }
