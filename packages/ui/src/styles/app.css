@@ -617,3 +617,16 @@ body.dragging * {
     animation: none;
   }
 }
+
+/* Code inside a sentence: help text's (`HelpText`, [UI-60]) and a key in Settings' warnings (`CodeText`, [PROP-08]).
+   What you see is what you type: no ligatures turning <= into ≤. */
+.help-code {
+  padding: 1px 5px;
+  border-radius: var(--radius-tint);
+  background: var(--acc-soft);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-key);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}

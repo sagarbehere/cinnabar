@@ -255,7 +255,7 @@ test.describe('settings', () => {
     await expect(list.getByRole('button', { name: /Energy level/ })).toHaveCount(0);
   });
 
-  test('[PROP-26] an option tasks hold can’t be removed, and its disabled × says why; one no task holds can', async ({
+  test('[PROP-26] an option tasks hold can’t be removed: its × is drawn disabled, says why, and a press shows the refusal; one no task holds can', async ({
     app: page,
   }) => {
     await page.keyboard.press(`${mod}+,`);
@@ -264,9 +264,14 @@ test.describe('settings', () => {
     const held = Number((await p1.locator('.count').textContent())?.match(/\d+/)?.[0]);
     expect(held).toBeGreaterThan(0);
     const remove = p1.getByRole('button', { name: 'Remove P1' });
-    await expect(remove).toBeDisabled();
+    await expect(remove).toHaveAttribute('aria-disabled', 'true');
     await expect(remove).toHaveAttribute('title', optionInUseText('P1', held));
     await expect(remove).toHaveAccessibleDescription(optionInUseText('P1', held));
+    // pressed anyway (a finger has no tooltip, the keyboard reaches it), the refusal says it, and P1 stays
+    await remove.focus();
+    await page.keyboard.press('Enter');
+    await expect(toast(page)).toContainText(optionInUseText('P1', held));
+    await expect(remove).toBeVisible();
     await edit.getByRole('button', { name: /Add option/ }).click();
     const added = edit.getByRole('button', { name: /^Remove Option \d+$/ });
     await expect(added).toBeEnabled();

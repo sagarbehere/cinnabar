@@ -10,7 +10,7 @@ import { useCommand } from '../logic/key-hints';
 import { useEnterKey } from '../logic/keymap';
 import { relabelledOption, withNewOption, type OptionDraft } from '../logic/property-options';
 import CommandButton from './CommandButton.vue';
-import HelpText from './HelpText.vue';
+import CodeText from './CodeText.vue';
 import BuiltinFieldPanel from './BuiltinFieldPanel.vue';
 import ConfirmButton from './ConfirmButton.vue';
 import Icon from './Icon.vue';
@@ -164,7 +164,7 @@ function onType(e: Event) {
           />
           <small v-if="keyError" class="error">{{ keyError }}</small>
           <span v-if="keyConfirm" class="confirm" role="alert">
-            <HelpText :text="keyConfirm.text" />
+            <CodeText :text="keyConfirm.text" />
             <button
               type="button"
               class="button button-small button-primary"
@@ -191,8 +191,8 @@ function onType(e: Event) {
           Converting {{ plural(preview.values, 'value', 'values') }} to {{ typeLabel(preview.type) }}:
           <strong>{{ preview.failures }}</strong> can’t be converted and will be kept aside, not lost.
         </template>
-        <p v-if="preview.rawSql"><HelpText :text="preview.rawSql" /></p>
-        <p v-if="preview.grouped"><HelpText :text="preview.grouped" /></p>
+        <p v-if="preview.rawSql"><CodeText :text="preview.rawSql" /></p>
+        <p v-if="preview.grouped"><CodeText :text="preview.grouped" /></p>
         <div class="convert-actions">
           <button
             type="button"

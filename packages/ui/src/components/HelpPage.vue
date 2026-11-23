@@ -54,25 +54,18 @@ defineProps<{ label: string }>();
   margin: 4px 0;
 }
 
-/* What you see is what you type: no ligatures turning <= into ≤. */
-.help-code,
+/* A long code span wrapped over lines keeps its tint on each (`.help-code` itself is app.css's). */
+.help-code {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* What you see is what you type: no ligatures turning <= into ≤, as `.help-code` (app.css). */
 .help kbd {
   font-family: var(--font-mono);
   font-size: var(--text-key);
   font-variant-ligatures: none;
   color: var(--ink);
-}
-
-.help-code {
-  padding: 1px 5px;
-  border-radius: var(--radius-tint);
-  background: var(--acc-soft);
-  overflow-wrap: anywhere;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
-.help kbd {
   padding: 0 5px;
   border: 1px solid var(--line);
   border-radius: var(--radius-tint);

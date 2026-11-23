@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [PROP-02] A select property's options in Settings → Properties, highest first: each one's order, colour, label, how
-// many tasks use it, and Remove (only while none does, [PROP-26]: else disabled, saying why). Each change goes to the
+// many tasks use it, and Remove (while one does, drawn disabled but still pressable, [PROP-26]: its tooltip says why,
+// and a press sends the removal, whose refusal's toast says it to a finger and the keyboard). Each change goes to the
 // panel as an edit of the option list.
 import { optionInUseText, plural } from '@cinnabar/core';
 import { optionColor, type PropId } from '@cinnabar/filter';
@@ -67,7 +68,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
         class="remove bare-button press-box"
         :aria-label="`Remove ${o.label}`"
         :title="users(o.id) > 0 ? optionInUseText(o.label, users(o.id)) : undefined"
-        :disabled="users(o.id) > 0"
+        :aria-disabled="users(o.id) > 0"
         @click="emit('edit', (list) => withoutOption(list, i))"
       >
         <Icon name="close" :size="14" />
@@ -110,7 +111,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
 }
 
 .order button:disabled,
-.remove:disabled {
+.remove[aria-disabled='true'] {
   opacity: 0.35;
   cursor: default;
 }

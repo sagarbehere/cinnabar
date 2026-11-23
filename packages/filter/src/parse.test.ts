@@ -33,7 +33,7 @@ describe('yes/no fields (ADR 071)', () => {
 
   it("[FILT-17] [FILT-16] a yes/no is never empty, and a bare field that isn't yes/no needs a comparison", () => {
     const r = parseFilter('no billable', schema);
-    expect(r.ok ? 'parsed' : r.error.message).toBe('A yes/no is never empty: use `!billable`.');
+    expect(r.ok ? 'parsed' : r.error.message).toBe('A yes/no is never empty: use "!billable".');
     const e = parseFilter('estimate', schema);
     expect(e.ok ? 'parsed' : e.error.message).toMatch(/estimate needs a comparison/);
   });
@@ -472,15 +472,15 @@ describe('silent traps refused (the filter review, 2026-11-22)', () => {
   };
   it('[FILT-28] `#work*` is no wildcard: refused with both meanings; the tag itself written by its field', () => {
     expect(problem('#work*')?.message).toBe(
-      '`*` isn\'t a wildcard in #work*: for tags that start with work, use sql: (Help → Filter syntax); for the tag “work*” itself, write tags contains "work*".',
+      '"*" isn\'t a wildcard in #work*: for tags that start with work, use sql: (Help → Filter syntax); for the tag “work*” itself, write tags contains "work*".',
     );
     expect(parse('tags contains "work*"')).toEqual({ field: 'tags', op: 'contains', value: 'work*' });
     // review F4 of 50b30a5: no advice about a stem that isn't one
     expect(problem('#work*x')?.message).toBe(
-      '`*` isn\'t a wildcard in #work*x: for the tag “work*x” itself, write tags contains "work*x".',
+      '"*" isn\'t a wildcard in #work*x: for the tag “work*x” itself, write tags contains "work*x".',
     );
     expect(problem('#*')?.message).toBe(
-      '`*` isn\'t a wildcard in #*: for the tag “*” itself, write tags contains "*".',
+      '"*" isn\'t a wildcard in #*: for the tag “*” itself, write tags contains "*".',
     );
     expect(formatFilter(parse('tags contains "work*"'), schema)).toBe('tags contains work*');
   });

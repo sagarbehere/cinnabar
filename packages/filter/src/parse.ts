@@ -211,7 +211,7 @@ function wildcardTag(tag: string): string {
   const t = normalizeTag(tag);
   const stem = /^([^*]+)\*+$/.exec(t)?.[1];
   const prefix = stem ? ` for tags that start with ${stem}, use sql: (Help → Filter syntax);` : '';
-  return `\`*\` isn't a wildcard in #${tag}:${prefix} for the tag “${t}” itself, write tags contains "${t}".`;
+  return `"*" isn't a wildcard in #${tag}:${prefix} for the tag “${t}” itself, write tags contains "${t}".`;
 }
 
 /** [FILT-21] A bare yes/no field means "is yes", like inbox and someday ([DATA-28], [DATA-30]). */

@@ -51,10 +51,21 @@ function bodies(source: string, name: string): string[] {
   });
 }
 
-/** The sources of core's modules outside the operations, where a refusal's sentence may be kept beside its state's owner. */
+/** The operations' sources, and core's modules beside them, where a refusal's sentence may be kept beside its state's owner. */
+const OPERATION_SOURCES = OPERATIONS.map(code);
 const CORE = globSync('packages/core/src/*.ts', { cwd: REPO })
   .filter((f) => !isTestCode(f))
   .map(code);
+
+/** Each `…Text` function a refusal of `source` calls for its sentence (one the UI shows too, [PROP-26]), with its bodies found. */
+function textCalls(source: string): { name: string; found: string[] }[] {
+  return [...source.matchAll(/new CoreError\(([\s\S]*?)\);/g)].flatMap(([, argument]) =>
+    [...(argument ?? '').matchAll(/\b(\w+Text)\(/g)].map(([, name]) => ({
+      name: name ?? '',
+      found: [...OPERATION_SOURCES, ...CORE].flatMap((s) => bodies(s, name ?? '')),
+    })),
+  );
+}
 
 /** Every refusal text of the operations, by its fixed part. */
 function refusalTexts(): string[] {
@@ -62,13 +73,9 @@ function refusalTexts(): string[] {
   for (const f of OPERATIONS) {
     const source = code(f);
     // a call the formatter broke over lines included: its arguments up to the `);` that ends the statement
-    for (const [, argument] of source.matchAll(/new CoreError\(([\s\S]*?)\);/g)) {
+    for (const [, argument] of source.matchAll(/new CoreError\(([\s\S]*?)\);/g))
       for (const t of literals(argument ?? '')) texts.add(t);
-      // a sentence a `…Text` function of core's makes (one the UI shows too, [PROP-26]): that function's literals
-      for (const [, made] of (argument ?? '').matchAll(/\b(\w+Text)\(/g))
-        for (const body of [source, ...CORE].flatMap((s) => bodies(s, made ?? '')))
-          for (const t of literals(body)) texts.add(t);
-    }
+    for (const { found } of textCalls(source)) for (const t of found.flatMap(literals)) texts.add(t);
     if (f === IMPORT_CHECKS) for (const t of literals(source)) if (!isLabel(trimmed(t))) texts.add(t);
     for (const body of bodies(source, '\\w+Problems?')) for (const t of literals(body)) texts.add(t);
   }
@@ -151,6 +158,15 @@ describe('every refusal of an operation is a spec rule (R-177)', () => {
         .filter(([text, id]) => !TESTS.some((t) => t.includes(text) && t.includes(`[${id}]`)))
         .map(([c, id]) => `${c}: ${id}`),
       'no test names the ID and expects the text',
+    ).toEqual([]);
+  });
+
+  it('follows every `…Text` function a refusal calls to its body, so none of its sentences is left out', () => {
+    const calls = OPERATIONS.flatMap((f) => textCalls(code(f)));
+    expect(calls.map((c) => c.name)).toContain('optionInUseText');
+    expect(
+      calls.filter((c) => c.found.length === 0).map((c) => c.name),
+      'a refusal’s sentence made by a function this test can’t find: keep it in packages/core/src/operations/ or packages/core/src/*.ts',
     ).toEqual([]);
   });
 
