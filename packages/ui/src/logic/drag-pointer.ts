@@ -34,8 +34,8 @@ export function createDragPointer(d: DragPointerDeps & LiftHost) {
   /** R-357: heard from the pointer that started the drag only; another's move, lift or cancel (WebKit's mouse while a finger drags) is no part of it (R-525). */
   const listeners = pressListeners(d.win, {
     pointermove: move,
-    pointerup: () => void end(true), // `end` reports its own failure (`failed`)
-    pointercancel: () => void end(false),
+    pointerup: () => end(true), // `end` reports its own failure (`failed`)
+    pointercancel: () => end(false),
   });
 
   function start(e: PointerEvent) {
