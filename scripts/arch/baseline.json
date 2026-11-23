@@ -3,9 +3,8 @@
     "packages/core/src/properties.ts": 1,
     "packages/filter/src/compile.ts": 7,
     "packages/filter/src/evaluate.ts": 27,
-    "packages/filter/src/invert.ts": 8,
+    "packages/filter/src/invert.ts": 2,
     "packages/filter/src/parse.ts": 17,
-    "packages/filter/src/validate.ts": 3,
     "packages/storage/src/evolu/sql-parts.ts": 4,
     "packages/ui/src/logic/drag.ts": 5,
     "packages/ui/src/logic/editor.ts": 4

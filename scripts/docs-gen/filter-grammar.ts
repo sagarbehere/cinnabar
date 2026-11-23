@@ -27,14 +27,16 @@ const demo: SchemaContext = {
 
 const EXAMPLES = [
   'do <= today & open',
-  'do in this_week & open & (#work | #vps | priority >= P2)',
+  'do in this week & open & (#work | #vps | priority >= P2)',
+  'due <= fri & completed in last month',
+  'do = today+2w | deadline within next 1m',
   'under:"Todo app" & !done',
   'deadline within next 7d',
   'estimate < 60m & energy = high',
   'no do & no parent            # Inbox',
   'open | done',
   'tags has_any [work, "deep work"] & !(#someday)',
-  'do_date >= today-3d & due in next_week',
+  'do_date >= today-3d & due in next_week', // the underscore form, read and written with a space (ADR 221)
 ];
 
 export function generateFilterGrammar(grammarPath: string): string {

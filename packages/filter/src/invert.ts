@@ -170,15 +170,8 @@ function leaf(c: NegatedCondition, row: TaskRow, ctx: InvertContext): Change[] {
       return field.type === 'date'
         ? [{ field: name, action: 'set', value: concrete(c as Condition, field, ctx) }]
         : fail(`A range on ${field.alias} has no natural value; add an explicit rule.`);
-    case 'within': {
-      const v = c.value;
-      if (field.type !== 'date' || !isRelValue(v) || !isRelRange(v.rel) || typeof v.rel !== 'string') {
-        return fail('This range has no natural date; add an explicit rule.'); // [INV-15]
-      }
-      const [start, end] = resolveRelRange(v.rel, ctx);
-      const value = ctx.today >= start && ctx.today <= end ? ctx.today : start; // [INV-09], [INV-10]
-      return [{ field: name, action: 'set', value }];
-    }
+    case 'within':
+      return [{ field: name, action: 'set', value: periodDate(c, field, ctx) }];
     default:
       return fail(`"${c.op}" on ${field.alias} has no single value to set; add an explicit rule.`); // [INV-20]
   }
@@ -212,6 +205,17 @@ function listChanges(c: NegatedCondition, row: TaskRow, field: FieldInfo): Chang
     default:
       return fail(`"${c.op}" on ${field.alias} can’t infer a change.`);
   }
+}
+
+/** [INV-09] [INV-10] [INV-15] [INV-28] A date in a named period: today when it is in it, else its first day; none when it is over. */
+function periodDate(c: NegatedCondition, field: FieldInfo, ctx: InvertContext): Literal {
+  const v = c.value;
+  if (field.type !== 'date' || !isRelValue(v) || !isRelRange(v.rel) || typeof v.rel !== 'string') {
+    return fail('This range has no natural date; add an explicit rule.'); // [INV-15]
+  }
+  const [start, end] = resolveRelRange(v.rel, ctx);
+  if (end < ctx.today) return fail('This period is over, so no date in it is ahead; add an explicit rule.'); // [INV-28] ADR 221
+  return ctx.today >= start && ctx.today <= end ? ctx.today : start;
 }
 
 function concrete(c: Condition, field: FieldInfo, ctx: InvertContext): Literal {

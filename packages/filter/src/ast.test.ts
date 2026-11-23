@@ -67,7 +67,27 @@ describe('relative dates', () => {
   it('[FILT-09] [DROP-02] a stored relative date is a named one or a whole number of days from today', () => {
     for (const name of NAMED_REL_DATES) expect(isRelDate(name), name).toBe(true);
     expect(isRelDate({ offsetDays: -2 })).toBe(true);
-    for (const bad of ['next_week', 'someday', { offsetDays: 1.5 }, { nextDays: 7 }, null, 3])
+    // [FILT-26] weeks, months, years, and a day's name
+    for (const good of [
+      { offset: -2, unit: 'w' },
+      { offset: 1, unit: 'y' },
+      { weekday: 7, which: 'last' },
+    ])
+      expect(isRelDate(good), JSON.stringify(good)).toBe(true);
+    for (const bad of [
+      'next_week',
+      'someday',
+      { offsetDays: 1.5 },
+      { nextDays: 7 },
+      null,
+      3,
+      { offset: 2, unit: 'd' },
+      { offset: 2, unit: 'w', extra: 1 },
+      { offset: 2 },
+      { weekday: 0, which: 'coming' },
+      { weekday: 8, which: 'coming' },
+      { weekday: 1, which: 'next' },
+    ])
       expect(isRelDate(bad), JSON.stringify(bad)).toBe(false);
   });
 

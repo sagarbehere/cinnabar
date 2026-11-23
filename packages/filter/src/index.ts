@@ -34,6 +34,7 @@ export {
   type IsoDate,
   resolveRelDate,
   resolveRelRange,
+  namedWeekday,
   shortWeekday,
   startOfNextWeek,
   startOfWeek,

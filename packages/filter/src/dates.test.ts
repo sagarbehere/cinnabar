@@ -5,6 +5,8 @@ import {
   formatDayDate,
   formatShortDate,
   monthNamed,
+  addMonths,
+  namedWeekday,
   resolveRelDate,
   resolveRelRange,
   shortWeekday,
@@ -54,6 +56,82 @@ describe('spans of days from today (ADR 222)', () => {
     expect([resolveRelRange({ nextDays: 0 }, ctx), resolveRelRange({ nextDays: 7 }, ctx)]).toEqual([
       [FIXTURE_TODAY, FIXTURE_TODAY],
       [FIXTURE_TODAY, '2026-10-04'],
+    ]);
+  });
+});
+
+describe('calendar words (ADR 221)', () => {
+  const ctx = (today: string, weekStart = 1) => ({ today, weekStart });
+  it('[FILT-26] a month on is the same day, or the month’s last day when it has none; a year is twelve months', () => {
+    expect([
+      addMonths('2026-01-31', 1),
+      addMonths('2028-01-31', 1),
+      addMonths('2026-03-31', -1),
+      addMonths('2026-12-15', 1),
+      addMonths('2026-01-15', -1),
+    ]).toEqual(['2026-02-28', '2028-02-29', '2026-02-28', '2027-01-15', '2025-12-15']);
+    expect(resolveRelDate({ offset: 1, unit: 'y' }, ctx('2028-02-29'))).toBe('2029-02-28');
+    expect(resolveRelDate({ offset: 2, unit: 'w' }, ctx(FIXTURE_TODAY))).toBe('2026-10-11');
+    expect(resolveRelDate({ offset: -1, unit: 'm' }, ctx(FIXTURE_TODAY))).toBe('2026-08-27');
+  });
+
+  it('[FILT-26] a day’s name is the coming one, that day in next week by the week start, or the last before today', () => {
+    const friday = '2026-10-02';
+    const saturday = '2026-10-03';
+    expect([
+      namedWeekday(friday, 5, 'coming', 1),
+      namedWeekday(friday, 5, 'next_week', 1),
+      namedWeekday(friday, 5, 'last', 1),
+    ]).toEqual(['2026-10-02', '2026-10-09', '2026-09-25']);
+    // the owner, 2026-11-23: on a Saturday the coming Friday is already in next week, so `fri` and `next fri` agree
+    expect([namedWeekday(saturday, 5, 'coming', 1), namedWeekday(saturday, 5, 'next_week', 1)]).toEqual([
+      '2026-10-09',
+      '2026-10-09',
+    ]);
+    // weeks from Sunday: on Sunday 4 Oct, next week is 11–17 Oct, so `next mon` is the 12th
+    expect(namedWeekday('2026-10-04', 1, 'next_week', 7)).toBe('2026-10-12');
+    // a Sunday (the fixture's today), weeks from Monday: Monday is tomorrow, last Monday six days ago
+    expect([namedWeekday(FIXTURE_TODAY, 1, 'coming', 1), namedWeekday(FIXTURE_TODAY, 1, 'last', 1)]).toEqual([
+      '2026-09-28',
+      '2026-09-21',
+    ]);
+    expect(resolveRelDate({ weekday: 7, which: 'coming' }, ctx(FIXTURE_TODAY))).toBe(FIXTURE_TODAY);
+  });
+
+  it('[FILT-26] [FILT-02] periods are whole weeks by the week start, whole months and whole years; edges likewise', () => {
+    const at = ctx(FIXTURE_TODAY); // Sunday 27 Sep 2026, weeks from Monday
+    expect([
+      resolveRelRange('last_week', at),
+      resolveRelRange('next_month', at),
+      resolveRelRange('last_month', at),
+      resolveRelRange('this_year', at),
+      resolveRelRange('next_year', at),
+      resolveRelRange('last_year', at),
+    ]).toEqual([
+      ['2026-09-14', '2026-09-20'],
+      ['2026-10-01', '2026-10-31'],
+      ['2026-08-01', '2026-08-31'],
+      ['2026-01-01', '2026-12-31'],
+      ['2027-01-01', '2027-12-31'],
+      ['2025-01-01', '2025-12-31'],
+    ]);
+    expect(resolveRelRange('last_week', ctx(FIXTURE_TODAY, 7))).toEqual(['2026-09-20', '2026-09-26']); // weeks from Sunday
+    expect([resolveRelDate('start_of_year', at), resolveRelDate('end_of_year', at)]).toEqual([
+      '2026-01-01',
+      '2026-12-31',
+    ]);
+  });
+
+  it('[FILT-26] [FILT-25] a span of weeks, months or years runs from today to the day today+N of that unit names', () => {
+    const at = ctx('2026-01-31');
+    expect([
+      resolveRelRange({ next: 1, unit: 'm' }, at),
+      resolveRelRange({ past: 2, unit: 'w' }, at),
+      resolveRelRange({ next: 0, unit: 'y' }, at),
+    ]).toEqual([
+      ['2026-01-31', '2026-02-28'],
+      ['2026-01-17', '2026-01-31'],
+      ['2026-01-31', '2026-01-31'],
     ]);
   });
 });

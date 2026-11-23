@@ -51,7 +51,8 @@ export const PROPERTIES: FilterProperty[] = [
   withIds({ key: 'link', type: 'url' }),
   withIds({ key: 'started', type: 'date' }),
   {
-    // Awkward labels exercise quoting: a keyword, a duration look-alike, spaces, an id: prefix, and a case-duplicate pair.
+    // Awkward labels exercise quoting: a keyword, a duration look-alike, spaces, an id: prefix, a case-duplicate pair, and a
+    // day's name ([FILT-26]).
     id: asPropId('p-stage'),
     key: asPropKey('stage'),
     type: 'select',
@@ -62,6 +63,7 @@ export const PROPERTIES: FilterProperty[] = [
       { id: 'o-s-id', label: 'id:x' },
       { id: 'o-s-a', label: 'Alpha' },
       { id: 'o-s-b', label: 'alpha' },
+      { id: 'o-s-mon', label: 'Mon' },
     ],
   },
 ];

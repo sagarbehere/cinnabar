@@ -32,7 +32,7 @@ describe('view editor builder', () => {
     const model = toBuilder(parse('do in this_week & open & (#work | #vps | priority >= P2) & !done'), ctx);
     expect(model.mode).toBe('all');
     expect(model.items).toEqual([
-      { kind: 'condition', field: 'do_date', op: 'within', value: 'this_week' },
+      { kind: 'condition', field: 'do_date', op: 'within', value: 'this week' }, // [FILT-26] written with a space
       { kind: 'condition', field: 'status', op: 'eq', value: 'open' },
       {
         kind: 'group',

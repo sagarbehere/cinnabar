@@ -12,11 +12,11 @@ _Last updated: 2026-11-22, the hundred-and-sixteenth session (its end)._
 | **7 — a native iOS and iPadOS build** | **In progress** (ADR 207, 208, 211); TestFlight build 1879 on the owner's iPhone; the owner's real account moves to it after Phase 6's exit. |
 | 8 — the agent | Decided, not started (ADR 196; its plan below). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D177); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D179); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 ## Next
 
-**Deployed:** web and TestFlight build 2071 at 6986710; the Mac app at b8fd550; the relay on Evolu 8.27.2. Next numbers: D178, B-189, R-523, OQ-35, ADR 224. Everything pushed is deployed but the Mac app.
+**Deployed:** web and TestFlight build 2080 at 5d8cbe8; the Mac app at b8fd550; the relay on Evolu 8.27.2. Next numbers: D179, B-189, R-523, OQ-35, ADR 224. Everything pushed is deployed but the Mac app.
 **Full runs:** 5ac4975's passed (10.3 min): the last code.
 1. **Background wakes (ADR 208's second amendment), in build 2071:** on the owner's iPhone since 2026-11-22, the log cleared then; the owner sends it in a few days. Then decide: sync started at once on a wake, or push wakes (ADR 213) before the launch. The website's sidebar docs (686fba6): **remind the owner to review them before the site goes live.**
 1x. **ADR 223, proposed (the owner to accept):** "Working…" for seconds after unlocking the iPhone: refresh less on a clock jump within a day; log slow jobs on iOS.

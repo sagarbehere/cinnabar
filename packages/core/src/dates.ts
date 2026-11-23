@@ -1,6 +1,15 @@
 // [CMD-14] [CMD-21] Natural-language dates ("tmrw", "next fri", "oct 5"), for the date pickers and
 // quick entry ([CMD-39]).
-import { addDays, dateParts, isIsoDate, isoDate, startOfNextWeek, startOfWeek } from '@cinnabar/filter';
+import {
+  addDays,
+  dateParts,
+  isIsoDate,
+  isoDate,
+  namedWeekday,
+  startOfNextWeek,
+  startOfWeek,
+  weekdayNamed,
+} from '@cinnabar/filter';
 import { casual } from 'chrono-node';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -164,11 +173,18 @@ function timeOf(r: Parsed): Pick<ReadDate, 'time' | 'timeWritten'> {
 /** [CMD-21] Q-H: a time is written with am/pm or a colon (`5pm`, `5:30 pm`, `17:00`), or as noon; never a bare hour (`at 4`), nor "midnight", whose day is ambiguous (D106). */
 const TIME_WRITTEN = /\d(:\d{2}|\s*[ap]\.?m\b)|\bnoon\b/;
 
-/** [CMD-21] "next week" and "last week" (a time may follow) start on the week start, as the filter's `next_week` does (ADR 072). */
+/**
+ * [CMD-21] "next week" and "last week" (a time may follow) start on the week start, as the filter's `next week` does (ADR
+ * 072); [FILT-26] "next fri" and "last fri" are the filter's own reading of them (`namedWeekday`: that day in next week by
+ * the week start; the last one before today), so the same words name the same day in both places (ADR 221 decision 3).
+ */
 function weekDate(read: string, today: string, weekStart: number): string | undefined {
-  const which = /^(next|last) week\b/.exec(read)?.[1];
-  if (!which) return undefined;
-  return which === 'next' ? startOfNextWeek(today, weekStart) : addDays(startOfWeek(today, weekStart), -7);
+  const [, which, word] = /^(next|last) (\w+)\b/.exec(read) ?? [];
+  if (!which || !word) return undefined;
+  if (word === 'week')
+    return which === 'next' ? startOfNextWeek(today, weekStart) : addDays(startOfWeek(today, weekStart), -7);
+  const day = weekdayNamed(word);
+  return day === undefined ? undefined : namedWeekday(today, day, which === 'next' ? 'next_week' : 'last', weekStart);
 }
 
 const PAST = /\b(last|ago|previous|past)\b/;

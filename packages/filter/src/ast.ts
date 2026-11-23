@@ -50,18 +50,50 @@ export const NAMED_REL_DATES = [
   'end_of_week',
   'start_of_month',
   'end_of_month',
+  'start_of_year',
+  'end_of_year',
 ] as const;
 export type NamedRelDate = (typeof NAMED_REL_DATES)[number];
-export type RelDate = NamedRelDate | { offsetDays: number };
-/** A relative date a stored value may hold: a named one, or a whole number of days from today. */
+/** [FILT-26] The units beside days: weeks, months, years (ADR 221 decision 4). Days keep their own forms (D178). */
+export type LongUnit = 'w' | 'm' | 'y';
+export type DateUnit = 'd' | LongUnit;
+export const LONG_UNITS: readonly LongUnit[] = ['w', 'm', 'y'];
+/**
+ * [FILT-26] Which day a day's name is: the coming one, on or after today (`fri`); the one in next week, by the week start
+ * (`next fri`, as `next week`; the owner, 2026-11-23); or the last one before today (`last fri`).
+ */
+export type WeekdayWhich = 'coming' | 'next_week' | 'last';
+export const WEEKDAY_WHICH: readonly WeekdayWhich[] = ['coming', 'next_week', 'last'];
+/** [FILT-26] A day's name: `weekday` 1 = Monday … 7 = Sunday, as the week start counts ([DATA-27]; D178). */
+export type WeekdayDate = { weekday: number; which: WeekdayWhich };
+export type RelDate = NamedRelDate | { offsetDays: number } | { offset: number; unit: LongUnit } | WeekdayDate;
+/** A relative date a stored value may hold: a named one, whole days, weeks, months or years from today, or a day's name. */
 export const isRelDate = (rel: unknown): rel is RelDate =>
   (NAMED_REL_DATES as readonly unknown[]).includes(rel) ||
-  (oneKey(rel, ['offsetDays']) && Number.isInteger((rel as { offsetDays: unknown }).offsetDays));
+  (oneKey(rel, ['offsetDays']) && Number.isInteger((rel as { offsetDays: unknown }).offsetDays)) ||
+  (keysAre(rel, ['offset', 'unit']) && Number.isInteger(rel.offset) && isLongUnit(rel.unit)) ||
+  (keysAre(rel, ['weekday', 'which']) &&
+    Number.isInteger(rel.weekday) &&
+    (rel.weekday as number) >= 1 &&
+    (rel.weekday as number) <= 7 &&
+    (WEEKDAY_WHICH as readonly unknown[]).includes(rel.which));
 
-export const NAMED_REL_RANGES = ['this_week', 'next_week', 'this_month'] as const;
+export const NAMED_REL_RANGES = [
+  'this_week',
+  'next_week',
+  'last_week',
+  'this_month',
+  'next_month',
+  'last_month',
+  'this_year',
+  'next_year',
+  'last_year',
+] as const;
 type NamedRelRange = (typeof NAMED_REL_RANGES)[number];
-/** [FILT-22] `next 3h` and `past 3h` are spans of hours from now; `next 7d` and `past 7d` spans of days from today. */
-export type RelRange = NamedRelRange | { nextDays: number } | { pastDays: number } | HourRange;
+/** [FILT-26] A span of weeks, months or years from today: `next 2w` is today through `today+2w` (ADR 222's counting). */
+export type UnitRange = { next: number; unit: LongUnit } | { past: number; unit: LongUnit };
+/** [FILT-22] `next 3h` and `past 3h` are spans of hours from now; `next 7d` and `past 7d` spans of days from today ([FILT-25]). */
+export type RelRange = NamedRelRange | { nextDays: number } | { pastDays: number } | UnitRange | HourRange;
 export type HourRange = { nextHours: number } | { pastHours: number };
 /** A span of days, resolved against today (`resolveRelRange`). */
 export type DayRange = Exclude<RelRange, HourRange>;
@@ -109,6 +141,18 @@ const oneKey = (v: unknown, keys: readonly string[]): boolean => {
   const own = Object.keys(v);
   return own.length === 1 && keys.includes(own[0] as string);
 };
+
+/** A stored object whose keys are exactly `keys`, every one there (R-403: no reader may take another key for its kind). */
+const keysAre = (v: unknown, keys: readonly string[]): v is Record<string, unknown> => {
+  if (!isRecord(v)) return false;
+  const own = Object.keys(v);
+  return own.length === keys.length && keys.every((k) => own.includes(k));
+};
+const isLongUnit = (u: unknown): u is LongUnit => (LONG_UNITS as readonly unknown[]).includes(u);
+/** [FILT-26] A stored span of weeks, months or years: `{ next, unit }` or `{ past, unit }`, a whole number. */
+const isUnitRange = (rel: unknown): rel is UnitRange =>
+  (keysAre(rel, ['next', 'unit']) && Number.isInteger(rel.next) && isLongUnit(rel.unit)) ||
+  (keysAre(rel, ['past', 'unit']) && Number.isInteger(rel.past) && isLongUnit(rel.unit));
 
 /** A JSON object (not an array): what a stored shape's reader asks first. */
 export const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -176,7 +220,9 @@ export const isRelValue = (v: Value | undefined): v is { rel: RelDate | RelRange
   isRecord(v) && 'rel' in v;
 
 export const isRelRange = (rel: RelDate | RelRange | RelNow): rel is RelRange =>
-  typeof rel === 'string' ? (NAMED_REL_RANGES as readonly string[]).includes(rel) : oneKey(rel, RANGE_KEYS);
+  typeof rel === 'string'
+    ? (NAMED_REL_RANGES as readonly string[]).includes(rel)
+    : oneKey(rel, RANGE_KEYS) || isUnitRange(rel);
 
 /** R-403: the keys a stored span may have, one of them alone: two would be read by each reader as another. */
 const RANGE_KEYS = ['nextDays', 'pastDays', 'nextHours', 'pastHours'];

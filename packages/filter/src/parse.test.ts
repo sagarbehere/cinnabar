@@ -90,7 +90,7 @@ describe('text syntax', () => {
   it('[FILT-04] formats the examples canonically', () => {
     const canon = (t: string) => formatFilter(parse(t), schema);
     expect(canon('do in this_week & open & (#work | #vps | priority ≥ P2)')).toBe(
-      'do in this_week & open & (#work | #vps | priority >= P2)',
+      'do in this week & open & (#work | #vps | priority >= P2)', // [FILT-26] written with spaces
     );
     expect(canon('no do & no parent            # Inbox')).toBe('no do & no parent');
     expect(canon('estimate < 60m & energy = high')).toBe('estimate < 1h & energy = high');
@@ -278,5 +278,74 @@ describe('readBoxItems', () => {
       undefined,
     ]);
     expect(values('nope', 'a')).toBeNull();
+  });
+});
+
+describe('calendar words (ADR 221)', () => {
+  const rel = (text: string) => (parse(`do = ${text}`) as { value: unknown }).value;
+  const span = (text: string) => (parse(`do in ${text}`) as { value: unknown }).value;
+  it('[FILT-26] periods, edges, day names and units read as their stored forms, and are written back with spaces', () => {
+    expect([
+      span('last week'),
+      span('next month'),
+      span('this year'),
+      span('this_week'),
+      span('next 2w'),
+      span('past 1y'),
+    ]).toEqual([
+      { rel: 'last_week' },
+      { rel: 'next_month' },
+      { rel: 'this_year' },
+      { rel: 'this_week' },
+      { rel: { next: 2, unit: 'w' } },
+      { rel: { past: 1, unit: 'y' } },
+    ]);
+    expect([
+      rel('start of year'),
+      rel('end_of_month'),
+      rel('fri'),
+      rel('Friday'),
+      rel('next fri'),
+      rel('last MON'),
+    ]).toEqual([
+      { rel: 'start_of_year' },
+      { rel: 'end_of_month' },
+      { rel: { weekday: 5, which: 'coming' } },
+      { rel: { weekday: 5, which: 'coming' } },
+      { rel: { weekday: 5, which: 'next_week' } },
+      { rel: { weekday: 1, which: 'last' } },
+    ]);
+    expect([rel('today+2w'), rel('today-1m'), rel('today+3d')]).toEqual([
+      { rel: { offset: 2, unit: 'w' } },
+      { rel: { offset: -1, unit: 'm' } },
+      { rel: { offsetDays: 3 } },
+    ]);
+    for (const [typed, written] of [
+      ['do in this_week & due <= end_of_month', 'do in this week & due <= end of month'],
+      ['due <= Friday & do >= last mon', 'due <= fri & do >= last mon'],
+      ['completed within past 1m', 'completed within past 1m'],
+      ['do = today+1y', 'do = today+1y'],
+    ] as const)
+      expect(formatFilter(parse(typed), schema), typed).toBe(written);
+  });
+
+  it('[FILT-26] a day’s name alone for a field that isn’t a date is the word typed; written back quoted', () => {
+    expect(parse('stage = Mon')).toEqual({ field: 'stage', op: 'eq', value: 'o-s-mon' });
+    expect(parse('stage in [mon, done]')).toEqual({ field: 'stage', op: 'in', value: ['o-s-mon', 'o-s-done'] });
+    expect(formatFilter(parse('stage = Mon'), schema)).toBe('stage = "Mon"');
+  });
+
+  it('[FILT-26] a date or a span reaches at most ten years from today', () => {
+    for (const text of [
+      'do = today+11y',
+      'do = today+121m',
+      'do in next 531w',
+      'do = today+3661d',
+      'do in past 3661d',
+    ]) {
+      const r = parseFilter(text, schema);
+      expect(r.ok ? null : r.error.message, text).toBe('A date can be moved by at most ten years.');
+    }
+    expect(parseFilter('do = today+10y', schema).ok).toBe(true);
   });
 });

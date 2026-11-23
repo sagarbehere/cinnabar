@@ -13,6 +13,7 @@ import {
   LIST_OPS,
   SQL_PARAM_NAMES,
   type Condition,
+  type DateUnit,
   type Filter,
   type Literal,
   type RelNow,
@@ -74,11 +75,7 @@ function valueProblem(field: FieldInfo, op: Condition['op'], value: Value | unde
   if (op === 'is_empty' || op === 'not_empty') return value === undefined ? null : `"${op}" takes no value.`;
   if (value === undefined) return `"${op}" on ${field.alias} needs a value.`;
 
-  if (op === 'within') {
-    return isRelValue(value) && isRelRange(value.rel) && rangeOk(value.rel)
-      ? null
-      : `"within" needs a range such as this_week, next 7d or next 3h.`;
-  }
+  if (op === 'within') return withinProblem(value);
   if (LIST_OPS.includes(op)) {
     if (!Array.isArray(value)) return `"${op}" needs a list.`;
     for (const v of value) {
@@ -99,12 +96,41 @@ function valueProblem(field: FieldInfo, op: Condition['op'], value: Value | unde
 const MAX_NOW_MINUTES = 10 * 366 * 24 * 60;
 const hoursOk = (n: number) => Number.isInteger(n) && n >= 1 && n * 60 <= MAX_NOW_MINUTES;
 
-const rangeOk = (rel: Exclude<Value, Literal | Literal[]>['rel']) =>
-  typeof rel === 'string' ||
-  ('nextDays' in rel && Number.isInteger(rel.nextDays) && rel.nextDays >= 0) ||
-  ('pastDays' in rel && Number.isInteger(rel.pastDays) && rel.pastDays >= 0) ||
-  ('nextHours' in rel && hoursOk(rel.nextHours)) ||
-  ('pastHours' in rel && hoursOk(rel.pastHours));
+/** [FILT-26] How far from today a date or a span may reach, either way, in each unit: ten years, as `now` ([FILT-22]). */
+const MAX_UNITS: Record<DateUnit, number> = { d: 10 * 366, w: 10 * 53, m: 10 * 12, y: 10 };
+const unitsOk = (n: number, unit: DateUnit) => Number.isInteger(n) && Math.abs(n) <= MAX_UNITS[unit];
+/** [FILT-26] What a date moved too far says. */
+const TOO_FAR = 'A date can be moved by at most ten years.';
+
+type Rel = Exclude<Value, Literal | Literal[]>['rel'];
+
+/** [FILT-25] [FILT-26] A span counted from today: its count and unit (`next 7d`, `past 2w`); null for any other value. */
+function spanCount(rel: Rel): [unknown, DateUnit] | null {
+  if (typeof rel !== 'object') return null;
+  if ('nextDays' in rel) return [rel.nextDays, 'd'];
+  if ('pastDays' in rel) return [rel.pastDays, 'd'];
+  if ('next' in rel) return [rel.next, rel.unit];
+  return 'past' in rel ? [rel.past, rel.unit] : null;
+}
+
+const countOk = ([n, unit]: [unknown, DateUnit]) => typeof n === 'number' && n >= 0 && unitsOk(n, unit);
+
+const rangeOk = (rel: Rel) => {
+  if (typeof rel === 'string') return true;
+  const count = spanCount(rel);
+  if (count) return countOk(count);
+  return ('nextHours' in rel && hoursOk(rel.nextHours)) || ('pastHours' in rel && hoursOk(rel.pastHours));
+};
+
+const WITHIN_NEEDS = `"within" needs a range such as this week, next 7d or next 3h.`;
+
+/** `within`'s value: a span, whole and near enough; a count past ten years says so ([FILT-26]). */
+function withinProblem(value: Value): string | null {
+  if (!isRelValue(value) || !isRelRange(value.rel)) return WITHIN_NEEDS;
+  if (rangeOk(value.rel)) return null;
+  const count = spanCount(value.rel);
+  return count && Number.isInteger(count[0]) && (count[0] as number) > 0 ? TOO_FAR : WITHIN_NEEDS;
+}
 
 /** A relative value: a date or timestamp's, a single date or now ([FILT-22]), a range going with "within". */
 function relProblem(
@@ -115,9 +141,9 @@ function relProblem(
   if (field.type !== 'date' && field.type !== 'timestamp') return `${field.alias} doesn't take relative dates.`;
   if (isRelRange(rel)) return `Use "within" for ranges.`;
   if (isRelNow(rel)) return nowProblem(field, op, rel);
-  return isRelDate(rel)
-    ? null
-    : `${field.alias} needs a date (YYYY-MM-DD) or a relative date such as today or today+3d.`;
+  if (!isRelDate(rel)) return `${field.alias} needs a date (YYYY-MM-DD) or a relative date such as today or today+3d.`;
+  if (typeof rel === 'object' && 'offsetDays' in rel && !unitsOk(rel.offsetDays, 'd')) return TOO_FAR;
+  return typeof rel === 'object' && 'offset' in rel && !unitsOk(rel.offset, rel.unit) ? TOO_FAR : null;
 }
 
 /** [FILT-22] `now` is compared by =, !=, <, <=, >, >=, at most ten years away. */

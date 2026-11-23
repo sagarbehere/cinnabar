@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, DEFAULT_WEEK_START as MONDAY, resolveRelRange, startOfNextWeek } from '@cinnabar/filter';
+import {
+  addDays,
+  DEFAULT_WEEK_START as MONDAY,
+  namedWeekday,
+  resolveRelRange,
+  startOfNextWeek,
+} from '@cinnabar/filter';
 import {
   isTimeAlone,
   parseDateInput,
@@ -128,6 +134,25 @@ describe('date input', () => {
     expect(parseDateInput('10/5', today, MONDAY)).toBe('2026-10-05');
   });
 
+  it('[CMD-21] [FILT-26] "next fri" and "last fri" name the day the filter names, every day of a week and every week start (ADR 221)', () => {
+    const names = ['mon', 'tuesday', 'wed', 'thu', 'friday', 'sat', 'sun'];
+    for (const weekStart of [1, 6, 7])
+      for (let i = 0; i < 7; i += 1) {
+        const today = addDays('2026-09-28', i);
+        names.forEach((name, d) => {
+          const at = `${name} on ${today}, weeks from ${weekStart}`;
+          expect(parseDateInput(`next ${name}`, today, weekStart), at).toBe(
+            namedWeekday(today, d + 1, 'next_week', weekStart),
+          );
+          expect(parseDateInput(`last ${name}`, today, weekStart), at).toBe(
+            namedWeekday(today, d + 1, 'last', weekStart),
+          );
+          expect(parseDateInput(name, today, weekStart), at).toBe(namedWeekday(today, d + 1, 'coming', weekStart));
+        });
+      }
+    expect(parseDateInput('next fri', '2026-10-03', 1)).toBe('2026-10-09'); // a Saturday: the Friday of next week
+  });
+
   it('[CMD-21] "next week" and "last week" start on the week start, as the filter’s next_week does (ADR 072)', () => {
     // Every combination of today (Mon 28 Sep … Sun 4 Oct) and week start (1 = Monday … 7 = Sunday).
     for (let d = 0; d < 7; d++) {
@@ -151,12 +176,11 @@ describe('date input', () => {
     }
   });
 
-  it('[CMD-21] other phrases keep their reading whatever the week start', () => {
+  it('[CMD-21] other phrases keep their reading whatever the week start (a day’s name follows it: the test above)', () => {
     const today = '2026-10-03'; // a Saturday
     for (let weekStart = 1; weekStart <= 7; weekStart++) {
       expect(parseDateInput('tomorrow', today, weekStart)).toBe('2026-10-04');
       expect(parseDateInput('day after tomorrow', today, weekStart)).toBe('2026-10-05');
-      expect(parseDateInput('next fri', today, weekStart)).toBe('2026-10-09');
       expect(parseDateInput('next month', today, weekStart)).toBe('2026-11-03');
       expect(parseDateInput('in 2 weeks', today, weekStart)).toBe('2026-10-17');
       expect(parseDateInput('next weekend', today, weekStart)).toBe('2026-10-10');

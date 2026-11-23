@@ -13,14 +13,16 @@ canonical form ([FILT-05], [FILT-06]).
 | Input | Canonical form |
 |---|---|
 | `do <= today & open` | `do <= today & open` |
-| `do in this_week & open & (#work \| #vps \| priority >= P2)` | `do in this_week & open & (#work \| #vps \| priority >= P2)` |
+| `do in this week & open & (#work \| #vps \| priority >= P2)` | `do in this week & open & (#work \| #vps \| priority >= P2)` |
+| `due <= fri & completed in last month` | `due <= fri & completed in last month` |
+| `do = today+2w \| deadline within next 1m` | `do = today+2w \| deadline within next 1m` |
 | `under:"Todo app" & !done` | `under:"Todo app" & !done` |
 | `deadline within next 7d` | `deadline within next 7d` |
 | `estimate < 60m & energy = high` | `estimate < 1h & energy = high` |
 | `no do & no parent            # Inbox` | `no do & no parent` |
 | `open \| done` | `open \| done` |
 | `tags has_any [work, "deep work"] & !(#someday)` | `tags has_any [work, "deep work"] & !#someday` |
-| `do_date >= today-3d & due in next_week` | `do >= today-3d & due in next_week` |
+| `do_date >= today-3d & due in next_week` | `do >= today-3d & due in next week` |
 
 ## Field aliases
 
@@ -35,7 +37,8 @@ Canonical names are also accepted.
 //
 // Examples:
 //   do <= today & open
-//   do in this_week & open & (#work | #vps | priority >= P2)
+//   do in this week & open & (#work | #vps | priority >= P2)
+//   due <= fri & completed in last month
 //   under:"Todo app" & !done
 //   deadline within next 7d
 //   due < now & open
@@ -127,7 +130,7 @@ Value
   / d:Duration { return { kind: 'duration', text: d }; }
   / n:Number { return { kind: 'number', v: n }; }
   / r:RelNow { return { kind: 'rel', rel: r }; }
-  / r:RelDate { return { kind: 'rel', rel: r }; }
+  / r:RelDate { return { kind: 'rel', rel: r, text: text() }; }
   / t:$(("true"i / "yes"i) !WordChar) { return { kind: 'bool', v: true, text: t }; } // [PROP-21] [FILT-21]
   / t:$(("false"i / "no"i) !WordChar) { return { kind: 'bool', v: false, text: t }; }
   / w:$WordChar+ { return { kind: 'word', v: w }; }
@@ -142,14 +145,33 @@ RelNow
   = "now" sign:[+-] n:Int u:[hm] !WordChar { const m = u === 'h' ? n * 60 : n; return { nowMinutes: sign === '-' ? 0 - m : m }; }
   / "now" !WordChar { return 'now'; }
 
+// [FILT-26] ADR 221: days as before (offsetDays, D178); weeks, months and years as { offset, unit }.
 RelDate
   = "today" sign:[+-] n:Int "d" !WordChar { return { offsetDays: sign === '-' ? -n : n }; }
-  / name:((@"today" !WordChar) / (@"tomorrow" !WordChar) / (@"yesterday" !WordChar) / (@"start_of_week" !WordChar) / (@"end_of_week" !WordChar) / (@"start_of_month" !WordChar) / (@"end_of_month" !WordChar)) { return name; }
+  / "today" sign:[+-] n:Int unit:[wmy] !WordChar { return { offset: sign === '-' ? -n : n, unit }; }
+  / name:((@"today" !WordChar) / (@"tomorrow" !WordChar) / (@"yesterday" !WordChar)) { return name; }
+  / edge:("start" / "end") Of period:Period { return `${edge}_of_${period}`; }
+  / which:(("next" !WordChar) { return 'next_week'; } / ("last" !WordChar) { return 'last'; }) __ day:DayName { return { weekday: day, which }; }
+  / day:DayName { return { weekday: day, which: 'coming' }; }
+
+// "start of week", and the underscore forms written before (ADR 221 P2: still read, written with spaces).
+Of
+  = __ "of" __
+  / "_of_"
+
+Period
+  = p:$("week" / "month" / "year") !WordChar { return p; }
+
+// [FILT-26] A day's name, short or whole, in any case: 1 = Monday … 7 = Sunday.
+DayName
+  = n:(("monday"i / "mon"i) { return 1; } / ("tuesday"i / "tue"i) { return 2; } / ("wednesday"i / "wed"i) { return 3; } / ("thursday"i / "thu"i) { return 4; } / ("friday"i / "fri"i) { return 5; } / ("saturday"i / "sat"i) { return 6; } / ("sunday"i / "sun"i) { return 7; }) !WordChar { return n; }
 
 Range
-  = name:((@"this_week" !WordChar) / (@"next_week" !WordChar) / (@"this_month" !WordChar)) { return { kind: 'range', rel: name }; }
+  = which:$("this" / "next" / "last") (__ / "_") period:Period { return { kind: 'range', rel: `${which}_${period}` }; }
   / ("next" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { nextDays: n } }; }
   / ("past" !WordChar) __ n:Int "d" !WordChar { return { kind: 'range', rel: { pastDays: n } }; }
+  / ("next" !WordChar) __ n:Int unit:[wmy] !WordChar { return { kind: 'range', rel: { next: n, unit } }; } // [FILT-26]
+  / ("past" !WordChar) __ n:Int unit:[wmy] !WordChar { return { kind: 'range', rel: { past: n, unit } }; }
   / ("next" !WordChar) __ n:Int "h" !WordChar { return { kind: 'range', rel: { nextHours: n } }; } // [FILT-22]
   / ("past" !WordChar) __ n:Int "h" !WordChar { return { kind: 'range', rel: { pastHours: n } }; }
 

@@ -1,6 +1,6 @@
 # 221. Calendar periods in the filter language
 
-- Status: **accepted (by owner, 2026-11-22, in conversation: "I accept your proposals for adr 221", the three open points as proposed; decision 4's spans as ADR 222 counts them, "Yes")**
+- Status: **accepted (by owner, 2026-11-22, in conversation: "I accept your proposals for adr 221", the three open points as proposed; decision 4's spans as ADR 222 counts them, "Yes"); decision 3 amended by the owner, 2026-11-23, in conversation: `next fri` is the Friday of next week, by the week start ("Day of next week")**
 - Date: 2026-11-22
 
 ## Context
@@ -24,7 +24,7 @@ What exists ([FILT-22], `packages/filter/src/ast.ts`, `grammar.peggy`, `dates.ts
 **The words.**
 1. **Periods:** `this`, `next` and `last` with `week`, `month` and `year`: `due in last week`, `completed within this year`. `last week` is the whole week before this one, not the past 7 days (`past 7d` says that).
 2. **Edges:** `start of` and `end of` with `week`, `month` and `year` (`start of year` is new).
-3. **A day's name:** `mon` … `sun`, and the full names, is the next such day on or after today: on a Friday, `fri` is today. `next fri` is the one after that; `last fri` the most recent one before today. (The do-date picker's `next fri`, from chrono-node, is checked against this in a test, so the same words name the same day in both places.)
+3. **A day's name:** `mon` … `sun`, and the full names, is the next such day on or after today: on a Friday, `fri` is today. `next fri` is ~~the one after that~~ that day in next week, by the week start, as `next week` begins there (amended by the owner, 2026-11-23: the test promised below found that chrono's picker read it so, and the two disagreed when the coming Friday is already in next week: on a Saturday, `fri` and `next fri` are now the same day); `last fri` the most recent one before today. (The do-date picker reads `next fri` and `last fri` through the filter's own function, and a test holds the two together for every day of the week and every week start.)
 4. **Units:** `w`, `m` and `y` beside `d`: `today+2w` is 14 days on; `today+1m` the same date next month, or that month's last day when it has no such date (31 Jan + 1m is 28 or 29 Feb); `next 2w` is today through `today+2w`, `next 1m` today through `today+1m` (ADR 222's counting); `past` mirrors them. `h` stays for `now` and hour spans only.
 5. **A span against a comparison** (P3): `< span` is before its first day, `<= span` on or before its last, `> span` after its last, `>= span` on or after its first, `= span` within it, `!= span` outside it. So `due <= this week` is "due by the end of this week". This holds for every span, the existing ones too.
 6. **Ranges:** `A..B`, both ends any date the language writes (`2026-10-01..2026-10-31`, `today..fri`, `start of month..today`), both ends included, with `within` or `in`, and as P3 says against a comparison. An end before the start is refused ("A range ends on or after it starts.").
@@ -57,3 +57,7 @@ People ask for quarters, weekends, or a week counted from today rather than from
 1. A day's name on that day is today (decision 3).
 2. `last week` is the calendar week before this one (decision 1); `past 7d` is the days before today.
 3. Comparisons against a span are in (decision 5).
+
+## As built
+
+Unit 1 (the words): periods, edges, day names and units, read and written with spaces ([FILT-26], [FILT-02], [FILT-19]'s `:start_of_year`/`:end_of_year`), in `packages/filter` (`grammar.peggy`, `ast.ts`'s forms and readers, `dates.ts`'s `addMonths`, `addUnits`, `namedWeekday`, `format.ts`, `validate.ts`); a period that is over inverts to nothing ([INV-28]); Help's rows. Two stored-form details by the owner's delegation (D178): days keep their forms (`{ offsetDays }`, `{ nextDays }`, `{ pastDays }`), so an older device still reads every view it read; the new units are `{ offset, unit }` and `{ next | past, unit }` with `unit` `w`, `m` or `y`; a day's name is `{ weekday: 1–7, which: 'coming' | 'next_week' | 'last' }`, 1 = Monday, as the week start counts; the picker's `next fri` and `last fri` go through the same `namedWeekday`, so with a week start other than Monday the picker's `next mon` changed too ([CMD-21]). A date or a span reaches at most ten years from today, as `now` does. A day's name alone, for a field that isn't a date, is the word typed (an option named Mon).

@@ -65,7 +65,7 @@ export function filterSql(filter: Filter, ctx: CompileContext): string {
 export interface RuleRow {
   field: string;
   action: DropAction;
-  /** As typed: "today", "end_of_week", "2026-10-01", "P2", "work". */
+  /** As typed: "today", "end of week", "2026-10-01", "P2", "work". */
   value: string;
 }
 

@@ -164,6 +164,16 @@ describe('invert', () => {
     expect(inv(text('#work | #vps'))).toEqual(uninvertible(/"any" group/));
   });
 
+  it('[INV-28] a period that is over is uninvertible: no date in it is ahead (ADR 221); one ahead takes its first day', () => {
+    expect(inv({ field: 'do_date', op: 'within', value: { rel: 'last_month' } })).toEqual(
+      uninvertible(/period is over/),
+    );
+    expect(inv({ field: 'do_date', op: 'within', value: { rel: 'next_year' } })).toEqual({
+      ok: true,
+      changes: [{ field: 'do_date', action: 'set', value: '2027-01-01' }],
+    });
+  });
+
   it('[INV-15] a range without a natural point is uninvertible', () => {
     expect(inv({ field: 'deadline', op: 'within', value: { rel: { nextDays: 7 } } })).toEqual(
       uninvertible(/no natural date/),

@@ -11,7 +11,7 @@ import ThemePair from './ThemePair.vue';
     <Variant title="long (truncated)"
       ><ThemePair
         ><FilterPill
-          summary="do in this_week · open · (#work | #vps | priority ≥ P2) · deadline within next 7d" /></ThemePair
+          summary="do in this week · open · (#work | #vps | priority ≥ P2) · deadline within next 7d" /></ThemePair
     ></Variant>
   </Story>
 </template>

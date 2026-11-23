@@ -26,7 +26,7 @@ const needsValue = (op: Op) => op !== 'is_empty' && op !== 'not_empty';
 const valuePlaceholder = (c: BuilderCondition) =>
   (
     ({
-      date: 'today, this_week, next 7d…',
+      date: 'today, fri, this week, next 7d…',
       tags: 'work, vps',
       select: 'P2',
       duration: '1h',

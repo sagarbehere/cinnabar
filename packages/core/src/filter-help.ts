@@ -45,8 +45,9 @@ export const FILTER_HELP: readonly HelpSection[] = [
       { codes: ['do <= today'], meaning: 'To do today or earlier' },
       { codes: ['due < today'], meaning: 'Past its due date' },
       {
-        codes: ['this_week', 'next_week', 'this_month'],
-        meaning: 'Periods, with `in`: `do in this_week`',
+        codes: ['this week', 'next month', 'last year'],
+        meaning:
+          'Periods, with `in`: `do in this week`; `this`, `next` or `last` with `week`, `month` or `year`. `last week` is the week before this one',
         check: 'do in {}',
       },
       {
@@ -57,9 +58,25 @@ export const FILTER_HELP: readonly HelpSection[] = [
       },
       { codes: ['no do', 'has due'], meaning: 'Empty, or set' },
       {
-        codes: ['today', 'tomorrow', 'yesterday', 'start_of_week', 'end_of_month'],
+        codes: ['today', 'tomorrow', 'yesterday', 'start of week', 'end of month', 'start of year'],
         meaning: 'Relative dates',
         check: 'do = {}',
+      },
+      {
+        codes: ['fri', 'next fri', 'last fri'],
+        meaning:
+          'A day’s name, short or whole: the coming one (on a Friday, `fri` is today), that day in next week, the last one before today',
+        check: 'due <= {}',
+      }, // [FILT-26]
+      {
+        codes: ['today+3d', 'today+2w', 'today+1m', 'today+1y'],
+        meaning: 'Days, weeks, months or years from today; `today+1m` on 31 January is the last day of February',
+        check: 'do = {}',
+      },
+      {
+        codes: ['next 2w', 'past 1m'],
+        meaning: 'Spans in weeks, months or years, counted as days are: `next 2w` is today through `today+2w`',
+        check: 'deadline within {}',
       },
       {
         codes: ['due < now'],
@@ -104,7 +121,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
       {
         codes: ['sql:"do_date <= date(:today, \'+3 days\')"'],
         meaning:
-          '`:today`, `:tomorrow`, `:yesterday`, `:start_of_week`, `:end_of_week`, `:start_of_month`, `:end_of_month`: worked out each time the view is shown',
+          '`:today`, `:tomorrow`, `:yesterday`, `:start_of_week`, `:end_of_week`, `:start_of_month`, `:end_of_month`, `:start_of_year`, `:end_of_year`: worked out each time the view is shown',
       },
       {
         codes: ['sql:"due_at < :now"'],

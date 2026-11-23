@@ -60,7 +60,7 @@ const ruleLabel = (field: string) =>
         :schema="ctx"
         :tags="tags"
         label="Rule value"
-        placeholder="today, end_of_week…"
+        placeholder="today, end of week…"
         @update:model-value="(text) => e.setRuleValue(r, text)"
       />
       <span class="tag yours">yours</span>

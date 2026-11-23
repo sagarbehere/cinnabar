@@ -1,5 +1,5 @@
 // Relative dates are resolved against a caller-supplied local "today" ([DATA-03], [FILT-02], [FILT-09]).
-import type { DayRange, RelDate } from './ast';
+import type { DateUnit, DayRange, RelDate, WeekdayWhich } from './ast';
 
 export type IsoDate = string; // YYYY-MM-DD, a floating local date
 
@@ -152,9 +152,54 @@ const endOfMonth = (d: IsoDate): IsoDate => {
   return fromUtc(x);
 };
 
+/**
+ * [FILT-26] `d` moved by `n` months: the same day of the month, or the month's last day when it has none (31 Jan + 1 month
+ * is 28 or 29 Feb, ADR 221 decision 4).
+ */
+export function addMonths(d: IsoDate, n: number): IsoDate {
+  const { y, m, day } = dateParts(d);
+  const months = y * 12 + (m - 1) + n;
+  const ty = Math.floor(months / 12);
+  const tm = months - ty * 12 + 1;
+  return isoDate(ty, tm, Math.min(day, monthLength(ty, tm)));
+}
+
+/** [FILT-26] `d` moved by `n` of a unit: days, weeks (7 days), months or years (12 months). */
+function addUnits(d: IsoDate, n: number, unit: DateUnit): IsoDate {
+  switch (unit) {
+    case 'd':
+      return addDays(d, n);
+    case 'w':
+      return addDays(d, 7 * n);
+    case 'm':
+      return addMonths(d, n);
+    case 'y':
+      return addMonths(d, 12 * n);
+  }
+}
+
+/**
+ * [FILT-26] [CMD-21] ADR 221 decision 3 as amended (the owner, 2026-11-23): a day's name (1 = Monday … 7 = Sunday) is the
+ * coming such day, on or after today (`coming`: on a Friday, `fri` is today); that day in next week, by the week start
+ * (`next_week`, written `next fri`, as `next week` starts there: ADR 072); or the most recent one before today (`last`).
+ * The one reading of these words, the filter's and the date picker's.
+ */
+export function namedWeekday(today: IsoDate, day: number, which: WeekdayWhich, weekStart: number): IsoDate {
+  if (which === 'coming') return addDays(today, (day - weekday(today) + 7) % 7);
+  if (which === 'next_week') return addDays(startOfNextWeek(today, weekStart), (day - weekStart + 7) % 7);
+  return addDays(today, -((weekday(today) - day + 7) % 7 || 7));
+}
+
+const startOfYear = (d: IsoDate): IsoDate => `${d.slice(0, 4)}-01-01`;
+const endOfYear = (d: IsoDate): IsoDate => `${d.slice(0, 4)}-12-31`;
+
 export function resolveRelDate(rel: RelDate, ctx: Pick<TimeContext, 'today' | 'weekStart'>): IsoDate {
   const { today, weekStart } = ctx;
-  if (typeof rel === 'object') return addDays(today, rel.offsetDays);
+  if (typeof rel === 'object') {
+    if ('offsetDays' in rel) return addDays(today, rel.offsetDays);
+    if ('offset' in rel) return addUnits(today, rel.offset, rel.unit);
+    return namedWeekday(today, rel.weekday, rel.which, weekStart);
+  }
   switch (rel) {
     case 'today':
       return today;
@@ -170,6 +215,10 @@ export function resolveRelDate(rel: RelDate, ctx: Pick<TimeContext, 'today' | 'w
       return startOfMonth(today);
     case 'end_of_month':
       return endOfMonth(today);
+    case 'start_of_year':
+      return startOfYear(today);
+    case 'end_of_year':
+      return endOfYear(today);
   }
 }
 
@@ -177,16 +226,41 @@ export function resolveRelDate(rel: RelDate, ctx: Pick<TimeContext, 'today' | 'w
 export function resolveRelRange(rel: DayRange, ctx: Pick<TimeContext, 'today' | 'weekStart'>): [IsoDate, IsoDate] {
   const { today, weekStart } = ctx;
   if (typeof rel === 'object') {
-    return 'nextDays' in rel ? [today, addDays(today, rel.nextDays)] : [addDays(today, -rel.pastDays), today];
+    if ('nextDays' in rel) return [today, addDays(today, rel.nextDays)];
+    if ('pastDays' in rel) return [addDays(today, -rel.pastDays), today];
+    if ('next' in rel) return [today, addUnits(today, rel.next, rel.unit)]; // [FILT-26] ADR 222's counting
+    return [addUnits(today, -rel.past, rel.unit), today];
   }
+  const week = (n: number): [IsoDate, IsoDate] => {
+    const start = addDays(startOfWeek(today, weekStart), 7 * n);
+    return [start, addDays(start, 6)];
+  };
+  const month = (n: number): [IsoDate, IsoDate] => {
+    const start = addMonths(startOfMonth(today), n);
+    return [start, endOfMonth(start)];
+  };
+  const year = (n: number): [IsoDate, IsoDate] => {
+    const start = addMonths(startOfYear(today), 12 * n);
+    return [start, endOfYear(start)];
+  };
   switch (rel) {
     case 'this_week':
-      return [startOfWeek(today, weekStart), endOfWeek(today, weekStart)];
-    case 'next_week': {
-      const start = startOfNextWeek(today, weekStart);
-      return [start, addDays(start, 6)];
-    }
+      return week(0);
+    case 'next_week':
+      return week(1);
+    case 'last_week':
+      return week(-1);
     case 'this_month':
-      return [startOfMonth(today), endOfMonth(today)];
+      return month(0);
+    case 'next_month':
+      return month(1);
+    case 'last_month':
+      return month(-1);
+    case 'this_year':
+      return year(0);
+    case 'next_year':
+      return year(1);
+    case 'last_year':
+      return year(-1);
   }
 }

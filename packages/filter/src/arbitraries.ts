@@ -4,6 +4,8 @@ import {
   LIST_OPS,
   NAMED_REL_DATES,
   NAMED_REL_RANGES,
+  LONG_UNITS,
+  WEEKDAY_WHICH,
   normalize,
   type Condition,
   type Filter,
@@ -27,11 +29,15 @@ const date = fc
 const relDate = fc.oneof(
   fc.constantFrom(...NAMED_REL_DATES),
   fc.integer({ min: -400, max: 400 }).map((offsetDays) => ({ offsetDays })),
+  fc.record({ offset: fc.integer({ min: -10, max: 10 }), unit: fc.constantFrom(...LONG_UNITS) }), // [FILT-26]
+  fc.record({ weekday: fc.integer({ min: 1, max: 7 }), which: fc.constantFrom(...WEEKDAY_WHICH) }),
 );
 const relRange = fc.oneof(
   fc.constantFrom(...NAMED_REL_RANGES),
   fc.integer({ min: 0, max: 400 }).map((nextDays) => ({ nextDays })),
   fc.integer({ min: 0, max: 400 }).map((pastDays) => ({ pastDays })),
+  fc.record({ next: fc.integer({ min: 0, max: 10 }), unit: fc.constantFrom(...LONG_UNITS) }), // [FILT-26]
+  fc.record({ past: fc.integer({ min: 0, max: 10 }), unit: fc.constantFrom(...LONG_UNITS) }),
   fc.integer({ min: 1, max: 72 }).map((nextHours) => ({ nextHours })), // [FILT-22]
   fc.integer({ min: 1, max: 72 }).map((pastHours) => ({ pastHours })),
 );

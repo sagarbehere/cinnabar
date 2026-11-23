@@ -18,7 +18,9 @@ import {
   type RelNow,
   type RelRange,
   type Value,
+  type WeekdayDate,
 } from './ast';
+import { SHORT_WEEKDAY_NAMES, weekdayNamed } from './dates';
 import { formatDuration } from './durations';
 import { formatNumber, formatYesNo, isTagWord } from './literals';
 import { findField, isTextType, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
@@ -101,7 +103,7 @@ function written(c: Condition, name: string, val: () => string, symbols: boolean
   if (op === 'within') {
     const rel = isRelValue(c.value) ? (c.value.rel as RelRange) : null;
     if (!rel) throw new Error('"within" needs a range');
-    return typeof rel === 'string' ? `${name} in ${rel}` : `${name} within ${range(rel)}`;
+    return typeof rel === 'string' ? `${name} in ${namedWords(rel)}` : `${name} within ${range(rel)}`;
   }
   return `${name} ${OP_WORDS[op][symbols ? 1 : 0]} ${val()}`;
 }
@@ -163,17 +165,39 @@ export const formatBoxList = (items: readonly string[]): string => items.map(box
 const boxItem = (text: string) =>
   text === '' || text.includes(',') || text.startsWith('"') || text.trim() !== text ? quote(text) : text;
 
+/** [FILT-26] ADR 221 P2: a named date or span written with spaces (`start of week`, `this week`), however it was stored. */
+const namedWords = (name: string): string => name.replace(/_/g, ' ');
+
+/** "today+3d", "today-2w": a signed whole number of a unit from today. */
+const offsetText = (n: number, unit: string) => `today${n < 0 ? '-' : '+'}${Math.abs(n)}${unit}`;
+
+/** [FILT-26] A day's name as written: `fri`, `next fri`, `last fri`. */
+const dayText = (rel: WeekdayDate) => {
+  const day = (SHORT_WEEKDAY_NAMES[rel.weekday - 1] as string).toLowerCase();
+  return rel.which === 'coming' ? day : rel.which === 'next_week' ? `next ${day}` : `last ${day}`;
+};
+
 const relDate = (rel: RelDate) =>
-  typeof rel === 'string' ? rel : `today${rel.offsetDays < 0 ? '-' : '+'}${Math.abs(rel.offsetDays)}d`;
+  typeof rel === 'string'
+    ? namedWords(rel)
+    : 'offsetDays' in rel
+      ? offsetText(rel.offsetDays, 'd')
+      : 'offset' in rel
+        ? offsetText(rel.offset, rel.unit)
+        : dayText(rel);
 
 const range = (rel: Exclude<RelRange, string>) =>
   'nextDays' in rel
     ? `next ${rel.nextDays}d`
     : 'pastDays' in rel
       ? `past ${rel.pastDays}d`
-      : 'nextHours' in rel
-        ? `next ${rel.nextHours}h`
-        : `past ${rel.pastHours}h`;
+      : 'next' in rel
+        ? `next ${rel.next}${rel.unit}`
+        : 'past' in rel
+          ? `past ${rel.past}${rel.unit}`
+          : 'nextHours' in rel
+            ? `next ${rel.nextHours}h`
+            : `past ${rel.pastHours}h`;
 
 /** [FILT-22] `now`, `now+3h`, `now-90m`: hours when they are whole. */
 const relNow = (rel: RelNow) => {
@@ -187,7 +211,8 @@ const LOOKS_SPECIAL = /^(-?\d|today[+-]|now[+-]|id:)/;
 
 /** A bare word when it would parse back as the same word, otherwise a quoted string. */
 function word(s: string): string {
-  return WORD_RE.test(s) && !LOOKS_SPECIAL.test(s) && !(KEYWORDS as readonly string[]).includes(s) ? s : quote(s);
+  const special = LOOKS_SPECIAL.test(s) || weekdayNamed(s) !== undefined; // [FILT-26] a day's name reads as a date
+  return WORD_RE.test(s) && !special && !(KEYWORDS as readonly string[]).includes(s) ? s : quote(s);
 }
 
 const quote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;

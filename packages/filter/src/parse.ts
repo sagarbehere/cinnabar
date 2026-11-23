@@ -1,6 +1,6 @@
 // Text → AST ([FILT-04], [FILT-07]). The generated parser yields a raw tree; names and values are
 // resolved here against the user's properties and tasks, then the result is normalized and validated.
-import { LIST_OPS, normalize, type Condition, type Filter, type Literal, type Op, type Value } from './ast';
+import { isRecord, LIST_OPS, normalize, type Condition, type Filter, type Literal, type Op, type Value } from './ast';
 import {
   parse as peggyParse,
   SyntaxError as PeggySyntaxError,
@@ -197,9 +197,24 @@ function resolveFlag(name: string, ctx: SchemaContext, loc: PeggyLocation): Filt
   return { field: field.name, op: 'eq', value: true };
 }
 
-/** [PROP-21] yes/no words are values only for a yes/no field; for any other field they are the words typed. */
-const asTyped = (raw: RawValue, field: FieldInfo): RawValue =>
-  raw.kind === 'bool' && field.type !== 'boolean' ? { kind: 'word', v: raw.text } : raw;
+/**
+ * [PROP-21] yes/no words are values only for a yes/no field; for any other field they are the words typed. [FILT-26] So is
+ * a day's name alone (`mon`, an option's label) for a field that isn't a date.
+ */
+const asTyped = (raw: RawValue, field: FieldInfo): RawValue => {
+  if (raw.kind === 'bool' && field.type !== 'boolean') return { kind: 'word', v: raw.text };
+  const dated = field.type === 'date' || field.type === 'timestamp';
+  if (
+    raw.kind === 'rel' &&
+    !dated &&
+    raw.text !== undefined &&
+    isRecord(raw.rel) &&
+    'weekday' in raw.rel &&
+    raw.rel.which === 'coming'
+  )
+    return { kind: 'word', v: raw.text };
+  return raw;
+};
 
 function fieldOrThrow(name: string, ctx: SchemaContext, loc: PeggyLocation): FieldInfo {
   const field = findField(ctx, name);

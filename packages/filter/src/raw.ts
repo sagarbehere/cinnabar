@@ -11,7 +11,7 @@ export type RawValue =
   | { kind: 'date'; v: string }
   | { kind: 'time'; v: string }
   | { kind: 'bool'; v: boolean; text: string } // `text` as typed: a word for any field that isn't yes/no
-  | { kind: 'rel'; rel: RelDate | RelNow }
+  | { kind: 'rel'; rel: RelDate | RelNow; text?: string } // `text` as typed: a day's name is a word for a field that isn't a date
   | { kind: 'range'; rel: RelRange }
   | { kind: 'list'; items: RawValue[] };
 
