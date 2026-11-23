@@ -91,14 +91,20 @@ class Parser extends ExpressionParser {
     return scope;
   }
 
+  /** [FILT-28] Reads a WHERE or HAVING: the conditions where a subquery's unqualified column is refused. */
+  private testing(read: () => void): void {
+    this.inWhere.push(this.scopes.length - 1);
+    try {
+      read();
+    } finally {
+      this.inWhere.pop();
+    }
+  }
+
   /** WHERE, GROUP BY, HAVING, ORDER BY, LIMIT; GROUP BY only after a FROM. True when ORDER BY has an aggregate and no GROUP BY. */
   private clauses(hasFrom: boolean): boolean {
     const before = this.ownAggregates;
-    if (this.take('where')) {
-      this.inWhere.push(this.scopes.length - 1); // [FILT-28]
-      this.expr();
-      this.inWhere.pop();
-    }
+    if (this.take('where')) this.testing(() => this.expr());
     const grouped = hasFrom && this.take('group');
     if (grouped) {
       this.expect('by');
@@ -106,7 +112,7 @@ class Parser extends ExpressionParser {
     }
     if (this.take('having')) {
       if (!grouped) throw new Refused('HAVING needs a GROUP BY before it.');
-      this.withAggregates(() => this.expr());
+      this.testing(() => this.withAggregates(() => this.expr())); // review F6 of 50b30a5
     }
     if (this.take('order')) {
       this.expect('by');

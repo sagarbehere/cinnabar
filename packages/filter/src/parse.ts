@@ -198,10 +198,15 @@ function resolve(node: RawNode, ctx: SchemaContext): Filter {
   }
 }
 
-/** [FILT-28] `#work*`: `*` is no wildcard; what to write for either meaning. */
+/**
+ * [FILT-28] `#work*`: `*` is no wildcard; what to write for the tag itself, and, when it ends a word (`work*`), for the
+ * tags that start with that word (review F4 of 50b30a5: never advice about a stem that isn't one).
+ */
 function wildcardTag(tag: string): string {
-  const stem = normalizeTag(tag).replace(/\*+$/, '');
-  return `\`*\` isn't a wildcard in #${tag}: for tags that start with ${stem}, use sql: (Help → Filter syntax); for the tag “${normalizeTag(tag)}” itself, write tags contains "${normalizeTag(tag)}".`;
+  const t = normalizeTag(tag);
+  const stem = /^([^*]+)\*+$/.exec(t)?.[1];
+  const prefix = stem ? ` for tags that start with ${stem}, use sql: (Help → Filter syntax);` : '';
+  return `\`*\` isn't a wildcard in #${tag}:${prefix} for the tag “${t}” itself, write tags contains "${t}".`;
 }
 
 /** [FILT-21] A bare yes/no field means "is yes", like inbox and someday ([DATA-28], [DATA-30]). */

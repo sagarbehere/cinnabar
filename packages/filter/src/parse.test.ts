@@ -396,6 +396,13 @@ describe('silent traps refused (the filter review, 2026-11-22)', () => {
       '`*` isn\'t a wildcard in #work*: for tags that start with work, use sql: (Help → Filter syntax); for the tag “work*” itself, write tags contains "work*".',
     );
     expect(parse('tags contains "work*"')).toEqual({ field: 'tags', op: 'contains', value: 'work*' });
+    // review F4 of 50b30a5: no advice about a stem that isn't one
+    expect(problem('#work*x')?.message).toBe(
+      '`*` isn\'t a wildcard in #work*x: for the tag “work*x” itself, write tags contains "work*x".',
+    );
+    expect(problem('#*')?.message).toBe(
+      '`*` isn\'t a wildcard in #*: for the tag “*” itself, write tags contains "*".',
+    );
     expect(formatFilter(parse('tags contains "work*"'), schema)).toBe('tags contains work*');
   });
 
@@ -403,12 +410,13 @@ describe('silent traps refused (the filter review, 2026-11-22)', () => {
     expect(problem("title = 'Call'")?.message).toBe('Text goes in double quotes: "Call".');
     expect(problem("title contains 'call mum'")?.message).toBe('Text goes in double quotes: "call mum".');
     expect(problem("stage in ['x, done]")?.message).toBe('Text goes in double quotes: "x".');
+    expect(problem("under:'Home'")?.message).toBe('Text goes in double quotes: "Home".'); // review F8 of 50b30a5
     expect(formatFilter({ field: 'title', op: 'eq', value: "'x" }, schema)).toBe('title = "\'x"');
   });
 
   it('[FILT-28] a # and a space where a condition must follow is refused at its place; a comment elsewhere reads', () => {
     expect(problem('open & # calls')).toEqual({
-      message: 'A tag is written without a space: #calls. A # and a space start a comment.',
+      message: 'A tag is written without a space after #: #calls. A # and a space start a comment.',
       offset: 7,
       line: 1,
       column: 8,
@@ -418,5 +426,9 @@ describe('silent traps refused (the filter review, 2026-11-22)', () => {
     expect(problem('title = "a & # b"')).toBeNull(); // inside quotes
     expect(problem('no do & no parent   # undated, top level')).toBeNull();
     expect(problem('open\n& #calls  # a comment\n& no do')).toBeNull();
+    expect(problem('open & # work')?.message).toMatch(/: #work\./); // the word typed, review F1 of 50b30a5
+    // review F2 of 50b30a5: a comment on a line of its own after an operator or a bracket still reads
+    expect(problem('open &\n# work things\n#work')).toBeNull();
+    expect(problem('(\n  # work\n  #work | #vps\n)')).toBeNull();
   });
 });

@@ -55,12 +55,13 @@ Primary
   = "(" Follows e:Or? _ ")" { return e ?? { type: 'and', items: [] }; }
   / Condition
 
+// A comment on a line of its own between conditions still reads (review F2 of 50b30a5): only the operator's own line is held.
 Follows
-  = [ \t\r\n]*
+  = [ \t]* ([\r\n] _)?
 
 Condition
   = "#" tag:TagName { return { type: 'tag', tag, loc: location() }; }
-  / "#" [ \t] { error('A tag is written without a space: #calls. A # and a space start a comment.'); }
+  / "#" [ \t]+ w:$TagChar* { error(`A tag is written without a space after #${w ? `: #${w}` : ''}. A # and a space start a comment.`); }
   / "under_or_self:" ref:TaskRef { return { type: 'under', ref, includeSelf: true, loc: location() }; }
   / "under:" ref:TaskRef { return { type: 'under', ref, includeSelf: false, loc: location() }; }
   / "sql:" sql:String { return { type: 'sql', sql, loc: location() }; }
@@ -164,6 +165,7 @@ StatusWord
 TaskRef
   = "id:" s:String { return { id: s }; }
   / s:String { return { title: s }; }
+  / "'" s:$[^'\n]* "'" { error(`Text goes in double quotes: "${s}".`); } // [FILT-28] review F8 of 50b30a5
 
 FieldName "field name"
   = name:$([a-z_] [a-z0-9_]*) !WordChar { return name; }

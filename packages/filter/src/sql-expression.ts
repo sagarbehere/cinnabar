@@ -44,7 +44,7 @@ export interface Scope {
 function unqualifiedInSubquery(name: string, scope: Scope): string {
   const alias = [...scope.qualifiers][0];
   return alias === undefined || alias === 'tasks_v'
-    ? `In a subquery over tasks_v, give its tasks_v a name, as in FROM tasks_v c, then name “${name}” by its table: c.${name} for the subquery's task, tasks_v.${name} for the task being tested.`
+    ? `In a subquery over tasks_v, give its tasks_v a name, as in FROM tasks_v c, then name “${name}” by its table: c.${name} for the subquery's task, tasks_v.${name} for the task being tested.` // [FILT-28]'s words
     : `In a subquery over tasks_v, name “${name}” by its table: ${alias}.${name} for the subquery's task, tasks_v.${name} for the task being tested.`;
 }
 
@@ -287,11 +287,15 @@ export abstract class ExpressionParser {
       throw new Refused(`Unknown column "${name}"; fragments can use the columns of tasks_v.`);
     throw new Refused(`There is no column “${qualifier === null ? name : `${qualifier}.${name}`}” here.`);
   }
-  /** [FILT-28] A column without its table in the WHERE of a subquery over tasks_v: refused, as it is never the task tested. */
+  /**
+   * [FILT-28] In the WHERE or HAVING of a subquery over tasks_v, a column is the task tested only through `tasks_v.` when the
+   * subquery's own tasks_v has a name of its own: one without its table, or any column of a subquery whose tasks_v has none
+   * (`tasks_v.id` is then its own, review F3 of 50b30a5), is refused, as it would silently be the subquery's task.
+   */
   private refuseShadowed(qualifier: string | null, name: string, depth: number): void {
     const scope = this.scopes[depth] as Scope;
-    if (qualifier === null && scope.tasks && this.inWhere.includes(depth))
-      throw new Refused(unqualifiedInSubquery(name, scope));
+    if (!scope.tasks || !this.inWhere.includes(depth)) return;
+    if (qualifier === null || scope.qualifiers.has('tasks_v')) throw new Refused(unqualifiedInSubquery(name, scope));
   }
   private columnName(): string {
     const l = this.peek();

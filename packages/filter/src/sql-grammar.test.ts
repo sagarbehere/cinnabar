@@ -192,8 +192,16 @@ describe('a subquery over tasks_v (the filter review, 2026-11-22)', () => {
     expect(check('EXISTS (SELECT 1 FROM tasks_v c WHERE c.parent_id = id)')).toBe(
       "In a subquery over tasks_v, name “id” by its table: c.id for the subquery's task, tasks_v.id for the task being tested.",
     );
-    expect(check('EXISTS (SELECT 1 FROM tasks_v WHERE parent_id = 1)')).toMatch(
-      /give its tasks_v a name, as in FROM tasks_v c/,
+    expect(check('EXISTS (SELECT 1 FROM tasks_v WHERE parent_id = 1)')).toBe(
+      "In a subquery over tasks_v, give its tasks_v a name, as in FROM tasks_v c, then name “parent_id” by its table: c.parent_id for the subquery's task, tasks_v.parent_id for the task being tested.",
+    );
+    // review F3 of 50b30a5: without a name of its own, tasks_v.id is the subquery's own
+    expect(check('EXISTS (SELECT 1 FROM tasks_v WHERE tasks_v.parent_id = tasks_v.id)')).toMatch(
+      /give its tasks_v a name/,
+    );
+    // review F6 of 50b30a5: HAVING too
+    expect(check('EXISTS (SELECT parent_id FROM tasks_v c GROUP BY c.parent_id HAVING count(*) > depth)')).toMatch(
+      /name “depth”/,
     );
     expect(check("EXISTS (SELECT 1 FROM tasks_v c WHERE c.parent_id = tasks_v.id AND c.status = 'open')")).toBeNull();
     expect(check('id IN (SELECT parent_id FROM tasks_v AS p WHERE p.depth > 0)')).toBeNull(); // its columns: the subquery's own
