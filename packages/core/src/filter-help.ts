@@ -41,20 +41,21 @@ export const FILTER_HELP: readonly HelpSection[] = [
   },
   {
     heading: 'Dates',
-    intro: 'Fields: `do`, `due`, `deadline`, `completed`, `created`. Compare with `=`, `<`, `<=`, `>`, `>=`.',
+    intro:
+      'Fields: `do`, `due`, `deadline`, `completed`, `created`, `updated`. Compare with `=`, `<`, `<=`, `>`, `>=`.',
     rows: [
       { codes: ['do <= today'], meaning: 'To do today or earlier' },
       { codes: ['due < today'], meaning: 'Past its due date' },
       {
         codes: ['this week', 'next month', 'last year'],
         meaning:
-          'Periods, with `in`: `do in this week`; `this`, `next` or `last` with `week`, `month` or `year`. `last week` is the week before this one',
+          'Periods, with `in` (or `within`, the same): `do in this week`; `this`, `next` or `last` with `week`, `month` or `year`. `last week` is the week before this one',
         check: 'do in {}',
       },
       {
         codes: ['next 7d', 'past 7d'],
         meaning:
-          'Spans, with `within`: `deadline within next 7d` is today through the day `today+7d` names; `past 7d` the day `today-7d` names through today',
+          'Spans, with `within` (or `in`, the same): `deadline within next 7d` is today through the day `today+7d` names; `past 7d` the day `today-7d` names through today',
         check: 'deadline within {}',
       },
       { codes: ['no do', 'has due'], meaning: 'Empty, or set' },
@@ -93,6 +94,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
         meaning: 'Past its due time, to the minute; a date without a time has passed once its day has ended',
       }, // [FILT-22] [FILT-23]
       { codes: ['now+2h', 'now-30m'], meaning: 'Now moved by hours or minutes: `do <= now+2h`', check: 'do <= {}' },
+      { codes: ['do_time < 09:00'], meaning: 'A do time, as `HH:MM`: tasks to do before nine' },
       {
         codes: ['next 3h', 'past 3h'],
         meaning: 'Hours from now, with `within`: `due within next 3h`. A list that names now follows the minute',
@@ -113,6 +115,11 @@ export const FILTER_HELP: readonly HelpSection[] = [
     rows: [
       { codes: ['under:"Todo app"'], meaning: 'Anywhere below that task' },
       { codes: ['no parent'], meaning: 'Top-level tasks only' },
+      { codes: ['depth <= 1'], meaning: 'Top-level tasks and their subtasks (`depth` 0 is the top level)' },
+      {
+        codes: ['open_child_count >= 3', 'child_count = 0'],
+        meaning: 'Tasks with at least three open subtasks; with none at all',
+      },
     ],
   },
   {
@@ -153,7 +160,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
 /** Pitfalls, with `code` in backticks. */
 export const FILTER_HELP_NOTES: readonly string[] = [
   '`open`, `done`, `inbox`, `someday` and `repeats` are filters on their own, so in the quick filter they don’t search titles: use `title contains "open"`.',
-  'Put a title with spaces in quotes: `under:"Home office"`.',
+  'Put a task’s title in quotes, one word too: `under:"Home"`, `under:"Home office"`.',
   'Properties are used by their key, which Settings → Properties shows as “Key in filters”: `priority`, `estimate`, or `waiting_on` for a property named Waiting on.',
   '`<=` and `≤` mean the same; so do `>=` and `≥`.',
   'In the view editor, “Show SQL” under the Text tab shows any filter as SQL, a good start for your own `sql:"…"`.',

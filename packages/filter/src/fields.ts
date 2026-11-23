@@ -118,8 +118,6 @@ export interface FieldInfo {
   inherit?: { byDefault: boolean };
   /** [PROP-13] ADR 190, ADR 201: a row can show it as a chip, drawn as `look` (an icon, or the date); `byDefault`: one of the default chips until set otherwise. */
   chip?: { byDefault: boolean; look: 'icon' | 'date' };
-  /** [UI-21] Left out of the view editor's Builder (a filter's text can still name it). Absent: offered. */
-  inBuilder?: false;
   /** [PROP-04] Shown among Settings → Properties' built-in rows, in the catalogue's order. Absent: not shown. */
   inSettings?: true;
   /** [UI-21] [VIEW-11] Offered as a view's sort field, in this place among the built-ins (custom properties follow). */
@@ -206,7 +204,6 @@ const CATALOGUE = [
     word: 'time',
     type: 'time',
     settable: true,
-    inBuilder: false,
     inRules: false,
     patched: true,
   },
@@ -295,7 +292,6 @@ const CATALOGUE = [
     word: 'parent',
     type: 'parent',
     settable: true,
-    inBuilder: false,
     inRules: false,
   },
   {
@@ -328,7 +324,6 @@ const CATALOGUE = [
     word: 'created by',
     type: 'text',
     settable: false,
-    inBuilder: false,
   },
   {
     name: 'updated_by',
@@ -338,7 +333,6 @@ const CATALOGUE = [
     word: 'updated by',
     type: 'text',
     settable: false,
-    inBuilder: false,
   },
   {
     name: 'depth',
@@ -348,7 +342,6 @@ const CATALOGUE = [
     word: 'depth',
     type: 'number',
     settable: false,
-    inBuilder: false,
   },
   {
     name: 'child_count',
@@ -367,7 +360,6 @@ const CATALOGUE = [
     word: 'open subtasks',
     type: 'number',
     settable: false,
-    inBuilder: false,
   },
 ] as const satisfies readonly FieldInfo[];
 type Builtin = (typeof CATALOGUE)[number];
@@ -420,8 +412,6 @@ export const CHIP_FIELDS: readonly ChipBuiltin[] = CATALOGUE.flatMap((f) => ('ch
 /** [DATA-05] The task's own text columns a patch writes (`updateTasksTx`), each checked by `taskFieldProblem`. */
 export type PatchedField = Extract<Builtin, { patched: true }>['name'];
 export const PATCHED_FIELDS: readonly PatchedField[] = named((f) => 'patched' in f);
-/** [UI-21] The built-ins the view editor's Builder offers. */
-export const BUILDER_FIELDS: readonly FieldInfo[] = CATALOGUE.filter((f) => !('inBuilder' in f));
 /** [UI-21] [VIEW-11] The built-ins a view can be sorted by, in the order they are offered. */
 export const SORT_FIELDS: readonly FieldInfo[] = CATALOGUE.flatMap((f) => ('sortRank' in f ? [f] : [])).sort(
   (a, b) => a.sortRank - b.sortRank,

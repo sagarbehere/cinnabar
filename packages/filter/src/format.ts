@@ -27,7 +27,7 @@ import { isIsoDate, SHORT_WEEKDAY_NAMES } from './dates';
 import { parse as peggyParse, SyntaxError as PeggySyntaxError } from './generated/parser';
 import { formatDuration } from './durations';
 import { formatNumber, formatYesNo, isTagWord } from './literals';
-import { findField, isTextType, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
+import { findField, isTextType, KEYWORDS, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 
 /** `symbols`: the pill's look ([VIEW-04], ADR 119): ` · ` for `&`, `≤ ≥ ≠`, token by token, so a quoted string is never touched. */
 export interface FormatOptions {
@@ -134,6 +134,7 @@ function literal(v: Literal, field: FieldInfo): string {
     return label === null ? `id:${quote(v)}` : word(label);
   }
   if (field.type === 'date' || field.type === 'timestamp' || field.type === 'time') return v;
+  if (field.type === 'status' && (STATUS_VALUES as readonly string[]).includes(v)) return v; // `status != done`, as typed (item 1y (g))
   return word(v);
 }
 

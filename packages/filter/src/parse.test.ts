@@ -286,6 +286,11 @@ describe('readBoxItems', () => {
 describe('calendar words (ADR 221)', () => {
   const rel = (text: string) => (parse(`do = ${text}`) as { value: unknown }).value;
   const span = (text: string) => (parse(`do in ${text}`) as { value: unknown }).value;
+  it('[FILT-05] a status is written as typed: status != done, status in [open, done] (the filter review’s item 1y (g))', () => {
+    for (const text of ['status != done', 'status in [open, done]', 'status = open'])
+      expect(formatFilter(parse(text), schema), text).toBe(text === 'status = open' ? 'open' : text);
+  });
+
   it('[FILT-29] the language’s own words and field names read in any case, and are written back lowercase', () => {
     for (const [typed, lower] of [
       ['OPEN & Do <= TODAY', 'open & do <= today'],

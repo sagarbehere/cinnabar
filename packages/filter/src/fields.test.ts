@@ -3,7 +3,6 @@ import { NAMED_REL_DATES, NAMED_REL_RANGES } from './ast';
 import {
   asPropId,
   asPropKey,
-  BUILDER_FIELDS,
   BUILTIN_FIELDS,
   DATE_FIELD_OF_WORD,
   DATE_FIELDS,
@@ -95,22 +94,6 @@ describe('the built-in field catalogue', () => {
 
   it('[UI-21] [VIEW-11] [DROP-06] [CMD-37] [CMD-29] [DATA-05] every other list of built-ins comes from the catalogue too (R-119)', () => {
     const names = (fields: readonly { name: string }[]) => fields.map((f) => f.name);
-    expect(names(BUILDER_FIELDS)).toEqual([
-      'title',
-      'notes',
-      'status',
-      'completed_at',
-      'do_date',
-      'due_date',
-      'deadline',
-      'tags',
-      'inbox',
-      'someday',
-      'repeats',
-      'created_at',
-      'updated_at',
-      'child_count',
-    ]);
     expect(names(SORT_FIELDS)).toEqual([
       'do_date',
       'due_date',

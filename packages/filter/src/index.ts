@@ -60,7 +60,6 @@ export { namesNow } from './now';
 export { formatDuration, parseDuration } from './durations';
 export { evaluateFilter, type TaskRow } from './evaluate';
 export {
-  BUILDER_FIELDS,
   BUILTIN_FIELDS,
   builtinField,
   builtinName,

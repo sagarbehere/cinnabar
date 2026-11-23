@@ -42,6 +42,10 @@ describe('the view editor’s field lists (ADR 068)', () => {
       expect(label(list, 'waiting_on')).toBe('Waiting on');
     }
     expect(label(filterFields(named), 'inbox')).toBe('Inbox');
+    // the filter review's item 1y (f): every built-in a filter's text can name, those it left out among them
+    expect(
+      ['do_time', 'parent_id', 'depth', 'open_child_count', 'created_by'].map((f) => label(filterFields(named), f)),
+    ).toEqual(['Do time', 'Parent', 'Depth', 'Open subtasks', 'Created by']);
     expect(label(ruleFields(named), 'someday')).toBe('Someday');
     expect(fieldLabel(named, 'child_count')).toBe('Subtasks');
     expect(fieldLabel(named, 'nonexistent')).toBe('nonexistent');

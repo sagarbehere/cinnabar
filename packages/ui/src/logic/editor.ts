@@ -1,6 +1,6 @@
 // View editor helpers: the SQL tab's text ([UI-41]) and drop/add rules as editable rows ([UI-21]).
 import {
-  BUILDER_FIELDS,
+  BUILTIN_FIELDS,
   compileFilter,
   findOption,
   isDateField,
@@ -74,8 +74,8 @@ export const fieldLabel = (ctx: SchemaContext, name: string) => findField(ctx, n
 
 const named = (fields: readonly FieldInfo[]) => fields.map((f) => ({ name: f.name, label: f.label }));
 
-/** [UI-21] The builder's fields: the built-ins a filter is written with, then every property by name. */
-export const filterFields = (ctx: SchemaContext) => named([...BUILDER_FIELDS, ...ctx.properties.map(propertyField)]);
+/** [UI-21] The builder's fields: every built-in a filter's text can name (item 1y (f)), then every property by name. */
+export const filterFields = (ctx: SchemaContext) => named([...BUILTIN_FIELDS, ...ctx.properties.map(propertyField)]);
 
 /** [UI-21] The fields a view sorts by: the dates, then a few others, then every property by name. */
 export const sortableFields = (ctx: SchemaContext) => named([...SORT_FIELDS, ...ctx.properties.map(propertyField)]);
