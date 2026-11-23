@@ -106,13 +106,14 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
   });
 
   it('[UI-113] a shell that never says the device’s state: the trace is written without it, and the next showing traced', async () => {
-    const t = traceOn((hop, at) => (hop === 'database' && at < 2_000 ? 2_000 : 1), { deviceMs: null });
+    const slowAt = (at: number) => at < 2_000 || (at >= 10_000 && at < 12_000); // each showing's first seconds
+    const t = traceOn((hop, at) => (hop === 'database' && slowAt(at) ? 2_000 : 1), { deviceMs: null });
     t.shown();
     await t.run(10_000);
     const head = t.logged.find((l) => l.detail.startsWith('Traced'));
     expect(head?.detail).toMatch(/against the monotonic one$/); // no device clause
     t.shown(); // `running` went back: a new trace starts
     await t.run(10_000);
-    expect(t.logged.filter((l) => l.detail.startsWith('Traced')).length).toBeGreaterThanOrEqual(1);
+    expect(t.logged.filter((l) => l.detail.startsWith('Traced'))).toHaveLength(2); // the second showing traced too
   });
 });
