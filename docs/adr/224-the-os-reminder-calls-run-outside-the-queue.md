@@ -11,6 +11,8 @@ On the owner's iPhone, unlocking after a few minutes with Cinnabar on screen oft
 - Build 2090 (ADR 223's first amendment): the first job after an unlock, planning reminders, took 12.1 s: two reads of this device's values, about 5 s each, and 2.0 s for three other reads. No call to iOS was slow, so this ADR's first form (taking the OS's calls out of the queue) treated the wrong thing.
 - Build 2125 (the second amendment's probe), 21:52: "Shown again: the database answered after 4.0 s (run after 4.0 s; the page paused 0.0 s at most); Evolu meanwhile: transportReplaced", then "Busy 15.1 s: Plan reminders … (this device's values 15.0 s ×2)".
 
+- The same build, 22:16, longer: "Shown again: the database answered after 7.0 s (run after 7.0 s; the page paused 0.0 s at most); Evolu meanwhile: transportReplaced, transportOpen, requestCreateSyncMessages", then "Busy 28.1 s: Plan reminders … (this device's values 23.0 s ×2, the database 5.0 s ×3)".
+
 Read by the second amendment's rule 3: the database worker ran the probe 4 s after the page sent it, the page itself not paused. The one Evolu event between, `transportReplaced` by its "Sleep" rule (Evolu's `Shared.js`, a liveness check at least 5 s late), says the worker's own timers were suspended: iOS resumed the page and the workers separately. The two reads of this device's values are plain primary-key reads of the local `_ui` table, through the same queue; 15 s for two, after the worker was awake, is not SQLite.
 
 A read of Evolu 8.27.2's code (2026-11-23) on what holds a query:
@@ -19,15 +21,17 @@ A read of Evolu 8.27.2's code (2026-11-23) on what holds a query:
 - Nothing on a query's path waits a fixed time; the OPFS pool's retries run only when a database worker opens it (which logs `leaderAcquired`, not seen).
 - WebKit delivers a MessagePort's messages through its Network Process, an asynchronous round trip even between threads of one process (`WebMessagePortChannelProvider.cpp`'s `takeAllMessagesForPort`); a plain `Worker.postMessage` and the page's timers don't. The Network Process is suspended with the app while the phone is locked and resumed on its own; it also carries the WebSocket and OPFS.
 
+**Every wait is a whole number of seconds**: 4.0, 7.0, 15.0, 23.0, 5.0, 1.0, 1.0 and build 2090's 5 s and 2.0 s. Lines printed to a tenth would land on .0 by chance about one time in ten; nine of nine is not chance. Something releases these requests at one-second steps. Evolu has no timer on a query's path on the web (its `setTimeout(0)` hops, `common/Worker.js`'s `scheduleWorkerTask`, are its in-memory ports', for React Native and tests; its liveness check runs every 5 s), so the step is WebKit's: a context it treats as in the background has its timers aligned to whole seconds, and a resumed worker woken only by such a timer, not by the message posted to it, would wait to the next second, again for each hop.
+
 The most likely cause (moderate confidence): **after an unlock, each MessagePort hop waits on WebKit's Network Process**, so every query costs seconds until it has caught up, whatever the query. It fits the page not paused, trivial reads slow one after another (the cost is per hop, not per statement) and the randomness (how long iOS kept the process suspended). It fits less well the probe's quick way back (run at 4.0 s, answered at 4.0 s) while later reads stayed slow: the stall would have to come and go, or grow once the WebSocket reconnected.
 
 ## Decision (proposed)
 
 1. **Measure which hop waits, in the next diagnostics build** (iOS only, in *Diagnostics*, off before the launch as ADR 208 decision 13 says), beside the second amendment's probe, as the page is shown again:
-   - an echo through a bare `MessageChannel` to a trivial worker and back, and an echo through that worker's own `postMessage`, each timed: the channel slow and `postMessage` quick is WebKit's port delivery, not Evolu;
+   - an echo through a bare `MessageChannel` to a trivial worker and back, an echo through that worker's own `postMessage`, and a `setTimeout(0)` inside that worker, each timed: the channel slow and `postMessage` quick is WebKit's port delivery, not Evolu; the worker's `setTimeout(0)` taking up to a second is its timers aligned, the whole-second steps;
    - every database read a Busy job times carries the probe's stamp (the worker's clock as it ran it), so its line says, per read, how long until the worker ran it and how long back;
    - Evolu's events during the whole Busy job, not only the probe's window.
-   Written to the `shown` and Busy lines ([UI-113]) only when a second or more.
+   Written to the `shown` and Busy lines ([UI-113]) only when a second or more, these times to the millisecond, so a whole-second step shows as one.
 2. **Then the fix where the time is:**
    - WebKit's port delivery: Evolu's one-tab path without MessageChannels (the page to the worker by `postMessage`, the database worker nested in it, or the two as one), asked of Evolu upstream with the measured lines; Cinnabar carries a patch only with the owner's yes.
    - Evolu's queue after all: the work the events name, made smaller or reads given their turn, also Evolu's.
