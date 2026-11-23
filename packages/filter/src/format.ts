@@ -23,7 +23,8 @@ import {
   type Value,
   type WeekdayDate,
 } from './ast';
-import { isIsoDate, SHORT_WEEKDAY_NAMES, weekdayNamed } from './dates';
+import { isIsoDate, SHORT_WEEKDAY_NAMES } from './dates';
+import { parse as peggyParse, SyntaxError as PeggySyntaxError } from './generated/parser';
 import { formatDuration } from './durations';
 import { formatNumber, formatYesNo, isTagWord } from './literals';
 import { findField, isTextType, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
@@ -230,10 +231,24 @@ const relNow = (rel: RelNow) => {
 const WORD_RE = /^[^ \t\r\n()&|!#,[\]"=<>≤≥≠]+$/;
 const LOOKS_SPECIAL = /^(-?\d|today[+-]|now[+-]|id:|')/; // [FILT-28] a word that begins with ' reads as text in the wrong quotes
 
-/** A bare word when it would parse back as the same word, otherwise a quoted string. */
+/**
+ * A bare word when it would parse back as the same word, otherwise a quoted string: the grammar itself asked (R-523), so a
+ * relative date or span (`this_year`, `fri`, `fri..mon`) is quoted however the catalogue grows.
+ */
 function word(s: string): string {
-  const special = LOOKS_SPECIAL.test(s) || weekdayNamed(s) !== undefined; // [FILT-26] a day's name reads as a date
-  return WORD_RE.test(s) && !special && !(KEYWORDS as readonly string[]).includes(s) ? s : quote(s);
+  const bare = WORD_RE.test(s) && !LOOKS_SPECIAL.test(s) && !(KEYWORDS as readonly string[]).includes(s);
+  return bare && readsAsWord(s) ? s : quote(s);
+}
+
+/** Whether a value box's grammar reads `s` back as that same word (not a date, a span, a number or a yes/no). */
+function readsAsWord(s: string): boolean {
+  try {
+    const v = peggyParse(s, { startRule: 'BoxValue' }) as { kind?: unknown; v?: unknown };
+    return v.kind === 'word' && v.v === s;
+  } catch (e) {
+    if (e instanceof PeggySyntaxError) return false; // not a value at all: quoted
+    throw e;
+  }
 }
 
 const quote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;

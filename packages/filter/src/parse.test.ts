@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { NAMED_REL_DATES, NAMED_REL_RANGES } from './ast';
+import { WEEKDAY_NAMES, weekdayNamed } from './dates';
 import { tasksViewColumns } from './fields';
 import { formatBoxList, formatFilter } from './format';
 import { parseFilter, readBoxItems, readBoxList } from './parse';
@@ -333,6 +335,30 @@ describe('calendar words (ADR 221)', () => {
     expect(parse('stage = Mon')).toEqual({ field: 'stage', op: 'eq', value: 'o-s-mon' });
     expect(parse('stage in [mon, done]')).toEqual({ field: 'stage', op: 'in', value: ['o-s-mon', 'o-s-done'] });
     expect(formatFilter(parse('stage = Mon'), schema)).toBe('stage = "Mon"');
+  });
+
+  it('[FILT-26] R-523: an option named as a relative date, a span or a range between two is written quoted, and reads back as that option', () => {
+    for (const label of [...NAMED_REL_DATES, ...NAMED_REL_RANGES, 'fri..mon']) {
+      const f = parse(`stage = "${label}"`);
+      expect(f, label).toEqual({ field: 'stage', op: 'eq', value: `o-s-${label}` });
+      expect(parse(formatFilter(f, schema)), label).toEqual(f);
+    }
+  });
+
+  it('[FILT-26] R-523: every day’s name, short or whole, in any case, is that day, as `weekdayNamed` reads it', () => {
+    for (const name of WEEKDAY_NAMES)
+      for (const typed of [
+        name,
+        name.toLowerCase(),
+        name.toUpperCase(),
+        name.slice(0, 3),
+        name.slice(0, 3).toUpperCase(),
+      ])
+        expect(parse(`do = ${typed}`), typed).toEqual({
+          field: 'do_date',
+          op: 'eq',
+          value: { rel: { weekday: weekdayNamed(name), which: 'coming' } },
+        });
   });
 
   it('[FILT-26] a date or a span reaches at most ten years from today', () => {

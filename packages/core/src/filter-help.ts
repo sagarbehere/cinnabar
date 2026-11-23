@@ -1,5 +1,6 @@
 // [UI-60] Help → Filter syntax: a read-only page. Every code in it is checked by a test
 // (filter-help.test.ts), so the page can't show a filter that doesn't work.
+import { NAMED_REL_DATES } from '@cinnabar/filter';
 
 interface HelpRow {
   /** What you type; several are shown side by side. */
@@ -129,8 +130,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
       { codes: ['open & sql:"length(title) > 40"'], meaning: 'Only that part is SQL; the rest stays a normal filter' },
       {
         codes: ['sql:"do_date <= date(:today, \'+3 days\')"'],
-        meaning:
-          '`:today`, `:tomorrow`, `:yesterday`, `:start_of_week`, `:end_of_week`, `:start_of_month`, `:end_of_month`, `:start_of_year`, `:end_of_year`: worked out each time the view is shown',
+        meaning: `${NAMED_REL_DATES.map((n) => `\`:${n}\``).join(', ')}: worked out each time the view is shown`, // R-523: the catalogue's, as `SQL_PARAM_NAMES` is
       },
       {
         codes: ['sql:"due_at < :now"'],

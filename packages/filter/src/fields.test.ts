@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
+import { NAMED_REL_DATES, NAMED_REL_RANGES } from './ast';
 import {
   asPropId,
   asPropKey,
@@ -175,6 +176,7 @@ describe('the built-in field catalogue', () => {
     for (const name of [...TASKS_V_COLUMNS, ...ROW_FIELDS, ...KEYWORDS, ...BUILTIN_FIELDS.map((f) => f.alias)]) {
       expect(keyProblem(name), name).not.toBeNull();
     }
+    for (const name of [...NAMED_REL_DATES, ...NAMED_REL_RANGES]) expect(keyProblem(name), name).not.toBeNull(); // R-523: the catalogue's, each
     for (const key of [
       'deleted_at',
       'purged_at',

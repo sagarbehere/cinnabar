@@ -1,4 +1,5 @@
 // Shared test context for the filter package's tests (not exported from index.ts).
+import { NAMED_REL_DATES, NAMED_REL_RANGES } from './ast';
 import { addDays, type IsoDate } from './dates';
 import type { CompileContext } from './compile';
 import { asPropId, asPropKey, type FilterProperty, type SchemaContext } from './fields';
@@ -64,6 +65,8 @@ export const PROPERTIES: FilterProperty[] = [
       { id: 'o-s-a', label: 'Alpha' },
       { id: 'o-s-b', label: 'alpha' },
       { id: 'o-s-mon', label: 'Mon' },
+      // R-523: every relative date and span the catalogue names, and a range between two, read as a date unless quoted
+      ...[...NAMED_REL_DATES, ...NAMED_REL_RANGES, 'fri..mon'].map((label) => ({ id: `o-s-${label}`, label })),
     ],
   },
 ];

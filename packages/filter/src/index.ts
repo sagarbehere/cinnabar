@@ -19,6 +19,7 @@ export {
   type Literal,
   mapFilterLeaves,
   MATCH_ALL,
+  NAMED_REL_DATES,
   normalize,
   type Op,
   type RelDate,

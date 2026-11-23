@@ -1,6 +1,6 @@
 // Field catalogue: built-in task fields and custom properties, with their types and text aliases.
 /* eslint max-lines: ["error", { "max": 542, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per field, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
-import type { Op } from './ast';
+import { NAMED_REL_DATES, NAMED_REL_RANGES, type Op } from './ast';
 
 export type FieldType =
   | 'text'
@@ -447,7 +447,10 @@ export const STATUS_VALUES = ['open', 'done'] as const; // ADR 024: no cancelled
 /** [DATA-06] A task's status as read: a stored value other than `done` reads as `open` (core's `status.ts`, ADR 113). */
 export type Status = (typeof STATUS_VALUES)[number];
 
-/** Words with a meaning in the text syntax. Property keys may not use them ([DATA-26]). */
+/**
+ * Words with a meaning in the text syntax. Property keys may not use them ([DATA-26]). The relative dates and spans are the
+ * catalogue's (`NAMED_REL_DATES`, `NAMED_REL_RANGES`, R-523), so a new one is reserved with it.
+ */
 export const KEYWORDS = [
   ...STATUS_VALUES,
   'no',
@@ -461,18 +464,11 @@ export const KEYWORDS = [
   'has_none',
   'true',
   'false',
-  'today',
-  'tomorrow',
-  'yesterday',
-  'start_of_week',
-  'end_of_week',
-  'start_of_month',
-  'end_of_month',
-  'this_week',
-  'next_week',
-  'this_month',
-  'next',
+  ...NAMED_REL_DATES,
+  ...NAMED_REL_RANGES,
+  'next', // [FILT-26] `next 3d`, `next fri`
   'past',
+  'last', // [FILT-26] `last fri`, `last week`
   'now',
   'under',
   'under_or_self',

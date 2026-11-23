@@ -62,7 +62,7 @@ Read first:
   - every such name is refused by `keyProblem`;
   - Help's row names every `SQL_PARAM_NAMES` entry;
   - every `WEEKDAY_NAMES` entry and its short form, in three cases, parses to `weekdayNamed`'s number.
-- **Status:** open
+- **Status:** done (the commit naming R-523): `word()` asks the box grammar whether a word reads back as itself; `KEYWORDS` spreads `NAMED_REL_DATES` and `NAMED_REL_RANGES` (and `last`); Help's `:name` row is built from `NAMED_REL_DATES`; the fixture's `stage` options take every catalogue name and `fri..mon`, and tests for the round trip, `keyProblem` and every day's name in three cases.
 
 #### R-524 Two instruments now charge each queued job with what it waited on: the dev builds' ceilings (`jobCosts`, `around`) and ADR 223's measure (`jobMeasure`, `begin`/`end`). Each wraps storage and hooks into the runner its own way
 - **Severity:** debt (one job, two cost recorders: a third question about a job's cost would have two places to go, and the two already differ on what a job is)
