@@ -35,7 +35,23 @@ export type PartReply = TraceAnswer | { failed: 'setup' | 'write'; reason: strin
 /** What a part writes at each hide: one page of SQLite's, about what the hiding save writes. */
 export const PART_WRITE_BYTES = 4096;
 
-const reasonOf = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e));
+/** How deep a failure's causes are followed: an error, the typed error it carries, and what that one carries. */
+const CAUSE_DEPTH = 3;
+
+/**
+ * [UI-113] A failure in words, its causes after it ("Error: SqliteWasmCompileError ← RangeError: Out of memory"): an
+ * error by its name and message, an error a result carries (`{ type, cause }`) by its type, anything else as text.
+ */
+function reasonOf(e: unknown, depth = 0): string {
+  const own =
+    e instanceof Error
+      ? `${e.name}: ${e.message}`
+      : typeof e === 'object' && e !== null && 'type' in e
+        ? String(e.type)
+        : String(e);
+  const cause = typeof e === 'object' && e !== null && 'cause' in e ? e.cause : undefined;
+  return cause === undefined || depth + 1 >= CAUSE_DEPTH ? own : `${own} ← ${reasonOf(cause, depth + 1)}`;
+}
 
 /**
  * A part's worker: sets up its part when told which, writes it at each hide, answers every ask whatever its part's state

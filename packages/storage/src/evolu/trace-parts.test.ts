@@ -72,4 +72,14 @@ describe('[UI-113] ADR 224 decision 3: a worker rebuilding a part of the databas
       { failed: 'write', reason: 'QuotaExceededError: the disk is full' },
     ]);
   });
+
+  it('[UI-113] a failure says what caused it: the typed error a result carried, and its own cause', async () => {
+    const typed = { type: 'SqliteWasmCompileError', cause: new RangeError('Out of memory') };
+    const failing = worker(Promise.reject(new Error('SqliteWasmCompileError', { cause: typed })));
+    failing.handle({ part: 'sqliteMemory' });
+    await settle();
+    expect(failing.replies).toEqual([
+      { failed: 'setup', reason: 'Error: SqliteWasmCompileError ← SqliteWasmCompileError ← RangeError: Out of memory' },
+    ]);
+  });
 });
