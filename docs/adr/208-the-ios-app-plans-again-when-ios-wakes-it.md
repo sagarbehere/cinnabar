@@ -53,6 +53,18 @@ Neither says yet why sync was slow in those wakes (a dead connection after hours
 
 **Where this lives:** the shell's `background.rs` (`ask` checks the pending requests; the expiry's seconds from the `woken` time it keeps with the task; selectors checked against the SDK's headers as now); the page's `apps/app/src/state/wakes.ts` (the status lines, the wake's end told by the shell's expiry event); core's `wake-log.ts` (the new steps and words). **Sync impact:** none. **Measured by:** the next TestFlight build on the owner's iPhone, over the following days.
 
+## Amendment (proposed 2026-11-24): the wake's budget kept by the shell, and a wake always ended by us
+
+**Why.** The owner's log of 2026-11-24 (B-196): "10:03 · iOS woke Cinnabar in the background", the page took it in 0.1 s, "Sync: the connection was lost, at 0.0 s", then nothing until "iOS ended the wake after 25.6 s, before it was done". Decision 11's budget, 20 s by a timer in the web page, never fired in those 25.6 s, so nothing was planned and iOS was never told the wake was done. It is the same family as ADR 224's finding after an unlock: a timer in the app that stays silent for tens of seconds after iOS resumes it. A wake whose sync doesn't finish should still plan the reminders from what the phone holds (decision 1) and end cleanly: iOS gives an app a budget for background work, and an app it has to cut off may well be woken less often (a tendency Apple doesn't document exactly). This doesn't make sync finish in a wake more often; ADR 224's investigation is for that.
+
+**Decisions** (each changes decision 11):
+14. **The shell keeps the 20 s.** As it hands a wake to the page, the shell starts its own timer (native, which iOS runs while the wake lasts); 20 s after iOS woke the app, if the page hasn't said the wake is done, it tells the page (`background-wake-budget`, naming the wake). The page's wait for sync ends at whichever comes first, the shell's word or its own timer, and goes on as now: "Not up to date after 20 s: <what sync was doing>", the plan from what the phone holds, "Told iOS the wake is done".
+15. **The shell ends a wake the page hasn't finished.** 27 s after iOS woke the app (iOS gives about 30), if the page still hasn't said it is done, the shell tells iOS the wake is over itself (as not successful), writes "The app didn't finish the wake in 27 s; Cinnabar ended it", and tells the page, as iOS's expiry does now, so the page writes nothing more in the wake's name. iOS's own expiry stays as it is, for a wake iOS ends sooner.
+
+**Spec:** [UI-108] (the budget kept by the shell; the wake ended by the app at 27 s) and [UI-113] (the new line).
+
+**Where this lives:** the shell's `background.rs` (a timer per wake, on a queue of iOS's, ended with the wake; its two moments named constants beside `WAKE_SYNC_BUDGET_MS` and `WAKE_MAX_MS`, held to them by a test as the log's steps are); the page's `apps/app/src/state/wakes.ts` (`waitForSync` also ends at the shell's word); core's `wake-log.ts` (the new step and words). **Sync impact:** none. **Measured by:** the wake log on the owner's iPhone, over the days after its TestFlight build: a wake whose sync stalls now ends "Not up to date after 20 s" and "Told iOS the wake is done", or at worst the shell's own end, never iOS's expiry.
+
 ## The owner's answers (2026-11-16)
 
 - **Q133:** Settings → Notifications on iOS says: "Reminders added on other devices reach this iPhone when iOS lets Cinnabar refresh in the background, or when you open it."
