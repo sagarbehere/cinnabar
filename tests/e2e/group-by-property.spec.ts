@@ -3,7 +3,7 @@ import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { row } from './support/rows';
 import { entryRow, palette, pickerOpen } from './support/entry';
-import { screenTitle, toast, viewEditor, editViewByMenu } from './support/landmarks';
+import { screenTitle, toast, viewEditor, editViewByMenu, propertySettings } from './support/landmarks';
 
 /** A view (⌘ and its number) grouped by Priority, through the view editor; sorted by title too when `byTitle`. */
 async function byPriority(page: Page, o: { key?: string; title?: string; byTitle?: boolean } = {}) {
@@ -264,5 +264,30 @@ test.describe('a view grouped by a choice property', () => {
     await expect(page.getByText('Priority → P2')).toBeVisible();
     await expect.poll(() => headingOf(page, 'Renew car insurance')).toBe('P2');
     await expect(row(page, 'Renew car insurance')).toHaveAttribute('aria-level', level!);
+  });
+
+  test('[VIEW-18] [PROP-18] ADR 212 decision 17: Priority deleted, Today lists its tasks ungrouped with a notice; Group by… → None repairs it', async ({
+    app: page,
+  }) => {
+    await todayByPriority(page);
+    await expect(row(page, 'Renew car insurance')).toBeVisible();
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const { edit } = await propertySettings(page, /Priority/);
+    await edit.getByRole('button', { name: 'Delete…' }).click();
+    await edit.getByRole('button', { name: 'Delete Priority' }).click();
+    await page.keyboard.press('Escape'); // back to the list
+    await expect(screenTitle(page)).toHaveText('Today');
+    const notice = page.getByRole('region', { name: 'About this view' });
+    await expect(notice).toContainText('Grouped by priority, which was deleted: shown ungrouped.');
+    await expect(row(page, 'Renew car insurance')).toBeVisible(); // the tasks, under no heading
+    await expect(page.locator('.heading .group-title')).toHaveCount(0);
+
+    await palette(page, 'Group by'); // the notice's button runs this command too
+    await pickerOpen(page);
+    await page.keyboard.type('None');
+    await page.keyboard.press('Enter');
+    await expect(notice).toHaveCount(0);
+    await expect(page.locator('[data-view-id] .repair')).toHaveCount(0); // repaired
+    await expect(row(page, 'Renew car insurance')).toBeVisible();
   });
 });

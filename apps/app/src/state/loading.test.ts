@@ -1,8 +1,9 @@
+import { asPropKey } from '@cinnabar/filter';
 import { propertyIdOf, writtenElsewhere } from '@cinnabar/core/testing';
 import { COMPLETE_LINGER_MS } from '@cinnabar/ui/logic';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watch } from 'vue';
-import { createTestStore, inboxWith, northView } from './testing';
+import { createTestStore, inboxWith, northView, tripByPriority } from './testing';
 
 describe('loading what the list shows (ADR 112)', () => {
   afterEach(() => vi.useRealTimers());
@@ -129,5 +130,39 @@ describe('loading what the list shows (ADR 112)', () => {
     expect(store.state.outline).toEqual([]);
     expect(store.state.counts[north.id]).toBeUndefined(); // a view that needs repair has no count
     expect(faults).toEqual([]);
+  });
+
+  it('[VIEW-18] [PROP-18] ADR 212 decision 17: a view whose grouping alone is gone lists its tasks ungrouped, with a notice and Group by…; nothing written until a choice', async () => {
+    const { store, core, faults, trip, notes, pack, book, shown } = await tripByPriority();
+    const view = store.testing.view.value!;
+    await store.run('property.delete', { id: await propertyIdOf(core, 'priority') });
+    expect(store.testing.view.value?.id).toBe(view.id);
+    expect(shown()).toEqual([trip, notes, pack, book]); // one row each, in their order: no group, no dimmed copy
+    expect(store.listRows.value.filter((r) => r.kind === 'group')).toEqual([]);
+    expect(store.viewNotice.value).toEqual({
+      message: 'Grouped by priority, which was deleted: shown ungrouped.',
+      icon: 'layers',
+      actions: ['view.groupBy'],
+    });
+    expect(store.state.counts[view.id]).toBeUndefined(); // still needs repair everywhere else ([PROP-18])
+    expect(store.testing.view.value?.group_by).toEqual(view.group_by); // §4 rule 4: nothing written for it
+
+    await store.run('view.groupBy', { group_by: null }); // the person's choice repairs it
+    expect(store.testing.view.value?.group_by).toBeNull();
+    expect(store.viewNotice.value).toBeNull();
+    expect(store.state.counts[view.id]).toBe(4);
+    expect(faults).toEqual([]);
+  });
+
+  it('[PROP-18] a view whose filter needs repair too still shows nothing, and no grouping notice', async () => {
+    const { store, core } = await northView({ open: true });
+    await store.run('property.create', { key: 'size', name: 'Size', type: 'select', options: [{ label: 'S' }] });
+    await store.run('view.groupBy', { group_by: { by: 'field', field: asPropKey('size') } });
+    await store.run('property.delete', { id: await propertyIdOf(core, 'size') });
+    expect(store.viewNotice.value?.message).toBe('Grouped by size, which was deleted: shown ungrouped.');
+    expect(store.state.outline).toHaveLength(1);
+    await store.run('property.delete', { id: await propertyIdOf(core, 'zone') });
+    expect(store.state.outline).toEqual([]);
+    expect(store.viewNotice.value).toBeNull();
   });
 });

@@ -8,7 +8,7 @@ import {
   drawnBranches,
   matchingIds,
   decodedTasksOf,
-  viewNeedsRepair,
+  listNeedsRepair,
   type CommandEvent,
   type CommandRegistry,
   type CoreContext,
@@ -185,7 +185,7 @@ function leavingTasks(d: LingeringDeps, stop: (id: string) => void) {
     const changed = statusChanged(state.lingering, await statusesOf(s, ids));
     changed.forEach(stop);
     if (changed.length || holdsEnded) await d.loadOutline();
-    if (viewNeedsRepair(s, v)) return; // [PROP-18]
+    if (listNeedsRepair(s, v)) return; // [PROP-18]
     const matching = await matchingOf(d.shownFilter(v), ids);
     const present = new Set(state.outline.map((i) => i.id));
     for (const id of ids) if (matching.has(id) || !present.has(id)) stop(id);
@@ -213,7 +213,7 @@ function leavingTasks(d: LingeringDeps, stop: (id: string) => void) {
   async function lingerIfLeft(watched: Watched, events: readonly CommandEvent[]) {
     const v = d.view.value;
     const s = d.schema.value;
-    if (!v || !s || viewNeedsRepair(s, v)) return; // [PROP-18]
+    if (!v || !s || listNeedsRepair(s, v)) return; // [PROP-18]
     const { kind } = watched;
     const moved = kind === 'completion' ? await holdSeries(watched, events, v, s) : new Set<string>();
     const ids = watched.ids.filter((id) => !moved.has(id)); // [CMD-61] a series moved forward is held, or moves at once

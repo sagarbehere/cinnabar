@@ -17,7 +17,14 @@ import { viewsWithChipDates } from './settings';
 import { ruleProblems, type DropRule } from './drop-rules';
 import { findPropertyByKey, textOrNull, type Schema } from './query';
 import { readViewJson, unreadableColumnText, type ViewJsonColumn } from './view-json';
-import { groupingOf, groupingProblems, type GroupBy, type GroupSchema, type StoredGroupBy } from './grouping';
+import {
+  goneGroupingText,
+  groupingOf,
+  groupingProblems,
+  type GroupBy,
+  type GroupSchema,
+  type StoredGroupBy,
+} from './grouping';
 import { appendKey, lastReadableKey, seedKeys } from './ordering';
 import { sortingOf, sortProblems, type StoredSort, type ViewSort } from './sorting';
 import { chipsModeOf, type ChipsMode } from './view-chips';
@@ -401,6 +408,14 @@ export function viewRepairPatch(v: View, schema: GroupSchema): ViewPatch {
 
 /** [PROP-12] Views that refer to something that no longer exists are flagged, not changed. */
 export const viewNeedsRepair = (schema: Schema, view: View) => viewProblems(schema, view).length > 0;
+
+/**
+ * [PROP-18] [VIEW-18] Whether a view's list can't be read: it needs repair for more than a grouping gone, which still
+ * lists its tasks, ungrouped (ADR 212 decision 17; `goneGroupingText`). What the list and its lingering rows ask.
+ */
+export const listNeedsRepair = (schema: Schema, view: View): boolean =>
+  viewProblems(schema, goneGroupingText(view, schema.filter) === undefined ? view : { ...view, group_by: null })
+    .length > 0;
 
 /** The order key of a new view `id`: after every other (ADR 081). */
 export async function nextViewOrder(ctx: CoreContext, id: string): Promise<string> {

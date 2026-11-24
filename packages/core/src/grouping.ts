@@ -1,6 +1,7 @@
 // How a view is grouped ([VIEW-18], ADR 074, ADR 212): by nothing, by top-level task, by a built-in date, or by a choice
 // property (type `select`), stored as a date is, `{ by: 'field', field: <its key> }`, so the rename migration covers it.
 import {
+  builtinField,
   builtinName,
   DATE_FIELDS,
   isDateField,
@@ -89,6 +90,24 @@ export function storedGroupField(stored: StoredGroupBy): string | undefined {
 export function groupPropertyOf(view: Grouped, schema: GroupSchema): FilterProperty | undefined {
   const g = groupingOf(view, schema);
   return g?.by === 'field' && !isDateField(g.field) ? choiceProperty(schema, g.field) : undefined;
+}
+
+/**
+ * [VIEW-18] ADR 212 decision 17: why a view grouped by a field can't be grouped by it now, said above its list, which
+ * shows its tasks ungrouped; none while its grouping reads, or names no field. A deleted property's name isn't read, so
+ * its key names it.
+ */
+export function goneGroupingText(view: Grouped, schema: GroupSchema): string | undefined {
+  const field = storedGroupField(view.group_by);
+  if (field === undefined || groupingOf(view, schema) !== null) return undefined;
+  const p = findPropertyByKey(schema, field, { flagged: false });
+  const builtin = p ? undefined : builtinField(field);
+  const [name, why] = p
+    ? [p.name, 'which is no longer a choice']
+    : builtin
+      ? [builtinName(field), 'which can’t group a view']
+      : [field, 'which was deleted'];
+  return `Grouped by ${name}, ${why}: shown ungrouped.`;
 }
 
 /** [VIEW-18] Why a view's grouping isn't allowed: nothing, or the one reason. */

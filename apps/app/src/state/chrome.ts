@@ -2,6 +2,8 @@
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
 import {
   branchNoticeText,
+  goneGroupingText,
+  listNeedsRepair,
   countsByDefault,
   offeredOf,
   showsCount,
@@ -118,11 +120,18 @@ export function createChrome(d: ChromeDeps) {
   const builtinKeyOf = new Map(Object.keys(BUILTIN_STYLE).map((k) => [builtinViewId(d.core, k), k]));
   const builtinKey = (id: string) => builtinKeyOf.get(id);
 
-  /** [VIEW-17] The notice above the list when the open view's task is done, in the Trash or gone. */
+  /**
+   * [VIEW-17] The notice above the list when the open view's task is done, in the Trash or gone; [VIEW-18] ADR 212
+   * decision 17, else when its grouping alone is gone and its tasks are listed ungrouped, with *Group by…*.
+   */
   const viewNotice = computed(() => {
     const s = d.schema.value;
     const v = d.view.value;
-    const b = s && v && state.screen === 'list' ? viewBranch(s, v) : null;
+    if (!s || !v || state.screen !== 'list') return null;
+    const gone = listNeedsRepair(s, v) ? undefined : goneGroupingText(v, s.filter);
+    const grouping: IconName = 'layers';
+    if (gone) return { message: gone, icon: grouping, actions: offeredOf(d.viewCommands(), ['view.groupBy']) };
+    const b = viewBranch(s, v);
     if (!b || b.state === 'open') return null;
     const message = branchNoticeText({ state: b.state, title: b.title });
     // R-134: which actions the notice offers, in its order ([VIEW-17]: a task gone forever leaves only Delete), as far as the

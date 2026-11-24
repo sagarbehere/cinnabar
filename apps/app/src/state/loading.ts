@@ -21,7 +21,7 @@ import {
   queryTasks,
   viewChips,
   viewCounts,
-  viewNeedsRepair,
+  listNeedsRepair,
   type Clock,
   type CoreContext,
   type Outline,
@@ -146,9 +146,9 @@ function outlineLoader(d: LoadingDeps) {
     const s = d.schema.value;
     if (!s) return; // the start failed
     const v = d.view.value;
-    // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh; no view left (every one
-    // deleted) shows nothing too, and isn't still being read ([UI-95]).
-    if (!v || viewNeedsRepair(s, v)) return showOutline({ items: [], count: 0 }, state.viewId);
+    // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh, but one whose grouping alone is
+    // gone lists its tasks ungrouped ([VIEW-18]); no view left (every one deleted) shows nothing too, and isn't still being read ([UI-95]).
+    if (!v || listNeedsRepair(s, v)) return showOutline({ items: [], count: 0 }, state.viewId);
     const outline: Outline = await displayOutline(
       d.core,
       s,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { asPropKey } from '@cinnabar/filter';
 import {
+  goneGroupingText,
   groupByWords,
   groupingOf,
   regroupedText,
@@ -139,5 +140,20 @@ describe('a grouping in words (ADR 212’s amendment, point 11)', () => {
     expect(groupByWords(null, schema)).toBeNull();
     expect(regroupedText('Today', { by: 'field', field: 'do_date' }, schema)).toBe('Today: grouped by do date');
     expect(regroupedText('Today', null, schema)).toBe('Today: not grouped');
+  });
+});
+
+describe('a grouping gone', () => {
+  it('[VIEW-18] ADR 212 decision 17: says why a field no longer groups the view, naming a deleted property by its key', () => {
+    expect(goneGroupingText(by('energy'), schema)).toBe('Grouped by energy, which was deleted: shown ungrouped.');
+    expect(goneGroupingText(by('context'), schema)).toBe(
+      'Grouped by Context, which is no longer a choice: shown ungrouped.',
+    );
+    expect(goneGroupingText(by('tags'), schema)).toBe('Grouped by Tags, which can’t group a view: shown ungrouped.');
+  });
+
+  it('[VIEW-18] says nothing for a grouping that reads, or one that names no field', () => {
+    for (const g of [by('priority'), by('due_date'), { group_by: { by: 'root' } }, { group_by: null }, { group_by: 7 }])
+      expect(goneGroupingText(g, schema), JSON.stringify(g)).toBeUndefined();
   });
 });
