@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { keptCopy } from './kept-copy';
+
+type Rows = { id: string; value: string | null; isDeleted: number | null }[];
+
+/** An Evolu holding the kept values' rows: how often they were loaded, and a write that answers the subscription afresh. */
+function fakeEvolu(initial: Rows, o: { failFirstLoad?: boolean } = {}) {
+  let rows = initial;
+  let loads = 0;
+  const subscribers = new Set<() => void>();
+  return {
+    evolu: {
+      loadQuery: async () => {
+        loads++;
+        if (o.failFirstLoad && loads === 1) throw new Error('refused');
+        return rows;
+      },
+      subscribeQuery: () => (listener: () => void) => {
+        subscribers.add(listener);
+        return () => void subscribers.delete(listener);
+      },
+      getQueryRows: () => rows,
+    } as never,
+    /** Another window's write, or this window's: Evolu answers the subscription with the new rows. */
+    write: (next: Rows) => {
+      rows = next;
+      subscribers.forEach((s) => s());
+    },
+    loads: () => loads,
+  };
+}
+
+const row = (id: string, value: string | null, isDeleted: number | null = null) => ({ id, value, isDeleted });
+const QUERY = {} as never;
+
+describe('[DATA-13] what the device keeps, held in memory (ADR 230)', () => {
+  it('[DATA-13] loaded once, at the first read; every read after it from memory; a deleted row reads as none', async () => {
+    const e = fakeEvolu([row('a', '"dark"'), row('b', '1', 1)]);
+    const copy = keptCopy(e.evolu, QUERY);
+    expect(e.loads()).toBe(0); // nothing read before it is asked
+    expect(await copy.get('a')).toBe('"dark"');
+    expect(await copy.get('b')).toBeUndefined();
+    expect(await copy.get('c')).toBeUndefined();
+    expect(e.loads()).toBe(1);
+  });
+
+  it('[DATA-13] a write Evolu reports is in the copy before a listener hears it; the same rows again tell no one', async () => {
+    const e = fakeEvolu([row('a', '"dark"')]);
+    const copy = keptCopy(e.evolu, QUERY);
+    const heard: Promise<unknown>[] = []; // each read a change prompted
+    copy.onChange(() => void heard.push(copy.get('a')));
+    await copy.get('a');
+    e.write([row('a', '"light"')]);
+    e.write([row('a', '"light"')]);
+    await expect.poll(() => heard.length).toBe(1);
+    expect(await Promise.all(heard)).toEqual(['"light"']);
+    expect(await copy.get('a')).toBe('"light"');
+  });
+
+  it('[DATA-13] a load that fails fails its read; the next read loads again', async () => {
+    const e = fakeEvolu([row('a', '"dark"')], { failFirstLoad: true });
+    const copy = keptCopy(e.evolu, QUERY);
+    await expect(copy.get('a')).rejects.toThrow('refused');
+    expect(await copy.get('a')).toBe('"dark"');
+    expect(e.loads()).toBe(2);
+  });
+});

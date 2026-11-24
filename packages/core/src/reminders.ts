@@ -329,14 +329,18 @@ export async function upcomingReminders(
   schema: Schema,
   o: { morning: boolean },
 ): Promise<ReminderPlan> {
-  const tasks = await reminderTasks(ctx, schema);
   const moment: PlanMoment = {
     now: ctx.clock.now(),
     timeZone: ctx.clock.timeZone,
     morning: schema.morningTime,
     format: schema.timeFormat,
   };
-  const mornings: Mornings = o.morning ? await todayMornings(ctx, schema, plannedMornings(moment)) : { kind: 'off' };
+  // ADR 230: the tasks and the mornings read together, each step of one with the same step of the other, so the
+  // database sees two requests, not four, one after another
+  const [tasks, mornings] = await Promise.all([
+    reminderTasks(ctx, schema),
+    o.morning ? todayMornings(ctx, schema, plannedMornings(moment)) : ({ kind: 'off' } as const),
+  ]);
   return planReminders(tasks, mornings, moment);
 }
 

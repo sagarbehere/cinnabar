@@ -131,3 +131,43 @@ describe('[UI-106] the Morning summary switch (ADR 225 decision 4)', () => {
     expect([on.reminders.filter((r) => r.title === 'Today').length, on.morningOff]).toEqual([7, false]);
   });
 });
+
+/**
+ * ADR 230: the storage as Evolu answers it: the queries started in one microtask go as one request, answered together a
+ * moment later; counted, so a plan's round trips show.
+ */
+function countRequests(storage: TestCore['ctx']['storage']): () => number {
+  // arch-exception(test-storage): the test is of the requests the plan sends to storage, so it stands between them
+  const query = storage.query.bind(storage);
+  let requests = 0;
+  let open: (() => void)[] | null = null;
+  // arch-exception(test-storage): as above: each query is held into the request Evolu would send it in
+  storage.query = (q) =>
+    new Promise((resolve, reject) => {
+      if (!open) {
+        const batch: (() => void)[] = [];
+        open = batch;
+        requests++;
+        queueMicrotask(() => {
+          open = null; // the request is sent; a later query starts another
+          setTimeout(() => batch.forEach((answer) => answer()), 0); // answered together, a moment later
+        });
+      }
+      open.push(() => void query(q).then(resolve as never, reject));
+    });
+  return () => requests;
+}
+
+describe('[UI-108] the plan’s round trips to the database (ADR 230)', () => {
+  it('[UI-108] [UI-105] the tasks and the mornings read together: three requests, not four, the reminders and the summary planned as before', async () => {
+    const t = await seeded();
+    await t.task({ title: 'Call', do_date: NEXT, do_time: '08:00' });
+    const schema = await t.schema();
+    const before = await upcomingReminders(t.ctx, schema, { morning: true });
+    const requests = countRequests(t.ctx.storage);
+    const plan = await upcomingReminders(t.ctx, schema, { morning: true });
+    expect(requests()).toBe(3); // the first reads of both together; Today's second goes alone, after its view's dates
+    expect(plan).toEqual(before);
+    expect(plan.reminders.length).toBeGreaterThan(0);
+  });
+});

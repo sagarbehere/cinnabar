@@ -8,6 +8,7 @@ import type { LocalState } from '../local-state';
 import { checkMutation, STORAGE_FACTS } from '../schema';
 import type { ErrorStore } from './faults';
 import { EVOLU_SCHEMA, type EvoluSchema } from './schema';
+import { keptCopy } from './kept-copy';
 import { splitAtPlaceholders } from './sql-parts';
 
 const createQuery = Evolu.createQueryBuilder(EVOLU_SCHEMA);
@@ -143,6 +144,7 @@ export function createEvoluStorage(
   evolu: EvoluInstance<EvoluSchema>,
   health: WriteHealth,
   locks: Pick<Evolu.LockManagerDep['lockManager'], 'request'>,
+  o: { oneWindow: boolean } = { oneWindow: false },
 ): EvoluStorageMade {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- values are validated by core before they get here
   const e = evolu as any;
@@ -178,30 +180,15 @@ export function createEvoluStorage(
     },
   };
 
-  // A kept value's read is a query of its own each time, as the barrier's: Evolu answers a query it loaded before from
-  // that load until this window writes or hears another's, and another window's write is heard after its lock is let
-  // go, so a read under the lock would see the value from before it (R-304, review F2 of 6d31505).
-  let reads = 0;
-  const localState: LocalState = {
-    get: async (key) => {
-      const [row] = await query<{ value: string | null }>({
-        sql: 'SELECT value FROM _ui WHERE id = ? AND isDeleted IS NOT 1 AND ? > 0',
-        params: [Evolu.createIdFromString(`ui:${key}`), ++reads],
-      });
-      return row?.value == null ? undefined : (JSON.parse(row.value) as unknown);
-    },
-    set: (key, value) =>
-      written<void>((done) =>
-        e.upsert(
-          '_ui',
-          { id: Evolu.createIdFromString(`ui:${key}`), value: JSON.stringify(value) },
-          { onComplete: () => done() },
-        ),
-      ),
-    // ADR 167: after any window's write Evolu answers every window's subscribed queries afresh; the rows say whether a kept value changed.
-    onChange: (listener) => watchRows(evolu, keptValues, (rows) => JSON.stringify(rows), listener),
-    oneAtATime: (job) => locks.request(`${evolu.name}:local-state`, job),
-  };
+  const copy = keptCopy(evolu, keptValues);
+  const localState = keptState({
+    name: evolu.name,
+    copy,
+    query,
+    locks,
+    oneWindow: o.oneWindow,
+    write: (id, value) => written<void>((done) => e.upsert('_ui', { id, value }, { onComplete: () => done() })),
+  });
 
   // Each ping a query of its own, as Evolu answers a repeated one from its last load without running it.
   let pings = 0;
@@ -212,5 +199,58 @@ export function createEvoluStorage(
     });
     return Number(row?.t);
   };
-  return { adapter, localState, ping, stopListening };
+  return {
+    adapter,
+    localState,
+    ping,
+    stopListening: () => {
+      copy.stop();
+      stopListening();
+    },
+  };
+}
+
+/**
+ * [DATA-13] What the device keeps, on Evolu. ADR 230: a kept value is read from the copy in memory; but under the windows'
+ * lock where the app may have several windows, from the database, a query of its own each time, as the barrier's: Evolu
+ * answers a query it loaded before from that load until this window writes or hears another's, and another window's
+ * write is heard after its lock is let go, so a read under the lock would see the value from before it (R-304).
+ */
+function keptState(d: {
+  name: string;
+  copy: ReturnType<typeof keptCopy>;
+  query: <R extends Row>(q: SqlQuery) => Promise<R[]>;
+  locks: Pick<Evolu.LockManagerDep['lockManager'], 'request'>;
+  oneWindow: boolean;
+  /** Writes the row `id`'s value, JSON text, resolving once stored. */
+  write: (id: string, value: string) => Promise<void>;
+}): LocalState {
+  let held = 0;
+  let reads = 0;
+  const stored = async (id: string): Promise<unknown> => {
+    if (held === 0 || d.oneWindow) return d.copy.get(id);
+    const [row] = await d.query<{ value: string | null }>({
+      sql: 'SELECT value FROM _ui WHERE id = ? AND isDeleted IS NOT 1 AND ? > 0',
+      params: [id, ++reads],
+    });
+    return row?.value;
+  };
+  return {
+    get: async (key) => {
+      const value = await stored(Evolu.createIdFromString(`ui:${key}`));
+      return value == null ? undefined : (JSON.parse(value as string) as unknown);
+    },
+    set: (key, value) => d.write(Evolu.createIdFromString(`ui:${key}`), JSON.stringify(value)),
+    // ADR 167: after any window's write Evolu answers every window's subscribed queries afresh; the rows say whether a kept value changed.
+    onChange: d.copy.onChange,
+    oneAtATime: (job) =>
+      d.locks.request(`${d.name}:local-state`, async () => {
+        held++; // a read meanwhile, in this window, reads as under the lock: the database's, where windows may be several
+        try {
+          return await job();
+        } finally {
+          held--;
+        }
+      }),
+  };
 }

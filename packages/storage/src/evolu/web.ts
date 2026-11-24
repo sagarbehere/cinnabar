@@ -28,6 +28,12 @@ export const keepEvoluEvents = (): void => {
   keepingEvents = true;
 };
 
+/** [DATA-13] ADR 230: whether the app has one window on this device (a native app's), said before the first open. */
+let oneWindowOnly = false;
+export const oneWindow = (): void => {
+  oneWindowOnly = true;
+};
+
 /** [UI-113] What Evolu did at or after an instant (milliseconds since the epoch), oldest first; none unless kept. */
 export const evoluEventsSince = (at: number): EvoluEvent[] => events.since(at);
 
@@ -96,7 +102,7 @@ export const openEvoluWeb = (o: OpenEvoluOptions): Promise<OpenedEvolu> =>
         ...(keepingEvents ? { console: windowConsole() } : {}),
       })),
     ),
-    o,
+    { ...o, oneWindow: oneWindowOnly },
   );
 
 /** ADR 176 decision 4: deletes closed database `name`'s files from this browser's (or webview's) storage, all or nothing (`deleteDatabaseFiles`). */

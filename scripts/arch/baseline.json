@@ -382,7 +382,7 @@
     "packages/storage/src/adapter.ts": 4,
     "packages/storage/src/contract.test.ts": 3,
     "packages/storage/src/evolu/adapter.test.ts": 4,
-    "packages/storage/src/evolu/adapter.ts": 6,
+    "packages/storage/src/evolu/adapter.ts": 4,
     "packages/storage/src/evolu/delete.test.ts": 2,
     "packages/storage/src/evolu/delete.ts": 3,
     "packages/storage/src/evolu/faults.test.ts": 2,

@@ -68,6 +68,12 @@ function onceARun(state: AppState): (n: Notifier) => Promise<void> {
   };
 }
 
+/** This device's *Notifications* and *Morning summary* switches (ADR 225), read together (ADR 230). */
+async function switchesOf(local: RemindersDeps['localState']): Promise<[boolean, boolean]> {
+  const [notify, morning] = await Promise.all([readLocal(local, NOTIFY), readLocal(local, MORNING_SUMMARY)]);
+  return [notify ?? false, morningSummaryOn(morning)];
+}
+
 export function createReminders(d: RemindersDeps) {
   const { state, notifier } = d;
 
@@ -82,8 +88,7 @@ export function createReminders(d: RemindersDeps) {
   async function plan(): Promise<void> {
     const s = d.schema.value;
     if (!notifier || !s) return;
-    state.notify.on = (await readLocal(d.localState, NOTIFY)) ?? false;
-    state.notify.morning = morningSummaryOn(await readLocal(d.localState, MORNING_SUMMARY)); // ADR 225, read with the switch above
+    [state.notify.on, state.notify.morning] = await switchesOf(d.localState);
     if (!state.notify.on) return withdrawOnce(notifier);
     state.notify.permission = await notifier.permission();
     if (notifyState(state.notify.on, state.notify.permission) !== 'on') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full; R-456

@@ -15,6 +15,8 @@ function fakeEvolu() {
   };
   const reads: (() => void)[] = [];
   const loadQuery = () => new Promise<unknown[]>((resolve) => reads.push(() => resolve([])));
+  const subscribeQuery = () => () => () => undefined;
+  const getQueryRows = () => [];
   const store = (initial: unknown) => {
     let value = initial;
     const listeners: (() => void)[] = [];
@@ -28,7 +30,11 @@ function fakeEvolu() {
   const refusal = store(null);
   const health: WriteHealth = { errors, refusal };
   return {
-    storage: createEvoluStorage({ upsert: write, update: write, loadQuery } as never, health, navigator.locks),
+    storage: createEvoluStorage(
+      { upsert: write, update: write, loadQuery, subscribeQuery, getQueryRows } as never,
+      health,
+      navigator.locks,
+    ),
     completeWrites: () => completions.splice(0).forEach((c) => c()),
     answerReads: async () => {
       reads.splice(0).forEach((r) => r());
@@ -113,5 +119,51 @@ describe('a write Evolu fails to store (R-141)', () => {
     await expect(waiting).rejects.toMatchObject({ cause: refusal });
     await expect(f.storage.adapter.mutate([task('b')])).rejects.toBeInstanceOf(StorageWriteError);
     await expect(f.storage.localState.set('lastView', 'v')).rejects.toBeInstanceOf(StorageWriteError);
+  });
+});
+
+describe('[DATA-13] a kept value’s read, under the windows’ lock and not (ADR 230)', () => {
+  /** An Evolu answering every query at once with `value` kept under any id, recording which reads went to the database. */
+  function counting(oneWindow: boolean) {
+    const toDatabase: string[] = [];
+    const rows = [{ id: 'x', value: '"kept"', isDeleted: null }];
+    const evolu = {
+      name: `counting-${String(oneWindow)}`,
+      loadQuery: async (q: unknown) => {
+        if (String(q).includes('WHERE id = ?')) toDatabase.push(String(q));
+        return String(q).includes('WHERE id = ?') ? [{ value: '"from the database"' }] : rows;
+      },
+      subscribeQuery: () => () => () => undefined,
+      getQueryRows: () => rows,
+    };
+    const never = { get: () => null, subscribe: () => () => undefined };
+    const { localState } = createEvoluStorage(
+      evolu as never,
+      { errors: never, refusal: never } as never,
+      navigator.locks,
+      {
+        oneWindow,
+      },
+    );
+    return { localState, toDatabase };
+  }
+
+  it('[DATA-13] a plain read is the copy’s on every host', async () => {
+    for (const oneWindow of [true, false]) {
+      const c = counting(oneWindow);
+      await c.localState.get('theme');
+      expect(c.toDatabase).toEqual([]);
+    }
+  });
+
+  it('[DATA-13] under the lock: the database’s where the app may have several windows, the copy’s where it has one', async () => {
+    const several = counting(false);
+    await several.localState.oneAtATime(() => several.localState.get('theme'));
+    expect(several.toDatabase).toHaveLength(1);
+    const one = counting(true);
+    await one.localState.oneAtATime(() => one.localState.get('theme'));
+    expect(one.toDatabase).toEqual([]);
+    await several.localState.get('theme'); // the lock let go: the copy again
+    expect(several.toDatabase).toHaveLength(1);
   });
 });

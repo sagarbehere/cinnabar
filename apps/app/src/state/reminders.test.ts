@@ -575,4 +575,22 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await t.store.idle();
     expect(shown(os)).not.toContainEqual(['Call', 'Due at 10:00']); // planned again from the new now
   });
+
+  it('[UI-108] ADR 230: a plan reads the two switches together, neither waiting for the other', async () => {
+    const { notifier } = testNotifier('granted');
+    const kept = createMemoryLocalState();
+    await writeLocal(kept, NOTIFY, true);
+    const reads: string[] = [];
+    const localState = {
+      ...kept,
+      get: (key: string) => {
+        reads.push(`asked ${key}`);
+        return kept.get(key).then((value) => (reads.push(`had ${key}`), value));
+      },
+    };
+    const t = await createTestStore({ notifier, localState });
+    await t.store.idle();
+    const switches = reads.filter((r) => r.endsWith(NOTIFY.key) || r.endsWith(MORNING_SUMMARY.key));
+    expect(switches.slice(0, 2).sort()).toEqual([`asked ${MORNING_SUMMARY.key}`, `asked ${NOTIFY.key}`].sort());
+  });
 });

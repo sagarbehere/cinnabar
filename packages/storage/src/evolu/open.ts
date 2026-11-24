@@ -19,6 +19,8 @@ export interface OpenEvoluOptions {
    * reports, a sync's or another tab's (`onError`), for the console.
    */
   faults?: { onFault: (fault: StorageFault | null) => void; onError: (error: unknown) => void };
+  /** [DATA-13] ADR 230: the app has one window on this device, so a read under the windows' lock answers from memory too. */
+  oneWindow?: boolean;
 }
 
 export interface OpenedEvolu extends EvoluStorage {
@@ -48,6 +50,20 @@ export interface OpenedEvolu extends EvoluStorage {
 /** [UI-23] Whether words (in core's kept form, `normalizePhrase`) are a recovery phrase Evolu can open: BIP-39's English words, with their checksum. */
 export const isRecoveryPhrase = (phrase: string): boolean => Evolu.Mnemonic.is(phrase);
 
+/** The database's settings for Evolu: its name, owner and indexes; local-only, with no relay. */
+const evoluConfig = (o: OpenEvoluOptions & { memoryOnly?: boolean }, appOwner: Evolu.AppOwner) => ({
+  appName: Evolu.AppName.orThrow(o.appName),
+  appOwner,
+  transports: [], // [SYNC-15] never Evolu's default relay; `syncThrough` names the device's own
+  indexes: (create: Parameters<NonNullable<Evolu.EvoluConfig['indexes']>>[0]) =>
+    INDEXES.map((i) =>
+      create(i.name)
+        .on(i.table)
+        .columns([...i.columns]),
+    ), // ADR 178
+  ...(o.memoryOnly ? { memoryOnly: true } : {}),
+});
+
 /** [UI-73] The error a refused database ([UI-73]'s "no database to use", or a refusal while running) was refused with, else null. */
 const refusalOf = (state: Evolu.SyncState | null, name: string): unknown => {
   const tenant = state?.tenants.find((t) => t.name === name);
@@ -66,20 +82,7 @@ export async function openEvolu(
   // closes, and from then on what the window asks of it does nothing (R-296, R-305).
   const stops = o.faults ? [forwardFaults(run.deps.evoluError, o.faults.onFault, o.faults.onError)] : [];
   let closing = false;
-  const evolu = await run.ok(
-    createEvolu(EVOLU_SCHEMA, {
-      appName: Evolu.AppName.orThrow(o.appName),
-      appOwner,
-      transports: [], // [SYNC-15] never Evolu's default relay; `syncThrough` names the device's own
-      indexes: (create) =>
-        INDEXES.map((i) =>
-          create(i.name)
-            .on(i.table)
-            .columns([...i.columns]),
-        ), // ADR 178
-      ...(o.memoryOnly ? { memoryOnly: true } : {}),
-    }),
-  );
+  const evolu = await run.ok(createEvolu(EVOLU_SCHEMA, evoluConfig(o, appOwner)));
   const refusal = {
     get: () => refusalOf(run.deps.syncState.get(), evolu.name),
     subscribe: (listener: () => void) => run.deps.syncState.subscribe(listener),
@@ -89,6 +92,7 @@ export async function openEvolu(
     evolu,
     { errors: run.deps.evoluError, refusal },
     run.deps.lockManager,
+    { oneWindow: o.oneWindow ?? false },
   );
   stops.push(stopListening);
   return {

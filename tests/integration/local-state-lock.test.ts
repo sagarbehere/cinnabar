@@ -45,6 +45,18 @@ describe('a kept value two windows of one account change at once, on Evolu (R-30
     expect(await read).toEqual(['seen', 'b']); // not the load from before the other window's write
   });
 
+  it('[DATA-13] ADR 230: a read another window’s change prompts sees it, though this window read its copy before', async () => {
+    const first = await open('local-copy');
+    const second = await open('local-copy', first.mnemonic);
+    expect(await kept(second.localState)).toBeUndefined(); // the second window's copy, loaded before the write
+    const heard: Promise<unknown>[] = []; // each read the other window's change prompted
+    const stop = second.localState.onChange(() => void heard.push(kept(second.localState)));
+    await collapse(first.localState, 'a');
+    await expect.poll(() => heard.length).toBeGreaterThan(0);
+    expect(await heard.at(-1)).toEqual(['a']);
+    stop();
+  });
+
   it('[DATA-13] the lock is the database’s: another account’s values don’t wait while it is held', async () => {
     const held = await open('local-lock-held');
     const other = await open('local-lock-other');

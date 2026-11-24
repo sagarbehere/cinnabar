@@ -32,6 +32,8 @@ export interface Host {
   saveDialog: boolean;
   /** [UI-112] Help's page on removing the app, its data included (the Mac app's: its steps are macOS's). */
   removingHelp: boolean;
+  /** [DATA-13] ADR 230: one window of the app on this device, a native app's (a browser may have several tabs). */
+  oneWindow: boolean;
 }
 
 const shellOs = (os: string): 'macos' | 'ios' | 'other' => (os === 'macos' || os === 'ios' ? os : 'other');
@@ -53,6 +55,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
       wakes: false,
       saveDialog: false,
       removingHelp: false,
+      oneWindow: false,
     };
   const os = shellOs(offers.os);
   return {
@@ -64,6 +67,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
     wakes: offers.wakes,
     saveDialog: os === 'macos',
     removingHelp: os === 'macos',
+    oneWindow: true, // a native app opens one window (`tauri.conf.json`), and nothing opens another
   };
 }
 
