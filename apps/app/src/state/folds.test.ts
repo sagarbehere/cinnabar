@@ -325,6 +325,32 @@ describe('a fold is the copy’s (ADR 212’s amendment of 2026-11-23, decision 
     expect(t.shown()).not.toContain(`${t.notes}@${t.p('P3')}`);
   });
 
+  it('[CMD-55] a chevron folds the copy it is drawn on, as ← does', async () => {
+    const t = await trip();
+    const copy = `${t.trip}@${t.p('P2')}`;
+    await t.store.runControl('tree.collapse', { row: copy }); // the chevron's click, on that row
+    expect([
+      isFolded(t.fold(), copy),
+      isFolded(t.fold(), `${t.trip}@${t.p('P1')}`),
+      isFolded(t.fold(), t.trip),
+    ]).toEqual([true, false, false]);
+  });
+
+  it('[CMD-19] a subtask made by a command (not the entry row) opens the parent’s own row and every copy drawn', async () => {
+    const t = await trip();
+    const folds = [t.trip, `${t.trip}@${t.p('P1')}`, `${t.trip}@${t.p('P2')}`];
+    for (const row of [`${t.trip}@${t.p('P3')}`, folds[1]!, folds[2]!]) {
+      t.store.select(row, 'replace');
+      await t.store.idle();
+      await t.store.run('tree.collapse');
+    }
+    expect(folds.map((f) => isFolded(t.fold(), f))).toEqual([true, true, true]);
+    t.store.select(t.trip, 'replace');
+    await t.store.idle();
+    await t.store.run('task.newSubtask', { title: 'Map' }); // as the palette or the agent makes it, with its title
+    expect(folds.map((f) => isFolded(t.fold(), f))).toEqual([false, false, false]);
+  });
+
   it('[CMD-19] a new subtask from a collapsed copy opens that copy alone', async () => {
     const t = await trip();
     const [inP1, inP2] = [`${t.trip}@${t.p('P1')}`, `${t.trip}@${t.p('P2')}`];
