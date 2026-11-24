@@ -21,7 +21,7 @@ const tags: PickerItem[] = [
 const repeatRow = (q: string): PickerItem[] =>
   q.trim() ? [{ pick: { kind: 'repeat', phrase: q }, label: 'Every 2 weeks on Tue' }] : [];
 const repeatSaid = () => ({
-  lines: ['Every 2 weeks on Tue · Tue 29 Sep, Tue 13 Oct, Tue 27 Oct', 'Do date moves to Tue 29 Sep'],
+  lines: ['Every 2 weeks on Tue · Tue 29 Sep, Tue 13 Oct, Tue 27 Oct', 'Do date → Tue 29 Sep'],
   muted: false,
 });
 const notRepeat = () => ({ lines: ['Not a repeat: try “every mon” or Custom…'], muted: true });

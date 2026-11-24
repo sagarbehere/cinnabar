@@ -28,11 +28,11 @@ const anchors = [
 ] as const;
 const weekly = {
   reads: true,
-  lines: ['Every 2 weeks on Mon and Thu · Mon 28 Sep, Thu 1 Oct, Mon 12 Oct', 'Do date moves to Mon 28 Sep'],
+  lines: ['Every 2 weeks on Mon and Thu · Mon 28 Sep, Thu 1 Oct, Mon 12 Oct', 'Do date → Mon 28 Sep'],
 };
 const monthly = {
   reads: true,
-  lines: ['Every month on the 31st 12 times · Wed 30 Sep, Sat 31 Oct, Thu 31 Dec', 'Do date moves to Wed 30 Sep'],
+  lines: ['Every month on the 31st 12 times · Wed 30 Sep, Sat 31 Oct, Thu 31 Dec', 'Do date → Wed 30 Sep'],
 };
 const warning = [
   { text: 'Months without a 31st are skipped.', fix: { label: 'Use the last day instead', controls: base } },
