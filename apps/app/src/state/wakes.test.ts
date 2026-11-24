@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { WAKE_SYNC_BUDGET_MS, WAKE_WORDS, type WakeStep } from '@cinnabar/core';
 import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
-import type { WakeShell } from '../tauri-wakes';
+import type { TakenWake, WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
 import { measureFor, NO_MEASURE, type Timeline } from '../job-measure';
 import { createWakes, slowJobLogger } from './wakes';
@@ -19,7 +19,7 @@ function setUp(
     paused?: boolean;
     plan?: () => Promise<void>;
     endsAtHeard?: boolean;
-    /** How long before the page took the wake iOS woke the app (`take_wake`'s age). */
+    /** How long before the shell called the page for the wake iOS woke the app (`TakenWake`'s age). */
     ageMs?: number;
   } = {},
 ) {
@@ -27,21 +27,24 @@ function setUp(
   const logged: string[] = [];
   const done: boolean[] = [];
   let pending = o.taken ?? true;
-  let wake: (() => void) | null = null;
+  let wake: ((w: TakenWake) => Promise<void>) | null = null;
+  /** The shell's calls into the page (ADR 231), each settling when the page's wake is over. */
+  const calls: Promise<void>[] = [];
   let ended: ((id: number) => void) | null = null;
   let kept = '';
   /** As the shell keeps it: the wake whose task it holds, by id (`background.rs`'s `Pending`), and the last id given. */
   let task: number | null = null;
   let lastId = 0;
+  /** As `background.rs` calls the page: a waiting wake, once the page's function is in place. */
+  const call = () => {
+    if (!pending || !wake) return;
+    pending = false;
+    task = ++lastId;
+    calls.push(wake({ id: task, ageMs: o.ageMs ?? 100 }));
+  };
   const shell: WakeShell = {
     deviceState: async () => 'Low Power Mode off, thermal state nominal, protected data available',
     ask: async () => void logged.push('ask'),
-    take: async () => {
-      if (!pending) return null;
-      pending = false;
-      task = ++lastId;
-      return { id: task, ageMs: o.ageMs ?? 100 };
-    },
     // the shell ends only the task it keeps, and only for its own wake (review F1 of eea2497)
     done: async (id, success) => {
       if (id !== task) return;
@@ -58,7 +61,10 @@ function setUp(
     read: async () => kept,
     clear: async () => void (kept = ''),
     upMs: () => 4210,
-    onWake: async (listener) => void (wake = listener),
+    onWake: async (listener) => {
+      wake = listener;
+      call(); // `request_wake`: a wake waiting as the page starts
+    },
     onEnded: async (listener) => void (ended = listener),
   };
   const listeners: ((s: SyncStatus) => void)[] = [];
@@ -111,8 +117,9 @@ function setUp(
     endedLate: (id: number) => ended?.(id),
     wakeAgain: () => {
       pending = true;
-      wake?.();
+      call();
     },
+    calls,
     keep: (text: string) => void (kept = text),
   };
 }
@@ -138,6 +145,21 @@ describe('a background wake (ADR 208)', () => {
       [true],
       0,
     ]);
+  });
+
+  it('[UI-108] ADR 231: the shell’s call into the page settles only once the wake is over, so the page is kept running until then', async () => {
+    const t = setUp();
+    t.wakes.start();
+    await t.settle();
+    let over = false;
+    const held = t.calls[0]!.then(() => (over = true));
+    await t.settle();
+    expect([t.calls.length, over]).toEqual([1, false]); // waiting for sync: the call still held
+    t.advance(1000);
+    t.status({ state: 'synced', upToDateSince: 1500 });
+    await t.settle();
+    await held;
+    expect([over, t.done]).toEqual([true, [true]]);
   });
 
   it('[UI-108] with sync not up to date within the budget, it plans with what it has', async () => {

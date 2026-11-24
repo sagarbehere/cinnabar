@@ -1,16 +1,27 @@
 // [UI-108] [UI-113] ADR 208: iOS's background wakes, through the shell's commands (`src-tauri/src/background.rs`): asking
-// for one, taking one iOS gave, saying it is done, and the wake log. Only where the host offers them: the iOS app.
+// for one, running one iOS gave (ADR 231: the shell calls the page's wake function as its own script), saying it is done,
+// and the wake log. Only where the host offers them: the iOS app.
 import type { WakeStep } from '@cinnabar/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Host } from './host';
 
+/** A wake iOS gave: the shell's id for it, and how long ago iOS woke the app for it. */
+export interface TakenWake {
+  id: number;
+  ageMs: number;
+}
+
+/**
+ * ADR 231: the page's wake function, which the shell's script finds on the window and awaits (`PAGE_WAKE` in
+ * `background.rs`, held to this by `tests/integration/wake-log-shell.test.ts`).
+ */
+export const PAGE_WAKE = 'cinnabarWake';
+
 /** What the page asks of the shell about wakes. */
 export interface WakeShell {
   /** Asks iOS for a wake, 15 minutes ahead at the earliest, unless one is pending; the shell logs iOS's answer. */
   ask: () => Promise<void>;
-  /** The wake waiting for the page, which takes it now (once per wake): its id, and how long ago iOS woke the app for it; null: none waits. */
-  take: () => Promise<{ id: number; ageMs: number } | null>;
   /** Tells iOS the wake `id` is over (the next was asked for as it began); nothing when it is no longer the one kept. */
   done: (id: number, success: boolean) => Promise<void>;
   log: (step: WakeStep, detail?: string) => Promise<void>;
@@ -22,8 +33,11 @@ export interface WakeShell {
   clear: () => Promise<void>;
   /** How long this page has been up, in milliseconds (since it loaded: a reload starts it again). */
   upMs: () => number;
-  /** Calls `listener` when iOS wakes the app while the page runs. */
-  onWake: (listener: () => void) => Promise<void>;
+  /**
+   * ADR 231: `listener` runs each wake iOS gives, called by the shell, which holds its call until the returned promise
+   * settles (so iOS may keep the page running for the wake); a wake already waiting as the page starts is called at once.
+   */
+  onWake: (listener: (wake: TakenWake) => Promise<void>) => Promise<void>;
   /** ADR 208's second amendment: calls `listener` with a wake's id when iOS has ended it before the page said it was done. */
   onEnded: (listener: (id: number) => void) => Promise<void>;
   /** [UI-113] ADR 224 decision 1: Low Power Mode, the thermal state and data protection's, in the log's words. */
@@ -48,14 +62,16 @@ function inOrder(lines: readonly { step: WakeStep; detail?: string | undefined }
 
 const tauriWakes = (): WakeShell => ({
   ask: () => invoke<void>('ask_wake'),
-  take: () => invoke<{ id: number; ageMs: number } | null>('take_wake'),
   done: (id, success) => invoke<void>('wake_done', { id, success }),
   log: (step, detail) => inOrder([{ step, detail }]),
   logTogether: inOrder,
   read: () => invoke<string>('read_wake_log'),
   clear: () => invoke<void>('clear_wake_log'),
   upMs: () => performance.now(),
-  onWake: async (listener) => void (await listen('background-wake', listener)),
+  onWake: (listener) => {
+    Object.assign(window, { [PAGE_WAKE]: (id: number, ageMs: number) => listener({ id, ageMs }) });
+    return invoke<void>('request_wake'); // in place now: a wake waiting for it is called
+  },
   onEnded: async (listener) => void (await listen<number>('background-wake-ended', (e) => listener(e.payload))),
   deviceState: () => invoke<string>('device_state'),
 });

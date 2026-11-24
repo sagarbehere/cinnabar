@@ -151,6 +151,24 @@ describe('the wake log (ADR 208’s amendment)', () => {
     ]);
   });
 
+  it('[UI-113] [UI-108] ADR 231: each wake’s kind, and the time iOS gave it, as the shell writes them; a line from before reads as it did', () => {
+    expect([
+      wakeLine({ at: 1, step: 'asked', detail: 'processing' }, timeOf),
+      wakeLine({ at: 2, step: 'refused', detail: 'processing;Background App Refresh is off' }, timeOf),
+      wakeLine({ at: 3, step: 'woken', detail: 'refresh;29.8' }, timeOf),
+      wakeLine({ at: 4, step: 'woken', detail: 'processing;unlimited' }, timeOf),
+      wakeLine({ at: 5, step: 'woken', detail: 'refresh;unknown' }, timeOf),
+      wakeLine({ at: 6, step: 'refused', detail: 'Too many pending; try later' }, timeOf), // no kind: the reason whole
+    ]).toEqual([
+      't1 · Asked iOS for a background wake (processing)',
+      't2 · iOS refused a background wake (processing): Background App Refresh is off',
+      `t3 · iOS woke ${APP_DISPLAY_NAME} in the background (refresh; 29.8\u00a0s to run)`,
+      `t4 · iOS woke ${APP_DISPLAY_NAME} in the background (processing; unlimited)`,
+      `t5 · iOS woke ${APP_DISPLAY_NAME} in the background (refresh; time unknown)`,
+      't6 · iOS refused a background wake: Too many pending; try later',
+    ]);
+  });
+
   it('[UI-113] [UI-108] ADR 208 decision 15: a wake the app ended itself, at its moment', () => {
     expect(WAKE_END_MS).toBeLessThan(30_000); // the app ends it before iOS has to, at about 30 s
     expect(wakeLine({ at: 1, step: 'ended' }, timeOf)).toBe(

@@ -40,7 +40,8 @@ export interface WakeEntry {
   at: number;
   step: WakeStep;
   /**
-   * `synced`: the seconds it took; `refused`, `failed`: the reason; `heard`: the page's age in seconds when it took the
+   * `asked`: the kind of wake (ADR 231); `refused`: the kind, `;`, the reason; `woken`: the kind, `;`, the time iOS gave
+   * the app (`WAKE_KINDS`); `synced`: the seconds it took; `failed`: the reason; `heard`: the page's age in seconds when it took the
    * wake (`wakeLines` reads it beside the shell's `woken`); `unsynced`: what sync was doing then (`syncAtBudget`); `sync`: sync's
    * words with the seconds since the page took the wake (`syncStepDetail`); `expired`: the seconds since iOS woke the app;
    * `busy`: a slow job's line after "Busy" (`busyDetail`), in a wake or not (ADR 223); `shown`: the page shown again, as
@@ -64,10 +65,37 @@ export const WAKE_SYNC_BUDGET_MS = 20_000;
  */
 export const WAKE_END_MS = 27_000;
 
+/**
+ * [UI-108] ADR 231: the kinds of wake the app asks iOS for, as the shell writes them first in an `asked`, `refused` or
+ * `woken` detail, before a `;` (its `Kind::word`, held to this by `tests/integration/wake-log-shell.test.ts`).
+ */
+export const WAKE_KINDS = ['refresh', 'processing'] as const;
+const KIND_SEPARATOR = ';';
+
+/** A detail's kind and the rest, when it starts with one (a line written before ADR 231 has none). */
+function kindOf(detail: string): { kind: string | null; rest: string } {
+  const at = detail.indexOf(KIND_SEPARATOR);
+  const head = at < 0 ? detail : detail.slice(0, at);
+  if (!(WAKE_KINDS as readonly string[]).includes(head)) return { kind: null, rest: detail };
+  return { kind: head, rest: at < 0 ? '' : detail.slice(at + 1) };
+}
+
+/** [UI-113] ADR 231 decision 2: the time iOS gave the app, as the shell read it: seconds, `unlimited` or `unknown`. */
+function timeGiven(rest: string): string {
+  if (rest === 'unlimited') return 'unlimited';
+  return rest === '' || rest === 'unknown' ? 'time unknown' : `${rest}\u00a0s to run`;
+}
+
 const STEPS: Record<WakeStep, (detail: string) => string> = {
-  asked: () => 'Asked iOS for a background wake',
-  refused: (d) => `iOS refused a background wake: ${d}`,
-  woken: () => `iOS woke ${APP_DISPLAY_NAME} in the background`,
+  asked: (d) => `Asked iOS for a background wake${d ? ` (${d})` : ''}`,
+  refused: (d) => {
+    const { kind, rest } = kindOf(d);
+    return `iOS refused a background wake${kind ? ` (${kind})` : ''}: ${rest}`;
+  },
+  woken: (d) => {
+    const { kind, rest } = kindOf(d);
+    return `iOS woke ${APP_DISPLAY_NAME} in the background${kind ? ` (${kind}; ${timeGiven(rest)})` : ''}`;
+  },
   heard: () => 'The app took the wake',
   sync: (d) => syncLine(d),
   synced: (d) => `Up to date with the relay after ${d}\u00a0s`, // a number and its unit never apart

@@ -34,6 +34,12 @@ So no way is documented, and one way exists in the source whose condition only t
 
 The shell's `background.rs` (the call through wry's `WKWebView`, sent by name as BackgroundTasks' messages are and checked against the SDK's headers by `objc-selectors.test.ts`; the second task's registration; the time remaining read on the main thread); `Info.ios.plist`; the page's `wakes.ts` (its wake as a function the call awaits, beside the claim at start); core's `wake-log.ts` (the woken line's detail). Spec: [UI-108] (the processing wake; the wake run as the shell's call) and [UI-113] (the woken line's detail).
 
+## As built (2026-11-24)
+
+- The shell's script is `const wake = window.cinnabarWake; if (typeof wake !== 'function') return false; await wake(id, ageMs); return true;`, sent through `callAsyncJavaScript` in the page's world (`PAGE_WAKE`, the page's `tauri-wakes.ts`; one name, held by `wake-log-shell.test.ts`). The page puts the function on the window as its wakes start and then calls `request_wake`, which replaces `take_wake`: a wake waiting is called then, and a call that found no function yet is made again once the page has asked. The `background-wake` event is gone; `background-wake-ended` stays.
+- Each kind is its own identifier (`<bundle id>.refresh`, `<bundle id>.processing`), request and handler; as the app goes to the background, each kind with no request pending is asked for, and a wake asks again only for its own kind. The shell writes the kind and the time as data ("refresh;29.8", "processing;unlimited"; "unknown" when the main thread doesn't answer within a second), and core words them (`WAKE_KINDS`).
+- Not measured here: whether WebKit takes the call's activity in either kind of wake; that is the TestFlight build's question (decision 4).
+
 ## Sync impact
 
 None: a wake writes nothing synced, as before.

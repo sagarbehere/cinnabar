@@ -167,12 +167,13 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
         os === 'ios' && camera,
       );
     expect(camera).toBe(true);
-    // [UI-108] ADR 208: the wake iOS gives only to an app that declares the mode and the task's identifier (`background.rs`'s, the bundle id's)
-    // review F7 of 17360f9: no scene manifest, so Tauri's `setup` (where the task is registered) runs inside `didFinishLaunching`
+    // [UI-108] ADR 208, ADR 231: the wakes iOS gives only to an app that declares each mode and each task's identifier
+    // (`background.rs`'s: the bundle id's and the kind's); no scene manifest, so Tauri's `setup` (where the tasks are
+    // registered) runs inside `didFinishLaunching`
     expect(built.has('UIApplicationSceneManifest')).toBe(false);
     expect([ours.get('UIBackgroundModes'), ours.get('BGTaskSchedulerPermittedIdentifiers')]).toEqual([
-      '<array><string>fetch</string></array>',
-      '<array><string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string></array>',
+      '<array><string>fetch</string><string>processing</string></array>',
+      '<array><string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string><string>$(PRODUCT_BUNDLE_IDENTIFIER).processing</string></array>',
     ]);
   });
 

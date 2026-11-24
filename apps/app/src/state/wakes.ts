@@ -24,7 +24,7 @@ import { logRaw, reasonOf } from '../errors';
 import type { JobListener } from '../job-measure';
 import type { Runner, SectionDeps } from '../runner';
 import type { CollectedStages } from '../resume-probe';
-import type { WakeShell } from '../tauri-wakes';
+import type { TakenWake, WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
 import { copyNow } from './copy-now';
 
@@ -48,9 +48,9 @@ export interface WakesDeps {
 
 /** One wake as the page runs it: whether it has been ended (by iOS, or by the shell at 27 s), and how to end its wait then, per wake. */
 interface Wake {
-  /** The shell's id for it (`take_wake`). */
+  /** The shell's id for it (`TakenWake`). */
   id: number;
-  /** When iOS woke the app for it, by the page's clock (`take_wake`'s age): its end, `WAKE_END_MS`, counts from here. */
+  /** When iOS woke the app for it, by the page's clock (`TakenWake`'s age): its end, `WAKE_END_MS`, counts from here. */
   woken: number;
   over: boolean;
   end: (() => void) | null;
@@ -109,12 +109,10 @@ function logWait(shell: WakeShell, wait: Exclude<SyncWait, { step: 'over' }>): P
 type Running = { current: Wake | null };
 
 /**
- * A wake, if one waits for the page: each step logged; any failure logged and iOS told, never thrown (no one is there to
- * see it). `done` names this wake, so it never ends a later one's task (review F1 of eea2497); nothing when iOS ended it.
+ * A wake the shell called the page for (ADR 231): each step logged; any failure logged and iOS told, never thrown (no one
+ * is there to see it). `done` names this wake, so it never ends a later one's task; nothing when iOS ended it.
  */
-async function handleWake(d: WakesDeps, shell: WakeShell, running: Running): Promise<void> {
-  const taken = await shell.take();
-  if (taken === null) return;
+async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, taken: TakenWake): Promise<void> {
   const { id } = taken;
   const wake: Wake = { id, woken: d.now() - taken.ageMs, over: false, end: null };
   wakeEnded(running, running.current?.id); // the shell ended the older wake's task: it writes nothing more (review N2 of 4655e59)
@@ -165,14 +163,23 @@ async function clearLog(d: WakesDeps, shell: WakeShell): Promise<void> {
 export function createWakes(d: WakesDeps) {
   const { shell } = d;
   const running: Running = { current: null };
-  const run = () => void (shell && handleWake(d, shell, running).catch((e: unknown) => logRaw('a background wake', e)));
+  // settles when the wake is over, so the shell's call holds the page running until then (ADR 231)
+  const run = (wake: TakenWake) =>
+    shell
+      ? handleWake(d, shell, running, wake).catch((e: unknown) => logRaw('a background wake', e))
+      : Promise.resolve();
 
   return {
     /** After the start: wakes from now on, and one that launched the app before the page listened; a failure to listen is logged, never stops the app (B-145). */
     start: (): void => {
       if (!shell) return;
-      shell.onWake(run).then(run, (e: unknown) => logRaw('listening for background wakes', e));
-      shell.onEnded((id) => wakeEnded(running, id)).catch((e: unknown) => logRaw('listening for background wakes', e));
+      const failed = (e: unknown) => logRaw('listening for background wakes', e);
+      // the end heard first, then wakes taken: a wake called at once (one waiting as the page starts) can still be ended
+      shell
+        .onEnded((id) => wakeEnded(running, id))
+        .catch(failed)
+        .then(() => shell.onWake(run))
+        .catch(failed);
     },
     /** The page goes to the background: a wake asked for (the shell logs iOS's answer). */
     hidden: (): void => {

@@ -1,9 +1,10 @@
 //! [UI-108] ADR 208: iOS wakes the app in the background to plan reminders again (best effort). The shell registers the
-//! refresh task while the app launches (Tauri's `setup` runs inside `didFinishLaunching`, where iOS requires it, because
+//! refresh task, and ADR 231's processing task beside it, while the app launches (Tauri's `setup` runs inside `didFinishLaunching`, where iOS requires it, because
 //! Info.plist declares no scene manifest: with `UIApplicationSceneManifest`, tao runs `setup` at the first scene's
 //! connection, too late; tests/integration/tauri-config.test.ts keeps it out, review F7 of 17360f9), and asks
 //! for a wake when the page says it is going to the background, keeps the task iOS hands it until the page says it is
-//! done, and tells the page with the `background-wake` event (a page starting after a wake asks with `take_wake`).
+//! done, and runs the page's wake as its own script in the page (ADR 231: `callAsyncJavaScript`, which keeps the web content
+//! running while the call waits, where iOS lets it); a page loading for the wake asks for that call with `request_wake`.
 //! [UI-113] Each step is written to the wake log, a JSON-lines file in the app's data folder, which only core reads.
 //! BackgroundTasks has no objc2 crate, so its messages are sent by name.
 
@@ -12,8 +13,8 @@ use std::sync::Mutex;
 use objc2::msg_send;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Bool};
-use objc2_foundation::{NSDate, NSError, NSString};
-use tauri::Emitter;
+use objc2_foundation::{NSDate, NSDictionary, NSError, NSString};
+use tauri::{Emitter, Manager};
 
 #[link(name = "BackgroundTasks", kind = "framework")]
 unsafe extern "C" {}
@@ -27,11 +28,43 @@ const END_SECONDS: u64 = 27;
 /// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT` (`tests/integration/wake-log-shell.test.ts`, R-493).
 const LOG_LIMIT: usize = 200;
 
-/// The task iOS handed over, until the page or iOS's expiry ends it; whether the page has taken it; and when iOS woke the
-/// app for it, by the shell's clock, which runs when the page's timers are frozen (ADR 208's second amendment).
+/// [UI-108] ADR 231: the kinds of wake the app asks iOS for: a refresh (about 30 s) and a processing task (minutes, when
+/// iOS finds the phone idle, often overnight), each its own identifier, request and handler.
+#[derive(Clone, Copy)]
+enum Kind {
+    Refresh,
+    Processing,
+}
+
+impl Kind {
+    const ALL: [Kind; 2] = [Kind::Refresh, Kind::Processing];
+    /// [UI-113] The log's word for it, also its identifier's last part (Info.plist's `BGTaskSchedulerPermittedIdentifiers`).
+    fn word(self) -> &'static str {
+        match self {
+            Kind::Refresh => "refresh",
+            Kind::Processing => "processing",
+        }
+    }
+    fn request_class(self) -> &'static std::ffi::CStr {
+        match self {
+            Kind::Refresh => c"BGAppRefreshTaskRequest",
+            Kind::Processing => c"BGProcessingTaskRequest",
+        }
+    }
+}
+
+/// ADR 231: the page's function the shell's script awaits (`PAGE_WAKE` in `tauri-wakes.ts`, held to this by
+/// `tests/integration/wake-log-shell.test.ts`).
+const PAGE_WAKE: &str = "cinnabarWake";
+
+/// The task iOS handed over, until the page or iOS's expiry ends it; whether the shell has called the page's wake for it
+/// (`called`), and whether the page asked meanwhile (`asked_again`: a call that found no wake function yet is made again);
+/// and when iOS woke the app for it, by the shell's clock, which runs when the page's timers are frozen (ADR 208's second
+/// amendment).
 struct Pending {
     task: Retained<AnyObject>,
-    taken: bool,
+    called: bool,
+    asked_again: bool,
     woken: std::time::Instant,
     /// Which wake it is: the page's `done` names it, so a wake's page never ends a later wake's task (review F1 of eea2497).
     id: u64,
@@ -51,8 +84,8 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-fn identifier(app: &tauri::AppHandle) -> String {
-    format!("{}.refresh", app.config().identifier)
+fn identifier(app: &tauri::AppHandle, kind: Kind) -> String {
+    format!("{}.{}", app.config().identifier, kind.word())
 }
 
 fn log_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
@@ -121,21 +154,35 @@ fn ended(app: &tauri::AppHandle, pending: Pending) {
     end(&pending.task, false);
 }
 
-/// Registers the refresh task; called from `setup`, before launch ends.
+/// Registers both kinds of task; called from `setup`, before launch ends.
 pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    for kind in Kind::ALL {
+        register_kind(app, kind)?;
+    }
+    Ok(())
+}
+
+fn register_kind(app: &tauri::App, kind: Kind) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     let scheduler_class = AnyClass::get(c"BGTaskScheduler").ok_or("BackgroundTasks' BGTaskScheduler is linked")?;
-    let id = NSString::from_str(&identifier(&handle));
+    let id = NSString::from_str(&identifier(&handle, kind));
     let handler = block2::RcBlock::new(move |task: *mut AnyObject| {
-        // SAFETY: iOS hands a live BGAppRefreshTask; retained here, it outlives the handler.
+        // SAFETY: iOS hands a live BGAppRefreshTask or BGProcessingTask; retained here, it outlives the handler.
         let Some(task) = (unsafe { Retained::retain(task) }) else {
             return;
         };
-        note(&handle, "woken", None);
-        // The next wake asked for first and at once, as Apple's pattern does: however this one ends, expiry included (review F2
-        // of 17360f9). Not through `ask_if_none`: this wake's own request may still count as pending, and its answer comes later
-        // (review F1 of 1ede575); iOS has just consumed the request that woke it, so asking pushes nothing back.
-        if let Err(e) = ask(&handle) {
+        // [UI-113] ADR 231 decision 2: the kind, and the time iOS gives the app, which decides whether the page's process
+        // can be kept running (core words it)
+        note(
+            &handle,
+            "woken",
+            Some(&format!("{};{}", kind.word(), time_remaining(&handle))),
+        );
+        // The next wake of this kind asked for first and at once, as Apple's pattern does: however this one ends, expiry
+        // included (review F2 of 17360f9). Not through `ask_if_none`: this wake's own request may still count as pending, and
+        // its answer comes later (review F1 of 1ede575); iOS has just consumed the request that woke it, so asking pushes
+        // nothing back. The other kind's request is left as it is.
+        if let Err(e) = ask(&handle, kind) {
             note(&handle, "failed", Some(&e));
         }
         let expired = handle.clone();
@@ -143,7 +190,8 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let id = WAKES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         let replaced = lock(&PENDING).replace(Pending {
             task: task.clone(),
-            taken: false,
+            called: true, // called below
+            asked_again: false,
             woken: std::time::Instant::now(),
             id,
         });
@@ -170,9 +218,7 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         });
         // SAFETY: `setExpirationHandler:` takes a block, which the task copies.
         let _: () = unsafe { msg_send![&*task, setExpirationHandler: &*expiry] };
-        if let Err(e) = handle.emit("background-wake", ()) {
-            note(&handle, "failed", Some(&e.to_string()));
-        }
+        call_page(&handle, id);
     });
     // SAFETY: `sharedScheduler` is a class method returning the singleton; registering takes the identifier, a nil queue
     // (a background one of iOS's) and the handler block, and answers whether the identifier is in Info.plist.
@@ -185,29 +231,143 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         note(
             app.handle(),
             "failed",
-            Some(
-                "iOS refused the refresh task: its identifier isn't in Info.plist's BGTaskSchedulerPermittedIdentifiers",
-            ),
+            Some(&format!(
+                "iOS refused the {} task: its identifier isn't in Info.plist's BGTaskSchedulerPermittedIdentifiers",
+                kind.word()
+            )),
         );
     }
     Ok(())
 }
 
-/// [UI-108] ADR 208's second amendment: as the app goes to the background, a wake asked for only when none is pending, so
-/// asking again never pushes a waiting one back. iOS answers on its own queue; a failure is the log's.
+/// [UI-113] ADR 231 decision 2: the time iOS gives the app now (`UIApplication.backgroundTimeRemaining`, read on the main
+/// thread), to a tenth of a second, `unlimited` when it sets no limit, `unknown` when the main thread doesn't answer in a
+/// second (core words each).
+fn time_remaining(app: &tauri::AppHandle) -> String {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let asked = app.run_on_main_thread(move || {
+        // SAFETY: UIApplication is registered in an iOS app; `backgroundTimeRemaining` is its documented getter of an
+        // NSTimeInterval (a double), read on the main thread.
+        let remaining: f64 = unsafe {
+            let class = AnyClass::get(c"UIApplication").expect("UIApplication exists on iOS");
+            let application: *mut AnyObject = msg_send![class, sharedApplication];
+            msg_send![application, backgroundTimeRemaining]
+        };
+        let _ = tx.send(remaining); // the receiver waits below; a send can only fail if it has gone
+    });
+    if asked.is_err() {
+        return "unknown".into();
+    }
+    match rx.recv_timeout(std::time::Duration::from_secs(1)) {
+        // UIKit's "no limit" is DBL_MAX (`UIApplicationBackgroundFetchIntervalNever`'s neighbour; any value past a day is it)
+        Ok(r) if r > 86_400.0 => "unlimited".into(),
+        Ok(r) => format!("{r:.1}"),
+        Err(_) => "unknown".into(),
+    }
+}
+
+/// ADR 231 decision 1: the page's wake `id` run as the shell's script in the page, through WKWebView's
+/// `callAsyncJavaScript`, which holds an activity on the page's process until the script's promise settles: so, where iOS
+/// lets the app's process run on (a processing task, perhaps), the web content isn't frozen a second into the wake. The
+/// script finds the page's wake function (`PAGE_WAKE`) or answers that it hasn't one yet (the page still loading), and the
+/// page's own `request_wake` then has the call made again; the page ends the task itself (`wake_done`).
+fn call_page(app: &tauri::AppHandle, id: u64) {
+    let Some(age_ms) = lock(&PENDING)
+        .as_ref()
+        .filter(|p| p.id == id)
+        .map(|p| u64::try_from(p.woken.elapsed().as_millis()).unwrap_or(u64::MAX))
+    else {
+        return; // ended meanwhile
+    };
+    let Some(window) = app.get_webview_window("main") else {
+        return not_ready(app, id); // no page yet: its start asks
+    };
+    let answered = app.clone();
+    let made = window.with_webview(move |webview| {
+        let script = NSString::from_str(&format!(
+            "const wake = window.{PAGE_WAKE}; if (typeof wake !== 'function') return false; await wake({id}, {age_ms}); return true;"
+        ));
+        let arguments = NSDictionary::<NSString, AnyObject>::new();
+        let page = answered.clone();
+        let completion = block2::RcBlock::new(move |result: *mut AnyObject, error: *mut NSError| {
+            // SAFETY: WebKit hands an autoreleased NSError on failure, else the script's value: an NSNumber for a boolean.
+            if let Some(e) = unsafe { error.as_ref() } {
+                return note(&page, "failed", Some(&format!("the wake's call into the page: {}", e.localizedDescription())));
+            }
+            let ran = !result.is_null() && {
+                let value: Bool = unsafe { msg_send![result, boolValue] };
+                value.as_bool()
+            };
+            if !ran {
+                not_ready(&page, id);
+            }
+        });
+        // SAFETY: on iOS, `inner` is the window's live WKWebView, on the main thread (as `back_swipe`'s in lib.rs);
+        // `pageWorld` is WKContentWorld's class getter; `callAsyncJavaScript:arguments:inFrame:inContentWorld:completionHandler:`
+        // (iOS 14+) takes the script, a dictionary of arguments, a nil frame (the main one), the world, and a block of the
+        // result and an error, which it copies, and returns nothing.
+        unsafe {
+            let view = &*webview.inner().cast::<AnyObject>();
+            let world_class = AnyClass::get(c"WKContentWorld").expect("WebKit's WKContentWorld exists on iOS 14+");
+            let world: *mut AnyObject = msg_send![world_class, pageWorld];
+            let _: () = msg_send![view, callAsyncJavaScript: &*script, arguments: &*arguments, inFrame: std::ptr::null_mut::<AnyObject>(), inContentWorld: world, completionHandler: &*completion];
+        }
+    });
+    if let Err(e) = made {
+        note(app, "failed", Some(&format!("the wake's call into the page: {e}")));
+    }
+}
+
+/// The page had no wake function when called: the call is made again if the page asked meanwhile, else left for its
+/// `request_wake`.
+fn not_ready(app: &tauri::AppHandle, id: u64) {
+    let again = {
+        let mut pending = lock(&PENDING);
+        match pending.as_mut().filter(|p| p.id == id) {
+            Some(p) if p.asked_again => {
+                p.asked_again = false;
+                true
+            }
+            Some(p) => {
+                p.called = false;
+                false
+            }
+            None => false,
+        }
+    };
+    if again {
+        call_page(app, id);
+    }
+}
+
+/// [UI-108] ADR 208's second amendment: as the app goes to the background, a wake of each kind asked for only when none of
+/// that kind is pending (ADR 231), so asking again never pushes a waiting one back. iOS answers on its own queue; a failure
+/// is the log's.
 fn ask_if_none(app: &tauri::AppHandle) {
     let Some(scheduler_class) = AnyClass::get(c"BGTaskScheduler") else {
         return note(app, "failed", Some("BackgroundTasks' BGTaskScheduler is linked"));
     };
     let handle = app.clone();
     let answer = block2::RcBlock::new(move |requests: *mut AnyObject| {
-        // SAFETY: iOS hands an NSArray of BGTaskRequest (nonnull in BGTaskScheduler.h); `count` returns its length.
-        let pending: usize = unsafe { msg_send![requests, count] };
-        if pending > 0 {
-            return;
-        }
-        if let Err(e) = ask(&handle) {
-            note(&handle, "failed", Some(&e));
+        // SAFETY: iOS hands an NSArray of BGTaskRequest (nonnull in BGTaskScheduler.h); `count` returns its length,
+        // `objectAtIndex:` each request, whose `identifier` is an NSString.
+        let pending: Vec<String> = unsafe {
+            let count: usize = msg_send![requests, count];
+            (0..count)
+                .map(|i| {
+                    let request: *mut AnyObject = msg_send![requests, objectAtIndex: i];
+                    let id: *mut NSString = msg_send![request, identifier];
+                    id.as_ref().map_or_else(String::new, NSString::to_string)
+                })
+                .collect()
+        };
+        for kind in Kind::ALL {
+            if pending.contains(&identifier(&handle, kind)) {
+                continue;
+            }
+            if let Err(e) = ask(&handle, kind) {
+                note(&handle, "failed", Some(&e));
+            }
         }
     });
     // SAFETY: `getPendingTaskRequestsWithCompletionHandler:` takes a block of one NSArray argument, which the scheduler copies.
@@ -217,12 +377,13 @@ fn ask_if_none(app: &tauri::AppHandle) {
     }
 }
 
-/// Asks iOS for a wake no earlier than `EARLIEST_SECONDS` ahead; the answer is the log's ([UI-113]).
-fn ask(app: &tauri::AppHandle) -> Result<(), String> {
-    let class =
-        AnyClass::get(c"BGAppRefreshTaskRequest").ok_or("BackgroundTasks' BGAppRefreshTaskRequest is linked")?;
+/// Asks iOS for a wake of `kind` no earlier than `EARLIEST_SECONDS` ahead; the answer is the log's ([UI-113]). ADR 231
+/// decision 3: a processing task asks for the network and not for external power.
+fn ask(app: &tauri::AppHandle, kind: Kind) -> Result<(), String> {
+    let class = AnyClass::get(kind.request_class())
+        .ok_or_else(|| format!("BackgroundTasks' {} is linked", kind.request_class().to_string_lossy()))?;
     let scheduler_class = AnyClass::get(c"BGTaskScheduler").ok_or("BackgroundTasks' BGTaskScheduler is linked")?;
-    let id = NSString::from_str(&identifier(app));
+    let id = NSString::from_str(&identifier(app, kind));
     let date = NSDate::dateWithTimeIntervalSinceNow(EARLIEST_SECONDS);
     let mut error: *mut NSError = std::ptr::null_mut();
     // SAFETY: a request made with the registered identifier, its earliest date set, submitted to the shared scheduler,
@@ -233,20 +394,24 @@ fn ask(app: &tauri::AppHandle) -> Result<(), String> {
         let request: *mut AnyObject = msg_send![class, alloc];
         let request: *mut AnyObject = msg_send![request, initWithIdentifier: &*id];
         let _: () = msg_send![request, setEarliestBeginDate: &*date];
+        if let Kind::Processing = kind {
+            let _: () = msg_send![request, setRequiresNetworkConnectivity: Bool::YES];
+            let _: () = msg_send![request, setRequiresExternalPower: Bool::NO];
+        }
         let scheduler: *mut AnyObject = msg_send![scheduler_class, sharedScheduler];
         let ok: Bool = msg_send![scheduler, submitTaskRequest: request, error: &mut error];
         let _: () = msg_send![request, release];
         ok
     };
     if submitted.as_bool() {
-        note(app, "asked", None);
+        note(app, "asked", Some(kind.word()));
     } else {
         // SAFETY: on refusal, `error` points at an autoreleased NSError.
         let reason = unsafe { error.as_ref() }.map_or_else(
             || "no reason given".to_owned(),
             |e| e.localizedDescription().to_string(),
         );
-        note(app, "refused", Some(&reason));
+        note(app, "refused", Some(&format!("{};{reason}", kind.word())));
     }
     Ok(())
 }
@@ -257,29 +422,26 @@ pub fn ask_wake(app: tauri::AppHandle) {
     ask_if_none(&app);
 }
 
-/// A wake the page takes: its id, and how long ago iOS woke the app for it, so the page counts the wake's end
-/// (`END_SECONDS`) from there, as the shell does, whenever it took it.
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Taken {
-    id: u64,
-    age_ms: u64,
-}
-
-/// The wake waiting for the page, which takes it now (once); none: no wake waits. The event's listener, or a page
-/// started by the wake.
+/// ADR 231: the page's wake function is in place (a page started by the wake, or any page as it starts): the wake waiting
+/// for it, if any, is called now (once), or again once a call already made answers that the function wasn't there yet.
 #[tauri::command]
-pub fn take_wake() -> Option<Taken> {
-    let mut pending = lock(&PENDING);
-    match pending.as_mut() {
-        Some(p) if !p.taken => {
-            p.taken = true;
-            Some(Taken {
-                id: p.id,
-                age_ms: u64::try_from(p.woken.elapsed().as_millis()).unwrap_or(u64::MAX),
-            })
+pub fn request_wake(app: tauri::AppHandle) {
+    let call = {
+        let mut pending = lock(&PENDING);
+        match pending.as_mut() {
+            Some(p) if !p.called => {
+                p.called = true;
+                Some(p.id)
+            }
+            Some(p) => {
+                p.asked_again = true;
+                None
+            }
+            None => None,
         }
-        _ => None,
+    };
+    if let Some(id) = call {
+        call_page(&app, id);
     }
 }
 

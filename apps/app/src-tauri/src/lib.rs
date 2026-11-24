@@ -249,7 +249,7 @@ pub fn run() {
         #[cfg(target_os = "ios")]
         background::ask_wake,
         #[cfg(target_os = "ios")]
-        background::take_wake,
+        background::request_wake,
         #[cfg(target_os = "ios")]
         background::wake_done,
         #[cfg(target_os = "ios")]
