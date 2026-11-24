@@ -214,7 +214,7 @@ watch(
 
       <div class="boxes">
         <SettingsBox v-if="selected.known" title="Reset view">
-          <p>Puts back the filter, sort and display the app first gave it.</p>
+          <p>Puts back the filter, sort, display and icon the app first gave it.</p>
           <template #action
             ><ConfirmButton
               command="view.reset"

@@ -399,7 +399,6 @@
     "packages/ui/src/components/BulkPane.vue": 2,
     "packages/ui/src/components/Checkbox.vue": 1,
     "packages/ui/src/components/Chip.vue": 2,
-    "packages/ui/src/components/ChipChooser.vue": 1,
     "packages/ui/src/components/ClearedStorage.vue": 1,
     "packages/ui/src/components/Combobox.vue": 6,
     "packages/ui/src/components/CommandButton.vue": 2,

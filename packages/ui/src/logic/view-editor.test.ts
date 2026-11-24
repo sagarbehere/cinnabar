@@ -22,6 +22,7 @@ const ON = { countByDefault: true };
 
 const draft: ViewDraft = {
   name: 'Work',
+  icon: null,
   filter: { field: 'tags', op: 'has_any', value: ['work'] },
   sort: { kind: 'manual' },
   group_by: null,
@@ -271,6 +272,7 @@ describe('the draft and what Save stores (R-68)', () => {
     const input = toViewInput(draftOf(stored, EDITOR_CONTEXT));
     expect(input).toEqual({
       name: stored.name,
+      icon: stored.icon, // [VIEW-01] ADR 228
       filter: stored.filter,
       sort: stored.sort,
       group_by: stored.group_by,
@@ -324,6 +326,16 @@ describe('what Save of an existing view sends (ADR 126)', () => {
     name: 'Deep work',
     filter: { field: 'title', op: 'contains', value: 'x' },
   };
+  it('[UI-21] [VIEW-01] ADR 228: the icon is the draft’s: kept as stored, a new view’s none, sent by Save only when changed', () => {
+    const stored = { ...viewAsStored({ name: 'Work', filter: { all: [] } }), icon: 'a-newer-builds-icon' };
+    expect([draftOf(undefined, { properties: [] }).icon, draftOf(stored, { properties: [] }).icon]).toEqual([
+      null,
+      'a-newer-builds-icon', // a name this build doesn't draw is kept, never rewritten as the filter icon
+    ]);
+    expect(changedFields(opened, { ...opened, icon: 'briefcase' })).toEqual({ icon: 'briefcase' });
+    expect(toViewInput({ ...opened, icon: 'home' }).icon).toBe('home');
+  });
+
   it('[UI-21] only the settings changed since the editor opened, compared by value', () => {
     expect(changedFields(opened, { ...opened })).toEqual({});
     expect(changedFields(opened, { ...opened, filter: { field: 'title', op: 'contains', value: 'y' } })).toEqual({

@@ -2,15 +2,12 @@
 // [UI-21] [PROP-14] The view editor's "Show on each row" (ADR 100): the default chips, shown muted, or the
 // chips chosen for this view as pills in row order (drag or Option-arrows to move, under a finger its arrows; Backspace to remove) with
 // "+ Add", the shared combobox in a popover. It edits the editor's session.
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { computed, nextTick, ref, useId } from 'vue';
 import { useKeyGlyphs, useKeyHint } from '../logic/key-hints';
-import { useShownPadding } from '../logic/keyboard-inset';
-import { useDismissOnPressOutside } from '../logic/layer-dismiss';
 import { CHIP_KEYS, findPropertyByKey } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import type { ViewEditorSession } from '../logic/view-editor';
-import Combobox from './Combobox.vue';
+import ComboboxPopover from './ComboboxPopover.vue';
 import Icon from './Icon.vue';
 
 const props = defineProps<{
@@ -19,7 +16,6 @@ const props = defineProps<{
   chipOptions: { key: string; name: string; byDefault: boolean }[];
 }>();
 const e = props.session;
-const shown = useShownPadding(); // [UI-88] K1: placed within what is shown, above the keyboard
 const s = e.state;
 const hint = useKeyHint(); // [UI-61]
 const glyphs = useKeyGlyphs();
@@ -41,11 +37,6 @@ const chosenOptions = computed(() =>
 const addable = computed(() =>
   props.chipOptions.filter((p) => !s.draft.chip_props.includes(p.key)).map((p) => ({ pick: p.key, label: p.name })),
 );
-const adding = ref(false);
-useDismissOnPressOutside(
-  () => adding.value,
-  () => (adding.value = false),
-); // [UI-50] B-107: a press elsewhere only closes it
 const dragged = ref<string | null>(null);
 // [UI-86] a tooltip of keys alone: none while the glyphs are hidden
 const chipKeys = computed(() =>
@@ -55,10 +46,6 @@ const chipKeys = computed(() =>
 );
 const focusChip = (key: string | undefined) =>
   nextTick(() => key && root.value?.querySelector<HTMLElement>(`[data-chip="${key}"]`)?.focus());
-function addChip(key: string) {
-  e.addChip(key);
-  adding.value = false;
-}
 /** A dragged chip takes the place of the one it's dropped on. */
 function dropChip(onto: string) {
   if (dragged.value) e.moveChip(dragged.value, { index: s.draft.chip_props.indexOf(onto) });
@@ -170,27 +157,15 @@ useFieldKeys(
         </span>
       </span>
       <span v-else class="mute">No chips.</span>
-      <PopoverRoot v-model:open="adding">
-        <PopoverTrigger class="text-button add-button" :disabled="!addable.length">+ Add</PopoverTrigger>
-        <PopoverPortal>
-          <PopoverContent
-            class="popover pk-popover"
-            align="start"
-            :side-offset="6"
-            :collision-padding="shown()"
-            prioritize-position
-            sticky="always"
-          >
-            <Combobox
-              label="Add a chip"
-              placeholder="Find a property"
-              :items="addable"
-              @pick="addChip"
-              @escape="adding = false"
-            />
-          </PopoverContent>
-        </PopoverPortal>
-      </PopoverRoot>
+      <ComboboxPopover
+        trigger-class="text-button add-button"
+        :disabled="!addable.length"
+        label="Add a chip"
+        placeholder="Find a property"
+        :items="addable"
+        @pick="e.addChip"
+        >+ Add</ComboboxPopover
+      >
     </div>
   </section>
 </template>

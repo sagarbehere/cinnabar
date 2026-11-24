@@ -75,6 +75,8 @@ export function previewRows<R extends { kind: string }>(rows: readonly R[]): R[]
 
 export interface ViewDraft {
   name: string;
+  /** [VIEW-01] ADR 228: the icon's name as stored (one this build doesn't draw is kept); none: the filter icon. */
+  icon: string | null;
   filter: Filter;
   sort: ViewSort;
   group_by: GroupBy;
@@ -95,6 +97,7 @@ export function draftOf(v: View | undefined, ctx: SchemaContext): ViewDraft {
     const n = NEW_VIEW;
     return {
       name: '',
+      icon: null,
       filter: structuredClone(n.filter),
       sort: structuredClone(n.sort),
       group_by: n.group_by,
@@ -108,6 +111,7 @@ export function draftOf(v: View | undefined, ctx: SchemaContext): ViewDraft {
   }
   return {
     name: v.name,
+    icon: v.icon,
     filter: v.filter,
     sort: sortingOf(v),
     group_by: groupingOf(v, ctx),
@@ -123,6 +127,7 @@ export function draftOf(v: View | undefined, ctx: SchemaContext): ViewDraft {
 /** [UI-21] What Save of a new view sends: the draft's fields; core's write fills what they leave out (R-68, R-334). */
 export const toViewInput = (draft: ViewDraft): ViewInput => ({
   name: draft.name,
+  icon: draft.icon,
   filter: draft.filter,
   sort: draft.sort,
   group_by: draft.group_by,
@@ -257,6 +262,7 @@ function displayEdits(s: EditorState, ctx: Ctx, countByDefault: boolean) {
     /** [VIEW-20] A view sorted by hand: its tasks at a set time today first, in this direction, or not (ADR 203). */
     timesFirst: computed(() => timesFirst(s.draft.sort)),
     setName: (name: string) => void (s.draft.name = name),
+    setIcon: (icon: string) => void (s.draft.icon = icon), // [UI-21] ADR 228
     setPinned: (pinned: boolean) => void (s.draft.pinned = pinned),
     setHierarchy: (mode: 'context' | 'flat') => void (s.draft.hierarchy_mode = mode),
     /** [VIEW-21] *Show count in sidebar*: the view's choice, else its default (core's `showsCount`). */

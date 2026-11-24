@@ -1,7 +1,7 @@
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { palette, pickerOpen } from './support/entry';
-import { screenTitle, sidebar, toast } from './support/landmarks';
+import { editViewByMenu, screenTitle, sidebar, toast, viewEditor } from './support/landmarks';
 
 test('[VIEW-01] [CMD-13] ADR 228: Change icon… from the palette, by keyboard: it opens on the view’s icon, typing narrows by name, Enter sets it in the sidebar; Undo puts it back', async ({
   app: page,
@@ -24,4 +24,28 @@ test('[VIEW-01] [CMD-13] ADR 228: Change icon… from the palette, by keyboard: 
   await expect(todayIcon).toHaveAttribute('data-icon', 'home');
   await page.keyboard.press(`${mod}+z`);
   await expect(todayIcon).toHaveAttribute('data-icon', 'star');
+});
+
+test('[UI-21] [VIEW-01] ADR 228: the view editor’s icon, beside the name, opens the same list; the choice is saved with the view', async ({
+  app: page,
+}) => {
+  await page.keyboard.press(`${mod}+2`);
+  await expect(screenTitle(page)).toHaveText('Today');
+  await editViewByMenu(page);
+  const editor = viewEditor(page);
+  await editor.getByRole('button', { name: 'Change icon' }).click();
+  await pickerOpen(page, 'Change icon');
+  await page.keyboard.type('work');
+  await page.keyboard.press('Enter');
+  await expect(editor.getByRole('button', { name: 'Change icon' }).locator('[data-icon]')).toHaveAttribute(
+    'data-icon',
+    'briefcase',
+  );
+  const todayIcon = sidebar(page)
+    .getByRole('button', { name: /^Today/ })
+    .locator('.glyph [data-icon]');
+  await expect(todayIcon).toHaveAttribute('data-icon', 'star'); // the draft's until saved
+  await editor.getByRole('button', { name: 'Save view' }).click();
+  await expect(editor).toBeHidden();
+  await expect(todayIcon).toHaveAttribute('data-icon', 'briefcase');
 });

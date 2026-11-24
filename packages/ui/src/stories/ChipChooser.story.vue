@@ -9,6 +9,7 @@ import { EDITOR_CONTEXT } from '../testing';
 const ctx: CompileContext = { ...EDITOR_CONTEXT, properties: [] };
 const draft: ViewDraft = {
   name: 'Deep work',
+  icon: 'briefcase',
   filter: { all: [] },
   sort: { kind: 'manual' },
   group_by: null,

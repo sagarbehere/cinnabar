@@ -7,6 +7,7 @@ import { EDITOR_CONTEXT } from '../testing';
 const compile = EDITOR_CONTEXT;
 const draft: ViewDraft = {
   name: 'This week',
+  icon: null,
   filter: {
     all: [
       { field: 'do_date', op: 'within', value: { rel: 'this_week' } },

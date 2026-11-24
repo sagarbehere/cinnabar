@@ -747,9 +747,9 @@ export const SIGNATURES: Signature[] = [
     id: 'popover-parts',
     pattern: /\bPopover(?:Root|Content|Trigger|Portal)\b/,
     scope: COMPONENTS,
-    allowed: ['packages/ui/src/components/ChipChooser.vue'],
+    allowed: ['packages/ui/src/components/ComboboxPopover.vue'],
     owner:
-      'a popover that calls useDismissOnPressOutside (packages/ui/src/logic/layer-dismiss.ts), as ChipChooser.vue does',
+      'ComboboxPopover.vue: the combobox in a popover, dismissed through useDismissOnPressOutside (packages/ui/src/logic/layer-dismiss.ts)',
   },
   {
     // [SYNC-18] [SYNC-22] A reka-ui part that adds a style element at run time, which the built app's policy

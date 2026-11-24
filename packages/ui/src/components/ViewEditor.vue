@@ -22,6 +22,7 @@ import ConfirmDialog from './ConfirmDialog.vue';
 import DropRulesEditor from './DropRulesEditor.vue';
 import Icon from './Icon.vue';
 import Switch from './Switch.vue';
+import ViewIconButton from './ViewIconButton.vue';
 import ViewLayout from './ViewLayout.vue';
 
 const props = defineProps<{
@@ -90,7 +91,7 @@ const hint = useKeyHint(); // [UI-61]
     <div class="frame">
       <div class="main">
         <header class="top">
-          <div class="glyph"><Icon name="filter" :size="20" /></div>
+          <ViewIconButton :icon="s.draft.icon" @pick="e.setIcon" />
           <div class="heading">
             <div class="eyebrow section-label">{{ mode === 'new' ? 'New view' : 'Edit view' }}</div>
             <input
@@ -337,17 +338,6 @@ const hint = useKeyHint(); // [UI-61]
   align-items: center;
   gap: 16px;
   margin-bottom: 24px;
-}
-
-.glyph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--view-glyph);
-  height: var(--view-glyph);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-row);
-  color: var(--ok);
 }
 
 .heading {
