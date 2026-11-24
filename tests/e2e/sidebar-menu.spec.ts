@@ -18,7 +18,7 @@ async function pinSendInvoice(page: Page) {
 }
 
 test.describe('sidebar menu', () => {
-  test('[UI-57] a built-in view offers Edit view…, Reset view to default, Unpin and Delete, and right-clicking opens it', async ({
+  test('[UI-57] a built-in view offers Edit view…, Change icon…, Reset view to default, Unpin and Delete, and right-clicking opens it', async ({
     app: page,
   }) => {
     await sidebar(page)

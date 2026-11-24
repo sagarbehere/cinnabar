@@ -257,7 +257,7 @@ useFieldKeys(
   font-size: var(--text-note);
 }
 
-.chip-list .add-button:disabled {
+.chip-list :deep(.add-button:disabled) {
   color: var(--mute);
   cursor: default;
 }

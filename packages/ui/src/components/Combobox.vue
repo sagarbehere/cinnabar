@@ -186,7 +186,7 @@ defineExpose({ pick: choose });
 </template>
 
 <style>
-/* A combobox in a popover (the view editor's "+ Add", ADR 100): the shared .popover with its own width, and
+/* A combobox in a popover (ComboboxPopover.vue: the view editor's "+ Add" and its icon, ADR 100, 228): the shared .popover with its own width, and
    no padding, since the combobox fills it (both classes, so it wins whatever order the sheets load in). */
 .popover.pk-popover {
   display: flex; /* [UI-88] K1: its combobox shrinks to the room Reka leaves it within what is shown, the list scrolling */
