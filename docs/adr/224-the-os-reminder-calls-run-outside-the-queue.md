@@ -93,8 +93,8 @@ So three explanations remain, each Evolu's, WebKit's or ours: sync's work costly
 | Stage | What could hold it | Its measure |
 |---|---|---|
 | 1. The page's own thread runs the call | the page frozen or busy | the page's pause (as now) |
-| 2. The page's message to the coordinating worker | delivery to that worker | every Evolu message stamped as posted (`wrap` in `@evolu/web`'s `Worker.js`) and timed as its handler runs, by its type and the context receiving it |
-| 3. The coordinator's thread takes it | that worker frozen, or its timers held | its event loop: a 250 ms tick, each gap over 750 ms |
+| 2. The page's message to the coordinating worker | delivery to that worker | every Evolu message through a port or the one-tab worker's own stamped as posted (`wrap` in `@evolu/web`'s `Worker.js`) and timed as its handler runs, by its type and the context receiving it |
+| 3. The coordinator's thread takes it | that worker frozen, or its timers held | its event loop: a 250 ms tick, each gap of 0.4 s or more (first 0.75 s; lowered below) |
 | 4. The coordinator's queue | requests ahead | waited (as now) |
 | 5. The message to the database worker | delivery between workers through a passed port | as 2 (its type: `Request`), and the database worker's receipt beside the queue's send |
 | 6. The database worker runs it | its thread, SQLite, the file | its event loop as 3; its run; its file operations and the pool's retries (as now) |

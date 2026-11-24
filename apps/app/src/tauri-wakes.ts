@@ -14,6 +14,8 @@ export interface WakeShell {
   /** Tells iOS the wake `id` is over (the next was asked for as it began); nothing when it is no longer the one kept. */
   done: (id: number, success: boolean) => Promise<void>;
   log: (step: WakeStep, detail?: string) => Promise<void>;
+  /** [UI-113] ADR 224's amendment: lines written one after another, none of another write between them (a slow job's with its stages). */
+  logTogether: (lines: readonly { step: WakeStep; detail: string }[]) => Promise<void>;
   /** The log's text, as the shell keeps it (core's `readWakeLog` reads it). */
   read: () => Promise<string>;
   /** [UI-113] *Clear*: the log emptied. */
@@ -28,11 +30,28 @@ export interface WakeShell {
   deviceState: () => Promise<string>;
 }
 
+/**
+ * [UI-113] Every write to the one log, in order: each waits for the one before it, so a group of lines is never split by
+ * another write. A write's failure is its caller's to report, through the promise it is given; the chain only waits for it.
+ */
+let written: Promise<unknown> = Promise.resolve();
+function inOrder(lines: readonly { step: WakeStep; detail?: string | undefined }[]): Promise<void> {
+  const write = written.then(async () => {
+    for (const { step, detail } of lines) await invoke<void>('log_wake', { step, detail: detail ?? null });
+  });
+  written = write.then(
+    () => undefined,
+    () => undefined, // reported by the caller of `write`
+  );
+  return write;
+}
+
 const tauriWakes = (): WakeShell => ({
   ask: () => invoke<void>('ask_wake'),
   take: () => invoke<number | null>('take_wake'),
   done: (id, success) => invoke<void>('wake_done', { id, success }),
-  log: (step, detail) => invoke<void>('log_wake', { step, detail: detail ?? null }),
+  log: (step, detail) => inOrder([{ step, detail }]),
+  logTogether: inOrder,
   read: () => invoke<string>('read_wake_log'),
   clear: () => invoke<void>('clear_wake_log'),
   upMs: () => performance.now(),

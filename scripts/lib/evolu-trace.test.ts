@@ -146,7 +146,7 @@ export const tenant = ({ deps: { run } }, [first], ...rest) => {
       };
     }
 
-    it('names its context; records a gap of 750 ms or more in its ticks, with when it ended; a worker answers a collection with its ring', () => {
+    it('names its context; records a gap of 400 ms or more in its ticks, with when it ended; a worker answers a collection with its ring', () => {
       const page = context();
       expect(runInNewContext('globalThis[Symbol.for("cinnabar.traceContext")]', page.g)).toBe('page');
       const db = context('/assets/Db.worker-abc.js');
@@ -181,6 +181,30 @@ export const tenant = ({ deps: { run } }, [first], ...rest) => {
           detail: { name: 'cinnabar:local-state', in: 'page', requestedAt: 1_000, grantedAt: 2_000 },
         },
       ]);
+    });
+
+    it('passes every form of a lock request through: options with a signal, `ifAvailable` with no lock, an abort’s rejection', async () => {
+      const c = context();
+      let seen: unknown[] = [];
+      // the native request, as the browser's: options passed on, `ifAvailable` answering null, an aborted signal refusing
+      (c.g.navigator as { locks: unknown }).locks = {
+        request: (_name: string, ...rest: unknown[]) => {
+          seen = rest.slice(0, -1);
+          const callback = rest.at(-1) as (l: unknown) => unknown;
+          const options = (rest.length > 1 ? rest[0] : {}) as { ifAvailable?: boolean; signal?: { aborted: boolean } };
+          if (options.signal?.aborted) return Promise.reject(new Error('AbortError'));
+          return Promise.resolve(callback(options.ifAvailable ? null : 'lock'));
+        },
+      };
+      // the runtime runs once per context: run it again over the native request above
+      runInNewContext(`delete globalThis[Symbol.for("cinnabar.trace")]`, c.g);
+      runInNewContext(code, c.g);
+      const locks = (c.g.navigator as { locks: { request: (...a: unknown[]) => Promise<unknown> } }).locks;
+      const signal = { aborted: false };
+      expect(await locks.request('a', { signal }, (l: unknown) => l)).toBe('lock');
+      expect(seen).toEqual([{ signal }]);
+      expect(await locks.request('b', { ifAvailable: true }, (l: unknown) => l)).toBeNull();
+      await expect(locks.request('c', { signal: { aborted: true } }, () => 'never')).rejects.toThrow('AbortError');
     });
 
     it('a post stamps its message; a receipt records one delivered 100 ms or more after its stamp, in its context', () => {

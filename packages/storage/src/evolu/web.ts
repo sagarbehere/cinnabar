@@ -46,7 +46,7 @@ let collections = 0;
  * here, each Evolu worker's asked for on the channel and taken as it answers, for at most `waitMs`.
  */
 export async function collectTrace(waitMs: number): Promise<CollectedTrace> {
-  const trace = requestTrace();
+  const trace = requestTrace(Infinity); // every context's ring whole: a cap here could split a request's entries
   const ring = (globalThis as Record<symbol, unknown>)[Symbol.for(TRACE_KEYS.ring)];
   if (!Array.isArray(ring)) return { between: trace.between, missing: ['page'] };
   const take = (entries: unknown) => {
@@ -57,20 +57,23 @@ export async function collectTrace(waitMs: number): Promise<CollectedTrace> {
   const id = ++collections;
   const answered = new Set<string>();
   const channel = new BroadcastChannel(TRACE_CHANNEL);
-  await new Promise<void>((done) => {
-    const timer = setTimeout(done, waitMs);
-    channel.onmessage = (m: MessageEvent<{ answer?: unknown; context?: unknown; entries?: unknown }>) => {
-      if (m.data.answer !== id || typeof m.data.context !== 'string') return;
-      answered.add(m.data.context);
-      take(m.data.entries);
-      if (TRACE_WORKERS.every((w) => answered.has(w))) {
-        clearTimeout(timer);
-        done();
-      }
-    };
-    channel.postMessage({ collect: id });
-  });
-  channel.close();
+  try {
+    await new Promise<void>((done) => {
+      const timer = setTimeout(done, waitMs);
+      channel.onmessage = (m: MessageEvent<{ answer?: unknown; context?: unknown; entries?: unknown } | null>) => {
+        if (m.data?.answer !== id || typeof m.data.context !== 'string') return;
+        answered.add(m.data.context);
+        take(m.data.entries);
+        if (TRACE_WORKERS.every((w) => answered.has(w))) {
+          clearTimeout(timer);
+          done();
+        }
+      };
+      channel.postMessage({ collect: id });
+    });
+  } finally {
+    channel.close();
+  }
   return { between: trace.between, missing: TRACE_WORKERS.filter((w) => !answered.has(w)) };
 }
 

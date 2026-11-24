@@ -50,6 +50,9 @@ function setUp(
       logged.push(detail === undefined ? step : `${step} ${detail}`);
       if (step === 'heard' && o.endsAtHeard) iosEnds(); // iOS's expiry while the page writes its first line
     },
+    logTogether: async (lines) => {
+      for (const l of lines) logged.push(`${l.step} ${l.detail}`);
+    },
     read: async () => kept,
     clear: async () => void (kept = ''),
     upMs: () => 4210,
@@ -335,7 +338,9 @@ describe('a background wake (ADR 208)', () => {
     await t.settle();
     expect(t.logged[0]).toMatch(/^busy \d+\.\d\u00a0s: Open the view$/);
     expect(t.logged.slice(1)).toEqual([
-      expect.stringMatching(/^trace The database’s requests: 0 from its start to \+\d+\.\d\u00a0s; none slow$/),
+      expect.stringMatching(
+        /^trace The database’s requests: 0 from the start of “Open the view” to \+\d+\.\d\u00a0s; none slow$/,
+      ),
       'trace Evolu’s messages delivered late: none',
       'trace Threads not running: none',
       'trace Locks granted late: +0.1 local-state for the page after 1000\u00a0ms',

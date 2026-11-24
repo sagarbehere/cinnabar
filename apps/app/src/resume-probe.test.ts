@@ -53,7 +53,7 @@ function traceOn(
               answer: () => resolve('Low Power Mode off, thermal state nominal, protected data available'),
             }),
       ),
-    log: async (step, detail) => void logged.push({ step, detail }),
+    log: async (lines) => void logged.push(...lines),
     report: (e) => void reported.push(e),
   });
   /** Moves the clock in steps of a quarter of the page's tick (an answer due now measures under the slow mark), answering what is due and letting the trace see it. */

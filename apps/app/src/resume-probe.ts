@@ -61,7 +61,8 @@ export interface ResumeTraceDeps {
   life: PageLife;
   /** The device's state in words, from the shell. */
   device: () => Promise<string>;
-  log: (step: WakeStep, detail: string) => Promise<void>;
+  /** Writes lines one after another, none of another write between them. */
+  log: (lines: readonly { step: WakeStep; detail: string }[]) => Promise<void>;
   /** A probe or a write that failed, logged as the diagnostic log's own failures are. */
   report: (error: unknown) => void;
 }
@@ -128,7 +129,7 @@ async function writeTrace(
 ): Promise<void> {
   if (!TRACE_HOPS.some((hop) => s.samples[hop].some((x) => x.ms >= SHOWN_PROBE_MS))) return;
   const first = s.first();
-  if (first) await d.log('shown', shownDetail(first));
+  const shown = first ? [{ step: 'shown' as const, detail: shownDetail(first) }] : [];
   const relative = (list: readonly { at: number; name: string }[]) =>
     list.filter((e) => e.at <= t.end).map((e) => ({ at: e.at - t.shownAt, name: e.name }));
   const lines = traceLines({
@@ -151,7 +152,7 @@ async function writeTrace(
       missing: c.missing,
     }),
   );
-  for (const line of lines) await d.log('trace', line);
+  await d.log([...shown, ...lines.map((detail) => ({ step: 'trace' as const, detail }))]);
 }
 
 /** What the page shown again runs: one trace at a time (a second showing while one runs adds nothing). */
@@ -325,7 +326,7 @@ export function deviceResumeProbe(
     renew: echo.renew,
     life: pageLife(window, life, timerNow),
     device: wakes.deviceState,
-    log: (step, detail) => wakes.log(step, detail),
+    log: (lines) => wakes.logTogether(lines),
     report: (e) => logRaw('the diagnostic log', e),
   });
 }

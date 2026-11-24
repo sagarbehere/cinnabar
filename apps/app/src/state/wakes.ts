@@ -207,11 +207,12 @@ export function slowJobLogger(
   const write = async (job: Parameters<JobListener['ended']>[0], end: number) => {
     const start = end - job.ms;
     const events = eventsSince(start).map((e) => e.name); // ADR 224 decision 1: what Evolu did during it
-    await shell.log('busy', busyDetail({ ...job, events }));
-    if (!collect) return;
-    const c = await collect();
-    const lines = stageLines(c.between(start, end), { origin: start, end, since: 'its start', missing: c.missing });
-    for (const line of lines) await shell.log('trace', line);
+    const busy = { step: 'busy' as const, detail: busyDetail({ ...job, events }) };
+    if (!collect) return shell.log(busy.step, busy.detail);
+    const c = await collect(); // then the busy line and its stages together, never split by another write
+    const since = `the start of “${job.name}”`;
+    const lines = stageLines(c.between(start, end), { origin: start, end, since, missing: c.missing });
+    await shell.logTogether([busy, ...lines.map((detail) => ({ step: 'trace' as const, detail }))]);
   };
   return {
     ended: (job) => {
