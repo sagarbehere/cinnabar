@@ -1,6 +1,6 @@
 # 231. A wake run as the shell's own script, to keep the web content running
 
-- Status: proposed (2026-11-24; ADR 208's amendment of 2026-11-24 asks for it: keep the web content running for the whole wake, else do the wake's work natively, never fit it into the second the web content gets now)
+- Status: accepted (by owner, 2026-11-24, in conversation: "I'm accepting the adrs") (proposed 2026-11-24; ADR 208's amendment of 2026-11-24 asks for it: keep the web content running for the whole wake, else do the wake's work natively, never fit it into the second the web content gets now)
 - Date: 2026-11-24
 - Amends: ADR 208 (a wake handed to the page by an event, and the refresh task alone)
 
