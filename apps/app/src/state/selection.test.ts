@@ -128,10 +128,10 @@ describe('the row a selected task is tinted in (ADR 212’s amendment of 2026-11
     t.store.select(t.at('P1'), 'toggle');
     await t.store.idle();
     expect([t.store.state.selection, t.store.state.chosen.get(t.trip)]).toEqual([[t.book, t.trip], t.at('P1')]);
-    t.store.select(t.at('P1'), 'replace');
-    t.store.select(`${t.pack}@${t.p('P1')}`, 'extend');
+    t.store.select(`${t.pack}@${t.p('P1')}`, 'replace'); // the anchor: Pack, under Trip's copy in P1
+    t.store.select(t.at('P2'), 'extend'); // to Trip's copy in P2: the only copy of Trip in the range
     await t.store.idle();
-    expect(t.store.state.chosen.get(t.trip)).toBe(t.at('P1')); // the range's copy, not another
+    expect(t.store.state.chosen.get(t.trip)).toBe(t.at('P2'));
   });
 
   it('[UI-54] ⌘-click on a selected task’s untinted copy moves its tint there and keeps it selected; on its tinted row, unselects it', async () => {
@@ -145,7 +145,7 @@ describe('the row a selected task is tinted in (ADR 212’s amendment of 2026-11
     expect(t.store.state.selection).toEqual([]);
   });
 
-  it('[UI-54] Select all chooses no row: a task chosen on a copy before is tinted at its first again', async () => {
+  it('[UI-54] Select all chooses no row: what was chosen before is forgotten', async () => {
     const t = await copies();
     t.store.select(t.at('P2'), 'replace');
     await t.store.idle();
