@@ -34,7 +34,7 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
   3. Keep `kept-copy.test.ts` and the adapter's `onChange` tests unchanged as proof.
 - **Spec or ADR:** none. This is ADR 230 as built.
 - **Guard:** none by type. jscpd doesn't see this because the two differ in shape. A reviewer item is enough: one `subscribeQuery(` call per watcher module in `packages/storage/src/evolu/`.
-- **Status:** open
+- **Status:** fixed (watch-rows.ts: one watcher; `keptCopy` and the adapter's `onChange` built on it)
 
 #### R-537 The trace's stages are written three times, and its parts twice; the wake log's module now also holds the trace's words
 - **Severity:** debt. The copies are hand-written across three layers. The type checker only partly holds them together, and the duplication will grow with each new measure.

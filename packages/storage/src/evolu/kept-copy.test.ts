@@ -78,6 +78,18 @@ describe('[DATA-13] what the device keeps, held in memory (ADR 230)', () => {
     expect(e.unsubscribed()).toBe(1);
   });
 
+  it('[DATA-13] a load that fails tells the listener, and a write after it still does, the copy current', async () => {
+    const e = fakeEvolu([row('a', '"dark"')], { failFirstLoad: true });
+    const copy = keptCopy(e.evolu, QUERY);
+    let heard = 0;
+    copy.onChange(() => void heard++);
+    await expect.poll(() => heard).toBe(1); // the failed load
+    e.write([row('a', '"light"')]); // the baseline: Evolu's first rows
+    e.write([row('a', '"dusk"')]);
+    expect(heard).toBe(2);
+    expect(await copy.get('a')).toBe('"dusk"');
+  });
+
   it('[DATA-13] Evolu answering the subscription before the load: the copy holds it, and the load’s answer tells no one', async () => {
     const e = fakeEvolu([row('a', '"dark"')]);
     const copy = keptCopy(e.evolu, QUERY);

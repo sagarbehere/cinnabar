@@ -9,6 +9,7 @@ import { checkMutation, STORAGE_FACTS } from '../schema';
 import type { ErrorStore } from './faults';
 import { EVOLU_SCHEMA, type EvoluSchema } from './schema';
 import { keptCopy } from './kept-copy';
+import { onRowsChange } from './watch-rows';
 import { splitAtPlaceholders } from './sql-parts';
 
 const createQuery = Evolu.createQueryBuilder(EVOLU_SCHEMA);
@@ -110,33 +111,6 @@ function pendingWrites(health: WriteHealth, barrier: () => Promise<unknown>) {
 }
 
 /**
- * Calls `listener` whenever what `seen` makes of `query`'s rows changes (ADR 057, ADR 167). The first rows read
- * (loaded here, before any later write is answered) are the baseline; rows that can't be read are taken as a
- * change, so what follows reports the error. Returns how to stop.
- */
-function watchRows(
-  evolu: EvoluInstance<EvoluSchema>,
-  query: ReturnType<typeof toEvoluQuery>,
-  seen: (rows: readonly Row[]) => unknown,
-  listener: () => void,
-): () => void {
-  const unread = Symbol('unread');
-  let last: unknown = unread;
-  const unsubscribe = evolu.subscribeQuery(query)(() => {
-    const now = seen(evolu.getQueryRows(query) as unknown as readonly Row[]);
-    if (now === last) return;
-    const first = last === unread;
-    last = now;
-    if (!first) listener();
-  });
-  evolu.loadQuery(query).then(
-    (rows) => void (last === unread && (last = seen(rows as unknown as readonly Row[]))),
-    () => listener(),
-  );
-  return unsubscribe;
-}
-
-/**
  * The storage on `evolu`: its adapter, and what this device keeps (`localState`), whose writes and read-change-writes
  * take `locks`' lock named for the database (ADR 167, R-304), which every window of it on the device shares.
  */
@@ -164,7 +138,7 @@ export function createEvoluStorage(
     // [SYNC-03] ADR 057: every change Evolu applies, made here or received, adds a row to its history, which it never
     // deletes from, so the largest rowid only grows, whatever the change's timestamp. Its subscribers run before a
     // local write's onComplete, so before `mutate` resolves.
-    onChange: (listener) => watchRows(evolu, changeCounter, (rows) => rows[0]?.n, listener),
+    onChange: (listener) => onRowsChange(evolu, changeCounter, (rows) => rows[0]?.n, listener),
     // All ops are issued in one microtask, which Evolu applies as one batch ([SYNC-02]).
     mutate: async (ops: readonly MutationOp[]) => {
       if (ops.length === 0) return;
