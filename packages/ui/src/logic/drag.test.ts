@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { draggedSubtree, ghostLeft, listDropAt } from './drag';
+import { draggedSubtree, ghostLeft, listDropAt, newParentKey } from './drag';
 import { asPropKey } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { buildRows, groupAbove, type RowOptions } from './rows';
@@ -296,5 +296,21 @@ describe('ghostLeft', () => {
     expect(ghostLeft(300, 200, 393, 8)).toBe(185); // a phone's right edge: 393 - 8 - 200
     expect(ghostLeft(300, 377, 393, 8)).toBe(8); // as wide as the window allows: at the left edge
     expect(ghostLeft(-20, 200, 393, 8)).toBe(8); // never off the left
+  });
+});
+
+describe('[UI-18] the new parent lit (ADR 212’s amendment of 2026-11-23, decision 16)', () => {
+  it('[UI-18] [UI-54] only the parent’s row above the drop line is lit, not its copy in another group', () => {
+    const rows = [
+      { kind: 'group', key: 'h:p1' },
+      { kind: 'task', id: 'app', key: 'app@p1' },
+      { kind: 'task', id: 'spike', key: 'spike@p1' },
+      { kind: 'group', key: 'h:p2' },
+      { kind: 'task', id: 'app', key: 'app@p2' },
+      { kind: 'task', id: 'call', key: 'call@p2' },
+    ];
+    expect(newParentKey(rows, 'app', 6)).toBe('app@p2'); // the line under "call", in P2
+    expect(newParentKey(rows, 'app', 3)).toBe('app@p1'); // the line under "spike", in P1
+    expect(newParentKey(rows, null, 3)).toBeNull(); // to the top level: nothing lit
   });
 });

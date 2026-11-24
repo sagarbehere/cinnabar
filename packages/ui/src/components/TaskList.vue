@@ -11,6 +11,7 @@ import {
 import { drawnEstimates, isDrawn, rowEstimates, rowHeight, tokenPx, useRowProbe } from '../logic/row-height';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
+import { rowMarks } from '../logic/row-marks';
 import { computed, ref, watch } from 'vue';
 import {
   chipsInGroup,
@@ -52,6 +53,8 @@ const props = withDefaults(
     /** Loaded row data by task id; rows without data show a placeholder until loaded. */
     data: ReadonlyMap<string, RowData>;
     selection: readonly string[];
+    /** [UI-54] The row each selected task was chosen on (decision 16 of ADR 212's amendment of 2026-11-23: one copy tinted). */
+    chosen?: ReadonlyMap<string, string> | undefined;
     /** The active row's key (a task id, or `<id>@<group>` in date groups). */
     activeId: string | null;
     editingId: string | null;
@@ -113,6 +116,7 @@ const props = withDefaults(
     entry: undefined,
     menu: undefined,
     drag: undefined,
+    chosen: () => new Map(),
     menuOpen: undefined,
     beforeMenu: undefined,
   },
@@ -225,7 +229,8 @@ const rendered = computed(() =>
     return row ? [{ key: String(v.key), index: v.index, start: v.start, row }] : [];
   }),
 );
-const selected = computed(() => new Set(props.selection));
+/** [UI-54] [UI-18] The rows tinted as selected (one a task), joined to a tinted neighbour, and lit as a drop's new parent. */
+const { selected, selectedAt, litParent } = rowMarks(shownRows, () => props);
 
 // ADR 183: the task rows in view (plus overscan), each time they change: the store loads those without data and
 // reloads only these on a refresh.
@@ -271,12 +276,6 @@ const editingKey = computed(() => {
   return props.rows.find((r) => r.kind === 'task' && r.id === id)?.key ?? null;
 });
 
-/** [UI-54] Whether the drawn row above / below is also selected (rows then join into one block). */
-const selectedAt = (i: number) => {
-  const r = shownRows.value[i];
-  return r?.kind === 'task' && selected.value.has(r.id);
-};
-
 const onSelect = (key: string, e: MouseEvent) => {
   tree.value?.focus();
   intent.click({
@@ -314,7 +313,6 @@ const lingerOf = (id: string) => {
     ? { destination: l.destination, startedAt: l.startedAt, durationMs: props.lingerMs ?? LINGER_MS }
     : undefined; // [CMD-33] no mark, no ring
 };
-const rowIdOf = (r: ListRow | EntryRow) => (r.kind === 'task' ? r.id : undefined);
 
 // ---------------------------------------------------------------- the entry row ([CMD-27], [UI-52])
 
@@ -384,7 +382,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
           :class="{
             placeholder: r.row.kind === 'task' && drag?.rows.has(r.row.id),
             lifted: press.lifted.value === r.key,
-            'new-parent': drag?.newParentId != null && rowIdOf(r.row) === drag.newParentId,
+            'new-parent': litParent !== null && r.row.key === litParent,
             'just-made': r.row.kind === 'task' && r.row.id === made?.id,
           }"
           :data-index="r.index"
@@ -428,11 +426,11 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
             :chips="chipsInGroup(data.get(r.row.id)?.chips ?? [], r.row.item.shownInGroup)"
             :has-children="r.row.hasChildren"
             :expanded="r.row.expanded"
-            :selected="selected.has(r.row.id)"
+            :selected="selected.has(r.row.key)"
             :selecting="selecting"
             :active="!hideCursor && activeId === r.row.key"
-            :join-above="selected.has(r.row.id) && selectedAt(r.index - 1)"
-            :join-below="selected.has(r.row.id) && selectedAt(r.index + 1)"
+            :join-above="selected.has(r.row.key) && selectedAt(r.index - 1)"
+            :join-below="selected.has(r.row.key) && selectedAt(r.index + 1)"
             :editing="editingKey === r.row.key"
             :own="editingKey === r.row.key ? editOwn : undefined"
             :edit-text="editingKey === r.row.key ? editText : undefined"
@@ -440,7 +438,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
             :dimmed="r.row.item.dimmed"
             :linger="lingerOf(r.row.id)"
             :held="held?.has(r.row.id)"
-            :badge="drag?.newParentId === r.row.id ? 'new parent' : undefined"
+            :badge="litParent === r.row.key ? 'new parent' : undefined"
             :plain-tags="touchFirst({ phone, finger })"
             @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
             @rename="(e: Changed<RowEdit>) => saveRowEdit(r.row, e)"

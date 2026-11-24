@@ -70,6 +70,7 @@ defineExpose({ list: () => list.value });
     :pending="store.listPending.value"
     :data="store.rowData.value"
     :selection="store.state.selection"
+    :chosen="store.state.chosen"
     :active-id="store.state.activeId"
     :editing-id="store.state.editingId"
     :edit-own="store.editOwn.value"

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { extendRange, followRows, listCursor, moveCursor, reconcile, reconcileOrFirst, successor } from './list-cursor';
+import {
+  extendRange,
+  followRows,
+  listCursor,
+  moveCursor,
+  reconcile,
+  reconcileOrFirst,
+  successor,
+  tintedKeys,
+} from './list-cursor';
 
 const items = ['a', 'b', 'c', 'd'];
 
@@ -198,5 +207,25 @@ describe('[UI-74] a Settings list’s cursor', () => {
     const { s, cursor } = list(['a', 'b'], 'deleted-view');
     await cursor.settle();
     expect(s.selected).toBe('a');
+  });
+});
+
+describe('[UI-54] the rows a selection tints (ADR 212’s amendment of 2026-11-23, decision 16)', () => {
+  // "app" drawn in two groups, "spike" once, "call" once
+  const keys = ['app@p1', 'spike@p1', 'app@p2', 'call@p2'];
+
+  it('[UI-54] a task drawn in two groups is tinted in one row: where it was chosen, else the cursor’s, else its first', () => {
+    expect([...tintedKeys(keys, ['app'], new Map([['app', 'app@p2']]), 'call@p2')]).toEqual(['app@p2']);
+    expect([...tintedKeys(keys, ['app'], new Map(), 'app@p2')]).toEqual(['app@p2']); // the cursor's
+    expect([...tintedKeys(keys, ['app'], new Map(), null)]).toEqual(['app@p1']); // selected by no row: its first
+    expect([...tintedKeys(keys, ['app'], new Map([['app', 'app@gone']]), null)]).toEqual(['app@p1']); // a row no longer drawn
+  });
+
+  it('[UI-54] every selected task has its row, a task drawn once its only one; an unselected task none', () => {
+    expect([...tintedKeys(keys, ['spike', 'app'], new Map([['app', 'app@p2']]), 'spike@p1')].sort()).toEqual([
+      'app@p2',
+      'spike@p1',
+    ]);
+    expect(tintedKeys(keys, [], new Map(), 'app@p1').size).toBe(0);
   });
 });

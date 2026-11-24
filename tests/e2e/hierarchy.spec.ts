@@ -20,7 +20,7 @@ async function todayByDoDate(page: Page) {
 }
 
 test.describe('hierarchy in date-grouped views', () => {
-  test('[FILT-14] [UI-43] in context mode a parent is repeated, dimmed, in each day group with its subtasks', async ({
+  test('[FILT-14] [UI-43] [UI-54] in context mode a parent is repeated, dimmed, in each day group with its subtasks', async ({
     app: page,
   }) => {
     await todayByDoDate(page);
@@ -36,7 +36,9 @@ test.describe('hierarchy in date-grouped views', () => {
       'aria-activedescendant',
       String(await finances.nth(1).getAttribute('id')),
     );
-    await expect(finances.nth(0)).toHaveAttribute('aria-selected', 'true'); // same task: both copies are selected
+    // [UI-54] ADR 212's amendment of 2026-11-23, decision 16: the task is selected, tinted only in the copy clicked
+    await expect(finances.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(finances.nth(0)).toHaveAttribute('aria-selected', 'false');
     // The keyboard walks every row once, in order.
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowDown');

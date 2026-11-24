@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- In a grouped view, a selected task drawn in several groups is highlighted only in the row you chose it on, and while dragging, only the parent under the pointer is lit, not its copies in other groups.
 - In a grouped view, a parent drawn in several groups (dimmed, above its matching subtasks in each) now opens and closes in the group you fold it in; its other copies stay as they were.
 - In the iPhone and iPad app, Cinnabar also asks iOS for its longer background time (a processing task, which iOS gives when the phone is idle, often overnight), beside the short refresh, and runs each background wake in a way that may let iOS keep the app working for the whole wake instead of pausing it after a second. *Diagnostics* says which kind each wake was and how long iOS gave it ("iOS woke Cinnabar in the background (refresh; 29.8 s to run)").
 - In the iPhone and iPad app (TestFlight), Settings → Notifications → *Diagnostics*' trace after an unlock also times four helper workers, each rebuilding one part of the app's database worker (SQLite over files of its own, files held open without SQLite, SQLite in memory, and a worker reached through a port another worker made), each written to as the app goes to the background, so the part that stalls when the database does shows which one sets off the slow unlocks.

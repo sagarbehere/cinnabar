@@ -59,6 +59,23 @@ function slots(rows: readonly ListRow[], excluded: ReadonlySet<string>): Slot[] 
   return out;
 }
 
+/**
+ * [UI-18] [UI-54] ADR 212's amendment of 2026-11-23, decision 16: the one row lit as a drop's new parent: the nearest row
+ * of that task above the drop line (the one under the pointer), not its copies in other groups.
+ */
+export function newParentKey(
+  rows: readonly { kind: string; id?: string; key?: string }[],
+  parentId: string | null,
+  lineIndex: number,
+): string | null {
+  if (parentId === null) return null;
+  for (let i = Math.min(lineIndex, rows.length) - 1; i >= 0; i -= 1) {
+    const r = rows[i];
+    if (r?.kind === 'task' && r.id === parentId) return r.key ?? null;
+  }
+  return null;
+}
+
 /** The dragged tasks plus everything shown under them. */
 export function draggedSubtree(rows: readonly ListRow[], ids: readonly string[]): Set<string> {
   const dragged = new Set(ids); // P1 of the iPhone check: a set, never a scan of the dragged for each row

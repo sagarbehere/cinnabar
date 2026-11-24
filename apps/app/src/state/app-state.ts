@@ -240,6 +240,8 @@ export function createAppState(o: AppStateStart) {
     /** R-319: the selection summed up from storage (`selection.ts`'s `summarize`), for the selection it was read for (`of`). */
     summary: null as null | Raw<SelectionSummary & { of: readonly string[] }>,
     anchor: null as string | null,
+    /** [UI-54] ADR 212's amendment of 2026-11-23, decision 16: the row each selected task was chosen on, by task (ui's `tintedKeys`). */
+    chosen: new Map<string, string>() as ReadonlyMap<string, string>,
     activeId: null as string | null,
     editingId: null as string | null,
     /** [UI-90] The text the row editor opens with in place of the title, kept while the app was hidden (ADR 175); set each time it opens (`startRename`). */

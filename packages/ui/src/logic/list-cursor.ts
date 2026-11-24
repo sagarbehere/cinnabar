@@ -4,6 +4,34 @@
 import { taskOfKey } from './rows';
 
 /**
+ * [UI-54] ADR 212's amendment of 2026-11-23, decision 16: the rows a selection tints, by key, one for each selected task
+ * among `keys` (the drawn rows'): the copy it was chosen on (`chosen`), else the cursor's row when it is that task's, else
+ * its first copy drawn. A task drawn once is tinted there.
+ */
+export function tintedKeys(
+  keys: readonly string[],
+  selection: readonly string[],
+  chosen: ReadonlyMap<string, string>,
+  active: string | null,
+): Set<string> {
+  const selected = new Set(selection);
+  const copies = new Map<string, string[]>();
+  for (const key of keys) {
+    const id = taskOfKey(key);
+    if (!selected.has(id)) continue;
+    const drawn = copies.get(id);
+    if (drawn) drawn.push(key);
+    else copies.set(id, [key]);
+  }
+  const out = new Set<string>();
+  for (const [id, drawn] of copies) {
+    const at = [chosen.get(id), active].find((k): k is string => k != null && drawn.includes(k));
+    out.add(at ?? drawn[0]!);
+  }
+  return out;
+}
+
+/**
  * [UI-74] Where `↑` (`delta` -1) or `↓` (+1) goes from `at`: one item on, stopping at the ends.
  * From nothing (or an item no longer listed), `↓` goes to the first item and `↑` to the last.
  */

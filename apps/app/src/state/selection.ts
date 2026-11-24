@@ -64,15 +64,26 @@ export function selectIn(
   state.activeId = key;
   if (state.selecting && mode !== 'toggle') return;
   const id = taskOfKey(key);
-  if (mode === 'toggle')
+  if (mode === 'toggle') {
     state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
-  else if (mode === 'extend' && state.anchor)
-    state.selection = [...new Set(extendRange(keys, state.anchor, key).map(taskOfKey))];
-  else {
+    state.chosen = new Map([...state.chosen, [id, key]]);
+  } else if (mode === 'extend' && state.anchor) {
+    const range = extendRange(keys, state.anchor, key);
+    state.selection = [...new Set(range.map(taskOfKey))];
+    state.chosen = chosenIn(range); // each task's first copy in the range
+  } else {
     state.selection = [id];
     state.anchor = key;
+    state.chosen = new Map([[id, key]]);
   }
 }
+
+/** [UI-54] ADR 212's amendment of 2026-11-23, decision 16: the row each task was chosen on, among `keys`: its first. */
+const chosenIn = (keys: readonly string[]): Map<string, string> => {
+  const out = new Map<string, string>();
+  for (const key of keys) if (!out.has(taskOfKey(key))) out.set(taskOfKey(key), key);
+  return out;
+};
 
 /**
  * [CMD-55] The selection made `ids`, the active row the row of task `active` among `keys` (its anchor too): tasks a fold hid replaced by their parents
