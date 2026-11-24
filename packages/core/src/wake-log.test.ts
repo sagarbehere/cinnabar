@@ -11,7 +11,9 @@ import {
   syncAtBudget,
   syncSeconds,
   syncStepDetail,
+  WAKE_END_MS,
   WAKE_LOG_LIMIT,
+  WAKE_MAX_MS,
   wakeLines,
   type WakeEntry,
 } from './wake-log';
@@ -124,6 +126,13 @@ describe('the wake log (ADR 208’s amendment)', () => {
       't5 · Not up to date after 20\u00a0s',
       't6 · iOS ended the wake before it was done',
     ]);
+  });
+
+  it('[UI-113] [UI-108] ADR 208 decision 15: a wake the app ended itself, at its moment', () => {
+    expect(WAKE_END_MS).toBeLessThan(WAKE_MAX_MS); // the app ends it before iOS has to
+    expect(wakeLine({ at: 1, step: 'ended' }, timeOf)).toBe(
+      `t1 · The app didn’t finish the wake in 27\u00a0s; ${APP_DISPLAY_NAME} ended it`,
+    );
   });
 
   it('[UI-113] ADR 208’s second amendment: how long iOS gave a wake it ended, and sync’s steps with their times; lines kept from before read as they did', () => {

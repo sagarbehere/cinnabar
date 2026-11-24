@@ -11,7 +11,7 @@ import { plural } from './plural';
 import { isMorning, PLANNED_DAYS, type ReminderPlan } from './reminders';
 
 /**
- * The steps of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`, `failed`) or the page's (the rest).
+ * The steps of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`, `ended`, `failed`) or the page's (the rest).
  * The shell writes its own as literals; `tests/integration/wake-log-shell.test.ts` holds them to this list (R-493).
  */
 export const WAKE_STEPS = [
@@ -26,6 +26,7 @@ export const WAKE_STEPS = [
   'planned',
   'done',
   'expired',
+  'ended',
   'failed',
   'busy',
   'plan',
@@ -60,6 +61,13 @@ export const WAKE_SYNC_BUDGET_MS = 20_000;
  */
 export const WAKE_MAX_MS = 30_000;
 
+/**
+ * [UI-108] ADR 208 decision 15: a wake the page hasn't finished this long after iOS woke the app is ended by the shell, which
+ * runs for the whole wake while iOS may freeze the page within about a second; short of `WAKE_MAX_MS`, so the app ends it
+ * before iOS has to. The shell's `END_SECONDS` is held to it by `tests/integration/wake-log-shell.test.ts`.
+ */
+export const WAKE_END_MS = 27_000;
+
 const STEPS: Record<WakeStep, (detail: string) => string> = {
   asked: () => 'Asked iOS for a background wake',
   refused: (d) => `iOS refused a background wake: ${d}`,
@@ -73,6 +81,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   done: () => 'Told iOS the wake is done',
   expired: (d) =>
     d ? `iOS ended the wake after ${d}\u00a0s, before it was done` : 'iOS ended the wake before it was done',
+  ended: () => `The app didn’t finish the wake in ${WAKE_END_MS / 1000}\u00a0s; ${APP_DISPLAY_NAME} ended it`,
   failed: (d) => `The wake failed: ${d}`,
   busy: (d) => `Busy ${d}`,
   plan: () => 'Planned reminders', // worded with the next summary's time by `planWords`

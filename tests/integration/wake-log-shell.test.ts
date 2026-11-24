@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { WAKE_LOG_LIMIT, WAKE_STEPS } from '../../packages/core/src/wake-log';
+import { WAKE_END_MS, WAKE_LOG_LIMIT, WAKE_STEPS } from '../../packages/core/src/wake-log';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
 // R-493: the shell writes its own wake-log entries, before any page code runs, so it can't take core's text; it writes
@@ -96,5 +96,9 @@ describe('the shell writes the wake log core reads (R-493)', () => {
     expect(keys.length).toBeGreaterThan(0);
     for (const k of keys) expect(['at', 'step', 'detail'].slice(0, k.length)).toEqual(k);
     expect(SHELL.match(/const LOG_LIMIT: usize = (\d+);/)?.[1]).toBe(String(WAKE_LOG_LIMIT));
+  });
+
+  it('[UI-108] the shell ends a wake the page hasn’t finished at core’s moment (ADR 208 decision 15)', () => {
+    expect(SHELL.match(/const END_SECONDS: u64 = (\d+);/)?.[1]).toBe(String(WAKE_END_MS / 1000));
   });
 });

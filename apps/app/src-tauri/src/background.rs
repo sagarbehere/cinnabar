@@ -20,6 +20,10 @@ unsafe extern "C" {}
 
 /// Asked no earlier than this ahead (iOS decides the real time; ADR 208's second amendment: 15 minutes, not an hour).
 const EARLIEST_SECONDS: f64 = 900.0;
+/// [UI-108] ADR 208 decision 15: a wake the page hasn't finished this long after iOS woke the app, the shell ends itself
+/// (iOS gives about 30 s, and may freeze the page within about a second). Core's `WAKE_END_MS`
+/// (`tests/integration/wake-log-shell.test.ts`).
+const END_SECONDS: u64 = 27;
 /// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT` (`tests/integration/wake-log-shell.test.ts`, R-493).
 const LOG_LIMIT: usize = 200;
 
@@ -108,6 +112,15 @@ fn end(task: &AnyObject, success: bool) {
     let _: () = unsafe { msg_send![task, setTaskCompletedWithSuccess: Bool::new(success)] };
 }
 
+/// A wake ended before the page finished it, by iOS's expiry or the shell's own end: the page told, by the wake's id, so it
+/// writes nothing more in that wake's name, then iOS told it is over, not successful, last.
+fn ended(app: &tauri::AppHandle, pending: Pending) {
+    if let Err(e) = app.emit("background-wake-ended", pending.id) {
+        note(app, "failed", Some(&e.to_string()));
+    }
+    end(&pending.task, false);
+}
+
 /// Registers the refresh task; called from `setup`, before launch ends.
 pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
@@ -138,15 +151,21 @@ pub fn register(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             end(&old.task, false);
             note(&handle, "failed", Some("a new wake came before the last one ended")); // review F4 of 0d8e080
         }
-        // [UI-113] iOS ended it first: how long it gave, by this clock; and the page told, so it writes nothing in the wake's name later.
+        // [UI-113] iOS ended it first: how long it gave, by this clock.
         let expiry = block2::RcBlock::new(move || {
             if let Some(pending) = take(id) {
                 note(&expired, "expired", Some(&seconds(pending.woken)));
-                // named, so the page ends only that wake (review N1 of 4655e59)
-                if let Err(e) = expired.emit("background-wake-ended", id) {
-                    note(&expired, "failed", Some(&e.to_string()));
-                }
-                end(&pending.task, false); // last
+                ended(&expired, pending);
+            }
+        });
+        // [UI-108] ADR 208 decision 15: or the shell ends it, if neither the page nor iOS has by then. A thread of its own,
+        // which runs while the wake keeps the app running; past an ended wake, `take` finds nothing and it does nothing.
+        let ending = handle.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(END_SECONDS));
+            if let Some(pending) = take(id) {
+                note(&ending, "ended", None);
+                ended(&ending, pending);
             }
         });
         // SAFETY: `setExpirationHandler:` takes a block, which the task copies.
