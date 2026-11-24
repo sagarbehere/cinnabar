@@ -111,7 +111,7 @@ Read first:
   3. Check that the wake-log tests read the same.
 - **Spec or ADR:** none.
 - **Guard:** none worth adding: one module, its own tests pin each line's text.
-- **Status:** open
+- **Status:** fixed with R-543 (scoped review 4)
 
 #### R-535 `opLabel`'s comment says a time reads as a date does, but since 840b317 it has words of its own ("is at", "is at or before"); a second per-type test (`multi`) sits beside the new table
 - **Severity:** minor (a comment that no longer describes the code, and a half-done table)
@@ -126,4 +126,4 @@ Read first:
 - **Steps:** edit the two comments, and move `multi` into a typed table.
 - **Spec or ADR:** none.
 - **Guard:** the exhaustive `Record` for the list words too. The history-reference rule's ratchet drops `builder.ts` by one.
-- **Status:** open
+- **Status:** fixed (`opLabel`'s comment says each kind of value has its words; `contains` from the exhaustive `CONTAINS_WORD`; the table's comment keeps its reason without the review id)

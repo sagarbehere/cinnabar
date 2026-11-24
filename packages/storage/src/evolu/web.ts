@@ -30,12 +30,6 @@ export const keepEvoluEvents = (): void => {
   keepingEvents = true;
 };
 
-/** [DATA-13] ADR 230: whether the app has one window on this device (a native app's), said before the first open. */
-let oneWindowOnly = false;
-export const oneWindow = (): void => {
-  oneWindowOnly = true;
-};
-
 /** [UI-113] What Evolu did at or after an instant (milliseconds since the epoch), oldest first; none unless kept. */
 export const evoluEventsSince = (at: number): EvoluEvent[] => events.since(at);
 
@@ -54,7 +48,7 @@ export function tracePartWorker(part: StoredPart): Worker {
  * here, each Evolu worker's asked for on the channel and taken as it answers, for at most `waitMs`.
  */
 export async function collectTrace(waitMs: number): Promise<CollectedTrace> {
-  const trace = requestTrace(Infinity); // every context's ring whole: a cap here could split a request's entries
+  const trace = requestTrace(); // every context's ring whole
   const ring = (globalThis as Record<symbol, unknown>)[Symbol.for(TRACE_KEYS.ring)];
   if (!Array.isArray(ring)) return { between: trace.between, missing: ['page'] };
   const take = (entries: unknown) => {
@@ -98,7 +92,7 @@ const windowConsole = () =>
  * account, one being joined, the new one an erase makes) is a tenant of the same SharedWorker. In a native app that
  * worker is Evolu's one-tab fallback, whose lock only one set of deps holds; a second set never started (B-74).
  */
-export const openEvoluWeb = (o: OpenEvoluOptions): Promise<OpenedEvolu> =>
+export const openEvoluWeb = (o: OpenEvoluOptions & { oneWindow: boolean }): Promise<OpenedEvolu> =>
   openEvolu(
     createRun(
       (windowDeps ??= createEvoluDeps({
@@ -106,7 +100,7 @@ export const openEvoluWeb = (o: OpenEvoluOptions): Promise<OpenedEvolu> =>
         ...(keepingEvents ? { console: windowConsole() } : {}),
       })),
     ),
-    { ...o, oneWindow: oneWindowOnly },
+    o,
   );
 
 /** ADR 176 decision 4: deletes closed database `name`'s files from this browser's (or webview's) storage, all or nothing (`deleteDatabaseFiles`). */

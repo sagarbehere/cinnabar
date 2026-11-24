@@ -79,7 +79,7 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
 - **Steps:** export the two lists, read them from the script and from core, and move the four constants.
 - **Spec or ADR:** none.
 - **Guard:** the `Record` keyed by the contexts' type, for the words. No new guard is needed for the rest. `timer-literal` already keeps literal waits out of `setTimeout`, and a reviewer reads where named waits live.
-- **Status:** open
+- **Status:** fixed (`TRACE_RING_SIZE`, `TRACE_CONTEXTS` keyed by storage's `TraceContext`, which core's words are keyed by; the reader's cap defaults to none; the trace's waits in `timing.ts`, `TRACE_EVERY_MS = 3 * PAUSE_TICK_MS`)
 
 #### R-539 A choice group's heading is named twice: in ui for the list and the drag's hint, in core for "Already in …"
 - **Severity:** minor. One label has two writers. Today they agree only because both read the option's label.
@@ -94,7 +94,7 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
   3. Write one test: for each option and for none, the list's heading and the "Already in …" message use the same text.
 - **Spec or ADR:** none. This is [VIEW-18] and ADR 229 decision 4 as written.
 - **Guard:** the test above, built from a real grouped view's options.
-- **Status:** open
+- **Status:** fixed (core's `choiceGroupName`, read by ui's `groupHeading` and `task.dropOnGroup`; a store test over a real grouped view)
 
 #### R-540 Whether the app has one window reaches Evolu two ways, and the store imports Evolu's web module directly
 - **Severity:** minor. One fact has two routes, and a wiring step skips the store's options.
@@ -118,7 +118,7 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
   3. Drop the import from `store.ts`.
 - **Spec or ADR:** none. This is ADR 230 as built.
 - **Guard:** a reviewer item. A dependency-cruiser rule would refuse `apps/app/src/store*.ts` and `state/**` importing `@cinnabar/storage/evolu/*`, but no measured failure justifies a new rule yet.
-- **Status:** open
+- **Status:** fixed (`openEvoluWeb` requires `oneWindow`, the host's, through `openStorage` to the join and the erase; the global gone; the trace's collector an `AppOptions` field, `deviceTrace`, so the store names no Evolu module). `keepEvoluEvents` stays: it sets up the window's one set of deps, made once, which no open's options can change
 
 #### R-541 The icon picker's title and placeholder are written in two places
 - **Severity:** minor. The two openers of one picker carry two copies of its words.
@@ -131,7 +131,7 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
 - **Steps:** add the constant and read it in both places.
 - **Spec or ADR:** none.
 - **Guard:** none beyond the one constant.
-- **Status:** open
+- **Status:** fixed (`VIEW_ICON_PICKER` in ui's `icons.ts`, read by both openers)
 
 #### R-542 The wake's call into the page has two failure paths, and only one makes the call again; both are logged as "The wake failed"
 - **Severity:** minor. 34640a9 fixed one instance of the failure, and the class has a second. In that case a wake is lost until the shell's 27 s end.
@@ -157,7 +157,7 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
 - **Canonical:** as R-534 says, one `seconds(ms)` and one `counted(text, n)` in `wake-log.ts`. If R-537 splits the file, they go wherever both modules can read them. R-534's fix sweeps the new lines too.
 - **Spec or ADR:** none.
 - **Guard:** as R-534: the lines' own tests.
-- **Status:** open
+- **Status:** fixed with R-534 (`seconds`, `secondsText`, `counted` in `wake-log.ts`, used by every line of the log and the trace)
 
 #### R-544 A series' toast still names a date by its short word ("do moved to Sun 27 Sep") beside ADR 229's "Do date → Sun 27 Sep" (an open question)
 - **Severity:** minor. Two wordings of one change remain. Whether ADR 229 covers this toast is the owner's call.
@@ -169,4 +169,4 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
 - **Canonical:** if the owner says ADR 229 covers it: the series' moved date is worded by `describeChange` ("Do date → Sun 27 Sep"), and `word` stays for quick entry. If not: ADR 229's decision 7 lists the series' words as outside it.
 - **Spec or ADR:** an ADR 229 amendment either way, plus [UI-104]'s example if the wording changes.
 - **Guard:** if it changes, `step-words.test.ts` gains a repeat case.
-- **Status:** open (question for the owner)
+- **Status:** fixed (the owner, 2026-11-24: ADR 229's amendment; the series' toast worded by the one describer, now `change-words.ts`) (question for the owner)

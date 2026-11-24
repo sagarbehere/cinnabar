@@ -1,8 +1,8 @@
 // [UI-113] ADR 224's amendment: the unlock trace's and the request stages' words, written into the wake log's slow lines:
 // each hop of the trace on its own, the database worker's parts, and what storage's measure collected over a span
 // (storage's own shapes, `@cinnabar/storage/adapter`).
-import type { DatabaseRequest, Stages, StoredPart } from '@cinnabar/storage/adapter';
-import { syncSeconds } from './wake-log';
+import type { DatabaseRequest, Stages, StoredPart, TraceContext } from '@cinnabar/storage/adapter';
+import { seconds, secondsText, syncSeconds } from './wake-log';
 
 /**
  * [UI-113] ADR 224 decision 1: the hops the trace times, each on its own, in the order its lines name them; a worker made
@@ -107,7 +107,7 @@ function hopLine(hop: TraceHop, samples: readonly TraceSample[]): string {
     lastSlow < 0
       ? 'fast throughout'
       : lastSlow + 1 < samples.length
-        ? `fast from ${offset(samples[lastSlow + 1]!.at)}\u00a0s`
+        ? `fast from ${secondsText(offset(samples[lastSlow + 1]!.at))}`
         : 'still slow at the end';
   const slow = samples
     .filter((s) => s.ms >= TRACE_SLOW_MS)
@@ -124,8 +124,8 @@ function hopLine(hop: TraceHop, samples: readonly TraceSample[]): string {
  * with their times.
  */
 export function traceLines(t: ResumeTrace): string[] {
-  const hidden = t.hiddenMs === null ? 'hidden for an unknown time' : `hidden ${syncSeconds(t.hiddenMs)}\u00a0s`;
-  const head = `Traced ${syncSeconds(t.tracedMs)}\u00a0s after the page was shown again, ${hidden}; the wall clock moved ${millis(t.driftMs)} against the monotonic one${t.device ? `; ${t.device}` : ''}`;
+  const hidden = t.hiddenMs === null ? 'hidden for an unknown time' : `hidden ${seconds(t.hiddenMs)}`;
+  const head = `Traced ${seconds(t.tracedMs)} after the page was shown again, ${hidden}; the wall clock moved ${millis(t.driftMs)} against the monotonic one${t.device ? `; ${t.device}` : ''}`;
   const at = (list: readonly { at: number; name: string }[]) =>
     list
       .slice(0, TRACE_EVENTS)
@@ -148,12 +148,13 @@ const REQUEST_WORDS: Record<string, string> = {
   ApplySyncMessage: 'applying a sync message',
 };
 /** The contexts' names, as the lines say them. */
-const CONTEXT_WORDS: Record<string, string> = {
+const CONTEXT_WORDS: Record<TraceContext, string> = {
   page: 'the page',
   coordinator: 'the coordinator',
   database: 'the database worker',
+  worker: 'another worker',
 };
-const contextWords = (c: string) => CONTEXT_WORDS[c] ?? c;
+const contextWords = (c: string) => (Object.hasOwn(CONTEXT_WORDS, c) ? CONTEXT_WORDS[c as TraceContext] : c); // another build's: as written
 /** At most this many of each line's items are named, the slowest, in the order they came. */
 const TRACE_ITEMS = 12;
 
@@ -199,7 +200,7 @@ export function stageLines(
   const at = (ms: number) => signedOffset(ms - t.origin);
   const listed = (head: string, items: readonly string[]) => `${head}: ${items.length ? items.join('; ') : 'none'}`;
   const lines = [
-    `The database’s requests: ${s.requests.length} from ${t.since} to ${at(t.end)}\u00a0s${open ? `, ${open} unanswered` : ''}; ${
+    `The database’s requests: ${s.requests.length} from ${t.since} to ${secondsText(at(t.end))}${open ? `, ${open} unanswered` : ''}; ${
       slow.length ? `slow: ${slow.map((r) => requestText(r, t.origin)).join('; ')}` : 'none slow'
     }${retries.length ? `; the file pool retried its opening ${retries.length} times (${retries.map(millis).join(', ')})` : ''}`,
     listed(

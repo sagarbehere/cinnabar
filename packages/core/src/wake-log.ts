@@ -84,7 +84,7 @@ function kindOf(detail: string): { kind: string | null; rest: string } {
 /** [UI-113] ADR 231 decision 2: the time iOS gave the app, as the shell read it: seconds, `unlimited` or `unknown`. */
 function timeGiven(rest: string): string {
   if (rest === 'unlimited') return 'unlimited';
-  return rest === '' || rest === 'unknown' ? 'time unknown' : `${rest}\u00a0s to run`;
+  return rest === '' || rest === 'unknown' ? 'time unknown' : `${secondsText(rest)} to run`;
 }
 
 const STEPS: Record<WakeStep, (detail: string) => string> = {
@@ -99,14 +99,14 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   },
   heard: () => 'The app took the wake',
   sync: (d) => syncLine(d),
-  synced: (d) => `Up to date with the relay after ${d}\u00a0s`, // a number and its unit never apart
-  unsynced: (d) => `Not up to date after ${WAKE_SYNC_BUDGET_MS / 1000}\u00a0s${d ? `: ${d}` : ''}`,
+  synced: (d) => `Up to date with the relay after ${secondsText(d)}`,
+  unsynced: (d) => `Not up to date after ${secondsText(WAKE_SYNC_BUDGET_MS / 1000)}${d ? `: ${d}` : ''}`,
   local: () => 'Not syncing, so nothing to wait for',
   planned: () => 'Reminders planned',
   done: () => 'Told iOS the wake is done',
   expired: (d) =>
-    d ? `iOS ended the wake after ${d}\u00a0s, before it was done` : 'iOS ended the wake before it was done',
-  ended: () => `The app didn’t finish the wake in ${WAKE_END_MS / 1000}\u00a0s; ${APP_DISPLAY_NAME} ended it`,
+    d ? `iOS ended the wake after ${secondsText(d)}, before it was done` : 'iOS ended the wake before it was done',
+  ended: () => `The app didn’t finish the wake in ${secondsText(WAKE_END_MS / 1000)}; ${APP_DISPLAY_NAME} ended it`,
   failed: (d) => `The wake failed: ${d}`,
   unreached: (d) => `The wake’s call into the page failed: ${d}; it is made again when the page asks`, // ADR 231: the wake goes on
   busy: (d) => `Busy ${d}`,
@@ -160,7 +160,7 @@ export interface BusyJob {
 function eventCounts(events: readonly string[]): string {
   const counts = new Map<string, number>();
   for (const e of events) counts.set(e, (counts.get(e) ?? 0) + 1);
-  return [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(', ');
+  return [...counts].map(([name, n]) => counted(name, n)).join(', ');
 }
 
 /**
@@ -173,10 +173,10 @@ export function busyDetail(job: BusyJob): string {
     .filter(([, took]) => took.ms >= BUSY_STEP_MS)
     .sort((a, b) => b[1].ms - a[1].ms || ordinal(a[0], b[0]))
     .slice(0, BUSY_STEPS)
-    .map(([label, took]) => `${label} ${syncSeconds(took.ms)}\u00a0s${took.count > 1 ? ` ×${took.count}` : ''}`);
-  const hidden = job.hiddenMs >= BUSY_STEP_MS ? `, ${syncSeconds(job.hiddenMs)}\u00a0s of it hidden` : '';
+    .map(([label, took]) => counted(`${label} ${seconds(took.ms)}`, took.count));
+  const hidden = job.hiddenMs >= BUSY_STEP_MS ? `, ${seconds(job.hiddenMs)} of it hidden` : '';
   const evolu = job.events?.length ? `; Evolu meanwhile: ${eventCounts(job.events)}` : '';
-  return `${syncSeconds(job.ms)}\u00a0s${hidden}: ${job.name}${named.length ? ` (${named.join(', ')})` : ''}${evolu}`;
+  return `${seconds(job.ms)}${hidden}: ${job.name}${named.length ? ` (${named.join(', ')})` : ''}${evolu}`;
 }
 
 /**
@@ -207,8 +207,7 @@ export const TRACE_JOB_MS = 400;
  */
 export function shownDetail(p: ShownProbe): string {
   const evolu = p.events.length ? `Evolu meanwhile: ${eventCounts(p.events)}` : 'Evolu logged nothing meanwhile';
-  const s = (ms: number) => `${syncSeconds(ms)}\u00a0s`;
-  return `${s(p.answeredMs)} (run after ${s(p.ranMs)}; the page paused ${s(p.pausedMs)} at most); ${evolu}`;
+  return `${seconds(p.answeredMs)} (run after ${seconds(p.ranMs)}; the page paused ${seconds(p.pausedMs)} at most); ${evolu}`;
 }
 
 /** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */
@@ -221,7 +220,7 @@ export const syncStepDetail = (words: string, ms: number): string => `${syncSeco
 function syncLine(detail: string): string {
   const at = detail.indexOf(SYNC_SEPARATOR);
   if (at === -1) return `Sync: ${detail}`;
-  return `Sync: ${detail.slice(at + 1)}, at ${detail.slice(0, at)}\u00a0s`;
+  return `Sync: ${detail.slice(at + 1)}, at ${secondsText(detail.slice(0, at))}`;
 }
 
 const isStep = (v: unknown): v is WakeStep => typeof v === 'string' && Object.hasOwn(STEPS, v);
@@ -249,7 +248,7 @@ function heardWords(entry: WakeEntry, wokenAt: number | null): string {
   if (wokenAt === null || entry.detail === undefined || !Number.isFinite(age)) return STEPS.heard('');
   const gap = entry.at - wokenAt;
   const how = age * 1000 <= gap ? 'it had to load first' : 'it was already loaded';
-  return `The app took the wake after ${syncSeconds(gap)}\u00a0s; ${how}`;
+  return `The app took the wake after ${seconds(gap)}; ${how}`;
 }
 
 /** [UI-113] The log as Settings shows it, oldest first, each entry's time in the app's words (`timeOf`, the sync status's). */
@@ -295,6 +294,15 @@ export function syncAtBudget(status: SyncStatus | null): string {
 
 /** [UI-108] The seconds a sync took, as `synced` keeps them: one decimal. */
 export const syncSeconds = (ms: number): string => (Math.round(ms / 100) / 10).toFixed(1);
+
+/** [UI-113] Seconds already written as a number ("5.1", a detail's) with their unit, the two never apart: "5.1 s". */
+export const secondsText = (seconds: string | number): string => `${seconds}\u00a0s`;
+
+/** [UI-113] A time in milliseconds as every line of the log says it: "5.1 s". */
+export const seconds = (ms: number): string => secondsText(syncSeconds(ms));
+
+/** [UI-113] A thing and how many times it came: "x ×3", or "x" alone once. */
+const counted = (text: string, n: number): string => (n > 1 ? `${text} ×${n}` : text);
 
 export const WAKE_WORDS = {
   /** [UI-106] Q133, D173. */

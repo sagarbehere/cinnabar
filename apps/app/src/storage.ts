@@ -38,12 +38,14 @@ export async function openStorage(
   onFault: (fault: StorageFault | null) => void,
   phrases: PhraseStore,
   askCleared: (cleared: ClearedPhrase) => Promise<AccountStart>,
+  oneWindow: boolean,
 ) {
   const found = await phrases.read();
   const start: AccountStart = found.kind === 'cleared' ? await askCleared(found) : found;
   const mnemonic = start.kind === 'none' ? undefined : start.phrase;
   const opened = await openEvoluWeb({
     appName: STORAGE_NAME,
+    oneWindow, // [DATA-13] ADR 230: the host's, said with every open
     faults: { onFault, onError: (e) => logRaw(ERROR_LOG, e) },
     ...(mnemonic ? { mnemonic } : {}),
   });
@@ -61,6 +63,7 @@ export async function openStorage(
     connection,
     created: start.kind === 'none',
     keep,
+    oneWindow,
   };
 }
 
@@ -88,10 +91,10 @@ function syncConnection(opened: { syncThrough: (relay: string) => () => void }) 
  */
 export async function joinAccount(
   typed: { phrase: string; relay: string },
-  o: { current: string; phrases: PhraseStore; local: Pick<LocalState, 'get'> },
+  o: { current: string; phrases: PhraseStore; local: Pick<LocalState, 'get'>; oneWindow: boolean },
 ): Promise<void> {
   const plan = joinPlan({ ...typed, current: o.current }, isRecoveryPhrase);
-  const joined = await openEvoluWeb({ appName: STORAGE_NAME, mnemonic: plan.phrase });
+  const joined = await openEvoluWeb({ appName: STORAGE_NAME, mnemonic: plan.phrase, oneWindow: o.oneWindow });
   let relay: string;
   try {
     await carryDeviceState(o.local, joined.localState);
@@ -130,7 +133,10 @@ export function syncAccount(
     follow: opened.connection.follow,
     remember: phrases.remember,
     join: async (phrase, relay) => {
-      await joinAccount({ phrase, relay }, { current: opened.mnemonic, phrases, local: opened.localState });
+      await joinAccount(
+        { phrase, relay },
+        { current: opened.mnemonic, phrases, local: opened.localState, oneWindow: opened.oneWindow },
+      );
       host.reload();
     },
     erase: async (seed) => {
@@ -207,13 +213,13 @@ export type EraseEnd = DeleteRefusal | { reason: 'unfinished'; error: unknown };
  * told to reload as they were, the new account's files deleted again.
  */
 export async function eraseAccount(o: {
-  current: Pick<OpenedEvolu, 'databaseName' | 'dispose' | 'localState'>;
+  current: Pick<OpenedEvolu, 'databaseName' | 'dispose' | 'localState'> & { oneWindow: boolean };
   phrases: Pick<PhraseStore, 'keep'>;
   signal: Pick<EraseSignal, 'send'>;
   seed: (storage: StorageAdapter) => Promise<void>;
   waitMs: number;
 }): Promise<EraseEnd | null> {
-  const fresh = await openEvoluWeb({ appName: STORAGE_NAME }); // no phrase: a new account, as a first launch makes
+  const fresh = await openEvoluWeb({ appName: STORAGE_NAME, oneWindow: o.current.oneWindow }); // no phrase: a new account, as a first launch makes
   const failed = await o
     .seed(fresh.adapter)
     .then(() => carryDeviceState(o.current.localState, fresh.localState))

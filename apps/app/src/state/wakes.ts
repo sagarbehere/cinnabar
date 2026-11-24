@@ -201,6 +201,12 @@ export function createWakes(d: WakesDeps) {
   };
 }
 
+/** [UI-113] What Evolu did and what the measure collected, on a device that keeps them (storage's `evoluEventsSince`, `collectTrace`). */
+export interface EvoluTrace {
+  eventsSince: (at: number) => readonly { at: number; name: string }[];
+  collect: () => Promise<CollectedTrace>;
+}
+
 /**
  * [UI-113] ADR 223: on iOS, each job that showed "Working…" written to the diagnostic log, the wake log, as it ends (a
  * listener on the measure, ADR 226), and any job of `TRACE_JOB_MS` or more; none elsewhere. ADR 224's amendment: then every
@@ -208,12 +214,10 @@ export function createWakes(d: WakesDeps) {
  * gathered from the page and Evolu's workers (a view opened, a task added, slow). A failed write is logged, as a wake's
  * progress line is.
  */
-export function slowJobLogger(
-  shell: WakeShell | null,
-  eventsSince: (at: number) => readonly { name: string }[] = () => [],
-  collect?: () => Promise<CollectedTrace>,
-): JobListener | undefined {
+export function slowJobLogger(shell: WakeShell | null, trace?: EvoluTrace): JobListener | undefined {
   if (!shell) return undefined;
+  const eventsSince = trace?.eventsSince ?? (() => []);
+  const collect = trace?.collect;
   const write = async (job: Parameters<JobListener['ended']>[0], end: number) => {
     const start = end - job.ms;
     const events = eventsSince(start).map((e) => e.name); // ADR 224 decision 1: what Evolu did during it

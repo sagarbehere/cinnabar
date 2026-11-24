@@ -117,6 +117,9 @@ export const VIEW_ICONS = [
   { name: 'goal', label: 'Goal' },
 ] as const satisfies readonly { name: IconName; label: string }[];
 
+/** [VIEW-01] [UI-21] ADR 228: the icon list's title and its search box's placeholder, wherever it opens. */
+export const VIEW_ICON_PICKER = { title: 'Change icon', placeholder: 'Icon' } as const;
+
 /**
  * [VIEW-01] [UI-21] ADR 228: the icon list's rows, wherever it opens (*Change icon…*, the view editor's icon): each icon
  * drawn beside its name, `current` ticked (none for a name this build doesn't draw), each picking what `pick` makes of it.

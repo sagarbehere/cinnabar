@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { TRACE_HOPS, type TraceHop, type WakeStep } from '@cinnabar/core';
 import type { Stages } from '@cinnabar/storage/adapter';
-import { resumeTrace, TRACE_MAX_MS } from './resume-probe';
+import { TRACE_MAX_MS } from '@cinnabar/ui/logic';
+import { resumeTrace } from './resume-probe';
 
 /** A trace on a clock the test moves: each hop answers after the delay its function gives, the other side halfway. */
 function traceOn(

@@ -31,7 +31,7 @@ import { parseQuickEntry, type QuickValues } from '../quick-entry';
 import { renameTag } from '../operations/tags';
 import { setRepeat, skipOccurrence } from '../operations/repeats';
 import { createTask, updateTasks } from '../operations/tasks';
-import { dropChangesText } from './toasts';
+import { dropChangesText } from './change-words';
 import { previewRowEditRepeat } from '../typed-tasks';
 import { asChanged } from '../changed';
 import type { RowEdit } from '../row-edit';

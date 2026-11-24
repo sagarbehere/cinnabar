@@ -15,6 +15,7 @@ import type { HistoryHost } from './state/phone-history';
 import type { SyncAccount } from './state/sync';
 import type { TypingDeps } from './state/typing';
 import type { WakeShell } from './tauri-wakes';
+import type { EvoluTrace } from './state/wakes';
 
 export interface AppOptions {
   storage: StorageAdapter;
@@ -68,6 +69,8 @@ export interface AppOptions {
   windows: TypingDeps['windows'];
   /** Dev only: lets an end-to-end test hold the queue (`exposeQueueHold`, ADR 055); injected, as the store reads no `window` (ADR 112). */
   exposeQueue?: (post: (job: () => Promise<void>, name: string) => void) => void;
+  /** [UI-113] ADR 224's amendment: what Evolu did and the measure's stages, written with a slow job's line on iOS (`deviceTrace`). */
+  trace?: EvoluTrace;
   /** Dev only: each job's queries and rows against its ceilings (`jobCeilings`, ADR 186), a listener on the measure (ADR 226). */
   jobCosts?: JobListener;
 }

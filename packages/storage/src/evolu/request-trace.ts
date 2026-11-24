@@ -8,7 +8,7 @@
 // - each lock granted late (Evolu's, and this device's values' "one window at a time").
 // They are read here, tolerantly (another build's or a broken entry is left out).
 
-import type { DatabaseRequest, Delivery, FileOp, LockWait, Stages, ThreadGap } from '../adapter';
+import type { DatabaseRequest, Delivery, FileOp, LockWait, Stages, ThreadGap, TraceContext } from '../adapter';
 
 /**
  * Where the inserted code keeps its entries: each context (the page and each Evolu worker) records into its own ring, in
@@ -24,8 +24,17 @@ export const TRACE_KEYS = {
   context: 'cinnabar.traceContext',
 } as const;
 export const TRACE_CHANNEL = 'cinnabar:trace';
+/** Each context's name, as the inserted code writes it on its entries: the page, Evolu's two workers, any other worker. */
+export const TRACE_CONTEXTS = {
+  page: 'page',
+  coordinator: 'coordinator',
+  database: 'database',
+  worker: 'worker',
+} as const satisfies Record<TraceContext, TraceContext>;
 /** The contexts that answer a collection: the page's own ring is read directly. */
-export const TRACE_WORKERS = ['coordinator', 'database'] as const;
+export const TRACE_WORKERS = [TRACE_CONTEXTS.coordinator, TRACE_CONTEXTS.database] as const;
+/** How many entries each context's ring keeps: a trace's 30 s of probes, every 0.3 s, several entries each, with room for minutes before. */
+export const TRACE_RING_SIZE = 5_000;
 
 /** The names the inserted code posts under; the plugin writes them from here. */
 export const TRACE_NAMES = {
@@ -91,9 +100,6 @@ const READERS = {
 type Name = keyof typeof READERS;
 type Read = { [N in Name]: { name: N; entry: NonNullable<ReturnType<(typeof READERS)[N]>> } }[Name];
 
-/** How many entries are kept: a trace's 30 s of probes, every 0.3 s, several entries each, with room for minutes before. */
-const ENTRIES_KEPT = 5_000;
-
 /** The requests made of their entries: each answered within the span, or not yet, in the order sent. */
 function requestsOf(read: readonly Read[], from: number, to: number): DatabaseRequest[] {
   const sent = new Map<string, Omit<DatabaseRequest, 'answeredAt' | 'ran'>>();
@@ -115,8 +121,11 @@ function requestsOf(read: readonly Read[], from: number, to: number): DatabaseRe
     .sort((a, b) => a.sentAt - b.sentAt);
 }
 
-/** The entries as they reach the page, kept in a ring, and what they say between two instants. */
-export function requestTrace(kept = ENTRIES_KEPT) {
+/**
+ * The entries as they reach the page, and what they say between two instants: every one by default, as a collection reads
+ * every context's ring whole (a cap could split a request's entries); `kept`, a ring of the newest.
+ */
+export function requestTrace(kept = Infinity) {
   const read: Read[] = [];
   return {
     /** Keeps an entry the inserted code posted; one it can't read is left out. */

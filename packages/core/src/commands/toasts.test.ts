@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dropChangesText, dropPreviewText, toastFor, type ToastWords } from './toasts';
+import { dropChangesText } from './change-words';
+import { dropPreviewText, toastFor, type ToastWords } from './toasts';
 import { builtinName } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 

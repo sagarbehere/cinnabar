@@ -90,7 +90,7 @@ import AppSettings from './AppSettings.vue';
 import type { PageLife } from './page-life';
 import { download, saveFile, shellSaveDialog } from './download';
 import { typeAhead, typesAhead, waitBehindTyped, waitForField } from './type-ahead';
-import { deviceResumeProbe } from './resume-probe';
+import { deviceResumeProbe, deviceTrace } from './resume-probe';
 import { hazedTop, markHazedTop, windowArrangement, windowPointer } from './arrangement';
 import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
@@ -230,7 +230,7 @@ onMounted(async () => {
   try {
     exposeFaultHook(onFault);
     const phrases = devicePhrases(props.host, location.origin); // [SYNC-21]
-    const opened = await openStorage(onFault, phrases, askCleared); // [UI-111] a cleared storage asks first
+    const opened = await openStorage(onFault, phrases, askCleared, props.host.oneWindow); // [UI-111] a cleared storage asks first
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
     store.value = await startStore(opened, phrases);
@@ -268,6 +268,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
         : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
     notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
     wakes, // [UI-108] [UI-113] ADR 208
+    trace: deviceTrace, // [UI-113] ADR 224's amendment: a slow job's stages
     storage: opened.adapter,
     ...jobCeilings((then) => requestAnimationFrame(then)), // ADR 186, ADR 226: a listener on the store's measure
     localState: opened.localState,

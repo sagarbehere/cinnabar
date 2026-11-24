@@ -10,6 +10,7 @@ import { phraseForAll } from '../repeat-plan';
 import { repeatsText } from '../repeat-phrase';
 import type { SeriesStep } from './registry';
 import { completedText } from './task-words';
+import { dropChangesText } from './change-words';
 import type { CommandToast, ToastWords } from './toast-words';
 
 const dayText = (words: ToastWords, date: IsoDate): string => formatDayDate(date, words.clock.today());
@@ -47,7 +48,7 @@ function skippedToast(skipped: readonly Skipped[], words: ToastWords): string {
 }
 
 /**
- * [UI-104] A repeat set. One: "Repeats every Mon · do Mon 16 Nov" ("· do moved to …"); several: "3 tasks repeat every Mon"
+ * [UI-104] A repeat set. One: "Repeats every Mon · Do date Mon 16 Nov" ("· Do date → …" when moved, ADR 229); several: "3 tasks repeat every Mon"
  * (" · 2 dates moved", " · 1 already did"); every task already so: "Already repeats every Mon", with no Undo.
  */
 function setToast(e: Extract<SeriesStep, { step: 'set' }>, words: ToastWords): CommandToast {
@@ -67,11 +68,13 @@ function setToast(e: Extract<SeriesStep, { step: 'set' }>, words: ToastWords): C
       undo: false,
     };
   if (only?.outcome === 'set' && e.set.length === 1) {
-    const field = builtinName(ANCHOR_FIELD[only.anchor], 'word');
-    return {
-      message: `${repeatsText(phrase)} · ${field}${only.moved ? ' moved to' : ''} ${dayText(words, only.date)}`,
-      undo: true,
-    };
+    // ADR 229 decision 1, as amended: a date moved is worded as every change is, "Do date → Mon 16 Nov"; one kept, its
+    // field by the same name, "Do date Sun 15 Nov"
+    const field = ANCHOR_FIELD[only.anchor];
+    const date = only.moved
+      ? dropChangesText([{ field, action: 'set', value: only.date }], words)
+      : `${words.nameOf(field)} ${dayText(words, only.date)}`;
+    return { message: `${repeatsText(phrase)} · ${date}`, undo: true };
   }
   const moved = written.filter((s) => s.outcome === 'set' && s.moved).length;
   const already = e.set.length - written.length;

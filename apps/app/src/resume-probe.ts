@@ -18,18 +18,21 @@ import {
 } from '@cinnabar/core';
 import type { CollectedTrace } from '@cinnabar/storage/adapter';
 import { collectTrace, evoluEventsSince } from '@cinnabar/storage/evolu/web';
-import { PAUSE_TICK_MS, TRACE_COLLECT_MS, timerNow, windowEvery } from '@cinnabar/ui/logic';
+import {
+  PAUSE_TICK_MS,
+  TRACE_COLLECT_MS,
+  TRACE_DEVICE_WAIT_MS,
+  TRACE_EVERY_MS,
+  TRACE_MAX_MS,
+  TRACE_SETTLED_MS,
+  timerNow,
+  windowEvery,
+} from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
 import type { PageLife as AppPageLife } from './page-life';
 import type { WakeShell } from './tauri-wakes';
 import { echoHops } from './trace-workers';
-
-/** How often each hop is sampled; how long all must be fast to stop; the longest a trace runs (ADR 224 decision 1). */
-const TRACE_EVERY_MS = 300; // three of the page's 100 ms ticks
-const TRACE_SETTLED_MS = 2_000;
-/** How long the trace waits for the shell's word on the device before writing without it. */
-const DEVICE_WAIT_MS = 3_000;
-export const TRACE_MAX_MS = 30_000;
+import type { EvoluTrace } from './state/wakes';
 
 /** The page's life as the trace reads it: when it was last hidden, and what changed (shown, hidden, focus, network). */
 interface PageLife {
@@ -164,7 +167,7 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
     // the device's state, or none after a while: the trace is written whatever the shell does
     const device = Promise.race([
       d.device().catch((e: unknown) => (d.report(e), null)),
-      d.wait(DEVICE_WAIT_MS).then(() => null),
+      d.wait(TRACE_DEVICE_WAIT_MS).then(() => null),
     ]);
     let [lastTick, lastSample, pausedMs] = [shownAt, shownAt, 0];
     const s = sampler(d, shownAt, () => pausedMs);
@@ -224,6 +227,12 @@ function pageHops(): Pick<ResumeTraceDeps['hops'], 'pageTimer' | 'pagePort'> {
   };
 }
 
+/** [UI-113] What Evolu did and every stage's measure on this device, as the trace and a slow job's line read them. */
+export const deviceTrace: EvoluTrace = {
+  eventsSince: evoluEventsSince,
+  collect: () => collectTrace(TRACE_COLLECT_MS),
+};
+
 /** [UI-113] The device's trace: on iOS (where the diagnostic log is), over the database opened; elsewhere none. */
 export function deviceResumeProbe(
   opened: { ping: () => Promise<number> },
@@ -243,8 +252,7 @@ export function deviceResumeProbe(
     every: windowEvery,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     hops: { database: opened.ping, ...echo.hops, ...pageHops() },
-    eventsSince: evoluEventsSince,
-    collect: () => collectTrace(TRACE_COLLECT_MS),
+    ...deviceTrace,
     renew: echo.renew,
     life: pageLife(window, life, timerNow),
     device: wakes.deviceState,

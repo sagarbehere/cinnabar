@@ -1,7 +1,6 @@
 // The toast a command's events call for, worded here (ADR 061): one decision, by kind, whatever
 // order the events arrived in. Dates are filter's day text (`formatDayDate`, as of the words' clock, R-477); task
 // titles and option labels the caller shows.
-import { BUILTIN_FIELDS, formatDayDate, isIsoDate, ordinal, type Change } from '@cinnabar/filter';
 import type { RulePlan } from '../drop-rules';
 import type { ViewApplyResult } from '../into-view';
 import type { GroupDrop } from '../group-drop';
@@ -10,54 +9,9 @@ import { plural } from '../plural';
 import type { CommandEvent } from './registry';
 import { seriesToast } from './series-words';
 import type { CommandToast, ToastWords } from './toast-words';
+import { dropChangesText, sentence } from './change-words';
 
 export type { CommandToast, ToastWords } from './toast-words';
-import { quotedTitle } from '../title-text';
-
-/** A change that sets a value: "Do date → Sun 27 Sep", "Priority → P1", "moved under “Todo app”". */
-function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words: ToastWords): string {
-  if (c.field === 'parent_id') {
-    const title = words.titleOf(String(c.value));
-    return `moved under ${title === undefined ? 'a task' : quotedTitle(title)}`; // never a word quoted as a title (review F1 of bab4cd5)
-  }
-  const value = isIsoDate(c.value)
-    ? formatDayDate(c.value, words.clock.today())
-    : (words.valueText(c.field, c.value) ?? String(c.value));
-  return `${field} → ${value}`;
-}
-
-function describeChange(c: Change, words: ToastWords): string {
-  const field = words.nameOf(c.field); // ADR 229: by the name people see, a property's or a built-in field's
-  if (c.field === 'inbox') return c.action === 'set' && c.value === true ? 'into the Inbox' : 'out of the Inbox';
-  if (c.field === 'someday' && c.action === 'set' && c.value === false) return 'out of Someday'; // [DATA-64] ADR 216's amendment
-  if (c.action === 'clear') return c.field === 'parent_id' ? 'moved to the top level' : `${field} cleared`;
-  const sign = c.action === 'add' ? '+' : '−';
-  if (c.field === 'tags') return `${sign}#${c.value}`;
-  if (c.action === 'set') return describeSet(c, field, words);
-  return `${field} ${sign}${words.valueText(c.field, c.value) ?? c.value}`;
-}
-
-/** ADR 229: a message starts with a capital, whatever its first change's words ("into the Inbox"). */
-export const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
-/**
- * ADR 229: one order for every list of changes, whoever made it (a drop's plan, a step's rows): the built-in fields in the
- * catalogue's order, then the properties by key, the place last ("Priority → P2 · moved under “Todo app”").
- */
-const rank = (field: string): number => {
-  if (field === 'parent_id') return Number.MAX_SAFE_INTEGER;
-  const builtin = BUILTIN_FIELDS.findIndex((f) => f.name === field);
-  return builtin >= 0 ? builtin : BUILTIN_FIELDS.length;
-};
-const inOrder = (changes: readonly Change[]): Change[] =>
-  [...changes].sort((a, b) => rank(a.field) - rank(b.field) || ordinal(a.field, b.field));
-
-/** [DROP-09] What a drop changed, e.g. "Do date → Sun 27 Sep · Deadline → Sun 4 Oct" (the toast and the drag callout). */
-export function dropChangesText(changes: readonly Change[], words: ToastWords): string {
-  return inOrder(changes)
-    .map((c) => describeChange(c, words))
-    .join(' · ');
-}
 
 /**
  * [TREE-06] ADR 229 decision 3: the value a drop into a group gives, in [UI-72]'s words, "Priority → P2", "Priority cleared":

@@ -10,7 +10,7 @@ import { isLiveRow } from '../lifecycle';
 import { TASK_ROW_TABLES } from '../tables';
 import { dateValueGroup } from '../date-group';
 import { queryTasks } from '../query';
-import { dropChangesText, sentence } from './toasts';
+import { dropChangesText, sentence } from './change-words';
 import { toastWordsFor, type ToastWords } from './toast-words';
 import type { RunContext } from './registry';
 import { undoable } from './undoable';

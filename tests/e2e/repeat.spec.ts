@@ -25,7 +25,7 @@ test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it woul
   await expect(said).toContainText('Do date moves to Mon 28 Sep');
   await expect(page.getByRole('option')).toHaveText(['Every Mon', 'Custom…']);
   await page.keyboard.press('Enter');
-  await expect(toast(page)).toContainText('Repeats every Mon · do moved to Mon 28 Sep');
+  await expect(toast(page)).toContainText('Repeats every Mon · Do date → Mon 28 Sep');
   expect((await storedTask(page, TASK))?.do).toBe('2026-09-28');
 
   await palette(page, 'Skip this one');
@@ -77,7 +77,7 @@ test('[UI-102] [CMD-28] the builder by keyboard: Custom… on what was typed, a 
   for (let i = 0; i < 5; i++) await page.keyboard.press('Tab'); // Counted, Repeats, Ends, Back, Repeat
   await expect(builder.getByRole('button', { name: /^Repeat/ })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(toast(page)).toContainText('Repeats every 2 weeks on Tue and Fri · do moved to Tue 29 Sep');
+  await expect(toast(page)).toContainText('Repeats every 2 weeks on Tue and Fri · Do date → Tue 29 Sep');
   await expect(builder).toBeHidden();
 });
 

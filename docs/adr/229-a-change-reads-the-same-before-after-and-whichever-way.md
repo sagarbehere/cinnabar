@@ -30,6 +30,10 @@ The owner asked for one governing principle before the cases (2026-11-21: princi
    - A change of a time alone (a date kept, its time changed), and a date property's value with a time, keep their command's words: the toasts don't know the time format setting yet (B-194). A date property's day alone reads as a built-in date's ("Review → Sun 27 Sep").
    - Which rows are tinted or folded when a task is drawn in several groups (B-162, B-172's and B-177's tint): a separate question, not about words.
 
+## Amendment, 2026-11-24: a repeat's moved date
+
+*Accepted (by owner, 2026-11-24, in conversation: "I agree with your recommendation on the repeating tasks toast").* Decision 1's principle ("whichever way it was made") covers the date a repeat moves: *Repeat…* setting a repeat that moves the task's date says it as every change of a value is said, "Repeats every Mon · Do date → Mon 16 Nov", from the one describer, where it said "do moved to Mon 16 Nov"; a date the repeat kept names its field the same way, "Repeats every Sun · Do date Sun 15 Nov" ([UI-104]). The short word ("do") stays for quick entry, where a person types it.
+
 ## Sync impact
 
 None: only words change. Nothing new is written or read from other devices; the words read the step's own `ChangeSet`.

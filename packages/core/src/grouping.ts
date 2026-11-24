@@ -114,6 +114,18 @@ export function goneGroupingText(
   return `Grouped by ${name}, ${why}: shown ungrouped.`;
 }
 
+/** [VIEW-18] The heading of a group's tasks with no value, a date's or a choice property's. */
+export const NO_VALUE_GROUP = 'No value';
+
+/**
+ * [VIEW-18] ADR 212: a choice property's group named, as its heading and ADR 229 decision 4's "Already in …" say it: its
+ * option's label, or "No value" for none (`value` null or ''); an id no option has (gone meanwhile) by its id.
+ */
+export function choiceGroupName(options: readonly { id: string; label: string }[], value: string | null): string {
+  if (value === null || value === '') return NO_VALUE_GROUP;
+  return options.find((o) => o.id === value)?.label ?? value;
+}
+
 /** [VIEW-18] Why a view's grouping isn't allowed: nothing, or the one reason. */
 export const groupingProblems = (view: Grouped, schema: GroupSchema): string[] =>
   view.group_by !== null && groupingOf(view, schema) === null ? [GROUPING_PROBLEM] : [];

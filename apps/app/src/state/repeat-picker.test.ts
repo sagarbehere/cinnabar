@@ -106,7 +106,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     await store.idle();
     expect(store.state.picker).toBeNull();
     expect(await readTask(core, id)).toMatchObject({ do_date: addDays(FIXTURE_TODAY, 2) });
-    expect(store.state.toast?.message).toBe('Repeats every 2 weeks on Tue · do moved to Tue 29 Sep');
+    expect(store.state.toast?.message).toBe('Repeats every 2 weeks on Tue · Do date → Tue 29 Sep');
   });
 
   it('[UI-102] several tasks: the suggestions that name no day; Skip only while every one can be skipped', async () => {
@@ -165,7 +165,7 @@ describe('the repeat builder (ADR 204 decision 14)', () => {
     await store.idle();
     expect(store.state.repeatBuilder).toBeNull();
     expect(await readTask(core, id)).toMatchObject({ do_date: '2026-09-30' });
-    expect(store.state.toast?.message).toBe('Repeats every month on the last day · do moved to Wed 30 Sep');
+    expect(store.state.toast?.message).toBe('Repeats every month on the last day · Do date → Wed 30 Sep');
   });
 
   it('[UI-102] [CMD-28] Back returns to the picker', async () => {

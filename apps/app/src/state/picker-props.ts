@@ -31,6 +31,7 @@ import {
   tagPickerItems,
   THEME_CHOICES,
   typedValueItems,
+  VIEW_ICON_PICKER,
   viewIconItems,
   type PickerItem,
   type PickValue,
@@ -403,7 +404,7 @@ function groupByPicker(p: OpenPicker, s: Schema) {
  */
 function viewIconPicker(p: OpenPicker) {
   const items = viewIconItems(p.target.view?.icon ?? null, (icon): PickOf['view-icon'] => ({ kind: 'icon', icon }));
-  return { title: 'Change icon', placeholder: 'Icon', items };
+  return { ...VIEW_ICON_PICKER, items };
 }
 
 /** [CMD-57] [PROP-27] A property's value picker, opened: a date property's with its time box, read now (R-387). */

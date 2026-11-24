@@ -33,7 +33,7 @@ import { quotedTitle } from '../title-text';
 import { groupDropOf, intoGroup, writeGroupValue } from '../group-drop';
 import { sayingStep, stepLabel } from './step-words';
 import { dropChangedText } from './toasts';
-import { toastWordsFor } from './toast-words';
+import { choiceGroupName } from '../grouping';
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
 export async function moveToTargets(
@@ -335,10 +335,7 @@ function addDragCommands(add: Add): void {
     run: async (ctx, { taskIds, group }) => {
       const into = groupDropOf(await ctx.schema(), ctx.view, group);
       if (!into) return;
-      const heading =
-        into.value === null
-          ? 'No value'
-          : (toastWordsFor(ctx.core.clock, into.schema).valueText(into.property.key, into.value) ?? into.value);
+      const heading = choiceGroupName(into.property.options ?? [], into.value); // [VIEW-18] as the list's heading names it
       await sayingStep(
         ctx,
         taskIds,

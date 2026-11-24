@@ -25,7 +25,7 @@ export {
   viewSummary,
   type PaneDate,
 } from './format';
-export { VIEW_ICONS, viewIcon, viewIconItems, type IconName, type ViewTone } from './icons';
+export { VIEW_ICON_PICKER, VIEW_ICONS, viewIcon, viewIconItems, type IconName, type ViewTone } from './icons';
 export {
   DANGER_OF,
   glyphsAfter,
@@ -112,6 +112,10 @@ export {
   MADE_MARK_MS,
   PAUSE_TICK_MS,
   TRACE_COLLECT_MS,
+  TRACE_DEVICE_WAIT_MS,
+  TRACE_EVERY_MS,
+  TRACE_MAX_MS,
+  TRACE_SETTLED_MS,
   TYPE_AHEAD_WAIT_MS,
   PREVIEW_DEBOUNCE_MS,
   SAME_SPOT_PX,

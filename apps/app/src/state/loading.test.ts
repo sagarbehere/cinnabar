@@ -154,6 +154,24 @@ describe('loading what the list shows (ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
+  it('[VIEW-18] [TREE-06] ADR 229 decision 4: each group’s heading and a drop on it that changes nothing name the group alike', async () => {
+    const { store, core, p, trip, pack, book } = await tripByPriority();
+    const loose = await core.task({ title: 'Loose' });
+    await store.idle();
+    const own = new Map([
+      [p('P1'), pack],
+      [p('P2'), book],
+      [p('P3'), trip],
+      ['', loose],
+    ]);
+    const headings = store.listRows.value.flatMap((r) => (r.kind === 'group' ? [[r.group, r.title] as const] : []));
+    expect(headings.map(([, title]) => title)).toEqual(['P1', 'P2', 'P3', 'No value']);
+    for (const [group, title] of headings) {
+      await store.run('task.dropOnGroup', { taskIds: [own.get(group)!], group });
+      expect(store.state.toast?.message, title).toBe(`Already in ${title}: nothing changed.`);
+    }
+  });
+
   it('[PROP-18] a view whose filter needs repair too still shows nothing, and no grouping notice', async () => {
     const { store, core } = await northView({ open: true });
     await store.run('property.create', { key: 'size', name: 'Size', type: 'select', options: [{ label: 'S' }] });

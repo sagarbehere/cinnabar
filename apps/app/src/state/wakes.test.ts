@@ -374,7 +374,7 @@ describe('a background wake (ADR 208)', () => {
       },
       missing: ['database'],
     });
-    const measure = measureFor([slowJobLogger(t.shell, () => [], collect)], NO_TIMELINE);
+    const measure = measureFor([slowJobLogger(t.shell, { eventsSince: () => [], collect })], NO_TIMELINE);
     measure.begin();
     measure.end('Open the view', true);
     await t.settle();

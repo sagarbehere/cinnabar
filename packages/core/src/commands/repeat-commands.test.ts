@@ -1,6 +1,6 @@
 // [CMD-58] [UI-104] The repeat's commands (ADR 204 decisions 10 and 20): when each is offered, its undo label, and the
 // toast its step says, from the outcome its operation returns.
-import { addDays, formatDayDate } from '@cinnabar/filter';
+import { addDays, builtinName, formatDayDate } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { decodedTasksOf, isLiveTask, queryTasks } from '../query';
@@ -36,7 +36,7 @@ const words: ToastWords = {
   clock: { today: () => FIXTURE_TODAY },
   titleOf: () => undefined,
   valueText: () => undefined,
-  nameOf: (f: string) => f,
+  nameOf: (f: string) => builtinName(f), // a built-in field by its name, as the app's words say it
   keyOf: () => undefined,
 };
 const day = (n: number) => formatDayDate(addDays(FIXTURE_TODAY, n), FIXTURE_TODAY);
@@ -129,15 +129,15 @@ describe('the repeat commands’ steps and toasts (ADR 204 decision 20)', () => 
     const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY }); // a Sunday
     const events = await run('task.setRepeat', { phrase: 'every mon' }, { selection: [id] });
     expect(label(events)).toEqual({ type: 'undoable', label: 'Set repeat' });
-    expect(toast(events)).toEqual({ message: `Repeats every Mon · do moved to ${day(1)}`, undo: true });
+    expect(toast(events)).toEqual({ message: `Repeats every Mon · Do date → ${day(1)}`, undo: true });
     const sunday = await t.task({ title: 'Call mum', do_date: FIXTURE_TODAY });
     expect(toast(await run('task.setRepeat', { phrase: 'every sun' }, { selection: [sunday] }))?.message).toBe(
-      `Repeats every Sun · do ${day(0)}`,
+      `Repeats every Sun · Do date ${day(0)}`,
     );
     expect(await readTask(t, id)).toMatchObject({ do_date: addDays(FIXTURE_TODAY, 1) });
     const dateless = await t.task({ title: 'Someday' });
     expect(toast(await run('task.setRepeat', { phrase: 'every mon' }, { selection: [dateless] }))?.message).toBe(
-      `Repeats every Mon · do ${day(1)}`,
+      `Repeats every Mon · Do date ${day(1)}`,
     ); // a date it had none of is set, not moved
   });
 

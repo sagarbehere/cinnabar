@@ -185,3 +185,12 @@ export const PAUSE_TICK_MS = 100;
  * written with what came (a worker that doesn't answer in time is named so): long enough for a worker slow after a freeze.
  */
 export const TRACE_COLLECT_MS = 15_000;
+
+/** [UI-113] ADR 224 decision 1: how often each hop of the unlock trace is sampled: three of the page's ticks. */
+export const TRACE_EVERY_MS = 3 * PAUSE_TICK_MS;
+/** [UI-113] ADR 224 decision 1: how long every hop must be fast for the trace to stop. */
+export const TRACE_SETTLED_MS = 2_000;
+/** [UI-113] ADR 224 decision 1: the longest a trace runs. */
+export const TRACE_MAX_MS = 30_000;
+/** [UI-113] How long the trace waits for the shell's word on the device before writing without it. */
+export const TRACE_DEVICE_WAIT_MS = 3_000;

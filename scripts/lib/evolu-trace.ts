@@ -6,7 +6,13 @@
 // into its own ring and posts nothing until the page asks (storage's `request-trace.ts`, under its names and keys). It goes
 // with *Diagnostics* at the launch (ADR 224 decision 1).
 import { parseAst, type Plugin } from 'vite';
-import { TRACE_CHANNEL, TRACE_KEYS, TRACE_NAMES } from '../../packages/storage/src/evolu/request-trace';
+import {
+  TRACE_CHANNEL,
+  TRACE_CONTEXTS,
+  TRACE_KEYS,
+  TRACE_NAMES,
+  TRACE_RING_SIZE,
+} from '../../packages/storage/src/evolu/request-trace';
 
 /**
  * One insertion: the line of Evolu's it goes at, the text that replaces that line, and the names of Evolu's that text uses,
@@ -32,7 +38,6 @@ const TICK_MS = 250;
 const GAP_MS = 400;
 const LATE_DELIVERY_MS = 100;
 const LATE_LOCK_MS = 50;
-const KEPT = 5_000;
 
 /**
  * Each context's runtime, once (the page, the coordinating worker and the database worker each load `Worker.js`): its name,
@@ -43,16 +48,16 @@ const KEPT = 5_000;
 const RUNTIME = `
 if (!${global(TRACE_KEYS.record)}) {
   const path = typeof WorkerGlobalScope === "undefined" ? "" : self.location.pathname;
-  const context = path === "" ? "page" : /Db\\.worker/.test(path) ? "database" : /Shared\\.worker/.test(path) ? "coordinator" : "worker";
+  const context = path === "" ? "${TRACE_CONTEXTS.page}" : /Db\\.worker/.test(path) ? "${TRACE_CONTEXTS.database}" : /Shared\\.worker/.test(path) ? "${TRACE_CONTEXTS.coordinator}" : "${TRACE_CONTEXTS.worker}";
   const ring = [];
   const keep = (name, detail) => {
     ring.push({ name, detail });
-    if (ring.length > ${KEPT}) ring.splice(0, ring.length - ${KEPT});
+    if (ring.length > ${TRACE_RING_SIZE}) ring.splice(0, ring.length - ${TRACE_RING_SIZE});
   };
   ${global(TRACE_KEYS.record)} = keep;
   ${global(TRACE_KEYS.ring)} = ring;
   ${global(TRACE_KEYS.context)} = context;
-  if (context !== "page") {
+  if (context !== "${TRACE_CONTEXTS.page}") {
     const channel = new BroadcastChannel("${TRACE_CHANNEL}");
     channel.onmessage = (e) => {
       if (e.data && e.data.collect !== undefined) channel.postMessage({ answer: e.data.collect, context, entries: ring.slice() });

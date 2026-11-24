@@ -66,7 +66,7 @@ const COMPARE_WORDS: Record<'date' | 'time' | 'select' | 'other', Record<Compare
   select: { eq: 'is', neq: 'is not', lt: 'is lower than', lte: 'is at most', gt: 'is higher than', gte: 'is at least' },
   other: { eq: 'is', neq: 'is not', lt: 'is less than', lte: 'is at most', gt: 'is more than', gte: 'is at least' },
 };
-/** Which words a field type's comparisons take: every type named, so a new one doesn't compile without (review F2 of 4e988ec). */
+/** Which words a field type's comparisons take: every type named, so a new type doesn't compile without its words. */
 const COMPARE_KIND: Record<FieldType, keyof typeof COMPARE_WORDS> = {
   text: 'other',
   long_text: 'other',
@@ -83,15 +83,34 @@ const COMPARE_KIND: Record<FieldType, keyof typeof COMPARE_WORDS> = {
   status: 'other',
   parent: 'other',
 };
+/** What `contains` says on a field type: a list of values "has" one, text "contains" it; every type named, as above. */
+const CONTAINS_WORD: Record<FieldType, 'has' | 'contains'> = {
+  text: 'contains',
+  long_text: 'contains',
+  url: 'contains',
+  number: 'contains',
+  duration: 'contains',
+  date: 'contains',
+  time: 'contains',
+  timestamp: 'contains',
+  boolean: 'contains',
+  select: 'contains',
+  multi_select: 'has',
+  tags: 'has',
+  status: 'contains',
+  parent: 'contains',
+};
 
-/** Human wording for an operator on a field type (as in the mock: "is within", "is at least"); a time reads as a date does: "is before 09:00". */
+/**
+ * Human wording for an operator on a field type (as in the mock: "is within", "is at least"): each kind of value has its
+ * own words, a time's as a moment of the day ("is at or before 09:00"), a list's as values it has.
+ */
 export function opLabel(type: FieldType, op: Op): string {
-  const multi = type === 'tags' || type === 'multi_select';
   const labels: Record<Op, string> = {
     ...COMPARE_WORDS[COMPARE_KIND[type]],
     in: 'is one of',
     nin: 'is none of',
-    contains: multi ? 'has' : 'contains',
+    contains: CONTAINS_WORD[type],
     has_any: 'has any of',
     has_all: 'has all of',
     has_none: 'has none of',

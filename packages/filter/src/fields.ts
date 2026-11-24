@@ -106,7 +106,7 @@ export interface FieldInfo {
   /** Name in the text syntax. */
   alias: string;
   /** ADR 068: what people read. `label` in lists, titles and tooltips ("Due date"); `shortLabel` in a
-   * pane's row ("Due"); `word` in running text the spec words that way (quick entry's "due fri", a series' "do moved to").
+   * pane's row ("Due"); `word` in running text the spec words that way (quick entry's "due fri").
    * A custom property's name is all three. */
   label: string;
   shortLabel: string;
