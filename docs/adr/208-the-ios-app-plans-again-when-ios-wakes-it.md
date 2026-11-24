@@ -1,6 +1,6 @@
 # 208. The iOS app plans again when iOS wakes it in the background (best effort), after a spike
 
-- Status: **accepted (by owner, 2026-11-16, in conversation: "I accept ADR 208 and the recommendations for Q133 to Q135")**; decision 2 amended (by owner, 2026-11-19, in conversation: "write the amendment, which I'm accepting already based on your description"): the spike on the owner's iPhone through TestFlight, with a wake log, instead of the iPad from Xcode; decision 5 to be amended by ADR 213 (proposed, 2026-11-21: a content-free push from the relay); a second amendment accepted (by owner, 2026-11-22, in conversation: "Yes, accepted"): wakes not pushed back, the wake log timed by the shell's clock
+- Status: **accepted (by owner, 2026-11-16, in conversation: "I accept ADR 208 and the recommendations for Q133 to Q135")**; decision 2 amended (by owner, 2026-11-19, in conversation: "write the amendment, which I'm accepting already based on your description"): the spike on the owner's iPhone through TestFlight, with a wake log, instead of the iPad from Xcode; decision 5 to be amended by ADR 213 (proposed, 2026-11-21: a content-free push from the relay); a second amendment accepted (by owner, 2026-11-22, in conversation: "Yes, accepted"): wakes not pushed back, the wake log timed by the shell's clock; amended by ADR 231 (proposed, 2026-11-24: the wake run as the shell's `callAsyncJavaScript`, and a processing task, to keep the web content running)
 - Date: 2026-11-15
 - Amends: ADR 207 decision 3 (the phrase's Keychain item readable after the first unlock, Q135), decision 4 (a phone opened rarely reminds less) and decision 9 (a unit added after unit 3)
 
@@ -68,7 +68,7 @@ Accepted (by owner, 2026-11-24, in conversation: "I'm accepting the adr 208 amen
 
 **Spec:** [UI-108] (the wake ended by the app at 27 s) and [UI-113] (the new line).
 
-**Where this lives:** the shell's `background.rs` (a timer per wake, on a queue of iOS's, ended with the wake; its moment a named constant beside `WAKE_MAX_MS`, held to it by a test as the log's steps are); core's `wake-log.ts` (the new step and words). **Sync impact:** none. **Measured by:** the wake log on the owner's iPhone, over the days after its TestFlight build: a wake whose page is frozen before it is done ends with the shell's own line, never iOS's expiry.
+**Where this lives:** the shell's `background.rs` (a timer per wake, ended with the wake: as built, a thread of its own; its moment `END_SECONDS`, held to core's `WAKE_END_MS` by a test as the log's steps are); core's `wake-log.ts` (the new step and words). **Sync impact:** none. **Measured by:** the wake log on the owner's iPhone, over the days after its TestFlight build: a wake whose page is frozen before it is done ends with the shell's own line, never iOS's expiry.
 
 ## The owner's answers (2026-11-16)
 

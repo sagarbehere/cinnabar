@@ -209,7 +209,7 @@
 | [205](205-end-to-end-tests-in-the-full-run-and-the-deploy-needs-one.md) | End-to-end tests run in the full run only; a deploy needs a passing full run | accepted |
 | [206](206-built-in-fields-open-in-the-panel.md) | A built-in field opens in Settings → Properties' panel, its locked parts as text | accepted |
 | [207](207-phase-7-a-universal-ios-app-on-a-free-apple-id-first.md) | Phase 7: one universal iOS app from the same code, on a free Apple ID first; its units, spike and exit | accepted; decisions 4 and 9 amended by 208, decision 3 by 209; decision 9 and unit 2 by 211 |
-| [208](208-the-ios-app-plans-again-when-ios-wakes-it.md) | The iOS app plans again when iOS wakes it in the background (best effort), after a spike | accepted; decision 5 by 213 if accepted |
+| [208](208-the-ios-app-plans-again-when-ios-wakes-it.md) | The iOS app plans again when iOS wakes it in the background (best effort), after a spike | accepted; decision 5 by 213 if accepted; the wake's hand-over by 231 if accepted |
 | [209](209-a-reinstalled-native-app-starts-as-a-fresh-install.md) | A reinstalled native app starts as a fresh install: a phrase left in the keychain is forgotten | accepted; amended by 211 |
 | [210](210-yearly-weekdays-workdays-and-the-workdays-setting.md) | A year's numbered weekday, a month's numbered workday, and the Workdays setting | accepted |
 | [211](211-no-storage-pressure-test-two-safeguards-instead.md) | No storage-pressure test on iOS; two safeguards instead | accepted |
@@ -232,6 +232,7 @@
 | [228](228-a-view-s-icon-chosen-by-the-person.md) | A view's icon, chosen by the person | accepted (not built) |
 | [229](229-a-change-reads-the-same-before-after-and-whichever-way.md) | A change reads the same before, after, and whichever way it was made | accepted (the principle by owner; details D183) |
 | [230](230-fewer-round-trips-to-the-database-after-an-unlock.md) | Fewer round trips to the database after an unlock | accepted (amended: memory on every host) |
+| [231](231-a-wake-run-as-the-shell-s-own-script.md) | A wake run as the shell's own script, to keep the web content running | proposed; amends 208 |
 
 ## Rules
 

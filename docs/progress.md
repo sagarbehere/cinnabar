@@ -19,7 +19,7 @@ _Last updated: 2026-11-23, the hundred-and-twentieth session._
 **Deployed:** TestFlight build 2171 at 91ddab1 (ADR 230; every stage measured); web at b3316c2 (the owner deploys 91ddab1); the Mac app at 1d9a87d; the relay on Evolu 8.27.2. Next numbers: D185, B-197, R-536, OQ-35, ADR 231.
 **Full runs:** 3762b2e's passed but for the Toast story's snapshot, re-recorded in 6d7fd70 (`npm run visual` passed); nothing due. Scoped review 3 (to ce0ea96): R-531 done; R-532–R-535 open, minor, one unit.
 1. **Background wakes (ADR 208):** no wake in a day on 2026-11-23; keep collecting, then sync at once on a wake or push wakes (ADR 213) before the launch. **Remind the owner: the site's sidebar docs before it goes live.**
-1x. **Slow unlocks, B-195, B-196** (ADR 224, 230, 208): after an unlock only messages to Evolu's database worker are late; in a wake the web content freezes about a second in. Build 2171 has ADR 230. Next: ADR 208 decision 15; then a way to keep the web content running through a wake (ADR first; else native); the owner's sysdiagnose. Scoped review 4 due.
+1x. **Slow unlocks, B-195, B-196:** ADR 224's amendment (proposed): WebKit's worker run loop after a sleep (bug 301665); the Mac repro next. ADR 231 (proposed) for wakes. ADR 208 decision 15 built. Scoped review 4 due.
 1z. **ADR 225 built** (build 2102): the owner checks the next morning's summary on the iPhone and the Mac.
 1w. **ADR 226 in TestFlight build 2118** (User Timing on every job and step; the web view inspectable from Safari, iOS 16.4+; `setInspectable` is in the binary): the owner records Safari → Develop → the iPhone → Cinnabar → Timelines through a slow unlock. Off at the launch (decision 4).
 1v. **The website** (`~/experiments/cinnabar-website`): the owner's reviews of 2026-11-23 are in and pushed; every screenshot made by script (`demo-shots.mjs`, `account-shots.mjs`).
@@ -34,7 +34,7 @@ _Last updated: 2026-11-23, the hundred-and-twentieth session._
 3a. **The third user test's leftovers:** after ADR 228, ADR 212's amendment of 2026-11-23 (accepted): decision 15 (B-162, a fold is the copy's), 16 (B-177, B-172, the tint is the cursor's row), 17 (B-163, a grouping gone shows ungrouped), a unit each, spec first; then B-180, B-173, B-174; R-532–R-535 with the note of review 8 on d1cbba6 (task-options.test restores the trashed task and reads its [DATA-12] value).
 4. **Phase 7** (ADR 207's *As built*): the owner's week on the native apps (Q125) and the hand checks in `docs/runbooks.md`; B-158 to watch; then B-152.
 - `format:check` needs `cargo`/`rustfmt` on the PATH wherever `verify:fast` runs: check the VPS.
-- `caffeinate -dims` at a start. A budget missed under load is the runner's to retry (ADR 217); an UNMEASURED one is measured again on a quiet machine.
+- The Mac stays awake while a Claude Code session is open (user hooks, `~/.claude/scripts/awake.sh`; the owner, 2026-11-24): no bare `caffeinate`. A budget missed under load is the runner's to retry (ADR 217); an UNMEASURED one is measured again on a quiet machine.
 
 **How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
 
