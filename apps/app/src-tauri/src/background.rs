@@ -6,7 +6,7 @@
 //! done, and runs the page's wake as its own script in the page (ADR 231: `callAsyncJavaScript`, which keeps the web content
 //! running while the call waits, where iOS lets it); a page loading for the wake asks for that call with `request_wake`.
 //! [UI-113] Each step is written to the wake log, a JSON-lines file in the app's data folder, which only core reads.
-//! BackgroundTasks has no objc2 crate, so its messages are sent by name.
+//! BackgroundTasks has no objc2 crate, nor WebKit's and UIKit's classes used here on iOS, so their messages are sent by name.
 
 use std::sync::Mutex;
 
@@ -25,6 +25,8 @@ const EARLIEST_SECONDS: f64 = 900.0;
 /// (iOS gives about 30 s, and may freeze the page within about a second). Core's `WAKE_END_MS`
 /// (`tests/integration/wake-log-shell.test.ts`).
 const END_SECONDS: u64 = 27;
+/// [UI-113] ADR 231 decision 2: how long a wake waits for the main thread's word on the time iOS gives the app.
+const TIME_READ_MS: u64 = 250;
 /// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT` (`tests/integration/wake-log-shell.test.ts`, R-493).
 const LOG_LIMIT: usize = 200;
 
@@ -241,8 +243,9 @@ fn register_kind(app: &tauri::App, kind: Kind) -> Result<(), Box<dyn std::error:
 }
 
 /// [UI-113] ADR 231 decision 2: the time iOS gives the app now (`UIApplication.backgroundTimeRemaining`, read on the main
-/// thread), to a tenth of a second, `unlimited` when it sets no limit, `unknown` when the main thread doesn't answer in a
-/// second (core words each).
+/// thread), to a tenth of a second, `unlimited` when it sets no limit, `unknown` when the main thread doesn't answer within
+/// `TIME_READ_MS` (core words each): the wake's task is kept and its expiry set only after this, so the wait stays short (a
+/// main thread busy loading the page on a cold launch reads as unknown).
 fn time_remaining(app: &tauri::AppHandle) -> String {
     let (tx, rx) = std::sync::mpsc::channel();
     let asked = app.run_on_main_thread(move || {
@@ -258,8 +261,8 @@ fn time_remaining(app: &tauri::AppHandle) -> String {
     if asked.is_err() {
         return "unknown".into();
     }
-    match rx.recv_timeout(std::time::Duration::from_secs(1)) {
-        // UIKit's "no limit" is DBL_MAX (`UIApplicationBackgroundFetchIntervalNever`'s neighbour; any value past a day is it)
+    match rx.recv_timeout(std::time::Duration::from_millis(TIME_READ_MS)) {
+        // UIKit reports no limit as DBL_MAX; no real limit is anywhere near a day, so anything past one is read as none
         Ok(r) if r > 86_400.0 => "unlimited".into(),
         Ok(r) => format!("{r:.1}"),
         Err(_) => "unknown".into(),
@@ -292,7 +295,10 @@ fn call_page(app: &tauri::AppHandle, id: u64) {
         let completion = block2::RcBlock::new(move |result: *mut AnyObject, error: *mut NSError| {
             // SAFETY: WebKit hands an autoreleased NSError on failure, else the script's value: an NSNumber for a boolean.
             if let Some(e) = unsafe { error.as_ref() } {
-                return note(&page, "failed", Some(&format!("the wake's call into the page: {}", e.localizedDescription())));
+                // the script never reached a running wake (the page reloaded, its process gone): as when it found none,
+                // the page's own request has it called again
+                note(&page, "failed", Some(&format!("the wake's call into the page: {}", e.localizedDescription())));
+                return not_ready(&page, id);
             }
             let ran = !result.is_null() && {
                 let value: Bool = unsafe { msg_send![result, boolValue] };
