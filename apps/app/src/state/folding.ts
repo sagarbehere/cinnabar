@@ -8,7 +8,6 @@ import {
   firstOfGroup,
   foldedGroupAbove,
   groupOfKey,
-  rowKey,
   shownAncestors,
   taskOfKey,
   type ListRow,
@@ -42,21 +41,14 @@ export function createFolding(d: FoldingDeps) {
   }
 
   /**
-   * [DATA-13] Expands or collapses a row's subtasks at once, by the row's key (its copy, in a view with group headings:
-   * ADR 212's amendment of 2026-11-23), in the open view by default (the entry row's, which act as keys do on what is
-   * open); the promise is the write that keeps it, made only when it changed.
+   * [DATA-13] Expands or collapses at once what a fold key names (ui's `foldKeyOf`: a task's own rows, or one dimmed copy
+   * of it in a group, ADR 212's amendment of 2026-11-23), in the open view by default; the promise is the write that
+   * keeps it, made only when it changed.
    */
-  const setExpanded = (key: string, expanded: boolean, view = state.viewId): Promise<void> =>
-    changeFold(view, { row: key, collapsed: !expanded });
+  const setExpanded = (fold: string, expanded: boolean, view = state.viewId): Promise<void> =>
+    changeFold(view, { row: fold, collapsed: !expanded });
 
-  /**
-   * [CMD-19] A parent opened to show a new subtask made elsewhere than the entry row (which knows its group): every copy of
-   * it drawn in the open view, or the task itself when none is (an ungrouped view's key is the task's id).
-   */
-  const openParent = (id: string): Promise<void> => {
-    const keys = d.listRows.value.flatMap((r) => (r.kind === 'task' && r.id === id ? [r.key] : []));
-    return Promise.all((keys.length ? keys : [id]).map((key) => setExpanded(key, true))).then(() => undefined);
-  };
+  const { openParent, openParentIn, foldOfRow } = foldKeys(d.listRows, setExpanded);
 
   /**
    * [CMD-55] *Collapse all* or *Expand all*. Each selected task it hides (the command's pinned target) gives its place to
@@ -110,7 +102,8 @@ export function createFolding(d: FoldingDeps) {
 
   /** The UI actions a command calls, for its pinned target (ADR 055): ← and →, and the view's two ([CMD-55]), on its view (R-327). */
   const foldActions = (t: Target) => ({
-    setExpanded: (expanded: boolean) => (t.active && t.view ? setExpanded(t.active, expanded, t.view.id) : undefined), // the cursor's copy
+    setExpanded: (expanded: boolean) =>
+      t.active && t.view ? setExpanded(foldOfRow(t.active), expanded, t.view.id) : undefined, // the cursor's row
     foldAll: (mode: FoldMode) => (t.view ? foldAll(mode, t, t.view.id) : undefined),
     foldGroup: (folded: boolean, group?: string) => (t.view ? foldGroup(folded, group, t, t.view.id) : undefined),
     toGroup: (direction: 1 | -1) => toGroup(direction, t),
@@ -118,9 +111,6 @@ export function createFolding(d: FoldingDeps) {
 
   /** [CMD-55] ADR 212's amendment (b): a task made or dropped into a folded group unfolds it, as a new subtask opens its parent. */
   const unfoldGroup = (group: string, view = state.viewId): Promise<void> => changeFold(view, { group, folded: false });
-
-  /** [CMD-19] The entry row's parent opened: its copy in the entry's group (`rowKey`; the task's id without groups). */
-  const openParentIn = (id: string, group: string | undefined): Promise<void> => setExpanded(rowKey(id, group), true);
 
   return { setExpanded, openParent, openParentIn, foldActions, unfoldGroup };
 }
@@ -142,4 +132,33 @@ function selectionAfterFold(
   const next = activeHidden ? besideGroup(rows.before, g) : undefined;
   const ids = selection.length > 0 || rows.selecting || !next ? selection : [next.id];
   return { ids, active: activeHidden ? (next?.key ?? null) : t.active };
+}
+
+type TaskRow = Extract<ListRow, { kind: 'task' }>;
+
+/**
+ * [CMD-55] [CMD-19] What a row's fold key is, from the drawn rows (ui's `foldKeyOf`, ADR 212's amendment of 2026-11-23):
+ * the cursor's or a chevron's row, and a parent opened to show a new subtask.
+ */
+function foldKeys(listRows: ComputedRef<ListRow[]>, setExpanded: (fold: string, expanded: boolean) => Promise<void>) {
+  /** The fold keys of the drawn rows of task `id` that `match`, else the task's own (a row not drawn folds as its task). */
+  const foldsOf = (id: string, match: (r: TaskRow) => boolean): string[] => {
+    const folds = listRows.value.flatMap((r) => (r.kind === 'task' && r.id === id && match(r) ? [r.fold] : []));
+    return folds.length ? [...new Set(folds)] : [id];
+  };
+  const openAll = (folds: readonly string[]) =>
+    Promise.all(folds.map((fold) => setExpanded(fold, true))).then(() => undefined);
+
+  /** [CMD-19] A parent opened to show a new subtask made elsewhere than the entry row: its own rows and every copy drawn. */
+  const openParent = (id: string): Promise<void> => openAll([...new Set([id, ...foldsOf(id, () => true)])]);
+
+  /** [CMD-19] The entry row's parent opened: its row in the entry's group (a dimmed copy there folds alone). */
+  const openParentIn = (id: string, group: string | undefined): Promise<void> =>
+    openAll(foldsOf(id, (r) => groupOfKey(r.key) === group));
+
+  /** The fold key of the row `key` (a chevron's, the cursor's); its task's when it isn't drawn. */
+  const foldOfRow = (key: string): string =>
+    listRows.value.find((r): r is TaskRow => r.kind === 'task' && r.key === key)?.fold ?? taskOfKey(key);
+
+  return { openParent, openParentIn, foldOfRow };
 }

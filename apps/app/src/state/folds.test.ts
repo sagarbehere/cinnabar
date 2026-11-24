@@ -4,7 +4,7 @@ import { foldOf, isFolded, isGroupFolded, readFolds } from '@cinnabar/core';
 import { addDays } from '@cinnabar/filter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { writtenElsewhere } from '@cinnabar/core/testing';
-import { inboxWith } from './testing';
+import { createTestStore, inboxWith, priorityProperty } from './testing';
 
 /** The Inbox: "Plan trip" > "Pack" > "Buy adapter", and "Call mum"; the rows as the list shows them. */
 async function inbox(o: { phone?: boolean } = {}) {
@@ -277,5 +277,65 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     const before = store.state.toast;
     await store.run('view.collapseAll');
     expect(store.state.toast).toBe(before);
+  });
+});
+
+describe('a fold is the copy’s (ADR 212’s amendment of 2026-11-23, decision 15)', () => {
+  /**
+   * A view grouped by Priority, every task in it: "Trip" (P3) with "Notes" (P3), "Pack" (P1) and "Book" (P2), so Trip's own
+   * row is in P3, and a dimmed copy of it heads Pack in P1 and Book in P2.
+   */
+  async function trip() {
+    const t = await createTestStore();
+    const { key, options } = await priorityProperty(t);
+    const p = (label: string) => options.find((o) => o.label === label)!.id;
+    await t.store.run('view.save', {
+      view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: key } },
+    });
+    await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
+    const trip = await t.core.task({ title: 'Trip', props: { priority: p('P3') } });
+    const sub = (title: string, label: string) => t.core.task({ title, parentId: trip, props: { priority: p(label) } });
+    const [notes, pack, book] = [await sub('Notes', 'P3'), await sub('Pack', 'P1'), await sub('Book', 'P2')];
+    await t.store.idle();
+    await t.store.rowsInView([trip, notes, pack, book]);
+    const shown = () => t.store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : []));
+    const fold = () => foldOf(t.store.state.folds, t.store.state.viewId);
+    return { ...t, p, trip, notes, pack, book, shown, fold };
+  }
+
+  it('[CMD-55] ← on a dimmed copy folds that copy alone; the task’s own row and its other copy stay open', async () => {
+    const t = await trip();
+    const copy = `${t.trip}@${t.p('P1')}`;
+    expect(t.shown()).toContain(copy);
+    t.store.select(copy, 'replace');
+    await t.store.idle();
+    await t.store.run('tree.collapse');
+    expect(t.shown()).not.toContain(`${t.pack}@${t.p('P1')}`);
+    expect(t.shown()).toContain(`${t.book}@${t.p('P2')}`); // the copy in P2 still open
+    expect(t.shown()).toContain(`${t.notes}@${t.p('P3')}`); // the task's own row too
+    expect([isFolded(t.fold(), copy), isFolded(t.fold(), t.trip)]).toEqual([true, false]);
+  });
+
+  it('[CMD-55] the task’s own row folds by the task, so its fold follows it to another group', async () => {
+    const t = await trip();
+    t.store.select(`${t.trip}@${t.p('P3')}`, 'replace');
+    await t.store.idle();
+    await t.store.run('tree.collapse');
+    expect(isFolded(t.fold(), t.trip)).toBe(true); // kept by its id, not by its group
+    expect(t.shown()).not.toContain(`${t.notes}@${t.p('P3')}`);
+  });
+
+  it('[CMD-19] a new subtask from a collapsed copy opens that copy alone', async () => {
+    const t = await trip();
+    const [inP1, inP2] = [`${t.trip}@${t.p('P1')}`, `${t.trip}@${t.p('P2')}`];
+    for (const copy of [inP1, inP2]) {
+      t.store.select(copy, 'replace');
+      await t.store.idle();
+      await t.store.run('tree.collapse');
+    }
+    t.store.select(inP1, 'replace');
+    await t.store.idle();
+    await t.store.run('task.newSubtask');
+    expect([isFolded(t.fold(), inP1), isFolded(t.fold(), inP2)]).toEqual([false, true]);
   });
 });

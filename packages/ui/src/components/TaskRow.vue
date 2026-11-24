@@ -18,8 +18,8 @@ import LingerRing from './LingerRing.vue';
 
 const props = defineProps<{
   id: string;
-  /** [CMD-55] The row's key, which its chevron folds (a copy in a group folds alone, ADR 212's amendment of 2026-11-23); the id when not given. */
-  rowKey?: string | undefined;
+  /** [CMD-55] The row's key: its chevron folds that row (a dimmed copy in a group folds alone, ADR 212's amendment of 2026-11-23). */
+  rowKey: string;
   /** The row's DOM id; a parent repeated in several date groups needs one per row ([FILT-14]). */
   domId?: string | undefined;
   title: string | undefined;
@@ -154,7 +154,7 @@ usePressOutside(
         v-if="hasChildren"
         :expanded="expanded"
         :label="expanded ? 'Collapse' : 'Expand'"
-        :row="rowKey ?? id"
+        :row="rowKey"
       />
     </span>
     <span class="box cell"

@@ -46,7 +46,14 @@ const base = {
     <Variant title="parent with chips">
       <ThemePair width="720px"
         ><div style="container: list / inline-size">
-          <TaskRow v-bind="base" id="a" title="Evolu spike" :chips="chips.spike" :has-children="true" /></div
+          <TaskRow
+            v-bind="base"
+            id="a"
+            row-key="a"
+            title="Evolu spike"
+            :chips="chips.spike"
+            :has-children="true"
+          /></div
       ></ThemePair>
     </Variant>
     <Variant title="selected and focused, nested">
@@ -55,6 +62,7 @@ const base = {
           <TaskRow
             v-bind="base"
             id="b"
+            row-key="b"
             title="Raw SQL WHERE through Kysely"
             :depth="1"
             :chips="chips.sql"
@@ -66,25 +74,33 @@ const base = {
     <Variant title="done">
       <ThemePair width="720px"
         ><div style="container: list / inline-size">
-          <TaskRow v-bind="base" id="c" title="Vue composable wrapper" status="done" :depth="1" /></div
+          <TaskRow v-bind="base" id="c" row-key="c" title="Vue composable wrapper" status="done" :depth="1" /></div
       ></ThemePair>
     </Variant>
     <Variant title="dimmed context ancestor">
       <ThemePair width="720px"
         ><div style="container: list / inline-size">
-          <TaskRow v-bind="base" id="d" title="Todo app" :dimmed="true" :has-children="true" /></div
+          <TaskRow v-bind="base" id="d" row-key="d" title="Todo app" :dimmed="true" :has-children="true" /></div
       ></ThemePair>
     </Variant>
     <Variant title="overdue">
       <ThemePair width="720px"
         ><div style="container: list / inline-size">
-          <TaskRow v-bind="base" id="e" title="Send invoice" :chips="chips.invoice" /></div
+          <TaskRow v-bind="base" id="e" row-key="e" title="Send invoice" :chips="chips.invoice" /></div
       ></ThemePair>
     </Variant>
     <Variant title="editing the title">
       <ThemePair width="720px"
         ><div style="container: list / inline-size">
-          <TaskRow v-bind="base" id="f" title="Pay property tax" :editing="true" :own="own" :quick="quick" /></div
+          <TaskRow
+            v-bind="base"
+            id="f"
+            row-key="f"
+            title="Pay property tax"
+            :editing="true"
+            :own="own"
+            :quick="quick"
+          /></div
       ></ThemePair>
     </Variant>
     <Variant title="new task that belongs elsewhere">
@@ -93,6 +109,7 @@ const base = {
           <TaskRow
             v-bind="base"
             id="h"
+            row-key="h"
             title="Dentist appointment"
             :linger="{ destination: 'Upcoming · Tue 29 Sep', startedAt: null, durationMs: LINGER_MS }"
           />
@@ -102,7 +119,14 @@ const base = {
     <Variant title="flat view: subtask with a parent hint">
       <ThemePair width="720px"
         ><div style="container: list / inline-size">
-          <TaskRow v-bind="base" id="i" title="Send invoice" parent-title="Finances" :chips="chips.invoice" /></div
+          <TaskRow
+            v-bind="base"
+            id="i"
+            row-key="i"
+            title="Send invoice"
+            parent-title="Finances"
+            :chips="chips.invoice"
+          /></div
       ></ThemePair>
     </Variant>
     <Variant title="long title wraps [UI-56]">
@@ -111,6 +135,7 @@ const base = {
           <TaskRow
             v-bind="base"
             id="j"
+            row-key="j"
             title="Call the electrician about the inverter and ask whether the warranty covers the fan that started rattling after the storm"
             :depth="1"
             :chips="chips.sql"
@@ -121,9 +146,9 @@ const base = {
     <Variant title="repeating, can't be read, a done occurrence [UI-103]">
       <ThemePair width="720px">
         <div style="container: list / inline-size">
-          <TaskRow v-bind="base" id="k" title="Water plants" :chips="chips.repeating" />
-          <TaskRow v-bind="base" id="l" title="Old import" :chips="chips.unreadable" />
-          <TaskRow v-bind="base" id="m" title="Water plants" status="done" :chips="chips.occurrence" />
+          <TaskRow v-bind="base" id="k" row-key="k" title="Water plants" :chips="chips.repeating" />
+          <TaskRow v-bind="base" id="l" row-key="l" title="Old import" :chips="chips.unreadable" />
+          <TaskRow v-bind="base" id="m" row-key="m" title="Water plants" status="done" :chips="chips.occurrence" />
         </div>
       </ThemePair>
     </Variant>

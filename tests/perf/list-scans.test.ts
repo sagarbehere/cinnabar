@@ -32,6 +32,7 @@ describe('list work at 10,000 rows, everything selected', () => {
       kind: 'task',
       key: id,
       id,
+      fold: id,
       depth: 0,
       item: { id, depth: 0, dimmed: false } as OutlineItem,
       hasChildren: false,
