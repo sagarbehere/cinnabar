@@ -297,7 +297,7 @@ fn call_page(app: &tauri::AppHandle, id: u64) {
             if let Some(e) = unsafe { error.as_ref() } {
                 // the script never reached a running wake (the page reloaded, its process gone): as when it found none,
                 // the page's own request has it called again
-                note(&page, "failed", Some(&format!("the wake's call into the page: {}", e.localizedDescription())));
+                note(&page, "unreached", Some(&e.localizedDescription().to_string()));
                 return not_ready(&page, id);
             }
             let ran = !result.is_null() && {
@@ -320,7 +320,9 @@ fn call_page(app: &tauri::AppHandle, id: u64) {
         }
     });
     if let Err(e) = made {
-        note(app, "failed", Some(&format!("the wake's call into the page: {e}")));
+        // as a call that failed in the page: the page's own request has it made again
+        note(app, "unreached", Some(&e.to_string()));
+        not_ready(app, id);
     }
 }
 

@@ -11,7 +11,7 @@ import { plural } from './plural';
 import { isMorning, PLANNED_DAYS, type ReminderPlan } from './reminders';
 
 /**
- * The steps of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`, `ended`, `failed`) or the page's (the rest).
+ * The steps of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`, `ended`, `failed`, `unreached`) or the page's (the rest).
  * The shell writes its own as literals; `tests/integration/wake-log-shell.test.ts` holds them to this list (R-493).
  */
 export const WAKE_STEPS = [
@@ -28,6 +28,7 @@ export const WAKE_STEPS = [
   'expired',
   'ended',
   'failed',
+  'unreached',
   'busy',
   'plan',
   'shown',
@@ -107,6 +108,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
     d ? `iOS ended the wake after ${d}\u00a0s, before it was done` : 'iOS ended the wake before it was done',
   ended: () => `The app didn’t finish the wake in ${WAKE_END_MS / 1000}\u00a0s; ${APP_DISPLAY_NAME} ended it`,
   failed: (d) => `The wake failed: ${d}`,
+  unreached: (d) => `The wake’s call into the page failed: ${d}; it is made again when the page asks`, // ADR 231: the wake goes on
   busy: (d) => `Busy ${d}`,
   plan: () => 'Planned reminders', // worded with the next summary's time by `planWords`
   shown: (d) => `Shown again: the database answered after ${d}`,
