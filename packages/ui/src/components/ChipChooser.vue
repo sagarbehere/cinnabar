@@ -252,7 +252,7 @@ useFieldKeys(
   padding: 2px;
 }
 
-.chip-list .add-button {
+.chip-list :deep(.add-button) {
   padding: 4px 6px;
   font-size: var(--text-note);
 }

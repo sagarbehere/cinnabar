@@ -27,6 +27,7 @@ test.describe('sidebar menu', () => {
     await expect(screenTitleUnderMenu(page)).toHaveText('Upcoming');
     await expect(menu(page).getByRole('menuitem')).toHaveText([
       'Edit view…',
+      'Change icon…',
       'Reset view to default',
       'Move view up',
       'Move view down',
@@ -46,6 +47,7 @@ test.describe('sidebar menu', () => {
     await expect(screenTitleUnderMenu(page)).toHaveText('Send invoice');
     await expect(menu(page).getByRole('menuitem')).toHaveText([
       'Edit view…',
+      'Change icon…',
       'Move view to sidebar group…',
       'Move view up',
       'Move view down',
@@ -127,6 +129,7 @@ test.describe('sidebar menu', () => {
     await upcoming.click({ button: 'right' }); // with the question answered, the menu is the view's again
     await expect(menu(page).getByRole('menuitem')).toHaveText([
       'Edit view…',
+      'Change icon…',
       'Reset view to default',
       'Move view up',
       'Move view down',

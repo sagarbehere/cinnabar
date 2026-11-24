@@ -22,6 +22,7 @@ test('@phone [UI-83] [UI-87] a long-press on a view opens its menu without openi
   await longPress(views.getByRole('button', { name: /^Today/ }), viewMenu(page));
   await expect(viewMenu(page).getByRole('menuitem')).toHaveText([
     /Edit view…/,
+    /Change icon…/,
     /Reset view to default/,
     /Move view up/,
     /Move view down/,

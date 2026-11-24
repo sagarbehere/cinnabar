@@ -32,6 +32,7 @@ test('@phone [UI-24] [UI-87] "⋯" has the view’s menu in place of the header�
   await expect(menu(page).getByRole('menuitem')).toHaveText([
     /Edit view…/,
     /Group by…/,
+    /Change icon…/,
     /Quick filter/,
     /^Select$/,
     /^Collapse all/,
