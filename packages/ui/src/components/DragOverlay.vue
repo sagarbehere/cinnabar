@@ -2,9 +2,9 @@
 // What floats while a task is dragged ([UI-18], [UI-19]): the ghost under the pointer, the
 // "Drop to apply" callout beside a sidebar view, and the hint pill at the bottom. [UI-115] A view's or a sidebar group's
 // drag in the sidebar: its ghost `bare` (no task's circle) and its hint. Both stay inside the window ([UI-18]): the
-// ghost moved left near the right edge (`ghostLeft`), the hint wrapping.
+// ghost moved left near the right edge (`keptInside`), the hint wrapping.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { ghostLeft } from '../logic/drag';
+import { keptInside } from '../logic/kept-inside';
 import type { Chip as ChipData } from '../logic/format';
 import Chip from './Chip.vue';
 
@@ -23,7 +23,7 @@ const measure = () => {
   if (el)
     size.value = {
       ghost: el.offsetWidth,
-      window: document.documentElement.clientWidth,
+      window: el.parentElement?.clientWidth ?? 0, // the overlay's, which the ghost's cap is a share of
       edge: parseFloat(getComputedStyle(el).getPropertyValue('--overlay-edge')),
     };
 };
@@ -38,7 +38,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', measure);
 });
 const left = computed(() =>
-  size.value.window ? ghostLeft(props.ghost.x, size.value.ghost, size.value.window, size.value.edge) : props.ghost.x,
+  size.value.window ? keptInside(props.ghost.x, size.value.ghost, size.value.window, size.value.edge) : props.ghost.x,
 );
 </script>
 
@@ -78,7 +78,7 @@ const left = computed(() =>
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(var(--ghost-max-w), 100vw - 2 * var(--overlay-edge));
+  max-width: min(var(--ghost-max-w), 100% - 2 * var(--overlay-edge)); /* of the overlay: the width its clamp reads */
   height: var(--ghost-h);
   padding: 0 16px;
   border: 1px solid var(--line);

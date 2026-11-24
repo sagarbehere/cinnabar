@@ -2,7 +2,15 @@
 // Settings → Properties (mock: paper-properties). Built-in fields are listed and open in the panel, locked ([PROP-04], ADR 206).
 import { takeCheckboxTap } from '../logic/checkbox-tap';
 import { computed, ref } from 'vue';
-import { CHIP_TEXT, FLAGGED_KEY_TEXT, INHERITED_TEXT, plural, SET_WITH_P_TEXT, type CommandArgs } from '@cinnabar/core';
+import {
+  CHIP_TEXT,
+  FLAGGED_KEY_TEXT,
+  INHERITED_TEXT,
+  plural,
+  SET_WITH_P_TEXT,
+  type CodeSentence,
+  type CommandArgs,
+} from '@cinnabar/core';
 import { PROPERTY_TYPES, typeLabel, type PropId, type PropertyType, type SettingsField } from '@cinnabar/filter';
 import { builtinPropertyRows } from '../logic/fields';
 import { useDraft } from '../logic/draft';
@@ -40,7 +48,7 @@ const props = defineProps<{
   /** A message to show next to the key field (e.g. a rename that was refused). */
   keyError?: string | null;
   /** [PROP-24] The rename asks first: views still use the new key. */
-  keyConfirm?: { id: PropId; newKey: string; text: string } | null;
+  keyConfirm?: { id: PropId; newKey: string; text: CodeSentence } | null;
   /** [PROP-17] Which built-in fields are inherited by subtasks. */
   builtinInherited?: Readonly<Record<string, boolean>> | undefined;
   /** [PROP-13] ADR 190: which built-in fields are default chips. */
@@ -164,7 +172,7 @@ function onType(e: Event) {
           />
           <small v-if="keyError" class="error">{{ keyError }}</small>
           <span v-if="keyConfirm" class="confirm" role="alert">
-            <CodeText :text="keyConfirm.text" />
+            <CodeText :sentence="keyConfirm.text" />
             <button
               type="button"
               class="button button-small button-primary"
@@ -191,8 +199,8 @@ function onType(e: Event) {
           Converting {{ plural(preview.values, 'value', 'values') }} to {{ typeLabel(preview.type) }}:
           <strong>{{ preview.failures }}</strong> can’t be converted and will be kept aside, not lost.
         </template>
-        <p v-if="preview.rawSql"><CodeText :text="preview.rawSql" /></p>
-        <p v-if="preview.grouped"><CodeText :text="preview.grouped" /></p>
+        <p v-if="preview.rawSql"><CodeText :sentence="preview.rawSql" /></p>
+        <p v-if="preview.grouped"><CodeText :sentence="preview.grouped" /></p>
         <div class="convert-actions">
           <button
             type="button"

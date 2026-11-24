@@ -1,6 +1,6 @@
 import { asPropKey, parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { newPropertyNames, previewTypeChange, propertyUsage } from './properties';
+import { keyTakeoverText, newPropertyNames, previewTypeChange, propertyUsage } from './properties';
 import { FLAGGED_KEY_TEXT, propertyByKey, getTask, queryTasks } from './query';
 import {
   changePropertyType,
@@ -46,6 +46,16 @@ const parse = async (t: TestCore, text: string) => {
 };
 const titles = async (t: TestCore, text: string) =>
   (await queryTasks(t.ctx, await t.schema(), { filter: await parse(t, text) })).map((r) => r.title).sort();
+
+describe('a sentence naming a key beside view names ([PROP-24], [PROP-08])', () => {
+  it('[PROP-24] the key is its own part: a view name holding a backtick or a brace stays plain text', () => {
+    expect(keyTakeoverText('estimate', ['Calm `ones`', '{keys:Enter}'])).toEqual({
+      before: '2 views use ',
+      code: 'estimate',
+      after: ' and will start using this property: Calm `ones`, {keys:Enter}.',
+    });
+  });
+});
 
 describe('select options', () => {
   it('[PROP-01] option order defines comparison: priority >= P2 matches P1 and P2', async () => {
@@ -308,13 +318,13 @@ describe('warnings about views (ADR 069, N6, N7)', () => {
     });
     expect(
       (await previewTypeChange(t.ctx, s, propertyByKey(s, 'priority', { flagged: true }).id, 'multi_select'))?.rawSql,
-    ).toBe('This view uses `priority` in raw SQL and may need checking: Raw P1.');
+    ).toEqual({ before: 'This view uses ', code: 'priority', after: ' in raw SQL and may need checking: Raw P1.' });
     expect(
       (await previewTypeChange(t.ctx, s, propertyByKey(s, 'estimate', { flagged: true }).id, 'number'))?.rawSql,
     ).toBeNull(); // duration → number: stored alike
     expect(
       (await previewTypeChange(t.ctx, s, propertyByKey(s, 'estimate', { flagged: true }).id, 'text'))?.rawSql,
-    ).toBe('This view uses `estimate` in raw SQL and may need checking: Raw long.');
+    ).toEqual({ before: 'This view uses ', code: 'estimate', after: ' in raw SQL and may need checking: Raw long.' });
   });
 });
 

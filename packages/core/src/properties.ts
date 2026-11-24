@@ -42,9 +42,22 @@ export async function newPropertyNames(ctx: CoreContext, schema: Schema): Promis
 export const viewsTakingKey = async (ctx: CoreContext, key: string): Promise<string[]> =>
   (await viewsUsing(ctx, key)).map((v) => v.name);
 
+/**
+ * [PROP-08] [PROP-24] A sentence that names one piece of code (a property's key) beside the person's own text (view names):
+ * the parts kept apart, so the key alone is shown as code, whatever the names hold.
+ */
+export interface CodeSentence {
+  before: string;
+  code: string;
+  after: string;
+}
+
 /** [PROP-24] What the rename step says before taking a key views use: "3 views use `estimate` and will start using this property: …". */
-export const keyTakeoverText = (newKey: string, views: readonly string[]): string =>
-  `${plural(views.length, 'view uses', 'views use')} \`${newKey}\` and will start using this property: ${views.join(', ')}.`;
+export const keyTakeoverText = (newKey: string, views: readonly string[]): CodeSentence => ({
+  before: `${plural(views.length, 'view uses', 'views use')} `,
+  code: newKey,
+  after: ` and will start using this property: ${views.join(', ')}.`,
+});
 
 // ---------------------------------------------------------------------------
 // Who uses an option (values read by `storedValues`, `stored-values.ts`)
@@ -120,16 +133,24 @@ export async function previewTypeChange(ctx: CoreContext, schema: Schema, id: Pr
   const rawSqlViews = storedAlike(p.type, to)
     ? []
     : (await loadViews(ctx)).filter((v) => sqlUsesKey(v, key)).map((v) => v.name);
-  const rawSql = rawSqlViews.length
-    ? `${pluralForm(rawSqlViews.length, 'This view uses', 'These views use')} \`${key}\` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.`
+  const rawSql: CodeSentence | null = rawSqlViews.length
+    ? {
+        before: `${pluralForm(rawSqlViews.length, 'This view uses', 'These views use')} `,
+        code: key,
+        after: ` in raw SQL and may need checking: ${rawSqlViews.join(', ')}.`,
+      }
     : null;
   // [VIEW-18] ADR 212: a property that stops being a choice can't group a view: those grouped by it will need repair
   const groupedViews =
     !groupsByProperty(p) || groupsByProperty({ type: to })
       ? [] // review N2 of 7828c1a: only one that can group now and won't
       : (await loadViews(ctx)).filter((v) => storedGroupField(v.group_by) === key).map((v) => v.name);
-  const grouped = groupedViews.length
-    ? `${pluralForm(groupedViews.length, 'This view is', 'These views are')} grouped by \`${key}\` and will need repair: ${groupedViews.join(', ')}.`
+  const grouped: CodeSentence | null = groupedViews.length
+    ? {
+        before: `${pluralForm(groupedViews.length, 'This view is', 'These views are')} grouped by `,
+        code: key,
+        after: ` and will need repair: ${groupedViews.join(', ')}.`,
+      }
     : null;
   return { type: to, values: rows.length, failures, safe: isSafeTypeChange(p.type, to), rawSql, grouped };
 }

@@ -9,6 +9,7 @@ import { optionCounts, propertyUsage } from './properties';
 import { propertyByKey, type Schema } from './query';
 import { inTx } from './tx';
 import { deleteTaskTx } from './trash';
+import { restoreTask } from './operations/trash';
 import {
   addMockProperties,
   optionId,
@@ -189,6 +190,10 @@ describe('the readers of stored values ([PROP-11], [PROP-02])', () => {
     expect(propertyByKey(await t.schema(), 'context', { flagged: true }).options.map((o) => o.id)).not.toContain(
       errand,
     );
+    await inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: gone }));
+    await maintenance(t.ctx); // [DATA-12] a value naming an option gone is kept, never written away by a repair
+    expect(await rows(t, gone, p.id)).toEqual([[errand, false]]);
+    expect((await readTask(t, gone)).context).toEqual([errand]); // read as kept (the panes show it as "Unknown option")
   });
 });
 

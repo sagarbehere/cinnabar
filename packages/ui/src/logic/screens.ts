@@ -1,4 +1,5 @@
 // The shapes the Settings and Help screens are drawn from: the app builds them, the components bind them.
+import type { CodeSentence } from '@cinnabar/core';
 import type { PropertyType, PropId, PropKey } from '@cinnabar/filter';
 import type { IconName } from './icons';
 
@@ -88,7 +89,7 @@ export interface TypePreview {
   failures: number;
   safe: boolean;
   /** [PROP-08] Views whose raw SQL reads the key, when the stored form changes. */
-  rawSql: string | null;
+  rawSql: CodeSentence | null;
   /** [VIEW-18] ADR 212: the views grouped by the property, which a type that isn't a choice makes need repair. */
-  grouped: string | null;
+  grouped: CodeSentence | null;
 }

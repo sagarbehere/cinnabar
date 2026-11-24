@@ -5,6 +5,7 @@ import type { DateField, Filter, PropId } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import type { LoadedProperties } from '../property-for-p';
 import type { Schema } from '../query';
+import type { CodeSentence } from '../properties';
 import type { ExportFile, ImportResult } from '../export';
 import type { ViewApplyResult } from '../into-view';
 import type { View } from '../views';
@@ -115,7 +116,7 @@ export interface UiActions {
    */
   askCompleteSubtasks: (question: SubtasksQuestion & { again?: CompleteAgain }) => void | Promise<void>;
   /** [PROP-24] Ask before renaming a property onto a key views still use (`text` says which); the answer runs property.rename again with `confirmed`. */
-  confirmKeyTakeover: (question: { id: PropId; newKey: string; text: string }) => void | Promise<void>;
+  confirmKeyTakeover: (question: { id: PropId; newKey: string; text: CodeSentence }) => void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */
   openHelp: (page?: 'creating' | 'syntax' | 'keys') => void | Promise<void>;
 }

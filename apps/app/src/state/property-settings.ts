@@ -7,6 +7,7 @@ import {
   findProperty,
   previewTypeChange,
   propertyUsage,
+  type CodeSentence,
   type PropertyDef,
   type Schema,
 } from '@cinnabar/core';
@@ -22,7 +23,7 @@ interface PropertySettingsState {
   usage: PropertyUsageInfo | null;
   preview: TypePreview | null;
   keyError: string | null;
-  keyConfirm: { id: PropId; newKey: string; text: string } | null;
+  keyConfirm: { id: PropId; newKey: string; text: CodeSentence } | null;
 }
 
 /** What Settings → Properties reads from the store, and the entry points it runs through (ADR 053). */

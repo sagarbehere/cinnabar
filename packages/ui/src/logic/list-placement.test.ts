@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { shownFrom } from './keyboard-inset';
-import { LIST_MAX_HEIGHT, LIST_RIGHT_ROOM, listPlacement } from './list-placement';
+import { LIST_MAX_HEIGHT, listPlacement as placedBy, type ListPlacementInput } from './list-placement';
 
 const viewport = { top: 0, bottom: 800, width: 1200 };
+/** A list 320px wide as drawn, 8px from the edges (`--overlay-edge`). */
+const listPlacement = (o: Omit<ListPlacementInput, 'width' | 'edge'>) => placedBy({ width: 320, edge: 8, ...o });
 /** A row near the top of the window, and one near its foot. */
 const high = { top: 100, bottom: 130 };
 const low = { top: 700, bottom: 730 };
@@ -60,18 +61,9 @@ describe('[UI-68] where the completion list goes', () => {
     expect(listPlacement({ anchorLeft: 300, row, viewport, contentHeight: undefined }).top).toBe(470 - 4 - 360);
   });
 
-  it('[UI-68] its left edge at least 8px from the window’s left and with room for the list on its right', () => {
+  it('[UI-68] its left edge at least 8px from the window’s left, and its right edge 8px inside the window’s right', () => {
     expect(listPlacement({ anchorLeft: 2, row: high, viewport, contentHeight: 100 }).left).toBe(8);
-    expect(listPlacement({ anchorLeft: 1100, row: high, viewport, contentHeight: 100 }).left).toBe(1200 - 330);
-  });
-
-  it('[UI-68] the room kept on the right is the list’s widest (its token, which CompletionList draws with) and 10px', () => {
-    const tokens = readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8');
-    const widest = /--completion-max-width: (\d+)px;/.exec(tokens);
-    expect(widest, 'tokens.css names the list’s widest in px').not.toBeNull();
-    expect(Number(widest?.[1]) + 10).toBe(LIST_RIGHT_ROOM);
-    const list = readFileSync(new URL('../components/CompletionList.vue', import.meta.url), 'utf8');
-    expect(list).toMatch(/\.qe-list\.popover \{[^}]*max-width: var\(--completion-max-width\);/);
+    expect(listPlacement({ anchorLeft: 1100, row: high, viewport, contentHeight: 100 }).left).toBe(1200 - 8 - 320); // its drawn width
   });
 });
 

@@ -75,7 +75,7 @@ Read first:
   4. Make the ghost's CSS cap `calc(100% - …)` of a full-width overlay, so it uses the width the clamp uses.
 - **Spec or ADR:** none.
 - **Guard:** the one helper's unit test. Delete the size constants that copy a token (a size in a TS file in ui `logic` that equals a token is the reviewer's to catch, as no signature reads both).
-- **Status:** open
+- **Status:** fixed (`keptInside` in ui logic for the ghost and the completion list; the list measures its drawn width and reads `--overlay-edge`; `LIST_EDGE_MARGIN` and `LIST_RIGHT_ROOM` gone; the ghost's cap a share of the overlay, the width its clamp reads)
 
 #### R-533 A sentence with code in it is joined into one string in core and split again in ui by its backticks, two ways: `HelpText` (every pair) and `codeSpan` (the first pair only, by the sentence's word order)
 - **Severity:** minor (two encodings and two parsers of one idea. Today it is right only because each such sentence puts the key before the person's text.)
@@ -97,7 +97,7 @@ Read first:
   4. Have the e2e test (`tests/e2e/settings.spec.ts`) read the `<code>` as now.
 - **Spec or ADR:** none.
 - **Guard:** the type. A sentence holding code can't be a plain string, so neither a third parser nor a sentence order can come back.
-- **Status:** open
+- **Status:** fixed (core's `CodeSentence`, `{ before, code, after }`, for `keyTakeoverText` and the type preview's two sentences; `CodeText` renders the parts; `code-span.ts`, its test and the test-only export gone)
 
 #### R-534 `shownDetail` writes the wake log's two small forms again: a time with its unit, and a name with its count
 - **Severity:** minor (repeated literals in one module; the new function made a local helper rather than one for the module)

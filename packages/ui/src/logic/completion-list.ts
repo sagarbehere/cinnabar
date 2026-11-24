@@ -7,6 +7,7 @@ import type { SchemaContext } from '@cinnabar/filter';
 import { nextTick, ref, watch, type Ref } from 'vue';
 import { followShown, shownFrom, useShownPadding } from './keyboard-inset';
 import { LIST_MAX_HEIGHT, listPlacement } from './list-placement';
+import { tokenPx } from './row-height';
 
 /** An item of a completion list. `insert` replaces the word being completed. */
 export interface CompletionRow {
@@ -97,11 +98,14 @@ function listPosition(box: CompletionBox, list: Ref<{ el: HTMLElement | null } |
       await nextTick();
       const at = box.anchor();
       if (!at) return;
+      const el = list.value?.el;
       position.value = listPlacement({
         anchorLeft: at.left,
         row: at.row,
         viewport: shownFrom(shown(), document.documentElement), // B-71: above the on-screen keyboard, below the top inset
-        contentHeight: list.value?.el?.scrollHeight,
+        contentHeight: el?.scrollHeight,
+        width: el?.offsetWidth ?? 0, // as drawn, its widest its token's
+        edge: tokenPx('--overlay-edge', el ?? undefined),
       });
     },
     { flush: 'post' },

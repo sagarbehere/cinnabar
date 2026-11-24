@@ -1,6 +1,6 @@
 import type { OutlineItem } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
-import { draggedSubtree, ghostLeft, listDropAt, newParentKey } from './drag';
+import { draggedSubtree, listDropAt, newParentKey } from './drag';
 import { asPropKey } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { buildRows, groupAbove, type RowOptions } from './rows';
@@ -287,15 +287,6 @@ describe('a drop in a grouped list (ADR 212)', () => {
   it('[TREE-06] an ungrouped list, or under the “At a set time” section, carries no group', () => {
     expect(at(6, 3)).not.toHaveProperty('group');
     expect(groupAbove(buildRows([item('x', 0, { timed: true })], byPriority), 2)).toBeUndefined();
-  });
-});
-
-describe('ghostLeft', () => {
-  it('[UI-18] the ghost sits where it is asked while it fits; near the right edge it moves left, never past the left edge', () => {
-    expect(ghostLeft(100, 200, 1440, 8)).toBe(100); // fits
-    expect(ghostLeft(300, 200, 393, 8)).toBe(185); // a phone's right edge: 393 - 8 - 200
-    expect(ghostLeft(300, 377, 393, 8)).toBe(8); // as wide as the window allows: at the left edge
-    expect(ghostLeft(-20, 200, 393, 8)).toBe(8); // never off the left
   });
 });
 

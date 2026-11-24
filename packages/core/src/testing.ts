@@ -511,7 +511,8 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
       void calls.push(
         `ask ${q.message} / ${q.only}${q.again ? ` / again ${q.again.command} ${JSON.stringify(q.again.args)}` : ''}`,
       ),
-    confirmKeyTakeover: (q) => void calls.push(`takeover ${q.newKey}: ${q.text}`),
+    confirmKeyTakeover: (q) =>
+      void calls.push(`takeover ${q.newKey}: ${q.text.before}\`${q.text.code}\`${q.text.after}`),
     openSyncSetup: () => void calls.push('sync setup'),
     openAddDevice: () => void calls.push('add device'),
     askRemoveSync: () => void calls.push('ask remove'),

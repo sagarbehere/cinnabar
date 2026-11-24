@@ -39,6 +39,8 @@ describe('[CMD-43] [UI-25] what is shown of the window (R-275, R-303)', () => {
         row: { top: rowTop, bottom: rowTop + 40 },
         viewport,
         contentHeight: 600,
+        width: 320,
+        edge: 8,
       });
       expect(placed.top, `a row at ${rowTop}`).toBeGreaterThanOrEqual(67);
     }

@@ -236,7 +236,7 @@
   --drop-dot: 6px; /* …and the ring at its start */
   --ghost-max-w: 480px; /* the dragged row, at most */
   --ghost-h: 40px;
-  --overlay-edge: 8px; /* [UI-18] the least room a drag's ghost and hint keep from the window's sides */
+  --overlay-edge: 8px; /* [UI-18] [UI-68] the least room a floating thing keeps from the window's sides: a drag's ghost and hint, the completion list */
   --circle: 16px; /* a task's circle drawn small: the dragged row's, the view editor's preview's */
   --callout-w: 320px; /* the drag's callout */
   --field-row-min-h: 38px; /* [UI-05] a field in a task's details */

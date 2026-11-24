@@ -653,9 +653,11 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     const s = await t.schema();
     await byPriorityView(t, s);
     const priority = s.properties.find((p) => p.key === 'priority')!;
-    expect((await previewTypeChange(t.ctx, s, priority.id, 'multi_select'))?.grouped).toBe(
-      'This view is grouped by `priority` and will need repair: By priority.',
-    );
+    expect((await previewTypeChange(t.ctx, s, priority.id, 'multi_select'))?.grouped).toEqual({
+      before: 'This view is grouped by ',
+      code: 'priority',
+      after: ' and will need repair: By priority.',
+    });
     expect(
       (await previewTypeChange(t.ctx, s, s.properties.find((p) => p.key === 'energy')!.id, 'multi_select'))?.grouped,
     ).toBeNull(); // nothing grouped by it

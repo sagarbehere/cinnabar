@@ -26,6 +26,7 @@ import type {
   Arranged,
   SidebarMove,
   SidebarSpot,
+  CodeSentence,
 } from '@cinnabar/core';
 import type { DateField, Filter, PropId, SettingsField, Status } from '@cinnabar/filter';
 import type {
@@ -327,7 +328,7 @@ export function createAppState(o: AppStateStart) {
       usage: null as PropertyUsageInfo | null,
       preview: null as TypePreview | null,
       keyError: null as string | null,
-      keyConfirm: null as { id: PropId; newKey: string; text: string } | null,
+      keyConfirm: null as { id: PropId; newKey: string; text: CodeSentence } | null,
       /** [UI-65] Settings → Tags (its list is `state.tags`): the selected tag, the views that mention it, a rename error. */
       selectedTag: null as string | null,
       tagViews: [] as string[],
