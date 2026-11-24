@@ -68,12 +68,13 @@ function setToast(e: Extract<SeriesStep, { step: 'set' }>, words: ToastWords): C
       undo: false,
     };
   if (only?.outcome === 'set' && e.set.length === 1) {
-    // ADR 229 decision 1, as amended: a date moved is worded as every change is, "Do date → Mon 16 Nov"; one kept, its
-    // field by the same name, "Do date Sun 15 Nov"
+    // ADR 229 decision 1, as amended: a date moved or given is worded as every change is, "Do date → Mon 16 Nov"; one
+    // kept, its field by the same name, "Do date Sun 15 Nov"
     const field = ANCHOR_FIELD[only.anchor];
-    const date = only.moved
-      ? dropChangesText([{ field, action: 'set', value: only.date }], words)
-      : `${words.nameOf(field)} ${dayText(words, only.date)}`;
+    const date =
+      only.moved || only.given
+        ? dropChangesText([{ field, action: 'set', value: only.date }], words)
+        : `${words.nameOf(field)} ${dayText(words, only.date)}`;
     return { message: `${repeatsText(phrase)} · ${date}`, undo: true };
   }
   const moved = written.filter((s) => s.outcome === 'set' && s.moved).length;

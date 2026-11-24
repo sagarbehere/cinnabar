@@ -159,7 +159,7 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
 - **Guard:** as R-534: the lines' own tests.
 - **Status:** fixed with R-534 (`seconds`, `secondsText`, `counted` in `wake-log.ts`, used by every line of the log and the trace)
 
-#### R-544 A series' toast still names a date by its short word ("do moved to Sun 27 Sep") beside ADR 229's "Do date → Sun 27 Sep" (an open question)
+#### R-544 A series' toast still names a date by its short word ("do moved to Sun 27 Sep") beside ADR 229's "Do date → Sun 27 Sep" (answered)
 - **Severity:** minor. Two wordings of one change remain. Whether ADR 229 covers this toast is the owner's call.
 - **Evidence:**
   - `seriesToast` (`packages/core/src/commands/series-words.ts:70-73`) writes `builtinName(ANCHOR_FIELD[…], 'word')`, so the toast reads "Repeats every week · do moved to Sun 27 Sep".
@@ -169,4 +169,4 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
 - **Canonical:** if the owner says ADR 229 covers it: the series' moved date is worded by `describeChange` ("Do date → Sun 27 Sep"), and `word` stays for quick entry. If not: ADR 229's decision 7 lists the series' words as outside it.
 - **Spec or ADR:** an ADR 229 amendment either way, plus [UI-104]'s example if the wording changes.
 - **Guard:** if it changes, `step-words.test.ts` gains a repeat case.
-- **Status:** fixed (the owner, 2026-11-24: ADR 229's amendment; the series' toast worded by the one describer, now `change-words.ts`) (question for the owner)
+- **Status:** fixed (the owner, 2026-11-24, answering the question: ADR 229's amendment; the series' toast worded by the one describer, now `change-words.ts`) (question for the owner)

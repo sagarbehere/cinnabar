@@ -137,8 +137,8 @@ describe('the repeat commands’ steps and toasts (ADR 204 decision 20)', () => 
     expect(await readTask(t, id)).toMatchObject({ do_date: addDays(FIXTURE_TODAY, 1) });
     const dateless = await t.task({ title: 'Someday' });
     expect(toast(await run('task.setRepeat', { phrase: 'every mon' }, { selection: [dateless] }))?.message).toBe(
-      `Repeats every Mon · Do date ${day(1)}`,
-    ); // a date it had none of is set, not moved
+      `Repeats every Mon · Do date → ${day(1)}`,
+    ); // a date it had none of is given: a change, worded as one
   });
 
   it('[CMD-58] [UI-104] several: how many repeat, each on its own day when the phrase gives them different rules, how many dates moved, how many already did', async () => {

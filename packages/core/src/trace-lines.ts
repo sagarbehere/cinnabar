@@ -187,7 +187,7 @@ function requestText(r: DatabaseRequest, origin: number): string {
  */
 export function stageLines(
   s: Stages,
-  t: { origin: number; end: number; since: string; missing: readonly string[] },
+  t: { origin: number; end: number; since: string; missing: readonly TraceContext[] },
 ): string[] {
   const cost = (r: DatabaseRequest) => (r.answeredAt === null ? Infinity : r.answeredAt - r.queuedAt);
   const slow = slowest(

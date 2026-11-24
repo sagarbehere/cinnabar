@@ -94,7 +94,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
       ['Custom…', ''],
     ]);
     expect(shown(store).preview('every 2 weeks on tue')).toEqual({
-      lines: ['Every 2 weeks on Tue · Tue 29 Sep, Tue 13 Oct, Tue 27 Oct', 'Do date moves to Tue 29 Sep'],
+      lines: ['Every 2 weeks on Tue · Tue 29 Sep, Tue 13 Oct, Tue 27 Oct', 'Do date → Tue 29 Sep'],
       muted: false,
     });
     expect(shown(store).preview('whenever')).toEqual({

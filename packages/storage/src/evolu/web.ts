@@ -3,7 +3,7 @@ import { createConsole, createNativeConsoleOutput } from '@evolu/common';
 import { createEvoluDeps, createRun } from '@evolu/web';
 import { eventRing, ringOutput, type EvoluEvent } from './events';
 import type { CollectedTrace, StoredPart } from '../adapter';
-import { requestTrace, TRACE_CHANNEL, TRACE_KEYS, TRACE_WORKERS } from './request-trace';
+import { requestTrace, TRACE_CHANNEL, TRACE_CONTEXTS, TRACE_KEYS, TRACE_WORKERS } from './request-trace';
 import { deleteDatabaseFiles, type DeleteDatabaseDeps, type DeleteRefusal } from './delete';
 import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
 import type { PartMessage } from './trace-parts';
@@ -50,7 +50,7 @@ export function tracePartWorker(part: StoredPart): Worker {
 export async function collectTrace(waitMs: number): Promise<CollectedTrace> {
   const trace = requestTrace(); // every context's ring whole
   const ring = (globalThis as Record<symbol, unknown>)[Symbol.for(TRACE_KEYS.ring)];
-  if (!Array.isArray(ring)) return { between: trace.between, missing: ['page'] };
+  if (!Array.isArray(ring)) return { between: trace.between, missing: [TRACE_CONTEXTS.page] };
   const take = (entries: unknown) => {
     for (const e of Array.isArray(entries) ? (entries as { name?: unknown; detail?: unknown }[]) : [])
       if (typeof e?.name === 'string') trace.add(e.name, e.detail);

@@ -210,7 +210,7 @@ export interface CollectedTrace {
   /** Its entries between two instants; empty in a build without the measure. */
   between: (from: number, to: number) => Stages;
   /** The contexts whose entries are missing: "page" in a build without the measure, a worker that didn't answer in time. */
-  missing: readonly string[];
+  missing: readonly TraceContext[];
 }
 
 /** [UI-113] ADR 224's amendment: the contexts the measure records in, by the name each writes on its entries. */

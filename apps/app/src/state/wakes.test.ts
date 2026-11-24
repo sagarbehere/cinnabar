@@ -372,7 +372,7 @@ describe('a background wake (ADR 208)', () => {
           locks: [{ name: 'local-state', in: 'page', requestedAt: from + 100, grantedAt: from + 1_100 }],
         };
       },
-      missing: ['database'],
+      missing: ['database' as const],
     });
     const measure = measureFor([slowJobLogger(t.shell, { eventsSince: () => [], collect })], NO_TIMELINE);
     measure.begin();

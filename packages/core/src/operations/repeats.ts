@@ -16,11 +16,12 @@ import { quotedTitle } from '../title-text';
 import type { Tx } from '../tx';
 
 /**
- * [DATA-53] What setting a repeat did to one task: set, its anchor's date (`moved` when it had one and it changed), or left as it was;
+ * [DATA-53] What setting a repeat did to one task: set, its anchor's date (`moved` when it had one and it changed, `given`
+ * when it had none), or left as it was;
  * `phrase`, the repeat it has now as it is shown ([CMD-59]), which its toast says ([UI-104]).
  */
 export type RepeatSet = { id: string; phrase: string } & (
-  { outcome: 'set'; anchor: RepeatAnchor; date: IsoDate; moved: boolean } | { outcome: 'same' }
+  { outcome: 'set'; anchor: RepeatAnchor; date: IsoDate; moved: boolean; given: boolean } | { outcome: 'same' }
 );
 
 /**
@@ -68,7 +69,15 @@ export async function setRepeat(
     const columns = repeatColumns(row, plan, ctx.clock);
     await tx.update('task', id, columns);
     tx.decide(id, repeatDecision(row, columns)); // [DATA-63] a do date it gives or moves is a decision
-    out.push({ id, phrase, outcome: 'set', anchor: plan.repeat.anchor, date: plan.first, moved: datesMove(plan) });
+    out.push({
+      id,
+      phrase,
+      outcome: 'set',
+      anchor: plan.repeat.anchor,
+      date: plan.first,
+      moved: datesMove(plan),
+      given: plan.from.date === null,
+    });
   }
   return out;
 }

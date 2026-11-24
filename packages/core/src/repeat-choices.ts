@@ -10,6 +10,7 @@ import { weekdaysIn } from './repeat-engine';
 import { dayParts, nthAmong, weekdayCode, type Nth, type RepeatRule, type Weekday, type Weekdays } from './repeat-rule';
 import { seriesState, type RepeatSubject } from './series-state';
 import { quotedTitle } from './title-text';
+import { valueSetText } from './commands/change-words';
 
 /** A date as the picker's lines show it: filter's day text, as of the plan's today. */
 const dayText = (ctx: PlanContext, date: IsoDate): string => formatDayDate(date, ctx.clock.today());
@@ -112,11 +113,13 @@ function datesLine(plan: SetPlan, day: (d: IsoDate) => string, workdays: Weekday
   return `${repeatLabel(formatRepeat(repeat, workdays))} · ${dates}`;
 }
 
-/** "Do date moves to Tue 17 Nov", "Due date set to Tue 1 Dec" (it had none); nothing when the anchor's date stays. */
+/**
+ * ADR 229 decision 3: the date setting the repeat gives or moves, as its toast will say it, "Do date → Tue 17 Nov"
+ * (`valueSetText`); nothing when the anchor's date stays.
+ */
 function moveLine(plan: SetPlan, day: (d: IsoDate) => string): string | undefined {
-  const field = builtinName(ANCHOR_FIELD[plan.repeat.anchor]);
-  if (plan.from.date === null) return `${field} set to ${day(plan.first)}`;
-  return plan.from.date === plan.first ? undefined : `${field} moves to ${day(plan.first)}`;
+  if (plan.from.date === plan.first) return undefined;
+  return valueSetText(builtinName(ANCHOR_FIELD[plan.repeat.anchor]), day(plan.first));
 }
 
 /**

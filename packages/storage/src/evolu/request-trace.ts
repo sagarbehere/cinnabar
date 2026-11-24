@@ -20,7 +20,7 @@ export const TRACE_KEYS = {
   record: 'cinnabar.trace',
   /** `globalThis[Symbol.for(…)]`: the context's ring of `{ name, detail }`. */
   ring: 'cinnabar.traceRing',
-  /** `globalThis[Symbol.for(…)]`: the context's name: "page", "coordinator" or "database". */
+  /** `globalThis[Symbol.for(…)]`: the context's name, one of `TRACE_CONTEXTS`. */
   context: 'cinnabar.traceContext',
 } as const;
 export const TRACE_CHANNEL = 'cinnabar:trace';
@@ -30,7 +30,7 @@ export const TRACE_CONTEXTS = {
   coordinator: 'coordinator',
   database: 'database',
   worker: 'worker',
-} as const satisfies Record<TraceContext, TraceContext>;
+} as const satisfies { [C in TraceContext]: C };
 /** The contexts that answer a collection: the page's own ring is read directly. */
 export const TRACE_WORKERS = [TRACE_CONTEXTS.coordinator, TRACE_CONTEXTS.database] as const;
 /** How many entries each context's ring keeps: a trace's 30 s of probes, every 0.3 s, several entries each, with room for minutes before. */

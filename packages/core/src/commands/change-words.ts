@@ -4,6 +4,9 @@ import { BUILTIN_FIELDS, formatDayDate, isIsoDate, ordinal, type Change } from '
 import { quotedTitle } from '../title-text';
 import type { ToastWords } from './toast-words';
 
+/** ADR 229 decision 1: a field set to a value, as every message says it, before and after: "Do date → Sun 27 Sep". */
+export const valueSetText = (field: string, value: string): string => `${field} → ${value}`;
+
 /** A change that sets a value: "Do date → Sun 27 Sep", "Priority → P1", "moved under “Todo app”". */
 function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words: ToastWords): string {
   if (c.field === 'parent_id') {
@@ -13,7 +16,7 @@ function describeSet(c: Extract<Change, { action: 'set' }>, field: string, words
   const value = isIsoDate(c.value)
     ? formatDayDate(c.value, words.clock.today())
     : (words.valueText(c.field, c.value) ?? String(c.value));
-  return `${field} → ${value}`;
+  return valueSetText(field, value);
 }
 
 function describeChange(c: Change, words: ToastWords): string {

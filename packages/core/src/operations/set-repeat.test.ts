@@ -54,7 +54,7 @@ describe('setting a repeat', () => {
   it('[DATA-53] the anchor moves to the first day the rule allows, the other own dates with it; the repeat and a count of 0 written', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-03', due_date: '2026-10-10' }); // a Saturday
     expect(await set('every mon', id)).toEqual([
-      { id, phrase: 'every Mon', outcome: 'set', anchor: 'do', date: '2026-10-05', moved: true },
+      { id, phrase: 'every Mon', outcome: 'set', anchor: 'do', date: '2026-10-05', moved: true, given: false },
     ]);
     expect(await stored(id)).toMatchObject({ do_date: '2026-10-05', due_date: '2026-10-12', repeat_done: 0 });
     expect(await ruleOf(id)).toEqual({ rule: 'FREQ=WEEKLY;WKST=MO;BYDAY=MO', from: 'schedule', anchor: 'do' });
@@ -63,7 +63,7 @@ describe('setting a repeat', () => {
   it('[DATA-53] a date the rule allows stays; an interval counts from the first occurrence', async () => {
     const id = await t.task({ title: 'Water plants', do_date: '2026-10-05' });
     expect(await set('every mon', id)).toEqual([
-      { id, phrase: 'every Mon', outcome: 'set', anchor: 'do', date: '2026-10-05', moved: false },
+      { id, phrase: 'every Mon', outcome: 'set', anchor: 'do', date: '2026-10-05', moved: false, given: false },
     ]);
     const other = await t.task({ title: 'Review', do_date: '2026-10-03' });
     expect(await set('every 2 weeks on tue', other)).toMatchObject([{ date: '2026-10-06' }]); // then 20 Oct, not 13 Oct
@@ -89,12 +89,12 @@ describe('setting a repeat', () => {
   it('[DATA-53] the anchor: the date named, else the first own date, else an inherited one; a named date missing gets the first occurrence', async () => {
     const due = await t.task({ title: 'Pay rent', due_date: '2026-10-01' });
     expect(await set('every month on the 1st', due)).toMatchObject([
-      { anchor: 'due', date: '2026-10-01', moved: false },
+      { anchor: 'due', date: '2026-10-01', moved: false, given: false },
     ]);
     const named = await t.task({ title: 'File taxes', do_date: '2026-10-03' });
     expect(await set('every month on the 1st from deadline', named)).toMatchObject([
-      { anchor: 'deadline', date: '2026-10-01', moved: false },
-    ]); // set, not moved: it had none
+      { anchor: 'deadline', date: '2026-10-01', moved: false, given: true },
+    ]); // given, not moved: it had none
     expect(await stored(named)).toMatchObject({ do_date: '2026-10-03', deadline: '2026-10-01' }); // the do date stays: the anchor had none
   });
 

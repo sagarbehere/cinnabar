@@ -115,10 +115,7 @@ describe('the line above the list (ADR 204 decision 12)', () => {
     expect(repeatPreview(await subjects(id), 'every 2 weeks on tue', plan)).toEqual({
       reads: true,
       label: 'Every 2 weeks on Tue',
-      lines: [
-        `Every 2 weeks on Tue · ${date(on(2))}, ${date(on(16))}, ${date(on(30))}`,
-        `Do date moves to ${date(on(2))}`,
-      ],
+      lines: [`Every 2 weeks on Tue · ${date(on(2))}, ${date(on(16))}, ${date(on(30))}`, `Do date → ${date(on(2))}`],
     });
     expect(repeatPreview(await subjects(id), 'every 3 days after done', plan)).toEqual({
       reads: true,
@@ -127,7 +124,7 @@ describe('the line above the list (ADR 204 decision 12)', () => {
     });
     const dateless = await t.task({ title: 'Pay rent' });
     expect(repeatPreview(await subjects(dateless), 'every month on the 1st from due', plan)?.lines[1]).toBe(
-      `Due date set to ${date('2026-10-01')}`,
+      `Due date → ${date('2026-10-01')}`,
     );
     expect(repeatPreview(await subjects(id), '  ', plan)).toBeNull();
   });

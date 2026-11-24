@@ -1221,3 +1221,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** a patched copy of Evolu's files (`patch-package` and a `postinstall` step, a new tool and an install script to approve); a fork; a Vite plugin of ours that inserts the timing into Evolu's files as the iOS build bundles them.
 - **Picked:** the Vite plugin (`scripts/lib/evolu-trace.ts`), applied when `TAURI_ENV_PLATFORM` is `ios`, to the page's and the workers' bundles; each insertion at a line of Evolu's that must occur exactly once, which a test checks against the installed Evolu, so an upgrade that moves one fails the test, never the build silently.
 - **Why:** no new tool or install script (rule 11), nothing changed in `node_modules`, the web and Mac builds untouched, and the change removed at the launch by deleting one plugin.
+
+## D185 — a repeat's given date, and the repeat picker's line, in ADR 229's words (2026-11-24)
+
+- **Question:** the owner accepted the series' toast saying a moved date as "Do date → …" (ADR 229's amendment of 2026-11-24); review F1 and F2 of 873183c asked about a date the repeat gives a task that had none, and the picker's line before it ("Do date moves to …", "Due date set to …").
+- **Options:** leave both as built ("Do date Mon 16 Nov" for a given date; "moves to" / "set to" in the picker); or both in the one describer's words.
+- **Picked:** both "Do date → …": a given date is a change of value, and the picker's line says beforehand what the toast says after.
+- **Why:** ADR 229's principle, which the owner accepted: one wording for a change, the same before (decision 3) and after (decision 1), whichever way it was made.

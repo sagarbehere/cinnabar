@@ -22,7 +22,7 @@ test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it woul
   await page.keyboard.type('every mon');
   const said = pickerSays(page);
   await expect(said).toContainText('Every Mon · Mon 28 Sep, Mon 5 Oct, Mon 12 Oct'); // before Enter: its dates
-  await expect(said).toContainText('Do date moves to Mon 28 Sep');
+  await expect(said).toContainText('Do date → Mon 28 Sep');
   await expect(page.getByRole('option')).toHaveText(['Every Mon', 'Custom…']);
   await page.keyboard.press('Enter');
   await expect(toast(page)).toContainText('Repeats every Mon · Do date → Mon 28 Sep');
