@@ -1,5 +1,6 @@
 import { builtinViewId } from '@cinnabar/core';
 import { propertyIdOf } from '@cinnabar/core/testing';
+import { asPropKey } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { inboxWith, northView, type TestStore } from './testing';
 
@@ -146,6 +147,18 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     await store.run('detail.close');
     expect(store.viewNotice.value).toMatchObject({ icon: 'blocked', actions: ['view.delete'] }); // pinned, but gone: only Delete
     expect(store.viewNotice.value?.actions).toHaveLength(1);
+  });
+
+  it('[VIEW-17] [VIEW-18] ADR 212 decision 17: a followed task done shows its notice over the grouping gone’s; reopened, the grouping’s', async () => {
+    const { store, core, ids } = await pinnedTrip();
+    await store.run('property.create', { key: 'size', name: 'Size', type: 'select', options: [{ label: 'S' }] });
+    await store.run('view.groupBy', { group_by: { by: 'field', field: asPropKey('size') } });
+    await store.run('property.delete', { id: await propertyIdOf(core, 'size') });
+    expect(store.viewNotice.value?.actions).toEqual(['view.groupBy']);
+    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    expect(store.viewNotice.value).toMatchObject({ icon: 'check', actions: ['view.unpin', 'view.delete'] });
+    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    expect(store.viewNotice.value?.message).toBe('Grouped by size, which was deleted: shown ungrouped.');
   });
 
   it('[PROP-12] [PROP-18] a view that needs repair: the sidebar says why, it has no count, and the header counts its empty list', async () => {
