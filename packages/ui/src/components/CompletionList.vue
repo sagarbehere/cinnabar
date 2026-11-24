@@ -56,6 +56,7 @@ defineExpose({ el });
   position: fixed;
   z-index: var(--layer-dialog-popover); /* [UI-25] over the quick-add sheet, its field's own (review F1 of 6f2a6ff) */
   pointer-events: auto; /* a modal dialog sets none on the body, where the list is */
+  width: max-content; /* its own width, wherever it sits: measured where it was, then placed by it (`keptInside`) */
   min-width: var(--completion-min-width);
   max-width: var(--completion-max-width);
   overflow-y: auto;

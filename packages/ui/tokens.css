@@ -204,7 +204,7 @@
   --layer-over: 1;
   --indent: round(28px * var(--title-scale), 1px);
   --linger-ring: round(16px * var(--icon-scale), 1px); /* [UI-17] [UI-94] the linger ring, scaled as an icon is */
-  --completion-min-width: 220px; /* [CMD-43] the completion list; its widest is the room `listPlacement` keeps (R-123) */
+  --completion-min-width: 220px; /* [CMD-43] the completion list, between these; placed by its drawn width (`listPlacement`) */
   --completion-max-width: 320px;
 
   /* B-97, ADR 172 decision 4: the lengths components drew in pixels, each named by its role, at the values drawn */
@@ -236,7 +236,7 @@
   --drop-dot: 6px; /* …and the ring at its start */
   --ghost-max-w: 480px; /* the dragged row, at most */
   --ghost-h: 40px;
-  --overlay-edge: 8px; /* [UI-18] [UI-68] the least room a floating thing keeps from the window's sides: a drag's ghost and hint, the completion list */
+  --overlay-edge: 8px; /* [UI-18] [UI-68] the least room a floating thing keeps from the window's edges: a drag's ghost and hint, the completion list */
   --circle: 16px; /* a task's circle drawn small: the dragged row's, the view editor's preview's */
   --callout-w: 320px; /* the drag's callout */
   --field-row-min-h: 38px; /* [UI-05] a field in a task's details */

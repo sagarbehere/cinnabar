@@ -210,6 +210,17 @@ test('[UI-68] the list opens under the word being completed, or above the row wh
   expect(high.shown.x).toBeCloseTo(high.word.x, 0);
 });
 
+test('[UI-68] with the caret near the window’s right edge, the list stays 8px inside it', async ({ app: page }) => {
+  await page.setViewportSize({ width: 700, height: 900 });
+  await newTask(page);
+  await page.keyboard.type('A title long enough to bring the caret near the right edge of the row /');
+  await expect(list(page)).toBeVisible();
+  const caret = (await page.locator('.qe-anchor').boundingBox())!;
+  const placed = (await list(page).boundingBox())!;
+  expect(caret.x + placed.width).toBeGreaterThan(700); // at the caret it would cross the edge
+  expect(700 - (placed.x + placed.width)).toBeCloseTo(8, 0); // so it moves left, 8px inside (`--overlay-edge`)
+});
+
 test('[CMD-42] [UI-42] a typed date wins over Today’s rule, and the task is marked with where it went', async ({
   app: page,
 }) => {

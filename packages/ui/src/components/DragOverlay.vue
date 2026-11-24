@@ -143,7 +143,9 @@ const left = computed(() =>
   justify-content: center;
   gap: 0 10px;
   width: max-content;
-  max-width: calc(100vw - 2 * var(--overlay-edge));
+  max-width: calc(
+    100% - 2 * var(--overlay-edge)
+  ); /* of the window it is fixed in, as the ghost's: no scrollbar counted */
   transform: translateX(-50%);
   padding: 10px 22px;
   border-radius: var(--radius-pill);

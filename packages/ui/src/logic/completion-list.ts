@@ -99,13 +99,14 @@ function listPosition(box: CompletionBox, list: Ref<{ el: HTMLElement | null } |
       const at = box.anchor();
       if (!at) return;
       const el = list.value?.el;
+      if (!el) return; // drawn with its completion, so measured here; nothing to place before
       position.value = listPlacement({
         anchorLeft: at.left,
         row: at.row,
         viewport: shownFrom(shown(), document.documentElement), // B-71: above the on-screen keyboard, below the top inset
-        contentHeight: el?.scrollHeight,
-        width: el?.offsetWidth ?? 0, // as drawn, its widest its token's
-        edge: tokenPx('--overlay-edge', el ?? undefined),
+        contentHeight: el.scrollHeight,
+        width: el.offsetWidth, // as drawn, its widest its token's
+        edge: tokenPx('--overlay-edge', el),
       });
     },
     { flush: 'post' },
