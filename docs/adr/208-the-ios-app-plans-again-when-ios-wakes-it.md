@@ -64,7 +64,7 @@ Accepted (by owner, 2026-11-24, in conversation: "I'm accepting the adr 208 amen
 **Decision** (changes decision 11):
 15. **The shell ends a wake the page hasn't finished.** 27 s after iOS woke the app (iOS gives about 30), if the page still hasn't said it is done, the shell tells iOS the wake is over itself (as not successful), writes "The app didn't finish the wake in 27 s; Cinnabar ended it", and tells the page, as iOS's expiry does now, so the page writes nothing more in the wake's name. iOS's own expiry stays as it is, for a wake iOS ends sooner. It is done in the shell alone, which runs for the whole wake.
 
-**Open, for the owner (not decided here):** what a wake can do in the second the web content gets: as it is; the work that must happen in a wake done natively; a way to keep the web content running for the wake, if WebKit offers one; or push wakes (ADR 213), which meet the same limit.
+**What a wake does in that second: decided by the owner (2026-11-24, in conversation: "I think we should do 3, then 2. I don't think it's okay to try and squeeze everything in 1s, if there's a way to get the whole 20s or 30s window to do the work. It'd be a bypass, not a fix").** First, find a way to keep the web content running for the whole wake (what WebKit and iOS offer: a process assertion or a web view kept active while the app holds a background task, a processing task instead of a refresh task, or anything else), measured on the phone with the wake log's thread gaps, and written as an ADR before it is built. Only if there is none, the work a wake must do is done natively. Fitting the work into the second is not the answer: it would hide the limit, not lift it.
 
 **Spec:** [UI-108] (the wake ended by the app at 27 s) and [UI-113] (the new line).
 
