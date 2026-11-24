@@ -31,7 +31,7 @@ import {
   tagPickerItems,
   THEME_CHOICES,
   typedValueItems,
-  VIEW_ICONS,
+  viewIconItems,
   type PickerItem,
   type PickValue,
   type ThemePreference,
@@ -402,13 +402,7 @@ function groupByPicker(p: OpenPicker, s: Schema) {
  * a name this build doesn't draw), so Enter keeps it ([CMD-13]).
  */
 function viewIconPicker(p: OpenPicker) {
-  const stored = p.target.view?.icon ?? null;
-  const items = VIEW_ICONS.map((i): PickerItem<PickOf['view-icon']> => ({
-    pick: { kind: 'icon', icon: i.name },
-    label: i.label,
-    icon: i.name,
-    checked: i.name === stored,
-  }));
+  const items = viewIconItems(p.target.view?.icon ?? null, (icon): PickOf['view-icon'] => ({ kind: 'icon', icon }));
   return { title: 'Change icon', placeholder: 'Icon', items };
 }
 

@@ -2,15 +2,13 @@
 // [UI-21] [VIEW-01] ADR 228: the view editor's icon, a button beside the name that opens the icon list *Change icon…*
 // opens, the draft's icon ticked so Enter keeps it ([CMD-13]); a pick is the draft's.
 import { computed } from 'vue';
-import { VIEW_ICONS, viewIcon } from '../logic/icons';
+import { viewIcon, viewIconItems } from '../logic/icons';
 import ComboboxPopover from './ComboboxPopover.vue';
 import Icon from './Icon.vue';
 
 const props = defineProps<{ icon: string | null }>();
 const emit = defineEmits<{ pick: [icon: string] }>();
-const items = computed(() =>
-  VIEW_ICONS.map((i) => ({ pick: i.name as string, label: i.label, icon: i.name, checked: i.name === props.icon })),
-);
+const items = computed(() => viewIconItems(props.icon, (icon): string => icon));
 </script>
 
 <template>

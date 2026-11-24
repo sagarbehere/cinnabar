@@ -117,6 +117,19 @@ export const VIEW_ICONS = [
   { name: 'goal', label: 'Goal' },
 ] as const satisfies readonly { name: IconName; label: string }[];
 
+/**
+ * [VIEW-01] [UI-21] ADR 228: the icon list's rows, wherever it opens (*Change icon…*, the view editor's icon): each icon
+ * drawn beside its name, `current` ticked (none for a name this build doesn't draw), each picking what `pick` makes of it.
+ */
+export function viewIconItems<V>(current: string | null, pick: (icon: IconName) => V) {
+  return VIEW_ICONS.map((i) => ({
+    pick: pick(i.name),
+    label: i.label as string,
+    icon: i.name as IconName,
+    checked: i.name === current,
+  }));
+}
+
 /** [VIEW-01] The size the sidebar draws a view's icon at, and so the icon picker its rows' (ADR 228 decision 7). */
 export const VIEW_ICON_SIZE = 17;
 

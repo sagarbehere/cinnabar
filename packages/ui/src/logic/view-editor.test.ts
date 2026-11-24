@@ -54,6 +54,14 @@ describe('the view editor’s session (ADR 099)', () => {
     expect(e.hasChanges.value).toBe(false);
   });
 
+  it('[UI-67] [UI-21] a chosen icon is a change (Discard asks); choosing the one it had is none', () => {
+    const e = open();
+    e.setIcon('briefcase');
+    expect([e.hasChanges.value, e.validDraft.value?.icon]).toEqual([true, 'briefcase']);
+    e.setIcon(draft.icon ?? 'filter');
+    expect(e.hasChanges.value).toBe(draft.icon === null); // the draft opened with none: the filter icon is a choice
+  });
+
   it('[UI-67] an edit put back is no change, for a filter and a sort stored in another key order (R-129)', () => {
     // As an import, an older version or the agent can store them: the same values, keys in another order.
     const stored: ViewDraft = {

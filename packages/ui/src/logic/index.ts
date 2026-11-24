@@ -25,7 +25,7 @@ export {
   viewSummary,
   type PaneDate,
 } from './format';
-export { VIEW_ICONS, viewIcon, type IconName, type ViewTone } from './icons';
+export { VIEW_ICONS, viewIcon, viewIconItems, type IconName, type ViewTone } from './icons';
 export {
   DANGER_OF,
   glyphsAfter,
