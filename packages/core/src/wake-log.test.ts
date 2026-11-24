@@ -167,6 +167,9 @@ describe('the wake log (ADR 208’s amendment)', () => {
       `t5 · iOS woke ${APP_DISPLAY_NAME} in the background (refresh; time unknown)`,
       't6 · iOS refused a background wake: Too many pending; try later',
     ]);
+  });
+
+  it('[UI-113] ADR 231: a call into the page that didn’t run says the wake goes on', () => {
     expect(wakeLine({ at: 7, step: 'unreached', detail: 'the web view is gone' }, timeOf)).toBe(
       't7 · The wake’s call into the page failed: the web view is gone; it is made again when the page asks',
     );

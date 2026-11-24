@@ -60,7 +60,7 @@ impl Kind {
 const PAGE_WAKE: &str = "cinnabarWake";
 
 /// The task iOS handed over, until the page or iOS's expiry ends it; whether the shell has called the page's wake for it
-/// (`called`), and whether the page asked meanwhile (`asked_again`: a call that found no wake function yet is made again);
+/// (`called`), and whether the page asked meanwhile (`asked_again`: a call that didn't run the wake, no function there yet or the call failed, is made again);
 /// and when iOS woke the app for it, by the shell's clock, which runs when the page's timers are frozen (ADR 208's second
 /// amendment).
 struct Pending {
@@ -326,8 +326,8 @@ fn call_page(app: &tauri::AppHandle, id: u64) {
     }
 }
 
-/// The page had no wake function when called: the call is made again if the page asked meanwhile, else left for its
-/// `request_wake`.
+/// The call didn't run the wake (no wake function there yet, or the call itself failed): it is made again if the page asked
+/// meanwhile, else left for its `request_wake`.
 fn not_ready(app: &tauri::AppHandle, id: u64) {
     let again = {
         let mut pending = lock(&PENDING);
