@@ -51,7 +51,7 @@ export {
   typedCharacter,
   type KeyLayer,
 } from './keymap';
-export { extendRange, followRows, listCursor, moveCursor, reconcile } from './list-cursor';
+export { extendRange, followRows, listCursor, moveCursor, reconcile, tintedKeys } from './list-cursor';
 export { menuItemFor, type MenuItem } from './menu';
 export type { PickerItem, PickValue } from './picker';
 export { browserCamera } from './qr-scan';

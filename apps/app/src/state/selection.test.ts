@@ -1,6 +1,6 @@
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { bulkShown, createTestStore, detailShown, inboxWith } from './testing';
+import { bulkShown, createTestStore, detailShown, inboxWith, tripByPriority } from './testing';
 
 /** `inboxWith`, keeping this device's state and the order the tasks show in. */
 async function inboxShown(...titles: string[]) {
@@ -108,5 +108,48 @@ describe('the selection (ADR 112)', () => {
     await store.idle();
     expect(store.state.activeId).toBe(copies[1]);
     expect(store.state.selection).toEqual([parent]);
+  });
+});
+
+describe('the row a selected task is tinted in (ADR 212’s amendment of 2026-11-23, decision 16)', () => {
+  /** Trip drawn three times: its own row in P3, dimmed copies over Pack in P1 and over Book in P2. */
+  async function copies() {
+    const t = await tripByPriority();
+    const at = (label: string) => `${t.trip}@${t.p(label)}`;
+    return { ...t, at };
+  }
+
+  it('[UI-54] a click, a ⌘-click and a ⇧ range each keep the row they chose the task on', async () => {
+    const t = await copies();
+    t.store.select(t.at('P2'), 'replace');
+    await t.store.idle();
+    expect(t.store.state.chosen.get(t.trip)).toBe(t.at('P2'));
+    t.store.select(`${t.book}@${t.p('P2')}`, 'replace');
+    t.store.select(t.at('P1'), 'toggle');
+    await t.store.idle();
+    expect([t.store.state.selection, t.store.state.chosen.get(t.trip)]).toEqual([[t.book, t.trip], t.at('P1')]);
+    t.store.select(t.at('P1'), 'replace');
+    t.store.select(`${t.pack}@${t.p('P1')}`, 'extend');
+    await t.store.idle();
+    expect(t.store.state.chosen.get(t.trip)).toBe(t.at('P1')); // the range's copy, not another
+  });
+
+  it('[UI-54] ⌘-click on a selected task’s untinted copy moves its tint there and keeps it selected; on its tinted row, unselects it', async () => {
+    const t = await copies();
+    t.store.select(t.at('P1'), 'replace');
+    t.store.select(t.at('P2'), 'toggle');
+    await t.store.idle();
+    expect([t.store.state.selection, t.store.state.chosen.get(t.trip)]).toEqual([[t.trip], t.at('P2')]);
+    t.store.select(t.at('P2'), 'toggle');
+    await t.store.idle();
+    expect(t.store.state.selection).toEqual([]);
+  });
+
+  it('[UI-54] Select all chooses no row: a task chosen on a copy before is tinted at its first again', async () => {
+    const t = await copies();
+    t.store.select(t.at('P2'), 'replace');
+    await t.store.idle();
+    await t.store.run('selection.all');
+    expect(t.store.state.chosen.size).toBe(0);
   });
 });

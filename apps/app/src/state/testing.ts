@@ -289,3 +289,24 @@ export function jumpCommand(n: number) {
 /** Jumps to a built-in sidebar view by its name, with its ⌘ number. */
 export const jumpTo = (store: AppStore, name: string) =>
   store.run(jumpCommand(store.sidebar.value.builtin.findIndex((v) => v.name === name) + 1));
+
+/**
+ * A view grouped by Priority, every task in it: "Trip" (P3) with "Notes" (P3), "Pack" (P1) and "Book" (P2), so Trip's own
+ * row is in P3, and a dimmed copy of it heads Pack in P1 and Book in P2.
+ */
+export async function tripByPriority() {
+  const t = await createTestStore();
+  const { key, options } = await priorityProperty(t);
+  const p = (label: string) => options.find((o) => o.label === label)!.id;
+  await t.store.run('view.save', {
+    view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: key } },
+  });
+  await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
+  const trip = await t.core.task({ title: 'Trip', props: { priority: p('P3') } });
+  const sub = (title: string, label: string) => t.core.task({ title, parentId: trip, props: { priority: p(label) } });
+  const [notes, pack, book] = [await sub('Notes', 'P3'), await sub('Pack', 'P1'), await sub('Book', 'P2')];
+  await t.store.idle();
+  await t.store.rowsInView([trip, notes, pack, book]);
+  const shown = () => t.store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : []));
+  return { ...t, p, trip, notes, pack, book, shown };
+}

@@ -2,7 +2,7 @@
 // the anchor a ⇧ extends from ([UI-74]), and opening a view, which starts it with nothing selected.
 import { LAST_VIEW, selectionSummary, touchFirst, writeLocal, type CoreContext, type Schema } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { extendRange, moveCursor, taskOfKey } from '@cinnabar/ui/logic';
+import { extendRange, moveCursor, taskOfKey, tintedKeys } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { Runner } from '../runner';
 import type { AppState } from './app-state';
@@ -61,11 +61,17 @@ export function selectIn(
   mode: 'replace' | 'extend' | 'toggle',
 ) {
   const key = keyIn(state, keys, idOrKey);
+  const active = state.activeId; // the cursor before this select, which may decide a copy's tint
   state.activeId = key;
   if (state.selecting && mode !== 'toggle') return;
   const id = taskOfKey(key);
   if (mode === 'toggle') {
-    state.selection = state.selection.includes(id) ? state.selection.filter((x) => x !== id) : [...state.selection, id];
+    // decision 16: a selected task's untinted copy takes the tint, the task kept; its tinted row, or a task not selected, toggles
+    const elsewhere = state.selection.includes(id) && !tintedKeys(keys, state.selection, state.chosen, active).has(key);
+    if (!elsewhere)
+      state.selection = state.selection.includes(id)
+        ? state.selection.filter((x) => x !== id)
+        : [...state.selection, id];
     state.chosen = new Map([...state.chosen, [id, key]]);
   } else if (mode === 'extend' && state.anchor) {
     const range = extendRange(keys, state.anchor, key);
@@ -93,6 +99,7 @@ export function reselect(state: AppState, keys: readonly string[], ids: readonly
   state.selection = [...ids];
   const key = active === null ? null : keyIn(state, keys, active); // a row's key (`id@group` in date groups), as `activeId` holds
   state.activeId = key;
+  state.chosen = key ? new Map([[taskOfKey(key), key]]) : new Map(); // [UI-54] chosen on no row but the cursor's
   if (key) state.anchor = key;
 }
 
@@ -224,7 +231,10 @@ export function createSelection(d: SelectionDeps) {
     if (next !== null) selectNow(next, extend ? 'extend' : 'replace');
   }
   /** [CMD-24] Every task the list shows. */
-  const selectAll = () => void (state.selection = [...new Set(navigable.value.map(taskOfKey))]);
+  const selectAll = () => {
+    state.selection = [...new Set(navigable.value.map(taskOfKey))];
+    state.chosen = new Map(); // [UI-54] chosen on no row: each task tinted at its first copy, or the cursor's
+  };
 
   const { startSelecting, stopSelecting } = selectionMode(d);
 
