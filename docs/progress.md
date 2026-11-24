@@ -16,10 +16,10 @@ _Last updated: 2026-11-23, the hundred-and-twentieth session._
 
 ## Next
 
-**Deployed:** TestFlight build 2156 at 92fbcbf (each queued request timed); web at b3316c2 (the owner deploys 92fbcbf); the Mac app at 1d9a87d; the relay on Evolu 8.27.2. Next numbers: D185, B-196, R-536, OQ-35, ADR 230.
+**Deployed:** TestFlight build 2163 at 01fa722 (every stage measured); web at b3316c2 (the owner deploys 01fa722); the Mac app at 1d9a87d; the relay on Evolu 8.27.2. Next numbers: D185, B-196, R-536, OQ-35, ADR 230.
 **Full runs:** 3762b2e's passed but for the Toast story's snapshot, re-recorded in 6d7fd70 (`npm run visual` passed); nothing due. Scoped review 3 (to ce0ea96): R-531 done; R-532–R-535 open, minor, one unit.
 1. **Background wakes (ADR 208):** no wake in a day on 2026-11-23; keep collecting, then sync at once on a wake or push wakes (ADR 213) before the launch. **Remind the owner: the site's sidebar docs before it goes live.**
-1x. **Slow unlocks** (ADR 224's amendment): build 2156 refuted the file: requests run in ms, but messages to Evolu's workers take 4–17 s (10 s page to coordinator, 7 s coordinator to database), the test worker's stay fast. Proposed, awaiting the owner: a build telling a worker's age from its route (a start-time test worker, two joined by a passed port), each request's receipt, the requests line beside Busy lines (B-195 too).
+1x. **Slow unlocks and B-195** (ADR 224's amendments): build 2156 put the time in delivering messages to Evolu's workers (not the file). Build 2163 measures every stage (each message's delivery, each thread's gaps, locks, test workers aged and paired), beside the trace and every job of 0.4 s or more; next, the owner's lines. Scoped review 4 due (13 product commits).
 1z. **ADR 225 built** (build 2102): the owner checks the next morning's summary on the iPhone and the Mac.
 1w. **ADR 226 in TestFlight build 2118** (User Timing on every job and step; the web view inspectable from Safari, iOS 16.4+; `setInspectable` is in the binary): the owner records Safari → Develop → the iPhone → Cinnabar → Timelines through a slow unlock. Off at the launch (decision 4).
 1v. **The website** (`~/experiments/cinnabar-website`): the owner's reviews of 2026-11-23 are in and pushed; every screenshot made by script (`demo-shots.mjs`, `account-shots.mjs`).
