@@ -126,7 +126,9 @@ export interface StorageAdapter {
 
 /**
  * State kept on this device only, never synced ([DATA-13]). What is stored is read only through core's readers
- * (`readLocal`, ADR 160), so `get` returns it unread.
+ * (`readLocal`, ADR 160), so `get` returns it unread. ADR 230: on Evolu, `get` answers from a copy in memory, so a read
+ * nothing prompted may see another window's write a moment late, until it is heard; a read a change prompts (`onChange`)
+ * sees it, and a read inside `oneAtATime` where the app may have several windows reads the database.
  */
 export interface LocalState {
   get: (key: string) => Promise<unknown>;

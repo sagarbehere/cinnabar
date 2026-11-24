@@ -7,6 +7,7 @@ type Rows = { id: string; value: string | null; isDeleted: number | null }[];
 function fakeEvolu(initial: Rows, o: { failFirstLoad?: boolean } = {}) {
   let rows = initial;
   let loads = 0;
+  let unsubscribed = 0;
   const subscribers = new Set<() => void>();
   return {
     evolu: {
@@ -17,7 +18,10 @@ function fakeEvolu(initial: Rows, o: { failFirstLoad?: boolean } = {}) {
       },
       subscribeQuery: () => (listener: () => void) => {
         subscribers.add(listener);
-        return () => void subscribers.delete(listener);
+        return () => {
+          if (!subscribers.delete(listener)) throw new Error('unsubscribed twice'); // as Evolu asserts
+          unsubscribed++;
+        };
       },
       getQueryRows: () => rows,
     } as never,
@@ -27,6 +31,7 @@ function fakeEvolu(initial: Rows, o: { failFirstLoad?: boolean } = {}) {
       subscribers.forEach((s) => s());
     },
     loads: () => loads,
+    unsubscribed: () => unsubscribed,
   };
 }
 
@@ -63,5 +68,23 @@ describe('[DATA-13] what the device keeps, held in memory (ADR 230)', () => {
     await expect(copy.get('a')).rejects.toThrow('refused');
     expect(await copy.get('a')).toBe('"dark"');
     expect(e.loads()).toBe(2);
+  });
+
+  it('[DATA-13] a load that fails and no read after it: stopping stops nothing twice', async () => {
+    const e = fakeEvolu([row('a', '"dark"')], { failFirstLoad: true });
+    const copy = keptCopy(e.evolu, QUERY);
+    await expect(copy.get('a')).rejects.toThrow('refused');
+    expect(() => copy.stop()).not.toThrow();
+    expect(e.unsubscribed()).toBe(1);
+  });
+
+  it('[DATA-13] Evolu answering the subscription before the load: the copy holds it, and the load’s answer tells no one', async () => {
+    const e = fakeEvolu([row('a', '"dark"')]);
+    const copy = keptCopy(e.evolu, QUERY);
+    let heard = 0;
+    copy.onChange(() => void heard++);
+    e.write([row('a', '"light"')]); // the subscription's answer, as the load is still on its way
+    expect(await copy.get('a')).toBe('"light"');
+    expect(heard).toBe(0);
   });
 });

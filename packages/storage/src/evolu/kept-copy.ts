@@ -40,6 +40,7 @@ export function keptCopy(
         (error: unknown) => {
           loading = null; // the next read loads again, as a read of the database would be tried again
           unsubscribe();
+          unsubscribe = () => {}; // Evolu's may be called once: `stop` then has nothing left to stop
           throw error;
         },
       );

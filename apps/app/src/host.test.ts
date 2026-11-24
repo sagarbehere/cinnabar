@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 const shell = vi.hoisted(() => ({ present: false, asked: [] as string[] }));
@@ -100,5 +101,14 @@ describe('keeping a native app’s storage (ADR 211 decision 2)', () => {
     );
     await new Promise((settled) => setTimeout(settled));
     expect([asked, logged]).toEqual([['persist', 'persist'], [['asking to keep the data', failure]]]);
+  });
+
+  it('[DATA-13] ADR 230: a native app has one window: each shell’s config opens one, so `oneWindow` holds', () => {
+    for (const file of ['tauri.conf.json', 'tauri.ios.conf.json', 'tauri.macos.conf.json']) {
+      const config = JSON.parse(readFileSync(new URL(`../src-tauri/${file}`, import.meta.url), 'utf8')) as {
+        app?: { windows?: unknown[] };
+      };
+      expect(config.app?.windows?.length ?? 1, file).toBeLessThanOrEqual(1);
+    }
   });
 });
