@@ -17,7 +17,7 @@ _Last updated: 2026-11-24, the hundred-and-twenty-first session._
 ## Next
 
 **Deployed:** TestFlight build 2171 at 91ddab1 (ADR 230; every stage measured); web at b3316c2 (the owner deploys 91ddab1); the Mac app at 1d9a87d; the relay on Evolu 8.27.2. Not in TestFlight yet: ADR 208 decision 15, ADR 228. Next numbers: D185, B-198, R-536, OQ-35, ADR 232.
-**Full runs:** 29c57d6's failed only on two snapshots it doesn't reach (B-197): settle B-197 first. Scoped review 4 due (perf:sweep passed on 2db9481); review 3's R-532–R-535 open, minor, one unit. **Remind the owner:** "Wake for network access" back on (set to Never for the Mac repro, 2026-11-24).
+**Full runs:** one due now. Scoped review 4 due (perf:sweep passed on 2db9481); review 3's R-532–R-535 open, minor, one unit. **Remind the owner:** "Wake for network access" back on (set to Never for the Mac repro, 2026-11-24).
 1. **Background wakes (ADR 208):** no wake in a day on 2026-11-23; keep collecting, then sync at once on a wake or push wakes (ADR 213) before the launch. **Remind the owner: the site's sidebar docs before it goes live.**
 1x. **Slow unlocks, B-195, B-196, first:** ADR 224's amendment (accepted): WebKit's worker run loop after a sleep with a timer pending (bug 301665), frames named; the trigger unknown (the Mac repro hit once in four sleeps). Next: decision 3, the test workers (SQLite over a file pool, the pool alone, SQLite in memory, a worker behind a port), with ADR 231 (accepted: the wake as `callAsyncJavaScript`, a processing task, the time iOS gives logged), then the rest of *Next* (scoped review 4, 3a); one TestFlight build only after all of it (the owner, 2026-11-24).
 1z. **ADR 225** (build 2102): the owner checks the morning summary on the iPhone and the Mac.
