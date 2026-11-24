@@ -117,8 +117,6 @@
     "apps/app/src/tauri-wakes.ts": 1,
     "apps/app/src/type-ahead.test.ts": 5,
     "apps/app/src/type-ahead.ts": 15,
-    "apps/app/src/view-style.test.ts": 1,
-    "apps/app/src/view-style.ts": 1,
     "apps/app/vite.config.ts": 1,
     "eslint.arch.config.js": 1,
     "eslint.config.js": 3,

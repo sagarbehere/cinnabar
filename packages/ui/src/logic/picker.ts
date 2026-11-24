@@ -1,6 +1,7 @@
 // What a picker lists (PickerDialog): one item shape for every list built in ui logic and the store (R-07).
 import type { BareCommandId, DatePick, GroupBy } from '@cinnabar/core';
 import type { PropId } from '@cinnabar/filter';
+import type { IconName } from './icons';
 import type { ThemePreference } from './theme';
 
 /**
@@ -22,6 +23,7 @@ export type PickValue =
   | { kind: 'theme'; theme: ThemePreference } // [CMD-49]
   | { kind: 'grouping'; group_by: GroupBy } // [UI-04] ADR 212's amendment, point 11: *Group this view by*
   | { kind: 'property'; id: PropId }
+  | { kind: 'icon'; icon: IconName } // [VIEW-01] ADR 228: a view's icon
   | { kind: 'repeat'; phrase: string } // [UI-102] a repeat phrase, read for each task when it is set ([CMD-58])
   | { kind: 'keep-repeat' } // [UI-102] the current repeat: closes the picker, writing nothing
   | { kind: 'custom-repeat'; phrase: string }; // [UI-102] *Custom…*: the builder, on what was typed
@@ -31,6 +33,8 @@ interface ItemLook {
   /** Right-aligned hint, e.g. a shortcut or a date. */
   hint?: string;
   group?: string;
+  /** [VIEW-01] ADR 228: an icon drawn before the label (a view's icon picker), at the size the sidebar draws a view's. */
+  icon?: IconName;
   /** [CMD-31] Shown only once something is typed that it matches (the palette's views and tasks). */
   searchOnly?: boolean;
 }

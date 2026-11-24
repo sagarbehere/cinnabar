@@ -189,7 +189,16 @@ export async function setViewPinned(tx: Tx, ctx: CoreContext, input: { id: strin
   await tx.update('view', input.id, { pinned: input.pinned ? 1 : 0 });
 }
 
-/** [VIEW-03] Restores a built-in view's filter, display settings and drop rules. */
+/**
+ * [VIEW-01] ADR 228: a view's icon, by its name, written alone (one scalar: the later write wins). The name isn't checked
+ * against the set the app draws: that is ui's, and a name it doesn't know is drawn as the filter icon and kept.
+ */
+export async function setViewIcon(tx: Tx, ctx: CoreContext, input: { id: string; icon: string }): Promise<void> {
+  await getView(ctx, input.id);
+  await tx.update('view', input.id, { icon: input.icon });
+}
+
+/** [VIEW-03] Restores a built-in view's filter, display settings and drop rules, and its icon ([VIEW-01], ADR 228 decision 4); not its name. */
 export async function resetView(tx: Tx, ctx: CoreContext, input: { id: string }): Promise<void> {
   const seed = builtinSeedOf(ctx, input.id);
   if (!seed) {
@@ -204,7 +213,7 @@ export async function resetView(tx: Tx, ctx: CoreContext, input: { id: string })
         : 'Only built-in views can be reset to their defaults.',
     );
   }
-  await tx.update('view', input.id, seedSettings(seed));
+  await tx.update('view', input.id, { ...seedSettings(seed), icon: seed.icon });
 }
 
 /**

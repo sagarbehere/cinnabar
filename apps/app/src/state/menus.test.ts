@@ -66,12 +66,13 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(faults).toEqual([]);
   });
 
-  it('[UI-57] a built-in view: Edit view…, Reset view to default, Move view up and down (up disabled for the first), Unpin from sidebar, then Delete view', async () => {
+  it('[UI-57] [VIEW-01] a built-in view: Edit view…, Change icon…, Reset view to default, Move view up and down (up disabled for the first), Unpin from sidebar, then Delete view', async () => {
     const { store } = await createTestStore();
     await store.run('view.jump.1');
     expect(store.testing.view.value?.name).toBe('Inbox');
     expect(shown(store.viewMenu.value)).toEqual([
       ['Edit view…', null, false],
+      ['Change icon…', null, false],
       ['Reset view to default', null, false],
       ['Move view up', null, false],
       ['Move view down', null, false],
@@ -91,6 +92,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(store.testing.view.value?.id).toBe(own!.id);
     expect(offered(store.viewMenu.value)).toEqual([
       ['Edit view…', false],
+      ['Change icon…', false],
       ['Move view to sidebar group…', false], // [UI-57] ADR 218: your view's
       ['Move view up', true], // the only one in Saved views
       ['Move view down', true],
@@ -193,6 +195,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(store.testing.view.value?.name).toBe('Inbox'); // not opened
     expect(shown(store.viewMenu.value).map(([label]) => label)).toEqual([
       'Edit view…',
+      'Change icon…',
       'Reset view to default',
       'Move view up',
       'Move view down',
@@ -245,7 +248,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(store.contextMenu.value.map((i) => i.label)).toContain('Move down among siblings');
   });
 
-  it('[UI-24] [CMD-15] [CMD-55] a view’s screen’s “⋯”: Edit view…, Group by…, Quick filter and Select ([UI-85]), Collapse all and Expand all, Undo and Redo while there is something to undo or redo, then the view’s other commands', async () => {
+  it('[UI-24] [CMD-15] [CMD-55] a view’s screen’s “⋯”: Edit view…, Group by…, Change icon…, Quick filter and Select ([UI-85]), Collapse all and Expand all, Undo and Redo while there is something to undo or redo, then the view’s other commands', async () => {
     const { store, ids } = await inboxWith(['Plan trip'], phone);
     await store.run('view.jump.1'); // Inbox, built in
     store.menuShown('list', true); // opened once: the one computed follows the history while it is open (`undo-history.ts`)
@@ -254,6 +257,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     const listItems = [
       ['Edit view…', false],
       ['Group by…', false],
+      ['Change icon…', false],
       ['Quick filter', false],
       ['Select', false],
       ['Collapse all', true],
@@ -275,6 +279,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(items().map(([label]) => label)).toEqual([
       'Edit view…',
       'Group by…',
+      'Change icon…',
       'Quick filter',
       'Select',
       'Collapse all',

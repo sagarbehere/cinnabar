@@ -1,5 +1,5 @@
 import { childTitles, propertyIdOf, readTask, writtenElsewhere } from '@cinnabar/core/testing';
-import type { PickerItem, PickValue } from '@cinnabar/ui/logic';
+import { VIEW_ICONS, type PickerItem, type PickValue } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import { isProxy } from 'vue';
 import { createTestStore, inboxWith, jumpCommand, jumpTo, type TestStore } from './testing';
@@ -366,6 +366,24 @@ describe('the pickers (ADR 112)', () => {
     await t.store.onPick(pickOf(props.items.find((i) => i.label === 'Priority'))!); // the ticked one: nothing changes, no step
     expect(t.store.state.picker).toBeNull();
     expect(t.store.state.toast?.message).toBe('New view'); // still the view's making: no regrouping step
+  });
+
+  it('[VIEW-01] ADR 228: Change icon… lists every icon a view may have, drawn beside its name, the view’s own ticked; a pick sets it; a name it doesn’t draw ticks none', async () => {
+    const t = await createTestStore();
+    await t.store.run('view.jump.2'); // Today, a star
+    await t.store.run('view.setIcon');
+    const props = t.store.pickerProps()!;
+    expect(props.title).toBe('Change icon');
+    expect(props.items.map((i) => ('icon' in i ? i.icon : null))).toEqual(VIEW_ICONS.map((i) => i.name));
+    expect(props.items.filter((i) => 'checked' in i && i.checked).map((i) => i.label)).toEqual(['Star']);
+    await t.store.onPick(pickOf(props.items.find((i) => i.label === 'Home'))!);
+    expect(t.store.state.picker).toBeNull();
+    await t.store.idle();
+    expect(t.store.state.views.find((v) => v.name === 'Today')?.icon).toBe('home');
+    expect(t.store.state.toast?.message).toBe('Changed the icon of “Today”');
+    await t.store.run('view.setIcon', { icon: 'a-newer-builds-icon' });
+    await t.store.run('view.setIcon');
+    expect(t.store.pickerProps()!.items.filter((i) => 'checked' in i && i.checked)).toEqual([]);
   });
 
   it('[PROP-06] a property’s values open while another device renames its key: the pick lands on that property (R-127, ADR 125 decision 5)', async () => {

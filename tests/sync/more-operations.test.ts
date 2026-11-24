@@ -32,6 +32,7 @@ import {
   resetView,
   restoreBuiltinViews,
   setViewGrouping,
+  setViewIcon,
   setViewPinned,
   updateView,
 } from '../../packages/core/src/operations/views';
@@ -229,6 +230,23 @@ describe('views and groups', () => {
       await runOp(phone, updateView, { id, view: asChanged({ name: 'Phone calls' }) });
     });
     expect(await same((t) => getView(t.ctx, id))).toMatchObject({ name: 'Phone calls', pinned: false });
+  });
+
+  it('[SYNC-06] [VIEW-01] ADR 228: a view’s icon changed while the other device renames it keeps both; two icons meet as one of them', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    const id = await runOp(mac, createView, { name: 'Calls', filter: { all: [] }, pinned: true });
+    await sync.settled();
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => setViewIcon(tx, mac.ctx, { id, icon: 'phone' }));
+      await runOp(phone, updateView, { id, view: asChanged({ name: 'Phone calls' }) });
+    });
+    expect(await same((t) => getView(t.ctx, id))).toMatchObject({ name: 'Phone calls', icon: 'phone' });
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => setViewIcon(tx, mac.ctx, { id, icon: 'home' }));
+      await inTx(phone.ctx, (tx) => setViewIcon(tx, phone.ctx, { id, icon: 'briefcase' }));
+    });
+    expect(['home', 'briefcase']).toContain((await same((t) => getView(t.ctx, id))).icon);
   });
 
   it('[SYNC-06] [VIEW-18] ADR 212’s amendment, point 11: a view regrouped from its pill while the other device renames it keeps both; two regroupings meet as one of them whole, never a mix', async () => {

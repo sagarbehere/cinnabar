@@ -124,6 +124,8 @@ export interface CommandArgs {
   'view.reset': undefined;
   /** [UI-04] ADR 212's amendment, point 11: none opens *Group this view by*; a grouping sets the open view's at once. */
   'view.groupBy': { group_by: GroupBy } | undefined;
+  /** [VIEW-01] ADR 228: the icon's name, from the picker the command opens without one. */
+  'view.setIcon': { icon: string } | undefined;
   'view.restoreBuiltins': undefined;
   'view.unpin': undefined;
   'view.pin': undefined;

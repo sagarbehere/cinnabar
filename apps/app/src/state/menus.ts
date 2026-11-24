@@ -168,7 +168,7 @@ function groupMenus(d: MenuDeps, menuItem: ItemOf) {
 function viewMenus(d: MenuDeps, menuItem: ItemOf) {
   const groups = groupMenus(d, menuItem);
   /**
-   * [UI-57] A view's commands among `ids` after Edit view…, in the menus' order: Reset, then `moves` (the sidebar's: ADR 218
+   * [UI-57] A view's commands among `ids` after Edit view… and Change icon…, in the menus' order: Reset, then `moves` (the sidebar's: ADR 218
    * decision 6, never the "⋯"), Unpin, then Delete after a separator. The sidebar's menu and a view's screen's "⋯" (D79).
    */
   function viewChanges(ids: readonly CommandId[], moves: readonly MenuItem[] = []): MenuItem[] {
@@ -200,11 +200,11 @@ function viewMenus(d: MenuDeps, menuItem: ItemOf) {
       ...offeredOf(ids, ['view.moveToGroup']).map((id) => menuItem(id)), // [UI-57] ADR 218 decision 6: your view's
       ...shownOrDisabled(menuItem, shownOf(ids, ['view.moveUp', 'view.moveDown'])), // at the ends of its group: disabled
     ];
-    return [...offeredOf(ids, ['view.edit']).map((id) => menuItem(id)), ...viewChanges(ids, moves)];
+    return [...offeredOf(ids, ['view.edit', 'view.setIcon']).map((id) => menuItem(id)), ...viewChanges(ids, moves)]; // [VIEW-01] ADR 228
   });
 
   /**
-   * [UI-24] D79, [UI-04] ADR 188: a view's "⋯", the same on every device: Edit view…, Group by… (ADR 212's amendment, point 11), Quick filter, Select; Collapse all and
+   * [UI-24] D79, [UI-04] ADR 188: a view's "⋯", the same on every device: Edit view…, Group by… (ADR 212's amendment, point 11), Change icon… (ADR 228), Quick filter, Select; Collapse all and
    * Expand all; Undo and Redo; then the view's other commands as the sidebar's menu has them, each where the registry offers
    * it for the open view (Undo and Redo follow the history: `undo-history.ts`).
    */
@@ -212,7 +212,7 @@ function viewMenus(d: MenuDeps, menuItem: ItemOf) {
     const ids = d.viewCommands();
     const items = (shown: readonly BareCommandId[]) => shown.map((id) => menuItem(id));
     const first = after(
-      items(offeredOf(ids, ['view.edit', 'view.groupBy', 'view.quickFilter', 'selection.start'])),
+      items(offeredOf(ids, ['view.edit', 'view.groupBy', 'view.setIcon', 'view.quickFilter', 'selection.start'])),
       items(offeredOf(ids, ['view.collapseAll', 'view.expandAll'])),
     );
     return after(after(first, items(offeredOf(ids, ['edit.undo', 'edit.redo']))), viewChanges(ids));

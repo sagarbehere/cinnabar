@@ -11,7 +11,7 @@ import {
   type Schema,
   type View,
 } from '@cinnabar/core';
-import { viewSummary, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
+import { viewIcon, viewSummary, type SettingsView, type SettingsViewGroup } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { onGroup, viewTarget, type Target } from '../target';
 import { shownItemGone } from './settings-panel';
@@ -58,6 +58,7 @@ export function settingsViewsOf(
       name: v.name,
       summary: viewSummary(viewProblems(s, v)[0], v.filter, s.filter, groupingOf(v, s.filter)),
       builtin: v.is_builtin,
+      icon: viewIcon(v.icon),
       known: builtinSeedOf(d.core, v.id) !== undefined,
       pinned: v.pinned,
       key: d.jumpKey(v.id),

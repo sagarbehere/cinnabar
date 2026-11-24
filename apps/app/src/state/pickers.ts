@@ -122,6 +122,7 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
     'show-tag': (p, pick) => closing(() => d.run('tag.show', { tag: pick.tag }, p.target)), // [CMD-35]
     theme: (p, pick) => closing(() => d.run('settings.setTheme', { theme: pick.theme }, p.target)), // [CMD-49]
     'group-by': (p, pick) => closing(() => d.run('view.groupBy', { group_by: pick.group_by }, p.target)), // [UI-04] point 11
+    'view-icon': (p, pick) => closing(() => d.run('view.setIcon', { icon: pick.icon }, p.target)), // [VIEW-01] ADR 228
     repeat: (p, pick) => pickRepeat(d, p.target, pick, custom), // [CMD-58]
   };
   /** [UI-47] A date picked or cleared, on the field the picker sets. */

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { needsRepairText } from '@cinnabar/core';
 import { computed } from 'vue';
-import type { IconName, ViewTone } from '../logic/icons';
+import { VIEW_ICON_SIZE, type IconName, type ViewTone } from '../logic/icons';
 import { withKey } from '../logic/key-hints';
 import Icon from './Icon.vue';
 
@@ -41,7 +41,9 @@ const tooltip = computed(
     :title="tooltip"
     @click="$emit('select')"
   >
-    <span class="glyph" :class="`tone-${tone ?? 'mute'}`"><Icon :name="icon" :size="17" :filled="filled" /></span>
+    <span class="glyph" :class="`tone-${tone ?? 'mute'}`"
+      ><Icon :name="icon" :size="VIEW_ICON_SIZE" :filled="filled"
+    /></span>
     <span class="name">{{ name }}</span>
     <Icon
       v-if="finished"

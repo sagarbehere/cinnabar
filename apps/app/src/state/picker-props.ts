@@ -31,6 +31,7 @@ import {
   tagPickerItems,
   THEME_CHOICES,
   typedValueItems,
+  VIEW_ICONS,
   type PickerItem,
   type PickValue,
   type ThemePreference,
@@ -59,6 +60,7 @@ export interface PickOf {
   'show-tag': Kinds<'tag'>;
   theme: Kinds<'theme'>;
   'group-by': Kinds<'grouping'>;
+  'view-icon': Kinds<'icon'>;
   property: Kinds<'property'>;
   'property-value': Kinds<'option' | 'set' | 'clear' | 'date' | 'time'>;
   repeat: RepeatPick;
@@ -335,7 +337,7 @@ export function pickerProps(d: PickerDeps) {
   }
 }
 
-const LIST_PICKERS = ['show-tag', 'theme', 'property', 'group-by'] as const;
+const LIST_PICKERS = ['show-tag', 'theme', 'property', 'group-by', 'view-icon'] as const;
 const isListPicker = (kind: PickerKind): kind is (typeof LIST_PICKERS)[number] =>
   (LIST_PICKERS as readonly PickerKind[]).includes(kind);
 
@@ -373,6 +375,8 @@ function listPicker(d: PickerDeps, kind: (typeof LIST_PICKERS)[number], p: OpenP
       };
     case 'group-by':
       return groupByPicker(p, s);
+    case 'view-icon':
+      return viewIconPicker(p);
   }
 }
 
@@ -391,6 +395,21 @@ function groupByPicker(p: OpenPicker, s: Schema) {
     };
   });
   return { title: 'Group this view by', placeholder: 'Group by', items };
+}
+
+/**
+ * [VIEW-01] ADR 228: *Change icon…*: every icon a view may have, each drawn beside its name, the view's own ticked (none for
+ * a name this build doesn't draw), so Enter keeps it ([CMD-13]).
+ */
+function viewIconPicker(p: OpenPicker) {
+  const stored = p.target.view?.icon ?? null;
+  const items = VIEW_ICONS.map((i): PickerItem<PickOf['view-icon']> => ({
+    pick: { kind: 'icon', icon: i.name },
+    label: i.label,
+    icon: i.name,
+    checked: i.name === stored,
+  }));
+  return { title: 'Change icon', placeholder: 'Icon', items };
 }
 
 /** [CMD-57] [PROP-27] A property's value picker, opened: a date property's with its time box, read now (R-387). */

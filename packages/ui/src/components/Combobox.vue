@@ -13,6 +13,7 @@ import {
 } from 'reka-ui';
 import { PICKER_KEYS } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
+import { VIEW_ICON_SIZE } from '../logic/icons';
 import { itemKey, openingItem, pickerGroups, pickerList, type PickerItem } from '../logic/picker';
 import { computed, nextTick, ref, watch } from 'vue';
 import Icon from './Icon.vue';
@@ -172,6 +173,7 @@ defineExpose({ pick: choose });
             <span class="pk-check" :class="{ on: 'pick' in item && item.checked }"
               ><Icon v-if="'pick' in item && item.checked" name="tick" :size="12" :stroke="3"
             /></span>
+            <Icon v-if="item.icon" :name="item.icon" :size="VIEW_ICON_SIZE" class="pk-icon tone-mute" />
             <span class="pk-label">{{ item.label }}</span>
             <span v-if="item.hint" class="list-hint">{{ item.hint }}</span>
           </ComboboxItem>
@@ -261,6 +263,11 @@ defineExpose({ pick: choose });
   width: var(--combobox-check);
   display: flex;
   color: var(--acc);
+}
+
+/* [VIEW-01] a view's icon before its name, drawn as the sidebar draws it */
+.pk-icon {
+  flex: none;
 }
 
 .pk-label {

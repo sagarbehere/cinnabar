@@ -1,5 +1,6 @@
 // The shapes the Settings and Help screens are drawn from: the app builds them, the components bind them.
 import type { PropertyType, PropId, PropKey } from '@cinnabar/filter';
+import type { IconName } from './icons';
 
 /** [UI-64] Settings' sections, in their tabs' order. */
 export type SettingsSection = 'general' | 'notifications' | 'views' | 'properties' | 'tags' | 'data' | 'sync';
@@ -31,6 +32,8 @@ export interface SettingsView {
   /** The filter as the header's pill shows it. */
   summary: string;
   builtin: boolean;
+  /** [VIEW-01] ADR 228: its icon, as the sidebar draws it. */
+  icon: IconName;
   /** [VIEW-02] A built-in this version knows: it can be reset, and Restore brings it back (`builtinSeedOf`, R-176). */
   known: boolean;
   pinned: boolean;

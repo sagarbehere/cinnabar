@@ -73,6 +73,7 @@ const DECIDES_NOTHING: Readonly<Record<string, string>> = {
   deleteView: 'a view',
   setViewGrouping: 'a view',
   setViewPinned: 'a view',
+  setViewIcon: 'a view',
   resetView: 'a view',
   restoreBuiltinViews: 'views',
   createSidebarGroup: 'the sidebar',

@@ -24,10 +24,10 @@ import {
   type View,
   type ViewLayout,
 } from '@cinnabar/core';
-import { filterText, formatHeaderDate, type IconName } from '@cinnabar/ui/logic';
+import { filterText, formatHeaderDate, viewIcon, type IconName } from '@cinnabar/ui/logic';
 import type { SchemaContext } from '@cinnabar/filter';
 import { computed, type ComputedRef, type ShallowRef } from 'vue';
-import { BUILTIN_STYLE, viewIcon } from '../view-style';
+import { BUILTIN_STYLE } from '../view-style';
 import type { AppState } from './app-state';
 
 export interface ChromeDeps {

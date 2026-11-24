@@ -6,6 +6,7 @@ import {
   resetView,
   restoreBuiltinViews,
   setViewGrouping,
+  setViewIcon,
   setViewPinned,
   updateView,
 } from '../operations/views';
@@ -18,6 +19,7 @@ import { savedQuickView } from '../quick-filter';
 export function addViewCommands(add: Add): void {
   addViewEditCommands(add);
   addGroupByCommand(add);
+  addIconCommand(add);
   addViewResetCommands(add);
   addViewPinCommands(add);
 }
@@ -61,6 +63,26 @@ function addViewEditCommands(add: Add): void {
       if (created) ctx.notify({ type: 'created', kind: 'view', id: created });
     },
   });
+}
+
+/**
+ * [VIEW-01] ADR 228: *Change icon…*: without an icon, the picker of the icons (ui's set, which draws them); with one, it is
+ * set at once, one step named with the view; the view's own icon writes nothing.
+ */
+function addIconCommand(add: Add): void {
+  add(
+    viewCommand({
+      id: 'view.setIcon',
+      title: 'Change icon…',
+      run: async (ctx, args) => {
+        if (args === undefined) return ui(ctx).openPicker('view-icon');
+        if (ctx.view.icon === args.icon) return;
+        await undoable(ctx, `Changed the icon of “${ctx.view.name}”`, (tx) =>
+          setViewIcon(tx, ctx.core, { id: ctx.view.id, icon: args.icon }),
+        );
+      },
+    }),
+  );
 }
 
 /** [VIEW-02] Deleting a view, resetting a built-in one, and bringing back the built-in views. */

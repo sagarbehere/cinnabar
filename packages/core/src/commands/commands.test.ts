@@ -1070,6 +1070,24 @@ describe('view commands', () => {
     ).rejects.toThrow('Views can be grouped by top-level task, do date, due date, deadline or a choice property.');
   });
 
+  it('[VIEW-01] ADR 228: Change icon… opens its picker; a choice sets the icon at once, a step named with the view; the one it has writes nothing; Undo; Reset puts back a built-in view’s own', async () => {
+    const id = await runOp(t, createView, { name: 'Work', filter: { all: [] }, pinned: true });
+    const on = async () => ({ view: await getView(t.ctx, id) });
+    await run('view.setIcon', undefined, await on());
+    expect(uiCalls).toEqual(['picker view-icon']);
+    await run('view.setIcon', { icon: 'briefcase' }, await on());
+    expect((await getView(t.ctx, id)).icon).toBe('briefcase');
+    expect(ctx.undo.nextUndo).toBe('Changed the icon of “Work”');
+    await run('view.setIcon', { icon: 'briefcase' }, await on()); // the one ticked: no step
+    await run('edit.undo');
+    expect((await getView(t.ctx, id)).icon).toBeNull(); // so Undo undid the one change
+    const today = await view('today');
+    await run('view.setIcon', { icon: 'home' }, { view: today });
+    expect((await view('today')).icon).toBe('home'); // a built-in view's too
+    await run('view.reset', undefined, { view: await view('today') });
+    expect((await view('today')).icon).toBe('star');
+  });
+
   it('[VIEW-16] Unpin from sidebar and Pin to sidebar toggle a view, undoably', async () => {
     const task = await t.task({ title: 'Garden' });
     const id = await runOp(t, pinTaskAsView, { taskId: task, groupId: null });

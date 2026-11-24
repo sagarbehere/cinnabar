@@ -3,6 +3,7 @@
 // Settings → Properties ([PROP-19]).
 import { computed, nextTick, ref, watch } from 'vue';
 import { VIEW_SETTINGS_KEYS } from '@cinnabar/core';
+import { VIEW_ICON_SIZE } from '../logic/icons';
 import { useCommand } from '../logic/key-hints';
 import { bindKeys, isTextField, useKeymap } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
@@ -167,6 +168,17 @@ watch(
         <span>In sidebar</span>
         <span v-if="selected.pinned && selected.key" class="where">{{ selected.key }}</span>
       </label>
+      <div class="place">
+        <div class="field-label">Icon</div>
+        <CommandButton
+          command="view.setIcon"
+          class="button icon-button"
+          :view="selected.id"
+          icon
+          :label="`${titleOf('view.setIcon')}: ${selected.name}`"
+          ><Icon :name="selected.icon" :size="VIEW_ICON_SIZE" class="tone-mute"
+        /></CommandButton>
+      </div>
       <div v-if="selected.group !== undefined" class="place">
         <div class="field-label">Sidebar group</div>
         <CommandButton

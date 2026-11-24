@@ -59,7 +59,7 @@ export interface UiActions {
   toGroup: (direction: 1 | -1) => void | Promise<void>;
   startRename: () => void | Promise<void>;
   openPicker: (
-    kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme' | 'repeat' | 'group-by',
+    kind: DateField | 'tags' | 'property' | 'move' | 'show-tag' | 'theme' | 'repeat' | 'group-by' | 'view-icon',
     propertyId?: PropId,
   ) => void | Promise<void>;
   /** [CMD-31] [UI-103] Select a task alone and open its details, as the palette's pick does, also when the open view doesn't show it ([UI-48]). */

@@ -110,7 +110,8 @@ export type PickerKind =
   | 'show-tag'
   | 'theme'
   | 'repeat'
-  | 'group-by';
+  | 'group-by'
+  | 'view-icon';
 
 /**
  * [UI-17] A task that stopped matching the view, kept in place until its countdown ends: `countdown`, created or edited
