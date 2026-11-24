@@ -10,7 +10,7 @@ import {
   syncAtBudget,
   TRACE_JOB_MS,
   syncStepDetail,
-  WAKE_MAX_MS,
+  WAKE_END_MS,
   WAKE_SYNC_BUDGET_MS,
   WAKE_WORDS,
   syncSeconds,
@@ -46,21 +46,23 @@ export interface WakesDeps {
   timeOf: (at: number) => string;
 }
 
-/** One wake as the page runs it: whether iOS has ended it, and how to end its wait then (review F3 of 1ede575: per wake). */
+/** One wake as the page runs it: whether it has been ended (by iOS, or by the shell at 27 s), and how to end its wait then, per wake. */
 interface Wake {
   /** The shell's id for it (`take_wake`). */
   id: number;
+  /** When iOS woke the app for it, by the page's clock (`take_wake`'s age): its end, `WAKE_END_MS`, counts from here. */
+  woken: number;
   over: boolean;
   end: (() => void) | null;
 }
 
-/** `over`: iOS ended the wake, or the wait resumed after it must have (ADR 208's second amendment): nothing more is written. */
+/** `over`: the wake was ended (by iOS, or by the shell at 27 s), or the wait resumed after it must have been: nothing more is written. */
 type SyncWait =
   { step: 'synced'; ms: number } | { step: 'unsynced'; doing: string } | { step: 'local' } | { step: 'over' };
 
 /**
  * Resolves once sync is up to date after `since` (a round completed since the wake began), or the budget ran out, or
- * the wake is over (`over`: iOS's expiry, or the clock past `WAKE_MAX_MS` when a frozen wait runs on); at once when this
+ * the wake is over (`over`: ended by iOS or the shell, or the clock `WAKE_END_MS` past iOS's waking when a frozen wait runs on); at once when this
  * device doesn't sync or is paused. [UI-113] Each change of sync's words meanwhile is logged with its time (`progress`).
  */
 function waitForSync(
@@ -79,7 +81,8 @@ function waitForSync(
       ended = true;
       d.timers.clear(timer);
       stop?.();
-      resolve(d.now() - since > WAKE_MAX_MS ? { step: 'over' } : wait); // by the clock: a timer frozen with the app proves nothing
+      // by the clock, from iOS's waking: a timer frozen with the app proves nothing, and the shell ends the wake then
+      resolve(d.now() - o.wake.woken >= WAKE_END_MS ? { step: 'over' } : wait);
     };
     const timer = d.timers.set(() => end({ step: 'unsynced', doing: syncAtBudget(last) }), WAKE_SYNC_BUDGET_MS);
     o.wake.end = () => end({ step: 'over' });
@@ -102,7 +105,7 @@ function logWait(shell: WakeShell, wait: Exclude<SyncWait, { step: 'over' }>): P
   return wait.step === 'unsynced' ? shell.log('unsynced', wait.doing) : shell.log('local');
 }
 
-/** The wake the page runs now, which iOS's expiry ends (the shell's `background-wake-ended`); null between wakes. */
+/** The wake the page runs now, which iOS's expiry or the shell's end at 27 s ends (`background-wake-ended`); null between wakes. */
 type Running = { current: Wake | null };
 
 /**
@@ -110,9 +113,10 @@ type Running = { current: Wake | null };
  * see it). `done` names this wake, so it never ends a later one's task (review F1 of eea2497); nothing when iOS ended it.
  */
 async function handleWake(d: WakesDeps, shell: WakeShell, running: Running): Promise<void> {
-  const id = await shell.take();
-  if (id === null) return;
-  const wake: Wake = { id, over: false, end: null };
+  const taken = await shell.take();
+  if (taken === null) return;
+  const { id } = taken;
+  const wake: Wake = { id, woken: d.now() - taken.ageMs, over: false, end: null };
   wakeEnded(running, running.current?.id); // the shell ended the older wake's task: it writes nothing more (review N2 of 4655e59)
   running.current = wake;
   const since = d.now();
@@ -126,13 +130,13 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running): Pro
         void shell.log('sync', syncStepDetail(words, ms)).catch((e: unknown) => logRaw('the wake log', e)),
       wake,
     });
-    // iOS ended it (its line is the shell's): nothing in its name now, the next start plans; `done` ends a task still kept
-    // when only the clock said so (review F4 of 1ede575)
+    // iOS or the shell ended it (the line is the shell's): nothing in its name now, the next start plans; `done` ends a task
+    // still kept when only the clock said so
     if (wait.step === 'over') return await done(false);
     await logWait(shell, wait);
-    if (wake.over) return; // iOS ended it as the line was written: no plan in its name
+    if (wake.over) return; // ended as the line was written: no plan in its name
     await d.enqueueOrThrow(d.plan, 'Plan reminders as iOS woke the app');
-    if (wake.over) return; // review F2 of eea2497: iOS ended it during the plan: no line after the shell's
+    if (wake.over) return; // ended during the plan: no line after the shell's
     await shell.log('planned');
     await done(true);
   } catch (error) {
@@ -144,7 +148,7 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running): Pro
   }
 }
 
-/** iOS has ended wake `id` (or the shell replaced it): if it is the one running, its wait ends and nothing more is written in its name. */
+/** iOS or the shell has ended wake `id` (or the shell replaced it): if it is the one running, its wait ends and nothing more is written in its name. */
 function wakeEnded(running: Running, id: number | undefined): void {
   if (!running.current || running.current.id !== id) return;
   running.current.over = true;

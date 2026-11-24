@@ -56,15 +56,11 @@ export const WAKE_LOG_LIMIT = 200; // ADR 223: room for the busy lines beside a 
 export const WAKE_SYNC_BUDGET_MS = 20_000;
 
 /**
- * [UI-113] ADR 208's second amendment: iOS gives a wake at most about this long. A wait that finds more time gone by the
- * clock was frozen with the app after iOS ended the wake: it writes nothing in the wake's name.
- */
-export const WAKE_MAX_MS = 30_000;
-
-/**
  * [UI-108] ADR 208 decision 15: a wake the page hasn't finished this long after iOS woke the app is ended by the shell, which
- * runs for the whole wake while iOS may freeze the page within about a second; short of `WAKE_MAX_MS`, so the app ends it
- * before iOS has to. The shell's `END_SECONDS` is held to it by `tests/integration/wake-log-shell.test.ts`.
+ * runs for the whole wake while iOS may freeze the page within about a second; short of iOS's 30 s or so, so the app ends
+ * it before iOS has to. The shell's `END_SECONDS` is held to it by `tests/integration/wake-log-shell.test.ts`. [UI-113] A
+ * wait that finds this much time gone since iOS woke the app, by the clock, was frozen past the wake's end: it writes
+ * nothing in the wake's name.
  */
 export const WAKE_END_MS = 27_000;
 

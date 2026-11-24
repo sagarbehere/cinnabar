@@ -9,8 +9,8 @@ import type { Host } from './host';
 export interface WakeShell {
   /** Asks iOS for a wake, 15 minutes ahead at the earliest, unless one is pending; the shell logs iOS's answer. */
   ask: () => Promise<void>;
-  /** The wake waiting for the page, which takes it now (once per wake), by its id; null: none waits. */
-  take: () => Promise<number | null>;
+  /** The wake waiting for the page, which takes it now (once per wake): its id, and how long ago iOS woke the app for it; null: none waits. */
+  take: () => Promise<{ id: number; ageMs: number } | null>;
   /** Tells iOS the wake `id` is over (the next was asked for as it began); nothing when it is no longer the one kept. */
   done: (id: number, success: boolean) => Promise<void>;
   log: (step: WakeStep, detail?: string) => Promise<void>;
@@ -48,7 +48,7 @@ function inOrder(lines: readonly { step: WakeStep; detail?: string | undefined }
 
 const tauriWakes = (): WakeShell => ({
   ask: () => invoke<void>('ask_wake'),
-  take: () => invoke<number | null>('take_wake'),
+  take: () => invoke<{ id: number; ageMs: number } | null>('take_wake'),
   done: (id, success) => invoke<void>('wake_done', { id, success }),
   log: (step, detail) => inOrder([{ step, detail }]),
   logTogether: inOrder,

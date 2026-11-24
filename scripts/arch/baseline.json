@@ -100,7 +100,7 @@
     "apps/app/src/state/updates.ts": 1,
     "apps/app/src/state/view-settings.ts": 3,
     "apps/app/src/state/wakes.test.ts": 14,
-    "apps/app/src/state/wakes.ts": 11,
+    "apps/app/src/state/wakes.ts": 5,
     "apps/app/src/storage.test.ts": 3,
     "apps/app/src/storage.ts": 8,
     "apps/app/src/store-connect.ts": 2,

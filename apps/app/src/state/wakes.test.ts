@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WAKE_WORDS, type WakeStep } from '@cinnabar/core';
+import { WAKE_SYNC_BUDGET_MS, WAKE_WORDS, type WakeStep } from '@cinnabar/core';
 import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import type { WakeShell } from '../tauri-wakes';
@@ -19,6 +19,8 @@ function setUp(
     paused?: boolean;
     plan?: () => Promise<void>;
     endsAtHeard?: boolean;
+    /** How long before the page took the wake iOS woke the app (`take_wake`'s age). */
+    ageMs?: number;
   } = {},
 ) {
   let clock = 1000;
@@ -38,7 +40,7 @@ function setUp(
       if (!pending) return null;
       pending = false;
       task = ++lastId;
-      return task;
+      return { id: task, ageMs: o.ageMs ?? 100 };
     },
     // the shell ends only the task it keeps, and only for its own wake (review F1 of eea2497)
     done: async (id, success) => {
@@ -192,6 +194,24 @@ describe('a background wake (ADR 208)', () => {
     t.expireBudget();
     await t.settle();
     expect([t.logged, t.plans, t.done]).toEqual([['heard 4.2', 'sync 0.0\tstill syncing'], [], [false]]); // review F4 of 1ede575: a task still kept is ended
+  });
+
+  it('[UI-108] [UI-113] ADR 208 decision 15: a wait run on 27 s after iOS woke the app is over, counted from the waking, not from when the page took it', async () => {
+    const late = setUp({ ageMs: 3000 }); // the page had to load first: it took the wake 3 s after iOS woke the app
+    late.wakes.start();
+    await late.settle();
+    late.advance(WAKE_SYNC_BUDGET_MS + 4500); // frozen; it runs on 24.5 s after it took the wake, 27.5 s after the waking
+    late.expireBudget();
+    await late.settle();
+    expect([late.logged, late.plans, late.done]).toEqual([['heard 4.2', 'sync 0.0\tstill syncing'], [], [false]]);
+
+    const inTime = setUp({ ageMs: 3000 }); // the budget's 20 s end, 23 s after the waking: the wake goes on
+    inTime.wakes.start();
+    await inTime.settle();
+    inTime.advance(WAKE_SYNC_BUDGET_MS);
+    inTime.expireBudget();
+    await inTime.settle();
+    expect([inTime.plans, inTime.done]).toEqual([['planned'], [true]]);
   });
 
   it('[UI-113] review F3 of 1ede575: iOS ending the wake before the wait began (as the page wrote its first line) still ends it', async () => {

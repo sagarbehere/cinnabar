@@ -283,7 +283,7 @@ export {
   syncAtBudget,
   syncSeconds,
   WAKE_SYNC_BUDGET_MS,
-  WAKE_MAX_MS,
+  WAKE_END_MS,
   syncStepDetail,
   WAKE_WORDS,
   wakeLines,

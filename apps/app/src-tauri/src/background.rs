@@ -257,15 +257,27 @@ pub fn ask_wake(app: tauri::AppHandle) {
     ask_if_none(&app);
 }
 
-/// The wake waiting for the page, which takes it now (once), by its id; none: no wake waits. The event's listener, or a page
+/// A wake the page takes: its id, and how long ago iOS woke the app for it, so the page counts the wake's end
+/// (`END_SECONDS`) from there, as the shell does, whenever it took it.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Taken {
+    id: u64,
+    age_ms: u64,
+}
+
+/// The wake waiting for the page, which takes it now (once); none: no wake waits. The event's listener, or a page
 /// started by the wake.
 #[tauri::command]
-pub fn take_wake() -> Option<u64> {
+pub fn take_wake() -> Option<Taken> {
     let mut pending = lock(&PENDING);
     match pending.as_mut() {
         Some(p) if !p.taken => {
             p.taken = true;
-            Some(p.id)
+            Some(Taken {
+                id: p.id,
+                age_ms: u64::try_from(p.woken.elapsed().as_millis()).unwrap_or(u64::MAX),
+            })
         }
         _ => None,
     }
