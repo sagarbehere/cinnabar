@@ -231,6 +231,7 @@
 | [227](227-one-case-rule-in-filters.md) | One case rule in filters | accepted (not built) |
 | [228](228-a-view-s-icon-chosen-by-the-person.md) | A view's icon, chosen by the person | accepted (not built) |
 | [229](229-a-change-reads-the-same-before-after-and-whichever-way.md) | A change reads the same before, after, and whichever way it was made | accepted (the principle by owner; details D183) |
+| [230](230-fewer-round-trips-to-the-database-after-an-unlock.md) | Fewer round trips to the database after an unlock | accepted (not built) |
 
 ## Rules
 
