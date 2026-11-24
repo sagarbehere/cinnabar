@@ -55,10 +55,10 @@ export function watchRows(
       void load().catch(() => listener());
       return () => void listeners.delete(listener);
     },
-    /** Stops the subscription (Evolu's may be stopped only once). */
+    /** Stops the subscription for good, as the database is closing: a load after it subscribes no more (Evolu's may be stopped only once). */
     stop: () => {
       unsubscribe?.();
-      unsubscribe = null;
+      unsubscribe = () => {};
     },
   };
 }

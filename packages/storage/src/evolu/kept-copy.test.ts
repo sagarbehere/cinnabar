@@ -31,6 +31,7 @@ function fakeEvolu(initial: Rows, o: { failFirstLoad?: boolean } = {}) {
       subscribers.forEach((s) => s());
     },
     loads: () => loads,
+    subscribers: () => subscribers.size,
     unsubscribed: () => unsubscribed,
   };
 }
@@ -88,6 +89,17 @@ describe('[DATA-13] what the device keeps, held in memory (ADR 230)', () => {
     e.write([row('a', '"dusk"')]);
     expect(heard).toBe(2);
     expect(await copy.get('a')).toBe('"dusk"');
+  });
+
+  it('[DATA-13] stopped, as the database closes: a read after it subscribes no more', async () => {
+    const e = fakeEvolu([row('a', '"dark"')]);
+    const copy = keptCopy(e.evolu, QUERY);
+    await copy.get('a');
+    copy.stop();
+    expect(await copy.get('a')).toBe('"dark"'); // from memory
+    copy.onChange(() => {});
+    expect(() => copy.stop()).not.toThrow();
+    expect([e.loads(), e.unsubscribed(), e.subscribers()]).toEqual([1, 1, 0]);
   });
 
   it('[DATA-13] Evolu answering the subscription before the load: the copy holds it, and the load’s answer tells no one', async () => {
