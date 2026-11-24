@@ -8,10 +8,11 @@ import { VIEW_ICONS, viewIcon } from './icons';
 const ICON_VUE = readFileSync(new URL('../components/Icon.vue', import.meta.url), 'utf8');
 /** `Icon.vue`'s map, name → component, as written (`name: Component,` or `'a-name': Component,`). */
 const drawings = new Map(
-  [...ICON_VUE.slice(ICON_VUE.indexOf('const ICONS = {')).matchAll(/^\s+'?([\w-]+)'?: (\w+),/gm)].map((m) => [
-    m[1],
-    m[2],
-  ]),
+  [
+    ...ICON_VUE.slice(ICON_VUE.indexOf('const ICONS = {'), ICON_VUE.indexOf('} as const')).matchAll(
+      /^\s+'?([\w-]+)'?: (\w+),/gm,
+    ),
+  ].map((m) => [m[1] ?? '', m[2] ?? '']),
 );
 /** The components `Icon.vue` imports from Lucide. */
 const lucide = new Set(
@@ -23,8 +24,14 @@ const lucide = new Set(
 describe('a view’s icon (ADR 228)', () => {
   it('[VIEW-01] decision 7: every icon offered is drawn by a Lucide outline component in Icon.vue’s map, one style with the rest', () => {
     expect(drawings.size).toBeGreaterThan(30); // the map was read
-    for (const { name } of VIEW_ICONS) expect(lucide.has(drawings.get(name) ?? '')).toBe(true);
-    expect(ICON_VUE).not.toMatch(/@lucide\/vue\/.*filled|emoji/i);
+    for (const { name } of VIEW_ICONS) expect(drawings.get(name)).toBeDefined();
+    // every drawing in the map, the offered ones among them, is one of Lucide's, imported from the one set
+    expect([...drawings.values()].filter((component) => !lucide.has(component))).toEqual([]);
+    expect(
+      [...ICON_VUE.matchAll(/from '([^']+)'/g)]
+        .map((m) => m[1] ?? '')
+        .filter((from) => from !== 'vue' && !from.startsWith('.')),
+    ).toEqual(['@lucide/vue']);
   });
 
   it('[VIEW-01] each icon is offered once, under a name of its own', () => {

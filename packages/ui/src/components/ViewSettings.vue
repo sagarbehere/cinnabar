@@ -172,7 +172,7 @@ watch(
         <div class="field-label">Icon</div>
         <CommandButton
           command="view.setIcon"
-          class="button icon-button"
+          class="button"
           :view="selected.id"
           icon
           :label="`${titleOf('view.setIcon')}: ${selected.name}`"
