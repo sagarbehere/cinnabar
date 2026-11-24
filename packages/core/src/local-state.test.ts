@@ -9,7 +9,7 @@ describe('what is collapsed, per view, kept on this device (ADR 167, ADR 188)', 
     let folds = await readFolds(local);
     expect([isFolded(foldOf(folds, 'today'), 'a'), isFolded(foldOf(folds, 'today'), 'b')]).toEqual([true, false]);
     await keepFold(local, 'today', { all: 'collapsed' }, folds.before);
-    await keepFold(local, 'today', { task: 'b', collapsed: false }, folds.before); // one opened: an exception
+    await keepFold(local, 'today', { row: 'b', collapsed: false }, folds.before); // one opened: an exception
     expect(await readLocal(local, VIEW_FOLDS)).toEqual({
       today: { mode: 'collapsed', except: ['b'], groupMode: 'collapsed', groups: [] },
     });
@@ -26,15 +26,15 @@ describe('what is collapsed, per view, kept on this device (ADR 167, ADR 188)', 
       },
     });
     const before = new Set<string>();
-    await keepFold(local, 'today', { task: 'b', collapsed: true }, before); // this window never saw a collapsed
+    await keepFold(local, 'today', { row: 'b', collapsed: true }, before); // this window never saw a collapsed
     expect(await readLocal(local, VIEW_FOLDS)).toEqual({
       today: { mode: 'expanded', except: ['a', 'b'], groupMode: 'expanded', groups: [] },
       inbox: { mode: 'collapsed', except: [], groupMode: 'collapsed', groups: [] },
     });
     let writes = 0;
     local.onChange(() => (writes += 1));
-    await keepFold(local, 'today', { task: 'a', collapsed: true }, before);
-    await keepFold(local, 'someday', { task: 'x', collapsed: false }, before); // a view with nothing kept, a change that changes nothing (review F3 of fad185b)
+    await keepFold(local, 'today', { row: 'a', collapsed: true }, before);
+    await keepFold(local, 'someday', { row: 'x', collapsed: false }, before); // a view with nothing kept, a change that changes nothing (review F3 of fad185b)
     await keepFold(local, 'inbox', { all: 'collapsed' }, before); // already so
     expect(writes).toBe(0);
   });

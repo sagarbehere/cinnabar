@@ -18,6 +18,8 @@ import LingerRing from './LingerRing.vue';
 
 const props = defineProps<{
   id: string;
+  /** [CMD-55] The row's key, which its chevron folds (a copy in a group folds alone, ADR 212's amendment of 2026-11-23); the id when not given. */
+  rowKey?: string | undefined;
   /** The row's DOM id; a parent repeated in several date groups needs one per row ([FILT-14]). */
   domId?: string | undefined;
   title: string | undefined;
@@ -148,7 +150,12 @@ usePressOutside(
     @dblclick="!held && emit('open')"
   >
     <span class="gutter cell">
-      <DisclosureChevron v-if="hasChildren" :expanded="expanded" :label="expanded ? 'Collapse' : 'Expand'" :row="id" />
+      <DisclosureChevron
+        v-if="hasChildren"
+        :expanded="expanded"
+        :label="expanded ? 'Collapse' : 'Expand'"
+        :row="rowKey ?? id"
+      />
     </span>
     <span class="box cell"
       ><Checkbox

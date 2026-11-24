@@ -142,7 +142,7 @@ export function commandSection(o: AppOptions, b: { f: StoreFoundation; list: Lis
     selectNow: selection.selectNow,
     stopSelecting: selection.stopSelecting,
     loadRows: b.list.loading.loadRows,
-    setExpanded: b.sel.folding.setExpanded,
+    openParent: b.sel.folding.openParent,
   });
 }
 

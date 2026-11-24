@@ -61,7 +61,7 @@ export function entryKeys(d: EntryDeps, place: ReturnType<typeof entryPlace>, to
         if (!state.entry || !at) return;
         const above = taskAbove(state.entry, at, listRows.value);
         if (!above) return;
-        const opened = d.setExpanded(above, true);
+        const opened = d.openParentIn(above, state.entry.group);
         state.entry = { parent: above, place: placeFor(above, 'last'), fallback: null, ...inGroupOf(state.entry) };
         return opened;
       }, 'Indent the new task');

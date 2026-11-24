@@ -32,8 +32,11 @@ export interface EntryDeps {
   /** [UI-98] */
   timeFormat: ComputedRef<Schema['timeFormat']>;
   keyFor: (idOrKey: string) => string;
-  /** [CMD-19] Opens a collapsed parent at once; the promise is its write on this device. */
-  setExpanded: (id: string, expanded: boolean) => Promise<void>;
+  /**
+   * [CMD-19] Opens a collapsed parent at once, its copy in the entry's group (all a view without group headings has: ADR
+   * 212's amendment of 2026-11-23); the promise is its write on this device.
+   */
+  openParentIn: (id: string, group: string | undefined) => Promise<void>;
   /** [CMD-55] ADR 212's amendment (b): the entry row opened in a folded group opens it (`folding.ts`). */
   unfoldGroup: (group: string) => Promise<void>;
   enqueue: Runner['enqueue'];

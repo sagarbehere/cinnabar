@@ -43,7 +43,7 @@ export function entrySection(b: Below) {
     workdays: synced.workdays,
     timeFormat: synced.timeFormat,
     keyFor: b.sel.selection.keyFor,
-    setExpanded: b.sel.folding.setExpanded,
+    openParentIn: b.sel.folding.openParentIn,
     unfoldGroup: b.sel.folding.unfoldGroup,
     enqueue: queue.enqueue,
     runNow,

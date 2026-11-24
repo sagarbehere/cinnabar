@@ -97,7 +97,6 @@ export function createEntry(d: EntryDeps) {
     shown.opening();
     const one = selection.length === 1 ? (selection[0] as string) : null;
     const at = whereEntryOpens(kind, one, await level.read(), parentOf);
-    const opened = at.open === null ? undefined : d.setExpanded(at.open, true);
     state.entry = {
       parent: at.parent,
       place: placeFor(at.parent, at.place),
@@ -105,6 +104,7 @@ export function createEntry(d: EntryDeps) {
       ...at.tab,
       ...entryGroupAt(kind, one, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id)),
     }; // [VIEW-18] ADR 212
+    const opened = at.open === null ? undefined : d.openParentIn(at.open, state.entry.group); // its copy in the entry's group
     await Promise.all([opened, unfoldedFor(d, state.entry), d.loadTags()]); // [CMD-43] the existing tags, for completing `#`
     await drawParent(d);
   }
@@ -121,7 +121,6 @@ export function createEntry(d: EntryDeps) {
       { parent: keptParent, ...(previous ? { previous } : {}) },
       { top, drawn: (id) => taskShown(d.listRows.value, id), parentOf },
     );
-    const opened = parent ? d.setExpanded(parent, true) : undefined;
     state.entry = {
       parent,
       place: placeFor(parent, place),
@@ -131,7 +130,8 @@ export function createEntry(d: EntryDeps) {
       ...(group !== undefined
         ? { group }
         : reopenedGroup(place, parent, state.landing.group, (id) => taskGroupIn(d.listRows.value, d.keyFor, id))),
-    }; // B-166: kept, else worked out (text kept by an older version)
+    }; // kept, else worked out (text kept by an older version)
+    const opened = parent ? d.openParentIn(parent, state.entry.group) : undefined; // its copy in the entry's group
     await Promise.all([opened, unfoldedFor(d, state.entry), d.loadTags()]);
     await drawParent(d);
   }

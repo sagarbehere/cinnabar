@@ -160,6 +160,26 @@ describe('list rows', () => {
     expect(domIdOfKey('app')).toBe('task-app');
   });
 
+  it('[CMD-55] ADR 212’s amendment of 2026-11-23, decision 15: a fold is the copy’s: a parent folded in one group stays open in the other', () => {
+    const at = (item: OutlineItem, groupValue: string): OutlineItem => ({ ...item, groupValue });
+    const grouped = [
+      at(task('app', 0, false), '2026-09-28'),
+      at(task('spike', 1), '2026-09-28'),
+      at(task('app', 0, false), '2026-09-30'),
+      at(task('call', 1), '2026-09-30'),
+    ];
+    const opts = { ...base, groupBy: { by: 'field' as const, field: asPropKey('do_date') } };
+    expect(show(buildRows(grouped, { ...opts, collapsed: new Set(['app@2026-09-28']) }))).toEqual([
+      '# Mon 28 Sep · Tomorrow',
+      'app ▸',
+      '# Wed 30 Sep',
+      'app ▾',
+      '  call',
+    ]);
+    // the task's id alone (a fold kept before) folds no copy in a grouped view
+    expect(show(buildRows(grouped, { ...opts, collapsed: new Set(['app']) }))).toContain('  spike');
+  });
+
   it('[VIEW-18] a date group’s heading names yesterday, today and tomorrow after the day, as the chips do; no other day (the owner, 2026-11-14)', () => {
     const at = (id: string, groupValue: string): OutlineItem => ({ ...task(id, 0), groupValue });
     const days = [-1, 0, 1, 2].map((n) => addDays(FIXTURE_TODAY, n)); // Sat 26 to Tue 29 Sep

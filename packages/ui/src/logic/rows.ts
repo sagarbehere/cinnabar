@@ -58,7 +58,7 @@ export interface RowOptions {
   groupCounts?: Readonly<Record<string, number>>;
   /** [CMD-55] ADR 212's amendment (b): whether a group is folded in the open view (core's `isGroupFolded`): its rows aren't drawn. */
   groupFolded?: (value: string) => boolean;
-  /** Tasks whose subtree is collapsed (local-only UI state). */
+  /** Rows whose subtree is collapsed, by row key (`rowKey`; local-only UI state). */
   collapsed: Pick<ReadonlySet<string>, 'has'>;
   titleOf: (id: string) => string;
   today: string;
@@ -199,11 +199,12 @@ function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean,
     if (byRoot && item.depth === 0) inGroup = item.dimmed;
     const depth = item.depth;
     const target = inGroup ? headed : rows;
-    const expanded = !o.collapsed.has(item.id);
+    const key = rowKey(item.id, group);
+    const expanded = !o.collapsed.has(key); // by the row's key: each copy in a group folds alone (ADR 212's amendment of 2026-11-23)
     const parentId = item.breadcrumbIds?.at(-1);
     target.push({
       kind: 'task',
-      key: rowKey(item.id, group),
+      key,
       id: item.id,
       depth,
       item,

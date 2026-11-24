@@ -108,7 +108,8 @@ export interface CommandDeps {
   /** [UI-85] Leaves the selection mode, emptying the selection. */
   stopSelecting: () => void;
   loadRows: (ids: readonly string[]) => Promise<void>;
-  setExpanded: (id: string, expanded: boolean) => Promise<void> | undefined;
+  /** [CMD-19] Opens a collapsed parent to show a new subtask: every copy of it drawn (`folding.ts`). */
+  openParent: (id: string) => Promise<void> | undefined;
 }
 
 /**
@@ -260,7 +261,7 @@ function madeShown(d: CommandDeps, above: Above) {
     await d.loadRows([created.id]);
     // [CMD-19] A collapsed parent opens to show its new subtask.
     const parent = state.rows.get(created.id)?.parent_id;
-    const opened = parent ? d.setExpanded(parent, true) : undefined;
+    const opened = parent ? d.openParent(parent) : undefined;
     if (!fromEntry) d.selectNow(created.id, 'replace');
     await opened;
   }

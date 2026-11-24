@@ -8,7 +8,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 
 /** [DATA-13] ADR 188: `id` collapsed in the view `today`, kept as a window keeps it. */
 const collapse = (local: Parameters<typeof keepFold>[0], id: string) =>
-  keepFold(local, 'today', { task: id, collapsed: true }, new Set());
+  keepFold(local, 'today', { row: id, collapsed: true }, new Set());
 /** What is kept collapsed in `today`. */
 const kept = async (local: Parameters<typeof readLocal>[0]) => (await readLocal(local, VIEW_FOLDS))?.today?.except;
 

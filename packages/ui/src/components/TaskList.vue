@@ -419,6 +419,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
           <TaskRow
             v-else-if="r.row.kind === 'task'"
             :id="r.row.id"
+            :row-key="r.row.key"
             :dom-id="domIdOfKey(r.row.key)"
             :parent-title="r.row.parentTitle"
             :title="data.get(r.row.id)?.title"

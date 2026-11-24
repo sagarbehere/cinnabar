@@ -122,7 +122,7 @@ function outlineLoader(d: LoadingDeps) {
     buildRows(state.outline, {
       ...groupRowsOf(d.view.value, d.schema.value?.filter), // [VIEW-18] ADR 212: the grouping, a choice property's groups' headings
       ...emptyHeadingsOf(state, d.view.value, d.schema.value), // [CMD-29] B-169, [VIEW-18] ADR 212 (a): empty groups' headings
-      collapsed: { has: (id: string) => isFolded(openFold.value, id) }, // [CMD-55] the open view's fold: one lookup a row
+      collapsed: { has: (key: string) => isFolded(openFold.value, key) }, // [CMD-55] the open view's fold: one lookup a row
       groupFolded: (value) => isGroupFolded(openFold.value, value), // [CMD-55] ADR 212's amendment (b): its groups' too
       groupCounts: state.groupCounts, // [UI-43] core's (R-504)
       titleOf: (id) => state.rows.get(id)?.title ?? d.schema.value?.filter.tasks?.titleOf(id) ?? '…',

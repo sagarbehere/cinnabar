@@ -57,6 +57,19 @@ test.describe('hierarchy in date-grouped views', () => {
     expect(style).toEqual({ weight: '400', size: `${atDefaultSize(14)}px`, checkbox: '0.75' }); // [UI-94]
   });
 
+  test('[CMD-55] ADR 212’s amendment of 2026-11-23: ← folds the copy the cursor is on, the other copy stays open', async ({
+    app: page,
+  }) => {
+    await todayByDoDate(page);
+    const finances = rowsNamed(page, 'Finances');
+    await finances.nth(1).click(); // Sun 27's copy, over "Pay property tax"
+    await page.keyboard.press('ArrowLeft');
+    await expect(rowsNamed(page, 'Pay property tax')).toHaveCount(0);
+    await expect(rowsNamed(page, 'Send invoice')).toHaveCount(1); // Thu 24's copy still open
+    await expect(finances.nth(0)).toHaveAttribute('aria-expanded', 'true');
+    await expect(finances.nth(1)).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('[FILT-15] a flat view shows no parents, only a "↳" hint naming the parent', async ({ app: page }) => {
     await todayByDoDate(page);
     await editViewByMenu(page);

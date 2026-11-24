@@ -8,6 +8,7 @@ import {
   firstOfGroup,
   foldedGroupAbove,
   groupOfKey,
+  rowKey,
   shownAncestors,
   taskOfKey,
   type ListRow,
@@ -41,11 +42,21 @@ export function createFolding(d: FoldingDeps) {
   }
 
   /**
-   * [DATA-13] Expands or collapses a task's rows at once, in the open view by default (the entry row's and a new task's,
-   * which act as keys do on what is open); the promise is the write that keeps it, made only when it changed.
+   * [DATA-13] Expands or collapses a row's subtasks at once, by the row's key (its copy, in a view with group headings:
+   * ADR 212's amendment of 2026-11-23), in the open view by default (the entry row's, which act as keys do on what is
+   * open); the promise is the write that keeps it, made only when it changed.
    */
-  const setExpanded = (id: string, expanded: boolean, view = state.viewId): Promise<void> =>
-    changeFold(view, { task: id, collapsed: !expanded });
+  const setExpanded = (key: string, expanded: boolean, view = state.viewId): Promise<void> =>
+    changeFold(view, { row: key, collapsed: !expanded });
+
+  /**
+   * [CMD-19] A parent opened to show a new subtask made elsewhere than the entry row (which knows its group): every copy of
+   * it drawn in the open view, or the task itself when none is (an ungrouped view's key is the task's id).
+   */
+  const openParent = (id: string): Promise<void> => {
+    const keys = d.listRows.value.flatMap((r) => (r.kind === 'task' && r.id === id ? [r.key] : []));
+    return Promise.all((keys.length ? keys : [id]).map((key) => setExpanded(key, true))).then(() => undefined);
+  };
 
   /**
    * [CMD-55] *Collapse all* or *Expand all*. Each selected task it hides (the command's pinned target) gives its place to
@@ -99,8 +110,7 @@ export function createFolding(d: FoldingDeps) {
 
   /** The UI actions a command calls, for its pinned target (ADR 055): ← and →, and the view's two ([CMD-55]), on its view (R-327). */
   const foldActions = (t: Target) => ({
-    setExpanded: (expanded: boolean) =>
-      t.active && t.view ? setExpanded(taskOfKey(t.active), expanded, t.view.id) : undefined,
+    setExpanded: (expanded: boolean) => (t.active && t.view ? setExpanded(t.active, expanded, t.view.id) : undefined), // the cursor's copy
     foldAll: (mode: FoldMode) => (t.view ? foldAll(mode, t, t.view.id) : undefined),
     foldGroup: (folded: boolean, group?: string) => (t.view ? foldGroup(folded, group, t, t.view.id) : undefined),
     toGroup: (direction: 1 | -1) => toGroup(direction, t),
@@ -109,7 +119,10 @@ export function createFolding(d: FoldingDeps) {
   /** [CMD-55] ADR 212's amendment (b): a task made or dropped into a folded group unfolds it, as a new subtask opens its parent. */
   const unfoldGroup = (group: string, view = state.viewId): Promise<void> => changeFold(view, { group, folded: false });
 
-  return { setExpanded, foldActions, unfoldGroup };
+  /** [CMD-19] The entry row's parent opened: its copy in the entry's group (`rowKey`; the task's id without groups). */
+  const openParentIn = (id: string, group: string | undefined): Promise<void> => setExpanded(rowKey(id, group), true);
+
+  return { setExpanded, openParent, openParentIn, foldActions, unfoldGroup };
 }
 
 /**

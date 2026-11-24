@@ -8,8 +8,8 @@ describe('a kept value read, changed and written back (ADR 167, R-304)', () => {
   it('[DATA-13] two windows changing one value at once: each change is kept, neither written over', async () => {
     const both = async (local: ReturnType<typeof windowsLocalState>) => {
       await Promise.all([
-        keepFold(local, 'today', { task: 'a', collapsed: true }, new Set()),
-        keepFold(local, 'today', { task: 'b', collapsed: true }, new Set()),
+        keepFold(local, 'today', { row: 'a', collapsed: true }, new Set()),
+        keepFold(local, 'today', { row: 'b', collapsed: true }, new Set()),
       ]);
       return (await readLocal(local, VIEW_FOLDS))?.today?.except;
     };

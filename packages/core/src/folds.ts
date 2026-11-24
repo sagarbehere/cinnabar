@@ -82,18 +82,22 @@ export async function readFolds(local: Pick<LocalState, 'get'>): Promise<Folds> 
 /** A view's fold: its own, or the list kept before as its tasks collapsed under `expanded`. */
 export const foldOf = (folds: Folds, viewId: string): ViewFold => folds.views.get(viewId) ?? unkept(folds.before);
 
-/** [CMD-55] Whether `taskId`'s subtasks are hidden in a view with this fold: one lookup a row. */
-export const isFolded = (fold: ViewFold, taskId: string): boolean =>
-  (fold.mode === 'collapsed') !== fold.except.has(taskId);
+/**
+ * [CMD-55] Whether a row's subtasks are hidden in a view with this fold: one lookup a row, by the row's key (ui's `rowKey`:
+ * the task's id, or in a view with group headings its id and group, so each copy of a task drawn in several groups folds
+ * alone: ADR 212's amendment of 2026-11-23, decision 15).
+ */
+export const isFolded = (fold: ViewFold, rowKey: string): boolean =>
+  (fold.mode === 'collapsed') !== fold.except.has(rowKey);
 
 /** [VIEW-18] ADR 212's amendment (b): whether the group `value` is folded (its rows not drawn) in a view with this fold. */
 export const isGroupFolded = (fold: ViewFold, value: string): boolean =>
   (fold.groupMode === 'collapsed') !== fold.groups.has(value);
 
-/** The fold with `taskId` collapsed or opened: an exception added or taken away. The same fold when nothing changes. */
-function folded(fold: ViewFold, taskId: string, collapsed: boolean): ViewFold {
-  if (isFolded(fold, taskId) === collapsed) return fold;
-  return { ...fold, except: toggled(fold.except, taskId) };
+/** The fold with the row `rowKey` collapsed or opened: an exception added or taken away. The same fold when nothing changes. */
+function folded(fold: ViewFold, rowKey: string, collapsed: boolean): ViewFold {
+  if (isFolded(fold, rowKey) === collapsed) return fold;
+  return { ...fold, except: toggled(fold.except, rowKey) };
 }
 
 /** A set with `id` added, or taken away when it holds it. */
@@ -111,11 +115,14 @@ const groupFolded = (fold: ViewFold, value: string, folded: boolean): ViewFold =
 /** [CMD-55] *Collapse all* or *Expand all*: the mode, with no exceptions, every group's too (ADR 212's amendment (b)). */
 const foldedAll = (mode: FoldMode): ViewFold => ({ mode, except: new Set(), groupMode: mode, groups: new Set() });
 
-/** A change to one view's fold: a task collapsed or opened, a group folded or unfolded, or every task and group ([CMD-55]). */
-export type FoldChange = { task: string; collapsed: boolean } | { group: string; folded: boolean } | { all: FoldMode };
+/**
+ * A change to one view's fold: a row collapsed or opened (by its key, `isFolded`), a group folded or unfolded, or every
+ * task and group ([CMD-55]).
+ */
+export type FoldChange = { row: string; collapsed: boolean } | { group: string; folded: boolean } | { all: FoldMode };
 /** The fold after `change`: the same fold when it changes nothing. */
 export const changedFold = (fold: ViewFold, change: FoldChange): ViewFold => {
-  if ('task' in change) return folded(fold, change.task, change.collapsed);
+  if ('row' in change) return folded(fold, change.row, change.collapsed);
   if ('group' in change) return groupFolded(fold, change.group, change.folded);
   const already =
     fold.mode === change.all && fold.except.size === 0 && fold.groupMode === change.all && fold.groups.size === 0;

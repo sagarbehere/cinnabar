@@ -45,7 +45,7 @@
     "apps/app/src/state/entry-quick.ts": 4,
     "apps/app/src/state/entry-watches.ts": 6,
     "apps/app/src/state/entry.test.ts": 31,
-    "apps/app/src/state/entry.ts": 13,
+    "apps/app/src/state/entry.ts": 12,
     "apps/app/src/state/folding.ts": 13,
     "apps/app/src/state/folds.test.ts": 20,
     "apps/app/src/state/keeping.ts": 1,
