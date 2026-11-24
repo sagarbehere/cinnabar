@@ -121,18 +121,16 @@ export function createChrome(d: ChromeDeps) {
   const builtinKey = (id: string) => builtinKeyOf.get(id);
 
   /**
-   * [VIEW-17] The notice above the list when the open view's task is done, in the Trash or gone; [VIEW-18] ADR 212
-   * decision 17, else when its grouping alone is gone and its tasks are listed ungrouped, with *Group by…*.
+   * [VIEW-17] The notice above the list when the open view's task is done, in the Trash or gone; else, [VIEW-18] ADR 212
+   * decision 17, when its grouping alone is gone and its tasks are listed ungrouped.
    */
   const viewNotice = computed(() => {
     const s = d.schema.value;
     const v = d.view.value;
     if (!s || !v || state.screen !== 'list') return null;
-    const gone = listNeedsRepair(s, v) ? undefined : goneGroupingText(v, s.filter);
-    const grouping: IconName = 'layers';
-    if (gone) return { message: gone, icon: grouping, actions: offeredOf(d.viewCommands(), ['view.groupBy']) };
     const b = viewBranch(s, v);
-    if (!b || b.state === 'open') return null;
+    if (!b || b.state === 'open') return groupingNotice(s, v); // a followed task's notice first: its actions matter more
+
     const message = branchNoticeText({ state: b.state, title: b.title });
     // R-134: which actions the notice offers, in its order ([VIEW-17]: a task gone forever leaves only Delete), as far as the
     // registry offers them now (Restore while the task is in the Trash, Unpin while the view is pinned): no command's rule again.
@@ -144,9 +142,16 @@ export function createChrome(d: ChromeDeps) {
     return { message, icon, actions: ids }; // each a CommandButton, labelled by its command's title
   });
 
+  /** [VIEW-18] ADR 212 decision 17: the notice over a list shown ungrouped as its grouping alone is gone, with *Group by…*. */
+  function groupingNotice(s: Schema, v: View) {
+    const gone = listNeedsRepair(s, v) ? undefined : goneGroupingText(v, s);
+    const icon: IconName = 'layers';
+    return gone ? { message: gone, icon, actions: offeredOf(d.viewCommands(), ['view.groupBy']) } : null;
+  }
+
   /** [UI-04] "12 tasks", the sidebar's count, or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */
   const countText = computed(() => {
-    const total = state.counts[state.viewId]; // none for a view that needs repair: its (empty) list's count, no "of" ([PROP-18])
+    const total = state.counts[state.viewId]; // none for a view that needs repair: its list's count (empty, but for a grouping gone alone), no "of" ([PROP-18])
     return total === undefined
       ? taskCountText(state.count)
       : state.quick?.applied

@@ -144,16 +144,21 @@ describe('a grouping in words (ADR 212’s amendment, point 11)', () => {
 });
 
 describe('a grouping gone', () => {
+  const gone = { filter: schema, flagged: [] };
   it('[VIEW-18] ADR 212 decision 17: says why a field no longer groups the view, naming a deleted property by its key', () => {
-    expect(goneGroupingText(by('energy'), schema)).toBe('Grouped by energy, which was deleted: shown ungrouped.');
-    expect(goneGroupingText(by('context'), schema)).toBe(
+    expect(goneGroupingText(by('energy'), gone)).toBe('Grouped by energy, which was deleted: shown ungrouped.');
+    expect(goneGroupingText(by('context'), gone)).toBe(
       'Grouped by Context, which is no longer a choice: shown ungrouped.',
     );
-    expect(goneGroupingText(by('tags'), schema)).toBe('Grouped by Tags, which can’t group a view: shown ungrouped.');
+    expect(goneGroupingText(by('tags'), gone)).toBe('Grouped by Tags, which can’t group a view: shown ungrouped.');
+  });
+
+  it('[VIEW-18] [PROP-22] says nothing for a property whose key the app now reserves: renamed, not gone', () => {
+    expect(goneGroupingText(by('deleted_at'), { filter: none, flagged: [{ key: 'deleted_at' }] })).toBeUndefined();
   });
 
   it('[VIEW-18] says nothing for a grouping that reads, or one that names no field', () => {
     for (const g of [by('priority'), by('due_date'), { group_by: { by: 'root' } }, { group_by: null }, { group_by: 7 }])
-      expect(goneGroupingText(g, schema), JSON.stringify(g)).toBeUndefined();
+      expect(goneGroupingText(g, gone), JSON.stringify(g)).toBeUndefined();
   });
 });

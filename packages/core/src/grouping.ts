@@ -94,13 +94,17 @@ export function groupPropertyOf(view: Grouped, schema: GroupSchema): FilterPrope
 
 /**
  * [VIEW-18] ADR 212 decision 17: why a view grouped by a field can't be grouped by it now, said above its list, which
- * shows its tasks ungrouped; none while its grouping reads, or names no field. A deleted property's name isn't read, so
- * its key names it.
+ * shows its tasks ungrouped; none while its grouping reads, names no field, or names a property whose key the app now
+ * reserves ([PROP-22]: renamed, not gone, its view needs repair). A deleted property's name isn't read, so its key names it.
  */
-export function goneGroupingText(view: Grouped, schema: GroupSchema): string | undefined {
+export function goneGroupingText(
+  view: Grouped,
+  schema: { filter: GroupSchema; flagged: readonly { key: string }[] },
+): string | undefined {
   const field = storedGroupField(view.group_by);
-  if (field === undefined || groupingOf(view, schema) !== null) return undefined;
-  const p = findPropertyByKey(schema, field, { flagged: false });
+  if (field === undefined || groupingOf(view, schema.filter) !== null) return undefined;
+  if (findPropertyByKey({ properties: schema.flagged }, field, { flagged: false })) return undefined; // the flagged list is the one searched, as `viewProblems`
+  const p = findPropertyByKey(schema.filter, field, { flagged: false });
   const builtin = p ? undefined : builtinField(field);
   const [name, why] = p
     ? [p.name, 'which is no longer a choice']

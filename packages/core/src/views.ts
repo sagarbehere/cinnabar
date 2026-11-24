@@ -414,8 +414,7 @@ export const viewNeedsRepair = (schema: Schema, view: View) => viewProblems(sche
  * lists its tasks, ungrouped (ADR 212 decision 17; `goneGroupingText`). What the list and its lingering rows ask.
  */
 export const listNeedsRepair = (schema: Schema, view: View): boolean =>
-  viewProblems(schema, goneGroupingText(view, schema.filter) === undefined ? view : { ...view, group_by: null })
-    .length > 0;
+  viewProblems(schema, goneGroupingText(view, schema) === undefined ? view : { ...view, group_by: null }).length > 0;
 
 /** The order key of a new view `id`: after every other (ADR 081). */
 export async function nextViewOrder(ctx: CoreContext, id: string): Promise<string> {

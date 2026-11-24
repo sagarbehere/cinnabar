@@ -45,6 +45,13 @@ describe('[UI-42] where tasks that left a view went', () => {
     expect(shown(found)).toEqual({ [later]: 'hidden by the quick filter' });
   });
 
+  it('[UI-59] [VIEW-18] ADR 212 decision 17: so does a view whose grouping alone is gone, as its list still shows its tasks', async () => {
+    const later = await t.task({ title: 'Later', do_date: '2026-12-01' });
+    const upcoming = { ...(await named('upcoming')), group_by: { by: 'field', field: 'gone' } };
+    const found = await destinationsOf(t.ctx, await t.schema(), [later], { views, from: upcoming, narrowed: true });
+    expect(shown(found)).toEqual({ [later]: 'hidden by the quick filter' });
+  });
+
   it('[PROP-18] a view that needs repair is skipped', async () => {
     const later = await t.task({ title: 'Later', do_date: '2026-12-01' });
     const upcoming = await named('upcoming');

@@ -30,6 +30,7 @@ import {
   showsCount,
   getView,
   loadViews,
+  listNeedsRepair,
   viewNeedsRepair,
   viewProblems,
   viewRepairPatch,
@@ -618,6 +619,20 @@ describe('[VIEW-18] what a view may be grouped by', () => {
     expect(viewNeedsRepair(s, stored)).toBe(true);
     expect(groupingOf(stored, s.filter)).toBeNull();
     expect(listGroupingOf(stored, s.filter)).toBeUndefined();
+  });
+
+  it('[VIEW-18] [PROP-18] ADR 212 decision 17: a grouping gone alone leaves the list readable; one in no form read, or beside another problem, doesn’t', async () => {
+    const upcoming = await builtin('upcoming');
+    const s = await t.schema();
+    const as = (group_by: unknown, more: Partial<View> = {}): View => ({ ...upcoming, group_by, ...more }) as View;
+    for (const field of ['gone', 'context', 'tags']) {
+      const v = as(grouped(field)); // a property deleted, one no longer a choice, a built-in field no view groups by
+      expect([viewNeedsRepair(s, v), listNeedsRepair(s, v)], field).toEqual([true, false]);
+    }
+    for (const junk of [{ by: 'x' }, 7]) expect(listNeedsRepair(s, as(junk)), JSON.stringify(junk)).toBe(true);
+    const both = as(grouped('gone'), { filter: { field: 'gone', op: 'eq', value: 'high' } });
+    expect(listNeedsRepair(s, both)).toBe(true); // the filter names it too
+    expect(listNeedsRepair(s, upcoming)).toBe(false);
   });
 
   it('[VIEW-18] ADR 212: a view grouped by a choice property is made and saved; with the property deleted it needs repair, and a save writes it ungrouped', async () => {

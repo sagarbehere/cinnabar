@@ -4,7 +4,7 @@ import type { Clock } from './clock';
 import type { CoreContext } from './context';
 import { decodedTasksOf, type Schema } from './query';
 import { matchingIds } from './into-view';
-import { viewNeedsRepair, type View } from './views';
+import { listNeedsRepair, viewNeedsRepair, type View } from './views';
 
 export type Destination =
   | { kind: 'view'; view: View; doDate: string | null }
@@ -30,7 +30,8 @@ export async function destinationsOf(
 ): Promise<Map<string, Destination>> {
   const out = new Map<string, Destination>();
   let left = [...ids];
-  if (q.from && q.narrowed && !viewNeedsRepair(schema, q.from)) {
+  if (q.from && q.narrowed && !listNeedsRepair(schema, q.from)) {
+    // [VIEW-18] a grouping gone alone still lists them
     for (const id of await matchingIds(ctx, schema, q.from.filter, left)) out.set(id, { kind: 'quick' });
     left = left.filter((id) => !out.has(id));
   }
