@@ -39,8 +39,6 @@ export interface CollectedTrace {
   missing: readonly string[];
 }
 
-let collections = 0;
-
 /**
  * [UI-113] ADR 224's amendment: the measure's entries, gathered only when a slow line is written: the page's own ring read
  * here, each Evolu worker's asked for on the channel and taken as it answers, for at most `waitMs`.
@@ -54,7 +52,7 @@ export async function collectTrace(waitMs: number): Promise<CollectedTrace> {
       if (typeof e?.name === 'string') trace.add(e.name, e.detail);
   };
   take(ring);
-  const id = ++collections;
+  const id = crypto.randomUUID(); // a collection's own: another's answers, or another window's, aren't taken
   const answered = new Set<string>();
   const channel = new BroadcastChannel(TRACE_CHANNEL);
   try {

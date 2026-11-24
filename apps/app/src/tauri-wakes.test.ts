@@ -2,13 +2,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const written: string[] = [];
-/** Each write's answer, held until the test lets it go, as the shell might be slow. */
+/** Each write's answer, held until the test lets it go, as the shell might be slow; a detail of "fail" is refused. */
 const held: (() => void)[] = [];
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: (_command: string, args: { step: string; detail: string | null }) =>
-    new Promise<void>((resolve) => {
+    new Promise<void>((resolve, reject) => {
       written.push(`${args.step} ${args.detail}`);
-      held.push(resolve);
+      held.push(() => (args.detail === 'fail' ? reject(new Error('refused')) : resolve()));
     }),
 }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }));
@@ -41,5 +41,19 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     await drain();
     await Promise.all([a, b, c]);
     expect(written).toEqual(['busy A', 'trace A1', 'trace A2', 'shown B', 'trace B1', 'asked null']);
+  });
+
+  it('[UI-113] a refused write fails its own caller, the rest of its group unwritten; the writes after it still go', async () => {
+    written.length = 0;
+    const shell = deviceWakes({ wakes: true })!;
+    const failing = shell.logTogether([
+      { step: 'trace', detail: 'fail' },
+      { step: 'trace', detail: 'after the failure' },
+    ]);
+    const next = shell.log('asked');
+    await drain();
+    await expect(failing).rejects.toThrow('refused');
+    await next;
+    expect(written).toEqual(['trace fail', 'asked null']);
   });
 });

@@ -336,7 +336,7 @@ describe('a background wake (ADR 208)', () => {
     measure.begin();
     measure.end('Open the view', true);
     await t.settle();
-    expect(t.logged[0]).toMatch(/^busy \d+\.\d\u00a0s: Open the view$/);
+    expect(t.logged[0]).toMatch(/^busy \d+\.\d\u00a0s: Open the view$/); // written at once, before the collection
     expect(t.logged.slice(1)).toEqual([
       expect.stringMatching(
         /^trace The database’s requests: 0 from the start of “Open the view” to \+\d+\.\d\u00a0s; none slow$/,

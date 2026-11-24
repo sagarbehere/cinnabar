@@ -83,4 +83,10 @@ describe('[UI-113] the iOS build’s measure of every stage, as collected (ADR 2
     sent(t, 'c', 'Read/Query', 3, 3);
     expect(t.between(0, 100).requests.map((r) => r.queuedAt)).toEqual([2, 3]);
   });
+
+  it('[UI-113] a collection’s reader with no cap keeps every entry (three rings of up to 5,000 each)', () => {
+    const t = requestTrace(Infinity);
+    for (let i = 0; i < 12_000; i++) sent(t, `a${i}`, 'Read/Query', i, i);
+    expect(t.between(0, 20_000).requests).toHaveLength(12_000);
+  });
 });
