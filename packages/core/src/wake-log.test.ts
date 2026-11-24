@@ -2,13 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
 import {
   busyDetail,
-  partFailedDetail,
   planDetail,
   readWakeLog,
   shownDetail,
-  traceLines,
-  stageLines,
-  type TracedRequest,
   syncAtBudget,
   syncSeconds,
   syncStepDetail,
@@ -17,6 +13,8 @@ import {
   wakeLines,
   type WakeEntry,
 } from './wake-log';
+import { partFailedDetail, stageLines, traceLines } from './trace-lines';
+import type { DatabaseRequest } from '@cinnabar/storage/adapter';
 
 /** An entry as the shell writes it (`background.rs`'s `append`): one JSON line. */
 const shellLine = (entry: WakeEntry): string => JSON.stringify(entry);
@@ -338,8 +336,8 @@ describe('[UI-113] the measure’s lines over a span (ADR 224’s amendment)', (
     queued: number,
     sent: number,
     answered: number | null,
-    r: TracedRequest['ran'] = null,
-  ): TracedRequest => ({
+    r: DatabaseRequest['ran'] = null,
+  ): DatabaseRequest => ({
     kind,
     queuedAt: at(queued),
     sentAt: at(sent),

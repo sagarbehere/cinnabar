@@ -8,6 +8,8 @@
 // - each lock granted late (Evolu's, and this device's values' "one window at a time").
 // They are read here, tolerantly (another build's or a broken entry is left out).
 
+import type { DatabaseRequest, Delivery, FileOp, LockWait, Stages, ThreadGap } from '../adapter';
+
 /**
  * Where the inserted code keeps its entries: each context (the page and each Evolu worker) records into its own ring, in
  * memory, posting nothing while it works; the page asks every context for its ring on `TRACE_CHANNEL` only when it writes
@@ -34,63 +36,6 @@ export const TRACE_NAMES = {
   gap: 'cinnabarTraceGap',
   lock: 'cinnabarTraceLock',
 } as const;
-
-/** A file operation of the database worker's, by name, and how long it took. */
-interface FileOp {
-  op: string;
-  ms: number;
-}
-
-/** One request through Evolu's database queue, as far as it got: times are the workers' wall clock, in milliseconds. */
-export interface DatabaseRequest {
-  /** Evolu's words for it: "Read/Query", "Write/Mutate", "CreateSyncMessages", "ApplySyncMessage". */
-  kind: string;
-  queuedAt: number;
-  sentAt: number;
-  /** When the coordinator received the answer; null until it did. */
-  answeredAt: number | null;
-  /** The database worker's own times (`startedAt`: as it received the request) and file operations; null until it ended it. */
-  ran: {
-    startedAt: number;
-    endedAt: number;
-    fileOps: number;
-    fileMs: number;
-    slowest: FileOp | null;
-    /** The file pool's retries of its opening since the last request ended, each with its delay. */
-    retries: readonly number[];
-  } | null;
-}
-
-/** One of Evolu's messages delivered late: its type (`message`), the context it reached, when posted and when handled. */
-interface Delivery {
-  message: string;
-  to: string;
-  postedAt: number;
-  receivedAt: number;
-}
-
-/** A gap in a context's event loop: its thread frozen or busy for `ms`, ending `at`. */
-interface ThreadGap {
-  in: string;
-  at: number;
-  ms: number;
-}
-
-/** A lock granted late: its name, the context that asked, when asked and when granted. */
-interface LockWait {
-  name: string;
-  in: string;
-  requestedAt: number;
-  grantedAt: number;
-}
-
-/** What the trace read between two instants. */
-export interface Stages {
-  requests: DatabaseRequest[];
-  deliveries: Delivery[];
-  gaps: ThreadGap[];
-  locks: LockWait[];
-}
 
 type Detail = Record<string, unknown>;
 const isDetail = (v: unknown): v is Detail => typeof v === 'object' && v !== null;

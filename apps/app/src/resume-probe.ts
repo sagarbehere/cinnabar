@@ -13,10 +13,10 @@ import {
   TRACE_HOPS,
   traceLines,
   type TraceHop,
-  type TracedStages,
   type TraceSample,
   type WakeStep,
 } from '@cinnabar/core';
+import type { CollectedTrace } from '@cinnabar/storage/adapter';
 import { collectTrace, evoluEventsSince } from '@cinnabar/storage/evolu/web';
 import { PAUSE_TICK_MS, TRACE_COLLECT_MS, timerNow, windowEvery } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
@@ -37,12 +37,6 @@ interface PageLife {
   since: (at: number) => readonly { at: number; name: string }[];
 }
 
-/** ADR 224's amendment: what the measure gathered, and which workers' entries didn't come in time. */
-export interface CollectedStages {
-  between: (from: number, to: number) => TracedStages;
-  missing: readonly string[];
-}
-
 export interface ResumeTraceDeps {
   /** The wall clock in milliseconds (the database worker's and the echo worker's are the same). */
   now: () => number;
@@ -57,7 +51,7 @@ export interface ResumeTraceDeps {
   /** What Evolu did at or after an instant, oldest first (storage's `evoluEventsSince`). */
   eventsSince: (at: number) => readonly { at: number; name: string }[];
   /** ADR 224's amendment: every stage's measure, gathered from the page and Evolu's workers (storage's `collectTrace`). */
-  collect: () => Promise<CollectedStages>;
+  collect: () => Promise<CollectedTrace>;
   /** ADR 224's amendment: a trace starts: the worker made for each trace is made anew. */
   renew: () => void;
   life: PageLife;

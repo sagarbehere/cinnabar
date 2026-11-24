@@ -3,12 +3,8 @@
 // at the start joined by a port passed between them, and the database worker's parts, each a worker made at the start and
 // written to as the page is hidden (storage's three, and Evolu's route rebuilt by two echo workers).
 import type { DatabasePart, TraceHop } from '@cinnabar/core';
-import {
-  PART_WRITE_BYTES,
-  type PartReply,
-  type StoredPart,
-  type TraceAnswer,
-} from '@cinnabar/storage/evolu/trace-parts';
+import { PART_WRITE_BYTES, type PartReply, type TraceAnswer } from '@cinnabar/storage/evolu/trace-parts';
+import type { StoredPart } from '@cinnabar/storage/adapter';
 import { tracePartWorker } from '@cinnabar/storage/evolu/web';
 
 const echoScript = () => new Worker(new URL('./echo-worker.ts', import.meta.url), { type: 'module' });

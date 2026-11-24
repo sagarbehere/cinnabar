@@ -18,12 +18,11 @@ import {
   type ReminderPlan,
   type SyncSetup,
 } from '@cinnabar/core';
-import type { SyncStatus } from '@cinnabar/storage/adapter';
+import type { CollectedTrace, SyncStatus } from '@cinnabar/storage/adapter';
 import { timerNow, type Timers } from '@cinnabar/ui/logic';
 import { logRaw, reasonOf } from '../errors';
 import type { JobListener } from '../job-measure';
 import type { Runner, SectionDeps } from '../runner';
-import type { CollectedStages } from '../resume-probe';
 import type { TakenWake, WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
 import { copyNow } from './copy-now';
@@ -212,7 +211,7 @@ export function createWakes(d: WakesDeps) {
 export function slowJobLogger(
   shell: WakeShell | null,
   eventsSince: (at: number) => readonly { name: string }[] = () => [],
-  collect?: () => Promise<CollectedStages>,
+  collect?: () => Promise<CollectedTrace>,
 ): JobListener | undefined {
   if (!shell) return undefined;
   const write = async (job: Parameters<JobListener['ended']>[0], end: number) => {

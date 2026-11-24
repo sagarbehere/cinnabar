@@ -3,6 +3,7 @@
 // its worker starts and written to each time the page is hidden, as the hiding save writes; the trace asks it, as every
 // worker of the trace, when it had a message, so the part that stalls when the database worker does names the trigger.
 // No Evolu here: the app's echo worker imports this too.
+import type { StoredPart } from '../adapter';
 
 /** An ask of a trace's worker: answered with when it had it, at once or after a `setTimeout(0)` of its own. */
 export interface TraceAsk {
@@ -20,9 +21,6 @@ export function answerAsk(reply: (a: TraceAnswer) => void, ask: TraceAsk, now: (
   if (ask.timer) setTimeout(() => reply({ id: ask.id, had }), 0);
   else reply({ id: ask.id, had });
 }
-
-/** The parts a worker of storage's rebuilds (core's `DatabasePart` but Evolu's route, which the app's echo workers rebuild). */
-export type StoredPart = 'sqliteFile' | 'filePool' | 'sqliteMemory';
 
 /** What a part holds: written at each hide. */
 export interface PartStore {

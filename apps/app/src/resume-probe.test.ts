@@ -1,12 +1,13 @@
 // [UI-113] ADR 224 decision 1: the trace of the first seconds after the page is shown again, on a fake clock.
 import { describe, expect, it } from 'vitest';
-import { TRACE_HOPS, type TraceHop, type TracedStages, type WakeStep } from '@cinnabar/core';
+import { TRACE_HOPS, type TraceHop, type WakeStep } from '@cinnabar/core';
+import type { Stages } from '@cinnabar/storage/adapter';
 import { resumeTrace, TRACE_MAX_MS } from './resume-probe';
 
 /** A trace on a clock the test moves: each hop answers after the delay its function gives, the other side halfway. */
 function traceOn(
   delay: (hop: TraceHop, at: number) => number | null,
-  o: { events?: { at: number; name: string }[]; deviceMs?: number | null; stages?: TracedStages } = {},
+  o: { events?: { at: number; name: string }[]; deviceMs?: number | null; stages?: Stages } = {},
 ) {
   let now = 1_000_000;
   let tick: (() => void) | null = null;

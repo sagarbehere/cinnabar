@@ -267,21 +267,22 @@ export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProbl
 export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from './cleared-storage';
 export type { NativeOs } from './native-os';
 export {
-  busyDetail,
   type DatabasePart,
   partFailedDetail,
+  stageLines,
+  TRACE_FAST_MS,
+  TRACE_HOPS,
+  traceLines,
+  type TraceHop,
+  type TraceSample,
+} from './trace-lines';
+export {
+  busyDetail,
   planDetail,
   readWakeLog,
   shownDetail,
   SHOWN_PROBE_MS,
   TRACE_JOB_MS,
-  TRACE_FAST_MS,
-  TRACE_HOPS,
-  traceLines,
-  stageLines,
-  type TracedStages,
-  type TraceHop,
-  type TraceSample,
   syncAtBudget,
   syncSeconds,
   WAKE_SYNC_BUDGET_MS,

@@ -2,10 +2,11 @@
 import { createConsole, createNativeConsoleOutput } from '@evolu/common';
 import { createEvoluDeps, createRun } from '@evolu/web';
 import { eventRing, ringOutput, type EvoluEvent } from './events';
-import { requestTrace, TRACE_CHANNEL, TRACE_KEYS, TRACE_WORKERS, type Stages } from './request-trace';
+import type { CollectedTrace, StoredPart } from '../adapter';
+import { requestTrace, TRACE_CHANNEL, TRACE_KEYS, TRACE_WORKERS } from './request-trace';
 import { deleteDatabaseFiles, type DeleteDatabaseDeps, type DeleteRefusal } from './delete';
 import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
-import type { PartMessage, StoredPart } from './trace-parts';
+import type { PartMessage } from './trace-parts';
 
 export { isRecoveryPhrase } from './open';
 export type { DeleteRefusal } from './delete';
@@ -46,14 +47,6 @@ export function tracePartWorker(part: StoredPart): Worker {
   const worker = new Worker(new URL('./trace-part-worker.ts', import.meta.url), { type: 'module' });
   worker.postMessage({ part } satisfies PartMessage);
   return worker;
-}
-
-/** [UI-113] ADR 224's amendment: what the iOS build's measure collected, and which workers didn't answer in time. */
-export interface CollectedTrace {
-  /** Its entries between two instants; empty in a build without the measure. */
-  between: (from: number, to: number) => Stages;
-  /** The contexts whose entries are missing: "page" in a build without the measure, a worker that didn't answer in time. */
-  missing: readonly string[];
 }
 
 /**

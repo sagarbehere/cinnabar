@@ -144,3 +144,74 @@ export interface LocalState {
    */
   oneAtATime: <T>(job: () => Promise<T>) => Promise<T>;
 }
+
+// [UI-113] ADR 224's amendment: what the iOS build's measure collects (`request-trace.ts`, `web.ts`), declared here so
+// core, which words it (`trace-lines.ts`), reads storage's own shapes.
+
+/** A file operation of the database worker's, by name, and how long it took. */
+export interface FileOp {
+  op: string;
+  ms: number;
+}
+
+/** One request through Evolu's database queue, as far as it got: times are the workers' wall clock, in milliseconds. */
+export interface DatabaseRequest {
+  /** Evolu's words for it: "Read/Query", "Write/Mutate", "CreateSyncMessages", "ApplySyncMessage". */
+  kind: string;
+  queuedAt: number;
+  sentAt: number;
+  /** When the coordinator received the answer; null until it did. */
+  answeredAt: number | null;
+  /** The database worker's own times (`startedAt`: as it received the request) and file operations; null until it ended it. */
+  ran: {
+    startedAt: number;
+    endedAt: number;
+    fileOps: number;
+    fileMs: number;
+    slowest: FileOp | null;
+    /** The file pool's retries of its opening since the last request ended, each with its delay. */
+    retries: readonly number[];
+  } | null;
+}
+
+/** One of Evolu's messages delivered late: its type (`message`), the context it reached, when posted and when handled. */
+export interface Delivery {
+  message: string;
+  to: string;
+  postedAt: number;
+  receivedAt: number;
+}
+
+/** A gap in a context's event loop: its thread frozen or busy for `ms`, ending `at`. */
+export interface ThreadGap {
+  in: string;
+  at: number;
+  ms: number;
+}
+
+/** A lock granted late: its name, the context that asked, when asked and when granted. */
+export interface LockWait {
+  name: string;
+  in: string;
+  requestedAt: number;
+  grantedAt: number;
+}
+
+/** What the trace read between two instants. */
+export interface Stages {
+  requests: DatabaseRequest[];
+  deliveries: Delivery[];
+  gaps: ThreadGap[];
+  locks: LockWait[];
+}
+
+/** [UI-113] ADR 224's amendment: what the iOS build's measure collected, and which workers didn't answer in time. */
+export interface CollectedTrace {
+  /** Its entries between two instants; empty in a build without the measure. */
+  between: (from: number, to: number) => Stages;
+  /** The contexts whose entries are missing: "page" in a build without the measure, a worker that didn't answer in time. */
+  missing: readonly string[];
+}
+
+/** [UI-113] ADR 224's amendment, decision 3: the database worker's parts a worker of storage's rebuilds (`trace-parts.ts`). */
+export type StoredPart = 'sqliteFile' | 'filePool' | 'sqliteMemory';

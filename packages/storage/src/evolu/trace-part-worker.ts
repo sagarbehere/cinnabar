@@ -13,7 +13,8 @@ import {
   type SqliteWasm,
 } from '@evolu/sqlite-wasm';
 import { createRun, createWorkerDeps, loadSqliteWasm } from '@evolu/web';
-import { type PartMessage, partWorker, type PartStore, type StoredPart } from './trace-parts';
+import type { StoredPart } from '../adapter';
+import { type PartMessage, partWorker, type PartStore } from './trace-parts';
 
 const run = createRun({ ...createWorkerDeps(), randomBytes: createRandomBytes() });
 

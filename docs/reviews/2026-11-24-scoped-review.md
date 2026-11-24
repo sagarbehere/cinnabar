@@ -56,7 +56,7 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
   4. Run `wake-log.test.ts`, `resume-probe.test.ts` and `request-trace.test.ts` unchanged.
 - **Spec or ADR:** none.
 - **Guard:** the type itself, once there is only one, so a field added in storage is in front of core's words. Keep `wake-log-shell.test.ts` as is.
-- **Status:** open
+- **Status:** fixed (storage's shapes in `adapter.ts`, core's and the app's copies gone, `DatabasePart` = `StoredPart | 'passedPort'`, the trace's words in `trace-lines.ts`)
 
 #### R-538 The trace's numbers and names are spread across four files; two of them are copies, and four of its waits sit outside `timing.ts`
 - **Severity:** minor. These are repeated literals, and they don't follow the "Wait or time" row of architecture §3.
