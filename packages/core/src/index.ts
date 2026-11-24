@@ -268,6 +268,8 @@ export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from
 export type { NativeOs } from './native-os';
 export {
   busyDetail,
+  type DatabasePart,
+  partFailedDetail,
   planDetail,
   readWakeLog,
   shownDetail,

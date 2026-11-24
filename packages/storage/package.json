@@ -10,6 +10,7 @@
     "./sqlite": "./src/sqlite-adapter.ts",
     "./evolu": "./src/evolu/adapter.ts",
     "./evolu/web": "./src/evolu/web.ts",
+    "./evolu/trace-parts": "./src/evolu/trace-parts.ts",
     "./evolu/platform": "./src/evolu/platform.ts",
     "./local-state": "./src/local-state.ts",
     "./evolu/node": "./src/evolu/node.ts"
@@ -20,6 +21,7 @@
   "dependencies": {
     "@evolu/common": "8.27.2",
     "@evolu/nodejs": "4.6.0",
+    "@evolu/sqlite-wasm": "3.54.1-build3",
     "@evolu/web": "3.7.1",
     "better-sqlite3": "12.11.1"
   }

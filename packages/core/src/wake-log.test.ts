@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
 import {
   busyDetail,
+  partFailedDetail,
   planDetail,
   readWakeLog,
   shownDetail,
@@ -41,7 +42,7 @@ describe('the wake log (ADR 208’s amendment)', () => {
     expect(readWakeLog(shellLine({ at: 2, step: 'shown', detail }))).toEqual([{ at: 2, step: 'shown', detail }]); // the reader keeps it
   });
 
-  it('[UI-113] ADR 224: the trace’s lines: what was traced, each hop’s slowest samples to the millisecond, Evolu and the page with their times', () => {
+  it('[UI-113] ADR 224: the trace’s lines (decision 3’s parts among the hops): what was traced, each hop’s slowest samples to the millisecond, Evolu and the page with their times', () => {
     const none = {
       worker: [],
       workerPort: [],
@@ -49,6 +50,14 @@ describe('the wake log (ADR 208’s amendment)', () => {
       agedWorker: [],
       agedWorkerTimer: [],
       pairPort: [],
+      sqliteFile: [],
+      sqliteFileTimer: [],
+      filePool: [],
+      filePoolTimer: [],
+      sqliteMemory: [],
+      sqliteMemoryTimer: [],
+      passedPort: [],
+      passedPortTimer: [],
       pageTimer: [],
       pagePort: [],
     };
@@ -66,6 +75,7 @@ describe('the wake log (ADR 208’s amendment)', () => {
           { at: 7_300, ms: 4 },
         ],
         workerPort: [{ at: 0, ms: Infinity }],
+        filePoolTimer: [{ at: 300, ms: 4_003, ran: 3_990 }],
       },
     });
     expect(lines).toEqual([
@@ -77,12 +87,26 @@ describe('the wake log (ADR 208’s amendment)', () => {
       'A worker made at the start: its message: not sampled',
       'A worker made at the start: its timer: not sampled',
       'Two workers made at the start, through a port passed between them: not sampled',
+      'SQLite over files of its own: its message: not sampled',
+      'SQLite over files of its own: its timer: not sampled',
+      'Files held open, no SQLite: its message: not sampled',
+      'Files held open, no SQLite: its timer: 1 samples, worst 4003\u00a0ms, still slow at the end; slow: +0.3 4003\u00a0ms (had it after 3990\u00a0ms)',
+      'SQLite in memory: its message: not sampled',
+      'SQLite in memory: its timer: not sampled',
+      'A worker reached through a port another worker made: its message: not sampled',
+      'A worker reached through a port another worker made: its timer: not sampled',
       'The page’s timer: not sampled',
       'The page’s port: not sampled',
       'Evolu: +3.1 transportReplaced',
       'The page: +0.0 visible',
     ]);
     expect(wakeLine({ at: 1, step: 'trace', detail: lines[0]! }, timeOf)).toBe(`t1 · ${lines[0]}`); // worded as written
+    expect(partFailedDetail('sqliteFile', 'setup', 'NotAllowedError: no OPFS')).toBe(
+      'SQLite over files of its own: couldn’t be set up: NotAllowedError: no OPFS',
+    );
+    expect(partFailedDetail('filePool', 'write', 'QuotaExceededError: full')).toBe(
+      'Files held open, no SQLite: a write failed: QuotaExceededError: full',
+    );
     expect(
       busyDetail({ name: 'Plan', ms: 15_100, hiddenMs: 0, steps: new Map(), events: ['transportOpen', 'x', 'x'] }),
     ).toBe('15.1\u00a0s: Plan; Evolu meanwhile: transportOpen, x ×2');

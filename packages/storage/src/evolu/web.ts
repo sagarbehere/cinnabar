@@ -5,6 +5,7 @@ import { eventRing, ringOutput, type EvoluEvent } from './events';
 import { requestTrace, TRACE_CHANNEL, TRACE_KEYS, TRACE_WORKERS, type Stages } from './request-trace';
 import { deleteDatabaseFiles, type DeleteDatabaseDeps, type DeleteRefusal } from './delete';
 import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
+import type { PartMessage, StoredPart } from './trace-parts';
 
 export { isRecoveryPhrase } from './open';
 export type { DeleteRefusal } from './delete';
@@ -36,6 +37,16 @@ export const oneWindow = (): void => {
 
 /** [UI-113] What Evolu did at or after an instant (milliseconds since the epoch), oldest first; none unless kept. */
 export const evoluEventsSince = (at: number): EvoluEvent[] => events.since(at);
+
+/**
+ * [UI-113] ADR 224's amendment, decision 3: a worker rebuilding one part of the database worker, told its part as it
+ * starts (`trace-part-worker.ts`); it answers the trace's asks and is written to by `{ written: true }` at each hide.
+ */
+export function tracePartWorker(part: StoredPart): Worker {
+  const worker = new Worker(new URL('./trace-part-worker.ts', import.meta.url), { type: 'module' });
+  worker.postMessage({ part } satisfies PartMessage);
+  return worker;
+}
 
 /** [UI-113] ADR 224's amendment: what the iOS build's measure collected, and which workers didn't answer in time. */
 export interface CollectedTrace {
