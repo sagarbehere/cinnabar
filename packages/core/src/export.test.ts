@@ -482,4 +482,30 @@ describe('export and import', () => {
     await undoOn(account.ctx, undo, 'edit.undo');
     expect(await properties(account.ctx)).toEqual([[ours, 'priority', 'Priority']]);
   });
+
+  it('[DATA-39] [EXP-05] a file holding an older copy of the account’s own twin: that copy is skipped, so the account’s row is the one renamed', async () => {
+    const { account, text } = await twinPriority('0000000000000000000000');
+    const ours = (await properties(account.ctx))[0]![0]!;
+    const own = (await exportData(account.ctx)).tables.property_def!.find((r) => r.id === ours)!; // as old as the stored row
+    const file = JSON.parse(text) as { tables: { property_def: unknown[] } };
+    file.tables.property_def.push(own);
+    const result = await importText(account.ctx, JSON.stringify(file), 'merge');
+    expect(await properties(account.ctx)).toEqual([
+      ['0000000000000000000000', 'priority', 'Priority'],
+      [ours, 'priority_2', 'Priority (2)'],
+    ]);
+    expect(importToastText(result)).toMatch(/“Priority” was already here: this account’s is now “Priority \(2\)”\.$/);
+    expect((await maintenance(account.ctx)).keys).toEqual([]);
+  });
+
+  it('[DATA-39] [EXP-06] a file that holds a key twice itself: the toast says so, not that it was already here', async () => {
+    const { text } = await twinPriority('0000000000000000000000');
+    const file = JSON.parse(text) as { tables: { property_def: Record<string, unknown>[] } };
+    file.tables.property_def.push({ ...file.tables.property_def[0], id: 'zzzzzzzzzzzzzzzzzzzzzz' });
+    const empty = createTestCore();
+    const result = await importText(empty.ctx, JSON.stringify(file), 'merge');
+    expect(importToastText(result)).toMatch(
+      /The file has “Priority” more than once: the file’s other is now “Priority \(2\)”\.$/,
+    );
+  });
 });

@@ -9,7 +9,8 @@ import { listText } from '../plural';
 export interface KeyRepair {
   /** The key the lowest id kept. */
   key: string;
-  /** The name of the property that kept it. */
+  /** The property that kept it: its id and its name. */
+  keptId: string;
   kept: string;
   /** The other properties that had it, in id order, with the key and name each has now. */
   renamed: { id: string; key: string; name: string }[];
@@ -58,7 +59,7 @@ export function keyRenames(rows: readonly KeyedProperty[]): KeyRepair[] {
       used.add(free.key);
       return { id: r.id, key: free.key, name: `${r.name} (${free.n})` };
     });
-    repairs.push({ key, kept: twins[0]!.name, renamed });
+    repairs.push({ key, keptId: twins[0]!.id, kept: twins[0]!.name, renamed });
   }
   return repairs;
 }

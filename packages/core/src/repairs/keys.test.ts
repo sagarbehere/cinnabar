@@ -45,7 +45,12 @@ describe('two properties with one key (Q29)', () => {
 
     const report = await maintenance(t.ctx);
     expect(report.keys).toEqual([
-      { key: 'priority', kept: 'Priority', renamed: [{ id: high, key: 'priority_2', name: 'Priority (2)' }] },
+      {
+        key: 'priority',
+        keptId: expect.any(String),
+        kept: 'Priority',
+        renamed: [{ id: high, key: 'priority_2', name: 'Priority (2)' }],
+      },
     ]);
     expect(repairToast(report)).toBe('Two devices each made a property “priority”. One is now “priority_2”.');
     const rows = await storedRows(t, 'property_def');
@@ -68,6 +73,7 @@ describe('two properties with one key (Q29)', () => {
     expect(report.keys).toEqual([
       {
         key: 'energy',
+        keptId: expect.any(String),
         kept: 'Energy',
         renamed: [
           { id: ids[1], key: 'energy_3', name: 'Energy (3)' },
@@ -123,7 +129,12 @@ describe('two properties with one key (Q29)', () => {
       await twin(t, 'waiting_', 'text', 'Waiting'),
     ].sort();
     expect((await maintenance(t.ctx)).keys).toEqual([
-      { key: 'waiting_', kept: 'Waiting', renamed: [{ id: high, key: 'waiting_2', name: 'Waiting (2)' }] },
+      {
+        key: 'waiting_',
+        keptId: expect.any(String),
+        kept: 'Waiting',
+        renamed: [{ id: high, key: 'waiting_2', name: 'Waiting (2)' }],
+      },
     ]);
   });
 
@@ -134,7 +145,12 @@ describe('two properties with one key (Q29)', () => {
       await twin(t, 'due_time', 'text', 'Due time'),
     ].sort();
     expect((await maintenance(t.ctx)).keys).toEqual([
-      { key: 'due_time', kept: 'Due time', renamed: [{ id: high, key: 'due_time_2', name: 'Due time (2)' }] },
+      {
+        key: 'due_time',
+        keptId: expect.any(String),
+        kept: 'Due time',
+        renamed: [{ id: high, key: 'due_time_2', name: 'Due time (2)' }],
+      },
     ]);
     expect((await loadSchema(t.ctx)).flagged.map((p) => p.id).sort()).toEqual([low, high].sort());
   });
@@ -144,8 +160,8 @@ describe('two properties with one key (Q29)', () => {
     expect(suffixedKey('foo_', 2)).toBe('foo_2'); // not foo__2, which no key may be ([DATA-26])
     expect(
       keyRepairText([
-        { key: 'a', kept: 'A', renamed: [{ id: '1', key: 'a_2', name: 'A (2)' }] },
-        { key: 'b', kept: 'B', renamed: [{ id: '2', key: 'b_2', name: 'B (2)' }] },
+        { key: 'a', keptId: '0', kept: 'A', renamed: [{ id: '1', key: 'a_2', name: 'A (2)' }] },
+        { key: 'b', keptId: '0', kept: 'B', renamed: [{ id: '2', key: 'b_2', name: 'B (2)' }] },
       ]),
     ).toBe(
       'Two devices each made a property “a”. One is now “a_2”. Two devices each made a property “b”. One is now “b_2”.',

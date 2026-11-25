@@ -52,9 +52,10 @@ export interface ImportResult {
   counts: { tasks: number; views: number; properties: number };
   /**
    * [EXP-06] [DATA-39] each property the import renamed, as a key would otherwise be shared: the key, the name of
-   * the one that kept it, the renamed one's name now, and whether it was the file's or this account's.
+   * the one that kept it and whether that one is the file's, the renamed one's name now, and whether it was the file's
+   * or this account's.
    */
-  renamed: readonly { key: string; kept: string; now: string; fromFile: boolean }[];
+  renamed: readonly { key: string; kept: string; keptFromFile: boolean; now: string; fromFile: boolean }[];
 }
 
 /** [EXP-06] The toast after an import, in the user's terms. */
@@ -64,10 +65,14 @@ export function importToastText(r: ImportResult): string {
 
 /** [EXP-06] [DATA-39] a sentence for each key the import renamed: "“Priority” was already here: the file’s is now “Priority (2)”." */
 function renamedText(renamed: ImportResult['renamed']): string[] {
-  return [...groupBy(renamed, (p) => p.key).values()].map(
-    (ps) =>
-      `“${ps[0]!.kept}” was already here: ${listText(ps.map((p) => `${p.fromFile ? 'the file’s' : 'this account’s'} is now “${p.now}”`))}.`,
-  );
+  return [...groupBy(renamed, (p) => p.key).values()].map((ps) => {
+    const { kept, keptFromFile } = ps[0]!;
+    const twice = keptFromFile && ps.every((p) => p.fromFile); // the file held the key twice itself
+    const whose = (p: (typeof ps)[number]) =>
+      !p.fromFile ? 'this account’s' : keptFromFile ? 'the file’s other' : 'the file’s';
+    const head = twice ? `The file has “${kept}” more than once` : `“${kept}” was already here`;
+    return `${head}: ${listText(ps.map((p) => `${whose(p)} is now “${p.now}”`))}.`;
+  });
 }
 
 /** [EXP-06] What the import brought in, without the renames. */

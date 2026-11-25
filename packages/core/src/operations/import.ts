@@ -118,14 +118,20 @@ async function keyRenamesAfter(ctx: CoreContext, rows: readonly Row[], mode: Mod
       })
     ).map((p) => [p.id, p]),
   );
-  for (const r of await writtenRows(ctx, 'property_def', rows, mode)) {
+  const written = await writtenRows(ctx, 'property_def', rows, mode);
+  for (const r of written) {
     const id = String(r.id);
     if (isLiveRow('property_def', r)) after.set(id, { id, key: String(r.key), name: String(r.name) });
     else after.delete(id);
   }
   const renames = keyRenames([...after.values()].sort((a, b) => ordinal(a.id, b.id)));
-  const fromFile = new Set(rows.map((r) => String(r.id)));
-  return renames.map((k) => ({ ...k, renamed: k.renamed.map((p) => ({ ...p, fromFile: fromFile.has(p.id) })) }));
+  // the file's only when its row is written: an older copy of a stored property is skipped, so the stored row is renamed
+  const fromFile = new Set(written.map((r) => String(r.id)));
+  return renames.map((k) => ({
+    ...k,
+    keptFromFile: fromFile.has(k.keptId),
+    renamed: k.renamed.map((p) => ({ ...p, fromFile: fromFile.has(p.id) })),
+  }));
 }
 
 /** Writes one table's rows into `tx` and counts what happened to them. */
@@ -201,7 +207,13 @@ export async function importData(tx: Tx, ctx: CoreContext, input: { text: string
     properties: live('property_def', data.tables.property_def),
   };
   const renamed = renames.flatMap((k) =>
-    k.renamed.map((p) => ({ key: k.key, kept: k.kept, now: p.name, fromFile: p.fromFile })),
+    k.renamed.map((p) => ({
+      key: k.key,
+      kept: k.kept,
+      keptFromFile: k.keptFromFile,
+      now: p.name,
+      fromFile: p.fromFile,
+    })),
   );
   return { mode, ...tally, counts, renamed };
 }
