@@ -65,7 +65,7 @@ Reviewed up to: `2d68d88`
   4. Add a test: a wake whose job rejects with an error carrying a typed cause logs the cause.
 - **Spec or ADR:** none. [UI-113] already says a failure line gives its reason.
 - **Guard:** the one function and its test. A reviewer item covers the rest: no second error-to-text function in `apps/` or `packages/`.
-- **Status:** open
+- **Status:** fixed (88b6648 and the review's fix after it: `failureWords`, B-199 with it)
 
 #### R-546 The fold key is decided in ui and stored by core, and core's comments describe the key as first built, not as it is now
 - **Severity:** minor. A stored value's format is decided outside core, and the comments and names no longer describe the code.

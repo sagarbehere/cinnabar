@@ -1,3 +1,4 @@
+import { createUnknownError } from '@evolu/common';
 import { describe, expect, it } from 'vitest';
 import { CAUSE_DEPTH, failureWords } from './failure-words';
 
@@ -31,5 +32,14 @@ describe('failureWords', () => {
     expect(failureWords(deep)).toBe('a ← b ← c');
     expect(failureWords(deep).split(' ← ')).toHaveLength(CAUSE_DEPTH);
     expect(failureWords(new Error('a', { cause: undefined }))).toBe('a');
+  });
+
+  it('[UI-113] reads the error Evolu’s UnknownError wraps as a plain object, its own cause after it', () => {
+    const unknown = createUnknownError(new TypeError('Load failed', { cause: new Error('offline') }));
+    expect(failureWords(unknown)).toBe('UnknownError ← TypeError: Load failed ← offline');
+    expect(failureWords(new Error('write failed', { cause: createUnknownError('gone') }))).toBe(
+      'write failed ← UnknownError ← gone',
+    );
+    expect(failureWords({ message: 'no name' })).toBe('no name');
   });
 });
