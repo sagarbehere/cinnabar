@@ -50,4 +50,22 @@ export function addNotifyCommands(add: Add): void {
     ),
     palette: false,
   });
+  // [UI-113] ADR 232 decision 5: *Detailed timing*, this device's switch (local, so no undo step); shown where the
+  // diagnostics are (iOS), so not in the palette, as the switches above.
+  add({
+    ...stays(
+      uiCommand('settings.detailedTimingOn', 'Turn detailed timing on', undefined, (ctx) =>
+        device(ctx).setDetailedTiming(true),
+      ),
+    ),
+    palette: false,
+  });
+  add({
+    ...stays(
+      uiCommand('settings.detailedTimingOff', 'Turn detailed timing off', undefined, (ctx) =>
+        device(ctx).setDetailedTiming(false),
+      ),
+    ),
+    palette: false,
+  });
 }

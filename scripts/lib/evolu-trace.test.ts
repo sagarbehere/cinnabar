@@ -101,7 +101,7 @@ export const tenant = ({ deps: { run } }, [first], ...rest) => {
     const [runtime, stamp, , receipt] = EVOLU_TRACE[WORKER]!;
     const code = runtime!.with.slice(0, runtime!.with.indexOf('var __addDisposableResource'));
     /** A context to run it in: a fake clock, timer, locks and broadcast channel; a worker's when `path` is given. */
-    function context(path?: string) {
+    function context(path?: string, o: { on?: boolean } = { on: true }) {
       let now = 1_000;
       let tick: (() => void) | null = null;
       const posted: unknown[] = [];
@@ -109,7 +109,8 @@ export const tenant = ({ deps: { run } }, [first], ...rest) => {
       const granted: (() => void)[] = [];
       const g: Record<string, unknown> = {
         Date: { now: () => now },
-        setInterval: (f: () => void) => void (tick = f),
+        setInterval: (f: () => void) => ((tick = f), 1),
+        clearInterval: () => void (tick = null),
         navigator: {
           locks: {
             // granted when the test says, as a lock another holds would be
@@ -129,6 +130,7 @@ export const tenant = ({ deps: { run } }, [first], ...rest) => {
         ...(path ? { WorkerGlobalScope: class {}, self: { location: { pathname: path } } } : {}),
       };
       runInNewContext(code, g);
+      if (o.on) runInNewContext('globalThis[Symbol.for("cinnabar.traceDetailed")](true)', g); // as the page turns it on
       const ring = runInNewContext('globalThis[Symbol.for("cinnabar.traceRing")]', g) as {
         name: string;
         detail: unknown;
@@ -146,6 +148,20 @@ export const tenant = ({ deps: { run } }, [first], ...rest) => {
       };
     }
 
+    it('ADR 232 decision 5: off as it starts, a worker asking the page for the state; on by the channel it ticks and records, off it stops and forgets', () => {
+      const db = context('/assets/Db.worker-abc.js', { on: false });
+      expect(db.posted).toEqual([{ hello: 'database' }]);
+      db.advance(7_000);
+      expect(db.ring).toEqual([]); // no tick armed, nothing recorded
+      db.ask({ detailed: true });
+      db.advance(250);
+      db.advance(7_000);
+      expect(db.ring).toHaveLength(1);
+      db.ask({ detailed: false });
+      db.advance(7_000);
+      expect(db.ring).toEqual([]);
+    });
+
     it('names its context; records a gap of 400 ms or more in its ticks, with when it ended; a worker answers a collection with its ring', () => {
       const page = context();
       expect(runInNewContext('globalThis[Symbol.for("cinnabar.traceContext")]', page.g)).toBe('page');
@@ -158,7 +174,7 @@ export const tenant = ({ deps: { run } }, [first], ...rest) => {
       db.advance(7_000);
       expect(db.ring).toEqual([{ name: TRACE_NAMES.gap, detail: { in: 'database', at: 8_250, ms: 7_000 } }]);
       db.ask({ collect: 3 });
-      expect(db.posted).toEqual([{ answer: 3, context: 'database', entries: db.ring }]);
+      expect(db.posted).toEqual([{ hello: 'database' }, { answer: 3, context: 'database', entries: db.ring }]);
       expect(page.posted).toEqual([]); // the page reads its own ring
       expect(TRACE_CHANNEL).toBe('cinnabar:trace');
     });

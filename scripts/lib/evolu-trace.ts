@@ -50,25 +50,42 @@ if (!${global(TRACE_KEYS.record)}) {
   const path = typeof WorkerGlobalScope === "undefined" ? "" : self.location.pathname;
   const context = path === "" ? "${TRACE_CONTEXTS.page}" : /Db\\.worker/.test(path) ? "${TRACE_CONTEXTS.database}" : /Shared\\.worker/.test(path) ? "${TRACE_CONTEXTS.coordinator}" : "${TRACE_CONTEXTS.worker}";
   const ring = [];
+  let on = false; // ADR 232 decision 5: records and ticks only while Detailed timing is on
   const keep = (name, detail) => {
+    if (!on) return;
     ring.push({ name, detail });
     if (ring.length > ${TRACE_RING_SIZE}) ring.splice(0, ring.length - ${TRACE_RING_SIZE});
   };
   ${global(TRACE_KEYS.record)} = keep;
   ${global(TRACE_KEYS.ring)} = ring;
   ${global(TRACE_KEYS.context)} = context;
+  let last = Date.now();
+  let ticking = null;
+  const tick = () => {
+    const now = Date.now();
+    if (now - last >= ${GAP_MS}) keep("${TRACE_NAMES.gap}", { in: context, at: now, ms: now - last });
+    last = now;
+  };
+  const setOn = (value) => {
+    on = value === true;
+    if (on && ticking === null) {
+      last = Date.now();
+      ticking = setInterval(tick, ${TICK_MS});
+    } else if (!on && ticking !== null) {
+      clearInterval(ticking);
+      ticking = null;
+      ring.length = 0;
+    }
+  };
+  ${global(TRACE_KEYS.detailed)} = setOn;
   if (context !== "${TRACE_CONTEXTS.page}") {
     const channel = new BroadcastChannel("${TRACE_CHANNEL}");
     channel.onmessage = (e) => {
       if (e.data && e.data.collect !== undefined) channel.postMessage({ answer: e.data.collect, context, entries: ring.slice() });
+      if (e.data && e.data.detailed !== undefined) setOn(e.data.detailed);
     };
+    channel.postMessage({ hello: context }); // the page answers with the switch's state
   }
-  let last = Date.now();
-  setInterval(() => {
-    const now = Date.now();
-    if (now - last >= ${GAP_MS}) keep("${TRACE_NAMES.gap}", { in: context, at: now, ms: now - last });
-    last = now;
-  }, ${TICK_MS});
   const locks = globalThis.navigator?.locks;
   if (locks) {
     const request = locks.request.bind(locks);

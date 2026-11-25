@@ -525,6 +525,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     renameDevice: (label) => void calls.push(`device ${label}`),
     setNotify: (on) => void calls.push(`notify ${on}`),
     setMorningSummary: (on) => void calls.push(`morning summary ${on}`),
+    setDetailedTiming: (on) => void calls.push(`detailed timing ${on}`),
     openNotifySettings: () => void calls.push('notify settings'),
     setTheme: (theme) => void calls.push(`theme ${theme}`),
     textSize: () => textSize,

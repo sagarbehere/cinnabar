@@ -2,10 +2,7 @@
 // that could disagree with them): one line at the end of each wake, saying how it went in the time iOS gave, and a summary
 // of every wake the log holds, per build, newest first.
 import { groupBy } from './group-by';
-import { kindOf, seconds, secondsText, wakeLines, WAKE_SYNC_BUDGET_MS, type WakeEntry } from './wake-log';
-
-/** A `heard` this long after the shell's `woken` belongs to it (`wakeLines`' rule). */
-const SAME_WAKE_MS = 60_000;
+import { kindOf, loadedFirst, seconds, secondsText, wakeLines, WAKE_SYNC_BUDGET_MS, type WakeEntry } from './wake-log';
 
 /** How a wake ended: the page told iOS it was done, iOS's expiry, or the shell's own end at 27 s. */
 type WakeEnd = 'done' | 'ios' | 'cinnabar';
@@ -35,12 +32,11 @@ interface WakeOutcome {
 
 /** What a line of a wake's own tells of it; a line no handler names (a slow job's, a plan's) isn't the wake's. */
 const TAKES: Partial<Record<WakeEntry['step'], (w: WakeOutcome, e: WakeEntry) => void>> = {
-  heard: (w, e) => {
-    const age = Number(e.detail);
-    if (e.at - w.at <= SAME_WAKE_MS && e.detail !== undefined && Number.isFinite(age))
-      w.loadedFirst = age * 1000 <= e.at - w.at;
+  heard: (w, e) => void (w.loadedFirst = loadedFirst(e, w.at)),
+  joined: (w, e) => {
+    const { kind } = kindOf(e.detail ?? '');
+    if (kind) w.kinds.push(kind);
   },
-  joined: (w, e) => void (e.detail && w.kinds.push(e.detail)),
   synced: (w, e) => void (w.sync = { upToDate: true, ms: Number(e.detail) * 1000 }),
   unsynced: (w, e) => void (w.sync = { upToDate: false, doing: e.detail ?? '' }),
   local: (w) => void (w.sync = { local: true }),
@@ -69,7 +65,8 @@ export function wakeOutcomes(entries: readonly WakeEntry[]): WakeOutcome[] {
     else {
       const w = out.at(-1);
       const take = TAKES[e.step];
-      if (!w || !take) return;
+      // a wake's lines end with it: once ended, only the shell's word on the page is its (a later failure is another's)
+      if (!w || !take || (w.end && e.step !== 'paused')) return;
       take(w, e);
       w.last = i;
     }
@@ -127,7 +124,9 @@ function notUpToDateWords(missed: readonly WakeOutcome[]): string {
   const counts: [string, number][] = [
     ['iOS ended', missed.filter((w) => w.end?.by === 'ios').length],
     ['the app ended', missed.filter((w) => w.end?.by === 'cinnabar').length],
-    ['planned without it', missed.filter((w) => w.end?.by === 'done').length],
+    ['planned without it', missed.filter((w) => w.end?.by === 'done' && w.planned && w.failed === null).length],
+    ['failed', missed.filter((w) => w.failed !== null).length],
+    ['ended unplanned', missed.filter((w) => w.end?.by === 'done' && !w.planned && w.failed === null).length],
     ['not ended yet', missed.filter((w) => w.end === null).length],
   ];
   const paused = missed.filter((w) => w.pausedAt !== null).length;

@@ -78,12 +78,13 @@ function uiFor(b: StoreSections): (t: Target) => UiActions {
 export function connectAbove(o: AppOptions, b: StoreSections): void {
   const { state, core } = b.f;
   const { settings, sync, erase } = b.set;
-  const { keeping, reminders, updates } = b.dev;
+  const { keeping, reminders, updates, wakes } = b.dev;
   const device = deviceActions(o, {
     label: async (label) => void (state.settings.device = await renameDevice(o.localState, core, label)),
     sync: sync.device,
     erase: erase.device,
     keep: keeping.ask,
+    detailed: wakes.setDetailed, // [UI-113] ADR 232 decision 5
     notify: reminders,
     updates: updates.device,
   });

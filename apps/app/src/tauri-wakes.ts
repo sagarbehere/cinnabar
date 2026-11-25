@@ -4,6 +4,7 @@
 import { readDeviceFacts, type DeviceFacts, type WakeStep } from '@cinnabar/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { setDetailedTiming } from '@cinnabar/storage/evolu/web';
 import type { Host } from './host';
 
 /** A wake iOS gave: the shell's id for it, and how long ago iOS woke the app for it. */
@@ -30,10 +31,13 @@ export interface WakeShell {
   /** [UI-113] ADR 224's amendment: lines written one after another, none of another write between them (a slow job's with its stages). */
   logTogether: (lines: readonly { step: WakeStep; detail: string }[]) => Promise<void>;
   /**
-   * [UI-113] ADR 232 decision 2: the start's line, "Cinnabar build N started", first in the log's order, so what the start
-   * writes comes after it; resolves with this build's number, the system and the model (null if they don't read).
+   * [UI-113] ADR 232 decision 2: the start's line, "Cinnabar build N started", written once a page, first in the log's
+   * order, so what the start writes comes after it; resolves with this build's number, the system and the model (null
+   * if they don't read), the same answer to every ask.
    */
   started: () => Promise<DeviceFacts | null>;
+  /** [UI-113] ADR 232 decision 5: *Detailed timing* applied at once: the measure's contexts and Evolu's events. */
+  detailed: (on: boolean) => void;
   /** The log's text, as the shell keeps it (core's `readWakeLog` reads it). */
   read: () => Promise<string>;
   /** [UI-113] *Clear*: the log emptied. */
@@ -67,6 +71,8 @@ function inChain<T>(job: () => Promise<T>): Promise<T> {
 /** ADR 232 decision 2: one write for the group. */
 const write = (lines: readonly { step: WakeStep; detail?: string | null | undefined }[]) =>
   invoke<void>('log_wake_lines', { lines: lines.map(({ step, detail }) => ({ step, detail: detail ?? null })) });
+/** [UI-113] ADR 232 decision 2: the page's one start line, written by the first to ask (the app's start, before storage). */
+let startLine: Promise<DeviceFacts | null> | null = null;
 const inOrder = (lines: readonly { step: WakeStep; detail?: string | undefined }[]): Promise<void> =>
   inChain(() => write(lines));
 
@@ -74,14 +80,15 @@ const tauriWakes = (): WakeShell => ({
   ask: () => invoke<void>('ask_wake'),
   done: (id, success) => invoke<void>('wake_done', { id, success }),
   alive: (id) => invoke<void>('wake_alive', { id }),
+  detailed: setDetailedTiming,
   log: (step, detail) => inOrder([{ step, detail }]),
   logTogether: inOrder,
   started: () =>
-    inChain(async () => {
+    (startLine ??= inChain(async () => {
       const facts = readDeviceFacts(await invoke<unknown>('device_facts'));
       await write([{ step: 'started', detail: facts?.build }]);
       return facts;
-    }),
+    })),
   read: () => invoke<string>('read_wake_log'),
   clear: () => invoke<void>('clear_wake_log'),
   upMs: () => performance.now(),

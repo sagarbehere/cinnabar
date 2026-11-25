@@ -74,6 +74,8 @@ const props = defineProps<{
   } | null;
   /** [UI-113] The wake log's lines, newest first, on iOS; null elsewhere. */
   wakes?: readonly string[] | null;
+  /** [UI-113] ADR 232 decision 5: this device's *Detailed timing* switch. */
+  detailed?: boolean;
   theme: ThemePreference;
   /** [UI-94] This device's text size, in pixels. */
   textSize: number;
@@ -357,6 +359,7 @@ function onTheme(e: Event) {
         :morning-time="morningTime"
         :time-format="timeFormat"
         :wakes="wakes"
+        :detailed="detailed"
         @copy-wakes="emit('copy-wakes')"
         @clear-wakes="emit('clear-wakes')"
       />

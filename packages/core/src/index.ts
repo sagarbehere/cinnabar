@@ -270,12 +270,14 @@ export type { NativeOs } from './native-os';
 export { stageLines, TRACE_FAST_MS, TRACE_HOPS, traceLines, type TraceHop, type TraceSample } from './trace-lines';
 export {
   busyDetail,
+  DETAILED_TIMING,
   diagnosticsHeader,
   readDeviceFacts,
   type DeviceFacts,
   planDetail,
   readWakeLog,
   shownDetail,
+  SHOWN_ALWAYS_MS,
   SHOWN_PROBE_MS,
   TRACE_JOB_MS,
   syncAtBudget,

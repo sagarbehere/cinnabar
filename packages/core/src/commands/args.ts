@@ -168,6 +168,8 @@ export interface CommandArgs {
   'settings.notifyOff': undefined;
   'settings.morningSummaryOn': undefined;
   'settings.morningSummaryOff': undefined;
+  'settings.detailedTimingOn': undefined;
+  'settings.detailedTimingOff': undefined;
   'settings.notifySettings': undefined;
   'settings.setTheme': { theme: ThemePreference } | undefined;
   'settings.textSize': { size: number | null } | undefined;

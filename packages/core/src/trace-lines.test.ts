@@ -7,6 +7,28 @@ const timeOf = (at: number) => `t${at}`;
 const wakeLine = (step: 'trace', detail: string) => wakeLines([{ at: 1, step, detail }], timeOf)[0];
 
 describe('the unlock trace’s lines (ADR 224’s amendment)', () => {
+  it('[UI-113] ADR 232 decision 5: the hops fast throughout in one line; a hide that ended the trace, said', () => {
+    const lines = traceLines({
+      hiddenMs: 351_000,
+      tracedMs: 100,
+      driftMs: -1,
+      device: null,
+      life: [],
+      events: [],
+      hops: {
+        database: [{ at: 0, ms: 423, ran: 422 }],
+        pageTimer: [{ at: 0, ms: 13 }],
+        pagePort: [{ at: 0, ms: 9 }],
+      },
+      hiddenAgainMs: 100,
+    });
+    expect(lines.slice(1, 4)).toEqual([
+      'Hidden again at +0.1\u00a0s: the trace ended',
+      'The database: 1 samples, worst 423\u00a0ms, still slow at the end; slow: +0.0 423\u00a0ms (had it after 422\u00a0ms)',
+      'Fast throughout, worst 13\u00a0ms: the page’s timer, the page’s port',
+    ]);
+  });
+
   it('[UI-113] ADR 224: the trace’s lines: what was traced, each hop’s slowest samples to the millisecond, Evolu and the page with their times', () => {
     const lines = traceLines({
       hiddenMs: 182_400,

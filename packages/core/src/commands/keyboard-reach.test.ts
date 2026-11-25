@@ -29,6 +29,8 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'settings.morningSummaryOn': 'Settings → Notifications',
   'settings.morningSummaryOff': 'Settings → Notifications',
   'settings.notifySettings': 'Settings → Notifications',
+  'settings.detailedTimingOn': 'Diagnostics (iOS)',
+  'settings.detailedTimingOff': 'Diagnostics (iOS)',
   'sync.start': 'the sync dialog (Set up sync…, in the palette)',
   'sync.join': 'the sync dialog (Set up sync…, in the palette)',
   'data.import': 'Settings → Data',

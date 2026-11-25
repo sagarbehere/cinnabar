@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- In the iPhone and iPad app, *Diagnostics* has a *Detailed timing* switch, off by default: off, it notes only an unlock where the database took a second or more and the jobs that showed "Working…", and the detailed measuring inside the app's database workers is off; on, it times every step after an unlock and in each slow job, as the TestFlight builds did. An unlock's trace that the app's going to the background cut short now says so instead of reading as a stall.
 - In the iPhone and iPad app, *Diagnostics* says how well background refresh works: after each background wake, one line saying how it went (up to date after how long, or not, and why; whether the app had to load first; when the page last ran if iOS cut it short), and above the lines a summary of every wake it holds, per build: how many were up to date, their median and slowest time, and how the others ended. Two wakes that come together are now one wake, told done to iOS as such, instead of the first being reported as failed.
 - In a grouped view, a selected task drawn in several groups is highlighted only in the row you chose it on, and while dragging, only the parent under the pointer is lit, not its copies in other groups.
 - In a grouped view, a parent drawn in several groups (dimmed, above its matching subtasks in each) now opens and closes in the group you fold it in; its other copies stay as they were.

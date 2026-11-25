@@ -30,12 +30,17 @@ describe('the wake log (ADR 208’s amendment)', () => {
       ranMs: 5_010,
       pausedMs: 30,
       events: ['transportClose', 'transportOpen', 'requestApplySyncMessage', 'requestApplySyncMessage'],
+      evolu: true,
     });
     expect(wakeLine({ at: 1, step: 'shown', detail }, timeOf)).toBe(
       't1 · Shown again: the database answered after 5.1\u00a0s (run after 5.0\u00a0s; the page paused 0.0\u00a0s at most); Evolu meanwhile: transportClose, transportOpen, requestApplySyncMessage ×2',
     );
-    expect(shownDetail({ answeredMs: 1_200, ranMs: 100, pausedMs: 1_100, events: [] })).toContain(
+    expect(shownDetail({ answeredMs: 1_200, ranMs: 100, pausedMs: 1_100, events: [], evolu: true })).toContain(
       'Evolu logged nothing meanwhile',
+    );
+    // ADR 232 decision 5: with Evolu's events not kept, no clause about them
+    expect(shownDetail({ answeredMs: 1_200, ranMs: 100, pausedMs: 0, events: [], evolu: false })).toBe(
+      '1.2\u00a0s (run after 0.1\u00a0s; the page paused 0.0\u00a0s at most)',
     );
     expect(readWakeLog(shellLine({ at: 2, step: 'shown', detail }))).toEqual([{ at: 2, step: 'shown', detail }]); // the reader keeps it
   });

@@ -5,6 +5,7 @@ import { isRecord, ordinal } from '@cinnabar/filter';
 import { APP_DISPLAY_NAME } from './app-info';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { instantMs } from './clock';
+import { localValue } from './local-value';
 import { parsedJson } from './json';
 import { problemWords } from './sync-status';
 import { plural } from './plural';
@@ -117,7 +118,10 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   shown: (d) => `Shown again: the database answered after ${d}`,
   trace: (d) => d, // worded as written (`traceLines`)
   started: (d) => `${APP_DISPLAY_NAME} ${d ? `build ${d} ` : ''}started`, // ADR 232 decision 2: each page start
-  joined: (d) => `iOS woke ${APP_DISPLAY_NAME} again${d ? ` (${d})` : ''} while a wake ran: it joined that wake`, // ADR 232 decision 3
+  joined: (d) => {
+    const { kind } = kindOf(d);
+    return `iOS woke ${APP_DISPLAY_NAME} again${kind ? ` (${kind})` : ''} while a wake ran: it joined that wake`; // ADR 232 decision 3
+  },
   paused: (d) => (d ? `The page last ran at ${secondsText(d)} in the wake` : 'The page didn’t run in the wake'), // the shell's, as iOS or it ended one
 };
 
@@ -203,17 +207,25 @@ export interface ShownProbe {
  */
 export const SHOWN_PROBE_MS = 300;
 
+/** [UI-113] ADR 232 decision 4: with *Detailed timing* off, the probe's line is written from this: a second or more. */
+export const SHOWN_ALWAYS_MS = 1_000;
+
 /** ADR 224's amendment: on iOS, a job this long or longer is written with its stages' lines, "Working…" shown or not. */
 export const TRACE_JOB_MS = 400;
 
 /**
  * [UI-113] A `shown` entry's detail: "5.1 s (run after 5.0 s; the page paused 0.0 s at most); Evolu meanwhile:
  * transportClose, transportOpen, requestApplySyncMessage ×3", each of Evolu's events once, in the order it first came,
- * with its count when more than one; "Evolu logged nothing meanwhile" when it didn't.
+ * with its count when more than one; "Evolu logged nothing meanwhile" when it didn't; no Evolu clause when its events
+ * aren't kept (`evolu`: *Detailed timing* off, ADR 232 decision 5).
  */
-export function shownDetail(p: ShownProbe): string {
-  const evolu = p.events.length ? `Evolu meanwhile: ${eventCounts(p.events)}` : 'Evolu logged nothing meanwhile';
-  return `${seconds(p.answeredMs)} (run after ${seconds(p.ranMs)}; the page paused ${seconds(p.pausedMs)} at most); ${evolu}`;
+export function shownDetail(p: ShownProbe & { evolu: boolean }): string {
+  const evolu = !p.evolu
+    ? ''
+    : p.events.length
+      ? `; Evolu meanwhile: ${eventCounts(p.events)}`
+      : '; Evolu logged nothing meanwhile';
+  return `${seconds(p.answeredMs)} (run after ${seconds(p.ranMs)}; the page paused ${seconds(p.pausedMs)} at most)${evolu}`;
 }
 
 /** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */
@@ -245,16 +257,23 @@ export function readWakeLog(text: string): WakeEntry[] {
 const SAME_WAKE_MS = 60_000;
 
 /**
- * [UI-113] The app taking a wake, measured rather than guessed: how long after iOS woke it, and whether the page loaded
- * for it (younger than the time since the wake) or was already loaded: what the page saw, not whether iOS started the
- * process (a page reloaded after a wake reads as loading). Both times are the shell's.
+ * [UI-113] Whether the page had to load for the wake its `heard` entry took (younger than the time since iOS woke the
+ * app at `wokenAt`) or was already loaded: what the page saw, not whether iOS started the process (a page reloaded after
+ * a wake reads as loading). Both times are the shell's. Null when the entry doesn't say, or belongs to no wake.
  */
-function heardWords(entry: WakeEntry, wokenAt: number | null): string {
+export function loadedFirst(entry: WakeEntry, wokenAt: number | null): boolean | null {
   const age = Number(entry.detail);
-  if (wokenAt === null || entry.detail === undefined || !Number.isFinite(age)) return STEPS.heard('');
-  const gap = entry.at - wokenAt;
-  const how = age * 1000 <= gap ? 'it had to load first' : 'it was already loaded';
-  return `The app took the wake after ${seconds(gap)}; ${how}`;
+  if (wokenAt === null || entry.detail === undefined || !Number.isFinite(age)) return null;
+  if (entry.at - wokenAt > SAME_WAKE_MS) return null;
+  return age * 1000 <= entry.at - wokenAt;
+}
+
+/** [UI-113] The app taking a wake, measured rather than guessed: how long after iOS woke it, and whether it loaded first. */
+function heardWords(entry: WakeEntry, wokenAt: number | null): string {
+  const loaded = loadedFirst(entry, wokenAt);
+  if (loaded === null || wokenAt === null) return STEPS.heard('');
+  const how = loaded ? 'it had to load first' : 'it was already loaded';
+  return `The app took the wake after ${seconds(entry.at - wokenAt)}; ${how}`;
 }
 
 /** [UI-113] The log as Settings shows it, oldest first, each entry's time in the app's words (`timeOf`, the sync status's). */
@@ -317,6 +336,9 @@ export const WAKE_WORDS = {
   none: 'Nothing logged yet.',
   copied: 'Diagnostics copied.',
   cleared: 'Diagnostics cleared.',
+  /** ADR 232 decision 5. */
+  detailed: 'Detailed timing',
+  detailedNote: 'Also times each step after an unlock and in each slow job. Leave it off unless support asks for it.',
 } as const;
 
 /** [UI-113] ADR 232 decision 2: what the shell says of this device and build (its `device_facts`). */
@@ -352,3 +374,11 @@ export function diagnosticsHeader(version: string, facts: DeviceFacts | null, co
   const build = facts.build ? ` (build ${facts.build})` : '';
   return `${APP_DISPLAY_NAME} ${version}${build} · ${systemWords(facts.system)} · ${facts.model} · copied ${copied}`;
 }
+
+/**
+ * [UI-113] ADR 232 decision 5: *Detailed timing*, this device's switch, off until turned on: the unlock trace, each
+ * request's stages and Evolu's events, which cost a little on every unlock and every job.
+ */
+export const DETAILED_TIMING = localValue<boolean>('detailedTiming', 'device', (v) =>
+  typeof v === 'boolean' ? v : undefined,
+);

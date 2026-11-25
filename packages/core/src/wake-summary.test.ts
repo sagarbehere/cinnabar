@@ -63,16 +63,43 @@ describe('background wakes measured as a whole (ADR 232 decision 3)', () => {
     ]);
   });
 
-  it('[UI-113] two wakes together are one, with both kinds', () => {
+  it('[UI-113] two wakes together are one, with both kinds, as the shell writes them: the second only `joined`', () => {
     const together = wake(0, 'refresh', [
-      [0, 'joined', 'processing'],
       [0, 'heard', '900.0'],
+      [300, 'joined', 'processing;unlimited'],
       [700, 'synced', '0.7'],
       [900, 'planned'],
       [1_000, 'done'],
     ]);
     const outcomes = wakeOutcomes(together);
-    expect([outcomes.length, outcomes[0]!.kinds]).toEqual([1, ['refresh', 'processing']]);
+    expect([outcomes.length, outcomes[0]!.kinds, outcomes[0]!.end]).toEqual([
+      1,
+      ['refresh', 'processing'],
+      { by: 'done', ms: 1_000 },
+    ]);
+    expect(wakeOutcomeLine(outcomes[0]!)).toMatch(
+      /^Wake \(refresh and processing; the app already loaded\): up to date/,
+    );
+  });
+
+  it('[UI-113] a wake’s lines end with it: a later failure of the shell’s (asking iOS) isn’t the wake’s', () => {
+    const entries: WakeEntry[] = [
+      ...quick(0),
+      { at: 3_600 * s, step: 'failed', detail: 'BGTaskSchedulerErrorDomain 1' },
+    ];
+    const [w] = wakeOutcomes(entries);
+    expect([w!.failed, w!.last]).toEqual([null, quick(0).length - 1]);
+  });
+
+  it('[UI-113] the wakes not up to date, by how they ended: failed, ended unplanned, planned without it', () => {
+    const failed = wake(0, 'refresh', [
+      [0, 'heard', '900.0'],
+      [500, 'failed', 'SqliteWasmCompileError'],
+      [600, 'done'],
+    ]);
+    expect(wakeSummaryLines(failed, at)).toEqual([
+      'Background wakes on builds before these lines (since t0): 1. Not up to date: 1 (failed 1).',
+    ]);
   });
 
   it('[UI-113] the summary: per build, newest first, the wakes up to date with their median and slowest, the rest by how they ended', () => {

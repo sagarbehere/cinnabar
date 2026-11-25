@@ -29,6 +29,32 @@ export const keepEvoluEvents = (): void => {
   keepingEvents = true;
 };
 
+/** [UI-113] ADR 232 decision 5: whether *Detailed timing* is on: the measure's contexts record, Evolu's events are kept. */
+let detailed = false;
+
+/** [UI-113] ADR 232 decision 5: *Detailed timing*'s state, the one reader of it (the trace and the slow jobs' lines ask). */
+export const isDetailedTiming = (): boolean => detailed;
+let detailedChannel: BroadcastChannel | null = null;
+
+/**
+ * [UI-113] ADR 232 decision 5: *Detailed timing* turned on or off, at once: the page's own measure, each of Evolu's
+ * workers through the measure's channel, and the ring of Evolu's events; a worker that starts later says so on the
+ * channel and is told the state. Without the measure (another build), only the events' ring follows it.
+ */
+export function setDetailedTiming(on: boolean): void {
+  detailed = on;
+  const own = (globalThis as Record<symbol, unknown>)[Symbol.for(TRACE_KEYS.detailed)];
+  if (typeof own !== 'function') return;
+  (own as (on: boolean) => void)(on);
+  if (!detailedChannel) {
+    detailedChannel = new BroadcastChannel(TRACE_CHANNEL);
+    detailedChannel.onmessage = (e: MessageEvent<{ hello?: unknown }>) => {
+      if (e.data?.hello !== undefined) detailedChannel?.postMessage({ detailed });
+    };
+  }
+  detailedChannel.postMessage({ detailed: on });
+}
+
 /** [UI-113] What Evolu did at or after an instant (milliseconds since the epoch), oldest first; none unless kept. */
 export const evoluEventsSince = (at: number): EvoluEvent[] => events.since(at);
 
@@ -75,7 +101,7 @@ const windowConsole = () =>
   createConsole({
     level: 'debug',
     // arch-exception(clock-now): storage has no clock of its own to take; the events are stamped by the wall clock the database worker's `ping` answers in
-    output: ringOutput(events, createNativeConsoleOutput(), () => Date.now()),
+    output: ringOutput({ add: (e) => void (detailed && events.add(e)) }, createNativeConsoleOutput(), () => Date.now()),
   });
 
 /**

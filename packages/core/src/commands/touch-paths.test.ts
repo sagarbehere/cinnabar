@@ -29,6 +29,8 @@ const ON_A_PHONE_CONTROL: Record<string, string> = {
   'settings.notifyOff': 'Settings → Notifications ([UI-87])',
   'settings.morningSummaryOn': 'Settings → Notifications ([UI-87])',
   'settings.morningSummaryOff': 'Settings → Notifications ([UI-87])',
+  'settings.detailedTimingOn': 'Diagnostics’ Detailed timing switch ([UI-113])',
+  'settings.detailedTimingOff': 'Diagnostics’ Detailed timing switch ([UI-113])',
   'settings.notifySettings': 'Settings → Notifications ([UI-87])',
   'property.setP': 'Settings → Properties, its panel ([UI-87], [PROP-19])',
   'property.create': 'Settings → Properties: New property ([UI-87], [PROP-19])',

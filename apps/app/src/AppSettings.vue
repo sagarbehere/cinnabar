@@ -19,6 +19,7 @@ defineProps<{ store: AppStore }>();
     :morning-time="store.morningTime.value"
     :notify="store.notifyShown.value"
     :wakes="store.wakeLines.value"
+    :detailed="store.state.detailedTiming"
     @copy-wakes="store.copyWakeLog()"
     @clear-wakes="store.clearWakeLog()"
     :theme="store.themePreference.value"

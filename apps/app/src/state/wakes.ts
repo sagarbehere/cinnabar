@@ -5,8 +5,11 @@ import {
   busyDetail,
   connectionFor,
   planDetail,
+  DETAILED_TIMING,
   diagnosticLines,
   diagnosticsHeader,
+  readLocal,
+  writeLocal,
   readWakeLog,
   stageLines,
   syncAtBudget,
@@ -21,7 +24,7 @@ import {
   type ReminderPlan,
   type SyncSetup,
 } from '@cinnabar/core';
-import type { CollectedTrace, SyncStatus } from '@cinnabar/storage/adapter';
+import type { CollectedTrace, LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import { timerNow, WAKE_ALIVE_MS, type Timers } from '@cinnabar/ui/logic';
 import { failureWords } from '@cinnabar/storage/failure-words';
 import { logRaw } from '../errors';
@@ -49,6 +52,8 @@ export interface WakesDeps {
   timeOf: (at: number) => string;
   /** [UI-82] This build's version, as Settings → General says it: the copy's header names it (ADR 232 decision 2). */
   version: string;
+  /** Where *Detailed timing* is kept (`DETAILED_TIMING`). */
+  localState: LocalState;
 }
 
 /** One wake as the page runs it: whether it has been ended (by iOS, or by the shell at 27 s), and how to end its wait then, per wake. */
@@ -184,12 +189,28 @@ export function createWakes(d: WakesDeps) {
       : Promise.resolve();
 
   return {
-    /** [UI-113] ADR 232 decision 2: as the page starts, before the start's job: which build started, first in the log. */
+    /**
+     * [UI-113] ADR 232 decision 2: as the page starts, before the start's job: which build started, first in the log;
+     * decision 5: *Detailed timing* as kept, applied.
+     */
     logStart: (): void => {
+      if (!shell) return;
       shell
-        ?.started()
+        .started()
         .then((f) => void (facts = f))
         .catch((e: unknown) => logRaw('the diagnostic log', e));
+      readLocal(d.localState, DETAILED_TIMING)
+        .then((on) => {
+          d.state.detailedTiming = on === true;
+          shell.detailed(d.state.detailedTiming);
+        })
+        .catch((e: unknown) => logRaw('the diagnostic log', e));
+    },
+    /** [UI-113] ADR 232 decision 5: *Detailed timing* turned on or off on this device: kept, then applied at once. */
+    setDetailed: async (on: boolean): Promise<void> => {
+      await writeLocal(d.localState, DETAILED_TIMING, on);
+      d.state.detailedTiming = on;
+      shell?.detailed(on);
     },
     /** After the start: wakes from now on, and one that launched the app before the page listened; a failure to listen is logged, never stops the app (B-145). */
     start: (): void => {
@@ -237,6 +258,8 @@ export function createWakes(d: WakesDeps) {
 export interface EvoluTrace {
   eventsSince: (at: number) => readonly { at: number; name: string }[];
   collect: () => Promise<CollectedTrace>;
+  /** [UI-113] ADR 232 decision 5: whether *Detailed timing* is on now (storage's `isDetailedTiming`). */
+  detailed: () => boolean;
 }
 
 /**
@@ -250,11 +273,13 @@ export function slowJobLogger(shell: WakeShell | null, trace?: EvoluTrace): JobL
   if (!shell) return undefined;
   const eventsSince = trace?.eventsSince ?? (() => []);
   const collect = trace?.collect;
+  const detailed = () => trace?.detailed() ?? false;
   const write = async (job: Parameters<JobListener['ended']>[0], end: number) => {
     const start = end - job.ms;
-    const events = eventsSince(start).map((e) => e.name); // ADR 224 decision 1: what Evolu did during it
+    const on = detailed(); // ADR 232 decision 5: Evolu's events and the stages only with *Detailed timing*
+    const events = on ? eventsSince(start).map((e) => e.name) : []; // ADR 224 decision 1: what Evolu did during it
     await shell.log('busy', busyDetail({ ...job, events })); // at once, whatever the collection does
-    if (!collect) return;
+    if (!collect || !on) return;
     const c = await collect(); // then its stages together, never split by another write, naming their job
     const since = `the start of “${job.name}”`;
     const lines = stageLines(c.between(start, end), { origin: start, end, since, missing: c.missing });
@@ -262,7 +287,7 @@ export function slowJobLogger(shell: WakeShell | null, trace?: EvoluTrace): JobL
   };
   return {
     ended: (job) => {
-      if (job.slow || job.ms >= TRACE_JOB_MS)
+      if (job.slow || (job.ms >= TRACE_JOB_MS && detailed()))
         write(job, timerNow()).catch((e: unknown) => logRaw('the diagnostic log', e));
     },
   };

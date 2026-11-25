@@ -4,6 +4,7 @@
 // When any hop took `SHOWN_PROBE_MS` or more, the log gets the `shown` line (the first database sample, as the second
 // amendment wrote it) and the trace's lines, so a slow unlock says which hop waited, when, and in what steps.
 import {
+  SHOWN_ALWAYS_MS,
   SHOWN_PROBE_MS,
   shownDetail,
   stageLines,
@@ -15,7 +16,7 @@ import {
   type WakeStep,
 } from '@cinnabar/core';
 import type { CollectedTrace } from '@cinnabar/storage/adapter';
-import { collectTrace, evoluEventsSince, removeTraceDirectories } from '@cinnabar/storage/evolu/web';
+import { collectTrace, evoluEventsSince, isDetailedTiming, removeTraceDirectories } from '@cinnabar/storage/evolu/web';
 import {
   PAUSE_TICK_MS,
   TRACE_COLLECT_MS,
@@ -52,6 +53,8 @@ export interface ResumeTraceDeps {
   eventsSince: (at: number) => readonly { at: number; name: string }[];
   /** ADR 224's amendment: every stage's measure, gathered from the page and Evolu's workers (storage's `collectTrace`). */
   collect: () => Promise<CollectedTrace>;
+  /** ADR 232 decision 5: *Detailed timing*: on, every hop traced; off, the database's probe alone, written from a second. */
+  detailed: () => boolean;
   life: PageLife;
   /** The device's state in words, from the shell. */
   device: () => Promise<string>;
@@ -62,9 +65,14 @@ export interface ResumeTraceDeps {
 }
 
 /** Whether every hop has been answered within `TRACE_FAST_MS` for the last `TRACE_SETTLED_MS`, none still waiting. */
-function settled(samples: Record<TraceHop, TraceSample[]>, waiting: number, elapsed: number): boolean {
+function settled(
+  hops: readonly TraceHop[],
+  samples: Record<TraceHop, TraceSample[]>,
+  waiting: number,
+  elapsed: number,
+): boolean {
   if (waiting || elapsed < TRACE_SETTLED_MS) return false;
-  return TRACE_HOPS.every((hop) => {
+  return hops.every((hop) => {
     const recent = samples[hop].filter((s) => s.at >= elapsed - TRACE_SETTLED_MS);
     return recent.length > 0 && recent.every((s) => s.ms < TRACE_FAST_MS);
   });
@@ -72,8 +80,8 @@ function settled(samples: Record<TraceHop, TraceSample[]>, waiting: number, elap
 
 type FirstDatabase = { answeredMs: number; ranMs: number; pausedMs: number; events: string[] };
 
-/** Each hop sent again once answered, its samples kept from `shownAt`; the database's first as the `shown` line's. */
-function sampler(d: ResumeTraceDeps, shownAt: number, pausedMs: () => number) {
+/** Each of `hops` sent again once answered, its samples kept from `shownAt`; the database's first as the `shown` line's. */
+function sampler(d: ResumeTraceDeps, hops: readonly TraceHop[], shownAt: number, pausedMs: () => number) {
   const samples = Object.fromEntries(TRACE_HOPS.map((hop) => [hop, []])) as unknown as Record<TraceHop, TraceSample[]>;
   const waiting = new Map<TraceHop, number>();
   let first: FirstDatabase | null = null;
@@ -104,26 +112,42 @@ function sampler(d: ResumeTraceDeps, shownAt: number, pausedMs: () => number) {
   };
   return {
     samples,
-    sendAll: () => TRACE_HOPS.forEach((hop) => !waiting.has(hop) && send(hop)),
+    sendAll: () => hops.forEach((hop) => !waiting.has(hop) && send(hop)),
     waiting: () => waiting.size,
-    /** At the end: what is still unanswered counts as never answered. */
-    close: () => {
+    /** At the end: what is still unanswered counts as never answered; or, `dropped`, as not asked (a hide: the page stopped, not the database). */
+    close: (dropped: boolean) => {
       closed = true;
-      for (const [hop, sent] of waiting) samples[hop].push({ at: sent - shownAt, ms: Infinity });
+      if (!dropped) for (const [hop, sent] of waiting) samples[hop].push({ at: sent - shownAt, ms: Infinity });
     },
     first: () => first,
   };
 }
 
-/** The trace written, when any hop took `SHOWN_PROBE_MS` or more: the `shown` line, then `traceLines`' lines. */
+/**
+ * The trace written, when any hop took `SHOWN_PROBE_MS` or more: the `shown` line, then `traceLines`' lines. ADR 232
+ * decision 4: with *Detailed timing* off, the `shown` line alone, when the database took `SHOWN_ALWAYS_MS` or more.
+ */
 async function writeTrace(
   d: ResumeTraceDeps,
-  t: { shownAt: number; end: number; hiddenAt: number | null; driftMs: number; device: string | null },
+  t: {
+    shownAt: number;
+    end: number;
+    hiddenAt: number | null;
+    hiddenAgain: number | null;
+    driftMs: number;
+    device: string | null;
+    detailed: boolean;
+  },
   s: ReturnType<typeof sampler>,
 ): Promise<void> {
-  if (!TRACE_HOPS.some((hop) => s.samples[hop].some((x) => x.ms >= SHOWN_PROBE_MS))) return;
   const first = s.first();
-  const shown = first ? [{ step: 'shown' as const, detail: shownDetail(first) }] : [];
+  if (!t.detailed) {
+    const slow = s.samples.database.some((x) => x.ms >= SHOWN_ALWAYS_MS);
+    if (slow && first) await d.log([{ step: 'shown', detail: shownDetail({ ...first, evolu: false }) }]);
+    return;
+  }
+  if (!TRACE_HOPS.some((hop) => s.samples[hop].some((x) => x.ms >= SHOWN_PROBE_MS))) return;
+  const shown = first ? [{ step: 'shown' as const, detail: shownDetail({ ...first, evolu: true }) }] : [];
   const relative = (list: readonly { at: number; name: string }[]) =>
     list.filter((e) => e.at <= t.end).map((e) => ({ at: e.at - t.shownAt, name: e.name }));
   const lines = traceLines({
@@ -134,6 +158,7 @@ async function writeTrace(
     life: relative(d.life.since(t.shownAt - TRACE_EVERY_MS)), // the showing's own change comes just before it
     events: relative(d.eventsSince(t.shownAt)),
     hops: s.samples,
+    hiddenAgainMs: t.hiddenAgain === null ? null : t.hiddenAgain - t.shownAt,
   });
   // ADR 224's amendment: every stage since the page was hidden, gathered from the page and Evolu's workers
   const c = await d.collect();
@@ -163,8 +188,10 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
       d.device().catch((e: unknown) => (d.report(e), null)),
       d.wait(TRACE_DEVICE_WAIT_MS).then(() => null),
     ]);
+    const detailed = d.detailed(); // as the page is shown: the whole trace, or the database's probe alone
+    const hops = detailed ? TRACE_HOPS : (['database'] as const);
     let [lastTick, lastSample, pausedMs] = [shownAt, shownAt, 0];
-    const s = sampler(d, shownAt, () => pausedMs);
+    const s = sampler(d, hops, shownAt, () => pausedMs);
     s.sendAll(); // the first at once: the moment shown is the one that matters
     const stop = d.every(PAUSE_TICK_MS, () => {
       const at = d.now();
@@ -174,10 +201,21 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
         lastSample = at;
         s.sendAll();
       }
-      if (at - shownAt < TRACE_MAX_MS && !settled(s.samples, s.waiting(), at - shownAt)) return;
+      // hidden again, the trace ends there: what came after is the page asleep, not a stall
+      const again = d.life.hiddenAt();
+      const hiddenAgain = again !== null && again > shownAt ? again : null;
+      const done = !detailed && s.first() !== null; // the probe alone: its first answer is all it waits for
+      if (
+        hiddenAgain === null &&
+        !done &&
+        at - shownAt < TRACE_MAX_MS &&
+        !settled(hops, s.samples, s.waiting(), at - shownAt)
+      )
+        return;
       stop();
-      s.close();
-      const t = { shownAt, end: at, hiddenAt, driftMs: at - d.mono() - offsetAtShown };
+      s.close(hiddenAgain !== null || !detailed); // the probe alone ends at its first answer: a second one in flight is no stall
+      const end = hiddenAgain ?? at;
+      const t = { shownAt, end, hiddenAt, hiddenAgain, driftMs: at - d.mono() - offsetAtShown, detailed };
       void device
         .then((dev) => writeTrace(d, { ...t, device: dev }, s))
         .catch(d.report)
@@ -225,6 +263,7 @@ function pageHops(): Pick<ResumeTraceDeps['hops'], 'pageTimer' | 'pagePort'> {
 export const deviceTrace: EvoluTrace = {
   eventsSince: evoluEventsSince,
   collect: () => collectTrace(TRACE_COLLECT_MS),
+  detailed: isDetailedTiming,
 };
 
 /** [UI-113] The device's trace: on iOS (where the diagnostic log is), over the database opened; elsewhere none. */

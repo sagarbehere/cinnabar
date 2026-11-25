@@ -70,4 +70,5 @@ Built unit by unit, each reviewed, after acceptance:
 ## As built
 
 - **Decision 3, "connected at" left out** (2026-11-25): the app's sync status has no connected state apart from syncing (`SyncStatus`: none, syncing, synced, lost, failed, skipped), so when the connection opened can't be told from when the exchange began. A wake's line says up to date after how long, or what sync was doing; its step lines keep each change of the status with its time. Measuring the connection itself needs Evolu's transport events, which only *Detailed timing* keeps.
+- **Decision 3, the page's running measured as when it last ran** (2026-11-25): the page tells the shell each second while a wake runs; a wake iOS or the shell ends says when the page last did ("The page last ran at 0.9 s in the wake"), which is the case that matters (a page that stopped and never ran again); a pause the page recovered from within a wake that then finished isn't measured. The summary's words follow the built categories ("iOS ended", "the app ended", "planned without it", "failed", "ended unplanned"), close to the decision's example.
 

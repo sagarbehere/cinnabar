@@ -22,6 +22,8 @@ export const TRACE_KEYS = {
   ring: 'cinnabar.traceRing',
   /** `globalThis[Symbol.for(…)]`: the context's name, one of `TRACE_CONTEXTS`. */
   context: 'cinnabar.traceContext',
+  /** `globalThis[Symbol.for(…)]`: ADR 232 decision 5: the context's switch, `(on: boolean) => void`. */
+  detailed: 'cinnabar.traceDetailed',
 } as const;
 export const TRACE_CHANNEL = 'cinnabar:trace';
 /** Each context's name, as the inserted code writes it on its entries: the page, Evolu's two workers, any other worker. */

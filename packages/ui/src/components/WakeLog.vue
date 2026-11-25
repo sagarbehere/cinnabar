@@ -2,8 +2,10 @@
 // [UI-113] Settings → Notifications' *Diagnostics*, on iOS (ADR 208's amendment, ADR 223): what this device's last wakes and slow jobs did,
 // newest first, *Copy*, which the parent starts at the click (iOS allows the clipboard only then), and *Clear*.
 import { WAKE_WORDS } from '@cinnabar/core';
+import CommandSwitch from './CommandSwitch.vue';
 
-defineProps<{ lines: readonly string[] }>();
+/** `detailed`: this device's *Detailed timing* switch (ADR 232 decision 5). */
+defineProps<{ lines: readonly string[]; detailed: boolean }>();
 const emit = defineEmits<{ copy: []; clear: [] }>();
 </script>
 
@@ -16,6 +18,16 @@ const emit = defineEmits<{ copy: []; clear: [] }>();
         <button type="button" class="button button-small" @click="emit('clear')">Clear</button>
       </span>
     </div>
+    <label class="row">
+      <span>{{ WAKE_WORDS.detailed }}</span>
+      <CommandSwitch
+        :checked="detailed"
+        :label="WAKE_WORDS.detailed"
+        on="settings.detailedTimingOn"
+        off="settings.detailedTimingOff"
+      />
+    </label>
+    <p class="note">{{ WAKE_WORDS.detailedNote }}</p>
     <ol v-if="lines.length" class="lines">
       <li v-for="(line, i) in lines" :key="i" class="note">{{ line }}</li>
     </ol>

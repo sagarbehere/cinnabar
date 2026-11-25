@@ -1,3 +1,4 @@
+import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
 import { WAKE_SYNC_BUDGET_MS, WAKE_WORDS, type WakeStep } from '@cinnabar/core';
 import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
@@ -47,6 +48,7 @@ function setUp(
     },
     ask: async () => void logged.push('ask'),
     alive: async (id) => void beats.push(id),
+    detailed: (on) => void applied.push(on),
     // the shell ends only the task it keeps, and only for its own wake (review F1 of eea2497)
     done: async (id, success) => {
       if (id !== task) return;
@@ -80,6 +82,8 @@ function setUp(
   const plans: string[] = [];
   const started: string[] = [];
   const beats: number[] = [];
+  const applied: boolean[] = [];
+  const localState = createMemoryLocalState();
   const toasts: string[] = [];
   const copied: string[] = [];
   const state = { wakeLog: null } as unknown as AppState;
@@ -101,6 +105,7 @@ function setUp(
     toast: (m) => void toasts.push(m),
     timeOf: (at) => `t${at}`,
     version: '2026-11-25 · abc1234',
+    localState,
   });
   const settle = () => new Promise((r) => setTimeout(r));
   return {
@@ -118,6 +123,7 @@ function setUp(
     now: () => clock,
     started,
     beats,
+    applied,
     timers,
     status: (s: SyncStatus) => listeners.forEach((l) => l(s)),
     expireBudget: () => [...timers].forEach((fire) => fire()),
@@ -352,12 +358,16 @@ describe('a background wake (ADR 208)', () => {
     t.wakes.start();
     await t.settle();
     expect(t.beats).toEqual([1]);
+    const [beat] = [...t.timers]; // the beat's timer, armed before the wait's budget
+    beat!();
+    await t.settle();
+    expect(t.beats).toEqual([1, 1]); // a second, a second later
     t.status({ state: 'synced', upToDateSince: t.now() + 1 });
     await t.settle();
-    expect([t.done, t.beats.length]).toEqual([[true], 1]);
+    expect([t.done, t.beats.length]).toEqual([[true], 2]);
     for (const tick of [...t.timers]) tick(); // a beat left armed would beat again
     await t.settle();
-    expect(t.beats.length).toBe(1);
+    expect(t.beats.length).toBe(2);
   });
 
   it('[UI-113] ADR 232 decision 2: the start writes which build started; the copy’s header then names the build, the system and the model', async () => {
@@ -414,7 +424,7 @@ describe('a background wake (ADR 208)', () => {
       },
       missing: ['database' as const],
     });
-    const measure = measureFor([slowJobLogger(t.shell, { eventsSince: () => [], collect })]);
+    const measure = measureFor([slowJobLogger(t.shell, { eventsSince: () => [], collect, detailed: () => true })]);
     measure.begin();
     measure.end('Open the view', true);
     await t.settle();
@@ -431,13 +441,29 @@ describe('a background wake (ADR 208)', () => {
     expect(span![1] - span![0]).toBeGreaterThanOrEqual(0);
   });
 
-  it('[UI-113] ADR 224’s amendment: a job of 0.4 s or more is written though it showed no “Working…”; a shorter one isn’t', async () => {
+  it('[UI-113] ADR 224’s amendment, ADR 232 decision 5: with Detailed timing, a job of 0.4 s or more is written though it showed no “Working…”; without, only a job that showed it', async () => {
     const t = setUp();
-    const listener = slowJobLogger(t.shell)!;
-    const job = (ms: number) => ({ name: `Open the view ${ms}`, ms, hiddenMs: 0, steps: new Map(), slow: false });
+    let on = true;
+    const collect = async () => ({
+      between: () => ({ requests: [], deliveries: [], gaps: [], locks: [] }),
+      missing: [],
+    });
+    const listener = slowJobLogger(t.shell, { eventsSince: () => [], collect, detailed: () => on })!;
+    const job = (ms: number, slow = false) => ({
+      name: `Open the view ${ms}`,
+      ms,
+      hiddenMs: 0,
+      steps: new Map(),
+      slow,
+    });
     listener.ended(job(399));
     listener.ended(job(600));
     await t.settle();
-    expect(t.logged).toEqual(['busy 0.6\u00a0s: Open the view 600']);
+    expect(t.logged.filter((l) => l.startsWith('busy'))).toEqual(['busy 0.6\u00a0s: Open the view 600']);
+    on = false;
+    listener.ended(job(700));
+    listener.ended(job(1_200, true));
+    await t.settle();
+    expect(t.logged.filter((l) => l.startsWith('busy')).slice(1)).toEqual(['busy 1.2\u00a0s: Open the view 1200']);
   });
 });

@@ -740,6 +740,8 @@ describe('task commands', () => {
       'selection.previousGroup',
       'selection.start',
       'selection.up',
+      'settings.detailedTimingOff',
+      'settings.detailedTimingOn',
       'settings.largerText',
       'settings.morningSummaryOff',
       'settings.morningSummaryOn',

@@ -352,6 +352,8 @@ export function createAppState(o: AppStateStart) {
     notify: { on: false, permission: null as NotifyPermission | null, full: false, morning: true },
     /** [UI-113] The wake log as last read (Settings → Notifications, on iOS); null until then. */
     wakeLog: null as WakeEntry[] | null,
+    /** [UI-113] ADR 232 decision 5: this device's *Detailed timing*, as kept (read at the start). */
+    detailedTiming: false,
     /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in a native app. */
     keep: null as KeepState | null,
     ...phoneState(o.phone, o.finger),

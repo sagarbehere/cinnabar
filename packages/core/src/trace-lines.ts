@@ -39,6 +39,8 @@ export interface ResumeTrace {
   life: readonly { at: number; name: string }[];
   events: readonly { at: number; name: string }[];
   hops: Readonly<Record<TraceHop, readonly TraceSample[]>>;
+  /** The page hidden again this long after it was shown, which ended the trace; null if it wasn't. */
+  hiddenAgainMs?: number | null;
 }
 
 /** A sample at least this slow is named in its hop's line; a hop answered within `TRACE_FAST_MS` counts as caught up. */
@@ -50,6 +52,17 @@ const TRACE_EVENTS = 40;
 
 const offset = (ms: number) => `+${syncSeconds(ms)}`;
 const millis = (ms: number) => (Number.isFinite(ms) ? `${Math.round(ms)}\u00a0ms` : 'no answer');
+
+/** A hop answered within `TRACE_FAST_MS` every time. */
+const fastThroughout = (samples: readonly TraceSample[]) =>
+  samples.length > 0 && samples.every((s) => s.ms < TRACE_FAST_MS);
+
+/** ADR 232 decision 5: the hops fast throughout, in one line: "Fast throughout, worst 13 ms: the page's timer, …". */
+function fastLine(hops: readonly TraceHop[], all: Readonly<Record<TraceHop, readonly TraceSample[]>>): string[] {
+  if (!hops.length) return [];
+  const worst = Math.max(...hops.flatMap((hop) => all[hop].map((s) => s.ms)));
+  return [`Fast throughout, worst ${millis(worst)}: ${hops.map((hop) => HOP_WORDS[hop].toLowerCase()).join(', ')}`];
+}
 
 function hopLine(hop: TraceHop, samples: readonly TraceSample[]): string {
   if (!samples.length) return `${HOP_WORDS[hop]}: not sampled`;
@@ -71,9 +84,10 @@ function hopLine(hop: TraceHop, samples: readonly TraceSample[]): string {
 }
 
 /**
- * [UI-113] ADR 224 decision 1: the trace as the diagnostic log's lines: what was traced, then each hop's samples (its
- * slowest, each sent at "+1.2" seconds after the page was shown, to the millisecond), Evolu's events and the page's life
- * with their times.
+ * [UI-113] ADR 224 decision 1: the trace as the diagnostic log's lines: what was traced (and that a hide ended
+ * it), then each slow hop's samples (its slowest, each sent at "+1.2" seconds after the page was shown, to the
+ * millisecond), the hops fast throughout in one line (ADR 232 decision 5), Evolu's events and the page's life with their
+ * times.
  */
 export function traceLines(t: ResumeTrace): string[] {
   const hidden = t.hiddenMs === null ? 'hidden for an unknown time' : `hidden ${seconds(t.hiddenMs)}`;
@@ -83,9 +97,14 @@ export function traceLines(t: ResumeTrace): string[] {
       .slice(0, TRACE_EVENTS)
       .map((e) => `${offset(e.at)} ${e.name}`)
       .join(', ');
+  const fast = TRACE_HOPS.filter((hop) => fastThroughout(t.hops[hop]));
+  const again =
+    t.hiddenAgainMs == null ? [] : [`Hidden again at ${secondsText(offset(t.hiddenAgainMs))}: the trace ended`];
   return [
     head,
-    ...TRACE_HOPS.map((hop) => hopLine(hop, t.hops[hop])),
+    ...again,
+    ...TRACE_HOPS.filter((hop) => !fast.includes(hop)).map((hop) => hopLine(hop, t.hops[hop])),
+    ...fastLine(fast, t.hops),
     `Evolu: ${t.events.length ? at(t.events) : 'nothing logged'}`,
     `The page: ${t.life.length ? at(t.life) : 'nothing changed'}`,
   ];

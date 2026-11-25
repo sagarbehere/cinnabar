@@ -9,7 +9,9 @@ const written: string[] = [];
 const held: (() => void)[] = [];
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: (command: string, args: { lines: { step: string; detail: string | null }[] }) =>
-    new Promise<void>((resolve, reject) => {
+    new Promise<void>((resolve: (v?: never) => void, reject) => {
+      if (command === 'device_facts')
+        return resolve({ build: '2240', system: 'Version 27.2', model: 'iPhone18,2' } as never);
       if (command !== 'log_wake_lines') return reject(new Error(`unexpected ${command}`));
       held.push(() => {
         if (args.lines.some((l) => l.detail === 'fail')) return reject(new Error('refused'));
@@ -62,5 +64,17 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     await expect(failing).rejects.toThrow('refused');
     await next;
     expect(written).toEqual(['asked null']);
+  });
+
+  it('[UI-113] ADR 232 decision 2: the start line is written once a page, first: what a slow start writes after it comes after it', async () => {
+    written.length = 0;
+    const early = deviceWakes({ wakes: true })!; // App.vue's, before the storage opens
+    const facts = early.started();
+    const slow = early.logTogether([{ step: 'busy', detail: 'Open the account' }]); // the start's own line, later
+    const again = deviceWakes({ wakes: true })!.started(); // the store's, at its start
+    await drain();
+    await Promise.all([facts, slow, again]);
+    expect(written).toEqual(['started 2240', 'busy Open the account']);
+    expect(await again).toEqual(await facts);
   });
 });

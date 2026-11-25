@@ -8,7 +8,13 @@ import { resumeTrace } from './resume-probe';
 /** A trace on a clock the test moves: each hop answers after the delay its function gives, the other side halfway. */
 function traceOn(
   delay: (hop: TraceHop, at: number) => number | null,
-  o: { events?: { at: number; name: string }[]; deviceMs?: number | null; stages?: Stages } = {},
+  o: {
+    events?: { at: number; name: string }[];
+    deviceMs?: number | null;
+    stages?: Stages;
+    detailed?: boolean;
+    hiddenAgainAt?: number;
+  } = {},
 ) {
   let now = 1_000_000;
   let tick: (() => void) | null = null;
@@ -42,7 +48,11 @@ function traceOn(
       },
       missing: [],
     }),
-    life: { hiddenAt: () => 1_000_000 - 180_000, since: () => [{ at: 1_000_000 - 5, name: 'visible' }] },
+    life: {
+      hiddenAt: () => (o.hiddenAgainAt !== undefined && now >= o.hiddenAgainAt ? o.hiddenAgainAt : 1_000_000 - 180_000),
+      since: () => [{ at: 1_000_000 - 5, name: 'visible' }],
+    },
+    detailed: () => o.detailed ?? true, // the whole trace, as before ADR 232; off tested on its own
     wait: (ms) => new Promise<void>((resolve) => void due.push({ at: now + ms, answer: () => resolve() })),
     device: () =>
       new Promise<string>((resolve) =>
@@ -96,7 +106,7 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     expect(lines.find((l) => l.startsWith('trace: The database'))).toMatch(
       /worst 4000\u00a0ms, fast from \+4\.\d\u00a0s; slow: \+0\.0 4000\u00a0ms \(had it after 2000\u00a0ms\)/,
     );
-    expect(lines.find((l) => l.startsWith('trace: The page’s timer'))).toMatch(/fast throughout/);
+    expect(lines.find((l) => l.startsWith('trace: Fast throughout'))).toMatch(/the page’s timer, the page’s port$/); // ADR 232 decision 5
     expect(lines).toContain('trace: Evolu: +3.0 transportReplaced');
     expect(lines).toContain('trace: The page: +0.0 visible');
   });
@@ -160,5 +170,34 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     t.shown();
     await t.run(10_000);
     expect(t.logged.find((l) => l.detail.startsWith('The page’s timer'))?.detail).toMatch(/worst 500\u00a0ms/);
+  });
+
+  it('[UI-113] ADR 232 decision 4: with Detailed timing off, the database alone is probed, and its line written only from a second, with no trace', async () => {
+    const asked: TraceHop[] = [];
+    const quick = traceOn((hop, at) => (asked.push(hop), hop === 'database' && at < 500 ? 600 : 1), {
+      detailed: false,
+    });
+    quick.shown();
+    await quick.run(10_000);
+    expect([quick.logged, [...new Set(asked)]]).toEqual([[], ['database']]); // 0.6 s: not written
+    const slow = traceOn((hop, at) => (hop === 'database' && at < 500 ? 4_000 : 1), { detailed: false });
+    slow.shown();
+    await slow.run(10_000);
+    expect([slow.reported, slow.logged.map((l) => l.step)]).toEqual([[], ['shown']]);
+    expect(slow.logged[0]!.detail).not.toMatch(/Evolu/);
+  });
+
+  it('[UI-113] ADR 232 decision 5: the page hidden again ends the trace there, saying so; what wasn’t answered by then isn’t a stall', async () => {
+    const t = traceOn(
+      (hop, at) => (hop === 'database' && at < 300 ? 600 : hop === 'pagePort' && at >= 300 ? null : 1),
+      {
+        hiddenAgainAt: 1_000_000 + 1_000,
+      },
+    );
+    t.shown();
+    await t.run(10_000);
+    const lines = t.logged.map((l) => l.detail);
+    expect(lines).toContain('Hidden again at +1.0\u00a0s: the trace ended');
+    expect(lines.join('\n')).not.toMatch(/no answer/);
   });
 });

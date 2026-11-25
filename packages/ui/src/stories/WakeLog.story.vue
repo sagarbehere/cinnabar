@@ -17,10 +17,10 @@ const lines = [
 <template>
   <Story title="WakeLog" group="settings">
     <Variant title="a wake that ran">
-      <ThemePair width="420px"><WakeLog :lines="lines" /></ThemePair>
+      <ThemePair width="420px"><WakeLog :lines="lines" :detailed="false" /></ThemePair>
     </Variant>
     <Variant title="no wakes yet">
-      <ThemePair width="420px"><WakeLog :lines="[]" /></ThemePair>
+      <ThemePair width="420px"><WakeLog :lines="[]" :detailed="true" /></ThemePair>
     </Variant>
   </Story>
 </template>

@@ -150,7 +150,7 @@ function deviceParts(
 
 /** [UI-108] [UI-113] ADR 208: iOS's background wakes, on this device's sync and clock; their times worded as the sync status's ([UI-98]). */
 function wakesFor(
-  o: Pick<AppOptions, 'wakes' | 'account' | 'clock' | 'version'>,
+  o: Pick<AppOptions, 'wakes' | 'account' | 'clock' | 'version' | 'localState'>,
   d: Pick<WakesDeps, 'state' | 'enqueueOrThrow' | 'post' | 'plan' | 'toast'> & {
     timeZone: () => string;
     timeFormat: () => TimeFormat;
@@ -167,6 +167,7 @@ function wakesFor(
     copy: o.account.copy,
     timeOf: (at) => formatStatusTime(at, state.today, d.timeZone(), d.timeFormat()),
     version: o.version,
+    localState: o.localState,
   });
 }
 
@@ -178,6 +179,7 @@ export function deviceActions(
     sync: Pick<DeviceActions, 'startSync' | 'joinAccount' | 'pauseSync' | 'removeSync'>;
     erase: Pick<DeviceActions, 'eraseData'>;
     keep: DeviceActions['protectData'];
+    detailed: DeviceActions['setDetailedTiming'];
     notify: {
       setNotify: DeviceActions['setNotify'];
       setMorningSummary: DeviceActions['setMorningSummary'];
@@ -188,6 +190,7 @@ export function deviceActions(
 ): DeviceActions {
   return {
     renameDevice: d.label,
+    setDetailedTiming: d.detailed,
     setNotify: d.notify.setNotify,
     setMorningSummary: d.notify.setMorningSummary,
     openNotifySettings: d.notify.openSettings,

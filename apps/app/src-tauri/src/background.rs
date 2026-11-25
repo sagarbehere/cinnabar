@@ -211,11 +211,36 @@ fn register_kind(app: &tauri::App, kind: Kind) -> Result<(), Box<dyn std::error:
         };
         // [UI-113] ADR 231 decision 2: the kind, and the time iOS gives the app, which decides whether the page's process
         // can be kept running (core words it)
-        note(
-            &handle,
-            "woken",
-            Some(&format!("{};{}", kind.word(), time_remaining(&handle))),
-        );
+        let given = format!("{};{}", kind.word(), time_remaining(&handle));
+        // ADR 232 decision 3: kept as a new wake, or joined to the one running: decided under one lock, so a task
+        // handed over meanwhile is never dropped untold. Kept before its expiry is set, so an expiry finds it (review F5).
+        let id = WAKES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        let joined = {
+            let mut pending = lock(&PENDING);
+            match pending.as_mut() {
+                Some(running) => {
+                    running.joined.push(task.clone());
+                    true
+                }
+                None => {
+                    *pending = Some(Pending {
+                        task: task.clone(),
+                        called: true, // called below
+                        asked_again: false,
+                        woken: std::time::Instant::now(),
+                        id,
+                        joined: Vec::new(),
+                        alive: None,
+                    });
+                    false
+                }
+            }
+        };
+        if joined {
+            note(&handle, "joined", Some(&given));
+        } else {
+            note(&handle, "woken", Some(&given));
+        }
         // The next wake of this kind asked for first and at once, as Apple's pattern does: however this one ends, expiry
         // included (review F2 of 17360f9). Not through `ask_if_none`: this wake's own request may still count as pending, and
         // its answer comes later (review F1 of 1ede575); iOS has just consumed the request that woke it, so asking pushes
@@ -223,43 +248,24 @@ fn register_kind(app: &tauri::App, kind: Kind) -> Result<(), Box<dyn std::error:
         if let Err(e) = ask(&handle, kind) {
             note(&handle, "failed", Some(&e));
         }
-        let expired = handle.clone();
-        // Kept before its expiry is set, so an expiry finds it (review F5); a task still kept from before is ended first.
-        // [UI-113] ADR 232 decision 3: a task handed over while a wake runs joins it, told done as that one is; iOS's
-        // expiry of the joined task ends it alone
-        {
-            let mut pending = lock(&PENDING);
-            if let Some(running) = pending.as_mut() {
-                running.joined.push(task.clone());
-                drop(pending);
-                note(&handle, "joined", Some(kind.word()));
-                let joined = task.clone();
-                // ended once: by its own expiry here, taken out of the wake's list first, or with the wake (`end_all`)
-                let expiry = block2::RcBlock::new(move || {
-                    let mine = lock(&PENDING).as_mut().is_some_and(|p| {
-                        let before = p.joined.len();
-                        p.joined.retain(|t| Retained::as_ptr(t) != Retained::as_ptr(&joined));
-                        p.joined.len() < before
-                    });
-                    if mine {
-                        end(&joined, false);
-                    }
+        if joined {
+            // ended once: by its own expiry here, taken out of the wake's list first, or with the wake (`end_all`)
+            let mine = task.clone();
+            let expiry = block2::RcBlock::new(move || {
+                let kept = lock(&PENDING).as_mut().is_some_and(|p| {
+                    let before = p.joined.len();
+                    p.joined.retain(|t| Retained::as_ptr(t) != Retained::as_ptr(&mine));
+                    p.joined.len() < before
                 });
-                // SAFETY: `setExpirationHandler:` takes a block, which the task copies.
-                let _: () = unsafe { msg_send![&*task, setExpirationHandler: &*expiry] };
-                return;
-            }
+                if kept {
+                    end(&mine, false);
+                }
+            });
+            // SAFETY: `setExpirationHandler:` takes a block, which the task copies.
+            let _: () = unsafe { msg_send![&*task, setExpirationHandler: &*expiry] };
+            return;
         }
-        let id = WAKES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-        *lock(&PENDING) = Some(Pending {
-            task: task.clone(),
-            called: true, // called below
-            asked_again: false,
-            woken: std::time::Instant::now(),
-            id,
-            joined: Vec::new(),
-            alive: None,
-        });
+        let expired = handle.clone();
         // [UI-113] iOS ended it first: how long it gave, by this clock.
         let expiry = block2::RcBlock::new(move || {
             if let Some(pending) = take(id) {
@@ -525,7 +531,7 @@ pub fn wake_done(app: tauri::AppHandle, id: u64, success: bool) {
 /// [UI-113] ADR 232 decision 3: the page says it is running during wake `id`, about once a second, so a wake iOS ends
 /// says when the page last ran.
 #[tauri::command]
-pub fn wake_alive(id: u64) {
+pub async fn wake_alive(id: u64) {
     if let Some(pending) = lock(&PENDING).as_mut().filter(|p| p.id == id) {
         pending.alive = Some(std::time::Instant::now());
     }

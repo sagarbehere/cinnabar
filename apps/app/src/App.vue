@@ -232,6 +232,10 @@ function onKey(e: KeyboardEvent) {
 onMounted(async () => {
   try {
     exposeFaultHook(onFault);
+    // [UI-113] ADR 232 decision 2: the start's line first, before the storage opens, so a start that stalls there shows
+    deviceWakes(props.host)
+      ?.started()
+      .catch((e: unknown) => logRaw('the diagnostic log', e));
     const phrases = devicePhrases(props.host, location.origin); // [SYNC-21]
     const opened = await openStorage(onFault, phrases, askCleared, props.host.oneWindow); // [UI-111] a cleared storage asks first
     volatile.value = !opened.lastingStorage;
