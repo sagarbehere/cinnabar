@@ -26,7 +26,6 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 - **B-08** Mutation sampling (ADR 042 mechanism F): break core logic on purpose to check the tests catch it. After Phase 4.
 - **B-09** Faster seeds: `seedLarge` and `seedFixture` write one transaction per task (ADR 081 decision 7). The fixture's costs about 0.6 s per open in Chromium and 0.15 s in WebKit (917 against 316 ms, 576 against 425 ms, measured 2026-10-20, R-194), on most end-to-end tests. One step can't hold it as core is written: `createTaskTx` checks a parent with `liveTask` (the stored rows) and plans a key from stored siblings, so a child of a task made in the same step fails, and siblings made together would reorder. Needs a design: steps by depth with keys planned over `written()`, or a storage-level batch.
 
-- **B-183** (the website's audit, 2026-11-22) Two pairs of user-facing statements disagree: [CMD-53] says an erase keeps "this device's name and theme", [UI-94] that it keeps the text size too; and CHANGELOG's Mac-reinstall line (ADR 209: deleting and reinstalling the Mac app starts a new account) against [UI-112] (deleting the Mac app leaves its data; a reinstall opens the account as it was). Read the code (`carryDeviceState`'s `DEVICE_STATE`, the Mac app's data folder on uninstall) and make the spec and the CHANGELOG say what it does; the website's privacy page follows.
 
 ## For the open-source release
 
