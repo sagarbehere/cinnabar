@@ -12,7 +12,10 @@ export interface Problems {
 
 export const NO_PROBLEMS: Problems = { fatal: null, banner: false };
 
-/** [UI-73] The raw error, for the console only (ADR 052): the one place product code writes to the console (`no-console`, ADR 134). */
+/**
+ * [UI-73] The raw error, for the console only (ADR 052); also a line of the stuck check where there is no log of its own
+ * (the Mac app, ADR 233's amendment 2). The one place product code writes to the console (`no-console`, ADR 134).
+ */
 export const logRaw = (...parts: unknown[]): void => console.error(...parts);
 
 /**

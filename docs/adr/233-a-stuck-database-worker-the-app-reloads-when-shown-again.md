@@ -1,6 +1,6 @@
 # 233. A stuck database worker: the app reloads when it is shown again, only when nothing unsaved waits
 
-- Status: accepted (by owner, 2026-11-25, in conversation: "Yes, let's do reload-when-safe and post an Evolu issue, explaining why and how we hit the issue and diagnosed it, how to reproduce it, and what our thoughts on fixes are"; the thresholds in decision 2 by owner's delegation, 2026-10-20, D186)
+- Status: accepted (by owner, 2026-11-25, in conversation: "Yes, let's do reload-when-safe and post an Evolu issue, explaining why and how we hit the issue and diagnosed it, how to reproduce it, and what our thoughts on fixes are"; the thresholds in decision 2 by owner's delegation, 2026-10-20, D186; amended twice, 2026-11-25: the mark at the hide, and the Mac app)
 - Date: 2026-11-25
 - Relates to: ADR 224 (the slow unlock: the mechanism, the Mac's repro, its decision 4, which this is), ADR 232 (the always-on lines that record each one)
 
@@ -61,7 +61,7 @@ The check counts a job queued before the showing as waiting. But the app posts j
 
 *Sync impact:* none; a reload as now. *Not chosen:* naming each job that a reload would lose (a flag on `post`): more exact, but a second list to keep with every new job, where the hide is one line.
 
-*As built* (2026-11-25): the mark is taken once every listener of the hide has run, so the hide's own jobs (what was typed, kept; a wake asked for) count as the person's, whatever order `App.vue` registers them in; with nothing typed, the hide's keeping reads this device's copy in memory and writes nothing, so it settles before the page sleeps. Tested: a focus's job and a wake's plan posted while hidden, then the showing's own, with the database stuck: it reloads; a command queued before the hide, or the hide's keeping still waiting: it doesn't.
+*As built* (2026-11-25): the mark is taken once every listener of the hide has run, so the hide's own job (what was typed, kept) counts as the person's, whatever order `App.vue` registers them in; with nothing typed, the hide's keeping reads this device's copy in memory and writes nothing, so it settles before the page sleeps. Tested: a focus's job and a wake's plan posted while hidden, then the showing's own, with the database stuck: it reloads; a command queued before the hide, or the hide's keeping still waiting: it doesn't.
 
 ## Amendment 2 (accepted (by owner, 2026-11-25, in conversation: the review's Q149, as recommended)): the Mac app reloads too
 
@@ -71,4 +71,6 @@ ADR 224 reproduced the stuck worker on the Mac, where the reload freed it at onc
 2. **Its line goes to the diagnostic log where there is one (iOS), else to the console** (the Mac app), until the Mac has a log of its own (B-106).
 
 *Sync impact:* none, as decision 2's.
+
+*Not yet shown:* that the Mac app's page is reported hidden when the Mac sleeps or locks with its window in front (WebKit's visibility on macOS follows occlusion, which a lock or the display's sleep should give); with the line only on the console, a stall the check never saw leaves no record. A hand check: the Mac app open in front, its inspector's console open, the Mac locked for two minutes and unlocked: a "Shown again after … s" line on the console.
 

@@ -1,7 +1,7 @@
 // [UI-113] ADR 233: the page shown again after a long hide probes the database; a database stuck in WebKit's stall
 // (ADR 224), the app reloads, which ends every worker, but only when nothing would be lost: no write Evolu hasn't
-// confirmed, no job queued by the hide still waiting (its writes not yet made: a command, a key, the hide's own keeping
-// of what was typed; ADR 233's amendment: what the app posts while hidden or coming back, as the window's focus does, a
+// confirmed, no job queued before or by the hide still waiting (its writes not yet made: a command, a key, the hide's own
+// keeping of what was typed; ADR 233's amendment: what the app posts while hidden or coming back, as the window's focus does, a
 // start does again, so it counts for nothing), nothing pressed, tapped or typed since the showing (a command queued behind the stuck database, or text typed after the hide kept what was typed),
 // nothing open over the list (a form or a draft may hold text only in memory), and the page still shown. Core decides and words the line (`stuckChecked`, `stuckReloads`, `stuckDetail`); this wires
 // the probe, the page's life, the queue, the person's input and the reload.
@@ -29,7 +29,7 @@ export interface StuckReloadDeps {
   ping: () => Promise<unknown>;
   /** ADR 233 decision 4: the writes Evolu hasn't confirmed (storage's `unconfirmedWrites`). */
   unconfirmedWrites: () => number;
-  /** The queue's marks (a job queued by the hide and still waiting hasn't made its writes), and whether anything is open over the list. */
+  /** The queue's marks (a job queued before or by the hide and still waiting hasn't made its writes), and whether anything is open over the list. */
   guards: Pick<Runner, 'queuedSoFar' | 'oldestWaiting'> & { somethingOpen: () => boolean };
   /** When the person last pressed a key, tapped, clicked or typed, by `now`'s clock; null if never. */
   lastInput: () => number | null;

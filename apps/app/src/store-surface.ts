@@ -38,7 +38,7 @@ function listSurface(b: StoreSections) {
     shown: computed(() => shownScreen(state, paneShown)),
     idle: b.cmd.idle,
     /**
-     * ADR 233: what a reload would lose: a job queued before a showing still waiting (the queue's marks), or anything open
+     * ADR 233: what a reload would lose: a job queued before or by the hide still waiting (the queue's marks), or anything open
      * over the list (`innermost`), whose form or draft may hold text only in memory.
      */
     reloadGuards: {
