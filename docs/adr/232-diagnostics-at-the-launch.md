@@ -1,6 +1,6 @@
 # 232. Diagnostics at the launch
 
-- Status: proposed (2026-11-25; the owner's outline of that day, in conversation: where, the log, what is always on and what sits behind *Detailed timing*, what is removed, no user text, the ticker by ADR 224's Mac test)
+- Status: accepted (by owner, 2026-11-25, in conversation: "Okay with adr 232 as written"; proposed the same day from the owner's outline)
 - Date: 2026-11-25
 - Amends: ADR 208 (its amendment of 2026-11-22: the log and its buttons were to come off Settings at the launch; they stay, moved, as this says); ADR 223 and ADR 224 decision 1 (their measures, kept behind a switch); ADR 226 (User Timing and the inspectable web view, removed)
 
@@ -15,7 +15,7 @@ What it is now, and why it can't ship as it is:
 - **Background refresh isn't measured as a whole.** Each wake writes its steps, and the owner's last log showed four wakes up to date within 0.6–1.1 s. But earlier logs had a wake whose page stopped after 0.9 s until iOS ended it at 25.6 s (2026-11-24 12:06), and others that timed out near 30 s. Whether a wake usually finishes in the time iOS gives can't be read from a few lines; it needs a count over every wake the log holds, and, for each that didn't finish, which of three things stopped it: the page not running, the connection not opening, or sync not finishing.
 - One wake's handling is wrong, not only its words: when iOS hands over a second task while one runs, the shell tells iOS the first **failed** (`setTaskCompletedWithSuccess: NO`) and runs the second. Whether iOS wakes an app less often after tasks reported as failed isn't documented (a guess, plausible); reporting a wake whose work was done as failed is wrong either way.
 
-## Decision (proposed)
+## Decision
 
 1. **Where:** a page of the Help screen, **Help → Diagnostics**, last after the others (the Help screen is opened from the sidebar's footer, [UI-60]; Settings has no Help section, so "Settings → Help" in the owner's outline is read as this). Shown where the log is written: the iPhone and the iPad. Settings → Notifications loses its *Diagnostics*. Buttons: **Copy** (as now) and **Clear** (as now: kept, so a person can clear before reproducing something; *Copy only* is read as "no *Send to support*"). No *Send*: the person pastes the copy into an e-mail to support@ themselves.
 

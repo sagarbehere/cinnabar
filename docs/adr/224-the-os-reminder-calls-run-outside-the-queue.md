@@ -1,6 +1,6 @@
 # 224. A wake's slow database: find which hop waits, then fix it there
 
-- Status: accepted (by owner, 2026-11-23, in conversation: "Go ahead and build that diagnostic version and push it. We need to get to the bottom of this. Think what else might be useful to log"; decision 1 as widened then, so one build records everything a slow unlock could hang on); rewritten 2026-11-23 after build 2125's `shown` lines (the OS's calls, its first hypothesis, were not it); an amendment accepted (by owner, 2026-11-24, in conversation: "I'm accepting the adrs"): the owner's sysdiagnose: the database worker held in WebKit's work-around for timers that slept, bug 301665); amended by ADR 232 if accepted (diagnostics at the launch)
+- Status: accepted (by owner, 2026-11-23, in conversation: "Go ahead and build that diagnostic version and push it. We need to get to the bottom of this. Think what else might be useful to log"; decision 1 as widened then, so one build records everything a slow unlock could hang on); rewritten 2026-11-23 after build 2125's `shown` lines (the OS's calls, its first hypothesis, were not it); an amendment accepted (by owner, 2026-11-24, in conversation: "I'm accepting the adrs"): the owner's sysdiagnose: the database worker held in WebKit's work-around for timers that slept, bug 301665); amended by ADR 232 (diagnostics at the launch)
 - Date: 2026-11-23
 - Amends: ADR 223 (a third measure beside its second amendment's probe)
 
