@@ -24,12 +24,14 @@ describe('a database stuck after a long hide (ADR 233)', () => {
       stuckDetail(hidden, { waiting: 1, answeredMs: 23_100 }),
       stuckDetail(hidden, { waiting: 2, hiddenAgainMs: 30_200 }),
       stuckDetail(hidden, { failed: 'NotFoundError' as FailureKind }),
+      stuckDetail(hidden, { calledOff: 1 }),
     ]).toEqual([
       'Shown again after 351 s: the database answered after 0.6 s',
       'Shown again after 351 s: the database didn’t answer in 1.5 s; reloaded',
       'Shown again after 351 s: the database didn’t answer in 1.5 s; 1 write waiting, so not reloaded: it answered after 23.1 s',
       'Shown again after 351 s: the database didn’t answer in 1.5 s; 2 writes waiting, so not reloaded: it hadn’t answered when the page was hidden again after 30.2 s',
       'Shown again after 351 s: the database’s probe failed: NotFoundError',
+      'Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; the reload called off: 1 write waiting by then',
     ]);
   });
 });

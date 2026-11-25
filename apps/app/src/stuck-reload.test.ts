@@ -1,10 +1,14 @@
 // [UI-113] ADR 233: the page shown again after a long hide probes the database; stuck, with no write waiting, it reloads.
 import { describe, expect, it } from 'vitest';
+import { createRunner } from './runner';
 import { stuckReload } from './stuck-reload';
 
 /** A page on a clock the test moves; the database answers when the test says. */
 function pageOn(o: { shown?: boolean; waiting?: number } = {}) {
   let now = 1_000_000;
+  let visible = o.shown ?? true;
+  let lastInput: number | null = null;
+  const queue = createRunner({ report: () => undefined, busy: { afterMs: 1e9, longMs: 1e9, show: () => undefined } });
   const shown: (() => void)[] = [];
   const hidden: (() => void)[] = [];
   const timers: { at: number; fire: () => void }[] = [];
@@ -17,7 +21,9 @@ function pageOn(o: { shown?: boolean; waiting?: number } = {}) {
     wait: (ms) => new Promise((resolve) => void timers.push({ at: now + ms, fire: () => resolve() })),
     ping: () => new Promise((answer, fail) => void pings.push({ answer: () => answer(undefined), fail })),
     unconfirmedWrites: () => waiting,
-    life: { shown: () => o.shown ?? true, onShown: (l) => void shown.push(l), onHidden: (l) => void hidden.push(l) },
+    queue,
+    lastInput: () => lastInput,
+    life: { shown: () => visible, onShown: (l) => void shown.push(l), onHidden: (l) => void hidden.push(l) },
     log: async (detail) => void lines.push(detail),
     reload: () => void reloads.push(now),
     report: () => undefined,
@@ -29,9 +35,17 @@ function pageOn(o: { shown?: boolean; waiting?: number } = {}) {
     lines,
     reloads,
     pings,
+    queue,
     setWaiting: (n: number) => void (waiting = n),
-    hide: () => hidden.forEach((l) => l()),
-    show: () => shown.forEach((l) => l()),
+    input: () => void (lastInput = now),
+    hide: () => {
+      visible = false;
+      hidden.forEach((l) => l());
+    },
+    show: () => {
+      visible = true;
+      shown.forEach((l) => l());
+    },
     advance: async (ms: number) => {
       now += ms;
       for (const t of timers.filter((x) => x.at <= now)) {
@@ -113,6 +127,52 @@ describe('a stuck database, reloaded when nothing waits (ADR 233)', () => {
     expect([failing.lines, failing.reloads]).toEqual([
       ['Shown again after 351\u00a0s: the database’s probe failed: NotFoundError'],
       [],
+    ]);
+  });
+
+  it('[UI-113] a job queued before the showing, still waiting behind the stuck database, keeps it from reloading', async () => {
+    const p = pageOn();
+    p.hide();
+    p.queue.post(() => new Promise(() => undefined), 'Keep what is typed'); // its read waits on the stuck database
+    await p.advance(351_000);
+    p.show();
+    await p.settle();
+    await p.advance(1_500);
+    expect([p.reloads, p.lines]).toEqual([[], []]); // the stall waited out
+    await p.advance(20_000);
+    p.pings[0]!.answer();
+    await p.settle();
+    expect(p.lines).toEqual([
+      'Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; 1 write waiting, so not reloaded: it answered after 21.5\u00a0s',
+    ]);
+  });
+
+  it('[UI-113] a key, tap or typing since the showing keeps it from reloading: the command or the text waits with it', async () => {
+    const p = pageOn();
+    await away(p, 351_000);
+    await p.advance(1_000);
+    p.input(); // the person acts while the database is stuck; its job queues behind it
+    p.queue.post(() => new Promise(() => undefined), 'task.complete');
+    await p.advance(500);
+    expect(p.reloads).toEqual([]);
+  });
+
+  it('[UI-113] two showings in a row and a double word of one hide: each showing checked once, by its own hide', async () => {
+    const p = pageOn();
+    await away(p, 351_000);
+    await p.advance(600);
+    p.pings[0]!.answer();
+    await p.settle();
+    p.hide();
+    p.hide(); // `pagehide` after `visibilitychange`: still the first hide's time
+    await p.advance(120_000);
+    p.show();
+    await p.settle();
+    await p.advance(1_500);
+    expect([p.lines.length, p.reloads.length, p.lines[1]]).toEqual([
+      2,
+      1,
+      'Shown again after 120\u00a0s: the database didn’t answer in 1.5\u00a0s; reloaded',
     ]);
   });
 });

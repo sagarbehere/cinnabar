@@ -244,6 +244,14 @@ onMounted(async () => {
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
     store.value = await startStore(opened, phrases);
+    // [UI-113] ADR 233: a database stuck after a long hide, reloaded when nothing would be lost
+    deviceStuckReload(opened, {
+      wakes: deviceWakes(props.host),
+      queue: store.value.queueMarks,
+      life: props.life,
+      win: window,
+      reload,
+    });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
     exposeTestReads(store.value.core);
@@ -261,8 +269,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
   followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
   const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
   const wakes = wakeShell;
-  const probe = deviceResumeProbe(opened, deviceWakes(props.host), props.life);
-  deviceStuckReload(opened, deviceWakes(props.host), props.life, reload); // [UI-113] ADR 233: a stuck database, reloaded when nothing waits // [UI-113] ADR 224: the first seconds after the page is shown again, traced
+  const probe = deviceResumeProbe(opened, deviceWakes(props.host), props.life); // [UI-113] ADR 224: the first seconds after the page is shown again, traced
   if (probe) props.life.onShown(probe);
   return createAppStore({
     account: syncAccount(opened, phrases, {

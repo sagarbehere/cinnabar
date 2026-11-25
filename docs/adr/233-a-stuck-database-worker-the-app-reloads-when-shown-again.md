@@ -45,3 +45,9 @@ None in what is written: a reload happens only with no write unconfirmed, so not
 - The lines show a write usually waiting at a stalled unlock: the reload rarely acts, and a way to keep what waits (Evolu's, if it offers one) comes back to the owner.
 - Reloads after short hides, or often without a stall: decision 2's thresholds.
 - WebKit fixes the stall, or Evolu offers a supported replacement: this is replaced or removed.
+
+## As built
+
+- **"Nothing waits", made exact** (2026-11-25, the build's review): Evolu's unconfirmed writes alone missed what hasn't reached Evolu yet: a command queued behind the stuck database (its first read waits, so its writes are never issued), and text typed after the showing, which has no kept copy (what was typed is kept at the hide). So the app reloads only when, besides no unconfirmed write, no job queued before the showing still waits, nothing was pressed, tapped or typed since the showing, and the page is still shown; each counts as a write waiting in the line. The count is read again after the line is written: anything that came meanwhile calls the reload off ("…; the reload called off: 1 write waiting by then").
+- **Decision 3's "every time"**: a showing hidden again within the 1.5 s writes nothing (the page slept; nothing was measured), and a reload ends that showing's trace (ADR 224) unwritten.
+

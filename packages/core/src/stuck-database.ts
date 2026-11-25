@@ -26,6 +26,7 @@ export const stuckReloads = (waiting: number): boolean => waiting === 0;
 export type StuckOutcome =
   | { answeredMs: number }
   | { reloaded: true }
+  | { calledOff: number }
   | { waiting: number; answeredMs: number }
   | { waiting: number; hiddenAgainMs: number }
   | { failed: FailureKind };
@@ -34,13 +35,15 @@ export type StuckOutcome =
  * [UI-113] ADR 233 decision 3: the line written at each checked showing: "Shown again after 351 s: the database
  * answered after 0.6 s", "…: the database didn't answer in 1.5 s; reloaded", "…; 1 write waiting, so not reloaded: it
  * answered after 23.1 s" (or "it hadn't answered when the page was hidden again after 30.2 s"), or the probe's failure
- * by its kind.
+ * by its kind; a reload called off when something came while its line was written.
  */
 export function stuckDetail(hiddenMs: number, o: StuckOutcome): LogDetail {
   const head = `Shown again after ${secondsText(Math.round(hiddenMs / 1000))}: the database`;
   const late = `${head} didn’t answer in ${seconds(STUCK_WAIT_MS)}`;
   if ('failed' in o) return logDetail(`${head}’s probe failed: ${o.failed}`);
   if ('reloaded' in o) return logDetail(`${late}; reloaded`);
+  if ('calledOff' in o)
+    return logDetail(`${late}; the reload called off: ${plural(o.calledOff, 'write', 'writes')} waiting by then`);
   if (!('waiting' in o)) return logDetail(`${head} answered after ${seconds(o.answeredMs)}`);
   const kept = `${late}; ${plural(o.waiting, 'write', 'writes')} waiting, so not reloaded`;
   return logDetail(

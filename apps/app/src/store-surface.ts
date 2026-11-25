@@ -36,6 +36,8 @@ function listSurface(b: StoreSections) {
     takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())),
     shown: computed(() => shownScreen(state, paneShown)),
     idle: b.cmd.idle,
+    /** ADR 233: the queue's marks, so a reload knows whether a job queued before a showing still waits. */
+    queueMarks: { queuedSoFar: b.f.queue.queuedSoFar, oldestWaiting: b.f.queue.oldestWaiting },
     rowsInView: loading.rowsInView,
     select: b.sel.selection.select,
     openRow: b.sel.selection.openRow,

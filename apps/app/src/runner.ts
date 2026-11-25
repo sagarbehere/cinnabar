@@ -32,6 +32,12 @@ export interface Runner {
   /** Resolves once the queue is empty: every job queued so far, and every job those posted as they ran (R-440). */
   settled: () => Promise<void>;
   /**
+   * ADR 233: how many jobs have been queued so far (a mark), and the mark of the oldest still unsettled, or null: a job
+   * queued before a mark and still waiting has not done its writes yet.
+   */
+  queuedSoFar: () => number;
+  oldestWaiting: () => number | null;
+  /**
    * [CMD-28] B-160: inside a job, runs `dispatch` (a key typed ahead acting in its field, B-95), then, still in this
    * job's turn and in order, the jobs the field's handlers queued as it ran: so they come before the keys pressed after
    * it (an Enter's new task before a later Esc closes the row), not behind them.
@@ -86,12 +92,22 @@ export function createRunner(o: {
 }): Runner {
   let tail: Promise<unknown> = Promise.resolve();
   const caught = jobsWithin();
+  let queued = 0;
+  const waiting = new Set<number>(); // in the order queued: a Set keeps insertion order
+  /** ADR 233: `result` counted as waiting from now until it settles. */
+  const counted = <R>(result: Promise<R>): Promise<R> => {
+    const mark = queued++;
+    waiting.add(mark);
+    const done = () => void waiting.delete(mark);
+    result.then(done, done);
+    return result;
+  };
   /** `job` in the queue's order, timed from its turn; a failure is `failed`'s, inside the job's turn. */
   function inTurn<T, F>(job: () => T | Promise<T>, name: string, failed: (error: unknown) => F): Promise<T | F> {
     const run = () => runTimed(o, job, name, failed);
     const held = caught.hold(job, failed);
-    if (held) return held;
-    const result = tail.then(run);
+    if (held) return counted(held);
+    const result = counted(tail.then(run));
     // arch-exception(catch-to-fallback): the order of jobs only; the error is `failed`'s (reported, or the caller's through the result)
     tail = result.catch(() => undefined); // a failed job never stops the queue
     return result;
@@ -112,6 +128,8 @@ export function createRunner(o: {
       }),
     within: caught.within,
     timed: (o.measure ?? NO_MEASURE).timed,
+    queuedSoFar: () => queued,
+    oldestWaiting: () => waiting.values().next().value ?? null,
     async settled() {
       for (;;) {
         const seen = tail;

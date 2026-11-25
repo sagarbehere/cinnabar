@@ -292,8 +292,8 @@ export {
   type WakeEntry,
   type WakeStep,
 } from './wake-log';
-export type { LogDetail } from './log-detail';
-export { STUCK_WAIT_MS, stuckChecked, stuckDetail, stuckReloads, type StuckOutcome } from './stuck-database'; // [UI-113] ADR 233 // [UI-113] ADR 232 decision 7: its maker stays in core
+export type { LogDetail } from './log-detail'; // [UI-113] ADR 232 decision 7: its maker stays in core
+export { STUCK_WAIT_MS, stuckChecked, stuckDetail, stuckReloads, type StuckOutcome } from './stuck-database'; // [UI-113] ADR 233
 export { diagnosticLines, wakeSummaryLines } from './wake-summary';
 export { MAC_REMOVAL_AGAIN, MAC_REMOVAL_INTRO, MAC_REMOVAL_STEPS } from './removing-help';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';
