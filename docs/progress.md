@@ -34,7 +34,7 @@ _Last updated: 2026-11-25, the hundred-and-twenty-fourth session (its end)._
 
 ## Waiting on the owner
 
-- **The real account on the native iPhone app** (Join from the installed web app); the Mac app rebuilt at the Mac, its Save dialog ([UI-91]).
+- **The iPhone app deleted and joined again by a QR code another device shows** (the owner, 2026-11-25: the real account has run on the native iPhone app for a while; this checks a fresh install syncs again); the Mac app rebuilt at the Mac, its Save dialog ([UI-91]).
 
 ## Also due
 
