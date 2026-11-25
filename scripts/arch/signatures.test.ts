@@ -630,6 +630,25 @@ describe('desktop-app-wording reads the spec and infra too (review F3 of 3d854a9
   });
 });
 
+describe('capitalised-by-hand: every form of capitalising a first letter, in source, configs and tests', () => {
+  it.each([
+    ['packages/ui/src/logic/quick-entry.ts', 'const c = s.charAt(0).toUpperCase() + s.slice(1);'],
+    ['packages/ui/histoire.config.ts', 'title: id[0]!.toUpperCase() + id.slice(1),'],
+    ['packages/ui/src/logic/editor.test.ts', 'name: `${p.key[0]?.toUpperCase()}${p.key.slice(1)}`,'],
+    ['apps/app/src/state/x.ts', 'const c = s[0].toUpperCase() + s.slice(1);'],
+    ['scripts/lib/x.ts', 'const c = s.slice(0, 1).toUpperCase() + s.slice(1);'],
+  ])('catches %s: %s', (file, line) => {
+    expect(scanFile(file, line, signature('capitalised-by-hand')).hits).not.toEqual([]);
+  });
+  it('lets its owner and a call of it through', () => {
+    const sig = signature('capitalised-by-hand');
+    expect(scanFile('packages/core/src/plural.ts', 'text.charAt(0).toUpperCase() + text.slice(1)', sig).hits).toEqual(
+      [],
+    );
+    expect(scanFile('packages/ui/histoire.config.ts', 'title: sentence(id),', sig).hits).toEqual([]);
+  });
+});
+
 describe('is-tauri-outside-platform: every form of asking for the shell (R-443, review F2 of be4d865)', () => {
   it.each([
     "const tauri = '__TAURI_INTERNALS__' in window;",

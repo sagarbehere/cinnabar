@@ -1,3 +1,4 @@
+import * as Evolu from '@evolu/common';
 import { describe, expect, it } from 'vitest';
 import { StorageWriteError } from '../adapter';
 import { createEvoluStorage, type WriteHealth } from './adapter';
@@ -142,15 +143,18 @@ describe('the writes waiting (ADR 233 decision 4)', () => {
 });
 
 describe('[DATA-13] a kept value’s read, under the windows’ lock and not (ADR 230)', () => {
-  /** An Evolu answering every query at once with `value` kept under any id, recording which reads went to the database. */
-  function counting(oneWindow: boolean) {
+  /** An Evolu answering every query at once, recording which reads went to the database; `theme` kept as `themeText`. */
+  function counting(oneWindow: boolean, themeText = '"from the database"') {
     const toDatabase: string[] = [];
-    const rows = [{ id: 'x', value: '"kept"', isDeleted: null }];
+    const rows = [
+      { id: 'x', value: '"kept"', isDeleted: null },
+      { id: Evolu.createIdFromString('ui:theme'), value: themeText, isDeleted: null },
+    ];
     const evolu = {
       name: `counting-${String(oneWindow)}`,
       loadQuery: async (q: unknown) => {
         if (String(q).includes('WHERE id = ?')) toDatabase.push(String(q));
-        return String(q).includes('WHERE id = ?') ? [{ value: '"from the database"' }] : rows;
+        return String(q).includes('WHERE id = ?') ? [{ value: themeText }] : rows;
       },
       subscribeQuery: () => () => () => undefined,
       getQueryRows: () => rows,
@@ -184,5 +188,14 @@ describe('[DATA-13] a kept value’s read, under the windows’ lock and not (AD
     expect(one.toDatabase).toEqual([]);
     await several.localState.get('theme'); // the lock let go: the copy again
     expect(several.toDatabase).toHaveLength(1);
+  });
+
+  it('[DATA-13] a kept value whose text isn’t JSON (a damaged row) reads as unset, from the copy and under the lock, never rejecting', async () => {
+    for (const oneWindow of [true, false]) {
+      const c = counting(oneWindow, '{not json');
+      expect(await c.localState.get('theme')).toBeUndefined();
+      expect(await c.localState.oneAtATime(() => c.localState.get('theme'))).toBeUndefined();
+    }
+    expect(await counting(false).localState.get('theme')).toBe('from the database');
   });
 });

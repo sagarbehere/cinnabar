@@ -1,6 +1,6 @@
 // The ownership signatures over what the app runs in (ADR 046): the recovery phrase's store, the page's life, the
 // native shell and the platform, each read once by its owner. `signatures.ts` lists these with its own.
-import { PRODUCT, type Signature } from './scopes';
+import { CHECKER, PRODUCT, type Signature } from './scopes';
 
 export const HOST_SIGNATURES: Signature[] = [
   {
@@ -41,9 +41,16 @@ export const HOST_SIGNATURES: Signature[] = [
   // A first letter capitalised is core's `sentence` (`plural.ts`), beside the other word helpers, written once.
   {
     id: 'capitalised-by-hand',
-    pattern: /\.charAt\(0\)\.toUpperCase\(\)|\[0\]\??\.toUpperCase\(\)|\.slice\(0,\s*1\)\.toUpperCase\(\)/,
-    scope: ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
-    allowed: ['packages/core/src/plural.ts'],
+    pattern: /\.charAt\(0\)\.toUpperCase\(\)|\[0\][!?]?\.toUpperCase\(\)|\.slice\(0,\s*1\)\.toUpperCase\(\)/,
+    scope: [
+      'packages/*/src/**/*.{ts,vue}',
+      'packages/*/*.ts',
+      'apps/*/src/**/*.{ts,vue}',
+      'apps/*/*.ts',
+      'scripts/**/*.ts',
+    ],
+    allowed: ['packages/core/src/plural.ts', ...CHECKER],
+    includeTests: true, // a test's data capitalised by hand is the same copy (the editor's property names were)
     owner: 'sentence in packages/core/src/plural.ts',
   },
   // Since ADR 207 the native shell runs on macOS and iOS, so "the desktop app" no longer names it: "a native app"

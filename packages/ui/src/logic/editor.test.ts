@@ -1,5 +1,6 @@
 import { asPropId, asPropKey, compileFilter, parseFilter, readConditionValue, validateFilter } from '@cinnabar/filter';
 import {
+  sentence,
   CREATING_HELP_VIEW,
   notAnOption,
   notAValueNote,
@@ -53,7 +54,7 @@ describe('the view editor’s field lists (ADR 068)', () => {
 
   it('[UI-21] a view groups by nothing, top-level tasks, a built-in date, or each choice property by its name (ADR 212)', () => {
     const named = {
-      properties: EDITOR_CONTEXT.properties.map((p) => ({ ...p, name: `${p.key[0]?.toUpperCase()}${p.key.slice(1)}` })),
+      properties: EDITOR_CONTEXT.properties.map((p) => ({ ...p, name: sentence(p.key) })),
     };
     expect(groupOptions(named)).toEqual([
       { value: '', label: 'None' },

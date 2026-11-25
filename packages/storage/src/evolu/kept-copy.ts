@@ -19,7 +19,7 @@ export function keptValue(text: unknown): unknown {
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    // arch-exception(catch-to-fallback): JSON has no parse that answers instead of throwing; text that doesn't read is unset, as every kept value's reader treats one it refuses
+    // arch-exception(catch-to-fallback): JSON has no parse that answers instead of throwing; text that doesn't read is unset, as every kept value's reader treats one it refuses. Core's `parsedJson` does the same for core; storage sits below core and can't import it
     return undefined;
   }
 }

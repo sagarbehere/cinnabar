@@ -2,6 +2,7 @@ import { HstVue } from '@histoire/plugin-vue';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'histoire';
 import { APP_DISPLAY_NAME } from '../core/src/app-info';
+import { sentence } from '../core/src/plural';
 
 // Every component is drawn in a story, its own or a parent's, each variant shown in light and dark ([UI-28]).
 export default defineConfig({
@@ -25,7 +26,7 @@ export default defineConfig({
       'basics',
     ].map((id) => ({
       id,
-      title: id[0]!.toUpperCase() + id.slice(1),
+      title: sentence(id),
     })),
   },
 });
