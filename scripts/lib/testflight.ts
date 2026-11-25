@@ -41,18 +41,18 @@ export function uploadKeys(env: NodeJS.ProcessEnv): UploadKeys | { problem: stri
 }
 
 /**
- * `tauri ios build`'s arguments: a signed build for App Store Connect, with the build-time config (`iosReleaseConfig`)
- * and, until the launch, the shell's `inspectable` feature: the web view readable from Safari (ADR 226 decisions 3–4).
+ * `tauri ios build`'s arguments: a signed build for App Store Connect, with the build-time config (`iosReleaseConfig`);
+ * the shell's `inspectable` feature (the web view readable from Safari, ADR 226 decision 3) only when asked for, by
+ * `--inspectable`, for a build made to measure, never by default (ADR 232 decision 6).
  */
-export const iosBuildArgs = (config: object): string[] => [
+export const iosBuildArgs = (config: object, o: { inspectable: boolean }): string[] => [
   'tauri',
   'ios',
   'build',
   '--export-method',
   'app-store-connect',
   '--ci',
-  '--features',
-  'inspectable',
+  ...(o.inspectable ? ['--features', 'inspectable'] : []),
   '--config',
   JSON.stringify(config),
 ];

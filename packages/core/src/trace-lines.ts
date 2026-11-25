@@ -1,66 +1,18 @@
 // [UI-113] ADR 224's amendment: the unlock trace's and the request stages' words, written into the wake log's slow lines:
-// each hop of the trace on its own, the database worker's parts, and what storage's measure collected over a span
+// each hop of the trace on its own, and what storage's measure collected over a span
 // (storage's own shapes, `@cinnabar/storage/adapter`).
-import type { DatabaseRequest, Stages, StoredPart, TraceContext } from '@cinnabar/storage/adapter';
+import type { DatabaseRequest, Stages, TraceContext } from '@cinnabar/storage/adapter';
 import { seconds, secondsText, syncSeconds } from './wake-log';
 
 /**
- * [UI-113] ADR 224 decision 1: the hops the trace times, each on its own, in the order its lines name them; a worker made
- * for each trace, one made at the start, and two made at the start joined by a port (ADR 224's amendment); and four made at
- * the start, each rebuilding one part of the database worker, written to at each hide (its decision 3).
+ * [UI-113] ADR 224 decision 1, ADR 232 decision 6: the hops the trace times, each on its own, in the order its lines name
+ * them: the database worker's probe, and the page's own timer and port; no test workers.
  */
-export const TRACE_HOPS = [
-  'database',
-  'worker',
-  'workerPort',
-  'workerTimer',
-  'agedWorker',
-  'agedWorkerTimer',
-  'pairPort',
-  'sqliteFile',
-  'sqliteFileTimer',
-  'filePool',
-  'filePoolTimer',
-  'sqliteMemory',
-  'sqliteMemoryTimer',
-  'passedPort',
-  'passedPortTimer',
-  'pageTimer',
-  'pagePort',
-] as const;
+export const TRACE_HOPS = ['database', 'pageTimer', 'pagePort'] as const;
 export type TraceHop = (typeof TRACE_HOPS)[number];
-
-/** [UI-113] ADR 224's amendment, decision 3: the database worker's parts, each rebuilt by a worker of the trace's. */
-export type DatabasePart = StoredPart | 'passedPort'; // storage's parts, and Evolu's route the app's echo workers rebuild
-
-const PART_WORDS: Record<DatabasePart, string> = {
-  sqliteFile: 'SQLite over files of its own',
-  filePool: 'Files held open, no SQLite',
-  sqliteMemory: 'SQLite in memory',
-  passedPort: 'A worker reached through a port another worker made', // Evolu's route: its coordinator makes the port
-};
-
-/** [UI-113] A part whose worker couldn't set it up, or write at a hide: its hops are still timed, so a stall still shows. */
-export const partFailedDetail = (part: DatabasePart, step: 'setup' | 'write', reason: string): string =>
-  `${PART_WORDS[part]}: ${step === 'setup' ? 'couldn’t be set up' : 'a write failed'}: ${reason}`;
 
 const HOP_WORDS: Record<TraceHop, string> = {
   database: 'The database',
-  worker: 'A worker made for this trace: its message',
-  workerPort: 'A worker made for this trace: its port',
-  workerTimer: 'A worker made for this trace: its timer',
-  agedWorker: 'A worker made at the start: its message', // ADR 224's amendment: as old as Evolu's, frozen with them
-  agedWorkerTimer: 'A worker made at the start: its timer',
-  pairPort: 'Two workers made at the start, through a port passed between them', // Evolu's route to its database worker
-  // ADR 224's amendment, decision 3: the database worker's parts, one a worker, each written to as the page is hidden
-  sqliteFile: `${PART_WORDS.sqliteFile}: its message`,
-  sqliteFileTimer: `${PART_WORDS.sqliteFile}: its timer`,
-  filePool: `${PART_WORDS.filePool}: its message`,
-  filePoolTimer: `${PART_WORDS.filePool}: its timer`,
-  sqliteMemory: `${PART_WORDS.sqliteMemory}: its message`,
-  sqliteMemoryTimer: `${PART_WORDS.sqliteMemory}: its timer`,
-  passedPort: `${PART_WORDS.passedPort}: its message`,
-  passedPortTimer: `${PART_WORDS.passedPort}: its timer`,
   pageTimer: 'The page’s timer',
   pagePort: 'The page’s port',
 };

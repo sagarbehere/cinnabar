@@ -215,6 +215,3 @@ export interface CollectedTrace {
 
 /** [UI-113] ADR 224's amendment: the contexts the measure records in, by the name each writes on its entries. */
 export type TraceContext = 'page' | 'coordinator' | 'database' | 'worker';
-
-/** [UI-113] ADR 224's amendment, decision 3: the database worker's parts a worker of storage's rebuilds (`trace-parts.ts`). */
-export type StoredPart = 'sqliteFile' | 'filePool' | 'sqliteMemory';

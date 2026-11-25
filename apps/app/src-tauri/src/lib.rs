@@ -174,7 +174,8 @@ fn back_swipe(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// ADR 226 decision 3: in a TestFlight build (the `inspectable` feature, `npm run testflight`), the web view readable from
+/// ADR 226 decision 3: in a TestFlight build made to measure (the `inspectable` feature, `npm run testflight -- --inspectable`,
+/// ADR 232 decision 6), the web view readable from
 /// Safari's Develop menu on a Mac the device trusts, by WebKit's public `isInspectable` (iOS 16.4 and later; earlier,
 /// nothing). Not Tauri's `devtools`, which in a release build also sets a private preference App Store review refuses.
 #[cfg(all(target_os = "ios", feature = "inspectable"))]
@@ -226,7 +227,7 @@ pub fn run() {
     let builder = builder.setup(|app| {
         back_swipe(app)?;
         #[cfg(feature = "inspectable")]
-        inspectable(app)?; // ADR 226: TestFlight builds only
+        inspectable(app)?; // ADR 226: a TestFlight build made to measure only
         background::register(app) // [UI-108] ADR 208: inside `didFinishLaunching`, as iOS requires
     });
     #[cfg(apple)]

@@ -1,6 +1,6 @@
 // [UI-73] [UI-113] A failure in words, the one rule for every reason the app shows or logs: the window's under its message,
-// the diagnostics' lines (a wake that failed, a trace's part). In storage, the lowest layer both the app and storage's own
-// workers import (core may not be imported by a worker's code here). No Evolu, no DOM: a worker imports it.
+// the diagnostics' lines (a wake that failed). In storage, the lowest layer both the app and storage's own code import
+// (core may not be imported by storage). No Evolu, no DOM, so a worker may import it too.
 
 /** How deep a failure's causes are followed: an error, the typed error it carries, and what that one carries. */
 export const CAUSE_DEPTH = 3;

@@ -267,16 +267,7 @@ export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-f
 export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProblem } from './problems';
 export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from './cleared-storage';
 export type { NativeOs } from './native-os';
-export {
-  type DatabasePart,
-  partFailedDetail,
-  stageLines,
-  TRACE_FAST_MS,
-  TRACE_HOPS,
-  traceLines,
-  type TraceHop,
-  type TraceSample,
-} from './trace-lines';
+export { stageLines, TRACE_FAST_MS, TRACE_HOPS, traceLines, type TraceHop, type TraceSample } from './trace-lines';
 export {
   busyDetail,
   planDetail,

@@ -2,11 +2,10 @@
 import { createConsole, createNativeConsoleOutput } from '@evolu/common';
 import { createEvoluDeps, createRun } from '@evolu/web';
 import { eventRing, ringOutput, type EvoluEvent } from './events';
-import type { CollectedTrace, StoredPart } from '../adapter';
+import type { CollectedTrace } from '../adapter';
 import { requestTrace, TRACE_CHANNEL, TRACE_CONTEXTS, TRACE_KEYS, TRACE_WORKERS } from './request-trace';
 import { deleteDatabaseFiles, type DeleteDatabaseDeps, type DeleteRefusal } from './delete';
 import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
-import type { PartMessage } from './trace-parts';
 
 export { isRecoveryPhrase } from './open';
 export type { DeleteRefusal } from './delete';
@@ -33,14 +32,19 @@ export const keepEvoluEvents = (): void => {
 /** [UI-113] What Evolu did at or after an instant (milliseconds since the epoch), oldest first; none unless kept. */
 export const evoluEventsSince = (at: number): EvoluEvent[] => events.since(at);
 
+/** [UI-113] ADR 232 decision 6: the folders ADR 224's test workers kept filler bytes in, on a phone that ran them. */
+export const TRACE_DIRECTORIES = ['cinnabar-trace-sqlite', 'cinnabar-trace-files'] as const;
+
 /**
- * [UI-113] ADR 224's amendment, decision 3: a worker rebuilding one part of the database worker, told its part as it
- * starts (`trace-part-worker.ts`); it answers the trace's asks and is written to by `{ written: true }` at each hide.
+ * [UI-113] ADR 232 decision 6: deletes those folders from this origin's private file system, each whole; a folder that
+ * isn't there is fine (the next start finds none), any other failure is the caller's to report.
  */
-export function tracePartWorker(part: StoredPart): Worker {
-  const worker = new Worker(new URL('./trace-part-worker.ts', import.meta.url), { type: 'module' });
-  worker.postMessage({ part } satisfies PartMessage);
-  return worker;
+export async function removeTraceDirectories(): Promise<void> {
+  const root = await navigator.storage.getDirectory();
+  for (const name of TRACE_DIRECTORIES)
+    await root.removeEntry(name, { recursive: true }).catch((e: unknown) => {
+      if (!(e instanceof DOMException && e.name === 'NotFoundError')) throw e;
+    });
 }
 
 /**

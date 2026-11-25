@@ -1,11 +1,9 @@
 // [UI-113] ADR 223's second amendment and ADR 224 decision 1: on iOS, the first seconds after the page is shown again,
-// traced. Every hop is sampled on its own every 0.3 s (the database, a worker's message, a port to it, its
-// timer, the page's own timer and port), beside Evolu's events, the page's life and the device's state, until every hop
+// traced. Every hop is sampled on its own every 0.3 s (the database, the page's own timer and port; ADR 232 decision 6), beside Evolu's events, the page's life and the device's state, until every hop
 // has been fast for two seconds or thirty have passed. When any hop took `SHOWN_PROBE_MS` or more, the log gets the `shown` line
 // (the first database sample, as the second amendment wrote it) and the trace's lines, so a slow unlock says which hop
 // waited, when, and in what steps.
 import {
-  partFailedDetail,
   SHOWN_PROBE_MS,
   shownDetail,
   stageLines,
@@ -17,7 +15,7 @@ import {
   type WakeStep,
 } from '@cinnabar/core';
 import type { CollectedTrace } from '@cinnabar/storage/adapter';
-import { collectTrace, evoluEventsSince } from '@cinnabar/storage/evolu/web';
+import { collectTrace, evoluEventsSince, removeTraceDirectories } from '@cinnabar/storage/evolu/web';
 import {
   PAUSE_TICK_MS,
   TRACE_COLLECT_MS,
@@ -31,7 +29,6 @@ import {
 import { logRaw } from './errors';
 import type { PageLife as AppPageLife } from './page-life';
 import type { WakeShell } from './tauri-wakes';
-import { echoHops } from './trace-workers';
 import type { EvoluTrace } from './state/wakes';
 
 /** The page's life as the trace reads it: when it was last hidden, and what changed (shown, hidden, focus, network). */
@@ -41,7 +38,7 @@ interface PageLife {
 }
 
 export interface ResumeTraceDeps {
-  /** The wall clock in milliseconds (the database worker's and the echo worker's are the same). */
+  /** The wall clock in milliseconds (the database worker's is the same). */
   now: () => number;
   /** The monotonic clock: the wall clock's drift against it says a clock stepped. */
   mono: () => number;
@@ -55,8 +52,6 @@ export interface ResumeTraceDeps {
   eventsSince: (at: number) => readonly { at: number; name: string }[];
   /** ADR 224's amendment: every stage's measure, gathered from the page and Evolu's workers (storage's `collectTrace`). */
   collect: () => Promise<CollectedTrace>;
-  /** ADR 224's amendment: a trace starts: the worker made for each trace is made anew. */
-  renew: () => void;
   life: PageLife;
   /** The device's state in words, from the shell. */
   device: () => Promise<string>;
@@ -160,7 +155,6 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
   return () => {
     if (running) return;
     running = true;
-    d.renew();
     const shownAt = d.now();
     const offsetAtShown = shownAt - d.mono();
     const hiddenAt = d.life.hiddenAt();
@@ -241,19 +235,14 @@ export function deviceResumeProbe(
 ): (() => void) | null {
   if (!wakes) return null;
   const report = (e: unknown) => logRaw('the diagnostic log', e);
-  // the workers made at the start are made now, as the app starts; a part that failed says so in the log
-  const echo = echoHops((part, step, reason) =>
-    wakes.logTogether([{ step: 'trace', detail: partFailedDetail(part, step, reason) }]).catch(report),
-  );
-  life.onHidden(echo.written); // ADR 224 decision 3: each part written as the hiding save writes
+  removeTraceDirectories().catch(report); // ADR 232 decision 6: the test workers' folders, on a phone that ran them
   return resumeTrace({
     now: timerNow,
     mono: () => performance.now(),
     every: windowEvery,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    hops: { database: opened.ping, ...echo.hops, ...pageHops() },
+    hops: { database: opened.ping, ...pageHops() },
     ...deviceTrace,
-    renew: echo.renew,
     life: pageLife(window, life, timerNow),
     device: wakes.deviceState,
     log: (lines) => wakes.logTogether(lines),

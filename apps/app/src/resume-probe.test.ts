@@ -15,7 +15,6 @@ function traceOn(
   const due: { at: number; answer: () => void }[] = [];
   const logged: { step: WakeStep; detail: string }[] = [];
   const reported: unknown[] = [];
-  let renewed = 0;
   let collectedFrom: number | null = null;
   const hops = Object.fromEntries(
     TRACE_HOPS.map((hop) => [
@@ -43,7 +42,6 @@ function traceOn(
       },
       missing: [],
     }),
-    renew: () => void renewed++,
     life: { hiddenAt: () => 1_000_000 - 180_000, since: () => [{ at: 1_000_000 - 5, name: 'visible' }] },
     wait: (ms) => new Promise<void>((resolve) => void due.push({ at: now + ms, answer: () => resolve() })),
     device: () =>
@@ -78,7 +76,6 @@ function traceOn(
     logged,
     reported,
     running: () => tick !== null,
-    renewed: () => renewed,
     from: () => collectedFrom,
   };
 }
@@ -99,9 +96,7 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     expect(lines.find((l) => l.startsWith('trace: The database'))).toMatch(
       /worst 4000\u00a0ms, fast from \+4\.\d\u00a0s; slow: \+0\.0 4000\u00a0ms \(had it after 2000\u00a0ms\)/,
     );
-    expect(lines.find((l) => l.startsWith('trace: A worker made for this trace: its timer'))).toMatch(
-      /fast throughout/,
-    );
+    expect(lines.find((l) => l.startsWith('trace: The page’s timer'))).toMatch(/fast throughout/);
     expect(lines).toContain('trace: Evolu: +3.0 transportReplaced');
     expect(lines).toContain('trace: The page: +0.0 visible');
   });
@@ -115,14 +110,14 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
 
   it('[UI-113] a hop never answered stops the trace at 30 s, named as no answer, its late answer ignored; a second showing meanwhile adds nothing', async () => {
     // answered only after the trace has ended, while the shell is still saying the device's state
-    const t = traceOn((hop) => (hop === 'workerPort' ? TRACE_MAX_MS + 500 : 1), { deviceMs: TRACE_MAX_MS + 1_000 });
+    const t = traceOn((hop) => (hop === 'pagePort' ? TRACE_MAX_MS + 500 : 1), { deviceMs: TRACE_MAX_MS + 1_000 });
     t.shown();
     t.shown();
     await t.run(TRACE_MAX_MS + 3_000);
     expect(t.running()).toBe(false);
-    const port = t.logged.find((l) => l.detail.startsWith('A worker made for this trace: its port'));
+    const port = t.logged.find((l) => l.detail.startsWith('The page’s port'));
     expect(port?.detail).toMatch(
-      /^A worker made for this trace: its port: 1 samples, worst no answer, still slow at the end; slow: \+0\.0 no answer$/,
+      /^The page’s port: 1 samples, worst no answer, still slow at the end; slow: \+0\.0 no answer$/,
     );
     expect(t.logged.filter((l) => l.detail.startsWith('Traced'))).toHaveLength(1);
   });
@@ -139,7 +134,7 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     expect(t.logged.filter((l) => l.detail.startsWith('Traced'))).toHaveLength(2); // the second showing traced too
   });
 
-  it('[UI-113] ADR 224’s amendment: the trace ends with every stage’s lines since the page was hidden; each trace makes its worker anew', async () => {
+  it('[UI-113] ADR 224’s amendment: the trace ends with every stage’s lines since the page was hidden', async () => {
     const hiddenAt = 1_000_000 - 180_000;
     const t = traceOn((hop, at) => (hop === 'database' && at < 2_000 ? 2_000 : 1), {
       stages: {
@@ -158,15 +153,12 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
       'Threads not running: none',
       'Locks granted late: none',
     ]);
-    expect(t.renewed()).toBe(1);
   });
 
   it('[UI-113] ADR 224’s amendment: a hop of half a second, short of “Working…”, is traced', async () => {
-    const t = traceOn((hop, at) => (hop === 'agedWorker' && at < 1_000 ? 500 : 1));
+    const t = traceOn((hop, at) => (hop === 'pageTimer' && at < 1_000 ? 500 : 1));
     t.shown();
     await t.run(10_000);
-    expect(t.logged.find((l) => l.detail.startsWith('A worker made at the start: its message'))?.detail).toMatch(
-      /worst 500\u00a0ms/,
-    );
+    expect(t.logged.find((l) => l.detail.startsWith('The page’s timer'))?.detail).toMatch(/worst 500\u00a0ms/);
   });
 });

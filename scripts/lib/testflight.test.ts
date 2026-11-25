@@ -21,15 +21,12 @@ describe('ADR 207 unit 6: npm run testflight', () => {
     });
   });
 
-  it('builds for App Store Connect with the build-time config and, until the launch, the web view inspectable (ADR 226), and uploads the one IPA with the key', () => {
+  it('builds for App Store Connect with the build-time config, the web view inspectable only when asked (ADR 232 decision 6), and uploads the one IPA with the key', () => {
     const config = { bundle: { iOS: { bundleVersion: '12' } } };
-    expect(iosBuildArgs(config)).toEqual([
-      'tauri',
-      'ios',
-      'build',
-      '--export-method',
-      'app-store-connect',
-      '--ci',
+    const head = ['tauri', 'ios', 'build', '--export-method', 'app-store-connect', '--ci'];
+    expect(iosBuildArgs(config, { inspectable: false })).toEqual([...head, '--config', JSON.stringify(config)]);
+    expect(iosBuildArgs(config, { inspectable: true })).toEqual([
+      ...head,
       '--features',
       'inspectable',
       '--config',

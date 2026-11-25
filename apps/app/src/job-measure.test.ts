@@ -18,18 +18,11 @@ import type { Notifier } from './notifier';
 function clocked() {
   let at = 0;
   const jobs: SlowJob[] = [];
-  const drawn: [string, number, number][] = [];
-  let cleared = 0;
   const measure = jobMeasure({
     now: () => at,
     listeners: [{ ended: ({ slow, ...j }) => void (slow && jobs.push(j)) }],
-    timeline: {
-      now: () => at + 1_000, // the page's own clock, another origin than the wall clock's
-      measure: (name, start, end) => void drawn.push([name, start, end]),
-      clear: () => void cleared++,
-    },
   });
-  return { measure, jobs, drawn, cleared: () => cleared, pass: (ms: number) => void (at += ms) };
+  return { measure, jobs, pass: (ms: number) => void (at += ms) };
 }
 
 describe('the job measure (ADR 223)', () => {
@@ -45,24 +38,6 @@ describe('the job measure (ADR 223)', () => {
     t.measure.end('Plan reminders', true);
     expect(t.jobs.map((j) => ({ ...j, steps: [...j.steps] }))).toEqual([
       { name: 'Plan reminders', ms: 1_500, hiddenMs: 0, steps: [['iOS: permission', { ms: 1_500, count: 1 }]] },
-    ]);
-  });
-
-  it('ADR 226: each step and job is drawn on the timeline as it ends, the entries cleared once the job has ended; a step outside a job is not', async () => {
-    const t = clocked();
-    await t.measure.timed('outside', async () => t.pass(5));
-    t.measure.begin();
-    await t.measure.timed('the database', async () => t.pass(40));
-    await t.measure.timed('iOS: schedule 2 reminders', async () => t.pass(60));
-    t.pass(10);
-    t.measure.end('Plan reminders', false);
-    expect([t.drawn, t.cleared()]).toEqual([
-      [
-        ['the database', 1_005, 1_045],
-        ['iOS: schedule 2 reminders', 1_045, 1_105],
-        ['job: Plan reminders', 1_005, 1_115],
-      ],
-      1,
     ]);
   });
 

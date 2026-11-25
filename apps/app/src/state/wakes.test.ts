@@ -4,11 +4,8 @@ import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import type { TakenWake, WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
-import { measureFor, NO_MEASURE, type Timeline } from '../job-measure';
+import { measureFor, NO_MEASURE } from '../job-measure';
 import { createWakes, slowJobLogger } from './wakes';
-
-/** A timeline that draws nothing: the measure's lines alone are under test. */
-const NO_TIMELINE: Timeline = { now: () => 0, measure: () => undefined, clear: () => undefined };
 
 // [UI-108] [UI-113] ADR 208: a background wake as the page runs it, against a fake shell, sync and timers.
 
@@ -346,7 +343,7 @@ describe('a background wake (ADR 208)', () => {
 
   it('[UI-113] ADR 223: a slow job writes its busy line to the log, a quick one none; without a shell, and nothing else listening, nothing is measured (ADR 226)', async () => {
     const t = setUp();
-    const measure = measureFor([slowJobLogger(t.shell)], NO_TIMELINE);
+    const measure = measureFor([slowJobLogger(t.shell)]);
     measure.begin();
     await measure.timed('the outline', async () => undefined);
     measure.end('Quick', false);
@@ -374,7 +371,7 @@ describe('a background wake (ADR 208)', () => {
       },
       missing: ['database' as const],
     });
-    const measure = measureFor([slowJobLogger(t.shell, { eventsSince: () => [], collect })], NO_TIMELINE);
+    const measure = measureFor([slowJobLogger(t.shell, { eventsSince: () => [], collect })]);
     measure.begin();
     measure.end('Open the view', true);
     await t.settle();

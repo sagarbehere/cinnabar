@@ -26,12 +26,12 @@ if ('problem' in keys) throw new Error(keys.problem);
 const commitCount = Number(git(['rev-list', '--count', 'HEAD']));
 const config = iosReleaseConfig({ commitCount });
 console.log(
-  `testflight: build ${commitCount} of ${git(['rev-parse', '--short', 'HEAD'])}, ${gate.kind === 'full-run' ? `the full run of ${gate.commit.slice(0, 7)} passed` : `WITHOUT a full run (${gate.reason})`}`,
+  `testflight: build ${commitCount} of ${git(['rev-parse', '--short', 'HEAD'])}${process.argv.includes('--inspectable') ? ', inspectable' : ''}, ${gate.kind === 'full-run' ? `the full run of ${gate.commit.slice(0, 7)} passed` : `WITHOUT a full run (${gate.reason})`}`,
 );
 
 rmSync(IPA_DIR, { recursive: true, force: true });
 try {
-  execFileSync('npx', iosBuildArgs(config), {
+  execFileSync('npx', iosBuildArgs(config, { inspectable: process.argv.includes('--inspectable') }), {
     cwd: join(REPO_ROOT, 'apps/app'),
     stdio: 'inherit',
     env: { ...process.env, PATH: `${process.env.HOME}/.cargo/bin:${process.env.PATH}` },

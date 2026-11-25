@@ -54,5 +54,5 @@ objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "
 
 [features]
 # ADR 226 decision 3: the web view readable from Safari on a trusted Mac (WebKit's public `isInspectable`, `src/lib.rs`);
-# `npm run testflight` builds with it until the launch (decision 4), no other build does.
+# only a TestFlight build made to measure, `npm run testflight -- --inspectable`, has it (ADR 232 decision 6).
 inspectable = []
