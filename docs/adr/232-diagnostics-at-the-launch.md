@@ -43,7 +43,7 @@ What it is now, and why it can't ship as it is:
 
 8. **The privacy line**, under the page's heading: "These lines stay on this device. They say when Cinnabar did what and how long it took, never what your tasks, views or settings say. Copy them only to send them to support." The website's privacy page and the App Store's answers say the same: nothing is collected; a person may choose to send the log.
 
-9. **The 250 ms ticker, by ADR 224's Mac test** (this session's step 1): kept as a fix in Evolu's database worker, in every build, only if the test shows a worker with it stalls less after a sleep than one without; otherwise it ticks only under *Detailed timing* (decision 5). Filled in from the test's result before this is accepted.
+9. **The 250 ms ticker is not a fix** (ADR 224's Mac test, 2026-11-25): it ticks only under *Detailed timing* (decision 5), as the measure's. Five unbroken sleeps of 171–328 s, sixteen workers each: in the two that stalled, every worker made seconds before the sleep stalled alike, those with no timer at all as those with the ticker, a 5 s timer or both (worst 3.9–5.3 s, late for 5.5–7.5 s); no worker 15 minutes old or more stalled in any.
 
 ## Sync impact
 
@@ -58,7 +58,6 @@ Built unit by unit, each reviewed, after acceptance:
 4. *Detailed timing* and the trace compacted and ended at a hide (decisions 4, 5).
 5. Help → Diagnostics, the privacy line, off Settings → Notifications (decisions 1, 8); a story and an end-to-end test.
 6. No user text: the type and the test (decision 7).
-7. The ticker, if decision 9 says so.
 
 [UI-113] is split as it is rewritten: the log's lines, the page, the switch; [UI-116] for the Help page. The owner's TestFlight builds measure as before with *Detailed timing* on. A user's copy is a measure of their phone, read like the owner's.
 
