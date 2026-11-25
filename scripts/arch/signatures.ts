@@ -799,10 +799,11 @@ export const SIGNATURES: Signature[] = [
       'packages/core/src/log-detail.ts',
       'packages/core/src/wake-log.ts',
       'packages/core/src/trace-lines.ts',
+      'packages/core/src/stuck-database.ts',
       'packages/storage/src/failure-words.ts',
     ],
     owner:
-      "core's line-makers (packages/core/src/wake-log.ts, trace-lines.ts, through log-detail.ts); a failure's kind, failureKind in packages/storage/src/failure-words.ts",
+      "core's line-makers (packages/core/src/wake-log.ts, trace-lines.ts, stuck-database.ts, through log-detail.ts); a failure's kind, failureKind in packages/storage/src/failure-words.ts",
   },
   {
     // ADR 127 (R-77): a screen takes the list's place, and the list comes back, only through screens.ts. Blind spot: a

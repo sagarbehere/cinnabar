@@ -92,6 +92,16 @@ function traceOn(
 }
 
 describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
+  it('[UI-113] a showing soon after a trace’s sampling ended is traced, while that one still waits on the device and its write', async () => {
+    const t = traceOn((hop, at) => (hop === 'database' && at < 1_000 ? 1_000 - at : 1), { deviceMs: null }); // the shell never says
+    t.shown();
+    await t.run(4_000);
+    expect(t.running()).toBe(false); // the first's sampling is over; its write waits on the device
+    t.shown(); // shown again after a quick lock
+    await t.run(25);
+    expect(t.running()).toBe(true);
+  });
+
   it('[UI-113] ADR 232 decision 7: the probe and the trace, Detailed timing on and off, write no user text: they read none, only times, the shell’s device state and Evolu’s event names', async () => {
     const lines: string[] = [];
     for (const detailed of [true, false]) {

@@ -48,6 +48,11 @@ export interface EvoluStorage {
    * before it runs, measured.
    */
   ping: () => Promise<number>;
+  /**
+   * [UI-113] ADR 233 decision 4: how many writes Evolu hasn't confirmed yet (the set `pendingWrites` keeps), this
+   * device's own values' among them: a reload now would lose them.
+   */
+  unconfirmedWrites: () => number;
 }
 
 /** What `createEvoluStorage` makes: the storage, and how to stop listening to the window's stores (`WriteHealth`) once the database closes. */
@@ -107,7 +112,7 @@ function pendingWrites(health: WriteHealth, barrier: () => Promise<unknown>) {
         throw err;
       }
     });
-  return { written, stopListening: () => stops.forEach((stop) => stop()) };
+  return { written, waiting: () => waiting.size, stopListening: () => stops.forEach((stop) => stop()) };
 }
 
 /**
@@ -126,7 +131,7 @@ export function createEvoluStorage(
   // each time, so Evolu answers it afresh rather than from a load it already has.
   let barriers = 0;
   const barrier = () => evolu.loadQuery(toEvoluQuery({ sql: 'SELECT ? AS n', params: [++barriers] }));
-  const { written, stopListening } = pendingWrites(health, barrier);
+  const { written, waiting, stopListening } = pendingWrites(health, barrier);
   const query = async <R extends Row>(q: SqlQuery): Promise<R[]> =>
     [...(await evolu.loadQuery(toEvoluQuery(q)))] as unknown as R[];
 
@@ -177,6 +182,7 @@ export function createEvoluStorage(
     adapter,
     localState,
     ping,
+    unconfirmedWrites: waiting,
     stopListening: () => {
       copy.stop();
       stopListening();

@@ -122,6 +122,25 @@ describe('a write Evolu fails to store (R-141)', () => {
   });
 });
 
+describe('the writes waiting (ADR 233 decision 4)', () => {
+  it('[UI-113] counts each write Evolu hasn’t confirmed, this device’s values’ among them, until it does or rejects it', async () => {
+    const f = fakeEvolu();
+    expect(f.storage.unconfirmedWrites()).toBe(0);
+    const write = f.storage.adapter.mutate([task('a')]);
+    const set = f.storage.localState.set('lastView', 'v');
+    await new Promise((next) => setTimeout(next, 0));
+    expect(f.storage.unconfirmedWrites()).toBe(2);
+    f.completeWrites();
+    await Promise.all([write, set]);
+    expect(f.storage.unconfirmedWrites()).toBe(0);
+    const refused = f.storage.adapter.mutate([task('b')]);
+    await new Promise((next) => setTimeout(next, 0));
+    f.refuse({ type: 'SqliteError' });
+    await expect(refused).rejects.toBeInstanceOf(StorageWriteError);
+    expect(f.storage.unconfirmedWrites()).toBe(0);
+  });
+});
+
 describe('[DATA-13] a kept value’s read, under the windows’ lock and not (ADR 230)', () => {
   /** An Evolu answering every query at once with `value` kept under any id, recording which reads went to the database. */
   function counting(oneWindow: boolean) {

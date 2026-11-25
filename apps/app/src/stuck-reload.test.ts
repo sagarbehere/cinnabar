@@ -1,0 +1,118 @@
+// [UI-113] ADR 233: the page shown again after a long hide probes the database; stuck, with no write waiting, it reloads.
+import { describe, expect, it } from 'vitest';
+import { stuckReload } from './stuck-reload';
+
+/** A page on a clock the test moves; the database answers when the test says. */
+function pageOn(o: { shown?: boolean; waiting?: number } = {}) {
+  let now = 1_000_000;
+  const shown: (() => void)[] = [];
+  const hidden: (() => void)[] = [];
+  const timers: { at: number; fire: () => void }[] = [];
+  const pings: { answer: () => void; fail: (e: unknown) => void }[] = [];
+  const lines: string[] = [];
+  const reloads: number[] = [];
+  let waiting = o.waiting ?? 0;
+  stuckReload({
+    now: () => now,
+    wait: (ms) => new Promise((resolve) => void timers.push({ at: now + ms, fire: () => resolve() })),
+    ping: () => new Promise((answer, fail) => void pings.push({ answer: () => answer(undefined), fail })),
+    unconfirmedWrites: () => waiting,
+    life: { shown: () => o.shown ?? true, onShown: (l) => void shown.push(l), onHidden: (l) => void hidden.push(l) },
+    log: async (detail) => void lines.push(detail),
+    reload: () => void reloads.push(now),
+    report: () => undefined,
+  });
+  const settle = async () => {
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+  };
+  return {
+    lines,
+    reloads,
+    pings,
+    setWaiting: (n: number) => void (waiting = n),
+    hide: () => hidden.forEach((l) => l()),
+    show: () => shown.forEach((l) => l()),
+    advance: async (ms: number) => {
+      now += ms;
+      for (const t of timers.filter((x) => x.at <= now)) {
+        timers.splice(timers.indexOf(t), 1);
+        t.fire();
+      }
+      await settle();
+    },
+    settle,
+  };
+}
+
+/** Hidden for `ms`, then shown again. */
+async function away(p: ReturnType<typeof pageOn>, ms: number) {
+  p.hide();
+  await p.advance(ms);
+  p.show();
+  await p.settle();
+}
+
+describe('a stuck database, reloaded when nothing waits (ADR 233)', () => {
+  it('[UI-113] a short hide, and a page’s first showing (a launch for a wake), are not checked', async () => {
+    const quick = pageOn();
+    await away(quick, 59_000);
+    const woken = pageOn({ shown: false }); // loaded hidden, for a wake
+    await away(woken, 600_000);
+    expect([quick.pings.length, woken.pings.length, quick.lines, woken.lines]).toEqual([0, 0, [], []]);
+  });
+
+  it('[UI-113] answered in time: the line says so, nothing more', async () => {
+    const p = pageOn();
+    await away(p, 351_000);
+    await p.advance(600);
+    p.pings[0]!.answer();
+    await p.settle();
+    expect([p.lines, p.reloads]).toEqual([['Shown again after 351 s: the database answered after 0.6 s'], []]);
+  });
+
+  it('[UI-113] unanswered after 1.5 s with no write waiting: the line, then one reload', async () => {
+    const p = pageOn();
+    await away(p, 351_000);
+    await p.advance(1_500);
+    expect([p.lines, p.reloads.length]).toEqual([
+      ['Shown again after 351 s: the database didn’t answer in 1.5 s; reloaded'],
+      1,
+    ]);
+  });
+
+  it('[UI-113] a write waiting: no reload; the line when the database answers, or when the page is hidden again', async () => {
+    const p = pageOn({ waiting: 1 });
+    await away(p, 351_000);
+    await p.advance(23_100);
+    p.pings[0]!.answer();
+    await p.settle();
+    await away(p, 120_000);
+    await p.advance(30_200);
+    p.hide();
+    await p.settle();
+    expect([p.lines, p.reloads]).toEqual([
+      [
+        'Shown again after 351 s: the database didn’t answer in 1.5 s; 1 write waiting, so not reloaded: it answered after 23.1 s',
+        'Shown again after 120 s: the database didn’t answer in 1.5 s; 1 write waiting, so not reloaded: it hadn’t answered when the page was hidden again after 30.2 s',
+      ],
+      [],
+    ]);
+  });
+
+  it('[UI-113] hidden again within 1.5 s: nothing measured, nothing written; a probe that fails is written by its kind', async () => {
+    const p = pageOn();
+    await away(p, 351_000);
+    await p.advance(500);
+    p.hide();
+    await p.advance(2_000);
+    expect([p.lines, p.reloads]).toEqual([[], []]);
+    const failing = pageOn();
+    await away(failing, 351_000);
+    failing.pings[0]!.fail(new DOMException('no task “Call Anna”', 'NotFoundError'));
+    await failing.settle();
+    expect([failing.lines, failing.reloads]).toEqual([
+      ['Shown again after 351\u00a0s: the database’s probe failed: NotFoundError'],
+      [],
+    ]);
+  });
+});

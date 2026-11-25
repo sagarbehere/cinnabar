@@ -187,7 +187,7 @@ async function writeTrace(
   await d.log([...shown, ...lines.map((detail) => ({ step: 'trace' as const, detail }))]);
 }
 
-/** What the page shown again runs: one trace at a time (a second showing while one runs adds nothing). */
+/** What the page shown again runs: one trace sampling at a time (a second showing while one samples adds nothing). */
 export function resumeTrace(d: ResumeTraceDeps): () => void {
   let running = false;
   return () => {
@@ -226,13 +226,11 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
       )
         return;
       stop();
+      running = false; // the sampling is over: a showing from now is traced, while this one's device and write finish
       s.close({ hiddenAt: hiddenAgain, alone: !detailed }); // the probe alone ends at its first answer: a second in flight is no stall
       const end = hiddenAgain ?? at;
       const t = { shownAt, end, hiddenAt, hiddenAgain, driftMs: at - d.mono() - offsetAtShown, detailed };
-      void device
-        .then((dev) => writeTrace(d, { ...t, device: dev }, s))
-        .catch(d.report)
-        .finally(() => (running = false));
+      void device.then((dev) => writeTrace(d, { ...t, device: dev }, s)).catch(d.report);
     });
   };
 }

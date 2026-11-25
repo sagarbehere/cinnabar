@@ -39,6 +39,7 @@ export const WAKE_STEPS = [
   'joined',
   'paused',
   'unanswered',
+  'stuck',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -125,6 +126,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
     return `iOS woke ${APP_DISPLAY_NAME} again${kind ? ` (${kind})` : ''} while a wake ran: it joined that wake`; // ADR 232 decision 3
   },
   unanswered: (d) => `Shown again: the database hadn’t answered after ${secondsText(d)} when the page was hidden again`, // ADR 232 decision 4
+  stuck: (d) => d, // ADR 233 decision 3: worded as written (`stuckDetail`)
   paused: (d) => (d ? `The page last ran at ${secondsText(d)} in the wake` : 'The page didn’t run in the wake'), // the shell's, as iOS or it ended one
 };
 
