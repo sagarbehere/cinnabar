@@ -24,7 +24,7 @@ _Last updated: 2026-11-25, the hundred-and-twenty-fourth session (its end)._
 3. **OQ-35's (b):** the [DATA-39] rename in the merge import's own undo step, one toast naming it; spec [EXP-06], [DATA-39] first; a two-replica test.
 4. **ADR 233's build** (D186's thresholds), its always-on line; B-205 with it.
 5. **The full run; one TestFlight build** with all of it (no `--inspectable`).
-6. **Launch prep:** a checklist, each item the owner's or Claude's (App Store listing and privacy answers, website, support@, ADR 219, the repository public, B-183); drafts of Claude's texts; nothing published without the owner's yes.
+6. **Launch prep:** a checklist, each item the owner's or Claude's (App Store listing and privacy answers, website, support@, ADR 219, the repository public, B-209: the website's half of B-183); drafts of Claude's texts; nothing published without the owner's yes.
 7. **Then one comprehensive review** of the code as a whole (`docs/reviews/prompt.md`, with `npm run perf:sweep`), after asking the owner; the scoped review the full run asks for waits for it.
 
 **Then:** background wakes from the owner's *Diagnostics* summaries (ADR 208; ADR 213 if wakes rarely end up to date); B-173, B-174 on the iPhone; Phase 7's week on the native apps (Q125) and the hand checks in `docs/runbooks.md`, B-158 to watch, then B-152. Before the website goes live: ADR 219 (the Mac app updates itself, with the owner at the Mac), and the site's home page and FAQ saying so; What's new's version and date, screenshots, download and App Store links.
