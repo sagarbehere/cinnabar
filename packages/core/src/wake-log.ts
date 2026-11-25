@@ -350,6 +350,9 @@ export const secondsText = (seconds: string | number): string => `${seconds}\u00
 /** [UI-113] A time in milliseconds as every line of the log says it: "5.1 s". */
 export const seconds = (ms: number): string => secondsText(syncSeconds(ms));
 
+/** [UI-113] A long time, a hide's, to the whole second, as ADR 233's line says it: "351 s". */
+export const wholeSeconds = (ms: number): string => secondsText(Math.round(ms / 1000));
+
 /** [UI-113] A thing and how many times it came: "x ×3", or "x" alone once. */
 const counted = (text: string, n: number): string => (n > 1 ? `${text} ×${n}` : text);
 

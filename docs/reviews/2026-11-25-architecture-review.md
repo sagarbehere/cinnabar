@@ -201,7 +201,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Spec/ADR:** none new; ADR 232 decision 7's guard line names the type.
 - **Guard:** the type (first in order); failing that, a test that walks every `post(`/`enqueue(` call site and refuses an interpolated name.
 - **Lesson:** 11 (a safety claim without a test of the real flow): the brand was taken as the test; the test the comment promised was never written, and nothing checks that a comment's named test exists.
-- **Status:** open
+- **Status:** fixed (unit 3: a job's name is the runner's `JobName`, a step's label `CodeWords`; free text doesn't compile, a type test holds it)
 
 #### R-564 Erasing a syncing device keeps the account on the relay and the other devices by design, but no test of the real flow proves it
 - **Reviewers:** M-1
@@ -257,7 +257,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - Comment drift: `packages/core/src/stuck-database.ts:33` quotes the line as "; reloaded", the code at `:41` and [UI-113] say "; reloading".
 - **Canonical:** an amendment note in ADR 231's *As built* pointing at ADR 232 decision 3; ADR 224's heading; ADR 232's decision 4 amended ("one ping per showing, shared by the `shown` and `stuck` lines") and `stuck-reload.ts` taking `resume-probe.ts`'s answer (or the reverse), so the database is asked once.
 - **Guard:** `docs:check` could refuse `## Decision (proposed)` under an accepted Status (one regex); the shared ping is held by `stuck-reload.test.ts`'s count of pings.
-- **Status:** half fixed (the records unit: ADR 231's As built notes ADR 232's joining; ADR 224's heading); the comment in stuck-database.ts goes with the code units
+- **Status:** fixed (the records unit: ADR 231's As built, ADR 224's heading; unit 3: the stuck line's comment)
 
 #### R-569 Six `location.reload` sites, one with ADR 233's "nothing could be lost" check; the update's reload is the one where an unconfirmed write could go
 - **Reviewers:** S-17
@@ -382,7 +382,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Migration:** one unit on `wake-log.ts`; `apps/app/src/state/wakes.ts:263` passes the host's OS.
 - **Spec/ADR:** [UI-113]'s example words gain "the OS" where they say iOS for the header; no ADR.
 - **Guard:** reviewer item in `docs/reviews/commit-review.md` ("a word for the OS in core goes through `NativeOs`"), or the existing `desktop-app-wording` signature extended to core's `'iOS '` literals outside the wake steps.
-- **Status:** open
+- **Status:** deferred to B-106 (only the iOS shell writes these lines; the words take `NativeOs` when the Mac gets them)
 
 #### R-581 Two renderings of a duration in one log
 - **Reviewers:** C-3
@@ -390,7 +390,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `packages/core/src/stuck-database.ts:41` rounds the hide to whole seconds (`Math.round(hiddenMs / 1000)` into `secondsText`); every other line uses `seconds()` (one decimal, `wake-log.ts:345-351`), including the same line's own "didn't answer in 1.5 s" (`:42`). ADR 233 decision 3's example reads "351 s", so this is what the ADR shows, but it is a second rule for the same thing.
 - **Canonical approach:** `seconds()` is the one formatter; the ADR's example follows the code ("351.2 s"), or `seconds` gains a whole-seconds form used by both.
 - **Guard:** reviewer item; it is wording.
-- **Status:** open
+- **Status:** fixed (unit 3: `wholeSeconds`, beside `seconds`)
 
 #### R-582 A defensive branch for a case the caller rules out
 - **Reviewers:** C-4
@@ -398,7 +398,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `packages/core/src/wake-summary.ts:45` `done: (w, e) => void (w.end ??= …)` guards against an end already set; `wakeOutcomes` (`:69`) returns before any handler once `w.end` is set (only `paused` passes). `??=` can never find `w.end` set.
 - **Canonical approach:** plain assignment, as `expired` and `ended` do (`:46-47`).
 - **Guard:** none needed beyond the reviewer.
-- **Status:** open
+- **Status:** fixed (unit 3)
 
 #### R-583 `LocalState.get` on Evolu parses without tolerance (suspicion)
 - **Reviewers:** C-5

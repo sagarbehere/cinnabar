@@ -5,6 +5,7 @@ import type { LocalState } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
 import { createTestStore, inboxWith, memoryHistory, priorityProperty, type TestStore } from './testing';
+import type { Runner } from '../runner';
 
 /** A memory `LocalState` that counts its writes of `collapsed`. */
 function countingLocalState() {
@@ -105,7 +106,7 @@ describe('the entry row (ADR 112)', () => {
   });
 
   it('[CMD-27] [UI-18] a drag started on the list while the entry row holds a title, with the queue busy, keeps the title (R-153)', async () => {
-    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    let post: Runner['post'] = () => undefined;
     const { store, core, ids } = await inboxWith(['Pack'], { exposeQueue: (p) => (post = p) });
     await store.run('task.new');
     let release = (): void => undefined;
@@ -122,7 +123,7 @@ describe('the entry row (ADR 112)', () => {
   });
 
   it('[UI-18] ADR 055: a drag started right after a ⌘-click, with the queue busy, drags what the ⌘-click selected (R-153 review F1)', async () => {
-    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    let post: Runner['post'] = () => undefined;
     const { store, ids } = await inboxWith(['Pack', 'Book train'], { exposeQueue: (p) => (post = p) });
     const [pack, train] = ids as [string, string];
     await store.select(pack, 'replace');

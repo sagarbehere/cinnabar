@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { readTask } from '@cinnabar/core/testing';
 import { quotedTitle } from '@cinnabar/core';
 import { inboxWith, priorityProperty, type TestStore } from './state/testing';
+import type { Runner } from './runner';
 
 type Store = TestStore['store'];
 
@@ -192,7 +193,7 @@ describe('dragging onto the sidebar (ADR 112)', () => {
 
 describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153)', () => {
   it('[UI-18] [DROP-01] with the queue busy, the drag starts and ends at once, and a drop on a view still lands once its turn comes', async () => {
-    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    let post: Runner['post'] = () => undefined;
     const { store, core, ids } = await inboxWith(['Call mum'], { exposeQueue: (p) => (post = p) });
     await store.rowsInView(ids); // as the list does
     const today = store.state.views.find((v) => v.name === 'Today')!.id;
@@ -211,7 +212,7 @@ describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153
   });
 
   it('[UI-18] [TREE-06] a point on the list chosen before the decision is judged for the tasks decided: two selected tasks are never dropped into one of them (R-153 review)', async () => {
-    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    let post: Runner['post'] = () => undefined;
     const { store, core, ids } = await inboxWith(['A', 'B', 'C'], { exposeQueue: (p) => (post = p) });
     const [a, b] = ids as [string, string, string];
     await store.rowsInView(ids);
@@ -232,7 +233,7 @@ describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153
   });
 
   it('[UI-18] Esc before the decision leaves the selection as it was', async () => {
-    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    let post: Runner['post'] = () => undefined;
     const { store, ids } = await inboxWith(['A', 'B'], { exposeQueue: (p) => (post = p) });
     await store.select(ids[0]!, 'replace');
     await store.idle();

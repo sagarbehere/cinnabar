@@ -18,11 +18,10 @@ import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import type { SyncPage } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
-import type { SectionDeps } from '../runner';
+import { type SectionDeps, type OnRefresh } from '../runner';
 import type { AppState } from './app-state';
 import { createSyncStatus } from './sync-status';
 import { copyNow } from './copy-now';
-import type { OnRefresh } from './loading';
 
 /** What `copyNow` needs of sync's deps. */
 const copier = (d: SyncDeps) => ({ post: d.post, copy: d.account.copy, toast: d.toast });

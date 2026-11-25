@@ -21,11 +21,10 @@ import {
 import type { Filter, Status } from '@cinnabar/filter';
 import { COMPLETE_LINGER_MS, LINGER_MS, timerNow } from '@cinnabar/ui/logic';
 import { watch as vueWatch, type ComputedRef, type ShallowRef } from 'vue';
-import type { Runner } from '../runner';
+import { type Runner, type OnRefresh } from '../runner';
 import type { AppState, Linger } from './app-state';
 import { heldIdsOf } from './held';
 import { seriesHolding } from './series-hold';
-import type { OnRefresh } from './loading';
 
 /**
  * [CMD-33] The lingering tasks completed or reopened since they started to leave (by another device, or undone): their

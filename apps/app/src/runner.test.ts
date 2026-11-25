@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { DATABASE_STEP, jobMeasure, type SlowJob } from './job-measure';
-import { commandJob, createRunner, oneWaiting } from './runner';
+import { commandJob, createRunner, oneWaiting, type Runner } from './runner';
 
 const later = (ms: number, value: string, log: string[]) =>
   new Promise<string>((resolve) =>
@@ -124,7 +124,7 @@ describe('the serial queue (ADR 053)', () => {
       if (runs === 1) poke(); // during the first run: waits for a turn of its own
       await later(10, `run ${runs}`, log);
     };
-    poke = oneWaiting((j, name) => runner.post(j, name), job, 'a job');
+    poke = oneWaiting(runner.post, job, 'a job');
     runner.post(() => later(10, 'before', log)); // holds the queue, so the next three calls wait
     poke();
     poke();
@@ -417,5 +417,20 @@ describe("a form's command when storage fails the write (Q72, R-141)", () => {
       failure,
     );
     expect(field).not.toHaveBeenCalled();
+  });
+});
+
+describe('[UI-113] what names a job, which the diagnostic log may show (ADR 232 decision 7)', () => {
+  it('[UI-113] a command id or words the code writes itself; free text, such as a title, does not compile', () => {
+    const names: string[] = [];
+    const post: Runner['post'] = (_job, name) => void names.push(name ?? '');
+    const kind = 'view' as 'view' | 'task';
+    const title: string = 'Call the dentist';
+    post(() => undefined, 'Copy the diagnostics');
+    post(() => undefined, `Palette ${kind}`);
+    post(() => undefined, 'task.complete');
+    // @ts-expect-error a person's text can't name a job
+    post(() => undefined, title);
+    expect(names).toEqual(['Copy the diagnostics', 'Palette view', 'task.complete', 'Call the dentist']);
   });
 });

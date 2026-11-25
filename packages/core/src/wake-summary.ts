@@ -42,7 +42,7 @@ const TAKES: Partial<Record<WakeEntry['step'], (w: WakeOutcome, e: WakeEntry) =>
   local: (w) => void (w.sync = { local: true }),
   planned: (w) => void (w.planned = true),
   failed: (w, e) => void (w.failed = e.detail ?? ''),
-  done: (w, e) => void (w.end ??= { by: 'done', ms: e.at - w.at }),
+  done: (w, e) => void (w.end = { by: 'done', ms: e.at - w.at }),
   expired: (w, e) => void (w.end = { by: 'ios', ms: Number(e.detail) * 1000 }),
   ended: (w, e) => void (w.end = { by: 'cinnabar', ms: e.at - w.at }),
   paused: (w, e) => void (w.pausedAt = e.detail ?? ''),

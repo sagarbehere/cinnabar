@@ -3,9 +3,8 @@
 import { listTrash, type CoreContext, type TimeFormat } from '@cinnabar/core';
 import { formatDeletedAt, moveCursor, reconcile, type HelpPageKey } from '@cinnabar/ui/logic';
 import { computed, markRaw } from 'vue';
-import type { Runner } from '../runner';
+import { type Runner, type OnRefresh } from '../runner';
 import type { AppState } from './app-state';
-import type { OnRefresh } from './loading';
 import { closeRowEditor } from './row-editor';
 
 export interface ScreenDeps {

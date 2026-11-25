@@ -4,7 +4,7 @@ import { LAST_VIEW, selectionSummary, touchFirst, writeLocal, type CoreContext, 
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { extendRange, moveCursor, taskOfKey, tintedKeys } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ComputedRef, type ShallowRef } from 'vue';
-import type { Runner } from '../runner';
+import { type Runner, type OnRefresh } from '../runner';
 import type { AppState } from './app-state';
 
 /**
@@ -22,8 +22,8 @@ export interface SelectionDeps {
   schema: ShallowRef<Schema | null>;
   /** R-319: connects what runs at the end of every job (the store's runner). */
   afterEveryJob: (after: () => Promise<void> | void) => void;
-  /** A step of the one refresh (`loading.ts`'s `OnRefresh`, which imports this module). */
-  onRefresh: (label: string, step: () => Promise<void>) => void;
+  /** A step of the one refresh, timed under its label (ADR 223). */
+  onRefresh: OnRefresh;
   /** The row keys the list draws, in order ([FILT-14]: a parent can have one in several date groups). */
   navigable: ComputedRef<string[]>;
   post: Runner['post'];

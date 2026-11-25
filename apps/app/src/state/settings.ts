@@ -9,9 +9,8 @@ import { computed } from 'vue';
 import { propertySettings } from './property-settings';
 import { viewsPanel, type ViewsPanelDeps } from './view-settings';
 import { shownItemGone } from './settings-panel';
-import type { SectionDeps } from '../runner';
+import { type Runner, type SectionDeps, type OnRefresh } from '../runner';
 import type { AppState } from './app-state';
-import type { OnRefresh } from './loading';
 
 export interface SettingsDeps extends SectionDeps, ViewsPanelDeps {
   /** ADR 159: adds this module's step to the one refresh. */
@@ -20,7 +19,7 @@ export interface SettingsDeps extends SectionDeps, ViewsPanelDeps {
   schema: () => Schema | null;
   /** [CMD-51] A screen in the list's place (`screens.ts`, ADR 127). */
   showScreen: (screen: 'settings') => void;
-  enqueue: (job: () => Promise<void>, name: string) => Promise<void>;
+  enqueue: Runner['enqueue'];
   /** [UI-40] Reads whether the browser keeps the data, for Settings → Data. */
   readKeeping: () => Promise<void>;
   /** [UI-106] Reads the switch and what the OS says now, for Settings → Notifications, and plans as they allow. */

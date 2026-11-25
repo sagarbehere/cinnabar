@@ -18,6 +18,7 @@ import { CEILING_LOG, DEV_HOOK_FAULT } from './fault-log';
 import { logRaw } from './errors';
 import { JOB_CEILINGS, jobCosts } from './job-ceilings';
 import type { JobListener } from './job-measure';
+import type { Runner } from './runner';
 import type { AppStore } from './store';
 
 /**
@@ -103,7 +104,7 @@ export function exposeFaultHook(onFault: (fault: StorageFault | null) => void): 
  * in effect: the held job waits its turn behind what is already queued, and only then can it be
  * released (the flaky [UI-72] test, 2026-10-12). Dev builds only.
  */
-export function exposeQueueHold(post: (job: () => Promise<void>, name: string) => void): void {
+export function exposeQueueHold(post: Runner['post']): void {
   if (!import.meta.env.DEV) return;
   const w = devWindow();
   w.__holdQueue = () =>

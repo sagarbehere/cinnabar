@@ -18,10 +18,9 @@ import {
   type Weekdays,
 } from '@cinnabar/core';
 import { markRaw, type ComputedRef, type ShallowRef } from 'vue';
-import type { QueueRun } from '../runner';
+import { type QueueRun, type OnRefresh } from '../runner';
 import type { Target } from '../target';
 import type { AppState } from './app-state';
-import type { OnRefresh } from './loading';
 import { builderBack } from './overlays';
 
 export interface RepeatBuilderDeps {

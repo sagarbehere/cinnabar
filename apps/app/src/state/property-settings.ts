@@ -13,7 +13,7 @@ import {
 } from '@cinnabar/core';
 import { isSettingsField, type PropertyType, type PropId, type SettingsField } from '@cinnabar/filter';
 import { builtinPropertyRows, type PropertyUsageInfo, type TypePreview } from '@cinnabar/ui/logic';
-import type { SectionDeps } from '../runner';
+import type { Runner, SectionDeps } from '../runner';
 
 interface PropertySettingsState {
   /** The selected property's id. */
@@ -28,7 +28,7 @@ interface PropertySettingsState {
 
 /** What Settings → Properties reads from the store, and the entry points it runs through (ADR 053). */
 interface PropertySettingsDeps extends SectionDeps {
-  enqueue: (job: () => Promise<void>, name: string) => Promise<void>;
+  enqueue: Runner['enqueue'];
   settings: PropertySettingsState;
   schema: () => Schema | null;
   /** [UI-87] The cursor chose another property by itself: the shown one went (`settings-panel.ts`). */

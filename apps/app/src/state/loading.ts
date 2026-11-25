@@ -49,6 +49,8 @@ import { computed, markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
 import { heldDataOf, heldIdsOf, heldRowsOf } from './held';
 import { selectIn } from './selection';
+import type { JobMeasure } from '../job-measure';
+import type { OnRefresh } from '../runner';
 
 export interface LoadingDeps {
   state: AppState;
@@ -59,11 +61,8 @@ export interface LoadingDeps {
   clock: Clock;
   localState: LocalState;
   /** ADR 223: a step of the job running now, timed for a slow job's line (the runner's `timed`). */
-  timed: <T>(label: string, step: () => Promise<T>) => Promise<T>;
+  timed: JobMeasure['timed'];
 }
-
-/** ADR 057, ADR 159: a step of the one refresh, added by the module whose data it loads; `label` names it in a slow job's line (ADR 223). */
-export type OnRefresh = (label: string, step: () => Promise<void> | void) => void;
 
 /** [UI-108] ADR 223: what a jump of the clock within the day runs besides the minute (the reminders' plan posted). */
 export type OnJump = (step: () => void) => void;
@@ -331,8 +330,8 @@ export function createLoading(d: LoadingDeps) {
   }
 
   /** ADR 159: what the modules above show of loaded data, each their own step, in the order they were built. */
-  const steps: { label: string; step: () => Promise<void> | void }[] = [];
-  const onRefresh: OnRefresh = (label, step) => void steps.push({ label, step });
+  const steps: (() => Promise<void>)[] = []; // each timed under its label, kept with it as the module gave it
+  const onRefresh: OnRefresh = (label, step) => void steps.push(() => d.timed(label, async () => step()));
   const jumpSteps: (() => void)[] = [];
   const onJump: OnJump = (step) => void jumpSteps.push(step);
 
@@ -345,7 +344,7 @@ export function createLoading(d: LoadingDeps) {
     await settleView();
     await d.timed('the outline', outline.loadOutline);
     await d.timed('the rows', reloadRows);
-    for (const { label, step } of steps) await d.timed(label, async () => step());
+    for (const step of steps) await step();
   }
 
   /** Every view's count: the sidebar shows some ([VIEW-15]), the header any ([UI-04], R-12). */

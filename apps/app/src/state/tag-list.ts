@@ -4,8 +4,7 @@
 // what its clicks and buttons run.
 import { tagUsage, viewsMentioningTag, type TagUsage } from '@cinnabar/core';
 import { normalizeTag } from '@cinnabar/filter';
-import type { SectionDeps } from '../runner';
-import type { OnRefresh } from './loading';
+import { type SectionDeps, type OnRefresh } from '../runner';
 import { shownItemGone } from './settings-panel';
 import type { SettingsPhoneScreen } from '@cinnabar/ui/logic';
 

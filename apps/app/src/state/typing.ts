@@ -6,6 +6,7 @@ import { keepTyping, takeKeptTyping, type CoreContext, type EntryPlace, type Kep
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { saveOpenDrafts, typedIn } from '@cinnabar/ui/logic';
 import type { AppState } from './app-state';
+import type { Runner } from '../runner';
 
 /** [UI-90] What comes back of a kept entry row: its text, the task Tab nests it under ([CMD-27], B-170), its group ([VIEW-18], B-166). */
 export interface KeptEntry {
@@ -24,7 +25,7 @@ export interface TypingDeps {
   state: AppState;
   core: CoreContext;
   localState: LocalState;
-  post: (job: () => unknown, name?: string) => void;
+  post: Runner['post'];
   openView: (id: string) => Promise<void>;
   /** Reopens the entry under `parent` at `place`, with what was kept of it: its text, the task Tab nests under (`reopenEntry`). */
   reopenEntry: (parent: string | null, place: EntryPlace, kept: KeptEntry) => Promise<void>;

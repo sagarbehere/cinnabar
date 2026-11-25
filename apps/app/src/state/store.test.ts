@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { COMPLETE_LINGER_MS } from '@cinnabar/ui/logic';
 import { createTestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import type { Runner } from '../runner';
 
 /** The core's storage, its writes failing as storage reports a failed write while the switch is on ([UI-73]). */
 function failingWrites(core: TestCore) {
@@ -118,7 +119,7 @@ describe('the whole store in Vitest (ADR 112)', () => {
 describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
   /** A store whose queue a test can hold, as a slow job would (`exposeQueue`, ADR 055). */
   async function heldStore() {
-    let post: (job: () => Promise<void>, name: string) => void = () => undefined;
+    let post: Runner['post'] = () => undefined;
     const opened = await createTestStore({ exposeQueue: (p) => (post = p) });
     const hold = () => {
       let release = (): void => undefined;

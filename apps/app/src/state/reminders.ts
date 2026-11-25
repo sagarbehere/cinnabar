@@ -19,10 +19,10 @@ import {
 import type { LocalState } from '@cinnabar/storage/adapter';
 import type { Ref } from 'vue';
 import type { Notifier } from '../notifier';
-import { oneWaiting, type SectionDeps } from '../runner';
+import { oneWaiting, type SectionDeps, type OnRefresh } from '../runner';
 import type { AppState } from './app-state';
 import type { RunBy } from '../screen-keys';
-import type { OnJump, OnRefresh } from './loading';
+import type { OnJump } from './loading';
 
 export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   state: AppState;

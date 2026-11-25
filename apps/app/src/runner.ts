@@ -2,7 +2,16 @@
 // typist's keys apply in order (bug pattern D). Only the store's entry points enqueue; code inside a
 // job calls the store's internal functions directly.
 import { StorageWriteError } from '@cinnabar/storage/adapter';
-import type { ArgsFor, ArgsThen, BareCommandId, BusyState, CommandEvent, CommandId, CoreContext } from '@cinnabar/core';
+import type {
+  ArgsFor,
+  ArgsThen,
+  BareCommandId,
+  BusyState,
+  CodeWords,
+  CommandEvent,
+  CommandId,
+  CoreContext,
+} from '@cinnabar/core';
 import type { RunBy } from './screen-keys';
 import type { AppState } from './state/app-state';
 import type { listCursor } from '@cinnabar/ui/logic';
@@ -16,19 +25,28 @@ export interface BusyClock {
   show: (state: BusyState) => void;
 }
 
+/**
+ * [UI-113] ADR 232 decision 7: what a job is named, which the diagnostic log may show: a command's id, or words the code
+ * writes itself (`CodeWords`), never text a person typed.
+ */
+export type JobName<N extends string> = CodeWords<N> | CommandId;
+
+/** ADR 057, ADR 159: a step of the one refresh, added by the module whose data it loads; `label` names it in a slow job's line (ADR 223). */
+export type OnRefresh = <N extends string>(label: CodeWords<N>, step: () => Promise<void> | void) => void;
+
 export interface Runner {
   /**
    * Runs `job` after every job queued before it; `name` is what a report says (a command's id or a
    * phrase). A job that fails is reported and its promise resolves to `undefined`, so no caller leaves
    * an unhandled rejection; a caller that needs the error (a form) catches it inside its job.
    */
-  enqueue: <T>(job: () => T | Promise<T>, name?: string) => Promise<T | undefined>;
+  enqueue: <T, N extends string = string>(job: () => T | Promise<T>, name?: JobName<N>) => Promise<T | undefined>;
   /** Queues `job` for a caller that doesn't wait for it (a click, a timer); a failure is reported as above. */
-  post: (job: () => unknown, name?: string) => void;
+  post: <N extends string>(job: () => unknown, name?: JobName<N>) => void;
   /**
    * ADR 159: runs `job` in its turn like any job, but its error is the caller's, not reported (the store's start-up).
    */
-  enqueueOrThrow: <T>(job: () => T | Promise<T>, name: string) => Promise<T>;
+  enqueueOrThrow: <T, N extends string>(job: () => T | Promise<T>, name: JobName<N>) => Promise<T>;
   /** Resolves once the queue is empty: every job queued so far, and every job those posted as they ran (R-440). */
   settled: () => Promise<void>;
   /**
@@ -112,17 +130,19 @@ export function createRunner(o: {
     tail = result.catch(() => undefined); // a failed job never stops the queue
     return result;
   }
+  /** A job in its turn; its failure reported, its promise resolving to undefined. */
+  const enqueue = <T>(job: () => T | Promise<T>, name: string = 'a change'): Promise<T | undefined> =>
+    inTurn(job, name, (error) => {
+      o.report(error, name);
+      return undefined;
+    });
   const runner: Runner = {
-    post(job, name) {
-      const queued = runner.enqueue(job, name);
+    post(job, name?: string) {
+      const queued = enqueue(job, name);
       if (!caught.holding()) tail = queued; // the chain holds it: nothing floats, and it never rejects; one `within` holds is no part of the chain (review F1 of 043eabb)
     },
-    enqueue: (job, name = 'a change') =>
-      inTurn(job, name, (error) => {
-        o.report(error, name);
-        return undefined;
-      }),
-    enqueueOrThrow: (job, name) =>
+    enqueue,
+    enqueueOrThrow: (job, name: string) =>
       inTurn(job, name, (error): never => {
         throw error;
       }),
@@ -191,10 +211,10 @@ function jobsWithin() {
  * Posts `job` unless one posted through this is still waiting for its turn: so many calls in a row run it once, and a call
  * during the job posts another (R-481: the refresh's catch-up, the reminders' plan and recheck; review F2 of f8ad0af).
  */
-export function oneWaiting(
-  post: (job: () => Promise<void>, name: string) => void,
+export function oneWaiting<N extends string>(
+  post: Runner['post'],
   job: () => Promise<void>,
-  name: string,
+  name: JobName<N>,
 ): () => void {
   let waiting = false;
   return () => {
@@ -251,7 +271,7 @@ export type JobRunCreated = <K extends CommandId>(id: K, how: RunHow<K>) => Prom
 /** What a Settings section's module (`tag-list.ts`, `property-settings.ts`) reads and runs through (ADR 053). */
 export interface SectionDeps {
   core: CoreContext;
-  post: (job: () => unknown, name?: string) => void;
+  post: Runner['post'];
   run: QueueRun;
   runThen: QueueRunThen;
   /** ui's list cursor, injected. */

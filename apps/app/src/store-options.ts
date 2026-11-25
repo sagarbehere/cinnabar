@@ -9,6 +9,7 @@ import type { Saved } from './download';
 import type { DataKeeping } from './keep-data';
 import type { Notifier } from './notifier';
 import type { JobListener } from './job-measure';
+import type { Runner } from './runner';
 import type { AppUpdates } from './service-worker';
 import type { CommandDeps } from './state/commands';
 import type { HistoryHost } from './state/phone-history';
@@ -70,7 +71,7 @@ export interface AppOptions {
   /** [UI-90] This window and the app's windows open now (`PageLife`), for the text each keeps while hidden. */
   windows: TypingDeps['windows'];
   /** Dev only: lets an end-to-end test hold the queue (`exposeQueueHold`, ADR 055); injected, as the store reads no `window` (ADR 112). */
-  exposeQueue?: (post: (job: () => Promise<void>, name: string) => void) => void;
+  exposeQueue?: (post: Runner['post']) => void;
   /** [UI-113] ADR 224's amendment: what Evolu did and the measure's stages, written with a slow job's line on iOS (`deviceTrace`). */
   trace?: EvoluTrace;
   /** Dev only: each job's queries and rows against its ceilings (`jobCeilings`, ADR 186), a listener on the measure (ADR 226). */

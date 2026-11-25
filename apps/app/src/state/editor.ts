@@ -41,10 +41,9 @@ import {
   type ViewDraft,
 } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ShallowRef } from 'vue';
-import type { JobRunThen, Runner } from '../runner';
+import { type JobRunThen, type Runner, type OnRefresh } from '../runner';
 import { listFirst, type LeaveTo, type RunBy } from '../screen-keys';
 import type { AppState } from './app-state';
-import type { OnRefresh } from './loading';
 import { closeAboveScreen, typingOverlayOpen } from './overlays';
 
 export interface EditorDeps {

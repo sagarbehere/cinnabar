@@ -38,11 +38,10 @@ import {
   type ThemePreference,
 } from '@cinnabar/ui/logic';
 import type { ComputedRef, ShallowRef } from 'vue';
-import type { QueueRun, JobRun, JobRunCreated, Runner } from '../runner';
+import { type QueueRun, type JobRun, type JobRunCreated, type Runner, type OnRefresh } from '../runner';
 import type { LeaveTo, RunBy } from '../screen-keys';
 import type { Target } from '../target';
 import type { AppState, PickerKind, PickerTimeBox } from './app-state';
-import type { OnRefresh } from './loading';
 import { repeatPicker, type RepeatPick } from './repeat-picker';
 
 /** R-161: what each picker's items pick (`PickValue`'s kinds); its builder lists only these, and its pick reads only these. */

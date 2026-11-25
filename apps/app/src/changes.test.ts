@@ -4,7 +4,7 @@ import { trackChanges } from './changes';
 /** A tracker whose posted jobs wait in a list, run by `drain` in order, as the serial queue would run them. */
 function setup() {
   const log: string[] = [];
-  const queued: (() => Promise<void>)[] = [];
+  const queued: (() => unknown)[] = [];
   const t = trackChanges({
     post: (job) => void queued.push(job),
     refresh: async () => void log.push('refresh'),

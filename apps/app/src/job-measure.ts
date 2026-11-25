@@ -3,7 +3,7 @@
 // database query or write, a call to the OS's notification centre) is timed through `timed`, under its label; the page's
 // hiding is noted, as iOS freezes a hidden app with its job. Its listeners hear every job: a slow one's line in the
 // diagnostic log (iOS), the ceilings (dev builds, ADR 186).
-import { plural } from '@cinnabar/core';
+import { plural, type CodeWords } from '@cinnabar/core';
 import { timerNow } from '@cinnabar/ui/logic';
 import type { LocalState, StorageAdapter } from '@cinnabar/storage/adapter';
 import type { Notifier } from './notifier';
@@ -34,7 +34,7 @@ export const DATABASE_STEP = 'the database';
 
 export interface JobMeasure {
   /** Runs `step`, its time added to `label` in the job running now; outside a job, just runs it. */
-  timed: <T>(label: string, step: () => Promise<T>) => Promise<T>;
+  timed: <T, N extends string>(label: CodeWords<N>, step: () => Promise<T>) => Promise<T>;
   /** The runner: a job begins (one at a time). */
   begin: () => void;
   /** The runner: the job ends; `slow` when it showed the busy signal, which is when it is reported. */
