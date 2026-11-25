@@ -150,7 +150,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Spec or ADR:** none.
 - **Guard:** the extended `tauri-permissions.test.ts` (a test built from the catalogue of imports, lesson 8's form).
 - **Lesson:** 13 (a finding parked on a backlog entry whose premise changed). The backlog entry held, but nothing re-checks an entry's premise when the code it describes changes; the test above is that check.
-- **Status:** open
+- **Status:** fixed (B-143 rewritten in the records unit; tauri-permissions.test.ts derives the core permissions from the page's imports)
 
 #### R-559 The page shown again has three owners of "how long it was hidden" and two probes of the database
 - **Reviewers:** A-2; S-16's third point (ADR 232 decision 4's "one message") joins it

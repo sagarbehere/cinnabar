@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
+import { isTestCode, readSources, REPO_ROOT } from '../../scripts/lib/paths';
 
 // [UI-108] The notification plugin's permissions granted are exactly those the scheduler and the click use (D147,
 // R-463): each plugin function `tauri-notifier.ts` imports, read in the plugin's own JS for the commands it invokes
@@ -42,5 +43,55 @@ describe('[UI-108] the notification plugin’s permissions (D147, R-463)', () =>
     expect([...new Set(capability.permissions)].sort()).toEqual([...needed].sort());
     expect(needed).toContain('notifications:allow-get-pending'); // the list of what the OS holds, earlier runs' too (rc.17, B-157)
     expect(needed).not.toContain('notifications:allow-cancel-all'); // nothing withdraws all at a start since rc.17 (R-439, R-482)
+  });
+});
+
+// [UI-108] The core API the page imports (`@tauri-apps/api/<module>`) needs the core permissions of the commands each
+// imported function invokes: `listen` for the wakes' end (ADR 208) needs `core:event:allow-listen`. They are granted
+// today only through `core:default` (Tauri's default for each core plugin enables all its commands), so dropping it
+// must name each one: this fails until it does. `invoke` of the app's own commands needs none.
+const API = '@tauri-apps/api';
+
+/** Each function the page imports from a core module, as `module.name`. */
+function importedApi(): string[] {
+  const sources = readSources(REPO_ROOT, ['apps/app/src/**/*.{ts,vue}']).filter((f) => !isTestCode(f.path));
+  return sources.flatMap(({ content }) =>
+    [...content.matchAll(new RegExp(`import \\{([^}]+)\\} from '${API}/(\\w+)'`, 'g'))].flatMap((m) =>
+      (m[1] ?? '')
+        .split(',')
+        .map((name) => name.trim())
+        .filter((name) => name && !name.startsWith('type '))
+        .map((name) => `${m[2]}.${name}`),
+    ),
+  );
+}
+
+/** The core permissions a function of the API's own JS invokes (`plugin:<plugin>|<command>`). */
+function corePermissionsOf(entry: string, require: NodeJS.Require): string[] {
+  const [module, name] = entry.split('.') as [string, string];
+  const js = readFileSync(require.resolve(`${API}/${module}`), 'utf8');
+  const start = js.indexOf(`function ${name}(`);
+  if (start < 0) throw new Error(`${API}/${module} has no function ${name}`);
+  const body = js.slice(start, js.indexOf('\n}', start));
+  return [...body.matchAll(/plugin:(\w+)\|(\w+)/g)].map(
+    (m) => `core:${m[1]}:allow-${(m[2] ?? '').replaceAll('_', '-')}`,
+  );
+}
+
+describe('[UI-108] the core permissions the page uses', () => {
+  it('[UI-108] each core command an imported API function invokes is granted, by name or by `core:default`', () => {
+    const require = createRequire(new URL('apps/app/package.json', root));
+    const imported = importedApi();
+    const needed = new Set(imported.flatMap((entry) => corePermissionsOf(entry, require)));
+    const granted = new Set(
+      readdirSync(new URL('apps/app/src-tauri/capabilities/', root)).flatMap(
+        (file) =>
+          (JSON.parse(read(`apps/app/src-tauri/capabilities/${file}`)) as { permissions: string[] }).permissions,
+      ),
+    );
+    const missing = [...needed].filter((p) => !granted.has(p) && !granted.has('core:default'));
+    expect(missing).toEqual([]);
+    expect(imported).toContain('event.listen'); // the derivation sees the wakes' listener
+    expect(needed).toContain('core:event:allow-listen');
   });
 });
