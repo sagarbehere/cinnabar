@@ -25,6 +25,8 @@ export interface TraceSample {
   at: number;
   ms: number;
   ran?: number | undefined;
+  /** Not answered when the page was hidden again, `ms` after it was sent: a wait that was seen, then cut short. */
+  cut?: boolean;
 }
 
 /** [UI-113] ADR 224 decision 1: the first seconds after the page was shown again, every hop on its own. */
@@ -79,7 +81,10 @@ function hopLine(hop: TraceHop, samples: readonly TraceSample[]): string {
     .sort((a, b) => b.ms - a.ms)
     .slice(0, TRACE_SAMPLES)
     .sort((a, b) => a.at - b.at)
-    .map((s) => `${offset(s.at)} ${millis(s.ms)}${s.ran === undefined ? '' : ` (had it after ${millis(s.ran)})`}`);
+    .map(
+      (s) =>
+        `${offset(s.at)} ${s.cut ? `no answer in ${millis(s.ms)}, then hidden` : millis(s.ms)}${s.ran === undefined ? '' : ` (had it after ${millis(s.ran)})`}`,
+    );
   return `${HOP_WORDS[hop]}: ${samples.length} samples, worst ${millis(worst)}, ${caughtUp}${slow.length ? `; slow: ${slow.join(', ')}` : ''}`;
 }
 

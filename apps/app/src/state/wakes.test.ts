@@ -345,7 +345,7 @@ describe('a background wake (ADR 208)', () => {
     await t.settle();
     expect([t.copied[0]?.split('\n').slice(0, 3), t.toasts]).toEqual([
       [
-        `${APP_DISPLAY_NAME} 2026-11-25 · abc1234 · copied t${t.now()}`,
+        `${APP_DISPLAY_NAME} 2026-11-25 · abc1234 · Detailed timing off · copied t${t.now()}`,
         'Background wakes on builds before these lines (since t2): 1. Not up to date: 1 (not ended yet 1).',
         't1 · Asked iOS for a background wake',
       ],
@@ -379,7 +379,7 @@ describe('a background wake (ADR 208)', () => {
     t.wakes.copy();
     await t.settle();
     expect(t.copied[0]?.split('\n')[0]).toBe(
-      `${APP_DISPLAY_NAME} 2026-11-25 · abc1234 (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · copied t${t.now()}`,
+      `${APP_DISPLAY_NAME} 2026-11-25 · abc1234 (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · Detailed timing off · copied t${t.now()}`,
     );
   });
 

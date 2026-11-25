@@ -37,6 +37,7 @@ export const WAKE_STEPS = [
   'started',
   'joined',
   'paused',
+  'unanswered',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -122,6 +123,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
     const { kind } = kindOf(d);
     return `iOS woke ${APP_DISPLAY_NAME} again${kind ? ` (${kind})` : ''} while a wake ran: it joined that wake`; // ADR 232 decision 3
   },
+  unanswered: (d) => `Shown again: the database hadn’t answered after ${secondsText(d)} when the page was hidden again`, // ADR 232 decision 4
   paused: (d) => (d ? `The page last ran at ${secondsText(d)} in the wake` : 'The page didn’t run in the wake'), // the shell's, as iOS or it ended one
 };
 
@@ -366,13 +368,20 @@ function systemWords(system: string): string {
 
 /**
  * [UI-113] ADR 232 decision 2: the copy's first line, above the log's: the app's version as Settings → General shows it
- * ([UI-82]), the build iOS knows it by, the system, the model and when it was copied: "Cinnabar 2026-11-25 · 4a56da2
- * (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · copied 25 Nov 10:12". Without the shell's facts, the version alone.
+ * ([UI-82]), the build it was built with, the system, the model, *Detailed timing* and when it was copied: "Cinnabar
+ * 2026-11-25 · 4a56da2 (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · Detailed timing off · copied 25 Nov 10:12".
+ * Without the shell's facts, the version, the switch and the time.
  */
-export function diagnosticsHeader(version: string, facts: DeviceFacts | null, copied: string): string {
-  if (!facts) return `${APP_DISPLAY_NAME} ${version} · copied ${copied}`;
+export function diagnosticsHeader(
+  version: string,
+  facts: DeviceFacts | null,
+  detailed: boolean,
+  copied: string,
+): string {
+  const timing = `Detailed timing ${detailed ? 'on' : 'off'}`; // ADR 232 decision 5
+  if (!facts) return `${APP_DISPLAY_NAME} ${version} · ${timing} · copied ${copied}`;
   const build = facts.build ? ` (build ${facts.build})` : '';
-  return `${APP_DISPLAY_NAME} ${version}${build} · ${systemWords(facts.system)} · ${facts.model} · copied ${copied}`;
+  return `${APP_DISPLAY_NAME} ${version}${build} · ${systemWords(facts.system)} · ${facts.model} · ${timing} · copied ${copied}`;
 }
 
 /**

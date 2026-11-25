@@ -198,6 +198,17 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     await t.run(10_000);
     const lines = t.logged.map((l) => l.detail);
     expect(lines).toContain('Hidden again at +1.0\u00a0s: the trace ended');
-    expect(lines.join('\n')).not.toMatch(/no answer/);
+    expect(lines.join('\n')).not.toMatch(/worst no answer/); // cut short by the hide, not a stall
+    expect(lines.find((l) => l.startsWith('The page’s port'))).toMatch(/no answer in 700\u00a0ms, then hidden/);
+  });
+
+  it('[UI-113] ADR 232 decision 4: with Detailed timing off, a database stuck before the page is hidden again says so; an answer after the hide is no sample', async () => {
+    const t = traceOn((hop) => (hop === 'database' ? 60_000 : 1), {
+      detailed: false,
+      hiddenAgainAt: 1_000_000 + 5_000,
+    });
+    t.shown();
+    await t.run(70_000);
+    expect(t.logged).toEqual([{ step: 'unanswered', detail: '5.0' }]);
   });
 });

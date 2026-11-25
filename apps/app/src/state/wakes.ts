@@ -247,7 +247,7 @@ export function createWakes(d: WakesDeps) {
      */
     copy: () => {
       const entries = d.state.wakeLog ?? [];
-      const header = diagnosticsHeader(d.version, facts, d.timeOf(d.now()));
+      const header = diagnosticsHeader(d.version, facts, d.state.detailedTiming, d.timeOf(d.now()));
       const text = [header, ...wakeSummaryLines(entries, d.timeOf), ...diagnosticLines(entries, d.timeOf)].join('\n');
       return copyNow(d, text, WAKE_WORDS.copied, 'Copy the diagnostics');
     },

@@ -282,12 +282,14 @@ describe('the diagnostics’ start line and header (ADR 232 decision 2)', () => 
 
   it('[UI-113] the header: version, build, system, model and when copied; the version alone without the facts', () => {
     const facts = { build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
-    expect(diagnosticsHeader('2026-11-25 · 4a56da2', facts, '25 Nov 10:12')).toBe(
-      `${APP_DISPLAY_NAME} 2026-11-25 · 4a56da2 (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · copied 25 Nov 10:12`,
+    expect(diagnosticsHeader('2026-11-25 · 4a56da2', facts, false, '25 Nov 10:12')).toBe(
+      `${APP_DISPLAY_NAME} 2026-11-25 · 4a56da2 (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · Detailed timing off · copied 25 Nov 10:12`,
     );
-    expect(diagnosticsHeader('development', { ...facts, build: null, system: '27.2' }, 'now')).toBe(
-      `${APP_DISPLAY_NAME} development · iOS 27.2 · iPhone18,2 · copied now`,
+    expect(diagnosticsHeader('development', { ...facts, build: null, system: '27.2' }, true, 'now')).toBe(
+      `${APP_DISPLAY_NAME} development · iOS 27.2 · iPhone18,2 · Detailed timing on · copied now`,
     );
-    expect(diagnosticsHeader('development', null, 'now')).toBe(`${APP_DISPLAY_NAME} development · copied now`);
+    expect(diagnosticsHeader('development', null, false, 'now')).toBe(
+      `${APP_DISPLAY_NAME} development · Detailed timing off · copied now`,
+    );
   });
 });

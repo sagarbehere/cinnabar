@@ -119,18 +119,21 @@ const median = (sorted: readonly number[]): number =>
     ? sorted[(sorted.length - 1) / 2]!
     : (sorted[sorted.length / 2 - 1]! + sorted[sorted.length / 2]!) / 2;
 
-/** "iOS ended 1, the app ended 1": how the wakes not up to date ended, each with its count, in a fixed order. */
+/** How a wake not up to date ended, in one word each: its failure first, then who ended it, then what it did. */
+function missedAs(w: WakeOutcome): string {
+  if (w.failed !== null) return 'failed';
+  if (w.end === null) return 'not ended yet';
+  if (w.end.by === 'ios') return 'iOS ended';
+  if (w.end.by === 'cinnabar') return 'the app ended';
+  return w.planned ? 'planned without it' : 'ended unplanned';
+}
+const MISSED_ORDER = ['iOS ended', 'the app ended', 'planned without it', 'failed', 'ended unplanned', 'not ended yet'];
+
+/** "iOS ended 1, the app ended 1": how the wakes not up to date ended, each wake counted once, in a fixed order. */
 function notUpToDateWords(missed: readonly WakeOutcome[]): string {
-  const counts: [string, number][] = [
-    ['iOS ended', missed.filter((w) => w.end?.by === 'ios').length],
-    ['the app ended', missed.filter((w) => w.end?.by === 'cinnabar').length],
-    ['planned without it', missed.filter((w) => w.end?.by === 'done' && w.planned && w.failed === null).length],
-    ['failed', missed.filter((w) => w.failed !== null).length],
-    ['ended unplanned', missed.filter((w) => w.end?.by === 'done' && !w.planned && w.failed === null).length],
-    ['not ended yet', missed.filter((w) => w.end === null).length],
-  ];
+  const counts = groupBy(missed, missedAs);
+  const words = MISSED_ORDER.filter((what) => counts.has(what)).map((what) => `${what} ${counts.get(what)!.length}`);
   const paused = missed.filter((w) => w.pausedAt !== null).length;
-  const words = counts.filter(([, n]) => n > 0).map(([what, n]) => `${what} ${n}`);
   return [words.join(', '), ...(paused ? [`the page stopped in ${paused}`] : [])].join('; ');
 }
 

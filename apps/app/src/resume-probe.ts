@@ -6,6 +6,7 @@
 import {
   SHOWN_ALWAYS_MS,
   SHOWN_PROBE_MS,
+  syncSeconds,
   shownDetail,
   stageLines,
   TRACE_FAST_MS,
@@ -92,6 +93,8 @@ function sampler(d: ResumeTraceDeps, hops: readonly TraceHop[], shownAt: number,
     d.hops[hop]().then(
       (had) => {
         if (closed) return; // counted as never answered already
+        const again = d.life.hiddenAt();
+        if (again !== null && again > shownAt) return; // answered after a hide: its time holds the page's sleep
         const ms = d.now() - sent;
         const ran = had === undefined ? undefined : Math.max(0, had - sent);
         waiting.delete(hop);
@@ -114,10 +117,17 @@ function sampler(d: ResumeTraceDeps, hops: readonly TraceHop[], shownAt: number,
     samples,
     sendAll: () => hops.forEach((hop) => !waiting.has(hop) && send(hop)),
     waiting: () => waiting.size,
-    /** At the end: what is still unanswered counts as never answered; or, `dropped`, as not asked (a hide: the page stopped, not the database). */
-    close: (dropped: boolean) => {
+    /**
+     * At the end: what is still unanswered counts as never answered; at a hide (`hiddenAt`), as waiting until then, cut
+     * short (the page stopped, not the database); with the probe alone (`alone`), not counted.
+     */
+    close: (o: { hiddenAt: number | null; alone: boolean }) => {
       closed = true;
-      if (!dropped) for (const [hop, sent] of waiting) samples[hop].push({ at: sent - shownAt, ms: Infinity });
+      for (const [hop, sent] of waiting) {
+        if (o.hiddenAt !== null)
+          samples[hop].push({ at: sent - shownAt, ms: Math.max(0, o.hiddenAt - sent), cut: true });
+        else if (!o.alone) samples[hop].push({ at: sent - shownAt, ms: Infinity });
+      }
     },
     first: () => first,
   };
@@ -143,7 +153,9 @@ async function writeTrace(
   const first = s.first();
   if (!t.detailed) {
     const slow = s.samples.database.some((x) => x.ms >= SHOWN_ALWAYS_MS);
+    const cut = s.samples.database.find((x) => x.cut && x.ms >= SHOWN_ALWAYS_MS);
     if (slow && first) await d.log([{ step: 'shown', detail: shownDetail({ ...first, evolu: false }) }]);
+    else if (cut) await d.log([{ step: 'unanswered', detail: syncSeconds(cut.ms) }]); // stuck, then the phone locked
     return;
   }
   if (!TRACE_HOPS.some((hop) => s.samples[hop].some((x) => x.ms >= SHOWN_PROBE_MS))) return;
@@ -213,7 +225,7 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
       )
         return;
       stop();
-      s.close(hiddenAgain !== null || !detailed); // the probe alone ends at its first answer: a second one in flight is no stall
+      s.close({ hiddenAt: hiddenAgain, alone: !detailed }); // the probe alone ends at its first answer: a second in flight is no stall
       const end = hiddenAgain ?? at;
       const t = { shownAt, end, hiddenAt, hiddenAgain, driftMs: at - d.mono() - offsetAtShown, detailed };
       void device
