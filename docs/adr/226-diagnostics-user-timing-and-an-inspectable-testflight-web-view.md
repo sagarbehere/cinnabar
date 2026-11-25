@@ -1,6 +1,6 @@
 # 226. Diagnostics: each job's steps as User Timing, and the TestFlight build's web view inspectable from Safari
 
-- Status: accepted (decision 1 by owner, 2026-11-23, in conversation: of "User Timing + Safari-inspectable TestFlight web view / OpenTelemetry / not now", "User Timing + Safari"; decisions 2–4 by owner's delegation, 2026-10-20, as the details it leaves)
+- Status: accepted (decision 1 by owner, 2026-11-23, in conversation: of "User Timing + Safari-inspectable TestFlight web view / OpenTelemetry / not now", "User Timing + Safari"; decisions 2–4 by owner's delegation, 2026-10-20, as the details it leaves); amended by ADR 232 if accepted (diagnostics at the launch)
 - Date: 2026-11-23
 - Amends: ADR 223's measure (how its steps can be seen besides the log's lines)
 
