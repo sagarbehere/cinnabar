@@ -29,6 +29,13 @@ What a clearing would do today: the database gone, the phrase still in the Keych
 
 The shell's mark: `apps/app/src-tauri/src/lib.rs` beside `keep_phrase`/`forget_phrase` (a file per origin under `app_data_dir`, its text core's: `shellMarkText`, `readShellMark`); written by `keychainPhrases`' `keep` and `remember`, the latter called by sync's one reader (`follow`, ADR 167); the start's decision: `apps/app/src/account-key.ts` (`keychainPhrases`); the screen: a new start-up screen in `apps/app`, its words in core; the persist call: `apps/app/src/main.ts` through `host.ts`. Spec: [SYNC-21], [UI-40], a new [UI-nn] for the screen.
 
+## As built (2026-11-18, aab970d and 8cd01b6)
+
+- Decision 2: `keepNativeStorage` (`apps/app/src/host.ts`) calls `navigator.storage.persist()` at each start of a native app, showing nothing; its answer is not read (nothing could act on it), an error is logged.
+- Decision 3: the mark is one file per origin under `app_data_dir` (`lib.rs`, `read_mark`/`keep_mark`/`forget_mark`), its text core's (`shellMarkText`, `readShellMark`, `packages/core/src/cleared-storage.ts`); the start's decision is `keychainPhrases` (`apps/app/src/account-key.ts`), the question `cleared-question.ts`, the screen `ClearedStorage.vue` ([UI-111]); its words for a device that never synced are D170's.
+- The Mac's Help page on removing Cinnabar (D171): `removing-help.ts`, shown only where `Host.removingHelp` ([UI-112]).
+- Not tried on a device: a storage iOS cleared by itself (none seen); the screen was checked by clearing the web view's data on the Simulator (`docs/runbooks.md`).
+
 ## Sync impact
 
 None: the account and the relay are untouched; *Open my account again* is ADR 209's old reopening of a kept phrase on an empty database, with the relay the mark kept set as a join sets it, so it syncs back as a joined device does; nothing is seeded, as the account isn't new ([VIEW-02]).

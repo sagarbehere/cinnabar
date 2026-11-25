@@ -146,7 +146,7 @@ R-532 to R-535 are still open and are not repeated here. R-534 is partly fixed i
   3. Extend `wake-log-shell.test.ts` for the new literal.
 - **Spec or ADR:** a [UI-113] line, if the words change.
 - **Guard:** `wake-log-shell.test.ts` already holds the shell's step literals to `WAKE_STEPS`. Nothing tests the retry: the Rust code has no unit tests for `call_page`, so the reviewer checks it.
-- **Status:** open
+- **Status:** fixed (f5f2ae2e: both failures through `not_ready`, the step `unreached`; R-584)
 
 #### R-543 R-534 is half fixed: `eventCounts` now shares the "name ×n" form for Evolu's events, but the range added five more inline "seconds with their unit"
 - **Severity:** minor (R-534's class).

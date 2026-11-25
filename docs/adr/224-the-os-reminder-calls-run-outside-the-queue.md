@@ -25,7 +25,7 @@ A read of Evolu 8.27.2's code (2026-11-23) on what holds a query:
 
 The most likely cause (moderate confidence): **after an unlock, each MessagePort hop waits on WebKit's Network Process**, so every query costs seconds until it has caught up, whatever the query. It fits the page not paused, trivial reads slow one after another (the cost is per hop, not per statement) and the randomness (how long iOS kept the process suspended). It fits less well the probe's quick way back (run at 4.0 s, answered at 4.0 s) while later reads stayed slow: the stall would have to come and go, or grow once the WebSocket reconnected.
 
-## Decision (proposed)
+## Decision
 
 1. **Record the first 30 seconds after the page is shown again, every hop on its own, in one build** (iOS only, in *Diagnostics*, off before the launch as ADR 208 decision 13 says), so this is the last measure before the fix (the owner: "let's not overlook anything else that obviously needs to be logged"). From the moment the page is shown until 30 s later, or until every probe has answered within 100 ms for 2 s:
    - **each hop, sampled every 0.3 s:** the database probe (the second amendment's `ping`: until the worker ran it, and back); a test worker's own `postMessage` there and back, with the instant the worker received it; an echo through a `MessageChannel` port to that worker; a `setTimeout(0)` inside that worker; and in the page itself, a `setTimeout(0)` and an echo through a port to itself;

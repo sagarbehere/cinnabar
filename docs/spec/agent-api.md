@@ -5,7 +5,7 @@ phase: 8
 
 # Agent API (Hermes)
 
-`apps/agent` is a Node service on the owner's VPS: a headless storage replica plus an MCP server, so the Hermes agent can fully manage tasks (ADR 010). Replica and key handling are in [sync-security.md](sync-security.md). Tool schemas are generated from the MCP tool definitions into `docs/generated/agent-tools.md` in Phase 8 (ADR 136, ADR 199); this file holds the prose.
+`apps/agent` is a Node service on a machine the person runs (a VPS, for the owner's deployment): a headless storage replica plus an MCP server, so the Hermes agent can fully manage tasks (ADR 010). Replica and key handling are in [sync-security.md](sync-security.md). Tool schemas are generated from the MCP tool definitions into `docs/generated/agent-tools.md` in Phase 8 (ADR 136, ADR 199); this file holds the prose.
 
 ## Transport
 

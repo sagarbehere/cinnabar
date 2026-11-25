@@ -225,7 +225,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Not findings (checked):** the bundle id `com.codemastery.cinnabar` is ADR 029's permanent default with one owner (`packages/core/src/app-info.ts:8`), generated into `tauri.conf.json:5` by `npm run gen`, and a fork's override for release builds `CINNABAR_BUNDLE_ID` (`scripts/lib/tauri-config.ts:63-71`, tested `tests/integration/tauri-config.test.ts:182-188`); `packages/filter/LICENSE:3` and `Cargo.toml:5` carry the owner's name as copyright and author, which is attribution; `iPhone18,2` and `mac-studio` are example model names.
 - **Canonical:** the two ADR decision lines reworded to "the build's web address" / "the hosted relay's address, when one exists" (the values in `docs/runbooks.md`); `docs/archive/`'s three files either added to the allowed list in CLAUDE.md's fixed point (they are history, "not required reading") or scrubbed; the 2026-10-20 review records' quotes reduced to "the owner's tailnet host" and "the owner's domain"; `product.md:11`, `agent-api.md:8` and the two [SYNC-] lines say "a VPS the person runs".
 - **Guard:** the fixed point's own check: a test in `tests/integration/` (or `docs:check`) that greps the repository outside the allowed files for a list of the owner's values kept *outside the repository* (an ignored file, e.g. `~/.cinnabar-private-terms`), skipping when the file is absent; `docs/process.md` names it. A hand list in the repo would itself be the leak, so the list lives outside.
-- **Status:** open
+- **Status:** half fixed (the records unit: ADR 136's and 137's decision lines, product.md, [SYNC-10], [SYNC-13], agent-api.md); docs/archive and the review records wait for Q141
 
 #### R-566 The relay's and the web app's READMEs can't be followed end to end by a stranger: the first install fails on `--relay`, the deploy gate is undocumented, the port must be hand-added
 - **Reviewers:** S-6
@@ -257,7 +257,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - Comment drift: `packages/core/src/stuck-database.ts:33` quotes the line as "; reloaded", the code at `:41` and [UI-113] say "; reloading".
 - **Canonical:** an amendment note in ADR 231's *As built* pointing at ADR 232 decision 3; ADR 224's heading; ADR 232's decision 4 amended ("one ping per showing, shared by the `shown` and `stuck` lines") and `stuck-reload.ts` taking `resume-probe.ts`'s answer (or the reverse), so the database is asked once.
 - **Guard:** `docs:check` could refuse `## Decision (proposed)` under an accepted Status (one regex); the shared ping is held by `stuck-reload.test.ts`'s count of pings.
-- **Status:** open
+- **Status:** half fixed (the records unit: ADR 231's As built notes ADR 232's joining; ADR 224's heading); the comment in stuck-database.ts goes with the code units
 
 #### R-569 Six `location.reload` sites, one with ADR 233's "nothing could be lost" check; the update's reload is the one where an unconfirmed write could go
 - **Reviewers:** S-17
@@ -284,7 +284,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - **Canonical:** the row and the doc comment name both users and the reason (an error that must reach a caller with no screen).
   - **Steps:** edit the row and `runner.ts:28-31`.
   - **Guard:** none needed; the reviewer.
-- **Status:** open
+- **Status:** half fixed (the records unit: the rows; B-143 rewritten for R-558); runner.ts's comment goes with the code units; the reverse check (every module in a row) is a new gate, for the owner's yes
 
 #### R-571 "Another device's" signer and the signed tables are decided three ways in the test helpers
 - **Reviewers:** T-4
@@ -420,7 +420,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - **R-324** (`docs/reviews/2026-11-01-architecture-review.md:84`): still open and its line true: `apps/app/src/changes.ts:46,59` and `runner.ts` are the only schedule and queue; B-141 holds it for Phase 8.
 - **Canonical:** the reviews' Status lines say `fixed (<commit>)`, as the 2026-11-24 report's other findings do (`:37,59,82…`).
 - **Guard:** the review process's "a fix's reviewer gets its finding's text" (ADR 170 decision 3) could end with the status line; a reviewer item.
-- **Status:** open
+- **Status:** fixed (the records unit after 49bf6a3: each status line names its commit)
 
 #### R-585 On an iPhone, Help's "Keyboard shortcuts" page shows ⌘ bindings
 - **Reviewers:** S-10; Q-U2 joins it
@@ -434,14 +434,14 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Severity:** minor (records that decide the launch's list). Confirmed by reading.
 - **Evidence:** `docs/adr/211-…md` has no `## As built` though [UI-111]/[UI-112] are built (`packages/core/src/removing-help.ts`, `cleared-storage.ts`, `lib.rs:77-103`). `docs/adr/152-deleting-from-the-relay.md:3`: "built before Cinnabar is released to everyone, and then perhaps only once someone asks for it" (the two halves contradict); `docs/backlog.md:23` (B-27) reads it as deferred until asked. The launch is a release to everyone.
 - **Canonical:** the owner says which; ADR 152's status line and B-27 say the same thing.
-- **Status:** open
+- **Status:** half fixed (the records unit: ADR 211's As built); ADR 152 and B-27 wait for Q140
 
 #### R-587 Backlog hygiene: a stale pointer and an entry that is history
 - **Reviewers:** S-13
 - **Severity:** minor. Confirmed by reading.
 - **Evidence:** B-34 (`docs/backlog.md:107`) says the quick filter's and the selection bar's disabling are in `App.vue`; they are in `apps/app/src/AppListScreen.vue:60,121` (`:can-save="store.state.quick.applied !== null"`, `:none="store.state.selection.length === 0"`). B-180 (`:53`) is mostly a record of a cause found and OQ-35's (b) built (2026-11-25); what stays open is one sentence ((c) waits) and one observation (a queued regroup lost to a close is any queued command's loss, now R-557's first item). B-35's "Edit fields" pointer (`:106`) is right (`App.vue:503`).
 - **Canonical:** B-34's file; B-180 cut to its open sentence (or closed, its history in `git log`).
-- **Status:** open
+- **Status:** fixed (the records unit: B-34's file, B-180 cut to what is open, B-152 closed by cf5782c)
 
 #### R-588 `infra/` and the shell: small deviations from the fixed points
 - **Reviewers:** S-14
@@ -467,7 +467,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Reviewers:** S-19
 - **Severity:** minor. Confirmed by reading.
 - **Evidence:** [UI-107]'s text in `docs/spec/ui.md` writes "This is Cinnabar's web version…" with the display name, while CLAUDE.md's fixed point keeps the name in `app-info.ts` only; the code is right (`packages/core/src/reminders.ts:62` uses `APP_DISPLAY_NAME`). Spec lines elsewhere write "the app"; this one should too.
-- **Status:** open
+- **Status:** fixed (the records unit: [UI-107] says <app name>)
 
 #### R-591 The signature scanner counts hits inside comments, while the checks that read code strip them through one owner
 - **Reviewers:** T-9

@@ -8,7 +8,7 @@ A personal todo app with the calm feel of Things 3 and the power of a database.
 - **Platforms:** the web app (ADR 147); a native macOS app (Tauri 2); a native iPhone and iPad app (Tauri 2, ADR 207), which replaced the iPhone PWA (ADR 016) as the main way on iOS; Linux and Windows desktop apps later; Android later or never.
 - **Sync** through a self-hosted relay that only ever sees ciphertext.
 - **Multi-user** means separate users, each with their own data. No shared lists.
-- **An AI agent (Hermes, on the owner's VPS)** fully manages tasks through an MCP server: read, CRUD, run views, create views.
+- **An AI agent (Hermes, or any MCP client, on a machine the person runs; ADR 196)** fully manages tasks through an MCP server: read, CRUD, run views, create views.
 - **Keyboard-first.** Everything is doable without a mouse.
 
 ## Rollout order (owner's decision)

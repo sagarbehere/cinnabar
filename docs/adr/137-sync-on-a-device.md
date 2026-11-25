@@ -32,7 +32,7 @@ What Evolu gives (`@evolu/common` 8.11):
 
 10. **After a deletion, sync comes back** when it is turned on again from any device of the account: the device sends the write key, and the relay checks it against the hash the refusal kept (open point A). The refusal holds only the owner id, that hash and the date, and is removed after 90 days; after that, turning sync on starts as a new account on that relay. A leaked refusal can't be used: the relay asks for the key, not the hash. (Changed 2026-10-18 in conversation from keeping the key itself.)
 11. **The QR code carries the phrase** (decision 5), rather than pairing through the relay with a short code, which would need a pairing service (open point B).
-12. **The release build's default relay** is none until a hosted service exists, then `wss://sync.cinnabar.app`: a default that refuses everyone would only confuse (open point C).
+12. **The release build's default relay** is none until a hosted service exists, then that service's address: a default that refuses everyone would only confuse (open point C).
 
 ## Where this lives
 

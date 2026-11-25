@@ -82,7 +82,7 @@ Read first:
 - **Steps:** amend ADR 216 (decisions 2, 3 and 5) with the owner. Then [DATA-]'s new IDs name the precedence, and the unit tests walk each of the five cases above.
 - **Spec or ADR:** an amendment of ADR 216, with the owner; the new [DATA-] IDs.
 - **Guard:** the rule's unit tests built from a table of these cases (typed, rule, default, agent), each asserting the one write of `inbox` and `someday`. ADR 157's `Tx.write` already throws on the contradictory form.
-- **Status:** open
+- **Status:** fixed (c0e1aca1: the owner's answer, in ADR 216's amendment of 2026-11-21; the 2026-11-25 review, R-584, found the line stale)
 
 #### R-512 ADR 216's "a task is never in both Today or Upcoming and Someday" doesn't hold under inheritance; nor does "the flag then means one thing"
 - **Severity:** debt (design; a claim the rules as written don't deliver)
@@ -99,7 +99,7 @@ Read first:
 - **Steps:** an amendment of ADR 216 before code. Tests of a parent set to Someday with a dated subtask, and of a dated task moved under an Inbox task, asserting what the chosen rule says.
 - **Spec or ADR:** ADR 216's amendment; [VIEW-12], [DATA-28].
 - **Guard:** those two unit tests at the rule's owner.
-- **Status:** open
+- **Status:** fixed (c0e1aca1: the owner's answer, in ADR 216's amendment of 2026-11-21; the 2026-11-25 review, R-584)
 
 #### R-513 ADR 216's guard is a hand-made list of entry points, and the write funnels it would sit on are shared with the exceptions; the existing owner of a step's yes/no writes isn't named
 - **Severity:** debt (design)
@@ -119,7 +119,7 @@ Read first:
   - build the rule's test from the operation catalogue that `tests/sync/operations.test.ts` already enumerates (every exported operation). Each operation that can write a do date, a tag or `someday` is either driven on an Inbox-flagged task and asserted to process it, or exempt with a reason.
 - **Spec or ADR:** ADR 216's "Where this lives" and decision 4.
 - **Guard:** that catalogue-derived test, so a new operation that writes a do date and skips the rule fails until it is classified. A reviewer item doesn't replace it.
-- **Status:** open
+- **Status:** fixed (96b923a3: `tests/integration/decision-operations.test.ts`, every operation a case or a reason from `coreOperations`; the owners row; R-584)
 
 #### R-514 `eslint-config-prettier` also turned off `no-unexpected-multiline`, a check for bugs rather than layout; and the layout rules went off at unit 1, before any format check is on
 - **Severity:** minor
@@ -132,7 +132,7 @@ Read first:
 - **Steps:** one line in `eslint.config.js`. ADR 215's *As built* notes it, and when the layout rules went off.
 - **Spec or ADR:** a line in ADR 215's *As built*.
 - **Guard:** a test in `scripts/arch` that every rule `js.configs.recommended` turns on is on in the computed config for a `.ts` and a `.vue` file, except a named list with reasons. A reviewer item if that is judged too much.
-- **Status:** open
+- **Status:** fixed (dfffd29b, 14772acf: `no-unexpected-multiline` back on after Prettier; R-584)
 
 #### R-515 Point 13 walks up to the group heading by hand, a fourth copy beside `groupAbove`; and B-145 names a function where it no longer lives
 - **Severity:** minor
@@ -154,4 +154,4 @@ Read first:
 - **Steps:** one unit in ui logic, its tests unchanged (`drag.test.ts`, `group-cursor.test.ts`); B-145's text.
 - **Spec or ADR:** none.
 - **Guard:** a reviewer item (the walk's form varies too much for a signature). For pointers, docs:check's owners check could also read the backlog's ``file's `name` `` form, but that's the author's call: one instance in the range.
-- **Status:** open
+- **Status:** fixed (dfffd29b, 14772acf: `headingAbove`, read by `groupAbove`, the drag and the group cursor; R-584)

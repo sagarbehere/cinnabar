@@ -39,7 +39,7 @@ Encryption, key derivation and the mnemonic are Evolu's.
 
 ## Relay
 
-- **[SYNC-10]** The relay is self-hosted on the VPS as the systemd service `cinnabar-relay`, under its own system user, sandboxed, and reachable only from the VPS itself (the tunnel connects over localhost) (ADR 135). (manual: `infra/relay/README.md`'s checks: `systemctl status cinnabar-relay`, a connection to port 4000 from another machine refused)
+- **[SYNC-10]** The relay is self-hosted on a server the person runs as the systemd service `cinnabar-relay`, under its own system user, sandboxed, and reachable only from that server itself (the tunnel connects over localhost) (ADR 135). (manual: `infra/relay/README.md`'s checks: `systemctl status cinnabar-relay`, a connection to port 4000 from another machine refused)
 - **[SYNC-20]** The relay admits only the owners listed in its settings, none when none are listed, and at most a set number of bytes per owner; a setting that doesn't read stops it with its reason (ADR 135). It refuses an upgrade without an owner id with 400 and an owner not listed with 401, each a complete response (`Connection: close`, `Content-Length: 0`) ended gracefully, so a proxy in front of it (the tunnel) passes the refusal on as sent and a client can tell "refused" from "relay down" (B-15).
 - **[SYNC-23]** The relay answers `GET` and `HEAD` `/version` with the Evolu protocol version it speaks and the `@evolu/common` it runs, as JSON, never cached; `npm run deploy:web -- --relay <address>` reads it before building and warns when the build speaks another protocol, notes when only the Evolu version differs, and says when it couldn't check (ADR 153).
 - **[SYNC-25]** A relay is updated from a checkout by one command, `npm run deploy:relay -- <user>@<server> [--relay wss://<public address>] [--port <n>]` (B-105), which names no server of its own: it refuses a tree that isn't committed and pushed on `main`, as the web app's deploy does ([SYNC-14]); copies `infra/relay` to the server, stages it as that user and installs it as root (`infra/relay/README.md`'s three steps, one password asked), showing the relay's last log lines; then waits for the server's own `/health` and reads its `/version`; with `--relay`, it reads the public `/version` and fails unless the relay runs the `@evolu/common` `infra/relay` pins and speaks the app's protocol. (phase 5)
@@ -53,7 +53,7 @@ Encryption, key derivation and the mnemonic are Evolu's.
 
 ## Agent replica
 
-- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the owner's mnemonic, read from a file readable only by the dedicated system user `cinnabar-agent` (ADR 027). Its local SQLite database is not encrypted at rest, so its data directory is mode 0700 and owned by `cinnabar-agent` (ADR 014). Its device label is `hermes`. (manual: check file ownership and permissions on the VPS) (phase 8)
+- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the account's mnemonic, read from a file readable only by the dedicated system user `cinnabar-agent` (ADR 027). Its local SQLite database is not encrypted at rest, so its data directory is mode 0700 and owned by `cinnabar-agent` (ADR 014). Its device label is `hermes`. (manual: check file ownership and permissions on the VPS) (phase 8)
 
 ## Fallback sync (only if Evolu fails a gate)
 
