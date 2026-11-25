@@ -310,6 +310,16 @@ const CASES = {
     caught: 'notifier: isTauri ? tauriNotifier(opened.localState) : null,',
     passed: 'notifier: props.host.notifier ? tauriNotifier(opened.localState) : null,',
   },
+  'core-device-assignment': {
+    file: 'apps/app/src/store-start.ts',
+    caught: 'if (label !== undefined) d.core.device = d.state.settings.device = label;',
+    passed: 'if (label !== undefined) d.state.settings.device = label;',
+  },
+  'capitalised-by-hand': {
+    file: 'packages/ui/src/logic/quick-entry.ts',
+    caught: 'const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);',
+    passed: "return [{ label: sentence(builtinName(f, 'word')), value, kind: 'field' }];",
+  },
   'desktop-app-wording': {
     file: 'apps/app/src/state/updates.ts',
     caught: '// none in the desktop app.',

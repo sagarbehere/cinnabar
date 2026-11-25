@@ -1,6 +1,6 @@
 // Start-up (ADR 159 decision 4): the queue's first job opens the account, then the store follows this device and the
 // minute, and brings back what was typed when the app was last hidden.
-import { seedNewAccount, DEVICE_LABEL, readLocal } from '@cinnabar/core';
+import { followDeviceLabel, seedNewAccount } from '@cinnabar/core';
 import { taskShown } from '@cinnabar/ui/logic';
 import type { ChangeTracker } from './changes';
 import type { Runner, SectionDeps } from './runner';
@@ -114,8 +114,8 @@ function followDevice(
 ) {
   o.localState.onChange(() =>
     d.post(async () => {
-      const label = await readLocal(o.localState, DEVICE_LABEL);
-      if (label !== undefined) d.core.device = d.state.settings.device = label;
+      const label = await followDeviceLabel(o.localState, d.core);
+      if (label !== undefined) d.state.settings.device = label;
       await o.theme.follow();
       await o.textSize.follow(); // [UI-94]
     }, 'Follow this device’s name, theme and text size'),

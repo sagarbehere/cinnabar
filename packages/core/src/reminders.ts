@@ -18,7 +18,7 @@ import { formatInstantTime, instantMs, localIsoDate, minuteStart, zonedInstant, 
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
 import { localValue } from './local-value';
-import { listText, plural } from './plural';
+import { listText, plural, sentence } from './plural';
 import { decodedTasksOf, textOrNull, type DecodedTask, type Schema } from './query';
 import { stillRepeats } from './recurrence';
 import { parsedJson } from './json';
@@ -154,8 +154,7 @@ export interface PlanMoment {
 
 /** [UI-105] "Do", "Due and deadline", "Do, due and deadline": a reminder's kinds in words, capitalised. */
 function kindsText(kinds: readonly ReminderKind[]): string {
-  const text = listText(kinds);
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return sentence(listText(kinds));
 }
 
 /** [UI-105] A task's timed reminders within (from, end]: one per minute, its kinds joined ("Due and deadline at 17:00"). */

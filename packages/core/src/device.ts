@@ -62,6 +62,16 @@ export async function deviceLabel(local: Pick<LocalState, 'get'>, platform: Plat
   return (await readLocal(local, DEVICE_LABEL)) ?? platform;
 }
 
+/**
+ * [CMD-48] ADR 167: the name this device keeps, as another window (or this one) kept it, followed: it signs the writes
+ * made from now on. Returns it, or undefined when none is kept (the start's label stays). Writes nothing.
+ */
+export async function followDeviceLabel(local: Pick<LocalState, 'get'>, ctx: CoreContext): Promise<string | undefined> {
+  const label = await readLocal(local, DEVICE_LABEL);
+  if (label !== undefined) ctx.device = label;
+  return label;
+}
+
 /** [CMD-48] Names this device: kept on it, and signing the writes made from now on. Returns the name kept. */
 export async function renameDevice(
   local: Pick<LocalState, 'set' | 'oneAtATime'>,

@@ -3,14 +3,14 @@
 // "Priority → P2 · moved under “Todo app”", "3 tasks: Priority → P1". Two paths that make the same change read the same,
 // and a toggle says which way it went.
 import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type Change, type Literal } from '@cinnabar/filter';
-import { plural } from '../plural';
+import { plural, sentence } from '../plural';
 import { BOOKKEEPING, type ChangeSet, type RowChange, type Tx } from '../tx';
 import { parsedJson } from '../json';
 import { isLiveRow } from '../lifecycle';
 import { TASK_ROW_TABLES } from '../tables';
 import { dateValueGroup } from '../date-group';
 import { queryTasks } from '../query';
-import { dropChangesText, sentence } from './change-words';
+import { dropChangesText } from './change-words';
 import { toastWordsFor, type ToastWords } from './toast-words';
 import type { RunContext } from './registry';
 import { undoable } from './undoable';

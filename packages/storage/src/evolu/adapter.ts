@@ -8,7 +8,7 @@ import type { LocalState } from '../local-state';
 import { checkMutation, STORAGE_FACTS } from '../schema';
 import type { ErrorStore } from './faults';
 import { EVOLU_SCHEMA, type EvoluSchema } from './schema';
-import { keptCopy } from './kept-copy';
+import { keptCopy, keptValue } from './kept-copy';
 import { onRowsChange } from './watch-rows';
 import { splitAtPlaceholders } from './sql-parts';
 
@@ -217,8 +217,7 @@ function keptState(d: {
   };
   return {
     get: async (key) => {
-      const value = await stored(Evolu.createIdFromString(`ui:${key}`));
-      return value == null ? undefined : (JSON.parse(value as string) as unknown);
+      return keptValue(await stored(Evolu.createIdFromString(`ui:${key}`)));
     },
     set: (key, value) => d.write(Evolu.createIdFromString(`ui:${key}`), JSON.stringify(value)),
     // ADR 167: after any window's write Evolu answers every window's subscribed queries afresh; the rows say whether a kept value changed.

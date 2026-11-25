@@ -2,7 +2,7 @@
 // from the date a repeat would follow, and the line that says what setting a phrase would do, worked out by the plan
 // the write follows (`repeatPlan`; docs/architecture.md §2: a preview of a write calls the function the write uses).
 import { builtinName, dateParts, formatDayDate, type IsoDate } from '@cinnabar/filter';
-import { plural } from './plural';
+import { plural, sentence } from './plural';
 import { ANCHOR_FIELD, readRecurrence } from './recurrence';
 import { anchorDateOf, datesMove, phraseForAll, repeatPlan, type PlanContext, type RepeatPlan } from './repeat-plan';
 import { formatRepeat } from './repeat-phrase';
@@ -16,7 +16,7 @@ import { valueSetText } from './commands/change-words';
 const dayText = (ctx: PlanContext, date: IsoDate): string => formatDayDate(date, ctx.clock.today());
 
 /** [UI-102] A phrase as a row shows it: capitalised ("Every Mon"). */
-export const repeatLabel = (phrase: string): string => phrase.charAt(0).toUpperCase() + phrase.slice(1);
+export const repeatLabel = (phrase: string): string => sentence(phrase);
 
 /**
  * [UI-102] The repeat every one of the tasks has, as it is shown ([CMD-59]); 'unreadable' when every one's can't be read;

@@ -1,6 +1,7 @@
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
 import {
+  followDeviceLabel,
   deviceLabel,
   isIos,
   isIosSafari,
@@ -108,6 +109,17 @@ describe('the device label ([DATA-09], ADR 091)', () => {
       await local.set('device_label', kept);
       expect(await deviceLabel(local, 'Mac'), String(kept)).toBe('Mac');
     }
+  });
+
+  it('[CMD-48] a name another window kept is followed: it signs the writes from then on; none kept changes nothing', async () => {
+    const t = await testCore({ device: 'Mac' });
+    const local = memory();
+    expect(await followDeviceLabel(local, t.ctx)).toBeUndefined();
+    expect(t.ctx.device).toBe('Mac');
+    await renameDevice(local, { ...t.ctx }, 'Studio'); // another window's rename: its own context, the same device's values
+    expect(await followDeviceLabel(local, t.ctx)).toBe('Studio');
+    const after = await t.task({ title: 'After' });
+    expect((await readTask(t, after)).created_by).toBe('Studio');
   });
 
   it('[CMD-48] a refused name changes nothing', async () => {

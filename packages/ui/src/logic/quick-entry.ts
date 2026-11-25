@@ -1,6 +1,7 @@
 // [UI-68] [CMD-43] Quick entry in the entry row: the summary line, the entry's completion list (drawn and kept by
 // `completion-list.ts`'s, as a value box's is), the row editor's own fields.
 import {
+  sentence,
   asChanged,
   completionItems,
   type EntryGroupValue,
@@ -43,8 +44,6 @@ import {
 import { COMPLETION_LIMIT, type CompletionList, type CompletionRow } from './completion-list';
 import { dateValueText, formatDayDateTime, inZone } from './format';
 
-const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** One part of the summary line: "Do Thu 1 Oct", "#calls", "“May” kept as text". */
 interface SummaryPart {
   label?: string;
@@ -67,7 +66,7 @@ function builtinParts(v: QuickValues, when: SummaryWhen): SummaryPart[] {
     const time = moved[f] ? moved[f].time : v[DATE_GROUPS[f].time]; // [CMD-38] "Do Mon 28 Sep 17:00"
     const zone = time ? when.zones?.[f] : undefined; // R-391: an own time kept is its zone's
     const value = formatDayDateTime(d, time, when.today, when.timeFormat) + (zone ? ` ${inZone(zone)}` : '');
-    return [{ label: capitalised(builtinName(f, 'word')), value, kind: 'field' }];
+    return [{ label: sentence(builtinName(f, 'word')), value, kind: 'field' }];
   });
   const off = new Set(repeat?.ok ? (repeat.value.off ?? []) : []); // [DATA-63] what the repeat's do date turns off, as saving does
   const flags = FLAG_FIELDS.filter((f) => v[f] && !off.has(f)).map((f): SummaryPart => ({

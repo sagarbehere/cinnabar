@@ -170,7 +170,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Steps:** add the core function beside `renameDevice` with a unit test; `store-start.ts:116-121` and `store-connect.ts:83` call it; `core.device` becomes read-only to the app (a `readonly device` on the context the app gets, or a setter only core's module calls).
 - **Spec or ADR:** none ([DATA-09] already says the label is this device's).
 - **Guard:** the type (a `readonly device` on `CoreContext` as the app sees it), else a signature `core-device-assignment` on `\.device\s*=` outside `packages/core`.
-- **Status:** open
+- **Status:** fixed (unit 4: core's `followDeviceLabel`; signature `core-device-assignment`)
 
 #### R-561 The iOS shell is wired in `App.vue` three times, and the dev build's wake log reaches only one of the three
 - **Reviewers:** A-4
@@ -406,7 +406,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `packages/storage/src/evolu/adapter.ts:220-222` `JSON.parse(value as string)`; `LocalState.get`'s contract says it "returns it unread" and core's `readLocal` tolerates shape, never a parse failure (`core/local-value.ts:23-26`). The catalogue's "never throws" property test runs on `createMemoryLocalState`, which stores values unparsed (`storage/local-state.ts:7-32`), so the Evolu path's parse is outside it. A `_ui` row holding non-JSON text (a damaged file; a future client) would make every `readLocal` of that key reject, and `logStart`/`keeping` read at start.
 - **Canonical approach:** the contract says "undefined when what is kept doesn't read as JSON"; both implementations hold it; the contract suite (`storage/src/contract.test.ts`) gets the case. Lesson 6 ("per value, not per table") — the local values' readers are tolerant, their transport isn't.
 - **Guard:** the contract test (a test built from the real catalogue: run it over `LOCAL_STATE`'s keys).
-- **Status:** open
+- **Status:** fixed (unit 4: `keptValue`, text that isn't JSON reads as unset; the contract says so)
 
 #### R-584 Five findings marked open are fixed in the code; their status lines are false
 - **Reviewers:** S-4
@@ -503,7 +503,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Migration:** three call-site edits; `quick-entry.ts` imports `sentence`.
 - **Guard:** a signature `charAt\(0\)\.toUpperCase\(\)` allowed in `change-words.ts` only (jscpd can't see a one-liner).
 - **Lesson:** lesson 3.
-- **Status:** open
+- **Status:** fixed (unit 4: `sentence` in plural.ts; signature `capitalised-by-hand`)
 
 #### R-595 Icon sizes are 52 literal pixel props in 11 distinct values
 - **Reviewers:** U-5

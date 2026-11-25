@@ -30,9 +30,6 @@ function describeChange(c: Change, words: ToastWords): string {
   return `${field} ${sign}${words.valueText(c.field, c.value) ?? c.value}`;
 }
 
-/** ADR 229: a message starts with a capital, whatever its first change's words ("into the Inbox"). */
-export const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
 /**
  * ADR 229: one order for every list of changes, whoever made it (a drop's plan, a step's rows): the built-in fields in the
  * catalogue's order, then the properties by key, the place last ("Priority → P2 · moved under “Todo app”").

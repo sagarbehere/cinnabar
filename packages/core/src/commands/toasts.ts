@@ -5,11 +5,11 @@ import type { RulePlan } from '../drop-rules';
 import type { ViewApplyResult } from '../into-view';
 import type { GroupDrop } from '../group-drop';
 import { importToastText } from '../export';
-import { plural } from '../plural';
+import { plural, sentence } from '../plural';
 import type { CommandEvent } from './registry';
 import { seriesToast } from './series-words';
 import type { CommandToast, ToastWords } from './toast-words';
-import { dropChangesText, sentence } from './change-words';
+import { dropChangesText } from './change-words';
 
 export type { CommandToast, ToastWords } from './toast-words';
 

@@ -116,7 +116,6 @@ export { builtinViewId } from './ids';
 export { maintenance, type MaintenanceReport, repairToast } from './maintenance';
 export { taskFooterText, updatedByText } from './updated-by';
 export {
-  DEVICE_LABEL,
   deviceLabel,
   isIos,
   isIosSafari,
@@ -124,6 +123,7 @@ export {
   platformName,
   type KeyPlatform,
   type PlatformName,
+  followDeviceLabel,
   renameDevice,
 } from './device';
 export { connectionFor, readSync, relayProblem, setRelay, setSyncPaused, type SyncSetup } from './relay';
@@ -213,7 +213,7 @@ export { exportData, exportFileName, type ExportFile } from './export';
 export { importingText } from './commands/import'; // [EXP-10] the import dialog's words, for its story
 export { displayOutline, drawnBranches, type HeldRows, type Outline, type OutlineItem, withHeld } from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
-export { plural } from './plural';
+export { plural, sentence } from './plural';
 export { quotedTitle } from './title-text';
 export { isLiveTask } from './query';
 export {

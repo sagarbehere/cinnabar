@@ -10,6 +10,20 @@ import { watchRows } from './watch-rows';
 const byId = (rows: readonly Row[]): Map<string, unknown> =>
   new Map(rows.filter((r) => r.isDeleted !== 1).map((r) => [String(r.id), r.value]));
 
+/**
+ * [DATA-13] A kept value's stored text, read: undefined when there is none, or when it isn't JSON (a damaged row, or one
+ * a later version wrote another way), as a kept value that doesn't read is unset to every reader (§4 rule 3).
+ */
+export function keptValue(text: unknown): unknown {
+  if (typeof text !== 'string') return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    // arch-exception(catch-to-fallback): JSON has no parse that answers instead of throwing; text that doesn't read is unset, as every kept value's reader treats one it refuses
+    return undefined;
+  }
+}
+
 type Watched = Parameters<typeof watchRows>;
 
 export function keptCopy(evolu: Watched[0], query: Watched[1]) {

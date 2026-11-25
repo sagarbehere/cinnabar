@@ -29,6 +29,23 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['apps/app/src/platform.ts', 'apps/app/src/host.ts'],
     owner: "resolveHost and Host in apps/app/src/host.ts (from the shell's shell_offers)",
   },
+  // The label this device signs its writes with (§4 rule 9's undo reverts only rows it signed) is set by core alone:
+  // `renameDevice` and `followDeviceLabel`; the app keeps only its copy for Settings.
+  {
+    id: 'core-device-assignment',
+    pattern: /\b(?:core|ctx|context)\.device\s*=(?!=)/,
+    scope: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'],
+    allowed: [],
+    owner: 'renameDevice and followDeviceLabel in packages/core/src/device.ts',
+  },
+  // A first letter capitalised is core's `sentence` (`plural.ts`), beside the other word helpers, written once.
+  {
+    id: 'capitalised-by-hand',
+    pattern: /\.charAt\(0\)\.toUpperCase\(\)|\[0\]\??\.toUpperCase\(\)|\.slice\(0,\s*1\)\.toUpperCase\(\)/,
+    scope: ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'],
+    allowed: ['packages/core/src/plural.ts'],
+    owner: 'sentence in packages/core/src/plural.ts',
+  },
   // Since ADR 207 the native shell runs on macOS and iOS, so "the desktop app" no longer names it: "a native app"
   // where every Tauri build is meant, "the Mac app" where the rule is the Mac's alone (which the reviewer reads).
   {

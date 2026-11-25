@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keptCopy } from './kept-copy';
+import { keptCopy, keptValue } from './kept-copy';
 
 type Rows = { id: string; value: string | null; isDeleted: number | null }[];
 
@@ -110,5 +110,14 @@ describe('[DATA-13] what the device keeps, held in memory (ADR 230)', () => {
     e.write([row('a', '"light"')]); // the subscription's answer, as the load is still on its way
     expect(await copy.get('a')).toBe('"light"');
     expect(heard).toBe(0);
+  });
+});
+
+describe('[DATA-13] a kept value read from its stored text', () => {
+  it('[DATA-13] JSON reads as its value; none, or text that isn’t JSON (a damaged row), reads as unset, never throwing', () => {
+    expect(keptValue('{"theme":"dark"}')).toEqual({ theme: 'dark' });
+    expect(keptValue('false')).toBe(false);
+    for (const stored of [undefined, null, '', '{not json', 'dark'])
+      expect(keptValue(stored), String(stored)).toBeUndefined();
   });
 });
