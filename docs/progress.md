@@ -1,6 +1,6 @@
 # Progress and handoff
 
-Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, deploys in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in.
+Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
 _Last updated: 2026-11-25, the hundred-and-twenty-fourth session (its end)._
 
@@ -9,32 +9,31 @@ _Last updated: 2026-11-25, the hundred-and-twenty-fourth session (its end)._
 | Phase (ADR 136) | State |
 |---|---|
 | 0–6 | Done; Phase 6's exit recorded 2026-11-19 by the owner (`docs/status.json` = `{"phase": 7}`). |
-| **7 — a native iOS and iPadOS build** | **In progress** (ADR 207, 208, 211); TestFlight build 1879 on the owner's iPhone; the owner's real account moves to it after Phase 6's exit. |
-| 8 — the agent | Decided, not started (ADR 196; its plan below). |
+| **7 — a native iOS and iPadOS build** | **In progress** (ADR 207, 208, 211); the owner's real account runs on the native iPhone app. |
+| 8 — the agent | Decided, not started (ADR 196). |
 
-**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md` (next D183); an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
+**Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md`; an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
 ## Next
 
-**Deployed:** TestFlight build 2217 at 9a5492b (everything through 2026-11-24's list); web at b3316c2 (the owner deploys 9a5492b); the Mac app at 1d9a87d; the relay on Evolu 8.27.2. Next numbers: D187, B-209, R-550, OQ-36, ADR 234.
-**Full runs:** e2a60d3's passed but for the wake log's two snapshots, updated in 9146242 (the visual step then passed). **The scoped review due (7 product commits) and `perf:sweep` wait** (the owner, 2026-11-25: "Finish the remaining pending tasks, then we'll do one big comprehensive review"): after item 1g's list, one review of the code as a whole (`docs/reviews/prompt.md`), with the perf sweep.
-1. **Background wakes (ADR 208):** now measured as a whole in *Diagnostics* (ADR 232 decision 3); read the owner's next logs' summary; sync at once on a wake or push wakes (ADR 213) if wakes rarely end up to date.
-1x. **Slow unlocks:** ADR 224's Mac rounds (its last notes): a repro on demand, not the ticker, a stuck worker's replacement frees its lock at once. **ADR 233 accepted (the owner, 2026-11-25): reload when shown again if the database doesn't answer in 1.5 s after a hide of 60 s, only when no write waits (D186); nothing of Evolu's insides; not built yet.** The WebKit report and the Evolu issue are drafted in `~/cinnabar-webkit-report/` (`report.md`, `repro.html`, `evolu-issue.md`): the owner checks the one-page repro with one sleep, then posts both.
-1g. **Then, in order:** OQ-35's (b) (the merge import's rename in its own undo step, one toast naming it: spec [EXP-06], [DATA-39] first, a two-replica test); ADR 233's build; the full run; one TestFlight build with all of it; then step 5 of the owner's list: the launch checklist (each item the owner's or Claude's: App Store listing and privacy answers, website, support@, ADR 219, the repository public, B-183), drafts of Claude's texts, nothing published without the owner's yes.
-1a. **ADR 215's comment rule:** a ratchet; a history reference goes when its comment is touched.
-1b. **ADR 219 (the Mac app updates itself), accepted, with the owner at the Mac** (keys, notarization, the repository public first). **Needed before the website goes live:** its home page says every version keeps itself current, and its FAQ that the Mac app updates itself (the owner, 2026-11-23).
-1f. **ADR 232, Diagnostics at the launch (accepted):** units 1–4 built (removals; 1,000 lines, start line, header; wakes measured as a whole, two wakes joined; *Detailed timing*, the trace compact and ended at a hide). **Left: unit 5** (Help → Diagnostics, the privacy line, off Settings → Notifications, a story and an end-to-end test; the *Detailed timing* switch and its note spaced apart from the lines, the wakes' summary given its own place: the snapshot of 2026-11-25 runs them together), **unit 6** (no user text: a type for a log detail that only core makes, and the marker test over every path; a failure's reason as its type and code only, `failureWords` the place). Its *As built* says what differs (no "connected at"; the page's last run, not its longest pause).
-1e. **The website:** the owner sets up Cloudflare Email Routing for support@; at the launch: What's new's version and date, screenshots, download and App Store links; B-183 before the privacy page is final.
-2. **At the Mac, the owner's:** the cleared-storage screen's buttons on the Simulator (`docs/runbooks.md`).
-3a. **The third user test's leftovers:** ADR 212's decisions 15–17 built; B-173, B-174 on the iPhone; B-180's cause found (OQ-35).
-4. **Phase 7** (ADR 207's *As built*): the owner's week on the native apps (Q125) and the hand checks in `docs/runbooks.md`; B-158 to watch; then B-152.
-- The Mac stays awake while a Claude Code session is open (user hooks, `~/.claude/scripts/awake.sh`; the owner, 2026-11-24): no bare `caffeinate`. A budget missed under load is the runner's to retry (ADR 217); an UNMEASURED one is measured again on a quiet machine.
+**Deployed:** TestFlight build 2217 at 9a5492b; web at b3316c2; the Mac app at 1d9a87d; the relay on Evolu 8.27.2. **Next numbers:** D187, B-209, R-550, OQ-36, ADR 234. **Full run:** e2a60d3's, its snapshots updated in 9146242.
 
-**How each unit goes:** `docs/process.md` (spec or ADR first; `verify:fast`; commit, a `Sweep:` for a class; a fresh reviewer; `review:record` before the next commit; push; the full run about every 6 units).
+**In order** (the owner, 2026-11-25):
+1. **ADR 232 unit 5:** Help → Diagnostics (iPhone and iPad), the privacy line (decision 8), off Settings → Notifications; the *Detailed timing* switch and its note spaced from the lines, the wakes' summary in a place of its own; a story, an end-to-end test.
+2. **ADR 232 unit 6:** no user text in the log (decision 7): a type for a log detail only core makes, the marker test over every path, a failure's reason as its type and code (`failureWords`); B-208 with it.
+3. **OQ-35's (b):** the [DATA-39] rename in the merge import's own undo step, one toast naming it; spec [EXP-06], [DATA-39] first; a two-replica test.
+4. **ADR 233's build** (D186's thresholds), its always-on line; B-205 with it.
+5. **The full run; one TestFlight build** with all of it (no `--inspectable`).
+6. **Launch prep:** a checklist, each item the owner's or Claude's (App Store listing and privacy answers, website, support@, ADR 219, the repository public, B-183); drafts of Claude's texts; nothing published without the owner's yes.
+7. **Then one comprehensive review** of the code as a whole (`docs/reviews/prompt.md`, with `npm run perf:sweep`), after asking the owner; the scoped review the full run asks for waits for it.
+
+**Then:** background wakes from the owner's *Diagnostics* summaries (ADR 208; ADR 213 if wakes rarely end up to date); B-173, B-174 on the iPhone; Phase 7's week on the native apps (Q125) and the hand checks in `docs/runbooks.md`, B-158 to watch, then B-152. Before the website goes live: ADR 219 (the Mac app updates itself, with the owner at the Mac), and the site's home page and FAQ saying so; What's new's version and date, screenshots, download and App Store links.
 
 ## Waiting on the owner
 
-- The Mac app rebuilt at the Mac, its Save dialog ([UI-91]). (Checked by the owner, 2026-11-25: the real account runs on the native iPhone app; its data erased there, it joined again by scanning the Mac app's QR code and synced: "It worked perfectly".)
+- The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
+- Cloudflare Email Routing for support@.
+- At the Mac: the Mac app rebuilt, its Save dialog ([UI-91]); the cleared-storage screen's buttons on the Simulator.
 
 ## Also due
 
