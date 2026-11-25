@@ -436,6 +436,12 @@ describe('export and import', () => {
   });
 
   /** An account with the fixture's properties, and a file of another's `priority` alone, under `id`. */
+  // The lowest and the highest ids an id can be, in the order (`ordinal`) that picks which twin keeps the key: `-` is the
+  // first of the id alphabet and `z` the last, so an account's random id falls between them (an id starting with `-`
+  // sorts below '000…', 1 in 64 of them, which made the all-zero id a flaky "lowest").
+  const LOWEST_ID = '-'.repeat(22);
+  const HIGHEST_ID = 'z'.repeat(22);
+
   async function twinPriority(id: string) {
     const account = createTestCore();
     await addMockProperties(account);
@@ -453,13 +459,13 @@ describe('export and import', () => {
       .sort();
 
   it('[DATA-39] [EXP-06] [EXP-07] a merge bringing a property the account has: the file’s, with the higher id, renamed in the import’s own step; one toast says so; Undo reverts both', async () => {
-    const { account, text } = await twinPriority('zzzzzzzzzzzzzzzzzzzzzz');
+    const { account, text } = await twinPriority(HIGHEST_ID);
     const ours = (await properties(account.ctx))[0]![0]!;
     const undo = new UndoStack();
     const result = await importText(account.ctx, text, 'merge', undo);
     expect(await properties(account.ctx)).toEqual([
       [ours, 'priority', 'Priority'],
-      ['zzzzzzzzzzzzzzzzzzzzzz', 'priority_2', 'Priority (2)'],
+      [HIGHEST_ID, 'priority_2', 'Priority (2)'],
     ]);
     expect(importToastText(result)).toBe(
       'Merged: 1 added, 0 updated, 0 already up to date. “Priority” was already here: the file’s is now “Priority (2)”.',
@@ -470,12 +476,12 @@ describe('export and import', () => {
   });
 
   it('[DATA-39] [EXP-06] [EXP-07] when the account’s own has the higher id, it is the one renamed, in the same step, and the toast says “this account’s”; Undo gives its key back', async () => {
-    const { account, text } = await twinPriority('0000000000000000000000');
+    const { account, text } = await twinPriority(LOWEST_ID);
     const ours = (await properties(account.ctx))[0]![0]!;
     const undo = new UndoStack();
     const result = await importText(account.ctx, text, 'merge', undo);
     expect(await properties(account.ctx)).toEqual([
-      ['0000000000000000000000', 'priority', 'Priority'],
+      [LOWEST_ID, 'priority', 'Priority'],
       [ours, 'priority_2', 'Priority (2)'],
     ]);
     expect(importToastText(result)).toMatch(/“Priority” was already here: this account’s is now “Priority \(2\)”\.$/);
@@ -484,14 +490,14 @@ describe('export and import', () => {
   });
 
   it('[DATA-39] [EXP-05] a file holding an older copy of the account’s own twin: that copy is skipped, so the account’s row is the one renamed', async () => {
-    const { account, text } = await twinPriority('0000000000000000000000');
+    const { account, text } = await twinPriority(LOWEST_ID);
     const ours = (await properties(account.ctx))[0]![0]!;
     const own = (await exportData(account.ctx)).tables.property_def!.find((r) => r.id === ours)!; // as old as the stored row
     const file = JSON.parse(text) as { tables: { property_def: unknown[] } };
     file.tables.property_def.push(own);
     const result = await importText(account.ctx, JSON.stringify(file), 'merge');
     expect(await properties(account.ctx)).toEqual([
-      ['0000000000000000000000', 'priority', 'Priority'],
+      [LOWEST_ID, 'priority', 'Priority'],
       [ours, 'priority_2', 'Priority (2)'],
     ]);
     expect(importToastText(result)).toMatch(/“Priority” was already here: this account’s is now “Priority \(2\)”\.$/);
@@ -499,9 +505,9 @@ describe('export and import', () => {
   });
 
   it('[DATA-39] [EXP-06] a file that holds a key twice itself: the toast says so, not that it was already here', async () => {
-    const { text } = await twinPriority('0000000000000000000000');
+    const { text } = await twinPriority(LOWEST_ID);
     const file = JSON.parse(text) as { tables: { property_def: Record<string, unknown>[] } };
-    file.tables.property_def.push({ ...file.tables.property_def[0], id: 'zzzzzzzzzzzzzzzzzzzzzz' });
+    file.tables.property_def.push({ ...file.tables.property_def[0], id: HIGHEST_ID });
     const empty = createTestCore();
     const result = await importText(empty.ctx, JSON.stringify(file), 'merge');
     expect(importToastText(result)).toMatch(

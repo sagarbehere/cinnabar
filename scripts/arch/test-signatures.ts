@@ -1,6 +1,14 @@
 // The ownership signatures over test code (ADR 046): end-to-end specs and helpers, tests' storage, command contexts,
 // temporary folders, the fixture's day and a test's name. `signatures.ts` holds the rest and lists these with its own.
-import { CHAOS_DIR, E2E_CODE_GLOBS, PACKAGE_TESTS, TEST_CODE, TEST_FILES, TESTS_TS } from '../lib/paths';
+import {
+  CHAOS_DIR,
+  E2E_CODE_GLOBS,
+  PACKAGE_TESTS,
+  TEST_CODE,
+  TEST_FILES,
+  TESTS_TS,
+  UNIT_TEST_GLOBS,
+} from '../lib/paths';
 import { CHECKER, E2E_HELPERS, E2E_SPECS, EVERYTHING, type Signature } from './scopes';
 
 /** `e2e-wait-literal`: a number given to `waitForTimeout` (on its line or the next) or to a `setTimeout` sleep in a spec (R-14, review F1 of `b7dec10`). */
@@ -32,9 +40,9 @@ export const TEST_SIGNATURES: Signature[] = [
     // ADR 217: a bound on waiting only catches a hang, so the full run stretches it; a number written on an expect, a
     // poll or a test overrides the config's stretched default and stays as written.
     id: 'test-timeout-literal',
-    // the third forms: `{ timeout: 5000 }`, `test.setTimeout(240_000)`, and Vitest's last argument, `}, 30_000);`
+    // the three forms: `{ timeout: 5000 }`, `test.setTimeout(240_000)`, and Vitest's last argument, `}, 30_000);`
     pattern: /\btimeout:\s*\d|\b(?:test|it)\.setTimeout\(\s*\d|^\s*\}\s*,\s*\d[\d_]*\s*\)\s*;?\s*$/,
-    scope: [TESTS_TS, ...PACKAGE_TESTS],
+    scope: [TESTS_TS, ...UNIT_TEST_GLOBS],
     allowed: ['tests/e2e/support/timing.ts', ...CHECKER],
     includeTests: true,
     owner:

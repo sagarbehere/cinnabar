@@ -9,7 +9,9 @@ import { asInANativeApp, expect, openApp, test, watchForFaults } from './support
 import { mod } from './support/keys';
 import { screenTitle, settings } from './support/landmarks';
 import { row } from './support/rows';
+import { joinAccount, syncThisAccount } from './support/sync';
 import { START_OVER_MS, within } from './support/timing';
+import { startTestRelay } from '../sync/relay';
 
 // [UI-93] [CMD-53] Erasing this device's data (ADR 176), and that the old database's files are really gone. Each test
 // opens its own browser with a lasting profile: Playwright's WebKit gives its usual throwaway one no origin-private
@@ -146,6 +148,55 @@ test.describe('erasing this device’s data', () => {
 
       await startedOver(page, old);
     });
+  });
+
+  test('[CMD-53] a syncing device erased: the relay and the other devices keep the account, every task, and the old phrase joins it again', async ({
+    browserName,
+  }, testInfo) => {
+    test.skip(
+      browserName !== 'chromium',
+      'Join reloads, and Playwright’s WebKit keeps nothing over a reload (sync-setup.spec.ts)',
+    );
+    const relay = await startTestRelay();
+    const others = await chromium.launch();
+    const { baseURL } = testInfo.project.use;
+    /** Another device: a browser profile of its own, on a new install. */
+    const device = async () => {
+      const page = await (
+        await others.newContext({ ...(baseURL ? { baseURL } : {}), serviceWorkers: 'block' })
+      ).newPage();
+      const check = watchForFaults(page);
+      await openApp(page, { empty: true });
+      return { page, check };
+    };
+    try {
+      await ownBrowser(testInfo, browserName, async (_, newPage) => {
+        const erased = await newPage();
+        const old = await oneTask(erased);
+        const phrase = await syncThisAccount(erased, relay.url);
+        const kept = await device();
+        await joinAccount(kept.page, phrase, relay.url);
+        await expect(row(kept.page, 'Water the plants')).toBeVisible(within(30_000));
+
+        await eraseNow(erased);
+        await startedOver(erased, old);
+
+        // the other device still holds the task, and writes to the account after the erase as before
+        await enterTasks(kept.page, ['Call the bank'], 'n');
+        await expect(row(kept.page, 'Water the plants')).toBeVisible();
+        // a third device joining the old phrase finds both on the relay: nothing was deleted from the account
+        const joined = await device();
+        await joinAccount(joined.page, phrase, relay.url);
+        for (const title of ['Water the plants', 'Call the bank'])
+          await expect(row(joined.page, title)).toBeVisible(within(30_000));
+        await expect(row(erased, 'Call the bank')).toHaveCount(0); // the erased device is another account now
+        kept.check();
+        joined.check();
+      });
+    } finally {
+      await others.close();
+      await relay.close();
+    }
   });
 
   test('[CMD-53] [SYNC-17] in a native app’s one-tab worker (no SharedWorker) the erase ends too, on the new account (B-74)', async ({
