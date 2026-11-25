@@ -70,6 +70,10 @@ struct Pending {
     woken: std::time::Instant,
     /// Which wake it is: the page's `done` names it, so a wake's page never ends a later wake's task (review F1 of eea2497).
     id: u64,
+    /// [UI-113] ADR 232 decision 3: the tasks iOS handed over while this wake ran, joined to it: told as it is told.
+    joined: Vec<Retained<AnyObject>>,
+    /// [UI-113] ADR 232 decision 3: when the page last said it ran during this wake (`wake_alive`).
+    alive: Option<std::time::Instant>,
 }
 
 /// The last wake's id; each wake iOS starts takes the next.
@@ -156,13 +160,36 @@ fn end(task: &AnyObject, success: bool) {
     let _: () = unsafe { msg_send![task, setTaskCompletedWithSuccess: Bool::new(success)] };
 }
 
-/// A wake ended before the page finished it, by iOS's expiry or the shell's own end: the page told, by the wake's id, so it
-/// writes nothing more in that wake's name, then iOS told it is over, not successful, last.
+/// A wake ended before the page finished it, by iOS's expiry or the shell's own end: when the page last ran in it
+/// (ADR 232 decision 3), the page told, by the wake's id, so it writes nothing more in that wake's name, then iOS told
+/// each of its tasks is over, not successful, last.
 fn ended(app: &tauri::AppHandle, pending: Pending) {
+    note(
+        app,
+        "paused",
+        Some(
+            &pending
+                .alive
+                .map_or(String::new(), |at| seconds_between(pending.woken, at)),
+        ),
+    );
     if let Err(e) = app.emit("background-wake-ended", pending.id) {
         note(app, "failed", Some(&e.to_string()));
     }
-    end(&pending.task, false);
+    end_all(&pending, false);
+}
+
+/// Tells iOS the wake's task and every task joined to it are over.
+fn end_all(pending: &Pending, success: bool) {
+    end(&pending.task, success);
+    for task in &pending.joined {
+        end(task, success);
+    }
+}
+
+/// [UI-113] Seconds from `from` to `to`, as the log keeps them: one decimal.
+fn seconds_between(from: std::time::Instant, to: std::time::Instant) -> String {
+    format!("{:.1}", to.duration_since(from).as_secs_f64())
 }
 
 /// Registers both kinds of task; called from `setup`, before launch ends.
@@ -198,18 +225,41 @@ fn register_kind(app: &tauri::App, kind: Kind) -> Result<(), Box<dyn std::error:
         }
         let expired = handle.clone();
         // Kept before its expiry is set, so an expiry finds it (review F5); a task still kept from before is ended first.
+        // [UI-113] ADR 232 decision 3: a task handed over while a wake runs joins it, told done as that one is; iOS's
+        // expiry of the joined task ends it alone
+        {
+            let mut pending = lock(&PENDING);
+            if let Some(running) = pending.as_mut() {
+                running.joined.push(task.clone());
+                drop(pending);
+                note(&handle, "joined", Some(kind.word()));
+                let joined = task.clone();
+                // ended once: by its own expiry here, taken out of the wake's list first, or with the wake (`end_all`)
+                let expiry = block2::RcBlock::new(move || {
+                    let mine = lock(&PENDING).as_mut().is_some_and(|p| {
+                        let before = p.joined.len();
+                        p.joined.retain(|t| Retained::as_ptr(t) != Retained::as_ptr(&joined));
+                        p.joined.len() < before
+                    });
+                    if mine {
+                        end(&joined, false);
+                    }
+                });
+                // SAFETY: `setExpirationHandler:` takes a block, which the task copies.
+                let _: () = unsafe { msg_send![&*task, setExpirationHandler: &*expiry] };
+                return;
+            }
+        }
         let id = WAKES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-        let replaced = lock(&PENDING).replace(Pending {
+        *lock(&PENDING) = Some(Pending {
             task: task.clone(),
             called: true, // called below
             asked_again: false,
             woken: std::time::Instant::now(),
             id,
+            joined: Vec::new(),
+            alive: None,
         });
-        if let Some(old) = replaced {
-            end(&old.task, false);
-            note(&handle, "failed", Some("a new wake came before the last one ended")); // review F4 of 0d8e080
-        }
         // [UI-113] iOS ended it first: how long it gave, by this clock.
         let expiry = block2::RcBlock::new(move || {
             if let Some(pending) = take(id) {
@@ -468,14 +518,17 @@ pub fn request_wake(app: tauri::AppHandle) {
 pub fn wake_done(app: tauri::AppHandle, id: u64, success: bool) {
     if let Some(pending) = take(id) {
         note(&app, "done", None);
-        end(&pending.task, success); // last (review F2 of 1ede575)
+        end_all(&pending, success); // last (review F2 of 1ede575)
     }
 }
 
-/// [UI-113] A step of the page's, written to the log.
+/// [UI-113] ADR 232 decision 3: the page says it is running during wake `id`, about once a second, so a wake iOS ends
+/// says when the page last ran.
 #[tauri::command]
-pub fn log_wake(app: tauri::AppHandle, step: String, detail: Option<String>) -> Result<(), String> {
-    append(&app, &step, detail.as_deref())
+pub fn wake_alive(id: u64) {
+    if let Some(pending) = lock(&PENDING).as_mut().filter(|p| p.id == id) {
+        pending.alive = Some(std::time::Instant::now());
+    }
 }
 
 /// [UI-113] One entry of a batch the page writes together.
@@ -485,23 +538,24 @@ pub struct LogEntry {
     detail: Option<String>,
 }
 
-/// [UI-113] ADR 232 decision 2: the page's lines written together, in one write.
+/// [UI-113] ADR 232 decision 2: the page's lines written together, in one write; off the main thread (async), whose
+/// stalls the log measures.
 #[tauri::command]
-pub fn log_wake_lines(app: tauri::AppHandle, lines: Vec<LogEntry>) -> Result<(), String> {
+pub async fn log_wake_lines(app: tauri::AppHandle, lines: Vec<LogEntry>) -> Result<(), String> {
     let entries: Vec<(&str, Option<&str>)> = lines.iter().map(|l| (l.step.as_str(), l.detail.as_deref())).collect();
     append_all(&app, &entries)
 }
 
 /// [UI-113] *Clear*: the log emptied, on this device (ADR 208's second amendment: the owner clears it before a test).
 #[tauri::command]
-pub fn clear_wake_log(app: tauri::AppHandle) -> Result<(), String> {
+pub async fn clear_wake_log(app: tauri::AppHandle) -> Result<(), String> {
     let _one_writer = lock(&LOG);
     crate::shell_files::write_whole(&log_file(&app)?, "")
 }
 
 /// [UI-113] The log's text, empty when nothing was written yet.
 #[tauri::command]
-pub fn read_wake_log(app: tauri::AppHandle) -> Result<String, String> {
+pub async fn read_wake_log(app: tauri::AppHandle) -> Result<String, String> {
     Ok(crate::shell_files::read_or_none(&log_file(&app)?)?.unwrap_or_default())
 }
 

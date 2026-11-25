@@ -5,6 +5,7 @@ import {
   busyDetail,
   connectionFor,
   planDetail,
+  diagnosticLines,
   diagnosticsHeader,
   readWakeLog,
   stageLines,
@@ -15,13 +16,13 @@ import {
   WAKE_SYNC_BUDGET_MS,
   WAKE_WORDS,
   syncSeconds,
-  wakeLines,
+  wakeSummaryLines,
   type DeviceFacts,
   type ReminderPlan,
   type SyncSetup,
 } from '@cinnabar/core';
 import type { CollectedTrace, SyncStatus } from '@cinnabar/storage/adapter';
-import { timerNow, type Timers } from '@cinnabar/ui/logic';
+import { timerNow, WAKE_ALIVE_MS, type Timers } from '@cinnabar/ui/logic';
 import { failureWords } from '@cinnabar/storage/failure-words';
 import { logRaw } from '../errors';
 import type { JobListener } from '../job-measure';
@@ -123,6 +124,13 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
   running.current = wake;
   const since = d.now();
   const done = (success: boolean) => shell.done(id, success);
+  // [UI-113] ADR 232 decision 3: while the wake runs, the page says it runs, so a wake iOS ends says when it last did
+  let beat: unknown = null;
+  const alive = () => {
+    shell.alive(id).catch((e: unknown) => logRaw('the wake log', e));
+    beat = d.timers.set(alive, WAKE_ALIVE_MS);
+  };
+  alive();
   try {
     // The page's age: beside the shell's `woken`, it shows whether iOS had to start the app for this wake.
     await shell.log('heard', syncSeconds(shell.upMs()));
@@ -146,6 +154,7 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
     if (!wake.over) await shell.log('failed', failureWords(error)).catch((e: unknown) => logRaw('the wake log', e));
     await done(false);
   } finally {
+    d.timers.clear(beat);
     if (running.current === wake) running.current = null; // never a newer wake's
   }
 }
@@ -175,14 +184,16 @@ export function createWakes(d: WakesDeps) {
       : Promise.resolve();
 
   return {
+    /** [UI-113] ADR 232 decision 2: as the page starts, before the start's job: which build started, first in the log. */
+    logStart: (): void => {
+      shell
+        ?.started()
+        .then((f) => void (facts = f))
+        .catch((e: unknown) => logRaw('the diagnostic log', e));
+    },
     /** After the start: wakes from now on, and one that launched the app before the page listened; a failure to listen is logged, never stops the app (B-145). */
     start: (): void => {
       if (!shell) return;
-      // ADR 232 decision 2: each start says which build started, so the lines before and after it read by build
-      shell
-        .facts()
-        .then((f) => ((facts = f), shell.log('started', f?.build ?? undefined)))
-        .catch((e: unknown) => logRaw('the diagnostic log', e));
       const failed = (e: unknown) => logRaw('listening for background wakes', e);
       // the end heard first, then wakes taken: a wake called at once (one waiting as the page starts) can still be ended
       shell
@@ -199,8 +210,13 @@ export function createWakes(d: WakesDeps) {
     read: async () => {
       if (shell) d.state.wakeLog = readWakeLog(await shell.read());
     },
-    /** [UI-113] The lines Settings shows, newest first; null without wakes. */
-    lines: (): string[] | null => (shell ? wakeLines(d.state.wakeLog ?? [], d.timeOf).reverse() : null),
+    /** [UI-113] The lines *Diagnostics* shows: the wakes' summary (ADR 232 decision 3), then the log newest first; null without wakes. */
+    lines: (): string[] | null => {
+      if (!shell) return null;
+      const entries = d.state.wakeLog ?? [];
+      const log = diagnosticLines(entries, d.timeOf).reverse();
+      return log.length ? [...wakeSummaryLines(entries, d.timeOf), ...log] : [];
+    },
     /** [UI-113] *Clear*, in its turn. */
     clear: () => d.post(() => (shell ? clearLog(d, shell) : undefined), 'Clear the diagnostics'),
     /**
@@ -209,8 +225,9 @@ export function createWakes(d: WakesDeps) {
      * as sync's copies are.
      */
     copy: () => {
+      const entries = d.state.wakeLog ?? [];
       const header = diagnosticsHeader(d.version, facts, d.timeOf(d.now()));
-      const text = [header, ...wakeLines(d.state.wakeLog ?? [], d.timeOf)].join('\n');
+      const text = [header, ...wakeSummaryLines(entries, d.timeOf), ...diagnosticLines(entries, d.timeOf)].join('\n');
       return copyNow(d, text, WAKE_WORDS.copied, 'Copy the diagnostics');
     },
   };

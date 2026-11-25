@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- In the iPhone and iPad app, *Diagnostics* says how well background refresh works: after each background wake, one line saying how it went (up to date after how long, or not, and why; whether the app had to load first; when the page last ran if iOS cut it short), and above the lines a summary of every wake it holds, per build: how many were up to date, their median and slowest time, and how the others ended. Two wakes that come together are now one wake, told done to iOS as such, instead of the first being reported as failed.
 - In a grouped view, a selected task drawn in several groups is highlighted only in the row you chose it on, and while dragging, only the parent under the pointer is lit, not its copies in other groups.
 - In a grouped view, a parent drawn in several groups (dimmed, above its matching subtasks in each) now opens and closes in the group you fold it in; its other copies stay as they were.
 - In the iPhone and iPad app, Cinnabar also asks iOS for its longer background time (a processing task, which iOS gives when the phone is idle, often overnight), beside the short refresh, and runs each background wake in a way that may let iOS keep the app working for the whole wake instead of pausing it after a second. *Diagnostics* says which kind each wake was and how long iOS gave it ("iOS woke Cinnabar in the background (refresh; 29.8 s to run)").

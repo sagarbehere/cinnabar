@@ -256,7 +256,7 @@ pub fn run() {
         #[cfg(target_os = "ios")]
         background::wake_done,
         #[cfg(target_os = "ios")]
-        background::log_wake,
+        background::wake_alive,
         #[cfg(target_os = "ios")]
         background::log_wake_lines,
         #[cfg(target_os = "ios")]

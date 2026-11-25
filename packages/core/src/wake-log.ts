@@ -34,6 +34,8 @@ export const WAKE_STEPS = [
   'shown',
   'trace',
   'started',
+  'joined',
+  'paused',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -75,7 +77,7 @@ export const WAKE_KINDS = ['refresh', 'processing'] as const;
 const KIND_SEPARATOR = ';';
 
 /** A detail's kind and the rest, when it starts with one (a line written before ADR 231 has none). */
-function kindOf(detail: string): { kind: string | null; rest: string } {
+export function kindOf(detail: string): { kind: string | null; rest: string } {
   const at = detail.indexOf(KIND_SEPARATOR);
   const head = at < 0 ? detail : detail.slice(0, at);
   if (!(WAKE_KINDS as readonly string[]).includes(head)) return { kind: null, rest: detail };
@@ -115,6 +117,8 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   shown: (d) => `Shown again: the database answered after ${d}`,
   trace: (d) => d, // worded as written (`traceLines`)
   started: (d) => `${APP_DISPLAY_NAME} ${d ? `build ${d} ` : ''}started`, // ADR 232 decision 2: each page start
+  joined: (d) => `iOS woke ${APP_DISPLAY_NAME} again${d ? ` (${d})` : ''} while a wake ran: it joined that wake`, // ADR 232 decision 3
+  paused: (d) => (d ? `The page last ran at ${secondsText(d)} in the wake` : 'The page didn’t run in the wake'), // the shell's, as iOS or it ended one
 };
 
 /**

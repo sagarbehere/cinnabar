@@ -66,3 +66,8 @@ Built unit by unit, each reviewed, after acceptance:
 - A user's log shows a stall the always-on lines can't place: *Detailed timing* asked of them, or a line moved out from behind it.
 - The summary shows wakes rarely up to date: ADR 213 (push wakes) or a native wake comes first, before the next build of anything else.
 - The stall's trigger is found (ADR 224 decision 4): what of *Detailed timing* stays is decided again.
+
+## As built
+
+- **Decision 3, "connected at" left out** (2026-11-25): the app's sync status has no connected state apart from syncing (`SyncStatus`: none, syncing, synced, lost, failed, skipped), so when the connection opened can't be told from when the exchange began. A wake's line says up to date after how long, or what sync was doing; its step lines keep each change of the status with its time. Measuring the connection itself needs Evolu's transport events, which only *Detailed timing* keeps.
+

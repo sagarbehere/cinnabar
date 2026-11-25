@@ -41,8 +41,12 @@ function setUp(
   };
   const shell: WakeShell = {
     deviceState: async () => 'Low Power Mode off, thermal state nominal, protected data available',
-    facts: async () => ({ build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' }),
+    started: async () => {
+      started.push('2240');
+      return { build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
+    },
     ask: async () => void logged.push('ask'),
+    alive: async (id) => void beats.push(id),
     // the shell ends only the task it keeps, and only for its own wake (review F1 of eea2497)
     done: async (id, success) => {
       if (id !== task) return;
@@ -50,7 +54,6 @@ function setUp(
       done.push(success);
     },
     log: async (step: WakeStep, detail?: string) => {
-      if (step === 'started') return void started.push(detail ?? ''); // each start's line, apart from the wakes'
       logged.push(detail === undefined ? step : `${step} ${detail}`);
       if (step === 'heard' && o.endsAtHeard) iosEnds(); // iOS's expiry while the page writes its first line
     },
@@ -76,6 +79,7 @@ function setUp(
   };
   const plans: string[] = [];
   const started: string[] = [];
+  const beats: number[] = [];
   const toasts: string[] = [];
   const copied: string[] = [];
   const state = { wakeLog: null } as unknown as AppState;
@@ -113,6 +117,8 @@ function setUp(
     advance: (ms: number) => void (clock += ms),
     now: () => clock,
     started,
+    beats,
+    timers,
     status: (s: SyncStatus) => listeners.forEach((l) => l(s)),
     expireBudget: () => [...timers].forEach((fire) => fire()),
     iosEnds,
@@ -325,20 +331,38 @@ describe('a background wake (ADR 208)', () => {
     expect(t.wakes.lines()).toEqual([]);
     await t.wakes.read();
     expect(t.wakes.lines()).toEqual([
+      'Background wakes on builds before these lines (since t2): 1. Not up to date: 1 (not ended yet 1).', // ADR 232 decision 3
       `t2 · iOS woke ${APP_DISPLAY_NAME} in the background`,
       't1 · Asked iOS for a background wake',
     ]);
     t.wakes.copy();
     await t.settle();
-    expect([t.copied[0]?.split('\n').slice(0, 2), t.toasts]).toEqual([
-      [`${APP_DISPLAY_NAME} 2026-11-25 · abc1234 · copied t${t.now()}`, 't1 · Asked iOS for a background wake'],
+    expect([t.copied[0]?.split('\n').slice(0, 3), t.toasts]).toEqual([
+      [
+        `${APP_DISPLAY_NAME} 2026-11-25 · abc1234 · copied t${t.now()}`,
+        'Background wakes on builds before these lines (since t2): 1. Not up to date: 1 (not ended yet 1).',
+        't1 · Asked iOS for a background wake',
+      ],
       [WAKE_WORDS.copied],
     ]); // before the start, the shell's facts aren't known: the version alone
   });
 
-  it('[UI-113] ADR 232 decision 2: each start writes which build started; the copy’s header then names the build, the system and the model', async () => {
-    const t = setUp({ relay: null });
+  it('[UI-113] ADR 232 decision 3: while a wake runs the page tells the shell each second; once it is over, no more', async () => {
+    const t = setUp(); // sync not up to date: the wake waits
     t.wakes.start();
+    await t.settle();
+    expect(t.beats).toEqual([1]);
+    t.status({ state: 'synced', upToDateSince: t.now() + 1 });
+    await t.settle();
+    expect([t.done, t.beats.length]).toEqual([[true], 1]);
+    for (const tick of [...t.timers]) tick(); // a beat left armed would beat again
+    await t.settle();
+    expect(t.beats.length).toBe(1);
+  });
+
+  it('[UI-113] ADR 232 decision 2: the start writes which build started; the copy’s header then names the build, the system and the model', async () => {
+    const t = setUp({ relay: null });
+    t.wakes.logStart();
     await t.settle();
     expect(t.started).toEqual(['2240']);
     await t.wakes.read();

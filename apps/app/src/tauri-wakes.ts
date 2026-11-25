@@ -24,11 +24,16 @@ export interface WakeShell {
   ask: () => Promise<void>;
   /** Tells iOS the wake `id` is over (the next was asked for as it began); nothing when it is no longer the one kept. */
   done: (id: number, success: boolean) => Promise<void>;
+  /** [UI-113] ADR 232 decision 3: the page runs during wake `id` (the shell keeps when it last heard). */
+  alive: (id: number) => Promise<void>;
   log: (step: WakeStep, detail?: string) => Promise<void>;
   /** [UI-113] ADR 224's amendment: lines written one after another, none of another write between them (a slow job's with its stages). */
   logTogether: (lines: readonly { step: WakeStep; detail: string }[]) => Promise<void>;
-  /** [UI-113] ADR 232 decision 2: this build's number, the system and the model, as the shell reads them; null if they don't read. */
-  facts: () => Promise<DeviceFacts | null>;
+  /**
+   * [UI-113] ADR 232 decision 2: the start's line, "Cinnabar build N started", first in the log's order, so what the start
+   * writes comes after it; resolves with this build's number, the system and the model (null if they don't read).
+   */
+  started: () => Promise<DeviceFacts | null>;
   /** The log's text, as the shell keeps it (core's `readWakeLog` reads it). */
   read: () => Promise<string>;
   /** [UI-113] *Clear*: the log emptied. */
@@ -51,23 +56,32 @@ export interface WakeShell {
  * another write. A write's failure is its caller's to report, through the promise it is given; the chain only waits for it.
  */
 let written: Promise<unknown> = Promise.resolve();
-function inOrder(lines: readonly { step: WakeStep; detail?: string | undefined }[]): Promise<void> {
-  const write = written.then(() =>
-    invoke<void>('log_wake_lines', { lines: lines.map(({ step, detail }) => ({ step, detail: detail ?? null })) }),
-  ); // ADR 232 decision 2: one write for the group
-  written = write.then(
+function inChain<T>(job: () => Promise<T>): Promise<T> {
+  const run = written.then(job);
+  written = run.then(
     () => undefined,
-    () => undefined, // reported by the caller of `write`
+    () => undefined, // reported by the caller of `run`
   );
-  return write;
+  return run;
 }
+/** ADR 232 decision 2: one write for the group. */
+const write = (lines: readonly { step: WakeStep; detail?: string | null | undefined }[]) =>
+  invoke<void>('log_wake_lines', { lines: lines.map(({ step, detail }) => ({ step, detail: detail ?? null })) });
+const inOrder = (lines: readonly { step: WakeStep; detail?: string | undefined }[]): Promise<void> =>
+  inChain(() => write(lines));
 
 const tauriWakes = (): WakeShell => ({
   ask: () => invoke<void>('ask_wake'),
   done: (id, success) => invoke<void>('wake_done', { id, success }),
+  alive: (id) => invoke<void>('wake_alive', { id }),
   log: (step, detail) => inOrder([{ step, detail }]),
   logTogether: inOrder,
-  facts: () => invoke<unknown>('device_facts').then(readDeviceFacts),
+  started: () =>
+    inChain(async () => {
+      const facts = readDeviceFacts(await invoke<unknown>('device_facts'));
+      await write([{ step: 'started', detail: facts?.build }]);
+      return facts;
+    }),
   read: () => invoke<string>('read_wake_log'),
   clear: () => invoke<void>('clear_wake_log'),
   upMs: () => performance.now(),

@@ -1,5 +1,6 @@
 //! [UI-113] ADR 232 decision 2: the facts the diagnostics' header and start line name, read by the shell, which alone can:
-//! the build number iOS knows the app by (the bundle's `CFBundleVersion`, `npm run testflight`'s commit count), the
+//! the build number the build was given (`bundle.iOS.bundleVersion`, which iOS reads as `CFBundleVersion`: `npm run
+//! testflight`'s commit count; none in another build), the
 //! system's version, and the hardware's model identifier ("iPhone18,2", which names it exactly).
 
 use std::ffi::{CStr, c_char, c_int, c_void};

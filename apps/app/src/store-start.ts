@@ -30,6 +30,7 @@ export function startStore(o: AppOptions, b: StoreSections) {
     updates,
     listenForClicks: reminders.listen,
     startWakes: wakes.start,
+    logStart: wakes.logStart,
     typing: {
       openView: selection.openView,
       reopenEntry: b.edit.entry.reopenEntry,
@@ -79,10 +80,13 @@ async function startUp(
     listenForClicks: () => void;
     /** [UI-108] ADR 208: hears iOS's background wakes, and takes one that launched the app, once the account is open. */
     startWakes: () => void;
+    /** [UI-113] ADR 232 decision 2: the start's line in the diagnostic log, before anything the start writes. */
+    logStart: () => void;
     /** [UI-90] ADR 175: what the kept text needs to come back where it was. */
     typing: Omit<TypingDeps, 'state' | 'core' | 'localState' | 'post' | 'windows'>;
   },
 ) {
+  d.logStart(); // [UI-113] first, so a slow or failing start's lines come after it
   const started = d.enqueueOrThrow(startJob(o, d), 'Open the account');
   followDevice(o, d); // ADR 167: its name, theme and text size as another window gives them; sync's own module follows its value
   o.watchMinute(() => d.post(d.minuteTurn, 'The minute')); // [UI-100] what names now follows the minute; [DATA-03] a new day refreshes; a wake or the clock set within the day plans the reminders again (R-453, ADR 223)

@@ -186,6 +186,12 @@ export const PAUSE_TICK_MS = 100;
  */
 export const TRACE_COLLECT_MS = 15_000;
 
+/**
+ * [UI-113] ADR 232 decision 3: how often the page tells the shell it runs during a background wake, so a wake iOS ends
+ * says when the page last ran, to the second.
+ */
+export const WAKE_ALIVE_MS = 1_000;
+
 /** [UI-113] ADR 224 decision 1: how often each hop of the unlock trace is sampled: three of the page's ticks. */
 export const TRACE_EVERY_MS = 3 * PAUSE_TICK_MS;
 /** [UI-113] ADR 224 decision 1: how long every hop must be fast for the trace to stop. */

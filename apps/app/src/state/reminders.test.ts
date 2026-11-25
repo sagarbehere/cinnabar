@@ -30,11 +30,12 @@ const loggingShell = (logged: string[]): WakeShell =>
   ({
     take: async () => null,
     ask: async () => undefined,
+    alive: async () => undefined,
     log: async (step: string, detail?: string) => void logged.push(`${step} ${detail ?? ''}`),
     logTogether: async (lines: { step: string; detail: string }[]) => {
       for (const { step, detail } of lines) logged.push(`${step} ${detail}`);
     },
-    facts: async () => null,
+    started: async () => null,
     read: async () => '',
     onWake: async () => undefined,
     onEnded: async () => undefined,

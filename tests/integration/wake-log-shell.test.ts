@@ -88,8 +88,8 @@ describe('the shell writes the wake log core reads (R-493)', () => {
     const literals = args.filter((a) => a.startsWith('"')).map((a) => a.slice(1, -1));
     expect(literals.length).toBeGreaterThanOrEqual(6);
     expect(literals.filter((s) => !(WAKE_STEPS as readonly string[]).includes(s))).toEqual([]);
-    // The rest are `note`'s and `log_wake`'s pass-throughs of a step given to them: the page's, typed `WakeStep`.
-    expect([...new Set(args.filter((a) => !a.startsWith('"')))].sort()).toEqual(['&step', 'step']);
+    // The rest is `note`'s pass-through of a step given to it; the page's own pass through `log_wake_lines`, typed `WakeStep`.
+    expect([...new Set(args.filter((a) => !a.startsWith('"')))].sort()).toEqual(['step']);
   });
 
   it('[UI-113] each entry has the keys core reads, and the shell keeps as many as core shows', () => {

@@ -284,10 +284,10 @@ export {
   WAKE_END_MS,
   syncStepDetail,
   WAKE_WORDS,
-  wakeLines,
   type WakeEntry,
   type WakeStep,
 } from './wake-log';
+export { diagnosticLines, wakeSummaryLines } from './wake-summary';
 export { MAC_REMOVAL_AGAIN, MAC_REMOVAL_INTRO, MAC_REMOVAL_STEPS } from './removing-help';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';
 export { groupBy } from './group-by';
