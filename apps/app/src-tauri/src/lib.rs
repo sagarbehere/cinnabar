@@ -35,6 +35,8 @@ mod keychain_macos {
 #[cfg(target_os = "ios")]
 mod background;
 #[cfg(target_os = "ios")]
+mod device_facts;
+#[cfg(target_os = "ios")]
 mod keychain_ios;
 
 #[cfg(apple)]
@@ -255,6 +257,10 @@ pub fn run() {
         background::wake_done,
         #[cfg(target_os = "ios")]
         background::log_wake,
+        #[cfg(target_os = "ios")]
+        background::log_wake_lines,
+        #[cfg(target_os = "ios")]
+        device_facts::device_facts,
         #[cfg(target_os = "ios")]
         background::read_wake_log,
         #[cfg(target_os = "ios")]

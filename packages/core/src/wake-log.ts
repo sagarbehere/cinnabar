@@ -33,6 +33,7 @@ export const WAKE_STEPS = [
   'plan',
   'shown',
   'trace',
+  'started',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -52,7 +53,7 @@ export interface WakeEntry {
 }
 
 /** At most this many entries are kept and shown (the shell trims the file to it: its `LOG_LIMIT`, held to this by the same test). */
-export const WAKE_LOG_LIMIT = 200; // ADR 223: room for the busy lines beside a week's wakes (review F4 of 694b478)
+export const WAKE_LOG_LIMIT = 1000; // ADR 232 decision 2: about two weeks on the owner's phone, traces and slow jobs among them
 
 /** [UI-108] How long a wake waits for sync before it plans with what it has, within iOS's 30 seconds. */
 export const WAKE_SYNC_BUDGET_MS = 20_000;
@@ -113,6 +114,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   plan: () => 'Planned reminders', // worded with the next summary's time by `planWords`
   shown: (d) => `Shown again: the database answered after ${d}`,
   trace: (d) => d, // worded as written (`traceLines`)
+  started: (d) => `${APP_DISPLAY_NAME} ${d ? `build ${d} ` : ''}started`, // ADR 232 decision 2: each page start
 };
 
 /**
@@ -312,3 +314,37 @@ export const WAKE_WORDS = {
   copied: 'Diagnostics copied.',
   cleared: 'Diagnostics cleared.',
 } as const;
+
+/** [UI-113] ADR 232 decision 2: what the shell says of this device and build (its `device_facts`). */
+export interface DeviceFacts {
+  /** The build number iOS knows the app by; null when the build set none (a development build). */
+  build: string | null;
+  /** The system's version as Foundation words it: "Version 27.2.1 (Build 24B156)". */
+  system: string;
+  /** The hardware's model identifier ("iPhone18,2"), or why it couldn't be read. */
+  model: string;
+}
+
+/** [UI-113] The shell's facts, as it sends them: null when they don't read (another shell's, or none). */
+export function readDeviceFacts(v: unknown): DeviceFacts | null {
+  if (!isRecord(v) || typeof v.system !== 'string' || typeof v.model !== 'string') return null;
+  if (v.build !== null && typeof v.build !== 'string') return null;
+  return { build: v.build, system: v.system, model: v.model };
+}
+
+/** "Version 27.2.1 (Build 24B156)" as the header says it, "iOS 27.2.1 (24B156)"; another form as it came. */
+function systemWords(system: string): string {
+  const m = /^Version ([\d.]+) \(Build (\w+)\)$/.exec(system);
+  return m ? `iOS ${m[1]} (${m[2]})` : `iOS ${system}`;
+}
+
+/**
+ * [UI-113] ADR 232 decision 2: the copy's first line, above the log's: the app's version as Settings → General shows it
+ * ([UI-82]), the build iOS knows it by, the system, the model and when it was copied: "Cinnabar 2026-11-25 · 4a56da2
+ * (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · copied 25 Nov 10:12". Without the shell's facts, the version alone.
+ */
+export function diagnosticsHeader(version: string, facts: DeviceFacts | null, copied: string): string {
+  if (!facts) return `${APP_DISPLAY_NAME} ${version} · copied ${copied}`;
+  const build = facts.build ? ` (build ${facts.build})` : '';
+  return `${APP_DISPLAY_NAME} ${version}${build} · ${systemWords(facts.system)} · ${facts.model} · copied ${copied}`;
+}

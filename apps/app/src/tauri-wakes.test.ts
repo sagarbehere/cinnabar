@@ -2,13 +2,20 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const written: string[] = [];
-/** Each write's answer, held until the test lets it go, as the shell might be slow; a detail of "fail" is refused. */
+/**
+ * Each write's answer, held until the test lets it go, as the shell might be slow: a group's lines in one call, written
+ * whole or not at all, as the shell writes its file; a group with a detail of "fail" is refused.
+ */
 const held: (() => void)[] = [];
 vi.mock('@tauri-apps/api/core', () => ({
-  invoke: (_command: string, args: { step: string; detail: string | null }) =>
+  invoke: (command: string, args: { lines: { step: string; detail: string | null }[] }) =>
     new Promise<void>((resolve, reject) => {
-      written.push(`${args.step} ${args.detail}`);
-      held.push(() => (args.detail === 'fail' ? reject(new Error('refused')) : resolve()));
+      if (command !== 'log_wake_lines') return reject(new Error(`unexpected ${command}`));
+      held.push(() => {
+        if (args.lines.some((l) => l.detail === 'fail')) return reject(new Error('refused'));
+        written.push(...args.lines.map((l) => `${l.step} ${l.detail}`));
+        resolve();
+      });
     }),
 }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }));
@@ -43,7 +50,7 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     expect(written).toEqual(['busy A', 'trace A1', 'trace A2', 'shown B', 'trace B1', 'asked null']);
   });
 
-  it('[UI-113] a refused write fails its own caller, the rest of its group unwritten; the writes after it still go', async () => {
+  it('[UI-113] ADR 232 decision 2: a refused group fails its own caller, none of it written; the writes after it still go', async () => {
     written.length = 0;
     const shell = deviceWakes({ wakes: true })!;
     const failing = shell.logTogether([
@@ -54,6 +61,6 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     await drain();
     await expect(failing).rejects.toThrow('refused');
     await next;
-    expect(written).toEqual(['trace fail', 'asked null']);
+    expect(written).toEqual(['asked null']);
   });
 });

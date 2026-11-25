@@ -41,6 +41,7 @@ function setUp(
   };
   const shell: WakeShell = {
     deviceState: async () => 'Low Power Mode off, thermal state nominal, protected data available',
+    facts: async () => ({ build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' }),
     ask: async () => void logged.push('ask'),
     // the shell ends only the task it keeps, and only for its own wake (review F1 of eea2497)
     done: async (id, success) => {
@@ -49,6 +50,7 @@ function setUp(
       done.push(success);
     },
     log: async (step: WakeStep, detail?: string) => {
+      if (step === 'started') return void started.push(detail ?? ''); // each start's line, apart from the wakes'
       logged.push(detail === undefined ? step : `${step} ${detail}`);
       if (step === 'heard' && o.endsAtHeard) iosEnds(); // iOS's expiry while the page writes its first line
     },
@@ -73,6 +75,7 @@ function setUp(
     if (told && id !== null) ended?.(id);
   };
   const plans: string[] = [];
+  const started: string[] = [];
   const toasts: string[] = [];
   const copied: string[] = [];
   const state = { wakeLog: null } as unknown as AppState;
@@ -93,6 +96,7 @@ function setUp(
     copy: async (text) => void copied.push(text),
     toast: (m) => void toasts.push(m),
     timeOf: (at) => `t${at}`,
+    version: '2026-11-25 · abc1234',
   });
   const settle = () => new Promise((r) => setTimeout(r));
   return {
@@ -107,6 +111,8 @@ function setUp(
     settle,
     listeners,
     advance: (ms: number) => void (clock += ms),
+    now: () => clock,
+    started,
     status: (s: SyncStatus) => listeners.forEach((l) => l(s)),
     expireBudget: () => [...timers].forEach((fire) => fire()),
     iosEnds,
@@ -324,10 +330,23 @@ describe('a background wake (ADR 208)', () => {
     ]);
     t.wakes.copy();
     await t.settle();
-    expect([t.copied[0]?.split('\n')[0], t.toasts]).toEqual([
-      't1 · Asked iOS for a background wake',
+    expect([t.copied[0]?.split('\n').slice(0, 2), t.toasts]).toEqual([
+      [`${APP_DISPLAY_NAME} 2026-11-25 · abc1234 · copied t${t.now()}`, 't1 · Asked iOS for a background wake'],
       [WAKE_WORDS.copied],
-    ]);
+    ]); // before the start, the shell's facts aren't known: the version alone
+  });
+
+  it('[UI-113] ADR 232 decision 2: each start writes which build started; the copy’s header then names the build, the system and the model', async () => {
+    const t = setUp({ relay: null });
+    t.wakes.start();
+    await t.settle();
+    expect(t.started).toEqual(['2240']);
+    await t.wakes.read();
+    t.wakes.copy();
+    await t.settle();
+    expect(t.copied[0]?.split('\n')[0]).toBe(
+      `${APP_DISPLAY_NAME} 2026-11-25 · abc1234 (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · copied t${t.now()}`,
+    );
   });
 
   it('[UI-113] Clear empties the log on this device, shows it empty at once, and says so', async () => {

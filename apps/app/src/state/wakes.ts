@@ -5,6 +5,7 @@ import {
   busyDetail,
   connectionFor,
   planDetail,
+  diagnosticsHeader,
   readWakeLog,
   stageLines,
   syncAtBudget,
@@ -15,6 +16,7 @@ import {
   WAKE_WORDS,
   syncSeconds,
   wakeLines,
+  type DeviceFacts,
   type ReminderPlan,
   type SyncSetup,
 } from '@cinnabar/core';
@@ -44,6 +46,8 @@ export interface WakesDeps {
   toast: (message: string) => void;
   /** [UI-113] A time as the sync status words it ([UI-98]). */
   timeOf: (at: number) => string;
+  /** [UI-82] This build's version, as Settings → General says it: the copy's header names it (ADR 232 decision 2). */
+  version: string;
 }
 
 /** One wake as the page runs it: whether it has been ended (by iOS, or by the shell at 27 s), and how to end its wait then, per wake. */
@@ -163,6 +167,7 @@ async function clearLog(d: WakesDeps, shell: WakeShell): Promise<void> {
 export function createWakes(d: WakesDeps) {
   const { shell } = d;
   const running: Running = { current: null };
+  let facts: DeviceFacts | null = null; // [UI-113] the shell's, read at the start, for the copy's header
   // settles when the wake is over, so the shell's call holds the page running until then (ADR 231)
   const run = (wake: TakenWake) =>
     shell
@@ -173,6 +178,11 @@ export function createWakes(d: WakesDeps) {
     /** After the start: wakes from now on, and one that launched the app before the page listened; a failure to listen is logged, never stops the app (B-145). */
     start: (): void => {
       if (!shell) return;
+      // ADR 232 decision 2: each start says which build started, so the lines before and after it read by build
+      shell
+        .facts()
+        .then((f) => ((facts = f), shell.log('started', f?.build ?? undefined)))
+        .catch((e: unknown) => logRaw('the diagnostic log', e));
       const failed = (e: unknown) => logRaw('listening for background wakes', e);
       // the end heard first, then wakes taken: a wake called at once (one waiting as the page starts) can still be ended
       shell
@@ -194,11 +204,15 @@ export function createWakes(d: WakesDeps) {
     /** [UI-113] *Clear*, in its turn. */
     clear: () => d.post(() => (shell ? clearLog(d, shell) : undefined), 'Clear the diagnostics'),
     /**
-     * [UI-113] *Copy*, at its click: the log as shown (read when the section opened), oldest first, started while the
-     * click is handled (iOS allows the clipboard only then, ADR 144), then said in turn, as sync's copies are.
+     * [UI-113] *Copy*, at its click: the header (ADR 232 decision 2), then the log as shown (read when the section opened),
+     * oldest first, started while the click is handled (iOS allows the clipboard only then, ADR 144), then said in turn,
+     * as sync's copies are.
      */
-    copy: () =>
-      copyNow(d, wakeLines(d.state.wakeLog ?? [], d.timeOf).join('\n'), WAKE_WORDS.copied, 'Copy the diagnostics'),
+    copy: () => {
+      const header = diagnosticsHeader(d.version, facts, d.timeOf(d.now()));
+      const text = [header, ...wakeLines(d.state.wakeLog ?? [], d.timeOf)].join('\n');
+      return copyNow(d, text, WAKE_WORDS.copied, 'Copy the diagnostics');
+    },
   };
 }
 

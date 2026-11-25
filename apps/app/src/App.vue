@@ -78,6 +78,8 @@ import { devicePhrases } from './account-key';
 import { createClearedQuestion } from './cleared-question';
 import { deviceNotifier } from './tauri-notifier';
 import { deviceWakes } from './tauri-wakes';
+import { BUILD } from './build-info';
+import { versionText } from '@cinnabar/core/app-info';
 import { browserFacts, browserKeeping } from './keep-data';
 import type { AppUpdates } from './service-worker';
 import type { Host } from './host';
@@ -269,6 +271,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
         : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
     notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
     wakes, // [UI-108] [UI-113] ADR 208
+    version: versionText(BUILD), // [UI-113] ADR 232 decision 2: the diagnostics' header
     trace: deviceTrace, // [UI-113] ADR 224's amendment: a slow job's stages
     storage: opened.adapter,
     ...jobCeilings((then) => requestAnimationFrame(then)), // ADR 186, ADR 226: a listener on the store's measure

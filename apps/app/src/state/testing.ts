@@ -214,6 +214,7 @@ export async function createTestStore(
     keeping: null,
     notifier: null,
     wakes: null,
+    version: 'test build',
     updates: null,
     newAccount: true,
     onFault: (fault) => void faults.push(fault),

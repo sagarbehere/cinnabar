@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
 import {
   busyDetail,
+  diagnosticsHeader,
+  readDeviceFacts,
   planDetail,
   readWakeLog,
   shownDetail,
@@ -244,5 +246,43 @@ describe('the wake log (ADR 208’s amendment)', () => {
     expect(wakeLine({ at: 5, step: 'unsynced', detail: 'still syncing' }, timeOf)).toBe(
       't5 · Not up to date after 20\u00a0s: still syncing',
     );
+  });
+});
+
+describe('the diagnostics’ start line and header (ADR 232 decision 2)', () => {
+  const at = (n: number) => `t${n}`;
+
+  it('[UI-113] each start writes the build, or no build in a development build', () => {
+    expect(
+      wakeLines(
+        [
+          { at: 1, step: 'started', detail: '2240' },
+          { at: 2, step: 'started' },
+        ],
+        at,
+      ),
+    ).toEqual([`t1 · ${APP_DISPLAY_NAME} build 2240 started`, `t2 · ${APP_DISPLAY_NAME} started`]);
+  });
+
+  it('[UI-113] the shell’s facts read as sent, and anything else as none', () => {
+    const facts = { build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
+    expect(readDeviceFacts(facts)).toEqual(facts);
+    expect(readDeviceFacts({ ...facts, build: null })).toEqual({ ...facts, build: null });
+    expect([
+      readDeviceFacts(null),
+      readDeviceFacts({ ...facts, build: 2240 }),
+      readDeviceFacts({ system: 'x' }),
+    ]).toEqual([null, null, null]);
+  });
+
+  it('[UI-113] the header: version, build, system, model and when copied; the version alone without the facts', () => {
+    const facts = { build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
+    expect(diagnosticsHeader('2026-11-25 · 4a56da2', facts, '25 Nov 10:12')).toBe(
+      `${APP_DISPLAY_NAME} 2026-11-25 · 4a56da2 (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · copied 25 Nov 10:12`,
+    );
+    expect(diagnosticsHeader('development', { ...facts, build: null, system: '27.2' }, 'now')).toBe(
+      `${APP_DISPLAY_NAME} development · iOS 27.2 · iPhone18,2 · copied now`,
+    );
+    expect(diagnosticsHeader('development', null, 'now')).toBe(`${APP_DISPLAY_NAME} development · copied now`);
   });
 });

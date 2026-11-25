@@ -28,7 +28,7 @@ const END_SECONDS: u64 = 27;
 /// [UI-113] ADR 231 decision 2: how long a wake waits for the main thread's word on the time iOS gives the app.
 const TIME_READ_MS: u64 = 250;
 /// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT` (`tests/integration/wake-log-shell.test.ts`, R-493).
-const LOG_LIMIT: usize = 200;
+const LOG_LIMIT: usize = 1000;
 
 /// [UI-108] ADR 231: the kinds of wake the app asks iOS for: a refresh (about 30 s) and a processing task (minutes, when
 /// iOS finds the phone idle, often overnight), each its own identifier, request and handler.
@@ -103,15 +103,24 @@ fn now_ms() -> u128 {
 /// Appends one entry in the shape core's `readWakeLog` reads, a step of core's `WAKE_STEPS`, keeping the last `LOG_LIMIT`
 /// (each held to core's by `tests/integration/wake-log-shell.test.ts`, R-493).
 fn append(app: &tauri::AppHandle, step: &str, detail: Option<&str>) -> Result<(), String> {
+    append_all(app, &[(step, detail)])
+}
+
+/// [UI-113] ADR 232 decision 2: entries appended in one write, in order, none of another write between them, so a
+/// batch (a trace's lines) costs one rewrite of the file, not one each.
+fn append_all(app: &tauri::AppHandle, entries: &[(&str, Option<&str>)]) -> Result<(), String> {
     let _one_writer = lock(&LOG);
     let file = log_file(app)?;
-    let entry = match detail {
-        Some(d) => serde_json::json!({ "at": now_ms() as u64, "step": step, "detail": d }),
-        None => serde_json::json!({ "at": now_ms() as u64, "step": step }),
-    };
+    let at = now_ms() as u64;
     let kept = crate::shell_files::read_or_none(&file)?.unwrap_or_default();
     let mut lines: Vec<String> = kept.lines().map(str::to_owned).collect();
-    lines.push(entry.to_string());
+    for (step, detail) in entries {
+        let entry = match detail {
+            Some(d) => serde_json::json!({ "at": at, "step": step, "detail": d }),
+            None => serde_json::json!({ "at": at, "step": step }),
+        };
+        lines.push(entry.to_string());
+    }
     let start = lines.len().saturating_sub(LOG_LIMIT);
     let text: String = lines[start..].iter().map(|line| format!("{line}\n")).collect();
     crate::shell_files::write_whole(&file, &text)
@@ -467,6 +476,20 @@ pub fn wake_done(app: tauri::AppHandle, id: u64, success: bool) {
 #[tauri::command]
 pub fn log_wake(app: tauri::AppHandle, step: String, detail: Option<String>) -> Result<(), String> {
     append(&app, &step, detail.as_deref())
+}
+
+/// [UI-113] One entry of a batch the page writes together.
+#[derive(serde::Deserialize)]
+pub struct LogEntry {
+    step: String,
+    detail: Option<String>,
+}
+
+/// [UI-113] ADR 232 decision 2: the page's lines written together, in one write.
+#[tauri::command]
+pub fn log_wake_lines(app: tauri::AppHandle, lines: Vec<LogEntry>) -> Result<(), String> {
+    let entries: Vec<(&str, Option<&str>)> = lines.iter().map(|l| (l.step.as_str(), l.detail.as_deref())).collect();
+    append_all(&app, &entries)
 }
 
 /// [UI-113] *Clear*: the log emptied, on this device (ADR 208's second amendment: the owner clears it before a test).

@@ -124,6 +124,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- In the iPhone and iPad app, *Diagnostics* keeps 1,000 lines instead of 200, says each time the app starts which build started, and *Copy* puts a first line above them naming the version, the build, the iOS version and the model.
 - When something fails, the reason Cinnabar gives, under the message when your data can't be opened or erased and in the iPhone and iPad app's *Diagnostics*, now names what caused it too ("SqliteWasmCompileError ← RangeError: Out of memory"), and the kind of error before its words when it isn't a plain one.
 - A view grouped by a property that was deleted (or is no longer a choice) now lists its tasks, ungrouped, with a notice above the list saying why ("Grouped by priority, which was deleted: shown ungrouped.") and *Group by…* to choose another grouping or none. Before, its list was empty. It still shows the red dot until you choose.
 - Setting a repeat that moves a task's date says so as every change does: "Repeats every Mon · Do date → Mon 16 Nov" (it said "do moved to Mon 16 Nov").
