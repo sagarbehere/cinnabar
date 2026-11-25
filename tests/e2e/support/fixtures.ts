@@ -62,12 +62,16 @@ export async function goToApp(page: Page, url: string = APP): Promise<void> {
   await queueIdle(page); // the counts and the repairs: a field a key opens meanwhile drops what is typed before it ([CMD-28], B-58)
 }
 
-/** The dev hooks that shorten a wait (`?linger=`, `?dblclick=`, `?lostGrace=`, `?eraseWait=`), in milliseconds. */
+/**
+ * The dev hooks that shorten a wait (`?linger=`, `?dblclick=`, `?lostGrace=`, `?eraseWait=`), in milliseconds; and
+ * `wakeLog`, a wake log kept in memory as the iOS shell keeps one (`?wakes=memory`, [UI-116]).
+ */
 export interface AppHooks {
   linger?: number;
   dblclick?: number;
   lostGrace?: number;
   eraseWait?: number;
+  wakeLog?: boolean;
 }
 
 /**
@@ -87,7 +91,8 @@ export async function openApp(page: Page, o: AppHooks & { empty?: boolean } = {}
   )
     .filter(([, ms]) => ms)
     .map(([name, ms]) => `&${name}=${ms}`)
-    .join('');
+    .join('')
+    .concat(o.wakeLog ? '&wakes=memory' : '');
   if (!o.empty) return goToApp(page, `${APP}${hooks}`);
   await page.goto(`${EMPTY_APP}${hooks}`);
   await expect(page.getByRole('tree')).toBeFocused(); // the list has the keys

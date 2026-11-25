@@ -11,6 +11,7 @@ import { createLoading } from './state/loading';
 import { createPanes } from './state/panes';
 import { createScreens } from './state/screens';
 import { createSelection } from './state/selection';
+import { diagnosticsReader } from './state/wakes';
 import type { StoreFoundation } from './store-foundation';
 import type { AppOptions } from './store-options';
 
@@ -35,6 +36,7 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     painted: o.painted,
     onRefresh: loading.onRefresh,
     timeFormat: f.synced.timeFormatOrDefault,
+    readDiagnostics: diagnosticsReader(state, o.wakes),
   });
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`), subscribed at start.
   const changes = trackChanges({

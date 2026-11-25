@@ -350,7 +350,7 @@ export function createAppState(o: AppStateStart) {
     update: null as UpdateState | null,
     /** [UI-106] [UI-108] Notifications on this device (where the host offers a notifier): the switch, what the OS says, whether the plan is full, and the *Morning summary* switch (ADR 225). */
     notify: { on: false, permission: null as NotifyPermission | null, full: false, morning: true },
-    /** [UI-113] The wake log as last read (Settings → Notifications, on iOS); null until then. */
+    /** [UI-113] The wake log as last read (Help → Diagnostics, [UI-116]); null until then. */
     wakeLog: null as WakeEntry[] | null,
     /** [UI-113] ADR 232 decision 5: this device's *Detailed timing*, as kept (read at the start). */
     detailedTiming: false,

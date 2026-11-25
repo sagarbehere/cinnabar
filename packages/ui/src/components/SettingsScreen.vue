@@ -72,10 +72,8 @@ const props = defineProps<{
     morning: boolean;
     words: ReturnType<typeof notifyWords>;
   } | null;
-  /** [UI-113] The wake log's lines, newest first, on iOS; null elsewhere. */
-  wakes?: readonly string[] | null;
-  /** [UI-113] ADR 232 decision 5: this device's *Detailed timing* switch. */
-  detailed?: boolean;
+  /** [UI-106] ADR 208: iOS's background wakes, on this device. */
+  backgroundWakes?: boolean;
   theme: ThemePreference;
   /** [UI-94] This device's text size, in pixels. */
   textSize: number;
@@ -108,9 +106,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   section: [section: SettingsSection];
-  /** [UI-113] *Copy* and *Clear* under *Diagnostics* (ADR 223). */
-  'copy-wakes': [];
-  'clear-wakes': [];
   'device-name': [name: string];
   'device-name-reset': [];
   'views-select': [id: string];
@@ -358,10 +353,7 @@ function onTheme(e: Event) {
         :notify="notify"
         :morning-time="morningTime"
         :time-format="timeFormat"
-        :wakes="wakes"
-        :detailed="detailed"
-        @copy-wakes="emit('copy-wakes')"
-        @clear-wakes="emit('clear-wakes')"
+        :background-wakes="backgroundWakes ?? false"
       />
 
       <ViewSettings

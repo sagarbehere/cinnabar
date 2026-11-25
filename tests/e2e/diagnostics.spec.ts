@@ -1,0 +1,80 @@
+// [UI-116] Help → Diagnostics (ADR 232 decisions 1 and 8), on a wake log kept in memory as the iOS shell keeps one
+// (`?wakes=memory`): it starts with a build's start and one wake that ran through.
+import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+import { WAKE_WORDS } from '../../packages/core/src/wake-log';
+import { expect, openApp, test } from './support/fixtures';
+import { help, screenTitle, settings, sidebar, toast, viewsBack } from './support/landmarks';
+import { pastTheSides, smallTargets } from './support/phone';
+
+test('[UI-116] [UI-113] Help → Diagnostics: the privacy line, Detailed timing set apart, the summary in its own place, the log newest first; Copy and Clear', async ({
+  page,
+  browserName,
+}) => {
+  // Playwright's WebKit can't be granted the clipboard; Chromium can, so it checks what was copied.
+  if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openApp(page, { wakeLog: true });
+
+  // Settings → Notifications keeps its line on background wakes and shows no log.
+  await sidebar(page)
+    .getByRole('button', { name: /^Settings/ })
+    .click();
+  await settings(page)
+    .getByRole('navigation', { name: 'Settings sections' })
+    .getByRole('button', { name: 'Notifications' })
+    .click();
+  await expect(settings(page).getByText(WAKE_WORDS.line)).toBeVisible();
+  await expect(settings(page).getByText(WAKE_WORDS.heading)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await sidebar(page).getByRole('button', { name: 'Help' }).click();
+  const screen = help(page);
+  const pages = screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button');
+  await expect(pages).toHaveText(['Creating tasks', 'Filter syntax', 'Keyboard shortcuts', 'Diagnostics']);
+  await pages.last().click();
+  await expect(screenTitle(screen)).toHaveText('Diagnostics');
+  await expect(screen.getByText(WAKE_WORDS.privacy)).toBeVisible();
+  const detailed = screen.getByRole('switch', { name: WAKE_WORDS.detailed });
+  await expect(detailed).not.toBeChecked();
+
+  const summary = screen.getByRole('region', { name: WAKE_WORDS.summary });
+  await expect(summary).toContainText('Background wakes on build 1');
+  const lines = screen.getByRole('region', { name: WAKE_WORDS.log }).getByRole('listitem');
+  await expect(lines.first()).toContainText(`${APP_DISPLAY_NAME} build 1 started`); // this page's start, newest
+  await expect(lines.last()).toContainText(`${APP_DISPLAY_NAME} build 1 started`); // the fixture's, before its wake
+  await expect(lines.filter({ hasText: 'Wake (refresh; the app already loaded): up to date after 0.7' })).toHaveCount(
+    1,
+  );
+  // The switch and its note stand apart from what follows: the summary, in a place of its own.
+  const note = (await screen.getByText(WAKE_WORDS.detailedNote).boundingBox())!;
+  expect((await summary.boundingBox())!.y - (note.y + note.height)).toBeGreaterThanOrEqual(16);
+
+  await detailed.click();
+  await expect(detailed).toBeChecked();
+  await screen.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(toast(page)).toHaveText(new RegExp(WAKE_WORDS.copied));
+  if (browserName === 'chromium') {
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied.split('\n')[0]).toMatch(
+      new RegExp(`^${APP_DISPLAY_NAME} .* \\(build 1\\) · .* · a browser · Detailed timing on · copied `),
+    );
+    expect(copied.split('\n')[1]).toMatch(/^Background wakes on build 1/);
+  }
+
+  await screen.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(toast(page)).toHaveText(new RegExp(WAKE_WORDS.cleared));
+  await expect(screen.getByText(WAKE_WORDS.none)).toBeVisible();
+  await expect(summary).toHaveCount(0);
+});
+
+test('@phone [UI-116] [UI-32] on the phone, Help → Diagnostics is Help’s last tab, its controls a finger’s size and on the screen', async ({
+  page,
+}) => {
+  await openApp(page, { wakeLog: true });
+  await viewsBack(page).tap();
+  await sidebar(page).getByRole('button', { name: 'Help' }).tap();
+  await help(page).getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'Diagnostics' }).tap();
+  await expect(help(page).getByRole('region', { name: WAKE_WORDS.summary })).toBeVisible();
+  const within = '[role=region][aria-label=Help]';
+  expect(await pastTheSides(page, within)).toEqual([]);
+  expect(await smallTargets(page, { within, scroll: true })).toEqual({ small: [], unjudged: [] });
+});

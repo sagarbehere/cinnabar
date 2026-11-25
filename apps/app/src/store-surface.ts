@@ -104,7 +104,7 @@ function deviceSurface(o: AppOptions, b: Started) {
   const { wakes, reminders } = b.dev;
   const { erase, sync } = b.set;
   return {
-    wakeLines: computed(() => wakes.lines()),
+    diagnostics: computed(() => wakes.shown()), // [UI-116]
     copyWakeLog: wakes.copy,
     clearWakeLog: wakes.clear, // [UI-113]
     pageHiddenForWakes: wakes.hidden,
@@ -220,7 +220,7 @@ function queuedScreens<S extends unknown[], H extends unknown[]>(d: {
   enqueue: Runner['enqueue'];
   closeScreen: () => void;
   openSettings: (...a: S) => Promise<void>;
-  openHelp: (...a: H) => void;
+  openHelp: (...a: H) => Promise<void>;
 }) {
   return {
     closeScreen: () => d.enqueue(d.closeScreen, 'Close the screen'),

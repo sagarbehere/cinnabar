@@ -6,16 +6,22 @@ import type { HelpPageKey } from '../logic/screens';
 
 import { computed } from 'vue';
 
-// [UI-71] Creating tasks first: it's what a new user needs first (ADR 041). [UI-112] Removing from this Mac last, in the Mac app only.
+// [UI-71] Creating tasks first: it's what a new user needs first (ADR 041). [UI-112] Removing from this Mac last, in the Mac app
+// only; [UI-116] Diagnostics last, only where the log is written (the iPhone and the iPad).
 const ALL_PAGES: [HelpPageKey, string][] = [
   ['creating', 'Creating tasks'],
   ['syntax', 'Filter syntax'],
   ['keys', 'Keyboard shortcuts'],
   ['removing', 'Removing from this Mac'],
+  ['diagnostics', 'Diagnostics'],
 ];
 
-const props = defineProps<{ page: HelpPageKey; removingHelp: boolean }>();
-const PAGES = computed(() => ALL_PAGES.filter(([k]) => k !== 'removing' || props.removingHelp));
+const props = defineProps<{ page: HelpPageKey; removingHelp: boolean; diagnostics?: boolean }>();
+const SHOWN: Partial<Record<HelpPageKey, () => boolean>> = {
+  removing: () => props.removingHelp,
+  diagnostics: () => props.diagnostics ?? false,
+};
+const PAGES = computed(() => ALL_PAGES.filter(([k]) => SHOWN[k]?.() ?? true));
 const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 </script>
 

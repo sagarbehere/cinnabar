@@ -17,6 +17,7 @@ import {
   DANGER_OF,
   TITLE_OF,
   RemovingHelp,
+  DiagnosticsHelp,
   ShortcutsHelp,
   Sidebar,
   UpdateBanner,
@@ -78,6 +79,7 @@ import { devicePhrases } from './account-key';
 import { createClearedQuestion } from './cleared-question';
 import { deviceNotifier } from './tauri-notifier';
 import { deviceWakes } from './tauri-wakes';
+import { devWakes } from './dev-wakes';
 import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import { browserFacts, browserKeeping } from './keep-data';
@@ -144,6 +146,8 @@ provide(MINUTE, minute.minute);
 provideToastHost(); // [UI-88] D76: a modal that stays open draws the toasts in it
 
 const reload = () => location.reload();
+/** [UI-108] [UI-113] ADR 208: iOS's background wakes and their log, through the shell; a dev build's `?wakes=memory`, one kept in memory. */
+const wakeShell = deviceWakes(props.host) ?? devWakes(() => instantMs(clock.now()));
 
 const focusList = async () => {
   await nextTick();
@@ -233,9 +237,7 @@ onMounted(async () => {
   try {
     exposeFaultHook(onFault);
     // [UI-113] ADR 232 decision 2: the start's line first, before the storage opens, so a start that stalls there shows
-    deviceWakes(props.host)
-      ?.started()
-      .catch((e: unknown) => logRaw('the diagnostic log', e));
+    wakeShell?.started().catch((e: unknown) => logRaw('the diagnostic log', e));
     const phrases = devicePhrases(props.host, location.origin); // [SYNC-21]
     const opened = await openStorage(onFault, phrases, askCleared, props.host.oneWindow); // [UI-111] a cleared storage asks first
     volatile.value = !opened.lastingStorage;
@@ -257,8 +259,8 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
   const textSize = await startTextSize(browserTextSizeHost(document), opened.localState); // [UI-94]
   followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
   const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
-  const wakes = deviceWakes(props.host);
-  const probe = deviceResumeProbe(opened, wakes, props.life); // [UI-113] ADR 224: the first seconds after the page is shown again, traced
+  const wakes = wakeShell;
+  const probe = deviceResumeProbe(opened, deviceWakes(props.host), props.life); // [UI-113] ADR 224: the first seconds after the page is shown again, traced
   if (probe) props.life.onShown(probe);
   return createAppStore({
     account: syncAccount(opened, phrases, {
@@ -427,6 +429,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
         v-else-if="store.state.screen === 'help'"
         :page="store.state.helpPage"
         :removing-help="host.removingHelp"
+        :diagnostics="store.diagnostics.value !== null"
         @page="(k) => store!.openHelp(k)"
       >
         <CreatingTasksHelp
@@ -441,6 +444,13 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
           :notes="FILTER_HELP_NOTES"
         />
         <RemovingHelp v-else-if="store.state.helpPage === 'removing'" /><!-- [UI-112] its tab only in the Mac app -->
+        <DiagnosticsHelp
+          v-else-if="store.state.helpPage === 'diagnostics' && store.diagnostics.value"
+          :log="store.diagnostics.value"
+          :detailed="store.state.detailedTiming"
+          @copy="store.copyWakeLog()"
+          @clear="store.clearWakeLog()"
+        /><!-- [UI-116] its tab only where the log is written -->
         <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
       </HelpScreen>
       <TrashScreen

@@ -1,0 +1,136 @@
+<script setup lang="ts">
+// [UI-116] Help → Diagnostics, where the log is written (the iPhone and the iPad, ADR 232 decisions 1 and 8): the privacy
+// line; *Detailed timing* and its note, set apart from the lines; the wakes' summary in a place of its own; then the
+// log ([UI-113]), newest first, with *Copy*, which the parent starts at the click (iOS allows the clipboard only then),
+// and *Clear*.
+import { WAKE_WORDS } from '@cinnabar/core';
+import CommandSwitch from './CommandSwitch.vue';
+import HelpPage from './HelpPage.vue';
+
+defineProps<{
+  /** The wakes' summary, a line per build (ADR 232 decision 3), and the log's lines, newest first. */
+  log: { summary: readonly string[]; lines: readonly string[] };
+  /** This device's *Detailed timing* switch (ADR 232 decision 5). */
+  detailed: boolean;
+}>();
+const emit = defineEmits<{ copy: []; clear: [] }>();
+</script>
+
+<template>
+  <HelpPage :label="WAKE_WORDS.heading">
+    <p class="intro">{{ WAKE_WORDS.privacy }}</p>
+    <div class="setting">
+      <label class="timing-row">
+        <span>{{ WAKE_WORDS.detailed }}</span>
+        <CommandSwitch
+          :checked="detailed"
+          :label="WAKE_WORDS.detailed"
+          on="settings.detailedTimingOn"
+          off="settings.detailedTimingOff"
+        />
+      </label>
+      <p class="detail-note">{{ WAKE_WORDS.detailedNote }}</p>
+    </div>
+    <section v-if="log.summary.length" class="summary" aria-labelledby="diagnostics-summary">
+      <h3 id="diagnostics-summary" class="section-label">{{ WAKE_WORDS.summary }}</h3>
+      <p v-for="(line, i) in log.summary" :key="i">{{ line }}</p>
+    </section>
+    <section aria-labelledby="diagnostics-log">
+      <div class="log-head">
+        <h3 id="diagnostics-log" class="section-label">{{ WAKE_WORDS.log }}</h3>
+        <span v-if="log.lines.length" class="buttons">
+          <button type="button" class="button button-small" @click="emit('copy')">Copy</button>
+          <button type="button" class="button button-small" @click="emit('clear')">Clear</button>
+        </span>
+      </div>
+      <ol v-if="log.lines.length" class="lines">
+        <li v-for="(line, i) in log.lines" :key="i">{{ line }}</li>
+      </ol>
+      <p v-else class="empty">{{ WAKE_WORDS.none }}</p>
+    </section>
+  </HelpPage>
+</template>
+
+<style scoped>
+.intro,
+.detail-note,
+.lines,
+.empty {
+  color: var(--mute);
+}
+
+.setting {
+  margin: 18px 0 28px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.timing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--settings-row-min-h);
+}
+
+.detail-note {
+  margin: 0;
+  font-size: var(--text-note);
+}
+
+.summary {
+  margin: 0 0 28px;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-box);
+  background: var(--pane);
+}
+
+.summary h3 {
+  margin: 0 0 6px;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.summary p + p {
+  margin-top: 6px;
+}
+
+.log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.log-head h3 {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-note);
+}
+
+.lines li {
+  margin: 0;
+}
+
+.lines li + li {
+  margin-top: 6px;
+}
+
+.empty {
+  margin: 0;
+}
+</style>

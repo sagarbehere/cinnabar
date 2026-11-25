@@ -1,6 +1,6 @@
 // [UI-108] [UI-113] ADR 208: what the page does when iOS wakes the app in the background: it waits for sync to bring the
 // account up to date (at most `WAKE_SYNC_BUDGET_MS`), plans the reminders in a job, and tells iOS it is done, writing each
-// step to the wake log; and the log as Settings → Notifications shows and copies it.
+// step to the wake log; and the log as Help → Diagnostics shows and copies it ([UI-116]).
 import {
   busyDetail,
   connectionFor,
@@ -171,6 +171,12 @@ function wakeEnded(running: Running, id: number | undefined): void {
   running.current.end?.();
 }
 
+/** [UI-116] Inside a job, as Help → Diagnostics opens: the log as kept, read again; nothing without wakes. */
+export const diagnosticsReader =
+  (state: Pick<AppState, 'wakeLog'>, shell: WakeShell | null) => async (): Promise<void> => {
+    if (shell) state.wakeLog = readWakeLog(await shell.read());
+  };
+
 /** [UI-113] *Clear*'s job: the log emptied on this device, shown empty at once, and said. */
 async function clearLog(d: WakesDeps, shell: WakeShell): Promise<void> {
   await shell.clear();
@@ -227,16 +233,17 @@ export function createWakes(d: WakesDeps) {
     hidden: (): void => {
       shell?.ask().catch((e: unknown) => logRaw('asking iOS for a wake', e));
     },
-    /** Inside a job, when Settings → Notifications opens: the log as kept. */
-    read: async () => {
-      if (shell) d.state.wakeLog = readWakeLog(await shell.read());
-    },
-    /** [UI-113] The lines *Diagnostics* shows: the wakes' summary (ADR 232 decision 3), then the log newest first; null without wakes. */
-    lines: (): string[] | null => {
+    /**
+     * [UI-116] What Help → Diagnostics shows: the wakes' summary (ADR 232 decision 3), in its own place, and the log
+     * newest first ([UI-113]); null without wakes.
+     */
+    shown: (): { summary: string[]; lines: string[] } | null => {
       if (!shell) return null;
       const entries = d.state.wakeLog ?? [];
-      const log = diagnosticLines(entries, d.timeOf).reverse();
-      return log.length ? [...wakeSummaryLines(entries, d.timeOf), ...log] : [];
+      return {
+        summary: wakeSummaryLines(entries, d.timeOf),
+        lines: diagnosticLines(entries, d.timeOf).reverse(),
+      };
     },
     /** [UI-113] *Clear*, in its turn. */
     clear: () => d.post(() => (shell ? clearLog(d, shell) : undefined), 'Clear the diagnostics'),

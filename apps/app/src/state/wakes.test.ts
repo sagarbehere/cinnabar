@@ -6,7 +6,7 @@ import type { SyncStatus } from '@cinnabar/storage/adapter';
 import type { TakenWake, WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
 import { measureFor, NO_MEASURE } from '../job-measure';
-import { createWakes, slowJobLogger } from './wakes';
+import { createWakes, diagnosticsReader, slowJobLogger } from './wakes';
 
 // [UI-108] [UI-113] ADR 208: a background wake as the page runs it, against a fake shell, sync and timers.
 
@@ -110,6 +110,8 @@ function setUp(
   const settle = () => new Promise((r) => setTimeout(r));
   return {
     wakes,
+    /** [UI-116] As Help → Diagnostics opens. */
+    read: diagnosticsReader(state, shell),
     shell,
     logged,
     done,
@@ -331,16 +333,15 @@ describe('a background wake (ADR 208)', () => {
     expect([t.logged.at(-1), t.done]).toEqual(['unsynced still syncing', []]);
   });
 
-  it('[UI-113] Settings shows the log newest first; Copy copies it oldest first and says so', async () => {
+  it('[UI-116] Help → Diagnostics shows the summary in its own place and the log newest first; [UI-113] Copy copies it oldest first and says so', async () => {
     const t = setUp();
     t.keep(['{"at":1,"step":"asked"}', '{"at":2,"step":"woken"}'].join('\n'));
-    expect(t.wakes.lines()).toEqual([]);
-    await t.wakes.read();
-    expect(t.wakes.lines()).toEqual([
-      'Background wakes on builds before these lines (since t2): 1. Not up to date: 1 (not ended yet 1).', // ADR 232 decision 3
-      `t2 · iOS woke ${APP_DISPLAY_NAME} in the background`,
-      't1 · Asked iOS for a background wake',
-    ]);
+    expect(t.wakes.shown()).toEqual({ summary: [], lines: [] });
+    await t.read();
+    expect(t.wakes.shown()).toEqual({
+      summary: ['Background wakes on builds before these lines (since t2): 1. Not up to date: 1 (not ended yet 1).'], // ADR 232 decision 3
+      lines: [`t2 · iOS woke ${APP_DISPLAY_NAME} in the background`, 't1 · Asked iOS for a background wake'],
+    });
     t.wakes.copy();
     await t.settle();
     expect([t.copied[0]?.split('\n').slice(0, 3), t.toasts]).toEqual([
@@ -375,7 +376,7 @@ describe('a background wake (ADR 208)', () => {
     t.wakes.logStart();
     await t.settle();
     expect(t.started).toEqual(['2240']);
-    await t.wakes.read();
+    await t.read();
     t.wakes.copy();
     await t.settle();
     expect(t.copied[0]?.split('\n')[0]).toBe(
@@ -386,12 +387,12 @@ describe('a background wake (ADR 208)', () => {
   it('[UI-113] Clear empties the log on this device, shows it empty at once, and says so', async () => {
     const t = setUp();
     t.keep('{"at":1,"step":"asked"}');
-    await t.wakes.read();
+    await t.read();
     t.wakes.clear();
     await t.settle();
-    expect([t.wakes.lines(), t.toasts]).toEqual([[], [WAKE_WORDS.cleared]]);
-    await t.wakes.read(); // as the section opens again: the shell's file is empty too
-    expect(t.wakes.lines()).toEqual([]);
+    expect([t.wakes.shown()?.lines, t.toasts]).toEqual([[], [WAKE_WORDS.cleared]]);
+    await t.read(); // as the page opens again: the shell's file is empty too
+    expect(t.wakes.shown()?.lines).toEqual([]);
   });
 
   it('[UI-113] ADR 223: a slow job writes its busy line to the log, a quick one none; without a shell, and nothing else listening, nothing is measured (ADR 226)', async () => {

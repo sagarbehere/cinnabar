@@ -19,6 +19,8 @@ export interface ScreenDeps {
   painted: () => Promise<void>;
   /** [UI-98] B-125: the time format the Trash's "Today 14:05" is shown in. */
   timeFormat: () => TimeFormat;
+  /** [UI-116] Inside a job: the diagnostic log as kept, read again as its Help page opens. */
+  readDiagnostics: () => Promise<void>;
 }
 
 /** A click on a Trash row selects it; its buttons and menu, and Empty trash, are CommandButtons (ADR 132). */
@@ -137,9 +139,11 @@ export function createScreens(d: ScreenDeps) {
     then();
   }
 
-  function openHelp(page?: HelpPageKey) {
+  /** [UI-60] Help, on `page` or the page last shown; [UI-116] Diagnostics' log read again as it shows. */
+  async function openHelp(page?: HelpPageKey) {
     showScreen('help');
     if (page) state.helpPage = page;
+    if (state.helpPage === 'diagnostics') await d.readDiagnostics();
   }
 
   const { openTrash, moveInTrash, trashRows, trashActions } = trashScreen(d, showScreen);

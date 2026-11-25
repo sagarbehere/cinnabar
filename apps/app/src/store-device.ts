@@ -140,11 +140,8 @@ function deviceParts(
     reminders,
     wakes,
     updates: createUpdates({ state: d.state, post: d.post, updates: o.updates, leaveEditor }),
-    /** [UI-106] Settings → Notifications opened: what the OS says now; [UI-113] the wake log as kept. */
-    readNotify: async () => {
-      await reminders.shown();
-      await wakes.read();
-    },
+    /** [UI-106] Settings → Notifications opened: what the OS says now. */
+    readNotify: reminders.shown,
   };
 }
 

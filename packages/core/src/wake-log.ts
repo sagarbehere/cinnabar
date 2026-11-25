@@ -335,6 +335,11 @@ export const WAKE_WORDS = {
   /** [UI-106] Q133, D173. */
   line: `Reminders added on other devices reach this device when iOS lets ${APP_DISPLAY_NAME} refresh in the background, or when you open it.`,
   heading: 'Diagnostics',
+  /** [UI-116] ADR 232 decision 8: under the page's heading. */
+  privacy: `These lines stay on this device. They say when ${APP_DISPLAY_NAME} did what and how long it took, never what your tasks, views or settings say. Copy them only to send them to support.`,
+  /** [UI-116] The wakes' summary's place, and the lines' (ADR 232 decision 3). */
+  summary: 'Summary',
+  log: 'Log, newest first',
   none: 'Nothing logged yet.',
   copied: 'Diagnostics copied.',
   cleared: 'Diagnostics cleared.',
