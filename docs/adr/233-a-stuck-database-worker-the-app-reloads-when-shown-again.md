@@ -61,3 +61,14 @@ The check counts a job queued before the showing as waiting. But the app posts j
 
 *Sync impact:* none; a reload as now. *Not chosen:* naming each job that a reload would lose (a flag on `post`): more exact, but a second list to keep with every new job, where the hide is one line.
 
+*As built* (2026-11-25): the mark is taken once every listener of the hide has run, so the hide's own jobs (what was typed, kept; a wake asked for) count as the person's, whatever order `App.vue` registers them in; with nothing typed, the hide's keeping reads this device's copy in memory and writes nothing, so it settles before the page sleeps. Tested: a focus's job and a wake's plan posted while hidden, then the showing's own, with the database stuck: it reloads; a command queued before the hide, or the hide's keeping still waiting: it doesn't.
+
+## Amendment 2 (accepted (by owner, 2026-11-25, in conversation: the review's Q149, as recommended)): the Mac app reloads too
+
+ADR 224 reproduced the stuck worker on the Mac, where the reload freed it at once, but decision 1 ran only where the wake log is (iOS), so the Mac app waited the stall out under *Working…*.
+
+1. **The check runs in a native app's one window** (the host's `oneWindow`: the iOS and Mac apps), whose reload ends every worker; not in a browser, where another tab may hold the same database worker.
+2. **Its line goes to the diagnostic log where there is one (iOS), else to the console** (the Mac app), until the Mac has a log of its own (B-106).
+
+*Sync impact:* none, as decision 2's.
+

@@ -1,7 +1,8 @@
 // [UI-113] ADR 233: the page shown again after a long hide probes the database; a database stuck in WebKit's stall
 // (ADR 224), the app reloads, which ends every worker, but only when nothing would be lost: no write Evolu hasn't
-// confirmed, no job queued before the showing still waiting (its writes not yet made), nothing pressed, tapped or typed
-// since the showing (a command queued behind the stuck database, or text typed after the hide kept what was typed),
+// confirmed, no job queued by the hide still waiting (its writes not yet made: a command, a key, the hide's own keeping
+// of what was typed; ADR 233's amendment: what the app posts while hidden or coming back, as the window's focus does, a
+// start does again, so it counts for nothing), nothing pressed, tapped or typed since the showing (a command queued behind the stuck database, or text typed after the hide kept what was typed),
 // nothing open over the list (a form or a draft may hold text only in memory), and the page still shown. Core decides and words the line (`stuckChecked`, `stuckReloads`, `stuckDetail`); this wires
 // the probe, the page's life, the queue, the person's input and the reload.
 import {
@@ -15,9 +16,10 @@ import {
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { timerNow } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
+import type { Host } from './host';
 import type { PageLife } from './page-life';
 import type { Runner } from './runner';
-import type { WakeShell } from './tauri-wakes';
+import { deviceWakes } from './tauri-wakes';
 
 export interface StuckReloadDeps {
   now: () => number;
@@ -27,7 +29,7 @@ export interface StuckReloadDeps {
   ping: () => Promise<unknown>;
   /** ADR 233 decision 4: the writes Evolu hasn't confirmed (storage's `unconfirmedWrites`). */
   unconfirmedWrites: () => number;
-  /** The queue's marks (a job queued before the showing and still waiting hasn't made its writes), and whether anything is open over the list. */
+  /** The queue's marks (a job queued by the hide and still waiting hasn't made its writes), and whether anything is open over the list. */
   guards: Pick<Runner, 'queuedSoFar' | 'oldestWaiting'> & { somethingOpen: () => boolean };
   /** When the person last pressed a key, tapped, clicked or typed, by `now`'s clock; null if never. */
   lastInput: () => number | null;
@@ -41,7 +43,7 @@ export interface StuckReloadDeps {
 /** What one checked showing waits on: the probe's answer, the time limit, or the page hidden again. */
 type Settled = { answered: number } | { failed: unknown } | { late: true } | { hidden: number };
 
-/** A checked showing: when it was shown, the hide before it, the queue's mark then, and what it waits on. */
+/** A checked showing: when it was shown, the hide before it, the queue's mark at that hide, and what it waits on. */
 interface Showing {
   shownAt: number;
   hiddenMs: number;
@@ -59,11 +61,15 @@ export function stuckReload(d: StuckReloadDeps): void {
   let shownBefore = d.life.shown();
   let visible = d.life.shown();
   let hiddenAt: number | null = null;
+  let markAtHide = 0;
   let hidden: ((at: number) => void) | null = null;
   d.life.onHidden(() => {
     if (!visible) return; // a second word of the same hide (`pagehide` after `visibilitychange`)
     visible = false;
     hiddenAt = d.now();
+    // ADR 233's amendment: the mark once every listener of this hide has run (they run in one go), so the hide's own
+    // jobs (what was typed, kept) count, whatever order they were registered in; what comes after doesn't
+    queueMicrotask(() => (markAtHide = d.guards.queuedSoFar()));
     hidden?.(hiddenAt);
   });
   d.life.onShown(() => {
@@ -81,7 +87,7 @@ export function stuckReload(d: StuckReloadDeps): void {
       (): Settled => ({ answered: d.now() - shownAt }),
       (failed: unknown): Settled => ({ failed }),
     );
-    check(d, { shownAt, hiddenMs, mark: d.guards.queuedSoFar(), answer, hiddenAgain })
+    check(d, { shownAt, hiddenMs, mark: markAtHide, answer, hiddenAgain })
       .catch(d.report)
       .finally(() => {
         if (hidden === mine) hidden = null; // never a later showing's
@@ -129,11 +135,15 @@ async function check(d: StuckReloadDeps, s: Showing): Promise<void> {
   }
 }
 
-/** [UI-113] ADR 233 on this device: where the diagnostic log is (iOS), over the database opened and the store's queue. */
+/**
+ * [UI-113] ADR 233 on this device, over the database opened and the store's queue: a native app's one window, whose
+ * reload ends every worker (a browser's other tabs may hold the same one). The line goes to the diagnostic log where
+ * there is one (iOS), else to the console (the Mac app, until it has a log of its own).
+ */
 export function deviceStuckReload(
   opened: { ping: () => Promise<unknown>; unconfirmedWrites: () => number },
   o: {
-    wakes: WakeShell | null;
+    host: Pick<Host, 'oneWindow' | 'wakes'>;
     guards: StuckReloadDeps['guards'];
     /** The window's last input (`input-mode.ts`, its one listener). */
     lastInput: StuckReloadDeps['lastInput'];
@@ -141,8 +151,8 @@ export function deviceStuckReload(
     reload: () => void;
   },
 ): void {
-  const { wakes } = o;
-  if (!wakes) return;
+  if (!o.host.oneWindow) return;
+  const wakes = deviceWakes(o.host);
   stuckReload({
     now: timerNow,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -151,7 +161,7 @@ export function deviceStuckReload(
     guards: o.guards,
     lastInput: o.lastInput,
     life: o.life,
-    log: (detail) => wakes.log('stuck', detail),
+    log: async (detail) => (wakes ? wakes.log('stuck', detail) : logRaw(detail)),
     reload: o.reload,
     report: (e) => logRaw('the diagnostic log', e),
   });

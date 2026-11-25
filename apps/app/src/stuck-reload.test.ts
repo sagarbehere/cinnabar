@@ -1,7 +1,7 @@
 // [UI-113] ADR 233: the page shown again after a long hide probes the database; stuck, with no write waiting, it reloads.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRunner } from './runner';
-import { stuckReload } from './stuck-reload';
+import { deviceStuckReload, stuckReload } from './stuck-reload';
 
 /** A page on a clock the test moves; the database answers when the test says. */
 function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void } = {}) {
@@ -135,10 +135,10 @@ describe('a stuck database, reloaded when nothing waits (ADR 233)', () => {
     ]);
   });
 
-  it('[UI-113] a job queued before the showing, still waiting behind the stuck database, keeps it from reloading', async () => {
+  it('[UI-113] a job queued by the hide, still waiting behind the stuck database, keeps it from reloading', async () => {
     const p = pageOn();
     p.hide();
-    p.queue.post(() => new Promise(() => undefined), 'Keep what is typed'); // its read waits on the stuck database
+    p.queue.post(() => new Promise(() => undefined), 'Keep what is typed'); // the hide's own: what was typed, waiting
     await p.advance(351_000);
     p.show();
     await p.settle();
@@ -149,6 +149,31 @@ describe('a stuck database, reloaded when nothing waits (ADR 233)', () => {
     await p.settle();
     expect(p.lines).toEqual([
       'Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; 1 write waiting, so not reloaded: it answered after 21.5\u00a0s',
+    ]);
+  });
+
+  it('[UI-113] a command queued before the hide, still waiting, keeps it from reloading', async () => {
+    const p = pageOn();
+    p.queue.post(() => new Promise(() => undefined), 'task.complete'); // its write not yet made
+    await away(p, 351_000);
+    await p.advance(1_500);
+    expect(p.reloads).toEqual([]);
+  });
+
+  it('[UI-113] the app’s own jobs while hidden or coming back count for nothing: the window’s focus before the showing (iOS’s order), the database stuck: it reloads', async () => {
+    const p = pageOn();
+    p.hide();
+    await p.advance(200_000);
+    p.queue.post(() => new Promise(() => undefined), 'Plan reminders (a wake)'); // a wake's plan while hidden
+    await p.advance(151_000);
+    p.queue.post(() => new Promise(() => undefined), 'Plan reminders as notifications are allowed now'); // the focus
+    p.show();
+    await p.settle();
+    p.queue.post(() => new Promise(() => undefined), 'Forget what was kept'); // the showing's own
+    await p.advance(1_500);
+    expect([p.reloads.length, p.lines]).toEqual([
+      1,
+      ['Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; reloading'],
     ]);
   });
 
@@ -201,5 +226,45 @@ describe('a stuck database, reloaded when nothing waits (ADR 233)', () => {
         'Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; reloading called off: 1 write waiting by then',
       ],
     ]);
+  });
+});
+
+describe('where the stuck check runs (ADR 233)', () => {
+  /** The device's wiring on a host, the page hidden 351 s and shown again over a database that never answers. */
+  async function deviceOn(host: { oneWindow: boolean; wakes: false }) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const shown: (() => void)[] = [];
+    const hidden: (() => void)[] = [];
+    let visible = true;
+    const reloads: number[] = [];
+    deviceStuckReload(
+      { ping: () => new Promise(() => undefined), unconfirmedWrites: () => 0 },
+      {
+        host,
+        guards: { queuedSoFar: () => 0, oldestWaiting: () => null, somethingOpen: () => false },
+        lastInput: () => null,
+        life: { shown: () => visible, onShown: (l) => void shown.push(l), onHidden: (l) => void hidden.push(l) },
+        reload: () => void reloads.push(1),
+      },
+    );
+    visible = false;
+    hidden.forEach((l) => l());
+    await vi.advanceTimersByTimeAsync(351_000);
+    visible = true;
+    shown.forEach((l) => l());
+    await vi.advanceTimersByTimeAsync(1_500);
+    const lines = logged.mock.calls.map((c) => String(c[0]));
+    logged.mockRestore();
+    vi.useRealTimers();
+    return { reloads: reloads.length, lines };
+  }
+
+  it('[UI-113] the Mac app (one window, no log): reloads, its line to the console; a browser’s tab doesn’t check', async () => {
+    expect(await deviceOn({ oneWindow: true, wakes: false })).toEqual({
+      reloads: 1,
+      lines: ['Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; reloading'],
+    });
+    expect(await deviceOn({ oneWindow: false, wakes: false })).toEqual({ reloads: 0, lines: [] });
   });
 });

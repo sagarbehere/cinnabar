@@ -244,12 +244,10 @@ onMounted(async () => {
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
     store.value = await startStore(opened, phrases);
-    // [UI-113] ADR 233: a database stuck after a long hide, reloaded when nothing would be lost; registered before
-    // `followPage`'s `pageShown`, so the showing's own "Forget what was kept" comes after its mark: not a job queued
-    // before it. Its write, when it makes one (text was kept at the hide), is among the unconfirmed writes all the same;
-    // with nothing kept it writes nothing (`keepTyping`)
+    // [UI-113] ADR 233: a database stuck after a long hide, reloaded when nothing would be lost (its mark is taken at the
+    // hide, after the hide's own jobs, so the showing's and the focus's come after it, whatever the order here)
     deviceStuckReload(opened, {
-      wakes: deviceWakes(props.host),
+      host: props.host,
       guards: store.value.reloadGuards,
       lastInput: keyGlyphs.lastInput,
       life: props.life,
