@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { ordinal } from '../../packages/filter/src/index';
 import { asChanged } from '../../packages/core/src/changed';
 import { exportData } from '../../packages/core/src/export';
 import { builtinViewId } from '../../packages/core/src/ids';
@@ -10,8 +11,11 @@ import {
   optionId,
   readTask,
   runOp,
+  storedRows,
+  taskByTitle,
   type TestCore,
 } from '../../packages/core/src/testing';
+import { maintenance } from '../../packages/core/src/maintenance';
 import { groupDropOf } from '../../packages/core/src/group-drop';
 import { importData } from '../../packages/core/src/operations/import';
 import { setMorningTime, setPProperty, setTimeFormat, setWeekStart } from '../../packages/core/src/operations/settings';
@@ -192,6 +196,44 @@ describe('tasks', () => {
       await runOp(phone, updateTask, { id, patch: { title: 'Plan the trip' } });
     });
     expect((await same(titlesOf)).sort()).toEqual(['From the file', 'Plan the trip']);
+  });
+});
+
+describe('a merge import that renames a twin property', () => {
+  it('[SYNC-06] [DATA-39] [EXP-06] the import renames the account’s own twin in its step while the other device sets that property on a task: one key each, the value kept, no repair after, on both', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await addMockProperties(mac);
+    await sync.settled();
+    const elsewhere = createTestCore();
+    await addMockProperties(elsewhere);
+    const file = await exportData(elsewhere.ctx);
+    const priority = file.tables.property_def!.find((r) => r.key === 'priority')!;
+    const ours = String((await storedRows(mac, 'property_def')).find((r) => r.key === 'priority')!.id);
+    let lowest = elsewhere.ctx.ids(); // an id the engine makes, below the account's: the account's own is renamed
+    while (ordinal(lowest, ours) >= 0) lowest = elsewhere.ctx.ids();
+    const text = JSON.stringify({ ...file, tables: { property_def: [{ ...priority, id: lowest }] } });
+    const p1 = optionId(await phone.schema(), 'priority', 'P1');
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, async (tx) => void (await importData(tx, mac.ctx, { text, mode: 'merge' })));
+      await phone.task({ title: 'Call the bank', props: { priority: p1 } });
+    });
+    const keys = await same(async (t) =>
+      (await storedRows(t, 'property_def'))
+        .filter((r) => String(r.key).startsWith('priority') && !r.isDeleted)
+        .map((r) => [r.id === lowest ? 'file' : 'account', r.key, r.name])
+        .sort(),
+    );
+    expect(keys).toEqual([
+      ['account', 'priority_2', 'Priority (2)'],
+      ['file', 'priority', 'Priority'],
+    ]);
+    // the phone's value stays with the account's property, now under its new key ([DATA-39]: values untouched)
+    const task = (await taskByTitle(mac, 'Call the bank')).id;
+    expect(
+      await same(async (t) => (await storedRows(t, 'task_prop', { task_id: task })).map((r) => r.property_id)),
+    ).toEqual([ours]);
+    expect(await same(async (t) => (await maintenance(t.ctx)).keys)).toEqual([]);
   });
 });
 

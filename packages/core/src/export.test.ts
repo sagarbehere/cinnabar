@@ -165,7 +165,7 @@ describe('export and import', () => {
     const merge = await importData(target.ctx, file, 'merge');
     expect(importToastText(merge)).toBe(`Merged: 0 added, 0 updated, ${merge.skipped} already up to date`);
     // Kinds with none are left out, except tasks; one of a kind is singular.
-    const r = { mode: 'empty' as const, inserted: 0, updated: 0, skipped: 0 };
+    const r = { mode: 'empty' as const, inserted: 0, updated: 0, skipped: 0, renamed: [] };
     expect(importToastText({ ...r, counts: { tasks: 1, views: 0, properties: 0 } })).toBe('Imported 1 task');
     expect(importToastText({ ...r, counts: { tasks: 0, views: 1, properties: 1 } })).toBe(
       'Imported 0 tasks, 1 view and 1 property',
@@ -433,5 +433,53 @@ describe('export and import', () => {
     expect(again).toMatchObject({ inserted: 0, updated: 0 });
     expect(importToastText(again)).toMatch(/^Merged: 0 added, 0 updated, \d+ already up to date$/);
     expect(undo.version).toBe(steps);
+  });
+
+  /** An account with the fixture's properties, and a file of another's `priority` alone, under `id`. */
+  async function twinPriority(id: string) {
+    const account = createTestCore();
+    await addMockProperties(account);
+    const elsewhere = createTestCore();
+    await addMockProperties(elsewhere);
+    const file = await exportData(elsewhere.ctx);
+    const priority = file.tables.property_def!.find((r) => r.key === 'priority')!;
+    const tables = { property_def: [{ ...priority, id }] };
+    return { account, text: JSON.stringify({ ...file, tables }) };
+  }
+  const properties = async (ctx: CoreContext) =>
+    (await loadSchema(ctx)).properties
+      .filter((p) => p.key.startsWith('priority'))
+      .map((p) => [p.id, p.key, p.name])
+      .sort();
+
+  it('[DATA-39] [EXP-06] [EXP-07] a merge bringing a property the account has: the file’s, with the higher id, renamed in the import’s own step; one toast says so; Undo reverts both', async () => {
+    const { account, text } = await twinPriority('zzzzzzzzzzzzzzzzzzzzzz');
+    const ours = (await properties(account.ctx))[0]![0]!;
+    const undo = new UndoStack();
+    const result = await importText(account.ctx, text, 'merge', undo);
+    expect(await properties(account.ctx)).toEqual([
+      [ours, 'priority', 'Priority'],
+      ['zzzzzzzzzzzzzzzzzzzzzz', 'priority_2', 'Priority (2)'],
+    ]);
+    expect(importToastText(result)).toBe(
+      'Merged: 1 added, 0 updated, 0 already up to date. “Priority” was already here: the file’s is now “Priority (2)”.',
+    );
+    expect((await maintenance(account.ctx)).keys).toEqual([]); // nothing left for the repair, so no second toast
+    await undoOn(account.ctx, undo, 'edit.undo');
+    expect(await properties(account.ctx)).toEqual([[ours, 'priority', 'Priority']]);
+  });
+
+  it('[DATA-39] [EXP-06] [EXP-07] when the account’s own has the higher id, it is the one renamed, in the same step, and the toast says “this account’s”; Undo gives its key back', async () => {
+    const { account, text } = await twinPriority('0000000000000000000000');
+    const ours = (await properties(account.ctx))[0]![0]!;
+    const undo = new UndoStack();
+    const result = await importText(account.ctx, text, 'merge', undo);
+    expect(await properties(account.ctx)).toEqual([
+      ['0000000000000000000000', 'priority', 'Priority'],
+      [ours, 'priority_2', 'Priority (2)'],
+    ]);
+    expect(importToastText(result)).toMatch(/“Priority” was already here: this account’s is now “Priority \(2\)”\.$/);
+    await undoOn(account.ctx, undo, 'edit.undo');
+    expect(await properties(account.ctx)).toEqual([[ours, 'priority', 'Priority']]);
   });
 });

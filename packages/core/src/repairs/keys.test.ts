@@ -45,7 +45,7 @@ describe('two properties with one key (Q29)', () => {
 
     const report = await maintenance(t.ctx);
     expect(report.keys).toEqual([
-      { key: 'priority', renamed: [{ id: high, key: 'priority_2', name: 'Priority (2)' }] },
+      { key: 'priority', kept: 'Priority', renamed: [{ id: high, key: 'priority_2', name: 'Priority (2)' }] },
     ]);
     expect(repairToast(report)).toBe('Two devices each made a property “priority”. One is now “priority_2”.');
     const rows = await storedRows(t, 'property_def');
@@ -68,6 +68,7 @@ describe('two properties with one key (Q29)', () => {
     expect(report.keys).toEqual([
       {
         key: 'energy',
+        kept: 'Energy',
         renamed: [
           { id: ids[1], key: 'energy_3', name: 'Energy (3)' },
           { id: ids[2], key: 'energy_4', name: 'Energy (4)' },
@@ -99,7 +100,7 @@ describe('two properties with one key (Q29)', () => {
     expect(row!.context).toBeNull(); // the hidden twin's value doesn't leak into the owner's column
   });
 
-  it('[DATA-39] a merge import that brings a property whose key is already used here: repaired the same way', async () => {
+  it('[DATA-39] a merge import that brings a property whose key is already used here: renamed the same way, in the import’s own step, so nothing is left to repair', async () => {
     const make = async (t: TestCore, type: 'text' | 'number') =>
       runOp(t, createProperty, { key: 'priority', name: 'Priority', type });
     const source = createTestCore();
@@ -111,8 +112,8 @@ describe('two properties with one key (Q29)', () => {
       text: JSON.stringify(file),
       mode: 'merge',
     });
-    expect((await maintenance(target.ctx)).keys.map((r) => r.key)).toEqual(['priority']);
     expect((await live(target)).map((p) => p.key).sort()).toEqual(['priority', 'priority_2']);
+    expect((await maintenance(target.ctx)).keys).toEqual([]);
   });
 
   it('[DATA-39] a key ending in _ gets only the number: foo_2, never foo__2', async () => {
@@ -122,7 +123,7 @@ describe('two properties with one key (Q29)', () => {
       await twin(t, 'waiting_', 'text', 'Waiting'),
     ].sort();
     expect((await maintenance(t.ctx)).keys).toEqual([
-      { key: 'waiting_', renamed: [{ id: high, key: 'waiting_2', name: 'Waiting (2)' }] },
+      { key: 'waiting_', kept: 'Waiting', renamed: [{ id: high, key: 'waiting_2', name: 'Waiting (2)' }] },
     ]);
   });
 
@@ -133,7 +134,7 @@ describe('two properties with one key (Q29)', () => {
       await twin(t, 'due_time', 'text', 'Due time'),
     ].sort();
     expect((await maintenance(t.ctx)).keys).toEqual([
-      { key: 'due_time', renamed: [{ id: high, key: 'due_time_2', name: 'Due time (2)' }] },
+      { key: 'due_time', kept: 'Due time', renamed: [{ id: high, key: 'due_time_2', name: 'Due time (2)' }] },
     ]);
     expect((await loadSchema(t.ctx)).flagged.map((p) => p.id).sort()).toEqual([low, high].sort());
   });
@@ -143,8 +144,8 @@ describe('two properties with one key (Q29)', () => {
     expect(suffixedKey('foo_', 2)).toBe('foo_2'); // not foo__2, which no key may be ([DATA-26])
     expect(
       keyRepairText([
-        { key: 'a', renamed: [{ id: '1', key: 'a_2', name: 'A (2)' }] },
-        { key: 'b', renamed: [{ id: '2', key: 'b_2', name: 'B (2)' }] },
+        { key: 'a', kept: 'A', renamed: [{ id: '1', key: 'a_2', name: 'A (2)' }] },
+        { key: 'b', kept: 'B', renamed: [{ id: '2', key: 'b_2', name: 'B (2)' }] },
       ]),
     ).toBe(
       'Two devices each made a property “a”. One is now “a_2”. Two devices each made a property “b”. One is now “b_2”.',

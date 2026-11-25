@@ -4,6 +4,7 @@ import { UnknownColumnError, type Row, type TableName } from '@cinnabar/storage/
 import { APP_DISPLAY_NAME, EXPORT_FORMAT } from './app-info';
 import { CoreError, type CoreContext } from './context';
 import { taskIs } from './lifecycle';
+import { groupBy } from './group-by';
 import { listText, plural } from './plural';
 import { SYNCED_TABLES, TASK_ROW_TABLES } from './tables';
 
@@ -49,10 +50,28 @@ export interface ImportResult {
   skipped: number;
   /** [EXP-06] What the file holds that isn't deleted, for the toast. */
   counts: { tasks: number; views: number; properties: number };
+  /**
+   * [EXP-06] [DATA-39] each property the import renamed, as a key would otherwise be shared: the key, the name of
+   * the one that kept it, the renamed one's name now, and whether it was the file's or this account's.
+   */
+  renamed: readonly { key: string; kept: string; now: string; fromFile: boolean }[];
 }
 
 /** [EXP-06] The toast after an import, in the user's terms. */
 export function importToastText(r: ImportResult): string {
+  return [importedText(r), ...renamedText(r.renamed)].join('. ');
+}
+
+/** [EXP-06] [DATA-39] a sentence for each key the import renamed: "“Priority” was already here: the file’s is now “Priority (2)”." */
+function renamedText(renamed: ImportResult['renamed']): string[] {
+  return [...groupBy(renamed, (p) => p.key).values()].map(
+    (ps) =>
+      `“${ps[0]!.kept}” was already here: ${listText(ps.map((p) => `${p.fromFile ? 'the file’s' : 'this account’s'} is now “${p.now}”`))}.`,
+  );
+}
+
+/** [EXP-06] What the import brought in, without the renames. */
+function importedText(r: ImportResult): string {
   if (r.mode === 'merge') return `Merged: ${r.inserted} added, ${r.updated} updated, ${r.skipped} already up to date`;
   const parts = [plural(r.counts.tasks, 'task', 'tasks')];
   if (r.counts.views) parts.push(plural(r.counts.views, 'view', 'views'));

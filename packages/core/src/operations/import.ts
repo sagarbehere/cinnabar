@@ -6,12 +6,13 @@ import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
 import { SYNCED_TABLES, writableValues } from '../tables';
-import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
+import { creationUndone, isLiveRow, notDeleted, revivedCreation, taskIs } from '../lifecycle';
 import { rowsWithIds } from '../chunks';
 import { loadProperties } from '../query';
 import type { Tx } from '../tx';
 import { importProblems, refusalText, treeTask, type TreeTask } from './import-checks';
 import { formulaIdOf } from '../ids';
+import { keyRenames, type KeyedProperty } from '../repairs/keys';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
 const stamp = (ctx: CoreContext, r: Row) =>
@@ -104,6 +105,29 @@ async function writtenRows(ctx: CoreContext, table: TableName, rows: readonly Ro
   return rows.filter((r) => written(ctx, r, currentOf(existing.get(String(r.id))), mode));
 }
 
+/**
+ * [DATA-39] the keys the import would leave on two live properties, renamed by the repair's rule: the stored live
+ * properties with the file's rows that would be written laid over them (by `written`'s rule, as `treeAfter`'s tasks).
+ */
+async function keyRenamesAfter(ctx: CoreContext, rows: readonly Row[], mode: Mode) {
+  const after = new Map(
+    (
+      await ctx.storage.query<KeyedProperty>({
+        sql: `SELECT id, key, name FROM property_def WHERE ${notDeleted()}`,
+        params: [],
+      })
+    ).map((p) => [p.id, p]),
+  );
+  for (const r of await writtenRows(ctx, 'property_def', rows, mode)) {
+    const id = String(r.id);
+    if (isLiveRow('property_def', r)) after.set(id, { id, key: String(r.key), name: String(r.name) });
+    else after.delete(id);
+  }
+  const renames = keyRenames([...after.values()].sort((a, b) => ordinal(a.id, b.id)));
+  const fromFile = new Set(rows.map((r) => String(r.id)));
+  return renames.map((k) => ({ ...k, renamed: k.renamed.map((p) => ({ ...p, fromFile: fromFile.has(p.id) })) }));
+}
+
 /** Writes one table's rows into `tx` and counts what happened to them. */
 async function importTable(
   tx: Tx,
@@ -155,12 +179,29 @@ export async function importData(tx: Tx, ctx: CoreContext, input: { text: string
     });
     if ((row?.n ?? 0) > 0) throw new CoreError('This account already has tasks; use merge instead.');
   }
+  // [DATA-39] a key the import would leave shared is renamed in this same step, so Undo reverts it with the
+  // import: the file's row written renamed, or the account's own row updated (each row written once, ADR 157)
+  const renames = await keyRenamesAfter(ctx, data.tables.property_def ?? [], mode);
+  const renamedTo = new Map(renames.flatMap((k) => k.renamed.map((p) => [p.id, p] as const)));
+  const rowsOf = (table: TableName): readonly Row[] => {
+    const rows = data.tables[table] ?? [];
+    if (table !== 'property_def') return rows;
+    return rows.map((r) => {
+      const to = renamedTo.get(String(r.id));
+      return to?.fromFile ? { ...r, key: to.key, name: to.name } : r;
+    });
+  };
   const tally: Tally = { inserted: 0, updated: 0, skipped: 0 };
-  for (const table of SYNCED_TABLES) await importTable(tx, ctx, { table, rows: data.tables[table] ?? [], mode, tally });
+  for (const table of SYNCED_TABLES) await importTable(tx, ctx, { table, rows: rowsOf(table), mode, tally });
+  for (const p of renamedTo.values())
+    if (!p.fromFile) await tx.update('property_def', p.id, { key: p.key, name: p.name });
   const counts = {
     tasks: live('task', data.tables.task),
     views: live('view', data.tables.view),
     properties: live('property_def', data.tables.property_def),
   };
-  return { mode, ...tally, counts };
+  const renamed = renames.flatMap((k) =>
+    k.renamed.map((p) => ({ key: k.key, kept: k.kept, now: p.name, fromFile: p.fromFile })),
+  );
+  return { mode, ...tally, counts, renamed };
 }

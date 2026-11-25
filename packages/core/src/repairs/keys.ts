@@ -9,6 +9,8 @@ import { listText } from '../plural';
 export interface KeyRepair {
   /** The key the lowest id kept. */
   key: string;
+  /** The name of the property that kept it. */
+  kept: string;
   /** The other properties that had it, in id order, with the key and name each has now. */
   renamed: { id: string; key: string; name: string }[];
 }
@@ -33,16 +35,19 @@ function freeKey(key: string, used: Set<string>): { key: string; n: number } {
   throw new Error(`No suffix makes “${key}” a free, valid key.`);
 }
 
+/** A live property as the key rule reads it. */
+export type KeyedProperty = {
+  id: string;
+  key: string;
+  name: string;
+};
+
 /**
- * [DATA-39] When several live properties share a key, the lowest id keeps it; each other one, in id
- * order, gets the smallest free `<key>_<n>` (n ≥ 2) and " (n)" after its name. Only `key` and `name`
- * are written, only on those rows: values and views are untouched. Not undoable; returns the repairs.
+ * [DATA-39] The rule alone: of live properties in id order, each key's lowest id keeps it; each other one, in id
+ * order, gets the smallest free `<key>_<n>` (n ≥ 2) and " (n)" after its name. The repair and a merge import
+ * both apply it; nothing is written here.
  */
-export async function repairDuplicateKeys(ctx: CoreContext): Promise<KeyRepair[]> {
-  const rows = await ctx.storage.query<{ id: string; key: string; name: string }>({
-    sql: `SELECT id, key, name FROM property_def WHERE ${notDeleted()} ORDER BY id`,
-    params: [],
-  });
+export function keyRenames(rows: readonly KeyedProperty[]): KeyRepair[] {
   const byKey = groupBy(rows, (r) => r.key);
   const used = new Set(rows.map((r) => r.key));
   const repairs: KeyRepair[] = [];
@@ -53,8 +58,22 @@ export async function repairDuplicateKeys(ctx: CoreContext): Promise<KeyRepair[]
       used.add(free.key);
       return { id: r.id, key: free.key, name: `${r.name} (${free.n})` };
     });
-    repairs.push({ key, renamed });
+    repairs.push({ key, kept: twins[0]!.name, renamed });
   }
+  return repairs;
+}
+
+/**
+ * [DATA-39] When several live properties share a key, the lowest id keeps it; each other one, in id
+ * order, gets the smallest free `<key>_<n>` (n ≥ 2) and " (n)" after its name. Only `key` and `name`
+ * are written, only on those rows: values and views are untouched. Not undoable; returns the repairs.
+ */
+export async function repairDuplicateKeys(ctx: CoreContext): Promise<KeyRepair[]> {
+  const rows = await ctx.storage.query<KeyedProperty>({
+    sql: `SELECT id, key, name FROM property_def WHERE ${notDeleted()} ORDER BY id`,
+    params: [],
+  });
+  const repairs = keyRenames(rows);
   if (!repairs.length) return repairs;
   await inTx(ctx, async (tx) => {
     for (const r of repairs) {

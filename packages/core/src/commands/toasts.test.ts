@@ -88,6 +88,7 @@ describe('the toast for a command (ADR 061)', () => {
             inserted: 3,
             updated: 0,
             skipped: 0,
+            renamed: [],
             counts: { tasks: 3, views: 0, properties: 0 },
           },
         ],
