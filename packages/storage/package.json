@@ -13,6 +13,7 @@
     "./evolu/trace-parts": "./src/evolu/trace-parts.ts",
     "./evolu/platform": "./src/evolu/platform.ts",
     "./local-state": "./src/local-state.ts",
+    "./failure-words": "./src/failure-words.ts",
     "./evolu/node": "./src/evolu/node.ts"
   },
   "scripts": {

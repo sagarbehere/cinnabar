@@ -262,16 +262,16 @@ describe('a background wake (ADR 208)', () => {
     expect([t.logged, t.done]).toEqual([['heard 4.2', 'local', 'planned'], [true]]);
   });
 
-  it('[UI-113] a plan that fails is logged with its reason and iOS told, never thrown', async () => {
+  it('[UI-113] a plan that fails is logged with its reason and its cause, and iOS told, never thrown', async () => {
     const t = setUp({
       relay: null,
       plan: async () => {
-        throw new Error('the OS refused');
+        throw new Error('the OS refused', { cause: { type: 'NotAllowed' } });
       },
     });
     t.wakes.start();
     await t.settle();
-    expect([t.logged, t.done]).toEqual([['heard 4.2', 'local', 'failed the OS refused'], [false]]);
+    expect([t.logged, t.done]).toEqual([['heard 4.2', 'local', 'failed the OS refused ← NotAllowed'], [false]]);
   });
 
   it('[UI-108] going to the background asks iOS for a wake', () => {

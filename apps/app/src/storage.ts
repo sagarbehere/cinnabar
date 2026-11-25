@@ -22,7 +22,8 @@ import {
 } from '@cinnabar/storage/evolu/web';
 import { ERASE_RETRY_MS, ERASE_WAIT_MS, timerNow, windowTimers } from '@cinnabar/ui/logic';
 import type { AccountStart, ClearedPhrase, PhraseStore } from './account-key';
-import { logRaw, reasonOf } from './errors';
+import { failureWords } from '@cinnabar/storage/failure-words';
+import { logRaw } from './errors';
 import { ERROR_LOG } from './fault-log';
 import type { SyncAccount } from './state/sync';
 
@@ -152,7 +153,7 @@ export function syncAccount(
       logRaw('erasing this device’s data', end.error);
       return host.show({
         kind: end.reason === 'refused' ? 'erase-failed' : 'erase-unfinished',
-        reason: reasonOf(end.error),
+        reason: failureWords(end.error),
       });
     },
   };

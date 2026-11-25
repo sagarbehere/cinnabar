@@ -425,7 +425,7 @@ describe('erasing this device’s data (ADR 176, D58)', () => {
     await account.erase(seed);
     expect(shown).toEqual([
       { kind: 'erase-failed', reason: ERASE_HELD },
-      { kind: 'erase-failed', reason: 'The object can not be modified.' },
+      { kind: 'erase-failed', reason: 'InvalidModificationError: The object can not be modified.' },
     ]);
     expect(reloads).toBe(1);
     refusals.clear();

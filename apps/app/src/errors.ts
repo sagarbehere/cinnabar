@@ -36,9 +36,6 @@ const AFTER_LETTING_GO: Record<FatalProblem, boolean> = {
 export const withFatal = (p: Problems, fatal: NonNullable<Problems['fatal']>): Problems =>
   p.fatal && AFTER_LETTING_GO[p.fatal.kind] && !AFTER_LETTING_GO[fatal.kind] ? p : { ...p, fatal };
 
-/** [UI-73] The reason a message gives for an error: its own words, which the window shows under the message. */
-export const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-
 /** The problems after a storage fault, or after Evolu cleared its error (`null`). */
 export function afterFault(p: Problems, fault: StorageFault | null): Problems {
   if (fault === null) return p.fatal?.kind === 'other-version-open' ? { ...p, fatal: null } : p; // the wait is over

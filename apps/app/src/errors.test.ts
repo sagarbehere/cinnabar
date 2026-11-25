@@ -1,7 +1,7 @@
 import { CoreError } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { describe, expect, it, vi } from 'vitest';
-import { afterFault, NO_PROBLEMS, problemReporter, problemText, reasonOf, withFatal } from './errors';
+import { afterFault, NO_PROBLEMS, problemReporter, problemText, withFatal } from './errors';
 
 const fault = (kind: StorageFault['kind']) => ({ kind, detail: { type: kind } });
 
@@ -40,7 +40,6 @@ describe('where errors are shown (ADR 052)', () => {
     expect(afterFault(withFatal(NO_PROBLEMS, { kind: 'cannot-open' }), fault('held-elsewhere')).fatal?.kind).toBe(
       'held-elsewhere',
     ); // any other is replaced, as before
-    expect([reasonOf(new Error('quota exceeded')), reasonOf('gone')]).toEqual(['quota exceeded', 'gone']);
   });
 
   it('[UI-73] a command error: the app’s own words, or "Couldn’t finish" with the raw error logged', () => {

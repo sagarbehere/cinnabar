@@ -20,7 +20,8 @@ import {
 } from '@cinnabar/core';
 import type { CollectedTrace, SyncStatus } from '@cinnabar/storage/adapter';
 import { timerNow, type Timers } from '@cinnabar/ui/logic';
-import { logRaw, reasonOf } from '../errors';
+import { failureWords } from '@cinnabar/storage/failure-words';
+import { logRaw } from '../errors';
 import type { JobListener } from '../job-measure';
 import type { Runner, SectionDeps } from '../runner';
 import type { TakenWake, WakeShell } from '../tauri-wakes';
@@ -138,7 +139,7 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
     await done(true);
   } catch (error) {
     logRaw('a background wake', error); // the console, and the wake log below, which the owner reads ([UI-113])
-    if (!wake.over) await shell.log('failed', reasonOf(error)).catch((e: unknown) => logRaw('the wake log', e));
+    if (!wake.over) await shell.log('failed', failureWords(error)).catch((e: unknown) => logRaw('the wake log', e));
     await done(false);
   } finally {
     if (running.current === wake) running.current = null; // never a newer wake's

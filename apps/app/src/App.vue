@@ -72,7 +72,8 @@ import {
   exposeStore,
   exposeTestReads,
 } from './dev';
-import { afterFault, logRaw, NO_PROBLEMS, reasonOf, withFatal, type Problems } from './errors';
+import { failureWords } from '@cinnabar/storage/failure-words';
+import { afterFault, logRaw, NO_PROBLEMS, withFatal, type Problems } from './errors';
 import { devicePhrases } from './account-key';
 import { createClearedQuestion } from './cleared-question';
 import { deviceNotifier } from './tauri-notifier';
@@ -241,7 +242,7 @@ onMounted(async () => {
     await focusList();
   } catch (e) {
     logRaw('opening failed', e);
-    problems.value = withFatal(problems.value, { kind: 'cannot-open', reason: reasonOf(e) });
+    problems.value = withFatal(problems.value, { kind: 'cannot-open', reason: failureWords(e) });
   }
 });
 /** The store, once the storage is open: this device's theme, text size and name read first. */

@@ -49,7 +49,7 @@ describe('[UI-113] ADR 224 decision 3: a worker rebuilding a part of the databas
     expect(w.replies).toEqual([{ id: 7, had: 1_000 }]);
   });
 
-  it('[UI-113] answers a failed setup once, and each failed write, with the error’s name and message', async () => {
+  it('[UI-113] answers a failed setup once, and each failed write, with the error’s words, its causes followed (failureWords)', async () => {
     const failing = worker(Promise.reject(new DOMException('no OPFS here', 'NotAllowedError')));
     failing.handle({ part: 'filePool' });
     await settle();
@@ -79,7 +79,7 @@ describe('[UI-113] ADR 224 decision 3: a worker rebuilding a part of the databas
     failing.handle({ part: 'sqliteMemory' });
     await settle();
     expect(failing.replies).toEqual([
-      { failed: 'setup', reason: 'Error: SqliteWasmCompileError ← SqliteWasmCompileError ← RangeError: Out of memory' },
+      { failed: 'setup', reason: 'SqliteWasmCompileError ← SqliteWasmCompileError ← RangeError: Out of memory' },
     ]);
   });
 });
