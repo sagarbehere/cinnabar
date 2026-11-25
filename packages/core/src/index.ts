@@ -132,6 +132,7 @@ export {
   changedFold,
   foldOf,
   isFolded,
+  foldKey,
   isGroupFolded,
   keepFold,
   readFolds,

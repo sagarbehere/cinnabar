@@ -33,6 +33,7 @@ import {
   fullGroupOrder,
   groupLabel,
   groupsByProperty,
+  NO_VALUE_GROUP,
   notAnOption,
   notAValueNote,
   parseValue,
@@ -118,9 +119,11 @@ export function groupOrderChoices(g: GroupBy, ctx: SchemaContext) {
       { value: 'desc', label: dirs[1] },
     ] as const,
     empties: [
-      { value: 'first', label: 'No value first' },
-      { value: 'last', label: 'No value last' },
+      { value: 'first', label: `${NO_VALUE_GROUP} first` },
+      { value: 'last', label: `${NO_VALUE_GROUP} last` },
     ] as const,
+    /** The empties' select's label: the group it places. */
+    emptyLabel: NO_VALUE_GROUP,
   };
 }
 

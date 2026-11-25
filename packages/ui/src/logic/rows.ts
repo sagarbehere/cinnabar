@@ -2,6 +2,7 @@
 // honouring collapsed subtrees.
 import {
   choiceGroupName,
+  foldKey,
   groupBy,
   groupingOf,
   groupPropertyOf,
@@ -31,7 +32,7 @@ export type ListRow =
       kind: 'task';
       key: string;
       id: string;
-      /** [CMD-55] The key its fold is kept by (`foldKeyOf`). */
+      /** [CMD-55] The key its fold is kept by (core's `foldKey`). */
       fold: string;
       depth: number;
       item: OutlineItem;
@@ -69,7 +70,7 @@ export interface RowOptions {
   groupCounts?: Readonly<Record<string, number>>;
   /** [CMD-55] ADR 212's amendment (b): whether a group is folded in the open view (core's `isGroupFolded`): its rows aren't drawn. */
   groupFolded?: (value: string) => boolean;
-  /** Rows whose subtree is collapsed, by fold key (`foldKeyOf`; local-only UI state). */
+  /** Rows whose subtree is collapsed, by fold key (core's `foldKey`; local-only UI state). */
   collapsed: Pick<ReadonlySet<string>, 'has'>;
   titleOf: (id: string) => string;
   today: string;
@@ -100,13 +101,6 @@ export function chipsInGroup(chips: readonly Chip[], shownInGroup: number | unde
  */
 export const rowKey = (id: string, group?: string) => (group === undefined ? id : `${id}@${group}`);
 
-/**
- * [CMD-55] ADR 212's amendment of 2026-11-23, decision 15: the key a row's fold is kept by. A dimmed copy drawn for context
- * in a group (a parent above its matching subtasks there): its id and group, so each copy folds alone. A task's own row:
- * its id, wherever it is drawn, so its fold follows it to another group, and folds kept before read as they did.
- */
-export const foldKeyOf = (item: Pick<OutlineItem, 'id' | 'dimmed'>, group?: string): string =>
-  item.dimmed ? rowKey(item.id, group) : item.id;
 /** [CMD-27] The entry row the list draws among the tasks while creating one. */
 export type EntryRow = { kind: 'entry'; key: string; depth: number };
 /**
@@ -220,7 +214,7 @@ function treeRows(items: readonly OutlineItem[], o: RowOptions, byRoot: boolean,
     const depth = item.depth;
     const target = inGroup ? headed : rows;
     const key = rowKey(item.id, group);
-    const fold = foldKeyOf(item, group);
+    const fold = foldKey(item, group);
     const expanded = !o.collapsed.has(fold);
     const parentId = item.breadcrumbIds?.at(-1);
     target.push({

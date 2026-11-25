@@ -86,7 +86,7 @@ Reviewed up to: `2d68d88`
   4. Keep `rows.test.ts`'s and `folds.test.ts`'s cases as they are.
 - **Spec or ADR:** none. ADR 212's note already says what is built.
 - **Guard:** the one function. The reviewer reads the comments.
-- **Status:** open
+- **Status:** fixed (the batch of R-546–R-549, with B-198)
 
 #### R-547 R-539 is half fixed: the "No value" group is still named by hand in the view editor's group order and in its select's label
 - **Severity:** minor (R-539's class).
@@ -97,7 +97,7 @@ Reviewed up to: `2d68d88`
 - **Steps:** import the constant in `editor.ts`, and pass the label to `ViewLayout` (or read it there).
 - **Spec or ADR:** none.
 - **Guard:** none beyond the constant.
-- **Status:** open
+- **Status:** fixed (the batch of R-546–R-549, with B-198)
 
 #### R-548 A right-click, or a finger's held row let go, on an untinted copy of a selected task moves the cursor there but not the tint, and B-149's "changes no mark" no longer holds
 - **Severity:** minor. One path goes around decision 16's rule ("the tint is the row you are on").
@@ -111,7 +111,7 @@ Reviewed up to: `2d68d88`
 - **Steps:** set `state.chosen` in that branch, return whether `tintedKeys` changed for that task, and add the store test.
 - **Spec or ADR:** none. [UI-54] already says it.
 - **Guard:** the store test, which fails with the branch reverted.
-- **Status:** open
+- **Status:** fixed (the batch of R-546–R-549, with B-198)
 
 #### R-549 Three owners the range made have no place in `docs/owners.md`
 - **Severity:** minor (CLAUDE.md rule 1: "a concept with no owner gets a row").
@@ -127,4 +127,4 @@ Reviewed up to: `2d68d88`
 - **Steps:** edit the three rows.
 - **Spec or ADR:** none.
 - **Guard:** a reviewer item, as now.
-- **Status:** open
+- **Status:** fixed (the batch of R-546–R-549, with B-198)

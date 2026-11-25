@@ -119,12 +119,16 @@ function rowContext(
   /**
    * [UI-50] A right-click selects the row, unless it's already part of the selection.
    * [UI-85] In the selection mode a right-click (a trackpad's) adds the row to the selection, so its menu acts on what was chosen (R-287, D81); a finger's held row let go is a tap there, with no menu (ADR 191).
-   * Inside a job; whether the selection changed.
+   * [UI-54] A copy of a task already selected is chosen like any other row: the tint moves to it (decision 16 of ADR 212's
+   * amendment of 2026-11-23). Inside a job; whether a mark may have changed (the selection, or the row a task is tinted on).
    */
   function contextSelectNow(key: string): boolean {
-    if (state.selection.includes(taskOfKey(key))) {
+    const id = taskOfKey(key);
+    if (state.selection.includes(id)) {
       state.activeId = key;
-      return false;
+      if (state.chosen.get(id) === key) return false;
+      state.chosen = new Map([...state.chosen, [id, key]]);
+      return true;
     }
     selectNow(key, state.selecting ? 'toggle' : 'replace');
     return true;
@@ -134,7 +138,7 @@ function rowContext(
   /**
    * [UI-50] [UI-83] B-149: a finger's lifted row let go selects as its right-click will, before its menu opens: on the
    * phone the list is painted with that row marked first, so iOS's back-swipe picture under the menu marks it, not the
-   * row marked before. A row already in the selection changes no mark: nothing to wait for.
+   * row marked before. A row already chosen changes no mark: nothing to wait for.
    */
   const rowMenuReady = async (key: string) => {
     await d.enqueue(async () => {

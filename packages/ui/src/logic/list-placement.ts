@@ -21,7 +21,7 @@ export interface ListPlacementInput {
   viewport: ShownBox;
   /** How tall the list's content is, once drawn; unknown before. */
   contentHeight: number | undefined;
-  /** How wide the list is drawn (0 before it is). */
+  /** How wide the list is drawn (it is placed only once drawn). */
   width: number;
   /** The least room between the list and any edge of the window (`--overlay-edge`, read where it is drawn). */
   edge: number;

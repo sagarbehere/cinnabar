@@ -1,9 +1,18 @@
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { changedFold, foldOf, isFolded, isGroupFolded, keepFold, readFolds, VIEW_FOLDS } from './folds';
+import { changedFold, foldKey, foldOf, isFolded, isGroupFolded, keepFold, readFolds, VIEW_FOLDS } from './folds';
 import { readLocal } from './local-value';
 
 describe('what is collapsed, per view, kept on this device (ADR 167, ADR 188)', () => {
+  it('[CMD-55] ADR 212’s decision 15 as built: a dimmed copy folds by its id and group, a task’s own row by its id', () => {
+    expect([
+      foldKey({ id: 't', dimmed: true }, 'P1'),
+      foldKey({ id: 't', dimmed: false }, 'P1'),
+      foldKey({ id: 't', dimmed: true }),
+      foldKey({ id: 't', dimmed: false }),
+    ]).toEqual(['t@P1', 't', 't', 't']);
+  });
+
   it('[DATA-13] [CMD-55] a view with nothing kept reads the old list as its tasks collapsed under expanded; Collapse all keeps a mode, not its tasks', async () => {
     const local = createMemoryLocalState({ collapsed: ['a'] }); // kept before ADR 188: collapsed in every view
     let folds = await readFolds(local);

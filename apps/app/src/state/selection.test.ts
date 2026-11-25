@@ -145,6 +145,19 @@ describe('the row a selected task is tinted in (ADR 212’s amendment of 2026-11
     expect(t.store.state.selection).toEqual([]);
   });
 
+  it('[UI-54] [UI-50] a right-click on a selected task’s untinted copy moves its tint there, the task kept selected', async () => {
+    const t = await copies();
+    t.store.select(t.at('P1'), 'replace');
+    await t.store.idle();
+    t.store.onRowContext(t.at('P2'));
+    await t.store.idle();
+    expect([t.store.state.selection, t.store.state.activeId, t.store.state.chosen.get(t.trip)]).toEqual([
+      [t.trip],
+      t.at('P2'),
+      t.at('P2'),
+    ]);
+  });
+
   it('[UI-54] Select all chooses no row: what was chosen before is forgotten', async () => {
     const t = await copies();
     t.store.select(t.at('P2'), 'replace');

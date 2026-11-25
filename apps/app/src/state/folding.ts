@@ -41,7 +41,7 @@ export function createFolding(d: FoldingDeps) {
   }
 
   /**
-   * [DATA-13] Expands or collapses at once what a fold key names (ui's `foldKeyOf`: a task's own rows, or one dimmed copy
+   * [DATA-13] Expands or collapses at once what a fold key names (core's `foldKey`: a task's own rows, or one dimmed copy
    * of it in a group, ADR 212's amendment of 2026-11-23), in the open view by default; the promise is the write that
    * keeps it, made only when it changed.
    */
@@ -137,7 +137,7 @@ function selectionAfterFold(
 type TaskRow = Extract<ListRow, { kind: 'task' }>;
 
 /**
- * [CMD-55] [CMD-19] What a row's fold key is, from the drawn rows (ui's `foldKeyOf`, ADR 212's amendment of 2026-11-23):
+ * [CMD-55] [CMD-19] What a row's fold key is, from the drawn rows (core's `foldKey`, ADR 212's amendment of 2026-11-23):
  * the cursor's or a chevron's row, and a parent opened to show a new subtask.
  */
 function foldKeys(listRows: ComputedRef<ListRow[]>, setExpanded: (fold: string, expanded: boolean) => Promise<void>) {

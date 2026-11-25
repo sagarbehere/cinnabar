@@ -44,7 +44,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
         <select
           :value="order.empty"
           class="form-control"
-          aria-label="No value"
+          :aria-label="order.emptyLabel"
           @change="e.setGroupOrder({ empty: selected($event) as 'first' | 'last' })"
         >
           <option v-for="o in order.empties" :key="o.value" :value="o.value">{{ o.label }}</option>

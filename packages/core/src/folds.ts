@@ -1,8 +1,9 @@
-// [DATA-13] [CMD-55] ADR 188: what is collapsed, per view, on this device: a mode and the tasks that differ from it, so
-// collapsing every task of a view keeps two values, never a list of its tasks. Read once at the start (`readFolds`);
+// [DATA-13] [CMD-55] ADR 188: what is collapsed, per view, on this device: a mode and the rows that differ from it, each by
+// its fold key (`foldKey`), so collapsing every task of a view keeps two values, never a list of its tasks. Read once at the start (`readFolds`);
 // a row asks one lookup (`isFolded`).
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { localValue, readLocal, updateLocal } from './local-value';
+import type { OutlineItem } from './display';
 
 /**
  * [DATA-13] The tasks collapsed in every view, as kept before ADR 188: read, never written now, as the tasks collapsed
@@ -15,7 +16,7 @@ export const COLLAPSED = localValue<readonly string[]>('collapsed', 'account', (
 /** A view's tasks are expanded unless collapsed one by one, or collapsed unless opened one by one. */
 export type FoldMode = 'expanded' | 'collapsed';
 /**
- * One view's: its mode and the tasks that differ from it; [VIEW-18] ADR 212's amendment (b): its groups' mode and the
+ * One view's: its mode and the rows that differ from it, by fold key; [VIEW-18] ADR 212's amendment (b): its groups' mode and the
  * groups (their values: a day, an option's id, '' for "No value") that differ from it, apart from the tasks', so a view
  * whose tasks were collapsed before groups folded opens with its groups open.
  */
@@ -83,21 +84,25 @@ export async function readFolds(local: Pick<LocalState, 'get'>): Promise<Folds> 
 export const foldOf = (folds: Folds, viewId: string): ViewFold => folds.views.get(viewId) ?? unkept(folds.before);
 
 /**
- * [CMD-55] Whether a row's subtasks are hidden in a view with this fold: one lookup a row, by the row's key (ui's `rowKey`:
- * the task's id, or in a view with group headings its id and group, so each copy of a task drawn in several groups folds
- * alone: ADR 212's amendment of 2026-11-23, decision 15).
+ * [CMD-55] ADR 212's amendment of 2026-11-23, decision 15 as built: the key a row's fold is kept by. A dimmed copy drawn for
+ * context in a group (a parent above its matching subtasks there): its id and the group's value, `<id>@<group>`, so each
+ * copy folds alone. A task's own row: its id, wherever it is drawn, so its fold follows it to another group, and folds
+ * kept before read as they did.
  */
-export const isFolded = (fold: ViewFold, rowKey: string): boolean =>
-  (fold.mode === 'collapsed') !== fold.except.has(rowKey);
+export const foldKey = (item: Pick<OutlineItem, 'id' | 'dimmed'>, group?: string): string =>
+  item.dimmed && group !== undefined ? `${item.id}@${group}` : item.id;
+
+/** [CMD-55] Whether a row's subtasks are hidden in a view with this fold: one lookup a row, by its `foldKey`. */
+export const isFolded = (fold: ViewFold, key: string): boolean => (fold.mode === 'collapsed') !== fold.except.has(key);
 
 /** [VIEW-18] ADR 212's amendment (b): whether the group `value` is folded (its rows not drawn) in a view with this fold. */
 export const isGroupFolded = (fold: ViewFold, value: string): boolean =>
   (fold.groupMode === 'collapsed') !== fold.groups.has(value);
 
-/** The fold with the row `rowKey` collapsed or opened: an exception added or taken away. The same fold when nothing changes. */
-function folded(fold: ViewFold, rowKey: string, collapsed: boolean): ViewFold {
-  if (isFolded(fold, rowKey) === collapsed) return fold;
-  return { ...fold, except: toggled(fold.except, rowKey) };
+/** The fold with the row of fold key `key` collapsed or opened: an exception added or taken away; the same fold when nothing changes. */
+function folded(fold: ViewFold, key: string, collapsed: boolean): ViewFold {
+  if (isFolded(fold, key) === collapsed) return fold;
+  return { ...fold, except: toggled(fold.except, key) };
 }
 
 /** A set with `id` added, or taken away when it holds it. */
