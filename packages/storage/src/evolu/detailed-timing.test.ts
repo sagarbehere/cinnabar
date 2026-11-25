@@ -22,7 +22,7 @@ describe('Detailed timing, the page’s side (ADR 232 decision 5)', () => {
   afterAll(() => {
     early.channel.close();
     late?.channel.close();
-    setDetailedTiming(false); // closes nothing, but leaves the module as it found it
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for(TRACE_KEYS.detailed)]; // the measure this test put in
   });
 
   it('[UI-113] turned on: the page’s own measure at once, and a worker started before it, by the channel', async () => {
