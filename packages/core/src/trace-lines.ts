@@ -6,7 +6,7 @@ import { seconds, secondsText, syncSeconds } from './wake-log';
 
 /**
  * [UI-113] ADR 224 decision 1, ADR 232 decision 6: the hops the trace times, each on its own, in the order its lines name
- * them: the database worker's probe, and the page's own timer and port; no test workers.
+ * them: the database worker's probe, and the page's own timer and port.
  */
 export const TRACE_HOPS = ['database', 'pageTimer', 'pagePort'] as const;
 export type TraceHop = (typeof TRACE_HOPS)[number];

@@ -107,7 +107,7 @@ export function jobMeasure(o: { now: () => number; listeners: readonly JobListen
 
 /**
  * ADR 226 decision 2: the store's one measure, for every listener given (a slow job's line on iOS, the ceilings in a dev
- * build); with no listener, nothing is measured (`NO_MEASURE`). No User Timing (ADR 232 decision 6).
+ * build); with no listener, nothing is measured (`NO_MEASURE`).
  */
 export function measureFor(listeners: readonly (JobListener | undefined)[]): JobMeasure {
   const heard = listeners.filter((l): l is JobListener => l !== undefined);

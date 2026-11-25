@@ -4,7 +4,7 @@ import { createEvoluDeps, createRun } from '@evolu/web';
 import { eventRing, ringOutput, type EvoluEvent } from './events';
 import type { CollectedTrace } from '../adapter';
 import { requestTrace, TRACE_CHANNEL, TRACE_CONTEXTS, TRACE_KEYS, TRACE_WORKERS } from './request-trace';
-import { deleteDatabaseFiles, type DeleteDatabaseDeps, type DeleteRefusal } from './delete';
+import { deleteDatabaseFiles, removeTraceFolders, type DeleteDatabaseDeps, type DeleteRefusal } from './delete';
 import { openEvolu, type OpenEvoluOptions, type OpenedEvolu } from './open';
 
 export { isRecoveryPhrase } from './open';
@@ -32,20 +32,8 @@ export const keepEvoluEvents = (): void => {
 /** [UI-113] What Evolu did at or after an instant (milliseconds since the epoch), oldest first; none unless kept. */
 export const evoluEventsSince = (at: number): EvoluEvent[] => events.since(at);
 
-/** [UI-113] ADR 232 decision 6: the folders ADR 224's test workers kept filler bytes in, on a phone that ran them. */
-export const TRACE_DIRECTORIES = ['cinnabar-trace-sqlite', 'cinnabar-trace-files'] as const;
-
-/**
- * [UI-113] ADR 232 decision 6: deletes those folders from this origin's private file system, each whole; a folder that
- * isn't there is fine (the next start finds none), any other failure is the caller's to report.
- */
-export async function removeTraceDirectories(): Promise<void> {
-  const root = await navigator.storage.getDirectory();
-  for (const name of TRACE_DIRECTORIES)
-    await root.removeEntry(name, { recursive: true }).catch((e: unknown) => {
-      if (!(e instanceof DOMException && e.name === 'NotFoundError')) throw e;
-    });
-}
+/** [UI-113] ADR 232 decision 6: the trace's old folders deleted from this origin's private file system (`delete.ts`). */
+export const removeTraceDirectories = (): Promise<void> => removeTraceFolders(() => navigator.storage.getDirectory());
 
 /**
  * [UI-113] ADR 224's amendment: the measure's entries, gathered only when a slow line is written: the page's own ring read

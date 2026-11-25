@@ -1,5 +1,6 @@
 /**
- * npm run testflight [-- --without-full-run "<reason>"]   builds the iOS app for App Store Connect and uploads it, so
+ * npm run testflight [-- --without-full-run "<reason>"] [--inspectable]   builds the iOS app for App Store Connect and
+ *   uploads it, so
  *   TestFlight offers it (ADR 207 unit 6). Needs APPLE_DEVELOPMENT_TEAM and an App Store Connect API key
  *   (APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, its .p8 where altool looks): `docs/runbooks.md`, the iOS app.
  *   Refuses what deploy:web refuses: another branch than main, uncommitted changes, an unpushed HEAD, a commit with no
@@ -19,6 +20,8 @@ import { BUILD_REWRITES, IPA_DIR, altoolArgs, iosBuildArgs, theIpa, uploadKeys }
 const problem = deployProblem(deployState(), 'the iOS app');
 if (problem) throw new Error(problem);
 const gate = headDeployGate(process.argv.slice(2));
+/** ADR 232 decision 6: the web view readable from Safari's inspector only in a build made to measure. */
+const inspectable = process.argv.includes('--inspectable');
 if ('problem' in gate) throw new Error(gate.problem);
 const keys = uploadKeys(process.env);
 if ('problem' in keys) throw new Error(keys.problem);
@@ -26,12 +29,12 @@ if ('problem' in keys) throw new Error(keys.problem);
 const commitCount = Number(git(['rev-list', '--count', 'HEAD']));
 const config = iosReleaseConfig({ commitCount });
 console.log(
-  `testflight: build ${commitCount} of ${git(['rev-parse', '--short', 'HEAD'])}${process.argv.includes('--inspectable') ? ', inspectable' : ''}, ${gate.kind === 'full-run' ? `the full run of ${gate.commit.slice(0, 7)} passed` : `WITHOUT a full run (${gate.reason})`}`,
+  `testflight: build ${commitCount} of ${git(['rev-parse', '--short', 'HEAD'])}${inspectable ? ', inspectable' : ''}, ${gate.kind === 'full-run' ? `the full run of ${gate.commit.slice(0, 7)} passed` : `WITHOUT a full run (${gate.reason})`}`,
 );
 
 rmSync(IPA_DIR, { recursive: true, force: true });
 try {
-  execFileSync('npx', iosBuildArgs(config, { inspectable: process.argv.includes('--inspectable') }), {
+  execFileSync('npx', iosBuildArgs(config, { inspectable }), {
     cwd: join(REPO_ROOT, 'apps/app'),
     stdio: 'inherit',
     env: { ...process.env, PATH: `${process.env.HOME}/.cargo/bin:${process.env.PATH}` },

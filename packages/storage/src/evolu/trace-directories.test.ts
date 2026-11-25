@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { removeTraceDirectories, TRACE_DIRECTORIES } from './web';
+import { describe, expect, it } from 'vitest';
+import { removeTraceFolders, TRACE_DIRECTORIES } from './delete';
 
-/** A private file system whose root removes what it is asked to, failing with `fail` for the names it holds. */
+/** A private file system's root that removes what it is asked to, failing with `fail` for the names it holds. */
 function rootWith(fail: Record<string, unknown>) {
   const removed: string[] = [];
   const root = {
@@ -9,22 +9,19 @@ function rootWith(fail: Record<string, unknown>) {
       if (name in fail) throw fail[name];
       removed.push(`${name}${o.recursive ? ' (whole)' : ''}`);
     },
-  };
-  vi.stubGlobal('navigator', { storage: { getDirectory: async () => root } });
-  return removed;
+  } as unknown as FileSystemDirectoryHandle;
+  return { removed, root: async () => root };
 }
 
-afterEach(() => vi.unstubAllGlobals());
-
-describe('the test workers’ folders (ADR 232 decision 6)', () => {
+describe('the trace’s old folders (ADR 232 decision 6)', () => {
   it('[UI-113] deletes each folder whole; one already gone is fine', async () => {
-    const removed = rootWith({ [TRACE_DIRECTORIES[0]]: new DOMException('gone', 'NotFoundError') });
-    await removeTraceDirectories();
-    expect(removed).toEqual([`${TRACE_DIRECTORIES[1]} (whole)`]);
+    const t = rootWith({ [TRACE_DIRECTORIES[0]]: new DOMException('gone', 'NotFoundError') });
+    await removeTraceFolders(t.root);
+    expect(t.removed).toEqual([`${TRACE_DIRECTORIES[1]} (whole)`]);
   });
 
   it('[UI-113] any other failure is the caller’s to report', async () => {
-    rootWith({ [TRACE_DIRECTORIES[1]]: new DOMException('busy', 'NoModificationAllowedError') });
-    await expect(removeTraceDirectories()).rejects.toThrow('busy');
+    const t = rootWith({ [TRACE_DIRECTORIES[1]]: new DOMException('busy', 'NoModificationAllowedError') });
+    await expect(removeTraceFolders(t.root)).rejects.toThrow('busy');
   });
 });

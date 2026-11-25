@@ -68,6 +68,18 @@ async function removeDirectory(root: FileSystemDirectoryHandle, dir: string): Pr
   }
 }
 
+/** [UI-113] ADR 232 decision 6: the folders an earlier build's trace workers kept filler bytes in, on a phone that ran them. */
+export const TRACE_DIRECTORIES = ['cinnabar-trace-sqlite', 'cinnabar-trace-files'] as const;
+
+/** [UI-113] ADR 232 decision 6: deletes each of those folders whole, as `removeDirectory` does; any other failure is thrown. */
+export async function removeTraceFolders(root: () => Promise<FileSystemDirectoryHandle>): Promise<void> {
+  const at = await root();
+  for (const dir of TRACE_DIRECTORIES) {
+    const failed = await removeDirectory(at, dir);
+    if (failed) throw failed;
+  }
+}
+
 /** ADR 209: whether the origin's storage holds any database (a `.<name>` directory, as `deleteDatabaseFiles` reads it): an install's own storage. */
 export async function hasDatabaseFiles(root: () => Promise<FileSystemDirectoryHandle>): Promise<boolean> {
   for await (const [name, handle] of (await root()).entries())

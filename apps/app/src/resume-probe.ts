@@ -1,8 +1,8 @@
 // [UI-113] ADR 223's second amendment and ADR 224 decision 1: on iOS, the first seconds after the page is shown again,
-// traced. Every hop is sampled on its own every 0.3 s (the database, the page's own timer and port; ADR 232 decision 6), beside Evolu's events, the page's life and the device's state, until every hop
-// has been fast for two seconds or thirty have passed. When any hop took `SHOWN_PROBE_MS` or more, the log gets the `shown` line
-// (the first database sample, as the second amendment wrote it) and the trace's lines, so a slow unlock says which hop
-// waited, when, and in what steps.
+// traced. Every hop is sampled on its own every 0.3 s (the database, the page's own timer and port), beside Evolu's
+// events, the page's life and the device's state, until every hop has been fast for two seconds or thirty have passed.
+// When any hop took `SHOWN_PROBE_MS` or more, the log gets the `shown` line (the first database sample, as the second
+// amendment wrote it) and the trace's lines, so a slow unlock says which hop waited, when, and in what steps.
 import {
   SHOWN_PROBE_MS,
   shownDetail,
