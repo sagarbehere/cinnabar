@@ -32,7 +32,8 @@ export const TEST_SIGNATURES: Signature[] = [
     // ADR 217: a bound on waiting only catches a hang, so the full run stretches it; a number written on an expect, a
     // poll or a test overrides the config's stretched default and stays as written.
     id: 'test-timeout-literal',
-    pattern: /\btimeout:\s*\d|\b(?:test|it)\.setTimeout\(\s*\d/,
+    // the third forms: `{ timeout: 5000 }`, `test.setTimeout(240_000)`, and Vitest's last argument, `}, 30_000);`
+    pattern: /\btimeout:\s*\d|\b(?:test|it)\.setTimeout\(\s*\d|^\s*\}\s*,\s*\d[\d_]*\s*\)\s*;?\s*$/,
     scope: [TESTS_TS, ...PACKAGE_TESTS],
     allowed: ['tests/e2e/support/timing.ts', ...CHECKER],
     includeTests: true,

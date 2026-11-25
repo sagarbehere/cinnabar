@@ -643,6 +643,8 @@ describe('test-timeout-literal: a number bounding a wait, in every tier', () => 
     ['tests/perf/sweep.spec.ts', '  test.setTimeout(1_800_000);'],
     ['tests/chaos/replicas.test.ts', '{ timeout: 60_000 },'],
     ['packages/core/src/x.test.ts', "it('slow', { timeout: 10_000 }, async () => {});"],
+    ['tests/integration/vite-config.test.ts', '    }, 30_000);'],
+    ['tests/perf/budget.test.ts', '}, 300_000);'],
   ])('catches %s: %s', (file, line) => {
     expect(scanFile(file, line, signature('test-timeout-literal')).hits).not.toEqual([]);
   });
@@ -651,6 +653,8 @@ describe('test-timeout-literal: a number bounding a wait, in every tier', () => 
     for (const line of [
       'await expect(x).toBeVisible(within(30_000));',
       'test.setTimeout(hangMs(240_000));',
+      '  }, scaledTimeout(30_000));',
+      '  }, [a, b]);',
       '{ timeout: scaledTimeout(LONG ? 300_000 : 60_000) },',
       'await expect(row).toHaveCount(0, { timeout: LINGER / 2 });',
       'await expect(row).toHaveCount(0, { timeout: pastCountdown(WATCHED) });',

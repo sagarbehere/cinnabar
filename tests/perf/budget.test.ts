@@ -1,6 +1,7 @@
 import { arch, platform } from 'node:os';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { measure, measureOnEvolu, type EvoluWalks, type PerfResult } from './measure';
+import { scaledTimeout } from '../../scripts/lib/load-limits';
 
 // The budgets are defined for an M-series Mac (docs/spec/ui.md). Elsewhere (e.g. the Linux VPS) they
 // are measured but not enforced, and nothing prints them (Q63 (b)). They run alone
@@ -19,7 +20,7 @@ beforeAll(async () => {
   small = await measure({ tasks: 1_000 });
   onEvolu = await measureOnEvolu({ tasks: 4_000 });
   smallOnEvolu = await measureOnEvolu({ tasks: 1_000 });
-}, 300_000);
+}, scaledTimeout(300_000));
 
 describe('performance budget (10,000 tasks, depth 8)', () => {
   it('builds the dataset the budget describes', () => {
