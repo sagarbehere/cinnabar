@@ -1228,3 +1228,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** leave both as built ("Do date Mon 16 Nov" for a given date; "moves to" / "set to" in the picker); or both in the one describer's words.
 - **Picked:** both "Do date → …": a given date is a change of value, and the picker's line says beforehand what the toast says after.
 - **Why:** ADR 229's principle, which the owner accepted: one wording for a change, the same before (decision 3) and after (decision 1), whichever way it was made.
+
+## D186 — ADR 233's thresholds (2026-11-25)
+
+- **Question:** the owner chose to reload when the database is stuck and nothing waits; after how long a hide, and how long unanswered.
+- **Options:** a hide of any length, 30 s, 60 s; unanswered after 1 s, 1.5 s, 3 s.
+- **Picked:** a hide of 60 s or more; unanswered after 1.5 s; at most one reload a showing.
+- **Why:** the Mac's stalls came only after sleeps of minutes, the phone's after a few minutes locked; a sound database answers the probe in milliseconds (the slowest sound answer logged after an unlock was 0.4 s, build 2217, 07:50), and a stuck one on the phone answers one message per ~4 s, so 1.5 s sits clear of both. The first logs after the launch revisit both (ADR 233 decision 3).

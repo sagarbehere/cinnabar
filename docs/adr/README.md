@@ -234,7 +234,7 @@
 | [230](230-fewer-round-trips-to-the-database-after-an-unlock.md) | Fewer round trips to the database after an unlock | accepted (amended: memory on every host) |
 | [231](231-a-wake-run-as-the-shell-s-own-script.md) | A wake run as the shell's own script, to keep the web content running | accepted; amends 208 |
 | [232](232-diagnostics-at-the-launch.md) | Diagnostics at the launch | accepted; amends 208, 223, 224, 226 |
-| [233](233-a-stuck-database-worker-replaced-when-the-app-is-shown.md) | A stuck database worker replaced when the app is shown again, with no patch of Evolu | proposed |
+| [233](233-a-stuck-database-worker-the-app-reloads-when-shown-again.md) | A stuck database worker: the app reloads when it is shown again, only when nothing unsaved waits | accepted |
 
 ## Rules
 
