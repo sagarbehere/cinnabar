@@ -16,7 +16,7 @@ _Last updated: 2026-11-25, the hundred-and-twenty-fourth session (its end)._
 
 ## Next
 
-**Deployed:** TestFlight build 2217 at 9a5492b; web at b3316c2; the Mac app at 1d9a87d; the relay on Evolu 8.27.2. **Next numbers:** D187, B-209, R-550, OQ-36, ADR 234. **Full run:** e2a60d3's, its snapshots updated in 9146242.
+**Deployed:** TestFlight build 2217 at 9a5492b; web at b3316c2; the Mac app at 1d9a87d; the relay on Evolu 8.27.2. **Next numbers:** D187, B-210, R-550, OQ-36, ADR 234. **Full run:** e2a60d3's, its snapshots updated in 9146242.
 
 **In order** (the owner, 2026-11-25):
 1. **ADR 232 unit 5:** Help → Diagnostics (iPhone and iPad), the privacy line (decision 8), off Settings → Notifications; the *Detailed timing* switch and its note spaced from the lines, the wakes' summary in a place of its own; a story, an end-to-end test.

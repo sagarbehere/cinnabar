@@ -41,9 +41,9 @@ export function stuckDetail(hiddenMs: number, o: StuckOutcome): LogDetail {
   const head = `Shown again after ${secondsText(Math.round(hiddenMs / 1000))}: the database`;
   const late = `${head} didn’t answer in ${seconds(STUCK_WAIT_MS)}`;
   if ('failed' in o) return logDetail(`${head}’s probe failed: ${o.failed}`);
-  if ('reloaded' in o) return logDetail(`${late}; reloaded`);
+  if ('reloaded' in o) return logDetail(`${late}; reloading`); // written before the reload: the next start's line follows
   if ('calledOff' in o)
-    return logDetail(`${late}; the reload called off: ${plural(o.calledOff, 'write', 'writes')} waiting by then`);
+    return logDetail(`${late}; reloading called off: ${plural(o.calledOff, 'write', 'writes')} waiting by then`);
   if (!('waiting' in o)) return logDetail(`${head} answered after ${seconds(o.answeredMs)}`);
   const kept = `${late}; ${plural(o.waiting, 'write', 'writes')} waiting, so not reloaded`;
   return logDetail(

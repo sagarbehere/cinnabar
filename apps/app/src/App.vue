@@ -244,12 +244,13 @@ onMounted(async () => {
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
     store.value = await startStore(opened, phrases);
-    // [UI-113] ADR 233: a database stuck after a long hide, reloaded when nothing would be lost
+    // [UI-113] ADR 233: a database stuck after a long hide, reloaded when nothing would be lost; registered before
+    // `followPage`'s `pageShown`, so the showing's own "Forget what was kept" comes after its mark and counts for nothing
     deviceStuckReload(opened, {
       wakes: deviceWakes(props.host),
-      queue: store.value.queueMarks,
+      guards: store.value.reloadGuards,
+      lastInput: keyGlyphs.lastInput,
       life: props.life,
-      win: window,
       reload,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it

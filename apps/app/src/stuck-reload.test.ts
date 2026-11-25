@@ -4,10 +4,11 @@ import { createRunner } from './runner';
 import { stuckReload } from './stuck-reload';
 
 /** A page on a clock the test moves; the database answers when the test says. */
-function pageOn(o: { shown?: boolean; waiting?: number } = {}) {
+function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void } = {}) {
   let now = 1_000_000;
   let visible = o.shown ?? true;
   let lastInput: number | null = null;
+  let open = false;
   const queue = createRunner({ report: () => undefined, busy: { afterMs: 1e9, longMs: 1e9, show: () => undefined } });
   const shown: (() => void)[] = [];
   const hidden: (() => void)[] = [];
@@ -21,10 +22,13 @@ function pageOn(o: { shown?: boolean; waiting?: number } = {}) {
     wait: (ms) => new Promise((resolve) => void timers.push({ at: now + ms, fire: () => resolve() })),
     ping: () => new Promise((answer, fail) => void pings.push({ answer: () => answer(undefined), fail })),
     unconfirmedWrites: () => waiting,
-    queue,
+    guards: { queuedSoFar: queue.queuedSoFar, oldestWaiting: queue.oldestWaiting, somethingOpen: () => open },
     lastInput: () => lastInput,
     life: { shown: () => visible, onShown: (l) => void shown.push(l), onHidden: (l) => void hidden.push(l) },
-    log: async (detail) => void lines.push(detail),
+    log: async (detail) => {
+      lines.push(detail);
+      o.duringLog?.();
+    },
     reload: () => void reloads.push(now),
     report: () => undefined,
   });
@@ -37,6 +41,7 @@ function pageOn(o: { shown?: boolean; waiting?: number } = {}) {
     pings,
     queue,
     setWaiting: (n: number) => void (waiting = n),
+    setOpen: (on: boolean) => void (open = on),
     input: () => void (lastInput = now),
     hide: () => {
       visible = false;
@@ -89,7 +94,7 @@ describe('a stuck database, reloaded when nothing waits (ADR 233)', () => {
     await away(p, 351_000);
     await p.advance(1_500);
     expect([p.lines, p.reloads.length]).toEqual([
-      ['Shown again after 351 s: the database didn’t answer in 1.5 s; reloaded'],
+      ['Shown again after 351 s: the database didn’t answer in 1.5 s; reloading'],
       1,
     ]);
   });
@@ -172,7 +177,29 @@ describe('a stuck database, reloaded when nothing waits (ADR 233)', () => {
     expect([p.lines.length, p.reloads.length, p.lines[1]]).toEqual([
       2,
       1,
-      'Shown again after 120\u00a0s: the database didn’t answer in 1.5\u00a0s; reloaded',
+      'Shown again after 120\u00a0s: the database didn’t answer in 1.5\u00a0s; reloading',
+    ]);
+  });
+
+  it('[UI-113] a form, dialog or pane open over the list keeps it from reloading: it may hold text only in memory', async () => {
+    const p = pageOn();
+    p.setOpen(true); // the view editor's draft, a rename's field, Join's typed phrase
+    await away(p, 351_000);
+    await p.advance(1_500);
+    expect(p.reloads).toEqual([]);
+  });
+
+  it('[UI-113] something that comes while the reloading line is written calls the reload off, and says so', async () => {
+    let p: ReturnType<typeof pageOn> | null = null;
+    p = pageOn({ duringLog: () => p?.input() }); // a tap as the line is written
+    await away(p, 351_000);
+    await p.advance(1_500);
+    expect([p.reloads, p.lines]).toEqual([
+      [],
+      [
+        'Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; reloading',
+        'Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; reloading called off: 1 write waiting by then',
+      ],
     ]);
   });
 });

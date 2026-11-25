@@ -5,6 +5,7 @@ import { dragControls } from './drag';
 import { closeScreenAtItsTurn } from './escape';
 import type { Runner } from './runner';
 import { takesKeyOn } from './screen-keys';
+import { innermost } from './state/overlays';
 import { shownScreen } from './state/phone-stack';
 import type { StoreSections } from './store-connect';
 import type { AppOptions } from './store-options';
@@ -36,8 +37,15 @@ function listSurface(b: StoreSections) {
     takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())),
     shown: computed(() => shownScreen(state, paneShown)),
     idle: b.cmd.idle,
-    /** ADR 233: the queue's marks, so a reload knows whether a job queued before a showing still waits. */
-    queueMarks: { queuedSoFar: b.f.queue.queuedSoFar, oldestWaiting: b.f.queue.oldestWaiting },
+    /**
+     * ADR 233: what a reload would lose: a job queued before a showing still waiting (the queue's marks), or anything open
+     * over the list (`innermost`), whose form or draft may hold text only in memory.
+     */
+    reloadGuards: {
+      queuedSoFar: b.f.queue.queuedSoFar,
+      oldestWaiting: b.f.queue.oldestWaiting,
+      somethingOpen: () => innermost(state) !== undefined,
+    },
     rowsInView: loading.rowsInView,
     select: b.sel.selection.select,
     openRow: b.sel.selection.openRow,

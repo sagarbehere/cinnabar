@@ -2,7 +2,7 @@
 // (ADR 224), the app reloads, which ends every worker, but only when nothing would be lost: no write Evolu hasn't
 // confirmed, no job queued before the showing still waiting (its writes not yet made), nothing pressed, tapped or typed
 // since the showing (a command queued behind the stuck database, or text typed after the hide kept what was typed),
-// and the page still shown. Core decides and words the line (`stuckChecked`, `stuckReloads`, `stuckDetail`); this wires
+// nothing open over the list (a form or a draft may hold text only in memory), and the page still shown. Core decides and words the line (`stuckChecked`, `stuckReloads`, `stuckDetail`); this wires
 // the probe, the page's life, the queue, the person's input and the reload.
 import {
   STUCK_WAIT_MS,
@@ -27,8 +27,8 @@ export interface StuckReloadDeps {
   ping: () => Promise<unknown>;
   /** ADR 233 decision 4: the writes Evolu hasn't confirmed (storage's `unconfirmedWrites`). */
   unconfirmedWrites: () => number;
-  /** The queue's marks: a job queued before the showing and still waiting hasn't made its writes. */
-  queue: Pick<Runner, 'queuedSoFar' | 'oldestWaiting'>;
+  /** The queue's marks (a job queued before the showing and still waiting hasn't made its writes), and whether anything is open over the list. */
+  guards: Pick<Runner, 'queuedSoFar' | 'oldestWaiting'> & { somethingOpen: () => boolean };
   /** When the person last pressed a key, tapped, clicked or typed, by `now`'s clock; null if never. */
   lastInput: () => number | null;
   life: Pick<PageLife, 'shown' | 'onShown' | 'onHidden'>;
@@ -81,7 +81,7 @@ export function stuckReload(d: StuckReloadDeps): void {
       (): Settled => ({ answered: d.now() - shownAt }),
       (failed: unknown): Settled => ({ failed }),
     );
-    check(d, { shownAt, hiddenMs, mark: d.queue.queuedSoFar(), answer, hiddenAgain })
+    check(d, { shownAt, hiddenMs, mark: d.guards.queuedSoFar(), answer, hiddenAgain })
       .catch(d.report)
       .finally(() => {
         if (hidden === mine) hidden = null; // never a later showing's
@@ -91,11 +91,12 @@ export function stuckReload(d: StuckReloadDeps): void {
 
 /** ADR 233 decision 2, made exact: what a reload now would lose, counted as writes waiting. */
 function waitingNow(d: StuckReloadDeps, s: Showing): number {
-  const oldest = d.queue.oldestWaiting();
+  const oldest = d.guards.oldestWaiting();
   const queuedBefore = oldest !== null && oldest < s.mark ? 1 : 0;
   const input = d.lastInput();
   const touched = input !== null && input >= s.shownAt ? 1 : 0;
-  return d.unconfirmedWrites() + queuedBefore + touched + (d.life.shown() ? 0 : 1);
+  const open = d.guards.somethingOpen() ? 1 : 0;
+  return d.unconfirmedWrites() + queuedBefore + touched + open + (d.life.shown() ? 0 : 1);
 }
 
 /** One checked showing: the line for how it went, and the reload when the database is stuck and nothing waits. */
@@ -133,25 +134,22 @@ export function deviceStuckReload(
   opened: { ping: () => Promise<unknown>; unconfirmedWrites: () => number },
   o: {
     wakes: WakeShell | null;
-    queue: StuckReloadDeps['queue'];
+    guards: StuckReloadDeps['guards'];
+    /** The window's last input (`input-mode.ts`, its one listener). */
+    lastInput: StuckReloadDeps['lastInput'];
     life: StuckReloadDeps['life'];
-    win: Pick<Window, 'addEventListener'>;
     reload: () => void;
   },
 ): void {
   const { wakes } = o;
   if (!wakes) return;
-  let lastInput: number | null = null;
-  // the person's own input, seen first (capture): a key, a tap or click, typing or pasting
-  for (const type of ['keydown', 'pointerdown', 'input', 'paste'] as const)
-    o.win.addEventListener(type, () => void (lastInput = timerNow()), { capture: true });
   stuckReload({
     now: timerNow,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     ping: opened.ping,
     unconfirmedWrites: opened.unconfirmedWrites,
-    queue: o.queue,
-    lastInput: () => lastInput,
+    guards: o.guards,
+    lastInput: o.lastInput,
     life: o.life,
     log: (detail) => wakes.log('stuck', detail),
     reload: o.reload,

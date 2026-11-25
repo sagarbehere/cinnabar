@@ -34,7 +34,7 @@ export const LOCAL_STATE: readonly LocalValue<unknown>[] = [
   DETAILED_TIMING,
 ];
 
-/** [UI-23] What is this device's rather than its account's: its name, theme and text size, which a join carries (ADR 140). */
+/** [UI-23] [CMD-53] What is this device's rather than its account's (every value scoped `device`), which a join and an erase carry (ADR 140). */
 const DEVICE_STATE = LOCAL_STATE.filter((value) => value.scope === 'device');
 
 /** [UI-23] Carries this device's own values into the account `to` (ADR 160): each that reads here; none kept, `to`'s stays. */
