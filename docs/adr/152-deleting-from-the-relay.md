@@ -1,6 +1,6 @@
 # 152. Deleting an account's data from the relay: how, and when
 
-- Status: **proposed; deferred by the owner (2026-10-19, in conversation)**: not in Phase 4; built before Cinnabar is released to everyone, and then perhaps only once someone asks for it, preferably on Evolu's own deletion if it exists by then. Until then the relay's users are the owner, family and friends testing it. The open points below are settled when the work starts.
+- Status: **proposed; deferred by the owner (2026-10-19, in conversation)**: not in Phase 4; not for the launch either (the owner, 2026-11-25, Q140: "Build it only when someone asks for their relay data to be deleted"): built only when someone asks for their data on a relay to be deleted, preferably on Evolu's own deletion if it exists by then. Until then the relay's users are the owner, family and friends testing it. The open points below are settled when the work starts.
 - Date: 2026-10-19
 - Amends: ADR 137 decisions 8 and 10 (when they are built, and how; what deleting does stays as accepted)
 

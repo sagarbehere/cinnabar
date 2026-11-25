@@ -75,6 +75,8 @@ The rest of ADR 035 (times on dates, `now` and hours in filters, time-aware over
 
 The existing code wrapped as a native app for the iPhone and the iPad, bringing notifications there. Xcode is installed (the owner, 2026-11-13); the first ADR decides the rest from the 2026-11-13 review's readiness list and Q125–Q132 (the program and TestFlight, the PWA's place, the Keychain, the scanner, storage's spike).
 
+**Exit** (ADR 207 decision 10, as the owner chose for Q137, 2026-11-25): the native app the owner's daily app on the iPhone for a rolling week without data loss, with reminders, its record in ADR 207's *As built*; on the iPad, the hand checks in `docs/runbooks.md` run once on a current build and recorded there (no week of daily use: the owner has none on the iPad); every Phase 7 spec ID tested or marked manual (`phase:exit`); a full run passed on the last commit deployed. The App Store listing is decided after it (ADR 207 decision 10).
+
 ## Phase 8 — The agent (Hermes, and any MCP client: ADR 196; Phase 8 since ADR 199)
 
 Build `apps/agent` with its MCP tools, audit log and systemd unit, running as a dedicated user (ADR 196: one program for any MCP client on its machine, a service per machine reached over localhost HTTP, each installation its own `agent:` label; built beside the owner's Phase 5 week, deployed and joined to the real account only after it) ([spec/agent-api.md](spec/agent-api.md), [SYNC-09], [SYNC-13]). The synced home time zone (ADR 035 decision 3, ADR 128, [DATA-42]): the agent works out "today" in it; times of day, fixed due and deadline times and `now` (ADR 035's other decisions) come later.

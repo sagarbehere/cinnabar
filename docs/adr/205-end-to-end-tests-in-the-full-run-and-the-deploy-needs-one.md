@@ -29,3 +29,11 @@ ADR 202 decision 1 says a unit deploys once a full run passed on its last commit
 ## Sync impact
 
 None: tooling and process only.
+
+## Amendment (accepted (by owner, 2026-11-25, in conversation: "Option 1", Q145 of the 2026-11-25 review, R-555)): a run that skipped steps doesn't count for a deploy
+
+Off an Apple-Silicon Mac with Xcode (the VPS, CI, a contributor's machine) the full run skips the visual snapshots, the performance budgets and the Objective-C selector check, and passed all the same; the deploy gate took it as "the full run passed".
+
+1. **The run's record says what it skipped**, per step, for a platform it can't run on.
+2. **A deploy (`deploy:web`, `testflight`) counts only a full run that skipped nothing**; otherwise it asks for `--without-full-run "<reason>"`, as for a commit with no passing run, and the deployment's message keeps the reason.
+
