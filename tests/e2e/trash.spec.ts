@@ -125,6 +125,7 @@ test.describe('trash', () => {
 
     await page.keyboard.press('Escape'); // back to the list ([CMD-32]); the Trash opens again with nothing selected
     await trashIcon(page).click();
+    await queueIdle(page); // the opening job draws the rows again: a press on the first drawing's row would hold a gone element
     await longPress(trashRow(page, 'Evolu spike'), menu); // [UI-63] R-206: a long-press selects the row pressed and opens its menu
     await expect(page.locator('[role=option][aria-selected=true]')).toHaveText([/Evolu spike/]);
     await page.keyboard.press('Escape');
