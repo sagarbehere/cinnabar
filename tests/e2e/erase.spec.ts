@@ -9,7 +9,7 @@ import { asInANativeApp, expect, openApp, test, watchForFaults } from './support
 import { mod } from './support/keys';
 import { screenTitle, settings } from './support/landmarks';
 import { row } from './support/rows';
-import { START_OVER_MS } from './support/timing';
+import { START_OVER_MS, within } from './support/timing';
 
 // [UI-93] [CMD-53] Erasing this device's data (ADR 176), and that the old database's files are really gone. Each test
 // opens its own browser with a lasting profile: Playwright's WebKit gives its usual throwaway one no origin-private
@@ -49,7 +49,7 @@ async function clearOrigin(context: BrowserContext) {
             if (name.startsWith(prefix)) await root.removeEntry(name, { recursive: true }).catch(() => left.push(name));
           return left;
         }, PREFIX),
-      { timeout: ERASE_WAIT_MS },
+      within(ERASE_WAIT_MS),
     )
     .toEqual([]);
   await page.close();

@@ -10,6 +10,7 @@ import type { ChangeSet, Tx } from '../../packages/core/src/tx';
 import { commandContext, liveTasks, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { clockOn, replicas, type ReplicaOptions, type Replicas } from '../sync/harness';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
+import { scaledTimeout } from '../../scripts/lib/load-limits';
 
 // What the chaos tests share (ADR 156): a seeded generator, devices making steps as commands do and going offline
 // and online at random, and the check that every device, all online and repaired, holds the same sound tree.
@@ -35,8 +36,8 @@ export const openReplicas = (): Promise<Replicas> => replicas(DEVICES, zonedDevi
 const TOGGLE = 0.15;
 /** At most this long between rounds, so some messages arrive mid-way and some wait (ms). */
 const MAX_PAUSE_MS = 15;
-/** How long the replicas may take to converge once every device is online. */
-const SETTLE_MS = 30_000;
+/** How long the replicas may take to converge once every device is online: a bound on a hang, stretched by the full run (ADR 217). */
+const SETTLE_MS = scaledTimeout(30_000);
 
 /** mulberry32: a small seeded generator, so a seed repeats the same choices. */
 export function generator(seed: number) {

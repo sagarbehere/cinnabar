@@ -18,7 +18,7 @@ const MINUTES = Number(process.env.CHAOS_MINUTES ?? 3);
 /** The chance on each key that a page's connection is cut, or restored. */
 const TOGGLE = 0.05;
 /** How long the pages may take to agree once both are back online (Evolu's backoff is at most 30 s). */
-const AGREE_MS = 90_000;
+const AGREE_MS = hangMs(90_000);
 const POLL_MS = 500;
 
 /** What a person might press in the list: moves, edits, undo, and a new task or subtask now and then. */
@@ -88,7 +88,7 @@ test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while b
   page: mac,
 }) => {
   // the WebKit page (the config's one project) stands in for the Mac app; the Chromium page is opened here
-  test.setTimeout((MINUTES + 5) * 60_000);
+  test.setTimeout(hangMs((MINUTES + 5) * 60_000));
   relay = await startTestRelay();
   proxies = [await relayProxy(relay.url), await relayProxy(relay.url)];
   other = await chromium.launch();
