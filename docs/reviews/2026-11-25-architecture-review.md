@@ -212,7 +212,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Spec or ADR:** none.
 - **Guard:** the test itself; lesson 11's guard (§4 rule 10's coverage) counts core operations only, and the erase is the app's, so a reviewer item: "a sentence in the spec promising what other devices keep has a test with a relay".
 - **Lesson:** 11 (a safety claim without a test of the real flow).
-- **Status:** fixed (unit 6: erase.spec.ts erases a syncing device; another device keeps every task and writes on, and a third joining the old phrase finds them all on the relay; fails when the account loses a task, tried)
+- **Status:** fixed (unit 6: erase.spec.ts erases a syncing device; another device keeps every task and writes on, and a third joining the old phrase finds them all on the relay; fails when the account loses a task, tried). Its guard is that test; the reviewer item it proposed is a process change, for the owner's yes (CLAUDE.md rule 11)
 
 #### R-565 Owner values outside the allowed files: two ADR decisions, `docs/archive/`, three review records; and setup-specific wording in the spec and `product.md`
 - **Reviewers:** S-5

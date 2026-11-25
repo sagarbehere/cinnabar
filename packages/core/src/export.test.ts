@@ -435,13 +435,13 @@ describe('export and import', () => {
     expect(undo.version).toBe(steps);
   });
 
-  /** An account with the fixture's properties, and a file of another's `priority` alone, under `id`. */
   // The lowest and the highest ids an id can be, in the order (`ordinal`) that picks which twin keeps the key: `-` is the
   // first of the id alphabet and `z` the last, so an account's random id falls between them (an id starting with `-`
   // sorts below '000…', 1 in 64 of them, which made the all-zero id a flaky "lowest").
   const LOWEST_ID = '-'.repeat(22);
   const HIGHEST_ID = 'z'.repeat(22);
 
+  /** An account with the fixture's properties, and a file of another's `priority` alone, under `id`. */
   async function twinPriority(id: string) {
     const account = createTestCore();
     await addMockProperties(account);

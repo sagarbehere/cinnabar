@@ -97,6 +97,19 @@ describe('text kept while the app is hidden (ADR 175)', () => {
     expect(await local.get('typing')).toBeNull();
   });
 
+  it('[UI-90] [UI-113] nothing typed and nothing of its own kept writes nothing, as the page hides and shows on every unlock (ADR 233)', async () => {
+    const local = createMemoryLocalState();
+    const writes: unknown[] = [];
+    const counted = { ...local, set: (key: string, value: unknown) => (writes.push(value), local.set(key, value)) };
+    await keepTyping(counted, 'w1', null); // hidden with nothing typed
+    await keepTyping(counted, 'w1', null); // shown again
+    expect(writes).toEqual([]);
+    await keepTyping(counted, 'w1', { ...entry, window: 'w1' }); // hidden with text typed: kept
+    await keepTyping(counted, 'w1', null); // shown again: forgotten
+    await keepTyping(counted, 'w1', null); // and once more: nothing left to forget
+    expect(writes).toHaveLength(2);
+  });
+
   it('[UI-90] two windows writing at once, as switching tabs hides one and shows the other: each keeps or forgets only its own (review F1 of a0302c9)', async () => {
     const both = async (local: ReturnType<typeof windowsLocalState>) => {
       await keepTyping(local, 'B', { ...entry, window: 'B' });

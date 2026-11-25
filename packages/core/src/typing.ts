@@ -72,13 +72,18 @@ export const TYPING = localValue<readonly KeptTyping[]>('typing', 'account', (v)
   Array.isArray(v) ? v.flatMap((e) => readKeptTyping(e) ?? []) : undefined,
 );
 
-/** [UI-90] Keeps what `window` has typed now in place of what it kept, or forgets its own (`null`); other windows' stay. */
+/**
+ * [UI-90] Keeps what `window` has typed now in place of what it kept, or forgets its own (`null`); other windows' stay.
+ * Nothing typed and nothing of its own kept writes nothing: the page hides and shows on every unlock, and a write then
+ * reaches a database that may be stuck after the hide, where ADR 233's reload counts it as a write waiting.
+ */
 export const keepTyping = (
   local: Pick<LocalState, 'get' | 'set' | 'oneAtATime'>,
   window: string,
   typed: KeptTyping | null,
 ): Promise<void> =>
   updateLocal(local, TYPING, (kept) => {
+    if (!typed && !(kept ?? []).some((e) => e.window === window)) return { answer: undefined };
     const others = (kept ?? []).filter((e) => e.window !== window);
     const next = typed ? [...others, typed] : others;
     return { keep: next.length ? next : null, answer: undefined };
