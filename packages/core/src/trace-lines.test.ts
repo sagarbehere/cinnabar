@@ -117,15 +117,15 @@ describe('[UI-113] the measure’s lines over a span (ADR 224’s amendment)', (
         ],
         locks: [{ name: 'cinnabar:local-state', in: 'page', requestedAt: at(0.1), grantedAt: at(1.1) }],
       },
-      { origin, end: at(4.1), since: 'its start', missing: [] },
+      { origin, end: at(4.1), since: { job: 'Open view' }, missing: [] },
     );
     expect(lines.slice(1)).toEqual([
       'Evolu’s messages delivered late: +0.0 Query to the coordinator 10000\u00a0ms; +10.0 Request to the database worker 7016\u00a0ms',
       'Threads not running: the page 533500\u00a0ms until +0.0; the database worker 540000\u00a0ms until +17.0',
       'Locks granted late: +0.1 cinnabar:local-state for the page after 1000\u00a0ms',
     ]);
-    expect(stageLines(none, { origin, end: at(1), since: 'its start', missing: [] })).toEqual([
-      'The database’s requests: 0 from its start to +1.0\u00a0s; none slow',
+    expect(stageLines(none, { origin, end: at(1), since: { job: 'Open view' }, missing: [] })).toEqual([
+      'The database’s requests: 0 from the start of “Open view” to +1.0\u00a0s; none slow',
       'Evolu’s messages delivered late: none',
       'Threads not running: none',
       'Locks granted late: none',
@@ -135,7 +135,7 @@ describe('[UI-113] the measure’s lines over a span (ADR 224’s amendment)', (
   it('[UI-113] the file pool’s retries, a kind it doesn’t know in Evolu’s words, and what wasn’t collected', () => {
     const lines = stageLines(
       { ...none, requests: [request('Read/DeleteOwner', 1, 1, 1.2, ran(1.1, 1.15, 0, 0, [50, 100]))] },
-      { origin, end: at(2), since: 'its start', missing: ['database'] },
+      { origin, end: at(2), since: { job: 'Open view' }, missing: ['database'] },
     );
     expect(lines[0]).toContain('slow: +1.0 Read/DeleteOwner: waited 0\u00a0ms, to the database worker 100\u00a0ms');
     expect(lines[0]).toMatch(/; the file pool retried its opening 2 times \(50\u00a0ms, 100\u00a0ms\)$/);

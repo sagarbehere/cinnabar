@@ -1,0 +1,66 @@
+// The ownership signatures over what the app runs in (ADR 046): the recovery phrase's store, the page's life, the
+// native shell and the platform, each read once by its owner. `signatures.ts` lists these with its own.
+import { PRODUCT, type Signature } from './scopes';
+
+export const HOST_SIGNATURES: Signature[] = [
+  {
+    // [SYNC-21] ADR 140: the recovery phrase is read and kept in one place, which picks the Keychain or localStorage.
+    id: 'phrase-store',
+    pattern: /cinnabar:owner|cinnabar:keychain|['"`](?:read|keep|forget)_phrase['"`]/,
+    scope: PRODUCT,
+    allowed: ['apps/app/src/account-key.ts'],
+    owner: 'devicePhrases in apps/app/src/account-key.ts, used by openStorage and joinAccount',
+  },
+  // ADR 175 decision 1: the page's lifecycle has one owner; everything else hears its `onShown` and `onHidden`.
+  {
+    id: 'page-life-listener',
+    pattern:
+      /['"](?:visibilitychange|pagehide|pageshow|freeze|resume)['"]|\bon(?:visibilitychange|pagehide|pageshow|freeze|resume)\b|\bvisibilityState\b/,
+    scope: PRODUCT,
+    allowed: ['apps/app/src/page-life.ts'],
+    owner: 'createPageLife in apps/app/src/page-life.ts (ADR 175): onShown, onHidden, shown',
+  },
+  // ADR 207 decision 2: a native shell is not one OS; what it offers comes from its own answer, through the host
+  // description. `isTauri` (or Tauri's own `isTauri()`) is Evolu's SharedWorker workaround's (ADR 014), and the host's question.
+  {
+    id: 'is-tauri-outside-platform',
+    pattern: /\bisTauri\b|__TAURI_INTERNALS__/,
+    scope: ['apps/*/src/**/*.{ts,vue}'],
+    allowed: ['apps/app/src/platform.ts', 'apps/app/src/host.ts'],
+    owner: "resolveHost and Host in apps/app/src/host.ts (from the shell's shell_offers)",
+  },
+  // Since ADR 207 the native shell runs on macOS and iOS, so "the desktop app" no longer names it: "a native app"
+  // where every Tauri build is meant, "the Mac app" where the rule is the Mac's alone (which the reviewer reads).
+  {
+    id: 'desktop-app-wording',
+    pattern: /\bdesktop app\b/i,
+    scope: ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}', 'docs/spec/*.md', 'infra/**/*.md'],
+    allowed: [],
+    owner: '"a native app" (host.ts\'s Host) or "the Mac app"',
+  },
+  // The browser's platform is read once, by platformName (userAgent, touch points); navigator.platform is deprecated, and
+  // a second reading once classed the keys and the device differently.
+  {
+    id: 'navigator-platform',
+    pattern: /\bnavigator\.platform\b/,
+    scope: PRODUCT,
+    allowed: [],
+    owner: 'platformName and keyPlatform in packages/core/src/device.ts',
+  },
+  // The browser's user agent is read once, in App.vue, and handed on with the platform (`browserFacts`'s `browser`).
+  {
+    id: 'user-agent-read-twice',
+    pattern: /\b(?:navigator|nav)\.userAgent\b/,
+    scope: PRODUCT,
+    allowed: ['apps/app/src/App.vue'],
+    owner: 'the user agent App.vue reads once, handed on (platformName, browserFacts)',
+  },
+  // The one reading is App.vue's; everything else takes its answer (the key platform, the device's name, the Safari tab).
+  {
+    id: 'platform-read-twice',
+    pattern: /\bplatformName\(/,
+    scope: PRODUCT,
+    allowed: ['packages/core/src/device.ts', 'apps/app/src/App.vue'],
+    owner: 'the platform App.vue reads once with platformName, handed on (keyPlatform, deviceLabel, browserFacts)',
+  },
+];

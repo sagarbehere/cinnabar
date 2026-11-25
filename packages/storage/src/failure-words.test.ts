@@ -1,6 +1,6 @@
 import { createUnknownError } from '@evolu/common';
 import { describe, expect, it } from 'vitest';
-import { CAUSE_DEPTH, failureWords } from './failure-words';
+import { CAUSE_DEPTH, failureKind, failureWords } from './failure-words';
 
 describe('failureWords', () => {
   it('[UI-73] words an error by its message, its name first unless a plain error, its name alone without a message', () => {
@@ -41,5 +41,30 @@ describe('failureWords', () => {
       'write failed ← UnknownError ← gone',
     );
     expect(failureWords({ message: 'no name' })).toBe('no name');
+  });
+});
+
+describe('failureKind', () => {
+  const MARK = 'Groceries for Anna';
+  it('[UI-113] ADR 232 decision 7: names each link by its type and code, never its message', () => {
+    const sqlite = Object.assign(new Error(`no such task “${MARK}”`), { name: 'SqliteError', code: 'SQLITE_BUSY' });
+    expect(failureKind(new RangeError(MARK))).toBe('RangeError');
+    expect(failureKind(new DOMException(MARK, 'NotFoundError'))).toBe('NotFoundError');
+    expect(failureKind(sqlite)).toBe('SqliteError (SQLITE_BUSY)');
+    expect(failureKind(new Error('x', { cause: { type: 'SqliteWasmCompileError', error: new TypeError(MARK) } }))).toBe(
+      'Error ← SqliteWasmCompileError ← TypeError',
+    );
+    expect(failureKind(createUnknownError(new RangeError(MARK)))).toMatch(/^UnknownError ← RangeError$/);
+  });
+
+  it('[UI-113] a name, type or code that reads as text, and anything thrown that isn’t an object, by its kind alone', () => {
+    expect(failureKind({ type: MARK })).toBe('Error');
+    expect(failureKind(Object.assign(new Error(''), { name: MARK, code: MARK }))).toBe('Error');
+    expect([failureKind(MARK), failureKind(42), failureKind(null), failureKind(undefined)]).toEqual([
+      'string',
+      'number',
+      'null',
+      'undefined',
+    ]);
   });
 });

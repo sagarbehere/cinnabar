@@ -1,7 +1,7 @@
 // [UI-108] [UI-113] ADR 208: iOS's background wakes, through the shell's commands (`src-tauri/src/background.rs`): asking
 // for one, running one iOS gave (ADR 231: the shell calls the page's wake function as its own script), saying it is done,
 // and the wake log. Only where the host offers them: the iOS app.
-import { readDeviceFacts, type DeviceFacts, type WakeStep } from '@cinnabar/core';
+import { readDeviceFacts, startedDetail, type DeviceFacts, type LogDetail, type WakeStep } from '@cinnabar/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { setDetailedTiming } from '@cinnabar/storage/evolu/web';
@@ -27,9 +27,10 @@ export interface WakeShell {
   done: (id: number, success: boolean) => Promise<void>;
   /** [UI-113] ADR 232 decision 3: the page runs during wake `id` (the shell keeps when it last heard). */
   alive: (id: number) => Promise<void>;
-  log: (step: WakeStep, detail?: string) => Promise<void>;
+  /** [UI-113] ADR 232 decision 7: a line's detail is core's (`LogDetail`), never free text. */
+  log: (step: WakeStep, detail?: LogDetail) => Promise<void>;
   /** [UI-113] ADR 224's amendment: lines written one after another, none of another write between them (a slow job's with its stages). */
-  logTogether: (lines: readonly { step: WakeStep; detail: string }[]) => Promise<void>;
+  logTogether: (lines: readonly { step: WakeStep; detail: LogDetail }[]) => Promise<void>;
   /**
    * [UI-113] ADR 232 decision 2: the start's line, "Cinnabar build N started", written once a page, first in the log's
    * order, so what the start writes comes after it; resolves with this build's number, the system and the model (null
@@ -69,11 +70,11 @@ function inChain<T>(job: () => Promise<T>): Promise<T> {
   return run;
 }
 /** ADR 232 decision 2: one write for the group. */
-const write = (lines: readonly { step: WakeStep; detail?: string | null | undefined }[]) =>
+const write = (lines: readonly { step: WakeStep; detail?: LogDetail | undefined }[]) =>
   invoke<void>('log_wake_lines', { lines: lines.map(({ step, detail }) => ({ step, detail: detail ?? null })) });
 /** [UI-113] ADR 232 decision 2: the page's one start line, written by the first to ask (the app's start, before storage). */
 let startLine: Promise<DeviceFacts | null> | null = null;
-const inOrder = (lines: readonly { step: WakeStep; detail?: string | undefined }[]): Promise<void> =>
+const inOrder = (lines: readonly { step: WakeStep; detail?: LogDetail | undefined }[]): Promise<void> =>
   inChain(() => write(lines));
 
 const tauriWakes = (): WakeShell => ({
@@ -86,7 +87,7 @@ const tauriWakes = (): WakeShell => ({
   started: () =>
     (startLine ??= inChain(async () => {
       const facts = readDeviceFacts(await invoke<unknown>('device_facts'));
-      await write([{ step: 'started', detail: facts?.build }]);
+      await write([{ step: 'started', detail: startedDetail(facts) }]);
       return facts;
     })),
   read: () => invoke<string>('read_wake_log'),

@@ -1,6 +1,8 @@
 // [UI-73] [UI-113] A failure in words, the one rule for every reason the app shows or logs: the window's under its message,
 // the diagnostics' lines (a wake that failed). In storage, the lowest layer both the app and storage's own code import
-// (core may not be imported by storage). No Evolu, no DOM, so a worker may import it too.
+// (core may not be imported by storage). No Evolu, no DOM, so a worker may import it too. The log's own form, a
+// failure's type and code alone, is `failureKind` (ADR 232 decision 7).
+import type { FailureKind } from './adapter';
 
 /** How deep a failure's causes are followed: an error, the typed error it carries, and what that one carries. */
 export const CAUSE_DEPTH = 3;
@@ -42,4 +44,27 @@ export function failureWords(e: unknown): string {
   const links = [ownWords(e)];
   for (let at = causeOf(e); at !== undefined && links.length < CAUSE_DEPTH; at = causeOf(at)) links.push(ownWords(at));
   return links.join(CAUSE_ARROW);
+}
+
+/** A name, a type or a code as written in code: no spaces, so never a sentence quoting what failed. */
+const CODE_WORD = /^[A-Za-z_$][\w$.-]{0,63}$/;
+const codeWord = (v: unknown): string | null => (typeof v === 'string' && CODE_WORD.test(v) ? v : null);
+
+/** One link's type, and its code when it carries one: "NotFoundError", "SqliteError (SQLITE_BUSY)". */
+function ownKind(e: unknown): string {
+  if (e === null) return 'null';
+  if (typeof e !== 'object') return typeof e;
+  const kind = codeWord('type' in e ? e.type : undefined) ?? codeWord('name' in e ? e.name : undefined) ?? 'Error';
+  const code = 'code' in e ? codeWord(e.code) : null; // a named code (SQLITE_BUSY); a DOMException's legacy number says nothing more
+  return code ? `${kind} (${code})` : kind;
+}
+
+/**
+ * [UI-113] ADR 232 decision 7: a failure as the diagnostic log names it: each link's type and code, its causes as
+ * `failureWords` follows them, never a message ("SqliteWasmCompileError ← RangeError").
+ */
+export function failureKind(e: unknown): FailureKind {
+  const links = [ownKind(e)];
+  for (let at = causeOf(e); at !== undefined && links.length < CAUSE_DEPTH; at = causeOf(at)) links.push(ownKind(at));
+  return links.join(CAUSE_ARROW) as FailureKind;
 }

@@ -7,6 +7,7 @@ import type { TakenWake, WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
 import { measureFor, NO_MEASURE } from '../job-measure';
 import { createWakes, diagnosticsReader, slowJobLogger } from './wakes';
+import { MARKED, markedLines } from './testing';
 
 // [UI-108] [UI-113] ADR 208: a background wake as the page runs it, against a fake shell, sync and timers.
 
@@ -279,16 +280,69 @@ describe('a background wake (ADR 208)', () => {
     expect([t.logged, t.done]).toEqual([['heard 4.2', 'local', 'planned'], [true]]);
   });
 
-  it('[UI-113] a plan that fails is logged with its reason and its cause, and iOS told, never thrown', async () => {
+  it('[UI-113] a plan that fails is logged by its type and its cause’s, never their messages (ADR 232 decision 7), and iOS told, never thrown', async () => {
     const t = setUp({
       relay: null,
       plan: async () => {
-        throw new Error('the OS refused', { cause: { type: 'NotAllowed' } });
+        throw new Error('the OS refused “Call Anna”', { cause: { type: 'NotAllowed' } });
       },
     });
     t.wakes.start();
     await t.settle();
-    expect([t.logged, t.done]).toEqual([['heard 4.2', 'local', 'failed the OS refused ← NotAllowed'], [false]]);
+    expect([t.logged, t.done]).toEqual([['heard 4.2', 'local', 'failed Error ← NotAllowed'], [false]]);
+  });
+
+  it('[UI-113] ADR 232 decision 7: a wake of each outcome on a marked account writes no user text: up to date, out of time, failed, ended by iOS, not syncing', async () => {
+    const marked = new Error(`couldn’t plan “${MARKED.title}” for ${MARKED.relay} (${MARKED.phrase})`, {
+      cause: new TypeError(MARKED.notes),
+    });
+    const outcomes = [
+      async () => {
+        const t = setUp({ relay: MARKED.relay });
+        t.wakes.start();
+        await t.settle();
+        t.status({ state: 'failed', problem: 'other', detail: 'TransportError' }); // storage's: the error's type
+        t.status({ state: 'synced', upToDateSince: t.now() + 1 });
+        await t.settle();
+        return t.logged;
+      },
+      async () => {
+        const t = setUp({ relay: MARKED.relay });
+        t.wakes.start();
+        await t.settle();
+        t.expireBudget();
+        await t.settle();
+        return t.logged;
+      },
+      async () => {
+        const t = setUp({ relay: MARKED.relay, plan: () => Promise.reject(marked) });
+        t.wakes.start();
+        await t.settle();
+        t.status({ state: 'synced', upToDateSince: t.now() + 1 });
+        await t.settle();
+        return t.logged;
+      },
+      async () => {
+        const t = setUp({ relay: MARKED.relay, endsAtHeard: true });
+        t.wakes.start();
+        await t.settle();
+        return t.logged;
+      },
+      async () => {
+        const t = setUp({ relay: null, plan: () => Promise.reject(marked) });
+        t.wakes.start();
+        await t.settle();
+        return t.logged;
+      },
+    ];
+    const logs = [];
+    for (const run of outcomes) logs.push(await run());
+    expect(logs.map((l) => l.length > 0)).toEqual([true, true, true, true, true]); // each wake wrote its lines
+    expect(logs.flatMap((l) => l.filter((line) => line.startsWith('failed')))).toEqual([
+      'failed Error ← TypeError',
+      'failed Error ← TypeError',
+    ]);
+    expect(logs.flatMap((l) => markedLines(l.join('\n')))).toEqual([]);
   });
 
   it('[UI-108] going to the background asks iOS for a wake', () => {

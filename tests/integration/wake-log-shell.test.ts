@@ -57,6 +57,13 @@ export function stepArguments(rust: string): string[] {
   );
 }
 
+/** Each call of `note`'s detail, its third argument, as written (`None` for none). */
+export function detailArguments(rust: string): string[] {
+  return [...rust.matchAll(/(?<!fn\s)\bnote\(/g)].map(
+    (m) => topLevelArgs(bracketed(rust, m.index + m[0].length - 1))[2] ?? '',
+  );
+}
+
 /** The keys of each `json!({ … })` object in `rust`, every one read whatever it nests. */
 export function jsonKeys(rust: string): string[][] {
   return [...rust.matchAll(/json!\(\{/g)].map((m) =>
@@ -81,6 +88,20 @@ describe('the shell writes the wake log core reads (R-493)', () => {
       ['at', 'step'],
     ]);
     expect(jsonKeys('json!({ "at": 1, other })')).toEqual([['at', 'other']]); // a key not written as a string is read as itself, and fails
+  });
+
+  it('[UI-113] ADR 232 decision 7: no line the shell writes carries an error’s words, only its kind (`ns_error_kind`, `rust_error_kind`)', () => {
+    const details = detailArguments(SHELL);
+    expect(details.length).toBeGreaterThan(5); // every call was read
+    // an error's description, its Display, or its fields formatted in: each may quote what failed
+    expect(details.filter((d) => /localizedDescription|\.to_string\(\)|\{e(:\?)?\}|description\(\)/.test(d))).toEqual(
+      [],
+    );
+    const reason = SHELL.match(/let reason = ([^;]+);/)?.[1] ?? '';
+    expect(reason).toMatch(/ns_error_kind/); // iOS's refusal, formatted into its line
+    expect(detailArguments('note(&page, "unreached", Some(&e.localizedDescription().to_string()));')).toEqual([
+      'Some(&e.localizedDescription().to_string())',
+    ]);
   });
 
   it('[UI-113] every step the shell writes is one of core’s; the page’s pass through by name', () => {

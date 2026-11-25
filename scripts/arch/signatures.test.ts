@@ -545,6 +545,11 @@ const CASES = {
     caught: "await run('view.save', { id, view: asChanged(draft) });",
     passed: 'const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run(id, edit);',
   },
+  'log-detail-brand': {
+    file: 'apps/app/src/state/wakes.ts',
+    caught: "await shell.log('failed', String(error) as LogDetail);",
+    passed: "await shell.log('failed', failedDetail(failureKind(error)));",
+  },
   'screen-assignment': {
     file: 'apps/app/src/state/settings.ts',
     caught: "state.screen = 'settings';",

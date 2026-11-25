@@ -1,3 +1,4 @@
+import { testDetail } from '@cinnabar/core/testing';
 // [UI-113] The diagnostic log written in order: a group of lines is never split by another write (ADR 224's amendment).
 import { describe, expect, it, vi } from 'vitest';
 
@@ -38,13 +39,13 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     const one = deviceWakes({ wakes: true })!;
     const other = deviceWakes({ wakes: true })!; // the store's and the trace's are separate shells, writing one log
     const a = one.logTogether([
-      { step: 'busy', detail: 'A' },
-      { step: 'trace', detail: 'A1' },
-      { step: 'trace', detail: 'A2' },
+      { step: 'busy', detail: testDetail('A') },
+      { step: 'trace', detail: testDetail('A1') },
+      { step: 'trace', detail: testDetail('A2') },
     ]);
     const b = other.logTogether([
-      { step: 'shown', detail: 'B' },
-      { step: 'trace', detail: 'B1' },
+      { step: 'shown', detail: testDetail('B') },
+      { step: 'trace', detail: testDetail('B1') },
     ]);
     const c = one.log('asked');
     await drain();
@@ -56,8 +57,8 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     written.length = 0;
     const shell = deviceWakes({ wakes: true })!;
     const failing = shell.logTogether([
-      { step: 'trace', detail: 'fail' },
-      { step: 'trace', detail: 'after the failure' },
+      { step: 'trace', detail: testDetail('fail') },
+      { step: 'trace', detail: testDetail('after the failure') },
     ]);
     const next = shell.log('asked');
     await drain();
@@ -70,7 +71,7 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     written.length = 0;
     const early = deviceWakes({ wakes: true })!; // App.vue's, before the storage opens
     const facts = early.started();
-    const slow = early.logTogether([{ step: 'busy', detail: 'Open the account' }]); // the start's own line, later
+    const slow = early.logTogether([{ step: 'busy', detail: testDetail('Open the account') }]); // the start's own line, later
     const again = deviceWakes({ wakes: true })!.started(); // the store's, at its start
     await drain();
     await Promise.all([facts, slow, again]);

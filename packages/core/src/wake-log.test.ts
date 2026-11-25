@@ -118,7 +118,7 @@ describe('the wake log (ADR 208’s amendment)', () => {
   it('[UI-113] ADR 208’s second amendment: how long iOS gave a wake it ended, and sync’s steps with their times; lines kept from before read as they did', () => {
     expect([
       wakeLine({ at: 1, step: 'expired', detail: '12.0' }, timeOf),
-      wakeLine({ at: 2, step: 'sync', detail: syncStepDetail('still syncing', 2140) }, timeOf),
+      wakeLine({ at: 2, step: 'sync', detail: syncStepDetail({ state: 'syncing' }, 2140) }, timeOf),
       wakeLine({ at: 3, step: 'sync', detail: 'the connection was lost' }, timeOf), // without its seconds
       wakeLine({ at: 4, step: 'expired' }, timeOf),
     ]).toEqual([

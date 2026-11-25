@@ -281,14 +281,18 @@ export {
   SHOWN_PROBE_MS,
   TRACE_JOB_MS,
   syncAtBudget,
-  syncSeconds,
   WAKE_SYNC_BUDGET_MS,
   WAKE_END_MS,
   syncStepDetail,
+  secondsDetail,
+  unsyncedDetail,
+  failedDetail,
+  startedDetail,
   WAKE_WORDS,
   type WakeEntry,
   type WakeStep,
 } from './wake-log';
+export type { LogDetail } from './log-detail'; // [UI-113] ADR 232 decision 7: its maker stays in core
 export { diagnosticLines, wakeSummaryLines } from './wake-summary';
 export { MAC_REMOVAL_AGAIN, MAC_REMOVAL_INTRO, MAC_REMOVAL_STEPS } from './removing-help';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';

@@ -2,7 +2,7 @@
 // the iOS shell keeps one in a file (`src-tauri/src/background.rs`), so Help → Diagnostics ([UI-116]) shows in a browser.
 // The log starts with a build's start and one background wake that ran through; iOS never wakes this page, so nothing
 // else in it is a wake.
-import type { DeviceFacts, WakeEntry, WakeStep } from '@cinnabar/core';
+import { startedDetail, type DeviceFacts, type LogDetail, type WakeEntry, type WakeStep } from '@cinnabar/core';
 import type { WakeShell } from './tauri-wakes';
 
 /** A wake that ran through, a minute before the page loaded, as the shell and the page write it. */
@@ -24,7 +24,7 @@ const FACTS: DeviceFacts = { build: '1', system: 'Version 0 (Build dev)', model:
 export function memoryWakes(now: () => number): WakeShell {
   let entries = ranThrough(now());
   let started: Promise<DeviceFacts> | null = null;
-  const add = (lines: readonly { step: WakeStep; detail?: string | undefined }[]) => {
+  const add = (lines: readonly { step: WakeStep; detail?: LogDetail | undefined }[]) => {
     for (const { step, detail } of lines) entries.push({ at: now(), step, ...(detail ? { detail } : {}) });
     return Promise.resolve();
   };
@@ -34,7 +34,7 @@ export function memoryWakes(now: () => number): WakeShell {
     alive: () => Promise.resolve(),
     log: (step, detail) => add([{ step, detail }]),
     logTogether: add,
-    started: () => (started ??= add([{ step: 'started', detail: FACTS.build ?? undefined }]).then(() => FACTS)),
+    started: () => (started ??= add([{ step: 'started', detail: startedDetail(FACTS) }]).then(() => FACTS)),
     detailed: () => undefined,
     read: () => Promise.resolve(entries.map((e) => JSON.stringify(e)).join('\n')),
     clear: () => {

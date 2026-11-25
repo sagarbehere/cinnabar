@@ -311,3 +311,23 @@ export async function tripByPriority() {
   const shown = () => t.store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : []));
   return { ...t, p, trip, notes, pack, book, shown };
 }
+
+/**
+ * [UI-113] ADR 232 decision 7: what a marked account holds in every text field, the recovery phrase and the relay's
+ * address included; no diagnostic line, nor the copy and its header, may hold `LOG_MARKER`.
+ */
+export const LOG_MARKER = 'zqxmark';
+export const MARKED = {
+  title: `${LOG_MARKER} title`,
+  notes: `${LOG_MARKER} notes`,
+  tag: `${LOG_MARKER}tag`,
+  view: `${LOG_MARKER} view`,
+  property: `${LOG_MARKER} property`,
+  option: `${LOG_MARKER} option`,
+  device: `${LOG_MARKER} device`,
+  relay: `wss://${LOG_MARKER}.example.com`,
+  phrase: `${LOG_MARKER} recovery phrase words`,
+} as const;
+/** The lines of `text` that hold the marker, in any case: none is the test's expectation. */
+export const markedLines = (text: string): string[] =>
+  text.split('\n').filter((line) => line.toLowerCase().includes(LOG_MARKER));

@@ -3,9 +3,10 @@
 // keeps. Its words, its tolerant reader, and Q133's line.
 import { isRecord, ordinal } from '@cinnabar/filter';
 import { APP_DISPLAY_NAME } from './app-info';
-import type { SyncStatus } from '@cinnabar/storage/adapter';
+import type { FailureKind, SyncStatus } from '@cinnabar/storage/adapter';
 import { instantMs } from './clock';
 import { localValue } from './local-value';
+import { logDetail, type LogDetail } from './log-detail';
 import { parsedJson } from './json';
 import { problemWords } from './sync-status';
 import { plural } from './plural';
@@ -131,11 +132,11 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
  * [UI-113] ADR 223's amendment: a plan that changed what the OS holds, as its `plan` entry keeps it: timed reminders,
  * summaries (Today's notices among them), the next one's instant, and `off` while this device's switch is (ADR 225).
  */
-export function planDetail(plan: ReminderPlan): string {
+export function planDetail(plan: ReminderPlan): LogDetail {
   const summaries = plan.reminders.filter(isMorning);
   const off = plan.morningOff ? [MORNING_OFF] : [];
-  return [plan.reminders.length - summaries.length, summaries.length, summaries[0]?.at ?? '', ...off].join(
-    SYNC_SEPARATOR,
+  return logDetail(
+    [plan.reminders.length - summaries.length, summaries.length, summaries[0]?.at ?? '', ...off].join(SYNC_SEPARATOR),
   );
 }
 const MORNING_OFF = 'off';
@@ -180,7 +181,7 @@ function eventCounts(events: readonly string[]): string {
  * database 1.9 s ×14)", the five slowest of what it waited on (a tenth of a second or more), each with its count when
  * more than one; "1288.9 s, 1280.2 s of it hidden: …" when the app was hidden during it, as iOS freezes it then.
  */
-export function busyDetail(job: BusyJob): string {
+export function busyDetail(job: BusyJob): LogDetail {
   const named = [...job.steps]
     .filter(([, took]) => took.ms >= BUSY_STEP_MS)
     .sort((a, b) => b[1].ms - a[1].ms || ordinal(a[0], b[0]))
@@ -188,7 +189,7 @@ export function busyDetail(job: BusyJob): string {
     .map(([label, took]) => counted(`${label} ${seconds(took.ms)}`, took.count));
   const hidden = job.hiddenMs >= BUSY_STEP_MS ? `, ${seconds(job.hiddenMs)} of it hidden` : '';
   const evolu = job.events?.length ? `; Evolu meanwhile: ${eventCounts(job.events)}` : '';
-  return `${seconds(job.ms)}${hidden}: ${job.name}${named.length ? ` (${named.join(', ')})` : ''}${evolu}`;
+  return logDetail(`${seconds(job.ms)}${hidden}: ${job.name}${named.length ? ` (${named.join(', ')})` : ''}${evolu}`);
 }
 
 /**
@@ -221,20 +222,39 @@ export const TRACE_JOB_MS = 400;
  * with its count when more than one; "Evolu logged nothing meanwhile" when it didn't; no Evolu clause when its events
  * aren't kept (`evolu`: *Detailed timing* off, ADR 232 decision 5).
  */
-export function shownDetail(p: ShownProbe & { evolu: boolean }): string {
+export function shownDetail(p: ShownProbe & { evolu: boolean }): LogDetail {
   const evolu = !p.evolu
     ? ''
     : p.events.length
       ? `; Evolu meanwhile: ${eventCounts(p.events)}`
       : '; Evolu logged nothing meanwhile';
-  return `${seconds(p.answeredMs)} (run after ${seconds(p.ranMs)}; the page paused ${seconds(p.pausedMs)} at most)${evolu}`;
+  return logDetail(
+    `${seconds(p.answeredMs)} (run after ${seconds(p.ranMs)}; the page paused ${seconds(p.pausedMs)} at most)${evolu}`,
+  );
 }
 
 /** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */
 const SYNC_SEPARATOR = '\t';
 
-/** [UI-113] ADR 208's second amendment: a change of sync's status during a wake, kept as its words and its time. */
-export const syncStepDetail = (words: string, ms: number): string => `${syncSeconds(ms)}${SYNC_SEPARATOR}${words}`;
+/** [UI-113] ADR 208's second amendment: a change of sync's status during a wake, kept as its words (`syncAtBudget`) and its time. */
+export const syncStepDetail = (status: SyncStatus | null, ms: number): LogDetail =>
+  logDetail(`${syncSeconds(ms)}${SYNC_SEPARATOR}${syncAtBudget(status)}`);
+
+/** [UI-113] A detail of seconds, one decimal (`synced`, `heard`, `unanswered`, as `syncSeconds` words them). */
+export const secondsDetail = (ms: number): LogDetail => logDetail(syncSeconds(ms));
+
+/** [UI-113] `unsynced`'s detail: what sync was doing when the wake's budget ran out (`syncAtBudget`). */
+export const unsyncedDetail = (status: SyncStatus | null): LogDetail => logDetail(syncAtBudget(status));
+
+/** [UI-113] ADR 232 decision 7: `failed`'s detail, a failure's type and code alone (storage's `failureKind`). */
+export const failedDetail = (kind: FailureKind): LogDetail => logDetail(kind);
+
+/** A build number as iOS knows it: digits, perhaps dotted. */
+const BUILD_NUMBER = /^\d+(\.\d+)*$/;
+
+/** [UI-113] ADR 232 decision 2: `started`'s detail, the build that started, from the shell's facts; none without a number. */
+export const startedDetail = (facts: DeviceFacts | null): LogDetail | undefined =>
+  facts?.build && BUILD_NUMBER.test(facts.build) ? logDetail(facts.build) : undefined;
 
 /** "Sync: still syncing, at 2.1 s"; a detail without its seconds (another writer's) reads as its words alone. */
 function syncLine(detail: string): string {

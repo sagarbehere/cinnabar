@@ -4,6 +4,7 @@ import { TRACE_HOPS, type TraceHop, type WakeStep } from '@cinnabar/core';
 import type { Stages } from '@cinnabar/storage/adapter';
 import { TRACE_MAX_MS } from '@cinnabar/ui/logic';
 import { resumeTrace } from './resume-probe';
+import { markedLines } from './state/testing';
 
 /** A trace on a clock the test moves: each hop answers after the delay its function gives, the other side halfway. */
 function traceOn(
@@ -91,6 +92,21 @@ function traceOn(
 }
 
 describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
+  it('[UI-113] ADR 232 decision 7: the probe and the trace, Detailed timing on and off, write no user text: they read none, only times, the shell’s device state and Evolu’s event names', async () => {
+    const lines: string[] = [];
+    for (const detailed of [true, false]) {
+      const t = traceOn((hop, at) => (hop === 'database' && at < 4_000 ? 4_000 - at : 1), {
+        detailed,
+        events: [{ at: 1_000_000 + 3_000, name: 'transportReplaced' }],
+      });
+      t.shown();
+      await t.run(10_000);
+      lines.push(...t.logged.map((l) => `${l.step}: ${l.detail}`));
+    }
+    expect(lines.length).toBeGreaterThan(5);
+    expect(markedLines(lines.join('\n'))).toEqual([]);
+  });
+
   it('[UI-113] a database slow for 4 s at first: the shown line, then each hop’s samples, Evolu’s events and the page’s life', async () => {
     const t = traceOn((hop, at) => (hop === 'database' && at < 4_000 ? 4_000 - at : 1), {
       events: [{ at: 1_000_000 + 3_000, name: 'transportReplaced' }],

@@ -148,6 +148,7 @@ describe('path kinds (ADR 046)', () => {
     expect(signatureFiles.sort()).toEqual([
       'scripts/arch/command-signatures.ts',
       'scripts/arch/date-signatures.ts',
+      'scripts/arch/host-signatures.ts',
       'scripts/arch/property-signatures.ts',
       'scripts/arch/signatures.ts',
       'scripts/arch/test-signatures.ts',

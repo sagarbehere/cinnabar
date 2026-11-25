@@ -9,6 +9,7 @@ import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlit
 import { tmpdir } from 'node:os';
 import { dayStartIn, zonedInstant, type Clock } from './clock';
 import type { CoreContext } from './context';
+import { logDetail, type LogDetail } from './log-detail';
 import { createContext } from './wiring';
 import {
   findPropertyByKey,
@@ -617,3 +618,6 @@ export async function sidebarView(
   );
   return id;
 }
+
+/** [UI-113] A diagnostic line's detail as a test writes it to a shell; product code takes only core's line-makers' (ADR 232 decision 7). */
+export const testDetail = (words: string): LogDetail => logDetail(words);

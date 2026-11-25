@@ -6,7 +6,7 @@
 import {
   SHOWN_ALWAYS_MS,
   SHOWN_PROBE_MS,
-  syncSeconds,
+  secondsDetail,
   shownDetail,
   stageLines,
   TRACE_FAST_MS,
@@ -14,6 +14,7 @@ import {
   traceLines,
   type TraceHop,
   type TraceSample,
+  type LogDetail,
   type WakeStep,
 } from '@cinnabar/core';
 import type { CollectedTrace } from '@cinnabar/storage/adapter';
@@ -60,7 +61,7 @@ export interface ResumeTraceDeps {
   /** The device's state in words, from the shell. */
   device: () => Promise<string>;
   /** Writes lines one after another, none of another write between them. */
-  log: (lines: readonly { step: WakeStep; detail: string }[]) => Promise<void>;
+  log: (lines: readonly { step: WakeStep; detail: LogDetail }[]) => Promise<void>;
   /** A probe or a write that failed, logged as the diagnostic log's own failures are. */
   report: (error: unknown) => void;
 }
@@ -155,7 +156,7 @@ async function writeTrace(
     const slow = s.samples.database.some((x) => x.ms >= SHOWN_ALWAYS_MS);
     const cut = s.samples.database.find((x) => x.cut && x.ms >= SHOWN_ALWAYS_MS);
     if (slow && first) await d.log([{ step: 'shown', detail: shownDetail({ ...first, evolu: false }) }]);
-    else if (cut) await d.log([{ step: 'unanswered', detail: syncSeconds(cut.ms) }]); // stuck, then the phone locked
+    else if (cut) await d.log([{ step: 'unanswered', detail: secondsDetail(cut.ms) }]); // stuck, then the phone locked
     return;
   }
   if (!TRACE_HOPS.some((hop) => s.samples[hop].some((x) => x.ms >= SHOWN_PROBE_MS))) return;

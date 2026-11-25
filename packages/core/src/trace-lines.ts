@@ -2,6 +2,7 @@
 // each hop of the trace on its own, and what storage's measure collected over a span
 // (storage's own shapes, `@cinnabar/storage/adapter`).
 import type { DatabaseRequest, Stages, TraceContext } from '@cinnabar/storage/adapter';
+import { logDetail, type LogDetail } from './log-detail';
 import { seconds, secondsText, syncSeconds } from './wake-log';
 
 /**
@@ -94,7 +95,7 @@ function hopLine(hop: TraceHop, samples: readonly TraceSample[]): string {
  * millisecond), the hops fast throughout in one line (ADR 232 decision 5), Evolu's events and the page's life with their
  * times.
  */
-export function traceLines(t: ResumeTrace): string[] {
+export function traceLines(t: ResumeTrace): LogDetail[] {
   const hidden = t.hiddenMs === null ? 'hidden for an unknown time' : `hidden ${seconds(t.hiddenMs)}`;
   const head = `Traced ${seconds(t.tracedMs)} after the page was shown again, ${hidden}; the wall clock moved ${millis(t.driftMs)} against the monotonic one${t.device ? `; ${t.device}` : ''}`;
   const at = (list: readonly { at: number; name: string }[]) =>
@@ -112,7 +113,7 @@ export function traceLines(t: ResumeTrace): string[] {
     ...fastLine(fast, t.hops),
     `Evolu: ${t.events.length ? at(t.events) : 'nothing logged'}`,
     `The page: ${t.life.length ? at(t.life) : 'nothing changed'}`,
-  ];
+  ].map(logDetail);
 }
 
 /** Evolu's words for a request, as the line says them. */
@@ -156,15 +157,16 @@ function requestText(r: DatabaseRequest, origin: number): string {
 
 /**
  * [UI-113] ADR 224's amendment: the measure's lines over a span, from `origin` (the page shown again, or a slow job's
- * start; `since` names it): the database's requests answered in it or not yet, the slowest by their whole time, each with
+ * start; `since` names it: the page shown or hidden, or a job by its name): the database's requests answered in it or not yet, the slowest by their whole time, each with
  * every stage's (waited in the queue, to the database worker, ran with its file time, back to the coordinator); Evolu's
  * messages delivered late; each thread's gaps (frozen while hidden, or busy), each with when it ran again; locks granted late; the file pool's retries; and which workers' entries
  * didn't come.
  */
 export function stageLines(
   s: Stages,
-  t: { origin: number; end: number; since: string; missing: readonly TraceContext[] },
-): string[] {
+  t: { origin: number; end: number; since: 'shown' | 'hidden' | { job: string }; missing: readonly TraceContext[] },
+): LogDetail[] {
+  const since = typeof t.since === 'string' ? t.since : `the start of “${t.since.job}”`;
   const cost = (r: DatabaseRequest) => (r.answeredAt === null ? Infinity : r.answeredAt - r.queuedAt);
   const slow = slowest(
     s.requests.filter((r) => cost(r) >= TRACE_SLOW_MS),
@@ -176,7 +178,7 @@ export function stageLines(
   const at = (ms: number) => signedOffset(ms - t.origin);
   const listed = (head: string, items: readonly string[]) => `${head}: ${items.length ? items.join('; ') : 'none'}`;
   const lines = [
-    `The database’s requests: ${s.requests.length} from ${t.since} to ${secondsText(at(t.end))}${open ? `, ${open} unanswered` : ''}; ${
+    `The database’s requests: ${s.requests.length} from ${since} to ${secondsText(at(t.end))}${open ? `, ${open} unanswered` : ''}; ${
       slow.length ? `slow: ${slow.map((r) => requestText(r, t.origin)).join('; ')}` : 'none slow'
     }${retries.length ? `; the file pool retried its opening ${retries.length} times (${retries.map(millis).join(', ')})` : ''}`,
     listed(
@@ -212,5 +214,5 @@ export function stageLines(
         ? 'The measure isn’t in this build'
         : `Not collected: ${t.missing.map(contextWords).join(' and ')} didn’t answer in time`,
     );
-  return lines;
+  return lines.map(logDetail);
 }

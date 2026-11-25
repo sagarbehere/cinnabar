@@ -3,6 +3,9 @@
 // step to the wake log; and the log as Help → Diagnostics shows and copies it ([UI-116]).
 import {
   busyDetail,
+  failedDetail,
+  secondsDetail,
+  unsyncedDetail,
   connectionFor,
   planDetail,
   DETAILED_TIMING,
@@ -18,7 +21,6 @@ import {
   WAKE_END_MS,
   WAKE_SYNC_BUDGET_MS,
   WAKE_WORDS,
-  syncSeconds,
   wakeSummaryLines,
   type DeviceFacts,
   type ReminderPlan,
@@ -26,7 +28,7 @@ import {
 } from '@cinnabar/core';
 import type { CollectedTrace, LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import { timerNow, WAKE_ALIVE_MS, type Timers } from '@cinnabar/ui/logic';
-import { failureWords } from '@cinnabar/storage/failure-words';
+import { failureKind } from '@cinnabar/storage/failure-words';
 import { logRaw } from '../errors';
 import type { JobListener } from '../job-measure';
 import type { Runner, SectionDeps } from '../runner';
@@ -68,7 +70,10 @@ interface Wake {
 
 /** `over`: the wake was ended (by iOS, or by the shell at 27 s), or the wait resumed after it must have been: nothing more is written. */
 type SyncWait =
-  { step: 'synced'; ms: number } | { step: 'unsynced'; doing: string } | { step: 'local' } | { step: 'over' };
+  | { step: 'synced'; ms: number }
+  | { step: 'unsynced'; doing: SyncStatus | null }
+  | { step: 'local' }
+  | { step: 'over' };
 
 /**
  * Resolves once sync is up to date after `since` (a round completed since the wake began), or the budget ran out, or
@@ -78,7 +83,7 @@ type SyncWait =
 function waitForSync(
   d: Pick<WakesDeps, 'sync' | 'watchSyncStatus' | 'now' | 'timers'>,
   since: number,
-  o: { progress: (words: string, ms: number) => void; wake: Wake },
+  o: { progress: (status: SyncStatus, ms: number) => void; wake: Wake },
 ): Promise<SyncWait> {
   if (connectionFor(d.sync()) === null) return Promise.resolve({ step: 'local' });
   return new Promise((resolve) => {
@@ -94,7 +99,7 @@ function waitForSync(
       // by the clock, from iOS's waking: a timer frozen with the app proves nothing, and the shell ends the wake then
       resolve(d.now() - o.wake.woken >= WAKE_END_MS ? { step: 'over' } : wait);
     };
-    const timer = d.timers.set(() => end({ step: 'unsynced', doing: syncAtBudget(last) }), WAKE_SYNC_BUDGET_MS);
+    const timer = d.timers.set(() => end({ step: 'unsynced', doing: last }), WAKE_SYNC_BUDGET_MS);
     o.wake.end = () => end({ step: 'over' });
     if (o.wake.over) end({ step: 'over' }); // iOS ended it before the wait began (while `heard` was written)
     stop = d.watchSyncStatus((status) => {
@@ -102,7 +107,7 @@ function waitForSync(
       if (status.state === 'synced' && status.upToDateSince >= since)
         return end({ step: 'synced', ms: d.now() - since });
       const words = syncAtBudget(status);
-      if (words !== said && !ended) o.progress(words, d.now() - since);
+      if (words !== said && !ended) o.progress(status, d.now() - since);
       said = words;
     });
     if (ended) stop(); // the status was already up to date when watched
@@ -111,8 +116,8 @@ function waitForSync(
 
 /** [UI-113] The wait's line: the seconds sync took, what it was doing when the budget ran out, or that nothing syncs. */
 function logWait(shell: WakeShell, wait: Exclude<SyncWait, { step: 'over' }>): Promise<void> {
-  if (wait.step === 'synced') return shell.log('synced', syncSeconds(wait.ms));
-  return wait.step === 'unsynced' ? shell.log('unsynced', wait.doing) : shell.log('local');
+  if (wait.step === 'synced') return shell.log('synced', secondsDetail(wait.ms));
+  return wait.step === 'unsynced' ? shell.log('unsynced', unsyncedDetail(wait.doing)) : shell.log('local');
 }
 
 /** The wake the page runs now, which iOS's expiry or the shell's end at 27 s ends (`background-wake-ended`); null between wakes. */
@@ -138,11 +143,11 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
   alive();
   try {
     // The page's age: beside the shell's `woken`, it shows whether iOS had to start the app for this wake.
-    await shell.log('heard', syncSeconds(shell.upMs()));
+    await shell.log('heard', secondsDetail(shell.upMs()));
     const wait = await waitForSync(d, since, {
       // [UI-113] written as it happens, so what sync did before iOS ended the wake is in the log
-      progress: (words, ms) =>
-        void shell.log('sync', syncStepDetail(words, ms)).catch((e: unknown) => logRaw('the wake log', e)),
+      progress: (status, ms) =>
+        void shell.log('sync', syncStepDetail(status, ms)).catch((e: unknown) => logRaw('the wake log', e)),
       wake,
     });
     // iOS or the shell ended it (the line is the shell's): nothing in its name now, the next start plans; `done` ends a task
@@ -156,7 +161,8 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
     await done(true);
   } catch (error) {
     logRaw('a background wake', error); // the console, and the wake log below, which the owner reads ([UI-113])
-    if (!wake.over) await shell.log('failed', failureWords(error)).catch((e: unknown) => logRaw('the wake log', e));
+    if (!wake.over)
+      await shell.log('failed', failedDetail(failureKind(error))).catch((e: unknown) => logRaw('the wake log', e));
     await done(false);
   } finally {
     d.timers.clear(beat);
@@ -288,7 +294,7 @@ export function slowJobLogger(shell: WakeShell | null, trace?: EvoluTrace): JobL
     await shell.log('busy', busyDetail({ ...job, events })); // at once, whatever the collection does
     if (!collect || !on) return;
     const c = await collect(); // then its stages together, never split by another write, naming their job
-    const since = `the start of “${job.name}”`;
+    const since = { job: job.name };
     const lines = stageLines(c.between(start, end), { origin: start, end, since, missing: c.missing });
     await shell.logTogether(lines.map((detail) => ({ step: 'trace' as const, detail })));
   };

@@ -132,6 +132,20 @@ fn append_all(app: &tauri::AppHandle, entries: &[(&str, Option<&str>)]) -> Resul
 
 /// A step the shell can't report to anyone but the log: written, or printed if even the log fails (no window to show it:
 /// iOS may have woken the app with no page yet).
+/// [UI-113] ADR 232 decision 7: an iOS error as the log names it, its domain and code ("BGTaskSchedulerErrorDomain 1"),
+/// never its description, which may quote what failed.
+fn ns_error_kind(e: &NSError) -> String {
+    format!("{} {}", e.domain(), e.code())
+}
+
+/// [UI-113] ADR 232 decision 7: a Rust error as the log names it, its kind alone: the name its `Debug` starts with
+/// (an enum's variant, "WebviewNotFound"), never what it carries.
+fn rust_error_kind(e: &impl std::fmt::Debug) -> String {
+    let words = format!("{e:?}");
+    let kind: String = words.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+    if kind.is_empty() { "Error".to_owned() } else { kind }
+}
+
 fn note(app: &tauri::AppHandle, step: &str, detail: Option<&str>) {
     if let Err(e) = append(app, step, detail) {
         eprintln!("[UI-113] the wake log couldn't be written ({step}): {e}");
@@ -174,7 +188,7 @@ fn ended(app: &tauri::AppHandle, pending: Pending) {
         ),
     );
     if let Err(e) = app.emit("background-wake-ended", pending.id) {
-        note(app, "failed", Some(&e.to_string()));
+        note(app, "failed", Some(&rust_error_kind(&e)));
     }
     end_all(&pending, false);
 }
@@ -362,7 +376,7 @@ fn call_page(app: &tauri::AppHandle, id: u64) {
             if let Some(e) = unsafe { error.as_ref() } {
                 // the script never reached a running wake (the page reloaded, its process gone): as when it found none,
                 // the page's own request has it called again
-                note(&page, "unreached", Some(&e.localizedDescription().to_string()));
+                note(&page, "unreached", Some(&ns_error_kind(e)));
                 return not_ready(&page, id);
             }
             let ran = !result.is_null() && {
@@ -386,7 +400,7 @@ fn call_page(app: &tauri::AppHandle, id: u64) {
     });
     if let Err(e) = made {
         // as a call that failed in the page: the page's own request has it made again
-        note(app, "unreached", Some(&e.to_string()));
+        note(app, "unreached", Some(&rust_error_kind(&e)));
         not_ready(app, id);
     }
 }
@@ -480,10 +494,7 @@ fn ask(app: &tauri::AppHandle, kind: Kind) -> Result<(), String> {
         note(app, "asked", Some(kind.word()));
     } else {
         // SAFETY: on refusal, `error` points at an autoreleased NSError.
-        let reason = unsafe { error.as_ref() }.map_or_else(
-            || "no reason given".to_owned(),
-            |e| e.localizedDescription().to_string(),
-        );
+        let reason = unsafe { error.as_ref() }.map_or_else(|| "no reason given".to_owned(), ns_error_kind);
         note(app, "refused", Some(&format!("{};{reason}", kind.word())));
     }
     Ok(())

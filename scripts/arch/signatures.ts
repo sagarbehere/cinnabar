@@ -14,6 +14,7 @@ import { CHECKER, COMPONENTS, EVERYTHING, PRODUCT, type Signature } from './scop
 import { COMMAND_SIGNATURES } from './command-signatures';
 import { TEST_SIGNATURES } from './test-signatures';
 import { DATE_SIGNATURES } from './date-signatures';
+import { HOST_SIGNATURES } from './host-signatures';
 import { PROPERTY_SIGNATURES } from './property-signatures';
 
 export { CHECKER, EXCLUDED, type Signature } from './scopes';
@@ -638,66 +639,7 @@ export const SIGNATURES: Signature[] = [
     allowed: ['packages/core/src/app-info.ts'],
     owner: 'APP_DISPLAY_NAME in packages/core/src/app-info.ts',
   },
-  {
-    // [SYNC-21] ADR 140: the recovery phrase is read and kept in one place, which picks the Keychain or localStorage.
-    id: 'phrase-store',
-    pattern: /cinnabar:owner|cinnabar:keychain|['"`](?:read|keep|forget)_phrase['"`]/,
-    scope: PRODUCT,
-    allowed: ['apps/app/src/account-key.ts'],
-    owner: 'devicePhrases in apps/app/src/account-key.ts, used by openStorage and joinAccount',
-  },
-  // ADR 175 decision 1 (R-298): the page's lifecycle has one owner; everything else hears its `onShown` and `onHidden`.
-  {
-    id: 'page-life-listener',
-    pattern:
-      /['"](?:visibilitychange|pagehide|pageshow|freeze|resume)['"]|\bon(?:visibilitychange|pagehide|pageshow|freeze|resume)\b|\bvisibilityState\b/,
-    scope: PRODUCT,
-    allowed: ['apps/app/src/page-life.ts'],
-    owner: 'createPageLife in apps/app/src/page-life.ts (ADR 175): onShown, onHidden, shown',
-  },
-  // R-443 ADR 207 decision 2: a native shell is not one OS; what it offers comes from its own answer, through the host
-  // description. `isTauri` (or Tauri's own `isTauri()`) is Evolu's SharedWorker workaround's (ADR 014), and the host's question.
-  {
-    id: 'is-tauri-outside-platform',
-    pattern: /\bisTauri\b|__TAURI_INTERNALS__/,
-    scope: ['apps/*/src/**/*.{ts,vue}'],
-    allowed: ['apps/app/src/platform.ts', 'apps/app/src/host.ts'],
-    owner: "resolveHost and Host in apps/app/src/host.ts (from the shell's shell_offers)",
-  },
-  // R-487: since ADR 207 the native shell runs on macOS and iOS, so "the desktop app" no longer names it: "a native app"
-  // where every Tauri build is meant, "the Mac app" where the rule is the Mac's alone (which the reviewer reads).
-  {
-    id: 'desktop-app-wording',
-    pattern: /\bdesktop app\b/i,
-    scope: ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}', 'docs/spec/*.md', 'infra/**/*.md'],
-    allowed: [],
-    owner: '"a native app" (host.ts\'s Host) or "the Mac app"',
-  },
-  // R-138: the browser's platform is read once, by platformName (userAgent, touch points); navigator.platform is deprecated, and
-  // a second reading once classed the keys and the device differently.
-  {
-    id: 'navigator-platform',
-    pattern: /\bnavigator\.platform\b/,
-    scope: PRODUCT,
-    allowed: [],
-    owner: 'platformName and keyPlatform in packages/core/src/device.ts',
-  },
-  // R-237: the browser's user agent is read once, in App.vue, and handed on with the platform (`browserFacts`'s `browser`).
-  {
-    id: 'user-agent-read-twice',
-    pattern: /\b(?:navigator|nav)\.userAgent\b/,
-    scope: PRODUCT,
-    allowed: ['apps/app/src/App.vue'],
-    owner: 'the user agent App.vue reads once, handed on (platformName, browserFacts)',
-  },
-  // R-214 (R-138 again): the one reading is App.vue's; everything else takes its answer (the key platform, the device's name, the Safari tab).
-  {
-    id: 'platform-read-twice',
-    pattern: /\bplatformName\(/,
-    scope: PRODUCT,
-    allowed: ['packages/core/src/device.ts', 'apps/app/src/App.vue'],
-    owner: 'the platform App.vue reads once with platformName, handed on (keyPlatform, deviceLabel, browserFacts)',
-  },
+  ...HOST_SIGNATURES,
   {
     id: 'timer-literal',
     pattern: /\bset(?:Timeout|Interval)\(.*,\s*[1-9][\d_]*\s*,?\s*\)|^\s*\}\)?\s*,\s*[1-9][\d_]*\s*\);?\s*$/,
@@ -843,6 +785,24 @@ export const SIGNATURES: Signature[] = [
     ],
     owner:
       "changedFields in packages/ui/src/logic/view-editor.ts (a view's save), rowEditOf in packages/ui/src/logic/quick-entry.ts (a row edit's save)",
+  },
+  {
+    // ADR 232 decision 7: a diagnostic line's detail is a `LogDetail`, made only by core's line-makers through
+    // `logDetail`, and a failure's part of one a `FailureKind`, made only by `failureKind`. Every form that makes one:
+    // the maker named at all (outside its module), a cast (`as LogDetail`, `<FailureKind>x`), a call's type argument.
+    // Blind spot: a cast through `never` or `any`, which no brand survives.
+    id: 'log-detail-brand',
+    pattern:
+      /\blogDetail\b|\bas\s+(?:LogDetail|FailureKind)\b|(?<![\w$])<\s*(?:LogDetail|FailureKind)\s*>|<\s*(?:LogDetail|FailureKind)\b[^>]*>+\s*\(/,
+    scope: PRODUCT,
+    allowed: [
+      'packages/core/src/log-detail.ts',
+      'packages/core/src/wake-log.ts',
+      'packages/core/src/trace-lines.ts',
+      'packages/storage/src/failure-words.ts',
+    ],
+    owner:
+      "core's line-makers (packages/core/src/wake-log.ts, trace-lines.ts, through log-detail.ts); a failure's kind, failureKind in packages/storage/src/failure-words.ts",
   },
   {
     // ADR 127 (R-77): a screen takes the list's place, and the list comes back, only through screens.ts. Blind spot: a

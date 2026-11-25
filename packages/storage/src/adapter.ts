@@ -69,6 +69,15 @@ export interface StorageFault {
   detail: unknown;
 }
 
+declare const FAILURE_KIND: unique symbol;
+
+/**
+ * [UI-113] ADR 232 decision 7: a failure as the diagnostic log may name it: each link's type and code, never its
+ * message, which may quote what failed on ("SqliteWasmCompileError ← RangeError"). Made only by `failureKind`
+ * (`failure-words.ts`); core's line-maker takes nothing else. Declared here, the one storage module core may import.
+ */
+export type FailureKind = string & { readonly [FAILURE_KIND]: true };
+
 /**
  * [UI-76] This account's sync, as storage reads it from the sync engine (ADR 143), so the app never reads Evolu's
  * own types: nothing syncs it (`none`), `syncing`, `synced`, every connection `lost` (since `since`, ms), `failed`
