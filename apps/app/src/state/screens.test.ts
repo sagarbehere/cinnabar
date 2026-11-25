@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { memoryWakes } from '../dev-wakes';
 import { createTestStore, inboxWith } from './testing';
 
 /** A store with these tasks deleted, one at a time (each its own row in the Trash). */
@@ -64,6 +65,26 @@ describe('the screens in the list’s place (ADR 112)', () => {
     expect(store.state.screen).toBe('list');
     await store.run('help.open');
     expect([store.state.screen, store.state.helpPage]).toEqual(['help', 'keys']);
+  });
+
+  it('[UI-116] Help → Diagnostics reads the log as it opens, and again when Help opens on it later', async () => {
+    let now = Date.parse('2026-09-27T09:00:00Z');
+    const wakes = memoryWakes(() => now);
+    const { store } = await createTestStore({ wakes });
+    await store.openHelp('diagnostics');
+    expect([store.state.screen, store.state.helpPage]).toEqual(['help', 'diagnostics']);
+    const before = store.diagnostics.value!.lines.length;
+    expect(before).toBeGreaterThan(0); // the memory log's wake, read before the page showed
+    await store.run('detail.close');
+    now += 60_000;
+    await wakes.log('planned'); // a line written while Help was closed
+    await store.run('help.open'); // on the page last shown
+    expect([store.state.helpPage, store.diagnostics.value!.lines.length]).toEqual(['diagnostics', before + 1]);
+  });
+
+  it('[UI-116] without a wake log there is no Diagnostics page to show', async () => {
+    const { store } = await createTestStore();
+    expect(store.diagnostics.value).toBeNull();
   });
 });
 

@@ -20,7 +20,8 @@ function ranThrough(now: number): WakeEntry[] {
 
 const FACTS: DeviceFacts = { build: '1', system: 'Version 0 (Build dev)', model: 'a browser' };
 
-function memoryWakes(now: () => number): WakeShell {
+/** A wake log in memory, as the iOS shell keeps one, its lines at `now`: the dev hook's, and the store tests'. */
+export function memoryWakes(now: () => number): WakeShell {
   let entries = ranThrough(now());
   let started: Promise<DeviceFacts> | null = null;
   const add = (lines: readonly { step: WakeStep; detail?: string | undefined }[]) => {
