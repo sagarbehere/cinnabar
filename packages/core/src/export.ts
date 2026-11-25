@@ -78,7 +78,7 @@ function renamedText(renamed: ImportResult['renamed']): string[] {
 /** [EXP-06] What the import brought in, without the renames. */
 function importedText(r: ImportResult): string {
   if (r.mode === 'merge') return `Merged: ${r.inserted} added, ${r.updated} updated, ${r.skipped} already up to date`;
-  const parts = [plural(r.counts.tasks, 'task', 'tasks')];
+  const parts: string[] = [plural(r.counts.tasks, 'task', 'tasks')];
   if (r.counts.views) parts.push(plural(r.counts.views, 'view', 'views'));
   if (r.counts.properties) parts.push(plural(r.counts.properties, 'property', 'properties'));
   return `Imported ${listText(parts)}`;

@@ -431,6 +431,14 @@ describe('[UI-113] what names a job, which the diagnostic log may show (ADR 232 
     post(() => undefined, 'task.complete');
     // @ts-expect-error a person's text can't name a job
     post(() => undefined, title);
-    expect(names).toEqual(['Copy the diagnostics', 'Palette view', 'task.complete', 'Call the dentist']);
+    // @ts-expect-error nor in a template
+    post(() => undefined, `Edit ${title}`);
+    expect(names).toEqual([
+      'Copy the diagnostics',
+      'Palette view',
+      'task.complete',
+      'Call the dentist',
+      'Edit Call the dentist',
+    ]);
   });
 });

@@ -257,7 +257,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - Comment drift: `packages/core/src/stuck-database.ts:33` quotes the line as "; reloaded", the code at `:41` and [UI-113] say "; reloading".
 - **Canonical:** an amendment note in ADR 231's *As built* pointing at ADR 232 decision 3; ADR 224's heading; ADR 232's decision 4 amended ("one ping per showing, shared by the `shown` and `stuck` lines") and `stuck-reload.ts` taking `resume-probe.ts`'s answer (or the reverse), so the database is asked once.
 - **Guard:** `docs:check` could refuse `## Decision (proposed)` under an accepted Status (one regex); the shared ping is held by `stuck-reload.test.ts`'s count of pings.
-- **Status:** fixed (the records unit: ADR 231's As built, ADR 224's heading; unit 3: the stuck line's comment)
+- **Status:** fixed (the records unit: ADR 231's As built, ADR 224's heading; unit 3: the stuck line's comment); its third point, ADR 232 decision 4's one ping, is R-559's
 
 #### R-569 Six `location.reload` sites, one with ADR 233's "nothing could be lost" check; the update's reload is the one where an unconfirmed write could go
 - **Reviewers:** S-17

@@ -6,11 +6,21 @@
 // the app names them (the runner's `JobName`, the measure's `timed`), so a title can't be passed; Evolu's events are
 // its own names.
 
+/** Whether text's type has a free `string` in it anywhere: `string`, `Edit ${string}`, `${string} edited`. */
+type HasStringHole<S extends string> = string extends S
+  ? true
+  : S extends `${infer H}${infer R}`
+    ? string extends H
+      ? true
+      : HasStringHole<R>
+    : false;
+
 /**
- * Text the code writes itself: a string literal's type, or a template over literal unions, never a free `string`
- * (a title, a view's name), which can't reach the log through it: `post(job, title)` doesn't compile.
+ * Text the code writes itself: string literals, templates over literal unions and numbers (a count); never one with a
+ * free `string` in it (a title, a view's name, a key typed), alone or in a template: `post(job, title)` and
+ * `post(job, `Edit ${title}`)` don't compile.
  */
-export type CodeWords<N extends string> = string extends N ? never : N;
+export type CodeWords<N extends string> = true extends HasStringHole<N> ? never : N;
 
 declare const LOG_DETAIL: unique symbol;
 

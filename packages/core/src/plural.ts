@@ -8,4 +8,5 @@ export const listText = (items: readonly string[], word: 'and' | 'or' = 'and'): 
   items.length > 1 ? `${items.slice(0, -1).join(', ')} ${word} ${items.at(-1) as string}` : (items[0] ?? '');
 
 /** `n` with the word for one or for many: `plural(3, 'task', 'tasks')` is "3 tasks". */
-export const plural = (n: number, one: string, many: string): string => `${n} ${pluralForm(n, one, many)}`;
+export const plural = <O extends string, M extends string>(n: number, one: O, many: M): `${number} ${O | M}` =>
+  `${n} ${n === 1 ? one : many}`;

@@ -386,7 +386,7 @@ function keyRunning(
         screenTakes(shownScreen(state, d.paneShown), keys),
       ); // [CMD-51] [UI-83]
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;
-    }, `Key ${keys}`);
+    }, 'A key'); // never the key: keys typed ahead are a title's letters (ADR 232 decision 7)
   }
   return { runKey, typingAhead };
 }
