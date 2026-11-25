@@ -88,7 +88,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Migration:** (1) add the two helpers to `timing.ts`; (2) rewrite the nine e2e/perf sites and `touch.ts:69,76`; (3) `kit.ts:35` and the two chaos `timeout:` options from `replicaTimeoutMs()` (the chaos project has no `testTimeout` of its own in `vitest.config.ts:64`, so each test's option is the only bound); (4) widen the signature.
 - **Spec/ADR:** none (ADR 217 already says every correctness wait is stretched; this makes it true).
 - **Guard:** the signature `e2e-wait-literal` widened to `\btimeout:\s*[1-9]` and `test\.setTimeout\(\s*[1-9]` over `E2E_SPECS` and `tests/chaos/**`, `tests/sync/**` (allowed: `timing.ts`, `harness.ts`), with each form in `signatures.test.ts`'s caught list; the corpus listed first (`git grep -nP 'timeout:\s*\d' tests`), as lesson 8 asks.
-- **Status:** open
+- **Status:** fixed (unit 5: `within`, `hangMs` and `pastLongPress` in timing.ts; every literal bound in e2e, perf and chaos through them or `scaledTimeout`; signature `test-timeout-literal`)
 
 #### R-554 ★ A screen or view opened in a spec has no opener that waits for its job; the class is fixed one FLAKY at a time
 - **Reviewers:** T-2

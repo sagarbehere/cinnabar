@@ -22,6 +22,7 @@ import { screenTitle } from '../e2e/support/landmarks';
 import { BANNER_TEXT } from '../../packages/core/src/problems';
 import { LARGE_DUE_MINUTE } from '../../packages/core/src/seed';
 import { mod } from '../e2e/support/keys';
+import { hangMs, within } from '../e2e/support/timing';
 
 const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
 /**
@@ -56,7 +57,7 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
 }, info) => {
   // Its budgets are an M-series Mac's; elsewhere (the VPS) the import alone may outlast the import helper's wait.
   test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-36])');
-  test.setTimeout(600_000);
+  test.setTimeout(hangMs(600_000));
   const file = await largeExport(10_000);
   await page.goto(EMPTY_APP);
   await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
@@ -131,7 +132,7 @@ test('[UI-36] at 10,000 tasks on Evolu in the browser: opening a view, a complet
   await page.reload();
   const rows = page.getByRole('treeitem').first();
   const keepsNothing = page.getByRole('alert').filter({ hasText: BANNER_TEXT.volatile });
-  await expect(rows.or(keepsNothing).first()).toBeVisible({ timeout: 120_000 });
+  await expect(rows.or(keepsNothing).first()).toBeVisible(within(120_000));
   let startMs: number | null = null; // to the first rows: what a person waits for (ADR 181)
   let settledMs: number | null = null; // to the queue's end: the repairs and the counts after the list
   if (await rows.isVisible()) {
@@ -227,7 +228,7 @@ test('[UI-100] at 10,000 tasks, a minute’s tick in Today turns the chips due a
   page,
 }, info) => {
   test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-100])');
-  test.setTimeout(300_000);
+  test.setTimeout(hangMs(300_000));
   await todayBeforeTheMinute(page);
   const red = page.getByRole('treeitem').locator('.chip.red');
   const redBefore = await red.count();
@@ -246,7 +247,7 @@ test('[UI-100] [FILT-22] at 10,000 tasks, a list naming now is read again at the
   page,
 }, info) => {
   test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-100])');
-  test.setTimeout(300_000);
+  test.setTimeout(hangMs(300_000));
   await todayBeforeTheMinute(page, 'open & due < now'); // Today narrowed to what is past its time
   const before = await listRowCount(page, 'Today');
   const { ms: requeryMs, longestTaskMs } = await pastTheMinute(page);
@@ -273,7 +274,7 @@ test('[DATA-17] [DATA-57] at 10,000 tasks, 1,000 recurring tasks completed at on
   page,
 }, info) => {
   test.skip(!onAppleSilicon, 'the browser budget is defined for an M-series Mac (docs/spec/ui.md [UI-36])');
-  test.setTimeout(600_000);
+  test.setTimeout(hangMs(600_000));
   const file = await largeExport(10_000, { repeating: AT_ONCE });
   await page.goto(EMPTY_APP);
   await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();

@@ -2,7 +2,7 @@
 // builds it chooses this test alone (ADR 058).
 import type { Page } from '@playwright/test';
 import { EMPTY_APP, expect, test } from './support/fixtures';
-import { framesPass } from './support/timing';
+import { framesPass, within } from './support/timing';
 import { largeExport } from './support/dataset';
 import { importFile } from './support/import';
 import { mod } from './support/keys';
@@ -17,7 +17,7 @@ async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
   await importFile(page, await largeExport(2000));
   await page.keyboard.press('Escape');
   await page.keyboard.press(`${mod}+4`);
-  await expect.poll(() => listRowCount(page, 'Anytime'), { timeout: 15_000 }).toBeGreaterThan(900);
+  await expect.poll(() => listRowCount(page, 'Anytime'), within(15_000)).toBeGreaterThan(900);
   return () => page.locator('.scroller').evaluate((el) => el.scrollHeight);
 }
 
@@ -38,7 +38,7 @@ test.describe('scale', () => {
     await expect(made).toBeInViewport();
     await expect(made).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('.slot.just-made')).toHaveCount(1); // ringed for a moment
-    await expect(page.locator('.slot.just-made')).toHaveCount(0, { timeout: 5_000 });
+    await expect(page.locator('.slot.just-made')).toHaveCount(0, within(5_000));
   });
 
   test('[UI-56] [UI-83] the iPhone check’s P3: the views screen over a long list draws no more of its rows (each measured 0 while hidden, about 900 were drawn at 10,000 tasks)', async ({
@@ -78,7 +78,7 @@ test.describe('scale', () => {
     await expect(screenTitle(page)).toHaveText('Anytime');
     // The heading changes a moment before the new list loads: wait for the rows.
     const total = () => listRowCount(page, 'Anytime');
-    await expect.poll(total, { timeout: 15_000 }).toBeGreaterThan(900); // 979 rows in Anytime from the 2,000-task seed
+    await expect.poll(total, within(15_000)).toBeGreaterThan(900); // 979 rows in Anytime from the 2,000-task seed
     expect(await page.getByRole('treeitem').count()).toBeLessThan(80); // only about a screenful is in the DOM
   });
 

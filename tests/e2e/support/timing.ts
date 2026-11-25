@@ -1,9 +1,25 @@
-import { CLICK_GUARD_MS, COMPLETE_LINGER_MS, DOUBLE_CLICK_MS } from '../../../packages/ui/src/logic/timing';
+import {
+  CLICK_GUARD_MS,
+  COMPLETE_LINGER_MS,
+  DOUBLE_CLICK_MS,
+  LONG_PRESS_MS,
+} from '../../../packages/ui/src/logic/timing';
 import type { Page } from '@playwright/test';
+import { scaledTimeout } from '../../../scripts/lib/load-limits';
 import { slowMachine } from './server';
 
 /** How much a slow machine (E2E_SLOW_MACHINE, see playwright.config.ts) stretches a wait. */
 export const scaledMs = (ms: number) => (slowMachine() ? ms * 5 : ms);
+
+/**
+ * ADR 217: a bound a test sets on waiting for something (an expect's, a poll's, a test's own): it only catches a hang,
+ * so it is stretched as the config's defaults are, by a slow machine and by the full run's factor. A bound a test
+ * asserts as promptness ("removes it at once") is written as it is, never through this.
+ */
+export const hangMs = (ms: number) => scaledTimeout(scaledMs(ms));
+
+/** An expect's or a poll's own bound, as `hangMs`: `toBeVisible(within(30_000))`. */
+export const within = (ms: number) => ({ timeout: hangMs(ms) });
 
 /**
  * Test-only countdown lengths (`?linger=`), scaled on a slow machine: at 0.7 s a countdown could
@@ -30,7 +46,7 @@ export const LONG_LINGER = 60_000;
  * alone (2.8 s at 0.7 s) left no room on a loaded machine (the FLAKY inbox tests of 2026-10-26). A test that promises
  * the task goes at once says so with its own bound.
  */
-export const pastCountdown = (ms: number) => ms + scaledMs(5_000);
+export const pastCountdown = (ms: number) => ms + hangMs(5_000);
 
 /**
  * [CMD-33] ADR 192: how long a test that sets no `?linger=` waits for a completed task to leave (one that sets it waits
@@ -54,6 +70,9 @@ const AFTER = 200;
  */
 export const pastDoubleClick = (ms = scaledMs(DOUBLE_CLICK_MS)) => ms + scaledMs(AFTER);
 
+/** [UI-62] Past a long-press's time: a press held this long has acted, or (where it shouldn't) would have. */
+export const pastLongPress = () => scaledMs(LONG_PRESS_MS * 2);
+
 /** [CMD-33] Past the click guard after a row leaves: a click counts again by then. */
 export const pastClickGuard = () => scaledMs(CLICK_GUARD_MS + AFTER);
 
@@ -71,7 +90,7 @@ export const DRAWING_AFTER_IDLE_MS = 500;
  * account opened and its list drawn. Seconds in WebKit under the full run's load, past an expect's usual 5 s (the FLAKY of
  * erase.spec.ts:97 in the full run of c0db94f, whose passing runs take about 8 s in all).
  */
-export const START_OVER_MS = scaledMs(15_000);
+export const START_OVER_MS = hangMs(15_000);
 
 /** `count` frames pass in the page: what a frame or two of drawing would do (a scroll, a measure) has been done. A wait on frames, not on time. */
 export const framesPass = (page: Page, count = 10): Promise<void> =>

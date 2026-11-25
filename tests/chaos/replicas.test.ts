@@ -29,6 +29,7 @@ import {
 import { changeTags } from '../../packages/core/src/operations/task-lists';
 import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
 import { addMockProperties, liveTasks } from '../../packages/core/src/testing';
+import { scaledTimeout } from '../../scripts/lib/load-limits';
 
 // The chaos test (ADR 156): three devices of one account go offline and online at random and make
 // random edits through core's operations, as the app's commands do; then, all online and repaired,
@@ -151,7 +152,7 @@ describe('chaos: three devices, random offline periods and concurrent edits', ()
   for (const seed of SEEDS) {
     it(
       `[SYNC-06] [TREE-10] [TREE-18] seed ${seed}: all converge to one sound tree`,
-      { timeout: LONG ? 300_000 : 60_000 },
+      { timeout: scaledTimeout(LONG ? 300_000 : 60_000) },
       async () => {
         const s = (sync = await openReplicas());
         const r = generator(seed);

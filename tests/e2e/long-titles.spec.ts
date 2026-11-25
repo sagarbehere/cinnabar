@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { row, taskPane } from './support/rows';
 import { atDefaultSize } from './support/text-size';
+import { within } from './support/timing';
 
 const LONG =
   'Call the electrician about the inverter and ask whether the warranty covers the fan that started rattling after the storm on the hill';
@@ -35,7 +36,7 @@ async function expectNoOverlap(page: Page, name: string) {
         boxes[i - 1]!.bottom - 0.5,
       );
     }
-  }).toPass({ timeout: 2000 });
+  }).toPass(within(2000));
 }
 
 test.describe('long titles', () => {
@@ -89,7 +90,7 @@ test.describe('long titles', () => {
             );
           }
         }
-      }).toPass({ timeout: 2000 });
+      }).toPass(within(2000));
       await expectNoOverlap(page, `${width}px window with the pane open`);
     }
   });

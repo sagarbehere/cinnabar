@@ -315,6 +315,11 @@ const CASES = {
     caught: 'if (label !== undefined) d.core.device = d.state.settings.device = label;',
     passed: 'if (label !== undefined) d.state.settings.device = label;',
   },
+  'test-timeout-literal': {
+    file: 'tests/e2e/support/import.ts',
+    caught: "await expect(toast(page)).toContainText('Imported', { timeout: 30_000 });",
+    passed: "await expect(toast(page)).toContainText('Imported', within(30_000));",
+  },
   'capitalised-by-hand': {
     file: 'packages/ui/src/logic/quick-entry.ts',
     caught: 'const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);',
@@ -627,6 +632,31 @@ describe('desktop-app-wording reads the spec and infra too (review F3 of 3d854a9
       scanFile(file, 'Never in a native app; on a desktop browser, the arrangement.', signature('desktop-app-wording'))
         .hits,
     ).toEqual([]);
+  });
+});
+
+describe('test-timeout-literal: a number bounding a wait, in every tier', () => {
+  it.each([
+    ['tests/e2e/large-list.spec.ts', 'await expect.poll(count, { timeout: 15_000 }).toBeGreaterThan(900);'],
+    ['tests/e2e/support/import.ts', "await expect(toast(page)).toContainText('Imported', { timeout: 30_000 });"],
+    ['tests/e2e/offline.spec.ts', 'test.setTimeout(240_000);'],
+    ['tests/perf/sweep.spec.ts', '  test.setTimeout(1_800_000);'],
+    ['tests/chaos/replicas.test.ts', '{ timeout: 60_000 },'],
+    ['packages/core/src/x.test.ts', "it('slow', { timeout: 10_000 }, async () => {});"],
+  ])('catches %s: %s', (file, line) => {
+    expect(scanFile(file, line, signature('test-timeout-literal')).hits).not.toEqual([]);
+  });
+  it('lets a bound through its owner, a named promptness bound, and the owner itself through', () => {
+    const sig = signature('test-timeout-literal');
+    for (const line of [
+      'await expect(x).toBeVisible(within(30_000));',
+      'test.setTimeout(hangMs(240_000));',
+      '{ timeout: scaledTimeout(LONG ? 300_000 : 60_000) },',
+      'await expect(row).toHaveCount(0, { timeout: LINGER / 2 });',
+      'await expect(row).toHaveCount(0, { timeout: pastCountdown(WATCHED) });',
+    ])
+      expect(scanFile('tests/e2e/x.spec.ts', line, sig).hits, line).toEqual([]);
+    expect(signaturesFor('tests/e2e/support/timing.ts', sig)).toEqual([]);
   });
 });
 

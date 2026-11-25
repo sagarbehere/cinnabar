@@ -34,6 +34,7 @@ import {
   type Replicas,
   type Tally,
 } from './kit';
+import { scaledTimeout } from '../../scripts/lib/load-limits';
 
 // [DATA-59] [DATA-60] The chaos test with recurring tasks (ADR 156, ADR 200 decision 28; R-449): three devices, each in
 // its own zone, go offline and online at random while they complete, skip, undo, drop and edit a few daily series and
@@ -160,7 +161,7 @@ describe('chaos: recurring tasks completed offline on three devices', () => {
   for (const seed of SEEDS) {
     it(
       `[DATA-59] [DATA-60] [SYNC-06] seed ${seed}: only the series repeat, and every live copy is one a step wrote, done, under its own id`,
-      { timeout: LONG ? 300_000 : 60_000 },
+      { timeout: scaledTimeout(LONG ? 300_000 : 60_000) },
       async () => {
         const s = (sync = await openReplicas());
         const r = generator(seed);

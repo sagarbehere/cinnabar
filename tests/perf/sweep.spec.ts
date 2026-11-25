@@ -8,7 +8,7 @@ import type { CDPSession, Page } from '@playwright/test';
 import type { BareCommandId } from '../../packages/core/src/commands/args';
 import { CEILINGS_JUDGED_HERE, EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
-import { DRAWING_AFTER_IDLE_MS } from '../e2e/support/timing';
+import { DRAWING_AFTER_IDLE_MS, hangMs } from '../e2e/support/timing';
 import {
   doneOccurrence,
   middleGroupView,
@@ -292,7 +292,7 @@ const NOT_REACHED: Partial<Record<BareCommandId, readonly ('desktop' | 'phone')[
 test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: no main-thread task over 500 ms, none busy over 2 s (B-94)', async ({
   page,
 }) => {
-  test.setTimeout(1_800_000);
+  test.setTimeout(hangMs(1_800_000));
   // B-101: this test judges the ceilings itself, the steps that write every task excused by name: not the fixture again
   test.info().annotations.push({ type: CEILINGS_JUDGED_HERE, description: 'perf:sweep (overCeilings, B-101)' });
   everyTaskDeleted = false; // each arrangement's run starts with every task

@@ -29,6 +29,17 @@ export const TEST_SIGNATURES: Signature[] = [
     owner: 'an intent-named wait in tests/e2e/support/timing.ts, or waiting for a condition',
   },
   {
+    // ADR 217: a bound on waiting only catches a hang, so the full run stretches it; a number written on an expect, a
+    // poll or a test overrides the config's stretched default and stays as written.
+    id: 'test-timeout-literal',
+    pattern: /\btimeout:\s*\d|\b(?:test|it)\.setTimeout\(\s*\d/,
+    scope: [TESTS_TS, ...PACKAGE_TESTS],
+    allowed: ['tests/e2e/support/timing.ts', ...CHECKER],
+    includeTests: true,
+    owner:
+      'within, hangMs in tests/e2e/support/timing.ts; scaledTimeout, replicaTimeoutMs in scripts/lib/load-limits.ts',
+  },
+  {
     id: 'e2e-platform',
     pattern: /process\.platform/,
     scope: [...E2E_CODE_GLOBS, `${CHAOS_DIR}/**/*.ts`],

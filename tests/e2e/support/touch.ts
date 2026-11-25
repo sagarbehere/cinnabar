@@ -1,7 +1,8 @@
 // [UI-50] R-206: a touch press as iOS sends it: pointer events only, never a `contextmenu`. ADR 191: on the phone and
 // wherever the main pointer is a finger, a finger held on a task row lifts it (`liftRow`): moved, it drags; let go, its menu opens.
 import type { ElementHandle, Locator } from '@playwright/test';
-import { DRAG_START_PX, LONG_PRESS_MS } from '../../../packages/ui/src/logic/timing';
+import { DRAG_START_PX } from '../../../packages/ui/src/logic/timing';
+import { pastLongPress } from './timing';
 
 /** Presses `target` with a finger, near its left edge. Returns the element held (an open menu hides the rest from the accessibility tree) and the event's fields. */
 async function pressDown(target: Locator) {
@@ -66,14 +67,14 @@ export async function pressThat(target: Locator, ends: 'lets go' | 'scrolls'): P
   const { held, at } = await pressDown(target);
   if (ends === 'lets go') await held.dispatchEvent('pointerup', at);
   else await held.dispatchEvent('pointermove', { ...at, clientY: at.clientY + DRAG_START_PX * 3 });
-  await target.page().waitForTimeout(LONG_PRESS_MS * 2);
+  await target.page().waitForTimeout(pastLongPress());
   if (ends === 'scrolls') await held.dispatchEvent('pointercancel', at);
 }
 
 /** Holds a press past a long-press's time where nothing should open, then lets go. */
 export async function holdWhereNothingOpens(target: Locator): Promise<void> {
   const { held, at } = await pressDown(target);
-  await target.page().waitForTimeout(LONG_PRESS_MS * 2);
+  await target.page().waitForTimeout(pastLongPress());
   await held.dispatchEvent('pointerup', at);
 }
 

@@ -10,6 +10,7 @@ import { settings, sidebar } from './support/landmarks';
 import { DEFAULT_PORTS } from './support/server';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 import { tempDir, type TempDir } from '../../scripts/lib/temp-dir';
+import { hangMs, within } from './support/timing';
 
 // [UI-39] The web build launches offline after the first visit (ADR 147 decision 4); [UI-81] a new version waits for the person. Its own production build and
 // preview server, since the development server has no service worker; Chromium only, once (the build takes a while).
@@ -25,7 +26,7 @@ let server: ChildProcess | undefined;
 
 test.beforeAll(async ({ browserName }) => {
   if (browserName !== 'chromium') return;
-  test.setTimeout(240_000);
+  test.setTimeout(hangMs(240_000));
   out = tempDir('web');
   outDir = out.path;
   execFileSync('npx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir'], {
@@ -44,7 +45,7 @@ test.beforeAll(async ({ browserName }) => {
           (r) => r.ok,
           () => false,
         ),
-      { timeout: 30_000 },
+      within(30_000),
     )
     .toBe(true);
 });

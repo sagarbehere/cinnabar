@@ -1,5 +1,6 @@
 // The ownership signatures over what the app runs in (ADR 046): the recovery phrase's store, the page's life, the
 // native shell and the platform, each read once by its owner. `signatures.ts` lists these with its own.
+import { TESTS_TS } from '../lib/paths';
 import { CHECKER, PRODUCT, type Signature } from './scopes';
 
 export const HOST_SIGNATURES: Signature[] = [
@@ -48,8 +49,10 @@ export const HOST_SIGNATURES: Signature[] = [
       'apps/*/src/**/*.{ts,vue}',
       'apps/*/*.ts',
       'scripts/**/*.ts',
+      TESTS_TS,
     ],
-    allowed: ['packages/core/src/plural.ts', ...CHECKER],
+    // an Objective-C setter's name (`setFoo:`), not wording
+    allowed: ['packages/core/src/plural.ts', 'tests/integration/objc-selectors.test.ts', ...CHECKER],
     includeTests: true, // a test's data capitalised by hand is the same copy (the editor's property names were)
     owner: 'sentence in packages/core/src/plural.ts',
   },

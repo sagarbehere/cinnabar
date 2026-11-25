@@ -6,6 +6,7 @@ import { sidebar } from '../e2e/support/landmarks';
 import { joinAccount, syncThisAccount } from '../e2e/support/sync';
 import { startTestRelay, type TestRelay } from '../sync/relay';
 import { relayProxy, type RelayProxy } from '../sync/relay-proxy';
+import { hangMs, within } from '../e2e/support/timing';
 
 // The chaos test in the browsers (ADR 156), by hand (`npm run test:chaos`): the built web app in WebKit, standing
 // in for the Mac app (its webview's engine), and in Chromium, one account syncing through the test relay. Each page
@@ -131,7 +132,7 @@ test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while b
 test("[SYNC-24] a connection that dies without closing is replaced by Evolu itself, with no check of the app's, and syncs again (ADR 189)", async ({
   page,
 }) => {
-  test.setTimeout(5 * 60_000);
+  test.setTimeout(hangMs(5 * 60_000));
   relay = await startTestRelay();
   proxies = [await relayProxy(relay.url)];
   await page.goto(EMPTY_APP);
@@ -140,6 +141,6 @@ test("[SYNC-24] a connection that dies without closing is replaced by Evolu itse
   const green = sidebar(page).getByRole('button', { name: /^Synced/ });
   await expect(green).toBeVisible({ timeout: AGREE_MS });
   proxies[0]!.stall(); // the path dies; nothing closes, and the relay's pings (every 30 s) stop reaching the app
-  await expect.poll(() => proxies[0]!.accepted(), { timeout: 180_000 }).toBeGreaterThan(1); // no frame for 2–2.5 minutes: Evolu replaces it
+  await expect.poll(() => proxies[0]!.accepted(), within(180_000)).toBeGreaterThan(1); // no frame for 2–2.5 minutes: Evolu replaces it
   await expect(green).toBeVisible({ timeout: AGREE_MS }); // synced again on the new connection, untouched
 });
