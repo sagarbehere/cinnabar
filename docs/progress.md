@@ -16,10 +16,10 @@ _Last updated: 2026-11-25, the hundred-and-twenty-fifth session._
 
 ## Next
 
-**Deployed:** TestFlight build 2258 at cf5782c (ADR 232 whole, ADR 233, OQ-35's (b)); web at b3316c2; the Mac app at 1d9a87d; the relay on Evolu 8.27.2. **Next numbers:** D187, B-210, R-550, OQ-36, ADR 234. **Full run:** cf5782c's, passed.
+**Deployed:** TestFlight build 2258 at cf5782c (ADR 232 whole, ADR 233, OQ-35's (b)); web and the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D187, B-210, R-603, Q151, OQ-36, ADR 234. **Full run:** cf5782c's, passed.
 
 **In order** (the owner, 2026-11-25):
-1. **Ask the owner, then one comprehensive review** of the code as a whole (`docs/reviews/prompt.md`, with `npm run perf:sweep` first, alone); the scoped review the full run asks for waits for it.
+1. **The comprehensive review's findings, with the owner** (`docs/reviews/2026-11-25-architecture-review.md`, R-550–R-602, Q137–Q150; `perf:sweep` passed at 0eb49b5): nothing fixed until the owner has chosen; then its order of work. It stood in for the scoped review.
 2. **Launch prep, the owner's turn:** the checklist and drafts in `~/cinnabar-launch/` (outside the repository: App Store texts and privacy answers, the website's privacy and support additions, B-209). Claude's items after the owner's yes: the website edits; the repository audit's second half (the history with a secret scanner); ADR 219's code. Nothing published without the owner's yes.
 
 **Then:** background wakes and unlocks from the owner's *Diagnostics* on build 2258: whether ADR 233's reload acts (its `stuck` lines) and how often a write keeps it from acting (ADR 233's revisit); ADR 213 if wakes rarely end up to date; B-173, B-174 on the iPhone; Phase 7's week on the native apps (Q125) and the hand checks in `docs/runbooks.md`, B-158 to watch, then B-152. Before the website goes live: ADR 219 (the Mac app updates itself, with the owner at the Mac), and the site's home page and FAQ saying so; What's new's version and date, screenshots, download and App Store links.
