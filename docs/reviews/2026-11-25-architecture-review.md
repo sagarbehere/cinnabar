@@ -53,7 +53,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - **Severity:** debt (an exit hand check; a Join on the iPhone needs it or the typed phrase). Confirmed by reading the records.
   - **Evidence:** `apps/app/src/host.ts:64` `scanner: os === 'ios' && browser.camera`; `Info.ios.plist:9-10` `NSCameraUsageDescription`; ADR 207 `:76,78` "Still to try: Join's scanner"; `docs/runbooks.md:42` the check, no result recorded.
   - **Canonical:** the check on the next TestFlight build, its result in ADR 207's *As built* (the number of permission prompts, [UI-23]).
-- **Status:** half fixed: the `**Exit:**` line is in `docs/phases.md`'s Phase 7 (as the owner chose for Q137, 2026-11-25: the week on the iPhone, the iPad by its hand checks); the week started 2026-11-26 (the owner; its record in ADR 207's *As built*, ending 2026-12-03 at the earliest); left: the week itself and the iPhone's hand checks (Join's scanner among them) on build 2359, recorded there
+- **Status:** half fixed: the `**Exit:**` line is in `docs/phases.md`'s Phase 7 (as the owner chose for Q137, 2026-11-25: the week on the iPhone, the iPad by its hand checks); the week started 2026-11-26 (the owner; its record in ADR 207's *As built*, ending 2026-12-03 at the earliest); Join's scanner checked on the owner's iPhone with build 2359 (2026-11-26: the Mac's code scanned, joined, synced); left: the week itself and the rest of the iPhone's hand checks, recorded there
 
 #### R-551 ★ ADR 219 (the Mac app updates itself) is accepted with no code, no release runbook, and the version written by hand in two places; the .dmg the launch names doesn't exist yet
 - **Reviewers:** S-2
@@ -126,7 +126,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Canonical:** the fallback answers `'failed'` (or a new `Saved` kind "not offered") when the host has no download the page can see succeed, and the toast says the file wasn't saved and how to get it (ADR 172 decision 6's share sheet); on the iPhone, the export tried once by hand and recorded.
 - **Spec/ADR:** [UI-91], [EXP-01] (what the toast says when nothing was saved).
 - **Guard:** `apps/app/src/download.test.ts` (if present; else a new one) with a host whose share refuses and no download: the answer isn't `'saved'`.
-- **Status:** fixed (2026-11-26): the hand check on the Simulator (ADR 236's unit: the export's share sheet saves to Files, then "Exported all data"); the code: `Host.downloads` is false in the iOS app, where `saveFile` answers `unsaved` instead of a download click when the sheet doesn't open, and the toast says the export wasn't saved ([UI-91], D188); `download.test.ts`'s case. Left for the owner: the export once on the iPhone, with the next TestFlight build
+- **Status:** fixed (2026-11-26): the hand check on the Simulator (ADR 236's unit: the export's share sheet saves to Files, then "Exported all data"); the code: `Host.downloads` is false in the iOS app, where `saveFile` answers `unsaved` instead of a download click when the sheet doesn't open, and the toast says the export wasn't saved ([UI-91], D188); `download.test.ts`'s case. The export on the iPhone checked by the owner on build 2359 (2026-11-26): the sheet, the save, the toast
 
 #### R-557 iOS lifetime: a queued job dies with the process, and a backup restored onto a new iPhone carries this device's identity (no decision)
 - **Reviewers:** S-9
