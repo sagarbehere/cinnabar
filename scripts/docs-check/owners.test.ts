@@ -131,6 +131,8 @@ describe('docs:check: every product module named by a row (the owner, 2026-11-26
       'packages/core/src/repairs/twins.ts',
       'packages/core/src/clock.ts',
       'packages/core/src/clock.test.ts', // a test
+      'packages/core/src/testing.ts', // test support
+      'packages/filter/src/arbitraries.ts', // test support
       'packages/ui/src/stories/Toast.story.vue', // a story
       'packages/ui/src/stories/sample.ts', // the stories' folder
       'packages/ui/src/env.d.ts', // declarations
@@ -151,6 +153,15 @@ describe('docs:check: every product module named by a row (the owner, 2026-11-26
       "docs/owners.md: `apps/app/src/store-new.ts` is named by no row: add it to its concept's row, or a row for it",
       "docs/owners.md: `packages/ui/src/components/NewPane.vue` is named by no row: add it to its concept's row, or a row for it",
     ]);
+  });
+
+  it('catches a module named only by a bare file name that another module shares', () => {
+    const shared = ownerRows(map('| Tags | `tags.ts` | — | — |'), isCommand);
+    const tracked = ['packages/core/src/tags.ts', 'packages/ui/src/logic/tags.ts'];
+    expect(unnamedModuleProblems(shared, tracked, {})).toEqual(
+      tracked.map((p) => `docs/owners.md: \`${p}\` is named by no row: add it to its concept's row, or a row for it`),
+    );
+    expect(unnamedModuleProblems(shared, tracked.slice(0, 1), {})).toEqual([]); // alone, the bare name names it
   });
 
   it('catches an excuse that no longer holds: its file gone, or named by a row after all', () => {

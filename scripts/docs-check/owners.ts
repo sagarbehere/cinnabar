@@ -3,6 +3,8 @@
 // module is named by some row (the owner, 2026-11-26), so a new module joins the map that tells where a concept lives.
 // Pure: the entry point reads the files and prints.
 
+import { isCode } from '../lib/paths';
+
 /** A row of the owner map: its concept, the files and folders it names (anywhere in the row), and its entry points' names. */
 export interface OwnerRow {
   concept: string;
@@ -125,14 +127,20 @@ export function ownerProblems(
 }
 
 /**
- * A product module the reverse rule reads: a `.ts` or `.vue` file under `apps/app/src` or a package's `src`, but a
- * test, a story or the stories' own folder, and type declarations. The Rust shell and the scripts are outside it.
+ * A product module the reverse rule reads: product code (`isCode`: no test, story or test support) that is a `.ts` or
+ * `.vue` file under an app's or a package's `src`, but type declarations. The Rust shell and the scripts are outside it.
  */
 const isProductModule = (path: string): boolean =>
-  /^(apps\/app\/src|packages\/[^/]+\/src)\//.test(path) &&
-  /\.(ts|vue)$/.test(path) &&
-  !/(\.test\.ts|\.d\.ts|\.story\.vue)$/.test(path) &&
-  !path.includes('/stories/');
+  isCode(path) && /^(apps|packages)\/[^/]+\/src\/.*\.(ts|vue)$/.test(path) && !path.endsWith('.d.ts');
+
+/**
+ * The modules a row's path names, for the reverse rule: `filesAt`'s, but a bare file name (`tags.ts`) names a module
+ * only while one module has that name, so a row meaning one file can't stand for its namesakes.
+ */
+function modulesNamed<F extends { path: string }>(modules: readonly F[], path: string): F[] {
+  const found = filesAt(modules, path);
+  return !path.includes('/') && found.length > 1 ? [] : found;
+}
 
 /** The product modules no row needs to name, each with its reason: a package's barrel re-exports what its rows name. */
 export const UNNAMED_MODULES: Readonly<Record<string, string>> = {
@@ -143,7 +151,7 @@ export const UNNAMED_MODULES: Readonly<Record<string, string>> = {
 };
 
 /**
- * Every product module among `tracked` that no row's paths name (in the forms `filesAt` reads) and `unnamed` doesn't
+ * Every product module among `tracked` that no row's paths name (in the forms `modulesNamed` reads) and `unnamed` doesn't
  * excuse; and every excuse that no longer holds: its file gone, or named by a row after all.
  */
 export function unnamedModuleProblems(
@@ -152,7 +160,7 @@ export function unnamedModuleProblems(
   unnamed: Readonly<Record<string, string>>,
 ): string[] {
   const modules = tracked.filter(isProductModule).map((path) => ({ path }));
-  const named = new Set(rows.flatMap((row) => row.paths.flatMap((p) => filesAt(modules, p).map((f) => f.path))));
+  const named = new Set(rows.flatMap((row) => row.paths.flatMap((p) => modulesNamed(modules, p).map((f) => f.path))));
   return [
     ...modules
       .filter((m) => !named.has(m.path) && !(m.path in unnamed))
