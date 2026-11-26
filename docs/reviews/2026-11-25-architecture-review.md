@@ -73,7 +73,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Steps:** docs and one Help line; a spec line for the About words.
 - **Spec/ADR:** a [UI-] line for the About/version text; ADR 197's *As built*.
 - **Guard:** `docs:check`'s path rule reads the README's links; `spec-words.test.ts` holds the About text.
-- **Status:** fixed: the root `README.md` (35f7fa8f, with its licence section: the AGPL, the app-store permission, the filter's MIT) and Help → About (ADR 235, `project-links.json`); left: the manifests' `license` fields name plain `AGPL-3.0-only` (progress item 0)
+- **Status:** fixed: the root `README.md` (35f7fa8f, with its licence section: the AGPL, the app-store permission, the filter's MIT) and Help → About (ADR 235, `project-links.json`); and the manifests' `license` fields (2026-11-26, ADR 197's amendment): `AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception` in every AGPL `package.json` and the shell's `Cargo.toml`, the filter's `MIT`, `LICENSE` verbatim, the README naming the reference; `tests/integration/manifest-licences.test.ts`
 
 #### R-553 ★ A timeout written on an `expect` is neither stretched by the full run nor seen by any guard; the signature knows one form of a wait
 - **Reviewers:** T-1

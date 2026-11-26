@@ -2,7 +2,7 @@
   "name": "@cinnabar/storage",
   "version": "0.0.0",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

@@ -3,7 +3,7 @@ name = "cinnabar"
 version = "0.1.0"
 description = "Local-first todo app (the native shell, for macOS and iOS)"
 authors = ["Sagar Behere"]
-license = "AGPL-3.0-only"
+license = "AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception"
 repository = ""
 edition = "2024"
 # R-464: the highest a dependency declares (tauri-plugin-notifications 0.5.0-rc.17: 1.93; tauri 2.12: 1.90). A bump of a

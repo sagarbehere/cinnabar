@@ -1,7 +1,7 @@
 {
   "name": "cinnabar",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception",
   "type": "module",
   "packageManager": "npm@11.19.0",
   "engines": {

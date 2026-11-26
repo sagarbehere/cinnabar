@@ -23,4 +23,4 @@ Bug reports and feature requests are very welcome: please open a GitHub issue an
 
 ## License
 
-Cinnabar is licensed under the [GNU Affero General Public License, version 3](LICENSE), with an [additional permission](LICENSE-APP-STORE-EXCEPTION.md) for distribution through app stores. The filter language in [`packages/filter`](packages/filter) is under the [MIT License](packages/filter/LICENSE).
+Cinnabar is licensed under the [GNU Affero General Public License, version 3](LICENSE), with an [additional permission](LICENSE-APP-STORE-EXCEPTION.md) for distribution through app stores. The filter language in [`packages/filter`](packages/filter) is under the [MIT License](packages/filter/LICENSE). The package manifests write this as `AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception`, the `LicenseRef-` being `LICENSE-APP-STORE-EXCEPTION.md`.
