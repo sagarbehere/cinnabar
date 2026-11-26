@@ -11,7 +11,7 @@ export function findCargo(env: NodeJS.ProcessEnv, exists: (path: string) => bool
     ...(env.PATH ?? '').split(delimiter).filter(Boolean),
     ...(env.HOME ? [join(env.HOME, '.cargo/bin')] : []),
   ];
-  return dirs.map((dir) => join(dir, 'cargo')).find(exists) ?? null;
+  return dirs.flatMap((dir) => [join(dir, 'cargo'), join(dir, 'cargo.exe')]).find(exists) ?? null; // Windows' .exe too
 }
 
 /** The step: cargo fmt over the shell's crate (`--check` to only check), or why it is skipped. */

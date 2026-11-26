@@ -10,6 +10,7 @@ describe('the Rust’s formatting where Rust is installed (ADR 215)', () => {
     const env = { PATH: '/usr/bin:/opt/homebrew/bin', HOME: '/home/me' };
     expect(findCargo(env, at('/opt/homebrew/bin/cargo', '/home/me/.cargo/bin/cargo'))).toBe('/opt/homebrew/bin/cargo');
     expect(findCargo(env, at('/home/me/.cargo/bin/cargo'))).toBe('/home/me/.cargo/bin/cargo');
+    expect(findCargo({ PATH: '/rust/bin' }, at('/rust/bin/cargo.exe'))).toBe('/rust/bin/cargo.exe');
     expect(findCargo(env, at())).toBeNull();
     expect(findCargo({}, at('/cargo'))).toBeNull(); // no PATH, no home: nothing to look in
   });
