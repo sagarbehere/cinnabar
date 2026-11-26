@@ -16,7 +16,7 @@ _Last updated: 2026-11-26, the hundred-and-twenty-eighth session._
 
 ## Next
 
-**Deployed:** TestFlight build 2277 at 4dfa00e (ADR 233 and its two amendments; without a full run: one snapshot timed out at load 17, the suite passed alone); web and the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D188, B-218, R-603, Q151, OQ-36, ADR 235, UI-118. **Full run:** 93104b9's: every step passed but five Help tests that listed the pages without About; fixed in the next commit and passed alone (a pin-point fix). **Deferred by the owner (2026-11-26):** the scoped review and `npm run perf:sweep` (due: 8 product commits since the 2026-11-25 review) wait until the review's findings and the week-of-use items are all done.
+**Deployed:** TestFlight build 2277 at 4dfa00e (ADR 233 and its two amendments; without a full run: one snapshot timed out at load 17, the suite passed alone); web and the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D188, B-219, R-603, Q151, OQ-36, ADR 235, UI-118. **Full run:** 93104b9's: every step passed but five Help tests that listed the pages without About; fixed in the next commit and passed alone (a pin-point fix). **Deferred by the owner (2026-11-26):** the scoped review and `npm run perf:sweep` (due: 8 product commits since the 2026-11-25 review) wait until the review's findings and the week-of-use items are all done.
 
 **In order** (the owner, 2026-11-25 and 2026-11-26):
 1. **Build 2277 (B-210, Q149):** the owner's *Diagnostics* say whether the reload acts at a stuck unlock.

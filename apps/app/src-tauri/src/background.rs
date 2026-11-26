@@ -476,7 +476,7 @@ fn ask(app: &tauri::AppHandle, kind: Kind) -> Result<(), String> {
     // SAFETY: a request made with the registered identifier, its earliest date set, submitted to the shared scheduler,
     // which writes an NSError on refusal.
     // `submitTaskRequest:error:` is deprecated from iOS 27 for `submitTaskRequest:completionHandler:`, which exists only
-    // from iOS 27; the app runs from iOS 15 (review F6 of 17360f9).
+    // from iOS 27, above the app's oldest iOS.
     let submitted: Bool = unsafe {
         let request: *mut AnyObject = msg_send![class, alloc];
         let request: *mut AnyObject = msg_send![request, initWithIdentifier: &*id];

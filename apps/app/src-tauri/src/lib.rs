@@ -138,8 +138,7 @@ fn open_notification_settings() -> Result<(), String> {
     }
 }
 
-/// [UI-106] iOS: the app's page in Settings, whose first row is its notifications (D164: the notifications page itself,
-/// `UIApplicationOpenNotificationSettingsURLString`, exists only from iOS 16, and the app runs on 15). UIKit on its main thread.
+/// [UI-106] iOS: the app's page in Settings, whose first row is its notifications (D164). UIKit on its main thread.
 #[cfg(target_os = "ios")]
 #[tauri::command]
 fn open_notification_settings(app: tauri::AppHandle) -> Result<(), String> {
@@ -178,8 +177,7 @@ fn back_swipe(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
 /// ADR 226 decision 3: in a TestFlight build made to measure (the `inspectable` feature, `npm run testflight -- --inspectable`,
 /// ADR 232 decision 6), the web view readable from
-/// Safari's Develop menu on a Mac the device trusts, by WebKit's public `isInspectable` (iOS 16.4 and later; earlier,
-/// nothing). Not Tauri's `devtools`, which in a release build also sets a private preference App Store review refuses.
+/// Safari's Develop menu on a Mac the device trusts, by WebKit's public `isInspectable`. Not Tauri's `devtools`, which in a release build also sets a private preference App Store review refuses.
 #[cfg(all(target_os = "ios", feature = "inspectable"))]
 fn inspectable(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     use tauri::Manager;
@@ -187,14 +185,10 @@ fn inspectable(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .get_webview_window("main")
         .ok_or("the app's one window, `main`, exists at setup")?;
     window.with_webview(|webview| {
-        // SAFETY: as `back_swipe`'s: `inner` is the window's live WKWebView, on the main thread; `respondsToSelector:`
-        // tells an iOS before 16.4, which has no such setter, and the setter takes a BOOL and returns nothing.
+        // SAFETY: as `back_swipe`'s: `inner` is the window's live WKWebView, on the main thread; the setter, which every iOS
+        // the app runs on has (from 16.4), takes a BOOL and returns nothing.
         let view = unsafe { &*webview.inner().cast::<objc2::runtime::AnyObject>() };
-        let setter = objc2::sel!(setInspectable:);
-        let offers: bool = unsafe { objc2::msg_send![view, respondsToSelector: setter] };
-        if offers {
-            let _: () = unsafe { objc2::msg_send![view, setInspectable: true] };
-        }
+        let _: () = unsafe { objc2::msg_send![view, setInspectable: true] };
     })?;
     Ok(())
 }

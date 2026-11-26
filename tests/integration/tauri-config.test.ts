@@ -102,7 +102,9 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     expect(new Set([...values(yml, 'CFBundleShortVersionString'), ...values(yml, 'CFBundleVersion')])).toEqual(
       new Set([tauriConfig().version]),
     );
-    expect(new Set([...values(yml, 'iOS'), ...values(pbx, 'IPHONEOS_DEPLOYMENT_TARGET')])).toEqual(
+    const pods = [...apple('Podfile').matchAll(/^platform :ios, '([^']+)'/gm)].map((m) => m[1]); // the pods' own floor
+    expect(pods).toHaveLength(1);
+    expect(new Set([...values(yml, 'iOS'), ...values(pbx, 'IPHONEOS_DEPLOYMENT_TARGET'), ...pods])).toEqual(
       new Set([tauriIosConfig().bundle.iOS.minimumSystemVersion]),
     );
     expect(`${yml}${pbx}${apple('cinnabar_iOS/Info.plist')}${apple('ExportOptions.plist')}`).not.toMatch(

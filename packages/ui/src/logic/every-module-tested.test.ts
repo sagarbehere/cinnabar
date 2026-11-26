@@ -22,10 +22,21 @@ const modules = (): string[] =>
     .map((f) => f.slice(0, -'.ts'.length))
     .sort();
 
-/** What a test file's code imports for more than its types (`import type` gives a test nothing to run), as written. */
+/** Whether an import's clause names types alone: `{ type A, type B }` (with `import type`, the keyword says so). */
+const typesOnly = (clause: string): boolean => {
+  const named = /^\{([^}]*)\}$/.exec(clause.trim())?.[1];
+  const names =
+    named
+      ?.split(',')
+      .map((n) => n.trim())
+      .filter(Boolean) ?? [];
+  return names.length > 0 && names.every((n) => n.startsWith('type '));
+};
+
+/** What a test file's code imports for more than its types (a type gives a test nothing to run), as written. */
 function valueImports(source: string): string[] {
-  const statics = [...source.matchAll(/\bimport\s+(type\s)?[^'";]*?\bfrom\s+'([^']+)'/g)].flatMap((m) =>
-    m[1] ? [] : [m[2] as string],
+  const statics = [...source.matchAll(/\bimport\s+(type\s)?([^'";]*?)\bfrom\s+'([^']+)'/g)].flatMap((m) =>
+    m[1] || typesOnly(m[2] as string) ? [] : [m[3] as string],
   );
   const dynamics = [...source.matchAll(/\bimport\(\s*'([^']+)'\s*\)/g)].map((m) => m[1] as string);
   return [...statics, ...dynamics];
@@ -45,15 +56,19 @@ function imported(): Set<string> {
 }
 
 describe('every logic module of ui is tested (architecture §2)', () => {
-  it('reads value imports, static and dynamic, and leaves out type-only ones', () => {
+  it('reads value imports, static and dynamic, and leaves out type-only ones, by `import type` or every name a `type`', () => {
     const source = [
       "import { a, type B } from './one';",
       "import type { C } from './two';",
       "import {\n  d,\n  e,\n} from '@x';",
       "import {\n  f,\n} from './three';",
       "const g = await import('./four');",
+      "import { type H, type I } from './five';",
+      "import {\n  type J,\n} from './six';",
+      "import K, { type L } from './seven';",
+      "import * as M from './eight';",
     ].join('\n');
-    expect(valueImports(source)).toEqual(['./one', '@x', './three', './four']);
+    expect(valueImports(source)).toEqual(['./one', '@x', './three', './seven', './eight', './four']);
   });
 
   it('each module is imported by a test, or exempt with its reason', () => {
