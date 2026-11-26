@@ -105,7 +105,7 @@ function setUp(
     copy: async (text) => void copied.push(text),
     toast: (m) => void toasts.push(m),
     timeOf: (at) => `t${at}`,
-    version: '2026-11-25 · abc1234',
+    version: 'Version 0.1.0 · Build 2240 (abc1234)',
     localState,
   });
   const settle = () => new Promise((r) => setTimeout(r));
@@ -400,7 +400,7 @@ describe('a background wake (ADR 208)', () => {
     await t.settle();
     expect([t.copied[0]?.split('\n').slice(0, 3), t.toasts]).toEqual([
       [
-        `${APP_DISPLAY_NAME} 2026-11-25 · abc1234 · Detailed timing off · copied t${t.now()}`,
+        `${APP_DISPLAY_NAME} Version 0.1.0 · Build 2240 (abc1234) · Detailed timing off · copied t${t.now()}`,
         'Background wakes on builds before these lines (since t2): 1. Not up to date: 1 (not ended yet 1).',
         't1 · Asked iOS for a background wake',
       ],
@@ -434,7 +434,7 @@ describe('a background wake (ADR 208)', () => {
     t.wakes.copy();
     await t.settle();
     expect(t.copied[0]?.split('\n')[0]).toBe(
-      `${APP_DISPLAY_NAME} 2026-11-25 · abc1234 (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · Detailed timing off · copied t${t.now()}`,
+      `${APP_DISPLAY_NAME} Version 0.1.0 · Build 2240 (abc1234) · iOS 27.2.1 (24B156) · iPhone18,2 · Detailed timing off · copied t${t.now()}`,
     );
   });
 

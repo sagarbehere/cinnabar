@@ -282,16 +282,17 @@ describe('the diagnostics’ start line and header (ADR 232 decision 2)', () => 
     ]).toEqual([null, null, null]);
   });
 
-  it('[UI-113] the header: version, build, system, model and when copied; the version alone without the facts', () => {
+  it('[UI-113] the header: which build as About says it (its build number named once), system, model and when copied; the version alone without the facts', () => {
     const facts = { build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
-    expect(diagnosticsHeader('2026-11-25 · 4a56da2', facts, false, '25 Nov 10:12')).toBe(
-      `${APP_DISPLAY_NAME} 2026-11-25 · 4a56da2 (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · Detailed timing off · copied 25 Nov 10:12`,
+    const version = 'Version 0.1.0 · Build 2240 (4a56da2)';
+    expect(diagnosticsHeader(version, facts, false, '25 Nov 10:12')).toBe(
+      `${APP_DISPLAY_NAME} ${version} · iOS 27.2.1 (24B156) · iPhone18,2 · Detailed timing off · copied 25 Nov 10:12`,
     );
-    expect(diagnosticsHeader('development', { ...facts, build: null, system: '27.2' }, true, 'now')).toBe(
-      `${APP_DISPLAY_NAME} development · iOS 27.2 · iPhone18,2 · Detailed timing on · copied now`,
-    );
-    expect(diagnosticsHeader('development', null, false, 'now')).toBe(
-      `${APP_DISPLAY_NAME} development · Detailed timing off · copied now`,
+    expect(
+      diagnosticsHeader('Version 0.1.0 · Development', { ...facts, build: null, system: '27.2' }, true, 'now'),
+    ).toBe(`${APP_DISPLAY_NAME} Version 0.1.0 · Development · iOS 27.2 · iPhone18,2 · Detailed timing on · copied now`);
+    expect(diagnosticsHeader('Version 0.1.0 · Development', null, false, 'now')).toBe(
+      `${APP_DISPLAY_NAME} Version 0.1.0 · Development · Detailed timing off · copied now`,
     );
   });
 });

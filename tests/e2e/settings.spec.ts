@@ -71,7 +71,7 @@ test.describe('Settings → Properties, changed on another device', () => {
 });
 
 test.describe('settings', () => {
-  test('[UI-22] [UI-98] week start, the time format, theme and the version', async ({ app: page }) => {
+  test('[UI-22] [UI-98] week start, the time format and theme; no version row (ADR 235)', async ({ app: page }) => {
     await openSettings(page, 'key');
     const screen = settings(page);
     await expect(

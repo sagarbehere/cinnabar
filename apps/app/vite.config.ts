@@ -87,7 +87,7 @@ const hostHeaders = (): Plugin => ({
 const iosOnly = (): Plugin[] => (process.env.TAURI_ENV_PLATFORM === 'ios' ? [evoluTrace()] : []);
 
 export default defineConfig(({ command }) => ({
-  // [UI-82] Which build this is (ADR 150): the commit's date and hash, read when building; none on the development server.
+  // [UI-82] Which build this is (ADR 150, ADR 235): its commit count and hash, read when building; none on the development server.
   define: { __APP_BUILD__: JSON.stringify(command === 'build' ? buildFacts() : null) },
   plugins: [vue(), appName(), hostHeaders(), webApp(), workboxTemp(), ...iosOnly()],
   clearScreen: false,

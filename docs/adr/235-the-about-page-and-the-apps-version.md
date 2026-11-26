@@ -2,7 +2,7 @@
 
 - Status: **accepted (by owner, 2026-11-26, in conversation)**: a readable version and a build number with its hash, semantic versioning, one source for the version, dropping Settings → General's version row, a link to the source and the rest of the page (decisions 1–4, 7); then, when shown this ADR and two rendered layouts, layout B, the links as build settings, the licences in the app, and the full list before the App Store release (decisions 4, 5, 6, 8)
 - Date: 2026-11-26
-- Relates to: ADR 150 (the version line, amended), ADR 219 decision 3 (one version), [UI-117], [UI-82]; B-214, the 2026-11-25 review's R-552
+- Relates to: ADR 150 (the version line, amended), ADR 232 decision 2 (the diagnostics' header, amended), ADR 219 decision 3 (one version), [UI-117], [UI-82]; B-214, the 2026-11-25 review's R-552
 
 ## Context
 
@@ -12,7 +12,7 @@ Help → About holds placeholders ([UI-117]). Settings → General's *Version* r
 
 1. **Semantic versioning, one number.** `APP_VERSION` in `packages/core/src/app-info.ts`, beside the name; `tauri-config.ts` reads it and a test holds `Cargo.toml`'s to it (ADR 219 decision 3, built here). 0.1.0 until the public launch, which is 1.0.0; then a minor step for a release with new features, a patch step for one of fixes alone, raised by hand in a release commit.
 2. **The build: its commit count and short hash**, "Build 2277 · 4a56da2", on every platform: the count the iPhone's and iPad's builds already carry to TestFlight and the App Store (`iosReleaseConfig`), so the number in About, in TestFlight and in *Diagnostics* is one number. "· modified", "Development" and `CINNABAR_VERSION` as ADR 150 has them; the commit's date goes.
-3. **About is where the build is shown**; Settings → General loses its *Version* row (ADR 150 decision 1 amended). *Diagnostics*' header shows the same words.
+3. **About is where the build is shown**; Settings → General loses its *Version* row (ADR 150 decision 1 amended). *Diagnostics*' header shows the same words, its build number once (ADR 232 decision 2 amended).
 4. **The page** ([UI-117]), the owner's layout B: the app's icon and name, and under them "Version 1.0.0 · Build 2277 (4a56da2)"; then a list whose rows open their page or link (*Licence*, *Source code*, *Support*, *Website*); *Built with* (Evolu, SQLite, Vue, Tauri, the fonts, each with its licence); and *All open-source licences*.
 5. **The project's links are build settings**, as the bundle id is (`CINNABAR_BUNDLE_ID`): `CINNABAR_SOURCE_URL`, `CINNABAR_WEBSITE_URL`, `CINNABAR_SUPPORT_EMAIL`, read at build time into the build's facts; the owner's builds set them (the values in `docs/runbooks.md`), a fork sets its own, and a build without one leaves its row out. The code names no account. Not chosen: the links written in `app-info.ts`, an exception to the fixed point.
 6. **The licences are shown in the app**, on a page of their own under About, from the repository's licence files bundled at build time, so they read offline and need no address; *All open-source licences* likewise. Not chosen: links to the licence files beside the source.

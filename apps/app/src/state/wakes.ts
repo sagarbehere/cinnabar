@@ -53,7 +53,7 @@ export interface WakesDeps {
   toast: (message: string) => void;
   /** [UI-113] A time as the sync status words it ([UI-98]). */
   timeOf: (at: number) => string;
-  /** [UI-82] This build's version, as Settings → General says it: the copy's header names it (ADR 232 decision 2). */
+  /** [UI-82] Which build this is, as Help → About says it: the copy's header names it (ADR 232 decision 2, ADR 235). */
   version: string;
   /** Where *Detailed timing* is kept (`DETAILED_TIMING`). */
   localState: LocalState;

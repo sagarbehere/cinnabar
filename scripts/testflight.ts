@@ -13,6 +13,7 @@ import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { deployProblem, deployState, headDeployGate } from './lib/deploy-web';
 import { findCargo } from './lib/format-rust';
+import { commitCount } from './lib/build-info';
 import { git } from './lib/git';
 import { REPO_ROOT } from './lib/paths';
 import { iosReleaseConfig } from './lib/tauri-config';
@@ -33,10 +34,10 @@ if ('problem' in gate) throw new Error(gate.problem);
 const keys = uploadKeys(process.env);
 if ('problem' in keys) throw new Error(keys.problem);
 
-const commitCount = Number(git(['rev-list', '--count', 'HEAD']));
-const config = iosReleaseConfig({ commitCount });
+const count = commitCount();
+const config = iosReleaseConfig({ commitCount: count });
 console.log(
-  `testflight: build ${commitCount} of ${git(['rev-parse', '--short', 'HEAD'])}${inspectable ? ', inspectable' : ''}, ${gate.kind === 'full-run' ? `the full run of ${gate.commit.slice(0, 7)} passed` : `WITHOUT a full run (${gate.reason})`}`,
+  `testflight: build ${count} of ${git(['rev-parse', '--short', 'HEAD'])}${inspectable ? ', inspectable' : ''}, ${gate.kind === 'full-run' ? `the full run of ${gate.commit.slice(0, 7)} passed` : `WITHOUT a full run (${gate.reason})`}`,
 );
 
 rmSync(IPA_DIR, { recursive: true, force: true });
@@ -52,4 +53,4 @@ try {
 const built = theIpa(existsSync(IPA_DIR) ? readdirSync(IPA_DIR) : []);
 if ('problem' in built) throw new Error(built.problem);
 execFileSync('xcrun', altoolArgs(built.ipa, keys), { stdio: 'inherit' });
-console.log(`testflight: build ${commitCount} uploaded; App Store Connect processes it, then TestFlight offers it.`);
+console.log(`testflight: build ${count} uploaded; App Store Connect processes it, then TestFlight offers it.`);

@@ -5,12 +5,11 @@ import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { UPDATE_READY } from '../../packages/core/src/updates';
 import { palette } from './support/entry';
 import { EMPTY_APP, expect, test } from './support/fixtures';
-import { settings, sidebar } from './support/landmarks';
+import { help, sidebar } from './support/landmarks';
 import { DEFAULT_PORTS } from './support/server';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 import { tempDir, type TempDir } from '../../scripts/lib/temp-dir';
 import { hangMs, within } from './support/timing';
-import { mod } from './support/keys';
 
 // [UI-39] The web build launches offline after the first visit (ADR 147 decision 4); [UI-81] a new version waits for the person. Its own production build and
 // preview server, since the development server has no service worker; Chromium only, once (the build takes a while).
@@ -88,10 +87,13 @@ test('[UI-39] the web build installs as an app and launches offline after the fi
   }
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
 
-  // [UI-82] The build names itself: its commit's date and short hash (ADR 150).
+  // [UI-82] [UI-117] The build names itself in Help → About: its version, build number and short hash (ADR 235).
   // arch-exception(e2e-screen-open): the production build has no dev hooks, so no queue to wait on; the expect after it waits
-  await page.keyboard.press(`${mod}+,`);
-  await expect(settings(page).getByText(/^\d{4}-\d{2}-\d{2} · [0-9a-f]{7,}( · modified)?$/)).toBeVisible();
+  await page.keyboard.press('?');
+  await help(page).getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'About' }).click();
+  await expect(
+    help(page).getByText(/^Version \d+\.\d+\.\d+ · Build \d+ \([0-9a-f]{7,}( · modified)?\)$/),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
 
   // Once the worker has cached the build, a launch with no network still opens the app.

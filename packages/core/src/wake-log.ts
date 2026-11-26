@@ -404,10 +404,10 @@ function systemWords(system: string): string {
 }
 
 /**
- * [UI-113] ADR 232 decision 2: the copy's first line, above the log's: the app's version as Settings → General shows it
- * ([UI-82]), the build it was built with, the system, the model, *Detailed timing* and when it was copied: "Cinnabar
- * 2026-11-25 · 4a56da2 (build 2240) · iOS 27.2.1 (24B156) · iPhone18,2 · Detailed timing off · copied 25 Nov 10:12".
- * Without the shell's facts, the version, the switch and the time.
+ * [UI-113] ADR 232 decision 2, amended by ADR 235 decision 3: the copy's first line, above the log's: which build this is
+ * as Help → About says it ([UI-82], its version, build number and hash), the system, the model, *Detailed timing* and when
+ * it was copied: "Cinnabar Version 0.1.0 · Build 2240 (4a56da2) · iOS 27.2.1 (24B156) · iPhone18,2 · Detailed timing off
+ * · copied 25 Nov 10:12". Without the shell's facts, the version, the switch and the time.
  */
 export function diagnosticsHeader(
   version: string,
@@ -417,8 +417,7 @@ export function diagnosticsHeader(
 ): string {
   const timing = `Detailed timing ${detailed ? 'on' : 'off'}`; // ADR 232 decision 5
   if (!facts) return `${APP_DISPLAY_NAME} ${version} · ${timing} · copied ${copied}`;
-  const build = facts.build ? ` (build ${facts.build})` : '';
-  return `${APP_DISPLAY_NAME} ${version}${build} · ${systemWords(facts.system)} · ${facts.model} · ${timing} · copied ${copied}`;
+  return `${APP_DISPLAY_NAME} ${version} · ${systemWords(facts.system)} · ${facts.model} · ${timing} · copied ${copied}`;
 }
 
 /**

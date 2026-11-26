@@ -1,6 +1,7 @@
 # 232. Diagnostics at the launch
 
 - Status: accepted (by owner, 2026-11-25, in conversation: "Okay with adr 232 as written"; proposed the same day from the owner's outline)
+- Amended by ADR 235 (2026-11-26): decision 2's header names the build as Help → About does, "Version 0.1.0 · Build 2240 (4a56da2)", the build number once
 - Date: 2026-11-25
 - Amends: ADR 208 (its amendment of 2026-11-22: the log and its buttons were to come off Settings at the launch; they stay, moved, as this says); ADR 223 and ADR 224 decision 1 (their measures, kept behind a switch); ADR 226 (User Timing and the inspectable web view, removed)
 
