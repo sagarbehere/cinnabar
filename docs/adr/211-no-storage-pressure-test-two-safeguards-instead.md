@@ -33,7 +33,7 @@ The shell's mark: `apps/app/src-tauri/src/lib.rs` beside `keep_phrase`/`forget_p
 
 - Decision 2: `keepNativeStorage` (`apps/app/src/host.ts`) calls `navigator.storage.persist()` at each start of a native app, showing nothing; its answer is not read (nothing could act on it), an error is logged.
 - Decision 3: the mark is one file per origin under `app_data_dir` (`lib.rs`, `read_mark`/`keep_mark`/`forget_mark`), its text core's (`shellMarkText`, `readShellMark`, `packages/core/src/cleared-storage.ts`); the start's decision is `keychainPhrases` (`apps/app/src/account-key.ts`), the question `cleared-question.ts`, the screen `ClearedStorage.vue` ([UI-111]); its words for a device that never synced are D170's.
-- The Mac's Help page on removing Cinnabar (D171): `removing-help.ts`, shown only where `Host.removingHelp` ([UI-112]).
+- The Mac's Help page on removing Cinnabar (D171): `removing-help.ts`, shown only where `Host.removingHelp` ([UI-112]). *Withdrawn 2026-11-26 (the owner): the steps are on the website's Install page; the page, the module and the host's flag are gone.*
 - Not tried on a device: a storage iOS cleared by itself (none seen); the screen was checked by clearing the web view's data on the Simulator (`docs/runbooks.md`).
 
 ## Sync impact

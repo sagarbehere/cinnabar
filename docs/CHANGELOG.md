@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Help has an *About* page, last on every device: Cinnabar's version, with its licence and where its source is to come.
 - In the iPhone and iPad app, when Cinnabar was started in the background (for a background refresh or a reminder) and couldn't open your data there, it now tries again by itself when you next open it, instead of showing "Cinnabar couldn’t open your data" with only *Reload*; the message shows only if that second try fails too.
 - Icons are drawn at five sizes instead of eleven, so icons of the same kind match; most moved by a pixel at most.
 - On the iPhone, Help no longer has a *Keyboard shortcuts* page, as no keyboard comes with it; the iPad keeps it.
@@ -246,6 +247,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Existing data is migrated once: the tasks the old Inbox showed are marked as in the Inbox.
 
 ### Removed
+- The Mac app's Help → *Removing from this Mac*: the steps for removing the app and all its data are on cinnabar.app's Install page.
 - In the iPhone and iPad app (TestFlight), *Diagnostics*' trace after an unlock no longer times its helper workers (the four rebuilding parts of the database worker and the plain ones beside them), and their folders of filler bytes are deleted from the app's storage; the app is no longer readable from Safari's inspector unless a build is made for it.
 - The view editor no longer shows *Show as* with Board and Calendar marked "later": views are lists, and a new layout will bring its own control when it comes.
 - Support for data and files from before this version (ADR 090): tags of more than one word made before tags were one word, Trash rows from before the Trash recorded times ("Deleted earlier"), the old inherited-fields setting, multi-select values stored in the old form, the retired "This week" view, and export files from before the rename or before tasks recorded when they were made. A database from an earlier version should be started again.
