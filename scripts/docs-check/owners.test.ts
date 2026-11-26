@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { declares, filesAt, outsideRows, ownerProblems, ownerRows } from './owners';
+import { declares, filesAt, outsideRows, ownerProblems, ownerRows, unnamedModuleProblems } from './owners';
 
 // Q84, R-186: each entry point a row of the owner map (`docs/owners.md`) names is declared in a file the row names.
 
@@ -112,5 +112,57 @@ describe('docs:check: the owner map’s paths, checked once (R-258)', () => {
     const map =
       'See `docs/architecture.md`.\n\n| Concept | Owner |\n|---|---|\n| Dates | `core/dates.ts` |\nGuards in `scripts/arch/`.';
     expect(outsideRows(map)).toBe('See `docs/architecture.md`.\n\nGuards in `scripts/arch/`.');
+  });
+});
+
+describe('docs:check: every product module named by a row (the owner, 2026-11-26)', () => {
+  const rows = ownerRows(
+    map(
+      '| Toasts | `packages/ui/src/logic/toast.ts`; drawn by `Toast.vue` | — | — |',
+      '| Repairs | `repairs/` | — | — |',
+      '| Clock | `core/clock.ts` | — | — |',
+    ),
+    isCommand,
+  );
+  it('lets through a module a row names by full path, bare file name, folder or package short form, and what isn’t a product module', () => {
+    const tracked = [
+      'packages/ui/src/logic/toast.ts',
+      'packages/ui/src/components/Toast.vue',
+      'packages/core/src/repairs/twins.ts',
+      'packages/core/src/clock.ts',
+      'packages/core/src/clock.test.ts', // a test
+      'packages/ui/src/stories/Toast.story.vue', // a story
+      'packages/ui/src/stories/sample.ts', // the stories' folder
+      'packages/ui/src/env.d.ts', // declarations
+      'apps/app/src-tauri/src/lib.rs', // the shell
+      'scripts/lib/git.ts', // a script
+      'packages/core/src/index.ts', // excused
+    ];
+    expect(unnamedModuleProblems(rows, tracked, { 'packages/core/src/index.ts': 'barrel' })).toEqual([]);
+  });
+
+  it('catches a module no row names, in an app or a package, ts or vue', () => {
+    const tracked = [
+      'apps/app/src/store-new.ts',
+      'packages/ui/src/components/NewPane.vue',
+      'packages/core/src/clock.ts',
+    ];
+    expect(unnamedModuleProblems(rows, tracked, {})).toEqual([
+      "docs/owners.md: `apps/app/src/store-new.ts` is named by no row: add it to its concept's row, or a row for it",
+      "docs/owners.md: `packages/ui/src/components/NewPane.vue` is named by no row: add it to its concept's row, or a row for it",
+    ]);
+  });
+
+  it('catches an excuse that no longer holds: its file gone, or named by a row after all', () => {
+    const tracked = ['packages/core/src/clock.ts'];
+    expect(
+      unnamedModuleProblems(rows, tracked, {
+        'packages/core/src/gone.ts': 'old',
+        'packages/core/src/clock.ts': 'stale',
+      }),
+    ).toEqual([
+      'docs/owners.md: `packages/core/src/gone.ts` is excused as unnamed but is no product module',
+      'docs/owners.md: `packages/core/src/clock.ts` is excused as unnamed but is named by a row',
+    ]);
   });
 });

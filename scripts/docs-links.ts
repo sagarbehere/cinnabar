@@ -1,6 +1,6 @@
 /**
  * docs:check's link rules (Q64, ADR 133): ADR back-links and the paths the owner map and ADRs name; the owner map's
- * entry points, each declared in a file its row names (Q84); and the reading set's size budget (ADR 134). Wiring only:
+ * entry points, each declared in a file its row names (Q84), and every product module named by a row; and the reading set's size budget (ADR 134). Wiring only:
  * the rules are scripts/docs-check/links.ts, owners.ts and budget.ts.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -22,7 +22,15 @@ import {
   pathProblems,
   readAdr,
 } from './docs-check/links';
-import { filesAt, OWNER_MAP, outsideRows, ownerProblems, ownerRows } from './docs-check/owners';
+import {
+  filesAt,
+  OWNER_MAP,
+  outsideRows,
+  ownerProblems,
+  ownerRows,
+  UNNAMED_MODULES,
+  unnamedModuleProblems,
+} from './docs-check/owners';
 import { git } from './lib/git';
 import { readSources, REPO_ROOT } from './lib/paths';
 
@@ -60,9 +68,15 @@ const tracked = git(['ls-files'], { cwd: REPO_ROOT })
   .split('\n')
   .filter(Boolean)
   .map((path) => ({ path })); // what git tracks, not what a folder happens to hold
-const owners = ownerProblems(
-  ownerRows(readFileSync(inRepo(OWNER_MAP), 'utf8'), (s) => commandIds.has(s)),
-  { files: (p) => filesAt(code, p).map((f) => f.content), exists: (p) => filesAt(tracked, p).length > 0 },
+const rows = ownerRows(readFileSync(inRepo(OWNER_MAP), 'utf8'), (s) => commandIds.has(s));
+const owners = ownerProblems(rows, {
+  files: (p) => filesAt(code, p).map((f) => f.content),
+  exists: (p) => filesAt(tracked, p).length > 0,
+});
+const unnamed = unnamedModuleProblems(
+  rows,
+  tracked.map((f) => f.path),
+  UNNAMED_MODULES,
 );
 const budget = [
   ...budgetProblems((p) => (existsSync(inRepo(p)) ? statSync(inRepo(p)).size : null), {
@@ -74,6 +88,7 @@ const budget = [
 ];
 for (const p of problems) console.error(`docs:check: ${p}`);
 for (const p of owners) console.error(`docs:check: ${p}`);
+for (const p of unnamed) console.error(`docs:check: ${p}`);
 for (const p of budget) console.error(`docs:check: ${p}`);
 if (problems.length) {
   console.error(
@@ -84,8 +99,12 @@ if (owners.length)
   console.error(
     `docs:check failed: ${owners.length} owner-map entry point(s) not where the row says (Q84): name the file that declares it in the row, or correct the name.`,
   );
+if (unnamed.length)
+  console.error(
+    `docs:check failed: ${unnamed.length} product module(s) the owner map doesn't name, or an excuse that no longer holds: every module is named by its concept's row (docs/owners.md).`,
+  );
 if (budget.length)
   console.error(
     `docs:check failed: ${budget.length} problem(s) with the reading set's budget or its reference documents (ADR 134).`,
   );
-if (problems.length || owners.length || budget.length) process.exit(1);
+if (problems.length || owners.length || unnamed.length || budget.length) process.exit(1);

@@ -284,7 +284,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - **Canonical:** the row and the doc comment name both users and the reason (an error that must reach a caller with no screen).
   - **Steps:** edit the row and `runner.ts:28-31`.
   - **Guard:** none needed; the reviewer.
-- **Status:** half fixed (the records unit: the rows; B-143 rewritten for R-558); runner.ts's comment goes with the code units; the reverse check (every product module, `apps/app/src` and `packages/*/src` but tests and stories, named by a row, with a short list of reasoned exceptions) accepted by the owner, 2026-11-26, in conversation: to build
+- **Status:** fixed (2026-11-26): the rows (the records unit; B-143 rewritten for R-558); `runner.ts`'s comment names both users of `enqueueOrThrow` and why; the reverse check (accepted by the owner, 2026-11-26): `docs:check` fails on a product module (`apps/app/src`, `packages/*/src`, but tests and stories) that no row names, and on an excuse that no longer holds; the four package barrels its only exceptions (`UNNAMED_MODULES`); the 95 modules it found named in their concepts' rows, and a row for `core/properties.ts`
 
 #### R-571 "Another device's" signer and the signed tables are decided three ways in the test helpers
 - **Reviewers:** T-4

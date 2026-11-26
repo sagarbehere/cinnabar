@@ -44,7 +44,9 @@ export interface Runner {
   /** Queues `job` for a caller that doesn't wait for it (a click, a timer); a failure is reported as above. */
   post: <N extends string>(job: () => unknown, name?: JobName<N>) => void;
   /**
-   * ADR 159: runs `job` in its turn like any job, but its error is the caller's, not reported (the store's start-up).
+   * ADR 159: runs `job` in its turn like any job, but its error is the caller's, not reported: for a caller with no
+   * screen to report on, the store's start-up and the background wake's plan of reminders (its failure goes to the wake
+   * log and to iOS, as a toast in the background would reach no one).
    */
   enqueueOrThrow: <T, N extends string>(job: () => T | Promise<T>, name: JobName<N>) => Promise<T>;
   /** Resolves once the queue is empty: every job queued so far, and every job those posted as they ran (R-440). */

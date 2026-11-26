@@ -566,7 +566,7 @@
     "scripts/docs-check/links.test.ts": 13,
     "scripts/docs-check/links.ts": 19,
     "scripts/docs-check/owners.test.ts": 5,
-    "scripts/docs-check/owners.ts": 4,
+    "scripts/docs-check/owners.ts": 2,
     "scripts/docs-gen/generators.ts": 3,
     "scripts/docs-links.ts": 3,
     "scripts/icons.ts": 1,
