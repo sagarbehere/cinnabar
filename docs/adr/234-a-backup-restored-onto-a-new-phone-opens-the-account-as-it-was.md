@@ -1,6 +1,6 @@
-# 234. A backup restored onto a new phone opens the account as it was
+ 234. A backup restored onto a new phone opens the account as it was
 
-- Status: **accepted (by owner, 2026-11-26, in conversation)**: the owner chose option 1 when shown this ADR ("Restore opens as it was"), after Q139's earlier answer (a fresh install) had been conditioned on a collision risk that the reading below finds absent
+- Status: **proposed** (2026-11-26; Q139 was answered "a restore starts as a fresh install, an ADR proposed first, once the collision risk is read in Evolu's code"; that reading, below, finds no collision risk, so this proposes the other option and waits for the owner)
 - Date: 2026-11-26
 - Relates to: ADR 209 (a reinstall starts fresh), ADR 211 (a storage iOS cleared told apart from a reinstall), ADR 140 (where the phrase is kept), [SYNC-21]; the 2026-11-25 review's R-557 and Q139
 
@@ -22,16 +22,12 @@ What a restore does carry, besides the account:
 1. **A restore opens the account as it was** (today's behaviour, now decided). Nothing excluded from backup; the Keychain item stays as it is. The new phone has everything at once, synced or not; a syncing account syncs on as a second device would.
 2. **A restore starts as a fresh install** (Q139's answer before the reading): the web view's storage excluded from backup and the Keychain item made `…ThisDeviceOnly`; the restored phone opens empty and a syncing account comes back by its phrase. Its reason, the collision, doesn't hold, and it loses a non-syncing account's data on every move to a new phone.
 
-## Decision
+## Decision (proposed)
 
 1. **Option 1:** a backup restored onto a new phone opens the account as it was; nothing is excluded from backup, the Keychain item's accessibility stays `AfterFirstUnlock` (readable in a background wake once the phone has been unlocked, ADR 208; its `…ThisDeviceOnly` twin would be too, but wouldn't travel with a backup).
 2. **The safety claim gets a test of the real flow** (CLAUDE.md rule 5, lesson 11): in `tests/sync/`, a replica on a database file writes and closes; a copy of that file is opened as a second replica (the restore); both write the same task's title within the same millisecond's reach, and both sync through the test relay; both, and a third replica joining by the phrase, end with the same value, and the two copies' timestamps carry different node IDs. It fails if Evolu ever stamps a copied database with its stored node ID, which is what an Evolu upgrade must not bring back unnoticed.
 3. **Hand check on the iPhone before Phase 7's exit:** after a restore (or, on the Simulator, a copy of the app's container onto a second simulated phone), the reminders are planned again on the restored phone, and both phones' changes reach each other.
 4. **[SYNC-21]** gains a sentence: a backup restored onto a new device opens the account as it was, and both devices sync on as two devices (a reinstall is ADR 209's).
-
-## As built
-
-Decision 2: `tests/sync/restore.test.ts` (2026-11-26), on the sync harness's devices on database files (`files`) and a device joining later (`join`). With Evolu's session node id replaced by a constant, the two copies never converge: the test fails as decision 2 asks.
 
 ## Consequences
 
