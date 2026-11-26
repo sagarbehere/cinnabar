@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Help → About names the build as "Version 0.1.0 · Build 2277 (4a56da2)": the version, the same build number TestFlight shows, and the code's short hash. Settings → General no longer has a *Version* row.
 - On the iPhone and iPad, *Open notification settings* (Settings → Notifications, when iOS has notifications off for Cinnabar) now opens Cinnabar's notifications page in iOS's Settings directly, its switch at hand, instead of the app's page above it.
 - On the iPhone, Help is laid out as Settings is: a list of its pages, each opening as its own screen with *‹ Help* to go back, instead of a row of tabs above the page.
 - Help has an *About* page, last on every device: Cinnabar's version, with its licence and where its source is to come.

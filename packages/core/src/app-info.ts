@@ -4,6 +4,13 @@
  */
 export const APP_DISPLAY_NAME = 'Cinnabar';
 
+/**
+ * [UI-117] ADR 235 decision 1: the app's version, by semantic versioning, one number for every platform; the native
+ * apps' configs read it (`scripts/lib/tauri-config.ts`), a test holds `Cargo.toml`'s to it. 1.0.0 at the public launch;
+ * then a minor step for a release with new features, a patch step for one of fixes alone, raised in a release commit.
+ */
+export const APP_VERSION = '0.1.0';
+
 // Permanent identifiers, renamed once before sync started (ADR 029). Never rename them again.
 export const BUNDLE_ID = 'com.codemastery.cinnabar';
 export const STORAGE_NAME = 'cinnabar';
@@ -18,18 +25,23 @@ export const AGENT_DEVICE = 'hermes';
 export const REPAIR_DEVICE = 'repair';
 
 /**
- * [UI-82] The facts of a build, fixed when it was built (`scripts/lib/build-info.ts`, ADR 150): its commit (a git
- * checkout), or the name `CINNABAR_VERSION` gave it, or none (a source tree without git). Null on the development server.
+ * [UI-82] The facts of a build, fixed when it was built (`scripts/lib/build-info.ts`, ADR 150, ADR 235): its commit (a git
+ * checkout: the count of commits to it, the build number the iPhone's builds carry too, and its short hash), or the name
+ * `CINNABAR_VERSION` gave it, or none (a source tree without git). Null on the development server.
  */
 export type BuildFacts =
-  | { kind: 'commit'; date: string; hash: string; modified: boolean }
+  | { kind: 'commit'; count: number; hash: string; modified: boolean }
   | { kind: 'named'; name: string }
   | { kind: 'unknown' };
 
-/** [UI-82] Settings → General's *Version*: "2026-10-19 · 4a56da2", "· modified" after a build with uncommitted changes. */
+/**
+ * [UI-82] [UI-117] Which build this is, as Help → About and the diagnostics' header say it: "Version 0.1.0 · Build 2277
+ * (4a56da2)", "· modified" after the hash for a build with uncommitted changes; a packager's name as it is.
+ */
 export function versionText(build: BuildFacts | null): string {
-  if (build === null) return 'development';
-  if (build.kind === 'named') return build.name;
-  if (build.kind === 'unknown') return 'unknown build';
-  return [build.date, build.hash, ...(build.modified ? ['modified'] : [])].join(' · ');
+  if (build?.kind === 'named') return build.name;
+  const version = `Version ${APP_VERSION}`;
+  if (build === null) return `${version} · Development`;
+  if (build.kind === 'unknown') return `${version} · unknown build`;
+  return `${version} · Build ${build.count} (${build.hash}${build.modified ? ' · modified' : ''})`;
 }

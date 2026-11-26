@@ -6,16 +6,16 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { testDir } from '../setup/test-dir';
 
-describe('a build’s facts (ADR 150)', () => {
-  it('[UI-82] in a git checkout: the commit’s date and short hash, as git prints them, and whether anything is uncommitted', () => {
+describe('a build’s facts (ADR 150, ADR 235)', () => {
+  it('[UI-82] in a git checkout: the count of commits to it (the build number) and its short hash, as git prints them, and whether anything is uncommitted', () => {
     const facts = buildFacts({ env: {} });
     expect(facts).toEqual({
       kind: 'commit',
-      date: git(['log', '-1', '--format=%cs']),
+      count: Number(git(['rev-list', '--count', 'HEAD'])),
       hash: git(['rev-parse', '--short', 'HEAD']),
       modified: git(['status', '--porcelain', '--', ':(top)', `:(top,exclude)${BUILD_REWRITES}`]) !== '',
     });
-    if (facts.kind === 'commit') expect(facts.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    if (facts.kind === 'commit') expect(Number.isSafeInteger(facts.count) && facts.count > 0).toBe(true);
   });
 
   it('[UI-82] CINNABAR_VERSION names the build, git or not; without it and without git, none, and nothing fails', () => {

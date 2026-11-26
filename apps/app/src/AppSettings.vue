@@ -2,8 +2,6 @@
 // Settings ([UI-22]), wired to the store: what each section shows, and where its changes go. Properties' section is
 // its own panel, in the screen's slot.
 import { PropertySettings, SettingsScreen } from '@cinnabar/ui';
-import { versionText } from '@cinnabar/core/app-info';
-import { BUILD } from './build-info';
 import type { AppStore } from './store';
 
 defineProps<{ store: AppStore }>();
@@ -28,7 +26,6 @@ defineProps<{ store: AppStore }>();
     @device-name-reset="store.settings.actions.deviceNameReset()"
     @section="(k) => store.openSettings(k)"
     :keep="store.settings.keep.value"
-    :version="versionText(BUILD)"
     :views="store.settings.views.value"
     :selected-views-item="store.state.settings.selectedViewsItem"
     @views-select="(id) => store.settings.selectViewsItem(id)"

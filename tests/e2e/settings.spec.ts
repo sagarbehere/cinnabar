@@ -1,4 +1,3 @@
-import { servesBuiltApp } from './support/server';
 import type { Page } from '@playwright/test';
 import { EMPTY_APP, expect, test } from './support/fixtures';
 import { syncedChange } from './support/device';
@@ -89,11 +88,7 @@ test.describe('settings', () => {
     await expect(time).toHaveValue('12h');
     await screen.getByRole('combobox', { name: 'Theme' }).selectOption('dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    // [UI-82] Version, last: the development server's build says so; a built app (the slow machine's) its commit (ADR 150).
-    const version = screen.getByText('Version').locator('..');
-    await expect(version).toHaveText(
-      servesBuiltApp() ? /^Version\d{4}-\d{2}-\d{2} · [0-9a-f]{7,}( · modified)?$/ : 'Versiondevelopment',
-    );
+    await expect(screen.getByText('Version')).toHaveCount(0); // [UI-82] ADR 235: the build is named in Help → About
     await page.keyboard.press('Escape');
     await expect(screen).toBeHidden();
     await expect(page.getByRole('tree')).toBeVisible();

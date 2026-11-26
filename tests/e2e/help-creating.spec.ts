@@ -6,6 +6,20 @@ import { mod } from './support/keys';
 import { shownKeys } from './support/shown-keys';
 import { help, screenTitle } from './support/landmarks';
 import { openHelp } from './support/screens';
+import { servesBuiltApp } from './support/server';
+
+test('[UI-117] [UI-82] Help → About names the build: the development server’s says so; a built app its version, build number and hash (ADR 235)', async ({
+  app: page,
+}) => {
+  const screen = help(page);
+  await openHelp(page);
+  await screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'About' }).click();
+  await expect(screen.getByLabel('About', { exact: true }).locator('.version-line')).toHaveText(
+    servesBuiltApp()
+      ? /^Version \d+\.\d+\.\d+ · Build \d+ \([0-9a-f]{7,}( · modified)?\)$/
+      : /^Version \d+\.\d+\.\d+ · Development$/,
+  );
+});
 
 test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page last shown', async ({ app: page }) => {
   const screen = help(page);

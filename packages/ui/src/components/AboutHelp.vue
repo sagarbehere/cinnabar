@@ -5,7 +5,7 @@ import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import HelpPage from './HelpPage.vue';
 
 defineProps<{
-  /** The build's version, as Settings → General shows it ([UI-82]). */
+  /** Which build this is, as core words it ([UI-82]): its version, build number and hash. */
   version: string;
 }>();
 </script>
@@ -13,9 +13,7 @@ defineProps<{
 <template>
   <HelpPage label="About">
     <p class="intro app-name">{{ APP_DISPLAY_NAME }}</p>
-    <div class="row">
-      <span>Version</span><span class="value">{{ version }}</span>
-    </div>
+    <p class="version-line">{{ version }}</p>
     <div class="row"><span>Licence</span><span class="value mute">To come</span></div>
     <div class="row"><span>Source code</span><span class="value mute">To come</span></div>
   </HelpPage>
@@ -24,5 +22,10 @@ defineProps<{
 <style scoped>
 .app-name {
   font-weight: 600;
+}
+
+.version-line {
+  margin: 0 0 6px;
+  color: var(--mute);
 }
 </style>

@@ -182,7 +182,6 @@ const tags: SettingsTag[] = [
           theme="system"
           :text-size="17"
           device-name="Mac"
-          version="2026-10-19 · 4a56da2"
         />
       </ThemePair>
     </Variant>

@@ -47,7 +47,7 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <!-- [UI-117] About, last everywhere: the version, and placeholders for the licence and the source. -->
     <Variant title="about">
       <ThemePair width="1100px" height="700px">
-        <HelpScreen page="about"><AboutHelp version="2026-11-26 · 5bc09a5" /></HelpScreen>
+        <HelpScreen page="about"><AboutHelp version="Version 0.1.0 · Build 2277 (5bc09a5)" /></HelpScreen>
       </ThemePair>
     </Variant>
     <!-- [UI-87] on the phone, as Settings there: its list of pages, then a page over it -->
@@ -59,7 +59,7 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <Variant title="the phone: a page, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="700px">
         <HelpScreen page="about" phone-screen="page" :shortcuts="false"
-          ><AboutHelp version="2026-11-26 · 5bc09a5"
+          ><AboutHelp version="Version 0.1.0 · Build 2277 (5bc09a5)"
         /></HelpScreen>
       </ThemePair>
     </Variant>

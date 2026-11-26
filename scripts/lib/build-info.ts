@@ -4,8 +4,8 @@ import { git } from './git';
 import { BUILD_REWRITES } from './testflight';
 
 /**
- * `CINNABAR_VERSION`, when set, names the build (a packager's release); else the checked-out commit's date and short
- * hash, and whether anything is uncommitted but the Xcode project an iOS build rewrites as it starts (`BUILD_REWRITES`,
+ * `CINNABAR_VERSION`, when set, names the build (a packager's release); else the checked-out commit's count (the build
+ * number, as `testflight.ts` counts it) and short hash, and whether anything is uncommitted but the Xcode project an iOS build rewrites as it starts (`BUILD_REWRITES`,
  * put back after it), so a build of a clean tree never reads as modified; else, outside a git checkout (an archive),
  * none. A build never fails for want of git.
  */
@@ -16,7 +16,7 @@ export function buildFacts(o: { env?: NodeJS.ProcessEnv; cwd?: string } = {}): B
   if (git(['rev-parse', '--is-inside-work-tree'], { ...at, allowFail: true }) !== 'true') return { kind: 'unknown' };
   return {
     kind: 'commit',
-    date: git(['log', '-1', '--format=%cs'], at),
+    count: Number(git(['rev-list', '--count', 'HEAD'], at)),
     hash: git(['rev-parse', '--short', 'HEAD'], at),
     modified: git(['status', '--porcelain', '--', ':(top)', `:(top,exclude)${BUILD_REWRITES}`], at) !== '',
   };

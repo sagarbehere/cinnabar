@@ -1,6 +1,7 @@
 # 150. Settings → General shows the build's version: its commit date and short hash
 
 - Status: **accepted (by owner, 2026-10-19, in conversation)**: a version line in Settings → General (asked for while testing the web app's update banner, since nothing showed which build a window runs); it says the commit date and short hash, of three (the hash only; a release number bumped by hand); then, for a build from a source tree without git (a downloaded archive, a packager's sandbox), `CINNABAR_VERSION` names it, else "unknown build", of three ("unknown build" only; failing the build)
+- Amended by ADR 235 (2026-11-26): the build is named in Help → About as its version, build number and hash; Settings → General's row is gone
 - Date: 2026-10-19
 
 ## Context

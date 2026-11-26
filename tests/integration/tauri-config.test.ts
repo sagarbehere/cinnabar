@@ -1,4 +1,4 @@
-import { APP_DISPLAY_NAME, BUNDLE_ID } from '../../packages/core/src/app-info';
+import { APP_DISPLAY_NAME, APP_VERSION, BUNDLE_ID } from '../../packages/core/src/app-info';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -84,6 +84,11 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     expect(ios.bundle).not.toHaveProperty('targets');
     expect(ios.bundle.iOS.minimumSystemVersion).toBe('17.0'); // ADR 207 decision 1's amendment: the oldest of the last few years
     expect(JSON.stringify([tauriConfig(), tauriMacosConfig(), tauriIosConfig()])).not.toMatch(/developmentTeam/); // decision 6: only from the environment
+  });
+
+  it('[UI-117] ADR 235 decision 1: one version, app-info’s, in the configs and in Cargo.toml', () => {
+    expect(tauriConfig().version).toBe(APP_VERSION);
+    expect(/^version = "([^"]+)"/m.exec(tauri('Cargo.toml'))?.[1]).toBe(APP_VERSION);
   });
 
   it('ADR 207 decision 8 (review F2 of 972bae2): the committed Xcode project holds the configs’ bundle id, version and oldest iOS; a change to them reruns `tauri ios init`', () => {

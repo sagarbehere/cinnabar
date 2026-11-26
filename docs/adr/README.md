@@ -151,7 +151,7 @@
 | [147](147-the-web-app-on-cloudflare-pages.md) | The web app: a direct upload to Cloudflare Pages, its headers, a precaching service worker, an update banner | accepted; amended by 171 |
 | [148](148-keeping-data-in-the-browser.md) | Keeping data in the browser: asked for when sync starts, and from Settings → Data | accepted; amended by 168, and 2026-10-31 (the installed app on iOS asks at launch) |
 | [149](149-copying-the-join-text.md) | Add a device copies the code's text; a selection of the words copies only the words | accepted |
-| [150](150-the-version-line.md) | Settings → General shows the build's version: its commit date and short hash | accepted |
+| [150](150-the-version-line.md) | Settings → General shows the build's version: its commit date and short hash | accepted; amended by 235 |
 | [151](151-flags-for-several-tasks.md) | Inbox and Someday for several tasks; "As parent" says what the parent gives; flags in the palette and the menu | accepted; amended by 195 |
 | [152](152-deleting-from-the-relay.md) | Deleting an account's data from the relay: how, and when | proposed (deferred) |
 | [153](153-one-evolu-protocol-across-the-running-copies.md) | One Evolu protocol across the running relay and apps | accepted |
@@ -236,6 +236,7 @@
 | [232](232-diagnostics-at-the-launch.md) | Diagnostics at the launch | accepted; amends 208, 223, 224, 226 |
 | [233](233-a-stuck-database-worker-the-app-reloads-when-shown-again.md) | A stuck database worker: the app reloads when it is shown again, only when nothing unsaved waits | accepted |
 | [234](234-a-backup-restored-onto-a-new-phone-opens-the-account-as-it-was.md) | A backup restored onto a new phone opens the account as it was | accepted |
+| [235](235-the-about-page-and-the-apps-version.md) | The About page and the app's version | accepted; amends 150 |
 
 ## Rules
 

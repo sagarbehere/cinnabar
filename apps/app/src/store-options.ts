@@ -42,7 +42,7 @@ export interface AppOptions {
   notifier: Notifier | null;
   /** [UI-108] [UI-113] ADR 208: iOS's background wakes, through the shell; null elsewhere. */
   wakes: WakeShell | null;
-  /** [UI-82] This build's version as Settings → General says it (`versionText`): the diagnostics' header names it. */
+  /** [UI-82] Which build this is as Help → About says it (`versionText`): the diagnostics' header names it. */
   version: string;
   /** [UI-81] The service worker's new versions (`service-worker.ts`); null in a native app (the host's `updates`). */
   updates: AppUpdates | null;
