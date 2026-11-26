@@ -20,12 +20,14 @@ describe('the npm packages the app ships (ADR 235 decision 8)', () => {
       'apps/app': { dependencies: { '@cinnabar/ui': '*', vue: '3' } },
       'packages/ui': { dependencies: { a: '1', 'node-only': '1' }, optionalDependencies: { 'other-platform': '1' } },
       'node_modules/@cinnabar/ui': { link: true, resolved: 'packages/ui' },
-      'node_modules/vue': { version: '3.5.0', license: 'MIT', dependencies: { b: '2' } },
-      'node_modules/a': { version: '1.0.0', license: 'ISC', dependencies: { b: '1' } },
+      'node_modules/vue': { version: '3.5.0', license: 'MIT', dependencies: { b: '2', c: '1' } },
+      'node_modules/a': { version: '1.0.0', license: 'ISC', dependencies: { b: '1', c: '1' } },
       'node_modules/a/node_modules/b': { version: '1.0.0', license: 'MIT' }, // a's own copy
       'node_modules/b': { version: '2.0.0', license: 'MIT' },
       'node_modules/node-only': { version: '1.0.0', license: 'MIT' },
       'node_modules/other-platform': { version: '1.0.0', license: 'MIT', optional: true },
+      'node_modules/vue/node_modules/c': { version: '1.0.0', license: 'MIT' }, // the same version as a's, nested twice
+      'node_modules/a/node_modules/c': { version: '1.0.0', license: 'MIT' },
     },
   };
   const read = (path: string) => (path.endsWith('other-platform') ? null : [`text of ${path}`]);
@@ -36,6 +38,7 @@ describe('the npm packages the app ships (ADR 235 decision 8)', () => {
       'a@1.0.0 ISC',
       'b@1.0.0 MIT',
       'b@2.0.0 MIT',
+      'c@1.0.0 MIT', // once, though installed twice
       'vue@3.5.0 MIT',
     ]);
     expect(shipped.find((p) => p.name === 'a')?.texts).toEqual(['text of node_modules/a']);
@@ -46,6 +49,10 @@ describe('the npm packages the app ships (ADR 235 decision 8)', () => {
     expect(() => npmShipped(broken, ['apps/app'], read)).toThrow('apps/app needs missing');
     const optional = { packages: { 'apps/app': { optionalDependencies: { missing: '1' } } } };
     expect(npmShipped(optional, ['apps/app'], read)).toEqual([]);
+    const uninstalled = {
+      packages: { 'apps/app': { dependencies: { x: '1' } }, 'node_modules/x': { version: '1.0.0' } },
+    };
+    expect(() => npmShipped(uninstalled, ['apps/app'], () => null)).toThrow("node_modules/x isn't installed");
   });
 });
 
@@ -93,13 +100,18 @@ describe('the list (ADR 235 decision 8)', () => {
       pkg('beta', [MIT('Beta').toUpperCase().replace('PERMISSION', 'Permission')]),
       pkg('gamma', ['Apache License\nVersion 2.0\n…', MIT('Gamma')], 'MIT OR Apache-2.0'),
       pkg('delta', [], 'Zlib'),
+      pkg('eta', [MIT('Eta One'), MIT('Eta Two', 'The MIT License')]), // two files of one text
     ]);
     expect(list.groups.map((g) => g.packages.map((p) => p.name))).toEqual([
-      ['alpha', 'beta', 'gamma', 'zeta'], // the most packages first, each group by name
+      ['alpha', 'beta', 'eta', 'gamma', 'zeta'], // the most packages first, each group by name; eta once
       ['gamma'],
     ]);
     expect(list.groups[0]?.text).not.toContain('Copyright');
     expect(list.groups[0]?.packages[0]?.copyright).toEqual(['Copyright (c) 2020 Alpha Inc']);
+    expect(list.groups[0]?.packages[2]?.copyright).toEqual([
+      'Copyright (c) 2020 Eta One',
+      'Copyright (c) 2020 Eta Two',
+    ]);
     expect(list.unfiled).toEqual([{ name: 'delta', version: '1.0.0', licence: 'Zlib', copyright: [] }]);
   });
 
@@ -119,9 +131,13 @@ describe('the list (ADR 235 decision 8)', () => {
     for (const notShipped of ['better-sqlite3', '@evolu/nodejs', 'vite', 'vitest', 'esbuild', 'typescript'])
       expect(names.has(notShipped), notShipped).toBe(false);
     expect(web.find((p) => p.name === 'vue')?.texts.join('')).toContain('Permission is hereby granted');
+    const ids = web.map((p) => `${p.name}@${p.version}`);
+    expect(ids.length).toBe(new Set(ids).size); // each package once
     if (findCargo(process.env, existsSync) === null) return; // a machine without Rust builds no native app
     const native = shippedPackages({ native: true, target: 'aarch64-apple-ios' });
     expect(native.some((p) => p.name === 'tauri')).toBe(true);
     expect(native.some((p) => p.name === 'cinnabar')).toBe(false); // the app's own crate
+    const nativeIds = native.map((p) => `${p.name}@${p.version}`);
+    expect(nativeIds.length).toBe(new Set(nativeIds).size);
   });
 });

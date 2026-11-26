@@ -13,7 +13,6 @@ import { headTags, webManifest } from '../../scripts/lib/web-manifest';
 
 const tokens = readFileSync(new URL('../../packages/ui/tokens.css', import.meta.url), 'utf8');
 
-/** The window title comes from the one place the display name is written. */
 /** [UI-117] ADR 235 decision 8: the module *All open-source licences* loads, made from what this build ships. */
 const OPEN_SOURCE = 'virtual:open-source-licences';
 
@@ -37,6 +36,7 @@ const openSourceLicences = (): Plugin => ({
       : undefined,
 });
 
+/** The window title comes from the one place the display name is written. */
 const appName = (): Plugin => ({
   name: 'app-display-name',
   // [UI-39] And the theme colours and the Apple touch icon, from the tokens (ADR 147 decision 7).

@@ -57,7 +57,8 @@ function resolveIn(packages: Readonly<Record<string, LockEntry>>, from: string, 
 /**
  * The npm packages the app ships: from `roots` (workspace paths), their `dependencies` and `optionalDependencies`,
  * through every package reached, as the lockfile resolves them; a workspace linked in is followed but not listed (it is
- * the app's own); `skip` and an optional package not installed here are left out. `read` gives a package's licence texts.
+ * the app's own); `skip` and an optional package not installed here are left out; two copies of one version are one.
+ * `read` gives a package's licence texts, or null where it isn't installed (which stops the build unless it is optional).
  */
 export function npmShipped(
   lock: { packages: Readonly<Record<string, LockEntry>> },
@@ -86,8 +87,17 @@ export function npmShipped(
         continue;
       }
       const texts = read(path);
-      if (texts === null) continue; // optional, and not installed on this platform
-      listed.set(path, { name, version: found.version ?? '', licence: found.license ?? '', texts });
+      if (texts === null) {
+        if (found.optional) continue; // an optional package for another platform, not installed here
+        throw new Error(`${path} isn't installed: run npm install`);
+      }
+      // two copies of one version (nested where Node needs them) are one package to the list
+      listed.set(`${name}@${found.version ?? ''}`, {
+        name,
+        version: found.version ?? '',
+        licence: found.license ?? '',
+        texts,
+      });
       walk(path);
     }
   };
@@ -157,7 +167,11 @@ export function openSourceList(shipped: readonly ShippedPackage[]): OpenSourceLi
     for (const text of p.texts) {
       const body = bodyOf(text);
       const group = groups.get(keyOf(body)) ?? { text: body, packages: [] };
-      group.packages.push({ ...entry, copyright: [...new Set(copyrightLines(text))] });
+      const lines = copyrightLines(text);
+      const already = group.packages.find((e) => e.name === p.name && e.version === p.version);
+      // one package's two files of one text (LICENSE and LICENSE.md): listed once, their copyright lines together
+      if (already) already.copyright = [...new Set([...already.copyright, ...lines])];
+      else group.packages.push({ ...entry, copyright: [...new Set(lines)] });
       groups.set(keyOf(body), group);
     }
   }
