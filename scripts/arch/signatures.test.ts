@@ -442,6 +442,11 @@ const CASES = {
     caught: "const bar = page.getByRole('complementary', { name: 'Views' });",
     passed: "const pane = page.getByRole('complementary', { name: 'Help: Filter syntax' });",
   },
+  'location-reload-outside-owner': {
+    file: 'apps/app/src/App.vue',
+    caught: 'const reload = () => location.reload();',
+    passed: 'const reload = reloadPage;',
+  },
   'hide-time-copy': {
     file: 'apps/app/src/resume-probe.ts',
     caught: '    hiddenAt = now();',

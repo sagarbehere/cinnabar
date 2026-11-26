@@ -166,6 +166,11 @@ export function whileShown(o: { timers: Timers; life: ShownLife; everyMs: number
   return { stop: () => ((stopped = true), clear()) };
 }
 
+/** [UI-81] How long *Reload to update* waits for the changes already made to be stored before it reloads anyway. */
+export const RELOAD_WRITES_WAIT_MS = 3_000;
+/** [UI-81] …and how often it looks while it waits. */
+export const RELOAD_WRITES_POLL_MS = 50;
+
 /** [CMD-53] ADR 176 (D57): how long an erase waits for every window to let go of the old database (Evolu's own wait for a held one). */
 export const ERASE_WAIT_MS = 10_000;
 /** [CMD-53] …and the first wait before trying a still-held file again; each later one doubles. */

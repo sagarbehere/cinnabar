@@ -9,6 +9,7 @@ import { keepNativeStorage, resolveHost } from './host';
 import { logRaw } from './errors';
 import { createPageLife } from './page-life';
 import { timerNow } from '@cinnabar/ui/logic';
+import { reloadPage } from './reload';
 import { startServiceWorker } from './service-worker';
 
 // [UI-90] ADR 175: the page's lifecycle, its one owner, made first so everything that follows it hears it.
@@ -30,6 +31,6 @@ const updates = startServiceWorker(host, {
   shown: life.shown,
   onShown: life.onShown,
   onHidden: life.onHidden,
-  reload: () => location.reload(),
+  reload: reloadPage,
 });
 createApp(App, { host, updates, life }).mount('#app');

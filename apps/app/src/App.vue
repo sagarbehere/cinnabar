@@ -81,6 +81,7 @@ import { deviceNotifier } from './tauri-notifier';
 import { deviceWakes } from './tauri-wakes';
 import { devWakes } from './dev-wakes';
 import { followShowings } from './follow-showings';
+import { afterWrites, reloadPage } from './reload';
 import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import { browserFacts, browserKeeping } from './keep-data';
@@ -146,7 +147,6 @@ const minute = createMinute({ timers: windowTimers, life: props.life, now: () =>
 provide(MINUTE, minute.minute);
 provideToastHost(); // [UI-88] D76: a modal that stays open draws the toasts in it
 
-const reload = () => location.reload();
 /** [UI-108] [UI-113] ADR 208: iOS's background wakes and their log, through the shell; a dev build's `?wakes=memory`, one kept in memory. */
 const wakeShell = deviceWakes(props.host) ?? devWakes(() => instantMs(clock.now()));
 
@@ -251,7 +251,7 @@ onMounted(async () => {
       guards: store.value.reloadGuards,
       lastInput: keyGlyphs.lastInput,
       life: props.life,
-      reload,
+      reload: reloadPage,
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
@@ -273,12 +273,12 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
   return createAppStore({
     account: syncAccount(opened, phrases, {
       copy: (text) => navigator.clipboard.writeText(text),
-      reload,
+      reload: reloadPage,
       signal: browserEraseSignal(),
       show: (fatal) => (problems.value = withFatal(problems.value, fatal)),
       eraseWaitMs: devTimings().eraseWaitMs,
     }), // [UI-23] [CMD-53]
-    updates: props.updates, // [UI-81]
+    updates: afterWrites(props.updates, opened), // [UI-81] its Reload waits for this window's writes
     keeping:
       !props.host.keeping || !opened.lastingStorage
         ? null
@@ -378,7 +378,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
     :text="FATAL_TEXT[problems.fatal.kind]"
     :reason="problems.fatal.reason"
     :reload="FATAL_RELOADS[problems.fatal.kind]"
-    @reload="reload"
+    @reload="reloadPage"
   />
   <ClearedStorage
     v-else-if="cleared"

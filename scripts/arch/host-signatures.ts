@@ -21,6 +21,15 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['apps/app/src/page-life.ts'],
     owner: 'createPageLife in apps/app/src/page-life.ts (ADR 175): onShown, onHidden, shown',
   },
+  // The page's reloads have one owner, which makes the update's wait for this window's writes ([UI-81]); the stuck check,
+  // a join and an erase decide theirs through it.
+  {
+    id: 'location-reload-outside-owner',
+    pattern: /\blocation\.reload\(/,
+    scope: PRODUCT,
+    allowed: ['apps/app/src/reload.ts'],
+    owner: 'reloadPage, afterWrites in apps/app/src/reload.ts',
+  },
   // The page's life tells a hide once and each showing its length (`hiddenAt`, a showing's `hiddenMs`): a listener that
   // keeps its own time of the hide is a second owner of it. Blind spot: a time kept under another name.
   {
