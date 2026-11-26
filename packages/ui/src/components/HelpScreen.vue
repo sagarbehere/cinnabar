@@ -16,15 +16,19 @@ const ALL_PAGES: [HelpPageKey, string][] = [
   ['diagnostics', 'Diagnostics'],
 ];
 
-const props = defineProps<{
-  page: HelpPageKey;
-  removingHelp: boolean;
-  diagnostics?: boolean;
-  /** [UI-86] The keyboard shortcuts' page: not in the phone's arrangement, which no keyboard comes with. */
-  shortcuts?: boolean;
-}>();
+// `shortcuts` defaults to shown: a boolean prop left out is false in Vue, which hid the page wherever it wasn't passed
+const props = withDefaults(
+  defineProps<{
+    page: HelpPageKey;
+    removingHelp: boolean;
+    diagnostics?: boolean;
+    /** [UI-86] The keyboard shortcuts' page: not in the phone's arrangement, which no keyboard comes with. */
+    shortcuts?: boolean;
+  }>(),
+  { shortcuts: true },
+);
 const SHOWN: Partial<Record<HelpPageKey, () => boolean>> = {
-  keys: () => props.shortcuts ?? true,
+  keys: () => props.shortcuts,
   removing: () => props.removingHelp,
   diagnostics: () => props.diagnostics ?? false,
 };
