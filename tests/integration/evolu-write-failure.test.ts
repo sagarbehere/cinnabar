@@ -1,7 +1,6 @@
-import { tmpdir } from 'node:os';
 import { afterEach, describe, expect, it } from 'vitest';
 import { StorageWriteError, type StorageFault } from '../../packages/storage/src/adapter';
-import { openEvoluNode } from '../../packages/storage/src/evolu/node';
+import { openTestEvolu } from '../../packages/storage/src/testing';
 import type { OpenedEvolu } from '../../packages/storage/src/evolu/open';
 
 // ADR 052 (Q72, R-141), on real Evolu: when SQLite can't store a write, Evolu drops its completion callback;
@@ -25,10 +24,7 @@ describe('a write SQLite fails to store, on Evolu (R-141)', () => {
     let failing = false;
     const faults: (StorageFault | null)[] = [];
     const errors: unknown[] = [];
-    opened = await openEvoluNode({
-      appName: 'write-failure-test',
-      dir: tmpdir(),
-      memoryOnly: true,
+    opened = await openTestEvolu('write-failure-test', {
       isolated: true,
       failWrites: () => failing,
       faults: { onFault: (f) => void faults.push(f), onError: (e) => void errors.push(e) },
@@ -53,10 +49,7 @@ describe('a write SQLite fails to store, on Evolu (R-141)', () => {
 
   it("[UI-73] a write SQLite stores right after one it fails is kept, and isn't reported as failed: only the failed one rejects", async () => {
     let failNext = false;
-    opened = await openEvoluNode({
-      appName: 'write-failure-test-2',
-      dir: tmpdir(),
-      memoryOnly: true,
+    opened = await openTestEvolu('write-failure-test-2', {
       isolated: true,
       failWrites: () => (failNext ? ((failNext = false), true) : false), // the next write statement fails, once
     });
@@ -81,10 +74,7 @@ describe('a database Evolu refuses, on Evolu (B-31)', () => {
     const faults: (StorageFault | null)[] = [];
     const errors: unknown[] = [];
     const defects: unknown[] = [];
-    opened = await openEvoluNode({
-      appName: 'refusal-test',
-      dir: tmpdir(),
-      memoryOnly: true,
+    opened = await openTestEvolu('refusal-test', {
       isolated: true,
       failWrites: () => true, // its schema can't be written, so its database worker fails while starting: Evolu refuses the database
       reportDefect: (d) => void defects.push(d),

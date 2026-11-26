@@ -6,7 +6,15 @@ import { changeOption } from './operations/task-lists';
 import { setSettingTx } from './settings';
 import { addTagTx, removeTagTx } from './task-tags';
 import { setPropertyTx } from './tasks';
-import { addMockProperties, createTestCore, optionId, storedRows, type TestCore, writtenElsewhere } from './testing';
+import {
+  addMockProperties,
+  createTestCore,
+  optionId,
+  OTHER_DEVICE,
+  storedRows,
+  type TestCore,
+  writtenElsewhere,
+} from './testing';
 import { Tx, inTx } from './tx';
 import { revert } from './undo-rows';
 
@@ -328,7 +336,7 @@ describe('one write per value in a step (ADR 157)', () => {
     await inTx(t.ctx, async (tx) => {
       await tx.update('task', id, { title: 'B' });
       await tx.update('task', id, { title: 'B', notes: 'n' });
-      await tx.update('task', id, { updated_by: 'other-device' });
+      await tx.update('task', id, { updated_by: OTHER_DEVICE });
       await tx.update('task', id, { order_key: 'a2' }, { replan: true });
       await tx.update('task', id, { order_key: 'a3' }); // replaces the re-plan, and is firm again
     });

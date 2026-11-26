@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { StoredTask } from '../../../apps/app/src/dev';
 import type { Row, StorageFault, TableName } from '../../../packages/storage/src/adapter';
 import { withHooks } from './hooks';
-import { SCHEMA } from '../../../packages/storage/src/schema';
+import { isSigned, OTHER_DEVICE, SYNCED_TABLES } from '../../../packages/core/src/tables';
 
 /**
  * [SYNC-03] Simulates a change arriving from another device: a direct write to the database (as
@@ -29,11 +29,11 @@ export async function syncedChange(
     values?: Row;
   } = {},
 ) {
-  // The tables whose rows carry a signer, from the schema (ADR 120).
-  const signers = Object.keys(SCHEMA).filter((table) => 'updated_by' in SCHEMA[table as keyof typeof SCHEMA]);
+  // The tables whose rows carry a signer, core's fact (ADR 120), and the signer another device's change carries.
+  const signers = SYNCED_TABLES.filter(isSigned);
   await withHooks(
     page,
-    async (h, { title, property, setting, tag, value, under, values, signers }) => {
+    async (h, { title, property, setting, tag, value, under, values, signers, otherDevice }) => {
       const todos = h.__cinnabar;
       const storage = todos.core.storage;
       const [table, column, name]: [TableName, string, string] = value
@@ -58,7 +58,7 @@ export async function syncedChange(
         under === null
           ? []
           : await storage.query<{ id: string }>({ sql: 'SELECT id FROM task WHERE title = ?', params: [under] });
-      const signed = signers.includes(table) ? { updated_by: 'other-device' } : {};
+      const signed = signers.includes(table) ? { updated_by: otherDevice } : {};
       await storage.mutate([
         {
           type: 'update',
@@ -78,6 +78,7 @@ export async function syncedChange(
       under: o.under ?? null,
       values: o.values ?? null,
       signers,
+      otherDevice: OTHER_DEVICE,
     },
   );
 }

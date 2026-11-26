@@ -1,7 +1,6 @@
-import { tmpdir } from 'node:os';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { ChangeTooBigError, type MutationOp, type Row, type StorageAdapter, type TableName } from './adapter';
-import { openEvoluNode } from './evolu/node';
+import { openTestEvolu } from './testing';
 import { SCHEMA } from './schema';
 import { createSqliteAdapter } from './sqlite-adapter';
 
@@ -27,8 +26,8 @@ const ADAPTERS: [string, () => Promise<StorageAdapter>][] = [
   [
     'Evolu',
     async () => {
-      const opened = await openEvoluNode({ appName: 'contract', dir: tmpdir(), memoryOnly: true });
-      onTestFinished(opened.dispose); // R-118: each test's database is closed after it
+      const opened = await openTestEvolu('contract');
+      onTestFinished(opened.dispose); // each test's database closed after it, not only at the file's end
       return opened.adapter;
     },
   ],

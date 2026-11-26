@@ -147,6 +147,27 @@ export const TEST_SIGNATURES: Signature[] = [
     includeTests: true,
   },
   {
+    // A test opens Evolu through storage's `openTestEvolu`, which keeps it in memory under the shared worker's folder and
+    // closes it when the file ends. Allowed: the sync harness (its replicas on files, closed with its relay) and the
+    // opener's own tests.
+    id: 'evolu-opened-by-hand',
+    pattern: /\bopenEvoluNode\(/,
+    scope: [...PACKAGE_TESTS, TESTS_TS],
+    allowed: ['packages/storage/src/testing.ts', 'tests/sync/harness.ts', 'packages/storage/src/evolu/open.test.ts'],
+    owner: 'openTestEvolu in packages/storage/src/testing.ts (core: openTestCore)',
+    includeTests: true,
+  },
+  {
+    // ADR 120: another device's signer and the tables that carry one are core's facts (`OTHER_DEVICE`, `isSigned`, in
+    // tables.ts), read by every test helper; the forms: the signer's literal, and a signed table derived from the schema.
+    id: 'other-device-literal',
+    pattern: /['"]other-device['"]|['"]updated_by['"]\s+in\b/,
+    scope: [...PACKAGE_TESTS, TESTS_TS],
+    allowed: ['packages/core/src/tables.ts', 'packages/core/src/tables.test.ts'], // the fact, and its test against the schema
+    owner: 'OTHER_DEVICE, isSigned in packages/core/src/tables.ts (testing.ts re-exports OTHER_DEVICE)',
+    includeTests: true,
+  },
+  {
     // ADR 163 (B-33): a temporary folder has one maker, which removes it when disposed; a test's goes with the test or its file.
     // The forms: Node's `mkdtemp`, `mkdtempSync` and `mkdtempDisposable(Sync)`, called from `node:fs` or `node:fs/promises`.
     id: 'temp-dir-by-hand',

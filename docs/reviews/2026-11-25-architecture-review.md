@@ -293,7 +293,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** core's owner: `OTHER_DEVICE = 'other-device'` and `isSigned(table)` from the catalogue (`packages/core/src/testing.ts:288`, `:329`; `tables.ts`). The e2e helper derives the signed tables itself, `Object.keys(SCHEMA).filter((table) => 'updated_by' in SCHEMA[…])` (`tests/e2e/support/device.ts:33`), and writes the literal `'other-device'` (`:61`); `tests/e2e/support/perf.ts:253` writes the literal again, in a raw `mutate` that also builds a done copy by hand (`:250`, `repeat_of: series!.id` with an ordinary id, "malformed on purpose"), which `done-copy-by-hand` (`test-signatures.ts:104-117`) can't see because the columns are built two lines above the write (its named blind spot) and no `arch-exception` says so. `packages/core/src/tx.test.ts:331` has the literal too (an allowed file of `test-storage`, but not of this fact).
 - **Canonical:** `OTHER_DEVICE` and `isSigned` from `@cinnabar/core/testing` in `device.ts` and `perf.ts` (both already import core modules); `perf.ts:245-255`'s copy takes `arch-exception(done-copy-by-hand)` with its reason, or the copy's row is built by `doneCopyStored`'s rule exported for the page (it can't run in the page; the exception is the honest answer).
 - **Guard:** signature `other-device-literal`: `'other-device'` over `TEST_FILES` and `TESTS_TS`, allowed `packages/core/src/testing.ts`; `'updated_by' in` over `tests/**`, allowed none.
-- **Status:** open
+- **Status:** fixed (2026-11-26): `OTHER_DEVICE` beside `isSigned` in core's `tables.ts` (`testing.ts` re-exports it), so the end-to-end helpers read both without core's test support: `device.ts` takes the signed tables and the signer from them, `perf.ts` the signer, and its hand-made done copy carries `arch-exception(done-copy-by-hand)` with its reason; `tx.test.ts` names `OTHER_DEVICE`; signature `other-device-literal` (the literal, and `'updated_by' in`)
 
 #### R-572 Two "is this process alive" helpers in the scripts, with different answers to an unexpected error
 - **Reviewers:** T-5
@@ -302,7 +302,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `scripts/test-impact/tier-lock.ts:66-73` `processAlive(pid)`: `kill(pid, 0)`, `EPERM` → true, any other error → false. `scripts/lib/temp-dir.ts:48-58` `isRunning(pid)`: the same call, `EPERM` → true, `ESRCH` → false, anything else thrown. Both decide whether a lock or a run folder was left by a dead process; a broken `kill` reads as "dead" in one and fails in the other.
 - **Canonical:** `isRunning` in `scripts/lib/temp-dir.ts` (or a `scripts/lib/process.ts` both import), the throwing one (a broken call is never "the run is gone"); `tier-lock.ts` imports it.
 - **Guard:** signature `process\.kill\(\s*\w+\s*,\s*0\s*\)` over `scripts/**`, allowed the owner (jscpd's 8-line floor can't see a 7-line function).
-- **Status:** open
+- **Status:** fixed (2026-11-26): `tier-lock.ts` asks `isRunning` (`scripts/lib/temp-dir.ts`), which throws on an unexpected error rather than reading it as gone; signature `process-alive-copy`
 
 #### R-573 Evolu is opened by hand in nine test files, disposed four ways
 - **Reviewers:** T-6
@@ -311,7 +311,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `openEvoluNode({ appName, dir: tmpdir(), memoryOnly: true, … })` in `packages/storage/src/contract.test.ts:30`, `evolu/open.test.ts:11,22,33,41`, `indexes.test.ts:25`, `tests/integration/evolu-adapter.test.ts:40`, `evolu-write-failure.test.ts:28,56,84`, `local-state-lock.test.ts:16`, `tests/sync/sync-status.test.ts:33,88`, beside the owners `packages/core/src/testing.ts:125` (which registers the dispose on the global `tests/setup/close-evolu.ts` reads) and `tests/sync/harness.ts:77`. The disposals: the global (`testing.ts:116-127`), `onTestFinished(opened.dispose)` (`local-state-lock.test.ts:17`), `afterEach` with a module variable (`sync-status.test.ts:23-29`), and whatever each storage test does. `dir: tmpdir()` is passed to an in-memory database at every site (unused with `memoryOnly`, or a stray write outside the run's folder: whichever it is, decided once).
 - **Canonical:** one `openTestEvolu(name, options)` in a `packages/storage/src/testing.ts` (the package has none; `TEST_SUPPORT` already admits `packages/*/src/testing.ts`), which registers its dispose on the `openedOnEvolu` global, so `close-evolu.ts` closes it; core's `openTestCore` and the harness call it.
 - **Guard:** signature `\bopenEvoluNode\(` over `TEST_FILES`/`TESTS_TS`, allowed the new owner and `harness.ts`.
-- **Status:** open
+- **Status:** fixed (2026-11-26): `openTestEvolu` in storage's new `testing.ts` (in memory, the temporary folder the shared worker keeps, closed when the file ends; closing twice is once), used by core's `openTestCore` and the eight sites; a test may still close sooner (the contract's per test, the sync status's before its relay stops); allowed besides: the sync harness and the opener's own tests; signature `evolu-opened-by-hand`
 
 #### R-574 B-202 is worse than it says: `npm run verify` needs Rust on every machine, the manual CI job has none, and a Linux contributor's first run fails on formatting
 - **Reviewers:** T-7

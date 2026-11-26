@@ -1,8 +1,7 @@
 import { completeTasks, createTask } from '../../packages/core/src/operations/tasks';
 import { createAppOwner, createOwnerSecret, createRandomBytes } from '@evolu/common';
 import { readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { CoreContext } from '../../packages/core/src/context';
 import { coreOn } from '../../packages/core/src/testing';
 import { displayFilter } from '../../packages/core/src/display';
@@ -12,7 +11,7 @@ import { seedNewAccount, getView } from '../../packages/core/src/views';
 import { builtinViewId } from '../../packages/core/src/ids';
 import type { StorageAdapter } from '../../packages/storage/src/adapter';
 import { evoluTransport, toEvoluQuery } from '../../packages/storage/src/evolu/adapter';
-import { openEvoluNode } from '../../packages/storage/src/evolu/node';
+import { openTestEvolu } from '../../packages/storage/src/testing';
 import { prepareEvoluPlatform } from '../../packages/storage/src/evolu/platform';
 import { EVOLU_SCHEMA } from '../../packages/storage/src/evolu/schema';
 import { splitAtPlaceholders } from '../../packages/storage/src/evolu/sql-parts';
@@ -24,7 +23,6 @@ import { REPO_ROOT } from '../../scripts/lib/paths';
 
 let adapter: StorageAdapter;
 let localState: LocalState;
-let dispose: () => Promise<void>;
 let ctx: CoreContext;
 let sockets = 0;
 const errors: unknown[] = [];
@@ -37,17 +35,12 @@ beforeAll(async () => {
       super(...args);
     }
   } as typeof WebSocket;
-  ({ adapter, localState, dispose } = await openEvoluNode({
-    // A query failing at run time would wedge Evolu; FILT-18 keeps such queries out, so any error here is a bug.
-    appName: 'todos-test',
-    dir: tmpdir(),
-    memoryOnly: true,
+  // A query failing at run time would wedge Evolu; FILT-18 keeps such queries out, so any error here is a bug.
+  ({ adapter, localState } = await openTestEvolu('todos-test', {
     faults: { onFault: (f) => void (f && errors.push(f.detail)), onError: (e) => void errors.push(e) },
   }));
   ctx = coreOn(adapter, {}).ctx; // core's stamps come from the test clock; Evolu's own (createdAt, updatedAt) from the wall clock, as in the app
 });
-
-afterAll(() => dispose()); // R-118
 
 describe('Evolu adapter', () => {
   it('[SYNC-15] passes transports explicitly: [] when it opens, never the default relay; the device’s relay names the owner', () => {

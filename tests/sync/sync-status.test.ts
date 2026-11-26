@@ -1,11 +1,10 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
 import { afterEach, describe, expect, it } from 'vitest';
 import { heldTaskCount } from '../../packages/core/src/account';
 import { coreOn } from '../../packages/core/src/testing';
 import type { SyncStatus } from '../../packages/storage/src/adapter';
-import { openEvoluNode } from '../../packages/storage/src/evolu/node';
+import { openTestEvolu } from '../../packages/storage/src/testing';
 import type { OpenedEvolu } from '../../packages/storage/src/evolu/open';
 import { replicaTimeoutMs } from '../../scripts/lib/load-limits';
 import { startTestRelay, type TestRelay } from './relay';
@@ -30,7 +29,7 @@ afterEach(async () => {
 
 /** A replica, and the statuses it reports from the moment it opens. */
 async function watched(name: string) {
-  replica = await openEvoluNode({ appName: `status-${name}`, dir: tmpdir(), memoryOnly: true, isolated: true });
+  replica = await openTestEvolu(`status-${name}`, { isolated: true });
   const seen: SyncStatus[] = [];
   replica.watchSyncStatus((status) => seen.push(status));
   const reaches = async (state: SyncStatus['state']) => {
@@ -85,13 +84,7 @@ describe('the sync status of a real replica', () => {
   it('[UI-78] a change made while the connection is closed stays here, and reaches another device once it reopens (ADR 145)', async () => {
     relay = await startTestRelay();
     const { opened: paused, reaches } = await watched('paused');
-    other = await openEvoluNode({
-      appName: 'status-other',
-      dir: tmpdir(),
-      memoryOnly: true,
-      isolated: true,
-      mnemonic: paused.mnemonic,
-    });
+    other = await openTestEvolu('status-other', { isolated: true, mnemonic: paused.mnemonic });
     other.syncThrough(relay.url);
     const stop = paused.syncThrough(relay.url);
     await reaches('synced');

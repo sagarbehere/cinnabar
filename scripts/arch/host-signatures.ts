@@ -126,4 +126,13 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['packages/core/src/device.ts', 'apps/app/src/App.vue'],
     owner: 'the platform App.vue reads once with platformName, handed on (keyPlatform, deviceLabel, browserFacts)',
   },
+  // Whether a process lives is asked one way, which never reads a broken call as "gone" (a lock or a run folder kept).
+  {
+    id: 'process-alive-copy',
+    pattern: /\bkill\(\s*[\w.]+\s*,\s*0\s*\)/,
+    scope: ['scripts/**/*.{ts,mjs}', TESTS_TS],
+    allowed: ['scripts/lib/temp-dir.ts', ...CHECKER],
+    includeTests: true,
+    owner: 'isRunning in scripts/lib/temp-dir.ts',
+  },
 ];

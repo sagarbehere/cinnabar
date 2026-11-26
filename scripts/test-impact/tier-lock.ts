@@ -4,6 +4,7 @@
 // the test-impact folder every checkout shares.
 import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isRunning } from '../lib/temp-dir';
 import { impactDir } from './paths';
 
 export interface FullRunLock {
@@ -62,16 +63,6 @@ export function holder(file: LockFile | null, alive: (pid: number) => boolean, n
   return s.state === 'held' ? s.lock : null;
 }
 
-/** Whether a process exists (signal 0 tests without sending anything). */
-function processAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code === 'EPERM'; // it exists, but isn't ours
-  }
-}
-
 /** The lock file now, or null; one removed while we read it counts as none. */
 function readLock(): LockFile | null {
   try {
@@ -86,7 +77,7 @@ function readLock(): LockFile | null {
 /** The running full run that holds the lock now, or null (the agent's hook asks it, ADR 114). */
 export const runningFullRun = (
   o: { read?: () => LockFile | null; alive?: (pid: number) => boolean } = {},
-): FullRunLock | null => holder((o.read ?? readLock)(), o.alive ?? processAlive);
+): FullRunLock | null => holder((o.read ?? readLock)(), o.alive ?? isRunning);
 
 /**
  * Waits while a full run holds the lock, saying once what it waits for. A full run doesn't wait for
@@ -103,7 +94,7 @@ export async function waitForFullRun(
 ): Promise<void> {
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const read = o.read ?? readLock;
-  const alive = o.alive ?? processAlive;
+  const alive = o.alive ?? isRunning;
   const exempt = o.exempt ?? process.env[FULL_RUN_PID_ENV];
   const ours = (pid: number) => pid === process.pid || String(pid) === exempt;
   let said = false;
@@ -131,7 +122,7 @@ export async function acquireFullRunLock(
   commit: string,
   o: { sleep?: (ms: number) => Promise<void>; alive?: (pid: number) => boolean } = {},
 ): Promise<void> {
-  const alive = o.alive ?? processAlive;
+  const alive = o.alive ?? isRunning;
   const mine = JSON.stringify({ pid: process.pid, commit, startedAt: new Date().toISOString() } satisfies FullRunLock);
   for (;;) {
     try {

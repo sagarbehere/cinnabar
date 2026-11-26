@@ -1,7 +1,6 @@
-import { tmpdir } from 'node:os';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import type { StorageAdapter } from './adapter';
-import { openEvoluNode } from './evolu/node';
+import { openTestEvolu } from './testing';
 import { INDEXES } from './schema';
 import { createSqliteAdapter } from './sqlite-adapter';
 
@@ -22,8 +21,7 @@ describe('the indexes (ADR 178)', () => {
   it('B-48: the stand-in and Evolu hold the same indexes, every one of the list, an id index on each table among them', async () => {
     const stand = createSqliteAdapter({ now: () => '2026-10-23T00:00:00.000Z' });
     onTestFinished(() => stand.close());
-    const evolu = await openEvoluNode({ appName: 'indexes', dir: tmpdir(), memoryOnly: true });
-    onTestFinished(evolu.dispose);
+    const evolu = await openTestEvolu('indexes');
     expect(await heldIndexes(stand)).toEqual(expected);
     expect(await heldIndexes(evolu.adapter)).toEqual(expected);
     expect(expected).toContain('task_id: task(id)');

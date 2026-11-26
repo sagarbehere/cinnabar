@@ -40,6 +40,12 @@ export const TASK_ROW_TABLES = SYNCED_TABLES.filter((t) => TABLES[t].ofTask) as 
 /** [DATA-09] Whether the table's rows carry `updated_by`. */
 export const isSigned = (table: TableName): boolean => TABLES[table].signed;
 
+/**
+ * The device a row from elsewhere is signed with, unless a test names another (ADR 120): here, beside the signed tables,
+ * so the end-to-end helpers read it without core's test support (`testing.ts` re-exports it).
+ */
+export const OTHER_DEVICE = 'other-device';
+
 /** A stored or exported row's values a write may name: all but its id and the columns the storage keeps itself (ADR 057). */
 export function writableValues(storage: Pick<StorageAdapter, 'columns'>, row: Row): Row {
   const out: Row = {};

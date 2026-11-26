@@ -2,6 +2,7 @@
 // here with the other helpers (ADR 058, R-325), so a renamed hook fails the type check, not a sweep run alone.
 import type { Page } from '@playwright/test';
 import type { BareCommandId } from '../../../packages/core/src/commands/args';
+import { OTHER_DEVICE } from '../../../packages/core/src/tables';
 import { withHooks } from './hooks';
 import { HOST_KEYS } from './platform';
 
@@ -238,23 +239,24 @@ export const repeatSelection = (page: Page, phrase: string | null): Promise<void
 export const doneOccurrence = (page: Page, made: boolean): Promise<void> =>
   withHooks(
     page,
-    async (h, on) => {
+    async (h, { on, otherDevice }) => {
       const { storage } = h.__cinnabar.core;
       const [series, copy] = await storage.query<{ id: string }>({
         sql: 'SELECT id FROM task t WHERE NOT EXISTS (SELECT 1 FROM task c WHERE c.parent_id = t.id) ORDER BY id LIMIT 2',
         params: [],
       });
-      // R-451: status and its completion time move together (§4 rule 6); the copy keeps an ordinary id, malformed on purpose: a row of the large list,
+      // Status and its completion time move together (§4 rule 6); the copy keeps an ordinary id, malformed on purpose: a row of the large list,
       // so the sweep times the list it was. Raw `mutate`, not syncedChange (ADR 049): that finds its row by title, and the large list's titles repeat.
+      // arch-exception(done-copy-by-hand): a done copy written by hand, in the page, where core's `doneCopyStored` can't run
       const values = on
         ? { status: 'done', completed_at: new Date().toISOString(), repeat_of: series!.id, repeat_date: '2026-09-20' }
         : { status: 'open', completed_at: null, repeat_of: null, repeat_date: null };
       await storage.mutate([
-        { type: 'update', table: 'task', id: copy!.id, values: { ...values, updated_by: 'other-device' } },
+        { type: 'update', table: 'task', id: copy!.id, values: { ...values, updated_by: otherDevice } },
       ]);
       await h.__cinnabar.idle(); // the refresh the change posted
       if (on) h.__cinnabar.select(copy!.id, 'replace');
       await h.__cinnabar.idle();
     },
-    made,
+    { on: made, otherDevice: OTHER_DEVICE },
   );

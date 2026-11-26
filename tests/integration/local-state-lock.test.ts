@@ -2,9 +2,8 @@
 // read-change-write in each at once keeps both changes, under the lock named for the database; another database's
 // values don't wait for it.
 import { keepFold, readLocal, updateLocal, VIEW_FOLDS } from '@cinnabar/core';
-import { openEvoluNode } from '@cinnabar/storage/evolu/node';
-import { tmpdir } from 'node:os';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { openTestEvolu } from '@cinnabar/storage/testing';
+import { describe, expect, it } from 'vitest';
 
 /** [DATA-13] ADR 188: `id` collapsed in the view `today`, kept as a window keeps it. */
 const collapse = (local: Parameters<typeof keepFold>[0], id: string) =>
@@ -13,9 +12,7 @@ const collapse = (local: Parameters<typeof keepFold>[0], id: string) =>
 const kept = async (local: Parameters<typeof readLocal>[0]) => (await readLocal(local, VIEW_FOLDS))?.today?.except;
 
 const open = async (appName: string, mnemonic?: string) => {
-  const opened = await openEvoluNode({ appName, dir: tmpdir(), memoryOnly: true, ...(mnemonic ? { mnemonic } : {}) });
-  onTestFinished(opened.dispose);
-  return opened;
+  return openTestEvolu(appName, mnemonic ? { mnemonic } : {});
 };
 
 describe('a kept value two windows of one account change at once, on Evolu (R-304)', () => {

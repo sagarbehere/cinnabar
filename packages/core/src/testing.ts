@@ -1,12 +1,11 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
-import { isSigned, writableValues } from './tables';
+import { isSigned, OTHER_DEVICE, writableValues } from './tables';
 import { asPropId, asPropKey, type Change, type PropId } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import type { LocalState, Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
-import { openEvoluNode } from '@cinnabar/storage/evolu/node';
+import { openTestEvolu } from '@cinnabar/storage/testing';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
-import { tmpdir } from 'node:os';
 import { dayStartIn, zonedInstant, type Clock } from './clock';
 import type { CoreContext } from './context';
 import { logDetail, type LogDetail } from './log-detail';
@@ -111,19 +110,11 @@ export function createTestCore(o: CoreOptions = {}): TestCore<SqliteAdapter> {
 /** The adapters a test can run on (ADR 049, decision 3). */
 export type TestAdapter = 'sqlite' | 'evolu';
 
-/**
- * How each Evolu database this test file opened is closed, kept on the global (`Symbol.for('cinnabar.openedOnEvolu')`), so
- * `tests/setup/close-evolu.ts` closes them when the file ends without loading this module into every file (R-118).
- */
-const openedOnEvolu = ((globalThis as Record<symbol, unknown>)[Symbol.for('cinnabar.openedOnEvolu')] ??=
-  []) as (() => Promise<void>)[];
-
 /** A core on the given adapter; Evolu runs in Node, in memory, with no relay. */
 export async function openTestCore(o: CoreOptions & { adapter?: TestAdapter } = {}): Promise<TestCore> {
   const clock = o.clock ?? testClock();
   if (o.adapter !== 'evolu') return createTestCore(o);
-  const { adapter, dispose } = await openEvoluNode({ appName: 'core-test', dir: tmpdir(), memoryOnly: true });
-  openedOnEvolu.push(dispose);
+  const { adapter } = await openTestEvolu('core-test'); // closed when the file ends
   return coreOn(adapter, o, clock);
 }
 
@@ -285,7 +276,7 @@ export const MANY_WRITES_MS = 30_000;
 // Writing rows as they arrive from elsewhere (ADR 120): the one way tests write rows; `storedRows` reads them.
 
 /** The device a row from elsewhere is signed with, unless a test names another (ADR 120). */
-export const OTHER_DEVICE = 'other-device';
+export { OTHER_DEVICE };
 
 /** One row written from elsewhere; with no `id`, a new row. */
 export interface ElsewhereWrite {

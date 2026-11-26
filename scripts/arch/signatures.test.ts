@@ -452,6 +452,21 @@ const CASES = {
     caught: "    copy: () => (document.getSelection()?.isCollapsed === false ? undefined : () => emit('copy')),",
     passed: "    copy: () => (textSelected() ? undefined : () => emit('copy')),",
   },
+  'evolu-opened-by-hand': {
+    file: 'tests/integration/evolu-adapter.test.ts',
+    caught: "  const opened = await openEvoluNode({ appName: 'todos-test', dir: tmpdir(), memoryOnly: true });",
+    passed: "  const opened = await openTestEvolu('todos-test');",
+  },
+  'other-device-literal': {
+    file: 'tests/e2e/support/device.ts',
+    caught: "      const signed = signers.includes(table) ? { updated_by: 'other-device' } : {};",
+    passed: '      const signed = signers.includes(table) ? { updated_by: otherDevice } : {};',
+  },
+  'process-alive-copy': {
+    file: 'scripts/test-impact/tier-lock.ts',
+    caught: '    process.kill(pid, 0);',
+    passed: "    process.kill(child.pid, 'SIGTERM'); const alive = isRunning(pid);",
+  },
   'html5-drag': {
     file: 'packages/ui/src/components/Sidebar.vue',
     caught: '          draggable="true"',
