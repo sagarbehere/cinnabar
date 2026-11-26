@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Help → About's *Licence* row reads "AGPL 3.0 + exception", as Cinnabar's licence isn't plain AGPL; on the phone a long address wraps after a slash beside its one-line label.
 - Help → About → *Licence* opens with a sentence naming the licence, its permission for app stores and the filter language's MIT License; *Source code* shows where it goes (the project's address, not just "github.com").
 - Help → About shows Cinnabar's icon, name and version, then *Licence* (a page with the licence texts, readable offline), *Source code*, *Support* and *Website* (each opens in the browser, or Mail), and what the app is built with. *All open-source licences* lists every open-source package the app contains, with its licence and copyright, made when the app is built.
 - Help → About names the build as "Version 0.1.0 · Build 2277 (4a56da2)": the version, the same build number TestFlight shows, and the code's short hash. Settings → General no longer has a *Version* row.
