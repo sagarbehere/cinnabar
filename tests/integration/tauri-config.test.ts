@@ -240,4 +240,26 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     // What the generated configs hold stays the committed default: the release config is never written into them.
     expect(tauriConfig().identifier).toBe(BUNDLE_ID);
   });
+
+  it('ADR 207: the iOS app ships a privacy manifest: Apple’s file-timestamp category for its own files (C617.1), no tracking, nothing collected', () => {
+    // The binary reaches `stat` and `fstat` through Rust's standard library, sizing and finding the shell's files in its
+    // own container; no other required-reason API (docs/reviews/2026-11-26-required-reason-apis.md).
+    const manifest = tauri('gen/apple/cinnabar_iOS/PrivacyInfo.xcprivacy').replace(/\s+/g, '');
+    expect(manifest).toContain(
+      '<dict><key>NSPrivacyTracking</key><false/><key>NSPrivacyTrackingDomains</key><array/>' +
+        '<key>NSPrivacyCollectedDataTypes</key><array/><key>NSPrivacyAccessedAPITypes</key><array><dict>' +
+        '<key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryFileTimestamp</string>' +
+        '<key>NSPrivacyAccessedAPITypeReasons</key><array><string>C617.1</string></array></dict></array></dict>',
+    );
+    // Copied into the app's bundle: a resource of the app's target in the committed Xcode project.
+    const project = tauri('gen/apple/cinnabar.xcodeproj/project.pbxproj');
+    const resources =
+      /\/\* Begin PBXResourcesBuildPhase section \*\/([\s\S]*?)\/\* End PBXResourcesBuildPhase section \*\//.exec(
+        project,
+      )?.[1];
+    expect(resources).toContain('/* PrivacyInfo.xcprivacy in Resources */');
+    expect(project).toMatch(
+      /\/\* PrivacyInfo\.xcprivacy \*\/ = \{isa = PBXFileReference; path = PrivacyInfo\.xcprivacy;/,
+    );
+  });
 });

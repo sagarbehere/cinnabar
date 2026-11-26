@@ -1,6 +1,6 @@
 # Apple's required-reason APIs against the iOS app (R-567): a draft for the owner
 
-Draft, 2026-11-26, for the owner to check before any `PrivacyInfo.xcprivacy` is added (the owner: "Don't add a manifest until I've seen it"). Nothing in the repository changes with it.
+Draft, 2026-11-26, for the owner to check before any `PrivacyInfo.xcprivacy` is added (the owner: "Don't add a manifest until I've seen it"). **Settled the same day:** the owner said yes (no ITMS-91053 email had come); Apple's list was read again from its documentation's data (the same five categories; the disk-space list now also names `getattrlist`'s family, `systemFreeSize` and `systemSize`, none in the binary); build 2359's binary imports the same two symbols; the manifest is as below (ADR 207's *As built*).
 
 ## How it was checked
 

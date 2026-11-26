@@ -13,6 +13,7 @@
 		66FFF155F5105CD803B5BEBE /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 8395E0C859FD05340288C56A /* libapp.a */; };
 		6AE9DA911D34835334F7B92D /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 9337294B07CF171BD4701FFA /* assets */; };
 		87B19339AE6801B464A79F64 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 70D0A167F4DEAD5A724617D6 /* LaunchScreen.storyboard */; };
+		990D41DE326630231EA9DBFA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7E0D70F6DACF782212BE568D /* PrivacyInfo.xcprivacy */; };
 		9A4D820BF291D5D43290B5A3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 14872BFF950389150C820703 /* Assets.xcassets */; };
 		9B4568DC73359256840AA12D /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 386F32111449BC3A9773EECD /* MetalKit.framework */; };
 		A25A92AA6C70F8E8D6ABBC90 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 50B7EE97E8545296EC7022BF /* CoreGraphics.framework */; };
@@ -29,6 +30,7 @@
 		3C6DAC84252F8A3B0097F1E6 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		50B7EE97E8545296EC7022BF /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		70D0A167F4DEAD5A724617D6 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		7E0D70F6DACF782212BE568D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8395E0C859FD05340288C56A /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
 		9337294B07CF171BD4701FFA /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = assets; sourceTree = SOURCE_ROOT; };
 		99B26A90B9606A862EA337BA /* bindings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bindings.h; sourceTree = "<group>"; };
@@ -74,6 +76,7 @@
 			children = (
 				9E463744751DCDCEBEBEE0BF /* cinnabar_iOS.entitlements */,
 				B189E1AE1FF1F34D1AF1EC2A /* Info.plist */,
+				7E0D70F6DACF782212BE568D /* PrivacyInfo.xcprivacy */,
 			);
 			path = cinnabar_iOS;
 			sourceTree = "<group>";
@@ -210,6 +213,7 @@
 			files = (
 				9A4D820BF291D5D43290B5A3 /* Assets.xcassets in Resources */,
 				87B19339AE6801B464A79F64 /* LaunchScreen.storyboard in Resources */,
+				990D41DE326630231EA9DBFA /* PrivacyInfo.xcprivacy in Resources */,
 				6AE9DA911D34835334F7B92D /* assets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
