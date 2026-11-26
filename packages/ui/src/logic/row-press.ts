@@ -3,10 +3,10 @@
 // selection mode ([UI-85]). ADR 191: a finger's, on the phone and wherever the main pointer is a finger, held still
 // lifts the row (`holdToLift`); moved then, it drags as the mouse's does; let go, it opens the row's menu (in the
 // selection mode, it is a tap). The window's moves are watched until the press ends.
-import { onBeforeUnmount, shallowRef } from 'vue';
+import { shallowRef } from 'vue';
 import { holdToLift, type Press } from './long-press';
 import { rowSwipe, type SwipeWay } from './swipe';
-import { windowTimers, type Point } from './timing';
+import type { Point } from './timing';
 import { liftClickSwallower, type LiftHost } from './lift-click';
 import { byMouse, pressListeners } from './press-kind';
 
@@ -196,18 +196,6 @@ export function createRowPress(d: RowPressDeps & PressHost) {
     holdsOwn,
     dispose: () => (release(), finger.end(), swallow.stop()),
   };
-}
-
-/** The list's row press, on the window: ended when the list goes. */
-export function useRowPress(d: RowPressDeps) {
-  const press = createRowPress({
-    ...d,
-    win: window,
-    timers: windowTimers,
-    widthOf: (e) => (e.currentTarget as HTMLElement).getBoundingClientRect().width,
-  });
-  onBeforeUnmount(press.dispose);
-  return press;
 }
 
 /** ADR 191: the rows a virtual list draws (indexes, in order), with the row a finger holds kept among them (-1: none held). */
