@@ -3,6 +3,7 @@ import type { Screen } from '../../apps/app/src/screen-keys';
 import { expect, test } from './support/fixtures';
 import { sidebar, viewsBack } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
+import { openHelp, openTrash, openView } from './support/screens';
 
 // [UI-32] L3 of the iPhone check: the views screen was the desktop's sidebar at the desktop's sizes (links 32px, the
 // footer's icons 21px), and Help's × and tabs were small, because no phone test judged those screens. Every screen is
@@ -15,16 +16,11 @@ const SCREENS = {
   list: { judgedIn: 'phone-list.spec.ts' },
   settings: { judgedIn: 'phone-settings.spec.ts' },
   help: {
-    open: async (page) => (await views(page), await sidebar(page).getByRole('button', { name: 'Help' }).tap()),
+    open: async (page) => (await views(page), await openHelp(page, 'tap')),
     within: '[role=region][aria-label=Help]',
   },
   trash: {
-    open: async (page) => (
-      await views(page),
-      await sidebar(page)
-        .getByRole('button', { name: /^Trash/ })
-        .tap()
-    ),
+    open: async (page) => (await views(page), await openTrash(page, 'tap')),
     within: 'section[aria-label=Trash]',
   },
   editor: {
@@ -58,10 +54,7 @@ test('@phone [UI-60] [UI-59] Help’s tabs stand above its page, and the quick f
   expect((await tabs.boundingBox())!.y).toBeLessThan((await text.boundingBox())!.y);
   expect(await width(text)).toBeGreaterThan(screenWidth * 0.75);
   await page.getByRole('button', { name: 'Close help' }).tap(); // back to the views screen it was opened from
-  await sidebar(page)
-    .getByRole('button', { name: /^Today/ })
-    .first()
-    .tap();
+  await openView(page, 'Today', 'tap');
   await page.getByRole('button', { name: 'View actions' }).tap();
   await page.getByRole('menuitem', { name: /Quick filter/ }).tap();
   const field = page.getByRole('textbox', { name: 'Quick filter' });

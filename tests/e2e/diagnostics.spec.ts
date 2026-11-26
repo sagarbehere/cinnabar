@@ -3,7 +3,7 @@
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { WAKE_WORDS } from '../../packages/core/src/wake-log';
 import { expect, openApp, test } from './support/fixtures';
-import { help, screenTitle, settings, sidebar, toast, viewsBack } from './support/landmarks';
+import { help, screenTitle, settings, toast, viewsBack } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
 import { openHelp, openSettings } from './support/screens';
 
@@ -70,7 +70,7 @@ test('@phone [UI-116] [UI-32] on the phone, Help → Diagnostics is Help’s las
 }) => {
   await openApp(page, { wakeLog: true });
   await viewsBack(page).tap();
-  await sidebar(page).getByRole('button', { name: 'Help' }).tap();
+  await openHelp(page, 'tap');
   await help(page).getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'Diagnostics' }).tap();
   await expect(help(page).getByRole('region', { name: WAKE_WORDS.summary })).toBeVisible();
   const within = '[role=region][aria-label=Help]';

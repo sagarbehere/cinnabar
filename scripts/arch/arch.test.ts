@@ -573,7 +573,7 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('tests/e2e/support/landmarks.ts', text, sig).hits).toEqual([]);
   });
 
-  it('e2e-screen-open: a spec opens a view or screen through the openers, in each form it was written, one-line or broken by the formatter', () => {
+  it('e2e-screen-open: a spec opens a view or screen through the openers, in each form it was written (a click, a key, the phone’s tap), one-line or broken by the formatter', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'e2e-screen-open');
     const text = [
       'await page.keyboard.press(`${mod}+7`); // All tasks',
@@ -585,12 +585,17 @@ describe('ownership signatures (ADR 046)', () => {
       'await sidebar(page)',
       "  .getByRole('button', { name: /^Upcoming/ })",
       '  .click();',
+      "await sidebar(page).getByRole('button', { name: 'Settings' }).tap();",
+      "await views.getByRole('button', { name: /^Anytime/ }).tap();",
+      "await sidebar(page).getByRole('button', { name: /^Today/ }).first().tap();",
       'await page.keyboard.press(`${mod}+k`);',
       "await sidebar(page)\n  .getByRole('button', { name: /^Upcoming/ })\n  .click({ button: 'right' });",
       "await expect(sidebar(page).getByRole('button', { name: /^Today/ })).toContainText('11');",
       "await openView(page, 'Today');",
     ].join('\n');
-    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 10, 11, 12,
+    ]);
     expect(scanFile('tests/e2e/support/screens.ts', text, sig).hits).toEqual([]);
   });
 

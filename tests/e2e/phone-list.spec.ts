@@ -6,6 +6,7 @@ import { smallTargets } from './support/phone';
 import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
 import { framesPass, pastCompleteLinger } from './support/timing';
+import { openView } from './support/screens';
 
 // [UI-24] D79: a view's screen on the phone: "⋯" holds the header's quick filter and view options, Undo and Redo, and the
 // view's commands (the items are the store's, `menus.test.ts`: this proves the wiring); each row's chevron and checkbox
@@ -201,9 +202,7 @@ test('@phone [UI-87] B-116: a view’s list shown again, by forward, by its link
   await framesPass(page);
   expect(await place()).toEqual(left);
   await page.goBack();
-  await sidebar(page)
-    .getByRole('button', { name: /^Today/ })
-    .tap(); // the view open, by its link
+  await openView(page, 'Today', 'tap'); // the view open, by its link
   await expect(page.getByRole('tree')).toBeVisible();
   await framesPass(page);
   expect(await place()).toEqual(left);

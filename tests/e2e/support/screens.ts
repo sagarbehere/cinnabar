@@ -5,7 +5,7 @@
 // open screens only through these (signature `e2e-screen-open`); `goToApp` and `openApp` are the start's. They wait for
 // the opening job, not for a title: an editor with unsaved changes asks first (that job only shows the question), and
 // the screen opens on the answer's click, which the test waits for itself.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { sidebar } from './landmarks';
 import { mod } from './keys';
 import { queueIdle } from './queue';
@@ -16,9 +16,13 @@ export async function openViewByKey(page: Page, n: number): Promise<void> {
   await queueIdle(page);
 }
 
-/** [UI-01] A view by a click on its name in the sidebar (`name`: the name's start, its count may follow). */
-export async function openView(page: Page, name: string): Promise<void> {
-  await sidebarButton(page, name).click();
+/** How a sidebar button is pressed: a click, or the phone's tap (on the views screen, which the test has shown). */
+export type Press = 'click' | 'tap';
+const press = (button: Locator, by: Press) => (by === 'tap' ? button.tap() : button.click());
+
+/** [UI-01] A view by its name in the sidebar (`name`: the name's start, its count may follow), clicked or tapped. */
+export async function openView(page: Page, name: string, by: Press = 'click'): Promise<void> {
+  await press(sidebarButton(page, name), by);
   await queueIdle(page);
 }
 
@@ -27,19 +31,20 @@ const sidebarButton = (page: Page, name: string) =>
   sidebar(page).getByRole('button', { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) });
 
 /** [UI-63] The Trash, by its button in the sidebar. */
-export async function openTrash(page: Page): Promise<void> {
-  await openView(page, 'Trash');
+export async function openTrash(page: Page, by: Press = 'click'): Promise<void> {
+  await openView(page, 'Trash', by);
 }
 
-/** [CMD-51] Settings, by its key (`key`) or its button. */
-export async function openSettings(page: Page, by: 'key' | 'click' = 'click'): Promise<void> {
+/** [CMD-51] Settings, by its key (`key`), its button, or the phone's tap on it in the views screen. */
+export async function openSettings(page: Page, by: 'key' | Press = 'click'): Promise<void> {
   if (by === 'key') await page.keyboard.press(`${mod}+,`);
+  else if (by === 'tap') await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
   else await page.getByRole('button', { name: 'Settings' }).click();
   await queueIdle(page);
 }
 
-/** [UI-60] Help, by its button in the sidebar. */
-export async function openHelp(page: Page): Promise<void> {
-  await sidebar(page).getByRole('button', { name: 'Help' }).click();
+/** [UI-60] Help, by its button in the sidebar, clicked or tapped. */
+export async function openHelp(page: Page, by: Press = 'click'): Promise<void> {
+  await press(sidebar(page).getByRole('button', { name: 'Help' }), by);
   await queueIdle(page);
 }

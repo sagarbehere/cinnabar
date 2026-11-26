@@ -4,6 +4,7 @@ import { row, taskPane } from './support/rows';
 import { screenTitle, settings, sidebar, viewsBack } from './support/landmarks';
 import { openSyncSetup } from './support/sync';
 import { palette } from './support/entry';
+import { openView } from './support/screens';
 
 // ADR 174: the phone project's smoke test, at an iPhone's size with touch. It grows with the phone's screens ([UI-24]–[UI-27], [UI-83]–[UI-91]).
 test('@phone [UI-84] the app opens at a phone’s size, and a tap on a row opens its task’s screen', async ({
@@ -27,13 +28,13 @@ test('@phone [UI-83] [UI-24] the views screen and a view’s list, one at a time
   await expect(screenTitle(page)).toBeHidden();
   const box = await views.boundingBox();
   expect(box?.width).toBe(page.viewportSize()?.width); // full screen
-  await views.getByRole('button', { name: /^Anytime/ }).tap();
+  await openView(page, 'Anytime', 'tap');
   await expect(screenTitle(page)).toHaveText('Anytime');
   await expect(views).toBeHidden();
   await expect(page.getByRole('tree')).toBeFocused(); // its keys go to the list
   // R-262: the same view again, so nothing but the views screen giving way brings the list back: it takes the keys too
   await viewsBack(page).tap();
-  await views.getByRole('button', { name: /^Anytime/ }).tap();
+  await openView(page, 'Anytime', 'tap');
   await expect(views).toBeHidden();
   await expect(page.getByRole('tree')).toBeFocused();
 });

@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import { openQuickAdd, palette, quickAddField, quickAddSheet } from './support/entry';
 import { sidebar } from './support/landmarks';
 import { liftAndLetGo } from './support/touch';
+import { openHelp, openView } from './support/screens';
 
 // [UI-86] ADR 173 decision 7, D78: no key glyphs on the phone until a key is pressed; a touch hides them again, and typing
 // in a field doesn't count as a key. The rule's cases are `key-hints.test.ts`, what the store draws `menus.test.ts`: this
@@ -13,9 +14,7 @@ test('@phone [UI-86] no glyphs before any input or after typing a title; a key b
   const quickFind = sidebar(page).getByRole('button', { name: /Quick find/ });
   await page.goBack(); // the views screen, with no press yet
   await expect(quickFind).toHaveText('Quick find'); // no ⌘K beside it
-  await sidebar(page)
-    .getByRole('button', { name: /^Inbox/ })
-    .tap();
+  await openView(page, 'Inbox', 'tap');
 
   await openQuickAdd(page);
   await quickAddField(page).pressSequentially('Buy milk'); // an on-screen keyboard's keys, into a text field
@@ -23,9 +22,7 @@ test('@phone [UI-86] no glyphs before any input or after typing a title; a key b
   await expect(quickAddSheet(page)).toBeHidden();
   await page.goBack(); // the views screen, with no press since the typing
   await expect(quickFind).toHaveText('Quick find'); // typing a title brought no glyphs back
-  await sidebar(page)
-    .getByRole('button', { name: /^Inbox/ })
-    .tap();
+  await openView(page, 'Inbox', 'tap');
   const menu = page.getByRole('menu', { name: 'Task actions' });
   await liftAndLetGo(page.getByRole('treeitem').first(), menu);
   await expect(menu.getByRole('menuitem', { name: /Delete task/ })).toHaveText('Delete task'); // no ⌫
@@ -42,6 +39,6 @@ test('@phone [UI-86] no glyphs before any input or after typing a title; a key b
   await done.tap(); // a touch again: glyphs hidden
 
   await page.goBack(); // the views screen
-  await sidebar(page).getByRole('button', { name: 'Help' }).tap();
+  await openHelp(page, 'tap');
   await expect(page.getByRole('main').locator('kbd').first()).toHaveText('⏎'); // Help's pages are a reference to the keys: as this platform shows them ({keys:Enter}), after a touch too
 });

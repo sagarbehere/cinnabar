@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { entryOpen, quickAddSheet } from './support/entry';
-import { screenTitle, sidebar, viewsBack } from './support/landmarks';
+import { screenTitle, viewsBack } from './support/landmarks';
 import { row, taskPane } from './support/rows';
 import { openView } from './support/screens';
 
@@ -44,9 +44,7 @@ test.describe('an iPad', () => {
     await entryOpen(page); // the desktop's arrangement: the entry row in the list, as N opens it
     await expect(quickAddSheet(page)).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await sidebar(page)
-      .getByRole('button', { name: /^Logbook/ })
-      .tap();
+    await openView(page, 'Logbook', 'tap');
     await expect(screenTitle(page)).toHaveText('Logbook');
     await expect(plus(page)).toHaveCount(0);
   });
@@ -55,9 +53,7 @@ test.describe('an iPad', () => {
 test('@phone [UI-96] [UI-24] the floating + is on a view’s list, and not in the Logbook', async ({ app: page }) => {
   await expect(plus(page)).toBeVisible();
   await viewsBack(page).tap();
-  await sidebar(page)
-    .getByRole('button', { name: /^Logbook/ })
-    .tap();
+  await openView(page, 'Logbook', 'tap');
   await expect(screenTitle(page)).toHaveText('Logbook');
   await expect(plus(page)).toHaveCount(0);
 });

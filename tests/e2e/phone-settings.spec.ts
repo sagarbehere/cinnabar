@@ -4,6 +4,7 @@ import { palette } from './support/entry';
 import { screenTitle, settings, sidebar, viewEditor, viewsBack } from './support/landmarks';
 import { smallTargets } from './support/phone';
 import { row } from './support/rows';
+import { openSettings } from './support/screens';
 
 // [UI-87] ADR 172, D74: on the phone Settings is a stack of screens: its sections, a section, and a list's item over
 // its list, "‹" at the top left of each. Back's count is the store's (`phone-history.test.ts`): this proves the wiring.
@@ -17,7 +18,7 @@ test('@phone [UI-87] Settings’ sections, a section and an item’s panel, one 
   app: page,
 }) => {
   await viewsBack(page).tap();
-  await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
+  await openSettings(page, 'tap');
   await expect(title(page)).toHaveText('Settings');
   await expect(sections(page).getByRole('button')).toHaveText([
     /^General/,
@@ -57,7 +58,7 @@ test('@phone [UI-87] [UI-58] a sidebar group is made by the New sidebar group fi
   app: page,
 }) => {
   await viewsBack(page).tap();
-  await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
+  await openSettings(page, 'tap');
   await section(page, 'Views').tap();
   const list = settings(page).getByRole('navigation', { name: 'Views', exact: true });
   const groupPanel = settings(page).getByRole('region', { name: 'Sidebar group' });
@@ -135,7 +136,7 @@ test('@phone [UI-87] by keyboard, a Settings screen that comes up takes the focu
   app: page,
 }) => {
   await viewsBack(page).tap();
-  await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
+  await openSettings(page, 'tap');
   await section(page, 'Views').focus();
   await page.keyboard.press('Enter');
   await expect(settings(page).getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
@@ -174,7 +175,7 @@ test('@phone [UI-91] Export hands its file to the share sheet where the browser 
     });
   });
   await viewsBack(page).tap();
-  await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
+  await openSettings(page, 'tap');
   await section(page, 'Data').tap();
   await settings(page).getByRole('button', { name: 'Export all data as JSON' }).tap();
   await expect
@@ -186,7 +187,7 @@ test('@phone [UI-87] [PROP-04] ADR 206: a built-in field tapped opens its panel 
   app: page,
 }) => {
   await viewsBack(page).tap();
-  await sidebar(page).getByRole('button', { name: 'Settings' }).tap();
+  await openSettings(page, 'tap');
   await section(page, 'Properties').tap();
   const list = settings(page).getByRole('navigation', { name: 'Properties' });
   const panel = settings(page).getByRole('region', { name: 'Built-in field' });
