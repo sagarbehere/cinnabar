@@ -170,6 +170,34 @@ fn link_allowed(url: &str) -> Result<(), String> {
     }
 }
 
+#[cfg(all(test, apple))]
+mod link_tests {
+    use super::link_allowed;
+
+    #[test]
+    fn ui_117_only_https_and_mailto_links_open() {
+        for ok in [
+            "https://example.org",
+            "https://github.com/example/todo",
+            "mailto:help@example.org",
+        ] {
+            assert!(link_allowed(ok).is_ok(), "{ok}");
+        }
+        for refused in [
+            "http://example.org",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
+            "",
+            " https://example.org",
+            "HTTPS://example.org",
+            "https:/example.org",
+        ] {
+            assert!(link_allowed(refused).is_err(), "{refused}");
+        }
+    }
+}
+
 /// [UI-117] One of the project's links (Help → About) in the Mac's browser or mail: macOS's `open`, given the address as
 /// an argument (no shell reads it).
 #[cfg(target_os = "macos")]

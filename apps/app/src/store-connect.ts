@@ -62,13 +62,14 @@ function uiFor(b: StoreSections, o: Pick<AppOptions, 'about'>): (t: Target) => U
     openHelp: (page) => editor.leaveEditor(() => screens.openHelp(page)),
     // [UI-117] from About, so no editor is open; the texts loaded first, once, so the page opens whole
     openLicence: async () => {
-      if (!state.licenceTexts && o.about) state.licenceTexts = markRaw(await o.about.licences());
+      if (!state.licenceTexts) state.licenceTexts = markRaw(await o.about.licences());
       screens.openHelpSubpage('licence');
     },
-    // [UI-117] ADR 235 decision 7: a link the build has, in the browser or mail; a refusal is the command's problem
+    // [UI-117] ADR 235 decision 7: a link the build has, in the browser or mail (About shows only those); a refusal is
+    // the command's problem
     openProjectLink: async (link) => {
-      const url = o.about ? linkAddress(o.about.links, link) : null;
-      if (url && o.about) await o.about.open(url);
+      const url = linkAddress(o.about.links, link);
+      if (url) await o.about.open(url);
     },
     openTrash: () => editor.leaveEditor(screens.openTrash),
     promptNewTask: (kind) => b.edit.entry.startEntry(kind, t.selection),

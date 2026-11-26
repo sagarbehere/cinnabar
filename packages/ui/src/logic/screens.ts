@@ -33,6 +33,8 @@ const HELP_PHONE_SCREENS = ['pages', 'page'] as const;
 export type HelpPhoneScreen = (typeof HELP_PHONE_SCREENS)[number];
 /** [UI-87] How many of Help's screens are under this one: what Back closes one by one. */
 export const helpScreensUnder = (s: HelpPhoneScreen): number => HELP_PHONE_SCREENS.indexOf(s);
+/** [UI-87] [UI-117] How many of Help's screens are under the top one: its phone screen's, one more for a page under a page. */
+export const helpDepth = (s: HelpPhoneScreen, subpage: boolean): number => helpScreensUnder(s) + (subpage ? 1 : 0);
 /** [UI-87] The screen under this one, Back's; none under the list of pages. */
 export const helpScreenUnder = (s: HelpPhoneScreen): HelpPhoneScreen | undefined =>
   HELP_PHONE_SCREENS[helpScreensUnder(s) - 1];

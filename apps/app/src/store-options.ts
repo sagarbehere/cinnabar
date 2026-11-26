@@ -33,8 +33,8 @@ export interface AppOptions {
   textSize: DeviceValue<number>;
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => Promise<Saved>;
-  /** [UI-117] Help → About's links: the build's (ADR 235 decision 5), and how one opens (`links.ts`); none in tests and stories. */
-  about?: {
+  /** [UI-117] Help → About's links: the build's (ADR 235 decision 5), how one opens (`links.ts`), and the licence texts. */
+  about: {
     links: ProjectLinks;
     open: (url: string) => Promise<void>;
     /** ADR 235 decision 6: the licence texts, bundled, loaded the first time *Licence* opens (`licence-texts.ts`). */

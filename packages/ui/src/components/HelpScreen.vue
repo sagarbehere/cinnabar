@@ -5,7 +5,7 @@ import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 import PhoneScreenList from './PhoneScreenList.vue';
 import PhoneScreenTop from './PhoneScreenTop.vue';
-import { helpPages, helpScreensUnder, type HelpPageKey, type HelpPhoneScreen } from '../logic/screens';
+import { helpDepth, helpPages, type HelpPageKey, type HelpPhoneScreen } from '../logic/screens';
 
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -35,7 +35,7 @@ const pageTitle = computed(() => PAGES.value.find(([k]) => k === shown.value)?.[
 /** [UI-117] The screen's title: a page under the page shown, else the page. */
 const title = computed(() => props.subpage ?? pageTitle.value);
 /** [UI-87] How deep the phone's screen is: Help's list, a page, or a page under it ([UI-117]). */
-const depth = computed(() => (props.phoneScreen ? helpScreensUnder(props.phoneScreen) + (props.subpage ? 1 : 0) : 0));
+const depth = computed(() => (props.phoneScreen ? helpDepth(props.phoneScreen, Boolean(props.subpage)) : 0));
 
 /**
  * [UI-87] A Help screen coming up on the phone takes the focus, as Settings' do: a page at its "‹", going back to the

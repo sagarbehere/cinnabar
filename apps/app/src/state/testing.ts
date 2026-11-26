@@ -186,6 +186,9 @@ export function memoryHistory() {
   };
 }
 
+/** [UI-117] A build without the project's links (the tests' default, as the tests' builds have none). */
+const NO_LINKS = { source: null, website: null, support: null };
+
 /**
  * Opens the store as the app does, on a new account (its built-in views written, ADR 083); `options`
  * replace the defaults. `answersLater`: the store's queries are answered a turn later (`answeringLater`);
@@ -227,6 +230,7 @@ export async function createTestStore(
     pointer: { finger: () => false, follow: () => undefined }, // a mouse; a test of a finger passes its own (R-316)
     history: memoryHistory().host, // [UI-87] a test of Back passes its own
     painted: async () => {}, // [UI-83] P2: a test of the order passes its own
+    about: { links: NO_LINKS, open: async () => undefined, licences: async () => [] }, // [UI-117] a test of About passes its own
     ...replaced,
   });
   return { store, core, faults };

@@ -16,7 +16,7 @@ _Last updated: 2026-11-26, the hundred-and-twenty-eighth session (its end)._
 
 ## Next
 
-**Deployed:** TestFlight build 2277 at 4dfa00e (ADR 233 and its two amendments; without a full run: one snapshot timed out at load 17, the suite passed alone); web and the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D188, B-219, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 4779980b's passed; due again after item 0. 
+**Deployed:** TestFlight build 2277 at 4dfa00e (ADR 233 and its two amendments; without a full run: one snapshot timed out at load 17, the suite passed alone); web and the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D188, B-220, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 4779980b's passed; due again after item 0. 
 
 **In order** (the owner, 2026-11-25 and 2026-11-26):
 0. **Now, in this order (the owner, 2026-11-26):** (a) **ADR 236** built (bd5a0147); its Simulator hand checks (the export's share sheet whole, the back swipe, a reminder's tap) and the iPhone's wait for the owner and the next build. (b) **ADR 235's unit 2**: About in layout B (the icon, the name, the version line; the list *Licence* → a page of the bundled licence texts, *Source code*, *Support*, *Website* from `CINNABAR_SOURCE_URL`, `CINNABAR_WEBSITE_URL`, `CINNABAR_SUPPORT_EMAIL`, their values in `docs/runbooks.md`; *Built with*); links opened by a shell command for `https:` and `mailto:` alone (decision 7). (c) **ADR 235's unit 3**: the generated list of open-source licences, before the App Store release. Then the next TestFlight build at the owner's word (on hold): its device checks are ADR 236's and B-218's (the notifications page opens directly).

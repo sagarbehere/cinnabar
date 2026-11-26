@@ -390,3 +390,30 @@ describe('the schema a command reads (R-112)', () => {
     expect(await currentSchema({ upToDate: () => true }, null, load)).toBe(fresh); // nothing loaded yet
   });
 });
+
+describe('Help → About’s commands (ADR 235)', () => {
+  it('[UI-117] a link opens the build’s address (the support address as mail); Licence loads the texts once and shows them under About', async () => {
+    const opened: string[] = [];
+    let loads = 0;
+    const { store } = await createTestStore({
+      about: {
+        links: { source: 'https://github.com/example/todo', website: null, support: 'help@example.org' },
+        open: async (url) => void opened.push(url),
+        licences: async () => (loads++, [{ title: 'MIT License', text: 'Permission is hereby granted…' }]),
+      },
+    });
+    await store.run('help.source');
+    await store.run('help.support');
+    await store.run('help.website'); // a link this build hasn't: nothing opens
+    expect(opened).toEqual(['https://github.com/example/todo', 'mailto:help@example.org']);
+    await store.run('help.licence');
+    await store.run('help.licence');
+    expect([store.state.screen, store.state.helpPage, store.state.helpSubpage, loads]).toEqual([
+      'help',
+      'about',
+      'licence',
+      1,
+    ]);
+    expect(store.state.licenceTexts?.map((t) => t.title)).toEqual(['MIT License']);
+  });
+});

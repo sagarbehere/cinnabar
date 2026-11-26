@@ -84,7 +84,7 @@ export type {
   AddDevicePage,
   TypePreview,
 } from './screens';
-export { helpScreensUnder, helpScreenUnder, HELP_SUBPAGES, settingsScreensUnder, settingsScreenUnder } from './screens';
+export { helpDepth, helpScreenUnder, HELP_SUBPAGES, settingsScreensUnder, settingsScreenUnder } from './screens';
 export { aboutRows, linkAddress } from './about';
 export type { HelpSubpage } from './about';
 export { tagPickerItems } from './tags';

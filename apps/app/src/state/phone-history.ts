@@ -8,7 +8,7 @@ import type { LeaveTo } from '../screen-keys';
 import type { AppState } from './app-state';
 import { innermost, OVERLAYS, SCREEN_OVERLAY } from './overlays';
 import {
-  helpScreensUnder,
+  helpDepth,
   helpScreenUnder,
   settingsScreensUnder,
   settingsScreenUnder,
@@ -35,7 +35,7 @@ function backDepth(s: AppState): number {
   const settingsUnder = s.screen === 'editor' && s.editor?.returnTo === 'settings' ? 1 + over : 0; // [UI-58] Back from it shows Settings → Views, as it was left
   const settingsShown = s.screen === 'settings' ? over : 0;
   // [UI-87] a page over Help's list of pages; [UI-117] a page under it (About's Licence) over that
-  const helpShown = s.screen === 'help' ? helpScreensUnder(s.helpPhoneScreen) + (s.helpSubpage ? 1 : 0) : 0;
+  const helpShown = s.screen === 'help' ? helpDepth(s.helpPhoneScreen, s.helpSubpage !== null) : 0;
   return (s.phoneBase === 'list' ? 1 : 0) + open + settingsUnder + settingsShown + helpShown + (s.menu ? 1 : 0);
 }
 
