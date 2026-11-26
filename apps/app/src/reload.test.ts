@@ -1,7 +1,7 @@
-// [UI-81] The update's reload waits for this window's writes to be stored first, for a bounded time.
+// [UI-81] The update's reload waits for this window's writes to be stored first, for a bounded time; [UI-73] a start that failed hidden reloads when shown.
 import { RELOAD_WRITES_WAIT_MS } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
-import { afterWrites } from './reload';
+import { afterFailedStart, afterWrites } from './reload';
 
 /**
  * *Reload to update* through `afterWrites`, its waits moving a clock; `confirmedAt`: when the last write is confirmed
@@ -33,5 +33,32 @@ describe('the update’s reload, after this window’s writes ([UI-81])', () => 
     ]);
     expect(await reloadWith(null)).toEqual({ applied: [{ at: RELOAD_WRITES_WAIT_MS, waiting: 2 }], logged: [2] });
     expect(afterWrites(null, { unconfirmedWrites: () => 0 })).toBeNull(); // a native app: no new versions to apply
+  });
+});
+
+describe('a start that failed ([UI-73])', () => {
+  /** A page shown or hidden, its showings told by `showAgain`; says what the failed start did. */
+  function failedStart(shown: boolean) {
+    const listeners: (() => void)[] = [];
+    const did: string[] = [];
+    afterFailedStart(
+      { shown: () => shown, onShown: (l) => void listeners.push(() => l({ hiddenMs: null })) },
+      () => void did.push('message'),
+      (why) => void did.push(`reload: ${why}`),
+    );
+    return { did, showAgain: () => listeners.forEach((l) => l()) };
+  }
+
+  it('[UI-73] failed while shown: the message at once, and no reload', () => {
+    const start = failedStart(true);
+    start.showAgain();
+    expect(start.did).toEqual(['message']);
+  });
+
+  it('[UI-73] failed while hidden (a start in the background): nothing until the page is shown, then one reload, no message', () => {
+    const start = failedStart(false);
+    expect(start.did).toEqual([]);
+    start.showAgain();
+    expect(start.did).toEqual(['reload: start-again']);
   });
 });

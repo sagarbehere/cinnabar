@@ -81,7 +81,7 @@ import { deviceNotifier } from './tauri-notifier';
 import { deviceWakes } from './tauri-wakes';
 import { devWakes } from './dev-wakes';
 import { followShowings } from './follow-showings';
-import { afterWrites, reloadPage } from './reload';
+import { afterFailedStart, afterWrites, reloadPage } from './reload';
 import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import { browserFacts, browserKeeping } from './keep-data';
@@ -260,7 +260,8 @@ onMounted(async () => {
     await focusList();
   } catch (e) {
     logRaw('opening failed', e);
-    problems.value = withFatal(problems.value, { kind: 'cannot-open', reason: failureWords(e) });
+    const fatal = { kind: 'cannot-open', reason: failureWords(e) } as const;
+    afterFailedStart(props.life, () => (problems.value = withFatal(problems.value, fatal)), reloadPage); // [UI-73]
   }
 });
 /** The store, once the storage is open: this device's theme, text size and name read first. */
