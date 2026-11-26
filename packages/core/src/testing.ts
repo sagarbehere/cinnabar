@@ -498,6 +498,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     openTrash: () => void calls.push('trash'),
     openHelp: (p) => void calls.push(`help ${p ?? ''}`),
     openLicence: () => void calls.push('licence'),
+    openOpenSource: () => void calls.push('open source'),
     openProjectLink: (link) => void calls.push(`link ${link}`),
     showTag: (tag) => void calls.push(`tag ${tag}`),
     openTask: (id) => void calls.push(`open ${id}`),

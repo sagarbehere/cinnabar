@@ -48,6 +48,7 @@ import type {
 } from '@cinnabar/ui/logic';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { reactive, type Raw } from 'vue';
+import type { OpenSourceList } from '@cinnabar/core/app-info';
 import type { LeaveTo, Screen } from '../screen-keys';
 import type { Target } from '../target';
 
@@ -314,6 +315,8 @@ export function createAppState(o: AppStateStart) {
     helpSubpage: null as HelpSubpage | null,
     /** [UI-117] The licence texts *Licence* shows, loaded the first time it opens. */
     licenceTexts: null as Raw<readonly { title: string; text: string }[]> | null,
+    /** [UI-117] *All open-source licences*, loaded the first time it opens. */
+    openSource: null as Raw<OpenSourceList> | null,
     /** [UI-63] What the Trash holds (also the sidebar's badge, [UI-62]) and its selected row. */
     trash: { items: [] as Raw<readonly Readonly<TrashItem>[]>, selected: null as string | null },
     editor: null as null | {

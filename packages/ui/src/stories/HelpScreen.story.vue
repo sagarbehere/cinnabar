@@ -6,6 +6,7 @@ import FilterSyntaxHelp from '../components/FilterSyntaxHelp.vue';
 import HelpScreen from '../components/HelpScreen.vue';
 import AboutHelp from '../components/AboutHelp.vue';
 import LicenceHelp from '../components/LicenceHelp.vue';
+import OpenSourceHelp from '../components/OpenSourceHelp.vue';
 import { aboutRows } from '../logic/about';
 import ShortcutsHelp from '../components/ShortcutsHelp.vue';
 import ThemePair from './ThemePair.vue';
@@ -42,6 +43,23 @@ const licences = [
     text: 'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software…',
   },
 ];
+/** [UI-117] All open-source licences' shape: two texts, a package under each, one without a licence file. */
+const openSource = {
+  groups: [
+    {
+      text: 'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy…',
+      packages: [
+        { name: 'vue', version: '3.5.43', licence: 'MIT', copyright: ['Copyright (c) 2018-present, Yuxi (Evan) You'] },
+        { name: 'reka-ui', version: '2.10.5', licence: 'MIT', copyright: [] },
+      ],
+    },
+    {
+      text: 'Apache License\nVersion 2.0, January 2004\n…',
+      packages: [{ name: 'tauri', version: '2.12.0', licence: 'Apache-2.0 OR MIT', copyright: [] }],
+    },
+  ],
+  unfiled: [{ name: 'objc2', version: '0.6.3', licence: 'MIT', copyright: [] }],
+};
 const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [priority], pBinding: undefined });
 </script>
 
@@ -90,6 +108,14 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
       <ThemePair width="390px" height="520px">
         <HelpScreen page="about" phone-screen="page" subpage="Licence" :shortcuts="false"
           ><LicenceHelp :texts="licences"
+        /></HelpScreen>
+      </ThemePair>
+    </Variant>
+    <!-- [UI-117] All open-source licences over About -->
+    <Variant title="the phone: all open-source licences, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="640px">
+        <HelpScreen page="about" phone-screen="page" subpage="All open-source licences" :shortcuts="false"
+          ><OpenSourceHelp :list="openSource"
         /></HelpScreen>
       </ThemePair>
     </Variant>

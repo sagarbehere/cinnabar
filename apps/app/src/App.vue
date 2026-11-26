@@ -79,7 +79,7 @@ import { followShowings } from './follow-showings';
 import { afterFailedStart, afterWrites, reloadPage } from './reload';
 import { BUILD, LINKS } from './build-info';
 import { linkOpener } from './links';
-import { licenceTexts } from './licence-texts';
+import { licenceTexts, openSourceLicences } from './licence-texts';
 import { versionText } from '@cinnabar/core/app-info';
 import { browserFacts, browserKeeping } from './keep-data';
 import type { AppUpdates } from './service-worker';
@@ -296,7 +296,12 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     platform,
     theme,
     textSize,
-    about: { links: LINKS, open: linkOpener(props.host, window), licences: licenceTexts }, // [UI-117]
+    about: {
+      links: LINKS,
+      open: linkOpener(props.host, window),
+      licences: licenceTexts,
+      openSource: openSourceLicences,
+    }, // [UI-117]
     download: saveFile({
       finger: pointer.finger,
       share: () => ('share' in navigator ? navigator : undefined),

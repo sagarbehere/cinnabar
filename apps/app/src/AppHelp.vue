@@ -9,6 +9,7 @@ import {
   FilterSyntaxHelp,
   HelpScreen,
   LicenceHelp,
+  OpenSourceHelp,
   ShortcutsHelp,
 } from '@cinnabar/ui';
 import { aboutRows, HELP_SUBPAGES } from '@cinnabar/ui/logic';
@@ -48,6 +49,10 @@ const APP_ICON = `${import.meta.env.BASE_URL}icons/192x192.png`;
     <LicenceHelp
       v-else-if="page === 'about' && store.state.helpSubpage === 'licence'"
       :texts="store.state.licenceTexts ?? []"
+    /><!-- [UI-117] under About -->
+    <OpenSourceHelp
+      v-else-if="page === 'about' && store.state.helpSubpage === 'openSource' && store.state.openSource"
+      :list="store.state.openSource"
     /><!-- [UI-117] under About -->
     <AboutHelp v-else-if="page === 'about'" :version="versionText(BUILD)" :icon="APP_ICON" :rows="aboutRows(LINKS)" />
   </HelpScreen>

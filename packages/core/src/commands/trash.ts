@@ -86,6 +86,7 @@ function addHelpCommands(add: Add): void {
     uiCommand('help.source', 'Source code', undefined, (ctx) => ui(ctx).openProjectLink('source')),
     uiCommand('help.support', 'Support', undefined, (ctx) => ui(ctx).openProjectLink('support')),
     uiCommand('help.website', 'Website', undefined, (ctx) => ui(ctx).openProjectLink('website')),
+    uiCommand('help.openSource', 'All open-source licences', undefined, (ctx) => ui(ctx).openOpenSource()),
   ];
   for (const command of about) add({ ...stays(command), palette: false });
 }

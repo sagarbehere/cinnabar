@@ -42,6 +42,7 @@ export const helpScreenUnder = (s: HelpPhoneScreen): HelpPhoneScreen | undefined
 /** [UI-117] Each page under one of Help's pages: the page it is under, and its title. */
 export const HELP_SUBPAGES: Readonly<Record<HelpSubpage, { under: HelpPageKey; title: string }>> = {
   licence: { under: 'about', title: 'Licence' },
+  openSource: { under: 'about', title: 'All open-source licences' },
 };
 
 /** [UI-60] Help's pages in their order, with their titles. */

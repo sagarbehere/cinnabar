@@ -202,6 +202,7 @@ export interface CommandArgs {
   'help.shortcuts': undefined;
   'help.filterSyntax': undefined;
   'help.licence': undefined;
+  'help.openSource': undefined;
   'help.source': undefined;
   'help.support': undefined;
   'help.website': undefined;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboutRows, BUILT_WITH, builtWithText, linkAddress } from './about';
+import { aboutRows, BUILT_WITH, builtWithText, linkAddress, openSourceCount } from './about';
 
 describe('Help → About’s list (ADR 235)', () => {
   it('[UI-117] Licence first, then Source code, Support and Website, each with its address in short, a host without www', () => {
@@ -40,5 +40,20 @@ describe('Help → About’s list (ADR 235)', () => {
       'Tauri',
       'Newsreader, Instrument Sans and JetBrains Mono',
     ]);
+  });
+
+  it('[UI-117] All open-source licences counts each package once, with two licence files or none', () => {
+    const p = (name: string) => ({ name, version: '1.0.0', licence: 'MIT', copyright: [] });
+    const list = {
+      groups: [
+        { text: 'MIT', packages: [p('a'), p('b')] },
+        { text: 'Apache', packages: [p('a')] },
+      ],
+      unfiled: [p('c')],
+    };
+    expect(openSourceCount(list)).toBe('3 packages, 2 licence texts.');
+    expect(openSourceCount({ groups: [{ text: 'MIT', packages: [p('a')] }], unfiled: [] })).toBe(
+      '1 package, 1 licence text.',
+    );
   });
 });

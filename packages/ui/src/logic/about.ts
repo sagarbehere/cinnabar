@@ -1,9 +1,10 @@
 // [UI-117] Help → About's list and its *Built with* (ADR 235 decision 4, the owner's layout B): what each row says and
 // opens, from the build's links; a link the build hasn't is no row.
-import type { ProjectLinks } from '@cinnabar/core/app-info';
+import { plural } from '@cinnabar/core';
+import type { OpenSourceList, ProjectLinks } from '@cinnabar/core/app-info';
 
-/** [UI-117] Help's pages under one of its pages, each opened from it: About's *Licence*. */
-export type HelpSubpage = 'licence';
+/** [UI-117] Help's pages under one of its pages, each opened from it: About's *Licence* and *All open-source licences*. */
+export type HelpSubpage = 'licence' | 'openSource';
 
 /** [UI-117] One of the project's links (ADR 235 decision 5). */
 export type ProjectLink = keyof ProjectLinks;
@@ -62,3 +63,11 @@ export const BUILT_WITH: readonly BuiltWith[] = [
 /** [UI-117] *Built with* as its line reads: "Evolu (MIT) · SQLite (public domain) · …". */
 export const builtWithText = (list: readonly BuiltWith[] = BUILT_WITH): string =>
   list.map((b) => `${b.name} (${b.licence})`).join(' · ');
+
+/** [UI-117] *All open-source licences*' first line: how many packages and distinct texts it lists. */
+export function openSourceCount(list: OpenSourceList): string {
+  const packages = new Set(
+    [...list.groups.flatMap((g) => g.packages), ...list.unfiled].map((p) => `${p.name}@${p.version}`),
+  );
+  return `${plural(packages.size, 'package', 'packages')}, ${plural(list.groups.length, 'licence text', 'licence texts')}.`;
+}

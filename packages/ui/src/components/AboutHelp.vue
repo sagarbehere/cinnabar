@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // [UI-117] Help → About (ADR 235 decision 4, the owner's layout B): the app's icon and name, its version and build
 // under them; then a list whose rows open their page or link, each a command (its title the row's label); then what the
-// app is built with. Read-only.
+// app is built with, and the full list of what it contains (decision 8). Read-only.
 import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import CommandButton from './CommandButton.vue';
 import HelpPage from './HelpPage.vue';
@@ -37,6 +37,11 @@ defineProps<{
     </nav>
     <h3 class="about-section section-label">Built with</h3>
     <p class="about-built">{{ builtWithText() }}</p>
+    <nav class="about-list about-all" aria-label="Open-source licences">
+      <CommandButton v-slot="{ label }" command="help.openSource" class="about-row list-item">
+        <span class="about-label">{{ label }}</span>
+      </CommandButton>
+    </nav>
   </HelpPage>
 </template>
 
@@ -112,5 +117,9 @@ defineProps<{
 .about-built {
   margin: 0;
   color: var(--mute);
+}
+
+.about-all {
+  margin-top: 16px;
 }
 </style>

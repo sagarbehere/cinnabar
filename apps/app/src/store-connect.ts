@@ -65,6 +65,10 @@ function uiFor(b: StoreSections, o: Pick<AppOptions, 'about'>): (t: Target) => U
       if (!state.licenceTexts) state.licenceTexts = markRaw(await o.about.licences());
       screens.openHelpSubpage('licence');
     },
+    openOpenSource: async () => {
+      if (!state.openSource) state.openSource = markRaw(await o.about.openSource());
+      screens.openHelpSubpage('openSource');
+    },
     // [UI-117] ADR 235 decision 7: a link the build has, in the browser or mail (About shows only those); a refusal is
     // the command's problem
     openProjectLink: async (link) => {

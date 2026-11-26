@@ -734,6 +734,7 @@ describe('task commands', () => {
       'help.filterSyntax',
       'help.licence',
       'help.open',
+      'help.openSource',
       'help.shortcuts',
       'help.source',
       'help.support',

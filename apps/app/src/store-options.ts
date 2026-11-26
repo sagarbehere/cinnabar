@@ -1,7 +1,7 @@
 // What the store is built from (`createAppStore`): storage, this device's hosts, and what the page injects, as the
 // store reads no `window` or `document` (ADR 112).
 import type { Clock, KeyPlatform } from '@cinnabar/core';
-import type { ProjectLinks } from '@cinnabar/core/app-info';
+import type { OpenSourceList, ProjectLinks } from '@cinnabar/core/app-info';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import type { DeviceValue, ThemePreference } from '@cinnabar/ui/logic';
@@ -39,6 +39,8 @@ export interface AppOptions {
     open: (url: string) => Promise<void>;
     /** ADR 235 decision 6: the licence texts, bundled, loaded the first time *Licence* opens (`licence-texts.ts`). */
     licences: () => Promise<readonly { title: string; text: string }[]>;
+    /** ADR 235 decision 8: *All open-source licences*, made with the build, loaded the first time it opens. */
+    openSource: () => Promise<OpenSourceList>;
   };
   /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
   newAccount: boolean;

@@ -24,6 +24,7 @@ export { default as HelpPane } from './components/HelpPane.vue';
 export { default as FilterSyntaxHelp } from './components/FilterSyntaxHelp.vue';
 export { default as AboutHelp } from './components/AboutHelp.vue';
 export { default as LicenceHelp } from './components/LicenceHelp.vue';
+export { default as OpenSourceHelp } from './components/OpenSourceHelp.vue';
 export { default as DiagnosticsHelp } from './components/DiagnosticsHelp.vue';
 export { default as CreatingTasksHelp } from './components/CreatingTasksHelp.vue';
 export { default as ShortcutsHelp } from './components/ShortcutsHelp.vue';

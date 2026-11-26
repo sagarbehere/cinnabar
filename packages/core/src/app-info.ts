@@ -59,3 +59,20 @@ export interface ProjectLinks {
   /** An email address. */
   support: string | null;
 }
+
+/** [UI-117] A package the app ships, as *All open-source licences* lists it: its licence as it declares it (SPDX), and its copyright lines. */
+export interface OpenSourceEntry {
+  name: string;
+  version: string;
+  licence: string;
+  copyright: readonly string[];
+}
+
+/**
+ * [UI-117] ADR 235 decision 8: *All open-source licences*, made when the app is built (`scripts/lib/licences.ts`): each
+ * distinct licence text once, with the packages that ship it; the packages that ship no licence file apart.
+ */
+export interface OpenSourceList {
+  groups: readonly { text: string; packages: readonly OpenSourceEntry[] }[];
+  unfiled: readonly OpenSourceEntry[];
+}

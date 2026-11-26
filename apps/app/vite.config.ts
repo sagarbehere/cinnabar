@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { headersFile, MANIFEST_PATH, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
 import { buildFacts, projectLinks } from '../../scripts/lib/build-info';
+import { openSourceList, shippedPackages } from '../../scripts/lib/licences';
 import { devHosts } from '../../scripts/lib/dev-hosts';
 import { evoluTrace } from '../../scripts/lib/evolu-trace';
 import { redirectTemp, tempDir, type TempDir } from '../../scripts/lib/temp-dir';
@@ -13,6 +14,29 @@ import { headTags, webManifest } from '../../scripts/lib/web-manifest';
 const tokens = readFileSync(new URL('../../packages/ui/tokens.css', import.meta.url), 'utf8');
 
 /** The window title comes from the one place the display name is written. */
+/** [UI-117] ADR 235 decision 8: the module *All open-source licences* loads, made from what this build ships. */
+const OPEN_SOURCE = 'virtual:open-source-licences';
+
+/**
+ * [UI-117] The list made when the module is first asked for (the build, or the development server's first opening of
+ * the page): the web page's npm packages; in a native build (Tauri names its platform and target), the shell's crates too.
+ */
+const openSourceLicences = (): Plugin => ({
+  name: 'open-source-licences',
+  resolveId: (id) => (id === OPEN_SOURCE ? `\0${OPEN_SOURCE}` : undefined),
+  load: (id) =>
+    id === `\0${OPEN_SOURCE}`
+      ? `export default ${JSON.stringify(
+          openSourceList(
+            shippedPackages({
+              native: process.env.TAURI_ENV_PLATFORM !== undefined,
+              target: process.env.TAURI_ENV_TARGET_TRIPLE,
+            }),
+          ),
+        )};`
+      : undefined,
+});
+
 const appName = (): Plugin => ({
   name: 'app-display-name',
   // [UI-39] And the theme colours and the Apple touch icon, from the tokens (ADR 147 decision 7).
@@ -93,7 +117,7 @@ export default defineConfig(({ command }) => ({
     __APP_BUILD__: JSON.stringify(command === 'build' ? buildFacts() : null),
     __APP_LINKS__: JSON.stringify(projectLinks()),
   },
-  plugins: [vue(), appName(), hostHeaders(), webApp(), workboxTemp(), ...iosOnly()],
+  plugins: [vue(), appName(), openSourceLicences(), hostHeaders(), webApp(), workboxTemp(), ...iosOnly()],
   clearScreen: false,
   // Tauri expects a fixed port in development. allowedHosts: the host names a machine serves the dev build under
   // besides localhost (`CINNABAR_DEV_HOSTS`, R-189); Vite otherwise refuses them. Development only.

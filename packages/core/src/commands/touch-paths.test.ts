@@ -33,6 +33,7 @@ const ON_A_PHONE_CONTROL: Record<string, string> = {
   'settings.detailedTimingOff': 'Help → Diagnostics’ Detailed timing switch ([UI-116])',
   'help.clearDiagnostics': 'Help → Diagnostics’ Clear button ([UI-116])',
   'help.licence': 'Help → About’s Licence row ([UI-117])',
+  'help.openSource': 'Help → About’s All open-source licences row ([UI-117])',
   'help.source': 'Help → About’s Source code row ([UI-117])',
   'help.support': 'Help → About’s Support row ([UI-117])',
   'help.website': 'Help → About’s Website row ([UI-117])',

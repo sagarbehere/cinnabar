@@ -392,7 +392,7 @@ describe('the schema a command reads (R-112)', () => {
 });
 
 describe('Help → About’s commands (ADR 235)', () => {
-  it('[UI-117] a link opens the build’s address (the support address as mail); Licence loads the texts once and shows them under About', async () => {
+  it('[UI-117] a link opens the build’s address (the support address as mail); Licence and All open-source licences load once and show under About', async () => {
     const opened: string[] = [];
     let loads = 0;
     const { store } = await createTestStore({
@@ -400,6 +400,10 @@ describe('Help → About’s commands (ADR 235)', () => {
         links: { source: 'https://github.com/example/todo', website: null, support: 'help@example.org' },
         open: async (url) => void opened.push(url),
         licences: async () => (loads++, [{ title: 'MIT License', text: 'Permission is hereby granted…' }]),
+        openSource: async () => (
+          loads++,
+          { groups: [], unfiled: [{ name: 'x', version: '1.0.0', licence: 'MIT', copyright: [] }] }
+        ),
       },
     });
     await store.run('help.source');
@@ -415,5 +419,8 @@ describe('Help → About’s commands (ADR 235)', () => {
       1,
     ]);
     expect(store.state.licenceTexts?.map((t) => t.title)).toEqual(['MIT License']);
+    await store.run('help.openSource'); // All open-source licences: its list loaded once too
+    await store.run('help.openSource');
+    expect([store.state.helpSubpage, loads, store.state.openSource?.unfiled.length]).toEqual(['openSource', 2, 1]);
   });
 });

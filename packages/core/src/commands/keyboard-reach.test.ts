@@ -33,6 +33,7 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'settings.detailedTimingOff': 'Help → Diagnostics (iOS, [UI-116])',
   'help.clearDiagnostics': 'Help → Diagnostics: its button, and ⌘⌫ in DIAGNOSTICS_KEYS ([UI-116])',
   'help.licence': 'Help → About, its row (Tab and Enter; [UI-117])',
+  'help.openSource': 'Help → About, its row (Tab and Enter; [UI-117])',
   'help.source': 'Help → About, its row where the build has the link ([UI-117])',
   'help.support': 'Help → About, its row where the build has the link ([UI-117])',
   'help.website': 'Help → About, its row where the build has the link ([UI-117])',
