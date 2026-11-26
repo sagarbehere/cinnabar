@@ -3,20 +3,20 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { git } from '../../scripts/lib/git';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
 const APP_LICENCE = 'AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception';
 const read = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
 const npmLicence = (path: string) => (JSON.parse(read(path)) as { license?: string }).license;
-/** The workspaces the root's `package.json` lists, each a folder holding a `package.json`. */
-const workspaces = (JSON.parse(read('package.json')) as { workspaces: string[] }).workspaces;
+/** Every npm manifest git tracks: the workspaces, the relay's and any other. */
+const manifests = git(['ls-files', '*package.json'], { cwd: REPO_ROOT }).split('\n').filter(Boolean);
 
 describe('the manifests’ licence fields (ADR 197’s amendment)', () => {
-  it('every npm manifest but the filter’s names the AGPL and the app-store permission; the filter’s is MIT', () => {
-    expect(workspaces.length).toBeGreaterThan(0);
-    const fields = Object.fromEntries(['.', ...workspaces].map((w) => [w, npmLicence(join(w, 'package.json'))]));
-    for (const [w, licence] of Object.entries(fields))
-      expect([w, licence]).toEqual([w, w === 'packages/filter' ? 'MIT' : APP_LICENCE]);
+  it('every npm manifest git tracks but the filter’s names the AGPL and the app-store permission; the filter’s is MIT', () => {
+    expect(manifests).toContain('infra/relay/package.json');
+    for (const m of manifests)
+      expect([m, npmLicence(m)]).toEqual([m, m === 'packages/filter/package.json' ? 'MIT' : APP_LICENCE]);
   });
 
   it('the shell’s Cargo.toml says the same; the permission’s file and the README name the reference; LICENSE is the AGPL verbatim', () => {

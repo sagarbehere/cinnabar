@@ -1,6 +1,7 @@
 {
   "name": "cinnabar-relay",
   "private": true,
+  "license": "AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception",
   "description": "The Cinnabar sync relay (ADR 135). @evolu/nodejs is the version whose @evolu/common range takes the app's; they move together.",
   "type": "module",
   "engines": {

@@ -29,7 +29,7 @@ Considered: a contributor agreement (fixes only the owner's builds, and deters c
 ## Amendment (2026-11-26): the manifests name the exception
 
 **Accepted (by owner, 2026-11-26, in conversation)**: "make the license fields in package.json and Cargo.toml name the app-store exception, in a form npm and cargo accept. Keep LICENSE verbatim." It replaces decision 3's second sentence:
-1. Every AGPL manifest (the root, `apps/app`, `packages/core`, `packages/storage`, `packages/ui` and `apps/app/src-tauri/Cargo.toml`) says `AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception`; `packages/filter` stays `MIT`. The `LicenseRef-` names `LICENSE-APP-STORE-EXCEPTION.md`, as the root `README.md` says.
+1. Every AGPL manifest (the root, `apps/app`, `packages/core`, `packages/storage`, `packages/ui`, the relay's `infra/relay` and `apps/app/src-tauri/Cargo.toml`) says `AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception`; `packages/filter` stays `MIT`. The `LicenseRef-` names `LICENSE-APP-STORE-EXCEPTION.md`, as the root `README.md` says.
 2. Why `AND` and not `WITH`: SPDX's `WITH` takes only an exception on its list; SPDX 3's `AdditionRef-` for one of its own is refused by the parser npm uses (`spdx-expression-parse` 4.0.0, tried 2026-11-26: "Unexpected `A`"), and `WITH LicenseRef-` by every parser. `AND LicenseRef-` parses in npm's, and crates.io's parser takes a `LicenseRef-` (cargo itself stores the field as written). A scanner reading the field sees AGPL-3.0-only and a licence of the project's own beside it, and the file says what it allows.
 3. Held by `tests/integration/manifest-licences.test.ts`. `LICENSE` stays verbatim (decision 3's first sentence).
 
