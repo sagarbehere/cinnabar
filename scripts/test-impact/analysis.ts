@@ -169,7 +169,7 @@ export const BUDGET_STEPS: readonly string[] = ['test:perf', 'perf:browser'];
 /**
  * [ADR 048, ADR 051] The full run's plan (`quickChecks`: `verify:quick`'s steps, `scriptSteps` of its script), and how
  * its record is marked. A full plan: every quick check side by side, but `WRITES_PROBES`;
- * then the end-to-end tests, with those, Evolu's tests and then the snapshots beside them (measured, 2026-11-01: all
+ * then the end-to-end tests, with those, Evolu's tests, the shell's Rust tests and then the snapshots beside them (measured, 2026-11-01: all
  * three at once pushed an Evolu test past its timeout); then the performance budgets, alone, last. A docs plan: its
  * checks side by side, then `WRITES_PROBES`.
  */
@@ -182,7 +182,7 @@ export function fullRunSteps(plan: 'unit' | 'full', quickChecks: readonly string
   }
   const [checks, writers] = apart(quickChecks);
   return {
-    stages: [checks.map((s) => [s]), [['e2e'], [...writers, 'test:evolu', 'visual']], [[...BUDGET_STEPS]]],
+    stages: [checks.map((s) => [s]), [['e2e'], [...writers, 'test:evolu', 'test:rust', 'visual']], [[...BUDGET_STEPS]]],
   };
 }
 

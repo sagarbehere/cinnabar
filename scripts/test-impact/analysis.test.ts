@@ -84,7 +84,11 @@ describe('flaky tests and the fast run of a commit (ADR 042, C; ADR 205)', () =>
 
   it('the full run in stages (the owner, 2026-10-31): the quick checks side by side; the end-to-end tests beside Evolu’s and then the snapshots; the performance budgets alone, last (ADR 051); for docs/spec only the unit tests and checks, recorded as docs (ADR 048, Q23)', () => {
     expect(fullRunSteps('full', QUICK)).toEqual({
-      stages: [[['typecheck'], ['lint']], [['e2e'], ['test', 'test:evolu', 'visual']], [['test:perf', 'perf:browser']]],
+      stages: [
+        [['typecheck'], ['lint']],
+        [['e2e'], ['test', 'test:evolu', 'test:rust', 'visual']],
+        [['test:perf', 'perf:browser']],
+      ],
     });
     expect(fullRunSteps('unit', QUICK)).toEqual({
       stages: [[['docs:check'], ['spec:check'], ['arch:spec']], [['test']]],
@@ -118,7 +122,7 @@ describe('flaky tests and the fast run of a commit (ADR 042, C; ADR 205)', () =>
   it('without browsers, the full run keeps every step that needs none, and drops a lane or stage left empty (ADR 067)', () => {
     expect(withoutBrowserSteps(fullRunSteps('full', QUICK).stages)).toEqual([
       [['typecheck'], ['lint']],
-      [['test', 'test:evolu']],
+      [['test', 'test:evolu', 'test:rust']],
       [['test:perf']],
     ]);
     expect(withoutBrowserSteps([[['e2e']], [['test']]])).toEqual([[['test']]]);
