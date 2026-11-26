@@ -3,46 +3,57 @@
 // the reload the person asks for to update ([UI-81]) waits for those first, for at most `RELOAD_WRITES_WAIT_MS`. The
 // others decide for themselves: the stuck check reloads only when nothing waits (ADR 233), and a join or an erase
 // reloads onto another account, where what waited was the old one's.
-import { RELOAD_WRITES_POLL_MS, RELOAD_WRITES_WAIT_MS, timerNow } from '@cinnabar/ui/logic';
+import { RELOAD_WRITES_POLL_MS, RELOAD_WRITES_WAIT_MS } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
 import type { AppUpdates } from './service-worker';
 
-/** Reloads the page. */
-export const reloadPage = (): void => location.reload();
+/**
+ * Why the page reloads, which each caller says: `update`, the new version's hand-over, once `afterWrites` has waited
+ * for this window's writes; `stuck-checked`, ADR 233's reload, which counted what would be lost and found nothing;
+ * `account-changed`, a join or an erase, onto another account, where what waited was the old one's. A reload for any
+ * other reason needs a reason here first, and its own answer to what it would lose.
+ */
+export type ReloadReason = 'update' | 'stuck-checked' | 'account-changed';
+
+/** Reloads the page, for `_why`: the caller's statement, read by the type and a reader, not at run time. */
+export const reloadPage = (_why: ReloadReason): void => location.reload();
 
 export interface WrittenDeps {
   /** The writes the database hasn't confirmed (storage's `unconfirmedWrites`). */
   unconfirmedWrites: () => number;
-  now: () => number;
   wait: (ms: number) => Promise<void>;
   /** Says how many writes a reload past the wait leaves unconfirmed. */
   log: (waiting: number) => void;
 }
 
-/** [UI-81] Resolves once no write waits to be confirmed, or after `RELOAD_WRITES_WAIT_MS`, saying how many still wait. */
-export async function whenWritten(d: WrittenDeps): Promise<void> {
-  const until = d.now() + RELOAD_WRITES_WAIT_MS;
-  while (d.unconfirmedWrites() > 0) {
-    if (d.now() >= until) return d.log(d.unconfirmedWrites());
+/**
+ * [UI-81] Resolves once no write waits to be confirmed, or after `RELOAD_WRITES_WAIT_MS` of waits, saying how many still
+ * wait. Counted by the waits themselves, not a clock, so a clock set back or stopped can't make it wait longer.
+ */
+async function whenWritten(d: WrittenDeps): Promise<void> {
+  for (let waited = 0; d.unconfirmedWrites() > 0; waited += RELOAD_WRITES_POLL_MS) {
+    if (waited >= RELOAD_WRITES_WAIT_MS) return d.log(d.unconfirmedWrites());
     await d.wait(RELOAD_WRITES_POLL_MS);
   }
 }
 
-/** [UI-81] The new versions' reports, their *Reload to update* waiting for this window's writes first. */
+/** The page's waits and console, for `afterWrites`. */
+const PAGE_WAITS: Pick<WrittenDeps, 'wait' | 'log'> = {
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  log: (waiting) => logRaw(`reloading to update with ${waiting} write(s) not yet confirmed`),
+};
+
+/** [UI-81] The new versions' reports, their *Reload to update* (`apply`) waiting for this window's writes first. */
 export function afterWrites(
   updates: AppUpdates | null,
   opened: { unconfirmedWrites: () => number },
+  page: Pick<WrittenDeps, 'wait' | 'log'> = PAGE_WAITS,
 ): AppUpdates | null {
   if (!updates) return null;
   return {
     ...updates,
     apply: async () => {
-      await whenWritten({
-        unconfirmedWrites: opened.unconfirmedWrites,
-        now: timerNow,
-        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-        log: (waiting) => logRaw(`reloading to update with ${waiting} write(s) not yet confirmed`),
-      });
+      await whenWritten({ unconfirmedWrites: opened.unconfirmedWrites, ...page });
       await updates.apply();
     },
   };

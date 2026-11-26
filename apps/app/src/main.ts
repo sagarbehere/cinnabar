@@ -31,6 +31,6 @@ const updates = startServiceWorker(host, {
   shown: life.shown,
   onShown: life.onShown,
   onHidden: life.onHidden,
-  reload: reloadPage,
+  reload: () => reloadPage('update'), // the hand-over's, after `afterWrites` waited (App.vue)
 });
 createApp(App, { host, updates, life }).mount('#app');

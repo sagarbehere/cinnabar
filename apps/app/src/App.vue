@@ -251,7 +251,7 @@ onMounted(async () => {
       guards: store.value.reloadGuards,
       lastInput: keyGlyphs.lastInput,
       life: props.life,
-      reload: reloadPage,
+      reload: () => reloadPage('stuck-checked'),
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
@@ -273,7 +273,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
   return createAppStore({
     account: syncAccount(opened, phrases, {
       copy: (text) => navigator.clipboard.writeText(text),
-      reload: reloadPage,
+      reload: () => reloadPage('account-changed'),
       signal: browserEraseSignal(),
       show: (fatal) => (problems.value = withFatal(problems.value, fatal)),
       eraseWaitMs: devTimings().eraseWaitMs,
@@ -378,7 +378,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
     :text="FATAL_TEXT[problems.fatal.kind]"
     :reason="problems.fatal.reason"
     :reload="FATAL_RELOADS[problems.fatal.kind]"
-    @reload="reloadPage"
+    @reload="reloadPage('account-changed')"
   />
   <ClearedStorage
     v-else-if="cleared"
