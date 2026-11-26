@@ -5,8 +5,8 @@ import { entryOpen, filterBy, newViewByText, pickerOpen } from './support/entry'
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
-import { screenTitle, sidebar, viewEditor, viewSubtitle, editViewByMenu, propertySettings } from './support/landmarks';
-import { openSettings, openViewByKey } from './support/screens';
+import { screenTitle, viewEditor, viewSubtitle, editViewByMenu, propertySettings } from './support/landmarks';
+import { openSettings, openView, openViewByKey } from './support/screens';
 
 test('[PROP-18] with a view that needs repair, the list, counts and leaving a view keep working', async ({ page }) => {
   await openApp(page, { linger: WATCHED_LINGER });
@@ -23,7 +23,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   // Opening it: the pill shows its problem, and it has no count, so the header counts its (empty)
   // list, with or without a quick filter ([UI-04]; ADR 098, R-12).
   const problem = 'Needs repair: Unknown field "energy".';
-  await sidebar(page).locator('[title^="High energy"]').click();
+  await openView(page, 'High energy');
   await expect(screenTitle(page)).toHaveText('High energy');
   await expect(page.getByTitle(/^Filter:/)).toHaveText(problem);
   await expect(viewSubtitle(page)).toHaveText(/ · 0 tasks$/);

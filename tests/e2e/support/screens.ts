@@ -20,9 +20,12 @@ export async function openViewByKey(page: Page, n: number): Promise<void> {
 export type Press = 'click' | 'tap';
 const press = (button: Locator, by: Press) => (by === 'tap' ? button.tap() : button.click());
 
-/** [UI-01] A view by its name in the sidebar (`name`: the name's start, its count may follow), clicked or tapped. */
-export async function openView(page: Page, name: string, by: Press = 'click'): Promise<void> {
-  await press(sidebarButton(page, name), by);
+/**
+ * [UI-01] A view by its name in the sidebar (`name`: the name's start, its count may follow), or by a locator of its
+ * button where a name's start is shared ("Today" and "Today · #calls"), clicked or tapped.
+ */
+export async function openView(page: Page, view: string | Locator, by: Press = 'click'): Promise<void> {
+  await press(typeof view === 'string' ? sidebarButton(page, view) : view, by);
   await queueIdle(page);
 }
 

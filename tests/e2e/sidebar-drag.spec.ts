@@ -3,6 +3,7 @@ import { expect, test } from './support/fixtures';
 import { pinAsView } from './support/entry';
 import { mod } from './support/keys';
 import { screenTitle, sidebar } from './support/landmarks';
+import { openView } from './support/screens';
 
 // [UI-115] ADR 218 decision 7: views and sidebar groups dragged in the sidebar by the mouse.
 
@@ -32,7 +33,7 @@ test('[UI-115] a view dropped between two views takes that place, on a heading g
   app: page,
 }) => {
   await pinAsView(page, 'Send invoice', 'Admin');
-  await view(page, 'All tasks').click();
+  await openView(page, 'All tasks');
   await pinAsView(page, 'Pay property tax', 'Home');
   await expectFrom(page, 'Admin', ['Admin', 'Send invoice', 'Home', 'Pay property tax']);
 
@@ -62,6 +63,6 @@ test('[UI-115] a view dropped between two views takes that place, on a heading g
   // dropped on a heading, last in that group; a click still opens a view
   await dragTo(page, view(page, 'Send invoice'), headings.first(), 0.5);
   await expectFrom(page, 'Home', ['Home', 'Pay property tax', 'Send invoice']);
-  await view(page, 'Send invoice').click();
+  await openView(page, 'Send invoice');
   await expect(screenTitle(page)).toHaveText('Send invoice');
 });

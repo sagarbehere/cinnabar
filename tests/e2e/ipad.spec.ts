@@ -78,7 +78,7 @@ test.describe('upright', () => {
   test('[UI-87] [UI-21] the owner’s iPad check: the view editor’s side column goes below its filter, and every control is on the screen and a finger’s size', async ({
     app: page,
   }) => {
-    await page.getByRole('button', { name: 'Today' }).click();
+    await openView(page, 'Today');
     await page.keyboard.press('/');
     const editor = viewEditor(page);
     await expect(editor).toBeVisible();

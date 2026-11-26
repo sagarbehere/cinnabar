@@ -588,13 +588,16 @@ describe('ownership signatures (ADR 046)', () => {
       "await sidebar(page).getByRole('button', { name: 'Settings' }).tap();",
       "await views.getByRole('button', { name: /^Anytime/ }).tap();",
       "await sidebar(page).getByRole('button', { name: /^Today/ }).first().tap();",
+      "await page.getByRole('button', { name: 'Today' }).click();",
+      'await sidebar(page).locator(\'[title^="High energy"]\').click();',
+      "await page.getByRole('button', { name: 'Close help' }).tap();",
       'await page.keyboard.press(`${mod}+k`);',
       "await sidebar(page)\n  .getByRole('button', { name: /^Upcoming/ })\n  .click({ button: 'right' });",
       "await expect(sidebar(page).getByRole('button', { name: /^Today/ })).toContainText('11');",
       "await openView(page, 'Today');",
     ].join('\n');
     expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 10, 11, 12,
+      1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14,
     ]);
     expect(scanFile('tests/e2e/support/screens.ts', text, sig).hits).toEqual([]);
   });
