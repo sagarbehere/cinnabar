@@ -9,6 +9,7 @@ import {
   QUICK_FIELDS,
   tagProblem,
   type QuickBuiltin,
+  foldCase,
 } from '@cinnabar/filter';
 import { parseDateTimePhrase, type TypedDate } from './dates';
 import { compareOrder } from './ordering';
@@ -102,7 +103,7 @@ function tokenize(text: string): Token[] {
     out.push({
       start: m.index,
       end: m.index + raw.length,
-      word: trimmed.toLowerCase(),
+      word: foldCase(trimmed),
       wordEnd: m.index + (trimmed || raw).length,
     });
   }

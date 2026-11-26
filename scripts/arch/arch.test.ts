@@ -721,6 +721,22 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/values.ts', text, sig).hits).toEqual([]);
   });
 
+  it('the browser’s drag and drop is caught in each form outside the chip chooser, and a word "drop" passes', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'html5-drag');
+    const text = [
+      '          draggable="true"',
+      '          @dragstart="dragged = p.key"',
+      '          @dragover.prevent',
+      '          @drop.prevent="dropChip(p.key)"',
+      "    el.addEventListener('drop', onDrop);",
+      '          @pointerdown="press.down(item, $event)" @click="run(\'drop\')" :data-kind="\'drop\'"',
+    ].join('\n');
+    expect(scanFile('packages/ui/src/components/Sidebar.vue', text, sig).hits.map((h) => h.line)).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
+    expect(scanFile('packages/ui/src/components/ChipChooser.vue', text, sig).hits).toEqual([]);
+  });
+
   it('weekday names are written only in filter’s dates: a list, a map over them or a name by index is caught (R-67)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'weekday-names');
     const text = [

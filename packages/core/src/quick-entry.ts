@@ -1,7 +1,7 @@
 // [CMD-36]–[CMD-40] [CMD-60] Quick entry (ADR 039): tags, dates, properties and a repeat typed or dictated with a new
 // task's title. Pure: text in, title + fields + spans out. One parser for every device. Stage one, the markers, and stage
 // three, the result, are here; the text's reading is `quick-scan.ts`'s, stage two `quick-end-pieces.ts`'s, a repeat `quick-repeat.ts`'s.
-import { DATE_GROUPS, isDateField, isFlagField, normalizeTag, tagProblem } from '@cinnabar/filter';
+import { DATE_GROUPS, isDateField, isFlagField, normalizeTag, tagProblem, foldCase } from '@cinnabar/filter';
 import { dateEditValue, TIME_FIELDS, type TimeField } from './date-group';
 import type { TypedDate } from './dates';
 import { endPieces } from './quick-end-pieces';
@@ -54,7 +54,7 @@ function slashField(s: Scan, i: number): { f: Scan['fields'][number]; next: numb
   let best: { f: Scan['fields'][number]; next: number } | undefined;
   for (const f of s.fields) {
     for (const name of [f.name, ...f.aliases]) {
-      const parts = name.toLowerCase().trim().split(/\s+/);
+      const parts = foldCase(name).trim().split(/\s+/);
       if (i + parts.length > s.tokens.length) continue;
       const said = [first.word.slice(1), ...s.tokens.slice(i + 1, i + parts.length).map((t) => t.word)];
       if (said.join(' ') === parts.join(' ') && (!best || i + parts.length > best.next))

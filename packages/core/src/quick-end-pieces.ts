@@ -1,6 +1,6 @@
 // [CMD-38] [CMD-40] [CMD-60] Quick entry's stage two: the words at the end of the text, read back piece by piece (a repeat,
 // a date, `due …`, a property, `tag …`, Inbox, Someday) through the markers there; then which markers further left count.
-import { DATE_FIELD_OF_WORD, isDateWord, isFlagField } from '@cinnabar/filter';
+import { DATE_FIELD_OF_WORD, isDateWord, isFlagField, foldCase } from '@cinnabar/filter';
 import { repeatPiece, REPEAT_WORDS } from './quick-repeat';
 import {
   builtin,
@@ -49,7 +49,7 @@ function propertyAndDatePieces(s: Scan, i: number, stop: number): Piece[] {
   const out: Piece[] = [];
   for (const f of s.fields) {
     if (!f.property) continue;
-    const parts = f.name.toLowerCase().trim().split(/\s+/);
+    const parts = foldCase(f.name).trim().split(/\s+/);
     if (i + parts.length >= stop || words(s, i, i + parts.length) !== parts.join(' ')) continue;
     const r = readValue(s, f, { i: i + parts.length, stop, exact: true });
     if (r) out.push(pieceTo(i, stop, f.key, r.value));

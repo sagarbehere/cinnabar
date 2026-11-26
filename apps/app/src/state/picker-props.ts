@@ -21,7 +21,15 @@ import {
   type TimeFormat,
   type Weekdays,
 } from '@cinnabar/core';
-import { builtinName, formatDayDate, isDateField, startOfNextWeek, typeLabel, type DateField } from '@cinnabar/filter';
+import {
+  builtinName,
+  formatDayDate,
+  isDateField,
+  startOfNextWeek,
+  typeLabel,
+  type DateField,
+  foldCase,
+} from '@cinnabar/filter';
 import {
   formatDayDateTime,
   formatTimeOfDay,
@@ -208,7 +216,7 @@ function sidebarGroupPicker(d: PickerDeps, p: OpenPicker, purpose: 'pin-group' |
       { pick: { kind: 'group', id: null }, label: `No group (${SAVED_VIEWS})`, checked: own === null },
     ] satisfies PickerItem<GroupPick>[],
     extra: (q: string): PickerItem<GroupPick>[] =>
-      q.trim() && !groups.some((g) => g.name.toLowerCase() === q.trim().toLowerCase())
+      q.trim() && !groups.some((g) => foldCase(g.name) === foldCase(q.trim()))
         ? [{ pick: { kind: 'new-group', name: q.trim() }, label: `New group “${q.trim()}”` }]
         : [],
   };

@@ -547,7 +547,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `packages/ui/src/components/ChipChooser.vue:125-129` `draggable="true"`, `@dragstart`, `@dragover.prevent`, `@drop.prevent`; every other drag is a pointer drag through `logic/drag-pointer.ts` (`apps/app/src/drag.ts`, `apps/app/src/sidebar-drag.ts`, owners row "Dragging"). No signature sees `draggable`/`@dragstart`, so a third mechanism could appear unnoticed. The finger's path exists (the arrows, `ChipChooser.vue:131-150`, B-93).
 - **Canonical:** either the pointer drag (`useDragPointer`) for the chips too, or a reasoned exception written at the element (the chips are few and the drop is a swap, not a placement). Either way a signature.
 - **Guard:** signature `html5-drag` (`draggable=|@dragstart|@drop\b`) over components, allowed nowhere or in `ChipChooser.vue` with its reason.
-- **Status:** fixed (2026-11-26): kept, with its reason at the element (a drop swaps two of a few chips; a finger moves them by their arrows); signature `html5-drag` allowed in `ChipChooser.vue` alone
+- **Status:** fixed (2026-11-26): kept, with its reason at the element (a drop moves one of a few chips into another's place in one row; a finger moves them by their arrows); signature `html5-drag` allowed in `ChipChooser.vue` alone
 
 #### R-600 The pickers fold case on their own
 - **Reviewers:** U-10
@@ -555,7 +555,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `packages/ui/src/logic/picker.ts:66` `normalize = (s) => s.toLowerCase()` is the palette's and every picker's match rule; ADR 227 made the filter language's case rule one owner in filter (`looseLabel`, `packages/filter/src/literals.ts:57`), with Unicode case deferred (ADR 227 decision 4, B-200). When that lands, the pickers won't follow.
 - **Canonical:** filter exports the one fold (`foldCase`), the pickers call it. The label lower-casings (`fields.ts:34`, `format.ts:260`, `quick-entry.ts:330`) are wording, not matching, and stay.
 - **Guard:** reviewer item until B-200; then the signature that guards the filter's fold covers `picker.ts`.
-- **Status:** fixed (2026-11-26): filter's `foldCase` (`looseLabel` and `optionLabel` call it), the pickers' match calls it; Unicode case (B-200) then changes every match at once
+- **Status:** fixed (2026-11-26): filter's `foldCase`, called by every case-blind match of typed text against a name or label: `looseLabel`, `optionLabel`, the pickers, core's completion lists and quick entry's field names, a device's reserved names, the group picker's *New group*; the parsers of the app's own English words fold their ASCII themselves (`foldCase`'s comment); Unicode case (B-200) then changes every such match at once
 
 #### R-601 The view editor's Save and Cancel are plain buttons with hand-built hints, their reason unwritten
 - **Reviewers:** U-11

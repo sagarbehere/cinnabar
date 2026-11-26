@@ -114,8 +114,8 @@ useFieldKeys(
     </div>
     <div v-else class="chip-list pills">
       <span v-if="chosenOptions.length" role="list" aria-label="Chips, in row order" class="pills">
-        <!-- The browser's drag and drop, the one outside the pointer drag (signature html5-drag): a drop swaps two of a few
-             chips rather than placing rows, and a finger moves them by their arrows -->
+        <!-- The browser's drag and drop, the one outside the pointer drag (signature html5-drag): a drop moves one of a few
+             chips into another's place in one row, no placement between rows, and a finger moves them by their arrows -->
         <span
           v-for="(p, i) in chosenOptions"
           :key="p.key"

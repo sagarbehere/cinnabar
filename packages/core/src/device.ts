@@ -1,5 +1,6 @@
 // This device's label ([DATA-09], ADR 091): chosen on each device and kept only there, in its LocalState
 // ([DATA-13]); it signs the writes made from then on and is never an identity (docs/architecture.md §4 rule 5).
+import { foldCase } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { AGENT_DEVICE, REPAIR_DEVICE } from './app-info';
 import { CoreError, type CoreContext } from './context';
@@ -48,7 +49,7 @@ export function labelProblem(label: string): string | null {
   const name = label.trim();
   if (name === '') return 'This device needs a name.';
   if ([...name].length > MAX_LABEL) return `A device’s name has at most ${MAX_LABEL} characters.`;
-  if (RESERVED.includes(name.toLowerCase())) return `“${name}” is kept for the app’s own changes.`;
+  if (RESERVED.includes(foldCase(name))) return `“${name}” is kept for the app’s own changes.`;
   return null;
 }
 

@@ -29,8 +29,8 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['apps/app/src/page-life.ts'],
     owner: 'createPageLife in apps/app/src/page-life.ts (ADR 175): onShown, onHidden, shown',
   },
-  // Every drag is a pointer drag (`useDragPointer`, owners row "Dragging"), but the chip chooser's: its few chips swap places
-  // on a drop rather than being placed between rows, and a finger moves them by their arrows, so the browser's own
+  // Every drag is a pointer drag (`useDragPointer`, owners row "Dragging"), but the chip chooser's: its few chips move into
+  // another's place in one row on a drop, no placement between rows, and a finger moves them by their arrows, so the browser's own
   // drag and drop is the smaller code there. Anywhere else it would be a second drag mechanism.
   {
     id: 'html5-drag',

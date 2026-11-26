@@ -54,8 +54,10 @@ export function findOption<T extends { label: string }>(options: readonly T[], l
 }
 
 /**
- * Text with its case folded, as every match that ignores case compares it (an option's label, a picker's query): the one
- * fold, so a fuller one (Unicode's) changes every match at once (ADR 227 decision 4).
+ * Text with its case folded, as every case-blind match of what a person typed against a name or label compares it (an
+ * option's label, a field's name, a picker's query, a device's name): the one fold, so a fuller one (Unicode's) changes
+ * every such match at once (ADR 227 decision 4). The parsers of the app's own English words (dates, repeat phrases, the
+ * recovery phrase's word list) and wording lower-cased for a sentence fold their ASCII text themselves.
  */
 export const foldCase = (s: string): string => s.toLowerCase();
 

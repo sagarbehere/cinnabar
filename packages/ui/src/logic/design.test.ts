@@ -21,8 +21,8 @@ const productSources = () =>
     (f) => !isTestFile(f.path),
   );
 
-/** A length named in a module: `const <NAME>_(PX|HEIGHT|WIDTH|GAP|SIZE) = <number>`, the form a token replaces. */
-const lengthConstant = /\bconst [A-Z_]*(PX|HEIGHT|WIDTH|GAP|SIZE) = \d/;
+/** A length named in a module or a component's script: `const <NAME>_(PX|HEIGHT|WIDTH|GAP|SIZE|…) = <number>`, the form a token replaces. */
+const lengthConstant = /\bconst [A-Z_]*(PX|HEIGHT|WIDTH|GAP|SIZE|MARGIN|EDGE|INSET|PAD) = \d/;
 
 const tokens = readThemes(readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8'));
 
@@ -185,11 +185,9 @@ describe('design tokens', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('[UI-01] a length is a token, read where it is drawn: no module names one in pixels but timing.ts’s gestures', () => {
+  it('[UI-01] a length is a token, read where it is drawn: no module or component names one in pixels but timing.ts’s gestures', () => {
     const offenders: string[] = [];
-    for (const f of productSources().filter(
-      (x) => x.path.endsWith('.ts') && x.path !== 'packages/ui/src/logic/timing.ts',
-    ))
+    for (const f of productSources().filter((x) => x.path !== 'packages/ui/src/logic/timing.ts'))
       f.content.split('\n').forEach((line, i) => lengthConstant.test(line) && offenders.push(`${f.path}:${i + 1}`));
     expect(offenders).toEqual([]);
     expect(

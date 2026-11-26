@@ -12,6 +12,7 @@ import {
   type FieldInfo,
   type SchemaContext,
   type SelectOption,
+  foldCase,
 } from '@cinnabar/filter';
 import type { PropertyDef } from './query';
 import type { Weekdays } from './repeat-rule';
@@ -62,7 +63,7 @@ function tagMatches(query: string, tags: readonly string[]): { tags: string[]; c
 
 /** A select's options whose label holds the typed text, in their order. */
 const optionMatches = (query: string, options: readonly SelectOption[]) =>
-  options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase()));
+  options.filter((o) => foldCase(o.label).includes(foldCase(query)));
 
 /** [CMD-34] Tags for a word, as the tag picker offers them: existing ones best match first, then "Create #…". */
 function tagItems(query: string, tags: readonly string[], prefix: string): CompletionItem[] {
@@ -83,7 +84,7 @@ function tagItems(query: string, tags: readonly string[], prefix: string): Compl
 function fieldItems(query: string, fields: readonly QuickField[]): CompletionItem[] {
   let grouped = false;
   return fields
-    .filter((f) => !query || [f.name, ...f.aliases].some((n) => n.toLowerCase().includes(query)))
+    .filter((f) => !query || [f.name, ...f.aliases].some((n) => foldCase(n).includes(query)))
     .map((f) => {
       const group = f.property && !grouped ? 'Your properties' : undefined;
       if (group) grouped = true;
@@ -109,18 +110,18 @@ function dateItems(query: string, today: string, weekStart: number): CompletionI
   ];
   for (let n = 2; n <= 6; n++) {
     const d = addDays(today, n);
-    days.push([shortWeekday(d), shortWeekday(d).toLowerCase(), d]);
+    days.push([shortWeekday(d), foldCase(shortWeekday(d)), d]);
   }
   days.push(['Next week', 'next week', startOfNextWeek(today, weekStart)]); // as the date pickers' Next week
   return days
-    .filter(([label, words]) => !query || label.toLowerCase().includes(query) || words.includes(query))
+    .filter(([label, words]) => !query || foldCase(label).includes(query) || words.includes(query))
     .map(([label, words, date]) => ({ kind: 'date', date, id: `date:${words}`, label, insert: `${words} ` }));
 }
 
 /** [CMD-43] [CMD-60] A repeat's suggestions from today, as the repeat picker offers them for a task with no date ([UI-102]); narrowed by what's typed. */
 function repeatItems(query: string, dates: NonNullable<CompletionContext['dates']>): CompletionItem[] {
   return suggestionsOn(dates.today, dates)
-    .filter((phrase) => !query || phrase.toLowerCase().includes(query))
+    .filter((phrase) => !query || foldCase(phrase).includes(query))
     .map((phrase) => ({ kind: 'repeat', id: `repeat:${phrase}`, label: repeatLabel(phrase), insert: `${phrase} ` }));
 }
 
@@ -137,11 +138,10 @@ function valueItems(
     x.kind === 'multi_select' ||
     ((x.kind === 'date' || x.kind === 'repeat') && ctx.dates !== undefined);
   const f = fields.find(
-    (x) =>
-      listed(x) && [x.name, ...x.aliases].some((n) => new RegExp(`(^|\\s)/${escape(n.toLowerCase())} $`).test(before)),
+    (x) => listed(x) && [x.name, ...x.aliases].some((n) => new RegExp(`(^|\\s)/${escape(foldCase(n))} $`).test(before)),
   );
   if (!f) return null;
-  const q = word.toLowerCase();
+  const q = foldCase(word);
   if (f.kind === 'tags') return tagItems(word.replace(/^#/, ''), ctx.tags, '');
   if (f.kind === 'date' && ctx.dates) return dateItems(q, ctx.dates.today, ctx.dates.weekStart);
   if (f.kind === 'repeat' && ctx.dates) return repeatItems(q, ctx.dates);
@@ -165,8 +165,8 @@ export function completionItems(text: string, caret: number, ctx: CompletionCont
   const items = word.startsWith('#')
     ? tagItems(word.slice(1), ctx.tags, '#')
     : word.startsWith('/')
-      ? fieldItems(word.slice(1).toLowerCase(), fields)
-      : valueItems(word, text.slice(0, start).toLowerCase(), fields, ctx);
+      ? fieldItems(foldCase(word.slice(1)), fields)
+      : valueItems(word, foldCase(text.slice(0, start)), fields, ctx);
   return items?.length ? { start, end: caret, items } : null;
 }
 
