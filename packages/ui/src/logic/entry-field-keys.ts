@@ -4,7 +4,7 @@
 import { COMPLETION_KEYS, ESCAPE, FIELD_TINT_KEYS, KEEP_TEXT_KEYS, keyName, TO_FIELDS_KEYS } from '@cinnabar/core';
 import type { Ref } from 'vue';
 import type { CompletionRow } from './completion-list';
-import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys } from './keymap';
+import { bindKeys, chooseKeys, everyKey, firstOf, useFieldKeys, type DeclaredKeys } from './keymap';
 
 /** A part of the text: [start, end). */
 type Span = { start: number; end: number };
@@ -32,8 +32,8 @@ export interface EntryFieldKeyed {
   keepAsText: (span: Span) => void;
 }
 
-/** Binds the field's keys to its input. */
-export function useEntryFieldKeys(f: EntryFieldKeyed) {
+/** What each of the field's keys does now: the tints', the completion list's or the text's, by the field's state. */
+export function entryFieldKeys(f: EntryFieldKeyed): DeclaredKeys {
   const { ownAt } = f;
   /** [UI-70] While a tint is highlighted (`FIELD_TINT_KEYS`): Right and Left move, Backspace or Delete remove it. */
   const tintKeys = bindKeys(FIELD_TINT_KEYS, {
@@ -91,5 +91,10 @@ export function useEntryFieldKeys(f: EntryFieldKeyed) {
   const inListText = firstOf(toFieldKeys, completionKeys);
   const inText = firstOf(toFieldKeys, keepTextKeys);
   const fieldKeys = chooseKeys(() => (ownAt.value >= 0 ? onTint : f.completionOpen() ? inListText : inText));
-  useFieldKeys('entry-field', f.input, fieldKeys);
+  return fieldKeys;
+}
+
+/** Binds the field's keys to its input. */
+export function useEntryFieldKeys(f: EntryFieldKeyed) {
+  useFieldKeys('entry-field', f.input, entryFieldKeys(f));
 }
