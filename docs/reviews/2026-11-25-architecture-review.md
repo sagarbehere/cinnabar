@@ -160,7 +160,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Steps:** (1) `PageLife.onShown(listener: (showing: { hiddenMs: number | null }) => void)`, `onHidden` fired once per hide (the `pagehide` second word swallowed there); drop `visible` from `stuck-reload.ts` and the `hiddenAt` copies from `resume-probe.ts`'s `pageLife` and `job-measure.ts` (the measure takes `hiddenMs` from the showing); (2) one `probeOnShown(opened.ping)` in the app that pings once per showing and hands the same promise to both; (3) `stuck-reload.test.ts:172`'s double-hide case moves to `page-life.test.ts`.
 - **Spec or ADR:** ADR 233's "As built" names the one probe; no spec change.
 - **Guard:** signature `page-life-listener` (`scripts/arch/host-signatures.ts:16`) already stops a second `visibilitychange` listener; extend it to `hiddenAt`/`hiddenMs` computed outside `page-life.ts` (a `hidden.*At` assignment in a `visibilitychange`/`onHidden` callback), and a test that a showing after two hide events sends one ping.
-- **Status:** open
+- **Status:** fixed (2026-11-26): `page-life.ts` tells a hide once and each showing its `hiddenMs` (`hiddenAt()` too); one probe a showing (`showing-probe.ts`), read by the trace and the stuck check, wired in `follow-showings.ts`; the stuck check's and the trace's own hide times gone; the job measure's kept with a reasoned exception (it sums hides over a job, one still going at its end); signature `hide-time-copy`; the double-hide test in `page-life.test.ts`.
 
 #### R-560 The device's label, which signs every write, has two writers: core's and the app's
 - **Reviewers:** A-3
@@ -180,7 +180,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Steps:** `App.vue:250,273` take `wakeShell`; `deviceStuckReload`'s and `deviceResumeProbe`'s `wakes` parameter becomes the one shell; `App.vue:241`'s early `started()` stays (its reason: before the storage opens), `logStart`'s stays as the "first to ask" (`tauri-wakes.ts:75`).
 - **Spec or ADR:** none.
 - **Guard:** signature: `deviceWakes(` called more than once in a file; or `deviceWakes` made private to a module that returns the one shell.
-- **Status:** open
+- **Status:** fixed (2026-11-26): `App.vue`'s one `wakeShell` (the dev build's too) goes to the store, the trace and the stuck check; `deviceWakes` returns the page's one shell to every caller, so a second wiring can't make a second shell.
 
 #### R-562 The declared oldest iOS (15.0) was never measured, and sits below web features the page uses unguarded
 - **Reviewers:** A-5; Q-S6 joins it

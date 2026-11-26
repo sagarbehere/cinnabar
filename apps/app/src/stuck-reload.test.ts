@@ -1,7 +1,8 @@
 // [UI-113] ADR 233: the page shown again after a long hide probes the database; stuck, with no write waiting, it reloads.
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createRunner } from './runner';
-import { deviceStuckReload, stuckReload } from './stuck-reload';
+import type { Probe, ProbedShowing } from './showing-probe';
+import { stuckReload } from './stuck-reload';
 
 /** A page on a clock the test moves; the database answers when the test says. */
 function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void } = {}) {
@@ -10,8 +11,9 @@ function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void }
   let lastInput: number | null = null;
   let open = false;
   const queue = createRunner({ report: () => undefined, busy: { afterMs: 1e9, longMs: 1e9, show: () => undefined } });
-  const shown: (() => void)[] = [];
+  const shown: ((showing: ProbedShowing) => void)[] = [];
   const hidden: (() => void)[] = [];
+  let hiddenAt: number | null = null;
   const timers: { at: number; fire: () => void }[] = [];
   const pings: { answer: () => void; fail: (e: unknown) => void }[] = [];
   const lines: string[] = [];
@@ -20,11 +22,11 @@ function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void }
   stuckReload({
     now: () => now,
     wait: (ms) => new Promise((resolve) => void timers.push({ at: now + ms, fire: () => resolve() })),
-    ping: () => new Promise((answer, fail) => void pings.push({ answer: () => answer(undefined), fail })),
     unconfirmedWrites: () => waiting,
     guards: { queuedSoFar: queue.queuedSoFar, oldestWaiting: queue.oldestWaiting, somethingOpen: () => open },
     lastInput: () => lastInput,
-    life: { shown: () => visible, onShown: (l) => void shown.push(l), onHidden: (l) => void hidden.push(l) },
+    life: { shown: () => visible, onHidden: (l) => void hidden.push(l) },
+    onShowing: (l) => void shown.push(l),
     log: async (detail) => {
       lines.push(detail);
       o.duringLog?.();
@@ -43,13 +45,21 @@ function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void }
     setWaiting: (n: number) => void (waiting = n),
     setOpen: (on: boolean) => void (open = on),
     input: () => void (lastInput = now),
+    /** Hidden, told once a hide, as `page-life.ts` tells it. */
     hide: () => {
+      if (!visible) return;
       visible = false;
+      hiddenAt = now;
       hidden.forEach((l) => l());
     },
+    /** Shown, with how long it was hidden and its one probe (`showing-probe.ts`), however many listeners ask for it. */
     show: () => {
+      const hiddenMs = visible || hiddenAt === null ? null : now - hiddenAt;
       visible = true;
-      shown.forEach((l) => l());
+      let sent: Probe | null = null;
+      const ping = () => new Promise<number>((answer, fail) => void pings.push({ answer: () => answer(0), fail }));
+      const showing = { hiddenMs, shownAt: now, probe: () => (sent ??= { sentAt: now, answer: ping() }) };
+      shown.forEach((l) => l(showing));
     },
     advance: async (ms: number) => {
       now += ms;
@@ -226,45 +236,5 @@ describe('a stuck database, reloaded when nothing waits (ADR 233)', () => {
         'Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; reloading called off: 1 write waiting by then',
       ],
     ]);
-  });
-});
-
-describe('where the stuck check runs (ADR 233)', () => {
-  /** The device's wiring on a host, the page hidden 351 s and shown again over a database that never answers. */
-  async function deviceOn(host: { oneWindow: boolean; wakes: false }) {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const shown: (() => void)[] = [];
-    const hidden: (() => void)[] = [];
-    let visible = true;
-    const reloads: number[] = [];
-    deviceStuckReload(
-      { ping: () => new Promise(() => undefined), unconfirmedWrites: () => 0 },
-      {
-        host,
-        guards: { queuedSoFar: () => 0, oldestWaiting: () => null, somethingOpen: () => false },
-        lastInput: () => null,
-        life: { shown: () => visible, onShown: (l) => void shown.push(l), onHidden: (l) => void hidden.push(l) },
-        reload: () => void reloads.push(1),
-      },
-    );
-    visible = false;
-    hidden.forEach((l) => l());
-    await vi.advanceTimersByTimeAsync(351_000);
-    visible = true;
-    shown.forEach((l) => l());
-    await vi.advanceTimersByTimeAsync(1_500);
-    const lines = logged.mock.calls.map((c) => String(c[0]));
-    logged.mockRestore();
-    vi.useRealTimers();
-    return { reloads: reloads.length, lines };
-  }
-
-  it('[UI-113] the Mac app (one window, no log): reloads, its line to the console; a browser’s tab doesn’t check', async () => {
-    expect(await deviceOn({ oneWindow: true, wakes: false })).toEqual({
-      reloads: 1,
-      lines: ['Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; reloading'],
-    });
-    expect(await deviceOn({ oneWindow: false, wakes: false })).toEqual({ reloads: 0, lines: [] });
   });
 });

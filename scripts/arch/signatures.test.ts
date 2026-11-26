@@ -442,6 +442,11 @@ const CASES = {
     caught: "const bar = page.getByRole('complementary', { name: 'Views' });",
     passed: "const pane = page.getByRole('complementary', { name: 'Help: Filter syntax' });",
   },
+  'hide-time-copy': {
+    file: 'apps/app/src/resume-probe.ts',
+    caught: '    hiddenAt = now();',
+    passed: '  return { hiddenAt: life.hiddenAt, since: (at) => changes.filter((c) => c.at >= at) };',
+  },
   'e2e-screen-open': {
     file: 'tests/e2e/trash.spec.ts',
     caught: 'await page.keyboard.press(`${mod}+7`); // All tasks',

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createPageLife } from './page-life';
 
 /** A page whose visibility the test sets, with its listeners. */
-function fakePage() {
+function fakePage(loaded: DocumentVisibilityState = 'visible') {
   const listeners = new Map<string, (() => void)[]>();
   const on = (type: string, listener: () => void) =>
     void (listeners.get(type) ?? listeners.set(type, []).get(type)!).push(listener);
-  const doc = { visibilityState: 'visible' as DocumentVisibilityState, addEventListener: on };
+  const doc = { visibilityState: loaded, addEventListener: on };
   const fire = (type: string) => listeners.get(type)?.forEach((l) => l());
   const held: string[] = [];
   const locks = {
@@ -17,12 +17,15 @@ function fakePage() {
     query: async () => ({ held: [...held, 'evolu-leaderlock-x'].map((name) => ({ name })) }),
   };
   let ids = 0;
+  let clock = 1_000;
   return {
+    advance: (ms: number) => void (clock += ms),
     life: createPageLife({
       doc: doc as unknown as Document,
       win: { addEventListener: on } as unknown as Window,
       locks: locks as unknown as LockManager,
       newId: () => `w${++ids}`,
+      now: () => clock,
     }),
     held,
     show: (state: DocumentVisibilityState) => ((doc.visibilityState = state), fire('visibilitychange')),
@@ -31,18 +34,31 @@ function fakePage() {
 }
 
 describe('the page’s lifecycle (ADR 175)', () => {
-  it('[UI-90] hidden when its visibility goes to hidden and again on pagehide; shown when visible again, in the order heard', () => {
+  it('[UI-90] hidden when its visibility goes to hidden, or on pagehide, once a hide; shown when visible again, with how long it was hidden', () => {
     const page = fakePage();
     const heard: string[] = [];
     page.life.onHidden(() => heard.push('hidden'));
-    page.life.onShown(() => heard.push('shown'));
-    expect(page.life.shown()).toBe(true);
+    page.life.onShown((s) => heard.push(`shown after ${s.hiddenMs}`));
+    expect([page.life.shown(), page.life.hiddenAt()]).toEqual([true, null]);
     page.show('hidden'); // switched away, locked
-    expect(page.life.shown()).toBe(false);
+    expect([page.life.shown(), page.life.hiddenAt()]).toEqual([false, 1_000]);
+    page.advance(351_000);
     page.show('visible');
-    page.show('hidden'); // the app switcher, then swiped closed
+    page.show('hidden'); // the app switcher, then swiped closed: a second hidden and a pagehide, the same hide
+    page.show('hidden');
     page.fire('pagehide');
-    expect(heard).toEqual(['hidden', 'shown', 'hidden', 'hidden']);
+    expect(heard).toEqual(['hidden', 'shown after 351000', 'hidden']);
+    page.show('visible');
+    page.fire('pagehide'); // a page closed while shown: its one word
+    expect(heard.slice(3)).toEqual(['shown after 0', 'hidden']);
+  });
+
+  it('[UI-90] a page loaded hidden (a launch for a wake) is shown the first time with no hide behind it', () => {
+    const loaded = fakePage('hidden');
+    const heard: (number | null)[] = [];
+    loaded.life.onShown((s) => heard.push(s.hiddenMs));
+    loaded.show('visible');
+    expect(heard).toEqual([null]);
   });
 });
 

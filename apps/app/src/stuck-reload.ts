@@ -18,22 +18,24 @@ import { timerNow } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
 import type { Host } from './host';
 import type { PageLife } from './page-life';
+import type { ProbedShowing } from './showing-probe';
 import type { Runner } from './runner';
-import { deviceWakes } from './tauri-wakes';
+import type { WakeShell } from './tauri-wakes';
 
 export interface StuckReloadDeps {
   now: () => number;
   /** Resolves after `ms`. */
   wait: (ms: number) => Promise<void>;
-  /** The database's probe (storage's `ping`): resolves when the database worker has run it. */
-  ping: () => Promise<unknown>;
   /** ADR 233 decision 4: the writes Evolu hasn't confirmed (storage's `unconfirmedWrites`). */
   unconfirmedWrites: () => number;
   /** The queue's marks (a job queued before or by the hide and still waiting hasn't made its writes), and whether anything is open over the list. */
   guards: Pick<Runner, 'queuedSoFar' | 'oldestWaiting'> & { somethingOpen: () => boolean };
   /** When the person last pressed a key, tapped, clicked or typed, by `now`'s clock; null if never. */
   lastInput: () => number | null;
-  life: Pick<PageLife, 'shown' | 'onShown' | 'onHidden'>;
+  /** The page: whether it is shown now, and each hide (`page-life.ts`, which tells a hide once). */
+  life: Pick<PageLife, 'shown' | 'onHidden'>;
+  /** Each showing with how long it was hidden and its one probe of the database (`showing-probe.ts`). */
+  onShowing: (listener: (showing: ProbedShowing) => void) => void;
   /** Writes the always-on line (ADR 233 decision 3). */
   log: (detail: LogDetail) => Promise<void>;
   reload: () => void;
@@ -53,37 +55,26 @@ interface Showing {
 }
 
 /**
- * ADR 233: listens to the page's life from now. A page shown at the start counts as shown before (decision 1: never its
- * first showing, as a launch for a wake's is); each later showing after a long hide is checked, at most one reload a
- * showing, its line written each time it is measured.
+ * ADR 233: listens to the page's life from now. A showing with no hide behind it (a launch for a wake's first) is never
+ * checked (decision 1); each showing after a long hide is, at most one reload a showing, its line written each time it
+ * is measured.
  */
 export function stuckReload(d: StuckReloadDeps): void {
-  let shownBefore = d.life.shown();
-  let visible = d.life.shown();
-  let hiddenAt: number | null = null;
   let markAtHide = 0;
   let hidden: ((at: number) => void) | null = null;
   d.life.onHidden(() => {
-    if (!visible) return; // a second word of the same hide (`pagehide` after `visibilitychange`)
-    visible = false;
-    hiddenAt = d.now();
     // ADR 233's amendment: the mark once every listener of this hide has run (they run in one go), so the hide's own
     // jobs (what was typed, kept) count, whatever order they were registered in; what comes after doesn't
     queueMicrotask(() => (markAtHide = d.guards.queuedSoFar()));
-    hidden?.(hiddenAt);
+    hidden?.(d.now());
   });
-  d.life.onShown(() => {
-    visible = true;
-    const shownAt = d.now();
-    const hiddenMs = hiddenAt === null ? null : shownAt - hiddenAt;
-    const checked = stuckChecked({ shownBefore, hiddenMs });
-    shownBefore = true;
-    if (!checked || hiddenMs === null) return;
+  d.onShowing(({ shownAt, hiddenMs, probe }) => {
+    if (hiddenMs === null || !stuckChecked({ shownBefore: true, hiddenMs })) return;
     let resolveHide: (at: number) => void = () => undefined;
     const hiddenAgain = new Promise<Settled>((resolve) => (resolveHide = (at) => resolve({ hidden: at - shownAt })));
     const mine = (at: number) => resolveHide(at);
     hidden = mine;
-    const answer = d.ping().then(
+    const answer = probe().answer.then(
       (): Settled => ({ answered: d.now() - shownAt }),
       (failed: unknown): Settled => ({ failed }),
     );
@@ -141,9 +132,12 @@ async function check(d: StuckReloadDeps, s: Showing): Promise<void> {
  * there is one (iOS), else to the console (the Mac app, until it has a log of its own).
  */
 export function deviceStuckReload(
-  opened: { ping: () => Promise<unknown>; unconfirmedWrites: () => number },
+  opened: { unconfirmedWrites: () => number },
   o: {
-    host: Pick<Host, 'oneWindow' | 'wakes'>;
+    host: Pick<Host, 'oneWindow'>;
+    /** The page's one wake shell, where there is a log (iOS; a dev build's kept in memory). */
+    wakes: WakeShell | null;
+    onShowing: StuckReloadDeps['onShowing'];
     guards: StuckReloadDeps['guards'];
     /** The window's last input (`input-mode.ts`, its one listener). */
     lastInput: StuckReloadDeps['lastInput'];
@@ -152,15 +146,15 @@ export function deviceStuckReload(
   },
 ): void {
   if (!o.host.oneWindow) return;
-  const wakes = deviceWakes(o.host);
+  const { wakes } = o;
   stuckReload({
     now: timerNow,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    ping: opened.ping,
     unconfirmedWrites: opened.unconfirmedWrites,
     guards: o.guards,
     lastInput: o.lastInput,
     life: o.life,
+    onShowing: o.onShowing,
     log: async (detail) => (wakes ? wakes.log('stuck', detail) : logRaw(detail)),
     reload: o.reload,
     report: (e) => logRaw('the diagnostic log', e),

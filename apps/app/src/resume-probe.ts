@@ -31,6 +31,7 @@ import {
 } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
 import type { PageLife as AppPageLife } from './page-life';
+import type { Probe, ProbedShowing } from './showing-probe';
 import type { WakeShell } from './tauri-wakes';
 import type { EvoluTrace } from './state/wakes';
 
@@ -83,15 +84,22 @@ function settled(
 type FirstDatabase = { answeredMs: number; ranMs: number; pausedMs: number; events: string[] };
 
 /** Each of `hops` sent again once answered, its samples kept from `shownAt`; the database's first as the `shown` line's. */
-function sampler(d: ResumeTraceDeps, hops: readonly TraceHop[], shownAt: number, pausedMs: () => number) {
+function sampler(
+  d: ResumeTraceDeps,
+  hops: readonly TraceHop[],
+  { shownAt, pausedMs, probe }: { shownAt: number; pausedMs: () => number; probe: () => Probe },
+) {
   const samples = Object.fromEntries(TRACE_HOPS.map((hop) => [hop, []])) as unknown as Record<TraceHop, TraceSample[]>;
   const waiting = new Map<TraceHop, number>();
   let first: FirstDatabase | null = null;
   let closed = false;
+  let probed = false;
   const send = (hop: TraceHop) => {
-    const sent = d.now();
+    // the database's first sample is the showing's one probe, which the stuck check reads too
+    const given = hop === 'database' && !probed ? ((probed = true), probe()) : null;
+    const sent = given?.sentAt ?? d.now();
     waiting.set(hop, sent);
-    d.hops[hop]().then(
+    (given?.answer ?? d.hops[hop]()).then(
       (had) => {
         if (closed) return; // counted as never answered already
         const again = d.life.hiddenAt();
@@ -188,12 +196,12 @@ async function writeTrace(
 }
 
 /** What the page shown again runs: one trace sampling at a time (a second showing while one samples adds nothing). */
-export function resumeTrace(d: ResumeTraceDeps): () => void {
+export function resumeTrace(d: ResumeTraceDeps): (showing: Pick<ProbedShowing, 'shownAt' | 'probe'>) => void {
   let running = false;
-  return () => {
+  return (showing) => {
     if (running) return;
     running = true;
-    const shownAt = d.now();
+    const { shownAt } = showing;
     const offsetAtShown = shownAt - d.mono();
     const hiddenAt = d.life.hiddenAt();
     // the device's state, or none after a while: the trace is written whatever the shell does
@@ -204,7 +212,7 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
     const detailed = d.detailed(); // as the page is shown: the whole trace, or the database's probe alone
     const hops = detailed ? TRACE_HOPS : (['database'] as const);
     let [lastTick, lastSample, pausedMs] = [shownAt, shownAt, 0];
-    const s = sampler(d, hops, shownAt, () => pausedMs);
+    const s = sampler(d, hops, { shownAt, pausedMs: () => pausedMs, probe: showing.probe });
     s.sendAll(); // the first at once: the moment shown is the one that matters
     const stop = d.every(PAUSE_TICK_MS, () => {
       const at = d.now();
@@ -239,20 +247,20 @@ export function resumeTrace(d: ResumeTraceDeps): () => void {
  * [UI-113] The page's life, kept from the start: when it was last hidden and shown (the page's own owner of those,
  * `page-life.ts`), and its focus and the network's state, each with its time.
  */
-function pageLife(win: Window, life: Pick<AppPageLife, 'onShown' | 'onHidden'>, now: () => number): PageLife {
+function pageLife(
+  win: Window,
+  life: Pick<AppPageLife, 'onShown' | 'onHidden' | 'hiddenAt'>,
+  now: () => number,
+): PageLife {
   const changes: { at: number; name: string }[] = [];
-  let hiddenAt: number | null = null;
   const note = (name: string) => {
     changes.push({ at: now(), name });
     if (changes.length > 100) changes.shift();
   };
-  life.onHidden(() => {
-    hiddenAt = now();
-    note('hidden');
-  });
+  life.onHidden(() => note('hidden'));
   life.onShown(() => note('shown'));
   for (const name of ['focus', 'blur', 'online', 'offline'] as const) win.addEventListener(name, () => note(name));
-  return { hiddenAt: () => hiddenAt, since: (at) => changes.filter((c) => c.at >= at) };
+  return { hiddenAt: life.hiddenAt, since: (at) => changes.filter((c) => c.at >= at) };
 }
 
 /** The page's own hops: a `setTimeout(0)`, and a message through a port to itself. */
@@ -281,8 +289,8 @@ export const deviceTrace: EvoluTrace = {
 export function deviceResumeProbe(
   opened: { ping: () => Promise<number> },
   wakes: WakeShell | null,
-  life: Pick<AppPageLife, 'onShown' | 'onHidden'>,
-): (() => void) | null {
+  life: Pick<AppPageLife, 'onShown' | 'onHidden' | 'hiddenAt'>,
+): ((showing: ProbedShowing) => void) | null {
   if (!wakes) return null;
   const report = (e: unknown) => logRaw('the diagnostic log', e);
   removeTraceDirectories().catch(report); // ADR 232 decision 6: the test workers' folders, on a phone that ran them

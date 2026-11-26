@@ -37,7 +37,8 @@ async function drain() {
 describe('[UI-113] the diagnostic log’s writes', () => {
   it('[UI-113] a group written while another is being written waits, and a single line after both comes after both; across shells', async () => {
     const one = deviceWakes({ wakes: true })!;
-    const other = deviceWakes({ wakes: true })!; // the store's and the trace's are separate shells, writing one log
+    const other = deviceWakes({ wakes: true })!; // the page's one shell, asked again
+    expect(other).toBe(one);
     const a = one.logTogether([
       { step: 'busy', detail: testDetail('A') },
       { step: 'trace', detail: testDetail('A1') },

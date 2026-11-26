@@ -8,10 +8,17 @@ import { keepEvoluEvents } from '@cinnabar/storage/evolu/web';
 import { keepNativeStorage, resolveHost } from './host';
 import { logRaw } from './errors';
 import { createPageLife } from './page-life';
+import { timerNow } from '@cinnabar/ui/logic';
 import { startServiceWorker } from './service-worker';
 
 // [UI-90] ADR 175: the page's lifecycle, its one owner, made first so everything that follows it hears it.
-const life = createPageLife({ doc: document, win: window, locks: navigator.locks, newId: () => crypto.randomUUID() });
+const life = createPageLife({
+  doc: document,
+  win: window,
+  locks: navigator.locks,
+  newId: () => crypto.randomUUID(),
+  now: timerNow,
+});
 // [UI-69] A double tap on a touch screen is a double-click: iOS's web view needs the page to listen for one.
 hearDoubleTaps(document);
 // R-443: what this app runs in and offers, once, before anything decides by it.

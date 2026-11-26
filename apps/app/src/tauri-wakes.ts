@@ -101,5 +101,10 @@ const tauriWakes = (): WakeShell => ({
   deviceState: () => invoke<string>('device_state'),
 });
 
-/** This device's wakes: the shell's, where the host offers them (R-443); none elsewhere. */
-export const deviceWakes = (host: Pick<Host, 'wakes'>): WakeShell | null => (host.wakes ? tauriWakes() : null);
+let theShell: WakeShell | null = null;
+/**
+ * This device's wakes: the shell's, where the host offers them; none elsewhere. One shell a page, the same to every
+ * caller (the store, the trace and the stuck check write one log through it).
+ */
+export const deviceWakes = (host: Pick<Host, 'wakes'>): WakeShell | null =>
+  host.wakes ? (theShell ??= tauriWakes()) : null;

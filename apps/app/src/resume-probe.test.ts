@@ -33,14 +33,15 @@ function traceOn(
         }),
     ]),
   ) as Record<TraceHop, () => Promise<number | undefined>>;
-  const shown = resumeTrace({
+  let pings = 0;
+  const trace = resumeTrace({
     now: () => now,
     mono: () => now - 1_000_000,
     every: (_ms, t) => {
       tick = t;
       return () => void (tick = null);
     },
-    hops,
+    hops: { ...hops, database: () => (pings++, hops.database()) },
     eventsSince: (at) => (o.events ?? []).filter((e) => e.at >= at),
     collect: async () => ({
       between: (from) => {
@@ -81,8 +82,12 @@ function traceOn(
       for (let i = 0; i < 20; i++) await Promise.resolve();
     }
   }
+  /** Shown again: the showing's one probe, sent through the database's hop as storage's ping would be. */
+  const shown = () =>
+    trace({ shownAt: now, probe: () => ({ sentAt: now, answer: hops.database() as Promise<number> }) });
   return {
     shown,
+    pings: () => pings,
     run,
     logged,
     reported,
@@ -100,6 +105,15 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     t.shown(); // shown again after a quick lock
     await t.run(25);
     expect(t.running()).toBe(true);
+  });
+
+  it('[UI-113] the database’s first sample is the showing’s one probe, which the stuck check reads too: no ping of the trace’s own at the showing', async () => {
+    const t = traceOn(() => 1);
+    t.shown();
+    await t.run(100);
+    expect(t.pings()).toBe(0);
+    await t.run(400);
+    expect(t.pings()).toBeGreaterThan(0); // the next samples are its own
   });
 
   it('[UI-113] ADR 232 decision 7: the probe and the trace, Detailed timing on and off, write no user text: they read none, only times, the shell’s device state and Evolu’s event names', async () => {

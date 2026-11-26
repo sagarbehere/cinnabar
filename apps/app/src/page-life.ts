@@ -1,6 +1,8 @@
 // [UI-90] ADR 175 decision 1: the page's lifecycle, owned here alone. The app is hidden when the page's visibility goes
 // to hidden (switched away from, locked, minimised, the app switcher: measured on the owner's iPhone, ADR 175), with
-// `pagehide` as a second chance as the page goes; shown when it is visible again. Nothing else listens to these.
+// `pagehide` as a second chance as the page goes; shown when it is visible again. Nothing else listens to these. A hide
+// is told once, however many of those words it comes with (`pagehide` after a hidden visibility, a second hidden as a
+// card is swiped away), and each showing says how long the page was hidden, so no listener keeps its own copy.
 // [UI-90] Each window also has an id, and holds a lock named for it while it lives, so another window can tell which
 // windows are still open (what a gone one kept may come back; an open one still holds its own).
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
@@ -8,12 +10,21 @@ import { logRaw } from './errors';
 
 const WINDOW_LOCK = `${STORAGE_NAME}:window:`;
 
+/** A showing of the page: how long the hide before it lasted, by `now`. */
+export interface Showing {
+  hiddenMs: number | null;
+}
+
 /** Who hears the page being hidden and shown (the minute, the new version's check, the store). */
 export interface PageLife {
   /** Whether the page is shown now. */
   shown: () => boolean;
-  onShown: (listener: () => void) => void;
+  /** Each showing after a hide, with how long it was hidden (null: a page loaded hidden, as for a wake, shown for the first time). */
+  onShown: (listener: (showing: Showing) => void) => void;
+  /** Once a hide. */
   onHidden: (listener: () => void) => void;
+  /** When the page was last hidden, by `now`; null if never. */
+  hiddenAt: () => number | null;
   /** This window's id, for this page's life. */
   window: string;
   /** The ids of the app's windows open now on this device, this one among them. */
@@ -27,27 +38,37 @@ export interface PageEvents {
   locks: Pick<LockManager, 'request' | 'query'>;
   /** A new window's id (`crypto.randomUUID`). */
   newId: () => string;
+  /** The clock the hide's time is kept by (`timerNow`). */
+  now: () => number;
 }
 
-export function createPageLife({ doc, win, locks, newId }: PageEvents): PageLife {
+export function createPageLife({ doc, win, locks, newId, now }: PageEvents): PageLife {
   const id = newId();
   locks
     .request(`${WINDOW_LOCK}${id}`, () => new Promise<never>(() => undefined)) // held until the page goes
     .catch((error: unknown) => logRaw('holding this window’s lock', error)); // then a later start may take its text (D84)
-  const shown: (() => void)[] = [];
+  const shown: ((showing: Showing) => void)[] = [];
   const hidden: (() => void)[] = [];
+  let hiddenAt: number | null = null;
+  let isHidden = doc.visibilityState === 'hidden';
   const hide = () => {
+    if (isHidden && hiddenAt !== null) return; // a second word of the same hide
+    isHidden = true;
+    hiddenAt = now();
     for (const listener of hidden) listener();
   };
   doc.addEventListener('visibilitychange', () => {
     if (doc.visibilityState === 'hidden') return hide();
-    for (const listener of shown) listener();
+    const showing = { hiddenMs: isHidden && hiddenAt !== null ? now() - hiddenAt : null };
+    isHidden = false;
+    for (const listener of shown) listener(showing);
   });
-  win.addEventListener('pagehide', hide); // swiped closed: after a hidden already, so its listeners run twice and keep the same
+  win.addEventListener('pagehide', hide); // swiped closed: after a hidden already, which this hide is
   return {
     shown: () => doc.visibilityState === 'visible',
     onShown: (listener) => void shown.push(listener),
     onHidden: (listener) => void hidden.push(listener),
+    hiddenAt: () => hiddenAt,
     window: id,
     openWindows: async () =>
       new Set(

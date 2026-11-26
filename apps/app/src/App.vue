@@ -80,7 +80,7 @@ import { createClearedQuestion } from './cleared-question';
 import { deviceNotifier } from './tauri-notifier';
 import { deviceWakes } from './tauri-wakes';
 import { devWakes } from './dev-wakes';
-import { deviceStuckReload } from './stuck-reload';
+import { followShowings } from './follow-showings';
 import { BUILD } from './build-info';
 import { versionText } from '@cinnabar/core/app-info';
 import { browserFacts, browserKeeping } from './keep-data';
@@ -96,7 +96,7 @@ import AppSettings from './AppSettings.vue';
 import type { PageLife } from './page-life';
 import { download, saveFile, shellSaveDialog } from './download';
 import { typeAhead, typesAhead, waitBehindTyped, waitForField } from './type-ahead';
-import { deviceResumeProbe, deviceTrace } from './resume-probe';
+import { deviceTrace } from './resume-probe';
 import { hazedTop, markHazedTop, windowArrangement, windowPointer } from './arrangement';
 import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
@@ -244,10 +244,10 @@ onMounted(async () => {
     volatile.value = !opened.lastingStorage;
     await devSeed(opened.adapter);
     store.value = await startStore(opened, phrases);
-    // [UI-113] ADR 233: a database stuck after a long hide, reloaded when nothing would be lost (its mark is taken at the
-    // hide, after the hide's own jobs, so the showing's and the focus's come after it, whatever the order here)
-    deviceStuckReload(opened, {
+    // [UI-113] the page shown again: one probe of the database, read by ADR 224's trace and ADR 233's stuck check
+    followShowings(opened, {
       host: props.host,
+      wakes: wakeShell,
       guards: store.value.reloadGuards,
       lastInput: keyGlyphs.lastInput,
       life: props.life,
@@ -270,8 +270,6 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
   followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
   const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
   const wakes = wakeShell;
-  const probe = deviceResumeProbe(opened, deviceWakes(props.host), props.life); // [UI-113] ADR 224: the first seconds after the page is shown again, traced
-  if (probe) props.life.onShown(probe);
   return createAppStore({
     account: syncAccount(opened, phrases, {
       copy: (text) => navigator.clipboard.writeText(text),

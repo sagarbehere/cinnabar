@@ -95,6 +95,7 @@ export function jobMeasure(o: { now: () => number; listeners: readonly JobListen
       o.listeners.forEach((l) => l.ended(job));
     },
     hidden() {
+      // arch-exception(hide-time-copy): the hidden time summed over a job, with a hide still going at its end, which a showing's length doesn't give
       hiddenAt ??= o.now();
     },
     shown() {
