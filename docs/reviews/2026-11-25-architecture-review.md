@@ -351,7 +351,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Spec/ADR:** none.
 - **Guard:** a vitest in ui that lists `src/logic/*.ts` (not `index.ts`, not tests) and fails for a module no test file imports, with the exemptions written in the test with their reason (types only; tested through a named other test). It is the same shape as `tests/sync/operations.test.ts`'s coverage check (§4 rule 10).
 - **Lesson:** lesson 15's shape (the product's rule applied with less care to its own support code): the rule exists in `architecture.md` but nothing counts it.
-- **Status:** open
+- **Status:** fixed (2026-11-26): a unit test for each of the nine (`entry-answers`, `entry-field-keys`, `press-kind`, `lift-click`, `field-size`, `row-marks`, `row-gestures`, `completion-list`, `list-entry`); the page behind a host where they read it: `entryFieldKeys` (the keys apart from their binding), `fieldSize` (`FieldSizeHost`: the width watcher, the fonts), `rowGestures` (`GestureHost`: the window, timers, a row's width, the right-click; `useRowPress` gone), `completionList` (`CompletionHost`: the item revealed, what is shown and its moves, the list's size and tokens), `listEntry` (`EntryPage`: its row, whether a key is the text's, the list's focus); callers unchanged. Guard: `packages/ui/src/logic/every-module-tested.test.ts` (each logic module imported by a test for more than its types, or exempt with its reason: `device-value`, `near-day`, `settings-part`; the finding's other five, `screens`, `tokens`, `theme`, `text-size`, `icons`, are imported by tests already)
 
 #### R-578 A weekday's long name is looked up by index in five places; the "week from its start" rows twice
 - **Reviewers:** U-3
