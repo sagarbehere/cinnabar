@@ -306,7 +306,6 @@ export {
   type StuckOutcome,
 } from './stuck-database'; // [UI-113] ADR 233
 export { diagnosticLines, wakeSummaryLines } from './wake-summary';
-export { MAC_REMOVAL_AGAIN, MAC_REMOVAL_INTRO, MAC_REMOVAL_STEPS } from './removing-help';
 export { BUSY_TEXT, busyShown, type BusyState } from './busy';
 export { groupBy } from './group-by';
 export { optionInUseText, previewTypeChange, propertyUsage, type CodeSentence } from './properties';

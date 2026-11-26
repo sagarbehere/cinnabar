@@ -119,7 +119,8 @@ test('@phone [UI-94] the views screen’s icons grow with the text size, as draw
   await viewsBack(page).tap();
   const settingsIcon = page.getByRole('button', { name: /^Settings/ }).locator('svg.icon');
   const width = async () => (await settingsIcon.boundingBox())!.width;
-  const drawn = Number(await settingsIcon.getAttribute('width'));
+  // its size at the default title: its step's length (`--icon-size`, a `tokens.css` step), before the text size scales it
+  const drawn = await settingsIcon.evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--icon-size')));
   expect(await width()).toBeCloseTo(drawn, 0); // the default size: as drawn
   await palette(page, 'Text size');
   await page.keyboard.press('End'); // 24px

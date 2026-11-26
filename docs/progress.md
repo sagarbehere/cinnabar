@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-11-26, the hundred-and-twenty-sixth session._
+_Last updated: 2026-11-26, the hundred-and-twenty-seventh session._
 
 ## Where we are
 
@@ -16,12 +16,12 @@ _Last updated: 2026-11-26, the hundred-and-twenty-sixth session._
 
 ## Next
 
-**Deployed:** TestFlight build 2277 at 4dfa00e (ADR 233 and its two amendments; without a full run: one snapshot timed out at load 17, the suite passed alone); web and the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D188, B-212, R-603, Q151, OQ-36, ADR 234. **Full run:** 4baf390's, passed (B-210, Q149 and the review's R-554, R-555, R-559, R-561, R-569, R-575, R-576, R-585, R-592, R-597).
+**Deployed:** TestFlight build 2277 at 4dfa00e (ADR 233 and its two amendments; without a full run: one snapshot timed out at load 17, the suite passed alone); web and the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D188, B-218, R-603, Q151, OQ-36, ADR 235, UI-118. **Full run:** 5bc09a5's: every step passed but one phone test (the icon's drawn size read from Lucide's `width`, which R-595 made its default; fixed to read the step, passed alone); the Help unit after it needs its own full run. **Due:** a scoped review (8 product commits since the 2026-11-25 review, ADR 170) with `npm run perf:sweep`.
 
-**In order** (the owner, 2026-11-25; every question of the review answered, as recommended: the report's *The owner's answers*):
+**In order** (the owner, 2026-11-25 and 2026-11-26):
 1. **Build 2277 (B-210, Q149):** the owner's *Diagnostics* say whether the reload acts at a stuck unlock.
-2. **The review's findings left** (`docs/reviews/2026-11-25-architecture-review.md`, each status line says what is done): R-595 (Q144: render before and after, open them on the owner's screen before committing); Q148 (one more start when shown after a background failure); R-579, R-571–R-574, R-577, R-578, R-588, R-589, R-591, R-593, R-596, R-598–R-602, R-566 (grouped where they share files). Then R-557 (Q139: read Evolu's per-device id first, then ADR 234 proposed and shown); R-562 (Q138: the oldest Simulator; the owner's yes, 2026-11-26). Launch-bound, after the owner's yes on `~/cinnabar-launch/`: R-551, R-552.
-2b. **The owner's items from the week of use** (2026-11-26: "a few more things … before creating the next TestFlight build"): ask for the list once the review's findings are done; each into the backlog, cause before fix; then the next TestFlight build at the owner's word.
+2. **The review's findings left** (`docs/reviews/2026-11-25-architecture-review.md`, each status line says what is done): ADR 234's test (R-557; accepted 2026-11-26: a restore opens the account as it was): a replica opened from a copy of another's database file, both syncing through the test relay, converging, their node IDs apart; then R-577 (nine `use*` modules' unit tests, one unit each, the DOM behind a host first where needed); R-562 (Q138: the oldest Simulator; the owner's yes). Launch-bound, after the owner's yes on `~/cinnabar-launch/`: R-551, R-552 (the README is done: B-217).
+2b. **The owner's week of use** (2026-11-26, given in full): B-212 (Help on the phone as Settings is: a list of its pages, each a screen; mirror `SettingsPhoneScreen` and `phone-history.ts`, [UI-60] and [UI-87] first), B-215 (the view editor's value dropdowns on Inbox and Someday: render them on the phone first, cause before fix). Done this session: the About page's placeholders ([UI-117]; the real page is B-214, before the launch), the removal page gone ([UI-112] withdrawn), the README, the website's removal steps moved to Install (committed in `~/experiments/cinnabar-website`, **not pushed**: a push may deploy; the owner's word), the iPhone icon's mark scaled to the Mac's (owner's choice). Then the next TestFlight build at the owner's word.
 3. **Launch prep, the owner's turn:** the checklist and drafts in `~/cinnabar-launch/` (App Store texts and privacy answers, the website's privacy and support additions, B-209). Claude's items after the owner's yes: the website edits; the repository audit's second half (the history with a secret scanner); ADR 219's code. Nothing published without the owner's yes.
 
 **Then:** Phase 7's exit (`docs/phases.md`: the iPhone's week, the iPad's hand checks); background wakes from the owner's *Diagnostics* (ADR 231's measure: wakes with a time limit); the stall's trigger (ADR 224's open question); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch. Before the website goes live: ADR 219 and the site's pages saying so.

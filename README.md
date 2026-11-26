@@ -1,0 +1,26 @@
+# Cinnabar
+
+**Everything to do. Nothing to give up.**
+
+Cinnabar is a local-first, open-source todo app: calm to use, with the power of a database underneath.
+
+- **Your tasks live on your device.** Every device holds all your data and works offline; nothing to sign up for.
+- **Custom properties.** Text, numbers, durations, dates, yes/no, selects and more, on any task.
+- **Deeply nestable subtasks**, with dates, repeats and reminders.
+- **Powerful filtering and views.** A filter language, saved views, grouping and sorting, and rules for tasks dropped into a view.
+- **Keyboard-first.** Everything can be done without a mouse, and on the phone by touch.
+- **End-to-end encrypted sync**, off until you turn it on: your devices exchange changes through a relay that only ever sees encrypted data. You can run the open-source relay yourself.
+- **No lock-in.** Export everything to one file of plain JSON at any time.
+- **Mac, iPhone and iPad apps, and a web app** for any browser.
+
+More, and the apps themselves, at **[cinnabar.app](https://cinnabar.app)**.
+
+## Contributing
+
+Bug reports and feature requests are very welcome: please open a GitHub issue and I'll do my best to address them.
+
+**I'm not currently accepting pull requests.** This is a personal side project, and I can't commit to the kind of timely, thoughtful code review that contributors deserve. I'd rather be upfront about that than leave patches sitting unreviewed for weeks. If you've found a bug or have an idea, please open an issue and I'll pick it up when I can.
+
+## License
+
+Cinnabar is licensed under the [GNU Affero General Public License, version 3](LICENSE), with an [additional permission](LICENSE-APP-STORE-EXCEPTION.md) for distribution through app stores. The filter language in [`packages/filter`](packages/filter) is under the [MIT License](packages/filter/LICENSE).

@@ -235,6 +235,7 @@
 | [231](231-a-wake-run-as-the-shell-s-own-script.md) | A wake run as the shell's own script, to keep the web content running | accepted; amends 208 |
 | [232](232-diagnostics-at-the-launch.md) | Diagnostics at the launch | accepted; amends 208, 223, 224, 226 |
 | [233](233-a-stuck-database-worker-the-app-reloads-when-shown-again.md) | A stuck database worker: the app reloads when it is shown again, only when nothing unsaved waits | accepted |
+| [234](234-a-backup-restored-onto-a-new-phone-opens-the-account-as-it-was.md) | A backup restored onto a new phone opens the account as it was | accepted |
 
 ## Rules
 

@@ -16,7 +16,7 @@ import {
   KEY_OF,
   DANGER_OF,
   TITLE_OF,
-  RemovingHelp,
+  AboutHelp,
   DiagnosticsHelp,
   ShortcutsHelp,
   Sidebar,
@@ -438,7 +438,6 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
       <HelpScreen
         v-else-if="store.state.screen === 'help'"
         :page="store.state.helpPage"
-        :removing-help="host.removingHelp"
         :diagnostics="store.diagnostics.value !== null"
         :shortcuts="!store.state.phone"
         @page="(k) => store!.openHelp(k)"
@@ -451,7 +450,6 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
           :time-format="store.timeFormat.value"
         />
         <FilterSyntaxHelp v-else-if="page === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
-        <RemovingHelp v-else-if="page === 'removing'" /><!-- [UI-112] its tab only in the Mac app -->
         <DiagnosticsHelp
           v-else-if="page === 'diagnostics' && store.diagnostics.value"
           :log="store.diagnostics.value"
@@ -459,6 +457,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
           @copy="store.copyWakeLog()"
         /><!-- [UI-116] its tab only where the log is written -->
         <ShortcutsHelp v-else-if="page === 'keys'" :groups="store.shortcutGroups.value" />
+        <AboutHelp v-else-if="page === 'about'" :version="versionText(BUILD)" />
       </HelpScreen>
       <TrashScreen
         v-else-if="store.state.screen === 'trash'"

@@ -4,7 +4,7 @@ import { asPropId, asPropKey } from '@cinnabar/filter';
 import CreatingTasksHelp from '../components/CreatingTasksHelp.vue';
 import FilterSyntaxHelp from '../components/FilterSyntaxHelp.vue';
 import HelpScreen from '../components/HelpScreen.vue';
-import RemovingHelp from '../components/RemovingHelp.vue';
+import AboutHelp from '../components/AboutHelp.vue';
 import ShortcutsHelp from '../components/ShortcutsHelp.vue';
 import ThemePair from './ThemePair.vue';
 
@@ -27,27 +27,25 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
   <Story title="HelpScreen" group="settings">
     <Variant title="filter syntax">
       <ThemePair width="1100px" height="900px">
-        <HelpScreen page="syntax" :removing-help="false"
-          ><FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES"
-        /></HelpScreen>
+        <HelpScreen page="syntax"><FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" /></HelpScreen>
       </ThemePair>
     </Variant>
     <Variant title="keyboard shortcuts">
       <ThemePair width="1100px" height="900px">
-        <HelpScreen page="keys" :removing-help="false"><ShortcutsHelp :groups="shortcuts" /></HelpScreen>
+        <HelpScreen page="keys"><ShortcutsHelp :groups="shortcuts" /></HelpScreen>
       </ThemePair>
     </Variant>
     <Variant title="creating tasks">
       <ThemePair width="1100px" height="1700px">
-        <HelpScreen page="creating" :removing-help="false"
+        <HelpScreen page="creating"
           ><CreatingTasksHelp today="2026-10-01" :week-start="1" time-format="24h"
         /></HelpScreen>
       </ThemePair>
     </Variant>
-    <!-- [UI-112] The Mac app's fourth page (D171). -->
-    <Variant title="removing from this Mac">
-      <ThemePair width="1100px" height="900px">
-        <HelpScreen page="removing" removing-help><RemovingHelp /></HelpScreen>
+    <!-- [UI-117] About, last everywhere: the version, and placeholders for the licence and the source. -->
+    <Variant title="about">
+      <ThemePair width="1100px" height="700px">
+        <HelpScreen page="about"><AboutHelp version="2026-11-26 · 5bc09a5" /></HelpScreen>
       </ThemePair>
     </Variant>
   </Story>

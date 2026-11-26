@@ -2,37 +2,21 @@
 // [UI-60] Help (ADR 033): read-only pages behind vertical tabs, laid out like Settings.
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
-import type { HelpPageKey } from '../logic/screens';
+import { helpPages, type HelpPageKey } from '../logic/screens';
 
 import { computed } from 'vue';
-
-// [UI-71] Creating tasks first: it's what a new user needs first (ADR 041). [UI-112] Removing from this Mac last, in the Mac app
-// only; [UI-116] Diagnostics last, only where the log is written (the iPhone and the iPad).
-const ALL_PAGES: [HelpPageKey, string][] = [
-  ['creating', 'Creating tasks'],
-  ['syntax', 'Filter syntax'],
-  ['keys', 'Keyboard shortcuts'],
-  ['removing', 'Removing from this Mac'],
-  ['diagnostics', 'Diagnostics'],
-];
 
 // `shortcuts` defaults to shown: a boolean prop left out is false in Vue, which hid the page wherever it wasn't passed
 const props = withDefaults(
   defineProps<{
     page: HelpPageKey;
-    removingHelp: boolean;
     diagnostics?: boolean;
     /** [UI-86] The keyboard shortcuts' page: not in the phone's arrangement, which no keyboard comes with. */
     shortcuts?: boolean;
   }>(),
   { shortcuts: true },
 );
-const SHOWN: Partial<Record<HelpPageKey, () => boolean>> = {
-  keys: () => props.shortcuts,
-  removing: () => props.removingHelp,
-  diagnostics: () => props.diagnostics ?? false,
-};
-const PAGES = computed(() => ALL_PAGES.filter(([k]) => SHOWN[k]?.() ?? true));
+const PAGES = computed(() => helpPages({ shortcuts: props.shortcuts, diagnostics: props.diagnostics ?? false }));
 /**
  * The page shown, its one owner: the one asked for while it is offered, else the first (a window gone to the phone's
  * arrangement on the shortcuts' page, a log gone): the title, the tab marked current and the slot's page agree.

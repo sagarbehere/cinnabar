@@ -23,8 +23,24 @@ export type SyncPage = 'choose' | 'relay' | 'phrase' | 'join';
 /** [UI-80] Add a device's pages: the warning, then the code or the words (ADR 146). */
 export type AddDevicePage = 'warning' | 'code' | 'words';
 
-/** [UI-60] Help's pages; `removing` only in the Mac app ([UI-112]), `diagnostics` only where the log is written ([UI-116]). */
-export type HelpPageKey = 'creating' | 'syntax' | 'keys' | 'removing' | 'diagnostics';
+/** [UI-60] Help's pages; `diagnostics` only where the log is written ([UI-116]), `about` last ([UI-117]). */
+export type HelpPageKey = 'creating' | 'syntax' | 'keys' | 'diagnostics' | 'about';
+
+/** [UI-60] Help's pages in their order, with their titles. */
+const HELP_PAGES: readonly [HelpPageKey, string][] = [
+  ['creating', 'Creating tasks'], // [UI-71] what a new user needs first (ADR 041)
+  ['syntax', 'Filter syntax'],
+  ['keys', 'Keyboard shortcuts'],
+  ['diagnostics', 'Diagnostics'],
+  ['about', 'About'],
+];
+
+/**
+ * [UI-60] The pages Help offers: the keyboard shortcuts' only where a keyboard may come ([UI-86]: not in the phone's
+ * arrangement), Diagnostics only where the log is written ([UI-116]), About last everywhere ([UI-117]).
+ */
+export const helpPages = (o: { shortcuts: boolean; diagnostics: boolean }): readonly [HelpPageKey, string][] =>
+  HELP_PAGES.filter(([k]) => (k === 'keys' ? o.shortcuts : k === 'diagnostics' ? o.diagnostics : true));
 
 /** [UI-58] One view in Settings → Views' list. */
 export interface SettingsView {

@@ -25,13 +25,12 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       keeping: true,
       wakes: false,
       saveDialog: false,
-      removingHelp: false,
       oneWindow: false,
     });
     expect(hostOf(null, { camera: false }).scanner).toBe(false);
   });
 
-  it('[SYNC-21] [UI-108] [UI-23] [UI-112] [UI-113] a shell offers what its build compiled in; never the update banner or the keeping ask; the Mac app no scanner, and Help’s page on removing it', () => {
+  it('[SYNC-21] [UI-108] [UI-23] [UI-113] a shell offers what its build compiled in; never the update banner or the keeping ask; the Mac app no scanner', () => {
     expect(hostOf({ os: 'macos', phraseStore: true, notifier: true, wakes: false }, { camera: true })).toEqual({
       keychain: 'macOS',
       notifier: 'macOS',
@@ -40,7 +39,6 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       keeping: false,
       wakes: false,
       saveDialog: true,
-      removingHelp: true,
       oneWindow: true,
     });
     // [UI-106] [SYNC-21] [UI-23] iOS: reminders, its words naming iOS, the Keychain, and Join's scanner where the web view has a camera.
@@ -52,7 +50,6 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       keeping: false,
       wakes: true,
       saveDialog: false,
-      removingHelp: false,
       oneWindow: true,
     });
     expect(hostOf({ os: 'ios', phraseStore: true, notifier: true, wakes: true }, { camera: false }).scanner).toBe(

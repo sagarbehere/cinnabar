@@ -33,9 +33,7 @@ const log = {
     <!-- The iPad's Help screen, on its last page. -->
     <Variant title="on the Help screen">
       <ThemePair width="1100px" height="900px">
-        <HelpScreen page="diagnostics" :removing-help="false" diagnostics
-          ><DiagnosticsHelp :log="log" :detailed="false"
-        /></HelpScreen>
+        <HelpScreen page="diagnostics" diagnostics><DiagnosticsHelp :log="log" :detailed="false" /></HelpScreen>
       </ThemePair>
     </Variant>
   </Story>
