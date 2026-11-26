@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { headersFile, MANIFEST_PATH, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
-import { buildFacts } from '../../scripts/lib/build-info';
+import { buildFacts, projectLinks } from '../../scripts/lib/build-info';
 import { devHosts } from '../../scripts/lib/dev-hosts';
 import { evoluTrace } from '../../scripts/lib/evolu-trace';
 import { redirectTemp, tempDir, type TempDir } from '../../scripts/lib/temp-dir';
@@ -88,7 +88,11 @@ const iosOnly = (): Plugin[] => (process.env.TAURI_ENV_PLATFORM === 'ios' ? [evo
 
 export default defineConfig(({ command }) => ({
   // [UI-82] Which build this is (ADR 150, ADR 235): its commit count and hash, read when building; none on the development server.
-  define: { __APP_BUILD__: JSON.stringify(command === 'build' ? buildFacts() : null) },
+  // [UI-117] The project's links, from the build's settings (ADR 235 decision 5), on the development server too.
+  define: {
+    __APP_BUILD__: JSON.stringify(command === 'build' ? buildFacts() : null),
+    __APP_LINKS__: JSON.stringify(projectLinks()),
+  },
   plugins: [vue(), appName(), hostHeaders(), webApp(), workboxTemp(), ...iosOnly()],
   clearScreen: false,
   // Tauri expects a fixed port in development. allowedHosts: the host names a machine serves the dev build under

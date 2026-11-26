@@ -45,3 +45,17 @@ export function versionText(build: BuildFacts | null): string {
   if (build.kind === 'unknown') return `${version} · unknown build`;
   return `${version} · Build ${build.count} (${build.hash}${build.modified ? ' · modified' : ''})`;
 }
+
+/**
+ * [UI-117] ADR 235 decision 5: the project's links, build settings as the bundle id is (`CINNABAR_SOURCE_URL`,
+ * `CINNABAR_WEBSITE_URL`, `CINNABAR_SUPPORT_EMAIL`, read by `scripts/lib/build-info.ts`), so the code names no account
+ * and a fork names its own; null where the build has none, and About leaves that row out.
+ */
+export interface ProjectLinks {
+  /** An `https:` address. */
+  source: string | null;
+  /** An `https:` address. */
+  website: string | null;
+  /** An email address. */
+  support: string | null;
+}

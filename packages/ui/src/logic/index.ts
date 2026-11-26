@@ -84,7 +84,9 @@ export type {
   AddDevicePage,
   TypePreview,
 } from './screens';
-export { helpScreensUnder, helpScreenUnder, settingsScreensUnder, settingsScreenUnder } from './screens';
+export { helpScreensUnder, helpScreenUnder, HELP_SUBPAGES, settingsScreensUnder, settingsScreenUnder } from './screens';
+export { aboutRows, linkAddress } from './about';
+export type { HelpSubpage } from './about';
 export { tagPickerItems } from './tags';
 export type { DeviceValue } from './device-value';
 export { browserTextSizeHost, startTextSize } from './text-size';

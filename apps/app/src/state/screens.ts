@@ -1,7 +1,14 @@
 // The screens in the list's place (ADR 112): the Trash and Help (ADR 033), and closing a screen,
 // the view editor's included, back to the list or to Settings → Views ([UI-58]).
 import { listTrash, type CoreContext, type TimeFormat } from '@cinnabar/core';
-import { formatDeletedAt, moveCursor, reconcile, type HelpPageKey } from '@cinnabar/ui/logic';
+import {
+  formatDeletedAt,
+  HELP_SUBPAGES,
+  moveCursor,
+  reconcile,
+  type HelpPageKey,
+  type HelpSubpage,
+} from '@cinnabar/ui/logic';
 import { computed, markRaw } from 'vue';
 import { type Runner, type OnRefresh } from '../runner';
 import type { AppState } from './app-state';
@@ -149,8 +156,28 @@ export function createScreens(d: ScreenDeps) {
     showScreen('help');
     state.helpPage = shown;
     state.helpPhoneScreen = page === undefined ? 'pages' : 'page';
+    state.helpSubpage = null;
+  }
+
+  /** [UI-117] A page under one of Help's (About's *Licence*), over that page, on the phone as on the desktop. */
+  function openHelpSubpage(sub: HelpSubpage) {
+    showScreen('help');
+    state.helpPage = HELP_SUBPAGES[sub].under;
+    state.helpPhoneScreen = 'page';
+    state.helpSubpage = sub;
   }
 
   const { openTrash, moveInTrash, trashRows, trashActions } = trashScreen(d, showScreen);
-  return { showScreen, toList, afterClose, closeScreen, openTrash, openHelp, moveInTrash, trashRows, trashActions };
+  return {
+    showScreen,
+    toList,
+    afterClose,
+    closeScreen,
+    openTrash,
+    openHelp,
+    openHelpSubpage,
+    moveInTrash,
+    trashRows,
+    trashActions,
+  };
 }

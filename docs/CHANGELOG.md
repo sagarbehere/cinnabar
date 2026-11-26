@@ -5,10 +5,11 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Help → About shows Cinnabar's icon, name and version, then *Licence* (a page with the licence texts, readable offline), *Source code*, *Support* and *Website* where the build has them (each opens in the browser, or Mail), and what the app is built with.
 - Help → About names the build as "Version 0.1.0 · Build 2277 (4a56da2)": the version, the same build number TestFlight shows, and the code's short hash. Settings → General no longer has a *Version* row.
 - On the iPhone and iPad, *Open notification settings* (Settings → Notifications, when iOS has notifications off for Cinnabar) now opens Cinnabar's notifications page in iOS's Settings directly, its switch at hand, instead of the app's page above it.
 - On the iPhone, Help is laid out as Settings is: a list of its pages, each opening as its own screen with *‹ Help* to go back, instead of a row of tabs above the page.
-- Help has an *About* page, last on every device: Cinnabar's version, with its licence and where its source is to come.
+- Help has an *About* page, last on every device.
 - In the iPhone and iPad app, when Cinnabar was started in the background (for a background refresh or a reminder) and couldn't open your data there, it now tries again by itself when you next open it, instead of showing "Cinnabar couldn’t open your data" with only *Reload*; the message shows only if that second try fails too.
 - Icons are drawn at five sizes instead of eleven, so icons of the same kind match; most moved by a pixel at most.
 - On the iPhone, Help no longer has a *Keyboard shortcuts* page, as no keyboard comes with it; the iPad keeps it.

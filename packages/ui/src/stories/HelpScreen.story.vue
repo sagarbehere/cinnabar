@@ -5,6 +5,8 @@ import CreatingTasksHelp from '../components/CreatingTasksHelp.vue';
 import FilterSyntaxHelp from '../components/FilterSyntaxHelp.vue';
 import HelpScreen from '../components/HelpScreen.vue';
 import AboutHelp from '../components/AboutHelp.vue';
+import LicenceHelp from '../components/LicenceHelp.vue';
+import { aboutRows } from '../logic/about';
 import ShortcutsHelp from '../components/ShortcutsHelp.vue';
 import ThemePair from './ThemePair.vue';
 
@@ -22,6 +24,24 @@ const priority: PropertyDef = {
 };
 /** [UI-87] The phone's arrangement: its sizes, and Help one screen at a time. */
 const phone = () => document.documentElement.setAttribute('data-arrangement', 'phone');
+/** [UI-117] A fork's links, as a build's settings give them (ADR 235 decision 5); the app's icon from its public files. */
+const rows = aboutRows({
+  source: 'https://github.com/example/todo',
+  website: 'https://example.org',
+  support: 'help@example.org',
+});
+const icon = 'icons/192x192.png';
+/** [UI-117] The licence page's shape, with the texts cut short. */
+const licences = [
+  {
+    title: 'GNU Affero General Public License 3.0',
+    text: '                    GNU AFFERO GENERAL PUBLIC LICENSE\n                       Version 3, 19 November 2007\n\n Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>\n Everyone is permitted to copy and distribute verbatim copies\n of this license document, but changing it is not allowed.',
+  },
+  {
+    title: 'The filter language: MIT License',
+    text: 'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software…',
+  },
+];
 const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [priority], pBinding: undefined });
 </script>
 
@@ -44,10 +64,12 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
         /></HelpScreen>
       </ThemePair>
     </Variant>
-    <!-- [UI-117] About, last everywhere: the version, and placeholders for the licence and the source. -->
+    <!-- [UI-117] About, last everywhere (layout B): the icon, the name and the build; the links' list; Built with. -->
     <Variant title="about">
       <ThemePair width="1100px" height="700px">
-        <HelpScreen page="about"><AboutHelp version="Version 0.1.0 · Build 2277 (5bc09a5)" /></HelpScreen>
+        <HelpScreen page="about"
+          ><AboutHelp version="Version 0.1.0 · Build 2277 (5bc09a5)" :icon="icon" :rows="rows"
+        /></HelpScreen>
       </ThemePair>
     </Variant>
     <!-- [UI-87] on the phone, as Settings there: its list of pages, then a page over it -->
@@ -59,7 +81,15 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <Variant title="the phone: a page, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="700px">
         <HelpScreen page="about" phone-screen="page" :shortcuts="false"
-          ><AboutHelp version="Version 0.1.0 · Build 2277 (5bc09a5)"
+          ><AboutHelp version="Version 0.1.0 · Build 2277 (5bc09a5)" :icon="icon" :rows="rows"
+        /></HelpScreen>
+      </ThemePair>
+    </Variant>
+    <!-- [UI-117] About's Licence over About: "‹ About" -->
+    <Variant title="the phone: the licence, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="520px">
+        <HelpScreen page="about" phone-screen="page" subpage="Licence" :shortcuts="false"
+          ><LicenceHelp :texts="licences"
         /></HelpScreen>
       </ThemePair>
     </Variant>

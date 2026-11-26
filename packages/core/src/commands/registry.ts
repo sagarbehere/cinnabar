@@ -119,6 +119,10 @@ export interface UiActions {
   confirmKeyTakeover: (question: { id: PropId; newKey: string; text: CodeSentence }) => void | Promise<void>;
   /** [UI-60] Open the Help screen, optionally on one page. */
   openHelp: (page?: 'creating' | 'syntax' | 'keys') => void | Promise<void>;
+  /** [UI-117] Help → About's *Licence*: the page of the licence texts, under About. */
+  openLicence: () => void | Promise<void>;
+  /** [UI-117] ADR 235 decision 7: one of the project's links (the build's, ADR 235 decision 5) in the browser, or mail. */
+  openProjectLink: (link: 'source' | 'support' | 'website') => void | Promise<void>;
 }
 
 /** What only this device's app does for a command (R-143): sync, keeping the data, updates, the theme and text size, its label. The agent has none; the phone's app has both. */

@@ -313,6 +313,33 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect([store.state.screen, history.depth()]).toEqual(['list', 1]);
   });
 
+  it('[UI-117] About’s Licence over About, Back to About, then to the list; forward brings it back; a page opened afresh has none', async () => {
+    const { store, history, settle } = await backStore();
+    const shown = () => [store.state.helpPhoneScreen, store.state.helpPage, store.state.helpSubpage, history.depth()];
+    await store.run('help.open');
+    await store.openHelp('about');
+    await settle();
+    expect(shown()).toEqual(['page', 'about', null, 3]);
+    await store.run('help.licence'); // About's row
+    await settle();
+    expect(shown()).toEqual(['page', 'about', 'licence', 4]);
+    await store.run('app.back'); // "‹ About"
+    await settle();
+    expect(shown()).toEqual(['page', 'about', null, 3]);
+    history.forward();
+    await settle();
+    expect(shown()).toEqual(['page', 'about', 'licence', 4]);
+    history.back();
+    await settle();
+    history.back();
+    await settle();
+    expect(shown()).toEqual(['pages', 'about', null, 2]);
+    await store.run('help.licence');
+    await store.openHelp('syntax'); // another page, its tab or a command: the page under About goes
+    await settle();
+    expect(shown()).toEqual(['page', 'syntax', null, 3]);
+  });
+
   it('[UI-87] an item shown as a screen that goes takes it back to its list; a tag renamed keeps it (review F1 of 8e79ece)', async () => {
     const { store, core, history, settle } = await backStore();
     await core.task({ title: 'Call the bank', tags: ['calls'] });

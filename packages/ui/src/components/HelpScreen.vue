@@ -18,8 +18,10 @@ const props = withDefaults(
     shortcuts?: boolean;
     /** [UI-87] On the phone, which of its screens is on top; null on the desktop, which shows the tabs and a page. */
     phoneScreen?: HelpPhoneScreen | null | undefined;
+    /** [UI-117] The title of a page under the page shown (About's Licence), shown over it; none: the page itself. */
+    subpage?: string | null | undefined;
   }>(),
-  { shortcuts: true, phoneScreen: null },
+  { shortcuts: true, phoneScreen: null, subpage: null },
 );
 const PAGES = computed(() => helpPages({ shortcuts: props.shortcuts, diagnostics: props.diagnostics ?? false }));
 /**
@@ -29,7 +31,11 @@ const PAGES = computed(() => helpPages({ shortcuts: props.shortcuts, diagnostics
 const shown = computed(() => (PAGES.value.some(([k]) => k === props.page) ? props.page : PAGES.value[0]![0]));
 const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 /** The title of the page shown. */
-const title = computed(() => PAGES.value.find(([k]) => k === shown.value)?.[1]);
+const pageTitle = computed(() => PAGES.value.find(([k]) => k === shown.value)?.[1]);
+/** [UI-117] The screen's title: a page under the page shown, else the page. */
+const title = computed(() => props.subpage ?? pageTitle.value);
+/** [UI-87] How deep the phone's screen is: Help's list, a page, or a page under it ([UI-117]). */
+const depth = computed(() => (props.phoneScreen ? helpScreensUnder(props.phoneScreen) + (props.subpage ? 1 : 0) : 0));
 
 /**
  * [UI-87] A Help screen coming up on the phone takes the focus, as Settings' do: a page at its "‹", going back to the
@@ -38,11 +44,12 @@ const title = computed(() => PAGES.value.find(([k]) => k === shown.value)?.[1]);
 const top = ref<{ focus: () => void }>();
 const list = ref<{ focus: (page: HelpPageKey) => void }>();
 watch(
-  () => props.phoneScreen,
-  async (now, was) => {
-    if (!now || !was || now === was) return;
+  () => [props.phoneScreen, depth.value] as const,
+  async ([screen, now], [wasScreen, was]) => {
+    if (!screen || !wasScreen || now === was) return;
     await nextTick();
-    if (helpScreensUnder(now) > helpScreensUnder(was)) top.value?.focus();
+    // deeper, or back to a page from one under it ([UI-117]): its "‹"; back to the list: the page's row
+    if (screen === 'page') top.value?.focus();
     else list.value?.focus(shown.value);
   },
 );
@@ -55,7 +62,7 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
     <template v-if="phoneScreen">
       <PhoneScreenTop
         ref="top"
-        :under="phoneScreen === 'page' ? 'Help' : undefined"
+        :under="phoneScreen === 'page' ? (subpage ? pageTitle : 'Help') : undefined"
         :title="phoneScreen === 'page' ? title : 'Help'"
       />
       <PhoneScreenList

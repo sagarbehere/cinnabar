@@ -32,6 +32,8 @@ export interface Host {
   saveDialog: boolean;
   /** [DATA-13] ADR 230: one window of the app on this device, a native app's (a browser may have several tabs). */
   oneWindow: boolean;
+  /** [UI-117] ADR 235 decision 7: a link opens through the shell's `open_link` (the system's browser or mail; a native app's web view opens no new window); else in a new tab. */
+  shellLinks: boolean;
 }
 
 const shellOs = (os: string): 'macos' | 'ios' | 'other' => (os === 'macos' || os === 'ios' ? os : 'other');
@@ -53,6 +55,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
       wakes: false,
       saveDialog: false,
       oneWindow: false,
+      shellLinks: false,
     };
   const os = shellOs(offers.os);
   return {
@@ -64,6 +67,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
     wakes: offers.wakes,
     saveDialog: os === 'macos',
     oneWindow: true, // a native app opens one window (`tauri.conf.json`), and nothing opens another
+    shellLinks: os !== 'other', // `open_link` is compiled in where the commands are (`cfg(apple)`)
   };
 }
 

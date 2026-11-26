@@ -34,7 +34,8 @@ function backDepth(s: AppState): number {
   const over = settingsScreensUnder(s.settings.phoneScreen); // [UI-87] D74: a section over the sections, a list's item over that
   const settingsUnder = s.screen === 'editor' && s.editor?.returnTo === 'settings' ? 1 + over : 0; // [UI-58] Back from it shows Settings → Views, as it was left
   const settingsShown = s.screen === 'settings' ? over : 0;
-  const helpShown = s.screen === 'help' ? helpScreensUnder(s.helpPhoneScreen) : 0; // [UI-87] a page over Help's list of pages
+  // [UI-87] a page over Help's list of pages; [UI-117] a page under it (About's Licence) over that
+  const helpShown = s.screen === 'help' ? helpScreensUnder(s.helpPhoneScreen) + (s.helpSubpage ? 1 : 0) : 0;
   return (s.phoneBase === 'list' ? 1 : 0) + open + settingsUnder + settingsShown + helpShown + (s.menu ? 1 : 0);
 }
 
@@ -163,6 +164,7 @@ function forwardMemory(state: AppState, reopen: () => Reopen) {
       state.settings.phoneScreen,
       state.helpPage,
       state.helpPhoneScreen,
+      state.helpSubpage,
       state.selection,
       state.menu,
       OVERLAYS.filter((o) => o.isOpen(state)).map((o) => o.name),
@@ -182,10 +184,11 @@ function forwardMemory(state: AppState, reopen: () => Reopen) {
     if (open === SCREEN_OVERLAY) {
       if (screen === 'trash') return () => reopen()(screen);
       if (screen === 'help') {
-        const [page, shownHelp] = [state.helpPage, state.helpPhoneScreen];
+        const [page, shownHelp, sub] = [state.helpPage, state.helpPhoneScreen, state.helpSubpage];
         return async () => {
           await reopen()('help');
-          [state.helpPage, state.helpPhoneScreen] = [page, shownHelp]; // its list of pages, or the page, as it was left
+          // its list of pages, the page, or a page under it, as it was left
+          [state.helpPage, state.helpPhoneScreen, state.helpSubpage] = [page, shownHelp, sub];
         };
       }
       if (screen !== 'settings') return null; // the view editor
@@ -244,6 +247,7 @@ export function createBack(d: BackDeps) {
     const { settings } = state;
     const under = settingsScreenUnder(settings.phoneScreen);
     if (open === SCREEN_OVERLAY && state.screen === 'settings' && under) return void (settings.phoneScreen = under);
+    if (open === SCREEN_OVERLAY && state.screen === 'help' && state.helpSubpage) return void (state.helpSubpage = null); // [UI-117] back to its page
     const helpUnder = helpScreenUnder(state.helpPhoneScreen);
     if (open === SCREEN_OVERLAY && state.screen === 'help' && helpUnder)
       return void (state.helpPhoneScreen = helpUnder);

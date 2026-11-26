@@ -19,6 +19,10 @@ Help → About holds placeholders ([UI-117]). Settings → General's *Version* r
 7. **A link opens in the browser**: in the web app a new tab; in the native apps the system's browser or mail, through a shell command that opens only `https:` and `mailto:` addresses (as `open_notification_settings` opens Settings), with no new plugin.
 8. ***All open-source licences* is generated** when the app is built, from the production dependencies (npm's lockfile for the web page, `cargo metadata` for the shell): each package's name, version and licence, each distinct licence text once, and the copyright lines of packages that ship a licence file. A unit of its own, before the App Store release (not after the launch).
 
+## As built
+
+Unit 2 (2026-11-26): decisions 4–7. The page in layout B (`AboutHelp.vue`, its rows `aboutRows` in `packages/ui/src/logic/about.ts`), each row a command (`help.licence`, `help.source`, `help.support`, `help.website`), its title the row's label; *Licence* a page under About (`LicenceHelp.vue`, `helpSubpage`), its texts the repository's files loaded with the command's first run; the links `projectLinks` in `scripts/lib/build-info.ts`, refusing a value that isn't an `https:` address or an email address; opened by `apps/app/src/links.ts`: a new tab (`noopener`), or the shell's `open_link`, which checks the scheme again (macOS's `open`, UIKit's `openURL` on iOS). *Built with*'s licences are held to their packages' by `tests/integration/built-with.test.ts`. *All open-source licences* waits for unit 3.
+
 ## Consequences
 
 - One number names a build everywhere it is shown; the date and hash a developer wants stay in the build line's hash.

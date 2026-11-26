@@ -26,6 +26,7 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       wakes: false,
       saveDialog: false,
       oneWindow: false,
+      shellLinks: false,
     });
     expect(hostOf(null, { camera: false }).scanner).toBe(false);
   });
@@ -40,6 +41,7 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       wakes: false,
       saveDialog: true,
       oneWindow: true,
+      shellLinks: true,
     });
     // [UI-106] [SYNC-21] [UI-23] iOS: reminders, its words naming iOS, the Keychain, and Join's scanner where the web view has a camera.
     expect(hostOf({ os: 'ios', phraseStore: true, notifier: true, wakes: true }, { camera: true })).toEqual({
@@ -51,7 +53,12 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       wakes: true,
       saveDialog: false,
       oneWindow: true,
+      shellLinks: true,
     });
+    // [UI-117] a shell built for another OS has no `open_link` (`cfg(apple)`): a link goes the browser's way
+    expect(
+      hostOf({ os: 'linux', phraseStore: false, notifier: false, wakes: false }, { camera: false }).shellLinks,
+    ).toBe(false);
     expect(hostOf({ os: 'ios', phraseStore: true, notifier: true, wakes: true }, { camera: false }).scanner).toBe(
       false,
     );

@@ -1,6 +1,8 @@
 // The store's one seam (ADR 159 decision 2): the UI actions a command calls, and this device's, connected to the
 // commands once every module above them is built.
 import { renameDevice, type UiActions } from '@cinnabar/core';
+import { linkAddress } from '@cinnabar/ui/logic';
+import { markRaw } from 'vue';
 import { closeInnermost } from './escape';
 import { deviceActions, type DeviceSection, type SettingsSection } from './store-device';
 import type { DragSection, EntrySection, MenuSection, PickerSection } from './store-editing';
@@ -24,7 +26,7 @@ export interface StoreSections {
 }
 
 /** The UI actions a command calls, for its pinned target (ADR 055): what the command acts on comes from `t`; only the list's own moves (`moveSelection`, `selectAll`, Esc) read the live list, at their turn. */
-function uiFor(b: StoreSections): (t: Target) => UiActions {
+function uiFor(b: StoreSections, o: Pick<AppOptions, 'about'>): (t: Target) => UiActions {
   const { state } = b.f;
   const { screens } = b.list;
   const { selection } = b.sel;
@@ -58,6 +60,16 @@ function uiFor(b: StoreSections): (t: Target) => UiActions {
       }),
     showShortcuts: () => editor.leaveEditor(() => screens.openHelp('keys')), // [UI-60]
     openHelp: (page) => editor.leaveEditor(() => screens.openHelp(page)),
+    // [UI-117] from About, so no editor is open; the texts loaded first, once, so the page opens whole
+    openLicence: async () => {
+      if (!state.licenceTexts && o.about) state.licenceTexts = markRaw(await o.about.licences());
+      screens.openHelpSubpage('licence');
+    },
+    // [UI-117] ADR 235 decision 7: a link the build has, in the browser or mail; a refusal is the command's problem
+    openProjectLink: async (link) => {
+      const url = o.about ? linkAddress(o.about.links, link) : null;
+      if (url && o.about) await o.about.open(url);
+    },
     openTrash: () => editor.leaveEditor(screens.openTrash),
     promptNewTask: (kind) => b.edit.entry.startEntry(kind, t.selection),
     ...editor.ui,
@@ -99,7 +111,7 @@ export function connectAbove(o: AppOptions, b: StoreSections): void {
   );
   // [UI-74] ↑ ↓ reach a Settings list; [UI-87] on the phone only on the list's own screen (review F3 of 8e79ece)
   b.cmd.connect({
-    ui: uiFor(b),
+    ui: uiFor(b, o),
     device,
     propertyCreated: settings.propertyCreated,
     groupCreated: settings.groupCreated,

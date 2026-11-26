@@ -3,12 +3,10 @@ import {
   AppShell,
   BulkPane,
   ClearedStorage,
-  CreatingTasksHelp,
   FatalMessage,
   DetailPane,
   FilterSyntaxHelp,
   HelpPane,
-  HelpScreen,
   TrashScreen,
   helpKeysFor,
   KEY_GLYPHS,
@@ -16,9 +14,6 @@ import {
   KEY_OF,
   DANGER_OF,
   TITLE_OF,
-  AboutHelp,
-  DiagnosticsHelp,
-  ShortcutsHelp,
   Sidebar,
   UpdateBanner,
   ViewEditor,
@@ -82,7 +77,9 @@ import { deviceWakes } from './tauri-wakes';
 import { devWakes } from './dev-wakes';
 import { followShowings } from './follow-showings';
 import { afterFailedStart, afterWrites, reloadPage } from './reload';
-import { BUILD } from './build-info';
+import { BUILD, LINKS } from './build-info';
+import { linkOpener } from './links';
+import { licenceTexts } from './licence-texts';
 import { versionText } from '@cinnabar/core/app-info';
 import { browserFacts, browserKeeping } from './keep-data';
 import type { AppUpdates } from './service-worker';
@@ -94,6 +91,7 @@ import { useListDrag, useSidebarDrag } from './list-drag';
 import AppDialogs from './AppDialogs.vue';
 import AppListScreen from './AppListScreen.vue';
 import AppSettings from './AppSettings.vue';
+import AppHelp from './AppHelp.vue';
 import type { PageLife } from './page-life';
 import { download, saveFile, shellSaveDialog } from './download';
 import { typeAhead, typesAhead, waitBehindTyped, waitForField } from './type-ahead';
@@ -298,6 +296,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     platform,
     theme,
     textSize,
+    about: { links: LINKS, open: linkOpener(props.host, window), licences: licenceTexts }, // [UI-117]
     download: saveFile({
       finger: pointer.finger,
       share: () => ('share' in navigator ? navigator : undefined),
@@ -435,31 +434,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
         @cancel="closeScreen"
       />
       <AppSettings v-else-if="store.state.screen === 'settings'" :store="store" />
-      <HelpScreen
-        v-else-if="store.state.screen === 'help'"
-        :page="store.state.helpPage"
-        :diagnostics="store.diagnostics.value !== null"
-        :shortcuts="!store.state.phone"
-        :phone-screen="store.state.phone ? store.state.helpPhoneScreen : null"
-        @page="(k) => store!.openHelp(k)"
-        v-slot="{ page }"
-      >
-        <CreatingTasksHelp
-          v-if="page === 'creating'"
-          :today="store.state.today"
-          :week-start="store.weekStart.value"
-          :time-format="store.timeFormat.value"
-        />
-        <FilterSyntaxHelp v-else-if="page === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
-        <DiagnosticsHelp
-          v-else-if="page === 'diagnostics' && store.diagnostics.value"
-          :log="store.diagnostics.value"
-          :detailed="store.state.detailedTiming"
-          @copy="store.copyWakeLog()"
-        /><!-- [UI-116] its tab only where the log is written -->
-        <ShortcutsHelp v-else-if="page === 'keys'" :groups="store.shortcutGroups.value" />
-        <AboutHelp v-else-if="page === 'about'" :version="versionText(BUILD)" />
-      </HelpScreen>
+      <AppHelp v-else-if="store.state.screen === 'help'" :store="store" />
       <TrashScreen
         v-else-if="store.state.screen === 'trash'"
         ref="trash"

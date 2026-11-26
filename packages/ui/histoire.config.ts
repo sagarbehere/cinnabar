@@ -10,7 +10,8 @@ export default defineConfig({
   setupFile: './src/stories/setup.ts',
   storyMatch: ['src/**/*.story.vue'],
   outDir: '../../.histoire/dist',
-  vite: { plugins: [vue()] },
+  // [UI-117] the app's public files (its icons), so a story shows Help → About's icon as the app does
+  vite: { plugins: [vue()], publicDir: '../../apps/app/public' },
   theme: { title: `${APP_DISPLAY_NAME} components` },
   tree: {
     groups: [

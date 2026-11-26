@@ -66,6 +66,7 @@
   --icon-m: 17px; /* a view's (the sidebar, the picker), a screen's close */
   --icon-l: 20px; /* a view's in its header */
   --icon-xl: 24px; /* the phone's floating add, a screen's header */
+  --app-icon: 72px; /* [UI-117] the app's own icon, in Help → About */
   --row-h: round(38px * var(--title-scale), 1px);
   --row-pad: 12px; /* a task row's padding on either side, before its indent */
   --row-gap: 10px; /* the gap between a task row's cells: its chevron's, its checkbox's, its title */
@@ -151,6 +152,7 @@
   --round-2: 4px;
   --round-3: 8px;
   --round-4: 12px;
+  --round-5: 16px;
   --round-pill: 999px;
 
   /* Font sizes by role, each a step (ADR 111; design.test.ts holds them to the steps). */
@@ -186,6 +188,7 @@
   --radius-row: var(--round-3);
   --radius-box: var(--round-4); /* a box in a Settings panel, an option list, a dialog */
   --radius-pill: var(--round-pill); /* chips, the filter pill, a toast, a switch's track, a badge */
+  --radius-app-icon: var(--round-5); /* [UI-117] the app's icon in Help → About, rounded as a home screen rounds it */
 
   /* Shadows and rings by role (ADR 111). */
   --shadow-popover: 0 8px 24px var(--line); /* a right-click menu, the completion list */

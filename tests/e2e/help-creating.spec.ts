@@ -14,11 +14,38 @@ test('[UI-117] [UI-82] Help → About names the build: the development server’
   const screen = help(page);
   await openHelp(page);
   await screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'About' }).click();
-  await expect(screen.getByLabel('About', { exact: true }).locator('.version-line')).toHaveText(
+  const about = screen.getByLabel('About', { exact: true });
+  await expect(about.locator('.about-version')).toHaveText(
     servesBuiltApp()
       ? /^Version \d+\.\d+\.\d+ · Build \d+ \([0-9a-f]{7,}( · modified)?\)$/
       : /^Version \d+\.\d+\.\d+ · Development$/,
   );
+  await expect(about.locator('.about-built')).toContainText('Evolu (MIT) · SQLite (public domain)');
+});
+
+test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with the app; About’s tab goes back (ADR 235)', async ({
+  app: page,
+}) => {
+  const screen = help(page);
+  await openHelp(page);
+  const tab = screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'About' });
+  await tab.click();
+  // a build without the project's links (the tests') lists the licence alone
+  const links = screen.getByRole('navigation', { name: 'About links' }).getByRole('button');
+  await expect(links).toHaveText(['Licence AGPL 3.0']);
+  await links.first().focus();
+  await page.keyboard.press('Enter');
+  await expect(screenTitle(screen)).toHaveText('Licence');
+  const licence = screen.getByLabel('Licence', { exact: true });
+  await expect(licence.getByRole('heading')).toHaveText([
+    'GNU Affero General Public License 3.0',
+    'The permission for app stores',
+    'The filter language: MIT License',
+  ]);
+  await expect(licence).toContainText('GNU AFFERO GENERAL PUBLIC LICENSE');
+  await expect(tab).toHaveAttribute('aria-current', 'page'); // under About
+  await tab.click();
+  await expect(screenTitle(screen)).toHaveText('About');
 });
 
 test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page last shown', async ({ app: page }) => {

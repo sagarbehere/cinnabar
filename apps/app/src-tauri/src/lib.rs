@@ -159,6 +159,56 @@ fn open_notification_settings(app: tauri::AppHandle) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
+/// [UI-117] ADR 235 decision 7: the only addresses `open_link` opens: a web page over HTTPS, or a mail to someone, so the
+/// page can never have the system open an app, a file or a script.
+#[cfg(apple)]
+fn link_allowed(url: &str) -> Result<(), String> {
+    if url.starts_with("https://") || url.starts_with("mailto:") {
+        Ok(())
+    } else {
+        Err("only https: and mailto: links open".into())
+    }
+}
+
+/// [UI-117] One of the project's links (Help → About) in the Mac's browser or mail: macOS's `open`, given the address as
+/// an argument (no shell reads it).
+#[cfg(target_os = "macos")]
+#[tauri::command]
+fn open_link(url: String) -> Result<(), String> {
+    link_allowed(&url)?;
+    let status = std::process::Command::new("open")
+        .arg(&url)
+        .status()
+        .map_err(|e| e.to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("open exited with {status}"))
+    }
+}
+
+/// [UI-117] iOS: the link in Safari or Mail (the person's default), through UIKit on its main thread.
+#[cfg(target_os = "ios")]
+#[tauri::command]
+fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    use objc2_foundation::{NSDictionary, NSString, NSURL};
+    use objc2_ui_kit::UIApplication;
+    link_allowed(&url)?;
+    let address = NSURL::URLWithString(&NSString::from_str(&url)).ok_or("not an address iOS reads")?;
+    app.run_on_main_thread(move || {
+        let main = objc2::MainThreadMarker::new().expect("run_on_main_thread runs on the main thread");
+        // SAFETY: called on the main thread, with no options and no completion handler; the person sees whether it opened.
+        unsafe {
+            UIApplication::sharedApplication(main).openURL_options_completionHandler(
+                &address,
+                &NSDictionary::new(),
+                None,
+            )
+        };
+    })
+    .map_err(|e| e.to_string())
+}
+
 /// [UI-83] D172: iOS's back swipe from the left edge, which WKWebView leaves off: on, it runs the page's history as the
 /// installed web app's does, going back from a view to the views screen.
 #[cfg(target_os = "ios")]
@@ -248,6 +298,7 @@ pub fn run() {
         phrase::keep_mark,
         phrase::forget_mark,
         open_notification_settings,
+        open_link,
         #[cfg(target_os = "macos")]
         save_export,
         #[cfg(target_os = "ios")]

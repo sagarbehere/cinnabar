@@ -497,6 +497,8 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     openQuickFilter: () => void calls.push('quick filter'),
     openTrash: () => void calls.push('trash'),
     openHelp: (p) => void calls.push(`help ${p ?? ''}`),
+    openLicence: () => void calls.push('licence'),
+    openProjectLink: (link) => void calls.push(`link ${link}`),
     showTag: (tag) => void calls.push(`tag ${tag}`),
     openTask: (id) => void calls.push(`open ${id}`),
     askCompleteSubtasks: (q) =>

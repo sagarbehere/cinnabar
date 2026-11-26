@@ -201,6 +201,10 @@ export interface CommandArgs {
   'help.open': undefined;
   'help.shortcuts': undefined;
   'help.filterSyntax': undefined;
+  'help.licence': undefined;
+  'help.source': undefined;
+  'help.support': undefined;
+  'help.website': undefined;
   'property.create': Omit<NewProperty, 'key' | 'name'> & Partial<Pick<NewProperty, 'key' | 'name'>>;
   'property.update': { id: PropId; edit: PropertyEdit };
   'property.rename': { id: PropId; newKey: string; confirmed?: boolean };

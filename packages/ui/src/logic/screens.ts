@@ -1,6 +1,7 @@
 // The shapes the Settings and Help screens are drawn from: the app builds them, the components bind them.
 import type { CodeSentence } from '@cinnabar/core';
 import type { PropertyType, PropId, PropKey } from '@cinnabar/filter';
+import type { HelpSubpage } from './about';
 import type { IconName } from './icons';
 
 /** [UI-64] Settings' sections, in their tabs' order. */
@@ -35,6 +36,11 @@ export const helpScreensUnder = (s: HelpPhoneScreen): number => HELP_PHONE_SCREE
 /** [UI-87] The screen under this one, Back's; none under the list of pages. */
 export const helpScreenUnder = (s: HelpPhoneScreen): HelpPhoneScreen | undefined =>
   HELP_PHONE_SCREENS[helpScreensUnder(s) - 1];
+
+/** [UI-117] Each page under one of Help's pages: the page it is under, and its title. */
+export const HELP_SUBPAGES: Readonly<Record<HelpSubpage, { under: HelpPageKey; title: string }>> = {
+  licence: { under: 'about', title: 'Licence' },
+};
 
 /** [UI-60] Help's pages in their order, with their titles. */
 const HELP_PAGES: readonly [HelpPageKey, string][] = [

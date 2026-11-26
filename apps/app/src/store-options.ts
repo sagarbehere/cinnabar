@@ -1,6 +1,7 @@
 // What the store is built from (`createAppStore`): storage, this device's hosts, and what the page injects, as the
 // store reads no `window` or `document` (ADR 112).
 import type { Clock, KeyPlatform } from '@cinnabar/core';
+import type { ProjectLinks } from '@cinnabar/core/app-info';
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import type { DeviceValue, ThemePreference } from '@cinnabar/ui/logic';
@@ -32,6 +33,13 @@ export interface AppOptions {
   textSize: DeviceValue<number>;
   /** Saves a file for the user (the JSON export). */
   download?: (name: string, text: string) => Promise<Saved>;
+  /** [UI-117] Help → About's links: the build's (ADR 235 decision 5), and how one opens (`links.ts`); none in tests and stories. */
+  about?: {
+    links: ProjectLinks;
+    open: (url: string) => Promise<void>;
+    /** ADR 235 decision 6: the licence texts, bundled, loaded the first time *Licence* opens (`licence-texts.ts`). */
+    licences: () => Promise<readonly { title: string; text: string }[]>;
+  };
   /** [VIEW-02] This device has just created the account: its built-in views are written now, once (ADR 083). */
   newAccount: boolean;
   /** [UI-23] This device's account: its phrase, its relay as opened, and how it syncs and joins (`storage.ts`). */
