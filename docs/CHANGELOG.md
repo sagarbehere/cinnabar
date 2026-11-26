@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On the iPhone and iPad, *Open notification settings* (Settings → Notifications, when iOS has notifications off for Cinnabar) now opens Cinnabar's notifications page in iOS's Settings directly, its switch at hand, instead of the app's page above it.
 - On the iPhone, Help is laid out as Settings is: a list of its pages, each opening as its own screen with *‹ Help* to go back, instead of a row of tabs above the page.
 - Help has an *About* page, last on every device: Cinnabar's version, with its licence and where its source is to come.
 - In the iPhone and iPad app, when Cinnabar was started in the background (for a background refresh or a reminder) and couldn't open your data there, it now tries again by itself when you next open it, instead of showing "Cinnabar couldn’t open your data" with only *Reload*; the message shows only if that second try fails too.
