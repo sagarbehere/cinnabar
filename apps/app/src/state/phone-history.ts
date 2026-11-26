@@ -7,7 +7,13 @@ import type { Runner } from '../runner';
 import type { LeaveTo } from '../screen-keys';
 import type { AppState } from './app-state';
 import { innermost, OVERLAYS, SCREEN_OVERLAY } from './overlays';
-import { settingsScreensUnder, settingsScreenUnder, type SettingsSection } from '@cinnabar/ui/logic';
+import {
+  helpScreensUnder,
+  helpScreenUnder,
+  settingsScreensUnder,
+  settingsScreenUnder,
+  type SettingsSection,
+} from '@cinnabar/ui/logic';
 
 /** The browser's history as the store sees it (`history.ts`): the store reads no `window`. */
 export interface HistoryHost {
@@ -28,7 +34,8 @@ function backDepth(s: AppState): number {
   const over = settingsScreensUnder(s.settings.phoneScreen); // [UI-87] D74: a section over the sections, a list's item over that
   const settingsUnder = s.screen === 'editor' && s.editor?.returnTo === 'settings' ? 1 + over : 0; // [UI-58] Back from it shows Settings → Views, as it was left
   const settingsShown = s.screen === 'settings' ? over : 0;
-  return (s.phoneBase === 'list' ? 1 : 0) + open + settingsUnder + settingsShown + (s.menu ? 1 : 0);
+  const helpShown = s.screen === 'help' ? helpScreensUnder(s.helpPhoneScreen) : 0; // [UI-87] a page over Help's list of pages
+  return (s.phoneBase === 'list' ? 1 : 0) + open + settingsUnder + settingsShown + helpShown + (s.menu ? 1 : 0);
 }
 
 /**
@@ -155,6 +162,7 @@ function forwardMemory(state: AppState, reopen: () => Reopen) {
       state.settings.section,
       state.settings.phoneScreen,
       state.helpPage,
+      state.helpPhoneScreen,
       state.selection,
       state.menu,
       OVERLAYS.filter((o) => o.isOpen(state)).map((o) => o.name),
@@ -172,7 +180,14 @@ function forwardMemory(state: AppState, reopen: () => Reopen) {
     const shown = settings.phoneScreen;
     const screen = state.screen;
     if (open === SCREEN_OVERLAY) {
-      if (screen === 'trash' || screen === 'help') return () => reopen()(screen);
+      if (screen === 'trash') return () => reopen()(screen);
+      if (screen === 'help') {
+        const [page, shownHelp] = [state.helpPage, state.helpPhoneScreen];
+        return async () => {
+          await reopen()('help');
+          [state.helpPage, state.helpPhoneScreen] = [page, shownHelp]; // its list of pages, or the page, as it was left
+        };
+      }
       if (screen !== 'settings') return null; // the view editor
       const { section } = settings; // the one it was on, closed from its sections too: a forward goes on into it
       return async () => {
@@ -219,7 +234,7 @@ export function createBack(d: BackDeps) {
 
   /**
    * [UI-87] Back, at its turn: the "⋯" menu, else the innermost thing open in Esc's order ([CMD-28]), the view editor
-   * asking first when it has changes ([UI-67]), Settings one of its screens at a time (D74); with nothing open, a view's
+   * asking first when it has changes ([UI-67]), Settings and Help one of their screens at a time (D74); with nothing open, a view's
    * list goes back to the views screen.
    */
   function backOnce(): Promise<void> | void {
@@ -229,6 +244,9 @@ export function createBack(d: BackDeps) {
     const { settings } = state;
     const under = settingsScreenUnder(settings.phoneScreen);
     if (open === SCREEN_OVERLAY && state.screen === 'settings' && under) return void (settings.phoneScreen = under);
+    const helpUnder = helpScreenUnder(state.helpPhoneScreen);
+    if (open === SCREEN_OVERLAY && state.screen === 'help' && helpUnder)
+      return void (state.helpPhoneScreen = helpUnder);
     if (open) return closeInnermost(state, d.closeScreen);
     if (state.phoneBase === 'list') d.showViews();
   }

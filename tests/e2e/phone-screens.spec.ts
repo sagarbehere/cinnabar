@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Screen } from '../../apps/app/src/screen-keys';
 import { expect, test } from './support/fixtures';
-import { sidebar, viewsBack } from './support/landmarks';
+import { screenTitle, sidebar, viewsBack } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
 import { openHelp, openTrash, openView } from './support/screens';
 
@@ -41,19 +41,22 @@ for (const [name, screen] of Object.entries(SCREENS) as [string, Judged][]) {
   });
 }
 
-// [UI-60] [UI-59] B-97: Help put its tabs beside the page and left the page a few words wide; the quick filter's field
-// was squeezed to a few letters and its × pushed past the bar. The phone snapshots show both; this proves the layout.
-test('@phone [UI-60] [UI-59] Help’s tabs stand above its page, and the quick filter’s field has the line to itself, its × on the screen', async ({
+// [UI-60] [UI-87] [UI-59] Help on the phone is a list of its pages, as Settings is, each page a screen over it with "‹ Help",
+// its text the screen's width; the quick filter's field was squeezed to a few letters and its × pushed past the bar.
+test('@phone [UI-60] [UI-87] [UI-59] Help lists its pages, each opening as a screen the width of the phone; the quick filter’s field has the line to itself, its × on the screen', async ({
   app: page,
 }) => {
   const width = (el: ReturnType<Page['locator']>) => el.evaluate((e) => e.getBoundingClientRect().width);
   const screenWidth = await page.evaluate(() => innerWidth);
   await SCREENS.help.open(page);
-  const tabs = page.getByRole('navigation', { name: 'Help pages' });
-  const text = page.locator('[role=region][aria-label=Help] p').first();
-  expect((await tabs.boundingBox())!.y).toBeLessThan((await text.boundingBox())!.y);
+  const help = page.locator('[role=region][aria-label=Help]');
+  await help.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'Creating tasks' }).tap();
+  await expect(screenTitle(help)).toHaveText('Creating tasks');
+  const text = help.locator('p').first();
   expect(await width(text)).toBeGreaterThan(screenWidth * 0.75);
-  await page.getByRole('button', { name: 'Close help' }).tap(); // back to the views screen it was opened from
+  await help.getByRole('button', { name: 'Help', exact: true }).tap(); // "‹ Help": back to the list
+  await expect(help.getByRole('navigation', { name: 'Help pages' })).toBeVisible();
+  await help.getByRole('button', { name: 'Back' }).tap(); // "‹": back to the views screen it was opened from
   await openView(page, 'Today', 'tap');
   await page.getByRole('button', { name: 'View actions' }).tap();
   await page.getByRole('menuitem', { name: /Quick filter/ }).tap();
@@ -61,4 +64,17 @@ test('@phone [UI-60] [UI-59] Help’s tabs stand above its page, and the quick f
   await field.fill('invoice &');
   expect(await width(field)).toBeGreaterThan(screenWidth * 0.6);
   expect(await pastTheSides(page, '[role=search][aria-label="Quick filter"]')).toEqual([]);
+});
+
+test('@phone [UI-87] by keyboard, a Help screen that comes up takes the focus: a page at its “‹ Help”, going back the row of the page it showed', async ({
+  app: page,
+}) => {
+  await SCREENS.help.open(page);
+  const help = page.locator('[role=region][aria-label=Help]');
+  const about = help.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'About' });
+  await about.focus();
+  await page.keyboard.press('Enter');
+  await expect(help.getByRole('button', { name: 'Help', exact: true })).toBeFocused();
+  await page.goBack();
+  await expect(about).toBeFocused();
 });

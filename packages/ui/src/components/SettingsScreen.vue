@@ -22,7 +22,8 @@ import { bindKeys, isTextField, textSelected, useFieldKeys, useKeymap } from '..
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import { textSizeText } from '../logic/text-size';
 import { SETTINGS_PART, type SettingsPart } from '../logic/settings-part';
-import BarBack from './BarBack.vue';
+import PhoneScreenList from './PhoneScreenList.vue';
+import PhoneScreenTop from './PhoneScreenTop.vue';
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 import DataSettings from './DataSettings.vue';
@@ -140,8 +141,8 @@ provide(SETTINGS_PART, () => (props.phoneScreen ? PHONE_PART[props.phoneScreen] 
  * [UI-87] R-276: a Settings screen coming up on the phone takes the focus, so the keys and a screen reader go on from it:
  * a deeper one at its "‹", before its contents; going back, at what it showed (the item, or the section).
  */
-const root = ref<HTMLElement>();
 const backControl = ref<{ focus: () => void }>();
+const sectionList = ref<{ focus: (section: SettingsSection) => void }>();
 watch(
   () => props.phoneScreen,
   async (now, was) => {
@@ -150,8 +151,7 @@ watch(
     if (isTextField(document.activeElement)) return; // a field asked for has it (*Rename this device…*, review F1 of 92fe8b0)
     if (settingsScreensUnder(now) > settingsScreensUnder(was)) backControl.value?.focus();
     // back to a section's list, its `SettingsList` focuses the item (R-285); back to the sections, the section row here
-    else if (now === 'sections')
-      root.value?.querySelector<HTMLElement>(`.section-row[data-section="${props.section}"]`)?.focus();
+    else if (now === 'sections') sectionList.value?.focus(props.section);
   },
 );
 
@@ -211,12 +211,13 @@ function onTheme(e: Event) {
 </script>
 
 <template>
-  <div ref="root" class="settings" role="region" aria-label="Settings" data-wide>
-    <header v-if="phoneScreen" class="phone-top">
-      <BarBack v-if="under" ref="backControl" command="app.back">{{ phoneTitle(under) }}</BarBack>
-      <BarBack v-else ref="backControl" command="app.back" icon />
-      <h1 v-if="phoneTitle(phoneScreen)" class="title screen-title">{{ phoneTitle(phoneScreen) }}</h1>
-    </header>
+  <div class="settings" role="region" aria-label="Settings" data-wide>
+    <PhoneScreenTop
+      v-if="phoneScreen"
+      ref="backControl"
+      :under="under && phoneTitle(under)"
+      :title="phoneTitle(phoneScreen)"
+    />
     <header v-else class="top">
       <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
       <div class="title-row">
@@ -241,18 +242,13 @@ function onTheme(e: Event) {
       </nav>
     </header>
 
-    <nav v-if="phoneScreen === 'sections'" class="sections" aria-label="Settings sections">
-      <button
-        v-for="[k, label] in SECTIONS"
-        :key="k"
-        type="button"
-        class="section-row list-item"
-        :data-section="k"
-        @click="emit('section', k)"
-      >
-        {{ label }}<span class="chevron" aria-hidden="true">›</span>
-      </button>
-    </nav>
+    <PhoneScreenList
+      v-if="phoneScreen === 'sections'"
+      ref="sectionList"
+      label="Settings sections"
+      :rows="SECTIONS"
+      @open="(k) => emit('section', k)"
+    />
 
     <div v-else class="body" :class="{ phone: phoneScreen }">
       <slot v-if="section === 'properties'" name="properties" />
@@ -448,45 +444,6 @@ function onTheme(e: Event) {
 .name {
   width: var(--settings-name-w);
   cursor: text;
-}
-
-/* [UI-87] The phone's bar and title, as a view's list has them ([UI-24]) */
-.phone-top {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 4px 4px 8px;
-}
-
-.phone-top .title {
-  padding: 0 12px;
-}
-
-.sections {
-  display: flex;
-  flex-direction: column;
-  padding: 8px;
-  overflow-y: auto;
-}
-
-.section-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-body);
-  text-align: left;
-  cursor: pointer;
-}
-
-.chevron {
-  color: var(--mute);
 }
 
 .body.phone {

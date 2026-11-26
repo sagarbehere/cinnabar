@@ -20,6 +20,8 @@ const priority: PropertyDef = {
   inherited: false,
   order_key: 'a',
 };
+/** [UI-87] The phone's arrangement: its sizes, and Help one screen at a time. */
+const phone = () => document.documentElement.setAttribute('data-arrangement', 'phone');
 const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [priority], pBinding: undefined });
 </script>
 
@@ -46,6 +48,19 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <Variant title="about">
       <ThemePair width="1100px" height="700px">
         <HelpScreen page="about"><AboutHelp version="2026-11-26 · 5bc09a5" /></HelpScreen>
+      </ThemePair>
+    </Variant>
+    <!-- [UI-87] on the phone, as Settings there: its list of pages, then a page over it -->
+    <Variant title="the phone: its pages, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="420px">
+        <HelpScreen page="syntax" phone-screen="pages" :shortcuts="false" diagnostics />
+      </ThemePair>
+    </Variant>
+    <Variant title="the phone: a page, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="700px">
+        <HelpScreen page="about" phone-screen="page" :shortcuts="false"
+          ><AboutHelp version="2026-11-26 · 5bc09a5"
+        /></HelpScreen>
       </ThemePair>
     </Variant>
   </Story>

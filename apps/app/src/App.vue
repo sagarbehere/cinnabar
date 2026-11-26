@@ -440,6 +440,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
         :page="store.state.helpPage"
         :diagnostics="store.diagnostics.value !== null"
         :shortcuts="!store.state.phone"
+        :phone-screen="store.state.phone ? store.state.helpPhoneScreen : null"
         @page="(k) => store!.openHelp(k)"
         v-slot="{ page }"
       >

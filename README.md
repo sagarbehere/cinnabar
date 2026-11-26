@@ -2,10 +2,10 @@
 
 **Everything to do. Nothing to give up.**
 
-Cinnabar is a local-first, open-source todo app: calm to use, with the power of a database underneath.
+Cinnabar is a local-first, open-source todo app with end-to-end encrypted sync that is self-hostable.
 
-- **Your tasks live on your device.** Every device holds all your data and works offline; nothing to sign up for.
-- **Custom properties.** Text, numbers, durations, dates, yes/no, selects and more, on any task.
+- **Your data lives on your device.** Every device holds all your data and works offline; nothing to sign up for.
+- **Custom task properties.** Text, numbers, durations, dates, yes/no, selects and more, on any task.
 - **Deeply nestable subtasks**, with dates, repeats and reminders.
 - **Powerful filtering and views.** A filter language, saved views, grouping and sorting, and rules for tasks dropped into a view.
 - **Keyboard-first.** Everything can be done without a mouse, and on the phone by touch.

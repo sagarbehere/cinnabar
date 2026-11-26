@@ -280,6 +280,39 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect([store.state.screen, history.depth()]).toEqual(['list', 1]);
   });
 
+  it('[UI-60] [UI-87] Help, as Settings: its list of pages, a page over it, Back a screen at a time; opened at a page, over the list; forward brings each back', async () => {
+    const { store, history, settle } = await backStore();
+    const shown = () => [store.state.screen, store.state.helpPhoneScreen, store.state.helpPage, history.depth()];
+    await store.run('help.open');
+    await settle();
+    expect(shown()).toEqual(['help', 'pages', 'creating', 2]);
+    await store.openHelp('syntax'); // a tap on its row
+    await settle();
+    expect(shown()).toEqual(['help', 'page', 'syntax', 3]);
+    await store.run('app.back'); // "‹ Help"
+    await settle();
+    expect(shown()).toEqual(['help', 'pages', 'syntax', 2]); // back on the list; the page last shown is kept
+    history.forward();
+    await settle();
+    expect(shown()).toEqual(['help', 'page', 'syntax', 3]);
+    history.back();
+    await settle();
+    history.back();
+    await settle();
+    expect([store.state.screen, history.depth()]).toEqual(['list', 1]);
+    history.forward();
+    await settle();
+    expect(shown()).toEqual(['help', 'pages', 'syntax', 2]);
+
+    await store.runKey('Escape'); // Esc closes Help whole, from either screen, as on the desktop
+    await store.openHelp('about'); // a command naming the page
+    await settle();
+    expect(shown()).toEqual(['help', 'page', 'about', 3]);
+    await store.runKey('Escape');
+    await settle();
+    expect([store.state.screen, history.depth()]).toEqual(['list', 1]);
+  });
+
   it('[UI-87] an item shown as a screen that goes takes it back to its list; a tag renamed keeps it (review F1 of 8e79ece)', async () => {
     const { store, core, history, settle } = await backStore();
     await core.task({ title: 'Call the bank', tags: ['calls'] });

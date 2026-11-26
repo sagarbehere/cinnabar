@@ -139,14 +139,16 @@ export function createScreens(d: ScreenDeps) {
   }
 
   /**
-   * [UI-60] Help, on `page` or the page last shown; [UI-116] Diagnostics' log read again first, so the page never shows
-   * "Nothing logged yet." before the log is read.
+   * [UI-60] Help, on `page` or the page last shown; on the phone, at that page's screen when one is asked for, else on
+   * its list of pages, the page last shown marked ([UI-87]). [UI-116] Diagnostics' log read again first, so the page
+   * never shows "Nothing logged yet." before the log is read.
    */
   async function openHelp(page?: HelpPageKey) {
     const shown = page ?? state.helpPage;
     if (shown === 'diagnostics') await d.readDiagnostics();
     showScreen('help');
     state.helpPage = shown;
+    state.helpPhoneScreen = page === undefined ? 'pages' : 'page';
   }
 
   const { openTrash, moveInTrash, trashRows, trashActions } = trashScreen(d, showScreen);

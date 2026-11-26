@@ -26,6 +26,16 @@ export type AddDevicePage = 'warning' | 'code' | 'words';
 /** [UI-60] Help's pages; `diagnostics` only where the log is written ([UI-116]), `about` last ([UI-117]). */
 export type HelpPageKey = 'creating' | 'syntax' | 'keys' | 'diagnostics' | 'about';
 
+/** [UI-87] Help's screens on the phone, each over the one before, as Settings' are: its list of pages, then a page. */
+const HELP_PHONE_SCREENS = ['pages', 'page'] as const;
+/** [UI-87] Which of Help's screens is on top on the phone. */
+export type HelpPhoneScreen = (typeof HELP_PHONE_SCREENS)[number];
+/** [UI-87] How many of Help's screens are under this one: what Back closes one by one. */
+export const helpScreensUnder = (s: HelpPhoneScreen): number => HELP_PHONE_SCREENS.indexOf(s);
+/** [UI-87] The screen under this one, Back's; none under the list of pages. */
+export const helpScreenUnder = (s: HelpPhoneScreen): HelpPhoneScreen | undefined =>
+  HELP_PHONE_SCREENS[helpScreensUnder(s) - 1];
+
 /** [UI-60] Help's pages in their order, with their titles. */
 const HELP_PAGES: readonly [HelpPageKey, string][] = [
   ['creating', 'Creating tasks'], // [UI-71] what a new user needs first (ADR 041)

@@ -36,6 +36,7 @@ import type {
   PropertyUsageInfo,
   RowOwn,
   RuleCheck,
+  HelpPhoneScreen,
   SettingsPhoneScreen,
   SettingsSection,
   SyncPage,
@@ -306,6 +307,8 @@ export function createAppState(o: AppStateStart) {
     screen: 'list' as Screen,
     /** [UI-60] The Help screen's page. */
     helpPage: 'creating' as HelpPageKey, // [UI-60] Help opens on the page last shown, Creating tasks at first
+    /** [UI-87] On the phone, which of Help's screens is on top: its list of pages, or the page (the desktop shows the page). */
+    helpPhoneScreen: 'pages' as HelpPhoneScreen,
     /** [UI-63] What the Trash holds (also the sidebar's badge, [UI-62]) and its selected row. */
     trash: { items: [] as Raw<readonly Readonly<TrashItem>[]>, selected: null as string | null },
     editor: null as null | {

@@ -74,6 +74,7 @@ export {
 export type {
   EditableProperty,
   HelpPageKey,
+  HelpPhoneScreen,
   PropertyUsageInfo,
   SettingsPhoneScreen,
   SettingsSection,
@@ -83,7 +84,7 @@ export type {
   AddDevicePage,
   TypePreview,
 } from './screens';
-export { settingsScreensUnder, settingsScreenUnder } from './screens';
+export { helpScreensUnder, helpScreenUnder, settingsScreensUnder, settingsScreenUnder } from './screens';
 export { tagPickerItems } from './tags';
 export type { DeviceValue } from './device-value';
 export { browserTextSizeHost, startTextSize } from './text-size';

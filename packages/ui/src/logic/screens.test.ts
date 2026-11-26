@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { helpPages } from './screens';
+import { helpPages, helpScreensUnder, helpScreenUnder } from './screens';
 
 describe('Help’s pages', () => {
   it('[UI-60] [UI-86] [UI-116] [UI-117] in order: the shortcuts where a keyboard may come, Diagnostics where the log is written, About last everywhere', () => {
@@ -14,5 +14,12 @@ describe('Help’s pages', () => {
     ]); // the iPad
     expect(keys({ shortcuts: false, diagnostics: true })).toEqual(['creating', 'syntax', 'diagnostics', 'about']); // the iPhone
     expect(helpPages({ shortcuts: false, diagnostics: false }).at(-1)).toEqual(['about', 'About']);
+  });
+});
+
+describe('Help’s screens on the phone', () => {
+  it('[UI-87] its list of pages, then a page over it: Back from a page shows the list, and the list is the bottom', () => {
+    expect([helpScreensUnder('pages'), helpScreensUnder('page')]).toEqual([0, 1]);
+    expect([helpScreenUnder('page'), helpScreenUnder('pages')]).toEqual(['pages', undefined]);
   });
 });
