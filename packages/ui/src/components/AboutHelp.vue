@@ -32,7 +32,14 @@ defineProps<{
         :command="row.command"
         class="about-row list-item"
       >
-        <span class="about-label">{{ label }}</span> <span class="about-value">{{ row.value }}</span>
+        <!-- the space between label and value, written out: a screen reader reads "Source code github.com/…" -->
+        <span class="about-label">{{ label }}</span
+        >{{ ' '
+        }}<span class="about-value"
+          ><template v-for="(part, i) in row.value.split('/')" :key="i"
+            ><template v-if="i > 0">/<wbr /></template>{{ part }}</template
+          ></span
+        >
       </CommandButton>
     </nav>
     <h3 class="about-section section-label">Built with</h3>
@@ -102,12 +109,15 @@ defineProps<{
 }
 
 .about-label {
-  flex: 1;
+  flex: 1 0 auto;
+  white-space: nowrap; /* "Source code" on one line, beside a long address that wraps instead */
 }
 
 .about-value {
+  min-width: 0;
   color: var(--mute);
-  overflow-wrap: anywhere;
+  text-align: right;
+  overflow-wrap: anywhere; /* a long one breaks after a slash (`<wbr>`), mid-word only if it must */
 }
 
 .about-section {

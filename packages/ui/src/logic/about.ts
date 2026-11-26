@@ -15,8 +15,8 @@ export interface AboutRow {
   value: string;
 }
 
-/** [UI-117] The licence, by the name About's row gives it. */
-export const LICENCE_NAME = 'AGPL 3.0';
+/** [UI-117] The licence, by the name About's row gives it: not plain AGPL, so the row says so (the page says which). */
+export const LICENCE_NAME = 'AGPL 3.0 + exception';
 
 /** A web address as a row shows it: its host and path, without the scheme, "www." or a closing slash. */
 const linkText = (url: string): string => {

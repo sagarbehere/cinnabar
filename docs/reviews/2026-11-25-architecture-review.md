@@ -73,7 +73,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Steps:** docs and one Help line; a spec line for the About words.
 - **Spec/ADR:** a [UI-] line for the About/version text; ADR 197's *As built*.
 - **Guard:** `docs:check`'s path rule reads the README's links; `spec-words.test.ts` holds the About text.
-- **Status:** open
+- **Status:** fixed: the root `README.md` (35f7fa8f, with its licence section: the AGPL, the app-store permission, the filter's MIT) and Help → About (ADR 235, `project-links.json`); left: the manifests' `license` fields name plain `AGPL-3.0-only` (progress item 0)
 
 #### R-553 ★ A timeout written on an `expect` is neither stretched by the full run nor seen by any guard; the signature knows one form of a wait
 - **Reviewers:** T-1
@@ -284,7 +284,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - **Canonical:** the row and the doc comment name both users and the reason (an error that must reach a caller with no screen).
   - **Steps:** edit the row and `runner.ts:28-31`.
   - **Guard:** none needed; the reviewer.
-- **Status:** half fixed (the records unit: the rows; B-143 rewritten for R-558); runner.ts's comment goes with the code units; the reverse check (every module in a row) is a new gate, for the owner's yes
+- **Status:** half fixed (the records unit: the rows; B-143 rewritten for R-558); runner.ts's comment goes with the code units; the reverse check (every product module, `apps/app/src` and `packages/*/src` but tests and stories, named by a row, with a short list of reasoned exceptions) accepted by the owner, 2026-11-26, in conversation: to build
 
 #### R-571 "Another device's" signer and the signed tables are decided three ways in the test helpers
 - **Reviewers:** T-4

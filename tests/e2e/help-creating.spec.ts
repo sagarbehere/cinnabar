@@ -37,7 +37,7 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
   const { source, support, website } = projectLinks();
   const short = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/+$/, '');
   await expect(links).toHaveText([
-    'Licence AGPL 3.0',
+    'Licence AGPL 3.0 + exception',
     ...(source ? [`Source code ${short(source)}`] : []),
     ...(support ? [`Support ${support}`] : []),
     ...(website ? [`Website ${short(website)}`] : []),

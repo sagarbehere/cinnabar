@@ -9,7 +9,7 @@ describe('Help → About’s list (ADR 235)', () => {
       support: 'help@example.org',
     };
     expect(aboutRows(links)).toEqual([
-      { command: 'help.licence', value: 'AGPL 3.0' },
+      { command: 'help.licence', value: 'AGPL 3.0 + exception' },
       { command: 'help.source', value: 'github.com/example/todo' },
       { command: 'help.support', value: 'help@example.org' },
       { command: 'help.website', value: 'example.org' },
