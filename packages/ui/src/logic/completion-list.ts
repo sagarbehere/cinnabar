@@ -5,8 +5,8 @@
 import { valueBoxCompletion, type ValueBox } from '@cinnabar/core';
 import type { SchemaContext } from '@cinnabar/filter';
 import { nextTick, ref, watch, type Ref } from 'vue';
-import { followShown, shownFrom, useShownPadding } from './keyboard-inset';
-import { listPlacement } from './list-placement';
+import { followShown, shownFrom, useShownPadding, type ShownBox } from './keyboard-inset';
+import { listPlacement, type ListPlacementInput } from './list-placement';
 import { tokenPx } from './row-height';
 
 /** An item of a completion list. `insert` replaces the word being completed. */
@@ -79,27 +79,55 @@ export interface ListPosition {
   maxHeight: number | null;
 }
 
+/** What a completion list reads of the page, and does to it. */
+export interface CompletionHost {
+  /** Brings the drawn item with this id into sight, at its nearest edge. */
+  reveal: (id: string) => void;
+  /** Calls `moved` whenever what is shown moves, but for a scroll `ignore` says is its own; returns how to stop. */
+  follow: (moved: () => void, ignore: (target: EventTarget | null) => boolean) => () => void;
+  /** What is shown: below the top inset, above the on-screen keyboard (reactive: placing again as it moves). */
+  shown: () => ShownBox;
+  /** The drawn list's height for its content, its width, and its tokens' sizes. */
+  measure: (el: HTMLElement) => Pick<ListPlacementInput, 'contentHeight' | 'width' | 'edge' | 'tallest' | 'gap'>;
+}
+
+/** The page's: the item found by its id, the visual viewport and the window followed, the list's tokens read from it. */
+function pageHost(): CompletionHost {
+  const shown = useShownPadding(); // [UI-88] R-303: the placed popovers' reading of what is shown, below the top inset
+  return {
+    reveal: (id) => document.getElementById(id)?.scrollIntoView({ block: 'nearest' }),
+    follow: (moved, ignore) => followShown(window.visualViewport, moved, { win: window, ignore }),
+    shown: () => shownFrom(shown(), document.documentElement), // B-71: above the on-screen keyboard, below the top inset
+    measure: (el) => ({
+      contentHeight: el.scrollHeight,
+      width: el.offsetWidth, // as drawn, its widest its token's
+      edge: tokenPx('--overlay-edge', el),
+      tallest: tokenPx('--completion-max-height', el),
+      gap: tokenPx('--completion-row-gap', el),
+    }),
+  };
+}
+
 /** Where a box's list goes: under what it completes, placed again as what is shown moves. */
-function listPosition(box: CompletionBox, list: Ref<{ el: HTMLElement | null } | null>) {
+function listPosition(box: CompletionBox, list: Ref<{ el: HTMLElement | null } | null>, host: CompletionHost) {
   const position = ref<ListPosition>({ left: 0, top: 0, maxHeight: null }); // its tallest the token's until placed
   /**
    * R-275: while the list is open, the visual viewport moving (the keyboard opening or closing, iOS scrolling to the box)
    * places it again, and so does anything around the box scrolling (the phone's sheet, taller than its room), but the list's own.
    */
   const moved = ref(0);
-  const shown = useShownPadding(); // [UI-88] R-303: the placed popovers' reading of what is shown, below the top inset
   watch(
     () => box.completion() !== null,
     (open, _, onCleanup) => {
       if (!open) return;
       const ignore = (target: EventTarget | null) => !!list.value?.el?.contains(target as Node); // the list's own scroll
-      onCleanup(followShown(window.visualViewport, () => moved.value++, { win: window, ignore }));
+      onCleanup(host.follow(() => moved.value++, ignore));
     },
     { immediate: true },
   );
   /** Under what it completes; above that line when there's more room there (`listPlacement`). */
   watch(
-    [box.completion, moved, shown, box.moves ?? (() => 0)],
+    [box.completion, moved, host.shown, box.moves ?? (() => 0)],
     async () => {
       if (!box.completion()) return;
       await nextTick();
@@ -107,16 +135,7 @@ function listPosition(box: CompletionBox, list: Ref<{ el: HTMLElement | null } |
       if (!at) return;
       const el = list.value?.el;
       if (!el) return; // drawn with its completion, so measured here; nothing to place before
-      position.value = listPlacement({
-        anchorLeft: at.left,
-        row: at.row,
-        viewport: shownFrom(shown(), document.documentElement), // B-71: above the on-screen keyboard, below the top inset
-        contentHeight: el.scrollHeight,
-        width: el.offsetWidth, // as drawn, its widest its token's
-        edge: tokenPx('--overlay-edge', el),
-        tallest: tokenPx('--completion-max-height', el),
-        gap: tokenPx('--completion-row-gap', el),
-      });
+      position.value = listPlacement({ anchorLeft: at.left, row: at.row, viewport: host.shown(), ...host.measure(el) });
     },
     { flush: 'post' },
   );
@@ -124,7 +143,7 @@ function listPosition(box: CompletionBox, list: Ref<{ el: HTMLElement | null } |
 }
 
 /** [CMD-43] [UI-97] A box's completion list: the highlight (`active`), where the list goes (`position`), moving and taking. */
-export function useCompletionList(box: CompletionBox) {
+export function completionList(box: CompletionBox, host: CompletionHost) {
   const active = ref<number>(box.startAt);
   /**
    * The highlighted item kept in sight as a key moves it or the list changes; never as the pointer moves it, under the
@@ -134,7 +153,7 @@ export function useCompletionList(box: CompletionBox) {
   const reveals = ref(0);
   watch(reveals, async () => {
     await nextTick();
-    document.getElementById(completionItemId(box.listId, active.value))?.scrollIntoView({ block: 'nearest' });
+    host.reveal(completionItemId(box.listId, active.value));
   });
   watch(
     () =>
@@ -149,7 +168,7 @@ export function useCompletionList(box: CompletionBox) {
   );
 
   const list = ref<{ el: HTMLElement | null } | null>(null);
-  const position = listPosition(box, list);
+  const position = listPosition(box, list, host);
 
   /** ↓ or ↑: the next or previous item, round the ends; from none, the first or the last. */
   const move = (by: number) => {
@@ -178,3 +197,6 @@ export function useCompletionList(box: CompletionBox) {
 
   return { active, list, position, move, highlighted, take };
 }
+
+/** [CMD-43] [UI-97] A box's completion list on the page. */
+export const useCompletionList = (box: CompletionBox) => completionList(box, pageHost());
