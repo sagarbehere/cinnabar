@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { withoutComments } from '../../../../scripts/lib/comments';
+import { codeOf } from '../../../../scripts/lib/comments';
 
 const ROOT = join(__dirname, '../../../..');
 /** Where shown text is written; the formatter itself (`registry.ts`) is the one place the glyphs live. */
@@ -25,8 +25,10 @@ function keysWrittenOut(): string[] {
   for (const file of DIRS.flatMap(files)) {
     if (file === OWNER) continue;
     const text = readFileSync(join(ROOT, file), 'utf8');
-    const code = withoutComments(
-      file.endsWith('.vue') ? text.replace(/<style[\s\S]*?<\/style>/g, (s) => s.replace(/[^\n]/g, ' ')) : text,
+    // a component read as its language (`codeOf`), its <style> left out whole: no key is drawn from a stylesheet
+    const code = codeOf(
+      file,
+      text.replace(/<style[\s\S]*?<\/style>/g, (s) => s.replace(/[^\n]/g, ' ')),
     );
     code.split('\n').forEach((line, i) => {
       if (KEY_TEXT.test(line)) found.push(`${file}:${i + 1}: ${line.trim()}`);
@@ -42,8 +44,8 @@ describe('[CMD-07] keys shown through formatKeys (ADR 102 decision 5)', () => {
 
   it('finds a key written in a template, a string or a template literal', () => {
     for (const shown of ['<kbd>⏎</kbd>', "title: 'Cancel (Esc)'", '`${n} ⇧⌘Z`', '<b>⌫</b> removes'])
-      expect(KEY_TEXT.test(withoutComments(shown)), shown).toBe(true);
+      expect(KEY_TEXT.test(codeOf('x.vue', shown)), shown).toBe(true);
     for (const fine of ['escape', 'ESCAPE', 'Escape', '→ Upcoming', "'↑'", 'Escalate'])
-      expect(KEY_TEXT.test(withoutComments(fine)), fine).toBe(false);
+      expect(KEY_TEXT.test(codeOf('x.vue', fine)), fine).toBe(false);
   });
 });

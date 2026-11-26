@@ -2,12 +2,12 @@
 // one is seen and checked against the one writer of completions (D131; the advance of unit 7 reaches every one of them).
 import { describe, expect, it } from 'vitest';
 import { PRODUCT } from '../../scripts/arch/scopes';
-import { withoutComments } from '../../scripts/lib/comments';
+import { codeOf } from '../../scripts/lib/comments';
 import { isTestCode, readSources, REPO_ROOT } from '../../scripts/lib/paths';
 
 const PRODUCT_CODE = readSources(REPO_ROOT, PRODUCT)
   .filter((f) => !isTestCode(f.path))
-  .map((f) => ({ path: f.path, code: withoutComments(f.content) }));
+  .map((f) => ({ path: f.path, code: codeOf(f.path, f.content) }));
 
 /** Each form, and the files that may hold it: a call, a record, the writer's wiring, a read of the step's outcome. */
 const FORMS: Record<string, { pattern: RegExp; files: string[] }> = {
@@ -93,7 +93,7 @@ describe('the paths of a completion (ADR 200 decision 26)', () => {
       ),
     ).toBe(true);
     expect(
-      withoutComments('/**\n * written by `writeCompletionsTx`, a reopening\n */\n  run(); // writeCompletions(tx)'),
+      codeOf('x.ts', '/**\n * written by `writeCompletionsTx`, a reopening\n */\n  run(); // writeCompletions(tx)'),
     ).not.toMatch(FORMS['the writer of completions, wired or run']!.pattern);
     expect(
       FORMS['the recorded completions read']!.pattern.test('{ tasks: [...completing], openSubtasks: below }'),

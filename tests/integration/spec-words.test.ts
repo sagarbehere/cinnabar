@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitLines } from '../../scripts/lib/git';
-import { withoutComments } from '../../scripts/lib/comments';
+import { codeOf } from '../../scripts/lib/comments';
 import { isTestCode, REPO_ROOT } from '../../scripts/lib/paths';
 
 // R-156 (Q77 c): a sentence the spec words that reports a state is built in core, beside its state's owner, not
@@ -19,10 +19,12 @@ export function specSentences(markdown: string): string[] {
 }
 
 /**
- * Code without its comments (a sentence named in a comment is no copy), apostrophes read as one, and each run of
- * whitespace as one space: a template's text wraps where the formatter breaks it, and is drawn as one line.
+ * A file's code without its comments, read as its language (a sentence named in a comment is no copy), apostrophes
+ * read as one, and each run of whitespace as one space: a template's text wraps where the formatter breaks it, and is
+ * drawn as one line.
  */
-export const codeText = (code: string): string => withoutComments(code).replace(/’/g, "'").replace(/\s+/g, ' ');
+export const codeText = (file: string, code: string): string =>
+  codeOf(file, code).replace(/’/g, "'").replace(/\s+/g, ' ');
 
 /** Each spec sentence found in a file, as `sentence → file`. */
 export function copiesOf(sentences: readonly string[], files: Readonly<Record<string, string>>): string[] {
@@ -55,7 +57,7 @@ const spec = gitLines(['ls-files', 'docs/spec/*.md'], { cwd: REPO_ROOT })
 const sources = Object.fromEntries(
   gitLines(['ls-files', 'packages/ui/src/components/*.vue', 'apps/*/src/*.ts', 'apps/*/src/*.vue'], { cwd: REPO_ROOT }) // git's `*` crosses `/`
     .filter((f) => !isTestCode(f))
-    .map((f) => [f, codeText(readFileSync(join(REPO_ROOT, f), 'utf8'))]),
+    .map((f) => [f, codeText(f, readFileSync(join(REPO_ROOT, f), 'utf8'))]),
 );
 
 describe('spec sentences outside core (R-156, Q77)', () => {
@@ -69,18 +71,21 @@ describe('spec sentences outside core (R-156, Q77)', () => {
     expect(specSentences('“The app’s data isn’t kept.”')).toEqual(["The app's data isn't kept."]);
     expect(
       copiesOf(['A new task already matches this view.'], {
-        'a.vue': codeText('<!-- A new task already matches this view. -->\n// A new task already matches this view.\n'),
+        'a.vue': codeText(
+          'a.vue',
+          '<!-- A new task already matches this view. -->\n<script setup lang="ts">\n// A new task already matches this view.\n</script>\n',
+        ),
       }),
     ).toEqual([]);
     expect(
       copiesOf(['A new task already matches this view.'], {
-        'a.vue': codeText('<p>A new task already matches this view.</p> // https://x\n'),
+        'a.vue': codeText('a.vue', '<p>A new task already matches this view.</p> // https://x\n'),
       }),
     ).toEqual(['A new task already matches this view. → a.vue']);
     // a template's sentence the formatter wrapped is still a copy
     expect(
       copiesOf(['A new task already matches this view.'], {
-        'a.vue': codeText('<p>\n  A new task already\n  matches this view.\n</p>\n'),
+        'a.vue': codeText('a.vue', '<p>\n  A new task already\n  matches this view.\n</p>\n'),
       }),
     ).toEqual(['A new task already matches this view. → a.vue']);
   });
