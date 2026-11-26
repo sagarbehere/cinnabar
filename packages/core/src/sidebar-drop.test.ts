@@ -25,7 +25,7 @@ const onHeading = (heading: string | null, sectionUpper = true): SidebarSpot => 
 });
 
 describe('[UI-115] a view dropped in the sidebar', () => {
-  it('on the upper half of a view goes before it, on the lower half after it, in that view’s section', async () => {
+  it('[UI-115] on the upper half of a view goes before it, on the lower half after it, in that view’s section', async () => {
     const t = await account();
     const [home, work] = [await sidebarGroup(t, 'Home'), await sidebarGroup(t, 'Work')];
     const [errands, garden, cellar] = [
@@ -57,7 +57,7 @@ describe('[UI-115] a view dropped in the sidebar', () => {
       expect(sidebarDrop(a, { view: garden }, spot)).toBeNull();
   });
 
-  it('on a heading goes last in that section; an empty group’s and Saved views’ headings take it while one of yours is dragged', async () => {
+  it('[UI-115] on a heading goes last in that section; an empty group’s and Saved views’ headings take it while one of yours is dragged', async () => {
     const t = await account();
     const [home, empty] = [await sidebarGroup(t, 'Home'), await sidebarGroup(t, 'Empty')];
     const [errands, garden] = [await sidebarView(t, 'Errands', home), await sidebarView(t, 'Garden', home)];
@@ -81,7 +81,7 @@ describe('[UI-115] a view dropped in the sidebar', () => {
     expect(shown({ view: builtinViewId(t.ctx, 'today') })).toEqual(['Home']); // a built-in view goes in none of them
   });
 
-  it('a built-in view only among the built-in views, yours never among them; a view not in the sidebar takes no drop', async () => {
+  it('[UI-115] a built-in view only among the built-in views, yours never among them; a view not in the sidebar takes no drop', async () => {
     const t = await account();
     const home = await sidebarGroup(t, 'Home');
     const errands = await sidebarView(t, 'Errands', home);
@@ -97,7 +97,7 @@ describe('[UI-115] a view dropped in the sidebar', () => {
 });
 
 describe('[UI-115] a sidebar group dropped in the sidebar', () => {
-  it('on the upper half of a group’s part goes before it, the lower after; Saved views: last; the built-in views: first', async () => {
+  it('[UI-115] on the upper half of a group’s part goes before it, the lower after; Saved views: last; the built-in views: first', async () => {
     const t = await account();
     const [home, work, play] = [
       await sidebarGroup(t, 'Home'),

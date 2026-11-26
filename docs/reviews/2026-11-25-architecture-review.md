@@ -484,7 +484,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Confirmed by reading.**
 - **Evidence:** `scripts/spec-check/lib.ts:12-13` (`TEST_TITLE` takes `it|test|describe`), `:98-110` (`collectTestRefs` joins every title). A `describe('[UI-21] [FILT-07] …')` with one `it` marks both IDs tested; `e2eOnlyIds` (`scripts/arch/e2e-only.ts:24-37`) and the phase-exit check read the same map. Not in the backlog.
 - **Canonical:** an ID counts from `it`/`test` titles; a `describe`'s IDs count for each test under it only if that is what the owner wants (then say so in `docs/README.md`'s conventions). A reviewer item until decided (Q-T4).
-- **Status:** open
+- **Status:** fixed (2026-11-26, Q147 as answered): an ID counts as tested from `it`/`test` titles only (`scripts/spec-check/lib.ts`, `TEST_TITLE`); a `describe`'s IDs are still checked for being known. It moved [CMD-06] and [UI-115] onto the `it` titles that test them, as they were covered at the unit level only by `describe` titles; the e2e-only count and the phase-exit check read the same map.
 
 #### R-593 Small platform assumptions a stranger would hit (priority 7)
 - **Reviewers:** T-12

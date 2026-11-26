@@ -9,8 +9,13 @@ import { FRONTMATTER, SPEC_ID, specFrontmatter } from '../lib/spec-ids';
 const BULLET_DEF = new RegExp(`^\\s*[-*]\\s+\\*\\*${SPEC_ID}\\*\\*`);
 const TABLE_DEF = new RegExp(`^\\s*\\|\\s*\\*\\*${SPEC_ID}\\*\\*\\s*\\|`);
 const ANY_REF = new RegExp(SPEC_ID, 'g');
-// A test or suite title: it('…'), test.each(...)('…'), describe.skip("…") and so on.
-const TEST_TITLE = /\b(?:it|test|describe)(?:\.\w+)*(?:\([^)]*\))?\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
+// A test's title: it('…'), test.each(...)('…'), it.skip("…") and so on; a suite's: describe('…'). Only a test's
+// title counts an ID as tested: a suite's IDs would mark every one tested by any test under it. A suite's
+// title is still read, so an unknown ID there is an error too.
+const titleOf = (fn: string) =>
+  new RegExp(`\\b(?:${fn})(?:\\.\\w+)*(?:\\([^)]*\\))?\\(\\s*(['"\`])((?:\\\\.|(?!\\1)[^\\\\])*)\\1`, 'g');
+const TEST_TITLE = titleOf('it|test');
+const SUITE_TITLE = titleOf('describe');
 const ANY_DEF_SHAPE = /\*\*\[([A-Z]+-\d+)\]\*\*/;
 const PHASE_MARKER = /\(phase (\d+)\)/;
 const MANUAL_MARKER = /\(manual:([^)]*)\)/;
@@ -91,14 +96,15 @@ export function parseSpecIds(files: SourceFile[], errors: string[]): SpecId[] {
   return ids;
 }
 
-/** The test and suite titles in a test file's text, in order. */
-export const testTitles = (content: string): string[] => [...content.matchAll(TEST_TITLE)].map((t) => t[2] ?? '');
+/** The test titles in a test file's text, in order (`suites`: the suites' titles instead). */
+export const testTitles = (content: string, o: { suites?: boolean } = {}): string[] =>
+  [...content.matchAll(o.suites ? SUITE_TITLE : TEST_TITLE)].map((t) => t[2] ?? '');
 
-/** Spec IDs named in test and suite titles (not in comments or other code). */
-export function collectTestRefs(testFiles: SourceFile[]): Map<string, string[]> {
+/** Spec IDs named in test titles (not in comments or other code; `suites`: in the suites' titles instead). */
+export function collectTestRefs(testFiles: SourceFile[], o: { suites?: boolean } = {}): Map<string, string[]> {
   const refs = new Map<string, string[]>();
   for (const file of testFiles) {
-    const titles = testTitles(file.content).join('\n');
+    const titles = testTitles(file.content, o).join('\n');
     for (const m of titles.matchAll(ANY_REF)) {
       const id = m[1] as string;
       const where = refs.get(id) ?? [];
@@ -146,7 +152,7 @@ export function checkSpec(
   }
 
   const refs = collectTestRefs(testFiles);
-  for (const [id, where] of refs) {
+  for (const [id, where] of [...refs, ...collectTestRefs(testFiles, { suites: true })]) {
     if (!known.has(id)) report.errors.push(`${where.join(', ')}: test references unknown spec ID ${id}`);
   }
 

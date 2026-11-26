@@ -45,7 +45,7 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
 };
 
 describe('[CMD-06] every command is reachable by keyboard', () => {
-  it('each has a key or a place in the palette, or is run by a screen named here; none is named that needn’t be', () => {
+  it('[CMD-06] each has a key or a place in the palette, or is run by a screen named here; none is named that needn’t be', () => {
     const all = createDefaultRegistry().all();
     const keyless = all.filter((c) => !c.keys?.length && c.palette === false).map((c) => c.id as string);
     expect(

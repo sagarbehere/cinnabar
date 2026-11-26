@@ -60,11 +60,17 @@ describe('checkSpec', () => {
     expect(r.errors).toEqual([expect.stringMatching(/unknown spec ID DROP-09/)]);
   });
 
-  it('only counts IDs named in test or suite titles, not in comments', () => {
+  it('only counts IDs named in test titles, not in a suite’s title or a comment; an unknown ID in a suite’s title fails', () => {
     const commentOnly = rawTest(`// covers ${id('DROP', 1)}\nit('something else', () => {});`);
     expect(checkSpec([spec(def('DROP', 1))], [commentOnly], 2).errors[0]).toMatch(/DROP-01 \(phase 1\) has no test/);
-    const inDescribe = rawTest(`describe("${id('DROP', 1)} group", () => {});`);
-    expect(checkSpec([spec(def('DROP', 1))], [inDescribe], 2).errors).toEqual([]);
+    const inDescribe = rawTest(`describe("${id('DROP', 1)} group", () => it("one", () => {}));`);
+    expect(checkSpec([spec(def('DROP', 1))], [inDescribe], 2).errors[0]).toMatch(/DROP-01 \(phase 1\) has no test/);
+    const unknownInDescribe = rawTest(
+      `describe("${id('DROP', 9)} group", () => it("${id('DROP', 1)} one", () => {}));`,
+    );
+    expect(checkSpec([spec(def('DROP', 1))], [unknownInDescribe], 2).errors).toEqual([
+      expect.stringMatching(/unknown spec ID DROP-09/),
+    ]);
     const inTemplate = rawTest(`it.each([1])(\`${id('DROP', 1)} case %s\`, () => {});`);
     expect(checkSpec([spec(def('DROP', 1))], [inTemplate], 2).errors).toEqual([]);
   });

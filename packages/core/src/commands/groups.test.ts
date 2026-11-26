@@ -166,7 +166,7 @@ describe('[CMD-62] the commands', () => {
 });
 
 describe('[UI-115] a drop in the sidebar', () => {
-  it('runs the move the drop’s place makes, one step named as the moves are; a place that changes nothing records none', async () => {
+  it('[UI-115] runs the move the drop’s place makes, one step named as the moves are; a place that changes nothing records none', async () => {
     const t = await account();
     const [home, work] = [await sidebarGroup(t, 'Home'), await sidebarGroup(t, 'Work')];
     const [errands, garden] = [await sidebarView(t, 'Errands', home), await sidebarView(t, 'Garden', home)];

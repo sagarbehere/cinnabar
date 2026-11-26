@@ -19,7 +19,7 @@ async function twoGroups(o: { keyGlyphs?: () => boolean } = {}) {
 }
 
 describe('[UI-115] a drag in the sidebar', () => {
-  it('draws its ghost, its hint and where core’s move puts it; the drop runs that move, one step named as the moves are', async () => {
+  it('[UI-115] draws its ghost, its hint and where core’s move puts it; the drop runs that move, one step named as the moves are', async () => {
     const t = await twoGroups();
     const s = t.store;
     s.startSidebarDrag({ view: t.id('Plan trip') }, 10, 10);
@@ -38,7 +38,7 @@ describe('[UI-115] a drag in the sidebar', () => {
     expect(s.state.toast?.message).toBe('Moved “Plan trip” to Work');
   });
 
-  it('a spot that changes nothing is unmarked and its drop runs nothing; off the views, nothing; Esc cancels', async () => {
+  it('[UI-115] a spot that changes nothing is unmarked and its drop runs nothing; off the views, nothing; Esc cancels', async () => {
     const t = await twoGroups();
     const s = t.store;
     const before = s.state.toast; // the pin's
@@ -57,7 +57,7 @@ describe('[UI-115] a drag in the sidebar', () => {
     expect(s.sidebar.value.groups.map((g) => g.name)).toEqual(['Home', 'Work']);
   });
 
-  it('an item gone (another device deleted it) starts no drag; without key glyphs the hint names no key', async () => {
+  it('[UI-115] an item gone (another device deleted it) starts no drag; without key glyphs the hint names no key', async () => {
     const t = await twoGroups({ keyGlyphs: () => false });
     const s = t.store;
     s.startSidebarDrag({ group: 'gone' }, 0, 0);

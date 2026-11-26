@@ -33,7 +33,7 @@ function press(drags = true) {
 }
 
 describe('[UI-115] a press in the sidebar', () => {
-  it('a mouse’s press on a view or a heading drags it once it moves the drag distance; less is a click', () => {
+  it('[UI-115] a mouse’s press on a view or a heading drags it once it moves the drag distance; less is a click', () => {
     const p = press();
     p.down({ target: on({ viewId: 'v' }) });
     p.move(DRAG_START_PX - 1);
@@ -50,7 +50,7 @@ describe('[UI-115] a press in the sidebar', () => {
     expect(p.started).toHaveLength(1);
   });
 
-  it('nothing drags under a finger, on the phone, by another button, or off a view and a heading', () => {
+  it('[UI-115] nothing drags under a finger, on the phone, by another button, or off a view and a heading', () => {
     const p = press();
     p.down({ target: on({ viewId: 'v' }), kind: 'touch' });
     p.move(20);
@@ -84,7 +84,7 @@ describe('[UI-115] what a drag over the sidebar is over', () => {
       ],
     },
   ];
-  it('the item nearest the pointer (a gap is its neighbour’s), its halves and its section’s', () => {
+  it('[UI-115] the item nearest the pointer (a gap is its neighbour’s), its halves and its section’s', () => {
     expect(sidebarSpotAt(parts, 115)).toEqual({ on: { view: 'a' }, upper: true, sectionUpper: false });
     expect(sidebarSpotAt(parts, 31)?.on).toEqual({ view: 'today' });
     expect(sidebarSpotAt(parts, 61)?.on).toEqual({ view: 'inbox' });
@@ -92,7 +92,7 @@ describe('[UI-115] what a drag over the sidebar is over', () => {
     expect(sidebarSpotAt([], 10)).toBeNull();
   });
 
-  it('marks where core’s move puts it: a view at a view’s edge or on its section’s heading; a group at a section’s edge', () => {
+  it('[UI-115] marks where core’s move puts it: a view at a view’s edge or on its section’s heading; a group at a section’s edge', () => {
     const view = { kind: 'view', id: 'x', group: 'g', dir: 'up' } as const;
     expect(sidebarMark({ ...view, position: { before: 'a' } })).toEqual({ view: 'a', edge: 'top' });
     expect(sidebarMark({ kind: 'viewTo', id: 'x', group: 'h', position: { after: 'b' } })).toEqual({
