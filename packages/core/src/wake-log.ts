@@ -316,6 +316,13 @@ export function wakeLines(entries: readonly WakeEntry[], timeOf: (at: number) =>
   });
 }
 
+/** [UI-108] A wake's wait is done once sync says it is up to date since the wait began (`since`, the device's clock). */
+export const wakeSynced = (status: SyncStatus, since: number): boolean =>
+  status.state === 'synced' && status.upToDateSince >= since;
+
+/** [UI-108] Whether iOS has ended the wake by now: `WAKE_END_MS` from its waking, by the clock (a timer frozen with the app proves nothing). */
+export const wakeOverAt = (now: number, woken: number): boolean => now - woken >= WAKE_END_MS;
+
 /**
  * [UI-113] What sync was doing when a wake's budget ran out, for `unsynced`'s line: so a slow wake says whether it never
  * reached the relay, was still exchanging, or was reached but brought nothing since the wake began (`since`).

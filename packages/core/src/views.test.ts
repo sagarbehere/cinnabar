@@ -40,6 +40,7 @@ import {
   NEW_VIEW,
   offersNewTask,
   viewInputOf,
+  viewToOpen,
 } from './views';
 import { builtinViewId } from './ids';
 import {
@@ -806,5 +807,18 @@ describe("[VIEW-21] whether the sidebar shows a view's count", () => {
     expect(showsCount((await getView(t.ctx, someday))!.layout_opts, false)).toBe(true);
     await inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: someday }));
     expect((await getView(t.ctx, someday))!.layout_opts).toEqual({});
+  });
+});
+
+describe('the view to open when the open one is gone', () => {
+  it('[VIEW-02] the last one opened, else Today, else the first left, else none', () => {
+    const ctx = createTestCore().ctx;
+    const today = builtinViewId(ctx, 'today');
+    const views = [{ id: 'a' }, { id: today }, { id: 'b' }];
+    expect(viewToOpen(views, 'b', ctx)).toBe('b');
+    expect(viewToOpen(views, 'gone', ctx)).toBe(today);
+    expect(viewToOpen(views, null, ctx)).toBe(today);
+    expect(viewToOpen([{ id: 'a' }, { id: 'b' }], 'gone', ctx)).toBe('a'); // Today deleted
+    expect(viewToOpen([], 'gone', ctx)).toBe('');
   });
 });

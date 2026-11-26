@@ -78,6 +78,15 @@ export const filterTime = (clock: Clock): Omit<TimeContext, 'weekStart'> => ({
 
 /** [UI-100] An instant (ISO 8601) as epoch ms: the clock's now for the reactive minute. */
 export const instantMs = (instant: string): number => Date.parse(instant);
+
+/**
+ * [DATA-03] [UI-108] ADR 223: a gap between two turns of the minute longer than this, or backwards, is a jump (a wake, the
+ * clock set, a page shown after a while hidden), after which the reminders are planned again.
+ */
+export const CLOCK_JUMP_MS = 2 * 60_000;
+
+/** [DATA-03] [UI-108] ADR 223: whether the clock jumped between the minute's last turn (`seen`) and this one (`now`), both in ms. */
+export const clockJumped = (seen: number, now: number): boolean => now < seen || now - seen > CLOCK_JUMP_MS;
 /** [UI-100] R-401: the start of an instant's minute (epoch ms) is filter's, the one rule a filter's now reads too. */
 export { minuteStart };
 /** [UI-99] [UI-100] The start of the minute after an instant's (epoch ms): 09:30:40 → 09:31. */

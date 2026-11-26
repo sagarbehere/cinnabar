@@ -22,6 +22,35 @@ export const stuckChecked = (hiddenMs: number | null): hiddenMs is number =>
 /** ADR 233 decision 2: unanswered by `STUCK_WAIT_MS`, the app reloads only when no write is waiting, which a reload would lose. */
 export const stuckReloads = (waiting: number): boolean => waiting === 0;
 
+/** What the app knows at a checked showing, for `stuckWaiting`; times by the page's own clock. */
+export interface StuckFacts {
+  /** The writes the database hasn't confirmed. */
+  unconfirmed: number;
+  /** When the oldest job still waiting was queued, or null. */
+  oldestQueued: number | null;
+  /** The showing's mark: a job queued before it was queued before the page was shown. */
+  mark: number;
+  /** When the person last pressed or typed, or null. */
+  lastInput: number | null;
+  /** When the page was shown. */
+  shownAt: number;
+  /** Something open over the list (a form, a draft), which may hold text only in memory. */
+  open: boolean;
+  /** The page still shown. */
+  shown: boolean;
+}
+
+/**
+ * ADR 233 decision 2, made exact: what a reload now would lose, counted as writes waiting: those unconfirmed, a job
+ * queued before the showing, input since it, something open, and the page hidden again.
+ */
+export const stuckWaiting = (f: StuckFacts): number =>
+  f.unconfirmed +
+  (f.oldestQueued !== null && f.oldestQueued < f.mark ? 1 : 0) +
+  (f.lastInput !== null && f.lastInput >= f.shownAt ? 1 : 0) +
+  (f.open ? 1 : 0) +
+  (f.shown ? 0 : 1);
+
 /** How a checked showing went, as its line says it. */
 export type StuckOutcome =
   | { answeredMs: number }

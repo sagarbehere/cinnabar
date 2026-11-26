@@ -2,6 +2,8 @@ import fc from 'fast-check';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
   oncePerRun,
+  CLOCK_JUMP_MS,
+  clockJumped,
   clockOnDay,
   dayOf,
   dayStartIn,
@@ -342,5 +344,14 @@ describe('a costly reading, once per run of code', () => {
     } finally {
       built.mockRestore();
     }
+  });
+});
+
+describe('a jump of the clock between two of the minute’s turns (ADR 223)', () => {
+  it('[DATA-03] [UI-108] more than CLOCK_JUMP_MS forward, or any step back, is a jump; a minute is not', () => {
+    expect(clockJumped(0, 60_000)).toBe(false);
+    expect(clockJumped(0, CLOCK_JUMP_MS)).toBe(false);
+    expect(clockJumped(0, CLOCK_JUMP_MS + 1)).toBe(true);
+    expect(clockJumped(60_000, 59_999)).toBe(true);
   });
 });

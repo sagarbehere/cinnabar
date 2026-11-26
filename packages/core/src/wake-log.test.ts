@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
 import {
+  wakeOverAt,
+  wakeSynced,
   busyDetail,
   diagnosticsHeader,
   readDeviceFacts,
@@ -291,5 +293,16 @@ describe('the diagnostics’ start line and header (ADR 232 decision 2)', () => 
     expect(diagnosticsHeader('development', null, false, 'now')).toBe(
       `${APP_DISPLAY_NAME} development · Detailed timing off · copied now`,
     );
+  });
+});
+
+describe('a wake’s wait (ADR 231)', () => {
+  it('[UI-108] done once sync is up to date since the wait began, not before, nor in another state', () => {
+    expect(wakeSynced({ state: 'synced', upToDateSince: 500 }, 500)).toBe(true);
+    expect(wakeSynced({ state: 'synced', upToDateSince: 499 }, 500)).toBe(false);
+    expect(wakeSynced({ state: 'syncing' }, 500)).toBe(false);
+  });
+  it('[UI-108] over once the clock is WAKE_END_MS past iOS’s waking', () => {
+    expect([wakeOverAt(WAKE_END_MS - 1, 0), wakeOverAt(WAKE_END_MS, 0)]).toEqual([false, true]);
   });
 });

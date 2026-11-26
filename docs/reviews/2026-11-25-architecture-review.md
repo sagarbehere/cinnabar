@@ -372,7 +372,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Steps:** move each with its tests; the app passes facts.
 - **Spec or ADR:** none (each rule is specified already).
 - **Guard:** the reviewer; no signature can tell a rule from wiring.
-- **Status:** open
+- **Status:** fixed (2026-11-26): core's `wakeSynced` and `wakeOverAt` (`wake-log.ts`; the wait's timers and its states stay the app's wiring), `clockJumped` with `CLOCK_JUMP_MS` moved from ui's timing.ts to core's `clock.ts`, `viewToOpen` (`views.ts`), and `stuckWaiting` counting the facts the app passes (`StuckFacts`; `stuckReloads` takes its count), each with unit tests; the app passes facts
 
 #### R-580 Core words the OS by literal in the diagnostics while `native-os.ts` owns the OS's name
 - **Reviewers:** C-2

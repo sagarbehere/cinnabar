@@ -18,7 +18,8 @@ import {
   syncAtBudget,
   TRACE_JOB_MS,
   syncStepDetail,
-  WAKE_END_MS,
+  wakeOverAt,
+  wakeSynced,
   WAKE_SYNC_BUDGET_MS,
   WAKE_WORDS,
   wakeSummaryLines,
@@ -97,15 +98,14 @@ function waitForSync(
       d.timers.clear(timer);
       stop?.();
       // by the clock, from iOS's waking: a timer frozen with the app proves nothing, and the shell ends the wake then
-      resolve(d.now() - o.wake.woken >= WAKE_END_MS ? { step: 'over' } : wait);
+      resolve(wakeOverAt(d.now(), o.wake.woken) ? { step: 'over' } : wait);
     };
     const timer = d.timers.set(() => end({ step: 'unsynced', doing: last }), WAKE_SYNC_BUDGET_MS);
     o.wake.end = () => end({ step: 'over' });
     if (o.wake.over) end({ step: 'over' }); // iOS ended it before the wait began (while `heard` was written)
     stop = d.watchSyncStatus((status) => {
       last = status;
-      if (status.state === 'synced' && status.upToDateSince >= since)
-        return end({ step: 'synced', ms: d.now() - since });
+      if (wakeSynced(status, since)) return end({ step: 'synced', ms: d.now() - since });
       const words = syncAtBudget(status);
       if (words !== said && !ended) o.progress(status, d.now() - since);
       said = words;

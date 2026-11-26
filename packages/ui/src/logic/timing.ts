@@ -122,13 +122,6 @@ export const DOWNLOAD_URL_MS = 1_000;
 /** [UI-81] How often a visible window looks for a new version; it looks too each time it is shown again (ADR 147 decision 5). */
 export const UPDATE_CHECK_MS = 15 * 60_000;
 
-/**
- * [DATA-03] [UI-108] R-453, D156: how far the clock may move between two of the minute's turns before the app takes it
- * for a wake, a clock set, or a page shown after a while hidden, and plans the reminders again (ADR 223: within the day
- * nothing else is refreshed; a new day refreshes everything).
- */
-export const CLOCK_JUMP_MS = 2 * 60_000;
-
 /** What a job run while the page is shown reads of it (the app's `PageLife`): whether it is shown, and when that changes. */
 export interface ShownLife {
   shown: () => boolean;

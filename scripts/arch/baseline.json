@@ -529,7 +529,7 @@
     "packages/ui/src/logic/sync-dot.ts": 1,
     "packages/ui/src/logic/text-size.ts": 2,
     "packages/ui/src/logic/timing.test.ts": 1,
-    "packages/ui/src/logic/timing.ts": 12,
+    "packages/ui/src/logic/timing.ts": 10,
     "packages/ui/src/logic/toast-host.test.ts": 1,
     "packages/ui/src/logic/toast-host.ts": 1,
     "packages/ui/src/logic/view-editor.test.ts": 7,

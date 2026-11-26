@@ -496,3 +496,16 @@ const UNSTORED: View = {
 /** [DROP-08] D99: whether a save writes what the rule check reads (the filter or the rules): only then may it be refused for them. */
 export const savesRules = (patch: Partial<Pick<ViewInput, 'filter' | 'drop_rules'>>): boolean =>
   patch.filter !== undefined || patch.drop_rules !== undefined;
+
+/**
+ * [VIEW-02] The view to open when the open one is gone: the last one opened (`last`), else Today (which may have been
+ * deleted), else the first left; '' when there is none.
+ */
+export function viewToOpen(
+  views: readonly { id: string }[],
+  last: string | null | undefined,
+  ctx: CoreContext,
+): string {
+  const today = builtinViewId(ctx, 'today');
+  return views.find((v) => v.id === last)?.id ?? views.find((v) => v.id === today)?.id ?? views[0]?.id ?? '';
+}

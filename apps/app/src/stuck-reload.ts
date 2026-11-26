@@ -10,6 +10,7 @@ import {
   stuckChecked,
   stuckDetail,
   stuckReloads,
+  stuckWaiting,
   type LogDetail,
   type StuckOutcome,
 } from '@cinnabar/core';
@@ -87,14 +88,16 @@ export function stuckReload(d: StuckReloadDeps): void {
 }
 
 /** ADR 233 decision 2, made exact: what a reload now would lose, counted as writes waiting. */
-function waitingNow(d: StuckReloadDeps, s: Showing): number {
-  const oldest = d.guards.oldestWaiting();
-  const queuedBefore = oldest !== null && oldest < s.mark ? 1 : 0;
-  const input = d.lastInput();
-  const touched = input !== null && input >= s.shownAt ? 1 : 0;
-  const open = d.guards.somethingOpen() ? 1 : 0;
-  return d.unconfirmedWrites() + queuedBefore + touched + open + (d.life.shown() ? 0 : 1);
-}
+const waitingNow = (d: StuckReloadDeps, s: Showing): number =>
+  stuckWaiting({
+    unconfirmed: d.unconfirmedWrites(),
+    oldestQueued: d.guards.oldestWaiting(),
+    mark: s.mark,
+    lastInput: d.lastInput(),
+    shownAt: s.shownAt,
+    open: d.guards.somethingOpen(),
+    shown: d.life.shown(),
+  });
 
 /** One checked showing: the line for how it went, and the reload when the database is stuck and nothing waits. */
 async function check(d: StuckReloadDeps, s: Showing): Promise<void> {

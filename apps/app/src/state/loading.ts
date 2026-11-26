@@ -1,7 +1,8 @@
 // Loading what the list shows (ADR 112): the one refresh (ADR 057), the open view's outline and the
 // rows drawn from it, the selection following rows that left ([UI-48]), and the rows the list draws.
 import {
-  builtinViewId,
+  clockJumped,
+  viewToOpen,
   dayOf,
   displayOutline,
   instantMs,
@@ -38,7 +39,6 @@ import {
   buildRows,
   groupRowsOf,
   CLICK_GUARD_MS,
-  CLOCK_JUMP_MS,
   followRows,
   rowChips,
   timerNow,
@@ -289,7 +289,7 @@ function minuteTicks(
   let seen = { day: dayOf(d.clock), at: instantMs(d.clock.now()) };
   async function minuteTurn(): Promise<void> {
     const now = { day: dayOf(d.clock), at: instantMs(d.clock.now()) };
-    const jumped = now.at < seen.at || now.at - seen.at > CLOCK_JUMP_MS;
+    const jumped = clockJumped(seen.at, now.at);
     const newDay = now.day !== seen.day;
     seen = now;
     if (newDay) return o.refresh();
@@ -308,11 +308,7 @@ export function createLoading(d: LoadingDeps) {
   async function settleView() {
     if (state.views.some((v) => v.id === state.viewId)) return;
     const last = await readLocal(d.localState, LAST_VIEW);
-    state.viewId =
-      state.views.find((v) => v.id === last)?.id ??
-      state.views.find((v) => v.id === builtinViewId(d.core, 'today'))?.id ??
-      state.views[0]?.id ??
-      '';
+    state.viewId = viewToOpen(state.views, last, d.core);
   }
 
   /**
