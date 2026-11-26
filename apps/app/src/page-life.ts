@@ -50,19 +50,22 @@ export function createPageLife({ doc, win, locks, newId, now }: PageEvents): Pag
   const shown: ((showing: Showing) => void)[] = [];
   const hidden: (() => void)[] = [];
   let hiddenAt: number | null = null;
-  /** Whether the page has been shown: a page loaded hidden (for a wake) has no hide to time until it has. */
+  /** Whether the page has been shown: a page loaded hidden (for a wake) shows the first time with no hide behind it. */
   let shownOnce = doc.visibilityState !== 'hidden';
   /** Whether this hide has been told: its later words (a second hidden, `pagehide`) are the same hide. */
   let told = false;
+  /** Whether the hide told came after a showing: only such a hide gives the next showing its length. */
+  let afterShowing = false;
   const hide = () => {
     if (told) return;
     told = true;
-    hiddenAt = shownOnce ? now() : null;
+    afterShowing = shownOnce;
+    hiddenAt = now(); // when hidden, whatever came before: a wake's job frozen in it is timed from here
     for (const listener of hidden) listener();
   };
   doc.addEventListener('visibilitychange', () => {
     if (doc.visibilityState === 'hidden') return hide();
-    const showing = { hiddenMs: told && hiddenAt !== null ? now() - hiddenAt : null };
+    const showing = { hiddenMs: told && afterShowing && hiddenAt !== null ? now() - hiddenAt : null };
     told = false;
     shownOnce = true;
     for (const listener of shown) listener(showing);

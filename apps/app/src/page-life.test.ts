@@ -64,7 +64,7 @@ describe('the page’s lifecycle (ADR 175)', () => {
     woken.fire('pagehide');
     woken.advance(600_000);
     woken.show('visible');
-    expect([heard, woken.life.hiddenAt()]).toEqual([[null, null], null]);
+    expect([heard, woken.life.hiddenAt()]).toEqual([[null, null], 1_000]); // its time kept all the same, for the job measure
   });
 });
 

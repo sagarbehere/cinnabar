@@ -1,3 +1,4 @@
+import { createPageLife } from './page-life';
 import { describe, expect, it } from 'vitest';
 import type { LocalState, StorageAdapter } from '@cinnabar/storage/adapter';
 import {
@@ -154,6 +155,33 @@ describe('the job measure (ADR 223)', () => {
       'keeping on this device',
     ]);
     expect(measuredLocalState(local, NO_MEASURE)).toBe(local);
+  });
+
+  it('[UI-113] a page loaded hidden for a wake, frozen in a hide while a job runs: the job says how much of its time that was', () => {
+    let at = 0;
+    const listeners = new Map<string, (() => void)[]>();
+    const on = (type: string, l: () => void) =>
+      void (listeners.get(type) ?? listeners.set(type, []).get(type)!).push(l);
+    const life = createPageLife({
+      doc: { visibilityState: 'hidden', addEventListener: on } as unknown as Document,
+      win: { addEventListener: on } as unknown as Window,
+      locks: { request: () => new Promise<never>(() => undefined), query: async () => ({}) } as unknown as LockManager,
+      newId: () => 'w1',
+      now: () => at,
+    });
+    const jobs: SlowJob[] = [];
+    const measure = jobMeasure({
+      now: () => at,
+      listeners: [{ ended: (j) => void jobs.push(j) }],
+      hiddenAt: life.hiddenAt,
+    });
+    life.onHidden(measure.hidden);
+    measure.begin();
+    at += 100;
+    listeners.get('pagehide')?.forEach((l) => l()); // the wake's page, frozen as iOS ends the wake
+    at += 5_000;
+    measure.end('Plan reminders', true);
+    expect(jobs[0]).toMatchObject({ ms: 5_100, hiddenMs: 5_000 });
   });
 
   it('[UI-113] the store’s page hidden and shown reach the measure first, then the store’s own (review F1 of 045a1e1)', () => {
