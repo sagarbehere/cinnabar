@@ -2,7 +2,7 @@
 
 - Status: **accepted (by owner, 2026-11-26, in conversation)**: after a second opinion overturned the first reading ("adopting scenes breaks the wakes"), the owner chose to adopt scenes properly, the background tasks registered before Tauri's start-up; a minimum iOS of 26 offered if needed (not needed, decision 4)
 - Date: 2026-11-26
-- Relates to: ADR 208 and ADR 231 (background wakes; their claim that `setup` runs inside `didFinishLaunching` is amended), ADR 207 (the iOS app), [UI-91], the export's share sheet; tests/integration/tauri-config.test.ts
+- Relates to: ADR 208 (background wakes; its claim that `setup` runs inside `didFinishLaunching` is amended), ADR 231 (the wake's hand-over), ADR 207 (the iOS app), [UI-91], the export's share sheet; tests/integration/tauri-config.test.ts
 
 ## Context
 
@@ -18,7 +18,7 @@ On the iPhone (iOS 27), the export's share sheet opened as a narrow card in the 
 2. **The background tasks are registered before Tauri starts**: in `run()`, before `builder.run()` hands control to `UIApplicationMain`, from the bundle identifier the app's config names, so registration is done before launch ends whatever tao defers. The handler doesn't need Tauri's handle to accept a task: a task iOS hands over before `setup` has run is kept (the one-wake slot ADR 232 already has), and taken up when `setup` gives the handle; its log lines wait for the handle too. If registering before `UIApplicationMain` proves not to fire on the Simulator, the fallback is a hook on tao's app delegate's `didFinishLaunching` (an objc2 method added to its class), never `setup`.
 3. **A wake that arrives before the page is up** is already handled (`call_page` → `not_ready`, the page's `request_wake` asks again); the 27-second end (`END_SECONDS`, ADR 208 decision 15) is checked against a cold background launch that now waits for its scene (about 0.2 s) and the page's load.
 4. **The minimum iOS stays 17**: registering early works on every iOS the app runs on; 26 isn't needed.
-5. **ADR 208's and `background.rs`'s claim** ("`setup` runs inside `didFinishLaunching` because no manifest is declared") is replaced by decision 2's reason.
+5. **ADR 208's claim, and its copies in `background.rs`'s header, `register`'s doc and `lib.rs`'s setup comment** ("`setup` runs inside `didFinishLaunching` because no manifest is declared"), are replaced by decision 2's reason.
 
 ## Checks
 

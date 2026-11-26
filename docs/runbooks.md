@@ -46,6 +46,14 @@ No tool drives the Tauri shell on iOS, so these are done by hand on the iPad (an
 - **A double tap** ([UI-69]): on a task's title it opens the task's pane, not the row editor; on one of several selected, the pane for all.
 - **Gestures**, as in the installed web app: from the left edge, Back ([UI-87]: from a view to the views screen, or the innermost thing open), from the right edge, Forward on the views screen (the web view's own gestures, turned on by the shell, D172); on the phone's arrangement a row's swipe right completes it and left opens *Move to…* ([UI-26]); pull to refresh doesn't reload; a long press lifts the row (drag, or let go for its menu), never iOS's text callout.
 
+## Probing the iOS app on the Simulator (learned 2026-11-26)
+
+- **Taps:** ask the owner to tap in DeviceHub (Xcode 27's Simulator window); scripted clicks move the owner's real mouse. Pictures of the phone only: `xcrun simctl io booted screenshot <file>`, never of the screen.
+- **Measuring inside the app:** a temporary `with_webview` probe in `lib.rs`'s setup (on a thread, a few seconds after start) writing to `std::env::temp_dir()`, read back from `$(xcrun simctl get_app_container booted com.codemastery.cinnabar data)/tmp/`; a variant chosen by a file written there, so one build tries several; removed before committing.
+- **A panic's text:** launch under a pty, `script -q <file> xcrun simctl launch --console-pty --terminate-running-process booted com.codemastery.cinnabar`; crash reports land in `~/Library/Logs/DiagnosticReports/Cinnabar-*.ips`, without the message.
+- **Background tasks** are unavailable on the Simulator (the wake log's "refused … BGTaskSchedulerErrorDomain 1"); a handler is fired through the debugger: `lldb` attached to the app's pid, `expr -l objc -- (void)[(id)[NSClassFromString(@"BGTaskScheduler") sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"com.codemastery.cinnabar.refresh"]`; iOS's log says "Simulating launch for task" when it fired (`xcrun simctl spawn booted log show --predicate 'process == "Cinnabar"'`).
+- **The wake log** is `…/Library/Application Support/com.codemastery.cinnabar/wake-log.jsonl` in the same container.
+
 ## TestFlight (ADR 207 unit 6)
 
 After the hand checks above pass on the iPad. Once per account (the paid programme):
