@@ -106,7 +106,7 @@ export const TEST_SIGNATURES: Signature[] = [
     // view or screen named by a variable; the openers' doc comment says why they wait.
     id: 'e2e-screen-open',
     pattern:
-      /press\(`\$\{mod\}\+[1-9,]`\)|trashIcon\(.*\)\.click\(\)|name: '(?:Settings|Help)' \}\)\.click\(\)|name: \/\^(?:Inbox|Today|Upcoming|Anytime|Someday|Logbook|All tasks|Trash)\/ \}\)\.click\(\)/,
+      /press\(`\$\{mod\}\+[1-9,]`\)|trashIcon\(.*\)\.click\(\)|name: '(?:Settings|Help)' \}\)\.click\(\)|getByRole\('button', \{ name: \/\^(?:Inbox|Today|Upcoming|Anytime|Someday|Logbook|All tasks|Trash)\/ \}\)\s*\.click\(\)/,
     scope: E2E_SPECS,
     allowed: [E2E_HELPERS],
     owner: 'openView, openViewByKey, openTrash, openSettings, openHelp in tests/e2e/support/screens.ts',

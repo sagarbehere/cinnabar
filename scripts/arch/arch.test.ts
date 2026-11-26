@@ -573,6 +573,27 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('tests/e2e/support/landmarks.ts', text, sig).hits).toEqual([]);
   });
 
+  it('e2e-screen-open: a spec opens a view or screen through the openers, in each form it was written, one-line or broken by the formatter', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'e2e-screen-open');
+    const text = [
+      'await page.keyboard.press(`${mod}+7`); // All tasks',
+      'await page.keyboard.press(`${mod}+,`);',
+      'await trashIcon(page).click();',
+      "await sidebar(page).getByRole('button', { name: 'Help' }).click();",
+      "await page.getByRole('button', { name: 'Settings' }).click();",
+      "await sidebar(page).getByRole('button', { name: /^Today/ }).click();",
+      'await sidebar(page)',
+      "  .getByRole('button', { name: /^Upcoming/ })",
+      '  .click();',
+      'await page.keyboard.press(`${mod}+k`);',
+      "await sidebar(page)\n  .getByRole('button', { name: /^Upcoming/ })\n  .click({ button: 'right' });",
+      "await expect(sidebar(page).getByRole('button', { name: /^Today/ })).toContainText('11');",
+      "await openView(page, 'Today');",
+    ].join('\n');
+    expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(scanFile('tests/e2e/support/screens.ts', text, sig).hits).toEqual([]);
+  });
+
   it('tree-walk: a recursive walk written by hand, but not one built by walkDown, walkUp or tasks_v, nor a one-level join (R-09)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'tree-walk');
     const text = [

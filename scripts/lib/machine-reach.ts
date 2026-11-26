@@ -4,6 +4,7 @@
 // so a deploy counts only a run that skipped nothing.
 import { execFileSync } from 'node:child_process';
 import { arch, platform } from 'node:os';
+import { BUDGET_STEPS } from '../test-impact/analysis';
 
 /** What decides what a machine can run. */
 export interface Machine {
@@ -26,9 +27,7 @@ export const comparesSnapshots = (m: Pick<Machine, 'platform' | 'ci'>): boolean 
 export function skippedOn(m: Machine, steps: readonly string[]): string[] {
   const skipped: (readonly [step: string, what: string])[] = [
     ...(comparesSnapshots(m) ? [] : [['visual', 'the snapshots, recorded on macOS'] as const]),
-    ...(measuresBudgets(m)
-      ? []
-      : ['test:perf', 'perf:browser'].map((step) => [step, 'the budgets, an Apple-Silicon Mac’s'] as const)),
+    ...(measuresBudgets(m) ? [] : BUDGET_STEPS.map((step) => [step, 'the budgets, an Apple-Silicon Mac’s'] as const)),
     ...(m.iosSdk ? [] : [['test', 'the shell’s Objective-C selectors, read in the iOS SDK'] as const]),
   ];
   return skipped.filter(([step]) => steps.includes(step)).map(([step, what]) => `${step}: ${what}`);

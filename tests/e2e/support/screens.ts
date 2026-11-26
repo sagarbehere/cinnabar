@@ -2,7 +2,9 @@
 // for the job it queued: the opening job loads and draws the rows again, so a test that acts on a row at once may act on
 // one being replaced (a right-click or a long-press landing on a row going). A click's or a key's handler queues that
 // job as it runs, before Playwright's click or press resolves, so the queue's idle after it covers the redraw. The specs
-// open screens only through these (signature `e2e-screen-open`); `goToApp` and `openApp` are the start's.
+// open screens only through these (signature `e2e-screen-open`); `goToApp` and `openApp` are the start's. They wait for
+// the opening job, not for a title: an editor with unsaved changes asks first (that job only shows the question), and
+// the screen opens on the answer's click, which the test waits for itself.
 import type { Page } from '@playwright/test';
 import { sidebar } from './landmarks';
 import { mod } from './keys';

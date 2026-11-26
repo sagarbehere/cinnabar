@@ -203,7 +203,8 @@ test('[CMD-28] [CMD-47] keys queued behind the F that opens the quick filter don
     // twice (pattern J)
     await holdQueue(page);
     await page.keyboard.press('f');
-    await openViewByKey(page, 2); // Today, were it a shortcut
+    // arch-exception(e2e-screen-open): typed ahead into the quick filter behind the held queue, which opens no view; the opener's wait would wait on the hold
+    await page.keyboard.press(`${mod}+2`); // Today, were it a shortcut
     await releaseQueue(page);
     await queueIdle(page);
     await expect(page.getByRole('search', { name: 'Quick filter' })).toBeVisible();
@@ -245,7 +246,8 @@ test('[UI-92] "Working…" has a ring beside it that turns, and stands still whe
   ] as const) {
     await page.emulateMedia({ reducedMotion: motion });
     await holdQueue(page);
-    await openViewByKey(page, 3);
+    // arch-exception(e2e-screen-open): pressed behind the held queue, to show "Working…"; the opener's wait would wait on the hold
+    await page.keyboard.press(`${mod}+3`);
     await expect(busyNotice(page)).toHaveText(BUSY_TEXT.working);
     await expect(ring).toBeVisible();
     expect(await ring.evaluate((e) => getComputedStyle(e).animationName !== 'none'), motion).toBe(turns);
