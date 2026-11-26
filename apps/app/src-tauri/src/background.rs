@@ -235,7 +235,8 @@ fn paused(pending: &Pending) -> String {
 
 /// A wake ended before the page finished it, by iOS's expiry or the shell's own end (`step`, with how long iOS gave
 /// when `timed`), written and ended as `ended` does; before `setup` has given the handle, ended at once (iOS waits for no
-/// one at an expiry), its lines written when the handle comes.
+/// one at an expiry), its lines written at this time when the handle comes, and the page told then (a page that `begin`'s
+/// call reaches while the handle is being given would otherwise run the ended wake untold).
 fn stop(id: u64, step: &'static str, timed: bool) {
     let Some(pending) = take(id) else {
         return; // the page, or the other of the two ends, ended it first
@@ -245,11 +246,15 @@ fn stop(id: u64, step: &'static str, timed: bool) {
         note(app, step, detail.as_deref());
         return ended(app, pending);
     }
+    let at = now_ms();
     let paused = paused(&pending);
     end_all(&pending, false);
     with_handle(move |app| {
-        note(app, step, detail.as_deref());
-        note(app, "paused", Some(&paused));
+        note_at(app, at, step, detail.as_deref());
+        note_at(app, at, "paused", Some(&paused));
+        if let Err(e) = app.emit("background-wake-ended", id) {
+            note(app, "failed", Some(&rust_error_kind(&e)));
+        }
     });
 }
 
