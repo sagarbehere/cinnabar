@@ -96,4 +96,9 @@ describe('[UI-91] the export, shared or downloaded', () => {
     const closed = host({ finger: true, outcome: 'AbortError', downloads: false });
     expect(await closed.save('x.json', '{}')).toBe('closed');
   });
+
+  it('[UI-91] the iOS app with a trackpad or mouse (an iPad) still uses the share sheet, its only way to save', async () => {
+    const h = host({ finger: false, outcome: 'shared', downloads: false });
+    expect([await h.save('x.json', '{}'), h.shared.length]).toEqual(['saved', 1]);
+  });
 });

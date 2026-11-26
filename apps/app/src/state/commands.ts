@@ -81,7 +81,7 @@ export interface CommandDeps {
   toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
   /** [UI-73] What a failed command says. */
   problemOf: (error: unknown, command: string) => string;
-  /** [EXP-01] [UI-91] Saves the export's file (`saveFile`): whether it was saved, or the dialog or sheet closed. */
+  /** [EXP-01] [UI-91] Saves the export's file (`saveFile`): whether it was saved, the dialog or sheet closed, or nothing could be saved (`unsaved`). */
   download: ((name: string, text: string) => Promise<Saved>) | undefined;
   /** [CMD-28] Whether a text field has the focus. */
   textFocused: () => boolean;

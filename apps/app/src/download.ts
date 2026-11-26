@@ -32,7 +32,8 @@ export type Saved = 'saved' | 'closed' | 'unsaved';
 
 /**
  * [UI-91] The Mac app: its Save dialog, the shell writing the file. Under a finger, where the browser can share the file
- * (an iPhone, an iPad), the share sheet (Save to Files, AirDrop, Mail); everywhere else, a desktop browser that could share
+ * (an iPhone, an iPad), or where the host has no download (the iOS app, an iPad with a trackpad included), the share
+ * sheet (Save to Files, AirDrop, Mail); everywhere else, a desktop browser that could share
  * included, the download, which says no more once handed over. The person closing the dialog or sheet (`AbortError`) is
  * their choice, not an error; a share refused (iOS wants it within a tap, and the export is read first, so a long one can
  * outlast it: `NotAllowedError`), or failing otherwise, downloads the file instead, so it is never lost; where the host
@@ -43,7 +44,7 @@ export type Saved = 'saved' | 'closed' | 'unsaved';
 export function saveFile(host: FileHost): (name: string, text: string) => Promise<Saved> {
   return async (name, text) => {
     if (host.saveDialog) return (await host.saveDialog(name, text)) ? 'saved' : 'closed';
-    const sheet = host.finger() ? host.share() : undefined;
+    const sheet = host.finger() || !host.download ? host.share() : undefined;
     const file = sheet ? new File([text], name, { type: 'application/json' }) : null;
     if (!sheet || !file || !sheet.canShare?.({ files: [file] })) return downloaded(host, name, text);
     return sheet.share({ files: [file] }).then(
