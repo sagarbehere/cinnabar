@@ -5,6 +5,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- In the iPhone and iPad app, when Cinnabar was started in the background (for a background refresh or a reminder) and couldn't open your data there, it now tries again by itself when you next open it, instead of showing "Cinnabar couldn’t open your data" with only *Reload*; the message shows only if that second try fails too.
+- Icons are drawn at five sizes instead of eleven, so icons of the same kind match; most moved by a pixel at most.
 - On the iPhone, Help no longer has a *Keyboard shortcuts* page, as no keyboard comes with it; the iPad keeps it.
 - On the iPad with a keyboard, Help → *Diagnostics* has keys for its buttons: ⌘C copies the lines (while no text is selected; then it copies the selection, as anywhere) and ⌘⌫ clears them.
 - In a browser, *Reload* on the new-version banner first waits, for at most three seconds, until every change you just made is stored, so a change made a moment before can't be lost by the reload.

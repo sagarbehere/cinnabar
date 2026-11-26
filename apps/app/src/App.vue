@@ -260,8 +260,8 @@ onMounted(async () => {
     await focusList();
   } catch (e) {
     logRaw('opening failed', e);
-    const fatal = { kind: 'cannot-open', reason: failureWords(e) } as const;
-    afterFailedStart(props.life, () => (problems.value = withFatal(problems.value, fatal)), reloadPage); // [UI-73]
+    const show = () => (problems.value = withFatal(problems.value, { kind: 'cannot-open', reason: failureWords(e) }));
+    afterFailedStart({ life: props.life, storeMade: store.value !== null }, show, reloadPage); // [UI-73]
   }
 });
 /** The store, once the storage is open: this device's theme, text size and name read first. */

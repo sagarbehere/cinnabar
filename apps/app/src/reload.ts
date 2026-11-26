@@ -12,7 +12,7 @@ import type { AppUpdates } from './service-worker';
  * Why the page reloads, which each caller says: `update`, the new version's hand-over, once `afterWrites` has waited
  * for this window's writes; `stuck-checked`, ADR 233's reload, which counted what would be lost and found nothing;
  * `account-changed`, a join or an erase, onto another account, where what waited was the old one's; `start-again`, a
- * start that failed while the page was hidden (`afterFailedStart`), before any store could take a write. A reload for any
+ * start that failed while the page was hidden and before its store was made (`afterFailedStart`), so nothing was written. A reload for any
  * other reason needs a reason here first, and its own answer to what it would lose.
  */
 export type ReloadReason = 'update' | 'stuck-checked' | 'account-changed' | 'start-again';
@@ -61,16 +61,20 @@ export function afterWrites(
   };
 }
 
+/** [UI-73] What a failed start knew: whether the page is shown now, and whether its store was made before it failed. */
+export interface FailedStart {
+  life: Pick<PageLife, 'shown' | 'onShown'>;
+  /** A store made could have taken a write the database hasn't confirmed (a wake's), which a reload would lose. */
+  storeMade: boolean;
+}
+
 /**
- * [UI-73] A start that failed: shown at once (`show`) when the page is shown, the message being what the person sees;
- * failed while hidden (the phone started the app in the background, for a wake or a reminder's press on a locked phone),
- * tried once more by a reload when the page is next shown, which starts shown, so a second failure shows the message.
+ * [UI-73] A start that failed: shown at once (`show`) when the page is shown, the message being what the person sees,
+ * or when its store was made (a reload could lose its writes). One that failed while hidden before any store (the
+ * phone started the app in the background, for a wake or a reminder's press on a locked phone) is tried again by a
+ * reload when the page is next shown, which starts shown, so a second failure shows the message.
  */
-export function afterFailedStart(
-  life: Pick<PageLife, 'shown' | 'onShown'>,
-  show: () => void,
-  reload: (why: 'start-again') => void,
-): void {
-  if (life.shown()) return show();
-  life.onShown(() => reload('start-again'));
+export function afterFailedStart(start: FailedStart, show: () => void, reload: (why: 'start-again') => void): void {
+  if (start.life.shown() || start.storeMade) return show();
+  start.life.onShown(() => reload('start-again'));
 }
