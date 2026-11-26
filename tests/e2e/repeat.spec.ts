@@ -6,6 +6,7 @@ import { entryOpen, palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { pickerSays, screenTitle, settings, toast } from './support/landmarks';
+import { openSettings, openViewByKey } from './support/screens';
 
 const TASK = 'Call electrician about the inverter'; // do Sun 27 Sep, today
 const QUOTED = '“Call electrician about the…”'; // as a title is quoted (`quotedTitle`)
@@ -13,7 +14,7 @@ const QUOTED = '“Call electrician about the…”'; // as a title is quoted (`
 test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it would do, Enter; then Skip this one and Remove repeat from the palette', async ({
   app: page,
 }) => {
-  await page.keyboard.press(`${mod}+7`); // All tasks: the task stays in view as its date moves
+  await openViewByKey(page, 7); // All tasks: the task stays in view as its date moves
   await expect(screenTitle(page)).toHaveText('All tasks');
   await row(page, TASK).click();
   await page.keyboard.press('r');
@@ -52,7 +53,7 @@ test('[CMD-58] [UI-102] [UI-104] by keyboard: R, a phrase typed and what it woul
 test('[UI-102] [CMD-28] the builder by keyboard: Custom… on what was typed, a day turned on in its row, Repeat; Esc goes back to the picker first', async ({
   app: page,
 }) => {
-  await page.keyboard.press(`${mod}+7`);
+  await openViewByKey(page, 7);
   await row(page, TASK).click();
   await page.keyboard.press('r');
   await pickerOpen(page, `Repeat ${QUOTED}`);
@@ -98,7 +99,7 @@ test('@phone [UI-102] [UI-89] the builder by touch: it opens with no field focus
 test('[UI-102] [UI-47] the builder’s Ends on calendar takes its own keys: PageDown a month on, Enter the day (review F1 of 11bf749)', async ({
   app: page,
 }) => {
-  await page.keyboard.press(`${mod}+7`);
+  await openViewByKey(page, 7);
   await row(page, TASK).click();
   await page.keyboard.press('r');
   await pickerOpen(page, `Repeat ${QUOTED}`);
@@ -119,7 +120,7 @@ test('[UI-102] [UI-47] the builder’s Ends on calendar takes its own keys: Page
 test('[UI-103] [UI-50] [CMD-58] the pane’s Repeat row opens the picker and says what comes next; the row’s menu skips; a done occurrence’s pane opens its series', async ({
   app: page,
 }) => {
-  await page.keyboard.press(`${mod}+7`); // All tasks
+  await openViewByKey(page, 7); // All tasks
   await expect(screenTitle(page)).toHaveText('All tasks');
   await row(page, TASK).dblclick();
   const pane = taskPane(page);
@@ -138,7 +139,7 @@ test('[UI-103] [UI-50] [CMD-58] the pane’s Repeat row opens the picker and say
 
   await page.keyboard.press('x'); // completed: its done occurrence goes to the Logbook
   await expect(toast(page)).toContainText('next Mon 12 Oct');
-  await page.keyboard.press(`${mod}+6`); // the Logbook
+  await openViewByKey(page, 6); // the Logbook
   await expect(screenTitle(page)).toHaveText('Logbook');
   await row(page, TASK).dblclick();
   const series = pane.getByRole('button', { name: `Done occurrence of ${QUOTED}` });
@@ -173,7 +174,7 @@ test('@phone [UI-103] [UI-84] [UI-89] the task’s screen: its Repeat row a tap 
 test('[CMD-60] [UI-68] [UI-70] [CMD-44] typed with a new task: the line says the repeat and its date, a refused one blocks Enter; in its row, its tint removed removes it', async ({
   app: page,
 }) => {
-  await page.keyboard.press(`${mod}+7`); // All tasks: the new task stays in view
+  await openViewByKey(page, 7); // All tasks: the new task stays in view
   await expect(screenTitle(page)).toHaveText('All tasks');
   await page.keyboard.press(`${mod}+N`);
   const input = await entryOpen(page);
@@ -206,7 +207,7 @@ test('[CMD-60] [UI-68] [UI-70] [CMD-44] typed with a new task: the line says the
 test('[CMD-60] [UI-68] [CMD-27] the line is worked out again where the row moves: Tab under a task with a due date repeats from it', async ({
   app: page,
 }) => {
-  await page.keyboard.press(`${mod}+7`); // All tasks
+  await openViewByKey(page, 7); // All tasks
   await expect(screenTitle(page)).toHaveText('All tasks');
   await page.keyboard.press(`${mod}+N`);
   await entryOpen(page);
@@ -223,7 +224,7 @@ test('[CMD-60] [UI-68] [CMD-27] the line is worked out again where the row moves
 test('[UI-22] [DATA-62] [CMD-59] Workdays by keyboard: Sunday on, Friday off; a repeat typed on a weekday then follows them (ADR 210)', async ({
   app: page,
 }) => {
-  await page.keyboard.press(`${mod}+,`);
+  await openSettings(page, 'key');
   const screen = settings(page);
   const days = screen.getByRole('group', { name: 'Workdays' });
   await expect(days.getByRole('button', { pressed: true })).toHaveText(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']); // until set
@@ -239,7 +240,7 @@ test('[UI-22] [DATA-62] [CMD-59] Workdays by keyboard: Sunday on, Friday off; a 
   await page.keyboard.press('Escape');
   await expect(screen).toBeHidden();
 
-  await page.keyboard.press(`${mod}+7`);
+  await openViewByKey(page, 7);
   await row(page, TASK).click();
   await page.keyboard.press('r');
   await pickerOpen(page, `Repeat ${QUOTED}`);

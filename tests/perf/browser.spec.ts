@@ -3,6 +3,7 @@
 // from its cache, so only a first open, or one after a change, costs), a completion, and a start. Alone, one worker
 // (`npm run perf:browser`, ADR 051, ADR 178): measured beside other tests, it measures the load.
 import { arch, platform } from 'node:os';
+import { measuresBudgets } from '../../scripts/lib/machine-reach';
 import type { Page } from '@playwright/test';
 import { EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport, PLAIN_WORD, REPEATING_WORD } from '../e2e/support/dataset';
@@ -21,10 +22,10 @@ import { listRowCount, row } from '../e2e/support/rows';
 import { screenTitle } from '../e2e/support/landmarks';
 import { BANNER_TEXT } from '../../packages/core/src/problems';
 import { LARGE_DUE_MINUTE } from '../../packages/core/src/seed';
-import { mod } from '../e2e/support/keys';
+import { openViewByKey } from '../e2e/support/screens';
 import { hangMs, within } from '../e2e/support/timing';
 
-const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
+const onAppleSilicon = measuresBudgets({ platform: platform(), arch: arch() }); // ADR 205's amendment: the run's record says so
 /**
  * ADR 178: the budgets on an M-series Mac, each about twice what is measured, so what a person would feel fails (a scan
  * of the list per row, as the fixes found: seconds) and a few percent of a busy machine doesn't (the owner, 2026-11-14:
@@ -196,7 +197,7 @@ async function todayBeforeTheMinute(page: Page, narrow?: string): Promise<void> 
   await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
   await importFile(page, file);
   await page.keyboard.press('Escape');
-  await page.keyboard.press(`${mod}+2`);
+  await openViewByKey(page, 2);
   await expect(screenTitle(page)).toHaveText('Today');
   if (narrow) await filterBy(page, narrow);
   await queueIdle(page);

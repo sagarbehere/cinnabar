@@ -6,6 +6,7 @@ import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { activeTitle, row, taskPane } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
+import { openViewByKey } from './support/screens';
 
 /**
  * Moves the keyboard cursor down until it's on a task. Keys run at their turn on the app's queue
@@ -59,10 +60,10 @@ test.describe('keyboard only', () => {
     await expect(row(page, 'Collect screenshots').getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
 
     // Switch views with ⌘3 (Upcoming) and back with ⌘2 (Today).
-    await page.keyboard.press(`${mod}+3`);
+    await openViewByKey(page, 3);
     await expect(screenTitle(page)).toHaveText('Upcoming');
     await expect(row(page, 'Service the water purifier')).toBeVisible();
-    await page.keyboard.press(`${mod}+2`);
+    await openViewByKey(page, 2);
     await expect(screenTitle(page)).toHaveText('Today');
 
     // Rename inline with Enter; Escape cancels.
@@ -77,7 +78,7 @@ test.describe('keyboard only', () => {
   test('[CMD-08] Tab with several tasks selected puts them all under the task above, in the order they are drawn', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+7`); // All tasks: sorted by hand
+    await openViewByKey(page, 7); // All tasks: sorted by hand
     await expect(screenTitle(page)).toHaveText('All tasks');
     await enterTasks(page, ['Plan the move'], `${mod}+n`);
     await row(page, 'Plan the move').click();
@@ -138,7 +139,7 @@ test.describe('keyboard only', () => {
   });
 
   test('[CMD-14] the do-date picker takes natural language', async ({ keyboardOnly: page }) => {
-    await page.keyboard.press(`${mod}+1`); // Inbox
+    await openViewByKey(page, 1); // Inbox
     await expect(screenTitle(page)).toHaveText('Inbox');
     await page.keyboard.press('ArrowDown');
     // The row's data loads a moment after the view switch; until then its title is a placeholder.
@@ -151,7 +152,7 @@ test.describe('keyboard only', () => {
     await page.keyboard.press('Enter');
     // It's leaving the Inbox (it has a do date now), marked with where it goes ([UI-46]), and shows up in Upcoming.
     await expect(row(page, String(title))).toContainText('→ Upcoming');
-    await page.keyboard.press(`${mod}+3`);
+    await openViewByKey(page, 3);
     await expect(row(page, String(title))).toBeVisible();
   });
 });

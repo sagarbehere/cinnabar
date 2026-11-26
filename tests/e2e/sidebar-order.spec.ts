@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { filterBy, pinAsView } from './support/entry';
-import { mod } from './support/keys';
 import { shownKeys } from './support/shown-keys';
 import { screenTitle, sidebar, viewEditor } from './support/landmarks';
+import { openViewByKey } from './support/screens';
 
 /** A sidebar view by its tooltip, "Name (⌘N)", so “Today” isn’t also “Today · #calls”. */
 const link = (page: Page, name: string) => sidebar(page).locator(`[title^="${name} ("]`);
@@ -23,8 +23,8 @@ test('[CMD-45] ⌘8 opens the first view of the first group, made after a Saved 
   await expect(link(page, 'Today · #calls')).toHaveAttribute('title', `Today · #calls (${shownKeys('Mod+9')})`);
   await link(page, 'Today').click();
   await expect(screenTitle(page)).toHaveText('Today');
-  await page.keyboard.press(`${mod}+8`);
+  await openViewByKey(page, 8);
   await expect(screenTitle(page)).toHaveText('Send invoice');
-  await page.keyboard.press(`${mod}+9`);
+  await openViewByKey(page, 9);
   await expect(screenTitle(page)).toHaveText('Today · #calls');
 });

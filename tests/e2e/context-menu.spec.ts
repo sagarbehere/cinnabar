@@ -7,6 +7,7 @@ import { shownKeys } from './support/shown-keys';
 import { holdWhereNothingOpens, longPress, pressAndMove, pressThat } from './support/touch';
 import { DRAG_START_PX } from '../../packages/ui/src/logic/timing';
 import { screenTitle, screenTitleUnderMenu, sidebar, toast } from './support/landmarks';
+import { openView } from './support/screens';
 
 // The menu shows each key the way this platform writes it (⇧N and ⌫ on macOS, Shift+N and Backspace elsewhere).
 const key = (keys: string) => shownKeys(keys).replace(/\+/g, '\\+');
@@ -108,9 +109,7 @@ test.describe('right-click menu', () => {
   }) => {
     await pressThat(row(page, 'Send invoice'), 'lets go');
     await pressThat(row(page, 'Send invoice'), 'scrolls');
-    await sidebar(page)
-      .getByRole('button', { name: /^Upcoming/ })
-      .click(); // a list grouped by day: its headings are in the list, outside the rows
+    await openView(page, 'Upcoming'); // a list grouped by day: its headings are in the list, outside the rows
     await page.getByRole('treeitem').first().click(); // a row selected: the menu has items, so only the list's refusal keeps it shut
     await holdWhereNothingOpens(page.locator('[role=tree] .heading').first());
     await expect(menu(page)).toHaveCount(0);

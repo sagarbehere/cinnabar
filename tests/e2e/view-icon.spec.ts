@@ -2,11 +2,12 @@ import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { palette, pickerOpen } from './support/entry';
 import { editViewByMenu, screenTitle, sidebar, toast, viewEditor } from './support/landmarks';
+import { openViewByKey } from './support/screens';
 
 test('[VIEW-01] [CMD-13] ADR 228: Change icon… from the palette, by keyboard: it opens on the view’s icon, typing narrows by name, Enter sets it in the sidebar; Undo puts it back', async ({
   app: page,
 }) => {
-  await page.keyboard.press(`${mod}+2`);
+  await openViewByKey(page, 2);
   await expect(screenTitle(page)).toHaveText('Today');
   const todayIcon = sidebar(page)
     .getByRole('button', { name: /^Today/ })
@@ -29,7 +30,7 @@ test('[VIEW-01] [CMD-13] ADR 228: Change icon… from the palette, by keyboard: 
 test('[UI-21] [VIEW-01] ADR 228: the view editor’s icon, beside the name, opens the same list; the choice is saved with the view', async ({
   app: page,
 }) => {
-  await page.keyboard.press(`${mod}+2`);
+  await openViewByKey(page, 2);
   await expect(screenTitle(page)).toHaveText('Today');
   await editViewByMenu(page);
   const editor = viewEditor(page);

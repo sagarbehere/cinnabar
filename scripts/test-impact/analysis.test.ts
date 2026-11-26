@@ -188,6 +188,14 @@ describe('flaky tests and the fast run of a commit (ADR 042, C; ADR 205)', () =>
       run({ tier: 'fast', commit: 'd' }),
     ];
     expect(passedFullRuns(runs)).toEqual(['c', 'a']);
+    const skipping = [
+      ...runs,
+      { ...run({ commit: 'e' }), skipped: ['test:perf: the budgets, an Apple-Silicon Mac’s'] },
+    ];
+    expect([passedFullRuns(skipping), passedFullRuns(skipping, { whole: true })]).toEqual([
+      ['e', 'c', 'a'],
+      ['c', 'a'],
+    ]); // ADR 205's amendment: the commit gate takes any pass, a deploy only a whole one
   });
 
   it("[ADR 045] a test is slower when it took over 3× its usual time and over 5 s longer, against its own machine's history", () => {

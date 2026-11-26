@@ -3,6 +3,7 @@ import { palette, pickerOpen } from './support/entry';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { settings } from './support/landmarks';
+import { openSettings } from './support/screens';
 
 // [UI-40] Keeping the data in a browser (ADR 148), by keyboard alone. Playwright's Chromium says no to every ask,
 // silently, as Chrome does for a site it doesn't know; Playwright's WebKit gives the page no lasting storage, as a
@@ -10,7 +11,7 @@ import { settings } from './support/landmarks';
 
 /** Settings → Data: ⌘, then Tab to the section's tab and Enter (a button's Enter is a click, so these tests aren't `keyboardOnly`). */
 async function openData(page: Page) {
-  await page.keyboard.press(`${mod}+,`);
+  await openSettings(page, 'key');
   const tab = settings(page).getByRole('button', { name: 'Data', exact: true });
   for (let i = 0; i < 20 && !(await tab.evaluate((el) => el === document.activeElement)); i++)
     await page.keyboard.press('Tab');

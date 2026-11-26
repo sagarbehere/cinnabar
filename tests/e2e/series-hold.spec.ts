@@ -11,6 +11,7 @@ import { doneCopies, repeatSelection } from './support/perf';
 import { row, taskPane } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
 import { LONG_LINGER, pastCountdown, WATCHED_LINGER } from './support/timing';
+import { openViewByKey } from './support/screens';
 
 const ELECTRICIAN = 'Call electrician about the inverter'; // do Sun 27 Sep, today
 const QUOTED = '“Call electrician about the…”';
@@ -54,7 +55,7 @@ test.describe('a repeating task’s held row', () => {
     await page.keyboard.press('d');
     await page.getByRole('option', { name: /Tomorrow/ }).click(); // do Mon 28 Sep
     await repeatSelection(page, 'every day');
-    await page.keyboard.press(`${mod}+3`); // Upcoming: open, do after today, by day
+    await openViewByKey(page, 3); // Upcoming: open, do after today, by day
     await expect(screenTitle(page)).toHaveText('Upcoming');
     await row(page, ELECTRICIAN).click();
     await page.keyboard.press('x');
@@ -71,7 +72,7 @@ test.describe('a repeating task’s held row', () => {
     page,
   }) => {
     await openApp(page, { linger: LONG_LINGER }); // a hold would last the whole test
-    await page.keyboard.press(`${mod}+7`); // All tasks, which lists done tasks
+    await openViewByKey(page, 7); // All tasks, which lists done tasks
     await expect(screenTitle(page)).toHaveText('All tasks');
     await repeatDaily(page, ELECTRICIAN);
     await page.keyboard.press('x');
@@ -104,9 +105,9 @@ test.describe('a repeating task’s held row', () => {
     await invoice.click();
     await page.keyboard.press('x');
     await expect(checkbox(invoice)).toHaveAttribute('aria-checked', 'true');
-    await page.keyboard.press(`${mod}+3`);
+    await openViewByKey(page, 3);
     await expect(screenTitle(page)).toHaveText('Upcoming');
-    await page.keyboard.press(`${mod}+2`);
+    await openViewByKey(page, 2);
     await expect(screenTitle(page)).toHaveText('Today');
     await expect(invoice).toHaveCount(0);
   });

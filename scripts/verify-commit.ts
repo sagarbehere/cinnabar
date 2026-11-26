@@ -31,6 +31,7 @@ import {
   stepsOf,
   withoutBrowserSteps,
 } from './test-impact/analysis';
+import { skippedOn, thisMachine } from './lib/machine-reach';
 import { inWebKit } from './test-impact/phone';
 import { browserNote, browsersFor, checkBrowsers } from './test-impact/browsers';
 import {
@@ -158,6 +159,10 @@ console.log(
 const strayLine = strayNote(strays);
 if (strayLine) console.log(`verify:commit: ${strayLine}`);
 
+const skipped = skippedOn(
+  thisMachine(),
+  timed.map((s) => s.name),
+); // ADR 205's amendment
 // ADR 042: log the run, then look for flaky tests (C) and, ADR 045, tests that got slower (E).
 const record: RunRecord = {
   at: new Date().toISOString(),
@@ -168,6 +173,7 @@ const record: RunRecord = {
   ...(run.mode ? { mode: run.mode } : {}),
   seconds,
   steps: timed.map(({ name, seconds: s }) => ({ name, seconds: s })),
+  ...(skipped.length ? { skipped } : {}),
   results,
   failedSteps: stepNames,
 };

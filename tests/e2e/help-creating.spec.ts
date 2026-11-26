@@ -4,12 +4,12 @@ import { expect, test } from './support/fixtures';
 import { entryOpen } from './support/entry';
 import { mod } from './support/keys';
 import { shownKeys } from './support/shown-keys';
-import { help, screenTitle, sidebar } from './support/landmarks';
+import { help, screenTitle } from './support/landmarks';
+import { openHelp } from './support/screens';
 
 test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page last shown', async ({ app: page }) => {
-  const views = sidebar(page);
   const screen = help(page);
-  await views.getByRole('button', { name: 'Help' }).click();
+  await openHelp(page);
   await expect(screenTitle(screen)).toHaveText('Creating tasks');
   await expect(screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button')).toHaveText([
     'Creating tasks',
@@ -39,7 +39,7 @@ test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page la
   await screen.getByRole('button', { name: 'Filter syntax' }).click();
   await page.keyboard.press('Escape');
   await expect(screen).toHaveCount(0);
-  await views.getByRole('button', { name: 'Help' }).click();
+  await openHelp(page);
   await expect(screenTitle(screen)).toHaveText('Filter syntax');
 });
 
@@ -62,7 +62,7 @@ test('[UI-71] the example is tinted and summarised exactly as the entry row show
   app: page,
 }) => {
   const screen = help(page);
-  await sidebar(page).getByRole('button', { name: 'Help' }).click();
+  await openHelp(page);
   const example = screen.getByLabel('Example entry');
   const sample = (await example.textContent()) ?? '';
   const tints = await example.locator('.qe-tint').allTextContents();

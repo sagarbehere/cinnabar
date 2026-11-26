@@ -7,6 +7,7 @@ import { busyNotice, screenTitle, toast } from './support/landmarks';
 import { entryRow } from './support/entry';
 import { BUSY_TEXT } from '../../packages/core/src/busy';
 import { BANNER_TEXT } from '../../packages/core/src/problems';
+import { openViewByKey } from './support/screens';
 
 test('[CMD-47] a key pressed right after switching views from the sidebar acts on the new view', async ({
   app: page,
@@ -202,7 +203,7 @@ test('[CMD-28] [CMD-47] keys queued behind the F that opens the quick filter don
     // twice (pattern J)
     await holdQueue(page);
     await page.keyboard.press('f');
-    await page.keyboard.press(`${mod}+2`); // Today, were it a shortcut
+    await openViewByKey(page, 2); // Today, were it a shortcut
     await releaseQueue(page);
     await queueIdle(page);
     await expect(page.getByRole('search', { name: 'Quick filter' })).toBeVisible();
@@ -244,14 +245,14 @@ test('[UI-92] "Working…" has a ring beside it that turns, and stands still whe
   ] as const) {
     await page.emulateMedia({ reducedMotion: motion });
     await holdQueue(page);
-    await page.keyboard.press(`${mod}+3`);
+    await openViewByKey(page, 3);
     await expect(busyNotice(page)).toHaveText(BUSY_TEXT.working);
     await expect(ring).toBeVisible();
     expect(await ring.evaluate((e) => getComputedStyle(e).animationName !== 'none'), motion).toBe(turns);
     await releaseQueue(page);
     await queueIdle(page);
     await expect(ring).toHaveCount(0);
-    await page.keyboard.press(`${mod}+4`);
+    await openViewByKey(page, 4);
     await queueIdle(page);
   }
 });

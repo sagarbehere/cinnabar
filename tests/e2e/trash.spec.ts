@@ -7,6 +7,7 @@ import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
 import { screenTitle, sidebar, toast, trash } from './support/landmarks';
 import { longPress } from './support/touch';
+import { openTrash } from './support/screens';
 
 const k = (keys: string) => shownKeys(keys);
 const trashIcon = (page: Page) => sidebar(page).getByRole('button', { name: /^Trash/ });
@@ -30,7 +31,7 @@ test.describe('trash', () => {
     await expect(trashIcon(page)).toHaveAccessibleName('Trash, 3 items');
     await expect(sidebar(page).locator('.badge')).toHaveText('3');
 
-    await trashIcon(page).click();
+    await openTrash(page);
     await expect(screenTitle(trash(page))).toHaveText('Trash');
     await expect(trash(page)).toContainText('3 items');
     await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText([
@@ -49,7 +50,7 @@ test.describe('trash', () => {
     await page.keyboard.press(`${mod}+z`); // Undo the new task
     await expect(row(page, 'Buy milk')).toHaveCount(0);
     await expect(sidebar(page).locator('.badge')).toHaveText('1'); // only the fixture's "Old idea"
-    await trashIcon(page).click();
+    await openTrash(page);
     await expect(trash(page).getByRole('option').locator('.task-title')).toHaveText(['Old idea']);
   });
 
@@ -58,7 +59,7 @@ test.describe('trash', () => {
   }) => {
     await deleteTask(page, 'Evolu spike');
     await deleteTask(page, 'Send invoice');
-    await trashIcon(page).click();
+    await openTrash(page);
     const list = trash(page).getByRole('listbox', { name: 'Deleted tasks' });
     for (const [key, title] of [
       ['ArrowDown', 'Send invoice'],
@@ -80,7 +81,7 @@ test.describe('trash', () => {
   }) => {
     await deleteTask(page, 'Evolu spike');
     await deleteTask(page, 'Send invoice');
-    await trashIcon(page).click();
+    await openTrash(page);
     await page.keyboard.press('n'); // not a key of the Trash: nothing happens
     await expect(trash(page)).toBeVisible();
 
@@ -108,7 +109,7 @@ test.describe('trash', () => {
   }) => {
     await deleteTask(page, 'Evolu spike');
     await deleteTask(page, 'Send invoice');
-    await trashIcon(page).click();
+    await openTrash(page);
 
     await trashRow(page, 'Send invoice').hover();
     await expect(trashRow(page, 'Send invoice').getByRole('button', { name: 'Restore' })).toHaveAttribute(
@@ -124,7 +125,7 @@ test.describe('trash', () => {
     await page.keyboard.press('Escape');
 
     await page.keyboard.press('Escape'); // back to the list ([CMD-32]); the Trash opens again with nothing selected
-    await trashIcon(page).click();
+    await openTrash(page);
     await queueIdle(page); // the opening job draws the rows again: a press on the first drawing's row would hold a gone element
     await longPress(trashRow(page, 'Evolu spike'), menu); // [UI-63] R-206: a long-press selects the row pressed and opens its menu
     await expect(page.locator('[role=option][aria-selected=true]')).toHaveText([/Evolu spike/]);
@@ -141,7 +142,7 @@ test.describe('trash', () => {
   test('[UI-63] a right-click in the list but on no row opens nothing, and no menu appears once a row is selected (OQ-23)', async ({
     app: page,
   }) => {
-    await trashIcon(page).click();
+    await openTrash(page);
     const list = trash(page).getByRole('listbox', { name: 'Deleted tasks' });
     const box = await list.boundingBox();
     if (!box) throw new Error('the Trash list is not drawn');

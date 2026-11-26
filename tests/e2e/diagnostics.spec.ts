@@ -5,6 +5,7 @@ import { WAKE_WORDS } from '../../packages/core/src/wake-log';
 import { expect, openApp, test } from './support/fixtures';
 import { help, screenTitle, settings, sidebar, toast, viewsBack } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
+import { openHelp, openSettings } from './support/screens';
 
 test('[UI-116] [UI-113] Help → Diagnostics: the privacy line, Detailed timing set apart, the summary in its own place, the log newest first; Copy and Clear', async ({
   page,
@@ -15,9 +16,7 @@ test('[UI-116] [UI-113] Help → Diagnostics: the privacy line, Detailed timing 
   await openApp(page, { wakeLog: true });
 
   // Settings → Notifications keeps its line on background wakes and shows no log.
-  await sidebar(page)
-    .getByRole('button', { name: /^Settings/ })
-    .click();
+  await openSettings(page);
   await settings(page)
     .getByRole('navigation', { name: 'Settings sections' })
     .getByRole('button', { name: 'Notifications' })
@@ -26,7 +25,7 @@ test('[UI-116] [UI-113] Help → Diagnostics: the privacy line, Detailed timing 
   await expect(settings(page).getByText(WAKE_WORDS.heading)).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  await sidebar(page).getByRole('button', { name: 'Help' }).click();
+  await openHelp(page);
   const screen = help(page);
   const pages = screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button');
   await expect(pages).toHaveText(['Creating tasks', 'Filter syntax', 'Keyboard shortcuts', 'Diagnostics']);

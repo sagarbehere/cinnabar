@@ -8,6 +8,7 @@ import type { CDPSession, Page } from '@playwright/test';
 import type { BareCommandId } from '../../packages/core/src/commands/args';
 import { CEILINGS_JUDGED_HERE, EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
+import { openViewByKey } from '../e2e/support/screens';
 import { DRAWING_AFTER_IDLE_MS, hangMs } from '../e2e/support/timing';
 import {
   doneOccurrence,
@@ -85,7 +86,7 @@ async function toAllTasks(page: Page, selectFirst: boolean): Promise<void> {
     await page.keyboard.press('Escape');
     await queueIdle(page);
   }
-  await page.keyboard.press(`${mod}+7`);
+  await openViewByKey(page, 7);
   await expect(screenTitle(page)).toHaveText('All tasks');
   await page.getByRole('tree').focus(); // the keys to the list, wherever a command left the focus
   await queueIdle(page);
@@ -206,7 +207,7 @@ const CONTEXTS: {
     on: 'a task in Upcoming, grouped by its do date', // ADR 212's amendment (b): the group keys are offered only in a view grouped by a date or a choice property
     setUp: async (page) => {
       await toAllTasks(page, false);
-      await page.keyboard.press(`${mod}+3`);
+      await openViewByKey(page, 3);
       await expect(screenTitle(page)).toHaveText('Upcoming');
       await selectFirstOrNone(page, true);
     },

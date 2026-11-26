@@ -101,6 +101,17 @@ export const TEST_SIGNATURES: Signature[] = [
       'tests/e2e/support/landmarks.ts (sidebar, toast, screenTitle, viewSubtitle, settings, help, trash, viewEditor) and entryRow/ENTRY_ROW in tests/e2e/support/entry.ts',
   },
   {
+    // A screen or view opened in a spec waits for the job it queued, through one opener (a row acted on at once may be
+    // one the opening job is redrawing). Blind spot: a sidebar click whose chain the formatter splits over lines, and a
+    // view or screen named by a variable; the openers' doc comment says why they wait.
+    id: 'e2e-screen-open',
+    pattern:
+      /press\(`\$\{mod\}\+[1-9,]`\)|trashIcon\(.*\)\.click\(\)|name: '(?:Settings|Help)' \}\)\.click\(\)|name: \/\^(?:Inbox|Today|Upcoming|Anytime|Someday|Logbook|All tasks|Trash)\/ \}\)\.click\(\)/,
+    scope: E2E_SPECS,
+    allowed: [E2E_HELPERS],
+    owner: 'openView, openViewByKey, openTrash, openSettings, openHelp in tests/e2e/support/screens.ts',
+  },
+  {
     id: 'e2e-storage',
     pattern: /\bstorage\??\.(query|mutate)\b/,
     scope: E2E_SPECS,

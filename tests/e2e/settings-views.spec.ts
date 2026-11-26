@@ -5,16 +5,15 @@ import { mod } from './support/keys';
 import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
 import { screenTitle, settings, sidebar, toast, viewEditor } from './support/landmarks';
+import { openSettings, openView } from './support/screens';
 
 async function pin(page: Page, title: string) {
   await pinAsView(page, title, 'Admin');
-  await sidebar(page)
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openView(page, 'Today');
 }
 
 async function openViews(page: Page) {
-  await sidebar(page).getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await settings(page).getByRole('button', { name: 'Views', exact: true }).click();
 }
 
@@ -116,9 +115,7 @@ test.describe('Settings → Views', () => {
   });
 
   test('[UI-58] Reset restores a built-in view’s filter, after asking once more', async ({ app: page }) => {
-    await sidebar(page)
-      .getByRole('button', { name: /^Upcoming/ })
-      .click();
+    await openView(page, 'Upcoming');
     await page.keyboard.press('/');
     const editor = viewEditor(page);
     await editor.getByRole('textbox', { name: 'Filter text' }).fill('open & do > today & #work');
@@ -143,9 +140,7 @@ test.describe('Settings → Views', () => {
     await expect(inboxLink).toHaveCount(0);
     await expect(screenTitle(page)).not.toHaveText('Inbox'); // another view is shown
     // Its tasks aren't deleted: an Inbox capture still shows in Anytime.
-    await sidebar(page)
-      .getByRole('button', { name: /^Anytime/ })
-      .click();
+    await openView(page, 'Anytime');
     await expect(row(page, 'Buy printer paper')).toBeVisible();
 
     await openViews(page);
@@ -210,7 +205,7 @@ test('[UI-58] [CMD-62] ⌥↑ ⌥↓ move the selected view in Settings → View
 });
 
 test('[UI-64] the Settings tabs stay in place whichever section is open', async ({ app: page }) => {
-  await page.keyboard.press(`${mod}+,`);
+  await openSettings(page, 'key');
   await expect(screenTitle(settings(page))).toHaveText('Settings');
   const tabs = page.getByRole('navigation', { name: 'Settings sections' });
   const where = async () => (await tabs.getByRole('button', { name: 'General' }).boundingBox())?.x;

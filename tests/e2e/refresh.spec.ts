@@ -5,9 +5,9 @@ import { expect, test } from './support/fixtures';
 import { queueIdle } from './support/queue';
 import { syncedChange } from './support/device';
 import { entryOpen, pickerOpen } from './support/entry';
-import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
 import { viewEditor, screenTitle, propertySettings } from './support/landmarks';
+import { openSettings, openViewByKey } from './support/screens';
 
 /** A synced change to the very task being edited (another device sets its time of day). */
 const syncedEditOf = (page: Page, title: string) => syncedChange(page, { title, values: { do_time: '09:00' } });
@@ -32,7 +32,7 @@ test.describe('a refresh while in the middle of something', () => {
   });
 
   test('[UI-53] a text property being typed in the pane', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+7`);
+    await openViewByKey(page, 7);
     await expect(screenTitle(page)).toHaveText('All tasks'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'File receipts').dblclick();
     const waiting = pane(page).getByRole('textbox', { name: 'Waiting on' });
@@ -97,7 +97,7 @@ test.describe('a refresh while in the middle of something', () => {
   });
 
   test('[UI-53] a property option label being typed in Settings', async ({ app: page }) => {
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await openSettings(page);
     const { edit } = await propertySettings(page, /Energy/);
     const option = edit.getByRole('textbox', { name: 'Option 1' });
     await option.click();

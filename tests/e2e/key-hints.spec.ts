@@ -5,6 +5,7 @@ import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { shownKeys } from './support/shown-keys';
 import { help, screenTitle, sidebar, toast, viewEditor, editViewByMenu } from './support/landmarks';
+import { openHelp, openSettings } from './support/screens';
 
 // Keys are written the way this platform writes them (⌫ and ⌘ on macOS, Backspace and Ctrl elsewhere).
 const k = shownKeys;
@@ -87,7 +88,7 @@ test.describe('key hints', () => {
     await expect(editor.getByRole('button', { name: 'Cancel' })).toHaveAttribute('title', `Cancel (${k('Escape')})`);
     await editor.getByRole('button', { name: 'Cancel' }).click();
 
-    await sidebar(page).getByRole('button', { name: 'Settings' }).click();
+    await openSettings(page);
     await expect(titled(page, `Close settings (${k('Escape')})`)).toHaveCount(1);
   });
 
@@ -98,7 +99,7 @@ test.describe('key hints', () => {
     const editor = viewEditor(page);
     await expect(editor.getByRole('tab', { name: 'Builder' })).toHaveAttribute('aria-selected', 'true');
     await editor.getByRole('button', { name: 'Cancel' }).click();
-    await sidebar(page).getByRole('button', { name: 'Help' }).click();
+    await openHelp(page);
     await expect(screenTitle(help(page))).toHaveText('Creating tasks'); // the first page, not `?`'s Keyboard shortcuts
   });
 });

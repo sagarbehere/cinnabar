@@ -6,12 +6,12 @@ import { ERASE_WAIT_MS } from '../../packages/ui/src/logic/timing';
 import { tempDir } from '../../scripts/lib/temp-dir';
 import { enterTasks, palette } from './support/entry';
 import { asInANativeApp, expect, openApp, test, watchForFaults } from './support/fixtures';
-import { mod } from './support/keys';
 import { screenTitle, settings } from './support/landmarks';
 import { row } from './support/rows';
 import { joinAccount, syncThisAccount } from './support/sync';
 import { START_OVER_MS, within } from './support/timing';
 import { startTestRelay } from '../sync/relay';
+import { openSettings } from './support/screens';
 
 // [UI-93] [CMD-53] Erasing this device's data (ADR 176), and that the old database's files are really gone. Each test
 // opens its own browser with a lasting profile: Playwright's WebKit gives its usual throwaway one no origin-private
@@ -134,7 +134,7 @@ test.describe('erasing this device’s data', () => {
       await expect(row(page, 'Water the plants')).toBeVisible();
 
       // Settings → Data's box: Erase…, then Tab from Cancel to Erase, and Enter.
-      await page.keyboard.press(`${mod}+,`);
+      await openSettings(page, 'key');
       await settings(page)
         .getByRole('navigation', { name: 'Settings sections' })
         .getByRole('button', { name: 'Data' })

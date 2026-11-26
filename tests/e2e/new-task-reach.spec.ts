@@ -5,6 +5,7 @@ import { expect, test } from './support/fixtures';
 import { entryOpen, quickAddSheet } from './support/entry';
 import { screenTitle, sidebar, viewsBack } from './support/landmarks';
 import { row, taskPane } from './support/rows';
+import { openView } from './support/screens';
 
 const header = (page: Page) => page.locator('.view-header');
 const plus = (page: Page) => page.locator('.float-add');
@@ -19,9 +20,7 @@ test('[UI-96] with a mouse, New task in the view’s header opens the entry row 
   await page.keyboard.type('Made from the header');
   await page.keyboard.press('Enter');
   await expect(row(page, 'Made from the header')).toBeVisible();
-  await sidebar(page)
-    .getByRole('button', { name: /^Logbook/ })
-    .click();
+  await openView(page, 'Logbook');
   await expect(screenTitle(page)).toHaveText('Logbook');
   await expect(header(page).getByRole('button', { name: 'New task' })).toHaveCount(0);
 });

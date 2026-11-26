@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { screenTitle, sidebar, propertySettings } from './support/landmarks';
+import { openSettings, openViewByKey } from './support/screens';
 
 async function dragTo(page: Page, title: string, target: ReturnType<Page['getByRole']>) {
   const box = (await row(page, title).locator('.title').boundingBox())!;
@@ -38,11 +38,11 @@ test.describe('inherited fields and rows', () => {
   });
 
   test('[VIEW-14] [DATA-28] dropping a parent on the Inbox brings its whole branch', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+4`);
+    await openViewByKey(page, 4);
     await expect(screenTitle(page)).toHaveText('Anytime');
     await expect(row(page, 'File receipts')).toBeVisible();
     await dragTo(page, 'Finances', sidebar(page).getByRole('button', { name: /^Inbox/ }));
-    await page.keyboard.press(`${mod}+1`);
+    await openViewByKey(page, 1);
     await expect(screenTitle(page)).toHaveText('Inbox');
     await expect(row(page, 'Finances')).toBeVisible();
     await expect(row(page, 'File receipts')).toBeVisible(); // the subtask followed
@@ -50,7 +50,7 @@ test.describe('inherited fields and rows', () => {
 
   test('[PROP-17] switching deadline inheritance off in Settings', async ({ app: page }) => {
     await expect(row(page, 'Raw SQL WHERE through Kysely').locator('.deadline')).toBeVisible();
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const { screen } = await propertySettings(page, /^Deadline/); // ADR 206: its panel
     await screen.getByRole('checkbox', { name: 'Deadline inherited by subtasks' }).click(); // moves once written (`takeCheckboxTap`)
     await expect(screen.getByRole('checkbox', { name: 'Deadline inherited by subtasks' })).not.toBeChecked();
@@ -59,7 +59,7 @@ test.describe('inherited fields and rows', () => {
   });
 
   test('[VIEW-15] All tasks shows everything, including completed tasks', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+7`);
+    await openViewByKey(page, 7);
     await expect(screenTitle(page)).toHaveText('All tasks');
     await expect(row(page, 'Book dentist')).toBeVisible(); // completed
     await expect(row(page, 'Learn Rust properly')).toBeVisible(); // Someday

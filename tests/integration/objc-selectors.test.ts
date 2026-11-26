@@ -1,7 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { iosSdkPath } from '../../scripts/lib/machine-reach';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
 // Review F1 of 17360f9: the shell sends Objective-C messages by name (`objc2::msg_send!`) where no objc2 crate binds the
@@ -14,16 +14,7 @@ const SRC = join(REPO_ROOT, 'apps/app/src-tauri/src');
 /** The frameworks the shell messages by name, and the runtime's own (`alloc`, `release`). */
 const FRAMEWORKS = ['BackgroundTasks', 'Foundation', 'UIKit', 'WebKit'];
 
-const sdk = (() => {
-  try {
-    return execFileSync('xcrun', ['--sdk', 'iphoneos', '--show-sdk-path'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-  } catch {
-    return null; // no Xcode (the Linux VPS): nothing to check against
-  }
-})();
+const sdk = iosSdkPath(); // no Xcode (the Linux VPS): nothing to check against, and the full run's record says so
 
 /** Each `msg_send![receiver, …]` in Rust `text`: its selector, `a:b:` or a bare `name`. */
 export function selectorsIn(text: string): string[] {

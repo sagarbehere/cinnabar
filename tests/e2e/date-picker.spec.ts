@@ -6,11 +6,12 @@ import { storedTask, syncedChange } from './support/device';
 import { mod } from './support/keys';
 import { activeTitle, row, taskPane } from './support/rows';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
+import { openSettings, openViewByKey } from './support/screens';
 
 const day = (page: Page, iso: string) => page.getByRole('dialog').locator(`[data-value="${iso}"]`);
 /** The week set to start on Sunday in Settings, then the first task's do date picker opened by its key. */
 async function sundayWeekPicker(page: Page) {
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await page.getByRole('combobox', { name: 'Week starts on' }).selectOption({ label: 'Sunday' });
   await page.keyboard.press('Escape');
   await expect(page.getByRole('tree')).toBeVisible();
@@ -158,7 +159,7 @@ test.describe('date picker calendar', () => {
   });
 
   test('[UI-47] the calendar starts on the current date, and clicking a day picks it', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+3`); // Upcoming
+    await openViewByKey(page, 3); // Upcoming
     await expect(screenTitle(page)).toHaveText('Upcoming'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'Service the water purifier').click(); // do date Wed 30 Sep
     await page.keyboard.press('d');

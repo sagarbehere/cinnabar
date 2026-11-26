@@ -12,10 +12,11 @@ import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { NOTIFY_WORDS } from '../../packages/core/src/reminders';
 import { optionInUseText } from '../../packages/core/src/properties';
 import { settings, toast, WORKING_DIALOG, workingDialog, propertySettings } from './support/landmarks';
+import { openSettings, openViewByKey } from './support/screens';
 
 /** Settings → Properties, after deleting Estimate (whose key then stays in any view that used it). */
 async function propertiesWithoutEstimate(page: Page) {
-  await page.keyboard.press(`${mod}+,`);
+  await openSettings(page, 'key');
   const { list, edit } = await propertySettings(page, /Estimate/);
   await edit.getByRole('button', { name: 'Delete…' }).click();
   await edit.getByRole('button', { name: 'Delete Estimate' }).click();
@@ -27,7 +28,7 @@ test.describe('Settings → Properties, changed on another device', () => {
   test('[PROP-09] [PROP-11] the usage and the conversion question follow a value removed elsewhere', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const { edit } = await propertySettings(page, /Energy/);
     await expect(edit).toContainText('Set on 3 tasks');
     await edit.getByRole('combobox', { name: 'Type' }).selectOption('number');
@@ -46,7 +47,7 @@ test.describe('Settings → Properties, changed on another device', () => {
   test('[PROP-03] [PROP-11] [UI-74] the selected property renamed elsewhere stays selected; deleted elsewhere, the next is selected', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const { list, edit } = await propertySettings(page, /Energy/);
     const heading = edit.getByRole('heading', { level: 2 });
     await expect(heading).toHaveText('Energy');
@@ -72,7 +73,7 @@ test.describe('Settings → Properties, changed on another device', () => {
 
 test.describe('settings', () => {
   test('[UI-22] [UI-98] week start, the time format, theme and the version', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const screen = settings(page);
     await expect(
       page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General' }),
@@ -96,14 +97,14 @@ test.describe('settings', () => {
     await page.keyboard.press('Escape');
     await expect(screen).toBeHidden();
     await expect(page.getByRole('tree')).toBeVisible();
-    await page.keyboard.press(`${mod}+,`); // read back from the setting, not the control's own state
+    await openSettings(page, 'key'); // read back from the setting, not the control's own state
     await expect(settings(page).getByRole('combobox', { name: 'Time format' })).toHaveValue('12h');
   });
 
   test('[UI-107] [UI-106] in a browser, Notifications says the web version shows no reminders, and the morning summary’s time is kept in the time format', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const screen = settings(page);
     await screen.getByRole('combobox', { name: 'Time format' }).selectOption('12h');
     await page
@@ -117,7 +118,7 @@ test.describe('settings', () => {
     await morning.selectOption({ label: '9:15 am' }); // every quarter of an hour, in the time format (D146)
     await expect(morning).toHaveValue('09:15');
     await page.keyboard.press('Escape');
-    await page.keyboard.press(`${mod}+,`); // read back from the setting
+    await openSettings(page, 'key'); // read back from the setting
     await page
       .getByRole('navigation', { name: 'Settings sections' })
       .getByRole('button', { name: 'Notifications' })
@@ -136,7 +137,7 @@ test.describe('settings', () => {
     await options.filter({ hasText: 'Dark' }).click();
     await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     await expect(settings(page).getByRole('combobox', { name: 'Theme' })).toHaveValue('dark');
   });
 
@@ -166,7 +167,7 @@ test.describe('settings', () => {
   test('[UI-94] [CMD-54] Settings → General’s aA opens the slider: the arrows, Home and End resize the app as it moves, Default goes back to 17px and forgets even a chosen 17, Esc closes it over Settings', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const general = settings(page);
     await expect(general.locator('.text-size')).toHaveText('17 px');
     await general.getByRole('button', { name: 'Text size…' }).click();
@@ -214,7 +215,7 @@ test.describe('settings', () => {
   test('[PROP-03] [PROP-04] [PROP-19] [UI-86] your properties come first; a built-in field opens its panel, locked as text (ADR 206); user properties can be created, edited and deleted', async ({
     app: page,
   }) => {
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await openSettings(page);
     const { screen, list } = await propertySettings(page);
     // [PROP-19] Yours first, then the built-in fields, as in Settings → Views.
     await expect(list.locator('.section')).toHaveText(['Yours', 'Built-in']);
@@ -258,7 +259,7 @@ test.describe('settings', () => {
   test('[PROP-26] an option tasks hold can’t be removed: its × is drawn disabled, says why, and a press shows the refusal; one no task holds can', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const { edit } = await propertySettings(page, /Priority/);
     const p1 = edit.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Remove P1' }) });
     const held = Number((await p1.locator('.count').textContent())?.match(/\d+/)?.[0]);
@@ -283,7 +284,7 @@ test.describe('settings', () => {
   }) => {
     const editor = await newViewByText(page, 'Calm ones', 'sql:"energy is not null"');
     await expect(editor).toBeHidden();
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const { edit } = await propertySettings(page, /Energy/);
     await edit.getByRole('combobox', { name: 'Type' }).selectOption('number');
     const warning = edit.getByRole('alert');
@@ -296,7 +297,7 @@ test.describe('settings', () => {
   }) => {
     /** Settings → Properties with `name` selected: its "Set with P" switch. */
     const switchOf = async (name: string) => {
-      await page.keyboard.press(`${mod}+,`);
+      await openSettings(page, 'key');
       const { edit } = await propertySettings(page, new RegExp(name));
       return edit.getByRole('switch', { name: `Set ${name} with P` });
     };
@@ -332,7 +333,7 @@ test.describe('settings', () => {
   test('[PROP-22] a property whose key the app now reserves is marked in Settings → Properties, and a rename clears it (ADR 069)', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const { screen, list } = await propertySettings(page);
     await syncedChange(page, { property: 'energy', values: { key: 'deleted_at' } }); // as an older device could have stored it
     const energy = list.getByRole('button', { name: /Energy/ });
@@ -380,7 +381,7 @@ test.describe('settings', () => {
   test('[UI-53] a refresh keeps a pending delete confirmation and a property name being typed', async ({
     app: page,
   }) => {
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await openSettings(page);
     const { edit } = await propertySettings(page, /Energy/);
     await edit.getByRole('button', { name: 'Delete…' }).click();
     await syncedChange(page);
@@ -394,7 +395,7 @@ test.describe('settings', () => {
   });
 
   test('[EXP-01] export downloads the data as JSON', async ({ app: page }) => {
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Data' }).click();
     const download = page.waitForEvent('download');
@@ -409,7 +410,7 @@ test.describe('settings', () => {
     app: page,
     browser,
   }) => {
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const screen = settings(page);
     await screen.getByRole('button', { name: 'Data' }).click();
     const download = page.waitForEvent('download');
@@ -425,7 +426,7 @@ test.describe('settings', () => {
     const fresh = await (await browser.newContext()).newPage();
     await fresh.goto(EMPTY_APP);
     await expect(fresh.getByRole('button', { name: 'Inbox' })).toBeVisible();
-    await fresh.keyboard.press(`${mod}+,`);
+    await openSettings(fresh, 'key');
     const target = settings(fresh);
     await target.getByRole('button', { name: 'Data' }).click();
     // A real button (it looks and acts like one) opens the file chooser.
@@ -457,7 +458,7 @@ test.describe('settings', () => {
 
     // [EXP-07] Its Undo removes what it brought in, and the list shows it at once.
     await fresh.keyboard.press('Escape'); // back to the list
-    await fresh.keyboard.press(`${mod}+4`); // Anytime: the fixture has tasks there
+    await openViewByKey(fresh, 4); // Anytime: the fixture has tasks there
     await expect(fresh.getByRole('treeitem').first()).toBeVisible();
     await toast(fresh).getByRole('button', { name: 'Undo' }).click();
     await expect(fresh.getByRole('treeitem')).toHaveCount(0);

@@ -1,9 +1,9 @@
 import { APP, expect, test } from './support/fixtures';
 import { pastCompleteLinger } from './support/timing';
 import { pickerOpen } from './support/entry';
-import { mod } from './support/keys';
 import { row } from './support/rows';
 import { screenTitle, sidebar, viewSubtitle } from './support/landmarks';
+import { openViewByKey } from './support/screens';
 
 test.describe('counts (ADR 023)', () => {
   test('[UI-10] a parent shows how many tasks below it are open, at all levels, the same in every view', async ({
@@ -22,14 +22,14 @@ test.describe('counts (ADR 023)', () => {
         .filter({ has: page.locator('.title', { hasText: 'Evolu spike' }) })
         .count(),
     );
-    await page.keyboard.press(`${mod}+7`); // All tasks
+    await openViewByKey(page, 7); // All tasks
     await expect(screenTitle(page)).toHaveText('All tasks');
     await expect(row(page, 'Todo app').locator('.count [aria-hidden=true]')).toHaveText(String(n));
     // A task with nothing open below it has no count.
     await expect(row(page, 'Raw SQL WHERE through Kysely').locator('.count')).toHaveCount(0);
 
     // When the view shows fewer of them, the label says how many it shows; the number stays.
-    await page.keyboard.press(`${mod}+2`); // Today
+    await openViewByKey(page, 2); // Today
     await expect(screenTitle(page)).toHaveText('Today'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'Force-quit and reopen').click();
     await page.keyboard.press('d');

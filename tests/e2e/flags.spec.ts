@@ -5,6 +5,7 @@ import { mod } from './support/keys';
 import { screenTitle } from './support/landmarks';
 import { row, taskPane } from './support/rows';
 import { pastCountdown, SHORT_LINGER } from './support/timing';
+import { openViewByKey } from './support/screens';
 
 // ADR 151: Inbox and Someday for several tasks, from the palette ([CMD-52]), the pane ([UI-51]) and the menu
 // ([UI-50], [CMD-18]); the choice to follow the parent names what it gives ([UI-44]).
@@ -12,7 +13,7 @@ const LINGER = SHORT_LINGER;
 
 async function inbox(page: Page) {
   await openApp(page, { linger: LINGER });
-  await page.keyboard.press(`${mod}+1`);
+  await openViewByKey(page, 1);
   await expect(screenTitle(page)).toHaveText('Inbox');
   await expect(row(page, 'Buy printer paper')).toBeVisible(); // the fixture's two Inbox tasks
   await expect(row(page, 'Look into standing desks')).toBeVisible();

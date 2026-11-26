@@ -38,6 +38,8 @@ export interface RunRecord {
   budget?: number;
   /** End-to-end results (failed ones always; all of them for full runs, for flaky checks). */
   results: TestResult[];
+  /** ADR 205's amendment: each step that skipped tests this machine can't run, with what (`skippedOn`); none or absent: nothing. */
+  skipped?: string[];
   /** Steps that failed, by name (`lint`, `test`, `e2e`, `visual`; `verify:quick` in runs before the stages). */
   failedSteps: string[];
   /** Fast runs before ADR 205: whether the snapshots ran.  */

@@ -37,3 +37,4 @@ Off an Apple-Silicon Mac with Xcode (the VPS, CI, a contributor's machine) the f
 1. **The run's record says what it skipped**, per step, for a platform it can't run on.
 2. **A deploy (`deploy:web`, `testflight`) counts only a full run that skipped nothing**; otherwise it asks for `--without-full-run "<reason>"`, as for a commit with no passing run, and the deployment's message keeps the reason.
 
+*As built* (2026-11-25): one owner of what a machine can't run (`scripts/lib/machine-reach.ts`: the budgets off an Apple-Silicon Mac, the snapshots off macOS or on CI, the Objective-C selectors without Xcode's iOS SDK), asked by the steps and tests that skip and by the full run, whose record keeps `skipped` and whose report prints a `SKIPPED on this machine` line for each; `deployGate` (`deploy:web`, `testflight`) counts only a run with none (`passedFullRuns(runs, { whole: true })`), the commit gate and the full run's plan any pass.

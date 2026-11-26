@@ -5,13 +5,14 @@ import { palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { ruleCheck, screenTitle, sidebar, viewEditor, editViewByMenu } from './support/landmarks';
+import { openView } from './support/screens';
 
 test.describe('view editor', () => {
   test('[CMD-51] ⌘⏎ saves wherever the focus is while the editor is shown, after a click on plain text too', async ({
     app: page,
   }) => {
     const editor = viewEditor(page);
-    await page.getByRole('button', { name: /^Upcoming/ }).click();
+    await openView(page, 'Upcoming');
     await editViewByMenu(page);
     await editor.getByRole('textbox', { name: 'View name' }).fill('Soon');
     await editor.getByText('Live preview').click(); // plain text: the focus goes to the page
@@ -27,7 +28,7 @@ test.describe('view editor', () => {
     const views = sidebar(page);
     const editor = viewEditor(page);
     const pin = editor.getByRole('switch', { name: 'Pin to sidebar' });
-    await views.getByRole('button', { name: /^Upcoming/ }).click();
+    await openView(page, 'Upcoming');
     await editViewByMenu(page);
     await expect(pin).toBeChecked();
     await pin.click();
@@ -64,7 +65,7 @@ test.describe('view editor', () => {
   test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({
     app: page,
   }) => {
-    await page.getByRole('button', { name: /^Upcoming/ }).click();
+    await openView(page, 'Upcoming');
     await editViewByMenu(page);
     const editor = viewEditor(page);
     await expect(editor).toBeVisible();
@@ -194,7 +195,7 @@ test.describe('view editor', () => {
   test('[UI-97] a value box for tags or options offers matches as you type; Enter keeps a new tag as typed', async ({
     app: page,
   }) => {
-    await page.getByRole('button', { name: /^Upcoming/ }).click();
+    await openView(page, 'Upcoming');
     await editViewByMenu(page);
     const editor = viewEditor(page);
     const values = editor.getByRole('combobox', { name: 'Value', exact: true });

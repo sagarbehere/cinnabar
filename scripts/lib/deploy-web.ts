@@ -97,10 +97,10 @@ export function deployGate(
   override: string | null,
 ): DeployGate | { problem: string } {
   if (override !== null) return { kind: 'override', reason: override };
-  const { plan, since } = fullRunPlanFor(sha, passedFullRuns(runs), git);
+  const { plan, since } = fullRunPlanFor(sha, passedFullRuns(runs, { whole: true }), git); // ADR 205's amendment
   if (plan !== 'full' && since !== null) return { kind: 'full-run', commit: since };
   return {
-    problem: `No full run passed on ${sha.slice(0, 7)} or on a commit before it that only docs changed since: run \`npm run verify:commit\` and deploy once it passes, or say why not with --without-full-run "<reason>" (ADR 205).`,
+    problem: `No full run that skipped nothing passed on ${sha.slice(0, 7)} or on a commit before it that only docs changed since: run \`npm run verify:commit\` and deploy once it passes, or say why not with --without-full-run "<reason>" (ADR 205).`,
   };
 }
 

@@ -4,10 +4,10 @@
 import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
-import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
 import { LONG_LINGER, pastCountdown, WATCHED_LINGER } from './support/timing';
 import { screenTitle } from './support/landmarks';
+import { openViewByKey } from './support/screens';
 
 const LINGER = WATCHED_LINGER; // its helper checks `leaving`, the ring and the pane while each countdown runs (R-311, review F2 of 8596c8c)
 
@@ -27,15 +27,15 @@ async function setWhenAndLinger(page: Page, title: string, option: RegExp) {
 
 test('[UI-46] [UI-17] edits linger every time: Anytime → Upcoming → clear → Anytime again', async ({ page }) => {
   await openApp(page, { linger: LINGER });
-  await page.keyboard.press(`${mod}+4`);
+  await openViewByKey(page, 4);
   await expect(screenTitle(page)).toHaveText('Anytime');
   await setWhenAndLinger(page, 'Clean up photo library', /Tomorrow/);
 
-  await page.keyboard.press(`${mod}+3`);
+  await openViewByKey(page, 3);
   await expect(screenTitle(page)).toHaveText('Upcoming');
   await setWhenAndLinger(page, 'Clean up photo library', /Clear/);
 
-  await page.keyboard.press(`${mod}+4`);
+  await openViewByKey(page, 4);
   await expect(screenTitle(page)).toHaveText('Anytime');
   await setWhenAndLinger(page, 'File receipts', /Tomorrow/);
   await setWhenAndLinger(page, 'Clean up photo library', /Tomorrow/);
@@ -45,7 +45,7 @@ test('[UI-17] a task whose date is cleared in Upcoming stays under its day headi
   page,
 }) => {
   await openApp(page, { linger: LONG_LINGER }); // checks while it counts down, no wait for it to end
-  await page.keyboard.press(`${mod}+3`);
+  await openViewByKey(page, 3);
   await expect(screenTitle(page)).toHaveText('Upcoming');
   const headingAbove = (title: string) =>
     page.evaluate((t) => {

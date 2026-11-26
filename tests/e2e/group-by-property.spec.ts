@@ -4,6 +4,7 @@ import { mod } from './support/keys';
 import { row } from './support/rows';
 import { entryRow, palette, pickerOpen } from './support/entry';
 import { screenTitle, toast, viewEditor, editViewByMenu, propertySettings } from './support/landmarks';
+import { openSettings, openViewByKey } from './support/screens';
 
 /** A view (⌘ and its number) grouped by Priority, through the view editor; sorted by title too when `byTitle`. */
 async function byPriority(page: Page, o: { key?: string; title?: string; byTitle?: boolean } = {}) {
@@ -55,7 +56,7 @@ test.describe('a view grouped by a choice property', () => {
   test('[VIEW-18] [UI-21] [UI-43] grouped by Priority: a heading per option that has tasks, in option order, “No value” last', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+2`);
+    await openViewByKey(page, 2);
     await expect(screenTitle(page)).toHaveText('Today');
     await editViewByMenu(page);
     const editor = viewEditor(page);
@@ -78,7 +79,7 @@ test.describe('a view grouped by a choice property', () => {
   test('[UI-21] [VIEW-18] ADR 212’s amendment, point 8: choosing Group: Priority draws the live preview under the list’s headings at once', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+2`);
+    await openViewByKey(page, 2);
     await expect(screenTitle(page)).toHaveText('Today');
     await editViewByMenu(page);
     const editor = viewEditor(page);
@@ -271,7 +272,7 @@ test.describe('a view grouped by a choice property', () => {
   }) => {
     await todayByPriority(page);
     await expect(row(page, 'Renew car insurance')).toBeVisible();
-    await page.getByRole('button', { name: 'Settings' }).click();
+    await openSettings(page);
     const { edit } = await propertySettings(page, /Priority/);
     await edit.getByRole('button', { name: 'Delete…' }).click();
     await edit.getByRole('button', { name: 'Delete Priority' }).click();

@@ -6,6 +6,7 @@ import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { activeTitle, row, taskPane } from './support/rows';
 import { help, screenTitle, settings, sidebar, viewEditor } from './support/landmarks';
+import { openHelp, openSettings, openTrash, openViewByKey } from './support/screens';
 
 const question = (page: Page) => page.getByRole('alertdialog', { name: 'Unsaved changes' });
 const palette = (page: Page) => page.getByRole('dialog');
@@ -36,15 +37,15 @@ test.describe('keys on each screen', () => {
     await expect(palette(page)).toHaveCount(0);
     await expect(help(page)).toBeVisible(); // Esc closed only the palette
 
-    await page.keyboard.press(`${mod}+3`);
+    await openViewByKey(page, 3);
     await expect(screenTitle(page)).toHaveText('Upcoming');
 
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     await expect(settings(page)).toBeVisible();
-    await page.keyboard.press(`${mod}+2`);
+    await openViewByKey(page, 2);
     await expect(screenTitle(page)).toHaveText('Today');
     await expect(settings(page)).toHaveCount(0);
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     await page.keyboard.press('?');
     await expect(screenTitle(help(page))).toHaveText('Keyboard shortcuts');
   });
@@ -52,11 +53,7 @@ test.describe('keys on each screen', () => {
   test('[CMD-51] a task picked in the palette on Settings, Help or the Trash shows it on the list, with its details', async ({
     app: page,
   }) => {
-    const trash = () =>
-      sidebar(page)
-        .getByRole('button', { name: /^Trash/ })
-        .click();
-    for (const open of [() => page.keyboard.press(`${mod}+,`), () => page.keyboard.press('?'), trash]) {
+    for (const open of [() => openSettings(page, 'key'), () => page.keyboard.press('?'), () => openTrash(page)]) {
       await open();
       await page.keyboard.press(`${mod}+k`);
       await expect(palette(page).getByRole('combobox')).toBeFocused();
@@ -77,7 +74,7 @@ test.describe('keys on each screen', () => {
     await row(page, 'Call electrician about the inverter').click();
     await page.keyboard.press('x');
     await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0);
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     await expect(settings(page)).toBeVisible();
     await page.keyboard.press(`${mod}+z`);
     await page.keyboard.press('Escape');
@@ -88,7 +85,7 @@ test.describe('keys on each screen', () => {
   test('[CMD-51] [UI-74] J K move a Settings list from anywhere on its tab; on Help, ↓ moves nothing', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     await settings(page).getByRole('button', { name: 'Tags', exact: true }).click(); // the focus is on the tab's button
     const current = settings(page).getByRole('navigation', { name: 'Tags' }).locator('[aria-current="true"]');
     const tags = settings(page).getByRole('navigation', { name: 'Tags' }).locator('button.item');
@@ -116,19 +113,19 @@ test.describe('keys on each screen', () => {
     app: page,
   }) => {
     await editWithChanges(page);
-    await page.keyboard.press(`${mod}+3`);
+    await openViewByKey(page, 3);
     await expect(question(page)).toContainText('Discard your changes to “Today”?');
     await page.keyboard.press('Escape'); // Keep editing
     await expect(question(page)).toHaveCount(0);
     await expect(viewEditor(page)).toBeVisible();
 
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     await question(page).getByRole('button', { name: 'Discard' }).click();
     await expect(settings(page)).toBeVisible();
 
     await page.keyboard.press('Escape');
     await editWithChanges(page);
-    await sidebar(page).getByRole('button', { name: 'Help' }).click();
+    await openHelp(page);
     await expect(question(page)).toBeVisible();
     await question(page).getByRole('button', { name: 'Discard' }).click();
     await expect(help(page)).toBeVisible();
@@ -151,7 +148,7 @@ test.describe('keys on each screen', () => {
     await page.keyboard.press('/');
     await expect(viewEditor(page)).toBeVisible();
     await viewEditor(page).locator('.eyebrow').click();
-    await page.keyboard.press(`${mod}+3`);
+    await openViewByKey(page, 3);
     await expect(viewEditor(page)).toHaveCount(0);
     await expect(screenTitle(page)).toHaveText('Upcoming');
   });

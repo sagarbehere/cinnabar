@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { mod } from './support/keys';
 import { screenTitle, viewEditor, editViewByMenu } from './support/landmarks';
 import { atDefaultSize } from './support/text-size';
+import { openViewByKey } from './support/screens';
 
 // Today grouped by do date (today Sun 27 Sep): "Send invoice" on Thu 24 and "Pay property tax" on
 // Sun 27 are both subtasks of Finances, so Finances appears in two day groups.
@@ -10,7 +10,7 @@ const rowsNamed = (page: Page, title: string) =>
   page.getByRole('treeitem').filter({ has: page.locator('.title', { hasText: new RegExp(`^${title}$`) }) });
 
 async function todayByDoDate(page: Page) {
-  await page.keyboard.press(`${mod}+2`);
+  await openViewByKey(page, 2);
   await expect(screenTitle(page)).toHaveText('Today');
   await editViewByMenu(page);
   const editor = viewEditor(page);

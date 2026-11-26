@@ -9,6 +9,7 @@ import { mod } from './support/keys';
 import { listRowCount, row, taskTitleAt } from './support/rows';
 import { screenTitle, sidebar, viewsBack } from './support/landmarks';
 import { palette, pickerOpen, quickAddField, quickAddSheet } from './support/entry';
+import { openView, openViewByKey } from './support/screens';
 
 /** Anytime on the 2,000-task seed (979 rows, a few drawn): the list's whole height, as the virtualizer lays it out. */
 async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
@@ -16,7 +17,7 @@ async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
   await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
   await importFile(page, await largeExport(2000));
   await page.keyboard.press('Escape');
-  await page.keyboard.press(`${mod}+4`);
+  await openViewByKey(page, 4);
   await expect.poll(() => listRowCount(page, 'Anytime'), within(15_000)).toBeGreaterThan(900);
   return () => page.locator('.scroller').evaluate((el) => el.scrollHeight);
 }
@@ -59,9 +60,7 @@ test.describe('scale', () => {
     await expect(page.getByRole('treeitem')).toHaveCount(0);
     await framesPass(page, 2); // the frames the extra rows would be drawn in (review F3 of 11e14ae)
     expect(await page.evaluate(() => (window as unknown as { mostRows: number }).mostRows)).toBeLessThan(80);
-    await sidebar(page)
-      .getByRole('button', { name: /^Anytime/ })
-      .click(); // and back: a screenful again
+    await openView(page, 'Anytime'); // and back: a screenful again
     await expect(screenTitle(page)).toHaveText('Anytime');
     await expect.poll(() => page.getByRole('treeitem').count()).toBeGreaterThan(5);
     expect(await page.getByRole('treeitem').count()).toBeLessThan(80);
@@ -73,8 +72,8 @@ test.describe('scale', () => {
     await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
     await importFile(page, file);
     await page.keyboard.press('Escape'); // back from Settings to the list
-    await page.keyboard.press(`${mod}+5`); // Someday: few; Anytime (⌘4) has many tasks without a do date
-    await page.keyboard.press(`${mod}+4`);
+    await openViewByKey(page, 5); // Someday: few; Anytime (⌘4) has many tasks without a do date
+    await openViewByKey(page, 4);
     await expect(screenTitle(page)).toHaveText('Anytime');
     // The heading changes a moment before the new list loads: wait for the rows.
     const total = () => listRowCount(page, 'Anytime');

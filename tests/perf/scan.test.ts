@@ -1,4 +1,5 @@
 import { arch, platform } from 'node:os';
+import { measuresBudgets } from '../../scripts/lib/machine-reach';
 import { describe, expect, it } from 'vitest';
 import { joinText } from '../../packages/core/src/account';
 import { readCode, type Picture } from '../../packages/ui/src/logic/qr-scan';
@@ -8,7 +9,7 @@ import { codePicture } from '../../packages/ui/src/testing';
 // [UI-23] ADR 171: a read of the largest picture the scanner reads fits between its reads with room to spare, on an M-series
 // Mac (a phone is a few times slower), for a frame without a code (most of them) and one with. Measured alone, as every
 // budget is (ADR 051); elsewhere measured but not enforced, and nothing prints it (Q63 (b)).
-const onAppleSilicon = platform() === 'darwin' && arch() === 'arm64';
+const onAppleSilicon = measuresBudgets({ platform: platform(), arch: arch() }); // ADR 205's amendment: the run's record says so
 const WIDTH = SCAN_PICTURE_MAX_PX;
 const HEIGHT = (SCAN_PICTURE_MAX_PX * 3) / 4;
 

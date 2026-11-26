@@ -4,12 +4,13 @@ import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
+import { openViewByKey } from './support/screens';
 
 const field = (page: Page, label: string) =>
   pane(page).locator('.field', { has: page.locator('.label', { hasText: new RegExp(`^${label}$`) }) });
 
 async function selectTwo(page: Page) {
-  await page.keyboard.press(`${mod}+7`); // All tasks: the tasks stay in view while we change them
+  await openViewByKey(page, 7); // All tasks: the tasks stay in view while we change them
   await expect(screenTitle(page)).toHaveText('All tasks');
   await row(page, 'Pay property tax').click();
   await row(page, 'Send invoice').click({ modifiers: [mod] });

@@ -5,6 +5,7 @@ import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { LONG_LINGER, pastCountdown, scaledMs, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
 import { screenTitle } from './support/landmarks';
+import { openViewByKey } from './support/screens';
 
 const LINGER = SHORT_LINGER;
 
@@ -17,7 +18,7 @@ const newTask = (page: Page, title: string) => enterTasks(page, [title], 'n');
 test.describe('Inbox and leaving a view', () => {
   test('[DATA-28] [CMD-19] a task and the subtasks added to it in the Inbox stay there, nested', async ({ page }) => {
     await openApp(page, { linger: WATCHED });
-    await page.keyboard.press(`${mod}+1`);
+    await openViewByKey(page, 1);
     await expect(screenTitle(page)).toHaveText('Inbox');
     await expect(row(page, 'Buy printer paper')).toBeVisible(); // flagged in the fixture ([DATA-28])
     // [CMD-27] One entry: a task, then Tab for a subtask of it, then Tab again for one under that.
@@ -28,10 +29,10 @@ test.describe('Inbox and leaving a view', () => {
     await expect(page.locator('[role=treeitem].leaving')).toHaveCount(0); // drawn, and nothing is leaving: a task that leaves is marked when drawn
 
     // Undated, so in Anytime too ([VIEW-12], ADR 020); "Mark processed" (E) takes the branch out of the Inbox.
-    await page.keyboard.press(`${mod}+4`);
+    await openViewByKey(page, 4);
     await expect(screenTitle(page)).toHaveText('Anytime');
     await expect(row(page, 'Book flights')).toBeVisible();
-    await page.keyboard.press(`${mod}+1`);
+    await openViewByKey(page, 1);
     await expect(screenTitle(page)).toHaveText('Inbox');
     await row(page, 'Plan the trip').click();
     await expect(row(page, 'Plan the trip')).toHaveAttribute('aria-selected', 'true');
@@ -41,7 +42,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(row(page, 'Book flights')).toContainText('→ Anytime');
     await expect(row(page, 'Plan the trip')).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
     await expect(row(page, 'Book flights')).toHaveCount(0); // it followed its parent
-    await page.keyboard.press(`${mod}+4`);
+    await openViewByKey(page, 4);
     await expect(row(page, 'Book flights')).toBeVisible();
   });
 
@@ -104,7 +105,7 @@ test.describe('Inbox and leaving a view', () => {
     page,
   }) => {
     await openApp(page, { linger: WATCHED });
-    await page.keyboard.press(`${mod}+1`);
+    await openViewByKey(page, 1);
     await expect(screenTitle(page)).toHaveText('Inbox');
     const task = row(page, 'Buy printer paper');
     await task.click();
@@ -118,13 +119,13 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task).toHaveAttribute('aria-selected', 'true'); // still selected, and still leaving
     await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
     await expect(page.getByText(/Added to/)).toHaveCount(0); // no toast for an edit
-    await page.keyboard.press(`${mod}+3`);
+    await openViewByKey(page, 3);
     await expect(row(page, 'Buy printer paper')).toBeVisible();
   });
 
   test('[UI-46] moving a task to another view removes it at once', async ({ page }) => {
     await open(page);
-    await page.keyboard.press(`${mod}+1`);
+    await openViewByKey(page, 1);
     await expect(screenTitle(page)).toHaveText('Inbox'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'Buy printer paper').click();
     await page.keyboard.press('m');
@@ -145,7 +146,7 @@ test.describe('Inbox and leaving a view', () => {
       await page.keyboard.type(view);
       await page.keyboard.press('Enter');
     };
-    await page.keyboard.press(`${mod}+1`);
+    await openViewByKey(page, 1);
     await expect(screenTitle(page)).toHaveText('Inbox');
     await moveTo('Buy printer paper', 'Anytime'); // it matched Anytime already: the move processes it
     await expect(page.getByText('out of the Inbox')).toBeVisible(); // the toast ([DROP-09])
@@ -154,26 +155,26 @@ test.describe('Inbox and leaving a view', () => {
     await moveTo('Call the plumber', 'Today');
     await expect(row(page, 'Call the plumber')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
 
-    await page.keyboard.press(`${mod}+2`);
+    await openViewByKey(page, 2);
     await expect(screenTitle(page)).toHaveText('Today');
     await row(page, 'Call the plumber').click();
     await page.keyboard.press('d');
     await pickerOpen(page, 'Do date');
     await page.getByRole('option', { name: /Clear/ }).click(); // its date removed: it doesn't come back to the Inbox
     await expect(row(page, 'Call the plumber')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
-    await page.keyboard.press(`${mod}+1`);
+    await openViewByKey(page, 1);
     await expect(screenTitle(page)).toHaveText('Inbox');
     for (const title of ['Buy printer paper', 'Call the plumber']) await expect(row(page, title)).toHaveCount(0);
-    await page.keyboard.press(`${mod}+4`);
+    await openViewByKey(page, 4);
     await expect(screenTitle(page)).toHaveText('Anytime');
     for (const title of ['Buy printer paper', 'Call the plumber']) await expect(row(page, title)).toBeVisible();
 
-    await page.keyboard.press(`${mod}+5`);
+    await openViewByKey(page, 5);
     await expect(screenTitle(page)).toHaveText('Someday');
     await moveTo('Learn Rust properly', 'Today');
     await expect(page.getByText(/out of Someday/)).toBeVisible();
     await expect(row(page, 'Learn Rust properly')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
-    await page.keyboard.press(`${mod}+2`);
+    await openViewByKey(page, 2);
     await expect(row(page, 'Learn Rust properly')).toBeVisible();
   });
 
@@ -215,7 +216,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(page.getByText('Added to Inbox: Bank errands can’t hold new tasks')).toBeVisible();
     await expect(created.locator('.remaining')).toHaveClass(/running/);
     await expect(created).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
-    await page.keyboard.press(`${mod}+1`);
+    await openViewByKey(page, 1);
     await expect(row(page, 'Call the plumber')).toBeVisible();
   });
 

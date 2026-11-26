@@ -9,6 +9,7 @@ import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
+import { openViewByKey } from './support/screens';
 
 /** ⌘K opens the palette: the keys reach the list. */
 async function keysWork(page: Page) {
@@ -21,7 +22,7 @@ async function keysWork(page: Page) {
 test('[CMD-07] with no property for P (a new install), P does nothing and every key still works', async ({ page }) => {
   await page.goto(EMPTY_APP);
   await expect(screenTitle(page)).toHaveText('Today'); // started
-  await page.keyboard.press(`${mod}+1`);
+  await openViewByKey(page, 1);
   await expect(screenTitle(page)).toHaveText('Inbox');
   await page.keyboard.press(`${mod}+n`);
   await expect(entryRow(page)).toBeFocused();

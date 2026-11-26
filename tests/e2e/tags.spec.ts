@@ -7,6 +7,7 @@ import { entryOpen, palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane as pane } from './support/rows';
 import { screenTitle, settings, toast } from './support/landmarks';
+import { openSettings, openViewByKey } from './support/screens';
 
 const quickField = (page: Page) =>
   page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' });
@@ -20,13 +21,13 @@ const tagged = (page: Page, tag: string) =>
   page.getByRole('treeitem').filter({ has: page.getByRole('button', { name: `#${tag}`, exact: true }) });
 
 async function allTasks(page: Page) {
-  await page.keyboard.press(`${mod}+7`); // the tasks stay in view while their tags change
+  await openViewByKey(page, 7); // the tasks stay in view while their tags change
   await expect(screenTitle(page)).toHaveText('All tasks');
   await expect(row(page, PHOTOS)).toBeVisible();
 }
 
 async function openTags(page: Page) {
-  await page.keyboard.press(`${mod}+,`);
+  await openSettings(page, 'key');
   await settings(page)
     .getByRole('navigation', { name: 'Settings sections' })
     .getByRole('button', { name: 'Tags' })

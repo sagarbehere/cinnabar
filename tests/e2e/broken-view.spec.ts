@@ -6,6 +6,7 @@ import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
 import { screenTitle, sidebar, viewEditor, viewSubtitle, editViewByMenu, propertySettings } from './support/landmarks';
+import { openSettings, openViewByKey } from './support/screens';
 
 test('[PROP-18] with a view that needs repair, the list, counts and leaving a view keep working', async ({ page }) => {
   await openApp(page, { linger: WATCHED_LINGER });
@@ -13,7 +14,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   await expect(screenTitle(page)).toHaveText('High energy');
 
   // Delete the property the view uses (Settings → Properties → Energy → Delete).
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   const { screen, edit } = await propertySettings(page, /Energy/);
   await edit.getByRole('button', { name: 'Delete…' }).click();
   await edit.getByRole('button', { name: 'Delete Energy' }).click();
@@ -38,7 +39,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   await page.keyboard.press('Escape');
   await expect(fix).toHaveCount(0);
   // Settings → Views shows the same problem for it.
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openSettings(page);
   await screen.getByRole('button', { name: 'Views', exact: true }).click();
   await screen
     .getByRole('navigation', { name: 'Views' })
@@ -47,7 +48,7 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   await expect(screen.getByRole('region', { name: 'View', exact: true })).toContainText(problem);
   await page.keyboard.press('Escape');
 
-  await page.keyboard.press(`${mod}+4`);
+  await openViewByKey(page, 4);
   await expect(screenTitle(page)).toHaveText('Anytime');
   // The list still updates: a new task appears, and completing one removes it after a moment ([CMD-33]).
   await page.keyboard.press(`${mod}+n`);

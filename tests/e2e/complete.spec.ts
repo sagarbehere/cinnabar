@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { filterBy, pickerOpen } from './support/entry';
-import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 import { pastClickGuard, pastCountdown, LONG_LINGER, WATCHED_LINGER } from './support/timing';
 import { screenTitle, toast } from './support/landmarks';
+import { openViewByKey } from './support/screens';
 
 /** Selects the task and sets its do date to tomorrow, so it leaves the view: it lingers ([UI-46]). */
 async function editOut(page: Page, title: string) {
@@ -47,7 +47,7 @@ test.describe('completing', () => {
   }) => {
     await openApp(page, { linger: WATCHED_LINGER }); // its checks run while the task stays (R-311)
     await expect(page.getByRole('treeitem').first()).toBeVisible();
-    await page.keyboard.press(`${mod}+7`); // All tasks
+    await openViewByKey(page, 7); // All tasks
     await expect(screenTitle(page)).toHaveText('All tasks');
     const task = row(page, 'Call electrician about the inverter');
     const box = task.getByRole('checkbox');
@@ -59,7 +59,7 @@ test.describe('completing', () => {
     await expect(box).toHaveAttribute('aria-checked', 'false');
     await expect(toast(page)).toContainText('Reopened “Call electrician about the…”');
 
-    await page.keyboard.press(`${mod}+6`); // Logbook: reopening takes a task out, after a moment
+    await openViewByKey(page, 6); // Logbook: reopening takes a task out, after a moment
     const done = page.locator('[role=treeitem]:not(.dimmed)').first(); // a done task, not a parent shown for context
     await expect(done.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true'); // the Logbook's list has loaded
     const title = await done.locator('.title').innerText();
@@ -86,7 +86,7 @@ test.describe('completing', () => {
     page,
   }) => {
     await openApp(page, { linger: LONG_LINGER });
-    await page.keyboard.press(`${mod}+7`); // All tasks lists done tasks too
+    await openViewByKey(page, 7); // All tasks lists done tasks too
     await expect(screenTitle(page)).toHaveText('All tasks');
     const task = row(page, 'Call electrician about the inverter');
     await task.getByRole('checkbox').click();

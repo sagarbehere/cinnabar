@@ -7,6 +7,7 @@ import { joinAccount, openSyncSetup } from './support/sync';
 import { settings, toast } from './support/landmarks';
 import { JOIN_PASTE_NOTE, joinText, SCAN_FAILED, SCAN_UNAVAILABLE } from '../../packages/core/src/account';
 import { qrModules } from '../../packages/ui/src/logic/qr';
+import { openSettings } from './support/screens';
 
 // [UI-23] Setting sync up (ADR 139), by keyboard alone, on a new install. The relay is a port on this machine
 // that nothing listens on: the address is kept and tried, and nothing syncs. What a reload must find again is
@@ -69,7 +70,7 @@ test.describe('setting sync up', () => {
     await queueIdle(page); // written before the reload (the device name's FLAKY, 014ac68)
     await page.reload(); // kept on this device
     await expect(page.getByRole('tree')).toBeFocused();
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     await page.keyboard.press(`${mod}+k`);
     await pickerOpen(page, 'Command palette');
     await page.keyboard.type('Set up sync');

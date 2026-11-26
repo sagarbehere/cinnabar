@@ -5,6 +5,7 @@ import { mod } from './support/keys';
 import type { row } from './support/rows';
 import { editViewByMenu, screenTitle, viewEditor } from './support/landmarks';
 import { queueIdle } from './support/queue';
+import { openViewByKey } from './support/screens';
 
 const sectionTitles = (page: Parameters<typeof row>[0]) =>
   page.locator('[role=tree] [id$="-at-a-time"] .title').allTextContents();
@@ -13,7 +14,7 @@ test('[VIEW-20] [CMD-33] Today: tasks at a set time today come first under “At
   page,
 }) => {
   await openApp(page, { linger: WATCHED_LINGER }); // R-311: a check made inside a linger runs on the watched one
-  await page.keyboard.press(`${mod}+2`);
+  await openViewByKey(page, 2);
   await expect(screenTitle(page)).toHaveText('Today');
   for (const typed of ['See the dentist today 14:00', 'Standup due today 09:30', 'Lunch today 12:00']) {
     await page.keyboard.press('n');
@@ -46,7 +47,7 @@ test('[VIEW-20] [CMD-33] Today: tasks at a set time today come first under “At
 test('[VIEW-20] [CMD-19] review D3 of a5218e7: ⇧N on a task of the section makes its subtask in the tree (the entry row’s cases: entry.test.ts)', async ({
   app: page,
 }) => {
-  await page.keyboard.press(`${mod}+2`);
+  await openViewByKey(page, 2);
   await expect(screenTitle(page)).toHaveText('Today');
   await page.keyboard.press('n');
   await page.keyboard.type('See the dentist today 14:00');

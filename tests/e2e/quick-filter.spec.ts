@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { filterBy, palette, pickerOpen } from './support/entry';
-import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
 import { help, screenTitle, sidebar, viewEditor, viewSubtitle, editViewByMenu } from './support/landmarks';
 import { holdQueue, queueIdle, releaseQueue } from './support/queue';
 import { SHEET_GROUPS } from '../../packages/core/src/commands/shortcut-sheet';
+import { openHelp, openSettings, openView, openViewByKey } from './support/screens';
 
 const bar = (page: Page) => page.getByRole('search', { name: 'Quick filter' });
 const field = (page: Page) => bar(page).getByRole('textbox', { name: 'Quick filter' });
@@ -35,7 +35,7 @@ test.describe('quick filter', () => {
   test('[UI-59] [UI-04] in a view whose count the sidebar doesn’t show, the header still says “N of M tasks” (R-12)', async ({
     app: page,
   }) => {
-    await page.keyboard.press(`${mod}+3`);
+    await openViewByKey(page, 3);
     await expect(screenTitle(page)).toHaveText('Upcoming');
     const total = (await viewSubtitle(page).textContent())?.match(/(\d+) tasks?$/)?.[1];
     expect(Number(total)).toBeGreaterThan(0);
@@ -68,13 +68,9 @@ test.describe('quick filter', () => {
     await expect(page.getByRole('tree')).toBeFocused();
     await expect(page.locator('[role=treeitem][aria-selected=true]')).toHaveCount(1);
     await expect(page.locator('[role=treeitem][aria-selected=true]')).toContainText(/Home|Call electrician/); // a row of the narrowed list
-    await sidebar(page)
-      .getByRole('button', { name: /^Upcoming/ })
-      .click();
+    await openView(page, 'Upcoming');
     await expect(bar(page)).toHaveCount(0);
-    await sidebar(page)
-      .getByRole('button', { name: /^Today/ })
-      .click();
+    await openView(page, 'Today');
     await expect(bar(page)).toHaveCount(0);
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
@@ -219,7 +215,7 @@ test.describe('help', () => {
 
     // Settings has no Help any more; the footer's Help icon opens it.
     const views = sidebar(page);
-    await views.getByRole('button', { name: 'Settings' }).click();
+    await openSettings(page);
     await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button')).toHaveText([
       'General',
       'Notifications',
@@ -229,7 +225,7 @@ test.describe('help', () => {
       'Data',
       'Sync',
     ]);
-    await views.getByRole('button', { name: 'Help' }).click();
+    await openHelp(page);
     await expect(screen).toBeVisible();
     await expect(views.getByRole('button', { name: 'Help' })).toHaveAttribute('title', 'Help'); // help.open has no key ([UI-62], ADR 101)
   });

@@ -17,7 +17,9 @@ async function openEditor(page: Page) {
 test.describe('leaving a screen from the sidebar', () => {
   test('[UI-67] a sidebar view closes Settings, Help or the Trash and shows its list', async ({ app: page }) => {
     for (const open of [
+      // arch-exception(e2e-screen-open): the screen opened with no wait after it, as this test checks what the next click does to it
       () => page.keyboard.press(`${mod}+,`),
+      // arch-exception(e2e-screen-open): as above
       () => sidebar(page).getByRole('button', { name: 'Help' }).click(),
       () =>
         sidebar(page)

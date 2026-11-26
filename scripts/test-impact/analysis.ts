@@ -257,11 +257,14 @@ export function fullRunPlanFor(
   return { plan: 'full', since: null };
 }
 
-/** The commits whose full run passed, newest first. */
-export const passedFullRuns = (runs: readonly RunRecord[]): string[] =>
+/**
+ * The commits whose full run passed, newest first; with `whole`, only a run that skipped nothing (ADR 205's amendment:
+ * what a deploy counts).
+ */
+export const passedFullRuns = (runs: readonly RunRecord[], o: { whole?: boolean } = {}): string[] =>
   [...runs]
     .reverse()
-    .filter((r) => r.tier === 'full' && r.failedSteps.length === 0)
+    .filter((r) => r.tier === 'full' && r.failedSteps.length === 0 && !(o.whole && r.skipped?.length))
     .map((r) => r.commit);
 
 export interface FastTrend {

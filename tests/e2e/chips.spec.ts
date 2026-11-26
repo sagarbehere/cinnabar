@@ -5,6 +5,7 @@ import { newViewByText } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { screenTitle, sidebar, viewEditor, editViewByMenu, viewsBack, propertySettings } from './support/landmarks';
+import { openSettings, openView, openViewByKey } from './support/screens';
 
 const chipTexts = (page: Parameters<typeof row>[0], title: string) =>
   row(page, title).locator('.chip').allTextContents();
@@ -21,7 +22,7 @@ test.describe('row chips', () => {
     await notes.fill('Attach the timesheet');
     await row(page, 'Call electrician about the inverter').click(); // the notes are saved as the focus leaves
     await expect(hasNotes).toBeVisible();
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const { screen } = await propertySettings(page, /^Notes/); // ADR 206: its panel
     await screen.getByRole('checkbox', { name: 'Notes: show as a chip by default' }).click(); // moves once written (`takeCheckboxTap`)
     await expect(screen.getByRole('checkbox', { name: 'Notes: show as a chip by default' })).not.toBeChecked();
@@ -35,14 +36,14 @@ test.describe('row chips', () => {
   }) => {
     const task = 'Call electrician about the inverter';
     const shown = row(page, task).getByRole('img', { name: 'Repeats every Mon' });
-    await page.keyboard.press(`${mod}+7`); // All tasks: the task stays in view as its date moves
+    await openViewByKey(page, 7); // All tasks: the task stays in view as its date moves
     await row(page, task).click();
     await expect(shown).toHaveCount(0);
     await page.keyboard.press('r');
     await page.keyboard.type('every mon');
     await page.keyboard.press('Enter');
     await expect(shown).toBeVisible();
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const { screen } = await propertySettings(page, /^Repeats/); // ADR 206: its panel
     await screen.getByRole('checkbox', { name: 'Repeats: show as a chip by default' }).click(); // moves once written (`takeCheckboxTap`)
     await expect(screen.getByRole('checkbox', { name: 'Repeats: show as a chip by default' })).not.toBeChecked();
@@ -57,7 +58,7 @@ test.describe('row chips', () => {
     const texts = () => chipTexts(page, 'Pay property tax'); // due 30 Sep
     await expect.poll(texts).toEqual(expect.arrayContaining([expect.stringMatching(/^Due /)]));
     expect(await texts()).not.toEqual(expect.arrayContaining([expect.stringMatching(/^Do /)])); // Do is off by default
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     const { screen, list } = await propertySettings(page);
     await list.getByRole('button', { name: /^Do date/ }).focus(); // ADR 206: by keyboard, the row, then its panel's box
     await page.keyboard.press('Enter');
@@ -87,7 +88,7 @@ test.describe('row chips', () => {
   test('[UI-50] [UI-21] B-107: a click outside the chips’ + Add popover only closes it: the radio under the click stays as it was', async ({
     app: page,
   }) => {
-    await page.getByRole('button', { name: /^Today/ }).click();
+    await openView(page, 'Today');
     await editViewByMenu(page);
     const chips = viewEditor(page).getByRole('region', { name: 'Show on each row' });
     await chips.getByRole('radio', { name: 'Chosen for this view' }).click();
@@ -104,7 +105,7 @@ test.describe('row chips', () => {
   test('[UI-21] [PROP-14] by keyboard: choose the view’s own chips, add one, move it, remove one; the rows follow', async ({
     app: page,
   }) => {
-    await page.getByRole('button', { name: /^Today/ }).click();
+    await openView(page, 'Today');
     await editViewByMenu(page);
     const editor = viewEditor(page);
     const chips = editor.getByRole('region', { name: 'Show on each row' });

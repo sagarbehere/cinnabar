@@ -104,7 +104,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Migration:** add the openers beside `landmarks.ts`; rewrite the clicks and key presses (a mechanical sweep: `trashIcon(page).click()`, `sidebar(page).getByRole('button', { name: /^…/ }).click()`, `press(\`${mod}+[1-7]\`)`); settle Q-T1 and fix `device.ts:70`'s comment or the product; close B-152 naming `cf5782ca`.
 - **Spec/ADR:** none; a backlog edit.
 - **Guard:** signature `e2e-screen-open` over `E2E_SPECS`: `trashIcon\(.*\)\.click\(|name: /\^(Inbox|Today|Upcoming|Anytime|Someday|Logbook|All tasks|Settings)\b.*\.click\(|press\(\`\$\{mod\}\+[1-7]\`\)`, allowed `E2E_HELPERS`; `e2e-landmark` (`test-signatures.ts:72-83`) is the model. Lesson 1's guard (the reviewer reruns the sweep) didn't hold because each fix was committed as "a test's wait only" with `no-spec-change`, and a test-only commit gets no reviewer.
-- **Status:** open
+- **Status:** fixed (2026-11-25): the openers in `tests/e2e/support/screens.ts`, the specs and the perf sweep moved onto them, signature `e2e-screen-open`; Q-T1 settled by reading: `idle()` covers a write's refresh (the storage tells its change before `mutate` resolves, `contract.test.ts`'s [SYNC-03] test), written in `queueIdle`'s comment, so `device.ts:70` holds; `fdb7c3e4`'s palette case most likely a render after the job, not a late change signal (not reproduced); B-152 was closed by cf5782c (R-587). `leave-screen.spec.ts` keeps two openings unwaited, with reasoned exceptions.
 
 #### R-555 A full run on a machine that can't measure the budgets or record the snapshots passes, and the deploy gate takes it
 - **Reviewers:** T-3
@@ -117,7 +117,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Migration:** `scripts/visual.ts` exits with a distinct code (or writes a marker) when it skips; `budget.test.ts`, `scan.test.ts`, `browser.spec.ts` fail-or-mark rather than silently pass off Apple Silicon (a `test.skip` is fine if the run record sees it: Playwright's JSON report has `skipped`; `resultsFromReport` already reads it, `runlog.ts:113-150`, so `perf:browser` needs only `E2E_JSON`; `test:perf` is Vitest and needs a reporter line); `passedFullRuns` takes a predicate.
 - **Spec/ADR:** an amendment to ADR 205 (what "a full run passed" means on a machine that can't run all of it).
 - **Guard:** a test of `deployGate` with a record whose `visual`/`test:perf` step is marked skipped (`tests/integration/deploy-web.test.ts`), and `scripts/test-impact/analysis.test.ts` for `passedFullRuns`.
-- **Status:** open
+- **Status:** fixed (2026-11-25): ADR 205's amendment as built (its *As built*); tests in `deploy-web.test.ts`, `analysis.test.ts` and `machine-reach.test.ts`.
 
 #### R-556 ★ On iOS the export's fallback reports "saved" after an `<a download>` click the web view may ignore; the export in the native app is in no hand check
 - **Reviewers:** S-8

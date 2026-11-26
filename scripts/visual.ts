@@ -9,11 +9,12 @@
  */
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { comparesSnapshots } from './lib/machine-reach';
 import { REPO_ROOT } from './lib/paths';
 import { EMPTY_REPORT } from './test-impact/runlog';
 import { strictStories, visualRun } from './test-impact/strict-snapshots';
 
-if (process.env.CI || process.platform !== 'darwin') {
+if (!comparesSnapshots({ platform: process.platform, ci: Boolean(process.env.CI) })) {
   console.log('visual: skipped (baselines are recorded on macOS)');
   // A report with no test in it, as the runs that read one expect from a step that passed (resultsFromFile).
   if (process.env.VISUAL_JSON) writeFileSync(process.env.VISUAL_JSON, EMPTY_REPORT);

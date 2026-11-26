@@ -5,15 +5,14 @@ import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 import { screenTitleUnderMenu, sidebar, viewEditor } from './support/landmarks';
+import { openView } from './support/screens';
 
 const menu = (page: Page) => page.getByRole('menu', { name: 'View actions' });
 
 /** Pins "Send invoice" as a view in the group "Pinned", then goes back to Upcoming. */
 async function pinSendInvoice(page: Page) {
   await pinAsView(page, 'Send invoice', 'Pinned');
-  await sidebar(page)
-    .getByRole('button', { name: /^Upcoming/ })
-    .click();
+  await openView(page, 'Upcoming');
   await expect(screenTitleUnderMenu(page)).toHaveText('Upcoming');
 }
 
@@ -69,18 +68,14 @@ test.describe('sidebar menu', () => {
     await link.click({ button: 'right' });
     await menu(page).getByRole('menuitem', { name: 'Delete view' }).click();
     await expect(link).toHaveCount(0);
-    await sidebar(page)
-      .getByRole('button', { name: /^Today/ })
-      .click();
+    await openView(page, 'Today');
     await expect(row(page, 'Send invoice')).toBeVisible();
   });
 
   test('[UI-57] [UI-114] right-clicking the sidebar outside a view or a group’s heading opens nothing; Esc closes the menu', async ({
     app: page,
   }) => {
-    await sidebar(page)
-      .getByRole('button', { name: /^All tasks/ })
-      .click();
+    await openView(page, 'All tasks');
     await queueIdle(page); // Today shows the same row: a right-click before All tasks' list replaces it can land on the row going (FLAKY in b2ede6f's full run)
     await row(page, 'Send invoice').click({ button: 'right' });
     await page.getByRole('menu', { name: 'Task actions' }).getByRole('menuitem', { name: 'Pin as view' }).click();
@@ -142,9 +137,7 @@ test.describe('sidebar menu', () => {
     app: page,
   }) => {
     await pinSendInvoice(page); // in "Pinned"
-    await sidebar(page)
-      .getByRole('button', { name: /^All tasks/ })
-      .click();
+    await openView(page, 'All tasks');
     await pinAsView(page, 'Pay property tax', 'Home');
     const headings = sidebar(page).locator('[data-group-id]');
     await expect(headings).toHaveText(['Pinned', 'Home']);

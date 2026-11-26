@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { pinAsView } from './support/entry';
-import { mod } from './support/keys';
 import { shownKeys } from './support/shown-keys';
 import { row } from './support/rows';
 import { screenTitle, sidebar, toast, trash } from './support/landmarks';
+import { openTrash, openViewByKey } from './support/screens';
 
 const dialog = (page: Page) => page.getByRole('alertdialog');
 const notice = (page: Page) => page.getByRole('region', { name: 'About this view' });
@@ -55,7 +55,7 @@ test.describe('a view of a finished branch (ADR 044)', () => {
     await pin(page, 'Evolu spike');
     const link = sidebar(page).getByRole('button', { name: /^Evolu spike/ });
     await expect(link).not.toHaveClass(/finished/);
-    await page.keyboard.press(`${mod}+2`); // Today
+    await openViewByKey(page, 2); // Today
     await expect(screenTitle(page)).toHaveText('Today'); // its row, not the last view's: switching ends that one's selection
     await row(page, 'Evolu spike').click();
     await page.keyboard.press('x');
@@ -76,7 +76,7 @@ test.describe('a view of a finished branch (ADR 044)', () => {
   }) => {
     await pin(page, 'Evolu spike');
     const link = sidebar(page).getByRole('button', { name: /^Evolu spike/ });
-    await page.keyboard.press(`${mod}+2`); // Today
+    await openViewByKey(page, 2); // Today
     await expect(screenTitle(page)).toHaveText('Today'); // its row, not the last view's: switching ends that one's selection
     await row(page, 'Evolu spike').click();
     await page.keyboard.press('Backspace');
@@ -90,13 +90,11 @@ test.describe('a view of a finished branch (ADR 044)', () => {
     await expect(row(page, 'iOS persistence test')).toBeVisible(); // the branch is back
     await expect(link).not.toHaveClass(/finished/);
 
-    await page.keyboard.press(`${mod}+2`);
+    await openViewByKey(page, 2);
     await expect(screenTitle(page)).toHaveText('Today'); // its row, not the last view's: the switch is queued, and ends that one's selection
     await row(page, 'Evolu spike').click();
     await page.keyboard.press('Backspace');
-    await sidebar(page)
-      .getByRole('button', { name: /^Trash/ })
-      .click();
+    await openTrash(page);
     await trash(page).getByRole('option').filter({ hasText: 'Evolu spike' }).click();
     await page.keyboard.press('Backspace'); // delete forever
     await expect(trash(page).getByRole('option').filter({ hasText: 'Evolu spike' })).toHaveCount(0);

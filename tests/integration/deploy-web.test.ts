@@ -75,10 +75,16 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
     expect(deployGate('h', [run('p')], git('docs'), null)).toEqual({ kind: 'full-run', commit: 'p' }); // only docs since a pass
     expect(deployGate('h', [run('p')], git('spec'), null)).toEqual({ kind: 'full-run', commit: 'p' }); // the spec too: no build changes
     expect(deployGate('h', [run('p')], git('code'), null)).toMatchObject({
-      problem: expect.stringMatching(/No full run passed on h.*--without-full-run/),
+      problem: expect.stringMatching(/No full run that skipped nothing passed on h.*--without-full-run/),
     }); // code since the pass
     expect(deployGate('h', [run('h', ['e2e'])], git('code'), null)).toMatchObject({ problem: expect.any(String) }); // a failed run
     expect(deployGate('h', [], git('code'), null)).toMatchObject({ problem: expect.any(String) }); // none
+    // ADR 205's amendment: a run that skipped tests this machine can't run (the VPS's) doesn't count; an older whole one does
+    const partial = { ...run('h'), skipped: ['visual: the snapshots, recorded on macOS'] };
+    expect(deployGate('h', [partial], git('code'), null)).toMatchObject({
+      problem: expect.stringMatching(/No full run that skipped nothing passed on h/),
+    });
+    expect(deployGate('h', [run('p'), partial], git('docs'), null)).toEqual({ kind: 'full-run', commit: 'p' });
     expect(deployGate('h', [], git('code'), 'the load held the run')).toEqual({
       kind: 'override',
       reason: 'the load held the run',

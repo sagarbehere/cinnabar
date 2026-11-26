@@ -5,6 +5,7 @@ import { mod } from './support/keys';
 import { syncedChange } from './support/device';
 import { row, taskPane } from './support/rows';
 import { settings } from './support/landmarks';
+import { openSettings } from './support/screens';
 
 test.describe('this device’s name', () => {
   test('[CMD-48] [UI-22] [DATA-09] renamed from the palette, by keyboard alone: a refused name says why, Esc puts the name back, and the new name signs later changes', async ({
@@ -66,14 +67,14 @@ test.describe('this device’s name', () => {
       'Playwright’s WebKit gives the page no lasting storage (the “can’t store data permanently” banner), so a reload starts a new account',
     );
     const field = settings(page).getByRole('textbox', { name: 'This device’s name' });
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     await field.fill('Studio');
     await field.press('Enter');
     await expect(field).toHaveValue('Studio');
     await queueIdle(page); // the rename's job, its write to this device's storage done: the field shows the name before it is kept (FLAKY in the full run of 014ac68)
     await page.reload();
     await expect(page.getByRole('treeitem').first()).toBeVisible();
-    await page.keyboard.press(`${mod}+,`);
+    await openSettings(page, 'key');
     await expect(field).toHaveValue('Studio');
   });
 });

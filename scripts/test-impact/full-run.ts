@@ -74,6 +74,8 @@ export function fullRunReport(
   const notStarted = notStartedNote(record.results);
   if (notStarted) lines.push(notStarted);
   if (!hadFastRun(record, runs)) lines.push('no `verify:fast` run tested this commit’s code');
+  for (const s of record.skipped ?? [])
+    lines.push(`SKIPPED on this machine: ${s} (ADR 205: a deploy doesn't count this run)`);
   for (const r of [...record.results, ...visualResults].filter((x) => x.status === 'flaky'))
     lines.push(`FLAKY: ${r.id} (${r.project}) “${r.title}” failed, then passed on its retry.`);
   const failed = new Set(record.results.filter((r) => r.status === 'failed').map(testKey));

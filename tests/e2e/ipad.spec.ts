@@ -7,6 +7,7 @@ import { pastTheSides, selectionBar, smallTargets, startSelecting } from './supp
 import { row, taskPane } from './support/rows';
 import { liftAndLetGo } from './support/touch';
 import { entryRow } from './support/entry';
+import { openView } from './support/screens';
 
 test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
 
@@ -187,7 +188,7 @@ test.describe('sideways', () => {
   test('[UI-88] K1, B-81: sideways, a placed popover with a field (a chip’s “+ Add”) keeps above the on-screen keyboard', async ({
     app: page,
   }) => {
-    await page.getByRole('button', { name: /^Today/ }).click();
+    await openView(page, 'Today');
     await editViewByMenu(page);
     const chips = viewEditor(page).getByRole('region', { name: 'Show on each row' });
     await chips.getByRole('radio', { name: 'Default chips' }).focus();
@@ -213,7 +214,7 @@ test.describe('sideways', () => {
   test('[UI-21] [UI-87] W3’s sweep: sideways the view editor’s two columns are on the screen, every control a finger’s size', async ({
     app: page,
   }) => {
-    await page.getByRole('button', { name: /^Today/ }).click();
+    await openView(page, 'Today');
     await page.keyboard.press('/');
     const editor = viewEditor(page);
     await editor.getByRole('tab', { name: 'Builder' }).click();
