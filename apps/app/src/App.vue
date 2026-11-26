@@ -292,6 +292,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     localState: opened.localState,
     newAccount: opened.created,
     clock,
+    hiddenAt: props.life.hiddenAt, // ADR 223: a job's hidden time, from the one owner of the hide
     device,
     platform,
     theme,

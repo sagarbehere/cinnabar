@@ -17,12 +17,16 @@ import type { Notifier } from './notifier';
 
 function clocked() {
   let at = 0;
+  let hiddenAt: number | null = null;
   const jobs: SlowJob[] = [];
   const measure = jobMeasure({
     now: () => at,
     listeners: [{ ended: ({ slow, ...j }) => void (slow && jobs.push(j)) }],
+    hiddenAt: () => hiddenAt,
   });
-  return { measure, jobs, pass: (ms: number) => void (at += ms) };
+  /** The page hidden: its time kept by the page's life, then the measure told, as `page-life.ts` does. */
+  const hide = () => ((hiddenAt = at), measure.hidden());
+  return { measure, jobs, hide, lifeHides: () => void (hiddenAt = at), pass: (ms: number) => void (at += ms) };
 }
 
 describe('the job measure (ADR 223)', () => {
@@ -47,7 +51,7 @@ describe('the job measure (ADR 223)', () => {
       begun: () => void heard.push(`${tag} begun`),
       ended: (j) => void heard.push(`${tag} ${j.name} ${j.slow ? 'slow' : 'quick'}`),
     });
-    const measure = jobMeasure({ now: () => 0, listeners: [listener('a'), listener('b')] });
+    const measure = jobMeasure({ now: () => 0, listeners: [listener('a'), listener('b')], hiddenAt: () => null });
     measure.begin();
     measure.end('One', false);
     measure.begin();
@@ -62,8 +66,8 @@ describe('the job measure (ADR 223)', () => {
       'a Two slow',
       'b Two slow',
     ]);
-    expect(measureFor([undefined, undefined])).toBe(NO_MEASURE);
-    expect(measureFor([listener('c')])).not.toBe(NO_MEASURE);
+    expect(measureFor([undefined, undefined], () => null)).toBe(NO_MEASURE);
+    expect(measureFor([listener('c')], () => null)).not.toBe(NO_MEASURE);
   });
 
   it('ADR 186: a step is counted in the job it starts in, even when it ends after the job (review F3 of d8f2833)', async () => {
@@ -82,12 +86,18 @@ describe('the job measure (ADR 223)', () => {
     t.pass(1_000);
     t.measure.begin();
     t.pass(200);
-    t.measure.hidden();
+    t.hide();
     t.pass(60_000);
     t.measure.shown();
     t.pass(300);
     t.measure.end('Keep what is typed', true);
     expect(t.jobs[0]).toMatchObject({ ms: 60_500, hiddenMs: 60_000 });
+    t.measure.begin(); // a job that ends with the page still hidden counts the hide going on
+    t.pass(100);
+    t.hide();
+    t.pass(5_000);
+    t.measure.end('Plan reminders', true);
+    expect(t.jobs[1]).toMatchObject({ ms: 5_100, hiddenMs: 5_000 });
   });
 
   it('[UI-113] the storage and the notifier handed to the store are timed under their labels; without a measure, they are the same objects', async () => {
@@ -154,6 +164,7 @@ describe('the job measure (ADR 223)', () => {
       t.measure,
     );
     t.measure.begin();
+    t.lifeHides(); // the page's life keeps the hide's time before its listeners hear it
     surface.pageHidden();
     t.pass(5_000);
     surface.pageShown();

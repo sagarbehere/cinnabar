@@ -451,7 +451,7 @@ describe('a background wake (ADR 208)', () => {
 
   it('[UI-113] ADR 223: a slow job writes its busy line to the log, a quick one none; without a shell, and nothing else listening, nothing is measured (ADR 226)', async () => {
     const t = setUp();
-    const measure = measureFor([slowJobLogger(t.shell)]);
+    const measure = measureFor([slowJobLogger(t.shell)], () => null);
     measure.begin();
     await measure.timed('the outline', async () => undefined);
     measure.end('Quick', false);
@@ -461,7 +461,7 @@ describe('a background wake (ADR 208)', () => {
     await t.settle();
     expect(t.logged).toHaveLength(1);
     expect(t.logged[0]).toMatch(/^busy \d+\.\d\u00a0s: The minute$/); // a step under a tenth of a second isn't named
-    expect(measureFor([slowJobLogger(null)])).toBe(NO_MEASURE);
+    expect(measureFor([slowJobLogger(null)], () => null)).toBe(NO_MEASURE);
   });
 
   it('[UI-113] ADR 224’s amendment: a slow job’s busy line, then every stage’s lines over its span', async () => {
@@ -479,7 +479,10 @@ describe('a background wake (ADR 208)', () => {
       },
       missing: ['database' as const],
     });
-    const measure = measureFor([slowJobLogger(t.shell, { eventsSince: () => [], collect, detailed: () => true })]);
+    const measure = measureFor(
+      [slowJobLogger(t.shell, { eventsSince: () => [], collect, detailed: () => true })],
+      () => null,
+    );
     measure.begin();
     measure.end('Open the view', true);
     await t.settle();

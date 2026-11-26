@@ -69,7 +69,7 @@ export function stuckReload(d: StuckReloadDeps): void {
     hidden?.(d.now());
   });
   d.onShowing(({ shownAt, hiddenMs, probe }) => {
-    if (hiddenMs === null || !stuckChecked({ shownBefore: true, hiddenMs })) return;
+    if (!stuckChecked(hiddenMs)) return;
     let resolveHide: (at: number) => void = () => undefined;
     const hiddenAgain = new Promise<Settled>((resolve) => (resolveHide = (at) => resolve({ hidden: at - shownAt })));
     const mine = (at: number) => resolveHide(at);

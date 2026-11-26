@@ -602,6 +602,19 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('tests/e2e/support/screens.ts', text, sig).hits).toEqual([]);
   });
 
+  it('hide-time-copy: a time of the hide kept outside the page’s life, by any clock; reading it from there passes', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'hide-time-copy');
+    const text = [
+      '    hiddenAt = now();',
+      '    hiddenAt ??= o.now();',
+      '    hiddenAt = timerNow();',
+      '  return { hiddenAt: life.hiddenAt, since: (at) => changes.filter((c) => c.at >= at) };',
+      '    const at = o.hiddenAt();',
+    ].join('\n');
+    expect(scanFile('apps/app/src/resume-probe.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('apps/app/src/page-life.ts', text, sig).hits).toEqual([]);
+  });
+
   it('tree-walk: a recursive walk written by hand, but not one built by walkDown, walkUp or tasks_v, nor a one-level join (R-09)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'tree-walk');
     const text = [

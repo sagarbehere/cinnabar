@@ -5,11 +5,10 @@ import { STUCK_HIDE_MS, stuckChecked, stuckDetail, stuckReloads } from './stuck-
 describe('a database stuck after a long hide (ADR 233)', () => {
   it('[UI-113] ADR 233 decision 1: checked only after a hide of 60 s or more, never at a page’s first showing', () => {
     expect([
-      stuckChecked({ shownBefore: true, hiddenMs: STUCK_HIDE_MS }),
-      stuckChecked({ shownBefore: true, hiddenMs: STUCK_HIDE_MS - 1 }),
-      stuckChecked({ shownBefore: true, hiddenMs: null }), // never hidden
-      stuckChecked({ shownBefore: false, hiddenMs: 10 * STUCK_HIDE_MS }), // a launch for a wake, shown now for the first time
-    ]).toEqual([true, false, false, false]);
+      stuckChecked(STUCK_HIDE_MS),
+      stuckChecked(STUCK_HIDE_MS - 1),
+      stuckChecked(null), // no hide behind it: a start, or a launch for a wake shown now for the first time
+    ]).toEqual([true, false, false]);
   });
 
   it('[UI-113] ADR 233 decision 2: unanswered, it reloads only with no write waiting', () => {

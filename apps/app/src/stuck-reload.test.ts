@@ -197,14 +197,13 @@ describe('a stuck database, reloaded when nothing waits (ADR 233)', () => {
     expect(p.reloads).toEqual([]);
   });
 
-  it('[UI-113] two showings in a row and a double word of one hide: each showing checked once, by its own hide', async () => {
+  it('[UI-113] two showings in a row: each checked once, by its own hide', async () => {
     const p = pageOn();
     await away(p, 351_000);
     await p.advance(600);
     p.pings[0]!.answer();
     await p.settle();
-    p.hide();
-    p.hide(); // `pagehide` after `visibilitychange`: still the first hide's time
+    p.hide(); // a hide's second word is one hide: page-life.test.ts
     await p.advance(120_000);
     p.show();
     await p.settle();

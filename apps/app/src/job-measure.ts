@@ -57,13 +57,23 @@ export const NO_MEASURE: JobMeasure = {
  * The measure: `listeners` hear every job as it begins and ends; `now` the
  * wall clock in milliseconds, what the sums and the hidden time are counted in.
  */
-export function jobMeasure(o: { now: () => number; listeners: readonly JobListener[] }): JobMeasure {
+export function jobMeasure(o: {
+  now: () => number;
+  listeners: readonly JobListener[];
+  /** When the page was last hidden, by `now` (`page-life.ts`'s `hiddenAt`, the one owner of it). */
+  hiddenAt: () => number | null;
+}): JobMeasure {
   let steps: Map<string, StepTime> | null = null;
   let started = 0;
-  let hiddenAt: number | null = null;
+  let hidden = false;
   let hiddenTotal = 0;
+  /** How long the hide going on now has lasted, if one is. */
+  const thisHide = () => {
+    const at = o.hiddenAt();
+    return hidden && at !== null ? o.now() - at : 0;
+  };
   /** All the time the app has been hidden, up to now. */
-  const hiddenSoFar = () => hiddenTotal + (hiddenAt === null ? 0 : o.now() - hiddenAt);
+  const hiddenSoFar = () => hiddenTotal + thisHide();
   let hiddenAtStart = 0;
   return {
     async timed(label, step) {
@@ -95,13 +105,11 @@ export function jobMeasure(o: { now: () => number; listeners: readonly JobListen
       o.listeners.forEach((l) => l.ended(job));
     },
     hidden() {
-      // arch-exception(hide-time-copy): the hidden time summed over a job, with a hide still going at its end, which a showing's length doesn't give
-      hiddenAt ??= o.now();
+      hidden = true;
     },
     shown() {
-      if (hiddenAt === null) return;
-      hiddenTotal += o.now() - hiddenAt;
-      hiddenAt = null;
+      hiddenTotal += thisHide();
+      hidden = false;
     },
   };
 }
@@ -110,9 +118,9 @@ export function jobMeasure(o: { now: () => number; listeners: readonly JobListen
  * ADR 226 decision 2: the store's one measure, for every listener given (a slow job's line on iOS, the ceilings in a dev
  * build); with no listener, nothing is measured (`NO_MEASURE`).
  */
-export function measureFor(listeners: readonly (JobListener | undefined)[]): JobMeasure {
+export function measureFor(listeners: readonly (JobListener | undefined)[], hiddenAt: () => number | null): JobMeasure {
   const heard = listeners.filter((l): l is JobListener => l !== undefined);
-  return heard.length ? jobMeasure({ now: timerNow, listeners: heard }) : NO_MEASURE;
+  return heard.length ? jobMeasure({ now: timerNow, listeners: heard, hiddenAt }) : NO_MEASURE;
 }
 
 /** The store's storage, each query and write timed in the job that makes it ("the database", "writing"). */

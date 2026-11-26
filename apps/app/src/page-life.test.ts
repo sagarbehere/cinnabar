@@ -54,11 +54,17 @@ describe('the page’s lifecycle (ADR 175)', () => {
   });
 
   it('[UI-90] a page loaded hidden (a launch for a wake) is shown the first time with no hide behind it', () => {
-    const loaded = fakePage('hidden');
     const heard: (number | null)[] = [];
+    const loaded = fakePage('hidden');
     loaded.life.onShown((s) => heard.push(s.hiddenMs));
     loaded.show('visible');
-    expect(heard).toEqual([null]);
+    const woken = fakePage('hidden'); // a word of a hide before it was ever shown: still no hide to time
+    woken.life.onShown((s) => heard.push(s.hiddenMs));
+    woken.show('hidden');
+    woken.fire('pagehide');
+    woken.advance(600_000);
+    woken.show('visible');
+    expect([heard, woken.life.hiddenAt()]).toEqual([[null, null], null]);
   });
 });
 

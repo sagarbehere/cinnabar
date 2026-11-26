@@ -50,17 +50,21 @@ export function createPageLife({ doc, win, locks, newId, now }: PageEvents): Pag
   const shown: ((showing: Showing) => void)[] = [];
   const hidden: (() => void)[] = [];
   let hiddenAt: number | null = null;
-  let isHidden = doc.visibilityState === 'hidden';
+  /** Whether the page has been shown: a page loaded hidden (for a wake) has no hide to time until it has. */
+  let shownOnce = doc.visibilityState !== 'hidden';
+  /** Whether this hide has been told: its later words (a second hidden, `pagehide`) are the same hide. */
+  let told = false;
   const hide = () => {
-    if (isHidden && hiddenAt !== null) return; // a second word of the same hide
-    isHidden = true;
-    hiddenAt = now();
+    if (told) return;
+    told = true;
+    hiddenAt = shownOnce ? now() : null;
     for (const listener of hidden) listener();
   };
   doc.addEventListener('visibilitychange', () => {
     if (doc.visibilityState === 'hidden') return hide();
-    const showing = { hiddenMs: isHidden && hiddenAt !== null ? now() - hiddenAt : null };
-    isHidden = false;
+    const showing = { hiddenMs: told && hiddenAt !== null ? now() - hiddenAt : null };
+    told = false;
+    shownOnce = true;
     for (const listener of shown) listener(showing);
   });
   win.addEventListener('pagehide', hide); // swiped closed: after a hidden already, which this hide is

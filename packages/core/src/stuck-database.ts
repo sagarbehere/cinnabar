@@ -13,11 +13,11 @@ export const STUCK_HIDE_MS = 60_000;
 export const STUCK_WAIT_MS = 1_500;
 
 /**
- * ADR 233 decision 1: whether the showing is checked: the page was shown before and then hidden (never its first
- * showing: a start, or a launch for a wake), for `STUCK_HIDE_MS` or more.
+ * ADR 233 decision 1: whether the showing is checked: it came after a hide of `STUCK_HIDE_MS` or more (`hiddenMs`, the
+ * page's life's; null for a showing with no hide behind it: a start, or a launch for a wake shown the first time).
  */
-export const stuckChecked = (o: { shownBefore: boolean; hiddenMs: number | null }): boolean =>
-  o.shownBefore && o.hiddenMs !== null && o.hiddenMs >= STUCK_HIDE_MS;
+export const stuckChecked = (hiddenMs: number | null): hiddenMs is number =>
+  hiddenMs !== null && hiddenMs >= STUCK_HIDE_MS;
 
 /** ADR 233 decision 2: unanswered by `STUCK_WAIT_MS`, the app reloads only when no write is waiting, which a reload would lose. */
 export const stuckReloads = (waiting: number): boolean => waiting === 0;

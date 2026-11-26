@@ -25,7 +25,7 @@ export const HOST_SIGNATURES: Signature[] = [
   // keeps its own time of the hide is a second owner of it. Blind spot: a time kept under another name.
   {
     id: 'hide-time-copy',
-    pattern: /\bhiddenAt\s*(?:\?\?=|=)\s*[\w.]*now\(\)/,
+    pattern: /\bhiddenAt\s*(?:\?\?=|=)\s*[\w.]*[nN]ow\(\)/,
     scope: PRODUCT,
     allowed: ['apps/app/src/page-life.ts'],
     owner: 'createPageLife in apps/app/src/page-life.ts: hiddenAt(), and a showing’s hiddenMs',
