@@ -12,7 +12,7 @@ import { add, overBy, type Counts } from './baseline';
 import { isSpecTest, readPaths, readSources, specTestPaths, TESTS_TS } from '../lib/paths';
 import picomatch from 'picomatch';
 import { changesAgainstHead, git } from '../lib/git';
-import { e2eOnlyIds, filesAtHead, leftE2eOnly, type LeftE2eOnly, type SpecTree } from './e2e-only';
+import { e2eOnlyIds, filesAtHead, leftE2eOnly, type LeftE2eOnly, type SpecIdAt, type SpecTree } from './e2e-only';
 import { scanFile, suppressions, type Hit } from './scan';
 import { SIGNATURES } from './signatures';
 import { TYPE_AWARE_ONLY } from '../../eslint.arch.config.js';
@@ -208,6 +208,9 @@ const specTree = (repo: string): SpecTree => ({
 
 /** ADR 046, decision 6: spec IDs whose only tests are end-to-end, counted per spec file; the count a change to docs/spec alone can move (R-101). */
 export const E2E_ONLY_RULE = 'tests/e2e-only-spec-id';
+
+/** The spec IDs e2e-only in the working tree, for `arch:check`'s line naming them. */
+export const e2eOnlyNow = (repo: string): SpecIdAt[] => e2eOnlyIds(specTree(repo));
 
 function e2eOnly(repo: string, counts: Counts): void {
   for (const id of e2eOnlyIds(specTree(repo))) add(counts, E2E_ONLY_RULE, id.file);

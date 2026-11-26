@@ -253,12 +253,12 @@ function isFileHeader(lines: readonly string[], end: number): boolean {
 /**
  * literal-display-name's pattern (R-444; review F1 of 6257803): the name, escaped, in a string, in a template's text after
  * a tag on its line, or in a line of bare words (a template's text on a line of its own, `{{ }}` and brackets in it, a
- * template literal's continued line, the name first or later); never on a comment's line (review F1 of 76ba018).
+ * template literal's continued line, the name first or later); a comment is blanked before any pattern reads it.
  */
 function displayNamePattern(name: string): RegExp {
   const n = `\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`;
   return new RegExp(
-    `^(?!\\s*(?://|/?\\*|<!--))(?:.*?(?:['"\`][^'"\`]*${n}|>[^<{]*${n})|\\s*(?=[^\\s<>{}=;:()'"\`@/*-]|\\{\\{)(?:[^<>{};=()'"\`]|\\}\\}|\\{\\{|[()])*${n})`,
+    `^(?:.*?(?:['"\`][^'"\`]*${n}|>[^<{]*${n})|\\s*(?=[^\\s<>{}=;:()'"\`@/*-]|\\{\\{)(?:[^<>{};=()'"\`]|\\}\\}|\\{\\{|[()])*${n})`,
   );
 }
 
@@ -875,6 +875,7 @@ export const SIGNATURES: Signature[] = [
   },
   {
     id: 'stacked-doc-comment',
+    readsComments: true,
     pattern: /^\s*\/\*\*(?![*/])/,
     context: afterDocComment,
     scope: EVERYTHING,
@@ -884,6 +885,7 @@ export const SIGNATURES: Signature[] = [
   },
   {
     id: 'detached-doc-comment',
+    readsComments: true,
     pattern: /^\s*[^\s/*]/,
     context: afterDetachedDocComment,
     scope: EVERYTHING,
@@ -894,6 +896,7 @@ export const SIGNATURES: Signature[] = [
   },
   {
     id: 'suppression-without-reason',
+    readsComments: true,
     pattern:
       /(eslint|stylelint)-disable(-next-line|-line)?(?![^\n]*\s--\s+\S)|\/\*\s*eslint\s+[\w@/-]+\s*:(?![^\n]*\s--\s+\S)|jscpd:ignore-start(?![^\n]*\s--\s+\S)/,
     scope: EVERYTHING,
@@ -903,6 +906,7 @@ export const SIGNATURES: Signature[] = [
   },
   {
     id: 'exception-without-reason',
+    readsComments: true,
     pattern: /arch-exception\([^)]*\)\s*:?\s*(\*\/)?\s*$/,
     scope: EVERYTHING,
     allowed: CHECKER,

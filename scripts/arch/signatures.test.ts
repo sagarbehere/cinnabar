@@ -760,6 +760,17 @@ describe('every ownership signature catches one form and lets its nearest legiti
     expect(scanFile(file, caught, signature(id)).hits, caught).not.toEqual([]);
     expect(scanFile(file, passed, signature(id)).hits, passed).toEqual([]);
   });
+  it.each(rows)(
+    '$id: a form it catches, written in a comment, is no hit (but for a rule about comments)',
+    ({ id, file, caught }) => {
+      if (signature(id)[0]?.readsComments) return; // its own cases are the comments it reads
+      const commented = caught
+        .split('\n')
+        .map((line) => (file.endsWith('.css') ? `/* ${line} */` : `// ${line}`))
+        .join('\n');
+      expect(scanFile(file, commented, signature(id)).hits, commented).toEqual([]);
+    },
+  );
   it('user-select-by-hand: a stylesheet’s rule and a component’s, `none` and `text`, alone or beside its prefix; not the prefixed line, nor a class (review F1 of 13c2b37, lesson 8)', () => {
     const hits = (file: string, line: string) => scanFile(file, line, signature('user-select-by-hand')).hits.length;
     for (const [file, line] of [

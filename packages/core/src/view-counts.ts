@@ -25,6 +25,9 @@ export async function viewCounts(
   return Object.fromEntries(counted.map((c, i) => [c.v.id, Number(row?.[`c${i}`] ?? 0)]));
 }
 
+/** [UI-49] How many tasks are selected, on the header's date line: "3 selected". */
+export const selectedCountText = (selected: number): string => `${selected} selected`;
+
 /** [UI-04] How many tasks the open view matches, "12 tasks", or "3 of 12 tasks" while the quick filter narrows it ([UI-59]). */
 export function taskCountText(shown: number, of?: number): string {
   return of === undefined ? plural(shown, 'task', 'tasks') : `${shown} of ${plural(of, 'task', 'tasks')}`;

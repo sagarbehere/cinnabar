@@ -3,6 +3,7 @@
  * Pure: the caller reads the files.
  */
 import picomatch from 'picomatch';
+import { withoutComments } from '../lib/comments';
 import { TEST_CODE } from '../lib/paths';
 import { atIndent, brokenLines, pieceText } from './broken-lines';
 import { CHECKER, EXCLUDED, type Signature } from './signatures';
@@ -42,8 +43,10 @@ export function scanFile(file: string, text: string, signatures: Signature[]): S
   const applicable = signaturesFor(file, signatures);
   const result: ScanResult = { hits: [], exceptions: [] };
   if (applicable.length === 0) return result;
-  const lines = text.split('\n');
+  const raw = text.split('\n');
+  const code = withoutComments(text).split('\n'); // a name in a comment is no use of it; line numbers kept
   for (const s of applicable) {
+    const lines = s.readsComments ? raw : code;
     // `seen`: a line in a hit already, so a piece holding it is not counted again (the piece's limit: one hit per piece).
     // `excused`: a line whose own hit an exception excused, left out of the pieces holding it, so the exception covers
     // only what it sits above and a piece is judged on its other lines.
@@ -54,13 +57,14 @@ export function scanFile(file: string, text: string, signatures: Signature[]): S
     };
     lines.forEach((line, i) => {
       if (!s.pattern.test(line) || (s.context && !s.context(lines, i))) return;
-      const isExcepted = excepted(lines, i, s.id);
+      const isExcepted = excepted(raw, i, s.id);
       (isExcepted ? excused : seen)[i] = true;
       record(i, isExcepted);
     });
     // ADR 215: a piece the formatter broke over lines is read as one line too, at its first line's place and indent.
     // As any line, its exception sits on its first line or the line above (docs/architecture.md §7).
-    for (const b of brokenLines(lines)) {
+    for (const b of brokenLines(raw)) {
+      // the pieces as written: a comment inside one doesn't split it
       if (seen.slice(b.start, b.end + 1).some(Boolean)) continue;
       const text = pieceText(
         lines,
@@ -69,7 +73,7 @@ export function scanFile(file: string, text: string, signatures: Signature[]): S
       if (!s.pattern.test(text)) continue;
       const joined = [...lines.slice(0, b.start), atIndent(lines, b, text), ...lines.slice(b.end + 1)];
       if (s.context && !s.context(joined, b.start)) continue;
-      const isExcepted = excepted(lines, b.start, s.id);
+      const isExcepted = excepted(raw, b.start, s.id);
       (isExcepted ? excused : seen).fill(true, b.start, b.end + 1);
       record(b.start, isExcepted);
     }

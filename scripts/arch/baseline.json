@@ -559,7 +559,7 @@
     "scripts/arch/property-signatures.ts": 15,
     "scripts/arch/scan.ts": 3,
     "scripts/arch/signatures.test.ts": 14,
-    "scripts/arch/signatures.ts": 73,
+    "scripts/arch/signatures.ts": 71,
     "scripts/arch/size-rule.test.ts": 1,
     "scripts/arch/test-signatures.ts": 11,
     "scripts/deploy-relay.ts": 2,
@@ -784,6 +784,6 @@
     "packages/ui/src/components/HelpPage.vue": 1
   },
   "tests/e2e-only-spec-id": {
-    "docs/spec/ui.md": 6
+    "docs/spec/ui.md": 5
   }
 }

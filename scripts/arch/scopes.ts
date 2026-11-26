@@ -15,6 +15,8 @@ export interface Signature {
   owner: string;
   /** Also look in test files, stories and test helpers (they're excluded otherwise). */
   includeTests?: boolean;
+  /** Matched on the text as written, comments and all (a rule about comments); every other is matched with them blanked. */
+  readsComments?: boolean;
 }
 
 export const PRODUCT = ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}'];

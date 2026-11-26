@@ -1,6 +1,6 @@
 import picomatch from 'picomatch';
 import { describe, expect, it } from 'vitest';
-import { describeLeft, e2eOnlyIds, filesAtHead, leftE2eOnly, type SpecTree } from './e2e-only';
+import { describeE2eOnly, describeLeft, e2eOnlyIds, filesAtHead, leftE2eOnly, type SpecTree } from './e2e-only';
 
 const spec = (ids: string[]) => ({
   path: 'docs/spec/ui.md',
@@ -126,5 +126,18 @@ describe('ADR 115: the spec IDs a change takes off the e2e-only list', () => {
     expect(() =>
       filesAtHead([], [{ status: 'X', path: 'docs/spec/ui.md' }], () => '', picomatch(['docs/spec/*.md'])),
     ).toThrow(/gave X for docs\/spec\/ui.md/);
+  });
+
+  it('names the e2e-only IDs on one line by spec file, so the count is readable; nothing when there are none', () => {
+    expect(describeE2eOnly([])).toEqual([]);
+    expect(
+      describeE2eOnly([
+        { id: 'UI-03', file: 'docs/spec/ui.md' },
+        { id: 'CMD-07', file: 'docs/spec/commands.md' },
+        { id: 'UI-06', file: 'docs/spec/ui.md' },
+      ]),
+    ).toEqual([
+      'arch:check: 3 spec ID(s) tested only end to end (each wants a test at its layer): docs/spec/commands.md: [CMD-07]; docs/spec/ui.md: [UI-03] [UI-06]',
+    ]);
   });
 });

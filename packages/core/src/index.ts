@@ -349,7 +349,7 @@ export {
   ruleFields,
   ruleProblem,
 } from './drop-rules';
-export { taskCountText, viewCounts } from './view-counts';
+export { selectedCountText, taskCountText, viewCounts } from './view-counts';
 export {
   commandGroup,
   jumpNumber,

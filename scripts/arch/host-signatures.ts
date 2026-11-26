@@ -96,6 +96,7 @@ export const HOST_SIGNATURES: Signature[] = [
   // where every Tauri build is meant, "the Mac app" where the rule is the Mac's alone (which the reviewer reads).
   {
     id: 'desktop-app-wording',
+    readsComments: true, // wording, in comments and docs as anywhere
     pattern: /\bdesktop app\b/i,
     scope: ['packages/*/src/**/*.{ts,vue}', 'apps/*/src/**/*.{ts,vue}', 'docs/spec/*.md', 'infra/**/*.md'],
     allowed: [],

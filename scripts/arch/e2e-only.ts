@@ -58,6 +58,25 @@ function citing(id: string, tests: readonly SourceFile[]): { file: string; title
     );
 }
 
+/**
+ * The spec IDs whose only tests are end-to-end, named on one line by spec file (a count in the baseline says how many,
+ * not which); nothing when there are none.
+ */
+export function describeE2eOnly(ids: readonly SpecIdAt[]): string[] {
+  if (!ids.length) return [];
+  const files = [...new Set(ids.map((i) => i.file))].sort();
+  const named = files.map(
+    (f) =>
+      `${f}: ${ids
+        .filter((i) => i.file === f)
+        .map((i) => `[${i.id}]`)
+        .join(' ')}`,
+  );
+  return [
+    `arch:check: ${ids.length} spec ID(s) tested only end to end (each wants a test at its layer): ${named.join('; ')}`,
+  ];
+}
+
 /** What the ratchet and a below-baseline `arch:check` print (ADR 115 decisions 1–2); nothing when no ID left. */
 export function describeLeft(left: readonly LeftE2eOnly[]): string[] {
   if (!left.length) return [];

@@ -461,7 +461,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - **Confirmed by reading.**
   - **Evidence:** `scripts/arch/baseline.json` holds `tests/e2e-only-spec-id: { "docs/spec/ui.md": 6 }`; `check.ts` prints the list only for IDs leaving it (`describeLeft`, `e2e-only.ts:62-75`); nothing prints which six remain, so each exit review has to recompute them (I couldn't without running the collector).
   - **Canonical:** `arch:check` prints the IDs under the count when it is above 0 (one line), and `docs/generated/` carries them, so the review and the author see the same six.
-- **Status:** open
+- **Status:** fixed (2026-11-26): [UI-49]'s "3 selected" is core's `selectedCountText` (`view-counts.ts`, beside `taskCountText`), tested there; `ViewSubtitle` calls it, so [UI-49] left the e2e-only list. `arch:check` names the e2e-only IDs on one line by spec file whenever there are any (`describeE2eOnly`; today [UI-03], [UI-06], [UI-07], [UI-31], [UI-64]), the one reading the author and the next exit review share, so neither a `spec:check` listing nor a generated copy is added
 
 #### R-590 Spec wording that contradicts a fixed point
 - **Reviewers:** S-19
@@ -476,7 +476,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `scripts/arch/scan.ts:41-60` tests each signature's pattern on the raw line; `signatures.ts:258-264` (`displayNamePattern`) excludes comment lines by hand in its regex; `signatures.ts:73-101` keeps a comment state machine of its own for the doc-comment rules. `scripts/lib/comments.ts:1` is "the one comment stripper for checks that read code", used by `tests/integration/completion-callers.test.ts:9` and the spec checks. A `Date.now()` or `new Date(` named in a product comment is a hit needing an `arch-exception`.
 - **Canonical:** `scanFile` runs the patterns on `withoutComments(text)` (line numbers are kept, `comments.ts:4-6`), the doc-comment rules alone reading the raw text; `displayNamePattern` drops its hand exclusion. B-129's regex-literal blind spot then matters for the signatures too, so fix it with this.
 - **Guard:** a `signatures.test.ts` case per signature with its pattern inside a comment, let through.
-- **Status:** open
+- **Status:** fixed (2026-11-26): `scanFile` matches each signature on the text with comments blanked by `withoutComments` (line numbers kept), but the rules about comments (`readsComments`: the two doc-comment rules, the two reason rules, the desktop-app wording); a piece the formatter broke over lines is found on the raw text, so a comment inside it doesn't split it; the two hand exclusions of comment lines (`displayNamePattern`, the relative-day words) gone; `withoutComments` keeps regex literals whole (B-129 closed); `signatures.test.ts` holds every signature to letting its caught form through in a comment. The change surfaced one hidden hit, fixed: an import-rules test's timeout
 
 #### R-592 Spec coverage counts an ID named in a `describe` title as tested
 - **Reviewers:** T-10

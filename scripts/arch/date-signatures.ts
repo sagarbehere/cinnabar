@@ -29,7 +29,7 @@ export const DATE_SIGNATURES: Signature[] = [
   // one elsewhere, never on a comment's line. The pickers' date choices (what a pick inserts) are the app's, out of scope.
   {
     id: 'near-day-literal',
-    pattern: /^(?!\s*(?:\/\/|\/?\*)).*['"`](?:Yesterday|Today|Tomorrow)\b/,
+    pattern: /['"`](?:Yesterday|Today|Tomorrow)\b/,
     scope: ['packages/ui/src/logic/**/*.ts'],
     allowed: ['packages/ui/src/logic/near-day.ts'],
     owner: 'NEAR_DAY_WORDS, nearDayWord in packages/ui/src/logic/near-day.ts',

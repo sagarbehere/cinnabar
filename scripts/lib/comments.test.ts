@@ -19,4 +19,15 @@ describe('withoutComments', () => {
     expect(doc.split('\n')).toHaveLength(4); // lines kept, so a line number still points at its line
     expect(doc.endsWith('\nrun();')).toBe(true);
   });
+
+  it('keeps a regex literal whole: a quote or a // in it neither opens a string nor a comment; a division is no regex', () => {
+    expect(withoutComments('const q = /[\'"]/; // note')).toBe('const q = /[\'"]/;        ');
+    expect(withoutComments('const url = /https?:\\/\\//; run(); // x')).toBe(
+      'const url = /https?:\\/\\//; run();     ',
+    );
+    expect(withoutComments('if (/[/]x/.test(s)) a(); // y')).toBe('if (/[/]x/.test(s)) a();     ');
+    expect(withoutComments('return /a/g.test(s); // z')).toBe('return /a/g.test(s);     ');
+    expect(withoutComments('const h = w / 2; // half')).toBe('const h = w / 2;        ');
+    expect(withoutComments('const r = (a) / (b) / c; // d')).toBe('const r = (a) / (b) / c;     ');
+  });
 });

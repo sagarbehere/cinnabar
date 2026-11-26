@@ -5,7 +5,7 @@ import { inTx } from './tx';
 import { deleteTaskTx } from './trash';
 import { exportData } from './export';
 import { importData } from './operations/import';
-import { taskCountText, viewCounts } from './view-counts';
+import { selectedCountText, taskCountText, viewCounts } from './view-counts';
 import { seedNewAccount, getView, loadViews, viewNeedsRepair } from './views';
 import { builtinViewId } from './ids';
 
@@ -85,5 +85,9 @@ describe('the header’s count', () => {
     expect(taskCountText(0)).toBe('0 tasks');
     expect(taskCountText(3, 11)).toBe('3 of 11 tasks');
     expect(taskCountText(1, 1)).toBe('1 of 1 task');
+  });
+
+  it('[UI-49] the header’s count of the tasks selected: "3 selected"', () => {
+    expect(selectedCountText(3)).toBe('3 selected');
   });
 });

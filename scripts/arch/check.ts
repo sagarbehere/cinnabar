@@ -31,12 +31,13 @@ import {
   collect,
   collectSpecOnly,
   FULL_RUN_ONLY,
+  e2eOnlyNow,
   leftSinceHead,
   rulesLeftOut,
   specOnlyCounts,
   type Collected,
 } from './collect';
-import { describeLeft } from './e2e-only';
+import { describeE2eOnly, describeLeft } from './e2e-only';
 import { exceptionsByRule } from './scan';
 import { SIGNATURES } from './signatures';
 import { REPO_ROOT as repo } from '../lib/paths';
@@ -117,6 +118,7 @@ function check(baseline: Counts, all: Collected): number {
   const below = belowBaseline(baseline, collected.counts);
   if (ratcheting) save(ratchet(baseline, collected.counts));
   reportExceptions(collected.exceptions);
+  for (const line of describeE2eOnly(e2eOnlyNow(repo))) console.log(line);
   // ADR 115: name the spec IDs leaving the e2e-only list, so the author reads their tests before the count goes down.
   if (below) for (const line of describeLeft(leftSinceHead(repo))) console.log(line);
   if (below && !ratcheting) {
