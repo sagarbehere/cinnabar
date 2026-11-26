@@ -91,7 +91,7 @@ export {
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';
-export { dropPreviewText, EXPORT_DONE, groupDropText, toastFor } from './commands/toasts';
+export { dropPreviewText, EXPORT_DONE, EXPORT_NOT_SAVED, groupDropText, toastFor } from './commands/toasts';
 export { toastWordsFor } from './commands/toast-words';
 export { type UndoEntry, UndoStack } from './commands/undo';
 export {

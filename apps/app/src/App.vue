@@ -306,7 +306,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
       finger: pointer.finger,
       share: () => ('share' in navigator ? navigator : undefined),
       saveDialog: props.host.saveDialog ? shellSaveDialog : undefined,
-      download,
+      download: props.host.downloads ? download : undefined,
     }),
     onFault,
     textFocused: () => isTextField(document.activeElement),

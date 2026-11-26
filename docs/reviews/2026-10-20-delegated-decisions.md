@@ -1244,3 +1244,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** *Copy* a declared key in `DIAGNOSTICS_KEYS` and its button; *Clear* the command `help.clearDiagnostics` (not in the palette), run by its button and ⌘⌫ in the same scope.
 - **Why:** the copy has to start in the handler to work on the phone, and every copy of the app already works this way; *Clear* has no such limit, so it is a command, as Q143 asked.
 
+## D188 — the iOS app's export when the share sheet doesn't open (2026-11-26)
+
+- **Question:** R-556: in the iOS app, a share sheet refused (the tap too long past) or failing fell back on an `<a download>` click that the web view gives no sign of honouring, then said "Exported all data". What should it do instead?
+- **Options:** keep the download and say nothing; skip the download and say nothing was saved, to try again; a toast with a button that opens the sheet again (a new tap; the toasts have no such action yet).
+- **Picked:** where the host has no download the person sees (`Host.downloads`, false in the iOS app), `saveFile` answers `unsaved` and the toast says "The export wasn’t saved: the share sheet didn’t open. Try Export again." ([UI-91]). Browsers, iOS Safari included, keep the download.
+- **Why:** a person must never believe a backup exists that may not; the share sheet works (the Simulator, ADR 236), so the fallback is rare, and a second try is the simplest way on. A toast action would be new UI for a rare case.

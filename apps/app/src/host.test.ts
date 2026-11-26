@@ -25,6 +25,7 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       keeping: true,
       wakes: false,
       saveDialog: false,
+      downloads: true,
       oneWindow: false,
       shellLinks: false,
     });
@@ -40,6 +41,7 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       keeping: false,
       wakes: false,
       saveDialog: true,
+      downloads: true,
       oneWindow: true,
       shellLinks: true,
     });
@@ -52,6 +54,7 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       keeping: false,
       wakes: true,
       saveDialog: false,
+      downloads: false,
       oneWindow: true,
       shellLinks: true,
     });

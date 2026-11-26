@@ -4,6 +4,7 @@
 import type { PropId } from '@cinnabar/filter';
 import {
   EXPORT_DONE,
+  EXPORT_NOT_SAVED,
   exportFileName,
   isLiveTask,
   listGroupingOf,
@@ -228,11 +229,14 @@ function targets(d: CommandDeps, above: Above) {
 
 /**
  * [UI-91] The export's file saved, not awaited (a Save dialog stays open as long as the person likes, and the queue goes
- * on): said only once saved; closed unsaved, nothing; a write that failed, as the command's error ([UI-73]).
+ * on): said only once saved; closed unsaved, nothing; a share sheet that didn't open with no download behind it, that
+ * nothing was saved; a write that failed, as the command's error ([UI-73]).
  */
 function saveExport(d: Pick<CommandDeps, 'download' | 'toasts' | 'problemOf'>, name: string, text: string) {
   d.download?.(name, text).then(
-    (saved) => void (saved === 'saved' && d.toasts.show(EXPORT_DONE)),
+    (saved) => {
+      if (saved !== 'closed') d.toasts.show(saved === 'saved' ? EXPORT_DONE : EXPORT_NOT_SAVED);
+    },
     (error: unknown) => d.toasts.show(d.problemOf(error, 'data.export')),
   );
 }

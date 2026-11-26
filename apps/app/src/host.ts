@@ -30,6 +30,8 @@ export interface Host {
   wakes: boolean;
   /** [UI-91] The export's Save dialog, through the shell's `save_export` (the Mac app's build). */
   saveDialog: boolean;
+  /** [UI-91] A page's `<a download>` reaches the person: a browser's, a desktop shell's; the iOS app's web view gives no sign that it honours one, so there the export trusts only the share sheet. */
+  downloads: boolean;
   /** [DATA-13] ADR 230: one window of the app on this device, a native app's (a browser may have several tabs). */
   oneWindow: boolean;
   /** [UI-117] ADR 235 decision 7: a link opens through the shell's `open_link` (the system's browser or mail; a native app's web view opens no new window); else in a new tab. */
@@ -54,6 +56,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
       keeping: true,
       wakes: false,
       saveDialog: false,
+      downloads: true,
       oneWindow: false,
       shellLinks: false,
     };
@@ -66,6 +69,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
     keeping: false,
     wakes: offers.wakes,
     saveDialog: os === 'macos',
+    downloads: os !== 'ios',
     oneWindow: true, // a native app opens one window (`tauri.conf.json`), and nothing opens another
     shellLinks: os !== 'other', // `open_link` is compiled in where the commands are (`cfg(apple)`)
   };

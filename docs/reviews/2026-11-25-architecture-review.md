@@ -126,7 +126,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Canonical:** the fallback answers `'failed'` (or a new `Saved` kind "not offered") when the host has no download the page can see succeed, and the toast says the file wasn't saved and how to get it (ADR 172 decision 6's share sheet); on the iPhone, the export tried once by hand and recorded.
 - **Spec/ADR:** [UI-91], [EXP-01] (what the toast says when nothing was saved).
 - **Guard:** `apps/app/src/download.test.ts` (if present; else a new one) with a host whose share refuses and no download: the answer isn't `'saved'`.
-- **Status:** open
+- **Status:** fixed (2026-11-26): the hand check on the Simulator (ADR 236's unit: the export's share sheet saves to Files, then "Exported all data"); the code: `Host.downloads` is false in the iOS app, where `saveFile` answers `unsaved` instead of a download click when the sheet doesn't open, and the toast says the export wasn't saved ([UI-91], D188); `download.test.ts`'s case. Left for the owner: the export once on the iPhone, with the next TestFlight build
 
 #### R-557 iOS lifetime: a queued job dies with the process, and a backup restored onto a new iPhone carries this device's identity (no decision)
 - **Reviewers:** S-9

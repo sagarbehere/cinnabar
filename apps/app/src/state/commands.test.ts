@@ -1,9 +1,10 @@
-import { EXPORT_DONE, foldOf, isFolded, asChanged, type Schema } from '@cinnabar/core';
+import { EXPORT_DONE, EXPORT_NOT_SAVED, foldOf, isFolded, asChanged, type Schema } from '@cinnabar/core';
 import { readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { currentSchema } from './commands';
 import { createTestStore, inboxWith, jumpCommand, type TestStore } from './testing';
+import type { Saved } from '../download';
 
 type Store = TestStore['store'];
 type Options = Parameters<typeof inboxWith>[1];
@@ -209,13 +210,14 @@ describe('the command runner (ADR 112)', () => {
     expect(files[0]!.text).toContain('\n  "'); // indented, for people to read (the owner, 2026-11-08)
   });
 
-  it('[UI-91] [EXP-01] “Exported all data” only once the file is saved: none when the dialog closed unsaved; a failed write says it couldn’t finish ([UI-73])', async () => {
-    const outcomes: (() => Promise<'saved' | 'closed'>)[] = [
+  it('[UI-91] [EXP-01] “Exported all data” only once the file is saved: none when the dialog closed unsaved; a failed write says it couldn’t finish ([UI-73]); a sheet that didn’t open with no download behind it says nothing was saved', async () => {
+    const outcomes: (() => Promise<Saved>)[] = [
       async () => 'closed',
       async () => 'saved',
       async () => {
         throw new Error('The disk is full.');
       },
+      async () => 'unsaved',
     ];
     let next = 0;
     const { store } = await inboxSelected(['Plan trip'], { download: () => outcomes[next++]!() });
@@ -227,6 +229,7 @@ describe('the command runner (ADR 112)', () => {
     expect(await toastAfter()).toBeNull();
     expect(await toastAfter()).toBe(EXPORT_DONE);
     expect(await toastAfter()).toBe('Couldn’t finish “Export all data (JSON)”.');
+    expect(await toastAfter()).toBe(EXPORT_NOT_SAVED);
   });
 
   it('[EXP-08] the import takes a file’s text: one that isn’t JSON is refused in core’s words (R-74)', async () => {

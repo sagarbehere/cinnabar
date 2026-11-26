@@ -77,6 +77,9 @@ function keptText(e: Extract<CommandEvent, { type: 'kept' }>): string {
 /** [EXP-01] [UI-91] An export's file saved: written, shared, or handed to the browser's download. */
 export const EXPORT_DONE = 'Exported all data';
 
+/** [UI-91] An export whose share sheet didn't open where no download can stand in (the iOS app): nothing was saved. */
+export const EXPORT_NOT_SAVED = 'The export wasn’t saved: the share sheet didn’t open. Try Export again.';
+
 /**
  * The toast for a command's events, or null: an undo or redo that kept rows ([CMD-46]), a new task's note ([CMD-20], [CMD-60]),
  * a step that moved a series ([UI-104]), a drop's outcome, else the undo label ([CMD-30]), else the import message ([EXP-06]).

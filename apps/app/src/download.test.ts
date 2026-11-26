@@ -7,6 +7,8 @@ function host(o: {
   canShare?: boolean;
   outcome?: 'shared' | 'AbortError' | 'NotAllowedError' | null;
   dialog?: (name: string, text: string) => Promise<boolean>;
+  /** The host has a download the person sees (`Host.downloads`): a browser's, not the iOS app's. */
+  downloads?: boolean;
 }) {
   const downloaded: string[] = [];
   const shared: File[] = [];
@@ -24,7 +26,7 @@ function host(o: {
     finger: () => o.finger,
     share: () => share,
     saveDialog: o.dialog,
-    download: (name) => void downloaded.push(name),
+    download: (o.downloads ?? true) ? (name) => void downloaded.push(name) : undefined,
   };
   return { save: saveFile(h), downloaded, shared, share };
 }
@@ -80,5 +82,18 @@ describe('[UI-91] the export, shared or downloaded', () => {
     });
     await expect(failed.save('x.json', '{}')).rejects.toThrow('permission');
     expect(failed.downloaded).toEqual([]);
+  });
+
+  it('[UI-91] the iOS app, with no download the person sees: a sheet that didn’t open, or none, is unsaved, never “saved”', async () => {
+    for (const h of [
+      host({ finger: true, outcome: 'NotAllowedError', downloads: false }),
+      host({ finger: true, canShare: false, downloads: false }),
+      host({ finger: true, outcome: null, downloads: false }),
+    ])
+      expect([await h.save('x.json', '{}'), h.downloaded]).toEqual(['unsaved', []]);
+    const shared = host({ finger: true, outcome: 'shared', downloads: false });
+    expect(await shared.save('x.json', '{}')).toBe('saved');
+    const closed = host({ finger: true, outcome: 'AbortError', downloads: false });
+    expect(await closed.save('x.json', '{}')).toBe('closed');
   });
 });
