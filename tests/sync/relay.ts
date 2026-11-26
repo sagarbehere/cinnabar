@@ -33,6 +33,8 @@ export interface TestRelay {
   /** Whether something went wrong that `takeErrors` hasn't taken yet, leaving it for the harness. */
   hasErrors: () => boolean;
   close: () => Promise<void>;
+  /** The relay itself, not through the proxy: as anyone on the network could reach it, for the gate's test. */
+  directUrl: string;
 }
 
 /**
@@ -71,29 +73,36 @@ export async function startTestRelay(): Promise<TestRelay> {
   const createSqliteDriver: CreateSqliteDriver = (name, options) =>
     deps.createSqliteDriver(join(dir.path, name) as Name, options);
   const run = createRun({ ...deps, createSqliteDriver, console: createConsole({ level: 'debug', output }) });
-  // Every owner admitted and within its quota, as `infra/relay`'s gate always answers both (`relayGate`). Without the
-  // first, `createRelay` checks no owner at all (a connection naming none is accepted, against [SYNC-15]); without the
-  // second, it serves a connection's first request and then none, and says nothing.
+  // Only the owners a connection through the proxy named are admitted: the tests' own accounts, wherever they were made
+  // (a replica, a page), so the relay, which listens on every interface (`createRelay` names no host), serves no one
+  // else on the network for the run's length. Within quota always, as `infra/relay`'s gate answers both (`relayGate`).
+  // Without the first, `createRelay` checks no owner at all (a connection naming none is accepted, against [SYNC-15]);
+  // without the second, it serves a connection's first request and then none, and says nothing.
+  const admitted = new Set<string>();
   const result = await run(
     createRelay({
       port: 0 as Port /* a free one */,
       name: Name.orThrow(`relay-${process.pid}-${++started}`),
-      isOwnerAllowed: () => true,
+      isOwnerAllowed: (ownerId) => admitted.has(ownerId),
       isOwnerWithinQuota: () => true,
     }),
   );
   if (!result.ok) throw new Error(`the test relay didn't start: ${JSON.stringify(result.error)}`);
   const relay = result.value;
-  const proxy = await relayProxy(relayUrlOf(relay.port), (status, url) =>
-    errors.push(
-      `relay: a connection refused with ${status} (${url}); the relay's last debug lines: ${recent.join(' | ') || 'none'}`,
-    ),
+  const proxy = await relayProxy(
+    relayUrlOf(relay.port),
+    (status, url) =>
+      errors.push(
+        `relay: a connection refused with ${status} (${url}); the relay's last debug lines: ${recent.join(' | ') || 'none'}`,
+      ),
+    (ownerId) => admitted.add(ownerId),
   );
   return {
     url: proxy.url,
     hold: proxy.hold,
     release: proxy.release,
     quiet: proxy.quiet,
+    directUrl: relayUrlOf(relay.port),
     takeErrors: () => errors.splice(0),
     hasErrors: () => errors.length > 0,
     close: async () => {

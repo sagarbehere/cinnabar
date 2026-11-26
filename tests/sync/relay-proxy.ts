@@ -30,6 +30,8 @@ export interface RelayProxy {
 export async function relayProxy(
   relayUrl: string,
   refused: (status: number, url: string) => void = () => {},
+  /** Told each owner a connection through the proxy names, before the relay hears of it (the test relay's gate). */
+  admit: (ownerId: string) => void = () => {},
 ): Promise<RelayProxy> {
   const server = createServer();
   const wss = new WebSocketServer({ noServer: true });
@@ -50,6 +52,8 @@ export async function relayProxy(
     if (refusing) return void socket.destroy();
     lastActivity = Date.now();
     // The page's or the replica's address names its owner (`?ownerId=`); the relay sees the same request.
+    const owner = new URL(request.url ?? '', 'ws://proxy').searchParams.get('ownerId');
+    if (owner) admit(owner);
     const upstream = new WebSocket(`${relayUrl}${request.url ?? ''}`);
     open.add(upstream); // a cut or a close while it connects ends it too
     upstream.once('unexpected-response', (req, res) => {

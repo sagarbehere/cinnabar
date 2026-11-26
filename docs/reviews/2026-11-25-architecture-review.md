@@ -329,7 +329,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `tests/sync/relay.ts:39-46`: "the relay, which listens on every interface (`createRelay` names no host)", reached by the proxy at `ws://[::1]:<port>`; `:73-76` `isOwnerAllowed: () => true, isOwnerWithinQuota: () => true`; `RelayConfig` (`infra/relay/node_modules/@evolu/common/dist/src/local-first/Relay.d.ts:19-60`) has no host option, so the test can't bind loopback today. The proxy itself binds `127.0.0.1` (`relay-proxy.ts:87`).
 - **Canonical:** the relay bound to loopback: ask Evolu for a `host` in `createRelay` (as `infra/relay` has `refusals.ts` wrapping its server, a test wrapper could re-`listen` on `::1`), or run the relay's `isOwnerAllowed` as a gate that admits only the ids the harness made (`replica.ownerId` is known at `harness.ts:77-90`).
 - **Guard:** `tests/sync/relay-proxy.test.ts` already checks each `listen` in `tests/` binds `127.0.0.1` (`relay.ts:43`); extend it to the relay's own server once it can be bound.
-- **Status:** open
+- **Status:** fixed (2026-11-26, Q146 as answered): the test relay admits only an owner some connection through its proxy (bound to `127.0.0.1`) has named, so the tests' own accounts, wherever made (a replica, a page), and no one else on the network (`relay.ts`'s gate, `relay-proxy.ts`'s `admit`); `relay-gate.test.ts` connects straight to the relay with an owner no test made and is refused (it fails with the old gate). Binding the relay to loopback waits on Evolu offering a `host`.
 
 #### R-576 Diagnostics' *Copy* and *Clear* have no command and no key
 - **Reviewers:** U-1
