@@ -55,7 +55,7 @@ test('[UI-116] [UI-113] Help → Diagnostics: the privacy line, Detailed timing 
   if (browserName === 'chromium') {
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied.split('\n')[0]).toMatch(
-      new RegExp(`^${APP_DISPLAY_NAME} .* \\(build 1\\) · .* · a browser · Detailed timing on · copied `),
+      new RegExp(`^${APP_DISPLAY_NAME} Version \\d+\\.\\d+\\.\\d+ · .* · a browser · Detailed timing on · copied `), // which build, as About says it (ADR 235)
     );
     expect(copied.split('\n')[1]).toMatch(/^Background wakes on build 1/);
   }
