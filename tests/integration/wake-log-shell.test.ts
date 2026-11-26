@@ -50,18 +50,27 @@ function topLevelArgs(inner: string): string[] {
   return [...args, inner.slice(from).trim()].filter((a) => a !== '');
 }
 
-/** Each call of the shell's log writers (`note`, `append`), not their definitions: its second argument, as written. Every call is read (R-493 review F1). */
+/** Each call of the shell's log writers (`STEP_AT`), not their definitions: its step argument, as written. Every call is read (R-493 review F1). */
 export function stepArguments(rust: string): string[] {
-  return [...rust.matchAll(/(?<!fn\s)\b(?:note|append)\(/g)].map(
-    (m) => topLevelArgs(bracketed(rust, m.index + m[0].length - 1))[1] ?? '',
+  return callArguments(rust, STEP_AT);
+}
+
+/** Where each function that writes a step takes it, and its detail: `note(app, step, detail)`, `note_at(app, at, step,
+ * detail)`, and `stop(id, step, timed)`, which writes its step through `note` (ADR 236). */
+const STEP_AT: Record<string, number> = { note: 1, note_at: 2, stop: 1 };
+const DETAIL_AT: Record<string, number> = { note: 2, note_at: 3 };
+
+/** The argument at each call's place in `at`, by the function called, as written. */
+function callArguments(rust: string, at: Record<string, number>): string[] {
+  const called = new RegExp(`(?<!fn\\s)\\b(${Object.keys(at).join('|')})\\(`, 'g');
+  return [...rust.matchAll(called)].map(
+    (m) => topLevelArgs(bracketed(rust, m.index + m[0].length - 1))[at[m[1] ?? ''] ?? -1] ?? '',
   );
 }
 
-/** Each call of `note`'s detail, its third argument, as written (`None` for none). */
+/** Each call's detail argument (`DETAIL_AT`), as written (`None` for none). */
 export function detailArguments(rust: string): string[] {
-  return [...rust.matchAll(/(?<!fn\s)\bnote\(/g)].map(
-    (m) => topLevelArgs(bracketed(rust, m.index + m[0].length - 1))[2] ?? '',
-  );
+  return callArguments(rust, DETAIL_AT);
 }
 
 /** The keys of each `json!({ … })` object in `rust`, every one read whatever it nests. */
@@ -79,10 +88,21 @@ describe('the shell writes the wake log core reads (R-493)', () => {
       'note(app.handle(), "failed", Some("x (y, z"));',
       'note(&h.get(x(1)), "deep", None);',
       'note(\n  &expired,\n  "expired",\n  None,\n);',
-      'append(&app, &step, detail.as_deref())',
-      'if let Err(e) = append(app, step, detail) {',
+      'note(&app, &step, detail.as_deref())',
+      'fn note_at(app: &tauri::AppHandle, at: u64, step: &str, detail: Option<&str>) {',
+      'note_at(app, woken_at, "joined", Some(&given));',
+      'move || stop(id, "ended", false)',
+      'append_all(app, at, &[(step, detail)])', // a writer below the step's: not a call that names one
     ].join('\n');
-    expect(stepArguments(rust)).toEqual(['"woken"', '"failed"', '"deep"', '"expired"', '&step', 'step']);
+    expect(stepArguments(rust)).toEqual(['"woken"', '"failed"', '"deep"', '"expired"', '&step', '"joined"', '"ended"']);
+    expect(detailArguments(rust)).toEqual([
+      'None',
+      'Some("x (y, z")',
+      'None',
+      'None',
+      'detail.as_deref()',
+      'Some(&given)',
+    ]);
     expect(jsonKeys('json!({ "at": 1, "step": s, "detail": d }) json!({ "at": f({ x: 1 }), "step": s })')).toEqual([
       ['at', 'step', 'detail'],
       ['at', 'step'],

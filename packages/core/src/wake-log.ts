@@ -300,7 +300,10 @@ function heardWords(entry: WakeEntry, wokenAt: number | null): string {
   return `The app took the wake after ${seconds(entry.at - wokenAt)}; ${how}`;
 }
 
-/** [UI-113] The log as Settings shows it, oldest first, each entry's time in the app's words (`timeOf`, the sync status's). */
+/**
+ * [UI-113] The log's entries in words, oldest first (*Diagnostics* shows them through `diagnosticLines`), each entry's
+ * time in the app's words (`timeOf`, the sync status's).
+ */
 export function wakeLines(entries: readonly WakeEntry[], timeOf: (at: number) => string): string[] {
   let wokenAt: number | null = null;
   return entries.map((entry) => {

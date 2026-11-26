@@ -219,13 +219,19 @@ fn shell_offers() -> ShellOffers {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
+    // [UI-108] ADR 236 decision 2: the background tasks registered before Tauri starts, so before launch ends, as iOS
+    // requires: with the scene manifest, `setup` runs at the first scene's connection, after launch
+    #[cfg(target_os = "ios")]
+    background::register(&context.config().identifier);
     let builder = tauri::Builder::default();
     #[cfg(target_os = "ios")]
     let builder = builder.setup(|app| {
         back_swipe(app)?;
         #[cfg(feature = "inspectable")]
         inspectable(app)?; // ADR 226: a TestFlight build made to measure only
-        background::register(app) // [UI-108] ADR 208: inside `didFinishLaunching`, as iOS requires
+        background::attach(app.handle()); // a wake handed over before now takes up the handle
+        Ok(())
     });
     #[cfg(apple)]
     let builder = builder.plugin(tauri_plugin_notifications::init());
@@ -265,7 +271,5 @@ pub fn run() {
     ]);
     #[cfg(not(apple))]
     let builder = builder.invoke_handler(tauri::generate_handler![shell_offers]);
-    builder
-        .run(tauri::generate_context!())
-        .expect("error while running the app");
+    builder.run(context).expect("error while running the app");
 }

@@ -23,18 +23,36 @@ const nativeOses = () =>
     ),
   ].map((m) => m[1] ?? '');
 
-/** A plist's top-level keys and their values, compared as text; a key whose value it can't read (a dict, a number) is an error, not skipped. */
+/**
+ * A plist's top-level keys and their values, compared as text without whitespace; a dict's value is read whole (ADR 236's
+ * scene manifest). A value of a kind it can't read (a number, a date) is an error, not skipped.
+ */
 function plistKeys(text: string): Map<string, string> {
-  const body = /<plist[^>]*>\s*<dict>([\s\S]*)<\/dict>\s*<\/plist>/.exec(text)?.[1] ?? '';
-  const read = new Map(
-    [
-      ...body.matchAll(/<key>([^<]+)<\/key>\s*(<string>[^<]*<\/string>|<(?:true|false)\/>|<array>[\s\S]*?<\/array>)/g),
-    ].map((m) => [m[1] ?? '', (m[2] ?? '').replace(/\s+/g, '')] as const),
+  let rest = (/<plist[^>]*>\s*<dict>([\s\S]*)<\/dict>\s*<\/plist>/.exec(text)?.[1] ?? '').replace(
+    /<!--[\s\S]*?-->/g,
+    '',
   );
-  const keys = [...body.matchAll(/<key>/g)].length;
-  if (keys !== read.size)
-    throw new Error(`a plist with ${keys} keys, ${read.size} of them read: a value of a kind this test doesn't read`);
+  const entry =
+    /^\s*<key>([^<]+)<\/key>\s*(<string>[^<]*<\/string>|<(?:true|false)\/>|<array>[\s\S]*?<\/array>|<dict>)/;
+  const read = new Map<string, string>();
+  for (let m = entry.exec(rest); m !== null; m = entry.exec(rest)) {
+    const end = m[2] === '<dict>' ? dictEnd(rest, m[0].length) : m[0].length;
+    read.set(m[1] ?? '', rest.slice(m[0].length - (m[2] ?? '').length, end).replace(/\s+/g, ''));
+    rest = rest.slice(end);
+  }
+  if (rest.trim() !== '')
+    throw new Error(`a plist value of a kind this test doesn't read: ${rest.trim().slice(0, 60)}`);
   return read;
+}
+
+/** Where the dict opened just before `from` closes: past its `</dict>`, nested dicts counted. */
+function dictEnd(text: string, from: number): number {
+  let depth = 1;
+  for (const tag of text.slice(from).matchAll(/<\/?dict>/g)) {
+    depth += tag[0] === '<dict>' ? 1 : -1;
+    if (depth === 0) return from + tag.index + tag[0].length;
+  }
+  throw new Error('a plist dict that never closes');
 }
 
 /** How Tauri lays a platform's file over the shared one: a JSON merge patch (RFC 7396), an array replaced whole. */
@@ -136,7 +154,7 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
       ).not.toBeNull();
   });
 
-  it('plistKeys reads a plist’s keys and refuses one whose value it can’t read (review F2 of fbd8c09)', () => {
+  it('plistKeys reads a plist’s keys, a dict whole, and refuses one whose value it can’t read (review F2 of fbd8c09)', () => {
     const plist = (inner: string) => `<?xml version="1.0"?><plist version="1.0"><dict>${inner}</dict></plist>`;
     expect(
       plistKeys(
@@ -150,7 +168,20 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
       ]),
     );
     expect(() => plistKeys(plist('<key>A</key><integer>1</integer>'))).toThrow();
-    expect(() => plistKeys(plist('<key>A</key><dict><key>B</key><string>x</string></dict>'))).toThrow();
+    expect(() => plistKeys(plist('<key>A</key><date>2026-11-26T00:00:00Z</date>'))).toThrow();
+    expect(() => plistKeys(plist('<key>A</key><string>x</string><key>B</key><integer>1</integer>'))).toThrow();
+    expect(
+      plistKeys(
+        plist(
+          '<key>A</key><dict><key>B</key><dict><key>C</key><true/></dict></dict><!-- a note --><key>D</key><false/>',
+        ),
+      ),
+    ).toEqual(
+      new Map([
+        ['A', '<dict><key>B</key><dict><key>C</key><true/></dict></dict>'],
+        ['D', '<false/>'],
+      ]),
+    );
   });
 
   it('R-489, R-491: Info.ios.plist holds every Info.plist key of ours, and the committed Info.plist holds them; the scanner’s camera string is among them', () => {
@@ -175,9 +206,15 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
       );
     expect(camera).toBe(true);
     // [UI-108] ADR 208, ADR 231: the wakes iOS gives only to an app that declares each mode and each task's identifier
-    // (`background.rs`'s: the bundle id's and the kind's); no scene manifest, so Tauri's `setup` (where the tasks are
-    // registered) runs inside `didFinishLaunching`
-    expect(built.has('UIApplicationSceneManifest')).toBe(false);
+    // (`background.rs`'s: the bundle id's and the kind's), registered before Tauri starts (ADR 236 decision 2)
+    // ADR 236 decision 1: the scene lifecycle, one scene of tao's delegate, so the window is born in its scene (the
+    // share sheet laid out whole); the built plist holds it too (above)
+    expect(ours.get('UIApplicationSceneManifest')).toBe(
+      '<dict><key>UIApplicationSupportsMultipleScenes</key><false/><key>UISceneConfigurations</key><dict>' +
+        '<key>UIWindowSceneSessionRoleApplication</key><array><dict><key>UISceneConfigurationName</key>' +
+        '<string>DefaultConfiguration</string><key>UISceneDelegateClassName</key><string>TaoSceneDelegate</string>' +
+        '</dict></array></dict></dict>',
+    );
     expect([ours.get('UIBackgroundModes'), ours.get('BGTaskSchedulerPermittedIdentifiers')]).toEqual([
       '<array><string>fetch</string><string>processing</string></array>',
       '<array><string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string><string>$(PRODUCT_BUNDLE_IDENTIFIER).processing</string></array>',

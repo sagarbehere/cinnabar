@@ -25,6 +25,12 @@ On the iPhone (iOS 27), the export's share sheet opened as a narrow card in the 
 - Simulator: the export's share sheet whole; start-up, the back swipe, a reminder's notification and its tap; a handler registered before `UIApplicationMain` fires (`_simulateLaunchForTaskWithIdentifier:` through the debugger, background tasks being otherwise unavailable on the Simulator), and the console's panic text read if anything aborts.
 - The owner's iPhone, with the next build: the export (sheet whole, the toast after *Save to Files*), a day of background wakes in *Diagnostics* (woken, up to date), a reminder, an unlock after a while away.
 
+## As built
+
+Decisions 1–2 and 5 (2026-11-26): the manifest in `Info.ios.plist` (`tauri-config.test.ts` requires it, its plist reader now reading a dict); `background::register` called in `run()` with the context's identifier before `builder.run()`, inside an autorelease pool; a handed-over task kept, its expiry and the shell's end set at once, without the handle; the log's line (at the hand-over's time), the next request and the call into the page wait for `setup`'s `attach` (`with_handle`), which runs what waited in order and only then publishes the handle. An expiry before `setup` ends the task at once and writes its lines later. Decision 3: the 27-second end counts from iOS's hand-over, the time iOS itself counts, so a later `setup` changes nothing in it.
+
+Simulator (iPhone 18 Pro, iOS 27.2): start-up works with the manifest; both handlers are in the scheduler's registrations after a launch. Since the Simulator refuses submissions, `_simulateLaunchForTaskWithIdentifier:` finds no request to fire; instead a task made by BGAppRefreshTask's private `_initWithIdentifier:activity:` was handed to the registered handler through lldb (its completion stubbed: a hand-made task has no activity, and completing it aborts with or without the shell). With the app running: woken, asked, the page's wake, done. Stopped at `attach` inside `setup`, before the handle: the task was kept, its line written at the hand-over's time once the handle came, the page loaded, was called, and finished the wake; expired there instead: ended at once, `expired` and `paused` written after. The share sheet, the back swipe and a reminder's tap: by hand.
+
 ## Consequences
 
 - The window is born in its scene: system screens lay out as on any iOS app; the iOS 27 SDK's requirement is met as Apple means it, not by tao's fallback.
