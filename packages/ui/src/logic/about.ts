@@ -1,5 +1,5 @@
 // [UI-117] Help → About's list and its *Built with* (ADR 235 decision 4, the owner's layout B): what each row says and
-// opens, from the build's links; a link the build hasn't is no row.
+// opens, from the project's links (`project-links.json`); a link left out is no row.
 import { plural } from '@cinnabar/core';
 import type { OpenSourceList, ProjectLinks } from '@cinnabar/core/app-info';
 
@@ -24,7 +24,7 @@ const linkText = (url: string): string => {
   return `${hostname.replace(/^www\./, '')}${pathname.replace(/\/+$/, '')}`;
 };
 
-/** [UI-117] About's list in its order: *Licence*, then *Source code*, *Support* and *Website* where the build has each. */
+/** [UI-117] About's list in its order: *Licence*, then *Source code*, *Support* and *Website* where the project has each. */
 export function aboutRows(links: ProjectLinks): AboutRow[] {
   return [
     { command: 'help.licence', value: LICENCE_NAME },
@@ -34,7 +34,7 @@ export function aboutRows(links: ProjectLinks): AboutRow[] {
   ];
 }
 
-/** [UI-117] ADR 235 decision 7: the address a link opens: the support address as `mailto:`; none where the build hasn't it. */
+/** [UI-117] ADR 235 decision 7: the address a link opens: the support address as `mailto:`; none where the project hasn't it. */
 export function linkAddress(links: ProjectLinks, link: ProjectLink): string | null {
   const value = links[link];
   return value && link === 'support' ? `mailto:${value}` : value;

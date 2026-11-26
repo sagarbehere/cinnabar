@@ -80,7 +80,7 @@ function addHelpCommands(add: Add): void {
     stays(viewCommand({ id: 'help.filterSyntax', title: 'Filter syntax', run: (ctx) => ui(ctx).showFilterSyntax() })),
   ); // [UI-60]
   // [UI-117] Help → About's rows, their titles the rows' labels; run by the page, which shows a link's row only where the
-  // build has the link, so not in the palette
+  // project has the link (`project-links.json`), so not in the palette
   const about = [
     uiCommand('help.licence', 'Licence', undefined, (ctx) => ui(ctx).openLicence()),
     uiCommand('help.source', 'Source code', undefined, (ctx) => ui(ctx).openProjectLink('source')),

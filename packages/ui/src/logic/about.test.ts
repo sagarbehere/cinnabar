@@ -21,7 +21,7 @@ describe('Help → About’s list (ADR 235)', () => {
     ]);
   });
 
-  it('[UI-117] a link the build hasn’t is no row, and opens nothing; the licence is always there', () => {
+  it('[UI-117] a link the project hasn’t is no row, and opens nothing; the licence is always there', () => {
     const none = { source: null, website: null, support: null };
     expect(aboutRows(none).map((r) => r.command)).toEqual(['help.licence']);
     expect(aboutRows({ ...none, website: 'https://example.org' }).map((r) => r.command)).toEqual([
