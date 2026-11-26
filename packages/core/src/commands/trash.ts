@@ -1,7 +1,7 @@
 // The Trash's and Help's commands ([CMD-32], ADR 033, [UI-60]), and restoring a view's task from the Trash ([VIEW-17]).
 import { emptyTrash, purgeTask, restoreTask } from '../operations/trash';
 import { plural } from '../plural';
-import { named, notEditing, stays, ui, uiCommand, viewCommand, type Add } from './kit';
+import { named, notEditing, onlyWhen, stays, ui, uiCommand, viewCommand, type Add } from './kit';
 import type { CommandContext } from './registry';
 import { undoable } from './undoable';
 
@@ -65,10 +65,14 @@ export function addTrashAndHelp(add: Add): void {
 /** [UI-60] Help, the keyboard shortcuts and the filter syntax. */
 function addHelpCommands(add: Add): void {
   add(stays(uiCommand('help.open', 'Help', undefined, (ctx) => ui(ctx).openHelp()))); // [UI-60]
+  // [UI-86] not in the phone's arrangement, which no keyboard comes with (the iPhone); the iPad keeps it
   add(
-    stays(
-      uiCommand('help.shortcuts', 'Keyboard shortcuts', [{ keys: '?', when: notEditing }], (ctx) =>
-        ui(ctx).showShortcuts(),
+    onlyWhen(
+      (ctx) => !ctx.phone,
+      stays(
+        uiCommand('help.shortcuts', 'Keyboard shortcuts', [{ keys: '?', when: notEditing }], (ctx) =>
+          ui(ctx).showShortcuts(),
+        ),
       ),
     ),
   );

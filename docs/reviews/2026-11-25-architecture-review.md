@@ -427,7 +427,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Severity:** minor (product). Confirmed by reading; the product question is the owner's.
 - **Evidence:** `apps/app/src/App.vue:122-125`: `keyPlatform(platformName(navigator.userAgent, navigator.maxTouchPoints))` maps iPhone and iPad to `'mac'` (`packages/core/src/device.ts:20-22,44`); Help always shows its keys ([UI-86], `docs/spec/ui.md:138`, `helpKeysFor(platform)` `App.vue:138`); `HelpScreen.vue:11-18` gates only `removing` and `diagnostics`. So the iPhone's Help has a page of ⌘ bindings. The iPad with a keyboard wants them; the iPhone never has one.
 - **Canonical:** the owner's call: hide the shortcuts page where `touchFirst` and the host is iOS with no hardware keyboard (iOS exposes none to the page; ADR 173's "a touch path on the phone" already covers each action), or keep it as the iPad's. A [UI-86] line either way.
-- **Status:** open
+- **Status:** fixed (2026-11-26, Q142 as answered): in the phone's arrangement (the iPhone; an iPad in a narrow split view) Help has no *Keyboard shortcuts* page (`HelpScreen`'s `shortcuts`, `App.vue` from `state.phone`) and `help.shortcuts` isn't offered (`onlyWhen(!ctx.phone)`); the iPad otherwise keeps both; [UI-86]'s line says so; tests in `touch-paths.test.ts` and the phone's Diagnostics test (Help's pages there).
 
 #### R-586 ADR 211 is accepted and built with no *As built*; ADR 152 says the relay deletion is "built before Cinnabar is released to everyone" while B-27 says "perhaps only once someone asks"
 - **Reviewers:** S-12

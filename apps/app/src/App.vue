@@ -439,6 +439,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
         :page="store.state.helpPage"
         :removing-help="host.removingHelp"
         :diagnostics="store.diagnostics.value !== null"
+        :shortcuts="!store.state.phone"
         @page="(k) => store!.openHelp(k)"
       >
         <CreatingTasksHelp

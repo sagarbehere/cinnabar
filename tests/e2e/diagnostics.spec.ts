@@ -83,13 +83,15 @@ test('[UI-116] Copy and Clear by their keys: Mod+C while no text is selected, Mo
   await expect(screen.getByText(WAKE_WORDS.none)).toBeVisible();
 });
 
-test('@phone [UI-116] [UI-32] on the phone, Help → Diagnostics is Help’s last tab, its controls a finger’s size and on the screen', async ({
+test('@phone [UI-116] [UI-32] [UI-86] on the phone, Help → Diagnostics is Help’s last tab, after Filter syntax (no shortcuts’ page), its controls a finger’s size and on the screen', async ({
   page,
 }) => {
   await openApp(page, { wakeLog: true });
   await viewsBack(page).tap();
   await openHelp(page, 'tap');
-  await help(page).getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'Diagnostics' }).tap();
+  const pages = help(page).getByRole('navigation', { name: 'Help pages' }).getByRole('button');
+  await expect(pages).toHaveText(['Creating tasks', 'Filter syntax', 'Diagnostics']); // [UI-86] no keyboard, no shortcuts' page
+  await pages.last().tap();
   await expect(help(page).getByRole('region', { name: WAKE_WORDS.summary })).toBeVisible();
   const within = '[role=region][aria-label=Help]';
   expect(await pastTheSides(page, within)).toEqual([]);

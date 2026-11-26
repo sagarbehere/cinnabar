@@ -16,8 +16,15 @@ const ALL_PAGES: [HelpPageKey, string][] = [
   ['diagnostics', 'Diagnostics'],
 ];
 
-const props = defineProps<{ page: HelpPageKey; removingHelp: boolean; diagnostics?: boolean }>();
+const props = defineProps<{
+  page: HelpPageKey;
+  removingHelp: boolean;
+  diagnostics?: boolean;
+  /** [UI-86] The keyboard shortcuts' page: not in the phone's arrangement, which no keyboard comes with. */
+  shortcuts?: boolean;
+}>();
 const SHOWN: Partial<Record<HelpPageKey, () => boolean>> = {
+  keys: () => props.shortcuts ?? true,
   removing: () => props.removingHelp,
   diagnostics: () => props.diagnostics ?? false,
 };

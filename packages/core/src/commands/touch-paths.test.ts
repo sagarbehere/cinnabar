@@ -115,4 +115,12 @@ describe('a touch path for every command on the phone', () => {
       touchFirst({ phone: false, finger: false }),
     ]).toEqual([true, true, false]);
   });
+
+  it('[UI-86] the keyboard shortcuts aren’t offered in the phone’s arrangement, which no keyboard comes with; an iPad (a finger in the desktop’s) keeps them', () => {
+    const registry = createDefaultRegistry();
+    const core = createTestCore();
+    const offers = (over: Partial<CommandContext>) =>
+      registry.available(commandContext(core, { listShown: true, ...over }).ctx).some((c) => c.id === 'help.shortcuts');
+    expect([offers({ phone: true }), offers({ finger: true }), offers({})]).toEqual([false, true, true]);
+  });
 });
