@@ -45,7 +45,7 @@ Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is revie
 | Types | every package, app, script and test (`tsc`, TS 7) | `npm run typecheck` |
 | ESLint | size limits (400 lines per `.ts`, 500 per `.vue`, 60 per function, 4 parameters, complexity 15, depth 4), `no-floating-promises` (full run), `method-signature-style: property` (a method's parameters are checked both ways, ADR 138), no empty `catch`, no `console` in product code, no `document`/`window` in app state | `eslint.arch.config.js` |
 | stylelint | colours, fonts, radii, sizes, shadows and layers only from `packages/ui/tokens.css` | `stylelint.arch.config.js` |
-| Formatting | Prettier's layout for the code and hand-written JSON, rustfmt's for the Rust (`npm run format` writes it, ADR 215) | `npm run format:check` |
+| Formatting | Prettier's layout for the code and hand-written JSON, rustfmt's for the Rust where cargo is installed (skipped, and said, elsewhere: `scripts/lib/format-rust.ts`) (`npm run format` writes it, ADR 215) | `npm run format:check` |
 | dependency-cruiser | the layer imports | `.dependency-cruiser.arch.mjs` |
 | Ownership signatures | a concept's pattern only in its owner | `scripts/arch/*signatures.ts` |
 | jscpd, knip | duplicated lines; unused files and exports | `scripts/arch/collect.ts`, `knip.jsonc` |

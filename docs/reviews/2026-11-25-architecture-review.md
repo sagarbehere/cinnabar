@@ -237,7 +237,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - `infra/relay/README.md:16` `--port <n>` changes only the server-side check URL (`scripts/lib/deploy-relay.ts:37-39,86-90`), not the listening port; `README.md:51` "prints the three commands" against `tunnel.sh:30-33`'s four. `README.md:60`'s example `"evolu":"8.27.2"` drifts with each upgrade and no test reads it. The deploying machine's prerequisites (`rsync`, `ssh`, `npm ci`, sudo on the server) aren't stated.
 - **Canonical:** the READMEs as the scripts behave: first install without `--relay`, then the address; the deploy gate and its override in both READMEs; `install.sh`'s template writes `CINNABAR_RELAY_PORT=4000`; `--port`'s sentence says what it checks.
 - **Guard:** `tests/integration/deploy-relay.test.ts` / `deploy-web.test.ts` already hold the scripts' flags: add a case that every flag the script's `arg()` reads is named in its README (the READMEs are files the tests can read), as `docs:check` reads paths.
-- **Status:** open
+- **Status:** fixed (2026-11-26): the relay's README: the first install without `--relay`, then the address; what `--port` does and doesn't; the four commands `tunnel.sh` prints; the version's example names the pin instead of a number; the deploying machine's and the server's prerequisites; `install.sh`'s settings template writes `CINNABAR_RELAY_PORT=4000`. The web README: the deploy's full-run gate and `--without-full-run`
 
 #### R-567 Launch items with no owner in the repository: no `PrivacyInfo.xcprivacy`; the export-compliance claim rests on one decision; the App Store listing's facts are outside the repo
 - **Reviewers:** S-7
@@ -320,7 +320,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `package.json` `format:check` runs `cargo fmt … --check`; `verify:quick` runs it (`verify:fast` and the full run both). `.github/workflows/ci.yml:17-23` installs Node and the browsers, no Rust toolchain, then `npm run verify`. The `macos-app` job (`:25-38`) runs only on a `refs/tags/v*` ref while the workflow has no tag trigger (`:5-6`), and `SPEC_CHECK_BASE` reads pull-request fields a `workflow_dispatch` never has (`:23`). B-202 names only the VPS.
 - **Canonical:** `format:check` (and `format`) run rustfmt only when the Rust changed or when `cargo` is on the PATH, saying which (as `scripts/visual.ts` says it skipped), or the CI job installs the toolchain; the dead `macos-app` job and the `SPEC_CHECK_BASE` line go or get their trigger.
 - **Guard:** `tests/integration/build-info.test.ts`-style test of the script's branch; the CI file is reviewer-only (ADR 155: CI is manual).
-- **Status:** open
+- **Status:** fixed (2026-11-26): `format` and `format:check` run rustfmt through `scripts/format-rust.ts`: cargo on the PATH, else rustup's `~/.cargo/bin`, else skipped and said (`scripts/lib/format-rust.ts`, tested); the CI file loses the dead `macos-app` job and the `SPEC_CHECK_BASE` line (a manual run judges HEAD~1..HEAD); B-202 closed
 
 #### R-575 The sync tests' relay listens on every interface and admits every owner (priority 7)
 - **Reviewers:** T-8
@@ -447,7 +447,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Reviewers:** S-14
 - **Severity:** minor. Confirmed by reading.
 - **Evidence:** `scripts/lib/testflight.ts:39`'s error text sends a stranger to `docs/runbooks.md`, the owner's deployment page; `infra/relay/README.md:60`'s `"evolu":"8.27.2"` literal has no test; `tests/integration/relay-settings.test.ts:47-62` compares the relay's pin with `packages/storage/package.json`, not the root `package.json:62`'s copy (npm's dedupe would likely catch a drift; suspicion).
-- **Status:** open
+- **Status:** fixed (2026-11-26): the TestFlight script's missing-settings message and header say what to set and where, not the owner's runbook; the relay README's version example names the pin; `relay-settings.test.ts` holds the root `package.json`'s `@evolu/common` to the app's too
 
 #### R-589 Spec IDs covered only end to end are a count no one can read, and [UI-49]'s words are composed in a component
 - **Reviewers:** S-15, T-11; T-11 joined
@@ -493,7 +493,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - `scripts/testflight.ts:40` prepends `$HOME/.cargo/bin` (rustup's default) rather than finding `cargo` on the PATH; a Homebrew Rust works only because the PATH already has it.
 - `scripts/test-impact/environment.ts:24` reads `~/Library/Logs/DiagnosticReports` (returns none elsewhere: fine). `playwright.config.ts:40` tunes workers to a 14-core Mac (documented; `E2E_WORKERS` overrides).
 - The by-hand lists remain where B-56 says (`WEBKIT_PROJECTS`, `scripts/test-impact/phone.ts:2`; the M-series check in three files, `budget.test.ts:8`, `scan.test.ts:11`, `browser.spec.ts:26`).
-- **Status:** open
+- **Status:** fixed (2026-11-26): the end-to-end browsers' user agent names Windows on a Windows host; `npm run testflight` puts cargo's folder on the PATH wherever `findCargo` finds it (the PATH, else rustup's default); the reading of macOS's crash reports and the 14-core worker count are documented and overridable, as the finding says; the by-hand lists stay B-56
 
 #### R-594 "Capitalise the first letter" is written four times
 - **Reviewers:** U-4
@@ -573,7 +573,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Steps:** `testflight.ts` computes the facts before `iosBuildArgs` and passes them in the environment; a test of `buildFacts` with that value set.
 - **Spec or ADR:** none ([UI-82] holds).
 - **Guard:** `tests/integration/build-info.test.ts`'s case: a tree whose only change is under `BUILD_REWRITES` is not `modified` (if the second canonical form is chosen).
-- **Status:** open
+- **Status:** fixed (2026-11-26): `buildFacts`' `modified` leaves out the Xcode project an iOS build rewrites as it starts (`BUILD_REWRITES`, git's pathspec from the top, so the web build's folder reads it the same); `build-info.test.ts` builds a checkout whose only change is there (not modified) and one with another change (modified)
 
 ## Open questions for the owner
 

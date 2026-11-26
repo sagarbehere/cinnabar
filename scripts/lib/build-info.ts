@@ -1,10 +1,13 @@
 // [UI-82] The facts of a build, read when it is built (ADR 150); `apps/app/vite.config.ts` hands them to the app.
 import type { BuildFacts } from '../../packages/core/src/app-info';
 import { git } from './git';
+import { BUILD_REWRITES } from './testflight';
 
 /**
  * `CINNABAR_VERSION`, when set, names the build (a packager's release); else the checked-out commit's date and short
- * hash, and whether anything is uncommitted; else, outside a git checkout (an archive), none. A build never fails for want of git.
+ * hash, and whether anything is uncommitted but the Xcode project an iOS build rewrites as it starts (`BUILD_REWRITES`,
+ * put back after it), so a build of a clean tree never reads as modified; else, outside a git checkout (an archive),
+ * none. A build never fails for want of git.
  */
 export function buildFacts(o: { env?: NodeJS.ProcessEnv; cwd?: string } = {}): BuildFacts {
   const name = (o.env ?? process.env).CINNABAR_VERSION?.trim();
@@ -15,6 +18,6 @@ export function buildFacts(o: { env?: NodeJS.ProcessEnv; cwd?: string } = {}): B
     kind: 'commit',
     date: git(['log', '-1', '--format=%cs'], at),
     hash: git(['rev-parse', '--short', 'HEAD'], at),
-    modified: git(['status', '--porcelain'], at) !== '',
+    modified: git(['status', '--porcelain', '--', ':(top)', `:(top,exclude)${BUILD_REWRITES}`], at) !== '',
   };
 }

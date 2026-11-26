@@ -36,7 +36,9 @@ export function uploadKeys(env: NodeJS.ProcessEnv): UploadKeys | { problem: stri
     !issuer && 'APP_STORE_CONNECT_ISSUER_ID',
   ].filter(Boolean);
   if (!team || !keyId || !issuer)
-    return { problem: `Set ${missing.join(', ')} first (docs/runbooks.md, the iOS app).` };
+    return {
+      problem: `Set ${missing.join(', ')} first: your Apple Developer team id, and an App Store Connect API key's id and issuer (App Store Connect → Users and Access → Integrations), its .p8 file in ~/.appstoreconnect/private_keys/.`,
+    };
   return { team, keyId, issuer };
 }
 

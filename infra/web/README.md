@@ -22,9 +22,10 @@ Once:
 npx wrangler@4.147.0 login                                                      # opens a browser to sign in
 npx wrangler@4.147.0 pages project create <project> --production-branch main
 ```
-Each deploy, from `main`, with HEAD committed and pushed (the script refuses anything else; the upload becomes the production deployment):
+Each deploy, from `main`, with HEAD committed and pushed, and a passing full run of that commit (or of the last commit before it that changed more than docs) in this machine's run log (`npm run verify:commit`, ADR 205); the script refuses anything else, and the upload becomes the production deployment:
 ```sh
 npm run deploy:web -- --project <project> --relay wss://<your relay>
+npm run deploy:web -- --project <project> --relay wss://<your relay> --without-full-run "<why>"   # no such run: the reason is kept in the deployment's message
 ```
 With `--relay`, it first asks the relay which Evolu protocol it speaks (`/version`) and warns if the build speaks another: such a web app wouldn't sync with it until both match (ADR 153, `infra/relay/README.md`).
 Then, once, in Cloudflare's dashboard: *Workers & Pages* → the project → *Custom domains* → add `app.<your domain>`. On a domain in the same account, Cloudflare adds its DNS record.
