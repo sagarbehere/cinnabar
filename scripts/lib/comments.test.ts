@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withoutComments } from './comments';
+import { codeOf, withoutComments } from './comments';
 
 describe('withoutComments', () => {
   it('[CMD-07] [DATA-58] blanks comments of every kind and keeps strings, so the check reads only what can be shown', () => {
@@ -29,5 +29,44 @@ describe('withoutComments', () => {
     expect(withoutComments('return /a/g.test(s); // z')).toBe('return /a/g.test(s);     ');
     expect(withoutComments('const h = w / 2; // half')).toBe('const h = w / 2;        ');
     expect(withoutComments('const r = (a) / (b) / c; // d')).toBe('const r = (a) / (b) / c;     ');
+  });
+
+  it('a closing tag and a postfix ++ or -- before a / are no regex', () => {
+    expect(withoutComments("x = i++ / 2; 'it/s'; // c\n'https://x'; Date.now();")).toBe(
+      "x = i++ / 2; 'it/s';     \n'https://x'; Date.now();",
+    );
+    expect(withoutComments('a = `<b>x</b>`; // c')).toBe('a = `<b>x</b>`;     ');
+  });
+});
+
+describe('codeOf: a file read as its language', () => {
+  it('a component: its script as code, its template’s text no code (an apostrophe opens nothing), its style as CSS', () => {
+    const vue = [
+      '<script setup lang="ts">',
+      'const q = /[\'"]/; // note',
+      '</script>',
+      '<template>',
+      "  <p>Don't</p> <a :href=\"'https://x'\">{{ Date.now() }}</a> <!-- Esc -->",
+      '</template>',
+      '<style>',
+      '.a { color: red; } /* why */',
+      '</style>',
+    ].join('\n');
+    expect(codeOf('X.vue', vue).split('\n')).toEqual([
+      '<script setup lang="ts">',
+      'const q = /[\'"]/;        ',
+      '</script>',
+      '<template>',
+      `  <p>Don't</p> <a :href="'https://x'">{{ Date.now() }}</a> ${' '.repeat('<!-- Esc -->'.length)}`,
+      '</template>',
+      '<style>',
+      '.a { color: red; }          ',
+      '</style>',
+    ]);
+  });
+
+  it('a stylesheet’s /* */ only, and any other file as code', () => {
+    expect(codeOf('a.css', 'a { content: "Don\'t"; } /* x */ b { }')).toBe('a { content: "Don\'t"; }         b { }');
+    expect(codeOf('a.ts', 'run(); // x')).toBe('run();     ');
   });
 });

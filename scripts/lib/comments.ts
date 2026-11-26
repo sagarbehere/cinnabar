@@ -52,13 +52,14 @@ const BEFORE_REGEX_WORDS = /(?:^|[^\w$])(?:return|typeof|case|in|of|new|delete|v
  * Whether a `/` here starts a regex literal: after nothing, an operator or an opening bracket or one of
  * `BEFORE_REGEX_WORDS`, never after a value (a name, a number, a closing bracket), where it divides.
  */
-function regexMayStart(before: string): boolean {
+export function regexMayStart(before: string): boolean {
   const code = before.trimEnd();
-  return code === '' || /[(,=:[!&|?{};+\-*%<>~^]$/.test(code) || BEFORE_REGEX_WORDS.test(code);
+  if (/(?:\+\+|--|<)$/.test(code)) return false; // `i++ / 2`, `i-- / 2` divide; `</b>` closes a tag
+  return code === '' || /[(,=:[!&|?{};+\-*%>~^]$/.test(code) || BEFORE_REGEX_WORDS.test(code);
 }
 
 /** Where the regex literal opened at `start` ends (after its flags), or null if its line ends first (not a regex). */
-function regexEnd(text: string, start: number): number | null {
+export function regexEnd(text: string, start: number): number | null {
   let inClass = false;
   for (let k = start + 1; k < text.length; k++) {
     const c = text[k]!;
@@ -73,4 +74,36 @@ function regexEnd(text: string, start: number): number | null {
     }
   }
   return null;
+}
+
+/** The text with only the comments of one kind blanked (`/* *\/` in CSS, `<!-- -->` in a template), nothing else read. */
+function blankOnly(text: string, open: string, close: string): string {
+  let out = '';
+  let at = 0;
+  for (let i = text.indexOf(open); i !== -1; i = text.indexOf(open, at)) {
+    const end = text.indexOf(close, i + open.length);
+    const stop = end === -1 ? text.length : end + close.length;
+    out += text.slice(at, i) + text.slice(i, stop).replace(/[^\n]/g, ' ');
+    at = stop;
+  }
+  return out + text.slice(at);
+}
+
+/**
+ * A file's code with its comments blanked, read as its language: a stylesheet's `/* *\/` only; a component's
+ * `<script>` as TypeScript (`withoutComments`), its `<style>` as a stylesheet and the rest, its template, with only
+ * `<!-- -->` blanked (a template's text isn't code: an apostrophe in "Don't" opens no string); anything else as code.
+ */
+export function codeOf(file: string, text: string): string {
+  if (file.endsWith('.css')) return blankOnly(text, '/*', '*/');
+  if (!file.endsWith('.vue')) return withoutComments(text);
+  const block = /(<script\b[^>]*>)([\s\S]*?)(<\/script>)|(<style\b[^>]*>)([\s\S]*?)(<\/style>)/g;
+  let out = '';
+  let at = 0;
+  for (const m of text.matchAll(block)) {
+    out += blankOnly(text.slice(at, m.index), '<!--', '-->');
+    out += m[1] ? `${m[1]}${withoutComments(m[2]!)}${m[3]}` : `${m[4]}${blankOnly(m[5]!, '/*', '*/')}${m[6]}`;
+    at = m.index + m[0].length;
+  }
+  return out + blankOnly(text.slice(at), '<!--', '-->');
 }

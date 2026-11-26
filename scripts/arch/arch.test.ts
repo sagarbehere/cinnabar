@@ -723,6 +723,13 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/values.ts', text, sig).hits).toEqual([]);
   });
 
+  it('the doc-comment rules read a regex literal as the stripper does: a /* inside one opens no comment, so a doc comment after it is read', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'detached-doc-comment');
+    // the regex's `/*` once opened a comment that the doc comment's `*/` closed, so the detached code went unseen
+    const code = ['run();', 'const o = /[/*]x/;', '/** A comment. */', '', 'export const x = 1;'].join('\n');
+    expect(scanFile('packages/core/src/x.ts', code, sig).hits.map((h) => h.line)).toEqual([5]);
+  });
+
   it('another device’s signer is caught as a literal and as a signed table derived from the schema, and core’s names pass', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'other-device-literal');
     const text = [

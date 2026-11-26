@@ -3,7 +3,7 @@
  * Pure: the caller reads the files.
  */
 import picomatch from 'picomatch';
-import { withoutComments } from '../lib/comments';
+import { codeOf } from '../lib/comments';
 import { TEST_CODE } from '../lib/paths';
 import { atIndent, brokenLines, pieceText } from './broken-lines';
 import { CHECKER, EXCLUDED, type Signature } from './signatures';
@@ -44,7 +44,7 @@ export function scanFile(file: string, text: string, signatures: Signature[]): S
   const result: ScanResult = { hits: [], exceptions: [] };
   if (applicable.length === 0) return result;
   const raw = text.split('\n');
-  const code = withoutComments(text).split('\n'); // a name in a comment is no use of it; line numbers kept
+  const code = codeOf(file, text).split('\n'); // a name in a comment is no use of it; read as the file's language, lines kept
   for (const s of applicable) {
     const lines = s.readsComments ? raw : code;
     // `seen`: a line in a hit already, so a piece holding it is not counted again (the piece's limit: one hit per piece).

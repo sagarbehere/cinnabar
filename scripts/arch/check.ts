@@ -108,6 +108,7 @@ function check(baseline: Counts, all: Collected): number {
   const up = increases(baseline, collected.counts);
   for (const i of up)
     console.error(`arch:check: ${i.rule} in ${i.file}: ${i.current} (baseline ${i.baseline}); ${explain(i.rule)}`);
+  for (const line of describeE2eOnly(e2eOnlyNow(repo))) console.log(line); // before any failure, a rise above all
   if (up.length) {
     console.error(
       `arch:check failed: ${up.length} rule/file count(s) went up. Fix them, or write a reasoned exception (docs/architecture.md §7). Code moved into a new file meets every rule.`,
@@ -118,7 +119,6 @@ function check(baseline: Counts, all: Collected): number {
   const below = belowBaseline(baseline, collected.counts);
   if (ratcheting) save(ratchet(baseline, collected.counts));
   reportExceptions(collected.exceptions);
-  for (const line of describeE2eOnly(e2eOnlyNow(repo))) console.log(line);
   // ADR 115: name the spec IDs leaving the e2e-only list, so the author reads their tests before the count goes down.
   if (below) for (const line of describeLeft(leftSinceHead(repo))) console.log(line);
   if (below && !ratcheting) {

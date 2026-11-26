@@ -5,6 +5,7 @@
  * itself or the line above.
  */
 /* eslint max-lines: ["error", { "max": 758, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
+import { regexEnd, regexMayStart } from '../lib/comments';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
@@ -61,6 +62,11 @@ const REPAIRS = [
 /** A doc-comment opener: two stars, then neither a third star (a banner) nor a slash (an empty comment). */
 const DOC_OPENER = /^\/\*\*(?![*/])/;
 
+/**
+ * What the doc-comment rules read of the comments above a line: where each opens and closes, and whether it is a doc
+ * comment at its line's start, which the stripper's blanked text (`withoutComments`) doesn't keep; they share its
+ * reading of regex literals.
+ */
 interface CommentState {
   /** The comment being read, if any: whether it's a doc comment opened at the start of its line. */
   open: { doc: boolean } | null;
@@ -88,6 +94,9 @@ function step(st: CommentState, line: string, j: number, k: number): number {
     st.open = { doc: DOC_OPENER.test(rest) && line.slice(0, k).trim() === '' };
     return 2;
   }
+  // a regex literal, as the comment stripper reads one: a `/*` or a quote inside it opens nothing
+  const regex = line[k] === '/' && regexMayStart(line.slice(0, k)) ? regexEnd(line, k) : null;
+  if (regex !== null) return regex - k;
   if (`'"\``.includes(line[k] as string)) st.quote = line[k] as string;
   return 1;
 }

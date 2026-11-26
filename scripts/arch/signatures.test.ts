@@ -766,7 +766,9 @@ describe('every ownership signature catches one form and lets its nearest legiti
       if (signature(id)[0]?.readsComments) return; // its own cases are the comments it reads
       const commented = caught
         .split('\n')
-        .map((line) => (file.endsWith('.css') ? `/* ${line} */` : `// ${line}`))
+        .map((line) =>
+          file.endsWith('.css') ? `/* ${line} */` : file.endsWith('.vue') ? `<!-- ${line} -->` : `// ${line}`,
+        )
         .join('\n');
       expect(scanFile(file, commented, signature(id)).hits, commented).toEqual([]);
     },
@@ -788,7 +790,7 @@ describe('every ownership signature catches one form and lets its nearest legiti
       expect(hits('packages/ui/src/styles/app.css', line), line).toBe(0);
   });
 
-  it("literal-display-name: also a template's text on a line of its own, and a tag's text; never a comment's line (review F1 of 6257803, lesson 8)", () => {
+  it("literal-display-name: also a template's text on a line of its own, and a tag's text; never in a comment (review F1 of 6257803, lesson 8)", () => {
     const check = (file: string, line: string) => scanFile(file, line, signature('literal-display-name')).hits;
     for (const caught of [
       '  Welcome to Cinnabar',
@@ -801,9 +803,10 @@ describe('every ownership signature catches one form and lets its nearest legiti
       "{{ 'Cinnabar' }}",
     ])
       expect(check('packages/ui/src/components/About.vue', caught), caught).not.toEqual([]);
+    const inScript = (code: string) => `<script setup lang="ts">\n${code}\n</script>`; // a comment where one is written
     for (const passed of [
-      "  // [UI-106] Settings → Notifications' link when macOS has notifications off for Cinnabar.",
-      ' * which Cinnabar keeps',
+      inScript("  // [UI-106] Settings → Notifications' link when macOS has notifications off for Cinnabar."),
+      inScript('/**\n * which Cinnabar keeps\n */'),
       '<!-- Cinnabar -->',
       'const name = APP_DISPLAY_NAME;',
       "import { x } from '@cinnabar/core';",
