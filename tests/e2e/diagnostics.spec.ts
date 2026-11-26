@@ -29,8 +29,8 @@ test('[UI-116] [UI-113] Help → Diagnostics: the privacy line, Detailed timing 
   await openHelp(page);
   const screen = help(page);
   const pages = screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button');
-  await expect(pages).toHaveText(['Creating tasks', 'Filter syntax', 'Keyboard shortcuts', 'Diagnostics']);
-  await pages.last().click();
+  await expect(pages).toHaveText(['Creating tasks', 'Filter syntax', 'Keyboard shortcuts', 'Diagnostics', 'About']); // [UI-117] About last
+  await pages.getByText('Diagnostics', { exact: true }).click();
   await expect(screenTitle(screen)).toHaveText('Diagnostics');
   await expect(screen.getByText(WAKE_WORDS.privacy)).toBeVisible();
   const detailed = screen.getByRole('switch', { name: WAKE_WORDS.detailed });
@@ -83,15 +83,15 @@ test('[UI-116] Copy and Clear by their keys: Mod+C while no text is selected, Mo
   await expect(screen.getByText(WAKE_WORDS.none)).toBeVisible();
 });
 
-test('@phone [UI-116] [UI-32] [UI-86] on the phone, Help → Diagnostics is Help’s last tab, after Filter syntax (no shortcuts’ page), its controls a finger’s size and on the screen', async ({
+test('@phone [UI-116] [UI-32] [UI-86] on the phone, Help → Diagnostics follows Filter syntax (no shortcuts’ page), About after it, its controls a finger’s size and on the screen', async ({
   page,
 }) => {
   await openApp(page, { wakeLog: true });
   await viewsBack(page).tap();
   await openHelp(page, 'tap');
   const pages = help(page).getByRole('navigation', { name: 'Help pages' }).getByRole('button');
-  await expect(pages).toHaveText(['Creating tasks', 'Filter syntax', 'Diagnostics']); // [UI-86] no keyboard, no shortcuts' page
-  await pages.last().tap();
+  await expect(pages).toHaveText(['Creating tasks', 'Filter syntax', 'Diagnostics', 'About']); // [UI-86] no keyboard, no shortcuts' page
+  await pages.getByText('Diagnostics', { exact: true }).tap();
   await expect(help(page).getByRole('region', { name: WAKE_WORDS.summary })).toBeVisible();
   const within = '[role=region][aria-label=Help]';
   expect(await pastTheSides(page, within)).toEqual([]);

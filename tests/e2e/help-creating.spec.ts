@@ -15,6 +15,7 @@ test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page la
     'Creating tasks',
     'Filter syntax',
     'Keyboard shortcuts',
+    'About',
   ]);
 
   const content = screen.getByLabel('Creating tasks', { exact: true });
