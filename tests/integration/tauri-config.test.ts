@@ -82,7 +82,7 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
       ReturnType<typeof tauriIosConfig>;
     expect(ios.app.windows).toEqual([{ title: APP_DISPLAY_NAME }]); // the screen's size, not the Mac's window
     expect(ios.bundle).not.toHaveProperty('targets');
-    expect(ios.bundle.iOS.minimumSystemVersion).toBe('15.0'); // ADR 207 decision 1: the notifications plugin's floor
+    expect(ios.bundle.iOS.minimumSystemVersion).toBe('17.0'); // ADR 207 decision 1's amendment: the oldest of the last few years
     expect(JSON.stringify([tauriConfig(), tauriMacosConfig(), tauriIosConfig()])).not.toMatch(/developmentTeam/); // decision 6: only from the environment
   });
 

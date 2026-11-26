@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-11-26, the hundred-and-twenty-seventh session._
+_Last updated: 2026-11-26, the hundred-and-twenty-eighth session._
 
 ## Where we are
 
@@ -20,8 +20,8 @@ _Last updated: 2026-11-26, the hundred-and-twenty-seventh session._
 
 **In order** (the owner, 2026-11-25 and 2026-11-26):
 1. **Build 2277 (B-210, Q149):** the owner's *Diagnostics* say whether the reload acts at a stuck unlock.
-2. **The review's findings left** (`docs/reviews/2026-11-25-architecture-review.md`, each status line says what is done): ADR 234's test (R-557; accepted 2026-11-26: a restore opens the account as it was): a replica opened from a copy of another's database file, both syncing through the test relay, converging, their node IDs apart; then R-577 (nine `use*` modules' unit tests, one unit each, the DOM behind a host first where needed); R-562 (Q138: the oldest Simulator; the owner's yes). Launch-bound, after the owner's yes on `~/cinnabar-launch/`: R-551, R-552 (the README is done: B-217).
-2b. **The owner's week of use** (2026-11-26, given in full): Done this session: the About page's placeholders ([UI-117]; the real page is B-214, before the launch), the removal page gone ([UI-112] withdrawn), the README, the website's removal steps moved to Install (committed in `~/experiments/cinnabar-website`, **not pushed**: a push may deploy; the owner's word), the iPhone icon's mark scaled to the Mac's (owner's choice). Then the next TestFlight build at the owner's word.
+2. **The review's findings left** (`docs/reviews/2026-11-25-architecture-review.md`): ADR 234's test, R-577 and R-562 (the minimum iOS 17.0, by reading: no older Simulator runs on macOS 27) are done; next the deferred scoped review and `npm run perf:sweep`, then the next TestFlight build at the owner's word. Launch-bound, after the owner's yes on `~/cinnabar-launch/`: R-551, R-552 (the README is done: B-217).
+2b. **The owner's week of use** (2026-11-26): all done (B-212, B-215 this session). The website's removal steps moved to Install are committed in `~/experiments/cinnabar-website`, **not pushed**: a push may deploy; the owner's word. Open with the owner: an × on the phone's Settings and Help (advised against: iOS gives pushed screens "‹", sheets an ×).
 3. **Launch prep, the owner's turn:** the checklist and drafts in `~/cinnabar-launch/` (App Store texts and privacy answers, the website's privacy and support additions, B-209). Claude's items after the owner's yes: the website edits; the repository audit's second half (the history with a secret scanner); ADR 219's code. Nothing published without the owner's yes.
 
 **Then:** Phase 7's exit (`docs/phases.md`: the iPhone's week, the iPad's hand checks); background wakes from the owner's *Diagnostics* (ADR 231's measure: wakes with a time limit); the stall's trigger (ADR 224's open question); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch. Before the website goes live: ADR 219 and the site's pages saying so.

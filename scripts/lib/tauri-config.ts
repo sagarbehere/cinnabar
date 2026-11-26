@@ -49,8 +49,10 @@ export const tauriMacosConfig = () => ({
 /** The iPhone's and the iPad's (ADR 207 decision 1): its oldest iOS. The team id is never here: Tauri reads `APPLE_DEVELOPMENT_TEAM`. */
 export const tauriIosConfig = () => ({
   $schema: '../../../node_modules/@tauri-apps/cli/config.schema.json',
-  // ADR 207 decision 1: never under iOS 15, tauri-plugin-notifications' floor (its Package.swift, `.iOS(.v15)`); the storage spike (unit 2) may raise it.
-  bundle: { iOS: { minimumSystemVersion: '15.0' } },
+  // ADR 207 decision 1's amendment: iOS 17.0, the oldest of the last few years (the owner's choice), above what the page needs
+  // by reading (Web Locks and `crypto.randomUUID` from 15.4, OPFS sync access handles in a worker from 16.4); measured
+  // on 27 only, as Xcode 27 runs no older Simulator. Above the notifications plugin's floor (`.iOS(.v15)`).
+  bundle: { iOS: { minimumSystemVersion: '17.0' } },
 });
 
 /** A bundle id as Apple takes it: reverse-DNS, letters, digits, hyphens and dots, at least two parts. */

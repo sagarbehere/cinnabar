@@ -2,7 +2,7 @@ name: cinnabar
 options:
   bundleIdPrefix: com.codemastery.cinnabar
   deploymentTarget:
-    iOS: 15.0
+    iOS: 17.0
 fileGroups: [../../src]
 configs:
   debug: debug

@@ -190,7 +190,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Steps:** (1) measure on the oldest Simulator runtime Xcode offers at or below 16.4; (2) set `minimumSystemVersion` to the lowest that starts (15.4 at least; 16.4 if the OPFS pool needs it); rerun `tauri ios init` (the test at `tauri-config.test.ts:89` holds the project to it); (3) ADR 207 decision 1's note.
 - **Spec or ADR:** ADR 207 decision 1, an amendment with the measured floor.
 - **Guard:** none can see it without a device; a reviewer item on `tauriIosConfig` ("the floor names its measurement"), and `tauri-config.test.ts` holding the comment's version to the config's.
-- **Status:** open
+- **Status:** fixed (2026-11-26): not measurable here (Xcode 27 runs no iOS 15 or 16 Simulator); by reading the page needs 16.4; the owner chose the oldest of the last few years, so the minimum is iOS 17.0 (ADR 207's amendment), the config's comment saying how it was chosen, `tauri-config.test.ts` holding the Xcode project to it
 
 #### R-563 The log's "no user text" promise (ADR 232 decision 7) is guarded by a brand and a comment naming a test that doesn't exist
 - **Reviewers:** C-1
