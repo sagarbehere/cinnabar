@@ -17,8 +17,15 @@ export interface SizedField {
   scrollTop: Ref<number>;
 }
 
-/** The editable text's width in the row editor (null: not measured), kept as the text changes. */
-export function useFieldSize(f: SizedField) {
+/** What else the size hears: the field's width changing, and the page's fonts finishing loading. */
+export interface FieldSizeHost {
+  watchWidth: (changed: () => void) => Pick<ResizeObserver, 'observe' | 'disconnect'>;
+  fonts: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
+}
+
+/** The field's size, kept as the text changes; `drawn` and `gone` as the field is drawn and goes. */
+export function fieldSize(f: SizedField, host: FieldSizeHost) {
+  /** The editable text's width in the row editor (null: not measured). */
   const textWidth = ref<number | null>(null);
   function measure() {
     if (f.editing) textWidth.value = f.mirror.value ? f.mirror.value.scrollWidth + 2 : null;
@@ -35,18 +42,28 @@ export function useFieldSize(f: SizedField) {
    * The field's width changed (a phone turned, a pane opened, a layout that came late): its text wraps anew. Only the width
    * is followed, so the height `grow` sets doesn't call it again; and whenever fonts finish loading, which may wrap differently.
    */
-  const widthWatch = widthWatcher(grow);
-  onMounted(() => {
-    measure();
-    grow();
-    if (!f.wraps || !f.input.value) return;
-    widthWatch.observe(f.input.value);
-    document.fonts.addEventListener('loadingdone', grow);
-  });
-  onBeforeUnmount(() => {
-    widthWatch.disconnect();
-    document.fonts.removeEventListener('loadingdone', grow);
-  });
+  const widthWatch = host.watchWidth(grow);
   watch(f.text, () => (measure(), grow()), { flush: 'post' }); // after the text is drawn
-  return textWidth;
+  return {
+    textWidth,
+    drawn() {
+      measure();
+      grow();
+      if (!f.wraps || !f.input.value) return;
+      widthWatch.observe(f.input.value);
+      host.fonts.addEventListener('loadingdone', grow);
+    },
+    gone() {
+      widthWatch.disconnect();
+      host.fonts.removeEventListener('loadingdone', grow);
+    },
+  };
+}
+
+/** The editable text's width in the row editor (null: not measured), kept as the text changes. */
+export function useFieldSize(f: SizedField) {
+  const size = fieldSize(f, { watchWidth: widthWatcher, fonts: document.fonts });
+  onMounted(size.drawn);
+  onBeforeUnmount(size.gone);
+  return size.textWidth;
 }
