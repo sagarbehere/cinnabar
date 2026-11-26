@@ -53,7 +53,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - **Severity:** debt (an exit hand check; a Join on the iPhone needs it or the typed phrase). Confirmed by reading the records.
   - **Evidence:** `apps/app/src/host.ts:64` `scanner: os === 'ios' && browser.camera`; `Info.ios.plist:9-10` `NSCameraUsageDescription`; ADR 207 `:76,78` "Still to try: Join's scanner"; `docs/runbooks.md:42` the check, no result recorded.
   - **Canonical:** the check on the next TestFlight build, its result in ADR 207's *As built* (the number of permission prompts, [UI-23]).
-- **Status:** open
+- **Status:** half fixed: the `**Exit:**` line is in `docs/phases.md`'s Phase 7 (as the owner chose for Q137, 2026-11-25: the week on the iPhone, the iPad by its hand checks); left: the week's record and the iPhone's hand checks (Join's scanner among them) on the next TestFlight build, recorded in ADR 207's *As built*
 
 #### R-551 ★ ADR 219 (the Mac app updates itself) is accepted with no code, no release runbook, and the version written by hand in two places; the .dmg the launch names doesn't exist yet
 - **Reviewers:** S-2
@@ -225,7 +225,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Not findings (checked):** the bundle id `com.codemastery.cinnabar` is ADR 029's permanent default with one owner (`packages/core/src/app-info.ts:8`), generated into `tauri.conf.json:5` by `npm run gen`, and a fork's override for release builds `CINNABAR_BUNDLE_ID` (`scripts/lib/tauri-config.ts:63-71`, tested `tests/integration/tauri-config.test.ts:182-188`); `packages/filter/LICENSE:3` and `Cargo.toml:5` carry the owner's name as copyright and author, which is attribution; `iPhone18,2` and `mac-studio` are example model names.
 - **Canonical:** the two ADR decision lines reworded to "the build's web address" / "the hosted relay's address, when one exists" (the values in `docs/runbooks.md`); `docs/archive/`'s three files either added to the allowed list in CLAUDE.md's fixed point (they are history, "not required reading") or scrubbed; the 2026-10-20 review records' quotes reduced to "the owner's tailnet host" and "the owner's domain"; `product.md:11`, `agent-api.md:8` and the two [SYNC-] lines say "a VPS the person runs".
 - **Guard:** the fixed point's own check: a test in `tests/integration/` (or `docs:check`) that greps the repository outside the allowed files for a list of the owner's values kept *outside the repository* (an ignored file, e.g. `~/.cinnabar-private-terms`), skipping when the file is absent; `docs/process.md` names it. A hand list in the repo would itself be the leak, so the list lives outside.
-- **Status:** half fixed (the records unit: ADR 136's and 137's decision lines, product.md, [SYNC-10], [SYNC-13], agent-api.md); docs/archive and the review records wait for Q141
+- **Status:** fixed: the records unit (ADR 136's and 137's decision lines, product.md, [SYNC-10], [SYNC-13], agent-api.md); `docs/archive/` and the review records by Q141 (the owner, 2026-11-25: history may hold the owner's values), now in CLAUDE.md's fixed point
 
 #### R-566 The relay's and the web app's READMEs can't be followed end to end by a stranger: the first install fails on `--relay`, the deploy gate is undocumented, the port must be hand-added
 - **Reviewers:** S-6
@@ -245,7 +245,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** no `PrivacyInfo.xcprivacy` anywhere (`find . -name PrivacyInfo.xcprivacy` outside `node_modules`: empty). `apps/app/src-tauri/Info.ios.plist:6-7` sets `ITSAppUsesNonExemptEncryption=false` for an app whose whole point is end-to-end encryption (Evolu): the claim rests on the standard-algorithms exemption decided in Q131 / ADR 207 decision 7 (`207:40`), and the yearly self-classification report that exemption can carry is mentioned nowhere. The listing's category and age rating are App Store Connect's; `tauri.conf.json:25` says `Productivity` for macOS. The texts and privacy answers are in `~/cinnabar-launch/` (`docs/progress.md:23`), outside the repository: fine for the owner's values, but a fork has nothing to start from.
 - **Canonical:** the owner checks Apple's current required-reason list against what the app's Rust and WebKit touch (`shell_files.rs:13-33` reads and writes files; `background.rs:604-610` reads `isLowPowerModeEnabled`/`thermalState`) and adds a manifest if any applies, kept in `apps/app/src-tauri/` and merged like `Info.ios.plist`; a line in ADR 207's *As built* on the encryption answer and its report; a fork-neutral checklist of the listing's facts in `docs/` (what the app collects: nothing; what the relay sees: ciphertext and an owner id).
 - **Guard:** `tests/integration/tauri-config.test.ts` holds the plist's keys once the owner decides.
-- **Status:** open
+- **Status:** the comparison drafted for the owner (`docs/reviews/2026-11-26-required-reason-apis.md`: the binary imports `stat` and `fstat`, the file-timestamp category, reason C617.1; no other category); the manifest waits for the owner's yes; the encryption answer's line and the listing's checklist with the launch
 
 #### R-568 Three ADRs disagree with the code or themselves: ADR 231's As built (the joining), ADR 224's heading, and a comment's quoted line
 - **Reviewers:** S-16; its third point moved to R-559
@@ -434,7 +434,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Severity:** minor (records that decide the launch's list). Confirmed by reading.
 - **Evidence:** `docs/adr/211-…md` has no `## As built` though [UI-111]/[UI-112] are built (`packages/core/src/removing-help.ts`, `cleared-storage.ts`, `lib.rs:77-103`). `docs/adr/152-deleting-from-the-relay.md:3`: "built before Cinnabar is released to everyone, and then perhaps only once someone asks for it" (the two halves contradict); `docs/backlog.md:23` (B-27) reads it as deferred until asked. The launch is a release to everyone.
 - **Canonical:** the owner says which; ADR 152's status line and B-27 say the same thing.
-- **Status:** half fixed (the records unit: ADR 211's As built); ADR 152 and B-27 wait for Q140
+- **Status:** fixed: ADR 211's *As built* (the records unit); ADR 152's status and B-27 by Q140 (the owner, 2026-11-25: not for the launch, built only when someone asks for their relay data to be deleted), both saying the same
 
 #### R-587 Backlog hygiene: a stale pointer and an entry that is history
 - **Reviewers:** S-13
