@@ -44,7 +44,7 @@ tauri-plugin-dialog = "2.8"
 core-foundation = "0.10"
 security-framework = "3"
 security-framework-sys = "2.17"
-# [UI-106] ADR 207 decision 3: the link to the app's page in iOS's Settings (`open_notification_settings` in src/lib.rs),
+# [UI-106] ADR 207 decision 3: the link to the app's notifications page in iOS's Settings (`open_notification_settings` in src/lib.rs),
 # through UIKit; the versions Tauri's own iOS runtime already builds.
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSDictionary", "NSDate", "NSError"] }

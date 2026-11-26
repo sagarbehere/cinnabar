@@ -70,7 +70,7 @@ function tauriNotifier(localState: LocalState, os: NativeOs): Notifier {
       await cancel([...ids]);
       await keep((keys) => Object.fromEntries(Object.entries(keys).filter(([id]) => !ids.includes(Number(id)))));
     },
-    openSettings: () => invoke('open_notification_settings'), // lib.rs: System Settings' Notifications pane on the Mac; the app's page in Settings on iOS
+    openSettings: () => invoke('open_notification_settings'), // lib.rs: System Settings' Notifications pane on the Mac; the app's notifications page in iOS's Settings
     // The plugin holds a click that launched the app until a listener is active (the spike, decision 49); `extra` comes back as `data`.
     onClick: async (clicked) => void (await onNotificationClicked((n) => clicked(n.data ?? {}))),
   };

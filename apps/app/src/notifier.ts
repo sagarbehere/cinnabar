@@ -15,7 +15,7 @@ export interface Notifier {
   schedule: (items: readonly (Scheduled & { reminder: Reminder })[]) => Promise<void>;
   /** Withdraws these. */
   cancel: (ids: readonly number[]) => Promise<void>;
-  /** Opens the OS's notification settings, where a refusal is changed (System Settings on the Mac; the app's page in Settings on iOS). */
+  /** Opens the OS's notification settings, where a refusal is changed (System Settings on the Mac; the app's notifications page in iOS's Settings). */
   openSettings: () => Promise<void>;
   /** [UI-110] Calls `clicked` with a clicked reminder's data; a click that launched the app is held until this listens. */
   onClick: (clicked: (data: Readonly<Record<string, unknown>>) => void) => Promise<void>;
