@@ -1,6 +1,9 @@
 // [UI-82] The facts of a build, read when it is built (ADR 150); `apps/app/vite.config.ts` hands them to the app.
 import type { BuildFacts, ProjectLinks } from '../../packages/core/src/app-info';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { git } from './git';
+import { REPO_ROOT } from './paths';
 import { BUILD_REWRITES } from './testflight';
 
 /** The count of commits to HEAD: the build number, the same in Help → About and on TestFlight (ADR 235 decision 2). */
@@ -26,12 +29,14 @@ export function buildFacts(o: { env?: NodeJS.ProcessEnv; cwd?: string } = {}): B
   };
 }
 
-/** [UI-117] ADR 235 decision 5: each link's build setting, and what its value must be. */
-const LINK_SETTINGS = {
-  source: { name: 'CINNABAR_SOURCE_URL', kind: 'https' },
-  website: { name: 'CINNABAR_WEBSITE_URL', kind: 'https' },
-  support: { name: 'CINNABAR_SUPPORT_EMAIL', kind: 'email' },
-} as const satisfies Record<keyof ProjectLinks, { name: string; kind: 'https' | 'email' }>;
+/** [UI-117] ADR 235 decision 5 (amended 2026-11-26): the file of the project's links, at the repository's root. */
+const LINKS_FILE = 'project-links.json';
+
+/** [UI-117] Each link and what its value must be. */
+const LINK_KINDS = { source: 'https', website: 'https', support: 'email' } as const satisfies Record<
+  keyof ProjectLinks,
+  'https' | 'email'
+>;
 
 /** Whether `value` is an `https:` address with a host, or an email address, as `kind` asks. */
 function linkProblem(value: string, kind: 'https' | 'email'): string | null {
@@ -41,17 +46,26 @@ function linkProblem(value: string, kind: 'https' | 'email'): string | null {
 }
 
 /**
- * [UI-117] ADR 235 decision 5: the project's links from the build's settings, trimmed; one unset or blank is none, and
- * one that isn't what it names fails the build, as a bad `CINNABAR_BUNDLE_ID` does, rather than ship a broken row.
+ * [UI-117] ADR 235 decision 5 (amended): the project's links from `LINKS_FILE`'s text, each trimmed; one left out or
+ * blank is none (About leaves its row out). A fork edits the file. One that isn't what it names, a key the file doesn't
+ * know (a typo) or a file that isn't JSON fails the build, rather than ship a broken row or silently drop one.
  */
-export function projectLinks(env: NodeJS.ProcessEnv = process.env): ProjectLinks {
-  const read = (key: keyof ProjectLinks): string | null => {
-    const { name, kind } = LINK_SETTINGS[key];
-    const value = env[name]?.trim();
+export function projectLinks(text: string = readFileSync(join(REPO_ROOT, LINKS_FILE), 'utf8')): ProjectLinks {
+  const read: unknown = JSON.parse(text);
+  if (typeof read !== 'object' || read === null || Array.isArray(read))
+    throw new Error(`${LINKS_FILE} isn't an object`);
+  const fields = read as Record<string, unknown>;
+  const unknownKeys = Object.keys(fields).filter((k) => !(k in LINK_KINDS));
+  if (unknownKeys.length > 0) throw new Error(`${LINKS_FILE} has keys it doesn't know: ${unknownKeys.join(', ')}`);
+  const link = (key: keyof ProjectLinks): string | null => {
+    const raw = fields[key];
+    if (raw === undefined) return null;
+    if (typeof raw !== 'string') throw new Error(`${LINKS_FILE}'s ${key} isn't text`);
+    const value = raw.trim();
     if (!value) return null;
-    const problem = linkProblem(value, kind);
-    if (problem) throw new Error(`${name} is ${problem}: ${value}`);
+    const problem = linkProblem(value, LINK_KINDS[key]);
+    if (problem) throw new Error(`${LINKS_FILE}'s ${key} is ${problem}: ${value}`);
     return value;
   };
-  return { source: read('source'), website: read('website'), support: read('support') };
+  return { source: link('source'), website: link('website'), support: link('support') };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aboutRows, BUILT_WITH, builtWithText, linkAddress, openSourceCount } from './about';
 
 describe('Help → About’s list (ADR 235)', () => {
-  it('[UI-117] Licence first, then Source code, Support and Website, each with its address in short, a host without www', () => {
+  it('[UI-117] Licence first, then Source code, Support and Website, each with its address in short: no scheme, www or closing slash', () => {
     const links = {
       source: 'https://github.com/example/todo',
       website: 'https://www.example.org/',
@@ -10,7 +10,7 @@ describe('Help → About’s list (ADR 235)', () => {
     };
     expect(aboutRows(links)).toEqual([
       { command: 'help.licence', value: 'AGPL 3.0' },
-      { command: 'help.source', value: 'github.com' },
+      { command: 'help.source', value: 'github.com/example/todo' },
       { command: 'help.support', value: 'help@example.org' },
       { command: 'help.website', value: 'example.org' },
     ]);

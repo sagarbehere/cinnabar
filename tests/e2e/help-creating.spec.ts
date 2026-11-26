@@ -7,6 +7,8 @@ import { shownKeys } from './support/shown-keys';
 import { help, screenTitle } from './support/landmarks';
 import { openHelp } from './support/screens';
 import { servesBuiltApp } from './support/server';
+import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+import { projectLinks } from '../../scripts/lib/build-info';
 
 test('[UI-117] [UI-82] Help → About names the build: the development server’s says so; a built app its version, build number and hash (ADR 235)', async ({
   app: page,
@@ -30,13 +32,23 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
   await openHelp(page);
   const tab = screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'About' });
   await tab.click();
-  // a build without the project's links (the tests') lists the licence alone
+  // the project's links, from its file, each with its address in short
   const links = screen.getByRole('navigation', { name: 'About links' }).getByRole('button');
-  await expect(links).toHaveText(['Licence AGPL 3.0']);
+  const { source, support, website } = projectLinks();
+  const short = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/+$/, '');
+  await expect(links).toHaveText([
+    'Licence AGPL 3.0',
+    ...(source ? [`Source code ${short(source)}`] : []),
+    ...(support ? [`Support ${support}`] : []),
+    ...(website ? [`Website ${short(website)}`] : []),
+  ]);
   await links.first().focus();
   await page.keyboard.press('Enter');
   await expect(screenTitle(screen)).toHaveText('Licence');
   const licence = screen.getByLabel('Licence', { exact: true });
+  await expect(licence.locator('.intro')).toHaveText(
+    `${APP_DISPLAY_NAME} is licensed under the GNU AGPL 3.0, with an additional permission for app stores; its filter language is under the MIT License.`,
+  );
   await expect(licence.getByRole('heading')).toHaveText([
     'GNU Affero General Public License 3.0',
     'The permission for app stores',

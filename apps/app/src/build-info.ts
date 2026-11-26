@@ -7,5 +7,5 @@ export const BUILD: BuildFacts | null = __APP_BUILD__;
 
 declare const __APP_LINKS__: ProjectLinks;
 
-/** [UI-117] ADR 235 decision 5: the project's links, from the build's settings (on the development server too). */
+/** [UI-117] ADR 235 decision 5: the project's links, from `project-links.json` (on the development server too). */
 export const LINKS: ProjectLinks = __APP_LINKS__;

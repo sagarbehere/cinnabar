@@ -25,7 +25,7 @@ const priority: PropertyDef = {
 };
 /** [UI-87] The phone's arrangement: its sizes, and Help one screen at a time. */
 const phone = () => document.documentElement.setAttribute('data-arrangement', 'phone');
-/** [UI-117] A fork's links, as a build's settings give them (ADR 235 decision 5); the app's icon from its public files. */
+/** [UI-117] A fork's links, as its `project-links.json` gives them (ADR 235 decision 5); the app's icon from its public files. */
 const rows = aboutRows({
   source: 'https://github.com/example/todo',
   website: 'https://example.org',

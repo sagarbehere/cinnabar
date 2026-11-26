@@ -112,7 +112,7 @@ const iosOnly = (): Plugin[] => (process.env.TAURI_ENV_PLATFORM === 'ios' ? [evo
 
 export default defineConfig(({ command }) => ({
   // [UI-82] Which build this is (ADR 150, ADR 235): its commit count and hash, read when building; none on the development server.
-  // [UI-117] The project's links, from the build's settings (ADR 235 decision 5), on the development server too.
+  // [UI-117] The project's links, from `project-links.json` (ADR 235 decision 5), on the development server too.
   define: {
     __APP_BUILD__: JSON.stringify(command === 'build' ? buildFacts() : null),
     __APP_LINKS__: JSON.stringify(projectLinks()),

@@ -18,16 +18,19 @@ export interface AboutRow {
 /** [UI-117] The licence, by the name About's row gives it. */
 export const LICENCE_NAME = 'AGPL 3.0';
 
-/** A web address as a row shows it: its host, without "www.". */
-const hostText = (url: string): string => new URL(url).hostname.replace(/^www\./, '');
+/** A web address as a row shows it: its host and path, without the scheme, "www." or a closing slash. */
+const linkText = (url: string): string => {
+  const { hostname, pathname } = new URL(url);
+  return `${hostname.replace(/^www\./, '')}${pathname.replace(/\/+$/, '')}`;
+};
 
 /** [UI-117] About's list in its order: *Licence*, then *Source code*, *Support* and *Website* where the build has each. */
 export function aboutRows(links: ProjectLinks): AboutRow[] {
   return [
     { command: 'help.licence', value: LICENCE_NAME },
-    ...(links.source ? [{ command: 'help.source', value: hostText(links.source) } as const] : []),
+    ...(links.source ? [{ command: 'help.source', value: linkText(links.source) } as const] : []),
     ...(links.support ? [{ command: 'help.support', value: links.support } as const] : []),
-    ...(links.website ? [{ command: 'help.website', value: hostText(links.website) } as const] : []),
+    ...(links.website ? [{ command: 'help.website', value: linkText(links.website) } as const] : []),
   ];
 }
 
@@ -64,7 +67,7 @@ export const BUILT_WITH: readonly BuiltWith[] = [
 export const builtWithText = (list: readonly BuiltWith[] = BUILT_WITH): string =>
   list.map((b) => `${b.name} (${b.licence})`).join(' · ');
 
-/** [UI-117] *All open-source licences*' first line: how many packages and distinct texts it lists. */
+/** [UI-117] *All open-source licences*' first line: how many packages (one under two licences' texts counted once) and distinct texts it lists. */
 export function openSourceCount(list: OpenSourceList): string {
   const packages = new Set(
     [...list.groups.flatMap((g) => g.packages), ...list.unfiled].map((p) => `${p.name}@${p.version}`),

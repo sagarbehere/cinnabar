@@ -180,7 +180,7 @@ export function openSourceList(shipped: readonly ShippedPackage[]): OpenSourceLi
   return { groups: sorted, unfiled: unfiled.sort(byName) };
 }
 
-/** A package's licence texts at `dir`, or null where it isn't installed (an optional package for another platform). */
+/** A package's licence texts at `dir`, or null where it isn't installed (`npmShipped` skips that for an optional package, else stops). */
 const installed = (dir: string): string[] | null => (existsSync(dir) ? licenceTexts(dir) : null);
 
 /**

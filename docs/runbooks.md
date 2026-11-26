@@ -19,12 +19,6 @@ How the owner's web app is served (ADR 147); the generic how-to is `infra/web/RE
 - **First looks:** the checks in `infra/web/README.md`; Pages' dashboard lists each deployment with its commit.
 - **Keep the zone's RUM off** (*Speed* → *Real User Measurements*): it injected Cloudflare's analytics beacon into the page, which the policy refuses (2026-10-19). With a browser's headers, `curl -s -H 'Accept: text/html' -A Mozilla https://app.cinnabar.app/ | grep cloudflareinsights` finds nothing.
 
-## The project's links in every build (ADR 235 decision 5)
-
-Help → About's *Source code*, *Support* and *Website* come from build settings; a build without one leaves its row out, and a bad value stops the build. Every build of the owner's (the web deploy, TestFlight, the Mac app) sets them, best once in the Mac's shell profile:
-`export CINNABAR_SOURCE_URL=https://github.com/sagarbehere/cinnabar CINNABAR_WEBSITE_URL=https://cinnabar.app CINNABAR_SUPPORT_EMAIL=support@cinnabar.app`
-The support address answers once Cloudflare Email Routing for `support@` is set up (waiting on the owner); the source link once the repository is public.
-
 ## Deploying a Phase 6 unit (ADR 202, ADR 200 decision 34)
 
 At the end of each unit, once its reviews are recorded and a full run passed on its last commit (units 6 and 7a also after a day on a throwaway account and the chaos test):

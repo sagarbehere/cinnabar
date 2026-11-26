@@ -43,27 +43,38 @@ describe('a build’s facts (ADR 150, ADR 235)', () => {
     expect(buildFacts({ env: {}, cwd: inApp })).toMatchObject({ kind: 'commit', modified: true });
   });
 
-  it('[UI-117] ADR 235 decision 5: the project’s links from the build’s settings, trimmed; unset or blank is none; a bad one fails the build', () => {
-    expect(projectLinks({})).toEqual({ source: null, website: null, support: null });
+  it('[UI-117] ADR 235 decision 5: the project’s links from its file, trimmed; one left out or blank is none; a bad value, an unknown key or a file that isn’t JSON fails the build', () => {
+    const file = (o: object) => JSON.stringify(o);
+    expect(projectLinks(file({}))).toEqual({ source: null, website: null, support: null });
     expect(
-      projectLinks({
-        CINNABAR_SOURCE_URL: ' https://github.com/example/todo ',
-        CINNABAR_WEBSITE_URL: 'https://example.org',
-        CINNABAR_SUPPORT_EMAIL: 'help@example.org',
-      }),
+      projectLinks(
+        file({
+          source: ' https://github.com/example/todo ',
+          website: 'https://example.org',
+          support: 'help@example.org',
+        }),
+      ),
     ).toEqual({
       source: 'https://github.com/example/todo',
       website: 'https://example.org',
       support: 'help@example.org',
     });
-    expect(projectLinks({ CINNABAR_WEBSITE_URL: '  ' }).website).toBeNull();
+    expect(projectLinks(file({ website: '  ' })).website).toBeNull();
     for (const bad of ['http://example.org', 'example.org', 'javascript:alert(1)', 'https://'])
-      expect(() => projectLinks({ CINNABAR_SOURCE_URL: bad }), bad).toThrow(
-        'CINNABAR_SOURCE_URL is not an https: address',
+      expect(() => projectLinks(file({ source: bad })), bad).toThrow(
+        "project-links.json's source is not an https: address",
       );
     for (const bad of ['help', 'help@example', 'mailto:help@example.org', 'help @example.org'])
-      expect(() => projectLinks({ CINNABAR_SUPPORT_EMAIL: bad }), bad).toThrow(
-        'CINNABAR_SUPPORT_EMAIL is not an email address',
+      expect(() => projectLinks(file({ support: bad })), bad).toThrow(
+        "project-links.json's support is not an email address",
       );
+    expect(() => projectLinks(file({ sources: 'https://example.org' }))).toThrow("keys it doesn't know: sources");
+    expect(() => projectLinks(file({ source: 42 }))).toThrow("source isn't text");
+    expect(() => projectLinks('[]')).toThrow("isn't an object");
+    expect(() => projectLinks('{ source: x }')).toThrow();
+  });
+
+  it('[UI-117] the repository’s own file reads, every link set', () => {
+    expect(Object.values(projectLinks()).every((v) => v !== null)).toBe(true);
   });
 });
