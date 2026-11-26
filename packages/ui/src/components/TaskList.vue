@@ -410,7 +410,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
             :depth="r.row.depth"
             :placeholder="entry?.placeholder"
             :quick="quick"
-            :touch="finger"
+            :finger="finger"
             :field-ref="keepEntryField"
             @parsed="onParsed"
           />
@@ -470,7 +470,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
         :placeholder="entry.placeholder"
         :label="`${entry.placeholder} title`"
         v-bind="quick"
-        touch
+        finger
         @parsed="onParsed"
       />
     </QuickAddSheet>

@@ -61,6 +61,7 @@ const hint = useKeyHint(); // [UI-61]
       <CommandButton v-slot="{ label }" command="view.saveQuickFilter" class="text-button save" :disabled="!canSave">{{
         label
       }}</CommandButton>
+      <!-- Not a CommandButton: Esc closing the bar is its own scope's key (QUICK_FILTER_KEYS), not a command's -->
       <button
         type="button"
         class="close bare-button press-box"

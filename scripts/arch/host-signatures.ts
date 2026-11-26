@@ -29,6 +29,16 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['apps/app/src/page-life.ts'],
     owner: 'createPageLife in apps/app/src/page-life.ts (ADR 175): onShown, onHidden, shown',
   },
+  // Every drag is a pointer drag (`useDragPointer`, owners row "Dragging"), but the chip chooser's: its few chips swap places
+  // on a drop rather than being placed between rows, and a finger moves them by their arrows, so the browser's own
+  // drag and drop is the smaller code there. Anywhere else it would be a second drag mechanism.
+  {
+    id: 'html5-drag',
+    pattern: /\bdraggable=|@drag(?:start|over|end)\b|@drop\b|addEventListener\(\s*['"](?:dragstart|drop)['"]/,
+    scope: PRODUCT,
+    allowed: ['packages/ui/src/components/ChipChooser.vue'],
+    owner: 'useDragPointer in packages/ui/src/logic/drag-pointer.ts (apps/app/src/drag.ts, sidebar-drag.ts)',
+  },
   // The page's reloads have one owner, which makes the update's wait for this window's writes ([UI-81]); the stuck check,
   // a join and an erase decide theirs through it.
   {

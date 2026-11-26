@@ -7,6 +7,7 @@ import {
   shortDateText,
   SHORT_MONTH_NAMES,
   SHORT_WEEKDAY_NAMES,
+  weekdayNameOf,
   weekday,
   weekdayNamed,
   type IsoDate,
@@ -23,6 +24,7 @@ import {
   REPEAT_MAX,
   sameDays,
   weekdayCode,
+  weekFrom,
   type MonthlyOn,
   type Nth,
   type RepeatEnd,
@@ -266,6 +268,11 @@ export function nthText(n: number): string {
 
 /** A weekday's short name in a phrase and the builder ("Mon"). */
 export const dayName = (d: Weekday): string => SHORT_WEEKDAY_NAMES[isoDayOf(d) - 1] as string;
+/** A weekday's whole name ("Monday"). */
+export const longDayName = (d: Weekday): string => weekdayNameOf(isoDayOf(d));
+/** [UI-22] The week's days from its start, each with its whole name: Settings' Workdays row and the repeat builder's days. */
+export const weekRows = (weekStart: number): { code: Weekday; name: string }[] =>
+  weekFrom(weekStart).map((code) => ({ code, name: longDayName(code) }));
 const every = (interval: number, unit: string): string =>
   interval === 1 ? `every ${unit}` : `every ${interval} ${unit}s`;
 

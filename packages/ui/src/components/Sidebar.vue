@@ -64,8 +64,8 @@ const props = withDefaults(
     screen?: 'help' | 'trash' | 'settings' | null | undefined;
     /** [UI-87] B-67: false when its owner (the store's `menu`) has closed the view's menu, as Back does; left out, the menu keeps its own state. */
     menuOpen?: boolean | undefined;
-    /** [UI-115] Whether a view or a group's heading drags (on a computer: not the phone's arrangement, nor under a finger). */
-    drags?: boolean | undefined;
+    /** [UI-115] The phone's arrangement or a finger (core's `touchFirst`), where no view or group's heading drags; unknown, none drags. */
+    touchFirst?: boolean | undefined;
     /** [UI-115] While a view or a group is dragged: where its drop would land. */
     arrange?: SidebarMark | null | undefined;
   }>(),
@@ -75,7 +75,7 @@ const props = withDefaults(
     trashCount: undefined,
     screen: undefined,
     menuOpen: undefined,
-    drags: undefined,
+    touchFirst: undefined,
     arrange: undefined,
   },
 );
@@ -104,7 +104,7 @@ const emit = defineEmits<{
 
 // [UI-115] A mouse's press that moves far enough drags the view or the heading; the views scroll at their edges meanwhile.
 const press = createSidebarPress({
-  drags: () => props.drags === true,
+  drags: () => props.touchFirst === false,
   started: (item, e) => emit('drag-start', item, e),
   win: window,
 });

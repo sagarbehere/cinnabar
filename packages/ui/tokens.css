@@ -212,6 +212,8 @@
   --linger-ring: round(16px * var(--icon-scale), 1px); /* [UI-17] [UI-94] the linger ring, scaled as an icon is */
   --completion-min-width: 220px; /* [CMD-43] the completion list, between these; placed by its drawn width (`listPlacement`) */
   --completion-max-width: 320px;
+  --completion-max-height: 360px; /* [UI-68] its tallest, before the room left caps it (`listPlacement`) */
+  --completion-row-gap: 4px; /* [UI-68] between the list and the row it completes */
 
   /* B-97, ADR 172 decision 4: the lengths components drew in pixels, each named by its role, at the values drawn */
   --hairline: 1px; /* a menu's separator; a visually hidden element's box */

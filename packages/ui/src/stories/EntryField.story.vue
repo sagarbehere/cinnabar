@@ -89,7 +89,7 @@ const today = '2026-09-30';
           :week-start="1"
           :workdays="DEFAULT_WORKDAYS"
           time-format="24h"
-          touch
+          finger
       /></ThemePair>
     </Variant>
   </Story>

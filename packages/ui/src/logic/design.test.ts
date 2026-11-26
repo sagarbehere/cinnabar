@@ -21,6 +21,9 @@ const productSources = () =>
     (f) => !isTestFile(f.path),
   );
 
+/** A length named in a module: `const <NAME>_(PX|HEIGHT|WIDTH|GAP|SIZE) = <number>`, the form a token replaces. */
+const lengthConstant = /\bconst [A-Z_]*(PX|HEIGHT|WIDTH|GAP|SIZE) = \d/;
+
 const tokens = readThemes(readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8'));
 
 /** The raw colours in a file's text, its `<style>` blocks left out of a `.vue` file (stylelint checks those, R-123). */
@@ -180,6 +183,24 @@ describe('design tokens', () => {
       f.content.split('\n').forEach((line, i) => literal.test(line) && offenders.push(`${f.path}:${i + 1}`));
     }
     expect(offenders).toEqual([]);
+  });
+
+  it('[UI-01] a length is a token, read where it is drawn: no module names one in pixels but timing.ts’s gestures', () => {
+    const offenders: string[] = [];
+    for (const f of productSources().filter(
+      (x) => x.path.endsWith('.ts') && x.path !== 'packages/ui/src/logic/timing.ts',
+    ))
+      f.content.split('\n').forEach((line, i) => lengthConstant.test(line) && offenders.push(`${f.path}:${i + 1}`));
+    expect(offenders).toEqual([]);
+    expect(
+      ['const LIST_MAX_HEIGHT = 360;', 'export const ROW_GAP = 4;', 'const ICON_SIZE = 17;'].map((l) =>
+        lengthConstant.test(l),
+      ),
+    ).toEqual([true, true, true]);
+    expect(['const COMPLETION_LIMIT = 12;', 'const PREVIEW_ROWS = 12;'].map((l) => lengthConstant.test(l))).toEqual([
+      false,
+      false,
+    ]);
   });
 
   it('[UI-56] a narrow list is one width everywhere: 560px', () => {

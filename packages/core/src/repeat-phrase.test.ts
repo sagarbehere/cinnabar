@@ -1,7 +1,14 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { lenientPhraseArb, repeatArb } from './arbitraries';
-import { formatRepeat, parseRepeat, type PhraseContext, type TypedRepeat } from './repeat-phrase';
+import {
+  formatRepeat,
+  longDayName,
+  parseRepeat,
+  weekRows,
+  type PhraseContext,
+  type TypedRepeat,
+} from './repeat-phrase';
 import { DEFAULT_WORKDAYS, writeRule } from './repeat-rule';
 
 /** Tuesday 10 Nov 2026, weeks from Monday. */
@@ -238,5 +245,24 @@ describe('repeat phrases', () => {
       }),
       { numRuns: 500 },
     );
+  });
+});
+
+describe('[UI-22] the week’s days from its start', () => {
+  it('[UI-22] each day’s code with its whole name, from the week’s first day', () => {
+    expect(weekRows(7).slice(0, 2)).toEqual([
+      { code: 'SU', name: 'Sunday' },
+      { code: 'MO', name: 'Monday' },
+    ]);
+    expect(weekRows(1).map((d) => d.name)).toEqual([
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ]);
+    expect(longDayName('SA')).toBe('Saturday');
   });
 });

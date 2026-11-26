@@ -3,7 +3,7 @@
 // items' ids `completionItemId` for the box's aria-activedescendant. Its box places it and keeps the highlighted item
 // (`useCompletionList`) and takes the keys; this draws it, and says when the pointer moves over an item or picks one.
 import { ref } from 'vue';
-import { completionItemId, type CompletionRow } from '../logic/completion-list';
+import { completionItemId, type CompletionRow, type ListPosition } from '../logic/completion-list';
 
 defineProps<{
   /** The list's id; each item's is `completionItemId(id, i)`. */
@@ -12,7 +12,7 @@ defineProps<{
   items: readonly CompletionRow[];
   /** The highlighted item, or -1 for none. */
   active: number;
-  position: { left: number; top: number; maxHeight: number };
+  position: ListPosition;
 }>();
 const emit = defineEmits<{ hover: [index: number]; choose: [item: CompletionRow] }>();
 
@@ -28,7 +28,11 @@ defineExpose({ el });
       class="qe-list popover"
       role="listbox"
       :aria-label="label"
-      :style="{ left: `${position.left}px`, top: `${position.top}px`, maxHeight: `${position.maxHeight}px` }"
+      :style="{
+        left: `${position.left}px`,
+        top: `${position.top}px`,
+        ...(position.maxHeight === null ? {} : { maxHeight: `${position.maxHeight}px` }),
+      }"
       @mousedown.prevent
     >
       <template v-for="(item, i) in items" :key="item.id">
@@ -58,6 +62,7 @@ defineExpose({ el });
   pointer-events: auto; /* a modal dialog sets none on the body, where the list is */
   width: max-content; /* its own width, wherever it sits: measured where it was, then placed by it (`keptInside`) */
   min-width: var(--completion-min-width);
+  max-height: var(--completion-max-height); /* until placed, when the room left may cap it */
   max-width: var(--completion-max-width);
   overflow-y: auto;
   font-size: var(--text-ui);

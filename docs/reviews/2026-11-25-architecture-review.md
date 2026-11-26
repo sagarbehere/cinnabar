@@ -362,7 +362,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Spec/ADR:** none.
 - **Guard:** the `weekday-names` signature extended as above (lesson 8: list the forms in the corpus: `git grep -n 'WEEKDAY_NAMES\['` shows exactly these).
 - **Lesson:** lesson 3 (an owner callers can't reach: the long-name helper never existed, so each caller indexed the list) and lesson 8 (the signature was built for the list form).
-- **Status:** open
+- **Status:** fixed (2026-11-26): filter's `weekdayName`, `weekdayNameOf`; core's `longDayName`, `weekRows` (Settings' Workdays and the repeat builder's days); the five sites moved; `weekday-names` now catches `WEEKDAY_NAMES[` anywhere but filter's dates.ts, its tests' passed example changed
 
 #### R-579 Rules that decide behaviour live in the app with no core function behind them
 - **Reviewers:** A-6
@@ -522,7 +522,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Canonical:** `--completion-max-height` and `--completion-row-gap` in `tokens.css`, read by `tokenPx` where the list is drawn and passed into `listPlacement` as `edge` already is.
 - **Migration:** two tokens, two parameters; the test (`list-placement.test.ts`) passes them.
 - **Guard:** `design.test.ts` scanning `logic/*.ts` for `const [A-Z_]*(PX|HEIGHT|WIDTH|GAP|SIZE) = \d` outside `timing.ts`.
-- **Status:** open
+- **Status:** fixed (2026-11-26): `--completion-max-height` and `--completion-row-gap` in `tokens.css`, read by `tokenPx` where the list is drawn and passed into `listPlacement` (`tallest`, `gap`); the list's style holds the token until placed; `design.test.ts` fails on a `const <NAME>_(PX|HEIGHT|WIDTH|GAP|SIZE) = <n>` in a module outside timing.ts (`VIEW_ICON_SIZE` is a step since R-595)
 
 #### R-597 The copy keys' "no text selected" check is written twice
 - **Reviewers:** U-7
@@ -539,7 +539,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Canonical:** `finger` everywhere a component means "the main pointer is a finger"; `inColumn` stays (it names a place, not the fact).
 - **Migration:** rename the two `touch` props; the type checker finds the callers.
 - **Guard:** reviewer item (no check sees a prop's name).
-- **Status:** open
+- **Status:** fixed (2026-11-26): `EntryField`'s and `ListEntryRow`'s `touch` are `finger`; Sidebar's `drags` (the negation of core's `touchFirst`, the phone's arrangement or a finger, not the finger alone) is `touchFirst`, named after core's definition
 
 #### R-599 The chip chooser drags with HTML5 drag and drop, a second drag mechanism
 - **Reviewers:** U-9
@@ -547,7 +547,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `packages/ui/src/components/ChipChooser.vue:125-129` `draggable="true"`, `@dragstart`, `@dragover.prevent`, `@drop.prevent`; every other drag is a pointer drag through `logic/drag-pointer.ts` (`apps/app/src/drag.ts`, `apps/app/src/sidebar-drag.ts`, owners row "Dragging"). No signature sees `draggable`/`@dragstart`, so a third mechanism could appear unnoticed. The finger's path exists (the arrows, `ChipChooser.vue:131-150`, B-93).
 - **Canonical:** either the pointer drag (`useDragPointer`) for the chips too, or a reasoned exception written at the element (the chips are few and the drop is a swap, not a placement). Either way a signature.
 - **Guard:** signature `html5-drag` (`draggable=|@dragstart|@drop\b`) over components, allowed nowhere or in `ChipChooser.vue` with its reason.
-- **Status:** open
+- **Status:** fixed (2026-11-26): kept, with its reason at the element (a drop swaps two of a few chips; a finger moves them by their arrows); signature `html5-drag` allowed in `ChipChooser.vue` alone
 
 #### R-600 The pickers fold case on their own
 - **Reviewers:** U-10
@@ -555,7 +555,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `packages/ui/src/logic/picker.ts:66` `normalize = (s) => s.toLowerCase()` is the palette's and every picker's match rule; ADR 227 made the filter language's case rule one owner in filter (`looseLabel`, `packages/filter/src/literals.ts:57`), with Unicode case deferred (ADR 227 decision 4, B-200). When that lands, the pickers won't follow.
 - **Canonical:** filter exports the one fold (`foldCase`), the pickers call it. The label lower-casings (`fields.ts:34`, `format.ts:260`, `quick-entry.ts:330`) are wording, not matching, and stay.
 - **Guard:** reviewer item until B-200; then the signature that guards the filter's fold covers `picker.ts`.
-- **Status:** open
+- **Status:** fixed (2026-11-26): filter's `foldCase` (`looseLabel` and `optionLabel` call it), the pickers' match calls it; Unicode case (B-200) then changes every match at once
 
 #### R-601 The view editor's Save and Cancel are plain buttons with hand-built hints, their reason unwritten
 - **Reviewers:** U-11
@@ -563,7 +563,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `packages/ui/src/components/ViewEditor.vue:285-296`: `hint('Save view', VIEW_EDITOR_KEYS.save)`, `:disabled="!canSave"`, `@click="save"` → `emit('save')` → `apps/app/src/state/editor.ts:304-325` runs `view.save` at the job's turn. The reason it isn't a `CommandButton` is sound (ADR 126: the `Changed` args are decided at the job's turn, not at the click) but is written at the store, not at the button; `QuickFilterBar.vue:68` (`hint('Close', …)`) and `ChipChooser.vue:44` are the other hand-built hints. The `hint-with-command` signature matches `keyOf('view.…` only, so a hint built from a keymap scope passes.
 - **Canonical:** keep them, with a one-line reason at each (`architecture.md` §7); B-34 covers the `:disabled` half.
 - **Guard:** reviewer item.
-- **Status:** open
+- **Status:** fixed (2026-11-26): a one-line reason at the view editor's Save and Cancel (a scope's keys; Save's changes worked out at the job's turn, ADR 126), at the quick filter's × and at the chips' hint
 
 #### R-602 Every iOS build says "modified" in its version, so the Diagnostics header can't tell a clean build from a dirty one
 - **Reviewers:** M-2

@@ -68,7 +68,7 @@ const props = defineProps<{
    * [UI-25] OQ-26 (a): the phone's quick-add sheet. A tap in the text only places the caret, a recognised part
    * included; each part has its own *Keep as text* under the summary line instead.
    */
-  touch?: boolean | undefined;
+  finger?: boolean | undefined;
 }>();
 const emit = defineEmits<{
   'update:modelValue': [text: string];
@@ -241,7 +241,7 @@ function keepTapped(span: { start: number; end: number }) {
 }
 /** [UI-25] On touch, the parts read now, each with its own *Keep as text*. */
 const keepable = computed(() =>
-  props.touch
+  props.finger
     ? parsed.value.spans.filter((s) => s.counts).map((s) => ({ ...s, text: props.modelValue.slice(s.start, s.end) }))
     : [],
 );
@@ -346,7 +346,7 @@ function tintAt(e: MouseEvent) {
 const hovering = ref(false);
 function onClick(e: MouseEvent) {
   syncCaret();
-  const span = props.touch ? null : tintAt(e); // [UI-25] on touch, a tap places the caret alone
+  const span = props.finger ? null : tintAt(e); // [UI-25] on touch, a tap places the caret alone
   if (span) keepAsText(span);
 }
 
@@ -402,7 +402,7 @@ defineExpose({
           @click="onClick"
           @select="syncCaret"
           @scroll="syncCaret"
-          @mousemove="hovering = !touch && tintAt($event) !== null"
+          @mousemove="hovering = !finger && tintAt($event) !== null"
           @mouseleave="hovering = false"
           @blur="ownAt = -1"
         />

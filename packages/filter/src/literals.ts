@@ -53,8 +53,14 @@ export function findOption<T extends { label: string }>(options: readonly T[], l
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+/**
+ * Text with its case folded, as every match that ignores case compares it (an option's label, a picker's query): the one
+ * fold, so a fuller one (Unicode's) changes every match at once (ADR 227 decision 4).
+ */
+export const foldCase = (s: string): string => s.toLowerCase();
+
 /** [PROP-20] A label as `findOption` compares it loosely: case and spacing ignored. Two options alike so can't both be found by it ([PROP-02]). */
-export const looseLabel = (s: string): string => s.trim().toLowerCase().split(/\s+/).join(' ');
+export const looseLabel = (s: string): string => foldCase(s.trim()).split(/\s+/).join(' ');
 
 /** A time of day, `HH:MM` ([DATA-02]). */
 export const isTimeOfDay = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);

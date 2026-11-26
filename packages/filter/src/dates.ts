@@ -129,6 +129,12 @@ export const monthNamed = (word: string): number | undefined => numberOfName(wor
 /** ISO weekday, 1 = Monday … 7 = Sunday. */
 export const weekday = (d: IsoDate): number => ((toUtc(d).getUTCDay() + 6) % 7) + 1;
 
+/** "Saturday": an ISO weekday's (1 = Monday) whole name. */
+export const weekdayNameOf = (isoDay: number): string => WEEKDAY_NAMES[isoDay - 1] as string;
+
+/** "Saturday": a date's weekday, whole. */
+export const weekdayName = (d: IsoDate): string => weekdayNameOf(weekday(d));
+
 /** "Sat": a date's weekday, short (shown, and typed: quick entry reads it). */
 export const shortWeekday = (d: IsoDate): string => SHORT_WEEKDAY_NAMES[weekday(d) - 1] as string;
 

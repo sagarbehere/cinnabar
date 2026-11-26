@@ -8,8 +8,7 @@ import {
   monthLength,
   SHORT_MONTH_NAMES,
   startOfWeek,
-  weekday,
-  WEEKDAY_NAMES,
+  weekdayName,
   type IsoDate,
 } from '@cinnabar/filter';
 import { ANCHOR_FIELD, type RepeatFrom } from './recurrence';
@@ -261,7 +260,7 @@ function sameWeek(rule: Rule<'weekly'>, ctx: PlanContext): RepeatWarning[] {
   if (!next || startOfWeek(next.date, ctx.weekStart) !== startOfWeek(today, ctx.weekStart)) return [];
   return [
     {
-      text: `Done on a ${WEEKDAY_NAMES[weekday(today) - 1]}, the next one is that week’s ${WEEKDAY_NAMES[weekday(next.date) - 1]}.`,
+      text: `Done on a ${weekdayName(today)}, the next one is that week’s ${weekdayName(next.date)}.`,
     },
   ];
 }

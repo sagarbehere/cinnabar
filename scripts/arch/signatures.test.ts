@@ -177,7 +177,7 @@ const CASES = {
   'weekday-names': {
     file: 'packages/ui/src/logic/calendar.ts',
     caught: "const DAYS = ['Mon', 'Tue', 'Wed'];",
-    passed: 'const head = `${WEEKDAY_NAMES[i]}, ${d}`;',
+    passed: 'const head = `${weekdayName(today)}, ${d}`;',
   },
   'default-chips': {
     file: 'apps/app/src/state/chips.ts',
@@ -451,6 +451,11 @@ const CASES = {
     file: 'packages/ui/src/components/AddDeviceDialog.vue',
     caught: "    copy: () => (document.getSelection()?.isCollapsed === false ? undefined : () => emit('copy')),",
     passed: "    copy: () => (textSelected() ? undefined : () => emit('copy')),",
+  },
+  'html5-drag': {
+    file: 'packages/ui/src/components/Sidebar.vue',
+    caught: '          draggable="true"',
+    passed: '          @pointerdown="press.down(item, $event)" :data-kind="\'drop\'" @click="run(\'drop\')"',
   },
   'hide-time-copy': {
     file: 'apps/app/src/resume-probe.ts',

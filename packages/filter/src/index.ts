@@ -37,6 +37,8 @@ export {
   resolveRelRange,
   namedWeekday,
   shortWeekday,
+  weekdayName,
+  weekdayNameOf,
   startOfNextWeek,
   startOfWeek,
   type TimeContext,
@@ -132,6 +134,7 @@ export {
 export {
   findOption,
   formatNumber,
+  foldCase,
   looseLabel,
   formatYesNo,
   isTimeOfDay,

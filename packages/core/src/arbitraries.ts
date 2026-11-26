@@ -1,7 +1,7 @@
 // fast-check generators of the closed rule set ([DATA-52]) and its phrases ([CMD-59]) (test support).
 import fc from 'fast-check';
-import { MONTH_NAMES, WEEKDAY_NAMES } from '@cinnabar/filter';
-import { formatRepeat, type PhraseContext, type TypedRepeat } from './repeat-phrase';
+import { MONTH_NAMES } from '@cinnabar/filter';
+import { formatRepeat, longDayName, type PhraseContext, type TypedRepeat } from './repeat-phrase';
 import {
   dayInMonth,
   inMonthOrder,
@@ -129,7 +129,7 @@ const list = (items: string[], s: Spelling) =>
 
 function lenientRule(rule: RepeatRule, s: Spelling, workdays: Weekdays): string {
   const dayName = (d: Weekday) => {
-    const name = WEEKDAY_NAMES[WEEKDAYS.indexOf(d)] as string;
+    const name = longDayName(d);
     return s.whole ? name : name.slice(0, 3);
   };
   const every = (unit: string) => (rule.interval === 1 ? `every ${unit}` : `every ${rule.interval} ${unit}s`);

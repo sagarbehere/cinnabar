@@ -70,10 +70,11 @@ export const DATE_SIGNATURES: Signature[] = [
   {
     id: 'weekday-names',
     pattern:
-      /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]|\bWEEKDAY_NAMES\.(flatMap|map)\(|\bWEEKDAY_NAMES\[[^\]]*\](\s+as\s+string)?\)?\.slice\(/,
+      /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]|\bWEEKDAY_NAMES\.(flatMap|map)\(|\bWEEKDAY_NAMES\[/,
     scope: PRODUCT,
     allowed: ['packages/filter/src/dates.ts'],
-    owner: 'WEEKDAY_NAMES, SHORT_WEEKDAY_NAMES, weekdayNamed in packages/filter/src/dates.ts',
+    owner:
+      'WEEKDAY_NAMES, SHORT_WEEKDAY_NAMES, weekdayNamed, weekdayName, weekdayNameOf in packages/filter/src/dates.ts (core: longDayName, weekRows)',
   },
   {
     id: 'month-names',

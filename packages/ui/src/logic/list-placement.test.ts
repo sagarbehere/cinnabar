@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { shownFrom } from './keyboard-inset';
-import { LIST_MAX_HEIGHT, listPlacement as placedBy, type ListPlacementInput } from './list-placement';
+import { listPlacement as placedBy, type ListPlacementInput } from './list-placement';
 
 const viewport = { top: 0, bottom: 800, width: 1200 };
-/** A list 320px wide as drawn, 8px from the edges (`--overlay-edge`). */
-const listPlacement = (o: Omit<ListPlacementInput, 'width' | 'edge'>) => placedBy({ width: 320, edge: 8, ...o });
+/** A list 320px wide as drawn, 8px from the edges (`--overlay-edge`), at most 360px tall, 4px from its row (the tokens). */
+const LIST_MAX_HEIGHT = 360;
+const listPlacement = (o: Omit<ListPlacementInput, 'width' | 'edge' | 'tallest' | 'gap'>) =>
+  placedBy({ width: 320, edge: 8, tallest: LIST_MAX_HEIGHT, gap: 4, ...o });
 /** A row near the top of the window, and one near its foot. */
 const high = { top: 100, bottom: 130 };
 const low = { top: 700, bottom: 730 };

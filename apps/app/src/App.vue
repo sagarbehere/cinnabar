@@ -401,7 +401,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
           :active-id="store.sidebar.value.activeId"
           :sync="store.sync.shown.value"
           :drop="store.dragView.value?.sidebar"
-          :drags="!touchFirst(store.state)"
+          :touch-first="touchFirst(store.state)"
           :arrange="store.sidebarDragView.value?.mark"
           @drag-start="startSidebarDrag"
           @select="(id) => store!.openFromSidebar(id)"

@@ -10,6 +10,8 @@ import {
   resolveRelDate,
   resolveRelRange,
   shortWeekday,
+  weekdayName,
+  weekdayNameOf,
   SHORT_MONTH_NAMES,
   SHORT_WEEKDAY_NAMES,
   weekdayNamed,
@@ -32,6 +34,7 @@ describe('the names of weekdays and months', () => {
     expect(SHORT_WEEKDAY_NAMES).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
     expect(SHORT_MONTH_NAMES.slice(0, 3)).toEqual(['Jan', 'Feb', 'Mar']);
     expect(shortWeekday('2026-11-10')).toBe('Tue');
+    expect([weekdayName('2026-11-10'), weekdayNameOf(1), weekdayNameOf(7)]).toEqual(['Tuesday', 'Monday', 'Sunday']);
   });
 });
 

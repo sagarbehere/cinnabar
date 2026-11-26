@@ -8,7 +8,7 @@ export { selectionInInbox } from './commands/flags';
 export { repeatSelected } from './commands/repeat-selected';
 export { bulkRepeatRow, repeatRow, repeatShown, UNREADABLE_REPEAT, type RepeatRow } from './repeat-shown';
 export { repeatSubjectsOf, type RepeatSubject } from './series-state';
-export { DEFAULT_WORKDAYS, isoDayOf, REPEAT_MAX, weekFrom, type Weekdays } from './repeat-rule';
+export { DEFAULT_WORKDAYS, REPEAT_MAX, type Weekdays } from './repeat-rule';
 export { recurrenceText } from './recurrence';
 export {
   anchorChoices,
@@ -391,6 +391,6 @@ export {
   repeatPlanInputs,
   type NewTaskAt,
 } from './typed-tasks';
-export { repeatsText } from './repeat-phrase';
+export { repeatsText, weekRows } from './repeat-phrase';
 export type { TypedRepeatPreview } from './typed-repeat';
 export { CHIP_TEXT, INHERITED_TEXT, SET_WITH_P_TEXT } from './commands/settings';

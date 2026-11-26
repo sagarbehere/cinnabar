@@ -5,7 +5,6 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
-- The app's icon on the iPhone and iPad home screen, and the web app's installed icon, draw the circle and tick as large against the tile as the Mac's icon does in the Dock; before, they looked about a fifth smaller.
 - In the iPhone and iPad app, when Cinnabar was started in the background (for a background refresh or a reminder) and couldn't open your data there, it now tries again by itself when you next open it, instead of showing "Cinnabar couldn’t open your data" with only *Reload*; the message shows only if that second try fails too.
 - Icons are drawn at five sizes instead of eleven, so icons of the same kind match; most moved by a pixel at most.
 - On the iPhone, Help no longer has a *Keyboard shortcuts* page, as no keyboard comes with it; the iPad keeps it.
@@ -136,6 +135,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- The app's icon on the iPhone and iPad home screen, and the web app's installed icon, draw the circle and tick as large against the tile as the Mac's icon does in the Dock; before, they looked about a fifth smaller.
 - Merging an export into an account that already has a property of the same name (such as Priority, made separately on each) now renames one of them as part of the import, and the import's message says which: "“Priority” was already here: the file’s is now “Priority (2)”." Undo puts both back. Before, the rename came after the import, on its own, saying two devices had made the property.
 - In the iPhone and iPad app, *Diagnostics* keeps 1,000 lines instead of 200, says each time the app starts which build started, and *Copy* puts a first line above them naming the version, the build, the iOS version and the model.
 - When something fails, the reason Cinnabar gives, under the message when your data can't be opened or erased and in the iPhone and iPad app's *Diagnostics*, now names what caused it too ("SqliteWasmCompileError ← RangeError: Out of memory"), and the kind of error before its words when it isn't a plain one.

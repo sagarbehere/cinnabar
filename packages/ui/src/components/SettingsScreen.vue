@@ -4,8 +4,6 @@
 // list of sections, a section, and a list's item over its list, each with "‹" (`app.back`) at the top left.
 import {
   DEVICE_NAME_KEYS,
-  isoDayOf,
-  weekFrom,
   type Weekdays,
   type notifyWords,
   SYNC_SETTINGS_KEYS,
@@ -14,6 +12,7 @@ import {
   type NotifyState,
   type SyncShown,
   type TimeFormat,
+  weekRows,
 } from '@cinnabar/core';
 import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
@@ -123,11 +122,7 @@ const emit = defineEmits<{
 const sectionName = computed(() => SECTIONS.find(([k]) => k === props.section)?.[1]);
 /** [UI-22] [DATA-62] The Workdays row: the week's days from its start, each with whether it is one. */
 const week = computed(() =>
-  weekFrom(props.weekStart).map((code) => ({
-    code,
-    name: WEEKDAY_NAMES[isoDayOf(code) - 1] as string,
-    on: props.workdays.includes(code),
-  })),
+  weekRows(props.weekStart).map((day) => ({ ...day, on: props.workdays.includes(day.code) })),
 );
 /** [UI-87] R-279: what each phone screen draws of a list and its panel (the desktop draws both), and its title (an item's is its panel's own). */
 const PHONE_PART: Record<SettingsPhoneScreen, SettingsPart> = { sections: 'both', section: 'list', panel: 'panel' };

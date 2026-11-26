@@ -38,7 +38,7 @@ const addable = computed(() =>
   props.chipOptions.filter((p) => !s.draft.chip_props.includes(p.key)).map((p) => ({ pick: p.key, label: p.name })),
 );
 const dragged = ref<string | null>(null);
-// [UI-86] a tooltip of keys alone: none while the glyphs are hidden
+// [UI-86] a tooltip of keys alone: none while the glyphs are hidden; the chips' keys are their scope's (CHIP_KEYS), no command's
 const chipKeys = computed(() =>
   glyphs()
     ? `${hint('Move earlier', CHIP_KEYS.earlier)}, ${hint('later', CHIP_KEYS.later)}, ${hint('remove', CHIP_KEYS.remove)}`
@@ -114,6 +114,8 @@ useFieldKeys(
     </div>
     <div v-else class="chip-list pills">
       <span v-if="chosenOptions.length" role="list" aria-label="Chips, in row order" class="pills">
+        <!-- The browser's drag and drop, the one outside the pointer drag (signature html5-drag): a drop swaps two of a few
+             chips rather than placing rows, and a finger moves them by their arrows -->
         <span
           v-for="(p, i) in chosenOptions"
           :key="p.key"

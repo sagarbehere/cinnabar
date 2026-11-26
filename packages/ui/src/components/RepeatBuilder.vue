@@ -14,16 +14,15 @@ import {
   ToggleGroupRoot,
 } from 'reka-ui';
 import {
-  isoDayOf,
   NTH_CHOICES,
   REPEAT_BUILDER_KEYS,
   REPEAT_MAX,
-  weekFrom,
   type AnchorChoice,
   type RepeatControls,
   type RepeatWarning,
+  weekRows,
 } from '@cinnabar/core';
-import { MONTH_NAMES, WEEKDAY_NAMES } from '@cinnabar/filter';
+import { MONTH_NAMES } from '@cinnabar/filter';
 import { computed, ref } from 'vue';
 import { useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
@@ -59,9 +58,7 @@ const choose =
 const number = (e: Event) => Number((e.target as HTMLInputElement | HTMLSelectElement).value);
 
 /** The week's days from the week start (core's order): their codes and names. */
-const week = computed(() =>
-  weekFrom(props.weekStart).map((code) => ({ code, name: WEEKDAY_NAMES[isoDayOf(code) - 1] as string })),
-);
+const week = computed(() => weekRows(props.weekStart));
 const FREQS = [
   ['daily', 'day'],
   ['weekly', 'week'],

@@ -721,17 +721,18 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/values.ts', text, sig).hits).toEqual([]);
   });
 
-  it('weekday names are written only in filter’s dates: a list or a map over them is caught (R-67)', () => {
+  it('weekday names are written only in filter’s dates: a list, a map over them or a name by index is caught (R-67)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'weekday-names');
     const text = [
       "const DAYS = ['Mon', 'Tue', 'Wed'];",
       'const DAYS = WEEKDAY_NAMES.map((d) => d.slice(0, 3));',
       'const WORDS = new Map(WEEKDAY_NAMES.flatMap((n, i) => [[n.toLowerCase(), i]]));',
       'const dayName = (d: Weekday): string => (WEEKDAY_NAMES[WEEKDAYS.indexOf(d)] as string).slice(0, 3);',
-      'const day = shortWeekday(date); const head = `${WEEKDAY_NAMES[i]}, ${d}`; const short = SHORT_WEEKDAY_NAMES[i]; const n = weekdayNamed(w);',
-      'const t = `${SHORT_WEEKDAY_NAMES[i]} ${WEEKDAY_NAMES[j]} ${text.slice(1)}`; const ws = SHORT_WEEKDAY_NAMES.map((n) => n.toLowerCase());',
+      'const head = `${WEEKDAY_NAMES[i]}, ${d}`;',
+      'const day = shortWeekday(date); const head = `${weekdayName(today)}, ${d}`; const short = SHORT_WEEKDAY_NAMES[i]; const n = weekdayNamed(w);',
+      'const t = `${SHORT_WEEKDAY_NAMES[i]} ${longDayName(code)} ${text.slice(1)}`; const ws = SHORT_WEEKDAY_NAMES.map((n) => n.toLowerCase());',
     ].join('\n');
-    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
     expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
   });
 

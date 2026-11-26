@@ -6,7 +6,7 @@ import { valueBoxCompletion, type ValueBox } from '@cinnabar/core';
 import type { SchemaContext } from '@cinnabar/filter';
 import { nextTick, ref, watch, type Ref } from 'vue';
 import { followShown, shownFrom, useShownPadding } from './keyboard-inset';
-import { LIST_MAX_HEIGHT, listPlacement } from './list-placement';
+import { listPlacement } from './list-placement';
 import { tokenPx } from './row-height';
 
 /** An item of a completion list. `insert` replaces the word being completed. */
@@ -72,9 +72,16 @@ export interface CompletionBox {
   syncCaret: () => void;
 }
 
+/** Where a box's list is drawn; `maxHeight` null before it is first placed. */
+export interface ListPosition {
+  left: number;
+  top: number;
+  maxHeight: number | null;
+}
+
 /** Where a box's list goes: under what it completes, placed again as what is shown moves. */
 function listPosition(box: CompletionBox, list: Ref<{ el: HTMLElement | null } | null>) {
-  const position = ref({ left: 0, top: 0, maxHeight: LIST_MAX_HEIGHT });
+  const position = ref<ListPosition>({ left: 0, top: 0, maxHeight: null }); // its tallest the token's until placed
   /**
    * R-275: while the list is open, the visual viewport moving (the keyboard opening or closing, iOS scrolling to the box)
    * places it again, and so does anything around the box scrolling (the phone's sheet, taller than its room), but the list's own.
@@ -107,6 +114,8 @@ function listPosition(box: CompletionBox, list: Ref<{ el: HTMLElement | null } |
         contentHeight: el.scrollHeight,
         width: el.offsetWidth, // as drawn, its widest its token's
         edge: tokenPx('--overlay-edge', el),
+        tallest: tokenPx('--completion-max-height', el),
+        gap: tokenPx('--completion-row-gap', el),
       });
     },
     { flush: 'post' },

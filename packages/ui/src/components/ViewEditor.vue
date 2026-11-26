@@ -281,6 +281,8 @@ const hint = useKeyHint(); // [UI-61]
           @choose="emit('discard')"
           @cancel="emit('stay')"
         />
+        <!-- Not CommandButtons: the editor's keys are a scope's (VIEW_EDITOR_KEYS), and *Save view*'s changed fields are
+             worked out at the job's turn, not at the click (ADR 126), so the store runs `view.save`, not the button -->
         <div class="actions">
           <button type="button" class="button" :title="hint('Cancel', VIEW_EDITOR_KEYS.cancel)" @click="emit('cancel')">
             Cancel

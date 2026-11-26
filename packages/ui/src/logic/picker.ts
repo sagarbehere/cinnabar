@@ -1,6 +1,6 @@
 // What a picker lists (PickerDialog): one item shape for every list built in ui logic and the store (R-07).
 import type { BareCommandId, DatePick, GroupBy } from '@cinnabar/core';
-import type { PropId } from '@cinnabar/filter';
+import { foldCase, type PropId } from '@cinnabar/filter';
 import type { IconName } from './icons';
 import type { ThemePreference } from './theme';
 
@@ -63,8 +63,6 @@ export interface PickerListOptions<V> {
   limit: number;
 }
 
-const normalize = (s: string) => s.toLowerCase();
-
 /** [CMD-13] What a combobox shows for a query, in order: the label or hint contains it; `searchOnly` items only once typed. */
 export function pickerList<V>(
   items: readonly PickerItem<V>[],
@@ -72,9 +70,9 @@ export function pickerList<V>(
   o: PickerListOptions<V>,
 ): PickerItem<V>[] {
   if (o.search) return o.search(query).slice(0, o.limit);
-  const q = normalize(query.trim());
+  const q = foldCase(query.trim());
   const matches = q
-    ? items.filter((i) => normalize(i.label).includes(q) || normalize(i.hint ?? '').includes(q))
+    ? items.filter((i) => foldCase(i.label).includes(q) || foldCase(i.hint ?? '').includes(q))
     : items.filter((i) => !i.searchOnly);
   const perGroup = new Map<string, number>();
   return [...(o.extra?.(query) ?? []), ...matches].filter((i) => {

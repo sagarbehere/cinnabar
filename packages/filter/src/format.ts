@@ -26,7 +26,7 @@ import {
 import { isIsoDate, SHORT_WEEKDAY_NAMES } from './dates';
 import { parse as peggyParse, SyntaxError as PeggySyntaxError } from './generated/parser';
 import { formatDuration } from './durations';
-import { formatNumber, formatYesNo, isTagWord } from './literals';
+import { foldCase, formatNumber, formatYesNo, isTagWord } from './literals';
 import { findField, isTextType, KEYWORDS, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
 
 /** `symbols`: the pill's look ([VIEW-04], ADR 119): ` · ` for `&`, `≤ ≥ ≠`, token by token, so a quoted string is never touched. */
@@ -168,7 +168,7 @@ function optionLabel(id: Literal, field: FieldInfo): string | null {
   const options = field.property?.options ?? [];
   const option = options.find((o) => o.id === id);
   if (!option?.label) return null;
-  return options.filter((o) => o.label.toLowerCase() === option.label.toLowerCase()).length === 1 ? option.label : null;
+  return options.filter((o) => foldCase(o.label) === foldCase(option.label)).length === 1 ? option.label : null;
 }
 
 /** [UI-20] [PROP-20] A list as a box holds it: its items separated by commas, each quoted only where it wouldn't read back alone; `readBoxList` reads it. */

@@ -12,7 +12,7 @@ const props = defineProps<{
   placeholder: string | undefined;
   quick: QuickContext;
   /** [UI-66] The main pointer is a finger. */
-  touch: boolean | undefined;
+  finger: boolean | undefined;
   /** The list's ref for the field, which it asks for the focus. */
   fieldRef: (field: unknown) => void;
 }>();
@@ -38,7 +38,7 @@ const hintShown = computed(() => !!text.value.trim() && glyphs());
       :label="`${placeholder ?? 'New task'} title`"
       :described-by="hintShown ? hintId : undefined"
       v-bind="quick"
-      :touch="touch"
+      :finger="finger"
       @parsed="(q) => emit('parsed', q)"
     />
     <!-- [UI-52] Once there's a title to save: which key finishes and which adds another (ADR 026). -->
