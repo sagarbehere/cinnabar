@@ -49,6 +49,7 @@ export {
   type ScopedKey,
   type ScopedKeymap,
   SYNC_DIALOG_KEYS,
+  DIAGNOSTICS_KEYS,
   SYNC_SETTINGS_KEYS,
   VIEW_SETTINGS_KEYS,
   ADD_DEVICE_KEYS,

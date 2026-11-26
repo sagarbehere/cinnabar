@@ -5,6 +5,7 @@ import { WAKE_WORDS } from '../../packages/core/src/wake-log';
 import { expect, openApp, test } from './support/fixtures';
 import { help, screenTitle, settings, toast, viewsBack } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
+import { mod } from './support/keys';
 import { openHelp, openSettings } from './support/screens';
 
 test('[UI-116] [UI-113] Help → Diagnostics: the privacy line, Detailed timing set apart, the summary in its own place, the log newest first; Copy and Clear', async ({
@@ -63,6 +64,23 @@ test('[UI-116] [UI-113] Help → Diagnostics: the privacy line, Detailed timing 
   await expect(toast(page)).toHaveText(new RegExp(WAKE_WORDS.cleared));
   await expect(screen.getByText(WAKE_WORDS.none)).toBeVisible();
   await expect(summary).toHaveCount(0);
+});
+
+test('[UI-116] Copy and Clear by their keys: Mod+C while no text is selected, Mod+Backspace', async ({
+  page,
+  browserName,
+}) => {
+  if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']); // as above
+  await openApp(page, { wakeLog: true });
+  await openHelp(page);
+  const screen = help(page);
+  await screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'Diagnostics' }).click();
+  await expect(screenTitle(screen)).toHaveText('Diagnostics');
+  await page.keyboard.press(`${mod}+c`);
+  await expect(toast(page)).toHaveText(new RegExp(WAKE_WORDS.copied));
+  await page.keyboard.press(`${mod}+Backspace`);
+  await expect(toast(page)).toHaveText(new RegExp(WAKE_WORDS.cleared));
+  await expect(screen.getByText(WAKE_WORDS.none)).toBeVisible();
 });
 
 test('@phone [UI-116] [UI-32] on the phone, Help → Diagnostics is Help’s last tab, its controls a finger’s size and on the screen', async ({

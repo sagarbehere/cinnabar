@@ -30,6 +30,7 @@ describe('Help → Keyboard shortcuts', () => {
       'In a text box (a title, a property, a name)',
       'In the text size panel',
       'In the repeat builder',
+      'In Help → Diagnostics (the iPhone and the iPad)',
       'In the Trash',
     ]);
   });

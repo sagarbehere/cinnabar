@@ -69,6 +69,10 @@ const TEXT_FIELD_TAGS = ['INPUT', 'TEXTAREA', 'SELECT'];
 export const isTextField = (el: { tagName: string; isContentEditable?: boolean } | null): boolean =>
   !!el && (TEXT_FIELD_TAGS.includes(el.tagName) || el.isContentEditable === true);
 
+/** ADR 149: whether text is selected on the page: then Mod+C copies that, as anywhere, and a copy key of the app's gives way. */
+export const textSelected = (doc: Pick<Document, 'getSelection'> = document): boolean =>
+  doc.getSelection()?.isCollapsed === false;
+
 /**
  * [CMD-28]'s order, innermost first: a scope's layer places it on the stack. `entry-field` is a text box
  * with its own completion list: the quick-entry text (its list and tints, [CMD-43], [UI-70]), inside the

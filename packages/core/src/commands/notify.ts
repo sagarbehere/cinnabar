@@ -50,6 +50,11 @@ export function addNotifyCommands(add: Add): void {
     ),
     palette: false,
   });
+  addDiagnosticsCommands(add);
+}
+
+/** [UI-113] [UI-116] Help → Diagnostics' commands: *Detailed timing*, this device's switch, and *Clear*. */
+function addDiagnosticsCommands(add: Add): void {
   // [UI-113] ADR 232 decision 5: *Detailed timing*, this device's switch (local, so no undo step); shown where the
   // diagnostics are (iOS), so not in the palette, as the switches above.
   add({
@@ -65,6 +70,14 @@ export function addNotifyCommands(add: Add): void {
       uiCommand('settings.detailedTimingOff', 'Turn detailed timing off', undefined, (ctx) =>
         device(ctx).setDetailedTiming(false),
       ),
+    ),
+    palette: false,
+  });
+  // [UI-116] *Clear*: the log emptied on this device. Its button and Help → Diagnostics' key run it; *Copy* is no command,
+  // as a queued command runs after the click or key is handled, when iOS no longer allows the clipboard (ADR 144).
+  add({
+    ...stays(
+      uiCommand('help.clearDiagnostics', 'Clear the diagnostics', undefined, (ctx) => device(ctx).clearDiagnostics()),
     ),
     palette: false,
   });

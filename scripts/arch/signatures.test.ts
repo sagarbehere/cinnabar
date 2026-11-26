@@ -447,6 +447,11 @@ const CASES = {
     caught: 'const reload = () => location.reload();',
     passed: 'const reload = reloadPage;',
   },
+  'text-selected-by-hand': {
+    file: 'packages/ui/src/components/AddDeviceDialog.vue',
+    caught: "    copy: () => (document.getSelection()?.isCollapsed === false ? undefined : () => emit('copy')),",
+    passed: "    copy: () => (textSelected() ? undefined : () => emit('copy')),",
+  },
   'hide-time-copy': {
     file: 'apps/app/src/resume-probe.ts',
     caught: '    hiddenAt = now();',

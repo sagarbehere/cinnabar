@@ -340,7 +340,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Spec/ADR:** [UI-116] gains the keys; no ADR.
 - **Guard:** a vitest in ui beside `command-labels.test.ts` that reads every component's `<button … @click="emit(`…`)">` and fails unless the component also calls `bindKeys` (a declared scope) or the button is listed with a reason; today `DiagnosticsHelp.vue` would be its one failure.
 - **Lesson:** lesson 7 (a second path around the rule): the fixed point is checked from the registry's side (every command has a touch path) but not from the control's side (every control runs a command or a declared key), so a control added with a store action passes every gate. The guard above closes that side.
-- **Status:** open
+- **Status:** fixed (2026-11-26, Q143 with D187): *Clear* is the command `help.clearDiagnostics` (not in the palette), run by its `CommandButton` and ⌘⌫; *Copy* is ⌘C (while no text is selected) and its button, in `DIAGNOSTICS_KEYS`, held while there are lines: a queued command would run too late for iOS's clipboard (ADR 144), as the sync dialog's copy; the shortcut sheet lists them; [UI-116] says the keys. The control-side guard is B-211 (12 components to judge first).
 
 #### R-577 Nine `use*` modules in `ui/src/logic` have no unit test
 - **Reviewers:** U-2
@@ -530,7 +530,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Evidence:** `packages/ui/src/components/SettingsScreen.vue:172` and `packages/ui/src/components/AddDeviceDialog.vue:64`, both `document.getSelection()?.isCollapsed === false` deciding that Mod+C is the browser's while text is selected (ADR 149).
 - **Canonical:** `textSelected(): boolean` in `logic/keymap.ts` beside `isTextField`, used by both bindings (and by a `DIAGNOSTICS_KEYS.copy` from R-576).
 - **Guard:** a signature `getSelection\(` allowed in `keymap.ts` only.
-- **Status:** open
+- **Status:** fixed (2026-11-26, with R-576): `textSelected` in `logic/keymap.ts`, used by Settings → Sync's, Add a device's and Diagnostics' copy keys; signature `text-selected-by-hand`.
 
 #### R-598 One device fact under four names on its way down
 - **Reviewers:** U-8

@@ -730,6 +730,7 @@ describe('task commands', () => {
       'detail.close',
       'edit.redo',
       'edit.undo',
+      'help.clearDiagnostics',
       'help.filterSyntax',
       'help.open',
       'help.shortcuts',

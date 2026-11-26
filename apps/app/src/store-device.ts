@@ -177,6 +177,7 @@ export function deviceActions(
     erase: Pick<DeviceActions, 'eraseData'>;
     keep: DeviceActions['protectData'];
     detailed: DeviceActions['setDetailedTiming'];
+    clearDiagnostics: DeviceActions['clearDiagnostics'];
     notify: {
       setNotify: DeviceActions['setNotify'];
       setMorningSummary: DeviceActions['setMorningSummary'];
@@ -188,6 +189,7 @@ export function deviceActions(
   return {
     renameDevice: d.label,
     setDetailedTiming: d.detailed,
+    clearDiagnostics: d.clearDiagnostics,
     setNotify: d.notify.setNotify,
     setMorningSummary: d.notify.setMorningSummary,
     openNotifySettings: d.notify.openSettings,

@@ -458,7 +458,6 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
           :log="store.diagnostics.value"
           :detailed="store.state.detailedTiming"
           @copy="store.copyWakeLog()"
-          @clear="store.clearWakeLog()"
         /><!-- [UI-116] its tab only where the log is written -->
         <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
       </HelpScreen>

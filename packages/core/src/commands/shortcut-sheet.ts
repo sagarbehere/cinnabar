@@ -16,6 +16,7 @@ import {
   QUICK_FILTER_KEYS,
   ROW_EDITOR_KEYS,
   SYNC_DIALOG_KEYS,
+  DIAGNOSTICS_KEYS,
   SYNC_SETTINGS_KEYS,
   VIEW_SETTINGS_KEYS,
   ADD_DEVICE_KEYS,
@@ -87,6 +88,7 @@ export const SHEET_GROUPS: readonly (readonly [heading: string, places: readonly
   ['In a text box (a title, a property, a name)', [TEXT_BOX_KEYS, DEVICE_NAME_KEYS]],
   ['In the text size panel', [TEXT_SIZE_KEYS]], // [UI-94]
   ['In the repeat builder', [REPEAT_BUILDER_KEYS]], // [UI-102]
+  ['In Help → Diagnostics (the iPhone and the iPad)', [DIAGNOSTICS_KEYS]], // [UI-116]
   ['In the Trash', ['trash.restore', 'trash.purge']], // [CMD-32]
 ];
 

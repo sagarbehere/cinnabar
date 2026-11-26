@@ -157,6 +157,12 @@ export const SYNC_DIALOG_KEYS = {
   exportFirst: { title: 'Export first (when joining)', keys: ['Mod+E'] },
 } as const satisfies Keymap;
 
+/** [UI-116] Help → Diagnostics, while it has lines: *Copy* at the key (iOS's clipboard: in the key's own handler) and *Clear*. */
+export const DIAGNOSTICS_KEYS = {
+  copy: { title: 'Copy the diagnostics', keys: ['Mod+C'] }, // a selection copies itself instead
+  clear: { title: 'Clear the diagnostics', keys: ['Mod+Backspace'] },
+} as const satisfies Keymap;
+
 /** [UI-80] Add a device (ADR 146): on, then done; close; the code or the words. */
 export const ADD_DEVICE_KEYS = {
   next: { title: 'Show the code · done', keys: [ENTER], match: 'any' },
@@ -241,6 +247,7 @@ export const SCOPED_KEYMAPS = {
   TEXT_BOX_KEYS,
   DEVICE_NAME_KEYS,
   SYNC_DIALOG_KEYS,
+  DIAGNOSTICS_KEYS,
   SYNC_SETTINGS_KEYS,
   VIEW_SETTINGS_KEYS,
   ADD_DEVICE_KEYS,

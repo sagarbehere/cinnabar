@@ -170,6 +170,7 @@ export interface CommandArgs {
   'settings.morningSummaryOff': undefined;
   'settings.detailedTimingOn': undefined;
   'settings.detailedTimingOff': undefined;
+  'help.clearDiagnostics': undefined;
   'settings.notifySettings': undefined;
   'settings.setTheme': { theme: ThemePreference } | undefined;
   'settings.textSize': { size: number | null } | undefined;

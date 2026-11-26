@@ -19,7 +19,7 @@ import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
 import { useCommand } from '../logic/key-hints';
-import { bindKeys, isTextField, useFieldKeys, useKeymap } from '../logic/keymap';
+import { bindKeys, isTextField, textSelected, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import { textSizeText } from '../logic/text-size';
 import { SETTINGS_PART, type SettingsPart } from '../logic/settings-part';
@@ -169,7 +169,7 @@ useKeymap(
   {
     layer: 'screen',
     run: bindKeys(SYNC_SETTINGS_KEYS, {
-      copyOwnerId: () => (document.getSelection()?.isCollapsed === false ? undefined : () => emit('copy-owner-id')),
+      copyOwnerId: () => (textSelected() ? undefined : () => emit('copy-owner-id')),
     }),
   },
   () => props.section === 'sync' && Boolean(props.relay),

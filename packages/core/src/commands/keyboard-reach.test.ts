@@ -31,6 +31,7 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'settings.notifySettings': 'Settings → Notifications',
   'settings.detailedTimingOn': 'Help → Diagnostics (iOS, [UI-116])',
   'settings.detailedTimingOff': 'Help → Diagnostics (iOS, [UI-116])',
+  'help.clearDiagnostics': 'Help → Diagnostics: its button, and ⌘⌫ in DIAGNOSTICS_KEYS ([UI-116])',
   'sync.start': 'the sync dialog (Set up sync…, in the palette)',
   'sync.join': 'the sync dialog (Set up sync…, in the palette)',
   'data.import': 'Settings → Data',

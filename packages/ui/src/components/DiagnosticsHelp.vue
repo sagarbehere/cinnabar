@@ -1,19 +1,36 @@
 <script setup lang="ts">
 // [UI-116] Help → Diagnostics, where the log is written (the iPhone and the iPad, ADR 232 decisions 1 and 8): the privacy
 // line; *Detailed timing* and its note, set apart from the lines; the wakes' summary in a place of its own; then the
-// log ([UI-113]), newest first, with *Copy*, which the parent starts at the click (iOS allows the clipboard only then),
-// and *Clear*.
-import { WAKE_WORDS } from '@cinnabar/core';
+// log ([UI-113]), newest first, with *Copy*, which the parent starts at the click or its key (iOS allows the clipboard
+// only while they are handled, so a key of its own, not a queued command), and *Clear*, the command
+// `help.clearDiagnostics`, by its button or its key (`DIAGNOSTICS_KEYS`, held while there are lines).
+import { DIAGNOSTICS_KEYS, WAKE_WORDS } from '@cinnabar/core';
+import { useCommand, useKeyText, withKey } from '../logic/key-hints';
+import { bindKeys, textSelected, useKeymap } from '../logic/keymap';
+import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
 import HelpPage from './HelpPage.vue';
 
-defineProps<{
+const props = defineProps<{
   /** The wakes' summary, a line per build (ADR 232 decision 3), and the log's lines, newest first. */
   log: { summary: readonly string[]; lines: readonly string[] };
   /** This device's *Detailed timing* switch (ADR 232 decision 5). */
   detailed: boolean;
 }>();
-const emit = defineEmits<{ copy: []; clear: [] }>();
+const emit = defineEmits<{ copy: [] }>();
+
+const { run } = useCommand();
+useKeymap(
+  {
+    layer: 'screen',
+    run: bindKeys(DIAGNOSTICS_KEYS, {
+      copy: () => (textSelected() ? undefined : () => emit('copy')),
+      clear: () => () => run('help.clearDiagnostics', {}),
+    }),
+  },
+  () => props.log.lines.length > 0,
+);
+const keyText = useKeyText();
 </script>
 
 <template>
@@ -39,8 +56,22 @@ const emit = defineEmits<{ copy: []; clear: [] }>();
       <div class="log-head">
         <h3 id="diagnostics-log" class="section-label">{{ WAKE_WORDS.log }}</h3>
         <span v-if="log.lines.length" class="buttons">
-          <button type="button" class="button button-small" @click="emit('copy')">Copy</button>
-          <button type="button" class="button button-small" @click="emit('clear')">Clear</button>
+          <button
+            type="button"
+            class="button button-small"
+            :title="withKey('Copy', keyText(DIAGNOSTICS_KEYS.copy))"
+            @click="emit('copy')"
+          >
+            Copy
+          </button>
+          <CommandButton
+            command="help.clearDiagnostics"
+            :label="withKey('Clear', keyText(DIAGNOSTICS_KEYS.clear))"
+            class="button button-small"
+            hide-key
+          >
+            Clear
+          </CommandButton>
         </span>
       </div>
       <ol v-if="log.lines.length" class="lines">

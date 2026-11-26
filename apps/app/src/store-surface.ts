@@ -116,7 +116,6 @@ function deviceSurface(o: AppOptions, b: Started) {
   return {
     diagnostics: computed(() => wakes.shown()), // [UI-116]
     copyWakeLog: wakes.copy,
-    clearWakeLog: wakes.clear, // [UI-113]
     pageHiddenForWakes: wakes.hidden,
     weekStart: synced.weekStartNow,
     workdays: synced.workdays,

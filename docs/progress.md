@@ -16,7 +16,7 @@ _Last updated: 2026-11-25, the hundred-and-twenty-fifth session._
 
 ## Next
 
-**Deployed:** TestFlight build 2277 at 4dfa00e (ADR 233 and its two amendments; without a full run: one snapshot timed out at load 17, the suite passed alone); web and the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D187, B-211, R-603, Q151, OQ-36, ADR 234. **Full run:** 4dfa00e's, passed but for one snapshot's timeout at load 17 (rerun alone: passed).
+**Deployed:** TestFlight build 2277 at 4dfa00e (ADR 233 and its two amendments; without a full run: one snapshot timed out at load 17, the suite passed alone); web and the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D188, B-212, R-603, Q151, OQ-36, ADR 234. **Full run:** 4dfa00e's, passed but for one snapshot's timeout at load 17 (rerun alone: passed).
 
 **In order** (the owner, 2026-11-25; every question of the review answered, as recommended: the report's *The owner's answers*):
 1. **Build 2277 (B-210, Q149):** the owner's *Diagnostics* say whether the reload acts at a stuck unlock.

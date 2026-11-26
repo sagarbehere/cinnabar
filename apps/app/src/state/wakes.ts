@@ -251,8 +251,8 @@ export function createWakes(d: WakesDeps) {
         lines: diagnosticLines(entries, d.timeOf).reverse(),
       };
     },
-    /** [UI-113] *Clear*, in its turn. */
-    clear: () => d.post(() => (shell ? clearLog(d, shell) : undefined), 'Clear the diagnostics'),
+    /** [UI-116] *Clear* (`help.clearDiagnostics`), inside its command's job. */
+    clear: async () => (shell ? clearLog(d, shell) : undefined),
     /**
      * [UI-113] *Copy*, at its click: the header (ADR 232 decision 2), then the log as shown (read when the section opened),
      * oldest first, started while the click is handled (iOS allows the clipboard only then, ADR 144), then said in turn,

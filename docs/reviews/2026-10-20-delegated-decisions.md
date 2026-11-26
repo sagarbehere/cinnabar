@@ -1235,3 +1235,11 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** a hide of any length, 30 s, 60 s; unanswered after 1 s, 1.5 s, 3 s.
 - **Picked:** a hide of 60 s or more; unanswered after 1.5 s; at most one reload a showing.
 - **Why:** the Mac's stalls came only after sleeps of minutes, the phone's after a few minutes locked; a sound database answers the probe in milliseconds (the slowest sound answer logged after an unlock was 0.4 s, build 2217, 07:50), and a stuck one on the phone answers one message per ~4 s, so 1.5 s sits clear of both. The first logs after the launch revisit both (ADR 233 decision 3).
+
+## D187 — Diagnostics' *Copy* as a key, not a command (2026-11-26)
+
+- **Question:** Q143 was answered "commands with keys, hidden from the palette" for Diagnostics' *Copy* and *Clear*; but a command runs in the queue, after the click or key has been handled, and iOS allows the clipboard only while it is (ADR 144).
+- **Options:** *Copy* a queued command (its copy refused on iOS); a command that runs at the key, outside the queue (a second way to run commands, against §3); *Copy* a declared key (⌘C while no text is selected) and a button, as the sync dialog's and Settings → Sync's copies are.
+- **Picked:** *Copy* a declared key in `DIAGNOSTICS_KEYS` and its button; *Clear* the command `help.clearDiagnostics` (not in the palette), run by its button and ⌘⌫ in the same scope.
+- **Why:** the copy has to start in the handler to work on the phone, and every copy of the app already works this way; *Clear* has no such limit, so it is a command, as Q143 asked.
+

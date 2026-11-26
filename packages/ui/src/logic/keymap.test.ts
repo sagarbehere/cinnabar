@@ -10,6 +10,7 @@ import {
   isTextField,
   keepsKeys,
   keyString,
+  textSelected,
   typedCharacter,
   type DeclaredKeys,
   type KeyLayer,
@@ -31,6 +32,19 @@ const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({
 function scope(layer: KeyLayer, keys: string[], ran: string[], extra: Partial<KeyScope> = {}): KeyScope {
   return { layer, run: (k) => (keys.includes(k) ? () => ran.push(`${layer}:${k}`) : undefined), ...extra };
 }
+
+describe('a copy key and the page’s selection (ADR 149)', () => {
+  it('[UI-77] [UI-80] [UI-116] text selected on the page keeps Mod+C the browser’s; a caret or nothing selected leaves it to the app’s copy key', () => {
+    const page = (isCollapsed: boolean | null) => ({
+      getSelection: () => (isCollapsed === null ? null : ({ isCollapsed } as Selection)),
+    });
+    expect([textSelected(page(false)), textSelected(page(true)), textSelected(page(null))]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+});
 
 describe('[CMD-07] the registry’s notation of a key press', () => {
   it('Mod is ⌘ on macOS and Ctrl elsewhere', () => {

@@ -85,6 +85,7 @@ export function connectAbove(o: AppOptions, b: StoreSections): void {
     erase: erase.device,
     keep: keeping.ask,
     detailed: wakes.setDetailed, // [UI-113] ADR 232 decision 5
+    clearDiagnostics: wakes.clear, // [UI-116]
     notify: reminders,
     updates: updates.device,
   });

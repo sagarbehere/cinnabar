@@ -145,6 +145,8 @@ export interface DeviceActions {
   setMorningSummary: (on: boolean) => void | Promise<void>;
   /** [UI-113] ADR 232 decision 5: this device's *Detailed timing* switch, on or off at once. */
   setDetailedTiming: (on: boolean) => void | Promise<void>;
+  /** [UI-116] *Clear*: this device's diagnostic log emptied. */
+  clearDiagnostics: () => void | Promise<void>;
   /** [UI-106] Open the OS's notification settings, where a refusal is changed (System Settings on the Mac; the app's page in Settings on iOS). */
   openNotifySettings: () => void | Promise<void>;
   /** [CMD-49] Set this device's theme. */

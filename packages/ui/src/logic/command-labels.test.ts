@@ -91,6 +91,7 @@ describe('a CommandButton’s label', () => {
     'sync.remove Remove sync…': '[UI-79]’s word, in Settings → Sync',
     'app.update Reload': '[UI-81]’s word, in the update banner beside its sentence',
     'selection.done Done': '[UI-85]’s word, in the selection mode’s header',
+    'help.clearDiagnostics Clear': '[UI-116]’s word, beside Copy in Help → Diagnostics',
   };
 
   it('[UI-61] shows its command’s title (or its own written `label`, Q77) when its text is written out, or a short form with a reason (§3; R-444, where “Open System Settings” stood for “Open macOS notification settings”)', () => {
