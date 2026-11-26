@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { readThemes, token } from '../../packages/ui/src/logic/tokens';
-import { favicon, macIcon, squareIcon } from '../../scripts/lib/app-icon';
+import { favicon, macIcon, SQUARE_MARK_SCALE, squareIcon } from '../../scripts/lib/app-icon';
 import {
   APPLE_TOUCH_ICON,
   FAVICON,
@@ -82,5 +82,14 @@ describe('the web app’s manifest (ADR 147 decision 7)', () => {
     }
     expect(squareIcon(tokens)).toContain('<rect width="1024" height="1024"');
     expect(macIcon(tokens)).toContain('rx="185"');
+  });
+
+  it('[UI-39] the square draws the mark as large against its tile as the Mac draws it against its rounded square', () => {
+    const plate = Number(/<rect x="\d+" y="\d+" width="(\d+)"/.exec(macIcon(tokens))?.[1]);
+    const scale = Number(/scale\(([\d.]+)\)/.exec(squareIcon(tokens))?.[1]);
+    expect(scale).toBeCloseTo(SQUARE_MARK_SCALE, 4);
+    // the circle's outer diameter (r 250, stroke 58) against each tile: the same share, about 68%
+    const outer = 2 * (250 + 58 / 2);
+    expect((outer * scale) / 1024).toBeCloseTo(outer / plate, 3);
   });
 });

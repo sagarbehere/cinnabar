@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- The app's icon on the iPhone and iPad home screen, and the web app's installed icon, draw the circle and tick as large against the tile as the Mac's icon does in the Dock; before, they looked about a fifth smaller.
 - In the iPhone and iPad app, when Cinnabar was started in the background (for a background refresh or a reminder) and couldn't open your data there, it now tries again by itself when you next open it, instead of showing "Cinnabar couldn’t open your data" with only *Reload*; the message shows only if that second try fails too.
 - Icons are drawn at five sizes instead of eleven, so icons of the same kind match; most moved by a pixel at most.
 - On the iPhone, Help no longer has a *Keyboard shortcuts* page, as no keyboard comes with it; the iPad keeps it.

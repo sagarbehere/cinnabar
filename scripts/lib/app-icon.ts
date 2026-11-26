@@ -3,6 +3,14 @@
 // turns them into the Mac app's and the iOS app's icons (`tauri icon`) and the web app's (ADR 147 decision 7).
 import { readThemes, token } from '../../packages/ui/src/logic/tokens';
 
+/** The Mac's rounded square on Apple's 1024 grid: 824 wide, 100 clear on each side. */
+const MAC_PLATE = { at: 100, width: 824 };
+/**
+ * [UI-39] How much larger the full square draws the mark: the Mac's plate is 824 of the grid, a home screen's tile all
+ * 1024 of it, so the same drawing would look a fifth smaller on an iPhone than in the Dock.
+ */
+export const SQUARE_MARK_SCALE = 1024 / MAC_PLATE.width;
+
 /** The circle and the tick, in a 1024 square: the same drawing for both shapes. */
 const mark = (red: string) => [
   `<circle cx="512" cy="512" r="250" fill="none" stroke="${red}" stroke-width="58"/>`,
@@ -20,7 +28,12 @@ const svg = (body: string[], viewBox = '0 0 1024 1024') =>
  */
 export function squareIcon(tokensCss: string): string {
   const { light } = readThemes(tokensCss);
-  return svg([`<rect width="1024" height="1024" fill="${token(light, 'bg')}"/>`, ...mark(token(light, 'red'))]);
+  return svg([
+    `<rect width="1024" height="1024" fill="${token(light, 'bg')}"/>`,
+    `<g transform="translate(512 512) scale(${SQUARE_MARK_SCALE.toFixed(4)}) translate(-512 -512)">`,
+    ...mark(token(light, 'red')).map((l) => `  ${l}`),
+    '</g>',
+  ]);
 }
 
 /**
@@ -38,11 +51,11 @@ export function favicon(tokensCss: string): string {
   );
 }
 
-/** The Mac's shape: a rounded square on Apple's 1024 grid (824 wide, 100 clear on each side), the rest transparent. */
+/** The Mac's shape: a rounded square on Apple's 1024 grid (`MAC_PLATE`), the rest transparent. */
 export function macIcon(tokensCss: string): string {
   const { light } = readThemes(tokensCss);
   return svg([
-    `<rect x="100" y="100" width="824" height="824" rx="185" fill="${token(light, 'bg')}"/>`,
+    `<rect x="${MAC_PLATE.at}" y="${MAC_PLATE.at}" width="${MAC_PLATE.width}" height="${MAC_PLATE.width}" rx="185" fill="${token(light, 'bg')}"/>`,
     ...mark(token(light, 'red')),
   ]);
 }
