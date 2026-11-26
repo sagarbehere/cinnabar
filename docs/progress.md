@@ -20,7 +20,7 @@ _Last updated: 2026-11-26, the hundred-and-twenty-sixth session._
 
 **In order** (the owner, 2026-11-25; every question of the review answered, as recommended: the report's *The owner's answers*):
 1. **Build 2277 (B-210, Q149):** the owner's *Diagnostics* say whether the reload acts at a stuck unlock.
-2. **The review's findings left** (`docs/reviews/2026-11-25-architecture-review.md`, each status line says what is done): R-595 (Q144: render before and after, open them on the owner's screen before committing); Q148 (one more start when shown after a background failure); R-579, R-571–R-574, R-577, R-578, R-588, R-589, R-591, R-593, R-596, R-598–R-602, R-566 (grouped where they share files). Then R-557 (Q139: read Evolu's per-device id first, then ADR 234 proposed and shown); R-562 (Q138: the oldest Simulator, only after asking the owner). Launch-bound, after the owner's yes on `~/cinnabar-launch/`: R-551, R-552.
+2. **The review's findings left** (`docs/reviews/2026-11-25-architecture-review.md`, each status line says what is done): R-595 (Q144: render before and after, open them on the owner's screen before committing); Q148 (one more start when shown after a background failure); R-579, R-571–R-574, R-577, R-578, R-588, R-589, R-591, R-593, R-596, R-598–R-602, R-566 (grouped where they share files). Then R-557 (Q139: read Evolu's per-device id first, then ADR 234 proposed and shown); R-562 (Q138: the oldest Simulator; the owner's yes, 2026-11-26). Launch-bound, after the owner's yes on `~/cinnabar-launch/`: R-551, R-552.
 2b. **The owner's items from the week of use** (2026-11-26: "a few more things … before creating the next TestFlight build"): ask for the list once the review's findings are done; each into the backlog, cause before fix; then the next TestFlight build at the owner's word.
 3. **Launch prep, the owner's turn:** the checklist and drafts in `~/cinnabar-launch/` (App Store texts and privacy answers, the website's privacy and support additions, B-209). Claude's items after the owner's yes: the website edits; the repository audit's second half (the history with a secret scanner); ADR 219's code. Nothing published without the owner's yes.
 
@@ -30,7 +30,7 @@ _Last updated: 2026-11-26, the hundred-and-twenty-sixth session._
 
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
 - Cloudflare Email Routing for support@.
-- At the Mac: the Mac app rebuilt, its Save dialog ([UI-91]); ADR 233's Mac hand check (its amendment 2: locked two minutes, a "Shown again" line on the console); the cleared-storage screen's buttons on the Simulator.
+- At the Mac (the Save dialog for export, [UI-91], checked by the owner 2026-11-26: works): ADR 233's Mac hand check (its amendment 2: locked two minutes, a "Shown again" line on the console); the cleared-storage screen's buttons on the Simulator.
 
 ## Also due
 
