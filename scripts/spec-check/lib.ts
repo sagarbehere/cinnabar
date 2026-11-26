@@ -12,10 +12,12 @@ const ANY_REF = new RegExp(SPEC_ID, 'g');
 // A test's title: it('…'), test.each(...)('…'), it.skip("…") and so on; a suite's: describe('…'). Only a test's
 // title counts an ID as tested: a suite's IDs would mark every one tested by any test under it. A suite's
 // title is still read, so an unknown ID there is an error too.
-const titleOf = (fn: string) =>
-  new RegExp(`\\b(?:${fn})(?:\\.\\w+)*(?:\\([^)]*\\))?\\(\\s*(['"\`])((?:\\\\.|(?!\\1)[^\\\\])*)\\1`, 'g');
-const TEST_TITLE = titleOf('it|test');
-const SUITE_TITLE = titleOf('describe');
+const titleOf = (fn: string, after: string) =>
+  new RegExp(`\\b(?:${fn})${after}(?:\\([^)]*\\))?\\(\\s*(['"\`])((?:\\\\.|(?!\\1)[^\\\\])*)\\1`, 'g');
+/** `it`, `test`, `test.each(…)`, `it.skip` and so on, but not Playwright's suite, `test.describe`. */
+const TEST_TITLE = titleOf('it|test', '(?:\\.(?!describe\\b)\\w+)*');
+/** `describe`, and Playwright's `test.describe` (`.serial`, `.parallel`, …). */
+const SUITE_TITLE = titleOf('describe|test\\.describe', '(?:\\.\\w+)*');
 const ANY_DEF_SHAPE = /\*\*\[([A-Z]+-\d+)\]\*\*/;
 const PHASE_MARKER = /\(phase (\d+)\)/;
 const MANUAL_MARKER = /\(manual:([^)]*)\)/;

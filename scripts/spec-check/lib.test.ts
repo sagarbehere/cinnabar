@@ -71,6 +71,20 @@ describe('checkSpec', () => {
     expect(checkSpec([spec(def('DROP', 1))], [unknownInDescribe], 2).errors).toEqual([
       expect.stringMatching(/unknown spec ID DROP-09/),
     ]);
+    const playwrightSuite = rawTest(`test.describe.serial("${id('DROP', 1)} group", () => test("one", () => {}));`);
+    expect(checkSpec([spec(def('DROP', 1))], [playwrightSuite], 2).errors[0]).toMatch(
+      /DROP-01 \(phase 1\) has no test/,
+    );
+    const unknownInPlaywrightSuite = rawTest(
+      `test.describe("${id('DROP', 9)} group", () => test("${id('DROP', 1)} one", () => {}));`,
+    );
+    expect(checkSpec([spec(def('DROP', 1))], [unknownInPlaywrightSuite], 2).errors).toEqual([
+      expect.stringMatching(/unknown spec ID DROP-09/),
+    ]);
+    for (const form of ['test.skip', 'it.only', 'test.each([1])'])
+      expect(
+        checkSpec([spec(def('DROP', 1))], [rawTest(`${form}("${id('DROP', 1)} case", () => {});`)], 2).errors,
+      ).toEqual([]);
     const inTemplate = rawTest(`it.each([1])(\`${id('DROP', 1)} case %s\`, () => {});`);
     expect(checkSpec([spec(def('DROP', 1))], [inTemplate], 2).errors).toEqual([]);
   });
