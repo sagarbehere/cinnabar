@@ -442,7 +442,7 @@ describe('a background wake (ADR 208)', () => {
     const t = setUp();
     t.keep('{"at":1,"step":"asked"}');
     await t.read();
-    t.wakes.clear();
+    await t.wakes.clear(); // inside its command's job now: awaited as the job awaits it
     await t.settle();
     expect([t.wakes.shown()?.lines, t.toasts]).toEqual([[], [WAKE_WORDS.cleared]]);
     await t.read(); // as the page opens again: the shell's file is empty too

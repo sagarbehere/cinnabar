@@ -14,7 +14,7 @@ A copy to the clipboard is a key declared by its screen or dialog (a `…_KEYS` 
 
 ## Where this lives
 
-The keymaps in `packages/core/src/commands/keymaps.ts` (`SYNC_DIALOG_KEYS.copy`, `SYNC_SETTINGS_KEYS.copyOwnerId`); the copy: `copyNow`, its one owner `apps/app/src/state/copy-now.ts` since 2026-11-19 (review F4 of 17360f9).
+The keymaps in `packages/core/src/commands/keymaps.ts` (`SYNC_DIALOG_KEYS.copy`, `SYNC_SETTINGS_KEYS.copyOwnerId`, `ADD_DEVICE_KEYS.copy`, `DIAGNOSTICS_KEYS.copy`), each giving way to a selection (`textSelected`, `packages/ui/src/logic/keymap.ts`); the copy: `copyNow`, its one owner `apps/app/src/state/copy-now.ts` since 2026-11-19 (review F4 of 17360f9).
 
 ## Sync impact
 

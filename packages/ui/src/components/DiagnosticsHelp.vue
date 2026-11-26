@@ -68,7 +68,6 @@ const keyText = useKeyText();
             command="help.clearDiagnostics"
             :label="withKey('Clear', keyText(DIAGNOSTICS_KEYS.clear))"
             class="button button-small"
-            hide-key
           >
             Clear
           </CommandButton>

@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On the iPad with a keyboard, Help → *Diagnostics* has keys for its buttons: ⌘C copies the lines (while no text is selected; then it copies the selection, as anywhere) and ⌘⌫ clears them.
 - In a browser, *Reload* on the new-version banner first waits, for at most three seconds, until every change you just made is stored, so a change made a moment before can't be lost by the reload.
 - The Mac app now restarts itself, as the iPhone and iPad app does, when it is opened again after a minute or more away and its database doesn't answer within a second and a half, again only when nothing you changed is still waiting to be saved. On the iPhone and iPad it now does so with reminders on too: the reminders' check the app runs as it comes back no longer counts as something waiting to be saved.
 - In the iPhone and iPad app, when Cinnabar is opened again after a minute or more away and its database doesn't answer within a second and a half (the stall that made some unlocks take 20–30 seconds), it restarts itself at once, back on the view you had, but only when nothing you changed is still waiting to be saved; otherwise it waits, as before, and nothing is lost. *Diagnostics* notes each such opening and what happened.
