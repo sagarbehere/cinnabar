@@ -255,6 +255,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- On the iPhone and iPad, a task's *Inbox* and *Someday* choices have room inside their box again: the text no longer touches its left edge.
 - In a grouped view, right-clicking (or long-pressing) another copy of a task that is already selected now moves the highlight to that copy, as a click does, instead of leaving it on the copy chosen before.
 - An option set only on tasks in the Trash can now be removed in Settings → Properties, as its count of tasks (0) suggested; restored, such a task keeps its value, shown as an unknown option, as after another device removed the option.
 - On a phone, a dragged task no longer runs off the right edge of the screen: it moves left to stay on screen, its title cut short if need be, and a long drop hint wraps onto a second line instead of running off both sides.
