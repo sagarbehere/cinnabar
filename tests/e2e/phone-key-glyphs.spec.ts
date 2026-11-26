@@ -40,5 +40,6 @@ test('@phone [UI-86] no glyphs before any input or after typing a title; a key b
 
   await page.goBack(); // the views screen
   await openHelp(page, 'tap');
+  await page.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'Creating tasks' }).tap(); // [UI-87] its list of pages first
   await expect(page.getByRole('main').locator('kbd').first()).toHaveText('⏎'); // Help's pages are a reference to the keys: as this platform shows them ({keys:Enter}), after a touch too
 });

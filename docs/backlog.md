@@ -14,7 +14,6 @@ Format: `- **B-nn** what — why it matters (source: finding or commit).`
 
 ## Deferred features (the owner's)
 
-- **B-212** (the owner's week of use, 2026-11-26, item 1) Help's four pages should open as Settings' sections do: a list first, a section's pane opened from it, not tabs above each page's content, which reads as inconsistent with Settings. Before the next TestFlight build.
 - **B-214** (week of use, item 2; gates the launch) Help's About page done for real: the version from the build, the licence's text or link, the source's link, the credits for what the app is built on (with R-552's in-app pointer to the source and licence).
 - **B-215** (week of use, item 3) The view editor's value dropdowns (seen on Inbox's and Someday's) leave the content almost touching their borders on the iPhone, perhaps the Mac too: find which control and why (cause before fix), then fix its padding from the tokens. Before the next TestFlight build. Measured 2026-11-26 in Playwright's WebKit (an iPhone 13's size and the desktop): the view editor's selects draw with room inside, but each reads a computed padding of 0 while `.form-control` (`app.css`) says `0 10px`; macOS's native select adds its own inner room, iOS's may not. Next: the Simulator's rendering of Inbox's editor (the Builder's field, operator and value boxes), then the rule that zeroes the padding, before any fix.
 
