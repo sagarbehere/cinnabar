@@ -148,12 +148,11 @@ export const TEST_SIGNATURES: Signature[] = [
   },
   {
     // A test opens Evolu through storage's `openTestEvolu`, which keeps it in memory under the shared worker's folder and
-    // closes it when the file ends. Allowed: the sync harness (its replicas on files, closed with its relay) and the
-    // opener's own tests.
+    // closes it when the file ends. Allowed: the opener's own tests.
     id: 'evolu-opened-by-hand',
     pattern: /\bopenEvoluNode\(/,
     scope: [...PACKAGE_TESTS, TESTS_TS],
-    allowed: ['packages/storage/src/testing.ts', 'tests/sync/harness.ts', 'packages/storage/src/evolu/open.test.ts'],
+    allowed: ['packages/storage/src/testing.ts', 'packages/storage/src/evolu/open.test.ts'],
     owner: 'openTestEvolu in packages/storage/src/testing.ts (core: openTestCore)',
     includeTests: true,
   },

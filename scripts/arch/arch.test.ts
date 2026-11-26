@@ -723,6 +723,17 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/values.ts', text, sig).hits).toEqual([]);
   });
 
+  it('another device’s signer is caught as a literal and as a signed table derived from the schema, and core’s names pass', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'other-device-literal');
+    const text = [
+      "      const signed = signers.includes(table) ? { updated_by: 'other-device' } : {};",
+      "  const signers = Object.keys(SCHEMA).filter((table) => 'updated_by' in SCHEMA[table as keyof typeof SCHEMA]);",
+      '  const signers = SYNCED_TABLES.filter(isSigned); const by = { updated_by: OTHER_DEVICE };',
+    ].join('\n');
+    expect(scanFile('tests/e2e/support/device.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('packages/core/src/tables.test.ts', text, sig).hits).toEqual([]);
+  });
+
   it('the browser’s drag and drop is caught in each form outside the chip chooser, and a word "drop" passes', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'html5-drag');
     const text = [

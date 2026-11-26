@@ -52,6 +52,8 @@ ADR 049 gave tests one way to read rows that no core read shows (`storedRows()` 
 - **One copy, on purpose:** `syncedChange()` writes `'other-device'` as a literal: importing `OTHER_DEVICE` from `@cinnabar/core/testing` would load SQLite and Evolu into an E2E helper (and into what the test chooser counts as that spec's code).
 - **Also:** storage's barrel no longer exports `MutationOp` (knip: its one importer was `tasks-view.test.ts`).
 
+**Corrected 2026-11-26 (R-571 of the 2026-11-25 review):** `OTHER_DEVICE` lives beside `isSigned` in core's `tables.ts` (`testing.ts` re-exports it), a module that loads neither SQLite nor Evolu, so the end-to-end helpers (`syncedChange` in `tests/e2e/support/device.ts`, `doneOccurrence` in `perf.ts`) import it, and take the signed tables from core's `isSigned` instead of storage's `SCHEMA`: the one copy of decision 6 and of the *One copy, on purpose* point above is gone (signature `other-device-literal`).
+
 ## Sync impact
 
 None for the app. Tests of rules keyed to the signer start running on rows signed as a synced row is.

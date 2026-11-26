@@ -1,7 +1,6 @@
 // The sync test harness (ADR 049, decision 4): Evolu replicas of one account, each its own device
 // (`isolated`), syncing through a relay inside the test process. Tests make changes through core on
 // each replica, and wait for `settled()` instead of sleeping.
-import { tmpdir } from 'node:os';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { relayProblem } from '../../packages/core/src/relay';
 import type { Clock } from '../../packages/core/src/clock';
@@ -14,7 +13,7 @@ import {
   testClock,
   type TestCore,
 } from '../../packages/core/src/testing';
-import { openEvoluNode } from '../../packages/storage/src/evolu/node';
+import { openTestEvolu } from '../../packages/storage/src/testing';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { replicaTimeoutMs } from '../../scripts/lib/load-limits';
 import { startTestRelay, type TestRelay } from './relay';
@@ -74,10 +73,7 @@ async function createReplicas(names: readonly string[], o: ReplicaOptions = {}):
   const opened: { dispose: () => Promise<void> }[] = [];
   const connections: Record<string, { connect: () => void; stop?: () => void }> = {};
   for (const name of names) {
-    const replica = await openEvoluNode({
-      appName: `sync-${name}`,
-      dir: tmpdir(),
-      memoryOnly: true,
+    const replica = await openTestEvolu(`sync-${name}`, {
       isolated: true,
       ...(mnemonic ? { mnemonic } : {}),
       faults: {
