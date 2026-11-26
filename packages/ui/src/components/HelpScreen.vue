@@ -29,7 +29,14 @@ const SHOWN: Partial<Record<HelpPageKey, () => boolean>> = {
   diagnostics: () => props.diagnostics ?? false,
 };
 const PAGES = computed(() => ALL_PAGES.filter(([k]) => SHOWN[k]?.() ?? true));
+/**
+ * The page shown, its one owner: the one asked for while it is offered, else the first (a window gone to the phone's
+ * arrangement on the shortcuts' page, a log gone): the title, the tab marked current and the slot's page agree.
+ */
+const shown = computed(() => (PAGES.value.some(([k]) => k === props.page) ? props.page : PAGES.value[0]![0]));
 const emit = defineEmits<{ page: [page: HelpPageKey] }>();
+/** The page's content, for the page shown (`shown`), which may not be the one asked for. */
+defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
 </script>
 
 <template>
@@ -37,7 +44,7 @@ const emit = defineEmits<{ page: [page: HelpPageKey] }>();
     <header class="top">
       <div>
         <div class="eyebrow section-label">Help</div>
-        <h1 class="title screen-title">{{ PAGES.find(([k]) => k === page)?.[1] }}</h1>
+        <h1 class="title screen-title">{{ PAGES.find(([k]) => k === shown)?.[1] }}</h1>
       </div>
       <!-- ADR 165: the command Esc runs, closing the innermost thing open: here, Help. -->
       <CommandButton command="detail.close" label="Close help" icon class="close bare-button press-box"
@@ -51,14 +58,14 @@ const emit = defineEmits<{ page: [page: HelpPageKey] }>();
           :key="k"
           type="button"
           class="subtab nav-tab"
-          :class="{ on: k === page }"
-          :aria-current="k === page ? 'page' : undefined"
+          :class="{ on: k === shown }"
+          :aria-current="k === shown ? 'page' : undefined"
           @click="emit('page', k)"
         >
           {{ label }}
         </button>
       </nav>
-      <div class="page"><slot /></div>
+      <div class="page"><slot :page="shown" /></div>
     </div>
   </div>
 </template>

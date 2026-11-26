@@ -80,3 +80,17 @@ test('[UI-71] the example is tinted and summarised exactly as the entry row show
   await expect(page.locator('.qe-summary')).toHaveText(summary);
   expect(await emphasisIn(page.locator('body'))).toEqual(emphasis);
 });
+
+test('[UI-86] [UI-60] Help on its shortcuts’ page, the window narrowed to the phone’s arrangement: it shows its first page, the title and the tab marked current agreeing', async ({
+  app: page,
+}) => {
+  const screen = help(page);
+  await page.keyboard.press('?'); // Keyboard shortcuts
+  await expect(screenTitle(screen)).toHaveText('Keyboard shortcuts');
+  await page.setViewportSize({ width: 390, height: 844 }); // a phone's width: no keyboard, no shortcuts' page
+  await expect(screenTitle(screen)).toHaveText('Creating tasks');
+  await expect(screen.getByRole('button', { name: 'Creating tasks' })).toHaveAttribute('aria-current', 'page');
+  await expect(screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button')).not.toContainText([
+    'Keyboard shortcuts',
+  ]);
+});

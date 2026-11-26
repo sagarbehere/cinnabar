@@ -441,26 +441,23 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
         :diagnostics="store.diagnostics.value !== null"
         :shortcuts="!store.state.phone"
         @page="(k) => store!.openHelp(k)"
+        v-slot="{ page }"
       >
         <CreatingTasksHelp
-          v-if="store.state.helpPage === 'creating'"
+          v-if="page === 'creating'"
           :today="store.state.today"
           :week-start="store.weekStart.value"
           :time-format="store.timeFormat.value"
         />
-        <FilterSyntaxHelp
-          v-else-if="store.state.helpPage === 'syntax'"
-          :sections="FILTER_HELP"
-          :notes="FILTER_HELP_NOTES"
-        />
-        <RemovingHelp v-else-if="store.state.helpPage === 'removing'" /><!-- [UI-112] its tab only in the Mac app -->
+        <FilterSyntaxHelp v-else-if="page === 'syntax'" :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" />
+        <RemovingHelp v-else-if="page === 'removing'" /><!-- [UI-112] its tab only in the Mac app -->
         <DiagnosticsHelp
-          v-else-if="store.state.helpPage === 'diagnostics' && store.diagnostics.value"
+          v-else-if="page === 'diagnostics' && store.diagnostics.value"
           :log="store.diagnostics.value"
           :detailed="store.state.detailedTiming"
           @copy="store.copyWakeLog()"
         /><!-- [UI-116] its tab only where the log is written -->
-        <ShortcutsHelp v-else :groups="store.shortcutGroups.value" />
+        <ShortcutsHelp v-else-if="page === 'keys'" :groups="store.shortcutGroups.value" />
       </HelpScreen>
       <TrashScreen
         v-else-if="store.state.screen === 'trash'"
