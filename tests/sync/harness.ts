@@ -25,6 +25,10 @@ export interface Replicas {
   /** One core per device, by the name given (also its device label). */
   devices: Record<string, TestCore>;
   relay: TestRelay;
+  /** The account's recovery phrase, which a later device joins by (`join`, or another set of replicas' `mnemonic`). */
+  mnemonic: string;
+  /** Opens one more device of the account by its phrase, on an empty database, syncing as the others do: a device joining. */
+  join: (name: string) => Promise<TestCore>;
   /**
    * Resolves once every replica holds the same rows in every table and the relay has been quiet for a
    * while, so no message is still on its way; fails after `timeoutMs`, or on any Evolu error.
@@ -60,6 +64,13 @@ export function clockOn(day: string, zone = 'UTC'): Clock {
 /** Each device's own clock, by name, where a test needs devices on different days or in different zones (R-448); the rest share one. */
 export interface ReplicaOptions {
   clocks?: Readonly<Record<string, Clock>>;
+  /**
+   * A device's database in a file instead of in memory, by name: its folder, and the app name its file is named from,
+   * so a copy of the folder opens as the same database (ADR 234: a backup restored onto another device).
+   */
+  files?: Readonly<Record<string, { dir: string; appName: string }>>;
+  /** The account's phrase, for devices of an account an earlier set of replicas made; else the first device makes one. */
+  mnemonic?: string;
 }
 
 async function createReplicas(names: readonly string[], o: ReplicaOptions = {}): Promise<Replicas> {
@@ -69,12 +80,14 @@ async function createReplicas(names: readonly string[], o: ReplicaOptions = {}):
   const clock = testClock();
   const devices: Record<string, TestCore> = {};
   const errors: string[] = [];
-  let mnemonic: string | undefined;
+  let mnemonic = o.mnemonic;
   const opened: { dispose: () => Promise<void> }[] = [];
   const connections: Record<string, { connect: () => void; stop?: () => void }> = {};
-  for (const name of names) {
-    const replica = await openTestEvolu(`sync-${name}`, {
+  const open = async (name: string): Promise<TestCore> => {
+    const file = o.files?.[name];
+    const replica = await openTestEvolu(file?.appName ?? `sync-${name}`, {
       isolated: true,
+      ...(file ? { dir: file.dir, memoryOnly: false } : {}),
       ...(mnemonic ? { mnemonic } : {}),
       faults: {
         onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)),
@@ -89,8 +102,9 @@ async function createReplicas(names: readonly string[], o: ReplicaOptions = {}):
     connections[name] = connection;
     opened.push(replica);
     mnemonic ??= replica.mnemonic;
-    devices[name] = coreOn(replica.adapter, { device: name }, o.clocks?.[name] ?? clock);
-  }
+    return (devices[name] = coreOn(replica.adapter, { device: name }, o.clocks?.[name] ?? clock));
+  };
+  for (const name of names) await open(name);
 
   /** A relay error fails the test that caused it: at its next `settled()`, else at teardown (review F1). */
   const throwRelayErrors = () => {
@@ -116,6 +130,8 @@ async function createReplicas(names: readonly string[], o: ReplicaOptions = {}):
   return {
     devices,
     relay,
+    mnemonic: mnemonic as string,
+    join: open,
     settled,
     concurrently: async (edits) => {
       relay.hold();

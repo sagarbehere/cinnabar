@@ -29,6 +29,10 @@ What a restore does carry, besides the account:
 3. **Hand check on the iPhone before Phase 7's exit:** after a restore (or, on the Simulator, a copy of the app's container onto a second simulated phone), the reminders are planned again on the restored phone, and both phones' changes reach each other.
 4. **[SYNC-21]** gains a sentence: a backup restored onto a new device opens the account as it was, and both devices sync on as two devices (a reinstall is ADR 209's).
 
+## As built
+
+Decision 2: `tests/sync/restore.test.ts` (2026-11-26), on the sync harness's devices on database files (`files`) and a device joining later (`join`). With Evolu's session node id replaced by a constant, the two copies never converge: the test fails as decision 2 asks.
+
 ## Consequences
 
 - The new phone of someone who doesn't sync keeps their tasks; one who syncs has them at once, without re-entering the phrase.
