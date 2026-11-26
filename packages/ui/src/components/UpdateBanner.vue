@@ -14,7 +14,7 @@ defineProps<{ text: string }>();
       >Reload</CommandButton
     >
     <CommandButton command="app.hideUpdate" icon class="close bare-button press-box">
-      <Icon name="close" :size="15" />
+      <Icon name="close" size="s" />
     </CommandButton>
   </div>
 </template>

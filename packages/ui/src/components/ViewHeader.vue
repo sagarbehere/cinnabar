@@ -73,7 +73,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
     <div v-if="back" class="phone-head">
       <BarBack command="view.showViews" icon class="head-back" />
       <span class="glyph" :class="`tone-${tone ?? 'mute'}`"
-        ><Icon :name="icon" :size="20" :filled="filled" :stroke="1.5"
+        ><Icon :name="icon" size="l" :filled="filled" :stroke="1.5"
       /></span>
       <h1 class="screen-title bar-name">{{ title }}</h1>
       <span class="bar-end">
@@ -99,7 +99,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
       <!-- [UI-96] ADR 187: beside the title, so the actions' width, and where they wrap, stay as they were -->
       <template #beside-title>
         <CommandButton v-if="newTask" v-slot="{ label }" command="task.new" class="new-task bare-button press-box"
-          ><Icon name="plus" :size="15" />{{ label }}</CommandButton
+          ><Icon name="plus" size="s" />{{ label }}</CommandButton
         >
       </template>
       <template #subtitle>
@@ -115,7 +115,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
           :class="{ on: quickOn }"
           :aria-pressed="quickOn ? 'true' : 'false'"
         >
-          <Icon name="list-filter" :size="17" />
+          <Icon name="list-filter" size="m" />
         </CommandButton>
         <!-- [UI-85] D96: in the selection mode "⋯" gives way to Done in the desktop's arrangement too (an iPad, no keys: review F4 of da621b1) -->
         <CommandButton v-if="selecting" command="selection.done" label="Done" class="text-button">Done</CommandButton>

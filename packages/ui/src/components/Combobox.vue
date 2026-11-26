@@ -143,7 +143,7 @@ defineExpose({ pick: choose });
     <!-- Above the field, inside the root for the same reason as the default slot below: a picker's toasts ([UI-88]) -->
     <slot name="before" />
     <div class="pk-input-row">
-      <Icon name="search" :size="15" />
+      <Icon name="search" size="s" />
       <!-- The combobox swallows Escape (it would close its list), so the container is told here. -->
       <ComboboxInput
         ref="input"
@@ -171,7 +171,7 @@ defineExpose({ pick: choose });
             :class="{ disabled: !('pick' in item) }"
           >
             <span class="pk-check" :class="{ on: 'pick' in item && item.checked }"
-              ><Icon v-if="'pick' in item && item.checked" name="tick" :size="12" :stroke="3"
+              ><Icon v-if="'pick' in item && item.checked" name="tick" size="xs" :stroke="3"
             /></span>
             <Icon v-if="item.icon" :name="item.icon" :size="VIEW_ICON_SIZE" class="pk-icon tone-mute" />
             <span class="pk-label">{{ item.label }}</span>

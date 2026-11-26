@@ -513,7 +513,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Migration:** add the tokens; map the 11 values onto the steps (several are a point apart: 11/12/13, 14/15/16, 17/18); change `Icon`'s prop type so a number no longer compiles.
 - **Spec/ADR:** none (ADR 184 already says icons scale with the title).
 - **Guard:** the prop type (a number refused), then a line in `design.test.ts` failing on `:size="\d` in components and stories.
-- **Status:** open
+- **Status:** fixed (2026-11-26, Q144 as answered; before and after shown to the owner, who accepted them): five steps `--icon-xs … --icon-xl` (12, 15, 17, 20, 24px) in `tokens.css`; `Icon`'s `size` takes an `IconStep` (`ICON_STEPS`), so a number doesn't compile (vue-tsc checks the templates), its default `s`; `VIEW_ICON_SIZE` is `m`; `design.test.ts` holds each step to a whole-pixel token, ascending, and no other
 
 #### R-596 Two lengths of the completion list live in ts while its other lengths are tokens
 - **Reviewers:** U-6

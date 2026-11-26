@@ -133,8 +133,12 @@ export function viewIconItems<V>(current: string | null, pick: (icon: IconName) 
   }));
 }
 
+/** An icon's size: a step whose length is `tokens.css`'s `--icon-<step>`, so no component writes a pixel size. */
+export const ICON_STEPS = ['xs', 's', 'm', 'l', 'xl'] as const;
+export type IconStep = (typeof ICON_STEPS)[number];
+
 /** [VIEW-01] The size the sidebar draws a view's icon at, and so the icon picker its rows' (ADR 228 decision 7). */
-export const VIEW_ICON_SIZE = 17;
+export const VIEW_ICON_SIZE: IconStep = 'm';
 
 /** [VIEW-01] A view's icon from its stored name; a name this build doesn't draw (or none) shows the filter icon. */
 export const viewIcon = (stored: string | null): IconName =>

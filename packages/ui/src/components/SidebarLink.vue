@@ -48,12 +48,12 @@ const tooltip = computed(
     <Icon
       v-if="finished"
       :name="finished.state === 'done' ? 'tick' : 'trash'"
-      :size="13"
+      size="xs"
       class="finished-icon"
       :aria-label="finished.text"
     />
     <span v-if="repairNote" class="repair" :title="needsRepairText(repairNote)" aria-label="needs repair" />
-    <Icon v-if="drop === 'blocked'" name="blocked" :size="15" class="blocked-icon" aria-label="can’t drop here" />
+    <Icon v-if="drop === 'blocked'" name="blocked" size="s" class="blocked-icon" aria-label="can’t drop here" />
     <span v-else-if="count" class="count">{{ count }}</span>
   </button>
 </template>

@@ -24,7 +24,7 @@ defineProps<{
 
 <template>
   <span v-if="inert && !held" class="checkbox" :class="{ done: status === 'done' }" aria-hidden="true">
-    <Icon v-if="status === 'done'" name="tick" :size="11" :stroke="3.5" />
+    <Icon v-if="status === 'done'" name="tick" size="xs" :stroke="3.5" />
   </span>
   <CommandButton
     v-else
@@ -40,7 +40,7 @@ defineProps<{
     :aria-label="label"
     @click.stop
   >
-    <Icon v-if="status === 'done'" name="tick" :size="11" :stroke="3.5" />
+    <Icon v-if="status === 'done'" name="tick" size="xs" :stroke="3.5" />
   </CommandButton>
 </template>
 

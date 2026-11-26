@@ -132,7 +132,7 @@ watch(
       </form>
       <p v-if="groupError && typedIn === 'new'" class="error" role="alert">{{ groupError }}</p>
       <CommandButton command="view.new" label="New view" class="link text-button action-link"
-        ><Icon name="plus" :size="16" />New view</CommandButton
+        ><Icon name="plus" size="s" />New view</CommandButton
       >
       <div class="section section-label">Built-in</div>
       <SettingsItem

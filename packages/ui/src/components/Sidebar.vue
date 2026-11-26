@@ -143,7 +143,7 @@ function onContextMenu(e: MouseEvent) {
 <template>
   <aside class="sidebar" aria-label="Views">
     <CommandButton v-slot="{ keys }" command="palette.open" label="Quick find" class="quick-find">
-      <Icon name="search" :size="15" />
+      <Icon name="search" size="s" />
       <span class="label">Quick find</span>
       <span class="keys">{{ keys }}</span>
     </CommandButton>
@@ -218,7 +218,7 @@ function onContextMenu(e: MouseEvent) {
     </ContextMenu>
     <div class="footer">
       <CommandButton command="view.new" label="New view" class="new-view bare-button press-box"
-        ><Icon name="plus" :size="15" />New view</CommandButton
+        ><Icon name="plus" size="s" />New view</CommandButton
       >
       <div class="sync">
         <SyncStatus :sync="sync" class="sidebar-sync" /><!-- [UI-76] -->
@@ -229,7 +229,7 @@ function onContextMenu(e: MouseEvent) {
             class="footer-icon bare-button press-box"
             :class="{ on: screen === 'help' }"
           >
-            <Icon name="help" :size="15" />
+            <Icon name="help" size="s" />
           </CommandButton>
           <CommandButton
             command="trash.open"
@@ -237,7 +237,7 @@ function onContextMenu(e: MouseEvent) {
             :class="{ on: screen === 'trash' }"
             :aria-label="trashCount ? `${titleOf('trash.open')}, ${trashCountText(trashCount)}` : titleOf('trash.open')"
           >
-            <Icon name="trash" :size="15" />
+            <Icon name="trash" size="s" />
             <span v-if="trashCount" class="badge" aria-hidden="true">{{ badge(trashCount) }}</span>
           </CommandButton>
           <CommandButton
@@ -247,7 +247,7 @@ function onContextMenu(e: MouseEvent) {
             class="footer-icon bare-button press-box"
             :class="{ on: screen === 'settings' }"
           >
-            <Icon name="settings" :size="15" />
+            <Icon name="settings" size="s" />
           </CommandButton>
         </span>
       </div>

@@ -220,7 +220,7 @@ watch(
             :title="withKey(w.title, keyText(w.key))"
             @click="emit('choose', w.way)"
           >
-            <Icon :name="w.icon" :size="18" class="sd-glyph" />
+            <Icon :name="w.icon" size="m" class="sd-glyph" />
             <span class="sd-way-text"
               ><b>{{ w.title }}</b
               ><span>{{ w.note }}</span></span

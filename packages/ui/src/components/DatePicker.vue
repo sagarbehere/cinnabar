@@ -100,11 +100,11 @@ useFieldKeys(
   >
     <CalendarHeader class="dp-header">
       <CalendarPrev class="dp-nav bare-button" aria-label="Previous month" tabindex="-1"
-        ><Icon name="chevron-left" :size="15"
+        ><Icon name="chevron-left" size="s"
       /></CalendarPrev>
       <CalendarHeading class="dp-heading" />
       <CalendarNext class="dp-nav bare-button" aria-label="Next month" tabindex="-1"
-        ><Icon name="chevron-right" :size="15"
+        ><Icon name="chevron-right" size="s"
       /></CalendarNext>
     </CalendarHeader>
     <CalendarGrid v-for="month in grid" :key="month.value.toString()" class="dp-grid">

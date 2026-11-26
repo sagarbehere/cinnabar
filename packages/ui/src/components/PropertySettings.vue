@@ -132,7 +132,7 @@ function onType(e: Event) {
         ><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
       </SettingsItem>
       <CommandButton command="property.create" class="new text-button action-link" :args="{ type: 'text' }"
-        ><Icon name="plus" :size="16" />New property</CommandButton
+        ><Icon name="plus" size="s" />New property</CommandButton
       >
       <div class="section section-label">Built-in</div>
       <!-- ADR 206: a built-in row opens its panel; its name and type there say why they can't change -->

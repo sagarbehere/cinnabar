@@ -163,7 +163,7 @@ const hint = useKeyHint(); // [UI-61]
                     aria-label="Remove group"
                     @click="e.removeItem(i)"
                   >
-                    <Icon name="close" :size="14" />
+                    <Icon name="close" size="s" />
                   </button>
                 </div>
                 <template v-for="(c, j) in item.items" :key="j">

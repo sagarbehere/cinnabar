@@ -12,7 +12,7 @@ defineProps<{ message: string; icon: IconName; actions: readonly BareCommandId[]
 
 <template>
   <div class="notice" role="region" aria-label="About this view">
-    <Icon :name="icon" :size="15" class="icon" />
+    <Icon :name="icon" size="s" class="icon" />
     <span class="message">{{ message }}</span>
     <span class="actions">
       <CommandButton

@@ -128,7 +128,7 @@ useFieldKeys(
           @dragover.prevent
           @drop.prevent="dropChip(p.key)"
         >
-          <Icon name="grip" :size="12" class="grip" />{{ p.name }}
+          <Icon name="grip" size="xs" class="grip" />{{ p.name }}
           <!-- [UI-21] B-93: a finger has neither a drag nor the Option-arrow keys; under one, each chip moves by its arrows -->
           <button
             type="button"
@@ -137,7 +137,7 @@ useFieldKeys(
             :disabled="i === 0"
             @click="e.moveChip(p.key, { delta: -1 })"
           >
-            <Icon name="chevron-left" :size="12" /></button
+            <Icon name="chevron-left" size="xs" /></button
           ><button
             type="button"
             class="move bare-button press-box"
@@ -145,14 +145,14 @@ useFieldKeys(
             :disabled="i === chosenOptions.length - 1"
             @click="e.moveChip(p.key, { delta: 1 })"
           >
-            <Icon name="chevron-right" :size="12" /></button
+            <Icon name="chevron-right" size="xs" /></button
           ><button
             type="button"
             class="x bare-button press-box"
             :aria-label="`Remove ${p.name}`"
             @click="e.removeChip(p.key)"
           >
-            <Icon name="close" :size="12" />
+            <Icon name="close" size="xs" />
           </button>
         </span>
       </span>

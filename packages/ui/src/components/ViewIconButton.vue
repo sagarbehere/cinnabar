@@ -19,7 +19,7 @@ const items = computed(() => viewIconItems(props.icon, (icon): string => icon));
     :placeholder="VIEW_ICON_PICKER.placeholder"
     :items="items"
     @pick="(icon: string) => emit('pick', icon)"
-    ><Icon :name="viewIcon(icon)" :size="20"
+    ><Icon :name="viewIcon(icon)" size="l"
   /></ComboboxPopover>
 </template>
 

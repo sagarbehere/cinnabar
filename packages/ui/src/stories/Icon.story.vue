@@ -25,7 +25,7 @@ const names = [
     <Variant title="all">
       <ThemePair
         ><div style="display: flex; flex-wrap: wrap; gap: 12px">
-          <Icon v-for="n in names" :key="n" :name="n" :size="18" /></div
+          <Icon v-for="n in names" :key="n" :name="n" size="m" /></div
       ></ThemePair>
     </Variant>
   </Story>

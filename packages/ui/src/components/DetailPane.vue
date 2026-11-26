@@ -97,7 +97,7 @@ useEnterKey(
     >
       <div class="crumbs">
         <template v-for="(c, i) in breadcrumb" :key="i">
-          <Icon v-if="i > 0" name="chevron-right" :size="11" :stroke="2" /><span>{{ c }}</span>
+          <Icon v-if="i > 0" name="chevron-right" size="xs" :stroke="2" /><span>{{ c }}</span>
         </template>
       </div>
     </PaneHeader>
@@ -162,7 +162,7 @@ useEnterKey(
             icon
             class="add-tag bare-button press-around"
           >
-            <Icon name="plus" :size="14" />
+            <Icon name="plus" size="s" />
           </CommandButton>
         </span>
         <CommandButton v-else command="task.setTags" :label="paneText('tags').title" class="text-button field-value">
@@ -186,7 +186,7 @@ useEnterKey(
       </FieldRow>
     </div>
 
-    <div class="footer"><Icon name="bot" :size="14" />{{ task.footer }}</div>
+    <div class="footer"><Icon name="bot" size="s" />{{ task.footer }}</div>
   </Pane>
 </template>
 

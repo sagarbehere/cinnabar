@@ -36,7 +36,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
           :disabled="i === 0"
           @click="emit('edit', (list) => movedOption(list, i, -1))"
         >
-          <Icon name="chevron-up" :size="13" />
+          <Icon name="chevron-up" size="xs" />
         </button>
         <button
           type="button"
@@ -45,7 +45,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
           :disabled="i === options.length - 1"
           @click="emit('edit', (list) => movedOption(list, i, 1))"
         >
-          <Icon name="chevron-down" :size="13" />
+          <Icon name="chevron-down" size="xs" />
         </button>
       </span>
       <button
@@ -71,7 +71,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
         :aria-disabled="users(o.id) > 0"
         @click="emit('edit', (list) => withoutOption(list, i))"
       >
-        <Icon name="close" :size="14" />
+        <Icon name="close" size="s" />
       </button>
     </li>
   </ol>

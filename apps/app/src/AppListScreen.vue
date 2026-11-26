@@ -107,7 +107,7 @@ defineExpose({ list: () => list.value });
     <template #after>
       <!-- the desktop's; the phone has its floating + -->
       <CommandButton v-if="!store.state.phone" v-slot="{ label }" command="task.new" class="new-task"
-        ><Icon name="plus" :size="16" />{{ label }}</CommandButton
+        ><Icon name="plus" size="s" />{{ label }}</CommandButton
       >
       <!-- [UI-23] ADR 139 decision 5: while the account holds no tasks and this device doesn't sync. -->
       <JoinHint v-if="!store.state.sync.holdsTasks && !store.state.sync.relay" />

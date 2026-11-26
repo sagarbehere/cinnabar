@@ -64,7 +64,7 @@ import {
   X,
 } from '@lucide/vue';
 import type { Component } from 'vue';
-import type { IconName } from '../logic/icons';
+import type { IconName, IconStep } from '../logic/icons';
 
 const ICONS = {
   inbox: Inbox,
@@ -132,8 +132,8 @@ const ICONS = {
   goal: Target,
 } as const satisfies Record<IconName, Component>;
 
-withDefaults(defineProps<{ name: IconName; size?: number; filled?: boolean; stroke?: number }>(), {
-  size: 16,
+withDefaults(defineProps<{ name: IconName; size?: IconStep; filled?: boolean; stroke?: number }>(), {
+  size: 's',
   filled: false,
   stroke: 1.75,
 });
@@ -142,8 +142,7 @@ withDefaults(defineProps<{ name: IconName; size?: number; filled?: boolean; stro
 <template>
   <component
     :is="ICONS[name]"
-    :size="size"
-    :style="{ '--icon-size': `${size}px` }"
+    :style="{ '--icon-size': `var(--icon-${size})` }"
     :stroke-width="stroke"
     :fill="filled ? 'currentColor' : 'none'"
     aria-hidden="true"

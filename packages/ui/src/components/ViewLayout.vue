@@ -103,7 +103,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
             :aria-label="`Remove sort ${i + 1}`"
             @click="e.removeSort(i)"
           >
-            <Icon name="close" :size="12" />
+            <Icon name="close" size="xs" />
           </button>
         </span>
         <button type="button" class="text-button add-button press-box" @click="e.addSort(SORT_FIELDS)">+ Sort</button>

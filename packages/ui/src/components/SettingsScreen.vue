@@ -228,7 +228,7 @@ function onTheme(e: Event) {
         <h1 class="title screen-title">Settings</h1>
         <!-- ADR 165: the command Esc runs, closing the innermost thing open: here, Settings. -->
         <CommandButton command="detail.close" label="Close settings" icon class="close bare-button press-box"
-          ><Icon name="close" :size="18"
+          ><Icon name="close" size="m"
         /></CommandButton>
       </div>
       <nav class="tabs wrap-row" aria-label="Settings sections">

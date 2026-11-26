@@ -32,7 +32,7 @@ const text = computed(() => paneText(props.field));
     <CommandButton :command="DATE_FIELD_COMMANDS[field].command" :label="text.title" class="text-button field-value">
       <template v-if="mixed">{{ text.mixed }}</template>
       <template v-else-if="value">
-        <Icon v-if="dateLook(field, value.day, today).star" name="star" :size="14" filled class="star" />
+        <Icon v-if="dateLook(field, value.day, today).star" name="star" size="s" filled class="star" />
         <span class="when">
           <span class="day" :class="{ red: dateLook(field, value.day, today).red }">{{ value.text }}</span>
           <span v-if="value.elsewhere" class="elsewhere">{{ value.elsewhere }}</span>

@@ -14,7 +14,7 @@ defineProps<{ title: string; icon: IconName; tone?: ViewTone | undefined; filled
     <div class="titles">
       <div class="title-row">
         <span class="glyph" :class="`tone-${tone ?? 'mute'}`"
-          ><Icon :name="icon" :size="26" :filled="filled" :stroke="1.5"
+          ><Icon :name="icon" size="xl" :filled="filled" :stroke="1.5"
         /></span>
         <h1 class="title screen-title">{{ title }}</h1>
         <slot name="beside-title" />

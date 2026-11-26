@@ -7,7 +7,7 @@ defineProps<{ tone: 'warn' | 'info' }>();
 
 <template>
   <p class="dialog-note" :class="tone" role="note">
-    <Icon :name="tone === 'warn' ? 'warning' : 'info'" :size="16" class="glyph" /><span><slot /></span>
+    <Icon :name="tone === 'warn' ? 'warning' : 'info'" size="s" class="glyph" /><span><slot /></span>
   </p>
 </template>
 

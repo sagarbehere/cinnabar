@@ -66,7 +66,7 @@ const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
       >{{ isSql(item.node) ? 'custom SQL: ' : '' }}{{ item.text }}</code
     >
     <button type="button" class="bare-button press-box remove" aria-label="Remove condition" @click="emit('remove')">
-      <Icon name="close" :size="14" />
+      <Icon name="close" size="s" />
     </button>
   </div>
 </template>

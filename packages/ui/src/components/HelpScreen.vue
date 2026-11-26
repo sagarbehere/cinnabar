@@ -52,7 +52,7 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
       </div>
       <!-- ADR 165: the command Esc runs, closing the innermost thing open: here, Help. -->
       <CommandButton command="detail.close" label="Close help" icon class="close bare-button press-box"
-        ><Icon name="close" :size="18"
+        ><Icon name="close" size="m"
       /></CommandButton>
     </header>
     <div class="body">

@@ -9,7 +9,7 @@ defineProps<{ inColumn?: boolean | undefined }>();
 
 <template>
   <CommandButton command="task.new" icon class="float-add" :class="{ 'in-column': inColumn }"
-    ><Icon name="plus" :size="24" :stroke="2"
+    ><Icon name="plus" size="xl" :stroke="2"
   /></CommandButton>
 </template>
 

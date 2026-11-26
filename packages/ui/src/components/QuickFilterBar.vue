@@ -44,7 +44,7 @@ const hint = useKeyHint(); // [UI-61]
 <template>
   <div class="quick">
     <div class="bar" role="search" aria-label="Quick filter">
-      <Icon name="list-filter" :size="16" class="icon" />
+      <Icon name="list-filter" size="s" class="icon" />
       <input
         ref="field"
         class="field"
@@ -68,7 +68,7 @@ const hint = useKeyHint(); // [UI-61]
         :title="hint('Close', QUICK_FILTER_KEYS.close)"
         @click="emit('close')"
       >
-        <Icon name="close" :size="15" />
+        <Icon name="close" size="s" />
       </button>
     </div>
     <p v-if="note && why" class="why-text">{{ why }}</p>

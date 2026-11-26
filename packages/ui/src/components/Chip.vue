@@ -41,7 +41,7 @@ const tone = computed(() => (props.chip.redFrom === undefined ? props.chip.tone 
     :class="{ red: chip.tone === 'red', inherited: chip.inherited }"
     :title="chipTitle(chip)"
   >
-    <Icon name="flag" :size="12" :stroke="2" />{{ chip.text }}
+    <Icon name="flag" size="xs" :stroke="2" />{{ chip.text }}
   </span>
   <!-- [PROP-13] ADR 190: a built-in field's chip is its icon alone; its words ("Has notes") are its tooltip and name -->
   <span
@@ -51,7 +51,7 @@ const tone = computed(() => (props.chip.redFrom === undefined ? props.chip.tone 
     role="img"
     :title="chip.label"
     :aria-label="chip.label"
-    ><Icon :name="chip.icon" :size="13"
+    ><Icon :name="chip.icon" size="xs"
   /></span>
   <span
     v-else

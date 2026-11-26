@@ -6,7 +6,7 @@ import { OPTION_COLORS } from '@cinnabar/filter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { contrastRatio, luminance } from '../testing';
 import { readThemes, token } from './tokens';
-import { VIEW_TONES } from './icons';
+import { ICON_STEPS, VIEW_TONES } from './icons';
 import { groupBy, readLocal, TEXT_SIZE, TEXT_SIZES, THEME } from '@cinnabar/core';
 import { startTextSize } from './text-size';
 import { resolveTheme, startTheme, type ThemeHost } from './theme';
@@ -307,6 +307,16 @@ describe('design tokens', () => {
     ).toBe(true);
     const px = steps.map((value) => Number(scaled.exec(value)?.[1]));
     expect(px).toEqual([...px].sort((a, b) => a - b));
+    // [UI-94] an icon's size is a step (`Icon`'s `size` takes no number): each a whole pixel at the default title, ascending,
+    // and no other `--icon-<step>` beside them
+    const icons = ICON_STEPS.map((s) => declared.find(([name]) => name === `icon-${s}`)?.[1] ?? 'missing');
+    expect(
+      icons.every((value) => /^\d+px$/.test(value)),
+      icons.join(' '),
+    ).toBe(true);
+    expect(icons.map(parseFloat)).toEqual(icons.map(parseFloat).sort((a, b) => a - b));
+    const stepLike = declared.filter(([name, value]) => name.startsWith('icon-') && /^\d+px$/.test(value));
+    expect(stepLike.map(([name]) => name)).toEqual(ICON_STEPS.map((s) => `icon-${s}`));
   });
 
   it('[UI-94] the text size the stories draw at is core’s default, and the scale is drawn from a title’s 15px (ADR 184, D69)', () => {

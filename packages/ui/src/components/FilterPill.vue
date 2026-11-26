@@ -13,7 +13,7 @@ defineProps<{
 
 <template>
   <div class="pill" :title="`Filter: ${summary}`">
-    <Icon name="filter" :size="13" :stroke="2" />
+    <Icon name="filter" size="xs" :stroke="2" />
     <span>{{ summary }}</span>
     <template v-if="grouping">
       <span aria-hidden="true">·</span>

@@ -16,7 +16,7 @@ defineProps<{ expanded: boolean; label: string; row: string }>();
     :aria-label="label"
     @click.stop
   >
-    <Icon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="12" :stroke="2.25" />
+    <Icon :name="expanded ? 'chevron-down' : 'chevron-right'" size="xs" :stroke="2.25" />
   </CommandButton>
 </template>
 

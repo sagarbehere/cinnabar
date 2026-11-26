@@ -60,6 +60,12 @@
   --title-scale: calc(var(--title-size) / 15);
   /* [UI-94] the icons were drawn at the default title, 17px (`TEXT_SIZES.default`): unchanged there */
   --icon-scale: calc(var(--title-size) / 17);
+  /* An icon's size, as steps at the default title (`Icon`'s `size`, `IconStep`), scaled by `--icon-scale` where it is drawn */
+  --icon-xs: 12px; /* a checkbox's tick, a chip's, a disclosure chevron */
+  --icon-s: 15px; /* a control's: close, plus, search, the sidebar's foot */
+  --icon-m: 17px; /* a view's (the sidebar, the picker), a screen's close */
+  --icon-l: 20px; /* a view's in its header */
+  --icon-xl: 24px; /* the phone's floating add, a screen's header */
   --row-h: round(38px * var(--title-scale), 1px);
   --row-pad: 12px; /* a task row's padding on either side, before its indent */
   --row-gap: 10px; /* the gap between a task row's cells: its chevron's, its checkbox's, its title */

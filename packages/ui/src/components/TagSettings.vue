@@ -71,7 +71,7 @@ function rename() {
       <div class="usage">
         {{ tagUsageText(current) }}
         <CommandButton command="tag.show" label="Show tasks" class="button" :args="{ tag: current.tag }"
-          ><Icon name="search" :size="14" />Show tasks</CommandButton
+          ><Icon name="search" size="s" />Show tasks</CommandButton
         >
       </div>
       <div>

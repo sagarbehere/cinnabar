@@ -65,7 +65,7 @@ const ruleLabel = (field: string) =>
       />
       <span class="tag yours">yours</span>
       <button type="button" class="bare-button press-box x" aria-label="Remove rule" @click="e.removeRule(i)">
-        <Icon name="close" :size="14" />
+        <Icon name="close" size="s" />
       </button>
     </div>
     <button type="button" class="text-button add-button" @click="e.addRule()">+ Add rule</button>
@@ -80,7 +80,7 @@ const ruleLabel = (field: string) =>
         {{ check.status.text }}
       </div>
       <div v-else class="ok" role="status" aria-label="Rule check">
-        <Icon name="check" :size="14" />
+        <Icon name="check" size="s" />
         {{ check.status.text }}
       </div>
     </template>

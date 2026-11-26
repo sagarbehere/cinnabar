@@ -42,7 +42,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
       label="Close"
       class="bare-button press-box"
       :aria-label="closeLabel"
-      ><Icon name="close" :size="16"
+      ><Icon name="close" size="s"
     /></CommandButton>
   </div>
 </template>
