@@ -53,7 +53,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
   - **Severity:** debt (an exit hand check; a Join on the iPhone needs it or the typed phrase). Confirmed by reading the records.
   - **Evidence:** `apps/app/src/host.ts:64` `scanner: os === 'ios' && browser.camera`; `Info.ios.plist:9-10` `NSCameraUsageDescription`; ADR 207 `:76,78` "Still to try: Join's scanner"; `docs/runbooks.md:42` the check, no result recorded.
   - **Canonical:** the check on the next TestFlight build, its result in ADR 207's *As built* (the number of permission prompts, [UI-23]).
-- **Status:** half fixed: the `**Exit:**` line is in `docs/phases.md`'s Phase 7 (as the owner chose for Q137, 2026-11-25: the week on the iPhone, the iPad by its hand checks); left: the week's record and the iPhone's hand checks (Join's scanner among them) on the next TestFlight build, recorded in ADR 207's *As built*
+- **Status:** half fixed: the `**Exit:**` line is in `docs/phases.md`'s Phase 7 (as the owner chose for Q137, 2026-11-25: the week on the iPhone, the iPad by its hand checks); the week started 2026-11-26 (the owner; its record in ADR 207's *As built*, ending 2026-12-03 at the earliest); left: the week itself and the iPhone's hand checks (Join's scanner among them) on build 2359, recorded there
 
 #### R-551 ★ ADR 219 (the Mac app updates itself) is accepted with no code, no release runbook, and the version written by hand in two places; the .dmg the launch names doesn't exist yet
 - **Reviewers:** S-2
