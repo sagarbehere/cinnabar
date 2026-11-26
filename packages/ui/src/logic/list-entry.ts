@@ -40,6 +40,19 @@ export interface ListEntryHost {
   end: (title: string, values?: QuickValues) => void;
 }
 
+/** What the entry reads of the page (the list's elements), and does to it. */
+export interface EntryPage {
+  /** The entry's row as drawn in the list's scroller, for `reveal` to bring into view. */
+  row: () => Element | null;
+  /** In the sheet, a key on one of its buttons is the button's own (D75): Enter presses it, Tab moves on. */
+  keyInText: () => boolean;
+  /** Gives the list the focus. */
+  focusList: () => void;
+}
+
+/** What the entry reads of the list but its elements. */
+type EntryList = Omit<ListEntryHost, 'tree' | 'scroller' | 'sheet'>;
+
 /**
  * The entry's field, in its row or the sheet (one at a time): asked for the focus, not found by its markup. Its ref is a
  * function ref, as the row is drawn in the virtual list's loop.
@@ -64,7 +77,12 @@ function entryFocus() {
 }
 
 /** Keep the entry row focused and in view as it moves (after each new task, Tab, Shift+Tab); its text emptied as it closes. */
-function followPlace(host: ListEntryHost, text: Ref<string>, f: { focus: () => void; forget: () => void }) {
+function followPlace(
+  host: EntryList,
+  page: EntryPage,
+  text: Ref<string>,
+  f: { focus: () => void; forget: () => void },
+) {
   watch(
     () => {
       const e = host.entry();
@@ -79,7 +97,7 @@ function followPlace(host: ListEntryHost, text: Ref<string>, f: { focus: () => v
       if (was === null || was === undefined) text.value = host.entry()?.text ?? ''; // [UI-90] opened: with the text kept, if any
       await nextTick();
       const key = host.rowKey();
-      if (key) host.reveal(key, () => host.scroller()?.querySelector('.entry') ?? null);
+      if (key) host.reveal(key, page.row);
       await nextTick();
       f.focus();
     },
@@ -87,41 +105,31 @@ function followPlace(host: ListEntryHost, text: Ref<string>, f: { focus: () => v
   );
 }
 
-export function useListEntry(host: ListEntryHost) {
+/** [CMD-27] The entry: its text, what Enter creates, its keys (`keys`, for its field) and its ending. */
+export function listEntry(host: EntryList, page: EntryPage) {
   const text = ref('');
-  onBeforeUnmount(shareTyped('entry', () => text.value)); // [UI-90] kept if the app is hidden mid-entry (empty while no entry is open)
   /** [CMD-36] The entry row's text as quick entry reads it. */
   const parsed = shallowRef<QuickEntry | null>(null);
   const onParsed = (q: QuickEntry) => (parsed.value = q);
   const { field, keep: keepField, focus, forget } = entryFocus();
   /** What Enter creates: the title and fields, or null when there is nothing it may create: no title left, or [CMD-60] a repeat the write would refuse (R-435). */
   const task = () => (field.value?.refused ? null : entryTaskOf(parsed.value, text.value));
-  /** Where the entry is drawn: the sheet on the phone, else its row in the list. */
-  const box = () => host.sheet()?.el() ?? host.tree()?.querySelector('.entry');
-  followPlace(host, text, { focus, forget });
-  /** In the sheet, a key on one of its buttons is the button's own (D75): Enter presses it, Tab moves on. */
+  followPlace(host, page, text, { focus, forget });
   const inText =
     <T>(run: () => T) =>
     () =>
-      enterRunsDefault(box(), null) ? run : undefined;
+      page.keyInText() ? run : undefined;
   /**
    * [CMD-27] The entry row's keys (ADR 102: the scope uses them up, so the same Enter never reaches the
    * list after the row has gone, where it would rename the selected task).
    */
-  useFieldKeys(
-    'entry',
-    box,
-    bindKeys(ENTRY_ROW_KEYS, {
-      finish: inText(() => submit(false)),
-      another: inText(() => submit(true)),
-      indent: inText(host.indent),
-      outdent: inText(host.outdent),
-      stop: () => () => finish(null),
-    }),
-  );
-  // [UI-25] While the sheet is up, a key its field and buttons leave (Enter or Tab on a button) is theirs, never the list's
-  // behind it, which would rename or indent the selected task: kept below the entry's own scope.
-  useKeymap(keepsKeys('field'), () => host.phone() && !!host.entry());
+  const keys = bindKeys(ENTRY_ROW_KEYS, {
+    finish: inText(() => submit(false)),
+    another: inText(() => submit(true)),
+    indent: inText(host.indent),
+    outdent: inText(host.outdent),
+    stop: () => () => finish(null),
+  });
   function submit(another: boolean) {
     const made = task();
     // [CMD-36] [CMD-60] Text with nothing left for a title, or a refused repeat, creates nothing; the summary line says why.
@@ -138,7 +146,7 @@ export function useListEntry(host: ListEntryHost) {
    */
   function finish(made: Made | null) {
     text.value = '';
-    host.tree()?.focus();
+    page.focusList();
     host.end(made?.title ?? '', made?.values);
   }
   /** A click outside the entry row ends the entry, keeping a typed title. */
@@ -147,6 +155,23 @@ export function useListEntry(host: ListEntryHost) {
     text.value = '';
     host.end(made?.title ?? '', made?.values);
   }
-  useEntryPressOutside(() => host.entry() !== null && host.entry() !== undefined, host.phone, endOutside);
+  return { text, onParsed, task, keepField, submit, keys, endOutside };
+}
+
+export function useListEntry(host: ListEntryHost) {
+  /** Where the entry is drawn: the sheet on the phone, else its row in the list. */
+  const box = () => host.sheet()?.el() ?? host.tree()?.querySelector('.entry');
+  const entry = listEntry(host, {
+    row: () => host.scroller()?.querySelector('.entry') ?? null,
+    keyInText: () => enterRunsDefault(box(), null),
+    focusList: () => host.tree()?.focus(),
+  });
+  onBeforeUnmount(shareTyped('entry', () => entry.text.value)); // [UI-90] kept if the app is hidden mid-entry (empty while no entry is open)
+  useFieldKeys('entry', box, entry.keys);
+  // [UI-25] While the sheet is up, a key its field and buttons leave (Enter or Tab on a button) is theirs, never the list's
+  // behind it, which would rename or indent the selected task: kept below the entry's own scope.
+  useKeymap(keepsKeys('field'), () => host.phone() && !!host.entry());
+  useEntryPressOutside(() => host.entry() !== null && host.entry() !== undefined, host.phone, entry.endOutside);
+  const { text, onParsed, task, keepField, submit } = entry;
   return { text, onParsed, task, keepField, submit };
 }
