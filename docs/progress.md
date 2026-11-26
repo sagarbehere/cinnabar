@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-11-26, the hundred-and-twenty-eighth session (its end)._
+_Last updated: 2026-11-26, the hundred-and-twenty-ninth session._
 
 ## Where we are
 
@@ -16,12 +16,12 @@ _Last updated: 2026-11-26, the hundred-and-twenty-eighth session (its end)._
 
 ## Next
 
-**Deployed:** TestFlight build 2277 at 4dfa00e (ADR 233 and its two amendments; without a full run: one snapshot timed out at load 17, the suite passed alone); web and the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D189, B-222, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 4779980b's passed; due again after item 0. 
+**Deployed:** the web app and TestFlight build 2359, both at 72dd4e5 (after its full run passed); the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D189, B-222, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 72dd4e5's passed (10.9 min).
 
-**In order** (the owner, 2026-11-25 and 2026-11-26):
-0. **Now (the owner, 2026-11-26):** (a) Every finding of the 2026-11-25 review Claude can close: R-556's code half (the export's download fallback reports "saved" though the web view may ignore it); R-570's runner comment and its reverse owner-map check (accepted by the owner); the manifests' `license` fields naming the app-store exception (R-552's last part; `LICENSE` stays verbatim); the status lines that are stale (R-550's exit line exists; R-556's hand check done on the Simulator; R-565 by Q141; R-586 by Q140); a draft for R-567 (Apple's required-reason list against what the shell touches) for the owner to check. (b) Then a TestFlight build and the web deploy from its commit (the owner's go, 2026-11-26): on it the owner checks a reminder's notification and that its tap opens the app, *Support* opening Mail, ADR 236's device checks and B-218's. ADR 236 and ADR 235 (About, its links in `project-links.json`, the Licence row "AGPL 3.0 + exception") are built and were checked by the owner on the Simulator.
-1. **Build 2277 (B-210, Q149):** the owner's *Diagnostics* say whether the reload acts at a stuck unlock.
-2. **The 2026-11-25 review's findings still open:** R-550 (Phase 7's week), R-556's code half, R-567; launch-bound after the owner's yes on `~/cinnabar-launch/`: R-551, R-552's root README (its in-app half is About). The scoped review and `npm run perf:sweep` (due: 18+ product commits) wait until these and item 0 are done (the owner, 2026-11-26). The website's commit in `~/experiments/cinnabar-website` stays **unpushed** (a push may deploy).
+**In order** (the owner, 2026-11-26):
+0. **Now:** R-567's privacy manifest (the owner's yes, 2026-11-26; no ITMS-91053 email so far): `PrivacyInfo.xcprivacy` declaring the file-timestamp category with C617.1, no tracking, no data collected, as `docs/reviews/2026-11-26-required-reason-apis.md` says (Apple's list read again 2026-11-26 from its documentation data: the same five categories; build 2359's binary imports `stat` and `fstat` only). Wired into the Xcode project's resources, a test holding it, ADR 207's *As built*; in the next build.
+1. **The owner's checks on build 2359:** a reminder's notification and its tap opening the app; Help → About → *Support* opening Mail; ADR 236's device checks; B-218 (the notifications page opens directly); the export once on the iPhone (R-556's hand check); and from build 2277 on (B-210, Q149), whether *Diagnostics* show the reload acting at a stuck unlock.
+2. **The 2026-11-25 review's findings still open:** R-550 (Phase 7's week on the iPhone and its hand checks, Join's scanner among them, recorded in ADR 207's *As built*); launch-bound after the owner's yes on `~/cinnabar-launch/`: R-551 (ADR 219). The scoped review and `npm run perf:sweep` (due: 34 product commits) stay deferred until the owner says (2026-11-26). B-221 (docs:check's shared bare names) when the owner map is next touched. The website's commit in `~/experiments/cinnabar-website` stays **unpushed** (a push may deploy).
 3. **Launch prep, the owner's turn:** the checklist and drafts in `~/cinnabar-launch/` (App Store texts and privacy answers, the website's privacy and support additions, B-209). Claude's items after the owner's yes: the website edits; the repository audit's second half (the history with a secret scanner); ADR 219's code. Nothing published without the owner's yes.
 
 **Then:** Phase 7's exit (`docs/phases.md`: the iPhone's week, the iPad's hand checks); background wakes from the owner's *Diagnostics* (ADR 231's measure: wakes with a time limit); the stall's trigger (ADR 224's open question); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch. Before the website goes live: ADR 219 and the site's pages saying so.
