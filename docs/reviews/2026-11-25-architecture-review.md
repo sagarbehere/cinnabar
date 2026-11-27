@@ -63,7 +63,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Steps:** the unit; the runbook; the test.
 - **Spec/ADR:** ADR 219 (built), its *As built*.
 - **Guard:** the version-equality test; `docs:check`'s path rule for the runbook section.
-- **Status:** open; its path changed by the owner (2026-11-27, ADR 219's amendment): the Mac App Store spike first (B-224), a signed `.dmg` with an update notice if the sandbox refuses, the self-updater last. The version's one owner (`app-info.ts`) is built (2026-11-26)
+- **Status:** open; its path changed by the owner (2026-11-27, ADR 219's amendment): first the direct, signed `.dmg` with an update notice (for good), then the Mac App Store or the self-updater in the owner's order (B-224). The version's one owner (`app-info.ts`) is built (2026-11-26)
 
 #### R-552 ★ For strangers: no root `README.md`, and the app itself points nowhere at its source or licence
 - **Reviewers:** S-3
