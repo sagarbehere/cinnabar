@@ -1,6 +1,6 @@
 # 219. The Mac app updates itself
 
-- Status: **accepted (by owner, 2026-11-22, in conversation: "I'm accepting the ADRs as written")**; asked about by the owner before launch, revised the same day after an independent review against the `tauri-plugin-updater` 2.13.3 source, the Tauri CLI, the config generation and the signing set-up; each finding folded in below.
+- Status: **accepted (by owner, 2026-11-22, in conversation: "I'm accepting the ADRs as written")**; asked about by the owner before launch, revised the same day after an independent review against the `tauri-plugin-updater` 2.13.3 source, the Tauri CLI, the config generation and the signing set-up; each finding folded in below. **Amended 2026-11-27 (by owner, in conversation):** the Mac App Store is tried first, a signed `.dmg` with an update notice is the fallback, and this ADR's self-updater is built only after both (see the amendment below).
 - Date: 2026-11-22
 - Amends: ADR 154 (local signing for development builds only; releases are signed with the Developer ID)
 
@@ -36,7 +36,13 @@ What the review found the plan must also face:
 12. **Apple Silicon only** (the owner, 2026-11-22): the release is built for `aarch64-apple-darwin`, and `latest.json` names `darwin-aarch64` alone; an Intel Mac isn't offered the app. Revisit if someone on an Intel Mac needs it.
 13. **Later platforms, one format each** (the owner, 2026-11-22: keep the release burden minimal). Windows and Linux use the same plugin, key and `latest.json`, one entry per platform. Each ships a single format that updates itself: on Linux, an AppImage only (an AppImage needs FUSE, which a few minimal distributions lack: the download page says how to add it); on Windows, one installer (NSIS), not both NSIS and MSI. `.deb` and `.rpm` packages are not released: the repository's README says how to build them from source (`tauri build --bundles deb,rpm`), and that such a build doesn't update itself. iOS never uses the updater (the App Store).
 
-## Where this lives
+## Amendment (2026-11-27): the Mac App Store first, then a notice, the self-updater last
+
+**Accepted (by owner, 2026-11-27, in conversation)**: asked why the Mac app should update itself, what the alternatives were, and shown each with its cost, the owner chose: "the B spike, then fallback to A, and only then doing the whole self-update route makes sense. Let's do it that way."
+1. **First, a spike on the Mac App Store.** Build the Mac app for the Mac App Store, in Apple's sandbox, and try what the shell needs there: the Keychain item (the phrase), reminders through the notifications plugin with the app closed, the export's Save dialog, the shell's files in its container, the web view's storage, Help → About's links (`open_link`), and sync with the relay. Then, if it works, one listing for the iPhone, the iPad and the Mac (the iOS app's, as a universal purchase, if App Store Connect allows it), updated by the App Store; the decisions above that the store makes unnecessary (the updater, its key, the bundle's signing, the `.dmg`'s notarization, `latest.json`) are not built. The spike's result, and what the sandbox refused if anything, are recorded here before the next step.
+2. **If the sandbox refuses something the app needs: a signed `.dmg` and a notice.** Decision 2's release build (Developer ID, notarized, stapled), offered on the website; the app only checks for a newer version (from the release's address, decision 1) and shows the web app's notice ([UI-81]) with *Download*, which opens the website's download page. No updater, no updater key, no install by the app. Its exact words and when it checks are settled in its unit.
+3. **The self-updater (decisions 4–11) only after both,** if the Mac's users grow beyond what a notice serves. Decisions 3 (one version, built 2026-11-26), 12 (Apple Silicon only) and 13 (one format per later platform) stand whichever way.
+4. Nothing of this before the iPhone's week (Phase 7's exit). The website's download link waits for the spike's answer.
 
 The Tauri shell (`apps/app/src-tauri`: the plugin behind the config check, the three commands, install at quit), `scripts/lib/tauri-config.ts` (`macReleaseConfig`, tested), `packages/core/src/app-info.ts` (the version), the app's update notice and Settings → General ([UI-81], [UI-22]), a *Check for updates* command in `packages/core/src/commands`, `scripts/` (the release command, its rules in a tested module beside the shared deploy refusals), `docs/runbooks.md` (the release, the gate, the keys), ADR 154's amendment, and the website (how the Mac app updates).
 
@@ -52,4 +58,4 @@ None, provided the webview's storage stays where it was: an update replaces the 
 
 ## Revisit if
 
-The Mac app moves to the Mac App Store, or the repository stays private (the files would need another host).
+The repository stays private (the files would need another host). (The Mac App Store, this section's first case, is the 2026-11-27 amendment's first step.)

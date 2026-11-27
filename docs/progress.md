@@ -16,15 +16,15 @@ _Last updated: 2026-11-26, the hundred-and-twenty-ninth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2359, both at 72dd4e5 (after its full run passed); the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D189, B-224, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 566d078's passed (10.9 min): the next TestFlight build may go from it.
+**Deployed:** the web app and TestFlight build 2359, both at 72dd4e5 (after its full run passed); the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D189, B-225, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 566d078's passed (10.9 min): the next TestFlight build may go from it.
 
 **In order** (the owner, 2026-11-26):
 0. **Next TestFlight build:** carries R-567's privacy manifest (built 2026-11-26 after build 2359: the file-timestamp category with C617.1; ADR 207's *As built*), at the owner's word.
 1. **The owner's checks on build 2359** (done 2026-11-26: *Support* opens Mail, Join's scanner, the export with its sheet and toast, B-218): a reminder's notification and its tap opening the app; ADR 236's other checks (a day of background wakes in *Diagnostics*, an unlock after a while away); and from build 2277 on (B-210, Q149), whether *Diagnostics* show the reload acting at a stuck unlock.
 2. **Phase 7's week on the iPhone: started 2026-11-26** (the owner), ends 2026-12-03 at the earliest with no data loss; each day and anything found in ADR 207's *As built*; a loss restarts it. With it the iPhone's hand checks (Join's scanner among them) on build 2359 (R-550). **The 2026-11-25 review's other open finding:** launch-bound after the owner's yes on `~/cinnabar-launch/`: R-551 (ADR 219). The scoped review and `npm run perf:sweep` (due: 34 product commits) stay deferred until the owner says (2026-11-26). B-221 (docs:check's shared bare names) when the owner map is next touched. The website's commit in `~/experiments/cinnabar-website` stays **unpushed** (a push may deploy).
-3. **Launch prep, the owner's turn:** the checklist and drafts in `~/cinnabar-launch/` (App Store texts and privacy answers, the website's privacy and support additions, B-209). Claude's items after the owner's yes: the website edits; the repository audit's second half (the history with a secret scanner); ADR 219's code. Nothing published without the owner's yes.
+3. **Launch prep, the owner's turn:** the checklist and drafts in `~/cinnabar-launch/` (App Store texts and privacy answers, the website's privacy and support additions, B-209). Claude's items after the owner's yes: the website edits; the repository audit's second half (the history with a secret scanner); the Mac: the Mac App Store spike first (B-224, ADR 219's amendment, the owner 2026-11-27), a signed `.dmg` with an update notice if the sandbox refuses, the self-updater last. Nothing published without the owner's yes.
 
-**Then:** Phase 7's exit (`docs/phases.md`: the iPhone's week, the iPad's hand checks); background wakes from the owner's *Diagnostics* (ADR 231's measure: wakes with a time limit); the stall's trigger (ADR 224's open question); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch. Before the website goes live: ADR 219 and the site's pages saying so.
+**Then:** Phase 7's exit (`docs/phases.md`: the iPhone's week, the iPad's hand checks); background wakes from the owner's *Diagnostics* (ADR 231's measure: wakes with a time limit); the stall's trigger (ADR 224's open question); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch. Before the website goes live: the Mac's way (B-224) and the site's download page saying so.
 
 ## Waiting on the owner
 
