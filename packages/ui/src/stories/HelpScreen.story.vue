@@ -119,5 +119,11 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
         /></HelpScreen>
       </ThemePair>
     </Variant>
+    <!-- [UI-117] About's Licence on the desktop: headed in the page under Help's title, About's tab still marked -->
+    <Variant title="the licence under About">
+      <ThemePair width="1100px" height="520px">
+        <HelpScreen page="about" subpage="Licence"><LicenceHelp :texts="licences" /></HelpScreen>
+      </ThemePair>
+    </Variant>
   </Story>
 </template>

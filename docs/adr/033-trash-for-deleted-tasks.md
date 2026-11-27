@@ -21,7 +21,7 @@ Options considered for "Delete forever": overwriting the task's contents with bl
 3. **Restore** brings back the task and the subtasks deleted with it (the same `deleted_at`). If its parent is live, it returns to its old place; otherwise it comes back as a top-level task in the Inbox. Subtasks deleted earlier on their own stay in the Trash.
 4. **Delete forever** sets `purged_at` on the task and the subtasks deleted with it. They disappear from the Trash and from exports. Nothing is erased: the old values stay in the encrypted history on each device and on the relay, readable only with the account's keys, and nothing in the app shows them. "Empty trash" does the same for everything in it. Both can be undone while the app is open, like any command.
 5. **The Trash opens from an icon in the sidebar's footer**, between a new Help icon and the Settings gear (owner's choice, option C of the renders on 2026-09-30). A small grey badge on it counts the rows in the Trash (99+ above 99) and shows only when the Trash isn't empty. Dropping tasks on it is not supported.
-6. **Help leaves Settings** for its own screen with vertical tabs (Filter syntax, Keyboard shortcuts), opened by the footer's Help icon and `?`. The filter syntax still opens in the right-hand pane from the quick filter and ⌘K. Settings keeps only preferences.
+6. **Help leaves Settings** for its own screen with vertical tabs (Filter syntax, Keyboard shortcuts; since 2026-11-27 a row of tabs under its title, as Settings', [UI-60]), opened by the footer's Help icon and `?`. The filter syntax still opens in the right-hand pane from the quick filter and ⌘K. Settings keeps only preferences.
 7. **No self-emptying for now.** `deleted_at` makes it easy to add later.
 
 ## Consequences
