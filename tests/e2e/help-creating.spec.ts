@@ -48,7 +48,7 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
   await expect(screen.locator('.subpage-title')).toHaveText('Licence');
   const licence = screen.getByLabel('Licence', { exact: true });
   await expect(licence.locator('.intro')).toHaveText(
-    `${APP_DISPLAY_NAME} is licensed under the GNU AGPL 3.0, with an additional permission for app stores; its filter language is under the MIT License.`,
+    `${APP_DISPLAY_NAME} is licensed under the GNU AGPL 3.0 with an exception: an additional permission for app stores. Its filter language is under the MIT License.`,
   );
   await expect(licence.getByRole('heading')).toHaveText([
     'GNU Affero General Public License 3.0',
@@ -57,8 +57,10 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
   ]);
   await expect(licence).toContainText('GNU AFFERO GENERAL PUBLIC LICENSE');
   await expect(tab).toHaveAttribute('aria-current', 'page'); // under About
-  await tab.click();
+  await screen.getByRole('button', { name: '‹ About' }).focus(); // above the heading, by keyboard as by a click
+  await page.keyboard.press('Enter');
   await expect(screen.locator('.subpage-title')).toHaveCount(0); // back on About
+  await expect(tab).toHaveAttribute('aria-current', 'page');
   // ADR 235 decision 8: the list made from what the app ships
   await screen.getByRole('navigation', { name: 'Open-source licences' }).getByRole('button').click();
   await expect(screen.locator('.subpage-title')).toHaveText('All open-source licences');

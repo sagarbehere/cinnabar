@@ -86,8 +86,14 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
       />
       <div class="body">
         <div class="page">
-          <!-- [UI-117] A page under the page shown (About's Licence) is headed with its name; the page's tab goes back. -->
-          <h2 v-if="subpage" class="subpage-title panel-title">{{ subpage }}</h2>
+          <!-- [UI-117] A page under the page shown (About's Licence) is headed with its name, "‹ About" above it going
+               back, as the page's tab does. -->
+          <template v-if="subpage">
+            <button type="button" class="subpage-back bare-button press-box" @click="emit('page', shown)">
+              ‹ {{ pageTitle }}
+            </button>
+            <h2 class="subpage-title panel-title">{{ subpage }}</h2>
+          </template>
           <slot :page="shown" />
         </div>
       </div>
@@ -119,8 +125,14 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
   padding-bottom: 32px;
 }
 
+.subpage-back {
+  margin-left: -6px; /* its label lines up with the heading */
+  padding: 2px 6px;
+  color: var(--mute);
+}
+
 .subpage-title {
-  margin: 8px 0 16px;
+  margin: 4px 0 16px;
 }
 
 /* [UI-87] A page as its own screen on the phone: the screen's width, scrolled under its bar. */

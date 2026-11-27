@@ -13,8 +13,8 @@ defineProps<{
 <template>
   <HelpPage label="Licence">
     <p class="intro">
-      {{ APP_DISPLAY_NAME }} is licensed under the GNU AGPL 3.0, with an additional permission for app stores; its
-      filter language is under the MIT License.
+      {{ APP_DISPLAY_NAME }} is licensed under the GNU AGPL 3.0 with an exception: an additional permission for app
+      stores. Its filter language is under the MIT License.
     </p>
     <section v-for="t in texts" :key="t.title" class="licence">
       <h3>{{ t.title }}</h3>
