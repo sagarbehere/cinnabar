@@ -16,7 +16,7 @@ _Last updated: 2026-11-26, the hundred-and-twenty-ninth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2376 at 47d3e4e (after its full run passed); the Mac app at d3011aa (Help as Settings, its area scrolling, [UI-60]; in the next TestFlight build too); the relay on Evolu 8.27.2. **Next numbers:** D190, B-230, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 47d3e4e's passed (10.1 min).
+**Deployed:** the web app and TestFlight build 2376 at 47d3e4e (after its full run passed); the Mac app at ca7639d (Help as Settings, its area scrolling, [UI-60]; About's way back and the exception's word, [UI-117]; in the next TestFlight build too); the relay on Evolu 8.27.2. **Next numbers:** D190, B-230, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 47d3e4e's passed (10.1 min).
 
 **In order** (the owner, 2026-11-26):
 0. **On build 2376 and the new Mac app** (2026-11-27): a reminder seen stays in Notification Center later the same day, on both (D189).
