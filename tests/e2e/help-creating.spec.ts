@@ -155,3 +155,21 @@ test('[UI-86] [UI-60] [UI-87] Help on its shortcuts’ page, the window narrowed
     'Keyboard shortcuts',
   ]);
 });
+
+test('[UI-60] the whole area under Help’s tabs scrolls: the wheel over the space beside the page scrolls it, the tabs staying put', async ({
+  app: page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 600 }); // the page longer than the window, wider than the page
+  const screen = help(page);
+  await openHelp(page);
+  const tabs = screen.getByRole('navigation', { name: 'Help pages' });
+  await tabs.getByRole('button', { name: 'Filter syntax' }).click();
+  const first = screen.locator('.page').locator('p').first();
+  const before = (await first.boundingBox())!.y;
+  const tabsAt = (await tabs.boundingBox())!.y;
+  const box = (await screen.boundingBox())!;
+  await page.mouse.move(box.x + box.width - 40, box.y + box.height - 60); // beside the page, near the window's edge
+  await page.mouse.wheel(0, 400);
+  await expect.poll(async () => (await first.boundingBox())!.y).toBeLessThan(before - 100);
+  expect((await tabs.boundingBox())!.y).toBe(tabsAt);
+});
