@@ -4,7 +4,7 @@ import { pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { shownKeys } from './support/shown-keys';
-import { help, screenTitle, sidebar, toast, viewEditor, editViewByMenu } from './support/landmarks';
+import { help, sidebar, toast, viewEditor, editViewByMenu, shownHelpPage } from './support/landmarks';
 import { openHelp, openSettings } from './support/screens';
 
 // Keys are written the way this platform writes them (⌫ and ⌘ on macOS, Backspace and Ctrl elsewhere).
@@ -100,6 +100,6 @@ test.describe('key hints', () => {
     await expect(editor.getByRole('tab', { name: 'Builder' })).toHaveAttribute('aria-selected', 'true');
     await editor.getByRole('button', { name: 'Cancel' }).click();
     await openHelp(page);
-    await expect(screenTitle(help(page))).toHaveText('Creating tasks'); // the first page, not `?`'s Keyboard shortcuts
+    await expect(shownHelpPage(help(page))).toHaveText('Creating tasks'); // the first page, not `?`'s Keyboard shortcuts
   });
 });

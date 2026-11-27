@@ -24,8 +24,8 @@ import { textSizeText } from '../logic/text-size';
 import { SETTINGS_PART, type SettingsPart } from '../logic/settings-part';
 import PhoneScreenList from './PhoneScreenList.vue';
 import PhoneScreenTop from './PhoneScreenTop.vue';
+import TabbedScreenTop from './TabbedScreenTop.vue';
 import CommandButton from './CommandButton.vue';
-import Icon from './Icon.vue';
 import DataSettings from './DataSettings.vue';
 import NotificationSettings from './NotificationSettings.vue';
 import SyncSettings from './SyncSettings.vue';
@@ -216,29 +216,16 @@ function onTheme(e: Event) {
       :under="under && phoneTitle(under)"
       :title="phoneTitle(phoneScreen)"
     />
-    <header v-else class="top">
-      <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
-      <div class="title-row">
-        <h1 class="title screen-title">Settings</h1>
-        <!-- ADR 165: the command Esc runs, closing the innermost thing open: here, Settings. -->
-        <CommandButton command="detail.close" label="Close settings" icon class="close bare-button press-box"
-          ><Icon name="close" size="m"
-        /></CommandButton>
-      </div>
-      <nav class="tabs wrap-row" aria-label="Settings sections">
-        <button
-          v-for="[k, label] in SECTIONS"
-          :key="k"
-          type="button"
-          class="tab nav-tab"
-          :class="{ on: k === section }"
-          :aria-current="k === section ? 'page' : undefined"
-          @click="emit('section', k)"
-        >
-          {{ label }}
-        </button>
-      </nav>
-    </header>
+    <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
+    <TabbedScreenTop
+      v-else
+      title="Settings"
+      close-label="Close settings"
+      tabs-label="Settings sections"
+      :tabs="SECTIONS"
+      :current="section"
+      @select="(k) => emit('section', k)"
+    />
 
     <PhoneScreenList
       v-if="phoneScreen === 'sections'"
@@ -386,37 +373,6 @@ function onTheme(e: Event) {
   height: 100%;
   min-height: 0;
   flex: 1;
-}
-
-.top {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 32px 40px 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.title {
-  margin: 0;
-}
-
-.tabs {
-  /* `.wrap-row`: W3, a narrow Settings (an iPad upright) puts the last tabs on a second line, never past the edge */
-  margin-left: -14px; /* the first tab's label lines up with the title */
-}
-
-.tab {
-  padding: 0 14px;
-}
-
-.close {
-  padding: 6px;
 }
 
 .body {

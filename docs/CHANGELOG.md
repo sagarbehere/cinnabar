@@ -142,6 +142,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
+- On a computer and the iPad, Help is laid out as Settings is: the title "Help" with its pages as tabs in a row below it, instead of a list down the left side under the page's name.
 - The app's icon on the iPhone and iPad home screen, and the web app's installed icon, draw the circle and tick as large against the tile as the Mac's icon does in the Dock; before, they looked about a fifth smaller.
 - Merging an export into an account that already has a property of the same name (such as Priority, made separately on each) now renames one of them as part of the import, and the import's message says which: "“Priority” was already here: the file’s is now “Priority (2)”." Undo puts both back. Before, the rename came after the import, on its own, saying two devices had made the property.
 - In the iPhone and iPad app, *Diagnostics* keeps 1,000 lines instead of 200, says each time the app starts which build started, and *Copy* puts a first line above them naming the version, the build, the iOS version and the model.

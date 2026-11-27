@@ -3,7 +3,15 @@ import { expect, openApp, test } from './support/fixtures';
 import { filterBy, palette, pickerOpen } from './support/entry';
 import { row, taskPane } from './support/rows';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
-import { help, screenTitle, sidebar, viewEditor, viewSubtitle, editViewByMenu } from './support/landmarks';
+import {
+  help,
+  screenTitle,
+  sidebar,
+  viewEditor,
+  viewSubtitle,
+  editViewByMenu,
+  shownHelpPage,
+} from './support/landmarks';
 import { holdQueue, queueIdle, releaseQueue } from './support/queue';
 import { SHEET_GROUPS } from '../../packages/core/src/commands/shortcut-sheet';
 import { openHelp, openSettings, openView, openViewByKey } from './support/screens';
@@ -202,7 +210,7 @@ test.describe('help', () => {
   }) => {
     await page.keyboard.press('?');
     const screen = help(page);
-    await expect(screenTitle(screen)).toHaveText('Keyboard shortcuts');
+    await expect(shownHelpPage(screen)).toHaveText('Keyboard shortcuts');
     const keys = screen.getByLabel('Keyboard shortcuts', { exact: true });
     await expect(keys).toContainText('Delete task');
     await expect(keys).toContainText('In the entry row: add it and start another');

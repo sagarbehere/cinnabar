@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { activeTitle, row, taskPane } from './support/rows';
-import { help, screenTitle, settings, sidebar, viewEditor } from './support/landmarks';
+import { help, screenTitle, settings, sidebar, viewEditor, shownHelpPage } from './support/landmarks';
 import { openHelp, openSettings, openTrash, openViewByKey } from './support/screens';
 
 const question = (page: Page) => page.getByRole('alertdialog', { name: 'Unsaved changes' });
@@ -29,7 +29,7 @@ test.describe('keys on each screen', () => {
     await page.keyboard.press('Escape');
 
     await page.keyboard.press('?');
-    await expect(screenTitle(help(page))).toHaveText('Keyboard shortcuts');
+    await expect(shownHelpPage(help(page))).toHaveText('Keyboard shortcuts');
     await page.keyboard.press(`${mod}+k`);
     await expect(palette(page).getByRole('option', { name: /^Settings/ })).toBeVisible();
     await expect(palette(page).getByRole('option', { name: /^Complete \/ reopen/ })).toHaveCount(0); // the list's selection is hidden
@@ -47,7 +47,7 @@ test.describe('keys on each screen', () => {
     await expect(settings(page)).toHaveCount(0);
     await openSettings(page, 'key');
     await page.keyboard.press('?');
-    await expect(screenTitle(help(page))).toHaveText('Keyboard shortcuts');
+    await expect(shownHelpPage(help(page))).toHaveText('Keyboard shortcuts');
   });
 
   test('[CMD-51] a task picked in the palette on Settings, Help or the Trash shows it on the list, with its details', async ({

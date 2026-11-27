@@ -3,7 +3,7 @@
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { WAKE_WORDS } from '../../packages/core/src/wake-log';
 import { expect, openApp, test } from './support/fixtures';
-import { help, screenTitle, settings, toast, viewsBack } from './support/landmarks';
+import { help, settings, toast, viewsBack, shownHelpPage } from './support/landmarks';
 import { pastTheSides, smallTargets } from './support/phone';
 import { mod } from './support/keys';
 import { openHelp, openSettings } from './support/screens';
@@ -31,7 +31,7 @@ test('[UI-116] [UI-113] Help → Diagnostics: the privacy line, Detailed timing 
   const pages = screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button');
   await expect(pages).toHaveText(['Creating tasks', 'Filter syntax', 'Keyboard shortcuts', 'Diagnostics', 'About']); // [UI-117] About last
   await pages.getByText('Diagnostics', { exact: true }).click();
-  await expect(screenTitle(screen)).toHaveText('Diagnostics');
+  await expect(shownHelpPage(screen)).toHaveText('Diagnostics');
   await expect(screen.getByText(WAKE_WORDS.privacy)).toBeVisible();
   const detailed = screen.getByRole('switch', { name: WAKE_WORDS.detailed });
   await expect(detailed).not.toBeChecked();
@@ -75,7 +75,7 @@ test('[UI-116] Copy and Clear by their keys: Mod+C while no text is selected, Mo
   await openHelp(page);
   const screen = help(page);
   await screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'Diagnostics' }).click();
-  await expect(screenTitle(screen)).toHaveText('Diagnostics');
+  await expect(shownHelpPage(screen)).toHaveText('Diagnostics');
   await page.keyboard.press(`${mod}+c`);
   await expect(toast(page)).toHaveText(new RegExp(WAKE_WORDS.copied));
   await page.keyboard.press(`${mod}+Backspace`);

@@ -59,6 +59,10 @@ export async function propertySettings(page: Page, property?: RegExp) {
 /** Help, in the list's place ([UI-60]). */
 export const help = (page: Scope) => page.getByRole('region', { name: 'Help', exact: true });
 
+/** [UI-60] The Help page shown on the desktop: its tab marked current (the screen's title is always "Help"). */
+export const shownHelpPage = (scope: Scope) =>
+  scope.getByRole('navigation', { name: 'Help pages' }).locator('[aria-current="page"]');
+
 /** [UI-63] The Trash, in the list's place. */
 export const trash = (page: Scope) => page.getByRole('region', { name: 'Trash' });
 

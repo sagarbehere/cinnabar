@@ -145,8 +145,8 @@
   color: var(--mute);
 }
 
-/* A side pane's title (the task's, several tasks', a help page's) and a Settings panel's or the view
-   editor's title (ADR 132): the display serif at its role's size. Each keeps its own margins. */
+/* A side pane's title (the task's, several tasks', a help page's) and a Settings panel's, the view
+   editor's or a Help page's under another (About's Licence) title (ADR 132): the display serif at its role's size. Each keeps its own margins. */
 .pane-title,
 .panel-title {
   font-family: var(--font-display);

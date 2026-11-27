@@ -4,7 +4,7 @@ import { expect, test } from './support/fixtures';
 import { entryOpen } from './support/entry';
 import { mod } from './support/keys';
 import { shownKeys } from './support/shown-keys';
-import { help, screenTitle } from './support/landmarks';
+import { help, screenTitle, shownHelpPage } from './support/landmarks';
 import { openHelp } from './support/screens';
 import { servesBuiltApp } from './support/server';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
@@ -44,7 +44,8 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
   ]);
   await links.first().focus();
   await page.keyboard.press('Enter');
-  await expect(screenTitle(screen)).toHaveText('Licence');
+  await expect(screenTitle(screen)).toHaveText('Help'); // [UI-60] the title never changes
+  await expect(screen.locator('.subpage-title')).toHaveText('Licence');
   const licence = screen.getByLabel('Licence', { exact: true });
   await expect(licence.locator('.intro')).toHaveText(
     `${APP_DISPLAY_NAME} is licensed under the GNU AGPL 3.0, with an additional permission for app stores; its filter language is under the MIT License.`,
@@ -57,10 +58,10 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
   await expect(licence).toContainText('GNU AFFERO GENERAL PUBLIC LICENSE');
   await expect(tab).toHaveAttribute('aria-current', 'page'); // under About
   await tab.click();
-  await expect(screenTitle(screen)).toHaveText('About');
+  await expect(screen.locator('.subpage-title')).toHaveCount(0); // back on About
   // ADR 235 decision 8: the list made from what the app ships
   await screen.getByRole('navigation', { name: 'Open-source licences' }).getByRole('button').click();
-  await expect(screenTitle(screen)).toHaveText('All open-source licences');
+  await expect(screen.locator('.subpage-title')).toHaveText('All open-source licences');
   const all = screen.getByLabel('All open-source licences', { exact: true });
   await expect(all.locator('.open-count')).toHaveText(/^\d+ packages, \d+ licence texts\.$/);
   await expect(all.locator('.open-name', { hasText: /^vue \d/ })).toHaveCount(1);
@@ -69,7 +70,7 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
 test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page last shown', async ({ app: page }) => {
   const screen = help(page);
   await openHelp(page);
-  await expect(screenTitle(screen)).toHaveText('Creating tasks');
+  await expect(shownHelpPage(screen)).toHaveText('Creating tasks');
   await expect(screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button')).toHaveText([
     'Creating tasks',
     'Filter syntax',
@@ -100,14 +101,14 @@ test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page la
   await page.keyboard.press('Escape');
   await expect(screen).toHaveCount(0);
   await openHelp(page);
-  await expect(screenTitle(screen)).toHaveText('Filter syntax');
+  await expect(shownHelpPage(screen)).toHaveText('Filter syntax');
 });
 
 test('[UI-71] ⌘K "Help" opens it too', async ({ app: page }) => {
   await page.keyboard.press(`${mod}+k`);
   await page.keyboard.type('Help');
   await page.getByRole('option', { name: /^Help/ }).first().click();
-  await expect(screenTitle(help(page))).toHaveText('Creating tasks');
+  await expect(shownHelpPage(help(page))).toHaveText('Creating tasks');
 });
 
 /** The summary's emphasised parts, in order: `ink:…` (title and values) or `tag:…`. */
@@ -146,9 +147,9 @@ test('[UI-86] [UI-60] [UI-87] Help on its shortcuts’ page, the window narrowed
 }) => {
   const screen = help(page);
   await page.keyboard.press('?'); // Keyboard shortcuts
-  await expect(screenTitle(screen)).toHaveText('Keyboard shortcuts');
+  await expect(shownHelpPage(screen)).toHaveText('Keyboard shortcuts');
   await page.setViewportSize({ width: 390, height: 844 }); // a phone's width: no keyboard, no shortcuts' page
-  await expect(screenTitle(screen)).toHaveText('Creating tasks');
+  await expect(screenTitle(screen)).toHaveText('Creating tasks'); // the page as a screen, titled with its name
   await screen.getByRole('button', { name: 'Help', exact: true }).click(); // "‹ Help": its list of pages
   await expect(screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button')).not.toContainText([
     'Keyboard shortcuts',
