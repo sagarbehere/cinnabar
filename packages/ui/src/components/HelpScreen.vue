@@ -126,9 +126,12 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
 }
 
 .subpage-back {
-  margin-left: -6px; /* its label lines up with the heading */
-  padding: 2px 6px;
+  /* as a tab's label (`.nav-tab`): the controls' size, muted; its padding as the tabs' own, the label lined up with the heading */
+  margin-left: -14px;
+  padding: 2px 14px;
   color: var(--mute);
+  font: inherit;
+  font-size: var(--text-ui);
 }
 
 .subpage-title {

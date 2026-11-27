@@ -25,7 +25,7 @@ test('[UI-117] [UI-82] Help → About names the build: the development server’
   await expect(about.locator('.about-built')).toContainText('Evolu (MIT) · SQLite (public domain)');
 });
 
-test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with the app; About’s tab goes back; All open-source licences lists what the app ships (ADR 235)', async ({
+test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with the app; “‹ About” and About’s tab go back; All open-source licences lists what the app ships (ADR 235)', async ({
   app: page,
 }) => {
   const screen = help(page);
@@ -67,6 +67,8 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
   const all = screen.getByLabel('All open-source licences', { exact: true });
   await expect(all.locator('.open-count')).toHaveText(/^\d+ packages, \d+ licence texts\.$/);
   await expect(all.locator('.open-name', { hasText: /^vue \d/ })).toHaveCount(1);
+  await tab.click(); // About's tab goes back too
+  await expect(screen.locator('.subpage-title')).toHaveCount(0);
 });
 
 test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page last shown', async ({ app: page }) => {
