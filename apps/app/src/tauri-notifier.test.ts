@@ -139,6 +139,14 @@ describe('[UI-108] the shell’s notifier (D147)', () => {
     expect(await n.next()).toBe(2); // not 1 again, which would replace the one shown
     await n.schedule([{ id: 2, key: 'k2', reminder: reminder('B') }], 3);
     expect([await readLocal(local, REMINDER_KEYS), await n.next()]).toEqual([{ 2: 'k2' }, 3]);
+    await n.schedule([{ id: 3, key: 'k3', reminder: reminder('C') }], 4); // 2 still held: its key stays
+    expect([await readLocal(local, REMINDER_KEYS), await n.held()]).toEqual([
+      { 2: 'k2', 3: 'k3' },
+      [
+        { id: 2, key: 'k2' },
+        { id: 3, key: 'k3' },
+      ],
+    ]);
     const before = createMemoryLocalState(); // a device from before the count was kept
     await updateLocal(before, REMINDER_KEYS, () => ({ keep: { 4: 'k4', 9: 'k9' }, answer: undefined }));
     expect(await tauriNotifier(before).next()).toBe(10);

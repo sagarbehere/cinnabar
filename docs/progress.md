@@ -16,7 +16,7 @@ _Last updated: 2026-11-26, the hundred-and-twenty-ninth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2359, both at 72dd4e5 (after its full run passed); the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D189, B-229, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 566d078's passed (10.9 min): the next TestFlight build may go from it.
+**Deployed:** the web app and TestFlight build 2359, both at 72dd4e5 (after its full run passed); the Mac app at 0eb49b5 (code as cf5782c); the relay on Evolu 8.27.2. **Next numbers:** D190, B-230, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 566d078's passed (10.9 min): the next TestFlight build may go from it.
 
 **In order** (the owner, 2026-11-26):
 0. **Next TestFlight build:** carries R-567's privacy manifest (built 2026-11-26 after build 2359: the file-timestamp category with C617.1; ADR 207's *As built*), at the owner's word.
