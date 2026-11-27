@@ -105,17 +105,17 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
 }
 
 .body {
+  /* The whole area under the tabs scrolls, so the scrollbar is at the window's edge and the wheel works anywhere in
+     it; the page keeps a reading width inside it. */
   flex: 1;
   min-height: 0;
-  display: flex;
+  overflow-y: auto;
   box-sizing: border-box;
   padding: 16px 40px 0;
 }
 
 .page {
-  flex: 1;
   max-width: var(--help-page-w);
-  overflow-y: auto;
   padding-bottom: 32px;
 }
 
@@ -125,7 +125,10 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
 
 /* [UI-87] A page as its own screen on the phone: the screen's width, scrolled under its bar. */
 .page.phone {
+  flex: 1;
+  min-height: 0;
   max-width: none;
+  overflow-y: auto;
   padding-inline: var(--row-pad);
 }
 </style>

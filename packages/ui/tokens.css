@@ -252,7 +252,7 @@
   --callout-w: 320px; /* the drag's callout */
   --field-row-min-h: 38px; /* [UI-05] a field in a task's details */
   --field-label-w: 104px; /* …its label */
-  --help-page-w: 640px; /* …a page, at most */
+  --help-page-w: 760px; /* Help's page, at most: a reading width, room for its two-column tables */
   --settings-page-w: 640px; /* a Settings screen's panel, at most */
   --settings-panel-w: 760px; /* a Settings section's panel, at most */
   --settings-row-min-h: 48px; /* a Settings screen's row */
