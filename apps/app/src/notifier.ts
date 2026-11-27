@@ -11,8 +11,10 @@ export interface Notifier {
   ask: () => Promise<NotifyPermission>;
   /** This app's notifications the OS holds, still to come (earlier runs' too), with their keys (`reminderKey`). */
   held: () => Promise<Scheduled[]>;
-  /** Hands the OS these reminders, each under its number and key. */
-  schedule: (items: readonly (Scheduled & { reminder: Reminder })[]) => Promise<void>;
+  /** [UI-108] The number the next new reminder takes (`reminderChanges`' `from`). */
+  next: () => Promise<number>;
+  /** Hands the OS these reminders, each under its number and key; `next` is where the numbers go on. */
+  schedule: (items: readonly (Scheduled & { reminder: Reminder })[], next: number) => Promise<void>;
   /** Withdraws these. */
   cancel: (ids: readonly number[]) => Promise<void>;
   /** Opens the OS's notification settings, where a refusal is changed (System Settings on the Mac; the app's notifications page in iOS's Settings). */

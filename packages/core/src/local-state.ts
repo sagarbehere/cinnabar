@@ -9,7 +9,7 @@ import { COLLAPSED, VIEW_FOLDS } from './folds';
 import { localValue, readLocal, writeLocal, type LocalValue } from './local-value';
 import { MORNING_SUMMARY } from './morning-summary';
 import { OLD_PAUSED, OLD_RELAY, SYNC } from './relay';
-import { NOTIFY, REMINDER_KEYS } from './reminders';
+import { NOTIFY, REMINDER_KEYS, REMINDER_NEXT } from './reminders';
 import { DETAILED_TIMING } from './wake-log';
 import { TYPING } from './typing';
 
@@ -31,6 +31,7 @@ export const LOCAL_STATE: readonly LocalValue<unknown>[] = [
   NOTIFY,
   MORNING_SUMMARY,
   REMINDER_KEYS,
+  REMINDER_NEXT,
   DETAILED_TIMING,
 ];
 

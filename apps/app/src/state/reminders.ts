@@ -93,9 +93,9 @@ export function createReminders(d: RemindersDeps) {
     state.notify.permission = await notifier.permission();
     if (notifyState(state.notify.on, state.notify.permission) !== 'on') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full; R-456
     const planned = await upcomingReminders(d.core, s, { morning: state.notify.morning });
-    const changes = reminderChanges(await notifier.held(), planned);
+    const changes = reminderChanges(await notifier.held(), planned, await notifier.next());
     if (changes.cancel.length) await notifier.cancel(changes.cancel);
-    if (changes.schedule.length) await notifier.schedule(changes.schedule);
+    if (changes.schedule.length) await notifier.schedule(changes.schedule, changes.next);
     if (changes.cancel.length || changes.schedule.length) d.planned?.(planned);
     state.notify.full = planned.full;
   }

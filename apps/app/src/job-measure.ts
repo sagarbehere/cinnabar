@@ -159,7 +159,8 @@ export function measuredNotifier(notifier: Notifier | null, measure: JobMeasure)
     ...notifier,
     permission: () => measure.timed(`${os}: permission`, () => notifier.permission()),
     held: () => measure.timed(`${os}: what it holds`, () => notifier.held()),
-    schedule: (items) => measure.timed(`${os}: schedule ${reminders(items.length)}`, () => notifier.schedule(items)),
+    schedule: (items, next) =>
+      measure.timed(`${os}: schedule ${reminders(items.length)}`, () => notifier.schedule(items, next)),
     cancel: (ids) => measure.timed(`${os}: cancel ${reminders(ids.length)}`, () => notifier.cancel(ids)),
   };
 }

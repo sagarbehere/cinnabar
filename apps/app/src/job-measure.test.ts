@@ -121,7 +121,7 @@ describe('the job measure (ADR 223)', () => {
     await s.mutate([]);
     await n.permission();
     await n.held();
-    await n.schedule([{} as never, {} as never]);
+    await n.schedule([{} as never, {} as never], 3);
     await n.cancel([1]);
     t.measure.end('Plan reminders as notifications are allowed now', true);
     expect([...(t.jobs[0]?.steps.keys() ?? [])]).toEqual([

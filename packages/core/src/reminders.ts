@@ -46,6 +46,28 @@ export const REMINDER_KEYS = localValue<Record<string, string>>('reminderKeys', 
     : undefined,
 );
 
+/** [UI-108] The highest number the OS takes for a notification (the plugin's ids are 32-bit signed integers); the count goes on from 1 after it. */
+export const REMINDER_ID_MAX = 2_147_483_647;
+
+const isReminderNumber = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= REMINDER_ID_MAX;
+
+/**
+ * [UI-108] The next number this device hands the OS, kept so no number is handed out twice (the OS replaces a shown
+ * notification by a new one under its number); a device's own, as the numbers are. Read as none when not a number it takes.
+ */
+export const REMINDER_NEXT = localValue<number>('reminderNext', 'device', (v) => (isReminderNumber(v) ? v : undefined));
+
+/** [UI-108] The number after `n`, from 1 again after `REMINDER_ID_MAX`. */
+const afterNumber = (n: number): number => (n >= REMINDER_ID_MAX ? 1 : n + 1);
+
+/**
+ * [UI-108] Where the count starts when this device keeps none (before it was kept, or its value unreadable): past
+ * every number it kept a key for, which covers the reminders the OS may still be showing.
+ */
+export const firstReminderNumber = (kept: Readonly<Record<string, string>>): number =>
+  afterNumber(Math.max(0, ...Object.keys(kept).map(Number).filter(isReminderNumber)));
+
 /** [UI-108] The most reminders planned at once: under the 64 pending Apple allows an app (decision 46; the spike kept 70). */
 export const PLANNED_AT_MOST = 60;
 
@@ -354,12 +376,15 @@ export interface Scheduled {
 
 /**
  * [UI-108] What the scheduler changes to go from what the OS holds to the plan: withdraw what is no longer planned (and a
- * second copy of one), add what is new, each under the lowest number not in use; the rest are left as they are.
+ * second copy of one), add what is new, the rest left as they are. Each new one takes the next number from `from`, past
+ * any the OS holds (never one handed out before, so the OS never replaces a reminder it is showing); `next` is
+ * where the count goes on.
  */
 export function reminderChanges(
   held: readonly Scheduled[],
   plan: Pick<ReminderPlan, 'reminders' | 'now'>,
-): { cancel: number[]; schedule: (Scheduled & { reminder: Reminder })[] } {
+  from: number,
+): { cancel: number[]; schedule: (Scheduled & { reminder: Reminder })[]; next: number } {
   const wanted = new Map(plan.reminders.map((r) => [reminderKey(r), r]));
   const handOverFrom = instantMs(plan.now) + SCHEDULE_LEAD_MS;
   const kept = new Map<string, number>();
@@ -368,16 +393,16 @@ export function reminderChanges(
     if (wanted.has(h.key) && !kept.has(h.key)) kept.set(h.key, h.id);
     else cancel.push(h.id);
   }
-  const used = new Set(kept.values());
-  let next = 1;
+  const holds = new Set(held.map((h) => h.id)); // a number the OS holds, kept or about to be withdrawn, isn't handed out
+  let next = from;
   const schedule: (Scheduled & { reminder: Reminder })[] = [];
   for (const [key, reminder] of wanted) {
     if (kept.has(key) || instantMs(reminder.at) <= handOverFrom) continue; // too soon to hand over (R-462)
-    while (used.has(next)) next++;
-    used.add(next);
+    while (holds.has(next)) next = afterNumber(next);
     schedule.push({ id: next, key, reminder });
+    next = afterNumber(next);
   }
-  return { cancel, schedule };
+  return { cancel, schedule, next };
 }
 
 /** [UI-110] What a click says when its task is gone or done since it was planned. */

@@ -260,6 +260,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- A reminder that had been shown no longer disappears from the Mac's Notification Center, or the iPhone's, a few hours later, when a new reminder was planned (often the next day's morning summary).
 - In the iPhone and iPad app, an export whose share sheet doesn't open no longer says "Exported all data" when nothing may have been saved: it says the export wasn't saved, to try again.
 - On the iPhone, sharing the export opens iOS's share sheet across the screen, as in Safari, instead of as a narrow card in the bottom-right corner, mostly off screen. Other system screens the app opens are laid out as in any iOS app.
 - On the iPhone and iPad, a task's *Inbox* and *Someday* choices have room inside their box again: the text no longer touches its left edge.

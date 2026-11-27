@@ -11,6 +11,8 @@ import {
   PLANNED_AT_MOST,
   SCHEDULE_LEAD_MS,
   readClick,
+  firstReminderNumber,
+  REMINDER_ID_MAX,
   reminderChanges,
   reminderKey,
   reminderTasks,
@@ -328,31 +330,54 @@ describe('[UI-108] the scheduler’s changes', () => {
   });
   const plan = (reminders: Reminder[], now = moment().now) => ({ reminders, now });
 
-  it('[UI-108] what the OS holds and is still planned is left; what isn’t is withdrawn; what is new is added under the lowest free number', () => {
+  it('[UI-108] what the OS holds and is still planned is left; what isn’t is withdrawn; what is new takes the next numbers, past those the OS holds', () => {
     const [a, b, c] = [r('a'), r('b'), r('c')];
     const held = [
       { id: 1, key: reminderKey(a) },
       { id: 2, key: reminderKey(b) },
       { id: 5, key: reminderKey(b) },
     ];
-    expect(reminderChanges(held, plan([a, c, r('d')]))).toEqual({
+    expect(reminderChanges(held, plan([a, c, r('d')]), 4)).toEqual({
       cancel: [2, 5],
       schedule: [
-        { id: 2, key: reminderKey(c), reminder: c },
-        { id: 3, key: reminderKey(r('d')), reminder: r('d') },
+        { id: 4, key: reminderKey(c), reminder: c },
+        { id: 6, key: reminderKey(r('d')), reminder: r('d') },
       ],
+      next: 7,
     });
+  });
+
+  it('[UI-108] a number is never handed out twice, though the reminder that had it fired (the OS would replace the one it shows); after the highest the OS takes, from 1 again, past any it holds', () => {
+    const [a, b] = [r('a'), r('b')];
+    // 1 fired and left the OS's list; the next is 2, never 1 again
+    expect(reminderChanges([], plan([b]), 2)).toEqual({
+      cancel: [],
+      schedule: [{ id: 2, key: reminderKey(b), reminder: b }],
+      next: 3,
+    });
+    const held = [{ id: 1, key: reminderKey(a) }];
+    expect(reminderChanges(held, plan([a, b]), REMINDER_ID_MAX)).toEqual({
+      cancel: [],
+      schedule: [{ id: REMINDER_ID_MAX, key: reminderKey(b), reminder: b }],
+      next: 1,
+    });
+    expect(reminderChanges(held, plan([a, b]), 1).schedule.map((s) => s.id)).toEqual([2]); // 1 is held: past it
+    expect([
+      firstReminderNumber({}),
+      firstReminderNumber({ 3: 'k', 7: 'k' }),
+      firstReminderNumber({ [REMINDER_ID_MAX]: 'k' }),
+    ]).toEqual([1, 8, 1]);
   });
 
   it('[UI-108] a reminder whose time, words or task changed is replaced; the same plan again changes nothing', () => {
     const a = r('a');
     const held = [{ id: 1, key: reminderKey(a) }];
-    expect(reminderChanges(held, plan([a]))).toEqual({ cancel: [], schedule: [] });
-    expect(reminderChanges(held, plan([r('a', '12:30')])).cancel).toEqual([1]);
-    expect(reminderChanges(held, plan([{ ...a, title: 'renamed' }]))).toMatchObject({
+    expect(reminderChanges(held, plan([a]), 2)).toEqual({ cancel: [], schedule: [], next: 2 });
+    expect(reminderChanges(held, plan([r('a', '12:30')]), 2).cancel).toEqual([1]);
+    expect(reminderChanges(held, plan([{ ...a, title: 'renamed' }]), 2)).toMatchObject({
       cancel: [1],
-      schedule: [{ id: 1 }],
-    }); // withdrawn first, so its number is free
+      schedule: [{ id: 2 }],
+    }); // a new number, as for any new one
   });
 
   it('[UI-108] a new reminder within SCHEDULE_LEAD_MS of the plan’s now isn’t handed over, as the OS would refuse it as past; one the OS holds there stays till it fires (R-462, review F1 of 5123375)', () => {
@@ -364,9 +389,10 @@ describe('[UI-108] the scheduler’s changes', () => {
         (x) => x.title,
       ),
     ).toEqual(['soon']); // still planned
-    expect(reminderChanges([{ id: 1, key: reminderKey(held) }], plan([held, soon, r('later')], now))).toEqual({
+    expect(reminderChanges([{ id: 1, key: reminderKey(held) }], plan([held, soon, r('later')], now), 2)).toEqual({
       cancel: [],
       schedule: [{ id: 2, key: reminderKey(r('later')), reminder: r('later') }],
+      next: 3,
     });
   });
 });

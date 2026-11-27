@@ -3,12 +3,14 @@
 // ours, so which reminder each number is (its key) is kept on this device beside it (`REMINDER_KEYS`, D147): the OS's
 // list says which numbers are still to come, the kept keys what each is; a number with no key reads as unwanted.
 // From 0.5.0-rc.17 the plugin lists what the OS holds, earlier runs' requests too (upstream PR 407, B-157: rc.16 listed only
-// what this process scheduled, so each run began by withdrawing all, R-439, R-482). A fired reminder's key stays kept until
-// its number is handed out again (`reminderChanges` takes the lowest free), so the kept keys stay as many as the plan's.
+// what this process scheduled, so each run began by withdrawing all, R-439, R-482). No number is handed out twice (the OS replaces a shown notification by a new one under its number), so the next is kept too (`REMINDER_NEXT`), and a
+// fired reminder's key is let go when the next reminders are handed over, so the kept keys stay as many as the plan's.
 import {
   clickData,
+  firstReminderNumber,
   readLocal,
   REMINDER_KEYS,
+  REMINDER_NEXT,
   updateLocal,
   type NativeOs,
   type NotifyPermission,
@@ -51,10 +53,18 @@ function tauriNotifier(localState: LocalState, os: NativeOs): Notifier {
       const keys = (await readLocal(localState, REMINDER_KEYS)) ?? {};
       return (await pending()).map(({ id }) => ({ id, key: keys[String(id)] ?? '' }));
     },
-    schedule: async (items) => {
+    next: async () =>
+      (await readLocal(localState, REMINDER_NEXT)) ??
+      firstReminderNumber((await readLocal(localState, REMINDER_KEYS)) ?? {}),
+    schedule: async (items, next) => {
       // Kept before they are handed over, so a refusal partway leaves none sent without its key (R-462); a key whose
-      // number never reached the OS is never listed, and its number is handed out again.
-      await keep((keys) => ({ ...keys, ...Object.fromEntries(items.map((i) => [String(i.id), i.key])) }));
+      // number never reached the OS is never listed. The keys of numbers the OS no longer holds (fired, or removed) go.
+      const still = new Set((await pending()).map(({ id }) => String(id)));
+      await keep((keys) => ({
+        ...Object.fromEntries(Object.entries(keys).filter(([id]) => still.has(id))),
+        ...Object.fromEntries(items.map((i) => [String(i.id), i.key])),
+      }));
+      await updateLocal(localState, REMINDER_NEXT, () => ({ keep: next, answer: undefined }));
       for (const { id, reminder } of items) {
         await sendNotification({
           id,

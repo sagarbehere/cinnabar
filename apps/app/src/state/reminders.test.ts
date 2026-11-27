@@ -50,6 +50,7 @@ function testNotifier(answer: NotifyPermission = 'granted', name: NativeOs = 'ma
     held: new Map<number, Scheduled & { reminder: Reminder }>(),
     calls: [] as string[],
     click: (_data: Record<string, unknown>) => undefined as void,
+    next: 1,
   };
   const notifier: Notifier = {
     os: name,
@@ -59,9 +60,11 @@ function testNotifier(answer: NotifyPermission = 'granted', name: NativeOs = 'ma
       return (os.permission = answer);
     },
     held: async () => [...os.held.values()].map(({ id, key }) => ({ id, key })),
-    schedule: async (items) => {
+    next: async () => os.next,
+    schedule: async (items, next) => {
       os.calls.push(`schedule ${items.map((i) => i.id).join(',')}`);
       for (const i of items) os.held.set(i.id, i);
+      os.next = next;
     },
     cancel: async (ids) => {
       os.calls.push(`cancel ${ids.join(',')}`);
@@ -281,7 +284,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     os.calls.length = 0;
     await writtenElsewhere(t.core, 'task', id, { title: 'Call the bank' }); // as from another device
     await t.store.idle();
-    expect(os.calls).toEqual(['cancel 1,2,3,4,5,6,7,8', 'schedule 1,2,3,4,5,6,7,8']);
+    expect(os.calls).toEqual(['cancel 1,2,3,4,5,6,7,8', 'schedule 9,10,11,12,13,14,15,16']); // new numbers: none handed out twice
     expect(shown(os).slice(0, 2)).toEqual([
       ['Today', 'Call the bank (due)'],
       ['Call the bank', 'Due at 15:00'],
