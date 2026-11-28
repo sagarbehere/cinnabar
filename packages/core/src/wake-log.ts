@@ -393,11 +393,16 @@ export interface DeviceFacts {
   model: string;
 }
 
-/** [UI-113] The shell's facts, as it sends them: null when they don't read (another shell's, or none). */
+/**
+ * [UI-113] The shell's facts, as it sends them: null when they don't read (another shell's, or none). A build number the
+ * same as the version (`CFBundleVersion` left at it, as a development build is) is no number of its own: none.
+ */
 export function readDeviceFacts(v: unknown): DeviceFacts | null {
   if (!isRecord(v) || typeof v.system !== 'string' || typeof v.model !== 'string') return null;
-  if (v.build !== null && typeof v.build !== 'string') return null;
-  return { build: v.build, system: v.system, model: v.model };
+  if (v.build != null && typeof v.build !== 'string') return null;
+  if (v.version != null && typeof v.version !== 'string') return null;
+  const build = typeof v.build === 'string' && v.build !== v.version ? v.build : null;
+  return { build, system: v.system, model: v.model };
 }
 
 /** "Version 27.2.1 (Build 24B156)" as the header says it, "iOS 27.2.1 (24B156)"; another form as it came. */

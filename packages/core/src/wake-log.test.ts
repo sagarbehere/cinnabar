@@ -275,11 +275,16 @@ describe('the diagnostics’ start line and header (ADR 232 decision 2)', () => 
     const facts = { build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
     expect(readDeviceFacts(facts)).toEqual(facts);
     expect(readDeviceFacts({ ...facts, build: null })).toEqual({ ...facts, build: null });
+    // as iOS runs it: a TestFlight build's own number beside the version; a development build's left at the version
+    expect(readDeviceFacts({ ...facts, version: '0.1.0' })).toEqual(facts);
+    expect(readDeviceFacts({ ...facts, build: '0.1.0', version: '0.1.0' })).toEqual({ ...facts, build: null });
+    expect(readDeviceFacts({ ...facts, build: undefined, version: undefined })).toEqual({ ...facts, build: null });
     expect([
       readDeviceFacts(null),
       readDeviceFacts({ ...facts, build: 2240 }),
+      readDeviceFacts({ ...facts, version: 1 }),
       readDeviceFacts({ system: 'x' }),
-    ]).toEqual([null, null, null]);
+    ]).toEqual([null, null, null, null]);
   });
 
   it('[UI-113] the header: which build as About says it (its build number named once), system, model and when copied; the version alone without the facts', () => {

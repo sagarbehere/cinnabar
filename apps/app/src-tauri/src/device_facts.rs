@@ -1,11 +1,12 @@
 //! [UI-113] ADR 232 decision 2: the facts the diagnostics' header and start line name, read by the shell, which alone can:
-//! the build number the build was given (`bundle.iOS.bundleVersion`, which iOS reads as `CFBundleVersion`: `npm run
-//! testflight`'s commit count; none in another build), the
-//! system's version, and the hardware's model identifier ("iPhone18,2", which names it exactly).
+//! the app's build number and version as iOS runs it (`CFBundleVersion` and `CFBundleShortVersionString` in the
+//! bundle's Info.plist: `npm run testflight` writes its commit count there; core tells a build without its own number by
+//! its build number being the version), the system's version, and the hardware's model identifier ("iPhone18,2", which
+//! names it exactly).
 
 use std::ffi::{CStr, c_char, c_int, c_void};
 
-use objc2::runtime::{AnyClass, AnyObject};
+use objc2::runtime::{AnyClass, AnyObject, Bool};
 use objc2_foundation::NSString;
 
 unsafe extern "C" {
@@ -58,9 +59,33 @@ fn system() -> String {
     }
 }
 
-/// [UI-113] The build, the system and the model, as JSON for core's reader; a model that couldn't be read says why.
+/// A text value of the app's Info.plist as iOS runs it (`CFBundleVersion`), or none when it is absent or not text.
+fn info_text(key: &str) -> Option<String> {
+    let key = NSString::from_str(key);
+    // SAFETY: NSBundle and NSString are always registered on iOS; `mainBundle` and `objectForInfoDictionaryKey:` are
+    // NSBundle's documented getters (the second answering an object or nil), and `isKindOfClass:` is NSObject's; the
+    // value is read as an NSString only after it says it is one.
+    unsafe {
+        let bundle_class = AnyClass::get(c"NSBundle").expect("NSBundle exists on iOS");
+        let string_class = AnyClass::get(c"NSString").expect("NSString exists on iOS");
+        let bundle: *mut AnyObject = objc2::msg_send![bundle_class, mainBundle];
+        let value: *mut AnyObject = objc2::msg_send![bundle, objectForInfoDictionaryKey: &*key];
+        if value.is_null() {
+            return None;
+        }
+        let is_text: Bool = objc2::msg_send![value, isKindOfClass: string_class];
+        is_text.as_bool().then(|| (*value.cast::<NSString>()).to_string())
+    }
+}
+
+/// [UI-113] The build number and version iOS runs the app as, the system and the model, as JSON for core's reader; a
+/// model that couldn't be read says why.
 #[tauri::command]
-pub fn device_facts(app: tauri::AppHandle) -> serde_json::Value {
-    let build = app.config().bundle.ios.bundle_version.clone();
-    serde_json::json!({ "build": build, "system": system(), "model": model().unwrap_or_else(|e| format!("unknown: {e}")) })
+pub fn device_facts() -> serde_json::Value {
+    serde_json::json!({
+        "build": info_text("CFBundleVersion"),
+        "version": info_text("CFBundleShortVersionString"),
+        "system": system(),
+        "model": model().unwrap_or_else(|e| format!("unknown: {e}")),
+    })
 }
