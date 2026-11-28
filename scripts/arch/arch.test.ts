@@ -790,7 +790,7 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/ui/src/components/ChipChooser.vue', text, sig).hits).toEqual([]);
   });
 
-  it('weekday names are written only in filter’s dates: a list, a map over them or a name by index is caught (R-67)', () => {
+  it('weekday names are written only in filter’s dates: a list, a map over them or a name by index, short or whole, is caught', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'weekday-names');
     const text = [
       "const DAYS = ['Mon', 'Tue', 'Wed'];",
@@ -798,10 +798,13 @@ describe('ownership signatures (ADR 046)', () => {
       'const WORDS = new Map(WEEKDAY_NAMES.flatMap((n, i) => [[n.toLowerCase(), i]]));',
       'const dayName = (d: Weekday): string => (WEEKDAY_NAMES[WEEKDAYS.indexOf(d)] as string).slice(0, 3);',
       'const head = `${WEEKDAY_NAMES[i]}, ${d}`;',
-      'const day = shortWeekday(date); const head = `${weekdayName(today)}, ${d}`; const short = SHORT_WEEKDAY_NAMES[i]; const n = weekdayNamed(w);',
-      'const t = `${SHORT_WEEKDAY_NAMES[i]} ${longDayName(code)} ${text.slice(1)}`; const ws = SHORT_WEEKDAY_NAMES.map((n) => n.toLowerCase());',
+      'export const dayName = (d: Weekday): string => SHORT_WEEKDAY_NAMES[isoDayOf(d) - 1] as string;',
+      'const day = (SHORT_WEEKDAY_NAMES[rel.weekday - 1] as string).toLowerCase();',
+      'const ws = SHORT_WEEKDAY_NAMES.map((n) => n.toLowerCase());',
+      'const day = shortWeekday(date); const head = `${weekdayName(today)}, ${d}`; const short = shortWeekdayOf(i); const n = weekdayNamed(w);',
+      '<option v-for="(d, i) in WEEKDAY_NAMES" :key="d" :value="i + 1">{{ d }}</option>',
     ].join('\n');
-    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
   });
 
@@ -829,17 +832,20 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/repeat-rule.ts', codeText, codes).hits).toEqual([]);
   });
 
-  it('month names are written only in filter’s dates: a list, a map over them or a cut to three letters is caught (review F2 of 704ac70)', () => {
+  it('month names are written only in filter’s dates: a list, a map over them or a name by index, short or whole, is caught', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'month-names');
     const text = [
       "const MONTHS = ['Jan', 'Feb', 'Mar'];",
       'const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));',
       'const WORDS = new Map(MONTH_NAMES.flatMap((n, i) => [[n.toLowerCase(), i + 1]]));',
       'const monthName = (m: number): string => (MONTH_NAMES[m - 1] as string).slice(0, 3);',
-      'const long = `${MONTH_NAMES[d.m - 1]}`; const short = SHORT_MONTH_NAMES[d.m - 1]; const m = monthNamed(w);',
-      'const t = `${SHORT_MONTH_NAMES[m]} ${MONTH_NAMES[n]} ${text.slice(1)}`; const ms = SHORT_MONTH_NAMES.map((n) => n.toLowerCase());',
+      'return `${weekdayName(today)}, ${d.day} ${MONTH_NAMES[d.m - 1]}`;',
+      '? `Years without a 5th ${name} in ${SHORT_MONTH_NAMES[rule.month - 1]} are skipped.`',
+      'const ms = SHORT_MONTH_NAMES.map((n) => n.toLowerCase());',
+      'const long = monthNameOf(d.m); const short = shortMonthOf(d.m); const m = monthNamed(w); const t = dayMonthText(m, 3);',
+      '<option v-for="(name, i) in MONTH_NAMES" :key="name" :value="i + 1">{{ name }}</option>',
     ].join('\n');
-    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/ui/src/logic/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
   });
 

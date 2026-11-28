@@ -72,7 +72,7 @@ export const isoDate = (y: number, m: number, day: number): IsoDate =>
   `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
 /** "3 Mar": a day and month as the app shows them ([UI-05]; a yearly repeat's day, [CMD-59]). */
-export const dayMonthText = (m: number, day: number): string => `${day} ${SHORT_MONTH_NAMES[m - 1] as string}`;
+export const dayMonthText = (m: number, day: number): string => `${day} ${shortMonthOf(m)}`;
 /** "3 Oct", or "3 Oct 2027" with its year: the app's short date (`formatShortDate`; a repeat's end, [CMD-59], R-408). */
 export function shortDateText(d: IsoDate, withYear: boolean): string {
   const { y, m, day } = dateParts(d);
@@ -115,6 +115,11 @@ export const MONTH_NAMES = [
 export const SHORT_WEEKDAY_NAMES = WEEKDAY_NAMES.map((n) => n.slice(0, 3));
 export const SHORT_MONTH_NAMES = MONTH_NAMES.map((n) => n.slice(0, 3));
 
+/** "March": month `m`'s (1 to 12) whole name. */
+export const monthNameOf = (m: number): string => MONTH_NAMES[m - 1] as string;
+/** "Mar": month `m`'s (1 to 12) short name. */
+export const shortMonthOf = (m: number): string => SHORT_MONTH_NAMES[m - 1] as string;
+
 /** [CMD-59] A typed name, short or whole, in any case, as its number in `names` from 1 (`fri` → 5 of the weekdays), or undefined. */
 function numberOfName(word: string, names: readonly string[]): number | undefined {
   const w = word.toLowerCase();
@@ -132,11 +137,14 @@ export const weekday = (d: IsoDate): number => ((toUtc(d).getUTCDay() + 6) % 7) 
 /** "Saturday": an ISO weekday's (1 = Monday) whole name. */
 export const weekdayNameOf = (isoDay: number): string => WEEKDAY_NAMES[isoDay - 1] as string;
 
+/** "Sat": an ISO weekday's (1 = Monday) short name. */
+export const shortWeekdayOf = (isoDay: number): string => SHORT_WEEKDAY_NAMES[isoDay - 1] as string;
+
 /** "Saturday": a date's weekday, whole. */
 export const weekdayName = (d: IsoDate): string => weekdayNameOf(weekday(d));
 
 /** "Sat": a date's weekday, short (shown, and typed: quick entry reads it). */
-export const shortWeekday = (d: IsoDate): string => SHORT_WEEKDAY_NAMES[weekday(d) - 1] as string;
+export const shortWeekday = (d: IsoDate): string => shortWeekdayOf(weekday(d));
 
 /** Whether `date` is in another year than `today`, so its text names the year. */
 const otherYear = (date: IsoDate, today: IsoDate): boolean => dateParts(date).y !== dateParts(today).y;

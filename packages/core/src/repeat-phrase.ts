@@ -5,8 +5,8 @@ import {
   dayMonthText,
   monthNamed,
   shortDateText,
-  SHORT_MONTH_NAMES,
-  SHORT_WEEKDAY_NAMES,
+  shortMonthOf,
+  shortWeekdayOf,
   weekdayNameOf,
   weekday,
   weekdayNamed,
@@ -267,7 +267,7 @@ export function nthText(n: number): string {
 }
 
 /** A weekday's short name in a phrase and the builder ("Mon"). */
-export const dayName = (d: Weekday): string => SHORT_WEEKDAY_NAMES[isoDayOf(d) - 1] as string;
+export const dayName = (d: Weekday): string => shortWeekdayOf(isoDayOf(d));
 /** A weekday's whole name ("Monday"). */
 export const longDayName = (d: Weekday): string => weekdayNameOf(isoDayOf(d));
 /** [UI-22] The week's days from its start, each with its whole name: Settings' Workdays row and the repeat builder's days. */
@@ -291,7 +291,6 @@ export function formatRepeat(repeat: Repeat, workdays: Weekdays): string {
 }
 
 const ordinal = (nth: Nth): string => (nth === -1 ? 'last' : nthText(nth));
-const monthName = (m: number): string => SHORT_MONTH_NAMES[m - 1] as string;
 
 function rulePhrase(rule: RepeatRule, workdays: Weekdays): string {
   switch (rule.freq) {
@@ -307,7 +306,7 @@ function rulePhrase(rule: RepeatRule, workdays: Weekdays): string {
     case 'yearly':
       return rule.on.kind === 'day'
         ? `${every(rule.interval, 'year')} on ${dayMonthText(rule.month, rule.on.day)}`
-        : `${every(rule.interval, 'year')} on the ${ordinal(rule.on.nth)} ${dayName(rule.on.weekday)} of ${monthName(rule.month)}`;
+        : `${every(rule.interval, 'year')} on the ${ordinal(rule.on.nth)} ${dayName(rule.on.weekday)} of ${shortMonthOf(rule.month)}`;
   }
 }
 

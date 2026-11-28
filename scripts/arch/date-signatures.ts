@@ -70,19 +70,18 @@ export const DATE_SIGNATURES: Signature[] = [
   {
     id: 'weekday-names',
     pattern:
-      /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]|\bWEEKDAY_NAMES\.(flatMap|map)\(|\bWEEKDAY_NAMES\[/,
+      /['"](Mon|Sun)(day)?['"]\s*,\s*['"](Tue|Mon)(sday|day)?['"]|\b(?:SHORT_)?WEEKDAY_NAMES(?:\.(?:flatMap|map)\(|\[)/,
     scope: PRODUCT,
     allowed: ['packages/filter/src/dates.ts'],
     owner:
-      'WEEKDAY_NAMES, SHORT_WEEKDAY_NAMES, weekdayNamed, weekdayName, weekdayNameOf in packages/filter/src/dates.ts (core: longDayName, weekRows)',
+      'weekdayNameOf, shortWeekdayOf, weekdayName, shortWeekday, weekdayNamed in packages/filter/src/dates.ts (core: dayName, longDayName, weekRows)',
   },
   {
     id: 'month-names',
-    pattern:
-      /['"]Jan(uary)?['"]\s*,\s*['"]Feb|\bMONTH_NAMES\.(flatMap|map)\(|\bMONTH_NAMES\[[^\]]*\](\s+as\s+string)?\)?\.slice\(/,
+    pattern: /['"]Jan(uary)?['"]\s*,\s*['"]Feb|\b(?:SHORT_)?MONTH_NAMES(?:\.(?:flatMap|map)\(|\[)/,
     scope: PRODUCT,
     allowed: ['packages/filter/src/dates.ts'],
-    owner: 'MONTH_NAMES, SHORT_MONTH_NAMES, monthNamed in packages/filter/src/dates.ts',
+    owner: 'monthNameOf, shortMonthOf, dayMonthText, monthNamed in packages/filter/src/dates.ts',
   },
   // R-408: a date's year, month and day are read, and a date built from them, by filter's dates.ts alone (review 8's F1, F4:
   // a template of three parts joined by `-`, and the year, month or day cut out and made a number in any way).

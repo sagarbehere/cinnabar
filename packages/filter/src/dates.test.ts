@@ -12,6 +12,9 @@ import {
   shortWeekday,
   weekdayName,
   weekdayNameOf,
+  shortWeekdayOf,
+  monthNameOf,
+  shortMonthOf,
   SHORT_MONTH_NAMES,
   SHORT_WEEKDAY_NAMES,
   weekdayNamed,
@@ -35,6 +38,13 @@ describe('the names of weekdays and months', () => {
     expect(SHORT_MONTH_NAMES.slice(0, 3)).toEqual(['Jan', 'Feb', 'Mar']);
     expect(shortWeekday('2026-11-10')).toBe('Tue');
     expect([weekdayName('2026-11-10'), weekdayNameOf(1), weekdayNameOf(7)]).toEqual(['Tuesday', 'Monday', 'Sunday']);
+    expect([shortWeekdayOf(1), shortWeekdayOf(7), monthNameOf(1), monthNameOf(12), shortMonthOf(3)]).toEqual([
+      'Mon',
+      'Sun',
+      'January',
+      'December',
+      'Mar',
+    ]);
   });
 });
 

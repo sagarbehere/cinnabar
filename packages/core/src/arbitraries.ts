@@ -1,6 +1,6 @@
 // fast-check generators of the closed rule set ([DATA-52]) and its phrases ([CMD-59]) (test support).
 import fc from 'fast-check';
-import { MONTH_NAMES } from '@cinnabar/filter';
+import { monthNameOf } from '@cinnabar/filter';
 import { formatRepeat, longDayName, type PhraseContext, type TypedRepeat } from './repeat-phrase';
 import {
   dayInMonth,
@@ -156,7 +156,7 @@ function lenientRule(rule: RepeatRule, s: Spelling, workdays: Weekdays): string 
       return `${every('month')} on ${list(days, s)}`;
     }
     case 'yearly': {
-      const month = MONTH_NAMES[rule.month - 1] as string;
+      const month = monthNameOf(rule.month);
       const m = s.whole ? month : month.slice(0, 3);
       if (rule.on.kind === 'weekday')
         return `${every('year')} on the ${ordinal(rule.on.nth)} ${dayName(rule.on.weekday)} ${s.inMonth ? 'in' : 'of'} ${m}`;

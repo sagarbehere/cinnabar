@@ -6,7 +6,7 @@ import {
   dateParts,
   isoDate,
   monthLength,
-  SHORT_MONTH_NAMES,
+  shortMonthOf,
   startOfWeek,
   weekdayName,
   type IsoDate,
@@ -247,7 +247,7 @@ function fifthWeekday(rule: Rule<'monthly' | 'yearly'>, c: RepeatControls): Repe
   const name = dayName(rule.on.weekday);
   const text =
     rule.freq === 'yearly'
-      ? `Years without a 5th ${name} in ${SHORT_MONTH_NAMES[rule.month - 1]} are skipped.`
+      ? `Years without a 5th ${name} in ${shortMonthOf(rule.month)} are skipped.`
       : `Months without a 5th ${name} are skipped.`;
   return [{ text, fix: { label: `Use the last ${name} instead`, controls: { ...c, nth: -1 } } }];
 }

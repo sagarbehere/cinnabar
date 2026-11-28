@@ -23,7 +23,7 @@ import {
   type Value,
   type WeekdayDate,
 } from './ast';
-import { isIsoDate, SHORT_WEEKDAY_NAMES } from './dates';
+import { isIsoDate, shortWeekdayOf } from './dates';
 import { parse as peggyParse, SyntaxError as PeggySyntaxError } from './generated/parser';
 import { formatDuration } from './durations';
 import { foldCase, formatNumber, formatYesNo, isTagWord } from './literals';
@@ -185,7 +185,7 @@ const offsetText = (n: number, unit: string) => `today${n < 0 ? '-' : '+'}${Math
 
 /** [FILT-26] A day's name as written: `fri`, `next fri`, `last fri`. */
 const dayText = (rel: WeekdayDate) => {
-  const day = (SHORT_WEEKDAY_NAMES[rel.weekday - 1] as string).toLowerCase();
+  const day = shortWeekdayOf(rel.weekday).toLowerCase();
   return rel.which === 'coming' ? day : rel.which === 'next_week' ? `next ${day}` : `last ${day}`;
 };
 

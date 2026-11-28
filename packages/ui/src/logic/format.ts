@@ -5,7 +5,7 @@ import {
   formatDayDate,
   formatFilter,
   formatShortDate,
-  MONTH_NAMES,
+  monthNameOf,
   shortWeekday,
   weekdayName,
   type ChipField,
@@ -162,7 +162,7 @@ function elsewhereText(day: string, e: NonNullable<ShownDate['elsewhere']>, form
 /** [UI-04] The list header's date: "Sunday, 27 September". */
 export function formatHeaderDate(today: string): string {
   const d = dateParts(today);
-  return `${weekdayName(today)}, ${d.day} ${MONTH_NAMES[d.m - 1]}`;
+  return `${weekdayName(today)}, ${d.day} ${monthNameOf(d.m)}`;
 }
 
 /** [UI-05] How long ago an instant (ISO) was, from now (ISO): "just now", "5m ago", "2h ago", "3d ago". */
