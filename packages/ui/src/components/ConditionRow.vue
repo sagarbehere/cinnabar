@@ -27,7 +27,7 @@ const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 </script>
 
 <template>
-  <div class="cond">
+  <div class="cond wrap-row">
     <template v-if="condition">
       <select
         :value="condition.field"
@@ -83,7 +83,7 @@ const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 }
 
 .custom {
-  padding: 6px 10px;
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-control);
   background: var(--chip);
   font-family: var(--font-mono);
@@ -92,6 +92,6 @@ const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 
 .remove {
   margin-left: auto;
-  padding: 4px;
+  padding: var(--space-1);
 }
 </style>

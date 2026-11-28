@@ -7,6 +7,7 @@ import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
 import { framesPass, pastCompleteLinger } from './support/timing';
 import { openView } from './support/screens';
+import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
 
 // [UI-24] D79: a view's screen on the phone: "⋯" holds the header's quick filter and view options, Undo and Redo, and the
 // view's commands (the items are the store's, `menus.test.ts`: this proves the wiring); each row's chevron and checkbox
@@ -118,12 +119,12 @@ const overlaps = (page: Page) =>
   });
 
 // [UI-32] [UI-94] B-70: the bar's controls and every row's a finger's size, at the smallest text size and the largest.
-for (const size of [13, 24])
+for (const size of [TEXT_SIZES.min, TEXT_SIZES.max])
   test(`@phone [UI-24] [UI-32] [UI-94] a view’s screen’s controls are a finger’s size at ${size}px`, async ({
     app: page,
   }) => {
     await palette(page, 'Text size');
-    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press(size === TEXT_SIZES.min ? 'Home' : 'End');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
     expect(await smallTargets(page, { within: '.view-header, [role=tree]', scroll: true })).toEqual({
@@ -215,4 +216,21 @@ test('@phone [UI-87] B-116: a view’s list shown again, by forward, by its link
   await expect(taskPane(page)).toBeHidden();
   await framesPass(page);
   expect(await place()).toEqual(left);
+});
+
+// [UI-56] ADR 237 decision 9: in the phone's narrow list, a parent's open-subtasks count stays at the end of its title's
+// line; the other chips wrap under the title. A parent whose only chip is its count is one line.
+test('@phone [UI-56] [UI-08] a parent’s count stays on its title’s line; its other chips wrap under the title', async ({
+  app: page,
+}) => {
+  const top = async (l: Locator) => (await l.boundingBox())!.y;
+  const middle = async (l: Locator) => ((b) => b.y + b.height / 2)((await l.boundingBox())!);
+  const onlyCount = row(page, 'Todo app');
+  await expect(onlyCount.locator('.count')).toHaveText(/^7/); // its number, then its label for a screen reader
+  expect(Math.round((await onlyCount.boundingBox())!.height)).toBe(52); // one line: the phone's row at the default size
+  const withChips = row(page, 'Evolu spike');
+  const count = withChips.locator('.count');
+  const title = withChips.locator('.title');
+  expect(Math.abs((await middle(count)) - (await middle(title)))).toBeLessThan(4); // level with the title's one line
+  expect(await top(withChips.getByText('P1'))).toBeGreaterThan((await top(title)) + 12); // the priority on the next line
 });

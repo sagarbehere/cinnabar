@@ -52,6 +52,6 @@ const chosen = createViewEditor(
 
 <style scoped>
 .pad {
-  padding: 24px;
+  padding: var(--space-6);
 }
 </style>

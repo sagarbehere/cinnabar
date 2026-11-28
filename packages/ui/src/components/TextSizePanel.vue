@@ -116,7 +116,7 @@ const enter = computed(() => keyText(TEXT_SIZE_KEYS.done)); // [UI-86] goes afte
 .ts-slider {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .ts-small {
@@ -135,15 +135,15 @@ const enter = computed(() => keyText(TEXT_SIZE_KEYS.done)); // [UI-86] goes afte
 }
 
 .ts-size {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   text-align: center;
   font-size: var(--text-control-small);
   color: var(--mute);
 }
 
 .ts-sample {
-  margin: 14px 0 0;
-  padding: 10px 12px;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   font-size: var(--text-body);

@@ -66,7 +66,7 @@
 
 .segmented > button {
   height: max(var(--segment-h), var(--press-min)); /* [UI-32] a finger's press under one */
-  padding: 0 14px;
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-tint); /* the frame's corner less its padding */
   background: none;
@@ -87,11 +87,11 @@
   cursor: default;
 }
 
-/* A row of small controls that wraps onto more lines, 4px apart: Settings' tabs, the day toggles. */
+/* A row of small controls that wraps onto more lines, 8px apart ([UI-118]): Settings' tabs, the day toggles. */
 .wrap-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-2);
 }
 
 /* A day toggle, pressed while chosen (`data-state='on'`, reka's ToggleGroup or the button's own): the repeat builder's days
@@ -100,7 +100,7 @@
   min-width: max(var(--segment-h), var(--press-min));
   /* [UI-32] a finger's press on the phone, a segment's size with a mouse */
   min-height: max(var(--segment-h), var(--press-min));
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: none;
@@ -140,7 +140,7 @@
 /* A muted label over a field or a list in a Settings panel (ADR 132): Settings → Views' "Shows",
    Settings → Tags' "Used in views". */
 .field-label {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   font-size: var(--text-control-small);
   color: var(--mute);
 }
@@ -166,14 +166,14 @@
 .toggle {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   min-height: var(--press-min); /* [UI-32] its line is its press under a finger */
   font-size: var(--text-ui);
 }
 
-/* [PROP-13] Under its checkbox, lined up with the label (the box and the gap); pulled up against the panel's 18px row gap. */
+/* [PROP-13] Under its checkbox, lined up with the label (the box and the gap); 4px under it, against the panel's row gap. */
 .toggle + .note {
-  margin: -14px 0 0 26px;
+  margin: calc(var(--space-1) - var(--space-5)) 0 0 calc(var(--toggle-box) + var(--space-3));
   font-size: var(--text-note);
   line-height: var(--leading-reading);
   color: var(--mute);
@@ -329,7 +329,7 @@
 /* A modal dialog's title, its row of buttons (wrapping when they don't fit, as on the phone at a large text size), and
    a button at the row's left (*Export first*, *Copy*, *Default*; a second one beside the first) (R-268). */
 .modal-title {
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-4);
   font-size: var(--text-body);
   font-weight: var(--weight-strong);
 }
@@ -338,8 +338,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
 }
 
 .modal-actions-left {
@@ -357,9 +357,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: var(--control-h);
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--pane);
@@ -371,7 +371,7 @@
 
 .button-small {
   height: var(--control-h-small);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   font-size: var(--text-control-small);
 }
 
@@ -395,9 +395,9 @@ button.button-primary {
    A `.button` (its line, fill, ink and radius) at the dialog's height and spacing (R-220); one class, later than
    `.button`, so it wins over it, and `.button-primary` and `.button-danger` (`button.`) over both. */
 .dialog-button {
-  gap: 8px;
+  gap: var(--space-2);
   height: var(--control-h-dialog);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   font-size: var(--text-ui);
 }
 
@@ -422,8 +422,8 @@ button.button-danger {
 .action-link {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-inline: 12px;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
 }
 
 /* [UI-04] The view header's square icon buttons on the desktop: the quick filter's and the "⋯" (ADR 188, R-332). */
@@ -473,7 +473,7 @@ button.button-danger {
 .field-value {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   color: var(--ink);
 }
 
@@ -500,7 +500,7 @@ button.button-danger {
    `--field-h` says its own there (R-267), which a finger (the phone, an iPad) raises to its press. */
 .form-control {
   height: max(var(--field-h), var(--press-min)); /* worked out on the field: a component may set its own --field-h */
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--bg);
@@ -532,7 +532,7 @@ button.button-danger {
    list (CompletionList: the entry's and the value boxes') and the view editor's "+ Add" (the combobox's popover) float over the page alike; each
    sets its own width, place, padding and text size. */
 .popover {
-  padding: 4px;
+  padding: var(--space-1);
   background: var(--pane);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -625,7 +625,7 @@ body.dragging * {
 /* Code inside a sentence: help text's (`HelpText`, [UI-60]) and a key in Settings' warnings (`CodeText`, [PROP-08]).
    What you see is what you type: no ligatures turning <= into ≤. */
 .help-code {
-  padding: 1px 5px;
+  padding: 1px var(--space-1);
   border-radius: var(--radius-tint);
   background: var(--acc-soft);
   color: var(--ink);

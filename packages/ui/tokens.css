@@ -118,6 +118,8 @@
   --field-text-min: 16px; /* [UI-32] a field's text on the phone and under a finger, at least: below it iOS zooms in when the field takes the focus */
   --phone-max-width: 600px; /* ADR 172 decision 1: narrower than this is the phone's arrangement */
   --phone-max-height: 500px; /* …and shorter than this with a coarse pointer: a phone turned sideways */
+  --sidebar-pad: var(--space-3); /* [UI-03] the sidebar's room either side of its links */
+  --pane-rule: var(--hairline); /* a side pane's rule against the list beside it */
   --pane-w: 408px; /* [UI-05] a side pane: a task's details, several tasks', a help page */
   --spinner: 18px; /* [EXP-10] the ring that turns while a long command runs */
   /* a modal dialog, at most (the question, the sync dialogs, the import's); [UI-118] growing with its words */
@@ -298,6 +300,7 @@
   --ghost-max-w: 480px; /* the dragged row, at most */
   --ghost-h: round(40px + var(--grow-line), 1px);
   --overlay-edge: 8px; /* [UI-18] [UI-68] the least room a floating thing keeps from the window's edges: a drag's ghost and hint, the completion list */
+  --toggle-box: 16px; /* a native checkbox's drawn width with its margin: a toggle's note lines up past it */
   --circle: 16px; /* a task's circle drawn small: the dragged row's, the view editor's preview's */
   --callout-w: 320px; /* the drag's callout */
   --field-row-min-h: round(40px + var(--grow-line), 1px); /* [UI-05] a field in a task's details */
@@ -333,6 +336,11 @@
 /* [UI-24] ADR 172 decision 4: the phone's arrangement (the root marked by `apps/app/src/arrangement.ts`) takes the phone's layout. */
 [data-arrangement='phone'] {
   --indent: var(--indent-phone);
+  --margin-screen: var(--margin-phone); /* [UI-118] every screen's edge, a pane's too: the phone's */
+  --margin-pane: var(--margin-phone);
+  /* [UI-83] the views screen as iOS draws a sidebar: a view's fill 8px in, its icon 8px inside the fill, on the edge */
+  --sidebar-pad: calc(var(--margin-screen) - var(--space-2));
+  --pane-rule: 0px; /* the pane is a screen of its own: nothing beside it to set it off from */
   --toast-gap: var(--fab-room);
 }
 

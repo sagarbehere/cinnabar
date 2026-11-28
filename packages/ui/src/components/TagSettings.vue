@@ -76,7 +76,7 @@ function rename() {
       </div>
       <div>
         <div class="field-label">Used in views</div>
-        <div v-if="views.length" class="views">
+        <div v-if="views.length" class="views wrap-row">
           <span v-for="v in views" :key="v" class="view">{{ v }}</span>
         </div>
         <div v-else class="none">No view mentions it.</div>
@@ -153,18 +153,12 @@ function rename() {
 .usage {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
   font-size: var(--text-body);
 }
 
-.views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .view {
-  padding: 6px 12px;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-control);
   background: var(--chip);
   font-size: var(--text-ui);
@@ -183,14 +177,14 @@ function rename() {
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .rename {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .hash {

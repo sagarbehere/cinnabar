@@ -17,7 +17,7 @@ withDefaults(defineProps<{ width?: string; height?: string }>(), { width: 'auto'
 .pair {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .theme {

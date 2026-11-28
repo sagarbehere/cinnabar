@@ -77,10 +77,10 @@ const left = computed(() =>
   left: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   max-width: min(var(--ghost-max-w), 100% - 2 * var(--overlay-edge)); /* of the overlay: the width its clamp reads */
   height: var(--ghost-h);
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
   background: var(--bg);
@@ -112,17 +112,17 @@ const left = computed(() =>
 .chips {
   display: flex;
   flex-shrink: 0;
-  gap: 6px;
-  margin-left: 12px;
+  gap: var(--space-2);
+  margin-left: var(--space-3);
 }
 
 .callout {
   position: absolute;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   width: var(--callout-w);
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
   background: var(--bg);
@@ -141,13 +141,13 @@ const left = computed(() =>
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 10px;
+  gap: 0 var(--space-3);
   width: max-content;
   max-width: calc(
     100% - 2 * var(--overlay-edge)
   ); /* of the window it is fixed in, as the ghost's: no scrollbar counted */
   transform: translateX(-50%);
-  padding: 10px 22px;
+  padding: var(--space-2) var(--space-5);
   border-radius: var(--radius-pill);
   background: var(--toast);
   color: color-mix(in srgb, var(--toast-ink) 70%, var(--toast));

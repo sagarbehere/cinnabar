@@ -5,6 +5,7 @@ import { palette } from './support/entry';
 import { row } from './support/rows';
 import { openSyncSetup } from './support/sync';
 import { smallTargets } from './support/phone';
+import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
 
 // [UI-88] ADR 172 decision 5: on the phone every dialog is a sheet across the screen, from the bottom, whatever it holds;
 // and [UI-32] (B-70) nothing in one is too small for a finger, at the smallest text size and at the largest ([UI-94]).
@@ -27,13 +28,13 @@ async function expectSheet(page: Page, sheet: Locator, where: string) {
   });
 }
 
-for (const size of [13, 24])
+for (const size of [TEXT_SIZES.min, TEXT_SIZES.max])
   test(`@phone [UI-88] [UI-32] [UI-94] every dialog is a sheet from the bottom, its controls a finger’s size, at ${size}px`, async ({
     app: page,
   }) => {
     const dialog = page.getByRole('dialog');
     await palette(page, 'Text size');
-    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press(size === TEXT_SIZES.min ? 'Home' : 'End');
     await expectSheet(page, page.getByRole('dialog', { name: 'Text size' }), 'the text size panel');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();

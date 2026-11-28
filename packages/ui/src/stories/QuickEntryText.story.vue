@@ -42,7 +42,7 @@ const saved = read('Renew the passport deadline fri');
 
 <style scoped>
 .box {
-  padding: 2px 4px;
+  padding: var(--space-half) var(--space-1);
   white-space: pre;
 }
 </style>

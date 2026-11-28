@@ -14,9 +14,9 @@ defineProps<{ label: string }>();
   width: var(--pane-w);
   flex-shrink: 0;
   box-sizing: border-box;
-  padding: 28px 32px;
+  padding: var(--margin-pane);
   background: var(--pane);
-  border-left: 1px solid var(--line);
+  border-left: var(--pane-rule) solid var(--line);
   overflow-y: auto;
 }
 </style>

@@ -81,7 +81,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
 .options {
   container: options / inline-size;
   margin: -8px 0 0;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   list-style: none;
   border: 1px solid var(--line);
   border-radius: var(--radius-box);
@@ -91,7 +91,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
 .option {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   height: var(--option-row-h);
   border-bottom: 1px solid var(--line);
 }
@@ -160,9 +160,9 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
     grid-template-areas: 'label label label count' 'dot order . remove';
     grid-template-columns: auto auto 1fr auto;
     align-items: center;
-    gap: 2px 10px;
+    gap: var(--space-half) var(--space-3);
     height: auto;
-    padding: 6px 0;
+    padding: var(--space-1) 0;
   }
 
   .option > .label {

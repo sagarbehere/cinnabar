@@ -23,9 +23,9 @@ const words = computed(() => props.phrase.split(' '));
   /* B-97, review F3 of ea2d923: as many columns as hold a number and the longest word (8 letters, monospace), so a word
      never falls under its number, at any text size; four across where they fit */
   grid-template-columns: repeat(auto-fill, minmax(calc(1.6em + 8ch), 1fr));
-  gap: 4px 10px;
+  gap: var(--space-1) var(--space-3);
   margin: 0;
-  padding: 12px;
+  padding: var(--space-3);
   list-style: none;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
@@ -37,7 +37,7 @@ const words = computed(() => props.phrase.split(' '));
 .n {
   display: inline-block;
   width: var(--phrase-number-w);
-  margin-right: 6px;
+  margin-right: var(--space-2);
   font-size: var(--text-hint);
   color: var(--mute);
   text-align: right;

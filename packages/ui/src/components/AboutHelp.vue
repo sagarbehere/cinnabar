@@ -57,8 +57,8 @@ defineProps<{
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px 0 20px;
+  gap: var(--space-1);
+  padding: var(--space-2) 0 var(--space-5);
   text-align: center;
 }
 
@@ -70,7 +70,7 @@ defineProps<{
 }
 
 .about-name {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   font-family: var(--font-display);
   font-size: var(--text-pane-title);
 }
@@ -89,9 +89,9 @@ defineProps<{
 .about-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: var(--row-h);
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
@@ -121,7 +121,7 @@ defineProps<{
 }
 
 .about-section {
-  margin: 24px 0 6px;
+  margin: var(--space-6) 0 var(--space-2);
 }
 
 .about-built {
@@ -130,6 +130,6 @@ defineProps<{
 }
 
 .about-all {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 </style>

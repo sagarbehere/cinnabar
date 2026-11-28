@@ -90,8 +90,8 @@ const keyText = useKeyText();
 }
 
 .setting {
-  margin: 18px 0 28px;
-  padding-bottom: 14px;
+  margin: var(--space-5) 0 var(--space-8);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 
@@ -99,7 +99,7 @@ const keyText = useKeyText();
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
   min-height: var(--settings-row-min-h);
 }
 
@@ -109,15 +109,15 @@ const keyText = useKeyText();
 }
 
 .summary {
-  margin: 0 0 28px;
-  padding: 10px 14px 12px;
+  margin: 0 0 var(--space-8);
+  padding: var(--space-2) var(--space-3) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-box);
   background: var(--pane);
 }
 
 .summary h3 {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
 }
 
 .summary p {
@@ -125,15 +125,15 @@ const keyText = useKeyText();
 }
 
 .summary p + p {
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
 
 .log-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 8px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 .log-head h3 {
@@ -142,7 +142,7 @@ const keyText = useKeyText();
 
 .buttons {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .lines {
@@ -157,7 +157,7 @@ const keyText = useKeyText();
 }
 
 .lines li + li {
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
 
 .empty {

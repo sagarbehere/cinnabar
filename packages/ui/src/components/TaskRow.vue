@@ -3,7 +3,7 @@
 // [UI-06] [UI-70] The row editor edits the title and the task's own fields (ADR 040).
 import { ROW_EDITOR_KEYS, type Changed, type RowEdit } from '@cinnabar/core';
 import type { Status } from '@cinnabar/filter';
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { shareTyped } from '../logic/typed';
 import type { Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey } from '../logic/rows';
@@ -61,6 +61,12 @@ const emit = defineEmits<{
   'cancel-rename': [];
   open: [];
 }>();
+
+/** [UI-56] [UI-08] The chips that stay at the end of the title's line in a narrow list, the first two kinds (overdue, the
+ * open subtasks' count), and the rest, which wrap under the title there: one order, read as drawn. */
+const LEAD: ReadonlySet<ChipData['kind']> = new Set(['overdue', 'open']);
+const lead = computed(() => props.chips.filter((c) => LEAD.has(c.kind)));
+const rest = computed(() => props.chips.filter((c) => !LEAD.has(c.kind)));
 
 const field = ref<InstanceType<typeof EntryField>>();
 // Enter or Esc ends the edit; removing the field then fires a blur, which mustn't act again.
@@ -186,8 +192,11 @@ usePressOutside(
       <span v-if="badge" class="badge cell">{{ badge }}</span>
       <span v-if="linger" class="destination cell">→ {{ linger.destination }}</span>
       <span v-if="!editing" class="spacer" />
-      <span v-if="chips.length && !editing" class="chips cell"
-        ><Chip v-for="(c, i) in chips" :key="i" :chip="c" :plain="plainTags"
+      <span v-if="lead.length && !editing" class="lead cell"
+        ><Chip v-for="(c, i) in lead" :key="i" :chip="c" :plain="plainTags"
+      /></span>
+      <span v-if="rest.length && !editing" class="chips cell"
+        ><Chip v-for="(c, i) in rest" :key="i" :chip="c" :plain="plainTags"
       /></span>
     </span>
     <span v-if="linger" class="cell"
@@ -268,11 +277,6 @@ usePressOutside(
   margin-right: -4px;
   font-size: var(--text-control-small);
   color: var(--mute);
-}
-
-.row.leaving .title,
-.row.leaving .chips {
-  opacity: 0.55;
 }
 
 .destination {
@@ -374,6 +378,7 @@ usePressOutside(
 }
 
 /* The title gives way first; the chips wrap only where they'd otherwise squeeze it (see .title). */
+
 .chips {
   display: flex;
   flex-shrink: 0;
@@ -381,9 +386,28 @@ usePressOutside(
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px 8px;
+  gap: var(--space-1) var(--space-2);
   height: auto;
   min-height: var(--row-h);
+}
+
+/* [UI-56] overdue and the count, on the title's line at every width; the other chips follow them, a chip's gap apart */
+.lead {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-h);
+}
+
+.lead + .chips {
+  margin-left: calc(var(--space-2) - var(--row-body-gap));
+}
+
+.row.leaving .title,
+.row.leaving .lead,
+.row.leaving .chips {
+  opacity: 0.55;
 }
 
 /* [UI-56] A narrow list (the container is the list, see TaskList) puts the chips under the title. */
@@ -401,20 +425,22 @@ usePressOutside(
     display: none;
   }
 
-  .chips {
+  .chips,
+  .lead + .chips {
     flex-basis: 100%;
     max-width: none;
     justify-content: flex-start;
     min-height: 0;
     margin-top: -6px;
-    padding-bottom: 8px;
+    margin-left: 0;
+    padding-bottom: var(--space-2);
   }
 
   /* B-97: a new task's destination on a line of its own, as the chips: beside the title it ran past the phone's edge */
   .destination {
     flex-basis: 100%;
     margin-top: -6px;
-    padding-bottom: 8px;
+    padding-bottom: var(--space-2);
     white-space: normal;
   }
 }

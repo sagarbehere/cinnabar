@@ -76,8 +76,8 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
 
 <style scoped>
 .demo {
-  margin: 10px 0 4px;
-  padding: 8px 10px;
+  margin: var(--space-3) 0 var(--space-1);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--pane);
@@ -100,13 +100,13 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
 .vrow {
   display: grid;
   grid-template-columns: 9.5em minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: 14px;
-  padding: 7px 0;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--line);
 }
 
 .vhead {
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 .kind {
@@ -120,7 +120,7 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
 @container help (width < 480px) {
   .vrow {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: var(--space-half);
   }
 
   .vhead {

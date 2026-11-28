@@ -29,10 +29,10 @@ defineExpose({ focus: () => back.value?.focus() });
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 4px 4px 8px;
+  padding: var(--space-1) calc(var(--margin-screen) - var(--space-3)) var(--space-2); /* its title's words on the edge */
 }
 
 .title {
-  padding: 0 12px;
+  padding: 0 var(--space-3);
 }
 </style>

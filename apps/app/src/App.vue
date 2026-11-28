@@ -516,7 +516,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   z-index: var(--layer-banner);
 }
 
@@ -528,7 +528,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
 }
 
 .banner {
-  padding: 6px 14px;
+  padding: var(--space-1) var(--space-3);
   border-bottom-left-radius: var(--radius-control);
   border-bottom-right-radius: var(--radius-control);
   background: var(--red);

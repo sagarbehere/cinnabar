@@ -190,7 +190,7 @@ watch(
           >{{ selected.group }}</CommandButton
         >
       </div>
-      <div v-if="selected.pinned" class="moves">
+      <div v-if="selected.pinned" class="moves wrap-row">
         <CommandButton
           v-slot="{ label }"
           command="view.moveUp"
@@ -260,7 +260,7 @@ watch(
 }
 
 .sub {
-  padding: 10px 12px 4px;
+  padding: var(--space-2) var(--space-3) var(--space-1);
   font-size: var(--text-note);
   font-weight: var(--weight-strong);
   color: var(--mute);
@@ -281,24 +281,24 @@ watch(
 }
 
 .link {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .none {
   margin: 0;
-  padding: 2px 12px 6px 28px; /* under its group, as its views */
+  padding: var(--space-half) var(--space-3) var(--space-1) var(--space-8); /* under its group, as its views */
   font-size: var(--text-hint);
   color: var(--mute);
 }
 
 /* [UI-58] Under "Yours", a group's views and Saved views' sit under their row or heading, as in the sidebar. */
 .item.in-group {
-  padding-left: 28px;
+  padding-left: var(--space-8);
 }
 
 .new-group {
-  margin-top: 12px;
-  padding: 0 12px;
+  margin-top: var(--space-3);
+  padding: 0 var(--space-3);
 }
 
 .new-group .field {
@@ -309,18 +309,12 @@ watch(
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-}
-
-.moves {
-  display: flex;
-  flex-wrap: wrap; /* the phone's width */
-  gap: 8px;
+  gap: var(--space-1);
 }
 
 .filter {
   display: inline-block;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
   background: var(--chip);
   font-size: var(--text-ui);
@@ -329,7 +323,7 @@ watch(
 .pin {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: var(--press-min); /* [UI-32] the switch's press is its whole line under a finger */
   font-size: var(--text-body);
   cursor: pointer;
@@ -348,7 +342,7 @@ watch(
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .error {

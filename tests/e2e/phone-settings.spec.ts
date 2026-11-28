@@ -5,6 +5,7 @@ import { screenTitle, settings, sidebar, viewEditor, viewsBack } from './support
 import { smallTargets } from './support/phone';
 import { row } from './support/rows';
 import { openSettings } from './support/screens';
+import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
 
 // [UI-87] ADR 172, D74: on the phone Settings is a stack of screens: its sections, a section, and a list's item over
 // its list, "‹" at the top left of each. Back's count is the store's (`phone-history.test.ts`): this proves the wiring.
@@ -98,12 +99,12 @@ test('@phone [UI-87] Esc closes Settings from any of its screens, as on the desk
 });
 
 // [UI-32] [UI-94] B-70: every Settings screen's controls a finger's size, at the smallest text size and the largest.
-for (const size of [13, 24])
+for (const size of [TEXT_SIZES.min, TEXT_SIZES.max])
   test(`@phone [UI-87] [UI-32] [UI-94] every Settings screen’s controls are a finger’s size, at ${size}px`, async ({
     app: page,
   }) => {
     await palette(page, 'Text size');
-    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press(size === TEXT_SIZES.min ? 'Home' : 'End');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
     await page.keyboard.press('Meta+,');

@@ -150,16 +150,16 @@ watch(
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px 36px 32px;
+  padding: var(--space-3) calc(var(--margin-screen) - var(--row-pad)) var(--space-8); /* the list's edges */
   outline: none;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: var(--row-h);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border-radius: var(--radius-row);
   cursor: default; /* no text selection: the list holding the rows is the menu's trigger, `.no-select` (ContextMenu) */
 }
@@ -189,7 +189,7 @@ watch(
 
 .actions {
   display: none;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .row:hover .actions,
@@ -198,7 +198,7 @@ watch(
 }
 
 .nothing {
-  padding: 24px 12px;
+  padding: var(--space-6) var(--space-3);
   color: var(--mute);
 }
 
@@ -217,7 +217,7 @@ watch(
     order: 1; /* after the date, which follows them in the row */
     flex-basis: 100%;
     justify-content: flex-end;
-    padding-bottom: 8px;
+    padding-bottom: var(--space-2);
   }
 }
 </style>

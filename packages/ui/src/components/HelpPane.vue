@@ -24,11 +24,11 @@ defineProps<{
 
 <style scoped>
 .title {
-  margin: 8px 0 4px;
+  margin: var(--space-2) 0 var(--space-1);
 }
 
 .lead {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
   font-size: var(--text-note);
   color: var(--mute);
 }

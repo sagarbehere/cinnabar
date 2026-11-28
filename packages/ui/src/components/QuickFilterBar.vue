@@ -84,10 +84,10 @@ const hint = useKeyHint(); // [UI-61]
 .bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   height: var(--quick-bar-h);
-  margin: 4px 36px 8px 22px;
-  padding: 0 10px 0 14px;
+  margin: var(--space-1) calc(var(--margin-screen) - var(--row-pad)) var(--space-2); /* the list's edges */
+  padding: 0 var(--space-2) 0 var(--space-3);
   border-radius: var(--radius-row);
   background: var(--acc-soft);
   color: var(--ink);
@@ -95,7 +95,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .why-text {
-  margin: -4px 36px 8px;
+  margin: -4px calc(var(--margin-screen) - var(--row-pad)) var(--space-2);
   font-size: var(--text-note);
   color: var(--mute);
 }
@@ -156,7 +156,7 @@ const hint = useKeyHint(); // [UI-61]
 
 .close {
   flex: none;
-  padding: 4px;
+  padding: var(--space-1);
 }
 
 /* B-97: too narrow for the field and its words on one line (the phone, 390px: the × went past the bar's end and the

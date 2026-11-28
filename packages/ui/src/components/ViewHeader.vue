@@ -144,7 +144,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   grid-template-columns: auto auto minmax(0, 1fr) auto;
   grid-template-areas: 'back glyph name end' '. . line line';
   align-items: center;
-  column-gap: 8px;
+  column-gap: var(--space-2);
 }
 
 .head-back {
@@ -170,7 +170,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
 .phone-line {
   grid-area: line;
   margin: 0;
-  padding: 0 16px 8px 0;
+  padding: 0 var(--space-4) var(--space-2) 0;
   font-size: var(--text-subtitle);
   color: var(--mute); /* it wraps, never cutting the count short at a large text size */
 }
@@ -195,9 +195,9 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: var(--control-h-small);
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border-radius: var(--radius-control);
   color: var(--acc);
   font-size: var(--text-ui);

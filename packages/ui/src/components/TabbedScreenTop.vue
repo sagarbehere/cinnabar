@@ -45,8 +45,8 @@ const emit = defineEmits<{ select: [key: K] }>();
 .top {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 32px 40px 12px;
+  gap: var(--space-3);
+  padding: var(--space-10) var(--margin-screen) var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 
@@ -66,10 +66,10 @@ const emit = defineEmits<{ select: [key: K] }>();
 }
 
 .tab {
-  padding: 0 14px;
+  padding: 0 var(--space-3);
 }
 
 .close {
-  padding: 6px;
+  padding: var(--space-1);
 }
 </style>

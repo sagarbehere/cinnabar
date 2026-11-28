@@ -80,7 +80,7 @@ const tone = computed(() => (props.chip.redFrom === undefined ? props.chip.tone 
 
 .chip {
   font-size: var(--text-chip);
-  padding: 2px 8px;
+  padding: var(--space-half) var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--chip);
   color: var(--mute);
@@ -111,7 +111,7 @@ button.tag:hover {
 .deadline {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-size: var(--text-chip);
   white-space: nowrap;
 }

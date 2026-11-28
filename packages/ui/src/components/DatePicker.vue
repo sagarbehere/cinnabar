@@ -132,7 +132,7 @@ useFieldKeys(
 <style>
 /* Not scoped: it renders inside the teleported picker dialog. Classes are prefixed dp-. */
 .dp {
-  padding: 8px 12px 12px;
+  padding: var(--space-2) var(--space-3) var(--space-3);
   border-top: 1px solid var(--line);
 }
 
@@ -140,7 +140,7 @@ useFieldKeys(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 2px 6px;
+  padding: 0 var(--space-half) var(--space-1);
 }
 
 .dp-heading {
@@ -168,7 +168,7 @@ useFieldKeys(
 }
 
 .dp-weekday {
-  padding: 2px 0 4px;
+  padding: var(--space-half) 0 var(--space-1);
   font-size: var(--text-label);
   font-weight: var(--weight-strong);
   color: var(--mute);

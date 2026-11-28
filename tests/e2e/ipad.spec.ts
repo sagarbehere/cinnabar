@@ -44,7 +44,7 @@ test('[UI-32] an iPad: the desktop’s arrangement, with a finger’s sizes: row
   const token = (name: string) =>
     page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
   expect(await token('--press-min')).toBe(await token('--hit-min'));
-  expect(await token('--control-h')).toBe(await token('--hit-min'));
+  expect(await token('--control-h')).toBe(await token('--finger-h')); // [UI-118] a finger's height, growing with the text
 });
 
 test('[UI-32] B-78: on an iPad every control of the desktop’s arrangement is a finger’s size: the sidebar, the header, a task’s pane', async ({

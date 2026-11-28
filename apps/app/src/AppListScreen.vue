@@ -132,7 +132,7 @@ defineExpose({ list: () => list.value });
   align-items: center;
   gap: var(--row-gap);
   min-height: var(--row-h);
-  margin-top: 6px;
+  margin-top: var(--space-2);
   padding: 0 0 0 var(--row-check);
   border: 0;
   background: none;

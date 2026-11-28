@@ -127,7 +127,7 @@ const text = computed(() => paneText(props.field));
 }
 
 .removed {
-  margin-left: 8px;
+  margin-left: var(--space-2);
   font-size: var(--text-note);
   color: var(--mute);
 }
@@ -159,7 +159,7 @@ const text = computed(() => paneText(props.field));
   color: var(--ink);
   font: inherit;
   font-size: var(--text-field-ui);
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 .invalid {

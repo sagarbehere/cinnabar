@@ -34,7 +34,7 @@ defineProps<{ list: OpenSourceList }>();
 
 <style scoped>
 .open-group {
-  padding: 12px 0;
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -45,7 +45,7 @@ defineProps<{ list: OpenSourceList }>();
 }
 
 .open-packages li {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
 }
 
 .open-name {
@@ -65,7 +65,7 @@ defineProps<{ list: OpenSourceList }>();
 
 /* The text as written: its line breaks and indents kept, a long line wrapped. */
 .open-text {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--mute);
   font-size: var(--text-note);
   white-space: pre-wrap;

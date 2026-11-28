@@ -378,7 +378,7 @@ function onTheme(e: Event) {
 .body {
   flex: 1;
   min-height: 0;
-  padding-top: 16px;
+  padding-top: var(--space-4);
 }
 
 .text-size {
@@ -398,6 +398,6 @@ function onTheme(e: Event) {
 }
 
 .body.phone .panel {
-  padding: 0 16px 24px;
+  padding: 0 var(--margin-screen) var(--space-6);
 }
 </style>

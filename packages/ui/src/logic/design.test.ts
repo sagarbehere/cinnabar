@@ -379,6 +379,16 @@ describe('design tokens', () => {
     expect(spaces.filter(([, value]) => !/^\d+px$/.test(value) || parseFloat(value) % 4 !== 0)).toEqual([]);
   });
 
+  it('[UI-01] a scoped style never follows `:global(…)` with more selector: Vue drops the rest, styling the root itself', () => {
+    const trailing = (css: string) => [...css.matchAll(/:global\([^)]*\)\s*[^\s{,][^{]*\{/g)].map((m) => m[0]);
+    expect(trailing(":global([data-arrangement='phone']) .sidebar {")).toHaveLength(1);
+    expect(trailing(':global(.dragging) {\n  cursor: grabbing;\n}')).toEqual([]);
+    const css = readSources(REPO_ROOT, ['packages/ui/**/*.{vue,css}', 'apps/app/src/**/*.{vue,css}']).filter(
+      (f) => !isTestFile(f.path),
+    );
+    expect(css.flatMap((f) => trailing(f.content).map((m) => `${f.path}: ${m}`))).toEqual([]);
+  });
+
   it('[UI-94] the text size the stories draw at is core’s default, and the styles are drawn at it (ADR 184, ADR 237)', () => {
     expect([tokens.light['title-size'], tokens.light['grow-text'], tokens.light['text-body']]).toEqual([
       String(TEXT_SIZES.default),

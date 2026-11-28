@@ -32,7 +32,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
     <!-- [VIEW-18] ADR 212's amendment, point 10: the groups' direction and where "No value" goes -->
     <div v-if="order" class="field">
       <span />
-      <span class="group-order">
+      <span class="group-order wrap-row">
         <select
           :value="order.dir"
           class="form-control"
@@ -53,10 +53,10 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
     </div>
     <div class="field top">
       <span>Sort</span>
-      <div class="sorts">
+      <div class="sorts wrap-row">
         <span v-if="!sortFields.length" class="mute">Manual</span>
         <!-- [VIEW-20] ADR 203: by hand, the tasks at a set time today first -->
-        <span v-if="!sortFields.length" class="times">
+        <span v-if="!sortFields.length" class="times wrap-row">
           <label class="subtasks">
             <input
               type="checkbox"
@@ -146,7 +146,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 
 <style scoped>
 .label {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .mute {
@@ -157,7 +157,7 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 .field {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
   min-height: var(--layout-field-min-h);
   font-size: var(--text-ui);
 }
@@ -175,9 +175,6 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 
 /* [VIEW-18] point 10: the groups' order, two selects side by side under Group by, each narrowing as Group by does */
 .group-order {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   min-width: 0;
 }
 
@@ -185,8 +182,8 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
    editor's as it has looked (before R-158 it came from ViewEditor's header rule, `.top`, which this class shared). */
 .field.top {
   align-items: flex-start;
-  padding-top: 6px;
-  margin-bottom: 24px;
+  padding-top: var(--space-1);
+  margin-bottom: var(--space-6);
 }
 
 .field.top > span:first-child {
@@ -196,35 +193,29 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
 .subtasks {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: var(--press-min); /* [UI-32] its checkbox pressed through its words, a finger's height under one */
   font-size: var(--text-note);
   color: var(--mute);
 }
 
 .times {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
 }
 
 .sorts {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
 }
 
 .sort {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .x {
   margin-left: auto;
-  padding: 4px;
+  padding: var(--space-1);
 }
 
 /* [UI-87] In a narrow editor (the phone, an iPad upright: ViewEditor's `editor-main`), a field's control goes below its

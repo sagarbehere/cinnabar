@@ -61,7 +61,7 @@ watch(
       No views yet. Choose this group for a view here, or use <em>{{ titleOf('view.moveToGroup') }}</em> on a view in
       the sidebar.
     </p>
-    <div class="moves">
+    <div class="moves wrap-row">
       <CommandButton
         v-slot="{ label }"
         command="group.moveUp"
@@ -95,7 +95,7 @@ watch(
 <style scoped>
 .rename {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .rename .field {
@@ -107,12 +107,6 @@ watch(
 .empty {
   font-size: var(--text-note);
   color: var(--mute);
-}
-
-.moves {
-  display: flex;
-  flex-wrap: wrap; /* the phone's width */
-  gap: 8px;
 }
 
 .boxes {

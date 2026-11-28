@@ -489,7 +489,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 36px 24px 22px;
+  padding: var(--space-1) calc(var(--margin-screen) - var(--row-pad)) var(--space-6); /* [UI-118] a row's chevron on the screen's edge */
 }
 
 /* [UI-25] [UI-96] On the phone and under a finger the list ends clear of the floating + (App.vue), so it never covers the
@@ -567,12 +567,12 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
   align-items: flex-end;
   height: var(--heading-h);
   box-sizing: border-box;
-  padding: 0 var(--row-pad) 6px var(--row-check);
+  padding: 0 var(--row-pad) var(--space-1) var(--row-check);
   font-size: var(--text-heading);
 }
 
 .empty {
-  padding: 24px var(--row-check);
+  padding: var(--space-6) var(--row-check);
   color: var(--mute);
 }
 

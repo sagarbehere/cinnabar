@@ -52,6 +52,6 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--space-2);
 }
 </style>

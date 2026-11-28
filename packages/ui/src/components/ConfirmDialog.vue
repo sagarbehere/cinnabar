@@ -132,7 +132,7 @@ useKeymap({
 }
 
 .cf-detail {
-  margin: 10px 0 0;
+  margin: var(--space-3) 0 0;
   font-size: var(--text-body);
   line-height: var(--leading-text);
 }

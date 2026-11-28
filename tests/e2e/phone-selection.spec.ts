@@ -4,6 +4,7 @@ import { palette } from './support/entry';
 import { screenTitle, toast } from './support/landmarks';
 import { SELECTION_BAR_LABEL, selectionBar, smallTargets, startSelecting } from './support/phone';
 import { row, taskPane as details } from './support/rows';
+import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
 
 // [UI-85] ADR 173 decision 4, D80: the phone's selection mode. Its rules are the store's and the tap's (`selection-mode.test.ts`,
 // `click-intent.test.ts`): this proves the wiring, and presses each of its controls (ADR 173 decision 8).
@@ -22,7 +23,7 @@ test('@phone [UI-85] Select: a tap and a tap on a checkbox select, nothing opens
   await row(page, 'Call electrician').tap();
   await expect(row(page, 'Send invoice').getByRole('checkbox')).toHaveCount(0); // drawn, not a control: nothing a screen reader could complete (R-292)
   const checkbox = row(page, 'Send invoice').locator('.checkbox');
-  await checkbox.scrollIntoViewIfNeeded();
+  await checkbox.evaluate((el) => el.scrollIntoView({ block: 'center' })); // clear of the selection bar, whatever the list's length
   const box = await checkbox.boundingBox(); // the tap at it is the row's
   if (!box) throw new Error('no checkbox drawn');
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
@@ -79,12 +80,12 @@ test('@phone [UI-85] Done ends the mode; Move to… cancelled keeps it; Delete a
 });
 
 // [UI-32] [UI-94] the bar's controls a finger's size, at the smallest text size and the largest.
-for (const size of [13, 24])
+for (const size of [TEXT_SIZES.min, TEXT_SIZES.max])
   test(`@phone [UI-85] [UI-32] [UI-94] the selection bar’s controls are a finger’s size at ${size}px`, async ({
     app: page,
   }) => {
     await palette(page, 'Text size');
-    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press(size === TEXT_SIZES.min ? 'Home' : 'End');
     await page.keyboard.press('Enter');
     await startSelecting(page);
     await row(page, 'Send invoice').tap();

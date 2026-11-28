@@ -120,7 +120,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
 
         <div class="rb-form">
           <span class="rb-label">Every</span>
-          <div class="rb-row">
+          <div class="rb-row wrap-row">
             <input
               class="rb-number form-control"
               type="number"
@@ -206,7 +206,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
                   >{{ d === '-1' ? 'Last day' : d }}</ToggleGroupItem
                 >
               </ToggleGroupRoot>
-              <div v-else class="rb-row">
+              <div v-else class="rb-row wrap-row">
                 <select
                   class="form-control"
                   aria-label="Which"
@@ -244,7 +244,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
                   >weekday</ToggleGroupItem
                 >
               </ToggleGroupRoot>
-              <div class="rb-row">
+              <div class="rb-row wrap-row">
                 <select
                   v-if="controls.yearBy === 'date'"
                   class="form-control"
@@ -324,7 +324,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
 
           <span class="rb-label">Ends</span>
           <div class="rb-col">
-            <div class="rb-row">
+            <div class="rb-row wrap-row">
               <ToggleGroupRoot
                 type="single"
                 class="segmented"
@@ -421,9 +421,9 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
 .rb-form {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 10px 14px;
+  gap: var(--space-3) var(--space-4);
   align-items: center;
-  margin-top: 14px;
+  margin-top: var(--space-4);
 }
 
 .rb-form > .segmented {
@@ -436,22 +436,19 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
 }
 
 .rb-row {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
 }
 
 .rb-col {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .rb-form .segmented > button {
   min-width: var(--press-min); /* [UI-32] "on", a finger's press however small the text */
-  padding: 0 10px; /* Every's number and units on one line in the dialog's width */
+  padding: 0 var(--space-2); /* Every's number and units on one line in the dialog's width */
 }
 
 .rb-number {
@@ -468,8 +465,8 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
 }
 
 .rb-preview {
-  margin-top: 14px;
-  padding: 8px 12px;
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
   background: var(--acc-soft);
   color: var(--acc);
@@ -484,8 +481,8 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
 .rb-warning {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  margin-top: 8px;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
   color: var(--mute);
   font-size: var(--text-note);
 }

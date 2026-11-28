@@ -38,7 +38,7 @@ const setTheme = (theme: string) => document.documentElement.setAttribute('data-
 <style scoped>
 .frame {
   width: 320px;
-  margin: 16px;
+  margin: var(--space-4);
   background: var(--pane);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);

@@ -14,9 +14,9 @@ defineProps<{ tone: 'warn' | 'info' }>();
 <style scoped>
 .dialog-note {
   display: flex;
-  gap: 10px;
-  margin: 12px 0 0;
-  padding: 10px 12px;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
   font-size: var(--text-note);
   line-height: var(--leading-reading);

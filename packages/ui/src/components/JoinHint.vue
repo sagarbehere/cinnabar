@@ -17,7 +17,7 @@ import CommandButton from './CommandButton.vue';
 
 <style scoped>
 .join-hint {
-  margin: 14px 0 0;
+  margin: var(--space-4) 0 0;
   padding-left: var(--row-check);
   font-size: var(--text-hint);
   color: var(--mute);

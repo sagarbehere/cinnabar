@@ -131,7 +131,7 @@ const hint = useKeyHint(); // [UI-61]
           <div class="label section-label">Filter</div>
 
           <template v-if="s.tab === 'builder'">
-            <div class="line">
+            <div class="line wrap-row">
               Show tasks matching
               <select
                 :value="s.builder.mode"
@@ -146,7 +146,7 @@ const hint = useKeyHint(); // [UI-61]
             </div>
             <template v-for="(item, i) in s.builder.items" :key="i">
               <div v-if="item.kind === 'group'" class="group">
-                <div class="line">
+                <div class="line wrap-row">
                   <select
                     :value="item.mode"
                     class="form-control"
@@ -320,17 +320,17 @@ const hint = useKeyHint(); // [UI-61]
   flex: 1;
   min-width: 0;
   overflow: auto;
-  padding: 40px 48px;
+  padding: var(--space-10) var(--margin-screen);
 }
 
 .side {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   width: var(--editor-side-w);
   flex-shrink: 0;
   overflow: auto;
-  padding: 40px 28px 24px;
+  padding: var(--space-10) var(--margin-pane) var(--margin-pane);
   border-left: 1px solid var(--line);
   background: var(--pane);
 }
@@ -338,8 +338,8 @@ const hint = useKeyHint(); // [UI-61]
 .top {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
 }
 
 .heading {
@@ -353,7 +353,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .label {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .name {
@@ -373,8 +373,8 @@ const hint = useKeyHint(); // [UI-61]
 .tabbar {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .mute,
@@ -384,43 +384,41 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .card {
-  margin-bottom: 20px;
-  padding: 20px;
+  margin-bottom: var(--space-5);
+  padding: var(--space-5);
   border: 1px solid var(--line);
   border-radius: var(--radius-box);
   background: var(--bg);
 }
 
+/* a `.wrap-row`: a condition too wide for the column goes on below, never under the side column */
 .line,
 .cond {
-  display: flex;
-  flex-wrap: wrap; /* a condition too wide for the column goes on below, never under the side column */
   align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-3);
   font-size: var(--text-ui);
 }
 
 .group {
-  margin: 4px 0 12px;
-  padding: 14px;
+  margin: var(--space-1) 0 var(--space-3);
+  padding: var(--space-3);
   border-radius: var(--radius-row);
   background: var(--chip);
 }
 
 .x {
   margin-left: auto;
-  padding: 4px;
+  padding: var(--space-1);
 }
 
 .adds {
   display: flex;
-  gap: 24px;
-  margin-top: 6px;
+  gap: var(--space-6);
+  margin-top: var(--space-2);
 }
 
 .err {
-  margin: -4px 0 10px;
+  margin: -4px 0 var(--space-3);
   font-size: var(--text-note);
   color: var(--red);
 }
@@ -429,8 +427,8 @@ const hint = useKeyHint(); // [UI-61]
   display: block;
   box-sizing: border-box;
   width: 100%;
-  margin: 0 0 8px;
-  padding: 12px 16px;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
   background: var(--chip);
@@ -443,13 +441,13 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .as-text {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-6);
 }
 
 .columns {
   display: grid;
   grid-template-columns: 1fr 1fr; /* each as wide as its widest control needs (the view switch); a select never widens it (ViewLayout.vue) */
-  gap: 32px;
+  gap: var(--space-8);
 }
 
 .preview {
@@ -464,7 +462,7 @@ const hint = useKeyHint(); // [UI-61]
 .prow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   min-height: var(--preview-row-min-h);
   border-bottom: 1px solid var(--line);
   font-size: var(--text-ui);
@@ -472,7 +470,7 @@ const hint = useKeyHint(); // [UI-61]
 
 /* a group's heading, as the list draws one: its type and colour, at the preview's size */
 .pheading {
-  padding: 10px 0 4px;
+  padding: var(--space-2) 0 var(--space-1);
   font-size: var(--text-ui);
 }
 
@@ -502,13 +500,13 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .more {
-  margin-top: 10px;
+  margin-top: var(--space-3);
 }
 
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 /* [UI-87] [UI-21] Too narrow for the filter beside the side column (the phone, an iPad upright, a narrow window): the

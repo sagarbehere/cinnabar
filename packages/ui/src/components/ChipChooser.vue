@@ -106,14 +106,14 @@ useFieldKeys(
       >
     </div>
     <div v-if="s.draft.chips === 'default'" class="chip-list">
-      <div class="pills">
+      <div class="pills wrap-row">
         <span v-for="p in defaultOptions" :key="p.key" class="pill-chip muted">{{ p.name }}</span>
         <span v-if="!defaultOptions.length" class="mute">None yet.</span>
       </div>
       <p class="mute">The fields set to “Show as a chip by default” in Settings → Properties.</p>
     </div>
-    <div v-else class="chip-list pills">
-      <span v-if="chosenOptions.length" role="list" aria-label="Chips, in row order" class="pills">
+    <div v-else class="chip-list pills wrap-row">
+      <span v-if="chosenOptions.length" role="list" aria-label="Chips, in row order" class="pills wrap-row">
         <!-- The browser's drag and drop, the one outside the pointer drag (signature html5-drag): a drop moves one of a few
              chips into another's place in one row, no placement between rows, and a finger moves them by their arrows -->
         <span
@@ -174,7 +174,7 @@ useFieldKeys(
 
 <style scoped>
 .label {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .mute {
@@ -185,7 +185,7 @@ useFieldKeys(
 .check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: var(--press-min); /* [UI-32] its radio pressed through its words, a finger's height under one */
   font-size: var(--text-ui);
 }
@@ -197,27 +197,24 @@ useFieldKeys(
 .chip-modes {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 /* [UI-21] Under the choice, lined up with its labels (the radio and the gap). */
 .chip-list {
-  margin-left: 24px;
+  margin-left: var(--space-6);
 }
 
 .pills {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
 }
 
 .pill-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 4px 4px 8px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   border-radius: var(--radius-control);
   background: var(--chip);
   font-size: var(--text-control-small);
@@ -230,7 +227,7 @@ useFieldKeys(
 }
 
 .pill-chip.muted {
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-2);
   color: var(--mute);
   cursor: default;
 }
@@ -241,7 +238,7 @@ useFieldKeys(
 
 .pill-chip .move {
   display: var(--finger-only);
-  padding: 2px;
+  padding: var(--space-half);
 }
 
 .pill-chip .move:disabled {
@@ -251,11 +248,11 @@ useFieldKeys(
 
 .pill-chip .x {
   margin-left: 0;
-  padding: 2px;
+  padding: var(--space-half);
 }
 
 .chip-list :deep(.add-button) {
-  padding: 4px 6px;
+  padding: var(--space-1) var(--space-1);
   font-size: var(--text-control-small);
 }
 

@@ -1,23 +1,35 @@
 /* The rows of a Settings section's panel (General, Notifications, Data, Sync): a label and its control on a line, a note
    under it, and the boxes that end a section. Each panel's component takes these as its scoped styles. */
 .panel {
+  container: settings-panel / inline-size;
   max-width: var(--settings-page-w);
-  padding: 16px 40px;
+  padding: var(--space-4) var(--margin-screen);
 }
 
 .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
   min-height: var(--settings-row-min-h);
   border-bottom: 1px solid var(--line);
   font-size: var(--text-body);
 }
 
+/* [UI-118] In a narrow panel (the phone's), a row of controls that can't sit beside its label (the Workdays toggles)
+   goes under it */
+@container settings-panel (width < 480px) {
+  .row:has(> .wrap-row) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+}
+
 .row select,
 .name {
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   background: var(--pane);
   font-size: var(--text-field); /* [UI-32] its row's size, floored on the phone */
   cursor: pointer;
@@ -26,17 +38,17 @@
 .boxes {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .value {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .note {
-  margin: 6px 0 18px;
+  margin: var(--space-2) 0 var(--space-5);
   font-size: var(--text-note);
   color: var(--mute);
 }

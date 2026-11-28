@@ -5,6 +5,7 @@ import { smallTargets } from './support/phone';
 import { TOAST_PHONE_MS } from '../../packages/ui/src/logic/timing';
 import { row, taskPane } from './support/rows';
 import { tapAsIOSDelivers } from './support/touch';
+import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
 
 // [UI-25] ADR 172, D75: on the phone the entry row is a sheet, opened by the floating +, by N and by New subtask. Its
 // text, keys and placement are the entry row's ([CMD-27]–[CMD-43]), tested there; this proves the sheet's own parts.
@@ -109,12 +110,12 @@ test('@phone [UI-25] [UI-87] New subtask on a task’s screen opens the same she
 });
 
 // [UI-32] [UI-94] B-70: the sheet's controls a finger's size, at the smallest text size and the largest.
-for (const size of [13, 24])
+for (const size of [TEXT_SIZES.min, TEXT_SIZES.max])
   test(`@phone [UI-25] [UI-32] [UI-94] the sheet’s controls are a finger’s size, the floating + too, at ${size}px`, async ({
     app: page,
   }) => {
     await palette(page, 'Text size');
-    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press(size === TEXT_SIZES.min ? 'Home' : 'End');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
     const plus = page.getByRole('button', { name: 'New task' }); // the floating +, the phone's one

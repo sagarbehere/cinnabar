@@ -85,7 +85,7 @@ const hintShown = computed(() => !!text.value.trim() && glyphs());
 }
 
 .entry-hint .sep {
-  margin: 0 4px;
+  margin: 0 var(--space-1);
 }
 
 /* [UI-52] A narrow list keeps the whole row for the title. */

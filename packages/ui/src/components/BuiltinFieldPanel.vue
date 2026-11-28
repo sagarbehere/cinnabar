@@ -96,7 +96,7 @@ const { run } = useCommand();
 .facts {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 10px 24px;
+  gap: var(--space-3) var(--space-6);
   margin: 0;
   font-size: var(--text-ui);
 }
@@ -110,7 +110,7 @@ const { run } = useCommand();
 }
 
 .why {
-  margin-left: 8px;
+  margin-left: var(--space-2);
   font-size: var(--text-note);
   color: var(--mute);
 }

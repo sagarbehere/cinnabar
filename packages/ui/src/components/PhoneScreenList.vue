@@ -36,24 +36,30 @@ defineExpose({
 .screen-list {
   display: flex;
   flex-direction: column;
-  padding: 8px;
+  padding: var(--space-2) 0;
   overflow-y: auto;
 }
 
+/* [UI-83] [UI-118] A plain list, as iOS draws one: the row's words on the screen's edge, its separator inset to them,
+   a pressed row filled the screen's whole width. */
 .screen-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  min-height: var(--list-row-h);
+  padding: 0 var(--margin-screen);
   border: 0;
-  border-bottom: 1px solid var(--line);
   border-radius: 0;
-  background: none;
+  background: linear-gradient(var(--line), var(--line)) no-repeat left var(--margin-screen) bottom / 100% 1px;
   color: var(--ink);
   font: inherit;
   font-size: var(--text-body);
   text-align: left;
   cursor: pointer;
+}
+
+.screen-row:active {
+  background-color: var(--nav-sel);
 }
 
 /* The chevron drawn, not written, with no words for a screen reader: the row's text and name are the screen's alone. */

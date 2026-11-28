@@ -67,7 +67,7 @@ watch(host, () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   pointer-events: none;
   z-index: var(--layer-toast);
 }
@@ -78,15 +78,15 @@ watch(host, () => {
 }
 
 .stack.in-sheet:has(.toast) {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-4);
 }
 
 .toast {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
   max-width: var(--toast-max-w);
-  padding: 12px 20px;
+  padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-pill);
   background: var(--toast);
   color: var(--toast-ink);
@@ -95,7 +95,7 @@ watch(host, () => {
 }
 
 .busy {
-  gap: 10px;
+  gap: var(--space-3);
   pointer-events: none;
 }
 

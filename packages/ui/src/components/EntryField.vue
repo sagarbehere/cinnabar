@@ -426,7 +426,7 @@ defineExpose({
       <span v-if="editing" class="visually-hidden" aria-live="polite">{{ ownAnnouncement }}</span>
     </div>
     <QuickEntrySummary v-if="summary" :id="summaryId" :summary="summary" :editing="editing" />
-    <div v-if="keepable.length" class="qe-keep">
+    <div v-if="keepable.length" class="qe-keep wrap-row">
       <button v-for="s in keepable" :key="s.start" type="button" class="button button-small" @click="keepTapped(s)">
         Keep “{{ s.text }}” as text
       </button>
@@ -447,10 +447,7 @@ defineExpose({
 
 <style scoped>
 .qe-keep {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 4px 6px;
+  padding: 0 var(--space-1) var(--space-1);
 }
 
 .qe {
@@ -488,7 +485,7 @@ defineExpose({
 
 .qe-mirror-text,
 .qe-input {
-  padding: 2px 4px;
+  padding: var(--space-half) var(--space-1);
   font: inherit;
   font-size: var(--text-field);
   white-space: pre;
@@ -556,8 +553,8 @@ defineExpose({
 }
 
 .qe-own-tint {
-  margin: 2px 0 2px 6px;
-  padding: 2px 4px;
+  margin: var(--space-half) 0 var(--space-half) var(--space-2);
+  padding: var(--space-half) var(--space-1);
   font-size: var(--text-body);
   white-space: nowrap;
   cursor: pointer;

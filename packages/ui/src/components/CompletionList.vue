@@ -71,12 +71,12 @@ defineExpose({ el });
 .qe-item {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  padding: 6px 10px;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-2);
   cursor: default;
 }
 
 .qe-group {
-  padding: 8px 10px 4px;
+  padding: var(--space-2) var(--space-2) var(--space-1);
 }
 </style>

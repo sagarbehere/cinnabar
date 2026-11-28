@@ -21,7 +21,7 @@ const part = useSettingsPart();
   min-width: 0;
   max-width: var(--settings-panel-w);
   box-sizing: border-box;
-  padding: 8px 40px 32px;
+  padding: var(--space-2) var(--margin-screen) var(--space-8);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -39,7 +39,7 @@ const part = useSettingsPart();
 }
 
 .settings-panel.alone {
-  padding: 8px 16px 32px;
+  padding: var(--space-2) var(--space-4) var(--space-8);
 }
 
 :slotted(.title) {

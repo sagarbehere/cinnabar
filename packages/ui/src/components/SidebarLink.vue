@@ -62,10 +62,10 @@ const tooltip = computed(
 .link {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   width: 100%;
   height: max(var(--sidebar-link-h), var(--press-min)); /* [UI-32] a finger's press under one (L3, B-78) */
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-control);
   background: none;

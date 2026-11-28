@@ -30,21 +30,21 @@ defineProps<{ title: string; icon: IconName; tone?: ViewTone | undefined; filled
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px 12px;
-  padding: 44px 48px 8px;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-10) var(--margin-screen) var(--space-2);
 }
 
 .titles {
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .title-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .title {
@@ -52,7 +52,8 @@ defineProps<{ title: string; icon: IconName; tone?: ViewTone | undefined; filled
 }
 
 .subtitle {
-  padding-left: 38px;
+  /* under the title's words: the glyph, as icons scale, and the title row's gap */
+  padding-left: calc(var(--icon-xl) * var(--icon-scale) + var(--space-3));
   white-space: nowrap;
   font-size: var(--text-subtitle);
   color: var(--mute);
@@ -61,7 +62,7 @@ defineProps<{ title: string; icon: IconName; tone?: ViewTone | undefined; filled
 .actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
   margin-left: auto;
 }

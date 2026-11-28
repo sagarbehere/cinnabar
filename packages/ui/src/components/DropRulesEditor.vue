@@ -89,7 +89,7 @@ const ruleLabel = (field: string) =>
 
 <style scoped>
 .label {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .mute {
@@ -118,21 +118,21 @@ const ruleLabel = (field: string) =>
 
 .x {
   margin-left: auto;
-  padding: 4px;
+  padding: var(--space-1);
 }
 
 .rule {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
   font-size: var(--text-ui);
 }
 
 /* `:deep`: a rule's value box is ValueBox's text box (two roots: the box and its list), which this scope can't mark. */
 .rule :deep(.form-control) {
-  padding: 0 6px;
+  padding: 0 var(--space-1);
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
@@ -148,7 +148,7 @@ const ruleLabel = (field: string) =>
 }
 
 .err {
-  margin: -4px 0 10px;
+  margin: -4px 0 var(--space-3);
   font-size: var(--text-note);
   color: var(--red);
 }
@@ -156,7 +156,7 @@ const ruleLabel = (field: string) =>
 .ok {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-note);
   color: var(--ok);
 }
@@ -169,7 +169,7 @@ const ruleLabel = (field: string) =>
     grid-template-areas:
       'field action x'
       'value value tag';
-    row-gap: 6px;
+    row-gap: var(--space-2);
   }
 
   .rule > :nth-child(1) {

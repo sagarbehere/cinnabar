@@ -40,7 +40,7 @@ defineProps<{ repeat: RepeatRow }>();
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding-block: 4px;
+  padding-block: var(--space-1);
 }
 
 .empty {

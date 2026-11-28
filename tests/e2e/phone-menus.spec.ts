@@ -6,6 +6,7 @@ import { queueIdle } from './support/queue';
 import { smallTargets } from './support/phone';
 import { row, taskPane } from './support/rows';
 import { liftAndLetGo, longPress, tap, tapAsIOSDelivers } from './support/touch';
+import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
 
 // [UI-83] [UI-26] ADR 173 decision 2, D77: on the phone a long-press opens a view's menu on the views screen (without
 // opening the view) and a row's menu on a view's list, with the drag's results; Back closes either first (B-67). The
@@ -75,12 +76,12 @@ test('@phone [UI-26] [UI-87] a long-press on a row opens its menu with Indent an
 });
 
 // [UI-32] [UI-94] B-70: the menus' items a finger's size, at the smallest text size and the largest.
-for (const size of [13, 24])
+for (const size of [TEXT_SIZES.min, TEXT_SIZES.max])
   test(`@phone [UI-83] [UI-26] [UI-32] [UI-94] the long-press menus’ items are a finger’s size at ${size}px`, async ({
     app: page,
   }) => {
     await palette(page, 'Text size');
-    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press(size === TEXT_SIZES.min ? 'Home' : 'End');
     await page.keyboard.press('Enter');
     await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
     await liftAndLetGo(row(page, 'Send invoice'), rowMenu(page));

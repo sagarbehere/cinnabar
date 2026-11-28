@@ -194,13 +194,13 @@ useEnterKey(
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-5);
 }
 
 .crumbs {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-hint);
   color: var(--mute);
 }
@@ -208,11 +208,11 @@ useEnterKey(
 .head {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .head :deep(.checkbox) {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 .title {
@@ -271,7 +271,7 @@ useEnterKey(
   width: var(--add-tag-size);
   height: var(--add-tag-size);
   margin-inline-start: max(0px, calc((var(--press-min) - var(--add-tag-size)) / 2 - var(--tags-gap)));
-  padding: 2px;
+  padding: var(--space-half);
   border-radius: var(--radius-control);
 }
 
@@ -284,7 +284,7 @@ useEnterKey(
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-top: 4px;
+  margin-top: var(--space-1);
   margin-bottom: -10px;
 }
 
@@ -299,7 +299,7 @@ useEnterKey(
   margin-top: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: var(--text-hint);
   color: var(--mute);
 }

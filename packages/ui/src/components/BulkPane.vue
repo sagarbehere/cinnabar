@@ -116,7 +116,7 @@ const { run } = useCommand();
 .pane {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-5);
 }
 
 .count {
@@ -131,12 +131,12 @@ const { run } = useCommand();
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .action {
-  padding: 6px 12px;
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: none;

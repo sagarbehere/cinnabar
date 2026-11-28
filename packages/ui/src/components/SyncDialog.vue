@@ -330,7 +330,7 @@ watch(
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 14px;
+  margin-bottom: var(--space-4);
 }
 
 .sd-head .modal-title {
@@ -344,11 +344,11 @@ watch(
 
 .sd-way {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: flex-start;
   width: 100%;
-  margin-top: 8px;
-  padding: 12px 14px;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--pane);
@@ -370,7 +370,7 @@ watch(
 
 .sd-way-text b {
   display: block;
-  margin-bottom: 2px;
+  margin-bottom: var(--space-half);
   font-size: var(--text-ui);
 }
 
@@ -386,13 +386,13 @@ watch(
 
 .sd-label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
   font-size: var(--text-note);
   font-weight: var(--weight-strong);
 }
 
 .sd-gap {
-  margin-top: 14px;
+  margin-top: var(--space-4);
 }
 
 .sd-field {
@@ -402,7 +402,7 @@ watch(
 
 .sd-words {
   height: var(--phrase-box-h);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   resize: none;
   font-family: var(--font-mono);
   font-size: var(--text-field-phrase);
@@ -410,7 +410,7 @@ watch(
 }
 
 .sd-scan-button {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-4);
 }
 
 /* [UI-23] ADR 171: the camera's picture while Join's scanner looks for a code, as wide as the fields. */
@@ -425,19 +425,19 @@ watch(
 }
 
 .sd-note {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--text-note);
   color: var(--mute);
   line-height: var(--leading-reading);
 }
 
 .sd-error {
-  margin: 10px 0 0;
+  margin: var(--space-3) 0 0;
   font-size: var(--text-note);
   color: var(--red);
 }
 
 .sd-toasts:has(.toast) {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 </style>

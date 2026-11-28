@@ -29,7 +29,7 @@ const pieces = computed(() => tintPieces(props.text, props.spans, props.anchor ?
   color: var(--acc);
   background: var(--acc-soft);
   border-radius: var(--radius-tint);
-  padding: 2px 0;
+  padding: var(--space-half) 0;
 }
 
 .qe-anchor {

@@ -24,7 +24,7 @@ defineProps<{ text: string; note: string; long?: string | undefined }>();
   --dialog-top: 22vh;
 
   display: flex;
-  gap: 14px;
+  gap: var(--space-4);
   align-items: flex-start;
 }
 
@@ -40,7 +40,7 @@ defineProps<{ text: string; note: string; long?: string | undefined }>();
 }
 
 .working-note {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--text-body);
   line-height: var(--leading-text);
 }

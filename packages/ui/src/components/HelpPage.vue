@@ -17,18 +17,18 @@ defineProps<{ label: string }>();
 }
 
 .help h3 {
-  margin: 22px 0 6px;
+  margin: var(--space-6) 0 var(--space-2);
 }
 
 .help .intro {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
 }
 
 .help .row {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 14px;
-  padding: 6px 0;
+  gap: var(--space-4);
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -41,17 +41,17 @@ defineProps<{ label: string }>();
 @container help (width < 480px) {
   .help .row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: var(--space-half);
   }
 }
 
 .help ul {
-  margin: 6px 0;
-  padding-left: 18px;
+  margin: var(--space-2) 0;
+  padding-left: var(--space-4);
 }
 
 .help li {
-  margin: 4px 0;
+  margin: var(--space-1) 0;
 }
 
 /* A long code span wrapped over lines keeps its tint on each (`.help-code` itself is app.css's). */
@@ -66,7 +66,7 @@ defineProps<{ label: string }>();
   font-size: var(--text-key);
   font-variant-ligatures: none;
   color: var(--ink);
-  padding: 0 5px;
+  padding: 0 var(--space-1);
   border: 1px solid var(--line);
   border-radius: var(--radius-tint);
   background: var(--pane);

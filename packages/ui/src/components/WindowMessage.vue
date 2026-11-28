@@ -13,7 +13,7 @@ onMounted(() => answers.value?.querySelector('button')?.focus());
   <div class="window-message" :class="{ danger }" role="alert">
     <p>{{ text }}</p>
     <p v-if="reason" class="reason">{{ reason }}</p>
-    <div v-if="$slots.default" ref="answers" class="answers"><slot /></div>
+    <div v-if="$slots.default" ref="answers" class="answers wrap-row"><slot /></div>
   </div>
 </template>
 
@@ -21,8 +21,8 @@ onMounted(() => answers.value?.querySelector('button')?.focus());
 .window-message {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 32px;
+  gap: var(--space-4);
+  padding: var(--space-8);
 }
 
 .danger {
@@ -31,11 +31,5 @@ onMounted(() => answers.value?.querySelector('button')?.focus());
 
 .reason {
   color: var(--mute);
-}
-
-.answers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 </style>

@@ -3,16 +3,17 @@ import { palette } from './support/entry';
 import { smallTargets } from './support/phone';
 import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
+import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
 
 // [UI-84] [UI-32] B-70: a task's screen's controls are each a finger's press, at the smallest text size and the largest: the
 // task's checkbox, each field's value (a date, a picker's, "Add tags"), a tag and its +, "Edit fields" and a yes/no box.
 
-for (const size of [13, 24])
+for (const size of [TEXT_SIZES.min, TEXT_SIZES.max])
   test(`@phone [UI-84] [UI-32] [UI-94] a task’s screen’s controls are a finger’s size at ${size}px`, async ({
     app: page,
   }) => {
     await palette(page, 'Text size');
-    await page.keyboard.press(size === 13 ? 'Home' : 'End');
+    await page.keyboard.press(size === TEXT_SIZES.min ? 'Home' : 'End');
     await page.keyboard.press('Enter');
     const details = page.getByRole('complementary', { name: 'Task details' });
     // "Send invoice": dates set and not, P1, a yes/no (Urgent), no tags; "Pay property tax": a tag and its +.

@@ -151,9 +151,9 @@ const DismissedOnPressOutside = defineComponent(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--space-6);
   height: var(--menu-item-h);
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   cursor: default;
   outline: none;
 }
@@ -169,7 +169,7 @@ const DismissedOnPressOutside = defineComponent(() => {
 
 .cm-separator {
   height: var(--hairline);
-  margin: 4px 6px;
+  margin: var(--space-1) var(--space-2);
   background: var(--line);
 }
 </style>

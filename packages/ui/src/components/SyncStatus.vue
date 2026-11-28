@@ -29,10 +29,10 @@ defineProps<{ sync: SyncShown }>();
 .sync-status {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   /* [UI-32] a finger's press under one (`.press-box`'s, which this rule would override); its words still shrink to it */
   min-width: var(--press-min);
-  padding: 4px;
+  padding: var(--space-1);
   border-radius: var(--radius-control);
   font: inherit;
   color: inherit;

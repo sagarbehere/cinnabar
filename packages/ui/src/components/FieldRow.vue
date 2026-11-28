@@ -29,6 +29,6 @@ defineProps<{ label: string }>();
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
 }
 </style>

@@ -30,7 +30,7 @@ const lead = computed(() => summaryLead(props.editing === true));
 
 <style scoped>
 .qe-summary {
-  padding: 0 4px 6px;
+  padding: 0 var(--space-1) var(--space-1);
   font-size: var(--text-note);
   color: var(--mute);
   white-space: normal;

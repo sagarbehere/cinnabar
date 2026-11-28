@@ -54,8 +54,8 @@ defineExpose({ focus: () => box.value?.focus() });
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  padding: 8px 12px 12px; /* the calendar's */
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3); /* the calendar's */
   border-top: 1px solid var(--line);
   font-size: var(--text-control-small);
 }

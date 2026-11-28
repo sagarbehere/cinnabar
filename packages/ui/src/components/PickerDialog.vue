@@ -182,11 +182,11 @@ useToastHost(
 /* Not scoped: the dialog is teleported to <body>, outside this component. Classes are prefixed pk-. */
 
 .pk-toasts:has(.toast) {
-  padding: 10px 10px 0;
+  padding: var(--space-2) var(--space-2) 0;
 }
 
 .pk-preview {
-  padding: 8px 16px;
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--line);
   background: var(--acc-soft);
   color: var(--acc);

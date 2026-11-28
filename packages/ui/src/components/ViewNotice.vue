@@ -14,7 +14,7 @@ defineProps<{ message: string; icon: IconName; actions: readonly BareCommandId[]
   <div class="notice" role="region" aria-label="About this view">
     <Icon :name="icon" size="s" class="icon" />
     <span class="message">{{ message }}</span>
-    <span class="actions">
+    <span class="actions wrap-row">
       <CommandButton
         v-for="id in actions"
         :key="id"
@@ -31,10 +31,10 @@ defineProps<{ message: string; icon: IconName; actions: readonly BareCommandId[]
 .notice {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: var(--notice-min-h);
-  margin: 4px 36px 8px 22px;
-  padding: 4px 10px 4px 14px;
+  margin: var(--space-1) calc(var(--margin-screen) - var(--row-pad)) var(--space-2); /* the list's edges */
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
   border-radius: var(--radius-row);
   background: var(--chip);
   color: var(--ink);
@@ -53,9 +53,6 @@ defineProps<{ message: string; icon: IconName; actions: readonly BareCommandId[]
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap; /* B-97: on the phone three don't fit beside each other */
-  gap: 8px;
   margin-left: auto;
 }
 

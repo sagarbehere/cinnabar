@@ -262,8 +262,8 @@ function onContextMenu(e: MouseEvent) {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 24px 12px 16px;
+  gap: var(--space-half);
+  padding: var(--space-6) var(--sidebar-pad) var(--space-4);
   background: var(--side);
   border-right: 1px solid var(--line);
 }
@@ -271,10 +271,10 @@ function onContextMenu(e: MouseEvent) {
 .quick-find {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   height: max(var(--quick-find-h), var(--press-min)); /* [UI-32] a finger's press under one (L3, B-78) */
-  padding: 0 10px;
-  margin-bottom: 14px;
+  padding: 0 var(--space-2);
+  margin-bottom: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--bg);
@@ -296,12 +296,12 @@ function onContextMenu(e: MouseEvent) {
 .views {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   overflow-y: auto;
 }
 
 .section {
-  padding: 20px 10px 6px;
+  padding: var(--space-5) var(--space-2) var(--space-1);
 }
 
 /* [UI-115] A section's part (its heading and its views), drawn as before; a drag's drop line at its edge, or at a view's. */
@@ -309,7 +309,7 @@ function onContextMenu(e: MouseEvent) {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .part.line-top::before,
@@ -360,14 +360,14 @@ function onContextMenu(e: MouseEvent) {
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 10px 0;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) 0;
   border-top: 1px solid var(--line);
 }
 
 .new-view {
   justify-content: flex-start; /* its words at the left, its press a finger's under one (`.press-box`) */
-  gap: 8px;
+  gap: var(--space-2);
   padding: 0;
   font: inherit;
   font-size: var(--text-control-small);
@@ -376,20 +376,20 @@ function onContextMenu(e: MouseEvent) {
 .sync {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: var(--text-hint);
   color: var(--mute);
 }
 
 .icons {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
 .footer-icon {
   position: relative;
-  padding: 3px;
+  padding: var(--space-1);
   border-radius: var(--radius-control);
 }
 
@@ -406,7 +406,7 @@ function onContextMenu(e: MouseEvent) {
   right: calc(50% - 17.5px);
   min-width: 1lh;
   height: 1lh;
-  padding: 0 3px;
+  padding: 0 var(--space-1);
   box-sizing: border-box;
   border-radius: var(--radius-pill);
   background: var(--mute);

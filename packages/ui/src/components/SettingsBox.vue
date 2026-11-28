@@ -22,8 +22,8 @@ defineProps<{ title: string; grow?: boolean }>();
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--line);
   border-radius: var(--radius-box);
   background: var(--pane);
@@ -40,7 +40,7 @@ defineProps<{ title: string; grow?: boolean }>();
 }
 
 :slotted(p) {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--text-note);
   color: var(--mute);
 }

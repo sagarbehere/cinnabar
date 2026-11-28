@@ -298,7 +298,7 @@ function onType(e: Event) {
 <style scoped>
 .settings-props .empty {
   color: var(--mute);
-  padding-top: 40px;
+  padding-top: var(--space-10);
 }
 
 .settings-props .item {
@@ -329,7 +329,7 @@ function onType(e: Event) {
 
 .new,
 .link {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .head {
@@ -352,20 +352,20 @@ function onType(e: Event) {
   display: grid;
   /* W3: a field never wider than its column (a type's longest option) */
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: var(--text-note);
   color: var(--mute);
 }
 
 .field input,
 .field select {
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   background: var(--pane);
   font-size: var(--text-field);
 }
@@ -379,7 +379,7 @@ function onType(e: Event) {
 }
 
 .convert {
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-row);
   background: var(--acc-soft);
@@ -388,8 +388,8 @@ function onType(e: Event) {
 
 .convert-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .hint {
@@ -407,7 +407,7 @@ function onType(e: Event) {
 @container props (width < 560px) {
   .head {
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: var(--space-1) var(--space-3);
   }
 
   .fields {

@@ -201,8 +201,8 @@ defineExpose({ pick: choose });
 .pk-input-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 16px;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line);
   color: var(--mute);
 }
@@ -231,7 +231,7 @@ defineExpose({ pick: choose });
   position: relative;
   max-height: 52vh;
   overflow-y: auto;
-  padding: 6px;
+  padding: var(--space-1);
   scrollbar-width: none; /* as reka's viewport drew it: the list scrolls, with no bar */
   -webkit-overflow-scrolling: touch;
 }
@@ -241,15 +241,15 @@ defineExpose({ pick: choose });
 }
 
 .pk-group {
-  padding: 10px 10px 4px;
+  padding: var(--space-2) var(--space-2) var(--space-1);
 }
 
 .pk-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   height: var(--combobox-item-h);
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   font-size: var(--text-ui);
   cursor: pointer;
 }
@@ -278,7 +278,7 @@ defineExpose({ pick: choose });
 }
 
 .pk-empty {
-  padding: 16px 10px;
+  padding: var(--space-4) var(--space-2);
   color: var(--mute);
   font-size: var(--text-ui);
 }

@@ -117,25 +117,25 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
   min-height: 0;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 16px 40px 0;
+  padding: var(--space-4) var(--margin-screen) 0;
 }
 
 .page {
   max-width: var(--help-page-w);
-  padding-bottom: 32px;
+  padding-bottom: var(--space-8);
 }
 
 .subpage-back {
   /* as a tab's label (`.nav-tab`): the controls' size, muted; its padding as the tabs' own, the label lined up with the heading */
   margin-left: -14px;
-  padding: 2px 14px;
+  padding: var(--space-half) var(--space-3);
   color: var(--mute);
   font: inherit;
   font-size: var(--text-ui);
 }
 
 .subpage-title {
-  margin: 4px 0 16px;
+  margin: var(--space-1) 0 var(--space-4);
 }
 
 /* [UI-87] A page as its own screen on the phone: the screen's width, scrolled under its bar. */
@@ -144,6 +144,6 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
   min-height: 0;
   max-width: none;
   overflow-y: auto;
-  padding-inline: var(--row-pad);
+  padding-inline: var(--margin-screen);
 }
 </style>

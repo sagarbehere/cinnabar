@@ -165,7 +165,7 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
   display: block;
   width: var(--qr-size);
   height: var(--qr-size);
-  margin: 4px auto 0;
+  margin: var(--space-1) auto 0;
   border-radius: var(--radius-control);
 }
 
@@ -178,7 +178,7 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
 }
 
 .add-device-note {
-  margin: 14px 0 0;
+  margin: var(--space-4) 0 0;
   font-size: var(--text-note);
   line-height: var(--leading-reading);
   color: var(--mute);
@@ -186,6 +186,6 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
 }
 
 .add-device-toasts:has(.toast) {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 </style>
