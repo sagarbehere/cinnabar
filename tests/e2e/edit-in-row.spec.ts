@@ -262,7 +262,7 @@ test.describe('saving and cancelling', () => {
       due: '2026-09-30',
       tags: ['admin'],
     });
-    await expect(row(page, 'Pay property tax').locator('.chips')).toBeVisible();
+    await expect(row(page, 'Pay property tax').locator('.trail')).toBeVisible();
   });
 
   test('[CMD-44] a click elsewhere saves; without a title Enter does nothing and a click elsewhere cancels', async ({

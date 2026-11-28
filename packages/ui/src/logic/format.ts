@@ -378,6 +378,17 @@ export function openChipLabel(c: OpenCounts): string {
   return `${plural(c.open, 'open subtask', 'open subtasks')}, at all levels${shown}${inGroup}`;
 }
 
+/** [UI-56] [UI-08] The chip kinds that stay at the end of a title's line in a narrow list: the first two of [UI-08]'s order. */
+const TITLE_LINE: ReadonlySet<Chip['kind']> = new Set(['overdue', 'open']);
+
+/**
+ * [UI-56] A row's chips split for a narrow list (ADR 237 decision 9): overdue and the open subtasks' count stay on the
+ * title's line, the rest wrap under it. Each part keeps [UI-08]'s order, and the two read in it one after the other.
+ */
+export function titleLineChips(chips: readonly Chip[]): { lead: Chip[]; rest: Chip[] } {
+  return { lead: chips.filter((c) => TITLE_LINE.has(c.kind)), rest: chips.filter((c) => !TITLE_LINE.has(c.kind)) };
+}
+
 /** The chips of one row, in spec order ([UI-08]–[UI-12], [VIEW-10]): the dates are the view's chips' (ADR 201). */
 export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
   const chips: Chip[] = [];

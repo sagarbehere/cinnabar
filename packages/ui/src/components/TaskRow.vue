@@ -5,7 +5,7 @@ import { ROW_EDITOR_KEYS, type Changed, type RowEdit } from '@cinnabar/core';
 import type { Status } from '@cinnabar/filter';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { shareTyped } from '../logic/typed';
-import type { Chip as ChipData } from '../logic/format';
+import { titleLineChips, type Chip as ChipData } from '../logic/format';
 import { domIdOfKey, taskOfKey } from '../logic/rows';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
 import { usePressOutside } from '../logic/press-outside';
@@ -62,11 +62,8 @@ const emit = defineEmits<{
   open: [];
 }>();
 
-/** [UI-56] [UI-08] The chips that stay at the end of the title's line in a narrow list, the first two kinds (overdue, the
- * open subtasks' count), and the rest, which wrap under the title there: one order, read as drawn. */
-const LEAD: ReadonlySet<ChipData['kind']> = new Set(['overdue', 'open']);
-const lead = computed(() => props.chips.filter((c) => LEAD.has(c.kind)));
-const rest = computed(() => props.chips.filter((c) => !LEAD.has(c.kind)));
+/** [UI-56] The chips on the title's line in a narrow list, and the rest (`titleLineChips`). */
+const split = computed(() => titleLineChips(props.chips));
 
 const field = ref<InstanceType<typeof EntryField>>();
 // Enter or Esc ends the edit; removing the field then fires a blur, which mustn't act again.
@@ -192,12 +189,12 @@ usePressOutside(
       <span v-if="badge" class="badge cell">{{ badge }}</span>
       <span v-if="linger" class="destination cell">→ {{ linger.destination }}</span>
       <span v-if="!editing" class="spacer" />
-      <span v-if="lead.length && !editing" class="lead cell"
-        ><Chip v-for="(c, i) in lead" :key="i" :chip="c" :plain="plainTags"
-      /></span>
-      <span v-if="rest.length && !editing" class="chips cell"
-        ><Chip v-for="(c, i) in rest" :key="i" :chip="c" :plain="plainTags"
-      /></span>
+      <span v-if="chips.length && !editing" class="trail cell"
+        ><span v-if="split.lead.length" class="lead"
+          ><Chip v-for="(c, i) in split.lead" :key="i" :chip="c" :plain="plainTags" /></span
+        ><span v-if="split.rest.length" class="chips"
+          ><Chip v-for="(c, i) in split.rest" :key="i" :chip="c" :plain="plainTags" /></span
+      ></span>
     </span>
     <span v-if="linger" class="cell"
       ><LingerRing :running="linger.startedAt !== null" :started-at="linger.startedAt" :duration-ms="linger.durationMs"
@@ -379,7 +376,7 @@ usePressOutside(
 
 /* The title gives way first; the chips wrap only where they'd otherwise squeeze it (see .title). */
 
-.chips {
+.trail {
   display: flex;
   flex-shrink: 0;
   max-width: calc(100% - var(--row-title-min) - var(--row-body-gap));
@@ -391,22 +388,14 @@ usePressOutside(
   min-height: var(--row-h);
 }
 
-/* [UI-56] overdue and the count, on the title's line at every width; the other chips follow them, a chip's gap apart */
-.lead {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--row-h);
-}
-
-.lead + .chips {
-  margin-left: calc(var(--space-2) - var(--row-body-gap));
+/* [UI-56] In a wide list the two parts flow as one run of chips; a narrow list parts them (below) */
+.lead,
+.chips {
+  display: contents;
 }
 
 .row.leaving .title,
-.row.leaving .lead,
-.row.leaving .chips {
+.row.leaving .trail {
   opacity: 0.55;
 }
 
@@ -425,14 +414,26 @@ usePressOutside(
     display: none;
   }
 
-  .chips,
-  .lead + .chips {
+  /* overdue and the count stay at the end of the title's line; the other chips go under the title */
+  .trail {
+    display: contents;
+  }
+
+  .lead {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--row-h);
+  }
+
+  .chips {
+    display: flex;
     flex-basis: 100%;
-    max-width: none;
-    justify-content: flex-start;
-    min-height: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
     margin-top: -6px;
-    margin-left: 0;
     padding-bottom: var(--space-2);
   }
 

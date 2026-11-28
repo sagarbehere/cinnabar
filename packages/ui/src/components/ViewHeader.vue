@@ -188,7 +188,14 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
 
 .bar-sync {
   font-size: var(--text-hint);
+  line-height: var(--leading-text);
   color: var(--mute);
+}
+
+/* [UI-24] its words ("Can't reach relay") on two short lines, so the view's name keeps its room */
+.bar-sync :deep(.sync-short) {
+  max-width: var(--bar-sync-words);
+  white-space: normal;
 }
 
 .new-task {

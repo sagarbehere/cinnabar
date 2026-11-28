@@ -24,13 +24,13 @@ Apple's guidance it rests on (the HIG's Typography, Accessibility, Buttons and S
 
 1. **Seven text styles, each its size at the default plus the body's change** (whole pixels; `d` = text size − 17):
 
-   | style | font | at 13 / 17 / 24 | for |
+   | style | font | at 14 / 17 / 24 | for |
    |---|---|---|---|
-   | Large Title | serif 500 | 36 / **40** / 47 | a top-level screen's name (Today and every view, Settings, Help, the Trash), desktop and phone |
-   | Title 1 | serif 500 | 28 / **32** / 39 | a Settings panel's title, the view editor's name |
-   | Title 2 | serif 500 | 22 / **26** / 33 | a task's name (the pane, the phone's task screen); a view's name in the phone's bar |
-   | Title 3 | serif 500 | 19 / **23** / 30 | a group's heading in a list; the bars' "⋯" |
-   | Body (600: Headline) | sans 400 | 13 / **17** / 24 | task titles, every row, the sidebar, buttons, fields (Quick find too), menus, a dialog's title |
+   | Large Title | serif 500 | 37 / **40** / 47 | a top-level screen's name (Today and every view, Settings, Help, the Trash), desktop and phone |
+   | Title 1 | serif 500 | 29 / **32** / 39 | a Settings panel's title, the view editor's name |
+   | Title 2 | serif 500 | 23 / **26** / 33 | a task's name (the pane, the phone's task screen); a view's name in the phone's bar |
+   | Title 3 | serif 500 | 20 / **23** / 30 | a group's heading in a list; the bars' "⋯" |
+   | Body (600: Headline) | sans 400 | 14 / **17** / 24 | task titles, every row, the sidebar, buttons, fields (Quick find too), menus, a dialog's title |
    | Secondary | sans 400 | 12 / **15** / 22 | a line's second voice: chips, the filter pill, a header's subtitle, counts on rows, small controls, a field's label |
    | Footnote | sans 400 | 12 / **13** / 20 | explanations, hints, crumbs, keys, uppercase section labels (letter spacing 0.05em) |
 
@@ -53,7 +53,7 @@ Apple's guidance it rests on (the HIG's Typography, Accessibility, Buttons and S
 7. **Screen headers:** a top-level screen's name is the Large Title at the screen's margin; a panel's title and the editor's name Title 1; a task's name and the phone bar's view name Title 2 (ADR 193's bar otherwise as it is). The phone shows three title sizes, not four. The desktop header's top is 40; the subtitle is Secondary under the title's words.
 8. **Phone lists, two of iOS's appearances.** The views screen takes the *sidebar* appearance, as the desktop's sidebar and iPadOS sidebars: no separators; a row's fill rounded (`--radius-control`) and inset 8 from the screen, the icon 8 inside it, so the content stands on the 16 edge; the view you came from keeps its fill and strong weight (the owner chose this look from the renders, 2026-11-28). Every other phone list (the Settings index, a Settings section's list) is a *plain* list: text 16 in, a pressed fill full width with square ends, separators inset to the text, and no selected row kept when its rows open another screen.
 9. **A parent's count stays on its title's line** on the phone: the row draws the count as its own cell after the title, in the template (not CSS, which would break the reading order); only the other chips wrap.
-10. **Guards** (new checks, measured failures above; the owner's yes asked with this ADR): stylelint reads `.vue` style blocks (postcss-html, already a dependency), scoped to the colour rules and the two lists below, so the colour rules finally check the components; an allow-list for spacing (`padding`, `margin`, `gap` from tokens, `0`, `1px`, `calc()` of those) and for line height (the three tokens and the entry's); `design.test.ts` checks that the styles are exactly the seven and, at every text size 13–24, whole, at least 11, in order, and each growing by exactly the body's change above its floor, that every height holding a line grows by the line, and that spacing tokens are multiples of 4. No lists for font size, weight or radius: those rules already hold.
+10. **Guards** (new checks, measured failures above; the owner's yes asked with this ADR): stylelint reads `.vue` style blocks (postcss-html, already a dependency), scoped to the colour rules and the two lists below, so the colour rules finally check the components; an allow-list for spacing (`padding`, `margin`, `gap` from tokens, `0`, `1px`, `calc()` of those) and for line height (the three tokens and the entry's); `design.test.ts` checks that the styles are exactly the seven and, at every text size 14–24, whole, at least 11, in order, and each growing by exactly the body's change above its floor, that every height holding a line grows by the line, and that spacing tokens are multiples of 4. No lists for font size, weight or radius: those rules already hold.
 
 ## The build
 

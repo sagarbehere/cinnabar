@@ -2,6 +2,7 @@ import { addDays, asPropKey, parseFilter } from '@cinnabar/filter';
 import { recurrenceText, type TimeFormat, DEFAULT_WORKDAYS, type Weekdays } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import {
+  titleLineChips,
   chipTitle,
   chipTone,
   previewChipLine,
@@ -231,6 +232,19 @@ describe('chips', () => {
       { kind: 'builtin', text: '', tone: 'plain', icon: 'repeat', label: 'Done occurrence of a repeating task' },
     ]);
     expect(chips({ recurrence: null })).toEqual([]);
+  });
+
+  it('[UI-56] [UI-08] in a narrow list overdue and the count stay on the title’s line, the rest go under it, each in order', () => {
+    const all = rowChips(
+      { status: 'open', open_descendant_count: 4, tags: ['vps'], do_date: '2026-09-20', due_date: '2026-09-25' },
+      { ...VIEWER, today: TODAY, chipProps: DATES },
+    );
+    const { lead, rest } = titleLineChips(all);
+    expect(lead.map((c) => c.kind)).toEqual(['overdue', 'open']);
+    expect(rest.length).toBeGreaterThan(0);
+    expect(rest.some((c) => c.kind === 'overdue' || c.kind === 'open')).toBe(false);
+    expect([...lead, ...rest]).toEqual(all); // read one after the other, they are [UI-08]'s order
+    expect(titleLineChips(rest)).toEqual({ lead: [], rest }); // a row with neither keeps all its chips under the title
   });
 
   it('[UI-10] the chip is the number of open tasks below, at all levels, and absent when none are open', () => {

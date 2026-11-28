@@ -134,7 +134,7 @@ test.describe('layout', () => {
     const check = await box(child.getByRole('checkbox'));
     expect([check.width, check.height]).toEqual([18, 18]);
     expect(await css(child.getByRole('checkbox'), 'border-radius')).toBe('50%');
-    const chips = await box(child.locator('.chips'));
+    const chips = await box(child.locator('.trail')); // all of the row's chips
     expect(chips.x + chips.width).toBeGreaterThan((await box(child)).x + (await box(child)).width - 20);
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
     const selected = await token(page, '--row-sel');

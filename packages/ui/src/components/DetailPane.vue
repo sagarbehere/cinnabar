@@ -249,7 +249,7 @@ useEnterKey(
 }
 
 .tags {
-  --tags-gap: 6px;
+  --tags-gap: var(--space-2);
   --add-tag-size: 18px; /* its 14px icon and 2px padding: the + drawn */
 
   display: flex;

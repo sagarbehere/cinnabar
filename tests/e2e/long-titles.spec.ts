@@ -72,7 +72,7 @@ test.describe('long titles', () => {
           const r = row(page, task);
           const [title, chips] = await Promise.all([
             r.locator('.title').boundingBox(),
-            r.locator('.chips').boundingBox(),
+            r.locator(narrow ? '.chips' : '.trail').boundingBox(), // under the title, or all of a row's chips beside it
           ]);
           if (!title || !chips) throw new Error(`${task}: row parts missing`);
           if (narrow) {
@@ -109,7 +109,7 @@ test.describe('long titles', () => {
     const [rowBox, checkBox, chipsBox] = await Promise.all([
       r.boundingBox(),
       r.getByRole('checkbox').boundingBox(),
-      r.locator('.chips').boundingBox(),
+      r.locator('.trail').boundingBox(), // all of the row's chips
     ]);
     if (!rowBox || !checkBox || !chipsBox) throw new Error('row parts missing');
     expect(rowBox.height, 'the row grew to fit the title').toBeGreaterThan(ROW_H * 1.5);

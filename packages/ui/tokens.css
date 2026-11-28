@@ -123,7 +123,7 @@
   --pane-w: 408px; /* [UI-05] a side pane: a task's details, several tasks', a help page */
   --spinner: 18px; /* [EXP-10] the ring that turns while a long command runs */
   /* a modal dialog, at most (the question, the sync dialogs, the import's); [UI-118] growing with its words */
-  --dialog-w: round(440px + 16 * var(--grow-text), 1px);
+  --dialog-w: round(480px + 16 * var(--grow-text), 1px);
   --dialog-top: 18vh; /* how far down a modal dialog sits on the desktop; a dialog may say its own */
   --dialog-pad: 20px; /* a modal dialog's padding; a picker has none */
   --picker-w: 560px; /* a picker or the palette, at most */
@@ -269,6 +269,7 @@
 
   /* B-97, ADR 172 decision 4: the lengths components drew in pixels, each named by its role, at the values drawn */
   --hairline: 1px; /* a menu's separator; a visually hidden element's box */
+  --bar-sync-words: 5.5em; /* [UI-24] the sync status's words in the phone's bar, at most: "Can't reach" on a line */
   --status-dot: 7px; /* [UI-76] the sync dot; a view's needs-repair dot */
   --chevron-box: 16px; /* a task row's disclosure chevron, its press drawn around it */
   --segment-h: var(--control-h-small); /* a segmented control's button, under a mouse */
@@ -294,7 +295,7 @@
   --quick-field-min-w: 60px; /* [UI-59] a field in the quick filter's bar, at least */
   --notice-min-h: round(40px + var(--grow-line), 1px); /* a view's notice: its task done, in the Trash */
   --row-title-min: min(10em, 50%); /* a task row's title, at least, before its chips wrap */
-  --row-body-gap: 10px; /* the gap between a task row's title and its chips */
+  --row-body-gap: var(--space-3); /* the gap between a task row's title and its chips */
   --drop-line: 2px; /* a drop's line between rows */
   --drop-dot: 6px; /* …and the ring at its start */
   --ghost-max-w: 480px; /* the dragged row, at most */
