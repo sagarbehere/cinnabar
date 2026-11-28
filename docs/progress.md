@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-11-28, the hundred-and-thirtieth session._
+_Last updated: 2026-11-28, the hundred-and-thirtieth session (its end)._
 
 ## Where we are
 
@@ -16,22 +16,22 @@ _Last updated: 2026-11-28, the hundred-and-thirtieth session._
 
 ## Next
 
-**Deployed:** the Mac app 0.9.0 (GitHub release, at 16f3ab1); the web app and TestFlight build 2376 at 47d3e4e (after its full run passed); the Mac app at ca7639d (Help as Settings, its area scrolling, [UI-60]; About's way back and the exception's word, [UI-117]; in the next TestFlight build too); the relay on Evolu 8.27.2. **Next numbers:** D191, B-232, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 5389d74's passed (22 min; perf:browser measured on a quiet rerun).
+**Deployed:** the Mac app 0.9.0 (GitHub release v0.9.0 at 16f3ab1); the web app and TestFlight build 2376 at 47d3e4e; the relay on Evolu 8.27.2. **Next numbers:** D191, B-232, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 096f26a's passed (10.7 min).
 
 **In order** (the owner, 2026-11-28):
-0. **The Mac's first release, 0.9.0: published** (GitHub release v0.9.0, 2026-11-28; the deploy log). Next: the owner installs it on his wife's Mac (download from the release, drag to Applications); his signing keys (`.p12`, `.p8`) into Bitwarden; B-231 before 0.9.1. The website's link waits for its deploy.
-0b. **The website review: done** (2026-11-28, every section, pushed; the site doesn't deploy on a push). Its release-day checks (What's new's version and date, every "coming soon" switching once `APP_STORE_URL` and `MAC_DOWNLOAD_URL` are set) are in the launch checklist's item 10.
-1. **The next TestFlight build** (at the owner's word; 5389d74's full run passed, its browser timings on a rerun): Help laid out as Settings, its area scrolling, About's "‹ About" and "exception" ([UI-60], [UI-117]), the start line's build number from `CFBundleVersion` ([UI-113]); Help's long examples wrapping on the phone.
-2. **Phase 7's week on the iPhone: started 2026-11-26**, ends 2026-12-03 at the earliest with no data loss; its record in ADR 207's *As built* (the cold-start wake and 33 wakes up to date on 2376, 2026-11-28). The iPad's hand checks once. The scoped review and `npm run perf:sweep` (due: 40+ product commits) wait for the owner's word. B-221 when the owner map is next touched.
-3. **Launch, in stages** (`~/cinnabar-launch/launch-checklist.md`): the repository public (done 2026-11-28; vulnerability reporting on; the runbook's tailnet address stays, the owner); the website live after support@ forwards (the owner, 2026-11-29; its store and Mac links read "coming soon", hosted sync's sign-up off: `wrangler.toml`'s database block commented out; Claude can run the Pages deploy, the owner attaches cinnabar.app); the App Store submission after the week (manual release); then the links and the announcement; the Mac's signed `.dmg` after (B-224; the owner's signing keys into Bitwarden first). Nothing published without the owner's yes.
+0. **Now: the type system, as iOS does it** (the owner, 2026-11-28; the design review's measurements and sheets, and his iPhone screenshot at 19 px, in `~/cinnabar-launch/type-review-2026-11-28/`). Measured: every `--type-*` step scales by `--title-size/15` (headings +17–18 px from 17 to 24, titles +7); the sidebar (`--text-ui`) is a step below task titles; a Settings screen shows ~7 sizes. His answers: sidebar at task-title size (as Apple's apps); "do what iOS does". A phase-sized design: an amendment to ADR 184 mapping every `--text-*` role to a few iOS-like styles (large title, title, headline, body, footnote, caption), each growing point for point as Dynamic Type does (floor 11 px); rows at body, explanations at footnote; 3–4 sizes a screen; before/after renders (Today, views screen, Settings, details, view editor; 17 and 24; desktop and phone); a critique round; the owner accepts; then [UI-94], [UI-24], the tokens. Also: a parent's count wraps alone on the phone.
+0a. **The Mac app 0.9.0 is out** (the deploy log): the owner installs it on his wife's Mac; B-231 before 0.9.1; the update check works once the website is live.
+1. **The next TestFlight build** at the owner's word (everything since 47d3e4e: Help as Settings, About's way back, the build number line, the update notice code, 0.9.0).
+2. **Phase 7's week on the iPhone: started 2026-11-26**, ends 2026-12-03 at the earliest with no data loss; its record in ADR 207's *As built* ; the iPad's hand checks once. The scoped review and `npm run perf:sweep` (due: 40+ product commits) wait for the owner's word.
+3. **Launch, in stages** (`~/cinnabar-launch/launch-checklist.md`): the repository public (done 2026-11-28; vulnerability reporting on; the runbook's tailnet address stays, the owner); the website live after support@ forwards (the owner, 2026-11-29; its store and Mac links read "coming soon", hosted sync's sign-up off: `wrangler.toml`'s database block commented out; Claude can run the Pages deploy, the owner attaches cinnabar.app); the App Store submission after the week (manual release; screenshots, the scoped review first); then the links and the announcement. Nothing published without the owner's yes.
 
-**Then:** Phase 7's exit (`docs/phases.md`: the iPhone's week, the iPad's hand checks); background wakes from the owner's *Diagnostics* (ADR 231's measure: wakes with a time limit); the stall's trigger (ADR 224's open question); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch. Before the website goes live: the Mac's direct download (B-224) and the site's download page.
+**Then:** Phase 7's exit (`docs/phases.md`: the iPhone's week, the iPad's hand checks); background wakes from the owner's *Diagnostics* (ADR 231's measure: wakes with a time limit); the stall's trigger (ADR 224's open question); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch.
 
 ## Waiting on the owner
 
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
 - Cloudflare Email Routing for support@ (planned 2026-11-29); the signing keys (`.p12`, `.p8`) into Bitwarden.
-- At the Mac (the Save dialog for export, [UI-91], checked by the owner 2026-11-26: works): ADR 233's Mac hand check (its amendment 2: locked two minutes, a "Shown again" line on the console); the cleared-storage screen's buttons on the Simulator.
+- At the Mac: ADR 233's Mac hand check (its amendment 2: locked two minutes, a "Shown again" line on the console); the cleared-storage screen's buttons on the Simulator.
 
 ## Also due
 
