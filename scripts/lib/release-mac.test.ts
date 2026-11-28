@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { deployProblem } from './deploy-web';
 import {
   DMG_DIR,
-  codesignArgs,
   dataCheckRecorded,
   gatekeeperArgs,
   latestTagArgs,
@@ -20,6 +19,7 @@ import {
   releaseStateArgs,
   releaseUploadArgs,
   theDmg,
+  verifyArgs,
   versionProblem,
 } from './release-mac';
 
@@ -122,8 +122,8 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
     expect(theDmg(['a.dmg', 'b.dmg'])).toEqual({ problem: expect.stringContaining('found a.dmg, b.dmg') });
   });
 
-  it('signs, notarizes and checks the disk image as Gatekeeper will', () => {
-    expect(codesignArgs('/r/Cinnabar.dmg', keys)).toEqual(['--sign', keys.identity, '--timestamp', '/r/Cinnabar.dmg']);
+  it('checks the disk image Tauri signed, notarizes it, and checks it as Gatekeeper will', () => {
+    expect(verifyArgs('/r/Cinnabar.dmg')).toEqual(['--verify', '--strict', '--verbose=2', '/r/Cinnabar.dmg']);
     expect(notarizeArgs('/r/Cinnabar.dmg', keys)).toEqual([
       'notarytool',
       'submit',

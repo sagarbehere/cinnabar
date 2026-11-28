@@ -25,7 +25,6 @@ import {
   DMG_NAME,
   LATEST_NAME,
   RELEASE_DIR,
-  codesignArgs,
   dataCheckRecorded,
   gatekeeperArgs,
   latestTagArgs,
@@ -43,6 +42,7 @@ import {
   releaseStateArgs,
   releaseUploadArgs,
   theDmg,
+  verifyArgs,
   versionProblem,
 } from './lib/release-mac';
 import { macReleaseConfig } from './lib/tauri-config';
@@ -127,13 +127,13 @@ if (process.argv.includes('--publish')) {
   rmSync(RELEASE_DIR, { recursive: true, force: true });
   mkdirSync(RELEASE_DIR, { recursive: true });
   copyFileSync(built.dmg, dmg);
-  run('codesign', codesignArgs(dmg, keys));
+  run('codesign', verifyArgs(dmg)); // Tauri signed it; checked before notarization
   run('xcrun', notarizeArgs(dmg, keys));
   run('xcrun', ['stapler', 'staple', dmg]);
   run('spctl', gatekeeperArgs(dmg));
   writeFileSync(latest, latestJson(APP_VERSION));
   writeFileSync(builtFromFile, `${head}\n`);
   console.log(
-    `release:mac: ${dmg} signed, notarized and stapled. Next: the data check (docs/runbooks.md, "Mac releases"), its record committed and pushed, then \`npm run release:mac -- --publish\`.`,
+    `release:mac: ${dmg} checked, notarized and stapled. Next: the data check (docs/runbooks.md, "Mac releases"), its record committed and pushed, then \`npm run release:mac -- --publish\`.`,
   );
 }

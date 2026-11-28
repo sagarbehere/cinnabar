@@ -140,8 +140,11 @@ export function theDmg(files: readonly string[]): { dmg: string } | { problem: s
   return { dmg: join(DMG_DIR, dmgs[0] ?? '') };
 }
 
-/** The disk image signed with the identity, with a secure timestamp, as notarization requires. */
-export const codesignArgs = (dmg: string, keys: ReleaseKeys): string[] => ['--sign', keys.identity, '--timestamp', dmg];
+/**
+ * Tauri signs the disk image itself, with the same identity (`codesign` then refuses a second signature): its
+ * signature is checked here, strictly, before it goes to notarization.
+ */
+export const verifyArgs = (dmg: string): string[] => ['--verify', '--strict', '--verbose=2', dmg];
 
 /** The disk image notarized with the API key; `notarytool` waits for Apple's answer. */
 export const notarizeArgs = (dmg: string, keys: ReleaseKeys): string[] => [
