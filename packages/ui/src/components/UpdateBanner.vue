@@ -1,16 +1,23 @@
 <script setup lang="ts">
 // [UI-81] A new version waits (ADR 147 decision 6): across the top of the whole window, pushing it down, in a calm
-// tint. *Reload* and × run their commands, which the palette has too.
+// tint. *Reload*, or the Mac's *Download* (ADR 219 amendment 2), and × run their commands, which the palette has too.
 import CommandButton from './CommandButton.vue';
 import Icon from './Icon.vue';
 
-defineProps<{ text: string }>();
+defineProps<{ text: string; download?: boolean }>();
 </script>
 
 <template>
   <div class="update" role="status" aria-label="Update">
     <span>{{ text }}</span>
-    <CommandButton command="app.update" label="Reload" class="button dialog-button button-primary"
+    <CommandButton
+      v-if="download"
+      command="app.downloadUpdate"
+      label="Download"
+      class="button dialog-button button-primary"
+      >Download</CommandButton
+    >
+    <CommandButton v-else command="app.update" label="Reload" class="button dialog-button button-primary"
       >Reload</CommandButton
     >
     <CommandButton command="app.hideUpdate" icon class="close bare-button press-box">

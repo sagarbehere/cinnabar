@@ -6,10 +6,10 @@ export const APP_DISPLAY_NAME = 'Cinnabar';
 
 /**
  * [UI-117] ADR 235 decision 1: the app's version, by semantic versioning, one number for every platform; the native
- * apps' configs read it (`scripts/lib/tauri-config.ts`), a test holds `Cargo.toml`'s to it. 1.0.0 at the public launch;
- * then a minor step for a release with new features, a patch step for one of fixes alone, raised in a release commit.
+ * apps' configs read it (`scripts/lib/tauri-config.ts`), a test holds `Cargo.toml`'s to it. 0.9.0 the first release (ADR 219
+ * amendment 2), 1.0.0 a later one; then a minor step for a release with new features, a patch step for one of fixes alone, raised in a release commit.
  */
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.9.0';
 
 // Permanent identifiers, renamed once before sync started (ADR 029). Never rename them again.
 export const BUNDLE_ID = 'com.codemastery.cinnabar';

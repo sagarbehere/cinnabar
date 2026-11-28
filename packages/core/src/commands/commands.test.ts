@@ -723,6 +723,7 @@ describe('task commands', () => {
         .sort();
     expect(on('stays')).toEqual([
       'app.back',
+      'app.downloadUpdate',
       'app.hideUpdate',
       'app.update',
       'data.erase',

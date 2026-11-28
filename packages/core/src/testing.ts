@@ -533,6 +533,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     eraseData: () => void calls.push('erase'),
     protectData: () => void calls.push('protect'),
     reloadToUpdate: () => void calls.push('reload to update'),
+    downloadUpdate: () => void calls.push('download update'),
     hideUpdate: () => void calls.push('hide update'),
   };
   return { ui, device, calls };

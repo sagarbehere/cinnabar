@@ -170,6 +170,70 @@ fn link_allowed(url: &str) -> Result<(), String> {
     }
 }
 
+/// [UI-81] ADR 219 amendment 2: the version a release's `latest.json` names (`{"version": "0.9.1"}`), or why there is none;
+/// the page compares it with its own (core's `isNewerVersion`), so only the file's shape is read here.
+#[cfg(target_os = "macos")]
+fn version_in(json: &str) -> Result<String, String> {
+    let value: serde_json::Value = serde_json::from_str(json).map_err(|e| format!("not JSON: {e}"))?;
+    value
+        .get("version")
+        .and_then(|v| v.as_str())
+        .map(str::to_owned)
+        .ok_or_else(|| "no version in it".into())
+}
+
+/// [UI-81] ADR 219 amendment 2: the latest release's version, from its address on the project's website (HTTPS only, its
+/// redirects too), asked with macOS's own `curl`, so the shell needs no HTTP library, within 15 seconds. Compiled in only
+/// with the `update-check` feature, which the release build alone turns on: a development build, or anyone's own, never asks.
+#[cfg(all(target_os = "macos", feature = "update-check"))]
+#[tauri::command]
+async fn latest_version(address: String) -> Result<String, String> {
+    if !address.starts_with("https://") {
+        return Err("only an https: address is asked".into());
+    }
+    let out = tauri::async_runtime::spawn_blocking(move || {
+        std::process::Command::new("/usr/bin/curl")
+            .args(["--fail", "--silent", "--show-error", "--location", "--max-time", "15"])
+            .args(["--proto", "=https", "--proto-redir", "=https"])
+            .arg(&address)
+            .output()
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err(format!(
+            "curl exited with {}: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    version_in(&String::from_utf8_lossy(&out.stdout))
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod latest_tests {
+    use super::version_in;
+
+    #[test]
+    fn ui_81_a_release_file_names_its_version_and_nothing_else_is_one() {
+        assert_eq!(version_in(r#"{"version": "0.9.1"}"#), Ok("0.9.1".to_string()));
+        assert_eq!(
+            version_in(r#"{"version": "0.9.1", "notes": "x"}"#),
+            Ok("0.9.1".to_string())
+        );
+        for refused in [
+            "",
+            "<html>Not found</html>",
+            r#"{"tag": "v0.9.1"}"#,
+            r#"{"version": 9}"#,
+            "[]",
+        ] {
+            assert!(version_in(refused).is_err(), "{refused}");
+        }
+    }
+}
+
 #[cfg(all(test, apple))]
 mod link_tests {
     use super::link_allowed;
@@ -283,6 +347,8 @@ struct ShellOffers {
     notifier: bool,
     /// [UI-108] ADR 208: iOS's background wakes (`background.rs`).
     wakes: bool,
+    /// [UI-81] ADR 219 amendment 2: the Mac's ask for the latest release (`latest_version`), a release build's alone.
+    update_check: bool,
 }
 
 #[tauri::command]
@@ -292,6 +358,7 @@ fn shell_offers() -> ShellOffers {
         phrase_store: cfg!(apple),
         notifier: cfg!(apple),
         wakes: cfg!(target_os = "ios"),
+        update_check: cfg!(all(target_os = "macos", feature = "update-check")),
     }
 }
 
@@ -329,6 +396,8 @@ pub fn run() {
         open_link,
         #[cfg(target_os = "macos")]
         save_export,
+        #[cfg(all(target_os = "macos", feature = "update-check"))]
+        latest_version,
         #[cfg(target_os = "ios")]
         background::ask_wake,
         #[cfg(target_os = "ios")]

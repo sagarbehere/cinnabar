@@ -183,7 +183,7 @@ export function deviceActions(
       setMorningSummary: DeviceActions['setMorningSummary'];
       openSettings: DeviceActions['openNotifySettings'];
     };
-    updates: Pick<DeviceActions, 'reloadToUpdate' | 'hideUpdate'>;
+    updates: Pick<DeviceActions, 'reloadToUpdate' | 'downloadUpdate' | 'hideUpdate'>;
   },
 ): DeviceActions {
   return {

@@ -4,17 +4,20 @@
 // version waits for the person (decisions 5, 6): `onWaiting` says one has installed, `apply` hands over and reloads;
 // an open window looks for one every 15 minutes while visible, and each time it is shown again (ADR 147 decision 5, as
 // amended 2026-11-04; `whileShown`, R-306).
+import type { NewVersion } from '@cinnabar/core';
 import { UPDATE_CHECK_MS, whileShown, windowTimers, type ShownLife } from '@cinnabar/ui/logic';
 import { registerSW } from 'virtual:pwa-register';
 import { logRaw } from './errors';
 import type { Host } from './host';
 
 export interface AppUpdates {
-  /** Calls `listener` once a new version has installed and waits. */
-  onWaiting: (listener: () => void) => void;
-  /** Tells the waiting version to take over; the page reloads once it has. */
+  /** Calls `listener` with what a new version asks once one is known: the worker's, installed and waiting; the Mac's, out (`mac-updates.ts`). */
+  onWaiting: (listener: (next: NewVersion) => void) => void;
+  /** Does what it asks: the waiting version takes over and the page reloads; the Mac's download page opens. */
   apply: () => Promise<void>;
 }
+
+const RELOAD: NewVersion = { kind: 'reload' };
 
 /** What the worker needs of the page: whether it is shown, when that changes, and reloading it ([UI-81]). */
 export interface PageHost extends ShownLife {
@@ -23,14 +26,14 @@ export interface PageHost extends ShownLife {
 
 export function startServiceWorker(host: Pick<Host, 'updates'>, page: PageHost): AppUpdates | null {
   if (!host.updates) return null;
-  const listeners: (() => void)[] = [];
+  const listeners: ((next: NewVersion) => void)[] = [];
   let waiting = false;
   let registration: ServiceWorkerRegistration | undefined;
   registerSW({
     immediate: true,
     onNeedRefresh: () => {
       waiting = true;
-      for (const listener of listeners) listener();
+      for (const listener of listeners) listener(RELOAD);
     },
     onNeedReload: () => undefined, // the hand-over reloads (`handOver`); vite-plugin-pwa's own would reload a second time
     onRegisteredSW: (_url, registered) => {
@@ -44,7 +47,7 @@ export function startServiceWorker(host: Pick<Host, 'updates'>, page: PageHost):
   return {
     onWaiting: (listener) => {
       listeners.push(listener);
-      if (waiting) listener();
+      if (waiting) listener(RELOAD);
     },
     apply: async () => handOver(registration, page),
   };

@@ -12,6 +12,8 @@ export interface ShellOffers {
   notifier: boolean;
   /** [UI-108] ADR 208: iOS's background wakes. */
   wakes: boolean;
+  /** [UI-81] ADR 219 amendment 2: the Mac's ask for the latest release, compiled in by the release build alone. */
+  updateCheck: boolean;
 }
 
 /** What this app runs in offers; a field joins it with its first reader (R-490). */
@@ -24,6 +26,8 @@ export interface Host {
   scanner: boolean;
   /** [UI-39] [UI-81] the service worker and the new versions it reports: a browser's; a native app is updated by its installer. */
   updates: boolean;
+  /** [UI-81] ADR 219 amendment 2: the Mac app's release build asks the website for the latest release (`mac-updates.ts`). */
+  macUpdates: boolean;
   /** [UI-40] ADR 148: asking the browser to keep the data; a native app's container is its own. */
   keeping: boolean;
   /** [UI-108] [UI-113] ADR 208: iOS's background wakes and their log, where the shell's build offers them (the iOS app). */
@@ -53,6 +57,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
       notifier: null,
       scanner: browser.camera,
       updates: true,
+      macUpdates: false,
       keeping: true,
       wakes: false,
       saveDialog: false,
@@ -66,6 +71,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
     notifier: offers.notifier ? NATIVE_OS[os] : null,
     scanner: os === 'ios' && browser.camera,
     updates: false,
+    macUpdates: os === 'macos' && offers.updateCheck,
     keeping: false,
     wakes: offers.wakes,
     saveDialog: os === 'macos',

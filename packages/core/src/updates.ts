@@ -1,8 +1,47 @@
-// [UI-81] A new version of the web app that waits for the person (ADR 147 decisions 5, 6): its banner's words, and
-// whether it shows. The service worker's side is the web platform's (`apps/app/src/service-worker.ts`).
+// [UI-81] A new version for the person: the web app's, installed and waiting for a reload (ADR 147 decisions 5, 6), or
+// the Mac app's release, out and waiting for a download (ADR 219 amendment 2). Its banner's words, whether it shows,
+// and how a newer version is told. The service worker's side is the web platform's (`apps/app/src/service-worker.ts`);
+// the Mac's check is the shell's (`apps/app/src/mac-updates.ts`).
 import { APP_DISPLAY_NAME } from './app-info';
 
-/** `waiting`: a new version has installed and the banner shows; `hidden`: × hid it until the app next launches. */
-export type UpdateState = 'waiting' | 'hidden';
+/** What the new version asks of the person: a browser's reload, or the Mac app's download of a newer release. */
+export type NewVersion = { kind: 'reload' } | { kind: 'download'; version: string };
+
+/** `waiting`: the banner shows; `hidden`: × hid it until the app next launches. `next`: what it asks. */
+export interface UpdateState {
+  banner: 'waiting' | 'hidden';
+  next: NewVersion;
+}
 
 export const UPDATE_READY = `A new version of ${APP_DISPLAY_NAME} is ready. Reload when it suits you; nothing you’ve saved is lost.`;
+
+/** The banner's words for what the new version asks. */
+export const updateText = (next: NewVersion): string =>
+  next.kind === 'reload'
+    ? UPDATE_READY
+    : `${APP_DISPLAY_NAME} ${next.version} is out. Download it when it suits you; nothing you’ve saved is lost.`;
+
+/** A version by semantic versioning's three numbers, nothing else (no `v`, no pre-release): `0.9.0`. */
+const VERSION_FORM = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+/**
+ * Whether `latest`, as the release's address gave it, is a newer version than `mine`. Anything that isn't three
+ * numbers is no newer version: a file that isn't one shows no banner.
+ */
+export function isNewerVersion(latest: string, mine: string): boolean {
+  const a = VERSION_FORM.exec(latest.trim());
+  const b = VERSION_FORM.exec(mine);
+  if (!a || !b) return false;
+  for (let i = 1; i <= 3; i++) {
+    const d = Number(a[i]) - Number(b[i]);
+    if (d !== 0) return d > 0;
+  }
+  return false;
+}
+
+/** ADR 219 amendment 2, point 4: the address the Mac app asks for the latest release, on the project's website. */
+export const macLatestAddress = (website: string): string => `${website.replace(/\/+$/, '')}/mac/latest.json`;
+
+/** …and the page *Download* opens: the Install page at the Mac app. */
+export const macDownloadPage = (website: string): string =>
+  `${website.replace(/\/+$/, '')}/docs/install#the-native-apps`;

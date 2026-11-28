@@ -1257,3 +1257,11 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** the lowest free number (as before: reuses a fired reminder's number within hours); a counter kept on the device, from 1 to the most the OS takes (2,147,483,647), then from 1 again past any still held; a number made from the reminder's key (stateless, but distinct reminders can collide).
 - **Picked:** the counter (`REMINDER_NEXT`), wrapping after 2,147,483,647, skipping numbers the OS still holds; with none kept (a device from before, or an unreadable value) it starts past every number with a kept key (`firstReminderNumber`); a fired reminder's key is let go at the next hand-over, so the kept keys stay as many as the plan's. The owner's choice of a limit-and-restart is this, at the OS's own limit: at a few hundred new reminders a day it takes millions of years to come round, and a lower limit would only bring the replacing back sooner.
 - **Why:** a reminder someone didn't see in time is exactly the one Notification Center must keep; the counter is the simplest rule that never replaces one, and its state is one number on the device.
+
+## D190 — the Mac app's update notice: where it asks, how, when, and its words (ADR 219 amendment 2, 2026-11-28)
+
+- **Question:** the first amendment left the notice's words and its check to its unit; the owner chose to release now (amendment 2, points 1–3).
+- **Options:** the page fetching the address (the Content-Security-Policy opened to https, and GitHub's release files send no CORS headers, so a fetch from the page fails) or the shell; in the shell, a Rust HTTP crate or the system's `curl`; the address GitHub's API or the website's domain.
+- **Picked:** the shell, with `curl`, behind an `update-check` feature only the release command turns on; the website's domain forwarding to GitHub's latest release (decision 1); decision 7's times; the web app's banner words adapted, *Download* opening the Install page.
+- **Why:** no new dependency and no change to what the page may reach; the host can move without stranding installed copies; one banner and one set of words for both kinds of update.
+

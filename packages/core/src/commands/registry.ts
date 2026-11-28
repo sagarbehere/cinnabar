@@ -143,6 +143,8 @@ export interface DeviceActions {
   protectData: () => void | Promise<void>;
   /** [UI-81] Hand over to the waiting version and reload onto it. */
   reloadToUpdate: () => void | Promise<void>;
+  /** [UI-81] ADR 219 amendment 2: open the page the Mac app's newer release is downloaded from. */
+  downloadUpdate: () => void | Promise<void>;
   /** [UI-81] Hide the update banner until the app next launches. */
   hideUpdate: () => void | Promise<void>;
   /** [UI-106] Notifications on this device, or off: on asks the OS first, and stays off when it refuses. */

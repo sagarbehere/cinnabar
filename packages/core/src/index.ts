@@ -1,7 +1,7 @@
 // Domain: schema, mutations, hierarchy, ordering, drop rules, commands (no UI, no platform APIs).
 // See docs/spec/. Storage is reached only through the StorageAdapter interface.
 // Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
-/* eslint max-lines: ["error", { "max": 403, "skipBlankLines": true, "skipComments": true }] -- the package's list of named exports (ADR 117), one line a name as the formatter writes a long list: splitting the barrel would only move the list. A limit at its formatted count, not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 411, "skipBlankLines": true, "skipComments": true }] -- the package's list of named exports (ADR 117), one line a name as the formatter writes a long list: splitting the barrel would only move the list. A limit at its formatted count, not a disable, so a line more fails and is judged again */
 export type { ArgsFor, ArgsOf, ArgsThen, BareCommandId, CommandArgs, CommandId, CompleteAgain } from './commands/args';
 export { asChanged, type Changed } from './changed'; // arch-exception(changed-brand): the package's export, which makes none
 export { createDefaultRegistry } from './commands/defaults';
@@ -168,7 +168,15 @@ export {
   type Scheduled,
 } from './reminders';
 export { MORNING_SUMMARY, morningSummaryOn } from './morning-summary';
-export { UPDATE_READY, type UpdateState } from './updates';
+export {
+  UPDATE_READY,
+  isNewerVersion,
+  macDownloadPage,
+  macLatestAddress,
+  updateText,
+  type NewVersion,
+  type UpdateState,
+} from './updates';
 export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
 export { ERASE_BOX, ERASE_HELD, eraseOffersExport, eraseQuestion } from './erasing';
 export {

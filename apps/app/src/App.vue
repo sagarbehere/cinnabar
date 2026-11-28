@@ -52,7 +52,7 @@ import {
   instantMs,
   keyPlatform,
   platformName,
-  UPDATE_READY,
+  updateText,
   touchFirst,
 } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
@@ -394,7 +394,11 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
   />
   <!-- [UI-81] The update banner above everything, pushing it down; the shell takes the rest (it hides its overflow, so it shrinks). -->
   <div v-else-if="store" class="frame">
-    <UpdateBanner v-if="store.state.update === 'waiting'" :text="UPDATE_READY" />
+    <UpdateBanner
+      v-if="store.state.update?.banner === 'waiting'"
+      :text="updateText(store.state.update.next)"
+      :download="store.state.update.next.kind === 'download'"
+    />
     <div ref="shownArea" class="shown-area" aria-hidden="true" />
     <AppShell :phone-top="store.phoneTop.value">
       <template #sidebar>

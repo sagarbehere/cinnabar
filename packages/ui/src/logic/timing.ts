@@ -121,6 +121,8 @@ export const DOWNLOAD_URL_MS = 1_000;
 
 /** [UI-81] How often a visible window looks for a new version; it looks too each time it is shown again (ADR 147 decision 5). */
 export const UPDATE_CHECK_MS = 15 * 60_000;
+/** [UI-81] ADR 219 amendment 2: how often the Mac app's release build asks the website for the latest release (decision 7's times). */
+export const MAC_UPDATE_CHECK_MS = 6 * 60 * 60_000;
 
 /** What a job run while the page is shown reads of it (the app's `PageLife`): whether it is shown, and when that changes. */
 export interface ShownLife {

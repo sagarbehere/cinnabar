@@ -1,6 +1,6 @@
 [package]
 name = "cinnabar"
-version = "0.1.0"
+version = "0.9.0"
 description = "Local-first todo app (the native shell, for macOS and iOS)"
 authors = ["Sagar Behere"]
 license = "AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception"
@@ -56,3 +56,6 @@ objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "
 # ADR 226 decision 3: the web view readable from Safari on a trusted Mac (WebKit's public `isInspectable`, `src/lib.rs`);
 # only a TestFlight build made to measure, `npm run testflight -- --inspectable`, has it (ADR 232 decision 6).
 inspectable = []
+# [UI-81] ADR 219 amendment 2: the Mac app asks the project's website for the latest release (`latest_version` in
+# src/lib.rs); only the release build, `npm run release:mac`, has it, so a development build or anyone's own never asks.
+update-check = []

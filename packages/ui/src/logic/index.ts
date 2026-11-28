@@ -126,6 +126,7 @@ export {
   SAME_SPOT_PX,
   timerNow,
   UPDATE_CHECK_MS,
+  MAC_UPDATE_CHECK_MS,
   whileShown,
   windowEvery,
   windowTimers,

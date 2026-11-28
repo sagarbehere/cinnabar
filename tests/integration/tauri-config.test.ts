@@ -149,7 +149,8 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     // review F4 of fbd8c09: each such OS's build offers reminders, so host.ts names its OS for the words.
     for (const os of cargo)
       expect(
-        hostOf({ os, phraseStore: true, notifier: true, wakes: os === 'ios' }, { camera: false }).notifier,
+        hostOf({ os, phraseStore: true, notifier: true, wakes: os === 'ios', updateCheck: false }, { camera: false })
+          .notifier,
         os,
       ).not.toBeNull();
   });
@@ -201,9 +202,11 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     // iOS asks before opening the camera: iOS's, from Info.ios.plist; the Mac's has none.
     const camera = ours.has('NSCameraUsageDescription');
     for (const os of [...nativeOses(), 'linux'])
-      expect(hostOf({ os, phraseStore: true, notifier: true, wakes: os === 'ios' }, { camera: true }).scanner, os).toBe(
-        os === 'ios' && camera,
-      );
+      expect(
+        hostOf({ os, phraseStore: true, notifier: true, wakes: os === 'ios', updateCheck: false }, { camera: true })
+          .scanner,
+        os,
+      ).toBe(os === 'ios' && camera);
     expect(camera).toBe(true);
     // [UI-108] ADR 208, ADR 231: the wakes iOS gives only to an app that declares each mode and each task's identifier
     // (`background.rs`'s: the bundle id's and the kind's), registered before Tauri starts (ADR 236 decision 2)

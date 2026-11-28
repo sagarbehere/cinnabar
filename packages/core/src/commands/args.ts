@@ -181,6 +181,7 @@ export interface CommandArgs {
   'data.protect': undefined;
   'data.erase': { confirmed: true } | undefined;
   'app.update': undefined;
+  'app.downloadUpdate': undefined;
   'app.hideUpdate': undefined;
   'sync.setUp': undefined;
   'sync.status': undefined;

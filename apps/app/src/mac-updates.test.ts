@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import type { NewVersion } from '@cinnabar/core';
+import { APP_VERSION } from '@cinnabar/core/app-info';
+import { MAC_UPDATE_CHECK_MS } from '@cinnabar/ui/logic';
+import { startMacUpdates } from './mac-updates';
+
+// [UI-81] ADR 219 amendment 2: the Mac app's release build asks for the latest release and reports a newer one.
+
+const HOUR = 60 * 60_000;
+const newer = (() => {
+  const [a, b, c] = APP_VERSION.split('.').map(Number);
+  return `${a}.${b}.${(c ?? 0) + 1}`;
+})();
+
+/** A Mac app whose clock, window and shell the test drives: each ask waits until the test answers it. */
+function mac(o: { offered?: boolean; website?: string | null } = {}) {
+  let now = 0;
+  let shown = true;
+  const due = new Map<number, { at: number; fn: () => void }>();
+  let handle = 0;
+  const life = { shown: [] as (() => void)[], hidden: [] as (() => void)[] };
+  const asks: { address: string; answer: (v: string) => void; fail: (e: unknown) => void }[] = [];
+  const opened: string[] = [];
+  const logs: unknown[][] = [];
+  const updates = startMacUpdates(
+    { macUpdates: o.offered ?? true },
+    {
+      timers: {
+        set: (fn, ms) => (due.set(++handle, { at: now + ms, fn }), handle),
+        clear: (h) => void due.delete(h as number),
+      },
+      life: {
+        shown: () => shown,
+        onShown: (l) => void life.shown.push(l),
+        onHidden: (l) => void life.hidden.push(l),
+      },
+      now: () => now,
+      website: o.website === undefined ? 'https://example.org' : o.website,
+      latest: (address) =>
+        new Promise<string>((answer, fail) => {
+          asks.push({ address, answer, fail });
+        }),
+      open: async (url) => void opened.push(url),
+      log: (...parts) => void logs.push(parts),
+    },
+  );
+  const reports: NewVersion[] = [];
+  updates?.onWaiting((next) => void reports.push(next));
+  return {
+    updates,
+    asks,
+    opened,
+    logs,
+    reports,
+    advance: async (ms: number) => {
+      now += ms;
+      for (const [h, t] of [...due]) {
+        if (t.at > now) continue;
+        due.delete(h);
+        t.fn();
+      }
+      await Promise.resolve();
+    },
+    hide: () => ((shown = false), life.hidden.forEach((l) => l())),
+    show: () => ((shown = true), life.shown.forEach((l) => l())),
+    settle: () => new Promise((r) => setTimeout(r, 0)),
+  };
+}
+
+describe('the Mac app’s newer release', () => {
+  it('[UI-81] a build without the check (a development build, anyone’s own, a browser), or a fork with no website, never asks', () => {
+    const m = mac({ offered: false });
+    const n = mac({ website: null });
+    expect([m.updates, m.asks, n.updates, n.asks]).toEqual([null, [], null, []]);
+  });
+
+  it('[UI-81] it asks the website’s address at launch; a newer version is reported once, to download; Download opens the Install page', async () => {
+    const m = mac();
+    expect(m.asks.map((a) => a.address)).toEqual(['https://example.org/mac/latest.json']);
+    m.asks[0]!.answer(newer);
+    await m.settle();
+    expect(m.reports).toEqual([{ kind: 'download', version: newer }]);
+    await m.updates!.apply();
+    expect(m.opened).toEqual(['https://example.org/docs/install#the-native-apps']);
+  });
+
+  it('[UI-81] the same or an older version, or a file that isn’t one, reports nothing', async () => {
+    for (const answer of [APP_VERSION, '0.0.1', '<html>']) {
+      const m = mac();
+      m.asks[0]!.answer(answer);
+      await m.settle();
+      expect(m.reports).toEqual([]);
+    }
+  });
+
+  it('[UI-81] a failed ask is logged and shows nothing; the next ask, 6 hours on, tries again', async () => {
+    const m = mac();
+    m.asks[0]!.fail(new Error('offline'));
+    await m.settle();
+    expect([m.reports, m.logs.length]).toEqual([[], 1]);
+    await m.advance(MAC_UPDATE_CHECK_MS);
+    expect(m.asks).toHaveLength(2);
+    m.asks[1]!.answer(newer);
+    await m.settle();
+    expect(m.reports).toEqual([{ kind: 'download', version: newer }]);
+  });
+
+  it('[UI-81] every 6 hours while shown; shown again it asks only once 6 hours have passed since the last ask', async () => {
+    const m = mac();
+    m.asks[0]!.answer(APP_VERSION);
+    await m.settle();
+    await m.advance(HOUR);
+    m.hide();
+    m.show(); // an hour after the launch's ask: not yet
+    expect(m.asks).toHaveLength(1);
+    m.hide();
+    await m.advance(6 * HOUR);
+    expect(m.asks).toHaveLength(1); // hidden: no ask
+    m.show(); // 7 hours on: due
+    expect(m.asks).toHaveLength(2);
+  });
+
+  it('[UI-81] a listener added after a newer version is known hears it at once; the same version asked again isn’t reported twice', async () => {
+    const m = mac();
+    m.asks[0]!.answer(newer);
+    await m.settle();
+    await m.advance(MAC_UPDATE_CHECK_MS);
+    m.asks[1]!.answer(newer);
+    await m.settle();
+    const late: NewVersion[] = [];
+    m.updates!.onWaiting((next) => void late.push(next));
+    expect([m.reports, late]).toEqual([[{ kind: 'download', version: newer }], [{ kind: 'download', version: newer }]]);
+  });
+});
