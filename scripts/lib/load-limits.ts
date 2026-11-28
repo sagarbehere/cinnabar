@@ -56,6 +56,14 @@ export const slowMachineMs = (ms: number, env: Env = process.env): number =>
  */
 export const hangBoundMs = (ms: number, env: Env = process.env): number => scaledTimeout(slowMachineMs(ms, env), env);
 
+/**
+ * Vitest's own test timeout: 5 s as a bound. On a slow machine every test file runs at once on a few shared cores, where a
+ * test that takes under 1 s alone passed 5 s (the large-dataset check, `tests/integration/fixture.test.ts`): there it is a
+ * replica test's (`REPLICA_TEST_MS`, 30 s), as measured, which is more than the slow machine's factor gives.
+ */
+export const unitTestTimeoutMs = (env: Env = process.env): number =>
+  slowMachine(env) ? replicaTimeoutMs(env) : hangBoundMs(5_000, env);
+
 /** The factor the full run passes its steps: the default, unless the full run itself was started with one. */
 export const fullRunTimeoutFactor = (env: Env = process.env): number =>
   setting(env, LOAD_ENV.timeoutFactor, FULL_RUN_TIMEOUT_FACTOR);

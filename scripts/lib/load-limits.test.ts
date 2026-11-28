@@ -7,6 +7,7 @@ import {
   scaledTimeout,
   slowMachineMs,
   timeoutFactor,
+  unitTestTimeoutMs,
 } from './load-limits';
 import { SLOW_ENV } from '../../tests/e2e/support/server';
 
@@ -31,6 +32,13 @@ describe('ADR 217: the load limits, tunable by environment', () => {
     expect(hangBoundMs(5_000, {})).toBe(5_000);
     expect(hangBoundMs(5_000, { TIMEOUT_FACTOR: '2' })).toBe(10_000);
     expect(hangBoundMs(5_000, { [SLOW_ENV]: '1', TIMEOUT_FACTOR: '2' })).toBe(50_000);
+  });
+
+  it('gives Vitest’s tests 5 s as a bound, and a slow machine a replica test’s 30 s, never less than before one factor', () => {
+    expect(unitTestTimeoutMs({})).toBe(5_000);
+    expect(unitTestTimeoutMs({ TIMEOUT_FACTOR: '5' })).toBe(25_000);
+    expect(unitTestTimeoutMs({ [SLOW_ENV]: '1' })).toBe(30_000);
+    expect(unitTestTimeoutMs({ [SLOW_ENV]: '1', TIMEOUT_FACTOR: '5' })).toBe(150_000);
   });
 
   it('treats an empty variable as unset', () => {

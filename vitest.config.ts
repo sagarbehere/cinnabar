@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { CHAOS_TEST_GLOBS, PERF_TEST_GLOBS, SYNC_TEST_GLOBS, UNIT_TEST_GLOBS } from './scripts/lib/paths';
-import { hangBoundMs, replicaTimeoutMs } from './scripts/lib/load-limits';
+import { hangBoundMs, replicaTimeoutMs, unitTestTimeoutMs } from './scripts/lib/load-limits';
 
 // ADR 049, decision 3 (Q60): every test file that opens a core with `await testCore(` runs a second time with the
 // core on Evolu (TEST_ADAPTER=evolu), the performance budget's files aside (ADR 051), as `npm run test:evolu` in the full run only. Derived, so no list to forget.
@@ -71,7 +71,7 @@ export default defineConfig({
     // default (the large-dataset check in tests/integration/fixture.test.ts).
     // ADR 217: a test's timeout only catches a hang; a slow machine and the full run (`TIMEOUT_FACTOR`) stretch it, so a
     // busy machine doesn't fail a test that is merely slow.
-    testTimeout: hangBoundMs(5_000),
+    testTimeout: unitTestTimeoutMs(),
     hookTimeout: hangBoundMs(10_000), // vitest's default, stretched alike
   },
 });
