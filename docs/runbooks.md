@@ -80,6 +80,7 @@ Each release:
 
 Data checks:
 
+- Mac 0.9.0: data check passed 2026-11-28, from the locally signed build on the owner's Mac (its account syncs: exported first): the same account and tasks, sync as before, the one expected Keychain question (Always Allow), Help → About "Version 0.9.0 · Build 2407 (16f3ab10)".
 ## Deploy log (ADR 202; moved from `docs/progress.md`, ADR 134 decision 10)
 
 - 2026-11-08 to 2026-11-13: units 1–9 and the smoke test's fixes (`git log` of this file).
