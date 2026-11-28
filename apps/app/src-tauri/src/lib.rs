@@ -172,7 +172,7 @@ fn link_allowed(url: &str) -> Result<(), String> {
 
 /// [UI-81] ADR 219 amendment 2: the version a release's `latest.json` names (`{"version": "0.9.1"}`), or why there is none;
 /// the page compares it with its own (core's `isNewerVersion`), so only the file's shape is read here.
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", feature = "update-check"))]
 fn version_in(json: &str) -> Result<String, String> {
     let value: serde_json::Value = serde_json::from_str(json).map_err(|e| format!("not JSON: {e}"))?;
     value
@@ -188,9 +188,7 @@ fn version_in(json: &str) -> Result<String, String> {
 #[cfg(all(target_os = "macos", feature = "update-check"))]
 #[tauri::command]
 async fn latest_version(address: String) -> Result<String, String> {
-    if !address.starts_with("https://") {
-        return Err("only an https: address is asked".into());
-    }
+    latest_address_allowed(&address)?;
     let out = tauri::async_runtime::spawn_blocking(move || {
         std::process::Command::new("/usr/bin/curl")
             .args(["--fail", "--silent", "--show-error", "--location", "--max-time", "15"])
@@ -211,9 +209,37 @@ async fn latest_version(address: String) -> Result<String, String> {
     version_in(&String::from_utf8_lossy(&out.stdout))
 }
 
-#[cfg(all(test, target_os = "macos"))]
+/// [UI-81] The only address `latest_version` asks: a release's `latest.json` over HTTPS (the website's `/mac/latest.json`,
+/// core's `macLatestAddress`), so the page can't have the shell fetch anything else.
+#[cfg(all(target_os = "macos", feature = "update-check"))]
+fn latest_address_allowed(address: &str) -> Result<(), String> {
+    if address.starts_with("https://")
+        && address.ends_with("/mac/latest.json")
+        && !address.contains(char::is_whitespace)
+    {
+        Ok(())
+    } else {
+        Err("only a release's https: …/mac/latest.json is asked".into())
+    }
+}
+
+#[cfg(all(test, target_os = "macos", feature = "update-check"))]
 mod latest_tests {
-    use super::version_in;
+    use super::{latest_address_allowed, version_in};
+
+    #[test]
+    fn ui_81_only_a_releases_latest_json_over_https_is_asked() {
+        assert!(latest_address_allowed("https://example.org/mac/latest.json").is_ok());
+        for refused in [
+            "http://example.org/mac/latest.json",
+            "https://example.org/",
+            "https://example.org/mac/latest.json?x=1",
+            "file:///mac/latest.json",
+            "https://example.org/a b/mac/latest.json",
+        ] {
+            assert!(latest_address_allowed(refused).is_err(), "{refused}");
+        }
+    }
 
     #[test]
     fn ui_81_a_release_file_names_its_version_and_nothing_else_is_one() {

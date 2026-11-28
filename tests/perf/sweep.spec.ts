@@ -274,8 +274,9 @@ const NOT_REACHED: Partial<Record<BareCommandId, readonly ('desktop' | 'phone')[
   'sync.resume': ['desktop', 'phone'],
   'sync.addDevice': ['desktop', 'phone'],
   'sync.remove': ['desktop', 'phone'],
-  // [UI-81] Offered only while a new version waits: the tests block the service worker.
+  // [UI-81] Offered only while a new version waits: the tests block the service worker, and only the Mac's release build asks for one to download.
   'app.update': ['desktop', 'phone'],
+  'app.downloadUpdate': ['desktop', 'phone'],
   'app.hideUpdate': ['desktop', 'phone'],
   // [UI-83] Offered only in the phone's arrangement (`ctx.phone`); *Select* and *Done selecting* also under a finger (`touchFirst`, D96), which the sweep's desktop (a mouse) isn't.
   'app.back': ['desktop'],

@@ -34,8 +34,9 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
     asking = true;
     askedAt = d.now();
     d.latest(macLatestAddress(website)).then(
-      (version) => {
+      (answer) => {
         asking = false;
+        const version = answer.trim();
         if (!isNewerVersion(version, APP_VERSION)) return;
         if (known?.kind === 'download' && known.version === version) return;
         known = { kind: 'download', version };

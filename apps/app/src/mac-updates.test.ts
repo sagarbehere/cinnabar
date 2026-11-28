@@ -77,7 +77,7 @@ describe('the Mac app’s newer release', () => {
   it('[UI-81] it asks the website’s address at launch; a newer version is reported once, to download; Download opens the Install page', async () => {
     const m = mac();
     expect(m.asks.map((a) => a.address)).toEqual(['https://example.org/mac/latest.json']);
-    m.asks[0]!.answer(newer);
+    m.asks[0]!.answer(` ${newer}\n`); // as the file may end: the banner shows the version alone
     await m.settle();
     expect(m.reports).toEqual([{ kind: 'download', version: newer }]);
     await m.updates!.apply();

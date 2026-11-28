@@ -13,7 +13,7 @@ export function rustTestStep(o: {
   if (o.cargo === null) return { skipped: 'test:rust: skipped: cargo isn’t installed' };
   return {
     command: o.cargo,
-    args: ['test', '--lib', '--locked'],
+    args: ['test', '--lib', '--locked', '--features', 'update-check'], // the release build's code too (ADR 219 amendment 2)
     cwd: join(o.root, 'apps/app/src-tauri'),
     env: { DYLD_FALLBACK_LIBRARY_PATH: '/usr/lib/swift' },
   };

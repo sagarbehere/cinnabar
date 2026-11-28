@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { rustTestStep } from './rust-tests';
 
 describe('the full run’s Rust tests', () => {
-  it('on a Mac with cargo: cargo test of the shell’s library, Swift’s runtime on the loader’s path; elsewhere skipped, saying why', () => {
+  it('on a Mac with cargo: cargo test of the shell’s library with the release build’s feature, Swift’s runtime on the loader’s path; elsewhere skipped, saying why', () => {
     expect(rustTestStep({ platform: 'darwin', cargo: '/c/cargo', root: '/repo' })).toEqual({
       command: '/c/cargo',
-      args: ['test', '--lib', '--locked'],
+      args: ['test', '--lib', '--locked', '--features', 'update-check'],
       cwd: '/repo/apps/app/src-tauri',
       env: { DYLD_FALLBACK_LIBRARY_PATH: '/usr/lib/swift' },
     });
