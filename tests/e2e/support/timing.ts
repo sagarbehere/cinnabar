@@ -5,27 +5,22 @@ import {
   LONG_PRESS_MS,
 } from '../../../packages/ui/src/logic/timing';
 import type { Page } from '@playwright/test';
-import { scaledTimeout } from '../../../scripts/lib/load-limits';
-import { slowMachine } from './server';
+import { hangBoundMs, slowMachineMs } from '../../../scripts/lib/load-limits';
 
-/** How much a slow machine (E2E_SLOW_MACHINE, see playwright.config.ts) stretches a wait. */
-export const scaledMs = (ms: number) => (slowMachine() ? ms * 5 : ms);
+/** A wait as a slow machine (E2E_SLOW_MACHINE, see playwright.config.ts) takes it (`load-limits.ts` owns the factor). */
+export const scaledMs = (ms: number) => slowMachineMs(ms);
 
 /**
  * ADR 217: a bound a test sets on waiting for something (an expect's, a poll's, a test's own): it only catches a hang,
  * so it is stretched as the config's defaults are, by a slow machine and by the full run's factor. A bound a test
  * asserts as promptness ("removes it at once") is written as it is, never through this.
  */
-export const hangMs = (ms: number) => scaledTimeout(scaledMs(ms));
+export const hangMs = (ms: number) => hangBoundMs(ms);
 
 /** An expect's or a poll's own bound, as `hangMs`: `toBeVisible(within(30_000))`. */
 export const within = (ms: number) => ({ timeout: hangMs(ms) });
 
-/**
- * Test-only countdown lengths (`?linger=`), scaled on a slow machine: at 0.7 s a countdown could
- * end before a slow machine got to check it. ×3 still left [UI-46] "removes it at once" (within
- * half a countdown) failing 1 run in 20 on the loaded VPS, so ×5.
- */
+/** Test-only countdown lengths (`?linger=`), scaled on a slow machine: at 0.7 s a countdown could end before a slow machine got to check it. */
 const lingerMs = (ms: number) => scaledMs(ms);
 
 // R-311: the countdowns a test opens the app with, named by what the test does while they run.

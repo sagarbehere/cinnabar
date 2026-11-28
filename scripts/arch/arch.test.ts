@@ -26,6 +26,7 @@ import {
 import { exceptionsByRule, scanFile, signaturesFor, suppressions } from './scan';
 import { COMMAND_AREAS, REKA_STYLE_PARTS, SIGNATURES, type Signature } from './signatures';
 import { REPO_ROOT } from '../lib/paths';
+import { BUILTIN_VIEWS } from '../../packages/core/src/views';
 
 const sig: Signature = {
   id: 'plural',
@@ -597,11 +598,24 @@ describe('ownership signatures (ADR 046)', () => {
       "await sidebar(page)\n  .getByRole('button', { name: /^Upcoming/ })\n  .click({ button: 'right' });",
       "await expect(sidebar(page).getByRole('button', { name: /^Today/ })).toContainText('11');",
       "await openView(page, 'Today');",
+      "await page.keyboard.press('?'); // Keyboard shortcuts",
+      "await openHelp(page, 'key');",
+      "await field.press('?'); // typed into a field",
     ].join('\n');
     expect(scanFile('tests/e2e/x.spec.ts', text, sig).hits.map((h) => h.line)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14,
+      1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 22,
     ]);
     expect(scanFile('tests/e2e/support/screens.ts', text, sig).hits).toEqual([]);
+  });
+
+  it('e2e-screen-open: every built-in view’s button, by its catalogue’s name, a name’s start or the whole name', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'e2e-screen-open');
+    for (const { name } of BUILTIN_VIEWS)
+      for (const line of [
+        `await sidebar(page).getByRole('button', { name: /^${name}/ }).click();`,
+        `await page.getByRole('button', { name: '${name}' }).tap();`,
+      ])
+        expect(scanFile('tests/e2e/x.spec.ts', line, sig).hits, line).not.toEqual([]);
   });
 
   it('hide-time-copy: a time of the hide kept outside the page’s life, by any clock; reading it from there passes', () => {

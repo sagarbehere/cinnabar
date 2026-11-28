@@ -150,7 +150,7 @@ test('[UI-86] [UI-60] [UI-87] Help on its shortcuts’ page, the window narrowed
   app: page,
 }) => {
   const screen = help(page);
-  await page.keyboard.press('?'); // Keyboard shortcuts
+  await openHelp(page, 'key'); // on Keyboard shortcuts
   await expect(shownHelpPage(screen)).toHaveText('Keyboard shortcuts');
   await page.setViewportSize({ width: 390, height: 844 }); // a phone's width: no keyboard, no shortcuts' page
   await expect(screenTitle(screen)).toHaveText('Creating tasks'); // the page as a screen, titled with its name

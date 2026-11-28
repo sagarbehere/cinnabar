@@ -208,7 +208,7 @@ test.describe('help', () => {
   test('[UI-60] ? opens Help on Keyboard shortcuts; its other tab is Filter syntax; the footer icon and Esc', async ({
     app: page,
   }) => {
-    await page.keyboard.press('?');
+    await openHelp(page, 'key');
     const screen = help(page);
     await expect(shownHelpPage(screen)).toHaveText('Keyboard shortcuts');
     const keys = screen.getByLabel('Keyboard shortcuts', { exact: true });

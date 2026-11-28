@@ -1,11 +1,13 @@
 /**
  * ADR 217: the test time limits judged by the machine's load, every setting in this one place so it can be tuned. A
- * wait in a correctness test only catches a hang, so the full run stretches it by `TIMEOUT_FACTOR`. A performance
+ * wait in a correctness test only catches a hang, so the full run stretches it by `TIMEOUT_FACTOR`, and a slow machine
+ * (`E2E_SLOW_MACHINE`, the VPS) by `SLOW_MACHINE_FACTOR`, in every tier alike. A performance
  * budget counts only when measured on a quiet machine: a miss while the 1-minute load average is above
  * `LOAD_BUSY_FRACTION` of the cores is retried once the load falls, waiting up to `LOAD_QUIET_WAIT_MIN` minutes.
  * Each environment variable overrides its default for one run.
  */
 import { cpus } from 'node:os';
+import { slowMachine } from '../../tests/e2e/support/server';
 import { REPLICA_TEST_MS } from './paths';
 
 type Env = Record<string, string | undefined>;
@@ -19,6 +21,11 @@ export const LOAD_ENV = {
 
 /** How much the full run stretches the correctness tests' timeouts; elsewhere they are as written. */
 const FULL_RUN_TIMEOUT_FACTOR = 5;
+/**
+ * How much a slow machine stretches a test's waits and bounds, its own countdowns too: ×3 left [UI-46]'s "removes it at
+ * once" (within half a countdown) failing 1 run in 20 on the loaded VPS.
+ */
+const SLOW_MACHINE_FACTOR = 5;
 /** The share of the cores above which the 1-minute load average counts as busy. */
 const BUSY_FRACTION = 0.5;
 /** How long a budget missed under load waits for a quiet machine before it is left unmeasured. */
@@ -38,6 +45,16 @@ export const timeoutFactor = (env: Env = process.env): number => setting(env, LO
 
 /** A timeout of `ms` as this run takes it. */
 export const scaledTimeout = (ms: number, env: Env = process.env): number => Math.round(ms * timeoutFactor(env));
+
+/** `ms` as this machine takes it: stretched on a slow machine, as written elsewhere. */
+export const slowMachineMs = (ms: number, env: Env = process.env): number =>
+  slowMachine(env) ? ms * SLOW_MACHINE_FACTOR : ms;
+
+/**
+ * A bound on waiting (a test's, an expect's, a poll's) as this run on this machine takes it: it only catches a hang, so a
+ * slow machine and the full run both stretch it. The configs' defaults and the tests' own bounds (`hangMs`) alike.
+ */
+export const hangBoundMs = (ms: number, env: Env = process.env): number => scaledTimeout(slowMachineMs(ms, env), env);
 
 /** The factor the full run passes its steps: the default, unless the full run itself was started with one. */
 export const fullRunTimeoutFactor = (env: Env = process.env): number =>

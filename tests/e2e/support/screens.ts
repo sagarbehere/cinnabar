@@ -46,8 +46,9 @@ export async function openSettings(page: Page, by: 'key' | Press = 'click'): Pro
   await queueIdle(page);
 }
 
-/** [UI-60] Help, by its button in the sidebar, clicked or tapped. */
-export async function openHelp(page: Page, by: Press = 'click'): Promise<void> {
-  await press(sidebar(page).getByRole('button', { name: 'Help' }), by);
+/** [UI-60] Help, by its key (`key`: `?`, on its Keyboard shortcuts page), or its button in the sidebar, clicked or tapped. */
+export async function openHelp(page: Page, by: 'key' | Press = 'click'): Promise<void> {
+  if (by === 'key') await page.keyboard.press('?');
+  else await press(sidebar(page).getByRole('button', { name: 'Help' }), by);
   await queueIdle(page);
 }

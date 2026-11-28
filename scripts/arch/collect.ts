@@ -178,6 +178,7 @@ function knip(repo: string, counts: Counts): void {
 
 // The spec and infra's Markdown for the signatures that name them (desktop-app-wording, R-487): only a scope naming `.md` reads them.
 const SOURCES = [
+  '*.config.ts',
   'packages/*/src/**/*.{ts,vue,css}',
   'apps/*/src/**/*.{ts,vue}',
   'scripts/**/*.{ts,mjs}',

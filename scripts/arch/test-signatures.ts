@@ -9,6 +9,7 @@ import {
   TESTS_TS,
   UNIT_TEST_GLOBS,
 } from '../lib/paths';
+import { BUILTIN_VIEWS } from '../../packages/core/src/views';
 import { CHECKER, E2E_HELPERS, E2E_SPECS, EVERYTHING, type Signature } from './scopes';
 
 /** `e2e-wait-literal`: a number given to `waitForTimeout` (on its line or the next) or to a `setTimeout` sleep in a spec (R-14, review F1 of `b7dec10`). */
@@ -16,6 +17,46 @@ function waitLiteral(lines: readonly string[], i: number): boolean {
   const line = lines[i] as string;
   return !/\bwaitForTimeout\(\s*$/.test(line) || /^\s*\d/.test(lines[i + 1] ?? '');
 }
+
+/** `test-timeout-literal`'s forms with a number: `{ timeout: 5000 }`, `test.setTimeout(240_000)`, and Vitest's last argument, `}, 30_000);`. */
+const BOUND_NUMBER = /\btimeout:\s*\d|\b(?:test|it)\.setTimeout\(\s*\d|^\s*\}\s*,\s*\d[\d_]*\s*\)\s*;?\s*$/;
+/** …and with a constant's name alone: `{ timeout: AGREE_MS }`, `test.setTimeout(LONG_MS)`. */
+const BOUND_NAME = /\btimeout:\s*([A-Z][A-Z\d_]*)\s*[,}]|\b(?:test|it)\.setTimeout\(\s*([A-Z][A-Z\d_]*)\s*\)/;
+/** The functions that stretch a bound (`load-limits.ts`, `hangMs` in the end-to-end timing). */
+const STRETCHES = /\b(?:hangMs|hangBoundMs|scaledTimeout|replicaTimeoutMs)\(/;
+
+/**
+ * `test-timeout-literal`: a bound written as a number, or as a constant this file defines (on its line or the next)
+ * without a stretch, which passes the full run's and the slow machine's factors by unseen. A name imported is its
+ * module's to answer for; an expression (`LINGER / 2`, `pastCountdown(…)`) is a promptness bound or a helper's.
+ */
+function unstretchedBound(lines: readonly string[], i: number): boolean {
+  const line = lines[i] as string;
+  if (BOUND_NUMBER.test(line)) return true;
+  const named = BOUND_NAME.exec(line);
+  const name = named?.[1] ?? named?.[2];
+  if (!name) return false;
+  const at = lines.findIndex((l) => new RegExp(`\\b(?:const|let)\\s+${name}\\s*=`).test(l));
+  return at >= 0 && !STRETCHES.test(`${lines[at]}\n${lines[at + 1] ?? ''}`);
+}
+
+/** The sidebar's built-in buttons a spec opens a screen by: the built-in views, from their catalogue, and the Trash. */
+const SIDEBAR_NAMES = [...BUILTIN_VIEWS.map((v) => v.name), 'Trash'].join('|');
+
+/**
+ * `e2e-screen-open`: a screen or view opened in a spec without its opener: a view's or Settings' key (`⌘1–9`, `⌘,`),
+ * Help's (`?`), a sidebar button by a name's start or a whole built-in name, or by its title, clicked or tapped, on one
+ * line or split by the formatter.
+ */
+const SCREEN_OPEN = new RegExp(
+  [
+    /press\(`\$\{mod\}\+[1-9,]`\)|keyboard\.press\('\?'\)/.source,
+    /trashIcon\(.*\)\.click\(\)|name: '(?:Settings|Help)' \}\)\.(?:click|tap)\(\)/.source,
+    `getByRole\\('button', \\{ name: \\/\\^(?:${SIDEBAR_NAMES})\\/ \\}\\)\\s*(?:\\.first\\(\\)\\s*)?\\.(?:click|tap)\\(\\)`,
+    `(?:sidebar\\(page\\)|page)\\s*\\.getByRole\\('button', \\{ name: '(?:${SIDEBAR_NAMES})' \\}\\)\\s*\\.(?:click|tap)\\(\\)`,
+    /\[title\^=[^\]]*\]["'`]\)\s*\.(?:click|tap)\(\)/.source,
+  ].join('|'),
+);
 
 export const TEST_SIGNATURES: Signature[] = [
   {
@@ -40,13 +81,30 @@ export const TEST_SIGNATURES: Signature[] = [
     // ADR 217: a bound on waiting only catches a hang, so the full run stretches it; a number written on an expect, a
     // poll or a test overrides the config's stretched default and stays as written.
     id: 'test-timeout-literal',
-    // the three forms: `{ timeout: 5000 }`, `test.setTimeout(240_000)`, and Vitest's last argument, `}, 30_000);`
-    pattern: /\btimeout:\s*\d|\b(?:test|it)\.setTimeout\(\s*\d|^\s*\}\s*,\s*\d[\d_]*\s*\)\s*;?\s*$/,
+    pattern: new RegExp(`${BOUND_NUMBER.source}|${BOUND_NAME.source}`),
+    context: unstretchedBound,
     scope: [TESTS_TS, ...UNIT_TEST_GLOBS],
     allowed: ['tests/e2e/support/timing.ts', ...CHECKER],
     includeTests: true,
     owner:
-      'within, hangMs in tests/e2e/support/timing.ts; scaledTimeout, replicaTimeoutMs in scripts/lib/load-limits.ts',
+      'within, hangMs in tests/e2e/support/timing.ts; hangBoundMs, scaledTimeout, replicaTimeoutMs in scripts/lib/load-limits.ts',
+  },
+  {
+    // ADR 217: a slow machine's stretch is one factor's, `SLOW_MACHINE_FACTOR` (`slowMachineMs`, `hangBoundMs`): a config,
+    // script or test that asks whether the machine is slow writes a second stretch beside it. Blind spot: the variable
+    // read through another name.
+    id: 'slow-machine-stretch',
+    pattern: /\bslowMachine\(|\bSLOW_ENV\b|E2E_SLOW_MACHINE/,
+    scope: ['*.config.ts', 'scripts/**/*.ts', TESTS_TS],
+    allowed: [
+      'scripts/lib/load-limits.ts',
+      'scripts/lib/load-limits.test.ts',
+      'tests/e2e/support/server.ts',
+      'tests/integration/e2e-server.test.ts',
+      ...CHECKER,
+    ],
+    includeTests: true,
+    owner: 'slowMachineMs, hangBoundMs in scripts/lib/load-limits.ts; hangMs, scaledMs in tests/e2e/support/timing.ts',
   },
   {
     id: 'e2e-platform',
@@ -102,12 +160,10 @@ export const TEST_SIGNATURES: Signature[] = [
   },
   {
     // A screen or view opened in a spec waits for the job it queued, through one opener (a row acted on at once may be
-    // one the opening job is redrawing): a key, a sidebar button by a name's start or a whole built-in name, or by its
-    // title, clicked or tapped, on one line or split by the formatter. Blind spot: a view's button kept in a variable or
-    // a spec's own helper; the openers' doc comment says why they wait.
+    // one the opening job is redrawing). Blind spot: a key or a view's button kept in a variable, or a spec's own
+    // helper; the openers' doc comment says why they wait.
     id: 'e2e-screen-open',
-    pattern:
-      /press\(`\$\{mod\}\+[1-9,]`\)|trashIcon\(.*\)\.click\(\)|name: '(?:Settings|Help)' \}\)\.(?:click|tap)\(\)|getByRole\('button', \{ name: \/\^(?:Inbox|Today|Upcoming|Anytime|Someday|Logbook|All tasks|Trash)\/ \}\)\s*(?:\.first\(\)\s*)?\.(?:click|tap)\(\)|(?:sidebar\(page\)|page)\s*\.getByRole\('button', \{ name: '(?:Inbox|Today|Upcoming|Anytime|Someday|Logbook|All tasks|Trash)' \}\)\s*\.(?:click|tap)\(\)|\[title\^=[^\]]*\]["'`]\)\s*\.(?:click|tap)\(\)/,
+    pattern: SCREEN_OPEN,
     scope: E2E_SPECS,
     allowed: [E2E_HELPERS],
     owner: 'openView, openViewByKey, openTrash, openSettings, openHelp in tests/e2e/support/screens.ts',

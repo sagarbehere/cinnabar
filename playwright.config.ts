@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import { E2E_DIR } from './scripts/lib/paths';
-import { scaledTimeout } from './scripts/lib/load-limits';
+import { hangBoundMs } from './scripts/lib/load-limits';
 import { WEBKIT_TRACE_ENV } from './scripts/test-impact/trace-env';
-import { DEFAULT_PORTS, servesBuiltApp, slowMachine } from './tests/e2e/support/server';
+import { DEFAULT_PORTS, servesBuiltApp } from './tests/e2e/support/server';
 import { hostUserAgent } from './tests/e2e/support/platform';
 import { PHONE_TITLE } from './tests/e2e/support/phone';
 
@@ -14,10 +14,9 @@ import { PHONE_TITLE } from './tests/e2e/support/phone';
 // server sends hundreds of unbundled modules on every page load, which there took longer than the
 // 5 s the tests wait for the first rows. So instead the tests run against a development-mode build
 // (the dev URL hooks still work) served by `vite preview`, built fresh for every run and never
-// reused, since a stale build would test old code. Elements get 15 s and each test 90 s.
+// reused, since a stale build would test old code. Every wait is stretched there (`slowMachineMs`, scripts/lib/load-limits.ts).
 // E2E_BUILT=1 (set by the full run) uses the same built app at a fast machine's waits: about 30% faster than the
 // dev server, and under the web build's exact policy (`tests/e2e/support/server.ts`).
-const slow = slowMachine();
 const built = servesBuiltApp();
 // E2E_PORT: the background full run (`verify:commit`, ADR 042) uses its own port, so `verify:fast`
 // can run in the working checkout at the same time. E2E_JSON: also write a JSON report there (for
@@ -28,10 +27,10 @@ const url = `http://localhost:${port}`;
 export default defineConfig({
   testDir: E2E_DIR,
   fullyParallel: true,
-  // Playwright's own defaults (30 s, 5 s), longer on a slow machine; ADR 217: the full run stretches them
-  // (`TIMEOUT_FACTOR`), as a timeout only catches a hang.
-  timeout: scaledTimeout(slow ? 90_000 : 30_000),
-  expect: { timeout: scaledTimeout(slow ? 15_000 : 5_000) },
+  // Playwright's own defaults (30 s, 5 s); ADR 217: a slow machine and the full run (`TIMEOUT_FACTOR`) stretch them, as
+  // a timeout only catches a hang, by the factors a test's own bound takes (`hangMs`).
+  timeout: hangBoundMs(30_000),
+  expect: { timeout: hangBoundMs(5_000) },
   // At the default (half the cores, 7 here) Chromium and WebKit together can starve WebKit of
   // animation frames when the machine is busy, and clicks then time out waiting for "stable".
   // Four is ~12 s slower and hasn't stalled. The built app (the full run, beside Evolu's tests and the snapshots) takes

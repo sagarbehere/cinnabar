@@ -28,7 +28,7 @@ test.describe('keys on each screen', () => {
     await expect(palette(page).getByRole('option', { name: /^Complete \/ reopen/ })).toBeVisible();
     await page.keyboard.press('Escape');
 
-    await page.keyboard.press('?');
+    await openHelp(page, 'key');
     await expect(shownHelpPage(help(page))).toHaveText('Keyboard shortcuts');
     await page.keyboard.press(`${mod}+k`);
     await expect(palette(page).getByRole('option', { name: /^Settings/ })).toBeVisible();
@@ -46,14 +46,14 @@ test.describe('keys on each screen', () => {
     await expect(screenTitle(page)).toHaveText('Today');
     await expect(settings(page)).toHaveCount(0);
     await openSettings(page, 'key');
-    await page.keyboard.press('?');
+    await openHelp(page, 'key');
     await expect(shownHelpPage(help(page))).toHaveText('Keyboard shortcuts');
   });
 
   test('[CMD-51] a task picked in the palette on Settings, Help or the Trash shows it on the list, with its details', async ({
     app: page,
   }) => {
-    for (const open of [() => openSettings(page, 'key'), () => page.keyboard.press('?'), () => openTrash(page)]) {
+    for (const open of [() => openSettings(page, 'key'), () => openHelp(page, 'key'), () => openTrash(page)]) {
       await open();
       await page.keyboard.press(`${mod}+k`);
       await expect(palette(page).getByRole('combobox')).toBeFocused();
@@ -100,7 +100,7 @@ test.describe('keys on each screen', () => {
     await page.keyboard.press('Escape');
     await page.keyboard.press('ArrowDown');
     const selected = await activeTitle(page);
-    await page.keyboard.press('?');
+    await openHelp(page, 'key');
     await expect(help(page)).toBeVisible();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('j');

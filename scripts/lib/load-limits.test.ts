@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { busyLoad, fullRunTimeoutFactor, quietWaitMs, scaledTimeout, timeoutFactor } from './load-limits';
+import {
+  busyLoad,
+  fullRunTimeoutFactor,
+  hangBoundMs,
+  quietWaitMs,
+  scaledTimeout,
+  slowMachineMs,
+  timeoutFactor,
+} from './load-limits';
+import { SLOW_ENV } from '../../tests/e2e/support/server';
 
 describe('ADR 217: the load limits, tunable by environment', () => {
   it('uses the defaults when nothing is set', () => {
@@ -15,6 +24,13 @@ describe('ADR 217: the load limits, tunable by environment', () => {
     expect(fullRunTimeoutFactor({ TIMEOUT_FACTOR: '2' })).toBe(2);
     expect(busyLoad({ LOAD_BUSY_FRACTION: '1.5' }, 14)).toBe(21);
     expect(quietWaitMs({ LOAD_QUIET_WAIT_MIN: '0.5' })).toBe(30_000);
+  });
+
+  it('stretches a wait on a slow machine by one factor, and a bound on waiting by both: the configs’ defaults and a test’s own alike', () => {
+    expect([slowMachineMs(5_000, {}), slowMachineMs(5_000, { [SLOW_ENV]: '1' })]).toEqual([5_000, 25_000]);
+    expect(hangBoundMs(5_000, {})).toBe(5_000);
+    expect(hangBoundMs(5_000, { TIMEOUT_FACTOR: '2' })).toBe(10_000);
+    expect(hangBoundMs(5_000, { [SLOW_ENV]: '1', TIMEOUT_FACTOR: '2' })).toBe(50_000);
   });
 
   it('treats an empty variable as unset', () => {

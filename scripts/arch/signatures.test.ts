@@ -320,6 +320,11 @@ const CASES = {
     caught: "await expect(toast(page)).toContainText('Imported', { timeout: 30_000 });",
     passed: "await expect(toast(page)).toContainText('Imported', within(30_000));",
   },
+  'slow-machine-stretch': {
+    file: 'playwright.config.ts',
+    caught: '  timeout: scaledTimeout(slowMachine() ? 90_000 : 30_000),',
+    passed: '  timeout: hangBoundMs(30_000),',
+  },
   'capitalised-by-hand': {
     file: 'packages/ui/src/logic/quick-entry.ts',
     caught: 'const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);',
@@ -690,8 +695,22 @@ describe('test-timeout-literal: a number bounding a wait, in every tier', () => 
     ['packages/core/src/x.test.ts', "it('slow', { timeout: 10_000 }, async () => {});"],
     ['tests/integration/vite-config.test.ts', '    }, 30_000);'],
     ['tests/perf/budget.test.ts', '}, 300_000);'],
+    [
+      'tests/chaos/browsers.spec.ts',
+      'const AGREE_MS = 90_000;\nawait expect(green).toBeVisible({ timeout: AGREE_MS });',
+    ],
+    ['tests/e2e/x.spec.ts', 'const LONG_MS =\n  240_000;\ntest.setTimeout(LONG_MS);'],
   ])('catches %s: %s', (file, line) => {
     expect(scanFile(file, line, signature('test-timeout-literal')).hits).not.toEqual([]);
+  });
+  it('lets a name through when it is stretched where this file defines it, or defined in another module', () => {
+    const sig = signature('test-timeout-literal');
+    for (const text of [
+      'const AGREE_MS = hangMs(90_000);\nawait expect(green).toBeVisible({ timeout: AGREE_MS });',
+      'const SETTLE_MS =\n  scaledTimeout(30_000);\nawait settled({ timeout: SETTLE_MS });',
+      "import { START_OVER_MS } from './support/timing';\nawait expect(tree).toBeFocused({ timeout: START_OVER_MS });",
+    ])
+      expect(scanFile('tests/chaos/browsers.spec.ts', text, sig).hits, text).toEqual([]);
   });
   it('lets a bound through its owner, a named promptness bound, and the owner itself through', () => {
     const sig = signature('test-timeout-literal');
@@ -731,6 +750,30 @@ describe('page-wait-by-hand: a promise around a timer, in the forms the product 
       expect(scanFile('apps/app/src/x.ts', line, sig).hits, line).toEqual([]);
     expect(signaturesFor('packages/ui/src/logic/timing.ts', sig)).toEqual([]);
     expect(signaturesFor('apps/app/src/state/keeping.test.ts', sig)).toEqual([]);
+  });
+});
+
+describe('slow-machine-stretch: a slow machine asked about outside its owners, in configs, scripts and tests', () => {
+  it.each([
+    ['playwright.config.ts', 'const slow = slowMachine();'],
+    ['vitest.config.ts', '    testTimeout: slowMachine() ? replicaTimeoutMs() : scaledTimeout(5_000),'],
+    ['tests/e2e/support/timing.ts', 'export const scaledMs = (ms: number) => (slowMachine() ? ms * 5 : ms);'],
+    ['tests/sync/x.test.ts', "const slow = process.env['E2E_SLOW_MACHINE'] === '1';"],
+    ['scripts/x.ts', 'if (env[SLOW_ENV]) stretch = 3;'],
+  ])('catches %s: %s', (file, line) => {
+    expect(scanFile(file, line, signature('slow-machine-stretch')).hits).not.toEqual([]);
+  });
+  it('lets the owners, their tests, and a comment naming the variable through', () => {
+    const sig = signature('slow-machine-stretch');
+    expect(
+      scanFile('playwright.config.ts', '// E2E_SLOW_MACHINE=1 (set on the VPS) is for a slower machine', sig).hits,
+    ).toEqual([]);
+    for (const file of [
+      'scripts/lib/load-limits.ts',
+      'tests/e2e/support/server.ts',
+      'tests/integration/e2e-server.test.ts',
+    ])
+      expect(signaturesFor(file, sig), file).toEqual([]);
   });
 });
 
