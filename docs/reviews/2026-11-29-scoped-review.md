@@ -38,7 +38,7 @@ Reviewed up to: `806d6ed`
 - **Canonical:** the command stays as it is. Add `'help.shortcuts': ['phone']` to `NOT_REACHED`, with its reason: "[UI-86] not offered in the phone's arrangement, which no keyboard comes with".
 - **Why it slipped:** an arrangement-gated command was added or changed in a unit that never ran the sweep. dfcb9630 remembered to excuse `app.downloadUpdate`; 48240aaa didn't. The sweep runs only at a scoped review, so the gap surfaced three days later.
 - **Guard:** move `NOT_REACHED` into a module beside the spec (e.g. `tests/perf/not-reached.ts`). Then add a unit test, run by `verify:fast`, that asks the real registry with `commandContext(core, { listShown: true, phone })` for each arrangement. A palette command offered in one arrangement and never in the other must be excused for the other. The table stays written by hand, since its reasons are words, but drift fails per commit.
-- **Status:** open
+- **Status:** fixed (89077cc: `'help.shortcuts': ['phone']` excused with its [UI-86] reason; the table moved to `tests/perf/not-reached.ts`, and `tests/integration/sweep-not-reached.test.ts` asks the real registry in each arrangement's states on every commit: a command offered in one arrangement and never in the other must be excused for the other, and a one-arrangement excuse must name such a command)
 
 #### R-604 R-559 half fixed: the hide's length is still worked out in three places, and they disagree for a page loaded hidden
 - **Severity:** debt
@@ -207,14 +207,14 @@ Reviewed up to: `806d6ed`
 - **Evidence:** `apps/app/src/stuck-reload.test.ts:50-62` re-implements page-life's hide-once rule and its `hiddenMs`, and the probe sent once per showing. It lacks e96720cb's "loaded hidden → null" case, so the stuck check is never tested against page-life's real showings. `job-measure.test.ts:166` already builds on `createPageLife` with a fake document.
 - **Canonical:** build on `createPageLife` and `probedShowings`, as `job-measure.test.ts` does.
 - **Guard:** a reviewer item.
-- **Status:** open
+- **Status:** fixed (27ec6ea: the stuck check's tests run on `createPageLife` over a fake document and `probedShowings`; they fail when page-life's loaded-hidden rule is broken)
 
 #### R-617 Three hand-written page waits
 - **Severity:** minor
 - **Evidence:** `apps/app/src/reload.ts:44` (new in cc6b5ded), `stuck-reload.ts:155` and `resume-probe.ts:301` each write `wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms))`. `timing.ts` owns the page's other adapters (`windowTimers`, `windowEvery`).
 - **Canonical:** `windowWait` in `packages/ui/src/logic/timing.ts`.
 - **Guard:** a signature on `new Promise((resolve) => setTimeout(resolve` outside `timing.ts`.
-- **Status:** open
+- **Status:** fixed (27ec6ea: `windowWait` in `timing.ts`, used by the reload's wait, the stuck check and the resume trace, its page-timer hop too; signature `page-wait-by-hand`)
 
 #### R-618 R-554 half fixed: Help opened by its key has no opener, and the signature can't see that form
 - **Severity:** debt
@@ -228,7 +228,7 @@ Reviewed up to: `806d6ed`
   - Signature `e2e-screen-open` (`scripts/arch/test-signatures.ts:110`) doesn't match `press('?')`. It also lists the built-in views' names by hand, twice, against rule 4.
 - **Canonical:** `openHelp(page, 'key')`, which waits for the job.
 - **Guard:** the signature reads the key form, and takes its view names from the built-in views' catalogue.
-- **Status:** open
+- **Status:** fixed (a147aeb: `openHelp(page, 'key')`, used at every raw `?` but the production build's reasoned exception; `e2e-screen-open` reads `keyboard.press('?')` and takes the view names from `BUILTIN_VIEWS`)
 
 #### R-619 A slow machine's stretch is written three times, outside the module that claims every such setting
 - **Severity:** debt
@@ -242,7 +242,7 @@ Reviewed up to: `806d6ed`
   - Beside it, signature `test-timeout-literal` (`test-signatures.ts:44`, `timeout:\s*\d`) matches digits only, and a bound written as a name passes unseen. The review of 9911e06 found such bounds by hand: `tests/chaos/browsers.spec.ts:142,145` `{ timeout: AGREE_MS }`.
 - **Canonical:** one `SLOW_MACHINE_FACTOR` in `load-limits.ts`, read by `scaledMs` and both configs.
 - **Guard:** a `load-limits` test. The signature also reads a `timeout:` given a name that isn't from `within`, `hangMs` or `scaledTimeout`.
-- **Status:** open
+- **Status:** fixed (a147aeb: one `SLOW_MACHINE_FACTOR` in `load-limits.ts`, `slowMachineMs` and `hangBoundMs`, read by both configs, `scaledMs` and `hangMs`; signature `slow-machine-stretch`, the collector reading root configs; `test-timeout-literal` also reads a constant this file defines without a stretch: a name imported, `LINGER / 2` and `pastCountdown(…)` still pass, as the signature's tests already required)
 
 #### R-620 R-591 half fixed: comment strippers and import readers by hand beside `codeOf`
 - **Severity:** minor
