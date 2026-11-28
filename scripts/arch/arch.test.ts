@@ -849,7 +849,7 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/filter/src/dates.ts', text, sig).hits).toEqual([]);
   });
 
-  it('a written-out key and a destroying command are read by their one owner each (R-67)', () => {
+  it('a written-out key and a destroying command are read by their one owner each', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'key-or-danger-by-hand');
     const text = [
       "provide(KEY_OF, (id) => (id.startsWith('keys:') ? formatKeys(id.slice(5), p) : keyOf(id)));",

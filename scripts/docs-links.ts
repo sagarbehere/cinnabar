@@ -1,6 +1,6 @@
 /**
  * docs:check's link rules (Q64, ADR 133): ADR back-links and the paths the owner map and ADRs name; the owner map's
- * entry points, each declared in a file its row names (Q84), and every product module named by a row; and the reading set's size budget (ADR 134). Wiring only:
+ * entry points, each declared in a file its row names, and every product module named by a row; and the reading set's size budget (ADR 134). Wiring only:
  * the rules are scripts/docs-check/links.ts, owners.ts and budget.ts.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';

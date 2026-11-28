@@ -28,7 +28,7 @@ const EARLIEST_SECONDS: f64 = 900.0;
 const END_SECONDS: u64 = 27;
 /// [UI-113] ADR 231 decision 2: how long a wake waits for the main thread's word on the time iOS gives the app.
 const TIME_READ_MS: u64 = 250;
-/// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT` (`tests/integration/wake-log-shell.test.ts`, R-493).
+/// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT` (held to it by `tests/integration/wake-log-shell.test.ts`).
 const LOG_LIMIT: usize = 1000;
 
 /// [UI-108] ADR 231: the kinds of wake the app asks iOS for: a refresh (about 30 s) and a processing task (minutes, when
@@ -186,7 +186,7 @@ fn note(app: &tauri::AppHandle, step: &str, detail: Option<&str>) {
 }
 
 /// `note` at `at`: one entry in the shape core's `readWakeLog` reads, a step of core's `WAKE_STEPS`, the log keeping the
-/// last `LOG_LIMIT` (each held to core's by `tests/integration/wake-log-shell.test.ts`, R-493).
+/// last `LOG_LIMIT` (each held to core's by `tests/integration/wake-log-shell.test.ts`).
 fn note_at(app: &tauri::AppHandle, at: u64, step: &str, detail: Option<&str>) {
     if let Err(e) = append_all(app, at, &[(step, detail)]) {
         eprintln!("[UI-113] the wake log couldn't be written ({step}): {e}");

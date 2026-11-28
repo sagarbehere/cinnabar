@@ -2,9 +2,10 @@
 // through tauri-plugin-notifications, which fires them with the app closed. The OS's pending list carries no data of
 // ours, so which reminder each number is (its key) is kept on this device beside it (`REMINDER_KEYS`, D147): the OS's
 // list says which numbers are still to come, the kept keys what each is; a number with no key reads as unwanted.
-// From 0.5.0-rc.17 the plugin lists what the OS holds, earlier runs' requests too (upstream PR 407, B-157: rc.16 listed only
-// what this process scheduled, so each run began by withdrawing all, R-439, R-482). No number is handed out twice (the OS replaces a shown notification by a new one under its number), so the next is kept too (`REMINDER_NEXT`), and a
-// fired reminder's key is let go when the next reminders are handed over, so the kept keys stay as many as the plan's.
+// From 0.5.0-rc.17 the plugin lists what the OS holds, earlier runs' requests too (upstream PR 407: rc.16 listed only
+// what this process scheduled, so each run began by withdrawing all). No number is handed out twice (the OS replaces a
+// shown notification by a new one under its number), so the next is kept too (`REMINDER_NEXT`), and a fired reminder's
+// key is let go when the next reminders are handed over, so the kept keys stay as many as the plan's.
 import {
   clickData,
   firstReminderNumber,

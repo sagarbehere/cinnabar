@@ -237,7 +237,7 @@ export function createBack(d: BackDeps) {
 
   /**
    * [UI-87] Back, at its turn: the "⋯" menu, else the innermost thing open in Esc's order ([CMD-28]), the view editor
-   * asking first when it has changes ([UI-67]), Settings and Help one of their screens at a time (D74); with nothing open, a view's
+   * asking first when it has changes ([UI-67]), Settings and Help one of their screens at a time; with nothing open, a view's
    * list goes back to the views screen.
    */
   function backOnce(): Promise<void> | void {

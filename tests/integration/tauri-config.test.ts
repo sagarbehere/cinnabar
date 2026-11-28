@@ -156,7 +156,7 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
       ).not.toBeNull();
   });
 
-  it('plistKeys reads a plist’s keys, a dict whole, and refuses one whose value it can’t read (review F2 of fbd8c09)', () => {
+  it('plistKeys reads a plist’s keys, a dict whole, and refuses one whose value it can’t read', () => {
     const plist = (inner: string) => `<?xml version="1.0"?><plist version="1.0"><dict>${inner}</dict></plist>`;
     expect(
       plistKeys(

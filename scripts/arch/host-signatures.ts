@@ -12,7 +12,6 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['apps/app/src/account-key.ts'],
     owner: 'devicePhrases in apps/app/src/account-key.ts, used by openStorage and joinAccount',
   },
-  // ADR 175 decision 1: the page's lifecycle has one owner; everything else hears its `onShown` and `onHidden`.
   // ADR 149: whether text is selected, which gives a copy key way to the browser's, has one owner beside `isTextField`.
   {
     id: 'text-selected-by-hand',
@@ -21,6 +20,7 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['packages/ui/src/logic/keymap.ts'],
     owner: 'textSelected in packages/ui/src/logic/keymap.ts',
   },
+  // ADR 175 decision 1: the page's lifecycle has one owner; everything else hears its `onShown` and `onHidden`.
   {
     id: 'page-life-listener',
     pattern:

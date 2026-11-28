@@ -6,8 +6,9 @@ export const APP_DISPLAY_NAME = 'Cinnabar';
 
 /**
  * [UI-117] ADR 235 decision 1: the app's version, by semantic versioning, one number for every platform; the native
- * apps' configs read it (`scripts/lib/tauri-config.ts`), a test holds `Cargo.toml`'s to it. 0.9.0 the first release (ADR 219
- * amendment 2), 1.0.0 a later one; then a minor step for a release with new features, a patch step for one of fixes alone, raised in a release commit.
+ * apps' configs read it (`scripts/lib/tauri-config.ts`), a test holds `Cargo.toml`'s to it. Raised in a release
+ * commit (where the first release and 1.0.0 stand: ADR 219 amendment 2): a minor step for a release with new features,
+ * a patch step for one of fixes alone.
  */
 export const APP_VERSION = '0.9.0';
 
