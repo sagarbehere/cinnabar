@@ -28,6 +28,14 @@ export default {
       'font-family': [TOKEN, 'inherit'],
       'box-shadow': [role('shadow', 'ring'), 'none'],
       'z-index': [role('layer'), 'auto'], // ADR 132: the stacking order is named layers
+      // ADR 237: a line's height is one of three (`--leading-…`, the entry's), 0 or 1; or a length made of tokens (a line
+      // as tall as the field beside it)
+      'line-height': ['/^var\\(--(leading-[a-z]+|entry-line)\\)$/', '0', '1', '/^(calc|max)\\(/'],
+    },
+    // ADR 237: spacing is a step of the 4px grid (`--space-…`, `--margin-…`) or a token of its own; in pixels only a
+    // hairline (1px, 1.5px) or a pull back (a negative margin)
+    'declaration-property-value-disallowed-list': {
+      '/^(padding|margin|gap|row-gap|column-gap)/': ['/(?<![\\w.-])(?!(?:0|1|1\\.5)px)\\d+(?:\\.\\d+)?px/'],
     },
     // ADR 172: a size's length comes from a token; a component writes only relative units (`var(--sidebar-w)`, `100%`, `1fr`, `50vh`).
     // R-333: a line's height is a multiple of its text (unitless) or a length from a token, so it scales with the text size.
@@ -48,18 +56,26 @@ export default {
     },
     {
       files: ['packages/ui/tokens.css'],
-      rules: { 'declaration-property-value-allowed-list': null, 'declaration-property-unit-allowed-list': null },
+      rules: {
+        'declaration-property-value-allowed-list': null,
+        'declaration-property-unit-allowed-list': null,
+        'declaration-property-value-disallowed-list': null,
+      },
     },
     {
       // B-97, D102: a story's frame is its snapshot's canvas, sized as `ThemePair`'s width and height props size theirs, not a
       // size the app draws; the components inside it take their lengths from tokens like everywhere else.
       files: ['packages/ui/src/stories/**/*.vue'],
-      rules: { 'declaration-property-unit-allowed-list': null },
+      rules: { 'declaration-property-unit-allowed-list': null, 'declaration-property-value-disallowed-list': null },
     },
     {
       // Tailwind's reset, kept as shipped (R-32, ADR 109, the owner's choice): its fallbacks name system fonts and sizes.
       files: ['packages/ui/src/styles/reset.css'],
-      rules: { 'declaration-property-value-allowed-list': null, 'declaration-property-unit-allowed-list': null },
+      rules: {
+        'declaration-property-value-allowed-list': null,
+        'declaration-property-unit-allowed-list': null,
+        'declaration-property-value-disallowed-list': null,
+      },
     },
   ],
 };

@@ -379,6 +379,18 @@ describe('design tokens', () => {
     expect(spaces.filter(([, value]) => !/^\d+px$/.test(value) || parseFloat(value) % 4 !== 0)).toEqual([]);
   });
 
+  it('[UI-118] [UI-32] under a finger, a row or a control holding a line is never under 44px, growing by the line above it', () => {
+    // the forms, exactly: a finger's least, and the phone's row, each the line's growth above its default
+    expect(tokens.light['finger-h']).toBe('max(var(--hit-min), round(var(--hit-min) + var(--grow-line), 1px))');
+    expect(tokens.light['row-h-phone']).toBe('max(round(52px + var(--grow-line), 1px), var(--hit-min))');
+    const hit = parseFloat(tokens.light['hit-min']!);
+    const line = (size: number) => (size - TEXT_SIZES.default) * Number(tokens.light['leading-text']);
+    const finger = (size: number) => Math.max(hit, Math.round(hit + line(size)));
+    const phoneRow = (size: number) => Math.max(hit, Math.round(52 + line(size)));
+    expect([TEXT_SIZES.min, TEXT_SIZES.default, TEXT_SIZES.max].map(finger)).toEqual([44, 44, 53]);
+    expect([TEXT_SIZES.min, TEXT_SIZES.default, TEXT_SIZES.max].map(phoneRow)).toEqual([48, 52, 61]);
+  });
+
   it('[UI-01] a scoped style never follows `:global(…)` with more selector: Vue drops the rest, styling the root itself', () => {
     const trailing = (css: string) => [...css.matchAll(/:global\([^)]*\)\s*[^\s{,][^{]*\{/g)].map((m) => m[0]);
     expect(trailing(":global([data-arrangement='phone']) .sidebar {")).toHaveLength(1);
