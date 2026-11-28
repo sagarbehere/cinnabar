@@ -424,7 +424,7 @@
     "packages/ui/src/components/SettingsBox.vue": 1,
     "packages/ui/src/components/SettingsList.vue": 3,
     "packages/ui/src/components/SettingsPanel.vue": 1,
-    "packages/ui/src/components/SettingsScreen.vue": 7,
+    "packages/ui/src/components/SettingsScreen.vue": 4,
     "packages/ui/src/components/Sidebar.vue": 6,
     "packages/ui/src/components/SidebarGroupPanel.vue": 2,
     "packages/ui/src/components/Switch.vue": 1,

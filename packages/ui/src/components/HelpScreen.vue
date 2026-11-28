@@ -5,9 +5,17 @@
 import PhoneScreenList from './PhoneScreenList.vue';
 import PhoneScreenTop from './PhoneScreenTop.vue';
 import TabbedScreenTop from './TabbedScreenTop.vue';
-import { helpDepth, offeredHelpPages, shownHelpPage, type HelpPageKey, type HelpPhoneScreen } from '../logic/screens';
+import {
+  helpScreensUnder,
+  helpScreenUnder,
+  offeredHelpPages,
+  shownHelpPage,
+  type HelpPageKey,
+  type HelpPhoneScreen,
+} from '../logic/screens';
+import { useStackFocus } from '../logic/stack-focus';
 
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = withDefaults(
   defineProps<{
@@ -34,27 +42,26 @@ const shown = computed(() => shownHelpPage(props.page, PAGES.value));
 const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 /** The title of the page shown. */
 const pageTitle = computed(() => PAGES.value.find(([k]) => k === shown.value)?.[1]);
-/** [UI-117] The phone screen's title: a page under the page shown, else the page. */
-const title = computed(() => props.subpage ?? pageTitle.value);
-/** [UI-87] How deep the phone's screen is: Help's list, a page, or a page under it ([UI-117]). */
-const depth = computed(() => (props.phoneScreen ? helpDepth(props.phoneScreen, Boolean(props.subpage)) : 0));
+/** [UI-87] Each phone screen's title: Help's list, the page, a page under it ([UI-117]); "‹" names the one under. */
+const titles = computed<Record<HelpPhoneScreen, string | undefined>>(() => ({
+  pages: 'Help',
+  page: pageTitle.value,
+  subpage: props.subpage ?? undefined,
+}));
+const under = computed(() => {
+  const below = props.phoneScreen ? helpScreenUnder(props.phoneScreen) : undefined;
+  return below && titles.value[below];
+});
 
-/**
- * [UI-87] A Help screen coming up on the phone takes the focus, as Settings' do: a page at its "‹", going back to the
- * list, the row of the page it showed.
- */
+/** [UI-87] A Help screen coming up on the phone takes the focus, as Settings' do: deeper, or back to a page, its "‹"; back to the list, the row of the page it showed. */
 const top = ref<{ focus: () => void }>();
 const list = ref<{ focus: (page: HelpPageKey) => void }>();
-watch(
-  () => [props.phoneScreen, depth.value] as const,
-  async ([screen, now], [wasScreen, was]) => {
-    if (!screen || !wasScreen || now === was) return;
-    await nextTick();
-    // deeper, or back to a page from one under it ([UI-117]): its "‹"; back to the list: the page's row
-    if (screen === 'page') top.value?.focus();
-    else list.value?.focus(shown.value);
-  },
-);
+useStackFocus({
+  screen: () => props.phoneScreen,
+  under: helpScreensUnder,
+  deeper: () => top.value?.focus(),
+  back: (now) => (now === 'pages' ? list.value?.focus(shown.value) : top.value?.focus()),
+});
 /** The page's content, for the page shown (`shown`), which may not be the one asked for. */
 defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
 </script>
@@ -62,11 +69,7 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
 <template>
   <div class="help-screen" role="region" aria-label="Help">
     <template v-if="phoneScreen">
-      <PhoneScreenTop
-        ref="top"
-        :under="phoneScreen === 'page' ? (subpage ? pageTitle : 'Help') : undefined"
-        :title="phoneScreen === 'page' ? title : 'Help'"
-      />
+      <PhoneScreenTop ref="top" :under="under" :title="titles[phoneScreen]" />
       <PhoneScreenList
         v-if="phoneScreen === 'pages'"
         ref="list"

@@ -18,7 +18,8 @@ import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
 import { useCommand } from '../logic/key-hints';
-import { bindKeys, isTextField, useFieldKeys, useKeymap } from '../logic/keymap';
+import { bindKeys, useFieldKeys, useKeymap } from '../logic/keymap';
+import { useStackFocus } from '../logic/stack-focus';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import { textSizeText } from '../logic/text-size';
 import { SETTINGS_PART, type SettingsPart } from '../logic/settings-part';
@@ -132,17 +133,13 @@ provide(SETTINGS_PART, () => (props.phoneScreen ? PHONE_PART[props.phoneScreen] 
  */
 const backControl = ref<{ focus: () => void }>();
 const sectionList = ref<{ focus: (section: SettingsSection) => void }>();
-watch(
-  () => props.phoneScreen,
-  async (now, was) => {
-    if (!now || !was || now === was) return;
-    await nextTick();
-    if (isTextField(document.activeElement)) return; // a field asked for has it (*Rename this device…*, review F1 of 92fe8b0)
-    if (settingsScreensUnder(now) > settingsScreensUnder(was)) backControl.value?.focus();
-    // back to a section's list, its `SettingsList` focuses the item (R-285); back to the sections, the section row here
-    else if (now === 'sections') sectionList.value?.focus(props.section);
-  },
-);
+useStackFocus({
+  screen: () => props.phoneScreen,
+  under: settingsScreensUnder,
+  deeper: () => backControl.value?.focus(),
+  // back to a section's list, its `SettingsList` focuses the item; back to the sections, the section row here
+  back: (now) => (now === 'sections' ? sectionList.value?.focus(props.section) : undefined),
+});
 
 // ADR 164: the selects run their commands with what was chosen.
 const { run } = useCommand();

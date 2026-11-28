@@ -126,7 +126,7 @@ function helpScreen(d: ScreenDeps, showScreen: (screen: 'help') => void) {
   function openHelpSubpage(sub: HelpSubpage) {
     showScreen('help');
     state.helpPage = HELP_SUBPAGES[sub].under;
-    state.helpPhoneScreen = 'page';
+    state.helpPhoneScreen = 'subpage';
     state.helpSubpage = sub;
   }
   return { openHelp, openHelpSubpage };

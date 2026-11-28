@@ -8,7 +8,7 @@ import type { LeaveTo } from '../screen-keys';
 import type { AppState } from './app-state';
 import { innermost, OVERLAYS, SCREEN_OVERLAY } from './overlays';
 import {
-  helpDepth,
+  helpScreensUnder,
   helpScreenUnder,
   settingsScreensUnder,
   settingsScreenUnder,
@@ -35,7 +35,7 @@ function backDepth(s: AppState): number {
   const settingsUnder = s.screen === 'editor' && s.editor?.returnTo === 'settings' ? 1 + over : 0; // [UI-58] Back from it shows Settings → Views, as it was left
   const settingsShown = s.screen === 'settings' ? over : 0;
   // [UI-87] a page over Help's list of pages; [UI-117] a page under it (About's Licence) over that
-  const helpShown = s.screen === 'help' ? helpDepth(s.helpPhoneScreen, s.helpSubpage !== null) : 0;
+  const helpShown = s.screen === 'help' ? helpScreensUnder(s.helpPhoneScreen) : 0;
   return (s.phoneBase === 'list' ? 1 : 0) + open + settingsUnder + settingsShown + helpShown + (s.menu ? 1 : 0);
 }
 
@@ -247,10 +247,10 @@ export function createBack(d: BackDeps) {
     const { settings } = state;
     const under = settingsScreenUnder(settings.phoneScreen);
     if (open === SCREEN_OVERLAY && state.screen === 'settings' && under) return void (settings.phoneScreen = under);
-    if (open === SCREEN_OVERLAY && state.screen === 'help' && state.helpSubpage) return void (state.helpSubpage = null); // [UI-117] back to its page
     const helpUnder = helpScreenUnder(state.helpPhoneScreen);
+    // a screen under the top is never a page under a page, so the one shown goes ([UI-117] back to About)
     if (open === SCREEN_OVERLAY && state.screen === 'help' && helpUnder)
-      return void (state.helpPhoneScreen = helpUnder);
+      return void ([state.helpPhoneScreen, state.helpSubpage] = [helpUnder, null]);
     if (open) return closeInnermost(state, d.closeScreen);
     if (state.phoneBase === 'list') d.showViews();
   }

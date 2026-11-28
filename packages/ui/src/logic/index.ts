@@ -85,7 +85,7 @@ export type {
   TypePreview,
 } from './screens';
 export {
-  helpDepth,
+  helpScreensUnder,
   helpScreenUnder,
   HELP_SUBPAGES,
   offeredHelpPages,

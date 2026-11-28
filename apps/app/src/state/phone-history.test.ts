@@ -336,13 +336,13 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect(shown()).toEqual(['page', 'about', null, 3]);
     await store.run('help.licence'); // About's row
     await settle();
-    expect(shown()).toEqual(['page', 'about', 'licence', 4]);
+    expect(shown()).toEqual(['subpage', 'about', 'licence', 4]);
     await store.run('app.back'); // "‹ About"
     await settle();
     expect(shown()).toEqual(['page', 'about', null, 3]);
     history.forward();
     await settle();
-    expect(shown()).toEqual(['page', 'about', 'licence', 4]);
+    expect(shown()).toEqual(['subpage', 'about', 'licence', 4]);
     history.back();
     await settle();
     history.back();

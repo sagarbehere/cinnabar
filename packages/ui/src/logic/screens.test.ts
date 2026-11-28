@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { helpDepth, helpScreensUnder, helpScreenUnder, offeredHelpPages, shownHelpPage } from './screens';
+import { helpScreensUnder, helpScreenUnder, offeredHelpPages, shownHelpPage } from './screens';
 
 describe('Help’s pages', () => {
   it('[UI-60] [UI-86] [UI-116] [UI-117] in order: the shortcuts where a keyboard may come, Diagnostics where the log is written, About last everywhere', () => {
@@ -22,9 +22,12 @@ describe('Help’s pages', () => {
 });
 
 describe('Help’s screens on the phone', () => {
-  it('[UI-87] its list of pages, then a page over it: Back from a page shows the list, and the list is the bottom', () => {
-    expect([helpScreensUnder('pages'), helpScreensUnder('page')]).toEqual([0, 1]);
-    expect([helpDepth('page', false), helpDepth('page', true)]).toEqual([1, 2]); // [UI-117] a page under About
-    expect([helpScreenUnder('page'), helpScreenUnder('pages')]).toEqual(['pages', undefined]);
+  it('[UI-87] [UI-117] its list of pages, a page over it, a page under that over both: Back a screen at a time, the list the bottom', () => {
+    expect([helpScreensUnder('pages'), helpScreensUnder('page'), helpScreensUnder('subpage')]).toEqual([0, 1, 2]);
+    expect([helpScreenUnder('subpage'), helpScreenUnder('page'), helpScreenUnder('pages')]).toEqual([
+      'page',
+      'pages',
+      undefined,
+    ]);
   });
 });

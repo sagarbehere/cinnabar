@@ -309,7 +309,7 @@ export function createAppState(o: AppStateStart) {
     screen: 'list' as Screen,
     /** [UI-60] The Help screen's page. */
     helpPage: 'creating' as HelpPageKey, // [UI-60] Help opens on the page last shown, Creating tasks at first
-    /** [UI-87] On the phone, which of Help's screens is on top: its list of pages, or the page (the desktop shows the page). */
+    /** [UI-87] On the phone, which of Help's screens is on top: its list of pages, a page, or a page under it ([UI-117]); the desktop shows the page. */
     helpPhoneScreen: 'pages' as HelpPhoneScreen,
     /** [UI-117] A page under Help's page (About's *Licence*), over it; none at first and whenever Help opens a page. */
     helpSubpage: null as HelpSubpage | null,

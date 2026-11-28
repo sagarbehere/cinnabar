@@ -16,17 +16,26 @@ export const SETTINGS_SECTIONS = [
 ] as const;
 /** [UI-64] One of Settings' sections. */
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number][0];
-/** [UI-87] Settings' screens on the phone (D74), each over the one before: its sections, one section, a list's item over it (R-279). */
-const SETTINGS_PHONE_SCREENS = ['sections', 'section', 'panel'] as const;
+/**
+ * [UI-87] A stack of a screen's screens on the phone, each over the one before (Settings', Help's): how many are under
+ * one, what Back closes one by one, and the one under it, Back's (none under the bottom).
+ */
+function phoneStack<const S extends readonly string[]>(screens: S) {
+  const under = (s: S[number]): number => screens.indexOf(s);
+  return { under, below: (s: S[number]): S[number] | undefined => screens[under(s) - 1] };
+}
+
+/** [UI-87] Settings' screens on the phone (D74): its sections, one section, a list's item over it (R-279). */
+const SETTINGS_PHONE = phoneStack(['sections', 'section', 'panel'] as const);
 /** [UI-87] Which of Settings' screens is on top on the phone. */
-export type SettingsPhoneScreen = (typeof SETTINGS_PHONE_SCREENS)[number];
+export type SettingsPhoneScreen = Parameters<typeof SETTINGS_PHONE.under>[0];
 /** [UI-87] How many of Settings' screens are under this one: what Back closes one by one. */
-export const settingsScreensUnder = (s: SettingsPhoneScreen): number => SETTINGS_PHONE_SCREENS.indexOf(s);
+export const settingsScreensUnder = SETTINGS_PHONE.under;
 /** [UI-87] The screen under this one, Back's; none under its sections. */
 export function settingsScreenUnder(s: Exclude<SettingsPhoneScreen, 'sections'>): SettingsPhoneScreen;
 export function settingsScreenUnder(s: SettingsPhoneScreen): SettingsPhoneScreen | undefined;
 export function settingsScreenUnder(s: SettingsPhoneScreen): SettingsPhoneScreen | undefined {
-  return SETTINGS_PHONE_SCREENS[settingsScreensUnder(s) - 1];
+  return SETTINGS_PHONE.below(s);
 }
 
 /** [UI-23] The sync dialog's pages (ADR 139): the two ways, then the relay and the phrase, or the join page. */
@@ -47,17 +56,14 @@ export type HelpPageKey = (typeof HELP_PAGES)[number][0];
 /** [UI-60] A page Help offers, with its title. */
 export type HelpPage = readonly [HelpPageKey, string];
 
-/** [UI-87] Help's screens on the phone, each over the one before, as Settings' are: its list of pages, then a page. */
-const HELP_PHONE_SCREENS = ['pages', 'page'] as const;
+/** [UI-87] Help's screens on the phone, as Settings' are: its list of pages, a page, a page under it ([UI-117] About's Licence). */
+const HELP_PHONE = phoneStack(['pages', 'page', 'subpage'] as const);
 /** [UI-87] Which of Help's screens is on top on the phone. */
-export type HelpPhoneScreen = (typeof HELP_PHONE_SCREENS)[number];
+export type HelpPhoneScreen = Parameters<typeof HELP_PHONE.under>[0];
 /** [UI-87] How many of Help's screens are under this one: what Back closes one by one. */
-export const helpScreensUnder = (s: HelpPhoneScreen): number => HELP_PHONE_SCREENS.indexOf(s);
-/** [UI-87] [UI-117] How many of Help's screens are under the top one: its phone screen's, one more for a page under a page. */
-export const helpDepth = (s: HelpPhoneScreen, subpage: boolean): number => helpScreensUnder(s) + (subpage ? 1 : 0);
+export const helpScreensUnder = HELP_PHONE.under;
 /** [UI-87] The screen under this one, Back's; none under the list of pages. */
-export const helpScreenUnder = (s: HelpPhoneScreen): HelpPhoneScreen | undefined =>
-  HELP_PHONE_SCREENS[helpScreensUnder(s) - 1];
+export const helpScreenUnder = HELP_PHONE.below;
 
 /** [UI-117] Each page under one of Help's pages: the page it is under, and its title. */
 export const HELP_SUBPAGES: Readonly<Record<HelpSubpage, { under: HelpPageKey; title: string }>> = {
