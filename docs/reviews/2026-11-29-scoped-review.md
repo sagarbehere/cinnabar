@@ -50,7 +50,7 @@ Reviewed up to: `806d6ed`
   - Owners row 103 names neither reader.
 - **Canonical:** `page-life.ts` gives both lengths: the showing's `hiddenMs`, and the current hide's length so far, which the measure needs. The trace takes `showing.hiddenMs`.
 - **Guard:** a type. `hiddenAt` is no longer exported from page-life; the hide's length is given to listeners. Failing that, extend `hide-time-copy` to `hiddenAt()` read outside `page-life.ts`.
-- **Status:** open
+- **Status:** fixed (3202158: page-life gives a showing's `hiddenMs`, which the trace now reads, and `hiddenTotalMs()`, which the job measure differences across a job; `hiddenAt` is off `PageLife`, so a reader no longer compiles; `hide-time-copy` also reads a length subtracted from a `hiddenAt`; owners row 103 names both readers)
 
 #### R-605 Which Help pages are offered is decided in two places, and the store keeps a page the screen doesn't show
 - **Severity:** debt
@@ -147,7 +147,7 @@ Reviewed up to: `806d6ed`
   - Others already alias the family the right way: `--sidebar-link-h`, `--combobox-item-h`, `--settings-item-h`.
 - **Canonical:** each such height either aliases a family member (`--combobox-input-h: var(--control-h)`, or the list row) or is named in ADR 237's *As built* as a kind of its own (a Settings box row, a group's heading), with its reason.
 - **Guard:** a test built from the tokens. Every token whose value holds `var(--grow-line)` is either one of the five, a `var()` alias of one, or in a named list beside the test, each entry with its reason. A new base then can't arrive silently.
-- **Status:** open
+- **Status:** fixed (b3a11a4: the ten bases are the audit's, as accepted (its `proposed.css`), so each is named in ADR 237's As built and in `design.test.ts`' `OWN_HEIGHTS` with its reason rather than aliased; the test holds every height growing by the line to the five, a finger's form or that list; the property's option took a least height, `--option-row-min-h`)
 
 #### R-611 Pull-backs are exempt wholesale, and two of them no longer match the padding they undo
 - **Severity:** minor
@@ -162,7 +162,7 @@ Reviewed up to: `806d6ed`
     - `TaskRow.vue:274` (-4), `TaskRow.vue:436` and `:443` (-6), `ViewEditor.vue:421` (-4).
 - **Canonical:** `calc(-1 * var(--space-3))`, and likewise each pull-back as the parts it undoes.
 - **Guard:** narrow the disallowed list so that a negative length in `margin` must be a `calc()` of tokens, with `design-rules.test.ts` cases for what it catches and lets through.
-- **Status:** open
+- **Status:** fixed (b3a11a4: every negative margin written as the parts it undoes, the tabs' and Help's back link now `calc(-1 * var(--space-3))`, lined up with the title; off-grid ones rounded by decision 2; the spacing rule refuses negative pixels but the hairline, `design-rules.test.ts` naming what it catches and lets through)
 
 #### R-612 Two drawn sizes outside the icon steps and the text-size scaling
 - **Severity:** minor
@@ -173,7 +173,7 @@ Reviewed up to: `806d6ed`
 - **Guard:**
   - `design.test.ts` refuses a custom property declared with a length in a component's style block.
   - It also refuses an `<svg>` with numeric `width` or `height` in a component.
-- **Status:** open
+- **Status:** fixed (b3a11a4: the + box is `calc(var(--icon-s) * var(--icon-scale) + 2 * var(--space-half))`; stylelint refuses a component's custom property holding pixels (stylelint, the CSS checker, rather than design.test.ts); design.test.ts refuses an `<svg>` with numeric width or height. The ring already followed the text size through app.css' `:where(svg.countdown)`, which reads `--linger-ring`; its fallback attributes went)
 
 #### R-613 `--grow-line` writes the default size again, and the test doesn't hold it
 - **Severity:** minor
@@ -182,7 +182,7 @@ Reviewed up to: `806d6ed`
   - `design.test.ts`' last test holds `--grow-text`'s and `--icon-scale`'s 17 against `TEXT_SIZES.default`, but not `--grow-line`'s.
 - **Canonical:** `--grow-line: calc(var(--grow-text) * var(--leading-text))`, so the default is named twice in the tokens (the size and its change), not three times.
 - **Guard:** the same test asserts `--grow-line`'s form.
-- **Status:** open
+- **Status:** fixed (b3a11a4: `--grow-line: calc(var(--grow-text) * var(--leading-text))`, its form asserted beside `--grow-text`'s)
 
 #### R-614 Set-up's copy key ignores a selection, against [UI-80] and ADR 144
 - **Severity:** debt (a spec rule bypassed in one path)
@@ -200,7 +200,7 @@ Reviewed up to: `806d6ed`
 - **Evidence:** in `apps/app/src/download.ts:50-53`, any rejection but `AbortError` falls to `downloaded()`. With `Host.downloads` false that answers `'unsaved'` and drops `e`. The toast says the sheet didn't open, and nothing records why. §3 lists "a fallback that hides an error" under *Not*.
 - **Canonical:** log `e` through the diagnostics' log (`logRaw`) on the unsaved path.
 - **Guard:** signature `catch-to-fallback` reads a rejection handler that ignores its error.
-- **Status:** open
+- **Status:** fixed (3202158: a share sheet that failed for any reason but the person closing it is logged with its error (`FileHost.report`, `logRaw`), whatever follows; download.test.ts holds it. Not the extended `catch-to-fallback`: this handler reads `e` for its AbortError check, so the extension wouldn't see it, and the only rejection handlers that ignore their error are two sound ordering chains)
 
 #### R-616 `stuck-reload.test.ts` copies the page's life by hand
 - **Severity:** minor
@@ -257,7 +257,7 @@ Reviewed up to: `806d6ed`
   - The new coverage rule lives in a test file, not in a tested `scripts/lib` module.
 - **Canonical:** `scripts/lib/comments.ts`' `codeOf`/`withoutComments`, and one `importsOf(path, text)` built on it.
 - **Guard:** `importsOf`'s tests (a commented import among them). A signature on `.replace(/\/\*` and `/\/\/.*$/` in tests outside `comments.ts`.
-- **Status:** open
+- **Status:** fixed (709fb4d: one `importsOf(path, text)` in scripts/lib/imports.ts on `codeOf`, tested with a commented-out import, used by every-module-tested, strict-snapshots and the polyfill-order test; design.test.ts, objc-selectors and nine component scans read through `codeOf`; signature `comment-stripped-by-hand`. template-whitespace's `<!--…-->` removal between two template nodes stays: blanking would change the gap it checks)
 
 #### R-621 The deploy scripts read their flags by hand beside `argv.ts`, and the README test fits those hand forms
 - **Severity:** minor
@@ -285,7 +285,7 @@ Reviewed up to: `806d6ed`
   - The owner already has `dayMonthText` and `shortWeekday` (`packages/filter/src/dates.ts:75`, `:139`).
 - **Canonical:** filter's `dates.ts`, with `shortWeekdayOf(isoDay)` beside `weekdayNameOf`, and `monthNameOf`/`shortMonthOf`.
 - **Guard:** the pattern `(?:SHORT_)?(?:WEEKDAY|MONTH)_NAMES\[` outside `dates.ts` (test support exempt), with a test case for each form.
-- **Status:** open
+- **Status:** fixed (f41302f: `shortWeekdayOf`, `monthNameOf`, `shortMonthOf` in filter's dates.ts, every lookup by index moved onto them, the tables no longer exported from filter's index; `weekday-names` and `month-names` read `(SHORT_)?…_NAMES[` and a map over either, a test case per form)
 
 #### R-623 Core's UI port keeps a stale, partial list of Help's pages
 - **Severity:** minor
@@ -314,4 +314,4 @@ Reviewed up to: `806d6ed`
     - row 103 lacks `job-measure.ts` and the trace's `hiddenAt()` read (R-604).
 - **Canonical:** drop the ids from the touched lines, move the comment, keep the policy in `app-info.ts` without the numbers, and complete the rows.
 - **Guard:** a reviewer item (`cinnabar/history-reference` counts per file, so a touched line keeping its id passes).
-- **Status:** open
+- **Status:** fixed (7673f63: ids dropped from the touched lines, the comment back over `page-life-listener`, app-info's comment without the numbers, the reloads' row completed; row 103 in 3202158)
