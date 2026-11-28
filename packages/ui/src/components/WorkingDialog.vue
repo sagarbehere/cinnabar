@@ -35,13 +35,13 @@ defineProps<{ text: string; note: string; long?: string | undefined }>();
 .working-text {
   margin: 0;
   font-size: var(--text-body);
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-text);
 }
 
 .working-note {
   margin: 6px 0 0;
   font-size: var(--text-body);
-  line-height: 1.4;
+  line-height: var(--leading-text);
 }
 </style>

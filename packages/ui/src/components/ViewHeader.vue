@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [UI-04] View title in the display serif at 38px, a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
+// [UI-04] View title in the display serif as the Large Title ([UI-118]), a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
 // [UI-24] On the phone, a bar and a line under it (ADR 193): "‹", the view's icon and name, the sync status beside "⋯"
 // ([UI-76], B-110: the sidebar's footer, where it is on the desktop, is under the list there), whose menu holds the quick
 // filter and view options (D79); under the name, the date and count, or a view's need of repair; no filter pill.
@@ -162,7 +162,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   min-width: 0;
   overflow: hidden;
   font-size: var(--text-bar-title); /* the display serif's other parts: .screen-title's */
-  line-height: 1.15;
+  line-height: var(--leading-display);
   white-space: nowrap;
   text-overflow: ellipsis;
 }

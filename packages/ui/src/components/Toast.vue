@@ -115,7 +115,7 @@ watch(host, () => {
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-decoration: underline;
   cursor: pointer;
 }

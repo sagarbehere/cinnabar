@@ -48,6 +48,6 @@ const spoken = computed(
   color: var(--mute);
   font-family: var(--font-body);
   font-size: var(--text-count);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 </style>

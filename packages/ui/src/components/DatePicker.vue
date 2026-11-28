@@ -145,7 +145,7 @@ useFieldKeys(
 
 .dp-heading {
   font-size: var(--text-control-small);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .dp-nav {
@@ -170,7 +170,7 @@ useFieldKeys(
 .dp-weekday {
   padding: 2px 0 4px;
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: var(--weight-strong);
   color: var(--mute);
 }
 
@@ -202,7 +202,7 @@ useFieldKeys(
 
 .dp-day.today {
   color: var(--acc);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .dp-day.suggested {

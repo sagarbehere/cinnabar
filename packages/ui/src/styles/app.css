@@ -48,7 +48,7 @@
    groups, a panel's eyebrow, Help's headings. Each place keeps its own spacing. */
 .section-label {
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--mute);
@@ -58,7 +58,7 @@
    its children; `.on` is the chosen one. */
 .segmented {
   display: flex;
-  padding: 3px;
+  padding: var(--space-1);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--chip);
@@ -68,7 +68,7 @@
   height: max(var(--segment-h), var(--press-min)); /* [UI-32] a finger's press under one */
   padding: 0 14px;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-tint); /* the frame's corner less its padding */
   background: none;
   color: var(--mute);
   font: inherit;
@@ -80,7 +80,7 @@
 .segmented > .on {
   background: var(--bg);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .segmented > button:disabled {
@@ -114,7 +114,7 @@
   border-color: var(--acc);
   background: var(--acc-soft);
   color: var(--acc);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* A button drawn as text, in the accent colour (R-158, R-282): the view editor's + Condition, + Group, + Sort, + Add rule,
@@ -150,7 +150,8 @@
 .pane-title,
 .panel-title {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-display);
 }
 
 .pane-title {
@@ -174,7 +175,7 @@
 .toggle + .note {
   margin: -14px 0 0 26px;
   font-size: var(--text-note);
-  line-height: 1.45;
+  line-height: var(--leading-reading);
   color: var(--mute);
 }
 
@@ -183,7 +184,8 @@
 .group-heading {
   border-bottom: 1px solid var(--line);
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-display);
   color: var(--acc);
 }
 
@@ -213,7 +215,7 @@
 .nav-tab.on {
   background: var(--nav-sel);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* A view's glyph in its tone (ADR 132, R-66): the sidebar's links and a screen's header. One class per
@@ -329,7 +331,7 @@
 .modal-title {
   margin: 0 0 14px;
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .modal-actions {
@@ -386,7 +388,7 @@ button.button-primary {
   border-color: var(--acc);
   background: var(--acc);
   color: var(--bg);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* A dialog's button, with its key beside its label: the question's answers, the sync dialog's actions (ADR 132).
@@ -412,7 +414,7 @@ button.button-danger {
   border-color: var(--red);
   background: var(--red);
   color: var(--pane);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* An action written as a link in a Settings list or panel: New view, Restore built-in views, New property, Add option.
@@ -541,11 +543,12 @@ button.button-danger {
 }
 
 /* A screen's title (ADR 111): the list's view header, Help, Settings and the Trash; each screen sets its
-   own margins. [UI-04]: the display serif at 38px. */
+   own margins. [UI-04]: the display serif as the Large Title ([UI-118]). */
 .screen-title {
   font-family: var(--font-display);
   font-size: var(--text-screen-title);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-display);
   letter-spacing: -0.01em;
 }
 

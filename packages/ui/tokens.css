@@ -280,7 +280,10 @@
   --menu-item-h: round(30px + var(--grow-line), 1px); /* …and its item: the densest list */
   --toast-max-w: 640px; /* [UI-88] a toast, at most */
   --combobox-w: 280px; /* a combobox's popover */
-  --combobox-input-h: round(48px + var(--grow-line), 1px); /* …its text box */
+  --combobox-input-h: max(
+    var(--press-min),
+    round(48px + var(--grow-line), 1px)
+  ); /* …its text box, never under a finger's press */
   --combobox-item-h: var(--list-row-h); /* …an item */
   --combobox-check: 14px; /* …an item's tick's cell */
   --quick-find-h: var(--control-h); /* [UI-03] Quick find, under a mouse */

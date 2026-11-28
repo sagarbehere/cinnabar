@@ -262,7 +262,7 @@ watch(
 .sub {
   padding: 10px 12px 4px;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--mute);
 }
 
@@ -276,7 +276,7 @@ watch(
 .off {
   flex-shrink: 0;
   font-size: var(--text-hint);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: var(--mute);
 }
 

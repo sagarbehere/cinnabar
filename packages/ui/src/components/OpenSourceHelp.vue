@@ -49,7 +49,7 @@ defineProps<{ list: OpenSourceList }>();
 }
 
 .open-name {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .open-licence,

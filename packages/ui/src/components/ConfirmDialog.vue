@@ -127,13 +127,13 @@ useKeymap({
 .cf-message {
   margin: 0; /* the buttons' row keeps its own 18px above it */
   font-size: var(--text-body);
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-text);
 }
 
 .cf-detail {
   margin: 10px 0 0;
   font-size: var(--text-body);
-  line-height: 1.4;
+  line-height: var(--leading-text);
 }
 </style>

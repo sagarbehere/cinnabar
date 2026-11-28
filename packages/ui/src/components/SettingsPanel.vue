@@ -24,8 +24,13 @@ const part = useSettingsPart();
   padding: 8px 40px 32px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-5);
   overflow-y: auto;
+}
+
+/* [UI-118] the label over the panel's title, 8px above it rather than the panel's gap: one heading */
+.eyebrow {
+  margin-bottom: calc(var(--space-2) - var(--space-5));
 }
 
 /* a panel taller than its room scrolls: what is in it keeps its height */

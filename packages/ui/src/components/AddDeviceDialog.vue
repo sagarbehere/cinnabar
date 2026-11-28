@@ -180,7 +180,7 @@ const toggleLabel = computed(() => (props.page === 'words' ? 'Show the code' : '
 .add-device-note {
   margin: 14px 0 0;
   font-size: var(--text-note);
-  line-height: 1.45;
+  line-height: var(--leading-reading);
   color: var(--mute);
   overflow-wrap: anywhere;
 }

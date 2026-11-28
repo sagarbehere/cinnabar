@@ -413,8 +413,8 @@ function onContextMenu(e: MouseEvent) {
   color: var(--side);
   box-shadow: var(--ring-cutout);
   font-size: var(--text-badge);
-  font-weight: 600;
-  line-height: 1.4; /* 14px at its 10px; it scales with the text (R-333) */
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-text);
   text-align: center;
 }
 

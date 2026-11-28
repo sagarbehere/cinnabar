@@ -110,7 +110,7 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
 }
 
 .kind {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .no {

@@ -84,7 +84,7 @@ watch(part, async (now, was) => {
 
 :slotted(.item.active) {
   background: var(--nav-sel);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 :slotted(.empty) {

@@ -73,7 +73,7 @@ const hintShown = computed(() => !!text.value.trim() && glyphs());
 }
 
 .entry-hint {
-  line-height: 1.5; /* 18px at its 12px; it scales with the text (R-333) */
+  line-height: var(--leading-reading);
   flex-shrink: 0;
   font-size: var(--text-hint);
   color: var(--mute);
@@ -81,7 +81,7 @@ const hintShown = computed(() => !!text.value.trim() && glyphs());
 }
 
 .entry-hint b {
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 
 .entry-hint .sep {

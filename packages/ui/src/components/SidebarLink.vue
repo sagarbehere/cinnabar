@@ -95,7 +95,7 @@ const tooltip = computed(
 
 .link.active {
   background: var(--nav-sel);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .name {

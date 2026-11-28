@@ -54,14 +54,14 @@ function click() {
 
 <style scoped>
 .confirm-plain.confirm-armed {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .confirm-danger {
   border-color: var(--red);
   background: none;
   color: var(--red);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .confirm-danger.confirm-armed {

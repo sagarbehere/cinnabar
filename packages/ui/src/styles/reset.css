@@ -57,7 +57,7 @@
 
   html,
   :host {
-    line-height: 1.5; /* 1 */
+    line-height: var(--leading-text); /* 1 */
     -webkit-text-size-adjust: 100%; /* 2 */
     tab-size: 4; /* 3 */
     font-family: var(

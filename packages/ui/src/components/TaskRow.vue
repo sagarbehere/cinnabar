@@ -251,7 +251,7 @@ usePressOutside(
    plain-text chips; at a row's size ([UI-118]). */
 .row.dimmed .title {
   color: var(--mute);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .row.dimmed :deep(.checkbox) {
@@ -335,7 +335,7 @@ usePressOutside(
   flex: 0 1 auto;
   min-width: var(--row-title-min);
   padding-block: calc((var(--row-h) - 1lh) / 2);
-  line-height: 1.4;
+  line-height: var(--leading-text);
   overflow-wrap: anywhere;
 }
 
@@ -360,7 +360,7 @@ usePressOutside(
 }
 
 .title.parent {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .badge {

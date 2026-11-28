@@ -158,7 +158,7 @@ const left = computed(() =>
 
 .hint strong {
   color: var(--toast-ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .sep {

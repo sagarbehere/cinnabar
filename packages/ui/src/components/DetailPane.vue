@@ -222,7 +222,7 @@ useEnterKey(
   border: 0;
   background: none;
   color: var(--ink);
-  line-height: 1.2;
+  line-height: var(--leading-display);
   field-sizing: content;
 }
 
@@ -233,7 +233,7 @@ useEnterKey(
   color: var(--mute);
   font: inherit;
   font-size: var(--text-field-ui);
-  line-height: 1.55;
+  line-height: var(--leading-reading);
   field-sizing: content;
   min-height: 3lh;
 }
@@ -290,7 +290,7 @@ useEnterKey(
 
 .link {
   font-size: var(--text-hint);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   letter-spacing: 0;
   text-transform: none;
 }

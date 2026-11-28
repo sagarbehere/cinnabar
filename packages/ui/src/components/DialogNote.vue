@@ -19,7 +19,7 @@ defineProps<{ tone: 'warn' | 'info' }>();
   padding: 10px 12px;
   border-radius: var(--radius-control);
   font-size: var(--text-note);
-  line-height: 1.45;
+  line-height: var(--leading-reading);
 }
 
 .glyph {

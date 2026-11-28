@@ -318,7 +318,7 @@ function onType(e: Event) {
   min-width: 0;
   font-size: var(--text-hint);
   color: var(--mute);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -12,7 +12,7 @@ defineProps<{ label: string }>();
 .help {
   container: help / inline-size;
   font-size: var(--text-ui);
-  line-height: 1.5;
+  line-height: var(--leading-reading);
   color: var(--ink);
 }
 

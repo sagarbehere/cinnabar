@@ -145,18 +145,18 @@ test.describe('settings', () => {
       font: await title.evaluate((el) => getComputedStyle(el).fontSize),
       row: Math.round((await row(page, 'Send invoice').boundingBox())?.height ?? 0),
     });
-    await expect.poll(drawn).toEqual({ font: '17px', row: 43 }); // the default: a 38px row at a 15px title, scaled
+    await expect.poll(drawn).toEqual({ font: '17px', row: 43 }); // the default ([UI-118]); a row grows by its line, 1.35px a pixel
     await palette(page, 'Larger text');
-    await expect.poll(drawn).toEqual({ font: '18px', row: 46 });
+    await expect.poll(drawn).toEqual({ font: '18px', row: 44 });
     for (let i = 0; i < 2; i++) await palette(page, 'Smaller text');
-    await expect.poll(drawn).toEqual({ font: '16px', row: 41 });
+    await expect.poll(drawn).toEqual({ font: '16px', row: 42 });
     test.skip(
       browserName === 'webkit',
       'Playwright’s WebKit gives the page no lasting storage (the “can’t store data permanently” banner), so a reload starts a new account',
     );
     await queueIdle(page); // what was changed is written before the reload (the device name's FLAKY, 014ac68)
     await page.reload();
-    await expect.poll(drawn).toEqual({ font: '16px', row: 41 });
+    await expect.poll(drawn).toEqual({ font: '16px', row: 42 });
   });
 
   test('[UI-94] [CMD-54] Settings → General’s aA opens the slider: the arrows, Home and End resize the app as it moves, Default goes back to 17px and forgets even a chosen 17, Esc closes it over Settings', async ({

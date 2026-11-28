@@ -84,8 +84,8 @@ test.describe('scale', () => {
   test('[UI-94] a larger text size makes the whole list taller, the rows not yet drawn included', async ({ page }) => {
     const height = await anytimeAt2000(page);
     const before = await height();
-    for (let i = 0; i < 5; i++) await palette(page, 'Larger text'); // 17px to 22px: a 43px row becomes 56px
-    await expect.poll(height).toBeGreaterThan(before * 1.25); // estimated at the old size, it would grow by a screenful's rows only
+    for (let i = 0; i < 5; i++) await palette(page, 'Larger text'); // 17px to 22px: a 43px row becomes 50px ([UI-118])
+    await expect.poll(height).toBeGreaterThan(before * 1.1); // estimated at the old size, it would grow by a screenful's rows only
   });
 
   test('[UI-24] a window narrowed into the phone’s arrangement makes the whole list taller, the rows not yet drawn included (R-261)', async ({

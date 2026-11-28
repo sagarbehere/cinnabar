@@ -347,12 +347,18 @@ const hint = useKeyHint(); // [UI-61]
   min-width: 0;
 }
 
+/* [UI-118] the label over the view's name, 8px above it */
+.heading > .eyebrow {
+  margin-bottom: var(--space-2);
+}
+
 .label {
   margin-bottom: 12px;
 }
 
 .name {
   width: 100%;
+  min-height: var(--press-min); /* [UI-32] a finger's press under one */
   padding: 0;
   border: 0;
   background: none;
@@ -381,7 +387,7 @@ const hint = useKeyHint(); // [UI-61]
   margin-bottom: 20px;
   padding: 20px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-row);
+  border-radius: var(--radius-box);
   background: var(--bg);
 }
 

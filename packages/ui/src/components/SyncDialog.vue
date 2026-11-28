@@ -377,7 +377,7 @@ watch(
 .sd-way-text span {
   font-size: var(--text-note);
   color: var(--mute);
-  line-height: 1.4;
+  line-height: var(--leading-text);
 }
 
 .sd-way kbd {
@@ -388,7 +388,7 @@ watch(
   display: block;
   margin-bottom: 6px;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .sd-gap {
@@ -406,7 +406,7 @@ watch(
   resize: none;
   font-family: var(--font-mono);
   font-size: var(--text-field-phrase);
-  line-height: 1.5;
+  line-height: var(--leading-reading);
 }
 
 .sd-scan-button {
@@ -428,7 +428,7 @@ watch(
   margin: 6px 0 0;
   font-size: var(--text-note);
   color: var(--mute);
-  line-height: 1.45;
+  line-height: var(--leading-reading);
 }
 
 .sd-error {

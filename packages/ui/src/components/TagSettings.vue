@@ -140,7 +140,7 @@ function rename() {
 .count {
   flex-shrink: 0;
   font-size: var(--text-count);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
   color: var(--mute);
 }
@@ -176,7 +176,7 @@ function rename() {
 }
 
 .button.strong {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .boxes {
