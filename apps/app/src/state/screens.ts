@@ -5,7 +5,9 @@ import {
   formatDeletedAt,
   HELP_SUBPAGES,
   moveCursor,
+  offeredHelpPages,
   reconcile,
+  shownHelpPage,
   type HelpPageKey,
   type HelpSubpage,
 } from '@cinnabar/ui/logic';
@@ -27,6 +29,8 @@ export interface ScreenDeps {
   timeFormat: () => TimeFormat;
   /** [UI-116] Inside a job: the diagnostic log as kept, read again as its Help page opens. */
   readDiagnostics: () => Promise<void>;
+  /** [UI-116] Whether this device writes the diagnostic log, so Help offers its page. */
+  diagnostics: boolean;
 }
 
 /** A click on a Trash row selects it; its buttons and menu, and Empty trash, are CommandButtons (ADR 132). */
@@ -100,6 +104,34 @@ function trashScreen(d: ScreenDeps, showScreen: (screen: 'trash') => void) {
   return { openTrash, moveInTrash, trashRows, trashActions };
 }
 
+/** [UI-60] Help's openers: a page, or a page under one ([UI-117]). */
+function helpScreen(d: ScreenDeps, showScreen: (screen: 'help') => void) {
+  const { state } = d;
+  /**
+   * [UI-60] Help, on `page` or the page last shown; on the phone, at that page's screen when one is asked for, else on
+   * its list of pages, the page last shown marked ([UI-87]). [UI-116] Diagnostics' log read again first, so the page
+   * never shows "Nothing logged yet." before the log is read.
+   */
+  async function openHelp(page?: HelpPageKey) {
+    const offered = offeredHelpPages({ phone: state.phone, diagnostics: d.diagnostics });
+    const shown = shownHelpPage(page ?? state.helpPage, offered); // [UI-86] the page the screen shows, never one it doesn't
+    if (shown === 'diagnostics') await d.readDiagnostics();
+    showScreen('help');
+    state.helpPage = shown;
+    state.helpPhoneScreen = page === undefined ? 'pages' : 'page';
+    state.helpSubpage = null;
+  }
+
+  /** [UI-117] A page under one of Help's (About's *Licence*), over that page, on the phone as on the desktop. */
+  function openHelpSubpage(sub: HelpSubpage) {
+    showScreen('help');
+    state.helpPage = HELP_SUBPAGES[sub].under;
+    state.helpPhoneScreen = 'page';
+    state.helpSubpage = sub;
+  }
+  return { openHelp, openHelpSubpage };
+}
+
 export function createScreens(d: ScreenDeps) {
   const { state } = d;
 
@@ -145,28 +177,7 @@ export function createScreens(d: ScreenDeps) {
     then();
   }
 
-  /**
-   * [UI-60] Help, on `page` or the page last shown; on the phone, at that page's screen when one is asked for, else on
-   * its list of pages, the page last shown marked ([UI-87]). [UI-116] Diagnostics' log read again first, so the page
-   * never shows "Nothing logged yet." before the log is read.
-   */
-  async function openHelp(page?: HelpPageKey) {
-    const shown = page ?? state.helpPage;
-    if (shown === 'diagnostics') await d.readDiagnostics();
-    showScreen('help');
-    state.helpPage = shown;
-    state.helpPhoneScreen = page === undefined ? 'pages' : 'page';
-    state.helpSubpage = null;
-  }
-
-  /** [UI-117] A page under one of Help's (About's *Licence*), over that page, on the phone as on the desktop. */
-  function openHelpSubpage(sub: HelpSubpage) {
-    showScreen('help');
-    state.helpPage = HELP_SUBPAGES[sub].under;
-    state.helpPhoneScreen = 'page';
-    state.helpSubpage = sub;
-  }
-
+  const { openHelp, openHelpSubpage } = helpScreen(d, showScreen);
   const { openTrash, moveInTrash, trashRows, trashActions } = trashScreen(d, showScreen);
   return {
     showScreen,

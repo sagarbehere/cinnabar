@@ -117,8 +117,8 @@ export interface UiActions {
   askCompleteSubtasks: (question: SubtasksQuestion & { again?: CompleteAgain }) => void | Promise<void>;
   /** [PROP-24] Ask before renaming a property onto a key views still use (`text` says which); the answer runs property.rename again with `confirmed`. */
   confirmKeyTakeover: (question: { id: PropId; newKey: string; text: CodeSentence }) => void | Promise<void>;
-  /** [UI-60] Open the Help screen, optionally on one page. */
-  openHelp: (page?: 'creating' | 'syntax' | 'keys') => void | Promise<void>;
+  /** [UI-60] Open the Help screen, on the page last shown. */
+  openHelp: () => void | Promise<void>;
   /** [UI-117] Help → About's *Licence*: the page of the licence texts, under About. */
   openLicence: () => void | Promise<void>;
   /** [UI-117] ADR 235 decision 8: *All open-source licences*, the list made when the app was built, under About. */

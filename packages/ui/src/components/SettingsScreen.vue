@@ -32,22 +32,13 @@ import SyncSettings from './SyncSettings.vue';
 import TagSettings, { type SettingsTag } from './TagSettings.vue';
 import ViewSettings from './ViewSettings.vue';
 import {
+  SETTINGS_SECTIONS,
   settingsScreensUnder,
   settingsScreenUnder,
   type SettingsPhoneScreen,
   type SettingsSection,
   type SettingsViewGroup,
 } from '../logic/screens';
-
-const SECTIONS: [SettingsSection, string][] = [
-  ['general', 'General'],
-  ['notifications', 'Notifications'],
-  ['views', 'Views'],
-  ['properties', 'Properties'],
-  ['tags', 'Tags'],
-  ['data', 'Data'],
-  ['sync', 'Sync'],
-];
 
 /** [UI-98] The time format's choices as Settings names them. */
 const TIME_FORMAT_NAMES: Record<TimeFormat, string> = { '24h': '24-hour', '12h': '12-hour' };
@@ -118,7 +109,7 @@ const emit = defineEmits<{
 }>();
 
 /** [UI-87] The open section's name, the phone's title for it and for "‹" over its items. */
-const sectionName = computed(() => SECTIONS.find(([k]) => k === props.section)?.[1]);
+const sectionName = computed(() => SETTINGS_SECTIONS.find(([k]) => k === props.section)?.[1]);
 /** [UI-22] [DATA-62] The Workdays row: the week's days from its start, each with whether it is one. */
 const week = computed(() =>
   weekRows(props.weekStart).map((day) => ({ ...day, on: props.workdays.includes(day.code) })),
@@ -222,7 +213,7 @@ function onTheme(e: Event) {
       title="Settings"
       close-label="Close settings"
       tabs-label="Settings sections"
-      :tabs="SECTIONS"
+      :tabs="SETTINGS_SECTIONS"
       :current="section"
       @select="(k) => emit('section', k)"
     />
@@ -231,7 +222,7 @@ function onTheme(e: Event) {
       v-if="phoneScreen === 'sections'"
       ref="sectionList"
       label="Settings sections"
-      :rows="SECTIONS"
+      :rows="SETTINGS_SECTIONS"
       @open="(k) => emit('section', k)"
     />
 

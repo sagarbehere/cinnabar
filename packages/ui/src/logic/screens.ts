@@ -4,8 +4,18 @@ import type { PropertyType, PropId, PropKey } from '@cinnabar/filter';
 import type { HelpSubpage } from './about';
 import type { IconName } from './icons';
 
-/** [UI-64] Settings' sections, in their tabs' order. */
-export type SettingsSection = 'general' | 'notifications' | 'views' | 'properties' | 'tags' | 'data' | 'sync';
+/** [UI-64] Settings' sections, in their tabs' order, with their names. */
+export const SETTINGS_SECTIONS = [
+  ['general', 'General'],
+  ['notifications', 'Notifications'],
+  ['views', 'Views'],
+  ['properties', 'Properties'],
+  ['tags', 'Tags'],
+  ['data', 'Data'],
+  ['sync', 'Sync'],
+] as const;
+/** [UI-64] One of Settings' sections. */
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number][0];
 /** [UI-87] Settings' screens on the phone (D74), each over the one before: its sections, one section, a list's item over it (R-279). */
 const SETTINGS_PHONE_SCREENS = ['sections', 'section', 'panel'] as const;
 /** [UI-87] Which of Settings' screens is on top on the phone. */
@@ -24,8 +34,18 @@ export type SyncPage = 'choose' | 'relay' | 'phrase' | 'join';
 /** [UI-80] Add a device's pages: the warning, then the code or the words (ADR 146). */
 export type AddDevicePage = 'warning' | 'code' | 'words';
 
-/** [UI-60] Help's pages; `diagnostics` only where the log is written ([UI-116]), `about` last ([UI-117]). */
-export type HelpPageKey = 'creating' | 'syntax' | 'keys' | 'diagnostics' | 'about';
+/** [UI-60] Help's pages in their order, with their titles; `diagnostics` only where the log is written ([UI-116]), `about` last ([UI-117]). */
+const HELP_PAGES = [
+  ['creating', 'Creating tasks'], // [UI-71] what a new user needs first (ADR 041)
+  ['syntax', 'Filter syntax'],
+  ['keys', 'Keyboard shortcuts'],
+  ['diagnostics', 'Diagnostics'],
+  ['about', 'About'],
+] as const;
+/** [UI-60] One of Help's pages. */
+export type HelpPageKey = (typeof HELP_PAGES)[number][0];
+/** [UI-60] A page Help offers, with its title. */
+export type HelpPage = readonly [HelpPageKey, string];
 
 /** [UI-87] Help's screens on the phone, each over the one before, as Settings' are: its list of pages, then a page. */
 const HELP_PHONE_SCREENS = ['pages', 'page'] as const;
@@ -45,21 +65,17 @@ export const HELP_SUBPAGES: Readonly<Record<HelpSubpage, { under: HelpPageKey; t
   openSource: { under: 'about', title: 'All open-source licences' },
 };
 
-/** [UI-60] Help's pages in their order, with their titles. */
-const HELP_PAGES: readonly [HelpPageKey, string][] = [
-  ['creating', 'Creating tasks'], // [UI-71] what a new user needs first (ADR 041)
-  ['syntax', 'Filter syntax'],
-  ['keys', 'Keyboard shortcuts'],
-  ['diagnostics', 'Diagnostics'],
-  ['about', 'About'],
-];
-
 /**
  * [UI-60] The pages Help offers: the keyboard shortcuts' only where a keyboard may come ([UI-86]: not in the phone's
- * arrangement), Diagnostics only where the log is written ([UI-116]), About last everywhere ([UI-117]).
+ * arrangement, as core's `help.shortcuts` isn't offered there), Diagnostics only where the log is written ([UI-116]),
+ * About last everywhere ([UI-117]). The one decision: the store and the screen both ask it.
  */
-export const helpPages = (o: { shortcuts: boolean; diagnostics: boolean }): readonly [HelpPageKey, string][] =>
-  HELP_PAGES.filter(([k]) => (k === 'keys' ? o.shortcuts : k === 'diagnostics' ? o.diagnostics : true));
+export const offeredHelpPages = (o: { phone: boolean; diagnostics: boolean }): readonly HelpPage[] =>
+  HELP_PAGES.filter(([k]) => (k === 'keys' ? !o.phone : k === 'diagnostics' ? o.diagnostics : true));
+
+/** [UI-60] The page Help shows: the one asked for while it is offered, else the first offered (Creating tasks). */
+export const shownHelpPage = (asked: HelpPageKey, offered: readonly HelpPage[]): HelpPageKey =>
+  offered.some(([k]) => k === asked) ? asked : offered[0]![0];
 
 /** [UI-58] One view in Settings → Views' list. */
 export interface SettingsView {

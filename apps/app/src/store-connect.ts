@@ -59,7 +59,7 @@ function uiFor(b: StoreSections, o: Pick<AppOptions, 'about'>): (t: Target) => U
         if (v) await selection.openView(v.id);
       }),
     showShortcuts: () => editor.leaveEditor(() => screens.openHelp('keys')), // [UI-60]
-    openHelp: (page) => editor.leaveEditor(() => screens.openHelp(page)),
+    openHelp: () => editor.leaveEditor(() => screens.openHelp()),
     // [UI-117] from About, so no editor is open; the texts loaded first, once, so the page opens whole
     openLicence: async () => {
       if (!state.licenceTexts) state.licenceTexts = markRaw(await o.about.licences());

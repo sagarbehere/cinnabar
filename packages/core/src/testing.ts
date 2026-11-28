@@ -496,7 +496,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     stopSelecting: () => void calls.push('stop selecting'),
     openQuickFilter: () => void calls.push('quick filter'),
     openTrash: () => void calls.push('trash'),
-    openHelp: (p) => void calls.push(`help ${p ?? ''}`),
+    openHelp: () => void calls.push('help'),
     openLicence: () => void calls.push('licence'),
     openOpenSource: () => void calls.push('open source'),
     openProjectLink: (link) => void calls.push(`link ${link}`),

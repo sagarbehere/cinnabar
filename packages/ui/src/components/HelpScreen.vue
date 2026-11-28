@@ -5,30 +5,32 @@
 import PhoneScreenList from './PhoneScreenList.vue';
 import PhoneScreenTop from './PhoneScreenTop.vue';
 import TabbedScreenTop from './TabbedScreenTop.vue';
-import { helpDepth, helpPages, type HelpPageKey, type HelpPhoneScreen } from '../logic/screens';
+import { helpDepth, offeredHelpPages, shownHelpPage, type HelpPageKey, type HelpPhoneScreen } from '../logic/screens';
 
 import { computed, nextTick, ref, watch } from 'vue';
 
-// `shortcuts` defaults to shown: a boolean prop left out is false in Vue, which hid the page wherever it wasn't passed
 const props = withDefaults(
   defineProps<{
     page: HelpPageKey;
     diagnostics?: boolean;
-    /** [UI-86] The keyboard shortcuts' page: not in the phone's arrangement, which no keyboard comes with. */
-    shortcuts?: boolean;
-    /** [UI-87] On the phone, which of its screens is on top; null on the desktop, which shows the tabs and a page. */
+    /**
+     * [UI-87] On the phone, which of its screens is on top; null on the desktop, which shows the tabs and a page. The
+     * phone's arrangement offers no keyboard shortcuts' page ([UI-86], `offeredHelpPages`).
+     */
     phoneScreen?: HelpPhoneScreen | null | undefined;
     /** [UI-117] The title of a page under the page shown (About's Licence), shown over it; none: the page itself. */
     subpage?: string | null | undefined;
   }>(),
-  { shortcuts: true, phoneScreen: null, subpage: null },
+  { phoneScreen: null, subpage: null },
 );
-const PAGES = computed(() => helpPages({ shortcuts: props.shortcuts, diagnostics: props.diagnostics ?? false }));
+const PAGES = computed(() =>
+  offeredHelpPages({ phone: props.phoneScreen !== null, diagnostics: props.diagnostics ?? false }),
+);
 /**
- * The page shown, its one owner: the one asked for while it is offered, else the first (a window gone to the phone's
- * arrangement on the shortcuts' page, a log gone): the title, the tab marked current and the slot's page agree.
+ * The page shown (`shownHelpPage`, as the store opens it): a window gone to the phone's arrangement on the shortcuts'
+ * page shows the first; the title, the tab marked current and the slot's page agree.
  */
-const shown = computed(() => (PAGES.value.some(([k]) => k === props.page) ? props.page : PAGES.value[0]![0]));
+const shown = computed(() => shownHelpPage(props.page, PAGES.value));
 const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 /** The title of the page shown. */
 const pageTitle = computed(() => PAGES.value.find(([k]) => k === shown.value)?.[1]);

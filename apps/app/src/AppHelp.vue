@@ -26,7 +26,6 @@ const APP_ICON = `${import.meta.env.BASE_URL}icons/192x192.png`;
   <HelpScreen
     :page="store.state.helpPage"
     :diagnostics="store.diagnostics.value !== null"
-    :shortcuts="!store.state.phone"
     :phone-screen="store.state.phone ? store.state.helpPhoneScreen : null"
     :subpage="store.state.helpSubpage && HELP_SUBPAGES[store.state.helpSubpage].title"
     @page="(k) => store.openHelp(k)"

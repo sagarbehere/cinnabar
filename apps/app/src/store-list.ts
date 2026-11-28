@@ -37,6 +37,7 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     onRefresh: loading.onRefresh,
     timeFormat: f.synced.timeFormatOrDefault,
     readDiagnostics: diagnosticsReader(state, o.wakes),
+    diagnostics: o.wakes !== null,
   });
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`), subscribed at start.
   const changes = trackChanges({

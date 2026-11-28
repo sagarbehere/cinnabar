@@ -119,13 +119,13 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect([store.state.screen, store.state.trash.items.map((i) => i.title)]).toEqual(['trash', ['Plan trip']]);
 
     await store.runKey('Escape');
-    await store.openHelp('keys');
+    await store.openHelp('syntax');
     await settle();
     history.back();
     await settle();
     history.forward();
     await settle();
-    expect([store.state.screen, store.state.helpPage]).toEqual(['help', 'keys']);
+    expect([store.state.screen, store.state.helpPage]).toEqual(['help', 'syntax']);
 
     await store.runKey('Escape');
     await store.run('help.filterSyntax');
@@ -311,6 +311,20 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     await store.runKey('Escape');
     await settle();
     expect([store.state.screen, history.depth()]).toEqual(['list', 1]);
+  });
+
+  it('[UI-60] [UI-86] Help asked for on the keyboard shortcuts’ page on the phone keeps the page it shows, the first offered: the store and the screen agree', async () => {
+    const { store, settle } = await backStore();
+    await store.openHelp('keys'); // the phone's arrangement offers no shortcuts' page
+    await settle();
+    expect([store.state.screen, store.state.helpPhoneScreen, store.state.helpPage]).toEqual([
+      'help',
+      'page',
+      'creating',
+    ]);
+    const desktop = await backStore({ phone: false });
+    await desktop.store.openHelp('keys');
+    expect(desktop.store.state.helpPage).toBe('keys');
   });
 
   it('[UI-117] About’s Licence over About, Back to About, then to the list; forward brings it back; a page opened afresh has none', async () => {
