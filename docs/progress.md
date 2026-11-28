@@ -16,10 +16,10 @@ _Last updated: 2026-11-29, the hundred-and-thirty-first session._
 
 ## Next
 
-**Deployed:** the Mac app 0.9.0 (GitHub release v0.9.0 at 16f3ab1); the web app and TestFlight build 2376 at 47d3e4e; the relay on Evolu 8.27.2. **Next numbers:** D191, B-232, R-603, Q151, OQ-36, ADR 238, UI-119. **Full run:** 096f26a's passed (10.7 min).
+**Deployed:** the Mac app 0.9.0 (GitHub release v0.9.0 at 16f3ab1); the web app and TestFlight build 2376 at 47d3e4e; the relay on Evolu 8.27.2. **Next numbers:** D191, B-232, R-603, Q151, OQ-36, ADR 238, UI-119. **Full run:** 7254c4b's passed (10.7 min).
 
 **In order** (the owner, 2026-11-28):
-0. **ADR 237, the design system: built** (2026-11-28/29; units in its *As built*). The owner looks at it: the real app's screens (`~/cinnabar-launch/design-audit-2026-11-28/built/`, beside the proposal's renders) and every changed snapshot (`snapshots/index.html`, `snapshots-fixes/`); anything he dislikes is a follow-up unit. It ships with the next TestFlight build and Mac release.
+0. **ADR 237, the design system: built and pushed** (2026-11-28/29; units in its *As built*). The owner looks at it: the real app's screens beside the proposal (`~/cinnabar-launch/design-audit-2026-11-28/built/index.html`) and every changed snapshot (`snapshots/index.html`, `snapshots-fixes/`); anything he dislikes is a follow-up unit. It ships with the next TestFlight build and Mac release.
 0a. **The Mac app 0.9.0 is out** (the deploy log): the owner installs it on his wife's Mac; B-231 before 0.9.1; the update check works once the website is live.
 1. **The next TestFlight build** at the owner's word (everything since 47d3e4e: Help as Settings, About's way back, the build number line, the update notice code, 0.9.0).
 2. **Phase 7's week on the iPhone: started 2026-11-26**, ends 2026-12-03 at the earliest with no data loss; its record in ADR 207's *As built* ; the iPad's hand checks once. The scoped review and `npm run perf:sweep` (due: 40+ product commits) wait for the owner's word.
