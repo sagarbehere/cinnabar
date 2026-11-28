@@ -61,7 +61,7 @@ Reviewed up to: `806d6ed`
   - `state.helpPage` keeps the page that isn't offered, and a test pins that unseen state. `apps/app/src/state/phone-history.test.ts:120-128` builds a phone store (`backStore`'s `phone` defaults to true, `:10`), calls `openHelp('keys')`, and expects `helpPage` to be `'keys'`. The screen meanwhile shows Creating tasks.
 - **Canonical:** one ui-logic function decides the pages offered and the page shown (`offeredHelpPages({ phone, diagnostics })`, `shownHelpPage(asked, offered)`). `screens.ts`' `openHelp` stores the page actually shown; AppHelp and HelpScreen bind the result. Core's `onlyWhen` stays as the command's rule.
 - **Guard:** a store test that on the phone `openHelp('keys')` leaves `helpPage` as the first page offered (rewriting the test above).
-- **Status:** open
+- **Status:** fixed (7d7e8d9: `offeredHelpPages({ phone, diagnostics })` and `shownHelpPage(asked, offered)` in ui's `screens.ts` decide the pages and the page shown; the store's `openHelp` stores the page shown, HelpScreen reads the same two (its `shortcuts` prop gone); the phone test now expects the first page offered)
 
 #### R-606 Help's phone stack bolts its third level on in four places, and its focus rule is a looser copy of Settings'
 - **Severity:** debt
@@ -76,7 +76,7 @@ Reviewed up to: `806d6ed`
   - `screens.ts:10-20` and `:31-40` are two parallel sets of stack helpers.
 - **Canonical:** Settings' shape, `['pages','page','subpage']`, with `helpScreenUnder` deriving Back and the depth. Also one generic stack helper and one focus composable in `packages/ui/src/logic`, with Settings' text-field rule.
 - **Guard:** a reviewer item (jscpd can't see either copy). The composable's unit test holds the text-field rule.
-- **Status:** open
+- **Status:** fixed (0fb81af: Help's stack `['pages', 'page', 'subpage']` from one `phoneStack` shared with Settings; Back, the depth, the title and "‹" derived from it; `useStackFocus` in ui's logic holds the focus rule once, with Settings' text-field rule, tested)
 
 #### R-607 The version comparison is written twice, and the two copies accept different versions
 - **Severity:** debt
@@ -193,7 +193,7 @@ Reviewed up to: `806d6ed`
   - faf7dd09's sweep searched for `getSelection(`, so it found three copy keys, not four.
 - **Canonical:** one helper in `logic/keymap.ts` that every copy binding goes through (`copyKey(act)` → `textSelected() ? undefined : act`).
 - **Guard:** a test built from the keymaps: every binding of a `Mod+C` key is made through that helper.
-- **Status:** open
+- **Status:** fixed (277c97b: the rule moved into `bindKeys`: a key marked `copies` in core's keymaps runs nothing while text is selected, so set-up's copy key gives way too and the components' own checks go; core's test holds every key on `COPY_KEY` to the mark, ui's test each marked key to the rule. Not the `copyKey` helper: in `bindKeys` no binding can forget it)
 
 #### R-615 On iOS, a failed share sheet is reported without its cause
 - **Severity:** minor (a suspicion about real failures; the code path is confirmed)
@@ -294,7 +294,7 @@ Reviewed up to: `806d6ed`
   - `HelpPageKey` and `SettingsSection` (`screens.ts:8`) are unions written beside their tables (`screens.ts:49`, `SettingsScreen.vue:42`).
 - **Canonical:** drop the parameter from the port, and derive each union from its table (`as const`).
 - **Guard:** the type, once derived.
-- **Status:** open
+- **Status:** fixed (7d7e8d9: the port's `openHelp()` takes no page; `HelpPageKey` and `SettingsSection` derived from `HELP_PAGES` and `SETTINGS_SECTIONS`, the latter moved to `screens.ts`)
 
 #### R-624 Records and comments left behind by the range
 - **Severity:** minor
