@@ -715,7 +715,7 @@
     "tests/perf/budget.test.ts": 4,
     "tests/perf/measure.ts": 8,
     "tests/perf/scan.test.ts": 1,
-    "tests/perf/sweep.spec.ts": 26,
+    "tests/perf/sweep.spec.ts": 25,
     "tests/setup/close-evolu.ts": 1,
     "tests/sync/builtins.test.ts": 1,
     "tests/sync/convergence.test.ts": 2,

@@ -4,8 +4,8 @@
 // beside other tests, it measures the load. Each command runs as the palette's Enter on it runs it (`onPick`), so the
 // palette's own search is timed once, apart.
 import { writeFileSync } from 'node:fs';
-import type { CDPSession, Page } from '@playwright/test';
 import type { BareCommandId } from '../../packages/core/src/commands/args';
+import type { CDPSession, Page } from '@playwright/test';
 import { CEILINGS_JUDGED_HERE, EMPTY_APP, expect, test } from '../e2e/support/fixtures';
 import { largeExport } from '../e2e/support/dataset';
 import { openViewByKey } from '../e2e/support/screens';
@@ -31,6 +31,7 @@ import { queueIdle } from '../e2e/support/queue';
 import { screenTitle } from '../e2e/support/landmarks';
 import { CEILING_LOG } from '../../apps/app/src/fault-log';
 import { createDefaultRegistry } from '../../packages/core/src/commands/defaults';
+import { NOT_REACHED, type Arrangement } from './not-reached';
 
 /**
  * D92: a step's longest main-thread task at 4 times slower: 500 ms, about 125 ms in use (the owner, 2026-11-14: care about what is
@@ -266,31 +267,6 @@ const CONTEXTS: {
   },
 ];
 
-/** Palette commands the sweep can't reach, by the arrangements where it can't, each with its reason. */
-const NOT_REACHED: Partial<Record<BareCommandId, readonly ('desktop' | 'phone')[]>> = {
-  // by id: a command renamed or gone leaves an entry that doesn't compile (N3)
-  // Offered only while this device syncs: the sweep's app has no relay.
-  'sync.pause': ['desktop', 'phone'],
-  'sync.resume': ['desktop', 'phone'],
-  'sync.addDevice': ['desktop', 'phone'],
-  'sync.remove': ['desktop', 'phone'],
-  // [UI-81] Offered only while a new version waits: the tests block the service worker, and only the Mac's release build asks for one to download.
-  'app.update': ['desktop', 'phone'],
-  'app.downloadUpdate': ['desktop', 'phone'],
-  'app.hideUpdate': ['desktop', 'phone'],
-  // [UI-83] Offered only in the phone's arrangement (`ctx.phone`); *Select* and *Done selecting* also under a finger (`touchFirst`, D96), which the sweep's desktop (a mouse) isn't.
-  'app.back': ['desktop'],
-  'view.showViews': ['desktop'],
-  'selection.start': ['desktop'],
-  'selection.done': ['desktop'],
-  // [CMD-50] The side pane's ×: the phone's panes are screens, which Back closes.
-  'pane.close': ['phone'],
-  // Offered on a view out of the sidebar; *Unpin from sidebar* is timed, and its undo, which pins it again, with it.
-  'view.pin': ['desktop', 'phone'],
-  // [VIEW-17] Offered on a pinned task's view while the task is in the Trash: the same restore as the Trash's *Restore*, timed there.
-  'view.restoreTask': ['desktop', 'phone'],
-};
-
 test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: no main-thread task over 500 ms, none busy over 2 s (B-94)', async ({
   page,
 }) => {
@@ -333,7 +309,7 @@ test('ADR 186: every palette command at 10,000 tasks, Chromium 4 times slower: n
   results.push({ command: 'the palette’s search', on: 'a task', longestMs: Math.max(0, ...(await longTasks(page))) });
 
   const done = new Set<string>(TIMED_WITH_EACH);
-  const arrangement = test.info().project.name === 'sweep-phone' ? 'phone' : 'desktop';
+  const arrangement: Arrangement = test.info().project.name === 'sweep-phone' ? 'phone' : 'desktop';
   const offeredOn = new Map<string, Set<string>>();
   const profiles: string[] = []; // R-416: each step over its limit, its profile
   for (const context of CONTEXTS.filter((c) => !c.only || c.only === arrangement)) {
