@@ -13,11 +13,12 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { delimiter, dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { APP_VERSION } from '../packages/core/src/app-info';
 import { projectLinks } from './lib/build-info';
-import { deployProblem, deployState, headDeployGate } from './lib/deploy-web';
-import { findCargo } from './lib/format-rust';
+import { deployProblem, deployState, gateWords, headDeployGate } from './lib/deploy-web';
+import { pathWithCargo } from './lib/format-rust';
+import { ghRead, ghRun, releaseState } from './lib/gh';
 import { changedPaths, git, isAncestor } from './lib/git';
 import { REPO_ROOT } from './lib/paths';
 import {
@@ -26,7 +27,7 @@ import {
   DMG_NAME,
   LATEST_NAME,
   RELEASE_DIR,
-  dataCheckRecorded,
+  dataCheckProblem,
   gatekeeperArgs,
   latestTagArgs,
   latestTagOf,
@@ -55,20 +56,7 @@ const run = (command: string, args: string[], env?: NodeJS.ProcessEnv) =>
   execFileSync(command, args, { stdio: 'inherit', cwd: REPO_ROOT, env: env ?? process.env });
 
 fail(deployProblem(deployState(), 'the Mac app'));
-/** `gh`'s answer, its errors on the console; null when it fails (a release that doesn't exist, for `view`). */
-const ghRead = (args: string[], o: { allowFail?: boolean } = {}): string | null => {
-  try {
-    return execFileSync('gh', args, {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', o.allowFail ? 'ignore' : 'inherit'],
-    });
-  } catch (error) {
-    if (o.allowFail) return null;
-    throw error;
-  }
-};
-fail(versionProblem(APP_VERSION, latestTagOf(ghRead(latestTagArgs()) ?? '')));
+fail(versionProblem(APP_VERSION, latestTagOf(ghRead(latestTagArgs()))));
 
 const dmg = join(RELEASE_DIR, DMG_NAME);
 const latest = join(RELEASE_DIR, LATEST_NAME);
@@ -84,17 +72,13 @@ if (process.argv.includes('--publish')) {
       pathsSince: builtFrom === null ? [] : changedPaths(builtFrom, head).map((c) => c.path),
     }),
   );
-  if (!dataCheckRecorded(readFileSync(join(REPO_ROOT, 'docs/runbooks.md'), 'utf8'), APP_VERSION))
-    throw new Error(
-      `No data check is recorded for ${APP_VERSION}: install the build over the previous one, find the same account, and add "- Mac ${APP_VERSION}: data check passed <date>, …" under "Mac releases" in docs/runbooks.md (ADR 219 decision 10).`,
-    );
+  fail(dataCheckProblem(readFileSync(join(REPO_ROOT, 'docs/runbooks.md'), 'utf8'), APP_VERSION));
   for (const file of [dmg, latest])
     if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:mac\` again.`);
-  const step = publishStep(ghRead(releaseStateArgs(APP_VERSION), { allowFail: true }));
+  const step = publishStep(releaseState(releaseStateArgs(APP_VERSION)));
   if (typeof step === 'object') throw new Error(step.problem);
   if (step === 'create')
-    run(
-      'gh',
+    ghRun(
       releaseCreateArgs({
         version: APP_VERSION,
         files: [dmg, latest],
@@ -102,8 +86,8 @@ if (process.argv.includes('--publish')) {
         commit: builtFrom ?? head,
       }),
     );
-  else run('gh', releaseUploadArgs(APP_VERSION, [dmg, latest])); // a draft a stopped run left: its files again
-  run('gh', releasePublishArgs(APP_VERSION));
+  else ghRun(releaseUploadArgs(APP_VERSION, [dmg, latest])); // a draft a stopped run left: its files again
+  ghRun(releasePublishArgs(APP_VERSION));
   console.log(`release:mac: v${APP_VERSION} published, with ${DMG_NAME} and ${LATEST_NAME}.`);
 } else {
   const gate = headDeployGate(process.argv.slice(2));
@@ -112,14 +96,8 @@ if (process.argv.includes('--publish')) {
   if ('problem' in keys) throw new Error(keys.problem);
   if (!existsSync(keys.keyPath)) throw new Error(`The API key's file isn't at ${keys.keyPath}.`);
   const head = git(['rev-parse', 'HEAD']);
-  console.log(
-    `release:mac: ${APP_VERSION} of ${head.slice(0, 7)}, ${gate.kind === 'full-run' ? `the full run of ${gate.commit.slice(0, 7)} passed` : `WITHOUT a full run (${gate.reason})`}`,
-  );
-  const cargo = findCargo(process.env, existsSync);
-  const env = {
-    ...releaseEnv(process.env, keys),
-    PATH: cargo ? `${dirname(cargo)}${delimiter}${process.env.PATH ?? ''}` : process.env.PATH, // Tauri runs cargo
-  };
+  console.log(`release:mac: ${APP_VERSION} of ${head.slice(0, 7)}, ${gateWords(gate)}`);
+  const env = { ...releaseEnv(process.env, keys), PATH: pathWithCargo(process.env, existsSync) }; // Tauri runs cargo
   rmSync(DMG_DIR, { recursive: true, force: true });
   execFileSync('npx', macBuildArgs(macReleaseConfig()), { cwd: join(REPO_ROOT, 'apps/app'), stdio: 'inherit', env });
   const built = theDmg(existsSync(DMG_DIR) ? readdirSync(DMG_DIR) : []);

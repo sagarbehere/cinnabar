@@ -10,11 +10,16 @@ describe('ADR 207 unit 6: npm run testflight', () => {
   };
 
   it('takes the team and the API key from the environment, and names each that is missing', () => {
-    expect(uploadKeys(env)).toEqual({ team: 'TEAM123', keyId: 'KEY456', issuer: 'issuer-789' });
-    expect(uploadKeys({ ...env, APP_STORE_CONNECT_KEY_ID: ' ' })).toEqual({
+    expect(uploadKeys(env, '/home/a')).toEqual({
+      team: 'TEAM123',
+      keyId: 'KEY456',
+      issuer: 'issuer-789',
+      keyPath: '/home/a/.appstoreconnect/private_keys/AuthKey_KEY456.p8',
+    });
+    expect(uploadKeys({ ...env, APP_STORE_CONNECT_KEY_ID: ' ' }, '/home/a')).toEqual({
       problem: expect.stringMatching(/^Set APP_STORE_CONNECT_KEY_ID first/),
     });
-    expect(uploadKeys({})).toEqual({
+    expect(uploadKeys({}, '/home/a')).toEqual({
       problem: expect.stringContaining(
         'APPLE_DEVELOPMENT_TEAM (the team id), APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID',
       ),
@@ -35,7 +40,7 @@ describe('ADR 207 unit 6: npm run testflight', () => {
     expect(theIpa(['Cinnabar.ipa', 'ExportOptions.plist'])).toEqual({ ipa: `${IPA_DIR}/Cinnabar.ipa` });
     expect(theIpa(['ExportOptions.plist'])).toEqual({ problem: expect.stringContaining('found none') });
     expect(theIpa(['a.ipa', 'b.ipa'])).toEqual({ problem: expect.stringContaining('found a.ipa, b.ipa') });
-    const keys = { team: 'TEAM123', keyId: 'KEY456', issuer: 'issuer-789' };
+    const keys = { team: 'TEAM123', keyId: 'KEY456', issuer: 'issuer-789', keyPath: '/home/a/AuthKey_KEY456.p8' };
     expect(altoolArgs('/x/Cinnabar.ipa', keys)).toEqual([
       'altool',
       '--upload-package',

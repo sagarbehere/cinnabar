@@ -3,6 +3,7 @@
  * team come from the environment, never a file in the repo (decision 6), so a fork uploads under its own account.
  */
 import { join } from 'node:path';
+import { appStoreConnectKey, type AppStoreKey } from './app-store-key';
 import { REPO_ROOT } from './paths';
 
 /**
@@ -15,31 +16,23 @@ export const BUILD_REWRITES = 'apps/app/src-tauri/gen/apple';
 /** Where `tauri ios build` leaves the device's IPA. */
 export const IPA_DIR = join(REPO_ROOT, 'apps/app/src-tauri/gen/apple/build/arm64');
 
-export interface UploadKeys {
+export interface UploadKeys extends AppStoreKey {
   team: string;
-  keyId: string;
-  issuer: string;
 }
 
 /**
  * The team to sign with and the App Store Connect API key to upload with, or what is missing. The key's file,
  * `AuthKey_<key id>.p8`, is where altool looks (`~/.appstoreconnect/private_keys`, among others).
  */
-export function uploadKeys(env: NodeJS.ProcessEnv): UploadKeys | { problem: string } {
-  const read = (name: string) => env[name]?.trim() || null;
-  const team = read('APPLE_DEVELOPMENT_TEAM');
-  const keyId = read('APP_STORE_CONNECT_KEY_ID');
-  const issuer = read('APP_STORE_CONNECT_ISSUER_ID');
-  const missing = [
-    !team && 'APPLE_DEVELOPMENT_TEAM (the team id)',
-    !keyId && 'APP_STORE_CONNECT_KEY_ID',
-    !issuer && 'APP_STORE_CONNECT_ISSUER_ID',
-  ].filter(Boolean);
-  if (!team || !keyId || !issuer)
-    return {
-      problem: `Set ${missing.join(', ')} first: your Apple Developer team id, and an App Store Connect API key's id and issuer (App Store Connect → Users and Access → Integrations), its .p8 file in ~/.appstoreconnect/private_keys/.`,
-    };
-  return { team, keyId, issuer };
+export function uploadKeys(env: NodeJS.ProcessEnv, home: string): UploadKeys | { problem: string } {
+  const key = appStoreConnectKey(env, home, {
+    name: 'APPLE_DEVELOPMENT_TEAM',
+    missing: 'APPLE_DEVELOPMENT_TEAM (the team id)',
+    where: 'your Apple Developer team id',
+  });
+  if ('problem' in key) return key;
+  const { own: team, ...rest } = key;
+  return { team, ...rest };
 }
 
 /**

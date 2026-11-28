@@ -7,6 +7,7 @@ import {
   appProtocol,
   deployGate,
   deployProblem,
+  gateWords,
   overrideArg,
   projectArg,
   readEvoluVersion,
@@ -93,6 +94,11 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
     expect(overrideArg(['--without-full-run', 'the load held the run'])).toBe('the load held the run');
     expect(() => overrideArg(['--without-full-run'])).toThrow(/Say why/);
     expect(() => overrideArg(['--without-full-run', '--project', 'x'])).toThrow(/Say why/);
+    // every deploy's first line says the same of its gate (the web app, TestFlight, the Mac release)
+    expect([
+      gateWords({ kind: 'full-run', commit: '0123456789abcdef' }),
+      gateWords({ kind: 'override', reason: 'the load held the run' }),
+    ]).toEqual(['the full run of 0123456 passed', 'WITHOUT a full run (the load held the run)']);
     const args = wranglerArgs({
       project: 'web-app',
       dir: 'apps/app/dist',

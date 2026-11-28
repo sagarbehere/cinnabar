@@ -630,6 +630,11 @@ const CASES = {
     caught: "execFileSync('git', ['rev-parse', 'HEAD']);",
     passed: "git(['rev-parse', 'HEAD']);",
   },
+  'gh-outside-lib': {
+    file: 'scripts/release-mac.ts',
+    caught: "return execFileSync('gh', args, { cwd: REPO_ROOT, encoding: 'utf8' });",
+    passed: 'fail(versionProblem(APP_VERSION, latestTagOf(ghRead(latestTagArgs()))));',
+  },
   'filter-text-surgery': {
     file: 'packages/ui/src/logic/builder.ts',
     caught: 'const m = formatFilter(f, schema, { symbols: true }).match(/x/);',

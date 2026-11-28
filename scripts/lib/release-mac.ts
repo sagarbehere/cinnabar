@@ -8,6 +8,7 @@
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { isNewerVersion, isVersion, websitePage } from '../../packages/core/src/updates';
+import { appStoreConnectKey, type AppStoreKey } from './app-store-key';
 import { REPO_ROOT } from './paths';
 import { tauriMacosConfig } from './tauri-config';
 
@@ -22,13 +23,9 @@ const MAC_TARGET = 'aarch64-apple-darwin';
 /** Where `tauri build` leaves the disk image for that target. */
 export const DMG_DIR = join(REPO_ROOT, `apps/app/src-tauri/target/${MAC_TARGET}/release/bundle/dmg`);
 
-export interface ReleaseKeys {
+export interface ReleaseKeys extends AppStoreKey {
   /** The Developer ID Application identity's name, as the keychain lists it. */
   identity: string;
-  keyId: string;
-  issuer: string;
-  /** The App Store Connect API key's `.p8`, which notarization reads. */
-  keyPath: string;
 }
 
 /**
@@ -36,24 +33,18 @@ export interface ReleaseKeys {
  * what is missing. Only a Developer ID Application identity: a development identity's app wouldn't open elsewhere.
  */
 export function releaseKeys(env: NodeJS.ProcessEnv, home: string): ReleaseKeys | { problem: string } {
-  const read = (name: string) => env[name]?.trim() || null;
-  const identity = read('APPLE_SIGNING_IDENTITY');
-  const keyId = read('APP_STORE_CONNECT_KEY_ID');
-  const issuer = read('APP_STORE_CONNECT_ISSUER_ID');
-  const missing = [
-    !identity && 'APPLE_SIGNING_IDENTITY (your "Developer ID Application: …" identity)',
-    !keyId && 'APP_STORE_CONNECT_KEY_ID',
-    !issuer && 'APP_STORE_CONNECT_ISSUER_ID',
-  ].filter(Boolean);
-  if (!identity || !keyId || !issuer)
-    return {
-      problem: `Set ${missing.join(', ')} first: the identity \`security find-identity -v -p codesigning\` lists, and the App Store Connect API key TestFlight uses, its .p8 file in ~/.appstoreconnect/private_keys/.`,
-    };
+  const key = appStoreConnectKey(env, home, {
+    name: 'APPLE_SIGNING_IDENTITY',
+    missing: 'APPLE_SIGNING_IDENTITY (your "Developer ID Application: …" identity)',
+    where: 'the identity `security find-identity -v -p codesigning` lists (the key is the one TestFlight uses)',
+  });
+  if ('problem' in key) return key;
+  const { own: identity, ...rest } = key;
   if (!identity.startsWith('Developer ID Application:'))
     return {
       problem: `APPLE_SIGNING_IDENTITY is "${identity}": a release is signed with a "Developer ID Application: …" identity, so it opens on any Mac.`,
     };
-  return { identity, keyId, issuer, keyPath: join(home, '.appstoreconnect/private_keys', `AuthKey_${keyId}.p8`) };
+  return { identity, ...rest };
 }
 
 /** `gh`'s arguments for the latest published release's tag: none printed when there is no release yet. */
@@ -88,11 +79,15 @@ export function versionProblem(version: string, latestTag: string | null): strin
 }
 
 /**
- * Decision 10: the data check's record for `version` in docs/runbooks.md (a line `- Mac <version>: data check passed …`),
- * which the person writes after installing the build over the previous one and finding the same account.
+ * Decision 10: why `version` can't be published for want of the data check's record in docs/runbooks.md (a line
+ * `- Mac <version>: data check passed …`, which the person writes after installing the build over the previous one and
+ * finding the same account), or null when it is recorded.
  */
-export const dataCheckRecorded = (runbooks: string, version: string): boolean =>
-  runbooks.split('\n').some((line) => line.startsWith(`- Mac ${version}: data check passed`));
+export function dataCheckProblem(runbooks: string, version: string): string | null {
+  const record = `- Mac ${version}: data check passed`;
+  if (runbooks.split('\n').some((line) => line.startsWith(record))) return null;
+  return `No data check is recorded for ${version}: install the build over the previous one, find the same account, and add "${record} <date>, …" under "Mac releases" in docs/runbooks.md (ADR 219 decision 10).`;
+}
 
 /**
  * `tauri build`'s arguments: the release build for Apple Silicon, its app and disk image, with the update check

@@ -12,6 +12,7 @@ import {
   askRelay,
   deployProblem,
   deployState,
+  gateWords,
   headDeployGate,
   projectArg,
   relayCheck,
@@ -27,11 +28,7 @@ const problem = deployProblem(deployState(), 'the web app');
 if (problem) throw new Error(problem);
 const gate = headDeployGate(process.argv.slice(2));
 if ('problem' in gate) throw new Error(gate.problem);
-console.log(
-  gate.kind === 'full-run'
-    ? `deploy:web: the full run of ${gate.commit.slice(0, 7)} passed`
-    : `deploy:web: WITHOUT a full run (${gate.reason}); the deployment's message records it`,
-);
+console.log(`deploy:web: ${gateWords(gate)}${gate.kind === 'override' ? "; the deployment's message records it" : ''}`);
 
 const versionUrl = relayVersionUrl(process.argv.slice(2));
 const relay = versionUrl && (await askRelay(versionUrl));

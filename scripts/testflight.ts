@@ -10,20 +10,15 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
-import { delimiter, dirname, join } from 'node:path';
-import { deployProblem, deployState, headDeployGate } from './lib/deploy-web';
-import { findCargo } from './lib/format-rust';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { deployProblem, deployState, gateWords, headDeployGate } from './lib/deploy-web';
+import { pathWithCargo } from './lib/format-rust';
 import { commitCount } from './lib/build-info';
 import { git } from './lib/git';
 import { REPO_ROOT } from './lib/paths';
 import { iosReleaseConfig } from './lib/tauri-config';
 import { BUILD_REWRITES, IPA_DIR, altoolArgs, iosBuildArgs, theIpa, uploadKeys } from './lib/testflight';
-
-/** The PATH with cargo's folder first, wherever `findCargo` found it; as it was when there is none (Tauri then says so). */
-const withCargo = (env: NodeJS.ProcessEnv): string | undefined => {
-  const cargo = findCargo(env, existsSync);
-  return cargo ? `${dirname(cargo)}${delimiter}${env.PATH ?? ''}` : env.PATH;
-};
 
 const problem = deployProblem(deployState(), 'the iOS app');
 if (problem) throw new Error(problem);
@@ -31,13 +26,13 @@ const gate = headDeployGate(process.argv.slice(2));
 /** ADR 232 decision 6: the web view readable from Safari's inspector only in a build made to measure. */
 const inspectable = process.argv.includes('--inspectable');
 if ('problem' in gate) throw new Error(gate.problem);
-const keys = uploadKeys(process.env);
+const keys = uploadKeys(process.env, homedir());
 if ('problem' in keys) throw new Error(keys.problem);
 
 const count = commitCount();
 const config = iosReleaseConfig({ commitCount: count });
 console.log(
-  `testflight: build ${count} of ${git(['rev-parse', '--short', 'HEAD'])}${inspectable ? ', inspectable' : ''}, ${gate.kind === 'full-run' ? `the full run of ${gate.commit.slice(0, 7)} passed` : `WITHOUT a full run (${gate.reason})`}`,
+  `testflight: build ${count} of ${git(['rev-parse', '--short', 'HEAD'])}${inspectable ? ', inspectable' : ''}, ${gateWords(gate)}`,
 );
 
 rmSync(IPA_DIR, { recursive: true, force: true });
@@ -45,7 +40,7 @@ try {
   execFileSync('npx', iosBuildArgs(config, { inspectable }), {
     cwd: join(REPO_ROOT, 'apps/app'),
     stdio: 'inherit',
-    env: { ...process.env, PATH: withCargo(process.env) }, // Tauri runs cargo: on the PATH, or rustup's default
+    env: { ...process.env, PATH: pathWithCargo(process.env, existsSync) }, // Tauri runs cargo: on the PATH, or rustup's default
   });
 } finally {
   git(['checkout', '--', BUILD_REWRITES]);

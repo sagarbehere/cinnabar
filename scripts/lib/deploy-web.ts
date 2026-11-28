@@ -118,6 +118,12 @@ export function headDeployGate(argv: readonly string[]): DeployGate | { problem:
   );
 }
 
+/** What a deploy's first line says of its gate: the full run that lets it go, or the override and its reason. */
+export const gateWords = (gate: DeployGate): string =>
+  gate.kind === 'full-run'
+    ? `the full run of ${gate.commit.slice(0, 7)} passed`
+    : `WITHOUT a full run (${gate.reason})`;
+
 /** The project name from `--project <name>`, which every deploy names (none is written in the repo). */
 export function projectArg(argv: readonly string[]): string | null {
   const i = argv.indexOf('--project');

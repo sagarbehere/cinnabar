@@ -1,5 +1,6 @@
+import { delimiter } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { findCargo, rustFormatStep } from './format-rust';
+import { findCargo, pathWithCargo, rustFormatStep } from './format-rust';
 
 describe('the Rust’s formatting where Rust is installed (ADR 215)', () => {
   it('finds cargo on the PATH first, else in ~/.cargo/bin, else none', () => {
@@ -13,6 +14,11 @@ describe('the Rust’s formatting where Rust is installed (ADR 215)', () => {
     expect(findCargo({ PATH: '/rust/bin' }, at('/rust/bin/cargo.exe'))).toBe('/rust/bin/cargo.exe');
     expect(findCargo(env, at())).toBeNull();
     expect(findCargo({}, at('/cargo'))).toBeNull(); // no PATH, no home: nothing to look in
+    // the PATH Tauri is run with: cargo's folder first, wherever it was found; as it was without one
+    expect(pathWithCargo(env, at('/home/me/.cargo/bin/cargo'))).toBe(
+      ['/home/me/.cargo/bin', '/usr/bin', '/opt/homebrew/bin'].join(delimiter),
+    );
+    expect(pathWithCargo(env, at())).toBe(env.PATH);
   });
 
   it('runs cargo fmt over the shell’s crate, checking only with --check; with no cargo, says what it skipped', () => {

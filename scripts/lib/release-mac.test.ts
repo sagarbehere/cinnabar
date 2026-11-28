@@ -3,7 +3,7 @@ import { NEWER_VERSIONS } from '../../packages/core/src/testing';
 import { deployProblem } from './deploy-web';
 import {
   DMG_DIR,
-  dataCheckRecorded,
+  dataCheckProblem,
   gatekeeperArgs,
   latestTagArgs,
   latestTagOf,
@@ -88,12 +88,15 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
       '- Mac 0.9.0: data check passed 2026-11-29, from the locally signed build',
       '- Mac 0.9.10: data check passed 2026-12-20',
     ].join('\n');
-    expect(['0.9.0', '0.9.10', '0.9.1', '0.9'].map((v) => dataCheckRecorded(runbooks, v))).toEqual([
+    expect(['0.9.0', '0.9.10', '0.9.1', '0.9'].map((v) => dataCheckProblem(runbooks, v) === null)).toEqual([
       true,
       true,
       false,
       false,
     ]);
+    expect(dataCheckProblem(runbooks, '0.9.1')).toContain(
+      'add "- Mac 0.9.1: data check passed <date>, …" under "Mac releases"',
+    );
   });
 
   it('builds for Apple Silicon, the app and its disk image, with the update check; Tauri signs and notarizes from the environment', () => {

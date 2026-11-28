@@ -841,6 +841,16 @@ export const SIGNATURES: Signature[] = [
     owner: 'git() in scripts/lib/git.ts',
     includeTests: true,
   },
+  // GitHub's `gh` runs through its owner, which throws on a failure and maps only a release not made yet to null, so a
+  // signed-out or offline gh never reads as "no release yet".
+  {
+    id: 'gh-outside-lib',
+    pattern: /\b(execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*['"`]gh\b/,
+    scope: ['scripts/**/*.{ts,mjs}', TESTS_TS],
+    allowed: ['scripts/lib/gh.ts', ...CHECKER],
+    owner: 'ghRead, releaseState, ghRun in scripts/lib/gh.ts',
+    includeTests: true,
+  },
   // ADR 119: filter text is edited by filter only (`formatConditionValue`, `readConditionValue`, `formatFilter`'s `symbols`).
   // One line only: text assigned to a name first and edited later isn't seen (named in ADR 119's Built section).
   {
