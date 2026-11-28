@@ -665,6 +665,16 @@ export const SIGNATURES: Signature[] = [
     allowed: [],
     owner: 'packages/ui/src/logic/click-intent.ts and its like, on Timers from packages/ui/src/logic/timing.ts',
   },
+  // A wait the page hands a module (`wait: (ms) => …`) is `windowWait`, beside the page's other timer adapters; a
+  // promise around a timer written again is a second copy of it. Blind spot: such a promise spread over lines (storage's
+  // trace collection, a timer raced with an answer, is one and no plain wait).
+  {
+    id: 'page-wait-by-hand',
+    pattern: /\bnew Promise\b.*\bsetTimeout\(/,
+    scope: PRODUCT,
+    allowed: ['packages/ui/src/logic/timing.ts'],
+    owner: 'windowWait in packages/ui/src/logic/timing.ts',
+  },
   // ADR 052, ADR 134: a `.catch` whose handler drops the error (no parameter, or one the handler never reads) hides it.
   {
     id: 'catch-to-fallback',

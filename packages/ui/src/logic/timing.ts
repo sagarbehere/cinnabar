@@ -102,6 +102,9 @@ export const windowTimers: Timers = {
   clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
 };
 
+/** The browser's wait: resolves after `ms`, for a module that takes its wait injected (tests pass one on their own clock). */
+export const windowWait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** The browser's interval: `tick` every `ms`, until the function it hands back is called. */
 export const windowEvery = (ms: number, tick: () => void): (() => void) => {
   const id = setInterval(tick, ms);

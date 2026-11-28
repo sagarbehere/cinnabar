@@ -28,6 +28,7 @@ import {
   TRACE_SETTLED_MS,
   timerNow,
   windowEvery,
+  windowWait,
 } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
 import type { PageLife as AppPageLife } from './page-life';
@@ -269,7 +270,7 @@ function pageHops(): Pick<ResumeTraceDeps['hops'], 'pageTimer' | 'pagePort'> {
   const waiting: (() => void)[] = [];
   channel.port2.onmessage = () => waiting.shift()?.();
   return {
-    pageTimer: () => new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 0)),
+    pageTimer: () => windowWait(0).then(() => undefined),
     pagePort: () =>
       new Promise<undefined>((resolve) => {
         waiting.push(() => resolve(undefined));
@@ -298,7 +299,7 @@ export function deviceResumeProbe(
     now: timerNow,
     mono: () => performance.now(),
     every: windowEvery,
-    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    wait: windowWait,
     hops: { database: opened.ping, ...pageHops() },
     ...deviceTrace,
     life: pageLife(window, life, timerNow),

@@ -15,7 +15,7 @@ import {
   type StuckOutcome,
 } from '@cinnabar/core';
 import { failureKind } from '@cinnabar/storage/failure-words';
-import { timerNow } from '@cinnabar/ui/logic';
+import { timerNow, windowWait } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
 import type { Host } from './host';
 import type { PageLife } from './page-life';
@@ -152,7 +152,7 @@ export function deviceStuckReload(
   const { wakes } = o;
   stuckReload({
     now: timerNow,
-    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    wait: windowWait,
     unconfirmedWrites: opened.unconfirmedWrites,
     guards: o.guards,
     lastInput: o.lastInput,

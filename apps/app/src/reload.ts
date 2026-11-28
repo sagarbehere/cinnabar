@@ -3,7 +3,7 @@
 // the reload the person asks for to update ([UI-81]) waits for those first, for at most `RELOAD_WRITES_WAIT_MS`. The
 // others decide for themselves: the stuck check reloads only when nothing waits (ADR 233), and a join or an erase
 // reloads onto another account, where what waited was the old one's; a start that failed while hidden had stored nothing.
-import { RELOAD_WRITES_POLL_MS, RELOAD_WRITES_WAIT_MS } from '@cinnabar/ui/logic';
+import { RELOAD_WRITES_POLL_MS, RELOAD_WRITES_WAIT_MS, windowWait } from '@cinnabar/ui/logic';
 import { logRaw } from './errors';
 import type { PageLife } from './page-life';
 import type { AppUpdates } from './service-worker';
@@ -41,7 +41,7 @@ async function whenWritten(d: WrittenDeps): Promise<void> {
 
 /** The page's waits and console, for `afterWrites`. */
 const PAGE_WAITS: Pick<WrittenDeps, 'wait' | 'log'> = {
-  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  wait: windowWait,
   log: (waiting) => logRaw(`reloading to update with ${waiting} write(s) not yet confirmed`),
 };
 

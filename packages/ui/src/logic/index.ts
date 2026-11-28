@@ -130,6 +130,7 @@ export {
   whileShown,
   windowEvery,
   windowTimers,
+  windowWait,
   type ShownLife,
   type Timers,
 } from './timing';

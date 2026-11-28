@@ -1,21 +1,34 @@
 // [UI-113] ADR 233: the page shown again after a long hide probes the database; stuck, with no write waiting, it reloads.
 import { describe, expect, it } from 'vitest';
 import { createRunner } from './runner';
-import type { Probe, ProbedShowing } from './showing-probe';
+import { createPageLife } from './page-life';
+import { probedShowings } from './showing-probe';
 import { stuckReload } from './stuck-reload';
 
-/** A page on a clock the test moves; the database answers when the test says. */
+/** A page on a clock the test moves, its life and showings the app's own (`page-life.ts`, `showing-probe.ts`) over a fake document; the database answers when the test says. */
 function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void } = {}) {
   let now = 1_000_000;
-  let visible = o.shown ?? true;
   let lastInput: number | null = null;
   let open = false;
   const queue = createRunner({ report: () => undefined, busy: { afterMs: 1e9, longMs: 1e9, show: () => undefined } });
-  const shown: ((showing: ProbedShowing) => void)[] = [];
-  const hidden: (() => void)[] = [];
-  let hiddenAt: number | null = null;
+  const listeners = new Map<string, (() => void)[]>();
+  const on = (type: string, listener: () => void) =>
+    void (listeners.get(type) ?? listeners.set(type, []).get(type)!).push(listener);
+  const doc = { visibilityState: (o.shown ?? true) ? 'visible' : 'hidden', addEventListener: on };
+  const life = createPageLife({
+    doc: doc as unknown as Document,
+    win: { addEventListener: on } as unknown as Window,
+    locks: { request: () => new Promise<never>(() => undefined), query: async () => ({}) } as unknown as LockManager,
+    newId: () => 'w1',
+    now: () => now,
+  });
+  const turn = (state: DocumentVisibilityState) => {
+    doc.visibilityState = state;
+    listeners.get('visibilitychange')?.forEach((l) => l());
+  };
   const timers: { at: number; fire: () => void }[] = [];
   const pings: { answer: () => void; fail: (e: unknown) => void }[] = [];
+  const ping = () => new Promise<number>((answer, fail) => void pings.push({ answer: () => answer(0), fail }));
   const lines: string[] = [];
   const reloads: number[] = [];
   let waiting = o.waiting ?? 0;
@@ -25,8 +38,8 @@ function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void }
     unconfirmedWrites: () => waiting,
     guards: { queuedSoFar: queue.queuedSoFar, oldestWaiting: queue.oldestWaiting, somethingOpen: () => open },
     lastInput: () => lastInput,
-    life: { shown: () => visible, onHidden: (l) => void hidden.push(l) },
-    onShowing: (l) => void shown.push(l),
+    life,
+    onShowing: probedShowings(life, ping, () => now),
     log: async (detail) => {
       lines.push(detail);
       o.duringLog?.();
@@ -45,22 +58,8 @@ function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void }
     setWaiting: (n: number) => void (waiting = n),
     setOpen: (on: boolean) => void (open = on),
     input: () => void (lastInput = now),
-    /** Hidden, told once a hide, as `page-life.ts` tells it. */
-    hide: () => {
-      if (!visible) return;
-      visible = false;
-      hiddenAt = now;
-      hidden.forEach((l) => l());
-    },
-    /** Shown, with how long it was hidden and its one probe (`showing-probe.ts`), however many listeners ask for it. */
-    show: () => {
-      const hiddenMs = visible || hiddenAt === null ? null : now - hiddenAt;
-      visible = true;
-      let sent: Probe | null = null;
-      const ping = () => new Promise<number>((answer, fail) => void pings.push({ answer: () => answer(0), fail }));
-      const showing = { hiddenMs, shownAt: now, probe: () => (sent ??= { sentAt: now, answer: ping() }) };
-      shown.forEach((l) => l(showing));
-    },
+    hide: () => turn('hidden'),
+    show: () => turn('visible'),
     advance: async (ms: number) => {
       now += ms;
       for (const t of timers.filter((x) => x.at <= now)) {

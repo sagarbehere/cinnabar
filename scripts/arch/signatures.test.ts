@@ -357,6 +357,11 @@ const CASES = {
     caught: "editTimer = setTimeout(() => run('task.rename', {}), DOUBLE_CLICK_MS);",
     passed: 'const intent = createClickIntent({ timers: windowTimers });',
   },
+  'page-wait-by-hand': {
+    file: 'apps/app/src/reload.ts',
+    caught: '  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),',
+    passed: '  wait: windowWait,',
+  },
   'catch-to-fallback': {
     file: 'apps/app/src/store.ts',
     caught: 'load().catch(() => null);',
@@ -701,6 +706,31 @@ describe('test-timeout-literal: a number bounding a wait, in every tier', () => 
     ])
       expect(scanFile('tests/e2e/x.spec.ts', line, sig).hits, line).toEqual([]);
     expect(signaturesFor('tests/e2e/support/timing.ts', sig)).toEqual([]);
+  });
+});
+
+describe('page-wait-by-hand: a promise around a timer, in the forms the product wrote', () => {
+  it.each([
+    ['apps/app/src/reload.ts', '  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),'],
+    ['apps/app/src/x.ts', 'const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));'],
+    [
+      'apps/app/src/resume-probe.ts',
+      'pageTimer: () => new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 0)),',
+    ],
+    ['packages/ui/src/logic/x.ts', 'await new Promise((next) => setTimeout(next, 0));'],
+  ])('catches %s: %s', (file, line) => {
+    expect(scanFile(file, line, signature('page-wait-by-hand')).hits).not.toEqual([]);
+  });
+  it('lets the owner, its callers, a timer raced with an answer, and test code through', () => {
+    const sig = signature('page-wait-by-hand');
+    for (const line of [
+      'pageTimer: () => windowWait(0).then(() => undefined),',
+      '  wait: windowWait,',
+      'await new Promise<void>((done) => {\n  const timer = setTimeout(done, waitMs);',
+    ])
+      expect(scanFile('apps/app/src/x.ts', line, sig).hits, line).toEqual([]);
+    expect(signaturesFor('packages/ui/src/logic/timing.ts', sig)).toEqual([]);
+    expect(signaturesFor('apps/app/src/state/keeping.test.ts', sig)).toEqual([]);
   });
 });
 
