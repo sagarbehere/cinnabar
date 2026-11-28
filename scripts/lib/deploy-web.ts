@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { VERSION_PATH } from '../../infra/relay/refusals';
 import { evoluVersion, type EvoluVersion } from '../../infra/relay/version';
+import { arg } from './argv';
 import { changedPaths, git, isAncestor } from './git';
 import { REPO_ROOT } from './paths';
 import { fullRunPlanFor, passedFullRuns } from '../test-impact/analysis';
@@ -34,6 +35,12 @@ export const appEvoluVersion = async (): Promise<EvoluVersion> =>
     },
     await appProtocol(),
   );
+
+/**
+ * The flags the deploys read (`npm run deploy:web`, `deploy:relay`; the gate's in TestFlight's and the Mac release's
+ * too), each read only by its name here, so the READMEs can be held to them (`tests/integration/deploy-readmes.test.ts`).
+ */
+export const DEPLOY_FLAGS = { project: '--project', relay: '--relay', withoutFullRun: '--without-full-run' } as const;
 
 /** Wrangler, pinned exactly and run by `npx`: not a dependency of the repo (it brings a large runtime of its own). */
 export const WRANGLER = 'wrangler@4.147.0';
@@ -80,11 +87,10 @@ export type DeployGate = { kind: 'full-run'; commit: string } | { kind: 'overrid
 
 /** The reason from `--without-full-run "<reason>"`; null when it isn't given. A flag without a reason is refused. */
 export function overrideArg(argv: readonly string[]): string | null {
-  const i = argv.indexOf('--without-full-run');
-  if (i < 0) return null;
-  const reason = argv[i + 1]?.trim();
-  if (!reason || reason.startsWith('--'))
-    throw new Error('Say why the deploy goes without a full run: --without-full-run "<reason>".');
+  const needs = `Say why the deploy goes without a full run: ${DEPLOY_FLAGS.withoutFullRun} "<reason>".`;
+  const reason = arg(DEPLOY_FLAGS.withoutFullRun, argv, { needs })?.trim();
+  if (reason === undefined) return null;
+  if (!reason) throw new Error(needs);
   return reason;
 }
 
@@ -124,12 +130,12 @@ export const gateWords = (gate: DeployGate): string =>
     ? `the full run of ${gate.commit.slice(0, 7)} passed`
     : `WITHOUT a full run (${gate.reason})`;
 
-/** The project name from `--project <name>`, which every deploy names (none is written in the repo). */
-export function projectArg(argv: readonly string[]): string | null {
-  const i = argv.indexOf('--project');
-  const name = i >= 0 ? argv[i + 1] : undefined;
-  return name && !name.startsWith('-') ? name : null;
-}
+/** The project name from `--project <name>`, which every deploy names (none is written in the repo); a flag without one throws. */
+export const projectArg = (argv: readonly string[]): string | null =>
+  arg(DEPLOY_FLAGS.project, argv, { needs: PROJECT_NEEDED }) ?? null;
+
+/** What a deploy without its project says. */
+export const PROJECT_NEEDED = `Name the Pages project: npm run deploy:web -- ${DEPLOY_FLAGS.project} <name>`;
 
 /** Wrangler's arguments: a production deployment of branch `main`, named by the commit; an override's reason in its message, so Pages keeps it. */
 export function wranglerArgs(o: {
@@ -161,10 +167,8 @@ export function wranglerArgs(o: {
 
 /** Where a relay's version is read, from `--relay <address>` (its `wss://` or `https://` form); null when none is named. */
 export function relayVersionUrl(argv: readonly string[]): URL | null {
-  const i = argv.indexOf('--relay');
-  if (i < 0) return null;
-  const address = argv[i + 1];
-  if (!address || address.startsWith('-')) throw new Error('Name the relay: --relay wss://<host>');
+  const address = arg(DEPLOY_FLAGS.relay, argv, { needs: `Name the relay: ${DEPLOY_FLAGS.relay} wss://<host>` });
+  if (address === undefined) return null;
   const url = new URL(address);
   const http = { 'wss:': 'https:', 'https:': 'https:', 'ws:': 'http:', 'http:': 'http:' }[url.protocol];
   if (!http) throw new Error(`--relay: not a relay's address: ${address}`);

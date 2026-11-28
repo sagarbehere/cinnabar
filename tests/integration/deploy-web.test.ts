@@ -37,11 +37,9 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
 
   it('[SYNC-14] the project is named on every deploy; Wrangler is pinned exactly and makes a production deployment of main', () => {
     expect(projectArg(['--project', 'web-app'])).toBe('web-app');
-    expect([projectArg([]), projectArg(['--project']), projectArg(['--project', '--other'])]).toEqual([
-      null,
-      null,
-      null,
-    ]);
+    expect(projectArg([])).toBeNull();
+    for (const argv of [['--project'], ['--project', '--other']])
+      expect(() => projectArg(argv), argv.join(' ')).toThrow('Name the Pages project');
     expect(WRANGLER).toMatch(/^wrangler@\d+\.\d+\.\d+$/);
     const args = wranglerArgs({
       project: 'web-app',

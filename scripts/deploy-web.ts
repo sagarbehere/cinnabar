@@ -15,6 +15,7 @@ import {
   gateWords,
   headDeployGate,
   projectArg,
+  PROJECT_NEEDED,
   relayCheck,
   relayVersionUrl,
   wranglerArgs,
@@ -23,7 +24,7 @@ import { git } from './lib/git';
 import { REPO_ROOT } from './lib/paths';
 
 const project = projectArg(process.argv.slice(2));
-if (!project) throw new Error('Name the Pages project: npm run deploy:web -- --project <name>');
+if (!project) throw new Error(PROJECT_NEEDED);
 const problem = deployProblem(deployState(), 'the web app');
 if (problem) throw new Error(problem);
 const gate = headDeployGate(process.argv.slice(2));

@@ -7,7 +7,8 @@ import { DEFAULT_PORT } from '../../infra/relay/settings';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pinnedEvolu, type EvoluVersion } from '../../infra/relay/version';
-import { relayCheck, relayVersionUrl } from './deploy-web';
+import { arg, positionals } from './argv';
+import { DEPLOY_FLAGS, relayCheck, relayVersionUrl } from './deploy-web';
 import { REPO_ROOT } from './paths';
 
 export interface RelayDeployArgs {
@@ -19,25 +20,19 @@ export interface RelayDeployArgs {
   port: number;
 }
 
-const USAGE = 'npm run deploy:relay -- <user>@<server> [--relay wss://<public address>] [--port <n>]';
+/** The flags `npm run deploy:relay` reads, each with a value; its README names each (`deploy-readmes.test.ts`). */
+export const RELAY_DEPLOY_FLAGS = { relay: DEPLOY_FLAGS.relay, port: '--port' } as const;
+
+const USAGE = `npm run deploy:relay -- <user>@<server> [${RELAY_DEPLOY_FLAGS.relay} wss://<public address>] [${RELAY_DEPLOY_FLAGS.port} <n>]`;
 
 /** The command's arguments, or why they don't read. */
 export function relayDeployArgs(argv: readonly string[]): RelayDeployArgs {
-  const rest = [...argv];
-  const take = (flag: string) => {
-    const i = rest.indexOf(flag);
-    if (i < 0) return undefined;
-    const value = rest[i + 1];
-    if (!value || value.startsWith('-')) throw new Error(`${flag} needs a value: ${USAGE}`);
-    rest.splice(i, 2);
-    return value;
-  };
   const versionUrl = relayVersionUrl(argv);
-  take('--relay');
-  const portText = take('--port');
+  const portText = arg(RELAY_DEPLOY_FLAGS.port, argv, { needs: `${RELAY_DEPLOY_FLAGS.port} needs a value: ${USAGE}` });
   const port = portText === undefined ? DEFAULT_PORT : Number(portText);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`--port: not a port: ${portText}`);
-  const [target, ...extra] = rest;
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw new Error(`${RELAY_DEPLOY_FLAGS.port}: not a port: ${portText}`);
+  const [target, ...extra] = positionals(argv, Object.values(RELAY_DEPLOY_FLAGS));
   if (!target || !/^[^-@\s][^@\s]*@[^@\s:]+$/.test(target) || extra.length)
     throw new Error(`Name the server as <user>@<server>: ${USAGE}`); // never a leading -, which ssh and rsync read as an option
   return { target, versionUrl, port };
