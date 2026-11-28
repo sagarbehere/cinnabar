@@ -8,6 +8,7 @@
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { REPO_ROOT } from './paths';
+import { tauriMacosConfig } from './tauri-config';
 
 /** The disk image's one name in every release, so the latest release's file always has the same address. */
 export const DMG_NAME = `${APP_DISPLAY_NAME}.dmg`;
@@ -54,6 +55,22 @@ export function releaseKeys(env: NodeJS.ProcessEnv, home: string): ReleaseKeys |
   return { identity, keyId, issuer, keyPath: join(home, '.appstoreconnect/private_keys', `AuthKey_${keyId}.p8`) };
 }
 
+/** `gh`'s arguments for the latest published release's tag: none printed when there is no release yet. */
+export const latestTagArgs = (): string[] => [
+  'release',
+  'list',
+  '--exclude-drafts',
+  '--limit',
+  '1',
+  '--json',
+  'tagName',
+  '--jq',
+  '.[0].tagName // empty',
+];
+
+/** The latest release's tag from `latestTagArgs`' output, or null when there is no release yet. */
+export const latestTagOf = (output: string): string | null => output.trim() || null;
+
 /** A version by its three numbers, as `app-info.ts` writes it and a release's tag carries it (`v0.9.0`). */
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
@@ -96,18 +113,24 @@ export const macBuildArgs = (config: object): string[] => [
   'app,dmg',
   '--features',
   'update-check',
-  '--ci',
   '--config',
   JSON.stringify(config),
 ];
 
-/** The environment Tauri signs and notarizes the app with (its own variable names). */
-export const releaseEnv = (keys: ReleaseKeys): Record<string, string> => ({
-  APPLE_SIGNING_IDENTITY: keys.identity,
-  APPLE_API_KEY: keys.keyId,
-  APPLE_API_ISSUER: keys.issuer,
-  APPLE_API_KEY_PATH: keys.keyPath,
-});
+/** Tauri's other ways to notarize, which would win over the API key if the caller's environment had them. */
+const OTHER_NOTARY = ['APPLE_ID', 'APPLE_PASSWORD', 'APPLE_TEAM_ID'];
+
+/** The environment Tauri signs and notarizes the app with (its own variable names), and nothing that overrides them. */
+export function releaseEnv(base: NodeJS.ProcessEnv, keys: ReleaseKeys): NodeJS.ProcessEnv {
+  const env = Object.fromEntries(Object.entries(base).filter(([name]) => !OTHER_NOTARY.includes(name)));
+  return {
+    ...env,
+    APPLE_SIGNING_IDENTITY: keys.identity,
+    APPLE_API_KEY: keys.keyId,
+    APPLE_API_ISSUER: keys.issuer,
+    APPLE_API_KEY_PATH: keys.keyPath,
+  };
+}
 
 /** The one disk image a build left, or why there isn't one. */
 export function theDmg(files: readonly string[]): { dmg: string } | { problem: string } {
@@ -152,17 +175,51 @@ export const latestJson = (version: string): string => `${JSON.stringify({ versi
  * The GitHub release, made as a draft with both files and published only once they are up (decision 9), so "the latest
  * release" never points at missing files. Its notes point to What's new on the website.
  */
-export const releaseCreateArgs = (o: { version: string; files: readonly string[]; notes: string }): string[] => [
+export const releaseCreateArgs = (o: {
+  version: string;
+  files: readonly string[];
+  notes: string;
+  commit: string;
+}): string[] => [
   'release',
   'create',
   `v${o.version}`,
   ...o.files,
+  '--target',
+  o.commit,
   '--draft',
   '--title',
   `${APP_DISPLAY_NAME} ${o.version}`,
   '--notes',
   o.notes,
 ];
+
+/** A draft left by an earlier `--publish` that stopped part way: its files put up again, replacing what is there. */
+export const releaseUploadArgs = (version: string, files: readonly string[]): string[] => [
+  'release',
+  'upload',
+  `v${version}`,
+  ...files,
+  '--clobber',
+];
+
+/** `gh`'s arguments asking whether the release exists already (a draft from a stopped run), and whether it is one. */
+export const releaseStateArgs = (version: string): string[] => [
+  'release',
+  'view',
+  `v${version}`,
+  '--json',
+  'isDraft',
+  '--jq',
+  '.isDraft',
+];
+
+/** What `--publish` does with the release as `releaseStateArgs` found it: none yet, a draft to finish, or published. */
+export function publishStep(found: string | null): 'create' | 'finish' | { problem: string } {
+  if (found === null) return 'create';
+  if (found.trim() === 'true') return 'finish';
+  return { problem: 'That release is published already: raise APP_VERSION for another.' };
+}
 
 export const releasePublishArgs = (version: string): string[] => [
   'release',
@@ -194,7 +251,7 @@ export function publishProblem(o: {
 }
 
 /** The release's notes: where its changes are told, for the person who opens the release. */
-export const releaseNotes = (website: string | null): string =>
-  website
-    ? `What's new: ${website.replace(/\/+$/, '')}/docs/whats-new\n\nOpen ${DMG_NAME} and drag ${APP_DISPLAY_NAME} into Applications. Apple Silicon Macs, macOS 13 or later.`
-    : `Open ${DMG_NAME} and drag ${APP_DISPLAY_NAME} into Applications. Apple Silicon Macs, macOS 13 or later.`;
+export function releaseNotes(website: string | null): string {
+  const install = `Open ${DMG_NAME} and drag ${APP_DISPLAY_NAME} into Applications. Apple Silicon Macs, macOS ${tauriMacosConfig().bundle.macOS.minimumSystemVersion.replace(/\.0$/, '')} or later.`;
+  return website ? `What's new: ${website.replace(/\/+$/, '')}/docs/whats-new\n\n${install}` : install;
+}

@@ -28,15 +28,20 @@ import {
   codesignArgs,
   dataCheckRecorded,
   gatekeeperArgs,
+  latestTagArgs,
+  latestTagOf,
   latestJson,
   macBuildArgs,
   notarizeArgs,
   publishProblem,
+  publishStep,
   releaseCreateArgs,
   releaseEnv,
   releaseKeys,
   releaseNotes,
   releasePublishArgs,
+  releaseStateArgs,
+  releaseUploadArgs,
   theDmg,
   versionProblem,
 } from './lib/release-mac';
@@ -49,15 +54,20 @@ const run = (command: string, args: string[], env?: NodeJS.ProcessEnv) =>
   execFileSync(command, args, { stdio: 'inherit', cwd: REPO_ROOT, env: env ?? process.env });
 
 fail(deployProblem(deployState(), 'the Mac app'));
-const latestTag =
-  execFileSync('gh', ['release', 'view', '--json', 'tagName', '--jq', '.tagName'], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  })
-    .toString()
-    .trim() || null;
-fail(versionProblem(APP_VERSION, latestTag));
+/** `gh`'s answer, its errors on the console; null when it fails (a release that doesn't exist, for `view`). */
+const ghRead = (args: string[], o: { allowFail?: boolean } = {}): string | null => {
+  try {
+    return execFileSync('gh', args, {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', o.allowFail ? 'ignore' : 'inherit'],
+    });
+  } catch (error) {
+    if (o.allowFail) return null;
+    throw error;
+  }
+};
+fail(versionProblem(APP_VERSION, latestTagOf(ghRead(latestTagArgs()) ?? '')));
 
 const dmg = join(RELEASE_DIR, DMG_NAME);
 const latest = join(RELEASE_DIR, LATEST_NAME);
@@ -77,11 +87,22 @@ if (process.argv.includes('--publish')) {
     throw new Error(
       `No data check is recorded for ${APP_VERSION}: install the build over the previous one, find the same account, and add "- Mac ${APP_VERSION}: data check passed <date>, …" under "Mac releases" in docs/runbooks.md (ADR 219 decision 10).`,
     );
+  for (const file of [dmg, latest])
+    if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:mac\` again.`);
   const links = JSON.parse(readFileSync(join(REPO_ROOT, 'project-links.json'), 'utf8')) as { website?: string };
-  run(
-    'gh',
-    releaseCreateArgs({ version: APP_VERSION, files: [dmg, latest], notes: releaseNotes(links.website ?? null) }),
-  );
+  const step = publishStep(ghRead(releaseStateArgs(APP_VERSION), { allowFail: true }));
+  if (typeof step === 'object') throw new Error(step.problem);
+  if (step === 'create')
+    run(
+      'gh',
+      releaseCreateArgs({
+        version: APP_VERSION,
+        files: [dmg, latest],
+        notes: releaseNotes(links.website ?? null),
+        commit: builtFrom ?? head,
+      }),
+    );
+  else run('gh', releaseUploadArgs(APP_VERSION, [dmg, latest])); // a draft a stopped run left: its files again
   run('gh', releasePublishArgs(APP_VERSION));
   console.log(`release:mac: v${APP_VERSION} published, with ${DMG_NAME} and ${LATEST_NAME}.`);
 } else {
@@ -96,8 +117,7 @@ if (process.argv.includes('--publish')) {
   );
   const cargo = findCargo(process.env, existsSync);
   const env = {
-    ...process.env,
-    ...releaseEnv(keys),
+    ...releaseEnv(process.env, keys),
     PATH: cargo ? `${dirname(cargo)}${delimiter}${process.env.PATH ?? ''}` : process.env.PATH, // Tauri runs cargo
   };
   rmSync(DMG_DIR, { recursive: true, force: true });

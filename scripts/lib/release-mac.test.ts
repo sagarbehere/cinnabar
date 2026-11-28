@@ -5,15 +5,20 @@ import {
   codesignArgs,
   dataCheckRecorded,
   gatekeeperArgs,
+  latestTagArgs,
+  latestTagOf,
   latestJson,
   macBuildArgs,
   notarizeArgs,
   publishProblem,
+  publishStep,
   releaseCreateArgs,
   releaseEnv,
   releaseKeys,
   releaseNotes,
   releasePublishArgs,
+  releaseStateArgs,
+  releaseUploadArgs,
   theDmg,
   versionProblem,
 } from './release-mac';
@@ -94,11 +99,14 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
       'app,dmg',
       '--features',
       'update-check',
-      '--ci',
       '--config',
       '{"identifier":"org.example.todo"}',
     ]);
-    expect(releaseEnv(keys)).toEqual({
+    // Tauri's Apple ID notarization would win over the key: the caller's variables for it are left out.
+    expect(
+      releaseEnv({ HOME: '/home/a', APPLE_ID: 'a@example.org', APPLE_PASSWORD: 'p', APPLE_TEAM_ID: 'T' }, keys),
+    ).toEqual({
+      HOME: '/home/a',
       APPLE_SIGNING_IDENTITY: keys.identity,
       APPLE_API_KEY: 'KEY456',
       APPLE_API_ISSUER: 'issuer-789',
@@ -144,12 +152,21 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
   });
 
   it('decision 9: the release is made a draft with its files, then published as the latest', () => {
-    expect(releaseCreateArgs({ version: '0.9.0', files: ['/r/Cinnabar.dmg', '/r/latest.json'], notes: 'n' })).toEqual([
+    expect(
+      releaseCreateArgs({
+        version: '0.9.0',
+        files: ['/r/Cinnabar.dmg', '/r/latest.json'],
+        notes: 'n',
+        commit: 'abc123',
+      }),
+    ).toEqual([
       'release',
       'create',
       'v0.9.0',
       '/r/Cinnabar.dmg',
       '/r/latest.json',
+      '--target',
+      'abc123',
       '--draft',
       '--title',
       'Cinnabar 0.9.0',
@@ -157,6 +174,24 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
       'n',
     ]);
     expect(releasePublishArgs('0.9.0')).toEqual(['release', 'edit', 'v0.9.0', '--draft=false', '--latest']);
+  });
+
+  it('the first release finds no latest one; a later release its tag', () => {
+    expect(latestTagArgs()).toContain('.[0].tagName // empty');
+    expect([latestTagOf(''), latestTagOf('\n'), latestTagOf('v0.9.0\n')]).toEqual([null, null, 'v0.9.0']);
+  });
+
+  it('a publish that stopped part way runs again: a draft is finished, its files replaced; a published release is refused', () => {
+    expect([publishStep(null), publishStep('true\n')]).toEqual(['create', 'finish']);
+    expect(publishStep('false\n')).toEqual({ problem: expect.stringContaining('published already') });
+    expect(releaseStateArgs('0.9.0')).toEqual(['release', 'view', 'v0.9.0', '--json', 'isDraft', '--jq', '.isDraft']);
+    expect(releaseUploadArgs('0.9.0', ['/r/Cinnabar.dmg'])).toEqual([
+      'release',
+      'upload',
+      'v0.9.0',
+      '/r/Cinnabar.dmg',
+      '--clobber',
+    ]);
   });
 });
 
