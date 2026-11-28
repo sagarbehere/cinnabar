@@ -265,6 +265,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- In Sync's set-up, ⌘C over a selection of the recovery phrase's words now copies just those words, as everywhere else, instead of the whole phrase.
 - On the iPhone, Help → *Creating tasks* no longer cuts off a long example ("every month on the 1st from due") at the screen's edge: an example that doesn't fit on a line wraps inside its tint, and the others stay whole.
 - In the iPhone and iPad app, *Diagnostics* names the build again when the app starts ("Cinnabar build 2376 started"), so its summary of background wakes counts them under their build.
 - A reminder that had been shown no longer disappears from the Mac's Notification Center, or the iPhone's, a few hours later, when a new reminder was planned (often the next day's morning summary).

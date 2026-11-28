@@ -89,7 +89,7 @@ Reviewed up to: `806d6ed`
     - `:41` checks `known?.kind === 'download'`, which is always true there (rule 6).
 - **Canonical:** core's `isNewerVersion`, since core owns the decision and the script already imports core's `app-info`. `versionProblem` keeps only its messages around it.
 - **Guard:** the release lib's test runs core's table (`updates.test.ts:71-82`) through `versionProblem`.
-- **Status:** open
+- **Status:** fixed (9038b3d: `versionProblem` asks core's `isVersion` and `isNewerVersion`, keeping only its messages; `NEWER_VERSIONS` in core's testing.ts runs through both; the Mac check's always-true kind check went by typing what it knows as a download. Its `trim` stays: it trims the version the banner shows, which `isNewerVersion`'s own trim doesn't)
 
 #### R-608 The release script reads `project-links.json` raw, and the website's addresses are composed in two owners
 - **Severity:** debt
@@ -107,7 +107,7 @@ Reviewed up to: `806d6ed`
 - **Guard:**
   - A signature: `project-links.json` read only in `build-info.ts`.
   - The test above, for the Rust literal.
-- **Status:** open
+- **Status:** fixed (bd2e94e: `releaseNotes(projectLinks().website)`; signature `project-links-read`; core's `websitePage(website, path)` makes the three addresses; `MAC_LATEST_PATH` held to the shell's Rust check by `tests/integration/mac-latest-shell.test.ts`)
 
 #### R-609 The release and TestFlight entry points copy each other's rules, and `ghRead` turns any failure into "no release yet"
 - **Severity:** debt
@@ -126,7 +126,7 @@ Reviewed up to: `806d6ed`
 - **Guard:**
   - jscpd and the review for the copies.
   - Signature `catch-to-fallback` extended to process wrappers in `scripts/*.ts`.
-- **Status:** open
+- **Status:** fixed (20c951a: `pathWithCargo`, `appStoreConnectKey`, `gateWords`, `dataCheckProblem`; `scripts/lib/gh.ts` throws on any failure but "release not found" (`releaseState`), tested; signature `gh-outside-lib` rather than an extended `catch-to-fallback`, whose rule can't tell the old reader's rethrowing catch from a sound one)
 
 #### R-610 ADR 237's one family of heights holds five tokens; ten more line-holding heights keep their own bases, one of them a field at 48
 - **Severity:** debt
@@ -269,7 +269,7 @@ Reviewed up to: `806d6ed`
   - `tests/integration/deploy-readmes.test.ts:11-13` (9712f412) finds the flags by a regex over those hand forms.
 - **Canonical:** `arg()`, with a required-value check. Each deploy script declares its flags in a table, and the README test reads that table.
 - **Guard:** the README test built from the tables.
-- **Status:** open
+- **Status:** fixed (2fe0e8d: `arg` takes `needs`, `positionals` the rest; `DEPLOY_FLAGS` and `RELAY_DEPLOY_FLAGS` read through it; the README test is built from the tables and fails on a flag read by hand)
 
 #### R-622 R-578 half fixed: short weekday and month names still indexed by hand, and the signature can't match them
 - **Severity:** debt
