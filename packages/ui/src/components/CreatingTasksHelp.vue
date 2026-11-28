@@ -126,5 +126,14 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
   .vhead {
     display: none;
   }
+
+  /* On a page as narrow as the phone's, an example stays whole, moving to the next line, and only one wider than the
+     column wraps, within its own tint, rather than run past the column. */
+  .help :deep(.help-code) {
+    display: inline-block;
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: normal;
+  }
 }
 </style>
