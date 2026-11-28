@@ -16,7 +16,7 @@ _Last updated: 2026-11-28, the hundred-and-thirtieth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2376 at 47d3e4e (after its full run passed); the Mac app at ca7639d (Help as Settings, its area scrolling, [UI-60]; About's way back and the exception's word, [UI-117]; in the next TestFlight build too); the relay on Evolu 8.27.2. **Next numbers:** D191, B-231, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 5389d74's passed (22 min; perf:browser measured on a quiet rerun).
+**Deployed:** the web app and TestFlight build 2376 at 47d3e4e (after its full run passed); the Mac app at ca7639d (Help as Settings, its area scrolling, [UI-60]; About's way back and the exception's word, [UI-117]; in the next TestFlight build too); the relay on Evolu 8.27.2. **Next numbers:** D191, B-232, R-603, Q151, OQ-36, ADR 237, UI-118. **Full run:** 5389d74's passed (22 min; perf:browser measured on a quiet rerun).
 
 **In order** (the owner, 2026-11-28):
 0. **Now: the Mac's first release, 0.9.0** (ADR 219 amendment 2, the owner 2026-11-28: now, public, his wife's Mac and his own on the same build). Built: the update notice ([UI-81], the `update-check` feature) and `npm run release:mac` (runbooks, *Mac releases*); the website's `/download/mac` and `/mac/latest.json` forwards. Next: a full run; `npm run release:mac` (needs `APPLE_SIGNING_IDENTITY` and the TestFlight key's two variables); the owner's data check on his Mac, recorded in the runbook; `--publish`; then the website's `MAC_DOWNLOAD_URL` and What's new's 0.9.0 entry; the owner installs it on his wife's Mac. His signing keys into Bitwarden.
