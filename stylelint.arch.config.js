@@ -33,9 +33,13 @@ export default {
       'line-height': ['/^var\\(--(leading-[a-z]+|entry-line)\\)$/', '0', '1', '/^(calc|max)\\(/'],
     },
     // ADR 237: spacing is a step of the 4px grid (`--space-…`, `--margin-…`) or a token of its own; in pixels only a
-    // hairline (1px, 1.5px) or a pull back (a negative margin)
+    // hairline (1px, 1.5px, either way). A pull back is written as the parts it undoes (`calc(-1 * var(--space-3))`),
+    // decision 2's "an offset made of other sizes is written as its parts", so it follows the padding it undoes.
     'declaration-property-value-disallowed-list': {
-      '/^(padding|margin|gap|row-gap|column-gap)/': ['/(?<![\\w.-])(?!(?:0|1|1\\.5)px)\\d+(?:\\.\\d+)?px/'],
+      '/^(padding|margin|gap|row-gap|column-gap)/': ['/(?<![\\w.])(?!(?:0|1|1\\.5)px)\\d+(?:\\.\\d+)?px/'],
+      // the fixed point: no size outside tokens.css. A component's own custom property is made of tokens, never pixels
+      // (0 aside), or it escapes every size rule above through `var(--…)`
+      '/^--/': ['/(?<![\\w.])(?!0px)\\d+(?:\\.\\d+)?px/'],
     },
     // ADR 172: a size's length comes from a token; a component writes only relative units (`var(--sidebar-w)`, `100%`, `1fr`, `50vh`).
     // R-333: a line's height is a multiple of its text (unitless) or a length from a token, so it scales with the text size.

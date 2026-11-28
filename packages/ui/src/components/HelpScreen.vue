@@ -132,7 +132,7 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
 
 .subpage-back {
   /* as a tab's label (`.nav-tab`): the controls' size, muted; its padding as the tabs' own, the label lined up with the heading */
-  margin-left: -14px;
+  margin-left: calc(-1 * var(--space-3)); /* its padding undone */
   padding: var(--space-half) var(--space-3);
   color: var(--mute);
   font: inherit;

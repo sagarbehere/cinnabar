@@ -43,6 +43,19 @@ const part = useSettingsPart();
 }
 
 :slotted(.title) {
-  margin: -12px 0 0;
+  margin: calc(-1 * var(--space-3)) 0 0;
+}
+
+/* a title sharing its row with something beside it (a property's usage, a built-in field's lock): the row takes the
+   title's pull-up, the title none of its own */
+:slotted(.panel-head) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: calc(-1 * var(--space-3));
+}
+
+:slotted(.panel-head > .title) {
+  margin: 0;
 }
 </style>

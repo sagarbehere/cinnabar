@@ -21,7 +21,7 @@ const { run } = useCommand();
 
 <template>
   <SettingsPanel label="Built-in field" eyebrow="Built-in field">
-    <div class="head">
+    <div class="panel-head">
       <h2 class="title panel-title">{{ field.name }}</h2>
       <span class="lock" :title="LOCKED_TEXT">Built in</span>
     </div>
@@ -76,17 +76,6 @@ const { run } = useCommand();
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-top: -12px;
-}
-
-.head .title {
-  margin: 0;
-}
-
 .lock {
   font-size: var(--text-note);
   color: var(--mute);

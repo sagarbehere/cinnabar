@@ -148,7 +148,7 @@ function onType(e: Event) {
     </SettingsList>
 
     <SettingsPanel v-if="selected" label="Edit property" eyebrow="Edit property">
-      <div class="head">
+      <div class="panel-head">
         <h2 class="title panel-title">{{ selected.name }}</h2>
         <span v-if="usage" class="usage"
           >Set on {{ plural(usage.tasks, 'task', 'tasks') }} · used in
@@ -332,17 +332,6 @@ function onType(e: Event) {
   margin-top: var(--space-3);
 }
 
-.head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-top: -12px;
-}
-
-.head .title {
-  margin: 0; /* the row it shares with the usage carries the panel title's pull-up */
-}
-
 .usage {
   font-size: var(--text-note);
   color: var(--mute);
@@ -405,7 +394,7 @@ function onType(e: Event) {
 
 /* [UI-87] Narrow, as on the phone: the usage under the title; the name, the key and the type one under another */
 @container props (width < 560px) {
-  .head {
+  .panel-head {
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
   }

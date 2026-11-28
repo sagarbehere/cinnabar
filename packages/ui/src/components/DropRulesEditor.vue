@@ -148,7 +148,7 @@ const ruleLabel = (field: string) =>
 }
 
 .err {
-  margin: -4px 0 var(--space-3);
+  margin: calc(-1 * var(--space-1)) 0 var(--space-3);
   font-size: var(--text-note);
   color: var(--red);
 }

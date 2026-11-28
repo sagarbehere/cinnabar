@@ -80,7 +80,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
 <style scoped>
 .options {
   container: options / inline-size;
-  margin: -8px 0 0;
+  margin: calc(-1 * var(--space-2)) 0 0;
   padding: var(--space-1) var(--space-2);
   list-style: none;
   border: 1px solid var(--line);
@@ -92,7 +92,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: var(--option-row-h);
+  min-height: var(--option-row-min-h);
   border-bottom: 1px solid var(--line);
 }
 

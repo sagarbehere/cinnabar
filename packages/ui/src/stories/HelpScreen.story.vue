@@ -93,12 +93,12 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <!-- [UI-87] on the phone, as Settings there: its list of pages, then a page over it -->
     <Variant title="the phone: its pages, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="420px">
-        <HelpScreen page="syntax" phone-screen="pages" :shortcuts="false" diagnostics />
+        <HelpScreen page="syntax" phone-screen="pages" diagnostics />
       </ThemePair>
     </Variant>
     <Variant title="the phone: a page, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="700px">
-        <HelpScreen page="about" phone-screen="page" :shortcuts="false"
+        <HelpScreen page="about" phone-screen="page"
           ><AboutHelp version="Version 0.1.0 · Build 2277 (5bc09a5)" :icon="icon" :rows="rows"
         /></HelpScreen>
       </ThemePair>
@@ -106,15 +106,13 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <!-- [UI-117] About's Licence over About: "‹ About" -->
     <Variant title="the phone: the licence, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="520px">
-        <HelpScreen page="about" phone-screen="page" subpage="Licence" :shortcuts="false"
-          ><LicenceHelp :texts="licences"
-        /></HelpScreen>
+        <HelpScreen page="about" phone-screen="subpage" subpage="Licence"><LicenceHelp :texts="licences" /></HelpScreen>
       </ThemePair>
     </Variant>
     <!-- [UI-117] All open-source licences over About -->
     <Variant title="the phone: all open-source licences, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="640px">
-        <HelpScreen page="about" phone-screen="page" subpage="All open-source licences" :shortcuts="false"
+        <HelpScreen page="about" phone-screen="subpage" subpage="All open-source licences"
           ><OpenSourceHelp :list="openSource"
         /></HelpScreen>
       </ThemePair>

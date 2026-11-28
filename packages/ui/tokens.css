@@ -65,7 +65,7 @@
    */
   --title-size: 17;
   --grow-text: calc((var(--title-size) - 17) * 1px);
-  --grow-line: calc((var(--title-size) - 17) * 1px * var(--leading-text));
+  --grow-line: calc(var(--grow-text) * var(--leading-text));
   /* [UI-94] the icons were drawn at the default title, 17px (`TEXT_SIZES.default`): unchanged there */
   --icon-scale: calc(var(--title-size) / 17);
   /* An icon's size, as steps at the default title (`Icon`'s `size`, `IconStep`), scaled by `--icon-scale` where it is drawn */
@@ -312,7 +312,7 @@
   --settings-row-min-h: round(48px + var(--grow-line), 1px); /* a Settings screen's row */
   --settings-name-w: 240px; /* …its name's field */
   --settings-item-h: var(--list-row-h); /* an item in a Settings section's list, at least */
-  --option-row-h: round(46px + var(--grow-line), 1px); /* [PROP-19] a property's option in Settings → Properties */
+  --option-row-min-h: round(46px + var(--grow-line), 1px); /* [PROP-19] a property's option in Settings → Properties */
   --swatch: 16px; /* …its colour */
   --qr-size: 232px; /* [UI-80] Add a device's QR code */
   --phrase-number-w: 18px; /* [UI-80] a phrase word's number */

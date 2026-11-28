@@ -34,21 +34,43 @@ describe('the design system’s style rules', () => {
       'row-gap: 2px',
       'column-gap: 12px',
       'padding-left: calc(var(--space-2) + 3px)',
+      // a pull back in pixels, which goes stale when the padding it undoes changes
+      'margin-left: -14px',
+      'margin: -8px 0 0',
+      'margin: 0 0 var(--space-3) -4px',
+      'margin-top: calc(-1 * 12px)',
+      'margin-top: -0.5px',
     ])
       expect(await warnings(d, spacing), d).toEqual([1, 1]);
   });
 
-  it('[UI-118] lets through the tokens, zero, a hairline, a pull back and pixels outside spacing', async () => {
+  it('[UI-118] lets through the tokens, zero, a hairline, a pull back made of tokens and pixels outside spacing', async () => {
     for (const d of [
       'padding: var(--space-2) var(--margin-screen)',
       'margin: 0',
       'margin: 0px 0 0',
       'padding-left: 1px',
       'gap: 1.5px',
-      'margin-top: -6px',
+      'margin: -1px',
+      'margin-left: calc(-1 * var(--space-3))',
+      'margin-left: calc(-1 * var(--chevron-box))',
+      'margin-inline-start: calc(var(--bar-chevron) * -0.375)',
       'margin-left: calc(var(--space-2) - var(--row-body-gap))',
       'padding-left: calc(var(--icon-xl) * var(--icon-scale) + var(--space-3))',
       'border-width: 2px',
+    ])
+      expect(await warnings(d, spacing), d).toEqual([0, 0]);
+  });
+
+  it('[UI-118] a component’s own custom property holds no pixels but 0: a size in one escapes every size rule', async () => {
+    for (const d of ['--add-tag-size: 18px', '--x: calc(var(--icon-s) + 2px)', '--x: 0.5px'])
+      expect(await warnings(d, spacing), d).toEqual([1, 1]);
+    for (const d of [
+      '--add-tag-size: calc(var(--icon-s) * var(--icon-scale) + 2 * var(--space-half))',
+      '--dialog-pad: 0px',
+      '--dialog-top: 22vh',
+      '--tags-gap: var(--space-2)',
+      '--c: 37.7',
     ])
       expect(await warnings(d, spacing), d).toEqual([0, 0]);
   });

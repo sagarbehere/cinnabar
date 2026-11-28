@@ -419,6 +419,7 @@ function onContextMenu(e: MouseEvent) {
 }
 
 .sidebar-sync {
-  margin-left: -4px; /* the dot lines up with New view's icon; the padding makes it easy to hit */
+  /* its padding undone: the dot lines up with New view's icon, the padding easy to hit */
+  margin-left: calc(-1 * var(--space-1));
 }
 </style>

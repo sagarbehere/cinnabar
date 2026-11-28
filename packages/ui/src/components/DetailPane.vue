@@ -250,7 +250,8 @@ useEnterKey(
 
 .tags {
   --tags-gap: var(--space-2);
-  --add-tag-size: 18px; /* its 14px icon and 2px padding: the + drawn */
+  /* the + drawn: its icon and its padding */
+  --add-tag-size: calc(var(--icon-s) * var(--icon-scale) + 2 * var(--space-half));
 
   display: flex;
   flex-wrap: wrap;
@@ -285,7 +286,7 @@ useEnterKey(
   align-items: baseline;
   justify-content: space-between;
   margin-top: var(--space-1);
-  margin-bottom: -10px;
+  margin-bottom: calc(var(--space-3) - var(--space-5)); /* the label 12 over its fields, not the pane's gap */
 }
 
 .link {

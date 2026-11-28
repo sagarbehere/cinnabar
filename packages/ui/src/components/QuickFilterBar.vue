@@ -95,7 +95,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .why-text {
-  margin: -4px calc(var(--margin-screen) - var(--row-pad)) var(--space-2);
+  margin: calc(-1 * var(--space-1)) calc(var(--margin-screen) - var(--row-pad)) var(--space-2);
   font-size: var(--text-note);
   color: var(--mute);
 }

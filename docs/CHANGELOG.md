@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- Settings' and Help's first tab, and Help's *‹ About* back to a page, now line up with the screen's title, as meant (they sat 2 pixels left of it); a task's *Properties* label sits a little further from its fields, and on the phone a task's chips a little further below its title.
 - Help → About's *Licence* row reads "AGPL 3.0 + exception", as Cinnabar's licence isn't plain AGPL; on the phone a long address wraps after a slash beside its one-line label.
 - Help → About → *Licence* opens with a sentence naming the licence, its permission for app stores and the filter language's MIT License; *Source code* shows where it goes (the project's address, not just "github.com").
 - Help → About shows Cinnabar's icon, name and version, then *Licence* (a page with the licence texts, readable offline), *Source code*, *Support* and *Website* (each opens in the browser, or Mail), and what the app is built with. *All open-source licences* lists every open-source package the app contains, with its licence and copyright, made when the app is built.

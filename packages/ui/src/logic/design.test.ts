@@ -32,6 +32,39 @@ function rawColours(text: string, file: string): string[] {
   return [...src.matchAll(/#[0-9a-fA-F]{3,8}\b(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab)\(/g)].map((m) => m[0]);
 }
 
+/** [UI-118] ADR 237 decision 6: the one family of heights that hold a line, by what each is for. */
+const FAMILY = {
+  'row-h': 'a task row',
+  'list-row-h': 'a list’s row: the sidebar, Settings’ lists, a picker’s item',
+  'menu-item-h': 'a menu’s item',
+  'control-h': 'a button, a field, a select',
+  'control-h-small': 'a segment, a small button, a day toggle, the pill',
+};
+
+/** [UI-118] [UI-32] The family's heights under a finger (decision 6's third column), held by their own test below. */
+const FINGER_HEIGHTS = {
+  'row-h-phone': 'a task row on the phone',
+  'finger-h': 'a list row or a control under a finger',
+};
+
+/**
+ * [UI-118] Heights that grow by the line from a base of their own, the audit's (ADR 237, its As built): each holds more
+ * than a line of the family's, so it isn't one of its members.
+ */
+const OWN_HEIGHTS = {
+  'heading-h': 'a group’s heading: a Title 3 line, and the room above it that sets one group off from the last',
+  'combobox-input-h':
+    'a picker’s search box: the head of the picker or the palette, ruled off from its list, not a form’s field',
+  'quick-bar-h': 'the quick filter’s bar: a tinted strip holding small controls and its words',
+  'notice-min-h': 'a view’s notice: a tinted strip holding a line and a small button',
+  'settings-row-min-h': 'a Settings row: a label beside a control, with room around it',
+  'field-row-min-h': 'a field in a task’s details: a label beside a value or a small control',
+  'layout-field-min-h': 'a field of a view’s layout options: a label beside a control',
+  'option-row-min-h': 'a property’s option in Settings: a swatch, a name’s field and buttons on one line',
+  'preview-row-min-h': 'a row of the view editor’s preview: a task row drawn small',
+  'ghost-h': 'the dragged row: a task row drawn small, one line',
+};
+
 describe('design tokens', () => {
   it('[UI-33] text contrast is at least 4.5:1 in both themes', () => {
     const text = ['ink', 'mute', 'acc', 'red'];
@@ -371,9 +404,16 @@ describe('design tokens', () => {
     expect(grows.length).toBeGreaterThan(0);
     for (const [name, value] of grows) expect(() => pixelsAt(value, TEXT_SIZES.max), name).not.toThrow();
     const h = (name: string, size: number) => pixelsAt(tokens.light[name]!, size);
-    const heights = ['row-h', 'list-row-h', 'menu-item-h', 'control-h', 'control-h-small'];
+    const heights = Object.keys(FAMILY);
     expect(heights.map((n) => h(n, TEXT_SIZES.default))).toEqual([43, 36, 30, 36, 28]);
     expect(heights.map((n) => h(n, TEXT_SIZES.max))).toEqual([52, 45, 39, 45, 37]);
+    // decision 6's one family: every height that grows by the line is one of the five, an alias of one (no base of its
+    // own), a finger's form of one, or a kind of its own named in ADR 237's As built with its reason (`OWN_HEIGHTS`)
+    const growing = declared.filter(([, value]) => value.includes('var(--grow-line)')).map(([name]) => name);
+    expect(growing.filter((n) => !(n in FAMILY) && !(n in FINGER_HEIGHTS) && !(n in OWN_HEIGHTS))).toEqual([]);
+    expect([...Object.keys(FINGER_HEIGHTS), ...Object.keys(OWN_HEIGHTS)].filter((n) => !growing.includes(n))).toEqual(
+      [],
+    );
     const spaces = roles('space-').filter(([name]) => name !== 'space-half');
     expect(spaces.length).toBeGreaterThan(0);
     expect(spaces.filter(([, value]) => !/^\d+px$/.test(value) || parseFloat(value) % 4 !== 0)).toEqual([]);
@@ -407,8 +447,21 @@ describe('design tokens', () => {
       `calc((var(--title-size) - ${TEXT_SIZES.default}) * 1px)`,
       'var(--type-body)',
     ]);
+    // a line's growth is the text's times its height, so the default is written twice (the size and its change), not three times
+    expect(tokens.light['grow-line']).toBe('calc(var(--grow-text) * var(--leading-text))');
     // the icons were drawn at the default title: they scale from it, so they look as drawn until the size is changed
     expect(tokens.light['icon-scale']).toBe(`calc(var(--title-size) / ${TEXT_SIZES.default})`);
+  });
+
+  it('[UI-94] a component draws no SVG at a number of pixels: its size comes from the tokens in CSS, growing with the text', () => {
+    const fixed = (text: string) =>
+      [...text.matchAll(/<svg\b[^>]*>/g)].map((m) => m[0]).filter((tag) => /\s:?(?:width|height)="\d/.test(tag));
+    expect(fixed('<svg class="countdown" width="16" height="16" viewBox="0 0 16 16">')).toHaveLength(1);
+    expect(fixed('<svg\n  class="x"\n  height="16"\n>')).toHaveLength(1);
+    expect(fixed('<svg class="countdown" viewBox="0 0 16 16" aria-hidden="true">')).toEqual([]);
+    expect(fixed('<svg :viewBox="`0 0 ${qr.size} ${qr.size}`"><rect :width="qr.size" /></svg>')).toEqual([]);
+    const components = readSources(REPO_ROOT, ['packages/ui/src/components/**/*.vue', 'apps/app/src/**/*.vue']);
+    expect(components.flatMap((f) => fixed(f.content).map((tag) => `${f.path}: ${tag}`))).toEqual([]);
   });
 });
 

@@ -271,7 +271,7 @@ usePressOutside(
 
 .sub-hint {
   flex-shrink: 0;
-  margin-right: -4px;
+  margin-right: calc(-1 * var(--space-1)); /* the arrow points at the title: nearer it than the row's gap */
   font-size: var(--text-control-small);
   color: var(--mute);
 }
@@ -433,14 +433,14 @@ usePressOutside(
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-2);
-    margin-top: -6px;
+    margin-top: calc(-1 * var(--space-1)); /* under the title's line, nearer it than the row's room */
     padding-bottom: var(--space-2);
   }
 
   /* B-97: a new task's destination on a line of its own, as the chips: beside the title it ran past the phone's edge */
   .destination {
     flex-basis: 100%;
-    margin-top: -6px;
+    margin-top: calc(-1 * var(--space-1)); /* under the title's line, nearer it than the row's room */
     padding-bottom: var(--space-2);
     white-space: normal;
   }

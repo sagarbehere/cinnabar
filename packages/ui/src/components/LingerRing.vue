@@ -7,7 +7,8 @@ const C = 2 * Math.PI * R;
 </script>
 
 <template>
-  <svg class="countdown" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+  <!-- sized by `--linger-ring` (app.css), as an icon is, so it grows with the text -->
+  <svg class="countdown" viewBox="0 0 16 16" aria-hidden="true">
     <circle class="track" cx="8" cy="8" :r="R" />
     <circle
       :key="startedAt ?? 'paused'"

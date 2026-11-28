@@ -62,7 +62,7 @@ const emit = defineEmits<{ select: [key: K] }>();
 
 .tabs {
   /* `.wrap-row`: a narrow screen (an iPad upright) puts the last tabs on a second line, never past the edge */
-  margin-left: -14px; /* the first tab's label lines up with the title */
+  margin-left: calc(-1 * var(--space-3)); /* a tab's padding undone: the first tab's label lines up with the title */
 }
 
 .tab {
