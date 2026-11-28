@@ -150,7 +150,11 @@ test("[CMD-43] the pointer over an option the list's edge cuts makes it the one 
   // The first option below the list's bottom edge, scrolled to be half cut by it.
   const cut = await list(page).evaluate((el) => {
     const bottom = el.getBoundingClientRect().bottom;
-    const o = [...el.querySelectorAll('[role=option]')].find((r) => r.getBoundingClientRect().bottom > bottom)!;
+    // the first whose middle is below the edge, so scrolling it to be half cut always scrolls, whatever a row's height
+    const o = [...el.querySelectorAll('[role=option]')].find((r) => {
+      const b = r.getBoundingClientRect();
+      return b.top + b.height / 2 > bottom;
+    })!;
     const b = o.getBoundingClientRect();
     el.scrollTop += b.top + b.height / 2 - bottom;
     return { name: o.textContent!.trim(), y: bottom - 3, x: b.x + 20 };
@@ -250,7 +254,7 @@ test('[UI-68] [CMD-27] a long title wraps in the entry row, up to four lines, th
   const field = await newTask(page);
   const oneLine = (await field.boundingBox())!.height;
   const words =
-    'Plan the quarterly offsite with the whole team in Lisbon and book the venue, the flights and a dinner for everyone';
+    'Plan the quarterly offsite with the whole team in Lisbon and book the venue, the flights, the hotel rooms and a long dinner for everyone by the river'; // longer than the row is wide
   await page.keyboard.type(words);
   const twoLines = (await field.boundingBox())!.height;
   expect(twoLines).toBeGreaterThan(oneLine * 1.5);
