@@ -18,6 +18,11 @@ export interface ScopedKey {
   match?: KeyMatch;
   /** Not one of our handlers: text that is typed (`/`, `#`), or the component's library (a calendar's arrows). */
   handledBy?: 'typing' | 'library';
+  /**
+   * [UI-80] ADR 144: a copy key, on the system's (`COPY_KEY`): it gives way while text is selected on the page, so the
+   * selection copies itself, as anywhere (`bindKeys` in ui).
+   */
+  copies?: true;
 }
 
 export type Keymap = Readonly<Record<string, ScopedKey>>;
@@ -27,6 +32,8 @@ export type BoundId<K extends Keymap> = { [I in keyof K]: K[I] extends { handled
   string;
 
 const ENTER = 'Enter';
+/** ADR 149: the system's copy key; a key of ours on it is a copy key (`copies`). */
+export const COPY_KEY = 'Mod+C';
 
 /** [CMD-27] The entry row. */
 export const ENTRY_ROW_KEYS = {
@@ -153,13 +160,13 @@ export const SYNC_DIALOG_KEYS = {
   up: { title: 'The next · previous way', keys: ['ArrowUp'] },
   first: { title: 'A way by its number', keys: ['1'] },
   second: { title: 'A way by its number', keys: ['2'] },
-  copy: { title: 'Copy the recovery phrase', keys: ['Mod+C'] },
+  copy: { title: 'Copy the recovery phrase', keys: [COPY_KEY], copies: true },
   exportFirst: { title: 'Export first (when joining)', keys: ['Mod+E'] },
 } as const satisfies Keymap;
 
 /** [UI-116] Help → Diagnostics, while it has lines: *Copy* at the key (iOS's clipboard: in the key's own handler) and *Clear*. */
 export const DIAGNOSTICS_KEYS = {
-  copy: { title: 'Copy the diagnostics', keys: ['Mod+C'] }, // a selection copies itself instead
+  copy: { title: 'Copy the diagnostics', keys: [COPY_KEY], copies: true }, // a selection copies itself instead
   clear: { title: 'Clear the diagnostics', keys: ['Mod+Backspace'] },
 } as const satisfies Keymap;
 
@@ -168,7 +175,7 @@ export const ADD_DEVICE_KEYS = {
   next: { title: 'Show the code · done', keys: [ENTER], match: 'any' },
   close: { title: 'Close it', keys: [ESCAPE], match: 'any' },
   words: { title: 'Show the words · the code', keys: ['W'] },
-  copy: { title: 'Copy the code’s text, for Join on another device', keys: ['Mod+C'] }, // ADR 149; a selection copies itself instead
+  copy: { title: 'Copy the code’s text, for Join on another device', keys: [COPY_KEY], copies: true }, // ADR 149; a selection copies itself instead
 } as const satisfies Keymap;
 
 /** [UI-94] The text size panel: its slider takes the arrows, Home and End as a slider does. */
@@ -196,7 +203,7 @@ export const REPEAT_BUILDER_KEYS = {
 
 /** [UI-77] Settings → Sync while this device syncs; ⌘C copies its text instead while some is selected. */
 export const SYNC_SETTINGS_KEYS = {
-  copyOwnerId: { title: 'Settings → Sync: copy the owner id', keys: ['Mod+C'] },
+  copyOwnerId: { title: 'Settings → Sync: copy the owner id', keys: [COPY_KEY], copies: true },
 } as const satisfies Keymap;
 
 /** [UI-58] [CMD-62] ADR 218 decision 4: Settings → Views moves the selected view or sidebar group, as ⌥↑ ⌥↓ move a task ([CMD-09]). */

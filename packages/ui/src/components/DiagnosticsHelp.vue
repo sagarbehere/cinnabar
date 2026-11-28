@@ -6,7 +6,7 @@
 // `help.clearDiagnostics`, by its button or its key (`DIAGNOSTICS_KEYS`, held while there are lines).
 import { DIAGNOSTICS_KEYS, WAKE_WORDS } from '@cinnabar/core';
 import { useCommand, useKeyText, withKey } from '../logic/key-hints';
-import { bindKeys, textSelected, useKeymap } from '../logic/keymap';
+import { bindKeys, useKeymap } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
 import HelpPage from './HelpPage.vue';
@@ -24,7 +24,7 @@ useKeymap(
   {
     layer: 'screen',
     run: bindKeys(DIAGNOSTICS_KEYS, {
-      copy: () => (textSelected() ? undefined : () => emit('copy')),
+      copy: () => () => emit('copy'),
       clear: () => () => run('help.clearDiagnostics', {}),
     }),
   },

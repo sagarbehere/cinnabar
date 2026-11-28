@@ -18,7 +18,7 @@ import { WEEKDAY_NAMES } from '@cinnabar/filter';
 import { computed, nextTick, provide, ref, watch } from 'vue';
 import { useDraft } from '../logic/draft';
 import { useCommand } from '../logic/key-hints';
-import { bindKeys, isTextField, textSelected, useFieldKeys, useKeymap } from '../logic/keymap';
+import { bindKeys, isTextField, useFieldKeys, useKeymap } from '../logic/keymap';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import { textSizeText } from '../logic/text-size';
 import { SETTINGS_PART, type SettingsPart } from '../logic/settings-part';
@@ -156,13 +156,13 @@ watch(
 // ADR 164: the selects run their commands with what was chosen.
 const { run } = useCommand();
 
-// [UI-77] Its key (Mod+C) copies the owner id on Settings → Sync, while no text is selected (then it copies that, as anywhere).
+// [UI-77] Its key (Mod+C) copies the owner id on Settings → Sync, while no text is selected (`bindKeys` gives way to one, which copies itself).
 // The copy starts in the key's own handler: a browser allows it only while the key or click is being handled.
 useKeymap(
   {
     layer: 'screen',
     run: bindKeys(SYNC_SETTINGS_KEYS, {
-      copyOwnerId: () => (textSelected() ? undefined : () => emit('copy-owner-id')),
+      copyOwnerId: () => () => emit('copy-owner-id'),
     }),
   },
   () => props.section === 'sync' && Boolean(props.relay),

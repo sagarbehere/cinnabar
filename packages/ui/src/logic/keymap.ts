@@ -3,7 +3,15 @@
 // window's one listener turns a press into the registry's notation (`keyString`) and offers it to the
 // scopes, innermost first. The first scope with the key runs it and nothing below sees it; a modal
 // scope keeps every key it doesn't run, for the control that has the focus.
-import { ESCAPE, matchKey, TEXT_BOX_KEYS, type BoundId, type ScopedKeymap, type KeyPlatform } from '@cinnabar/core';
+import {
+  ESCAPE,
+  matchKey,
+  TEXT_BOX_KEYS,
+  type BoundId,
+  type KeyPlatform,
+  type ScopedKey,
+  type ScopedKeymap,
+} from '@cinnabar/core';
 import { inject, onScopeDispose, ref, watch, type InjectionKey } from 'vue';
 
 /** The parts of a key press the notation is read from. */
@@ -116,12 +124,20 @@ const declaredRun = (run: KeyScope['run']) => run as DeclaredKeys;
 /**
  * ADR 102 decision 6: a scope's `run` from its keymap declared in core (`commands/keymaps.ts`), with a
  * handler for each id it binds; a handler for an undeclared id, or a declared id without one, doesn't
- * type-check. A press that matches no declared key runs nothing ([CMD-28]).
+ * type-check. A press that matches no declared key runs nothing ([CMD-28]). [UI-80] ADR 144: a key declared on the
+ * copy key gives way while text is selected on the page, so the selection copies itself; every copy key alike.
  */
-export function bindKeys<K extends ScopedKeymap>(keymap: K, handlers: { [I in BoundId<K>]: KeyHandler }): DeclaredKeys {
+export function bindKeys<K extends ScopedKeymap>(
+  keymap: K,
+  handlers: { [I in BoundId<K>]: KeyHandler },
+  /** The page whose selection a copy key asks about (a test's own; the window's by default, read at the press). */
+  doc?: Pick<Document, 'getSelection'>,
+): DeclaredKeys {
   return declaredRun((keys) => {
     const id = matchKey(keymap, keys);
-    return id === undefined ? undefined : (handlers[id] as KeyHandler)(keys);
+    if (id === undefined) return undefined;
+    if ((keymap[id] as ScopedKey).copies && textSelected(doc)) return undefined;
+    return (handlers[id] as KeyHandler)(keys);
   });
 }
 

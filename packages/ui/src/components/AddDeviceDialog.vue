@@ -6,7 +6,7 @@ import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRo
 import { ADD_DEVICE_KEYS, ADD_DEVICE_WARNING, addDeviceTypeText } from '@cinnabar/core';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useKeyText, withKey } from '../logic/key-hints';
-import { bindKeys, enterRunsDefault, textSelected, useKeymap } from '../logic/keymap';
+import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
 import { qrModules } from '../logic/qr';
 import type { AddDevicePage } from '../logic/screens';
 import DialogNote from './DialogNote.vue';
@@ -59,8 +59,8 @@ useKeymap({
     next: () => (enterRunsDefault(content.value?.$el, mainButton.value) ? next : undefined), // another button: its own Enter
     close: () => () => emit('close'),
     words: () => (props.page === 'warning' ? undefined : () => emit('toggle-words')),
-    // ADR 149: while no text is selected (then it copies that, as anywhere); the copy starts in the key's handler, which a browser requires.
-    copy: () => (props.page === 'warning' || textSelected() ? undefined : () => emit('copy')),
+    // ADR 149: while no text is selected (`bindKeys` gives way to one, which copies itself); the copy starts in the key's handler, which a browser requires.
+    copy: () => (props.page === 'warning' ? undefined : () => emit('copy')),
   }),
 });
 

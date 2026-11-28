@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as keymaps from './keymaps';
 import {
   COMPLETION_KEYS,
+  COPY_KEY,
   SCOPED_KEYMAPS,
   ENTRY_ROW_KEYS,
   matchKey,
@@ -81,6 +82,25 @@ describe('[UI-60] every declared keymap is registered, so the sheet shows it (re
     const exported = Object.entries(keymaps).filter(([name]) => name.endsWith('_KEYS'));
     expect(exported.length).toBeGreaterThan(10);
     for (const [name, keymap] of exported) expect(Object.values(SCOPED_KEYMAPS), name).toContain(keymap);
+  });
+});
+
+describe('[UI-80] the copy keys (ADR 144)', () => {
+  it('every key on the system’s copy key, in every keymap, is marked as one, so it gives way to a selection; no other is', () => {
+    const keys = Object.entries(SCOPED_KEYMAPS).flatMap(([name, keymap]) =>
+      Object.entries(keymap as Keymap).map(([id, k]) => ({
+        at: `${name}.${id}`,
+        onCopy: k.keys.includes(COPY_KEY),
+        copies: k.copies === true,
+      })),
+    );
+    expect(keys.filter((k) => k.onCopy !== k.copies)).toEqual([]);
+    expect(keys.filter((k) => k.copies).map((k) => k.at)).toEqual([
+      'SYNC_DIALOG_KEYS.copy',
+      'DIAGNOSTICS_KEYS.copy',
+      'SYNC_SETTINGS_KEYS.copyOwnerId',
+      'ADD_DEVICE_KEYS.copy',
+    ]);
   });
 });
 

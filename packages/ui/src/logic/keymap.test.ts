@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
-import { ENTRY_ROW_KEYS } from '@cinnabar/core';
+import {
+  ADD_DEVICE_KEYS,
+  DIAGNOSTICS_KEYS,
+  ENTRY_ROW_KEYS,
+  SYNC_DIALOG_KEYS,
+  SYNC_SETTINGS_KEYS,
+  type ScopedKeymap,
+} from '@cinnabar/core';
 import {
   bindKeys,
   createKeyScopes,
@@ -43,6 +50,25 @@ describe('a copy key and the page’s selection (ADR 149)', () => {
       false,
       false,
     ]);
+  });
+});
+
+describe('every copy key gives way to a selection (ADR 144)', () => {
+  const page = (selected: boolean) => ({ getSelection: () => ({ isCollapsed: !selected }) as Selection });
+
+  it('[UI-80] [UI-77] [UI-116] a selection on the page copies itself: a copy key runs only with nothing selected, wherever it is bound', () => {
+    // every key marked `copies` (core's keymaps test holds every key on the copy key to the mark)
+    const copying: [string, ScopedKeymap, string][] = [
+      ['set-up', SYNC_DIALOG_KEYS, 'copy'],
+      ['Diagnostics', DIAGNOSTICS_KEYS, 'copy'],
+      ['Settings → Sync', SYNC_SETTINGS_KEYS, 'copyOwnerId'],
+      ['Add a device', ADD_DEVICE_KEYS, 'copy'],
+    ];
+    for (const [where, keymap, id] of copying) {
+      const handlers = new Proxy({}, { get: () => () => () => 'copied' }) as Parameters<typeof bindKeys>[1];
+      const ran = (selected: boolean) => bindKeys(keymap, handlers, page(selected))(keymap[id as never]['keys'][0])?.();
+      expect([ran(true), ran(false)], where).toEqual([undefined, 'copied']);
+    }
   });
 });
 
