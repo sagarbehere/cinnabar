@@ -57,7 +57,7 @@ defineExpose({ focus: () => box.value?.focus() });
   gap: 4px 10px;
   padding: 8px 12px 12px; /* the calendar's */
   border-top: 1px solid var(--line);
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
 }
 
 .tb-label {

@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { screenTitle, viewEditor, editViewByMenu } from './support/landmarks';
-import { atDefaultSize } from './support/text-size';
 import { openViewByKey } from './support/screens';
 
 // Today grouped by do date (today Sun 27 Sep): "Send invoice" on Thu 24 and "Pay property tax" on
@@ -47,7 +46,7 @@ test.describe('hierarchy in date-grouped views', () => {
       String(await finances.nth(1).getAttribute('id')),
     );
 
-    // [UI-43] A dimmed row is quieter: regular weight, 14px, lighter checkbox.
+    // [UI-43] A dimmed row is quieter: regular weight, a lighter checkbox, at a row's size ([UI-118]).
     const style = await finances.nth(0).evaluate((row) => {
       const title = getComputedStyle(row.querySelector('.title')!);
       return {
@@ -56,7 +55,7 @@ test.describe('hierarchy in date-grouped views', () => {
         checkbox: getComputedStyle(row.querySelector('.checkbox')!).opacity,
       };
     });
-    expect(style).toEqual({ weight: '400', size: `${atDefaultSize(14)}px`, checkbox: '0.75' }); // [UI-94]
+    expect(style).toEqual({ weight: '400', size: '17px', checkbox: '0.75' });
   });
 
   test('[CMD-55] ADR 212’s amendment of 2026-11-23: ← folds the copy the cursor is on, the other copy stays open', async ({

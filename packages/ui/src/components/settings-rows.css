@@ -17,8 +17,6 @@
 
 .row select,
 .name {
-  --field-h: 34px;
-
   padding: 0 12px;
   background: var(--pane);
   font-size: var(--text-field); /* [UI-32] its row's size, floored on the phone */

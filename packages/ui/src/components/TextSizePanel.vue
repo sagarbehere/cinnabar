@@ -120,7 +120,7 @@ const enter = computed(() => keyText(TEXT_SIZE_KEYS.done)); // [UI-86] goes afte
 }
 
 .ts-small {
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
 }
 
 .ts-large {
@@ -137,7 +137,7 @@ const enter = computed(() => keyText(TEXT_SIZE_KEYS.done)); // [UI-86] goes afte
 .ts-size {
   margin: 4px 0 0;
   text-align: center;
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   color: var(--mute);
 }
 

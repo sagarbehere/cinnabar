@@ -188,7 +188,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
 }
 
 .count {
-  font-size: var(--text-note);
+  font-size: var(--text-count);
   color: var(--mute);
 }
 </style>

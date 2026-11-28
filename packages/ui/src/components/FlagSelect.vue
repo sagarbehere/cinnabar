@@ -32,8 +32,6 @@ function onChange(e: Event) {
 
 <style scoped>
 .flag {
-  --field-h: 28px; /* in a pane's row */
-
   background: var(--pane);
 }
 </style>

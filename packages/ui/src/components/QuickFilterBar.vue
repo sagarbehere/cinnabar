@@ -125,7 +125,7 @@ const hint = useKeyHint(); // [UI-61]
 .note,
 .count {
   flex: none;
-  font-size: var(--text-note);
+  font-size: var(--text-count);
   color: var(--mute);
   white-space: nowrap;
 }
@@ -145,7 +145,7 @@ const hint = useKeyHint(); // [UI-61]
 
 .save {
   flex: none;
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   white-space: nowrap;
 }
 

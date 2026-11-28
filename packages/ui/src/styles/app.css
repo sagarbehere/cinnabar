@@ -49,7 +49,7 @@
 .section-label {
   font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--mute);
 }
@@ -72,7 +72,7 @@
   background: none;
   color: var(--mute);
   font: inherit;
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -106,7 +106,7 @@
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   cursor: pointer;
 }
 
@@ -141,7 +141,7 @@
    Settings → Tags' "Used in views". */
 .field-label {
   margin-bottom: 8px;
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   color: var(--mute);
 }
 
@@ -370,7 +370,7 @@
 .button-small {
   height: var(--control-h-small);
   padding: 0 12px;
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
 }
 
 /* Faded, whatever its fill: a disabled default (Save view) keeps the accent, as a plain one keeps its line. */
@@ -576,7 +576,8 @@ body.dragging * {
 }
 
 /* [UI-24] [UI-84] [UI-87] The phone's bar: a screen's back control and its "⋯" (`BarBack`, `BarMore`, R-264), each a
-   finger's press area both ways ([UI-32]), in the accent, at a heading's size (a glyph, "‹" or "⋯", reads small at a title's). */
+   finger's press area both ways ([UI-32]), in the accent; a glyph ("‹" or "⋯") at a heading's size, which reads small at
+   a title's, and words ("‹ Settings") at a row's, as iOS's back button ([UI-118]). */
 .bar-button {
   align-items: center;
   justify-content: center;

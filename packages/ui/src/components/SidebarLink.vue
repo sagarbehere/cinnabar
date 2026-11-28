@@ -119,7 +119,7 @@ const tooltip = computed(
 }
 
 .count {
-  font-size: var(--text-hint);
+  font-size: var(--text-count);
   color: var(--mute);
 }
 

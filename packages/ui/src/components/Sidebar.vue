@@ -280,7 +280,7 @@ function onContextMenu(e: MouseEvent) {
   background: var(--bg);
   color: var(--mute);
   font: inherit;
-  font-size: var(--text-note);
+  font-size: var(--text-field);
   cursor: pointer;
 }
 
@@ -370,7 +370,7 @@ function onContextMenu(e: MouseEvent) {
   gap: 8px;
   padding: 0;
   font: inherit;
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
 }
 
 .sync {

@@ -68,8 +68,10 @@ watch(part, async (now, was) => {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  height: var(--settings-item-h);
-  min-height: var(--press-min); /* [UI-32] a finger's press under one */
+  min-height: max(
+    var(--settings-item-h),
+    var(--press-min)
+  ); /* [UI-32] a finger's press under one; [UI-118] a wrapped name grows it */
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-control);

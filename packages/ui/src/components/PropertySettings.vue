@@ -313,9 +313,14 @@ function onType(e: Event) {
 }
 
 .type {
+  /* [UI-118] the name's second voice, giving way with an ellipsis when the two don't fit */
+  overflow: hidden;
+  min-width: 0;
   font-size: var(--text-hint);
   color: var(--mute);
   font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .item.active .type {
@@ -360,8 +365,6 @@ function onType(e: Event) {
 
 .field input,
 .field select {
-  --field-h: 40px;
-
   padding: 0 12px;
   background: var(--pane);
   font-size: var(--text-field);

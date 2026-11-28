@@ -297,35 +297,42 @@ describe('design tokens', () => {
     expect(rawColours('<template><a href="#top" /></template>', 'x.vue')).toEqual([]);
   });
 
-  it('[UI-01] [UI-32] every size and radius role is a step of the scale (a field’s on the phone with its floor), and the type steps are whole pixels, ascending (ADR 111)', () => {
-    const declared = [
-      ...readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8').matchAll(
-        /^\s*--([a-z0-9-]+):\s*([^;]+);/gm,
-      ),
-    ].map((m) => [m[1]!, m[2]!.trim()] as const);
-    const roles = (prefix: string) => declared.filter(([name]) => name.startsWith(prefix));
+  const declared = [
+    ...readFileSync(new URL('../../tokens.css', import.meta.url), 'utf8').matchAll(/^\s*--([a-z0-9-]+):\s*([^;]+);/gm),
+  ].map((m) => [m[1]!, m[2]!.trim()] as const);
+  const roles = (prefix: string) => declared.filter(([name]) => name.startsWith(prefix));
+
+  /** A style's or a height's size in pixels at a text size: the forms ADR 237 allows, and nothing else. */
+  function pixelsAt(value: string, size: number): number {
+    const grow = size - TEXT_SIZES.default;
+    const leading = Number(tokens.light['leading-text']);
+    const body = /^round\(var\(--title-size\) \* 1px, 1px\)$/;
+    const text = /^(?:max\((\d+)px, )?round\((\d+)px \+ var\(--grow-text\), 1px\)\)?$/;
+    const line = /^round\((\d+)px \+ var\(--grow-line\), 1px\)$/;
+    if (body.test(value)) return size;
+    if (/^\d+px$/.test(value)) return parseFloat(value);
+    const t = text.exec(value);
+    if (t) return Math.max(Number(t[1] ?? 0), Math.round(Number(t[2]) + grow));
+    const l = line.exec(value);
+    if (l) return Math.round(Number(l[1]) + grow * leading);
+    throw new Error(`not a form ADR 237 allows: ${value}`);
+  }
+
+  it('[UI-01] [UI-32] [UI-118] every size and radius role is a step (a field’s on the phone with its floor) (ADR 111, ADR 237)', () => {
     expect(roles('text-').length).toBeGreaterThan(0);
-    // [UI-32] the one other form: a step with the phone's floor, `max(<step>, var(--field-text-min))`, on a field's role only (R-260)
-    const floored = /^max\(var\(--type-\d+\), var\(--field-text-min\)\)$/;
+    // [UI-32] the one other form: a style with the phone's floor, `max(<style>, var(--field-text-min))`, on a field's role only
+    const floored = /^max\(var\(--type-[a-z0-9-]+\), var\(--field-text-min\)\)$/;
     expect(
       roles('text-').filter(
         ([name, value]) =>
-          !/^var\(--type-\d+\)$/.test(value) && !(name.startsWith('text-field') && floored.test(value)),
+          !/^var\(--type-[a-z0-9-]+\)$/.test(value) && !(name.startsWith('text-field') && floored.test(value)),
       ),
     ).toEqual([]);
+    const styles = new Set(roles('type-').map(([name]) => name));
+    const named = roles('text-').map(([, value]) => /var\(--(type-[a-z0-9-]+)\)/.exec(value)![1]!);
+    expect(named.filter((n) => !styles.has(n))).toEqual([]);
     expect(roles('radius-').length).toBeGreaterThan(0);
     expect(roles('radius-').filter(([, value]) => !/^var\(--round-(\d+|pill)\)$/.test(value))).toEqual([]);
-    const steps = roles('type-')
-      .sort(([a], [b]) => Number(a.slice(5)) - Number(b.slice(5)))
-      .map(([, value]) => value);
-    // [UI-94] ADR 184: each a whole pixel size scaled by the text size, rounded to whole pixels
-    const scaled = /^round\((\d+)px \* var\(--title-scale\), 1px\)$/;
-    expect(
-      steps.every((value) => scaled.test(value)),
-      steps.join(' '),
-    ).toBe(true);
-    const px = steps.map((value) => Number(scaled.exec(value)?.[1]));
-    expect(px).toEqual([...px].sort((a, b) => a - b));
     // [UI-94] an icon's size is a step (`Icon`'s `size` takes no number): each a whole pixel at the default title, ascending,
     // and no other `--icon-<step>` beside them
     const icons = ICON_STEPS.map((s) => declared.find(([name]) => name === `icon-${s}`)?.[1] ?? 'missing');
@@ -338,17 +345,45 @@ describe('design tokens', () => {
     expect(stepLike.map(([name]) => name)).toEqual(ICON_STEPS.map((s) => `icon-${s}`));
   });
 
-  it('[UI-94] the text size the stories draw at is core’s default, and the scale is drawn from a title’s 15px (ADR 184, D69)', () => {
-    expect([
-      tokens.light['title-size'],
-      tokens.light['title-scale'],
-      tokens.light['type-6'],
-      tokens.light['text-body'],
-    ]).toEqual([
+  it('[UI-118] [UI-94] seven text styles, each growing point for point with the title, whole pixels, never under 11px, in order at every text size (ADR 237)', () => {
+    const order = ['large-title', 'title-1', 'title-2', 'title-3', 'body', 'secondary', 'footnote', 'badge'];
+    expect(roles('type-').map(([name]) => name.slice(5))).toEqual(order);
+    const style = (name: string) => tokens.light[`type-${name}`]!;
+    const at = (size: number) => order.map((name) => pixelsAt(style(name), size));
+    const base = at(TEXT_SIZES.default);
+    expect(base).toEqual([40, 32, 26, 23, 17, 15, 13, 11]);
+    for (let size = TEXT_SIZES.min; size <= TEXT_SIZES.max; size += 1) {
+      const px = at(size);
+      expect(
+        px.every((p) => Number.isInteger(p) && p >= 11),
+        `${size}: ${px.join(' ')}`,
+      ).toBe(true);
+      expect(px, `${size}: in order`).toEqual([...px].sort((a, b) => b - a));
+      // point for point: every style but the badge grows by the body's change, wherever it stands above its floor
+      px.slice(0, -1).forEach((p, i) =>
+        expect(p, `${size}: ${order[i]}`).toBe(Math.max(base[i]! + size - TEXT_SIZES.default, i >= 5 ? 12 : 0)),
+      );
+    }
+  });
+
+  it('[UI-118] a row or a control holding a line grows by the line, and the spacing is on a 4px grid (ADR 237)', () => {
+    const grows = declared.filter(([, value]) => value.includes('var(--grow-line)') && !value.startsWith('max('));
+    expect(grows.length).toBeGreaterThan(0);
+    for (const [name, value] of grows) expect(() => pixelsAt(value, TEXT_SIZES.max), name).not.toThrow();
+    const h = (name: string, size: number) => pixelsAt(tokens.light[name]!, size);
+    const heights = ['row-h', 'list-row-h', 'menu-item-h', 'control-h', 'control-h-small'];
+    expect(heights.map((n) => h(n, TEXT_SIZES.default))).toEqual([43, 36, 30, 36, 28]);
+    expect(heights.map((n) => h(n, TEXT_SIZES.max))).toEqual([52, 45, 39, 45, 37]);
+    const spaces = roles('space-').filter(([name]) => name !== 'space-half');
+    expect(spaces.length).toBeGreaterThan(0);
+    expect(spaces.filter(([, value]) => !/^\d+px$/.test(value) || parseFloat(value) % 4 !== 0)).toEqual([]);
+  });
+
+  it('[UI-94] the text size the stories draw at is core’s default, and the styles are drawn at it (ADR 184, ADR 237)', () => {
+    expect([tokens.light['title-size'], tokens.light['grow-text'], tokens.light['text-body']]).toEqual([
       String(TEXT_SIZES.default),
-      'calc(var(--title-size) / 15)',
-      'round(15px * var(--title-scale), 1px)',
-      'var(--type-6)',
+      `calc((var(--title-size) - ${TEXT_SIZES.default}) * 1px)`,
+      'var(--type-body)',
     ]);
     // the icons were drawn at the default title: they scale from it, so they look as drawn until the size is changed
     expect(tokens.light['icon-scale']).toBe(`calc(var(--title-size) / ${TEXT_SIZES.default})`);

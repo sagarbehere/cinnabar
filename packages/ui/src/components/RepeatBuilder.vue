@@ -432,7 +432,7 @@ const escape = computed(() => keyText(REPEAT_BUILDER_KEYS.back));
 
 .rb-label {
   color: var(--mute);
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
 }
 
 .rb-row {

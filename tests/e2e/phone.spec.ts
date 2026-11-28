@@ -65,10 +65,10 @@ test('@phone [UI-87] [UI-84] the browser’s back closes a task’s screen, then
   await expect(screenTitle(page)).toBeHidden();
 });
 
-// [UI-24] ADR 172 decision 4, ADR 193: the phone's sizes, measured as drawn at the default text size, 17px ([UI-94]): 46px,
-// 16px, 21px and 36px at a 15px title, scaled to a row at least 52px tall, 18px a level, a view's name in its bar at 24px and
-// a screen's title (Settings') at 41px.
-test('@phone [UI-24] [UI-94] the phone’s sizes: rows, the indent, a view’s name and a screen’s title, at the default text size', async ({
+// [UI-24] ADR 172 decision 4, ADR 193, [UI-118] ADR 237: the phone's sizes, measured as drawn at the default text size, 17px
+// ([UI-94]): a row at least 52px tall, 16px a level, a view's name in its bar as Title 2 (26px) and a screen's title
+// (Settings') as the Large Title (40px).
+test('@phone [UI-24] [UI-94] [UI-118] the phone’s sizes: rows, the indent, a view’s name and a screen’s title, at the default text size', async ({
   app: page,
 }) => {
   const indent = await page.evaluate(() =>
@@ -79,7 +79,7 @@ test('@phone [UI-24] [UI-94] the phone’s sizes: rows, the indent, a view’s n
   expect(box?.height).toBeGreaterThanOrEqual(52);
   await page.keyboard.press('Meta+,'); // Settings: a screen's title, drawn (review F5 of 92ccb28)
   const screen = await screenTitle(settings(page)).evaluate((el) => getComputedStyle(el).fontSize);
-  expect([indent, name, screen]).toEqual(['18px', '24px', '41px']);
+  expect([indent, name, screen]).toEqual(['16px', '26px', '40px']);
 });
 
 // [UI-32] Text in a field is at least 16px on the phone, or iOS zooms in when the field takes the focus, and a field is

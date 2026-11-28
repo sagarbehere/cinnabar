@@ -139,7 +139,7 @@ function rename() {
 
 .count {
   flex-shrink: 0;
-  font-size: var(--text-note);
+  font-size: var(--text-count);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--mute);
@@ -198,8 +198,6 @@ function rename() {
 }
 
 .field {
-  --field-h: 36px;
-
   flex: 1;
   min-width: 0;
   font-size: var(--text-field);

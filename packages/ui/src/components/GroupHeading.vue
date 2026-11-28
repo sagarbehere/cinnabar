@@ -47,7 +47,7 @@ const spoken = computed(
 .group-count {
   color: var(--mute);
   font-family: var(--font-body);
-  font-size: var(--text-hint);
+  font-size: var(--text-count);
   font-weight: 400;
 }
 </style>

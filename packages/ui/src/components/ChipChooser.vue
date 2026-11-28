@@ -220,7 +220,7 @@ useFieldKeys(
   padding: 4px 4px 4px 8px;
   border-radius: var(--radius-control);
   background: var(--chip);
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   cursor: grab;
 }
 
@@ -256,7 +256,7 @@ useFieldKeys(
 
 .chip-list :deep(.add-button) {
   padding: 4px 6px;
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
 }
 
 .chip-list :deep(.add-button:disabled) {

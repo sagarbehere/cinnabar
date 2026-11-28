@@ -452,7 +452,7 @@
     "packages/ui/src/logic/click-intent.ts": 12,
     "packages/ui/src/logic/command-labels.test.ts": 15,
     "packages/ui/src/logic/completion-list.ts": 5,
-    "packages/ui/src/logic/design.test.ts": 29,
+    "packages/ui/src/logic/design.test.ts": 27,
     "packages/ui/src/logic/device-value.ts": 5,
     "packages/ui/src/logic/draft.test.ts": 7,
     "packages/ui/src/logic/draft.ts": 4,

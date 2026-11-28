@@ -247,12 +247,8 @@ usePressOutside(
   outline-offset: -2px;
 }
 
-/* [UI-43] A context-only row is quieter than a match: regular weight, smaller, muted, a lighter
-   checkbox (still >= 3:1) and plain-text chips. */
-.row.dimmed {
-  font-size: var(--text-ui);
-}
-
+/* [UI-43] A context-only row is quieter than a match: regular weight, muted, a lighter checkbox (still >= 3:1) and
+   plain-text chips; at a row's size ([UI-118]). */
 .row.dimmed .title {
   color: var(--mute);
   font-weight: 400;
@@ -270,7 +266,7 @@ usePressOutside(
 .sub-hint {
   flex-shrink: 0;
   margin-right: -4px;
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   color: var(--mute);
 }
 
@@ -280,7 +276,7 @@ usePressOutside(
 }
 
 .destination {
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   color: var(--mute);
   white-space: nowrap;
 }
@@ -368,7 +364,7 @@ usePressOutside(
 }
 
 .badge {
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   color: var(--acc);
   white-space: nowrap;
 }

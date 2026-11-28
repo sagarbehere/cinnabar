@@ -23,3 +23,10 @@ defineExpose({ focus: () => control.value?.focus() });
     ><Icon name="chevron-left" class="bar-chevron" /><slot
   /></CommandButton>
 </template>
+
+<style scoped>
+/* [UI-118] the back control's words at a row's size, as iOS's back button; its chevron keeps `.bar-chevron`'s */
+.bar-button {
+  font-size: var(--text-body);
+}
+</style>

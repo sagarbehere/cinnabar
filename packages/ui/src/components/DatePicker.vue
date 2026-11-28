@@ -144,7 +144,7 @@ useFieldKeys(
 }
 
 .dp-heading {
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   font-weight: 600;
 }
 
@@ -185,7 +185,7 @@ useFieldKeys(
   justify-content: center;
   height: var(--calendar-day-h);
   border-radius: var(--radius-control);
-  font-size: var(--text-note);
+  font-size: var(--text-control-small);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   outline: none;

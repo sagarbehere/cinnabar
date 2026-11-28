@@ -171,7 +171,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   grid-area: line;
   margin: 0;
   padding: 0 16px 8px 0;
-  font-size: var(--text-ui);
+  font-size: var(--text-subtitle);
   color: var(--mute); /* it wraps, never cutting the count short at a large text size */
 }
 

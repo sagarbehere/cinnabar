@@ -1,6 +1,12 @@
 /* The single source of colors, fonts, radii and sizes (docs/spec/ui.md). No hex values anywhere else. */
 
-/* TaskList reads --row-h and --indent as pixels (getComputedStyle): registered as lengths, they compute to them, scaled. */
+/* TaskList reads --row-h, --heading-h and --indent as pixels (getComputedStyle): registered as lengths, they compute to them. */
+@property --heading-h {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
 @property --row-h {
   syntax: '<length>';
   inherits: true;
@@ -53,11 +59,13 @@
 
   /*
    * [UI-94] ADR 184: a task title's size in pixels, which the app sets on the root to this device's (`startTextSize`);
-   * this one, what the stories draw at, is core's default (`TEXT_SIZES.default`, held equal by design.test.ts). The type
-   * steps and the lengths that hold text scale by it from 15px, the title's size the scale was drawn at, to whole pixels.
+   * this one, what the stories draw at, is core's default (`TEXT_SIZES.default`, held equal by design.test.ts).
+   * [UI-118] ADR 237: what holds text grows with it point for point, as iOS's Dynamic Type grows its styles: a text
+   * style by the title's change, a row or a control by its line's (the change times the text's line height).
    */
   --title-size: 17;
-  --title-scale: calc(var(--title-size) / 15);
+  --grow-text: calc((var(--title-size) - 17) * 1px);
+  --grow-line: calc((var(--title-size) - 17) * 1px * var(--leading-text));
   /* [UI-94] the icons were drawn at the default title, 17px (`TEXT_SIZES.default`): unchanged there */
   --icon-scale: calc(var(--title-size) / 17);
   /* An icon's size, as steps at the default title (`Icon`'s `size`, `IconStep`), scaled by `--icon-scale` where it is drawn */
@@ -67,7 +75,9 @@
   --icon-l: 20px; /* a view's in its header */
   --icon-xl: 24px; /* the phone's floating add, a screen's header */
   --app-icon: 72px; /* [UI-117] the app's own icon, in Help → About */
-  --row-h: round(38px * var(--title-scale), 1px);
+  --row-h: round(43px + var(--grow-line), 1px); /* [UI-118] a task row */
+  /* [UI-118] a list's row: a sidebar link, a Settings section's item, a picker's item */
+  --list-row-h: round(36px + var(--grow-line), 1px);
   --row-pad: 12px; /* a task row's padding on either side, before its indent */
   --row-gap: 10px; /* the gap between a task row's cells: its chevron's, its checkbox's, its title */
   --row-gutter: 16px; /* a task row's chevron's cell */
@@ -75,11 +85,14 @@
   --check-size: 18px; /* a task's checkbox */
   /* where a top-level row's checkbox starts (the drop line and a group's heading start there) */
   --row-check: calc(var(--row-pad) + var(--row-gutter) + var(--row-gap) + (var(--row-box) - var(--check-size)) / 2);
-  --control-h: 36px; /* a plain button (R-157, Q78) */
-  --control-h-small: 30px; /* a button in a dense row: the Trash's, Settings → Properties' */
-  --control-h-dialog: 32px; /* a dialog's button, its key beside its label (R-220) */
-  --field-h: 32px; /* a select or a text box in a form (`.form-control`); a field that is shorter or taller says its own */
-  --heading-h: 52px; /* a group's heading in the task list (TaskList's virtualizer reads it too) */
+  /* [UI-118] two control heights, every button, field and select one of them */
+  --control-h: round(36px + var(--grow-line), 1px); /* a button, a field, a select, a tab, Quick find */
+  /* a segment, a small button, a day toggle, a header's icon button, the filter pill */
+  --control-h-small: round(28px + var(--grow-line), 1px);
+  --control-h-dialog: var(--control-h); /* a dialog's button, its key beside its label */
+  --field-h: var(--control-h); /* a select or a text box in a form (`.form-control`) */
+  /* a group's heading in the task list (TaskList's virtualizer reads it too) */
+  --heading-h: round(52px + var(--grow-line), 1px);
   --sidebar-w: 248px; /* [UI-03] */
   --fab-size: 56px; /* [UI-25] the phone's floating +, the mock's */
   --fab-gap: 16px; /* [UI-25] its room from the screen's edges */
@@ -91,9 +104,12 @@
   /* [UI-84] the phone bar's back chevron: its stroke as tall as the bar's capitals (L2) */
   --bar-chevron: round(var(--text-heading) * 1.6, 1px);
   /* [UI-24] a row on the phone; [UI-32] never under a finger's press (R-259) */
-  --row-h-phone: max(round(46px * var(--title-scale), 1px), var(--hit-min));
-  /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172) */
-  --indent-phone: round(16px * var(--title-scale), 1px);
+  --row-h-phone: max(round(52px + var(--grow-line), 1px), var(--hit-min));
+  /* [UI-118] under a finger, a row or a control holding a line: 44 at the default text size, growing by the line */
+  --finger-h: max(var(--hit-min), round(var(--hit-min) + var(--grow-line), 1px));
+  /* [UI-24] a level on the phone: depth 8 at the desktop's 28px would take 224px of a 390px screen (ADR 172); [UI-07]
+     fixed at every text size, as the cells a subtask's checkbox lines up under are */
+  --indent-phone: 16px;
 
   /* [UI-24] [UI-32] B-70, D79: a row's lead on the phone and under a finger, so its chevron's press area (--row-pad, the gutter, half the gap: 45px)
      and its checkbox's (half the gap, the cell, the gap: 45px) are each over --hit-min, neither over the other */
@@ -104,15 +120,17 @@
   --phone-max-height: 500px; /* …and shorter than this with a coarse pointer: a phone turned sideways */
   --pane-w: 408px; /* [UI-05] a side pane: a task's details, several tasks', a help page */
   --spinner: 18px; /* [EXP-10] the ring that turns while a long command runs */
-  --dialog-w: 440px; /* a modal dialog, at most (the question, the sync dialogs, the import's) */
+  /* a modal dialog, at most (the question, the sync dialogs, the import's); [UI-118] growing with its words */
+  --dialog-w: round(440px + 16 * var(--grow-text), 1px);
   --dialog-top: 18vh; /* how far down a modal dialog sits on the desktop; a dialog may say its own */
   --dialog-pad: 20px; /* a modal dialog's padding; a picker has none */
   --picker-w: 560px; /* a picker or the palette, at most */
-  --quick-bar-h: 40px; /* [UI-59] the quick filter's bar */
+  --quick-bar-h: round(40px + var(--grow-line), 1px); /* [UI-59] the quick filter's bar */
   --finger-only: none; /* [UI-32] how a control only a finger needs is shown: not under a mouse (B-93), `display: var(--finger-only)` */
   --press-min: 0px; /* [UI-32] the least height of what a finger presses (a field, a list's item, the slider, a button), raised wherever the main pointer is a finger, the phone or an iPad; under a mouse each keeps its own */
   --calendar-day-h: 28px; /* [UI-47] a day in the date picker's calendar */
-  --time-box-w: 96px; /* [CMD-57] the date picker's time box: "12:30 pm" and a little room */
+  /* [CMD-57] the date picker's time box: "12:30 pm" and a little room, at every text size */
+  --time-box-w: round(96px + 6 * var(--grow-text), 1px);
   --number-box-w: 72px; /* [UI-102] the repeat builder's numbers: "999" and its arrows */
   --calendar-nav: 26px; /* [UI-47] the calendar's month arrows, square */
   --sheet-gap: 24px; /* [UI-88] the room a sheet leaves above it on the phone, at least, so it reads as a sheet over the screen */
@@ -132,63 +150,92 @@
   --shown-top: 0px; /* [UI-88] how far iOS scrolled the visual viewport down to a field (`apps/app/src/keyboard.ts`): a sheet keeps below it (I2) */
   /* [UI-88] what a fixed element at the bottom stands on: the keyboard while it is up, else the home indicator */
   --screen-bottom: max(var(--safe-bottom), var(--keyboard-inset));
-  --settings-list-w: 262px; /* a Settings section's list, beside its panel ([UI-58], [PROP-19]) */
+  /* a Settings section's list, beside its panel ([UI-58], [PROP-19]), growing with its words */
+  --settings-list-w: round(262px + 6 * var(--grow-text), 1px);
   --editor-side-w: 440px; /* the view editor's side column ([UI-21]); ViewEditor.vue's 1000px container query, below which it goes under the filter, is worked out from it (D88) */
 
-  /* The type scale and the radii, as steps (ADR 111), the type's scaled by the text size (ADR 184). Components never name a step: they name a role below. */
-  --type-1: round(10px * var(--title-scale), 1px);
-  --type-2: round(11px * var(--title-scale), 1px);
-  --type-3: round(12px * var(--title-scale), 1px);
-  --type-4: round(13px * var(--title-scale), 1px);
-  --type-5: round(14px * var(--title-scale), 1px);
-  --type-6: round(15px * var(--title-scale), 1px);
-  --type-7: round(18px * var(--title-scale), 1px);
-  --type-8: round(21px * var(--title-scale), 1px); /* [UI-24] ADR 193: a view's name in the phone's bar */
-  --type-9: round(26px * var(--title-scale), 1px);
-  --type-10: round(34px * var(--title-scale), 1px);
-  --type-11: round(36px * var(--title-scale), 1px); /* [UI-24] the phone's screen title (the mock's) */
-  --type-12: round(38px * var(--title-scale), 1px);
-  --round-1: 3px;
-  --round-2: 4px;
-  --round-3: 8px;
-  --round-4: 12px;
-  --round-5: 16px;
+  /*
+   * [UI-118] ADR 237: the seven text styles, the radii and the spacing, as steps; components never name a step, they
+   * name a role below (ADR 111). A style is its size at the default text size plus the title's change, in whole
+   * pixels; Secondary and Footnote never under 12px, as iOS's smallest sizes (design.test.ts holds the form).
+   */
+  --type-large-title: round(40px + var(--grow-text), 1px); /* serif */
+  --type-title-1: round(32px + var(--grow-text), 1px); /* serif */
+  --type-title-2: round(26px + var(--grow-text), 1px); /* serif */
+  --type-title-3: round(23px + var(--grow-text), 1px); /* serif */
+  --type-body: round(var(--title-size) * 1px, 1px);
+  --type-secondary: max(12px, round(15px + var(--grow-text), 1px));
+  --type-footnote: max(12px, round(13px + var(--grow-text), 1px));
+  --type-badge: 11px; /* a mark on an icon, which keeps its size; the least text there is */
+  --round-1: 4px;
+  --round-2: 8px;
+  --round-3: 12px;
+  --round-4: 16px;
   --round-pill: 999px;
+  --space-half: 2px; /* inside a chip or a pill alone */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
 
-  /* Font sizes by role, each a step (ADR 111; design.test.ts holds them to the steps). */
-  --text-badge: var(--type-1); /* a count on an icon (the Trash's) */
-  --text-label: var(--type-2); /* small uppercase labels: a section's or a list group's */
-  --text-hint: var(--type-3); /* small secondary text: crumbs, footers, counts, hints, "from Plan trip" */
-  --text-chip: var(--type-3); /* a chip and its parts; the filter pill */
-  --text-key: var(--type-3); /* a key shown beside an item (menus, buttons, Help) */
-  --text-note: var(--type-4); /* a muted sentence that explains a control; small buttons */
-  --text-field: var(--type-6); /* [UI-32] a field that takes text: a title, a name, a filter, the palette's */
-  --text-field-ui: var(--type-5); /* [UI-32] a field among controls: a select, a value in an editor's row */
-  --text-field-phrase: var(--type-4); /* [UI-23] the recovery phrase's field, in the mono font */
-  --entry-line: 1.35; /* [UI-68] B-111: the entry's line height, its wrapped lines and its mirror's alike */
+  /* [UI-118] the three margins */
+  --margin-screen: var(--space-10); /* a screen's edge on the desktop: its header, list, Settings, Help, the editor */
+  --margin-pane: var(--space-8); /* a side pane's padding, the editor's side column's */
+  --margin-phone: var(--space-4); /* a screen's edge on the phone: every row's text, title and field */
+
+  /* [UI-118] three line heights and three weights */
+  --leading-display: 1.15; /* the serif titles */
+  --leading-text: 1.35; /* rows, a task's title (drawn and edited alike), dialogs, controls */
+  --leading-reading: 1.5; /* explanations that run to lines, notes, Help */
+  --weight-regular: 400;
+  --weight-medium: 500; /* the serif titles, a parent task's title */
+  --weight-strong: 600; /* what is chosen, a default or danger button, a dialog's title, a section label, emphasis */
+
+  /* Font sizes by role, each a style (ADR 111, ADR 237; design.test.ts holds them to the styles). */
+  --text-badge: var(--type-badge); /* a count on an icon (the Trash's) */
+  --text-label: var(--type-footnote); /* small uppercase labels: a section's or a list group's */
+  /* small secondary text: crumbs, footers, hints, "from Plan trip", a list item's type */
+  --text-hint: var(--type-footnote);
+  --text-count: var(--type-secondary); /* a count on a row (a view's, a group's) and a control's (the selection's) */
+  --text-subtitle: var(--type-secondary); /* the line under a screen's title: the date and count */
+  --text-chip: var(--type-secondary); /* a chip and its parts; the filter pill */
+  --text-key: var(--type-footnote); /* a key shown beside an item (menus, buttons, Help) */
+  --text-note: var(--type-footnote); /* a muted sentence that explains a control */
+  /* a small control: a segment, a day toggle, a small button, a field's label */
+  --text-control-small: var(--type-secondary);
+  /* [UI-32] a field that takes text: a title, a name, a filter, the palette's, Quick find */
+  --text-field: var(--type-body);
+  --text-field-ui: var(--type-body); /* [UI-32] a field among controls: a select, a value in an editor's row */
+  --text-field-phrase: var(--type-secondary); /* [UI-23] the recovery phrase's field, in the mono font */
+  /* [UI-68] the entry's line height, its wrapped lines and its mirror's alike: a row's */
+  --entry-line: var(--leading-text);
   --entry-max-lines: 4; /* [UI-68] B-111: the entry grows to this many lines, then scrolls */
   /* [UI-68] B-111: one line centred in a finger's press (em: the field's own text size) */
   --entry-pad-y: max(2px, calc((var(--press-min) - var(--entry-line) * 1em) / 2));
   /* [UI-68] B-111: four lines and the padding */
   --entry-max-h: calc(var(--entry-max-lines) * var(--entry-line) * 1em + 2 * var(--entry-pad-y));
-  --text-menu: var(--type-4); /* a right-click menu's items */
-  --text-ui: var(--type-5); /* controls, the sidebar's links, toasts (a field: --text-field-ui) */
-  --text-body: var(--type-6); /* the page's text: task titles, list items (a field: --text-field) */
-  --text-heading: var(--type-7); /* a group's heading in the task list */
-  /* [UI-24] ADR 193: a view's name in the phone's bar (24px at the default text size) */
-  --text-bar-title: var(--type-8);
-  --text-pane-title: var(--type-9); /* a side pane's title ([UI-05] 26px) */
-  --text-panel-title: var(--type-10); /* a Settings panel's title, the view editor's name */
-  --text-screen-title: var(--type-12); /* a screen's title ([UI-04] 38px; 36px on the phone, [UI-24]) */
+  --text-menu: var(--type-body); /* a right-click menu's items */
+  --text-ui: var(--type-body); /* controls, the sidebar's links, toasts (a field: --text-field-ui) */
+  --text-body: var(--type-body); /* the page's text: task titles, list items (a field: --text-field) */
+  --text-heading: var(--type-title-3); /* a group's heading in the task list; the bars' "⋯" */
+  --text-bar-title: var(--type-title-2); /* [UI-24] ADR 193: a view's name in the phone's bar */
+  --text-pane-title: var(--type-title-2); /* a task's name: a side pane's title ([UI-05]), the phone's task screen */
+  --text-panel-title: var(--type-title-1); /* a Settings panel's title, the view editor's name */
+  --text-screen-title: var(--type-large-title); /* a top-level screen's title ([UI-04], [UI-24]), desktop and phone */
 
-  /* Radii by role, each a step (ADR 111). A circle is 50%. */
+  /* Radii by role, each a step (ADR 111). A circle is 50%; an inner corner is the outer less the padding between. */
   --radius-join: var(--round-1); /* [UI-54] where two selected rows meet */
-  --radius-tint: var(--round-2); /* [UI-68] a recognised part in the entry row; code and keys in Help */
-  --radius-control: var(--round-3);
-  --radius-row: var(--round-3);
-  --radius-box: var(--round-4); /* a box in a Settings panel, an option list, a dialog */
+  --radius-tint: var(--round-1); /* [UI-68] a recognised part in the entry row; code and keys in Help; a segment */
+  --radius-control: var(--round-2);
+  --radius-row: var(--round-2);
+  --radius-box: var(--round-3); /* a box in a Settings panel, an option list, a dialog, a card */
   --radius-pill: var(--round-pill); /* chips, the filter pill, a toast, a switch's track, a badge */
-  --radius-app-icon: var(--round-5); /* [UI-117] the app's icon in Help → About, rounded as a home screen rounds it */
+  --radius-app-icon: var(--round-4); /* [UI-117] the app's icon in Help → About, rounded as a home screen rounds it */
 
   /* Shadows and rings by role (ADR 111). */
   --shadow-popover: 0 8px 24px var(--line); /* a right-click menu, the completion list */
@@ -211,7 +258,7 @@
   --layer-drag-callout: 51;
   --layer-under: -1; /* inside a component's own stacking context */
   --layer-over: 1;
-  --indent: round(28px * var(--title-scale), 1px);
+  --indent: 28px; /* [UI-07] a level, at every text size */
   --linger-ring: round(16px * var(--icon-scale), 1px); /* [UI-17] [UI-94] the linger ring, scaled as an icon is */
   --completion-min-width: 220px; /* [CMD-43] the completion list, between these; placed by its drawn width (`listPlacement`) */
   --completion-max-width: 320px;
@@ -222,50 +269,50 @@
   --hairline: 1px; /* a menu's separator; a visually hidden element's box */
   --status-dot: 7px; /* [UI-76] the sync dot; a view's needs-repair dot */
   --chevron-box: 16px; /* a task row's disclosure chevron, its press drawn around it */
-  --segment-h: 28px; /* a segmented control's button, under a mouse */
-  --nav-tab-h: 32px; /* a tab of a screen's tab bar, under a mouse */
-  --sidebar-link-h: 32px; /* [UI-03] a sidebar link, under a mouse */
+  --segment-h: var(--control-h-small); /* a segmented control's button, under a mouse */
+  --nav-tab-h: var(--control-h); /* a tab of a screen's tab bar, under a mouse */
+  --sidebar-link-h: var(--list-row-h); /* [UI-03] a sidebar link, under a mouse */
   --switch-w: 40px; /* a switch's track */
   --switch-h: 22px;
   --switch-knob: 16px;
   --chip-count-min: 16px; /* a chip's count, so counts line up */
   --menu-min-w: 200px; /* [UI-50] a right-click menu, at least */
-  --menu-item-h: 30px; /* …and its item */
+  --menu-item-h: round(30px + var(--grow-line), 1px); /* …and its item: the densest list */
   --toast-max-w: 640px; /* [UI-88] a toast, at most */
   --combobox-w: 280px; /* a combobox's popover */
-  --combobox-input-h: 48px; /* …its text box */
-  --combobox-item-h: 36px; /* …an item */
+  --combobox-input-h: round(48px + var(--grow-line), 1px); /* …its text box */
+  --combobox-item-h: var(--list-row-h); /* …an item */
   --combobox-check: 14px; /* …an item's tick's cell */
-  --quick-find-h: 34px; /* [UI-03] Quick find, under a mouse */
-  --pill-h: 30px; /* the view's filter pill, under a mouse */
+  --quick-find-h: var(--control-h); /* [UI-03] Quick find, under a mouse */
+  --pill-h: var(--control-h-small); /* the view's filter pill, under a mouse */
   --pill-max-w: 420px;
   --quick-field-min-w: 60px; /* [UI-59] a field in the quick filter's bar, at least */
-  --notice-min-h: 40px; /* a view's notice: its task done, in the Trash */
+  --notice-min-h: round(40px + var(--grow-line), 1px); /* a view's notice: its task done, in the Trash */
   --row-title-min: min(10em, 50%); /* a task row's title, at least, before its chips wrap */
   --row-body-gap: 10px; /* the gap between a task row's title and its chips */
   --drop-line: 2px; /* a drop's line between rows */
   --drop-dot: 6px; /* …and the ring at its start */
   --ghost-max-w: 480px; /* the dragged row, at most */
-  --ghost-h: 40px;
+  --ghost-h: round(40px + var(--grow-line), 1px);
   --overlay-edge: 8px; /* [UI-18] [UI-68] the least room a floating thing keeps from the window's edges: a drag's ghost and hint, the completion list */
   --circle: 16px; /* a task's circle drawn small: the dragged row's, the view editor's preview's */
   --callout-w: 320px; /* the drag's callout */
-  --field-row-min-h: 38px; /* [UI-05] a field in a task's details */
-  --field-label-w: 104px; /* …its label */
+  --field-row-min-h: round(40px + var(--grow-line), 1px); /* [UI-05] a field in a task's details */
+  --field-label-w: round(var(--type-body) * 6.2, 1px); /* …its label: about six letters, at every text size */
   --help-page-w: 760px; /* Help's page, at most: a reading width, room for its two-column tables */
   --settings-page-w: 640px; /* a Settings screen's panel, at most */
   --settings-panel-w: 760px; /* a Settings section's panel, at most */
-  --settings-row-min-h: 48px; /* a Settings screen's row */
+  --settings-row-min-h: round(48px + var(--grow-line), 1px); /* a Settings screen's row */
   --settings-name-w: 240px; /* …its name's field */
-  --settings-item-h: 40px; /* an item in a Settings section's list */
-  --option-row-h: 46px; /* [PROP-19] a property's option in Settings → Properties */
+  --settings-item-h: var(--list-row-h); /* an item in a Settings section's list, at least */
+  --option-row-h: round(46px + var(--grow-line), 1px); /* [PROP-19] a property's option in Settings → Properties */
   --swatch: 16px; /* …its colour */
   --qr-size: 232px; /* [UI-80] Add a device's QR code */
   --phrase-number-w: 18px; /* [UI-80] a phrase word's number */
   --phrase-box-h: 76px; /* [UI-23] the box the phrase is typed into */
   --view-glyph: 44px; /* [UI-21] the view editor's icon */
-  --preview-row-min-h: 40px; /* …a row of its preview */
-  --layout-field-min-h: 44px; /* a field of a view's layout options */
+  --preview-row-min-h: round(40px + var(--grow-line), 1px); /* …a row of its preview */
+  --layout-field-min-h: round(44px + var(--grow-line), 1px); /* a field of a view's layout options */
   --layout-label-w: 130px; /* …its label */
   --condition-value-w: 160px; /* a filter condition's value */
 }
@@ -283,7 +330,6 @@
 /* [UI-24] ADR 172 decision 4: the phone's arrangement (the root marked by `apps/app/src/arrangement.ts`) takes the phone's layout. */
 [data-arrangement='phone'] {
   --indent: var(--indent-phone);
-  --text-screen-title: var(--type-11);
   --toast-gap: var(--fab-room);
 }
 
@@ -296,18 +342,20 @@
   --row-box: var(--row-box-phone);
 
   /* [UI-88] buttons and fields under a finger */
-  --control-h: var(--hit-min);
-  --control-h-small: var(--hit-min);
-  --control-h-dialog: var(--hit-min);
+  --list-row-h: var(--finger-h);
+  --menu-item-h: var(--finger-h);
+  --control-h: var(--finger-h);
+  --control-h-small: var(--finger-h);
+  --control-h-dialog: var(--finger-h);
   --press-min: var(--hit-min);
-  --quick-bar-h: var(--hit-min);
+  --quick-bar-h: var(--finger-h);
   --calendar-day-h: var(--hit-min);
   --calendar-nav: var(--hit-min);
 
   /* R-260: the field roles alone, never under --field-text-min there; other text follows the text size ([UI-94]) */
-  --text-field: max(var(--type-6), var(--field-text-min));
-  --text-field-ui: max(var(--type-5), var(--field-text-min));
-  --text-field-phrase: max(var(--type-4), var(--field-text-min));
+  --text-field: max(var(--type-body), var(--field-text-min));
+  --text-field-ui: max(var(--type-body), var(--field-text-min));
+  --text-field-phrase: max(var(--type-secondary), var(--field-text-min));
 }
 
 /* [UI-21] B-93: a control only a finger needs, by the main pointer alone, not the window's width (review F6 of c045c61):

@@ -58,7 +58,7 @@ const emit = defineEmits<{ command: [id: K] }>();
 
 .count {
   padding-top: var(--row-pad);
-  font-size: var(--text-note);
+  font-size: var(--text-count);
   color: var(--mute);
   white-space: nowrap;
 }

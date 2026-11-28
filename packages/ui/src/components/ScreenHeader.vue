@@ -54,7 +54,7 @@ defineProps<{ title: string; icon: IconName; tone?: ViewTone | undefined; filled
 .subtitle {
   padding-left: 38px;
   white-space: nowrap;
-  font-size: var(--text-ui);
+  font-size: var(--text-subtitle);
   color: var(--mute);
 }
 
