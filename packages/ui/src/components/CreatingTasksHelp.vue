@@ -127,9 +127,10 @@ const sections: HelpSection[] = [CREATING_HELP_ENTRY, CREATING_HELP_VIEW];
     display: none;
   }
 
-  /* On a page as narrow as the phone's, an example stays whole, moving to the next line, and only one wider than the
-     column wraps, within its own tint, rather than run past the column. */
-  .help :deep(.help-code) {
+  /* On a page as narrow as the phone's, an example in a row's list stays whole, moving to the next line, and only one
+     wider than the column wraps, within its own tint, rather than run past the column. Codes inside a sentence keep
+     the rule above, staying with their brackets. */
+  .codes .help-code {
     display: inline-block;
     max-width: 100%;
     box-sizing: border-box;
