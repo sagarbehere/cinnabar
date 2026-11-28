@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { codeOf } from '../../../../scripts/lib/comments';
 import { REPO_ROOT } from '../../../../scripts/lib/paths';
 import { takeCheckboxTap } from './checkbox-tap';
 
@@ -23,7 +24,7 @@ describe('a checkbox shows what the app holds (the owner’s iPad, 2026-11-18)',
       readdirSync(dir, { recursive: true, encoding: 'utf8' })
         .filter((f) => f.endsWith('.vue'))
         .flatMap((f) => {
-          const text = readFileSync(join(dir, f), 'utf8');
+          const text = codeOf(f, readFileSync(join(dir, f), 'utf8')); // a commented-out box is none
           return [...text.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g)].map((m) => ({ file: f, tag: m[0] }));
         }),
     );

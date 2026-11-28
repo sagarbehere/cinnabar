@@ -244,4 +244,15 @@ export const TEST_SIGNATURES: Signature[] = [
     owner: 'FIXTURE_TODAY in packages/filter/src/testing.ts (or a date derived from it with addDays)',
     includeTests: true,
   },
+  {
+    // A comment stripped by a regex eats a `/*` or `//` inside a string (an Objective-C `@"https://…"`, a URL) and reads a
+    // CSS or a component's script as one language: the stripper that reads strings and each language is `codeOf`.
+    // The forms: a block comment removed by `.replace(/\/\*…`, a line comment by `/\/\/.*$/`.
+    id: 'comment-stripped-by-hand',
+    pattern: /\.replace\(\s*\/\\\/\\\*|\/\\\/\\\/\.\*\$\//,
+    scope: EVERYTHING,
+    allowed: ['scripts/lib/comments.ts', ...CHECKER],
+    owner: 'codeOf, withoutComments in scripts/lib/comments.ts (and importsOf in scripts/lib/imports.ts for imports)',
+    includeTests: true,
+  },
 ];

@@ -191,11 +191,12 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in core test files only for the suppression rules, storage, the command context, the fixture date, a stored repeat or a done copy by hand, stacked and detached doc comments, test names, temporary folders, copying group-bys, capitalising by hand and a timeout written as a number, Evolu opened or another device’s signer written by hand (R-243)', () => {
+  it('look in core test files only for the suppression rules, storage, the command context, the fixture date, a stored repeat or a done copy by hand, stacked and detached doc comments, test names, temporary folders, copying group-bys, capitalising by hand and a timeout written as a number, Evolu opened, another device’s signer or a comment stripped by hand', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
     expect(ids.sort()).toEqual([
       'capitalised-by-hand',
       'command-context-by-hand',
+      'comment-stripped-by-hand',
       'detached-doc-comment',
       'done-copy-by-hand',
       'evolu-opened-by-hand',
@@ -616,6 +617,21 @@ describe('ownership signatures (ADR 046)', () => {
         `await page.getByRole('button', { name: '${name}' }).tap();`,
       ])
         expect(scanFile('tests/e2e/x.spec.ts', line, sig).hits, line).not.toEqual([]);
+  });
+
+  it('comment-stripped-by-hand: a block or a line comment removed by a regex, in a test or a script; the owner and a regex that only names a comment pass', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'comment-stripped-by-hand');
+    const text = [
+      "  const code = headers.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '');",
+      "      [...css.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '').matchAll(/x/g)]",
+      "  const code = text.replace(/\\/\\/.*$/gm, '');",
+      "  const code = codeOf('headers.h', headers);",
+      'const isComment = (trimmed: string): boolean => /^(\\/\\/|\\/\\*|\\*|<!--)/.test(trimmed);',
+      "      const gap = source.slice(a, b).replace(/<!--[\\s\\S]*?-->/g, '');",
+    ].join('\n');
+    expect(scanFile('tests/integration/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('packages/ui/src/logic/x.test.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('scripts/lib/comments.ts', text, sig).hits).toEqual([]);
   });
 
   it('hide-time-copy: a time of the hide kept, or a length worked out from one, outside the page’s life; a hide’s moment used as itself passes', () => {

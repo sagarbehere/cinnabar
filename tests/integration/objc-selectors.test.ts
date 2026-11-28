@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { codeOf } from '../../scripts/lib/comments';
 import { iosSdkPath } from '../../scripts/lib/machine-reach';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
@@ -39,7 +40,7 @@ function topLevelWords(text: string): { word: string; colon: boolean }[] {
 
 /** Every selector Objective-C `headers` declare: methods (`- (T)a:(…)x b:(…)y;`) and properties' getters and setters. */
 export function declaredSelectors(headers: string): Set<string> {
-  const code = headers.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  const code = codeOf('headers.h', headers); // an `@"…"` string keeps a `//` in it
   const out = new Set<string>();
   for (const m of code.matchAll(/^\s*[-+]\s*(\([^;{]*?\))([^;{]*)[;{]/gm)) {
     const words = topLevelWords(m[2] ?? '');
@@ -115,6 +116,17 @@ describe('Objective-C messages sent by name (review F1 of 17360f9)', () => {
         'setTaskCompleted:',
       ].filter(has),
     ).toEqual([]);
+  });
+
+  it('a `/*` or `//` inside an `@"…"` string opens no comment: the declarations after it are still read', () => {
+    const header = [
+      'static NSString *const glob = @"*/*";',
+      '- (void)afterString:(id)x;',
+      'static NSString *const url = @"https://x"; /* a real comment */',
+      '- (void)afterUrl:(id)x;',
+    ].join('\n');
+    const declared = declaredSelectors(header);
+    expect(['afterString:', 'afterUrl:'].filter((s) => !declared.has(s))).toEqual([]);
   });
 
   it.skipIf(sdk === null)('every selector the shell sends is declared in the iOS SDK’s headers', () => {

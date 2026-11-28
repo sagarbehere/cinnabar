@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { commandTitle, createDefaultRegistry, NOTHING_LOADED, type CommandId } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
+import { codeOf } from '../../../../scripts/lib/comments';
 
 const ROOT = join(__dirname, '../../../..');
 const DIRS = ['packages/ui/src/components', 'packages/ui/src/stories', 'apps/app/src'];
@@ -52,7 +53,7 @@ describe('a CommandButton’s label', () => {
   it('[UI-61] is never its command’s own title (Q77, R-271)', () => {
     const registry = createDefaultRegistry();
     const repeated = DIRS.flatMap(vueFiles).flatMap((file) =>
-      writtenLabels(readFileSync(join(ROOT, file), 'utf8')).flatMap(({ command, label }) => {
+      writtenLabels(codeOf(file, readFileSync(join(ROOT, file), 'utf8'))).flatMap(({ command, label }) => {
         const c = registry.get(command as CommandId);
         return c && commandTitle(c, NOTHING_LOADED) === label ? [`${file}: ${command} “${label}”`] : [];
       }),
@@ -108,7 +109,7 @@ describe('a CommandButton’s label', () => {
     const registry = createDefaultRegistry();
     const used = new Set<string>();
     const other = DIRS.flatMap(vueFiles).flatMap((file) =>
-      writtenTexts(readFileSync(join(ROOT, file), 'utf8')).flatMap(({ command, shown, label }) => {
+      writtenTexts(codeOf(file, readFileSync(join(ROOT, file), 'utf8'))).flatMap(({ command, shown, label }) => {
         const c = registry.get(command as CommandId);
         if (`${command} ${shown}` in SHORT_FORMS) used.add(`${command} ${shown}`);
         return c &&
@@ -165,7 +166,7 @@ describe('a command’s title written again in a component’s text', () => {
   it('[UI-61] never shows, as written-out text, the title of a command the same component runs: the words come from core (§3, review F1 of 6ab6529)', () => {
     const registry = createDefaultRegistry();
     const copies = DIRS.flatMap(vueFiles).flatMap((file) => {
-      const { runs, texts } = textsBesideRuns(readFileSync(join(ROOT, file), 'utf8'));
+      const { runs, texts } = textsBesideRuns(codeOf(file, readFileSync(join(ROOT, file), 'utf8')));
       return runs.flatMap((id) => {
         const c = registry.get(id as CommandId);
         const title = c && commandTitle(c, NOTHING_LOADED);

@@ -5,6 +5,7 @@
 import { changedPaths, changesAgainstUpstream, commitExists, git, isAncestor } from '../lib/git';
 import { fullRunPlanFor, passedFullRuns } from './analysis';
 import { readRuns } from './runlog';
+import { importsOf } from '../lib/imports';
 import { readSources, STORIES } from '../lib/paths';
 
 /** The environment variable naming the strict stories (Histoire ids, comma-separated). */
@@ -23,8 +24,8 @@ export const STRICT_COMPARISON = { threshold: 0.06, maxDiffPixels: 100 } as cons
  */
 export function vueImports(path: string, text: string): string[] {
   const dir = path.slice(0, path.lastIndexOf('/'));
-  return [...text.matchAll(/from\s+['"]([^'"]+\.vue)['"]/g)].map((m) => {
-    const spec = m[1] as string;
+  const specs = importsOf(path, text).flatMap((i) => (i.spec.endsWith('.vue') ? [i.spec] : []));
+  return specs.map((spec) => {
     if (!spec.startsWith('.'))
       throw new Error(
         `strict snapshots: ${path} imports ${spec}, which isn't a relative path; follow it here (ADR 103)`,

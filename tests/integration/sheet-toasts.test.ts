@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readSources, REPO_ROOT } from '../../scripts/lib/paths';
+import { codeOf } from '../../scripts/lib/comments';
 
 // [UI-88] D76: on the phone a modal stands where the toasts stand, so a toast its own controls make while it stays open
 // would show behind it, unseen (the owner, 2026-11-19: Add a device's *Copy* said nothing). Every modal with a control
@@ -22,7 +23,10 @@ describe('toasts a sheet’s own controls make on the phone', () => {
   });
 
   it('[UI-88] every modal with a Copy hosts its toasts', () => {
-    const files = readSources(REPO_ROOT, ['packages/ui/src/components/**/*.vue']);
+    const files = readSources(REPO_ROOT, ['packages/ui/src/components/**/*.vue']).map((f) => ({
+      path: f.path,
+      content: codeOf(f.path, f.content),
+    }));
     const copying = files.filter((f) => isModal(f.content) && copies(f.content));
     expect(copying.length).toBeGreaterThanOrEqual(2); // Add a device and the sync dialog: the scan found them
     expect(copying.filter((f) => !hosts(f.content)).map((f) => f.path)).toEqual([]);

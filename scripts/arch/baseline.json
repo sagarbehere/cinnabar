@@ -547,7 +547,7 @@
     "playwright.config.ts": 3,
     "playwright.perf.config.ts": 1,
     "playwright.visual.config.ts": 3,
-    "scripts/arch/arch.test.ts": 114,
+    "scripts/arch/arch.test.ts": 113,
     "scripts/arch/check.ts": 2,
     "scripts/arch/collect.ts": 11,
     "scripts/arch/command-signatures.ts": 14,

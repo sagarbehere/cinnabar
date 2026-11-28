@@ -10,6 +10,7 @@ import {
   ruleFields,
 } from '@cinnabar/core';
 import { readFileSync } from 'node:fs';
+import { codeOf } from '../../../../scripts/lib/comments';
 import { describe, expect, it } from 'vitest';
 import {
   ENTER_A_VALUE,
@@ -308,7 +309,7 @@ describe('Help → Creating tasks, "In a view"', () => {
   it('[UI-71] the words it quotes are the view editor’s own', () => {
     // The view editor and the parts split from it (R-158): its Layout and its drop rules.
     const editor = ['ViewEditor', 'ViewLayout', 'DropRulesEditor']
-      .map((c) => readFileSync(new URL(`../components/${c}.vue`, import.meta.url), 'utf8'))
+      .map((c) => codeOf(`${c}.vue`, readFileSync(new URL(`../components/${c}.vue`, import.meta.url), 'utf8')))
       .join('\n');
     const quoted = CREATING_HELP_VIEW.rows.flatMap((r) =>
       [...r.meaning.matchAll(/“([^”]+)”/g)].map((m) => (m[1] as string).replace(/\u00a0/g, ' ')),

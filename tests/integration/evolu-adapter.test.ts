@@ -19,6 +19,7 @@ import type { LocalState } from '../../packages/storage/src/local-state';
 import { SCHEMA } from '../../packages/storage/src/schema';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { join } from 'node:path';
+import { importsOf } from '../../scripts/lib/imports';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
 let adapter: StorageAdapter;
@@ -166,11 +167,8 @@ describe('Evolu adapter', () => {
 
 describe('app bootstrap', () => {
   it('[SYNC-16] the app installs Evolu’s polyfills before any other Evolu code runs', () => {
-    const imports = [
-      ...readFileSync(join(REPO_ROOT, 'apps/app/src/main.ts'), 'utf8').matchAll(
-        /^import\s+(?:[^'"]*from\s+)?'([^']+)'/gm,
-      ),
-    ].map((m) => m[1]);
+    const main = 'apps/app/src/main.ts';
+    const imports = importsOf(main, readFileSync(join(REPO_ROOT, main), 'utf8')).map((i) => i.spec);
     expect(imports[0]).toBe('./platform');
     expect(readFileSync(join(REPO_ROOT, 'apps/app/src/platform.ts'), 'utf8')).toMatch(/prepareEvoluPlatform\(window/);
     const node = readFileSync(join(REPO_ROOT, 'packages/storage/src/evolu/node.ts'), 'utf8');

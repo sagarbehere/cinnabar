@@ -10,6 +10,7 @@ import { ICON_STEPS, VIEW_TONES } from './icons';
 import { groupBy, readLocal, TEXT_SIZE, TEXT_SIZES, THEME } from '@cinnabar/core';
 import { startTextSize } from './text-size';
 import { resolveTheme, startTheme, type ThemeHost } from './theme';
+import { codeOf } from '../../../../scripts/lib/comments';
 import { isTestFile, readSources, REPO_ROOT } from '../../../../scripts/lib/paths';
 
 /**
@@ -17,9 +18,14 @@ import { isTestFile, readSources, REPO_ROOT } from '../../../../scripts/lib/path
  * and timing.ts anywhere), test files aside (D11: the path classes' one owner).
  */
 const productSources = () =>
-  readSources(REPO_ROOT, ['packages/ui/src/**/*.{ts,vue}', 'apps/app/src/**/*.{ts,vue}']).filter(
-    (f) => !isTestFile(f.path),
-  );
+  codeSources(['packages/ui/src/**/*.{ts,vue}', 'apps/app/src/**/*.{ts,vue}']).filter((f) => !isTestFile(f.path));
+
+/** A file's code, its comments blanked as its language reads them (`codeOf`): a pattern in a comment is none. */
+const readCode = (url: URL): string => codeOf(url.pathname, readFileSync(url, 'utf8'));
+
+/** The files the globs match from the repo root, each read as code (`readCode`). */
+const codeSources = (globs: string[]) =>
+  readSources(REPO_ROOT, globs).map((f) => ({ path: f.path, content: codeOf(f.path, f.content) }));
 
 /** A length named in a module or a component's script: `const <NAME>_(PX|HEIGHT|WIDTH|GAP|SIZE|…) = <number>`, the form a token replaces. */
 const lengthConstant = /\bconst [A-Z_]*(PX|HEIGHT|WIDTH|GAP|SIZE|MARGIN|EDGE|INSET|PAD) = \d/;
@@ -101,7 +107,7 @@ describe('design tokens', () => {
       expect(luminance(value('toast')), `${theme}: the pill is a dark surface`).toBeLessThan(0.05);
       expect(luminance(value('shade')), `${theme}: backdrops and shadows are dark`).toBeLessThan(0.05);
     }
-    const css = readSources(REPO_ROOT, ['packages/ui/**/*.{vue,css}', 'apps/app/src/**/*.{vue,css}']).filter(
+    const css = codeSources(['packages/ui/**/*.{vue,css}', 'apps/app/src/**/*.{vue,css}']).filter(
       (f) => !isTestFile(f.path),
     );
     // the text colour as a surface, a backdrop or a shadow: light in the dark theme
@@ -138,17 +144,15 @@ describe('design tokens', () => {
     // Each part is on its layer (review F1 of 8304346): the toast, and both modals' backdrop and surface.
     const layersOf = (file: string) =>
       [
-        ...readFileSync(new URL(`../components/${file}`, import.meta.url), 'utf8').matchAll(
-          /z-index:\s*var\(--layer-([a-z-]+)\)/g,
-        ),
+        ...readCode(new URL(`../components/${file}`, import.meta.url)).matchAll(/z-index:\s*var\(--layer-([a-z-]+)\)/g),
       ].map((m) => m[1]);
     expect(layersOf('Toast.vue')).toEqual(['toast']);
-    const css = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
+    const css = readCode(new URL('../styles/app.css', import.meta.url));
     const layerOfClass = (name: string) =>
       new RegExp(`^\\.${name} \\{[^}]*z-index:\\s*var\\(--layer-([a-z-]+)\\)`, 'm').exec(css)?.[1];
     expect([layerOfClass('modal-overlay'), layerOfClass('modal-dialog')]).toEqual(['overlay', 'dialog']);
     for (const file of ['ConfirmDialog.vue', 'PickerDialog.vue']) {
-      const text = readFileSync(new URL(`../components/${file}`, import.meta.url), 'utf8');
+      const text = readCode(new URL(`../components/${file}`, import.meta.url));
       expect(
         [text.includes('class="modal-overlay"'), /class="[^"]*\bmodal-dialog\b/.test(text), layersOf(file)],
         file,
@@ -157,12 +161,12 @@ describe('design tokens', () => {
   });
 
   it('[VIEW-15] every view tone has its one class in app.css, and app.css has no other (ADR 132, R-66)', () => {
-    const css = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
+    const css = readCode(new URL('../styles/app.css', import.meta.url));
     expect([...css.matchAll(/^\.tone-([a-z-]+) \{/gm)].map((m) => m[1]).sort()).toEqual([...VIEW_TONES].sort());
   });
 
   it('[DATA-12] every option colour is drawn: Settings → Properties has a dot for each, and no other (R-66)', () => {
-    const css = readFileSync(new URL('../components/PropertyOptions.vue', import.meta.url), 'utf8');
+    const css = readCode(new URL('../components/PropertyOptions.vue', import.meta.url));
     expect([...css.matchAll(/^\.dot\.([a-z]+) \{/gm)].map((m) => m[1]).sort()).toEqual([...OPTION_COLORS].sort());
   });
 
@@ -172,7 +176,7 @@ describe('design tokens', () => {
     // changed one declaration, or a two-declaration look, passes (a looser match flags every rule that
     // happens to share a colour and a size; the review checklist's "owner" item covers those).
     const rules = (css: string) =>
-      [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      [...codeOf('x.css', css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
         selector: (m[1] as string).trim(),
         decls: new Set(
           (m[2] as string)
@@ -196,12 +200,12 @@ describe('design tokens', () => {
     ]);
     expect(copies(sample, '.mine { color: red; font-weight: 600; }')).toEqual([]);
 
-    const app = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
+    const app = readCode(new URL('../styles/app.css', import.meta.url));
     const dir = new URL('../components/', import.meta.url);
     const found = readdirSync(dir)
       .filter((f) => f.endsWith('.vue'))
       .flatMap((f) => {
-        const text = readFileSync(new URL(f, dir), 'utf8');
+        const text = readCode(new URL(f, dir));
         const style = [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
         return copies(app, style).map((c) => `${f}: ${c}`);
       });
@@ -240,7 +244,7 @@ describe('design tokens', () => {
     const widths = readdirSync(dir)
       .filter((name) => name.endsWith('.vue'))
       .flatMap((name) =>
-        [...readFileSync(join(dir, name), 'utf8').matchAll(/@container list \(width < (\d+)px\)/g)].map(
+        [...codeOf(name, readFileSync(join(dir, name), 'utf8')).matchAll(/@container list \(width < (\d+)px\)/g)].map(
           (m) => `${name}: ${m[1]}`,
         ),
       );
@@ -260,7 +264,7 @@ describe('design tokens', () => {
   it('[UI-21] [UI-87] each named container narrows at one width wherever it is queried; the editor’s is 720px (D88, R-309, R-352)', () => {
     // A container query can't read a CSS variable, so each rule writes the width; every rule on one container must agree.
     // Read from every component, not a list: DropRulesEditor's 560px on the editor slipped past a list of two files (R-352).
-    const queries = readSources(REPO_ROOT, ['packages/ui/src/components/**/*.vue']).flatMap((f) =>
+    const queries = codeSources(['packages/ui/src/components/**/*.vue']).flatMap((f) =>
       [...f.content.matchAll(/@container ([a-z-]+) \(width < (\d+)px\)/g)].map((m) => ({
         name: m[1]!,
         width: m[2]!,
@@ -284,7 +288,7 @@ describe('design tokens', () => {
   });
 
   it('[UI-88] what is shown is one reading: the sheet, the iPad’s dialog and `.shown-area` read its two tokens, and only the token adds the two tops (R-303)', () => {
-    const app = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8');
+    const app = readCode(new URL('../styles/app.css', import.meta.url));
     expect(tokens.light['shown-top-edge']).toBe('calc(var(--shown-top) + var(--safe-top))');
     expect(tokens.light['shown-h']).toContain('var(--shown-top-edge)');
     const rule = (selector: string) =>
@@ -294,7 +298,7 @@ describe('design tokens', () => {
       /top: calc\(var\(--shown-top-edge\)[^;]*;\s*max-height: calc\(var\(--shown-h\)/,
     );
     expect(rule('.shown-area')).toMatch(/top: var\(--shown-top-edge\);[^}]*height: var\(--shown-h\);/); // the sheet's base too (review F2 of f418c92)
-    const readers = readSources(REPO_ROOT, ['packages/ui/**/*.{ts,vue,css}', 'apps/app/src/**/*.{ts,vue,css}'])
+    const readers = codeSources(['packages/ui/**/*.{ts,vue,css}', 'apps/app/src/**/*.{ts,vue,css}'])
       .filter((f) => !isTestFile(f.path))
       .flatMap((f) => [...f.content.matchAll(/var\(--shown-top\)/g)].map(() => f.path));
     expect(readers).toEqual(['packages/ui/tokens.css']); // `--shown-top-edge`'s alone
@@ -302,12 +306,12 @@ describe('design tokens', () => {
 
   it('[UI-05] the sidebar gives way below the sidebar, a pane and a list 444px wide: the shell’s width is theirs (D90), as the view editor’s is (D88)', () => {
     // A container query can't read a CSS variable, so the shell writes the sum; it must follow the two tokens.
-    const shell = readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8');
+    const shell = readCode(new URL('../components/AppShell.vue', import.meta.url));
     const widths = [...shell.matchAll(/@container shell \(width < (\d+)px\)/g)].map((m) => Number(m[1]));
     const px = (name: string) => parseFloat(tokens.light[name] ?? 'NaN');
     expect(widths).toEqual([px('sidebar-w') + px('pane-w') + 444]); // 1100px: every iPad upright (D90's amendment)
     // D88: the view editor's side column goes below its filter under the side column and a filter's 560px
-    const editor = readFileSync(new URL('../components/ViewEditor.vue', import.meta.url), 'utf8');
+    const editor = readCode(new URL('../components/ViewEditor.vue', import.meta.url));
     expect(/@container editor \(width < (\d+)px\)/.exec(editor)?.[1]).toBe(String(px('editor-side-w') + 560));
   });
 
@@ -435,7 +439,7 @@ describe('design tokens', () => {
     const trailing = (css: string) => [...css.matchAll(/:global\([^)]*\)\s*[^\s{,][^{]*\{/g)].map((m) => m[0]);
     expect(trailing(":global([data-arrangement='phone']) .sidebar {")).toHaveLength(1);
     expect(trailing(':global(.dragging) {\n  cursor: grabbing;\n}')).toEqual([]);
-    const css = readSources(REPO_ROOT, ['packages/ui/**/*.{vue,css}', 'apps/app/src/**/*.{vue,css}']).filter(
+    const css = codeSources(['packages/ui/**/*.{vue,css}', 'apps/app/src/**/*.{vue,css}']).filter(
       (f) => !isTestFile(f.path),
     );
     expect(css.flatMap((f) => trailing(f.content).map((m) => `${f.path}: ${m}`))).toEqual([]);
@@ -460,7 +464,7 @@ describe('design tokens', () => {
     expect(fixed('<svg\n  class="x"\n  height="16"\n>')).toHaveLength(1);
     expect(fixed('<svg class="countdown" viewBox="0 0 16 16" aria-hidden="true">')).toEqual([]);
     expect(fixed('<svg :viewBox="`0 0 ${qr.size} ${qr.size}`"><rect :width="qr.size" /></svg>')).toEqual([]);
-    const components = readSources(REPO_ROOT, ['packages/ui/src/components/**/*.vue', 'apps/app/src/**/*.vue']);
+    const components = codeSources(['packages/ui/src/components/**/*.vue', 'apps/app/src/**/*.vue']);
     expect(components.flatMap((f) => fixed(f.content).map((tag) => `${f.path}: ${tag}`))).toEqual([]);
   });
 });

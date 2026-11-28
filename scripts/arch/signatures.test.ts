@@ -533,6 +533,11 @@ const CASES = {
     passed:
       "    deviceName: (label: string) => d.runThen('settings.renameDevice', { label }, { field: (problem) => (state.settings.deviceError = problem) }),",
   },
+  'comment-stripped-by-hand': {
+    file: 'tests/integration/objc-selectors.test.ts',
+    caught: "  const code = headers.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '').replace(/\\/\\/.*$/gm, '');",
+    passed: "  const code = codeOf('headers.h', headers);",
+  },
   'temp-dir-by-hand': {
     file: 'scripts/lib/jsonl.test.ts',
     caught: "const dir = mkdtempSync(join(tmpdir(), 'jsonl-'));",

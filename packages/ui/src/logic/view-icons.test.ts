@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
+import { codeOf } from '../../../../scripts/lib/comments';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_VIEWS } from '@cinnabar/core';
 import { VIEW_ICONS, viewIcon } from './icons';
 
 // [VIEW-01] ADR 228: the icons a view may have, one set that the picker offers and `viewIcon` draws.
 
-const ICON_VUE = readFileSync(new URL('../components/Icon.vue', import.meta.url), 'utf8');
+const ICON_VUE = codeOf('Icon.vue', readFileSync(new URL('../components/Icon.vue', import.meta.url), 'utf8'));
 /** `Icon.vue`'s map, name → component, as written (`name: Component,` or `'a-name': Component,`). */
 const drawings = new Map(
   [
