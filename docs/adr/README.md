@@ -112,7 +112,7 @@
 | [108](108-the-p-key.md) | The `P` key sets one property, chosen by id (R-31, Q18) | accepted |
 | [109](109-tailwind-out-its-reset-kept.md) | Tailwind out, its reset kept as our own (R-32, Q19, Q20) | accepted |
 | [110](110-visual-update-compares-changed-stories-strictly.md) | `npm run visual -- --update` compares a changed component's stories strictly | accepted; superseded by 134 |
-| [111](111-type-scale-radii-shadows.md) | One type scale, a few radii, named shadows (R-32's rest) | accepted; amended by 132 |
+| [111](111-type-scale-radii-shadows.md) | One type scale, a few radii, named shadows (R-32's rest) | accepted; amended by 132; amended by 237 (proposed) |
 | [112](112-app-state-in-modules.md) | The app's state in modules, each tested in Vitest (R-30) | accepted; amended by ADR 113 (unit 4's status typing), 159 |
 | [113](113-one-reading-of-status.md) | One reading of a task's status, typed, with a repair (R-07's last part) | accepted |
 | [114](114-no-test-tools-beside-a-full-run.md) | The agent's hook refuses test tools while a full run goes | accepted; superseded by 134 |
@@ -173,7 +173,7 @@
 | [169](169-a-loop-in-the-trash-is-repaired.md) | A loop in the Trash is repaired as a live one is (the chaos test) | accepted |
 | [170](170-reviews-during-the-phase.md) | Reviews during the phase: a scoped review every 6 units, findings by severity, a fix reviewed against its finding | accepted; amended 2026-11-15 (a report's own fix-up not counted) |
 | [171](171-scanning-the-add-a-device-code.md) | Scanning *Add a device*'s code: a scanner in the web app, behind a camera allowed for the app itself | accepted; amended by 207 |
-| [172](172-the-phone-layout.md) | The phone layout: the same components, stacked as full screens by the shell | accepted; amended by 193 |
+| [172](172-the-phone-layout.md) | The phone layout: the same components, stacked as full screens by the shell | accepted; amended by 193; amended by 237 (proposed) |
 | [173](173-the-phones-input.md) | The phone's input: a tap opens, a long-press is the menu, swipes, a selection mode, a touch path for every command | accepted; amended by 191 |
 | [174](174-the-phones-tests.md) | The phone's tests: a phone project for the tagged tests, phone-width snapshots, checks by hand at the exit | accepted; amended by 205 |
 | [175](175-the-pages-lifecycle.md) | The page's lifecycle: what is typed survives the app being hidden or closed | accepted; amended by 177 |
@@ -185,7 +185,7 @@
 | [181](181-the-list-first-at-start-and-on-refresh.md) | The list first: the start repairs after the first view, and a refresh counts after the rows | accepted |
 | [182](182-a-long-command-says-what-it-does.md) | A long command says what it does: "Importing N tasks…" while an import runs | accepted |
 | [183](183-a-refresh-reloads-only-the-rows-in-view.md) | A refresh reloads only the rows in view | accepted |
-| [184](184-text-size.md) | Text size: a setting per device, and larger text by default | accepted |
+| [184](184-text-size.md) | Text size: a setting per device, and larger text by default | accepted; amended by 237 (proposed) |
 | [185](185-sync-liveness.md) | Sync notices a dead connection: a sync check when shown, online and every 5 minutes; "synced" from the relay's last answer | decisions 1, 4 superseded by 189; decision 3 superseded by 194 |
 | [186](186-checks-for-hidden-slow-work.md) | Checks for hidden slow work: a reviewer item, per-action ceilings, 1,000 against 10,000, and a sweep at 10,000 | accepted; wiring amended by 226 |
 | [187](187-a-new-task-always-within-reach.md) | A new task always within reach, and seen once made: the floating + on touch, *New task* in the view's header with a mouse | accepted |
@@ -194,7 +194,7 @@
 | [190](190-notes-as-a-chip.md) | Notes as a chip: a built-in field a row can show | accepted; amended by ADR 206 (its chip box on the panel) |
 | [191](191-a-finger-drags-a-row.md) | A finger drags a row: hold to lift, move to drag, lift without moving for the menu (amends Q93, ADR 173) | accepted |
 | [192](192-a-completed-task-lingers-briefly.md) | A completed task stays ticked for 2 seconds before it leaves; the phone's toast is 2 seconds | accepted |
-| [193](193-the-phone-view-header-is-one-bar.md) | The phone's view header is one bar and a date line, without the filter pill | accepted |
+| [193](193-the-phone-view-header-is-one-bar.md) | The phone's view header is one bar and a date line, without the filter pill | accepted; amended by 237 (proposed) |
 | [194](194-up-to-date-since.md) | The sync status says "Up to date since", from Evolu 8.27.1; no sync request when shown | accepted |
 | [195](195-mark-processed-for-inbox-tasks.md) | *Mark processed* is offered only for a selection holding a task in the Inbox | accepted |
 | [196](196-one-agent-for-any-mcp-client.md) | One agent program for any MCP client: Hermes on the VPS, Claude Code and Claude on the Mac | accepted; amended by 199; amended by 202 |
@@ -238,6 +238,7 @@
 | [234](234-a-backup-restored-onto-a-new-phone-opens-the-account-as-it-was.md) | A backup restored onto a new phone opens the account as it was | accepted |
 | [235](235-the-about-page-and-the-apps-version.md) | The About page and the app's version | accepted; amends 150, 232 |
 | [236](236-the-ios-app-adopts-the-scene-lifecycle.md) | The iOS app adopts the scene lifecycle | accepted; amends 208 |
+| [237](237-one-design-system-type-spacing-and-components.md) | One design system: type as iOS scales it, a spacing scale, and one family of rows, controls and headers | proposed; amends 111, 172, 184, 193 |
 
 ## Rules
 

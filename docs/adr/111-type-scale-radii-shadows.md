@@ -1,6 +1,6 @@
 # 111. One type scale, a few radii, named shadows (R-32's rest)
 
-- Status: **accepted (by owner, 2026-10-15, in conversation)**. The owner chose from renders (`R-32-type.png`, `R-32-radii.png`): type option A (whole pixels, half sizes round down), radii option Y (controls and rows both 8px), and the structure (steps once, roles naming steps, components use roles only, a design test). Decision 5's screen title, with the tracking, chosen from a render (`R-32-screen-titles.png`) when the duplicate check found the copies; amended by ADR 132
+- Status: **accepted (by owner, 2026-10-15, in conversation)**. The owner chose from renders (`R-32-type.png`, `R-32-radii.png`): type option A (whole pixels, half sizes round down), radii option Y (controls and rows both 8px), and the structure (steps once, roles naming steps, components use roles only, a design test). Decision 5's screen title, with the tracking, chosen from a render (`R-32-screen-titles.png`) when the duplicate check found the copies; amended by ADR 132; amended by ADR 237 if the owner accepts it (proposed, 2026-11-28: its type and radius steps)
 - Date: 2026-10-15
 - Amends: none (R-32's earlier steps, the role tokens with today's values and ADR 109, are kept and completed)
 

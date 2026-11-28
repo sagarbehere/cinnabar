@@ -1,6 +1,6 @@
 # 193. The phone's view header is one bar and a date line, without the filter pill
 
-- Status: accepted (by owner, 2026-11-04, in conversation: proposal E of the rendered header proposals, "drop only on phone")
+- Status: accepted (by owner, 2026-11-04, in conversation: proposal E of the rendered header proposals, "drop only on phone"); amended by ADR 237 if the owner accepts it (proposed, 2026-11-28: the bar title's size)
 - Date: 2026-11-04
 - Amends: ADR 172 (the phone's view screen: its header), ADR 030 (the filter pill, on the phone), [VIEW-04] (every view shows its filter)
 
