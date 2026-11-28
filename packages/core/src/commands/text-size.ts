@@ -1,8 +1,8 @@
 // [UI-94] [CMD-54] This device's text size (ADR 184): a task title's size in whole pixels, kept only on the device ([DATA-13]).
 import { localValue } from '../local-value';
 
-/** ADR 184 decisions 1 and 4: the range, and the size with nothing chosen, on every device. */
-export const TEXT_SIZES = { min: 13, max: 24, default: 17 } as const;
+/** ADR 184 decisions 1 and 4: the range (from 14, iOS's smallest, ADR 237), and the size with nothing chosen, on every device. */
+export const TEXT_SIZES = { min: 14, max: 24, default: 17 } as const;
 
 /** A size in the range: the nearest whole pixel, a size past an end that end (ADR 184 decision 1). */
 export const textSizeIn = (size: number) => Math.min(TEXT_SIZES.max, Math.max(TEXT_SIZES.min, Math.round(size)));

@@ -67,4 +67,6 @@ Seven units, each with its tests, after the spec's edits ([UI-04], [UI-05], [UI-
 4. The sidebar, the pane and the Settings page keep fixed widths for now; revisit after the week of use.
 5. The guards in decision 10: yes.
 
+6. The text size's least, 13px, becomes **14px** (asked during the build): iOS's smallest text size, where its table stops shrinking Secondary and Footnote (both 12); below it the body alone shrank. A size kept at 13 reads as 14 (the reader takes a size past an end as that end, ADR 184). [UI-94]'s range and `TEXT_SIZES` change; ADR 184's decision 1 is amended.
+
 The audit's other recommendations (controls and Quick find at Body, explanations at 13 on the desktop, section labels at 13, menus at Body in rows of 30, one desktop edge of 40, rows growing by the line, a fixed indent, the 12 floor, the count in the template, a strict 4-px grid) are accepted as the decisions above state them.

@@ -177,7 +177,7 @@ test.describe('settings', () => {
       )
       .toBe('18');
     await page.keyboard.press('Home');
-    await expect(panel.getByText('13 px')).toBeVisible();
+    await expect(panel.getByText('14 px')).toBeVisible();
     await page.keyboard.press('Tab'); // Default; Enter presses it, not Done (review F3 of 9bd4345)
     await page.keyboard.press('Enter');
     await expect(panel.getByText('17 px')).toBeVisible();

@@ -85,7 +85,7 @@ test('@phone [UI-24] [UI-94] [UI-118] the phone’s sizes: rows, the indent, a v
 // [UI-32] Text in a field is at least 16px on the phone, or iOS zooms in when the field takes the focus, and a field is
 // at least 44px tall, a finger's press (R-267, `--press-min`): every field of a task's screen, the entry row, the quick
 // filter, the palette, Settings, the view editor and Join's page, as drawn; at the default text size and at the
-// smallest, 13px, where a field's step is under the floor (R-260).
+// smallest, 14px, where a field's step is under the floor (R-260).
 for (const smallest of [false, true])
   test(`@phone [UI-32] [UI-94] no field’s text is under 16px, and no field under 44px tall${smallest ? ', at the smallest text size' : ''}`, async ({
     app: page,
@@ -94,7 +94,7 @@ for (const smallest of [false, true])
       await palette(page, 'Text size');
       await page.keyboard.press('Home');
       await page.keyboard.press('Enter');
-      await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', '13px'); // a title follows the setting: the floor is a field's only
+      await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', '14px'); // a title follows the setting: the floor is a field's only
       expect(
         (await row(page, 'Send invoice').boundingBox())?.height,
         'a row is never under 44px (R-259)',

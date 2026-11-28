@@ -1,6 +1,6 @@
 # 184. Text size: a setting per device, and larger text by default
 
-- Status: accepted (by owner, 2026-10-23, in conversation: a text-size setting per device, "aA" in Settings only, a number stored and set with a slider, titles from 13 to 24px, 17px by default on every device, the iPhone's own text size not followed); the details below the choice (the tokens it scales, the commands, no keys of their own) accepted (by owner's delegation, 2026-10-20); amended by ADR 237 (the scale, point for point)
+- Status: accepted (by owner, 2026-10-23, in conversation: a text-size setting per device, "aA" in Settings only, a number stored and set with a slider, titles from 13 to 24px, 17px by default on every device, the iPhone's own text size not followed); the details below the choice (the tokens it scales, the commands, no keys of their own) accepted (by owner's delegation, 2026-10-20); amended by ADR 237 (the scale, point for point; the range from 14, the owner, 2026-11-28)
 - Date: 2026-10-23
 
 ## Context
