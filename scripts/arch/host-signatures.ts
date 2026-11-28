@@ -48,14 +48,15 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['apps/app/src/reload.ts'],
     owner: 'reloadPage, afterWrites in apps/app/src/reload.ts',
   },
-  // The page's life tells a hide once and each showing its length (`hiddenAt`, a showing's `hiddenMs`): a listener that
-  // keeps its own time of the hide is a second owner of it. Blind spot: a time kept under another name.
+  // The page's life tells a hide once, each showing its length (a showing's `hiddenMs`) and the whole hidden time so far
+  // (`hiddenTotalMs`): a listener that keeps its own time of the hide, or works a length out from one, is a second owner
+  // of it. Blind spot: a time kept or subtracted under another name.
   {
     id: 'hide-time-copy',
-    pattern: /\bhiddenAt\s*(?:\?\?=|=)\s*[\w.]*[nN]ow\(\)/,
+    pattern: /\bhiddenAt\s*(?:\?\?=|=)\s*[\w.]*[nN]ow\(\)|-\s*[\w.]*\bhiddenAt\b/,
     scope: PRODUCT,
     allowed: ['apps/app/src/page-life.ts'],
-    owner: 'createPageLife in apps/app/src/page-life.ts: hiddenAt(), and a showing’s hiddenMs',
+    owner: 'createPageLife in apps/app/src/page-life.ts: a showing’s hiddenMs, hiddenTotalMs()',
   },
   // ADR 207 decision 2: a native shell is not one OS; what it offers comes from its own answer, through the host
   // description. `isTauri` (or Tauri's own `isTauri()`) is Evolu's SharedWorker workaround's (ADR 014), and the host's question.

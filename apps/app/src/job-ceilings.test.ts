@@ -24,7 +24,7 @@ describe('the per-job ceilings (ADR 186 decision 2)', () => {
       frame: f.frame,
       over: (name, cost) => over.push([name, cost]),
     });
-    const measure = jobMeasure({ now: () => 0, listeners: [costs.listener], hiddenAt: () => null });
+    const measure = jobMeasure({ now: () => 0, listeners: [costs.listener], hiddenTotalMs: () => 0 });
     /** A job as the runner runs it: the measure's begin and end around it, a failure the job's. */
     const around = async (name: string, job: () => Promise<void>) => {
       measure.begin();

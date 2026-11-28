@@ -291,7 +291,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     localState: opened.localState,
     newAccount: opened.created,
     clock,
-    hiddenAt: props.life.hiddenAt, // ADR 223: a job's hidden time, from the one owner of the hide
+    hiddenTotalMs: props.life.hiddenTotalMs, // ADR 223: a job's hidden time, from the one owner of the hide
     device,
     platform,
     theme,
@@ -307,6 +307,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
       share: () => ('share' in navigator ? navigator : undefined),
       saveDialog: props.host.saveDialog ? shellSaveDialog : undefined,
       download: props.host.downloads ? download : undefined,
+      report: logRaw,
     }),
     onFault,
     textFocused: () => isTextField(document.activeElement),

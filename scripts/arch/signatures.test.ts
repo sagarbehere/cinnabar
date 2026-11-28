@@ -490,7 +490,7 @@ const CASES = {
   'hide-time-copy': {
     file: 'apps/app/src/resume-probe.ts',
     caught: '    hiddenAt = now();',
-    passed: '  return { hiddenAt: life.hiddenAt, since: (at) => changes.filter((c) => c.at >= at) };',
+    passed: '  return { hiddenAfter: (at) => changes.find((c) => c.at > at)?.at ?? null };',
   },
   'e2e-screen-open': {
     file: 'tests/e2e/trash.spec.ts',

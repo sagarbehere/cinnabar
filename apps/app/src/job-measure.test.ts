@@ -2,7 +2,6 @@ import { createPageLife } from './page-life';
 import { describe, expect, it } from 'vitest';
 import type { LocalState, StorageAdapter } from '@cinnabar/storage/adapter';
 import {
-  heardHiding,
   jobMeasure,
   measuredLocalState,
   measuredNotifier,
@@ -16,18 +15,39 @@ import type { Notifier } from './notifier';
 
 // [UI-113] ADR 223's amendment (2026-11-23): what a job waits on, wherever it waits, and how long the app was hidden.
 
-function clocked() {
+/** A page on a clock the test moves, its life the real one (`createPageLife`), loaded shown or hidden (for a wake). */
+function fakeLife(loaded: DocumentVisibilityState = 'visible') {
   let at = 0;
-  let hiddenAt: number | null = null;
+  const listeners = new Map<string, (() => void)[]>();
+  const on = (type: string, l: () => void) => void (listeners.get(type) ?? listeners.set(type, []).get(type)!).push(l);
+  const doc = { visibilityState: loaded, addEventListener: on };
+  const fire = (type: string) => listeners.get(type)?.forEach((l) => l());
+  const life = createPageLife({
+    doc: doc as unknown as Document,
+    win: { addEventListener: on } as unknown as Window,
+    locks: { request: () => new Promise<never>(() => undefined), query: async () => ({}) } as unknown as LockManager,
+    newId: () => 'w1',
+    now: () => at,
+  });
+  const show = (state: DocumentVisibilityState) => ((doc.visibilityState = state), fire('visibilitychange'));
+  return { life, now: () => at, pass: (ms: number) => void (at += ms), fire, show };
+}
+
+function clocked() {
+  const page = fakeLife();
   const jobs: SlowJob[] = [];
   const measure = jobMeasure({
-    now: () => at,
+    now: page.now,
     listeners: [{ ended: ({ slow, ...j }) => void (slow && jobs.push(j)) }],
-    hiddenAt: () => hiddenAt,
+    hiddenTotalMs: page.life.hiddenTotalMs,
   });
-  /** The page hidden: its time kept by the page's life, then the measure told, as `page-life.ts` does. */
-  const hide = () => ((hiddenAt = at), measure.hidden());
-  return { measure, jobs, hide, lifeHides: () => void (hiddenAt = at), pass: (ms: number) => void (at += ms) };
+  return {
+    measure,
+    jobs,
+    hide: () => page.show('hidden'),
+    show: () => page.show('visible'),
+    pass: page.pass,
+  };
 }
 
 describe('the job measure (ADR 223)', () => {
@@ -52,7 +72,7 @@ describe('the job measure (ADR 223)', () => {
       begun: () => void heard.push(`${tag} begun`),
       ended: (j) => void heard.push(`${tag} ${j.name} ${j.slow ? 'slow' : 'quick'}`),
     });
-    const measure = jobMeasure({ now: () => 0, listeners: [listener('a'), listener('b')], hiddenAt: () => null });
+    const measure = jobMeasure({ now: () => 0, listeners: [listener('a'), listener('b')], hiddenTotalMs: () => 0 });
     measure.begin();
     measure.end('One', false);
     measure.begin();
@@ -67,8 +87,8 @@ describe('the job measure (ADR 223)', () => {
       'a Two slow',
       'b Two slow',
     ]);
-    expect(measureFor([undefined, undefined], () => null)).toBe(NO_MEASURE);
-    expect(measureFor([listener('c')], () => null)).not.toBe(NO_MEASURE);
+    expect(measureFor([undefined, undefined], () => 0)).toBe(NO_MEASURE);
+    expect(measureFor([listener('c')], () => 0)).not.toBe(NO_MEASURE);
   });
 
   it('ADR 186: a step is counted in the job it starts in, even when it ends after the job (review F3 of d8f2833)', async () => {
@@ -89,7 +109,7 @@ describe('the job measure (ADR 223)', () => {
     t.pass(200);
     t.hide();
     t.pass(60_000);
-    t.measure.shown();
+    t.show();
     t.pass(300);
     t.measure.end('Keep what is typed', true);
     expect(t.jobs[0]).toMatchObject({ ms: 60_500, hiddenMs: 60_000 });
@@ -158,45 +178,18 @@ describe('the job measure (ADR 223)', () => {
   });
 
   it('[UI-113] a page loaded hidden for a wake, frozen in a hide while a job runs: the job says how much of its time that was', () => {
-    let at = 0;
-    const listeners = new Map<string, (() => void)[]>();
-    const on = (type: string, l: () => void) =>
-      void (listeners.get(type) ?? listeners.set(type, []).get(type)!).push(l);
-    const life = createPageLife({
-      doc: { visibilityState: 'hidden', addEventListener: on } as unknown as Document,
-      win: { addEventListener: on } as unknown as Window,
-      locks: { request: () => new Promise<never>(() => undefined), query: async () => ({}) } as unknown as LockManager,
-      newId: () => 'w1',
-      now: () => at,
-    });
+    const page = fakeLife('hidden');
     const jobs: SlowJob[] = [];
     const measure = jobMeasure({
-      now: () => at,
+      now: page.now,
       listeners: [{ ended: (j) => void jobs.push(j) }],
-      hiddenAt: life.hiddenAt,
+      hiddenTotalMs: page.life.hiddenTotalMs,
     });
-    life.onHidden(measure.hidden);
     measure.begin();
-    at += 100;
-    listeners.get('pagehide')?.forEach((l) => l()); // the wake's page, frozen as iOS ends the wake
-    at += 5_000;
+    page.pass(100);
+    page.fire('pagehide'); // the wake's page, frozen as iOS ends the wake
+    page.pass(5_000);
     measure.end('Plan reminders', true);
     expect(jobs[0]).toMatchObject({ ms: 5_100, hiddenMs: 5_000 });
-  });
-
-  it('[UI-113] the store’s page hidden and shown reach the measure first, then the store’s own (review F1 of 045a1e1)', () => {
-    const t = clocked();
-    const calls: string[] = [];
-    const surface = heardHiding(
-      { pageHidden: () => void calls.push('hidden'), pageShown: () => void calls.push('shown'), other: 1 },
-      t.measure,
-    );
-    t.measure.begin();
-    t.lifeHides(); // the page's life keeps the hide's time before its listeners hear it
-    surface.pageHidden();
-    t.pass(5_000);
-    surface.pageShown();
-    t.measure.end('Keep what is typed', true);
-    expect([calls, surface.other, t.jobs[0]?.hiddenMs]).toEqual([['hidden', 'shown'], 1, 5_000]);
   });
 });

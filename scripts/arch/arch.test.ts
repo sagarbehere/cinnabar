@@ -618,16 +618,19 @@ describe('ownership signatures (ADR 046)', () => {
         expect(scanFile('tests/e2e/x.spec.ts', line, sig).hits, line).not.toEqual([]);
   });
 
-  it('hide-time-copy: a time of the hide kept outside the page’s life, by any clock; reading it from there passes', () => {
+  it('hide-time-copy: a time of the hide kept, or a length worked out from one, outside the page’s life; a hide’s moment used as itself passes', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'hide-time-copy');
     const text = [
       '    hiddenAt = now();',
       '    hiddenAt ??= o.now();',
       '    hiddenAt = timerNow();',
-      '  return { hiddenAt: life.hiddenAt, since: (at) => changes.filter((c) => c.at >= at) };',
+      '    hiddenMs: t.hiddenAt === null ? null : Math.max(0, t.shownAt - t.hiddenAt),',
+      '    return hidden && at !== null ? o.now() - o.hiddenAt : 0;',
+      '  return { hiddenAfter: (at) => changes.find((c) => c.at > at)?.at ?? null };',
       '    const at = o.hiddenAt();',
+      '          samples[hop].push({ at: sent - shownAt, ms: Math.max(0, o.hiddenAt - sent), cut: true });',
     ].join('\n');
-    expect(scanFile('apps/app/src/resume-probe.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('apps/app/src/resume-probe.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
     expect(scanFile('apps/app/src/page-life.ts', text, sig).hits).toEqual([]);
   });
 

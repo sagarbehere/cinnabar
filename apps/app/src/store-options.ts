@@ -23,8 +23,8 @@ export interface AppOptions {
   storage: StorageAdapter;
   localState: LocalState;
   clock: Clock;
-  /** When the page was last hidden (`page-life.ts`), for the job measure's hidden time; none in tests and stories. */
-  hiddenAt?: () => number | null;
+  /** All the time the page has been hidden (`page-life.ts`), for the job measure's hidden time; none in tests and stories. */
+  hiddenTotalMs?: () => number;
   device: string;
   platform: KeyPlatform;
   /** The device's theme preference ([UI-02], [UI-22]), applied on the root (`startTheme`). */

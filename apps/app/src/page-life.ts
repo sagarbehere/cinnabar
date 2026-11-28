@@ -2,7 +2,8 @@
 // to hidden (switched away from, locked, minimised, the app switcher: measured on the owner's iPhone, ADR 175), with
 // `pagehide` as a second chance as the page goes; shown when it is visible again. Nothing else listens to these. A hide
 // is told once, however many of those words it comes with (`pagehide` after a hidden visibility, a second hidden as a
-// card is swiped away), and each showing says how long the page was hidden, so no listener keeps its own copy.
+// card is swiped away), and each showing says how long the page was hidden, and the page's whole hidden time so far is
+// asked here, so no listener keeps its own copy of when a hide began.
 // [UI-90] Each window also has an id, and holds a lock named for it while it lives, so another window can tell which
 // windows are still open (what a gone one kept may come back; an open one still holds its own).
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
@@ -23,8 +24,11 @@ export interface PageLife {
   onShown: (listener: (showing: Showing) => void) => void;
   /** Once a hide. */
   onHidden: (listener: () => void) => void;
-  /** When the page was last hidden, by `now`; null if never. */
-  hiddenAt: () => number | null;
+  /**
+   * All the time the page has been hidden since it loaded, by `now`: each hide told, to its showing, and the one going on
+   * now so far. A page loaded hidden counts from its first word of a hide (a wake's job frozen in it is timed from there).
+   */
+  hiddenTotalMs: () => number;
   /** This window's id, for this page's life. */
   window: string;
   /** The ids of the app's windows open now on this device, this one among them. */
@@ -50,6 +54,10 @@ export function createPageLife({ doc, win, locks, newId, now }: PageEvents): Pag
   const shown: ((showing: Showing) => void)[] = [];
   const hidden: (() => void)[] = [];
   let hiddenAt: number | null = null;
+  /** The hides that ended in a showing, summed. */
+  let hiddenBeforeMs = 0;
+  /** How long the hide told and going on now has lasted (0 while shown). */
+  const thisHideMs = () => (told && hiddenAt !== null ? now() - hiddenAt : 0);
   /** Whether the page has been shown: a page loaded hidden (for a wake) shows the first time with no hide behind it. */
   let shownOnce = doc.visibilityState !== 'hidden';
   /** Whether this hide has been told: its later words (a second hidden, `pagehide`) are the same hide. */
@@ -65,7 +73,9 @@ export function createPageLife({ doc, win, locks, newId, now }: PageEvents): Pag
   };
   doc.addEventListener('visibilitychange', () => {
     if (doc.visibilityState === 'hidden') return hide();
-    const showing = { hiddenMs: told && afterShowing && hiddenAt !== null ? now() - hiddenAt : null };
+    const lasted = thisHideMs();
+    const showing = { hiddenMs: told && afterShowing ? lasted : null };
+    hiddenBeforeMs += lasted;
     told = false;
     shownOnce = true;
     for (const listener of shown) listener(showing);
@@ -75,7 +85,7 @@ export function createPageLife({ doc, win, locks, newId, now }: PageEvents): Pag
     shown: () => doc.visibilityState === 'visible',
     onShown: (listener) => void shown.push(listener),
     onHidden: (listener) => void hidden.push(listener),
-    hiddenAt: () => hiddenAt,
+    hiddenTotalMs: () => hiddenBeforeMs + thisHideMs(),
     window: id,
     openWindows: async () =>
       new Set(

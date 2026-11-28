@@ -39,11 +39,14 @@ describe('the page’s lifecycle (ADR 175)', () => {
     const heard: string[] = [];
     page.life.onHidden(() => heard.push('hidden'));
     page.life.onShown((s) => heard.push(`shown after ${s.hiddenMs}`));
-    expect([page.life.shown(), page.life.hiddenAt()]).toEqual([true, null]);
+    expect([page.life.shown(), page.life.hiddenTotalMs()]).toEqual([true, 0]);
     page.show('hidden'); // switched away, locked
-    expect([page.life.shown(), page.life.hiddenAt()]).toEqual([false, 1_000]);
-    page.advance(351_000);
+    page.advance(1_000);
+    expect([page.life.shown(), page.life.hiddenTotalMs()]).toEqual([false, 1_000]); // the hide going on, so far
+    page.advance(350_000);
     page.show('visible');
+    page.advance(9_000);
+    expect(page.life.hiddenTotalMs()).toBe(351_000); // shown: the time between is no hide
     page.show('hidden'); // the app switcher, then swiped closed: a second hidden and a pagehide, the same hide
     page.show('hidden');
     page.fire('pagehide');
@@ -64,7 +67,7 @@ describe('the page’s lifecycle (ADR 175)', () => {
     woken.fire('pagehide');
     woken.advance(600_000);
     woken.show('visible');
-    expect([heard, woken.life.hiddenAt()]).toEqual([[null, null], 1_000]); // its time kept all the same, for the job measure
+    expect([heard, woken.life.hiddenTotalMs()]).toEqual([[null, null], 600_000]); // its time counted all the same, for the job measure
   });
 });
 

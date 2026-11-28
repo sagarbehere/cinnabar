@@ -9,13 +9,16 @@ import { commandSection, listSection, selectionSection } from './store-list';
 import type { AppOptions } from './store-options';
 import { startStore } from './store-start';
 import { storeSurface } from './store-surface';
-import { heardHiding, measuredLocalState, measuredNotifier, measuredStorage, measureFor } from './job-measure';
+import { measuredLocalState, measuredNotifier, measuredStorage, measureFor } from './job-measure';
 import { slowJobLogger } from './state/wakes';
 
 export async function createAppStore(given: AppOptions) {
   // ADR 223, ADR 226: what each job waits on, measured where something listens (a slow job's line on iOS, a dev build's
   // ceilings): the storage, this device's values and the notifier every module is handed, timed
-  const measure = measureFor([slowJobLogger(given.wakes, given.trace), given.jobCosts], given.hiddenAt ?? (() => null));
+  const measure = measureFor(
+    [slowJobLogger(given.wakes, given.trace), given.jobCosts],
+    given.hiddenTotalMs ?? (() => 0),
+  );
   const o: AppOptions = {
     ...given,
     storage: measuredStorage(given.storage, measure),
@@ -42,7 +45,7 @@ export async function createAppStore(given: AppOptions) {
   connectAbove(o, sections);
   // ADR 159 decision 4: start-up is the queue's first job.
   const typing = await startStore(o, sections);
-  return heardHiding(storeSurface(o, { ...sections, typing }), measure); // ADR 223
+  return storeSurface(o, { ...sections, typing });
 }
 
 export type AppStore = Awaited<ReturnType<typeof createAppStore>>;

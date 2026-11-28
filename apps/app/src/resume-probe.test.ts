@@ -15,6 +15,8 @@ function traceOn(
     stages?: Stages;
     detailed?: boolean;
     hiddenAgainAt?: number;
+    /** The showing's `hiddenMs` from the page's life: 3 minutes, or null for a page loaded hidden shown the first time. */
+    hiddenMs?: number | null;
   } = {},
 ) {
   let now = 1_000_000;
@@ -51,7 +53,8 @@ function traceOn(
       missing: [],
     }),
     life: {
-      hiddenAt: () => (o.hiddenAgainAt !== undefined && now >= o.hiddenAgainAt ? o.hiddenAgainAt : 1_000_000 - 180_000),
+      hiddenAfter: (at) =>
+        o.hiddenAgainAt !== undefined && now >= o.hiddenAgainAt && o.hiddenAgainAt > at ? o.hiddenAgainAt : null,
       since: () => [{ at: 1_000_000 - 5, name: 'visible' }],
     },
     detailed: () => o.detailed ?? true, // the whole trace, as before ADR 232; off tested on its own
@@ -84,7 +87,11 @@ function traceOn(
   }
   /** Shown again: the showing's one probe, sent through the database's hop as storage's ping would be. */
   const shown = () =>
-    trace({ shownAt: now, probe: () => ({ sentAt: now, answer: hops.database() as Promise<number> }) });
+    trace({
+      shownAt: now,
+      hiddenMs: o.hiddenMs === undefined ? 180_000 : o.hiddenMs,
+      probe: () => ({ sentAt: now, answer: hops.database() as Promise<number> }),
+    });
   return {
     shown,
     pings: () => pings,
@@ -203,6 +210,15 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
       'Threads not running: none',
       'Locks granted late: none',
     ]);
+  });
+
+  it('[UI-113] a page loaded hidden for a wake, shown the first time: its hide’s length is unknown, as the page’s life says, and the stages are from the showing', async () => {
+    const t = traceOn((hop, at) => (hop === 'database' && at < 2_000 ? 2_000 : 1), { hiddenMs: null });
+    t.shown();
+    await t.run(10_000);
+    expect(t.from()).toBe(1_000_000);
+    expect(t.logged.find((l) => l.detail.startsWith('Traced'))?.detail).toMatch(/hidden for an unknown time/);
+    expect(t.logged.at(-4)?.detail).toMatch(/ from shown to /);
   });
 
   it('[UI-113] ADR 224’s amendment: a hop of half a second, short of “Working…”, is traced', async () => {

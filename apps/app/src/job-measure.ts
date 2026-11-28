@@ -1,7 +1,7 @@
 // [UI-113] ADR 223 (its amendment of 2026-11-23), ADR 226: what each queued job waited on, the one recorder of a job's
 // cost. The runner says when a job begins and ends; everything a job waits on that can be slow (a step of the refresh, a
-// database query or write, a call to the OS's notification centre) is timed through `timed`, under its label; the page's
-// hiding is noted, as iOS freezes a hidden app with its job. Its listeners hear every job: a slow one's line in the
+// database query or write, a call to the OS's notification centre) is timed through `timed`, under its label; the time the
+// page was hidden during a job is read from the page's life, as iOS freezes a hidden app with its job. Its listeners hear every job: a slow one's line in the
 // diagnostic log (iOS), the ceilings (dev builds, ADR 186).
 import { plural, type CodeWords } from '@cinnabar/core';
 import { timerNow } from '@cinnabar/ui/logic';
@@ -39,9 +39,6 @@ export interface JobMeasure {
   begin: () => void;
   /** The runner: the job ends; `slow` when it showed the busy signal, which is when it is reported. */
   end: (name: string, slow: boolean) => void;
-  /** The page hidden and shown again (`PageLife`). */
-  hidden: () => void;
-  shown: () => void;
 }
 
 /** No measure: where nothing listens (a production build in a browser or on the Mac). */
@@ -49,8 +46,6 @@ export const NO_MEASURE: JobMeasure = {
   timed: (_label, step) => step(),
   begin: () => undefined,
   end: () => undefined,
-  hidden: () => undefined,
-  shown: () => undefined,
 };
 
 /**
@@ -60,20 +55,11 @@ export const NO_MEASURE: JobMeasure = {
 export function jobMeasure(o: {
   now: () => number;
   listeners: readonly JobListener[];
-  /** When the page was last hidden, by `now` (`page-life.ts`'s `hiddenAt`, the one owner of it). */
-  hiddenAt: () => number | null;
+  /** All the time the page has been hidden so far (`page-life.ts`'s `hiddenTotalMs`, the one owner of the hide). */
+  hiddenTotalMs: () => number;
 }): JobMeasure {
   let steps: Map<string, StepTime> | null = null;
   let started = 0;
-  let hidden = false;
-  let hiddenTotal = 0;
-  /** How long the hide going on now has lasted, if one is. */
-  const thisHide = () => {
-    const at = o.hiddenAt();
-    return hidden && at !== null ? o.now() - at : 0;
-  };
-  /** All the time the app has been hidden, up to now. */
-  const hiddenSoFar = () => hiddenTotal + thisHide();
   let hiddenAtStart = 0;
   return {
     async timed(label, step) {
@@ -93,7 +79,7 @@ export function jobMeasure(o: {
     begin() {
       steps = new Map();
       started = o.now();
-      hiddenAtStart = hiddenSoFar();
+      hiddenAtStart = o.hiddenTotalMs();
       o.listeners.forEach((l) => l.begun?.());
     },
     end(name, slow) {
@@ -101,15 +87,8 @@ export function jobMeasure(o: {
       steps = null;
       if (!done) return;
       const to = o.now();
-      const job = { name, ms: to - started, hiddenMs: hiddenSoFar() - hiddenAtStart, steps: done, slow };
+      const job = { name, ms: to - started, hiddenMs: o.hiddenTotalMs() - hiddenAtStart, steps: done, slow };
       o.listeners.forEach((l) => l.ended(job));
-    },
-    hidden() {
-      hidden = true;
-    },
-    shown() {
-      hiddenTotal += thisHide();
-      hidden = false;
     },
   };
 }
@@ -118,9 +97,9 @@ export function jobMeasure(o: {
  * ADR 226 decision 2: the store's one measure, for every listener given (a slow job's line on iOS, the ceilings in a dev
  * build); with no listener, nothing is measured (`NO_MEASURE`).
  */
-export function measureFor(listeners: readonly (JobListener | undefined)[], hiddenAt: () => number | null): JobMeasure {
+export function measureFor(listeners: readonly (JobListener | undefined)[], hiddenTotalMs: () => number): JobMeasure {
   const heard = listeners.filter((l): l is JobListener => l !== undefined);
-  return heard.length ? jobMeasure({ now: timerNow, listeners: heard, hiddenAt }) : NO_MEASURE;
+  return heard.length ? jobMeasure({ now: timerNow, listeners: heard, hiddenTotalMs }) : NO_MEASURE;
 }
 
 /** The store's storage, each query and write timed in the job that makes it ("the database", "writing"). */
@@ -162,17 +141,5 @@ export function measuredNotifier(notifier: Notifier | null, measure: JobMeasure)
     schedule: (items, next) =>
       measure.timed(`${os}: schedule ${reminders(items.length)}`, () => notifier.schedule(items, next)),
     cancel: (ids) => measure.timed(`${os}: cancel ${reminders(ids.length)}`, () => notifier.cancel(ids)),
-  };
-}
-
-/** The store's surface with the page hidden and shown also told to the measure, as iOS freezes a hidden app's job. */
-export function heardHiding<S extends { pageHidden: () => void; pageShown: () => void }>(
-  surface: S,
-  measure: JobMeasure,
-): S {
-  return {
-    ...surface,
-    pageHidden: () => (measure.hidden(), surface.pageHidden()),
-    pageShown: () => (measure.shown(), surface.pageShown()),
   };
 }

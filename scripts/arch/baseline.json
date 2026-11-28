@@ -19,7 +19,7 @@
     "apps/app/src/host.ts": 2,
     "apps/app/src/input-mode.ts": 1,
     "apps/app/src/job-ceilings.ts": 1,
-    "apps/app/src/job-measure.test.ts": 6,
+    "apps/app/src/job-measure.test.ts": 4,
     "apps/app/src/job-measure.ts": 4,
     "apps/app/src/keep-data.ts": 3,
     "apps/app/src/keyboard.ts": 1,

@@ -20,7 +20,7 @@ export function followShowings(
     wakes: WakeShell | null;
     guards: StuckReloadDeps['guards'];
     lastInput: StuckReloadDeps['lastInput'];
-    life: Pick<PageLife, 'shown' | 'onShown' | 'onHidden' | 'hiddenAt'>;
+    life: Pick<PageLife, 'shown' | 'onShown' | 'onHidden'>;
     reload: () => void;
   },
 ): void {

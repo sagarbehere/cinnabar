@@ -12,6 +12,7 @@ function host(o: {
 }) {
   const downloaded: string[] = [];
   const shared: File[] = [];
+  const reported: unknown[] = [];
   const share =
     o.outcome === null
       ? undefined
@@ -27,8 +28,9 @@ function host(o: {
     share: () => share,
     saveDialog: o.dialog,
     download: (o.downloads ?? true) ? (name) => void downloaded.push(name) : undefined,
+    report: (_what, error) => void reported.push(error),
   };
-  return { save: saveFile(h), downloaded, shared, share };
+  return { save: saveFile(h), downloaded, shared, share, reported };
 }
 
 describe('[UI-91] the export, shared or downloaded', () => {
@@ -95,6 +97,17 @@ describe('[UI-91] the export, shared or downloaded', () => {
     expect(await shared.save('x.json', '{}')).toBe('saved');
     const closed = host({ finger: true, outcome: 'AbortError', downloads: false });
     expect(await closed.save('x.json', '{}')).toBe('closed');
+  });
+
+  it('[UI-91] a share sheet that failed is logged with its cause, whatever follows; one the person closed is not', async () => {
+    for (const downloads of [false, true]) {
+      const failed = host({ finger: true, outcome: 'NotAllowedError', downloads });
+      await failed.save('x.json', '{}');
+      expect(failed.reported.map((e) => (e as DOMException).name)).toEqual(['NotAllowedError']);
+    }
+    const closed = host({ finger: true, outcome: 'AbortError', downloads: false });
+    await closed.save('x.json', '{}');
+    expect(closed.reported).toEqual([]);
   });
 
   it('[UI-91] the iOS app with a trackpad or mouse (an iPad) still uses the share sheet, its only way to save', async () => {

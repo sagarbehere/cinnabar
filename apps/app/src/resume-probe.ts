@@ -36,9 +36,10 @@ import type { Probe, ProbedShowing } from './showing-probe';
 import type { WakeShell } from './tauri-wakes';
 import type { EvoluTrace } from './state/wakes';
 
-/** The page's life as the trace reads it: when it was last hidden, and what changed (shown, hidden, focus, network). */
+/** The page's life as the trace reads it: what changed (shown, hidden, focus, network), and when it was hidden after an instant. */
 interface PageLife {
-  hiddenAt: () => number | null;
+  /** When the page was first hidden after `at`, by `now`; null if it hasn't been. */
+  hiddenAfter: (at: number) => number | null;
   since: (at: number) => readonly { at: number; name: string }[];
 }
 
@@ -103,8 +104,7 @@ function sampler(
     (given?.answer ?? d.hops[hop]()).then(
       (had) => {
         if (closed) return; // counted as never answered already
-        const again = d.life.hiddenAt();
-        if (again !== null && again > shownAt) return; // answered after a hide: its time holds the page's sleep
+        if (d.life.hiddenAfter(shownAt) !== null) return; // answered after a hide: its time holds the page's sleep
         const ms = d.now() - sent;
         const ran = had === undefined ? undefined : Math.max(0, had - sent);
         waiting.delete(hop);
@@ -152,7 +152,8 @@ async function writeTrace(
   t: {
     shownAt: number;
     end: number;
-    hiddenAt: number | null;
+    /** How long the page was hidden before this showing (null: unknown, a page loaded hidden shown the first time). */
+    hiddenMs: number | null;
     hiddenAgain: number | null;
     driftMs: number;
     device: string | null;
@@ -173,7 +174,7 @@ async function writeTrace(
   const relative = (list: readonly { at: number; name: string }[]) =>
     list.filter((e) => e.at <= t.end).map((e) => ({ at: e.at - t.shownAt, name: e.name }));
   const lines = traceLines({
-    hiddenMs: t.hiddenAt === null ? null : Math.max(0, t.shownAt - t.hiddenAt),
+    hiddenMs: t.hiddenMs,
     tracedMs: t.end - t.shownAt,
     driftMs: t.driftMs,
     device: t.device,
@@ -184,9 +185,9 @@ async function writeTrace(
   });
   // ADR 224's amendment: every stage since the page was hidden, gathered from the page and Evolu's workers
   const c = await d.collect();
-  const since = t.hiddenAt === null ? 'shown' : 'hidden';
+  const since = t.hiddenMs === null ? 'shown' : 'hidden';
   lines.push(
-    ...stageLines(c.between(t.hiddenAt ?? t.shownAt, t.end), {
+    ...stageLines(c.between(t.shownAt - (t.hiddenMs ?? 0), t.end), {
       origin: t.shownAt,
       end: t.end,
       since,
@@ -197,14 +198,15 @@ async function writeTrace(
 }
 
 /** What the page shown again runs: one trace sampling at a time (a second showing while one samples adds nothing). */
-export function resumeTrace(d: ResumeTraceDeps): (showing: Pick<ProbedShowing, 'shownAt' | 'probe'>) => void {
+export function resumeTrace(
+  d: ResumeTraceDeps,
+): (showing: Pick<ProbedShowing, 'shownAt' | 'probe' | 'hiddenMs'>) => void {
   let running = false;
   return (showing) => {
     if (running) return;
     running = true;
-    const { shownAt } = showing;
+    const { shownAt, hiddenMs } = showing;
     const offsetAtShown = shownAt - d.mono();
-    const hiddenAt = d.life.hiddenAt();
     // the device's state, or none after a while: the trace is written whatever the shell does
     const device = Promise.race([
       d.device().catch((e: unknown) => (d.report(e), null)),
@@ -224,8 +226,7 @@ export function resumeTrace(d: ResumeTraceDeps): (showing: Pick<ProbedShowing, '
         s.sendAll();
       }
       // hidden again, the trace ends there: what came after is the page asleep, not a stall
-      const again = d.life.hiddenAt();
-      const hiddenAgain = again !== null && again > shownAt ? again : null;
+      const hiddenAgain = d.life.hiddenAfter(shownAt);
       const done = !detailed && s.first() !== null; // the probe alone: its first answer is all it waits for
       if (
         hiddenAgain === null &&
@@ -238,21 +239,17 @@ export function resumeTrace(d: ResumeTraceDeps): (showing: Pick<ProbedShowing, '
       running = false; // the sampling is over: a showing from now is traced, while this one's device and write finish
       s.close({ hiddenAt: hiddenAgain, alone: !detailed }); // the probe alone ends at its first answer: a second in flight is no stall
       const end = hiddenAgain ?? at;
-      const t = { shownAt, end, hiddenAt, hiddenAgain, driftMs: at - d.mono() - offsetAtShown, detailed };
+      const t = { shownAt, end, hiddenMs, hiddenAgain, driftMs: at - d.mono() - offsetAtShown, detailed };
       void device.then((dev) => writeTrace(d, { ...t, device: dev }, s)).catch(d.report);
     });
   };
 }
 
 /**
- * [UI-113] The page's life, kept from the start: when it was last hidden and shown (the page's own owner of those,
- * `page-life.ts`), and its focus and the network's state, each with its time.
+ * [UI-113] The page's life, kept from the start: each time it was hidden and shown, as its one owner (`page-life.ts`)
+ * tells them, and its focus and the network's state, each with its time.
  */
-function pageLife(
-  win: Window,
-  life: Pick<AppPageLife, 'onShown' | 'onHidden' | 'hiddenAt'>,
-  now: () => number,
-): PageLife {
+function pageLife(win: Window, life: Pick<AppPageLife, 'onShown' | 'onHidden'>, now: () => number): PageLife {
   const changes: { at: number; name: string }[] = [];
   const note = (name: string) => {
     changes.push({ at: now(), name });
@@ -261,7 +258,10 @@ function pageLife(
   life.onHidden(() => note('hidden'));
   life.onShown(() => note('shown'));
   for (const name of ['focus', 'blur', 'online', 'offline'] as const) win.addEventListener(name, () => note(name));
-  return { hiddenAt: life.hiddenAt, since: (at) => changes.filter((c) => c.at >= at) };
+  return {
+    hiddenAfter: (at) => changes.find((c) => c.name === 'hidden' && c.at > at)?.at ?? null,
+    since: (at) => changes.filter((c) => c.at >= at),
+  };
 }
 
 /** The page's own hops: a `setTimeout(0)`, and a message through a port to itself. */
@@ -290,7 +290,7 @@ export const deviceTrace: EvoluTrace = {
 export function deviceResumeProbe(
   opened: { ping: () => Promise<number> },
   wakes: WakeShell | null,
-  life: Pick<AppPageLife, 'onShown' | 'onHidden' | 'hiddenAt'>,
+  life: Pick<AppPageLife, 'onShown' | 'onHidden'>,
 ): ((showing: ProbedShowing) => void) | null {
   if (!wakes) return null;
   const report = (e: unknown) => logRaw('the diagnostic log', e);

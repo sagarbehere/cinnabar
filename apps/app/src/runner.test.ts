@@ -244,7 +244,7 @@ describe('the serial queue (ADR 053)', () => {
     const slowJobs: SlowJob[] = [];
     const measure = jobMeasure({
       now: () => Date.now(),
-      hiddenAt: () => null,
+      hiddenTotalMs: () => 0,
       listeners: [{ ended: ({ slow, ...j }) => void (slow && slowJobs.push(j)) }],
     });
     const runner = createRunner({ report: vi.fn(), busy: noBusy, measure });
@@ -331,7 +331,7 @@ describe('the serial queue (ADR 053)', () => {
     const report = vi.fn();
     const measure = jobMeasure({
       now: () => Date.now(),
-      hiddenAt: () => null,
+      hiddenTotalMs: () => 0,
       listeners: [{ begun: () => void seen.push('begins'), ended: ({ name }) => void seen.push(`${name} ends`) }],
     });
     const { enqueue, enqueueOrThrow } = createRunner({ report, busy: noBusy, measure });
@@ -352,7 +352,7 @@ describe('the measure through the runner (ADR 226)', () => {
     const counts: [string, number][] = [];
     const measure = jobMeasure({
       now: () => Date.now(),
-      hiddenAt: () => null,
+      hiddenTotalMs: () => 0,
       listeners: [{ ended: ({ name, steps }) => void counts.push([name, steps.get(DATABASE_STEP)?.count ?? 0]) }],
     });
     const query = () => measure.timed(DATABASE_STEP, async () => undefined);
