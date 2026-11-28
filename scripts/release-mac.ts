@@ -15,6 +15,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { homedir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { APP_VERSION } from '../packages/core/src/app-info';
+import { projectLinks } from './lib/build-info';
 import { deployProblem, deployState, headDeployGate } from './lib/deploy-web';
 import { findCargo } from './lib/format-rust';
 import { changedPaths, git, isAncestor } from './lib/git';
@@ -89,7 +90,6 @@ if (process.argv.includes('--publish')) {
     );
   for (const file of [dmg, latest])
     if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:mac\` again.`);
-  const links = JSON.parse(readFileSync(join(REPO_ROOT, 'project-links.json'), 'utf8')) as { website?: string };
   const step = publishStep(ghRead(releaseStateArgs(APP_VERSION), { allowFail: true }));
   if (typeof step === 'object') throw new Error(step.problem);
   if (step === 'create')
@@ -98,7 +98,7 @@ if (process.argv.includes('--publish')) {
       releaseCreateArgs({
         version: APP_VERSION,
         files: [dmg, latest],
-        notes: releaseNotes(links.website ?? null),
+        notes: releaseNotes(projectLinks().website),
         commit: builtFrom ?? head,
       }),
     );

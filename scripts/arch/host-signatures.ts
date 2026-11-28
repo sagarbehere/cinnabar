@@ -75,6 +75,16 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: [],
     owner: 'renameDevice and followDeviceLabel in packages/core/src/device.ts',
   },
+  // ADR 235 decision 5: the project's links are read through `projectLinks`, which trims them and refuses one that isn't
+  // what it names, a key it doesn't know, or a file that isn't JSON; the file named in code elsewhere is a reading
+  // around those checks. Blind spot: the name built from parts.
+  {
+    id: 'project-links-read',
+    pattern: /['"`]project-links\.json['"`]/,
+    scope: ['scripts/**/*.ts', ...PRODUCT],
+    allowed: ['scripts/lib/build-info.ts', ...CHECKER],
+    owner: 'projectLinks in scripts/lib/build-info.ts',
+  },
   // A first letter capitalised is core's `sentence` (`plural.ts`), beside the other word helpers, written once.
   {
     id: 'capitalised-by-hand',

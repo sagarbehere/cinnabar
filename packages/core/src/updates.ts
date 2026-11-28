@@ -42,9 +42,14 @@ export function isNewerVersion(latest: string, mine: string): boolean {
   return false;
 }
 
+/** ADR 219 amendment 2, point 4: a page of the project's website by its path, the one way its addresses are made. */
+export const websitePage = (website: string, path: `/${string}`): string => `${website.replace(/\/+$/, '')}${path}`;
+
+/** The latest release's file on the website; the shell asks no other address (`latest_address_allowed` in its lib.rs). */
+export const MAC_LATEST_PATH = '/mac/latest.json';
+
 /** ADR 219 amendment 2, point 4: the address the Mac app asks for the latest release, on the project's website. */
-export const macLatestAddress = (website: string): string => `${website.replace(/\/+$/, '')}/mac/latest.json`;
+export const macLatestAddress = (website: string): string => websitePage(website, MAC_LATEST_PATH);
 
 /** …and the page *Download* opens: the Install page at the Mac app. */
-export const macDownloadPage = (website: string): string =>
-  `${website.replace(/\/+$/, '')}/docs/install#the-native-apps`;
+export const macDownloadPage = (website: string): string => websitePage(website, '/docs/install#the-native-apps');

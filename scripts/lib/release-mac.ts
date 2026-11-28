@@ -7,7 +7,7 @@
  */
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
-import { isNewerVersion, isVersion } from '../../packages/core/src/updates';
+import { isNewerVersion, isVersion, websitePage } from '../../packages/core/src/updates';
 import { REPO_ROOT } from './paths';
 import { tauriMacosConfig } from './tauri-config';
 
@@ -251,5 +251,5 @@ export function publishProblem(o: {
 /** The release's notes: where its changes are told, for the person who opens the release. */
 export function releaseNotes(website: string | null): string {
   const install = `Open ${DMG_NAME} and drag ${APP_DISPLAY_NAME} into Applications. Apple Silicon Macs, macOS ${tauriMacosConfig().bundle.macOS.minimumSystemVersion.replace(/\.0$/, '')} or later.`;
-  return website ? `What's new: ${website.replace(/\/+$/, '')}/docs/whats-new\n\n${install}` : install;
+  return website ? `What's new: ${websitePage(website, '/docs/whats-new')}\n\n${install}` : install;
 }

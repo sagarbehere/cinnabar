@@ -325,6 +325,11 @@ const CASES = {
     caught: '  timeout: scaledTimeout(slowMachine() ? 90_000 : 30_000),',
     passed: '  timeout: hangBoundMs(30_000),',
   },
+  'project-links-read': {
+    file: 'scripts/release-mac.ts',
+    caught: "const links = JSON.parse(readFileSync(join(REPO_ROOT, 'project-links.json'), 'utf8'));",
+    passed: '// the website, from `project-links.json`\nconst { website } = projectLinks();',
+  },
   'capitalised-by-hand': {
     file: 'packages/ui/src/logic/quick-entry.ts',
     caught: 'const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);',
