@@ -7,6 +7,7 @@
  */
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+import { isNewerVersion, isVersion } from '../../packages/core/src/updates';
 import { REPO_ROOT } from './paths';
 import { tauriMacosConfig } from './tauri-config';
 
@@ -71,24 +72,18 @@ export const latestTagArgs = (): string[] => [
 /** The latest release's tag from `latestTagArgs`' output, or null when there is no release yet. */
 export const latestTagOf = (output: string): string | null => output.trim() || null;
 
-/** A version by its three numbers, as `app-info.ts` writes it and a release's tag carries it (`v0.9.0`). */
-const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
-
 /**
- * Why `version` can't be released after the latest release's tag (none: the first release), or null: a version is
- * released once, and never one lower (decision 5's rule, here without the updater: no downgrade offered).
+ * Why `version` can't be released after the latest release's tag (`v0.9.0`; none: the first release), or null: a
+ * version is released once, and never one lower (decision 5's rule, here without the updater: no downgrade offered).
+ * Newer as the app's own check reads it (core's `isNewerVersion`), so every release offered shows its banner.
  */
 export function versionProblem(version: string, latestTag: string | null): string | null {
-  const mine = VERSION.exec(version);
-  if (!mine) return `The version is "${version}", not three numbers (packages/core/src/app-info.ts).`;
+  if (!isVersion(version)) return `The version is "${version}", not three numbers (packages/core/src/app-info.ts).`;
   if (latestTag === null) return null;
-  const theirs = VERSION.exec(latestTag.replace(/^v/, ''));
-  if (!theirs) return `The latest release's tag is "${latestTag}", not v and three numbers: release by hand.`;
-  for (let i = 1; i <= 3; i++) {
-    const d = Number(mine[i]) - Number(theirs[i]);
-    if (d > 0) return null;
-    if (d < 0) break;
-  }
+  const theirs = latestTag.replace(/^v/, '');
+  if (!isVersion(theirs))
+    return `The latest release's tag is "${latestTag}", not v and three numbers: release by hand.`;
+  if (isNewerVersion(version, theirs)) return null;
   return `${version} isn't newer than the latest release, ${latestTag}: raise APP_VERSION in a release commit first.`;
 }
 

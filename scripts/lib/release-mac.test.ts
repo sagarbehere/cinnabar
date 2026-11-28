@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NEWER_VERSIONS } from '../../packages/core/src/testing';
 import { deployProblem } from './deploy-web';
 import {
   DMG_DIR,
@@ -73,6 +74,12 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
     expect(versionProblem('0.8.9', 'v0.9.0')).toContain("isn't newer");
     expect(versionProblem('0.9', null)).toContain('not three numbers');
     expect(versionProblem('0.9.1', 'nightly')).toContain('release by hand');
+  });
+
+  it('[UI-81] releases only what the app’s own check reads as newer, so every release shows its banner', () => {
+    expect(NEWER_VERSIONS.map(([latest, mine]) => versionProblem(latest, `v${mine}`) === null)).toEqual(
+      NEWER_VERSIONS.map(([, , newer]) => newer),
+    );
   });
 
   it('decision 10: the data check is recorded for exactly this version in the runbooks', () => {

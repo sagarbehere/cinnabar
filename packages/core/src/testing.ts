@@ -617,3 +617,19 @@ export async function sidebarView(
 
 /** [UI-113] A diagnostic line's detail as a test writes it to a shell; product code takes only core's line-makers' (ADR 232 decision 7). */
 export const testDetail = (words: string): LogDetail => logDetail(words);
+
+/**
+ * [UI-81] Versions against the one installed (`latest`, `mine`, whether `latest` is newer): the app's check
+ * (`updates.test.ts`) and the Mac release's (`scripts/lib/release-mac.test.ts`) read this one table, so they can't
+ * disagree about a version.
+ */
+export const NEWER_VERSIONS: readonly (readonly [latest: string, mine: string, newer: boolean])[] = [
+  ['0.9.1', '0.9.0', true],
+  ['0.10.0', '0.9.9', true],
+  ['1.0.0', '0.99.99', true],
+  ['0.9.0', '0.9.0', false],
+  ['0.8.9', '0.9.0', false],
+  ['01.0.0', '0.9.0', false], // a leading zero: not a version
+  ['0.9', '0.9.0', false],
+  ['0.9.1-beta', '0.9.0', false],
+];

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from './app-info';
 import { createDefaultRegistry } from './commands/defaults';
 import type { CommandContext } from './commands/registry';
-import { commandContext, testCore } from './testing';
+import { commandContext, NEWER_VERSIONS, testCore } from './testing';
 import {
   isNewerVersion,
   macDownloadPage,
@@ -66,16 +66,8 @@ describe('a new version that waits', () => {
 
 describe('a newer version', () => {
   it('[UI-81] three numbers compared in turn; equal or older is no newer one', () => {
-    expect(
-      [
-        ['0.9.1', '0.9.0'],
-        ['0.10.0', '0.9.9'],
-        ['1.0.0', '0.99.99'],
-        ['0.9.0', '0.9.0'],
-        ['0.8.9', '0.9.0'],
-        [' 0.9.1\n', '0.9.0'],
-      ].map(([a, b]) => isNewerVersion(a!, b!)),
-    ).toEqual([true, true, true, false, false, true]);
+    expect(NEWER_VERSIONS.map(([a, b]) => isNewerVersion(a, b))).toEqual(NEWER_VERSIONS.map(([, , newer]) => newer));
+    expect(isNewerVersion(' 0.9.1\n', '0.9.0')).toBe(true); // the release's file, as it was sent
   });
 
   it('[UI-81] what isn’t three numbers is no newer version: a file that isn’t one shows no banner', () => {

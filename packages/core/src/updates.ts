@@ -24,6 +24,9 @@ export const updateText = (next: NewVersion): string =>
 /** A version by semantic versioning's three numbers, nothing else (no `v`, no pre-release): `0.9.0`. */
 const VERSION_FORM = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
+/** Whether `version` is a version: three numbers, none with a leading zero. */
+export const isVersion = (version: string): boolean => VERSION_FORM.test(version);
+
 /**
  * Whether `latest`, as the release's address gave it, is a newer version than `mine`. Anything that isn't three
  * numbers is no newer version: a file that isn't one shows no banner.

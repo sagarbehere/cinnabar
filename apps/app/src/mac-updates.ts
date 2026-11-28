@@ -26,7 +26,7 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
   const website = d.website;
   if (!host.macUpdates || !website) return null;
   const listeners: ((next: NewVersion) => void)[] = [];
-  let known: NewVersion | null = null;
+  let known: Extract<NewVersion, { kind: 'download' }> | null = null;
   let askedAt: number | null = null;
   let asking = false;
   const ask = () => {
@@ -38,7 +38,7 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
         asking = false;
         const version = answer.trim();
         if (!isNewerVersion(version, APP_VERSION)) return;
-        if (known?.kind === 'download' && known.version === version) return;
+        if (known?.version === version) return;
         known = { kind: 'download', version };
         for (const listener of listeners) listener(known);
       },
