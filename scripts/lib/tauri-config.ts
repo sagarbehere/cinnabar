@@ -67,8 +67,20 @@ const BUNDLE_ID_FORM = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 export function iosReleaseConfig(o: { commitCount: number; env?: NodeJS.ProcessEnv }) {
   if (!Number.isSafeInteger(o.commitCount) || o.commitCount < 1)
     throw new Error(`a build number is a commit count, 1 or more, not ${o.commitCount}`);
-  const id = (o.env ?? process.env).CINNABAR_BUNDLE_ID?.trim();
+  return { ...forkIdentifier(o.env ?? process.env), bundle: { iOS: { bundleVersion: String(o.commitCount) } } };
+}
+
+/**
+ * ADR 219 decision 9: what the Mac app's release build merges over the generated configs (`tauri build --config`): a
+ * fork's own bundle id, if it names one. The version is the generated config's already; signing and notarizing come
+ * from the environment (`scripts/lib/release-mac.ts`).
+ */
+export const macReleaseConfig = (env: NodeJS.ProcessEnv = process.env) => forkIdentifier(env);
+
+/** `CINNABAR_BUNDLE_ID`, a fork's own bundle id, read here and nowhere else: none, or the identifier to build with. */
+function forkIdentifier(env: NodeJS.ProcessEnv): { identifier?: string } {
+  const id = env.CINNABAR_BUNDLE_ID?.trim();
   if (id && !BUNDLE_ID_FORM.test(id))
     throw new Error(`CINNABAR_BUNDLE_ID is "${id}", not a bundle id (reverse-DNS: letters, digits, hyphens, dots)`);
-  return { ...(id ? { identifier: id } : {}), bundle: { iOS: { bundleVersion: String(o.commitCount) } } };
+  return id ? { identifier: id } : {};
 }

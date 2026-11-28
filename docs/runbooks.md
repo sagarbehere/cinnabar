@@ -67,6 +67,19 @@ After the hand checks above pass on the iPad. Once per account (the paid program
 
 Each build: `APPLE_DEVELOPMENT_TEAM=<team> APP_STORE_CONNECT_KEY_ID=<key> APP_STORE_CONNECT_ISSUER_ID=<issuer> npm run testflight`. It refuses what `deploy:web` refuses (main, committed, pushed, a passed full run or `--without-full-run "<reason>"`), builds with the commit count as the build number (the web view readable from Safari's inspector only with `--inspectable`, for a build made to measure, ADR 232), puts back the Xcode project's files the build rewrites, and uploads with `xcrun altool --upload-package … --wait`. App Store Connect takes each build number once: a failed upload's retry on the same commit is refused, so retry after a new commit. Each upload goes in the *Deploy log* below. The export compliance question in App Store Connect: the build says it uses no non-exempt encryption (`ITSAppUsesNonExemptEncryption`, Q131); read Apple's question once before the first build goes out.
 
+## Mac releases (ADR 219 decision 9, amendment 2)
+
+The Mac app's download: a Developer ID–signed, notarized `Cinnabar.dmg` on a GitHub release, for Apple Silicon, with the update check compiled in. Once per machine: the **Developer ID Application** certificate in the login keychain (`security find-identity -v -p codesigning` lists it), and the App Store Connect API key TestFlight uses (above). Back up the certificate's `.p12` and the key's `.p8` in the password manager.
+
+Each release:
+1. Raise `APP_VERSION` in `packages/core/src/app-info.ts` (and its copies: `npm run gen`, `Cargo.toml`, the Xcode project's two files) in a commit; a full run passes on it.
+2. `APPLE_SIGNING_IDENTITY="Developer ID Application: <name> (<team>)" APP_STORE_CONNECT_KEY_ID=<key> APP_STORE_CONNECT_ISSUER_ID=<issuer> npm run release:mac`: it refuses what the other deploys refuse and a version not newer than the latest release's, builds, notarizes the app (Tauri) and the disk image (`notarytool`, minutes each), staples it and checks it as Gatekeeper will, leaving it in the build folder's `release-mac` (`RELEASE_DIR`, `scripts/lib/release-mac.ts`).
+3. **The data check** (decision 10), on a Mac running the previous release (for 0.9.0: the locally signed build, ADR 154): export first; quit Cinnabar; open the new `Cinnabar.dmg` and drag Cinnabar into Applications, replacing the old one; open it. The same account and tasks, sync as it was; a Keychain question about the recovery phrase is expected once when the signature changes (from the locally signed build), never between releases. Record it below as `- Mac <version>: data check passed <date>, <from what>`, commit and push.
+4. `npm run release:mac -- --publish`: refused without that record or if code changed since the build; makes the GitHub release `v<version>` as a draft with `Cinnabar.dmg` and `latest.json`, then publishes it as the latest. The website's `/download/mac` and `/mac/latest.json` forward to the latest release's files (the website's `_redirects`), so installed copies see it at their next check.
+5. A line in the *Deploy log* below.
+
+Data checks:
+
 ## Deploy log (ADR 202; moved from `docs/progress.md`, ADR 134 decision 10)
 
 - 2026-11-08 to 2026-11-13: units 1–9 and the smoke test's fixes (`git log` of this file).

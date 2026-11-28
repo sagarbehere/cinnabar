@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import { deployProblem } from './deploy-web';
+import {
+  DMG_DIR,
+  codesignArgs,
+  dataCheckRecorded,
+  gatekeeperArgs,
+  latestJson,
+  macBuildArgs,
+  notarizeArgs,
+  publishProblem,
+  releaseCreateArgs,
+  releaseEnv,
+  releaseKeys,
+  releaseNotes,
+  releasePublishArgs,
+  theDmg,
+  versionProblem,
+} from './release-mac';
+
+describe('ADR 219 decision 9: npm run release:mac', () => {
+  const env = {
+    APPLE_SIGNING_IDENTITY: 'Developer ID Application: A Person (TEAM123)',
+    APP_STORE_CONNECT_KEY_ID: 'KEY456',
+    APP_STORE_CONNECT_ISSUER_ID: 'issuer-789',
+  };
+  const keys = {
+    identity: 'Developer ID Application: A Person (TEAM123)',
+    keyId: 'KEY456',
+    issuer: 'issuer-789',
+    keyPath: '/home/a/.appstoreconnect/private_keys/AuthKey_KEY456.p8',
+  };
+
+  it('takes a Developer ID identity and the API key from the environment, and names each that is missing', () => {
+    expect(releaseKeys(env, '/home/a')).toEqual(keys);
+    expect(releaseKeys({}, '/home/a')).toEqual({
+      problem: expect.stringContaining(
+        'APPLE_SIGNING_IDENTITY (your "Developer ID Application: …" identity), APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID',
+      ),
+    });
+    expect(releaseKeys({ ...env, APP_STORE_CONNECT_ISSUER_ID: ' ' }, '/home/a')).toEqual({
+      problem: expect.stringMatching(/^Set APP_STORE_CONNECT_ISSUER_ID first/),
+    });
+  });
+
+  it('refuses a development or distribution identity: only a Developer ID’s app opens on any Mac', () => {
+    for (const identity of ['Apple Development: a@example.org (TEAM123)', 'Apple Distribution: A Person (TEAM123)'])
+      expect(releaseKeys({ ...env, APPLE_SIGNING_IDENTITY: identity }, '/home/a')).toEqual({
+        problem: expect.stringContaining('a release is signed with a "Developer ID Application: …" identity'),
+      });
+  });
+
+  it('refuses what the other deploys refuse: another branch, uncommitted changes, an unpushed HEAD', () => {
+    const ok = { branch: 'main', status: '', headPushed: true };
+    expect(deployProblem(ok, 'the Mac app')).toBeNull();
+    expect(deployProblem({ ...ok, branch: 'work' }, 'the Mac app')).toContain('the Mac app is deployed from main only');
+    expect(deployProblem({ ...ok, headPushed: false }, 'the Mac app')).toContain('HEAD isn’t pushed');
+  });
+
+  it('decision 5: a version is released once and never lower; the first release has nothing before it', () => {
+    expect([
+      versionProblem('0.9.0', null),
+      versionProblem('0.9.1', 'v0.9.0'),
+      versionProblem('0.10.0', 'v0.9.9'),
+      versionProblem('1.0.0', 'v0.99.0'),
+    ]).toEqual([null, null, null, null]);
+    expect(versionProblem('0.9.0', 'v0.9.0')).toContain("0.9.0 isn't newer than the latest release, v0.9.0");
+    expect(versionProblem('0.8.9', 'v0.9.0')).toContain("isn't newer");
+    expect(versionProblem('0.9', null)).toContain('not three numbers');
+    expect(versionProblem('0.9.1', 'nightly')).toContain('release by hand');
+  });
+
+  it('decision 10: the data check is recorded for exactly this version in the runbooks', () => {
+    const runbooks = [
+      '## Mac releases',
+      '- Mac 0.9.0: data check passed 2026-11-29, from the locally signed build',
+      '- Mac 0.9.10: data check passed 2026-12-20',
+    ].join('\n');
+    expect(['0.9.0', '0.9.10', '0.9.1', '0.9'].map((v) => dataCheckRecorded(runbooks, v))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('builds for Apple Silicon, the app and its disk image, with the update check; Tauri signs and notarizes from the environment', () => {
+    expect(macBuildArgs({ identifier: 'org.example.todo' })).toEqual([
+      'tauri',
+      'build',
+      '--target',
+      'aarch64-apple-darwin',
+      '--bundles',
+      'app,dmg',
+      '--features',
+      'update-check',
+      '--ci',
+      '--config',
+      '{"identifier":"org.example.todo"}',
+    ]);
+    expect(releaseEnv(keys)).toEqual({
+      APPLE_SIGNING_IDENTITY: keys.identity,
+      APPLE_API_KEY: 'KEY456',
+      APPLE_API_ISSUER: 'issuer-789',
+      APPLE_API_KEY_PATH: keys.keyPath,
+    });
+  });
+
+  it('finds the one disk image the build left, or says what it found', () => {
+    expect(theDmg(['Cinnabar_0.9.0_aarch64.dmg', 'bundle_dmg.sh'])).toEqual({
+      dmg: `${DMG_DIR}/Cinnabar_0.9.0_aarch64.dmg`,
+    });
+    expect(theDmg([])).toEqual({ problem: expect.stringContaining('found none') });
+    expect(theDmg(['a.dmg', 'b.dmg'])).toEqual({ problem: expect.stringContaining('found a.dmg, b.dmg') });
+  });
+
+  it('signs, notarizes and checks the disk image as Gatekeeper will', () => {
+    expect(codesignArgs('/r/Cinnabar.dmg', keys)).toEqual(['--sign', keys.identity, '--timestamp', '/r/Cinnabar.dmg']);
+    expect(notarizeArgs('/r/Cinnabar.dmg', keys)).toEqual([
+      'notarytool',
+      'submit',
+      '/r/Cinnabar.dmg',
+      '--key',
+      keys.keyPath,
+      '--key-id',
+      'KEY456',
+      '--issuer',
+      'issuer-789',
+      '--wait',
+    ]);
+    expect(gatekeeperArgs('/r/Cinnabar.dmg')).toEqual([
+      '--assess',
+      '--type',
+      'open',
+      '--context',
+      'context:primary-signature',
+      '--verbose',
+      '/r/Cinnabar.dmg',
+    ]);
+  });
+
+  it('amendment 2: latest.json names the version, as the app’s check reads it', () => {
+    expect(JSON.parse(latestJson('0.9.0'))).toEqual({ version: '0.9.0' });
+  });
+
+  it('decision 9: the release is made a draft with its files, then published as the latest', () => {
+    expect(releaseCreateArgs({ version: '0.9.0', files: ['/r/Cinnabar.dmg', '/r/latest.json'], notes: 'n' })).toEqual([
+      'release',
+      'create',
+      'v0.9.0',
+      '/r/Cinnabar.dmg',
+      '/r/latest.json',
+      '--draft',
+      '--title',
+      'Cinnabar 0.9.0',
+      '--notes',
+      'n',
+    ]);
+    expect(releasePublishArgs('0.9.0')).toEqual(['release', 'edit', 'v0.9.0', '--draft=false', '--latest']);
+  });
+});
+
+describe('ADR 219 decision 10: publishing what was checked', () => {
+  it('publishes the files built from HEAD, or from a commit behind it with only docs since (the data check’s record)', () => {
+    expect(publishProblem({ builtFrom: 'abc1234def', isAncestor: true, pathsSince: [] })).toBeNull();
+    expect(publishProblem({ builtFrom: 'abc1234def', isAncestor: true, pathsSince: ['docs/runbooks.md'] })).toBeNull();
+    expect(publishProblem({ builtFrom: null, isAncestor: false, pathsSince: [] })).toContain('Nothing is built');
+    expect(publishProblem({ builtFrom: 'abc1234def', isAncestor: false, pathsSince: [] })).toContain(
+      "abc1234, which isn't behind HEAD",
+    );
+    expect(
+      publishProblem({
+        builtFrom: 'abc1234def',
+        isAncestor: true,
+        pathsSince: ['docs/runbooks.md', 'apps/app/src/main.ts'],
+      }),
+    ).toContain('Code changed since the build (apps/app/src/main.ts)');
+  });
+
+  it('the notes point to What’s new and say how to install', () => {
+    expect(releaseNotes('https://example.org/')).toBe(
+      "What's new: https://example.org/docs/whats-new\n\nOpen Cinnabar.dmg and drag Cinnabar into Applications. Apple Silicon Macs, macOS 13 or later.",
+    );
+    expect(releaseNotes(null)).not.toContain("What's new");
+  });
+});

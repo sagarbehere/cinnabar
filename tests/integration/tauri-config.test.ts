@@ -6,6 +6,7 @@ import { REPO_ROOT } from '../../scripts/lib/paths';
 import {
   APP_CSP,
   iosReleaseConfig,
+  macReleaseConfig,
   tauriConfig,
   tauriIosConfig,
   tauriMacosConfig,
@@ -242,6 +243,14 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
       );
     // What the generated configs hold stays the committed default: the release config is never written into them.
     expect(tauriConfig().identifier).toBe(BUNDLE_ID);
+  });
+
+  it('ADR 219 decision 9: the Mac release build merges a fork’s bundle id, by the same rule, and nothing else', () => {
+    expect([macReleaseConfig({}), macReleaseConfig({ CINNABAR_BUNDLE_ID: ' org.example.todo ' })]).toEqual([
+      {},
+      { identifier: 'org.example.todo' },
+    ]);
+    expect(() => macReleaseConfig({ CINNABAR_BUNDLE_ID: 'todo' })).toThrow('not a bundle id');
   });
 
   it('ADR 207: the iOS app ships a privacy manifest: Apple’s file-timestamp category for its own files (C617.1), no tracking, nothing collected', () => {

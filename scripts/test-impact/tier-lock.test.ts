@@ -182,6 +182,7 @@ describe('npm scripts that start a test or check tool wait for a full run (ADR 0
     'deploy:web': 'builds and uploads the web app; no test tool',
     'deploy:relay': 'copies and installs the relay on a server; no test tool',
     testflight: 'builds and uploads the iOS app; no test tool',
+    'release:mac': 'builds, notarizes and publishes the Mac app; no test tool',
     'gen:check': 'compares the generated parser; light',
     'verify:commit': 'is the full run: it takes the lock itself',
     'test:report': 'reads the run log',
