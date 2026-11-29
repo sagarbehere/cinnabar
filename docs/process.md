@@ -69,6 +69,10 @@ The whole-repo review (`docs/reviews/prompt.md`, the strongest model, five read-
 
 How to run, deploy and debug what lives outside the repo's tests: the sync relay on the VPS, the web app on Cloudflare Pages, the chaos tests. In `docs/runbooks.md`, opened when touching them.
 
+## Videos
+
+A video is made by `docs/video.md`'s process; its script, before recording, and its render, before the owner watches it, are each reviewed by a fresh-context expert following `docs/reviews/video-review.md` (the owner, 2026-11-29).
+
 ## Test health
 
 `npm run test:report`: verify:fast's median time per kind of run (flagged when the last week is over 1.25× it), the full run's time and trend, tests that got slower, flaky tests, the slowest tests, review cost. The performance budgets, Node’s and the browser’s (`perf:browser`, ADR 178), run alone in the full run (ADR 051). `npm run perf:sweep` (ADR 186: every palette command at 10,000 tasks, Chromium 4× slower, both arrangements; a main-thread task over the sweep's limit fails, ADR 186 decision 4 as amended) runs alone, not in the full run: with each scoped review (its line says so), before a deploy to a device, and after a risky unit. WebKit traces are kept for tests that got slower.

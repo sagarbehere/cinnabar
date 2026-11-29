@@ -1,5 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  // macOS's speech and audio tools and Homebrew's ffmpeg, which the video scripts run (scripts/video/): not npm packages
+  "ignoreBinaries": ["say", "afinfo", "ffmpeg"],
   "workspaces": {
     ".": {
       "entry": [
@@ -14,6 +16,8 @@
         "stylelint.arch.config.js",
         // The Claude Code hook runs it by path (.claude/settings.json).
         "scripts/review/guard-hook.mjs",
+        // The quickstart video's recording, run by hand (`npx tsx scripts/video/quickstart.ts`).
+        "scripts/video/quickstart.ts",
       ],
       "project": ["scripts/**/*.{ts,mjs}", "tests/**/*.ts"],
     },
