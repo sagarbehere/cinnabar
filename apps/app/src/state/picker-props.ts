@@ -102,8 +102,8 @@ export interface PickerDeps {
   /** [CMD-51] Inside a job: a view or task opened from outside the list, the editor and a screen left first (`editor.ts`, R-441). */
   openFromOutside: (open: () => Promise<void>, by: RunBy) => Promise<void> | void;
   openView: (id: string) => Promise<void>;
-  /** [CMD-31] Loads a task and selects it alone with its detail pane (the store's, R-77). */
-  openTask: (id: string) => Promise<void>;
+  /** [CMD-31] ADR 238: a task chosen in the palette, shown in a list that holds it, selected with its details (`picked-task.ts`). */
+  openPicked: (id: string) => Promise<void>;
 }
 
 export type OpenPicker = NonNullable<AppState['picker']>;

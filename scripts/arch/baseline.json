@@ -63,7 +63,7 @@
     "apps/app/src/state/phone-history.ts": 13,
     "apps/app/src/state/phone-stack.test.ts": 20,
     "apps/app/src/state/phone-stack.ts": 9,
-    "apps/app/src/state/picker-props.ts": 11,
+    "apps/app/src/state/picker-props.ts": 10,
     "apps/app/src/state/pickers.test.ts": 26,
     "apps/app/src/state/pickers.ts": 13,
     "apps/app/src/state/property-settings.test.ts": 1,

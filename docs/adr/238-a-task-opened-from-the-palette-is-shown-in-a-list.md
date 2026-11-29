@@ -23,3 +23,7 @@ The options shown to the owner: (1) open the task in a view that shows it; (2) t
 
 - A pick may change the open view, which it didn't before; the view's name in the header and the sidebar's highlight say so.
 - Spec: [CMD-31]'s "choosing a task selects it and opens its details" gains decisions 1, 2 and 4–6; [UI-48]'s last sentence follows decision 3. Tests: core or app unit tests for which view a pick opens (shown, hidden by the quick filter, All tasks gone) and the ancestors expanded; one end-to-end test by keyboard (pick a subtask hidden under a collapsed parent from another view, then `⇧N`).
+
+## As built
+
+Decisions 1–6 (2026-11-29): `apps/app/src/state/picked-task.ts` (`openPicked`), the palette's pick in `pickers.ts`; "holds it" is the open view's outline, which the quick filter narrows; All tasks (`builtinViewId(…, 'all')`) opened when it exists, which clears the quick filter; each ancestor expanded through `folding.ts`'s `openParent`; then `openTaskNow`, the selection and its scroll as a click's, the phone's task screen over that list. Reminders and *Open its series* keep `openTask`. [CMD-31] and [UI-48] reworded; tests `picked-task.test.ts` (the view kept, All tasks with the parent expanded, the quick filter, All tasks deleted) and `palette.spec.ts` (a hidden subtask picked from Today, then `⇧N` under it).

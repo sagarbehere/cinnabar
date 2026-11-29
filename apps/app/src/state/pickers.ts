@@ -44,7 +44,7 @@ function datePickArgs(pick: DatePick): { date: string | null; time?: string | nu
  */
 function palettePick(d: PickerDeps, pick: PickOf['palette'], target: Target) {
   if (pick.kind === 'view') return d.openFromOutside(() => d.openView(pick.id), 'palette');
-  if (pick.kind === 'task') return d.openFromOutside(() => d.openTask(pick.id), 'palette');
+  if (pick.kind === 'task') return d.openFromOutside(() => d.openPicked(pick.id), 'palette');
   if (d.registry.get(pick.id)?.screen === 'stays') return d.runNow(pick.id, { target, by: 'palette' });
   return d.leaveEditor(() => d.runNow(pick.id, { target, by: 'palette' }));
 }

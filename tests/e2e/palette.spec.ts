@@ -92,3 +92,30 @@ test.describe('a picker’s tasks changed on another device', () => {
     await expect(option(page, /^Pay property tax/)).toHaveCount(0);
   });
 });
+
+test('[CMD-31] a task picked in the palette that the view doesn’t show opens in All tasks, its parent expanded: ⇧N adds under it', async ({
+  app: page,
+}) => {
+  await openViewByKey(page, 7); // All tasks: Home collapsed there, so its subtask isn't drawn
+  await row(page, 'Home').click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(row(page, 'Service the water purifier')).toHaveCount(0);
+  await openViewByKey(page, 2); // Today, which doesn't hold it (its do date is Wed 30 Sep)
+  await page.keyboard.press(`${mod}+k`);
+  await pickerOpen(page);
+  await page.keyboard.type('water purifier');
+  await expect(page.getByRole('option', { name: /Service the water purifier/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(screenTitle(page)).toHaveText('All tasks');
+  await expect(row(page, 'Service the water purifier')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Escape'); // the details closed; the list keeps the keys
+  await page.keyboard.press('Shift+N');
+  await page.keyboard.type('Call the service center');
+  await page.keyboard.press('Enter');
+  const [parent, child] = await Promise.all([
+    row(page, 'Service the water purifier').locator('.title').boundingBox(),
+    row(page, 'Call the service center').locator('.title').boundingBox(),
+  ]);
+  expect(child!.x).toBeGreaterThan(parent!.x); // one level in: its subtask
+  expect(child!.y).toBeGreaterThan(parent!.y);
+});

@@ -11,6 +11,7 @@ import { createEditor } from './state/editor';
 import { createEntry } from './state/entry';
 import { createMenus } from './state/menus';
 import { createPhoneStack } from './state/phone-stack';
+import { createPickedTask } from './state/picked-task';
 import { createPickers } from './state/pickers';
 import { createQuickFilter } from './state/quick-filter';
 import { createRowEditor } from './state/row-editor';
@@ -125,8 +126,16 @@ export type MenuSection = ReturnType<typeof menuSection>;
 export function pickerSection(o: AppOptions, b: Below & { edit: EntrySection; menu: MenuSection }) {
   const { state, core, schema, registry, synced, titleOf, keyOf, queue } = b.f;
   const { loading, screens } = b.list;
-  const { selection } = b.sel;
+  const { selection, folding } = b.sel;
   const { editor } = b.menu;
+  const picked = createPickedTask({
+    state,
+    core,
+    loadRows: loading.loadRows,
+    openView: selection.openView,
+    openTaskNow: selection.openTaskNow,
+    openParent: folding.openParent,
+  });
   const quick = createQuickFilter({
     state,
     core,
@@ -158,7 +167,7 @@ export function pickerSection(o: AppOptions, b: Below & { edit: EntrySection; me
     leaveEditor: editor.leaveEditor,
     openFromOutside: editor.openFromOutside,
     openView: selection.openView,
-    openTask: selection.openTask,
+    openPicked: picked.openPicked,
     onRefresh: loading.onRefresh,
   });
   return { quick, pickers };
