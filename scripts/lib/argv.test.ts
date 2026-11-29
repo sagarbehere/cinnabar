@@ -16,6 +16,10 @@ describe('a command line’s option values', () => {
     expect(arg('--relay', ['--port', '1'], { needs })).toBeUndefined();
     expect(() => arg('--relay', ['--relay'], { needs })).toThrow(needs);
     expect(() => arg('--relay', ['--relay', '--port', '1'], { needs })).toThrow(needs);
+    expect(() => arg('--relay', ['--relay', ''], { needs })).toThrow(needs); // empty: the script's words, not a parse error
+    expect(arg('--without-full-run', ['--without-full-run', '-1 day: the VPS is down'], { needs })).toBe(
+      '-1 day: the VPS is down',
+    ); // a single dash starts a value, as the flags read by hand allowed
   });
 
   it('leaves the positional arguments once the flags with values and their values are out', () => {

@@ -2,7 +2,8 @@
 
 /**
  * The value after `name` on the command line (`--adr 160` → `'160'`), or undefined when `name` isn't there. With
- * `needs`, a flag given without its value (at the end, or before another flag) throws `needs`, the script's own words.
+ * `needs`, a flag given without its value (at the end, empty, or before another `--` flag) throws `needs`, the script's own
+ * words; a value may start with a single `-`.
  */
 export function arg(
   name: string,
@@ -12,7 +13,8 @@ export function arg(
   const i = argv.indexOf(name);
   if (i === -1) return undefined;
   const value = argv[i + 1];
-  if (o.needs !== undefined && (value === undefined || value.startsWith('-'))) throw new Error(o.needs);
+  if (o.needs !== undefined && (value === undefined || value === '' || value.startsWith('--')))
+    throw new Error(o.needs);
   return value;
 }
 

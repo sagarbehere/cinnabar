@@ -3,6 +3,12 @@ import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import DiagnosticsHelp from '../components/DiagnosticsHelp.vue';
 import HelpScreen from '../components/HelpScreen.vue';
 import ThemePair from './ThemePair.vue';
+import { offeredHelpPages } from '../logic/screens';
+
+/** The pages each Help screen offers, as the store works them out ([UI-86]). */
+const PAGES = {
+  desktopDiag: offeredHelpPages({ phone: false, diagnostics: true }),
+};
 
 /** [UI-116] A wake that ran through, newest first, the request before it, and the summary of the wakes. */
 const log = {
@@ -33,7 +39,9 @@ const log = {
     <!-- The iPad's Help screen, on its last page. -->
     <Variant title="on the Help screen">
       <ThemePair width="1100px" height="900px">
-        <HelpScreen page="diagnostics" diagnostics><DiagnosticsHelp :log="log" :detailed="false" /></HelpScreen>
+        <HelpScreen :pages="PAGES.desktopDiag" page="diagnostics"
+          ><DiagnosticsHelp :log="log" :detailed="false"
+        /></HelpScreen>
       </ThemePair>
     </Variant>
   </Story>

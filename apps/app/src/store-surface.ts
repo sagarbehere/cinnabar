@@ -103,6 +103,7 @@ function editingSurface(b: StoreSections) {
     editorLeave: editor.editorLeave,
     saveView: editor.saveView,
     trashRows: screens.trashRows,
+    helpPages: screens.helpPages, // [UI-86] what Help's screen lists
     trashCommands: b.menu.menus.trashCommands,
     trashActions: screens.trashActions,
   };

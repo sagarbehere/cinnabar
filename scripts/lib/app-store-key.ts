@@ -5,8 +5,8 @@
  */
 import { join } from 'node:path';
 
-/** Where the key's `.p8` is kept: where altool looks, and what notarytool is given. */
-const KEY_DIR = '~/.appstoreconnect/private_keys/';
+/** Where the key's `.p8` is kept, under the home folder: where altool looks, and what notarytool is given. */
+const KEY_DIR = '.appstoreconnect/private_keys';
 
 export interface AppStoreKey {
   keyId: string;
@@ -39,7 +39,7 @@ export function appStoreConnectKey(
   ];
   if (!value || !keyId || !issuer)
     return {
-      problem: `Set ${missing.filter(Boolean).join(', ')} first: ${own.where}, and an App Store Connect API key's id and issuer (App Store Connect → Users and Access → Integrations), its .p8 file in ${KEY_DIR}.`,
+      problem: `Set ${missing.filter(Boolean).join(', ')} first: ${own.where}, and an App Store Connect API key's id and issuer (App Store Connect → Users and Access → Integrations), its .p8 file in ~/${KEY_DIR}/.`,
     };
-  return { own: value, keyId, issuer, keyPath: join(home, '.appstoreconnect/private_keys', `AuthKey_${keyId}.p8`) };
+  return { own: value, keyId, issuer, keyPath: join(home, KEY_DIR, `AuthKey_${keyId}.p8`) };
 }

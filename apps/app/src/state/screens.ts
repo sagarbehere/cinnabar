@@ -107,14 +107,15 @@ function trashScreen(d: ScreenDeps, showScreen: (screen: 'trash') => void) {
 /** [UI-60] Help's openers: a page, or a page under one ([UI-117]). */
 function helpScreen(d: ScreenDeps, showScreen: (screen: 'help') => void) {
   const { state } = d;
+  /** [UI-86] The pages Help offers here, worked out once: the opener and the screen read this one value. */
+  const helpPages = computed(() => offeredHelpPages({ phone: state.phone, diagnostics: d.diagnostics }));
   /**
    * [UI-60] Help, on `page` or the page last shown; on the phone, at that page's screen when one is asked for, else on
    * its list of pages, the page last shown marked ([UI-87]). [UI-116] Diagnostics' log read again first, so the page
    * never shows "Nothing logged yet." before the log is read.
    */
   async function openHelp(page?: HelpPageKey) {
-    const offered = offeredHelpPages({ phone: state.phone, diagnostics: d.diagnostics });
-    const shown = shownHelpPage(page ?? state.helpPage, offered); // [UI-86] the page the screen shows, never one it doesn't
+    const shown = shownHelpPage(page ?? state.helpPage, helpPages.value); // [UI-86] the page the screen shows, never one it doesn't
     if (shown === 'diagnostics') await d.readDiagnostics();
     showScreen('help');
     state.helpPage = shown;
@@ -129,7 +130,7 @@ function helpScreen(d: ScreenDeps, showScreen: (screen: 'help') => void) {
     state.helpPhoneScreen = 'subpage';
     state.helpSubpage = sub;
   }
-  return { openHelp, openHelpSubpage };
+  return { helpPages, openHelp, openHelpSubpage };
 }
 
 export function createScreens(d: ScreenDeps) {
@@ -177,7 +178,7 @@ export function createScreens(d: ScreenDeps) {
     then();
   }
 
-  const { openHelp, openHelpSubpage } = helpScreen(d, showScreen);
+  const { helpPages, openHelp, openHelpSubpage } = helpScreen(d, showScreen);
   const { openTrash, moveInTrash, trashRows, trashActions } = trashScreen(d, showScreen);
   return {
     showScreen,
@@ -185,6 +186,7 @@ export function createScreens(d: ScreenDeps) {
     afterClose,
     closeScreen,
     openTrash,
+    helpPages,
     openHelp,
     openHelpSubpage,
     moveInTrash,

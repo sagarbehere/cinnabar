@@ -8,8 +8,8 @@ import TabbedScreenTop from './TabbedScreenTop.vue';
 import {
   helpScreensUnder,
   helpScreenUnder,
-  offeredHelpPages,
   shownHelpPage,
+  type HelpPage,
   type HelpPageKey,
   type HelpPhoneScreen,
 } from '../logic/screens';
@@ -20,10 +20,11 @@ import { computed, ref } from 'vue';
 const props = withDefaults(
   defineProps<{
     page: HelpPageKey;
-    diagnostics?: boolean;
+    /** [UI-86] The pages Help offers here (`offeredHelpPages`), as the store worked them out for its opener too. */
+    pages: readonly HelpPage[];
     /**
      * [UI-87] On the phone, which of its screens is on top; null on the desktop, which shows the tabs and a page. The
-     * phone's arrangement offers no keyboard shortcuts' page ([UI-86], `offeredHelpPages`).
+     * phone's arrangement offers no keyboard shortcuts' page ([UI-86], in `pages`).
      */
     phoneScreen?: HelpPhoneScreen | null | undefined;
     /** [UI-117] The title of a page under the page shown (About's Licence), shown over it; none: the page itself. */
@@ -31,9 +32,7 @@ const props = withDefaults(
   }>(),
   { phoneScreen: null, subpage: null },
 );
-const PAGES = computed(() =>
-  offeredHelpPages({ phone: props.phoneScreen !== null, diagnostics: props.diagnostics ?? false }),
-);
+const PAGES = computed(() => props.pages);
 /**
  * The page shown (`shownHelpPage`, as the store opens it): a window gone to the phone's arrangement on the shortcuts'
  * page shows the first; the title, the tab marked current and the slot's page agree.

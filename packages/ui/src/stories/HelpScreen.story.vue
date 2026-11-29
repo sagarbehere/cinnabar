@@ -10,6 +10,14 @@ import OpenSourceHelp from '../components/OpenSourceHelp.vue';
 import { aboutRows } from '../logic/about';
 import ShortcutsHelp from '../components/ShortcutsHelp.vue';
 import ThemePair from './ThemePair.vue';
+import { offeredHelpPages } from '../logic/screens';
+
+/** The pages each Help screen offers, as the store works them out ([UI-86]). */
+const PAGES = {
+  desktop: offeredHelpPages({ phone: false, diagnostics: false }),
+  phone: offeredHelpPages({ phone: true, diagnostics: false }),
+  phoneDiag: offeredHelpPages({ phone: true, diagnostics: true }),
+};
 
 /** The property `P` sets, so the sheet lists `P` (ADR 108). */
 const priority: PropertyDef = {
@@ -67,17 +75,19 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
   <Story title="HelpScreen" group="settings">
     <Variant title="filter syntax">
       <ThemePair width="1100px" height="900px">
-        <HelpScreen page="syntax"><FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES" /></HelpScreen>
+        <HelpScreen :pages="PAGES.desktop" page="syntax"
+          ><FilterSyntaxHelp :sections="FILTER_HELP" :notes="FILTER_HELP_NOTES"
+        /></HelpScreen>
       </ThemePair>
     </Variant>
     <Variant title="keyboard shortcuts">
       <ThemePair width="1100px" height="900px">
-        <HelpScreen page="keys"><ShortcutsHelp :groups="shortcuts" /></HelpScreen>
+        <HelpScreen :pages="PAGES.desktop" page="keys"><ShortcutsHelp :groups="shortcuts" /></HelpScreen>
       </ThemePair>
     </Variant>
     <Variant title="creating tasks">
       <ThemePair width="1100px" height="1700px">
-        <HelpScreen page="creating"
+        <HelpScreen :pages="PAGES.desktop" page="creating"
           ><CreatingTasksHelp today="2026-10-01" :week-start="1" time-format="24h"
         /></HelpScreen>
       </ThemePair>
@@ -85,7 +95,7 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <!-- [UI-117] About, last everywhere (layout B): the icon, the name and the build; the links' list; Built with. -->
     <Variant title="about">
       <ThemePair width="1100px" height="700px">
-        <HelpScreen page="about"
+        <HelpScreen :pages="PAGES.desktop" page="about"
           ><AboutHelp version="Version 0.1.0 · Build 2277 (5bc09a5)" :icon="icon" :rows="rows"
         /></HelpScreen>
       </ThemePair>
@@ -93,12 +103,12 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <!-- [UI-87] on the phone, as Settings there: its list of pages, then a page over it -->
     <Variant title="the phone: its pages, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="420px">
-        <HelpScreen page="syntax" phone-screen="pages" diagnostics />
+        <HelpScreen :pages="PAGES.phoneDiag" page="syntax" phone-screen="pages" />
       </ThemePair>
     </Variant>
     <Variant title="the phone: a page, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="700px">
-        <HelpScreen page="about" phone-screen="page"
+        <HelpScreen :pages="PAGES.phone" page="about" phone-screen="page"
           ><AboutHelp version="Version 0.1.0 · Build 2277 (5bc09a5)" :icon="icon" :rows="rows"
         /></HelpScreen>
       </ThemePair>
@@ -106,13 +116,15 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <!-- [UI-117] About's Licence over About: "‹ About" -->
     <Variant title="the phone: the licence, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="520px">
-        <HelpScreen page="about" phone-screen="subpage" subpage="Licence"><LicenceHelp :texts="licences" /></HelpScreen>
+        <HelpScreen :pages="PAGES.phone" page="about" phone-screen="subpage" subpage="Licence"
+          ><LicenceHelp :texts="licences"
+        /></HelpScreen>
       </ThemePair>
     </Variant>
     <!-- [UI-117] All open-source licences over About -->
     <Variant title="the phone: all open-source licences, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="640px">
-        <HelpScreen page="about" phone-screen="subpage" subpage="All open-source licences"
+        <HelpScreen :pages="PAGES.phone" page="about" phone-screen="subpage" subpage="All open-source licences"
           ><OpenSourceHelp :list="openSource"
         /></HelpScreen>
       </ThemePair>
@@ -120,7 +132,7 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <!-- [UI-117] About's Licence on the desktop: headed in the page under Help's title, About's tab still marked -->
     <Variant title="the licence under About">
       <ThemePair width="1100px" height="520px">
-        <HelpScreen page="about" subpage="Licence"><LicenceHelp :texts="licences" /></HelpScreen>
+        <HelpScreen :pages="PAGES.desktop" page="about" subpage="Licence"><LicenceHelp :texts="licences" /></HelpScreen>
       </ThemePair>
     </Variant>
   </Story>

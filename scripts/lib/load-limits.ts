@@ -1,7 +1,9 @@
 /**
  * ADR 217: the test time limits judged by the machine's load, every setting in this one place so it can be tuned. A
  * wait in a correctness test only catches a hang, so the full run stretches it by `TIMEOUT_FACTOR`, and a slow machine
- * (`E2E_SLOW_MACHINE`, the VPS) by `SLOW_MACHINE_FACTOR`, in every tier alike. A performance
+ * (`E2E_SLOW_MACHINE`, the VPS) by `SLOW_MACHINE_FACTOR`: Playwright's waits and the hang bounds (`slowMachineMs`,
+ * `hangBoundMs`); Vitest's per-test limit is a replica test's there (`unitTestTimeoutMs`), and its own `scaledTimeout`
+ * bounds take the full run's factor alone. A performance
  * budget counts only when measured on a quiet machine: a miss while the 1-minute load average is above
  * `LOAD_BUSY_FRACTION` of the cores is retried once the load falls, waiting up to `LOAD_QUIET_WAIT_MIN` minutes.
  * Each environment variable overrides its default for one run.
