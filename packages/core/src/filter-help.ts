@@ -27,7 +27,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
       { codes: ['open & #calls'], meaning: 'Both: `&` means “and”' },
       { codes: ['#calls | #admin'], meaning: 'Either: `|` means “or”' },
       { codes: ['!#calls'], meaning: 'Not: `!` in front' },
-      { codes: ['(#calls | #admin) & open'], meaning: 'Brackets group conditions' },
+      { codes: ['(#calls | #admin) & open'], meaning: 'Parentheses group conditions' },
     ],
   },
   {

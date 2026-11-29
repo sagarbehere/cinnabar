@@ -5,7 +5,7 @@ import { typeLabel } from '@cinnabar/filter';
 import type { HelpSection } from './filter-help';
 
 /** [UI-71] The live example at the top of the page, read by quick entry as the entry row would. */
-export const CREATING_HELP_EXAMPLE = 'Call mum about the insurance #calls tomorrow due next fri';
+export const CREATING_HELP_EXAMPLE = 'Call Mom about the insurance #calls tomorrow due next fri';
 
 export const CREATING_HELP_INTRO =
   'Type a task’s tags, dates and properties in the same line as its title. What’s understood turns blue as you type, and a line under the row says what {keys:Enter} will create.';

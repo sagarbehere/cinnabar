@@ -12,7 +12,7 @@ const read = (text: string) => {
   const q = parseQuickEntry(text, { properties: [], today, weekStart: 1 });
   return { text, q, summary: quickSummary(q, [], { today, timeFormat: '24h' }, [], true) };
 };
-const created = read('Call mum about the insurance #calls tomorrow due next fri');
+const created = read('Call Mom about the insurance #calls tomorrow due next fri');
 const untitled = read('#calls tomorrow');
 const saved = read('Renew the passport deadline fri');
 </script>

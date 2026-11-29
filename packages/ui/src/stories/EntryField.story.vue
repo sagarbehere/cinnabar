@@ -28,7 +28,7 @@ const today = '2026-09-30';
     <Variant title="fields recognised">
       <ThemePair width="760px"
         ><EntryField
-          model-value="Call mum about the insurance #calls tomorrow due fri"
+          model-value="Call Mom about the insurance #calls tomorrow due fri"
           label="New task title"
           :properties="properties"
           :tags="['calls']"
@@ -81,7 +81,7 @@ const today = '2026-09-30';
     <Variant title="on touch, 390px wide">
       <ThemePair width="390px"
         ><EntryField
-          model-value="Call mum tomorrow #calls"
+          model-value="Call Mom tomorrow #calls"
           label="New task title"
           :properties="properties"
           :tags="['calls']"

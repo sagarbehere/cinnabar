@@ -73,7 +73,7 @@ describe('Help → Creating tasks', () => {
 
   it('[UI-71] the example at the top sets what it shows', () => {
     expect(read(CREATING_HELP_EXAMPLE)).toMatchObject({
-      title: 'Call mum about the insurance',
+      title: 'Call Mom about the insurance',
       values: { tags: ['calls'], do_date: '2026-10-02', due_date: '2026-10-09' },
     });
   });

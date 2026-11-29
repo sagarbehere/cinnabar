@@ -86,7 +86,7 @@ test('[UI-71] [UI-60] Help opens on Creating tasks at first, then on the page la
   // The example is read live, as the entry row reads it: tinted parts and today's dates (the fixture's today is Sun 27 Sep).
   await expect(content.locator('.qe-tint')).toHaveText(['#calls', 'tomorrow', 'due next fri']);
   await expect(content.locator('.qe-summary')).toContainText(
-    'Creates “Call mum about the insurance” · Do Mon 28 Sep · Due ',
+    'Creates “Call Mom about the insurance” · Do Mon 28 Sep · Due ',
   );
   await expect(content.locator('h3')).toHaveText(['Quick entry', 'In a view', 'Values', 'Editing in the row']);
   await expect(content.locator('.vrow .kind')).toHaveText([
