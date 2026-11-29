@@ -16,13 +16,13 @@ _Last updated: 2026-11-29, the hundred-and-thirty-first session._
 
 ## Next
 
-**Deployed:** the Mac app 0.9.0 (GitHub release v0.9.0 at 16f3ab1); the web app and TestFlight build 2376 at 47d3e4e; the relay on Evolu 8.27.2. **Next numbers:** D191, B-234, R-625, Q151, OQ-36, ADR 238, UI-119. **Full run:** 7254c4b's passed (10.7 min).
+**Deployed:** the Mac app 0.9.0 (GitHub release v0.9.0 at 16f3ab1); the web app and TestFlight build 2446 at f969a95 (a Mac debug build too); the relay on Evolu 8.27.2. **Next numbers:** D191, B-234, R-625, Q151, OQ-36, ADR 238, UI-119. **Full run:** f969a95's passed (11.0 min).
 
 **In order** (the owner, 2026-11-28):
 0. **ADR 237, the design system: built and pushed** (2026-11-28/29; units in its *As built*). The owner looks at it: the real app's screens beside the proposal (`~/cinnabar-launch/design-audit-2026-11-28/built/index.html`) and every changed snapshot (`snapshots/index.html`, `snapshots-fixes/`); anything he dislikes is a follow-up unit. It ships with the next TestFlight build and Mac release.
 0a. **The Mac app 0.9.0 is out** (the deploy log): the owner installs it on his wife's Mac; B-231 before 0.9.1; the update check works once the website is live.
-1. **The next TestFlight build** at the owner's word (everything since 47d3e4e: Help as Settings, About's way back, the build number line, the update notice code, 0.9.0).
-2. **Phase 7's week on the iPhone: started 2026-11-26**, ends 2026-12-03 at the earliest with no data loss; its record in ADR 207's *As built* ; the iPad's hand checks once. The scoped review of 2026-11-29 (R-603–R-624): all fixed (2026-11-29); then the next TestFlight build, the web app's deploy and a Mac development build (the owner, 2026-11-29).
+1. **Build 2446 on the iPhone** (f969a95: the design system, Help as Settings, About, the review's fixes): the owner's look, and the iPad's hand checks (`docs/runbooks.md`) this build skipped.
+2. **Phase 7's week on the iPhone: started 2026-11-26**, ends 2026-12-03 at the earliest with no data loss; its record in ADR 207's *As built* ; the iPad's hand checks once. The scoped review of 2026-11-29 (R-603–R-624): all fixed; build 2446 and the web app carry them and ADR 237.
 3. **Launch, in stages** (`~/cinnabar-launch/launch-checklist.md`): the repository public (done 2026-11-28; vulnerability reporting on; the runbook's tailnet address stays, the owner); the website live at the owner's word, support@ working since 2026-11-29 (its store and Mac links read "coming soon", hosted sync's sign-up off: `wrangler.toml`'s database block commented out; Claude can run the Pages deploy, the owner attaches cinnabar.app); the App Store submission after the week (manual release; screenshots, the scoped review first); then the links and the announcement. Nothing published without the owner's yes.
 
 **Then:** Phase 7's exit (`docs/phases.md`: the iPhone's week, the iPad's hand checks); background wakes from the owner's *Diagnostics* (ADR 231's measure: wakes with a time limit); the stall's trigger (ADR 224's open question); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch.
