@@ -3,6 +3,7 @@ import { expect, test } from './support/fixtures';
 import { filterBy, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
+import { openView } from './support/screens';
 
 // [CMD-50] The side pane's ×, and "Close side pane" in the palette, close the pane and nothing else (ADR 101).
 
@@ -50,5 +51,28 @@ test.describe('closing the side pane', () => {
     await help.getByRole('button', { name: 'Close help' }).click();
     await expect(help).toHaveCount(0);
     await expect(bar.getByRole('textbox', { name: 'Quick filter' })).toHaveValue('invoice &');
+  });
+
+  test('[UI-119] another view closes a task’s details: a checkbox clicked there never shows them, a click only selects', async ({
+    app: page,
+  }) => {
+    await row(page, 'Send invoice').dblclick();
+    await expect(taskPane(page)).toBeVisible();
+    await openView(page, 'All tasks');
+    await expect(taskPane(page)).toHaveCount(0);
+    // the pane shown for a single frame counts: watched as the page changes, not polled
+    await page.evaluate(() => {
+      const w = window as unknown as { paneSeen: boolean };
+      w.paneSeen = false;
+      new MutationObserver(() => {
+        if (document.querySelector('[aria-label="Task details"]')) w.paneSeen = true;
+      }).observe(document.body, { subtree: true, childList: true });
+    });
+    await row(page, 'Pay property tax').getByRole('checkbox').click();
+    await expect(row(page, 'Pay property tax').getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    await row(page, 'Send invoice').getByText('Send invoice', { exact: true }).click();
+    await expect(row(page, 'Send invoice')).toHaveAttribute('aria-selected', 'true');
+    await expect(taskPane(page)).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { paneSeen: boolean }).paneSeen)).toBe(false);
   });
 });

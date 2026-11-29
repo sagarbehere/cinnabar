@@ -266,6 +266,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
+- After a task's details were open in one view, switching to another view no longer leaves them ready to come back: a single click on a task there now only selects it, and ticking a task's circle no longer shows its details for an instant.
 - In Sync's set-up, ⌘C over a selection of the recovery phrase's words now copies just those words, as everywhere else, instead of the whole phrase.
 - On the iPhone, Help → *Creating tasks* no longer cuts off a long example ("every month on the 1st from due") at the screen's edge: an example that doesn't fit on a line wraps inside its tint, and the others stay whole.
 - In the iPhone and iPad app, *Diagnostics* names the build again when the app starts ("Cinnabar build 2376 started"), so its summary of background wakes counts them under their build.

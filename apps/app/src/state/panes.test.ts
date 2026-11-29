@@ -300,6 +300,17 @@ describe('the side pane (ADR 112)', () => {
     expect(await offersClosePane(store)).toBe(false);
   });
 
+  it('[UI-119] another view, which empties the selection, closes the pane: the next task selected is only selected', async () => {
+    const { store, train, hotel } = await tripTasks();
+    await paneFor(store, train);
+    expect(detailShown(store)?.task.title).toBe('Book train');
+    await jumpTo(store, 'Today');
+    await jumpTo(store, 'All tasks');
+    expect([store.state.selection, store.state.detailOpen]).toEqual([[], false]);
+    await selectOnly(store, hotel);
+    expect([store.state.selection, detailShown(store)]).toEqual([[hotel], null]);
+  });
+
   it('[CMD-50] the pane open for several tasks shows them', async () => {
     const { store, train, hotel } = await tripTasks();
     await selectOnly(store, train, hotel);
@@ -322,12 +333,12 @@ describe('the side pane (ADR 112)', () => {
     expect(kind()).toBeNull();
   });
 
-  it('[CMD-50] the pane open with nothing selected shows nothing, and Filter syntax counts only on the list', async () => {
+  it('[CMD-50] [UI-119] the pane closes with nothing selected, and Filter syntax counts only on the list', async () => {
     const { store, train } = await tripTasks();
     await selectOnly(store, train);
     await store.run('detail.open');
-    await jumpTo(store, 'Today'); // nothing selected there; the pane stays open
-    expect([store.state.selection, store.state.detailOpen, await offersClosePane(store)]).toEqual([[], true, false]);
+    await jumpTo(store, 'Today'); // nothing selected there: the pane closes
+    expect([store.state.selection, store.state.detailOpen, await offersClosePane(store)]).toEqual([[], false, false]);
 
     await store.run('help.filterSyntax');
     expect(await offersClosePane(store)).toBe(true);

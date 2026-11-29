@@ -1265,3 +1265,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** the shell, with `curl`, behind an `update-check` feature only the release command turns on; the website's domain forwarding to GitHub's latest release (decision 1); decision 7's times; the web app's banner words adapted, *Download* opening the Install page.
 - **Why:** no new dependency and no change to what the page may reach; the host can move without stranding installed copies; one banner and one set of words for both kinds of update.
 
+## D191 — the detail pane closes when nothing is selected (2026-11-29; [UI-119])
+
+- **Question:** opening another view empties the selection but left the pane "open", unseen; the next single click on a row then opened that task's details, and a click on a checkbox showed them for one frame before [UI-48] closed them (seen at 91 s in the quickstart video's v4). The spec said nothing about the pane across a selection that empties.
+- **Options:** close it in each path that empties the selection (opening a view, ending the selection mode, the phone's stack), or once, wherever the selection empties.
+- **Picked:** once: the pane's owner closes it whenever the selection is empty.
+- **Why:** one rule covers every path, the ones not yet written too; a single click selecting is [UI-69]'s promise.

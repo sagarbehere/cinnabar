@@ -206,6 +206,14 @@ export function createPanes(d: PaneDeps) {
       if (open) state.helpPane = null;
     },
   );
+  // [UI-119] Open only while a task is selected: a selection emptied by any path (another view, the selection mode's
+  // end) closes it, before it is drawn, so the next click that selects a task doesn't bring its details back.
+  watch(
+    () => state.detailOpen && state.selection.length === 0,
+    (orphaned) => {
+      if (orphaned) state.detailOpen = false;
+    },
+  );
 
   /** The pane's UI actions (a command's, [CMD-50], [UI-60]). */
   const actions = {

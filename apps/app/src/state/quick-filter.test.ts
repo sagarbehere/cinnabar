@@ -113,10 +113,10 @@ describe('the quick filter (ADR 112)', () => {
     const { store, core, titles, idOf } = await allTasks();
     const done = await core.task({ title: 'Pack bags', tags: ['travel'] });
     await store.run('task.toggleComplete', undefined, store.on([done]));
+    await jumpTo(store, 'Inbox'); // another view, its task's details open there
     store.select(idOf('Call mum'), 'replace');
     await store.idle();
     await store.run('detail.open');
-    await jumpTo(store, 'Today'); // the pane stays open
     expect(store.state.detailOpen).toBe(true);
     await store.run('tag.show', { tag: 'travel' });
     expect([store.state.screen, store.testing.view.value?.name, store.state.detailOpen]).toEqual([
