@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { badgesOf, labelsOf } from './labels';
-import { BADGES_FROM, BEATS, CHIPS, CUTS, END_CARD } from './scenes';
+import { BADGES_FROM, BEATS, CHIPS, CUTS, END_CARD, POSTER_BEATS } from './scenes';
 import { layOut, scriptVersions, type Recorded } from './timeline';
 import { lineProblems, sayOf } from './words';
 
@@ -64,6 +64,13 @@ describe('the quickstart’s script', () => {
     expect(chips.map((c) => c.start)).toEqual([...chips.map((c) => c.start)].sort((a, b) => a - b));
     expect(chips[0]?.start).toBeGreaterThanOrEqual(claims?.start ?? Infinity);
     expect(labels[0]).toMatchObject({ kind: 'title', start: 0.2 });
+  });
+});
+
+describe('the poster', () => {
+  it('has one of its beats in every version the cut order makes', () => {
+    for (const beats of versions)
+      expect(beats.some((b) => (POSTER_BEATS as readonly string[]).includes(b.id))).toBe(true);
   });
 });
 

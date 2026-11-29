@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { burnedArgs, duckExpr, levelArgs, measureArgs, narrationArgs, parseMeasured, pictureArgs } from './assembly';
 import { afinfoSeconds, speechSpans, narrationClips } from './audio';
-import { badgeHtml, captionHtml, chapterHtml, chipsHtml, matHtml, siteHost, veilHtml } from './cards';
+import { badgeHtml, captionHtml, chapterHtml, chipsHtml, endCardHtml, matHtml, siteHost, veilHtml } from './cards';
 import { concatList, onScriptClock } from './frames';
 import { badgeLabel, playwrightKeys } from './keys';
 import { canvasFor } from './zoom';
@@ -203,5 +203,12 @@ describe('the narration’s clips', () => {
       ['read a', 'say b', 'say c'],
       ['b', 'c'],
     ]);
+  });
+});
+
+describe('the end card of a fork without a website', () => {
+  it('draws no site line rather than failing', () => {
+    const card = endCardHtml(look, { name: 'X', line: 'l', site: null, action: 'a', iconSrc: 'data:,' });
+    expect(card).not.toContain('class="site"');
   });
 });

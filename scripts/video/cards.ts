@@ -2,7 +2,7 @@
  * The pictures the video draws itself, as pages the size of the canvas to screenshot: the mat around the app's window,
  * and its title bar, the caption in its band, a chapter's label, the opening title, the claims' chips and the end card, in the app's own
  * tokens (packages/ui/tokens.css, inlined: its fonts and colours). Layout as docs/video.md, "Framing" and "Captions"; the
- * sizes, radii and shadows are the 1080p canvas's, which no app screen has: docs/video.md's exception to tokens.css.
+ * sizes, radii and shadows are the 1080p canvas's, which no app screen has: docs/video.md's proposed exception to tokens.css.
  */
 import type { Canvas, Rect } from './zoom';
 
@@ -168,7 +168,7 @@ span::before{content:'✓';color:var(--ok);margin-right:12px}`,
 /** The end card: the icon and the name, a line under it, the site (the largest text) and the call to action. */
 export function endCardHtml(
   look: Look,
-  o: { name: string; line: string; site: string; action: string; iconSrc: string },
+  o: { name: string; line: string; site: string | null; action: string; iconSrc: string },
 ): string {
   return page(
     look,
@@ -180,7 +180,7 @@ h1{font:500 64px/1 var(--font-display);margin:0}
 .site{font:500 112px/1 var(--font-display);margin:0 0 30px;color:var(--red)}
 .act{font:500 36px/1.2 var(--font-body);margin:0}`,
     `<div class="brand"><img src="${o.iconSrc}" alt=""><h1>${escape(o.name)}</h1></div>
-<p class="line">${escape(o.line)}</p><p class="site">${escape(o.site)}</p>
+<p class="line">${escape(o.line)}</p>${o.site === null ? '' : `<p class="site">${escape(o.site)}</p>`}
 <p class="act">${escape(o.action)}</p>`,
   );
 }

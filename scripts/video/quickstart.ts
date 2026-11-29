@@ -231,7 +231,8 @@ try {
 
   console.log('quickstart: drawing the mat, the labels, the end card and the captions');
   const icon = readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/icons/icon.png')).toString('base64');
-  const site = siteHost(projectLinks().website);
+  const website = projectLinks().website;
+  const site = website === null ? null : siteHost(website); // a fork without a website: its end card without one
   const cardPng = await still(
     browser,
     endCardHtml(look, {
