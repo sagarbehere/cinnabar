@@ -37,6 +37,24 @@ test.describe('inherited fields and rows', () => {
     await expect(taskPane(page)).toContainText('from Evolu spike');
   });
 
+  test('[UI-44] a long source goes under the value, whole, inside the pane: never a column a word wide', async ({
+    app: page,
+  }) => {
+    await row(page, 'Evolu spike').click();
+    await page.keyboard.press('Enter'); // the row editor, its title selected: typing replaces it
+    await page.keyboard.type('Evolu spike, with the storage adapter and the sync harness');
+    await page.keyboard.press('Enter');
+    await row(page, 'Raw SQL WHERE through Kysely').click();
+    await page.keyboard.press('Space');
+    const from = taskPane(page).getByText('from Evolu spike, with the storage adapter and the sync harness');
+    await expect(from).toBeVisible();
+    const date = taskPane(page).getByText('Sat 3 Oct', { exact: true });
+    const [box, day, pane] = await Promise.all([from.boundingBox(), date.boundingBox(), taskPane(page).boundingBox()]);
+    expect(box!.y).toBeGreaterThanOrEqual(day!.y + day!.height - 1); // under the date, not squeezed beside it
+    expect(Math.abs(box!.x - day!.x)).toBeLessThanOrEqual(2); // aligned with the value
+    expect(box!.x + box!.width).toBeLessThanOrEqual(pane!.x + pane!.width);
+  });
+
   test('[VIEW-14] [DATA-28] dropping a parent on the Inbox brings its whole branch', async ({ app: page }) => {
     await openViewByKey(page, 4);
     await expect(screenTitle(page)).toHaveText('Anytime');

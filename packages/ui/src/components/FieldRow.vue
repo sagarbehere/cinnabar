@@ -28,7 +28,8 @@ defineProps<{ label: string }>();
   flex: 1;
   min-width: 0;
   display: flex;
+  flex-wrap: wrap; /* [UI-44] a note that doesn't fit beside the value goes under it, whole, never a word wide */
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
 }
 </style>
