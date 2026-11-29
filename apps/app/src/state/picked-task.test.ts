@@ -41,13 +41,14 @@ describe('a task chosen in the palette (ADR 238)', () => {
     expect([...shown(store), drawn(store, pack)]).toEqual(['All tasks', [pack], true, true]);
   });
 
-  it('[CMD-31] one the quick filter hides opens All tasks without the quick filter', async () => {
-    const { store, pack } = await branch();
-    await jumpTo(store, 'All tasks');
-    await store.quick.type('Call');
+  it('[CMD-31] one the open view holds but the quick filter hides opens All tasks, without the quick filter', async () => {
+    const { store, call } = await branch(); // Today holds Call mum
+    await store.run('view.quickFilter');
+    await store.quick.type('Pack'); // a title filter that hides it
     await store.idle();
-    await pick(store, pack);
-    expect([...shown(store), store.state.quick, drawn(store, pack)]).toEqual(['All tasks', [pack], true, null, true]);
+    expect(store.state.outline.some((i) => i.id === call)).toBe(false);
+    await pick(store, call);
+    expect([...shown(store), store.state.quick, drawn(store, call)]).toEqual(['All tasks', [call], true, null, true]);
   });
 
   it('[CMD-31] [UI-48] with All tasks deleted, the open view stays and the task opens alone in the pane', async () => {
