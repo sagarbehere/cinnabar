@@ -116,7 +116,7 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <!-- [UI-117] About's Licence over About: "‹ About" -->
     <Variant title="the phone: the licence, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="520px">
-        <HelpScreen :pages="PAGES.phone" page="about" phone-screen="subpage" subpage="Licence"
+        <HelpScreen :pages="PAGES.phone" page="about" phone-screen="subpage" subpage="License"
           ><LicenceHelp :texts="licences"
         /></HelpScreen>
       </ThemePair>
@@ -124,7 +124,7 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <!-- [UI-117] All open-source licences over About -->
     <Variant title="the phone: all open-source licences, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="640px">
-        <HelpScreen :pages="PAGES.phone" page="about" phone-screen="subpage" subpage="All open-source licences"
+        <HelpScreen :pages="PAGES.phone" page="about" phone-screen="subpage" subpage="All open-source licenses"
           ><OpenSourceHelp :list="openSource"
         /></HelpScreen>
       </ThemePair>
@@ -132,7 +132,7 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
     <!-- [UI-117] About's Licence on the desktop: headed in the page under Help's title, About's tab still marked -->
     <Variant title="the licence under About">
       <ThemePair width="1100px" height="520px">
-        <HelpScreen :pages="PAGES.desktop" page="about" subpage="Licence"><LicenceHelp :texts="licences" /></HelpScreen>
+        <HelpScreen :pages="PAGES.desktop" page="about" subpage="License"><LicenceHelp :texts="licences" /></HelpScreen>
       </ThemePair>
     </Variant>
   </Story>

@@ -51,9 +51,9 @@ describe('Help → About’s list (ADR 235)', () => {
       ],
       unfiled: [p('c')],
     };
-    expect(openSourceCount(list)).toBe('3 packages, 2 licence texts.');
+    expect(openSourceCount(list)).toBe('3 packages, 2 license texts.');
     expect(openSourceCount({ groups: [{ text: 'MIT', packages: [p('a')] }], unfiled: [] })).toBe(
-      '1 package, 1 licence text.',
+      '1 package, 1 license text.',
     );
   });
 });

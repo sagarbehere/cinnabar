@@ -37,7 +37,7 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
   const { source, support, website } = projectLinks();
   const short = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/+$/, '');
   await expect(links).toHaveText([
-    'Licence AGPL 3.0 + exception',
+    'License AGPL 3.0 + exception',
     ...(source ? [`Source code ${short(source)}`] : []),
     ...(support ? [`Support ${support}`] : []),
     ...(website ? [`Website ${short(website)}`] : []),
@@ -45,8 +45,8 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
   await links.first().focus();
   await page.keyboard.press('Enter');
   await expect(screenTitle(screen)).toHaveText('Help'); // [UI-60] the title never changes
-  await expect(screen.locator('.subpage-title')).toHaveText('Licence');
-  const licence = screen.getByLabel('Licence', { exact: true });
+  await expect(screen.locator('.subpage-title')).toHaveText('License');
+  const licence = screen.getByLabel('License', { exact: true });
   await expect(licence.locator('.intro')).toHaveText(
     `${APP_DISPLAY_NAME} is licensed under the GNU AGPL 3.0 with an exception: an additional permission for app stores. Its filter language is under the MIT License.`,
   );
@@ -62,10 +62,10 @@ test('[UI-117] About’s Licence, by keyboard: the licence texts bundled with th
   await expect(screen.locator('.subpage-title')).toHaveCount(0); // back on About
   await expect(tab).toHaveAttribute('aria-current', 'page');
   // ADR 235 decision 8: the list made from what the app ships
-  await screen.getByRole('navigation', { name: 'Open-source licences' }).getByRole('button').click();
-  await expect(screen.locator('.subpage-title')).toHaveText('All open-source licences');
-  const all = screen.getByLabel('All open-source licences', { exact: true });
-  await expect(all.locator('.open-count')).toHaveText(/^\d+ packages, \d+ licence texts\.$/);
+  await screen.getByRole('navigation', { name: 'Open-source licenses' }).getByRole('button').click();
+  await expect(screen.locator('.subpage-title')).toHaveText('All open-source licenses');
+  const all = screen.getByLabel('All open-source licenses', { exact: true });
+  await expect(all.locator('.open-count')).toHaveText(/^\d+ packages, \d+ license texts\.$/);
   await expect(all.locator('.open-name', { hasText: /^vue \d/ })).toHaveCount(1);
   await tab.click(); // About's tab goes back too
   await expect(screen.locator('.subpage-title')).toHaveCount(0);

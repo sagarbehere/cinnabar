@@ -139,10 +139,10 @@ describe('updateProperty checks what it stores (R-94)', () => {
     const id = await idOf('energy');
     await expect(
       runOp(t, updateProperty, { id, edit: { options: [{ label: 'High', color: 'purple' }] } }),
-    ).rejects.toThrow("An option's colour must be one of red, star, acc, ok, mute; “High” has “purple”.");
+    ).rejects.toThrow("An option's color must be one of red, star, acc, ok, mute; “High” has “purple”.");
     expect(
       propertyDefProblem({ key: 'mood', name: 'Mood', type: 'select', options: [{ label: 'Calm', color: 'teal' }] }),
-    ).toMatch(/colour must be one of/);
+    ).toMatch(/color must be one of/);
     expect(
       propertyDefProblem({
         key: 'mood',
@@ -173,7 +173,7 @@ describe('updateProperty checks what it stores (R-94)', () => {
     ]);
     await expect(
       runOp(t, updateProperty, { id, edit: { options: [{ id: option!.id, label: 'Calm', color: 'plum' }] } }),
-    ).rejects.toThrow(/colour must be one of/);
+    ).rejects.toThrow(/color must be one of/);
   });
 
   it('[PROP-26] removing an option tasks hold is refused, naming it and how many; nothing is written', async () => {

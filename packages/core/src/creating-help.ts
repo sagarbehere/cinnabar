@@ -31,7 +31,7 @@ export const CREATING_HELP_ENTRY: HelpSection = {
     {
       // arch-exception(builtin-field-list): Help's example text, typed by people, not a list of fields
       codes: ['tag home', 'someday', 'inbox'],
-      meaning: 'At the end: a tag, Someday, the Inbox. Words at the end suit dictation; a full stop is ignored.',
+      meaning: 'At the end: a tag, Someday, the Inbox. Words at the end suit dictation; a period is ignored.',
     },
     {
       codes: [],

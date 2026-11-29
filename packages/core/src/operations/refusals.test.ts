@@ -122,7 +122,7 @@ const RULES: Record<string, string> = {
   'A property needs a name.': 'DATA-11',
   'Every option needs a label.': 'DATA-11',
   'Two options can’t both be called “': 'PROP-02',
-  "An option's colour must be one of": 'DATA-12',
+  "An option's color must be one of": 'DATA-12',
   'A view needs a name.': 'VIEW-19',
   'A view is shown as a list; this one names another layout.': 'VIEW-07',
   'A group needs a name.': 'DATA-44',

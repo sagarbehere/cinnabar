@@ -72,5 +72,5 @@ export function openSourceCount(list: OpenSourceList): string {
   const packages = new Set(
     [...list.groups.flatMap((g) => g.packages), ...list.unfiled].map((p) => `${p.name}@${p.version}`),
   );
-  return `${plural(packages.size, 'package', 'packages')}, ${plural(list.groups.length, 'licence text', 'licence texts')}.`;
+  return `${plural(packages.size, 'package', 'packages')}, ${plural(list.groups.length, 'license text', 'license texts')}.`;
 }

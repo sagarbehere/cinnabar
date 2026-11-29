@@ -57,7 +57,7 @@ export const COMPLETION_KEYS = {
 /** [CMD-41] Backspace right after a part was read keeps it as text (the entry row and the row editor). */
 export const KEEP_TEXT_KEYS = {
   keep: {
-    title: 'Keep what was just recognised as text (in the entry row or the row editor)',
+    title: 'Keep what was just recognized as text (in the entry row or the row editor)',
     keys: ['Backspace'],
     match: 'any',
   },

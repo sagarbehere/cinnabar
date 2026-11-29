@@ -10,7 +10,7 @@ defineProps<{ list: OpenSourceList }>();
 </script>
 
 <template>
-  <HelpPage label="All open-source licences">
+  <HelpPage label="All open-source licenses">
     <p class="intro open-count">{{ openSourceCount(list) }}</p>
     <section v-for="(group, i) in list.groups" :key="i" class="open-group">
       <ul class="open-packages">
@@ -22,7 +22,7 @@ defineProps<{ list: OpenSourceList }>();
       <p class="open-text">{{ group.text }}</p>
     </section>
     <section v-if="list.unfiled.length > 0" class="open-group">
-      <h3>Without a licence file</h3>
+      <h3>Without a license file</h3>
       <ul class="open-packages">
         <li v-for="p in list.unfiled" :key="`${p.name}@${p.version}`">
           <span class="open-name">{{ p.name }} {{ p.version }}</span> <span class="open-licence">{{ p.licence }}</span>

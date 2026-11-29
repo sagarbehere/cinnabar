@@ -11,7 +11,7 @@ defineProps<{
 </script>
 
 <template>
-  <HelpPage label="Licence">
+  <HelpPage label="License">
     <p class="intro">
       {{ APP_DISPLAY_NAME }} is licensed under the GNU AGPL 3.0 with an exception: an additional permission for app
       stores. Its filter language is under the MIT License.

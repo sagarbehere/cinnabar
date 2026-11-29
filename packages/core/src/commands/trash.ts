@@ -82,11 +82,11 @@ function addHelpCommands(add: Add): void {
   // [UI-117] Help → About's rows, their titles the rows' labels; run by the page, which shows a link's row only where the
   // project has the link (`project-links.json`), so not in the palette
   const about = [
-    uiCommand('help.licence', 'Licence', undefined, (ctx) => ui(ctx).openLicence()),
+    uiCommand('help.licence', 'License', undefined, (ctx) => ui(ctx).openLicence()),
     uiCommand('help.source', 'Source code', undefined, (ctx) => ui(ctx).openProjectLink('source')),
     uiCommand('help.support', 'Support', undefined, (ctx) => ui(ctx).openProjectLink('support')),
     uiCommand('help.website', 'Website', undefined, (ctx) => ui(ctx).openProjectLink('website')),
-    uiCommand('help.openSource', 'All open-source licences', undefined, (ctx) => ui(ctx).openOpenSource()),
+    uiCommand('help.openSource', 'All open-source licenses', undefined, (ctx) => ui(ctx).openOpenSource()),
   ];
   for (const command of about) add({ ...stays(command), palette: false });
 }

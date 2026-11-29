@@ -69,7 +69,7 @@ function propertyPartsProblem(parts: {
   // [DATA-12] A colour this version can't draw is refused when written; one already stored reads as muted (`optionColor`).
   const odd = parts.options?.find((o) => o.color && !OPTION_COLORS.some((c) => c === o.color)); // none ('' too, which the writers drop) is no colour
   return odd
-    ? `An option's colour must be one of ${OPTION_COLORS.join(', ')}; “${odd.label}” has “${String(odd.color)}”.`
+    ? `An option's color must be one of ${OPTION_COLORS.join(', ')}; “${odd.label}” has “${String(odd.color)}”.`
     : null;
 }
 

@@ -52,7 +52,7 @@ const users = (option: string): number => props.counts?.[option] ?? 0;
         type="button"
         class="dot press-box"
         :class="optionColor(o.color)"
-        :aria-label="`Colour of ${o.label}`"
+        :aria-label="`Color of ${o.label}`"
         @click="emit('edit', (list) => recoloredOption(list, i))"
       />
       <OptionLabelField

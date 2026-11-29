@@ -198,7 +198,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     [
       '[DATA-12] an option of a colour this version doesn’t draw',
       (f) => void (first(f, 'property_def').options = JSON.stringify([{ id: 'o-1', label: 'Calm', color: 'teal' }])),
-      "Property “Est”: An option's colour must be one of red, star, acc, ok, mute; “Calm” has “teal”.",
+      "Property “Est”: An option's color must be one of red, star, acc, ok, mute; “Calm” has “teal”.",
     ],
     [
       '[TREE-05] a task’s order key the library can’t read',

@@ -44,7 +44,7 @@ defineProps<{
     </nav>
     <h3 class="about-section section-label">Built with</h3>
     <p class="about-built">{{ builtWithText() }}</p>
-    <nav class="about-list about-all" aria-label="Open-source licences">
+    <nav class="about-list about-all" aria-label="Open-source licenses">
       <CommandButton v-slot="{ label }" command="help.openSource" class="about-row list-item">
         <span class="about-label">{{ label }}</span>
       </CommandButton>
