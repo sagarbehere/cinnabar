@@ -55,6 +55,34 @@ test.describe('inherited fields and rows', () => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(pane!.x + pane!.width);
   });
 
+  test('[UI-44] a flag’s long source goes under its choice, aligned with it, inside the pane', async ({
+    app: page,
+  }) => {
+    await openViewByKey(page, 7); // All tasks: the branch stays in view whatever its flags
+    await row(page, 'Evolu spike').click();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Evolu spike, with the storage adapter and the sync harness');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    await taskPane(page)
+      .getByRole('combobox', { name: /Someday/ })
+      .selectOption('yes');
+    await row(page, 'Raw SQL WHERE through Kysely').click();
+    await page.keyboard.press('Space');
+    const choice = taskPane(page).getByRole('combobox', { name: /Someday/ });
+    await expect(choice).toHaveValue('inherit');
+    const value = choice.locator('xpath=..'); // the row's value: its choice, and the source beside or under it
+    const from = value.getByText('from Evolu spike, with the storage adapter and the sync harness');
+    const [box, select, pane] = await Promise.all([
+      from.boundingBox(),
+      choice.boundingBox(),
+      taskPane(page).boundingBox(),
+    ]);
+    expect(box!.y).toBeGreaterThanOrEqual(select!.y + select!.height - 1); // under the choice, not squeezed beside it
+    expect(Math.abs(box!.x - select!.x)).toBeLessThanOrEqual(2);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(pane!.x + pane!.width);
+  });
+
   test('[VIEW-14] [DATA-28] dropping a parent on the Inbox brings its whole branch', async ({ app: page }) => {
     await openViewByKey(page, 4);
     await expect(screenTitle(page)).toHaveText('Anytime');

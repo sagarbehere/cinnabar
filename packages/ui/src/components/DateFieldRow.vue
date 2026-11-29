@@ -31,13 +31,14 @@ const text = computed(() => paneText(props.field));
   <FieldRow :label="text.row">
     <CommandButton :command="DATE_FIELD_COMMANDS[field].command" :label="text.title" class="text-button field-value">
       <template v-if="mixed">{{ text.mixed }}</template>
-      <template v-else-if="value">
+      <!-- the star and the date kept together: only the source below wraps under them ([UI-44]) -->
+      <span v-else-if="value" class="date">
         <Icon v-if="dateLook(field, value.day, today).star" name="star" size="s" filled class="star" />
         <span class="when">
           <span class="day" :class="{ red: dateLook(field, value.day, today).red }">{{ value.text }}</span>
           <span v-if="value.elsewhere" class="elsewhere">{{ value.elsewhere }}</span>
         </span>
-      </template>
+      </span>
       <span v-else class="placeholder">{{ text.empty }}</span>
       <InheritedFrom v-if="from" :name="from" />
     </CommandButton>
@@ -45,6 +46,12 @@ const text = computed(() => paneText(props.field));
 </template>
 
 <style scoped>
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .star {
   color: var(--star);
 }
