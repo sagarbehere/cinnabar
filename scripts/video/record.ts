@@ -17,7 +17,7 @@ import {
   glide,
   keyDelays,
   plannedLength,
-  recordedLength,
+  beatLength,
   sentenceAt,
   spokenAt,
   type Beat,
@@ -25,15 +25,9 @@ import {
   type Voiced,
 } from './timeline';
 import { sayOf } from './words';
-import { clearOfText, unzoomed, zoomed, zoomOnto, type Rect, type Size, type Zoom } from './zoom';
+import { clearLimits, clearOfText, unzoomed, zoomed, zoomOnto, type Rect, type Size, type Zoom } from './zoom';
 
 const nowSec = () => Date.now() / 1000;
-/**
- * How far a zoom moves in to clear a word at its edge (docs/video.md, "Framing": zooms are 1.4–1.8×): to 1.8×, and
- * never more than this much past the scale asked for (the v5 review: a hook asked 1.4× reached 1.7×).
- */
-const MAX_CLEAR_SCALE = 1.8;
-const MAX_CLEAR_GROWTH = 1.15;
 /** After the opening's zoom, before its clock starts: the screencast's frame of it has come. */
 const OPENING_SETTLE_MS = 250;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.max(0, ms)));
@@ -275,7 +269,7 @@ async function zoomTo(
     fitted.scale > 1
       ? clearOfText(fitted, area, state.view, {
           texts: await textLines(page, state.zoom),
-          limits: { min: fitted.scale, max: Math.min(Math.max(scale, MAX_CLEAR_SCALE), scale * MAX_CLEAR_GROWTH) },
+          limits: clearLimits(fitted.scale, scale),
         })
       : fitted;
   const moves = (['scale', 'x', 'y'] as const).some((k) => Math.abs(to[k] - state.zoom[k]) > 1e-3);
@@ -287,7 +281,7 @@ async function zoomTo(
   }
   if (moves && (wait || spotlight)) await sleep(sec * 1000 + 50);
   // the spotlight once the zoom has settled: placed where the area ends up, it would sweep across the rows gliding
-  // under it during the zoom (the v5 review's fourth round)
+  // under it during the zoom
   if (spotlight && target !== null) await call(page, HOOKS.spot, zoomed(area, to));
 }
 
@@ -381,10 +375,7 @@ export async function playBeats(
     const start = nowSec();
     if (b.kind !== 'opening') await b.act?.(stageFor(page, state, { ...voiced, start }));
     const still = Math.max(0, state.settles - start);
-    const length = Math.max(
-      recordedLength(planned, Math.max(nowSec(), state.settles) - start),
-      b.kind === 'chapter' ? still + PACING.chapterAfterStill : 0,
-    );
+    const length = beatLength(b.kind, planned, Math.max(nowSec(), state.settles) - start, still);
     if (length > planned + 0.05)
       console.log(`video: beat ${b.id} ran ${(length - planned).toFixed(1)} s past its narration`);
     await sleep((start + length - nowSec()) * 1000);

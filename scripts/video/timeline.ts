@@ -206,3 +206,28 @@ export function glide(from: Point, to: Point, steps: number): Point[] {
     return { x: from.x + dx * e - (dy / len) * arc, y: from.y + dy * e + (dx / len) * arc };
   });
 }
+
+/**
+ * How long a beat is recorded: its planned length, or its last change on screen and the hold after it, whichever is
+ * longer; a chapter beat at least `PACING.chapterAfterStill` past its zoom out's settling (`stillSec`), so its label is
+ * fully shown about 1.2 s (docs/video.md, "Chapters").
+ */
+export function beatLength(kind: Beat['kind'], plannedSec: number, lastChangeSec: number, stillSec: number): number {
+  return Math.max(
+    recordedLength(plannedSec, lastChangeSec),
+    kind === 'chapter' ? stillSec + PACING.chapterAfterStill : 0,
+  );
+}
+
+/** Whether a take `totalSec` long is recorded again with one more cut: over the tolerated length, and a cut left. */
+export const takeAgain = (totalSec: number, cuts: number, cutsInAll: number): boolean =>
+  totalSec > LIMITS.toleratedSec && cuts < cutsInAll;
+
+/** Every version of a script the cut order makes, the whole script first, each cut applied to the one before. */
+export function scriptVersions<B>(beats: readonly B[], cuts: readonly ((b: readonly B[]) => readonly B[])[]) {
+  return cuts.reduce<(readonly B[])[]>((all, cut) => [...all, cut(all.at(-1) as readonly B[])], [beats]);
+}
+
+/** The beat the poster is taken from: the first of `prefer` the video kept (the cut order may take one out), else the first. */
+export const posterBeat = <P extends { id: string }>(placed: readonly P[], prefer: readonly string[]): P =>
+  (prefer.map((id) => placed.find((p) => p.id === id)).find((p) => p !== undefined) ?? placed[0]) as P;

@@ -16,7 +16,7 @@ export type Label =
 
 /** How long a label outlasts its beat: it fades as the next beat's first motion starts. */
 const TAIL = 0.3;
-/** A chapter's label fades in this long after its veil, so it never shows over unveiled text (the v4 review). */
+/** A chapter's label fades in this long after its veil, so it never shows over unveiled text. */
 const VEIL_LEAD = 0.3;
 
 /** When `word` of beat `id` is spoken; a beat or word not there throws. */
@@ -43,7 +43,7 @@ export function labelsOf(placed: readonly Placed[], chips: readonly { beat: stri
     .flatMap((p): Label[] => {
       // once its zoom out has settled, as recorded (at once when nothing zoomed out)
       const start = p.start + Math.min(p.stillSec ?? PACING.zoomSec, PACING.zoomSec) + 0.1;
-      // on through the next beat's lead, until its first word, so the label is read (the v5 review: 0.6 s fully up)
+      // on through the next beat's lead, until its first word, so the label is read (ending with its beat, it was fully up 0.6 s)
       const next = placed[placed.indexOf(p) + 1];
       const end = next?.sentences[0] ?? p.end + TAIL;
       return [

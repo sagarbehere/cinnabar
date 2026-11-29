@@ -1,6 +1,6 @@
 /**
  * The pacing rules of Cinnabar's videos (docs/video.md, "Pacing"), as numbers the timeline and the recording read. A
- * rule changes here and in docs/video.md together; nothing else holds a timing.
+ * rule changes here and in docs/video.md together. A rendering detail (a fade, a settling wait) lives beside its code.
  */
 
 export const PACING = {
@@ -22,7 +22,7 @@ export const PACING = {
   hold: 1.2,
   /** A chapter beat: no voice, the zoom out and the chapter's label. */
   chapter: 1.6,
-  /** …and at least this long after its zoom out has settled, so its label is fully shown about 1.2 s (the v5 review). */
+  /** …and at least this long after its zoom out has settled, so its label is fully shown about 1.2 s. */
   chapterAfterStill: 1.6,
   /** The end card after the last word. */
   endHold: 3.0,

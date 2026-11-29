@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { badgesOf, labelsOf } from './labels';
 import { BADGES_FROM, BEATS, CHIPS, CUTS, END_CARD } from './scenes';
-import { layOut, type Recorded } from './timeline';
+import { layOut, scriptVersions, type Recorded } from './timeline';
 import { lineProblems, sayOf } from './words';
 
-const versions = CUTS.reduce<(typeof BEATS)[]>((all, cut) => [...all, cut(all.at(-1) as typeof BEATS)], [BEATS]);
+const versions = scriptVersions(BEATS, CUTS); // the render's own list (quickstart.ts)
 const ids = (beats: typeof BEATS) => beats.map((b) => b.id);
 
 describe('the quickstart’s script', () => {

@@ -90,3 +90,16 @@ export function splitReading(file: string, dir: string, most: number): { file: s
     return { file: out, seconds: end - start };
   });
 }
+
+/**
+ * Each sentence's clip, in order: the reading's, cut at its pauses, for as many as it holds; the rest spoken (`speakOne`).
+ * A pause inside a sentence would shift every later clip onto the next caption: the count check in `splitReading`
+ * catches only too many, so a reading is read in one breath a line (docs/video.md, "Audio").
+ */
+export function narrationClips<C>(
+  sentences: readonly string[],
+  read: readonly C[],
+  speakOne: (said: string, i: number) => C,
+): C[] {
+  return sentences.map((said, i) => read[i] ?? speakOne(said, i));
+}

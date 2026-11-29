@@ -100,6 +100,16 @@ export function canvasFor(size: Size, app: Size, o: { share: number; top: number
   };
 }
 
+/**
+ * How far a zoom may move in to clear a word at its edge (docs/video.md, "Framing": zooms are 1.4–1.8×): never below its
+ * fit, to 1.8× (or the scale asked for, if more), and never more than 1.15 times the scale asked for (a zoom asked 1.4×
+ * otherwise reached 1.7×).
+ */
+export const clearLimits = (fittedScale: number, askedScale: number) => ({
+  min: fittedScale,
+  max: Math.min(Math.max(askedScale, 1.8), askedScale * 1.15),
+});
+
 /** The page area a zoom shows (laid out, unzoomed). */
 export const shownBy = (z: Zoom, view: Size): Rect => unzoomed({ x: 0, y: 0, ...view }, z);
 

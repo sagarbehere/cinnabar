@@ -59,7 +59,7 @@ const FUNCTION_WORDS = new Set(
   'a an the and or but so to of in on at for with by from as into that your my our its'.split(' '),
 );
 
-/** Words that open a relative clause: a break before one reads best after punctuation (the v3 review, cue 2). */
+/** Words that open a relative clause: a break before one reads best after punctuation. */
 const RELATIVE = new Set(['that', 'which', 'who']);
 
 /**

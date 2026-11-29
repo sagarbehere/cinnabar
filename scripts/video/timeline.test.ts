@@ -16,6 +16,10 @@ import {
   wordsPerMinute,
   type Beat,
   type Recorded,
+  beatLength,
+  posterBeat,
+  scriptVersions,
+  takeAgain,
 } from './timeline';
 
 const voiced = (id: string, clips: number[], lengthSec: number, lines?: string[]): Recorded => ({
@@ -145,5 +149,28 @@ describe('the video’s timeline', () => {
     expect(path).toHaveLength(20);
     expect(path.at(-1)).toEqual({ x: 300, y: 100 });
     expect(path[0]?.x).toBeLessThan(10); // eases in
+  });
+});
+
+describe('the recording’s rules', () => {
+  it('records a beat its planned length, or to its last change and the hold after; a chapter at least 1.6 s past its zoom out', () => {
+    expect(beatLength('voice', 4, 2, 0)).toBe(4);
+    expect(beatLength('voice', 4, 3.5, 0)).toBeCloseTo(3.5 + 1.2);
+    expect(beatLength('chapter', 1.6, 0.6, 0.6)).toBeCloseTo(0.6 + 1.6); // its label fully shown about 1.2 s
+    expect(beatLength('chapter', 1.6, 0, 0)).toBe(1.6); // nothing zoomed out: as planned
+  });
+
+  it('records again only over the tolerated length, and only while a cut is left', () => {
+    expect([takeAgain(144, 0, 3), takeAgain(142, 0, 3), takeAgain(150, 3, 3)]).toEqual([true, false, false]);
+  });
+
+  it('lists every version the cut order makes, the whole script first', () => {
+    const drop = (n: number) => (b: readonly number[]) => b.filter((x) => x !== n);
+    expect(scriptVersions([1, 2, 3], [drop(2), drop(3)])).toEqual([[1, 2, 3], [1, 3], [1]]);
+  });
+
+  it('takes the poster from the first preferred beat the video kept', () => {
+    const placed = [{ id: 'meet' }, { id: 'parts' }, { id: 'enter' }];
+    expect([posterBeat(placed, ['preview', 'parts']).id, posterBeat(placed, ['gone']).id]).toEqual(['parts', 'meet']);
   });
 });

@@ -33,7 +33,7 @@ import {
   softArgs,
   type Overlay,
 } from './assembly';
-import { speak, splitReading } from './audio';
+import { narrationClips, speak, splitReading } from './audio';
 import {
   badgeHtml,
   captionHtml,
@@ -54,7 +54,7 @@ import { badgesOf, labelsOf, type Label } from './labels';
 import { overlayScript } from './overlay';
 import { LIMITS } from './pacing';
 import { playBeats, prepareAccount, startCapture, type BeatScript, type Press } from './record';
-import { BADGES_FROM, BEATS, CHIPS, CUTS, END_CARD, TAGLINE } from './scenes';
+import { BADGES_FROM, BEATS, CHIPS, CUTS, END_CARD, POSTER_BEATS, TAGLINE } from './scenes';
 import {
   cuesOf,
   fitToLimit,
@@ -64,6 +64,9 @@ import {
   toVtt,
   wordsPerMinute,
   type Placed,
+  posterBeat,
+  scriptVersions,
+  takeAgain,
 } from './timeline';
 import { captionOf, lineProblems, sayOf } from './words';
 import { canvasFor } from './zoom';
@@ -84,7 +87,10 @@ const outArg = arg('--out', process.argv, { needs: OUT_NEEDED });
 if (outArg === undefined) throw new Error(OUT_NEEDED);
 const out = resolve(outArg);
 const today = arg('--today', process.argv, { needs: 'Name the day: --today YYYY-MM-DD' }) ?? DEMO_TODAY;
-const firstCuts = Number(arg('--cuts', process.argv, { needs: 'Name how many cuts: --cuts N' }) ?? '0');
+if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error(`--today takes a day as YYYY-MM-DD, not “${today}”`);
+const cutsArg = arg('--cuts', process.argv, { needs: 'Name how many cuts: --cuts N' }) ?? '0';
+if (!/^\d+$/.test(cutsArg)) throw new Error(`--cuts takes a whole number, not “${cutsArg}”`);
+const firstCuts = Number(cutsArg);
 const musicArg = arg('--music', process.argv, { needs: 'Name the music file: --music <file>' });
 const voiceArg = arg('--voice', process.argv, { needs: 'Name the voice: --voice "Tom (Enhanced)"' });
 const readingArg = arg('--reading', process.argv, { needs: 'Name the recording: --reading <file>' });
@@ -95,10 +101,7 @@ const ffmpeg = (args: string[]) =>
 using work = tempDir('video');
 
 // Every version of the script the cuts can make: its limits checked, and each sentence spoken once.
-const versions = CUTS.reduce<(readonly BeatScript[])[]>(
-  (all, cut) => [...all, cut(all.at(-1) as readonly BeatScript[])],
-  [BEATS],
-);
+const versions = scriptVersions(BEATS, CUTS);
 const problems = [...new Set(versions.flat())].flatMap((b) => lineProblems(b.id, b.lines));
 if (problems.length > 0) throw new Error(`the script breaks docs/video.md's limits:\n${problems.join('\n')}`);
 // every sentence once, in order, numbered as a person reads them (`--reading`)
@@ -109,9 +112,9 @@ writeFileSync(
 );
 const read = readingArg ? splitReading(resolve(readingArg), work.path, sentences.length) : [];
 console.log(`quickstart: speaking the sentences${read.length ? ` (the first ${read.length} from ${readingArg})` : ''}`);
-const voices = new Map<string, { file: string; seconds: number }>();
-for (const [said] of sentences)
-  voices.set(said, read[voices.size] ?? speak(said, `s${voices.size}`, work.path, voiceArg));
+const said = sentences.map(([s]) => s);
+const clips = narrationClips(said, read, (s, i) => speak(s, `s${i}`, work.path, voiceArg));
+const voices = new Map(said.map((s, i) => [s, clips[i] as { file: string; seconds: number }]));
 const clipsOf = (b: BeatScript) => b.lines.map((l) => (voices.get(sayOf(l)) as { seconds: number }).seconds);
 const estimate = (beats: readonly BeatScript[]) =>
   beats.reduce((t, b) => t + plannedLength(b.kind, { lines: b.lines, clips: clipsOf(b) }), 0);
@@ -211,7 +214,7 @@ try {
   let taken = await (console.log(`quickstart: recording (${fit.cuts} cuts)`),
   record(browser, server.url, fit.beats, 0));
   let total = (taken.placed.at(-1) as Placed).end;
-  while (total > LIMITS.toleratedSec && fit.cuts < CUTS.length) {
+  while (takeAgain(total, fit.cuts, CUTS.length)) {
     fit = fitToLimit(BEATS, CUTS, () => 0, fit.cuts + 1);
     console.log(
       `quickstart: ${total.toFixed(1)} s is over ${LIMITS.toleratedSec} s; recording again with ${fit.cuts} cuts`,
@@ -291,7 +294,7 @@ try {
   ffmpeg(burnedArgs({ picture, narration, bands, out: join(out, 'quickstart-captioned.mp4') }));
   // the quick-entry line with its preview ringed (docs/video.md, "Versions"): no ring on a word inside the line there
   // (or the parts' beat, when the cut order took the preview out)
-  const poster = (placed.find((p) => p.id === 'preview') ?? placed.find((p) => p.id === 'parts')) as Placed;
+  const poster = posterBeat(placed, POSTER_BEATS);
   ffmpeg(posterArgs(picture, poster.end - 0.4, join(out, 'quickstart.jpg')));
 
   const wpm = wordsPerMinute(fit.beats, total);

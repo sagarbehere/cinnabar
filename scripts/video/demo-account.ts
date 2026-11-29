@@ -1,5 +1,5 @@
 /**
- * The quickstart video's demo account (~/cinnabar-launch/video/storyboards.md, "The demo account"): its tasks, with dates
+ * The quickstart video's demo account (its storyboard's "The demo account"): its tasks, with dates
  * relative to the recording day, and the export file that holds them, built through core's own operations as the large
  * export is (scripts/large-export.ts), for the app's own import (Settings → Data, [EXP-02]). It never touches an account.
  */
@@ -37,9 +37,8 @@ const ENERGY = {
 } as const;
 
 /**
- * The storyboard's three projects, parents before their subtasks. Two additions it doesn't list: a Someday task (scene 6
- * clicks Someday, which would otherwise be empty) and dated tasks spread over the coming days (Upcoming's day groups).
- * Call the plumber isn't here: scene 2 types it, and scene 7 ticks that one.
+ * The storyboard's three projects, parents before their subtasks, and dated tasks spread over the coming days (Upcoming's
+ * day groups), a Someday task among them. Call the plumber isn't here: the script types it, and later ticks it.
  */
 export const DEMO_TASKS: readonly DemoTask[] = [
   { title: 'Renovate the kitchen' },

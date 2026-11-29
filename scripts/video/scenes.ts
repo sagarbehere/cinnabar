@@ -1,5 +1,5 @@
 /**
- * The quickstart's script, version 5 (the owner's notes and the v4 review's findings, ~/cinnabar-launch/video/v5-notes.md,
+ * The quickstart's script, version 5 (the owner's notes and the render reviews' findings,
  * under docs/video.md's rules): each beat's sentences, written as their captions read (the voice's text derived,
  * words.ts), and what happens on screen, timed to the words; the on-screen labels; and the cut order that shortens it
  * when it runs past its limit. Chapters 1–4 are shown by mouse; the keyboard is chapter 5, where the key badges are.
@@ -14,7 +14,9 @@ import type { BeatScript } from './record';
 import type { Rect } from './zoom';
 
 const NAME = APP_DISPLAY_NAME;
-const SITE = siteHost(projectLinks().website);
+/** The project's website as written (cinnabar.app); a fork that names none has no end card's call to action. */
+const WEBSITE = projectLinks().website;
+const SITE = WEBSITE === null ? null : siteHost(WEBSITE);
 
 /** The words over the opening. */
 export const TAGLINE = 'Everything to do. Nothing to give up.';
@@ -34,6 +36,9 @@ export const CHIPS: readonly { beat: string; word: string; text: string }[] = [
 
 /** The beat from which key presses get their badge: the keyboard's chapter (the chapters before it are by mouse). */
 export const BADGES_FROM = 'c5';
+
+/** The beats the poster is taken from, first kept first: the quick-entry line with its preview ringed (no ring inside the line). */
+export const POSTER_BEATS = ['preview', 'parts'] as const;
 
 const sidebar = (page: Page, view: string) =>
   page.getByRole('navigation').getByRole('button', { name: new RegExp(`^${view}`) });
@@ -311,7 +316,7 @@ export const BEATS: readonly BeatScript[] = [
     lines: [`${NAME} is free, on all your devices.`, 'Sync is free too, through your own relay.'],
   },
   { id: 'hosted', kind: 'card', lines: ['A hosted option is on the way.'] },
-  { id: 'end', kind: 'end', lines: [`Try it now at ${SITE}.`] },
+  ...(SITE === null ? [] : [{ id: 'end', kind: 'end', lines: [`Try it now at ${SITE}.`] } as const]),
 ];
 
 const without = (beats: readonly BeatScript[], ids: readonly string[]) => beats.filter((b) => !ids.includes(b.id));

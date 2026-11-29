@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canvasFor, clearOfText, NO_ZOOM, shownBy, unzoomed, zoomed, zoomOnto } from './zoom';
+import { canvasFor, clearOfText, NO_ZOOM, shownBy, unzoomed, zoomed, zoomOnto, clearLimits } from './zoom';
 
 const view = { width: 1280, height: 800 };
 
@@ -103,5 +103,13 @@ describe('a zoom clear of text, within its limits', () => {
       view,
     );
     expect(shown.x <= area.x && shown.x + shown.width >= area.x + area.width).toBe(true);
+  });
+});
+
+describe('how far a zoom may move in to clear a word', () => {
+  it('never below its fit, to 1.8× or the scale asked, and at most 1.15 times that', () => {
+    expect(clearLimits(1.5, 1.6)).toEqual({ min: 1.5, max: 1.8 });
+    expect(clearLimits(1.4, 1.4).max).toBeCloseTo(1.61);
+    expect(clearLimits(1.9, 1.9).max).toBeCloseTo(1.9);
   });
 });

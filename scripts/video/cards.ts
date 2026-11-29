@@ -1,7 +1,8 @@
 /**
  * The pictures the video draws itself, as pages the size of the canvas to screenshot: the mat around the app's window,
  * and its title bar, the caption in its band, a chapter's label, the opening title, the claims' chips and the end card, in the app's own
- * tokens (packages/ui/tokens.css, inlined: its fonts and colours). Layout as docs/video.md, "Framing" and "Captions".
+ * tokens (packages/ui/tokens.css, inlined: its fonts and colours). Layout as docs/video.md, "Framing" and "Captions"; the
+ * sizes, radii and shadows are the 1080p canvas's, which no app screen has: docs/video.md's exception to tokens.css.
  */
 import type { Canvas, Rect } from './zoom';
 
@@ -117,7 +118,7 @@ const BADGE_GAP = 24;
 
 /**
  * A key's badge in the caption band, just right of where the widest caption ends, so the eye reading the caption
- * catches it (the v4 review: at the window's edge it was 700px away); outside the window, so it covers nothing the
+ * catches it (at the window's edge it was 700px away from the caption); outside the window, so it covers nothing the
  * zoom shows.
  */
 export function badgeHtml(look: Look, label: string, canvas: Canvas): string {
@@ -146,7 +147,7 @@ p{font:400 34px/1.2 var(--font-body);margin:0;color:var(--mute)}`,
 /**
  * The claims' chips in a row at the window's bottom left, chips up to `index` drawn (each picture draws the ones before
  * it too, so it fades in over the last), on a tray of the page's colour across the window's width from the first chip
- * on, so no text of the app shows between or beside them (the v5 review: "unch the newsletter" beside the first).
+ * on, so no text of the app shows between or beside them (a row's half-word beside the first chip read as a fragment).
  */
 export function chipsHtml(look: Look, chips: readonly string[], index: number, canvas: Canvas): string {
   const spans = chips

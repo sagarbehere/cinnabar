@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { burnedArgs, duckExpr, levelArgs, measureArgs, narrationArgs, parseMeasured, pictureArgs } from './assembly';
-import { afinfoSeconds, speechSpans } from './audio';
+import { afinfoSeconds, speechSpans, narrationClips } from './audio';
 import { badgeHtml, captionHtml, chapterHtml, chipsHtml, matHtml, siteHost, veilHtml } from './cards';
 import { concatList, onScriptClock } from './frames';
 import { badgeLabel, playwrightKeys } from './keys';
@@ -191,6 +191,17 @@ describe('a reading cut into sentences', () => {
     expect(speechSpans(log, 10)).toEqual([
       { start: 1.2, end: 3.4 },
       { start: 6.3, end: 9.0 },
+    ]);
+  });
+});
+
+describe('the narration’s clips', () => {
+  it('takes the reading’s clips for as many sentences as it holds, the voice for the rest', () => {
+    const spoken: string[] = [];
+    const clips = narrationClips(['a', 'b', 'c'], ['read a'], (s) => (spoken.push(s), `say ${s}`));
+    expect([clips, spoken]).toEqual([
+      ['read a', 'say b', 'say c'],
+      ['b', 'c'],
     ]);
   });
 });

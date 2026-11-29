@@ -2,7 +2,8 @@
 
 The standing rules for Cinnabar's videos (the quickstart, the "why" video, the cuts made from them), distilled from the
 first quickstart's critique (2026-11-29). Reference, opened when making or reviewing a video. Each rule says how the
-pipeline (`scripts/video/`) holds it; the numbers live in `scripts/video/pacing.ts`, and a rule changes there and here
+pipeline (`scripts/video/`) holds it; the pacing's numbers live in `scripts/video/pacing.ts` (a rendering detail, a
+fade or a settling wait, beside the code that draws it), and a rule changes there and here
 together.
 
 ## The process
@@ -13,7 +14,10 @@ together.
    alone. Fix, or say why not.
 3. **Render:** `npx tsx scripts/video/<video>.ts --out <folder>`. It records, cuts to length, and prints each beat's timing.
    It records the development server in real time: save no source file and run nothing heavy meanwhile (a saved file
-   reloads the page, and the take is refused).
+   that reloads the page makes the take refused; a style or component change applied in place isn't detected).
+   *Exception to the fixed point "no sizes outside tokens.css":* the video's own drawings (`cards.ts`, `overlay.ts`)
+   take their colours and fonts from the tokens, but their sizes, radii and shadows are the 1080p canvas's, which no
+   app screen has (the owner, 2026-11-29).
 4. **Expert review of the render:** the same brief, on the files (frames, timings, captions). Fix and render again.
 5. **The owner watches** it, with sound. His notes go back to step 1 or 3.
 6. **Commit** the pipeline's changes with the owner's yes; the videos themselves live outside the repo.
@@ -48,13 +52,13 @@ together.
 - **No doubled denials.** Lists like "No sign-up. No tracking." read as stock copy: say the positive once ("Open it,
   and start. There's nothing to sign up for."). *(script.test.ts.)*
 - **Call to action** at the end: one verb ("Try it now at cinnabar.app"); the cross-fade into the end card starts at its
-  beat, so the last result holds whole; the end card held 3.0 s after the last word,
-  the site on screen at least 5 s in all. **No platform names** on the end card or in its words: they date the video
-  ("free on all your devices"). *(script.test.ts.)*
+  beat, so the last result holds whole; the end card held 3.0 s after the last word (`PACING.endHold`),
+  the site on screen at least 5 s in all (judged in review). **No platform names** on the end card or in its words:
+  they date the video ("free on all your devices"). *(script.test.ts.)*
 - **Length: as long as it needs; at most 2:00 (2:15 tolerated, and slightly over it rather than lose a beat: 2:23)** for the quickstart (the owner, 2026-11-29; another video sets its own in its storyboard); never padded to reach it. Over 2:23 the
   script's cut order removes beats one by one, recording again each time; never faster pacing. The hook, the chapter
   beats and the end card are never cut. *(`LIMITS`, `fitToLimit`, the script's `CUTS`.)*
-- **Words a minute over the whole video**, holds included: about 90–125; the build fails above 135. *(`lengthProblems`.)*
+- **Words a minute over the whole video**, holds included: about 90–125; the render fails above 135. *(`lengthProblems`.)*
   The floor isn't enforced: silent typing, chapter beats and the end hold lower it by design. Padding is judged by
   looking for **beats with no change on screen**, which are cut or given something to show (the v2 review, 2026-11-29).
 
@@ -118,6 +122,10 @@ together.
 - **Voice:** Tom (Enhanced) (Ava (Premium) in v4 and v5's drafts), one setting (`PACING.voice`); for the launch, the owner reading the script, or a premium voice, keeping one
   clip per sentence. Its peaks limited at −6 dBFS, then levelled in two passes (measured, then linear) to −16 LUFS, the peak aimed at −2 dBTP so the AAC
   file lands under −1.5. *(`measureArgs`, `levelArgs`.)*
+- **A person's reading** (`--reading <file>`): the script's lines (`lines.txt`, written with each render) read in one take,
+  a pause of a second or more between them and none inside one, cut at the pauses into one clip a sentence
+  (`splitReading`, `narrationClips`); more sentences heard than the script has is refused, a pause inside one isn't
+  caught. The lines after the reading are spoken by the voice.
 - **Music:** calm, no vocals, 85–100 BPM, licensed (its licence kept beside the video). Ducked 18 dB under the voice
   (0.15 s down, 0.4 s up), driven by the timeline's voice spans. *(`--music <file>`, `duckExpr`; none chosen yet.)*
 

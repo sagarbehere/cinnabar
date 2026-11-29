@@ -31,7 +31,7 @@ describe('a video’s words', () => {
     expect(wrapCaption('aaaa bbbb cccc dddd eeee', 9)).toEqual(['aaaa bbbb', 'cccc dddd', 'eeee']);
   });
 
-  it('breaks after punctuation, and never ends a line on a function word (the v2 review’s four cues)', () => {
+  it('breaks after punctuation, and never ends a line on a function word', () => {
     expect(wrapCaption('Cinnabar picks out the date, the time and the tag.')).toEqual([
       'Cinnabar picks out the date,',
       'the time and the tag.',
@@ -62,7 +62,7 @@ describe('a video’s words', () => {
       );
   });
 
-  it('breaks before a relative clause rather than after its verb (the v3 review’s cue 2)', () => {
+  it('breaks before a relative clause rather than after its verb', () => {
     expect(wrapCaption('A free to-do app that keeps your tasks on your device.')).toEqual([
       'A free to-do app',
       'that keeps your tasks on your device.',
