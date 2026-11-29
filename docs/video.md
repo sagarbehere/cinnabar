@@ -17,7 +17,7 @@ together.
    that reloads the page makes the take refused; a style or component change applied in place isn't detected).
    *Exception to the fixed point "no sizes outside tokens.css":* the video's own drawings (`cards.ts`, `overlay.ts`)
    take their colours and fonts from the tokens, but their sizes, radii and shadows are the 1080p canvas's, which no
-   app screen has; gathered in `cards.ts`'s `TYPE`, `RADIUS` and its named shadows (the owner, 2026-11-29).
+   app screen has; `cards.ts` gathers its type, corners and shadows (`TYPE`, `RADIUS`, its named shadows), `overlay.ts` keeps its pointer's and ring's beside their style (the owner, 2026-11-29).
 4. **Expert review of the render:** the same brief, on the files (frames, timings, captions). Fix and render again.
 5. **The owner watches** it, with sound. His notes go back to step 1 or 3.
 6. **Commit** the pipeline's changes with the owner's yes; the videos themselves live outside the repo.
