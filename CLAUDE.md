@@ -21,7 +21,7 @@ Local-first E2EE todo app (Tauri 2 + Vue 3, SQLite, Evolu sync). `docs/` is the 
 
 ## Fixed points
 - Never hand-edit `docs/generated/*`; run `npm run docs:gen`.
-- No colours, fonts, radii, sizes or shadows outside `packages/ui/tokens.css`.
+- No colours, fonts, radii, sizes or shadows outside `packages/ui/tokens.css` (the video's own drawings excepted: their sizes are the video frame's, `docs/video.md`).
 - Every user action has a command and a keyboard path, and on the phone a touch path (ADR 173).
 - The display name appears only in `packages/core/src/app-info.ts`.
 - Cinnabar will be open source, for anyone to run (the owner, 2026-10-17): code, `infra/` and their docs work for any setup and name none of the owner's machines, addresses or accounts; the project's own public links (`project-links.json`: its source, website and support address) are not those (the owner, 2026-11-26). Those belong in `docs/progress.md`, `docs/process.md`, `docs/runbooks.md`, the ADRs' context and history (`docs/archive/`, `docs/reviews/`; the owner, 2026-11-25) only.

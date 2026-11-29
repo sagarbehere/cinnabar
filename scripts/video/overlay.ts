@@ -3,7 +3,7 @@
  * follows the mouse, with a ripple on each press, fading out when idle; a ring around an area; the zoom, a transform of
  * the page's body (zoom.ts), the viewport kept from scrolling, the window's edges softened while zoomed, and a spotlight
  * that fades back what is around an area; and hiding the toast on screen. Each is a call on `window` (HOOKS). The key
- * badges are drawn in the composite (assembly.ts), outside the window. Drawn outside the body, so the zoom doesn't move them. Colours are the app's tokens; its sizes the video's own (docs/video.md's proposed exception to tokens.css). Given
+ * badges are drawn in the composite (assembly.ts), outside the window. Drawn outside the body, so the zoom doesn't move them. Colours are the app's tokens; its sizes the video's own (docs/video.md's exception to tokens.css). Given
  * to the page as source text (`addInitScript`, on every load): a function compiled by tsx carries helpers the page lacks.
  */
 import { PACING } from './pacing';

@@ -2,7 +2,7 @@
  * The pictures the video draws itself, as pages the size of the canvas to screenshot: the mat around the app's window,
  * and its title bar, the caption in its band, a chapter's label, the opening title, the claims' chips and the end card, in the app's own
  * tokens (packages/ui/tokens.css, inlined: its fonts and colours). Layout as docs/video.md, "Framing" and "Captions"; the
- * sizes, radii and shadows are the 1080p canvas's, which no app screen has: docs/video.md's proposed exception to tokens.css.
+ * sizes, radii and shadows are the 1080p canvas's, which no app screen has: docs/video.md's exception to tokens.css.
  */
 import type { Canvas, Rect } from './zoom';
 
@@ -31,6 +31,24 @@ const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 const CANVAS_BG = `radial-gradient(120% 90% at 15% 0%,color-mix(in srgb,var(--red) 11%,var(--side)),transparent 70%),
 radial-gradient(110% 90% at 90% 100%,color-mix(in srgb,var(--acc) 8%,var(--bg)),transparent 70%),
 color-mix(in srgb,var(--red) 4%,var(--side))`;
+/**
+ * The drawings' type and corners, at the 1080p canvas's size (docs/video.md: the video's own drawings are the one
+ * exception to tokens.css's sizes; their colours and fonts are the app's tokens).
+ */
+const TYPE = {
+  site: '500 112px/1 var(--font-display)',
+  title: '500 96px/1 var(--font-display)',
+  brand: '500 64px/1 var(--font-display)',
+  chapter: '500 40px/1 var(--font-display)',
+  action: '500 36px/1.2 var(--font-body)',
+  line: '400 34px/1.2 var(--font-body)',
+  badge: '600 34px/1.1 var(--font-body)',
+  caption: '500 32px/1.3 var(--font-body)',
+  chip: '500 32px/1 var(--font-body)',
+  windowTitle: '500 19px/1 var(--font-body)',
+} as const;
+const RADIUS = { pill: '999px', label: '14px', card: '22px', caption: '12px' } as const;
+
 /** A soft shadow under what floats over the canvas or the app. */
 const SHADOW =
   '0 18px 50px color-mix(in srgb,var(--shade) 18%,transparent),0 2px 8px color-mix(in srgb,var(--shade) 10%,transparent)';
@@ -67,7 +85,7 @@ border-radius:${WINDOW_RADIUS}px ${WINDOW_RADIUS}px 0 0;background:color-mix(in 
 border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center}
 .lights{position:absolute;left:20px;top:0;height:100%;display:flex;align-items:center;gap:10px}
 .lights i{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--shade) 25%,transparent)}
-.bar span{font:500 19px/1 var(--font-body);color:var(--mute)}`,
+.bar span{font:${TYPE.windowTitle};color:var(--mute)}`,
     `<div class="bg"></div><div class="shadow"></div><div class="bar"><div class="lights"><i style="background:var(--red)"></i><i style="background:var(--star)"></i><i style="background:var(--sync-ok)"></i></div><span>${escape(title)}</span></div>`,
   );
 }
@@ -77,8 +95,8 @@ export function captionHtml(look: Look, lines: readonly string[], canvas: Canvas
   return page(
     look,
     `.band{position:absolute;${at(canvas.band)};display:flex;align-items:center;justify-content:center}
-p{margin:0;padding:8px 22px 10px;border-radius:12px;background:color-mix(in srgb,var(--shade) 75%,transparent);
-color:var(--toast-ink);font:500 32px/1.3 var(--font-body);text-align:center}`,
+p{margin:0;padding:8px 22px 10px;border-radius:${RADIUS.caption};background:color-mix(in srgb,var(--shade) 75%,transparent);
+color:var(--toast-ink);font:${TYPE.caption};text-align:center}`,
     `<div class="band"><p>${lines.map(escape).join('<br>')}</p></div>`,
   );
 }
@@ -102,7 +120,7 @@ export function chapterHtml(look: Look, label: string, canvas: Canvas): string {
   return page(
     look,
     `.label{position:absolute;left:${canvas.window.x + 28}px;top:${canvas.window.y + 28}px;padding:14px 26px 16px;
-border-radius:14px;background:var(--pane);box-shadow:${SHADOW};font:500 40px/1 var(--font-display);color:var(--ink)}
+border-radius:${RADIUS.label};background:var(--pane);box-shadow:${SHADOW};font:${TYPE.chapter};color:var(--ink)}
 b{font-weight:500;color:var(--red);margin-right:14px}`,
     `<div class="label"><b>${escape(number ?? '')}</b>${escape(name ?? '')}</div>`,
   );
@@ -126,8 +144,8 @@ export function badgeHtml(look: Look, label: string, canvas: Canvas): string {
   return page(
     look,
     `.band{position:absolute;${at(canvas.band)};display:flex;align-items:center;padding-left:${left}px;box-sizing:border-box}
-kbd{padding:10px 22px 12px;border-radius:14px;background:var(--toast);color:var(--toast-ink);box-shadow:${SHADOW};
-font:600 34px/1.1 var(--font-body);letter-spacing:.02em}`,
+kbd{padding:10px 22px 12px;border-radius:${RADIUS.label};background:var(--toast);color:var(--toast-ink);box-shadow:${SHADOW};
+font:${TYPE.badge};letter-spacing:.02em}`,
     `<div class="band"><kbd>${escape(label)}</kbd></div>`,
   );
 }
@@ -137,9 +155,9 @@ export function titleHtml(look: Look, o: { name: string; tagline: string }, canv
   return page(
     look,
     `.w{position:absolute;${at(canvas.window)};display:flex;align-items:center;justify-content:center}
-div.c{padding:40px 64px 44px;border-radius:22px;background:var(--pane);box-shadow:${SHADOW};text-align:center}
-h1{font:500 96px/1 var(--font-display);margin:0 0 18px;color:var(--ink)}
-p{font:400 34px/1.2 var(--font-body);margin:0;color:var(--mute)}`,
+div.c{padding:40px 64px 44px;border-radius:${RADIUS.card};background:var(--pane);box-shadow:${SHADOW};text-align:center}
+h1{font:${TYPE.title};margin:0 0 18px;color:var(--ink)}
+p{font:${TYPE.line};margin:0;color:var(--mute)}`,
     `<div class="w"><div class="c"><h1>${escape(o.name)}</h1><p>${escape(o.tagline)}</p></div></div>`,
   );
 }
@@ -157,9 +175,9 @@ export function chipsHtml(look: Look, chips: readonly string[], index: number, c
   return page(
     look,
     `div{position:absolute;left:${canvas.window.x + 22}px;width:${canvas.window.width - 44}px;box-sizing:border-box;top:${canvas.window.y + canvas.window.height - 110}px;display:flex;gap:14px;
-padding:14px;border-radius:999px;background:var(--bg);box-shadow:0 0 30px 22px var(--bg)}
-span{padding:12px 24px 14px;border-radius:999px;background:var(--pane);box-shadow:${SHADOW};color:var(--ink);
-font:500 32px/1 var(--font-body)}
+padding:14px;border-radius:${RADIUS.pill};background:var(--bg);box-shadow:0 0 30px 22px var(--bg)}
+span{padding:12px 24px 14px;border-radius:${RADIUS.pill};background:var(--pane);box-shadow:${SHADOW};color:var(--ink);
+font:${TYPE.chip}}
 span::before{content:'✓';color:var(--ok);margin-right:12px}`,
     `<div>${spans}</div>`,
   );
@@ -175,10 +193,10 @@ export function endCardHtml(
     `body{background:${CANVAS_BG};color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .brand{display:flex;align-items:center;gap:24px;margin-bottom:18px}
 img{width:96px;height:96px}
-h1{font:500 64px/1 var(--font-display);margin:0}
-.line{font:400 34px/1.2 var(--font-body);color:var(--mute);margin:0 0 56px}
-.site{font:500 112px/1 var(--font-display);margin:0 0 30px;color:var(--red)}
-.act{font:500 36px/1.2 var(--font-body);margin:0}`,
+h1{font:${TYPE.brand};margin:0}
+.line{font:${TYPE.line};color:var(--mute);margin:0 0 56px}
+.site{font:${TYPE.site};margin:0 0 30px;color:var(--red)}
+.act{font:${TYPE.action};margin:0}`,
     `<div class="brand"><img src="${o.iconSrc}" alt=""><h1>${escape(o.name)}</h1></div>
 <p class="line">${escape(o.line)}</p>${o.site === null ? '' : `<p class="site">${escape(o.site)}</p>`}
 <p class="act">${escape(o.action)}</p>`,
