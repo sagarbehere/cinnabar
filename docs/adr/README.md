@@ -239,6 +239,7 @@
 | [235](235-the-about-page-and-the-apps-version.md) | The About page and the app's version | accepted; amends 150, 232 |
 | [236](236-the-ios-app-adopts-the-scene-lifecycle.md) | The iOS app adopts the scene lifecycle | accepted; amends 208 |
 | [237](237-one-design-system-type-spacing-and-components.md) | One design system: type as iOS scales it, a spacing scale, and one family of rows, controls and headers | accepted; amends 111, 172, 184, 193 |
+| [238](238-a-task-opened-from-the-palette-is-shown-in-a-list.md) | A task opened from the palette is shown in a list that holds it | accepted |
 
 ## Rules
 
