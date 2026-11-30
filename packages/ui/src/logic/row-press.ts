@@ -23,8 +23,8 @@ export interface RowPressDeps {
   selecting: () => boolean;
   /** [UI-50] Whether the row's menu is open (a long-press opened it): the press then swipes nothing. */
   menuOpen: () => boolean;
-  /** A swipe let go far enough, on a row's key. */
-  swiped: (key: string, way: SwipeWay) => void;
+  /** A swipe let go far enough, on a row's key; `inputAt`, when the finger went down on it ([CMD-33] ADR 242's click guard). */
+  swiped: (key: string, way: SwipeWay, inputAt: number) => void;
   /** [UI-50] A lifted row let go without moving: its menu, for the row's key, at the press's point on the element pressed. */
   menu: (key: string, target: EventTarget, at: Point) => void;
   /** [UI-85] The same in the selection mode: the row added or taken out, as a tap does. */
@@ -38,8 +38,11 @@ export interface PressHost extends LiftHost {
 
 const at = (e: PointerEvent): Point => ({ x: e.clientX, y: e.clientY });
 
-/** A press on the phone; `inert` in the selection mode, where a swipe neither moves the row nor does anything, and its lift is still no tap. */
-type Swiping = { key: string; tracker: ReturnType<typeof rowSwipe>; inert: boolean };
+/**
+ * A press on the phone; `inert` in the selection mode, where a swipe neither moves the row nor does anything, and its lift
+ * is still no tap; `inputAt`, when the finger went down ([CMD-33] ADR 242: the click guard reads it).
+ */
+type Swiping = { key: string; tracker: ReturnType<typeof rowSwipe>; inert: boolean; inputAt: number };
 /** A finger's press that may lift its row (ADR 191), and what its lift acts on. */
 type Hold = { key: string; target: EventTarget; at: Point; stage: ReturnType<typeof holdToLift> };
 
@@ -66,7 +69,7 @@ function liftOutcome(d: RowPressDeps, swallow: { start: () => void }, raised: Ho
   if (!done) return;
   if (done.tracker.swiping()) swallow.start();
   const way = done.tracker.end();
-  if (way && !done.inert) d.swiped(done.key, way);
+  if (way && !done.inert) d.swiped(done.key, way, done.inputAt);
 }
 
 /**
@@ -124,7 +127,7 @@ function startPress(
 ): Swiping | null | false {
   if (d.phone())
     return e.isPrimary && e.button === 0
-      ? { key: row.key, tracker: rowSwipe(at(e), d.widthOf(e)), inert: d.selecting() }
+      ? { key: row.key, tracker: rowSwipe(at(e), d.widthOf(e)), inert: d.selecting(), inputAt: e.timeStamp }
       : false;
   const draggable = !finger && mayDrag(e);
   return d.intent.press(draggable ? row.id : null, at(e)) || finger ? null : false;

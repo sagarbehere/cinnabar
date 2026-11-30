@@ -13,6 +13,7 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
     clear: (h: unknown) => void (h === next && (next = null)),
   };
   const swiped: [string, string][] = [];
+  const swipedAt: number[] = [];
   const drags: string[] = [];
   const menus: [string, EventTarget, { x: number; y: number }][] = [];
   const toggled: string[] = [];
@@ -26,7 +27,7 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
     finger: () => o.finger ?? false,
     selecting: () => o.selecting ?? false,
     menuOpen: () => o.menuOpen ?? false,
-    swiped: (key, way) => void swiped.push([key, way]),
+    swiped: (key, way, inputAt) => void (swiped.push([key, way]), swipedAt.push(inputAt)),
     menu: (key, target, at) => void menus.push([key, target, at]),
     toggle: (key) => void toggled.push(key),
     intent: {
@@ -47,6 +48,7 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
   const target = { closest: () => null };
   const downAt = (x: number, pointerType = 'mouse') =>
     ({
+      timeStamp: 1234,
       pointerId: 1,
       clientX: x,
       clientY: 100,
@@ -79,6 +81,7 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
     win,
     pressedAt,
     swiped,
+    swipedAt,
     drags,
     menus,
     toggled,
@@ -118,6 +121,12 @@ describe('a press on a row (ADR 173 decision 3)', () => {
     h.swipeBy(WIDTH / 2);
     expect(h.swiped).toEqual([['a', 'right']]);
     expect([h.clickSwallowed(), h.clickSwallowed()]).toEqual([true, false]);
+  });
+
+  it('[CMD-33] ADR 242: a swipe carries when its finger went down, for the app’s click guard', () => {
+    const h = host();
+    h.swipeBy(WIDTH / 2);
+    expect(h.swipedAt).toEqual([1234]);
   });
 
   it("[UI-26] R-351 (B-92's class): another pointer's move and lift (WebKit's mouse after a tap) neither swipe the row nor end the finger's press", () => {

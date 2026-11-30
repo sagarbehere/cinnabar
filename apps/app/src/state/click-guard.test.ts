@@ -54,7 +54,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     expect(faults).toEqual([]);
   });
 
-  it('[CMD-33] a click that happened before the move but is handled after it (a busy page) is judged by when it happened', async () => {
+  it('[CMD-33] a click that happened before the move but is handled after it (a busy page) is ignored: it was hit-tested on the moved rows', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack']);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
     await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
@@ -63,7 +63,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     await store.idle(); // the rows moved, then the page got to the click
     store.rowClicked(ids[1]!, 'replace', pressed);
     await store.idle();
-    expect(store.state.selection).toEqual([ids[1]]); // aimed before the move: where it was aimed, so it counts
+    expect(store.state.selection).toEqual([]); // the row it landed on slid there after the click was made
     expect(faults).toEqual([]);
   });
 
