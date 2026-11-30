@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import { expect, goToApp, test } from './support/fixtures';
 import { storageFault } from './support/device';
-import { row } from './support/rows';
+import { row, pointerAway } from './support/rows';
 import { enterTasks } from './support/entry';
 import { APP_DISPLAY_NAME as APP_NAME } from '../../packages/core/src/app-info';
 import { FAULT_LOG } from '../../apps/app/src/fault-log';
@@ -24,6 +24,7 @@ test.describe('when storage fails', () => {
     await expect(alert(page, RUNTIME)).toBeVisible();
     const task = row(page, 'Call electrician about the inverter');
     await task.getByRole('checkbox').click(); // still usable
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(task).toHaveCount(0);
     await expect(page.getByText(/Storage error|\{/)).toHaveCount(0); // no raw error on screen
   });

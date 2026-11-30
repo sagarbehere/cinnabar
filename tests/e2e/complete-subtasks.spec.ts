@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { pinAsView } from './support/entry';
 import { shownKeys } from './support/shown-keys';
-import { row } from './support/rows';
+import { row, pointerAway } from './support/rows';
 import { screenTitle, sidebar, toast, trash } from './support/landmarks';
 import { openTrash, openViewByKey } from './support/screens';
 
@@ -44,6 +44,7 @@ test.describe('completing a task with open subtasks (ADR 044)', () => {
     await expect(dialog(page)).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(toast(page)).toContainText(`Completed “Evolu spike” and ${n} subtasks`);
+    await pointerAway(page); // ADR 241: the dialog gone, the pointer rests over the list, which holds the done rows
     await expect(row(page, 'iOS persistence test')).toHaveCount(0);
   });
 });
