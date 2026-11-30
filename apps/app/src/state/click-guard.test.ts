@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CLICK_GUARD_MS, COMPLETE_LINGER_MS, inputNow } from '@cinnabar/ui/logic';
 import { writtenElsewhere } from '@cinnabar/core/testing';
+import { clickGuard } from './click-guard';
 import { inboxWith } from './testing';
 
 afterEach(() => void vi.useRealTimers());
@@ -112,5 +113,28 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     store.rowClicked(ids[0]!, 'replace', inputNow());
     await store.idle();
     expect([store.state.selection, faults]).toEqual([[ids[0]], []]);
+  });
+
+  it('[CMD-33] a job that moves rows and then fails still ends its window (its error rejects as before)', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const guard = clickGuard({ painted: async () => {} });
+    await expect(
+      guard.unasked(async () => {
+        guard.moved();
+        throw new Error('counts unreadable');
+      }),
+    ).rejects.toThrow('counts unreadable');
+    vi.advanceTimersByTime(CLICK_GUARD_MS);
+    expect(guard.aimedBefore(inputNow())).toBe(false);
+  });
+
+  it('[CMD-33] a job inside another ends the window when the outer one is done, after all its loads', async () => {
+    const guard = clickGuard({ painted: async () => {} });
+    let afterInner = false;
+    await guard.unasked(async () => {
+      await guard.unasked(async () => guard.moved());
+      afterInner = guard.aimedBefore(inputNow() + 60_000); // the outer job's loads still to come: no end yet
+    });
+    expect([afterInner, guard.aimedBefore(inputNow() + 60_000)]).toEqual([true, false]);
   });
 });

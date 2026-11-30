@@ -15,28 +15,30 @@ export function clickGuard(d: { painted: (o: { picture: false }) => Promise<void
   let window = { paintedAt: -Infinity }; // none open: every input is after its end
   /** The window an unasked job's move opened, its end to be set when that job's rows are painted. */
   let unpainted: { paintedAt: number } | null = null;
+  /** Sets the end of the window the finished job opened, once its rows are painted (`windowPainted` never rejects). */
+  const paintedEnd = async () => {
+    const mine = unpainted;
+    unpainted = null;
+    if (!mine) return;
+    await d.painted({ picture: false });
+    if (window === mine) mine.paintedAt = inputNow(); // a later move's window replaces this one
+  };
   /** No window open: the person's own move, or another view's list (its rows aren't the ones that moved). */
   const close = () => void (window = { paintedAt: -Infinity });
   return {
     /**
-     * Runs `job`'s loads as moves the person didn't ask for; a move among them is painted once the job is done (its rows'
-     * data loaded too), and the job resolves when it has been, its window's end set.
+     * Runs `job`'s loads as moves the person didn't ask for; a move among them is painted once the outermost such job is
+     * done (its rows' data loaded too), or has failed (its error the queue's), and the job settles when it has been, its
+     * window's end set: never left open by a failure.
      */
     async unasked<T>(job: () => Promise<T>): Promise<T> {
       unaskedDepth++;
-      let done: T;
       try {
-        done = await job();
+        return await job();
       } finally {
         unaskedDepth--;
+        if (!unaskedDepth) await paintedEnd();
       }
-      const mine = unpainted;
-      unpainted = null;
-      if (mine) {
-        await d.painted({ picture: false });
-        if (window === mine) mine.paintedAt = inputNow(); // a later move's window replaces this one
-      }
-      return done;
     },
     close,
     /** A move of the open list's rows: an unasked one opens a window, its end set once `unasked`'s job is painted. */
