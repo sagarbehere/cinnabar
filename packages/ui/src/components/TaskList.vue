@@ -216,7 +216,8 @@ const virtualizer = useVirtualizer(
     observeElementOffset: shownOffset,
   })),
 );
-useListHold(scroller, (held) => emit('hold', held)); // [CMD-33] ADR 241
+// [CMD-33] ADR 241: rows due to leave wait while a mouse is over the list
+useListHold(scroller, props, emit);
 /** R-261: a hidden probe drawn at a row's height tells the list when the rows' sizes change (`useRowProbe`). */
 const rowProbe = ref<HTMLElement>();
 useRowProbe(rowProbe, () => {

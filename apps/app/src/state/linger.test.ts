@@ -44,7 +44,7 @@ describe('lingering tasks', () => {
     expect(expired).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(expired).toHaveBeenCalledTimes(1);
-    expect(expired).toHaveBeenCalledWith(expect.objectContaining({ destination: 'Upcoming' }));
+    expect(expired).toHaveBeenCalledWith([expect.objectContaining({ destination: 'Upcoming' })]);
     expect(lingering.size).toBe(0);
   });
 
@@ -79,9 +79,9 @@ describe('lingering tasks', () => {
     t.sync(() => false); // a later sync (a selection change) doesn't start them again
     held = false;
     t.release();
-    expect([expired.mock.calls.length, lingering.size]).toEqual([2, 0]);
+    expect([expired.mock.calls, lingering.size]).toEqual([[[[expect.anything(), expect.anything()]]], 0]); // both in one call: one reload
     t.release(); // nothing left to release
-    expect(expired).toHaveBeenCalledTimes(2);
+    expect(expired).toHaveBeenCalledTimes(1);
   });
 
   it('[CMD-33] ADR 241: one that matches again while waiting (undo) is stopped, and the release leaves it; editing it restarts it from full', () => {

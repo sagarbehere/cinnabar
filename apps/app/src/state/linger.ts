@@ -42,7 +42,7 @@ export const statusChanged = (
  */
 export function lingerTimers(
   lingering: Map<string, Linger>,
-  o: { ms: (entry: Linger) => number; now: () => number; expired: (entry: Linger) => void; held: () => boolean },
+  o: { ms: (entry: Linger) => number; now: () => number; expired: (entries: Linger[]) => void; held: () => boolean },
 ) {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   /** ADR 241: the countdowns ended while the list was held, waiting for its release. */
@@ -58,17 +58,19 @@ export function lingerTimers(
   };
   const end = (id: string, entry: Linger) => {
     stop(id);
-    o.expired(entry);
+    o.expired([entry]);
   };
   return {
     stop,
     stopAll: () => [...lingering.keys()].forEach(stop),
-    /** ADR 241: the hold ended: every countdown waiting goes now, together. */
+    /** ADR 241: the hold ended: every countdown waiting goes now, together, in one `expired`. */
     release() {
-      for (const id of [...waiting]) {
+      const entries = [...waiting].flatMap((id) => {
         const entry = lingering.get(id);
-        if (entry) end(id, entry);
-      }
+        stop(id);
+        return entry ? [entry] : [];
+      });
+      if (entries.length) o.expired(entries);
     },
     /** [UI-17] Pauses the countdowns of tasks being edited and (re)starts the others from full. */
     sync(paused: (id: string) => boolean) {
@@ -293,8 +295,10 @@ export function createLingering(d: LingeringDeps) {
   const lingerMs = d.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
   const completeMs = d.lingerMs ?? COMPLETE_LINGER_MS; // [CMD-33] ADR 192; a test's `?linger=` sets it too, so its checks fit inside it (R-311)
   const { state } = d;
-  function expireLinger(entry: Linger) {
-    if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
+  /** Countdowns that ended (one, or [CMD-33] ADR 241 every one waiting for the hold's end): the list drawn again once. */
+  function expireLinger(entries: Linger[]) {
+    for (const entry of entries)
+      if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
     d.post(() => d.loadOutline(), 'Show the list'); // ADR 053
   }
   const countdowns = lingerTimers(state.lingering, {
