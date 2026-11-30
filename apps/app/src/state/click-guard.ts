@@ -26,13 +26,13 @@ export function clickGuard(d: { painted: (o: { picture: false }) => Promise<void
       }
     },
     close,
-    moved() {
+    /** A move of the open list's rows: opens a window (unasked) and resolves once its rows are painted, its end set. */
+    async moved(): Promise<void> {
       if (!unaskedDepth) return close(); // the person's own
       const mine = { paintedAt: Infinity };
       window = mine;
-      void d.painted({ picture: false }).then(() => {
-        if (window === mine) mine.paintedAt = inputNow(); // a later move's window replaces this one
-      });
+      await d.painted({ picture: false });
+      if (window === mine) mine.paintedAt = inputNow(); // a later move's window replaces this one
     },
     /**
      * Whether an input at `at` (an event's `timeStamp`), handled now, was aimed at the rows as they were before the last

@@ -156,11 +156,11 @@ function outlineLoader(d: LoadingDeps) {
       outlineReading(state, v, s),
     ); // grouping never changes it ([FILT-15])
     const held = heldRowsOf(state.lingering); // [CMD-61] drawn where they were, their live rows left out
-    showOutline(held.length ? { ...outline, items: withHeld(outline.items, held) } : outline, v.id);
+    await showOutline(held.length ? { ...outline, items: withHeld(outline.items, held) } : outline, v.id);
   }
 
   /** The outline read for `viewId` becomes what the list shows; the selection and the click guard follow what left. */
-  function showOutline(outline: Outline, viewId: string) {
+  async function showOutline(outline: Outline, viewId: string) {
     // [UI-48] what the list drew from: the last view's rows while this one's were read, so a selection of one of them
     // follows it out (the open view deleted: `settleView`; review F1 of 93f9fad); [CMD-33] a task just completed out of
     // the view among them, which `navigable` now passes over
@@ -169,13 +169,13 @@ function outlineLoader(d: LoadingDeps) {
     const was = sameView ? state.outline : []; // switching views is a new list, not rows moving
     state.outline = markRaw(outline.items); // B-87: raw (app-state.ts)
     state.outlineView = viewId;
-    if (!sameView)
-      guard.close(); // [CMD-33] ADR 242: another view's list, not the rows that moved
-    else if (rowsMoved(was, state.outline)) guard.moved(); // [CMD-33] ADR 242: a row appeared, left or moved
     state.count = outline.count;
     state.shownBelow = outline.shownBelow ?? {}; // [UI-10] for the open-subtasks chip's label
     state.groupCounts = outline.groupCounts ?? {}; // [UI-43] the headings' counts, R-504
     followList(state, before, navigable.value);
+    if (!sameView) return guard.close(); // [CMD-33] ADR 242: another view's list, not the rows that moved
+    // [CMD-33] ADR 242: a row appeared, left or moved: an unasked move's job waits for its paint (two frames), the guard's window's end
+    if (rowsMoved(was, state.outline)) await guard.moved();
   }
 
   const { aimedBefore, unasked } = guard;
