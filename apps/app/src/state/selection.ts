@@ -220,11 +220,8 @@ export function createSelection(d: SelectionDeps) {
     if (state.phone && !state.detailOpen) await d.painted();
     state.detailOpen = true;
   }
-  /** [CMD-31] [UI-103] A task opened as the palette opens one: loaded (the open view may not show it), then selected alone with its details. */
-  async function openTask(id: string) {
-    await d.loadRows([id]);
-    await openTaskNow(id);
-  }
+  /** [UI-55] [UI-110] ADR 239: asks the list for a jump to a row, or (null) for its top (`state.listJump`). */
+  const jumpList = (to: string | null) => void (state.listJump = { to, n: state.listJump.n + 1 });
   /** A row's double-click, queued like a click (ADR 055). */
   const openRow = (idOrKey: string) => d.post(() => openTaskNow(idOrKey), 'Open the task');
   const { onRowContext, rowMenuReady } = rowContext(d, selectNow);
@@ -269,7 +266,7 @@ export function createSelection(d: SelectionDeps) {
     keyFor,
     selectNow,
     openTaskNow,
-    openTask,
+    jumpList,
     select,
     openRow,
     onRowContext,

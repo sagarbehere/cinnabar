@@ -1,6 +1,6 @@
 # 238. A task opened from the palette is shown in a list that holds it
 
-- Status: **accepted (by owner, 2026-11-29, in conversation)**: the approach ("Option 1"), then decisions 4–6 "as recommended"
+- Status: **accepted (by owner, 2026-11-29, in conversation)**: the approach ("Option 1"), then decisions 4–6 "as recommended"; amended by ADR 239 (reminders and *Open its series* open a task this way too, placed as a jump)
 - Date: 2026-11-29
 - Relates to: [CMD-31] (the palette's tasks), [UI-48] (a task opened from the palette that the view doesn't show stays open), [CMD-19] (New subtask's entry row below its parent), [VIEW-15] (All tasks), [UI-59] (the quick filter), [UI-84] (the phone's task screen), [DATA-13] (local state)
 

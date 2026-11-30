@@ -484,14 +484,14 @@ describe('[UI-110] a click', () => {
     expect(await clickOutcome(t.ctx, s, open(later))).toEqual({ today: false, edit: false, select: later, say: null });
   });
 
-  it('[UI-110] the morning summary opens Today with its first named task selected; with that task gone, nothing selected and nothing said', async () => {
+  it('[UI-110] ADR 239 decision 3: the morning summary opens Today with nothing selected, its first named task open, gone or none', async () => {
     const t = createTestCore({ clock });
     const s = await t.schema();
     const id = await t.task({ title: 'Rent', due_date: DAY });
     expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id })).toEqual({
       today: true,
       edit: false,
-      select: id,
+      select: null,
       say: null,
     });
     await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [id] })));

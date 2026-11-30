@@ -312,7 +312,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     ]);
   });
 
-  it('[UI-110] a click opens the app with the reminder’s task selected; one deleted since says so; the summary opens Today with its first named task', async () => {
+  it('[UI-110] a click opens the app with the reminder’s task selected, placed as a jump; one deleted since says so; the summary opens Today at its top, nothing selected (ADR 239)', async () => {
     const { os, notifier } = testNotifier();
     const t = await createTestStore({ notifier });
     const [call, rent] = [
@@ -324,10 +324,20 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const data = (title: string) => clickData([...os.held.values()].find((h) => h.reminder.title === title)!.reminder);
     os.click(data('Call'));
     await t.store.idle();
-    expect([t.store.state.selection, t.store.state.detailOpen]).toEqual([[call], true]);
+    expect([t.store.state.selection, t.store.state.detailOpen, t.store.state.listJump.to]).toEqual([
+      [call],
+      true,
+      call,
+    ]);
+    const asked = t.store.state.listJump.n;
     os.click(data('Today'));
     await t.store.idle();
-    expect([t.store.state.viewId, t.store.state.selection]).toEqual([builtinViewId(t.core.ctx, 'today'), [call]]); // the first it named: timed first
+    expect([t.store.state.viewId, t.store.state.selection, t.store.state.detailOpen]).toEqual([
+      builtinViewId(t.core.ctx, 'today'),
+      [],
+      false,
+    ]);
+    expect(t.store.state.listJump).toEqual({ to: null, n: asked + 1 }); // Today at its top
     await writtenElsewhere(t.core, 'task', rent, { isDeleted: 1, deleted_at: '2026-01-01T00:00:00.000Z' });
     os.click({ opens: JSON.stringify({ kind: 'task', taskId: rent, kinds: ['due'], occurrence: null }) });
     await t.store.idle();

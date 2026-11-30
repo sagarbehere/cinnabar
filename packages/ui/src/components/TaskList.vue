@@ -71,6 +71,8 @@ const props = withDefaults(
     held?: ReadonlySet<string> | undefined;
     /** How long a countdown lasts. */
     lingerMs?: number | undefined;
+    /** [UI-55] [UI-110] ADR 239: a place asked from outside the list: a jump to the row `to`, or its top (null); each `n` once. */
+    jump?: { to: string | null; n: number } | undefined;
     /** [UI-25] ADR 187 point 4: the task the phone's sheet just made, ringed for `ms`. */
     made?: { id: string; ms: number } | null | undefined;
     /** [UI-55] [UI-69] How long a click waits for a second; DOUBLE_CLICK_MS unless a test shortens it. */
@@ -107,6 +109,7 @@ const props = withDefaults(
     editText: undefined,
     lingerMs: undefined,
     held: undefined,
+    jump: undefined,
     made: undefined,
     doubleClickMs: undefined,
     hideCursor: false,
@@ -242,7 +245,8 @@ watch(items, (visible) => emit('range', tasksInView(visible.map((v) => shownRows
 const revealer = listRevealer({
   scroller: () => scroller.value,
   keys: () => shownRows.value,
-  scrollToIndex: (i) => virtualizer.value.scrollToIndex(i, { align: 'auto' }),
+  // a jump's row first at the top, then placed a quarter down once drawn (`keepInView`)
+  scrollToIndex: (i, how) => virtualizer.value.scrollToIndex(i, { align: how === 'jump' ? 'start' : 'auto' }),
 });
 const reveal = revealer.reveal;
 /** [UI-55] The row a click, a right-click or a long-press made active: it is under the pointer, so its becoming active scrolls nothing (B-89). */
@@ -253,9 +257,13 @@ const contextOn = (key: string) => {
   emit('context', key);
 };
 watch(
-  () => props.activeId,
-  (id) => {
-    if (pointer.takes(id) || !id)
+  () => [props.activeId, props.jump?.n] as const,
+  ([id, n], [before, nBefore]) => {
+    const jump = n === nBefore ? undefined : props.jump; // [UI-55] ADR 239: asked from outside the list
+    if (jump?.to === null) revealer.toTop();
+    else if (jump && id && jump.to === id) reveal(id, undefined, 'jump');
+    else if (id === before) return;
+    else if (pointer.takes(id) || !id)
       revealer.forget(); // the pointer's row, where the person is; or none
     else reveal(id);
   },

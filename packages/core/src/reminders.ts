@@ -447,14 +447,14 @@ export interface ClickOutcome {
 /**
  * [UI-110] A click on a reminder, as the tasks are now: its task selected, in Today when Today lists it; one deleted or done since, a sentence instead; an
  * occurrence completed since (its done copy is there, [DATA-57]), the task selected with "Already completed · next …". On the
- * morning summary, Today, with the first task it named selected while that task is open and live.
+ * morning summary, about Today's tasks, Today with nothing selected (ADR 239 decision 3).
  */
 export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: ReminderOpens): Promise<ClickOutcome> {
   if (opens.kind === 'todayProblem') return todayProblemOutcome(ctx, schema);
-  const [task] = opens.taskId ? await decodedTasksOf(ctx, schema, [opens.taskId]) : [];
   const none = { edit: false, select: null };
-  if (opens.kind === 'today')
-    return { today: true, edit: false, select: task?.status === 'open' ? task.id : null, say: null };
+  // the summary's first named task (`taskId`) still travels with it, as older plans hold it; nothing here reads it
+  if (opens.kind === 'today') return { today: true, ...none, say: null };
+  const [task] = await decodedTasksOf(ctx, schema, [opens.taskId]);
   if (!task) return { today: false, ...none, say: CLICK_WORDS.deleted };
   if (task.status === 'done') return { today: false, ...none, say: CLICK_WORDS.done };
   return {

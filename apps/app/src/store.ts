@@ -39,7 +39,7 @@ export async function createAppStore(given: AppOptions) {
   const menu = menuSection(o, { ...below, edit });
   const pick = pickerSection(o, { ...below, edit, menu });
   const drag = dragSection(o, below);
-  const dev = deviceSection(o, { f, list, sel, menu });
+  const dev = deviceSection(o, { f, list, sel, menu, pick });
   const set = settingsSection(o, { f, list, cmd, edit, menu, dev });
   const sections = { ...below, edit, menu, pick, drag, dev, set };
   connectAbove(o, sections);

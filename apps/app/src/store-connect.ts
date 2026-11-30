@@ -80,7 +80,7 @@ function uiFor(b: StoreSections, o: Pick<AppOptions, 'about'>): (t: Target) => U
     ...editor.ui,
     pickSidebarGroup: (purpose) => pickers.openPicker(purpose === 'pin' ? 'pin-group' : 'move-group', t), // [VIEW-05] [CMD-62]
     showTag: b.pick.quick.showTag,
-    openTask: selection.openTask, // [UI-66] [UI-103]
+    openTask: b.pick.picked.openPicked, // [UI-103] ADR 239 decision 4: Open its series
     askCompleteSubtasks: (question) => void (state.ask = { ...question, target: t }),
     confirmKeyTakeover: (question) => void (state.settings.keyConfirm = question),
     ...sync.ui, // [UI-23]

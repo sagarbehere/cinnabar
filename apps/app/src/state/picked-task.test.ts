@@ -1,3 +1,4 @@
+import { queryTasks } from '@cinnabar/core';
 import { writtenElsewhere } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
@@ -39,6 +40,28 @@ describe('a task chosen in the palette (ADR 238)', () => {
     const { store, pack } = await branch();
     await pick(store, pack);
     expect([...shown(store), drawn(store, pack)]).toEqual(['All tasks', [pack], true, true]);
+  });
+
+  it('[CMD-31] [UI-55] ADR 239: the list is asked to place it as a jump, each pick a new ask, the same task again included', async () => {
+    const { store, call } = await branch();
+    await pick(store, call);
+    const first = store.state.listJump;
+    await pick(store, call);
+    expect([first.to, store.state.listJump]).toEqual([call, { to: call, n: first.n + 1 }]);
+  });
+
+  it('[UI-103] ADR 239 decision 4: Open its series opens the series as a pick does: in All tasks when the open view (the Logbook) doesn’t hold it, placed as a jump', async () => {
+    const { store, core, call } = await branch();
+    await store.run('task.setRepeat', { phrase: 'every sun' }, store.on([call]));
+    await store.run('task.toggleComplete', undefined, store.on([call]));
+    const copy = (await queryTasks(core.ctx, await core.schema())).find((r) => r.repeat_of === call)!;
+    await jumpTo(store, 'Logbook');
+    await store.rowsInView([copy.id]); // as the list does for the rows it draws
+    store.select(copy.id, 'replace'); // as a click selects the done occurrence there
+    await store.idle();
+    await store.run('task.openSeries');
+    await store.idle();
+    expect([...shown(store), store.state.listJump.to]).toEqual(['All tasks', [call], true, call]);
   });
 
   it('[CMD-31] one the open view holds but the quick filter hides opens All tasks, without the quick filter', async () => {

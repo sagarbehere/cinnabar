@@ -10,7 +10,7 @@ import { createSettings } from './state/settings';
 import { createSync } from './state/sync';
 import { createUpdates } from './state/updates';
 import { createWakes, planNoter, type WakesDeps } from './state/wakes';
-import type { EntrySection, MenuSection } from './store-editing';
+import type { EntrySection, MenuSection, PickerSection } from './store-editing';
 import type { StoreFoundation } from './store-foundation';
 import type { ListSection, SelectionSection, CommandSection } from './store-list';
 import type { AppOptions } from './store-options';
@@ -18,7 +18,7 @@ import type { AppOptions } from './store-options';
 /** This device's keeping, reminders, updates and wakes, on the layers below them. */
 export function deviceSection(
   o: AppOptions,
-  b: { f: StoreFoundation; list: ListSection; sel: SelectionSection; menu: MenuSection },
+  b: { f: StoreFoundation; list: ListSection; sel: SelectionSection; menu: MenuSection; pick: PickerSection },
 ) {
   const { state, core, schema, queue, toasts } = b.f;
   const { editor } = b.menu;
@@ -33,7 +33,8 @@ export function deviceSection(
     leaveEditor: editor.leaveEditor,
     openFromOutside: editor.openFromOutside,
     openView: selection.openView,
-    openTask: selection.openTask,
+    openTask: b.pick.picked.openPicked, // [UI-110] ADR 239 decision 3
+    jumpList: selection.jumpList,
     editView: async (id) => void (await editor.ui.openViewEditor(id)),
     showProblem: b.f.problems.showProblem,
     toast: (m) => toasts.show(m),

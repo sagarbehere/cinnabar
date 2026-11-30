@@ -78,6 +78,7 @@ defineExpose({ list: () => list.value });
     :lingering="store.state.lingering"
     :held="store.heldIds.value"
     :linger-ms="store.lingerMs"
+    :jump="store.state.listJump"
     :made="store.state.made ? { id: store.state.made, ms: MADE_MARK_MS } : null"
     :double-click-ms="store.doubleClickMs"
     :drag="store.dragView.value?.list"

@@ -288,6 +288,11 @@ export function createAppState(o: AppStateStart) {
     /** [UI-25] ADR 187 point 4: the task the phone's sheet made last, ringed for `MADE_MARK_MS` once the sheet closed. */
     made: null as string | null,
     /**
+     * [UI-55] [UI-110] ADR 239: the list's place asked from outside it: a jump to the row `to` (the active row, placed a
+     * quarter down), or its top (`to` null); `n` counts the asks, so asking the same again is a new ask.
+     */
+    listJump: { to: null as string | null, n: 0 },
+    /**
      * [CMD-27] [CMD-29] The entry row while creating tasks: the parent the new task goes under
      * (null: top level) and where among its siblings (first, last, or right after one).
      * `fallback` keeps it where it was drawn until the task it follows is in the list; if that task leaves, the row moves to its level (`entry.ts`).

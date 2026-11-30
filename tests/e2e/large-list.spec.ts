@@ -22,6 +22,23 @@ async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
   return () => page.locator('.scroller').evaluate((el) => el.scrollHeight);
 }
 
+/** [UI-55] ADR 239: how far down the list the selected row's top is, as a share of the list's height. */
+const selectedAt = (page: Page) =>
+  page.locator('.scroller').evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const r = el.querySelector('[role="treeitem"][aria-selected="true"]')?.getBoundingClientRect();
+    return r ? (r.top - box.top) / box.height : null;
+  });
+
+/** Chooses `title` in Quick find, as a person does. */
+async function quickFind(page: Page, title: string) {
+  await page.keyboard.press(`${mod}+k`);
+  await pickerOpen(page, 'Command palette');
+  await page.keyboard.type(title);
+  await expect(page.getByRole('option', { name: title, exact: true })).toBeVisible();
+  await page.keyboard.press('Enter');
+}
+
 test.describe('scale', () => {
   test('[UI-25] ADR 187 point 4: on the phone a task added from the sheet, placed rows down past the screen, is scrolled to, selected and ringed once the sheet closes', async ({
     page,
@@ -97,6 +114,17 @@ test.describe('scale', () => {
     await expect.poll(height).toBeGreaterThan(before * 1.15); // estimated at the desktop's row, it would grow by a screenful's rows only
   });
 
+  test('[UI-55] [CMD-31] ADR 239: a task chosen in Quick find, near the end of the list, is placed a quarter of the way down it', async ({
+    page,
+  }) => {
+    await anytimeAt2000(page);
+    let title = '';
+    await expect.poll(async () => (title = await taskTitleAt(page, 'Anytime', 0.9))).not.toBe('');
+    await quickFind(page, title);
+    await expect(page.getByRole('treeitem', { selected: true })).toContainText(title);
+    await expect.poll(() => selectedAt(page)).toBeCloseTo(0.25, 1);
+  });
+
   test('[UI-55] R-331: on the phone a task chosen in Quick find, near the end of the list, is scrolled into view', async ({
     page,
   }) => {
@@ -105,14 +133,11 @@ test.describe('scale', () => {
     await expect(page.locator('html')).toHaveAttribute('data-arrangement', 'phone');
     let title = '';
     await expect.poll(async () => (title = await taskTitleAt(page, 'Anytime', 0.9))).not.toBe(''); // past many screens of rows, once their titles are read
-    await page.keyboard.press(`${mod}+k`);
-    await pickerOpen(page, 'Command palette');
-    await page.keyboard.type(title);
-    await expect(page.getByRole('option', { name: title, exact: true })).toBeVisible();
-    await page.keyboard.press('Enter'); // [CMD-51] on the phone its screen opens over the list
+    await quickFind(page, title); // [CMD-51] on the phone its screen opens over the list
     await page.getByRole('complementary', { name: 'Task details' }).getByRole('button', { name: 'Back' }).click();
     const chosen = page.getByRole('treeitem', { selected: true });
     await expect(chosen).toContainText(title);
     await expect(chosen).toBeInViewport({ ratio: 0.9 });
+    await expect.poll(() => selectedAt(page)).toBeCloseTo(0.25, 1); // ADR 239: placed as a jump once shown again
   });
 });

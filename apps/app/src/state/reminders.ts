@@ -32,9 +32,11 @@ export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   onRefresh: OnRefresh;
   /** [UI-108] ADR 223: a jump of the clock within the day. */
   onJump: OnJump;
-  /** [UI-110] What a click opens: a view, a task (loaded, then selected alone with its details), and what it says. */
+  /** [UI-110] What a click opens: a view, a task (shown in a list that holds it, as the palette's pick: ADR 239), and what it says. */
   openView: (id: string) => Promise<void>;
   openTask: (id: string) => Promise<void>;
+  /** [UI-110] ADR 239 decision 3: the morning summary's Today at its top (`selection.ts`). */
+  jumpList: (to: string | null) => void;
   /** [UI-110] ADR 225: Today's notice opens Today's editor while it needs repair. */
   editView: (id: string) => Promise<void>;
   /** [CMD-51] Inside a job: what a click opens, opened as the palette's pick is: the editor, then a screen, left first (R-441). */
@@ -196,6 +198,7 @@ function clickListener(d: RemindersDeps): () => void {
         if (today) await d.openView(todayId);
         if (edit) await d.editView(todayId); // [UI-110] ADR 225: Today's notice while Today needs repair
         if (select) await d.openTask(select);
+        else if (today) d.jumpList(null); // ADR 239 decision 3: the summary, about Today's tasks: Today at its top
       }, 'outside'); // [UI-110] "as choosing it in quick find does" (D153)
     }, 'Open what the reminder names');
   /**

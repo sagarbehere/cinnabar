@@ -135,6 +135,7 @@ export function pickerSection(o: AppOptions, b: Below & { edit: EntrySection; me
     openView: selection.openView,
     openTaskNow: selection.openTaskNow,
     openParent: folding.openParent,
+    jumpList: selection.jumpList,
   });
   const quick = createQuickFilter({
     state,
@@ -170,7 +171,7 @@ export function pickerSection(o: AppOptions, b: Below & { edit: EntrySection; me
     openPicked: picked.openPicked,
     onRefresh: loading.onRefresh,
   });
-  return { quick, pickers };
+  return { quick, pickers, picked };
 }
 
 export type PickerSection = ReturnType<typeof pickerSection>;

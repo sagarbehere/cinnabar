@@ -5,6 +5,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- A task opened from Quick find, a reminder or *Open its series* now lands about a quarter of the way down the list, with room below it for its subtasks and a new subtask, instead of at the list's bottom edge; a task already in good view doesn't move.
+- Clicking the morning summary opens Today at its top, with no task selected, instead of opening the first task it names.
+- A reminder of a task Today doesn't list opens it in a list that holds it (the open view, else All tasks), as Quick find does, instead of its details alone.
 - On the Mac, the new-version notice's *Download* opens the steps for updating on cinnabar.app's Install page (quit Cinnabar first, then replace it from the new disk image), not just the download link.
 - Settings' and Help's first tab, and Help's *‹ About* back to a page, now line up with the screen's title, as meant (they sat 2 pixels left of it); a task's *Properties* label sits a little further from its fields, and on the phone a task's chips a little further below its title.
 - Help → About's *License* row reads "AGPL 3.0 + exception", as Cinnabar's license isn't plain AGPL; on the phone a long address wraps after a slash beside its one-line label.
