@@ -16,6 +16,7 @@ How to run, update and debug the sync relay that serves the owner's devices (ADR
 How the owner's web app is served (ADR 147); the generic how-to is `infra/web/README.md`.
 - **Where:** the Pages project `cinnabar`, in the Cloudflare account that holds the `cinnabar.app` zone (and the relay's tunnel); custom domain `app.cinnabar.app`. Its origin never changes ([SYNC-14]).
 - **Deploys:** only by the owner, from the Mac, after the unit's push: `npm run deploy:web -- --project cinnabar --relay wss://sync.cinnabar.app` (it warns if the build speaks another Evolu protocol than the relay, ADR 153, and refuses a commit with no passing full run unless given `--without-full-run "<reason>"`, ADR 205; Wrangler signed in with `npx wrangler@4.147.0 login`). A session prepares the step and gives it to the owner.
+- **When (ADR 240):** at any commit with a passed full run, between releases too; a native release (a version bump) deploys the web app of the same commit. Not a commit whose unit writes a stored form older apps can't read (a new setting, kind of value or field; its review says so): that waits until a native release that reads it is out.
 - **First looks:** the checks in `infra/web/README.md`; Pages' dashboard lists each deployment with its commit.
 - **Keep the zone's RUM off** (*Speed* → *Real User Measurements*): it injected Cloudflare's analytics beacon into the page, which the policy refuses (2026-10-19). With a browser's headers, `curl -s -H 'Accept: text/html' -A Mozilla https://app.cinnabar.app/ | grep cloudflareinsights` finds nothing.
 

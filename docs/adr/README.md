@@ -241,6 +241,7 @@
 | [237](237-one-design-system-type-spacing-and-components.md) | One design system: type as iOS scales it, a spacing scale, and one family of rows, controls and headers | accepted; amends 111, 172, 184, 193 |
 | [238](238-a-task-opened-from-the-palette-is-shown-in-a-list.md) | A task opened from the palette is shown in a list that holds it | accepted; amended by 239 |
 | [239](239-a-task-opened-from-outside-the-list.md) | A task opened from outside the list, and what a notification opens | accepted |
+| [240](240-the-web-app-between-releases-the-native-apps-together.md) | The web app between releases; the native apps released together | accepted |
 
 ## Rules
 
