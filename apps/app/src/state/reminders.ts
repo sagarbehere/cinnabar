@@ -198,7 +198,7 @@ function clickListener(d: RemindersDeps): () => void {
         if (today) await d.openView(todayId);
         if (edit) await d.editView(todayId); // [UI-110] ADR 225: Today's notice while Today needs repair
         if (select) await d.openTask(select);
-        else if (today) d.jumpList(null); // ADR 239 decision 3: the summary, about Today's tasks: Today at its top
+        else if (opens.kind === 'today') d.jumpList(null); // ADR 239 decision 3: the summary, about Today's tasks: Today at its top; Today's notice as before
       }, 'outside'); // [UI-110] "as choosing it in quick find does" (D153)
     }, 'Open what the reminder names');
   /**

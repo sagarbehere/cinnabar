@@ -137,8 +137,9 @@ export interface ReminderTask {
 }
 
 /**
- * [UI-110] What a click on a reminder opens: its task (with the kinds and instant it reminded of), Today with the summary's
- * first named task, or, for Today's notice ([UI-105]), what Today's state is when clicked (ADR 225).
+ * [UI-110] What a click on a reminder opens: its task (with the kinds and instant it reminded of), Today (the summary,
+ * ADR 239 decision 3: its `taskId` null, a task id only in a plan made before, read and not used), or, for Today's notice
+ * ([UI-105]), what Today's state is when clicked (ADR 225).
  */
 export type ReminderOpens =
   | { kind: 'task'; taskId: string; kinds: readonly ReminderKind[]; occurrence: IsoDate | null }
@@ -236,7 +237,7 @@ function summaryOf(tasks: readonly TodayTask[], morning: Morning): Reminder | nu
   const more = items.length - named.length;
   const names = named.map((i) => (i.kinds.length ? `${i.task.title} (${listText(i.kinds)})` : i.task.title));
   const body = !names.length ? plural(more, 'task', 'tasks') : listText(more ? [...names, `${more} more`] : names);
-  return morningOf(morning, body, { kind: 'today', taskId: named[0]?.task.id ?? null });
+  return morningOf(morning, body, { kind: 'today', taskId: null }); // ADR 239 decision 3: Today alone, no task
 }
 
 /** [UI-105] ADR 225 decision 2: what Today's notice says in place of the summary when Today can't be read. */
@@ -452,7 +453,6 @@ export interface ClickOutcome {
 export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: ReminderOpens): Promise<ClickOutcome> {
   if (opens.kind === 'todayProblem') return todayProblemOutcome(ctx, schema);
   const none = { edit: false, select: null };
-  // the summary's first named task (`taskId`) still travels with it, as older plans hold it; nothing here reads it
   if (opens.kind === 'today') return { today: true, ...none, say: null };
   const [task] = await decodedTasksOf(ctx, schema, [opens.taskId]);
   if (!task) return { today: false, ...none, say: CLICK_WORDS.deleted };

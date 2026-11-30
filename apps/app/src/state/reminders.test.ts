@@ -385,6 +385,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
       7,
       `Today’s filter needs repair: open ${APP_DISPLAY_NAME} to fix it.`,
     ]);
+    const asked = t.store.state.listJump.n;
     os.click(clickData(notices[0]!.reminder));
     await t.store.idle();
     expect([t.store.state.viewId, t.store.state.screen, t.store.state.editor?.viewId]).toEqual([
@@ -392,6 +393,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
       'editor',
       today,
     ]);
+    expect(t.store.state.listJump.n).toBe(asked); // ADR 239 decision 3: the notice as before, no jump to Today's top
     expect(t.faults).toEqual([]);
   });
 
@@ -416,6 +418,23 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const t = await createTestStore({ notifier: clickedNotifier(held), storage: first.core.storage, localState });
     await t.store.idle();
     expectOpenOnToday(t, id);
+  });
+
+  it('[UI-110] ADR 239 decision 3: a reminder of a task neither Today nor the open view (the Inbox) holds opens it in All tasks, placed as a jump', async () => {
+    const localState = createMemoryLocalState();
+    const first = await createTestStore({ notifier: null, localState });
+    await first.store.run('view.jump.1'); // the Inbox, kept as the last view
+    const id = await first.core.task({ title: 'Call', due_date: TOMORROW, due_time: '15:00', inbox: false });
+    await first.store.idle();
+    const held = { opens: JSON.stringify({ kind: 'task', taskId: id, kinds: ['due'], occurrence: null }) };
+    const t = await createTestStore({ notifier: clickedNotifier(held), storage: first.core.storage, localState });
+    await t.store.idle();
+    expect([
+      t.store.state.viewId,
+      t.store.state.selection,
+      t.store.state.detailOpen,
+      t.store.state.listJump.to,
+    ]).toEqual([builtinViewId(t.core.ctx, 'all'), [id], true, id]);
   });
 
   it('[UI-107] in a browser there is no switch: Settings shows the browser’s words, and the morning time can still be changed', async () => {

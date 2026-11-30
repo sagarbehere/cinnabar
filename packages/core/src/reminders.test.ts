@@ -135,7 +135,7 @@ describe('[UI-105] the morning summary', () => {
       'Today',
       'Send invoice (due), Pay rent (deadline), Apple (due) and 2 more',
     ]);
-    expect(first!.opens).toEqual({ kind: 'today', taskId: 'd' });
+    expect(first!.opens).toEqual({ kind: 'today', taskId: null }); // ADR 239 decision 3: Today alone
   });
 
   it('[UI-105] each with its kinds that day, or “overdue” for a date before it, or none; three or fewer all named; an empty Today sends none', () => {
