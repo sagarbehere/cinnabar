@@ -93,4 +93,24 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     expect(store.state.selection).toEqual([ids[1]]);
     expect(faults).toEqual([]);
   });
+
+  it('[CMD-33] an unasked move’s job ends once its rows are painted, and the window’s end is set then, not before', async () => {
+    let hold: (() => void) | null = null;
+    let holding = false;
+    const painted = () => (holding ? new Promise<void>((r) => void (hold = r)) : Promise.resolve());
+    const { store, core, ids, faults } = await inboxWith(['Plan trip'], { painted });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    holding = true;
+    await core.task({ title: 'Arrived', inbox: true }); // from elsewhere: its job draws it, then waits for the paint
+    await vi.waitFor(() => expect(hold).not.toBeNull());
+    expect(store.testing.aimedBefore(inputNow() + 60_000)).toBe(true); // painted not yet: the window has no end
+    holding = false;
+    hold!();
+    await store.idle();
+    vi.advanceTimersByTime(CLICK_GUARD_MS);
+    expect(store.testing.aimedBefore(inputNow())).toBe(false); // ended half a second after the paint
+    store.rowClicked(ids[0]!, 'replace', inputNow());
+    await store.idle();
+    expect([store.state.selection, faults]).toEqual([[ids[0]], []]);
+  });
 });

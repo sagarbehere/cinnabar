@@ -13,26 +13,36 @@ import { CLICK_GUARD_MS, inputNow } from '@cinnabar/ui/logic';
 export function clickGuard(d: { painted: (o: { picture: false }) => Promise<void> }) {
   let unaskedDepth = 0;
   let window = { paintedAt: -Infinity }; // none open: every input is after its end
+  /** The window an unasked job's move opened, its end to be set when that job's rows are painted. */
+  let unpainted: { paintedAt: number } | null = null;
   /** No window open: the person's own move, or another view's list (its rows aren't the ones that moved). */
   const close = () => void (window = { paintedAt: -Infinity });
   return {
-    /** Runs `job`'s loads as moves the person didn't ask for. */
+    /**
+     * Runs `job`'s loads as moves the person didn't ask for; a move among them is painted once the job is done (its rows'
+     * data loaded too), and the job resolves when it has been, its window's end set.
+     */
     async unasked<T>(job: () => Promise<T>): Promise<T> {
       unaskedDepth++;
+      let done: T;
       try {
-        return await job();
+        done = await job();
       } finally {
         unaskedDepth--;
       }
+      const mine = unpainted;
+      unpainted = null;
+      if (mine) {
+        await d.painted({ picture: false });
+        if (window === mine) mine.paintedAt = inputNow(); // a later move's window replaces this one
+      }
+      return done;
     },
     close,
-    /** A move of the open list's rows: opens a window (unasked) and resolves once its rows are painted, its end set. */
-    async moved(): Promise<void> {
+    /** A move of the open list's rows: an unasked one opens a window, its end set once `unasked`'s job is painted. */
+    moved() {
       if (!unaskedDepth) return close(); // the person's own
-      const mine = { paintedAt: Infinity };
-      window = mine;
-      await d.painted({ picture: false });
-      if (window === mine) mine.paintedAt = inputNow(); // a later move's window replaces this one
+      window = unpainted = { paintedAt: Infinity };
     },
     /**
      * Whether an input at `at` (an event's `timeStamp`), handled now, was aimed at the rows as they were before the last
