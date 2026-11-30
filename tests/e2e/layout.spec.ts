@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { APP, expect, test } from './support/fixtures';
+import { APP, expect, test, loadPage } from './support/fixtures';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
 import { row, taskPane } from './support/rows';
@@ -191,7 +191,7 @@ test.describe('state', () => {
       const url = new URL(r.url());
       if (url.hostname !== 'localhost') external.push(r.url());
     });
-    await page.goto(APP);
+    await loadPage(page, APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await page.keyboard.press('n');
     await expect(entryRow(page)).toBeFocused();

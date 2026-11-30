@@ -13,8 +13,7 @@ function setup() {
     trash: { select: (row) => ran.push(`select trash ${row}`), target: (row) => `trash row ${row}` },
     view: (id) => (id === 'gone' ? undefined : `view ${id}`),
     group: (id) => (id === 'gone' ? undefined : `group ${id}`),
-    justShifted: () => shifted,
-    sameSpotPx: 6,
+    aimedBefore: () => shifted,
   });
   return { ran, runner, shift: (on: boolean) => (shifted = on), openTrash: () => (trashOpen = true) };
 }
@@ -61,26 +60,25 @@ describe('a control runs its command (ADR 101)', () => {
     ]);
   });
 
-  it('[CMD-33] a guarded click at the same spot right after a row left is ignored; elsewhere, or later, it runs', async () => {
+  it('[CMD-33] ADR 242: a guarded click right after the list’s rows changed is ignored, anywhere; a moment later it runs', async () => {
     const { ran, runner, shift } = setup();
-    await runner('task.toggleComplete', { row: 'a', guardAt: { x: 10, y: 100 } });
-    shift(true); // "a" left; "b" slid under the pointer
-    await runner('task.toggleComplete', { row: 'b', guardAt: { x: 12, y: 103 } });
-    await runner('task.toggleComplete', { row: 'c', guardAt: { x: 10, y: 140 } }); // another spot
+    await runner('task.toggleComplete', { row: 'a', inputAt: 1 });
+    shift(true); // the rows changed: "b" slid up, or another device's task arrived
+    await runner('task.toggleComplete', { row: 'b', inputAt: 1 });
+    await runner('task.toggleComplete', { row: 'c', inputAt: 1 }); // another row, lower down: aimed at the old layout too
     shift(false);
-    await runner('task.toggleComplete', { row: 'd', guardAt: { x: 10, y: 140 } }); // the same spot, but later
+    await runner('task.toggleComplete', { row: 'd', inputAt: 1 }); // later
     expect(ran.filter((r) => !r.startsWith('select'))).toEqual([
       'task.toggleComplete undefined on row a',
-      'task.toggleComplete undefined on row c',
       'task.toggleComplete undefined on row d',
     ]);
   });
 
   it('[CMD-33] the guard is only for a control that asks for it', async () => {
     const { ran, runner, shift } = setup();
-    await runner('task.toggleComplete', { row: 'a', guardAt: { x: 10, y: 100 } });
+    await runner('task.toggleComplete', { row: 'a', inputAt: 1 });
     shift(true);
-    await runner('tree.collapse', { row: 'b' }); // the chevron, at the same spot
+    await runner('tree.collapse', { row: 'b' }); // the chevron: it shows or hides rows, and acts on no task
     expect(ran.filter((r) => !r.startsWith('select'))).toEqual([
       'task.toggleComplete undefined on row a',
       'tree.collapse undefined on row b',

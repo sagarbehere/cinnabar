@@ -1,6 +1,6 @@
 # 036. Completing or reopening a task is instant; the countdown is only for edits
 
-- Status: accepted (by owner, 2026-09-30); amended by ADR 044 (completing a task with open subtasks asks first) and ADR 192 (a completed or reopened task stays 2 seconds, ticked, without a ring, then leaves); amended by ADR 241 (a countdown that ends while a pointer is over the list waits until it leaves)
+- Status: accepted (by owner, 2026-09-30); amended by ADR 044 (completing a task with open subtasks asks first) and ADR 192 (a completed or reopened task stays 2 seconds, ticked, without a ring, then leaves); amended by ADR 241 (superseded by ADR 242); amended by ADR 242 (a click right after the list's rows change is ignored)
 - Date: 2026-09-30
 - Amends: ADR 019 decision 7 (completed tasks no longer linger), ADR 021 and ADR 025 (the countdown now applies only to created and edited tasks).
 

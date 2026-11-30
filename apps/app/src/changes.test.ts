@@ -6,6 +6,7 @@ function setup() {
   const log: string[] = [];
   const queued: (() => unknown)[] = [];
   const t = trackChanges({
+    unasked: (job) => job(),
     post: (job) => void queued.push(job),
     refresh: async () => void log.push('refresh'),
     maintenance: async () => void log.push('maintenance'),
@@ -45,6 +46,7 @@ describe('when the list refreshes (ADR 057)', () => {
     let fail = true;
     const log: string[] = [];
     const t = trackChanges({
+      unasked: (job) => job(),
       post: () => {},
       refresh: async () => {
         log.push('refresh');
@@ -77,6 +79,7 @@ describe('whether the last refresh is current (R-112)', () => {
     let finish!: () => void;
     let fail = false;
     const t = trackChanges({
+      unasked: (job) => job(),
       post: () => undefined,
       refresh: () => (fail ? Promise.reject(new Error('down')) : new Promise<void>((done) => void (finish = done))),
       maintenance: async () => undefined,

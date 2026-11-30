@@ -1,6 +1,6 @@
 // The store's layers that run commands (ADR 159): the tag list, the row editor, the entry row, the sidebar's chrome,
 // the menus, the view editor, the phone's stack, the quick filter, the pickers, dragging and the controls.
-import { SAME_SPOT_PX, listCursor, windowTimers } from '@cinnabar/ui/logic';
+import { listCursor, windowTimers } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
 import { controlRunner } from './controls';
 import { dragView as drawDrag, type DragDeps } from './drag';
@@ -205,7 +205,7 @@ export function dragSection(o: AppOptions, b: Below) {
   const sidebarDragView = computed(sidebar.sidebarDragView);
   const runControl = controlsFor(state, {
     run: b.cmd.run,
-    justShifted: loading.justShifted,
+    aimedBefore: loading.aimedBefore,
     select: selection.select,
     on: b.cmd.on,
     trashSelect: b.list.screens.trashActions.select,
@@ -221,7 +221,7 @@ type ControlOptions = Parameters<typeof controlRunner<Target>>[0];
 /** [UI-61] A control's click (ADR 101): its command, on its row (a list row, or the Trash's), its view (ADR 104) or its tasks (ADR 164) when it names one. */
 function controlsFor(
   state: AppState,
-  d: Pick<ControlOptions, 'run' | 'justShifted'> & {
+  d: Pick<ControlOptions, 'run' | 'aimedBefore'> & {
     select: (row: string, how: 'replace') => unknown;
     on: ControlOptions['list']['target'];
     trashSelect: ControlOptions['trash']['select'];
@@ -231,8 +231,7 @@ function controlsFor(
   return controlRunner<Target>({
     run: d.run,
     inTrash: () => state.screen === 'trash',
-    justShifted: d.justShifted,
-    sameSpotPx: SAME_SPOT_PX,
+    aimedBefore: d.aimedBefore,
     list: { select: (row) => d.select(row, 'replace'), target: d.on }, // a row's tasks, or a control's (ADR 164)
     trash: { select: d.trashSelect, target: (row) => onTrashRow(d.now(), row) },
     view: (id) => viewTarget(state.views, id, 'settings'), // [UI-58] ADR 104

@@ -88,6 +88,7 @@ const titleClick = (key: string) => ({
   onTitle: true,
   at: { x: 0, y: 0 },
   detail: 1,
+  inputAt: 0,
 });
 
 describe('a task row’s gestures, together', () => {

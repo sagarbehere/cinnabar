@@ -1,4 +1,4 @@
-import { APP, expect, test } from './support/fixtures';
+import { APP, expect, test, loadPage } from './support/fixtures';
 import { queueIdle } from './support/queue';
 import { openQuickAdd, palette, quickAddField, quickAddSheet } from './support/entry';
 import { smallTargets } from './support/phone';
@@ -157,7 +157,7 @@ test('@phone [UI-72] [UI-88] a hold on a toast in the sheet ends when the sheet 
   page,
 }) => {
   await page.clock.install(); // the phone's 3 s on Playwright's clock
-  await page.goto(APP);
+  await loadPage(page, APP);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
   const sheet = quickAddSheet(page);
   await openQuickAdd(page);

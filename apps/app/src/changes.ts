@@ -22,6 +22,8 @@ export function trackChanges(o: {
   post: Runner['post'];
   refresh: () => Promise<void>;
   maintenance: () => Promise<unknown>;
+  /** [CMD-33] ADR 242: runs a job whose loads move rows the person didn't ask to move (`loading.ts`). */
+  unasked: (job: () => Promise<void>) => Promise<void>;
 }): ChangeTracker {
   let count = 0;
   let refreshedAt = 0;
@@ -42,10 +44,12 @@ export function trackChanges(o: {
   };
   const showChanges = oneWaiting(
     o.post,
-    async () => {
-      await o.maintenance();
-      await catchUp();
-    },
+    // a change a command made is caught up at that command's end; one still to show here came from elsewhere
+    () =>
+      o.unasked(async () => {
+        await o.maintenance();
+        await catchUp();
+      }),
     'Show the changes',
   );
   const changed = () => {

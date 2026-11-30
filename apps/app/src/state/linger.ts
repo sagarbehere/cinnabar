@@ -36,42 +36,23 @@ export const statusChanged = (
   statuses: ReadonlyMap<string, Status>,
 ): string[] => [...lingering].filter(([id, l]) => statuses.has(id) && statuses.get(id) !== l.status).map(([id]) => id);
 
-/**
- * The countdowns' timers, for the lingering tasks in `lingering`; `ms`: how long each kind's runs. [CMD-33] ADR 241: a
- * countdown that ends while `held()` waits, its row in place, and every one waiting goes together at `release()`.
- */
+/** The countdowns' timers, for the lingering tasks in `lingering`; `ms`: how long each kind's runs. */
 export function lingerTimers(
   lingering: Map<string, Linger>,
-  o: { ms: (entry: Linger) => number; now: () => number; expired: (entries: Linger[]) => void; held: () => boolean },
+  o: { ms: (entry: Linger) => number; now: () => number; expired: (entry: Linger) => void },
 ) {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
-  /** ADR 241: the countdowns ended while the list was held, waiting for its release. */
-  const waiting = new Set<string>();
   const pause = (id: string) => {
     clearTimeout(timers.get(id));
     timers.delete(id);
-    waiting.delete(id);
   };
   const stop = (id: string) => {
     pause(id);
     lingering.delete(id);
   };
-  const end = (id: string, entry: Linger) => {
-    stop(id);
-    o.expired([entry]);
-  };
   return {
     stop,
     stopAll: () => [...lingering.keys()].forEach(stop),
-    /** ADR 241: the hold ended: every countdown waiting goes now, together, in one `expired`. */
-    release() {
-      const entries = [...waiting].flatMap((id) => {
-        const entry = lingering.get(id);
-        stop(id);
-        return entry ? [entry] : [];
-      });
-      if (entries.length) o.expired(entries);
-    },
     /** [UI-17] Pauses the countdowns of tasks being edited and (re)starts the others from full. */
     sync(paused: (id: string) => boolean) {
       for (const [id, entry] of lingering) {
@@ -83,10 +64,8 @@ export function lingerTimers(
           timers.set(
             id,
             setTimeout(() => {
-              timers.delete(id);
-              if (o.held())
-                waiting.add(id); // ADR 241: its row stays until the hold ends (`release`)
-              else end(id, entry);
+              stop(id);
+              o.expired(entry);
             }, o.ms(entry)),
           );
         }
@@ -106,6 +85,8 @@ export interface LingeringDeps {
   /** [UI-59] What the list shows: the view's filter, narrowed by the quick filter. */
   shownFilter: (v: View) => Filter;
   loadOutline: () => Promise<void>;
+  /** [CMD-33] ADR 242: runs a load that moves rows the person didn't ask to move (`loading.ts`). */
+  unasked: (job: () => Promise<void>) => Promise<void>;
   /** [UI-42] The sidebar's views in order, for where a task went. */
   sidebarViews: ComputedRef<{ inOrder: View[] }>;
   showToast: (message: string) => void;
@@ -295,22 +276,15 @@ export function createLingering(d: LingeringDeps) {
   const lingerMs = d.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
   const completeMs = d.lingerMs ?? COMPLETE_LINGER_MS; // [CMD-33] ADR 192; a test's `?linger=` sets it too, so its checks fit inside it (R-311)
   const { state } = d;
-  /** Countdowns that ended (one, or [CMD-33] ADR 241 every one waiting for the hold's end): the list drawn again once. */
-  function expireLinger(entries: Linger[]) {
-    for (const entry of entries)
-      if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
-    d.post(() => d.loadOutline(), 'Show the list'); // ADR 053
+  function expireLinger(entry: Linger) {
+    if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
+    d.post(() => d.unasked(d.loadOutline), 'Show the list'); // ADR 053; [CMD-33] ADR 242: a row whose time ended
   }
   const countdowns = lingerTimers(state.lingering, {
     ms: (e) => (e.kind === 'countdown' ? lingerMs : completeMs),
     now: timerNow,
     expired: expireLinger,
-    held: () => state.listHold, // [CMD-33] ADR 241: nothing moves under a pointer at work in the list
   }); // [CMD-61] a held row: a completion's time
-  vueWatch(
-    () => state.listHold,
-    (held) => !held && countdowns.release(),
-  );
 
   const watch = watchedBefore(d);
 

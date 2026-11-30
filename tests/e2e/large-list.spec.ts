@@ -1,7 +1,7 @@
 // [UI-29] at scale, in a file of its own: the dataset is built in Node, so a change to the code that
 // builds it chooses this test alone (ADR 058).
 import type { Page } from '@playwright/test';
-import { EMPTY_APP, expect, test } from './support/fixtures';
+import { EMPTY_APP, expect, test, loadPage } from './support/fixtures';
 import { framesPass, within } from './support/timing';
 import { largeExport } from './support/dataset';
 import { importFile } from './support/import';
@@ -13,7 +13,7 @@ import { openView, openViewByKey } from './support/screens';
 
 /** Anytime on the 2,000-task seed (979 rows, a few drawn): the list's whole height, as the virtualizer lays it out. */
 async function anytimeAt2000(page: Page): Promise<() => Promise<number>> {
-  await page.goto(EMPTY_APP);
+  await loadPage(page, EMPTY_APP);
   await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
   await importFile(page, await largeExport(2000));
   await page.keyboard.press('Escape');
@@ -85,7 +85,7 @@ test.describe('scale', () => {
 
   test('[UI-29] the list is virtualized', async ({ page }) => {
     const file = await largeExport(2000); // built through core in Node, loaded through import (ADR 056)
-    await page.goto(EMPTY_APP);
+    await loadPage(page, EMPTY_APP);
     await expect(page.getByRole('button', { name: 'Inbox' })).toBeVisible();
     await importFile(page, file);
     await page.keyboard.press('Escape'); // back from Settings to the list

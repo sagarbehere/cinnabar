@@ -49,6 +49,11 @@ function listSurface(b: StoreSections) {
     rowsInView: loading.rowsInView,
     select: b.sel.selection.select,
     openRow: b.sel.selection.openRow,
+    /** [CMD-33] ADR 242: a click on a row (select) or a double-click (open), at `inputAt`: ignored when aimed at rows that moved meanwhile. */
+    rowClicked: (row: string, mode: 'replace' | 'extend' | 'toggle', inputAt?: number) =>
+      inputAt !== undefined && b.list.loading.aimedBefore(inputAt) ? undefined : b.sel.selection.select(row, mode),
+    rowOpened: (row: string, inputAt: number) =>
+      b.list.loading.aimedBefore(inputAt) ? undefined : b.sel.selection.openRow(row),
   };
 }
 
@@ -93,8 +98,6 @@ function editingSurface(b: StoreSections) {
   return {
     showProblem: b.f.problems.showProblem,
     cursorShown: (on: boolean) => void (state.showCursor = on),
-    /** [CMD-33] ADR 241: the person working in the list or not; rows due to leave wait while they are. */
-    holdList: (held: boolean) => void (state.listHold = held), // the same value again changes nothing (Vue triggers on a change)
     endRename: rowEditor.endRename,
     closePicker: () => void (state.picker = null),
     editorSession: editor.editorSession,
@@ -179,7 +182,7 @@ function restSurface(o: AppOptions, b: StoreSections) {
     // and the undo history's version (R-364: the sweep's, as a toast's Undo records it, ADR 060).
     testing: {
       view,
-      justShifted: b.list.loading.justShifted,
+      aimedBefore: b.list.loading.aimedBefore,
       navigable: b.list.loading.navigable,
       undoVersion: () => undo.version,
       openViewEditor: (...a: Parameters<typeof openViewEditor>) =>

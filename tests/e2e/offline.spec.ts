@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { UPDATE_READY } from '../../packages/core/src/updates';
 import { palette } from './support/entry';
-import { EMPTY_APP, expect, test } from './support/fixtures';
+import { EMPTY_APP, expect, test, loadPage } from './support/fixtures';
 import { help, sidebar } from './support/landmarks';
 import { DEFAULT_PORTS } from './support/server';
 import { REPO_ROOT } from '../../scripts/lib/paths';
@@ -60,7 +60,7 @@ test('[UI-39] the web build installs as an app and launches offline after the fi
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'one build, served once: Chromium');
-  await page.goto(`${ORIGIN}${EMPTY_APP}`);
+  await loadPage(page, `${ORIGIN}${EMPTY_APP}`);
   await expect(sidebar(page)).toBeVisible();
   await expect(page.getByRole('tree')).toBeAttached(); // a new install's list is empty: there, with no height
 
@@ -110,7 +110,7 @@ test('[UI-81] a new version waits: the banner pushes the window down; × hides i
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'one build, served once: Chromium');
-  await page.goto(`${ORIGIN}${EMPTY_APP}`);
+  await loadPage(page, `${ORIGIN}${EMPTY_APP}`);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await page.reload(); // a launch after the first visit: the worker controls the page, so a new one waits
   expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
@@ -165,7 +165,7 @@ test('[UI-81] on a first visit, which no worker controls, a new version doesn’
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'one build, served once: Chromium');
-  await page.goto(`${ORIGIN}${EMPTY_APP}`);
+  await loadPage(page, `${ORIGIN}${EMPTY_APP}`);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
   appendFileSync(join(outDir, 'sw.js'), '\n// a version during the first visit\n');

@@ -59,7 +59,8 @@ const emit = defineEmits<{
   /** [CMD-44] Enter or a click elsewhere with something changed. */
   rename: [edit: Changed<RowEdit>];
   'cancel-rename': [];
-  open: [];
+  /** A double-click: its event, whose time the click guard reads ([CMD-33] ADR 242). */
+  open: [e: MouseEvent];
 }>();
 
 /** [UI-56] The chips on the title's line in a narrow list, and the rest (`titleLineChips`). */
@@ -150,7 +151,7 @@ usePressOutside(
     :style="{ paddingLeft: `calc(var(--row-pad) + ${depth} * var(--indent))` }"
     :data-held="held || undefined"
     @click="!held && emit('select', $event)"
-    @dblclick="!held && emit('open')"
+    @dblclick="(e: MouseEvent) => !held && emit('open', e)"
   >
     <span class="gutter cell">
       <DisclosureChevron

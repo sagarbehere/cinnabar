@@ -1,3 +1,4 @@
+import { pastClickGuard } from './support/timing';
 // Repairs of what sync can produce (ADR 086): the app shows what `maintenance()` repaired.
 import { expect, test } from './support/fixtures';
 import { syncedChange } from './support/device';
@@ -24,6 +25,7 @@ test.describe('repairs after a synced change', () => {
     await expect(toast(page)).toHaveText(/^Moved “.+” to the top level/);
     const moved = /^Moved “(.+)” to the top level/.exec((await toast(page).textContent()) ?? '');
     expect(moved).not.toBeNull();
+    await page.waitForTimeout(pastClickGuard()); // [CMD-33] ADR 242: a click right after the synced change and its repair moved the rows is ignored
     await row(page, moved![1]!).click();
     await page.keyboard.press('Space');
     await expect(taskPane(page).locator('.footer')).toHaveText(/^Created .* · fixed automatically /);

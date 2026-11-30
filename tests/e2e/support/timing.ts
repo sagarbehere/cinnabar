@@ -71,9 +71,6 @@ export const pastLongPress = () => scaledMs(LONG_PRESS_MS * 2);
 /** [CMD-33] Past the click guard after a row leaves: a click counts again by then. */
 export const pastClickGuard = () => scaledMs(CLICK_GUARD_MS + AFTER);
 
-/** [CMD-33] ADR 241: a stay (`ms`, already scaled) and a beat after: long enough that a row not held would have left. */
-export const pastStay = (ms: number) => ms + scaledMs(AFTER);
-
 /** [UI-76] A test-only wait for a lost connection (`?lostGrace=`), scaled on a slow machine like the countdowns. */
 export const lostGraceMs = (ms: number) => scaledMs(ms);
 

@@ -20,6 +20,8 @@ export interface RowClick {
   at: Point;
   /** Which click of a run this is: 2 for a double-click's second. */
   detail: number;
+  /** [CMD-33] ADR 242: when it happened (its event's `timeStamp`), carried through the waits for the app's click guard. */
+  inputAt: number;
 }
 
 interface ClickIntentDeps<E> {
@@ -36,13 +38,14 @@ interface ClickIntentDeps<E> {
   selecting: () => boolean;
   /** The task a row shows. */
   taskOf: (key: string) => string;
-  select: (key: string, mode: SelectMode) => void;
+  /** `inputAt`: the click's time ([CMD-33] ADR 242); none for a choice that is no click (a lifted row let go). */
+  select: (key: string, mode: SelectMode, inputAt?: number) => void;
   /** [UI-69] Opens the row editor on the row. */
   rename: (key: string) => void;
   /** [UI-55] A double-click on one of several selected: the pane for all of them. */
   openPane: () => void;
   /** A double-click on a row. */
-  open: (key: string) => void;
+  open: (key: string, inputAt: number) => void;
   /** [UI-18] A press that moved far enough: a drag of its task, with the move that started it. */
   dragStart: (id: string, move: E) => void;
 }
@@ -85,7 +88,7 @@ function clickWaits<E>(d: ClickIntentDeps<E>) {
   const waitMs = d.waitMs ?? DOUBLE_CLICK_MS;
   // [UI-55] A plain click on one task of a selection of several waits for a possible second click: a double-click
   // opens the pane for all of them; a single click then selects just that task.
-  let reduce: { timer: unknown; key: string } | null = null;
+  let reduce: { timer: unknown; key: string; inputAt: number } | null = null;
   const cancelReduce = () => {
     if (reduce) d.timers.clear(reduce.timer);
     reduce = null;
@@ -106,21 +109,22 @@ function clickWaits<E>(d: ClickIntentDeps<E>) {
         d.rename(key);
       }, waitMs);
     },
-    waitToNarrow(key: string) {
+    waitToNarrow(key: string, inputAt: number) {
       reduce = {
         key,
+        inputAt,
         timer: d.timers.set(() => {
           reduce = null;
-          d.select(key, 'replace');
+          d.select(key, 'replace', inputAt);
         }, waitMs),
       };
     },
     /** A click on another row ends the narrowing wait: select just the waiting task now, then apply that click. */
     flushReduce() {
-      const key = reduce?.key;
-      if (key === undefined) return;
+      if (!reduce) return;
+      const { key, inputAt } = reduce;
       cancelReduce();
-      d.select(key, 'replace');
+      d.select(key, 'replace', inputAt);
     },
     narrowing: () => reduce !== null,
   };
@@ -148,21 +152,21 @@ export function createClickIntent<E>(d: ClickIntentDeps<E>) {
     move: presses.move,
     release: presses.release,
     click(c: RowClick) {
-      if (d.selecting()) return d.select(c.key, 'toggle'); // [UI-85] every tap, a quick second one included (review F6 of b0510f9); D96: the mode is on only where a press is a finger's
+      if (d.selecting()) return d.select(c.key, 'toggle', c.inputAt); // [UI-85] every tap, a quick second one included (review F6 of b0510f9); D96: the mode is on only where a press is a finger's
       if (c.detail > 1) return; // the second click of a double-click: the double-click decides
-      if (d.phone()) return d.open(c.key);
+      if (d.phone()) return d.open(c.key, c.inputAt);
       waits.cancelEdit();
       if (wantsEdit(c)) waits.waitToEdit(c.key);
       waits.flushReduce();
       const selection = d.selection();
       if (plainClick(c) && selection.length > 1 && selection.includes(d.taskOf(c.key)))
-        return waits.waitToNarrow(c.key);
-      d.select(c.key, c.shift ? 'extend' : c.toggle ? 'toggle' : 'replace');
+        return waits.waitToNarrow(c.key, c.inputAt);
+      d.select(c.key, c.shift ? 'extend' : c.toggle ? 'toggle' : 'replace', c.inputAt);
     },
-    doubleClick(key: string) {
+    doubleClick(key: string, inputAt: number) {
       if (d.phone() || d.selecting()) return; // [UI-84] a tap has done it: a quick second tap does nothing more; [UI-85] in the mode each tap toggled (review F1 of da621b1)
       waits.cancelEdit();
-      if (!waits.narrowing()) return d.open(key);
+      if (!waits.narrowing()) return d.open(key, inputAt);
       waits.cancelReduce();
       d.openPane();
     },

@@ -3,8 +3,8 @@
 import { expect, openApp, test } from './support/fixtures';
 import { entryOpen, filterBy, newViewByText, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
-import { row, taskPane, pointerAway } from './support/rows';
-import { pastCountdown, WATCHED_LINGER } from './support/timing';
+import { row, taskPane } from './support/rows';
+import { pastClickGuard, pastCountdown, WATCHED_LINGER } from './support/timing';
 import { screenTitle, viewEditor, viewSubtitle, editViewByMenu, propertySettings } from './support/landmarks';
 import { openSettings, openView, openViewByKey } from './support/screens';
 
@@ -58,11 +58,11 @@ test('[PROP-18] with a view that needs repair, the list, counts and leaving a vi
   await page.keyboard.press('Escape');
   await expect(row(page, 'Brand new task')).toBeVisible();
   await row(page, 'Brand new task').getByRole('checkbox').click();
-  await pointerAway(page); // ADR 241: a held row leaves once the pointer does
   await expect(row(page, 'Brand new task')).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) }); // ADR 192: after its stay, set by `?linger=`
 
   // Leaving the view still lingers, with the pane open, and no error.
   const task = row(page, 'Clean up photo library');
+  await page.waitForTimeout(pastClickGuard()); // [CMD-33] ADR 242: a click right after a row left is ignored
   await task.dblclick();
   const pane = taskPane(page);
   await pane.locator('.field', { hasText: 'Do date' }).getByRole('button').click();

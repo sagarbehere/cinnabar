@@ -89,8 +89,8 @@ export interface ControlRun<K extends CommandId = CommandId> {
   group?: string;
   /** ADR 164: the tasks it acts on, by id or by their rows' keys, instead of the selection (a pane's field saves to the tasks it was typed for, ADR 055). */
   tasks?: readonly string[];
-  /** [CMD-33] Where the click was, for the list checkbox's guard against a row that slid under the pointer. */
-  guardAt?: { x: number; y: number };
+  /** [CMD-33] ADR 242: when the click happened (its event's `timeStamp`), for the list checkbox's guard: one aimed at rows that moved meanwhile is ignored. */
+  inputAt?: number;
 }
 
 /** Runs a command by id for a control; the app provides it (its queue reports a failure, ADR 053). */

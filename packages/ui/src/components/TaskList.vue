@@ -9,7 +9,6 @@ import {
   type VirtualizerOptions,
 } from '@tanstack/vue-virtual';
 import { drawnEstimates, isDrawn, rowEstimates, rowHeight, tokenPx, useRowProbe } from '../logic/row-height';
-import { useListHold } from '../logic/list-hold';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
 import { rowMarks } from '../logic/row-marks';
@@ -127,11 +126,11 @@ const props = withDefaults(
 );
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
-  select: [key: string, mode: 'replace' | 'extend' | 'toggle'];
+  select: [key: string, mode: 'replace' | 'extend' | 'toggle', inputAt?: number];
   /** [CMD-44] The row editor closed: saved (the list ran `task.rename` on its task, ADR 164) or cancelled. */
   'end-rename': [];
-  /** A row was double-clicked: its key. */
-  open: [key: string];
+  /** A row was double-clicked: its key, and [CMD-33] when (`inputAt`), for the app's click guard (ADR 242). */
+  open: [key: string, inputAt: number];
   range: [ids: string[]];
   /** [CMD-27] The entry row: Enter with a title, Tab, Shift+Tab, and ending (Esc, Enter on empty, a click elsewhere). */
   'entry-submit': [title: string, values?: QuickValues];
@@ -140,8 +139,6 @@ const emit = defineEmits<{
   'entry-end': [title: string, values?: QuickValues];
   /** [UI-31] The list was clicked: hide the keyboard cursor until the next key. */
   pointer: [];
-  /** [CMD-33] ADR 241: whether a pointer is over the list, as each of its events says (`useListHold`): rows due to leave wait while it is. */
-  hold: [held: boolean];
   /** [UI-50] A row was right-clicked (its key): select it unless it's already in the selection. */
   context: [key: string];
   /** [UI-50] A menu item was chosen: its command id. */
@@ -181,7 +178,7 @@ const { intent, press } = useRowGestures({
   select: selectRow,
   rename: (key) => run('task.rename', { tasks: [key] }),
   openPane: () => run('detail.open', {}),
-  open: (key) => emit('open', key),
+  open: (key, inputAt) => emit('open', key, inputAt),
   dragStart: (id, e) => emit('drag-start', id, e),
   swiped: (key, way) => run(SWIPE_COMMANDS[way], { row: key }),
   beforeMenu: (key) => (pointer.mark(key), props.beforeMenu?.(key)), // the row is under the finger: selecting it scrolls nothing (B-89)
@@ -193,9 +190,9 @@ useFieldKeys(
 ); // any key cancels the row editor's wait, and goes on (ADR 102)
 watch(() => props.selection.join('|'), intent.cancelEdit);
 /** A row chosen by the pointer (a click, a tap, a lifted row let go in the selection mode): selected, and marked as the pointer's (B-89). */
-function selectRow(key: string, mode: 'replace' | 'extend' | 'toggle') {
+function selectRow(key: string, mode: 'replace' | 'extend' | 'toggle', inputAt?: number) {
   pointer.mark(key);
-  emit('select', key, mode);
+  emit('select', key, mode, inputAt);
 }
 // [UI-87] R-331: the offset only while shown: hidden, it reads 0, which TanStack's settling timer took after a scroll (Quick find, then Back).
 const shownOffset: VirtualizerOptions<HTMLElement, Element>['observeElementOffset'] = (v, cb) =>
@@ -216,8 +213,6 @@ const virtualizer = useVirtualizer(
     observeElementOffset: shownOffset,
   })),
 );
-// [CMD-33] ADR 241: rows due to leave wait while a mouse is over the list
-useListHold(scroller, props, emit);
 /** R-261: a hidden probe drawn at a row's height tells the list when the rows' sizes change (`useRowProbe`). */
 const rowProbe = ref<HTMLElement>();
 useRowProbe(rowProbe, () => {
@@ -298,6 +293,7 @@ const onSelect = (key: string, e: MouseEvent) => {
     onTitle: (e.target as HTMLElement).closest('.title') !== null,
     at: { x: e.clientX, y: e.clientY },
     detail: e.detail,
+    inputAt: e.timeStamp,
   });
 };
 
@@ -456,7 +452,7 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
             @select="(e: MouseEvent) => r.row.kind === 'task' && onSelect(r.row.key, e)"
             @rename="(e: Changed<RowEdit>) => saveRowEdit(r.row, e)"
             @cancel-rename="emit('end-rename')"
-            @open="r.row.kind === 'task' && intent.doubleClick(r.row.key)"
+            @open="(e: MouseEvent) => r.row.kind === 'task' && intent.doubleClick(r.row.key, e.timeStamp)"
           />
         </div>
         <div

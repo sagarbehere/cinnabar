@@ -12,13 +12,10 @@ export const LINGER_MS = 5_000;
 export const COMPLETE_LINGER_MS = 2_000;
 
 /**
- * [CMD-33] After a row leaves the list, clicks on a checkbox are ignored this long: the row below
- * has just slid under the pointer, and a quick double-click must not complete it too.
+ * [CMD-33] ADR 242: after the open list's rows change, a click on a task is ignored this long: it was aimed at the rows
+ * as they were (the row below a completed task slid under the pointer, another device's task pushed the rows down).
  */
 export const CLICK_GUARD_MS = 500;
-
-/** [CMD-33] Two checkbox clicks this close (in px) count as the same spot for `CLICK_GUARD_MS`. */
-export const SAME_SPOT_PX = 6;
 
 /**
  * [UI-18] [UI-69] How far (in px) a press must move before it is a drag; a click whose press moved
@@ -61,6 +58,12 @@ export const DOUBLE_CLICK_MS = 300;
  * "today" come from the core Clock.
  */
 export const timerNow = (): number => Date.now();
+
+/**
+ * [CMD-33] ADR 242: the clock an input event's `timeStamp` is on (the page's, since it loaded): when a press or click
+ * happened, not when the page got to it, so a busy page judges it as it was.
+ */
+export const inputNow = (): number => performance.now();
 
 /** [UI-92] ADR 177: a queued job running longer than this says the app is working (well past [UI-36]'s budget for opening a view, so ordinary work never flickers it). */
 export const BUSY_AFTER_MS = 1_000;

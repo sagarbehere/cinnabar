@@ -20,7 +20,7 @@ const props = defineProps<{
   view?: string | undefined;
   /** [CMD-62] The sidebar group it acts on (Settings → Views' group panel). */
   group?: string | undefined;
-  /** [CMD-33] The list checkbox's guard (the app ignores a same-spot click right after a row left). */
+  /** [CMD-33] ADR 242: the list checkbox's guard (the app ignores its click right after the list's rows change). */
   guard?: boolean | undefined;
   /** When the command's key doesn't do what this click does (its key runs it without `args`). */
   hideKey?: boolean | undefined;
@@ -31,9 +31,6 @@ const name = computed(() => props.label ?? titleOf(props.command));
 const shownKey = computed(() => (props.hideKey ? undefined : keyOf(props.command)));
 const title = computed(() => withKey(name.value, shownKey.value));
 
-/** [CMD-33] Where the pointer went down on it: the guard compares that (a click from a script has no position). */
-let downAt = { x: -1, y: -1 };
-
 function click(e: MouseEvent) {
   if (props.row !== undefined) e.stopPropagation();
   run(props.command, {
@@ -41,7 +38,7 @@ function click(e: MouseEvent) {
     ...(props.row === undefined ? {} : { row: props.row }),
     ...(props.view === undefined ? {} : { view: props.view }),
     ...(props.group === undefined ? {} : { group: props.group }),
-    ...(props.guard ? { guardAt: downAt } : {}),
+    ...(props.guard && e.detail > 0 ? { inputAt: e.timeStamp } : {}), // a key's click (detail 0) is never guarded
   });
 }
 
@@ -57,7 +54,6 @@ defineExpose({ focus: () => button.value?.focus() });
     :title="title"
     :aria-label="icon ? name : undefined"
     :class="{ 'command-danger': dangerOf(command) }"
-    @pointerdown="(e) => (downAt = { x: e.clientX, y: e.clientY })"
     @click="click"
   >
     <slot :keys="shownKey" :label="name" />

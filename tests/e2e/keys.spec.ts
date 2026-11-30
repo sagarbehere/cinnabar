@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { APP, expect, test } from './support/fixtures';
+import { APP, expect, test, loadPage } from './support/fixtures';
 import { enterTasks, entryOpen, entryRow } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
@@ -102,7 +102,7 @@ test.describe('creating, deleting and selecting by keyboard', () => {
   test('[CMD-24] [UI-49] ⌘A selects all, the header counts them, and Esc clears after closing the pane', async ({
     page,
   }) => {
-    await page.goto(APP);
+    await loadPage(page, APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await row(page, 'Send invoice').dblclick();
     await expect(taskPane(page)).toBeVisible();

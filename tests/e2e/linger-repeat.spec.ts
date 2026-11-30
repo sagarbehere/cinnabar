@@ -4,8 +4,8 @@
 import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { pickerOpen } from './support/entry';
-import { row, taskPane as pane, pointerAway } from './support/rows';
-import { LONG_LINGER, pastCountdown, WATCHED_LINGER } from './support/timing';
+import { row, taskPane as pane } from './support/rows';
+import { pastClickGuard, LONG_LINGER, pastCountdown, WATCHED_LINGER } from './support/timing';
 import { screenTitle } from './support/landmarks';
 import { openViewByKey } from './support/screens';
 
@@ -14,6 +14,7 @@ const LINGER = WATCHED_LINGER; // its helper checks `leaving`, the ring and the 
 /** Opens the task's pane, sets the do date with the given option, and checks it lingers, then leaves. */
 async function setWhenAndLinger(page: Page, title: string, option: RegExp) {
   const task = row(page, title);
+  await page.waitForTimeout(pastClickGuard()); // [CMD-33] ADR 242: a click right after the last one left is ignored
   await task.dblclick();
   await pane(page).locator('.field', { hasText: 'Do date' }).getByRole('button').click();
   await pickerOpen(page, 'Do date');
@@ -21,7 +22,6 @@ async function setWhenAndLinger(page: Page, title: string, option: RegExp) {
   await expect(task).toHaveClass(/leaving/); // lingers, marked with where it goes
   await expect(task.locator('.countdown')).toBeVisible();
   await expect(pane(page)).toBeVisible(); // the pane stays while it counts down
-  await pointerAway(page); // ADR 241: a held row leaves once the pointer does
   await expect(task).toHaveCount(0, { timeout: pastCountdown(LINGER) }); // then it leaves…
   await expect(pane(page)).toHaveCount(0); // …and the pane with it ([UI-48])
 }

@@ -1,6 +1,6 @@
 import { asPropKey } from '@cinnabar/filter';
 import { propertyIdOf, writtenElsewhere } from '@cinnabar/core/testing';
-import { COMPLETE_LINGER_MS } from '@cinnabar/ui/logic';
+import { COMPLETE_LINGER_MS, inputNow } from '@cinnabar/ui/logic';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watch } from 'vue';
 import { createTestStore, inboxWith, northView, tripByPriority } from './testing';
@@ -96,17 +96,17 @@ describe('loading what the list shows (ADR 112)', () => {
     expect(store.state.rows.has(b)).toBe(true);
   });
 
-  it("[CMD-33] a row leaving the open view starts the click guard, a completed task's when its time ends; switching views does not", async () => {
+  it("[CMD-33] ADR 242: a row leaving the open view starts the click guard, a completed task's when its time ends; switching views does not", async () => {
     const { store, ids } = await inboxWith(['Plan trip']);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
     await store.run('view.jump.2');
-    expect(store.testing.justShifted()).toBe(false); // the Inbox's rows weren't this view's
+    expect(store.testing.aimedBefore(inputNow())).toBe(false); // the Inbox's rows weren't this view's
     await store.run('view.jump.1');
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     await store.run('task.toggleComplete', undefined, store.on(ids));
-    expect(store.testing.justShifted()).toBe(false); // ADR 192: it stays, so nothing has slid up yet
+    expect(store.testing.aimedBefore(inputNow())).toBe(false); // ADR 192: it stays, so nothing has slid up yet
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
     await store.idle();
-    expect(store.testing.justShifted()).toBe(true);
+    expect(store.testing.aimedBefore(inputNow())).toBe(true);
   });
 
   it('[VIEW-02] the open view deleted: the list opens Today, and with Today gone too, the first view left', async () => {

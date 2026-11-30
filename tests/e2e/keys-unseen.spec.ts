@@ -2,7 +2,7 @@
 // exists ([CMD-07]), a picker with nothing to show closes (Q18's bug: every key lost until a click),
 // and an inline edit whose row leaves ends ([UI-69]).
 import type { Page } from '@playwright/test';
-import { APP, EMPTY_APP, expect, test } from './support/fixtures';
+import { APP, EMPTY_APP, expect, test, loadPage } from './support/fixtures';
 import { syncedChange } from './support/device';
 import { entryRow, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
@@ -20,7 +20,7 @@ async function keysWork(page: Page) {
 }
 
 test('[CMD-07] with no property for P (a new install), P does nothing and every key still works', async ({ page }) => {
-  await page.goto(EMPTY_APP);
+  await loadPage(page, EMPTY_APP);
   await expect(screenTitle(page)).toHaveText('Today'); // started
   await openViewByKey(page, 1);
   await expect(screenTitle(page)).toHaveText('Inbox');
@@ -39,7 +39,7 @@ test('[CMD-07] with no property for P (a new install), P does nothing and every 
 test('[CMD-07] a value picker whose property is deleted on another device closes, and the keys work', async ({
   page,
 }) => {
-  await page.goto(APP);
+  await loadPage(page, APP);
   await row(page, 'Send invoice').click();
   await page.keyboard.press('p');
   await pickerOpen(page, 'Priority');
@@ -54,7 +54,7 @@ test('[CMD-07] a value picker whose property is deleted on another device closes
 test('[UI-69] a row edited while another device deletes its task: the edit ends, and the keys work', async ({
   page,
 }) => {
-  await page.goto(APP);
+  await loadPage(page, APP);
   await row(page, 'Send invoice').locator('.title').click();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('tree').getByRole('combobox', { name: 'Title' })).toBeFocused();
@@ -68,7 +68,7 @@ test('[UI-69] a row edited while another device deletes its task: the edit ends,
 test('[UI-53] notes typed in the pane while another device deletes the task: the pane goes, the text dropped, no error', async ({
   page,
 }) => {
-  await page.goto(APP);
+  await loadPage(page, APP);
   await row(page, 'Send invoice').dblclick();
   const notes = taskPane(page).getByRole('textbox', { name: 'Notes' });
   await notes.click();
@@ -85,7 +85,7 @@ test('[UI-53] notes typed in the pane while another device deletes the task: the
 test('[UI-53] a property value typed in the pane while another device deletes the task: the pane goes, the value dropped, no error', async ({
   page,
 }) => {
-  await page.goto(APP);
+  await loadPage(page, APP);
   await row(page, 'Send invoice').dblclick();
   const estimate = taskPane(page).getByRole('textbox', { name: 'Estimate' });
   await estimate.click();

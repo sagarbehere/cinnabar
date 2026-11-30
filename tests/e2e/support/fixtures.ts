@@ -1,5 +1,5 @@
 // The end-to-end test fixture and how a test opens the app (ADR 058: every spec loads this module).
-import { expect, test as playwright, type Page } from '@playwright/test';
+import { expect, test as playwright, type Page, type Response } from '@playwright/test';
 import { CEILING_LOG, DEV_HOOK_FAULT, ERROR_LOG, FAULT_LOG } from '../../../apps/app/src/fault-log';
 import { FIXTURE_TODAY } from '../../../packages/filter/src/testing';
 import { queueIdle } from './queue';
@@ -55,9 +55,23 @@ export const EMPTY_APP = `/?today=${FIXTURE_TODAY}`;
 /** The fixture on the app's own clock (no `?today=`), for a test that drives the time with Playwright's clock ([DATA-03]). */
 export const APP_OWN_CLOCK = '/?seed=fixture';
 
+/**
+ * A page load, tried once more when WebKit cancels it before it starts ("Provisional navigation canceled", spelled as
+ * WebKit spells it): seen at a test's first load under a busy full run, before any app code ran. Any other failure is
+ * the test's.
+ */
+export async function loadPage(page: Page, url: string): Promise<Response | null> {
+  try {
+    return await page.goto(url);
+  } catch (e) {
+    if (!/Provisio\w* navigation canceled/.test(String(e))) throw e;
+    return page.goto(url);
+  }
+}
+
 /** Opens the app at `url` and waits until it has started: the list's first row drawn, and the jobs the start queues after it done (ADR 181; R-106: the one opener). */
 export async function goToApp(page: Page, url: string = APP): Promise<void> {
-  await page.goto(url);
+  await loadPage(page, url);
   await expect(page.getByRole('treeitem').first()).toBeVisible();
   await queueIdle(page); // the counts and the repairs: a field a key opens meanwhile drops what is typed before it ([CMD-28], B-58)
 }
@@ -94,7 +108,7 @@ export async function openApp(page: Page, o: AppHooks & { empty?: boolean } = {}
     .join('')
     .concat(o.wakeLog ? '&wakes=memory' : '');
   if (!o.empty) return goToApp(page, `${APP}${hooks}`);
-  await page.goto(`${EMPTY_APP}${hooks}`);
+  await loadPage(page, `${EMPTY_APP}${hooks}`);
   await expect(page.getByRole('tree')).toBeFocused(); // the list has the keys
   await queueIdle(page); // and the jobs after the start are done, as `goToApp`'s
 }

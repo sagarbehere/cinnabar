@@ -37,7 +37,7 @@
 | [033](033-trash-for-deleted-tasks.md) | Deleted tasks go to a Trash; "Delete forever" hides them for good; Help gets its own screen | accepted; amended by 090 |
 | [034](034-no-sql-tab.md) | No SQL tab in the view editor; raw SQL lives in the text filter, with relative dates | accepted |
 | [035](035-times-of-day-and-timezones.md) | Dates can carry a time of day (floating for do, fixed for due and deadline); a synced home timezone | accepted; amended by 069, amended by 128 |
-| [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | accepted; amended by 044; amended by 192; amended by 241 |
+| [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | accepted; amended by 044; amended by 192; amended by 241 (superseded); amended by 242 |
 | [037](037-old-migrations-removed.md) | The one-time migrations from development builds are removed before Phase 4 | accepted |
 | [038](038-tags-typed-several-at-once-and-managed.md) | Tags: typed several at once, completed from existing ones, managed in Settings | accepted; amended by 077; amended by 090 |
 | [039](039-quick-entry.md) | Quick entry: tags, dates and properties typed or dictated with the title | accepted; amended by 040 |
@@ -193,7 +193,7 @@
 | [189](189-evolu-notices-a-dead-connection.md) | Evolu notices a dead connection; the app checks only when shown (supersedes 185's decisions 1 and 4) | accepted; decision 2 superseded by 194 |
 | [190](190-notes-as-a-chip.md) | Notes as a chip: a built-in field a row can show | accepted; amended by ADR 206 (its chip box on the panel) |
 | [191](191-a-finger-drags-a-row.md) | A finger drags a row: hold to lift, move to drag, lift without moving for the menu (amends Q93, ADR 173) | accepted |
-| [192](192-a-completed-task-lingers-briefly.md) | A completed task stays ticked for 2 seconds before it leaves; the phone's toast is 2 seconds | accepted; amended by 241 |
+| [192](192-a-completed-task-lingers-briefly.md) | A completed task stays ticked for 2 seconds before it leaves; the phone's toast is 2 seconds | accepted; amended by 241 (superseded); amended by 242 |
 | [193](193-the-phone-view-header-is-one-bar.md) | The phone's view header is one bar and a date line, without the filter pill | accepted; amended by 237 |
 | [194](194-up-to-date-since.md) | The sync status says "Up to date since", from Evolu 8.27.1; no sync request when shown | accepted |
 | [195](195-mark-processed-for-inbox-tasks.md) | *Mark processed* is offered only for a selection holding a task in the Inbox | accepted |
@@ -242,7 +242,8 @@
 | [238](238-a-task-opened-from-the-palette-is-shown-in-a-list.md) | A task opened from the palette is shown in a list that holds it | accepted; amended by 239 |
 | [239](239-a-task-opened-from-outside-the-list.md) | A task opened from outside the list, and what a notification opens | accepted |
 | [240](240-the-web-app-between-releases-the-native-apps-together.md) | The web app between releases; the native apps released together | accepted |
-| [241](241-nothing-moves-under-the-pointer.md) | Nothing moves under the pointer while it is over the list | accepted |
+| [241](241-nothing-moves-under-the-pointer.md) | Nothing moves under the pointer while it is over the list | superseded by 242 |
+| [242](242-a-click-right-after-the-list-moves-is-ignored.md) | A click right after the list's rows change is ignored | accepted |
 
 ## Rules
 

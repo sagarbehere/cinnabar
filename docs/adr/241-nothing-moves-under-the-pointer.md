@@ -1,6 +1,6 @@
 # 241. Nothing moves under the pointer while it is over the list
 
-- Status: **accepted (by owner, 2026-11-30, in conversation)**: the principle ("Yes, go ahead"), then events alone ("I just want to make sure there are no fiddly timing bits in this solution")
+- Status: **superseded by ADR 242** (the owner, 2026-12-01): accepted 2026-11-30 and built (791d9b1, 13f0928, cf54402), then reverted: a finger can't hold without a timer, so the phone kept the old behaviour, two behaviours the owner never chose; ADR 242's guard covers every device and every cause.
 - Date: 2026-11-30
 - Amends: ADR 192 (a completion's stay), ADR 036 (the countdown)
 - Relates to: [CMD-33], [UI-17], [CMD-61]

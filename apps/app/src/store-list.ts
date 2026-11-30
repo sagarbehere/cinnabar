@@ -26,6 +26,7 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     clock: o.clock,
     localState: o.localState,
     timed: queue.timed,
+    painted: o.painted,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
   const screens = createScreens({
@@ -44,6 +45,7 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     post: queue.post,
     refresh: loading.refresh,
     maintenance: async () => f.showRepairs(await maintenance(core)),
+    unasked: loading.unasked,
   });
   /** [CMD-45] The views as the sidebar shows them, and a view's ⌘1–9 key; [UI-04] [VIEW-17] the sidebar, the list's header and the notice above it. */
   const jumps = sidebarJumps(state, f.keyOf);
@@ -71,6 +73,7 @@ export function selectionSection(
     registry,
     shownFilter: loading.shownFilter,
     loadOutline: loading.loadOutline,
+    unasked: loading.unasked,
     sidebarViews: b.list.jumps.sidebarViews,
     showToast: (m) => b.f.toasts.show(m),
     post: queue.post,

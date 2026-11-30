@@ -5,7 +5,7 @@ import { FATAL_TEXT } from '../../packages/core/src/problems';
 import { ERASE_WAIT_MS } from '../../packages/ui/src/logic/timing';
 import { tempDir } from '../../scripts/lib/temp-dir';
 import { enterTasks, palette } from './support/entry';
-import { asInANativeApp, expect, openApp, test, watchForFaults } from './support/fixtures';
+import { asInANativeApp, expect, openApp, test, watchForFaults, loadPage } from './support/fixtures';
 import { screenTitle, settings } from './support/landmarks';
 import { row } from './support/rows';
 import { joinAccount, syncThisAccount } from './support/sync';
@@ -39,7 +39,7 @@ const databases = (page: Page) =>
  */
 async function clearOrigin(context: BrowserContext) {
   const page = await context.newPage();
-  await page.goto('/icons/favicon.svg');
+  await loadPage(page, '/icons/favicon.svg');
   await expect
     .poll(
       () =>
@@ -242,7 +242,7 @@ test.describe('erasing this device’s data', () => {
       // holds while the database is open: it waits first in line, takes it once the app lets go, and keeps it.
       const lock = `evolu-leaderlock-${old!.slice(1)}`;
       const holder = await context.newPage();
-      await holder.goto('/icons/favicon.svg');
+      await loadPage(holder, '/icons/favicon.svg');
       await holder.evaluate(
         (name) =>
           void ((window as unknown as { held: Promise<void> }).held = navigator.locks.request(

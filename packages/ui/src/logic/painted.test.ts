@@ -34,6 +34,15 @@ describe('waiting for a paint (the iPhone check’s P2)', () => {
     expect(await settled(painted)).toBe(true);
   });
 
+  it('[CMD-33] ADR 242: the paint alone (no picture) resolves right after the second frame', async () => {
+    const { win, frame } = fakeFrames();
+    const painted = windowPainted(win, () => true, fakeTimers())({ picture: false });
+    frame();
+    expect(await settled(painted)).toBe(false);
+    frame();
+    expect(await settled(painted)).toBe(true);
+  });
+
   it('[UI-83] waits for the second frame however long the first takes (review F2 of 73107e2)', async () => {
     const { win, frame } = fakeFrames();
     const timers = fakeTimers();

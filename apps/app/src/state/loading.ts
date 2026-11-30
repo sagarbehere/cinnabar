@@ -38,15 +38,15 @@ import type { LocalState } from '@cinnabar/storage/adapter';
 import {
   buildRows,
   groupRowsOf,
-  CLICK_GUARD_MS,
+  rowsMoved,
   followRows,
   rowChips,
-  timerNow,
   type ListRow,
   type RowData,
 } from '@cinnabar/ui/logic';
 import { computed, markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
+import { clickGuard } from './click-guard';
 import { heldDataOf, heldIdsOf, heldRowsOf } from './held';
 import { selectIn } from './selection';
 import type { JobMeasure } from '../job-measure';
@@ -62,6 +62,8 @@ export interface LoadingDeps {
   localState: LocalState;
   /** ADR 223: a step of the job running now, timed for a slow job's line (the runner's `timed`). */
   timed: JobMeasure['timed'];
+  /** [CMD-33] ADR 242: once what the page shows now has been painted (`windowPainted`, the paint alone). */
+  painted: (o: { picture: false }) => Promise<void>;
 }
 
 /** [UI-108] ADR 223: what a jump of the clock within the day runs besides the minute (the reminders' plan posted). */
@@ -105,9 +107,7 @@ function outlineReading(state: AppState, v: View, s: Schema) {
 /** [UI-59] [UI-48] [CMD-33] The open view's outline, the rows the list lays out from it, and what follows a change of it. */
 function outlineLoader(d: LoadingDeps) {
   const { state } = d;
-  /** [CMD-33] When a row last left the list: checkbox clicks right after it are ignored. */
-  let rowLeftAt = 0;
-  const justShifted = () => timerNow() - rowLeftAt < CLICK_GUARD_MS;
+  const guard = clickGuard(d);
 
   /** [UI-59] What the list shows: the view's filter, narrowed by the quick filter while it's on. */
   const shownFilter = (v: View): Filter => narrowed(v.filter, state.quick?.applied ?? null); // [UI-59]
@@ -165,18 +165,21 @@ function outlineLoader(d: LoadingDeps) {
     // follows it out (the open view deleted: `settleView`; review F1 of 93f9fad); [CMD-33] a task just completed out of
     // the view among them, which `navigable` now passes over
     const before = keysOf(outlineRows.value);
-    const was = state.outlineView === viewId ? state.outline.map((i) => i.id) : []; // switching views isn't rows leaving
+    const sameView = state.outlineView === viewId;
+    const was = sameView ? state.outline : []; // switching views is a new list, not rows moving
     state.outline = markRaw(outline.items); // B-87: raw (app-state.ts)
     state.outlineView = viewId;
-    const now = new Set(state.outline.map((i) => i.id));
-    if (was.some((id) => !now.has(id))) rowLeftAt = timerNow(); // [CMD-33] a row left this view's list
+    if (!sameView)
+      guard.close(); // [CMD-33] ADR 242: another view's list, not the rows that moved
+    else if (rowsMoved(was, state.outline)) guard.moved(); // [CMD-33] ADR 242: a row appeared, left or moved
     state.count = outline.count;
     state.shownBelow = outline.shownBelow ?? {}; // [UI-10] for the open-subtasks chip's label
     state.groupCounts = outline.groupCounts ?? {}; // [UI-43] the headings' counts, R-504
     followList(state, before, navigable.value);
   }
 
-  return { justShifted, shownFilter, listPending, listRows, navigable, heldIds, loadOutline };
+  const { aimedBefore, unasked } = guard;
+  return { aimedBefore, unasked, shownFilter, listPending, listRows, navigable, heldIds, loadOutline };
 }
 
 /** The loaded task rows, and what the list draws of each. */
@@ -358,5 +361,7 @@ export function createLoading(d: LoadingDeps) {
     await countViews(); // ADR 181: after the list, so it is drawn first
   }
 
-  return { ...outline, ...rows, refresh, showList, countViews, minuteMoved, minuteTurn, onRefresh, onJump };
+  // [CMD-33] ADR 242: the minute's and the day's turns move rows nobody asked to move
+  const turns = { minuteMoved: () => outline.unasked(minuteMoved), minuteTurn: () => outline.unasked(minuteTurn) };
+  return { ...outline, ...rows, refresh, showList, countViews, ...turns, onRefresh, onJump };
 }

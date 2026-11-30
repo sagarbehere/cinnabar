@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { EMPTY_APP, expect, test } from './support/fixtures';
+import { EMPTY_APP, expect, test, loadPage } from './support/fixtures';
 import { syncedChange } from './support/device';
 import { queueIdle } from './support/queue';
 import { importFile } from './support/import';
@@ -419,7 +419,7 @@ test.describe('settings', () => {
 
     // A new install: no seed, so only what the app makes for itself.
     const fresh = await (await browser.newContext()).newPage();
-    await fresh.goto(EMPTY_APP);
+    await loadPage(fresh, EMPTY_APP);
     await expect(fresh.getByRole('button', { name: 'Inbox' })).toBeVisible();
     await openSettings(fresh, 'key');
     const target = settings(fresh);

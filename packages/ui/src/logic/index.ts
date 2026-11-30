@@ -110,10 +110,12 @@ export {
 export { browserThemeHost, startTheme, THEME_CHOICES, type ThemePreference } from './theme';
 export { windowPainted } from './painted';
 export { createMinute, MINUTE } from './minute';
+export { rowsMoved } from './rows-moved';
 export {
   BUSY_AFTER_MS,
   BUSY_LONG_MS,
   CLICK_GUARD_MS,
+  inputNow,
   COMPLETE_LINGER_MS,
   DOWNLOAD_URL_MS,
   ERASE_RETRY_MS,
@@ -131,7 +133,6 @@ export {
   TRACE_SETTLED_MS,
   TYPE_AHEAD_WAIT_MS,
   PREVIEW_DEBOUNCE_MS,
-  SAME_SPOT_PX,
   timerNow,
   UPDATE_CHECK_MS,
   MAC_UPDATE_CHECK_MS,

@@ -1,10 +1,10 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { filterBy, pickerOpen } from './support/entry';
 import { queueIdle } from './support/queue';
-import { row, pointerAway } from './support/rows';
-import { pastClickGuard, pastCountdown, pastStay, LONG_LINGER, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
-import { screenTitle, sidebar, toast } from './support/landmarks';
+import { row } from './support/rows';
+import { pastClickGuard, pastCountdown, LONG_LINGER, WATCHED_LINGER } from './support/timing';
+import { screenTitle, toast } from './support/landmarks';
 import { openViewByKey } from './support/screens';
 
 /** Selects the task and sets its do date to tomorrow, so it leaves the view: it lingers ([UI-46]). */
@@ -28,7 +28,6 @@ test.describe('completing', () => {
     await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true'); // ADR 192: still there, ticked
     await expect(task).not.toHaveClass(/leaving/); // not dimmed, no "→ …"
     await expect(task.locator('.countdown')).toHaveCount(0);
-    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) });
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(task).toBeVisible();
@@ -66,7 +65,6 @@ test.describe('completing', () => {
     const title = await done.locator('.title').innerText();
     await done.getByRole('checkbox').click();
     await expect(row(page, title).getByRole('checkbox')).toHaveAttribute('aria-checked', 'false'); // ADR 192: it stays a moment
-    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, title)).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) });
   });
 
@@ -80,7 +78,6 @@ test.describe('completing', () => {
     await page.keyboard.press('x');
     await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
     await expect(task).not.toHaveClass(/leaving/); // its ring and "→ …" gone
-    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) });
     await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
   });
@@ -101,73 +98,64 @@ test.describe('completing', () => {
     await expect(task.locator('.title')).not.toHaveCSS('text-decoration-line', 'line-through');
   });
 
-  test('[CMD-33] ADR 241: with the pointer over the list a completed task keeps its row past its time, so a click lower down completes the task aimed at; the pointer leaving closes the rows up', async ({
-    page,
-  }) => {
-    await openApp(page, { linger: SHORT_LINGER });
-    await expect(page.getByRole('treeitem').first()).toBeVisible();
-    // three tasks without subtasks, one under another (a parent would ask first, [TREE-11])
-    const [first, second, third] = ['Force-quit and reopen', 'Simulate storage pressure', 'Relay on sync host'].map(
-      (title) => row(page, title),
-    ) as [Locator, Locator, Locator];
-    await first.getByRole('checkbox').click(); // the pointer stays over the list
-    await page.waitForTimeout(pastStay(SHORT_LINGER)); // its time is up: not held, it would have gone, and the rest slid up
-    await expect(first.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
-    const aimed = (await third.boundingBox())!.y;
-    await third.getByRole('checkbox').click();
-    expect((await third.boundingBox())?.y).toBe(aimed); // nothing moved under the pointer
-    await expect(third.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
-    await expect(second.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
-    await sidebar(page).hover(); // the pointer leaves the list
-    await expect(first).toHaveCount(0);
-    await expect(third).toHaveCount(0); // both, in one move
-    await expect(second).toBeVisible();
-  });
-
-  test('[CMD-33] a checkbox click right after a row leaves is ignored, so a quick second click completes nothing', async ({
+  test('[CMD-33] ADR 242: a checkbox click right after a row leaves is ignored, at the same spot or rows lower down; a moment later it works', async ({
     app: page,
   }) => {
-    const first = row(page, 'Call electrician about the inverter');
-    // The row drawn right below it: the one that slides up under the pointer.
-    const belowId = await first.evaluate((el) => {
-      const rows = [...document.querySelectorAll('[role=treeitem]')];
-      return rows[rows.indexOf(el) + 1]!.id;
-    });
+    // Three tasks without subtasks, one under another (a parent would ask first, [TREE-11]): the one completed, the one
+    // that slides under the pointer, and one further down the person was aiming at.
+    const first = row(page, 'Force-quit and reopen');
+    const [belowId, lowerId] = await Promise.all(
+      ['Simulate storage pressure', 'Relay on sync host'].map((title) => row(page, title).getAttribute('id')),
+    ).then((ids) => ids as [string, string]);
     const below = page.locator(`[id="${belowId}"]`);
-    const box = (await first.getByRole('checkbox').boundingBox())!;
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-    // The second click goes from inside the page the moment the row leaves: from the test, waiting
-    // for the row to go and then clicking can take longer than the guard on a slow machine.
+    const lower = page.locator(`[id="${lowerId}"]`);
+    const at = async (l: typeof first) => {
+      const box = (await l.getByRole('checkbox').boundingBox())!;
+      return [box.x + box.width / 2, box.y + box.height / 2] as const;
+    };
+    const [x, y] = await at(first);
+    const aimed = await at(lower); // where the lower checkbox is before the rows move
+    // The clicks go from inside the page the moment the row leaves: from the test, waiting for the row to go and then
+    // clicking can take longer than the guard on a slow machine.
     const clicked = first.evaluate(
-      (el, [px, py]: readonly [number, number]) =>
-        new Promise<string>((resolve) => {
+      (el, points: readonly (readonly [number, number])[]) =>
+        new Promise<string[]>((resolve) => {
           const id = el.id;
           new MutationObserver((_, obs) => {
             if (document.getElementById(id)) return;
             obs.disconnect();
-            const target = document.elementFromPoint(px, py)!;
-            for (const type of ['pointerdown', 'pointerup'])
-              target.dispatchEvent(
-                new PointerEvent(type, { bubbles: true, clientX: px, clientY: py, isPrimary: true, button: 0 }),
-              );
-            target.closest<HTMLElement>('[role=checkbox]')?.click(); // the row below is now under the pointer
-            resolve(target.closest('[role=treeitem]')?.id ?? '');
+            resolve(
+              points.map(([px, py]) => {
+                const target = document.elementFromPoint(px, py)!;
+                for (const type of ['pointerdown', 'pointerup'])
+                  target.dispatchEvent(
+                    new PointerEvent(type, { bubbles: true, clientX: px, clientY: py, isPrimary: true, button: 0 }),
+                  );
+                // a mouse's click (detail 1), as a person's is: a script's .click() has none, which reads as a key's
+                target
+                  .closest<HTMLElement>('[role=checkbox]')
+                  ?.dispatchEvent(
+                    new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: px, clientY: py }),
+                  );
+                return target.closest('[role=treeitem]')?.id ?? '';
+              }),
+            );
           }).observe(document.body, { childList: true, subtree: true });
         }),
-      [x, y] as const,
+      [[x, y], aimed] as const,
     );
     await page.mouse.click(x, y);
-    await page.keyboard.press('ArrowDown'); // ADR 241: a key lets go of the hold, so the row leaves under the resting pointer
-    expect(await clicked).toBe(belowId);
+    const hit = await clicked;
+    expect(hit[0]).toBe(belowId); // the row below slid under the first spot
+    expect(hit[1]).not.toBe(lowerId); // and another under the lower one: a click aimed at the rows as they were
     await expect(first).toHaveCount(0);
-    await queueIdle(page); // an ignored click queued nothing
+    await queueIdle(page); // the ignored clicks queued nothing
     await expect(below.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
-    await expect(toast(page)).toContainText('Completed “Call electrician about the…”'); // only that one
+    await expect(lower.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+    await expect(toast(page)).toContainText('Completed “Force-quit and reopen”'); // only that one
     // A deliberate click a moment later works as usual.
     await page.waitForTimeout(pastClickGuard());
-    await below.getByRole('checkbox').click();
-    await expect(below.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
-    await pointerAway(page);
-    await expect(below).toHaveCount(0);
+    await lower.getByRole('checkbox').click();
+    await expect(lower).toHaveCount(0);
   });
 });

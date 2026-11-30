@@ -1,8 +1,8 @@
-import { APP, expect, test } from './support/fixtures';
+import { APP, expect, test, loadPage } from './support/fixtures';
 import { mod } from './support/keys';
 import { holdQueue, queueIdle, releaseQueue } from './support/queue';
 import { syncedChange } from './support/device';
-import { row, pointerAway } from './support/rows';
+import { row } from './support/rows';
 import { toast } from './support/landmarks';
 
 // [UI-72] Toasts (ADR 060). Timed parts run on Playwright's clock, so nothing really waits 6 s.
@@ -40,7 +40,6 @@ test.describe('toasts', () => {
     await releaseQueue(page);
     await queueIdle(page); // both jobs have run
     await expect(row(page, 'Call electrician about the inverter')).toBeVisible();
-    await pointerAway(page); // ADR 241: the toast gone, the pointer rests over the list, which holds the done row
     await expect(row(page, 'Send invoice')).toHaveCount(0); // the toast's job saw the history had moved on
   });
 
@@ -63,7 +62,7 @@ test.describe('toasts', () => {
     page,
   }) => {
     await page.clock.install();
-    await page.goto(APP);
+    await loadPage(page, APP);
     await expect(page.getByRole('treeitem').first()).toBeVisible();
     await row(page, 'Send invoice').getByRole('checkbox').click();
     const pill = toast(page).getByText('Completed “Send invoice”');

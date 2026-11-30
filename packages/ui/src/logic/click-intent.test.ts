@@ -33,10 +33,27 @@ const click = (key: string, o: Partial<RowClick> = {}): RowClick => ({
   onTitle: false,
   at,
   detail: 1,
+  inputAt: 0,
   ...o,
 });
 
 describe('a click on a row (R-154)', () => {
+  it('[CMD-33] ADR 242: a click’s input time goes with its choice, through the wait to narrow too, for the app’s click guard', () => {
+    const times: (number | undefined)[] = [];
+    const { timers } = list(['a', 'b']);
+    const seen = createClickIntent<string>({
+      ...{ timers, selection: () => ['a', 'b'], editing: () => false, menuOpen: () => false, taskOf: (k: string) => k },
+      ...{ phone: () => false, selecting: () => false, rename: () => {}, openPane: () => {}, dragStart: () => {} },
+      select: (_key, _mode, inputAt) => void times.push(inputAt),
+      open: (_key, inputAt) => void times.push(inputAt),
+    });
+    seen.click(click('a', { inputAt: 120 })); // one of several selected: it waits, then narrows
+    timers.advance(DOUBLE_CLICK_MS);
+    seen.click(click('c', { inputAt: 450 }));
+    seen.doubleClick('c', 470);
+    expect(times).toEqual([120, 450, 470]); // the narrowing carries the click's own time, not the wait's end
+  });
+
   it('[UI-55] a plain click selects just that task; ⇧ extends, ⌘ toggles (⌥ isn’t read, Q76)', () => {
     const { intent, calls } = list();
     for (const c of [
@@ -59,7 +76,7 @@ describe('a click on a row (R-154)', () => {
     const twice = list(['a', 'b']);
     twice.intent.click(click('a'));
     twice.intent.click(click('a', { detail: 2 }));
-    twice.intent.doubleClick('a');
+    twice.intent.doubleClick('a', 0);
     twice.timers.advance(DOUBLE_CLICK_MS);
     expect(twice.calls).toEqual(['pane']);
   });
@@ -96,7 +113,7 @@ describe('a click on a row (R-154)', () => {
       { selection: ['b'], click: onTitle },
       { selection: ['a', 'b'], click: onTitle },
       { selection: ['a'], click: onTitle, editing: true },
-      { selection: ['a'], click: onTitle, after: (intent) => intent.doubleClick('a') },
+      { selection: ['a'], click: onTitle, after: (intent) => intent.doubleClick('a', 0) },
       { selection: ['a'], click: onTitle, after: (intent) => intent.cancelEdit() }, // a key, or the selection changing
     ];
     for (const c of cases) {
@@ -171,7 +188,7 @@ describe('a tap on a row on the phone (ADR 173 decisions 1 and 4, D80)', () => {
     state.phone = true;
     intent.click(click('a', { onTitle: true }));
     intent.click(click('a', { detail: 2 }));
-    intent.doubleClick('a');
+    intent.doubleClick('a', 0);
     timers.advance(DOUBLE_CLICK_MS);
     expect(calls).toEqual(['open a']);
   });
@@ -183,7 +200,7 @@ describe('a tap on a row on the phone (ADR 173 decisions 1 and 4, D80)', () => {
     intent.click(click('a'));
     intent.click(click('c'));
     intent.click(click('c', { detail: 2 })); // a quick second tap takes it back out (review F6 of b0510f9)
-    intent.doubleClick('c');
+    intent.doubleClick('c', 0);
     timers.advance(DOUBLE_CLICK_MS);
     expect(calls).toEqual(['select a toggle', 'select c toggle', 'select c toggle']);
   });
@@ -193,7 +210,7 @@ describe('a tap on a row on the phone (ADR 173 decisions 1 and 4, D80)', () => {
     state.selecting = true;
     intent.click(click('c'));
     intent.click(click('c', { detail: 2 }));
-    intent.doubleClick('c');
+    intent.doubleClick('c', 0);
     timers.advance(DOUBLE_CLICK_MS);
     expect(calls).toEqual(['select c toggle', 'select c toggle']);
   });

@@ -10,7 +10,7 @@ import { mod } from './support/keys';
 import { doneCopies, repeatSelection } from './support/perf';
 import { row, taskPane } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
-import { LONG_LINGER, pastCountdown, WATCHED_LINGER } from './support/timing';
+import { pastClickGuard, LONG_LINGER, pastCountdown, WATCHED_LINGER } from './support/timing';
 import { openViewByKey } from './support/screens';
 
 const ELECTRICIAN = 'Call electrician about the inverter'; // do Sun 27 Sep, today
@@ -102,6 +102,7 @@ test.describe('a repeating task’s held row', () => {
     await expect(electrician).toHaveCount(0); // drawn as it is now: tomorrow, out of Today
 
     const invoice = row(page, INVOICE);
+    await page.waitForTimeout(pastClickGuard()); // [CMD-33] ADR 242: a click right after another device's change moved the rows is ignored
     await invoice.click();
     await page.keyboard.press('x');
     await expect(checkbox(invoice)).toHaveAttribute('aria-checked', 'true');
