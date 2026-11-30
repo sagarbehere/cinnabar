@@ -4,7 +4,7 @@ import { pastCompleteLinger } from './support/timing';
 import { enterTasks, entryOpen, entryRow, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { queueIdle } from './support/queue';
-import { activeTitle, row, taskPane } from './support/rows';
+import { activeTitle, row, taskPane, pointerAway } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
 import { openViewByKey } from './support/screens';
 
@@ -53,6 +53,7 @@ test.describe('keyboard only', () => {
 
     // Complete with X: it leaves the view after a moment ([CMD-33], ADR 192).
     await page.keyboard.press('x');
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, 'Collect screenshots')).toHaveCount(0, { timeout: pastCompleteLinger() });
 
     // Undo brings it back to open.

@@ -1,6 +1,6 @@
 # 192. A completed task stays ticked for 2 seconds before it leaves; the phone's toast is 2 seconds
 
-- Status: accepted (by owner, 2026-11-04, in conversation: every point below, each as recommended). Amends ADR 036 decisions 1 and 2 and [CMD-33] (completing and reopening are no longer instant), and [UI-72] (the phone's toast).
+- Status: accepted (by owner, 2026-11-04, in conversation: every point below, each as recommended). Amends ADR 036 decisions 1 and 2 and [CMD-33] (completing and reopening are no longer instant), and [UI-72] (the phone's toast); amended by ADR 241 (the row waits while a pointer is over the list)
 - Date: 2026-11-04
 
 ## Context

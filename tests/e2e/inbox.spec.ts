@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { enterTasks, newViewByText, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
-import { row, taskPane } from './support/rows';
+import { row, taskPane, pointerAway } from './support/rows';
 import { LONG_LINGER, pastCountdown, scaledMs, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
 import { screenTitle } from './support/landmarks';
 import { openViewByKey } from './support/screens';
@@ -40,6 +40,7 @@ test.describe('Inbox and leaving a view', () => {
     // [UI-46] The branch stays for its countdown, marked with where it goes, then leaves together.
     await expect(row(page, 'Plan the trip')).toContainText('→ Anytime');
     await expect(row(page, 'Book flights')).toContainText('→ Anytime');
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, 'Plan the trip')).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
     await expect(row(page, 'Book flights')).toHaveCount(0); // it followed its parent
     await openViewByKey(page, 4);
@@ -79,6 +80,7 @@ test.describe('Inbox and leaving a view', () => {
     // ADR 192: the last one is still there, ticked, with no countdown ring
     await expect(row(page, done[2]!).getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('.countdown')).toHaveCount(0);
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     for (const t of done) await expect(row(page, t)).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
   });
 
@@ -98,6 +100,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(editing.locator('.countdown')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(task.locator('.remaining')).toHaveClass(/running/);
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
   });
 
@@ -117,6 +120,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task).toContainText('→ Upcoming · ');
     await expect(task).toHaveClass(/leaving/);
     await expect(task).toHaveAttribute('aria-selected', 'true'); // still selected, and still leaving
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
     await expect(page.getByText(/Added to/)).toHaveCount(0); // no toast for an edit
     await openViewByKey(page, 3);
@@ -150,9 +154,11 @@ test.describe('Inbox and leaving a view', () => {
     await expect(screenTitle(page)).toHaveText('Inbox');
     await moveTo('Buy printer paper', 'Anytime'); // it matched Anytime already: the move processes it
     await expect(page.getByText('out of the Inbox')).toBeVisible(); // the toast ([DROP-09])
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await newTask(page, 'Call the plumber');
     await moveTo('Call the plumber', 'Today');
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, 'Call the plumber')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
 
     await openViewByKey(page, 2);
@@ -161,6 +167,7 @@ test.describe('Inbox and leaving a view', () => {
     await page.keyboard.press('d');
     await pickerOpen(page, 'Do date');
     await page.getByRole('option', { name: /Clear/ }).click(); // its date removed: it doesn't come back to the Inbox
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, 'Call the plumber')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await openViewByKey(page, 1);
     await expect(screenTitle(page)).toHaveText('Inbox');
@@ -173,6 +180,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(screenTitle(page)).toHaveText('Someday');
     await moveTo('Learn Rust properly', 'Today');
     await expect(page.getByText(/out of Someday/)).toBeVisible();
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, 'Learn Rust properly')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await openViewByKey(page, 2);
     await expect(row(page, 'Learn Rust properly')).toBeVisible();
@@ -197,6 +205,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(task.locator('.countdown')).toBeVisible();
     await notes.blur();
     await expect(task.locator('.remaining')).toHaveClass(/running/);
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
   });
 
@@ -215,6 +224,7 @@ test.describe('Inbox and leaving a view', () => {
     await expect(created).toHaveClass(/leaving/);
     await expect(page.getByText('Added to Inbox: Bank errands can’t hold new tasks')).toBeVisible();
     await expect(created.locator('.remaining')).toHaveClass(/running/);
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(created).toHaveCount(0, { timeout: pastCountdown(WATCHED) });
     await openViewByKey(page, 1);
     await expect(row(page, 'Call the plumber')).toBeVisible();

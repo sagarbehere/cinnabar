@@ -3,7 +3,7 @@ import { expect, test } from './support/fixtures';
 import { selectionBar, startSelecting } from './support/phone';
 import { pastCompleteLinger, pastCountdown } from './support/timing';
 import { toast } from './support/landmarks';
-import { row, taskPane as details } from './support/rows';
+import { row, taskPane as details, pointerAway } from './support/rows';
 import { TOAST_PHONE_MS } from '../../packages/ui/src/logic/timing';
 
 // [UI-26] ADR 173 decision 3: a swipe on a row. Its distances are `swipe.ts`'s (`swipe.test.ts`): this proves the wiring.
@@ -34,6 +34,7 @@ test('@phone [UI-26] a swipe right completes the row’s task with its toast; le
   await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
   // the completed row stays a moment, then leaves ([CMD-33], ADR 192): the rows below it move up, and a swipe measured
   // before that moved ends on another row (the full run's FLAKY of 2435d44)
+  await pointerAway(page); // ADR 241: a held row leaves once the pointer does
   await expect(row(page, 'Call electrician')).toHaveCount(0, { timeout: pastCompleteLinger() });
   await expect(toast(page)).toBeEmpty({ timeout: pastCountdown(TOAST_PHONE_MS) }); // the list's last row is under the toast, which stands above the + ([UI-88])
   await swipe(page, row(page, 'Send invoice'), -0.45);

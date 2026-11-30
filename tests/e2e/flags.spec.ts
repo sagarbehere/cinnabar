@@ -3,7 +3,7 @@ import { palette } from './support/entry';
 import { expect, openApp, test } from './support/fixtures';
 import { mod } from './support/keys';
 import { screenTitle } from './support/landmarks';
-import { row, taskPane } from './support/rows';
+import { row, taskPane, pointerAway } from './support/rows';
 import { pastCountdown, SHORT_LINGER } from './support/timing';
 import { openViewByKey } from './support/screens';
 
@@ -27,6 +27,7 @@ test.describe('Inbox and Someday for several tasks', () => {
     await page.getByRole('tree').focus();
     await page.keyboard.press(`${mod}+a`);
     await palette(page, 'Inbox: no');
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await expect(row(page, 'Look into standing desks')).toHaveCount(0);
     await page.keyboard.press(`${mod}+z`);
@@ -47,6 +48,7 @@ test.describe('Inbox and Someday for several tasks', () => {
     await expect(menu).toHaveValue('yes'); // both hold Inbox: yes
     await expect(menu.locator('option')).toHaveText(['Yes', 'No', 'As parent']);
     await menu.selectOption('no');
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
     await expect(row(page, 'Look into standing desks')).toHaveCount(0);
   });
@@ -57,6 +59,7 @@ test.describe('Inbox and Someday for several tasks', () => {
     const item = page.getByRole('menuitem', { name: /Mark processed/ });
     await expect(item).toContainText('E');
     await item.click();
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, 'Buy printer paper')).toHaveCount(0, { timeout: pastCountdown(LINGER) });
   });
 });

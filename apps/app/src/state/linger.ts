@@ -36,23 +36,40 @@ export const statusChanged = (
   statuses: ReadonlyMap<string, Status>,
 ): string[] => [...lingering].filter(([id, l]) => statuses.has(id) && statuses.get(id) !== l.status).map(([id]) => id);
 
-/** The countdowns' timers, for the lingering tasks in `lingering`; `ms`: how long each kind's runs. */
+/**
+ * The countdowns' timers, for the lingering tasks in `lingering`; `ms`: how long each kind's runs. [CMD-33] ADR 241: a
+ * countdown that ends while `held()` waits, its row in place, and every one waiting goes together at `release()`.
+ */
 export function lingerTimers(
   lingering: Map<string, Linger>,
-  o: { ms: (entry: Linger) => number; now: () => number; expired: (entry: Linger) => void },
+  o: { ms: (entry: Linger) => number; now: () => number; expired: (entry: Linger) => void; held: () => boolean },
 ) {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  /** ADR 241: the countdowns ended while the list was held, waiting for its release. */
+  const waiting = new Set<string>();
   const pause = (id: string) => {
     clearTimeout(timers.get(id));
     timers.delete(id);
+    waiting.delete(id);
   };
   const stop = (id: string) => {
     pause(id);
     lingering.delete(id);
   };
+  const end = (id: string, entry: Linger) => {
+    stop(id);
+    o.expired(entry);
+  };
   return {
     stop,
     stopAll: () => [...lingering.keys()].forEach(stop),
+    /** ADR 241: the hold ended: every countdown waiting goes now, together. */
+    release() {
+      for (const id of [...waiting]) {
+        const entry = lingering.get(id);
+        if (entry) end(id, entry);
+      }
+    },
     /** [UI-17] Pauses the countdowns of tasks being edited and (re)starts the others from full. */
     sync(paused: (id: string) => boolean) {
       for (const [id, entry] of lingering) {
@@ -64,8 +81,10 @@ export function lingerTimers(
           timers.set(
             id,
             setTimeout(() => {
-              stop(id);
-              o.expired(entry);
+              timers.delete(id);
+              if (o.held())
+                waiting.add(id); // ADR 241: its row stays until the hold ends (`release`)
+              else end(id, entry);
             }, o.ms(entry)),
           );
         }
@@ -282,7 +301,12 @@ export function createLingering(d: LingeringDeps) {
     ms: (e) => (e.kind === 'countdown' ? lingerMs : completeMs),
     now: timerNow,
     expired: expireLinger,
+    held: () => state.listHold, // [CMD-33] ADR 241: nothing moves under a pointer at work in the list
   }); // [CMD-61] a held row: a completion's time
+  vueWatch(
+    () => state.listHold,
+    (held) => !held && countdowns.release(),
+  );
 
   const watch = watchedBefore(d);
 

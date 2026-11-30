@@ -37,7 +37,7 @@ describe('lingering tasks', () => {
   it('[UI-17] a countdown ends after its time, once, and the task stops lingering', () => {
     const lingering = new Map([['a', linger()]]);
     const expired = vi.fn();
-    const t = lingerTimers(lingering, { ms: fiveSeconds, now: () => Date.now(), expired });
+    const t = lingerTimers(lingering, { ms: fiveSeconds, now: () => Date.now(), expired, held: () => false });
     t.sync(() => false);
     t.sync(() => false); // syncing again doesn't start a second timer
     vi.advanceTimersByTime(4999);
@@ -51,7 +51,7 @@ describe('lingering tasks', () => {
   it('[UI-17] editing pauses a countdown, and it restarts from full', () => {
     const lingering = new Map([['a', linger()]]);
     const expired = vi.fn();
-    const t = lingerTimers(lingering, { ms: fiveSeconds, now: () => Date.now(), expired });
+    const t = lingerTimers(lingering, { ms: fiveSeconds, now: () => Date.now(), expired, held: () => false });
     t.sync(() => false);
     vi.advanceTimersByTime(4000);
     t.sync(() => true);
@@ -65,6 +65,41 @@ describe('lingering tasks', () => {
     expect(expired).toHaveBeenCalledTimes(1);
   });
 
+  it('[CMD-33] ADR 241: a countdown that ends while the list is held waits, its row in place, and all waiting go together at the release', () => {
+    const lingering = new Map([
+      ['a', linger()],
+      ['b', linger()],
+    ]);
+    const expired = vi.fn();
+    let held = true; // a pointer over the list
+    const t = lingerTimers(lingering, { ms: fiveSeconds, now: () => Date.now(), expired, held: () => held });
+    t.sync(() => false);
+    vi.advanceTimersByTime(60_000); // long past their time: still waiting, no timer of their own
+    expect([expired.mock.calls.length, [...lingering.keys()]]).toEqual([0, ['a', 'b']]);
+    t.sync(() => false); // a later sync (a selection change) doesn't start them again
+    held = false;
+    t.release();
+    expect([expired.mock.calls.length, lingering.size]).toEqual([2, 0]);
+    t.release(); // nothing left to release
+    expect(expired).toHaveBeenCalledTimes(2);
+  });
+
+  it('[CMD-33] ADR 241: one that matches again while waiting (undo) is stopped, and the release leaves it; editing it restarts it from full', () => {
+    const lingering = new Map([
+      ['a', linger()],
+      ['b', linger()],
+    ]);
+    const expired = vi.fn();
+    const t = lingerTimers(lingering, { ms: fiveSeconds, now: () => Date.now(), expired, held: () => true });
+    t.sync(() => false);
+    vi.advanceTimersByTime(5000);
+    t.stop('a'); // undone: it stays, as a task again
+    t.sync((id) => id === 'b'); // b edited while waiting: paused, out of the waiting
+    t.release();
+    expect([expired.mock.calls.length, [...lingering.keys()]]).toEqual([0, ['b']]);
+    expect(lingering.get('b')?.startedAt).toBeNull();
+  });
+
   it('[UI-17] stopping ends a countdown without expiring it; stopAll ends every one', () => {
     const lingering = new Map([
       ['a', linger()],
@@ -72,7 +107,7 @@ describe('lingering tasks', () => {
       ['c', linger()],
     ]);
     const expired = vi.fn();
-    const t = lingerTimers(lingering, { ms: fiveSeconds, now: () => Date.now(), expired });
+    const t = lingerTimers(lingering, { ms: fiveSeconds, now: () => Date.now(), expired, held: () => false });
     t.sync(() => false);
     t.stop('a');
     expect([...lingering.keys()]).toEqual(['b', 'c']);
@@ -172,6 +207,40 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     await store.idle();
     expect(shown(store)).toEqual([c]);
     expect(store.state.toast?.message).toBe('Completed 2 tasks'); // leaving adds no toast
+    expect(faults).toEqual([]);
+  });
+
+  it('[CMD-33] ADR 241: while the person works in the list, completed tasks keep their rows past their time; when the hold ends they leave together', async () => {
+    const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack']);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const [a, b, c] = ids as [string, string, string];
+    await store.rowsInView(ids);
+    store.holdList(true); // the pointer over the list
+    await store.run('task.toggleComplete', undefined, store.on([a]));
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS);
+    await store.idle();
+    await store.run('task.toggleComplete', undefined, store.on([b])); // the next one, while the first waits
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS * 10);
+    await store.idle();
+    expect(shown(store)).toEqual(ids); // nothing moved
+    store.holdList(false); // the pointer leaves the list
+    await store.idle();
+    expect(shown(store)).toEqual([c]); // both gone, in one move
+    expect(faults).toEqual([]);
+  });
+
+  it('[CMD-33] ADR 241: leaving the view while held ends the stay at once, as it always does', async () => {
+    const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack']);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await store.rowsInView(ids);
+    store.holdList(true);
+    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS);
+    await store.idle();
+    await store.run('view.jump.2'); // Today
+    await store.run('view.jump.1'); // back to the Inbox
+    await store.idle();
+    expect([store.state.lingering.size, shown(store)]).toEqual([0, [ids[1]]]);
     expect(faults).toEqual([]);
   });
 

@@ -4,7 +4,7 @@ import { palette } from './support/entry';
 import { screenTitle as title, sidebar, toast, viewEditor } from './support/landmarks';
 import { smallTargets } from './support/phone';
 import { queueIdle } from './support/queue';
-import { row, taskPane } from './support/rows';
+import { row, taskPane, pointerAway } from './support/rows';
 import { framesPass, pastCompleteLinger } from './support/timing';
 import { openView } from './support/screens';
 import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
@@ -71,6 +71,7 @@ test('@phone [UI-24] [UI-32] [UI-07] [CMD-15] a tap beside a row’s checkbox co
   const task = row(page, 'Call electrician');
   await tapBeside(page, task.getByRole('checkbox'), 12); // between the checkbox and the title
   await expect(toast(page)).toContainText('Completed “Call electrician about the…”'); // [CMD-33] at once
+  await pointerAway(page); // ADR 241: a held row leaves once the pointer does
   await expect(task).toHaveCount(0, { timeout: pastCompleteLinger() }); // after a moment, ADR 192
   await more(page).tap();
   await expect(menu(page).getByRole('menuitem', { name: /Redo/ })).toHaveCount(0);

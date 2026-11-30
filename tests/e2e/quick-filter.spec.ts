@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { filterBy, palette, pickerOpen } from './support/entry';
-import { row, taskPane } from './support/rows';
+import { row, taskPane, pointerAway } from './support/rows';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
 import {
   help,
@@ -152,6 +152,7 @@ test.describe('quick filter', () => {
     await page.getByRole('option', { name: '#calls' }).click();
     await page.keyboard.press('Escape');
     await expect(row(page, electrician)).toContainText('hidden by the quick filter');
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, electrician)).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) });
   });
 

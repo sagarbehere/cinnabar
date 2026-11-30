@@ -90,6 +90,7 @@ defineExpose({ list: () => list.value });
     :menu="store.contextMenu.value"
     :hide-cursor="!store.state.showCursor"
     @pointer="store.cursorShown(false)"
+    @hold="(held) => store.holdList(held)"
     :phone="store.state.phone"
     :finger="store.state.finger"
     :selecting="store.state.selecting"

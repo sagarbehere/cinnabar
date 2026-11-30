@@ -1,10 +1,10 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { filterBy, pickerOpen } from './support/entry';
 import { queueIdle } from './support/queue';
-import { row } from './support/rows';
-import { pastClickGuard, pastCountdown, LONG_LINGER, WATCHED_LINGER } from './support/timing';
-import { screenTitle, toast } from './support/landmarks';
+import { row, pointerAway } from './support/rows';
+import { pastClickGuard, pastCountdown, pastStay, LONG_LINGER, SHORT_LINGER, WATCHED_LINGER } from './support/timing';
+import { screenTitle, sidebar, toast } from './support/landmarks';
 import { openViewByKey } from './support/screens';
 
 /** Selects the task and sets its do date to tomorrow, so it leaves the view: it lingers ([UI-46]). */
@@ -28,6 +28,7 @@ test.describe('completing', () => {
     await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true'); // ADR 192: still there, ticked
     await expect(task).not.toHaveClass(/leaving/); // not dimmed, no "→ …"
     await expect(task.locator('.countdown')).toHaveCount(0);
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) });
     await toast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(task).toBeVisible();
@@ -65,6 +66,7 @@ test.describe('completing', () => {
     const title = await done.locator('.title').innerText();
     await done.getByRole('checkbox').click();
     await expect(row(page, title).getByRole('checkbox')).toHaveAttribute('aria-checked', 'false'); // ADR 192: it stays a moment
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, title)).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) });
   });
 
@@ -78,6 +80,7 @@ test.describe('completing', () => {
     await page.keyboard.press('x');
     await expect(task.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
     await expect(task).not.toHaveClass(/leaving/); // its ring and "→ …" gone
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(task).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) });
     await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
   });
@@ -96,6 +99,29 @@ test.describe('completing', () => {
     await editOut(page, 'Call electrician about the inverter');
     await expect(task).toContainText('hidden by the quick filter');
     await expect(task.locator('.title')).not.toHaveCSS('text-decoration-line', 'line-through');
+  });
+
+  test('[CMD-33] ADR 241: with the pointer over the list a completed task keeps its row past its time, so a click lower down completes the task aimed at; the pointer leaving closes the rows up', async ({
+    page,
+  }) => {
+    await openApp(page, { linger: SHORT_LINGER });
+    await expect(page.getByRole('treeitem').first()).toBeVisible();
+    // three tasks without subtasks, one under another (a parent would ask first, [TREE-11])
+    const [first, second, third] = ['Force-quit and reopen', 'Simulate storage pressure', 'Relay on sync host'].map(
+      (title) => row(page, title),
+    ) as [Locator, Locator, Locator];
+    await first.getByRole('checkbox').click(); // the pointer stays over the list
+    await page.waitForTimeout(pastStay(SHORT_LINGER)); // its time is up: not held, it would have gone, and the rest slid up
+    await expect(first.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    const aimed = (await third.boundingBox())!.y;
+    await third.getByRole('checkbox').click();
+    expect((await third.boundingBox())?.y).toBe(aimed); // nothing moved under the pointer
+    await expect(third.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    await expect(second.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
+    await sidebar(page).hover(); // the pointer leaves the list
+    await expect(first).toHaveCount(0);
+    await expect(third).toHaveCount(0); // both, in one move
+    await expect(second).toBeVisible();
   });
 
   test('[CMD-33] a checkbox click right after a row leaves is ignored, so a quick second click completes nothing', async ({
@@ -131,6 +157,7 @@ test.describe('completing', () => {
       [x, y] as const,
     );
     await page.mouse.click(x, y);
+    await page.keyboard.press('ArrowDown'); // ADR 241: a key lets go of the hold, so the row leaves under the resting pointer
     expect(await clicked).toBe(belowId);
     await expect(first).toHaveCount(0);
     await queueIdle(page); // an ignored click queued nothing
@@ -139,6 +166,8 @@ test.describe('completing', () => {
     // A deliberate click a moment later works as usual.
     await page.waitForTimeout(pastClickGuard());
     await below.getByRole('checkbox').click();
+    await expect(below.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+    await pointerAway(page);
     await expect(below).toHaveCount(0);
   });
 });

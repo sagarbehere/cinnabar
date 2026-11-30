@@ -285,6 +285,8 @@ export function createAppState(o: AppStateStart) {
     /** [DATA-13] [CMD-55] Every view's fold (ADR 188): a view's changes replace its entry; the old list for a view with none. */
     folds: { views: new Map<string, ViewFold>(o.folds.views), before: o.folds.before },
     lingering: new Map<string, Linger>(),
+    /** [CMD-33] [UI-17] ADR 241: the person is working in the list (a pointer over it, a touch since the last scroll): a row due to leave keeps its place until this ends. */
+    listHold: false,
     /** [UI-25] ADR 187 point 4: the task the phone's sheet made last, ringed for `MADE_MARK_MS` once the sheet closed. */
     made: null as string | null,
     /**

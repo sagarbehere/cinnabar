@@ -1,7 +1,7 @@
 import { APP, expect, test } from './support/fixtures';
 import { pastCompleteLinger } from './support/timing';
 import { pickerOpen } from './support/entry';
-import { row } from './support/rows';
+import { row, pointerAway } from './support/rows';
 import { screenTitle, sidebar, viewSubtitle } from './support/landmarks';
 import { openViewByKey } from './support/screens';
 
@@ -57,6 +57,7 @@ test.describe('counts (ADR 023)', () => {
 
     await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
     await expect(subtitle).toContainText(`· ${sidebarCount - 1} tasks`); // it stops counting at once
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0, { timeout: pastCompleteLinger() }); // ADR 192
     await expect(page.getByText(/Show \d+ completed/)).toHaveCount(0); // it leaves; nothing collects it
   });

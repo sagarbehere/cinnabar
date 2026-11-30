@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On a computer, a completed task no longer disappears while your pointer is over the list, so the rows don't shift just as you click another task. It leaves, with any others waiting, once you move the pointer off the list, press a key or scroll.
 - A task opened from Quick find, a reminder or *Open its series* now lands about a quarter of the way down the list, with room below it for its subtasks and a new subtask, instead of at the list's bottom edge; a task already in good view doesn't move.
 - Clicking the morning summary opens Today at its top, with no task selected, instead of opening the first task it names.
 - A reminder of a task Today doesn't list opens it in a list that holds it (the open view, else All tasks), as Quick find does, instead of its details alone.

@@ -205,6 +205,7 @@ holdScope(scopes, {
 /** A key the screen takes: queued like every key ([CMD-47]); one that brings the list back gives it the focus (the `shown` watch). */
 const screenKey = (s: AppStore, keys: string) => () => {
   s.cursorShown(true); // [UI-31] the keyboard is in use: show where the cursor is
+  s.holdList(false); // [CMD-33] ADR 241: and no pointer is aiming, so rows waiting to leave go
   return s.runKey(keys, typed ?? undefined);
 };
 /** [CMD-28] B-58: the character the press being handled types on the list (`typesAhead`): a field opened before its turn takes it. */
@@ -326,6 +327,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
 /** What the app follows of the page and the window once its store is up (the window's listeners go in `onBeforeUnmount`). */
 function followPage(s: AppStore) {
   props.life.onHidden(s.pageHidden); // [UI-90] ADR 175: drafts saved, text not yet saved kept
+  props.life.onHidden(() => s.holdList(false)); // [CMD-33] ADR 241: hidden, nothing is aiming at the list
   props.life.onHidden(s.pageHiddenForWakes); // [UI-108] ADR 208: a wake asked for as the app goes to the background
   props.life.onShown(s.pageShown);
   props.life.onShown(onWindowFocus); // [UI-106] R-457: an app brought back (iOS returns from Settings as a page shown, not a focus)

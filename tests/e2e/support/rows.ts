@@ -2,6 +2,12 @@
 import type { Page } from '@playwright/test';
 import { withHooks } from './hooks';
 
+/**
+ * [CMD-33] ADR 241: the pointer moved off the list (onto the view's title), as a person does when done there: rows
+ * due to leave wait while a mouse is over the list, so a test that clicked in it moves away before waiting for one.
+ */
+export const pointerAway = (page: Page) => page.getByRole('heading', { level: 1 }).hover();
+
 export const row = (page: Page, title: string) => page.getByRole('treeitem').filter({ hasText: title }).first();
 
 /** The title of the active (keyboard-focused) row. */

@@ -8,7 +8,7 @@ import { startSelecting } from './support/phone';
 import { storedTask, syncedChange } from './support/device';
 import { mod } from './support/keys';
 import { doneCopies, repeatSelection } from './support/perf';
-import { row, taskPane } from './support/rows';
+import { row, taskPane, pointerAway } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
 import { LONG_LINGER, pastCountdown, WATCHED_LINGER } from './support/timing';
 import { openViewByKey } from './support/screens';
@@ -42,6 +42,7 @@ test.describe('a repeating task’s held row', () => {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('x'); // another task's: the held one isn't selected
     expect(await doneCopies(page)).toBe(1); // moved forward once: one occurrence done
+    await pointerAway(page); // ADR 241: a held row leaves once the pointer does
     await expect(held).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) }); // tomorrow: out of Today
   });
 

@@ -2,7 +2,7 @@
 import { expect, openApp, test } from './support/fixtures';
 import { pastCountdown, WATCHED_LINGER } from './support/timing';
 import { mod } from './support/keys';
-import type { row } from './support/rows';
+import { pointerAway, type row } from './support/rows';
 import { editViewByMenu, screenTitle, viewEditor } from './support/landmarks';
 import { queueIdle } from './support/queue';
 import { openViewByKey } from './support/screens';
@@ -30,6 +30,7 @@ test('[VIEW-20] [CMD-33] Today: tasks at a set time today come first under “At
   await page.locator('[role=tree] [id$="-at-a-time"]', { hasText: 'Standup' }).getByRole('checkbox').click();
   await queueIdle(page); // the list laid out again after the completion, inside its linger
   expect(await sectionTitles(page)).toEqual(['Standup', 'Lunch', 'See the dentist']);
+  await pointerAway(page); // ADR 241: a held row leaves once the pointer does
   await expect
     .poll(() => sectionTitles(page), { timeout: pastCountdown(WATCHED_LINGER) })
     .toEqual(['Lunch', 'See the dentist']); // gone once its linger ends

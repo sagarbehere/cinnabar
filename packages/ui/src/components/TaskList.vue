@@ -9,6 +9,7 @@ import {
   type VirtualizerOptions,
 } from '@tanstack/vue-virtual';
 import { drawnEstimates, isDrawn, rowEstimates, rowHeight, tokenPx, useRowProbe } from '../logic/row-height';
+import { useListHold } from '../logic/list-hold';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
 import { listRevealer } from '../logic/keep-in-view';
 import { rowMarks } from '../logic/row-marks';
@@ -139,6 +140,8 @@ const emit = defineEmits<{
   'entry-end': [title: string, values?: QuickValues];
   /** [UI-31] The list was clicked: hide the keyboard cursor until the next key. */
   pointer: [];
+  /** [CMD-33] ADR 241: whether a pointer is over the list, as each of its events says (`useListHold`): rows due to leave wait while it is. */
+  hold: [held: boolean];
   /** [UI-50] A row was right-clicked (its key): select it unless it's already in the selection. */
   context: [key: string];
   /** [UI-50] A menu item was chosen: its command id. */
@@ -213,6 +216,7 @@ const virtualizer = useVirtualizer(
     observeElementOffset: shownOffset,
   })),
 );
+useListHold(scroller, (held) => emit('hold', held)); // [CMD-33] ADR 241
 /** R-261: a hidden probe drawn at a row's height tells the list when the rows' sizes change (`useRowProbe`). */
 const rowProbe = ref<HTMLElement>();
 useRowProbe(rowProbe, () => {

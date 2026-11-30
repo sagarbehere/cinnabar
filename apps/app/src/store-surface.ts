@@ -93,6 +93,8 @@ function editingSurface(b: StoreSections) {
   return {
     showProblem: b.f.problems.showProblem,
     cursorShown: (on: boolean) => void (state.showCursor = on),
+    /** [CMD-33] ADR 241: the person working in the list or not; rows due to leave wait while they are. */
+    holdList: (held: boolean) => void (state.listHold = held), // the same value again changes nothing (Vue triggers on a change)
     endRename: rowEditor.endRename,
     closePicker: () => void (state.picker = null),
     editorSession: editor.editorSession,
