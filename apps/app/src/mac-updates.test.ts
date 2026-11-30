@@ -74,14 +74,14 @@ describe('the Mac app’s newer release', () => {
     expect([m.updates, m.asks, n.updates, n.asks]).toEqual([null, [], null, []]);
   });
 
-  it('[UI-81] it asks the website’s address at launch; a newer version is reported once, to download; Download opens the Install page', async () => {
+  it('[UI-81] it asks the website’s address at launch; a newer version is reported once, to download; Download opens the Install page’s update steps', async () => {
     const m = mac();
     expect(m.asks.map((a) => a.address)).toEqual(['https://example.org/mac/latest.json']);
     m.asks[0]!.answer(` ${newer}\n`); // as the file may end: the banner shows the version alone
     await m.settle();
     expect(m.reports).toEqual([{ kind: 'download', version: newer }]);
     await m.updates!.apply();
-    expect(m.opened).toEqual(['https://example.org/docs/install#the-native-apps']);
+    expect(m.opened).toEqual(['https://example.org/docs/install#updating-the-mac-app']);
   });
 
   it('[UI-81] the same or an older version, or a file that isn’t one, reports nothing', async () => {

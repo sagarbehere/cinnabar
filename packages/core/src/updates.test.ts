@@ -84,7 +84,7 @@ describe('a newer version', () => {
   it('[UI-81] the Mac’s two addresses, on the project’s website whatever its trailing slash', () => {
     expect([macLatestAddress('https://example.org'), macDownloadPage('https://example.org/')]).toEqual([
       'https://example.org/mac/latest.json',
-      'https://example.org/docs/install#the-native-apps',
+      'https://example.org/docs/install#updating-the-mac-app',
     ]);
   });
 });

@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- On the Mac, the new-version notice's *Download* opens the steps for updating on cinnabar.app's Install page (quit Cinnabar first, then replace it from the new disk image), not just the download link.
 - Settings' and Help's first tab, and Help's *‹ About* back to a page, now line up with the screen's title, as meant (they sat 2 pixels left of it); a task's *Properties* label sits a little further from its fields, and on the phone a task's chips a little further below its title.
 - Help → About's *License* row reads "AGPL 3.0 + exception", as Cinnabar's license isn't plain AGPL; on the phone a long address wraps after a slash beside its one-line label.
 - Help → About → *License* opens with a sentence naming the license, its permission for app stores and the filter language's MIT License; *Source code* shows where it goes (the project's address, not just "github.com").

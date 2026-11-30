@@ -51,5 +51,5 @@ export const MAC_LATEST_PATH = '/mac/latest.json';
 /** ADR 219 amendment 2, point 4: the address the Mac app asks for the latest release, on the project's website. */
 export const macLatestAddress = (website: string): string => websitePage(website, MAC_LATEST_PATH);
 
-/** …and the page *Download* opens: the Install page at the Mac app. */
-export const macDownloadPage = (website: string): string => websitePage(website, '/docs/install#the-native-apps');
+/** …and the page *Download* opens: the Install page's steps for updating the Mac app, quitting it first among them. */
+export const macDownloadPage = (website: string): string => websitePage(website, '/docs/install#updating-the-mac-app');
