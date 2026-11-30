@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { selectionBar, startSelecting } from './support/phone';
-import { pastCompleteLinger, pastCountdown } from './support/timing';
+import { pastClickGuard, pastCompleteLinger, pastCountdown } from './support/timing';
 import { toast } from './support/landmarks';
 import { row, taskPane as details } from './support/rows';
 import { TOAST_PHONE_MS } from '../../packages/ui/src/logic/timing';
@@ -36,6 +36,7 @@ test('@phone [UI-26] a swipe right completes the row’s task with its toast; le
   // before that moved ends on another row (the full run's FLAKY of 2435d44)
   await expect(row(page, 'Call electrician')).toHaveCount(0, { timeout: pastCompleteLinger() });
   await expect(toast(page)).toBeEmpty({ timeout: pastCountdown(TOAST_PHONE_MS) }); // the list's last row is under the toast, which stands above the + ([UI-88])
+  await page.waitForTimeout(pastClickGuard()); // [CMD-33] ADR 242: a swipe right after the rows moved is ignored
   await swipe(page, row(page, 'Send invoice'), -0.45);
   await expect(page.getByRole('dialog', { name: /Move/ })).toBeVisible();
   await expect(details(page)).toBeHidden();
