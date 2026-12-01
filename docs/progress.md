@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-11-30, the hundred-and-thirty-first session._
+_Last updated: 2026-12-01, the hundred-and-thirty-first session._
 
 ## Where we are
 
@@ -16,17 +16,17 @@ _Last updated: 2026-11-30, the hundred-and-thirty-first session._
 
 ## Next
 
-**Deployed:** the Mac app 0.9.0 (GitHub release v0.9.0 at 16f3ab1); the web app and TestFlight build 2458 at 5de5b32 (a Mac debug build too); the relay on Evolu 8.27.2. **Next numbers:** D192, B-235, R-625, Q151, OQ-36, ADR 243, UI-120. **Full run:** 5de5b32's passed (11.0 min). A scoped review is due (17 product commits), after the week of use (the owner, 2026-11-26).
+**Deployed:** the Mac app 0.9.0 (v0.9.0 at 16f3ab1); the web app and TestFlight build 2458 at 5de5b32; the relay on Evolu 8.27.2. **Next numbers:** D192, B-237, R-625, Q151, OQ-36, ADR 243, UI-120. **Full run:** none passed since 5de5b32 (2856b7e's was stopped by low memory while Finzytrack's checks loaded the Mac): run one when the load is low; the web deploy and the session's end wait for it. A scoped review is due, after the week of use (the owner, 2026-11-26).
 
-**In order** (the owner, 2026-11-29):
-0. **The quickstart video**: the voice is Tom (Enhanced) (the owner, 2026-11-30, over Ava and Susan; paragraph or sentence makes no difference); the accepted render is `~/cinnabar-launch/video/out/quickstart-captioned.mp4` (2:22.9). Next, a unit of its own (the owner's yes, 2026-11-29/30): **narration as whole-script audio plus word timings**, replacing `--voice`/`--reading`: any source (his recording, a macOS voice reading the script as one paragraph, ElevenLabs, Sarvam) gives one audio file; timings from the service when it sends them (ElevenLabs' per-character timestamps, used directly), else local forced alignment (a new tool, e.g. whisper.cpp: his yes) against the known script, which also reports a skipped or misread sentence; actions placed at their words' times; the reader's gaps kept, `PACING`'s pauses minimums, silence added at a sentence's end only where the picture needs it; the engine kept apart from Cinnabar (an app adapter: start, demo data, script, look) for a later move to its own package once Finzytrack needs it, not before. Existing tools (Argo, playwright-recast) not adopted (the owner). Then the video on the website (Quick start, home); the "Why Cinnabar" video (`~/cinnabar-launch/video/storyboards.md`).
-0a. **The Mac release 0.10.0**, when the owner says (2026-11-30: no build until his further feedback is in; B-231 dropped for the Install page's update steps, which the banner's *Download* now opens, so the website goes live first): `APP_VERSION` → 0.10.0 and the CHANGELOG's section, a full run, `release:mac` at the Mac's desktop, the data check, `--publish`; the update banner tested from a 0.9.0 copy once the website is live (it reads `cinnabar.app/mac/latest.json`); then TestFlight and the web app of the same commit.
-0b. **The website is live** at cinnabar.app (2026-11-30): the Pages project `cinnabar-website`, deployed from GitHub on every push to `main`; www forwards to it; the hosted-sync sign-up on (database `cinnabar-signups`, Turnstile; tested and emptied); DMARC added and checked. Its copy rewritten for a non-technical reader (the website's `CLAUDE.md` rule 3). The quickstart video goes on it when ready.
-1. **Build 2458 on the iPhone** (5de5b32: the design system, Help as Settings, About, ADR 238, US English): the owner's look, and the iPad's hand checks (`docs/runbooks.md`) this build skipped.
-2. **Phase 7's week on the iPhone: started 2026-11-26**, ends 2026-12-03 at the earliest with no data loss; its record in ADR 207's *As built* ; the iPad's hand checks once. The scoped review of 2026-11-29 (R-603–R-624): all fixed; build 2446 and the web app carry them and ADR 237.
-3. **Launch, in stages** (`~/cinnabar-launch/launch-checklist.md`): the repository public (done 2026-11-28; vulnerability reporting on; the runbook's tailnet address stays, the owner); the website live at the owner's word, support@ working since 2026-11-29 (its store and Mac links read "coming soon", hosted sync's sign-up off: `wrangler.toml`'s database block commented out; Claude can run the Pages deploy, the owner attaches cinnabar.app); the App Store submission after the week (manual release; screenshots, the scoped review first); then the links and the announcement. Nothing published without the owner's yes.
+**In order:**
+1. **ADR 242's adjustments (B-236, the owner's yes, 2026-12-01):** walk every case on paper and show the owner first, then build: ticks in a quick run leave together, the guard's timing outside the queue and capped, the swipe, the guard in watch-only mode for a week.
+2. **The web app** at a commit with a passed full run (Quick find's placement, notifications, the click guard).
+3. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
+4. **The Mac release 0.10.0**, when the owner says (his further feedback first): `APP_VERSION`, the CHANGELOG's section, a full run, `release:mac` at the Mac's desktop, the data check, `--publish`, the banner tested from a 0.9.0 copy; then TestFlight and the web app of the same commit. On the iPhone then: the morning summary opening Today, a tap not swallowed.
+5. **Phase 7's week on the iPhone** (from 2026-11-26, ends 2026-12-03 at the earliest with no data loss; ADR 207's *As built*); the iPad's hand checks.
+6. **Launch** (`~/cinnabar-launch/launch-checklist.md`): the website is live (2026-11-30); the App Store submission after the week (manual release, screenshots, the scoped review first); then the links and the announcement. Nothing published without the owner's yes.
 
-**Then:** Phase 7's exit (`docs/phases.md`: the iPhone's week, the iPad's hand checks); background wakes from the owner's *Diagnostics* (ADR 231's measure: wakes with a time limit); the stall's trigger (ADR 224's open question); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch.
+**Then:** Phase 7's exit (`docs/phases.md`); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; a free public relay (the owner asked 2026-12-01: the VPS relay with per-owner quotas before any Cloudflare port, and its place beside paid hosted sync).
 
 ## Waiting on the owner
 
