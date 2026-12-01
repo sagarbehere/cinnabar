@@ -1,6 +1,6 @@
 [package]
 name = "cinnabar"
-version = "0.9.0"
+version = "0.10.0"
 description = "Local-first todo app (the native shell, for macOS and iOS)"
 authors = ["Sagar Behere"]
 license = "AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception"

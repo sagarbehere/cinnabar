@@ -4,6 +4,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
 ### Added
 - Help → Diagnostics, on the iPhone, iPad and Mac, now also notes each error the app hit (what failed and its kind, never what your tasks say) and each repair it made after a conflict between devices; the same one coming again is counted rather than written each time.
 - Help → Diagnostics also notes what a notification's click opened, why the app reloaded itself, the notification permission when it changes, on the Mac a slow return to the app and each new-version check's answer, and when the system ended the app's page; in that last case the app now reloads by itself instead of staying blank.
@@ -16,6 +18,21 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - A reminder of a task Today doesn't list opens it in a list that holds it (the open view, else All tasks), as Quick find does, instead of its details alone.
 - On the Mac, the new-version notice's *Download* opens the steps for updating on cinnabar.app's Install page (quit Cinnabar first, then replace it from the new disk image), not just the download link.
 - Settings' and Help's first tab, and Help's *‹ About* back to a page, now line up with the screen's title, as meant (they sat 2 pixels left of it); a task's *Properties* label sits a little further from its fields, and on the phone a task's chips a little further below its title.
+
+### Changed
+- Choosing a task in Quick find (`⌘K`) now shows it in a list: the view you're in, when it shows the task, or else All tasks, with its parents expanded and the task selected and in view, its details open as before. You can add a subtask under it, indent it, or drag it right there, instead of finding a view that shows it.
+- The app's words are in US English: Help → About's *License* and *All open-source licenses*, an option's *Color*, the command *Keep what was just recognized as text*, and "a period is ignored" in Help → *Creating tasks*.
+- A new look throughout, built on Apple's guidelines: text comes in a few sizes that grow together, as iPhone text does. Screen titles are 40px at the default size, a task's name 26px, rows, buttons, menus and the sidebar all at the task title's size, explanations at 13px; a larger text size now grows every size by the same amount instead of blowing the titles up. Spacing is on one grid, every screen's content starts at the same edge (40px on a computer, 16px on the phone), and rows and buttons grow with the text without going taller than they need. The smallest text size is 14px (it was 13), the iPhone's own smallest.
+- On the phone, a parent task's count stays on its title's line instead of taking a line of its own; the views screen keeps the open view marked with its icons on the screen's edge; the Settings lists look like the iPhone's own; Workdays' days sit under their label.
+
+### Fixed
+- In a task's details, a note beside a value (where an inherited date, Inbox, or Someday comes from, or a property's note) that doesn't fit beside it now goes on the line under it and reads normally, instead of being squeezed into a column one word wide that ran past the pane's edge.
+- After a task's details were open in one view, switching to another view no longer leaves them ready to come back: a single click on a task there now only selects it, and ticking a task's circle no longer shows its details for an instant.
+- In Sync's set-up, ⌘C over a selection of the recovery phrase's words now copies just those words, as everywhere else, instead of the whole phrase.
+
+## [0.9.0] - 2026-11-28
+
+### Added
 - Help → About's *License* row reads "AGPL 3.0 + exception", as Cinnabar's license isn't plain AGPL; on the phone a long address wraps after a slash beside its one-line label.
 - Help → About → *License* opens with a sentence naming the license, its permission for app stores and the filter language's MIT License; *Source code* shows where it goes (the project's address, not just "github.com").
 - Help → About shows Cinnabar's icon, name and version, then *License* (a page with the license texts, readable offline), *Source code*, *Support* and *Website* (each opens in the browser, or Mail), and what the app is built with. *All open-source licenses* lists every open-source package the app contains, with its license and copyright, made when the app is built.
@@ -153,10 +170,6 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Date pickers (do date, due date, deadline and date properties) have a month calendar. Click a day, or press Tab to move into the calendar and use the arrow keys, PageUp/PageDown (month) and Home/End (week), then Enter. A date you type shows in the calendar. Weeks start on the day set in Settings.
 
 ### Changed
-- Choosing a task in Quick find (`⌘K`) now shows it in a list: the view you're in, when it shows the task, or else All tasks, with its parents expanded and the task selected and in view, its details open as before. You can add a subtask under it, indent it, or drag it right there, instead of finding a view that shows it.
-- The app's words are in US English: Help → About's *License* and *All open-source licenses*, an option's *Color*, the command *Keep what was just recognized as text*, and "a period is ignored" in Help → *Creating tasks*.
-- A new look throughout, built on Apple's guidelines: text comes in a few sizes that grow together, as iPhone text does. Screen titles are 40px at the default size, a task's name 26px, rows, buttons, menus and the sidebar all at the task title's size, explanations at 13px; a larger text size now grows every size by the same amount instead of blowing the titles up. Spacing is on one grid, every screen's content starts at the same edge (40px on a computer, 16px on the phone), and rows and buttons grow with the text without going taller than they need. The smallest text size is 14px (it was 13), the iPhone's own smallest.
-- On the phone, a parent task's count stays on its title's line instead of taking a line of its own; the views screen keeps the open view marked with its icons on the screen's edge; the Settings lists look like the iPhone's own; Workdays' days sit under their label.
 - The version is 0.9.0, the first release's, on every device (Help → About).
 - Help → About → *License* opens with "Cinnabar is licensed under the GNU AGPL 3.0 with an exception: an additional permission for app stores", naming the exception as the row does; on a computer, it and *All open-source licenses* have "‹ About" above their heading to go back.
 - On a computer and the iPad, Help is laid out as Settings is: the title "Help" with its pages as tabs in a row below it, instead of a list down the left side under the page's name. Its pages are a little wider, so the tables wrap less, and the whole area under the tabs scrolls, with the scrollbar at the window's edge.
@@ -278,9 +291,6 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - The built-in This week view: Upcoming, grouped by day, covers it (with Today for today and earlier). The views after it move up one ⌘ number: Anytime ⌘4, Someday ⌘5, Logbook ⌘6, All tasks ⌘7. You can still make a view of your own with `open & do in this_week`.
 
 ### Fixed
-- In a task's details, a note beside a value (where an inherited date, Inbox, or Someday comes from, or a property's note) that doesn't fit beside it now goes on the line under it and reads normally, instead of being squeezed into a column one word wide that ran past the pane's edge.
-- After a task's details were open in one view, switching to another view no longer leaves them ready to come back: a single click on a task there now only selects it, and ticking a task's circle no longer shows its details for an instant.
-- In Sync's set-up, ⌘C over a selection of the recovery phrase's words now copies just those words, as everywhere else, instead of the whole phrase.
 - On the iPhone, Help → *Creating tasks* no longer cuts off a long example ("every month on the 1st from due") at the screen's edge: an example that doesn't fit on a line wraps inside its tint, and the others stay whole.
 - In the iPhone and iPad app, *Diagnostics* names the build again when the app starts ("Cinnabar build 2376 started"), so its summary of background wakes counts them under their build.
 - A reminder that had been shown no longer disappears from the Mac's Notification Center, or the iPhone's, a few hours later, when a new reminder was planned (often the next day's morning summary).
