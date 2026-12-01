@@ -1,6 +1,7 @@
 //! [UI-113] The diagnostic log (ADR 208's amendment, ADR 232): a JSON-lines file in the app's data folder, which only
-//! core reads (`readWakeLog`), the last `LOG_LIMIT` lines kept. The page writes its lines through `log_wake_lines`; on iOS
-//! the wakes' shell writes its own (`background.rs`). Kept on iOS and, ADR 242's amendment decision 5, on the Mac.
+//! core reads (`readWakeLog`), the last `LOG_LIMIT` lines kept. The page writes its lines through `log_wake_lines`; the
+//! shell writes its own through `note`: on iOS the wakes' (`background.rs`), and on both the page's process ended by the
+//! system (`process_ended`, ADR 243 decision 11). Kept on iOS and, ADR 242's amendment decision 5, on the Mac.
 
 use std::sync::Mutex;
 

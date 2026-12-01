@@ -224,7 +224,7 @@ export function busyDetail(job: BusyJob): LogDetail {
     .slice(0, BUSY_STEPS)
     .map(([label, took]) => counted(`${label} ${seconds(took.ms)}`, took.count));
   const hidden = job.hiddenMs >= BUSY_STEP_MS ? `, ${seconds(job.hiddenMs)} of it hidden` : '';
-  const evolu = job.events?.length ? `; Evolu meanwhile: ${eventCounts(job.events)}` : '';
+  const evolu = job.events?.length ? evoluMeanwhile(job.events) : ''; // none kept: no clause
   return logDetail(`${seconds(job.ms)}${hidden}: ${job.name}${named.length ? ` (${named.join(', ')})` : ''}${evolu}`);
 }
 

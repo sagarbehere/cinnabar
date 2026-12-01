@@ -1,5 +1,6 @@
-// [UI-113] The page shown again on this device: the one place the showing's probe, the trace (ADR 224) and the stuck
-// check (ADR 233) are wired together, so each showing sends one probe whoever reads it.
+// [UI-113] The page shown again on this device: the one place the showing's probe, the trace (ADR 224), the stuck check
+// (ADR 233) and the Mac's short showings (ADR 243 decision 5) are wired together, so each showing sends one probe
+// whoever reads it.
 import { shortShowingWritten, stuckChecked, stuckDetail } from '@cinnabar/core';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { evoluEventsSince, isDetailedTiming } from '@cinnabar/storage/evolu/web';
@@ -22,7 +23,7 @@ export function followShowings(
     host: Pick<Host, 'oneWindow'>;
     /** The page's one wake shell (iOS's; a dev build's kept in memory), or none: the trace's, with its device state. */
     wakes: WakeShell | null;
-    /** [UI-113] The diagnostic log, where one is kept (iOS, the Mac): the stuck check's line. */
+    /** [UI-113] The diagnostic log, where one is kept (iOS, the Mac): the stuck check's line, and the Mac's short showings'. */
     log: DiagnosticLog | null;
     guards: StuckReloadDeps['guards'];
     lastInput: StuckReloadDeps['lastInput'];
