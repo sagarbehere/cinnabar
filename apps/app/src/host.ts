@@ -12,6 +12,8 @@ export interface ShellOffers {
   notifier: boolean;
   /** [UI-108] ADR 208: iOS's background wakes. */
   wakes: boolean;
+  /** [UI-113] The diagnostic log: iOS's and, ADR 242's amendment decision 5, the Mac's. */
+  log: boolean;
   /** [UI-81] ADR 219 amendment 2: the Mac's ask for the latest release, compiled in by the release build alone. */
   updateCheck: boolean;
 }
@@ -30,8 +32,10 @@ export interface Host {
   macUpdates: boolean;
   /** [UI-40] ADR 148: asking the browser to keep the data; a native app's container is its own. */
   keeping: boolean;
-  /** [UI-108] [UI-113] ADR 208: iOS's background wakes and their log, where the shell's build offers them (the iOS app). */
+  /** [UI-108] [UI-113] ADR 208: iOS's background wakes, where the shell's build offers them (the iOS app). */
   wakes: boolean;
+  /** [UI-113] The diagnostic log, where the shell's build keeps one (iOS and the Mac, ADR 242's amendment decision 5). */
+  log: boolean;
   /** [UI-91] The export's Save dialog, through the shell's `save_export` (the Mac app's build). */
   saveDialog: boolean;
   /** [UI-91] A page's `<a download>` reaches the person: a browser's, a desktop shell's; the iOS app's web view gives no sign that it honours one, so there the export trusts only the share sheet. */
@@ -60,6 +64,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
       macUpdates: false,
       keeping: true,
       wakes: false,
+      log: false,
       saveDialog: false,
       downloads: true,
       oneWindow: false,
@@ -74,6 +79,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
     macUpdates: os === 'macos' && offers.updateCheck,
     keeping: false,
     wakes: offers.wakes,
+    log: offers.log,
     saveDialog: os === 'macos',
     downloads: os !== 'ios',
     oneWindow: true, // a native app opens one window (`tauri.conf.json`), and nothing opens another

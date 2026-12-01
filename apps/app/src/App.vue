@@ -74,7 +74,7 @@ import { afterFault, logRaw, NO_PROBLEMS, withFatal, type Problems } from './err
 import { devicePhrases } from './account-key';
 import { createClearedQuestion } from './cleared-question';
 import { deviceNotifier } from './tauri-notifier';
-import { deviceWakes } from './tauri-wakes';
+import { deviceLog, deviceWakes } from './tauri-wakes';
 import { CLICK_GUARD_WATCHES } from './state/click-guard';
 import { devWakes } from './dev-wakes';
 import { followShowings } from './follow-showings';
@@ -149,6 +149,8 @@ provideToastHost(); // [UI-88] D76: a modal that stays open draws the toasts in 
 
 /** [UI-108] [UI-113] ADR 208: iOS's background wakes and their log, through the shell; a dev build's `?wakes=memory`, one kept in memory. */
 const wakeShell = deviceWakes(props.host) ?? devWakes(() => instantMs(clock.now()));
+/** [UI-113] The diagnostic log: the wakes' on iOS (or the dev build's), the shell's own on the Mac (ADR 242's amendment decision 5); none in a browser. */
+const diagnosticLog = wakeShell ?? deviceLog(props.host);
 
 const focusList = async () => {
   await nextTick();
@@ -238,7 +240,7 @@ onMounted(async () => {
   try {
     exposeFaultHook(onFault);
     // [UI-113] ADR 232 decision 2: the start's line first, before the storage opens, so a start that stalls there shows
-    wakeShell?.started().catch((e: unknown) => logRaw('the diagnostic log', e));
+    diagnosticLog?.started().catch((e: unknown) => logRaw('the diagnostic log', e));
     const phrases = devicePhrases(props.host, location.origin); // [SYNC-21]
     const opened = await openStorage(onFault, phrases, askCleared, props.host.oneWindow); // [UI-111] a cleared storage asks first
     volatile.value = !opened.lastingStorage;
@@ -248,6 +250,7 @@ onMounted(async () => {
     followShowings(opened, {
       host: props.host,
       wakes: wakeShell,
+      log: diagnosticLog,
       guards: store.value.reloadGuards,
       lastInput: keyGlyphs.lastInput,
       life: props.life,
@@ -286,6 +289,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
         : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
     notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
     wakes, // [UI-108] [UI-113] ADR 208
+    log: diagnosticLog, // [UI-113] where a log is kept (iOS, the Mac)
     version: versionText(BUILD), // [UI-113] ADR 232 decision 2: the diagnostics' header
     trace: deviceTrace, // [UI-113] ADR 224's amendment: a slow job's stages
     storage: opened.adapter,

@@ -31,6 +31,11 @@ tauri = { version = "2.12.0", features = [] }
 # OS holds (upstream PR 407: B-157) and its iOS entry point is public, so a release build links (PR 420, our issue 421: B-159).
 # Before a bump: re-read `getPending` and the click's handling (`tauri-notifier.ts`), and bump the JS package to the same version.
 tauri-plugin-notifications = { version = "=0.5.0-rc.17", default-features = false }
+# [UI-113] Foundation's messages: the device's facts for the diagnostic log (`src/device_facts.rs`, iOS and the Mac, ADR 242's
+# amendment decision 5); on iOS also the link to the app's notifications page in iOS's Settings (`open_notification_settings`
+# in src/lib.rs) and the wakes (`src/background.rs`). The versions Tauri's own runtime already builds on both.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSDictionary", "NSDate", "NSError"] }
 
 # [SYNC-21] ADR 140: the recovery phrase in the Mac's Keychain, macOS's default accessibility.
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -44,10 +49,6 @@ tauri-plugin-dialog = "2.8"
 core-foundation = "0.10"
 security-framework = "3"
 security-framework-sys = "2.17"
-# [UI-106] ADR 207 decision 3: the link to the app's notifications page in iOS's Settings (`open_notification_settings` in src/lib.rs),
-# through UIKit; the versions Tauri's own iOS runtime already builds.
-objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSDictionary", "NSDate", "NSError"] }
 # [UI-108] ADR 208: the background task's handlers (`src/background.rs`); the version objc2 already builds.
 block2 = "0.6"
 objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "UIApplication", "UIResponder"] }

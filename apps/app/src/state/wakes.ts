@@ -35,13 +35,16 @@ import { failureKind } from '@cinnabar/storage/failure-words';
 import { logRaw } from '../errors';
 import type { JobListener } from '../job-measure';
 import type { Runner, SectionDeps } from '../runner';
-import type { TakenWake, WakeShell } from '../tauri-wakes';
+import type { DiagnosticLog, TakenWake, WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
 import type { GuardNote } from './click-guard';
 import { copyNow } from './copy-now';
 
 export interface WakesDeps {
-  shell: WakeShell | null;
+  /** [UI-113] The diagnostic log, where one is kept (iOS, the Mac): its start line, *Detailed timing*, Help → Diagnostics. */
+  log: DiagnosticLog | null;
+  /** [UI-108] iOS's background wakes, on that log; null elsewhere. */
+  wakes: WakeShell | null;
   state: AppState;
   enqueueOrThrow: Runner['enqueueOrThrow'];
   post: SectionDeps['post'];
@@ -180,21 +183,21 @@ function wakeEnded(running: Running, id: number | undefined): void {
   running.current.end?.();
 }
 
-/** [UI-116] Inside a job, as Help → Diagnostics opens: the log as kept, read again; nothing without wakes. */
+/** [UI-116] Inside a job, as Help → Diagnostics opens: the log as kept, read again; nothing where none is kept. */
 export const diagnosticsReader =
-  (state: Pick<AppState, 'wakeLog'>, shell: WakeShell | null) => async (): Promise<void> => {
-    if (shell) state.wakeLog = readWakeLog(await shell.read());
+  (state: Pick<AppState, 'wakeLog'>, log: DiagnosticLog | null) => async (): Promise<void> => {
+    if (log) state.wakeLog = readWakeLog(await log.read());
   };
 
 /** [UI-113] *Clear*'s job: the log emptied on this device, shown empty at once, and said. */
-async function clearLog(d: WakesDeps, shell: WakeShell): Promise<void> {
-  await shell.clear();
+async function clearLog(d: WakesDeps, log: DiagnosticLog): Promise<void> {
+  await log.clear();
   d.state.wakeLog = [];
   d.toast(WAKE_WORDS.cleared);
 }
 
 export function createWakes(d: WakesDeps) {
-  const { shell } = d;
+  const { log, wakes: shell } = d;
   const running: Running = { current: null };
   let facts: DeviceFacts | null = null; // [UI-113] the shell's, read at the start, for the copy's header
   // settles when the wake is over, so the shell's call holds the page running until then (ADR 231)
@@ -204,20 +207,22 @@ export function createWakes(d: WakesDeps) {
       : Promise.resolve();
 
   return {
+    /** [UI-108] Whether this device has iOS's background wakes (Settings → Notifications says how they bring reminders). */
+    offered: shell !== null,
     /**
      * [UI-113] ADR 232 decision 2: as the page starts, before the start's job: which build started, first in the log;
      * decision 5: *Detailed timing* as kept, applied.
      */
     logStart: (): void => {
-      if (!shell) return;
-      shell
+      if (!log) return;
+      log
         .started()
         .then((f) => void (facts = f))
         .catch((e: unknown) => logRaw('the diagnostic log', e));
       readLocal(d.localState, DETAILED_TIMING)
         .then((on) => {
           d.state.detailedTiming = on === true;
-          shell.detailed(d.state.detailedTiming);
+          log.detailed(d.state.detailedTiming);
         })
         .catch((e: unknown) => logRaw('the diagnostic log', e));
     },
@@ -225,7 +230,7 @@ export function createWakes(d: WakesDeps) {
     setDetailed: async (on: boolean): Promise<void> => {
       await writeLocal(d.localState, DETAILED_TIMING, on);
       d.state.detailedTiming = on;
-      shell?.detailed(on);
+      log?.detailed(on);
     },
     /** After the start: wakes from now on, and one that launched the app before the page listened; a failure to listen is logged, never stops the app (B-145). */
     start: (): void => {
@@ -244,10 +249,10 @@ export function createWakes(d: WakesDeps) {
     },
     /**
      * [UI-116] What Help → Diagnostics shows: the wakes' summary (ADR 232 decision 3), in its own place, and the log
-     * newest first ([UI-113]); null without wakes.
+     * newest first ([UI-113]); null where no log is kept. The summary is empty without wakes in the lines (the Mac).
      */
     shown: (): { summary: string[]; lines: string[] } | null => {
-      if (!shell) return null;
+      if (!log) return null;
       const entries = d.state.wakeLog ?? [];
       return {
         summary: wakeSummaryLines(entries, d.timeOf),
@@ -255,7 +260,7 @@ export function createWakes(d: WakesDeps) {
       };
     },
     /** [UI-116] *Clear* (`help.clearDiagnostics`), inside its command's job. */
-    clear: async () => (shell ? clearLog(d, shell) : undefined),
+    clear: async () => (log ? clearLog(d, log) : undefined),
     /**
      * [UI-113] *Copy*, at its click: the header (ADR 232 decision 2), then the log as shown (read when the section opened),
      * oldest first, started while the click is handled (iOS allows the clipboard only then, ADR 144), then said in turn,
@@ -279,13 +284,13 @@ export interface EvoluTrace {
 }
 
 /**
- * [UI-113] ADR 223: on iOS, each job that showed "Working…" written to the diagnostic log, the wake log, as it ends (a
+ * [UI-113] ADR 223: where a log is kept (iOS, the Mac), each job that showed "Working…" written to it as it ends (a
  * listener on the measure, ADR 226), and any job of `TRACE_JOB_MS` or more; none elsewhere. ADR 224's amendment: then every
  * stage's measure over the job's span,
  * gathered from the page and Evolu's workers (a view opened, a task added, slow). A failed write is logged, as a wake's
  * progress line is.
  */
-export function slowJobLogger(shell: WakeShell | null, trace?: EvoluTrace): JobListener | undefined {
+export function slowJobLogger(shell: DiagnosticLog | null, trace?: EvoluTrace): JobListener | undefined {
   if (!shell) return undefined;
   const eventsSince = trace?.eventsSince ?? (() => []);
   const collect = trace?.collect;
@@ -313,7 +318,7 @@ export function slowJobLogger(shell: WakeShell | null, trace?: EvoluTrace): JobL
  * [UI-113] [CMD-33] ADR 242's amendment, decision 4: where the diagnostic log is kept, each click the watching guard would
  * have ignored, and each move painted after its cap, written to it; nowhere else.
  */
-export function guardNoter(shell: WakeShell | null): (note: GuardNote) => void {
+export function guardNoter(shell: DiagnosticLog | null): (note: GuardNote) => void {
   if (!shell) return () => undefined;
   return (n) =>
     void shell
@@ -326,8 +331,8 @@ export function guardNoter(shell: WakeShell | null): (note: GuardNote) => void {
       .catch((e: unknown) => logRaw('the diagnostic log', e));
 }
 
-/** [UI-113] ADR 223's amendment: on iOS, each plan that changed what the OS holds, written to the diagnostic log. */
-export function planNoter(shell: WakeShell | null): ((plan: ReminderPlan) => void) | undefined {
+/** [UI-113] ADR 223's amendment: where a log is kept (iOS, the Mac), each plan that changed what the OS holds, written to it. */
+export function planNoter(shell: DiagnosticLog | null): ((plan: ReminderPlan) => void) | undefined {
   if (!shell) return undefined;
   return (plan) => void shell.log('plan', planDetail(plan)).catch((e: unknown) => logRaw('the diagnostic log', e));
 }

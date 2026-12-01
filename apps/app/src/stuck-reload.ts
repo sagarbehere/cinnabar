@@ -21,7 +21,7 @@ import type { Host } from './host';
 import type { PageLife } from './page-life';
 import type { ProbedShowing } from './showing-probe';
 import type { Runner } from './runner';
-import type { WakeShell } from './tauri-wakes';
+import type { DiagnosticLog } from './tauri-wakes';
 
 export interface StuckReloadDeps {
   now: () => number;
@@ -132,14 +132,14 @@ async function check(d: StuckReloadDeps, s: Showing): Promise<void> {
 /**
  * [UI-113] ADR 233 on this device, over the database opened and the store's queue: a native app's one window, whose
  * reload ends every worker (a browser's other tabs may hold the same one). The line goes to the diagnostic log where
- * there is one (iOS), else to the console (the Mac app, until it has a log of its own).
+ * there is one (iOS, the Mac: ADR 242's amendment decision 5), else to the console (a native build without one).
  */
 export function deviceStuckReload(
   opened: { unconfirmedWrites: () => number },
   o: {
     host: Pick<Host, 'oneWindow'>;
-    /** The page's one wake shell, where there is a log (iOS; a dev build's kept in memory). */
-    wakes: WakeShell | null;
+    /** The diagnostic log, where one is kept (iOS, the Mac; a dev build's kept in memory). */
+    log: DiagnosticLog | null;
     onShowing: StuckReloadDeps['onShowing'];
     guards: StuckReloadDeps['guards'];
     /** The window's last input (`input-mode.ts`, its one listener). */
@@ -149,7 +149,7 @@ export function deviceStuckReload(
   },
 ): void {
   if (!o.host.oneWindow) return;
-  const { wakes } = o;
+  const { log } = o;
   stuckReload({
     now: timerNow,
     wait: windowWait,
@@ -158,7 +158,7 @@ export function deviceStuckReload(
     lastInput: o.lastInput,
     life: o.life,
     onShowing: o.onShowing,
-    log: async (detail) => (wakes ? wakes.log('stuck', detail) : logRaw(detail)),
+    log: async (detail) => (log ? log.log('stuck', detail) : logRaw(detail)),
     reload: o.reload,
     report: (e) => logRaw('the diagnostic log', e),
   });

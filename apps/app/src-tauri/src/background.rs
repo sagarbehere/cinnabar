@@ -6,7 +6,7 @@
 //! for a wake when the page says it is going to the background, keeps the task iOS hands it until the page says it is
 //! done, and runs the page's wake as its own script in the page (ADR 231: `callAsyncJavaScript`, which keeps the web content
 //! running while the call waits, where iOS lets it); a page loading for the wake asks for that call with `request_wake`.
-//! [UI-113] Each step is written to the wake log, a JSON-lines file in the app's data folder, which only core reads.
+//! [UI-113] Each step is written to the diagnostic log (`diagnostic_log.rs`), which only core reads.
 //! BackgroundTasks has no objc2 crate, nor WebKit's and UIKit's classes used here on iOS, so their messages are sent by name.
 
 use std::sync::Mutex;
@@ -16,6 +16,8 @@ use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Bool};
 use objc2_foundation::{NSDate, NSDictionary, NSError, NSString};
 use tauri::{Emitter, Manager};
+
+use crate::diagnostic_log::{append_all, lock, now_ms};
 
 #[link(name = "BackgroundTasks", kind = "framework")]
 unsafe extern "C" {}
@@ -28,8 +30,6 @@ const EARLIEST_SECONDS: f64 = 900.0;
 const END_SECONDS: u64 = 27;
 /// [UI-113] ADR 231 decision 2: how long a wake waits for the main thread's word on the time iOS gives the app.
 const TIME_READ_MS: u64 = 250;
-/// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT` (held to it by `tests/integration/wake-log-shell.test.ts`).
-const LOG_LIMIT: usize = 1000;
 
 /// [UI-108] ADR 231: the kinds of wake the app asks iOS for: a refresh (about 30 s) and a processing task (minutes, when
 /// iOS finds the phone idle, often overnight), each its own identifier, request and handler.
@@ -88,13 +88,6 @@ static HANDLE: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new(
 /// Work that waits for the handle, in the order it came: a handed-over task's lines and calls, a line for the log.
 type Waiting = Box<dyn FnOnce(&tauri::AppHandle) + Send>;
 static WAITING: Mutex<Vec<Waiting>> = Mutex::new(Vec::new());
-/// One writer of the log at a time: the handlers run on iOS's queues, the commands on the main thread (review F3 of 17360f9).
-static LOG: Mutex<()> = Mutex::new(());
-
-/// A lock whose holder panicked still guards its value: the log and the task go on (one way for every lock here).
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
-}
 
 /// A task's identifier: the bundle id the app's config names, and the kind.
 fn identifier(bundle: &str, kind: Kind) -> String {
@@ -135,36 +128,6 @@ pub fn attach(app: &tauri::AppHandle) {
     });
 }
 
-fn log_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
-    crate::shell_files::file(app, "wake-log.jsonl")
-}
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
-}
-
-/// [UI-113] ADR 232 decision 2: entries appended in one write, in order, none of another write between them, so a
-/// batch (a trace's lines) costs one rewrite of the file, not one each.
-/// `at` is the entries' time: now, or when a step happened that was written later (a wake taken before `setup`).
-fn append_all(app: &tauri::AppHandle, at: u64, entries: &[(&str, Option<&str>)]) -> Result<(), String> {
-    let _one_writer = lock(&LOG);
-    let file = log_file(app)?;
-    let kept = crate::shell_files::read_or_none(&file)?.unwrap_or_default();
-    let mut lines: Vec<String> = kept.lines().map(str::to_owned).collect();
-    for (step, detail) in entries {
-        let entry = match detail {
-            Some(d) => serde_json::json!({ "at": at, "step": step, "detail": d }),
-            None => serde_json::json!({ "at": at, "step": step }),
-        };
-        lines.push(entry.to_string());
-    }
-    let start = lines.len().saturating_sub(LOG_LIMIT);
-    let text: String = lines[start..].iter().map(|line| format!("{line}\n")).collect();
-    crate::shell_files::write_whole(&file, &text)
-}
-
 /// [UI-113] ADR 232 decision 7: an iOS error as the log names it, its domain and code ("BGTaskSchedulerErrorDomain 1"),
 /// never its description, which may quote what failed.
 fn ns_error_kind(e: &NSError) -> String {
@@ -186,7 +149,7 @@ fn note(app: &tauri::AppHandle, step: &str, detail: Option<&str>) {
 }
 
 /// `note` at `at`: one entry in the shape core's `readWakeLog` reads, a step of core's `WAKE_STEPS`, the log keeping the
-/// last `LOG_LIMIT` (each held to core's by `tests/integration/wake-log-shell.test.ts`).
+/// last `LOG_LIMIT` (`diagnostic_log.rs`; each held to core's by `tests/integration/wake-log-shell.test.ts`).
 fn note_at(app: &tauri::AppHandle, at: u64, step: &str, detail: Option<&str>) {
     if let Err(e) = append_all(app, at, &[(step, detail)]) {
         eprintln!("[UI-113] the wake log couldn't be written ({step}): {e}");
@@ -619,34 +582,6 @@ pub async fn wake_alive(id: u64) {
     if let Some(pending) = lock(&PENDING).as_mut().filter(|p| p.id == id) {
         pending.alive = Some(std::time::Instant::now());
     }
-}
-
-/// [UI-113] One entry of a batch the page writes together.
-#[derive(serde::Deserialize)]
-pub struct LogEntry {
-    step: String,
-    detail: Option<String>,
-}
-
-/// [UI-113] ADR 232 decision 2: the page's lines written together, in one write; off the main thread (async), whose
-/// stalls the log measures.
-#[tauri::command]
-pub async fn log_wake_lines(app: tauri::AppHandle, lines: Vec<LogEntry>) -> Result<(), String> {
-    let entries: Vec<(&str, Option<&str>)> = lines.iter().map(|l| (l.step.as_str(), l.detail.as_deref())).collect();
-    append_all(&app, now_ms(), &entries)
-}
-
-/// [UI-113] *Clear*: the log emptied, on this device (ADR 208's second amendment: the owner clears it before a test).
-#[tauri::command]
-pub async fn clear_wake_log(app: tauri::AppHandle) -> Result<(), String> {
-    let _one_writer = lock(&LOG);
-    crate::shell_files::write_whole(&log_file(&app)?, "")
-}
-
-/// [UI-113] The log's text, empty when nothing was written yet.
-#[tauri::command]
-pub async fn read_wake_log(app: tauri::AppHandle) -> Result<String, String> {
-    Ok(crate::shell_files::read_or_none(&log_file(&app)?)?.unwrap_or_default())
 }
 
 /// [UI-113] ADR 224 decision 1: the device as the page is shown again, in words for the diagnostic log: Low Power Mode,

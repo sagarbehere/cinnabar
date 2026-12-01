@@ -29,8 +29,8 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     afterPaint: o.afterPaint,
     guard: {
       watches: o.clickGuardWatches,
-      noted: guardNoter(o.wakes),
-      hiddenMs: o.hiddenTotalMs ?? (() => 0), // a test's page is never hidden
+      noted: guardNoter(o.log),
+      hiddenMs: o.hiddenTotalMs,
     }, // [CMD-33] ADR 242's amendment, decision 4
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
@@ -42,8 +42,8 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     painted: o.painted,
     onRefresh: loading.onRefresh,
     timeFormat: f.synced.timeFormatOrDefault,
-    readDiagnostics: diagnosticsReader(state, o.wakes),
-    diagnostics: o.wakes !== null,
+    readDiagnostics: diagnosticsReader(state, o.log),
+    diagnostics: o.log !== null,
   });
   // [SYNC-03] ADR 057: the storage's change signal is the one trigger for a refresh (`changes.ts`), subscribed at start.
   const changes = trackChanges({

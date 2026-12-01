@@ -23,7 +23,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: async () => () => {} }));
 
-const { deviceWakes } = await import('./tauri-wakes');
+const { deviceLog, deviceWakes } = await import('./tauri-wakes');
 
 /** Lets every held write answer, as each comes. */
 async function drain() {
@@ -36,8 +36,8 @@ async function drain() {
 
 describe('[UI-113] the diagnostic log’s writes', () => {
   it('[UI-113] a group written while another is being written waits, and a single line after both comes after both; across shells', async () => {
-    const one = deviceWakes({ wakes: true })!;
-    const other = deviceWakes({ wakes: true })!; // the page's one shell, asked again
+    const one = deviceWakes({ wakes: true, log: true })!;
+    const other = deviceWakes({ wakes: true, log: true })!; // the page's one shell, asked again
     expect(other).toBe(one);
     const a = one.logTogether([
       { step: 'busy', detail: testDetail('A') },
@@ -54,9 +54,25 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     expect(written).toEqual(['busy A', 'trace A1', 'trace A2', 'shown B', 'trace B1', 'asked null']);
   });
 
+  it('[UI-113] ADR 242’s amendment, decision 5: the Mac keeps the log without wakes; on iOS the wakes write through the same log, in one order', async () => {
+    written.length = 0;
+    expect(deviceWakes({ wakes: false, log: true })).toBeNull(); // the Mac
+    expect(deviceLog({ log: false })).toBeNull(); // a browser
+    const log = deviceLog({ log: true })!;
+    const wakes = deviceWakes({ wakes: true, log: true })!;
+    const a = log.logTogether([
+      { step: 'busy', detail: testDetail('A') },
+      { step: 'trace', detail: testDetail('A1') },
+    ]);
+    const b = wakes.log('asked');
+    await drain();
+    await Promise.all([a, b]);
+    expect(written).toEqual(['busy A', 'trace A1', 'asked null']);
+  });
+
   it('[UI-113] ADR 232 decision 2: a refused group fails its own caller, none of it written; the writes after it still go', async () => {
     written.length = 0;
-    const shell = deviceWakes({ wakes: true })!;
+    const shell = deviceWakes({ wakes: true, log: true })!;
     const failing = shell.logTogether([
       { step: 'trace', detail: testDetail('fail') },
       { step: 'trace', detail: testDetail('after the failure') },
@@ -70,10 +86,10 @@ describe('[UI-113] the diagnostic log’s writes', () => {
 
   it('[UI-113] ADR 232 decision 2: the start line is written once a page, first: what a slow start writes after it comes after it', async () => {
     written.length = 0;
-    const early = deviceWakes({ wakes: true })!; // App.vue's, before the storage opens
+    const early = deviceWakes({ wakes: true, log: true })!; // App.vue's, before the storage opens
     const facts = early.started();
     const slow = early.logTogether([{ step: 'busy', detail: testDetail('Open the account') }]); // the start's own line, later
-    const again = deviceWakes({ wakes: true })!.started(); // the store's, at its start
+    const again = deviceWakes({ wakes: true, log: true })!.started(); // the store's, at its start
     await drain();
     await Promise.all([facts, slow, again]);
     expect(written).toEqual(['started 2240', 'busy Open the account']);

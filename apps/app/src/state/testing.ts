@@ -217,6 +217,8 @@ export async function createTestStore(
     keeping: null,
     notifier: null,
     wakes: null,
+    log: null,
+    hiddenTotalMs: () => 0, // a test's page is never hidden; a test of the hide passes its own
     version: 'test build',
     updates: null,
     newAccount: true,

@@ -16,7 +16,7 @@ defineProps<{ store: AppStore }>();
     :time-format="store.timeFormat.value"
     :morning-time="store.morningTime.value"
     :notify="store.notifyShown.value"
-    :background-wakes="store.diagnostics.value !== null"
+    :background-wakes="store.backgroundWakes"
     :theme="store.themePreference.value"
     :text-size="store.textSize.value"
     :device-name="store.state.settings.device"

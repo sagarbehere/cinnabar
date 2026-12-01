@@ -70,7 +70,7 @@ describe('the screens in the list’s place (ADR 112)', () => {
   it('[UI-116] Help → Diagnostics reads the log as it opens, and again when Help opens on it later', async () => {
     let now = Date.parse('2026-09-27T09:00:00Z');
     const wakes = memoryWakes(() => now);
-    const { store } = await createTestStore({ wakes });
+    const { store } = await createTestStore({ log: wakes }); // a log, as on iOS and the Mac
     await store.openHelp('diagnostics');
     expect([store.state.screen, store.state.helpPage]).toEqual(['help', 'diagnostics']);
     const before = store.diagnostics.value!.lines.length;

@@ -126,6 +126,7 @@ function deviceSurface(o: AppOptions, b: Started) {
   const { erase, sync } = b.set;
   return {
     diagnostics: computed(() => wakes.shown()), // [UI-116]
+    backgroundWakes: wakes.offered, // [UI-108] iOS's, not the Mac's log alone
     copyWakeLog: wakes.copy,
     pageHiddenForWakes: wakes.hidden,
     weekStart: synced.weekStartNow,

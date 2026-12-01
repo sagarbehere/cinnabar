@@ -6,7 +6,7 @@ import type { PageLife } from './page-life';
 import { deviceResumeProbe } from './resume-probe';
 import { probedShowings } from './showing-probe';
 import { deviceStuckReload, type StuckReloadDeps } from './stuck-reload';
-import type { WakeShell } from './tauri-wakes';
+import type { DiagnosticLog, WakeShell } from './tauri-wakes';
 
 /**
  * [UI-113] The page shown again on this device: one probe a showing, read by the trace (ADR 224, where there is a log)
@@ -16,8 +16,10 @@ export function followShowings(
   opened: { ping: () => Promise<number>; unconfirmedWrites: () => number },
   o: {
     host: Pick<Host, 'oneWindow'>;
-    /** The page's one wake shell (iOS's; a dev build's kept in memory), or none. */
+    /** The page's one wake shell (iOS's; a dev build's kept in memory), or none: the trace's, with its device state. */
     wakes: WakeShell | null;
+    /** [UI-113] The diagnostic log, where one is kept (iOS, the Mac): the stuck check's line. */
+    log: DiagnosticLog | null;
     guards: StuckReloadDeps['guards'];
     lastInput: StuckReloadDeps['lastInput'];
     life: Pick<PageLife, 'shown' | 'onShown' | 'onHidden'>;

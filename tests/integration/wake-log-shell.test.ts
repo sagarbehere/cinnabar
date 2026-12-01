@@ -11,6 +11,8 @@ import { REPO_ROOT } from '../../scripts/lib/paths';
 // keys and length to core's.
 
 const SHELL = readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/src/background.rs'), 'utf8');
+/** The log's file, kept on iOS and the Mac (ADR 242's amendment, decision 5): what an entry holds, and how many are kept. */
+const LOG = readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/src/diagnostic_log.rs'), 'utf8');
 
 /** Past a string literal that opens at `i` (`text[i]` is `"`): the index of its closing quote. */
 function pastString(text: string, i: number): number {
@@ -134,10 +136,10 @@ describe('the shell writes the wake log core reads (R-493)', () => {
   });
 
   it('[UI-113] each entry has the keys core reads, and the shell keeps as many as core shows', () => {
-    const keys = jsonKeys(SHELL);
+    const keys = jsonKeys(LOG);
     expect(keys.length).toBeGreaterThan(0);
     for (const k of keys) expect(['at', 'step', 'detail'].slice(0, k.length)).toEqual(k);
-    expect(SHELL.match(/const LOG_LIMIT: usize = (\d+);/)?.[1]).toBe(String(WAKE_LOG_LIMIT));
+    expect(LOG.match(/const LOG_LIMIT: usize = (\d+);/)?.[1]).toBe(String(WAKE_LOG_LIMIT));
   });
 
   it('[UI-108] the shell ends a wake the page hasn’t finished at core’s moment (ADR 208 decision 15)', () => {

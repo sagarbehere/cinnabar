@@ -34,8 +34,10 @@ mod keychain_macos {
 
 #[cfg(target_os = "ios")]
 mod background;
-#[cfg(target_os = "ios")]
+#[cfg(apple)]
 mod device_facts;
+#[cfg(apple)]
+mod diagnostic_log;
 #[cfg(target_os = "ios")]
 mod keychain_ios;
 
@@ -373,6 +375,8 @@ struct ShellOffers {
     notifier: bool,
     /// [UI-108] ADR 208: iOS's background wakes (`background.rs`).
     wakes: bool,
+    /// [UI-113] The diagnostic log (`diagnostic_log.rs`): iOS's and, ADR 242's amendment decision 5, the Mac's.
+    log: bool,
     /// [UI-81] ADR 219 amendment 2: the Mac's ask for the latest release (`latest_version`), a release build's alone.
     update_check: bool,
 }
@@ -384,6 +388,7 @@ fn shell_offers() -> ShellOffers {
         phrase_store: cfg!(apple),
         notifier: cfg!(apple),
         wakes: cfg!(target_os = "ios"),
+        log: cfg!(apple),
         update_check: cfg!(all(target_os = "macos", feature = "update-check")),
     }
 }
@@ -432,14 +437,14 @@ pub fn run() {
         background::wake_done,
         #[cfg(target_os = "ios")]
         background::wake_alive,
-        #[cfg(target_os = "ios")]
-        background::log_wake_lines,
-        #[cfg(target_os = "ios")]
+        #[cfg(apple)]
+        diagnostic_log::log_wake_lines,
+        #[cfg(apple)]
         device_facts::device_facts,
-        #[cfg(target_os = "ios")]
-        background::read_wake_log,
-        #[cfg(target_os = "ios")]
-        background::clear_wake_log,
+        #[cfg(apple)]
+        diagnostic_log::read_wake_log,
+        #[cfg(apple)]
+        diagnostic_log::clear_wake_log,
         #[cfg(target_os = "ios")]
         background::device_state,
     ]);

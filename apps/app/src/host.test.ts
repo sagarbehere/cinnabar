@@ -10,7 +10,7 @@ vi.mock('./platform', () => ({
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: async (command: string) => (
     shell.asked.push(command),
-    { os: 'macos', phraseStore: true, notifier: true, wakes: false, updateCheck: false }
+    { os: 'macos', phraseStore: true, notifier: true, wakes: false, log: true, updateCheck: false }
   ),
 }));
 const { hostOf, keepNativeStorage, resolveHost } = await import('./host');
@@ -25,6 +25,7 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       macUpdates: false,
       keeping: true,
       wakes: false,
+      log: false,
       saveDialog: false,
       downloads: true,
       oneWindow: false,
@@ -33,9 +34,12 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
     expect(hostOf(null, { camera: false }).scanner).toBe(false);
   });
 
-  it('[SYNC-21] [UI-108] [UI-23] [UI-113] [UI-81] a shell offers what its build compiled in; never the update banner or the keeping ask; the Mac app no scanner', () => {
+  it('[SYNC-21] [UI-108] [UI-23] [UI-113] [UI-81] a shell offers what its build compiled in; never the update banner or the keeping ask; the Mac app no scanner, but a diagnostic log (ADR 242’s amendment)', () => {
     expect(
-      hostOf({ os: 'macos', phraseStore: true, notifier: true, wakes: false, updateCheck: false }, { camera: true }),
+      hostOf(
+        { os: 'macos', phraseStore: true, notifier: true, wakes: false, log: true, updateCheck: false },
+        { camera: true },
+      ),
     ).toEqual({
       keychain: 'macOS',
       notifier: 'macOS',
@@ -44,6 +48,7 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       macUpdates: false,
       keeping: false,
       wakes: false,
+      log: true,
       saveDialog: true,
       downloads: true,
       oneWindow: true,
@@ -51,7 +56,10 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
     });
     // [UI-106] [SYNC-21] [UI-23] iOS: reminders, its words naming iOS, the Keychain, and Join's scanner where the web view has a camera.
     expect(
-      hostOf({ os: 'ios', phraseStore: true, notifier: true, wakes: true, updateCheck: false }, { camera: true }),
+      hostOf(
+        { os: 'ios', phraseStore: true, notifier: true, wakes: true, log: true, updateCheck: false },
+        { camera: true },
+      ),
     ).toEqual({
       keychain: 'iOS',
       notifier: 'iOS',
@@ -60,6 +68,7 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
       macUpdates: false,
       keeping: false,
       wakes: true,
+      log: true,
       saveDialog: false,
       downloads: false,
       oneWindow: true,
@@ -71,23 +80,35 @@ describe('the host description (R-443, ADR 207 decision 2)', () => {
         { os: 'macos', updateCheck: true },
         { os: 'ios', updateCheck: true },
         { os: 'macos', updateCheck: false },
-      ].map((o) => hostOf({ phraseStore: true, notifier: true, wakes: false, ...o }, { camera: false }).macUpdates),
+      ].map(
+        (o) =>
+          hostOf({ phraseStore: true, notifier: true, wakes: false, log: true, ...o }, { camera: false }).macUpdates,
+      ),
     ).toEqual([true, false, false]);
     // [UI-117] a shell built for another OS has no `open_link` (`cfg(apple)`): a link goes the browser's way
     expect(
-      hostOf({ os: 'linux', phraseStore: false, notifier: false, wakes: false, updateCheck: false }, { camera: false })
-        .shellLinks,
+      hostOf(
+        { os: 'linux', phraseStore: false, notifier: false, wakes: false, log: false, updateCheck: false },
+        { camera: false },
+      ).shellLinks,
     ).toBe(false);
     expect(
-      hostOf({ os: 'ios', phraseStore: true, notifier: true, wakes: true, updateCheck: false }, { camera: false })
-        .scanner,
+      hostOf(
+        { os: 'ios', phraseStore: true, notifier: true, wakes: true, log: true, updateCheck: false },
+        { camera: false },
+      ).scanner,
     ).toBe(false);
     expect(
-      hostOf({ os: 'ios', phraseStore: false, notifier: false, wakes: false, updateCheck: false }, { camera: true })
-        .notifier,
+      hostOf(
+        { os: 'ios', phraseStore: false, notifier: false, wakes: false, log: false, updateCheck: false },
+        { camera: true },
+      ).notifier,
     ).toBeNull(); // a build without the plugin
     expect(
-      hostOf({ os: 'linux', phraseStore: false, notifier: true, wakes: false, updateCheck: false }, { camera: true }),
+      hostOf(
+        { os: 'linux', phraseStore: false, notifier: true, wakes: false, log: false, updateCheck: false },
+        { camera: true },
+      ),
     ).toMatchObject({
       notifier: null,
       scanner: false,
@@ -111,13 +132,19 @@ describe('keeping a native app’s storage (ADR 211 decision 2)', () => {
     const logged: unknown[][] = [];
     const storage = (answer: Promise<boolean>) => ({ persist: () => (asked.push('persist'), answer) });
     keepNativeStorage(
-      hostOf({ os: 'ios', phraseStore: true, notifier: true, wakes: true, updateCheck: false }, { camera: true }),
+      hostOf(
+        { os: 'ios', phraseStore: true, notifier: true, wakes: true, log: true, updateCheck: false },
+        { camera: true },
+      ),
       storage(Promise.resolve(false)),
       (...parts) => void logged.push(parts),
     );
     const failure = new Error('refused');
     keepNativeStorage(
-      hostOf({ os: 'macos', phraseStore: true, notifier: true, wakes: false, updateCheck: false }, { camera: false }),
+      hostOf(
+        { os: 'macos', phraseStore: true, notifier: true, wakes: false, log: true, updateCheck: false },
+        { camera: false },
+      ),
       storage(Promise.reject(failure)),
       (...parts) => void logged.push(parts),
     );

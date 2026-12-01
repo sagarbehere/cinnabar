@@ -199,10 +199,10 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
   let hidden = 0; // how long the page has been hidden in all
   afterEach(() => void (hidden = 0));
   it('[CMD-33] [UI-113] a click it would ignore goes through, and the diagnostic log says which input, when, and what moved the rows', async () => {
-    const wakes = memoryWakes(() => Date.now());
+    const log = memoryWakes(() => Date.now()); // a log without wakes, as the Mac's
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack'], {
       clickGuardWatches: true,
-      wakes,
+      log,
     });
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
     const [a, , c] = ids as [string, string, string];
@@ -214,7 +214,7 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
     store.rowClicked(c, 'replace', inputNow());
     await store.idle();
     expect(store.state.selection).toEqual([c]); // went through
-    const lines = readWakeLog(await wakes.read()).filter((e) => e.step === 'guarded');
+    const lines = readWakeLog(await log.read()).filter((e) => e.step === 'guarded');
     expect(lines.map((e) => e.detail)).toEqual([
       'Click guard (watching): a click selecting a row 0.3\u00a0s after the rows moved (the ticked tasks leaving); it went through',
     ]);

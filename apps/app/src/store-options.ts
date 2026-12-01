@@ -16,15 +16,15 @@ import type { CommandDeps } from './state/commands';
 import type { HistoryHost } from './state/phone-history';
 import type { SyncAccount } from './state/sync';
 import type { TypingDeps } from './state/typing';
-import type { WakeShell } from './tauri-wakes';
+import type { DiagnosticLog, WakeShell } from './tauri-wakes';
 import type { EvoluTrace } from './state/wakes';
 
 export interface AppOptions {
   storage: StorageAdapter;
   localState: LocalState;
   clock: Clock;
-  /** All the time the page has been hidden (`page-life.ts`), for the job measure's hidden time; none in tests and stories. */
-  hiddenTotalMs?: () => number;
+  /** All the time the page has been hidden (`page-life.ts`): the job measure's hidden time, and the click guard's late paint; 0 in tests. */
+  hiddenTotalMs: () => number;
   device: string;
   platform: KeyPlatform;
   /** The device's theme preference ([UI-02], [UI-22]), applied on the root (`startTheme`). */
@@ -52,6 +52,8 @@ export interface AppOptions {
   notifier: Notifier | null;
   /** [UI-108] [UI-113] ADR 208: iOS's background wakes, through the shell; null elsewhere. */
   wakes: WakeShell | null;
+  /** [UI-113] The diagnostic log, where one is kept (iOS, the Mac: ADR 242's amendment decision 5); null elsewhere. */
+  log: DiagnosticLog | null;
   /** [UI-82] Which build this is as Help → About says it (`versionText`): the diagnostics' header names it. */
   version: string;
   /** [UI-81] The service worker's new versions (`service-worker.ts`); null in a native app (the host's `updates`). */

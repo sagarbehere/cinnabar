@@ -107,7 +107,10 @@ const withPlanned = (planned: ReturnType<typeof planNoter>) => (planned ? { plan
 
 /** This device's own parts: keeping the data in a browser ([UI-40]), reminders ([UI-106], [UI-108]) and updates ([UI-81]). */
 function deviceParts(
-  o: Pick<AppOptions, 'keeping' | 'notifier' | 'updates' | 'localState' | 'wakes' | 'account' | 'clock' | 'version'>,
+  o: Pick<
+    AppOptions,
+    'keeping' | 'notifier' | 'updates' | 'localState' | 'wakes' | 'log' | 'account' | 'clock' | 'version'
+  >,
   d: Omit<Parameters<typeof createReminders>[0], 'notifier' | 'localState'> & {
     leaveEditor: Parameters<typeof createUpdates>[0]['leaveEditor'];
     enqueueOrThrow: Runner['enqueueOrThrow'];
@@ -119,7 +122,7 @@ function deviceParts(
     ...shared,
     notifier: o.notifier,
     localState: o.localState,
-    ...withPlanned(planNoter(o.wakes)), // [UI-113] the plan's line, on iOS
+    ...withPlanned(planNoter(o.log)), // [UI-113] the plan's line, where a log is kept
   });
   const wakes = wakesFor(o, {
     state: d.state,
@@ -146,9 +149,9 @@ function deviceParts(
   };
 }
 
-/** [UI-108] [UI-113] ADR 208: iOS's background wakes, on this device's sync and clock; their times worded as the sync status's ([UI-98]). */
+/** [UI-108] [UI-113] ADR 208: iOS's background wakes, on this device's sync and clock, and the diagnostic log where one is kept; their times worded as the sync status's ([UI-98]). */
 function wakesFor(
-  o: Pick<AppOptions, 'wakes' | 'account' | 'clock' | 'version' | 'localState'>,
+  o: Pick<AppOptions, 'wakes' | 'log' | 'account' | 'clock' | 'version' | 'localState'>,
   d: Pick<WakesDeps, 'state' | 'enqueueOrThrow' | 'post' | 'plan' | 'toast'> & {
     timeZone: () => string;
     timeFormat: () => TimeFormat;
@@ -157,7 +160,8 @@ function wakesFor(
   const { state } = d;
   return createWakes({
     ...d,
-    shell: o.wakes,
+    log: o.log,
+    wakes: o.wakes,
     sync: () => (state.sync.relay === null ? null : { relay: state.sync.relay, paused: state.sync.paused }),
     watchSyncStatus: o.account.watchSyncStatus,
     now: () => instantMs(o.clock.now()),

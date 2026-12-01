@@ -150,8 +150,10 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     // review F4 of fbd8c09: each such OS's build offers reminders, so host.ts names its OS for the words.
     for (const os of cargo)
       expect(
-        hostOf({ os, phraseStore: true, notifier: true, wakes: os === 'ios', updateCheck: false }, { camera: false })
-          .notifier,
+        hostOf(
+          { os, phraseStore: true, notifier: true, wakes: os === 'ios', log: true, updateCheck: false },
+          { camera: false },
+        ).notifier,
         os,
       ).not.toBeNull();
   });
@@ -204,8 +206,10 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     const camera = ours.has('NSCameraUsageDescription');
     for (const os of [...nativeOses(), 'linux'])
       expect(
-        hostOf({ os, phraseStore: true, notifier: true, wakes: os === 'ios', updateCheck: false }, { camera: true })
-          .scanner,
+        hostOf(
+          { os, phraseStore: true, notifier: true, wakes: os === 'ios', log: true, updateCheck: false },
+          { camera: true },
+        ).scanner,
         os,
       ).toBe(os === 'ios' && camera);
     expect(camera).toBe(true);

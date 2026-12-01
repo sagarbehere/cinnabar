@@ -89,7 +89,8 @@ function setUp(
   const copied: string[] = [];
   const state = { wakeLog: null } as unknown as AppState;
   const wakes = createWakes({
-    shell,
+    log: shell,
+    wakes: shell,
     state,
     plan: o.plan ?? (async () => void plans.push('planned')),
     enqueueOrThrow: async (job) => job(),

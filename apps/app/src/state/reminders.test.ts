@@ -566,7 +566,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     const { notifier } = testNotifier('granted', 'iOS');
     const logged: string[] = [];
     const shell = loggingShell(logged);
-    const t = await createTestStore({ notifier, wakes: shell });
+    const t = await createTestStore({ notifier, wakes: shell, log: shell });
     await t.core.task({ title: 'Call', due_date: TOMORROW, due_time: '10:00' });
     await t.store.run('settings.notifyOn');
     await t.store.idle();
@@ -586,7 +586,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     };
     const logged: string[] = [];
     const shell = loggingShell(logged);
-    const t = await createTestStore({ notifier: slow, wakes: shell });
+    const t = await createTestStore({ notifier: slow, wakes: shell, log: shell });
     await t.store.run('settings.notifyOn');
     await t.store.idle();
     const busy = logged.filter((l) => l.startsWith('busy '));

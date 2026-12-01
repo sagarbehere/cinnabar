@@ -1,6 +1,7 @@
 // [UI-108] [UI-113] ADR 208: iOS's background wakes, through the shell's commands (`src-tauri/src/background.rs`): asking
-// for one, running one iOS gave (ADR 231: the shell calls the page's wake function as its own script), saying it is done,
-// and the wake log. Only where the host offers them: the iOS app.
+// for one, running one iOS gave (ADR 231: the shell calls the page's wake function as its own script), saying it is done;
+// only where the host offers them, the iOS app. And the diagnostic log (`src-tauri/src/diagnostic_log.rs`), kept on iOS
+// and, ADR 242's amendment decision 5, on the Mac.
 import { readDeviceFacts, startedDetail, type DeviceFacts, type LogDetail, type WakeStep } from '@cinnabar/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -19,14 +20,8 @@ export interface TakenWake {
  */
 export const PAGE_WAKE = 'cinnabarWake';
 
-/** What the page asks of the shell about wakes. */
-export interface WakeShell {
-  /** Asks iOS for a wake, 15 minutes ahead at the earliest, unless one is pending; the shell logs iOS's answer. */
-  ask: () => Promise<void>;
-  /** Tells iOS the wake `id` is over (the next was asked for as it began); nothing when it is no longer the one kept. */
-  done: (id: number, success: boolean) => Promise<void>;
-  /** [UI-113] ADR 232 decision 3: the page runs during wake `id` (the shell keeps when it last heard). */
-  alive: (id: number) => Promise<void>;
+/** [UI-113] What the page asks of the shell about the diagnostic log: kept on iOS and the Mac. */
+export interface DiagnosticLog {
   /** [UI-113] ADR 232 decision 7: a line's detail is core's (`LogDetail`), never free text. */
   log: (step: WakeStep, detail?: LogDetail) => Promise<void>;
   /** [UI-113] ADR 224's amendment: lines written one after another, none of another write between them (a slow job's with its stages). */
@@ -43,6 +38,16 @@ export interface WakeShell {
   read: () => Promise<string>;
   /** [UI-113] *Clear*: the log emptied. */
   clear: () => Promise<void>;
+}
+
+/** What the page asks of the shell about wakes, beside the log they write to (iOS). */
+export interface WakeShell extends DiagnosticLog {
+  /** Asks iOS for a wake, 15 minutes ahead at the earliest, unless one is pending; the shell logs iOS's answer. */
+  ask: () => Promise<void>;
+  /** Tells iOS the wake `id` is over (the next was asked for as it began); nothing when it is no longer the one kept. */
+  done: (id: number, success: boolean) => Promise<void>;
+  /** [UI-113] ADR 232 decision 3: the page runs during wake `id` (the shell keeps when it last heard). */
+  alive: (id: number) => Promise<void>;
   /** How long this page has been up, in milliseconds (since it loaded: a reload starts it again). */
   upMs: () => number;
   /**
@@ -77,10 +82,7 @@ let startLine: Promise<DeviceFacts | null> | null = null;
 const inOrder = (lines: readonly { step: WakeStep; detail?: LogDetail | undefined }[]): Promise<void> =>
   inChain(() => write(lines));
 
-const tauriWakes = (): WakeShell => ({
-  ask: () => invoke<void>('ask_wake'),
-  done: (id, success) => invoke<void>('wake_done', { id, success }),
-  alive: (id) => invoke<void>('wake_alive', { id }),
+const tauriLog = (): DiagnosticLog => ({
   detailed: setDetailedTiming,
   log: (step, detail) => inOrder([{ step, detail }]),
   logTogether: inOrder,
@@ -92,6 +94,13 @@ const tauriWakes = (): WakeShell => ({
     })),
   read: () => invoke<string>('read_wake_log'),
   clear: () => invoke<void>('clear_wake_log'),
+});
+
+const tauriWakes = (log: DiagnosticLog): WakeShell => ({
+  ...log,
+  ask: () => invoke<void>('ask_wake'),
+  done: (id, success) => invoke<void>('wake_done', { id, success }),
+  alive: (id) => invoke<void>('wake_alive', { id }),
   upMs: () => performance.now(),
   onWake: (listener) => {
     Object.assign(window, { [PAGE_WAKE]: (id: number, ageMs: number) => listener({ id, ageMs }) });
@@ -101,10 +110,16 @@ const tauriWakes = (): WakeShell => ({
   deviceState: () => invoke<string>('device_state'),
 });
 
+let theLog: DiagnosticLog | null = null;
 let theShell: WakeShell | null = null;
 /**
- * This device's wakes: the shell's, where the host offers them; none elsewhere. One shell a page, the same to every
- * caller (the store, the trace and the stuck check write one log through it).
+ * [UI-113] This device's diagnostic log: the shell's, where the host keeps one (iOS, the Mac); none elsewhere. One a page,
+ * the same to every caller (the store, the trace, the stuck check and the wakes write one log through it), so its
+ * writes keep their order and the start's line is written once.
  */
-export const deviceWakes = (host: Pick<Host, 'wakes'>): WakeShell | null =>
-  host.wakes ? (theShell ??= tauriWakes()) : null;
+export const deviceLog = (host: Pick<Host, 'log'>): DiagnosticLog | null => (host.log ? (theLog ??= tauriLog()) : null);
+/** This device's wakes: the shell's, where the host offers them (iOS), on its log; none elsewhere. */
+export const deviceWakes = (host: Pick<Host, 'wakes' | 'log'>): WakeShell | null => {
+  const log = deviceLog(host);
+  return host.wakes && log ? (theShell ??= tauriWakes(log)) : null;
+};

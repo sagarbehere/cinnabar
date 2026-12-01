@@ -36,6 +36,7 @@ describe('no user text in the diagnostic log (ADR 232 decision 7)', () => {
     const account = { ...testAccount({ relay: MARKED.relay }), phrase: MARKED.phrase };
     const { store, core } = await createTestStore({
       wakes,
+      log: wakes,
       account,
       device: MARKED.device,
       jobCosts: { ended: (job) => logger.ended({ ...job, slow: true }) }, // every job as one that showed "Working…"

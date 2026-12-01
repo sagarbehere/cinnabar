@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- In the Mac app, Help has a *Diagnostics* page too, as on the iPhone and iPad: what the app did and how long its slow steps took, kept on this Mac only, never what your tasks say; *Copy* to send it to support.
 - Tasks you tick off one after another now stay until 2 seconds after the last tick, then leave together, so the list moves once when you pause instead of after each tick (a repeating task's held row too; a task edited out of the view keeps its own 5 seconds). On the phone, a swipe you started just before the list moved now acts on its task instead of being ignored.
 - Cinnabar now watches for a click or tap on a task right as the list moves by itself (a completed task leaving after its moment, a change from another device, the day turning), which can land on the task that slid under it. For a week such a click still goes through, and each one is noted in Help → Diagnostics (in the iPhone, iPad and Mac apps), to see how often it happens before deciding whether to ignore those clicks.
 - A task opened from Quick find, a reminder or *Open its series* now lands about a quarter of the way down the list, with room below it for its subtasks and a new subtask, instead of at the list's bottom edge; a task already in good view doesn't move.

@@ -1,4 +1,7 @@
 // [UI-113] The page shown again: one probe a showing, read by the trace and the stuck check (ADR 224, ADR 233).
+import { readWakeLog } from '@cinnabar/core';
+import { memoryWakes } from './dev-wakes';
+import type { DiagnosticLog } from './tauri-wakes';
 import { describe, expect, it, vi } from 'vitest';
 import { createPageLife } from './page-life';
 import { followShowings } from './follow-showings';
@@ -38,7 +41,7 @@ describe('the page shown again, probed once (ADR 233)', () => {
   });
 
   /** The device's wiring on a host, the page hidden 351 s (two words of the hide) and shown again over a database that never answers. */
-  async function deviceOn(host: { oneWindow: boolean }) {
+  async function deviceOn(host: { oneWindow: boolean }, log: DiagnosticLog | null = null) {
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const page = pageEvents();
@@ -49,6 +52,7 @@ describe('the page shown again, probed once (ADR 233)', () => {
       {
         host,
         wakes: null,
+        log,
         guards: { queuedSoFar: () => 0, oldestWaiting: () => null, somethingOpen: () => false },
         lastInput: () => null,
         life: page.life,
@@ -66,7 +70,16 @@ describe('the page shown again, probed once (ADR 233)', () => {
     return { reloads: reloads.length, pings, lines };
   }
 
-  it('[UI-113] the Mac app (one window, no log): one ping, a reload, its line to the console; a browser’s tab doesn’t check', async () => {
+  it('[UI-113] the Mac app (one window, ADR 242’s amendment decision 5: a log): one ping, a reload, its line to the log', async () => {
+    const log = memoryWakes(Date.now);
+    expect(await deviceOn({ oneWindow: true }, log)).toEqual({ reloads: 1, pings: 1, lines: [] }); // none to the console
+    const stuck = readWakeLog(await log.read()).filter((e) => e.step === 'stuck');
+    expect(stuck.map((e) => e.detail)).toEqual([
+      'Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; reloading',
+    ]);
+  });
+
+  it('[UI-113] a native window without a log (a build for another system): its line to the console; a browser’s tab doesn’t check', async () => {
     expect(await deviceOn({ oneWindow: true })).toEqual({
       reloads: 1,
       pings: 1,
