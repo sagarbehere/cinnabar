@@ -25,6 +25,8 @@ import type { AppState } from './app-state';
 import { createSyncStatus } from './sync-status';
 import { copyNow } from './copy-now';
 import type { HeldLog } from '../held-log';
+import type { DiagnosticLog } from '../tauri-wakes';
+import { reportLogFailure } from '../errors';
 
 /** What `copyNow` needs of sync's deps. */
 const copier = (d: SyncDeps) => ({ post: d.post, copy: d.account.copy, toast: d.toast });
@@ -64,14 +66,19 @@ export interface SyncDeps extends Pick<SectionDeps, 'core' | 'post' | 'run' | 'r
   askToKeep: () => void;
   /** [UI-76] How long a lost connection reads as syncing, when a test shortens it (`devTimings`). */
   lostGraceMs?: number;
-  /** [UI-113] ADR 243 decision 4: where sync's lines go, where a log is kept; and the time since the page loaded. */
+  /**
+   * [UI-113] ADR 243 decisions 4 and 6: where sync's lines go, where a log is kept (those that can repeat through the
+   * held writer); the time since the page loaded, and each showing, which sync's line after the start is judged by.
+   */
   held: HeldLog | null;
+  log: DiagnosticLog | null;
   sinceLoad: () => number;
+  onShown: (listener: () => void) => void;
 }
 
-/** [UI-113] ADR 243 decision 4: what the person did to sync, its line written by the command that did it. */
-const noted = (d: Pick<SyncDeps, 'held'>, action: SyncAction) =>
-  d.held?.write(`sync ${action}`, { step: 'connection', detail: syncActionDetail(action) });
+/** [UI-113] ADR 243 decision 4: what the person did to sync, written by the command that did it, each time (no repeat rule). */
+const noted = (d: Pick<SyncDeps, 'log'>, action: SyncAction) =>
+  void d.log?.log('connection', syncActionDetail(action)).catch(reportLogFailure);
 
 export function createSync(d: SyncDeps) {
   const { state } = d;
@@ -139,6 +146,7 @@ export function createSync(d: SyncDeps) {
     ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}),
     held: d.held,
     sinceLoad: d.sinceLoad,
+    onShown: d.onShown,
   });
   d.onRefresh('the sync status', reload); // [UI-23] the empty list's hint
   d.localState.onChange(() => d.post(follow, 'Follow this device’s sync')); // ADR 167

@@ -59,9 +59,10 @@ export interface AppOptions {
   held: HeldLog | null;
   /**
    * [UI-113] ADR 243 decision 6: the time since the page loaded (`performance.now()`), which the start's line and sync's
-   * after it are judged by, and how long the storage took to open, before the store (`App.vue`).
+   * after it are judged by, how long the storage took to open, before the store (`App.vue`), and each showing of the
+   * page, at which sync's line after the start is judged again (a page iOS froze).
    */
-  startTimes: { sinceLoad: () => number; storageMs: number };
+  startTimes: { sinceLoad: () => number; storageMs: number; onShown: (listener: () => void) => void };
   /** [UI-82] Which build this is as Help → About says it (`versionText`): the diagnostics' header names it. */
   version: string;
   /** [UI-81] The service worker's new versions (`service-worker.ts`); null in a native app (the host's `updates`). */

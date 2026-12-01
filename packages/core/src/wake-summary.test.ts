@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { WakeEntry } from './wake-log';
-import { diagnosticLines, wakeOutcomeLine, wakeOutcomes, wakeSummaryLines } from './wake-summary';
+import { WAKE_STEPS, type WakeEntry } from './wake-log';
+import { diagnosticLines, SUMMARY_STEPS, wakeOutcomeLine, wakeOutcomes, wakeSummaryLines } from './wake-summary';
 
 const s = 1_000;
 const at = (n: number) => `t${n}`;
@@ -143,14 +143,12 @@ describe('background wakes measured as a whole (ADR 232 decision 3)', () => {
     expect(lines).toContain('t800 · Busy 1.2 s: Plan');
   });
 
-  it('[UI-113] ADR 243: an error’s and a repair’s lines inside a wake change nothing of its summary', () => {
+  it('[UI-113] ADR 243: every line of a step the summary doesn’t read, inside a wake, changes nothing of it', () => {
     const plain = [...quick(0), ...frozen(100 * s)];
+    const others = WAKE_STEPS.filter((step) => !SUMMARY_STEPS.has(step));
+    expect(others).toEqual(expect.arrayContaining(['error', 'repaired', 'connection', 'startTimes', 'account']));
     const among = (entries: WakeEntry[]) =>
-      entries.flatMap((e): WakeEntry[] => [
-        e,
-        { at: e.at, step: 'error', detail: 'the trace (TypeError)' },
-        { at: e.at, step: 'repaired', detail: 'Repaired: parent cycles ×1' },
-      ]);
+      entries.flatMap((e): WakeEntry[] => [e, ...others.map((step) => ({ at: e.at, step, detail: 'x' }))]);
     expect(wakeSummaryLines(among(plain), at)).toEqual(wakeSummaryLines(plain, at));
     const without = (entries: WakeEntry[]) => wakeOutcomes(entries).map(({ last: _, ...w }) => w); // `last` is an index
     expect(without(among(plain))).toEqual(without(plain));

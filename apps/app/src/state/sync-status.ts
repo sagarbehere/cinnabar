@@ -24,6 +24,7 @@ export function createSyncStatus(d: {
   /** [UI-113] Where its lines go (ADR 243 decision 2), and the time since the page loaded, which the start's is judged by. */
   held: HeldLog | null;
   sinceLoad: () => number;
+  onShown: (listener: () => void) => void;
 }) {
   const now = ref(timerNow());
   const shown = computed(() => {
@@ -59,11 +60,11 @@ export function createSyncStatus(d: {
 }
 
 /**
- * [UI-113] ADR 243: each change of sync as shown, a line (decision 4); and sync after the start, judged at each change
- * and by a timer at the budget, which a page frozen by iOS runs as it runs again (decision 6): written once.
+ * [UI-113] ADR 243: each change of sync as shown, a line (decision 4); and sync after the start, judged at each change,
+ * by a timer at the budget and at each showing (a page iOS froze past it), by the clock (decision 6): written once.
  */
 function syncLines(
-  d: { state: AppState; held: HeldLog | null; sinceLoad: () => number },
+  d: { state: AppState; held: HeldLog | null; sinceLoad: () => number; onShown: (listener: () => void) => void },
   shown: () => ReturnType<typeof syncShown>,
 ) {
   const { held } = d;
@@ -77,6 +78,7 @@ function syncLines(
     if (line) held.write('sync start', { step: 'connection', detail: line });
   };
   windowTimers.set(atStart, Math.max(0, START_SYNC_BUDGET_MS - d.sinceLoad()));
+  d.onShown(atStart);
   return () => {
     const step = connectionStep({ drop, shown: shown(), status: d.state.sync.status, now: timerNow() });
     drop = step.drop;

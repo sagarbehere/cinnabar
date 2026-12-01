@@ -289,7 +289,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     wakes: props.wakes, // [UI-108] [UI-113] ADR 208
     log: props.log, // [UI-113] where a log is kept (iOS, the Mac)
     held: props.held, // [UI-113] ADR 243 decision 2: the lines that can repeat (repairs)
-    startTimes: { sinceLoad: () => performance.now(), storageMs: opened.storageMs }, // [UI-113] ADR 243 decision 6
+    startTimes: { sinceLoad: () => performance.now(), storageMs: opened.storageMs, onShown: props.life.onShown }, // [UI-113] ADR 243 decision 6
     version: versionText(BUILD), // [UI-113] ADR 232 decision 2: the diagnostics' header
     trace: deviceTraceFor(props.host), // [UI-113] ADR 224's amendment: a slow job's stages, in the iOS build
     storage: opened.adapter,

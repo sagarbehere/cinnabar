@@ -56,7 +56,7 @@ export interface HeldLine {
 /** What sync's lines remember: the connection lost, or sync failed in these words, since when; null while all is well. */
 export type SyncDrop = { kind: 'lost'; since: number } | { kind: 'failed'; words: string; since: number } | null;
 
-/** [UI-113] A time as long as a drop's: "42 s", "4 min", "2 h 5 min". */
+/** [UI-113] A time as long as a drop's: "42.0 s" (as every line says seconds), "4 min", "2 h 5 min". */
 export function lengthWords(ms: number): string {
   if (ms < 60_000) return seconds(ms);
   const minutes = Math.round(ms / 60_000);

@@ -48,6 +48,13 @@ const TAKES: Partial<Record<WakeEntry['step'], (w: WakeOutcome, e: WakeEntry) =>
   paused: (w, e) => void (w.pausedAt = e.detail ?? ''),
 };
 
+/** [UI-113] The steps a wake's summary reads: every other step's line, in a wake or not, is passed over (ADR 243). */
+export const SUMMARY_STEPS: ReadonlySet<WakeEntry['step']> = new Set([
+  'started',
+  'woken',
+  ...Object.keys(TAKES),
+] as WakeEntry['step'][]);
+
 /** A wake as its `woken` line begins it. */
 const begun = (e: WakeEntry, i: number, build: string | null): WakeOutcome => {
   const { kind } = kindOf(e.detail ?? '');

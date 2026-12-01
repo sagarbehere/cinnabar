@@ -226,7 +226,7 @@ export async function createTestStore(
     wakes: null,
     log: null,
     held,
-    startTimes: { sinceLoad: () => 0, storageMs: 0 }, // a test of the start's times passes its own
+    startTimes: { sinceLoad: () => 0, storageMs: 0, onShown: () => undefined }, // a test of the start's times passes its own
     hiddenTotalMs: () => 0, // a test's page is never hidden; a test of the hide passes its own
     version: 'test build',
     updates: null,

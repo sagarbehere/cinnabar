@@ -19,13 +19,18 @@ async function logged(
   o: { relay?: string | null; paused?: boolean; sinceLoad?: () => number; hiddenTotalMs?: () => number } = {},
 ) {
   const wakes = memoryWakes(() => Date.now());
+  const showings: (() => void)[] = [];
   const account = testAccount({ relay: o.relay ?? null, paused: o.paused ?? false });
   const localState = createMemoryLocalState(o.relay ? { sync: { relay: o.relay, paused: o.paused ?? false } } : {});
   const t = await createTestStore({
     log: wakes,
     account,
     localState,
-    startTimes: { sinceLoad: o.sinceLoad ?? (() => 1_000), storageMs: 400 },
+    startTimes: {
+      sinceLoad: o.sinceLoad ?? (() => 1_000),
+      storageMs: 400,
+      onShown: (listener) => void showings.push(listener),
+    },
     ...(o.hiddenTotalMs ? { hiddenTotalMs: o.hiddenTotalMs } : {}),
   });
   await t.store.idle();
@@ -33,7 +38,7 @@ async function logged(
     readWakeLog(await wakes.read())
       .filter((e) => e.step === step)
       .map((e) => e.detail);
-  return { ...t, account, lines };
+  return { ...t, account, lines, show: () => showings.forEach((l) => l()) };
 }
 
 describe('sync, the start and the account in the diagnostic log (ADR 243)', () => {
@@ -61,6 +66,8 @@ describe('sync, the start and the account in the diagnostic log (ADR 243)', () =
     expect(await t.lines('connection')).toEqual([]); // nothing reported yet, and no action
     await t.store.runControl('sync.pause', {});
     await t.store.runControl('sync.resume', {});
+    await t.store.runControl('sync.pause', {}); // again within the minute: each the person's, each written
+    await t.store.runControl('sync.resume', {});
     await t.store.run('sync.remove');
     await t.store.sync.actions.removeSync();
     const fresh = await logged();
@@ -70,7 +77,7 @@ describe('sync, the start and the account in the diagnostic log (ADR 243)', () =
     await fresh.store.idle();
     await fresh.store.sync.actions.start(RELAY);
     expect([await t.lines('connection'), await fresh.lines('connection')]).toEqual([
-      ['Sync: paused', 'Sync: resumed', 'Sync: stopped'],
+      ['Sync: paused', 'Sync: resumed', 'Sync: paused', 'Sync: resumed', 'Sync: stopped'],
       ['Sync: turned on'],
     ]);
   });
@@ -91,6 +98,13 @@ describe('sync, the start and the account in the diagnostic log (ADR 243)', () =
     age = 30_000;
     vi.advanceTimersByTime(29_000);
     expect(await slow.lines('connection')).toEqual(['Sync: not up to date 30 s after the start: still syncing']);
+
+    age = 1_000;
+    const frozen = await logged({ relay: RELAY, sinceLoad: () => age }); // its timer never ran: the page frozen past it
+    frozen.account.report({ state: 'syncing' });
+    age = 95_000;
+    frozen.show();
+    expect(await frozen.lines('connection')).toEqual(['Sync: not up to date 30\u00a0s after the start: still syncing']);
 
     const paused = await logged({ relay: RELAY, paused: true, sinceLoad: () => age });
     vi.advanceTimersByTime(30_000);
