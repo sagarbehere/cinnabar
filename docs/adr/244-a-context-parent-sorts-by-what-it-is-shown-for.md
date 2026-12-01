@@ -1,6 +1,6 @@
 # 244. In a sorted view, a parent shown for context is drawn above each run of its tasks
 
-- Status: **proposed** (2026-12-01): the owner chose the design in conversation ("Repeat the parent", over a parent taking its best subtask's place and over a flat Logbook), after a subtask he completed by accident was hard to find in the Logbook; the design's independent review of the plan, and the owner's acceptance, to come
+- Status: **deferred (by owner, 2026-12-01, in conversation)**: the Logbook is made flat instead (ADR 245), this design and its reviewed plan kept until the class shows in another view in real use (B-240). The owner chose the design ("Repeat the parent", over a parent taking its best subtask's place and over a flat Logbook) and, for a view grouped by top-level task, P5 (a)
 - Date: 2026-12-01
 - Amends: [VIEW-11] (a field sort in `context` mode), [FILT-14] (where a context parent is drawn)
 - Relates to: [VIEW-08] (the Logbook's seed: `done`, `completed_at ↓`, context), [CMD-33], [CMD-61], ADR 204 decision 21

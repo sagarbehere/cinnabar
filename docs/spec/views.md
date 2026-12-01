@@ -30,12 +30,12 @@ A view is filter + layout + display + drop rules (ADR 008). There is no project 
 | Upcoming | `open & do > today` | do ↑; group by do date | **explicit:** do → tomorrow |
 | Anytime | `open & no do & !someday` | group by top-level task; manual | inferred: clear do; someday → no |
 | Someday | `open & someday` | group by top-level task; manual | inferred: someday → yes; **explicit:** clear do |
-| Logbook | `done` | completed_at ↓ | **explicit:** status → done |
+| Logbook | `done` | completed_at ↓; flat ([FILT-15], ADR 245) | **explicit:** status → done |
 | All tasks | *(no filter: every task, completed included)* | group by top-level task; manual | **explicit:** inbox → yes (applies to new tasks, [DROP-12]) |
 
 Every view's inferred rules also include status → open when its filter requires `open`. A drop or *Move to…* also takes a task out of the Inbox unless that would take it out of the view, and a do date or Someday its rules set alone takes the other away ([DROP-05], [DATA-63], [DATA-64]).
 
-- **[VIEW-08]** Each built-in view's seed filter, sort, grouping and drop rules match the table above.
+- **[VIEW-08]** Each built-in view's seed filter, sort, grouping and drop rules match the table above; each is drawn as a tree (`context`, [FILT-14]) but the Logbook, which is flat ([FILT-15]), so every completion shows in its place, newest first (ADR 245). A Logbook made before this keeps its own setting.
 - **[VIEW-09]** Each built-in view's filter, run against the fixture dataset, returns exactly the tasks the table's definition describes.
 - **[VIEW-10]** In Today, overdue tasks (`do < today`) are included and marked as overdue. (phase 2)
 

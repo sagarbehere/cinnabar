@@ -72,6 +72,8 @@ export interface Seed {
   drop_rules: DropRule[];
   /** [VIEW-21] The sidebar shows its count unless the view chooses otherwise: Inbox and Today. */
   counted?: true;
+  /** [VIEW-08] ADR 245: how it is drawn, when not as a tree (`NEW_VIEW`'s): the Logbook, flat. */
+  hierarchy_mode?: 'flat';
 }
 
 /** [VIEW-08] The Inbox: newest captures first; subtasks keep the order they were written in. */
@@ -135,6 +137,7 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
     filter: 'done',
     sort: { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] },
     group_by: null,
+    hierarchy_mode: 'flat', // ADR 245: a parent drawn for context would sort by its own completion, not its subtask's
     drop_rules: [{ field: 'status', action: 'set', value: 'done' }],
   }, // [VIEW-15] Every task is always somewhere visible. New tasks created here go to the Inbox ([DROP-12]).
   {
@@ -217,7 +220,7 @@ export function seedSettings(seed: Seed): Row {
     layout_opts: JSON.stringify(NEW_VIEW.layout_opts),
     sort: JSON.stringify(seed.sort),
     group_by: JSON.stringify(seed.group_by),
-    hierarchy_mode: NEW_VIEW.hierarchy_mode,
+    hierarchy_mode: seed.hierarchy_mode ?? NEW_VIEW.hierarchy_mode,
     chips: NEW_VIEW.chips, // [PROP-14] ADR 100
     chip_props: JSON.stringify(NEW_VIEW.chip_props),
     drop_rules: JSON.stringify(seed.drop_rules),

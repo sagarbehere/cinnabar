@@ -132,6 +132,19 @@ describe('built-in views', () => {
     expect(await loadViews(t.ctx)).toHaveLength(7);
   });
 
+  it('[VIEW-08] the Logbook is seeded flat, every other built-in view as a tree (ADR 245)', async () => {
+    const modes = Object.fromEntries((await loadViews(t.ctx)).map((v) => [v.name, v.hierarchy_mode]));
+    expect(modes).toEqual({
+      Inbox: 'context',
+      Today: 'context',
+      Upcoming: 'context',
+      Anytime: 'context',
+      Someday: 'context',
+      Logbook: 'flat',
+      'All tasks': 'context',
+    });
+  });
+
   it('[VIEW-08] [VIEW-20] seed filter, sort, grouping and drop rules match the spec table', async () => {
     const schema = await t.schema();
     const summary = Object.fromEntries(

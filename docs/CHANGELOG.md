@@ -4,6 +4,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+### Changed
+- The Logbook is now a flat list in new accounts: every completed task in its place, newest first, a subtask marked with a small "↳" naming its parent. Before, a subtask completed under a parent still open could sink to the bottom. In an existing account, choose *Flat* in the Logbook's view settings, or *Reset view to default*.
+
 ## [0.10.0] - 2026-12-01
 
 ### Added

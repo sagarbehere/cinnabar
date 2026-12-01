@@ -245,7 +245,8 @@
 | [241](241-nothing-moves-under-the-pointer.md) | Nothing moves under the pointer while it is over the list | superseded by 242 |
 | [242](242-a-click-right-after-the-list-moves-is-ignored.md) | A click right after the list's rows change is ignored | accepted; amended 2026-12-01 (a run of ticks leaves together, the guard watching for a week, the Mac's diagnostic log) |
 | [243](243-more-lines-in-the-diagnostic-log.md) | More lines in the diagnostic log, on the Mac and the iPhone | accepted; amends 208, 232 |
-| [244](244-a-context-parent-sorts-by-what-it-is-shown-for.md) | In a sorted view, a parent shown for context is drawn above each run of its tasks | proposed |
+| [244](244-a-context-parent-sorts-by-what-it-is-shown-for.md) | In a sorted view, a parent shown for context is drawn above each run of its tasks | deferred (245) |
+| [245](245-the-logbook-is-flat.md) | The Logbook is flat | accepted; defers 244 |
 
 ## Rules
 
