@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { VERSION_SOURCE } from '../../scripts/lib/version-bump';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -68,11 +69,18 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
       code: ['packages/core/src/tasks.ts'],
       docs: ['docs/progress.md'],
       spec: ['docs/spec/ui.md', 'docs/progress.md'],
+      version: [VERSION_SOURCE, 'docs/CHANGELOG.md'],
     };
-    const git = (base: keyof typeof since) => ({ isAncestor: () => true, pathsSince: () => since[base]! });
+    const git = (base: keyof typeof since) => ({
+      isAncestor: () => true,
+      pathsSince: () => since[base]!,
+      fileAt: (rev: string, path: string) =>
+        path === VERSION_SOURCE ? `export const APP_VERSION = '${rev === 'h' ? '0.10.0' : '0.9.0'}';\n` : null,
+    });
     expect(deployGate('h', [run('h')], git('code'), null)).toEqual({ kind: 'full-run', commit: 'h' }); // a pass on it
     expect(deployGate('h', [run('p')], git('docs'), null)).toEqual({ kind: 'full-run', commit: 'p' }); // only docs since a pass
     expect(deployGate('h', [run('p')], git('spec'), null)).toEqual({ kind: 'full-run', commit: 'p' }); // the spec too: no build changes
+    expect(deployGate('h', [run('p')], git('version'), null)).toEqual({ kind: 'full-run', commit: 'p' }); // a release's version bump
     expect(deployGate('h', [run('p')], git('code'), null)).toMatchObject({
       problem: expect.stringMatching(/No full run that skipped nothing passed on h.*--without-full-run/),
     }); // code since the pass

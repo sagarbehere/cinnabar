@@ -19,7 +19,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { scopedReview } from './arch/periodic';
-import { changedPaths, git, isAncestor } from './lib/git';
+import { changedPaths, fileAt, git, isAncestor } from './lib/git';
 import {
   fullRunPlanFor,
   fullRunSteps,
@@ -65,10 +65,11 @@ const dir = process.env.VERIFY_DIR ?? join(homedir(), 'cinnabar-verify');
 const { plan, since } = fullRunPlanFor(sha, passedFullRuns(readRuns()), {
   isAncestor: (a) => isAncestor(a, sha, here),
   pathsSince: (a) => changedPaths(a, sha, here).map((c) => c.path),
+  fileAt: (rev, path) => fileAt(rev, path, here),
 });
 if (plan === 'skip') {
   console.log(
-    `verify:commit: ${sha.slice(0, 7)}: nothing to run (${since === sha ? 'already passed' : `only docs changed since ${since?.slice(0, 7)}, whose full run passed`})`,
+    `verify:commit: ${sha.slice(0, 7)}: nothing to run (${since === sha ? 'already passed' : `only docs or a version bump changed since ${since?.slice(0, 7)}, whose full run passed`})`,
   );
   process.exit(0);
 }

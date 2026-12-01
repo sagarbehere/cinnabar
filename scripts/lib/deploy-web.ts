@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { VERSION_PATH } from '../../infra/relay/refusals';
 import { evoluVersion, type EvoluVersion } from '../../infra/relay/version';
 import { arg } from './argv';
-import { changedPaths, git, isAncestor } from './git';
+import { changedPaths, fileAt, git, isAncestor } from './git';
 import { REPO_ROOT } from './paths';
 import { fullRunPlanFor, passedFullRuns } from '../test-impact/analysis';
 import { readRuns, type RunRecord } from '../test-impact/runlog';
@@ -80,7 +80,7 @@ export function deployProblem(
 
 /**
  * [SYNC-14] ADR 205: what lets a commit deploy. A full run passed on it, or on the last commit before it that changed
- * more than docs (`commit`); or the owner's override, with its reason. The upload takes one (`wranglerArgs`), so no
+ * more than docs and a release's version bump (`commit`); or the owner's override, with its reason. The upload takes one (`wranglerArgs`), so no
  * deploy is made without asking.
  */
 export type DeployGate = { kind: 'full-run'; commit: string } | { kind: 'override'; reason: string };
@@ -102,14 +102,14 @@ export function overrideArg(argv: readonly string[]): string | null {
 export function deployGate(
   sha: string,
   runs: readonly RunRecord[],
-  git: { isAncestor: (a: string) => boolean; pathsSince: (a: string) => string[] },
+  git: Parameters<typeof fullRunPlanFor>[2],
   override: string | null,
 ): DeployGate | { problem: string } {
   if (override !== null) return { kind: 'override', reason: override };
   const { plan, since } = fullRunPlanFor(sha, passedFullRuns(runs, { whole: true }), git); // ADR 205's amendment
   if (plan !== 'full' && since !== null) return { kind: 'full-run', commit: since };
   return {
-    problem: `No full run that skipped nothing passed on ${sha.slice(0, 7)} or on a commit before it that only docs changed since: run \`npm run verify:commit\` and deploy once it passes, or say why not with --without-full-run "<reason>" (ADR 205).`,
+    problem: `No full run that skipped nothing passed on ${sha.slice(0, 7)} or on a commit before it that only docs or a version bump changed since: run \`npm run verify:commit\` and deploy once it passes, or say why not with --without-full-run "<reason>" (ADR 205).`,
   };
 }
 
@@ -119,7 +119,11 @@ export function headDeployGate(argv: readonly string[]): DeployGate | { problem:
   return deployGate(
     sha,
     readRuns(),
-    { isAncestor: (a) => isAncestor(a, sha), pathsSince: (a) => changedPaths(a, sha).map((c) => c.path) },
+    {
+      isAncestor: (a) => isAncestor(a, sha),
+      pathsSince: (a) => changedPaths(a, sha).map((c) => c.path),
+      fileAt: (rev, path) => fileAt(rev, path),
+    },
     overrideArg(argv),
   );
 }

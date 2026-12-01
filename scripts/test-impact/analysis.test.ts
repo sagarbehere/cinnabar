@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { VERSION_SOURCE } from '../lib/version-bump';
 import {
   e2eCost,
   fastModes,
@@ -319,6 +320,8 @@ describe('what a full run runs (ADR 042, ADR 048, R-90)', () => {
   const git = (ancestors: string[]) => ({
     isAncestor: (a: string) => ancestors.includes(a),
     pathsSince: (a: string) => paths[a] ?? [],
+    fileAt: (rev: string, path: string) =>
+      path === VERSION_SOURCE ? `export const APP_VERSION = '${rev === 's' ? '0.10.0' : '0.9.0'}';\n` : null,
   });
   it('the newest passed ancestor decides: itself, only docs, docs/spec, or code since it', () => {
     expect(fullRunPlanFor('s', ['s'], git(['s']))).toEqual({ plan: 'skip', since: 's' });
@@ -326,6 +329,10 @@ describe('what a full run runs (ADR 042, ADR 048, R-90)', () => {
     expect(fullRunPlanFor('s', ['p2'], git(['p2']))).toEqual({ plan: 'unit', since: 'p2' });
     expect(fullRunPlanFor('s', ['p3', 'p1'], git(['p3', 'p1']))).toEqual({ plan: 'full', since: 'p3' });
     expect(fullRunPlanFor('s', [], git([]))).toEqual({ plan: 'full', since: null });
+  });
+  it('a release’s version bump since a passed run is no change: nothing to run (the owner, 2026-12-01)', () => {
+    paths.v = [VERSION_SOURCE, 'docs/CHANGELOG.md'];
+    expect(fullRunPlanFor('s', ['v'], git(['v']))).toEqual({ plan: 'skip', since: 'v' });
   });
   it('looks back over the newest 20 passed runs only', () => {
     const passed = [...Array.from({ length: 20 }, (_, i) => `n${i}`), 'p1'];

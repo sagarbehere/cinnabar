@@ -1,6 +1,7 @@
 // ADR 042: the checks the background run makes after a full run, and the report's numbers.
 // Flaky tests (C): a test that failed and passed on the same code. (Escapes, A, went with the chooser: ADR 205.)
 import { docsOnly } from '../lib/paths';
+import { withoutVersionBump, type FileAt } from '../lib/version-bump';
 import { daysBefore, median, REPORT_DAYS } from '../lib/stats';
 import { BROWSER_STEPS } from './browsers';
 import { testKey, type RunRecord, type TestResult } from './runlog';
@@ -243,16 +244,22 @@ const PASSED_LOOKBACK = 20;
 /**
  * [ADR 042, ADR 048 (Q23)] What the full run of `sha` runs, decided by its newest ancestor (of the last
  * `PASSED_LOOKBACK` passed runs): nothing when that is `sha` itself or only docs changed since; the unit
- * tests and the docs checks when docs/spec is among them; else everything (R-90: out of verify-commit.ts).
+ * tests and the docs checks when docs/spec is among them; else everything (R-90: out of verify-commit.ts). A release's
+ * version bump since it counts as no change (`withoutVersionBump`, the owner, 2026-12-01): the deploys and the full
+ * run alike, as they share this rule.
  */
 export function fullRunPlanFor(
   sha: string,
   passed: readonly string[],
-  git: { isAncestor: (a: string) => boolean; pathsSince: (a: string) => string[] },
+  git: { isAncestor: (a: string) => boolean; pathsSince: (a: string) => string[]; fileAt: FileAt },
 ): { plan: 'skip' | 'unit' | 'full'; since: string | null } {
   for (const ancestor of passed.slice(0, PASSED_LOOKBACK)) {
     if (!git.isAncestor(ancestor)) continue;
-    return { plan: ancestor === sha ? 'skip' : fullRunPlan(git.pathsSince(ancestor)), since: ancestor };
+    if (ancestor === sha) return { plan: 'skip', since: ancestor };
+    return {
+      plan: fullRunPlan(withoutVersionBump(git.pathsSince(ancestor), git.fileAt, ancestor, sha)),
+      since: ancestor,
+    };
   }
   return { plan: 'full', since: null };
 }

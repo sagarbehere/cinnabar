@@ -2,7 +2,7 @@
 // change the default comparison lets through (pattern K: a pale tint, a small control) fails the full run's
 // snapshots (ADR 205; `verify:fast` until then) and is rewritten by `npm run visual -- --update`. Which stories render a component is read from their imports; the same walk checks
 // that every component is drawn by some story ([UI-28], ADR 116).
-import { changedPaths, changesAgainstUpstream, commitExists, git, isAncestor } from '../lib/git';
+import { changedPaths, changesAgainstUpstream, commitExists, fileAt, git, isAncestor } from '../lib/git';
 import { fullRunPlanFor, passedFullRuns } from './analysis';
 import { readRuns } from './runlog';
 import { importsOf } from '../lib/imports';
@@ -115,6 +115,7 @@ export function strictBaseIn(repo: string, sha: string): string {
   const { since } = fullRunPlanFor(sha, passedFullRuns(readRuns()), {
     isAncestor: (a) => isAncestor(a, sha, repo),
     pathsSince: (a) => changedPaths(a, sha, repo).map((c) => c.path),
+    fileAt: (rev, path) => fileAt(rev, path, repo),
   });
   return strictBase(since, commitExists(`${sha}^`, repo) ? `${sha}^` : null, sha);
 }
