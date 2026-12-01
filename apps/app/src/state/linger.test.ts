@@ -14,6 +14,10 @@ const linger = (status: Status = 'open'): Linger => ({
   status,
 });
 const fiveSeconds = () => 5000;
+/** [CMD-33] A task staying its 2 seconds, completed. */
+const staying = (): Linger => ({ kind: 'completion', status: 'done', startedAt: null });
+/** A countdown's time, or a completion's. */
+const byKind = (l: Linger) => (l.kind === 'countdown' ? 5000 : COMPLETE_LINGER_MS);
 
 describe('lingering tasks', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -44,7 +48,7 @@ describe('lingering tasks', () => {
     expect(expired).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(expired).toHaveBeenCalledTimes(1);
-    expect(expired).toHaveBeenCalledWith(expect.objectContaining({ destination: 'Upcoming' }));
+    expect(expired).toHaveBeenCalledWith([expect.objectContaining({ destination: 'Upcoming' })]);
     expect(lingering.size).toBe(0);
   });
 
@@ -83,10 +87,100 @@ describe('lingering tasks', () => {
   });
 });
 
+describe('a run of ticks leaves together (ADR 242’s amendment, decision 1)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const setup = (entries: [string, Linger][]) => {
+    const lingering = new Map(entries);
+    const expired = vi.fn();
+    const t = lingerTimers(lingering, { ms: byKind, now: () => Date.now(), expired });
+    return { lingering, expired, t };
+  };
+
+  it('[CMD-33] a task that starts its 2 seconds starts them again for every task still staying; they leave together, once', () => {
+    const { lingering, expired, t } = setup([['a', staying()]]);
+    t.sync(() => false);
+    vi.advanceTimersByTime(1000);
+    lingering.set('b', staying()); // a tick a second later
+    t.sync(() => false);
+    vi.advanceTimersByTime(1000);
+    lingering.set('c', staying());
+    t.sync(() => false);
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS - 1);
+    expect(expired).not.toHaveBeenCalled(); // "a" is 4 s in, still staying
+    vi.advanceTimersByTime(1);
+    expect(expired).toHaveBeenCalledTimes(1);
+    expect((expired.mock.calls[0]![0] as Linger[]).length).toBe(3);
+    expect(lingering.size).toBe(0);
+  });
+
+  it('[CMD-33] syncing with nobody new (a selection moved, an undo that leaves the others) restarts nothing', () => {
+    const { lingering, expired, t } = setup([
+      ['a', staying()],
+      ['b', staying()],
+    ]);
+    t.sync(() => false);
+    vi.advanceTimersByTime(1500);
+    t.stop('a'); // undone: back, and staying as a match
+    t.sync(() => false);
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS - 1500);
+    expect(expired).toHaveBeenCalledTimes(1);
+    expect([...lingering.keys()]).toEqual([]);
+  });
+
+  it('[CMD-33] the last of the run stopped leaves nothing to expire', () => {
+    const { expired, t } = setup([['a', staying()]]);
+    t.sync(() => false);
+    t.stop('a');
+    vi.advanceTimersByTime(10_000);
+    expect(expired).not.toHaveBeenCalled();
+  });
+
+  it('[CMD-33] [UI-17] the run pauses while any of its tasks is being edited, and starts again from full after', () => {
+    const { expired, t } = setup([
+      ['a', staying()],
+      ['b', staying()],
+    ]);
+    t.sync(() => false);
+    vi.advanceTimersByTime(1500);
+    t.sync((id) => id === 'b');
+    vi.advanceTimersByTime(10_000);
+    expect(expired).not.toHaveBeenCalled();
+    t.sync(() => false);
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS - 1);
+    expect(expired).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(expired).toHaveBeenCalledTimes(1);
+  });
+
+  it('[CMD-33] [UI-17] a countdown keeps its own 5 seconds: a tick neither restarts it nor waits for it (the owner)', () => {
+    const { lingering, expired, t } = setup([['x', linger()]]);
+    t.sync(() => false);
+    vi.advanceTimersByTime(4000);
+    lingering.set('a', staying());
+    t.sync(() => false);
+    vi.advanceTimersByTime(1000);
+    expect(expired).toHaveBeenCalledTimes(1); // the countdown, on its own
+    expect(expired).toHaveBeenLastCalledWith([expect.objectContaining({ kind: 'countdown' })]);
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS - 1000);
+    expect(expired).toHaveBeenCalledTimes(2);
+    expect(expired).toHaveBeenLastCalledWith([expect.objectContaining({ kind: 'completion' })]);
+  });
+});
+
 describe('tasks that stop matching the open view (ADR 112)', () => {
   afterEach(() => vi.useRealTimers());
 
   const shown = (store: TestStore['store']) => store.state.outline.map((i) => i.id);
+  /** The rows drawn 1 ms before `ms` from now, and those drawn at `ms`. */
+  async function shownAround(store: TestStore['store'], ms: number) {
+    vi.advanceTimersByTime(ms - 1);
+    await store.idle();
+    const before = shown(store);
+    vi.advanceTimersByTime(1);
+    await store.idle();
+    return [before, shown(store)];
+  }
 
   it('[UI-46] [UI-17] a task edited out of the view stays, marked with where it went, until its countdown ends', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip']);
@@ -165,13 +259,23 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     await store.idle();
     expect(store.state.rows.get(a)?.status).toBe('done'); // drawn ticked
 
-    vi.advanceTimersByTime(COMPLETE_LINGER_MS - 1);
-    await store.idle();
-    expect(shown(store)).toEqual(ids);
-    vi.advanceTimersByTime(1);
-    await store.idle();
-    expect(shown(store)).toEqual([c]);
+    expect(await shownAround(store, COMPLETE_LINGER_MS)).toEqual([ids, [c]]);
     expect(store.state.toast?.message).toBe('Completed 2 tasks'); // leaving adds no toast
+    expect(faults).toEqual([]);
+  });
+
+  it('[CMD-33] ADR 242’s amendment: ticks in a quick run stay until 2 seconds after the last, then leave in one move', async () => {
+    const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack']);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const [a, b, c] = ids as [string, string, string];
+    await store.rowsInView(ids);
+    await store.run('task.toggleComplete', undefined, store.on([a]));
+    await store.idle();
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS / 2);
+    await store.run('task.toggleComplete', undefined, store.on([b])); // a tick a second later
+    await store.idle();
+    // "Plan trip" 3 s in and still drawn: nothing has moved; then both at once
+    expect(await shownAround(store, COMPLETE_LINGER_MS)).toEqual([ids, [c]]);
     expect(faults).toEqual([]);
   });
 

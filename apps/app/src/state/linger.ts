@@ -36,12 +36,52 @@ export const statusChanged = (
   statuses: ReadonlyMap<string, Status>,
 ): string[] => [...lingering].filter(([id, l]) => statuses.has(id) && statuses.get(id) !== l.status).map(([id]) => id);
 
-/** The countdowns' timers, for the lingering tasks in `lingering`; `ms`: how long each kind's runs. */
-export function lingerTimers(
-  lingering: Map<string, Linger>,
-  o: { ms: (entry: Linger) => number; now: () => number; expired: (entry: Linger) => void },
-) {
+/** [CMD-33] ADR 242's amendment, decision 1: a task staying its 2 seconds (completed, reopened, a held row) is in the run. */
+const inRun = (l: Linger) => l.kind !== 'countdown';
+
+type Timings = { ms: (entry: Linger) => number; now: () => number; expired: (entries: Linger[]) => void };
+
+/**
+ * [CMD-33] ADR 242's amendment, decision 1: the run's one timer, for every task staying its 2 seconds. It pauses while
+ * any of them is being edited, and starts the 2 seconds again for all when one joins (its `startedAt` still null) or
+ * the pause ends; then they leave together.
+ */
+function runTimer(lingering: Map<string, Linger>, o: Timings) {
+  let run: ReturnType<typeof setTimeout> | undefined;
+  const end = () => {
+    clearTimeout(run);
+    run = undefined;
+  };
+  function sync(paused: (id: string) => boolean) {
+    const members = [...lingering].filter(([, l]) => inRun(l));
+    if (members.some(([id]) => paused(id))) {
+      end();
+      for (const [, l] of members) l.startedAt = null;
+      return;
+    }
+    if (!members.some(([, l]) => l.startedAt === null)) return; // running, nobody new: no restart
+    end();
+    const at = o.now();
+    for (const [, l] of members) l.startedAt = at;
+    run = setTimeout(() => {
+      run = undefined;
+      const ending = [...lingering].filter(([, l]) => inRun(l));
+      for (const [id] of ending) lingering.delete(id);
+      o.expired(ending.map(([, l]) => l));
+    }, o.ms(members[0]![1]));
+  }
+  return { sync, end };
+}
+
+/**
+ * The lingering tasks' timers, for the tasks in `lingering`; `ms`: how long each kind's runs. [UI-17] Each countdown has
+ * its own. [CMD-33] ADR 242's amendment, decision 1: the tasks staying their 2 seconds share the run's (`runTimer`): a
+ * task that starts its 2 seconds starts them again for all, so a quick run of ticks leaves in one move when the person
+ * pauses. `expired` is told of the tasks that left together.
+ */
+export function lingerTimers(lingering: Map<string, Linger>, o: Timings) {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const run = runTimer(lingering, o);
   const pause = (id: string) => {
     clearTimeout(timers.get(id));
     timers.delete(id);
@@ -49,27 +89,31 @@ export function lingerTimers(
   const stop = (id: string) => {
     pause(id);
     lingering.delete(id);
+    if (![...lingering.values()].some(inRun)) run.end(); // the last of the run gone (undone, reopened elsewhere)
   };
+  /** [UI-17] A countdown pauses while its task is being edited and restarts from full after. */
+  function syncCountdown(id: string, entry: Linger, paused: boolean) {
+    if (paused && entry.startedAt !== null) {
+      pause(id);
+      entry.startedAt = null;
+    } else if (!paused && entry.startedAt === null) {
+      entry.startedAt = o.now();
+      timers.set(
+        id,
+        setTimeout(() => {
+          stop(id);
+          o.expired([entry]);
+        }, o.ms(entry)),
+      );
+    }
+  }
   return {
     stop,
     stopAll: () => [...lingering.keys()].forEach(stop),
-    /** [UI-17] Pauses the countdowns of tasks being edited and (re)starts the others from full. */
+    /** [UI-17] Pauses the countdowns, and [CMD-33] the run, of tasks being edited, and (re)starts the others from full. */
     sync(paused: (id: string) => boolean) {
-      for (const [id, entry] of lingering) {
-        if (paused(id) && entry.startedAt !== null) {
-          pause(id);
-          entry.startedAt = null;
-        } else if (!paused(id) && entry.startedAt === null) {
-          entry.startedAt = o.now();
-          timers.set(
-            id,
-            setTimeout(() => {
-              stop(id);
-              o.expired(entry);
-            }, o.ms(entry)),
-          );
-        }
-      }
+      for (const [id, entry] of lingering) if (!inRun(entry)) syncCountdown(id, entry, paused(id));
+      run.sync(paused);
     },
   };
 }
@@ -276,15 +320,16 @@ export function createLingering(d: LingeringDeps) {
   const lingerMs = d.lingerMs ?? LINGER_MS; // [UI-17] one definition, in @cinnabar/ui
   const completeMs = d.lingerMs ?? COMPLETE_LINGER_MS; // [CMD-33] ADR 192; a test's `?linger=` sets it too, so its checks fit inside it (R-311)
   const { state } = d;
-  function expireLinger(entry: Linger) {
-    if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
-    d.post(() => d.unasked(d.loadOutline), 'Show the list'); // ADR 053; [CMD-33] ADR 242: a row whose time ended
+  function expireLinger(entries: Linger[]) {
+    for (const entry of entries)
+      if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
+    d.post(() => d.unasked(d.loadOutline), 'Show the list'); // ADR 053; [CMD-33] ADR 242: rows whose time ended
   }
   const countdowns = lingerTimers(state.lingering, {
     ms: (e) => (e.kind === 'countdown' ? lingerMs : completeMs),
     now: timerNow,
     expired: expireLinger,
-  }); // [CMD-61] a held row: a completion's time
+  }); // [CMD-61] a held row: a completion's time, in the run
 
   const watch = watchedBefore(d);
 

@@ -42,6 +42,18 @@ test.describe('completing', () => {
     await expect(toast(page)).toContainText(/Completed “Evolu spike” and \d+ subtasks/);
   });
 
+  test('[CMD-33] ADR 242’s amendment: two ticks a moment apart leave together, in one move', async ({ page }) => {
+    await openApp(page, { linger: WATCHED_LINGER }); // the second tick lands while the first still stays
+    const first = row(page, 'Call electrician about the inverter');
+    await expect(first).toBeVisible();
+    const second = row(page, 'Send invoice');
+    await first.getByRole('checkbox').click();
+    await page.waitForTimeout(pastClickGuard()); // a moment later
+    await second.getByRole('checkbox').click();
+    await expect(first).toHaveCount(0, { timeout: pastCountdown(WATCHED_LINGER) });
+    expect(await second.count()).toBe(0); // gone in the same move, not a moment after the first
+  });
+
   test('[CMD-33] a view that still lists done tasks keeps the task, checked; one reopened in the Logbook stays a moment, unticked, then leaves', async ({
     page,
   }) => {

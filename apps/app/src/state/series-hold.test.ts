@@ -51,6 +51,27 @@ describe('[CMD-61] a repeating task completed is held', () => {
     expect(shown(store)).toEqual([mum]);
   });
 
+  it('[CMD-61] ADR 242’s amendment: a held row is in the run: a tick a second later keeps it until 2 seconds after that tick, then both go at once', async () => {
+    const { store, ids } = await todayWith(['Weekly review', 'Call mum', 'Pay rent'], 1);
+    const [review, mum, rent] = ids as [string, string, string];
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await store.run('task.toggleComplete', undefined, store.on([review]));
+    await store.idle();
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS / 2);
+    await store.run('task.toggleComplete', undefined, store.on([mum]));
+    await store.idle();
+    expect(kinds(store)).toEqual([
+      [review, 'series'],
+      [mum, 'completion'],
+    ]);
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS - 1);
+    await store.idle();
+    expect(shown(store)).toEqual([review, mum, rent]); // the held row past its own 2 seconds, still drawn
+    vi.advanceTimersByTime(1);
+    await store.idle();
+    expect(shown(store)).toEqual([rent]);
+  });
+
   it('[CMD-61] two completed in one step hold together; the step’s own refresh doesn’t end them, another device’s change to one ends both', async () => {
     const { store, core, ids } = await todayWith(['Water plants', 'Feed the cat'], 2);
     await store.run('task.toggleComplete', undefined, store.on(ids));
