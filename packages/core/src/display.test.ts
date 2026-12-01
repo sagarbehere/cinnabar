@@ -7,6 +7,7 @@ import { inTx } from './tx';
 import { completeTaskTx } from './tasks';
 import { addMockProperties, childTitles, createTestCore, fixedClock, optionId, writtenElsewhere } from './testing';
 import { listGroupingOf } from './grouping';
+import type { ViewSort } from './sorting';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 async function setup() {
@@ -57,6 +58,45 @@ describe('hierarchy display', () => {
     const rows = await queryOutlineMarked(t.ctx, schema, r.filter);
     expect(rows.map((x) => [x.id, x.matched, x.ancestor_ids])).toEqual([[at('x'), true, undefined]]);
     expect((await displayOutline(t.ctx, schema, r.filter, 'context')).items.map((i) => i.id)).toEqual([at('x')]);
+  });
+
+  it('[CMD-33] [UI-17] a task reopened in a view sorted by completion stays where it was drawn, by the values it was drawn with, flat and as a tree', async () => {
+    const t = createTestCore();
+    const ids: string[] = [];
+    for (const [title, at] of [
+      ['Oldest', '2026-09-25T09:00:00.000Z'],
+      ['Middle', '2026-09-26T09:00:00.000Z'],
+      ['Newest', '2026-09-27T09:00:00.000Z'],
+    ] as const) {
+      const id = await t.task({ title });
+      await writtenElsewhere(t, 'task', id, { status: 'done', completed_at: at });
+      ids.push(id);
+    }
+    const [oldest, middle, newest] = ids as [string, string, string];
+    const schema = await t.schema();
+    const r = parseFilter('done', schema.filter);
+    if (!r.ok) throw new Error(r.error.message);
+    const sort: ViewSort = { kind: 'fields', fields: [{ field: 'completed_at', dir: 'desc' }] };
+    for (const mode of ['flat', 'context'] as const) {
+      const drawn = await displayOutline(t.ctx, schema, r.filter, mode, { sort });
+      expect(drawn.items.map((i) => i.id)).toEqual([newest, middle, oldest]);
+      const kept = drawn.items[0]!.sortValues!;
+      await writtenElsewhere(t, 'task', newest, { status: 'open', completed_at: null }); // reopened: no completion time now
+      const leaving = { sort, lingering: new Set([newest]) };
+      // Without its values it would sort last (empty values last), out of sight in a long Logbook
+      expect((await displayOutline(t.ctx, schema, r.filter, mode, leaving)).items.map((i) => i.id)).toEqual([
+        middle,
+        oldest,
+        newest,
+      ]);
+      const stays = await displayOutline(t.ctx, schema, r.filter, mode, {
+        ...leaving,
+        lingeringSort: new Map([[newest, kept]]),
+      });
+      expect(stays.items.map((i) => i.id)).toEqual([newest, middle, oldest]);
+      expect(stays.count).toBe(2); // the leaving task isn't counted
+      await writtenElsewhere(t, 'task', newest, { status: 'done', completed_at: '2026-09-27T09:00:00.000Z' });
+    }
   });
 
   it('[UI-17] [VIEW-18] B-51: a lingering task that no longer matches keeps its place in a view grouped by date and sorted by a field', async () => {

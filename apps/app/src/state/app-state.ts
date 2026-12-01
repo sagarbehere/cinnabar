@@ -162,6 +162,8 @@ interface LingerTimes {
   group?: string | null;
   /** [VIEW-20] The time it was drawn at in the "At a set time" section when it started to leave, so it stays there. */
   time?: string;
+  /** [VIEW-11] In a view sorted by fields, the values it was sorted by when it started to leave, so it stays in place. */
+  sort?: OutlineItem['sortValues'];
   /** [CMD-33] Its status when it started to leave. */
   status: Status;
 }

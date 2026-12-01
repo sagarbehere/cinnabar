@@ -197,7 +197,7 @@ useEnterKey(
   gap: var(--space-5);
 }
 
-/* [UI-05] The path reads as a line of text: it wraps where it doesn't fit, every name whole, taking the header's room beside its buttons. */
+/* [UI-05] The path reads as a line of text: it wraps where it doesn't fit, no name cut short, taking the header's room beside its buttons. */
 .crumbs {
   flex: 1;
   min-width: 0;
@@ -209,7 +209,6 @@ useEnterKey(
 .crumbs > .sep {
   display: inline-block; /* the reset draws an svg as a block, which would stack the names */
   margin-inline: var(--space-2);
-  vertical-align: middle;
 }
 
 .head {

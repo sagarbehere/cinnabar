@@ -191,17 +191,22 @@ function markLeft(
   },
 ) {
   const { kind, statuses, destinations, stop } = o;
-  const groupOf = new Map(state.outline.map((i) => [i.id, i.groupValue] as const)); // where it's drawn now
-  const timeOf = new Map(state.outline.flatMap((i) => (i.time !== undefined ? [[i.id, i.time] as const] : []))); // [VIEW-20] in the "At a set time" section
+  // Where it's drawn now, read from its own row: a parent drawn dimmed for context in another group is not where it is ([FILT-14])
+  const own = state.outline.filter((i) => i.matched);
+  const groupOf = new Map(own.map((i) => [i.id, i.groupValue] as const));
+  const timeOf = new Map(own.flatMap((i) => (i.time !== undefined ? [[i.id, i.time] as const] : []))); // [VIEW-20] in the "At a set time" section
+  const sortOf = new Map(own.flatMap((i) => (i.sortValues ? [[i.id, i.sortValues] as const] : []))); // [VIEW-11] its values in a sort by fields
   for (const id of left) {
     stop(id); // [CMD-33] a countdown that was running gives way
     const group = groupOf.get(id);
     const time = timeOf.get(id);
+    const sort = sortOf.get(id);
     const times = {
       status: statuses.get(id) ?? 'open' /* gone meanwhile (another device): pruned as gone */,
       startedAt: null,
       ...(group !== undefined ? { group } : {}),
       ...(time !== undefined ? { time } : {}),
+      ...(sort !== undefined ? { sort } : {}),
     };
     state.lingering.set(
       id,

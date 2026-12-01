@@ -98,6 +98,9 @@ function outlineReading(state: AppState, v: View, s: Schema) {
     lingeringTimes: new Map(
       [...state.lingering].flatMap(([id, l]) => (l.time !== undefined ? [[id, l.time] as const] : [])),
     ), // [VIEW-20]
+    lingeringSort: new Map(
+      [...state.lingering].flatMap(([id, l]) => (l.sort !== undefined ? [[id, l.sort] as const] : [])),
+    ), // [VIEW-11] [CMD-33] each in place, sorted by the values it was drawn with
     sort: sortingOf(v), // [VIEW-11] R-72
     ...(grouping ? { grouping } : {}),
     ...(state.entry && state.entry.parent !== null && state.entry.parent === state.landing.parent

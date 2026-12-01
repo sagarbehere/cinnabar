@@ -7,6 +7,10 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ### Changed
 - The Logbook is now a flat list in new accounts: every completed task in its place, newest first, a subtask marked with a small "↳" naming its parent. Before, a subtask completed under a parent still open could sink to the bottom. In an existing account, choose *Flat* in the Logbook's view settings, or *Reset view to default*.
 
+### Fixed
+- A task you untick in the Logbook now stays where it was for its 2 seconds, then leaves, instead of jumping at once to the bottom of the list, where it looked as if it had gone; unticking several in a row, they leave together. The same holds in any list sorted by a field.
+- In a task's details on the iPhone, a long path of parents now wraps like a line of text, the nearest parent always whole, instead of being squeezed into narrow columns and cut off.
+
 ## [0.10.0] - 2026-12-01
 
 ### Added

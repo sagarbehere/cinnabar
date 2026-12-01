@@ -28,6 +28,8 @@ export interface OutlineItem {
   timed?: true;
   /** [VIEW-20] The time it is shown at there (`HH:MM`), which a task leaving keeps ([UI-17], [CMD-33]: `LayoutOptions.lingeringTimes`). */
   time?: string;
+  /** [VIEW-11] In a view sorted by fields, the values its place was decided by, which a task leaving keeps ([UI-17], [CMD-33]: `LayoutOptions.lingeringSort`). */
+  sortValues?: readonly SortValue[];
   /**
    * [VIEW-18] B-168: shown in the "At a set time" section of a grouped view, the group its task is in by its value, though the
    * section draws it in none (and the tree may not draw it, D117): the group a task made beside it lands in ([CMD-29]).
@@ -47,6 +49,11 @@ export interface LayoutOptions {
   lingeringGroups?: ReadonlyMap<string, string | null>;
   /** [VIEW-20] [UI-17] [CMD-33] The time each leaving task was drawn at in the "At a set time" section, so it stays there, in place. */
   lingeringTimes?: ReadonlyMap<string, string>;
+  /**
+   * [VIEW-11] [UI-17] [CMD-33] The values each leaving task was sorted by when it started to leave (`OutlineItem.sortValues`), so it
+   * stays in place: a task reopened in the Logbook has no completion time now, which would sort it last.
+   */
+  lingeringSort?: ReadonlyMap<string, readonly SortValue[]>;
   /** [VIEW-18] What the list is grouped by (`listGroupingOf`): each task's group read with it, the groups in its order. */
   grouping?: ListGrouping;
   /** [VIEW-11] The view's sort, as read (`sortingOf`); `manual` (default) keeps sibling order. */
@@ -117,13 +124,18 @@ function layoutOutline(
   }
   const fieldOrder = byFields(options.sort);
   const order = (a: Sortable, b: Sortable) => fieldOrder(a, b) || compareOrder(a, b);
+  /** A match's values in a view sorted by fields, kept by a task that starts to leave. */
+  const sortedBy = (row: Sortable | undefined) =>
+    options.sort?.kind === 'fields' && row && matched.has(row.id) && row.sort_values
+      ? { sortValues: row.sort_values }
+      : {};
   // [VIEW-11] With "Sort subtasks too" off, only the top level is sorted by the fields.
   const subtasksSorted = !options.sort || sortsSubtasks(options.sort);
   const items: OutlineItem[] = inTreeOrder(shown.values(), (depth) =>
     depth === 0 || subtasksSorted ? order : compareOrder,
   ).map(({ row, depth }) => {
     const isMatch = matched.has(row.id);
-    return { id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id) };
+    return { id: row.id, depth, matched: isMatch, dimmed: !isMatch && !lingering.has(row.id), ...sortedBy(row) };
   });
   if (mode === 'flat') {
     // Only the matches: in tree order, or by the sort's fields with tree order breaking ties.
@@ -140,7 +152,14 @@ function layoutOutline(
       count: matches.filter((m) => !lingering.has(m.id)).length,
       items: flat.map((i) => {
         const ancestors = rowsById.get(i.id)?.ancestor_ids ?? [];
-        return { id: i.id, depth: 0, matched: true, dimmed: false, breadcrumbIds: [...ancestors].reverse() };
+        return {
+          id: i.id,
+          depth: 0,
+          matched: true,
+          dimmed: false,
+          breadcrumbIds: [...ancestors].reverse(),
+          ...sortedBy(rowsById.get(i.id)),
+        };
       }),
     };
   }
@@ -159,12 +178,15 @@ export async function displayOutline(
   const sortFields =
     options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : times ? [...TIME_SECTION_FIELDS] : [];
   const lingering = options.lingering ?? new Set<string>();
-  const all = await queryOutlineMarked(ctx, schema, filter, {
-    grouping: options.grouping,
-    sortFields,
-    kept: [...lingering, ...(options.context ?? [])],
-    owned: times ? TIME_SECTION_FIELDS : [],
-  });
+  const all = keptSort(
+    await queryOutlineMarked(ctx, schema, filter, {
+      grouping: options.grouping,
+      sortFields,
+      kept: [...lingering, ...(options.context ?? [])],
+      owned: times ? TIME_SECTION_FIELDS : [],
+    }),
+    options.lingeringSort,
+  );
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
   const below = shownBelow(all.filter((r) => r.matched));
@@ -191,6 +213,18 @@ export async function displayOutline(
     }
   }
   return { ...layoutCounted(matches, rowsById, { mode, options, below }), shownBelow: below };
+}
+
+/** [UI-17] [CMD-33] The rows with each leaving task's values as it was sorted by when it started to leave (`lingeringSort`). */
+function keptSort<R extends { id: string; sort_values: SortValue[] }>(
+  rows: R[],
+  kept: ReadonlyMap<string, readonly SortValue[]> | undefined,
+): R[] {
+  if (!kept?.size) return rows;
+  return rows.map((r) => {
+    const values = kept.get(r.id);
+    return values ? { ...r, sort_values: [...values] } : r;
+  });
 }
 
 /** `layoutRest`, with each row's count in its group where a grouped view draws a tree ([UI-10], `countInGroups`). */

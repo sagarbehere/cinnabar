@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Status } from '@cinnabar/filter';
+import { addDays, type Status } from '@cinnabar/filter';
 import { COMPLETE_LINGER_MS, LINGER_MS } from '@cinnabar/ui/logic';
 import type { Linger } from './app-state';
 import { writtenElsewhere } from '@cinnabar/core/testing';
@@ -253,6 +253,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
         kind: 'completion',
         status: 'done',
         startedAt: expect.any(Number) as number,
+        sort: expect.any(Array) as unknown[], // the Inbox's creation time, which keeps it in place
       });
     expect(shown(store)).toEqual(ids);
     expect(store.state.count).toBe(1); // only Pack counts
@@ -346,6 +347,29 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     await store.run('task.toggleComplete', undefined, store.on([id])); // completed again: it matches, and stays
     expect(store.state.lingering.size).toBe(0);
     expect(shown(store)).toEqual([id]);
+  });
+
+  it('[CMD-33] a task reopened in the Logbook stays where it was drawn, though it has no completion time now', async () => {
+    const { store, ids } = await inboxWith(['Plan trip', 'Book train', 'Pack']);
+    for (const id of ids) await store.run('task.toggleComplete', undefined, store.on([id]));
+    await store.run('view.jump.6'); // the Logbook, sorted by completion, newest first
+    const before = shown(store);
+    const first = before[0]!;
+    await store.run('task.toggleComplete', undefined, store.on([first]));
+    expect(store.state.lingering.get(first)).toMatchObject({ kind: 'completion', status: 'open' });
+    expect(shown(store)).toEqual(before); // not sorted last, where an empty completion time goes
+  });
+
+  it('[UI-17] [FILT-14] a parent edited out of a grouped view stays in its own group, not where it is drawn dimmed above a subtask', async () => {
+    const { store, core, ids } = await inboxWith(['Plan trip']);
+    const [trip] = ids as [string];
+    const [own, later] = [2, 3].map((n) => addDays(store.state.today, n)) as [string, string];
+    await store.run('task.setDoDate', { date: own }, store.on([trip]));
+    await core.task({ title: 'Book hotel', parentId: trip, do_date: later }); // its group draws the trip dimmed, after its own
+    await store.run('view.jump.3'); // Upcoming: grouped by do date
+    await store.idle();
+    await store.run('task.setDoDate', { date: store.state.today }, store.on([trip])); // out of Upcoming
+    expect(store.state.lingering.get(trip)).toMatchObject({ group: own });
   });
 
   it('[CMD-33] [UI-46] a completion by another device never lingers', async () => {
