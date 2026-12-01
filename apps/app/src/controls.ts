@@ -2,7 +2,7 @@
 // that command here, on the control's row if it has one, so a tooltip's command is always the click's.
 // [CMD-33] ADR 242: the list checkbox asks for the guard: its click right after the list's rows changed was aimed at
 // them as they were, and is ignored.
-import type { ArgsThen, CommandArgs, CommandId } from '@cinnabar/core';
+import type { ArgsThen, CommandArgs, CommandId, GuardInput } from '@cinnabar/core';
 import type { ControlRun } from '@cinnabar/ui/logic';
 
 export function controlRunner<T>(o: {
@@ -18,8 +18,8 @@ export function controlRunner<T>(o: {
   view: (id: string) => T | undefined;
   /** [CMD-62] The target that is a sidebar group; none when it is gone. */
   group: (id: string) => T | undefined;
-  /** [CMD-33] ADR 242: whether an input at this time was aimed at the list's rows as they were before a move. */
-  aimedBefore: (at: number, pickedAt?: number) => boolean;
+  /** [CMD-33] ADR 242: whether the guard ignores this input, aimed at the list's rows as they were before a move. */
+  ignored: (input: GuardInput, at: number, pickedAt?: number) => boolean;
 }): <K extends CommandId>(command: K, how: ControlRun<K>) => Promise<void> | undefined {
   // ADR 138: a control may leave out arguments its command needs (a prop can't be optional by command), so no type can
   // say `args` suit `command` here; `CommandButton`'s props check what it is given. The command then fails, and the
@@ -27,7 +27,9 @@ export function controlRunner<T>(o: {
   const run = <K extends CommandId>(command: K, args: CommandArgs[K] | undefined, target?: T) =>
     o.run(command, ...([args, target] as unknown as ArgsThen<K, T>));
   return (command, { args, row, view, group, tasks, inputAt, pickedAt }) => {
-    if (inputAt !== undefined && o.aimedBefore(inputAt, pickedAt)) return undefined;
+    // a swipe alone picks its row before it is handled (at its touch-down), so carries `pickedAt`; the checkbox doesn't
+    if (inputAt !== undefined && o.ignored(pickedAt === undefined ? 'checkbox' : 'swipe', inputAt, pickedAt))
+      return undefined;
     const named = view !== undefined ? o.view(view) : group !== undefined ? o.group(group) : null;
     if (named !== null) return named === undefined ? undefined : run(command, args, named); // gone: nothing runs
     if (tasks !== undefined) return run(command, args, o.list.target(tasks)); // ADR 164: those tasks, not the selection

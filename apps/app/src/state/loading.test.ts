@@ -100,13 +100,13 @@ describe('loading what the list shows (ADR 112)', () => {
     const { store, ids } = await inboxWith(['Plan trip']);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
     await store.run('view.jump.2');
-    expect(store.testing.aimedBefore(inputNow())).toBe(false); // the Inbox's rows weren't this view's
+    expect(store.testing.ignored('select', inputNow())).toBe(false); // the Inbox's rows weren't this view's
     await store.run('view.jump.1');
     await store.run('task.toggleComplete', undefined, store.on(ids));
-    expect(store.testing.aimedBefore(inputNow())).toBe(false); // ADR 192: it stays, so nothing has slid up yet
+    expect(store.testing.ignored('select', inputNow())).toBe(false); // ADR 192: it stays, so nothing has slid up yet
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
     await store.idle();
-    expect(store.testing.aimedBefore(inputNow())).toBe(true);
+    expect(store.testing.ignored('select', inputNow())).toBe(true);
   });
 
   it('[VIEW-02] the open view deleted: the list opens Today, and with Today gone too, the first view left', async () => {

@@ -26,15 +26,18 @@ import {
   type DeviceFacts,
   type ReminderPlan,
   type SyncSetup,
+  guardedDetail,
+  latePaintDetail,
 } from '@cinnabar/core';
 import type { CollectedTrace, LocalState, SyncStatus } from '@cinnabar/storage/adapter';
-import { timerNow, WAKE_ALIVE_MS, type Timers } from '@cinnabar/ui/logic';
+import { CLICK_GUARD_CAP_MS, timerNow, WAKE_ALIVE_MS, type Timers } from '@cinnabar/ui/logic';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { logRaw } from '../errors';
 import type { JobListener } from '../job-measure';
 import type { Runner, SectionDeps } from '../runner';
 import type { TakenWake, WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
+import type { GuardNote } from './click-guard';
 import { copyNow } from './copy-now';
 
 export interface WakesDeps {
@@ -304,6 +307,23 @@ export function slowJobLogger(shell: WakeShell | null, trace?: EvoluTrace): JobL
         write(job, timerNow()).catch((e: unknown) => logRaw('the diagnostic log', e));
     },
   };
+}
+
+/**
+ * [UI-113] [CMD-33] ADR 242's amendment, decision 4: where the diagnostic log is kept, each click the watching guard would
+ * have ignored, and each move painted after its cap, written to it; nowhere else.
+ */
+export function guardNoter(shell: WakeShell | null): (note: GuardNote) => void {
+  if (!shell) return () => undefined;
+  return (n) =>
+    void shell
+      .log(
+        'guarded',
+        n.kind === 'caught'
+          ? guardedDetail(n)
+          : latePaintDetail({ afterMs: n.afterMs, capMs: CLICK_GUARD_CAP_MS, cause: n.cause }),
+      )
+      .catch((e: unknown) => logRaw('the diagnostic log', e));
 }
 
 /** [UI-113] ADR 223's amendment: on iOS, each plan that changed what the OS holds, written to the diagnostic log. */

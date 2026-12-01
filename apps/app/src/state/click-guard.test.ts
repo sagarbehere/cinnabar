@@ -2,10 +2,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CLICK_GUARD_CAP_MS, CLICK_GUARD_MS, COMPLETE_LINGER_MS, inputNow } from '@cinnabar/ui/logic';
 import { writtenElsewhere } from '@cinnabar/core/testing';
-import { clickGuard } from './click-guard';
+import { readWakeLog } from '@cinnabar/core';
+import { memoryWakes } from '../dev-wakes';
+import { clickGuard, type GuardNote } from './click-guard';
 import { inboxWith } from './testing';
 
 afterEach(() => void vi.useRealTimers());
+
+/** The guard on (not only watching), noting nothing. */
+const ON = { watches: false, noted: () => undefined };
 
 describe('a click right after the list’s rows change (ADR 242)', () => {
   it('[CMD-33] after a completed task’s 2 seconds, a click on a row lower down is ignored; a moment later it selects', async () => {
@@ -118,12 +123,12 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     await store.idle(); // done, its rows not yet painted
     expect(paints).toHaveLength(1);
     vi.advanceTimersByTime(CLICK_GUARD_MS);
-    expect(store.testing.aimedBefore(inputNow())).toBe(true); // not painted yet: still open
+    expect(store.testing.ignored('select', inputNow())).toBe(true); // not painted yet: still open
     paints[0]!();
     vi.advanceTimersByTime(CLICK_GUARD_MS - 1);
-    expect(store.testing.aimedBefore(inputNow())).toBe(true);
+    expect(store.testing.ignored('select', inputNow())).toBe(true);
     vi.advanceTimersByTime(1);
-    expect(store.testing.aimedBefore(inputNow())).toBe(false); // half a second after the paint
+    expect(store.testing.ignored('select', inputNow())).toBe(false); // half a second after the paint
     store.rowClicked(ids[0]!, 'replace', inputNow());
     await store.idle();
     expect([store.state.selection, faults]).toEqual([[ids[0]], []]);
@@ -131,61 +136,124 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
 
   it('[CMD-33] ADR 242’s amendment: a page that never paints (hidden, a sleeping display) has its window ended by the cap', async () => {
     vi.useFakeTimers({ toFake: ['performance'] });
-    const guard = clickGuard({ afterPaint: () => undefined }); // no frame ever comes
-    await guard.unasked(async () => guard.moved());
+    const guard = clickGuard({ afterPaint: () => undefined, ...ON }); // no frame ever comes
+    await guard.unasked('elsewhere', async () => guard.moved());
     vi.advanceTimersByTime(CLICK_GUARD_CAP_MS - 1);
-    expect(guard.aimedBefore(inputNow())).toBe(true);
+    expect(guard.ignored('select', inputNow())).toBe(true);
     vi.advanceTimersByTime(1);
-    expect(guard.aimedBefore(inputNow())).toBe(false);
+    expect(guard.ignored('select', inputNow())).toBe(false);
   });
 
   it('[CMD-33] a job that moves rows and then fails rejects as before, and its window ends as any does', async () => {
     vi.useFakeTimers({ toFake: ['performance'] });
-    const guard = clickGuard({ afterPaint: (then) => then() });
+    const guard = clickGuard({ afterPaint: (then) => then(), ...ON });
     await expect(
-      guard.unasked(async () => {
+      guard.unasked('elsewhere', async () => {
         guard.moved();
         throw new Error('counts unreadable');
       }),
     ).rejects.toThrow('counts unreadable');
-    expect(guard.aimedBefore(inputNow())).toBe(true);
+    expect(guard.ignored('select', inputNow())).toBe(true);
     vi.advanceTimersByTime(CLICK_GUARD_MS);
-    expect(guard.aimedBefore(inputNow())).toBe(false);
+    expect(guard.ignored('select', inputNow())).toBe(false);
     guard.moved(); // after it: the person's own move, not an unasked one
-    expect(guard.aimedBefore(inputNow())).toBe(false);
+    expect(guard.ignored('select', inputNow())).toBe(false);
   });
 
   it('[CMD-33] a move after a job inside another has ended is still unasked: the outer job is', async () => {
     vi.useFakeTimers({ toFake: ['performance'] });
-    const guard = clickGuard({ afterPaint: (then) => then() });
-    await guard.unasked(async () => {
-      await guard.unasked(async () => undefined);
+    const guard = clickGuard({ afterPaint: (then) => then(), ...ON });
+    await guard.unasked('elsewhere', async () => {
+      await guard.unasked('elsewhere', async () => undefined);
       guard.moved();
     });
-    expect(guard.aimedBefore(inputNow())).toBe(true);
+    expect(guard.ignored('select', inputNow())).toBe(true);
   });
 
   it('[CMD-33] [UI-26] a swipe whose touch-down came before the move acts on its row; one whose touch-down came in the window is caught', async () => {
     vi.useFakeTimers({ toFake: ['performance'] });
-    const guard = clickGuard({ afterPaint: (then) => then() });
+    const guard = clickGuard({ afterPaint: (then) => then(), ...ON });
     const before = inputNow(); // the finger went down and the row was picked
     vi.advanceTimersByTime(100);
-    await guard.unasked(async () => guard.moved());
+    await guard.unasked('elsewhere', async () => guard.moved());
     vi.advanceTimersByTime(300); // let go in the window
-    expect(guard.aimedBefore(before, before)).toBe(false); // its row was the one aimed at
+    expect(guard.ignored('swipe', before, before)).toBe(false); // its row was the one aimed at
     const during = inputNow();
-    expect(guard.aimedBefore(during, during)).toBe(true); // picked on the moved rows, too soon
-    expect(guard.aimedBefore(before)).toBe(true); // a click made then, handled now, was hit-tested on the moved rows
+    expect(guard.ignored('swipe', during, during)).toBe(true); // picked on the moved rows, too soon
+    expect(guard.ignored('select', before)).toBe(true); // a click made then, handled now, was hit-tested on the moved rows
   });
 
   it('[CMD-33] [UI-26] a swipe spanning two moves is judged by the one before its touch-down', async () => {
     vi.useFakeTimers({ toFake: ['performance'] });
-    const guard = clickGuard({ afterPaint: (then) => then() });
-    await guard.unasked(async () => guard.moved());
+    const guard = clickGuard({ afterPaint: (then) => then(), ...ON });
+    await guard.unasked('elsewhere', async () => guard.moved());
     vi.advanceTimersByTime(100);
     const down = inputNow(); // in the first move's window
     vi.advanceTimersByTime(CLICK_GUARD_CAP_MS);
-    await guard.unasked(async () => guard.moved()); // a second move before it is let go
-    expect(guard.aimedBefore(down, down)).toBe(true);
+    await guard.unasked('elsewhere', async () => guard.moved()); // a second move before it is let go
+    expect(guard.ignored('swipe', down, down)).toBe(true);
+  });
+});
+
+describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', () => {
+  it('[CMD-33] [UI-113] a click it would ignore goes through, and the diagnostic log says which input, when, and what moved the rows', async () => {
+    const wakes = memoryWakes(() => Date.now());
+    const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack'], {
+      clickGuardWatches: true,
+      wakes,
+    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    const [a, , c] = ids as [string, string, string];
+    await store.rowsInView(ids);
+    await store.run('task.toggleComplete', undefined, store.on([a]));
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS);
+    await store.idle(); // its row left: the rows below moved up
+    vi.advanceTimersByTime(300);
+    store.rowClicked(c, 'replace', inputNow());
+    await store.idle();
+    expect(store.state.selection).toEqual([c]); // went through
+    const lines = readWakeLog(await wakes.read()).filter((e) => e.step === 'guarded');
+    expect(lines.map((e) => e.detail)).toEqual([
+      'Click guard (watching): a click selecting a row 0.3\u00a0s after the rows moved (the ticked tasks leaving); it went through',
+    ]);
+    expect(faults).toEqual([]);
+  });
+
+  it('[CMD-33] each move’s cause: a countdown’s end, another device’s change, the clock; a click outside every window is noted nowhere', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const notes: GuardNote[] = [];
+    const guard = clickGuard({ afterPaint: (then) => then(), watches: true, noted: (n) => void notes.push(n) });
+    for (const cause of ['countdown', 'elsewhere', 'clock'] as const) {
+      await guard.unasked(cause, async () => guard.moved());
+      expect(guard.ignored('checkbox', inputNow())).toBe(false); // watching: it goes through
+      vi.advanceTimersByTime(CLICK_GUARD_MS);
+      expect(guard.ignored('checkbox', inputNow())).toBe(false);
+    }
+    expect(notes).toEqual(
+      (['countdown', 'elsewhere', 'clock'] as const).map((cause) => ({
+        kind: 'caught',
+        input: 'checkbox',
+        afterMs: 0,
+        cause,
+      })),
+    );
+  });
+
+  it('[CMD-33] [UI-113] a move whose rows were painted after the cap is noted, with how long the paint took', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const notes: GuardNote[] = [];
+    let paint = () => undefined as void;
+    const guard = clickGuard({
+      afterPaint: (then) => void (paint = then),
+      watches: true,
+      noted: (n) => void notes.push(n),
+    });
+    await guard.unasked('elsewhere', async () => guard.moved());
+    vi.advanceTimersByTime(CLICK_GUARD_CAP_MS);
+    paint(); // at the cap: not after it
+    await guard.unasked('elsewhere', async () => guard.moved());
+    vi.advanceTimersByTime(CLICK_GUARD_CAP_MS + 300);
+    paint();
+    expect(notes).toEqual([{ kind: 'late', afterMs: CLICK_GUARD_CAP_MS + 300, cause: 'elsewhere' }]);
   });
 });

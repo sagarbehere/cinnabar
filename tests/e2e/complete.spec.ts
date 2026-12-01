@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, openApp, test } from './support/fixtures';
 import { filterBy, pickerOpen } from './support/entry';
-import { queueIdle } from './support/queue';
 import { row } from './support/rows';
 import { pastClickGuard, pastCountdown, LONG_LINGER, WATCHED_LINGER } from './support/timing';
-import { screenTitle, toast } from './support/landmarks';
-import { openViewByKey } from './support/screens';
+import { help, screenTitle, toast } from './support/landmarks';
+import { openHelp, openViewByKey } from './support/screens';
+import { WAKE_WORDS } from '../../packages/core/src/wake-log';
 
 /** Selects the task and sets its do date to tomorrow, so it leaves the view: it lingers ([UI-46]). */
 async function editOut(page: Page, title: string) {
@@ -110,64 +110,54 @@ test.describe('completing', () => {
     await expect(task.locator('.title')).not.toHaveCSS('text-decoration-line', 'line-through');
   });
 
-  test('[CMD-33] ADR 242: a checkbox click right after a row leaves is ignored, at the same spot or rows lower down; a moment later it works', async ({
-    app: page,
+  test('[CMD-33] [UI-113] ADR 242’s amendment: watching, a checkbox click right after a row leaves goes through, and Diagnostics says so', async ({
+    page,
   }) => {
-    // Three tasks without subtasks, one under another (a parent would ask first, [TREE-11]): the one completed, the one
-    // that slides under the pointer, and one further down the person was aiming at.
+    await openApp(page, { wakeLog: true });
+    // Two tasks without subtasks, one under the other (a parent would ask first, [TREE-11]): the one completed, and the
+    // one that slides under the pointer.
     const first = row(page, 'Force-quit and reopen');
-    const [belowId, lowerId] = await Promise.all(
-      ['Simulate storage pressure', 'Relay on sync host'].map((title) => row(page, title).getAttribute('id')),
-    ).then((ids) => ids as [string, string]);
+    await expect(first).toBeVisible();
+    const belowId = (await row(page, 'Simulate storage pressure').getAttribute('id'))!;
     const below = page.locator(`[id="${belowId}"]`);
-    const lower = page.locator(`[id="${lowerId}"]`);
-    const at = async (l: typeof first) => {
-      const box = (await l.getByRole('checkbox').boundingBox())!;
-      return [box.x + box.width / 2, box.y + box.height / 2] as const;
-    };
-    const [x, y] = await at(first);
-    const aimed = await at(lower); // where the lower checkbox is before the rows move
-    // The clicks go from inside the page the moment the row leaves: from the test, waiting for the row to go and then
+    const box = (await first.getByRole('checkbox').boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    // The click goes from inside the page the moment the row leaves: from the test, waiting for the row to go and then
     // clicking can take longer than the guard on a slow machine.
     const clicked = first.evaluate(
-      (el, points: readonly (readonly [number, number])[]) =>
-        new Promise<string[]>((resolve) => {
+      (el, [px, py]: readonly [number, number]) =>
+        new Promise<string>((resolve) => {
           const id = el.id;
           new MutationObserver((_, obs) => {
             if (document.getElementById(id)) return;
             obs.disconnect();
-            resolve(
-              points.map(([px, py]) => {
-                const target = document.elementFromPoint(px, py)!;
-                for (const type of ['pointerdown', 'pointerup'])
-                  target.dispatchEvent(
-                    new PointerEvent(type, { bubbles: true, clientX: px, clientY: py, isPrimary: true, button: 0 }),
-                  );
-                // a mouse's click (detail 1), as a person's is: a script's .click() has none, which reads as a key's
-                target
-                  .closest<HTMLElement>('[role=checkbox]')
-                  ?.dispatchEvent(
-                    new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: px, clientY: py }),
-                  );
-                return target.closest('[role=treeitem]')?.id ?? '';
-              }),
-            );
+            const target = document.elementFromPoint(px, py)!;
+            for (const type of ['pointerdown', 'pointerup'])
+              target.dispatchEvent(
+                new PointerEvent(type, { bubbles: true, clientX: px, clientY: py, isPrimary: true, button: 0 }),
+              );
+            // a mouse's click (detail 1), as a person's is: a script's .click() has none, which reads as a key's
+            target
+              .closest<HTMLElement>('[role=checkbox]')
+              ?.dispatchEvent(
+                new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: px, clientY: py }),
+              );
+            resolve(target.closest('[role=treeitem]')?.id ?? '');
           }).observe(document.body, { childList: true, subtree: true });
         }),
-      [[x, y], aimed] as const,
+      [x, y] as const,
     );
     await page.mouse.click(x, y);
-    const hit = await clicked;
-    expect(hit[0]).toBe(belowId); // the row below slid under the first spot
-    expect(hit[1]).not.toBe(lowerId); // and another under the lower one: a click aimed at the rows as they were
-    await expect(first).toHaveCount(0);
-    await queueIdle(page); // the ignored clicks queued nothing
-    await expect(below.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
-    await expect(lower.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
-    await expect(toast(page)).toContainText('Completed “Force-quit and reopen”'); // only that one
-    // A deliberate click a moment later works as usual.
-    await page.waitForTimeout(pastClickGuard());
-    await lower.getByRole('checkbox').click();
-    await expect(lower).toHaveCount(0);
+    expect(await clicked).toBe(belowId); // the row below slid under the spot
+    await expect(below.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true'); // watching: it went through
+    await openHelp(page);
+    const screen = help(page);
+    await screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'Diagnostics' }).click();
+    await expect(
+      screen
+        .getByRole('region', { name: WAKE_WORDS.log })
+        .getByRole('listitem')
+        .filter({ hasText: 'Click guard (watching): a checkbox' }),
+    ).toHaveCount(1);
   });
 });

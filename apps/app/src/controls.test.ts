@@ -5,7 +5,7 @@ function setup() {
   const ran: string[] = [];
   let shifted = false;
   let trashOpen = false;
-  const asked: [number, number | undefined][] = [];
+  const asked: [string, number, number | undefined][] = [];
   const runner = controlRunner<string>({
     run: async (command, ...[args, target]) =>
       void ran.push(`${command} ${JSON.stringify(args)}${target ? ` on ${target}` : ''}`),
@@ -14,7 +14,7 @@ function setup() {
     trash: { select: (row) => ran.push(`select trash ${row}`), target: (row) => `trash row ${row}` },
     view: (id) => (id === 'gone' ? undefined : `view ${id}`),
     group: (id) => (id === 'gone' ? undefined : `group ${id}`),
-    aimedBefore: (at, pickedAt) => (asked.push([at, pickedAt]), shifted),
+    ignored: (input, at, pickedAt) => (asked.push([input, at, pickedAt]), shifted),
   });
   return { ran, asked, runner, shift: (on: boolean) => (shifted = on), openTrash: () => (trashOpen = true) };
 }
@@ -80,8 +80,8 @@ describe('a control runs its command (ADR 101)', () => {
     await runner('task.toggleComplete', { row: 'a', inputAt: 5, pickedAt: 6 });
     await runner('task.toggleComplete', { row: 'a', inputAt: 7 });
     expect(asked).toEqual([
-      [5, 6],
-      [7, undefined],
+      ['swipe', 5, 6],
+      ['checkbox', 7, undefined],
     ]);
   });
 

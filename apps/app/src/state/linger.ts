@@ -130,7 +130,7 @@ export interface LingeringDeps {
   shownFilter: (v: View) => Filter;
   loadOutline: () => Promise<void>;
   /** [CMD-33] ADR 242: runs a load that moves rows the person didn't ask to move (`loading.ts`). */
-  unasked: (job: () => Promise<void>) => Promise<void>;
+  unasked: (cause: 'run' | 'countdown', job: () => Promise<void>) => Promise<void>;
   /** [UI-42] The sidebar's views in order, for where a task went. */
   sidebarViews: ComputedRef<{ inOrder: View[] }>;
   showToast: (message: string) => void;
@@ -323,7 +323,8 @@ export function createLingering(d: LingeringDeps) {
   function expireLinger(entries: Linger[]) {
     for (const entry of entries)
       if (entry.kind === 'countdown' && !entry.announced) d.showToast(addedToText(entry.destination));
-    d.post(() => d.unasked(d.loadOutline), 'Show the list'); // ADR 053; [CMD-33] ADR 242: rows whose time ended
+    const cause = entries.some((e) => e.kind === 'countdown') ? 'countdown' : 'run'; // the run's, or a countdown's alone
+    d.post(() => d.unasked(cause, d.loadOutline), 'Show the list'); // ADR 053; [CMD-33] ADR 242: rows whose time ended
   }
   const countdowns = lingerTimers(state.lingering, {
     ms: (e) => (e.kind === 'countdown' ? lingerMs : completeMs),

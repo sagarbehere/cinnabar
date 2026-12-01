@@ -11,7 +11,7 @@ import { createLoading } from './state/loading';
 import { createPanes } from './state/panes';
 import { createScreens } from './state/screens';
 import { createSelection } from './state/selection';
-import { diagnosticsReader } from './state/wakes';
+import { diagnosticsReader, guardNoter } from './state/wakes';
 import type { StoreFoundation } from './store-foundation';
 import type { AppOptions } from './store-options';
 
@@ -27,6 +27,7 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     localState: o.localState,
     timed: queue.timed,
     afterPaint: o.afterPaint,
+    guard: { watches: o.clickGuardWatches, noted: guardNoter(o.wakes) }, // [CMD-33] ADR 242's amendment, decision 4
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
   const screens = createScreens({

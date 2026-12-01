@@ -231,6 +231,7 @@ export async function createTestStore(
     history: memoryHistory().host, // [UI-87] a test of Back passes its own
     painted: async () => {}, // [UI-83] P2: a test of the order passes its own
     afterPaint: (then) => then(), // [CMD-33] painted at once; a test of the guard's paint passes its own
+    clickGuardWatches: false, // [CMD-33] the guard on; a test of its watch passes its own
     about: {
       links: NO_LINKS,
       open: async () => undefined,

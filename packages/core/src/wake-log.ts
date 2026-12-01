@@ -40,6 +40,7 @@ export const WAKE_STEPS = [
   'paused',
   'unanswered',
   'stuck',
+  'guarded',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -127,6 +128,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   },
   unanswered: (d) => `Shown again: the database hadn’t answered after ${secondsText(d)} when the page was hidden again`, // ADR 232 decision 4
   stuck: (d) => d, // ADR 233 decision 3: worded as written (`stuckDetail`)
+  guarded: (d) => d, // ADR 242's amendment, decision 4: worded as written (`guardedDetail`, `latePaintDetail`)
   paused: (d) => (d ? `The page last ran at ${secondsText(d)} in the wake` : 'The page didn’t run in the wake'), // the shell's, as iOS or it ended one
 };
 

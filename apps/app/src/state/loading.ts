@@ -46,7 +46,7 @@ import {
 } from '@cinnabar/ui/logic';
 import { computed, markRaw, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
-import { clickGuard } from './click-guard';
+import { clickGuard, type GuardNote } from './click-guard';
 import { heldDataOf, heldIdsOf, heldRowsOf } from './held';
 import { selectIn } from './selection';
 import type { JobMeasure } from '../job-measure';
@@ -64,6 +64,8 @@ export interface LoadingDeps {
   timed: JobMeasure['timed'];
   /** [CMD-33] ADR 242's amendment: calls back once what the page shows now has been painted (`afterPaint`); nothing waits for it. */
   afterPaint: (then: () => void) => void;
+  /** [CMD-33] ADR 242's amendment, decision 4: whether the click guard only watches, and where it notes what it saw. */
+  guard: { watches: boolean; noted: (note: GuardNote) => void };
 }
 
 /** [UI-108] ADR 223: what a jump of the clock within the day runs besides the minute (the reminders' plan posted). */
@@ -107,7 +109,7 @@ function outlineReading(state: AppState, v: View, s: Schema) {
 /** [UI-59] [UI-48] [CMD-33] The open view's outline, the rows the list lays out from it, and what follows a change of it. */
 function outlineLoader(d: LoadingDeps) {
   const { state } = d;
-  const guard = clickGuard(d);
+  const guard = clickGuard({ afterPaint: d.afterPaint, ...d.guard });
 
   /** [UI-59] What the list shows: the view's filter, narrowed by the quick filter while it's on. */
   const shownFilter = (v: View): Filter => narrowed(v.filter, state.quick?.applied ?? null); // [UI-59]
@@ -178,8 +180,8 @@ function outlineLoader(d: LoadingDeps) {
     else if (rowsMoved(was, state.outline)) guard.moved(); // [CMD-33] ADR 242: a row appeared, left or moved
   }
 
-  const { aimedBefore, unasked } = guard;
-  return { aimedBefore, unasked, shownFilter, listPending, listRows, navigable, heldIds, loadOutline };
+  const { ignored, unasked } = guard;
+  return { ignored, unasked, shownFilter, listPending, listRows, navigable, heldIds, loadOutline };
 }
 
 /** The loaded task rows, and what the list draws of each. */
@@ -362,6 +364,9 @@ export function createLoading(d: LoadingDeps) {
   }
 
   // [CMD-33] ADR 242: the minute's and the day's turns move rows nobody asked to move
-  const turns = { minuteMoved: () => outline.unasked(minuteMoved), minuteTurn: () => outline.unasked(minuteTurn) };
+  const turns = {
+    minuteMoved: () => outline.unasked('clock', minuteMoved),
+    minuteTurn: () => outline.unasked('clock', minuteTurn),
+  };
   return { ...outline, ...rows, refresh, showList, countViews, ...turns, onRefresh, onJump };
 }

@@ -70,6 +70,8 @@ export interface AppOptions {
   painted: () => Promise<void>;
   /** [CMD-33] ADR 242's amendment: calls back once what the page shows now has been painted (`afterPaint`); injected, as the store reads no `window`. */
   afterPaint: (then: () => void) => void;
+  /** [CMD-33] ADR 242's amendment, decision 4: whether the click guard only watches (`CLICK_GUARD_WATCHES`), noting in the diagnostic log. */
+  clickGuardWatches: boolean;
   /** [UI-87] ADR 172 decision 3: the browser's history (`history.ts`), whose entries let iOS's edge swipe and the browser's back reach Back; injected, as the store reads no `window`. */
   history: HistoryHost;
   /** [CMD-28] B-58 (D63): types a character into the field a key before it opened, once it has the focus (`type-ahead.ts`); injected, as the store reads no `document`. */

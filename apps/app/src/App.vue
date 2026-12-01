@@ -75,6 +75,7 @@ import { devicePhrases } from './account-key';
 import { createClearedQuestion } from './cleared-question';
 import { deviceNotifier } from './tauri-notifier';
 import { deviceWakes } from './tauri-wakes';
+import { CLICK_GUARD_WATCHES } from './state/click-guard';
 import { devWakes } from './dev-wakes';
 import { followShowings } from './follow-showings';
 import { afterFailedStart, afterWrites, reloadPage } from './reload';
@@ -329,6 +330,7 @@ function windowHosts() {
     history: windowHistory(window), // [UI-87]
     painted: windowPainted(window, props.life.shown, windowTimers), // [UI-83] P2
     afterPaint: afterPaint(window), // [CMD-33] ADR 242's amendment: the click guard's paint
+    clickGuardWatches: CLICK_GUARD_WATCHES, // [CMD-33] decision 4: watching, for a week
   };
 }
 /** What the app follows of the page and the window once its store is up (the window's listeners go in `onBeforeUnmount`). */

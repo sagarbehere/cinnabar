@@ -54,11 +54,11 @@ function listSurface(b: StoreSections) {
      * click narrowing a selection, after its wait) or now: ignored when aimed at rows that moved meanwhile.
      */
     rowClicked: (row: string, mode: 'replace' | 'extend' | 'toggle', inputAt?: number, pickedAt?: number) =>
-      inputAt !== undefined && b.list.loading.aimedBefore(inputAt, pickedAt)
+      inputAt !== undefined && b.list.loading.ignored('select', inputAt, pickedAt)
         ? undefined
         : b.sel.selection.select(row, mode),
     rowOpened: (row: string, inputAt: number) =>
-      b.list.loading.aimedBefore(inputAt) ? undefined : b.sel.selection.openRow(row),
+      b.list.loading.ignored('open', inputAt) ? undefined : b.sel.selection.openRow(row),
   };
 }
 
@@ -187,7 +187,7 @@ function restSurface(o: AppOptions, b: StoreSections) {
     // and the undo history's version (R-364: the sweep's, as a toast's Undo records it, ADR 060).
     testing: {
       view,
-      aimedBefore: b.list.loading.aimedBefore,
+      ignored: b.list.loading.ignored,
       navigable: b.list.loading.navigable,
       undoVersion: () => undo.version,
       openViewEditor: (...a: Parameters<typeof openViewEditor>) =>
