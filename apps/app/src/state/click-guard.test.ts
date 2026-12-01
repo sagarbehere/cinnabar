@@ -5,7 +5,7 @@ import { writtenElsewhere } from '@cinnabar/core/testing';
 import { readWakeLog } from '@cinnabar/core';
 import { memoryWakes } from '../dev-wakes';
 import { clickGuard, type GuardNote } from './click-guard';
-import { inboxWith } from './testing';
+import { fakeClocks, inboxWith } from './testing';
 
 afterEach(() => void vi.useRealTimers());
 
@@ -15,7 +15,7 @@ const ON = { watches: false, noted: () => undefined, hiddenMs: () => 0 };
 describe('a click right after the list’s rows change (ADR 242)', () => {
   it('[CMD-33] after a completed task’s 2 seconds, a click on a row lower down is ignored; a moment later it selects', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack']);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     const [a, , c] = ids as [string, string, string];
     await store.rowsInView(ids);
     await store.run('task.toggleComplete', undefined, store.on([a]));
@@ -34,7 +34,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
 
   it('[CMD-33] a task arriving from elsewhere (written to storage, as sync writes) starts it too; the same rows loaded again don’t', async () => {
     const { store, core, ids, faults } = await inboxWith(['Plan trip', 'Pack']);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     vi.advanceTimersByTime(CLICK_GUARD_MS); // past the start's own loads
     await writtenElsewhere(core, 'task', ids[0]!, { title: 'Plan the trip' }); // a rename: the list loaded again, the same rows
     await store.idle();
@@ -51,7 +51,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
 
   it('[CMD-33] the person’s own command moves rows at their own click: it starts nothing, and the next click works', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack']);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     vi.advanceTimersByTime(CLICK_GUARD_MS);
     await store.run('task.delete', undefined, store.on([ids[0]!])); // its row goes at once: the rows below move up
     store.rowClicked(ids[2]!, 'replace', inputNow());
@@ -62,7 +62,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
 
   it('[CMD-33] a click that happened before the move but is handled after it (a busy page) is ignored: it was hit-tested on the moved rows', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack']);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
     const pressed = inputNow(); // before the row's time ends
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
@@ -75,7 +75,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
 
   it('[CMD-33] ADR 242’s amendment: a click narrowing a selection, handled before the move and done after its wait, acts', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack']);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
     const handled = inputNow(); // its row picked here, before the row's time ends
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
@@ -87,7 +87,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
 
   it('[CMD-33] the person’s own command after a move closes its window: they had seen the rows as they are', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack']);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
     await store.idle(); // its row left: a window opens
@@ -100,7 +100,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
 
   it('[CMD-33] opening another view closes a window: its list isn’t the rows that moved', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack']);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
     await store.idle(); // a window opens
@@ -117,7 +117,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     const { store, core, ids, faults } = await inboxWith(['Plan trip'], {
       afterPaint: (then) => void paints.push(then),
     });
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     paints.length = 0;
     await core.task({ title: 'Arrived', inbox: true }); // from elsewhere: its job draws it
     await store.idle(); // done, its rows not yet painted
@@ -135,7 +135,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
   });
 
   it('[CMD-33] ADR 242’s amendment: a page that never paints (hidden, a sleeping display) has its window ended by the cap', async () => {
-    vi.useFakeTimers({ toFake: ['performance'] });
+    fakeClocks(['performance']);
     const guard = clickGuard({ afterPaint: () => undefined, ...ON }); // no frame ever comes
     await guard.unasked('elsewhere', async () => guard.moved());
     vi.advanceTimersByTime(CLICK_GUARD_CAP_MS - 1);
@@ -145,7 +145,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
   });
 
   it('[CMD-33] a job that moves rows and then fails rejects as before, and its window ends as any does', async () => {
-    vi.useFakeTimers({ toFake: ['performance'] });
+    fakeClocks(['performance']);
     const guard = clickGuard({ afterPaint: (then) => then(), ...ON });
     await expect(
       guard.unasked('elsewhere', async () => {
@@ -161,7 +161,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
   });
 
   it('[CMD-33] a move after a job inside another has ended is still unasked: the outer job is', async () => {
-    vi.useFakeTimers({ toFake: ['performance'] });
+    fakeClocks(['performance']);
     const guard = clickGuard({ afterPaint: (then) => then(), ...ON });
     await guard.unasked('elsewhere', async () => {
       await guard.unasked('elsewhere', async () => undefined);
@@ -171,7 +171,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
   });
 
   it('[CMD-33] [UI-26] a swipe whose touch-down came before the move acts on its row; one whose touch-down came in the window is caught', async () => {
-    vi.useFakeTimers({ toFake: ['performance'] });
+    fakeClocks(['performance']);
     const guard = clickGuard({ afterPaint: (then) => then(), ...ON });
     const before = inputNow(); // the finger went down and the row was picked
     vi.advanceTimersByTime(100);
@@ -184,7 +184,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
   });
 
   it('[CMD-33] [UI-26] a swipe spanning two moves is judged by the one before its touch-down', async () => {
-    vi.useFakeTimers({ toFake: ['performance'] });
+    fakeClocks(['performance']);
     const guard = clickGuard({ afterPaint: (then) => then(), ...ON });
     await guard.unasked('elsewhere', async () => guard.moved());
     vi.advanceTimersByTime(100);
@@ -204,7 +204,7 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
       clickGuardWatches: true,
       log,
     });
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     const [a, , c] = ids as [string, string, string];
     await store.rowsInView(ids);
     await store.run('task.toggleComplete', undefined, store.on([a]));
@@ -222,7 +222,7 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
   });
 
   it('[CMD-33] each move’s cause: a countdown’s end, another device’s change, the clock; a click outside every window is noted nowhere', async () => {
-    vi.useFakeTimers({ toFake: ['performance'] });
+    fakeClocks(['performance']);
     const notes: GuardNote[] = [];
     const guard = clickGuard({
       afterPaint: (then) => then(),
@@ -248,7 +248,7 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
 
   /** A watching guard whose paints a test runs (`paint`), and what it noted. */
   function watching() {
-    vi.useFakeTimers({ toFake: ['performance'] });
+    fakeClocks(['performance']);
     const notes: GuardNote[] = [];
     const paints: (() => void)[] = [];
     const guard = clickGuard({

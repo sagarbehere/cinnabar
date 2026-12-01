@@ -1,5 +1,6 @@
 // The whole store for unit tests (ADR 112): over the SQLite stand-in, with a fixed clock and this
 // device's state in memory. Only test files import it (a dependency rule).
+import { vi } from 'vitest';
 import { errorsTo, reportLogFailure } from '../errors';
 import { heldLog } from '../held-log';
 import { connectionFor, instantMs, JUMP_NUMBERS } from '@cinnabar/core';
@@ -353,3 +354,15 @@ export const MARKED = {
 /** The lines of `text` that hold the marker, in any case: none is the test's expectation. */
 export const markedLines = (text: string): string[] =>
   text.split('\n').filter((line) => line.toLowerCase().includes(LOG_MARKER));
+
+/**
+ * Fake clocks from here on, `performance` going on from the real time already passed rather than from 0: a move the
+ * store made while the test set up (its refresh of the tasks just written) was timed by the real clock, and a fake one
+ * starting again at 0 would put that move's window in its future, ignoring a click it shouldn't (more so on a busy
+ * machine, whose setup takes longer). The page's own clock never goes back.
+ */
+export function fakeClocks(toFake: ('setTimeout' | 'clearTimeout' | 'Date' | 'performance')[]): void {
+  const real = performance.now();
+  vi.useFakeTimers({ toFake });
+  vi.advanceTimersByTime(Math.ceil(real)); // nothing is scheduled on the fake timers yet: this only moves the clocks
+}

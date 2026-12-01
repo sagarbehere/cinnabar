@@ -3,7 +3,7 @@ import { propertyIdOf, writtenElsewhere } from '@cinnabar/core/testing';
 import { COMPLETE_LINGER_MS, inputNow } from '@cinnabar/ui/logic';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watch } from 'vue';
-import { createTestStore, inboxWith, northView, tripByPriority } from './testing';
+import { createTestStore, inboxWith, northView, tripByPriority, fakeClocks } from './testing';
 
 describe('loading what the list shows (ADR 112)', () => {
   afterEach(() => vi.useRealTimers());
@@ -98,7 +98,7 @@ describe('loading what the list shows (ADR 112)', () => {
 
   it("[CMD-33] ADR 242: a row leaving the open view starts the click guard, a completed task's when its time ends; switching views does not", async () => {
     const { store, ids } = await inboxWith(['Plan trip']);
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     await store.run('view.jump.2');
     expect(store.testing.ignored('select', inputNow())).toBe(false); // the Inbox's rows weren't this view's
     await store.run('view.jump.1');
