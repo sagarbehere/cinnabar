@@ -26,11 +26,12 @@ export function heldLog(
   failed: (e: unknown) => void,
 ): HeldLog {
   const hold = repeatHold<HeldLine>();
-  const flushOne = (f: Flushed<HeldLine>) =>
+  const flushOne = (f: Flushed<HeldLine>): void => {
     log.log(f.line.step, heldDetail(f.line.detail, f.held, true)).catch((e: unknown) => {
       hold.giveBack(f);
       failed(e);
     });
+  };
   return {
     write(key, line) {
       const verdict = hold.see(key, line, now());
@@ -42,7 +43,7 @@ export function heldLog(
       });
     },
     flush() {
-      for (const f of hold.flush()) void flushOne(f);
+      for (const f of hold.flush()) flushOne(f);
     },
   };
 }

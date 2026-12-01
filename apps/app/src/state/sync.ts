@@ -77,8 +77,9 @@ export interface SyncDeps extends Pick<SectionDeps, 'core' | 'post' | 'run' | 'r
 }
 
 /** [UI-113] ADR 243 decision 4: what the person did to sync, written by the command that did it, each time (no repeat rule). */
-const noted = (d: Pick<SyncDeps, 'log'>, action: SyncAction) =>
-  void d.log?.log('connection', syncActionDetail(action)).catch(reportLogFailure);
+function noted(d: Pick<SyncDeps, 'log'>, action: SyncAction): void {
+  if (d.log) d.log.log('connection', syncActionDetail(action)).catch(reportLogFailure);
+}
 
 export function createSync(d: SyncDeps) {
   const { state } = d;
