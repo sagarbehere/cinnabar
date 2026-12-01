@@ -53,5 +53,22 @@ const properties = [
           style="height: 100%"
       /></ThemePair>
     </Variant>
+    <Variant title="a deep path">
+      <!-- [UI-05] long names, four levels: the path wraps, its nearest parent whole -->
+      <ThemePair height="760px"
+        ><DetailPane
+          :task="task"
+          :live="() => true"
+          :breadcrumb="[
+            'Home renovation and repairs for the whole house',
+            'Renovate the kitchen before the summer',
+            'Order the cabinets and the worktops',
+            'Measure every wall and the window openings',
+          ]"
+          :properties="properties"
+          :today="FIXTURE_TODAY"
+          style="height: 100%"
+      /></ThemePair>
+    </Variant>
   </Story>
 </template>
