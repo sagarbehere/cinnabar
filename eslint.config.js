@@ -24,6 +24,14 @@ export default tseslint.config(
       '**/dist/**',
       '**/dist-e2e/**',
       '**/target/**',
+      // what the test tools write (gitignored, which Prettier skips and ESLint doesn't read): the full run lints while
+      // its end-to-end step writes Playwright's traces here, minified JavaScript a lint must never walk into
+      '**/test-results/**',
+      'test-results-visual/**',
+      '**/playwright-report/**',
+      'traces/**',
+      'coverage/**',
+      '.histoire/**',
       'docs/**',
       'packages/*/src/generated/*.js',
     ],
