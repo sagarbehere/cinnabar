@@ -57,6 +57,11 @@ export interface AppOptions {
   log: DiagnosticLog | null;
   /** [UI-113] ADR 243 decision 2: the one writer of the lines that can repeat (repairs), over `log`; null without one. */
   held: HeldLog | null;
+  /**
+   * [UI-113] ADR 243 decision 6: the time since the page loaded (`performance.now()`), which the start's line and sync's
+   * after it are judged by, and how long the storage took to open, before the store (`App.vue`).
+   */
+  startTimes: { sinceLoad: () => number; storageMs: number };
   /** [UI-82] Which build this is as Help → About says it (`versionText`): the diagnostics' header names it. */
   version: string;
   /** [UI-81] The service worker's new versions (`service-worker.ts`); null in a native app (the host's `updates`). */

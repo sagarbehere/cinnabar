@@ -44,6 +44,7 @@ export async function openStorage(
   const found = await phrases.read();
   const start: AccountStart = found.kind === 'cleared' ? await askCleared(found) : found;
   const mnemonic = start.kind === 'none' ? undefined : start.phrase;
+  const began = performance.now(); // [UI-113] ADR 243 decision 6: the storage's time, after any question to the person
   const opened = await openEvoluWeb({
     appName: STORAGE_NAME,
     oneWindow, // [DATA-13] ADR 230: the host's, said with every open
@@ -65,6 +66,7 @@ export async function openStorage(
     created: start.kind === 'none',
     keep,
     oneWindow,
+    storageMs: performance.now() - began,
   };
 }
 

@@ -821,10 +821,11 @@ export const SIGNATURES: Signature[] = [
       'packages/core/src/stuck-database.ts',
       'packages/core/src/guard-lines.ts',
       'packages/core/src/session-lines.ts',
+      'packages/core/src/repeat-hold.ts',
       'packages/storage/src/failure-words.ts',
     ],
     owner:
-      "core's line-makers (packages/core/src/wake-log.ts, trace-lines.ts, stuck-database.ts, guard-lines.ts, session-lines.ts, through log-detail.ts); a failure's kind, failureKind in packages/storage/src/failure-words.ts",
+      "core's line-makers (packages/core/src/wake-log.ts, trace-lines.ts, stuck-database.ts, guard-lines.ts, session-lines.ts, repeat-hold.ts, through log-detail.ts); a failure's kind, failureKind in packages/storage/src/failure-words.ts",
   },
   {
     // ADR 127 (R-77): a screen takes the list's place, and the list comes back, only through screens.ts. Blind spot: a

@@ -12,6 +12,8 @@ import {
   setRelay,
   setSyncPaused,
   SYNC_REMOVED,
+  syncActionDetail,
+  type SyncAction,
   type TimeFormat,
 } from '@cinnabar/core';
 import type { StorageAdapter } from '@cinnabar/storage';
@@ -22,6 +24,7 @@ import { type SectionDeps, type OnRefresh } from '../runner';
 import type { AppState } from './app-state';
 import { createSyncStatus } from './sync-status';
 import { copyNow } from './copy-now';
+import type { HeldLog } from '../held-log';
 
 /** What `copyNow` needs of sync's deps. */
 const copier = (d: SyncDeps) => ({ post: d.post, copy: d.account.copy, toast: d.toast });
@@ -61,7 +64,14 @@ export interface SyncDeps extends Pick<SectionDeps, 'core' | 'post' | 'run' | 'r
   askToKeep: () => void;
   /** [UI-76] How long a lost connection reads as syncing, when a test shortens it (`devTimings`). */
   lostGraceMs?: number;
+  /** [UI-113] ADR 243 decision 4: where sync's lines go, where a log is kept; and the time since the page loaded. */
+  held: HeldLog | null;
+  sinceLoad: () => number;
 }
+
+/** [UI-113] ADR 243 decision 4: what the person did to sync, its line written by the command that did it. */
+const noted = (d: Pick<SyncDeps, 'held'>, action: SyncAction) =>
+  d.held?.write(`sync ${action}`, { step: 'connection', detail: syncActionDetail(action) });
 
 export function createSync(d: SyncDeps) {
   const { state } = d;
@@ -127,6 +137,8 @@ export function createSync(d: SyncDeps) {
     timeZone: () => d.core.clock.timeZone,
     timeFormat: d.timeFormat,
     ...(d.lostGraceMs ? { lostGraceMs: d.lostGraceMs } : {}),
+    held: d.held,
+    sinceLoad: d.sinceLoad,
   });
   d.onRefresh('the sync status', reload); // [UI-23] the empty list's hint
   d.localState.onChange(() => d.post(follow, 'Follow this device’s sync')); // ADR 167
@@ -175,6 +187,7 @@ function commandActions(d: SyncDeps, follow: () => Promise<void>) {
       await setRelay(d.localState, relay);
       await follow(); // ADR 167's one reader: the connection and Settings → Sync from what is kept (R-229)
       state.sync.dialog = null;
+      noted(d, 'on');
       d.askToKeep(); // [UI-40] the device is now one the person relies on
     },
     joinAccount: async (phrase: string, relay: string) => {
@@ -198,6 +211,7 @@ function connectionActions(d: SyncDeps, follow: () => Promise<void>) {
     pauseSync: async (paused: boolean) => {
       await setSyncPaused(d.localState, paused);
       await follow();
+      noted(d, paused ? 'paused' : 'resumed');
     },
     /** The connection closed, then the relay and its pause forgotten, one write (ADR 160); Set up sync… comes back. Only while its question is still open: a *Keep syncing* queued before the answer closed it. */
     removeSync: async () => {
@@ -206,6 +220,7 @@ function connectionActions(d: SyncDeps, follow: () => Promise<void>) {
       await setRelay(d.localState, null);
       await follow();
       state.sync.removeAsk = false;
+      noted(d, 'stopped');
       d.toast(SYNC_REMOVED);
     },
   };

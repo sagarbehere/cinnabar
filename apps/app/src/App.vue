@@ -121,8 +121,7 @@ function onFault(fault: StorageFault | null) {
   problems.value = afterFault(problems.value, fault);
 }
 const { shown: cleared, ask: askCleared } = createClearedQuestion(); // [UI-111] ADR 211: asked while the start waits for its answer
-/** The browser gave no persistent storage (e.g. a private window): data lives only in memory. */
-const volatile = ref(false);
+const volatile = ref(false); // the browser gave no persistent storage (a private window): data lives only in memory
 const listScreen = ref<InstanceType<typeof AppListScreen>>();
 /** The view's task list, while its screen is shown. */
 const list = () => listScreen.value?.list();
@@ -150,8 +149,7 @@ provide(KEY_NOTATION, helpKeysFor(platform)); // [UI-86] Help's pages, whatever 
 provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
 provide(DANGER_OF, (id) => store.value?.dangerOf(id) ?? false);
 provide(TITLE_OF, (id) => store.value?.titleOf(id) ?? id);
-const clock = props.clock; // [DATA-03] the one source of now and today
-const minute = createMinute({ timers: windowTimers, life: props.life, now: () => instantMs(clock.now()) }); // [UI-100] a due chip turns red at its minute
+const minute = createMinute({ timers: windowTimers, life: props.life, now: () => instantMs(props.clock.now()) }); // [UI-100] a due chip turns red at its minute
 provide(MINUTE, minute.minute);
 provideToastHost(); // [UI-88] D76: a modal that stays open draws the toasts in it
 
@@ -291,13 +289,14 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     wakes: props.wakes, // [UI-108] [UI-113] ADR 208
     log: props.log, // [UI-113] where a log is kept (iOS, the Mac)
     held: props.held, // [UI-113] ADR 243 decision 2: the lines that can repeat (repairs)
+    startTimes: { sinceLoad: () => performance.now(), storageMs: opened.storageMs }, // [UI-113] ADR 243 decision 6
     version: versionText(BUILD), // [UI-113] ADR 232 decision 2: the diagnostics' header
     trace: deviceTraceFor(props.host), // [UI-113] ADR 224's amendment: a slow job's stages, in the iOS build
     storage: opened.adapter,
     ...jobCeilings((then) => requestAnimationFrame(then)), // ADR 186, ADR 226: a listener on the store's measure
     localState: opened.localState,
     newAccount: opened.created,
-    clock,
+    clock: props.clock, // [DATA-03] the one source of now and today (`main.ts`)
     hiddenTotalMs: props.life.hiddenTotalMs, // ADR 223: a job's hidden time, from the one owner of the hide
     device,
     platform,

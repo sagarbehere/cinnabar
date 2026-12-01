@@ -1,6 +1,7 @@
 // Start-up (ADR 159 decision 4): the queue's first job opens the account, then the store follows this device and the
 // minute, and brings back what was typed when the app was last hidden.
-import { followDeviceLabel, seedNewAccount } from '@cinnabar/core';
+import { accountDetail, accountSize, followDeviceLabel, seedNewAccount, startTimesDetail } from '@cinnabar/core';
+import { reportLogFailure } from './errors';
 import { taskShown } from '@cinnabar/ui/logic';
 import type { ChangeTracker } from './changes';
 import type { Runner, SectionDeps } from './runner';
@@ -16,6 +17,7 @@ export function startStore(o: AppOptions, b: StoreSections) {
   const { selection } = b.sel;
   const { keeping, updates, reminders, wakes } = b.dev;
   return startUp(o, {
+    log: o.log,
     core,
     state,
     post: queue.post,
@@ -44,8 +46,10 @@ export function startStore(o: AppOptions, b: StoreSections) {
 
 /** ADR 159 decision 4: the queue's first job; ADR 181: it shows the list, and the counts, then the repairs, are the jobs after it. */
 function startJob(
-  o: Pick<AppOptions, 'newAccount' | 'storage'>,
+  o: Pick<AppOptions, 'newAccount' | 'storage' | 'startTimes' | 'hiddenTotalMs' | 'afterPaint'>,
   d: Pick<SectionDeps, 'core' | 'post'> & {
+    /** [UI-113] Where the start's and the account's lines go (ADR 243 decisions 6, 13), where a log is kept. */
+    log: AppOptions['log'];
     changes: ChangeTracker;
     keeping: { start: () => Promise<void> };
     showList: () => Promise<void>;
@@ -55,20 +59,57 @@ function startJob(
   },
 ) {
   return async () => {
+    const began = o.startTimes.sinceLoad();
     if (o.newAccount) await seedNewAccount(d.core); // ADR 083: seeds only a new account
     d.post(d.countViews, 'Count the views'); // ADR 181 decision 4: the page draws when this job ends, so the counts come next
+    const { log } = d;
+    if (log) d.post(() => logAccount(d.core, log), 'Count the account'); // [UI-113] ADR 243 decision 13: never awaited in the start
     d.post(d.followSync, 'Follow this device’s sync'); // [UI-111] after the counts: the page first
     d.changes.start((l) => o.storage.onChange(l)); // after start's own writes; ADR 181: the repairs after the counts, the list shown first
     await d.keeping.start(); // [UI-40] a joined account's note, and what the browser says
     await d.showList();
+    if (log) logStartTimes(o, log, began);
   };
+}
+
+/**
+ * [UI-113] ADR 243 decision 6: the start's line as its job ends: ready when, the storage's and the first load's times,
+ * and when the page was drawn after it, if it was shown throughout (else "started hidden": a launch for a wake).
+ */
+function logStartTimes(
+  o: Pick<AppOptions, 'startTimes' | 'hiddenTotalMs' | 'afterPaint'>,
+  log: NonNullable<AppOptions['log']>,
+  began: number,
+): void {
+  const readyMs = o.startTimes.sinceLoad();
+  const times = { readyMs, storageMs: o.startTimes.storageMs, firstLoadMs: readyMs - began };
+  const write = (drawnMs: number | null) =>
+    void log.log('startTimes', startTimesDetail({ ...times, drawnMs })).catch(reportLogFailure);
+  if (o.hiddenTotalMs() > 0) return write(null);
+  o.afterPaint(() => write(o.hiddenTotalMs() > 0 ? null : o.startTimes.sinceLoad())); // a hidden page paints when shown
+}
+
+/** [UI-113] ADR 243 decision 13: the account's size, counted in a job of its own after the start. */
+async function logAccount(core: SectionDeps['core'], log: NonNullable<AppOptions['log']>): Promise<void> {
+  const size = await accountSize(core); // a failure to count is the job's error
+  await log.log('account', accountDetail(size)).catch(reportLogFailure);
 }
 
 /** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */
 async function startUp(
   o: Pick<
     AppOptions,
-    'newAccount' | 'storage' | 'localState' | 'theme' | 'textSize' | 'watchMinute' | 'exposeQueue' | 'windows'
+    | 'newAccount'
+    | 'storage'
+    | 'localState'
+    | 'theme'
+    | 'textSize'
+    | 'watchMinute'
+    | 'exposeQueue'
+    | 'windows'
+    | 'startTimes'
+    | 'hiddenTotalMs'
+    | 'afterPaint'
   >,
   d: Parameters<typeof startJob>[1] & {
     state: AppState;

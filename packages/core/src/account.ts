@@ -2,7 +2,8 @@
 // in the form Evolu reads, and how many tasks this device holds. [UI-80] The text an *Add a device* code holds (ADR 146). Whether words are a phrase is Evolu's (storage).
 import { APP_DISPLAY_NAME } from './app-info';
 import { type CoreContext, CoreError } from './context';
-import { taskIs } from './lifecycle';
+import { notDeleted, taskIs } from './lifecycle';
+import { statusIs } from './status';
 import { plural, pluralForm } from './plural';
 import { relayProblem } from './relay';
 
@@ -100,6 +101,18 @@ export async function heldTaskCount(ctx: CoreContext): Promise<number> {
     params: [],
   });
   return Number(row?.n ?? 0);
+}
+
+/** [UI-113] ADR 243 decision 13: the account's size for the diagnostic log: its live tasks, how many done, its views. */
+export async function accountSize(ctx: CoreContext): Promise<{ tasks: number; done: number; views: number }> {
+  const live = taskIs('live');
+  const [row] = await ctx.storage.query<{ tasks: number; done: number; views: number }>({
+    sql: `SELECT (SELECT count(*) FROM task WHERE ${live}) AS tasks,
+      (SELECT count(*) FROM task WHERE ${live} AND ${statusIs('done')}) AS done,
+      (SELECT count(*) FROM view WHERE ${notDeleted()}) AS views`,
+    params: [],
+  });
+  return { tasks: Number(row?.tasks ?? 0), done: Number(row?.done ?? 0), views: Number(row?.views ?? 0) };
 }
 
 /** [UI-23] What the join page says on a device that holds tasks. */

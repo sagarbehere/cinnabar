@@ -10,7 +10,7 @@ import type { NativeOs } from './native-os';
 import { logDetail, type LogDetail } from './log-detail';
 import { parsedJson } from './json';
 import { problemWords } from './sync-status';
-import { heldWords } from './session-lines';
+import { heldWords } from './repeat-hold';
 import { plural } from './plural';
 import { isMorning, PLANNED_DAYS, type ReminderPlan } from './reminders';
 
@@ -45,6 +45,9 @@ export const WAKE_STEPS = [
   'guarded',
   'error',
   'repaired',
+  'connection',
+  'startTimes',
+  'account',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -135,6 +138,9 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   guarded: (d) => d, // ADR 242's amendment, decision 4: worded as written (`guardedDetail`, `latePaintDetail`)
   error: (d) => `Error: ${d}`, // ADR 243 decision 3 (`errorLine`)
   repaired: (d) => d, // ADR 243 decision 12: worded as written (`repairLines`)
+  connection: (d) => d, // ADR 243 decisions 4 and 6: worded as written (`connectionStep`, `startSyncLine`)
+  startTimes: (d) => d, // ADR 243 decision 6 (`startTimesDetail`)
+  account: (d) => d, // ADR 243 decision 13 (`accountDetail`)
   paused: (d) => (d ? `The page last ran at ${secondsText(d)} in the wake` : 'The page didn’t run in the wake'), // the shell's, as iOS or it ended one
 };
 
@@ -312,7 +318,7 @@ function heardWords(entry: WakeEntry, wokenAt: number | null): string {
 }
 
 /** ADR 243 decision 2: the steps whose lines can repeat, so may end with a count held back (`heldDetail`). */
-const HELD_STEPS: ReadonlySet<WakeStep> = new Set<WakeStep>(['error', 'repaired']);
+const HELD_STEPS: ReadonlySet<WakeStep> = new Set<WakeStep>(['error', 'repaired', 'connection']);
 
 /** A line that can repeat, in words, with what was held back of it after (`heldWords`). */
 function withHeld(step: WakeStep, detail: string, timeOf: (at: number) => string): string {
@@ -367,11 +373,13 @@ export function syncAtBudget(status: SyncStatus | null): string {
     case 'lost':
       return 'the connection was lost';
     case 'failed':
-      return status.problem === 'other'
-        ? `sync failed: ${status.detail}`
-        : `sync failed: ${problemWords(status.problem, status.detail).short}`;
+      return `sync failed: ${syncFailedWords(status)}`;
   }
 }
+
+/** [UI-113] A failed sync's cause in a line: the status's short words ([UI-76]), or the error's type for any other. */
+export const syncFailedWords = (status: Extract<SyncStatus, { state: 'failed' }>): string =>
+  status.problem === 'other' ? status.detail : problemWords(status.problem, status.detail).short;
 
 /** [UI-108] The seconds a sync took, as `synced` keeps them: one decimal. */
 export const syncSeconds = (ms: number): string => (Math.round(ms / 100) / 10).toFixed(1);

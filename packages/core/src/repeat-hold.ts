@@ -1,7 +1,8 @@
 // [UI-113] ADR 243 decision 2: a line that can repeat (an error, a repair) can't flood the diagnostic log. The first of
 // it is written; the same again (by its key) is held back for a minute, then, while it keeps coming, ten minutes, then
 // an hour, and back to a minute after an hour without it. Judged by the clock each time one comes or the page is hidden,
-// never by a timer, which iOS can freeze with the page.
+// never by a timer, which iOS can freeze with the page. And how a held count is kept in a line, and worded.
+import { logDetail, type LogDetail } from './log-detail';
 
 /** The holds, in order: a minute, ten minutes, an hour; the last repeats while the line keeps coming. */
 export const HOLD_STEPS_MS = [60_000, 600_000, 3_600_000] as const;
@@ -80,4 +81,29 @@ export function repeatHold<L>() {
       s.held = s.held ? { count: s.held.count + f.held.count, since: Math.min(s.held.since, f.held.since) } : f.held;
     },
   };
+}
+
+/** How a held count is kept at the end of a line's detail: after it was written again, or alone at a hide. */
+const HELD_SEPARATOR = '\t';
+const AFTER = 'more';
+const ALONE = 'times';
+
+/**
+ * [UI-113] ADR 243 decision 2: a line that can repeat with the count held back before it: written again (`alone`
+ * false: "…; 12 more since 10:41"), or the count alone as the page is hidden (`alone`: "…: held back 12 times since
+ * 10:41"). The time is the device's clock, worded as the log's lines are when read (`heldWords`).
+ */
+export const heldDetail = (line: LogDetail, held: Held, alone: boolean): LogDetail =>
+  logDetail([line, alone ? ALONE : AFTER, held.count, held.since].join(HELD_SEPARATOR));
+
+/**
+ * A detail's line and its held count's words, apart: "; 12 more since 10:41" after a line written again, ": held back 12
+ * times since 10:41" for a count written alone; a detail without one is its line, with none.
+ */
+export function heldWords(detail: string, timeOf: (at: number) => string): { line: string; held: string } {
+  const [line = '', how, count, since] = detail.split(HELD_SEPARATOR);
+  const at = Number(since);
+  if ((how !== AFTER && how !== ALONE) || !Number.isFinite(at)) return { line: detail, held: '' };
+  const held = how === AFTER ? `; ${count} more since ${timeOf(at)}` : `: held back ${count} times since ${timeOf(at)}`;
+  return { line, held };
 }

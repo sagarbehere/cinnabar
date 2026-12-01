@@ -1,6 +1,7 @@
 // [UI-23] Setting sync up and joining (ADR 139, ADR 140): what joining checks first, and what it says.
 import { describe, expect, it } from 'vitest';
 import {
+  accountSize,
   heldTaskCount,
   joinFields,
   joinPlan,
@@ -58,6 +59,16 @@ describe('joining an account', () => {
     await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, gone));
     await inTx(t.ctx, (tx) => purgeTask(tx, t.ctx, { id: gone }));
     expect(await heldTaskCount(t.ctx)).toBe(2);
+  });
+
+  it('[UI-113] the account’s size for the diagnostic log: its live tasks, how many done, its views (ADR 243 decision 13)', async () => {
+    const t = createTestCore();
+    const views = (await accountSize(t.ctx)).views;
+    await t.task({ title: 'Open' });
+    await t.task({ title: 'Done', status: 'done' });
+    const trashed = await t.task({ title: 'In the Trash' });
+    await inTx(t.ctx, (tx) => deleteTaskTx(tx, t.ctx, trashed));
+    expect(await accountSize(t.ctx)).toEqual({ tasks: 2, done: 1, views });
   });
 
   it('[UI-23] says how many tasks joining replaces', () => {

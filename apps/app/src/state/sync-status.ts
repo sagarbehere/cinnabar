@@ -1,10 +1,19 @@
 // [UI-76] [UI-77] The sync status as the app shows it (ADR 143): storage reports it, core words it; this reads it again
 // when a lost connection's wait ends, and its times ("since 09:14", ADR 194) follow the day as `today` moves on.
-import { syncShown, type TimeFormat } from '@cinnabar/core';
+// [UI-113] ADR 243 decisions 4 and 6: its changes, and sync after the start, as the diagnostic log's lines.
+import {
+  connectionStep,
+  START_SYNC_BUDGET_MS,
+  startSyncLine,
+  syncShown,
+  type SyncDrop,
+  type TimeFormat,
+} from '@cinnabar/core';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import { formatStatusTime, timerNow, windowTimers } from '@cinnabar/ui/logic';
 import { computed, ref } from 'vue';
 import type { AppState } from './app-state';
+import type { HeldLog } from '../held-log';
 
 export function createSyncStatus(d: {
   state: AppState;
@@ -12,6 +21,9 @@ export function createSyncStatus(d: {
   timeZone: () => string;
   timeFormat: () => TimeFormat;
   lostGraceMs?: number;
+  /** [UI-113] Where its lines go (ADR 243 decision 2), and the time since the page loaded, which the start's is judged by. */
+  held: HeldLog | null;
+  sinceLoad: () => number;
 }) {
   const now = ref(timerNow());
   const shown = computed(() => {
@@ -36,10 +48,39 @@ export function createSyncStatus(d: {
   function tick() {
     now.value = timerNow();
     schedule();
+    noteChange(); // a lost connection's grace ending is a change too
   }
+  const noteChange = syncLines(d, () => shown.value);
   d.watch((status) => {
     d.state.sync.status = status;
-    tick();
+    tick(); // its line too
   });
   return { shown };
+}
+
+/**
+ * [UI-113] ADR 243: each change of sync as shown, a line (decision 4); and sync after the start, judged at each change
+ * and by a timer at the budget, which a page frozen by iOS runs as it runs again (decision 6): written once.
+ */
+function syncLines(
+  d: { state: AppState; held: HeldLog | null; sinceLoad: () => number },
+  shown: () => ReturnType<typeof syncShown>,
+) {
+  const { held } = d;
+  if (!held) return () => undefined;
+  let drop: SyncDrop = null;
+  let started = false;
+  const atStart = () => {
+    if (started) return;
+    const { done, line } = startSyncLine({ shown: shown(), status: d.state.sync.status, ms: d.sinceLoad() });
+    started = done;
+    if (line) held.write('sync start', { step: 'connection', detail: line });
+  };
+  windowTimers.set(atStart, Math.max(0, START_SYNC_BUDGET_MS - d.sinceLoad()));
+  return () => {
+    const step = connectionStep({ drop, shown: shown(), status: d.state.sync.status, now: timerNow() });
+    drop = step.drop;
+    if (step.line) held.write(step.line.key, { step: 'connection', detail: step.line.detail });
+    atStart();
+  };
 }

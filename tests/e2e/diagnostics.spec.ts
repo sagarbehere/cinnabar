@@ -39,7 +39,10 @@ test('[UI-116] [UI-113] Help → Diagnostics: the privacy line, Detailed timing 
   const summary = screen.getByRole('region', { name: WAKE_WORDS.summary });
   await expect(summary).toContainText('Background wakes on build 1');
   const lines = screen.getByRole('region', { name: WAKE_WORDS.log }).getByRole('listitem');
-  await expect(lines.first()).toContainText(`${APP_DISPLAY_NAME} build 1 started`); // this page's start, newest
+  await expect(lines.filter({ hasText: `${APP_DISPLAY_NAME} build 1 started` })).toHaveCount(2); // this page's start and the fixture's
+  // [UI-113] ADR 243 decisions 6 and 13: this start's times and the account's size, after its start line (in either order)
+  await expect(lines.filter({ hasText: /Account: \d+ tasks? \(\d+ done\), \d+ views?/ })).toHaveCount(1);
+  await expect(lines.filter({ hasText: /Start: ready [\d.]+\s+s after the page loaded \(the storage/ })).toHaveCount(1);
   await expect(lines.last()).toContainText(`${APP_DISPLAY_NAME} build 1 started`); // the fixture's, before its wake
   await expect(lines.filter({ hasText: 'Wake (refresh; the app already loaded): up to date after 0.7' })).toHaveCount(
     1,

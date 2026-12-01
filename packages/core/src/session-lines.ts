@@ -1,18 +1,20 @@
 // [UI-113] ADR 243: the diagnostic log's lines of what happens while the app runs (errors, repairs), worded here and
 // kept as written, and the count of those held back by the repeat rule (decision 2, `repeat-hold.ts`). Made from the
 // code's own words, kinds, counts and a failure's type and code alone (ADR 232 decision 7).
-import type { FailureKind } from '@cinnabar/storage/adapter';
+import type { FailureKind, SyncStatus } from '@cinnabar/storage/adapter';
 import type { CommandId } from './commands/args';
 import { logDetail, type CodeWords, type LogDetail } from './log-detail';
+import { pluralForm } from './plural';
 import { REPAIR_KINDS, type MaintenanceReport, type RepairKind } from './maintenance';
-import type { Held } from './repeat-hold';
+import type { SyncShown } from './sync-status';
+import { seconds, secondsText, syncAtBudget, syncFailedWords } from './wake-log';
 
 /**
  * [UI-113] ADR 243 decision 3: an error the app reported, "task.complete (TypeError ← NotAllowedError)": where, in the
  * code's own words (a command's id, a job's name, a step), and the failure's type and code (`failureKind`); keyed for
  * the repeat rule by both (decision 2).
  */
-export const errorLine = <N extends string>(where: CodeWords<N> | CommandId, kind: FailureKind): RepairLine => ({
+export const errorLine = <N extends string>(where: CodeWords<N> | CommandId, kind: FailureKind): HeldLine => ({
   key: `error ${where} ${kind}`,
   detail: logDetail(`${where} (${kind})`),
 });
@@ -28,18 +30,12 @@ const REPAIR_WORDS: Record<RepairKind, string> = {
   instants: 'missing instants',
 };
 
-/** A line that can repeat (an error, a repair), and the key the repeat rule holds it by. */
-export interface RepairLine {
-  key: string;
-  detail: LogDetail;
-}
-
 /**
  * [UI-113] ADR 243 decision 12: the lines of what `maintenance()` repaired, one a kind, "parent cycles ×1", by kind and
  * count alone (never the key or name the console's warning holds); and "Repairs didn’t settle after 5 passes" when
  * the passes ran out. None for a report of nothing repaired.
  */
-export function repairLines(report: MaintenanceReport): RepairLine[] {
+export function repairLines(report: MaintenanceReport): HeldLine[] {
   const lines = REPAIR_KINDS.filter((k) => report[k].length > 0).map((k) => ({
     key: `repaired ${k}`,
     detail: logDetail(`Repaired: ${REPAIR_WORDS[k]} ×${report[k].length}`),
@@ -51,27 +47,104 @@ export function repairLines(report: MaintenanceReport): RepairLine[] {
   ];
 }
 
-/** How a held count is kept at the end of a line's detail: after it was written again, or alone at a hide. */
-const HELD_SEPARATOR = '\t';
-const AFTER = 'more';
-const ALONE = 'times';
-
-/**
- * [UI-113] ADR 243 decision 2: a line that can repeat with the count held back before it: written again (`alone`
- * false: "…; 12 more since 10:41"), or the count alone as the page is hidden (`alone`: "…: held back 12 times since
- * 10:41"). The time is the device's clock, worded as the log's lines are when read (`heldWords`).
- */
-export const heldDetail = (line: LogDetail, held: Held, alone: boolean): LogDetail =>
-  logDetail([line, alone ? ALONE : AFTER, held.count, held.since].join(HELD_SEPARATOR));
-
-/**
- * A detail's line and its held count's words, apart: "; 12 more since 10:41" after a line written again, ": held back 12
- * times since 10:41" for a count written alone; a detail without one is its line, with none.
- */
-export function heldWords(detail: string, timeOf: (at: number) => string): { line: string; held: string } {
-  const [line = '', how, count, since] = detail.split(HELD_SEPARATOR);
-  const at = Number(since);
-  if ((how !== AFTER && how !== ALONE) || !Number.isFinite(at)) return { line: detail, held: '' };
-  const held = how === AFTER ? `; ${count} more since ${timeOf(at)}` : `: held back ${count} times since ${timeOf(at)}`;
-  return { line, held };
+/** A line that can repeat (an error, a repair, sync's), and the key the repeat rule holds it by. */
+export interface HeldLine {
+  key: string;
+  detail: LogDetail;
 }
+
+/** What sync's lines remember: the connection lost, or sync failed in these words, since when; null while all is well. */
+export type SyncDrop = { kind: 'lost'; since: number } | { kind: 'failed'; words: string; since: number } | null;
+
+/** [UI-113] A time as long as a drop's: "42 s", "4 min", "2 h 5 min". */
+export function lengthWords(ms: number): string {
+  if (ms < 60_000) return seconds(ms);
+  const minutes = Math.round(ms / 60_000);
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+/**
+ * [UI-113] ADR 243 decision 4: sync's connection as the app shows it ([UI-76], `syncShown`: a lost connection counts
+ * only after its grace), at each change: "Sync: the connection was lost", "Sync failed: <its short words>", and once up
+ * to date again after either, "Sync: up to date again after 4 min" (from the drop's own time). Nothing while sync is
+ * off or paused; the drop is forgotten then. Each line keyed for the repeat rule (decision 2).
+ */
+export function connectionStep(o: { drop: SyncDrop; shown: SyncShown; status: SyncStatus; now: number }): {
+  drop: SyncDrop;
+  line: HeldLine | null;
+} {
+  const { drop, status } = o;
+  if (o.shown.tone === 'off' || o.shown.tone === 'paused') return { drop: null, line: null };
+  if (status.state === 'lost' && o.shown.tone === 'attention') {
+    if (drop?.kind === 'lost') return { drop, line: null };
+    const line = { key: 'sync lost', detail: logDetail('Sync: the connection was lost') };
+    return { drop: { kind: 'lost', since: status.since }, line };
+  }
+  if (status.state === 'failed') {
+    const words = syncFailedWords(status);
+    if (drop?.kind === 'failed' && drop.words === words) return { drop, line: null };
+    const line = { key: `sync failed ${words}`, detail: logDetail(`Sync failed: ${words}`) };
+    return { drop: { kind: 'failed', words, since: drop?.since ?? o.now }, line };
+  }
+  if (status.state === 'synced' && drop) {
+    const after = lengthWords(Math.max(0, o.now - drop.since));
+    return { drop: null, line: { key: 'sync again', detail: logDetail(`Sync: up to date again after ${after}`) } };
+  }
+  return { drop, line: null };
+}
+
+/** [UI-113] ADR 243 decision 6: how long after the start sync has to be up to date before its line says it isn't. */
+export const START_SYNC_BUDGET_MS = 30_000;
+
+/**
+ * [UI-113] ADR 243 decision 6: sync after a start, judged by the clock (`ms`, since the page loaded): "Sync: up to date
+ * 2.3 s after the start" when first up to date, or "Sync: not up to date 30 s after the start: still syncing" once its
+ * budget has passed without; `done` with no line for a device that doesn't sync or is paused; neither while it waits.
+ */
+export function startSyncLine(o: { shown: SyncShown; status: SyncStatus; ms: number }): {
+  done: boolean;
+  line: LogDetail | null;
+} {
+  if (o.shown.tone === 'off' || o.shown.tone === 'paused') return { done: true, line: null };
+  if (o.status.state === 'synced')
+    return { done: true, line: logDetail(`Sync: up to date ${seconds(o.ms)} after the start`) };
+  if (o.ms < START_SYNC_BUDGET_MS) return { done: false, line: null };
+  const budget = secondsText(START_SYNC_BUDGET_MS / 1000);
+  return { done: true, line: logDetail(`Sync: not up to date ${budget} after the start: ${syncAtBudget(o.status)}`) };
+}
+
+/** [UI-113] ADR 243 decision 6: the start's times, from the page's load (`performance.now()`), and when it was drawn. */
+export interface StartTimes {
+  readyMs: number;
+  storageMs: number;
+  firstLoadMs: number;
+  /** When the page was first drawn after the start, or null when it wasn't shown throughout (a launch for a wake). */
+  drawnMs: number | null;
+}
+
+/** [UI-113] "Start: ready 1.2 s after the page loaded (the storage 0.4 s, the first load 0.6 s); drawn at 1.3 s". */
+export const startTimesDetail = (t: StartTimes): LogDetail =>
+  logDetail(
+    `Start: ready ${seconds(t.readyMs)} after the page loaded (the storage ${seconds(t.storageMs)}, the first load ${seconds(t.firstLoadMs)}); ${t.drawnMs === null ? 'started hidden' : `drawn at ${seconds(t.drawnMs)}`}`,
+  );
+
+/** A count with its thousands grouped, as the account's line says it: "1,234". */
+const grouped = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+/** [UI-113] ADR 243 decision 13: "Account: 1,234 tasks (56 done), 12 views", counted by `accountSize`. */
+export const accountDetail = (a: { tasks: number; done: number; views: number }): LogDetail =>
+  logDetail(
+    `Account: ${grouped(a.tasks)} ${pluralForm(a.tasks, 'task', 'tasks')} (${grouped(a.done)} done), ${grouped(a.views)} ${pluralForm(a.views, 'view', 'views')}`,
+  );
+
+/** [UI-113] ADR 243 decision 4: what the person did to sync on this device, as its line says it. */
+const SYNC_ACTIONS = {
+  on: 'Sync: turned on',
+  paused: 'Sync: paused',
+  resumed: 'Sync: resumed',
+  stopped: 'Sync: stopped',
+} as const;
+export type SyncAction = keyof typeof SYNC_ACTIONS;
+
+/** [UI-113] The person's turning sync on, pausing, resuming or stopping it, from the command that does it. */
+export const syncActionDetail = (action: SyncAction): LogDetail => logDetail(SYNC_ACTIONS[action]);

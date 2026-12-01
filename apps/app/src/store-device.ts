@@ -95,6 +95,8 @@ export function settingsSection(
     askToKeep: b.dev.keeping.ask,
     onRefresh,
     ...(o.timings?.lostGraceMs ? { lostGraceMs: o.timings.lostGraceMs } : {}),
+    held: o.held, // [UI-113] ADR 243 decisions 4, 6
+    sinceLoad: o.startTimes.sinceLoad,
   });
   const erase = createErase({ state, core, post: queue.post, run, account: o.account, shown: sync.shown }); // [UI-93] [CMD-53]
   return { settings, sync, erase };
