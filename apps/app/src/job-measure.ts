@@ -2,7 +2,7 @@
 // cost. The runner says when a job begins and ends; everything a job waits on that can be slow (a step of the refresh, a
 // database query or write, a call to the OS's notification centre) is timed through `timed`, under its label; the time the
 // page was hidden during a job is read from the page's life, as iOS freezes a hidden app with its job. Its listeners hear every job: a slow one's line in the
-// diagnostic log (iOS), the ceilings (dev builds, ADR 186).
+// diagnostic log (iOS, the Mac), the ceilings (dev builds, ADR 186).
 import { plural, type CodeWords } from '@cinnabar/core';
 import { timerNow } from '@cinnabar/ui/logic';
 import type { LocalState, StorageAdapter } from '@cinnabar/storage/adapter';
@@ -94,7 +94,7 @@ export function jobMeasure(o: {
 }
 
 /**
- * ADR 226 decision 2: the store's one measure, for every listener given (a slow job's line on iOS, the ceilings in a dev
+ * ADR 226 decision 2: the store's one measure, for every listener given (a slow job's line where a log is kept, the ceilings in a dev
  * build); with no listener, nothing is measured (`NO_MEASURE`).
  */
 export function measureFor(listeners: readonly (JobListener | undefined)[], hiddenTotalMs: () => number): JobMeasure {

@@ -12,7 +12,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (command: string, args: { lines: { step: string; detail: string | null }[] }) =>
     new Promise<void>((resolve: (v?: never) => void, reject) => {
       if (command === 'device_facts')
-        return resolve({ build: '2240', system: 'Version 27.2', model: 'iPhone18,2' } as never);
+        return resolve({ os: 'ios', build: '2240', system: 'Version 27.2', model: 'iPhone18,2' } as never);
       if (command !== 'log_wake_lines') return reject(new Error(`unexpected ${command}`));
       held.push(() => {
         if (args.lines.some((l) => l.detail === 'fail')) return reject(new Error('refused'));

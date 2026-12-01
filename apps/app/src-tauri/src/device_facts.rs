@@ -85,11 +85,13 @@ fn info_text(key: &str) -> Option<String> {
     }
 }
 
-/// [UI-113] The build number and version iOS runs the app as, the system and the model, as JSON for core's reader; a
+/// [UI-113] The system (`ios`, `macos`), the build number and version it runs the app as, its version and the model, as JSON
+/// for core's reader; a
 /// model that couldn't be read says why.
 #[tauri::command]
 pub fn device_facts() -> serde_json::Value {
     serde_json::json!({
+        "os": std::env::consts::OS,
         "build": info_text("CFBundleVersion"),
         "version": info_text("CFBundleShortVersionString"),
         "system": system(),

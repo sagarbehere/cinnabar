@@ -1,6 +1,6 @@
 // [UI-113] ADR 223's second amendment: what Evolu did lately (its connection lost and opened, sync messages made and
 // applied), from its own log at debug level, kept in memory in a ring, so a line about a slow moment can name what
-// Evolu was doing then. Only where the app asks for it (iOS, `keepEvoluEvents`): Evolu's debug log costs a little on
+// Evolu was doing then. Only where the app asks for it (where the diagnostic log is kept: iOS, the Mac; `keepEvoluEvents`): Evolu's debug log costs a little on
 // every sync message.
 import type { ConsoleEntry, ConsoleOutput } from '@evolu/common';
 

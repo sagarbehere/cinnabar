@@ -19,8 +19,8 @@ _Last updated: 2026-12-01, the hundred-and-thirty-first session._
 **Deployed:** the Mac app 0.9.0 (v0.9.0 at 16f3ab1); the web app and TestFlight build 2458 at 5de5b32; the relay on Evolu 8.27.2. **Next numbers:** D192, B-239, R-625, Q151, OQ-36, ADR 243, UI-120. **Full run:** passed at bbc95af (2026-12-01); the web app can deploy from it. A scoped review is due, after the week of use (the owner, 2026-11-26).
 
 **In order:**
-1. **ADR 242's adjustments (B-236, the owner's yes, 2026-12-01):** walk every case on paper and show the owner first, then build: ticks in a quick run leave together, the guard's timing outside the queue and capped, the swipe, the guard in watch-only mode for a week.
-2. **The web app** at a commit with a passed full run (Quick find's placement, notifications, the click guard).
+1. **The click guard's week (ADR 242's amendment, decision 4):** watching from the first build that carries it (the Mac app, TestFlight, the web app); then the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
+2. **The web app** at a commit with a passed full run (Quick find's placement, notifications, the click guard watching, a run of ticks leaving together).
 3. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
 4. **The Mac release 0.10.0**, when the owner says (his further feedback first): `APP_VERSION`, the CHANGELOG's section, a full run, `release:mac` at the Mac's desktop, the data check, `--publish`, the banner tested from a 0.9.0 copy; then TestFlight and the web app of the same commit. On the iPhone then: the morning summary opening Today, a tap not swallowed.
 5. **Phase 7's week on the iPhone** (from 2026-11-26, ends 2026-12-03 at the earliest with no data loss; ADR 207's *As built*); the iPad's hand checks.
@@ -32,7 +32,7 @@ _Last updated: 2026-12-01, the hundred-and-thirty-first session._
 
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
 - The signing keys (`.p12`, `.p8`) into Bitwarden.
-- At the Mac: ADR 233's Mac hand check (its amendment 2: locked two minutes, a "Shown again" line on the console); the cleared-storage screen's buttons on the Simulator.
+- At the Mac: the Mac app's Help → Diagnostics (ADR 242's amendment decision 5: the start's line, a slow job's, a click guard line); ADR 233's Mac hand check (its amendment 2: locked two minutes, a "Shown again" line now in the Mac's Diagnostics); the cleared-storage screen's buttons on the Simulator.
 
 ## Also due
 

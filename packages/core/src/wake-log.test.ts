@@ -272,8 +272,14 @@ describe('the diagnostics’ start line and header (ADR 232 decision 2)', () => 
   });
 
   it('[UI-113] the shell’s facts read as sent, and anything else as none', () => {
-    const facts = { build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
-    expect(readDeviceFacts(facts)).toEqual(facts);
+    const facts = { os: 'iOS', build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
+    expect(readDeviceFacts({ ...facts, os: 'ios' })).toEqual(facts);
+    expect(readDeviceFacts({ ...facts, os: undefined })).toEqual(facts); // a shell from before the Mac's log
+    expect(readDeviceFacts({ ...facts, os: 'macos', model: 'Mac15,8' })).toEqual({
+      ...facts,
+      os: 'macOS',
+      model: 'Mac15,8',
+    });
     expect(readDeviceFacts({ ...facts, build: null })).toEqual({ ...facts, build: null });
     // as iOS runs it: a TestFlight build's own number beside the version; a development build's left at the version
     expect(readDeviceFacts({ ...facts, version: '0.1.0' })).toEqual(facts);
@@ -288,7 +294,7 @@ describe('the diagnostics’ start line and header (ADR 232 decision 2)', () => 
   });
 
   it('[UI-113] the header: which build as About says it (its build number named once), system, model and when copied; the version alone without the facts', () => {
-    const facts = { build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
+    const facts = { os: 'iOS' as const, build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
     const version = 'Version 0.1.0 · Build 2240 (4a56da2)';
     expect(diagnosticsHeader(version, facts, false, '25 Nov 10:12')).toBe(
       `${APP_DISPLAY_NAME} ${version} · iOS 27.2.1 (24B156) · iPhone18,2 · Detailed timing off · copied 25 Nov 10:12`,
@@ -296,6 +302,10 @@ describe('the diagnostics’ start line and header (ADR 232 decision 2)', () => 
     expect(
       diagnosticsHeader('Version 0.1.0 · Development', { ...facts, build: null, system: '27.2' }, true, 'now'),
     ).toBe(`${APP_DISPLAY_NAME} Version 0.1.0 · Development · iOS 27.2 · iPhone18,2 · Detailed timing on · copied now`);
+    const mac = { os: 'macOS' as const, build: null, system: 'Version 26.1 (Build 25B78)', model: 'Mac15,8' };
+    expect(diagnosticsHeader('Version 0.10.0', mac, false, 'now')).toBe(
+      `${APP_DISPLAY_NAME} Version 0.10.0 · macOS 26.1 (25B78) · Mac15,8 · Detailed timing off · copied now`,
+    ); // ADR 242's amendment decision 5: the Mac's log
     expect(diagnosticsHeader('Version 0.1.0 · Development', null, false, 'now')).toBe(
       `${APP_DISPLAY_NAME} Version 0.1.0 · Development · Detailed timing off · copied now`,
     );

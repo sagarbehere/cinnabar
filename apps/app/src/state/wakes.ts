@@ -278,7 +278,8 @@ export function createWakes(d: WakesDeps) {
 /** [UI-113] What Evolu did and what the measure collected, on a device that keeps them (storage's `evoluEventsSince`, `collectTrace`). */
 export interface EvoluTrace {
   eventsSince: (at: number) => readonly { at: number; name: string }[];
-  collect: () => Promise<CollectedTrace>;
+  /** The stages' measure, where the build records it (iOS's, ADR 224's amendment); none elsewhere (the Mac). */
+  collect?: () => Promise<CollectedTrace>;
   /** [UI-113] ADR 232 decision 5: whether *Detailed timing* is on now (storage's `isDetailedTiming`). */
   detailed: () => boolean;
 }

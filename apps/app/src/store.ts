@@ -13,7 +13,7 @@ import { measuredLocalState, measuredNotifier, measuredStorage, measureFor } fro
 import { slowJobLogger } from './state/wakes';
 
 export async function createAppStore(given: AppOptions) {
-  // ADR 223, ADR 226: what each job waits on, measured where something listens (a slow job's line on iOS, a dev build's
+  // ADR 223, ADR 226: what each job waits on, measured where something listens (a slow job's line where a log is kept, a dev build's
   // ceilings): the storage, this device's values and the notifier every module is handed, timed
   const measure = measureFor([slowJobLogger(given.log, given.trace), given.jobCosts], given.hiddenTotalMs);
   const o: AppOptions = {

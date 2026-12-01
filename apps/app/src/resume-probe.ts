@@ -35,6 +35,7 @@ import type { PageLife as AppPageLife } from './page-life';
 import type { Probe, ProbedShowing } from './showing-probe';
 import type { WakeShell } from './tauri-wakes';
 import type { EvoluTrace } from './state/wakes';
+import type { Host } from './host';
 
 /** The page's life as the trace reads it: what changed (shown, hidden, focus, network), and when it was hidden after an instant. */
 interface PageLife {
@@ -280,13 +281,20 @@ function pageHops(): Pick<ResumeTraceDeps['hops'], 'pageTimer' | 'pagePort'> {
 }
 
 /** [UI-113] What Evolu did and every stage's measure on this device, as the trace and a slow job's line read them. */
-export const deviceTrace: EvoluTrace = {
+const deviceTrace: EvoluTrace & Required<Pick<EvoluTrace, 'collect'>> = {
   eventsSince: evoluEventsSince,
   collect: () => collectTrace(TRACE_COLLECT_MS),
   detailed: isDetailedTiming,
 };
 
-/** [UI-113] The device's trace: on iOS (where the diagnostic log is), over the database opened; elsewhere none. */
+/**
+ * [UI-113] A slow job's trace on this host: the stages' measure only where the build records it, the iOS build (whose
+ * shell offers the wakes); the Mac's log gets Evolu's events alone (ADR 242's amendment decision 5).
+ */
+export const deviceTraceFor = (host: Pick<Host, 'wakes'>): EvoluTrace =>
+  host.wakes ? deviceTrace : { eventsSince: deviceTrace.eventsSince, detailed: deviceTrace.detailed };
+
+/** [UI-113] The device's trace: on iOS (with its device state, the wakes' shell's), over the database opened; elsewhere none. */
 export function deviceResumeProbe(
   opened: { ping: () => Promise<number> },
   wakes: WakeShell | null,

@@ -97,7 +97,7 @@ import AppHelp from './AppHelp.vue';
 import type { PageLife } from './page-life';
 import { download, saveFile, shellSaveDialog } from './download';
 import { typeAhead, typesAhead, waitBehindTyped, waitForField } from './type-ahead';
-import { deviceTrace } from './resume-probe';
+import { deviceTraceFor } from './resume-probe';
 import { hazedTop, markHazedTop, windowArrangement, windowPointer } from './arrangement';
 import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
@@ -291,7 +291,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     wakes, // [UI-108] [UI-113] ADR 208
     log: diagnosticLog, // [UI-113] where a log is kept (iOS, the Mac)
     version: versionText(BUILD), // [UI-113] ADR 232 decision 2: the diagnostics' header
-    trace: deviceTrace, // [UI-113] ADR 224's amendment: a slow job's stages
+    trace: deviceTraceFor(props.host), // [UI-113] ADR 224's amendment: a slow job's stages, in the iOS build
     storage: opened.adapter,
     ...jobCeilings((then) => requestAnimationFrame(then)), // ADR 186, ADR 226: a listener on the store's measure
     localState: opened.localState,

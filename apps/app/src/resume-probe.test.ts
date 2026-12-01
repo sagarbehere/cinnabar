@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TRACE_HOPS, type TraceHop, type WakeStep } from '@cinnabar/core';
 import type { Stages } from '@cinnabar/storage/adapter';
 import { TRACE_MAX_MS } from '@cinnabar/ui/logic';
-import { resumeTrace } from './resume-probe';
+import { deviceTraceFor, resumeTrace } from './resume-probe';
 import { markedLines } from './state/testing';
 
 /** A trace on a clock the test moves: each hop answers after the delay its function gives, the other side halfway. */
@@ -266,5 +266,14 @@ describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
     t.shown();
     await t.run(70_000);
     expect(t.logged).toEqual([{ step: 'unanswered', detail: '5.0' }]);
+  });
+});
+
+describe('a slow job’s trace on each host (ADR 242’s amendment, decision 5)', () => {
+  it('[UI-113] the iOS build collects the stages; the Mac, whose build records none, gets Evolu’s events and the switch alone', () => {
+    const ios = deviceTraceFor({ wakes: true });
+    const mac = deviceTraceFor({ wakes: false });
+    expect([typeof ios.collect, typeof ios.eventsSince]).toEqual(['function', 'function']);
+    expect([mac.collect, typeof mac.eventsSince, typeof mac.detailed]).toEqual([undefined, 'function', 'function']);
   });
 });

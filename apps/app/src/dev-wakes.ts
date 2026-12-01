@@ -18,7 +18,7 @@ function ranThrough(now: number): WakeEntry[] {
   ];
 }
 
-const FACTS: DeviceFacts = { build: '1', system: 'Version 0 (Build dev)', model: 'a browser' };
+const FACTS: DeviceFacts = { os: 'iOS', build: '1', system: 'Version 0 (Build dev)', model: 'a browser' };
 
 /** A wake log in memory, as the iOS shell keeps one, its lines at `now`: the dev hook's, and the store tests'. */
 export function memoryWakes(now: () => number): WakeShell {

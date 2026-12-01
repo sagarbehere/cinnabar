@@ -45,7 +45,7 @@ function setUp(
     deviceState: async () => 'Low Power Mode off, thermal state nominal, protected data available',
     started: async () => {
       started.push('2240');
-      return { build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
+      return { os: 'iOS', build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
     },
     ask: async () => void logged.push('ask'),
     alive: async (id) => void beats.push(id),

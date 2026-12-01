@@ -6,6 +6,7 @@ import { APP_DISPLAY_NAME } from './app-info';
 import type { FailureKind, SyncStatus } from '@cinnabar/storage/adapter';
 import { instantMs } from './clock';
 import { localValue } from './local-value';
+import type { NativeOs } from './native-os';
 import { logDetail, type LogDetail } from './log-detail';
 import { parsedJson } from './json';
 import { problemWords } from './sync-status';
@@ -387,7 +388,9 @@ export const WAKE_WORDS = {
 
 /** [UI-113] ADR 232 decision 2: what the shell says of this device and build (its `device_facts`). */
 export interface DeviceFacts {
-  /** The build number iOS knows the app by; null when the build set none (a development build). */
+  /** The system the shell runs on (ADR 242's amendment decision 5: the Mac keeps the log too). */
+  os: NativeOs;
+  /** The build number the system knows the app by; null when the build set none (a development build). */
   build: string | null;
   /** The system's version as Foundation words it: "Version 27.2.1 (Build 24B156)". */
   system: string;
@@ -397,20 +400,21 @@ export interface DeviceFacts {
 
 /**
  * [UI-113] The shell's facts, as it sends them: null when they don't read (another shell's, or none). A build number the
- * same as the version (`CFBundleVersion` left at it, as a development build is) is no number of its own: none.
+ * same as the version (`CFBundleVersion` left at it, as a development build is) is no number of its own: none. Its
+ * system: `macos` is the Mac's; any other, or none (a shell from before the Mac kept a log), iOS.
  */
 export function readDeviceFacts(v: unknown): DeviceFacts | null {
   if (!isRecord(v) || typeof v.system !== 'string' || typeof v.model !== 'string') return null;
   if (v.build != null && typeof v.build !== 'string') return null;
   if (v.version != null && typeof v.version !== 'string') return null;
   const build = typeof v.build === 'string' && v.build !== v.version ? v.build : null;
-  return { build, system: v.system, model: v.model };
+  return { os: v.os === 'macos' ? 'macOS' : 'iOS', build, system: v.system, model: v.model };
 }
 
-/** "Version 27.2.1 (Build 24B156)" as the header says it, "iOS 27.2.1 (24B156)"; another form as it came. */
-function systemWords(system: string): string {
+/** "Version 27.2.1 (Build 24B156)" as the header says it, "iOS 27.2.1 (24B156)" (or "macOS …"); another form as it came. */
+function systemWords(os: NativeOs, system: string): string {
   const m = /^Version ([\d.]+) \(Build (\w+)\)$/.exec(system);
-  return m ? `iOS ${m[1]} (${m[2]})` : `iOS ${system}`;
+  return m ? `${os} ${m[1]} (${m[2]})` : `${os} ${system}`;
 }
 
 /**
@@ -427,7 +431,7 @@ export function diagnosticsHeader(
 ): string {
   const timing = `Detailed timing ${detailed ? 'on' : 'off'}`; // ADR 232 decision 5
   if (!facts) return `${APP_DISPLAY_NAME} ${version} · ${timing} · copied ${copied}`;
-  return `${APP_DISPLAY_NAME} ${version} · ${systemWords(facts.system)} · ${facts.model} · ${timing} · copied ${copied}`;
+  return `${APP_DISPLAY_NAME} ${version} · ${systemWords(facts.os, facts.system)} · ${facts.model} · ${timing} · copied ${copied}`;
 }
 
 /**
