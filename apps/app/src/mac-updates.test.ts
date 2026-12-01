@@ -22,6 +22,7 @@ function mac(o: { offered?: boolean; website?: string | null } = {}) {
   const asks: { address: string; answer: (v: string) => void; fail: (e: unknown) => void }[] = [];
   const opened: string[] = [];
   const logs: unknown[][] = [];
+  const noted: string[] = [];
   const updates = startMacUpdates(
     { macUpdates: o.offered ?? true },
     {
@@ -42,6 +43,7 @@ function mac(o: { offered?: boolean; website?: string | null } = {}) {
         }),
       open: async (url) => void opened.push(url),
       log: (...parts) => void logs.push(parts),
+      noted: (detail) => void noted.push(detail),
     },
   );
   const reports: NewVersion[] = [];
@@ -51,6 +53,7 @@ function mac(o: { offered?: boolean; website?: string | null } = {}) {
     asks,
     opened,
     logs,
+    noted,
     reports,
     advance: async (ms: number) => {
       now += ms;
@@ -130,5 +133,27 @@ describe('the Mac app’s newer release', () => {
     const late: NewVersion[] = [];
     m.updates!.onWaiting((next) => void late.push(next));
     expect([m.reports, late]).toEqual([[{ kind: 'download', version: newer }], [{ kind: 'download', version: newer }]]);
+  });
+
+  it('[UI-81] [UI-113] ADR 243 decision 7: the check’s first answer, then each change, in a line: never the answer’s text', async () => {
+    const m = mac();
+    const answer = async (a: string | Error) => {
+      const ask = m.asks.at(-1)!;
+      if (typeof a === 'string') ask.answer(a);
+      else ask.fail(a);
+      await m.settle();
+      await m.advance(MAC_UPDATE_CHECK_MS);
+    };
+    await answer(APP_VERSION);
+    await answer(APP_VERSION); // no change: no line
+    await answer('<html>not found</html>');
+    await answer(new TypeError('offline'));
+    await answer(`${newer}\n`);
+    expect(m.noted).toEqual([
+      'Looked for a new version: this is the latest',
+      'Looked for a new version: the answer didn’t read as a version',
+      'Looking for a new version failed: TypeError',
+      `Looked for a new version: ${newer} is out`,
+    ]);
   });
 });

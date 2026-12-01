@@ -437,12 +437,30 @@ function taskOpens(o: Record<string, unknown>): ReminderOpens | null {
   return { kind: 'task', taskId, kinds, occurrence };
 }
 
+/**
+ * [UI-110] [UI-113] What a click did, for the diagnostic log (ADR 243 decision 8, worded by `clickDetail`): its task
+ * opened in Today or another list, or with its occurrence done since; its task gone or done; Today at its top; Today's
+ * editor; nothing (no Today; the data didn't read; the app wasn't ready).
+ */
+export type ClickKind =
+  | 'task-today'
+  | 'task-list'
+  | 'occurrence-done'
+  | 'deleted'
+  | 'done'
+  | 'today'
+  | 'today-editor'
+  | 'no-today'
+  | 'unread'
+  | 'not-ready';
+
 /** [UI-110] What a click does: open Today or not, its editor or not, the task to select (none), and what it says (nothing). */
 export interface ClickOutcome {
   today: boolean;
   edit: boolean;
   select: string | null;
   say: string | null;
+  kind: ClickKind;
 }
 
 /**
@@ -453,26 +471,26 @@ export interface ClickOutcome {
 export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: ReminderOpens): Promise<ClickOutcome> {
   if (opens.kind === 'todayProblem') return todayProblemOutcome(ctx, schema);
   const none = { edit: false, select: null };
-  if (opens.kind === 'today') return { today: true, ...none, say: null };
+  if (opens.kind === 'today') return { today: true, ...none, say: null, kind: 'today' };
   const [task] = await decodedTasksOf(ctx, schema, [opens.taskId]);
-  if (!task) return { today: false, ...none, say: CLICK_WORDS.deleted };
-  if (task.status === 'done') return { today: false, ...none, say: CLICK_WORDS.done };
-  return {
-    edit: false,
-    today: await todayLists(ctx, schema, task.id),
-    select: task.id,
-    say: await completedSince(ctx, schema, task, opens.occurrence),
-  };
+  if (!task) return { today: false, ...none, say: CLICK_WORDS.deleted, kind: 'deleted' };
+  if (task.status === 'done') return { today: false, ...none, say: CLICK_WORDS.done, kind: 'done' };
+  const today = await todayLists(ctx, schema, task.id);
+  const say = await completedSince(ctx, schema, task, opens.occurrence);
+  const kind = say ? 'occurrence-done' : today ? 'task-today' : 'task-list';
+  return { edit: false, today, select: task.id, say, kind };
 }
 
 /** [UI-110] ADR 225: Today's notice, as Today is when clicked: its editor while it needs repair, Today once repaired, none without it. */
 async function todayProblemOutcome(ctx: CoreContext, schema: Schema): Promise<ClickOutcome> {
   const today = await findView(ctx, builtinViewId(ctx, 'today'));
+  const edit = today !== undefined && viewNeedsRepair(schema, today);
   return {
     today: today !== undefined,
-    edit: today !== undefined && viewNeedsRepair(schema, today),
+    edit,
     select: null,
     say: null,
+    kind: today === undefined ? 'no-today' : edit ? 'today-editor' : 'today',
   };
 }
 

@@ -411,6 +411,9 @@ pub fn run() {
     });
     #[cfg(apple)]
     let builder = builder.plugin(tauri_plugin_notifications::init());
+    // [UI-113] ADR 243 decision 11: the page's process ended by the system: written, and reloaded once a minute at most
+    #[cfg(apple)]
+    let builder = builder.on_web_content_process_terminate(diagnostic_log::process_ended);
     #[cfg(target_os = "macos")]
     let builder = builder.plugin(tauri_plugin_dialog::init());
     // R-494: one list, the commands both OSes take named once, each OS's own marked inside it.

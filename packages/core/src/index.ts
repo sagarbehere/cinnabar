@@ -1,7 +1,7 @@
 // Domain: schema, mutations, hierarchy, ordering, drop rules, commands (no UI, no platform APIs).
 // See docs/spec/. Storage is reached only through the StorageAdapter interface.
 // Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
-/* eslint max-lines: ["error", { "max": 426, "skipBlankLines": true, "skipComments": true }] -- the package's list of named exports (ADR 117), one line a name as the formatter writes a long list: splitting the barrel would only move the list. A limit at its formatted count (426: ADR 243's line-makers and repeat rule), not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 436, "skipBlankLines": true, "skipComments": true }] -- the package's list of named exports (ADR 117), one line a name as the formatter writes a long list: splitting the barrel would only move the list. A limit at its formatted count (436: ADR 243's line-makers and repeat rule), not a disable, so a line more fails and is judged again */
 export type { ArgsFor, ArgsOf, ArgsThen, BareCommandId, CommandArgs, CommandId, CompleteAgain } from './commands/args';
 export { asChanged, type Changed } from './changed'; // arch-exception(changed-brand): the package's export, which makes none
 export { createDefaultRegistry } from './commands/defaults';
@@ -150,6 +150,7 @@ export { readLocal, updateLocal, writeLocal, type LocalValue } from './local-val
 export {
   clickData,
   clickOutcome,
+  type ClickKind,
   NOTIFY,
   NOTIFY_WORDS,
   notifyState,
@@ -170,7 +171,6 @@ export {
 export { MORNING_SUMMARY, morningSummaryOn } from './morning-summary';
 export {
   UPDATE_READY,
-  isNewerVersion,
   macDownloadPage,
   macLatestAddress,
   updateText,
@@ -310,7 +310,9 @@ export {
 export { guardedDetail, latePaintDetail, type GuardCause, type GuardInput } from './guard-lines'; // [UI-113] [CMD-33] ADR 242's amendment
 export {
   accountDetail,
+  clickDetail,
   connectionStep,
+  permissionDetail,
   errorLine,
   repairLines,
   START_SYNC_BUDGET_MS,
@@ -319,11 +321,19 @@ export {
   syncActionDetail,
   type SyncAction,
   type SyncDrop,
+  readReloadMark,
+  reloadedDetail,
+  reloadMark,
+  type ReloadReason,
+  updateCheckDetail,
+  updateOutcome,
+  type UpdateOutcome,
 } from './session-lines'; // [UI-113] ADR 243
 export { heldDetail, repeatHold, type Flushed } from './repeat-hold'; // [UI-113] ADR 243 decision 2
 export type { CodeWords, LogDetail } from './log-detail'; // [UI-113] ADR 232 decision 7: its maker stays in core
 export {
   STUCK_WAIT_MS,
+  shortShowingWritten,
   stuckChecked,
   stuckDetail,
   stuckReloads,

@@ -275,7 +275,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
   return createAppStore({
     account: syncAccount(opened, phrases, {
       copy: (text) => navigator.clipboard.writeText(text),
-      reload: () => reloadPage('account-changed'),
+      reload: reloadPage,
       signal: browserEraseSignal(),
       show: (fatal) => (problems.value = withFatal(problems.value, fatal)),
       eraseWaitMs: devTimings().eraseWaitMs,
@@ -398,7 +398,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
     :text="FATAL_TEXT[problems.fatal.kind]"
     :reason="problems.fatal.reason"
     :reload="FATAL_RELOADS[problems.fatal.kind]"
-    @reload="reloadPage('account-changed')"
+    @reload="reloadPage('person-reload')"
   />
   <ClearedStorage
     v-else-if="cleared"

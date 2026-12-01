@@ -1,7 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { WAKE_END_MS, WAKE_KINDS, WAKE_LOG_LIMIT, WAKE_STEPS } from '../../packages/core/src/wake-log';
+import {
+  TERMINATED_AGAIN,
+  WAKE_END_MS,
+  WAKE_KINDS,
+  WAKE_LOG_LIMIT,
+  WAKE_STEPS,
+} from '../../packages/core/src/wake-log';
 import { PAGE_WAKE } from '../../apps/app/src/tauri-wakes';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
@@ -10,7 +16,14 @@ import { REPO_ROOT } from '../../scripts/lib/paths';
 // would vanish from Settings, and its missing line would blame the wrong layer ([UI-113]). This holds the shell's steps,
 // keys and length to core's.
 
-const SHELL = readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/src/background.rs'), 'utf8');
+const SHELL_DIR = join(REPO_ROOT, 'apps/app/src-tauri/src');
+/** Every file of the shell's, read from its folder: a step written in a new file is held too (ADR 243 decision 11). */
+const SHELL = readdirSync(SHELL_DIR)
+  .filter((f) => f.endsWith('.rs'))
+  .map((f) => readFileSync(join(SHELL_DIR, f), 'utf8'))
+  .join('\n');
+/** The wakes' own file, for what only it holds (iOS's refusal). */
+const WAKES = readFileSync(join(SHELL_DIR, 'background.rs'), 'utf8');
 /** The log's file, kept on iOS and the Mac (ADR 242's amendment, decision 5): what an entry holds, and how many are kept. */
 const LOG = readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/src/diagnostic_log.rs'), 'utf8');
 
@@ -119,7 +132,7 @@ describe('the shell writes the wake log core reads (R-493)', () => {
     expect(details.filter((d) => /localizedDescription|\.to_string\(\)|\{e(:\?)?\}|description\(\)/.test(d))).toEqual(
       [],
     );
-    const reason = SHELL.match(/let reason = ([^;]+);/)?.[1] ?? '';
+    const reason = WAKES.match(/let reason = ([^;]+);/)?.[1] ?? '';
     expect(reason).toMatch(/ns_error_kind/); // iOS's refusal, formatted into its line
     expect(detailArguments('note(&page, "unreached", Some(&e.localizedDescription().to_string()));')).toEqual([
       'Some(&e.localizedDescription().to_string())',
@@ -133,6 +146,12 @@ describe('the shell writes the wake log core reads (R-493)', () => {
     expect(literals.filter((s) => !(WAKE_STEPS as readonly string[]).includes(s))).toEqual([]);
     // The rest is `note`'s pass-through of a step given to it; the page's own pass through `log_wake_lines`, typed `WakeStep`.
     expect([...new Set(args.filter((a) => !a.startsWith('"')))].sort()).toEqual(['step']);
+  });
+
+  it('[UI-113] ADR 243 decision 11: the page’s process ended is written by core’s step, again within a minute by core’s detail', () => {
+    expect(SHELL).toContain('note(app, "terminated", None);');
+    expect(SHELL).toContain(`note(app, "terminated", Some("${TERMINATED_AGAIN}"));`);
+    expect(SHELL).toMatch(/on_web_content_process_terminate\(diagnostic_log::process_ended\)/);
   });
 
   it('[UI-113] each entry has the keys core reads, and the shell keeps as many as core shows', () => {

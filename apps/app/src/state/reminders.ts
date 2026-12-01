@@ -16,6 +16,8 @@ import {
   writeLocal,
   type ReminderPlan,
   type Schema,
+  type ClickKind,
+  type NotifyPermission,
 } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import type { Ref } from 'vue';
@@ -47,6 +49,10 @@ export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   showProblem: ShowProblem;
   /** [UI-113] ADR 223's amendment: a plan that changed what the OS holds, for the diagnostic log (iOS only). */
   planned?: (plan: ReminderPlan) => void;
+  /** [UI-113] ADR 243 decision 8: what a click did, for the diagnostic log, once it is done; where a log is kept. */
+  clickDone?: (kind: ClickKind) => void;
+  /** [UI-113] ADR 243 decision 10: the permission as read, when it changed this page; where a log is kept. */
+  permissionRead?: (permission: NotifyPermission) => void;
 }
 
 /** Inside a job: nothing planned, and every reminder the OS holds for this app withdrawn ([UI-106]). */
@@ -77,10 +83,19 @@ async function switchesOf(local: RemindersDeps['localState']): Promise<[boolean,
   return [notify ?? false, morningSummaryOn(morning)];
 }
 
+/** [UI-113] ADR 243 decision 10: the one setter of the permission as read, its line written when it changed this page. */
+const permissionSetter =
+  (d: Pick<RemindersDeps, 'state' | 'permissionRead'>) =>
+  (p: NotifyPermission): void => {
+    if (p !== d.state.notify.permission) d.permissionRead?.(p);
+    d.state.notify.permission = p;
+  };
+
 export function createReminders(d: RemindersDeps) {
   const { state, notifier } = d;
 
   const withdrawOnce = onceARun(state);
+  const readPermission = permissionSetter(d);
 
   /**
    * Inside a job: the switch as kept (another window may have changed it); on, what the OS says now and, allowed, the plan
@@ -93,7 +108,7 @@ export function createReminders(d: RemindersDeps) {
     if (!notifier || !s) return;
     [state.notify.on, state.notify.morning] = await switchesOf(d.localState);
     if (!state.notify.on) return withdrawOnce(notifier);
-    state.notify.permission = await notifier.permission();
+    readPermission(await notifier.permission());
     if (notifyState(state.notify.on, state.notify.permission) !== 'on') return void (state.notify.full = false); // review F3 of d3864f8: nothing planned, so not full; R-456
     const planned = await upcomingReminders(d.core, s, { morning: state.notify.morning });
     const changes = reminderChanges(await notifier.held(), planned, await notifier.next());
@@ -110,7 +125,7 @@ export function createReminders(d: RemindersDeps) {
    */
   async function shown(): Promise<void> {
     if (!notifier) return;
-    state.notify.permission = await notifier.permission();
+    readPermission(await notifier.permission());
     await plan();
   }
 
@@ -134,7 +149,7 @@ export function createReminders(d: RemindersDeps) {
     notifier.ask().then(
       (permission) =>
         d.post(async () => {
-          state.notify.permission = permission;
+          readPermission(permission);
           // review F3 of d035723: no answer (the ask dismissed) keeps nothing: kept on, the switch would read off (D148) and
           // turn itself on when the OS later allowed, which the owner ruled out
           if (permission === 'prompt') return;
@@ -189,10 +204,10 @@ function clickListener(d: RemindersDeps): () => void {
     d.post(async () => {
       const opens = readClick(data);
       const s = d.schema.value;
-      if (!opens || !s) return;
+      if (!opens || !s) return d.clickDone?.(opens ? 'not-ready' : 'unread');
       const outcome = await clickOutcome(d.core, s, opens);
       if (outcome.say) d.toast(outcome.say);
-      if (!outcome.today && !outcome.select) return;
+      if (!outcome.today && !outcome.select) return d.clickDone?.(outcome.kind);
       const { today, edit, select } = outcome;
       const todayId = builtinViewId(d.core, 'today');
       await d.openFromOutside(async () => {
@@ -201,6 +216,7 @@ function clickListener(d: RemindersDeps): () => void {
         if (select) await d.openTask(select);
         else if (opens.kind === 'today') d.jumpList(null); // ADR 239 decision 3: the summary, about Today's tasks: Today at its top; Today's notice as before
       }, 'outside'); // [UI-110] "as choosing it in quick find does" (D153)
+      d.clickDone?.(outcome.kind); // [UI-113] once opened: a failure is the job's error line instead
     }, 'Open what the reminder names');
   /**
    * [UI-110] Listens for clicks, called once, by the start, after its job and the restore of kept text are queued (review F1

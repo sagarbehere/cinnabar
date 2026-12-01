@@ -9,7 +9,7 @@ import { createReminders } from './state/reminders';
 import { createSettings } from './state/settings';
 import { createSync } from './state/sync';
 import { createUpdates } from './state/updates';
-import { createWakes, planNoter, type WakesDeps } from './state/wakes';
+import { clickNoter, createWakes, permissionNoter, planNoter, type WakesDeps } from './state/wakes';
 import type { EntrySection, MenuSection, PickerSection } from './store-editing';
 import type { StoreFoundation } from './store-foundation';
 import type { ListSection, SelectionSection, CommandSection } from './store-list';
@@ -108,6 +108,9 @@ export type SettingsSection = ReturnType<typeof settingsSection>;
 
 /** An optional dependency given only when there is one (`exactOptionalPropertyTypes`). */
 const withPlanned = (planned: ReturnType<typeof planNoter>) => (planned ? { planned } : {});
+const withClickDone = (clickDone: ReturnType<typeof clickNoter>) => (clickDone ? { clickDone } : {});
+const withPermissionRead = (permissionRead: ReturnType<typeof permissionNoter>) =>
+  permissionRead ? { permissionRead } : {};
 
 /** This device's own parts: keeping the data in a browser ([UI-40]), reminders ([UI-106], [UI-108]) and updates ([UI-81]). */
 function deviceParts(
@@ -127,6 +130,8 @@ function deviceParts(
     notifier: o.notifier,
     localState: o.localState,
     ...withPlanned(planNoter(o.log)), // [UI-113] the plan's line, where a log is kept
+    ...withClickDone(clickNoter(o.log)), // [UI-113] ADR 243 decision 8: a click's line
+    ...withPermissionRead(permissionNoter(o.log)), // decision 10: the permission's
   });
   const wakes = wakesFor(o, {
     state: d.state,

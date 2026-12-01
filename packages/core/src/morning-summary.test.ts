@@ -104,15 +104,33 @@ describe('[UI-105] each morning’s Today, read from the Today view’s own filt
       problem: 'needsRepair',
     });
     const notice = { kind: 'todayProblem' } as const;
-    expect(await clickOutcome(t.ctx, s, notice)).toEqual({ today: true, edit: true, select: null, say: null });
+    expect(await clickOutcome(t.ctx, s, notice)).toEqual({
+      today: true,
+      edit: true,
+      select: null,
+      say: null,
+      kind: 'today-editor',
+    });
     await todayFilter(t, 'open');
-    expect(await clickOutcome(t.ctx, s, notice)).toEqual({ today: true, edit: false, select: null, say: null });
+    expect(await clickOutcome(t.ctx, s, notice)).toEqual({
+      today: true,
+      edit: false,
+      select: null,
+      say: null,
+      kind: 'today',
+    });
     await inTx(t.ctx, (tx) => deleteView(tx, t.ctx, { id: today }));
     expect(await todayMornings(t.ctx, s, [{ day: DAY, at: zonedInstant(DAY, '09:00', ZONE) }])).toEqual({
       kind: 'problem',
       problem: 'missing',
     });
-    expect(await clickOutcome(t.ctx, s, notice)).toEqual({ today: false, edit: false, select: null, say: null });
+    expect(await clickOutcome(t.ctx, s, notice)).toEqual({
+      today: false,
+      edit: false,
+      select: null,
+      say: null,
+      kind: 'no-today',
+    });
   });
 });
 

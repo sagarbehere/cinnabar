@@ -3,6 +3,10 @@
 // step to the wake log; and the log as Help → Diagnostics shows and copies it ([UI-116]).
 import {
   busyDetail,
+  clickDetail,
+  type ClickKind,
+  type NotifyPermission,
+  permissionDetail,
   failedDetail,
   secondsDetail,
   unsyncedDetail,
@@ -337,4 +341,16 @@ export function guardNoter(shell: DiagnosticLog | null): (note: GuardNote) => vo
 export function planNoter(shell: DiagnosticLog | null): ((plan: ReminderPlan) => void) | undefined {
   if (!shell) return undefined;
   return (plan) => void shell.log('plan', planDetail(plan)).catch(reportLogFailure);
+}
+
+/** [UI-113] ADR 243 decision 10: where a log is kept, the notification permission as read when it changed. */
+export function permissionNoter(shell: DiagnosticLog | null): ((p: NotifyPermission) => void) | undefined {
+  if (!shell) return undefined;
+  return (p) => void shell.log('permission', permissionDetail(p)).catch(reportLogFailure);
+}
+
+/** [UI-113] ADR 243 decision 8: where a log is kept, what each notification's click did, written to it. */
+export function clickNoter(shell: DiagnosticLog | null): ((kind: ClickKind) => void) | undefined {
+  if (!shell) return undefined;
+  return (kind) => void shell.log('click', clickDetail(kind)).catch(reportLogFailure);
 }

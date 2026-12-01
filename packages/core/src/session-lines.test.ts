@@ -15,9 +15,15 @@ import {
   syncActionDetail,
   type SyncAction,
   type SyncDrop,
+  readReloadMark,
+  RELOAD_MARK_MS,
+  reloadedDetail,
+  reloadMark,
+  updateCheckDetail,
+  updateOutcome,
 } from './session-lines';
 import { LOST_GRACE_MS, syncShown } from './sync-status';
-import { wakeLines } from './wake-log';
+import { TERMINATED_AGAIN, wakeLines } from './wake-log';
 
 const at = (ms: number) => `t${ms}`;
 const shown = (step: 'error' | 'repaired', detail: string) => wakeLines([{ at: 0, step, detail }], at)[0];
@@ -132,5 +138,32 @@ describe('sync, the start and the account in the diagnostic log (ADR 243 decisio
       'Sync: resumed',
       'Sync: stopped',
     ]);
+  });
+});
+
+describe('reloads, the update check and the page’s process (ADR 243 decisions 7, 9, 11)', () => {
+  it('[UI-113] a reload’s mark read by the next start: its reason when young and known; anything else none', () => {
+    const mark = reloadMark('stuck-checked', 1_000);
+    expect(readReloadMark(mark, 5_000)).toBe('stuck-checked');
+    expect(reloadedDetail('stuck-checked')).toBe('Reloaded: a stuck database (ADR 233)');
+    expect(readReloadMark(mark, 1_000 + RELOAD_MARK_MS)).toBeNull(); // a crash's leftover
+    expect(readReloadMark(mark, 500)).toBeNull(); // the clock set back
+    for (const text of [null, '', '{', '{"why":"later","at":1000}', '{"why":"join"}', '[1]'])
+      expect(readReloadMark(text, 2_000), String(text)).toBeNull();
+  });
+
+  it('[UI-81] [UI-113] the update check’s answer: a version as parsed, the latest, or not a version; never its text', () => {
+    expect(updateOutcome(' 99.0.0\n', '0.9.0')).toEqual({ kind: 'newer', version: '99.0.0' });
+    expect(updateOutcome('0.9.0', '0.9.0')).toEqual({ kind: 'latest' });
+    expect(updateOutcome('<html>zqx</html>', '0.9.0')).toEqual({ kind: 'unreadable' });
+    expect(updateCheckDetail({ kind: 'unreadable' })).not.toContain('zqx');
+  });
+
+  it('[UI-113] the shell’s line as WebKit ends the page’s process: reloading, or not again within a minute', () => {
+    const words = (detail?: string) => wakeLines([{ at: 0, step: 'terminated', ...(detail ? { detail } : {}) }], at)[0];
+    expect(words()).toBe('t0 · The system ended the page’s process; reloading');
+    expect(words(TERMINATED_AGAIN)).toBe(
+      't0 · The system ended the page’s process again within a minute; not reloading',
+    );
   });
 });

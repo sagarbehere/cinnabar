@@ -4,6 +4,8 @@
 
 use std::sync::Mutex;
 
+use tauri::Manager;
+
 /// [UI-113] What the log keeps: core's `WAKE_LOG_LIMIT` (held to it by `tests/integration/wake-log-shell.test.ts`).
 const LOG_LIMIT: usize = 1000;
 
@@ -46,6 +48,51 @@ pub fn append_all(app: &tauri::AppHandle, at: u64, entries: &[(&str, Option<&str
     let start = lines.len().saturating_sub(LOG_LIMIT);
     let text: String = lines[start..].iter().map(|line| format!("{line}\n")).collect();
     crate::shell_files::write_whole(&file, &text)
+}
+
+/// A step the shell can't report to anyone but the log: written now, or printed if even the log fails (no window to show
+/// it: iOS may have woken the app with no page yet).
+pub fn note(app: &tauri::AppHandle, step: &str, detail: Option<&str>) {
+    note_at(app, now_ms(), step, detail);
+}
+
+/// `note` at `at`: one entry in the shape core's `readWakeLog` reads, a step of core's `WAKE_STEPS`, the log keeping the
+/// last `LOG_LIMIT` (each held to core's by `tests/integration/wake-log-shell.test.ts`).
+pub fn note_at(app: &tauri::AppHandle, at: u64, step: &str, detail: Option<&str>) {
+    if let Err(e) = append_all(app, at, &[(step, detail)]) {
+        eprintln!("[UI-113] the wake log couldn't be written ({step}): {e}");
+    }
+}
+
+/// [UI-113] ADR 243 decision 11 (D192): the page's process isn't reloaded again within this long of the last such reload.
+const RELOAD_AGAIN_MS: u64 = 60_000;
+
+/// When the shell last reloaded a page whose process the system ended.
+static LAST_RELOAD: Mutex<Option<u64>> = Mutex::new(None);
+
+/// [UI-113] ADR 243 decision 11: WebKit ended the page's process (memory, mostly): written, then the page reloaded, so the
+/// app comes back as a launch would, rather than staying blank; not again within a minute of the last (a page whose
+/// process dies as it starts would reload without end), when it says so (core's detail `again`) and the window stays
+/// as WebKit leaves it. On iOS it is heard when the app next runs, so its time may be the return.
+pub fn process_ended(webview: &tauri::Webview) {
+    let app = webview.app_handle();
+    let now = now_ms();
+    let again = {
+        let mut last = lock(&LAST_RELOAD);
+        let again = last.is_some_and(|at| now.saturating_sub(at) < RELOAD_AGAIN_MS);
+        if !again {
+            *last = Some(now);
+        }
+        again
+    };
+    if again {
+        note(app, "terminated", Some("again"));
+        return;
+    }
+    note(app, "terminated", None);
+    if let Err(e) = webview.reload() {
+        eprintln!("[UI-113] the page couldn't be reloaded after its process ended: {e}");
+    }
 }
 
 /// [UI-113] One entry of a batch the page writes together.

@@ -578,6 +578,51 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect(plans()).toHaveLength(1);
   });
 
+  it('[UI-113] [UI-110] ADR 243 decision 8: each click’s line says what it did once done, never a title or an id', async () => {
+    const { os, notifier } = testNotifier();
+    const logged: string[] = [];
+    const shell = loggingShell(logged);
+    const t = await createTestStore({ notifier, log: shell });
+    const call = await t.core.task({ title: 'Call zqx', due_date: TOMORROW, due_time: '15:00' });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    const data = (title: string) => clickData([...os.held.values()].find((h) => h.reminder.title === title)!.reminder);
+    os.click(data('Call zqx'));
+    await t.store.idle();
+    os.click(data('Today'));
+    await t.store.idle();
+    await writtenElsewhere(t.core, 'task', call, { isDeleted: 1, deleted_at: '2026-01-01T00:00:00.000Z' });
+    os.click({ opens: JSON.stringify({ kind: 'task', taskId: call, kinds: ['due'], occurrence: null }) });
+    await t.store.idle();
+    os.click({ opens: 'left by another version' });
+    await t.store.idle();
+    const clicks = logged.filter((l) => l.startsWith('click '));
+    expect(clicks).toEqual([
+      expect.stringMatching(/^click A notification clicked: its task opened in (Today|another list)$/),
+      'click A notification clicked: Today opened at its top',
+      'click A notification clicked: its task was gone',
+      'click A notification clicked: nothing opened (its data didn’t read)',
+    ]);
+    expect(clicks.join('\n')).not.toMatch(new RegExp(`zqx|${call}`));
+  });
+
+  it('[UI-113] ADR 243 decision 10: the permission as read, written when it changed this page, from its one setter', async () => {
+    const { os, notifier } = testNotifier('denied');
+    const logged: string[] = [];
+    const t = await createTestStore({ notifier, log: loggingShell(logged) });
+    await t.store.run('settings.notifyOn');
+    await t.store.idle();
+    t.store.recheckNotify(); // still refused: no line
+    await t.store.idle();
+    os.permission = 'granted';
+    t.store.recheckNotify();
+    await t.store.idle();
+    expect(logged.filter((l) => l.startsWith('permission '))).toEqual([
+      'permission Notifications: not allowed',
+      'permission Notifications: allowed',
+    ]);
+  });
+
   it('[UI-113] on iOS the store hands every module the measured storage, values and notifier: a slow job names its slow call (review F2 of 9c9fb93)', async () => {
     const { notifier } = testNotifier('granted', 'iOS');
     const slow: Notifier = {

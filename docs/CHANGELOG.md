@@ -6,6 +6,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ### Added
 - Help → Diagnostics, on the iPhone, iPad and Mac, now also notes each error the app hit (what failed and its kind, never what your tasks say) and each repair it made after a conflict between devices; the same one coming again is counted rather than written each time.
+- Help → Diagnostics also notes what a notification's click opened, why the app reloaded itself, the notification permission when it changes, on the Mac a slow return to the app and each new-version check's answer, and when the system ended the app's page; in that last case the app now reloads by itself instead of staying blank.
 - Help → Diagnostics also notes when sync lost its connection or failed and when it was up to date again, when you turned sync on, paused, resumed or stopped it, how long each start took and how soon sync was up to date after it, and the account's size (counts only).
 - In the Mac app, Help has a *Diagnostics* page too, as on the iPhone and iPad: what the app did and how long its slow steps took, kept on this Mac only, never what your tasks say; *Copy* to send it to support.
 - Tasks you tick off one after another now stay until 2 seconds after the last tick, then leave together, so the list moves once when you pause instead of after each tick (a repeating task's held row too; a task edited out of the view keeps its own 5 seconds). On the phone, a swipe you started just before the list moved now acts on its task instead of being ignored.

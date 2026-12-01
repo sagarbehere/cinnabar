@@ -5,7 +5,7 @@
 import { logDetail, type LogDetail } from './log-detail';
 import { plural } from './plural';
 import type { FailureKind } from '@cinnabar/storage/adapter';
-import { seconds, wholeSeconds } from './wake-log';
+import { evoluMeanwhile, seconds, SHOWN_ALWAYS_MS, wholeSeconds } from './wake-log';
 
 /** ADR 233 decision 1: a showing after a hide this long or longer is checked. */
 export const STUCK_HIDE_MS = 60_000;
@@ -66,7 +66,8 @@ export type StuckOutcome =
  * answered after 23.1 s" (or "it hadn't answered when the page was hidden again after 30.2 s"), or the probe's failure
  * by its kind; a reload called off when something came while its line was written.
  */
-export function stuckDetail(hiddenMs: number, o: StuckOutcome): LogDetail {
+export function stuckDetail(hiddenMs: number, o: StuckOutcome, events?: readonly string[]): LogDetail {
+  if (events) return logDetail(`${stuckDetail(hiddenMs, o)}${evoluMeanwhile(events)}`); // ADR 243 decision 5
   const head = `Shown again after ${wholeSeconds(hiddenMs)}: the database`;
   const late = `${head} didn’t answer in ${seconds(STUCK_WAIT_MS)}`;
   if ('failed' in o) return logDetail(`${head}’s probe failed: ${o.failed}`);
@@ -81,3 +82,13 @@ export function stuckDetail(hiddenMs: number, o: StuckOutcome): LogDetail {
       : `${kept}: it hadn’t answered when the page was hidden again after ${seconds(o.hiddenAgainMs)}`,
   );
 }
+
+/**
+ * [UI-113] ADR 243 decision 5: a showing the stuck check doesn't measure (a hide shorter than `STUCK_HIDE_MS`), on the
+ * Mac, where no trace runs: its probe is written in the check's words when it took `SHOWN_ALWAYS_MS` or more, or
+ * failed. A start's first showing (no hide) isn't one.
+ */
+export const shortShowingWritten = (
+  hiddenMs: number | null,
+  o: { answeredMs: number } | { failed: unknown },
+): boolean => hiddenMs !== null && !stuckChecked(hiddenMs) && ('failed' in o || o.answeredMs >= SHOWN_ALWAYS_MS);

@@ -5,6 +5,10 @@ import type { FailureKind, SyncStatus } from '@cinnabar/storage/adapter';
 import type { CommandId } from './commands/args';
 import { logDetail, type CodeWords, type LogDetail } from './log-detail';
 import { pluralForm } from './plural';
+import { isNewerVersion, isVersion } from './updates';
+import type { ClickKind, NotifyPermission } from './reminders';
+import { isRecord } from '@cinnabar/filter';
+import { parsedJson } from './json';
 import { REPAIR_KINDS, type MaintenanceReport, type RepairKind } from './maintenance';
 import type { SyncShown } from './sync-status';
 import { seconds, secondsText, syncAtBudget, syncFailedWords } from './wake-log';
@@ -148,3 +152,92 @@ export type SyncAction = keyof typeof SYNC_ACTIONS;
 
 /** [UI-113] The person's turning sync on, pausing, resuming or stopping it, from the command that does it. */
 export const syncActionDetail = (action: SyncAction): LogDetail => logDetail(SYNC_ACTIONS[action]);
+
+/** [UI-81] [UI-113] ADR 243 decision 7: what the Mac's update check came to. */
+export type UpdateOutcome =
+  | { kind: 'newer'; version: string }
+  | { kind: 'latest' }
+  | { kind: 'unreadable' }
+  | { kind: 'failed'; failure: FailureKind };
+
+/** The update check's answer as an outcome: a version newer than `mine` (as parsed: three numbers), the latest, or not a version. */
+export function updateOutcome(answer: string, mine: string): UpdateOutcome {
+  const version = answer.trim();
+  if (!isVersion(version)) return { kind: 'unreadable' };
+  return isNewerVersion(version, mine) ? { kind: 'newer', version } : { kind: 'latest' };
+}
+
+/**
+ * [UI-113] ADR 243 decision 7: "Looked for a new version: 0.10.0 is out", "…: this is the latest", "…: the answer
+ * didn’t read as a version", or "Looking for a new version failed: <kind>"; never the answer's text.
+ */
+export function updateCheckDetail(o: UpdateOutcome): LogDetail {
+  const looked = 'Looked for a new version';
+  switch (o.kind) {
+    case 'newer':
+      return logDetail(`${looked}: ${o.version} is out`);
+    case 'latest':
+      return logDetail(`${looked}: this is the latest`);
+    case 'unreadable':
+      return logDetail(`${looked}: the answer didn’t read as a version`);
+    case 'failed':
+      return logDetail(`Looking for a new version failed: ${o.failure}`);
+  }
+}
+
+/** [UI-113] ADR 243 decision 8: each click's kind in words (`ClickKind`, core's `clickOutcome`); never a title nor an id. */
+const CLICK_LINE_WORDS: Record<ClickKind, string> = {
+  'task-today': 'its task opened in Today',
+  'task-list': 'its task opened in another list',
+  'occurrence-done': 'its task opened; its occurrence was done since',
+  deleted: 'its task was gone',
+  done: 'its task was done',
+  today: 'Today opened at its top',
+  'today-editor': 'Today’s view editor opened (Today needs repair)',
+  'no-today': 'nothing opened (no Today)',
+  unread: 'nothing opened (its data didn’t read)',
+  'not-ready': 'nothing opened (the app wasn’t ready)',
+};
+
+/** [UI-110] [UI-113] "A notification clicked: its task opened in Today". */
+export const clickDetail = (kind: ClickKind): LogDetail =>
+  logDetail(`A notification clicked: ${CLICK_LINE_WORDS[kind]}`);
+
+/** [UI-113] ADR 243 decision 9: why the app reloaded itself, each caller's own, in the words of its line. */
+const RELOAD_WORDS = {
+  erase: 'this device’s data erased',
+  join: 'another account joined',
+  'followed-other-window': 'following another window’s erase or join',
+  'person-reload': 'Reload pressed on a message',
+  'start-again': 'a start that failed while hidden, tried again',
+  'stuck-checked': 'a stuck database (ADR 233)',
+  update: 'a new version',
+} as const;
+export type ReloadReason = keyof typeof RELOAD_WORDS;
+
+/** A reload's mark this old or older, read by a start, is no reload of this page's (a mark left by a crash). */
+export const RELOAD_MARK_MS = 10_000;
+
+/** [UI-113] What a reload leaves for the next start: its reason and when, as text the page keeps for its session. */
+export const reloadMark = (why: ReloadReason, at: number): string => JSON.stringify({ why, at });
+
+/** The reason a mark holds, when it reads and is younger than `RELOAD_MARK_MS` at `now`; null otherwise (lesson 6). */
+export function readReloadMark(text: string | null, now: number): ReloadReason | null {
+  const v: unknown = text === null ? null : parsedJson(text)?.value;
+  if (!isRecord(v) || typeof v.why !== 'string' || !Object.hasOwn(RELOAD_WORDS, v.why)) return null;
+  if (typeof v.at !== 'number' || now - v.at >= RELOAD_MARK_MS || now < v.at) return null;
+  return v.why as ReloadReason;
+}
+
+/** [UI-113] ADR 243 decision 9: "Reloaded: a new version", written by the start after the reload. */
+export const reloadedDetail = (why: ReloadReason): LogDetail => logDetail(`Reloaded: ${RELOAD_WORDS[why]}`);
+
+/** [UI-113] ADR 243 decision 10: the notification permission as the app reads it, in its line's words. */
+const PERMISSION_WORDS: Record<NotifyPermission, string> = {
+  granted: 'allowed',
+  denied: 'not allowed',
+  prompt: 'not asked yet',
+};
+
+/** [UI-113] "Notifications: allowed", written when it differs from the last one written this page. */
+export const permissionDetail = (p: NotifyPermission): LogDetail => logDetail(`Notifications: ${PERMISSION_WORDS[p]}`);

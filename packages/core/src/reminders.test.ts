@@ -435,18 +435,26 @@ describe('[UI-110] a click', () => {
     ];
     await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [gone] })));
     await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [done] })));
-    expect(await clickOutcome(t.ctx, s, open(kept))).toEqual({ today: false, edit: false, select: kept, say: null });
+    expect(await clickOutcome(t.ctx, s, open(kept))).toEqual({
+      today: false,
+      edit: false,
+      select: kept,
+      say: null,
+      kind: 'task-list',
+    });
     expect(await clickOutcome(t.ctx, s, open(gone))).toEqual({
       today: false,
       edit: false,
       select: null,
       say: 'That task is deleted',
+      kind: 'deleted',
     });
     expect(await clickOutcome(t.ctx, s, open(done))).toEqual({
       today: false,
       edit: false,
       select: null,
       say: 'That task is done',
+      kind: 'done',
     });
   });
 
@@ -463,6 +471,7 @@ describe('[UI-110] a click', () => {
       edit: false,
       select: id,
       say: null,
+      kind: 'task-list',
     }); // not yet completed
     await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids: [id] })));
     expect(await clickOutcome(t.ctx, await t.schema(), planned!.opens)).toEqual({
@@ -470,6 +479,7 @@ describe('[UI-110] a click', () => {
       edit: false,
       select: id,
       say: 'Already completed · next Tue 17 Nov',
+      kind: 'occurrence-done',
     });
   });
 
@@ -480,8 +490,20 @@ describe('[UI-110] a click', () => {
     await seedNewAccount(t.ctx);
     const s = await t.schema();
     const later = await t.task({ title: 'Next week', do_date: '2026-11-23', do_time: '09:00' });
-    expect(await clickOutcome(t.ctx, s, open(listed))).toEqual({ today: true, edit: false, select: listed, say: null });
-    expect(await clickOutcome(t.ctx, s, open(later))).toEqual({ today: false, edit: false, select: later, say: null });
+    expect(await clickOutcome(t.ctx, s, open(listed))).toEqual({
+      today: true,
+      edit: false,
+      select: listed,
+      say: null,
+      kind: 'task-today',
+    });
+    expect(await clickOutcome(t.ctx, s, open(later))).toEqual({
+      today: false,
+      edit: false,
+      select: later,
+      say: null,
+      kind: 'task-list',
+    });
   });
 
   it('[UI-110] ADR 239 decision 3: the morning summary opens Today with nothing selected, its first named task open, gone or none', async () => {
@@ -493,6 +515,7 @@ describe('[UI-110] a click', () => {
       edit: false,
       select: null,
       say: null,
+      kind: 'today',
     });
     await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [id] })));
     expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: id })).toEqual({
@@ -500,12 +523,14 @@ describe('[UI-110] a click', () => {
       edit: false,
       select: null,
       say: null,
+      kind: 'today',
     });
     expect(await clickOutcome(t.ctx, s, { kind: 'today', taskId: null })).toEqual({
       today: true,
       edit: false,
       select: null,
       say: null,
+      kind: 'today',
     });
   });
 

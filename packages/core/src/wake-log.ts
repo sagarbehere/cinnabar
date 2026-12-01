@@ -48,6 +48,11 @@ export const WAKE_STEPS = [
   'connection',
   'startTimes',
   'account',
+  'update',
+  'click',
+  'reloaded',
+  'permission',
+  'terminated',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -65,6 +70,12 @@ export interface WakeEntry {
    */
   detail?: string;
 }
+
+/**
+ * [UI-113] ADR 243 decision 11: the shell's detail of a `terminated` line when its page's process ended again within a
+ * minute of its last reload, so it didn't reload (`diagnostic_log.rs`, held to this by `wake-log-shell.test.ts`).
+ */
+export const TERMINATED_AGAIN = 'again';
 
 /** At most this many entries are kept and shown (the shell trims the file to it: its `LOG_LIMIT`, held to this by the same test). */
 export const WAKE_LOG_LIMIT = 1000; // ADR 232 decision 2: about two weeks on the owner's phone, traces and slow jobs among them
@@ -141,6 +152,15 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   connection: (d) => d, // ADR 243 decisions 4 and 6: worded as written (`connectionStep`, `startSyncLine`)
   startTimes: (d) => d, // ADR 243 decision 6 (`startTimesDetail`)
   account: (d) => d, // ADR 243 decision 13 (`accountDetail`)
+  update: (d) => d, // ADR 243 decision 7 (`updateCheckDetail`)
+  click: (d) => d, // ADR 243 decision 8 (`clickDetail`)
+  reloaded: (d) => d, // ADR 243 decision 9 (`reloadedDetail`)
+  permission: (d) => d, // ADR 243 decision 10 (`permissionDetail`)
+  terminated: (d) =>
+    // ADR 243 decision 11: the shell's, as WebKit ends the page's process
+    d === TERMINATED_AGAIN
+      ? 'The system ended the page’s process again within a minute; not reloading'
+      : 'The system ended the page’s process; reloading',
   paused: (d) => (d ? `The page last ran at ${secondsText(d)} in the wake` : 'The page didn’t run in the wake'), // the shell's, as iOS or it ended one
 };
 
@@ -242,15 +262,15 @@ export const TRACE_JOB_MS = 400;
  * aren't kept (`evolu`: *Detailed timing* off, ADR 232 decision 5).
  */
 export function shownDetail(p: ShownProbe & { evolu: boolean }): LogDetail {
-  const evolu = !p.evolu
-    ? ''
-    : p.events.length
-      ? `; Evolu meanwhile: ${eventCounts(p.events)}`
-      : '; Evolu logged nothing meanwhile';
+  const evolu = p.evolu ? evoluMeanwhile(p.events) : '';
   return logDetail(
     `${seconds(p.answeredMs)} (run after ${seconds(p.ranMs)}; the page paused ${seconds(p.pausedMs)} at most)${evolu}`,
   );
 }
+
+/** [UI-113] Evolu's events during a measured wait, as a line's last clause: each once, in order, with its count. */
+export const evoluMeanwhile = (events: readonly string[]): string =>
+  events.length ? `; Evolu meanwhile: ${eventCounts(events)}` : '; Evolu logged nothing meanwhile';
 
 /** [UI-113] A `sync` entry's detail: sync's words and the seconds since the wake began, as `syncStepDetail` writes them. */
 const SYNC_SEPARATOR = '\t';

@@ -17,7 +17,7 @@ use objc2::runtime::{AnyClass, AnyObject, Bool};
 use objc2_foundation::{NSDate, NSDictionary, NSError, NSString};
 use tauri::{Emitter, Manager};
 
-use crate::diagnostic_log::{append_all, lock, now_ms};
+use crate::diagnostic_log::{lock, note, note_at, now_ms};
 
 #[link(name = "BackgroundTasks", kind = "framework")]
 unsafe extern "C" {}
@@ -140,20 +140,6 @@ fn rust_error_kind(e: &impl std::fmt::Debug) -> String {
     let words = format!("{e:?}");
     let kind: String = words.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
     if kind.is_empty() { "Error".to_owned() } else { kind }
-}
-
-/// A step the shell can't report to anyone but the log: written now, or printed if even the log fails (no window to show
-/// it: iOS may have woken the app with no page yet).
-fn note(app: &tauri::AppHandle, step: &str, detail: Option<&str>) {
-    note_at(app, now_ms(), step, detail);
-}
-
-/// `note` at `at`: one entry in the shape core's `readWakeLog` reads, a step of core's `WAKE_STEPS`, the log keeping the
-/// last `LOG_LIMIT` (`diagnostic_log.rs`; each held to core's by `tests/integration/wake-log-shell.test.ts`).
-fn note_at(app: &tauri::AppHandle, at: u64, step: &str, detail: Option<&str>) {
-    if let Err(e) = append_all(app, at, &[(step, detail)]) {
-        eprintln!("[UI-113] the wake log couldn't be written ({step}): {e}");
-    }
 }
 
 /// Takes the kept task, if any, out of `PENDING`; the caller writes what it must, then ends it last (review F2 of 1ede575: once

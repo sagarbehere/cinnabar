@@ -1,7 +1,7 @@
 // [UI-81] The update's reload waits for this window's writes to be stored first, for a bounded time; [UI-73] a start that failed hidden reloads when shown.
 import { RELOAD_WRITES_WAIT_MS } from '@cinnabar/ui/logic';
-import { describe, expect, it } from 'vitest';
-import { afterFailedStart, afterWrites } from './reload';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterFailedStart, afterWrites, reloadPage, takeReloadMark } from './reload';
 
 /**
  * *Reload to update* through `afterWrites`, its waits moving a clock; `confirmedAt`: when the last write is confirmed
@@ -66,5 +66,49 @@ describe('a start that failed ([UI-73])', () => {
     const start = failedStart(false, true);
     start.showAgain();
     expect(start.did).toEqual(['message']);
+  });
+});
+
+/** A page's session storage in memory; `refuses`: every write throws, as a full or blocked one does. */
+function session(refuses = false) {
+  const kept = new Map<string, string>();
+  return {
+    kept,
+    getItem: (k: string) => kept.get(k) ?? null,
+    removeItem: (k: string) => void kept.delete(k),
+    setItem: (k: string, v: string) => {
+      if (refuses) throw new DOMException('full', 'QuotaExceededError');
+      kept.set(k, v);
+    },
+  };
+}
+
+describe('the reason a page reloaded itself (ADR 243 decision 9)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('[UI-113] kept before the reload, read once by the next start, then cleared; a launch has none', () => {
+    const reloads: number[] = [];
+    vi.stubGlobal('location', { reload: () => void reloads.push(1) });
+    const s = session();
+    expect(takeReloadMark(s)).toBeNull(); // a launch
+    reloadPage('join', s);
+    expect([reloads.length, takeReloadMark(s), takeReloadMark(s)]).toEqual([1, 'join', null]);
+  });
+
+  it('[UI-113] a mark 10 s old or more is no reload of this page’s; a storage that refuses still reloads', () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const reloads: number[] = [];
+    vi.stubGlobal('location', { reload: () => void reloads.push(1) });
+    const s = session();
+    reloadPage('update', s);
+    vi.setSystemTime(1_010_000);
+    expect(takeReloadMark(s)).toBeNull();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    reloadPage('erase', session(true));
+    expect(reloads).toHaveLength(2);
   });
 });

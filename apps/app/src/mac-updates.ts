@@ -3,11 +3,19 @@
 // download. It asks at launch, every 6 hours while the window is shown, and when the window is shown again once 6 hours
 // have passed since it last asked; a failed ask (offline, the address down) is logged and tried at the next one.
 import { APP_VERSION } from '@cinnabar/core/app-info';
-import { isNewerVersion, macDownloadPage, macLatestAddress, type NewVersion } from '@cinnabar/core';
+import {
+  macDownloadPage,
+  macLatestAddress,
+  updateCheckDetail,
+  updateOutcome,
+  type LogDetail,
+  type NewVersion,
+  type UpdateOutcome,
+} from '@cinnabar/core';
+import { failureKind } from '@cinnabar/storage/failure-words';
 import { MAC_UPDATE_CHECK_MS, whileShown, type ShownLife, type Timers } from '@cinnabar/ui/logic';
 import type { Host } from './host';
 import type { AppUpdates } from './service-worker';
-import type { ReportError } from './errors';
 
 export interface MacUpdateDeps {
   timers: Timers;
@@ -20,8 +28,10 @@ export interface MacUpdateDeps {
   latest: (address: string) => Promise<string>;
   /** Opens an address in the system's browser (`linkOpener`). */
   open: (url: string) => Promise<void>;
-  /** A failed ask (`reportError`). */
-  log: ReportError;
+  /** A failed ask, to the console: its line is the check's (`noted`, ADR 243 decision 3). */
+  log: (what: 'asking for the latest release failed', error: unknown) => void;
+  /** [UI-113] ADR 243 decision 7: the check's line, where a log is kept: its first answer, then each change. */
+  noted: ((detail: LogDetail) => void) | null;
 }
 
 export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps): AppUpdates | null {
@@ -31,6 +41,13 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
   let known: Extract<NewVersion, { kind: 'download' }> | null = null;
   let askedAt: number | null = null;
   let asking = false;
+  let lastNoted: string | null = null;
+  const note = (o: UpdateOutcome) => {
+    const detail = updateCheckDetail(o);
+    if (detail === lastNoted) return;
+    lastNoted = detail;
+    d.noted?.(detail);
+  };
   const ask = () => {
     if (asking) return;
     asking = true;
@@ -38,15 +55,16 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
     d.latest(macLatestAddress(website)).then(
       (answer) => {
         asking = false;
-        const version = answer.trim();
-        if (!isNewerVersion(version, APP_VERSION)) return;
-        if (known?.version === version) return;
-        known = { kind: 'download', version };
+        const outcome = updateOutcome(answer, APP_VERSION);
+        note(outcome);
+        if (outcome.kind !== 'newer' || known?.version === outcome.version) return;
+        known = { kind: 'download', version: outcome.version };
         for (const listener of listeners) listener(known);
       },
       (error: unknown) => {
         asking = false;
         d.log('asking for the latest release failed', error); // offline, most often: the next ask tries again
+        note({ kind: 'failed', failure: failureKind(error) });
       },
     );
   };

@@ -9,6 +9,7 @@ import {
   readSync,
   setRelay,
   type FatalProblem,
+  type ReloadReason,
 } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
 import type { StorageAdapter } from '@cinnabar/storage';
@@ -118,13 +119,13 @@ export function syncAccount(
   phrases: PhraseStore,
   host: {
     copy: (text: string) => Promise<void>;
-    reload: () => void;
+    reload: (why: ReloadReason) => void;
     signal: EraseSignal;
     show: (problem: { kind: FatalProblem; reason?: string }) => void;
     /** `?eraseWait=` */ eraseWaitMs?: number | undefined;
   },
 ): SyncAccount & { relay: string | null; paused: boolean } {
-  phrases.onKept?.(host.reload); // ADR 167 decision 5: another window joined an account, or erased this device's: this one follows it there
+  phrases.onKept?.(() => host.reload('followed-other-window')); // ADR 167 decision 5: another window joined an account, or erased this device's: this one follows it there
   followErase(host.signal, opened, host);
   return {
     phrase: opened.mnemonic,
@@ -140,7 +141,7 @@ export function syncAccount(
         { phrase, relay },
         { current: opened.mnemonic, phrases, local: opened.localState, oneWindow: opened.oneWindow },
       );
-      host.reload();
+      host.reload('join');
     },
     erase: async (seed) => {
       const end = await eraseAccount({
@@ -150,7 +151,7 @@ export function syncAccount(
         seed,
         waitMs: host.eraseWaitMs ?? ERASE_WAIT_MS,
       });
-      if (end === null) return host.reload();
+      if (end === null) return host.reload('erase');
       if (end.reason === 'held') return host.show({ kind: 'erase-failed', reason: ERASE_HELD });
       reportError('erasing this device’s data', end.error);
       return host.show({
@@ -186,10 +187,10 @@ export function browserEraseSignal(): EraseSignal {
 function followErase(
   signal: EraseSignal,
   opened: Pick<OpenedEvolu, 'dispose'>,
-  host: { reload: () => void; show: (problem: { kind: FatalProblem }) => void },
+  host: { reload: (why: ReloadReason) => void; show: (problem: { kind: FatalProblem }) => void },
 ) {
   signal.listen((news) => {
-    if (news === 'not-erased') return host.reload();
+    if (news === 'not-erased') return host.reload('followed-other-window');
     host.show({ kind: 'erasing-elsewhere' });
     return void opened
       .dispose()

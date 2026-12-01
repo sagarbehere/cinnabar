@@ -3,22 +3,56 @@
 // the reload the person asks for to update ([UI-81]) waits for those first, for at most `RELOAD_WRITES_WAIT_MS`. The
 // others decide for themselves: the stuck check reloads only when nothing waits (ADR 233), and a join or an erase
 // reloads onto another account, where what waited was the old one's; a start that failed while hidden had stored nothing.
-import { RELOAD_WRITES_POLL_MS, RELOAD_WRITES_WAIT_MS, windowWait } from '@cinnabar/ui/logic';
-import { consoleOnly } from './errors';
+import { readReloadMark, reloadMark, type ReloadReason } from '@cinnabar/core';
+import { RELOAD_WRITES_POLL_MS, RELOAD_WRITES_WAIT_MS, timerNow, windowWait } from '@cinnabar/ui/logic';
+import { consoleOnly, reportLogFailure } from './errors';
 import type { PageLife } from './page-life';
 import type { AppUpdates } from './service-worker';
 
-/**
- * Why the page reloads, which each caller says: `update`, the new version's hand-over, once `afterWrites` has waited
- * for this window's writes; `stuck-checked`, ADR 233's reload, which counted what would be lost and found nothing;
- * `account-changed`, a join or an erase, onto another account, where what waited was the old one's; `start-again`, a
- * start that failed while the page was hidden and before its store was made (`afterFailedStart`), so nothing was written. A reload for any
- * other reason needs a reason here first, and its own answer to what it would lose.
- */
-export type ReloadReason = 'update' | 'stuck-checked' | 'account-changed' | 'start-again';
+/** Where a reload's reason waits for the next start: the page's session storage, which a reload keeps. */
+const RELOAD_MARK_KEY = 'cinnabar:reloaded';
 
-/** Reloads the page, for `_why`: the caller's statement, read by the type and a reader, not at run time. */
-export const reloadPage = (_why: ReloadReason): void => location.reload();
+/**
+ * Reloads the page, for `why` (core's `ReloadReason`, each caller's own: `update`, the new version's hand-over, once
+ * `afterWrites` has waited for this window's writes; `stuck-checked`, ADR 233's, which counted what would be lost and
+ * found nothing; `erase`, `join` and `followed-other-window`, onto another account, where what waited was the old one's;
+ * `person-reload`, a message's *Reload*, shown only with no database to write; `start-again`, a start that failed
+ * while hidden before its store was made, so nothing was written). A reload for any other reason needs a reason there
+ * first, and its own answer to what it would lose. [UI-113] ADR 243 decision 9: the reason is kept first, synchronously
+ * (a reload never waits for a write: ADR 233), for the next start's line.
+ */
+export function reloadPage(why: ReloadReason, storage: Pick<Storage, 'setItem'> | null = pageSession()): void {
+  try {
+    storage?.setItem(RELOAD_MARK_KEY, reloadMark(why, timerNow()));
+  } catch (error) {
+    reportLogFailure(error); // a storage that refuses (a private window's): the reload goes on, its line lost
+  }
+  location.reload();
+}
+
+/** [UI-113] ADR 243 decision 9: the reason the page last reloaded itself, read once and cleared; null after a launch. */
+export function takeReloadMark(
+  storage: Pick<Storage, 'getItem' | 'removeItem'> | null = pageSession(),
+): ReloadReason | null {
+  try {
+    const text = storage?.getItem(RELOAD_MARK_KEY) ?? null;
+    storage?.removeItem(RELOAD_MARK_KEY);
+    return readReloadMark(text, timerNow());
+  } catch (error) {
+    reportLogFailure(error);
+    return null;
+  }
+}
+
+/** The page's session storage, or none where reading it throws (a sandboxed frame). */
+function pageSession(): Storage | null {
+  try {
+    return sessionStorage;
+  } catch (error) {
+    reportLogFailure(error);
+    return null;
+  }
+}
 
 export interface WrittenDeps {
   /** The writes the database hasn't confirmed (storage's `unconfirmedWrites`). */
@@ -74,7 +108,7 @@ export interface FailedStart {
  * phone started the app in the background, for a wake or a reminder's press on a locked phone) is tried again by a
  * reload when the page is next shown, which starts shown, so a second failure shows the message.
  */
-export function afterFailedStart(start: FailedStart, show: () => void, reload: (why: 'start-again') => void): void {
+export function afterFailedStart(start: FailedStart, show: () => void, reload: (why: ReloadReason) => void): void {
   if (start.life.shown() || start.storeMade) return show();
   start.life.onShown(() => reload('start-again'));
 }
