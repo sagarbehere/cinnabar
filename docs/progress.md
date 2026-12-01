@@ -16,7 +16,7 @@ _Last updated: 2026-12-01, the hundred-and-thirty-first session._
 
 ## Next
 
-**Deployed:** the Mac app 0.9.0 (v0.9.0 at 16f3ab1); the web app and TestFlight build 2458 at 5de5b32; the relay on Evolu 8.27.2. **Next numbers:** D192, B-237, R-625, Q151, OQ-36, ADR 243, UI-120. **Full run:** none passed since 5de5b32 (2856b7e's was stopped by low memory while Finzytrack's checks loaded the Mac): run one when the load is low; the web deploy and the session's end wait for it. A scoped review is due, after the week of use (the owner, 2026-11-26).
+**Deployed:** the Mac app 0.9.0 (v0.9.0 at 16f3ab1); the web app and TestFlight build 2458 at 5de5b32; the relay on Evolu 8.27.2. **Next numbers:** D192, B-237, R-625, Q151, OQ-36, ADR 243, UI-120. **Full run:** passed at bbc95af (2026-12-01); the web app can deploy from it. A scoped review is due, after the week of use (the owner, 2026-11-26).
 
 **In order:**
 1. **ADR 242's adjustments (B-236, the owner's yes, 2026-12-01):** walk every case on paper and show the owner first, then build: ticks in a quick run leave together, the guard's timing outside the queue and capped, the swipe, the guard in watch-only mode for a week.
