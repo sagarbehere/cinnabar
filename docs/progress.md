@@ -16,16 +16,15 @@ _Last updated: 2026-12-01, the hundred-and-thirty-second session._
 
 ## Next
 
-**Deployed:** the Mac app 0.9.0 (v0.9.0 at 16f3ab1); the web app and TestFlight build 2458 at 5de5b32; the relay on Evolu 8.27.2. **Next numbers:** D193, B-240, R-625, Q152, OQ-36, ADR 244, UI-120. **Full run:** passed at eef4204 (2026-12-01, ADR 243's three units); the web app can deploy from it. A scoped review is due, after the week of use (the owner, 2026-11-26).
+**Deployed:** 0.10.0 at 7cedb6f (the Mac app's release v0.10.0, TestFlight build 2504, the web app); the relay on Evolu 8.27.2. **Next numbers:** D193, B-240, R-625, Q152, OQ-36, ADR 244, UI-120. **Full run:** passed at eef4204 (2026-12-01); the version-bump gate (861c654) after it, its full run next. A scoped review is due, after the week of use (the owner, 2026-11-26).
 
 **In order:**
-1. **ADR 243's lines on the devices:** the next TestFlight and Mac builds carry them (errors, repairs, sync, the start, the account, clicks, reloads, the permission, the Mac's update check and short showings; the shell reloads a page whose process WebKit ended). The storage estimate in the account's line waits for a check on the iPhone and the Mac (decision 13).
+1. **ADR 243's lines on the devices:** 0.10.0 carries them (errors, repairs, sync, the start, the account, clicks, reloads, the permission, the Mac's update check and short showings; the shell reloads a page whose process WebKit ended). The storage estimate in the account's line waits for a check on the iPhone and the Mac (decision 13).
 2. **The click guard's week (ADR 242's amendment, decision 4):** watching from the first build that carries it (the Mac app, TestFlight, the web app); then the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
-3. **The web app** at a commit with a passed full run (Quick find's placement, notifications, the click guard watching, a run of ticks leaving together).
-4. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
-5. **The Mac release 0.10.0**, when the owner says (his further feedback first): `APP_VERSION`, the CHANGELOG's section, a full run, `release:mac` at the Mac's desktop, the data check, `--publish`, the banner tested from a 0.9.0 copy; then TestFlight and the web app of the same commit. On the iPhone then: the morning summary opening Today, a tap not swallowed.
-6. **Phase 7's week on the iPhone** (from 2026-11-26, ends 2026-12-03 at the earliest with no data loss; ADR 207's *As built*); the iPad's hand checks.
-7. **Launch** (`~/cinnabar-launch/launch-checklist.md`): the website is live (2026-11-30); the App Store submission after the week (manual release, screenshots, the scoped review first); then the links and the announcement. Nothing published without the owner's yes.
+3. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
+4. **0.10.0 on the devices:** the banner from 0.9.0 offering 0.10.0 (the owner, from v0.9.0's disk image); on the iPhone: the morning summary opening Today, a tap not swallowed.
+5. **Phase 7's week on the iPhone** (from 2026-11-26, ends 2026-12-03 at the earliest with no data loss; ADR 207's *As built*); the iPad's hand checks.
+6. **Launch** (`~/cinnabar-launch/launch-checklist.md`): the website is live (2026-11-30); the App Store submission after the week (manual release, screenshots, the scoped review first); then the links and the announcement. Nothing published without the owner's yes.
 
 **Then:** Phase 7's exit (`docs/phases.md`); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; a free public relay (the owner asked 2026-12-01: the VPS relay with per-owner quotas before any Cloudflare port, and its place beside paid hosted sync).
 
