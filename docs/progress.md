@@ -32,7 +32,6 @@ _Last updated: 2026-12-01, the hundred-and-thirty-second session._
 ## Waiting on the owner
 
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
-- The signing keys (`.p12`, `.p8`) into Bitwarden.
 - ADR 243 by hand, on the next builds: Help → Diagnostics shows a start's and the account's lines; on the Mac, a slow return after a short hide; a page whose process WebKit ends comes back by itself (no test can end it).
 - At the Mac: the Mac app's Help → Diagnostics (ADR 242's amendment decision 5: the start's line, a slow job's, a click guard line); ADR 233's Mac hand check (its amendment 2: locked two minutes, a "Shown again" line now in the Mac's Diagnostics); the cleared-storage screen's buttons on the Simulator.
 

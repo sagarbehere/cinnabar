@@ -70,7 +70,7 @@ Each build: `APPLE_DEVELOPMENT_TEAM=<team> APP_STORE_CONNECT_KEY_ID=<key> APP_ST
 
 ## Mac releases (ADR 219 decision 9, amendment 2)
 
-The Mac app's download: a Developer ID–signed, notarized `Cinnabar.dmg` on a GitHub release, for Apple Silicon, with the update check compiled in. Once per machine: the **Developer ID Application** certificate in the login keychain (`security find-identity -v -p codesigning` lists it), and the App Store Connect API key TestFlight uses (above). Back up the certificate's `.p12` and the key's `.p8` in the password manager.
+The Mac app's download: a Developer ID–signed, notarized `Cinnabar.dmg` on a GitHub release, for Apple Silicon, with the update check compiled in. Once per machine: the **Developer ID Application** certificate in the login keychain (`security find-identity -v -p codesigning` lists it), and the App Store Connect API key TestFlight uses (above). Both certificates (*Developer ID Application*, *Apple Distribution*) as `.p12` and the key's `.p8` are backed up in the owner's encrypted vault, beside a note of what each is and how to restore it (2026-12-01); a renewed certificate replaces its file there.
 
 Each release:
 1. Raise `APP_VERSION` in `packages/core/src/app-info.ts` (and its copies: `npm run gen`, `Cargo.toml`, the Xcode project's two files) in a commit; a full run passes on it.
