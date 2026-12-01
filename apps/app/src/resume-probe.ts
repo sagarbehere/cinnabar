@@ -9,6 +9,7 @@ import {
   secondsDetail,
   shownDetail,
   stageLines,
+  stuckChecked,
   TRACE_FAST_MS,
   TRACE_HOPS,
   traceLines,
@@ -30,7 +31,7 @@ import {
   windowEvery,
   windowWait,
 } from '@cinnabar/ui/logic';
-import { reportError, reportLogFailure } from './errors';
+import { consoleOnly, reportError, reportLogFailure } from './errors';
 import type { PageLife as AppPageLife } from './page-life';
 import type { Probe, ProbedShowing } from './showing-probe';
 import type { WakeShell } from './tauri-wakes';
@@ -68,6 +69,8 @@ export interface ResumeTraceDeps {
   log: (lines: readonly { step: WakeStep; detail: LogDetail }[]) => Promise<void>;
   /** A probe or the device's state that failed (an error, ADR 243 decision 3). */
   failed: (error: unknown) => void;
+  /** The showing's probe that failed where the stuck check writes its own line for it: the console alone. */
+  lined: (error: unknown) => void;
   /** The trace's lines that couldn't be written (the console alone). */
   logFailed: (error: unknown) => void;
 }
@@ -92,8 +95,15 @@ type FirstDatabase = { answeredMs: number; ranMs: number; pausedMs: number; even
 function sampler(
   d: ResumeTraceDeps,
   hops: readonly TraceHop[],
-  { shownAt, pausedMs, probe }: { shownAt: number; pausedMs: () => number; probe: () => Probe },
+  {
+    shownAt,
+    hiddenMs,
+    pausedMs,
+    probe,
+  }: { shownAt: number; hiddenMs: number | null; pausedMs: () => number; probe: () => Probe },
 ) {
+  // ADR 243 decision 3: the showing's probe, failed after a hide the stuck check measures, has that check's line: no second
+  const failed = (e: unknown, shared: boolean) => (shared && stuckChecked(hiddenMs) ? d.lined(e) : d.failed(e));
   const samples = Object.fromEntries(TRACE_HOPS.map((hop) => [hop, []])) as unknown as Record<TraceHop, TraceSample[]>;
   const waiting = new Map<TraceHop, number>();
   let first: FirstDatabase | null = null;
@@ -122,7 +132,7 @@ function sampler(
       },
       (e: unknown) => {
         if (!closed) waiting.delete(hop);
-        d.failed(e);
+        failed(e, given !== null);
       },
     );
   };
@@ -218,7 +228,7 @@ export function resumeTrace(
     const detailed = d.detailed(); // as the page is shown: the whole trace, or the database's probe alone
     const hops = detailed ? TRACE_HOPS : (['database'] as const);
     let [lastTick, lastSample, pausedMs] = [shownAt, shownAt, 0];
-    const s = sampler(d, hops, { shownAt, pausedMs: () => pausedMs, probe: showing.probe });
+    const s = sampler(d, hops, { shownAt, hiddenMs, pausedMs: () => pausedMs, probe: showing.probe });
     s.sendAll(); // the first at once: the moment shown is the one that matters
     const stop = d.every(PAUSE_TICK_MS, () => {
       const at = d.now();
@@ -315,6 +325,7 @@ export function deviceResumeProbe(
     device: wakes.deviceState,
     log: (lines) => wakes.logTogether(lines),
     failed: (e) => reportError('the trace', e),
+    lined: (e) => consoleOnly('the trace’s probe', e),
     logFailed: reportLogFailure,
   });
 }

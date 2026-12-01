@@ -2,7 +2,7 @@ import type { FailureKind } from '@cinnabar/storage/adapter';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { describe, expect, it } from 'vitest';
 import { NO_REPAIRS } from './maintenance';
-import { errorDetail, heldDetail, repairLines } from './session-lines';
+import { errorLine, heldDetail, repairLines } from './session-lines';
 import { wakeLines } from './wake-log';
 
 const at = (ms: number) => `t${ms}`;
@@ -11,7 +11,8 @@ const shown = (step: 'error' | 'repaired', detail: string) => wakeLines([{ at: 0
 describe('the lines of what happens while the app runs (ADR 243)', () => {
   it('[UI-113] an error: where, in the code’s words, and the failure’s type and causes, never its message', () => {
     const e = new TypeError('Cannot read “Buy milk”', { cause: new DOMException('denied', 'NotAllowedError') });
-    const detail = errorDetail('task.complete', failureKind(e));
+    const { key, detail } = errorLine('task.complete', failureKind(e));
+    expect(key).toBe('error task.complete TypeError ← NotAllowedError');
     expect(shown('error', detail)).toBe('t0 · Error: task.complete (TypeError ← NotAllowedError)');
     expect(detail).not.toContain('milk');
   });
@@ -33,7 +34,7 @@ describe('the lines of what happens while the app runs (ADR 243)', () => {
   });
 
   it('[UI-113] a held count: after a line written again, or alone at a hide, at the log’s time', () => {
-    const line = errorDetail('the start', 'TypeError' as FailureKind);
+    const line = errorLine('the start', 'TypeError' as FailureKind).detail;
     const held = { count: 12, since: 41 };
     expect(shown('error', heldDetail(line, held, false))).toBe('t0 · Error: the start (TypeError); 12 more since t41');
     expect(shown('error', heldDetail(line, held, true))).toBe(

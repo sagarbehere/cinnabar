@@ -135,7 +135,7 @@ async function check(d: StuckReloadDeps, s: Showing): Promise<void> {
 /**
  * [UI-113] ADR 233 on this device, over the database opened and the store's queue: a native app's one window, whose
  * reload ends every worker (a browser's other tabs may hold the same one). The line goes to the diagnostic log, which
- * every native build keeps (iOS, the Mac: ADR 242's amendment decision 5); without one, no check (ADR 243).
+ * the iOS and Mac builds keep (ADR 242's amendment decision 5), the only native ones made; without one, no check (ADR 243).
  */
 export function deviceStuckReload(
   opened: { unconfirmedWrites: () => number },
@@ -152,7 +152,7 @@ export function deviceStuckReload(
   },
 ): void {
   const { log } = o;
-  if (!o.host.oneWindow || !log) return; // every native build keeps a log (iOS, the Mac)
+  if (!o.host.oneWindow || !log) return; // the iOS and Mac builds keep a log; a browser tab is never checked
   stuckReload({
     now: timerNow,
     wait: windowWait,

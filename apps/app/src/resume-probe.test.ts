@@ -17,6 +17,8 @@ function traceOn(
     hiddenAgainAt?: number;
     /** The showing's `hiddenMs` from the page's life: 3 minutes, or null for a page loaded hidden shown the first time. */
     hiddenMs?: number | null;
+    /** The showing's one probe fails, as a database that can't be reached does. */
+    probeFails?: boolean;
   } = {},
 ) {
   let now = 1_000_000;
@@ -24,6 +26,7 @@ function traceOn(
   const due: { at: number; answer: () => void }[] = [];
   const logged: { step: WakeStep; detail: string }[] = [];
   const reported: unknown[] = [];
+  const lined: unknown[] = [];
   let collectedFrom: number | null = null;
   const hops = Object.fromEntries(
     TRACE_HOPS.map((hop) => [
@@ -70,6 +73,7 @@ function traceOn(
       ),
     log: async (lines) => void logged.push(...lines),
     failed: (e) => void reported.push(e),
+    lined: (e) => void lined.push(e),
     logFailed: (e) => void reported.push(e),
   });
   /** Moves the clock in steps of a quarter of the page's tick (an answer due now measures under the slow mark), answering what is due and letting the trace see it. */
@@ -91,7 +95,10 @@ function traceOn(
     trace({
       shownAt: now,
       hiddenMs: o.hiddenMs === undefined ? 180_000 : o.hiddenMs,
-      probe: () => ({ sentAt: now, answer: hops.database() as Promise<number> }),
+      probe: () => ({
+        sentAt: now,
+        answer: o.probeFails ? Promise.reject(new Error('gone')) : (hops.database() as Promise<number>),
+      }),
     });
   return {
     shown,
@@ -99,12 +106,25 @@ function traceOn(
     run,
     logged,
     reported,
+    lined,
     running: () => tick !== null,
     from: () => collectedFrom,
   };
 }
 
 describe('the trace as the page is shown again (ADR 224 decision 1)', () => {
+  it('[UI-113] ADR 243 decision 3: the showing’s probe failing writes one line: the stuck check’s after a hide it measures, else the trace’s error', async () => {
+    for (const [hiddenMs, stuckLine] of [
+      [180_000, true],
+      [10_000, false],
+    ] as const) {
+      const t = traceOn(() => 1, { hiddenMs, probeFails: true });
+      t.shown();
+      await t.run(100);
+      expect([t.lined.length, t.reported.length], `hidden ${hiddenMs} ms`).toEqual(stuckLine ? [1, 0] : [0, 1]);
+    }
+  });
+
   it('[UI-113] a showing soon after a trace’s sampling ended is traced, while that one still waits on the device and its write', async () => {
     const t = traceOn((hop, at) => (hop === 'database' && at < 1_000 ? 1_000 - at : 1), { deviceMs: null }); // the shell never says
     t.shown();

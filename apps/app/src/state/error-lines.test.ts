@@ -42,6 +42,21 @@ describe('errors and repairs in the diagnostic log (ADR 243)', () => {
     expect(t.consoleLines.some((p) => p[0] === 'view.save')).toBe(true); // the raw error is the console's
   });
 
+  it('[UI-113] [UI-73] a job that fails writes one line by its name', async () => {
+    const failing = { on: false };
+    const t = await logged({ failing });
+    const id = await t.core.task({ title: 'Plan the trip', inbox: true });
+    await t.store.idle();
+    failing.on = true;
+    await writtenElsewhere(t.core, 'task', id, { title: 'Renamed elsewhere' }); // the refresh's job reads, and fails
+    await t.store.idle();
+    failing.on = false;
+    const errors = await t.lines('error');
+    expect(errors.length).toBeGreaterThan(0);
+    expect(new Set(errors).size).toBe(errors.length); // each failure once: never the job's and its report's
+    expect(errors.every((d) => /^[\w .’-]+ \(Error\)$/.test(d ?? ''))).toBe(true);
+  });
+
   it('[UI-113] [UI-73] an error the person is told in the app’s words writes no line', async () => {
     const t = await logged();
     await t.store.run('view.save', { view: { name: '', filter: { all: [] } } });

@@ -20,9 +20,18 @@ describe('the repeat rule (ADR 243 decision 2)', () => {
     expect(writtenAt.slice(0, 4)).toEqual([0, HOLD_STEPS_MS[0], HOLD_STEPS_MS[0] + HOLD_STEPS_MS[1], 71 * min]);
     expect(writtenAt[4]! - writtenAt[3]!).toBe(HOLD_STEPS_MS[2]); // an hour at most
     t += HOLD_RESET_MS;
-    expect(h.see('a', 'A', t)).toEqual({ write: true, held: null });
+    const back = h.see('a', 'A', t);
+    expect(back.write && back.held !== null).toBe(true); // the count since its last line, no hide having written it
     expect(h.see('a', 'A', t + 1).write).toBe(false); // a minute's hold again
     expect(h.see('a', 'A', t + min).write).toBe(true);
+  });
+
+  it('[UI-113] a burst, then hours without it and no hide (a Mac’s page shown for days): its next line carries the count', () => {
+    const h = repeatHold<string>();
+    h.see('a', 'A', 0);
+    h.see('a', 'A', 1_000);
+    h.see('a', 'A', 2_000);
+    expect(h.see('a', 'A', 3 * HOLD_RESET_MS)).toEqual({ write: true, held: { count: 2, since: 1_000 } });
   });
 
   it('[UI-113] a burst, then silence, then a hide: the hide writes the count still held, once', () => {

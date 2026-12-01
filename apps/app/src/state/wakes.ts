@@ -165,8 +165,12 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
     await shell.log('planned');
     await done(true);
   } catch (error) {
-    consoleOnly('a background wake', error); // the console, and the wake's own line below, which the owner reads: never two ([UI-113], ADR 243 decision 3)
-    if (!wake.over) await shell.log('failed', failedDetail(failureKind(error))).catch(reportLogFailure);
+    // [UI-113] ADR 243 decision 3: the wake's own line, which the owner reads, never two; a wake already ended has none
+    if (wake.over) reportError('a background wake', error);
+    else {
+      consoleOnly('a background wake', error);
+      await shell.log('failed', failedDetail(failureKind(error))).catch(reportLogFailure);
+    }
     await done(false);
   } finally {
     d.timers.clear(beat);

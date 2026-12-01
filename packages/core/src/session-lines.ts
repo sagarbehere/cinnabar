@@ -9,10 +9,13 @@ import type { Held } from './repeat-hold';
 
 /**
  * [UI-113] ADR 243 decision 3: an error the app reported, "task.complete (TypeError ← NotAllowedError)": where, in the
- * code's own words (a command's id, a job's name, a step), and the failure's type and code (`failureKind`).
+ * code's own words (a command's id, a job's name, a step), and the failure's type and code (`failureKind`); keyed for
+ * the repeat rule by both (decision 2).
  */
-export const errorDetail = <N extends string>(where: CodeWords<N> | CommandId, kind: FailureKind): LogDetail =>
-  logDetail(`${where} (${kind})`);
+export const errorLine = <N extends string>(where: CodeWords<N> | CommandId, kind: FailureKind): RepairLine => ({
+  key: `error ${where} ${kind}`,
+  detail: logDetail(`${where} (${kind})`),
+});
 
 /** Each repair's kind as its line names it ([UI-113]): a new kind has words, or this doesn't compile. */
 const REPAIR_WORDS: Record<RepairKind, string> = {
@@ -25,7 +28,7 @@ const REPAIR_WORDS: Record<RepairKind, string> = {
   instants: 'missing instants',
 };
 
-/** A repair's line, and the key the repeat rule holds it by. */
+/** A line that can repeat (an error, a repair), and the key the repeat rule holds it by. */
 export interface RepairLine {
   key: string;
   detail: LogDetail;

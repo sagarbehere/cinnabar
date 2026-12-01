@@ -49,7 +49,7 @@ export function repeatHold<L>() {
       const s = keys.get(key);
       if (!s || now - s.last >= HOLD_RESET_MS) {
         keys.set(key, { step: 0, until: now + HOLD_STEPS_MS[0], last: now, held: null, line });
-        return { write: true, held: null };
+        return { write: true, held: s?.held ?? null }; // a count no hide wrote (a page shown for hours) comes with it
       }
       s.last = now;
       s.line = line;

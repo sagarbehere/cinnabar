@@ -307,7 +307,7 @@ export {
   type WakeStep,
 } from './wake-log';
 export { guardedDetail, latePaintDetail, type GuardCause, type GuardInput } from './guard-lines'; // [UI-113] [CMD-33] ADR 242's amendment
-export { errorDetail, heldDetail, repairLines } from './session-lines'; // [UI-113] ADR 243
+export { errorLine, heldDetail, repairLines } from './session-lines'; // [UI-113] ADR 243
 export { repeatHold, type Flushed } from './repeat-hold'; // [UI-113] ADR 243 decision 2
 export type { CodeWords, LogDetail } from './log-detail'; // [UI-113] ADR 232 decision 7: its maker stays in core
 export {

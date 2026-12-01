@@ -1,6 +1,6 @@
 // [UI-73] Where an error is shown (ADR 052): the window only without a database, a banner for a
 // storage error while running, and a toast or a field for a command's error.
-import { CoreError, couldNotFinish, errorDetail, type FatalProblem } from '@cinnabar/core';
+import { CoreError, couldNotFinish, errorLine, type FatalProblem } from '@cinnabar/core';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import type { HeldLog } from './held-log';
@@ -34,8 +34,8 @@ export const errorsTo = (log: HeldLog | null): void => void (held = log);
  */
 export function reportError<N extends string>(where: JobName<N>, error: unknown): void {
   logRaw(where, error);
-  const kind = failureKind(error);
-  held?.write(`error ${where} ${kind}`, { step: 'error', detail: errorDetail<N>(where, kind) });
+  const { key, detail } = errorLine<N>(where, failureKind(error));
+  held?.write(key, { step: 'error', detail });
 }
 
 /** A reporter of errors, for a module given one (`reportError` itself, a test's spy). */
