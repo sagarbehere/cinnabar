@@ -79,12 +79,8 @@ describe('the page shown again, probed once (ADR 233)', () => {
     ]);
   });
 
-  it('[UI-113] a native window without a log (a build for another system): its line to the console; a browser’s tab doesn’t check', async () => {
-    expect(await deviceOn({ oneWindow: true })).toEqual({
-      reloads: 1,
-      pings: 1,
-      lines: ['Shown again after 351\u00a0s: the database didn’t answer in 1.5\u00a0s; reloading'],
-    });
+  it('[UI-113] a native window without a log doesn’t check, as its check is its line (ADR 243); nor does a browser’s tab', async () => {
+    expect(await deviceOn({ oneWindow: true })).toEqual({ reloads: 0, pings: 0, lines: [] });
     expect(await deviceOn({ oneWindow: false })).toEqual({ reloads: 0, pings: 0, lines: [] });
   });
 });

@@ -4,7 +4,7 @@
 // others decide for themselves: the stuck check reloads only when nothing waits (ADR 233), and a join or an erase
 // reloads onto another account, where what waited was the old one's; a start that failed while hidden had stored nothing.
 import { RELOAD_WRITES_POLL_MS, RELOAD_WRITES_WAIT_MS, windowWait } from '@cinnabar/ui/logic';
-import { logRaw } from './errors';
+import { consoleOnly } from './errors';
 import type { PageLife } from './page-life';
 import type { AppUpdates } from './service-worker';
 
@@ -42,7 +42,7 @@ async function whenWritten(d: WrittenDeps): Promise<void> {
 /** The page's waits and console, for `afterWrites`. */
 const PAGE_WAITS: Pick<WrittenDeps, 'wait' | 'log'> = {
   wait: windowWait,
-  log: (waiting) => logRaw(`reloading to update with ${waiting} write(s) not yet confirmed`),
+  log: (waiting) => consoleOnly(`reloading to update with ${waiting} write(s) not yet confirmed`),
 };
 
 /** [UI-81] The new versions' reports, their *Reload to update* (`apply`) waiting for this window's writes first. */

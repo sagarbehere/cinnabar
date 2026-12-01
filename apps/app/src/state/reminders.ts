@@ -1,6 +1,7 @@
 // [UI-106] [UI-108] Reminders on this device (ADR 200 decisions 44 and 46): the switch, kept on this device only, the
 // OS's permission, and the plan handed to the OS after the start and after each refresh (a new day, a change of zone
 // and a change from sync all refresh). In a browser there is no notifier ([UI-107]), and nothing here runs.
+import type { ShowProblem } from '../errors';
 import {
   builtinViewId,
   clickOutcome,
@@ -43,7 +44,7 @@ export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   openFromOutside: (open: () => Promise<void>, by: RunBy) => Promise<void> | void;
   toast: (message: string) => void;
   /** [UI-73] An error outside any job, toasted at once (R-470). */
-  showProblem: (error: unknown, job: string) => void;
+  showProblem: ShowProblem;
   /** [UI-113] ADR 223's amendment: a plan that changed what the OS holds, for the diagnostic log (iOS only). */
   planned?: (plan: ReminderPlan) => void;
 }

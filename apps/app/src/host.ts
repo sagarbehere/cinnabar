@@ -4,6 +4,7 @@
 import type { NativeOs } from '@cinnabar/core';
 import { invoke } from '@tauri-apps/api/core';
 import { isTauri } from './platform';
+import type { ReportError } from './errors';
 
 /** The shell's answer to `shell_offers`: its OS (Rust's `std::env::consts::OS`) and what that build compiled in. */
 export interface ShellOffers {
@@ -101,7 +102,7 @@ export async function resolveHost(nav: Pick<Navigator, 'mediaDevices'>): Promise
 export function keepNativeStorage(
   host: Pick<Host, 'keeping'>,
   storage: Pick<StorageManager, 'persist'>,
-  log: (...parts: unknown[]) => void,
+  log: ReportError,
 ): void {
   if (host.keeping) return;
   storage.persist().then(

@@ -45,7 +45,8 @@ function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void }
       o.duringLog?.();
     },
     reload: () => void reloads.push(now),
-    report: () => undefined,
+    probeFailed: () => undefined,
+    logFailed: () => undefined,
   });
   const settle = async () => {
     for (let i = 0; i < 10; i++) await Promise.resolve();

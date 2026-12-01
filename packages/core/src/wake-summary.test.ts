@@ -142,4 +142,17 @@ describe('background wakes measured as a whole (ADR 232 decision 3)', () => {
     ]);
     expect(lines).toContain('t800 · Busy 1.2 s: Plan');
   });
+
+  it('[UI-113] ADR 243: an error’s and a repair’s lines inside a wake change nothing of its summary', () => {
+    const plain = [...quick(0), ...frozen(100 * s)];
+    const among = (entries: WakeEntry[]) =>
+      entries.flatMap((e): WakeEntry[] => [
+        e,
+        { at: e.at, step: 'error', detail: 'the trace (TypeError)' },
+        { at: e.at, step: 'repaired', detail: 'Repaired: parent cycles ×1' },
+      ]);
+    expect(wakeSummaryLines(among(plain), at)).toEqual(wakeSummaryLines(plain, at));
+    const without = (entries: WakeEntry[]) => wakeOutcomes(entries).map(({ last: _, ...w }) => w); // `last` is an index
+    expect(without(among(plain))).toEqual(without(plain));
+  });
 });

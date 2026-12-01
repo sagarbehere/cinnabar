@@ -7,7 +7,7 @@
 // [UI-90] Each window also has an id, and holds a lock named for it while it lives, so another window can tell which
 // windows are still open (what a gone one kept may come back; an open one still holds its own).
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
-import { logRaw } from './errors';
+import { reportError } from './errors';
 
 const WINDOW_LOCK = `${STORAGE_NAME}:window:`;
 
@@ -50,7 +50,7 @@ export function createPageLife({ doc, win, locks, newId, now }: PageEvents): Pag
   const id = newId();
   locks
     .request(`${WINDOW_LOCK}${id}`, () => new Promise<never>(() => undefined)) // held until the page goes
-    .catch((error: unknown) => logRaw('holding this window’s lock', error)); // then a later start may take its text (D84)
+    .catch((error: unknown) => reportError('holding this window’s lock', error)); // then a later start may take its text (D84)
   const shown: ((showing: Showing) => void)[] = [];
   const hidden: (() => void)[] = [];
   let hiddenAt: number | null = null;

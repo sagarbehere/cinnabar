@@ -32,7 +32,7 @@ import {
 import type { CollectedTrace, LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import { CLICK_GUARD_CAP_MS, timerNow, WAKE_ALIVE_MS, type Timers } from '@cinnabar/ui/logic';
 import { failureKind } from '@cinnabar/storage/failure-words';
-import { logRaw } from '../errors';
+import { consoleOnly, reportError, reportLogFailure } from '../errors';
 import type { JobListener } from '../job-measure';
 import type { Runner, SectionDeps } from '../runner';
 import type { DiagnosticLog, TakenWake, WakeShell } from '../tauri-wakes';
@@ -143,7 +143,7 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
   // [UI-113] ADR 232 decision 3: while the wake runs, the page says it runs, so a wake iOS ends says when it last did
   let beat: unknown = null;
   const alive = () => {
-    shell.alive(id).catch((e: unknown) => logRaw('the wake log', e));
+    shell.alive(id).catch(reportLogFailure);
     beat = d.timers.set(alive, WAKE_ALIVE_MS);
   };
   alive();
@@ -152,8 +152,7 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
     await shell.log('heard', secondsDetail(shell.upMs()));
     const wait = await waitForSync(d, since, {
       // [UI-113] written as it happens, so what sync did before iOS ended the wake is in the log
-      progress: (status, ms) =>
-        void shell.log('sync', syncStepDetail(status, ms)).catch((e: unknown) => logRaw('the wake log', e)),
+      progress: (status, ms) => void shell.log('sync', syncStepDetail(status, ms)).catch(reportLogFailure),
       wake,
     });
     // iOS or the shell ended it (the line is the shell's): nothing in its name now, the next start plans; `done` ends a task
@@ -166,9 +165,8 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
     await shell.log('planned');
     await done(true);
   } catch (error) {
-    logRaw('a background wake', error); // the console, and the wake log below, which the owner reads ([UI-113])
-    if (!wake.over)
-      await shell.log('failed', failedDetail(failureKind(error))).catch((e: unknown) => logRaw('the wake log', e));
+    consoleOnly('a background wake', error); // the console, and the wake's own line below, which the owner reads: never two ([UI-113], ADR 243 decision 3)
+    if (!wake.over) await shell.log('failed', failedDetail(failureKind(error))).catch(reportLogFailure);
     await done(false);
   } finally {
     d.timers.clear(beat);
@@ -203,7 +201,7 @@ export function createWakes(d: WakesDeps) {
   // settles when the wake is over, so the shell's call holds the page running until then (ADR 231)
   const run = (wake: TakenWake) =>
     shell
-      ? handleWake(d, shell, running, wake).catch((e: unknown) => logRaw('a background wake', e))
+      ? handleWake(d, shell, running, wake).catch((e: unknown) => reportError('a background wake', e))
       : Promise.resolve();
 
   return {
@@ -218,13 +216,13 @@ export function createWakes(d: WakesDeps) {
       log
         .started()
         .then((f) => void (facts = f))
-        .catch((e: unknown) => logRaw('the diagnostic log', e));
+        .catch(reportLogFailure);
       readLocal(d.localState, DETAILED_TIMING)
         .then((on) => {
           d.state.detailedTiming = on === true;
           log.detailed(d.state.detailedTiming);
         })
-        .catch((e: unknown) => logRaw('the diagnostic log', e));
+        .catch((e: unknown) => reportError('reading Detailed timing', e));
     },
     /** [UI-113] ADR 232 decision 5: *Detailed timing* turned on or off on this device: kept, then applied at once. */
     setDetailed: async (on: boolean): Promise<void> => {
@@ -235,7 +233,7 @@ export function createWakes(d: WakesDeps) {
     /** After the start: wakes from now on, and one that launched the app before the page listened; a failure to listen is logged, never stops the app (B-145). */
     start: (): void => {
       if (!shell) return;
-      const failed = (e: unknown) => logRaw('listening for background wakes', e);
+      const failed = (e: unknown) => reportError('listening for background wakes', e);
       // the end heard first, then wakes taken: a wake called at once (one waiting as the page starts) can still be ended
       shell
         .onEnded((id) => wakeEnded(running, id))
@@ -245,7 +243,7 @@ export function createWakes(d: WakesDeps) {
     },
     /** The page goes to the background: a wake asked for (the shell logs iOS's answer). */
     hidden: (): void => {
-      shell?.ask().catch((e: unknown) => logRaw('asking iOS for a wake', e));
+      shell?.ask().catch((e: unknown) => reportError('asking iOS for a wake', e));
     },
     /**
      * [UI-116] What Help → Diagnostics shows: the wakes' summary (ADR 232 decision 3), in its own place, and the log
@@ -309,8 +307,7 @@ export function slowJobLogger(shell: DiagnosticLog | null, trace?: EvoluTrace): 
   };
   return {
     ended: (job) => {
-      if (job.slow || (job.ms >= TRACE_JOB_MS && detailed()))
-        write(job, timerNow()).catch((e: unknown) => logRaw('the diagnostic log', e));
+      if (job.slow || (job.ms >= TRACE_JOB_MS && detailed())) write(job, timerNow()).catch(reportLogFailure);
     },
   };
 }
@@ -329,11 +326,11 @@ export function guardNoter(shell: DiagnosticLog | null): (note: GuardNote) => vo
           ? guardedDetail(n)
           : latePaintDetail({ afterMs: n.afterMs, capMs: CLICK_GUARD_CAP_MS, cause: n.cause }),
       )
-      .catch((e: unknown) => logRaw('the diagnostic log', e));
+      .catch(reportLogFailure);
 }
 
 /** [UI-113] ADR 223's amendment: where a log is kept (iOS, the Mac), each plan that changed what the OS holds, written to it. */
 export function planNoter(shell: DiagnosticLog | null): ((plan: ReminderPlan) => void) | undefined {
   if (!shell) return undefined;
-  return (plan) => void shell.log('plan', planDetail(plan)).catch((e: unknown) => logRaw('the diagnostic log', e));
+  return (plan) => void shell.log('plan', planDetail(plan)).catch(reportLogFailure);
 }

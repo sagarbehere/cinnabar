@@ -1,0 +1,83 @@
+// [UI-113] ADR 243 decision 2: a line that can repeat (an error, a repair) can't flood the diagnostic log. The first of
+// it is written; the same again (by its key) is held back for a minute, then, while it keeps coming, ten minutes, then
+// an hour, and back to a minute after an hour without it. Judged by the clock each time one comes or the page is hidden,
+// never by a timer, which iOS can freeze with the page.
+
+/** The holds, in order: a minute, ten minutes, an hour; the last repeats while the line keeps coming. */
+export const HOLD_STEPS_MS = [60_000, 600_000, 3_600_000] as const;
+
+/** A key this long without its line starts again at the first hold. */
+export const HOLD_RESET_MS = 3_600_000;
+
+/** How many of a line were held back, and when the first of them came (the device's clock). */
+export interface Held {
+  count: number;
+  since: number;
+}
+
+/** What to do with a line that came: write it (with what was held before it, if any), or hold it back. */
+export type HoldVerdict<L> = { write: true; held: Held | null } | { write: false; line: L };
+
+interface KeyState<L> {
+  /** The hold that applies now (an index into `HOLD_STEPS_MS`). */
+  step: number;
+  /** Until when the line is held back. */
+  until: number;
+  /** When it last came, written or held. */
+  last: number;
+  held: Held | null;
+  /** The last line held, to write with its count when the page is hidden. */
+  line: L;
+}
+
+/** A held count to write now: its key, its line and the count. */
+export interface Flushed<L> {
+  key: string;
+  line: L;
+  held: Held;
+}
+
+/**
+ * [UI-113] ADR 243 decision 2: the one rule for every line that can repeat, over keys the caller names ("error",
+ * where, kind). `see` says whether a line that came now is written; `flush` hands over every count still held (the
+ * page is being hidden), and `giveBack` returns one whose write failed, so it is written later.
+ */
+export function repeatHold<L>() {
+  const keys = new Map<string, KeyState<L>>();
+  return {
+    see(key: string, line: L, now: number): HoldVerdict<L> {
+      const s = keys.get(key);
+      if (!s || now - s.last >= HOLD_RESET_MS) {
+        keys.set(key, { step: 0, until: now + HOLD_STEPS_MS[0], last: now, held: null, line });
+        return { write: true, held: null };
+      }
+      s.last = now;
+      s.line = line;
+      if (now < s.until) {
+        s.held = s.held ? { count: s.held.count + 1, since: s.held.since } : { count: 1, since: now };
+        return { write: false, line };
+      }
+      const held = s.held;
+      s.step = Math.min(s.step + 1, HOLD_STEPS_MS.length - 1);
+      s.until = now + HOLD_STEPS_MS[s.step]!;
+      s.held = null;
+      return { write: true, held };
+    },
+    /** Every count still held, each taken out of its key (the hold itself goes on). */
+    flush(): Flushed<L>[] {
+      const out: Flushed<L>[] = [];
+      for (const [key, s] of keys) {
+        if (!s.held) continue;
+        out.push({ key, line: s.line, held: s.held });
+        s.held = null;
+      }
+      return out;
+    },
+    /** A flushed count whose write failed, held again (with any that came meanwhile). */
+    giveBack(f: Flushed<L>): void {
+      const s = keys.get(f.key);
+      if (!s) return;
+      s.held = s.held ? { count: s.held.count + f.held.count, since: Math.min(s.held.since, f.held.since) } : f.held;
+    },
+  };
+}

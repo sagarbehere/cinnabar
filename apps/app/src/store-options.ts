@@ -1,5 +1,6 @@
 // What the store is built from (`createAppStore`): storage, this device's hosts, and what the page injects, as the
 // store reads no `window` or `document` (ADR 112).
+import type { HeldLog } from './held-log';
 import type { Clock, KeyPlatform } from '@cinnabar/core';
 import type { OpenSourceList, ProjectLinks } from '@cinnabar/core/app-info';
 import type { StorageAdapter } from '@cinnabar/storage';
@@ -54,6 +55,8 @@ export interface AppOptions {
   wakes: WakeShell | null;
   /** [UI-113] The diagnostic log, where one is kept (iOS, the Mac: ADR 242's amendment decision 5); null elsewhere. */
   log: DiagnosticLog | null;
+  /** [UI-113] ADR 243 decision 2: the one writer of the lines that can repeat (repairs), over `log`; null without one. */
+  held: HeldLog | null;
   /** [UI-82] Which build this is as Help → About says it (`versionText`): the diagnostics' header names it. */
   version: string;
   /** [UI-81] The service worker's new versions (`service-worker.ts`); null in a native app (the host's `updates`). */

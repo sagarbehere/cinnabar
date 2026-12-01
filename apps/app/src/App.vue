@@ -55,12 +55,12 @@ import {
   platformName,
   updateText,
   touchFirst,
+  type Clock,
 } from '@cinnabar/core';
 import { FAULT_LOG } from './fault-log';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import {
-  devClock,
   devSeed,
   devTimings,
   exposeFaultHook,
@@ -70,13 +70,13 @@ import {
   exposeTestReads,
 } from './dev';
 import { failureWords } from '@cinnabar/storage/failure-words';
-import { afterFault, logRaw, NO_PROBLEMS, withFatal, type Problems } from './errors';
+import { afterFault, NO_PROBLEMS, reportError, withFatal, type Problems } from './errors';
 import { devicePhrases } from './account-key';
 import { createClearedQuestion } from './cleared-question';
 import { deviceNotifier } from './tauri-notifier';
-import { deviceLog, deviceWakes } from './tauri-wakes';
+import type { DiagnosticLog, WakeShell } from './tauri-wakes';
+import type { HeldLog } from './held-log';
 import { CLICK_GUARD_WATCHES } from './state/click-guard';
-import { devWakes } from './dev-wakes';
 import { followShowings } from './follow-showings';
 import { afterFailedStart, afterWrites, reloadPage } from './reload';
 import { BUILD, LINKS } from './build-info';
@@ -103,13 +103,21 @@ import { windowKeyGlyphs } from './input-mode';
 import { windowHistory } from './history';
 import { followKeyboard, shownRoom } from './keyboard';
 
-/** [UI-81] The service worker's new versions (`main.ts`); null in a native app. */
-const props = defineProps<{ host: Host; updates: AppUpdates | null; life: PageLife }>();
+/** Made where the page starts (`main.ts`): [UI-81] the new versions (none in a native app); [UI-113] the wakes and the log (ADR 243). */
+const props = defineProps<{
+  host: Host;
+  updates: AppUpdates | null;
+  life: PageLife;
+  clock: Clock;
+  wakes: WakeShell | null;
+  log: DiagnosticLog | null;
+  held: HeldLog | null;
+}>();
 const store = shallowRef<AppStore | null>(null);
 /** [UI-73] No database to use, or a storage error while running (ADR 052). */
 const problems = ref<Problems>(NO_PROBLEMS);
 function onFault(fault: StorageFault | null) {
-  if (fault) logRaw(FAULT_LOG, fault.kind, fault.detail); // the raw error, for the console only
+  if (fault) reportError(FAULT_LOG, fault.detail); // the raw error to the console, a line to the log (ADR 243 decision 3)
   problems.value = afterFault(problems.value, fault);
 }
 const { shown: cleared, ask: askCleared } = createClearedQuestion(); // [UI-111] ADR 211: asked while the start waits for its answer
@@ -142,15 +150,10 @@ provide(KEY_NOTATION, helpKeysFor(platform)); // [UI-86] Help's pages, whatever 
 provide(RUN_COMMAND, (command, how) => store.value?.runControl(command, how));
 provide(DANGER_OF, (id) => store.value?.dangerOf(id) ?? false);
 provide(TITLE_OF, (id) => store.value?.titleOf(id) ?? id);
-const clock = devClock(); // [DATA-03] the one source of now and today
+const clock = props.clock; // [DATA-03] the one source of now and today
 const minute = createMinute({ timers: windowTimers, life: props.life, now: () => instantMs(clock.now()) }); // [UI-100] a due chip turns red at its minute
 provide(MINUTE, minute.minute);
 provideToastHost(); // [UI-88] D76: a modal that stays open draws the toasts in it
-
-/** [UI-108] [UI-113] ADR 208: iOS's background wakes and their log, through the shell; a dev build's `?wakes=memory`, one kept in memory. */
-const wakeShell = deviceWakes(props.host) ?? devWakes(() => instantMs(clock.now()));
-/** [UI-113] The diagnostic log: the wakes' on iOS (or the dev build's), the shell's own on the Mac (ADR 242's amendment decision 5); none in a browser. */
-const diagnosticLog = wakeShell ?? deviceLog(props.host);
 
 const focusList = async () => {
   await nextTick();
@@ -239,8 +242,6 @@ function onKey(e: KeyboardEvent) {
 onMounted(async () => {
   try {
     exposeFaultHook(onFault);
-    // [UI-113] ADR 232 decision 2: the start's line first, before the storage opens, so a start that stalls there shows
-    diagnosticLog?.started().catch((e: unknown) => logRaw('the diagnostic log', e));
     const phrases = devicePhrases(props.host, location.origin); // [SYNC-21]
     const opened = await openStorage(onFault, phrases, askCleared, props.host.oneWindow); // [UI-111] a cleared storage asks first
     volatile.value = !opened.lastingStorage;
@@ -249,8 +250,8 @@ onMounted(async () => {
     // [UI-113] the page shown again: one probe of the database, read by ADR 224's trace and ADR 233's stuck check
     followShowings(opened, {
       host: props.host,
-      wakes: wakeShell,
-      log: diagnosticLog,
+      wakes: props.wakes,
+      log: props.log,
       guards: store.value.reloadGuards,
       lastInput: keyGlyphs.lastInput,
       life: props.life,
@@ -262,7 +263,7 @@ onMounted(async () => {
     followPage(store.value);
     await focusList();
   } catch (e) {
-    logRaw('opening failed', e);
+    reportError('the start', e);
     const show = () => (problems.value = withFatal(problems.value, { kind: 'cannot-open', reason: failureWords(e) }));
     afterFailedStart({ life: props.life, storeMade: store.value !== null }, show, reloadPage); // [UI-73]
   }
@@ -273,7 +274,6 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
   const textSize = await startTextSize(browserTextSizeHost(document), opened.localState); // [UI-94]
   followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
   const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
-  const wakes = wakeShell;
   return createAppStore({
     account: syncAccount(opened, phrases, {
       copy: (text) => navigator.clipboard.writeText(text),
@@ -288,8 +288,9 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
         ? null
         : browserKeeping(navigator.storage, navigator.permissions, browser), // [UI-40] ADR 148, ADR 168
     notifier: deviceNotifier(props.host, opened.localState), // [UI-106] [UI-108] [UI-107]
-    wakes, // [UI-108] [UI-113] ADR 208
-    log: diagnosticLog, // [UI-113] where a log is kept (iOS, the Mac)
+    wakes: props.wakes, // [UI-108] [UI-113] ADR 208
+    log: props.log, // [UI-113] where a log is kept (iOS, the Mac)
+    held: props.held, // [UI-113] ADR 243 decision 2: the lines that can repeat (repairs)
     version: versionText(BUILD), // [UI-113] ADR 232 decision 2: the diagnostics' header
     trace: deviceTraceFor(props.host), // [UI-113] ADR 224's amendment: a slow job's stages, in the iOS build
     storage: opened.adapter,
@@ -313,7 +314,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
       share: () => ('share' in navigator ? navigator : undefined),
       saveDialog: props.host.saveDialog ? shellSaveDialog : undefined,
       download: props.host.downloads ? download : undefined,
-      report: logRaw,
+      report: reportError,
     }),
     onFault,
     textFocused: () => isTextField(document.activeElement),

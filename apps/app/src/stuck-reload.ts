@@ -16,7 +16,7 @@ import {
 } from '@cinnabar/core';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { timerNow, windowWait } from '@cinnabar/ui/logic';
-import { logRaw } from './errors';
+import { consoleOnly, reportLogFailure } from './errors';
 import type { Host } from './host';
 import type { PageLife } from './page-life';
 import type { ProbedShowing } from './showing-probe';
@@ -40,7 +40,10 @@ export interface StuckReloadDeps {
   /** Writes the always-on line (ADR 233 decision 3). */
   log: (detail: LogDetail) => Promise<void>;
   reload: () => void;
-  report: (error: unknown) => void;
+  /** A probe that failed: its own line says so (ADR 243 decision 3: never a second), the console the rest. */
+  probeFailed: (error: unknown) => void;
+  /** A line that couldn't be written. */
+  logFailed: (error: unknown) => void;
 }
 
 /** What one checked showing waits on: the probe's answer, the time limit, or the page hidden again. */
@@ -80,7 +83,7 @@ export function stuckReload(d: StuckReloadDeps): void {
       (failed: unknown): Settled => ({ failed }),
     );
     check(d, { shownAt, hiddenMs, mark: markAtHide, answer, hiddenAgain })
-      .catch(d.report)
+      .catch(d.logFailed)
       .finally(() => {
         if (hidden === mine) hidden = null; // never a later showing's
       });
@@ -108,7 +111,7 @@ async function check(d: StuckReloadDeps, s: Showing): Promise<void> {
     d.wait(STUCK_WAIT_MS).then((): Settled => ({ late: true })),
   ]);
   if ('failed' in first) {
-    d.report(first.failed);
+    d.probeFailed(first.failed);
     return write({ failed: failureKind(first.failed) });
   }
   if ('answered' in first) return write({ answeredMs: first.answered });
@@ -124,15 +127,15 @@ async function check(d: StuckReloadDeps, s: Showing): Promise<void> {
   if ('answered' in then) return write({ waiting, answeredMs: then.answered });
   if ('hidden' in then) return write({ waiting, hiddenAgainMs: then.hidden });
   if ('failed' in then) {
-    d.report(then.failed);
+    d.probeFailed(then.failed);
     return write({ failed: failureKind(then.failed) });
   }
 }
 
 /**
  * [UI-113] ADR 233 on this device, over the database opened and the store's queue: a native app's one window, whose
- * reload ends every worker (a browser's other tabs may hold the same one). The line goes to the diagnostic log where
- * there is one (iOS, the Mac: ADR 242's amendment decision 5), else to the console (a native build without one).
+ * reload ends every worker (a browser's other tabs may hold the same one). The line goes to the diagnostic log, which
+ * every native build keeps (iOS, the Mac: ADR 242's amendment decision 5); without one, no check (ADR 243).
  */
 export function deviceStuckReload(
   opened: { unconfirmedWrites: () => number },
@@ -148,8 +151,8 @@ export function deviceStuckReload(
     reload: () => void;
   },
 ): void {
-  if (!o.host.oneWindow) return;
   const { log } = o;
+  if (!o.host.oneWindow || !log) return; // every native build keeps a log (iOS, the Mac)
   stuckReload({
     now: timerNow,
     wait: windowWait,
@@ -158,8 +161,9 @@ export function deviceStuckReload(
     lastInput: o.lastInput,
     life: o.life,
     onShowing: o.onShowing,
-    log: async (detail) => (log ? log.log('stuck', detail) : logRaw(detail)),
+    log: (detail) => log.log('stuck', detail),
     reload: o.reload,
-    report: (e) => logRaw('the diagnostic log', e),
+    probeFailed: (e) => consoleOnly('the stuck check’s probe', e),
+    logFailed: reportLogFailure,
   });
 }

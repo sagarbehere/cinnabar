@@ -2,6 +2,7 @@
 // (ADR 172 decision 6).
 import { invoke } from '@tauri-apps/api/core';
 import { DOWNLOAD_URL_MS } from '@cinnabar/ui/logic';
+import type { ReportError } from './errors';
 
 /** Saves text as a file through the browser (the Tauri webview downloads it too). */
 export function download(name: string, text: string): void {
@@ -22,8 +23,8 @@ export interface FileHost {
   saveDialog?: ((name: string, text: string) => Promise<boolean>) | undefined;
   /** [UI-91] The browser's download; none where the web view gives no sign that it honours one (the iOS app, `Host.downloads`). */
   download: ((name: string, text: string) => void) | undefined;
-  /** Logs why a share sheet failed (`logRaw`): the person is told only that it didn't open, or gets the download. */
-  report: (what: string, error: unknown) => void;
+  /** Reports why a share sheet failed (`reportError`): the person is told only that it didn't open, or gets the download. */
+  report: ReportError;
 }
 
 /**

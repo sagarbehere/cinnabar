@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter } from '@cinnabar/storage';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { CEILING_LOG, DEV_HOOK_FAULT } from './fault-log';
-import { logRaw } from './errors';
+import { consoleOnly } from './errors';
 import { JOB_CEILINGS, jobCosts } from './job-ceilings';
 import type { JobListener } from './job-measure';
 import type { Runner } from './runner';
@@ -182,7 +182,7 @@ export function jobCeilings(frame: (then: () => void) => void): { jobCosts?: Job
   const costs = jobCosts({
     ceilings: JOB_CEILINGS,
     frame,
-    over: (name, cost) => logRaw(CEILING_LOG, name, JSON.stringify(cost)),
+    over: (name, cost) => consoleOnly(CEILING_LOG, name, JSON.stringify(cost)),
   });
   new MutationObserver((changes) => changes.forEach((c) => costs.drew(rowsIn(c.addedNodes)))).observe(document.body, {
     childList: true,

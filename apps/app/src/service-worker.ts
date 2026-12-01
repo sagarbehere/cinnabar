@@ -7,7 +7,7 @@
 import type { NewVersion } from '@cinnabar/core';
 import { UPDATE_CHECK_MS, whileShown, windowTimers, type ShownLife } from '@cinnabar/ui/logic';
 import { registerSW } from 'virtual:pwa-register';
-import { logRaw } from './errors';
+import { reportError } from './errors';
 import type { Host } from './host';
 
 export interface AppUpdates {
@@ -42,7 +42,7 @@ export function startServiceWorker(host: Pick<Host, 'updates'>, page: PageHost):
         whileShown({ timers: windowTimers, life: page, everyMs: UPDATE_CHECK_MS, run: () => lookAgain(registered) }); // registering looked
     },
     // A failed registration leaves the app working online, as before it had one; the console says why.
-    onRegisterError: (error: unknown) => logRaw('service worker registration failed', error),
+    onRegisterError: (error: unknown) => reportError('service worker registration failed', error),
   });
   return {
     onWaiting: (listener) => {
@@ -71,6 +71,6 @@ function handOver(registration: ServiceWorkerRegistration | undefined, page: Pag
 function lookAgain(registration: ServiceWorkerRegistration) {
   registration.update().then(
     () => undefined,
-    (error: unknown) => logRaw('looking for a new version failed', error), // offline, most often: the next look tries again
+    (error: unknown) => reportError('looking for a new version failed', error), // offline, most often: the next look tries again
   );
 }

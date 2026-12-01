@@ -23,7 +23,7 @@ import {
 import { ERASE_RETRY_MS, ERASE_WAIT_MS, timerNow, windowTimers } from '@cinnabar/ui/logic';
 import type { AccountStart, ClearedPhrase, PhraseStore } from './account-key';
 import { failureWords } from '@cinnabar/storage/failure-words';
-import { logRaw } from './errors';
+import { reportError } from './errors';
 import { ERROR_LOG } from './fault-log';
 import type { SyncAccount } from './state/sync';
 
@@ -47,7 +47,7 @@ export async function openStorage(
   const opened = await openEvoluWeb({
     appName: STORAGE_NAME,
     oneWindow, // [DATA-13] ADR 230: the host's, said with every open
-    faults: { onFault, onError: (e) => logRaw(ERROR_LOG, e) },
+    faults: { onFault, onError: (e) => reportError(ERROR_LOG, e) },
     ...(mnemonic ? { mnemonic } : {}),
   });
   if (start.kind === 'reopened') await setRelay(opened.localState, start.relay);
@@ -150,7 +150,7 @@ export function syncAccount(
       });
       if (end === null) return host.reload();
       if (end.reason === 'held') return host.show({ kind: 'erase-failed', reason: ERASE_HELD });
-      logRaw('erasing this device’s data', end.error);
+      reportError('erasing this device’s data', end.error);
       return host.show({
         kind: end.reason === 'refused' ? 'erase-failed' : 'erase-unfinished',
         reason: failureWords(end.error),
@@ -189,7 +189,9 @@ function followErase(
   signal.listen((news) => {
     if (news === 'not-erased') return host.reload();
     host.show({ kind: 'erasing-elsewhere' });
-    return void opened.dispose().catch((error: unknown) => logRaw('letting go of the database for an erase', error)); // the erase then finds it held, and says so
+    return void opened
+      .dispose()
+      .catch((error: unknown) => reportError('letting go of the database for an erase', error)); // the erase then finds it held, and says so
   });
 }
 
@@ -266,5 +268,5 @@ async function forget(name: string): Promise<void> {
   const refusal = await deleteFiles(name, ERASE_WAIT_MS).catch(
     (error: unknown) => ({ reason: 'refused', error }) as const,
   );
-  if (refusal) logRaw('a new account’s database, left by an erase that didn’t happen', refusal);
+  if (refusal) reportError('a new account’s database, left by an erase that didn’t happen', refusal);
 }

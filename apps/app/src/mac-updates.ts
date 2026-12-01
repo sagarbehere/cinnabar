@@ -7,6 +7,7 @@ import { isNewerVersion, macDownloadPage, macLatestAddress, type NewVersion } fr
 import { MAC_UPDATE_CHECK_MS, whileShown, type ShownLife, type Timers } from '@cinnabar/ui/logic';
 import type { Host } from './host';
 import type { AppUpdates } from './service-worker';
+import type { ReportError } from './errors';
 
 export interface MacUpdateDeps {
   timers: Timers;
@@ -19,7 +20,8 @@ export interface MacUpdateDeps {
   latest: (address: string) => Promise<string>;
   /** Opens an address in the system's browser (`linkOpener`). */
   open: (url: string) => Promise<void>;
-  log: (...parts: unknown[]) => void;
+  /** A failed ask (`reportError`). */
+  log: ReportError;
 }
 
 export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps): AppUpdates | null {

@@ -134,6 +134,7 @@ describe('maintenance (ADR 057)', () => {
     const report = await repeatPasses(t.ctx, async () => (ran++, { ...NO_REPAIRS, lifecycleMixes: ['a'] }));
     expect(ran).toBe(MAX_REPAIR_PASSES);
     expect(report.lifecycleMixes).toHaveLength(MAX_REPAIR_PASSES);
+    expect(report.unsettledAfter).toBe(MAX_REPAIR_PASSES); // [UI-113] ADR 243 decision 12: its own line
     expect(t.warnings).toEqual([
       `Repairs still writing after ${MAX_REPAIR_PASSES} passes: one may be undoing another's work.`,
     ]);

@@ -32,17 +32,25 @@ const REPAIRS = {
   instants: repairInstants,
 } satisfies Record<string, (ctx: CoreContext) => Promise<readonly unknown[]>>;
 
-type RepairKind = keyof typeof REPAIRS;
+/** A kind of repair, as the report and the diagnostic log's line name it (`repairDetail`, [UI-113]). */
+export type RepairKind = keyof typeof REPAIRS;
 
-/** What each repair did, by kind (`REPAIRS`). */
-export type MaintenanceReport = { [K in RepairKind]: Awaited<ReturnType<(typeof REPAIRS)[K]>> };
+/**
+ * What each repair did, by kind (`REPAIRS`); and, when the passes ran out with repairs still writing (a bug, ADR 087),
+ * how many passes ran (ADR 243 decision 12: its own line in the diagnostic log).
+ */
+export type MaintenanceReport = RepairLists & { readonly unsettledAfter?: number };
+type RepairLists = { [K in RepairKind]: Awaited<ReturnType<(typeof REPAIRS)[K]>> };
 
 /** The kinds in the order a pass runs them (an object's own keys keep the order they were written in). */
 const KINDS = Object.keys(REPAIRS) as RepairKind[];
 
+/** The kinds in the order a pass runs them, for a reader of the report (the diagnostic log's lines). */
+export const REPAIR_KINDS: readonly RepairKind[] = KINDS;
+
 /** A report from one list per kind, in `KINDS`' order (a mapped type the checker can't build in a loop). */
-const reportOf = (lists: readonly (readonly unknown[])[]): MaintenanceReport =>
-  Object.fromEntries(KINDS.map((k, i) => [k, lists[i]])) as MaintenanceReport;
+const reportOf = (lists: readonly (readonly unknown[])[]): RepairLists =>
+  Object.fromEntries(KINDS.map((k, i) => [k, lists[i]])) as RepairLists;
 
 /** A report of nothing repaired. */
 export const NO_REPAIRS: MaintenanceReport = reportOf(KINDS.map(() => []));
@@ -82,7 +90,7 @@ export async function repeatPasses(
     total = reportOf(KINDS.map((k) => [...sum[k], ...r[k]]));
   }
   ctx.logger.warn(`Repairs still writing after ${MAX_REPAIR_PASSES} passes: one may be undoing another's work.`, total);
-  return total;
+  return { ...total, unsettledAfter: MAX_REPAIR_PASSES };
 }
 
 /** Runs every repair, signed `repair`, until there is nothing left to repair; on clean data it writes nothing. */

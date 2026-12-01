@@ -67,6 +67,9 @@ export interface Runner {
   timed: JobMeasure['timed'];
 }
 
+/** What a job queued without a name is called. */
+const UNNAMED_JOB = 'a change';
+
 /** A job in its turn: the busy signal shown while it runs long, `after` at its end, a failure `failed`'s. */
 async function runTimed<T, F>(
   o: Parameters<typeof createRunner>[0],
@@ -104,7 +107,8 @@ async function runTimed<T, F>(
  * summary); its own failure is the job's.
  */
 export function createRunner(o: {
-  report: (error: unknown, job: string) => void;
+  /** [UI-73] A failed job, by its name: the code's own words, which the diagnostic log may show (ADR 243 decision 3). */
+  report: <N extends string>(error: unknown, job: JobName<N>) => void;
   busy: BusyClock;
   after?: () => Promise<void> | void;
   /** ADR 223, ADR 226: what each job waits on, for its listeners (a slow job's line, the ceilings); none: nothing measured. */
@@ -133,13 +137,14 @@ export function createRunner(o: {
     return result;
   }
   /** A job in its turn; its failure reported, its promise resolving to undefined. */
-  const enqueue = <T>(job: () => T | Promise<T>, name: string = 'a change'): Promise<T | undefined> =>
-    inTurn(job, name, (error) => {
-      o.report(error, name);
+  const enqueue = <T, N extends string>(job: () => T | Promise<T>, name?: JobName<N>): Promise<T | undefined> =>
+    inTurn(job, name ?? UNNAMED_JOB, (error) => {
+      if (name === undefined) o.report(error, UNNAMED_JOB);
+      else o.report(error, name);
       return undefined;
     });
   const runner: Runner = {
-    post(job, name?: string) {
+    post(job, name) {
       const queued = enqueue(job, name);
       if (!caught.holding()) tail = queued; // the chain holds it: nothing floats, and it never rejects; one `within` holds is no part of the chain (review F1 of 043eabb)
     },

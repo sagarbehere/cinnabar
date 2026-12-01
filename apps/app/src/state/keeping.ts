@@ -1,6 +1,7 @@
 // [UI-40] Keeping the data in a browser (ADR 148): the state Settings → Data shows, read when it opens, and the
 // asks: *Protect it*, *Start syncing*, a joined account once it has opened, and the app installed on an iPhone or iPad
 // at launch. A native app has none (`keeping` null).
+import type { ShowProblem } from '../errors';
 import { keepWords, takeAskToKeep } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { computed } from 'vue';
@@ -13,7 +14,7 @@ export interface KeepingDeps extends Pick<SectionDeps, 'post'> {
   keeping: DataKeeping | null;
   localState: LocalState;
   /** [UI-73] An error outside any job, toasted at once (R-470). */
-  showProblem: (error: unknown, job: string) => void;
+  showProblem: ShowProblem;
 }
 
 export function createKeeping(d: KeepingDeps) {

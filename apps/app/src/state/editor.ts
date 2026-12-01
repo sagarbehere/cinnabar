@@ -1,5 +1,6 @@
 // The view editor's screen (ADR 112): opening it on a session (ADR 099), the preview and the rule
 // check that follow its draft ([UI-21], [DROP-08]), saving, and leaving it ([UI-67]).
+import type { ShowProblem } from '../errors';
 import {
   canonicalJson,
   chipChoices,
@@ -62,7 +63,7 @@ export interface EditorDeps {
   toList: () => void;
   openView: (id: string) => Promise<void>;
   /** [UI-73] Reports a problem as a toast, for a job's name. */
-  showProblem: (error: unknown, job: string) => void;
+  showProblem: ShowProblem;
   /** [UI-97] The existing tags, which the value boxes offer. */
   loadTags: () => Promise<void>;
 }

@@ -10,6 +10,7 @@ import type { NativeOs } from './native-os';
 import { logDetail, type LogDetail } from './log-detail';
 import { parsedJson } from './json';
 import { problemWords } from './sync-status';
+import { heldWords } from './session-lines';
 import { plural } from './plural';
 import { isMorning, PLANNED_DAYS, type ReminderPlan } from './reminders';
 
@@ -42,6 +43,8 @@ export const WAKE_STEPS = [
   'unanswered',
   'stuck',
   'guarded',
+  'error',
+  'repaired',
 ] as const;
 export type WakeStep = (typeof WAKE_STEPS)[number];
 
@@ -130,6 +133,8 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   unanswered: (d) => `Shown again: the database hadn’t answered after ${secondsText(d)} when the page was hidden again`, // ADR 232 decision 4
   stuck: (d) => d, // ADR 233 decision 3: worded as written (`stuckDetail`)
   guarded: (d) => d, // ADR 242's amendment, decision 4: worded as written (`guardedDetail`, `latePaintDetail`)
+  error: (d) => `Error: ${d}`, // ADR 243 decision 3 (`errorDetail`)
+  repaired: (d) => d, // ADR 243 decision 12: worded as written (`repairLines`)
   paused: (d) => (d ? `The page last ran at ${secondsText(d)} in the wake` : 'The page didn’t run in the wake'), // the shell's, as iOS or it ended one
 };
 
@@ -306,6 +311,15 @@ function heardWords(entry: WakeEntry, wokenAt: number | null): string {
   return `The app took the wake after ${seconds(entry.at - wokenAt)}; ${how}`;
 }
 
+/** ADR 243 decision 2: the steps whose lines can repeat, so may end with a count held back (`heldDetail`). */
+const HELD_STEPS: ReadonlySet<WakeStep> = new Set<WakeStep>(['error', 'repaired']);
+
+/** A line that can repeat, in words, with what was held back of it after (`heldWords`). */
+function withHeld(step: WakeStep, detail: string, timeOf: (at: number) => string): string {
+  const { line, held } = heldWords(detail, timeOf);
+  return `${STEPS[step](line)}${held}`;
+}
+
 /**
  * [UI-113] The log's entries in words, oldest first (*Diagnostics* shows them through `diagnosticLines`), each entry's
  * time in the app's words (`timeOf`, the sync status's).
@@ -320,7 +334,9 @@ export function wakeLines(entries: readonly WakeEntry[], timeOf: (at: number) =>
         ? heardWords(entry, near)
         : entry.step === 'plan' && entry.detail !== undefined
           ? planWords(entry.detail, timeOf)
-          : STEPS[entry.step](entry.detail ?? '');
+          : HELD_STEPS.has(entry.step)
+            ? withHeld(entry.step, entry.detail ?? '', timeOf)
+            : STEPS[entry.step](entry.detail ?? '');
     return `${timeOf(entry.at)} · ${words}`;
   });
 }

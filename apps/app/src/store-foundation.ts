@@ -3,6 +3,7 @@
 import {
   createContext,
   createDefaultRegistry,
+  repairLines,
   repairToast,
   NOTHING_LOADED,
   readFolds,
@@ -14,9 +15,9 @@ import {
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { BUSY_AFTER_MS, BUSY_LONG_MS, createToasts, windowTimers, keyOfFor } from '@cinnabar/ui/logic';
 import { computed, shallowRef, type ShallowRef } from 'vue';
-import { logRaw, problemReporter } from './errors';
+import { problemReporter } from './errors';
 import type { JobMeasure } from './job-measure';
-import { createRunner } from './runner';
+import { createRunner, type JobName } from './runner';
 import { createAppState, type AppState } from './state/app-state';
 import { TrackedUndoStack } from './state/undo-history';
 import type { AppOptions } from './store-options';
@@ -52,7 +53,7 @@ function storeQueue(
   o: Pick<AppOptions, 'onFault'>,
   measure: JobMeasure,
   state: AppState,
-  toast: (error: unknown, job: string) => void,
+  toast: <N extends string>(error: unknown, job: JobName<N>) => void,
 ) {
   let afterJob: () => Promise<void> | void = () => undefined;
   const runner = createRunner({
@@ -101,9 +102,10 @@ export async function storeFoundation(o: AppOptions, measure: JobMeasure) {
   const showRepairs = (r: MaintenanceReport) => {
     const text = repairToast(r);
     if (text) toasts.show(text);
+    for (const { key, detail } of repairLines(r)) o.held?.write(key, { step: 'repaired', detail }); // [UI-113] ADR 243 decision 12
   }; // [TREE-09] ADR 086: the repairing device says so
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
-  const problems = problemReporter({ titleOf, log: logRaw, show: (text) => toasts.show(text) });
+  const problems = problemReporter({ titleOf, show: (text) => toasts.show(text) });
   const queue = storeQueue(o, measure, state, (error, job) => toasts.show(problems.problemOf(error, job)));
   return {
     core,

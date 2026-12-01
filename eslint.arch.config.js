@@ -55,8 +55,9 @@ const config = tseslint.config(
     },
     rules: { '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false, ignoreIIFE: false }] },
   },
-  // ADR 134: product code writes to the console only through the error owner's `logRaw` (apps/app/src/errors.ts,
-  // ADR 052), so a raw error is never logged in place of being shown.
+  // ADR 134: product code writes to the console only through the error owner (apps/app/src/errors.ts, ADR 052):
+  // `reportError`, which also writes the diagnostic log's line (ADR 243), `reportLogFailure` and `consoleOnly`, so a
+  // raw error is never logged in place of being shown.
   {
     files: PRODUCT,
     ignores: [...NOT_TESTS, 'apps/app/src/errors.ts'],

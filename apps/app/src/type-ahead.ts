@@ -1,5 +1,6 @@
 // [CMD-28] B-58 (D63): a character typed before the field a key before it opens had the focus goes into that field once
 // it has: the queue calls this at the character's turn. The DOM's half; which keys are carried is `keyTurn`'s.
+import type { ShowProblem } from './errors';
 import { inTaskList, isTextField } from '@cinnabar/ui/logic';
 import { nextTick } from 'vue';
 import { typesAheadAtPress, type FieldKeyAhead, type KeyTurnState } from './escape';
@@ -81,7 +82,7 @@ export function waitForField(
   store: {
     state: KeyTurnState & { drag: unknown };
     runKey: (keys: string, text?: string) => Promise<void>;
-    showProblem: (error: unknown, id: string) => void;
+    showProblem: ShowProblem;
   } | null,
 ): boolean {
   if (!press.keys || !press.typed || !store || !typesAheadAtPress(press.outcome, store.state)) return false;
@@ -100,7 +101,7 @@ export function waitBehindTyped(
   store: {
     typingAhead: () => boolean;
     runKey: (keys: string, text?: string, o?: { fromField?: boolean }) => Promise<void>;
-    showProblem: (error: unknown, id: string) => void;
+    showProblem: ShowProblem;
   } | null,
 ): boolean {
   if (!press.keys || !store || replaying || !store.typingAhead()) return false;

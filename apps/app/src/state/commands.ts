@@ -1,6 +1,7 @@
 // The command runner (ADR 112): what a command acts on (ADR 055) and the context it gets, running one
 // inside a job, and the entry points that queue one: a click's or a control's, a key's ([CMD-28],
 // [CMD-51]), a form's (ADR 053).
+import type { ProblemOf } from '../errors';
 import type { PropId } from '@cinnabar/filter';
 import {
   EXPORT_DONE,
@@ -80,7 +81,7 @@ export interface CommandDeps {
   changes: Pick<ChangeTracker, 'catchUp' | 'upToDate'>;
   toasts: Pick<ReturnType<typeof createToasts>, 'show' | 'historyMoved'>;
   /** [UI-73] What a failed command says. */
-  problemOf: (error: unknown, command: string) => string;
+  problemOf: ProblemOf;
   /** [EXP-01] [UI-91] Saves the export's file (`saveFile`): whether it was saved, the dialog or sheet closed, or nothing could be saved (`unsaved`). */
   download: ((name: string, text: string) => Promise<Saved>) | undefined;
   /** [CMD-28] Whether a text field has the focus. */

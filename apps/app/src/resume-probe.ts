@@ -30,7 +30,7 @@ import {
   windowEvery,
   windowWait,
 } from '@cinnabar/ui/logic';
-import { logRaw } from './errors';
+import { reportError, reportLogFailure } from './errors';
 import type { PageLife as AppPageLife } from './page-life';
 import type { Probe, ProbedShowing } from './showing-probe';
 import type { WakeShell } from './tauri-wakes';
@@ -66,8 +66,10 @@ export interface ResumeTraceDeps {
   device: () => Promise<string>;
   /** Writes lines one after another, none of another write between them. */
   log: (lines: readonly { step: WakeStep; detail: LogDetail }[]) => Promise<void>;
-  /** A probe or a write that failed, logged as the diagnostic log's own failures are. */
-  report: (error: unknown) => void;
+  /** A probe or the device's state that failed (an error, ADR 243 decision 3). */
+  failed: (error: unknown) => void;
+  /** The trace's lines that couldn't be written (the console alone). */
+  logFailed: (error: unknown) => void;
 }
 
 /** Whether every hop has been answered within `TRACE_FAST_MS` for the last `TRACE_SETTLED_MS`, none still waiting. */
@@ -120,7 +122,7 @@ function sampler(
       },
       (e: unknown) => {
         if (!closed) waiting.delete(hop);
-        d.report(e);
+        d.failed(e);
       },
     );
   };
@@ -210,7 +212,7 @@ export function resumeTrace(
     const offsetAtShown = shownAt - d.mono();
     // the device's state, or none after a while: the trace is written whatever the shell does
     const device = Promise.race([
-      d.device().catch((e: unknown) => (d.report(e), null)),
+      d.device().catch((e: unknown) => (d.failed(e), null)),
       d.wait(TRACE_DEVICE_WAIT_MS).then(() => null),
     ]);
     const detailed = d.detailed(); // as the page is shown: the whole trace, or the database's probe alone
@@ -241,7 +243,7 @@ export function resumeTrace(
       s.close({ hiddenAt: hiddenAgain, alone: !detailed }); // the probe alone ends at its first answer: a second in flight is no stall
       const end = hiddenAgain ?? at;
       const t = { shownAt, end, hiddenMs, hiddenAgain, driftMs: at - d.mono() - offsetAtShown, detailed };
-      void device.then((dev) => writeTrace(d, { ...t, device: dev }, s)).catch(d.report);
+      void device.then((dev) => writeTrace(d, { ...t, device: dev }, s)).catch(d.logFailed);
     });
   };
 }
@@ -301,8 +303,7 @@ export function deviceResumeProbe(
   life: Pick<AppPageLife, 'onShown' | 'onHidden'>,
 ): ((showing: ProbedShowing) => void) | null {
   if (!wakes) return null;
-  const report = (e: unknown) => logRaw('the diagnostic log', e);
-  removeTraceDirectories().catch(report); // ADR 232 decision 6: the test workers' folders, on a phone that ran them
+  removeTraceDirectories().catch((e: unknown) => reportError('removing the trace folders', e)); // ADR 232 decision 6: the test workers' folders, on a phone that ran them
   return resumeTrace({
     now: timerNow,
     mono: () => performance.now(),
@@ -313,6 +314,7 @@ export function deviceResumeProbe(
     life: pageLife(window, life, timerNow),
     device: wakes.deviceState,
     log: (lines) => wakes.logTogether(lines),
-    report,
+    failed: (e) => reportError('the trace', e),
+    logFailed: reportLogFailure,
   });
 }

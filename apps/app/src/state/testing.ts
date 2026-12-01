@@ -1,6 +1,8 @@
 // The whole store for unit tests (ADR 112): over the SQLite stand-in, with a fixed clock and this
 // device's state in memory. Only test files import it (a dependency rule).
-import { connectionFor, JUMP_NUMBERS } from '@cinnabar/core';
+import { errorsTo, reportLogFailure } from '../errors';
+import { heldLog } from '../held-log';
+import { connectionFor, instantMs, JUMP_NUMBERS } from '@cinnabar/core';
 import { fixedClock, openTestCore, type TestCore } from '@cinnabar/core/testing';
 import type { StorageAdapter, StorageFault, SyncStatus } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
@@ -201,6 +203,11 @@ export async function createTestStore(
   const core = await openTestCore({ clock: options.clock ?? fixedClock() });
   const faults: StorageFault[] = [];
   const localState = replaced.localState ?? createMemoryLocalState();
+  // [UI-113] ADR 243 decision 2: a fresh held writer for each store, over the log a test passes, and errors written to it
+  const held =
+    replaced.held ??
+    (replaced.log ? heldLog(replaced.log, () => instantMs(core.ctx.clock.now()), reportLogFailure) : null);
+  errorsTo(held);
   const store = await createAppStore({
     storage: [
       answersLater ? answeringLater : null,
@@ -218,6 +225,7 @@ export async function createTestStore(
     notifier: null,
     wakes: null,
     log: null,
+    held,
     hiddenTotalMs: () => 0, // a test's page is never hidden; a test of the hide passes its own
     version: 'test build',
     updates: null,
