@@ -1,6 +1,6 @@
 // [CMD-33] ADR 242: a click on a task right after the open list's rows changed is ignored, whatever changed them.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CLICK_GUARD_MS, COMPLETE_LINGER_MS, inputNow } from '@cinnabar/ui/logic';
+import { CLICK_GUARD_CAP_MS, CLICK_GUARD_MS, COMPLETE_LINGER_MS, inputNow } from '@cinnabar/ui/logic';
 import { writtenElsewhere } from '@cinnabar/core/testing';
 import { clickGuard } from './click-guard';
 import { inboxWith } from './testing';
@@ -95,46 +95,85 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     expect(faults).toEqual([]);
   });
 
-  it('[CMD-33] an unasked move’s job ends once its rows are painted, and the window’s end is set then, not before', async () => {
-    let hold: (() => void) | null = null;
-    let holding = false;
-    const painted = () => (holding ? new Promise<void>((r) => void (hold = r)) : Promise.resolve());
-    const { store, core, ids, faults } = await inboxWith(['Plan trip'], { painted });
+  it('[CMD-33] ADR 242’s amendment: no job waits for the paint; the window ends half a second after it', async () => {
+    const paints: (() => void)[] = [];
+    const { store, core, ids, faults } = await inboxWith(['Plan trip'], {
+      afterPaint: (then) => void paints.push(then),
+    });
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
-    holding = true;
-    await core.task({ title: 'Arrived', inbox: true }); // from elsewhere: its job draws it, then waits for the paint
-    await vi.waitFor(() => expect(hold).not.toBeNull());
-    expect(store.testing.aimedBefore(inputNow() + 60_000)).toBe(true); // painted not yet: the window has no end
-    holding = false;
-    hold!();
-    await store.idle();
+    paints.length = 0;
+    await core.task({ title: 'Arrived', inbox: true }); // from elsewhere: its job draws it
+    await store.idle(); // done, its rows not yet painted
+    expect(paints).toHaveLength(1);
     vi.advanceTimersByTime(CLICK_GUARD_MS);
-    expect(store.testing.aimedBefore(inputNow())).toBe(false); // ended half a second after the paint
+    expect(store.testing.aimedBefore(inputNow())).toBe(true); // not painted yet: still open
+    paints[0]!();
+    vi.advanceTimersByTime(CLICK_GUARD_MS - 1);
+    expect(store.testing.aimedBefore(inputNow())).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(store.testing.aimedBefore(inputNow())).toBe(false); // half a second after the paint
     store.rowClicked(ids[0]!, 'replace', inputNow());
     await store.idle();
     expect([store.state.selection, faults]).toEqual([[ids[0]], []]);
   });
 
-  it('[CMD-33] a job that moves rows and then fails still ends its window (its error rejects as before)', async () => {
+  it('[CMD-33] ADR 242’s amendment: a page that never paints (hidden, a sleeping display) has its window ended by the cap', () => {
     vi.useFakeTimers({ toFake: ['performance'] });
-    const guard = clickGuard({ painted: async () => {} });
+    const guard = clickGuard({ afterPaint: () => undefined }); // no frame ever comes
+    void guard.unasked(async () => guard.moved());
+    vi.advanceTimersByTime(CLICK_GUARD_CAP_MS - 1);
+    expect(guard.aimedBefore(inputNow())).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(guard.aimedBefore(inputNow())).toBe(false);
+  });
+
+  it('[CMD-33] a job that moves rows and then fails rejects as before, and its window ends as any does', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const guard = clickGuard({ afterPaint: (then) => then() });
     await expect(
       guard.unasked(async () => {
         guard.moved();
         throw new Error('counts unreadable');
       }),
     ).rejects.toThrow('counts unreadable');
+    expect(guard.aimedBefore(inputNow())).toBe(true);
     vi.advanceTimersByTime(CLICK_GUARD_MS);
+    expect(guard.aimedBefore(inputNow())).toBe(false);
+    guard.moved(); // after it: the person's own move, not an unasked one
     expect(guard.aimedBefore(inputNow())).toBe(false);
   });
 
-  it('[CMD-33] a job inside another ends the window when the outer one is done, after all its loads', async () => {
-    const guard = clickGuard({ painted: async () => {} });
-    let afterInner = false;
+  it('[CMD-33] a move after a job inside another has ended is still unasked: the outer job is', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const guard = clickGuard({ afterPaint: (then) => then() });
     await guard.unasked(async () => {
-      await guard.unasked(async () => guard.moved());
-      afterInner = guard.aimedBefore(inputNow() + 60_000); // the outer job's loads still to come: no end yet
+      await guard.unasked(async () => undefined);
+      guard.moved();
     });
-    expect([afterInner, guard.aimedBefore(inputNow() + 60_000)]).toEqual([true, false]);
+    expect(guard.aimedBefore(inputNow())).toBe(true);
+  });
+
+  it('[CMD-33] [UI-26] a swipe whose touch-down came before the move acts on its row; one whose touch-down came in the window is caught', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const guard = clickGuard({ afterPaint: (then) => then() });
+    const before = inputNow(); // the finger went down and the row was picked
+    vi.advanceTimersByTime(100);
+    void guard.unasked(async () => guard.moved());
+    vi.advanceTimersByTime(300); // let go in the window
+    expect(guard.aimedBefore(before, before)).toBe(false); // its row was the one aimed at
+    const during = inputNow();
+    expect(guard.aimedBefore(during, during)).toBe(true); // picked on the moved rows, too soon
+    expect(guard.aimedBefore(before)).toBe(true); // a click made then, handled now, was hit-tested on the moved rows
+  });
+
+  it('[CMD-33] [UI-26] a swipe spanning two moves is judged by the one before its touch-down', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const guard = clickGuard({ afterPaint: (then) => then() });
+    void guard.unasked(async () => guard.moved());
+    vi.advanceTimersByTime(100);
+    const down = inputNow(); // in the first move's window
+    vi.advanceTimersByTime(CLICK_GUARD_CAP_MS);
+    void guard.unasked(async () => guard.moved()); // a second move before it is let go
+    expect(guard.aimedBefore(down, down)).toBe(true);
   });
 });

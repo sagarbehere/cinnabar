@@ -22,6 +22,7 @@ import {
   createMinute,
   MINUTE,
   windowPainted,
+  afterPaint,
   windowTimers,
   browserTextSizeHost,
   browserThemeHost,
@@ -312,16 +313,23 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     onFault,
     textFocused: () => isTextField(document.activeElement),
     keyGlyphs: keyGlyphs.shown,
-    typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS),
-    arrangement: windowArrangement(window, document.documentElement),
+    ...windowHosts(),
     pointer,
-    history: windowHistory(window),
-    painted: windowPainted(window, props.life.shown, windowTimers),
     timings: devTimings(),
     watchMinute: (moved) => void watch(minute.minute, moved),
     windows: { id: props.life.window, open: props.life.openWindows },
     exposeQueue: exposeQueueHold,
   });
+}
+/** What the store reaches of the window and the document through hosts, as it reads neither itself. */
+function windowHosts() {
+  return {
+    typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), // [CMD-28]
+    arrangement: windowArrangement(window, document.documentElement), // [UI-83] ADR 172
+    history: windowHistory(window), // [UI-87]
+    painted: windowPainted(window, props.life.shown, windowTimers), // [UI-83] P2
+    afterPaint: afterPaint(window), // [CMD-33] ADR 242's amendment: the click guard's paint
+  };
 }
 /** What the app follows of the page and the window once its store is up (the window's listeners go in `onBeforeUnmount`). */
 function followPage(s: AppStore) {

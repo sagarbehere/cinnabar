@@ -180,7 +180,7 @@ const { intent, press } = useRowGestures({
   openPane: () => run('detail.open', {}),
   open: (key, inputAt) => emit('open', key, inputAt),
   dragStart: (id, e) => emit('drag-start', id, e),
-  swiped: (key, way, inputAt) => run(SWIPE_COMMANDS[way], { row: key, inputAt }), // [CMD-33] ADR 242: guarded as a click
+  swiped: (key, way, at) => run(SWIPE_COMMANDS[way], { row: key, ...at }), // [CMD-33] ADR 242: guarded by its touch-down
   beforeMenu: (key) => (pointer.mark(key), props.beforeMenu?.(key)), // the row is under the finger: selecting it scrolls nothing (B-89)
 });
 useFieldKeys(

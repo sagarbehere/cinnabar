@@ -18,6 +18,18 @@ export const COMPLETE_LINGER_MS = 2_000;
 export const CLICK_GUARD_MS = 500;
 
 /**
+ * [CMD-33] ADR 242's amendment, decision 2: the guard's window ends at the latest this long after the move, painted or
+ * not, so a page that draws nothing (hidden, a sleeping display) never keeps it open: the guard fails open.
+ */
+export const CLICK_GUARD_CAP_MS = 1_500;
+
+/**
+ * [CMD-33] ADR 242's amendment, decision 3: how long the guard keeps a move's window, longer than any swipe is held: a
+ * swipe let go after later moves is judged by the move before its touch-down.
+ */
+export const CLICK_GUARD_KEEP_MS = 60_000;
+
+/**
  * [UI-18] [UI-69] How far (in px) a press must move before it is a drag; a click whose press moved
  * less is a click (it may open the row editor), not the end of a drag.
  */

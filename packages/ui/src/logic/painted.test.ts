@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeTimers } from '../testing';
-import { windowPainted } from './painted';
+import { afterPaint, windowPainted } from './painted';
 import { PAINT_WAIT_MS, PICTURE_WAIT_MS } from './timing';
 
 /** Animation frames a test runs one by one. */
@@ -34,13 +34,14 @@ describe('waiting for a paint (the iPhone check’s P2)', () => {
     expect(await settled(painted)).toBe(true);
   });
 
-  it('[CMD-33] ADR 242: the paint alone (no picture) resolves right after the second frame', async () => {
+  it('[CMD-33] ADR 242: `afterPaint` calls back after the second frame, not the first, whose callbacks run before its paint', () => {
     const { win, frame } = fakeFrames();
-    const painted = windowPainted(win, () => true, fakeTimers())({ picture: false });
+    let called = 0;
+    afterPaint(win)(() => called++);
     frame();
-    expect(await settled(painted)).toBe(false);
+    expect(called).toBe(0);
     frame();
-    expect(await settled(painted)).toBe(true);
+    expect(called).toBe(1);
   });
 
   it('[UI-83] waits for the second frame however long the first takes (review F2 of 73107e2)', async () => {

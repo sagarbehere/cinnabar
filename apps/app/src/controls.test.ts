@@ -5,6 +5,7 @@ function setup() {
   const ran: string[] = [];
   let shifted = false;
   let trashOpen = false;
+  const asked: [number, number | undefined][] = [];
   const runner = controlRunner<string>({
     run: async (command, ...[args, target]) =>
       void ran.push(`${command} ${JSON.stringify(args)}${target ? ` on ${target}` : ''}`),
@@ -13,9 +14,9 @@ function setup() {
     trash: { select: (row) => ran.push(`select trash ${row}`), target: (row) => `trash row ${row}` },
     view: (id) => (id === 'gone' ? undefined : `view ${id}`),
     group: (id) => (id === 'gone' ? undefined : `group ${id}`),
-    aimedBefore: () => shifted,
+    aimedBefore: (at, pickedAt) => (asked.push([at, pickedAt]), shifted),
   });
-  return { ran, runner, shift: (on: boolean) => (shifted = on), openTrash: () => (trashOpen = true) };
+  return { ran, asked, runner, shift: (on: boolean) => (shifted = on), openTrash: () => (trashOpen = true) };
 }
 
 describe('a control runs its command (ADR 101)', () => {
@@ -71,6 +72,16 @@ describe('a control runs its command (ADR 101)', () => {
     expect(ran.filter((r) => !r.startsWith('select'))).toEqual([
       'task.toggleComplete undefined on row a',
       'task.toggleComplete undefined on row d',
+    ]);
+  });
+
+  it('[CMD-33] [UI-26] ADR 242’s amendment: a swipe asks with when its touch-down picked its row; a click, as it is handled', async () => {
+    const { asked, runner } = setup();
+    await runner('task.toggleComplete', { row: 'a', inputAt: 5, pickedAt: 6 });
+    await runner('task.toggleComplete', { row: 'a', inputAt: 7 });
+    expect(asked).toEqual([
+      [5, 6],
+      [7, undefined],
     ]);
   });
 

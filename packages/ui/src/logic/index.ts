@@ -108,13 +108,15 @@ export {
   type ShownPadding,
 } from './keyboard-inset';
 export { browserThemeHost, startTheme, THEME_CHOICES, type ThemePreference } from './theme';
-export { windowPainted } from './painted';
+export { afterPaint, windowPainted } from './painted';
 export { createMinute, MINUTE } from './minute';
 export { rowsMoved } from './rows-moved';
 export {
   BUSY_AFTER_MS,
   BUSY_LONG_MS,
   CLICK_GUARD_MS,
+  CLICK_GUARD_CAP_MS,
+  CLICK_GUARD_KEEP_MS,
   inputNow,
   COMPLETE_LINGER_MS,
   DOWNLOAD_URL_MS,

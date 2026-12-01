@@ -1,7 +1,9 @@
 // [UI-26] [UI-18] A row's press (`row-press.ts`), on a stand-in window and timers: Node's EventTarget and events.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRowPress, withKept } from './row-press';
-import { DRAG_START_PX, LIFT_CLICK_MS, LONG_PRESS_MS } from './timing';
+import { DRAG_START_PX, LIFT_CLICK_MS, LONG_PRESS_MS, inputNow } from './timing';
+
+afterEach(() => void vi.useRealTimers());
 
 const WIDTH = 390;
 
@@ -13,7 +15,7 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
     clear: (h: unknown) => void (h === next && (next = null)),
   };
   const swiped: [string, string][] = [];
-  const swipedAt: number[] = [];
+  const swipedAt: { inputAt: number; pickedAt: number }[] = [];
   const drags: string[] = [];
   const menus: [string, EventTarget, { x: number; y: number }][] = [];
   const toggled: string[] = [];
@@ -27,7 +29,7 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
     finger: () => o.finger ?? false,
     selecting: () => o.selecting ?? false,
     menuOpen: () => o.menuOpen ?? false,
-    swiped: (key, way, inputAt) => void (swiped.push([key, way]), swipedAt.push(inputAt)),
+    swiped: (key, way, at) => void (swiped.push([key, way]), swipedAt.push(at)),
     menu: (key, target, at) => void menus.push([key, target, at]),
     toggle: (key) => void toggled.push(key),
     intent: {
@@ -123,10 +125,12 @@ describe('a press on a row (ADR 173 decision 3)', () => {
     expect([h.clickSwallowed(), h.clickSwallowed()]).toEqual([true, false]);
   });
 
-  it('[CMD-33] ADR 242: a swipe carries when its finger went down, for the app’s click guard', () => {
+  it('[CMD-33] ADR 242: a swipe carries when its finger went down and when that was handled, picking its row, for the app’s click guard', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
     const h = host();
-    h.swipeBy(WIDTH / 2);
-    expect(h.swipedAt).toEqual([1234]);
+    const picked = inputNow();
+    h.swipeBy(WIDTH / 2); // the touch-down handled now, then the moves and the lift
+    expect(h.swipedAt).toEqual([{ inputAt: 1234, pickedAt: picked }]);
   });
 
   it("[UI-26] R-351 (B-92's class): another pointer's move and lift (WebKit's mouse after a tap) neither swipe the row nor end the finger's press", () => {

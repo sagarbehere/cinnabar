@@ -91,6 +91,8 @@ export interface ControlRun<K extends CommandId = CommandId> {
   tasks?: readonly string[];
   /** [CMD-33] ADR 242: when the click happened (its event's `timeStamp`), for the list checkbox's guard: one aimed at rows that moved meanwhile is ignored. */
   inputAt?: number;
+  /** [CMD-33] ADR 242's amendment, decision 3: when its target was picked, if before it was handled (a swipe's touch-down); else when handled. */
+  pickedAt?: number;
 }
 
 /** Runs a command by id for a control; the app provides it (its queue reports a failure, ADR 053). */

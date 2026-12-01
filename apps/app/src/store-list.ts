@@ -26,7 +26,7 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     clock: o.clock,
     localState: o.localState,
     timed: queue.timed,
-    painted: o.painted,
+    afterPaint: o.afterPaint,
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
   const screens = createScreens({

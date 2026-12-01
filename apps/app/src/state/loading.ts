@@ -62,8 +62,8 @@ export interface LoadingDeps {
   localState: LocalState;
   /** ADR 223: a step of the job running now, timed for a slow job's line (the runner's `timed`). */
   timed: JobMeasure['timed'];
-  /** [CMD-33] ADR 242: once what the page shows now has been painted (`windowPainted`, the paint alone). */
-  painted: (o: { picture: false }) => Promise<void>;
+  /** [CMD-33] ADR 242's amendment: calls back once what the page shows now has been painted (`afterPaint`); nothing waits for it. */
+  afterPaint: (then: () => void) => void;
 }
 
 /** [UI-108] ADR 223: what a jump of the clock within the day runs besides the minute (the reminders' plan posted). */

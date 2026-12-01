@@ -230,6 +230,7 @@ export async function createTestStore(
     pointer: { finger: () => false, follow: () => undefined }, // a mouse; a test of a finger passes its own (R-316)
     history: memoryHistory().host, // [UI-87] a test of Back passes its own
     painted: async () => {}, // [UI-83] P2: a test of the order passes its own
+    afterPaint: (then) => then(), // [CMD-33] painted at once; a test of the guard's paint passes its own
     about: {
       links: NO_LINKS,
       open: async () => undefined,
