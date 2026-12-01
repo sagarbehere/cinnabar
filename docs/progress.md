@@ -31,8 +31,8 @@ _Last updated: 2026-12-01, the hundred-and-thirty-second session._
 ## Waiting on the owner
 
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
-- ADR 243 by hand, on the next builds: Help → Diagnostics shows a start's and the account's lines; on the Mac, a slow return after a short hide; a page whose process WebKit ends comes back by itself (no test can end it).
-- At the Mac: the Mac app's Help → Diagnostics (ADR 242's amendment decision 5: the start's line, a slow job's, a click guard line); ADR 233's Mac hand check (its amendment 2: locked two minutes, a "Shown again" line now in the Mac's Diagnostics); the cleared-storage screen's buttons on the Simulator.
+- ADR 243 by hand: on the iPhone (TestFlight 2504), Help → Diagnostics' start and account lines (the Mac's showed them, 2026-12-01); a page whose process WebKit ends comes back by itself (no test can end it), when it happens.
+- At the Mac, when they happen: a slow job's line, a click guard line, a slow return after a short hide (ADR 242's amendment decision 5, ADR 243 decision 5); the cleared-storage screen's buttons on the Simulator. (The Mac's start lines and ADR 233's "Shown again" after a long hide showed in 0.10.0's log, 2026-12-01.)
 
 ## Also due
 
