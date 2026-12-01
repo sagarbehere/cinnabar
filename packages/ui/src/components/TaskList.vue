@@ -126,7 +126,7 @@ const props = withDefaults(
 );
 const emit = defineEmits<{
   /** A row was clicked: its key, since a parent can appear in several date groups ([FILT-14]). */
-  select: [key: string, mode: 'replace' | 'extend' | 'toggle', inputAt?: number];
+  select: [key: string, mode: 'replace' | 'extend' | 'toggle', inputAt?: number, pickedAt?: number];
   /** [CMD-44] The row editor closed: saved (the list ran `task.rename` on its task, ADR 164) or cancelled. */
   'end-rename': [];
   /** A row was double-clicked: its key, and [CMD-33] when (`inputAt`), for the app's click guard (ADR 242). */
@@ -190,9 +190,9 @@ useFieldKeys(
 ); // any key cancels the row editor's wait, and goes on (ADR 102)
 watch(() => props.selection.join('|'), intent.cancelEdit);
 /** A row chosen by the pointer (a click, a tap, a lifted row let go in the selection mode): selected, and marked as the pointer's (B-89). */
-function selectRow(key: string, mode: 'replace' | 'extend' | 'toggle', inputAt?: number) {
+function selectRow(key: string, mode: 'replace' | 'extend' | 'toggle', inputAt?: number, pickedAt?: number) {
   pointer.mark(key);
-  emit('select', key, mode, inputAt);
+  emit('select', key, mode, inputAt, pickedAt);
 }
 // [UI-87] R-331: the offset only while shown: hidden, it reads 0, which TanStack's settling timer took after a scroll (Quick find, then Back).
 const shownOffset: VirtualizerOptions<HTMLElement, Element>['observeElementOffset'] = (v, cb) =>

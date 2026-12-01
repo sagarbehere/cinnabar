@@ -49,9 +49,14 @@ function listSurface(b: StoreSections) {
     rowsInView: loading.rowsInView,
     select: b.sel.selection.select,
     openRow: b.sel.selection.openRow,
-    /** [CMD-33] ADR 242: a click on a row (select) or a double-click (open), at `inputAt`: ignored when aimed at rows that moved meanwhile. */
-    rowClicked: (row: string, mode: 'replace' | 'extend' | 'toggle', inputAt?: number) =>
-      inputAt !== undefined && b.list.loading.aimedBefore(inputAt) ? undefined : b.sel.selection.select(row, mode),
+    /**
+     * [CMD-33] ADR 242: a click on a row (select) or a double-click (open), at `inputAt`, its row picked at `pickedAt` (a
+     * click narrowing a selection, after its wait) or now: ignored when aimed at rows that moved meanwhile.
+     */
+    rowClicked: (row: string, mode: 'replace' | 'extend' | 'toggle', inputAt?: number, pickedAt?: number) =>
+      inputAt !== undefined && b.list.loading.aimedBefore(inputAt, pickedAt)
+        ? undefined
+        : b.sel.selection.select(row, mode),
     rowOpened: (row: string, inputAt: number) =>
       b.list.loading.aimedBefore(inputAt) ? undefined : b.sel.selection.openRow(row),
   };

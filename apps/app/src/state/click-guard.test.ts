@@ -68,6 +68,18 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     expect(faults).toEqual([]);
   });
 
+  it('[CMD-33] ADR 242’s amendment: a click narrowing a selection, handled before the move and done after its wait, acts', async () => {
+    const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack']);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    const handled = inputNow(); // its row picked here, before the row's time ends
+    vi.advanceTimersByTime(COMPLETE_LINGER_MS);
+    await store.idle(); // the rows moved while it waited for a second click
+    store.rowClicked(ids[1]!, 'replace', handled, handled);
+    await store.idle();
+    expect([store.state.selection, faults]).toEqual([[ids[1]], []]);
+  });
+
   it('[CMD-33] the person’s own command after a move closes its window: they had seen the rows as they are', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack']);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
@@ -117,10 +129,10 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     expect([store.state.selection, faults]).toEqual([[ids[0]], []]);
   });
 
-  it('[CMD-33] ADR 242’s amendment: a page that never paints (hidden, a sleeping display) has its window ended by the cap', () => {
+  it('[CMD-33] ADR 242’s amendment: a page that never paints (hidden, a sleeping display) has its window ended by the cap', async () => {
     vi.useFakeTimers({ toFake: ['performance'] });
     const guard = clickGuard({ afterPaint: () => undefined }); // no frame ever comes
-    void guard.unasked(async () => guard.moved());
+    await guard.unasked(async () => guard.moved());
     vi.advanceTimersByTime(CLICK_GUARD_CAP_MS - 1);
     expect(guard.aimedBefore(inputNow())).toBe(true);
     vi.advanceTimersByTime(1);
@@ -153,12 +165,12 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     expect(guard.aimedBefore(inputNow())).toBe(true);
   });
 
-  it('[CMD-33] [UI-26] a swipe whose touch-down came before the move acts on its row; one whose touch-down came in the window is caught', () => {
+  it('[CMD-33] [UI-26] a swipe whose touch-down came before the move acts on its row; one whose touch-down came in the window is caught', async () => {
     vi.useFakeTimers({ toFake: ['performance'] });
     const guard = clickGuard({ afterPaint: (then) => then() });
     const before = inputNow(); // the finger went down and the row was picked
     vi.advanceTimersByTime(100);
-    void guard.unasked(async () => guard.moved());
+    await guard.unasked(async () => guard.moved());
     vi.advanceTimersByTime(300); // let go in the window
     expect(guard.aimedBefore(before, before)).toBe(false); // its row was the one aimed at
     const during = inputNow();
@@ -166,14 +178,14 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     expect(guard.aimedBefore(before)).toBe(true); // a click made then, handled now, was hit-tested on the moved rows
   });
 
-  it('[CMD-33] [UI-26] a swipe spanning two moves is judged by the one before its touch-down', () => {
+  it('[CMD-33] [UI-26] a swipe spanning two moves is judged by the one before its touch-down', async () => {
     vi.useFakeTimers({ toFake: ['performance'] });
     const guard = clickGuard({ afterPaint: (then) => then() });
-    void guard.unasked(async () => guard.moved());
+    await guard.unasked(async () => guard.moved());
     vi.advanceTimersByTime(100);
     const down = inputNow(); // in the first move's window
     vi.advanceTimersByTime(CLICK_GUARD_CAP_MS);
-    void guard.unasked(async () => guard.moved()); // a second move before it is let go
+    await guard.unasked(async () => guard.moved()); // a second move before it is let go
     expect(guard.aimedBefore(down, down)).toBe(true);
   });
 });

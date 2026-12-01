@@ -82,7 +82,7 @@ defineExpose({ list: () => list.value });
     :made="store.state.made ? { id: store.state.made, ms: MADE_MARK_MS } : null"
     :double-click-ms="store.doubleClickMs"
     :drag="store.dragView.value?.list"
-    @select="(id, mode, inputAt) => store.rowClicked(id, mode, inputAt)"
+    @select="(id, mode, inputAt, pickedAt) => store.rowClicked(id, mode, inputAt, pickedAt)"
     @end-rename="store.endRename()"
     @open="(id, inputAt) => store.rowOpened(id, inputAt)"
     @range="(ids) => store.rowsInView(ids)"

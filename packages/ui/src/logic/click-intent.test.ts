@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeTimers } from '../testing';
 import { createClickIntent, type RowClick } from './click-intent';
-import { DOUBLE_CLICK_MS, DRAG_START_PX } from './timing';
+import { DOUBLE_CLICK_MS, DRAG_START_PX, inputNow } from './timing';
 
 // R-154: the list's press and click rules, on fake timers. Row keys are the task ids here.
 
@@ -52,6 +52,25 @@ describe('a click on a row (R-154)', () => {
     seen.click(click('c', { inputAt: 450 }));
     seen.doubleClick('c', 470);
     expect(times).toEqual([120, 450, 470]); // the narrowing carries the click's own time, not the wait's end
+  });
+
+  it('[CMD-33] ADR 242’s amendment: a click narrowing a selection picked its row when handled, and says so after the wait', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const picked: (number | undefined)[] = [];
+    const { timers } = list(['a', 'b']);
+    const seen = createClickIntent<string>({
+      ...{ timers, selection: () => ['a', 'b'], editing: () => false, menuOpen: () => false, taskOf: (k: string) => k },
+      ...{ phone: () => false, selecting: () => false, rename: () => {}, openPane: () => {}, dragStart: () => {} },
+      select: (_key, _mode, _inputAt, pickedAt) => void picked.push(pickedAt),
+      open: () => {},
+    });
+    const handled = inputNow();
+    seen.click(click('a', { inputAt: handled })); // one of several selected: it waits
+    vi.advanceTimersByTime(DOUBLE_CLICK_MS);
+    timers.advance(DOUBLE_CLICK_MS); // then narrows, its row picked before the wait
+    seen.click(click('c', { inputAt: inputNow() })); // a click selecting at once: picked now
+    expect(picked).toEqual([handled, undefined]);
+    vi.useRealTimers();
   });
 
   it('[UI-55] a plain click selects just that task; ⇧ extends, ⌘ toggles (⌥ isn’t read, Q76)', () => {

@@ -4,7 +4,7 @@
 // injected timers. [UI-84] [UI-85] In the phone's arrangement a tap opens the task, or in the selection mode adds it to
 // the selection or takes it out: no wait, no row editor (ADR 173 decisions 1 and 4).
 import { dragThreshold } from './press-kind';
-import { DOUBLE_CLICK_MS, movedPast, type Point, type Timers } from './timing';
+import { DOUBLE_CLICK_MS, inputNow, movedPast, type Point, type Timers } from './timing';
 
 /** How a click selects: just this task, a range to it from the anchor, or this one added or taken out. */
 type SelectMode = 'replace' | 'extend' | 'toggle';
@@ -38,8 +38,11 @@ interface ClickIntentDeps<E> {
   selecting: () => boolean;
   /** The task a row shows. */
   taskOf: (key: string) => string;
-  /** `inputAt`: the click's time ([CMD-33] ADR 242); none for a choice that is no click (a lifted row let go). */
-  select: (key: string, mode: SelectMode, inputAt?: number) => void;
+  /**
+   * `inputAt`: the click's time ([CMD-33] ADR 242); none for a choice that is no click (a lifted row let go). `pickedAt`:
+   * when the click was handled and its row picked, if before this call (after the narrowing wait); else now.
+   */
+  select: (key: string, mode: SelectMode, inputAt?: number, pickedAt?: number) => void;
   /** [UI-69] Opens the row editor on the row. */
   rename: (key: string) => void;
   /** [UI-55] A double-click on one of several selected: the pane for all of them. */
@@ -88,7 +91,7 @@ function clickWaits<E>(d: ClickIntentDeps<E>) {
   const waitMs = d.waitMs ?? DOUBLE_CLICK_MS;
   // [UI-55] A plain click on one task of a selection of several waits for a possible second click: a double-click
   // opens the pane for all of them; a single click then selects just that task.
-  let reduce: { timer: unknown; key: string; inputAt: number } | null = null;
+  let reduce: { timer: unknown; key: string; inputAt: number; pickedAt: number } | null = null;
   const cancelReduce = () => {
     if (reduce) d.timers.clear(reduce.timer);
     reduce = null;
@@ -109,22 +112,25 @@ function clickWaits<E>(d: ClickIntentDeps<E>) {
         d.rename(key);
       }, waitMs);
     },
+    /** [CMD-33] ADR 242's amendment, decision 3: the click picked its row now, so the guard judges it by now, after the wait. */
     waitToNarrow(key: string, inputAt: number) {
+      const pickedAt = inputNow();
       reduce = {
         key,
         inputAt,
+        pickedAt,
         timer: d.timers.set(() => {
           reduce = null;
-          d.select(key, 'replace', inputAt);
+          d.select(key, 'replace', inputAt, pickedAt);
         }, waitMs),
       };
     },
     /** A click on another row ends the narrowing wait: select just the waiting task now, then apply that click. */
     flushReduce() {
       if (!reduce) return;
-      const { key, inputAt } = reduce;
+      const { key, inputAt, pickedAt } = reduce;
       cancelReduce();
-      d.select(key, 'replace', inputAt);
+      d.select(key, 'replace', inputAt, pickedAt);
     },
     narrowing: () => reduce !== null,
   };

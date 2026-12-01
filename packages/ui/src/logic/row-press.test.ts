@@ -65,9 +65,10 @@ function host(o: { phone?: boolean; finger?: boolean; selecting?: boolean; menuO
     press.touchMove(move);
     return move.defaultPrevented;
   };
-  /** A press on row `key` at x = 100, moved across by `dx`, then let go. */
-  const swipeBy = (dx: number, key = 'a') => {
+  /** A press on row `key` at x = 100, moved across by `dx`, then let go; `held` runs between the touch-down and the moves. */
+  const swipeBy = (dx: number, key = 'a', held?: () => void) => {
     press.down(downAt(100), key, key);
+    held?.();
     win.dispatchEvent(pointer('pointermove', 100 + dx / 2));
     win.dispatchEvent(pointer('pointermove', 100 + dx));
     win.dispatchEvent(pointer('pointerup', 100 + dx));
@@ -129,7 +130,7 @@ describe('a press on a row (ADR 173 decision 3)', () => {
     vi.useFakeTimers({ toFake: ['performance'] });
     const h = host();
     const picked = inputNow();
-    h.swipeBy(WIDTH / 2); // the touch-down handled now, then the moves and the lift
+    h.swipeBy(WIDTH / 2, 'a', () => vi.advanceTimersByTime(300)); // the touch-down handled now; let go 300 ms later
     expect(h.swipedAt).toEqual([{ inputAt: 1234, pickedAt: picked }]);
   });
 
