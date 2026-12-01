@@ -16,13 +16,13 @@ _Last updated: 2026-12-01, the hundred-and-thirty-second session._
 
 ## Next
 
-**Deployed:** 0.10.0 at 7cedb6f (the Mac app's release v0.10.0, TestFlight build 2504, the web app); the relay on Evolu 8.27.2. **Next numbers:** D193, B-240, R-625, Q152, OQ-36, ADR 244, UI-120. **Full run:** passed at eef4204 (2026-12-01); the version-bump gate (861c654) after it, its full run next. A scoped review is due, after the week of use (the owner, 2026-11-26).
+**Deployed:** 0.10.0 at 7cedb6f (the Mac app's release v0.10.0, TestFlight build 2504, the web app); the relay on Evolu 8.27.2. **Next numbers:** D193, B-240, R-625, Q152, OQ-36, ADR 244, UI-120. **Full run:** b8de14a's (the version-bump gate) passed every step but one unit test, a test's clock fault under a load of 53.9, fixed in ac6bd0e and proven alone under the same load; the next deploy's gate asks for a full run. A scoped review is due, after the week of use (the owner, 2026-11-26).
 
 **In order:**
 1. **ADR 243's lines on the devices:** 0.10.0 carries them (errors, repairs, sync, the start, the account, clicks, reloads, the permission, the Mac's update check and short showings; the shell reloads a page whose process WebKit ended). The storage estimate in the account's line waits for a check on the iPhone and the Mac (decision 13).
 2. **The click guard's week (ADR 242's amendment, decision 4):** watching from the first build that carries it (the Mac app, TestFlight, the web app); then the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
 3. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
-4. **0.10.0 on the devices:** the banner from 0.9.0 offering 0.10.0 (the owner, from v0.9.0's disk image); on the iPhone: the morning summary opening Today, a tap not swallowed.
+4. **0.10.0 on the iPhone:** the morning summary opening Today, a tap not swallowed (on the Mac, 0.9.0's banner offered 0.10.0 and its *Download* opened the update steps: the owner, 2026-12-01).
 5. **Phase 7's week on the iPhone** (from 2026-11-26, ends 2026-12-03 at the earliest with no data loss; ADR 207's *As built*); the iPad's hand checks.
 6. **Launch** (`~/cinnabar-launch/launch-checklist.md`): the website is live (2026-11-30); the App Store submission after the week (manual release, screenshots, the scoped review first); then the links and the announcement. Nothing published without the owner's yes.
 
