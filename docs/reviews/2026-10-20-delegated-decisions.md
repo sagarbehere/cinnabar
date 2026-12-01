@@ -1271,3 +1271,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** close it in each path that empties the selection (opening a view, ending the selection mode, the phone's stack), or once, wherever the selection empties.
 - **Picked:** once: the pane's owner closes it whenever the selection is empty.
 - **Why:** one rule covers every path, the ones not yet written too; a single click selecting is [UI-69]'s promise.
+
+## D192 — ADR 243's details: the lines' words, how often a repeated line is written, the thresholds (2026-12-01)
+
+- **Question:** the owner chose the lines (ADR 243: "Let us do all six", then more for the iPhone, and Q151); their wording, how a repeating error or sync failure is kept from filling the 1,000 lines, and the start's sync budget were left open.
+- **Options:** every occurrence written; a rate per (where, kind) with a count carried forward; only changes written.
+- **Picked:** errors and repeated sync failures at most once per (where, kind) per minute, the next line counting those skipped; sync's connection and the permission written on a change only; the update check's first answer and each change; the start's sync budget 30 s; a slow showing on the Mac from 1 s, as iOS's (ADR 223's second amendment).
+- **Why:** a failure that repeats every second must not push out the lines that explain it, and the count keeps how often it happened; the thresholds are those the log already uses, so the Mac's lines read as the iPhone's.

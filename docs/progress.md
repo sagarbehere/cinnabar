@@ -16,7 +16,7 @@ _Last updated: 2026-12-01, the hundred-and-thirty-first session._
 
 ## Next
 
-**Deployed:** the Mac app 0.9.0 (v0.9.0 at 16f3ab1); the web app and TestFlight build 2458 at 5de5b32; the relay on Evolu 8.27.2. **Next numbers:** D192, B-239, R-625, Q151, OQ-36, ADR 243, UI-120. **Full run:** passed at bbc95af (2026-12-01); the web app can deploy from it. A scoped review is due, after the week of use (the owner, 2026-11-26).
+**Deployed:** the Mac app 0.9.0 (v0.9.0 at 16f3ab1); the web app and TestFlight build 2458 at 5de5b32; the relay on Evolu 8.27.2. **Next numbers:** D193, B-240, R-625, Q152, OQ-36, ADR 244, UI-120. **Full run:** passed at ab226a3 (2026-12-01); the web app can deploy from it. A scoped review is due, after the week of use (the owner, 2026-11-26).
 
 **In order:**
 1. **The click guard's week (ADR 242's amendment, decision 4):** watching from the first build that carries it (the Mac app, TestFlight, the web app); then the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).

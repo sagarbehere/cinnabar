@@ -209,7 +209,7 @@
 | [205](205-end-to-end-tests-in-the-full-run-and-the-deploy-needs-one.md) | End-to-end tests run in the full run only; a deploy needs a passing full run | accepted |
 | [206](206-built-in-fields-open-in-the-panel.md) | A built-in field opens in Settings → Properties' panel, its locked parts as text | accepted |
 | [207](207-phase-7-a-universal-ios-app-on-a-free-apple-id-first.md) | Phase 7: one universal iOS app from the same code, on a free Apple ID first; its units, spike and exit | accepted; decisions 4 and 9 amended by 208, decision 3 by 209; decision 9 and unit 2 by 211 |
-| [208](208-the-ios-app-plans-again-when-ios-wakes-it.md) | The iOS app plans again when iOS wakes it in the background (best effort), after a spike | accepted; decision 5 by 213 if accepted; the wake's hand-over by 231; amended by 236, 232 |
+| [208](208-the-ios-app-plans-again-when-ios-wakes-it.md) | The iOS app plans again when iOS wakes it in the background (best effort), after a spike | accepted; decision 5 by 213 if accepted; the wake's hand-over by 231; amended by 236, 232, 243 |
 | [209](209-a-reinstalled-native-app-starts-as-a-fresh-install.md) | A reinstalled native app starts as a fresh install: a phrase left in the keychain is forgotten | accepted; amended by 211 |
 | [210](210-yearly-weekdays-workdays-and-the-workdays-setting.md) | A year's numbered weekday, a month's numbered workday, and the Workdays setting | accepted |
 | [211](211-no-storage-pressure-test-two-safeguards-instead.md) | No storage-pressure test on iOS; two safeguards instead | accepted |
@@ -233,7 +233,7 @@
 | [229](229-a-change-reads-the-same-before-after-and-whichever-way.md) | A change reads the same before, after, and whichever way it was made | accepted (the principle by owner; details D183) |
 | [230](230-fewer-round-trips-to-the-database-after-an-unlock.md) | Fewer round trips to the database after an unlock | accepted (amended: memory on every host) |
 | [231](231-a-wake-run-as-the-shell-s-own-script.md) | A wake run as the shell's own script, to keep the web content running | accepted; amends 208 |
-| [232](232-diagnostics-at-the-launch.md) | Diagnostics at the launch | accepted; amends 208, 223, 224, 226; amended by 235 |
+| [232](232-diagnostics-at-the-launch.md) | Diagnostics at the launch | accepted; amends 208, 223, 224, 226; amended by 235, 243 |
 | [233](233-a-stuck-database-worker-the-app-reloads-when-shown-again.md) | A stuck database worker: the app reloads when it is shown again, only when nothing unsaved waits | accepted |
 | [234](234-a-backup-restored-onto-a-new-phone-opens-the-account-as-it-was.md) | A backup restored onto a new phone opens the account as it was | accepted |
 | [235](235-the-about-page-and-the-apps-version.md) | The About page and the app's version | accepted; amends 150, 232 |
@@ -243,7 +243,8 @@
 | [239](239-a-task-opened-from-outside-the-list.md) | A task opened from outside the list, and what a notification opens | accepted |
 | [240](240-the-web-app-between-releases-the-native-apps-together.md) | The web app between releases; the native apps released together | accepted |
 | [241](241-nothing-moves-under-the-pointer.md) | Nothing moves under the pointer while it is over the list | superseded by 242 |
-| [242](242-a-click-right-after-the-list-moves-is-ignored.md) | A click right after the list's rows change is ignored | accepted |
+| [242](242-a-click-right-after-the-list-moves-is-ignored.md) | A click right after the list's rows change is ignored | accepted; amended 2026-12-01 (a run of ticks leaves together, the guard watching for a week, the Mac's diagnostic log) |
+| [243](243-more-lines-in-the-diagnostic-log.md) | More lines in the diagnostic log, on the Mac and the iPhone | accepted; amends 208, 232 |
 
 ## Rules
 
