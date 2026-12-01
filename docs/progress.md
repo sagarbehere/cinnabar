@@ -16,9 +16,10 @@ _Last updated: 2026-12-01, the hundred-and-thirty-second session._
 
 ## Next
 
-**Deployed:** 0.10.0 at 7cedb6f (the Mac app's release v0.10.0, TestFlight build 2504, the web app); the relay on Evolu 8.27.2. **Next numbers:** D193, B-240, R-625, Q152, OQ-36, ADR 244, UI-120. **Full run:** b8de14a's (the version-bump gate) passed every step but one unit test, a test's clock fault under a load of 53.9, fixed in ac6bd0e and proven alone under the same load; the next deploy's gate asks for a full run. A scoped review is due, after the week of use (the owner, 2026-11-26).
+**Deployed:** 0.10.0 at 7cedb6f (the Mac app's release v0.10.0, TestFlight build 2504, the web app); the relay on Evolu 8.27.2. **Next numbers:** D193, B-240, R-625, Q152, OQ-36, ADR 245, UI-120. **Full run:** b8de14a's (the version-bump gate) passed every step but one unit test, a test's clock fault under a load of 53.9, fixed in ac6bd0e and proven alone under the same load; the next deploy's gate asks for a full run. A scoped review is due, after the week of use (the owner, 2026-11-26).
 
 **In order:**
+0. **ADR 244 (proposed): a subtask sinks in the Logbook under an open parent** (the owner hit it, 2026-12-01). The owner chose "repeat the parent": each match by its own values, a dimmed copy of its parent above each run. Next: an independent design review of the revised ADR and its plan (the first review shaped it), the owner's acceptance, then the build (core's `layoutOutline`, then every place that assumes one row per task). Until then: the Logbook's *Hierarchy* set to *Flat* shows newest first.
 1. **ADR 243's lines on the devices:** 0.10.0 carries them (errors, repairs, sync, the start, the account, clicks, reloads, the permission, the Mac's update check and short showings; the shell reloads a page whose process WebKit ended). The storage estimate in the account's line waits for a check on the iPhone and the Mac (decision 13).
 2. **The click guard's week (ADR 242's amendment, decision 4):** watching from the first build that carries it (the Mac app, TestFlight, the web app); then the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
 3. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
