@@ -272,25 +272,27 @@ describe('the diagnostics’ start line and header (ADR 232 decision 2)', () => 
   });
 
   it('[UI-113] the shell’s facts read as sent, and anything else as none', () => {
-    const facts = { os: 'iOS', build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
-    expect(readDeviceFacts({ ...facts, os: 'ios' })).toEqual(facts);
-    expect(readDeviceFacts({ ...facts, os: undefined })).toEqual(facts); // a shell from before the Mac's log
-    expect(readDeviceFacts({ ...facts, os: 'macos', model: 'Mac15,8' })).toEqual({
+    const sent = { os: 'ios', build: '2240', system: 'Version 27.2.1 (Build 24B156)', model: 'iPhone18,2' };
+    const facts = { ...sent, os: 'iOS' };
+    expect(readDeviceFacts(sent)).toEqual(facts);
+    expect(readDeviceFacts({ ...sent, os: 'macos', model: 'Mac15,8' })).toEqual({
       ...facts,
       os: 'macOS',
       model: 'Mac15,8',
     });
-    expect(readDeviceFacts({ ...facts, build: null })).toEqual({ ...facts, build: null });
+    expect(readDeviceFacts({ ...sent, build: null })).toEqual({ ...facts, build: null });
     // as iOS runs it: a TestFlight build's own number beside the version; a development build's left at the version
-    expect(readDeviceFacts({ ...facts, version: '0.1.0' })).toEqual(facts);
-    expect(readDeviceFacts({ ...facts, build: '0.1.0', version: '0.1.0' })).toEqual({ ...facts, build: null });
-    expect(readDeviceFacts({ ...facts, build: undefined, version: undefined })).toEqual({ ...facts, build: null });
+    expect(readDeviceFacts({ ...sent, version: '0.1.0' })).toEqual(facts);
+    expect(readDeviceFacts({ ...sent, build: '0.1.0', version: '0.1.0' })).toEqual({ ...facts, build: null });
+    expect(readDeviceFacts({ ...sent, build: undefined, version: undefined })).toEqual({ ...facts, build: null });
     expect([
       readDeviceFacts(null),
-      readDeviceFacts({ ...facts, build: 2240 }),
-      readDeviceFacts({ ...facts, version: 1 }),
+      readDeviceFacts({ ...sent, build: 2240 }),
+      readDeviceFacts({ ...sent, version: 1 }),
       readDeviceFacts({ system: 'x' }),
-    ]).toEqual([null, null, null, null]);
+      readDeviceFacts({ ...sent, os: undefined }), // the shell always says its system
+      readDeviceFacts({ ...sent, os: 'linux' }),
+    ]).toEqual([null, null, null, null, null, null]);
   });
 
   it('[UI-113] the header: which build as About says it (its build number named once), system, model and when copied; the version alone without the facts', () => {

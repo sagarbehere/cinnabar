@@ -218,7 +218,10 @@ export const SHOWN_PROBE_MS = 300;
 /** [UI-113] ADR 232 decision 4: with *Detailed timing* off, the probe's line is written from this: a second or more. */
 export const SHOWN_ALWAYS_MS = 1_000;
 
-/** ADR 224's amendment: on iOS, a job this long or longer is written with its stages' lines, "Working…" shown or not. */
+/**
+ * ADR 224's amendment: with *Detailed timing* on, a job this long or longer is written, "Working…" shown or not, with its
+ * stages' lines in the iOS build (the Mac's records none).
+ */
 export const TRACE_JOB_MS = 400;
 
 /**
@@ -401,12 +404,13 @@ export interface DeviceFacts {
 /**
  * [UI-113] The shell's facts, as it sends them: null when they don't read (another shell's, or none). A build number the
  * same as the version (`CFBundleVersion` left at it, as a development build is) is no number of its own: none. Its
- * system: `macos` is the Mac's; any other, or none (a shell from before the Mac kept a log), iOS.
+ * system is `ios` or `macos`: the page and the shell are built together, so the shell always says which.
  */
 export function readDeviceFacts(v: unknown): DeviceFacts | null {
   if (!isRecord(v) || typeof v.system !== 'string' || typeof v.model !== 'string') return null;
   if (v.build != null && typeof v.build !== 'string') return null;
   if (v.version != null && typeof v.version !== 'string') return null;
+  if (v.os !== 'ios' && v.os !== 'macos') return null;
   const build = typeof v.build === 'string' && v.build !== v.version ? v.build : null;
   return { os: v.os === 'macos' ? 'macOS' : 'iOS', build, system: v.system, model: v.model };
 }

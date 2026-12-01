@@ -90,7 +90,7 @@ export interface AppOptions {
   windows: TypingDeps['windows'];
   /** Dev only: lets an end-to-end test hold the queue (`exposeQueueHold`, ADR 055); injected, as the store reads no `window` (ADR 112). */
   exposeQueue?: (post: Runner['post']) => void;
-  /** [UI-113] ADR 224's amendment: what Evolu did and the measure's stages, written with a slow job's line on iOS (`deviceTrace`). */
+  /** [UI-113] ADR 224's amendment: what Evolu did and, in the iOS build, the measure's stages, written with a slow job's line (`deviceTraceFor`). */
   trace?: EvoluTrace;
   /** Dev only: each job's queries and rows against its ceilings (`jobCeilings`, ADR 186), a listener on the measure (ADR 226). */
   jobCosts?: JobListener;

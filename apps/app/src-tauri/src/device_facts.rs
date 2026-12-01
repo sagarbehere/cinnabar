@@ -85,9 +85,8 @@ fn info_text(key: &str) -> Option<String> {
     }
 }
 
-/// [UI-113] The system (`ios`, `macos`), the build number and version it runs the app as, its version and the model, as JSON
-/// for core's reader; a
-/// model that couldn't be read says why.
+/// [UI-113] The system (`ios`, `macos`), the build number and version it runs the app as, its version and the model, as
+/// JSON for core's reader; a model that couldn't be read says why.
 #[tauri::command]
 pub fn device_facts() -> serde_json::Value {
     serde_json::json!({
