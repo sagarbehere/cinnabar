@@ -89,10 +89,12 @@ export interface ControlRun<K extends CommandId = CommandId> {
   group?: string;
   /** ADR 164: the tasks it acts on, by id or by their rows' keys, instead of the selection (a pane's field saves to the tasks it was typed for, ADR 055). */
   tasks?: readonly string[];
-  /** [CMD-33] ADR 242: when the click happened (its event's `timeStamp`), for the list checkbox's guard: one aimed at rows that moved meanwhile is ignored. */
-  inputAt?: number;
-  /** [CMD-33] ADR 242's amendment, decision 3: when its target was picked, if before it was handled (a swipe's touch-down); else when handled. */
-  pickedAt?: number;
+  /**
+   * [CMD-33] ADR 242: a guarded input: which (the list's checkbox, the phone's swipe), when it happened (its event's
+   * `timeStamp`), and, decision 3 of its amendment, when its target was picked if before it was handled (a swipe's
+   * touch-down; else when handled). One aimed at rows that moved meanwhile is ignored.
+   */
+  guarded?: { input: 'checkbox' | 'swipe'; at: number; pickedAt?: number };
 }
 
 /** Runs a command by id for a control; the app provides it (its queue reports a failure, ADR 053). */

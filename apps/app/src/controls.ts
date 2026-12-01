@@ -26,10 +26,8 @@ export function controlRunner<T>(o: {
   // queue reports it like any failed command.
   const run = <K extends CommandId>(command: K, args: CommandArgs[K] | undefined, target?: T) =>
     o.run(command, ...([args, target] as unknown as ArgsThen<K, T>));
-  return (command, { args, row, view, group, tasks, inputAt, pickedAt }) => {
-    // a swipe alone picks its row before it is handled (at its touch-down), so carries `pickedAt`; the checkbox doesn't
-    if (inputAt !== undefined && o.ignored(pickedAt === undefined ? 'checkbox' : 'swipe', inputAt, pickedAt))
-      return undefined;
+  return (command, { args, row, view, group, tasks, guarded }) => {
+    if (guarded && o.ignored(guarded.input, guarded.at, guarded.pickedAt)) return undefined;
     const named = view !== undefined ? o.view(view) : group !== undefined ? o.group(group) : null;
     if (named !== null) return named === undefined ? undefined : run(command, args, named); // gone: nothing runs
     if (tasks !== undefined) return run(command, args, o.list.target(tasks)); // ADR 164: those tasks, not the selection

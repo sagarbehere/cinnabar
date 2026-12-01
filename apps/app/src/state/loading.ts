@@ -65,7 +65,7 @@ export interface LoadingDeps {
   /** [CMD-33] ADR 242's amendment: calls back once what the page shows now has been painted (`afterPaint`); nothing waits for it. */
   afterPaint: (then: () => void) => void;
   /** [CMD-33] ADR 242's amendment, decision 4: whether the click guard only watches, and where it notes what it saw. */
-  guard: { watches: boolean; noted: (note: GuardNote) => void };
+  guard: { watches: boolean; noted: (note: GuardNote) => void; hiddenMs: () => number };
 }
 
 /** [UI-108] ADR 223: what a jump of the clock within the day runs besides the minute (the reminders' plan posted). */

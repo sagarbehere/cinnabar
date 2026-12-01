@@ -63,12 +63,12 @@ describe('a control runs its command (ADR 101)', () => {
 
   it('[CMD-33] ADR 242: a guarded click right after the list’s rows changed is ignored, anywhere; a moment later it runs', async () => {
     const { ran, runner, shift } = setup();
-    await runner('task.toggleComplete', { row: 'a', inputAt: 1 });
+    await runner('task.toggleComplete', { row: 'a', guarded: { input: 'checkbox', at: 1 } });
     shift(true); // the rows changed: "b" slid up, or another device's task arrived
-    await runner('task.toggleComplete', { row: 'b', inputAt: 1 });
-    await runner('task.toggleComplete', { row: 'c', inputAt: 1 }); // another row, lower down: aimed at the old layout too
+    await runner('task.toggleComplete', { row: 'b', guarded: { input: 'checkbox', at: 1 } });
+    await runner('task.toggleComplete', { row: 'c', guarded: { input: 'checkbox', at: 1 } }); // another row, lower down: aimed at the old layout too
     shift(false);
-    await runner('task.toggleComplete', { row: 'd', inputAt: 1 }); // later
+    await runner('task.toggleComplete', { row: 'd', guarded: { input: 'checkbox', at: 1 } }); // later
     expect(ran.filter((r) => !r.startsWith('select'))).toEqual([
       'task.toggleComplete undefined on row a',
       'task.toggleComplete undefined on row d',
@@ -77,8 +77,8 @@ describe('a control runs its command (ADR 101)', () => {
 
   it('[CMD-33] [UI-26] ADR 242’s amendment: a swipe asks with when its touch-down picked its row; a click, as it is handled', async () => {
     const { asked, runner } = setup();
-    await runner('task.toggleComplete', { row: 'a', inputAt: 5, pickedAt: 6 });
-    await runner('task.toggleComplete', { row: 'a', inputAt: 7 });
+    await runner('task.toggleComplete', { row: 'a', guarded: { input: 'swipe', at: 5, pickedAt: 6 } });
+    await runner('task.toggleComplete', { row: 'a', guarded: { input: 'checkbox', at: 7 } });
     expect(asked).toEqual([
       ['swipe', 5, 6],
       ['checkbox', 7, undefined],
@@ -87,7 +87,7 @@ describe('a control runs its command (ADR 101)', () => {
 
   it('[CMD-33] the guard is only for a control that asks for it', async () => {
     const { ran, runner, shift } = setup();
-    await runner('task.toggleComplete', { row: 'a', inputAt: 1 });
+    await runner('task.toggleComplete', { row: 'a', guarded: { input: 'checkbox', at: 1 } });
     shift(true);
     await runner('tree.collapse', { row: 'b' }); // the chevron: it shows or hides rows, and acts on no task
     expect(ran.filter((r) => !r.startsWith('select'))).toEqual([

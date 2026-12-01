@@ -27,7 +27,11 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     localState: o.localState,
     timed: queue.timed,
     afterPaint: o.afterPaint,
-    guard: { watches: o.clickGuardWatches, noted: guardNoter(o.wakes) }, // [CMD-33] ADR 242's amendment, decision 4
+    guard: {
+      watches: o.clickGuardWatches,
+      noted: guardNoter(o.wakes),
+      hiddenMs: o.hiddenTotalMs ?? (() => 0), // a test's page is never hidden
+    }, // [CMD-33] ADR 242's amendment, decision 4
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));
   const screens = createScreens({

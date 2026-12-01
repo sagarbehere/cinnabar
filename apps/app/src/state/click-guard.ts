@@ -38,6 +38,8 @@ export function clickGuard(d: {
   afterPaint: (then: () => void) => void;
   watches: boolean;
   noted: (note: GuardNote) => void;
+  /** How long the page has been hidden in all: a move whose paint came after a hide was late for the hide, not slow. */
+  hiddenMs: () => number;
 }) {
   /** The causes of the unasked jobs running, innermost last: a move among them is the innermost's. */
   const causes: GuardCause[] = [];
@@ -63,10 +65,12 @@ export function clickGuard(d: {
       const now = inputNow();
       const w: Window = { movedAt: now, paintedAt: Infinity, cause };
       windows = [...windows.filter((o) => o.movedAt > now - CLICK_GUARD_KEEP_MS), w];
+      const hidden = d.hiddenMs();
       d.afterPaint(() => {
         w.paintedAt = inputNow();
         const afterMs = w.paintedAt - w.movedAt;
-        if (d.watches && afterMs > CLICK_GUARD_CAP_MS) d.noted({ kind: 'late', afterMs, cause });
+        const shownThroughout = d.hiddenMs() === hidden; // a hidden page paints nothing until it is shown again
+        if (d.watches && shownThroughout && afterMs > CLICK_GUARD_CAP_MS) d.noted({ kind: 'late', afterMs, cause });
       });
     },
     /**

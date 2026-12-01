@@ -10,7 +10,7 @@ import { inboxWith } from './testing';
 afterEach(() => void vi.useRealTimers());
 
 /** The guard on (not only watching), noting nothing. */
-const ON = { watches: false, noted: () => undefined };
+const ON = { watches: false, noted: () => undefined, hiddenMs: () => 0 };
 
 describe('a click right after the list’s rows change (ADR 242)', () => {
   it('[CMD-33] after a completed task’s 2 seconds, a click on a row lower down is ignored; a moment later it selects', async () => {
@@ -196,6 +196,8 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
 });
 
 describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', () => {
+  let hidden = 0; // how long the page has been hidden in all
+  afterEach(() => void (hidden = 0));
   it('[CMD-33] [UI-113] a click it would ignore goes through, and the diagnostic log says which input, when, and what moved the rows', async () => {
     const wakes = memoryWakes(() => Date.now());
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack'], {
@@ -222,7 +224,12 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
   it('[CMD-33] each move’s cause: a countdown’s end, another device’s change, the clock; a click outside every window is noted nowhere', async () => {
     vi.useFakeTimers({ toFake: ['performance'] });
     const notes: GuardNote[] = [];
-    const guard = clickGuard({ afterPaint: (then) => then(), watches: true, noted: (n) => void notes.push(n) });
+    const guard = clickGuard({
+      afterPaint: (then) => then(),
+      watches: true,
+      noted: (n) => void notes.push(n),
+      hiddenMs: () => hidden,
+    });
     for (const cause of ['countdown', 'elsewhere', 'clock'] as const) {
       await guard.unasked(cause, async () => guard.moved());
       expect(guard.ignored('checkbox', inputNow())).toBe(false); // watching: it goes through
@@ -239,21 +246,38 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
     );
   });
 
-  it('[CMD-33] [UI-113] a move whose rows were painted after the cap is noted, with how long the paint took', async () => {
+  /** A watching guard whose paints a test runs (`paint`), and what it noted. */
+  function watching() {
     vi.useFakeTimers({ toFake: ['performance'] });
     const notes: GuardNote[] = [];
-    let paint = () => undefined as void;
+    const paints: (() => void)[] = [];
     const guard = clickGuard({
-      afterPaint: (then) => void (paint = then),
+      afterPaint: (then) => void paints.push(then),
       watches: true,
       noted: (n) => void notes.push(n),
+      hiddenMs: () => hidden,
     });
-    await guard.unasked('elsewhere', async () => guard.moved());
+    const moved = () => guard.unasked('elsewhere', async () => guard.moved());
+    return { notes, moved, paint: () => paints.shift()!() };
+  }
+
+  it('[CMD-33] [UI-113] a move whose rows were painted after the cap is noted, with how long the paint took', async () => {
+    const { notes, moved, paint } = watching();
+    await moved();
     vi.advanceTimersByTime(CLICK_GUARD_CAP_MS);
     paint(); // at the cap: not after it
-    await guard.unasked('elsewhere', async () => guard.moved());
+    await moved();
     vi.advanceTimersByTime(CLICK_GUARD_CAP_MS + 300);
     paint();
     expect(notes).toEqual([{ kind: 'late', afterMs: CLICK_GUARD_CAP_MS + 300, cause: 'elsewhere' }]);
+  });
+
+  it('[CMD-33] [UI-113] a move made while the page is hidden, painted when it is shown again, is no late paint', async () => {
+    const { notes, moved, paint } = watching();
+    await moved(); // a sync change in a background wake
+    hidden += 3_600_000; // an hour hidden
+    vi.advanceTimersByTime(3_600_000);
+    paint(); // shown again
+    expect(notes).toEqual([]);
   });
 });

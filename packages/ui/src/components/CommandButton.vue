@@ -38,7 +38,7 @@ function click(e: MouseEvent) {
     ...(props.row === undefined ? {} : { row: props.row }),
     ...(props.view === undefined ? {} : { view: props.view }),
     ...(props.group === undefined ? {} : { group: props.group }),
-    ...(props.guard && e.detail > 0 ? { inputAt: e.timeStamp } : {}), // a key's click (detail 0) is never guarded
+    ...(props.guard && e.detail > 0 ? { guarded: { input: 'checkbox' as const, at: e.timeStamp } } : {}), // a key's click (detail 0) is never guarded
   });
 }
 
