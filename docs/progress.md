@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-01, the hundred-and-thirty-second session._
+_Last updated: 2026-12-02, the hundred-and-thirty-second session._
 
 ## Where we are
 
@@ -16,7 +16,7 @@ _Last updated: 2026-12-01, the hundred-and-thirty-second session._
 
 ## Next
 
-**Deployed:** 0.10.0 at 7cedb6f (the Mac app's release v0.10.0, TestFlight build 2504, the web app); the relay on Evolu 8.27.2. **Next numbers:** D193, B-241, R-625, Q152, OQ-36, ADR 246, UI-120. **Full run:** b8de14a's (the version-bump gate) passed every step but one unit test, a test's clock fault under a load of 53.9, fixed in ac6bd0e and proven alone under the same load; the next deploy's gate asks for a full run. A scoped review is due, after the week of use (the owner, 2026-11-26).
+**Deployed:** the web app at b1f0261 (2026-12-02: the flat Logbook, the wrapping path, a leaving task kept in place); 0.10.0 at 7cedb6f (the Mac app's release v0.10.0, TestFlight build 2504); the relay on Evolu 8.27.2. **Next numbers:** D193, B-241, R-625, Q152, OQ-36, ADR 246, UI-120. **Full run:** b1f0261's passed every step but perf:browser (unmeasured at a load of 53, XProtect), which then passed alone at a load of 5; the next deploy's gate asks for a full run. A scoped review is due, after the week of use (the owner, 2026-11-26).
 
 **In order:**
 0. **The Logbook flat (ADR 245):** new accounts and a reset get it; the owner sets his own Logbook to *Flat* (on any device; it syncs). ADR 244 deferred, its plan kept (B-240).
