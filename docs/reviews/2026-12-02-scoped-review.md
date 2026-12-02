@@ -39,7 +39,7 @@ Reviewed up to: `826eb18`
   - **The tests** fake the hidden time (`apps/app/src/state/sync-lines.test.ts:120`: `hiddenTotalMs: () => 5_000`; `click-guard.test.ts` passes its own `hiddenMs`; `apps/app/src/state/testing.ts:231` passes `() => 0`). None of them goes through `createPageLife` over a document that starts hidden.
 - **Canonical:** page-life answers "was the page shown from then until now" itself, counting a page loaded hidden as hidden until its first showing. For example, `life.shownMark()` gives a token, and `life.shownThroughout(token)` is false when the page wasn't shown at the mark or a hide was told since. `hiddenTotalMs` stays the job measure's. The start's line and the guard's late paint both ask this new question.
 - **Guard:** a test of `createPageLife` over a fake document whose `visibilityState` is `'hidden'` at creation (as R-616's stuck-check tests do), with the start's line and the guard's late paint driven through it. Both fail today.
-- **Status:** open
+- **Status:** fixed (6061820: page-life's `mark()`, `loaded` and `shownThroughout(mark)`, a page loaded hidden not shown at its load; the start's line and the guard's late paint ask them; tests drive the real page-life over a page loaded hidden, and fail with a mark that calls it shown)
 
 #### R-626 "Hidden since then" is tracked five ways beside page-life: B-233's class has spread
 - **Severity:** debt
@@ -51,7 +51,7 @@ Reviewed up to: `826eb18`
   - The signature `hide-time-copy` (`scripts/arch/host-signatures.ts:55-60`) reads only names built on `hiddenAt`, so none of these forms trips it. Owners row 103 claims page-life as the one owner of the hide.
 - **Canonical:** `page-life.ts` gives each showing a `stillShown()` (true until the next hide is told), or `hiddenAgain: Promise<number>`, for the three showing readers. It also gives R-625's `shownThroughout(mark)` for the two paint readers. The trace's, the stuck check's and the short showings' own records go. Merge B-233 into this finding.
 - **Guard:** a type: `Showing` carries the answer, so a reader has no reason to listen for hides itself. Then add a signature on `onHidden(` in modules that also take `onShown` or `onShowing` (an allowed list: page-life, and the listeners that act on a hide, such as `main.ts`' flush and `App.vue`'s drafts).
-- **Status:** open
+- **Status:** fixed (6061820: each showing carries `hiddenAgainAt()` and `hiddenAgain`, read by the trace, the stuck check and the short showings, whose own records are gone; `hide-time-copy` also catches `hiddenTotalMs()` outside the job measure, and `hide-listener` lists who may act on a hide, its blind spots named in abe9c46; B-233 closed with it)
 
 #### R-627 What a leaving task keeps of its place is three parallel maps through four layers
 - **Severity:** debt
@@ -65,7 +65,7 @@ Reviewed up to: `826eb18`
   A fourth kept attribute would touch six places. The `matched`-only reading that b1f0261 had to add to `markLeft` (a parent's dimmed copy in another group) is the kind of rule each copy has to remember.
 - **Canonical:** one `KeptPlace` (`{ group?: string | null; time?: string; sort?: readonly SortValue[] }`) in core's `display.ts`, with `placeOf(item: OutlineItem): KeptPlace` reading a drawn task's own row. `LayoutOptions.lingering` becomes a `ReadonlyMap<string, KeptPlace>`, replacing the set and the three maps. `Linger` holds `place: KeptPlace`, and `markLeft` calls `placeOf` on own rows. The layout reads one map.
 - **Guard:** the type (a new kept attribute is one field of `KeptPlace` and one line of `placeOf`), and a core test: for each attribute of `KeptPlace`, a task laid out again with its kept place sits at the index it was drawn at.
-- **Status:** open
+- **Status:** fixed (abe9c46: core's `KeptPlace` and `keptPlaces`, read from a task's own row; one `LayoutOptions.lingering` map and one `Linger.place`; a3e0a97: each of the group, the time and the sort's values laid out again where it was drawn)
 
 #### R-628 Writing the diagnostic log: each step paired with its detail by hand at every call site, two different `HeldLine` types, and the held steps a hand list
 - **Severity:** debt
@@ -75,7 +75,7 @@ Reviewed up to: `826eb18`
   - **Step and detail paired by hand.** Each other line names its step beside its maker, and catches its own failure: `void log.log('click', clickDetail(k)).catch(reportLogFailure)` and its like at `apps/app/src/state/wakes.ts:327-356` (four noters), `apps/app/src/main.ts:47,71`, `apps/app/src/store-start.ts:87,95`, `apps/app/src/state/sync.ts:81` and `apps/app/src/follow-showings.ts:77`. Nothing stops a detail being written under another step. Each optional noter also has its own wrapper (`apps/app/src/store-device.ts:110-113`: `withPlanned`, `withClickDone`, `withPermissionRead`).
 - **Canonical:** core's line-makers return a whole line, `LogLine = { step, detail }`, and the held ones `{ step: HeldStep, key, detail }`, where `HeldStep` is a type and `HELD_STEPS` is derived from it. `DiagnosticLog` gets a `note(line: LogLine): void` that catches into `reportLogFailure` itself, and the held writer takes a held line. The noters and their `with*` wrappers become one `note` passed where a log is kept.
 - **Guard:** the types: `log.log` and `note` take a `LogLine` that only core's makers produce (as `LogDetail` is branded today, ADR 232 decision 7), so a step can't be written with another step's detail. `HELD_STEPS` is derived from `HeldStep`, so the reader and the writer can't drift.
-- **Status:** open
+- **Status:** open: the next unit, with R-632 (both are the log's writing and its fakes)
 
 #### R-629 The version check's verdict, newer or not, lives in the log's line module, not with the updates' owner
 - **Severity:** minor
@@ -85,7 +85,7 @@ Reviewed up to: `826eb18`
   - The owner of "a new version that waits" is `packages/core/src/updates.ts` (owners row 154, which names `isNewerVersion` but not `updateOutcome`). Owners row 45 lists `updateCheckDetail` alone.
 - **Canonical:** `updateOutcome` and its type move to `updates.ts`, beside `isNewerVersion`. `session-lines.ts` keeps `updateCheckDetail`, which words the outcome. Owners row 154 names `updateOutcome`.
 - **Guard:** the owners row; the reviewer checks that a line module only words values.
-- **Status:** open
+- **Status:** fixed (6c29186: `updateOutcome` and its type in `updates.ts`, owners row 154 names it)
 
 #### R-630 The version's copies are listed twice, and the test that holds them equal reads three of the six
 - **Severity:** debt
@@ -95,14 +95,14 @@ Reviewed up to: `826eb18`
   - Within `version-bump.ts`, `readAppVersion` (`:47-49`) is a second regular expression for app-info's line, beside `VERSION_LINES`' own (`:29`).
 - **Canonical:** `VERSION_LINES` is the list. `tauri-config.test.ts` iterates `VERSION_COPIES` and asserts that each file's own version line, as read by `VERSION_LINES`, equals `APP_VERSION`. `readAppVersion` reads through `VERSION_LINES[VERSION_SOURCE]`.
 - **Guard:** that test, built from the list, so a copy the bump knows is a copy the test holds.
-- **Status:** open
+- **Status:** fixed (7008e5b, 2f03a16: `versionsIn` reads every copy through `VERSION_LINES`, each entry with its count of version lines, which the [UI-117] test holds; `readAppVersion` through the same list)
 
 #### R-631 "After the next paint" is written twice in `painted.ts`
 - **Severity:** minor
 - **Evidence:** `packages/ui/src/logic/painted.ts:25-30` (`windowPainted`'s two nested `requestAnimationFrame` calls) and `:40-43` (`afterPaint`, added for the click guard and since used by the start's line) both state the rule "painted after the second animation frame (the first's callbacks run before its paint)".
 - **Canonical:** `windowPainted` waits through `afterPaint(win)` and keeps only its own parts: the hidden-page checks and iOS's picture wait.
 - **Guard:** none beyond the module: one rule, one function. The reviewer checks it.
-- **Status:** open
+- **Status:** fixed (6c29186: `windowPainted` waits through `afterPaint`)
 
 #### R-632 Five test files fake the diagnostic log by hand beside `memoryWakes`
 - **Severity:** minor
@@ -111,7 +111,7 @@ Reviewed up to: `826eb18`
   - Five write their own instead: `apps/app/src/errors.test.ts:128`, `apps/app/src/follow-showings.test.ts:20`, `apps/app/src/held-log.test.ts:15`, `apps/app/src/state/reminders.test.ts:35-39` and `apps/app/src/state/wakes.test.ts:46-59`. The first three are new or rewritten in the range.
 - **Canonical:** `memoryWakes`, or a `memoryLog` beside it for a log without wakes, with an `entries()` read (the `{ step, detail }` pairs the hand fakes collect) and options for what a test must control (a `started` answer, a failing write).
 - **Guard:** a signature `log-fake-by-hand` (`log: async (step` in a test outside `dev-wakes.ts`), with its catch and let-through cases.
-- **Status:** open
+- **Status:** open: with R-628, whose `LogLine` reshapes what the fakes collect
 
 #### R-633 Records left by the range: a built backlog entry, three stale ones, and references on touched lines
 - **Severity:** minor
@@ -138,4 +138,4 @@ Reviewed up to: `826eb18`
   - Cut B-106's last sentences, and mark R-580 fixed (ab226a3) and R-551's .dmg part done.
   - Drop the references from those six lines, and correct the comment to `repairLines`.
 - **Guard:** the reviewer: the per-commit reviewer asks whether a unit closes a backlog entry (lesson 13's file). The lint already counts the TypeScript references; Rust's are the reviewer's (`docs/architecture.md` §6).
-- **Status:** open
+- **Status:** fixed (6c29186: B-236 removed, B-144's and B-106's stale parts cut, R-580 and R-551's statuses, the six references, `repairLines`)
