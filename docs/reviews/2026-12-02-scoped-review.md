@@ -75,7 +75,7 @@ Reviewed up to: `826eb18`
   - **Step and detail paired by hand.** Each other line names its step beside its maker, and catches its own failure: `void log.log('click', clickDetail(k)).catch(reportLogFailure)` and its like at `apps/app/src/state/wakes.ts:327-356` (four noters), `apps/app/src/main.ts:47,71`, `apps/app/src/store-start.ts:87,95`, `apps/app/src/state/sync.ts:81` and `apps/app/src/follow-showings.ts:77`. Nothing stops a detail being written under another step. Each optional noter also has its own wrapper (`apps/app/src/store-device.ts:110-113`: `withPlanned`, `withClickDone`, `withPermissionRead`).
 - **Canonical:** core's line-makers return a whole line, `LogLine = { step, detail }`, and the held ones `{ step: HeldStep, key, detail }`, where `HeldStep` is a type and `HELD_STEPS` is derived from it. `DiagnosticLog` gets a `note(line: LogLine): void` that catches into `reportLogFailure` itself, and the held writer takes a held line. The noters and their `with*` wrappers become one `note` passed where a log is kept.
 - **Guard:** the types: `log.log` and `note` take a `LogLine` that only core's makers produce (as `LogDetail` is branded today, ADR 232 decision 7), so a step can't be written with another step's detail. `HELD_STEPS` is derived from `HeldStep`, so the reader and the writer can't drift.
-- **Status:** open: the next unit, with R-632 (both are the log's writing and its fakes)
+- **Status:** fixed (cabea6f, 8f9e64f: a `LogLine` made only in core, `logLines` pairing each step with its detail once, the trace's, the stages' and the start's whole-line makers too; core's one `HeldLine` of a `HELD_STEPS` step, the reader's set from it; the log's `note`; `log-detail-brand` holds whole lines too)
 
 #### R-629 The version check's verdict, newer or not, lives in the log's line module, not with the updates' owner
 - **Severity:** minor
@@ -111,7 +111,7 @@ Reviewed up to: `826eb18`
   - Five write their own instead: `apps/app/src/errors.test.ts:128`, `apps/app/src/follow-showings.test.ts:20`, `apps/app/src/held-log.test.ts:15`, `apps/app/src/state/reminders.test.ts:35-39` and `apps/app/src/state/wakes.test.ts:46-59`. The first three are new or rewritten in the range.
 - **Canonical:** `memoryWakes`, or a `memoryLog` beside it for a log without wakes, with an `entries()` read (the `{ step, detail }` pairs the hand fakes collect) and options for what a test must control (a `started` answer, a failing write).
 - **Guard:** a signature `log-fake-by-hand` (`log: async (step` in a test outside `dev-wakes.ts`), with its catch and let-through cases.
-- **Status:** open: with R-628, whose `LogLine` reshapes what the fakes collect
+- **Status:** fixed (cabea6f: `memoryLog` is every test's log, the five fakes on it; `log-fake-by-hand`)
 
 #### R-633 Records left by the range: a built backlog entry, three stale ones, and references on touched lines
 - **Severity:** minor

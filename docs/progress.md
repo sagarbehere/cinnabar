@@ -16,10 +16,10 @@ _Last updated: 2026-12-02, the hundred-and-thirty-second session._
 
 ## Next
 
-**Deployed:** TestFlight build 2527 and the web app at 10601e4 (2026-12-02); the Mac app 0.10.0 at 7cedb6f; the relay on Evolu 8.27.2. **Next numbers:** D193, B-241, R-625, Q152, OQ-36, ADR 246, UI-120. **Full run:** 6c29186's passed (2026-12-02). The scoped review of 2026-12-02 is done but R-628 and R-632 (`docs/reviews/2026-12-02-scoped-review.md`).
+**Deployed:** TestFlight build 2527 and the web app at 10601e4 (2026-12-02); the Mac app 0.10.0 at 7cedb6f; the relay on Evolu 8.27.2. **Next numbers:** D193, B-242, R-634, Q152, OQ-36, ADR 246, UI-120. **Full run:** 6c29186's passed (2026-12-02); the 2026-12-02 scoped review is closed (R-625–R-633).
 
 **In order:**
-0. **The App Store submission** (the owner, 2026-12-02; `~/cinnabar-launch/launch-checklist.md`, item 6's order): the owner uses build 2527 for a day; then the screenshots (the Simulator, the demo account, the views he picks), the App Store Connect forms (his) and submit, manual release. First in the next session, R-628 with R-632 (the log's lines as `LogLine`s, one `note`, `HELD_STEPS` from a type; the tests' log fakes onto one in-memory log) and the two notes of 6c29186's review (`painted.ts:7`'s comment, `version-bump.test.ts`'s path): no behaviour changes, so the submission needn't wait for them. The owner sets his Logbook to *Flat* (ADR 245).
+0. **The App Store submission** (the owner, 2026-12-02; `~/cinnabar-launch/launch-checklist.md`, item 6's order): the owner uses build 2527 for a day; then the screenshots (the Simulator, the demo account, the views he picks), the App Store Connect forms (his) and submit, manual release. The owner sets his Logbook to *Flat* (ADR 245).
 1. **ADR 243's lines on the devices:** 0.10.0 carries them (errors, repairs, sync, the start, the account, clicks, reloads, the permission, the Mac's update check and short showings; the shell reloads a page whose process WebKit ended). The storage estimate in the account's line waits for a check on the iPhone and the Mac (decision 13).
 2. **The click guard's week (ADR 242's amendment, decision 4):** watching from the first build that carries it (the Mac app, TestFlight, the web app); then the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
 3. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
