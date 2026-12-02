@@ -1,6 +1,14 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { displayFilter, displayOutline, drawnBranches, keptPlaces, withHeld, type OutlineItem } from './display';
+import {
+  displayFilter,
+  displayOutline,
+  drawnBranches,
+  keptPlaces,
+  withHeld,
+  type LayoutOptions,
+  type OutlineItem,
+} from './display';
 import { queryOutlineMarked } from './outline';
 import { queryTasks } from './query';
 import { inTx } from './tx';
@@ -110,6 +118,45 @@ describe('hierarchy display', () => {
       expect(stays.items.map((i) => i.id)).toEqual([newest, middle, oldest]);
       expect(stays.count).toBe(2); // the leaving task isn't counted
       await writtenElsewhere(t, 'task', newest, { status: 'done', completed_at: '2026-09-27T09:00:00.000Z' });
+    }
+  });
+
+  it('[UI-17] [CMD-33] [VIEW-18] [VIEW-20] a task changed while it leaves is laid out again where it was drawn, by its kept group and its kept time', async () => {
+    const t = createTestCore();
+    const later = '2026-10-10';
+    const grouped = await t.task({ title: 'Grouped', do_date: FIXTURE_TODAY });
+    await t.task({ title: 'Beside it', do_date: FIXTURE_TODAY });
+    await t.task({ title: 'Later on', do_date: later });
+    const timed = await t.task({ title: 'At nine', do_date: FIXTURE_TODAY, do_time: '09:00' });
+    await t.task({ title: 'At ten', do_date: FIXTURE_TODAY, do_time: '10:00' });
+    const schema = await t.schema();
+    const r = parseFilter('open & do >= 2026-09-01', schema.filter);
+    if (!r.ok) throw new Error(r.error.message);
+    const cases = [
+      {
+        id: grouped,
+        options: {
+          grouping: listGroupingOf({ group_by: { by: 'field', field: 'do_date' } }, schema.filter)!,
+        } as LayoutOptions,
+        change: { do_date: later }, // now in another day's group
+      },
+      { id: timed, options: { sort: { kind: 'manual', times: 'asc' } } as LayoutOptions, change: { do_time: '11:00' } }, // now after ten
+    ];
+    for (const { id, options, change } of cases) {
+      const drawn = await displayOutline(t.ctx, schema, r.filter, 'context', options);
+      const at = drawn.items.findIndex((i) => i.id === id && i.matched);
+      const kept = keptPlaces(drawn.items).get(id)!;
+      await writtenElsewhere(t, 'task', id, change);
+      const again = await displayOutline(t.ctx, schema, r.filter, 'context', {
+        ...options,
+        lingering: new Map([[id, kept]]),
+      });
+      expect(
+        again.items.findIndex((i) => i.id === id && i.matched),
+        JSON.stringify(change),
+      ).toBe(at);
+      const { groupValue, time } = again.items[at]!;
+      expect({ groupValue, time }).toEqual({ groupValue: drawn.items[at]!.groupValue, time: drawn.items[at]!.time });
     }
   });
 
