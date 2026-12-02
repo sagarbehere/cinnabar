@@ -253,7 +253,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
         kind: 'completion',
         status: 'done',
         startedAt: expect.any(Number) as number,
-        sort: expect.any(Array) as unknown[], // the Inbox's creation time, which keeps it in place
+        place: { sort: expect.any(Array) as unknown[] }, // the Inbox's creation time, which keeps it in place
       });
     expect(shown(store)).toEqual(ids);
     expect(store.state.count).toBe(1); // only Pack counts
@@ -369,7 +369,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     await store.run('view.jump.3'); // Upcoming: grouped by do date
     await store.idle();
     await store.run('task.setDoDate', { date: store.state.today }, store.on([trip])); // out of Upcoming
-    expect(store.state.lingering.get(trip)).toMatchObject({ group: own });
+    expect(store.state.lingering.get(trip)).toMatchObject({ place: { group: own } });
   });
 
   it('[CMD-33] [UI-46] a completion by another device never lingers', async () => {

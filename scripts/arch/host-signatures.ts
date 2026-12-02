@@ -61,7 +61,8 @@ export const HOST_SIGNATURES: Signature[] = [
     owner: 'createPageLife in apps/app/src/page-life.ts: a showing’s hiddenMs and hiddenAgainAt, mark/shownThroughout',
   },
   // Who acts on a hide itself (drafts kept, the log flushed, a wake asked for, the trace's list, the stuck check's mark,
-  // the update check stopped); a listener that only counts hides to judge a showing asks the showing instead.
+  // the update check stopped); a listener that only counts hides to judge a showing asks the showing instead. Blind
+  // spots: an `onHidden` taken apart from the life and called bare, and a second listener in a file already allowed.
   {
     id: 'hide-listener',
     pattern: /\.onHidden\(/,

@@ -143,10 +143,9 @@ describe('times first in a view sorted by hand (ADR 203)', () => {
     const byTitle = new Map((await liveTasks(t)).map((r) => [r.id, r.title]));
     const outline = await displayOutline(t.ctx, await t.schema(), filterOf('open & do <= today'), 'context', {
       sort: { kind: 'manual', times: 'asc' },
-      lingering: new Set([id('done 09:00'), id('moved to tomorrow')]),
-      lingeringTimes: new Map([
-        [id('done 09:00'), '09:00'],
-        [id('moved to tomorrow'), '11:00'],
+      lingering: new Map([
+        [id('done 09:00'), { time: '09:00' }],
+        [id('moved to tomorrow'), { time: '11:00' }],
       ]),
     });
     expect(outline.items.map((i) => `${i.timed ? '@' : ''}${byTitle.get(i.id)} ${i.time ?? ''}`.trim())).toEqual([

@@ -26,9 +26,9 @@ export interface OutlineItem {
   groupValue?: string | null;
   /** [VIEW-20] Shown in the "At a set time" section (ADR 203), flat, with `breadcrumbIds`: its time decides its place. */
   timed?: true;
-  /** [VIEW-20] The time it is shown at there (`HH:MM`), which a task leaving keeps ([UI-17], [CMD-33]: `LayoutOptions.lingeringTimes`). */
+  /** [VIEW-20] The time it is shown at there (`HH:MM`), which a task leaving keeps ([UI-17], [CMD-33]: `KeptPlace.time`). */
   time?: string;
-  /** [VIEW-11] In a view sorted by fields, the values its place was decided by, which a task leaving keeps ([UI-17], [CMD-33]: `LayoutOptions.lingeringSort`). */
+  /** [VIEW-11] In a view sorted by fields, the values its place was decided by, which a task leaving keeps ([UI-17], [CMD-33]: `KeptPlace.sort`). */
   sortValues?: readonly SortValue[];
   /**
    * [VIEW-18] B-168: shown in the "At a set time" section of a grouped view, the group its task is in by its value, though the
@@ -42,18 +42,39 @@ export interface OutlineItem {
   shownInGroup?: number;
 }
 
+/**
+ * [UI-17] [CMD-33] Where a task that starts to leave was drawn, which it keeps until it goes, whatever it holds now: its
+ * group ([VIEW-18]), its time in the "At a set time" section ([VIEW-20]), and the values a sort by fields placed it by
+ * ([VIEW-11]: a task reopened in the Logbook has no completion time now, which would sort it last). `keptPlaces` reads it.
+ */
+export interface KeptPlace {
+  group?: string | null;
+  time?: string;
+  sort?: readonly SortValue[];
+}
+
+/**
+ * [UI-17] [CMD-33] Each task's place as drawn in `items`, read from its own row: a parent drawn dimmed for context in a
+ * later group ([FILT-14]) is not where it is. Called as tasks start to leave, on the outline drawn before the change.
+ */
+export function keptPlaces(items: readonly OutlineItem[]): Map<string, KeptPlace> {
+  const out = new Map<string, KeptPlace>();
+  for (const i of items) {
+    if (!i.matched) continue;
+    out.set(i.id, {
+      ...(i.groupValue !== undefined ? { group: i.groupValue } : {}),
+      ...(i.time !== undefined ? { time: i.time } : {}),
+      ...(i.sortValues ? { sort: i.sortValues } : {}),
+    });
+  }
+  return out;
+}
+
+const NOTHING_LEAVING: ReadonlyMap<string, KeptPlace> = new Map();
+
 export interface LayoutOptions {
-  /** [UI-17] Tasks that stopped matching during this visit; they stay visible until their countdown ends. */
-  lingering?: ReadonlySet<string>;
-  /** [UI-17] The date group each leaving task was drawn in, so it stays in place (its own date may have changed). */
-  lingeringGroups?: ReadonlyMap<string, string | null>;
-  /** [VIEW-20] [UI-17] [CMD-33] The time each leaving task was drawn at in the "At a set time" section, so it stays there, in place. */
-  lingeringTimes?: ReadonlyMap<string, string>;
-  /**
-   * [VIEW-11] [UI-17] [CMD-33] The values each leaving task was sorted by when it started to leave (`OutlineItem.sortValues`), so it
-   * stays in place: a task reopened in the Logbook has no completion time now, which would sort it last.
-   */
-  lingeringSort?: ReadonlyMap<string, readonly SortValue[]>;
+  /** [UI-17] Tasks that stopped matching during this visit, each with its place as drawn: they stay there until their countdown ends. */
+  lingering?: ReadonlyMap<string, KeptPlace>;
   /** [VIEW-18] What the list is grouped by (`listGroupingOf`): each task's group read with it, the groups in its order. */
   grouping?: ListGrouping;
   /** [VIEW-11] The view's sort, as read (`sortingOf`); `manual` (default) keeps sibling order. */
@@ -111,7 +132,7 @@ function layoutOutline(
   options: LayoutOptions = {},
 ): Outline {
   const matched = new Set(matches.map((m) => m.id));
-  const lingering = options.lingering ?? new Set<string>();
+  const lingering = options.lingering ?? NOTHING_LEAVING;
   const shown = new Map<string, OutlineRow>();
   const context =
     mode === 'context' && !options.grouping ? [...(options.context ?? [])].flatMap((id) => rowsById.get(id) ?? []) : [];
@@ -177,15 +198,15 @@ export async function displayOutline(
   const times = options.sort ? timesFirst(options.sort) : undefined;
   const sortFields =
     options.sort?.kind === 'fields' ? options.sort.fields.map((f) => f.field) : times ? [...TIME_SECTION_FIELDS] : [];
-  const lingering = options.lingering ?? new Set<string>();
+  const lingering = options.lingering ?? NOTHING_LEAVING;
   const all = keptSort(
     await queryOutlineMarked(ctx, schema, filter, {
       grouping: options.grouping,
       sortFields,
-      kept: [...lingering, ...(options.context ?? [])],
+      kept: [...lingering.keys(), ...(options.context ?? [])],
       owned: times ? TIME_SECTION_FIELDS : [],
     }),
-    options.lingeringSort,
+    lingering,
   );
   const rowsById = new Map(all.map((r) => [r.id, r]));
   const matches = all.filter((r) => r.matched || lingering.has(r.id));
@@ -194,7 +215,7 @@ export async function displayOutline(
     const section = timeSection(matches, rowsById, {
       today: ctx.clock.today() as IsoDate,
       dir: times,
-      leaving: options.lingeringTimes ?? new Map(),
+      leaving: lingering,
       grouped: !!options.grouping,
     });
     if (section.length) {
@@ -215,14 +236,14 @@ export async function displayOutline(
   return { ...layoutCounted(matches, rowsById, { mode, options, below }), shownBelow: below };
 }
 
-/** [UI-17] [CMD-33] The rows with each leaving task's values as it was sorted by when it started to leave (`lingeringSort`). */
+/** [UI-17] [CMD-33] The rows with each leaving task's values as it was sorted by when it started to leave (`KeptPlace.sort`). */
 function keptSort<R extends { id: string; sort_values: SortValue[] }>(
   rows: R[],
-  kept: ReadonlyMap<string, readonly SortValue[]> | undefined,
+  kept: ReadonlyMap<string, KeptPlace>,
 ): R[] {
-  if (!kept?.size) return rows;
+  if (!kept.size) return rows;
   return rows.map((r) => {
-    const values = kept.get(r.id);
+    const values = kept.get(r.id)?.sort;
     return values ? { ...r, sort_values: [...values] } : r;
   });
 }
@@ -235,7 +256,7 @@ function layoutCounted(
 ): Outline {
   const rest = layoutRest(matches, rowsById, o.mode, o.options);
   if (!o.options.grouping) return rest;
-  const lingering = o.options.lingering ?? new Set<string>();
+  const lingering = o.options.lingering ?? NOTHING_LEAVING;
   // [UI-17] R-504: a task leaving is drawn, but no group counts it, as the view's count doesn't
   const counted = groupBy(
     rest.items.filter((i) => i.matched && !lingering.has(i.id)),
@@ -277,11 +298,11 @@ const TIME_SECTION_FIELDS = ['do_date', 'due_date'] as const satisfies readonly 
 function timeSection(
   matches: readonly (Sortable & { matched: boolean; owned: boolean[]; group_value?: string | null })[],
   rowsById: ReadonlyMap<string, OutlineRow>,
-  o: { today: IsoDate; dir: SortField['dir']; leaving: ReadonlyMap<string, string>; grouped: boolean },
+  o: { today: IsoDate; dir: SortField['dir']; leaving: ReadonlyMap<string, KeptPlace>; grouped: boolean },
 ): OutlineItem[] {
   const { today, dir } = o;
   const timed = matches.flatMap((m) => {
-    const kept = o.leaving.get(m.id);
+    const kept = o.leaving.get(m.id)?.time;
     if (kept !== undefined) return [{ row: m, time: kept }];
     if (!m.matched || m.status !== 'open') return [];
     // D116: a date the task inherits puts its parent there, not it again: only its own count
@@ -331,9 +352,8 @@ function layoutRest(
   if (options.grouping) {
     const order = groupOrderOf(options.grouping);
     for (const item of outline.items) {
-      item.groupValue = options.lingeringGroups?.has(item.id)
-        ? (options.lingeringGroups.get(item.id) ?? null)
-        : (rowsById.get(item.id)?.group_value ?? null);
+      const kept = options.lingering?.get(item.id)?.group;
+      item.groupValue = kept !== undefined ? kept : (rowsById.get(item.id)?.group_value ?? null);
     }
     outline.items.sort((a, b) => order(a.groupValue, b.groupValue)); // stable: the layout's order within a group
   }
@@ -350,11 +370,11 @@ function groupedContext(
   rowsById: ReadonlyMap<string, OutlineRow>,
   options: LayoutOptions,
 ): Outline {
-  const lingering = options.lingering ?? new Set<string>();
-  const groups = groupBy<OutlineRow & { group_value?: string | null }, string, OutlineRow>(
-    matches,
-    (m) => (options.lingeringGroups?.has(m.id) ? options.lingeringGroups.get(m.id) : m.group_value) ?? '',
-  );
+  const lingering = options.lingering ?? NOTHING_LEAVING;
+  const groups = groupBy<OutlineRow & { group_value?: string | null }, string, OutlineRow>(matches, (m) => {
+    const kept = options.lingering?.get(m.id)?.group;
+    return (kept !== undefined ? kept : m.group_value) ?? '';
+  });
   const items: OutlineItem[] = [];
   const order = groupOrderOf(options.grouping);
   for (const [g, members] of [...groups].sort(([a], [b]) => order(a, b))) {

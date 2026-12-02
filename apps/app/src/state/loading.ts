@@ -91,16 +91,7 @@ function followList(state: AppState, before: readonly string[], now: readonly st
 function outlineReading(state: AppState, v: View, s: Schema) {
   const grouping = listGroupingOf(v, s.filter);
   return {
-    lingering: new Set(state.lingering.keys()),
-    lingeringGroups: new Map(
-      [...state.lingering].flatMap(([id, l]) => (l.group !== undefined ? [[id, l.group] as const] : [])),
-    ),
-    lingeringTimes: new Map(
-      [...state.lingering].flatMap(([id, l]) => (l.time !== undefined ? [[id, l.time] as const] : [])),
-    ), // [VIEW-20]
-    lingeringSort: new Map(
-      [...state.lingering].flatMap(([id, l]) => (l.sort !== undefined ? [[id, l.sort] as const] : [])),
-    ), // [VIEW-11] [CMD-33] each in place, sorted by the values it was drawn with
+    lingering: new Map([...state.lingering].map(([id, l]) => [id, l.place ?? {}] as const)), // [UI-17] each where it was drawn
     sort: sortingOf(v), // [VIEW-11] R-72
     ...(grouping ? { grouping } : {}),
     ...(state.entry && state.entry.parent !== null && state.entry.parent === state.landing.parent

@@ -1,6 +1,6 @@
 import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
-import { displayFilter, displayOutline, drawnBranches, withHeld, type OutlineItem } from './display';
+import { displayFilter, displayOutline, drawnBranches, keptPlaces, withHeld, type OutlineItem } from './display';
 import { queryOutlineMarked } from './outline';
 import { queryTasks } from './query';
 import { inTx } from './tx';
@@ -60,6 +60,20 @@ describe('hierarchy display', () => {
     expect((await displayOutline(t.ctx, schema, r.filter, 'context')).items.map((i) => i.id)).toEqual([at('x')]);
   });
 
+  it('[UI-17] [CMD-33] a task’s kept place is read from its own row: its group, its time, its sort’s values; a dimmed copy elsewhere adds nothing', () => {
+    const items: OutlineItem[] = [
+      { id: 'parent', depth: 0, matched: true, dimmed: false, groupValue: 'mon', sortValues: ['2026-09-28'] },
+      { id: 'timed', depth: 0, matched: true, dimmed: false, timed: true, time: '09:30', breadcrumbIds: [] },
+      { id: 'parent', depth: 0, matched: false, dimmed: true, groupValue: 'wed' }, // drawn for a subtask in a later group
+      { id: 'child', depth: 1, matched: true, dimmed: false, groupValue: 'wed' },
+    ];
+    expect(Object.fromEntries(keptPlaces(items))).toEqual({
+      parent: { group: 'mon', sort: ['2026-09-28'] },
+      timed: { time: '09:30' },
+      child: { group: 'wed' },
+    });
+  });
+
   it('[CMD-33] [UI-17] a task reopened in a view sorted by completion stays where it was drawn, by the values it was drawn with, flat and as a tree', async () => {
     const t = createTestCore();
     const ids: string[] = [];
@@ -80,9 +94,9 @@ describe('hierarchy display', () => {
     for (const mode of ['flat', 'context'] as const) {
       const drawn = await displayOutline(t.ctx, schema, r.filter, mode, { sort });
       expect(drawn.items.map((i) => i.id)).toEqual([newest, middle, oldest]);
-      const kept = drawn.items[0]!.sortValues!;
+      const kept = keptPlaces(drawn.items).get(newest)!; // its place as drawn, read as the app reads it when the task starts to leave
       await writtenElsewhere(t, 'task', newest, { status: 'open', completed_at: null }); // reopened: no completion time now
-      const leaving = { sort, lingering: new Set([newest]) };
+      const leaving = { sort, lingering: new Map([[newest, {}]]) };
       // Without its values it would sort last (empty values last), out of sight in a long Logbook
       expect((await displayOutline(t.ctx, schema, r.filter, mode, leaving)).items.map((i) => i.id)).toEqual([
         middle,
@@ -91,7 +105,7 @@ describe('hierarchy display', () => {
       ]);
       const stays = await displayOutline(t.ctx, schema, r.filter, mode, {
         ...leaving,
-        lingeringSort: new Map([[newest, kept]]),
+        lingering: new Map([[newest, kept]]),
       });
       expect(stays.items.map((i) => i.id)).toEqual([newest, middle, oldest]);
       expect(stays.count).toBe(2); // the leaving task isn't counted
@@ -109,8 +123,7 @@ describe('hierarchy display', () => {
     const o = await displayOutline(t.ctx, schema, r.filter, 'context', {
       grouping: { date: 'do_date' },
       sort: { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] },
-      lingering: new Set([id('Vue wrapper')]),
-      lingeringGroups: new Map([[id('Vue wrapper'), FIXTURE_TODAY]]),
+      lingering: new Map([[id('Vue wrapper'), { group: FIXTURE_TODAY }]]),
     });
     const vue = o.items.find((i) => i.id === id('Vue wrapper'));
     expect(vue).toMatchObject({ groupValue: FIXTURE_TODAY });
@@ -253,7 +266,7 @@ describe('hierarchy display', () => {
     const open = parseFilter('open', s.filter);
     if (!open.ok) throw new Error(open.error.message);
     for (const mode of ['context', 'flat'] as const) {
-      const d = await displayOutline(t.ctx, s, open.filter, mode, { grouping, lingering: new Set([leaving]) });
+      const d = await displayOutline(t.ctx, s, open.filter, mode, { grouping, lingering: new Map([[leaving, {}]]) });
       expect(
         d.items.some((i) => i.id === leaving),
         mode,
@@ -263,7 +276,7 @@ describe('hierarchy display', () => {
     await t.task({ title: 'Call at ten', do_date: FIXTURE_TODAY, do_time: '10:00', props: { priority: p('P1') } }); // drawn in the "At a set time" section, which counts in no group
     const d = await displayOutline(t.ctx, s, open.filter, 'context', {
       grouping,
-      lingering: new Set([leaving]),
+      lingering: new Map([[leaving, {}]]),
       sort: { kind: 'manual', times: 'asc' },
     }); // with the section's path
     expect(d.groupCounts).toEqual({ [p('P1')]: 2, [p('P3')]: 1 });
@@ -282,7 +295,10 @@ describe('hierarchy display', () => {
     const grouping = listGroupingOf({ group_by: { by: 'field', field: 'priority' } }, s.filter)!;
     const shown = parseFilter('open & !someday', s.filter);
     if (!shown.ok) throw new Error(shown.error.message);
-    const d = await displayOutline(t.ctx, s, shown.filter, 'context', { grouping, lingering: new Set([leaving]) });
+    const d = await displayOutline(t.ctx, s, shown.filter, 'context', {
+      grouping,
+      lingering: new Map([[leaving, {}]]),
+    });
     // the view draws 2 below Project; P1 draws 1 of them (the leaving one not counted), P2 1, P3 none
     expect(d.items.filter((i) => i.id === project).map((i) => i.shownInGroup)).toEqual([1, 1, 0]);
     expect(d.groupCounts).toEqual({ [p('P1')]: 1, [p('P2')]: 1, [p('P3')]: 1 });
@@ -408,7 +424,7 @@ describe('hierarchy display', () => {
     await inTx(t.ctx, (tx) => completeTaskTx(tx, t.ctx, relay));
     const gone = await displayFilter(t.ctx, schema, filter, 'context');
     expect(gone.items.map((i) => i.task.title)).not.toContain('Relay');
-    const stays = await displayFilter(t.ctx, schema, filter, 'context', { lingering: new Set([relay]) });
+    const stays = await displayFilter(t.ctx, schema, filter, 'context', { lingering: new Map([[relay, {}]]) });
     const item = stays.items.find((i) => i.id === relay);
     expect(item && { matched: item.matched, dimmed: item.dimmed, depth: item.depth }).toEqual({
       matched: true,

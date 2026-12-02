@@ -1,7 +1,7 @@
 // Domain: schema, mutations, hierarchy, ordering, drop rules, commands (no UI, no platform APIs).
 // See docs/spec/. Storage is reached only through the StorageAdapter interface.
 // Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
-/* eslint max-lines: ["error", { "max": 436, "skipBlankLines": true, "skipComments": true }] -- the package's list of named exports (ADR 117), one line a name as the formatter writes a long list: splitting the barrel would only move the list. A limit at its formatted count (436: ADR 243's line-makers and repeat rule), not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 445, "skipBlankLines": true, "skipComments": true }] -- the package's list of named exports (ADR 117), one line a name as the formatter writes a long list: splitting the barrel would only move the list. A limit at its formatted count (445: ADR 243's line-makers and repeat rule; a leaving task's kept place, `KeptPlace` and `keptPlaces`, its export now written a name a line), not a disable, so a line more fails and is judged again */
 export type { ArgsFor, ArgsOf, ArgsThen, BareCommandId, CommandArgs, CommandId, CompleteAgain } from './commands/args';
 export { asChanged, type Changed } from './changed'; // arch-exception(changed-brand): the package's export, which makes none
 export { createDefaultRegistry } from './commands/defaults';
@@ -225,7 +225,16 @@ export {
 } from './dates';
 export { exportData, exportFileName, type ExportFile } from './export';
 export { importingText } from './commands/import'; // [EXP-10] the import dialog's words, for its story
-export { displayOutline, drawnBranches, type HeldRows, type Outline, type OutlineItem, withHeld } from './display';
+export {
+  displayOutline,
+  drawnBranches,
+  type HeldRows,
+  type KeptPlace,
+  keptPlaces,
+  type Outline,
+  type OutlineItem,
+  withHeld,
+} from './display';
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural, sentence } from './plural';
 export { quotedTitle } from './title-text';
